@@ -85,7 +85,7 @@ export function MessagingTab() {
     `/api/admin/financial/messaging-spend?from=${range.from}&to=${range.to}`
   )
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <FinancePeriodBar onRefresh={reload} busy={loading} actions={<ExportButton exportKey="financial.messaging-spend" range={range} />} />
       {error && <Banner ok={false}>{error}</Banner>}
       {loading && !data ? <MessagingTabSkeleton /> : data && <Body d={data} />}
@@ -170,7 +170,7 @@ function Body({ d }: { d: Payload }) {
   const totalFromChannels = d.by_channel.reduce((s, r) => s + r.spent, 0)
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <WidgetArea area="financial.messaging.kpis">
         <Kpi
           label={t('financial.kpi.totalSpend')}

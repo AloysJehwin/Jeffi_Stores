@@ -52,7 +52,7 @@ export default async function ServiceAccountsPanel() {
   return (
     <>
       <SettingsHub active="service-accounts" actions={createLink} />
-      <div className="p-4 sm:p-6 space-y-5">
+      <div className="p-4 sm:p-6 space-y-5 max-md:space-y-4">
         <WidgetArea area="service_accounts.list.kpis">
           <Kpi label={t('serviceAccounts.kpis.total')} value={String(accounts.length)} />
           <Kpi label={tc('status.active')} value={String(active)} />

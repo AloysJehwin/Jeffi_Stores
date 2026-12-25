@@ -48,7 +48,7 @@ export default function ProductsTab({ data }: { data: ProductsData }) {
   ]
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <WidgetArea area="traffic.products.kpis">
         <Kpi label={t('traffic.kpi.productsViewed')} value={count(data.products.filter(p => p.views > 0).length)} />
         <Kpi label={t('traffic.kpi.productViews')} value={count(views)} />
@@ -58,7 +58,7 @@ export default function ProductsTab({ data }: { data: ProductsData }) {
         <Kpi label={t('traffic.columns.units')} value={count(sum(p => p.units))} />
       </WidgetArea>
 
-      <WidgetArea area="traffic.products.charts" kind="blocks" cols={2} className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+      <WidgetArea area="traffic.products.charts" kind="blocks" cols={2} className="grid grid-cols-1 lg:grid-cols-2 gap-5 max-md:gap-4">
         <Section title={t('traffic.sections.opportunities')}>
           <HBars
             color="rgba(249,115,22,0.6)"

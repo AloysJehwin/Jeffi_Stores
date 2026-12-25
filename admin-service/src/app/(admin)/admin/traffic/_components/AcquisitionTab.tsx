@@ -79,7 +79,7 @@ export default function AcquisitionTab({ data }: { data: AcquisitionData }) {
   const rows = drill === 'source' ? data.sourceMedium : drill === 'campaign' ? data.campaigns : data.referrers
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <WidgetArea area="traffic.acquisition.kpis">
         <Kpi label={t('traffic.columns.sessions')} value={count(totals.sessions)} />
         <Kpi label={t('traffic.kpi.onlineOrders')} value={count(totals.orders)} sub={money(totals.revenue)} />

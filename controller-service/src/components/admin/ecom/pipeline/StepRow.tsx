@@ -56,7 +56,7 @@ export function StepRow({ step, index, certificatesHref }: { step: StepView; ind
         disabled={!hasLog}
         aria-expanded={hasLog ? open : undefined}
         onClick={() => setOpen(v => !v)}
-        className="flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-start hover:bg-surface-secondary disabled:cursor-default disabled:hover:bg-transparent"
+        className="flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 max-md:min-h-control text-start hover:bg-surface-secondary disabled:cursor-default disabled:hover:bg-transparent"
       >
         <Icon className={`w-4 h-4 shrink-0 ${cls}`} />
         <span className="text-[10px] tabular-nums text-foreground-muted w-4 shrink-0">{index + 1}</span>

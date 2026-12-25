@@ -224,7 +224,7 @@ export default function ConversionsPreview({ channel }: { channel: StandardChann
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 max-md:space-y-4">
       <div className="space-y-3">
         <h3 className="text-sm font-semibold text-foreground">{t('channels.conversions.preview.title')}</h3>
         <ProductSearch channel={channel} onPick={setProduct} placeholder={t('channels.conversions.preview.search')} />

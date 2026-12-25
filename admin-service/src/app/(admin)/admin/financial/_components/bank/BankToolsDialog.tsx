@@ -81,7 +81,7 @@ export function BankToolsDialog({ open, onClose, accountId, onChanged }: { open:
                   <span className={badgeCls('muted')}>{t('statements.undone')}</span>
                 ) : (
                   canWrite && (
-                    <button type="button" disabled={busy === r.id} onClick={() => setUndo(r)} aria-label={t('statements.undo')} title={t('statements.undo')} className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-foreground-muted hover:bg-surface-secondary disabled:opacity-50">
+                    <button type="button" disabled={busy === r.id} onClick={() => setUndo(r)} aria-label={t('statements.undo')} title={t('statements.undo')} className="inline-flex h-control w-control shrink-0 items-center justify-center rounded-lg text-foreground-muted hover:bg-surface-secondary disabled:opacity-50">
                       <Undo2 className="h-4 w-4" />
                     </button>
                   )

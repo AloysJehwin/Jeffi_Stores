@@ -398,7 +398,7 @@ export default function LicencesClient({ tenantId, today, selling, documents }: 
 
   const sorted = [...documents].sort((a, b) => standing(a, today).rank - standing(b, today).rank || nameOf(a.docType).localeCompare(nameOf(b.docType)))
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 max-md:space-y-4">
       {sorted.length > 0 && <Summary documents={documents} today={today} />}
       <Card title={t('licences.onFile')}>
         {sorted.length === 0 ? (

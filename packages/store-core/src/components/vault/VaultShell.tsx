@@ -66,7 +66,7 @@ function TopBar({ storeName, logoUrl, storeUrl, buyer }: Omit<VaultShellProps, '
           <Link
             href="/library"
             aria-current={onLibrary ? 'page' : undefined}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm transition focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 ${
+            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 max-md:min-h-control text-sm transition focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 ${
               onLibrary ? 'bg-white/[0.08] text-white' : 'text-neutral-400 hover:bg-white/[0.04] hover:text-neutral-100'
             }`}
           >
@@ -82,7 +82,7 @@ function TopBar({ storeName, logoUrl, storeUrl, buyer }: Omit<VaultShellProps, '
           <button
             type="button"
             onClick={() => setMobileSearch(v => !v)}
-            className="relative hit-44 inline-flex h-9 w-9 items-center justify-center rounded-lg text-neutral-300 hover:bg-white/[0.06] focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 md:hidden"
+            className="relative hit-44 inline-flex h-9 max-md:h-control w-9 max-md:w-control items-center justify-center rounded-lg text-neutral-300 hover:bg-white/[0.06] focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 md:hidden"
             aria-label={mobileSearch ? t('vault.shell.closeSearch') : t('vault.shell.searchLibrary')}
             aria-expanded={mobileSearch}
           >
@@ -207,7 +207,7 @@ function AccountMenu({ buyer, storeUrl }: { buyer: VaultShellProps['buyer']; sto
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label={t('vault.shell.accountMenu')}
-        className="relative hit-44 flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-neutral-700 to-neutral-800 text-sm font-semibold text-white ring-1 ring-white/10 transition hover:ring-white/25 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
+        className="relative hit-44 flex h-9 max-md:h-control w-9 max-md:w-control items-center justify-center rounded-full bg-gradient-to-br from-neutral-700 to-neutral-800 text-sm font-semibold text-white ring-1 ring-white/10 transition hover:ring-white/25 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
       >
         {initial}
       </button>

@@ -23,7 +23,7 @@ export function useTb() {
 
 const numOf = (s: string) => (s === '' ? undefined : Number(s))
 const isoDay = (offsetDays = 0) => new Date(Date.now() + offsetDays * 864e5).toISOString().slice(0, 10)
-const chipCls = (on: boolean) => `inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 ${on ? 'border-accent-500 bg-accent-500 text-white' : 'border-border-default bg-surface text-foreground-secondary hover:text-foreground'}`
+const chipCls = (on: boolean) => `inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 max-md:relative max-md:hit-44 ${on ? 'border-accent-500 bg-accent-500 text-white' : 'border-border-default bg-surface text-foreground-secondary hover:text-foreground'}`
 const rowCls = 'flex flex-wrap items-end gap-3'
 
 // i18n-keys: admin.customers.scenarios.builder.*

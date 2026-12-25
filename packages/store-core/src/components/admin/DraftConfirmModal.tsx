@@ -177,7 +177,7 @@ export default function DraftConfirmModal({
         goBack()
       }}
     >
-      <div ref={panel} tabIndex={-1} className="bg-surface-elevated rounded-2xl shadow-2xl border border-border-default w-full max-w-md max-h-full overflow-y-auto p-6 outline-none">
+      <div ref={panel} tabIndex={-1} className="bg-surface-elevated rounded-2xl shadow-2xl border border-border-default w-full max-w-md max-h-full overflow-y-auto p-6 max-md:p-4 outline-none">
         {/* Icon */}
         <div className="flex items-center gap-3 mb-4">
           <div className="w-10 h-10 rounded-xl bg-accent-100 dark:bg-accent-900/30 flex items-center justify-center shrink-0">

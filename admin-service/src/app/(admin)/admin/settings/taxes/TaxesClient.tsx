@@ -26,7 +26,7 @@ type Draft = Omit<StoredTaxRate, 'id' | 'rate' | 'regionName'> & { key: string; 
 const toDraft = ({ regionName: _name, ...r }: StoredTaxRate): Draft => ({ ...r, key: r.id, rate: String(r.rate) })
 
 const iconBtn =
-  'inline-flex h-8 w-8 items-center justify-center rounded-lg text-foreground-muted hover:bg-surface-secondary hover:text-foreground disabled:opacity-40 disabled:pointer-events-none'
+  'inline-flex h-control w-control items-center justify-center rounded-lg text-foreground-muted hover:bg-surface-secondary hover:text-foreground disabled:opacity-40 disabled:pointer-events-none'
 
 interface Props {
   initialRates: StoredTaxRate[]
@@ -103,7 +103,7 @@ export default function TaxesClient({ initialRates, charge: charges, pricesInclu
   )
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <PageHeader title={t('title')} description={t('description')} actions={actions} />
       {failed && (
         <p role="alert" className="rounded-lg border border-red-500/40 px-3 py-2 text-sm text-red-600 dark:text-red-400 [overflow-wrap:anywhere]">

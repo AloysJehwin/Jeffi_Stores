@@ -46,7 +46,7 @@ export default function SetupGuideLoading() {
         ))}
       </div>
       {SECTIONS.map((sec, i) => (
-        <div key={sec.id} className="rounded-xl border border-border-default bg-surface-elevated p-5">
+        <div key={sec.id} className="rounded-xl border border-border-default bg-surface-elevated p-5 max-md:p-4">
           <span className="text-xs font-semibold uppercase tracking-widest text-foreground-muted">{t.has(`setup.sections.${sec.id}`) ? t(`setup.sections.${sec.id}`) : sec.title}</span>
           {i < 2 && <StepsLoading />}
         </div>

@@ -78,7 +78,7 @@ export function ItemMenu({ items, className = '' }: { items: Array<MenuItem | fa
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen(o => !o)}
-        className="flex h-7 w-7 max-md:relative max-md:hit-44 items-center justify-center rounded-md bg-surface-elevated/80 text-foreground-muted hover:bg-surface-secondary hover:text-foreground"
+        className="flex h-7 max-md:h-control w-7 max-md:w-control max-md:relative max-md:hit-44 items-center justify-center rounded-md bg-surface-elevated/80 text-foreground-muted hover:bg-surface-secondary hover:text-foreground"
       >
         <MoreVertical className="h-4 w-4" />
       </button>
@@ -135,7 +135,7 @@ export function DriveGrid({ folders, files, view = 'grid', selected, onFolder, o
     return `${who}${f.fileCount != null ? ` · ${t('drive.items.count', { count: f.fileCount })}` : ''}`
   }
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       {folders.length > 0 && (
         <section>
           <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-foreground-muted">{t('drive.folders')}</h3>

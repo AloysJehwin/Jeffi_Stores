@@ -4,7 +4,8 @@ import { Check, Slash } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { PALETTE, PALETTE_KEYS } from '@/lib/dashboards/format'
 
-const DOT = 'relative hit-44 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-border-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2 focus-visible:ring-offset-surface-elevated'
+// phone-controls: keep (colour swatches: 40 on phones, the floor the standard gives swatches)
+const DOT = 'relative hit-44 inline-flex h-8 w-8 max-md:h-10 max-md:w-10 shrink-0 items-center justify-center rounded-full border border-border-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2 focus-visible:ring-offset-surface-elevated'
 
 /** The chart palette, a colour of one's own, or none (the card's usual one). */
 export function ColorField({ value, onChange, label }: { value: string | undefined; onChange: (color: string | undefined) => void; label: string }) {

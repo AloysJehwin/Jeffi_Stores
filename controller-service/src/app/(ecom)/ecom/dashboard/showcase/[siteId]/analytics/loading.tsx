@@ -8,7 +8,7 @@ export default function Loading() {
   const t = useTranslations('controller.ecom')
   return (
     <ConsoleLoading eyebrow={t('showcase.analytics.eyebrow')}>
-      <div className="space-y-5">
+      <div className="space-y-5 max-md:space-y-4">
         {/* i18n-keys: controller.ecom.showcase.analytics.tabs.* */}
         <LoadingTabs tabs={SHOWCASE_TABS.map(id => t(`showcase.analytics.tabs.${id}`))} />
         <AnalyticsTabLoading tab="overview" />

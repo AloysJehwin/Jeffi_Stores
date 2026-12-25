@@ -1252,7 +1252,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                   <p className="text-foreground-secondary mb-4">{t('noAddresses')}</p>
                   <button
                     onClick={() => setShowAddressModal(true)}
-                    className="ui-btn inline-block bg-accent-500 hover:bg-accent-600 text-white px-6 py-2 rounded-lg font-medium"
+                    className="ui-btn inline-block bg-accent-500 hover:bg-accent-600 text-white px-6 py-2 max-md:min-h-control rounded-lg font-medium"
                   >
                     {t('addDeliveryAddress')}
                   </button>
@@ -1870,12 +1870,12 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                         autoCapitalize="characters"
                         spellCheck={false}
                         enterKeyHint="go"
-                        className="ui-input min-w-0 flex-1 min-h-11 sm:min-h-0 px-3 py-2 border border-border-secondary rounded-lg bg-surface text-foreground text-sm placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500 focus:border-transparent"
+                        className="ui-input min-w-0 flex-1 min-h-11 md:min-h-0 px-3 py-2 border border-border-secondary rounded-lg bg-surface text-foreground text-sm placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500 focus:border-transparent"
                       />
                       <button
                         onClick={handleApplyCoupon}
                         disabled={isApplyingCoupon || !couponCode.trim()}
-                        className="ui-btn shrink-0 min-h-11 sm:min-h-0 px-4 py-2 bg-accent-500 hover:bg-accent-600 text-white rounded-lg text-sm font-semibold transition-colors disabled:bg-accent-300 disabled:cursor-not-allowed"
+                        className="ui-btn shrink-0 min-h-11 md:min-h-0 px-4 py-2 bg-accent-500 hover:bg-accent-600 text-white rounded-lg text-sm font-semibold transition-colors disabled:bg-accent-300 disabled:cursor-not-allowed"
                       >
                         {isApplyingCoupon ? '...' : t('apply')}
                       </button>
@@ -1978,7 +1978,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                         type="button"
                         onClick={handleCancelPreviousOrder}
                         disabled={isCancellingPrevious}
-                        className="ui-btn inline-flex items-center min-h-11 sm:min-h-0 px-3 py-1.5 bg-red-600 hover:bg-red-700 text-white rounded-lg text-xs font-medium transition-colors disabled:bg-red-300"
+                        className="ui-btn inline-flex items-center min-h-11 md:min-h-0 px-3 py-1.5 bg-red-600 hover:bg-red-700 text-white rounded-lg text-xs font-medium transition-colors disabled:bg-red-300"
                       >
                         {isCancellingPrevious ? t('cancelling') : t('cancelPrevious')}
                       </button>
@@ -2013,7 +2013,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                       isSubmitting ||
                       (paymentMethod === 'razorpay' && isRazorpayEnabled && !razorpayLoaded)
                     }
-                    className="ui-btn w-full bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 rounded-lg font-semibold transition-colors disabled:bg-border-secondary disabled:cursor-not-allowed flex items-center justify-center"
+                    className="ui-btn w-full bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 max-md:min-h-control max-md:py-2 rounded-lg font-semibold transition-colors disabled:bg-border-secondary disabled:cursor-not-allowed flex items-center justify-center"
                   >
                     {isSubmitting ? (
                       <>

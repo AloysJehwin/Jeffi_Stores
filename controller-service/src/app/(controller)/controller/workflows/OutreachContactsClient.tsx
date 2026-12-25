@@ -104,7 +104,7 @@ export default function OutreachContactsClient() {
         <div className="space-y-4">
           {!data && !error && <div className="h-48 rounded-xl border border-border-default bg-surface-elevated animate-pulse" />}
           {data && !data.rows.length && (
-            <div className="rounded-xl border border-border-default bg-surface-elevated p-6 text-center text-sm text-foreground-muted">{t('outreach.contacts.empty')}</div>
+            <div className="rounded-xl border border-border-default bg-surface-elevated p-6 max-md:p-4 text-center text-sm text-foreground-muted">{t('outreach.contacts.empty')}</div>
           )}
           {data && !!data.rows.length && (
             <>

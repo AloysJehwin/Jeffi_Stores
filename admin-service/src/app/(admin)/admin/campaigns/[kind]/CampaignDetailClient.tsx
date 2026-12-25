@@ -477,12 +477,12 @@ export default function CampaignDetailClient({ kind }: { kind: string }) {
   })()
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <DraftLockBanner lock={lock} scope="campaigns:write" />
-      <LockedFieldset readOnly={lock.readOnly} className="space-y-5">
+      <LockedFieldset readOnly={lock.readOnly} className="space-y-5 max-md:space-y-4">
         <RequireWrite scope="campaigns:write">
           <RequireAi scope="mailer:write">
-            <div className="bg-surface-elevated rounded-xl border border-border-default p-5 space-y-3">
+            <div className="bg-surface-elevated rounded-xl border border-border-default p-5 max-md:p-4 space-y-3">
               <p className="text-sm font-semibold text-foreground uppercase tracking-wide">
                 {t('campaigns.form.regenerateAi')}
               </p>
@@ -512,8 +512,8 @@ export default function CampaignDetailClient({ kind }: { kind: string }) {
           </RequireAi>
         </RequireWrite>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-          <div className="min-w-0 bg-surface-elevated rounded-xl border border-border-default p-5">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 max-md:gap-4">
+          <div className="min-w-0 bg-surface-elevated rounded-xl border border-border-default p-5 max-md:p-4">
             <div className="flex items-start justify-between gap-4 flex-wrap">
               <div className="min-w-0">
                 <h2 className="break-words text-xl font-bold text-foreground">{campaign.name}</h2>
@@ -881,7 +881,7 @@ export default function CampaignDetailClient({ kind }: { kind: string }) {
             )}
           </div>
 
-          <div className="min-w-0 bg-surface-elevated rounded-xl border border-border-default p-5 lg:self-start admin-sticky-pane" style={stickyAboveFooter}>
+          <div className="min-w-0 bg-surface-elevated rounded-xl border border-border-default p-5 max-md:p-4 lg:self-start admin-sticky-pane" style={stickyAboveFooter}>
             <h3 className="text-sm font-semibold text-foreground uppercase tracking-wide mb-3">{t('campaigns.form.preview')}</h3>
             {tplWarning && (
               <div className="mb-3 p-2.5 rounded-lg border border-amber-500/40 bg-amber-500/5 text-amber-700 dark:text-amber-400 text-xs flex items-start gap-2">
@@ -926,7 +926,7 @@ export default function CampaignDetailClient({ kind }: { kind: string }) {
           </div>
         </div>
 
-        <div className="bg-surface-elevated rounded-xl border border-border-default p-5">
+        <div className="bg-surface-elevated rounded-xl border border-border-default p-5 max-md:p-4">
           <div className="flex items-center justify-between mb-3">
             <h3 className="text-sm font-semibold text-foreground uppercase tracking-wide">
               {t('campaigns.form.scenarioParams')}
@@ -1060,7 +1060,7 @@ export default function CampaignDetailClient({ kind }: { kind: string }) {
           focused on edit intents. Fires against the live campaign, so admins can sanity-check
           the current (saved) template without touching the draft. */}
       <RequireWrite scope="campaigns:write">
-        <div className="bg-surface-elevated rounded-xl border border-border-default p-5">
+        <div className="bg-surface-elevated rounded-xl border border-border-default p-5 max-md:p-4">
           <h3 className="text-sm font-semibold text-foreground uppercase tracking-wide mb-3">{t('campaigns.form.sendTest')}</h3>
           <div className="flex items-center gap-2 flex-wrap">
             <input

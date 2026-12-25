@@ -187,7 +187,7 @@ export default function FindBusinesses({
                     onMouseDown={e => e.preventDefault()}
                     onClick={() => pick(o)}
                     onMouseEnter={() => setHi(i)}
-                    className={`w-full px-3 py-2 text-start text-sm ${i === hi ? 'bg-accent-50 text-accent-700 dark:bg-accent-900/20 dark:text-accent-300' : 'text-foreground-secondary'}`}
+                    className={`w-full px-3 py-2 max-md:min-h-control text-start text-sm ${i === hi ? 'bg-accent-50 text-accent-700 dark:bg-accent-900/20 dark:text-accent-300' : 'text-foreground-secondary'}`}
                   >
                     {o.kind === 'recent' ? (
                       <span className="flex items-baseline justify-between gap-3">

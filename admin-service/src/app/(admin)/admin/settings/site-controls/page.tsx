@@ -157,7 +157,7 @@ export default async function SiteControlsPage({
   const tp = await getTranslations('checkout.manualPay.fields')
 
   return (
-    <div className="p-4 sm:p-6 space-y-5">
+    <div className="p-4 sm:p-6 space-y-5 max-md:space-y-4">
       <PageHeader
         title={t('siteControls.title')}
         description={t('siteControls.description')}

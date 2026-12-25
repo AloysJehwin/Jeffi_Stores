@@ -7,7 +7,7 @@ import { fieldInput, fieldRow, primaryBtn } from '../onboard/ui'
 import { inr, type SearchResult } from './types'
 import Ltr from '@/components/ui/Ltr'
 
-const pickBtn = 'inline-flex items-center rounded-full px-3.5 py-1.5 text-sm font-semibold transition-colors disabled:opacity-40'
+const pickBtn = 'inline-flex items-center rounded-full px-3.5 py-1.5 max-md:min-h-control text-sm font-semibold transition-colors disabled:opacity-40'
 
 // i18n-keys: controller.ecom.domains.availability.*
 const TAKEN: Record<string, string> = { TAKEN_HERE: 'taken', UNAVAILABLE_PREMIUM: 'premium', DONT_KNOW: 'unknown' }

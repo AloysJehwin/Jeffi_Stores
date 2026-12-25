@@ -61,7 +61,7 @@ export default function MarketplaceOverview({ channel }: { channel: Channel }) {
   ]
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <WidgetArea area={`marketplace.${channel}.overview.kpis`}>
         <Kpi label={t('marketplace.overview.ordersToday')} value={count(k.ordersToday)} />
         <Kpi label={t('marketplace.overview.orders7d')} value={count(k.orders7d)} sub={t('marketplace.overview.salesSub', { amount: money(k.sales7d) })} />

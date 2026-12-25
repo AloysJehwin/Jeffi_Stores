@@ -75,7 +75,7 @@ export function MarketplaceSettlementsTab() {
   const { range } = useFinancePeriod()
   const { data: d, error, loading, reload } = useOverviewData<MarketplaceSettlementsOverview>(`/api/admin/financial/marketplace-settlements?from=${range.from}&to=${range.to}`)
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <FinancePeriodBar onRefresh={reload} busy={loading} actions={<ExportButton exportKey="financial.marketplace-settlements" range={range} />} />
       {error && <Banner ok={false}>{error}</Banner>}
       {loading && !d ? (

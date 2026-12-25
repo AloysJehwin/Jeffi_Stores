@@ -35,7 +35,7 @@ export default function CashSaleTabs({ canWrite = true }: { canWrite?: boolean }
 
   return (
     <TabActionsHost>
-      <div className="space-y-5">
+      <div className="space-y-5 max-md:space-y-4">
         {!editing && (
           <>
             <PageHeader title={t('cashSale.title')} description={t('cashSale.description')} />

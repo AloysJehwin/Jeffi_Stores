@@ -61,7 +61,7 @@ export function CashflowTab({ initialData }: { initialData?: unknown }) {
   const d = data ?? seeded
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <FinancePeriodBar defaultPreset="fy" onRefresh={reload} busy={loading} actions={<ExportButton exportKey="financial.cashflow" range={range} />} />
       {error && <Banner ok={false}>{error}</Banner>}
       {loading && !d ? <CashflowTabSkeleton /> : d ? <Body d={d} /> : null}
@@ -146,7 +146,7 @@ function Body({ d }: { d: Cashflow }) {
   const outRows = d.by_dim2 ?? []
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <WidgetArea area="financial.cashflow.kpis">
         <Kpi label={t('financial.kpi.cashIn')} value={money(c.cash_in)} delta={delta(c.cash_in, p.cash_in)} highlight />
         <Kpi label={t('financial.kpi.cashOut')} value={money(c.cash_out)} delta={delta(c.cash_out, p.cash_out)} invert />

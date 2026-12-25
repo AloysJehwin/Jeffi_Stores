@@ -115,7 +115,7 @@ export default function AdminCertificatesDialog({
 
   return (
     <Dialog open={open} onClose={onClose} title={t('team.certs.title')} description={name} size="lg">
-      <div className="space-y-5">
+      <div className="space-y-5 max-md:space-y-4">
         <p className="text-xs text-foreground-muted">{t('team.certs.intro')}</p>
 
         {certs.length === 0 ? (

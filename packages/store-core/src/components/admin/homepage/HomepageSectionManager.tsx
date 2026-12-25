@@ -611,7 +611,7 @@ function SectionRow({
   )
 
   return (
-    <div ref={setNodeRef} className={`rounded-lg border border-border-default bg-surface ${isDragging ? 'opacity-50' : ''}`}>
+    <div ref={setNodeRef} className={`rounded-lg max-md:rounded-xl border border-border-default bg-surface ${isDragging ? 'opacity-50' : ''}`}>
       <div className="flex items-center gap-2 px-3 py-2.5">
         {/* Listeners stay on the grip: on the row they would swallow clicks on the toggle
             and every input inside the expanded editor. */}

@@ -81,7 +81,7 @@ export default function AcquisitionTab({ data }: { data: ShowcaseAcquisition }) 
   const rows = { source: data.sourceMedium, campaign: data.campaigns, term: data.terms, content: data.contents, referrer: data.referrers }[drill]
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <WidgetArea area="portal.showcase.analytics.acquisition.kpis">
         <Kpi key="visits" label={visits} value={count(totals.sessions)} />
         <Kpi key="enquiries" label={enquiries} value={count(totals.leads)} sub={t('showcase.analytics.acquisition.matched', { count: count(totals.linkedLeads) })} />
@@ -91,7 +91,7 @@ export default function AcquisitionTab({ data }: { data: ShowcaseAcquisition }) 
         <Kpi key="channels" label={t('showcase.analytics.acquisition.channels')} value={count(data.channels.length)} delta={change(data.channels.length, data.previousChannels.length)} />
       </WidgetArea>
 
-      <WidgetArea area="portal.showcase.analytics.acquisition.charts" kind="blocks" cols={1} outside className="space-y-5">
+      <WidgetArea area="portal.showcase.analytics.acquisition.charts" kind="blocks" cols={1} outside className="space-y-5 max-md:space-y-4">
         <Section key="by_channel" title={t('showcase.analytics.byChannel')}>
           <Table rows={data.channels} cols={channelCols} rowKey={r => r.channel} empty={t('showcase.analytics.acquisition.noChannelData')} />
         </Section>

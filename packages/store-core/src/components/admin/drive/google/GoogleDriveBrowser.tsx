@@ -184,7 +184,7 @@ export default function GoogleDriveBrowser({ status, onImported }: { status: Wor
 
       {selected.size > 0 && (
         <div className="flex flex-wrap items-center gap-2 border-b border-border-default bg-surface-secondary px-4 py-2 text-sm">
-          <button type="button" onClick={() => setSelected(new Map())} aria-label={t('drive.clearSelection')} className="flex h-7 w-7 items-center justify-center rounded-md hover:bg-surface-elevated">
+          <button type="button" onClick={() => setSelected(new Map())} aria-label={t('drive.clearSelection')} className="flex h-7 max-md:h-control w-7 max-md:w-control items-center justify-center rounded-md hover:bg-surface-elevated">
             <X className="h-4 w-4" />
           </button>
           <span className="font-medium text-foreground">{t('drive.selected', { count: selected.size })}</span>
@@ -233,7 +233,7 @@ export default function GoogleDriveBrowser({ status, onImported }: { status: Wor
                       </span>
                     </button>
                     {i.webViewLink && (
-                      <a href={i.webViewLink} target="_blank" rel="noopener noreferrer" aria-label={t('drive.google.openNamed', { name: i.name })} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-foreground-muted hover:bg-surface-secondary hover:text-foreground">
+                      <a href={i.webViewLink} target="_blank" rel="noopener noreferrer" aria-label={t('drive.google.openNamed', { name: i.name })} className="flex h-control w-control shrink-0 items-center justify-center rounded-md text-foreground-muted hover:bg-surface-secondary hover:text-foreground">
                         <ExternalLink className="h-4 w-4" />
                       </a>
                     )}

@@ -95,7 +95,7 @@ export default function ControllerHome({ name, period, groups, needs, today, jum
 
   const pills = (
     <div className="[@media(max-height:680px)]:hidden md:mt-4">
-      <div className="flex items-center gap-2 overflow-x-auto px-3 [scrollbar-width:none] max-md:pb-0.5 md:flex-wrap md:justify-center md:overflow-visible md:px-0">
+      <div className="flex items-center gap-2 overflow-x-auto px-3 [scrollbar-width:none] max-md:py-2.5 md:flex-wrap md:justify-center md:overflow-visible md:px-0">
         {today && <span className={PILL}>{t('home.glance.revenue', { amount: formatINR(today.revenue, 0) })}</span>}
         {today && <span className={PILL}>{t('home.glance.newStores', { count: today.signups })}</span>}
         {needs.length > 0 && (
@@ -106,7 +106,7 @@ export default function ControllerHome({ name, period, groups, needs, today, jum
               aria-haspopup="dialog"
               aria-expanded={open}
               onClick={() => setOpen(o => !o)}
-              className={`${PILL} font-medium text-foreground hover:border-fuchsia-300 dark:hover:border-fuchsia-500/50`}
+              className={`${PILL} font-medium text-foreground hover:border-fuchsia-300 dark:hover:border-fuchsia-500/50 max-md:relative max-md:hit-44`}
             >
               {t('home.glance.needs', { count: needs.length })}
               <ArrowRight className="h-3 w-3" aria-hidden="true" />
@@ -130,11 +130,12 @@ export default function ControllerHome({ name, period, groups, needs, today, jum
                       {n.href && <ChevronRight className="h-3.5 w-3.5 shrink-0 text-foreground-muted" aria-hidden="true" />}
                     </>
                   )
+                  // phone-controls: keep (the link adds max-md:min-h-control; the plain row stays)
                   const cls = 'flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-sm text-foreground'
                   return (
                     <li key={n.key}>
                       {n.href ? (
-                        <Link href={n.href} onClick={() => setOpen(false)} className={`${cls} hover:bg-surface-secondary`}>
+                        <Link href={n.href} onClick={() => setOpen(false)} className={`${cls} hover:bg-surface-secondary max-md:min-h-control`}>
                           {row}
                         </Link>
                       ) : (
@@ -144,7 +145,7 @@ export default function ControllerHome({ name, period, groups, needs, today, jum
                   )
                 })}
               </ul>
-              <Link href="/overview" onClick={() => setOpen(false)} className="mt-1 flex items-center justify-between rounded-xl border-t border-border-default px-2.5 py-2 text-sm font-medium text-foreground hover:bg-surface-secondary">
+              <Link href="/overview" onClick={() => setOpen(false)} className="mt-1 flex items-center justify-between rounded-xl border-t border-border-default px-2.5 py-2 max-md:min-h-control text-sm font-medium text-foreground hover:bg-surface-secondary">
                 {t('home.glance.overview')}
                 <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
               </Link>

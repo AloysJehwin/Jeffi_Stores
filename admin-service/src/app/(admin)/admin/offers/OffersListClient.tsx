@@ -124,7 +124,7 @@ export default function OffersListClient({ canWrite: canWriteProp }: { canWrite:
   ]
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <div data-tour="offers.intro" className="rounded-xl border border-border-default bg-surface-elevated p-4">
         <p className="text-sm text-foreground">
           {t('offers.list.intro')}
@@ -159,7 +159,7 @@ export default function OffersListClient({ canWrite: canWriteProp }: { canWrite:
         }
         onRowClick={o => router.push(ap(`/admin/offers/${o.id}/view`))}
         mobileCard={offer => (
-          <Link href={ap(`/admin/offers/${offer.id}/view`)} className="flex items-center gap-3 rounded-xl border border-border-default bg-surface-elevated px-3 py-2.5">
+          <Link href={ap(`/admin/offers/${offer.id}/view`)} className="flex items-center gap-3 rounded-xl border border-border-default bg-surface-elevated px-3 py-2.5 max-md:min-h-control">
             <div className="w-14 h-9 rounded-lg bg-surface-secondary border border-border-default overflow-hidden shrink-0">
               {offer.image_url ? (
                 <AdminImage src={offer.image_url} alt="" blurhash={offer.blurhash} className="w-full h-full object-cover" />

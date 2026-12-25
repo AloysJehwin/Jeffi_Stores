@@ -77,7 +77,7 @@ export default function SettingsDrawer({ onClose }: { onClose: () => void }) {
   return (
     <div role="region" aria-label={t('waApp.header.settings')} className="flex h-full min-h-0 flex-col bg-surface">
       <div className="flex items-center gap-2 border-b border-border-default bg-surface-secondary px-2 py-2.5">
-        <button type="button" onClick={onClose} aria-label={t('waApp.settings.close')} className="flex h-9 w-9 items-center justify-center rounded-full text-foreground-secondary hover:bg-surface-elevated">
+        <button type="button" onClick={onClose} aria-label={t('waApp.settings.close')} className="flex h-9 max-md:h-control w-9 max-md:w-control items-center justify-center rounded-full text-foreground-secondary hover:bg-surface-elevated">
           <ArrowLeft className="h-5 w-5" />
         </button>
         <h2 className="text-base font-semibold text-foreground">{t('waApp.settings.title')}</h2>
@@ -220,7 +220,7 @@ function AiSettings({ settings, owner, onSaved }: { settings: InboxSettings; own
                     aria-pressed={hours.days.includes(d)}
                     disabled={!owner}
                     onClick={() => toggleDay(d)}
-                    className={`h-8 min-w-12 rounded-full border px-3 text-xs font-medium disabled:opacity-60 ${hours.days.includes(d) ? 'border-primary-500 bg-primary-500/10 text-foreground' : 'border-border-default text-foreground-muted hover:bg-surface-secondary'}`}
+                    className={`h-control min-w-12 rounded-full border px-3 text-xs font-medium disabled:opacity-60 ${hours.days.includes(d) ? 'border-primary-500 bg-primary-500/10 text-foreground' : 'border-border-default text-foreground-muted hover:bg-surface-secondary'}`}
                   >
                     {t(`waApp.days.${day}`)}
                   </button>

@@ -403,7 +403,7 @@ function Menu({ label, icon, items, named, disabled }: { label: string; icon: Re
               setOpen(false)
               it.onClick()
             }}
-            className="flex min-h-8 w-full items-center px-3 py-1.5 text-start text-sm text-foreground hover:bg-surface-secondary max-md:min-h-11"
+            className="flex min-h-8 w-full items-center px-3 py-1.5 text-start text-sm text-foreground hover:bg-surface-secondary max-md:min-h-control"
           >
             {it.label}
           </button>

@@ -160,7 +160,7 @@ export function MetricPicker({
                 aria-selected={x.m.id === value}
                 onMouseEnter={() => setHi(i)}
                 onClick={() => pick(x.m.id)}
-                className={`flex w-full items-center justify-between gap-3 px-3 py-1.5 text-start text-sm ${i === hi ? 'bg-surface-secondary' : ''} ${x.m.id === value ? 'font-medium text-accent-500' : 'text-foreground'}`}
+                className={`flex w-full items-center justify-between gap-3 px-3 py-1.5 max-md:min-h-control text-start text-sm ${i === hi ? 'bg-surface-secondary' : ''} ${x.m.id === value ? 'font-medium text-accent-500' : 'text-foreground'}`}
               >
                 <span className="min-w-0 truncate">{x.name}</span>
                 <span className="shrink-0 text-xs tabular-nums text-foreground-muted">{now ?? (x.m.snapshot ? text.t('now') : '')}</span>

@@ -239,7 +239,7 @@ export default function DatePicker({
         data-datepicker-trigger
         className={`w-full flex items-center justify-between text-start ${size === 'md' ? 'text-sm' : ''} transition-colors ${
           triggerClassName ? `${triggerClassName} ${open ? 'ring-2 ring-accent-400' : ''}` :
-          `${size === 'xs' ? 'field-xs gap-1 rounded' : size === 'sm' ? 'field-sm gap-2 rounded-lg' : 'h-control px-4 rounded-lg'} border bg-surface focus:outline-none focus:ring-2 focus:ring-accent-500 dark:focus:ring-accent-400 ${
+          `${size === 'xs' ? 'field-xs gap-1 rounded' : size === 'sm' ? 'field-sm gap-2 rounded-lg' : 'h-control px-4 rounded-lg max-md:text-[16px]'} border bg-surface focus:outline-none focus:ring-2 focus:ring-accent-500 dark:focus:ring-accent-400 ${
             open ? 'border-accent-500 ring-2 ring-accent-500 dark:ring-accent-400' : 'border-border-secondary hover:border-border-default'
           }`
         } ${disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}

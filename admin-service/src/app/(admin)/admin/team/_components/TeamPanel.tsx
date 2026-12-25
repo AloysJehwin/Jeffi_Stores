@@ -66,7 +66,7 @@ export default async function TeamPanel() {
   return (
     <>
       <SettingsHub active="team" />
-      <div className="p-4 sm:p-6 space-y-5">
+      <div className="p-4 sm:p-6 space-y-5 max-md:space-y-4">
         <Suspense fallback={null}>
           <TeamTabs>
             {/* Add member */}

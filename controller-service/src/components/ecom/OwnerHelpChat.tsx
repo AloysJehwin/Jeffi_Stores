@@ -220,7 +220,7 @@ export default function OwnerHelpChat({ storeName }: { storeName: string }) {
                 onClick={() => void send()}
                 disabled={!text.trim() || sending}
                 aria-label={t('helpChat.send')}
-                className="ecom-accent-bg ecom-focus flex h-10 w-10 shrink-0 items-center justify-center rounded-lg disabled:opacity-50"
+                className="ecom-accent-bg ecom-focus flex h-10 max-md:h-control w-10 max-md:w-control shrink-0 items-center justify-center rounded-lg disabled:opacity-50"
               >
                 <Send aria-hidden className="h-4 w-4" />
               </button>

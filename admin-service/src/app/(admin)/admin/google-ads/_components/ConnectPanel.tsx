@@ -30,7 +30,7 @@ const OWN_EMPTY = { developerToken: '', clientId: '', clientSecret: '', refreshT
 export function NotConfigured({ status }: { status: AdsConnectionStatus }) {
   const t = useTranslations('admin.marketing')
   return (
-    <div className="rounded-xl border border-amber-500/40 bg-amber-500/5 p-5 space-y-3">
+    <div className="rounded-xl border border-amber-500/40 bg-amber-500/5 p-5 max-md:p-4 space-y-3">
       <div className="flex items-center gap-2 text-amber-700 dark:text-amber-400">
         <AlertCircle className="w-5 h-5" />
         <h2 className="font-semibold">{t('googleAds.connect.notConfiguredTitle')}</h2>
@@ -123,7 +123,7 @@ export default function ConnectPanel({
   ]
 
   return (
-    <div className="bg-surface-elevated border border-border-default rounded-xl p-5 space-y-4">
+    <div className="bg-surface-elevated border border-border-default rounded-xl p-5 max-md:p-4 space-y-4">
       <div>
         <h2 className="text-lg font-semibold text-foreground">{t('googleAds.connect.title')}</h2>
         <p className="text-sm text-foreground-secondary mt-1">{t('googleAds.connect.intro')}</p>
@@ -202,7 +202,7 @@ export default function ConnectPanel({
                 </details>
               )}
               {canWrite && (
-                <button type="button" disabled={busy} className={`${btnGhost} !h-auto py-1.5 !whitespace-normal sm:!h-control sm:py-0 sm:!whitespace-nowrap`} onClick={useAnotherAccount}>
+                <button type="button" disabled={busy} className={`${btnGhost} !h-auto py-1.5 !whitespace-normal sm:!h-control sm:py-0 sm:!whitespace-nowrap max-md:min-h-control`} onClick={useAnotherAccount}>
                   <Link2 className="w-4 h-4" /> {t('googleAds.connect.differentAccount')}
                 </button>
               )}
@@ -475,7 +475,7 @@ function CreateAccount({ status, onDone }: { status: AdsConnectionStatus; onDone
           <input className={input} type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="you@gmail.com" />
         </label>
       </div>
-      <button type="submit" className={`${btnPrimary} !h-auto py-1.5 !whitespace-normal sm:!h-control sm:py-0 sm:!whitespace-nowrap`} disabled={busy || !name.trim()}>
+      <button type="submit" className={`${btnPrimary} !h-auto py-1.5 !whitespace-normal sm:!h-control sm:py-0 sm:!whitespace-nowrap max-md:min-h-control`} disabled={busy || !name.trim()}>
         {busy && <Loader2 className="w-4 h-4 animate-spin" />} {t('googleAds.connect.createButton')}
       </button>
       {error && (

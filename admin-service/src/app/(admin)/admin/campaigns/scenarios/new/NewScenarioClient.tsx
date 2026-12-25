@@ -405,7 +405,7 @@ export default function NewScenarioClient({ initialDraftId }: { initialDraftId?:
   const backStep = step === 'save' || step === 'dry_run' ? 'review_sql' : step === 'review_sql' ? 'describe' : null
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <div className="flex items-center gap-2 text-sm">
         <Link
           href={ap(LIST)}
@@ -419,9 +419,9 @@ export default function NewScenarioClient({ initialDraftId }: { initialDraftId?:
       {draftId && <DraftLockBanner lock={lock} scope="campaigns:write" />}
 
       <LockedFieldset readOnly={lock.readOnly}>
-      <div className="space-y-5">
+      <div className="space-y-5 max-md:space-y-4">
 
-      <div className="bg-surface-elevated rounded-xl border border-border-default p-5">
+      <div className="bg-surface-elevated rounded-xl border border-border-default p-5 max-md:p-4">
         <div className="flex flex-wrap items-center gap-2 mb-1">
           {STEP_KEYS.map((label, idx) => {
             const active = idx === stepIndex[step]
@@ -450,7 +450,7 @@ export default function NewScenarioClient({ initialDraftId }: { initialDraftId?:
       </div>
 
       {step === 'describe' && (
-        <div className="bg-surface-elevated rounded-xl border border-border-default p-5 space-y-4">
+        <div className="bg-surface-elevated rounded-xl border border-border-default p-5 max-md:p-4 space-y-4">
           <div>
             <h2 className="text-lg font-bold text-foreground">{t('scenarios.describe.title')}</h2>
             <p className="text-sm text-foreground-secondary mt-1">
@@ -508,7 +508,7 @@ export default function NewScenarioClient({ initialDraftId }: { initialDraftId?:
       )}
 
       {(step === 'review_sql' || step === 'dry_run' || step === 'save') && (
-        <div className="bg-surface-elevated rounded-xl border border-border-default p-5 space-y-4">
+        <div className="bg-surface-elevated rounded-xl border border-border-default p-5 max-md:p-4 space-y-4">
           <div>
             <h2 className="text-lg font-bold text-foreground">{t('scenarios.new.reviewTitle')}</h2>
             <p className="text-sm text-foreground-secondary mt-1">

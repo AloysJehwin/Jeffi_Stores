@@ -107,7 +107,7 @@ function FilterSection({
       <button
         type="button"
         onClick={() => setOpen(o => !o)}
-        className={`w-full flex items-center justify-between px-3 py-2 max-md:py-3.5 bg-surface-secondary hover:bg-surface-secondary/80 transition-colors rounded-t-lg ${!isOpen ? 'rounded-b-lg' : ''}`}
+        className={`w-full flex items-center justify-between px-3 py-2 max-md:min-h-control max-md:py-3.5 bg-surface-secondary hover:bg-surface-secondary/80 transition-colors rounded-t-lg ${!isOpen ? 'rounded-b-lg' : ''}`}
       >
         <div className="flex min-w-0 items-center gap-2 text-start">
           <span className="min-w-0 break-words text-[11px] font-semibold uppercase tracking-wide text-foreground-muted">{title}</span>
@@ -205,7 +205,7 @@ function MultiSelectField({
                   key={o.value}
                   type="button"
                   onClick={() => toggle(o.value)}
-                  className={`w-full flex items-center gap-2 px-3 py-1.5 max-md:py-3 text-sm text-start hover:bg-surface-secondary transition-colors ${isSel ? 'text-accent-600 dark:text-accent-400 font-medium' : 'text-foreground-secondary'}`}
+                  className={`w-full flex items-center gap-2 px-3 py-1.5 max-md:min-h-control max-md:py-3 text-sm text-start hover:bg-surface-secondary transition-colors ${isSel ? 'text-accent-600 dark:text-accent-400 font-medium' : 'text-foreground-secondary'}`}
                 >
                   <span
                     className={`w-4 h-4 rounded border flex-shrink-0 flex items-center justify-center ${isSel ? 'bg-accent-500 border-accent-500' : 'border-border-secondary'}`}
@@ -246,7 +246,7 @@ export function AdvancedFilterTrigger({
     <button
       type="button"
       onClick={onToggle}
-      className={`inline-flex items-center gap-1.5 px-3 py-1 text-xs rounded-full border transition-colors
+      className={`inline-flex items-center gap-1.5 px-3 py-1 text-xs rounded-full border transition-colors max-md:relative max-md:hit-44
         ${
           activeCount > 0
             ? 'bg-accent-50 dark:bg-accent-900/20 border-accent-400 text-accent-700 dark:text-accent-300'
@@ -377,7 +377,7 @@ export default function AdvancedFilterPanel({
   }
 
   const inputCls =
-    'w-full px-3 py-1.5 text-sm border border-border-secondary rounded-lg bg-surface text-foreground focus:outline-none focus:ring-2 focus:ring-accent-500 transition-colors placeholder:text-foreground-muted'
+    'w-full px-3 py-1.5 text-sm border border-border-secondary rounded-lg bg-surface text-foreground focus:outline-none focus:ring-2 focus:ring-accent-500 transition-colors placeholder:text-foreground-muted max-md:h-control'
 
   // Scrolls on its own: the filter card is sticky, and the spec sections can outgrow the screen.
   const sectionList = (inSheet = false) => (

@@ -3,6 +3,7 @@
 import { useId, useState, type KeyboardEvent } from 'react'
 import { useLocale } from 'next-intl'
 import { formatDate, formatNumber } from '@jeffi/i18n'
+import { PHONE_LABEL, usePhoneWidth } from '@/components/admin/kit/chart-size'
 
 // A small daily line chart for counts (the kit's TrendLines formats values as rupees).
 
@@ -17,8 +18,6 @@ export interface ChartLine {
 const W = 320
 const H = 132
 const PAD = { top: 8, right: 8, bottom: 18, left: 26 }
-const plotW = W - PAD.left - PAD.right
-const plotH = H - PAD.top - PAD.bottom
 
 export const niceMax = (v: number) => {
   if (!(v > 0)) return 1
@@ -33,10 +32,17 @@ export default function LineChart({ dates, lines, ariaLabel }: { dates: string[]
   const locale = useLocale()
   const uid = useId()
   const [hover, setHover] = useState<number | null>(null)
+  // Phones draw at the box's width with 11 px labels; from md up the fixed viewBox scales as before.
+  const [box, phoneW] = usePhoneWidth()
+  const w = phoneW ?? W
+  const pad = phoneW ? { ...PAD, bottom: 20, left: 34 } : PAD
+  const fs = phoneW ? PHONE_LABEL : 8
+  const plotW = w - pad.left - pad.right
+  const plotH = H - pad.top - pad.bottom
   const n = dates.length
   const max = niceMax(Math.max(0, ...lines.flatMap(l => l.values)))
-  const x = (i: number) => PAD.left + (n <= 1 ? plotW / 2 : (i / (n - 1)) * plotW)
-  const y = (v: number) => PAD.top + plotH - (Math.max(0, v) / max) * plotH
+  const x = (i: number) => pad.left + (n <= 1 ? plotW / 2 : (i / (n - 1)) * plotW)
+  const y = (v: number) => pad.top + plotH - (Math.max(0, v) / max) * plotH
   const day = (d: string, full = false) => formatDate(`${d.slice(0, 10)}T00:00:00Z`, locale, full ? { day: 'numeric', month: 'short', year: 'numeric' } : { day: 'numeric', month: 'short' }, 'UTC')
   const xTicks = [...new Set([0, Math.floor((n - 1) / 2), n - 1])].filter(i => i >= 0)
   const onKey = (e: KeyboardEvent) => {
@@ -48,7 +54,7 @@ export default function LineChart({ dates, lines, ariaLabel }: { dates: string[]
   }
 
   return (
-    <div dir="ltr" className="w-full">
+    <div ref={box} dir="ltr" className="w-full">
       <div
         role="img"
         aria-label={ariaLabel}
@@ -58,21 +64,21 @@ export default function LineChart({ dates, lines, ariaLabel }: { dates: string[]
         onMouseLeave={() => setHover(null)}
         className="relative rounded outline-none focus-visible:ring-2 focus-visible:ring-accent-500"
       >
-        <svg viewBox={`0 0 ${W} ${H}`} className="block h-auto w-full" aria-hidden>
+        <svg viewBox={`0 0 ${w} ${H}`} className="block h-auto w-full" aria-hidden>
           {[0, max / 2, max].map((v, i) => (
             <g key={`${uid}y${i}`}>
-              <line x1={PAD.left} x2={W - PAD.right} y1={y(v)} y2={y(v)} className="stroke-border-default" strokeWidth={0.75} strokeDasharray={i ? '3 3' : undefined} />
-              <text x={PAD.left - 4} y={y(v) + 3} textAnchor="end" fontSize={8} className="fill-foreground-muted">
+              <line x1={pad.left} x2={w - pad.right} y1={y(v)} y2={y(v)} className="stroke-border-default" strokeWidth={0.75} strokeDasharray={i ? '3 3' : undefined} />
+              <text x={pad.left - 4} y={y(v) + Math.round(fs / 3)} textAnchor="end" fontSize={fs} className="fill-foreground-muted">
                 {countLabel(v)}
               </text>
             </g>
           ))}
           {xTicks.map(i => (
-            <text key={`${uid}x${i}`} x={x(i)} y={H - 5} textAnchor={i === 0 && n > 1 ? 'start' : i === n - 1 && n > 1 ? 'end' : 'middle'} fontSize={8} className="fill-foreground-muted">
+            <text key={`${uid}x${i}`} x={x(i)} y={H - 5} textAnchor={i === 0 && n > 1 ? 'start' : i === n - 1 && n > 1 ? 'end' : 'middle'} fontSize={fs} className="fill-foreground-muted">
               {day(dates[i])}
             </text>
           ))}
-          {hover !== null && <line x1={x(hover)} x2={x(hover)} y1={PAD.top} y2={PAD.top + plotH} className="stroke-border-default" strokeWidth={0.75} />}
+          {hover !== null && <line x1={x(hover)} x2={x(hover)} y1={pad.top} y2={pad.top + plotH} className="stroke-border-default" strokeWidth={0.75} />}
           {lines.map(l => (
             <g key={l.key} data-line={l.key}>
               <polyline
@@ -88,13 +94,13 @@ export default function LineChart({ dates, lines, ariaLabel }: { dates: string[]
             </g>
           ))}
           {dates.map((d, i) => (
-            <rect key={`${uid}h${d}`} x={x(i) - plotW / Math.max(2, 2 * (n - 1))} y={PAD.top} width={plotW / Math.max(1, n - 1)} height={plotH} fill="transparent" onMouseEnter={() => setHover(i)} />
+            <rect key={`${uid}h${d}`} x={x(i) - plotW / Math.max(2, 2 * (n - 1))} y={pad.top} width={plotW / Math.max(1, n - 1)} height={plotH} fill="transparent" onMouseEnter={() => setHover(i)} />
           ))}
         </svg>
         {hover !== null && dates[hover] && (
           <div
             className="pointer-events-none absolute top-0 z-10 rounded-lg bg-surface-elevated px-2.5 py-2 text-[11px] shadow-lg ring-1 ring-border-default"
-            style={{ left: `${(x(hover) / W) * 100}%`, transform: `translateX(-${(x(hover) / W) * 100}%)` }}
+            style={{ left: `${(x(hover) / w) * 100}%`, transform: `translateX(-${(x(hover) / w) * 100}%)` }}
           >
             <div className="mb-1 whitespace-nowrap font-semibold text-foreground">{day(dates[hover], true)}</div>
             {lines.map(l => (

@@ -364,7 +364,7 @@ export default function EditSupplierClient({
         >
           {notice}
           <DraftLockBanner lock={lock} scope="inventory:write" />
-          <LockedFieldset readOnly={lock.readOnly} className="space-y-5">
+          <LockedFieldset readOnly={lock.readOnly} className="space-y-5 max-md:space-y-4">
             <FormSection title={t('suppliers.form.basicInfo')}>
               <FormGrid cols={3}>
                 <FormField label={t('suppliers.form.name')} htmlFor="sup-name" required>

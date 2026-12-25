@@ -54,7 +54,7 @@ export default function MeetingsList({ apiBase, meetings, calendar, google, conf
             const active = m.id === activeId
             return (
               <li key={m.id} className={`border-b border-border-default/40 ${active ? 'bg-surface-secondary' : 'hover:bg-surface-secondary'} ${done ? 'opacity-60' : ''}`}>
-                <button type="button" aria-current={active ? 'true' : undefined} onClick={() => onSelect(m.id)} className="flex w-full items-center gap-3 px-3 py-2.5 text-start">
+                <button type="button" aria-current={active ? 'true' : undefined} onClick={() => onSelect(m.id)} className="flex w-full items-center gap-3 px-3 py-2.5 max-md:min-h-control text-start">
                   <DateTile timeZone={timeZone} iso={m.startsAt} live={live} />
                   <span className="min-w-0 flex-1">
                     <span className="flex items-baseline gap-2">
@@ -88,7 +88,7 @@ export default function MeetingsList({ apiBase, meetings, calendar, google, conf
                     {e.start && <span className="block text-xs text-foreground-muted">{`${meetingDay(e.start, undefined, timeZone)}, ${timeLabel(e.start, 'en', timeZone)}`}</span>}
                   </span>
                   {e.meetUrl && (
-                    <a href={e.meetUrl} target="_blank" rel="noopener noreferrer" className="inline-flex h-7 items-center rounded-lg px-2 text-xs font-semibold text-primary-600 hover:bg-primary-500/10 dark:text-primary-400">
+                    <a href={e.meetUrl} target="_blank" rel="noopener noreferrer" className="inline-flex h-7 max-md:h-control items-center rounded-lg px-2 text-xs font-semibold text-primary-600 hover:bg-primary-500/10 dark:text-primary-400">
                       Join
                     </a>
                   )}

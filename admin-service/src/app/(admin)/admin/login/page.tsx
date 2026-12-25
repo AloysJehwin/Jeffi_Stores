@@ -576,7 +576,7 @@ export default function AdminLogin() {
         )}
 
         {step === 'identity' && (
-          <div className="space-y-5">
+          <div className="space-y-5 max-md:space-y-4">
             {GOOGLE_CLIENT_ID && (
               <>
                 <button
@@ -618,7 +618,7 @@ export default function AdminLogin() {
             )}
 
             {!otpSent ? (
-              <form onSubmit={handleSendOtp} className="space-y-6">
+              <form onSubmit={handleSendOtp} className="space-y-6 max-md:space-y-4">
                 <div>
                   <label htmlFor="email" className="block text-sm font-medium text-foreground mb-1.5">
                     {tk('login.email')}
@@ -645,7 +645,7 @@ export default function AdminLogin() {
                 </button>
               </form>
             ) : (
-              <form onSubmit={handleVerifyOtp} className="space-y-6">
+              <form onSubmit={handleVerifyOtp} className="space-y-6 max-md:space-y-4">
                 <div>
                   <label htmlFor="otp" className="block text-sm font-medium text-foreground mb-1.5">
                     {tk.rich('login.codeSentTo', { to: email, b: chunks => <Ltr className="text-foreground font-semibold break-words">{chunks}</Ltr> })}
@@ -701,7 +701,7 @@ export default function AdminLogin() {
         )}
 
         {step === 'verify' && (
-          <div className="space-y-6">
+          <div className="space-y-6 max-md:space-y-4">
             {method === 'passkey' && (
               <button
                 type="button"
@@ -729,7 +729,7 @@ export default function AdminLogin() {
             )}
 
             {(method === 'totp' || method === 'recovery_code' || ((method === 'phone' || method === 'email_otp') && sentTo !== null)) && (
-              <form onSubmit={handleVerify} className="space-y-6">
+              <form onSubmit={handleVerify} className="space-y-6 max-md:space-y-4">
                 <div>
                   <label htmlFor="code" className="block text-sm font-medium text-foreground mb-1.5">
                     {useRecovery
@@ -847,7 +847,7 @@ export default function AdminLogin() {
         )}
 
         {step === 'enroll' && !recoveryCodes && enrollChoice === 'passkey' && (
-          <form onSubmit={handleEnrollPasskey} className="space-y-5">
+          <form onSubmit={handleEnrollPasskey} className="space-y-5 max-md:space-y-4">
             <div className="bg-surface-secondary border border-border-default rounded-lg p-4 text-sm text-foreground-secondary">
               {tk('login.passkeyIntro')}
             </div>
@@ -881,7 +881,7 @@ export default function AdminLogin() {
         )}
 
         {step === 'enroll' && enrollData && !recoveryCodes && enrollChoice === 'totp' && (
-          <div className="space-y-5">
+          <div className="space-y-5 max-md:space-y-4">
             <div className="bg-surface-secondary border border-border-default rounded-lg p-4 text-sm text-foreground-secondary space-y-3">
               <p>{tk('login.totpIntro')}</p>
               <div className="bg-white p-3 rounded-lg w-fit mx-auto">
@@ -927,7 +927,7 @@ export default function AdminLogin() {
         )}
 
         {step === 'enroll' && recoveryCodes && (
-          <div className="space-y-5">
+          <div className="space-y-5 max-md:space-y-4">
             <div className="bg-surface-secondary border border-border-default rounded-lg p-4 text-sm text-foreground-secondary space-y-3">
               <p className="font-semibold text-foreground">{tk('login.saveCodesNow')}</p>
               <p>{tk('login.saveCodesHint')}</p>

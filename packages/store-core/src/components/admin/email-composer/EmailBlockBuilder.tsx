@@ -127,7 +127,7 @@ function ProductPicker({ items, onChange }: { items: EmailProduct[]; onChange: (
                 type="button"
                 disabled={picked}
                 onClick={() => onChange([...items, r])}
-                className="flex w-full items-center gap-3 px-3 py-2 text-start hover:bg-surface-secondary disabled:opacity-50"
+                className="flex w-full items-center gap-3 px-3 py-2 max-md:min-h-control text-start hover:bg-surface-secondary disabled:opacity-50"
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 {r.image ? <img src={r.image} alt="" className="w-9 h-9 shrink-0 rounded object-cover bg-surface-secondary" /> : <span className="w-9 h-9 shrink-0 rounded bg-surface-secondary" />}
@@ -441,7 +441,7 @@ function Builder({ blocks, onChange, extraVariables, scenarioFill, hideTypes }: 
             key={p.type}
             type="button"
             onClick={() => addBlock(p.type)}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-border-default bg-surface text-xs font-medium text-foreground hover:bg-foreground/5"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 max-md:min-h-control rounded-lg border border-border-default bg-surface text-xs font-medium text-foreground hover:bg-foreground/5"
           >
             <Plus className="w-3 h-3" /> {p.icon} {t(`composer.palette.${p.type}`)}
           </button>

@@ -236,7 +236,7 @@ export default function AccountClient({ section }: { section?: AccountSection })
   const show = (x: AccountSection) => !section || section === x
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       {error && (
         <div role="alert" className="break-words rounded-lg border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm font-medium text-red-600 dark:text-red-400">
           {shown(error)}

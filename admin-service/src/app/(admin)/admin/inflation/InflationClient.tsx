@@ -351,7 +351,7 @@ export default function InflationClient({ categories, brands }: { categories: Ca
         <InflationOverview />
       ) : (
         <>
-          <div className="bg-surface-elevated rounded-xl border border-border-default p-4 sm:p-5 space-y-5">
+          <div className="bg-surface-elevated rounded-xl border border-border-default p-4 sm:p-5 space-y-5 max-md:space-y-4">
             <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">{t('inflation.applyTitle')}</h2>
 
             <div className="grid grid-cols-1 sm:grid-cols-[1fr_1fr_200px] gap-4">

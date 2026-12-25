@@ -47,7 +47,7 @@ export default function CartCard({ chatId, cart, onQuote }: { chatId: string; ca
     }
   }
 
-  const btn = 'h-7 px-2.5 rounded-lg text-[11px] font-semibold disabled:opacity-50 inline-flex items-center gap-1 whitespace-nowrap'
+  const btn = 'h-7 max-md:h-control px-2.5 rounded-lg text-[11px] font-semibold disabled:opacity-50 inline-flex items-center gap-1 whitespace-nowrap'
   return (
     <div className="rounded-xl border border-border-default bg-surface-secondary p-2 space-y-1.5 min-w-0" aria-label={t('waThread.cart.label')}>
       <p className="flex items-center gap-1 text-[11px] font-semibold text-foreground-secondary">

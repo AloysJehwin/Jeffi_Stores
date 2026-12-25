@@ -213,14 +213,14 @@ export default function PersonComposer({
           onKeyDown={e => e.key === 'Escape' && setCannedOpen(false)}
           aria-label={t('support.conversation.filterCanned')}
           placeholder={t('support.conversation.filterCanned')}
-          className="h-9 w-full rounded-t-lg border-b border-border-default bg-surface px-3 text-sm text-foreground placeholder:text-foreground-muted focus:outline-none"
+          className="h-9 max-md:h-control w-full rounded-t-lg border-b border-border-default bg-surface px-3 text-sm text-foreground placeholder:text-foreground-muted focus:outline-none"
         />
         <ul className="max-h-56 overflow-y-auto">
           {canned === null && <li className="px-3 py-2 text-xs text-foreground-muted">{tc('status.loading')}</li>}
           {canned !== null && shownCanned.length === 0 && <li className="px-3 py-2 text-xs text-foreground-muted">{t('support.conversation.noCanned')}</li>}
           {shownCanned.map(c => (
             <li key={c.id}>
-              <button type="button" onClick={() => insert(c)} className="w-full break-words px-3 py-2 text-start text-sm text-foreground hover:bg-surface-secondary">
+              <button type="button" onClick={() => insert(c)} className="w-full break-words px-3 py-2 max-md:min-h-control text-start text-sm text-foreground hover:bg-surface-secondary">
                 {c.title}
               </button>
             </li>

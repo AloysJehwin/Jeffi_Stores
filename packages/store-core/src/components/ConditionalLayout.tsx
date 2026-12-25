@@ -126,7 +126,7 @@ export default function ConditionalLayout({
                         <>
                           {codeChrome.footer}
                           <div className="bg-surface px-4 pt-3 text-center text-xs text-foreground-muted">
-                            <LocaleLink href="/accessibility" className="inline-flex min-h-[24px] items-center underline">{tChrome('footer.accessibility')}</LocaleLink>
+                            <LocaleLink href="/accessibility" className="inline-flex min-h-[24px] items-center underline max-md:relative max-md:hit-44">{tChrome('footer.accessibility')}</LocaleLink>
                             <WithdrawalLinks linkClassName="ms-3 inline-flex min-h-[24px] items-center underline" />
                             {/* A designed footer brings no language choice of its own; this hides itself with one language. */}
                             <LanguageSwitcher className="ms-3 inline-flex align-middle" />
@@ -134,7 +134,7 @@ export default function ConditionalLayout({
                           <PhotoCredits credits={photoCredits} className="bg-surface px-4 py-3 text-center text-xs text-foreground-muted" />
                           {cookieConsent && (
                             <div className="bg-surface px-4 py-3 text-center text-xs text-foreground-muted">
-                              <CookieSettingsLink className="underline" />
+                              <CookieSettingsLink className="underline max-md:relative max-md:hit-44" />
                             </div>
                           )}
                           <PoweredByLine />

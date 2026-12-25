@@ -54,7 +54,7 @@ export default function StaffCustomerPicker({ d, autoFocus = false }: { d: Staff
               <button
                 type="button"
                 onClick={() => d.selectCustomer(c)}
-                className="w-full text-start px-3 py-2.5 hover:bg-surface-secondary"
+                className="w-full text-start px-3 py-2.5 max-md:min-h-control hover:bg-surface-secondary"
               >
                 <p className="text-sm font-medium [overflow-wrap:anywhere]">{c.name}</p>
                 <p className="text-xs text-foreground-muted [overflow-wrap:anywhere]">

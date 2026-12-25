@@ -265,7 +265,7 @@ function AccountAddresses({ isBusiness }: { isBusiness: boolean }) {
                 setLocalities([])
                 setShowForm(!showForm)
               }}
-              className="ui-btn min-h-11 sm:min-h-0 px-5 py-2 bg-accent-600 text-white rounded-lg hover:bg-accent-700 transition-colors font-semibold text-sm"
+              className="ui-btn min-h-11 md:min-h-0 px-5 py-2 bg-accent-600 text-white rounded-lg hover:bg-accent-700 transition-colors font-semibold text-sm"
             >
               {showForm ? tc('actions.cancel') : t('addNewButton')}
             </button>
@@ -344,14 +344,14 @@ function AccountAddresses({ isBusiness }: { isBusiness: boolean }) {
                     <button
                       type="button"
                       onClick={() => handleEdit(address)}
-                      className="ui-btn flex-1 sm:flex-none min-h-11 sm:min-h-0 px-4 py-2 bg-surface-secondary text-foreground-secondary rounded-lg hover:bg-border-default transition-colors text-sm font-medium"
+                      className="ui-btn flex-1 sm:flex-none min-h-11 md:min-h-0 px-4 py-2 bg-surface-secondary text-foreground-secondary rounded-lg hover:bg-border-default transition-colors text-sm font-medium"
                     >
                       {tc('actions.edit')}
                     </button>
                     <button
                       type="button"
                       onClick={() => handleDelete(address.id)}
-                      className="ui-btn flex-1 sm:flex-none min-h-11 sm:min-h-0 px-4 py-2 bg-red-50 dark:bg-red-900/30 text-red-600 dark:text-red-400 rounded-lg hover:bg-red-100 dark:hover:bg-red-900/50 transition-colors text-sm font-medium"
+                      className="ui-btn flex-1 sm:flex-none min-h-11 md:min-h-0 px-4 py-2 bg-red-50 dark:bg-red-900/30 text-red-600 dark:text-red-400 rounded-lg hover:bg-red-100 dark:hover:bg-red-900/50 transition-colors text-sm font-medium"
                     >
                       {tc('actions.delete')}
                     </button>

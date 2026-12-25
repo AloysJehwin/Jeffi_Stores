@@ -95,6 +95,7 @@ export default function ImageField({
             />
           </label>
         )}
+        {/* phone-controls: keep (24px face; its ::before tap area is already 44) */}
         {value && !busy && (
           <button
             type="button"

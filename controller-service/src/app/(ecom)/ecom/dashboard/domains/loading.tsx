@@ -27,7 +27,7 @@ export default function Loading() {
           </div>
         ))}
       </div>
-      <div className="space-y-6">
+      <div className="space-y-6 max-md:space-y-4">
         <CardLoading title={t('domains.subdomainsTitle')}>
           <div className="space-y-2">
             {SUBDOMAINS.map((l, i) => (

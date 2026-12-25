@@ -690,7 +690,7 @@ export default function LineItemsSection({
     const units = await fetchProductUnits(populated.product_id, populated.variant_id, populated.sub_variant_id)
     if (!units.length) return { ...populated, available_units: [], selected_unit_key: '', buy_unit: null }
     const defaultUnit = units[0]
-    // Normalize quantity to the unit's grid so the <input min/step> doesn't reject
+    // Normalize quantity to the unit's grid so the input's min/step doesn't reject
     // it. Grid model matches the server (selling-unit.ts): a positive multiple of
     // qty_step, with min_qty as a floor. Snap the inherited quantity onto that grid.
     const step = defaultUnit.qty_step > 0 ? defaultUnit.qty_step : 1
@@ -1405,7 +1405,7 @@ export default function LineItemsSection({
                               return n
                             })
                           }}
-                          className={`px-3 py-1 rounded-md text-xs font-medium transition-colors ${mode === m ? 'bg-accent-500 text-white shadow-sm' : 'text-foreground-secondary hover:text-foreground'}`}
+                          className={`px-3 py-1 max-md:min-h-control rounded-md text-xs font-medium transition-colors ${mode === m ? 'bg-accent-500 text-white shadow-sm' : 'text-foreground-secondary hover:text-foreground'}`}
                         >
                           {m === 'name' ? t('lineItems.mode.name') : m === 'sku' ? 'SKU' : m === 'category' ? t('lineItems.mode.category') : t('lineItems.mode.scanner')}
                         </button>
@@ -1414,7 +1414,7 @@ export default function LineItemsSection({
                         type="button"
                         onClick={() => makeCustom(item.id)}
                         title={t('lineItems.notInStoreTitle')}
-                        className="px-3 py-1 rounded-md text-xs font-medium text-amber-700 dark:text-amber-400 hover:text-amber-800 transition-colors"
+                        className="px-3 py-1 max-md:min-h-control rounded-md text-xs font-medium text-amber-700 dark:text-amber-400 hover:text-amber-800 transition-colors"
                       >
                         {t('lineItems.customItem')}
                       </button>
@@ -1628,7 +1628,7 @@ export default function LineItemsSection({
                     return (
                       <div>
                         {su ? (
-                          // The same 32px field box as the inputs beside it.
+                          // The same field box as the inputs beside it.
                           <div className="field-sm w-full flex items-center gap-0.5 px-0.5 border border-border-secondary bg-surface focus-within:ring-2 focus-within:ring-accent-500 focus-within:border-transparent">
                             <button
                               type="button"
@@ -1881,7 +1881,7 @@ export default function LineItemsSection({
                             return next
                           })
                         }
-                        className="w-full flex items-center justify-between gap-2 px-3 py-2 text-start"
+                        className="w-full flex items-center justify-between gap-2 px-3 py-2 max-md:min-h-control text-start"
                       >
                         <span className="min-w-0 text-xs font-medium text-foreground-secondary [overflow-wrap:anywhere]">
                           {summary?.label ?? t('lineItems.assignDefault')}
@@ -2004,7 +2004,7 @@ export default function LineItemsSection({
                   <button
                     type="button"
                     onClick={() => setPickerFiltersOpen(o => !o)}
-                    className="flex w-full items-center justify-between px-4 py-2.5 text-xs font-semibold text-foreground-secondary md:hidden"
+                    className="flex w-full items-center justify-between px-4 py-2.5 max-md:min-h-control text-xs font-semibold text-foreground-secondary md:hidden"
                   >
                     <span>
                       {pickerFiltersOpen ? t('lineItems.hideFilters') : t('lineItems.showFilters')}

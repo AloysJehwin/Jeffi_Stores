@@ -123,7 +123,7 @@ export function OverviewTab() {
   )
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <FinancePeriodBar onRefresh={reload} busy={loading} actions={<><PageInsights config={insights} /><ExportButton exportKey="financial.overview" range={range} /></>} />
       {error && <Banner ok={false}>{error}</Banner>}
       {loading && !data ? <OverviewTabSkeleton /> : data && <Body d={data} />}
@@ -147,7 +147,7 @@ function Body({ d }: { d: Overview }) {
   const hasTrend = trend.some(s => Number(s.revenue) || Number(s.cash_out) || Number(s.cogs))
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <WidgetArea area="financial.overview.kpis">
         <Kpi label={t('financial.kpi.netSales')} value={money(c.net_sales)} delta={delta(c.net_sales, p.net_sales)} sub={t('financial.overview.salesReversed', { orders: count(c.orders), amount: money(c.refunds) })} highlight />
         <Kpi label={t('financial.kpi.grossMargin')} value={c.gross_margin == null ? '-' : pct(c.gross_margin)} delta={c.gross_margin == null ? null : delta(c.gross_profit, p.gross_profit)} sub={c.gross_margin == null ? t('financial.overview.noCostPrices') : t('financial.overview.grossProfitAmount', { amount: money(c.gross_profit) })} />
@@ -254,7 +254,7 @@ function NeedsAttention({ d }: { d: Overview }) {
             <ul className="divide-y divide-border-default/60">
               {g.items.map(it => (
                 <li key={it.key}>
-                  <Link href={ap(it.href)} className="flex items-center gap-3 py-2 hover:bg-surface-secondary rounded px-1 -mx-1">
+                  <Link href={ap(it.href)} className="flex items-center gap-3 py-2 max-md:min-h-control hover:bg-surface-secondary rounded px-1 -mx-1">
                     <div className="min-w-0 flex-1">
                       <p className="text-sm text-foreground truncate" title={it.primary}>{it.primary}</p>
                       <p className="text-xs text-foreground-muted">{it.secondary}</p>

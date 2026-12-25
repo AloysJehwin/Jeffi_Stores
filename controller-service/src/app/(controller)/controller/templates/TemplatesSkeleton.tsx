@@ -5,9 +5,9 @@ import { EMBEDDED_PAGE_SIZE } from '@/components/admin/kit/page-size'
 export default function TemplatesSkeleton() {
   const t = useTranslations('controller.console')
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
     <LoadingTabs tabs={[t('messageTemplates.channel.email'), t('messageTemplates.channel.sms'), t('messageTemplates.channel.whatsapp')]} />
-    <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[320px_1fr]">
+    <div className="grid grid-cols-1 items-start gap-5 max-md:gap-4 lg:grid-cols-[320px_1fr]">
       <div className="overflow-hidden rounded-xl border border-border-default bg-surface-elevated">
         <div className="border-b border-border-default p-3">
           <Sk className="h-control rounded-lg" />

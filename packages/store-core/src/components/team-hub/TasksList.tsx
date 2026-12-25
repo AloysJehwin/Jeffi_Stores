@@ -58,7 +58,7 @@ export default function TasksList({ apiBase, events, channelId }: { apiBase: str
             const late = !done && !!t.dueAt && +new Date(t.dueAt) < Date.now()
             return (
               <li key={t.id} className="flex items-start gap-2 rounded-lg border border-border-default bg-surface px-2.5 py-2">
-                <button type="button" role="checkbox" aria-checked={done} aria-label={done ? `Reopen ${t.title}` : `Mark ${t.title} done`} onClick={() => void toggle(t)} className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border ${done ? 'border-primary-500 bg-primary-500 text-white' : 'border-border-secondary hover:border-primary-400'}`}>
+                <button type="button" role="checkbox" aria-checked={done} aria-label={done ? `Reopen ${t.title}` : `Mark ${t.title} done`} onClick={() => void toggle(t)} className={`mt-0.5 flex h-5 w-5 max-md:relative max-md:hit-44 shrink-0 items-center justify-center rounded-md border ${done ? 'border-primary-500 bg-primary-500 text-white' : 'border-border-secondary hover:border-primary-400'}`}>
                   {done && <Check className="h-3.5 w-3.5" aria-hidden />}
                 </button>
                 <span className="min-w-0 flex-1">

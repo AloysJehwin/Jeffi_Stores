@@ -63,11 +63,11 @@ function Drawer({ id, onClose, onChanged }: { id: string; onClose: () => void; o
               </p>
             )}
           </div>
-          <button type="button" onClick={onClose} aria-label={t('drawer.close')} title={t('drawer.close')} className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-foreground-muted hover:bg-surface-secondary">
+          <button type="button" onClick={onClose} aria-label={t('drawer.close')} title={t('drawer.close')} className="inline-flex h-control w-control shrink-0 items-center justify-center rounded-lg text-foreground-muted hover:bg-surface-secondary">
             <X className="h-4 w-4" />
           </button>
         </header>
-        <div className="flex-1 space-y-5 overflow-y-auto px-5 py-4">
+        <div className="flex-1 space-y-5 max-md:space-y-4 overflow-y-auto px-5 py-4">
           {!line ? detail.error ? <Banner ok={false}>{t(errorKey(detail.error))}</Banner> : <TableSkeleton rows={6} cols={2} /> : <Body line={line} onChanged={applied} />}
         </div>
       </div>

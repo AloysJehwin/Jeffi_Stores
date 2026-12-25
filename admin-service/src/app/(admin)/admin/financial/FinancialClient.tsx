@@ -104,7 +104,7 @@ export default function FinancialClient({ razorpayTab }: { razorpayTab: { route:
 
   return (
     <TabActionsHost>
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <div data-tour="financial.tabs">
       <Tabs
         // i18n-keys: admin.commerce.financial.tabs.*

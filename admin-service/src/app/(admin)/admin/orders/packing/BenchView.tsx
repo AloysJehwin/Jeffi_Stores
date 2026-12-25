@@ -25,7 +25,7 @@ import Ltr from '@/components/ui/Ltr'
 // i18n-keys: admin.packing.seal.problems.*
 // i18n-keys: admin.packing.status.*
 
-const headBtn = 'inline-flex h-8 min-w-8 items-center justify-center rounded-lg border border-border-default text-xs font-medium text-foreground-secondary hover:bg-surface-secondary'
+const headBtn = 'inline-flex h-control min-w-8 items-center justify-center rounded-lg border border-border-default text-xs font-medium text-foreground-secondary hover:bg-surface-secondary'
 // Status chips sit in the same row as the header buttons, so they share their height.
 const headChip = (tone: ChipTone) => `inline-flex h-8 items-center rounded-lg px-2.5 text-xs font-medium whitespace-nowrap ${TONE_CLS[tone]}`
 
@@ -313,7 +313,7 @@ export default function BenchView({ warehouseId, registerScan, openOrderId, onOp
 
   // Same split as the message templates page: the queue scrolls on its own, the open order fills the rest.
   return (
-    <div className="grid grid-cols-1 gap-5 lg:h-full lg:min-h-[28rem] lg:grid-cols-[320px_minmax(0,1fr)]">
+    <div className="grid grid-cols-1 gap-5 max-md:gap-4 lg:h-full lg:min-h-[28rem] lg:grid-cols-[320px_minmax(0,1fr)]">
       <QueueList queue={queue} activeOrderId={bench?.order.id ?? null} onOpen={openOrder} pick={pick} onTogglePick={() => setPick(p => !p)} bins={bins} highlightBin={bin} onBin={setBin} loading={!loaded} />
       <section className="flex min-h-[28rem] min-w-0 flex-col overflow-hidden rounded-xl border border-border-default bg-surface-elevated lg:min-h-0">
         {!bench ? (
@@ -323,7 +323,7 @@ export default function BenchView({ warehouseId, registerScan, openOrderId, onOp
           </div>
         ) : (
           <>
-            <div className="admin-pane flex-1 space-y-5 p-4 sm:p-5">
+            <div className="admin-pane flex-1 space-y-5 max-md:space-y-4 p-4 sm:p-5">
               <header className="flex flex-wrap items-center justify-between gap-3">
                 <div className="min-w-0">
                   <p className="text-xs font-semibold uppercase tracking-wide text-foreground-muted">{[bench.order.city, bench.warehouse?.name].filter(Boolean).join(' · ')}</p>
@@ -350,9 +350,9 @@ export default function BenchView({ warehouseId, registerScan, openOrderId, onOp
                 </div>
               </header>
               {bench.order.notes && <p className="rounded-lg border border-blue-500/30 bg-blue-500/5 px-3 py-2 text-sm text-foreground-secondary break-words">{bench.order.notes}</p>}
-              <div className="grid gap-5 2xl:grid-cols-[minmax(0,1fr)_20rem] 2xl:items-start">
+              <div className="grid gap-5 max-md:gap-4 2xl:grid-cols-[minmax(0,1fr)_20rem] 2xl:items-start">
                 {/* The box counter heads the items column, so the box panel starts right under the header. */}
-                <div className="min-w-0 space-y-5">
+                <div className="min-w-0 space-y-5 max-md:space-y-4">
                   {offer && bench.items.some(i => i.gtinFree) && (
                     <div className="space-y-2 rounded-lg border border-border-default bg-surface-secondary/40 p-3">
                       <p className="text-sm font-medium text-foreground">{t('scan.saveTo', { code: offer })}</p>

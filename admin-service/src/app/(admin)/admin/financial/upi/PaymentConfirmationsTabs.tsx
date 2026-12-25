@@ -27,7 +27,7 @@ export default function PaymentConfirmationsTabs() {
   ]
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       {india && (
         <div data-tour="upi.tabs">
           <Tabs tabs={tabs} value={tab} onChange={next => tabReplace(next === 'bank' ? `${pathname}?tab=bank` : pathname, { scroll: false })} />

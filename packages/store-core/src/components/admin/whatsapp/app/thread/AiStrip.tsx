@@ -117,12 +117,12 @@ export default function AiStrip({ chatId, insights, summary, canWrite, canFinanc
             {t('waThread.ai.summarize')}
           </Btn>
         )}
-        <button type="button" onClick={() => setOpen(v => !v)} aria-expanded={open} aria-label={open ? t('waThread.ai.collapse') : t('waThread.ai.expand')} className="h-6 w-6 rounded-full flex items-center justify-center text-foreground-muted hover:bg-surface-secondary">
+        <button type="button" onClick={() => setOpen(v => !v)} aria-expanded={open} aria-label={open ? t('waThread.ai.collapse') : t('waThread.ai.expand')} className="h-6 max-md:h-control w-6 max-md:w-control rounded-full flex items-center justify-center text-foreground-muted hover:bg-surface-secondary">
           <ChevronDown className={`w-4 h-4 transition-transform ${open ? '' : '-rotate-90'}`} />
         </button>
       </div>
       {open && (
-        <div className="pb-1.5 space-y-2 max-h-[40vh] overflow-y-auto">
+        <div className="pb-1.5 max-md:pb-2.5 space-y-2 max-h-[40vh] overflow-y-auto">
           {(showSummary || !insight) && summary && (
             <p className="rounded-lg bg-surface px-2.5 py-2 text-xs text-foreground-secondary whitespace-pre-wrap">
               {t.rich('waThread.ai.summary', { b: c => <span className="font-medium text-foreground">{c}</span>, text: summary.text })}
@@ -162,7 +162,7 @@ export default function AiStrip({ chatId, insights, summary, canWrite, canFinanc
               {matches.length > 0 && (
                 <div className="flex flex-wrap gap-1.5" aria-label={t('waThread.ai.matches')}>
                   {matches.map(m => (
-                    <button key={`${m.productId}:${m.variantId}`} type="button" disabled={!canWrite || busy === `card:${m.productId}`} onClick={() => sendProduct(m)} title={t('waThread.ai.sendCard')} className="inline-flex items-center gap-1.5 max-w-full rounded-full border border-border-default bg-surface px-2.5 py-1 text-[11px] text-foreground hover:bg-surface-secondary disabled:opacity-60">
+                    <button key={`${m.productId}:${m.variantId}`} type="button" disabled={!canWrite || busy === `card:${m.productId}`} onClick={() => sendProduct(m)} title={t('waThread.ai.sendCard')} className="inline-flex items-center gap-1.5 max-w-full rounded-full border border-border-default bg-surface px-2.5 py-1 text-[11px] text-foreground hover:bg-surface-secondary disabled:opacity-60 max-md:relative max-md:hit-44">
                       <span className="truncate max-w-[12rem]">{m.name}</span>
                       <span className="tabular-nums text-foreground-secondary">{money(m.price)}</span>
                     </button>

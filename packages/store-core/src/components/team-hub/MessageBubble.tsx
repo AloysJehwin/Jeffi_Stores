@@ -99,8 +99,8 @@ export interface MessageBubbleProps {
   highlight?: boolean
 }
 
-const tool = 'flex h-7 w-7 items-center justify-center rounded-full text-foreground-secondary hover:bg-surface-secondary [@media(hover:none)]:h-11 [@media(hover:none)]:w-11'
-const item = 'flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-start text-sm text-foreground hover:bg-surface-secondary focus-visible:bg-surface-secondary focus-visible:outline-none'
+const tool = 'flex h-7 max-md:h-control w-7 max-md:w-control items-center justify-center rounded-full text-foreground-secondary hover:bg-surface-secondary [@media(hover:none)]:h-11 [@media(hover:none)]:w-11'
+const item = 'flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 max-md:min-h-control text-start text-sm text-foreground hover:bg-surface-secondary focus-visible:bg-surface-secondary focus-visible:outline-none'
 
 /** The "More" menu of a message: pin, forward, make task, edit, delete. */
 function MoreMenu({ items, end, onOpen }: { items: { label: string; aria: string; icon: ReactNode; danger?: boolean; run: () => void }[]; end: boolean; onOpen: (open: boolean) => void }) {
@@ -217,7 +217,7 @@ export default function MessageBubble({ m, me, members, first, showName, onReact
       <div tabIndex={-1} className={`flex min-w-0 max-w-[82%] flex-col outline-none sm:max-w-[70%] ${mine ? 'items-end' : 'items-start'}`}>
       <div
         ref={box}
-        className={`relative min-w-0 max-w-full ${reactions.length ? 'mb-3' : ''}`}
+        className={`relative min-w-0 max-w-full ${reactions.length ? 'mb-3 max-md:mb-5' : ''}`}
         onTouchStart={() => {
           press.current = setTimeout(() => setTouched(true), 450)
         }}
@@ -261,7 +261,7 @@ export default function MessageBubble({ m, me, members, first, showName, onReact
                   if (e.key === 'Enter') void save()
                   if (e.key === 'Escape') setEditing(false)
                 }}
-                className="h-8 min-w-0 flex-1 rounded-lg border border-border-default bg-surface px-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary-400"
+                className="h-control min-w-0 flex-1 rounded-lg border border-border-default bg-surface px-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary-400"
               />
               <button type="button" aria-label="Save" className={tool} onClick={() => void save()}>
                 <Check className="h-4 w-4" />
@@ -280,7 +280,7 @@ export default function MessageBubble({ m, me, members, first, showName, onReact
           </div>
         </div>
         {reactions.length > 0 && (
-          <div className={`absolute -bottom-3 flex gap-1 ${mine ? 'end-2' : 'start-2'}`}>
+          <div className={`absolute -bottom-3 flex gap-1 max-md:gap-2.5 ${mine ? 'end-2' : 'start-2'}`}>
             {reactions.map(([emoji, who]) => (
               <button
                 key={emoji}
@@ -288,7 +288,7 @@ export default function MessageBubble({ m, me, members, first, showName, onReact
                 aria-pressed={who.includes(me)}
                 aria-label={`${emoji} ${who.length}`}
                 onClick={() => onReact(m.id, emoji)}
-                className={`inline-flex h-6 items-center gap-0.5 rounded-full border px-1.5 text-xs shadow-sm ${who.includes(me) ? 'border-primary-400 bg-primary-50 dark:bg-primary-900/40' : 'border-border-default bg-surface-elevated'}`}
+                className={`inline-flex h-6 max-md:relative max-md:hit-44 items-center gap-0.5 rounded-full border px-1.5 text-xs shadow-sm ${who.includes(me) ? 'border-primary-400 bg-primary-50 dark:bg-primary-900/40' : 'border-border-default bg-surface-elevated'}`}
               >
                 {emoji}
                 {who.length > 1 && <span className="text-[10px] tabular-nums text-foreground-secondary">{who.length}</span>}

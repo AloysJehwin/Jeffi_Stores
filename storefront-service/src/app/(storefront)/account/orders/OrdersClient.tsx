@@ -237,7 +237,7 @@ export default function OrdersPage() {
               <p className="text-foreground-secondary mb-6">{t('orders.empty.body')}</p>
               <LocaleLink
                 href="/products"
-                className="ui-btn inline-block px-6 py-3 bg-accent-500 hover:bg-accent-600 text-white rounded-lg font-semibold transition-colors"
+                className="ui-btn inline-block px-6 py-3 max-md:inline-flex max-md:items-center max-md:justify-center max-md:min-h-control max-md:py-2 bg-accent-500 hover:bg-accent-600 text-white rounded-lg font-semibold transition-colors"
               >
                 {t('orders.empty.cta')}
               </LocaleLink>
@@ -269,7 +269,7 @@ export default function OrdersPage() {
                         <div className="flex items-center justify-between gap-2 mb-1.5">
                           <LocaleLink
                             href={`/account/orders/${order.id}`}
-                            className="font-mono text-sm font-semibold text-foreground hover:text-accent-500 hover:underline transition-colors truncate"
+                            className="font-mono text-sm font-semibold text-foreground hover:text-accent-500 hover:underline transition-colors truncate max-md:relative max-md:z-[1] max-md:py-3 max-md:-my-3"
                           >
                             <Ltr>{order.order_number}</Ltr>
                           </LocaleLink>

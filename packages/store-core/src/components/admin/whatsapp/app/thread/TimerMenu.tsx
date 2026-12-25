@@ -92,7 +92,7 @@ export default function TimerMenu({ chat, canWrite, aiOn, onChange, align = 'rig
           <p className="text-xs text-foreground">{t('waThread.timer.intro')}</p>
           <div role="radiogroup" aria-label={t('waThread.timer.minutes')} className="flex gap-1.5">
             {PRESETS.map(p => (
-              <button key={p} type="button" role="radio" aria-checked={minutes === p} onClick={() => setMinutes(p)} className={`flex-1 h-8 rounded-lg text-xs font-medium ${minutes === p ? 'bg-primary-500 text-white' : 'bg-surface-secondary text-foreground-secondary'}`}>
+              <button key={p} type="button" role="radio" aria-checked={minutes === p} onClick={() => setMinutes(p)} className={`flex-1 h-control rounded-lg text-xs font-medium ${minutes === p ? 'bg-primary-500 text-white' : 'bg-surface-secondary text-foreground-secondary'}`}>
                 {t('waThread.timer.min', { n: String(p) })}
               </button>
             ))}
@@ -101,7 +101,7 @@ export default function TimerMenu({ chat, canWrite, aiOn, onChange, align = 'rig
             {t('waThread.timer.untilOptional')}
             <DateTimePicker size="xs" value={until} onChange={setUntil} placeholder={t('waThread.timer.noEnd')} className="mt-0.5 block w-full" />
           </div>
-          <button type="button" disabled={busy} onClick={() => put({ minutes, until: until ? new Date(until).toISOString() : null })} className="w-full h-8 rounded-lg bg-primary-500 hover:bg-primary-600 text-white text-xs font-semibold disabled:opacity-50">
+          <button type="button" disabled={busy} onClick={() => put({ minutes, until: until ? new Date(until).toISOString() : null })} className="w-full h-control rounded-lg bg-primary-500 hover:bg-primary-600 text-white text-xs font-semibold disabled:opacity-50">
             {t('waThread.timer.set')}
           </button>
         </Popover>

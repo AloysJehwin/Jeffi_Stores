@@ -207,7 +207,7 @@ export default function ConversionsView({ d, currency }: { d: ConversionsSummary
   const uploadActions = (google?.actions ?? []).filter(a => a.type === 'UPLOAD_CLICKS' && a.status === 'ENABLED')
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <Section
         title={t('googleAds.sections.serverPurchases')}
         action={
@@ -358,6 +358,7 @@ export default function ConversionsView({ d, currency }: { d: ConversionsSummary
 function Tile({ label, value, sub, alert }: { label: string; value: string; sub?: string; alert?: boolean }) {
   const { look, attrs, valueStyle, note, icon } = useOwnCard()
   if (look?.hideSub) sub = undefined
+  // phone-controls: keep (a KPI card, taller than 44, that links when it has an href)
   const cls = `kpi-card min-w-0 flex flex-col gap-0.5 bg-surface-elevated border rounded-xl px-3 py-2.5 sm:px-4 ${alert ? 'border-red-500/40' : 'border-border-default'}`
   const body = (
     <>

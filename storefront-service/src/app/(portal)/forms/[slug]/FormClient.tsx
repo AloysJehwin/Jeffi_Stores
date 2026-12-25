@@ -341,7 +341,7 @@ export default function FormClient({ form }: { form: ReviewForm }) {
                 type="email" inputMode="email" autoComplete="email" autoCapitalize="off" spellCheck={false}
                 value={email}
                 onChange={e => setEmail(e.target.value)}
-                className="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-gray-800 focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-transparent text-[16px] sm:text-sm"
+                className="w-full px-3 py-2.5 max-md:h-control border border-gray-200 rounded-xl text-gray-800 focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-transparent text-[16px] sm:text-sm"
                 // i18n-ignore
                 placeholder="you@example.com"
                 required
@@ -466,7 +466,7 @@ export default function FormClient({ form }: { form: ReviewForm }) {
                       name={`field_${field.id}`}
                       type="text"
                       required={field.required}
-                      className="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-gray-800 focus:outline-none focus:ring-2 focus:ring-blue-400 text-[16px] sm:text-sm"
+                      className="w-full px-3 py-2.5 max-md:h-control border border-gray-200 rounded-xl text-gray-800 focus:outline-none focus:ring-2 focus:ring-blue-400 text-[16px] sm:text-sm"
                     />
                   </div>
                 )}

@@ -52,7 +52,7 @@ export function formCountryFields(code: string, storeCountry: string, currentNam
 }
 
 const fieldClass =
-  'w-full px-4 py-2 border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500'
+  'w-full px-4 py-2 max-md:h-control border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500'
 const labelClass = 'block text-sm font-medium text-foreground-secondary mb-2'
 
 /** Every country, named in the page's language. */
@@ -316,7 +316,7 @@ export default function AccountAddressForm({
               type="text"
               value={formData.full_name}
               onChange={e => setFormData({ ...formData, full_name: e.target.value })}
-              className="ui-input w-full px-4 py-2 border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500"
+              className="ui-input w-full px-4 py-2 max-md:h-control border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500"
               required
             />
           </div>
@@ -349,7 +349,7 @@ export default function AccountAddressForm({
                 maxLength={10}
                 value={formData.phone}
                 onChange={e => setFormData({ ...formData, phone: e.target.value.replace(/\D/g, '') })}
-                className="ui-input w-full px-4 py-2 border border-border-secondary rounded-e-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500"
+                className="ui-input w-full px-4 py-2 max-md:h-control border border-border-secondary rounded-e-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500"
                 placeholder="00000 00000"
                 required
               />
@@ -372,7 +372,7 @@ export default function AccountAddressForm({
             type="text"
             value={formData.address_line1}
             onChange={e => setFormData({ ...formData, address_line1: e.target.value })}
-            className="ui-input w-full px-4 py-2 border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500"
+            className="ui-input w-full px-4 py-2 max-md:h-control border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500"
             placeholder={isIndia ? t('form.line1Placeholder') : ta('addressFormat.line1Placeholder')}
             required
           />
@@ -392,7 +392,7 @@ export default function AccountAddressForm({
               maxLength={6}
               value={formData.postal_code}
               onChange={e => onPincodeChange(e.target.value)}
-              className="ui-input w-full px-4 py-2 pe-10 border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500"
+              className="ui-input w-full px-4 py-2 max-md:h-control pe-10 border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500"
               placeholder={t('form.pinPlaceholder')}
               required
             />
@@ -437,7 +437,7 @@ export default function AccountAddressForm({
               value={formData.city}
               readOnly={pinLookupDone}
               onChange={e => !pinLookupDone && setFormData({ ...formData, city: e.target.value })}
-              className={`ui-input w-full px-4 py-2 border border-border-secondary rounded-lg text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500 ${
+              className={`ui-input w-full px-4 py-2 max-md:h-control border border-border-secondary rounded-lg text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500 ${
                 pinLookupDone ? 'bg-surface-secondary cursor-not-allowed' : 'bg-surface'
               }`}
               placeholder={t('form.autoFilled')}
@@ -455,7 +455,7 @@ export default function AccountAddressForm({
               value={formData.state}
               readOnly={pinLookupDone}
               onChange={e => !pinLookupDone && setFormData({ ...formData, state: e.target.value })}
-              className={`ui-input w-full px-4 py-2 border border-border-secondary rounded-lg text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500 ${
+              className={`ui-input w-full px-4 py-2 max-md:h-control border border-border-secondary rounded-lg text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500 ${
                 pinLookupDone ? 'bg-surface-secondary cursor-not-allowed' : 'bg-surface'
               }`}
               placeholder={t('form.autoFilled')}
@@ -484,7 +484,7 @@ export default function AccountAddressForm({
               type="text"
               value={formData.address_line2}
               onChange={e => setFormData({ ...formData, address_line2: e.target.value })}
-              className="ui-input w-full px-4 py-2 border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500"
+              className="ui-input w-full px-4 py-2 max-md:h-control border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500"
               placeholder={t('form.localityPlaceholder')}
             />
           </div>
@@ -499,7 +499,7 @@ export default function AccountAddressForm({
             type="text"
             value={formData.landmark}
             onChange={e => setFormData({ ...formData, landmark: e.target.value })}
-            className="ui-input w-full px-4 py-2 border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500"
+            className="ui-input w-full px-4 py-2 max-md:h-control border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500"
             placeholder={t('form.landmarkPlaceholder')}
           />
         </div>
@@ -524,7 +524,7 @@ export default function AccountAddressForm({
           <button
             type="submit"
             disabled={isSaving}
-            className="ui-btn flex-1 sm:flex-none justify-center px-6 py-3 bg-accent-600 text-white rounded-lg hover:bg-accent-700 transition-colors font-semibold disabled:bg-accent-300 disabled:cursor-not-allowed flex items-center"
+            className="ui-btn flex-1 sm:flex-none justify-center px-6 py-3 max-md:min-h-control max-md:py-2 bg-accent-600 text-white rounded-lg hover:bg-accent-700 transition-colors font-semibold disabled:bg-accent-300 disabled:cursor-not-allowed flex items-center"
           >
             {isSaving ? (
               <>
@@ -541,7 +541,7 @@ export default function AccountAddressForm({
             type="button"
             disabled={isSaving}
             onClick={onCancel}
-            className="ui-btn flex-1 sm:flex-none px-6 py-3 bg-surface-secondary text-foreground-secondary rounded-lg hover:bg-border-default transition-colors font-semibold disabled:opacity-50"
+            className="ui-btn flex-1 sm:flex-none px-6 py-3 max-md:min-h-control max-md:py-2 bg-surface-secondary text-foreground-secondary rounded-lg hover:bg-border-default transition-colors font-semibold disabled:opacity-50"
           >
             {tc('actions.cancel')}
           </button>

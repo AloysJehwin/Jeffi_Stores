@@ -96,7 +96,7 @@ export default function BulkJobs({ base, form, columns, row, refreshKey = 0 }: {
     : t('bulkJobs.progress', { done: j.succeeded, failed: j.failed, total: j.total })
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 max-md:space-y-4">
       {form}
       <div className={RISE} style={rise(80)}>
       <div className="mb-3 flex flex-wrap items-center gap-3">
@@ -190,7 +190,7 @@ function JobDetail({ base, job, columns, row, onBack, onAct }: {
     setPage(p)
   }
   const filter = (s: string) => { setStatus(s); setPage(1); setCursors([null]); setData(null) }
-  const btn = 'inline-flex max-w-full items-center gap-1.5 rounded-full border border-border-default px-3 py-1.5 max-sm:min-h-11 text-xs font-semibold transition-colors ecom-hover'
+  const btn = 'inline-flex max-w-full items-center gap-1.5 rounded-full border border-border-default px-3 py-1.5 max-sm:min-h-11 max-md:min-h-control text-xs font-semibold transition-colors ecom-hover'
 
   return (
     <div className={`space-y-4 ${RISE}`} style={rise()}>

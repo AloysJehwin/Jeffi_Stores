@@ -10,7 +10,7 @@ export default function Loading() {
       description={t('licences.description')}
       actions={<PillLoading />}
     >
-      <div className="space-y-6">
+      <div className="space-y-6 max-md:space-y-4">
         <CardLoading title={t('licences.onFile')}>
           <SkeletonRows rows={3} cols={3} />
         </CardLoading>

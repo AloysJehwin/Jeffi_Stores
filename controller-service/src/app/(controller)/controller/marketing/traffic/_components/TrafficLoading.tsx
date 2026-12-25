@@ -24,7 +24,7 @@ export default function TrafficTabLoading({ tab }: { tab: EcomTrafficTab }) {
   switch (tab) {
     case 'overview':
       return (
-        <div className="space-y-5">
+        <div className="space-y-5 max-md:space-y-4">
           <LoadingKpis
             labels={[
               t('traffic.cols.visitors'),
@@ -40,7 +40,7 @@ export default function TrafficTabLoading({ tab }: { tab: EcomTrafficTab }) {
           />
           <LoadingSection title={t('traffic.needsAttention')} lines={2} />
           <LoadingChart title={t('traffic.overview.byDay')} />
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 max-md:gap-4">
             <Bars title={t('traffic.overview.topSources')} />
             <Bars title={t('traffic.overview.topPages')} />
             <Bars title={t('traffic.overview.referrers')} />
@@ -50,7 +50,7 @@ export default function TrafficTabLoading({ tab }: { tab: EcomTrafficTab }) {
     case 'acquisition': {
       const firstTime = t('traffic.cols.firstTime')
       return (
-        <div className="space-y-5">
+        <div className="space-y-5 max-md:space-y-4">
           <LoadingKpis labels={[visits, signups, t('traffic.acquisition.tagged'), t('traffic.acquisition.paidVisits'), t('traffic.acquisition.adSignups'), t('traffic.acquisition.channels')]} />
           <Table title={t('traffic.byChannel')} columns={[channel, visits, firstTime, signupRate, signups]} numeric={[visits, firstTime, signupRate, signups]} />
           <LoadingChart title={t('traffic.acquisition.paidByDay')} />
@@ -60,8 +60,8 @@ export default function TrafficTabLoading({ tab }: { tab: EcomTrafficTab }) {
     case 'behaviour': {
       const engaged = t('traffic.cols.engaged')
       return (
-        <div className="space-y-5">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div className="space-y-5 max-md:space-y-4">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 max-md:gap-4">
             <Bars title={t('traffic.behaviour.scrollTitle')} />
             <Bars title={t('traffic.behaviour.timeTitle')} />
           </div>
@@ -71,14 +71,14 @@ export default function TrafficTabLoading({ tab }: { tab: EcomTrafficTab }) {
     }
     case 'funnel':
       return (
-        <div className="space-y-5">
+        <div className="space-y-5 max-md:space-y-4">
           <LoadingKpis labels={[visits, t('traffic.funnel.signedUp'), t('traffic.funnel.startedCheckout'), t('traffic.funnel.paid'), t('traffic.funnel.leftCheckout')]} />
           <LoadingSection title={t('traffic.funnel.signupFunnel')} lines={6} />
         </div>
       )
     case 'audience':
       return (
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5 max-md:gap-4">
           {[device, t('traffic.audience.browser'), t('traffic.audience.os'), t('traffic.audience.newVsReturning'), t('traffic.audience.country'), t('traffic.audience.language')].map(title => (
             <Bars key={title} title={title} />
           ))}
@@ -88,7 +88,7 @@ export default function TrafficTabLoading({ tab }: { tab: EcomTrafficTab }) {
       const seen = t('traffic.realtime.cols.seen')
       const lastSeen = t('traffic.realtime.cols.lastSeen')
       return (
-        <div className="space-y-5">
+        <div className="space-y-5 max-md:space-y-4">
           <LoadingKpis labels={[t('traffic.realtime.visitorsNow'), pageViews, signups]} />
           <LoadingChart title={t('traffic.realtime.perMinute')} height="h-24" />
           <Table title={t('traffic.realtime.visitors30')} columns={[cameFrom, device, seen, t('traffic.realtime.cols.did'), lastSeen]} numeric={[seen, lastSeen]} />

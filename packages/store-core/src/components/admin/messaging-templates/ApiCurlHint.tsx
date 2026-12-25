@@ -48,10 +48,10 @@ export default function ApiCurlHint({ value, note }: { value: EditorTemplate; no
         <span className="ms-auto text-[11px] font-normal text-foreground-muted group-open:hidden">{t('templates.curl.show')}</span>
       </summary>
       <div className="space-y-2 px-4 pb-4">
-        <div role="tablist" className="inline-flex rounded-full bg-surface-secondary p-0.5">
+        <div role="tablist" className="inline-flex rounded-full bg-surface-secondary p-0.5 max-md:h-control max-md:p-1">
           {(['single', 'bulk'] as const).map(m => (
             <button key={m} type="button" role="tab" aria-selected={mode === m} onClick={() => { setMode(m); setCopied(false) }}
-              className={`rounded-full px-3 py-1 text-xs font-semibold ${mode === m ? 'bg-surface-elevated text-foreground shadow-sm' : 'text-foreground-secondary hover:text-foreground'}`}>
+              className={`rounded-full px-3 py-1 text-xs font-semibold max-md:relative max-md:hit-44 ${mode === m ? 'bg-surface-elevated text-foreground shadow-sm' : 'text-foreground-secondary hover:text-foreground'}`}>
               {m === 'single' ? t('templates.curl.single') : t('templates.curl.bulk')}
             </button>
           ))}

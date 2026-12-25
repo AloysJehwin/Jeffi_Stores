@@ -58,7 +58,7 @@ export default function IssueFields({ ctl }: { ctl: IssueControl }) {
   )
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <dl className="grid grid-cols-2 gap-x-4 gap-y-4 [@container_(min-width:52rem)]:grid-cols-1">
         <Field label={t('issue.field.status')}>
           <StatusControl ctl={ctl} />

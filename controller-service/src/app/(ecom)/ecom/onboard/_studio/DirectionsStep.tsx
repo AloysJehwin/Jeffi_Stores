@@ -80,10 +80,10 @@ function DirectionCard({
       </button>
       {selected && <PopCheck className="pointer-events-none absolute end-3 top-3 h-6 w-6 bg-[var(--org-gold)] text-[var(--org-burgundy-deep)]" iconClassName="h-3.5 w-3.5" />}
       <div className="flex border-t border-border-default">
-        <button type="button" onClick={onShuffle} disabled={disabled || !!busy} className="org-square ecom-focus ecom-hover flex min-w-0 flex-1 items-center justify-center gap-1.5 px-2 py-2.5 text-xs font-semibold text-foreground-secondary hover:text-foreground disabled:opacity-40">
+        <button type="button" onClick={onShuffle} disabled={disabled || !!busy} className="org-square ecom-focus ecom-hover flex min-w-0 flex-1 items-center justify-center gap-1.5 px-2 py-2.5 max-md:min-h-control text-xs font-semibold text-foreground-secondary hover:text-foreground disabled:opacity-40">
           {busy === 'shuffle' ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Shuffle className="h-3.5 w-3.5" />} {t('studio.directions.shuffle')}
         </button>
-        <button type="button" onClick={onNew} disabled={disabled || !!busy} className="org-square ecom-focus ecom-hover flex min-w-0 flex-1 items-center justify-center gap-1.5 border-s border-border-default px-2 py-2.5 text-xs font-semibold text-foreground-secondary hover:text-foreground disabled:opacity-40">
+        <button type="button" onClick={onNew} disabled={disabled || !!busy} className="org-square ecom-focus ecom-hover flex min-w-0 flex-1 items-center justify-center gap-1.5 border-s border-border-default px-2 py-2.5 max-md:min-h-control text-xs font-semibold text-foreground-secondary hover:text-foreground disabled:opacity-40">
           {busy === 'new' ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />} {t('studio.directions.newDirection')}
         </button>
       </div>

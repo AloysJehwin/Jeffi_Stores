@@ -10,7 +10,7 @@ export default function Loading() {
     <PageLoading title={t('messagingTemplates.title')} description={<Sk className="mt-1 h-3.5 w-96 max-w-full" />}>
       <LoadingTabBar tabs={[t('messaging.channels.email')]} actions={1} />
       <div
-        className="admin-split grid grid-cols-1 items-start gap-5 lg:grid-cols-[320px_1fr]"
+        className="admin-split grid grid-cols-1 items-start gap-5 max-md:gap-4 lg:grid-cols-[320px_1fr]"
         style={{ '--admin-split-offset': '15.5rem' } as React.CSSProperties}
       >
         <div className="overflow-hidden rounded-xl border border-border-default bg-surface-elevated lg:flex lg:max-h-full lg:flex-col">

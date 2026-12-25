@@ -25,7 +25,7 @@ export default function AnalyticsTabLoading({ tab }: { tab: ShowcaseTab }) {
   switch (tab) {
     case 'overview':
       return (
-        <div className="space-y-5">
+        <div className="space-y-5 max-md:space-y-4">
           <LoadingKpis
             labels={[
               t('showcase.analytics.cols.visitors'),
@@ -41,7 +41,7 @@ export default function AnalyticsTabLoading({ tab }: { tab: ShowcaseTab }) {
           />
           <LoadingSection title={t('showcase.analytics.needsAttention')} lines={2} />
           <LoadingChart title={t('showcase.analytics.overview.visitsAndEnquiries')} />
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 max-md:gap-4">
             <Bars title={t('showcase.analytics.overview.topSources')} />
             <Bars title={t('showcase.analytics.overview.tapsTitle')} />
             <Bars title={t('showcase.analytics.overview.referrers')} />
@@ -51,7 +51,7 @@ export default function AnalyticsTabLoading({ tab }: { tab: ShowcaseTab }) {
     case 'acquisition': {
       const firstTime = t('showcase.analytics.cols.firstTime')
       return (
-        <div className="space-y-5">
+        <div className="space-y-5 max-md:space-y-4">
           <LoadingKpis
             labels={[
               visits,
@@ -70,8 +70,8 @@ export default function AnalyticsTabLoading({ tab }: { tab: ShowcaseTab }) {
     case 'behaviour': {
       const engaged = t('showcase.analytics.cols.engaged')
       return (
-        <div className="space-y-5">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div className="space-y-5 max-md:space-y-4">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 max-md:gap-4">
             <Bars title={t('showcase.analytics.behaviour.scrollTitle')} />
             <Bars title={t('showcase.analytics.behaviour.timeTitle')} />
           </div>
@@ -81,7 +81,7 @@ export default function AnalyticsTabLoading({ tab }: { tab: ShowcaseTab }) {
     }
     case 'funnel':
       return (
-        <div className="space-y-5">
+        <div className="space-y-5 max-md:space-y-4">
           <LoadingKpis
             labels={[
               visits,
@@ -96,7 +96,7 @@ export default function AnalyticsTabLoading({ tab }: { tab: ShowcaseTab }) {
       )
     case 'leads':
       return (
-        <div className="space-y-5">
+        <div className="space-y-5 max-md:space-y-4">
           <LoadingKpis labels={[enquiries, t('showcase.analytics.leads.waiting'), t('showcase.analytics.leads.formRate'), contactTaps, t('showcase.analytics.leads.matched')]} />
           <LoadingChart title={enquiries} />
           <Table
@@ -107,7 +107,7 @@ export default function AnalyticsTabLoading({ tab }: { tab: ShowcaseTab }) {
       )
     case 'audience':
       return (
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5 max-md:gap-4">
           {[
             device,
             t('showcase.analytics.audience.browser'),
@@ -124,7 +124,7 @@ export default function AnalyticsTabLoading({ tab }: { tab: ShowcaseTab }) {
       const seen = t('showcase.analytics.realtime.cols.seen')
       const lastSeen = t('showcase.analytics.realtime.cols.lastSeen')
       return (
-        <div className="space-y-5">
+        <div className="space-y-5 max-md:space-y-4">
           <LoadingKpis labels={[t('showcase.analytics.realtime.visitorsNow'), pageViews, contactTaps, enquiries]} />
           <LoadingChart title={t('showcase.analytics.realtime.perMinute')} height="h-24" />
           <Table title={t('showcase.analytics.realtime.visitors30')} columns={[cameFrom, device, seen, t('showcase.analytics.realtime.cols.did'), lastSeen]} numeric={[seen, lastSeen]} />

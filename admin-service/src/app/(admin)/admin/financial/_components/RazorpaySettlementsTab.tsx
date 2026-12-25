@@ -78,7 +78,7 @@ function Settlements() {
   ) : null
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <RazorpayAccountCard />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <FinancePeriodBar onRefresh={() => (overview.reload(), awaiting.reload())} busy={overview.loading} actions={<ExportButton exportKey="financial.razorpay-settlements" range={range} />} />
@@ -105,7 +105,7 @@ function Body({ d, awaiting }: { d: SettlementOverview; awaiting: AwaitingSettle
   const flagship = d.account === 'platform'
   const othersAwaiting = awaiting?.stores.reduce((a, s) => a + s.amount, 0) ?? 0
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <WidgetArea area="financial.razorpay_settlements.kpis">
         <Kpi label={t('financial.kpi.settledToBank')} value={money(totals.settled)} sub={t('financial.counts.settlements', { count: count(totals.count) })} highlight />
         <Kpi label={t('financial.kpi.rzpFees')} value={money(totals.fees)} sub={t('financial.rzp.inclGst', { amount: money(totals.tax) })} />

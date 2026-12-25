@@ -161,7 +161,7 @@ export default function BankTransferClient({ orderId, orderHref, headers }: { or
             type="button"
             onClick={() => copy(key, raw)}
             aria-label={copied === key ? t('bankTransfer.copied') : t('bankTransfer.copy', { label: name })}
-            className="ui-btn relative hit-44 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-border-default text-foreground-secondary hover:bg-surface-secondary"
+            className="ui-btn relative hit-44 inline-flex h-control w-control shrink-0 items-center justify-center rounded-md border border-border-default text-foreground-secondary hover:bg-surface-secondary"
           >
             {copied === key ? <Check className="h-3.5 w-3.5 text-green-600" /> : <Copy className="h-3.5 w-3.5" />}
           </button>
@@ -277,7 +277,7 @@ export default function BankTransferClient({ orderId, orderHref, headers }: { or
                       type="button"
                       onClick={() => setFiles(files.filter((_, n) => n !== i))}
                       aria-label={t('bankTransfer.removeFile', { name: file.name })}
-                      className="relative hit-44 inline-flex h-8 w-8 shrink-0 items-center justify-center text-foreground-muted hover:text-foreground"
+                      className="relative hit-44 inline-flex h-control w-control shrink-0 items-center justify-center text-foreground-muted hover:text-foreground"
                     >
                       <X className="h-4 w-4" />
                     </button>

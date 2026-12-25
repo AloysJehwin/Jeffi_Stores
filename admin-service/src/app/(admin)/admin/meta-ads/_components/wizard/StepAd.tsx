@@ -32,7 +32,7 @@ function Suggestions({ title, items, onPick }: { title: string; items: string[];
       <ul className="space-y-1">
         {items.map(s => (
           <li key={s}>
-            <button type="button" className="w-full rounded-lg border border-border-default px-3 py-1.5 text-start text-sm hover:bg-surface-secondary [overflow-wrap:anywhere]" onClick={() => onPick(s)}>
+            <button type="button" className="w-full rounded-lg border border-border-default px-3 py-1.5 max-md:min-h-control text-start text-sm hover:bg-surface-secondary [overflow-wrap:anywhere]" onClick={() => onPick(s)}>
               {s}
             </button>
           </li>

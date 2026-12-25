@@ -137,7 +137,7 @@ export default function AIEnrichButton({
           onClick={handleUndo}
           title={t('shared.aiEnrich.undo')}
           aria-label={t('shared.aiEnrich.undo')}
-          className="inline-flex items-center justify-center w-6 h-6 rounded text-amber-500 dark:text-amber-400 hover:bg-amber-100 dark:hover:bg-amber-800/40 transition-colors"
+          className="inline-flex items-center justify-center w-6 h-6 rounded max-md:relative max-md:hit-44 text-amber-500 dark:text-amber-400 hover:bg-amber-100 dark:hover:bg-amber-800/40 transition-colors"
         >
           <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M9 14L5 10l4-4M5 10h9a5 5 0 010 10H9" />
@@ -150,7 +150,7 @@ export default function AIEnrichButton({
         disabled={!canRun}
         title={value.trim() ? t('shared.aiEnrich.enrich') : t('shared.aiEnrich.write')}
         aria-label={t('shared.aiEnrich.button')}
-        className="inline-flex items-center justify-center w-6 h-6 rounded text-violet-500 dark:text-violet-400 hover:bg-violet-100 dark:hover:bg-violet-800/40 transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+        className="inline-flex items-center justify-center w-6 h-6 rounded max-md:relative max-md:hit-44 text-violet-500 dark:text-violet-400 hover:bg-violet-100 dark:hover:bg-violet-800/40 transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
       >
         {busy ? (
           <svg className="w-3.5 h-3.5 animate-spin" fill="none" viewBox="0 0 24 24">
@@ -172,13 +172,13 @@ export default function AIEnrichButton({
 
   if (placement === 'in-field') {
     const pos = anchorClassName ?? 'absolute end-2 top-2'
-    return gate(<div className={`${pos} flex items-center gap-1`}>{buttons}</div>)
+    return gate(<div className={`${pos} flex items-center gap-1 max-md:gap-2.5`}>{buttons}</div>)
   }
 
   if (placement === 'inline') {
     return (
       <>
-        {gate(<div className="flex items-center gap-1 self-center">{buttons}</div>)}
+        {gate(<div className="flex items-center gap-1 max-md:gap-2.5 self-center">{buttons}</div>)}
         {error && <p className="text-[11px] text-red-500 dark:text-red-400 [overflow-wrap:anywhere]">{error}</p>}
       </>
     )
@@ -189,7 +189,7 @@ export default function AIEnrichButton({
     <div className="space-y-1">
       <div className={`relative ${multiline ? '' : 'flex items-center'}`}>
         {children}
-        {gate(<div className={`${multiline ? 'absolute bottom-2 end-2' : 'absolute end-2'} flex items-center gap-1`}>{buttons}</div>)}
+        {gate(<div className={`${multiline ? 'absolute bottom-2 end-2' : 'absolute end-2'} flex items-center gap-1 max-md:gap-2.5`}>{buttons}</div>)}
       </div>
       {error && <p className="text-[11px] text-red-500 dark:text-red-400 [overflow-wrap:anywhere]">{error}</p>}
     </div>

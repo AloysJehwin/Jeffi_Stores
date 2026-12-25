@@ -10,9 +10,9 @@ import { providerLabel, runTest, type KeyState, type SaveResult } from './model'
 // Building blocks shared by the Providers sections.
 
 export const btnSmall =
-  'inline-flex h-7 items-center justify-center gap-1 rounded-md border border-border-default px-2 text-xs text-foreground hover:bg-surface-secondary disabled:opacity-40 whitespace-nowrap'
+  'inline-flex h-7 max-md:h-control items-center justify-center gap-1 rounded-md border border-border-default px-2 text-xs text-foreground hover:bg-surface-secondary disabled:opacity-40 whitespace-nowrap'
 export const iconBtn =
-  'inline-flex h-7 w-7 items-center justify-center rounded-md text-foreground-muted hover:bg-surface-secondary hover:text-foreground disabled:pointer-events-none disabled:opacity-30'
+  'inline-flex h-7 max-md:h-control w-7 max-md:w-control items-center justify-center rounded-md text-foreground-muted hover:bg-surface-secondary hover:text-foreground disabled:pointer-events-none disabled:opacity-30'
 
 export function Panel({ title, description, actions, children, id }: { title: string; description?: ReactNode; actions?: ReactNode; children: ReactNode; id?: string }) {
   return (

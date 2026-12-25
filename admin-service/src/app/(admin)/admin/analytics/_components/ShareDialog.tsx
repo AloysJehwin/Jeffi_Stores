@@ -70,7 +70,7 @@ export function ShareDialog({ doc, onClose, onChange }: { doc: DashboardDoc; onC
         </div>
       }
     >
-      <div className="space-y-5">
+      <div className="space-y-5 max-md:space-y-4">
         <FormField label={t('teamAccess')} hint={t('teamAccessHint')}>
           <SegmentedControl<DashboardAccess> ariaLabel={t('teamAccess')} value={team} onChange={setTeam} options={(['none', 'view', 'edit'] as const).map((v) => ({ value: v, label: t(`access.${v}`) }))} />
         </FormField>
@@ -106,7 +106,7 @@ export function ShareDialog({ doc, onClose, onChange }: { doc: DashboardDoc; onC
                         setShares((l) => [...(l ?? []), { adminId: m.id, name: m.name, access: 'view' }])
                         setQ('')
                       }}
-                      className="w-full text-start px-3 py-1.5 text-sm text-foreground hover:bg-surface-secondary"
+                      className="w-full text-start px-3 py-1.5 max-md:min-h-control text-sm text-foreground hover:bg-surface-secondary"
                     >
                       {m.name || t('teamMember')}
                     </button>
@@ -124,7 +124,7 @@ export function ShareDialog({ doc, onClose, onChange }: { doc: DashboardDoc; onC
               <li key={s.adminId} className="flex flex-wrap items-center gap-2 px-3 py-2">
                 <span className="min-w-0 flex-1 truncate text-sm text-foreground">{s.name || t('teamMember')}</span>
                 <SegmentedControl ariaLabel={t('accessFor', { name: s.name })} value={s.access} onChange={(access) => setShares((l) => (l ?? []).map((x) => (x.adminId === s.adminId ? { ...x, access } : x)))} options={accessOptions} />
-                <button type="button" aria-label={t('remove')} title={t('remove')} onClick={() => setShares((l) => (l ?? []).filter((x) => x.adminId !== s.adminId))} className="h-8 w-8 inline-flex items-center justify-center rounded-lg text-foreground-muted hover:bg-surface-secondary">
+                <button type="button" aria-label={t('remove')} title={t('remove')} onClick={() => setShares((l) => (l ?? []).filter((x) => x.adminId !== s.adminId))} className="h-control w-control inline-flex items-center justify-center rounded-lg text-foreground-muted hover:bg-surface-secondary">
                   <X className="w-4 h-4" />
                 </button>
               </li>

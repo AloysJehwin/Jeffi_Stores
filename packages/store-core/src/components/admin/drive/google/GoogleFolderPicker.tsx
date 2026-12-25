@@ -70,7 +70,7 @@ export default function GoogleFolderPicker({
   const canPick = at ? at.id !== at.driveId || !!allowRoot : !!allowRoot
   const name = at?.name ?? t('drive.myDrive')
   const pickText = () => (pickLabel ? pickLabel(name) : `${verb} “${name}”`)
-  const row = 'flex w-full items-center gap-2.5 px-3 py-2 text-start text-sm text-foreground hover:bg-surface-secondary'
+  const row = 'flex w-full items-center gap-2.5 px-3 py-2 max-md:min-h-control text-start text-sm text-foreground hover:bg-surface-secondary'
 
   return (
     <Dialog

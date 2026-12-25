@@ -170,11 +170,11 @@ export default function CampaignViewClient({
   const pushHistory = ['push_sent', 'push_waiting', 'push_skipped', 'push_failed'].some(k => Number((c as any)[k] ?? 0) > 0)
 
   return (
-    <div className="space-y-5">
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-5">
+    <div className="space-y-5 max-md:space-y-4">
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-5 max-md:gap-4">
         {/* Left: summary */}
-        <div className="min-w-0 space-y-5">
-          <div className="bg-surface-elevated rounded-xl border border-border-default p-5">
+        <div className="min-w-0 space-y-5 max-md:space-y-4">
+          <div className="bg-surface-elevated rounded-xl border border-border-default p-5 max-md:p-4">
             <div className="flex items-start justify-between gap-3 flex-wrap">
               <div className="min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
@@ -232,7 +232,7 @@ export default function CampaignViewClient({
             </div>
           </div>
 
-          <div className="bg-surface-elevated rounded-xl border border-border-default p-5">
+          <div className="bg-surface-elevated rounded-xl border border-border-default p-5 max-md:p-4">
             <h3 className="text-sm font-semibold text-foreground uppercase tracking-wide mb-3">{t('campaigns.view.performance')}</h3>
             <CampaignStatsGrid c={c} onOpen={(metric, label) => setOpenMetric({ metric, label })} />
             {(pushEnabled || pushHistory) && (
@@ -257,8 +257,8 @@ export default function CampaignViewClient({
         </div>
 
         {/* Right: previews; stays in view beside the summary once the columns sit side by side (xl). */}
-        <div className="min-w-0 space-y-5 xl:self-start admin-sticky-pane max-xl:!static max-xl:!max-h-none max-xl:!overflow-visible">
-          <div className="bg-surface-elevated rounded-xl border border-border-default p-5">
+        <div className="min-w-0 space-y-5 max-md:space-y-4 xl:self-start admin-sticky-pane max-xl:!static max-xl:!max-h-none max-xl:!overflow-visible">
+          <div className="bg-surface-elevated rounded-xl border border-border-default p-5 max-md:p-4">
             <h3 className="text-sm font-semibold text-foreground uppercase tracking-wide mb-3">{t('campaigns.channel.email')}</h3>
             <div className="border border-border-default rounded-lg overflow-hidden">
               <div className="px-4 py-2 bg-surface-secondary border-b border-border-default text-xs break-words">
@@ -276,7 +276,7 @@ export default function CampaignViewClient({
           </div>
 
           {smsPreview && (
-            <div className="bg-surface-elevated rounded-xl border border-border-default p-5">
+            <div className="bg-surface-elevated rounded-xl border border-border-default p-5 max-md:p-4">
               {/* i18n-ignore */}
               <h3 className="text-sm font-semibold text-foreground uppercase tracking-wide mb-3">SMS</h3>
               <div className="rounded-lg bg-surface-secondary p-3 text-sm text-foreground whitespace-pre-line break-words">
@@ -286,7 +286,7 @@ export default function CampaignViewClient({
           )}
 
           {waEnabled && (
-            <div className="bg-surface-elevated rounded-xl border border-border-default p-5">
+            <div className="bg-surface-elevated rounded-xl border border-border-default p-5 max-md:p-4">
               {/* i18n-ignore */}
               <h3 className="text-sm font-semibold text-foreground uppercase tracking-wide mb-3">WhatsApp</h3>
               <WhatsAppPreview
@@ -297,7 +297,7 @@ export default function CampaignViewClient({
           )}
 
           {pushEnabled && (
-            <div className="bg-surface-elevated rounded-xl border border-border-default p-5">
+            <div className="bg-surface-elevated rounded-xl border border-border-default p-5 max-md:p-4">
               <h3 className="text-sm font-semibold text-foreground uppercase tracking-wide mb-3">{t('campaigns.channel.push')}</h3>
               <PushPreview
                 title={pushCopy.title}

@@ -40,7 +40,7 @@ export default function OverviewTab({ data }: { data: EcomOverview }) {
   const prevConv = ratio(p.signups, p.sessions)
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <WidgetArea area="console.marketing.traffic.overview.kpis">
         <Kpi key="visitors" label={t('traffic.cols.visitors')} value={count(c.visitors)} delta={change(c.visitors, p.visitors)} sub={t('traffic.overview.visitorsSub')} />
         <Kpi key="visits" label={visits} value={count(c.sessions)} delta={change(c.sessions, p.sessions)} sub={t('traffic.overview.firstTime', { count: count(c.newVisitors) })} />
@@ -53,7 +53,7 @@ export default function OverviewTab({ data }: { data: EcomOverview }) {
         <Kpi key="signup_rate" label={t('traffic.cols.signupRate')} value={pct(conv, 1)} delta={d(conv, prevConv)} highlight sub={t('traffic.overview.signupRateSub')} />
       </WidgetArea>
 
-      <WidgetArea area="console.marketing.traffic.overview.trend" kind="blocks" cols={1} outside className="space-y-5">
+      <WidgetArea area="console.marketing.traffic.overview.trend" kind="blocks" cols={1} outside className="space-y-5 max-md:space-y-4">
         <AttentionList key="attention" items={attention} title={t('traffic.needsAttention')} empty={t('traffic.nothingNeedsAttention')} />
 
         <Section key="trend" title={data.period.bucket === 'week' ? t('traffic.overview.byWeek') : t('traffic.overview.byDay')}>
@@ -68,7 +68,7 @@ export default function OverviewTab({ data }: { data: EcomOverview }) {
         </Section>
       </WidgetArea>
 
-      <WidgetArea area="console.marketing.traffic.overview.charts" kind="blocks" cols={3} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+      <WidgetArea area="console.marketing.traffic.overview.charts" kind="blocks" cols={3} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 max-md:gap-4">
         <Section key="top_sources" title={t('traffic.overview.topSources')}>
           <HBars
             empty={t('traffic.noVisitsYet')}

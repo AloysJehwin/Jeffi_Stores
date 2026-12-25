@@ -154,7 +154,7 @@ export default function AdFreeCard({ initial, tenantSlug }: { initial: AdFreeSta
   }
 
   return (
-    <div className="rounded-2xl border border-border-default bg-surface-elevated p-6">
+    <div className="rounded-2xl border border-border-default bg-surface-elevated p-6 max-md:p-4">
       <h2 className="text-sm font-semibold text-foreground-muted uppercase tracking-widest mb-4">{t('billing.adFree.heading')}</h2>
       {body}
     </div>

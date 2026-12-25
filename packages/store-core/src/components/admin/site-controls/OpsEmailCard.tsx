@@ -140,7 +140,7 @@ export default function OpsEmailCard({
 
   const disabled = !canWrite
   return (
-    <section className="bg-surface-elevated border border-border-default rounded-xl p-4 sm:p-5 space-y-6">
+    <section className="bg-surface-elevated border border-border-default rounded-xl p-4 sm:p-5 space-y-6 max-md:space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
           <h2 className="text-sm font-semibold text-foreground uppercase tracking-wide">{t('siteControls.dailyEmail.heading')}</h2>
@@ -149,8 +149,8 @@ export default function OpsEmailCard({
         <Toggle checked={cfg.enabled} onChange={v => set({ enabled: v })} disabled={disabled} label={cfg.enabled ? t('siteControls.dailyEmail.on') : t('siteControls.dailyEmail.off')} />
       </div>
 
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
-        <div className="min-w-0 space-y-5">
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 max-md:gap-4">
+        <div className="min-w-0 space-y-5 max-md:space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <AdminSelect
               sm
@@ -289,10 +289,10 @@ export default function OpsEmailCard({
                       )}
                     </div>
                     <div className="flex shrink-0 gap-1 max-md:flex-col">
-                      <button type="button" onClick={() => move(i, -1)} disabled={disabled || i === 0} className="h-7 w-7 max-md:h-8 max-md:w-8 inline-flex items-center justify-center rounded-md hover:bg-surface-secondary disabled:opacity-30" aria-label={t('siteControls.dailyEmail.moveUp', { section: label })}>
+                      <button type="button" onClick={() => move(i, -1)} disabled={disabled || i === 0} className="h-7 w-7 max-md:h-control max-md:w-control inline-flex items-center justify-center rounded-md hover:bg-surface-secondary disabled:opacity-30" aria-label={t('siteControls.dailyEmail.moveUp', { section: label })}>
                         <ArrowUp className="h-3.5 w-3.5 max-md:h-4 max-md:w-4" />
                       </button>
-                      <button type="button" onClick={() => move(i, 1)} disabled={disabled || i === cfg.sections.length - 1} className="h-7 w-7 max-md:h-8 max-md:w-8 inline-flex items-center justify-center rounded-md hover:bg-surface-secondary disabled:opacity-30" aria-label={t('siteControls.dailyEmail.moveDown', { section: label })}>
+                      <button type="button" onClick={() => move(i, 1)} disabled={disabled || i === cfg.sections.length - 1} className="h-7 w-7 max-md:h-control max-md:w-control inline-flex items-center justify-center rounded-md hover:bg-surface-secondary disabled:opacity-30" aria-label={t('siteControls.dailyEmail.moveDown', { section: label })}>
                         <ArrowDown className="h-3.5 w-3.5 max-md:h-4 max-md:w-4" />
                       </button>
                     </div>

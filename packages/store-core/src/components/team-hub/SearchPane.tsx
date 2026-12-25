@@ -84,7 +84,7 @@ export default function SearchPane({ apiBase, channelId, onJump, onBack, onClose
               const names = type === 'files' ? (r.message.attachments ?? []).filter(a => a.name.toLowerCase().includes(term.toLowerCase())).map(a => a.name) : []
               return (
                 <li key={r.message.id} className="border-b border-border-default/50">
-                  <button type="button" onClick={() => onJump(r.channelId, r.message.id)} className="block w-full px-4 py-2.5 text-start hover:bg-surface-secondary">
+                  <button type="button" onClick={() => onJump(r.channelId, r.message.id)} className="block w-full px-4 py-2.5 max-md:min-h-control text-start hover:bg-surface-secondary">
                     <span className="flex items-baseline gap-2 text-[11px] text-foreground-muted">
                       <span className="min-w-0 flex-1 truncate font-semibold text-foreground-secondary">{scope === 'all' ? `${r.channelName} · ${r.message.authorName}` : r.message.authorName}</span>
                       <span className="shrink-0">{`${dayLabel(r.message.createdAt, undefined, 'en', undefined, timeZone)}, ${timeLabel(r.message.createdAt, 'en', timeZone)}`}</span>

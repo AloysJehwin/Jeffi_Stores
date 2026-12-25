@@ -108,7 +108,7 @@ function CheckboxRow({
   onToggle: () => void
 }) {
   return (
-    <button type="button" aria-pressed={active} onClick={onToggle} className="w-full flex items-center gap-2 py-1.5 text-start group">
+    <button type="button" aria-pressed={active} onClick={onToggle} className="w-full flex items-center gap-2 py-1.5 max-md:min-h-control text-start group">
       <span
         className={`shrink-0 w-4 h-4 rounded border flex items-center justify-center transition-colors ${
           active ? 'bg-accent-500 border-accent-500' : 'border-border-secondary group-hover:border-accent-300'
@@ -342,7 +342,7 @@ export default function FilterSidebar({
                   type="button"
                   onClick={() => apply({ category: null })}
                   aria-pressed={activeCats.length === 0}
-                  className={`ui-btn w-full flex items-center gap-2 px-2 py-1.5 rounded-lg text-sm transition-colors ${activeCats.length === 0 ? 'text-accent-700 dark:text-accent-400 font-medium bg-accent-50 dark:bg-accent-900/20' : 'text-foreground-secondary hover:bg-surface-secondary'}`}
+                  className={`ui-btn w-full flex items-center gap-2 px-2 py-1.5 max-md:min-h-control rounded-lg text-sm transition-colors ${activeCats.length === 0 ? 'text-accent-700 dark:text-accent-400 font-medium bg-accent-50 dark:bg-accent-900/20' : 'text-foreground-secondary hover:bg-surface-secondary'}`}
                 >
                   {t('allCategories')}
                 </button>
@@ -361,7 +361,7 @@ export default function FilterSidebar({
                             : [...activeCats.filter(v => v !== cat.id && v !== cat.slug), cat.id]
                           apply({ category: next.length ? next.join(',') : null })
                         }}
-                        className={`ui-btn w-full flex items-center gap-2 px-2 py-1.5 rounded-lg text-sm font-medium transition-colors ${isActive || hasActiveChild ? 'text-accent-700 dark:text-accent-400 bg-accent-50 dark:bg-accent-900/20' : 'text-foreground hover:bg-surface-secondary'}`}
+                        className={`ui-btn w-full flex items-center gap-2 px-2 py-1.5 max-md:min-h-control rounded-lg text-sm font-medium transition-colors ${isActive || hasActiveChild ? 'text-accent-700 dark:text-accent-400 bg-accent-50 dark:bg-accent-900/20' : 'text-foreground hover:bg-surface-secondary'}`}
                       >
                         {(isActive || hasActiveChild) && <CheckIcon />}
                         {cat.name}
@@ -381,7 +381,7 @@ export default function FilterSidebar({
                                   : [...activeCats.filter(v => v !== sub.id && v !== sub.slug), sub.id]
                                 apply({ category: next.length ? next.join(',') : null })
                               }}
-                              className={`ui-btn w-full flex items-center gap-2 ps-5 pe-2 py-1.5 rounded-lg text-sm transition-colors ${isSubActive ? 'text-accent-700 dark:text-accent-400 font-medium bg-accent-50 dark:bg-accent-900/20' : 'text-foreground-secondary hover:bg-surface-secondary'}`}
+                              className={`ui-btn w-full flex items-center gap-2 ps-5 pe-2 py-1.5 max-md:min-h-control rounded-lg text-sm transition-colors ${isSubActive ? 'text-accent-700 dark:text-accent-400 font-medium bg-accent-50 dark:bg-accent-900/20' : 'text-foreground-secondary hover:bg-surface-secondary'}`}
                             >
                               {isSubActive && <CheckIcon />}
                               {sub.name}
@@ -412,7 +412,7 @@ export default function FilterSidebar({
             onKeyDown={e => {
               if (e.key === 'Enter') applyPriceInputs()
             }}
-            className="ui-input min-w-[3.5rem] flex-1 px-2 py-1.5 text-sm rounded-lg border border-border-secondary bg-surface text-foreground focus:outline-none focus:ring-1 focus:ring-accent-500"
+            className="ui-input min-w-[3.5rem] flex-1 px-2 py-1.5 max-md:h-control text-sm rounded-lg border border-border-secondary bg-surface text-foreground focus:outline-none focus:ring-1 focus:ring-accent-500"
           />
           <span className="shrink-0 text-foreground-muted text-sm">–</span>
           <input
@@ -425,17 +425,17 @@ export default function FilterSidebar({
             onKeyDown={e => {
               if (e.key === 'Enter') applyPriceInputs()
             }}
-            className="ui-input min-w-[3.5rem] flex-1 px-2 py-1.5 text-sm rounded-lg border border-border-secondary bg-surface text-foreground focus:outline-none focus:ring-1 focus:ring-accent-500"
+            className="ui-input min-w-[3.5rem] flex-1 px-2 py-1.5 max-md:h-control text-sm rounded-lg border border-border-secondary bg-surface text-foreground focus:outline-none focus:ring-1 focus:ring-accent-500"
           />
           <button
             type="button"
             onClick={applyPriceInputs}
-            className="ui-btn shrink-0 px-3 py-1.5 text-sm font-medium bg-accent-500 hover:bg-accent-600 text-white rounded-lg transition-colors"
+            className="ui-btn shrink-0 px-3 py-1.5 max-md:min-h-control text-sm font-medium bg-accent-500 hover:bg-accent-600 text-white rounded-lg transition-colors"
           >
             {t('go')}
           </button>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2 max-md:gap-y-2.5">
           {presets.map(preset => {
             const active =
               (preset.min === null ? !currentMinPrice : currentMinPrice === String(preset.min)) &&
@@ -453,7 +453,7 @@ export default function FilterSidebar({
                     maxPrice: preset.max === null ? null : String(preset.max),
                   })
                 }}
-                className={`ui-btn px-2.5 py-1 text-xs rounded-full border transition-colors ${
+                className={`ui-btn px-2.5 py-1 max-md:relative max-md:hit-44 text-xs rounded-full border transition-colors ${
                   active
                     ? 'border-accent-500 bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-400 font-medium'
                     : 'border-border-default text-foreground-secondary hover:bg-surface-secondary'
@@ -486,7 +486,7 @@ export default function FilterSidebar({
         <button
           type="button"
           onClick={() => apply({ onSale: onSaleActive ? null : '1' })}
-          className={`ui-btn inline-flex items-center gap-1.5 px-3 py-1.5 text-sm rounded-full border transition-colors ${
+          className={`ui-btn inline-flex items-center gap-1.5 px-3 py-1.5 max-md:min-h-control text-sm rounded-full border transition-colors ${
             onSaleActive
               ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400 font-medium'
               : 'border-border-default text-foreground-secondary hover:bg-surface-secondary'
@@ -535,7 +535,7 @@ export default function FilterSidebar({
                     const next = active ? selected.filter(v => v !== b.id) : [...selected, b.id]
                     apply({ brand: next.length ? next.join(',') : null })
                   }}
-                  className="ui-btn w-full flex items-center gap-2.5 px-2 py-1.5 rounded-lg text-sm transition-colors hover:bg-surface-secondary text-start"
+                  className="ui-btn w-full flex items-center gap-2.5 px-2 py-1.5 max-md:min-h-control rounded-lg text-sm transition-colors hover:bg-surface-secondary text-start"
                 >
                   <div
                     className={`shrink-0 w-4 h-4 rounded border-2 flex items-center justify-center transition-colors ${active ? 'border-accent-500 bg-accent-500' : 'border-border-strong'}`}
@@ -576,7 +576,7 @@ export default function FilterSidebar({
       {/* 5. Color */}
       {facets.colors.length > 0 && (
         <Section title={t('sections.color')} open={sectionOpen('Color')} onToggle={() => toggleSection('Color')}>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-2 max-md:gap-y-2.5">
             {facets.colors.map(c => {
               const selectedColors = selectedList('color')
               const active = selectedColors.includes(c.value)
@@ -589,7 +589,7 @@ export default function FilterSidebar({
                     apply({ color: next.length ? next.join(',') : null })
                   }}
                   title={`${c.label ?? c.value} (${c.count})`}
-                  className={`ui-btn flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs border transition-all ${active ? 'border-accent-500 ring-2 ring-accent-300 dark:ring-accent-700 font-medium text-accent-700 dark:text-accent-400' : 'border-border-default text-foreground-secondary hover:border-border-strong'}`}
+                  className={`ui-btn flex items-center gap-1.5 px-2.5 py-1 max-md:relative max-md:hit-44 rounded-full text-xs border transition-all ${active ? 'border-accent-500 ring-2 ring-accent-300 dark:ring-accent-700 font-medium text-accent-700 dark:text-accent-400' : 'border-border-default text-foreground-secondary hover:border-border-strong'}`}
                 >
                   {c.hex && (
                     <span
@@ -622,7 +622,7 @@ export default function FilterSidebar({
           open={sectionOpen('Variant Dimensions')}
           onToggle={() => toggleSection('Variant Dimensions')}
         >
-          <div className="flex flex-wrap gap-2 mb-3">
+          <div className="flex flex-wrap gap-2 max-md:gap-y-2.5 mb-3">
             {facets.variantTypes.map(vt => {
               const active = currentVariantType === vt.value
               return (
@@ -636,7 +636,7 @@ export default function FilterSidebar({
                       variantValue: null,
                     })
                   }
-                  className={`ui-btn px-2.5 py-1 text-xs rounded-full border transition-colors ${
+                  className={`ui-btn px-2.5 py-1 max-md:relative max-md:hit-44 text-xs rounded-full border transition-colors ${
                     active
                       ? 'border-accent-500 bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-400 font-medium'
                       : 'border-border-default text-foreground-secondary hover:bg-surface-secondary'
@@ -649,7 +649,7 @@ export default function FilterSidebar({
             })}
           </div>
           {currentVariantType && facets.variantValues.length > 0 && (
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-2 max-md:gap-y-2.5">
               {facets.variantValues.map(vv => {
                 const active = currentVariantValue === vv.value
                 return (
@@ -657,7 +657,7 @@ export default function FilterSidebar({
                     key={vv.value}
                     type="button"
                     onClick={() => apply({ variantValue: active ? null : vv.value })}
-                    className={`ui-btn px-2.5 py-1 text-xs rounded-full border transition-colors ${
+                    className={`ui-btn px-2.5 py-1 max-md:relative max-md:hit-44 text-xs rounded-full border transition-colors ${
                       active
                         ? 'border-accent-500 bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-400 font-medium'
                         : 'border-border-default text-foreground-secondary hover:bg-surface-secondary'
@@ -685,7 +685,7 @@ export default function FilterSidebar({
                 open={sectionOpen(spec.key)}
                 onToggle={() => toggleSection(spec.key)}
               >
-                <div className="flex flex-wrap gap-2">
+                <div className="flex flex-wrap gap-2 max-md:gap-y-2.5">
                   {spec.values.map(sv => {
                     const isActive = active && currentSpecValue === sv.value
                     return (
@@ -698,7 +698,7 @@ export default function FilterSidebar({
                             specValue: isActive ? null : sv.value,
                           })
                         }
-                        className={`ui-btn px-2.5 py-1 text-xs rounded-full border transition-colors ${
+                        className={`ui-btn px-2.5 py-1 max-md:relative max-md:hit-44 text-xs rounded-full border transition-colors ${
                           isActive
                             ? 'border-accent-500 bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-400 font-medium'
                             : 'border-border-default text-foreground-secondary hover:bg-surface-secondary'

@@ -48,7 +48,7 @@ const SIZE_COLUMNS: Record<number, string> = { 1: 'grid-cols-1', 2: 'grid-cols-1
 
 const inr = (n: number) => formatPlatformMoney(n, { fractionDigits: 0 })
 const fmtVisitors = (n: number) => n >= 1_000_000 ? `${n / 1_000_000}M` : n >= 1_000 ? `${n / 1_000}k` : `${n}`
-const numberCls = `w-full rounded-xl border bg-surface px-3 py-2 text-sm text-foreground ${fieldCls}`
+const numberCls = `w-full rounded-xl border bg-surface px-3 py-2 max-md:h-control text-sm text-foreground ${fieldCls}`
 const checkRowCls = 'flex cursor-pointer items-start gap-3 rounded-xl border border-border-default bg-surface p-4 text-sm text-foreground transition-colors hover:bg-surface-secondary'
 const checkCls = 'mt-0.5 h-4 w-4 shrink-0 rounded accent-accent-600'
 const range = (from: number, to: number) => Array.from({ length: Math.max(0, to - from + 1) }, (_, i) => from + i)

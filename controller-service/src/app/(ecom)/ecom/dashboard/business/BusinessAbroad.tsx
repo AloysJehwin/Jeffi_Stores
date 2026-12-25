@@ -130,7 +130,7 @@ export default function BusinessAbroad({ initial, today }: { initial: KybView; t
   const shown = (['messaging', 'documents', 'store'] as KybService[]).filter(s => kyb.services[s]?.active)
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 max-md:space-y-4">
       {/* A rejection's note stays on file; approved, it is settled. */}
       {kyb.reviewerNote && kyb.status !== 'approved' && (
         <div className={`${noteCls} [overflow-wrap:anywhere] ${kyb.status === 'rejected' ? 'org-rose org-burgundy-text' : 'org-peach text-foreground'}`}>

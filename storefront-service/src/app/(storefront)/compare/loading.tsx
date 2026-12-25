@@ -29,7 +29,7 @@ function CompareSkeleton() {
       <div className="container mx-auto px-4 py-6 sm:py-8">
         <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
           <h1 className="ui-heading text-2xl font-bold text-foreground">{t('compare.page.title')}</h1>
-          <span className="inline-flex items-center gap-1.5 min-h-11 sm:min-h-0 px-3 py-1.5 rounded-lg border border-border-default bg-surface text-sm font-medium text-foreground-muted">
+          <span className="inline-flex items-center gap-1.5 min-h-11 md:min-h-0 px-3 py-1.5 rounded-lg border border-border-default bg-surface text-sm font-medium text-foreground-muted">
             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
             </svg>

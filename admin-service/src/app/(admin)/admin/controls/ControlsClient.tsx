@@ -1452,7 +1452,7 @@ export default function ControlsClient({
                                 e.stopPropagation()
                                 handleRollback(log.id, opLabel)
                               }}
-                              className="shrink-0 px-2.5 py-1 rounded border border-border-secondary text-xs text-foreground-secondary hover:border-red-500/40 hover:text-red-600 transition-colors"
+                              className="shrink-0 px-2.5 py-1 max-md:min-h-control rounded border border-border-secondary text-xs text-foreground-secondary hover:border-red-500/40 hover:text-red-600 transition-colors"
                             >
                               {t('controls.history.rollback')}
                             </button>
