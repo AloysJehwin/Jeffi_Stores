@@ -20,7 +20,8 @@ import BuyAgainRow from '../../src/components/account/BuyAgainRow'
 import { DobNudge, useDobNudge } from '../../src/components/account/ProfileCard'
 import { orderStatusLabel } from '../../src/components/account/ui'
 import { StoreSwitch } from '../../src/components/layout/StoreSwitch'
-import { useStoreIsIndia } from '../../src/stores/regionStore'
+import { townLine } from '../../src/lib/addressLines'
+import { useStoreIsIndia, useStoreRegion } from '../../src/stores/regionStore'
 import { useAccountNavItems, useAccountUser, useBusiness, useSignOut } from '../../src/components/account/hooks'
 import {
   Badge, BodySmall, Button, Card, Chip, ChipGroup, EmptyState, IconButton, ListGroup, ListRow, Screen, ScreenHeader, Section, statusTone, Text,
@@ -155,6 +156,7 @@ export default function AccountScreen() {
   const { isBusiness } = useBusiness()
   const nudge = useDobNudge()
   const isIndia = useStoreIsIndia()
+  const storeCountry = useStoreRegion().country
 
   const { data: dashboard } = useQuery({ queryKey: ['account-dashboard', user?.id ?? null], queryFn: getDashboard, enabled: !!user })
   const historyKey = ['search-history', user?.id ?? null]
@@ -171,7 +173,7 @@ export default function AccountScreen() {
   const phone = user.phone ? (!isIndia || user.phone.startsWith('+91') ? user.phone : `+91 ${user.phone}`) : null
   const subtitles: Record<string, string | undefined> = {
     '/account': phone ?? tr('profileHint'),
-    '/account/addresses': dashboard ? (addr ? `${addr.full_name} · ${addr.city} ${addr.postal_code}` : tr('noAddress')) : undefined,
+    '/account/addresses': dashboard ? (addr ? `${addr.full_name} · ${isIndia ? `${addr.city} ${addr.postal_code}` : townLine(addr, storeCountry)}` : tr('noAddress')) : undefined,
   }
   const rows = (group: 'shop' | 'account') =>
     navItems

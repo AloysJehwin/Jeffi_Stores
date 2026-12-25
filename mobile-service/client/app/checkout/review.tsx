@@ -34,7 +34,7 @@ import { businessDiscountPreview } from '../../src/api/business'
 import { useStoreConfig } from '../../src/hooks/useStoreConfig'
 import { manualChoice } from '../../src/api/manualPay'
 import { fieldPhone } from '../../src/lib/storePhone'
-import { addressCountry } from '../../src/lib/addressLines'
+import { addressCountry, countryUnder, townLine } from '../../src/lib/addressLines'
 import { crossesCustoms, isEuropeanStore } from '../../src/lib/europe'
 import { invalidateEddCache } from '../../src/lib/edd'
 import { trackBeginCheckout } from '../../src/lib/analytics'
@@ -567,8 +567,9 @@ export default function CheckoutReviewScreen() {
                         </Text>
                         {address.landmark ? <Text className="text-sm text-foreground-secondary">{tr('address.landmark', { landmark: address.landmark })}</Text> : null}
                         <Text className="text-sm text-foreground-secondary">
-                          {address.city}, {address.state} {address.postal_code}
+                          {townLine(address, region.country)}
                         </Text>
+                        {countryUnder(address, region.country) ? <Text className="text-sm text-foreground-secondary">{countryUnder(address, region.country)}</Text> : null}
                         <Text className="mt-1 text-sm text-foreground-secondary">{tr('address.phone', { phone: address.phone ?? '' })}</Text>
                       </View>
                     </Radio>

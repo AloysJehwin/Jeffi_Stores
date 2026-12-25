@@ -20,5 +20,19 @@ export function localityLine(a: { city?: string | null; state?: string | null; p
 /** The address's two-letter country: its code, else the country its name gives, else `fallback` (the store's). */
 export const addressCountry = (a: { country_code?: string | null; country?: string | null }, fallback: string): string => addressCountryCode(a, fallback)
 
+type Located = { city?: string | null; state?: string | null; postal_code?: string | null; country?: string | null; country_code?: string | null }
+
+/** The town's line on an address card: India keeps "City, State PIN", every other country its own order. `home` is the store's country. */
+export function townLine(a: Located, home: string): string {
+  const country = addressCountry(a, home)
+  return country === 'IN' ? `${a.city ?? ''}, ${a.state ?? ''} ${a.postal_code ?? ''}` : localityLine(a, country)
+}
+
+/** The country's name under it; null for India, whose cards print none. */
+export function countryUnder(a: Located, home: string): string | null {
+  const country = addressCountry(a, home)
+  return country === 'IN' ? null : countryLine(country, a.country)
+}
+
 /** The country's name: the address's own text when it names that country, else the English name. */
 export const countryLine = (country: string, current?: string | null): string => countryNameFor(country, current)

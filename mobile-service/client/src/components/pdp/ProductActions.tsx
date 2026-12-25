@@ -12,7 +12,7 @@ import { MODE_LABELS, type ProductPurchase } from './useProductPurchase'
 import { unitText } from './pdp'
 import { listAddresses } from '../../api/addresses'
 import { getEddForPin } from '../../api/pdp'
-import { addressCountry } from '../../lib/addressLines'
+import { addressCountry, townLine } from '../../lib/addressLines'
 import { currentRegion } from '../../stores/regionStore'
 import { resolveEdd } from '../../lib/edd'
 import { optionDelivery } from '../../lib/option-delivery'
@@ -268,7 +268,7 @@ export default function ProductActions({
               <ListRow
                 key={a.id ?? i}
                 title={a.full_name}
-                subtitle={`${a.city}, ${a.state} – ${a.postal_code}`}
+                subtitle={addressCountry(a, currentRegion().country) === 'IN' ? `${a.city}, ${a.state} – ${a.postal_code}` : townLine(a, currentRegion().country)}
                 trailing={a.postal_code === selectedPin ? <Check size={18} strokeWidth={2.5} color={t.accent500} /> : null}
                 chevron={false}
                 onPress={() => pickAddress(a.postal_code)}

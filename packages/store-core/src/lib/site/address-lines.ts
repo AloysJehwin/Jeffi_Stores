@@ -29,6 +29,12 @@ export function localityLine(a: AddressLines): string {
   return line
 }
 
+/** The town's line on a staff card: India keeps "City, State PIN", every other country its own order. `home` is the store's country. */
+export function townLine(a: AddressLines, home = 'IN'): string {
+  const at = { ...a, country_code: a.country_code || (a.country ? null : home) }
+  return addressCountry(at) === 'IN' ? `${a.city ?? ''}, ${a.state ?? ''} ${a.postal_code ?? ''}` : localityLine(at)
+}
+
 /** The country's name: the address's own text when it names that country, else the English name. */
 export const countryLine = (a: AddressLines): string => countryNameFor(addressCountryCode(a), a.country)
 

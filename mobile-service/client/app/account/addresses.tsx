@@ -11,6 +11,7 @@ import FeaturedProducts from '../../src/components/account/FeaturedProducts'
 import { useRequireAuth } from '../../src/components/account/hooks'
 import AddressSheet, { addressPhoneOk, emptyAddressForm as emptyForm, usePincodeLookup, type AddressFormData as FormData } from '../../src/components/account/AddressSheet'
 import { fieldPhone } from '../../src/lib/storePhone'
+import { townLine } from '../../src/lib/addressLines'
 import { useStoreRegion } from '../../src/stores/regionStore'
 import { status } from '../../src/theme'
 import { Badge, BodySmall, Button, Card, Chip, ChipGroup, confirm, EmptyState, IconButton, List, Screen, Skeleton, Subheading } from '../../src/ui'
@@ -170,7 +171,7 @@ export default function AddressesScreen() {
         {!!a.address_line2 && <BodySmall>{a.address_line2}</BodySmall>}
         {!!a.landmark && <BodySmall>{tr('near', { landmark: a.landmark })}</BodySmall>}
         <BodySmall>
-          {a.city}, {a.state} {a.postal_code}
+          {townLine(a, storeCountry)}
         </BodySmall>
         <BodySmall>{a.country}</BodySmall>
         <BodySmall className="mt-2">{tr('phone', { phone: a.phone || '' })}</BodySmall>

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { addressCountry, addressInOneLine, countryLine, localityLine } from '@/lib/site/address-lines'
+import { addressCountry, addressInOneLine, countryLine, localityLine, townLine } from '@/lib/site/address-lines'
 
 describe('checkout address lines', () => {
   it('orders city, region and postcode the way the country writes them', () => {
@@ -10,6 +10,12 @@ describe('checkout address lines', () => {
 
   it('leaves out what the address does not have', () => {
     expect(localityLine({ city: 'Austin', state: '', postal_code: '78701', country_code: 'US' })).toBe('Austin 78701')
+  })
+
+  it("writes the town's line of a staff card: India as before, other countries their own way", () => {
+    expect(townLine({ city: 'Pune', state: 'Maharashtra', postal_code: '411001', country: 'India' })).toBe('Pune, Maharashtra 411001')
+    expect(townLine({ city: 'Hamburg', state: '', postal_code: '20095' }, 'DE')).toBe('20095 Hamburg')
+    expect(townLine({ city: 'Paris', postal_code: '75001', country: 'France' }, 'DE')).toBe('75001 Paris')
   })
 
   it('writes a whole address on one line, and names the country when it is not the store\'s', () => {

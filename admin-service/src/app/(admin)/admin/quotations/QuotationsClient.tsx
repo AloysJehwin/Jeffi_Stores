@@ -1689,7 +1689,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list', o
                   >
                     <p className="text-sm font-medium text-foreground">{c.company_name || c.full_name}</p>
                     <p className="text-xs text-foreground-secondary">
-                      {c.city}, {c.state}
+                      {[c.city, c.state].filter(Boolean).join(', ')}
                     </p>
                   </button>
                 ))}
@@ -1816,7 +1816,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list', o
                       >
                         <p className="text-sm font-medium text-foreground">{c.company_name || c.full_name}</p>
                         <p className="text-xs text-foreground-secondary">
-                          {c.city}, {c.state}
+                          {[c.city, c.state].filter(Boolean).join(', ')}
                         </p>
                       </button>
                     ))}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addressCountry, countryLine, localityLine } from '../../client/src/lib/addressLines'
+import { addressCountry, countryLine, countryUnder, localityLine, townLine } from '../../client/src/lib/addressLines'
 
 describe('localityLine', () => {
   it('writes the town line the way each country does', () => {
@@ -9,6 +9,18 @@ describe('localityLine', () => {
     expect(localityLine({ city: 'Austin', state: 'TX', postal_code: '78701' }, 'US')).toBe('Austin, TX 78701')
     expect(localityLine({ city: 'London', state: '', postal_code: 'SW1A 1AA' }, 'GB')).toBe('London SW1A 1AA')
     expect(localityLine({ city: '', state: '', postal_code: '' }, 'US')).toBe('')
+  })
+})
+
+describe('an address card', () => {
+  it('keeps the Indian line, and writes any other country its own way with its name below', () => {
+    const pune = { city: 'Pune', state: 'Maharashtra', postal_code: '411001', country: 'India' }
+    expect(townLine(pune, 'IN')).toBe('Pune, Maharashtra 411001')
+    expect(countryUnder(pune, 'IN')).toBeNull()
+    const hamburg = { city: 'Hamburg', state: '', postal_code: '20095' }
+    expect(townLine(hamburg, 'DE')).toBe('20095 Hamburg')
+    expect(countryUnder(hamburg, 'DE')).toBe('Germany')
+    expect(townLine({ city: 'Paris', postal_code: '75001', country: 'France', country_code: 'FR' }, 'DE')).toBe('75001 Paris')
   })
 })
 

@@ -11,7 +11,9 @@ import { money, qtyText, unitText } from '../../src/components/cart/lines'
 import { orderStatusLabel } from '../../src/components/account/ui'
 import { getOrder } from '../../src/api/orders'
 import { trackPurchase } from '../../src/lib/analytics'
+import { countryUnder, townLine } from '../../src/lib/addressLines'
 import { fmtDate } from '../../src/lib/format'
+import { useStoreRegion } from '../../src/stores/regionStore'
 
 // Mirror of controller-service app/(storefront)/account/orders/confirmation/page.tsx (the order placed page).
 
@@ -66,6 +68,7 @@ function ConfirmationLoading() {
 
 export default function OrderConfirmationScreen() {
   const router = useRouter()
+  const home = useStoreRegion().country
   const tr = useTranslations('mobile.confirmation')
   const { orderId } = useLocalSearchParams<{ orderId?: string }>()
   const { data: order, isLoading, error } = useQuery({
@@ -119,6 +122,8 @@ export default function OrderConfirmationScreen() {
   const line1 = addr.address_line1 ?? addr.addressLine1
   const line2 = addr.address_line2 ?? addr.addressLine2
   const pin = addr.postal_code ?? addr.postalCode
+  const place = { city: addr.city, state: addr.state, postal_code: pin, country: addr.country, country_code: addr.country_code ?? addr.countryCode }
+  const country = countryUnder(place, home)
   const total = Number(order.totalAmount)
   const status = String(order.status)
 
@@ -170,8 +175,9 @@ export default function OrderConfirmationScreen() {
         {line1 ? <Text className="text-foreground-secondary">{line1}</Text> : null}
         {line2 ? <Text className="text-foreground-secondary">{line2}</Text> : null}
         <Text className="text-foreground-secondary">
-          {addr.city}, {addr.state} {pin}
+          {townLine(place, home)}
         </Text>
+        {country ? <Text className="text-foreground-secondary">{country}</Text> : null}
         <Text className="mt-2 text-foreground-secondary">{tr('phone', { phone: addr.phone ?? '' })}</Text>
       </Card>
 

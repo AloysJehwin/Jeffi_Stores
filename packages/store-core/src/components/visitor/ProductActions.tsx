@@ -19,7 +19,7 @@ import { inCartQuantity, pickerQtyCap } from '@/lib/catalog/cart-unit-cap'
 import { round2 } from '@/lib/catalog/gst'
 import { trackAddToCart, trackViewItem } from '@/lib/client/analytics'
 import { resolveEdd } from '@/lib/shipping/edd-cache'
-import { addressCountry } from '@/lib/site/address-lines'
+import { addressCountry, localityLine } from '@/lib/site/address-lines'
 import { optionDelivery } from '@/lib/shipping/option-delivery'
 import { OptionDeliveryNote } from '@/components/shared/DeliverySpeed'
 import StickyAddToCartBar from './pdp/StickyAddToCartBar'
@@ -1044,7 +1044,7 @@ export function PurchaseQuantity({ s, stock = true }: { s: ProductPurchase; stoc
                       >
                         <span className="font-medium block">{a.full_name}</span>
                         <span className="text-foreground-secondary">
-                          {a.city}, {a.state} – {a.postal_code}
+                          {addressCountry(a) === 'IN' ? <>{a.city}, {a.state} – {a.postal_code}</> : localityLine(a)}
                         </span>
                       </button>
                     ))}

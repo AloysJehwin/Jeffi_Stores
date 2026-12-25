@@ -62,6 +62,8 @@ export interface DashboardData {
     state: string
     postal_code: string
     phone: string
+    country?: string | null
+    country_code?: string | null
   } | null
   wishlistCount: number
 }
@@ -191,6 +193,8 @@ export interface AddressLike {
   state: string
   postal_code: string
   phone: string
+  country?: string | null
+  country_code?: string | null
 }
 
 export interface AddressChangeInfo {

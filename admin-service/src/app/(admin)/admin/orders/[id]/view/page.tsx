@@ -70,6 +70,7 @@ import PackingProofCard from '@admin/app/(admin)/admin/orders/[id]/_components/P
 import { ManualTrackingActions, ManualTrackingUpdates } from '@admin/app/(admin)/admin/orders/[id]/_components/ManualTracking'
 import { MANUAL_SHIPPABLE, hasManualTracking, listTrackingUpdates } from '@/lib/shipping/manual-tracking'
 import { getStoreRegion } from '@/lib/region/store-region-server'
+import { townLine } from '@/lib/site/address-lines'
 import { isEuropeanStore } from '@/lib/legals/europe'
 
 const pill = 'control-md border border-border-default bg-surface-elevated text-foreground hover:bg-surface-secondary'
@@ -976,7 +977,7 @@ export default async function OrderDetailsPage({
                     <p className="text-foreground-secondary">{t('orders.addressChange.landmark', { landmark: order.billing_address.landmark })}</p>
                   )}
                   <p>
-                    {order.billing_address.city}, {order.billing_address.state} {order.billing_address.postal_code}
+                    {townLine(order.billing_address, region.country)}
                   </p>
                   <p>{order.billing_address.country || 'India'}</p>
                   {order.billing_address.phone && (
@@ -998,7 +999,7 @@ export default async function OrderDetailsPage({
                     <p className="text-foreground-secondary">{t('orders.addressChange.landmark', { landmark: order.shipping_address.landmark })}</p>
                   )}
                   <p>
-                    {order.shipping_address.city}, {order.shipping_address.state} {order.shipping_address.postal_code}
+                    {townLine(order.shipping_address, region.country)}
                   </p>
                   <p>{order.shipping_address.country || 'India'}</p>
                   {order.shipping_address.phone && (
