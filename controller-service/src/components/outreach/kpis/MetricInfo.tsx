@@ -46,9 +46,15 @@ export default function MetricInfo({ label, measured, improve }: { label: string
 }
 
 // i18n-keys: controller.workflows.kpis.metrics.*
-/** A kit Kpi tile whose label and ⓘ text come from kpis.metrics.<id>. */
-export function MetricKpi({ id, ...rest }: { id: string; value: string; delta?: number | null; invert?: boolean; sub?: string; highlight?: boolean }) {
+/** A kit Kpi tile whose ⓘ text, and label unless one is given, come from kpis.metrics.<id>. */
+export function MetricKpi({ id, label, ...rest }: { id: string; label?: string; value: string; delta?: number | null; invert?: boolean; sub?: string; highlight?: boolean }) {
   const t = useTranslations('controller.workflows.kpis.metrics')
-  const label = t(`${id}.label`)
-  return <Kpi label={label} icon={<MetricInfo label={label} measured={t(`${id}.measured`)} improve={t(`${id}.improve`)} />} {...rest} />
+  const name = label ?? t(`${id}.label`)
+  return <Kpi label={name} icon={<MetricInfo label={name} measured={t(`${id}.measured`)} improve={t(`${id}.improve`)} />} {...rest} />
+}
+
+/** A metric's own name, for MetricKpi's `label`: an area knows a tile by it and can rename it. */
+export function useMetricName() {
+  const t = useTranslations('controller.workflows.kpis.metrics')
+  return (id: string) => t(`${id}.label`)
 }

@@ -5,6 +5,7 @@ import { TIME_ZONE, formatDate } from '@jeffi/i18n'
 import { loadOwnerContext } from '@controller/lib/ecom/owner-context'
 import ConsoleShell from './ConsoleShell'
 import OwnerHelpChat from '@controller/components/ecom/OwnerHelpChat'
+import CardHost from '@controller/components/controller/CardHost'
 import { StoreRegionProvider } from '@controller/components/ecom/StoreRegion'
 import { readTenantRegion } from '@controller/lib/region/tenant-region'
 import { hasService, listServiceApprovals } from '@/lib/tenant-registry'
@@ -85,7 +86,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
             </Link>
           </Banner>
         )}
-        {children}
+        <CardHost app="portal">{children}</CardHost>
       </ConsoleShell>
       <OwnerHelpChat storeName={tenant.display_name} />
     </div>

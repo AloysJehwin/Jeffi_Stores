@@ -29,7 +29,9 @@ const mockFetch = (ok: boolean, body: any) => {
   vi.stubGlobal('fetch', f)
   return f
 }
-const action = (f: any) => JSON.parse(f.mock.calls[0][1].body).action
+// The first card area in a file reads the saved layouts once: leave that call out.
+const sent = (f: any) => f.mock.calls.filter((c: any[]) => !String(c[0]).includes('/layouts'))
+const action = (f: any) => JSON.parse(sent(f)[0][1].body).action
 
 describe('ShowcaseClient', () => {
   it('a live paid site shows its address, status, price and navigation', () => {
@@ -74,7 +76,7 @@ describe('ShowcaseClient', () => {
     expect(screen.getByText(/Publishing puts it online: 7 days free, then ₹200\/month/)).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: /Publish/ }))
     expect(await screen.findByText('Your site is live')).toBeInTheDocument()
-    expect(f.mock.calls[0][0]).toBe('/api/ecom/showcase/s1/hosting?tenant=acme%20ws')
+    expect(sent(f)[0][0]).toBe('/api/ecom/showcase/s1/hosting?tenant=acme%20ws')
     expect(action(f)).toBe('publish')
     expect(await screen.findByText(/Online since/)).toBeInTheDocument()
   })
@@ -123,7 +125,7 @@ describe('ShowcaseClient', () => {
     fireEvent.click(screen.getByRole('button', { name: /Turn off autopay/ }))
     await vi.waitFor(() => expect(confirm).toHaveBeenCalled())
     expect(confirm.mock.calls[0][0].message).toContain('acme.jeffi.site stays online until 15 Dec 2026')
-    expect(f).not.toHaveBeenCalled()
+    expect(sent(f)).toHaveLength(0)
     confirm.mockResolvedValueOnce(true)
     fireEvent.click(screen.getByRole('button', { name: /Turn off autopay/ }))
     expect(await screen.findByText('Autopay is off')).toBeInTheDocument()

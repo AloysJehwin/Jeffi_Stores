@@ -3,7 +3,7 @@ import { render, screen, fireEvent, act } from '@testing-library/react'
 import { ToastProvider } from '@/contexts/ToastContext'
 
 const refresh = vi.fn<(...a: any[]) => any>()
-vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh }) }))
+vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh }), useSearchParams: () => new URLSearchParams() }))
 vi.mock('@/contexts/ConfirmContext', () => ({ useConfirm: () => () => Promise.resolve(true) }))
 vi.mock('@/components/admin/AdminSelect', () => ({
   default: ({ id, value, onChange, options, placeholder, disabled }: any) => (
@@ -64,7 +64,9 @@ const putOk = (next: any) => {
   vi.stubGlobal('fetch', f)
   return f
 }
-const body = (f: any) => JSON.parse(f.mock.calls[0][1].body)
+// The first card area in a file reads the saved layouts once: leave that call out.
+const sent = (f: any) => f.mock.calls.filter((c: any[]) => !String(c[0]).includes('/layouts'))
+const body = (f: any) => JSON.parse(sent(f)[0][1].body)
 
 describe('BusinessClient', () => {
   it('shows the reviewer note and a checklist of the API services, the focused one first', () => {
@@ -102,7 +104,7 @@ describe('BusinessClient', () => {
     fireEvent.click(screen.getAllByRole('button', { name: 'Save' })[0])
     expect(screen.getByText('Enter the legal name.')).toBeInTheDocument()
     expect(screen.getByText('Enter the 6-digit PIN code.')).toBeInTheDocument()
-    expect(f).not.toHaveBeenCalled()
+    expect(sent(f)).toHaveLength(0)
   })
 
   it('saves changed details, then toasts', async () => {
@@ -111,8 +113,8 @@ describe('BusinessClient', () => {
     fireEvent.change(screen.getByLabelText('City'), { target: { value: 'Mysuru' } })
     fireEvent.click(screen.getAllByRole('button', { name: 'Save' })[0])
     expect(await screen.findByText('Business details saved.')).toBeInTheDocument()
-    expect(f.mock.calls[0][0]).toBe('/api/ecom/kyb')
-    expect(f.mock.calls[0][1].method).toBe('PUT')
+    expect(sent(f)[0][0]).toBe('/api/ecom/kyb')
+    expect(sent(f)[0][1].method).toBe('PUT')
     expect(body(f)).toMatchObject({ legalName: 'Acme Traders Pvt Ltd', city: 'Mysuru' })
   })
 
@@ -165,7 +167,7 @@ describe('BusinessClient', () => {
     fireEvent.change(screen.getByRole('textbox', { name: 'PAN' }), { target: { value: 'ABC' } })
     fireEvent.click(screen.getAllByRole('button', { name: 'Save' })[1])
     expect(screen.getByText(/Enter the PAN as 5 letters/)).toBeInTheDocument()
-    expect(f).not.toHaveBeenCalled()
+    expect(sent(f)).toHaveLength(0)
   })
 
   it('blocks the PAN card upload until the name and PAN are saved', () => {
@@ -231,7 +233,7 @@ describe('BusinessClient', () => {
     expect(screen.getByText('Describe how people agree to receive your messages.')).toBeInTheDocument()
     expect(screen.getByText('Add one message you will send.')).toBeInTheDocument()
     expect(screen.getByText('Accept the messaging policy.')).toBeInTheDocument()
-    expect(f).not.toHaveBeenCalled()
+    expect(sent(f)).toHaveLength(0)
   })
 
   it('messaging use: saves purposes, volume, opt-in, sample and acceptance', async () => {
@@ -266,12 +268,12 @@ describe('BusinessClient', () => {
     await act(async () => {
       vi.advanceTimersByTime(3000)
     })
-    expect(f).toHaveBeenCalledTimes(1)
-    expect(f.mock.calls[0][0]).toBe('/api/ecom/kyb')
+    expect(sent(f)).toHaveLength(1)
+    expect(sent(f)[0][0]).toBe('/api/ecom/kyb')
     await act(async () => {
       vi.advanceTimersByTime(10_000)
     })
-    expect(f).toHaveBeenCalledTimes(1)
+    expect(sent(f)).toHaveLength(1)
   })
 })
 
@@ -317,7 +319,7 @@ describe('BusinessAbroad', () => {
     fireEvent.change(screen.getByLabelText(/Postcode/), { target: { value: '1011' } })
     fireEvent.click(screen.getAllByRole('button', { name: 'Save' })[0])
     expect(screen.getByText('Check the postcode, like 10115.')).toBeInTheDocument()
-    expect(f).not.toHaveBeenCalled()
+    expect(sent(f)).toHaveLength(0)
     fireEvent.change(screen.getByLabelText(/Postcode/), { target: { value: '10117' } })
     fireEvent.click(screen.getAllByRole('button', { name: 'Save' })[0])
     await act(async () => {})

@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
 import { intlTag, zonedToday } from '@jeffi/i18n'
 import { Wallet } from 'lucide-react'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 import { Card } from '../_components/Card'
 import { EmptyState } from '../_components/EmptyState'
 import { ChoiceChips, fieldCls } from '../../_ui'
@@ -93,16 +94,18 @@ export default function WalletClient({ initial, keyId, tenantName, upiEnabled = 
   const topSpend = [...spend].sort((a, b) => b[1] - a[1]).slice(0, 5)
   return (
     <div className="space-y-6">
-      <MoneyHero>
-        <HeroLabel>{t('wallet.balance')}</HeroLabel>
-        <p className={`mt-2 ${heroFigure}`}><Money value={initial.balance} /></p>
-        <HeroStats>
-          <HeroStat label={t('wallet.spentToday')}><Money value={spentToday} /></HeroStat>
-          <HeroStat label={t('wallet.lastTopUp')}>
-            {lastTopUp ? <><Money value={lastTopUp.amount} whole /><span className="mt-1 block font-sans text-xs font-normal opacity-75">{fmtDay(lastTopUp.occurred_at, locale, zone)}</span></> : '—'}
-          </HeroStat>
-        </HeroStats>
-      </MoneyHero>
+      <WidgetArea area="portal.wallet.summary" kind="blocks" cols={1}>
+        <MoneyHero key="balance">
+          <HeroLabel>{t('wallet.balance')}</HeroLabel>
+          <p className={`mt-2 ${heroFigure}`}><Money value={initial.balance} /></p>
+          <HeroStats>
+            <HeroStat label={t('wallet.spentToday')}><Money value={spentToday} /></HeroStat>
+            <HeroStat label={t('wallet.lastTopUp')}>
+              {lastTopUp ? <><Money value={lastTopUp.amount} whole /><span className="mt-1 block font-sans text-xs font-normal opacity-75">{fmtDay(lastTopUp.occurred_at, locale, zone)}</span></> : '—'}
+            </HeroStat>
+          </HeroStats>
+        </MoneyHero>
+      </WidgetArea>
       <Card title={t('wallet.topUp')}>
         <p className="mb-4 text-sm text-foreground-secondary">{india ? t('wallet.usageNote') : t('wallet.usageNoteAbroad')}</p>
         {pay === 'ask' ? (
@@ -149,12 +152,14 @@ export default function WalletClient({ initial, keyId, tenantName, upiEnabled = 
         <UpiManualDialog manual={upi.manual} busy={upi.busy} error={upi.error} onConfirm={upi.confirmUtr} onClose={upi.dismissManual} />
       </Card>
       {topSpend.length > 0 && (
-        <Card title={t('wallet.spend.title')}>
-          <p className="mb-4 text-sm text-foreground-secondary">{t('wallet.spend.note', { count: initial.ledger.length })}</p>
-          <div className="space-y-4">
-            {topSpend.map(([label, v]) => <Meter key={label} label={label} detail={`${fmt(v)} · ${Math.round((v / spent) * 100)}%`} pct={(v / spent) * 100} />)}
-          </div>
-        </Card>
+        <WidgetArea area="portal.wallet.spend" kind="blocks" cols={1}>
+          <Card key="spend" title={t('wallet.spend.title')}>
+            <p className="mb-4 text-sm text-foreground-secondary">{t('wallet.spend.note', { count: initial.ledger.length })}</p>
+            <div className="space-y-4">
+              {topSpend.map(([label, v]) => <Meter key={label} label={label} detail={`${fmt(v)} · ${Math.round((v / spent) * 100)}%`} pct={(v / spent) * 100} />)}
+            </div>
+          </Card>
+        </WidgetArea>
       )}
       <Card title={t('wallet.activity')}>
         {rows.length === 0 ? (

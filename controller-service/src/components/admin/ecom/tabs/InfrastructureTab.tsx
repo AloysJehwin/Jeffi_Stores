@@ -13,6 +13,7 @@ import K8sWorkloadSection from './K8sWorkloadSection'
 import FlagshipInfrastructure from '../detail/FlagshipInfrastructure'
 import { dateIn, dateTimeIn, known } from './tabs-text'
 import Ltr from '@/components/ui/Ltr'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
 // i18n-keys: controller.console.tenantTabs.infrastructure.dbMode.*
 // i18n-keys: controller.console.tenantTabs.infrastructure.migrationStatus.*
@@ -61,8 +62,8 @@ export default function InfrastructureTab({ d, infra }: { d: TenantDetailData; i
 
       <K8sWorkloadSection d={d} infra={infra} pendingPlan={str(res.k8sPendingPlan)} planError={str(res.k8sPlanError)} />
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6">
-        <Section title={tr('tenantTabs.infrastructure.database')}>
+      <WidgetArea area="console.tenant.infrastructure.resources" kind="blocks" cols={2} className="grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6">
+        <Section key="database" title={tr('tenantTabs.infrastructure.database')}>
           <FieldGrid>
             <Field label={tr('tenantTabs.infrastructure.mode')} value={spec ? known(tr, 'tenantTabs.infrastructure.dbMode', spec.db.mode) : '—'} />
             <Field
@@ -82,7 +83,7 @@ export default function InfrastructureTab({ d, infra }: { d: TenantDetailData; i
           </FieldGrid>
         </Section>
 
-        <Section title={tr('tenantTabs.infrastructure.storage')}>
+        <Section key="storage" title={tr('tenantTabs.infrastructure.storage')}>
           <FieldGrid>
             <Field wide label={tr('tenantTabs.infrastructure.s3Bucket')} value={t.s3_bucket ? <Copyable value={t.s3_bucket} /> : NOT_PROVISIONED} />
             <Field label={tr('tenantTabs.infrastructure.used')} value={<span className="tabular-nums">{bytes(row?.s3_usage_bytes)}</span>} />
@@ -92,9 +93,11 @@ export default function InfrastructureTab({ d, infra }: { d: TenantDetailData; i
             <Field label={tr('tenantTabs.infrastructure.created')} value={dateIn(f, t.created_at)} />
           </FieldGrid>
         </Section>
-      </div>
+      </WidgetArea>
 
-      <CostBreakdown infra={infra} />
+      <WidgetArea area="console.tenant.infrastructure.cost" kind="blocks" cols={1}>
+        <CostBreakdown key="cost_breakdown" infra={infra} />
+      </WidgetArea>
         </>
       )}
 

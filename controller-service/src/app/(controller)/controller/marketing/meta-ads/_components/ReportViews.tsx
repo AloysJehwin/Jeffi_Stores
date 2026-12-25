@@ -3,9 +3,10 @@
 import { useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { ExternalLink } from 'lucide-react'
-import { Badge, Empty, Kpi, KpiGrid, Section, Table, api, type Col, type Tone } from '@/components/admin/kit/core'
+import { Badge, Empty, Kpi, Section, Table, api, type Col, type Tone } from '@/components/admin/kit/core'
 import { FormButton, NumberInput } from '@/components/admin/kit/form'
 import { TrendChart, type SeriesDef } from '@/components/admin/kit/charts'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import { change, count, humanize, money, pct } from '@/lib/google-ads/format'
 import type { EcomMetaAdRow, EcomMetaCampaignRow, EcomMetaOverview } from '@controller/lib/marketing/meta-ads/report'
@@ -26,20 +27,22 @@ export function OverviewView({ data, currency }: { data: EcomMetaOverview; curre
   ]
   return (
     <div className="space-y-4">
-      <KpiGrid>
-        <Kpi label={t('metaAds.kpi.spend')} value={money(k.spend, currency)} delta={change(k.spend, p.spend)} invert />
-        <Kpi label={t('metaAds.kpi.reach')} value={count(k.reach)} delta={change(k.reach, p.reach)} sub={`${t('metaAds.kpi.impressions')} ${count(k.impressions)}`} />
-        <Kpi label={t('metaAds.kpi.linkClicks')} value={count(k.linkClicks)} delta={change(k.linkClicks, p.linkClicks)} sub={`${t('metaAds.kpi.ctr')} ${pct(k.ctr)}`} highlight />
-        <Kpi label={t('metaAds.kpi.cpc')} value={money(k.cpc, currency, 2)} delta={change(k.cpc, p.cpc)} invert />
-        <Kpi label={t('metaAds.kpi.engagements')} value={count(k.engagements)} delta={change(k.engagements, p.engagements)} sub={`${t('metaAds.kpi.cpm')} ${money(k.cpm, currency, 2)}`} />
-      </KpiGrid>
-      <Section title={t('metaAds.overview.trend')}>
-        {k.impressions || k.spend ? (
-          <TrendChart points={data.trend.map(d => ({ ...d, label: d.date, cpc: d.cpc ?? 0, cpm: d.cpm ?? 0 }))} series={series} ariaLabel={t('metaAds.overview.trendAria')} />
-        ) : (
-          <Empty msg={t('metaAds.overview.noData')} />
-        )}
-      </Section>
+      <WidgetArea area="console.marketing.meta_ads.overview.kpis">
+        <Kpi key="spend" label={t('metaAds.kpi.spend')} value={money(k.spend, currency)} delta={change(k.spend, p.spend)} invert />
+        <Kpi key="reach" label={t('metaAds.kpi.reach')} value={count(k.reach)} delta={change(k.reach, p.reach)} sub={`${t('metaAds.kpi.impressions')} ${count(k.impressions)}`} />
+        <Kpi key="link_clicks" label={t('metaAds.kpi.linkClicks')} value={count(k.linkClicks)} delta={change(k.linkClicks, p.linkClicks)} sub={`${t('metaAds.kpi.ctr')} ${pct(k.ctr)}`} highlight />
+        <Kpi key="cpc" label={t('metaAds.kpi.cpc')} value={money(k.cpc, currency, 2)} delta={change(k.cpc, p.cpc)} invert />
+        <Kpi key="engagements" label={t('metaAds.kpi.engagements')} value={count(k.engagements)} delta={change(k.engagements, p.engagements)} sub={`${t('metaAds.kpi.cpm')} ${money(k.cpm, currency, 2)}`} />
+      </WidgetArea>
+      <WidgetArea area="console.marketing.meta_ads.overview.trend" kind="blocks" cols={1}>
+        <Section key="trend" title={t('metaAds.overview.trend')}>
+          {k.impressions || k.spend ? (
+            <TrendChart points={data.trend.map(d => ({ ...d, label: d.date, cpc: d.cpc ?? 0, cpm: d.cpm ?? 0 }))} series={series} ariaLabel={t('metaAds.overview.trendAria')} />
+          ) : (
+            <Empty msg={t('metaAds.overview.noData')} />
+          )}
+        </Section>
+      </WidgetArea>
     </div>
   )
 }

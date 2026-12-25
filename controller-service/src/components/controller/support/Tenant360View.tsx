@@ -5,6 +5,7 @@ import { createFormatters } from '@jeffi/i18n'
 import { AlertTriangle, CheckCircle2, Circle, Clock, Loader2, MinusCircle, XCircle } from 'lucide-react'
 import { Badge, Section } from '@/components/admin/kit/core'
 import { Field, Fields } from '@/components/admin/kit/layout'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 import type { Tone } from '@/components/admin/kit/tones'
 import type { Tenant360, Tenant360Step } from '@controller/lib/owner-support/types'
 import { ExtendTrial, ResendEmail, RetryProvisioning } from './Tenant360Actions'
@@ -117,8 +118,8 @@ export default function Tenant360View({ data, compact = false }: { data: Tenant3
   const walletLow = wallet != null && wallet.balance < wallet.minBalance
 
   return (
-    <div className={`grid grid-cols-1 gap-5 ${compact ? '' : 'xl:grid-cols-2'}`}>
-      <Section title={t('support.tenant360.sections.health')} action={<Badge tone={tone(health.status)}>{valueText(t, health.status)}</Badge>}>
+    <WidgetArea area={compact ? 'console.support.pane.tenant' : 'console.support.tenant'} kind="blocks" cols={compact ? 1 : 2} className={`grid grid-cols-1 gap-5 ${compact ? '' : 'xl:grid-cols-2'}`}>
+      <Section key="health" title={t('support.tenant360.sections.health')} action={<Badge tone={tone(health.status)}>{valueText(t, health.status)}</Badge>}>
         <Fields>
           <Field label={t('support.tenant360.status')} value={valueText(t, tenant.status)} />
           <Field
@@ -131,7 +132,7 @@ export default function Tenant360View({ data, compact = false }: { data: Tenant3
         </Fields>
       </Section>
 
-      <Section title={t('support.tenant360.sections.provisioning')} action={prov.runStatus ? <Badge tone={tone(prov.runStatus)}>{valueText(t, prov.runStatus)}</Badge> : undefined}>
+      <Section key="provisioning" title={t('support.tenant360.sections.provisioning')} action={prov.runStatus ? <Badge tone={tone(prov.runStatus)}>{valueText(t, prov.runStatus)}</Badge> : undefined}>
         <div className="space-y-4">
           {job ? (
             <Fields>
@@ -168,7 +169,7 @@ export default function Tenant360View({ data, compact = false }: { data: Tenant3
         </div>
       </Section>
 
-      <Section title={t('support.tenant360.sections.planBilling')} action={tenant.plan ? <Badge tone="blue">{tenant.plan}</Badge> : undefined}>
+      <Section key="plan_billing" title={t('support.tenant360.sections.planBilling')} action={tenant.plan ? <Badge tone="blue">{tenant.plan}</Badge> : undefined}>
         <div className="space-y-4">
           {sub ? (
             <Fields>
@@ -236,7 +237,7 @@ export default function Tenant360View({ data, compact = false }: { data: Tenant3
         </div>
       </Section>
 
-      <Section title={t('support.tenant360.sections.wallet')}>
+      <Section key="wallet" title={t('support.tenant360.sections.wallet')}>
         {wallet ? (
           <div className="space-y-4">
             <Fields>
@@ -281,7 +282,7 @@ export default function Tenant360View({ data, compact = false }: { data: Tenant3
         )}
       </Section>
 
-      <Section title={t('support.tenant360.sections.kyc')} action={kyc.status ? <Badge tone={tone(kyc.status)}>{valueText(t, kyc.status)}</Badge> : undefined}>
+      <Section key="kyc" title={t('support.tenant360.sections.kyc')} action={kyc.status ? <Badge tone={tone(kyc.status)}>{valueText(t, kyc.status)}</Badge> : undefined}>
         <div className="space-y-4">
           <Fields>
             <Field label={t('support.tenant360.businessName')} value={kyc.businessName} />
@@ -305,7 +306,7 @@ export default function Tenant360View({ data, compact = false }: { data: Tenant3
         </div>
       </Section>
 
-      <Section title={t('support.tenant360.sections.numbers')}>
+      <Section key="numbers" title={t('support.tenant360.sections.numbers')}>
         {numbers.length === 0 ? (
           <Muted>{t('support.tenant360.noNumbers')}</Muted>
         ) : (
@@ -336,7 +337,7 @@ export default function Tenant360View({ data, compact = false }: { data: Tenant3
         )}
       </Section>
 
-      <Section title={t('support.tenant360.sections.owners')}>
+      <Section key="owners" title={t('support.tenant360.sections.owners')}>
         {owners.length === 0 ? (
           <Muted>{t('support.tenant360.noOwners')}</Muted>
         ) : (
@@ -354,7 +355,7 @@ export default function Tenant360View({ data, compact = false }: { data: Tenant3
         )}
       </Section>
 
-      <Section title={t('support.tenant360.sections.conversations')}>
+      <Section key="conversations" title={t('support.tenant360.sections.conversations')}>
         {conversations.length === 0 ? (
           <Muted>{t('support.tenant360.noConversations')}</Muted>
         ) : (
@@ -378,7 +379,7 @@ export default function Tenant360View({ data, compact = false }: { data: Tenant3
         )}
       </Section>
 
-      <Section title={t('support.tenant360.sections.recentMessages')}>
+      <Section key="recent_messages" title={t('support.tenant360.sections.recentMessages')}>
         {recentMessages == null ? (
           <Muted>{t('support.tenant360.storeDbUnreachable')}</Muted>
         ) : recentMessages.length === 0 ? (
@@ -413,7 +414,7 @@ export default function Tenant360View({ data, compact = false }: { data: Tenant3
         )}
       </Section>
 
-      <Section title={t('support.tenant360.sections.emails')}>
+      <Section key="emails" title={t('support.tenant360.sections.emails')}>
         {emails.length === 0 ? (
           <Muted>{t('support.tenant360.noEmails')}</Muted>
         ) : (
@@ -426,6 +427,6 @@ export default function Tenant360View({ data, compact = false }: { data: Tenant3
           </ul>
         )}
       </Section>
-    </div>
+    </WidgetArea>
   )
 }

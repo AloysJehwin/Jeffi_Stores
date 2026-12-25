@@ -3,8 +3,9 @@
 import { useState, type FormEvent } from 'react'
 import { useTranslations } from 'next-intl'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
-import { api, Badge, btnGhost, btnPrimary, inputCls, Kpi, KpiGrid, Section, Table, count, type Col, type Tone } from '@/components/admin/kit/core'
+import { api, Badge, btnGhost, btnPrimary, inputCls, Kpi, Section, Table, count, type Col, type Tone } from '@/components/admin/kit/core'
 import { useActionToast } from '@/components/admin/kit/toast'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 import type { AdminPartnersView, AdminPartnerRow, ApplicationRow } from '@controller/lib/partners/queries'
 import type { PartnerTerms } from '@controller/lib/partners/config'
 
@@ -94,11 +95,11 @@ export default function PartnersClient({ initial, terms }: { initial: AdminPartn
       </Section>
       <Section title={t('partners.partners')}>
         <div className="space-y-4">
-          <KpiGrid>
-            <Kpi label={t('partners.kpi.partners')} value={count(view.partners.length)} />
-            <Kpi label={t('partners.kpi.accrued')} value={inr(totals.accrued)} />
-            <Kpi label={t('partners.kpi.outstanding')} value={inr(totals.accrued - totals.paid)} />
-          </KpiGrid>
+          <WidgetArea area="console.marketing.partners.kpis">
+            <Kpi key="partners" label={t('partners.kpi.partners')} value={count(view.partners.length)} />
+            <Kpi key="accrued" label={t('partners.kpi.accrued')} value={inr(totals.accrued)} />
+            <Kpi key="outstanding" label={t('partners.kpi.outstanding')} value={inr(totals.accrued - totals.paid)} />
+          </WidgetArea>
           {payFor && (
             <form onSubmit={record} className="grid grid-cols-1 items-end gap-3 rounded-lg border border-border-default p-4 sm:grid-cols-4">
               <p className="text-sm font-medium sm:col-span-4">{t('partners.payoutFor', { partner: payFor.firm ?? payFor.email, outstanding: inr(payFor.outstandingPaise) })}</p>

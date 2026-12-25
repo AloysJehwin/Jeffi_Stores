@@ -4,7 +4,8 @@ import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
 import { AttentionList } from '@/components/admin/overview/kit'
 import { badgeCls } from '@/components/admin/kit/tones'
-import { Kpi, KpiGrid, Section, Table, money, count, pct, type Col } from '@/components/admin/channels/ui'
+import { Kpi, Section, Table, money, count, pct, type Col } from '@/components/admin/channels/ui'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 import { TrendChart, RankedBars, type SeriesDef } from '@/components/admin/dashboard/Charts'
 import type { EcomBillingOverview as Data } from '@controller/lib/overviews/ecom-billing'
 import { lineKindText } from '@controller/components/admin/ecom/detail/BillingTables'
@@ -12,7 +13,7 @@ import { otherSalesText } from '@controller/components/admin/ecom/cells'
 import type { Translate } from '@controller/components/controller/infrastructure/format'
 import { attentionItems } from '../../_components/console-text'
 import { ECOM_BILLING_INSIGHTS } from '../../_components/ecom-insights'
-import { OverviewShell, Grid2, dateIn, useEcomOverview } from '../../_components/overview-shell'
+import { OverviewShell, dateIn, useEcomOverview } from '../../_components/overview-shell'
 import { BillingOverviewLoading } from '../../_components/skeletons'
 
 type Renewal = Data['renewals_7d'][number]
@@ -105,15 +106,17 @@ export default function EcomBillingOverview() {
         const w = d.current.wallet
         return (
           <>
-            <KpiGrid>
-              <Kpi label={t('billing.overview.kpi.mrr')} value={money(d.snapshot.mrr)} sub={t('billing.overview.kpi.arr', { amount: money(d.snapshot.arr) })} highlight />
+            <WidgetArea area="console.billing.overview.kpis">
+              <Kpi key="mrr" label={t('billing.overview.kpi.mrr')} value={money(d.snapshot.mrr)} sub={t('billing.overview.kpi.arr', { amount: money(d.snapshot.arr) })} highlight />
               <Kpi
+                key="paying_workspaces"
                 label={t('billing.overview.kpi.payingWorkspaces')}
                 value={count(d.snapshot.paying)}
                 sub={[t('billing.overview.kpi.stores', { count: count(d.snapshot.paying_stores) }), d.snapshot.arpa == null ? null : t('billing.overview.kpi.each', { amount: money(d.snapshot.arpa) })].filter(Boolean).join(' · ')}
               />
-              <Kpi label={t('billing.overview.kpi.newMrr')} value={money(d.current.new_mrr)} delta={d.deltas.new_mrr} />
+              <Kpi key="new_mrr" label={t('billing.overview.kpi.newMrr')} value={money(d.current.new_mrr)} delta={d.deltas.new_mrr} />
               <Kpi
+                key="churned_mrr"
                 label={t('billing.overview.kpi.churnedMrr')}
                 value={money(d.current.churned_mrr)}
                 delta={d.deltas.churned_mrr}
@@ -121,12 +124,14 @@ export default function EcomBillingOverview() {
                 sub={t('billing.overview.kpi.stores', { count: count(d.current.churned_stores) })}
               />
               <Kpi
+                key="net_new_mrr"
                 label={t('billing.overview.kpi.netNewMrr')}
                 value={money(d.current.net_new_mrr)}
                 sub={t('billing.overview.kpi.was', { amount: money(d.previous.net_new_mrr) })}
               />
-              <Kpi label={t('billing.overview.kpi.mrrChurn')} value={pct(d.snapshot.mrr_churn_rate)} sub={t('billing.overview.kpi.ofMrrAtStart')} />
+              <Kpi key="mrr_churn" label={t('billing.overview.kpi.mrrChurn')} value={pct(d.snapshot.mrr_churn_rate)} sub={t('billing.overview.kpi.ofMrrAtStart')} />
               <Kpi
+                key="subscriptions"
                 label={t('billing.overview.series.subscriptions')}
                 value={money(d.current.collected)}
                 delta={d.deltas.collected}
@@ -137,41 +142,47 @@ export default function EcomBillingOverview() {
                 }
               />
               <Kpi
+                key="gmv"
                 label={t('billing.overview.series.gmv')}
                 value={money(d.current.gmv)}
                 delta={d.deltas.gmv}
                 sub={[t('billing.overview.kpi.payments', { count: count(d.current.orders) }), otherSalesText(t, d.current.gmv_other, locale)].filter(Boolean).join(' · ')}
               />
               <Kpi
+                key="commission"
                 label={t('billing.overview.series.commission')}
                 value={money(d.current.commission)}
                 delta={d.deltas.commission}
                 sub={t('billing.overview.kpi.fees', { amount: money(d.current.gateway_fees) })}
               />
               <Kpi
+                key="wallet_topups"
                 label={t('billing.overview.kpi.walletTopups')}
                 value={money(w.topups)}
                 delta={d.deltas.topups}
                 sub={t('billing.overview.kpi.topups', { count: count(w.topup_count) })}
               />
               <Kpi
+                key="messaging_revenue"
                 label={t('billing.overview.kpi.messagingRevenue')}
                 value={money(w.messaging, 2)}
                 delta={d.deltas.messaging}
                 sub={t('billing.overview.kpi.messagingChannels')}
               />
-              <Kpi label={t('billing.overview.kpi.documentsRevenue')} value={money(w.documents, 2)} sub={t('billing.overview.kpi.shipping', { amount: money(w.shipping, 2) })} />
+              <Kpi key="documents_revenue" label={t('billing.overview.kpi.documentsRevenue')} value={money(w.documents, 2)} sub={t('billing.overview.kpi.shipping', { amount: money(w.shipping, 2) })} />
               <Kpi
+                key="servers_revenue"
                 label={t('billing.overview.kpi.serversRevenue')}
                 value={money(w.infra, 2)}
                 delta={d.deltas.infra}
                 sub={t('billing.overview.kpi.awsMargin', { cost: money(w.infra_cost, 2), margin: money(w.infra_margin, 2) })}
               />
-            </KpiGrid>
+            </WidgetArea>
 
-            <AttentionList items={attentionItems(t, d.attention)} />
+            <WidgetArea area="console.billing.overview.trend" kind="blocks" cols={1} outside className="space-y-4">
+            <AttentionList key="attention" items={attentionItems(t, d.attention)} />
 
-            <Section title={t('billing.overview.revenueTitle')}>
+            <Section key="revenue" title={t('billing.overview.revenueTitle')}>
               <TrendChart
                 points={d.series.map(s => ({
                   label: s.bucket,
@@ -185,9 +196,10 @@ export default function EcomBillingOverview() {
                 ariaLabel={t('billing.overview.revenueAria')}
               />
             </Section>
+            </WidgetArea>
 
-            <Grid2>
-              <Section title={t('billing.overview.subscriptionsTitle')}>
+            <WidgetArea area="console.billing.overview.split" kind="blocks" cols={2} className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <Section key="subscriptions" title={t('billing.overview.subscriptionsTitle')}>
                 {(() => {
                   const ws = d.workspace_subscriptions
                   const onBilling = WORKSPACE_STATES.some(([k]) => ws[k] > 0)
@@ -213,26 +225,27 @@ export default function EcomBillingOverview() {
                   )
                 })()}
               </Section>
-              <Section title={t('billing.overview.mrrByPlan')}>
+              <Section key="mrr_by_plan" title={t('billing.overview.mrrByPlan')}>
                 <RankedBars
                   items={d.by_plan.map(p => ({ name: p.name, value: p.mrr, sub: t('billing.overview.payingCount', { count: count(p.paying) }) }))}
                   unit={t('billing.overview.kpi.mrr')}
                 />
               </Section>
-            </Grid2>
+            </WidgetArea>
 
-            <Section title={t('billing.overview.linesTitle')}>
+            <WidgetArea area="console.billing.overview.tables" kind="blocks" cols={1} outside className="space-y-4">
+            <Section key="lines" title={t('billing.overview.linesTitle')}>
               <Table rows={d.by_kind} cols={kindCols(t)} rowKey={r => r.kind} empty={t('billing.overview.noLines')} />
               <p className="text-xs text-foreground-muted mt-3">
                 {t('billing.overview.linesNote')}
               </p>
             </Section>
 
-            <Section title={t('billing.overview.plansTitle')}>
+            <Section key="plans" title={t('billing.overview.plansTitle')}>
               <Table rows={d.by_plan} cols={planCols(t)} rowKey={r => r.plan} empty={t('billing.overview.noPaying')} />
             </Section>
 
-            <Section title={t('billing.overview.renewalsTitle')}>
+            <Section key="renewals" title={t('billing.overview.renewalsTitle')}>
               <Table
                 rows={d.renewals_7d}
                 cols={renewalCols(t, locale)}
@@ -240,6 +253,7 @@ export default function EcomBillingOverview() {
                 empty={t('billing.overview.noRenewals')}
               />
             </Section>
+            </WidgetArea>
           </>
         )
       }}

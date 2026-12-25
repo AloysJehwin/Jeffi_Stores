@@ -1,12 +1,13 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { motion, useReducedMotion } from 'motion/react'
 import { ExternalLink, KeyRound } from 'lucide-react'
 import { useToast } from '@/contexts/ToastContext'
 import { useConfirm } from '@/contexts/ConfirmContext'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 import { useStoreCountry } from '@controller/components/ecom/StoreRegion'
 import { Sk } from '../_components/Skeleton'
 import { Card, StatTile } from '../_components/Card'
@@ -59,9 +60,9 @@ export default function ApiKeysClient({ services, approved, docsUrl }: { service
   const totalRequests = (keys ?? []).reduce((n, k) => n + Number(k.requests_30d || 0), 0)
   const totalSpend = (keys ?? []).reduce((n, k) => n + Number(k.spend_paise_30d || 0), 0) / 100
   const stats = [
-    { label: t('apiKeys.stats.active'), value: (keys ?? []).filter(k => k.status === 'active').length, money: false },
-    { label: t('apiKeys.stats.requests'), value: totalRequests, money: false },
-    { label: t('apiKeys.stats.spend'), value: totalSpend, money: true },
+    { key: 'active_keys', label: t('apiKeys.stats.active'), value: (keys ?? []).filter(k => k.status === 'active').length, money: false },
+    { key: 'requests', label: t('apiKeys.stats.requests'), value: totalRequests, money: false },
+    { key: 'spend', label: t('apiKeys.stats.spend'), value: totalSpend, money: true },
   ]
   // The sample call for the key just made, against the service it can use.
   const newCurl = created && `curl ${docsUrl}${services.messaging ? '/v1/messages' : '/v1/documents/invoice'} \\
@@ -111,13 +112,11 @@ export default function ApiKeysClient({ services, approved, docsUrl }: { service
       )}
 
       {keys?.length !== 0 && (
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <WidgetArea area="portal.api_keys.kpis" className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           {stats.map(st => (
-            <div key={st.label} className="ecom-lift min-w-0 rounded-2xl [&>div]:h-full">
-              <StatTile label={st.label} value={<CountUp value={st.value} format={st.money ? 'inr' : 'number'} decimals={st.money ? 2 : 0} />} />
-            </div>
+            <LiftStat key={st.key} label={st.label} value={<CountUp value={st.value} format={st.money ? 'inr' : 'number'} decimals={st.money ? 2 : 0} />} />
           ))}
-        </div>
+        </WidgetArea>
       )}
 
       <Card title={t('apiKeys.keys')}>
@@ -153,6 +152,15 @@ export default function ApiKeysClient({ services, approved, docsUrl }: { service
           {t('apiKeys.documentation')} <ExternalLink aria-hidden className="h-3.5 w-3.5" />
         </a>
       </p>
+    </div>
+  )
+}
+
+/** A StatTile that rises under the pointer; `label` names it in its area. */
+function LiftStat({ label, value, sub }: { label: string; value: ReactNode; sub?: ReactNode }) {
+  return (
+    <div className="ecom-lift min-w-0 rounded-2xl [&>div]:h-full">
+      <StatTile label={label} value={value} sub={sub} />
     </div>
   )
 }

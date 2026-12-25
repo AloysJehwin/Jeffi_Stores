@@ -18,6 +18,8 @@ const view = {
 
 beforeEach(() => {
   api.mockReset()
+  // The figures' area asks for saved layouts through the same api.
+  api.mockResolvedValue({ ok: false, data: {} })
   canWrite.mockReturnValue(true)
 })
 afterEach(cleanup)
@@ -32,8 +34,8 @@ describe('PartnersClient', () => {
   })
 
   it('approves an application and reloads', async () => {
-    api.mockResolvedValueOnce({ ok: true, data: { emailed: true } }).mockResolvedValueOnce({ ok: true, data: { applications: [], partners: view.partners } })
     render(<PartnersClient initial={view} terms={{ pct: 10, months: 12 }} />)
+    api.mockResolvedValueOnce({ ok: true, data: { emailed: true } }).mockResolvedValueOnce({ ok: true, data: { applications: [], partners: view.partners } })
     fireEvent.click(screen.getByRole('button', { name: 'Approve' }))
     await waitFor(() => expect(api).toHaveBeenCalledWith('/api/controller/marketing/partners/applications', { method: 'POST', json: { id: 'a1', action: 'approve' } }))
     await waitFor(() => expect(screen.queryByText('Asha Verma')).toBeNull())

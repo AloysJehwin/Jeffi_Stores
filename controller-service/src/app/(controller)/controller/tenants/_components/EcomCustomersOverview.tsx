@@ -4,11 +4,12 @@ import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { camel } from '@controller/components/admin/ecom/cells'
 import { AttentionList } from '@/components/admin/overview/kit'
-import { Kpi, KpiGrid, Section, Table, Badge, money, count, pct, type Col } from '@/components/admin/channels/ui'
+import { Kpi, Section, Table, Badge, money, count, pct, type Col } from '@/components/admin/channels/ui'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 import { TrendChart, DonutSplit, RankedBars, type SeriesDef } from '@/components/admin/dashboard/Charts'
 import type { EcomCustomersOverview as Data } from '@controller/lib/overviews/ecom-customers'
 import { ECOM_CUSTOMERS_INSIGHTS } from '../../_components/ecom-insights'
-import { OverviewShell, Grid2, label, useEcomOverview } from '../../_components/overview-shell'
+import { OverviewShell, label, useEcomOverview } from '../../_components/overview-shell'
 import { CustomersOverviewLoading } from '../../_components/skeletons'
 import { attentionItems } from '../../_components/console-text'
 
@@ -57,31 +58,36 @@ export default function EcomCustomersOverview() {
     <OverviewShell {...o} skeleton={<CustomersOverviewLoading />} insights={ECOM_CUSTOMERS_INSIGHTS}>
       {d => (
         <>
-          <KpiGrid>
+          <WidgetArea area="console.tenants.overview.kpis">
             <Kpi
+              key="live_stores"
               label={t('tenants.overview.liveStores')}
               value={count(d.snapshot.live_stores)}
               sub={t('tenants.overview.activeOfTotal', { active: count(d.snapshot.active), total: count(d.snapshot.total) })}
               highlight
             />
             <Kpi
+              key="new_signups"
               label={t('tenants.overview.newSignups')}
               value={count(d.current.signups)}
               delta={d.deltas.signups}
               sub={t('tenants.overview.forStore', { count: count(d.current.store_signups) })}
             />
             <Kpi
+              key="gone_live"
               label={t('tenants.overview.goneLive')}
               value={count(d.current.store_live)}
               delta={d.deltas.store_live}
               sub={t('tenants.overview.ofStoreSignups')}
             />
             <Kpi
+              key="signup_to_live"
               label={t('tenants.overview.signupToLive')}
               value={pct(d.current.conversion)}
               sub={d.previous.conversion == null ? undefined : t('tenants.overview.was', { value: pct(d.previous.conversion) })}
             />
             <Kpi
+              key="churned"
               label={t('tenants.overview.churned')}
               value={count(d.current.churned)}
               delta={d.deltas.churned}
@@ -89,15 +95,17 @@ export default function EcomCustomersOverview() {
               sub={t('tenants.overview.suspendedOrTerminated')}
             />
             <Kpi
+              key="in_funnel"
               label={t('tenants.overview.inFunnel')}
               value={count(d.by_status.pending_approval + d.by_status.awaiting_payment + d.by_status.provisioning)}
               sub={t('tenants.overview.funnelStages')}
             />
-          </KpiGrid>
+          </WidgetArea>
 
-          <AttentionList items={attentionItems(t, d.attention)} title={t('overview.needsAttention')} empty={t('overview.nothingNeedsAttention')} />
+          <WidgetArea area="console.tenants.overview.trend" kind="blocks" cols={1} outside className="space-y-4">
+          <AttentionList key="attention" items={attentionItems(t, d.attention)} title={t('overview.needsAttention')} empty={t('overview.nothingNeedsAttention')} />
 
-          <Section title={t('tenants.overview.signups')}>
+          <Section key="signups" title={t('tenants.overview.signups')}>
             <TrendChart
               points={d.series.map(s => ({ label: s.bucket, signups: s.signups, store_signups: s.store_signups }))}
               bucket={d.bucket}
@@ -105,9 +113,10 @@ export default function EcomCustomersOverview() {
               ariaLabel={t('tenants.overview.signupsChart')}
             />
           </Section>
+          </WidgetArea>
 
-          <Grid2>
-            <Section title={t('tenants.overview.byStatus')}>
+          <WidgetArea area="console.tenants.overview.split" kind="blocks" cols={2} className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <Section key="by_status" title={t('tenants.overview.byStatus')}>
               <div className="flex flex-col sm:flex-row items-center gap-4">
                 <DonutSplit
                   segments={Object.entries(d.by_status)
@@ -131,7 +140,7 @@ export default function EcomCustomersOverview() {
                 </ul>
               </div>
             </Section>
-            <Section title={t('tenants.overview.byPlan')}>
+            <Section key="by_plan" title={t('tenants.overview.byPlan')}>
               <RankedBars
                 items={d.by_plan.map(p => ({
                   name: p.name,
@@ -151,11 +160,13 @@ export default function EcomCustomersOverview() {
                 ))}
               </div>
             </Section>
-          </Grid2>
+          </WidgetArea>
 
-          <Section title={t('tenants.overview.topByGmv')}>
+          <WidgetArea area="console.tenants.overview.top" kind="blocks" cols={1}>
+          <Section key="top_by_gmv" title={t('tenants.overview.topByGmv')}>
             <Table rows={d.top_stores} cols={topCols} rowKey={r => r.id} empty={t('tenants.overview.noPayments')} />
           </Section>
+          </WidgetArea>
         </>
       )}
     </OverviewShell>

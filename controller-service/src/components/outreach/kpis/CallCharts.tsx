@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl'
 import { ChartCard, DonutSplit, TrendLines } from '@/components/admin/kit/charts'
 import { count, pct } from '@/components/admin/kit/core'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 import type { KpiReport } from '@controller/lib/outreach/kpis/report'
 
 const MIX_COLORS: Record<string, string> = {
@@ -24,8 +25,8 @@ export default function CallCharts({ report }: { report: Pick<KpiReport, 'funnel
   const custom = report.mix.find(m => m.key === 'custom')?.codes ?? []
   const points = (k: 'calls' | 'answered' | 'nextStep' | 'putOff') => report.trend.map(r => r[k])
   return (
-    <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-      <ChartCard title={t('funnel.title')} hint={t('funnel.hint')}>
+    <WidgetArea area="console.workflows.kpis.charts" kind="blocks" cols={2} className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+      <ChartCard key="funnel" title={t('funnel.title')} hint={t('funnel.hint')}>
         <ol className="space-y-2.5">
           {report.funnel.map(s => (
             <li key={s.key} className="text-xs">
@@ -43,7 +44,7 @@ export default function CallCharts({ report }: { report: Pick<KpiReport, 'funnel
           ))}
         </ol>
       </ChartCard>
-      <ChartCard title={t('mix.title')} hint={t('mix.hint')}>
+      <ChartCard key="mix" title={t('mix.title')} hint={t('mix.hint')}>
         {report.mix.length ? (
           <div className="space-y-3">
             <DonutSplit segments={report.mix.map(m => ({ label: t(`mix.${m.key}`), value: m.count, color: MIX_COLORS[m.key] }))} centerValue={count(answered)} centerLabel={t('mix.total')} />
@@ -61,7 +62,7 @@ export default function CallCharts({ report }: { report: Pick<KpiReport, 'funnel
           <p className="py-8 text-center text-xs text-foreground-muted">{t('groups.empty')}</p>
         )}
       </ChartCard>
-      <div className="lg:col-span-2">
+      <div key="trend" className="lg:col-span-2">
         <ChartCard title={t('trend.title')} hint={t('trend.hint')}>
           <TrendLines
             months={report.trend.map(r => r.bucket)}
@@ -77,6 +78,6 @@ export default function CallCharts({ report }: { report: Pick<KpiReport, 'funnel
           />
         </ChartCard>
       </div>
-    </div>
+    </WidgetArea>
   )
 }

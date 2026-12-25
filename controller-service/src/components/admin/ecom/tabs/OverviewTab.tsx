@@ -11,6 +11,7 @@ import { instanceStateLabel, isDeployed, placementLabel } from '../detail/labels
 import { ADDON_INFO, isAddonId } from '@/lib/billing/addons'
 import { dateIn, dateTimeIn, known } from './tabs-text'
 import RegionCard from './RegionCard'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 import Ltr from '@/components/ui/Ltr'
 
 // i18n-keys: controller.console.tenantTabs.overview.*
@@ -53,13 +54,13 @@ export default function OverviewTab({ d, owners }: { d: TenantDetailData; owners
     <div className="space-y-5 sm:space-y-6 min-w-0">
       <ServingBanner t={t} />
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6">
-        <RunningNow d={d} />
-        <CostSummary d={d} />
-      </div>
+      <WidgetArea area="console.tenant.overview.top" kind="blocks" cols={2} className="grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6">
+        <RunningNow key="running" d={d} />
+        <CostSummary key="cost" d={d} />
+      </WidgetArea>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6">
-        <Section title={tr('tenantTabs.overview.store')}>
+      <WidgetArea area="console.tenant.overview.details" kind="blocks" cols={2} className="grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6">
+        <Section key="store" title={tr('tenantTabs.overview.store')}>
           <FieldGrid>
             <Field label={tr('tenantTabs.overview.subdomain')} value={<Mono>{t.slug}.jeffistores.in</Mono>} />
             <Field label={tr('tenantTabs.overview.customDomain')} value={t.custom_domain ? <span className="break-all"><Ltr>{t.custom_domain}</Ltr></span> : '—'} />
@@ -80,7 +81,7 @@ export default function OverviewTab({ d, owners }: { d: TenantDetailData; owners
           </FieldGrid>
         </Section>
 
-        <Section title={tr('tenantTabs.overview.health')}>
+        <Section key="health" title={tr('tenantTabs.overview.health')}>
           <FieldGrid>
             <Field label={tr('tenantTabs.overview.instanceState')} value={instanceStateLabel(t, job, tr)} />
             <Field label={tr('tenantTabs.overview.database')} value={t.rds_endpoint || isDeployed(t) ? tr('tenantTabs.overview.provisioned') : NOT_PROVISIONED} />
@@ -93,7 +94,7 @@ export default function OverviewTab({ d, owners }: { d: TenantDetailData; owners
             <Field wide label={tr('tenantTabs.overview.notificationEmail')} value={<Mono>{t.noreply_email}</Mono>} />
           </FieldGrid>
         </Section>
-      </div>
+      </WidgetArea>
 
       <RegionCard tenantId={t.id} />
       <Owners owners={owners} />

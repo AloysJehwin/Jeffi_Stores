@@ -6,7 +6,8 @@ import { useTranslations } from 'next-intl'
 import { Check, Pencil, Plus, RefreshCw, Trash2, X } from 'lucide-react'
 import { useToast } from '@/contexts/ToastContext'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
-import { Banner, Card, ErrorState, FormButton, FormField, FormSkeleton, Kpi, KpiGrid, SegmentedControl, TextInput, api, count, when } from '@/components/admin/kit'
+import { Banner, Card, ErrorState, FormButton, FormField, FormSkeleton, Kpi, SegmentedControl, TextInput, api, count, when } from '@/components/admin/kit'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 import type { Contact, Dataset, Mapping } from '@controller/lib/ecom-campaigns/types'
 import MappingEditor from './_components/MappingEditor'
 import RowEditor, { draftOf, type RowDraft } from './_components/RowEditor'
@@ -90,11 +91,11 @@ export default function DatasetClient({ id }: { id: string }) {
   const last = d.last_sync
   return (
     <div className="space-y-4">
-      <KpiGrid>
-        <Kpi label={t('campaigns.data.rows')} value={count(d.row_count)} />
-        <Kpi label={t('campaigns.data.source')} value={t(`campaigns.sources.${d.source}`)} sub={d.source_ref.sheetTitle || d.source_ref.fileName || undefined} />
-        <Kpi label={t('campaigns.data.lastSynced')} value={when(d.last_synced_at)} sub={last ? t('campaigns.data.syncSummary', { inserted: last.inserted, updated: last.updated, removed: last.removed, invalid: last.invalid }) : undefined} />
-      </KpiGrid>
+      <WidgetArea area="console.marketing.campaigns.dataset.kpis">
+        <Kpi key="rows" label={t('campaigns.data.rows')} value={count(d.row_count)} />
+        <Kpi key="source" label={t('campaigns.data.source')} value={t(`campaigns.sources.${d.source}`)} sub={d.source_ref.sheetTitle || d.source_ref.fileName || undefined} />
+        <Kpi key="last_synced" label={t('campaigns.data.lastSynced')} value={when(d.last_synced_at)} sub={last ? t('campaigns.data.syncSummary', { inserted: last.inserted, updated: last.updated, removed: last.removed, invalid: last.invalid }) : undefined} />
+      </WidgetArea>
       {last?.error && <Banner ok={false}>{t('campaigns.data.lastError', { error: last.error })}</Banner>}
 
       {canWrite && (
