@@ -30,7 +30,7 @@ export default function ItemViewer({ files }: { files: ViewerFile[] }) {
   return (
     <div>
       {files.length > 1 ? (
-        <div role="tablist" aria-label={t('vault.viewer.files')} className="mb-3 flex gap-2 overflow-x-auto pb-1 pr-12">
+        <div role="tablist" aria-label={t('vault.viewer.files')} className="mb-3 flex gap-2 overflow-x-auto pb-1 pe-12">
           {files.map((f, i) => {
             const Icon = KIND_ICON[f.kind] ?? File
             const on = f.id === active.id

@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { ChevronLeft, ChevronRight, Download, X } from 'lucide-react'
 import { portalRoot } from '@/lib/shared/portal-root'
+import { arrowStep } from '@/lib/shared/reading-direction'
 
 export interface ViewerItem {
   url: string
@@ -31,12 +32,12 @@ export default function MediaViewer({ items, index, onIndex, onClose }: { items:
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      const step = arrowStep(e.key, box.current ?? document.documentElement)
       if (e.key === 'Escape') {
         e.preventDefault()
         e.stopPropagation()
         onClose()
-      } else if (e.key === 'ArrowLeft' && n > 1) move(-1)
-      else if (e.key === 'ArrowRight' && n > 1) move(1)
+      } else if (step && n > 1) move(step)
       else if (e.key === 'Tab' && box.current) {
         const f = [...box.current.querySelectorAll<HTMLElement>('button, a[href], video[controls]')].filter(x => !x.hasAttribute('disabled'))
         if (!f.length) return
@@ -74,7 +75,7 @@ export default function MediaViewer({ items, index, onIndex, onClose }: { items:
       </div>
       <div className="relative flex min-h-0 flex-1 items-center justify-center px-2 pb-4 sm:px-14" onClick={e => e.target === e.currentTarget && onClose()}>
         {n > 1 && (
-          <button type="button" aria-label="Previous" onClick={() => move(-1)} className={`${btn} absolute left-2 top-1/2 -translate-y-1/2`}>
+          <button type="button" aria-label="Previous" onClick={() => move(-1)} className={`${btn} absolute start-2 top-1/2 -translate-y-1/2`}>
             <ChevronLeft className="h-6 w-6" aria-hidden />
           </button>
         )}
@@ -85,7 +86,7 @@ export default function MediaViewer({ items, index, onIndex, onClose }: { items:
           <img key={item.url} src={item.url} alt={item.name} className="max-h-full max-w-full rounded-lg object-contain" />
         )}
         {n > 1 && (
-          <button type="button" aria-label="Next" onClick={() => move(1)} className={`${btn} absolute right-2 top-1/2 -translate-y-1/2`}>
+          <button type="button" aria-label="Next" onClick={() => move(1)} className={`${btn} absolute end-2 top-1/2 -translate-y-1/2`}>
             <ChevronRight className="h-6 w-6" aria-hidden />
           </button>
         )}

@@ -130,7 +130,7 @@ export default function MeetingForm({ apiBase, channelId, googleConnected, invit
           <ul className="flex flex-wrap gap-1.5">
             {chosen.map(c => (
               <li key={c.adminId || c.email}>
-                <button type="button" aria-label={`Remove ${c.name}`} onClick={() => setChosen(x => x.filter(y => y !== c))} className="inline-flex h-7 items-center gap-1.5 rounded-full bg-primary-500/10 pl-1 pr-2 text-xs font-medium text-primary-700 hover:bg-primary-500/20 dark:text-primary-300">
+                <button type="button" aria-label={`Remove ${c.name}`} onClick={() => setChosen(x => x.filter(y => y !== c))} className="inline-flex h-7 items-center gap-1.5 rounded-full bg-primary-500/10 ps-1 pe-2 text-xs font-medium text-primary-700 hover:bg-primary-500/20 dark:text-primary-300">
                   <MemberAvatar name={c.name} id={c.adminId || c.email || c.name} size="xs" />
                   <span className="max-w-[10rem] truncate">{c.name}</span>
                   <X className="h-3 w-3" aria-hidden />
@@ -145,7 +145,7 @@ export default function MeetingForm({ apiBase, channelId, googleConnected, invit
             <Popover as="ul" open anchor={peopleBox} placement="bottom-start" sameWidth id="meeting-people" role="listbox" aria-label="Matching teammates" className="max-h-56 overflow-y-auto rounded-xl border border-border-default bg-surface-elevated py-1 shadow-xl">
               {matches.map((p, i) => (
                 <li key={p.adminId} role="option" aria-selected={i === hi}>
-                  <button type="button" className={`flex w-full items-center gap-2 px-3 py-1.5 text-left text-sm text-foreground ${i === hi ? 'bg-surface-secondary' : ''}`} onMouseEnter={() => setHi(i)} onClick={() => add(p)}>
+                  <button type="button" className={`flex w-full items-center gap-2 px-3 py-1.5 text-start text-sm text-foreground ${i === hi ? 'bg-surface-secondary' : ''}`} onMouseEnter={() => setHi(i)} onClick={() => add(p)}>
                     <MemberAvatar name={p.name} id={p.adminId} online={p.online} size="xs" />
                     {p.name}
                   </button>
@@ -159,7 +159,7 @@ export default function MeetingForm({ apiBase, channelId, googleConnected, invit
       </Field>
       <Field label="Agenda">
         <AIEnrichButton fieldLabel="Meeting agenda" value={description} onChange={setDescription} scope="settings:write" endpoint={apiBase.startsWith('/api/controller/') ? controllerEnrichEndpoint('collab') : undefined} literal format="plain" multiline write context={`Agenda of a team meeting${title.trim() ? ` titled "${title.trim()}"` : ''}, sent with the calendar invite: a few short points.`}>
-          <textarea aria-label="Description" className={`${softField} h-auto py-2 pr-9`} rows={3} placeholder="Optional" value={description} onChange={e => setDescription(e.target.value)} />
+          <textarea aria-label="Description" className={`${softField} h-auto py-2 pe-9`} rows={3} placeholder="Optional" value={description} onChange={e => setDescription(e.target.value)} />
         </AIEnrichButton>
       </Field>
       <div className="flex gap-2">

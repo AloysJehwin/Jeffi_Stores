@@ -255,7 +255,7 @@ export default function MessageThread({ apiBase, events, channelId, channel, me,
             <ArrowLeft className="h-5 w-5" />
           </button>
         )}
-        <button type="button" onClick={onToggleInfo} aria-label="Conversation info" className="flex min-w-0 flex-1 items-center gap-2.5 rounded-lg px-1 py-0.5 text-left hover:bg-surface-secondary">
+        <button type="button" onClick={onToggleInfo} aria-label="Conversation info" className="flex min-w-0 flex-1 items-center gap-2.5 rounded-lg px-1 py-0.5 text-start hover:bg-surface-secondary">
           {channel ? <ChannelAvatar channel={channel} me={me} online={id => !!members.find(m => m.adminId === id)?.online} size="sm" /> : <span className="h-8 w-8 shrink-0 rounded-full bg-surface-secondary" aria-hidden />}
           <span className="min-w-0">
             <span className="block truncate text-sm font-semibold text-foreground">{name}</span>
@@ -304,7 +304,7 @@ export default function MessageThread({ apiBase, events, channelId, channel, me,
         )}
         <div ref={end} />
       </div>
-      <JumpToLatest show={hasNewer || (loaded && !history.atBottom)} count={newerCount} onClick={hasNewer ? jumpLatest : () => history.toBottom(true)} className="absolute bottom-20 right-4" />
+      <JumpToLatest show={hasNewer || (loaded && !history.atBottom)} count={newerCount} onClick={hasNewer ? jumpLatest : () => history.toBottom(true)} className="absolute bottom-20 end-4" />
       <Composer
         apiBase={apiBase}
         channelId={channelId}

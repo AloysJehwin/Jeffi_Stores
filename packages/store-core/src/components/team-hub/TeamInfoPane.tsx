@@ -47,7 +47,7 @@ function Block({ title, count, action, children }: { title: string; count?: numb
       <div className="mb-2 flex items-center gap-2">
         <h3 className="flex-1 text-xs font-semibold uppercase tracking-wide text-foreground-secondary">
           {title}
-          {!!count && <span className="ml-1.5 rounded-full bg-surface-secondary px-1.5 text-[10px] text-foreground-muted">{count}</span>}
+          {!!count && <span className="ms-1.5 rounded-full bg-surface-secondary px-1.5 text-[10px] text-foreground-muted">{count}</span>}
         </h3>
         {action}
       </div>
@@ -162,7 +162,7 @@ export default function TeamInfoPane(p: TeamInfoPaneProps) {
             <ul className="space-y-1">
               {upcoming.map(m => (
                 <li key={m.id} className="flex items-center gap-2">
-                  <button type="button" onClick={() => p.onOpenMeeting(m.id)} className="min-w-0 flex-1 rounded-lg px-1 py-1 text-left hover:bg-surface-secondary">
+                  <button type="button" onClick={() => p.onOpenMeeting(m.id)} className="min-w-0 flex-1 rounded-lg px-1 py-1 text-start hover:bg-surface-secondary">
                     <span className="block truncate text-sm font-medium text-foreground">{m.title}</span>
                     <span className="block text-xs text-foreground-muted">{meetingWhen(m.startsAt, m.endsAt, timeZone)}</span>
                   </button>

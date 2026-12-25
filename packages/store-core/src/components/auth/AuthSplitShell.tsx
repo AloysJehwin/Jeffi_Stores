@@ -76,12 +76,12 @@ export default function AuthSplitShell({
   return (
     <div className="relative grid min-h-[100dvh] grid-cols-1 bg-surface lg:grid-cols-2">
       {corner && (
-        <div className="absolute right-4 top-4 z-10 flex items-center gap-3 sm:right-6 sm:top-6">{corner}</div>
+        <div className="absolute end-4 top-4 z-10 flex items-center gap-3 sm:end-6 sm:top-6">{corner}</div>
       )}
 
       <aside className={`relative hidden flex-col justify-between overflow-hidden p-12 lg:flex ${theme.panel}`}>
-        <div aria-hidden className="absolute -bottom-32 -right-32 h-[420px] w-[420px] rounded-full bg-current opacity-10" />
-        <div aria-hidden className="absolute -left-16 top-24 h-40 w-40 rounded-full bg-current opacity-10" />
+        <div aria-hidden className="absolute -bottom-32 -end-32 h-[420px] w-[420px] rounded-full bg-current opacity-10" />
+        <div aria-hidden className="absolute -start-16 top-24 h-40 w-40 rounded-full bg-current opacity-10" />
         <Link href={homeHref} className="relative flex items-center gap-3 text-xl font-black">
           <Mark brandName={brandName} logoUrl={logoUrl} cls={theme.chip} />
           <span className="min-w-0 truncate">{brandName}</span>

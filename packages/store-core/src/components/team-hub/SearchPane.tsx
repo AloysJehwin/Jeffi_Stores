@@ -65,8 +65,8 @@ export default function SearchPane({ apiBase, channelId, onJump, onBack, onClose
       <PaneHeader title="Search" subtitle={scope === 'this' ? 'In this chat' : 'In all your chats'} onBack={onBack} onClose={onClose} />
       <div className="space-y-2.5 border-b border-border-default p-3">
         <div className="relative">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-foreground-muted" aria-hidden />
-          <input autoFocus aria-label="Search" placeholder="Search" value={q} onChange={e => setQ(e.target.value)} className={`${softField} pl-9`} />
+          <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-foreground-muted" aria-hidden />
+          <input autoFocus aria-label="Search" placeholder="Search" value={q} onChange={e => setQ(e.target.value)} className={`${softField} ps-9`} />
         </div>
         <div className="flex flex-wrap gap-2">
           <SegmentedControl ariaLabel="Where to search" value={scope} onChange={setScope} options={[{ value: 'this', label: 'This chat' }, { value: 'all', label: 'All chats' }]} />
@@ -84,7 +84,7 @@ export default function SearchPane({ apiBase, channelId, onJump, onBack, onClose
               const names = type === 'files' ? (r.message.attachments ?? []).filter(a => a.name.toLowerCase().includes(term.toLowerCase())).map(a => a.name) : []
               return (
                 <li key={r.message.id} className="border-b border-border-default/50">
-                  <button type="button" onClick={() => onJump(r.channelId, r.message.id)} className="block w-full px-4 py-2.5 text-left hover:bg-surface-secondary">
+                  <button type="button" onClick={() => onJump(r.channelId, r.message.id)} className="block w-full px-4 py-2.5 text-start hover:bg-surface-secondary">
                     <span className="flex items-baseline gap-2 text-[11px] text-foreground-muted">
                       <span className="min-w-0 flex-1 truncate font-semibold text-foreground-secondary">{scope === 'all' ? `${r.channelName} · ${r.message.authorName}` : r.message.authorName}</span>
                       <span className="shrink-0">{`${dayLabel(r.message.createdAt, undefined, 'en', undefined, timeZone)}, ${timeLabel(r.message.createdAt, 'en', timeZone)}`}</span>

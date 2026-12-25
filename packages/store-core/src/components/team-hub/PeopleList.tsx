@@ -31,21 +31,21 @@ export default function PeopleList({ members, me, loaded, activeId, onSelect, on
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="space-y-2 px-3 pb-2 pt-2.5">
         <div className="relative">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-foreground-muted" />
-          <input value={q} onChange={e => setQ(e.target.value)} placeholder="Search members" aria-label="Search members" className={`${softField} pl-9 pr-8`} />
+          <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-foreground-muted" />
+          <input value={q} onChange={e => setQ(e.target.value)} placeholder="Search members" aria-label="Search members" className={`${softField} ps-9 pe-8`} />
           {q && (
-            <button type="button" aria-label="Clear search" onClick={() => setQ('')} className="absolute right-2 top-1/2 flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded-full text-foreground-muted hover:bg-border-default/60">
+            <button type="button" aria-label="Clear search" onClick={() => setQ('')} className="absolute end-2 top-1/2 flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded-full text-foreground-muted hover:bg-border-default/60">
               <X className="h-3.5 w-3.5" />
             </button>
           )}
         </div>
         <div className="flex gap-1.5" role="group" aria-label="Filter members">
           <button type="button" aria-pressed={!onlineOnly} onClick={() => setOnlineOnly(false)} className={chipCls(!onlineOnly)}>
-            Everyone <span className="ml-1 tabular-nums opacity-70">{members.length}</span>
+            Everyone <span className="ms-1 tabular-nums opacity-70">{members.length}</span>
           </button>
           <button type="button" aria-pressed={onlineOnly} onClick={() => setOnlineOnly(true)} className={chipCls(onlineOnly)}>
-            <span className="mr-1.5 h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden />
-            Online <span className="ml-1 tabular-nums opacity-70">{online}</span>
+            <span className="me-1.5 h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden />
+            Online <span className="ms-1 tabular-nums opacity-70">{online}</span>
           </button>
         </div>
       </div>
@@ -56,13 +56,13 @@ export default function PeopleList({ members, me, loaded, activeId, onSelect, on
             const self = m.adminId === me
             const active = m.adminId === activeId
             return (
-              <li key={m.adminId} className={`group flex items-center border-b border-border-default/40 pr-2 ${active ? 'bg-surface-secondary' : 'hover:bg-surface-secondary'}`}>
-                <button type="button" aria-current={active ? 'true' : undefined} onClick={() => onSelect(m.adminId)} className="flex min-w-0 flex-1 items-center gap-3 px-3 py-2.5 text-left">
+              <li key={m.adminId} className={`group flex items-center border-b border-border-default/40 pe-2 ${active ? 'bg-surface-secondary' : 'hover:bg-surface-secondary'}`}>
+                <button type="button" aria-current={active ? 'true' : undefined} onClick={() => onSelect(m.adminId)} className="flex min-w-0 flex-1 items-center gap-3 px-3 py-2.5 text-start">
                   <MemberAvatar name={m.name} id={m.adminId} online={m.online} />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[15px] font-medium text-foreground">
                       {m.name}
-                      {self && <span className="ml-1 text-xs font-normal text-foreground-muted">(you)</span>}
+                      {self && <span className="ms-1 text-xs font-normal text-foreground-muted">(you)</span>}
                     </span>
                     <span className={`block truncate text-[13px] ${m.online ? 'text-emerald-600 dark:text-emerald-400' : 'text-foreground-muted'}`}>{seenLabel(m, timeZone)}</span>
                   </span>

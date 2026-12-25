@@ -92,7 +92,7 @@ function MediaTab({ apiBase, events, channelId }: InfoTabsProps) {
                 {video && (
                   <span className="absolute inset-0 flex items-center justify-center bg-black/20 text-white">
                     <Play className="h-5 w-5" aria-hidden />
-                    {a.duration ? <span className="absolute bottom-0.5 right-1 text-[10px] tabular-nums">{clockTime(a.duration)}</span> : null}
+                    {a.duration ? <span className="absolute bottom-0.5 end-1 text-[10px] tabular-nums">{clockTime(a.duration)}</span> : null}
                   </span>
                 )}
               </button>
@@ -150,7 +150,7 @@ function PinnedTab({ apiBase, events, channelId, onJump }: InfoTabsProps) {
     <ul className="space-y-1" aria-label="Pinned messages">
       {rows.map(m => (
         <li key={m.id}>
-          <button type="button" onClick={() => onJump?.(channelId, m.id)} className="flex w-full items-start gap-2 rounded-lg px-2 py-1.5 text-left hover:bg-surface-secondary">
+          <button type="button" onClick={() => onJump?.(channelId, m.id)} className="flex w-full items-start gap-2 rounded-lg px-2 py-1.5 text-start hover:bg-surface-secondary">
             <Pin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-violet-500" aria-hidden />
             <span className="min-w-0 flex-1">
               <span className="block truncate text-[11px] font-semibold text-foreground-secondary">{`${m.authorName} · ${when(m.createdAt, timeZone)}`}</span>

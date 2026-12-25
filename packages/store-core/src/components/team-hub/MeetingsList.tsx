@@ -54,12 +54,12 @@ export default function MeetingsList({ apiBase, meetings, calendar, google, conf
             const active = m.id === activeId
             return (
               <li key={m.id} className={`border-b border-border-default/40 ${active ? 'bg-surface-secondary' : 'hover:bg-surface-secondary'} ${done ? 'opacity-60' : ''}`}>
-                <button type="button" aria-current={active ? 'true' : undefined} onClick={() => onSelect(m.id)} className="flex w-full items-center gap-3 px-3 py-2.5 text-left">
+                <button type="button" aria-current={active ? 'true' : undefined} onClick={() => onSelect(m.id)} className="flex w-full items-center gap-3 px-3 py-2.5 text-start">
                   <DateTile timeZone={timeZone} iso={m.startsAt} live={live} />
                   <span className="min-w-0 flex-1">
                     <span className="flex items-baseline gap-2">
                       <span className="min-w-0 truncate text-[15px] font-medium text-foreground">{m.title}</span>
-                      {live && <span className="ml-auto shrink-0 rounded-full bg-emerald-500 px-1.5 text-[10px] font-semibold text-white">Now</span>}
+                      {live && <span className="ms-auto shrink-0 rounded-full bg-emerald-500 px-1.5 text-[10px] font-semibold text-white">Now</span>}
                     </span>
                     <span className="mt-0.5 block truncate text-[13px] text-foreground-muted">
                       {meetingWhen(m.startsAt, m.endsAt, timeZone)} · {m.attendees.length} invited

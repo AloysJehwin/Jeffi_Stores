@@ -13,8 +13,8 @@ interface TooltipProps {
 
 // The arrow sits on the popup's edge facing the trigger.
 const ARROW_EDGE = {
-  bottom: 'bottom-full border-l-transparent border-r-transparent border-t-transparent border-b-zinc-800 dark:border-b-zinc-700',
-  top: 'top-full border-l-transparent border-r-transparent border-b-transparent border-t-zinc-800 dark:border-t-zinc-700',
+  bottom: 'bottom-full border-x-transparent border-t-transparent border-b-zinc-800 dark:border-b-zinc-700',
+  top: 'top-full border-x-transparent border-b-transparent border-t-zinc-800 dark:border-t-zinc-700',
   right: 'right-full border-t-transparent border-b-transparent border-l-transparent border-r-zinc-800 dark:border-r-zinc-700',
   left: 'left-full border-t-transparent border-b-transparent border-r-transparent border-l-zinc-800 dark:border-l-zinc-700',
 } as const

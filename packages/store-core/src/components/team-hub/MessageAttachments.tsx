@@ -26,7 +26,7 @@ function Tile({ a, onOpen, className = '', style, more = 0 }: { a: ThreadAttachm
           <span className="flex h-10 w-10 items-center justify-center rounded-full bg-black/60 text-white">
             <Play className="h-5 w-5" aria-hidden />
           </span>
-          {a.duration ? <span className="absolute bottom-1 right-1.5 rounded bg-black/60 px-1 text-[10px] tabular-nums text-white">{clockTime(a.duration)}</span> : null}
+          {a.duration ? <span className="absolute bottom-1 end-1.5 rounded bg-black/60 px-1 text-[10px] tabular-nums text-white">{clockTime(a.duration)}</span> : null}
         </span>
       )}
       {more > 0 && <span className="absolute inset-0 flex items-center justify-center bg-black/55 text-xl font-semibold text-white">{`+${more}`}</span>}
