@@ -8,6 +8,7 @@
     "retryRefund": { "confirmMessage": "Refund {amount} to the customer again?" },
     "update": { "payment": { "codPending": "Cash Pending", "codCollected": "Cash Collected" } }
   },
+  "packingSlips": { "description": "Packing slips and invoices for each order" },
   "productForm": {
     "compliance": {
       "certificationsPlaceholder": "CE, RoHS, ISO 9001 (comma-separated)",
@@ -15,5 +16,6 @@
       "declarationsNote": "What a packaged product has to say about itself: who makes, packs or imports it, and how much is inside."
     }
   },
-  "productMedia": { "documentPlaceholder": "e.g. Datasheet, User manual, CE certificate" }
+  "productMedia": { "documentPlaceholder": "e.g. Datasheet, User manual, CE certificate" },
+  "products": { "view": { "sections": { "legalMetrology": "Product declarations" } } }
 }

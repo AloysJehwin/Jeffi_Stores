@@ -1879,7 +1879,7 @@
       "expiredBatches": "{count, plural, one {{count} lote caducado} many {{count} lotes caducados} other {{count} lotes caducados}}",
       "backInStock": "{count, plural, one {{count} solicitud de reposición} many {{count} solicitudes de reposición} other {{count} solicitudes de reposición}}",
       "openReturns": "{count, plural, one {{count} devolución abierta} many {{count} devoluciones abiertas} other {{count} devoluciones abiertas}}",
-      "rtoInTransit": "{count, plural, one {{count} devolución al remitente en tránsito} many {{count} devoluciones al remitente en tránsito} other {{count} devoluciones al remitente en tránsito}}",
+      "rtoInTransit": "{count, plural, one {{count} paquete de vuelta} many {{count} paquetes de vuelta} other {{count} paquetes de vuelta}}",
       "replyApprovals": "{count, plural, one {{count} respuesta a cliente pendiente de aprobación} many {{count} respuestas a clientes pendientes de aprobación} other {{count} respuestas a clientes pendientes de aprobación}}",
       "supportOpen": "{count, plural, one {{count} chat de soporte abierto} many {{count} chats de soporte abiertos} other {{count} chats de soporte abiertos}}",
       "pendingReviews": "{count, plural, one {{count} reseña pendiente de aprobación} many {{count} reseñas pendientes de aprobación} other {{count} reseñas pendientes de aprobación}}",

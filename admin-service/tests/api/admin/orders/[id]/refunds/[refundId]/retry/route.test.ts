@@ -35,11 +35,11 @@ const failedRow = {
 }
 
 // Runs the route's transaction callback against a scripted client.
-function useClient(selectRows: unknown[], retriedCount = 0) {
+function useClient(selectRows: unknown[], retries: string[] = []) {
   const client = {
     query: vi.fn(async (sql: string, _params?: unknown[]) => {
       if (/FROM payment_refunds r JOIN/.test(sql)) return { rows: selectRows }
-      if (/retry_of = \$1/.test(sql)) return { rowCount: retriedCount }
+      if (/retry_of = \$1/.test(sql)) return { rows: retries.map(status => ({ status })) }
       return { rows: [], rowCount: 1 }
     }),
   }
@@ -74,7 +74,7 @@ describe('POST /api/admin/orders/[id]/refunds/[refundId]/retry', () => {
   })
 
   it('returns 409 when the refund was already retried', async () => {
-    useClient([failedRow], 1)
+    useClient([failedRow], ['pending'])
     expect((await call()).status).toBe(409)
     expect(getRazorpayForPayment).not.toHaveBeenCalled()
   })
@@ -132,11 +132,18 @@ describe('POST /api/admin/orders/[id]/refunds/[refundId]/retry', () => {
     expect(await res.json()).toEqual({ success: true, refundId: 're_new', status: 'processed' })
     expect(getRazorpayForPayment).not.toHaveBeenCalled()
     const payment = { id: 'p1', transaction_id: 'pi_1', gateway_response: paid.gateway_response, currency: 'EUR' }
-    expect(refundStripePayment).toHaveBeenCalledWith(payment, 12345, { purpose: 'cancel:retry:re_old', tenantId: 't1' })
+    expect(refundStripePayment).toHaveBeenCalledWith(payment, 12345, { purpose: 'cancel:retry:re_old:1', tenantId: 't1' })
     const insert = client.query.mock.calls.find(c => /INSERT INTO payment_refunds/.test(c[0] as string))!
     expect(insert[1]).toEqual(['re_new', 'pi_1', 'p1', 'o1', 123.45, 'processed', null, 'cancel', 'r1'])
     expect(applyRouteRefundFailed).toHaveBeenCalledWith(expect.objectContaining({ refundId: 're_old', refundPaise: 12345 }))
     expect(applyRouteRefund).toHaveBeenCalledWith(expect.objectContaining({ refundId: 're_new', refundPaise: 12345 }))
+  })
+
+  it('asks again under a new name when an earlier retry failed too', async () => {
+    useClient([{ ...failedRow, payment_gateway: 'stripe', transaction_id: 'pi_1', gateway_response: {}, payment_currency: 'EUR', razorpay_refund_id: 're_old', currency: 'EUR' }], ['failed'])
+    vi.mocked(refundStripePayment).mockResolvedValue({ id: 're_3', payment_id: 'pi_1', amount: 12345, status: 'processed', notes: { purpose: 'x' } })
+    expect((await call()).status).toBe(200)
+    expect(refundStripePayment).toHaveBeenCalledWith(expect.anything(), 12345, { purpose: 'cancel:retry:re_old:2', tenantId: 't1' })
   })
 
   it('retries a PayPal payment on PayPal and says when it fails again', async () => {

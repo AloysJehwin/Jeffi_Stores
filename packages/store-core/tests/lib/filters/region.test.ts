@@ -3,6 +3,7 @@ import type { FilterField } from '@jeffi/list-filters/client'
 import { INVOICE_FIELDS, PO_FIELDS, QUOTATION_FIELDS } from '@jeffi/list-filters/fields'
 import { INDIA_REGION, defaultsForCountry, type StoreRegion } from '@/lib/region/store-region'
 import { MONEY_UNIT, priceUnits, regionFields, regionPlaceholder } from '@/lib/filters/region'
+import type { ReturnsRegion } from '@/lib/export/region'
 
 const DE = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') } as StoreRegion
 
@@ -72,6 +73,13 @@ describe('regionFields', () => {
     const ship24 = regionFields(trade, { ...DE, returnLegs: true })
     expect(byName(ship24, 'shipment_status')?.options?.map(o => o.value)).toEqual(['in_transit', 'delivered', 'rto_initiated', 'rto_delivered'])
     expect(byName(ship24, 'rto')).toBeTruthy()
+  })
+
+  it("says a parcel's way back in plain words abroad", () => {
+    const field: FilterField = { name: 'shipment_status', label: 'Shipment status', type: 'multi-select', options: [['rto_initiated', 'RTO initiated'], ['rto_in_transit', 'RTO in transit'], ['rto_out_for_return', 'RTO out for return'], ['rto_delivered', 'RTO delivered']].map(([value, label]) => ({ value, label })) }
+    const labels = (region: ReturnsRegion) => regionFields([field], region)[0].options?.map(o => o.label)
+    expect(labels({ ...DE, returnLegs: true })).toEqual(['Return initiated', 'Returning to origin', 'Out for return', 'Returned to origin'])
+    expect(labels(INDIA_REGION)).toEqual(['RTO initiated', 'RTO in transit', 'RTO out for return', 'RTO delivered'])
   })
 
   it('gives the same result when run twice', () => {

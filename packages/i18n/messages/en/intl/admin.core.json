@@ -42,5 +42,10 @@
     "offerDisplay": {
       "badgePlaceholder": "Summer"
     }
+  },
+  "dashboard": {
+    "alerts": {
+      "rtoInTransit": "{count, plural, one {{count} parcel coming back} other {{count} parcels coming back}}"
+    }
   }
 }

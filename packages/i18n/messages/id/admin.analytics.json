@@ -777,7 +777,7 @@
     },
     "fulfilment": {
       "name": "Pemenuhan Pesanan",
-      "description": "Pesanan yang perlu dikirim, waktu pengiriman, pengantaran, dan RTO.",
+      "description": "Pesanan yang perlu dikirim, waktu pengiriman, dan pengantaran.",
       "abroad": "Pesanan yang perlu dikirim, waktu pengiriman, dan pengantaran."
     },
     "customers": {

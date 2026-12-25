@@ -777,7 +777,7 @@
     },
     "fulfilment": {
       "name": "Gestión de pedidos",
-      "description": "Pedidos por enviar, tiempo de despacho, entrega y RTO.",
+      "description": "Pedidos por enviar, tiempo de despacho y entrega.",
       "abroad": "Pedidos por enviar, tiempo de despacho y entrega."
     },
     "customers": {

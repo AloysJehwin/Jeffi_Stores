@@ -1205,7 +1205,7 @@
         "sellingUnits": "Unidades de venta",
         "physicalCompliance": "Características físicas y cumplimiento",
         "commercial": "Información comercial",
-        "legalMetrology": "Metrología legal",
+        "legalMetrology": "Declaraciones del producto",
         "usageCare": "Uso y cuidado",
         "faqs": "Preguntas frecuentes ({count})",
         "lifecycle": "Ciclo de vida y comercialización",
@@ -7607,7 +7607,7 @@
   "packingSlips": {
     "metaTitle": "Albaranes — Administración de {name}",
     "title": "Albaranes",
-    "description": "Albaranes, etiquetas de envío y facturas de cada pedido",
+    "description": "Albaranes y facturas de cada pedido",
     "tabs": {
       "overview": "Resumen",
       "slips": "Albaranes"

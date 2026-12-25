@@ -47,7 +47,10 @@
       "out_for_delivery": "En cours de livraison",
       "delivery_attempted": "Tentative de livraison effectuée",
       "delivered": "Livré",
-      "rto_in_transit": "Retours à l'expéditeur en transit"
+      "rto_initiated": "Retour initié",
+      "rto_in_transit": "Retour à l'expéditeur en cours",
+      "rto_out_for_return": "En cours de retour",
+      "rto_delivered": "Retourné à l'expéditeur"
     },
     "invoice": {
       "draft": "Brouillon"

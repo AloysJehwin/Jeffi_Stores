@@ -8,6 +8,8 @@ import { restoreOrderStock } from '@/lib/orders/order-stock'
 import { notifyOrderDelivered, notifyOutForDelivery } from '@/lib/shared/notify'
 import { queueAdsConversion } from '@/lib/google-ads/conversions/queue'
 import { mayContactBuyer } from '@/lib/marketplace/buyer-contact'
+import { INDIA_REGION } from '@/lib/region/store-region'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 
 // Order-status moves for carriers whose status arrives as a normalised ShipmentStatus (Shiprocket poll
 // and webhook). Same rules as the Delhivery sync route, keyed by the same sync codes.
@@ -70,12 +72,15 @@ export async function applyShipmentUpdate(orderId: string, u: ShipmentUpdate): P
   else if (rule.orderStatus === 'out_for_delivery') notifyOutForDelivery(order.user_id, order.order_number).catch(() => {})
   if (rule.orderStatus === 'returned') restoreOrderStock(orderId).catch(() => {})
   if (u.shipmentStatus.startsWith('rto') && order.user_id) {
+    const { isIndia } = await getStoreRegion().catch(() => INDIA_REGION)
     createAutoTask({
       userId: order.user_id,
       sourceKind: 'address_rto',
       sourceRefId: orderId,
-      title: `Address RTO for #${order.order_number}`,
-      description: `${u.courierName || 'The courier'} reported ${u.shipmentStatus}. Decide whether to refund or redispatch and contact the customer.`,
+      title: isIndia ? `Address RTO for #${order.order_number}` : `The parcel for #${order.order_number} is coming back`,
+      description: isIndia
+        ? `${u.courierName || 'The courier'} reported ${u.shipmentStatus}. Decide whether to refund or redispatch and contact the customer.`
+        : `${u.courierName || 'The carrier'} is returning it. Decide whether to refund or send it again, and contact the customer.`,
       priority: 'high',
       dueInDays: 1,
     }).catch(() => {})

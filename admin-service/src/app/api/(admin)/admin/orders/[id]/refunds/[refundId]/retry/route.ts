@@ -10,11 +10,11 @@ import { moneyCurrency, orderCurrencySql } from '@/lib/orders/store-money'
 
 export const dynamic = 'force-dynamic'
 
-/** On the store's own Stripe or PayPal account. The purpose names the failed refund: both repeat their answer to a
- *  request they know, so a second retry has to be a new one. */
-async function refundHosted(failed: any, minor: number, tenantId?: string | null) {
+/** On the store's own Stripe or PayPal account. The purpose names the failed refund and how often it was retried: both
+ *  repeat their answer to a request they know, so every retry has to be a new one. */
+async function refundHosted(failed: any, minor: number, retries: number, tenantId?: string | null) {
   const payment = { id: failed.payment_id, transaction_id: failed.transaction_id, gateway_response: failed.gateway_response, currency: failed.payment_currency }
-  const opts = { purpose: `${failed.purpose || 'refund'}:retry:${failed.razorpay_refund_id}`, tenantId }
+  const opts = { purpose: `${failed.purpose || 'refund'}:retry:${failed.razorpay_refund_id}:${retries + 1}`, tenantId }
   return failed.payment_gateway === 'stripe'
     ? (await import('@/lib/payments/stripe/refund')).refundStripePayment(payment, minor, opts)
     : (await import('@/lib/payments/paypal/refund')).refundPaypalPayment(payment, minor, opts)
@@ -44,15 +44,15 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         )
       ).rows[0]
       if (!failed) return { error: 'Only a failed refund can be retried.', status: 404 }
-      const retried = await client.query(`SELECT 1 FROM payment_refunds WHERE retry_of = $1 AND status <> 'failed' LIMIT 1`, [failed.id])
-      if (retried.rowCount) return { error: 'This refund was already retried.', status: 409 }
+      const retries: { status: string }[] = (await client.query(`SELECT status FROM payment_refunds WHERE retry_of = $1`, [failed.id])).rows
+      if (retries.some(r => r.status !== 'failed')) return { error: 'This refund was already retried.', status: 409 }
 
       // Through the gateway that took the payment: Stripe or PayPal abroad, else Razorpay.
       const hosted = failed.payment_gateway === 'stripe' || failed.payment_gateway === 'paypal'
       // At the minor unit of the order's own currency (whole yen for JPY).
       const paise = toMinorUnits(Number(failed.amount), moneyCurrency(hosted ? failed.payment_currency : failed.currency))
       const refund: any = hosted
-        ? await refundHosted(failed, paise, tenant?.tenantId)
+        ? await refundHosted(failed, paise, retries.length, tenant?.tenantId)
         : await (await getRazorpayForPayment({ tenantId: tenant?.tenantId, paymentId: failed.razorpay_payment_id })).payments.refund(failed.razorpay_payment_id, {
             amount: paise,
             notes: { purpose: failed.purpose || 'refund', retry_of: failed.razorpay_refund_id },

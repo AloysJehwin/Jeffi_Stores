@@ -67,6 +67,7 @@ import * as email from '@/lib/email'
 import * as activity from '@/lib/shared/activity'
 import * as autoTasks from '@/lib/shared/auto-tasks'
 import * as orderStock from '@/lib/orders/order-stock'
+import { invalidateStoreRegionCache } from '@/lib/region/store-region-server'
 
 const ADMIN = { adminId: 'admin-1', username: 'admin', role: 'super_admin', scopes: ['orders:write'] }
 const PARAMS = { params: Promise.resolve({ id: 'order-123' }) }
@@ -178,6 +179,20 @@ describe('POST /api/orders/[id]/return-review', () => {
     const body = await res.json()
     expect(body.success).toBe(true)
     expect(body.newStatus).toBe('return_approved')
+  })
+
+  it('has staff book a pickup in India, and arrange the return abroad', async () => {
+    const task = async () => {
+      invalidateStoreRegionCache()
+      vi.mocked(jwt.authenticateAdmin).mockResolvedValue(ADMIN as any)
+      vi.mocked(db.queryOne).mockResolvedValueOnce(MOCK_ORDER).mockResolvedValueOnce(MOCK_RETURN_REQUEST)
+      expect((await POST(makeRequest({ action: 'approve' }) as any, PARAMS)).status).toBe(200)
+      invalidateStoreRegionCache()
+      return vi.mocked(autoTasks.createAutoTask).mock.calls.at(-1)![0].title
+    }
+    expect(await task()).toBe('Schedule return pickup for #ORD-001')
+    vi.mocked(db.queryMany).mockImplementation(async (sql: string) => (sql.includes('site_settings') ? [{ key: 'store_country', value: 'DE' }] : []) as any)
+    expect(await task()).toBe('Arrange the return for #ORD-001')
   })
 
   it('rejects a return request with notes', async () => {

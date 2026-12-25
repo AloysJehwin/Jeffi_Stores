@@ -11,6 +11,7 @@ import { DEFAULT_CURRENCY } from '@jeffi/i18n'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
+import { formatPlatformMoney } from '@/hooks/usePlatformMoney'
 import { financeInsights } from './financial-insights'
 import { payoutStatusLabel, type T } from './shared'
 import Link from 'next/link'
@@ -158,7 +159,7 @@ function Body({ d }: { d: Overview }) {
           <Kpi label={t('financial.kpi.gstPayable')} value={money(c.gst_payable)} delta={delta(c.gst_payable, p.gst_payable ?? 0)} invert sub={t('financial.overview.outputLessItc', { output: money(c.gst_output), itc: money(c.gst_itc) })} />
         )}
         {d.ai && (
-          <Kpi label={t('financial.kpi.aiSpend')} value={money(d.ai.amount)} delta={delta(d.ai.amount, d.ai.previous)} invert sub={t('financial.overview.callCount', { count: count(d.ai.calls) })} />
+          <Kpi label={t('financial.kpi.aiSpend')} value={india ? money(d.ai.amount) : formatPlatformMoney(d.ai.amount, { fractionDigits: 0 })} delta={delta(d.ai.amount, d.ai.previous)} invert sub={t('financial.overview.callCount', { count: count(d.ai.calls) })} />
         )}
         <Kpi label={t('financial.tabs.receivables')} value={money(d.receivables.total)} sub={t('financial.overview.unpaidOver30', { count: count(d.receivables.count), amount: money(over30) })} href={ap('/admin/financial?tab=receivables')} />
         <Kpi label={t('financial.kpi.payablesDue7')} value={money(d.payables.due_7d)} sub={d.payables.overdue > 0 ? t('financial.overview.amountOverdue', { amount: money(d.payables.overdue) }) : t('financial.overview.amountOpen', { amount: money(d.payables.total) })} href={ap('/admin/financial?tab=payables')} />

@@ -6,10 +6,11 @@ import { badgeCls } from '@/components/admin/kit/tones'
 import { useOverviewData } from '@/components/admin/overview/kit'
 import type { HoldRow } from '@/lib/packing/holds'
 import type { QueueRow } from '@/lib/packing/queue'
-import PackingOverviewSkeleton from './PackingOverviewSkeleton'
+import PackingOverviewSkeleton, { packingKpis } from './PackingOverviewSkeleton'
 import { ageLabel } from './packing-api'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 import Ltr from '@/components/ui/Ltr'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 
 interface Overview {
   counts: { toPack: number; onHold: number; packed: number; awaitingPickup: number; handedOver: number; cod: number }
@@ -17,23 +18,22 @@ interface Overview {
   holds: HoldRow[]
 }
 
-const KPIS = ['toPack', 'onHold', 'packed', 'awaitingPickup', 'handedOver', 'cod'] as const
-
 // i18n-keys: admin.packing.overview.kpi.*
 // i18n-keys: admin.packing.overview.sub.*
 
 /** The station at a glance for one warehouse: counts, then the oldest waiting and held orders. */
 export default function PackingOverview({ warehouseId, onOpen }: { warehouseId: string; onOpen: (view: 'bench' | 'hold') => void }) {
   const t = useTranslations('admin.packing')
+  const india = useStoreIsIndia()
   const { data, error, loading } = useOverviewData<Overview>(`/api/admin/packing/overview?warehouseId=${encodeURIComponent(warehouseId)}`)
-  if (loading && !data) return <PackingOverviewSkeleton />
+  if (loading && !data) return <PackingOverviewSkeleton india={india} />
   return (
     <div className="space-y-3">
       {error && <p className="[overflow-wrap:anywhere] text-sm text-red-500">{error}</p>}
       {data && (
         <>
           <WidgetArea area="orders.packing.overview.kpis">
-            {KPIS.map(k => (
+            {packingKpis(india).map(k => (
               <Kpi key={k} label={t(`overview.kpi.${k}`)} value={String(data.counts[k])} sub={t(`overview.sub.${k}`)} highlight={k === 'onHold' && data.counts.onHold > 0} />
             ))}
           </WidgetArea>

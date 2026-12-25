@@ -1879,7 +1879,7 @@
       "expiredBatches": "{count} batch kedaluwarsa",
       "backInStock": "{count} permintaan stok kembali",
       "openReturns": "{count, plural, other {{count} pengembalian barang terbuka}}",
-      "rtoInTransit": "{count} RTO dalam perjalanan",
+      "rtoInTransit": "{count} paket dalam perjalanan kembali",
       "replyApprovals": "{count} balasan pelanggan menunggu persetujuan",
       "supportOpen": "{count} obrolan dukungan terbuka",
       "pendingReviews": "{count} ulasan menunggu persetujuan",

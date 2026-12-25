@@ -33,6 +33,14 @@ export const cellsOf = (region?: StoreRegion): CellFormat => (region ? { currenc
 /** "Berlin time" for Europe/Berlin. */
 export const zoneWords = (timeZone: string) => `${(timeZone.split('/').pop() || timeZone).replace(/_/g, ' ')} time`
 
+// A parcel on its way back, as its own timeline says it: RTO is the Indian couriers' word.
+const WAY_BACK: Record<string, string> = {
+  'RTO initiated': 'Return initiated',
+  'RTO in transit': 'Returning to origin',
+  'RTO out for return': 'Out for return',
+  'RTO delivered': 'Returned to origin',
+}
+
 // A word opening a label keeps its capital ("Tracking number"), inside one it doesn't ("Pickup tracking number").
 function swap(label: string, re: RegExp, opening: string, inner = opening.toLowerCase()): string {
   return label.replace(re, (_m: string, at: number) => (at === 0 ? opening : inner))
@@ -41,6 +49,7 @@ function swap(label: string, re: RegExp, opening: string, inner = opening.toLowe
 /** A column, section or summary label in the store's words. */
 export function regionLabel(label: string, region: StoreRegion): string {
   if (region.isIndia) return label
+  if (WAY_BACK[label]) return WAY_BACK[label]
   let out = unqualified(label).split(INDIA_SIGN).join(currencySymbol(region.currency))
   out = swap(out, /\bGSTIN\b/g, 'Tax ID', 'tax ID')
   out = swap(out, /\bMRP\b/g, 'List price')

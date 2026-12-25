@@ -52,6 +52,7 @@ vi.mock('pg', () => {
 import { TOOLS, getTool } from '@/lib/admin-agent/tools'
 import * as db from '@/lib/shared/db'
 import * as rag from '@/lib/shared/rag'
+import { invalidateStoreRegionCache } from '@/lib/region/store-region-server'
 
 const mockQuery = vi.mocked(db.query)
 const mockQueryMany = vi.mocked(db.queryMany)
@@ -772,6 +773,18 @@ describe('admin-agent/tools', () => {
       const names = (result as any).tools.map((t: any) => t.name)
       expect(names).toContain('run_sql_readonly')
       expect(names).toContain('call_admin_api')
+    })
+
+    it('describes them in the words of a store abroad, without the ones only India has', async () => {
+      invalidateStoreRegionCache()
+      mockQueryMany.mockResolvedValueOnce([{ key: 'store_country', value: 'DE' }, { key: 'store_currency', value: 'EUR' }])
+      const result = (await tool().handler({})) as { tools: { name: string; description: string }[]; count: number }
+      invalidateStoreRegionCache()
+      expect(result.count).toBe(result.tools.length)
+      const gone = TOOLS.filter(t => t.abroad === null).map(t => t.name)
+      expect(gone.length).toBeGreaterThan(0)
+      expect(result.tools.map(t => t.name)).toEqual(TOOLS.map(t => t.name).filter(n => !gone.includes(n)))
+      expect(JSON.stringify(result.tools)).not.toMatch(/Razorpay|Delhivery|UPI|AWB/)
     })
   })
 

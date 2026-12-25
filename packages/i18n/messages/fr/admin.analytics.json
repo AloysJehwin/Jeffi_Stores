@@ -777,7 +777,7 @@
     },
     "fulfilment": {
       "name": "Expédition",
-      "description": "Commandes à expédier, délai d'expédition, livraison et RTO.",
+      "description": "Commandes à expédier, délai d'expédition et livraison.",
       "abroad": "Commandes à expédier, délai d'expédition et livraison."
     },
     "customers": {

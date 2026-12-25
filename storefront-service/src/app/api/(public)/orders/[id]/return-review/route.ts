@@ -15,6 +15,7 @@ import { recordRefund } from '@/lib/payments/refund-records'
 import { queueAdsConversion } from '@/lib/google-ads/conversions/queue'
 import { marketplaceRefusalFor } from '@/lib/marketplace/order-guard'
 import { signedAmount } from '@/components/visitor/prices'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
@@ -93,11 +94,13 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
 
       completeAutoTask('review_return', orderId, { actorAdminId: admin.adminId }).catch(() => {})
       if (order.user_id) {
+        // Abroad no courier picks up: staff agree the way back with the shopper.
+        const { isIndia } = await getStoreRegion()
         createAutoTask({
           userId: order.user_id,
           sourceKind: 'schedule_pickup',
           sourceRefId: orderId,
-          title: `Schedule return pickup for #${order.order_number}`,
+          title: isIndia ? `Schedule return pickup for #${order.order_number}` : `Arrange the return for #${order.order_number}`,
           priority: 'high',
           dueInDays: 1,
         }).catch(() => {})

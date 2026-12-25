@@ -39,6 +39,7 @@ import { Dialog, EmptyState, ErrorState, fieldInputCls, useActionToast } from '@
 import AdminSelect from '@/components/admin/AdminSelect'
 import { useConfirm, usePrompt } from '@/contexts/ConfirmContext'
 import { useCanWrite, useHasScope } from '@/contexts/AdminScopesContext'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { ap } from '@/lib/shared/admin-path'
 import { DOC_FOLDERS, DRIVE_ACCEPT, GALLERY_FOLDER_ID, isDocFolder, type DocFolder, type DriveFile, type DriveFolder, type DriveKind, type DriveVisibility } from '@/lib/drive/types'
 import { driveApi, uploadDriveFile, type DriveListing, type ShareTarget } from './api'
@@ -96,7 +97,9 @@ export default function DriveBrowser({ initialFolder, initialTrash, initialGoogl
     'packing_slips:read': useHasScope('packing_slips:read'),
     'orders:read': useHasScope('orders:read'),
   }
-  const docPlaces = DOC_PLACES.filter(d => readable[DOC_FOLDERS[d.id].scope])
+  // Labels come from the Indian couriers' booking only.
+  const india = useStoreIsIndia()
+  const docPlaces = DOC_PLACES.filter(d => readable[DOC_FOLDERS[d.id].scope] && (india || d.id !== 'shipping-labels'))
 
   const [folder, setFolder] = useState(initialFolder || 'root')
   const [trash, setTrash] = useState(initialTrash)

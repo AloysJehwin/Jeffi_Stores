@@ -50,7 +50,10 @@
       "out_for_delivery": "En reparto",
       "delivery_attempted": "Intento de entrega realizado",
       "delivered": "Entregado",
-      "rto_in_transit": "RTO en tránsito"
+      "rto_initiated": "Devolución iniciada",
+      "rto_in_transit": "Volviendo al origen",
+      "rto_out_for_return": "En camino para devolución",
+      "rto_delivered": "Devuelto al origen"
     },
     "invoice": {
       "draft": "Borrador"

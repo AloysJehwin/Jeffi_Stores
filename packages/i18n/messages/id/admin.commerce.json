@@ -1205,7 +1205,7 @@
         "sellingUnits": "Satuan Penjualan",
         "physicalCompliance": "Fisik & Kepatuhan",
         "commercial": "Komersial",
-        "legalMetrology": "Metrologi Legal",
+        "legalMetrology": "Deklarasi produk",
         "usageCare": "Penggunaan & Perawatan",
         "faqs": "FAQ ({count})",
         "lifecycle": "Siklus Produk & Merchandising",
@@ -7607,7 +7607,7 @@
   "packingSlips": {
     "metaTitle": "Slip Pengemasan — Admin {name}",
     "title": "Slip Pengemasan",
-    "description": "Slip pengemasan, label pengiriman, dan faktur untuk setiap pesanan",
+    "description": "Slip pengemasan dan faktur untuk setiap pesanan",
     "tabs": {
       "overview": "Ringkasan",
       "slips": "Slip pengemasan"

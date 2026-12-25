@@ -28,6 +28,9 @@ export const EXTRA_GROUP_LABEL: Record<ExtraGroup, string> = {
   internal: 'Internal (never shown to shoppers)',
 }
 
+/** The group's heading; the law it names for the declarations is India's. */
+export const extraGroupLabel = (group: ExtraGroup, india: boolean) => (group === 'legal' && !india ? 'Product declarations' : EXTRA_GROUP_LABEL[group])
+
 export const EXTRA_FIELDS: ExtraField[] = [
   { key: 'short_description', label: 'Short description', type: 'textarea', group: 'overview', max: 500, hint: 'One or two lines shown near the price.' },
   { key: 'dimensions', label: 'Dimensions', type: 'text', group: 'overview', max: 100, placeholder: 'e.g. 120 × 45 × 30 mm' },

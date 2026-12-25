@@ -1,0 +1,10 @@
+{
+  "status": {
+    "shipment": {
+      "rto_initiated": "Return initiated",
+      "rto_in_transit": "Returning to origin",
+      "rto_out_for_return": "Out for return",
+      "rto_delivered": "Returned to origin"
+    }
+  }
+}

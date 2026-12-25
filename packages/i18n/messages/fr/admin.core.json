@@ -1879,7 +1879,7 @@
       "expiredBatches": "{count, plural, one {{count} lot expiré} many {{count} lots expirés} other {{count} lots expirés}}",
       "backInStock": "{count, plural, one {{count} demande de retour en stock} many {{count} demandes de retour en stock} other {{count} demandes de retour en stock}}",
       "openReturns": "{count, plural, one {{count} retour en cours} many {{count} retours en cours} other {{count} retours en cours}}",
-      "rtoInTransit": "{count, plural, one {{count} retour à l'expéditeur en transit} many {{count} retours à l'expéditeur en transit} other {{count} retours à l'expéditeur en transit}}",
+      "rtoInTransit": "{count, plural, one {{count} colis en cours de retour} many {{count} colis en cours de retour} other {{count} colis en cours de retour}}",
       "replyApprovals": "{count, plural, one {{count} réponse client en attente d'approbation} many {{count} réponses client en attente d'approbation} other {{count} réponses client en attente d'approbation}}",
       "supportOpen": "{count, plural, one {{count} discussion d'assistance ouverte} many {{count} discussions d'assistance ouvertes} other {{count} discussions d'assistance ouvertes}}",
       "pendingReviews": "{count, plural, one {{count} avis en attente d'approbation} many {{count} avis en attente d'approbation} other {{count} avis en attente d'approbation}}",

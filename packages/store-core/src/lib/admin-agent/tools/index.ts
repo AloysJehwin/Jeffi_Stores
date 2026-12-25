@@ -1,5 +1,6 @@
 import { query, queryMany, queryOne, getClient } from '@/lib/shared/db'
 import { VARIANT_MIN_PRICE_SQL, EFFECTIVE_STOCK_SQL } from '@/lib/queries'
+import { promptLocale } from '@/lib/ai/prompt-locale'
 import { embedWithModel, findSimilarCustomers, LEGACY_EMBED_MODEL } from '@/lib/shared/rag'
 import { resolveTenantId } from '@/lib/tenancy/tenant-context'
 import { SALES_TOOLS } from './sales'
@@ -13,7 +14,7 @@ import { GOOGLE_ADS_TOOLS } from './google-ads'
 import { ORDER_TOOLS } from './orders'
 import { dedicatedOrderTool, type AgentActor } from '../permissions'
 import type { KitTool } from '../kit'
-import { storeRegion } from '../region'
+import { storeRegion, toolFor } from '../region'
 import { ok, err } from '../tool-envelope'
 import { readStoredAttachment } from '../files'
 import { repoRoot } from '@/lib/shared/paths'
@@ -531,14 +532,17 @@ export const TOOLS: ToolDef[] = [
     inputSchema: { type: 'object', properties: {} },
     mutating: false,
     handler: async () => {
+      // In the words this store is offered them.
+      const loc = promptLocale(await storeRegion())
+      const own = TOOLS.flatMap(t => toolFor(t, loc) ?? [])
       return {
-        tools: TOOLS.map(t => ({
+        tools: own.map(t => ({
           name: t.name,
           description: t.description,
           mutating: t.mutating,
           args: Object.keys(t.inputSchema.properties || {}),
         })),
-        count: TOOLS.length,
+        count: own.length,
       }
     },
   },

@@ -4,13 +4,14 @@ import { useRef, useState } from 'react'
 import { ChevronDown, ChevronUp, Loader2, Plus, Sparkles, Trash2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { RequireAi } from '@/contexts/AdminScopesContext'
 import AIEnrichButton from '../AIEnrichButton'
 import AdminSelect from '../AdminSelect'
 import {
   EXTRA_FIELDS,
-  EXTRA_GROUP_LABEL,
   extraFieldInput,
+  extraGroupLabel,
   type ExtraField,
   type ExtraGroup,
 } from '@/lib/catalog/product-extra-fields'
@@ -163,12 +164,13 @@ export function ExtraFieldsGroup({
   /** What the AI sparkle is told about the product (name, brand, category). */
   aiContext?: string
 }) {
+  const india = useStoreIsIndia()
   const fields = EXTRA_FIELDS.filter(f => f.group === group && !omit.includes(f.key))
   if (fields.length === 0) return null
   return (
     <div>
       <div className="flex items-center px-4 h-10 bg-surface-secondary/30 text-sm font-medium text-foreground">
-        <span>{EXTRA_GROUP_LABEL[group]}</span>
+        <span>{extraGroupLabel(group, india)}</span>
       </div>
       <div className="p-4 space-y-3">
         {note && <p className="text-xs text-foreground-muted">{note}</p>}

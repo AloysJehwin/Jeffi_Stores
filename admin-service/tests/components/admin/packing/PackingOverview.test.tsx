@@ -1,6 +1,9 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { render, screen, cleanup, fireEvent } from '@testing-library/react'
 
+const store = vi.hoisted(() => ({ india: true }))
+vi.mock('@/hooks/useStoreIsIndia', () => ({ useStoreIsIndia: () => store.india }))
+
 import PackingOverview from '@admin/app/(admin)/admin/orders/packing/PackingOverview'
 import PackingOverviewSkeleton, { PackingSplitSkeleton } from '@admin/app/(admin)/admin/orders/packing/PackingOverviewSkeleton'
 
@@ -11,6 +14,7 @@ const OVERVIEW = {
 }
 
 afterEach(() => {
+  store.india = true
   cleanup()
   vi.unstubAllGlobals()
 })
@@ -26,6 +30,17 @@ describe('PackingOverview', () => {
     expect(screen.getByText('Awaiting pickup')).toBeTruthy()
     expect(screen.getByText('Short stock')).toBeTruthy()
     expect(screen.getByText('Ravi')).toBeTruthy()
+  })
+
+  it('counts cash on delivery in India only', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(OVERVIEW))))
+    const { unmount } = render(<PackingOverview warehouseId="w1" onOpen={() => {}} />)
+    expect(await screen.findByText('COD to pack')).toBeTruthy()
+    unmount()
+    store.india = false
+    render(<PackingOverview warehouseId="w1" onOpen={() => {}} />)
+    expect(await screen.findByText('Handed over')).toBeTruthy()
+    expect(screen.queryByText('COD to pack')).toBeNull()
   })
 
   it('links through to the bench and the holds', async () => {

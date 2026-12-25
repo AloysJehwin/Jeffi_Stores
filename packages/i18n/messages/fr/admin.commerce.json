@@ -1205,7 +1205,7 @@
         "sellingUnits": "Unités de vente",
         "physicalCompliance": "Caractéristiques physiques et conformité",
         "commercial": "Informations commerciales",
-        "legalMetrology": "Métrologie légale",
+        "legalMetrology": "Déclarations du produit",
         "usageCare": "Utilisation et entretien",
         "faqs": "FAQ ({count})",
         "lifecycle": "Cycle de vie et merchandising",
@@ -7607,7 +7607,7 @@
   "packingSlips": {
     "metaTitle": "Bons de livraison — Administration {name}",
     "title": "Bons de livraison",
-    "description": "Bons de livraison, étiquettes de livraison et factures pour chaque commande",
+    "description": "Bons de livraison et factures pour chaque commande",
     "tabs": {
       "overview": "Aperçu",
       "slips": "Bordereaux d'emballage"

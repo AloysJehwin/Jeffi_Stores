@@ -140,7 +140,8 @@ describe('courier and tax wording', () => {
     vi.mocked(getStoreRegion).mockResolvedValue({ ...defaultsForCountry('DE'), country: 'DE', isIndia: false })
     const all = await tasks()
     expect(all.stuck_shipment.description).toBe('Order has been "dispatched/shipped" for >7 days with no fresh courier update.')
-    expect(all.collect_gst.title).toBe('Collect tax ID from B2B customer')
+    // A business buyer's tax ID is optional there.
+    expect(all.collect_gst).toBeUndefined()
     expect(JSON.stringify(all)).not.toMatch(/Delhivery|NDR|GST number|₹/)
   })
 })

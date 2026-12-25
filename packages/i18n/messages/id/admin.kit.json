@@ -47,7 +47,10 @@
       "out_for_delivery": "Dalam pengantaran",
       "delivery_attempted": "Pengantaran telah dicoba",
       "delivered": "Terkirim",
-      "rto_in_transit": "RTO dalam perjalanan"
+      "rto_initiated": "Pengembalian barang dimulai",
+      "rto_in_transit": "Dikembalikan ke pengirim",
+      "rto_out_for_return": "Dalam proses pengembalian barang",
+      "rto_delivered": "Telah dikembalikan ke pengirim"
     },
     "invoice": {
       "draft": "Draf"

@@ -22,8 +22,8 @@ interface SweepRule {
   description?: string
   /** The description for a store abroad, which counts in its own currency. */
   abroad?: (currency: string) => string
-  /** The title for a store abroad, where the query's own one names GST. */
-  abroadTitle?: string
+  /** Outside India a business buyer's tax ID is optional. */
+  indiaOnly?: true
   query: string
 }
 
@@ -126,8 +126,7 @@ const RULES: SweepRule[] = [
     priority: 'medium',
     dueInDays: 3,
     description: 'B2B customer registered without GST number.',
-    abroad: () => 'B2B customer registered without a tax ID.',
-    abroadTitle: 'Collect tax ID from B2B customer',
+    indiaOnly: true,
     query: `
       SELECT u.id AS user_id, u.id::text AS ref_id,
              'Collect GST number from B2B customer' AS title
@@ -266,6 +265,7 @@ export async function GET(req: NextRequest) {
 
   const { currency, isIndia } = await getStoreRegion().catch(() => INDIA_REGION)
   for (const rule of RULES) {
+    if (rule.indiaOnly && !isIndia) continue
     try {
       const rows = await queryMany<SweepRow>(rule.query)
       let count = 0
@@ -274,7 +274,7 @@ export async function GET(req: NextRequest) {
           userId: row.user_id,
           sourceKind: rule.kind,
           sourceRefId: row.ref_id,
-          title: (!isIndia && rule.abroadTitle) || row.title,
+          title: row.title,
           description: rule.abroad && (!isIndia || currency !== DEFAULT_CURRENCY) ? rule.abroad(currency) : rule.description,
           priority: rule.priority,
           dueInDays: rule.dueInDays,

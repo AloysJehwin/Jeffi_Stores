@@ -1,12 +1,15 @@
 import { useTranslations } from 'next-intl'
 import { LoadingKpis, LoadingSection, Sk } from '@/components/admin/kit/skeleton'
 
+/** The overview's tiles; cash on delivery is India's only. */
+export const packingKpis = (india: boolean) => (['toPack', 'onHold', 'packed', 'awaitingPickup', 'handedOver', 'cod'] as const).filter(k => india || k !== 'cod')
+
 /** The packing overview body while its data loads. */
-export default function PackingOverviewSkeleton() {
+export default function PackingOverviewSkeleton({ india = true }: { india?: boolean }) {
   const t = useTranslations('admin.packing')
   return (
     <div className="space-y-3">
-      <LoadingKpis labels={(['toPack', 'onHold', 'packed', 'awaitingPickup', 'handedOver', 'cod'] as const).map(k => t(`overview.kpi.${k}`))} />
+      <LoadingKpis labels={packingKpis(india).map(k => t(`overview.kpi.${k}`))} />
       <div className="grid gap-4 lg:grid-cols-2">
         <LoadingSection title={t('overview.waiting')} lines={4} />
         <LoadingSection title={t('overview.held')} lines={4} />
