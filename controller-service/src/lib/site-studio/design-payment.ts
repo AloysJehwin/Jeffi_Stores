@@ -2,8 +2,7 @@ import 'server-only'
 import crypto from 'crypto'
 import { getCentralRazorpay } from '@/lib/payments/razorpay'
 import { centralRazorpay } from '@/lib/integrations/central'
-import { createPlatformOrder } from '@controller/lib/payments/platform-order'
-import { topupAmounts } from '@/lib/billing/topup-amounts'
+import { PLATFORM_ORDER_CURRENCY, createPlatformOrder } from '@controller/lib/payments/platform-order'
 import { issuePlatformInvoiceLater } from '@/lib/billing/platform-invoice'
 import { intlBillingEnabled } from '@controller/lib/region/intl-billing'
 import { ownerDraftRegion } from '@controller/lib/region/draft-region'
@@ -12,9 +11,10 @@ import { addDesignOrder, getStudioSession, getStudioSessionById, markDesignPaid,
 import { startSavedDesign } from './setup'
 
 // A store's site design is paid for in the wizard's Your site step (2026-12-25): the AI's design or a ready-made theme,
-// at half its worth as a gift to new stores, GST on top in India. The browser's callback confirms the payment and the
-// platform webhook is the fallback; either starts the AI's build at once. The tax invoice waits for the store (the
-// wizard has no tenant yet): submission issues it, one per payment (platform_invoices kind site_design).
+// at half its regular price (DESIGN_PRICES) for new stores, GST included as in the plan's price. The browser's callback
+// confirms the payment, the platform webhook and a look back on the studio's next load are the fallbacks; each starts
+// the AI's build at once. The tax invoice waits for the store (the wizard has no tenant yet): submission issues it, one
+// per payment (platform_invoices kind site_design).
 
 /** India pays in rupees with GST, abroad by card; 'ask' while international billing is off (built after approval). */
 export type DesignPay = 'india' | 'card' | 'ask'
@@ -24,6 +24,7 @@ export interface DesignQuoteLine {
   priceInr: number
   /** A theme paid for first counts toward the AI's design. */
   creditInr: number
+  /** What is charged, and the GST inside it (India; an export carries none). */
   gstInr: number
   totalInr: number
 }
@@ -44,12 +45,20 @@ export async function designPay(ownerId: string): Promise<DesignPay> {
 const paidFor = (s: StudioSession | null, kind: DesignKind) =>
   (s?.design_payments ?? []).filter(p => p.paidAt && p.kind === kind).reduce((n, p) => n + Number(p.inr || 0), 0)
 
+const r2 = (n: number) => Math.round(n * 100) / 100
+
 function line(kind: DesignKind, india: boolean, s: StudioSession | null): DesignQuoteLine {
   const { listInr, priceInr } = DESIGN_PRICES[kind]
   const creditInr = kind === 'ai' ? Math.min(priceInr, paidFor(s, 'theme')) : 0
-  const a = topupAmounts(priceInr - creditInr, india)
-  return { listInr, priceInr, creditInr, gstInr: a.gst, totalInr: a.total }
+  const totalInr = priceInr - creditInr
+  // 18% GST inside the price, as in the plan's invoice.
+  return { listInr, priceInr, creditInr, gstInr: india ? r2((totalInr * 18) / 118) : 0, totalInr }
 }
+
+const OPEN_MS = 24 * 3600_000
+/** The newest order still open for this design at this price (the last day's). */
+const openOrder = (s: StudioSession, kind: DesignKind, inr: number) =>
+  [...(s.design_payments ?? [])].reverse().find(p => !p.payment && p.kind === kind && p.inr === inr && Date.now() - Date.parse(p.at) < OPEN_MS)
 
 export async function designQuote(ownerId: string, s: StudioSession | null): Promise<DesignQuote> {
   const pay = await designPay(ownerId)
@@ -78,16 +87,44 @@ export async function createDesignOrder(
   const pay = await designPay(ownerId)
   if (pay === 'ask') return no('Online payment from your country is not open yet.', 409, 'pay_offline')
   const q = line(kind, pay === 'india', s)
-  const inr = q.priceInr - q.creditInr
-  const notes: Record<string, string> = { purpose: 'site_design', owner_id: ownerId, session_id: s.id, kind, price_inr: String(inr), gst_inr: String(q.gstInr) }
+  const amount = Math.round(q.totalInr * 100)
+  const keyId = async () => (await centralRazorpay())?.key_id
+  // A second click or tab pays the order already open: Razorpay takes one payment an order.
+  const open = openOrder(s, kind, q.totalInr)
+  if (open) {
+    if (await settleIfPaid(s.id, open.order)) return no('Already paid for.', 409, 'paid')
+    return { ok: true, orderId: open.order, amount, currency: PLATFORM_ORDER_CURRENCY, keyId: await keyId() }
+  }
+  const notes: Record<string, string> = { purpose: 'site_design', owner_id: ownerId, session_id: s.id, kind, price_inr: String(q.totalInr), gst_inr: String(q.gstInr) }
   if (theme) notes.theme = theme
   const order = await createPlatformOrder({
-    amount: Math.round(q.totalInr * 100),
+    amount,
     receipt: `sdes-${s.id.slice(0, 8)}-${Date.now().toString(36)}`.slice(0, 40),
     notes,
   })
-  await addDesignOrder(s.id, { order: order.id, kind, ...(theme ? { theme } : {}), inr, gst: q.gstInr, at: new Date().toISOString() })
-  return { ok: true, orderId: order.id, amount: Number(order.amount), currency: String(order.currency), keyId: (await centralRazorpay())?.key_id }
+  await addDesignOrder(s.id, { order: order.id, kind, ...(theme ? { theme } : {}), inr: q.totalInr, gst: q.gstInr, at: new Date().toISOString() })
+  return { ok: true, orderId: order.id, amount: Number(order.amount), currency: String(order.currency), keyId: await keyId() }
+}
+
+/** Settles an order Razorpay already holds a captured payment for. */
+async function settleIfPaid(sessionId: string, orderId: string): Promise<StudioSession | null> {
+  const rzp = await getCentralRazorpay()
+  const order = await rzp.orders.fetch(orderId).catch(() => null)
+  if (order?.status !== 'paid') return null
+  const payment = (await rzp.orders.fetchPayments(orderId).catch(() => null))?.items?.find(p => p.status === 'captured')
+  return payment?.id ? settleDesignPayment(sessionId, orderId, payment.id) : null
+}
+
+/**
+ * The studio loaded again after a payment the browser never confirmed (the tab closed): an open order Razorpay holds a
+ * payment for is settled now, so the build starts without waiting for the webhook. The last day's two newest orders.
+ */
+export async function reconcileDesignOrders(s: StudioSession): Promise<StudioSession | null> {
+  if (s.product !== 'store' || designPaid(s) === 'ai') return null
+  const open = (s.design_payments ?? []).filter(p => !p.payment && Date.now() - Date.parse(p.at) < OPEN_MS).slice(-2)
+  let settled: StudioSession | null = null
+  for (const o of open) settled = (await settleIfPaid(s.id, o.order)) ?? settled
+  return settled
 }
 
 const sameHex = (a: string, b: string) => a.length === b.length && crypto.timingSafeEqual(Buffer.from(a), Buffer.from(b))
@@ -139,9 +176,10 @@ export function invoiceDesignPayments(s: StudioSession, tenantId: string): void 
       kind: 'site_design',
       externalRef: p.payment,
       description: p.kind === 'ai' ? 'AI site design' : 'Ready-made site theme',
-      sac: '998314',
+      // As the plan's invoice: the same SAC, GST inside what was paid.
+      sac: '998315',
       amountInr: p.inr,
-      pricesIncludeGst: false,
+      pricesIncludeGst: true,
     })
   }
 }

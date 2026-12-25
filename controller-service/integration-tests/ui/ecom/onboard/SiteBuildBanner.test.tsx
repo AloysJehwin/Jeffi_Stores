@@ -4,7 +4,7 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 const m = vi.hoisted(() => ({ get: vi.fn() }))
 vi.mock('@controller/app/(ecom)/ecom/onboard/_studio/api', () => ({ studioGet: m.get }))
 
-import SiteBuildBanner from '@controller/app/(ecom)/ecom/onboard/_studio/SiteBuildBanner'
+import SiteBuildBanner, { buildBannerHidden } from '@controller/app/(ecom)/ecom/onboard/_studio/SiteBuildBanner'
 
 const plan = { pages: [{ key: 'store:home', label: 'Home', enabled: true }, { key: 'store:lookbook', label: 'Lookbook', enabled: true }] }
 const progress = { page: 'store:lookbook', building: ['store:lookbook'], sections: { 'store:lookbook': { index: 1, total: 4, label: 'Story' } }, done: ['store:home'], failed: [], total: 2, at: '' }
@@ -29,6 +29,14 @@ describe('SiteBuildBanner', () => {
     render(<SiteBuildBanner hidden onOpen={() => {}} />)
     expect(m.get).not.toHaveBeenCalled()
     expect(screen.queryByRole('button')).toBeNull()
+  })
+
+  it('is hidden on Your site and Review, and for a theme or the standard pages', () => {
+    expect(buildBannerHidden('ai', 'bank')).toBe(false)
+    expect(buildBannerHidden('ai', 'site')).toBe(true)
+    expect(buildBannerHidden('ai', 'review')).toBe(true)
+    expect(buildBannerHidden('theme', 'bank')).toBe(true)
+    expect(buildBannerHidden('self', 'bank')).toBe(true)
   })
 
   it('shows nothing when no build is running', async () => {

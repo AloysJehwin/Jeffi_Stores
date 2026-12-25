@@ -252,8 +252,16 @@ describe('a store’s design', () => {
 
   it('is used once finished', async () => {
     m.session.mockResolvedValue(store({ status: 'ready', free_used_at: HOUR_AGO, generated_at: HOUR_AGO }))
-    expect(await json(await go())).toMatchObject({ status: 403, body: { code: 'after_live' } })
+    expect(await json(await go())).toMatchObject({ status: 403, body: { code: 'after_live', error: expect.stringContaining('was free') } })
     expect(m.storeBuild).not.toHaveBeenCalled()
+  })
+
+  it('a paid design once finished is not called free', async () => {
+    m.session.mockResolvedValue(store({ status: 'ready', free_used_at: HOUR_AGO, generated_at: HOUR_AGO, design_paid_at: HOUR_AGO, design_kind: 'ai' }))
+    const { status, body } = await json(await go())
+    expect(status).toBe(403)
+    expect(body.error).toContain('paid AI design')
+    expect(body.error).not.toMatch(/\bfree\b/i)
   })
 })
 

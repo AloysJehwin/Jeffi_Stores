@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
-import { Gift, X } from 'lucide-react'
+import { BadgePercent, Gift, X } from 'lucide-react'
 import { usePlatformMoney } from '@/hooks/usePlatformMoney'
 import { studioGet, type DesignQuote } from './api'
 import { paysHere } from './pay'
@@ -68,7 +68,7 @@ export default function GiftCard({ seen, onSeen }: { seen: boolean; onSeen: () =
         <motion.aside
           role="status"
           aria-live="polite"
-          aria-label={t('studio.gift.heading')}
+          aria-label={half ? t('studio.gift.offerHeading') : t('studio.gift.heading')}
           initial={reduce ? { opacity: 0 } : { opacity: 0, y: 48, scale: 0.86, rotate: -4 }}
           animate={reduce ? { opacity: 1 } : { opacity: 1, y: 0, scale: 1, rotate: 0 }}
           exit={reduce ? { opacity: 0 } : { opacity: 0, y: 24, scale: 0.94 }}
@@ -91,7 +91,7 @@ export default function GiftCard({ seen, onSeen }: { seen: boolean; onSeen: () =
                   animate={reduce ? undefined : { rotate: [0, -12, 10, -6, 0], scale: [1, 1.08, 1] }}
                   transition={reduce ? undefined : { delay: 0.35, duration: 0.8, ease: 'easeInOut' }}
                 >
-                  <Gift className="h-6 w-6 org-brown" />
+                  {half ? <BadgePercent className="h-6 w-6 org-brown" /> : <Gift className="h-6 w-6 org-brown" />}
                 </motion.span>
                 {!reduce &&
                   SPARKS.map((s, i) => (
@@ -107,7 +107,7 @@ export default function GiftCard({ seen, onSeen }: { seen: boolean; onSeen: () =
                   ))}
               </div>
               <div className="min-w-0">
-                <div className="org-brown text-[11px] font-bold uppercase tracking-[0.18em]">{t('studio.gift.heading')}</div>
+                <div className="org-brown text-[11px] font-bold uppercase tracking-[0.18em]">{half ? t('studio.gift.offerHeading') : t('studio.gift.heading')}</div>
                 <p className="mt-1 font-display text-lg font-black leading-snug text-foreground">{half ? t('studio.gift.halfTitle') : t('studio.gift.title')}</p>
                 <p className="mt-1.5 text-sm text-foreground-secondary">
                   {half
@@ -148,9 +148,10 @@ export function FreeChip({ free, pay }: { free: 'available' | 'resume' | 'used' 
           : free === 'resume'
             ? t('studio.gift.freeInProgress')
             : t('studio.gift.freeUsed')
+  const Icon = pay ? BadgePercent : Gift
   return (
     <span title={label} className={`inline-flex max-w-full items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ${done ? 'bg-surface-secondary text-foreground-muted' : 'org-peach org-brown'}`}>
-      <Gift className="h-3.5 w-3.5 shrink-0" />
+      <Icon className="h-3.5 w-3.5 shrink-0" />
       <span className="truncate">{label}</span>
     </span>
   )

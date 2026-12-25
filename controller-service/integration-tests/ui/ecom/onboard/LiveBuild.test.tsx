@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { render, screen } from '@testing-library/react'
 
-import { LiveBuildLine, liveBuild, newestPage, pagesInProgress } from '@controller/app/(ecom)/ecom/onboard/_studio/LiveBuild'
+import { LiveBuildLine, liveBuild, newestPage, newlyFinished, pagesInProgress } from '@controller/app/(ecom)/ecom/onboard/_studio/LiveBuild'
 
 const t = (key: string) => key
 const plan = {
@@ -32,6 +32,20 @@ describe('live build', () => {
     const s = session({ progress: { done: ['store:home', 'store:lookbook', 'store:header'], failed: [], total: 3, at: '' } })
     expect(newestPage(s, ['store:lookbook', 'store:header'])).toBe('store:lookbook')
     expect(newestPage(s, ['store:header', 'store:card'])).toBeUndefined()
+  })
+
+  it('a build running elsewhere moves the page list on, and draws the preview again only for a page newly finished', () => {
+    const seen = new Set(['store:home'])
+    const on = (label: string, index: number) => ({ page: 'store:lookbook', building: ['store:lookbook'], sections: { 'store:lookbook': { index, total: 3, label } }, done: ['store:home'], failed: [], total: 3, at: '' })
+    const first = session({ progress: on('Hero', 0) })
+    expect(newlyFinished(seen, first)).toEqual([])
+    expect(liveBuild(first, t)?.page?.section?.label).toBe('Hero')
+    const later = session({ progress: on('Story', 2) })
+    expect(newlyFinished(seen, later)).toEqual([])
+    expect(liveBuild(later, t)?.page?.section?.label).toBe('Story')
+    const finished = session({ pages: { 'store:home': {}, 'store:lookbook': {} }, progress: { done: ['store:home', 'store:lookbook'], failed: [], total: 3, at: '' } })
+    expect(newlyFinished(seen, finished)).toEqual(['store:lookbook'])
+    expect(newlyFinished(seen, finished)).toEqual([])
   })
 
   it('draws the progress line', () => {

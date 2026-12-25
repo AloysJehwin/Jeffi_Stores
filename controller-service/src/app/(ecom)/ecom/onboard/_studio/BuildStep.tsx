@@ -15,7 +15,7 @@ import { StepSlide } from '../fx'
 import { fieldInput, ghostBtn, noteCls, primaryBtn, secondaryBtn } from '../ui'
 import { AI_UNAVAILABLE, isAiDown, isPriceChanged, isWalletLow, StudioError, studioErrorText, studioGet, studioPost, studioStream, studioUrl, WALLET_LOW, type StudioView } from './api'
 import PageAssembling from './PageAssembling'
-import { PROGRESS_FILL, newestPage, pagesInProgress } from './LiveBuild'
+import { PROGRESS_FILL, newestPage, newlyFinished, pagesInProgress } from './LiveBuild'
 import StudioPreview, { DeviceToggle, usePreviewDevice, type PickedSection } from './StudioPreview'
 import VisualStudio from './VisualStudio'
 import ImageField from '../showcase/_builder/ImageField'
@@ -52,9 +52,10 @@ const SERVER_TEXT_KEYS: Record<string, string> = {
   'Choosing sample products': 'choosingProducts',
 }
 // i18n-keys: controller.ecom.studio.server.*
-function serverText(t: (key: any) => string, message: string): string {
+function serverText(t: (key: any) => string, message: string, paid = false): string {
   const key = SERVER_TEXT_KEYS[message]
-  return key ? t(`studio.server.${key}`) : message
+  // A design paid for has no "free" budget.
+  return key ? t(`studio.server.${paid && key === "budgetOut" ? "budgetOutPaid" : key}`) : message
 }
 
 interface ListPage {
@@ -270,6 +271,8 @@ export default function BuildStep({
   const plan = s.plan!
   // A Showcase has one page; each design after the free one is a redesign for `paid.priceInr` from the wallet.
   const showcase = s.product === 'showcase'
+  const paidDesign = !!view.allowance.designPaid
+  const text = (message: string) => serverText(t, message, paidDesign)
   const home = showcase ? SHOWCASE_PAGE_KEY : 'store:home'
   const paid = view.allowance.paid
   // Corrections: a few free a day, then each charged to the AI wallet (the price is sent back so a charge is never a surprise).
@@ -352,7 +355,7 @@ export default function BuildStep({
   const onEvent = useCallback(
     (event: string, data: any) => {
       if (event === 'start') setLive(Object.fromEntries((data.done as string[]).map(k => [k, 'done' as PageState])))
-      else if (event === 'status') setMessage(serverText(t, data.message))
+      else if (event === 'status') setMessage(text(data.message))
       else if (event === 'page') {
         setLive(l => ({ ...l, [data.key]: 'building' }))
         setMessage(t('studio.build.designingPage', { page: pageName(t, data.label) }))
@@ -366,13 +369,13 @@ export default function BuildStep({
         charged(data.chargedInr)
       } else if (event === 'page-failed') {
         setLive(l => ({ ...l, [data.key]: 'failed' }))
-        if (data.error) setMessage(serverText(t, data.error))
+        if (data.error) setMessage(text(data.error))
       } else if (event === 'catalog') setVersion(n => n + 1)
       else if (event === 'done') onView(data as StudioView)
       else if (event === 'error') {
         if (data.code === AI_UNAVAILABLE && onAiDown) onAiDown()
         else if (data.code === WALLET_LOW && onWalletLow) onWalletLow(new StudioError(data.error, 402, data.code, data))
-        else showToast(data.error ? serverText(t, data.error) : t('studio.build.stopped'), 'error')
+        else showToast(data.error ? text(data.error) : t('studio.build.stopped'), 'error')
       }
     },
     [onView, showToast, onAiDown, onWalletLow, charged, t]
@@ -415,9 +418,8 @@ export default function BuildStep({
     const tick = async () => {
       const vs = (await refreshNow.current())?.session
       if (stop) return
-      const fresh = Object.keys(vs?.pages ?? {}).filter(k => !seen.has(k))
+      const fresh = newlyFinished(seen, vs)
       if (fresh.length) {
-        fresh.forEach(k => seen.add(k))
         setVersion(n => n + 1)
         const latest = newestPage(vs, fresh)
         if (latest && follow.current) setCurrent(latest)
@@ -493,7 +495,7 @@ export default function BuildStep({
       await studioStream('regenerate-page', { page: current, ...(paid ? { expect: 'paid', priceInr: paid.priceInr } : charge ? { priceInr: fixInr } : {}) }, (event, data) => {
         if (event === 'progress' && data.type === 'section') setMessage(t('studio.build.writing', { section: data.label, index: data.index + 1, total: data.total }))
         else if (event === 'page-done') charged(data.chargedInr)
-        else if (event === 'page-failed') showToast(data.error ? serverText(t, data.error) : t('studio.build.againFailed'), 'error')
+        else if (event === 'page-failed') showToast(data.error ? text(data.error) : t('studio.build.againFailed'), 'error')
         else if (event === 'error') onEvent(event, data)
         else if (event === 'done') onView(data as StudioView)
       })
@@ -525,7 +527,7 @@ export default function BuildStep({
             if (!CHROME.has(key)) setCurrent(key)
           } else if (event === 'page-failed') {
             setLive(l => ({ ...l, [key]: 'failed' }))
-            showToast(data.error ? serverText(t, data.error) : t('studio.build.thisTimeFailed'), 'error')
+            showToast(data.error ? text(data.error) : t('studio.build.thisTimeFailed'), 'error')
           } else if (event === 'done') onView(data as StudioView)
         })
       } catch (e) {
@@ -686,7 +688,7 @@ export default function BuildStep({
   const followNote = followPage
     ? t('studio.build.designingPage', { page: followPage.label })
     : following && s.progress?.message && SERVER_TEXT_KEYS[s.progress.message]
-      ? serverText(t, s.progress.message)
+      ? text(s.progress.message)
       : null
   const overlay = working ? (
     <span className="inline-flex max-w-full items-center gap-2 rounded-full bg-surface-elevated px-4 py-2 text-sm font-medium text-foreground shadow">
@@ -744,7 +746,7 @@ export default function BuildStep({
               ? pageSec
                 ? t('studio.build.progressLine', { message: message ?? followNote ?? t('studio.build.working'), section: pageSec.label, index: pageSec.index + 1, total: pageSec.total })
                 : message ?? followNote ?? t('studio.build.working')
-              : s.status === 'ready' ? freeNote : serverText(t, s.error ?? '')}
+              : s.status === 'ready' ? freeNote : text(s.error ?? '')}
           </div>
         </div>
         <DeviceToggle value={device} onChange={setDevice} />
@@ -770,7 +772,7 @@ export default function BuildStep({
         <div className={`${noteCls} mb-4 flex flex-wrap items-center justify-between gap-3 org-peach`} role="status">
           <span className="min-w-0 break-words org-brown">
             {resumable
-              ? serverText(t, s.error ?? t('studio.build.resumeNote'))
+              ? text(s.error ?? t('studio.build.resumeNote'))
               : retryable.length
                 ? failedPages.length === 1
                   ? t('studio.build.oneFailed', { page: failedPages[0].label })
@@ -1018,7 +1020,7 @@ export default function BuildStep({
 
       {!showcase && !building && !streaming && s.status !== 'ready' && s.status !== 'failed' && !built && view.allowance.free === 'used' && (
         <p className={`${noteCls} mt-4 org-chrome text-foreground-secondary`}>
-          {t('studio.freeUsed')}
+          {paidDesign ? t('studio.paidUsed') : t('studio.freeUsed')}
         </p>
       )}
       {s.status === 'ready' && !showcase && (

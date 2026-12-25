@@ -19,7 +19,7 @@ beforeEach(() => {
   vi.clearAllMocks()
   m.owner.mockResolvedValue({ id: 'o-1' })
   m.session.mockResolvedValue(SESSION)
-  m.order.mockResolvedValue({ ok: true, orderId: 'order_1', amount: 118000, currency: 'INR', keyId: 'rzp_test' })
+  m.order.mockResolvedValue({ ok: true, orderId: 'order_1', amount: 100000, currency: 'INR', keyId: 'rzp_test' })
   m.confirm.mockResolvedValue({ ok: true, session: { ...SESSION, status: 'building' } })
 })
 
@@ -35,7 +35,7 @@ describe('POST /api/ecom/onboard/studio/pay', () => {
 
   it('makes the order for the design asked for, with a theme’s id only for a theme', async () => {
     const res = await post({ action: 'order', kind: 'ai', theme: 'minimalist.ocean' })
-    expect(await res.json()).toEqual({ orderId: 'order_1', amount: 118000, currency: 'INR', keyId: 'rzp_test' })
+    expect(await res.json()).toEqual({ orderId: 'order_1', amount: 100000, currency: 'INR', keyId: 'rzp_test' })
     expect(m.order).toHaveBeenCalledWith('o-1', SESSION, 'ai', undefined)
     await post({ action: 'order', kind: 'theme', theme: 'minimalist.ocean' })
     expect(m.order).toHaveBeenLastCalledWith('o-1', SESSION, 'theme', 'minimalist.ocean')

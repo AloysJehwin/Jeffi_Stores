@@ -45,6 +45,14 @@ export function newestPage(s: Pick<SessionView, 'plan' | 'progress'> | null | un
   return [...(s?.progress?.done ?? [])].reverse().find(ok) ?? fresh.find(ok)
 }
 
+/** Following a build from elsewhere: the pages finished since the last look, now marked seen. Only these draw the preview
+ *  again; a look that finds none leaves it as it is, while the page list follows the session. */
+export function newlyFinished(seen: Set<string>, s: Pick<SessionView, 'pages'> | null | undefined): string[] {
+  const fresh = Object.keys(s?.pages ?? {}).filter(k => !seen.has(k))
+  fresh.forEach(k => seen.add(k))
+  return fresh
+}
+
 /** "Designing About · Hero (2 of 6)": the page being designed and the section it is on. */
 export function designingText(live: LiveBuild, t: (key: any, values?: any) => string): string | null {
   if (!live.page) return null

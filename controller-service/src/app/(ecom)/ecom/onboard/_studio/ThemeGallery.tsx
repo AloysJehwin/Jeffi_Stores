@@ -251,8 +251,13 @@ export default function ThemeGallery({
         if (!paid) return
         onView(paid)
       } catch (e) {
-        showToast(e instanceof StudioError ? studioErrorText(t, e.message) : t('studio.pay.checkoutFailed'), 'error')
-        return
+        // Paid already (another tab): the studio again, and the theme is applied.
+        const done = e instanceof StudioError && e.code === 'paid' ? await studioGet().catch(() => null) : null
+        if (!done) {
+          showToast(e instanceof StudioError ? studioErrorText(t, e.message) : t('studio.pay.checkoutFailed'), 'error')
+          return
+        }
+        onView(done)
       } finally {
         setBusy(null)
       }
@@ -294,7 +299,7 @@ export default function ThemeGallery({
             {!store
               ? t('studio.themes.introShowcase')
               : unpaid && price
-                ? `${t('studio.themes.introStoreBase')} ${t('studio.site.giftPrice', { list: inr(price.listInr), price: inr(price.priceInr) })}`
+                ? `${t('studio.themes.introStoreBase')} ${t('studio.site.offerPrice', { list: inr(price.listInr), price: inr(price.priceInr) })}`
                 : view?.allowance.designPaid || s?.free_used_at
                   ? t('studio.themes.introStoreBase')
                   : t('studio.themes.introStore')}

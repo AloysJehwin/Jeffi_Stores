@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { aiUnavailable, fail, readJson, sseResponse, studioOf, studioView } from '@controller/lib/site-studio/http'
 import { buildRunning, claimBuild } from '@controller/lib/site-studio/sessions'
-import { AFTER_LIVE, AFTER_PAYMENT, PAY_FIRST, allowanceOf } from '@controller/lib/site-studio/allowance'
+import { AFTER_LIVE, AFTER_LIVE_PAID, AFTER_PAYMENT, PAY_FIRST, allowanceOf } from '@controller/lib/site-studio/allowance'
 import { reload, runStudioBuild } from '@controller/lib/site-studio/build'
 import { showcaseGenerate } from '@controller/lib/showcase-builder/generate'
 import { themeOfDirection } from '@/lib/site/themes/catalog'
@@ -27,13 +27,14 @@ export async function POST(request: NextRequest) {
   const allowance = allowanceOf(session)
   if (allowance.afterPayment) return fail(AFTER_PAYMENT, 403, { code: 'after_payment' })
   if (allowance.payFirst) return fail(PAY_FIRST, 402, { code: 'pay_first' })
-  if (allowance.free === 'used') return fail(AFTER_LIVE, 403, { code: 'after_live' })
+  const afterLive = allowance.designPaid === 'ai' ? AFTER_LIVE_PAID : AFTER_LIVE
+  if (allowance.free === 'used') return fail(afterLive, 403, { code: 'after_live' })
   const down = await aiUnavailable()
   if (down) return down
   const claimed = await claimBuild(session.id)
   if (!claimed) {
     if (buildRunning(session)) return fail('Your site is already being built.', 409, { code: 'running' })
-    return fail(AFTER_LIVE, 403, { code: 'after_live' })
+    return fail(afterLive, 403, { code: 'after_live' })
   }
   return sseResponse(async send => {
     await runStudioBuild(claimed, send)

@@ -260,18 +260,18 @@ export default function SiteStudio({
   }
 
   // Until the studio has loaded the price is unknown: the choices say what they are, without it.
-  const gift = (line: { listInr: number; priceInr: number }) => t('studio.site.giftPrice', { list: inr(line.listInr), price: inr(line.priceInr) })
+  const offer = (line: { listInr: number; priceInr: number }) => t('studio.site.offerPrice', { list: inr(line.listInr), price: inr(line.priceInr) })
   const themeDesc = !view
     ? t('studio.site.optionThemeBase')
     : themeUnpaid(view) && quote
-      ? `${t('studio.site.optionThemeBase')} ${gift(quote.theme)}`
+      ? `${t('studio.site.optionThemeBase')} ${offer(quote.theme)}`
       : view.allowance.designPaid || s?.free_used_at
         ? t('studio.site.optionThemeBase')
         : t('studio.site.optionThemeDesc')
   const aiDesc = !view || view.allowance.designPaid === 'ai'
     ? t('studio.site.optionAiBase')
     : payHere && quote
-      ? `${t('studio.site.optionAiBase')} ${gift(quote.ai)}`
+      ? `${t('studio.site.optionAiBase')} ${offer(quote.ai)}`
       : t('studio.site.optionAiDesc')
 
   const at = PHASES.indexOf(phase)
@@ -309,14 +309,17 @@ export default function SiteStudio({
             description: offline ? t('studio.site.optionAiOffline') : aiDesc,
             disabled: offline,
           },
-          { value: 'self', label: t('studio.site.optionSelf'), description: t('studio.site.optionSelfDesc') },
+          // Paying here, Site Builder's own generation is not offered as free beside it.
+          { value: 'self', label: t('studio.site.optionSelf'), description: payHere ? t('studio.site.optionSelfDescBase') : t('studio.site.optionSelfDesc') },
         ]}
       />
       {offline && (
         <div role="status" className={`${noteCls} org-peach flex flex-col gap-3 sm:flex-row sm:items-center`}>
           <CloudOff className="h-5 w-5 shrink-0 org-brown" aria-hidden />
           <p className="min-w-0 flex-1 text-foreground">
-            {themesOffered ? t.rich('studio.site.offlineWithThemes', { b: strong }) : t.rich('studio.site.offlineNoThemes', { b: strong })}
+            {themesOffered
+              ? t.rich(payHere ? 'studio.site.offlineWithThemesBase' : 'studio.site.offlineWithThemes', { b: strong })
+              : t.rich(payHere ? 'studio.site.offlineNoThemesBase' : 'studio.site.offlineNoThemes', { b: strong })}
           </p>
           <button type="button" onClick={checkAgain} disabled={checking} className={`${secondaryBtn} max-sm:w-full`}>
             {checking ? <Loader2 className="h-4 w-4 animate-spin" /> : <RotateCcw className="h-4 w-4" />} {t('studio.site.checkAgain')}
@@ -483,6 +486,7 @@ export default function SiteStudio({
                     footer={
                       <BuildButton
                         free={view.allowance.free}
+                        paid={view.allowance.designPaid === 'ai'}
                         chosen={!!s.direction}
                         built={locked}
                         waits={waits}
@@ -544,7 +548,7 @@ export default function SiteStudio({
   )
 }
 
-function BuildButton({ free, chosen, built, waits, pay, onBuild }: { free: 'available' | 'resume' | 'used'; chosen: boolean; built: boolean; waits: boolean; pay: boolean; onBuild: () => void }) {
+function BuildButton({ free, paid, chosen, built, waits, pay, onBuild }: { free: 'available' | 'resume' | 'used'; paid: boolean; chosen: boolean; built: boolean; waits: boolean; pay: boolean; onBuild: () => void }) {
   const t = useTranslations('controller.ecom')
   if (built)
     return (
@@ -553,7 +557,7 @@ function BuildButton({ free, chosen, built, waits, pay, onBuild }: { free: 'avai
       </button>
     )
   if (free === 'used')
-    return <p className="max-w-sm text-end text-xs text-foreground-muted">{t('studio.freeUsed')}</p>
+    return <p className="max-w-sm text-end text-xs text-foreground-muted">{paid ? t('studio.paidUsed') : t('studio.freeUsed')}</p>
   return (
     <button type="button" onClick={onBuild} disabled={!chosen} className={primaryBtn} title={chosen ? undefined : t('studio.site.pickFirst')}>
       {waits ? <Check className="h-4 w-4" /> : <Sparkles className="h-4 w-4" />}

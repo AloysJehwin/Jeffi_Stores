@@ -2,8 +2,8 @@ import { SHOWCASE_REDESIGN_PRICE_INR } from '@/lib/showcase/types'
 import type { StudioProduct, StudioSession } from './sessions'
 
 // What the platform pays for in the studio (AI_SITE_STUDIO_PLAN.md §1): one full-site generation per owner, up
-// to SITE_STUDIO_BUDGET_INR of AI spend across all its requests (a store's is paid for in Your site, at a gift price,
-// and built at once: ./design-payment.ts; owners told before that it was free have it built once their plan is paid:
+// to SITE_STUDIO_BUDGET_INR of AI spend across all its requests (a store's is paid for in Your site, at half its regular
+// price, and built at once: ./design-payment.ts; owners told before that it was free have it built once their plan is paid:
 // ./setup.ts), design help capped per day, and one free correction
 // a week once the site is built, then each charged to the AI wallet (./corrections.ts). That is the store's free full
 // generation once installed; another waits until the store is live (Site Builder's "Build my whole site with AI",
@@ -35,17 +35,21 @@ export const AFTER_LIVE = 'Your first full generation was free. Another is avail
 
 export const AFTER_PAYMENT = 'Your design is saved. Once your plan is paid, the AI builds it, free.'
 
+/** AFTER_LIVE for a store whose design was paid for. */
+export const AFTER_LIVE_PAID = 'Your paid AI design has been used. Another full generation is available from Site Builder after your store is live, charged to your AI wallet.'
+
 export const PAY_FIRST = 'Pay for your site design first: the AI starts building it as soon as you do.'
 
 export type DesignKind = 'ai' | 'theme'
 export interface DesignPrice {
   /** What it is worth. */
   listInr: number
-  /** What the owner pays, before GST (India adds 18%: ./design-payment.ts). */
+  /** What the owner pays, GST included in India, as in the plan's price (./design-payment.ts). */
   priceInr: number
 }
-/** A store's site design, paid for in Your site (2026-12-25): half its worth, as a gift to new stores. The AI's design
- *  costs ₹550–850 of AI; a ready-made theme uses none and is priced as a finished site. */
+/** A store's site design, paid for in Your site (2026-12-25): half its regular price, an offer to new stores. The AI's
+ *  design costs ₹550–850 of AI; a ready-made theme uses none and is priced as a finished site. Both pairs are the
+ *  founder's to confirm. */
 export const DESIGN_PRICES: Record<DesignKind, DesignPrice> = {
   ai: { listInr: 2000, priceInr: 1000 },
   theme: { listInr: 1000, priceInr: 500 },

@@ -26,7 +26,7 @@ import { merchantAgreementSlug } from '@/lib/legals/merchant-agreement'
 import ContactFields from '../_domains/ContactFields'
 import ReviewSitePreview from './_studio/ReviewSitePreview'
 import SiteStudio, { studioSummary, type SiteMode, type StudioSummary } from './_studio/SiteStudio'
-import SiteBuildBanner from './_studio/SiteBuildBanner'
+import SiteBuildBanner, { buildBannerHidden } from './_studio/SiteBuildBanner'
 import type { StudioView } from './_studio/api'
 import GiftCard, { FreeChip } from './_studio/GiftCard'
 import StoreStep, { type DomainPick } from './StoreStep'
@@ -925,7 +925,7 @@ export default function OnboardWizard({
       <div className="w-full min-w-0">
         <GiftCard seen={giftSeen} onSeen={onGiftSeen} />
         {/* Your site and Review show the build themselves. */}
-        {siteMode === 'ai' && <SiteBuildBanner hidden={key === 'site' || key === 'review'} onOpen={() => void goTo(stepIndex('site'))} onView={onStudioView} />}
+        <SiteBuildBanner hidden={buildBannerHidden(siteMode, key)} onOpen={() => void goTo(stepIndex('site'))} onView={onStudioView} />
         <StepSlide index={step}>
         <PageHeader
           eyebrow={t('onboard.wizard.stepOf', { step: step + 1, total: STEPS.length })}

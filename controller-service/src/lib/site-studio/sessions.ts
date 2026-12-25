@@ -18,7 +18,7 @@ export interface DesignPayment {
   order: string
   kind: 'ai' | 'theme'
   theme?: string
-  /** Before GST, and the GST on top (India only). */
+  /** What is paid, GST included, and the GST in it (India only). */
   inr: number
   gst: number
   at: string

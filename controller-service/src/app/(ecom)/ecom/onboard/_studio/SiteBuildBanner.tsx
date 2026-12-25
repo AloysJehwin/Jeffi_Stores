@@ -12,6 +12,9 @@ import { LiveBuildLine, liveBuild } from './LiveBuild'
 
 const POLL_MS = 5000
 
+/** Hidden for a theme or our standard pages, and on Your site and Review, which draw the build themselves. */
+export const buildBannerHidden = (mode: string, step: string) => mode !== 'ai' || step === 'site' || step === 'review'
+
 export default function SiteBuildBanner({
   hidden = false,
   onOpen,
