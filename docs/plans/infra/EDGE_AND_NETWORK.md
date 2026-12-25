@@ -127,6 +127,8 @@ If it is `10.42.x.x`:
 k3s enforces them with its built-in kube-router controller (`core.sh` does not pass `--disable-network-policy`).
 Not verified on the live cluster. Kubelet probes from the pod's own node are always let through.
 Egress is open everywhere: DNS, the internet and calls out are unchanged.
+A new pod is admitted only a few seconds after it starts, and until then its connections hang. A one-off job
+therefore waits for what it calls (the tenant fan-out, the backup) or retries (`deploy/k8s-cron.mjs`).
 
 **This is the riskiest part to release.** Before, any pod in `jeffi` or `kube-system` reached every `jeffi` pod on
 every port; now only the paths below work. The matrix comes from the manifests and the code, not from observed
