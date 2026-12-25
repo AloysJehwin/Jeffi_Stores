@@ -120,6 +120,8 @@ The founder decided on 2026-12-02 to generalise the schema before it ships
     - starts runs for new contacts on the lists of active `trigger.list` workflows;
     - re-advances runs stuck `running` with a lapsed lease;
     - is bounded (200 runs a tick).
+  - `failTimedOutRuns(now)`, another cron step, fails runs past their workflow's `runTimeoutMinutes` and cancels the agent
+    jobs they wait on. While a call with that person is on, the run is left until it has ended.
   - `startEventTriggeredRuns(now)` is called from the outreach-triggers cron. For each active `trigger.event` workflow
     it reuses `findTriggerCandidates`. The `source_ref` is `<event>:<entity id>`, so the same order never starts twice.
 - **The gate for channel nodes:**

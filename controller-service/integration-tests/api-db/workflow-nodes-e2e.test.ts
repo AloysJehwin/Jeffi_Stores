@@ -471,15 +471,20 @@ describe.skipIf(!API_DB_ENABLED)('workflow nodes end to end (real DB, real engin
       expect(await jobStatus([jobId])).toEqual(['cancelled'])
     }, 60_000)
 
-    it('a run past its time limit closes the job of the call it waits for', async () => {
+    it('a run past its time limit waits for a call that is on, then closes the job of the call it waits for', async () => {
       const phone = nextPhone()
-      await leadContact(phone)
+      const c = await leadContact(phone)
       const wf = await publish('call past its time limit', graphOf('phone_call', { operation: 'place', to: '{{input.phone}}', skillId: agents.a }))
       const { runId } = await startTest(wf.id, phone)
       const jobId = (await runOf(runId)).context.nodes.n.jobId as string
       expect(await jobStatus([jobId])).toEqual(['active'])
       const { getJobById, isStepJob } = await import('@controller/lib/outreach/agent/jobs')
       expect(await isStepJob((await getJobById(jobId))!, null)).toBe(true)
+      await runsOutOfTime(runId)
+      expect((await runOf(runId)).status).toBe('waiting')
+      expect(await jobStatus([jobId])).toEqual(['active'])
+      // Over, and its end never reached the run.
+      await q(`UPDATE outreach_calls SET ended_at = now() WHERE contact_id = $1`, [c.id])
       await runsOutOfTime(runId)
       expect(await runOf(runId)).toMatchObject({ status: 'failed', error: 'run_timeout' })
       expect(await jobStatus([jobId])).toEqual(['cancelled'])
