@@ -6,6 +6,7 @@ import { addLine, removeLine } from '@controller/lib/billing/subscription'
 import { showcaseWalletTenant } from '@controller/lib/showcase/billing'
 import { multilingualState } from '@controller/lib/ecom/multilingual-state'
 import { controllerApi } from '@/lib/i18n/api-text'
+import { billingFailure } from '@controller/lib/billing/failure'
 
 export const dynamic = 'force-dynamic'
 
@@ -48,9 +49,8 @@ export async function POST(request: NextRequest, { params }: Params) {
     } else {
       await removeLine(tenantId, { kind: 'showcase_multilingual', ref: site.id }, payer)
     }
-  } catch (e: any) {
-    console.error('[billing:showcase-multilingual]', e?.message || e)
-    return NextResponse.json({ error: await controllerApi('couldNotUpdateYourSubscriptionPleaseTry') }, { status: 502 })
+  } catch (e) {
+    return billingFailure(e, '[billing:showcase-multilingual]')
   }
   return NextResponse.json({ ...(await multilingualState(site)), ...(checkoutUrl ? { checkoutUrl } : {}) })
 }

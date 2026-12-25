@@ -34,6 +34,7 @@ vi.mock('@/lib/tenant-registry', () => ({
 
 vi.mock('@controller/lib/kyb/gate', () => ({ kybGate: vi.fn().mockResolvedValue({ ok: true }) }))
 vi.mock('@controller/lib/region/tenant-region', () => ({ readTenantRegion: vi.fn() }))
+vi.mock('@controller/lib/region/intl-billing', () => ({ intlBillingEnabled: vi.fn() }))
 
 vi.mock('@controller/lib/billing/subscription', () => ({
   startStoreSubscription: vi.fn(),
@@ -110,6 +111,7 @@ import {
 import { sendKycApprovedEmail } from '@/lib/shared/ecom-emails'
 import { startStore } from '@controller/lib/provisioning/start-store'
 import { kybGate } from '@controller/lib/kyb/gate'
+import { intlBillingEnabled } from '@controller/lib/region/intl-billing'
 import { readTenantRegion } from '@controller/lib/region/tenant-region'
 import { INDIA_REGION, defaultsForCountry } from '@/lib/region/store-region'
 
@@ -573,7 +575,7 @@ describe('POST /api/admin/ecom/kyc/[tenantId]/approve', () => {
   })
 })
 
-// Outside India: payouts are manual, so no Razorpay Route account, and payment starts Optional until W28 (D5).
+// Outside India: payouts are manual, so no Razorpay Route account, and payment starts Optional.
 describe('POST /api/admin/ecom/kyc/[tenantId]/approve — a store outside India', () => {
   const GERMANY = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
 
@@ -596,7 +598,18 @@ describe('POST /api/admin/ecom/kyc/[tenantId]/approve — a store outside India'
     expect(startStoreSubscription).not.toHaveBeenCalled()
   })
 
-  it('still bills when the administrator chooses Mandatory, without a Route account', async () => {
+  it('refuses Mandatory while cards from abroad are off, before anything is written', async () => {
+    vi.mocked(intlBillingEnabled).mockResolvedValue(false)
+    const res = await POST(postReq({ paymentRequired: true }), params)
+    expect(res.status).toBe(409)
+    expect((await res.json()).error).toContain('Approve it with payment optional')
+    expect(approveKyc).not.toHaveBeenCalled()
+    expect(setPaymentRequired).not.toHaveBeenCalled()
+    expect(startStoreSubscription).not.toHaveBeenCalled()
+  })
+
+  it('bills by card when the administrator chooses Mandatory and cards from abroad are on, without a Route account', async () => {
+    vi.mocked(intlBillingEnabled).mockResolvedValue(true)
     const res = await POST(postReq({ paymentRequired: true }), params)
     expect(res.status).toBe(200)
     expect(setPaymentRequired).toHaveBeenCalledWith(TENANT_ID, true)

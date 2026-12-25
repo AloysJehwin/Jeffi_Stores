@@ -1,8 +1,8 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { Sparkles } from 'lucide-react'
 import { useToast } from '@/contexts/ToastContext'
 import { trackSubscriptionCheckout, type PlanInfo } from '@controller/lib/client/ecom-analytics'
@@ -10,7 +10,9 @@ import PageHeader from '../dashboard/_components/PageHeader'
 import { Card } from '../dashboard/_components/Card'
 import { Zari } from '../_ui/motion'
 import { Badge, primaryBtn } from './ui'
-import { PaymentSections, otherDisplayConfig, upiAutopayDisplayConfig, type PaymentChoice } from '@/components/payments'
+import { PaymentSections, cardDisplayConfig, otherDisplayConfig, upiAutopayDisplayConfig, type PaymentChoice } from '@/components/payments'
+import { fmtWhole } from '../dashboard/_components/finance'
+import { usdText } from '@controller/lib/ecom/usd'
 
 interface Props {
   subscriptionId: string
@@ -24,6 +26,8 @@ interface Props {
   razorpayKeyId: string
   /** Offer UPI Autopay as its own section (platform UPI flag). */
   upiAutopay?: boolean
+  /** A store outside India pays by card only: what each charge comes to, and rupees to the dollar for the figure beside it. */
+  abroad?: { amountInr: number; yearly: boolean; usdRate: number | null } | null
   /** The look of the AI design saved in the wizard: it is built once this is paid. */
   savedLook?: string | null
 }
@@ -39,10 +43,12 @@ export default function PaymentTrigger({
   plan,
   razorpayKeyId,
   upiAutopay = false,
+  abroad = null,
   savedLook = null,
 }: Props) {
   const router = useRouter()
   const t = useTranslations('controller.ecom')
+  const locale = useLocale()
   const { showToast } = useToast()
   const [busy, setBusy] = useState(false)
   const [scriptLoaded, setScriptLoaded] = useState(false)
@@ -84,7 +90,7 @@ export default function PaymentTrigger({
       // Razorpay takes a literal: this is --org-burgundy.
       theme: { color: '#7b1e3a' },
       // UPI section = Razorpay UPI Autopay only; Other = everything but UPI.
-      ...(upiAutopay && { config: method === 'upi' ? upiAutopayDisplayConfig() : otherDisplayConfig() }),
+      ...(abroad ? { config: cardDisplayConfig() } : upiAutopay && { config: method === 'upi' ? upiAutopayDisplayConfig() : otherDisplayConfig() }),
       callback_url: `${window.location.origin}/onboard/success?tenant=${slug}`,
       modal: {
         ondismiss: () => {
@@ -101,6 +107,9 @@ export default function PaymentTrigger({
     rzp.open()
     trackSubscriptionCheckout(plan)
   }
+
+  const charge = abroad ? t(abroad.yearly ? 'billing.priceYr' : 'billing.priceMo', { amount: fmtWhole(abroad.amountInr) }) : ''
+  const strong = (chunks: ReactNode) => <strong className="text-foreground">{chunks}</strong>
 
   return (
     <>
@@ -120,7 +129,14 @@ export default function PaymentTrigger({
             <span className="min-w-0 break-words">{t('onboard.payment.design', { style: savedLook })}</span>
           </p>
         )}
-        {upiAutopay && (
+        {abroad && (
+          <p className="mt-3 text-sm text-foreground-secondary break-words">
+            {abroad.usdRate
+              ? t.rich('wallet.breakdownUsd', { total: charge, usd: usdText(abroad.amountInr, abroad.usdRate, locale), strong })
+              : t.rich('wallet.breakdownAbroad', { total: charge, strong })}
+          </p>
+        )}
+        {upiAutopay && !abroad && (
           <div className="mt-5 max-w-md">
             <PaymentSections compact mode="autopay" amountInr={plan.monthlyPrice ? Number(plan.monthlyPrice) : null} upi razorpay value={method} onChange={setMethod} />
           </div>

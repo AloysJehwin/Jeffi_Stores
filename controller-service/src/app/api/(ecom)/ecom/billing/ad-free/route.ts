@@ -5,6 +5,7 @@ import { adFreeState } from '@controller/lib/ecom/ad-free-state'
 import { clearRequestedAddon } from '@/lib/billing/requested-addons'
 import { addLine, removeLine } from '@controller/lib/billing/subscription'
 import { controllerApi } from '@/lib/i18n/api-text'
+import { billingFailure } from '@controller/lib/billing/failure'
 
 export const dynamic = 'force-dynamic'
 
@@ -38,9 +39,8 @@ export async function POST(request: NextRequest) {
     } else {
       await clearRequestedAddon(tenant.id, 'ad_free')
     }
-  } catch (e: any) {
-    console.error('[billing:ad-free]', e?.message || e)
-    return NextResponse.json({ error: await controllerApi('couldNotUpdateYourSubscriptionPleaseTry') }, { status: 502 })
+  } catch (e) {
+    return billingFailure(e, '[billing:ad-free]')
   }
   return NextResponse.json({ ...(await adFreeState(tenant.id)), ...(checkoutUrl ? { checkoutUrl } : {}) })
 }

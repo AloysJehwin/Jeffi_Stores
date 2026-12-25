@@ -9,6 +9,13 @@ export const INTL_BILLING_SETTING = 'intl_billing_enabled'
 
 export const intlBillingEnabled = (): Promise<boolean> => platformSwitch(INTL_BILLING_SETTING, 'INTL_BILLING_ENABLED')
 
+/** Thrown where a store abroad would have to pay online while that is off. */
+export class PaymentAbroadOff extends Error {
+  constructor() {
+    super('Online payments are off for stores outside India')
+  }
+}
+
 export async function platformPay(tenantId: string): Promise<PlatformPay> {
   if ((await readTenantRegion(tenantId)).isIndia) return 'india'
   return (await intlBillingEnabled()) ? 'card' : 'ask'

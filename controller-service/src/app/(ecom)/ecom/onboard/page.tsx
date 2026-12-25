@@ -27,6 +27,9 @@ import { installedBySetup, savedDesign } from '@controller/lib/site-studio/setup
 import { centralRazorpay } from '@/lib/integrations/central'
 import { getKybRecord, listKybDocuments, type KybDocRow } from '@controller/lib/kyb/store'
 import type { KybUpload } from './kyb'
+import { currentSubscription } from '@controller/lib/billing/subscription'
+import { platformPay } from '@controller/lib/region/intl-billing'
+import { loadUsdInr } from '@/lib/billing/fx'
 
 export const dynamic = 'force-dynamic'
 
@@ -114,6 +117,8 @@ export default async function OnboardPage({
     if (tenant.status === 'awaiting_payment' && tenant.razorpay_subscription_id) {
       const design = await savedDesign(tenant.id).catch(() => null)
       const look = design && (await installedBySetup(design)) ? (design.direction as { name?: string } | null)?.name : null
+      const india = (await platformPay(tenant.id)) === 'india'
+      const sub = india ? null : await currentSubscription(tenant.id).catch(() => null)
       return (
         <StatusLayout owner={who} tenant={tenant} currentStep={FINAL_STEP}>
           <PaymentTrigger
@@ -127,7 +132,8 @@ export default async function OnboardPage({
             plan={{ slug: tenant.plan ?? 'basic', monthlyPrice: tenant.monthly_price_inr, interval: tenant.billing_interval }}
             razorpayKeyId={(await centralRazorpay().catch(() => null))?.key_id ?? process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID ?? ''}
             savedLook={look}
-            upiAutopay={await getFeatureFlags().then(f => (f as { upiEnabled?: boolean }).upiEnabled === true, () => false)}
+            abroad={sub && { amountInr: sub.amountPaise / 100, yearly: sub.interval === 'yearly', usdRate: (await loadUsdInr().catch(() => null))?.rate ?? null }}
+            upiAutopay={india && await getFeatureFlags().then(f => (f as { upiEnabled?: boolean }).upiEnabled === true, () => false)}
           />
         </StatusLayout>
       )

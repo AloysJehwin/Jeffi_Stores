@@ -40,6 +40,7 @@ vi.mock('@/lib/compute/presets', () => ({ specKey: (s: unknown) => JSON.stringif
 vi.mock('@/lib/billing/payment-required', () => ({ paymentRequired: m.paymentRequired }))
 
 import { POST } from '@controller/app/api/(ecom)/ecom/plan/route'
+import { PaymentAbroadOff } from '@controller/lib/region/intl-billing'
 
 const TID = '11111111-1111-4111-8111-111111111111'
 const SPEC = { cpu: 2 }
@@ -121,6 +122,13 @@ describe('POST /api/ecom/plan', () => {
     expect(m.setPendingPlan).toHaveBeenCalledWith(TID, { planSlug: 'growth', billingInterval: 'monthly' })
     expect(m.patchCompute).toHaveBeenCalledWith(TID, { status: 'scheduled', next_at: new Date(at) })
     expect(m.query.mock.calls[0][1]).toEqual([TID, JSON.stringify(SPEC)])
+  })
+
+  it('tells the owner of a store abroad why the upgrade needs us, while cards from abroad are off', async () => {
+    m.changeStorePlan.mockRejectedValue(new PaymentAbroadOff())
+    const res = await POST(req(BODY))
+    expect(res.status).toBe(409)
+    expect((await res.json()).error).toContain('support@jeffistores.in')
   })
 
   it('502s when the subscription change throws', async () => {

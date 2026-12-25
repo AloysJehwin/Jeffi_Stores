@@ -5,6 +5,7 @@ import { messagingAddonState } from '@controller/lib/ecom/messaging-addon-state'
 import { clearRequestedAddon } from '@/lib/billing/requested-addons'
 import { addLine, removeLine } from '@controller/lib/billing/subscription'
 import { controllerApi } from '@/lib/i18n/api-text'
+import { billingFailure } from '@controller/lib/billing/failure'
 
 export const dynamic = 'force-dynamic'
 
@@ -38,9 +39,8 @@ export async function POST(request: NextRequest) {
     } else {
       await clearRequestedAddon(tenant.id, 'messaging')
     }
-  } catch (e: any) {
-    console.error('[billing:messaging-addon]', e?.message || e)
-    return NextResponse.json({ error: await controllerApi('couldNotUpdateYourSubscriptionPleaseTry') }, { status: 502 })
+  } catch (e) {
+    return billingFailure(e, '[billing:messaging-addon]')
   }
   return NextResponse.json({ ...(await messagingAddonState(tenant.id)), ...(checkoutUrl ? { checkoutUrl } : {}) })
 }

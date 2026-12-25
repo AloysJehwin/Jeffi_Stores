@@ -43043,5 +43043,7 @@
   "admin.api.topUpInConsole": "claude (session translation)",
   "admin.commerce.wallet.abroad.topUp": "claude (session translation)",
   "documents.platform.placeOfSupply": "claude (session translation)",
-  "documents.platform.inDollars": "claude (session translation)"
+  "documents.platform.inDollars": "claude (session translation)",
+  "controller.api.payAbroad": "claude (session translation)",
+  "controller.api.mandatoryAbroad": "claude (session translation)"
 }

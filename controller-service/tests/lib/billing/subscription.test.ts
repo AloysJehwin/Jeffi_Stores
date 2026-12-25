@@ -26,7 +26,11 @@ const rz = vi.hoisted(() => ({
 }))
 vi.mock('@controller/lib/payments/razorpay-subscriptions', () => ({ ...rz, centralRazorpayMode: async () => 'test' }))
 
+const region = vi.hoisted(() => ({ platformPay: vi.fn() }))
+vi.mock('@controller/lib/region/intl-billing', async importOriginal => ({ ...(await importOriginal<typeof import('@controller/lib/region/intl-billing')>()), ...region }))
+
 import { applyChange, planChange, isPaying } from '@controller/lib/billing/subscription'
+import { PaymentAbroadOff } from '@controller/lib/region/intl-billing'
 import { DAY, NOW, T, iso, line, sub } from './fixtures'
 
 const store = (o = {}) => line({ kind: 'store_plan', amountPaise: 299900, ...o })
@@ -220,6 +224,7 @@ describe('applyChange', () => {
     db.lines = []
     db.current = null
     db.failInsert = false
+    region.platformPay.mockResolvedValue('india')
     rz.createBillingSubscription.mockResolvedValue({ subscriptionId: 'sub_new', shortUrl: 'https://rzp.io/i/new', planId: 'plan_x' })
     rz.cancelSubscription.mockResolvedValue({ status: 'cancelled', endsAt: null })
   })
@@ -254,6 +259,24 @@ describe('applyChange', () => {
     await expect(applyChange(T, { add: [{ kind: 'ad_free' }] }, { email: 'o@x.in' })).rejects.toThrow('db down')
     expect(rz.cancelSubscription).toHaveBeenCalledWith('sub_new', { cancelAtCycleEnd: false })
     expect(db.calls.some(c => c.sql === 'ROLLBACK')).toBe(true)
+  })
+
+  it('asks a store abroad for no money while cards from abroad are off, and takes them once they are on', async () => {
+    const start = () => applyChange(T, { add: [{ kind: 'store_plan', amountPaise: 299900 }], immediate: true }, { email: 'o@x.de' })
+    region.platformPay.mockResolvedValue('ask')
+    await expect(start()).rejects.toBeInstanceOf(PaymentAbroadOff)
+    expect(rz.createBillingSubscription).not.toHaveBeenCalled()
+    expect(db.calls.some(c => /^(INSERT|UPDATE)/.test(c.sql))).toBe(false)
+
+    region.platformPay.mockResolvedValue('card')
+    expect((await start()).status).toBe('checkout')
+  })
+
+  it('a store abroad may still take something off its bill while cards are off', async () => {
+    region.platformPay.mockResolvedValue('ask')
+    db.lines = [row(store()), row(line())]
+    db.current = subRow(sub({ amountPaise: 349900, currentStart: iso(Date.now() - 15 * DAY), currentEnd: iso(Date.now() + 15 * DAY) }))
+    expect((await applyChange(T, { remove: [{ kind: 'ad_free' }] }, { email: 'o@x.de' })).status).toBe('scheduled')
   })
 
   it('removing everything cancels at cycle end', async () => {
