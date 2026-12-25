@@ -22,19 +22,19 @@ export function VariantTable({ rows }: { rows: VariantSales[] }) {
     <table className="min-w-full text-sm">
       <thead>
         <tr className="border-b border-border-default text-xs uppercase tracking-wide text-foreground-muted">
-          <th className="py-2 text-left font-semibold">{t('products.view.variants.variant')}</th>
-          <th className="py-2 pl-3 text-right font-semibold">{t('products.analytics.orders')}</th>
-          <th className="py-2 pl-3 text-right font-semibold">{t('products.view.suppliers.qty')}</th>
-          <th className="py-2 pl-3 text-right font-semibold">{t('products.analytics.revenue')}</th>
+          <th className="py-2 text-start font-semibold">{t('products.view.variants.variant')}</th>
+          <th className="py-2 ps-3 text-end font-semibold">{t('products.analytics.orders')}</th>
+          <th className="py-2 ps-3 text-end font-semibold">{t('products.view.suppliers.qty')}</th>
+          <th className="py-2 ps-3 text-end font-semibold">{t('products.analytics.revenue')}</th>
         </tr>
       </thead>
       <tbody className="divide-y divide-border-default">
         {rows.map((v, i) => (
           <tr key={i}>
             <td className="py-2 text-foreground">{v.variantName || <span className="italic text-foreground-muted">{t('products.analytics.noVariant')}</span>}</td>
-            <td className="py-2 pl-3 text-right tabular-nums">{v.orders}</td>
-            <td className="py-2 pl-3 text-right tabular-nums">{v.quantity}</td>
-            <td className="py-2 pl-3 text-right font-semibold tabular-nums">{wholeMoney(v.revenue, cur)}</td>
+            <td className="py-2 ps-3 text-end tabular-nums">{v.orders}</td>
+            <td className="py-2 ps-3 text-end tabular-nums">{v.quantity}</td>
+            <td className="py-2 ps-3 text-end font-semibold tabular-nums">{wholeMoney(v.revenue, cur)}</td>
           </tr>
         ))}
       </tbody>
@@ -56,7 +56,7 @@ export function BuyerRow({ b, large }: { b: Buyer; large?: boolean }) {
           {f.date(b.createdAt)} · {b.quantity}× #{b.orderNumber}
         </p>
       </div>
-      <span className="ml-3 whitespace-nowrap font-semibold tabular-nums text-foreground">{wholeMoney(b.total, cur)}</span>
+      <span className="ms-3 whitespace-nowrap font-semibold tabular-nums text-foreground">{wholeMoney(b.total, cur)}</span>
     </Link>
   )
 }

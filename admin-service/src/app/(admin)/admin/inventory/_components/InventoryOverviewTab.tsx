@@ -45,6 +45,7 @@ import {
 } from './inventoryOverviewPeriod'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 import { useStoreKpiFormats, type StoreKpiFormats } from '@admin/app/(admin)/admin/_insights/kpi-format'
+import Ltr from '@/components/ui/Ltr'
 
 const CATEGORY_PALETTE = [
   'rgb(59 130 246)',
@@ -531,7 +532,7 @@ export default function InventoryOverviewTab() {
       render: r => (
         <div className="min-w-[10rem]">
           <p className="text-foreground">{label(r)}</p>
-          {r.sku && <p className="text-xs text-foreground-muted">{r.sku}</p>}
+          {r.sku && <p className="text-xs text-foreground-muted"><Ltr>{r.sku}</Ltr></p>}
         </div>
       ),
       sort: r => r.name,
@@ -591,7 +592,7 @@ export default function InventoryOverviewTab() {
             render: (r: ReorderRow) => (
               <Link
                 href={newPoHref(r)}
-                className="block text-right text-xs font-medium text-accent-500 hover:underline whitespace-nowrap"
+                className="block text-end text-xs font-medium text-accent-500 hover:underline whitespace-nowrap"
               >
                 {t('inventory.overview.createPo')}
               </Link>

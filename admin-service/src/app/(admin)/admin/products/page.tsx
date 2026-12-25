@@ -41,6 +41,7 @@ import { LoadingKpis, LoadingTable } from '@/components/admin/kit/skeleton'
 import { requireListAccess } from '@/lib/admin/list-access'
 import { getContentLocales } from '@/lib/i18n/content/source'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
+import Ltr from '@/components/ui/Ltr'
 
 export const dynamic = 'force-dynamic'
 export const revalidate = 0
@@ -233,7 +234,7 @@ async function ProductPendingDrafts() {
                       <div key={`new-${d.id}`} className="px-4 py-2.5 flex items-center gap-2">
                         <p className="min-w-0 text-sm font-medium text-foreground truncate" title={d.name}>{d.name}</p>
                         <p className="text-xs text-foreground-muted font-mono inline-flex min-w-0 max-w-[45%] items-center gap-1">
-                          <span className="truncate" title={d.sku || undefined}>{d.sku}</span>
+                          <span className="truncate" title={d.sku || undefined}><Ltr>{d.sku}</Ltr></span>
                           {d.sku && <CopySku sku={d.sku} />}
                         </p>
                         <span className="shrink-0 text-xs text-foreground-muted">{t('products.drafts.new')}</span>
@@ -262,7 +263,7 @@ async function ProductPendingDrafts() {
                       <div key={d.id} className="px-4 py-2.5 flex items-center gap-2">
                         <p className="min-w-0 text-sm font-medium text-foreground truncate" title={name}>{name}</p>
                         <p className="text-xs text-foreground-muted font-mono inline-flex min-w-0 max-w-[45%] items-center gap-1">
-                          <span className="truncate" title={d.sku || undefined}>{d.sku}</span>
+                          <span className="truncate" title={d.sku || undefined}><Ltr>{d.sku}</Ltr></span>
                           {d.sku && <CopySku sku={d.sku} />}
                         </p>
                         <DraftLockBadge lock={locks[d.id]} mine={locks[d.id]?.mine} />

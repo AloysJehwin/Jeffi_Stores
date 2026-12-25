@@ -83,7 +83,7 @@ function JobBody({ job }: { job: ImportJob }) {
           </span>
         )}
         {rows.length > 0 && !active && (
-          <span className="ml-auto">
+          <span className="ms-auto">
             <ExportButton
               exportKey="data-source.job-rows"
               query={`job=${job.id}`}
@@ -124,7 +124,7 @@ function JobBody({ job }: { job: ImportJob }) {
               )}
               <div className="overflow-x-auto rounded-lg border border-border-default">
                 <table className="w-full text-xs">
-                  <thead className="bg-surface-secondary text-left text-foreground-muted">
+                  <thead className="bg-surface-secondary text-start text-foreground-muted">
                     <tr>
                       <th className="px-2 py-1.5 font-medium whitespace-nowrap">{t('dataSource.job.where')}</th>
                       <th className="px-2 py-1.5 font-medium">{t('dataSource.job.sku')}</th>

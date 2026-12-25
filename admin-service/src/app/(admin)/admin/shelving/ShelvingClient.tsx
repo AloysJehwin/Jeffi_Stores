@@ -813,7 +813,7 @@ function WarehouseChip({
     <div className="group relative inline-flex max-w-full items-center">
       <button
         onClick={onSelect}
-        className={`flex min-w-0 items-center gap-1.5 h-7 pl-2 pr-2.5 rounded-full text-xs font-medium transition-colors ${
+        className={`flex min-w-0 items-center gap-1.5 h-7 ps-2 pe-2.5 rounded-full text-xs font-medium transition-colors ${
           selected
             ? 'bg-accent-500 text-white'
             : 'bg-surface-secondary border border-border-default text-foreground hover:bg-accent-500/10 hover:border-accent-500/40'
@@ -835,7 +835,7 @@ function WarehouseChip({
           </span>
         )}
       </button>
-      <div className="flex items-center gap-0.5 ml-0.5 md:hidden md:group-hover:flex">
+      <div className="flex items-center gap-0.5 ms-0.5 md:hidden md:group-hover:flex">
         {canWrite && (
           <button
             onClick={e => {
@@ -881,7 +881,7 @@ function LocationChip({
     <div className="inline-flex items-center">
       <button
         onClick={onSelect}
-        className={`flex items-center gap-1.5 h-7 pl-2.5 pr-2.5 rounded-full text-xs font-mono font-medium transition-colors ${
+        className={`flex items-center gap-1.5 h-7 ps-2.5 pe-2.5 rounded-full text-xs font-mono font-medium transition-colors ${
           selected
             ? 'bg-accent-500 text-white'
             : 'bg-surface-secondary border border-border-default text-foreground hover:bg-accent-500/10 hover:border-accent-500/40'
@@ -967,7 +967,7 @@ function LabelsTab({
 
   return (
     <div className="flex-1 flex flex-col lg:flex-row lg:min-h-0 lg:overflow-hidden">
-      <div className="flex flex-col w-full lg:w-72 xl:w-80 lg:shrink-0 border-b lg:border-b-0 lg:border-r border-border-default bg-surface lg:overflow-hidden">
+      <div className="flex flex-col w-full lg:w-72 xl:w-80 lg:shrink-0 border-b lg:border-b-0 lg:border-e border-border-default bg-surface lg:overflow-hidden">
         <div className="px-4 py-3 border-b border-border-default shrink-0 flex items-center justify-between gap-3">
           <span className="text-xs font-semibold text-foreground-secondary uppercase tracking-wide">
             {t('shelving.labels.filterLocations')}
@@ -1165,7 +1165,7 @@ function LabelsTab({
                 >
                   <button
                     onClick={() => toggleSelection(loc.id)}
-                    className="absolute top-1 right-1 md:opacity-0 md:group-hover/card:opacity-100 w-4 h-4 flex items-center justify-center rounded-full bg-red-500/10 text-red-500 hover:bg-red-500/20 transition-all text-[10px] leading-none"
+                    className="absolute top-1 end-1 md:opacity-0 md:group-hover/card:opacity-100 w-4 h-4 flex items-center justify-center rounded-full bg-red-500/10 text-red-500 hover:bg-red-500/20 transition-all text-[10px] leading-none"
                     title={tc('actions.remove')}
                   >
                     ×

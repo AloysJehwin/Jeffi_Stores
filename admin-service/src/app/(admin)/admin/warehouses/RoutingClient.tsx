@@ -11,6 +11,7 @@ import Link from 'next/link'
 import { DEFAULT_ROUTING, type RoutingSettings, type TieBreaker } from '@/lib/warehouses/types'
 import type { MismatchRow } from '@/lib/warehouses/routing'
 import { btnSm, Switch } from './ui'
+import Ltr from '@/components/ui/Ltr'
 
 const RULES: TieBreaker[] = ['stock', 'pincode', 'default']
 // i18n-keys: admin.warehouses.routing.strategyMajority, admin.warehouses.routing.strategyMajorityHint, admin.warehouses.routing.strategyDefault, admin.warehouses.routing.strategyDefaultHint
@@ -99,7 +100,7 @@ export default function RoutingClient() {
               {STRATEGIES.map(({ id, icon: Icon, label, hint }) => {
                 const on = s.strategy === id
                 return (
-                  <button key={id} type="button" role="radio" aria-checked={on} disabled={disabled} onClick={() => patch({ strategy: id })} className={`flex items-start gap-3 rounded-xl border p-3 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${on ? 'border-accent-500 bg-accent-500/5 ring-1 ring-accent-500' : 'border-border-default bg-surface hover:bg-surface-secondary'}`}>
+                  <button key={id} type="button" role="radio" aria-checked={on} disabled={disabled} onClick={() => patch({ strategy: id })} className={`flex items-start gap-3 rounded-xl border p-3 text-start transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${on ? 'border-accent-500 bg-accent-500/5 ring-1 ring-accent-500' : 'border-border-default bg-surface hover:bg-surface-secondary'}`}>
                     <span className={`mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${on ? 'bg-accent-500 text-white' : 'bg-surface-secondary text-foreground-muted'}`}>
                       <Icon className="h-4 w-4" />
                     </span>
@@ -163,7 +164,7 @@ export default function RoutingClient() {
             {mismatches.map(m => (
               <li key={m.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
                 <div className="flex flex-wrap items-center gap-2 text-sm">
-                  <Link href={ap(`/admin/orders/${m.id}/view`)} className="font-mono text-accent-500 hover:underline">#{m.order_number}</Link>
+                  <Link href={ap(`/admin/orders/${m.id}/view`)} className="font-mono text-accent-500 hover:underline"><Ltr>#{m.order_number}</Ltr></Link>
                   <Badge tone={m.assigned_code ? 'muted' : 'amber'}>{m.assigned_code ?? t('routing.unassigned')}</Badge>
                   <ArrowRight aria-label={t('routing.suggestedArrow')} className="h-3.5 w-3.5 text-foreground-muted" />
                   <Badge tone="blue">{m.suggested_code}</Badge>

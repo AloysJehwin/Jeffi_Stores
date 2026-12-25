@@ -6,6 +6,7 @@ import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import ProductImage from './ProductImage'
 import ProductWarningBadges from '@/components/shared/ProductWarningBadges'
 import { badgeCls } from '@/components/admin/kit'
+import Ltr from '@/components/ui/Ltr'
 
 interface Props {
   product: any
@@ -40,7 +41,7 @@ export default function ProductMobileCardBody({ product }: Props) {
         </div>
         <div className="flex-1 min-w-0">
           <div className="text-sm font-medium text-foreground truncate" title={product.name}>{product.name}</div>
-          <div className="text-xs text-foreground-muted truncate">{product.sku}</div>
+          <div className="text-xs text-foreground-muted truncate"><Ltr>{product.sku}</Ltr></div>
           <ProductWarningBadges
             fragile={product.fragile}
             hazardous={product.hazardous}
@@ -90,7 +91,7 @@ export default function ProductMobileCardBody({ product }: Props) {
             {product.categories?.name || 'N/A'} / {product.brands?.name || 'N/A'}
           </div>
         </div>
-        <div className="shrink-0 space-y-0.5 text-right">
+        <div className="shrink-0 space-y-0.5 text-end">
           <div className="flex items-center justify-end gap-1.5">
             <span className="text-xs text-foreground-muted">{t('products.mobile.inv')}</span>
             <span

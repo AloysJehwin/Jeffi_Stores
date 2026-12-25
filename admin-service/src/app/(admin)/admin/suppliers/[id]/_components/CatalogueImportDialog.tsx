@@ -12,6 +12,7 @@ import { useActionToast } from '@/components/admin/kit/toast'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import type { Tone } from '@/components/admin/kit/tones'
 import type { PlannedLine } from '@/lib/purchasing/catalogue-import'
+import Ltr from '@/components/ui/Ltr'
 
 type Preview = { planned: PlannedLine[]; counts: { new: number; update: number; same: number; error: number } }
 
@@ -121,8 +122,8 @@ export default function CatalogueImportDialog({
           <div className="font-medium text-foreground">{p.product_name || p.supplier_sku || p.sku || '-'}</div>
           {p.leaf_name && <div className="text-xs text-foreground-secondary">{p.leaf_name}</div>}
           <div className="text-xs text-foreground-muted">
-            {p.sku && <span className="font-mono">{p.sku}</span>}
-            {p.supplier_sku && <span className={p.sku ? 'ml-2' : ''}>{t('suppliers.catalogue.supplierCodeShort', { code: p.supplier_sku })}</span>}
+            {p.sku && <span className="font-mono"><Ltr>{p.sku}</Ltr></span>}
+            {p.supplier_sku && <span className={p.sku ? 'ms-2' : ''}>{t('suppliers.catalogue.supplierCodeShort', { code: p.supplier_sku })}</span>}
           </div>
         </div>
       ),

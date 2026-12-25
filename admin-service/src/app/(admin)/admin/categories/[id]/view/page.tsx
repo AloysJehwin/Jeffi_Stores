@@ -20,6 +20,7 @@ import EntityDrafts from '@/components/admin/drafts/EntityDrafts'
 import { startCategoryDraft } from './actions'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
+import Ltr from '@/components/ui/Ltr'
 
 export const dynamic = 'force-dynamic'
 
@@ -122,7 +123,7 @@ export default async function CategoryViewPage({
   // India keeps its rupee figure; abroad a price keeps its cents.
   const price = (v: number) => (region.isIndia ? moneyText(v, region.currency, f.number(v)) : f.money(v))
   const created = f.date(new Date(category.created_at), { day: 'numeric', month: 'short', year: 'numeric' })
-  const th = 'px-3 py-2.5 text-left font-medium'
+  const th = 'px-3 py-2.5 text-start font-medium'
   const statusChip = (active: boolean) => <StatusBadge status={String(active)} map={ACTIVE_STATUS} />
 
   return (
@@ -175,23 +176,23 @@ export default async function CategoryViewPage({
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="border-y border-border-default bg-surface-secondary/50 text-xs text-foreground-muted">
-                      <th className={`${th} pl-4 sm:pl-5`}>{t('categories.view.name')}</th>
+                      <th className={`${th} ps-4 sm:ps-5`}>{t('categories.view.name')}</th>
                       <th className={`${th} hidden sm:table-cell`}>{t('categories.labels.slug')}</th>
-                      <th className={`${th} text-right`}>{t('categories.labels.order')}</th>
-                      <th className={`${th} pr-4 sm:pr-5`}>{t('categories.labels.status')}</th>
+                      <th className={`${th} text-end`}>{t('categories.labels.order')}</th>
+                      <th className={`${th} pe-4 sm:pe-5`}>{t('categories.labels.status')}</th>
                     </tr>
                   </thead>
                   <tbody>
                     {subcategories.map(s => (
                       <tr key={s.id} className="border-b border-border-default/60 last:border-0 hover:bg-surface-secondary/40">
-                        <td className="py-2.5 pl-4 pr-3 sm:pl-5">
+                        <td className="py-2.5 ps-4 pe-3 sm:ps-5">
                           <Link href={ap(`/admin/categories/${s.id}`, host)} className="font-medium text-accent-500 hover:underline">
                             {s.name}
                           </Link>
                         </td>
-                        <td className="hidden px-3 py-2.5 font-mono text-xs text-foreground-muted [overflow-wrap:anywhere] sm:table-cell">{s.slug}</td>
-                        <td className="px-3 py-2.5 text-right text-foreground-muted tabular-nums">{s.display_order}</td>
-                        <td className="py-2.5 pl-3 pr-4 sm:pr-5">{statusChip(s.is_active)}</td>
+                        <td className="hidden px-3 py-2.5 font-mono text-xs text-foreground-muted [overflow-wrap:anywhere] sm:table-cell"><Ltr>{s.slug}</Ltr></td>
+                        <td className="px-3 py-2.5 text-end text-foreground-muted tabular-nums">{s.display_order}</td>
+                        <td className="py-2.5 ps-3 pe-4 sm:pe-5">{statusChip(s.is_active)}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -212,21 +213,21 @@ export default async function CategoryViewPage({
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="border-y border-border-default bg-surface-secondary/50 text-xs text-foreground-muted">
-                      <th className={`${th} pl-4 sm:pl-5`}>{t('categories.view.product')}</th>
+                      <th className={`${th} ps-4 sm:ps-5`}>{t('categories.view.product')}</th>
                       {/* i18n-ignore */}
                       <th className={`${th} hidden sm:table-cell`}>SKU</th>
-                      <th className={`${th} text-right`}>{t('categories.view.price')}</th>
-                      <th className={`${th} pr-4 sm:pr-5`}>{t('categories.labels.status')}</th>
+                      <th className={`${th} text-end`}>{t('categories.view.price')}</th>
+                      <th className={`${th} pe-4 sm:pe-5`}>{t('categories.labels.status')}</th>
                     </tr>
                   </thead>
                   <tbody>
                     {products.map(p => (
                       <tr key={p.id} className="border-b border-border-default/60 last:border-0 hover:bg-surface-secondary/40">
-                        <td className="py-2.5 pl-4 pr-3 sm:pl-5">
+                        <td className="py-2.5 ps-4 pe-3 sm:ps-5">
                           <ProductLink productId={p.id} className="font-medium text-accent-500 hover:underline">
                             {p.name}
                           </ProductLink>
-                          {p.sku && <span className="mt-0.5 block font-mono text-xs text-foreground-muted [overflow-wrap:anywhere] sm:hidden">{p.sku}</span>}
+                          {p.sku && <span className="mt-0.5 block font-mono text-xs text-foreground-muted [overflow-wrap:anywhere] sm:hidden"><Ltr>{p.sku}</Ltr></span>}
                         </td>
                         <td className="hidden whitespace-nowrap px-3 py-2.5 font-mono text-xs text-foreground-muted sm:table-cell">
                           <span className="inline-flex items-center gap-1">
@@ -234,8 +235,8 @@ export default async function CategoryViewPage({
                             {p.sku && <CopySku sku={p.sku} />}
                           </span>
                         </td>
-                        <td className="whitespace-nowrap px-3 py-2.5 text-right font-semibold tabular-nums text-foreground">{price(Number(p.base_price))}</td>
-                        <td className="py-2.5 pl-3 pr-4 sm:pr-5">{statusChip(p.is_active)}</td>
+                        <td className="whitespace-nowrap px-3 py-2.5 text-end font-semibold tabular-nums text-foreground">{price(Number(p.base_price))}</td>
+                        <td className="py-2.5 ps-3 pe-4 sm:pe-5">{statusChip(p.is_active)}</td>
                       </tr>
                     ))}
                   </tbody>

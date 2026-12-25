@@ -11,6 +11,7 @@ import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { ImagePlaceholderIcon } from './ProductGallery'
 import { ShelfBadges } from './ShelfBadges'
 import { ORANGE, RED, primaryImage, shelfFor, variantSubsShown, type ShelfRow } from './product-view'
+import Ltr from '@/components/ui/Ltr'
 
 const th = 'whitespace-nowrap px-4 py-2.5 text-sm font-semibold uppercase tracking-wide text-foreground'
 const price = (f: Formatters, v: unknown) => (v ? f.money(Number(v)) : '—')
@@ -70,7 +71,7 @@ function SubVariantHover({ v, subs, shelfStock }: { v: any; subs: any[]; shelfSt
       trigger={
         <span className="cursor-help">
           {v.variant_name}
-          <span className="ml-2 text-xs font-normal text-foreground-muted underline decoration-dotted">{t('products.view.variants.subCount', { count: subs.length })}</span>
+          <span className="ms-2 text-xs font-normal text-foreground-muted underline decoration-dotted">{t('products.view.variants.subCount', { count: subs.length })}</span>
         </span>
       }
       align="left"
@@ -90,12 +91,12 @@ function SubVariantHover({ v, subs, shelfStock }: { v: any; subs: any[]; shelfSt
                     <span className="truncate font-medium text-foreground" title={sv.sub_variant_name}>{sv.sub_variant_name}</span>
                     {sv.sku && (
                       <span className="inline-flex max-w-full items-center gap-1 font-mono text-[10px] text-foreground-muted">
-                        <span className="min-w-0 break-all">{sv.sku}</span>
+                        <span className="min-w-0 break-all"><Ltr>{sv.sku}</Ltr></span>
                         <CopySku sku={sv.sku} />
                       </span>
                     )}
                   </div>
-                  <div className="flex shrink-0 items-center gap-3 text-right">
+                  <div className="flex shrink-0 items-center gap-3 text-end">
                     <span className="text-foreground-secondary">{price(f, sv.price)}</span>
                     <span className={`font-medium ${qty === 0 ? 'text-red-600' : qty <= 3 ? 'text-orange-600' : 'text-foreground'}`}>{t('products.view.variants.inv', { qty })}</span>
                     <span className="text-foreground-muted">{t('products.view.variants.listed', { status: sv.stock_status || '—' })}</span>
@@ -135,17 +136,17 @@ export function VariantsTable({ productId, productActive, variants, shelfStock, 
         <table className="table-stack w-full text-sm tabular-nums">
           <thead className="border-b border-border-default bg-surface-secondary">
             <tr>
-              <th className={`${th} text-left`}>{t('products.view.variants.image')}</th>
-              <th className={`${th} text-left`}>{t('products.view.variants.variant')}</th>
-              <th className={`${th} hidden text-left sm:table-cell`}>SKU</th>{/* i18n-ignore */}
-              <th className={`${th} hidden text-left xl:table-cell`}>Amazon ASIN</th>{/* i18n-ignore */}
-              <th className={`${th} hidden text-left xl:table-cell`}>ISBN</th>{/* i18n-ignore */}
-              <th className={`${th} text-right`}>{priceLabel}</th>
-              {india && <th className={`${th} hidden text-right md:table-cell`}>{t('products.view.pricing.exGst')}</th>}
-              <th className={`${th} hidden text-right md:table-cell`}>{listLabel}</th>
-              <th className={`${th} text-right`}>{t('products.view.variants.inventory')}</th>
-              <th className={`${th} hidden text-right xl:table-cell`}>{t('products.view.fields.stockStatus')}</th>
-              {hasVariantShelf && <th className={`${th} hidden text-left xl:table-cell`}>{t('products.view.variants.shelf')}</th>}
+              <th className={`${th} text-start`}>{t('products.view.variants.image')}</th>
+              <th className={`${th} text-start`}>{t('products.view.variants.variant')}</th>
+              <th className={`${th} hidden text-start sm:table-cell`}>SKU</th>{/* i18n-ignore */}
+              <th className={`${th} hidden text-start xl:table-cell`}>Amazon ASIN</th>{/* i18n-ignore */}
+              <th className={`${th} hidden text-start xl:table-cell`}>ISBN</th>{/* i18n-ignore */}
+              <th className={`${th} text-end`}>{priceLabel}</th>
+              {india && <th className={`${th} hidden text-end md:table-cell`}>{t('products.view.pricing.exGst')}</th>}
+              <th className={`${th} hidden text-end md:table-cell`}>{listLabel}</th>
+              <th className={`${th} text-end`}>{t('products.view.variants.inventory')}</th>
+              <th className={`${th} hidden text-end xl:table-cell`}>{t('products.view.fields.stockStatus')}</th>
+              {hasVariantShelf && <th className={`${th} hidden text-start xl:table-cell`}>{t('products.view.variants.shelf')}</th>}
               <th className={`${th} text-center`}>{t('products.columns.status')}</th>
             </tr>
           </thead>
@@ -181,11 +182,11 @@ export function VariantsTable({ productId, productActive, variants, shelfStock, 
                       {v.asin ? <span title={v.asin_match ? t('products.view.variants.matchedVia', { source: v.asin_match }) : undefined}>{v.asin}</span> : '—'}
                     </td>
                     <td className="hidden px-4 py-3 font-mono text-xs text-foreground-muted max-md:!hidden xl:table-cell">{v.isbn || '—'}</td>
-                    <td data-label={priceLabel} className="px-4 py-3 text-right text-foreground">{!hasSubs && vMinPrice > 0 ? f.money(vMinPrice) : '—'}</td>
-                    {india && <td data-label={t('products.view.pricing.exGst')} className="hidden px-4 py-3 text-right text-foreground-secondary md:table-cell">{!hasSubs ? price(f, v.price_ex_gst) : '—'}</td>}
-                    <td data-label={listLabel} className="hidden px-4 py-3 text-right text-foreground-secondary md:table-cell">{!hasSubs ? price(f, v.mrp) : '—'}</td>
-                    <td data-label={t('products.view.variants.inventory')} className={`px-4 py-3 text-right font-semibold ${vStockColor}`}>{vInventory}</td>
-                    <td className="hidden px-4 py-3 text-right text-foreground-muted max-md:!hidden xl:table-cell">{v.stock_status || '—'}</td>
+                    <td data-label={priceLabel} className="px-4 py-3 text-end text-foreground">{!hasSubs && vMinPrice > 0 ? f.money(vMinPrice) : '—'}</td>
+                    {india && <td data-label={t('products.view.pricing.exGst')} className="hidden px-4 py-3 text-end text-foreground-secondary md:table-cell">{!hasSubs ? price(f, v.price_ex_gst) : '—'}</td>}
+                    <td data-label={listLabel} className="hidden px-4 py-3 text-end text-foreground-secondary md:table-cell">{!hasSubs ? price(f, v.mrp) : '—'}</td>
+                    <td data-label={t('products.view.variants.inventory')} className={`px-4 py-3 text-end font-semibold ${vStockColor}`}>{vInventory}</td>
+                    <td className="hidden px-4 py-3 text-end text-foreground-muted max-md:!hidden xl:table-cell">{v.stock_status || '—'}</td>
                     {hasVariantShelf && (
                       <td data-label={t('products.view.variants.shelf')} className="hidden px-4 py-3 xl:table-cell">
                         {hasSubs ? <span className="text-xs italic text-foreground-muted">{t('products.view.variants.seeSubVariants')}</span> : <ShelfBadges rows={shelfFor(shelfStock, v.id, null)} />}
@@ -207,7 +208,7 @@ export function VariantsTable({ productId, productActive, variants, shelfStock, 
                     return (
                       <tr key={sv.id} className="bg-surface-secondary/30 transition-colors hover:bg-surface-secondary/50">
                         <td className="px-4 py-2" />
-                        <td className="px-4 py-2 pl-10 text-sm text-foreground-secondary">↳ {sv.sub_variant_name}</td>
+                        <td className="px-4 py-2 ps-10 text-sm text-foreground-secondary">↳ {sv.sub_variant_name}</td>
                         <td data-label="SKU" className="hidden px-4 py-2 font-mono text-xs text-foreground-muted sm:table-cell">
                           <span className="inline-flex items-center gap-1">
                             {sv.sku || '—'}
@@ -216,11 +217,11 @@ export function VariantsTable({ productId, productActive, variants, shelfStock, 
                         </td>
                         <td className="hidden px-4 py-2 xl:table-cell" />
                         <td className="hidden px-4 py-2 xl:table-cell" />
-                        <td data-label={priceLabel} className="px-4 py-2 text-right text-sm text-foreground">{price(f, sv.price)}</td>
-                        {india && <td data-label={t('products.view.pricing.exGst')} className="hidden px-4 py-2 text-right text-sm text-foreground-secondary md:table-cell">{price(f, sv.price_ex_gst)}</td>}
-                        <td data-label={listLabel} className="hidden px-4 py-2 text-right text-sm text-foreground-secondary md:table-cell">{price(f, sv.mrp)}</td>
-                        <td data-label={t('products.view.variants.inventory')} className={`px-4 py-2 text-right text-sm font-medium ${svStockColor}`}>{svInventory}</td>
-                        <td className="hidden px-4 py-2 text-right text-sm text-foreground-muted max-md:!hidden xl:table-cell">{sv.stock_status || '—'}</td>
+                        <td data-label={priceLabel} className="px-4 py-2 text-end text-sm text-foreground">{price(f, sv.price)}</td>
+                        {india && <td data-label={t('products.view.pricing.exGst')} className="hidden px-4 py-2 text-end text-sm text-foreground-secondary md:table-cell">{price(f, sv.price_ex_gst)}</td>}
+                        <td data-label={listLabel} className="hidden px-4 py-2 text-end text-sm text-foreground-secondary md:table-cell">{price(f, sv.mrp)}</td>
+                        <td data-label={t('products.view.variants.inventory')} className={`px-4 py-2 text-end text-sm font-medium ${svStockColor}`}>{svInventory}</td>
+                        <td className="hidden px-4 py-2 text-end text-sm text-foreground-muted max-md:!hidden xl:table-cell">{sv.stock_status || '—'}</td>
                         {hasVariantShelf && (
                           <td data-label={t('products.view.variants.shelf')} className="hidden px-4 py-2 xl:table-cell">
                             <ShelfBadges rows={shelfFor(shelfStock, v.id, sv.id)} />

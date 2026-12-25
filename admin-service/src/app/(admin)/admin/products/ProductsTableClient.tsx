@@ -21,6 +21,7 @@ import DraftConfirmModal from '@/components/admin/DraftConfirmModal'
 import HoverCard from '@/components/ui/HoverCard'
 import CopySku from '@/components/ui/CopySku'
 import { DataTable, badgeCls, useActionToast, type DataCol, type LoadPage } from '@/components/admin/kit'
+import Ltr from '@/components/ui/Ltr'
 
 interface Props {
   products: any[]
@@ -74,7 +75,7 @@ function StockCell({ product }: { product: any }) {
                           {!hasSubs && <span className={`font-semibold shrink-0 ${qtyColor(vInv)}`}>{vInv}</span>}
                         </div>
                         {hasSubs && (
-                          <div className="ml-2 mt-0.5 space-y-0.5">
+                          <div className="ms-2 mt-0.5 space-y-0.5">
                             {v.sub_variants.map((sv: any) => {
                               const svInv = Number(sv.inventory_quantity || 0)
                               return (
@@ -217,7 +218,7 @@ export default function ProductsTableClient({
                   onClick={e => e.stopPropagation()}
                   className="text-sm font-medium text-foreground hover:text-accent-500 transition-colors truncate block w-full"
                 >
-                  {product.is_featured && <Star className="inline w-3 h-3 mr-1 -mt-0.5 fill-current text-yellow-500" />}
+                  {product.is_featured && <Star className="inline w-3 h-3 me-1 -mt-0.5 fill-current text-yellow-500" />}
                   {product.name}
                 </Link>
               }
@@ -237,7 +238,7 @@ export default function ProductsTableClient({
                     <p className="text-sm font-semibold text-foreground leading-tight truncate" title={product.name}>{product.name}</p>
                     <p className="text-xs text-foreground-muted mt-0.5">
                       <span className="inline-flex max-w-full items-center gap-1 font-mono">
-                        <span className="min-w-0 break-all">{product.sku}</span>
+                        <span className="min-w-0 break-all"><Ltr>{product.sku}</Ltr></span>
                         {product.sku && <CopySku sku={product.sku} />}
                       </span>
                     </p>
@@ -277,7 +278,7 @@ export default function ProductsTableClient({
       sortParam: 'sku',
       render: product => (
         <span className="inline-flex items-center gap-1 font-mono text-xs text-foreground-secondary">
-          <span className="max-w-[160px] truncate" title={product.sku || undefined}>{product.sku}</span>
+          <span className="max-w-[160px] truncate" title={product.sku || undefined}><Ltr>{product.sku}</Ltr></span>
           {product.sku && <CopySku sku={product.sku} />}
         </span>
       ),

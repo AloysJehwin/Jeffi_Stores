@@ -10,6 +10,7 @@ import { RequireWrite } from '@/contexts/AdminScopesContext'
 import { ap } from '@/lib/shared/admin-path'
 import { DataTable, Dialog, Field, Fields, StatusBadge, ACTIVE_STATUS, badgeCls, type DataCol, type LoadPage } from '@/components/admin/kit'
 import BrandsMobileList from './BrandsMobileList'
+import Ltr from '@/components/ui/Ltr'
 
 interface Brand {
   id: string
@@ -151,7 +152,7 @@ export default function BrandsTable({
               <div className="text-xs text-foreground-secondary space-y-1">
                 <div className="flex justify-between gap-4">
                   <span>{t('brands.labels.slug')}</span>
-                  <span className="min-w-0 break-all font-mono text-foreground">{b.slug}</span>
+                  <span className="min-w-0 break-all font-mono text-foreground"><Ltr>{b.slug}</Ltr></span>
                 </div>
                 {b.website && (
                   <div className="flex justify-between gap-4">
@@ -173,7 +174,7 @@ export default function BrandsTable({
         </div>
       ),
     },
-    { key: 'slug', label: t('brands.labels.slug'), sortParam: 'slug', render: b => <span className="block max-w-[200px] truncate font-mono text-xs text-foreground-secondary" title={b.slug}>{b.slug}</span> },
+    { key: 'slug', label: t('brands.labels.slug'), sortParam: 'slug', render: b => <span className="block max-w-[200px] truncate font-mono text-xs text-foreground-secondary" title={b.slug}><Ltr>{b.slug}</Ltr></span> },
     {
       key: 'website',
       label: t('brands.labels.website'),
@@ -236,7 +237,7 @@ export default function BrandsTable({
         open={!!open}
         onClose={() => setOpen(null)}
         title={open?.name}
-        description={open && <span className="font-mono">{open.slug}</span>}
+        description={open && <span className="font-mono"><Ltr>{open.slug}</Ltr></span>}
         zIndex="z-[300]"
         footer={
           open && (

@@ -479,9 +479,9 @@ export default function LabelsClient({ labelSizes, categories }: Props) {
                       selectTaItem(taItems[taIndex])
                     } else if (e.key === 'Escape') setTaOpen(false)
                   }}
-                  className="w-full px-3 h-control-sm pl-9 rounded-lg border border-border-default bg-surface-secondary text-foreground text-sm placeholder:text-foreground-muted"
+                  className="w-full px-3 h-control-sm ps-9 rounded-lg border border-border-default bg-surface-secondary text-foreground text-sm placeholder:text-foreground-muted"
                 />
-                <Search aria-hidden className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-foreground-muted" />
+                <Search aria-hidden className="absolute start-3 top-1/2 -translate-y-1/2 w-4 h-4 text-foreground-muted" />
                 <Popover
                   open={taOpen && taItems.length > 0}
                   anchor={taBoxRef}
@@ -498,7 +498,7 @@ export default function LabelsClient({ labelSizes, categories }: Props) {
                               e.preventDefault()
                               selectTaItem(item)
                             }}
-                            className={`w-full text-left px-3 py-2 text-sm flex flex-col gap-0.5 transition-colors ${
+                            className={`w-full text-start px-3 py-2 text-sm flex flex-col gap-0.5 transition-colors ${
                               idx === taIndex ? 'bg-amber-500/5' : 'hover:bg-surface-secondary'
                             } ${isSelected ? 'opacity-60' : ''}`}
                           >
@@ -606,7 +606,7 @@ export default function LabelsClient({ labelSizes, categories }: Props) {
                         </div>
                       </div>
                       <div className="flex items-center gap-1 shrink-0">
-                        <span className="text-xs text-foreground-muted mr-0.5">{t('labels.qty')}</span>
+                        <span className="text-xs text-foreground-muted me-0.5">{t('labels.qty')}</span>
                         <button
                           onClick={e => {
                             e.stopPropagation()
@@ -760,7 +760,7 @@ export default function LabelsClient({ labelSizes, categories }: Props) {
                 ].map(([label, val]) => (
                   <div key={label} className="contents">
                     <span className="text-xs text-foreground-muted">{label}</span>
-                    <span className="text-xs font-medium text-foreground text-right">{val}</span>
+                    <span className="text-xs font-medium text-foreground text-end">{val}</span>
                   </div>
                 ))}
               </div>

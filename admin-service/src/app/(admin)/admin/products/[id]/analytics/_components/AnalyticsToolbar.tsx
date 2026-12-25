@@ -14,7 +14,7 @@ export function AnalyticsToolbar({ product, days, loading, onRange }: { product:
       <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs text-foreground-muted">
         <span className="inline-flex min-w-0 items-center font-mono [overflow-wrap:anywhere]">
           SKU: {product.sku}
-          {product.sku && <CopySku sku={product.sku} className="ml-1" />}
+          {product.sku && <CopySku sku={product.sku} className="ms-1" />}
         </span>
         {product.brandName && <span>{t('products.analytics.brand', { name: product.brandName })}</span>}
         <span>
