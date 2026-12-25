@@ -171,7 +171,7 @@ describe('KybSection', () => {
     expect(screen.getByText('DE123456789')).toBeInTheDocument()
     expect(screen.queryByText('PAN')).toBeNull()
     expect(screen.queryByText('GST')).toBeNull()
-    expect(screen.getByText('Invalidenstraße 1, Berlin, 10115, Germany')).toBeInTheDocument()
+    expect(screen.getByText('Invalidenstraße 1, 10115 Berlin, Germany')).toBeInTheDocument()
     expect(screen.getByText('Photo ID')).toBeInTheDocument()
     expect(screen.getByText('Upload your proof of address.')).toBeInTheDocument()
   })

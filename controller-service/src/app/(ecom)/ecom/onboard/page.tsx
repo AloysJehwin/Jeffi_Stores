@@ -199,9 +199,15 @@ export default async function OnboardPage({
             <p className="text-sm text-foreground-secondary">
               {abroad ? t('onboard.intl.page.rejectedBody') : t('onboard.page.rejectedBody')}
             </p>
-            <a href="mailto:support@jeffistores.in" className={`${primaryBtn} mt-5 w-full sm:w-auto`}>
-              {t('onboard.page.contactSupport')}
-            </a>
+            <div className="mt-5 flex flex-wrap gap-2">
+              <a href="mailto:support@jeffistores.in" className={`${primaryBtn} w-full sm:w-auto`}>
+                {t('onboard.page.contactSupport')}
+              </a>
+              {/* Shows what was not accepted, and takes the new copy. */}
+              <a href="/dashboard/business" className={`${secondaryBtn} w-full sm:w-auto`}>
+                {t('business.title')}
+              </a>
+            </div>
           </Card>
         </StatusLayout>
       )

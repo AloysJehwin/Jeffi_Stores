@@ -1,5 +1,5 @@
 import { useLocale, useTranslations } from 'next-intl'
-import { countryInfo, createFormatters } from '@jeffi/i18n'
+import { createFormatters } from '@jeffi/i18n'
 import { isIndiaStore } from '@/lib/region/country-policy'
 import { StatusBadge, type StatusMap } from '@/components/admin/kit/status'
 import { docStanding, todayIst } from '@controller/lib/catalog/compliance'
@@ -15,7 +15,7 @@ import {
   type MessagingUse,
 } from '@controller/lib/kyb/requirements'
 import type { KybView } from '@controller/lib/kyb/view'
-import { taxIdRequired } from '@controller/lib/kyb/intl'
+import { joinAddress, taxIdRequired } from '@controller/lib/kyb/intl'
 import { Field, Mono } from '../EcomUI'
 import ComplianceDocRow from './ComplianceDocRow'
 import DocCheck, { DOC_STATUS, reviewLine, type DocFile } from './DocCheck'
@@ -112,9 +112,9 @@ function Answers({ kyb, messaging }: { kyb: KybView; messaging: boolean }) {
   const p = kyb.profile
   // Outside India (lib/kyb/intl.ts): a tax ID where the PAN goes, no business type or GST, and the country in the address.
   const india = isIndiaStore({ country: kyb.country ?? '' })
-  const address = [p.addressLine, p.city, [p.state, p.pincode].filter(Boolean).join(' '), india ? null : countryInfo(kyb.country ?? '')?.english]
-    .filter(Boolean)
-    .join(', ')
+  const address = india
+    ? [p.addressLine, p.city, [p.state, p.pincode].filter(Boolean).join(' ')].filter(Boolean).join(', ')
+    : joinAddress(kyb.country ?? '', { line: p.addressLine, city: p.city, region: p.state, postcode: p.pincode })
   const taxLabel = taxIdRequired(kyb.country ?? '')
     ? (known(t, 'tenantTabs.kyc.section', 'vatNumber') ?? 'VAT number')
     : (known(t, 'tenantTabs.kyc.section', 'taxId') ?? 'Tax ID')

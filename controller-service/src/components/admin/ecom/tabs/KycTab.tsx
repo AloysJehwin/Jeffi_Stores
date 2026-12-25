@@ -131,6 +131,8 @@ export default function KycTab({
   }
 
   const pending = kyc.status === 'pending'
+  // The rejection mail asks for corrections, so a rejected store application can still be approved.
+  const reReview = store && kyc.status === 'rejected' && t.status === 'rejected'
   const approved = kyc.status === 'approved'
   // Approved as Mandatory, but the Razorpay subscription failed, so there is no link to pay.
   const noPaymentLink =
@@ -155,7 +157,7 @@ export default function KycTab({
           {t.store_request && <span className={badgeCls('amber')}>{tr('tenantTabs.kyc.storeUpgrade')}</span>}
         </div>
 
-        {pending && (
+        {(pending || reReview) && (
           <KycActionButtons
             tenantId={t.id}
             mode="pending"
