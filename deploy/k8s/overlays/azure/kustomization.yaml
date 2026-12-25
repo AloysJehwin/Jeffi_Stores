@@ -26,6 +26,11 @@ configMapGenerator:
     namespace: jeffi
     envs: [azure.env]
     options: { disableNameSuffixHash: true }
+  # Azure's root CAs (Microsoft's list, checked by deploy/azure/postgres/apply.test.mjs): the managed server's TLS.
+  - name: azure-db-roots
+    namespace: jeffi
+    files: [ca.crt=azure-db-roots.crt]
+    options: { disableNameSuffixHash: true }
 patches:
   - path: patches/apps-identity.yaml
     target:

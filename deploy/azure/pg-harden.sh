@@ -11,6 +11,8 @@ export JEFFI_CLOUD=azure
 APPLY=false; for a in "$@"; do [ "$a" = --apply ] && APPLY=true; done
 HERE=$(cd "$(dirname "$0")" && pwd)
 source "$HERE/../k8s/db/lib.sh"
+db_target
+[ "$FLAGSHIP_DB" = pod ] || { echo "pg-harden.sh is for the pod; the managed server's TLS and logging are server parameters (deploy/azure/postgres/server.bicep)" >&2; exit 2; }
 NS=$AZ_PG_NAMESPACE POD=flagship-postgres-0 OVERLAY=$HERE/../k8s/overlays/azure
 k() { kubectl -n "$NS" "$@"; }
 

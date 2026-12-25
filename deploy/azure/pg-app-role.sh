@@ -33,7 +33,7 @@ bash "$REPO/deploy/k8s/db/15-app-roles.sh" --yes
 say "Check as jeffi_app"
 tunnel
 sed 's/[\\:]/\\&/g' "$d/pw" | { printf '*:*:*:jeffi_app:'; cat; } > "$d/pgpass"
-japp() { PGPASSFILE=$d/pgpass psql "host=$PG_ADDR port=$AZ_PG_PORT dbname=jeffi_stores user=jeffi_app sslmode=$AZ_PG_SSLMODE" -v ON_ERROR_STOP=1 "$@"; }
+japp() { PGPASSFILE=$d/pgpass psql "$(az_conninfo) dbname=jeffi_stores user=jeffi_app" -v ON_ERROR_STOP=1 "$@"; }
 japp -At -c "select current_user, (select count(*) from products)"
 if japp -q -c "CREATE TABLE jeffi_app_probe (x int)" 2>/dev/null; then
   psql_master jeffi_stores -c 'DROP TABLE IF EXISTS jeffi_app_probe'

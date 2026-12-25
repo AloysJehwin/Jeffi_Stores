@@ -8,6 +8,7 @@ vi.mock('@/lib/k8s/client', () => k8s)
 vi.mock('@controller/lib/infrastructure/kubeconfig', () => ({ clusterConnection: async () => ({ ok: false, reason: 'no cluster', kubeconfig: null }) }))
 
 import { loadFlagshipInfra, resetFlagshipCache, summarizeFlagship } from '@controller/lib/infrastructure/flagship'
+import { managedDbHost } from '@controller/lib/infrastructure/flagship-db'
 
 const cond = (ok: boolean) => [{ type: 'Ready', status: ok ? 'True' : 'False' }]
 const container = (image: string, cpu = '250m', memory = '256Mi') => ({ name: 'app', image, resources: { requests: { cpu, memory }, limits: { cpu: '1', memory: '1Gi' } } })
@@ -97,6 +98,22 @@ describe('summarizeFlagship', () => {
     expect(s.workloads[0].cpuUsed).toBeNull()
     expect(s.nodes.find(n => n.name === 'core')!.vmSize).toBeNull()
     expect(s.secrets.vault).toBe('kv-x')
+  })
+
+  it('shows the managed server once the services use it, the pod staying among the workloads', () => {
+    const host = 'jeffi-prod-pg.postgres.database.azure.com'
+    const s = summarizeFlagship(RAW, { ...OPTS, managedDb: { host, version: '16.8', up: true } })
+    expect(s.database).toEqual({ workload: host, engine: 'PostgreSQL (Azure flexible server)', imageTag: '16.8', ready: 1, desired: 1, node: null, dataPath: null, volume: null })
+    expect(s.workloads.some(w => w.name === 'flagship-postgres')).toBe(true)
+    expect(summarizeFlagship(RAW, { ...OPTS, managedDb: { host, version: null, up: false } }).database).toMatchObject({ ready: 0, desired: 1 })
+  })
+})
+
+describe('managedDbHost', () => {
+  it('names the managed server only', () => {
+    expect(managedDbHost('postgresql://jeffi_app:p%40ss@jeffi-prod-pg.postgres.database.azure.com:5432/jeffi_stores?sslmode=require')).toBe('jeffi-prod-pg.postgres.database.azure.com')
+    expect(managedDbHost('postgresql://jeffi_app:x@flagship-postgres.jeffi.svc.cluster.local:5432/jeffi_stores')).toBeNull()
+    expect(managedDbHost('not a url')).toBeNull()
   })
 })
 

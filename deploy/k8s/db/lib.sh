@@ -1,8 +1,9 @@
 # Shared helpers for the production DB release scripts (sourced, never run directly).
 # RDS is reached through an SSH tunnel via the k3s core node (it sits in the VPC, next to RDS), as app_user
 # with IAM tokens: app_user owns the app tables. rehearse.sh sets REHEARSAL=true and PG* at a local copy.
-# JEFFI_CLOUD=azure (or --cloud=azure): the Azure core and the self-hosted flagship Postgres pod on it, reached
-# through a kubectl port-forward over the k8s API (Tailscale), with passwords from Key Vault (deploy/azure/README.md).
+# JEFFI_CLOUD=azure (or --cloud=azure): the Azure core and the flagship Postgres FLAGSHIP_DB names (target.sh): the pod
+# on the core through a kubectl port-forward over the k8s API (Tailscale), or the managed flexible server straight over
+# the tailnet (the core routes its subnet), with passwords from Key Vault (deploy/azure/README.md, deploy/azure/postgres).
 set -euo pipefail
 REPO=$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)
 CLOUD=${JEFFI_CLOUD:-aws}
@@ -21,15 +22,23 @@ refuse_if_aws_retired() {
 }
 AZ_RG=${AZ_RG:-jeffi-prod-cin}
 AZ_KEY_VAULT=${AZ_KEY_VAULT:-jeffi-prod-kv}
-AZ_PG_HOST=${AZ_PG_HOST:-flagship-postgres.jeffi.svc.cluster.local} # the in-cluster host the apps use (kv-sync.sh)
-AZ_PG_PORT=${AZ_PG_PORT:-15433} # local end of the port-forward: apart from the RDS tunnel's PORT, which restores hold at the same time
-# Plain TCP through the port-forward: it is already inside the API server's TLS tunnel and lands on the pod's loopback
-# (postgres.yaml allows only that without TLS). A TLS close can end in a reset, and kubectl drops the forward on one.
+source "$REPO/deploy/k8s/db/target.sh"
+AZ_PG_HOST=${AZ_PG_HOST:-} # the host the apps use (kv-sync.sh): az_db sets it from the target
+AZ_PG_PORT=${AZ_PG_PORT:-15433} # pod: local end of the port-forward, apart from the RDS tunnel's PORT, which restores hold at the same time
+# pod: plain TCP through the port-forward: it is already inside the API server's TLS tunnel and lands on the pod's
+# loopback (postgres.yaml allows only that without TLS). A TLS close can end in a reset, and kubectl drops the forward on one.
 AZ_PG_SSLMODE=${AZ_PG_SSLMODE:-disable}
+# managed: TLS checked against Azure's roots and the server's name; the overlay's file, the same one the pods get.
+AZ_PG_ROOTS=$REPO/deploy/k8s/overlays/azure/azure-db-roots.crt
+# managed: what these sessions call themselves, which the controller's login watch expects (lib/infrastructure/db-logins.ts).
+AZ_PG_APP=jeffi-release
+AZ_PG_HOSTADDR=${AZ_PG_HOSTADDR:-} # managed: the private address, when this machine can't resolve the name
+AZ_PG_ZONE=${AZ_PG_ZONE:-jeffi-prod.private.postgres.database.azure.com}
 AZ_PG_NAMESPACE=${AZ_PG_NAMESPACE:-jeffi}
 AZ_PG_SERVICE=${AZ_PG_SERVICE:-flagship-postgres}
 AZ_PG_ADMIN=${AZ_PG_ADMIN:-jeffiadmin}
-# The database's master login (owner of the oldest tables): RDS's postgres, the self-hosted superuser on Azure.
+# The database's master login (owner of the oldest tables): RDS's postgres; on Azure the pod's superuser, or the managed
+# server's admin (azure_pg_admin, no superuser): both jeffiadmin.
 MASTER_ROLE=postgres; [ "$CLOUD" = azure ] && MASTER_ROLE=$AZ_PG_ADMIN
 RDS_HOST=${RDS_HOST:-jeffi-stores-db.cjmaa6acimgm.us-east-1.rds.amazonaws.com}
 RDS_INSTANCE=${RDS_INSTANCE:-jeffi-stores-db}
@@ -143,22 +152,39 @@ pg_up() { pg_isready -h 127.0.0.1 -p "$PORT" -t 10 -q 2>/dev/null; }
 # Azure: a Key Vault value, for command substitution only (never echo it).
 kv_secret() { az keyvault secret show --vault-name "$AZ_KEY_VAULT" --name "$1" --query value -o tsv; }
 # app_user's and the admin's passwords in a 0600 PGPASSFILE (libpq, psql and migra read it), removed on exit:
-# no password in argv or the environment. Children of this script reuse it.
+# no password in argv or the environment. Children of this script reuse it. app_user's is the same on both targets
+# (the move copies the role with its password); the admin's is pg-admin-password on the pod and
+# pg-managed-admin-password on the managed server, whose line names its host, so one file serves both.
 az_pgpass() {
   [ -n "${PGPASSFILE:-}" ] && [ -s "$PGPASSFILE" ] && return 0
-  local d app admin
+  local d app admin madmin
   d=$(mktemp -d); chmod 700 "$d"; on_exit "rm -rf '$d'"
   esc() { sed 's/[\\:]/\\&/g'; }
   app=$(kv_secret pg-app-password 2>/dev/null | esc || true)
-  admin=$(kv_secret pg-admin-password | esc)
-  [ -n "$admin" ] || { echo "pg-admin-password is not readable in $AZ_KEY_VAULT" >&2; exit 1; }
-  (umask 077; { [ -z "$app" ] || printf '*:*:*:app_user:%s\n' "$app"; printf '*:*:*:%s:%s\n' "$AZ_PG_ADMIN" "$admin"; } > "$d/pgpass")
+  admin=$(kv_secret pg-admin-password 2>/dev/null | esc || true)
+  madmin=$(kv_secret pg-managed-admin-password 2>/dev/null | esc || true)
+  if [ "${FLAGSHIP_DB:-pod}" = managed ]; then
+    [ -n "$madmin" ] || { echo "pg-managed-admin-password is not readable in $AZ_KEY_VAULT" >&2; exit 1; }
+  else
+    [ -n "$admin" ] || { echo "pg-admin-password is not readable in $AZ_KEY_VAULT" >&2; exit 1; }
+  fi
+  (umask 077; {
+    [ -z "$madmin" ] || printf '%s:5432:*:%s:%s\n' "$AZ_PG_MANAGED_HOST" "$AZ_PG_ADMIN" "$madmin"
+    [ -z "$app" ] || printf '*:*:*:app_user:%s\n' "$app"
+    [ -z "$admin" ] || printf '*:*:*:%s:%s\n' "$AZ_PG_ADMIN" "$admin"
+  } > "$d/pgpass")
   export PGPASSFILE=$d/pgpass
 }
-# kubectl port-forward to the flagship Postgres Service (reuses one already answering on AZ_PG_PORT); the scripts
-# connect to 127.0.0.1:$AZ_PG_PORT. Needs only the k8s API (KUBECONFIG), no subnet route or private DNS.
+# FLAGSHIP_DB resolved once (target.sh) and exported, so child scripts skip the vault.
+db_target() { local v; v=$(flagship_db_target) || exit 1; export FLAGSHIP_DB=$v; }
+# The flagship Postgres for these scripts, by FLAGSHIP_DB. pod: a kubectl port-forward to its Service (reuses one
+# already answering on AZ_PG_PORT); the scripts connect to 127.0.0.1:$AZ_PG_PORT, which needs only the k8s API
+# (KUBECONFIG). managed: az_db_managed.
 az_db() {
-  export PG_ADDR=127.0.0.1
+  db_target
+  if [ "$FLAGSHIP_DB" = managed ]; then az_db_managed; return 0; fi
+  [ -n "$AZ_PG_HOST" ] || AZ_PG_HOST=$AZ_PG_POD_HOST
+  export AZ_PG_HOST PG_ADDR=127.0.0.1
   az_pgpass
   if ! { listening "$AZ_PG_PORT" && pg_isready -h 127.0.0.1 -p "$AZ_PG_PORT" -t 5 -q 2>/dev/null; }; then
     local log pf
@@ -175,6 +201,59 @@ az_db() {
     exit 1
   fi
 }
+# The managed server by name over the tailnet (the core advertises 10.60.2.0/24), TLS verify-full against Azure's
+# roots. Its private name resolves only through Azure DNS (in the cluster, or a tailnet split DNS to it); elsewhere
+# libpq gets the zone's A record as hostaddr and still checks the certificate against the name.
+az_db_managed() {
+  [ -n "$AZ_PG_HOST" ] || AZ_PG_HOST=$AZ_PG_MANAGED_HOST
+  AZ_PG_PORT=5432 AZ_PG_SSLMODE=verify-full
+  export AZ_PG_HOST PG_ADDR=$AZ_PG_HOST AZ_PG_PORT AZ_PG_SSLMODE
+  az_pgpass
+  if [ -z "$AZ_PG_HOSTADDR" ] && ! python3 -I -c 'import socket, sys; socket.gethostbyname(sys.argv[1])' "$AZ_PG_HOST" 2>/dev/null; then
+    AZ_PG_HOSTADDR=$(az_pg_addr)
+    [ -n "$AZ_PG_HOSTADDR" ] || { echo "No A record for $AZ_PG_HOST in $AZ_PG_ZONE: is the server there (deploy/azure/postgres/apply.sh)?" >&2; exit 1; }
+  fi
+  export AZ_PG_HOSTADDR
+  for _ in $(seq 1 15); do
+    pg_isready -d "$(az_conninfo) dbname=postgres" -t 10 -q 2>/dev/null && return 0
+    sleep 2
+  done
+  echo "$AZ_PG_HOST (${AZ_PG_HOSTADDR:-by name}) does not answer on 5432 with a certificate valid for that name: is this machine on the tailnet with routes accepted (tailscale up --accept-routes), and may it reach 10.60.2.0/24:5432 (deploy/azure/postgres/README.md)? Try: psql \"$(az_conninfo) dbname=postgres user=$AZ_PG_ADMIN\"" >&2
+  exit 1
+}
+# The managed server's private address from its DNS zone (the GitHub deploy identity has Reader on the group). Its
+# public name is a CNAME to the zone's record, whose name needn't be the server's; without dig, the server's name or
+# the zone's only record.
+az_pg_addr() {
+  local cname=''
+  command -v dig >/dev/null 2>&1 && cname=$(dig +short CNAME "$AZ_PG_HOST" 2>/dev/null | head -1 || true)
+  az network private-dns record-set a list -g "$AZ_RG" -z "$AZ_PG_ZONE" -o json | python3 -I -c 'import json, sys
+recs = [r for r in json.load(sys.stdin) if r.get("aRecords")]
+name, cname = sys.argv[1], sys.argv[2].rstrip(".").lower()
+mine = [r for r in recs if cname and r.get("fqdn", "").rstrip(".").lower() == cname] \
+  or [r for r in recs if r.get("name") == name] or (recs if len(recs) == 1 else [])
+print(mine[0]["aRecords"][0]["ipv4Address"] if mine else "")' "${AZ_PG_HOST%%.*}" "$cname"
+}
+# libpq options for the Azure flagship (after tunnel); callers add dbname= and user=.
+az_conninfo() {
+  printf "host=%s port=%s sslmode=%s" "${PG_ADDR:?tunnel first}" "$AZ_PG_PORT" "$AZ_PG_SSLMODE"
+  [ "${FLAGSHIP_DB:-pod}" != managed ] || printf " sslrootcert='%s' application_name=%s" "$AZ_PG_ROOTS" "$AZ_PG_APP"
+  [ -z "$AZ_PG_HOSTADDR" ] || printf ' hostaddr=%s' "$AZ_PG_HOSTADDR"
+}
+# The same as a URL for <user> <db> (schema-diff.sh, run-migrations.sh); the password comes from PGPASSFILE.
+az_url() {
+  local q="sslmode=$AZ_PG_SSLMODE"
+  [ "${FLAGSHIP_DB:-pod}" != managed ] || q="$q&sslrootcert=$AZ_PG_ROOTS&application_name=$AZ_PG_APP"
+  [ -z "$AZ_PG_HOSTADDR" ] || q="$q&hostaddr=$AZ_PG_HOSTADDR"
+  echo "postgresql://$1@${PG_ADDR:?tunnel first}:$AZ_PG_PORT/$2?$q"
+}
+# managed: the certificate file, the session's name and, where the name doesn't resolve here, the address, in the
+# callers' subshells only (exported for the whole script, PGHOSTADDR would also steer schema-diff.sh's scratch database).
+az_pg_env() {
+  [ "${FLAGSHIP_DB:-pod}" = managed ] || return 0
+  export PGSSLROOTCERT=$AZ_PG_ROOTS PGAPPNAME=$AZ_PG_APP
+  [ -z "$AZ_PG_HOSTADDR" ] || export PGHOSTADDR=$AZ_PG_HOSTADDR
+}
 
 tunnel() {
   $REHEARSAL && return 0
@@ -188,14 +267,14 @@ tunnel() {
 # libpq env for app_user (a fresh IAM token per call; they expire after 15 minutes) and for the master user postgres.
 pg_env() {
   if $REHEARSAL; then export PGUSER=app_user PGPASSWORD=$REHEARSAL_PW; return 0; fi
-  if [ "$CLOUD" = azure ]; then export PGHOST=${PG_ADDR:?tunnel first} PGPORT=$AZ_PG_PORT PGUSER=app_user PGSSLMODE=$AZ_PG_SSLMODE; return 0; fi
+  if [ "$CLOUD" = azure ]; then export PGHOST=${PG_ADDR:?tunnel first} PGPORT=$AZ_PG_PORT PGUSER=app_user PGSSLMODE=$AZ_PG_SSLMODE; az_pg_env; return 0; fi
   export PGHOST=127.0.0.1 PGPORT=$PORT PGUSER=app_user PGSSLMODE=require
   PGPASSWORD=$(aws rds generate-db-auth-token --hostname "$RDS_HOST" --port 5432 --username app_user)
   export PGPASSWORD
 }
 pg_master_env() {
   if $REHEARSAL; then export PGUSER=postgres PGPASSWORD=$REHEARSAL_PW; return 0; fi
-  if [ "$CLOUD" = azure ]; then export PGHOST=${PG_ADDR:?tunnel first} PGPORT=$AZ_PG_PORT PGUSER=$AZ_PG_ADMIN PGSSLMODE=$AZ_PG_SSLMODE; return 0; fi
+  if [ "$CLOUD" = azure ]; then export PGHOST=${PG_ADDR:?tunnel first} PGPORT=$AZ_PG_PORT PGUSER=$AZ_PG_ADMIN PGSSLMODE=$AZ_PG_SSLMODE; az_pg_env; return 0; fi
   export PGHOST=127.0.0.1 PGPORT=$PORT PGUSER=postgres PGSSLMODE=require
   PGPASSWORD=$(aws secretsmanager get-secret-value --secret-id jeffi/production --query SecretString --output text |
     python3 -I -c 'import json, sys; print(json.load(sys.stdin)["RDS_MASTER_PASSWORD"])')
@@ -203,15 +282,33 @@ pg_master_env() {
 }
 psql_app() { local db=$1; shift; (pg_env; psql -d "$db" -v ON_ERROR_STOP=1 "$@"); }
 psql_master() { local db=$1; shift; (pg_master_env; psql -d "$db" -v ON_ERROR_STOP=1 "$@"); }
-# role_password ROLE FILE: the password in a 0600 FILE reaches psql as a variable over stdin (not in argv or the
-# environment), with statement logging off for that session: the server logs DDL, and ALTER ROLE is DDL.
+# role_password ROLE FILE: ROLE's password from a 0600 FILE, sent as a SCRAM-SHA-256 verifier made here, so the
+# password itself reaches neither argv, the environment nor the server. The ALTER ROLE runs inside a DO block, which
+# log_statement = ddl does not log; as superuser (the pod) statement and error logging are off for the session too.
 role_password() {
+  local v
+  v=$(scram_verifier "$2") || return 1
   {
+    echo "SELECT rolsuper AS su FROM pg_roles WHERE rolname = current_user \\gset"
+    echo "\\if :su"
     echo "SET log_statement = 'none';"
     echo "SET log_min_error_statement = 'panic';"
-    printf '\\set pw `cat %s`\n' "$2"
-    echo "SELECT format('ALTER ROLE %I PASSWORD %L', '$1', :'pw') \\gexec"
+    echo "\\endif"
+    printf "SELECT format('DO \$pgm\$ BEGIN EXECUTE %%L; END \$pgm\$', format('ALTER ROLE %%I PASSWORD %%L', '%s', '%s')) \\\\gexec\n" "$1" "$v"
   } | psql_master postgres -q
+}
+# A SCRAM-SHA-256 verifier for the password in FILE, as PostgreSQL stores one (4096 iterations, 16-byte salt); a trailing
+# newline is dropped, as psql's backticks did. Printable ASCII only, which SASLprep leaves as it is.
+scram_verifier() {
+  python3 -I -c 'import base64, hashlib, hmac, os, sys
+pw = open(sys.argv[1], "rb").read()
+pw = pw[:-1] if pw.endswith(b"\n") else pw
+if not pw or any(c < 0x21 or c > 0x7e for c in pw): sys.exit("the password must be printable ASCII without spaces")
+salt, n = os.urandom(16), 4096
+key = hashlib.pbkdf2_hmac("sha256", pw, salt, n)
+ck, sk = (hmac.new(key, m, hashlib.sha256).digest() for m in (b"Client Key", b"Server Key"))
+b64 = lambda x: base64.b64encode(x).decode()
+print("SCRAM-SHA-256$%d:%s$%s:%s" % (n, b64(salt), b64(hashlib.sha256(ck).digest()), b64(sk)))' "$1"
 }
 pg_major() { psql_app jeffi_stores -Atc "show server_version_num" | cut -c1-2; }
 # pg_dump/pg_restore matching the server's major version (the local client may be older).
@@ -229,7 +326,7 @@ schema_diff() {
     RDS_DB=$db TARGET_URL="postgresql://app_user:$REHEARSAL_PW@127.0.0.1:$PGPORT/$db" SCHEMA_DIFF_OUT=$OUT_DIR \
       bash "$REPO/deploy/schema-diff.sh" "$@"
   elif [ "$CLOUD" = azure ]; then # the password comes from PGPASSFILE
-    RDS_DB=$db TARGET_URL="postgresql://app_user@${PG_ADDR:?tunnel first}:$AZ_PG_PORT/$db?sslmode=$AZ_PG_SSLMODE" SCHEMA_DIFF_OUT=$OUT_DIR \
+    RDS_DB=$db TARGET_URL="$(az_url app_user "$db")" SCHEMA_DIFF_OUT=$OUT_DIR \
       bash "$REPO/deploy/schema-diff.sh" "$@"
   else
     RDS_HOST=$RDS_HOST RDS_PORT=5432 RDS_CONNECT_HOST=127.0.0.1 RDS_CONNECT_PORT=$PORT RDS_USER=app_user RDS_DB=$db \

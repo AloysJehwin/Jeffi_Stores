@@ -11,7 +11,6 @@ param prefix string = 'jeffi-prod'
 param keyVaultName string = 'jeffi-prod-kv'
 param deployCore bool = false
 
-param pgAdminLogin string = 'jeffiadmin'
 @secure()
 @minLength(16)
 param pgAdminPassword string
@@ -22,10 +21,6 @@ param githubRepo string = 'AloysJehwin/Jeffi_Stores'
 // Required with deployCore=true. SSH reaches the VM over Tailscale only; the NSG never opens 22.
 param sshPublicKey string = ''
 param vmSize string = 'Standard_E4ps_v6'
-param pgSku string = 'Standard_B2s'
-param pgZone string = ''
-// The flagship Postgres is a pod on the core; true brings back the managed Flexible Server instead.
-param deployPostgres bool = false
 param pgBackupStorageAccount string = 'jeffiprodpgbackup'
 // apply.sh passes the signed-in user, who then may write the vault's secrets (kv-sync.sh, pg-init.sh).
 param operatorPrincipalId string = ''
@@ -47,13 +42,9 @@ module foundation 'modules/foundation.bicep' = {
     location: location
     prefix: prefix
     keyVaultName: keyVaultName
-    pgAdminLogin: pgAdminLogin
     pgAdminPassword: pgAdminPassword
     oidcIssuerUrl: oidcIssuerUrl
     githubRepo: githubRepo
-    pgSku: pgSku
-    pgZone: pgZone
-    deployPostgres: deployPostgres
     pgBackupStorageAccount: pgBackupStorageAccount
     operatorPrincipalId: operatorPrincipalId
     tags: tags
@@ -82,7 +73,6 @@ module core 'modules/core-vm.bicep' = if (deployCore) {
 output resourceGroup string = rg.name
 output tenantId string = tenant().tenantId
 output ingressIp string = foundation.outputs.publicIpAddress
-output postgresFqdn string = foundation.outputs.postgresFqdn
 output keyVaultUri string = foundation.outputs.keyVaultUri
 output githubClientId string = foundation.outputs.githubClientId
 output clusterAppsClientId string = foundation.outputs.clusterAppsClientId

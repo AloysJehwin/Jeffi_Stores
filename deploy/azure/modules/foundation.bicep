@@ -1,10 +1,9 @@
 // Network, the flagship Postgres disk and backup store, Key Vault and the identities that read it (the GitHub deploy
 // job, and the cluster's service accounts through the k3s OIDC issuer). Postgres runs as a pod on the core; the
-// Flexible Server resources stay behind deployPostgres.
+// managed server is deploy/azure/postgres, a template of its own in the postgres subnet and DNS zone made here.
 param location string
 param prefix string
 param keyVaultName string
-param pgAdminLogin string
 @secure()
 param pgAdminPassword string
 param oidcIssuerUrl string
@@ -17,12 +16,6 @@ param tags object
 param vnetCidr string = '10.60.0.0/16'
 param nodesSubnetCidr string = '10.60.1.0/24'
 param pgSubnetCidr string = '10.60.2.0/24'
-param pgSku string = 'Standard_B2s'
-@description('Postgres availability zone; empty lets Azure choose.')
-param pgZone string = ''
-@description('The managed Flexible Server; off, the flagship Postgres is a pod on the core (disk and backups below).')
-param deployPostgres bool = false
-param pgStorageGb int = 32
 param pgDataDiskGb int = 64
 param pgBackupStorageAccount string = 'jeffiprodpgbackup'
 param pgBackupSubjects array = [
@@ -178,79 +171,6 @@ resource dnsLink 'Microsoft.Network/privateDnsZones/virtualNetworkLinks@2024-06-
       id: vnet.id
     }
   }
-}
-
-resource pg 'Microsoft.DBforPostgreSQL/flexibleServers@2024-08-01' = if (deployPostgres) {
-  name: '${prefix}-pg'
-  location: location
-  tags: tags
-  sku: {
-    name: pgSku
-    tier: 'Burstable'
-  }
-  properties: {
-    version: '16'
-    availabilityZone: empty(pgZone) ? null : pgZone
-    administratorLogin: pgAdminLogin
-    administratorLoginPassword: pgAdminPassword
-    storage: {
-      storageSizeGB: pgStorageGb
-      autoGrow: 'Disabled'
-    }
-    backup: {
-      backupRetentionDays: 7
-      geoRedundantBackup: 'Disabled'
-    }
-    highAvailability: {
-      mode: 'Disabled'
-    }
-    authConfig: {
-      activeDirectoryAuth: 'Disabled'
-      passwordAuth: 'Enabled'
-    }
-    network: {
-      delegatedSubnetResourceId: '${vnet.id}/subnets/postgres'
-      privateDnsZoneArmResourceId: dnsZone.id
-      publicNetworkAccess: 'Disabled'
-    }
-  }
-  dependsOn: [
-    dnsLink
-  ]
-}
-
-// Configuration writes on one server must not overlap: each waits for the previous.
-resource pgExtensions 'Microsoft.DBforPostgreSQL/flexibleServers/configurations@2024-08-01' = if (deployPostgres) {
-  parent: pg
-  name: 'azure.extensions'
-  properties: {
-    value: 'pg_trgm,uuid-ossp,unaccent,vector'
-    source: 'user-override'
-  }
-}
-
-resource pgTls 'Microsoft.DBforPostgreSQL/flexibleServers/configurations@2024-08-01' = if (deployPostgres) {
-  parent: pg
-  name: 'require_secure_transport'
-  properties: {
-    value: 'ON'
-    source: 'user-override'
-  }
-  dependsOn: [
-    pgExtensions
-  ]
-}
-
-resource pgDb 'Microsoft.DBforPostgreSQL/flexibleServers/databases@2024-08-01' = if (deployPostgres) {
-  parent: pg
-  name: 'jeffi_stores'
-  properties: {
-    charset: 'UTF8'
-    collation: 'en_US.utf8'
-  }
-  dependsOn: [
-    pgTls
-  ]
 }
 
 // The flagship Postgres data disk. Attached to the core by pg-disk.sh / core-vm.bicep; no zone, deleteOption Detach.
@@ -533,7 +453,6 @@ output nodesSubnetId string = '${vnet.id}/subnets/nodes'
 output pgSubnetCidr string = pgSubnetCidr
 output publicIpId string = ip.id
 output publicIpAddress string = ip.properties.ipAddress
-output postgresFqdn string = deployPostgres ? pg!.properties.fullyQualifiedDomainName : ''
 output postgresDnsZone string = dnsZone.name
 output keyVaultUri string = kv.properties.vaultUri
 output githubClientId string = githubId.properties.clientId
