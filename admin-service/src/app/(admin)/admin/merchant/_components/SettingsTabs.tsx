@@ -1,14 +1,17 @@
 'use client'
 
 import { useState } from 'react'
+import { DEFAULT_CURRENCY, currencySymbol } from '@jeffi/i18n'
 import { useTranslations } from 'next-intl'
 import { ExternalLink, Plus, Trash2 } from 'lucide-react'
 import IconButton from '@/components/ui/IconButton'
 import { useHasScope } from '@/contexts/AdminScopesContext'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import PreviewApply from '@/components/admin/channels/PreviewApply'
 import AIEnrichButton from '@/components/admin/AIEnrichButton'
 import AdminSelect from '@/components/admin/AdminSelect'
-import { Badge, Empty, Section, btnGhost, btnPrimary, inputCls, money, when } from '@/components/admin/channels/ui'
+import { Badge, Empty, Section, btnGhost, btnPrimary, inputCls } from '@/components/admin/channels/ui'
+import { useStoreKpiFormats } from '@admin/app/(admin)/admin/_insights/kpi-format'
 import { CardTable as Table } from '@/components/admin/kit/card-table'
 
 const ACTIONS = '/api/admin/merchant/console/actions'
@@ -17,6 +20,7 @@ const useCanEditSettings = () => useHasScope('merchant_sync:settings_write')
 const SEV_TONE: Record<string, 'red' | 'amber' | 'muted'> = { CRITICAL: 'red', ERROR: 'amber' }
 
 export function AccountView({ d }: { d: any }) {
+  const { when } = useStoreKpiFormats()
   const t = useTranslations('admin.marketing')
   return (
     <div className="space-y-5">
@@ -71,6 +75,7 @@ export function AccountView({ d }: { d: any }) {
 const iso = (d: Date) => d.toISOString()
 
 export function PromotionsView({ d, onChanged }: { d: any; onChanged: () => void }) {
+  const { price, when } = useStoreKpiFormats()
   const t = useTranslations('admin.marketing')
   const canEdit = useCanEditSettings()
   const [creating, setCreating] = useState(false)
@@ -98,7 +103,7 @@ export function PromotionsView({ d, onChanged }: { d: any; onChanged: () => void
                 p.attributes?.couponValueType === 'PERCENT_OFF'
                   ? t('merchant.promotions.percentOff', { percent: String(p.attributes?.percentOff) })
                   : p.attributes?.moneyOffAmount
-                    ? t('merchant.promotions.amountOff', { amount: money(Number(p.attributes.moneyOffAmount.amountMicros) / 1e6) })
+                    ? t('merchant.promotions.amountOff', { amount: price(Number(p.attributes.moneyOffAmount.amountMicros) / 1e6) })
                     : '-',
             },
             { key: 'code', label: t('merchant.cols.code'), render: (p: any) => p.attributes?.genericRedemptionCode ?? '-' },
@@ -149,6 +154,7 @@ export function PromotionsView({ d, onChanged }: { d: any; onChanged: () => void
 
 function PromotionForm({ onSubmit }: { onSubmit: (p: Record<string, unknown>) => void }) {
   const t = useTranslations('admin.marketing')
+  const sign = currencySymbol(useStoreConfig().region?.currency || DEFAULT_CURRENCY)
   const [f, setF] = useState({ title: '', kind: 'PERCENT_OFF', value: '10', code: '', minimumPurchase: '', days: '7' })
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setF(s => ({ ...s, [k]: e.target.value }))
   return (
@@ -162,7 +168,7 @@ function PromotionForm({ onSubmit }: { onSubmit: (p: Record<string, unknown>) =>
           scope="merchant_sync:write"
           maxLength={60}
           write
-          context={`Promotion title shown on Google Shopping: ${f.kind === 'PERCENT_OFF' ? `${f.value}% off` : `₹${f.value} off`}${f.minimumPurchase ? ` on orders over ₹${f.minimumPurchase}` : ''}${f.code ? `, code ${f.code}` : ''}. State the offer exactly; no exaggeration.`}
+          context={`Promotion title shown on Google Shopping: ${f.kind === 'PERCENT_OFF' ? `${f.value}% off` : `${sign}${f.value} off`}${f.minimumPurchase ? ` on orders over ${sign}${f.minimumPurchase}` : ''}${f.code ? `, code ${f.code}` : ''}. State the offer exactly; no exaggeration.`}
         >
           <input className={`${inputCls} pr-8`} maxLength={60} value={f.title} onChange={set('title')} placeholder={t('merchant.promotionForm.titlePlaceholder')} />
         </AIEnrichButton>
@@ -248,6 +254,7 @@ function servicesFrom(shipping: any): ServiceRow[] {
 }
 
 export function ShippingView({ d, onChanged }: { d: any; onChanged: () => void }) {
+  const { price, when } = useStoreKpiFormats()
   const t = useTranslations('admin.marketing')
   const canEdit = useCanEditSettings()
   const [rows, setRows] = useState<ServiceRow[]>(() => servicesFrom(d?.shipping))
@@ -312,7 +319,7 @@ export function ShippingView({ d, onChanged }: { d: any; onChanged: () => void }
             cols={[
               { key: 'label', wrap: true, label: t('merchant.cols.policy'), render: (p: any) => p.label ?? p.returnPolicyId },
               { key: 'days', label: t('merchant.cols.window'), render: (p: any) => (p.policy?.days ? t('merchant.shipping.daysWindow', { days: String(p.policy.days) }) : String(p.policy?.type ?? '-').toLowerCase().replace(/_/g, ' ')) },
-              { key: 'fee', label: t('merchant.cols.returnShipping'), render: (p: any) => (p.returnShippingFee?.type === 'FREE' ? t('merchant.shipping.free') : money(Number(p.returnShippingFee?.fixedFee?.amountMicros ?? 0) / 1e6)) },
+              { key: 'fee', label: t('merchant.cols.returnShipping'), render: (p: any) => (p.returnShippingFee?.type === 'FREE' ? t('merchant.shipping.free') : price(Number(p.returnShippingFee?.fixedFee?.amountMicros ?? 0) / 1e6)) },
               { key: 'uri', label: t('merchant.cols.page'), render: (p: any) => (p.returnPolicyUri ? <a href={p.returnPolicyUri} className="text-xs underline" target="_blank" rel="noreferrer">{t('merchant.shipping.open')}</a> : '-') },
               ...(canEdit
                 ? [

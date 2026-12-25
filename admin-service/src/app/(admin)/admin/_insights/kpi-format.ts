@@ -10,6 +10,8 @@ type Num = number | null | undefined
 export type StoreKpiFormats = {
   formatKpi: (v: number | null, f: KpiFormat) => string
   money: (v: Num, digits?: number) => string
+  /** One item's price or cost: abroad with its cents, in India as `money` writes it. */
+  price: (v: Num) => string
   count: (v: Num) => string
   when: (v: string | null | undefined) => string
 }
@@ -17,7 +19,7 @@ export type StoreKpiFormats = {
 /** Overview figures. India keeps the shared helpers as they are; abroad amounts are in the store's currency and counts
  *  use its digit grouping, times its clock. Percentages, hours and days carry nothing Indian, so they stay with formatKpi. */
 export function storeKpiFormats(india: boolean, f: Formatters): StoreKpiFormats {
-  if (india) return { formatKpi, money, count, when: v => when(v) }
+  if (india) return { formatKpi, money, price: v => money(v), count, when: v => when(v) }
   const ok = (v: Num): v is number => v != null && Number.isFinite(v)
   return {
     formatKpi: (v, fmt) => {
@@ -27,6 +29,7 @@ export function storeKpiFormats(india: boolean, f: Formatters): StoreKpiFormats 
       return formatKpi(v, fmt)
     },
     money: (v, digits = 0) => (ok(v) ? f.money(v, { fractionDigits: digits }) : '-'),
+    price: v => (ok(v) ? f.money(v) : '-'),
     count: v => (ok(v) ? f.number(Math.round(v)) : '-'),
     when: v => (v ? f.date(v, { dateStyle: 'medium', timeStyle: 'short' }) : '-'),
   }

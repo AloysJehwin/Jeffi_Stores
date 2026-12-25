@@ -10,6 +10,7 @@ describe('overview figures', () => {
     expect(k.formatKpi).toBe(formatKpi)
     expect(k.money).toBe(money)
     expect(k.count).toBe(count)
+    expect(k.price(1234.5)).toBe(money(1234.5))
     expect(k.when('2026-12-24T18:48:00Z')).toBe(when('2026-12-24T18:48:00Z'))
   })
 
@@ -23,6 +24,8 @@ describe('overview figures', () => {
     expect(k.money(1234.567)).toBe('€1,235')
     expect(k.money(1234.567, 2)).toBe('€1,234.57')
     expect(k.money(undefined)).toBe('-')
+    expect(k.price(19.95)).toBe('€19.95')
+    expect(k.price(null)).toBe('-')
     expect(k.count(1234.6)).toBe('1,235')
     expect(k.when('2026-12-24T18:48:00Z')).toMatch(/^24 Dec 2026, 7:48.pm$/)
     expect(k.when(null)).toBe('-')

@@ -7,7 +7,8 @@ import { TrendChart, type SeriesDef } from '@/components/admin/dashboard/Charts'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import PreviewApply from '@/components/admin/channels/PreviewApply'
 import AdminSelect from '@/components/admin/AdminSelect'
-import { Badge, Empty, Kpi, Section, api, change, count, money, pct, when } from '@/components/admin/channels/ui'
+import { Badge, Empty, Kpi, Section, api, change, pct } from '@/components/admin/channels/ui'
+import { useStoreKpiFormats } from '@admin/app/(admin)/admin/_insights/kpi-format'
 import { CardTable as Table } from '@/components/admin/kit/card-table'
 import { Sk } from '@/components/admin/kit/skeleton'
 import { ExportButton } from '@/components/admin/export/ExportButton'
@@ -24,6 +25,7 @@ const series = (t: T): SeriesDef[] => [
 const ctr = (c: number, i: number) => (i ? c / i : null)
 
 export function OverviewView({ d }: { d: any }) {
+  const { money, count, when } = useStoreKpiFormats()
   const t = useTranslations('admin.marketing')
   // i18n-keys: admin.marketing.merchant.pushStatus.*
   const pushStatus = (s: string) => (t.has(`merchant.pushStatus.${s}`) ? t(`merchant.pushStatus.${s}`) : s)
@@ -84,6 +86,7 @@ export function OverviewView({ d }: { d: any }) {
 }
 
 export function PerformanceView({ d, range }: { d: any; range?: { from: string; to: string } }) {
+  const { money, count } = useStoreKpiFormats()
   const t = useTranslations('admin.marketing')
   return (
     <Section title={t('merchant.performance.title')} action={<ExportButton exportKey="merchant.performance" range={range} />}>
@@ -148,6 +151,7 @@ function IssueDetail({ offerId }: { offerId: string }) {
 }
 
 export function IssuesView({ d }: { d: any }) {
+  const { count } = useStoreKpiFormats()
   const t = useTranslations('admin.marketing')
   const groups = d?.groups ?? []
   return (
@@ -184,6 +188,7 @@ export function IssuesView({ d }: { d: any }) {
 }
 
 export function CompetitivenessView({ d }: { d: any }) {
+  const { price, count } = useStoreKpiFormats()
   const t = useTranslations('admin.marketing')
   const rows = d?.rows ?? []
   return (
@@ -196,8 +201,8 @@ export function CompetitivenessView({ d }: { d: any }) {
           rowKey={(r: any) => r.offerId}
           cols={[
             { key: 'title', wrap: true, label: t('merchant.cols.product'), render: (r: any) => r.title ?? r.offerId },
-            { key: 'price', label: t('merchant.cols.yourPrice'), num: true, render: (r: any) => money(r.price), sort: (r: any) => r.price ?? 0 },
-            { key: 'bench', label: t('merchant.cols.benchmark'), num: true, render: (r: any) => money(r.benchmark), sort: (r: any) => r.benchmark ?? 0 },
+            { key: 'price', label: t('merchant.cols.yourPrice'), num: true, render: (r: any) => price(r.price), sort: (r: any) => r.price ?? 0 },
+            { key: 'bench', label: t('merchant.cols.benchmark'), num: true, render: (r: any) => price(r.benchmark), sort: (r: any) => r.benchmark ?? 0 },
             {
               key: 'gap',
               label: t('merchant.cols.gap'),
@@ -214,6 +219,7 @@ export function CompetitivenessView({ d }: { d: any }) {
 }
 
 export function InsightsView({ d, onChanged }: { d: any; onChanged: () => void }) {
+  const { price } = useStoreKpiFormats()
   const t = useTranslations('admin.marketing')
   const canWrite = useCanWrite('merchant_sync')
   const [pending, setPending] = useState<Record<string, unknown> | null>(null)
@@ -221,8 +227,8 @@ export function InsightsView({ d, onChanged }: { d: any; onChanged: () => void }
   const cols = useMemo(
     () => [
       { key: 'title', wrap: true, label: t('merchant.cols.product'), render: (r: any) => r.title ?? r.offerId },
-      { key: 'price', label: t('merchant.cols.price'), num: true, render: (r: any) => money(r.price), sort: (r: any) => r.price ?? 0 },
-      { key: 'sug', label: t('merchant.cols.suggested'), num: true, render: (r: any) => money(r.suggested), sort: (r: any) => r.suggested ?? 0 },
+      { key: 'price', label: t('merchant.cols.price'), num: true, render: (r: any) => price(r.price), sort: (r: any) => r.price ?? 0 },
+      { key: 'sug', label: t('merchant.cols.suggested'), num: true, render: (r: any) => price(r.suggested), sort: (r: any) => r.suggested ?? 0 },
       { key: 'clk', label: t('merchant.cols.clicks'), num: true, render: (r: any) => pct(r.clicksChange), sort: (r: any) => r.clicksChange ?? 0 },
       { key: 'conv', label: t('merchant.cols.conversions'), num: true, render: (r: any) => pct(r.conversionsChange), sort: (r: any) => r.conversionsChange ?? 0 },
       {
@@ -232,7 +238,7 @@ export function InsightsView({ d, onChanged }: { d: any; onChanged: () => void }
         render: (r: any) =>
           r.marginSuggested == null ? '-' : (
             <span className={r.marginSuggested < 0 ? 'text-red-500' : ''}>
-              {money(r.marginNow)} → {money(r.marginSuggested)}
+              {price(r.marginNow)} → {price(r.marginSuggested)}
             </span>
           ),
         sort: (r: any) => r.marginSuggested ?? 0,
@@ -253,7 +259,7 @@ export function InsightsView({ d, onChanged }: { d: any; onChanged: () => void }
           ]
         : []),
     ],
-    [canWrite, t]
+    [canWrite, price, t]
   )
   return (
     <Section title={t('merchant.tabs.insights')}>
