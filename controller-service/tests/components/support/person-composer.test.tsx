@@ -42,7 +42,7 @@ describe('PersonComposer', () => {
   it('sends the reply to the channel picked in All', async () => {
     show(personDetail({ channels: [channelState('chat'), channelState('email')], replyChannel: 'chat' }))
     expect(screen.getByText('Reply goes to Help chat')).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: 'Choose where the reply goes' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Change' }))
     const menu = screen.getByRole('menu', { name: 'Choose where the reply goes' })
     expect(within(menu).getByRole('menuitemradio', { name: 'Help chat' }).getAttribute('aria-checked')).toBe('true')
     fireEvent.click(within(menu).getByRole('menuitemradio', { name: 'Email' }))

@@ -318,7 +318,7 @@ export default function PersonComposer({
             <span className="min-w-0 break-words">{t('support.composer.goesTo', { channel: channelText(t, target) })}</span>
             {view === 'all' && reachable.length > 1 && (
               <>
-                <button ref={routeBtn} type="button" aria-haspopup="menu" aria-expanded={routeOpen} aria-label={t('support.composer.sendBy')} onClick={() => setRouteOpen(o => !o)} className={small}>
+                <button ref={routeBtn} type="button" aria-haspopup="menu" aria-expanded={routeOpen} title={t('support.composer.sendBy')} onClick={() => setRouteOpen(o => !o)} className={small}>
                   {t('support.composer.change')} <ChevronDown className="h-3 w-3" aria-hidden />
                 </button>
                 <Popover as="ul" open={routeOpen} anchor={routeBtn} placement="top-end" onDismiss={() => setRouteOpen(false)} role="menu" aria-label={t('support.composer.sendBy')} className="w-max min-w-36 rounded-lg border border-border-default bg-surface-elevated py-1 shadow-lg">
