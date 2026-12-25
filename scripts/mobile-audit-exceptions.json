@@ -57,6 +57,39 @@
       "at": "from-accent-600\\.to-accent-500",
       "detail": "^h 64 / 44 in one line$",
       "reason": "the hero's 64 px photo beside the 44 px sign-out button; the photo is a picture, so the line keeps both"
+    },
+    {
+      "rule": "tap",
+      "text": "^Adjust the cards here$",
+      "reason": "the keyboard's way into adjusting the cards (widgets/Adjustable): hidden (sr-only) until it has focus, so no finger taps it; on a phone a person holds a card instead"
+    },
+    {
+      "rule": "radius",
+      "at": "inline-flex w-fit h-control max-w-full overflow-x-auto gap-0\\.5 p-0\\.5",
+      "reason": "the frame of the kit's SegmentedControl, not a card: its options are the controls (36 inside the 44 frame, which the segment check takes)"
+    },
+    {
+      "rule": "pad",
+      "at": "inline-flex w-fit h-control max-w-full overflow-x-auto gap-0\\.5 p-0\\.5",
+      "reason": "the frame of the kit's SegmentedControl, not a card: its 3 px inset holds the 36 px options inside the 44 px frame"
+    },
+    {
+      "rule": "height",
+      "path": "^/$",
+      "at": "snap-x\\.snap-mandatory\\.scroll-px-3",
+      "reason": "the console assistant's suggestions are cards of a question and a line under it, side by side in a scroller; two lines do not fit the one-line 44"
+    },
+    {
+      "rule": "radius",
+      "path": "^/$",
+      "at": "rounded-3xl border border-border-default bg-surface-elevated p-3 shadow-sm focus-within:ring-2",
+      "reason": "the console assistant's message box is a text field with its send button inside, not a card; its round corners are the field's"
+    },
+    {
+      "rule": "pad",
+      "path": "^/$",
+      "at": "rounded-3xl border border-border-default bg-surface-elevated p-3 shadow-sm focus-within:ring-2",
+      "reason": "the console assistant's message box is a text field with its send button inside, not a card; its 12 px inset is the field's"
     }
   ],
   "limits": {}
