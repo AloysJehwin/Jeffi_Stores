@@ -45,3 +45,7 @@ export function isolateLtr(value: string | number | null | undefined, rtl: boole
 /** Fields that are typed left to right whatever the language: numbers, phones, email and web addresses. */
 const LTR_KEYBOARDS = new Set(['number-pad', 'decimal-pad', 'numeric', 'phone-pad', 'email-address', 'url', 'numbers-and-punctuation', 'ascii-capable-number-pad'])
 export const typesLtr = (keyboardType: string | undefined) => !!keyboardType && LTR_KEYBOARDS.has(keyboardType)
+
+/** Scripts whose letters join: letter spacing pulls them apart and they have no italics. */
+const JOINED = new Set(['ar', 'fa', 'ur', 'ps', 'sd'])
+export const joinsLetters = (locale: string) => JOINED.has(locale.split('-')[0])

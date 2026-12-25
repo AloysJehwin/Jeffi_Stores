@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isolateLtr, mirrorGradient, mirrorOffset, swipeStep, tapStep, towardsEnd, turnsInRtl, typesLtr } from '../../client/src/lib/rtl'
+import { isolateLtr, joinsLetters, mirrorGradient, mirrorOffset, swipeStep, tapStep, towardsEnd, turnsInRtl, typesLtr } from '../../client/src/lib/rtl'
 
 describe('gradients in a right-to-left layout', () => {
   it('turns sideways gradients and leaves the rest', () => {
@@ -67,5 +67,13 @@ describe('values that stay left to right', () => {
   it('types numbers, phones and addresses left to right', () => {
     for (const k of ['number-pad', 'decimal-pad', 'numeric', 'phone-pad', 'email-address', 'url']) expect(typesLtr(k)).toBe(true)
     for (const k of [undefined, 'default', 'web-search']) expect(typesLtr(k)).toBe(false)
+  })
+})
+
+describe('scripts whose letters join', () => {
+  it('drops letter spacing for Arabic only', () => {
+    expect(joinsLetters('ar')).toBe(true)
+    expect(joinsLetters('ar-SA')).toBe(true)
+    for (const l of ['en', 'hi', 'ta', 'de', 'id']) expect(joinsLetters(l)).toBe(false)
   })
 })
