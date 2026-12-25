@@ -230,6 +230,7 @@ const TYPE_TONE: Record<string, Tone> = { purchase: 'green', sale: 'blue', retur
 
 function PeriodPicker({ value, today, onChange }: { value: Range; today: string; onChange: (r: Range) => void }) {
   const t = useTranslations('admin.commerce')
+  const kt = useTranslations('admin.kit')
   const locale = useLocale()
   const presetLabel: Record<PresetId, string> = {
     '7d': t('inventory.presets.d7'),
@@ -243,12 +244,13 @@ function PeriodPicker({ value, today, onChange }: { value: Range; today: string;
   const active = matchPreset(value, today, fyStartMonth)
   return (
     <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:justify-between">
-      <div className="flex w-fit h-control gap-0.5 p-0.5 shrink-0 bg-surface-elevated border border-border-default rounded-lg overflow-x-auto max-w-full">
+      <div role="group" aria-label={kt('period.presetsLabel')} className="flex w-fit h-control gap-0.5 p-0.5 max-md:p-[3px] shrink-0 bg-surface-elevated border border-border-default rounded-lg overflow-x-auto max-w-full">
         {PRESETS.map(p => (
           <button
             key={p.id}
             type="button"
             onClick={() => onChange(presetRange(p.id, today, fyStartMonth))}
+            aria-pressed={active === p.id}
             className={`px-2.5 text-xs font-medium rounded-md whitespace-nowrap ${
               active === p.id ? 'bg-accent-500 text-white' : 'text-foreground-muted hover:text-foreground'
             }`}
