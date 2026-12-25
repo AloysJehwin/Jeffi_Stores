@@ -284,6 +284,14 @@ describe('human.approval', () => {
     expect(h.bell).toHaveBeenCalledWith(expect.objectContaining({ title: 'Approval needed: Refund', severity: 'warning', link: '/workflows/runs/r1' }))
   })
 
+  it('says first when they asked to be left alone', async () => {
+    const c = ctx({ title: 'Refund', details: 'order JS-1' })
+    c.contact.opted_out_at = NOW.toISOString()
+    const details = 'They asked not to be contacted again. order JS-1'
+    expect(await humanApproval.execute(c)).toMatchObject({ output: { details } })
+    expect(h.bell).toHaveBeenCalledWith(expect.objectContaining({ message: details }))
+  })
+
   it('still parks when the bell fails, and clamps the approvals needed to 1..5', async () => {
     h.bell.mockRejectedValueOnce(new Error('db'))
     expect(((await humanApproval.execute(ctx({ title: 'x', approvals: 99 }))) as any).output.approvalsNeeded).toBe(5)

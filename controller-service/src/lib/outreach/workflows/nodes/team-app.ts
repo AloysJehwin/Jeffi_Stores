@@ -1,7 +1,8 @@
-import { dryOut, endedByOptOut, failWith, inToolMode, isDry, out, runTool, safely, subCtx, text } from './apps-shared'
+import { dryOut, failWith, inToolMode, isDry, out, runTool, safely, subCtx, text } from './apps-shared'
 import { notifyStaff } from './channels'
 import { humanTask } from './human-task'
 import { humanApproval } from './people'
+import { ASKED_TO_STOP, stopNote } from './shared'
 import { isKeepWaiting, isReWait, type KeepWaiting, type NodeContext, type NodeExecutor, type ReWait, type ResumeResult } from './types'
 import type { NodeResult } from '../types'
 
@@ -26,9 +27,17 @@ async function createTask(ctx: NodeContext): Promise<NodeResult> {
   const priority = text(c.priority, 10).toLowerCase()
   const args = { title, ...(details ? { details: details.slice(0, 1000) } : {}), ...(PRIORITIES.includes(priority) ? { priority } : {}) }
   if (isDry(ctx)) return dryOut('create_task', args)
-  // Refused for somebody who opted out: nobody rings them by hand either, so the run ends there.
   const r = await runTool(ctx, 'createStaffTask', args)
-  return r.ok ? out({ ok: true, ...(r.data ?? {}) }) : failWith(r.error ?? 'failed')
+  if (r.ok) return out({ ok: true, ...(r.data ?? {}) })
+  // No task on a customer who opted out, but the team still hears of it (a complaint, say) and that nobody is to ring them.
+  if (['opted_out', 'suppressed'].includes(r.error ?? '') && !inToolMode(ctx)) return bell(ctx, { title, message: `${stopNote(ctx) ? '' : ASKED_TO_STOP}${details}`, severity: 'warning' }, { created: false })
+  return failWith(r.error ?? 'failed')
+}
+
+/** The bell, and the run goes on. */
+async function bell(ctx: NodeContext, config: { title: string; message: unknown; severity: unknown }, extra: Record<string, unknown> = {}): Promise<NodeResult> {
+  const r = await notifyStaff.execute(subCtx(ctx, config))
+  return r.kind === 'next' ? out({ ok: true, ...extra, ...(r.output ?? {}) }) : r
 }
 
 async function askApproval(ctx: NodeContext): Promise<NodeResult> {
@@ -41,14 +50,13 @@ async function askApproval(ctx: NodeContext): Promise<NodeResult> {
 }
 
 export const team: NodeExecutor = {
-  execute: safely(endedByOptOut(async ctx => {
+  execute: safely(async ctx => {
     switch (String(ctx.config.operation ?? 'notify_staff')) {
       case 'notify_staff': {
         const title = text(ctx.config.title, 200)
         if (!title) return failWith('no_title')
         if (isDry(ctx)) return dryOut('notify_staff', { title, message: text(ctx.config.message, 1000), severity: ctx.config.severity })
-        const r = await notifyStaff.execute(subCtx(ctx, { title, message: ctx.config.message, severity: ctx.config.severity }))
-        return r.kind === 'next' ? out({ ok: true, ...(r.output ?? {}) }) : r
+        return bell(ctx, { title, message: ctx.config.message, severity: ctx.config.severity })
       }
       case 'create_task':
         return createTask(ctx)
@@ -57,7 +65,7 @@ export const team: NodeExecutor = {
       default:
         return failWith('unknown_operation')
     }
-  })),
+  }),
 
   async resume(ctx, event): Promise<ResumeResult | KeepWaiting | ReWait> {
     const approval = ctx.config.operation === 'send_for_approval'
