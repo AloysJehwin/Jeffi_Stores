@@ -5,7 +5,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { checkCatalogs, checkUsage, coverage, pendingReview, scanSources } from './i18n-check.mjs'
-import { accept, missingKeys, systemPrompt } from './i18n-translate.mjs'
+import { accept, missingKeys, readGlossary, readStyle, systemPrompt, termsIn } from './i18n-translate.mjs'
 import { parseMessage } from './lib/icu.mjs'
 import { fromIndia, indianTermsIn, treeLike, withOverlay } from './lib/i18n-catalogs.mjs'
 
@@ -127,4 +127,29 @@ test('names the Indian terms a text holds, not its placeholders or tags', () => 
 test('translates a language from outside India from the overlay English', () => {
   assert.deepEqual(withOverlay({ a: { tax: 'Incl. GST', cart: 'Cart' } }, { a: { tax: 'Incl. tax', x: 'y' } }), { a: { tax: 'Incl. tax', cart: 'Cart' } })
   assert.deepEqual([fromIndia({ intl: 'ta-IN' }), fromIndia({ intl: 'de-DE' }), fromIndia({ intl: null })], [true, false, false])
+})
+
+test('a glossary\'s $style goes into every prompt, its terms only where the batch uses them', () => {
+  const root = repo({ 'packages/i18n/glossary/de.json': { $style: 'Address the shopper with "Sie".', cart: 'Warenkorb', 'incl. VAT': 'inkl. MwSt.', PayPal: 'PayPal' } })
+  const glossary = readGlossary(root, 'de')
+  assert.deepEqual(glossary.map(([term]) => term), ['cart', 'incl. VAT', 'PayPal'])
+  assert.equal(readStyle(root, 'de'), 'Address the shopper with "Sie".')
+  assert.equal(readStyle(root, 'fr'), '')
+  const terms = termsIn(glossary, ['Your Cart', 'Price incl. VAT'])
+  assert.deepEqual(terms.map(([term]) => term), ['cart', 'incl. VAT'])
+  const prompt = systemPrompt('German', 'de', { region: 'DE', style: readStyle(root, 'de'), terms })
+  assert.match(prompt, /sells in many countries/)
+  assert.match(prompt, /"Sie"/)
+  assert.match(prompt, /"cart" as "Warenkorb"/)
+  assert.doesNotMatch(prompt, /PayPal/)
+})
+
+test('the shipped glossaries hold 60 to 100 terms, a form of address and the names that stay', () => {
+  const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..')
+  for (const code of ['es', 'pt', 'fr', 'de', 'id', 'ar']) {
+    const glossary = readGlossary(root, code)
+    assert.ok(glossary.length >= 60 && glossary.length <= 110, `${code}: ${glossary.length} terms`)
+    assert.ok(readStyle(root, code), `${code}: no $style`)
+    for (const name of ['Jeffi', 'PayPal', 'SEPA']) assert.equal(Object.fromEntries(glossary)[name], name, `${code}: ${name}`)
+  }
 })
