@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "fc8af58b8d1ee835e10e4ab0230720a9c9bcbdbf2017e4f0ec1770692b61aa45",
+ "manifestHash": "1330cc6ffdcb90ff67abfae906411596707b6a69a8a8e7d3d466ab86e7448ded",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -3600,6 +3600,12 @@
       "properties": {
        "widgets": {
         "description": "any JSON value (type not inferred)"
+       },
+       "seen": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
        }
       }
      },
@@ -3722,6 +3728,12 @@
       "properties": {
        "widgets": {
         "description": "any JSON value (type not inferred)"
+       },
+       "seen": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
        }
       }
      },
@@ -3940,6 +3952,12 @@
       "properties": {
        "widgets": {
         "description": "any JSON value (type not inferred)"
+       },
+       "seen": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
        }
       }
      },

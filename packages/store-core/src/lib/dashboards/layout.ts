@@ -1,20 +1,27 @@
 import { isDate } from '@/lib/overview/period'
 import { RANGE_PRESETS } from './ranges'
 import {
+  ALERT_TONES,
+  CARD_ICONS,
   GRAINS,
+  MAX_ALERTS,
+  MAX_EXTRAS,
   MAX_FILTERS,
   MAX_LIMIT,
   MAX_SERIES,
   MAX_WIDGETS,
   WIDGET_TYPES,
+  type AlertRule,
   type AreaLayout,
   type Compare,
   type DashboardSettings,
   type FilterOp,
   type FilterSpec,
   type Grain,
+  type NumberLook,
   type RangeSpec,
   type SeriesSpec,
+  type ShowParts,
   type WidgetConfig,
 } from './types'
 
@@ -28,6 +35,9 @@ const MEASURE_RE = /^[a-z][a-z_]*\.[a-z][a-z0-9_]*$/
 const DIM_RE = /^[a-z][a-z0-9_]{0,39}$/
 /** Chart palette tokens or a #rrggbb colour. */
 const COLOR_RE = /^(#[0-9a-fA-F]{6}|[a-z][a-z0-9-]{0,23})$/
+/** A page of this admin, never another site. */
+const LINK_RE = /^\/admin(\/[A-Za-z0-9_-]+)*(\?[A-Za-z0-9_=&-]*)?$/
+const BUILTIN_RE = /^[A-Za-z0-9_.:-]{1,64}$/
 
 type Obj = Record<string, unknown>
 const isObj = (v: unknown): v is Obj => !!v && typeof v === 'object' && !Array.isArray(v)
@@ -36,7 +46,10 @@ const pick = <T extends string>(v: unknown, list: readonly T[]) => (list.include
 const int = (v: unknown, lo: number, hi: number) => (typeof v === 'number' && Number.isInteger(v) && v >= lo && v <= hi ? v : undefined)
 const color = (v: unknown) => (typeof v === 'string' && COLOR_RE.test(v) ? v : undefined)
 
+const amount = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && Math.abs(v) < 1e13 ? v : undefined)
+
 export const isMeasureId = (v: unknown): v is string => typeof v === 'string' && MEASURE_RE.test(v)
+export const isCardLink = (v: unknown): v is string => typeof v === 'string' && v.length <= 160 && LINK_RE.test(v)
 
 export function checkFilters(raw: unknown): FilterSpec[] {
   if (!Array.isArray(raw)) return []
@@ -82,6 +95,36 @@ export function checkSeries(raw: unknown): SeriesSpec[] {
   return out
 }
 
+function checkAlerts(raw: unknown): AlertRule[] {
+  if (!Array.isArray(raw)) return []
+  const out: AlertRule[] = []
+  for (const a of raw.slice(0, MAX_ALERTS)) {
+    if (!isObj(a)) continue
+    const op = pick(a.op, ['lt', 'gt'] as const)
+    const tone = pick(a.tone, ALERT_TONES)
+    const value = amount(a.value)
+    if (op && tone && value !== undefined) out.push({ op, value, tone })
+  }
+  return out
+}
+
+function checkNumbers(raw: unknown): NumberLook | undefined {
+  if (!isObj(raw)) return undefined
+  const out: NumberLook = {}
+  if (raw.short === true) out.short = true
+  const d = int(raw.decimals, 0, 2)
+  if (d !== undefined) out.decimals = d as NumberLook['decimals']
+  return Object.keys(out).length ? out : undefined
+}
+
+function checkShow(raw: unknown): ShowParts | undefined {
+  if (!isObj(raw)) return undefined
+  const out: ShowParts = {}
+  for (const k of ['delta', 'sub', 'icon'] as const) if (raw[k] === false) out[k] = false
+  if (raw.spark === true) out.spark = true
+  return Object.keys(out).length ? out : undefined
+}
+
 export function checkWidget(raw: unknown): WidgetConfig | null {
   if (!isObj(raw) || typeof raw.id !== 'string' || !ID_RE.test(raw.id)) return null
   const type = pick(raw.type, WIDGET_TYPES)
@@ -89,10 +132,10 @@ export function checkWidget(raw: unknown): WidgetConfig | null {
   const w: WidgetConfig = {
     id: raw.id,
     type,
-    w: (int(raw.w, 1, 4) ?? 1) as WidgetConfig['w'],
+    w: pick(raw.w, ['t1', 't2'] as const) ?? ((int(raw.w, 1, 4) ?? 1) as WidgetConfig['w']),
     h: (int(raw.h, 1, 3) ?? 1) as WidgetConfig['h'],
   }
-  const builtin = typeof raw.builtin === 'string' && /^[A-Za-z0-9_.:-]{1,64}$/.test(raw.builtin) ? raw.builtin : undefined
+  const builtin = typeof raw.builtin === 'string' && BUILTIN_RE.test(raw.builtin) ? raw.builtin : undefined
   if (builtin) w.builtin = builtin
   const title = str(raw.title, 80)
   if (title) w.title = title
@@ -113,10 +156,29 @@ export function checkWidget(raw: unknown): WidgetConfig | null {
   if (compare) w.compare = compare
   const filters = checkFilters(raw.filters)
   if (filters.length) w.filters = filters
-  if (typeof raw.target === 'number' && Number.isFinite(raw.target) && Math.abs(raw.target) < 1e13) w.target = raw.target
+  const target = amount(raw.target)
+  if (target !== undefined) w.target = target
   const limit = int(raw.limit, 1, MAX_LIMIT)
   if (limit) w.limit = limit
   if (raw.split === true) w.split = true
+  const extras = checkSeries(raw.extras).slice(0, MAX_EXTRAS)
+  if (extras.length) w.extras = extras
+  const alerts = checkAlerts(raw.alerts)
+  if (alerts.length) w.alerts = alerts
+  const num = checkNumbers(raw.num)
+  if (num) w.num = num
+  const size = pick(raw.size, ['s', 'l'] as const)
+  if (size) w.size = size
+  const show = checkShow(raw.show)
+  if (show) w.show = show
+  const deltaAs = pick(raw.deltaAs, ['abs', 'value'] as const)
+  if (deltaAs) w.deltaAs = deltaAs
+  if (raw.tint === true) w.tint = true
+  const icon = pick(raw.icon, CARD_ICONS)
+  if (icon) w.icon = icon
+  const note = str(raw.note, 240)
+  if (note) w.note = note
+  if (isCardLink(raw.link)) w.link = raw.link
   return w
 }
 
@@ -131,7 +193,8 @@ export function checkLayout(raw: unknown): AreaLayout | null {
     seen.add(w.id)
     widgets.push(w)
   }
-  return { v: 1, widgets }
+  const known = Array.isArray(raw.seen) ? [...new Set(raw.seen.filter((x): x is string => typeof x === 'string' && BUILTIN_RE.test(x)))].slice(0, 80) : []
+  return known.length ? { v: 1, widgets, seen: known } : { v: 1, widgets }
 }
 
 export const DEFAULT_SETTINGS: DashboardSettings = { range: { kind: 'preset', preset: '30d' }, compare: 'previous', filters: [] }
