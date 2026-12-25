@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeAll, afterEach } from 'vitest'
 import { cloneElement } from 'react'
-import { act, render, screen, cleanup, fireEvent, waitFor } from '@testing-library/react'
+import { act, render, screen, cleanup, fireEvent } from '@testing-library/react'
 
 vi.mock('@/contexts/ConfirmContext', () => ({ useConfirm: () => vi.fn().mockResolvedValue(true) }))
 vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams('from=2026-12-01&to=2026-12-07') }))
@@ -21,25 +21,12 @@ import { WidgetGrid } from '@/components/admin/widgets/WidgetGrid'
 import { BuiltinExtras, SmallLine } from '@/components/admin/widgets/CardParts'
 import { CatalogWidget } from '@/components/admin/widgets/CatalogWidget'
 import { buildQuery } from '@/components/admin/widgets/query'
-import { WidgetEditor } from '@/components/admin/widgets/WidgetEditor'
-import { WidgetForm, sharedDims } from '@/components/admin/widgets/WidgetForm'
+import { sharedDims } from '@/components/admin/widgets/adjust/edit'
 import { MetricPicker } from '@/components/admin/widgets/MetricPicker'
 import { FiltersField } from '@/components/admin/widgets/FiltersField'
 import { DimView, FunnelView, ProgressView, TableView, TileView, TimeView } from '@/components/admin/widgets/WidgetViews'
-import type { CatalogMeta, WidgetConfig, WidgetResult } from '@/lib/dashboards/types'
-
-const CATALOG: CatalogMeta = {
-  groups: ['orders', 'revenue'],
-  measures: [
-    { id: 'orders.placed', cube: 'orders', group: 'orders', format: 'count', better: 'up', snapshot: false },
-    { id: 'orders.value', cube: 'orders', group: 'revenue', format: 'money', better: 'up', snapshot: false },
-    { id: 'traffic.sessions', cube: 'traffic', group: 'traffic', format: 'count', better: 'up', snapshot: false },
-  ],
-  cubes: [
-    { id: 'orders', dims: [{ id: 'status', kind: 'enum', label: 'orderStatus', values: ['pending', 'shipped'] }, { id: 'city', kind: 'text', label: 'city' }] },
-    { id: 'traffic', dims: [{ id: 'device', kind: 'enum', label: 'device', values: ['mobile', 'desktop'] }] },
-  ],
-}
+import type { WidgetConfig, WidgetResult } from '@/lib/dashboards/types'
+import { CATALOG, answer, json } from './catalog'
 
 const tileLayout = {
   v: 1,
@@ -49,19 +36,7 @@ const tileLayout = {
   ],
 }
 
-const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
-const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
-  if (url.startsWith('/api/admin/analytics/layouts')) {
-    if (!init?.method) return json({ mine: { 'test.custom.kpis': tileLayout }, store: {}, canPublish: false })
-    return json({ ok: true })
-  }
-  if (url === '/api/admin/analytics/catalog') return json({ catalog: CATALOG, canShare: true, canPublish: false })
-  if (url === '/api/admin/analytics/query') {
-    const q = JSON.parse(String(init?.body))
-    return json({ result: { labels: [], kind: 'total', series: [{ key: 's0', measure: q.series[0].measure, label: '', format: 'count', better: 'up', total: 42, compareTotal: 40, values: [] }], from: q.from, to: q.to } })
-  }
-  return json({}, 404)
-})
+const fetchMock = vi.fn((url: string, init?: RequestInit) => answer(url, init, { mine: { 'test.custom.kpis': tileLayout }, store: {}, canPublish: false }))
 
 beforeAll(() => {
   vi.stubGlobal('fetch', fetchMock)
@@ -98,22 +73,6 @@ describe('WidgetArea', () => {
     expect(q.series).toEqual([{ measure: 'orders.placed' }])
     expect(q.compare).toBe('previous')
   })
-
-  it('saves an edited layout for the admin', async () => {
-    render(<WidgetArea area="test.edit.kpis">{kpis.props.children}</WidgetArea>)
-    fireEvent.click(screen.getByRole('button', { name: 'Adjust the cards here' }))
-    expect(await screen.findByText('Cards of this section')).toBeTruthy()
-    fireEvent.click(screen.getAllByRole('button', { name: 'Remove' })[1])
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
-    await waitFor(() => expect(fetchMock.mock.calls.some(([u, i]) => u === '/api/admin/analytics/layouts' && i?.method === 'PUT')).toBe(true))
-    const put = fetchMock.mock.calls.find(([u, i]) => u === '/api/admin/analytics/layouts' && i?.method === 'PUT')!
-    const body = JSON.parse(String(put[1]?.body))
-    expect(body.area).toBe('test.edit.kpis')
-    expect(body.layout.widgets.map((w: WidgetConfig) => w.builtin)).toEqual(['a'])
-    expect(body.layout.seen).toEqual(['a', 'b'])
-    expect(await screen.findByText('Revenue')).toBeTruthy()
-    expect(screen.queryByText('Orders')).toBeNull()
-  })
 })
 
 describe('every card on its own', () => {
@@ -125,11 +84,10 @@ describe('every card on its own', () => {
     expect(screen.queryByRole('button', { name: /^Adjust (Revenue|Orders)$/ })).toBeNull()
     fireEvent.pointerOver(screen.getByText('Orders'), { pointerType: 'mouse' })
     fireEvent.click(screen.getByRole('button', { name: 'Adjust Orders' }))
-    expect(await screen.findByRole('dialog')).toBeTruthy()
-    expect(screen.getByPlaceholderText('Orders')).toBeTruthy()
+    expect(await screen.findByRole('dialog', { name: 'Adjust Orders' })).toBeTruthy()
   })
 
-  it('opens a card held on a touch screen, not one that is tapped or scrolled over', () => {
+  it('opens a card held on a touch screen, not one that is tapped or scrolled over', async () => {
     vi.useFakeTimers()
     try {
       const clicked = vi.fn()
@@ -152,7 +110,7 @@ describe('every card on its own', () => {
 
       fireEvent.pointerDown(card, touch)
       expect(card.hasAttribute('data-held')).toBe(true)
-      act(() => void vi.advanceTimersByTime(HOLD_MS + 10))
+      await act(async () => void vi.advanceTimersByTime(HOLD_MS + 10))
       expect(screen.getByRole('dialog')).toBeTruthy()
       expect(card.hasAttribute('data-held')).toBe(false)
       // The click the lifted finger makes reaches nobody.
@@ -168,7 +126,7 @@ describe('every card on its own', () => {
     }
   })
 
-  it('takes the browser menu of a held link for the hold', () => {
+  it('takes the browser menu of a held link for the hold', async () => {
     vi.useFakeTimers()
     try {
       render(
@@ -179,7 +137,9 @@ describe('every card on its own', () => {
       const card = paper(screen.getByText('Revenue'))
       expect(fireEvent.contextMenu(card)).toBe(true)
       fireEvent.pointerDown(card, touch)
-      expect(fireEvent.contextMenu(card)).toBe(false)
+      let open = true
+      await act(async () => void (open = fireEvent.contextMenu(card)))
+      expect(open).toBe(false)
       expect(screen.getByRole('dialog')).toBeTruthy()
       // Some phones send it only after the hold.
       expect(fireEvent.contextMenu(card)).toBe(false)
@@ -414,35 +374,8 @@ describe('editor parts', () => {
   })
 
   it('only offers dimensions every series shares', () => {
-    expect(sharedDims(CATALOG, { id: 'x', type: 'line', w: 2, h: 2, series: [{ measure: 'orders.placed' }, { measure: 'orders.value' }] }).map((d) => d.id)).toEqual(['status', 'city'])
-    expect(sharedDims(CATALOG, { id: 'x', type: 'line', w: 2, h: 2, series: [{ measure: 'orders.placed' }, { measure: 'traffic.sessions' }] })).toEqual([])
-  })
-
-  it('edits a catalog widget and swaps a page default for a metric', () => {
-    const change = vi.fn()
-    const cfg: WidgetConfig = { id: 'x', type: 'line', w: 2, h: 2, series: [{ measure: 'orders.placed' }] }
-    render(<WidgetForm cfg={cfg} onChange={change} catalog={CATALOG} kind="blocks" pageRange="page" />)
-    expect(screen.getByText('Split by')).toBeTruthy()
-    fireEvent.click(screen.getByText('Add another metric'))
-    expect(change.mock.calls[0][0].series).toHaveLength(2)
-    cleanup()
-    render(<WidgetForm cfg={{ id: 'b', builtin: 'b', type: 'tile', w: 1, h: 1 }} onChange={change} catalog={CATALOG} kind="kpis" builtin={{ id: 'b', label: 'Orders', kpi: true, titled: false }} pageRange="page" />)
-    fireEvent.click(screen.getByText('Use a metric of my choice instead'))
-    expect(change.mock.lastCall![0]).toMatchObject({ id: 'b', type: 'tile', series: [] })
-    expect(change.mock.lastCall![0].builtin).toBeUndefined()
-  })
-
-  it('lists, reorders and saves widgets in the editor', async () => {
-    const save = vi.fn().mockResolvedValue(null)
-    const widgets: WidgetConfig[] = [
-      { id: 'w1', type: 'line', w: 2, h: 2, series: [{ measure: 'orders.placed' }] },
-      { id: 'w2', type: 'tile', w: 1, h: 1, series: [{ measure: 'orders.value' }], title: 'Sales' },
-    ]
-    render(<WidgetEditor open onClose={() => {}} title="Edit" kind="blocks" widgets={widgets} onSave={save} />)
-    fireEvent.click(screen.getAllByRole('button', { name: 'Move up' })[1])
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
-    await waitFor(() => expect(save).toHaveBeenCalled())
-    expect(save.mock.calls[0][0].map((w: WidgetConfig) => w.id)).toEqual(['w2', 'w1'])
+    expect(sharedDims(CATALOG, [{ measure: 'orders.placed' }, { measure: 'orders.value' }]).map((d) => d.id)).toEqual(['status', 'city'])
+    expect(sharedDims(CATALOG, [{ measure: 'orders.placed' }, { measure: 'traffic.sessions' }])).toEqual([])
   })
 })
 

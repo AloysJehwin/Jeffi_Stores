@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { ArrowLeft, ArrowRight, Copy, Link2, Loader2, Star, Trash2, Upload, Images as ImagesIcon, X } from 'lucide-react'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
@@ -544,7 +544,7 @@ export default function MediaManager({
                 {t('productMedia.spinSet')}
               </button>
               {!readOnly && room() > 0 && (
-                <>
+                <Fragment key={key}>
                   <AiMediaButton
                     feature="product_image"
                     scope="products"
@@ -555,9 +555,8 @@ export default function MediaManager({
                     saveToGallery
                     label={t('productMedia.generateWithAi')}
                     triggerClassName={btn}
-                    onPick={img => {
-                      if (img.galleryId) addFromGallery([{ id: img.galleryId } as GalleryImage])
-                    }}
+                    max={room()}
+                    onPickMany={imgs => addFromGallery(imgs.flatMap(i => (i.galleryId ? [{ id: i.galleryId } as GalleryImage] : [])))}
                   />
                   <AiVideoButton
                     scope="products"
@@ -577,7 +576,7 @@ export default function MediaManager({
                       })
                     }
                   />
-                </>
+                </Fragment>
               )}
               <button type="button" className={btn} disabled={readOnly || scoped.length === 0} onClick={() => setCopyOpen(true)}>
                 <Copy className="h-3.5 w-3.5" /> {selected.size ? t('productMedia.copySelected', { count: selected.size }) : t('productMedia.copyAll')}

@@ -1,0 +1,35 @@
+{
+  "colors": {
+    "emerald": "Verde",
+    "orange": "Naranja",
+    "blue": "Azul",
+    "violet": "Violeta",
+    "amber": "Ámbar",
+    "pink": "Rosa",
+    "teal": "Verde azulado",
+    "slate": "Pizarra",
+    "red": "Rojo",
+    "indigo": "Índigo"
+  },
+  "title": "Título",
+  "titlePage": "Déjalo en blanco para mantener el nombre de la página.",
+  "titleOwn": "Déjalo en blanco para usar el nombre de la métrica.",
+  "width": "Ancho",
+  "widths": {
+    "1": "Trimestre",
+    "2": "Media",
+    "3": "Tres cuartos",
+    "4": "Completo"
+  },
+  "height": "Alto",
+  "heights": {
+    "1": "Bajo",
+    "2": "Mediano",
+    "3": "Alto"
+  },
+  "save": "Guardar",
+  "publish": "Publicar para el equipo",
+  "publishConfirm": "Todas las personas del equipo que no hayan personalizado esta sección verán este diseño.",
+  "unpublish": "Quitar el predeterminado del equipo",
+  "unpublishConfirm": "El equipo vuelve al diseño integrado, excepto quienes lo hayan personalizado."
+}

@@ -1,24 +1,26 @@
 'use client'
 
-import { Children, cloneElement, isValidElement, useEffect, useMemo, useRef, useState, type FocusEvent, type MutableRefObject, type PointerEvent, type ReactElement, type ReactNode, type RefObject } from 'react'
+import { Children, Suspense, cloneElement, isValidElement, lazy, useContext, useEffect, useMemo, useRef, useState, type MutableRefObject, type ReactElement, type ReactNode } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { SlidersHorizontal, X } from 'lucide-react'
 import { SplitRow } from '@/components/admin/kit/layout'
 import type { AreaLayout, CardWidth, Compare, WidgetConfig } from '@/lib/dashboards/types'
 import { parsePeriod, type Period } from '@/lib/overview/period'
+import { pageCard, type BuiltinInfo } from './adjust/edit'
+import { useAdjustable } from './Adjustable'
 import { BuiltinExtras } from './CardParts'
 import { useCardLook } from './card-look'
-import { cardIn, useCardPress } from './card-press'
 import type { WidgetContext } from './query'
-import { WidgetEditor } from './WidgetEditor'
-import type { BuiltinInfo } from './WidgetForm'
+import { QuietAreas } from './quiet'
 import { WidgetCell, WidgetGrid } from './WidgetGrid'
 import { layoutFor, publishLayout, resetMyLayout, saveMyLayout, useLayouts, useWidgetHost } from './stores'
 
 // A part of a page whose cards can be adjusted one by one: a KPI row or a run of charts. Until someone changes one, it
 // renders its children exactly as the page wrote them. Each child is a page default card, named by its React key (or its
 // place), so an area's children keep their keys and their order.
+
+// Only opened by those who change a card: no page carries it.
+const AdjustDialog = lazy(() => import('./adjust/AdjustDialog').then((m) => ({ default: m.AdjustDialog })))
 
 export interface WidgetAreaProps {
   /** Stable name of this part: 'orders.overview.kpis'. */
@@ -38,8 +40,6 @@ export interface WidgetAreaProps {
   /** The page's period, which widgets set to "follow the page" use; defaults to the URL's ?from&to (the kit's PeriodBar). */
   period?: Period | null
   compare?: Compare
-  /** Editor title. */
-  title?: string
   /** Opens the settings from outside, for an area that may have no card yet; it then takes no room while it has none. */
   opener?: MutableRefObject<(() => void) | null>
   children?: ReactNode
@@ -49,7 +49,6 @@ type El = ReactElement<Record<string, unknown>>
 
 interface Item extends BuiltinInfo {
   el: El
-  w: CardWidth
 }
 
 /** A child of the area: one card, or a SplitRow, which holds two. */
@@ -128,24 +127,16 @@ function headingOf(root: HTMLElement | null, id: string): string {
   return text.length > 60 ? '' : text
 }
 
-export function WidgetArea({ area, kind = 'kpis', fill, className = '', outside, tour, cols = 2, period, compare, title, opener, children }: WidgetAreaProps) {
+export function WidgetArea({ area, kind = 'kpis', fill, className = '', outside, tour, cols = 2, period, compare, opener, children }: WidgetAreaProps) {
   const host = useWidgetHost()
   const state = useLayouts()
   const t = useTranslations('admin.adjust')
   const lookOf = useCardLook()
   const root = useRef<HTMLDivElement>(null)
   const cards = useRef<HTMLDivElement>(null)
-  const spot = useRef<((card: HTMLElement | null) => void) | null>(null)
+  const quiet = useContext(QuietAreas)
   /** The card whose settings are open ('': the section as a whole). */
   const [open, setOpen] = useState<string | null>(null)
-  const openAt = (id: string) => {
-    spot.current?.(null)
-    setOpen(id)
-  }
-  const press = useCardPress((id) => {
-    dismissHint()
-    openAt(id)
-  })
   useEffect(() => {
     if (!opener) return
     opener.current = () => setOpen('')
@@ -162,7 +153,7 @@ export function WidgetArea({ area, kind = 'kpis', fill, className = '', outside,
   const pTo = period?.to ?? sp?.get('to')
   const ctx: WidgetContext = useMemo(() => ({ period: parsePeriod(pFrom, pTo), compare }), [pFrom, pTo, compare])
 
-  const defaults: WidgetConfig[] = items.map((it) => ({ id: it.id, builtin: it.id, type: it.kpi ? 'tile' : 'number', w: it.w, h: 2 }))
+  const defaults = items.map(pageCard)
   const widgets = layout ? currentWidgets(layout, kids, defaults) : defaults
   // Same cards at the same places in the same sizes: the page's own markup, each card dressed as chosen.
   const inPlace = sameShape(widgets, defaults) && (kind === 'blocks' || widgets.every((w) => w.builtin || w.type === 'tile'))
@@ -191,38 +182,33 @@ export function WidgetArea({ area, kind = 'kpis', fill, className = '', outside,
     return look
   }
 
-  const handlers = {
-    ...press,
-    onPointerOver: (e: PointerEvent<HTMLElement>) => {
-      const card = e.pointerType === 'mouse' && cardIn(e.currentTarget, e.target)
-      if (card) spot.current?.(card)
-    },
-    onPointerLeave: () => spot.current?.(null),
-    onFocus: (e: FocusEvent<HTMLElement>) => {
-      const card = window.matchMedia?.('(hover: hover)').matches && cardIn(e.currentTarget, e.target)
-      if (card) spot.current?.(card)
-    },
-  }
   const nameOf = (id: string) => widgets.find((w) => w.id === id)?.title || items.find((it) => it.id === id)?.label || headingOf(root.current, id) || t('pageCard')
+
+  const adjust = useAdjustable({ root, nameOf, onOpen: setOpen })
 
   const save = (list: WidgetConfig[]): AreaLayout => ({ v: 1, widgets: list, seen: [...new Set([...(layout?.seen ?? []), ...items.map((it) => it.id)])] })
   const editor = open !== null && (
-    <WidgetEditor
-      open
-      start={open || undefined}
-      onClose={() => setOpen(null)}
-      title={title ?? t('section')}
-      kind={kind}
-      widgets={widgets}
-      builtins={items.map((it) => (it.label ? it : { ...it, label: headingOf(root.current, it.id) }))}
-      onSave={(list) => saveMyLayout(area, save(list), host)}
-      onReset={from === 'mine' ? () => resetMyLayout(area, host) : undefined}
-      onPublish={state.canPublish ? (list) => publishLayout(area, save(list), host) : undefined}
-      onUnpublish={state.canPublish && state.store[area] ? () => publishLayout(area, null, host) : undefined}
-    />
+    <Suspense fallback={null}>
+      <AdjustDialog
+        onClose={() => setOpen(null)}
+        area={area}
+        kind={kind}
+        widgets={widgets}
+        start={open || undefined}
+        builtins={items.map((it) => (it.label ? it : { ...it, label: headingOf(root.current, it.id) }))}
+        builtin={builtin}
+        lookFor={lookFor}
+        ctx={ctx}
+        onPage={(id) => (id ? (root.current?.querySelector<HTMLElement>(`[data-widget="${id}"]`) ?? null) : root.current)}
+        onSave={(list) => saveMyLayout(area, save(list), host)}
+        onReset={from === 'mine' ? () => resetMyLayout(area, host) : undefined}
+        onPublish={state.canPublish ? (list) => publishLayout(area, save(list), host) : undefined}
+        onUnpublish={state.canPublish && state.store[area] ? () => publishLayout(area, null, host) : undefined}
+      />
+    </Suspense>
   )
   const empty = !widgets.some((w) => !w.builtin || items.some((it) => it.id === w.builtin))
-  if (empty && opener) return <>{editor}</>
+  if (empty && (opener || quiet)) return <>{!quiet && editor}</>
   if (empty && layout) {
     return (
       <div className="relative">
@@ -234,22 +220,14 @@ export function WidgetArea({ area, kind = 'kpis', fill, className = '', outside,
     )
   }
 
-  const ui = (
+  // In the settings pop-up's own pictures an area is only its cards.
+  const ui = quiet ? null : (
     <>
-      <AdjustButton spot={spot} root={root} nameOf={nameOf} onOpen={openAt} />
-      <button
-        type="button"
-        data-adjust-ui=""
-        onClick={() => setOpen('')}
-        className="sr-only !m-0 rounded-lg border border-border-default bg-surface-elevated px-3 py-1.5 text-xs font-medium text-foreground shadow-sm focus:not-sr-only focus:absolute focus:-top-3 focus:end-0 focus:z-10 print:hidden"
-      >
-        {t('customize')}
-      </button>
-      <HoldHint />
+      {adjust.ui}
       {editor}
     </>
   )
-  const attrs = { 'data-widget-area': area, ...handlers }
+  const attrs = quiet ? {} : { 'data-widget-area': area, ...adjust.handlers }
 
   if (!inPlace) {
     return (
@@ -293,84 +271,5 @@ export function WidgetArea({ area, kind = 'kpis', fill, className = '', outside,
       {page}
       {ui}
     </div>
-  )
-}
-
-/** The round button at the corner of the card under the mouse. Its place is its own state: moving the mouse redraws no card. */
-function AdjustButton({ spot, root, nameOf, onOpen }: { spot: MutableRefObject<((card: HTMLElement | null) => void) | null>; root: RefObject<HTMLElement>; nameOf: (id: string) => string; onOpen: (id: string) => void }) {
-  const t = useTranslations('admin.adjust')
-  const [at, setAt] = useState<{ id: string; top: number; end: number } | null>(null)
-  useEffect(() => {
-    spot.current = (card) => {
-      const box = root.current
-      if (!card || !box) return setAt(null)
-      const a = box.getBoundingClientRect()
-      const c = card.getBoundingClientRect()
-      const end = getComputedStyle(box).direction === 'rtl' ? c.left - a.left : a.right - c.right
-      const next = { id: card.dataset.widget!, top: Math.round(c.top - a.top) - 10, end: Math.round(end) - 10 }
-      setAt((was) => (was && was.id === next.id && was.top === next.top && was.end === next.end ? was : next))
-    }
-    return () => {
-      spot.current = null
-    }
-  }, [spot, root])
-  if (!at) return null
-  const label = t('adjust', { name: nameOf(at.id) })
-  return (
-    <button
-      type="button"
-      data-adjust-ui=""
-      tabIndex={-1}
-      onClick={() => onOpen(at.id)}
-      aria-label={label}
-      title={label}
-      style={{ top: at.top, insetInlineEnd: at.end }}
-      className="absolute z-10 !m-0 inline-flex h-7 w-7 items-center justify-center rounded-full border border-border-default bg-surface-elevated text-foreground-muted shadow-sm hover:text-foreground print:hidden"
-    >
-      <SlidersHorizontal className="h-3.5 w-3.5" />
-    </button>
-  )
-}
-
-// ── "Press and hold a card": said once, under the first cards a phone shows ──
-
-const HINT_KEY = 'jeffi.adjust-hint.v1'
-let hintOwner: object | null = null
-const hintSubs = new Set<() => void>()
-
-function dismissHint() {
-  try {
-    localStorage.setItem(HINT_KEY, '1')
-  } catch {}
-  hintSubs.forEach((f) => f())
-}
-
-function HoldHint() {
-  const t = useTranslations('admin.adjust')
-  const [on, setOn] = useState(false)
-  useEffect(() => {
-    const me = {}
-    let seen = true
-    try {
-      seen = !!localStorage.getItem(HINT_KEY)
-    } catch {}
-    if (seen || hintOwner || !window.matchMedia?.('(pointer: coarse)').matches) return
-    hintOwner = me
-    setOn(true)
-    const off = () => setOn(false)
-    hintSubs.add(off)
-    return () => {
-      hintSubs.delete(off)
-      if (hintOwner === me) hintOwner = null
-    }
-  }, [])
-  if (!on) return null
-  return (
-    <p data-adjust-ui="" className="col-span-full mt-3 flex basis-full items-center justify-between gap-3 rounded-xl bg-surface-secondary px-3 py-1 text-xs text-foreground-secondary print:hidden">
-      {t('holdHint')}
-      <button type="button" onClick={dismissHint} aria-label={t('close')} className="-me-2 inline-flex h-11 w-11 shrink-0 items-center justify-center text-foreground-muted">
-        <X className="h-4 w-4" />
-      </button>
-    </p>
   )
 }

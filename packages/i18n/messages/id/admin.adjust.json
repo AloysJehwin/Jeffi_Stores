@@ -1,0 +1,35 @@
+{
+  "colors": {
+    "emerald": "Hijau",
+    "orange": "Oranye",
+    "blue": "Biru",
+    "violet": "Ungu",
+    "amber": "Kuning Amber",
+    "pink": "Merah Muda",
+    "teal": "Hijau Kebiruan",
+    "slate": "Abu-abu Batu",
+    "red": "Merah",
+    "indigo": "Nila"
+  },
+  "title": "Judul",
+  "titlePage": "Kosongkan untuk mempertahankan nama halaman.",
+  "titleOwn": "Kosongkan untuk menggunakan nama metrik.",
+  "width": "Lebar",
+  "widths": {
+    "1": "Kuartal",
+    "2": "Setengah",
+    "3": "Tiga perempat",
+    "4": "Penuh"
+  },
+  "height": "Tinggi",
+  "heights": {
+    "1": "Pendek",
+    "2": "Sedang",
+    "3": "Tinggi"
+  },
+  "save": "Simpan",
+  "publish": "Publikasikan untuk tim",
+  "publishConfirm": "Semua anggota tim yang belum menyesuaikan bagian ini akan melihat tata letak ini.",
+  "unpublish": "Hapus bawaan tim",
+  "unpublishConfirm": "Tim kembali ke tata letak bawaan, kecuali anggota yang telah menyesuaikannya sendiri."
+}

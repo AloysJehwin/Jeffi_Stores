@@ -22,7 +22,7 @@ export function SmallLine({ values, color, height = 28 }: { values: (number | nu
   const line = `M${xy.join(' L')}`
   const stroke = color ?? 'rgb(var(--c-accent-500))'
   return (
-    <svg aria-hidden data-part="line" viewBox={`0 0 100 ${height}`} preserveAspectRatio="none" className="mt-1.5 block w-full" style={{ height }} dir="ltr">
+    <svg aria-hidden data-part="line" viewBox={`0 0 100 ${height}`} preserveAspectRatio="none" className="mt-1.5 block w-full" style={{ height }}>
       <defs>
         <linearGradient id={id} x1="0" x2="0" y1="0" y2="1">
           <stop offset="0" stopColor={stroke} stopOpacity=".22" />

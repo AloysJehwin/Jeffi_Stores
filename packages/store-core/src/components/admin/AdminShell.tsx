@@ -19,6 +19,7 @@ import AdminSearch from './search/AdminSearch'
 import type { AdminSearchEntry } from '@/lib/admin/search/types'
 import { AdminScopesProvider } from '@/contexts/AdminScopesContext'
 import { AdminHostProvider } from '@/contexts/AdminHostContext'
+import { AdminPagesContext } from '@/contexts/AdminPagesContext'
 import AnchorProvider from './anchors/AnchorProvider'
 import { ProductPreviewProvider } from '@/components/admin/product-preview/ProductPreview'
 import { AdminAgentProvider } from '@/contexts/AdminAgentContext'
@@ -62,6 +63,8 @@ interface Props {
   /** Global search index, already filtered to what this admin can open. */
   searchEntries?: AdminSearchEntry[]
 }
+
+const NO_PAGES: AdminSearchEntry[] = []
 
 export default function AdminShell({
   children,
@@ -180,7 +183,7 @@ export default function AdminShell({
           <AdminSidebarNav navLinks={desktopNavLinks} collapsed={collapsed} />
 
           <main className="flex-1 min-w-0 bg-surface-secondary overflow-y-auto overflow-x-clip relative z-0">
-            {children}
+            <AdminPagesContext.Provider value={searchEntries ?? NO_PAGES}>{children}</AdminPagesContext.Provider>
           </main>
         </div>
 

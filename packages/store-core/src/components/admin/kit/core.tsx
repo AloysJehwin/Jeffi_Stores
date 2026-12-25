@@ -10,7 +10,7 @@ import { AlertCircle, CheckCircle2, Info, MoreHorizontal, TrendingDown, Trending
 import AdminSelect from '@/components/admin/AdminSelect'
 import AnchorLink from '@/components/admin/anchors/AnchorLink'
 import Tooltip from '@/components/ui/Tooltip'
-import { CardSlotContext, cardProps, tintOf, useCardSlot } from './card-slot'
+import { CardSlotContext, cardProps, tintOf, useCardSlot, type CardLook } from './card-slot'
 import { badgeCls, type Tone } from './tones'
 import { Pager, usePagedRows, EMBEDDED_PAGE_SIZE } from './pager'
 import { useListLinkPending } from './list-busy'
@@ -39,12 +39,16 @@ export function NoteMark({ text }: { text: string }) {
   )
 }
 
+/** The icon chosen for a card, before its title. */
+export const TitleIcon = ({ look }: { look?: CardLook }) => (look?.icon && !look.hideIcon ? <span className="me-1.5 inline-flex align-[-0.15em] text-foreground-muted [&_svg]:h-4 [&_svg]:w-4">{look.icon}</span> : null)
+
 export function Section({ title, children, action }: { title: string; children: React.ReactNode; action?: React.ReactNode }) {
   const slot = useCardSlot()
   return (
     <div data-anchor="section" {...cardProps(slot)} className="min-w-0 bg-surface-elevated border border-border-default rounded-xl p-4 sm:p-5" style={tintOf(slot?.look)}>
       <div className="group/anchor flex items-center justify-between mb-4 gap-3 flex-wrap">
         <h2 className="min-w-0 break-words text-sm font-semibold text-foreground uppercase tracking-wide">
+          <TitleIcon look={slot?.look} />
           {title}
           {slot?.look?.note && <NoteMark text={slot.look.note} />}
           <AnchorLink label={title} />
