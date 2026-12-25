@@ -1910,14 +1910,6 @@
     "email": "ఇమెయిల్",
     "address": "చిరునామా",
     "hoursTitle": "పని వేళలు",
-    "hours": {
-      "weekdays": "సోమ – శుక్ర",
-      "saturday": "శనివారం",
-      "sunday": "ఆదివారం",
-      "weekdayTime": "ఉదయం 9 – సాయంత్రం 7",
-      "saturdayTime": "ఉదయం 9 – సాయంత్రం 6",
-      "closed": "సెలవు"
-    },
     "quickLinks": "త్వరిత లింక్‌లు",
     "links": {
       "orders": "నా ఆర్డర్‌లు",

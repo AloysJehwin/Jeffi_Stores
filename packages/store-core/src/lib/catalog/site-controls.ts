@@ -27,6 +27,7 @@ export interface StoreIdentity {
   faviconUrl: string // browser-tab icon; '' falls back to logoUrl
   emailAccent: string // '#rrggbb' for email buttons and links; '' keeps the default blue
   whatsapp: string // digits with the country code ('919876543210'); '' when not set
+  address?: string // as the support page shows it; '' when not set
   socials: StoreSocials // profile links (absolute https URLs), only the networks set
 }
 
@@ -370,6 +371,7 @@ const KEYS = [
   'business_email',
   'business_phone',
   'business_web',
+  'business_address',
   'business_logo_url',
   'business_favicon_url',
   'business_email_accent',
@@ -598,6 +600,7 @@ export async function getSiteControls(): Promise<SiteControls> {
       identity: {
         name: str('business_name', id.name),
         email: str('business_email', id.email),
+        address: str('business_address', ''),
         phone: str('business_phone', id.phone),
         web: str('business_web', id.web),
         logoUrl: str('business_logo_url', id.logoUrl),

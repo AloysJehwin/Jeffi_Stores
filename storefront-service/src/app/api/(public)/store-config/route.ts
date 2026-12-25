@@ -6,6 +6,7 @@ import { storefrontAiAllowed } from '@/lib/shared/storefront-ai'
 import { resolveTenant } from '@/lib/tenancy/tenant-context'
 import { publicManualMethod, shopperManualMethods } from '@/lib/payments/manual-methods/catalog'
 import { getStoreRegion } from '@/lib/region/store-region-server'
+import { parseHours } from '@/lib/site/hours'
 
 export const dynamic = 'force-dynamic'
 
@@ -29,6 +30,9 @@ export async function GET() {
         phone: '',
         web: c.identity.web,
         logoUrl: c.identity.logoUrl,
+        // The app's support page: the address and opening hours the web's shows.
+        address: c.identity.address ?? '',
+        hours: parseHours(storefront.businessHours ?? ''),
       },
       flags: {
         razorpayEnabled: c.flags.razorpayEnabled,

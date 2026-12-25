@@ -1910,14 +1910,6 @@
     "email": "ഇമെയിൽ",
     "address": "വിലാസം",
     "hoursTitle": "പ്രവർത്തന സമയം",
-    "hours": {
-      "weekdays": "തിങ്കൾ – വെള്ളി",
-      "saturday": "ശനിയാഴ്ച",
-      "sunday": "ഞായറാഴ്ച",
-      "weekdayTime": "രാവിലെ 9 – വൈകിട്ട് 7",
-      "saturdayTime": "രാവിലെ 9 – വൈകിട്ട് 6",
-      "closed": "അവധി"
-    },
     "quickLinks": "ദ്രുത ലിങ്കുകൾ",
     "links": {
       "orders": "എന്റെ ഓർഡറുകൾ",

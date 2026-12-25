@@ -1910,14 +1910,6 @@
     "email": "ಇಮೇಲ್",
     "address": "ವಿಳಾಸ",
     "hoursTitle": "ಕೆಲಸದ ಸಮಯ",
-    "hours": {
-      "weekdays": "ಸೋಮ – ಶುಕ್ರ",
-      "saturday": "ಶನಿವಾರ",
-      "sunday": "ಭಾನುವಾರ",
-      "weekdayTime": "ಬೆಳಿಗ್ಗೆ 9 – ಸಂಜೆ 7",
-      "saturdayTime": "ಬೆಳಿಗ್ಗೆ 9 – ಸಂಜೆ 6",
-      "closed": "ರಜೆ"
-    },
     "quickLinks": "ತ್ವರಿತ ಲಿಂಕ್‌ಗಳು",
     "links": {
       "orders": "ನನ್ನ ಆರ್ಡರ್‌ಗಳು",

@@ -1910,14 +1910,6 @@
     "email": "البريد الإلكتروني",
     "address": "العنوان",
     "hoursTitle": "ساعات العمل",
-    "hours": {
-      "weekdays": "الاثنين – الجمعة",
-      "saturday": "السبت",
-      "sunday": "الأحد",
-      "weekdayTime": "9 AM – 7 PM",
-      "saturdayTime": "9 AM – 6 PM",
-      "closed": "مغلق"
-    },
     "quickLinks": "روابط سريعة",
     "links": {
       "orders": "طلباتي",

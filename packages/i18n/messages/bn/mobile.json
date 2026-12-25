@@ -1910,14 +1910,6 @@
     "email": "ইমেল",
     "address": "ঠিকানা",
     "hoursTitle": "কাজের সময়",
-    "hours": {
-      "weekdays": "সোম – শুক্র",
-      "saturday": "শনিবার",
-      "sunday": "রবিবার",
-      "weekdayTime": "সকাল 9 – সন্ধ্যা 7",
-      "saturdayTime": "সকাল 9 – সন্ধ্যা 6",
-      "closed": "বন্ধ"
-    },
     "quickLinks": "দ্রুত লিঙ্ক",
     "links": {
       "orders": "আমার অর্ডার",

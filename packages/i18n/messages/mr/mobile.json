@@ -1910,14 +1910,6 @@
     "email": "ईमेल",
     "address": "पत्ता",
     "hoursTitle": "कामाच्या वेळा",
-    "hours": {
-      "weekdays": "सोम – शुक्र",
-      "saturday": "शनिवार",
-      "sunday": "रविवार",
-      "weekdayTime": "सकाळी 9 – संध्याकाळी 7",
-      "saturdayTime": "सकाळी 9 – संध्याकाळी 6",
-      "closed": "बंद"
-    },
     "quickLinks": "झटपट लिंक",
     "links": {
       "orders": "माझ्या ऑर्डर",

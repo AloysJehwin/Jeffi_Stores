@@ -6,6 +6,7 @@ import { Trash2, TriangleAlert } from 'lucide-react-native'
 import { useTranslations } from 'use-intl'
 import { useRequireAuth, useSignOut } from '../../src/components/account/hooks'
 import { checkAccountDeletion, deleteAccount, type DeletionBlocker } from '../../src/api/account'
+import { sitePageUrl } from '../../src/lib/links'
 import { BodySmall, Button, Card, confirm, notify, Notice, Screen, Skeleton, Text, TextButton, TextField } from '../../src/ui'
 
 // Account deletion, as on the web account page (controller-service components/visitor/account/DeleteAccountCard.tsx).
@@ -69,7 +70,7 @@ export default function DeleteAccountScreen() {
         {!!data?.retainedOrders && (
           <BodySmall>{tr('retained', { count: Number(data.retainedOrders) })}</BodySmall>
         )}
-        <TextButton label={tr('policy')} onPress={() => Linking.openURL('https://jeffistores.in/legal/account-deletion')} />
+        <TextButton label={tr('policy')} onPress={() => Linking.openURL(sitePageUrl('/legal/account-deletion'))} />
       </Card>
 
       {isLoading ? (

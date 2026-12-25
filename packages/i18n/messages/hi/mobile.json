@@ -1910,14 +1910,6 @@
     "email": "ईमेल",
     "address": "पता",
     "hoursTitle": "काम के घंटे",
-    "hours": {
-      "weekdays": "सोम – शुक्र",
-      "saturday": "शनिवार",
-      "sunday": "रविवार",
-      "weekdayTime": "सुबह 9 – शाम 7",
-      "saturdayTime": "सुबह 9 – शाम 6",
-      "closed": "बंद"
-    },
     "quickLinks": "त्वरित लिंक",
     "links": {
       "orders": "मेरे ऑर्डर",

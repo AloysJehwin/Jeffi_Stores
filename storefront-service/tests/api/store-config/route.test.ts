@@ -49,6 +49,16 @@ describe('GET /api/store-config', () => {
     expect(body.identity).not.toHaveProperty('secretField')
   })
 
+  it('gives the app the store’s own address and opening hours, none of anybody else’s', async () => {
+    expect((await (await GET()).json()).identity).toMatchObject({ address: '', hours: [] })
+    const c = controls()
+    getSiteControls.mockResolvedValue({ ...c, identity: { ...c.identity, address: 'Teststrasse 1, 10115 Berlin' }, storefront: { ...c.storefront, businessHours: 'Mon-Fri: 9-18\nSunday: Closed' } })
+    expect((await (await GET()).json()).identity).toMatchObject({
+      address: 'Teststrasse 1, 10115 Berlin',
+      hours: [{ label: 'Mon-Fri', value: '9-18' }, { label: 'Sunday', value: 'Closed' }],
+    })
+  })
+
   it('serves the tagline in the shopper language', async () => {
     contentLocaleForRequest.mockResolvedValue('hi')
     localizeStorefrontContent.mockImplementation(async (content: Record<string, unknown>) => ({ ...content, metaTagline: 'टैग' }))

@@ -1910,14 +1910,6 @@
     "email": "ઇમેઇલ",
     "address": "સરનામું",
     "hoursTitle": "કામકાજનો સમય",
-    "hours": {
-      "weekdays": "સોમ – શુક્ર",
-      "saturday": "શનિવાર",
-      "sunday": "રવિવાર",
-      "weekdayTime": "સવારે 9 – સાંજે 7",
-      "saturdayTime": "સવારે 9 – સાંજે 6",
-      "closed": "બંધ"
-    },
     "quickLinks": "ઝડપી લિંક",
     "links": {
       "orders": "મારા ઑર્ડર",

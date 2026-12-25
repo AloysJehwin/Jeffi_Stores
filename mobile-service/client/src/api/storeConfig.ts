@@ -7,7 +7,16 @@ import { useRegionStore } from '../stores/regionStore'
  *  out are optional, and installed apps read only what they know. */
 export interface StoreConfig {
   slug: string | null
-  identity: { name: string; email: string; phone: string; web: string; logoUrl: string | null }
+  identity: {
+    name: string
+    email: string
+    phone: string
+    web: string
+    logoUrl: string | null
+    /** The store's address and opening hours; empty until the owner enters them. */
+    address?: string
+    hours?: { label: string; value: string }[]
+  }
   flags: {
     razorpayEnabled: boolean
     codEnabled: boolean

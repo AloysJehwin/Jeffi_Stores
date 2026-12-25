@@ -1910,14 +1910,6 @@
     "email": "மின்னஞ்சல்",
     "address": "முகவரி",
     "hoursTitle": "வேலை நேரம்",
-    "hours": {
-      "weekdays": "திங்கள் – வெள்ளி",
-      "saturday": "சனிக்கிழமை",
-      "sunday": "ஞாயிற்றுக்கிழமை",
-      "weekdayTime": "காலை 9 – மாலை 7",
-      "saturdayTime": "காலை 9 – மாலை 6",
-      "closed": "விடுமுறை"
-    },
     "quickLinks": "விரைவு இணைப்புகள்",
     "links": {
       "orders": "எனது ஆர்டர்கள்",

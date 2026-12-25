@@ -1910,14 +1910,6 @@
     "email": "Email",
     "address": "Address",
     "hoursTitle": "Business Hours",
-    "hours": {
-      "weekdays": "Mon – Fri",
-      "saturday": "Saturday",
-      "sunday": "Sunday",
-      "weekdayTime": "9 AM – 7 PM",
-      "saturdayTime": "9 AM – 6 PM",
-      "closed": "Closed"
-    },
     "quickLinks": "Quick Links",
     "links": {
       "orders": "My Orders",

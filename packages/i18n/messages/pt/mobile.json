@@ -1910,14 +1910,6 @@
     "email": "E-mail",
     "address": "Endereço",
     "hoursTitle": "Horário de atendimento",
-    "hours": {
-      "weekdays": "Seg – Sex",
-      "saturday": "Sábado",
-      "sunday": "Domingo",
-      "weekdayTime": "9h – 19h",
-      "saturdayTime": "9h – 18h",
-      "closed": "Fechado"
-    },
     "quickLinks": "Links rápidos",
     "links": {
       "orders": "Meus pedidos",

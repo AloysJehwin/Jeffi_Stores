@@ -1910,14 +1910,6 @@
     "email": "Email",
     "address": "Alamat",
     "hoursTitle": "Jam Operasional",
-    "hours": {
-      "weekdays": "Sen – Jum",
-      "saturday": "Sabtu",
-      "sunday": "Minggu",
-      "weekdayTime": "9 AM – 7 PM",
-      "saturdayTime": "9 AM – 6 PM",
-      "closed": "Tutup"
-    },
     "quickLinks": "Tautan Cepat",
     "links": {
       "orders": "Pesanan Saya",
