@@ -125,13 +125,14 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     await announceLock(admin, 'invoice', id, result.lock)
 
     // The invoice is final either way; the answer says whether its mail went.
+    const issued = result.invoiceNumber
     const mail =
-      result.invoiceNumber && order.customer_email
+      issued && order.customer_email
         ? await mailOutcome(async () =>
             sendInvoiceFinalizedEmail(
               order.customer_email,
               order.customer_name,
-              result.invoiceNumber,
+              issued,
               result.total,
               order.order_number,
               await invoiceUrlForOrder(id),
