@@ -25,13 +25,13 @@ Every generated route names one chain in `jeffi-edge`. A routing rule becomes se
 | Class | Requests | Chain, in order |
 |---|---|---|
 | `static` | `/_next/`, app asset prefixes, file patterns | rate, inflight, retry, compress, security headers |
-| `page-get` | page GET/HEAD | rate, inflight, breaker, retry, compress |
-| `page` | other page methods (server actions), store `/api/` | rate, inflight, breaker, compress |
-| `admin` | admin and controller hosts, `/admin`, admin APIs | rate, inflight, breaker |
-| `auth` | `AUTH_PATHS` (OTP, login, signup, MFA, CLI auth, claim) | rate, inflight, 1 MB body, breaker |
+| `page-get` | page GET/HEAD | rate, inflight, retry, compress |
+| `page` | other page methods (server actions), store `/api/` | rate, inflight, compress |
+| `admin` | admin and controller hosts, `/admin`, admin APIs | rate, inflight |
+| `auth` | `AUTH_PATHS` (OTP, login, signup, MFA, CLI auth, claim) | rate, inflight, 1 MB body |
 | `webhook` | `WEBHOOK_PATHS`, a store's own-key payment webhooks | rate, inflight, 10 MB body |
-| `service` | document service hosts | page budgets, breaker, compress, security headers |
-| `public-api` | public API reads (defined, not attached yet) | rate, inflight, breaker, compress, API security headers |
+| `service` | document service hosts | page budgets, compress, security headers |
+| `public-api` | public API reads (defined, not attached yet) | rate, inflight, compress, API security headers |
 | `public-api-write` | public API writes (defined, not attached yet) | as above plus 25 MB body |
 
 `-cf` chains (the CloudFront origin routes) are the same but key on the address CloudFront appended to
@@ -58,15 +58,13 @@ have none: Traefik's `buffering` holds the whole response too, which would stall
 
 These are ceilings against floods, not tuned from traffic. Revisit them after a week of 429 counts.
 
-## Circuit breaker and retry
+## Retry, and no circuit breaker
 
-`NetworkErrorRatio() > 0.50 || (ResponseCodeRatio(500, 600, 0, 600) > 0.50 && LatencyAtQuantileMS(50.0) > 8000)`,
-check every 10 s, open for 5 s (503), recover over 10 s.
-
-Looser than the usual `0.30 / 0.25` on purpose: Traefik's breaker has no minimum request volume, so on a quiet
-route a low ratio trips on a single error. Errors alone do not open it unless they are also slow; a pod that cannot
-be reached does. It is per route, so one store's failing route leaves the others alone. Webhooks have no breaker,
-so errors never make the edge turn a provider's callback away. Static assets have none either.
+The edge has no circuit breaker. Traefik's counts every 502 and 504 as a failed connection, the ones our own apps
+write when a courier or a payment provider fails included, and it has no minimum of requests: until December 2026 one
+such answer in a quiet ten seconds closed the whole admin or shop for 5 to 15 s (503). What it was for is covered
+elsewhere: readiness probes take a dead pod out of the endpoints, a dial gives up after 5 s, the in-flight caps bound
+what piles up, and calls to other parties have their own breakers with a minimum of requests ([RESILIENCE.md](RESILIENCE.md)).
 
 Retry is 2 attempts (one retry) 100 ms apart, on static assets and page GET/HEAD only, and only while no pod has
 received the request. Never on POST, auth, webhooks, payments or APIs.
