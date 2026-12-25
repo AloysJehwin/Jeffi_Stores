@@ -80,6 +80,14 @@ describe('order amounts', () => {
     expect(abroad.join()).not.toMatch(/COD/)
   })
 
+  it('names the Override switch for a screen reader', () => {
+    render(<UpdateOrderStatus orderId="o1" currentStatus="processing" currentPaymentStatus="paid" canOverride />)
+    const override = screen.getByRole('switch', { name: 'Override' })
+    expect(override).toHaveAttribute('aria-checked', 'false')
+    fireEvent.click(override)
+    expect(override).toHaveAttribute('aria-checked', 'true')
+  })
+
   it('a refund made outside the app offers UPI in India only', () => {
     const ways = () => {
       fireEvent.click(screen.getByRole('combobox'))
