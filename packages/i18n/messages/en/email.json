@@ -276,6 +276,7 @@
       "proof_rejected": "not accepted"
     },
     "orderAmount": "Order Amount",
+    "refundedAmount": "Amount Refunded",
     "statusLabel": "Payment Status:",
     "paidTitle": "Payment Confirmed",
     "paidText": "Your order will now be processed and shipped as per the delivery schedule.",

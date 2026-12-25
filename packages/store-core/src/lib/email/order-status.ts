@@ -234,7 +234,7 @@ export async function sendPaymentStatusUpdate(
       }
 
       <div class="amount-box">
-        <p style="margin: 0; color: #666;">${t('paymentStatus.orderAmount')}</p>
+        <p style="margin: 0; color: #666;">${t(newPaymentStatus === 'refunded' ? 'paymentStatus.refundedAmount' : 'paymentStatus.orderAmount')}</p>
         <div class="amount">${f.money(Number(orderTotal || 0))}</div>
       </div>
 
