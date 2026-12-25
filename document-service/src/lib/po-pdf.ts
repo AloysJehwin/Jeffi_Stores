@@ -86,7 +86,13 @@ export async function generatePurchaseOrderPDF(
 
     doc.fillColor(blue).fontSize(22).font('Helvetica-Bold').text(t('po.title'), 50, 100)
 
-    doc.rect(50, 130, 240, 80).fill(light).stroke(light)
+    // A supplier's address may take several lines: the GSTIN goes below them, and both boxes grow when it no longer fits.
+    const taxId = gst && po.supplier_gstin ? `GSTIN: ${po.supplier_gstin}` : ''
+    const addressHeight = po.supplier_address ? Math.max(step, doc.fontSize(9).font('Helvetica').heightOfString(po.supplier_address, { width: 220 })) : step
+    const taxIdY = 138 + step * 3 + addressHeight
+    const grow = Math.max(0, taxIdY + (taxId ? step : 0) + 4 - 210)
+
+    doc.rect(50, 130, 240, 80 + grow).fill(light).stroke(light)
     doc.fillColor('#374151').fontSize(9).font('Helvetica-Bold').text(t('po.number'), 60, 138)
     doc.font('Helvetica').text(po.po_number, 60, 138 + step)
     doc.font('Helvetica-Bold').text(t('po.orderDate'), 60, 166)
@@ -96,14 +102,14 @@ export async function generatePurchaseOrderPDF(
       doc.font('Helvetica').text(date(po.expected_date), 160, 166 + step)
     }
 
-    doc.rect(305, 130, 240, 80).fill(light).stroke(light)
+    doc.rect(305, 130, 240, 80 + grow).fill(light).stroke(light)
     doc.fillColor('#374151').fontSize(9).font('Helvetica-Bold').text(t('po.supplier'), 315, 138)
     doc.font('Helvetica').text(po.supplier_name, 315, 138 + step)
     if (po.contact_name) doc.text(t('po.attention', { name: po.contact_name }), 315, 138 + step * 2)
     if (po.supplier_address) doc.text(po.supplier_address, 315, 138 + step * 3, { width: 220, ellipsis: true })
-    if (gst && po.supplier_gstin) doc.text(`GSTIN: ${po.supplier_gstin}`, 315, 138 + step * 4)
+    if (taxId) doc.text(taxId, 315, taxIdY)
 
-    const tableTop = 230
+    const tableTop = 230 + grow
     doc.rect(50, tableTop, 495, 20).fill(blue)
     doc
       .fillColor('white')

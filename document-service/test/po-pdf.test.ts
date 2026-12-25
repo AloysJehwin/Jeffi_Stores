@@ -171,6 +171,14 @@ describe('po-pdf', () => {
       expect(india).toContain('Station Road, Raipur, CG 492001')
     })
 
+    it("prints the supplier's GSTIN below an address of several lines", async () => {
+      await generatePurchaseOrderPDF({ ...mockPO, supplier_address: '12 Market Road\nChennai\nTamil Nadu 600001', supplier_gstin: '33ABCDE1234F1Z5' }, mockItems, mockBusiness)
+      const calls = (vi.mocked(PDFDocument).mock.results.at(-1)!.value as any).text.mock.calls as any[][]
+      const y = (start: string) => calls.find(([text]) => String(text).startsWith(start))![2]
+      // The stand-in measures every text 20 high.
+      expect(y('GSTIN: 33ABCDE1234F1Z5')).toBe(y('12 Market Road') + 20)
+    })
+
     it('leaves room for a seven-digit amount on one line in either currency', async () => {
       // The real library, past the stand-in above.
       const ruler = new (createRequire(import.meta.url)('pdfkit'))().font('Helvetica').fontSize(9)
