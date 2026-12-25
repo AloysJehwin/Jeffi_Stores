@@ -268,11 +268,11 @@ export default function SupportInbox({ me, meName, initialId, onOpenCanned }: { 
                   <WaAvatar name={name} colorKey={p.ownerId ?? p.key} />
                   <span className="min-w-0 flex-1">
                     <span className="flex items-baseline gap-2">
-                      <span title={name} className={`min-w-0 flex-1 truncate text-[15px] ${p.unread ? 'font-semibold' : 'font-medium'} text-foreground`}>{name}</span>
+                      <span dir="auto" title={name} className={`min-w-0 flex-1 truncate text-[15px] ${p.unread ? 'font-semibold' : 'font-medium'} text-foreground`}>{name}</span>
                       <span className={`shrink-0 whitespace-nowrap text-xs ${p.unread ? 'font-medium text-primary-600 dark:text-primary-400' : 'text-foreground-muted'}`}>{agoText(t, p.lastAt)}</span>
                     </span>
                     <span className="mt-0.5 flex items-center gap-1.5">
-                      <span title={text} className={`min-w-0 flex-1 truncate text-[13px] ${p.unread ? 'text-foreground-secondary' : 'text-foreground-muted'}`}>{text}</span>
+                      <span dir="auto" title={text} className={`min-w-0 flex-1 truncate text-[13px] ${p.unread ? 'text-foreground-secondary' : 'text-foreground-muted'}`}>{text}</span>
                       {p.unread > 0 && (
                         <span aria-label={t('support.inbox.unread', { count: p.unread })} className="flex h-5 min-w-5 shrink-0 items-center justify-center whitespace-nowrap rounded-full bg-primary-500 px-1.5 text-[11px] font-semibold text-white">
                           {p.unread > 99 ? '99+' : p.unread}
@@ -288,7 +288,7 @@ export default function SupportInbox({ me, meName, initialId, onOpenCanned }: { 
                           </span>
                         )
                       })}
-                      {p.store && p.store !== name && <span title={p.store} className="min-w-0 truncate text-[11px] text-foreground-muted">{p.store}</span>}
+                      {p.store && p.store !== name && <span dir="auto" title={p.store} className="min-w-0 truncate text-[11px] text-foreground-muted">{p.store}</span>}
                       <span className="ms-auto flex min-w-0 items-center gap-1.5">
                         {p.automated ? <Badge tone="blue">{t('support.views.automated')}</Badge> : p.takenOver ? <span className="shrink-0 text-[10px] text-foreground-muted">{t('teamWa.inbox.takenOver')}</span> : null}
                         <Badge tone={STATUS_TONE[p.status]}>{statusText(t, p.status)}</Badge>

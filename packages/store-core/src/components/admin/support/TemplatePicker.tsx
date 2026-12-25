@@ -155,7 +155,7 @@ export default function TemplatePicker({ onSend, customerName, blocked, intro, m
       {error && <p className="text-xs text-red-500 [overflow-wrap:anywhere]">{error}</p>}
       <div ref={box}>
         <div className="relative">
-          <Search className="w-4 h-4 absolute left-2.5 top-1/2 -translate-y-1/2 text-foreground-muted" />
+          <Search className="w-4 h-4 absolute start-2.5 top-1/2 -translate-y-1/2 text-foreground-muted" />
           <input
             value={open ? q : leadOn && lead ? lead.name : chosen?.name ?? q}
             onFocus={() => {
@@ -177,9 +177,9 @@ export default function TemplatePicker({ onSend, customerName, blocked, intro, m
             aria-label={t('support.templates.search')}
             role="combobox"
             aria-expanded={open}
-            className="w-full h-9 pl-8 pr-8 rounded-lg border border-border-default bg-surface-elevated text-sm text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-primary-400"
+            className="w-full h-9 ps-8 pe-8 rounded-lg border border-border-default bg-surface-elevated text-sm text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-primary-400"
           />
-          <ChevronDown className="w-4 h-4 absolute right-2.5 top-1/2 -translate-y-1/2 text-foreground-muted pointer-events-none" />
+          <ChevronDown className="w-4 h-4 absolute end-2.5 top-1/2 -translate-y-1/2 text-foreground-muted pointer-events-none" />
         </div>
         {open && (
           <Popover as="ul" open anchor={box} placement={menu === 'up' ? 'top-start' : 'bottom-start'} sameWidth onDismiss={() => setOpen(false)} role="listbox" className="max-h-64 overflow-y-auto rounded-xl border border-border-default bg-surface-elevated shadow-xl divide-y divide-border-default">
@@ -199,13 +199,13 @@ export default function TemplatePicker({ onSend, customerName, blocked, intro, m
                   type="button"
                   disabled={!!whyNot(tpl)}
                   onClick={() => pick(tpl)}
-                  className="w-full text-left px-3 py-2 hover:bg-surface-secondary disabled:opacity-60 disabled:cursor-not-allowed disabled:hover:bg-transparent"
+                  className="w-full text-start px-3 py-2 hover:bg-surface-secondary disabled:opacity-60 disabled:cursor-not-allowed disabled:hover:bg-transparent"
                 >
                   <span className="flex items-center gap-2">
                     <span className="text-sm font-medium text-foreground truncate">{tpl.name}</span>
                     {!tpl.approved && <span className="shrink-0 text-[10px] font-semibold text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/20 rounded px-1.5 py-0.5">{waiting}</span>}
                   </span>
-                  <span className="block text-xs text-foreground-muted line-clamp-2 mt-0.5 [overflow-wrap:anywhere]">{tpl.body}</span>
+                  <span dir="auto" className="block text-xs text-foreground-muted line-clamp-2 mt-0.5 [overflow-wrap:anywhere]">{tpl.body}</span>
                   {tpl.approved && whyNot(tpl) && <span className="mt-0.5 block text-[11px] font-medium text-amber-700 dark:text-amber-400 [overflow-wrap:anywhere]">{whyNot(tpl)}</span>}
                 </button>
               </li>
@@ -217,7 +217,7 @@ export default function TemplatePicker({ onSend, customerName, blocked, intro, m
         <div className="space-y-2">
           {lead.field}
           {leadPreview && words && (
-            <p data-testid="template-preview" className="rounded-xl border border-border-default bg-surface-secondary px-3 py-2 text-sm text-foreground whitespace-pre-wrap break-words">
+            <p dir="auto" data-testid="template-preview" className="rounded-xl border border-border-default bg-surface-secondary px-3 py-2 text-sm text-foreground whitespace-pre-wrap break-words">
               {leadPreview}
             </p>
           )}
@@ -225,7 +225,7 @@ export default function TemplatePicker({ onSend, customerName, blocked, intro, m
       )}
       {chosen && (
         <div className="space-y-2">
-          <p data-testid="template-preview" className="rounded-xl border border-border-default bg-surface-secondary px-3 py-2 text-sm text-foreground whitespace-pre-wrap break-words">
+          <p dir="auto" data-testid="template-preview" className="rounded-xl border border-border-default bg-surface-secondary px-3 py-2 text-sm text-foreground whitespace-pre-wrap break-words">
             {fillBody(chosen.body, values)}
           </p>
           {tokens.length > 0 && (

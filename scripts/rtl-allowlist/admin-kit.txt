@@ -1,2 +1,1 @@
 packages/store-core/src/components/admin/dashboard/FlowStream.tsx 1 # the funnel chart is dir="ltr": its last label hugs the right edge
-packages/store-core/src/components/admin/support/TemplatePicker.tsx 3

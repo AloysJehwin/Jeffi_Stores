@@ -38,7 +38,7 @@ export default function TeamWaMessageRow({ m, me, mark }: { m: TeamWaMessage; me
               {[f.date(m.createdAt, CLOCK), m.call?.durationS != null ? t('teamWa.contact.duration', { seconds: m.call.durationS }) : null, m.call?.outcome ? humanize(m.call.outcome) : null].filter(Boolean).join(' · ')}
             </span>
           </p>
-          {m.body && <p className="mt-1 whitespace-pre-wrap break-words text-foreground-secondary">{m.body}</p>}
+          {m.body && <p dir="auto" className="mt-1 whitespace-pre-wrap break-words text-foreground-secondary">{m.body}</p>}
           {flags.length > 0 && (
             <p className="mt-1 flex flex-wrap gap-1">
               {flags.map(([k, v]) => (
@@ -66,12 +66,12 @@ export default function TeamWaMessageRow({ m, me, mark }: { m: TeamWaMessage; me
   const note = m.kind === 'note'
   const mine = m.direction === 'out'
   const bubble = note
-    ? 'bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800/50 text-foreground rounded-br-md'
+    ? 'bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800/50 text-foreground rounded-ee-md'
     : mine && m.sender !== 'team'
-      ? 'bg-surface-elevated border border-primary-500/30 text-foreground rounded-br-md'
+      ? 'bg-surface-elevated border border-primary-500/30 text-foreground rounded-ee-md'
       : mine
-        ? 'bg-primary-100 dark:bg-primary-900/40 text-foreground rounded-br-md'
-        : 'bg-surface-elevated border border-border-default text-foreground rounded-bl-md'
+        ? 'bg-primary-100 dark:bg-primary-900/40 text-foreground rounded-ee-md'
+        : 'bg-surface-elevated border border-border-default text-foreground rounded-es-md'
 
   // Who sent an outgoing message: a team member, the AI, or a workflow (with its run).
   let sender: ReactNode = null
@@ -101,7 +101,7 @@ export default function TeamWaMessageRow({ m, me, mark }: { m: TeamWaMessage; me
             <Paperclip className="h-3 w-3 shrink-0" /> <span className="min-w-0 break-all">{m.media.name ?? t('support.conversation.attachment')}</span>
           </a>
         ) : null}
-        {m.body && <p className="whitespace-pre-wrap break-words">{m.body}</p>}
+        {m.body && <p dir="auto" className="whitespace-pre-wrap break-words">{m.body}</p>}
         <p className="mt-1 flex flex-wrap items-center gap-1.5 text-[10px] text-foreground-muted">
           {mark}
           {sender}

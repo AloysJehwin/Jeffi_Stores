@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { ArrowLeft, ChevronDown, Hand, Mail, MessageCircle, MessagesSquare, PanelRight, Undo2 } from 'lucide-react'
 import { SegmentedControl } from '@/components/admin/kit/segmented'
@@ -20,6 +20,7 @@ import PersonComposer from './PersonComposer'
 import TeamWaMessageRow from './TeamWaMessageRow'
 import TenantSearch from './TenantSearch'
 import { channelText, responseError, statusText, type Translate } from './text'
+import Ltr from '@/components/ui/Ltr'
 
 export const CHANNEL_ICON = { whatsapp: MessageCircle, email: Mail, chat: MessagesSquare } as const
 // Live refresh does the work; this only covers a missed event.
@@ -236,7 +237,7 @@ export default function PersonThread({
       <div className="flex h-full min-h-0 flex-1 flex-col">
         <div className="border-b border-border-default bg-surface-elevated p-2 lg:hidden">
           <button type="button" onClick={onClose} className="inline-flex h-9 items-center gap-1 whitespace-nowrap px-2 text-xs text-foreground-muted max-md:h-11">
-            <ArrowLeft className="h-4 w-4 rtl:rotate-180" aria-hidden /> {t('support.inboxBack')}
+            <ArrowLeft className="h-4 w-4" aria-hidden /> {t('support.inboxBack')}
           </button>
         </div>
         <p className={`m-auto p-6 text-sm ${loadError ? 'text-red-600 dark:text-red-400' : 'text-foreground-muted'}`} role={loadError ? 'alert' : undefined}>
@@ -248,6 +249,7 @@ export default function PersonThread({
 
   const name = person.name || person.store || person.phone || person.email || t('support.unknownContact')
   const subline = [person.store && person.store !== name ? person.store : null, person.phone, person.email].filter(Boolean).join(' · ')
+  const sublineParts = [person.store && person.store !== name ? <bdi key="s">{person.store}</bdi> : null, person.phone ? <Ltr key="p">{person.phone}</Ltr> : null, person.email ? <Ltr key="e">{person.email}</Ltr> : null].filter(Boolean)
   const assignee = person.assigneeId
     ? person.assigneeId === me
       ? t('support.you')
@@ -270,13 +272,13 @@ export default function PersonThread({
       <header className="shrink-0 space-y-2 border-b border-border-default bg-surface-elevated px-2 py-2 sm:px-3">
         <div className="flex items-center gap-x-2">
           <button type="button" onClick={onClose} aria-label={t('support.conversation.backToInbox')} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-foreground-secondary hover:bg-surface-secondary max-md:h-11 max-md:w-11 lg:hidden">
-            <ArrowLeft className="h-5 w-5 rtl:rotate-180" aria-hidden />
+            <ArrowLeft className="h-5 w-5" aria-hidden />
           </button>
           <button type="button" onClick={onToggleInfo} aria-pressed={infoOpen} aria-label={infoLabel} className="flex min-w-0 flex-1 items-center gap-2.5 rounded-lg px-1 py-0.5 text-start hover:bg-surface-secondary">
             <WaAvatar name={name} colorKey={person.ownerId ?? person.key} size="sm" className="!h-9 !w-9" />
             <span className="min-w-0">
-              <span title={name} className="block truncate text-sm font-semibold text-foreground">{name}</span>
-              {subline && <span title={subline} className="block truncate text-[11px] text-foreground-muted">{subline}</span>}
+              <span dir="auto" title={name} className="block truncate text-sm font-semibold text-foreground">{name}</span>
+              {subline && <span title={subline} className="block truncate text-[11px] text-foreground-muted">{sublineParts.map((x, i) => <Fragment key={i}>{i > 0 && ' · '}{x}</Fragment>)}</span>}
             </span>
           </button>
           {onToggleInfo && (
@@ -287,7 +289,7 @@ export default function PersonThread({
               aria-label={infoLabel}
               className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-foreground-secondary hover:bg-surface-secondary max-md:h-11 max-md:w-11"
             >
-              <PanelRight className="h-4 w-4 rtl:-scale-x-100" aria-hidden />
+              <PanelRight className="h-4 w-4" aria-hidden />
             </button>
           )}
         </div>
