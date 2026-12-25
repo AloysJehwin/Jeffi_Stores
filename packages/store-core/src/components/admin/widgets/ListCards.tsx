@@ -18,7 +18,7 @@ export function ListCards({ area, opener, period, className = 'pb-2' }: { area: 
   const { layout } = layoutFor(useLayouts(), area)
   return (
     <div hidden={!layout?.widgets.length} className={className}>
-      <WidgetArea area={area} kind="kpis" opener={opener} period={period} title={t('listCards')} />
+      <WidgetArea area={area} kind="kpis" opener={opener} period={period} title={t('addCards')} />
     </div>
   )
 }
