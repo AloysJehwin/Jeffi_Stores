@@ -7,8 +7,11 @@ import { ChoiceCards } from '../../_ui'
 import { Card } from '../../dashboard/_components/Card'
 import { useToast } from '@/contexts/ToastContext'
 import { useConfirm } from '@/contexts/ConfirmContext'
+import { usePlatformMoney } from '@/hooks/usePlatformMoney'
 import { errorCls, noteCls, primaryBtn, secondaryBtn } from '../ui'
-import { isAiDown, studioErrorText, studioGet, studioPost, type StudioView } from './api'
+import { isAiDown, studioErrorText, studioGet, studioPost, type DesignQuote, type StudioView } from './api'
+import { paysHere, themeUnpaid, waitsForPlan } from './pay'
+import PayDesign from './PayDesign'
 import BriefStep from './BriefStep'
 import PlanStep from './PlanStep'
 import DirectionsStep from './DirectionsStep'
@@ -18,9 +21,9 @@ import ThemeGallery, { fetchThemes, type ThemeAvailable } from './ThemeGallery'
 import type { StudioAnswers } from '@/lib/site/studio/types'
 import { themeOfDirection } from '@/lib/site/themes/catalog'
 
-// The "Your site" step: a ready-made theme (the default), the AI Site Studio (brief → page plan → design direction,
-// saved and built by the AI once the plan is paid; a site already built here is previewed and tweaked), or "I'll design
-// it myself". Everything is saved server-side (site_studio_sessions),
+// The "Your site" step: a ready-made theme (the default), the AI Site Studio (brief → page plan → design direction, paid
+// for here and built at once, or saved and built once the plan is paid for owners promised it free; a site already built
+// here is previewed and tweaked), or "I'll design it myself". Everything is saved server-side (site_studio_sessions),
 // so the owner can leave and come back to the same place; the wizard keeps the choice (site.mode).
 
 /** The owner's choice; provisioning applies the default theme when 'theme' was picked and none applied. */
@@ -35,6 +38,9 @@ export interface StudioSummary {
   themed: boolean
   /** An AI design saved, to be built once the plan is paid. */
   saved?: boolean
+  /** A store's design: the AI's to be paid for here ('here'; 'theme' when a theme was), or paid for ('paid'); unset
+   *  when it is built free. */
+  pay?: 'here' | 'theme' | 'paid'
   /** The AI is building the site in the background (the wizard's other steps offer a way back to watch it). */
   building?: boolean
   /** What the store sells, for the brief-only fallback build after go-live. */
@@ -51,7 +57,7 @@ function phaseOf(v: StudioView | null): Phase {
   const s = v?.session
   if (!s) return 'intro'
   if (s.status === 'building' || s.status === 'ready' || s.status === 'failed' || Object.keys(s.pages ?? {}).length) return 'build'
-  if (s.direction && v.allowance.afterPayment) return 'build'
+  if (s.direction && (waitsForPlan(v) || v.allowance.designPaid === 'ai')) return 'build'
   if (s.status === 'direction' && s.directions.length) return 'direction'
   if (s.plan) return 'plan'
   return 'brief'
@@ -63,6 +69,7 @@ const describe = (a: Partial<StudioAnswers>) => [a.sell, a.audience && `For ${a.
 export function studioSummary(view: StudioView): StudioSummary {
   const s = view.session
   const a = s?.answers ?? {}
+  const paid = view.allowance.designPaid
   return {
     free: view.allowance.free ?? null,
     ready: s?.status === 'ready' && !!s.pages?.['store:home'],
@@ -70,7 +77,8 @@ export function studioSummary(view: StudioView): StudioSummary {
     pages: (s?.plan?.pages ?? []).filter(p => p.enabled && s?.pages?.[p.key]).length,
     style: s?.direction?.name ?? null,
     themed: !!themeOfDirection(s?.direction),
-    saved: !!s?.direction && !!view.allowance.afterPayment && !Object.keys(s.pages ?? {}).length,
+    saved: !!s?.direction && waitsForPlan(view) && !Object.keys(s.pages ?? {}).length,
+    pay: paid === 'ai' ? 'paid' : paysHere(view) ? (paid === 'theme' ? 'theme' : 'here') : undefined,
     building: s?.status === 'building',
     description: describe(a),
     references: a.references ?? [],
@@ -98,7 +106,10 @@ export default function SiteStudio({
   const t = useTranslations('controller.ecom')
   const { showToast } = useToast()
   const confirm = useConfirm()
+  const money = usePlatformMoney()
+  const inr = (n: number) => money(Math.round(n), { fractionDigits: 0 })
   const [view, setView] = useState<StudioView | null>(null)
+  const quoteRef = useRef<DesignQuote | undefined>(undefined)
   const [loadErr, setLoadErr] = useState<string | null>(null)
   const [phase, setPhase] = useState<Phase>('intro')
   const [busy, setBusy] = useState<string | null>(null)
@@ -107,7 +118,11 @@ export default function SiteStudio({
   const built = !!s && Object.keys(s.pages ?? {}).length > 0
   const locked = !!s && (s.status === 'building' || built)
   // Nothing built yet, and the free design waits for the plan's payment: the look is saved instead.
-  const waits = !!view?.allowance.afterPayment && !locked
+  const waits = waitsForPlan(view) && !locked
+  // The AI's design is paid for here; it starts building the moment it is.
+  const payHere = paysHere(view)
+  const payNeeded = payHere && !locked
+  const quote = view?.quote
   // Site generation needs Claude through the AI gateway. While it is unreachable the owner carries on without it:
   // standard pages now, Site Builder later. A site already designed here is kept.
   const [aiOff, setAiOff] = useState(false)
@@ -139,9 +154,19 @@ export default function SiteStudio({
   }, [themed, mode, onModeChange])
 
   const apply = useCallback((v: StudioView, follow = true) => {
-    setView(prev => ({ ...v, store: v.store ?? prev?.store }))
-    if (follow) setPhase(phaseOf(v))
+    // Only the studio's load says what the design costs; the other answers keep it.
+    if (v.quote) quoteRef.current = v.quote
+    const next = { ...v, quote: v.quote ?? quoteRef.current }
+    setView(prev => ({ ...next, store: v.store ?? prev?.store }))
+    if (follow) setPhase(phaseOf(next))
   }, [])
+
+  // Online payment turned out to be off for this owner: the design is built once the plan is paid instead.
+  const payOffline = () => {
+    if (!quoteRef.current) return
+    quoteRef.current = { ...quoteRef.current, pay: 'ask' }
+    setView(v => (v ? { ...v, quote: quoteRef.current } : v))
+  }
 
   useEffect(() => {
     studioGet()
@@ -225,7 +250,7 @@ export default function SiteStudio({
   const designWithAi = async () => {
     const ok = await confirm({
       title: t('studio.site.designAiTitle'),
-      message: t('studio.site.designAiMessage'),
+      message: payHere ? t('studio.site.designAiPaidMessage') : t('studio.site.designAiMessage'),
       confirmLabel: t('studio.site.designAi'),
       variant: 'danger',
     })
@@ -233,6 +258,21 @@ export default function SiteStudio({
     onModeChange('ai')
     await call('restart', 'start', { restart: true, prefill: { storeName, sell: categories.join(', '), logoUrl } }, () => go('brief'))
   }
+
+  // Until the studio has loaded the price is unknown: the choices say what they are, without it.
+  const gift = (line: { listInr: number; priceInr: number }) => t('studio.site.giftPrice', { list: inr(line.listInr), price: inr(line.priceInr) })
+  const themeDesc = !view
+    ? t('studio.site.optionThemeBase')
+    : themeUnpaid(view) && quote
+      ? `${t('studio.site.optionThemeBase')} ${gift(quote.theme)}`
+      : view.allowance.designPaid || s?.free_used_at
+        ? t('studio.site.optionThemeBase')
+        : t('studio.site.optionThemeDesc')
+  const aiDesc = !view || view.allowance.designPaid === 'ai'
+    ? t('studio.site.optionAiBase')
+    : payHere && quote
+      ? `${t('studio.site.optionAiBase')} ${gift(quote.ai)}`
+      : t('studio.site.optionAiDesc')
 
   const at = PHASES.indexOf(phase)
   const reachable = (p: Phase) => {
@@ -259,14 +299,14 @@ export default function SiteStudio({
                 {
                   value: 'theme' as const,
                   label: t('studio.site.optionTheme'),
-                  description: t('studio.site.optionThemeDesc'),
+                  description: themeDesc,
                 },
               ]
             : []),
           {
             value: 'ai',
             label: t('studio.site.optionAi'),
-            description: offline ? t('studio.site.optionAiOffline') : t('studio.site.optionAiDesc'),
+            description: offline ? t('studio.site.optionAiOffline') : aiDesc,
             disabled: offline,
           },
           { value: 'self', label: t('studio.site.optionSelf'), description: t('studio.site.optionSelfDesc') },
@@ -319,7 +359,7 @@ export default function SiteStudio({
               <div className="min-w-0 flex-1">
                 <h3 className="font-display text-xl font-black text-foreground">{t('studio.site.introTitle')}</h3>
                 <p className="mt-1 text-sm text-foreground-secondary">
-                  {t('studio.site.introBody')}
+                  {payHere ? t('studio.site.introBodyPaid') : t('studio.site.introBody')}
                 </p>
               </div>
               <button type="button" onClick={start} disabled={!!busy} className={`${primaryBtn} max-sm:w-full`}>
@@ -446,6 +486,7 @@ export default function SiteStudio({
                         chosen={!!s.direction}
                         built={locked}
                         waits={waits}
+                        pay={payNeeded}
                         onBuild={() => go('build')}
                       />
                     }
@@ -462,12 +503,28 @@ export default function SiteStudio({
                   />
                 )}
 
-                {phase === 'build' && !waits && (
+                {phase === 'build' && payNeeded && s.direction && quote && (
+                  <PayDesign
+                    session={s}
+                    quote={quote}
+                    storeName={s.brief?.storeName || storeName || t('studio.site.yourStore')}
+                    onPaid={v => {
+                      apply(v, false)
+                      go('build')
+                    }}
+                    onBack={() => go('direction')}
+                    onSelf={() => onModeChange('self')}
+                    onOffline={payOffline}
+                  />
+                )}
+
+                {phase === 'build' && !waits && !payNeeded && (
                   <BuildStep
                     view={view}
                     onView={v => apply(v, false)}
                     aiDown={aiDown}
-                    autoStart={!aiDown && s.status !== 'building' && s.status !== 'ready' && !Object.keys(s.pages ?? {}).length && view.allowance.free === 'resume'}
+                    // A build begun, or paid for and not started here (the AI was out when the payment came).
+                    autoStart={!aiDown && s.status !== 'building' && s.status !== 'ready' && !Object.keys(s.pages ?? {}).length && (view.allowance.free === 'resume' || (view.allowance.free === 'available' && view.allowance.designPaid === 'ai'))}
                     onBack={() => go('direction')}
                     onContinue={onContinue}
                     onAiDown={() => setAiOff(true)}
@@ -478,16 +535,16 @@ export default function SiteStudio({
           )}
         </Card>
       )}
-      {shown === 'ai' && !aiDown && s && phase !== 'build' && phase !== 'intro' && (
+      {shown === 'ai' && !aiDown && s && phase !== 'build' && phase !== 'intro' && (payHere || waitsForPlan(view)) && (
         <p className={`${noteCls} org-chrome text-foreground-secondary`}>
-          {t('studio.site.continueLater')}
+          {payHere ? t('studio.site.continueLaterPaid') : t('studio.site.continueLater')}
         </p>
       )}
     </div>
   )
 }
 
-function BuildButton({ free, chosen, built, waits, onBuild }: { free: 'available' | 'resume' | 'used'; chosen: boolean; built: boolean; waits: boolean; onBuild: () => void }) {
+function BuildButton({ free, chosen, built, waits, pay, onBuild }: { free: 'available' | 'resume' | 'used'; chosen: boolean; built: boolean; waits: boolean; pay: boolean; onBuild: () => void }) {
   const t = useTranslations('controller.ecom')
   if (built)
     return (
@@ -500,7 +557,7 @@ function BuildButton({ free, chosen, built, waits, onBuild }: { free: 'available
   return (
     <button type="button" onClick={onBuild} disabled={!chosen} className={primaryBtn} title={chosen ? undefined : t('studio.site.pickFirst')}>
       {waits ? <Check className="h-4 w-4" /> : <Sparkles className="h-4 w-4" />}
-      {waits ? t('studio.saved.save') : t('studio.build.continueBuilding')}
+      {waits ? t('studio.saved.save') : pay ? t('studio.pay.next') : t('studio.build.continueBuilding')}
     </button>
   )
 }

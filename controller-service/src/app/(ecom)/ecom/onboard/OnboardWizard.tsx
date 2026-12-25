@@ -932,7 +932,7 @@ export default function OnboardWizard({
           // i18n-keys: controller.ecom.onboard.wizard.head.*, controller.ecom.onboard.intl.head.*
           title={t(`${headKey}.title`)}
           description={t(`${headKey}.description`, { amount: formatPlatformMoney(1, { fractionDigits: 0 }) })}
-          actions={key === 'site' && siteMode === 'ai' ? <FreeChip free={studio.free} /> : undefined}
+          actions={key === 'site' && siteMode === 'ai' ? <FreeChip free={studio.free} pay={studio.pay} /> : undefined}
         />
 
           {/* ── Restore banner (returning owner with a prior backup) ── */}
@@ -1662,7 +1662,8 @@ export default function OnboardWizard({
                   [t('onboard.wizard.review.legal'), legalsAccepted ? t('onboard.wizard.value.accepted') : t('onboard.wizard.value.notAccepted')],
                   [
                     t('onboard.wizard.review.site'),
-                    siteMode === 'self'
+                    // Without a design paid for in Your site the owner designs it in Site Builder (a paid theme: the default one).
+                    siteMode === 'self' || (!studio.ready && studio.pay === 'here')
                       ? t('onboard.wizard.value.siteSelf')
                       : studio.ready
                         ? studio.themed
@@ -1670,9 +1671,11 @@ export default function OnboardWizard({
                             ? t('onboard.wizard.value.siteThemed', { style: studio.style, count: studio.pages })
                             : t('onboard.wizard.value.siteReadyMade', { count: studio.pages })
                           : `${t('onboard.wizard.value.siteStudio', { count: studio.pages })}${studio.style ? ` · ${studio.style}` : ''}`
-                        : siteMode === 'theme'
+                        : siteMode === 'theme' || studio.pay === 'theme'
                           ? t('onboard.wizard.value.siteDefault')
-                          : `${t('onboard.wizard.value.siteAi')}${studio.saved && studio.style ? ` · ${studio.style}` : ''}`,
+                          : studio.pay === 'paid'
+                            ? `${t('onboard.wizard.value.siteAiPaid')}${studio.style ? ` · ${studio.style}` : ''}`
+                            : `${t('onboard.wizard.value.siteAi')}${studio.saved && studio.style ? ` · ${studio.style}` : ''}`,
                   ],
                   ...(restoreBackup
                     ? [

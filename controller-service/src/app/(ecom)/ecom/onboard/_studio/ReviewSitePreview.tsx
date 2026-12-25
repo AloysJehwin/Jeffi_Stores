@@ -9,6 +9,7 @@ import StudioPreview, { DeviceToggle, usePreviewDevice } from './StudioPreview'
 import PageAssembling from './PageAssembling'
 import { pageName } from './PlanStep'
 import { designingText, liveBuild, newestPage } from './LiveBuild'
+import { paysHere, waitsForPlan } from './pay'
 
 // A look at the owner's site: the preview when it is built, its progress while it builds (polled; the build runs on the
 // server), a short note otherwise. On the Review step it leads back to Your site; while the store is set up (`setup`)
@@ -83,7 +84,9 @@ export default function ReviewSitePreview({
   const total = (s?.plan?.pages ?? []).filter(p => p.enabled).length
   const homeReady = !!s?.pages?.['store:home']
   const failed = !!s && !building && (s.status === 'failed' || !homeReady)
-  const waits = !!view?.allowance.afterPayment && !building && !built
+  const waits = waitsForPlan(view) && !building && !built
+  // Not paid for: the store opens with our standard pages unless the owner pays in Your site.
+  const unpaid = paysHere(view) && !building && !built
   const live = liveBuild(s, t)
   const now = live && designingText(live, t)
   const homeSec = building ? s?.progress?.sections?.['store:home'] : undefined
@@ -99,6 +102,8 @@ export default function ReviewSitePreview({
     body = <Note spin>{s.status === 'failed' ? t('studio.review.retrying') : t('studio.review.starting')}</Note>
   } else if (waits) {
     body = <Note>{s.direction ? t.rich('studio.review.saved', { style: s.direction.name, back }) : t.rich('studio.review.pickLook', { back })}</Note>
+  } else if (unpaid) {
+    body = <Note>{t.rich('studio.review.unpaid', { back })}</Note>
   } else if (building && !homeReady) {
     body = (
       <div className="h-64 overflow-hidden rounded-xl border border-border-default">

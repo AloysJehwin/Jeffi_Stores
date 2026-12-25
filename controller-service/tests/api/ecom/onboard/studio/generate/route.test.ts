@@ -2,8 +2,8 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { NextRequest } from 'next/server'
 
 // A Showcase's generate and "Design this page again": the first design free, then a redesign for a flat ₹199 from the
-// workspace's wallet, asked for with the price the studio showed. A store's free design waits for the plan's payment
-// (its setup starts it), so here it only resumes. Nothing here reaches the AI.
+// workspace's wallet, asked for with the price the studio showed. A store's design is paid for in Your site first; one
+// promised free before that waits for the plan's payment (its setup starts it). Nothing here reaches the AI.
 
 const m = vi.hoisted(() => ({
   owner: vi.fn(),
@@ -216,17 +216,31 @@ describe('the free design', () => {
   })
 })
 
-describe('a store’s free design', () => {
+describe('a store’s design', () => {
   const store = (over: Record<string, unknown> = {}) =>
     designed({ product: 'store', status: 'direction', plan: { pages: [{ key: 'store:home' }] }, pages: {}, free_used_at: null, generated_at: null, spent_inr: 0, ...over })
   const go = () => generate(new NextRequest('http://ecom.localhost/api/ecom/onboard/studio/generate', { method: 'POST', body: '{}' }))
 
-  it('never starts from the wizard: the saved design waits for the plan’s payment', async () => {
+  it('asks for its payment first, and starts nothing', async () => {
     m.session.mockResolvedValue(store())
-    const r = await json(await go())
-    expect(r).toMatchObject({ status: 403, body: { code: 'after_payment' } })
+    expect(await json(await go())).toMatchObject({ status: 402, body: { code: 'pay_first' } })
+    m.session.mockResolvedValue(store({ design_paid_at: HOUR_AGO, design_kind: 'theme' }))
+    expect(await json(await go())).toMatchObject({ status: 402, body: { code: 'pay_first' } })
     expect(m.claimBuild).not.toHaveBeenCalled()
     expect(m.storeBuild).not.toHaveBeenCalled()
+  })
+
+  it('starts once paid for', async () => {
+    m.session.mockResolvedValue(store({ design_paid_at: HOUR_AGO, design_kind: 'ai' }))
+    await (await go()).text()
+    expect(m.claimBuild).toHaveBeenCalledWith('sess-1')
+    expect(m.storeBuild).toHaveBeenCalledTimes(1)
+  })
+
+  it('one promised free before payment moved into Your site waits for the plan’s payment', async () => {
+    m.session.mockResolvedValue(store({ free_promised_at: HOUR_AGO }))
+    expect(await json(await go())).toMatchObject({ status: 403, body: { code: 'after_payment' } })
+    expect(m.claimBuild).not.toHaveBeenCalled()
   })
 
   it('resumes one already begun that stopped', async () => {

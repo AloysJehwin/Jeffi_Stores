@@ -1,8 +1,9 @@
 import { SHOWCASE_REDESIGN_PRICE_INR } from '@/lib/showcase/types'
 import type { StudioProduct, StudioSession } from './sessions'
 
-// What the platform pays for in the studio (AI_SITE_STUDIO_PLAN.md §1): one free full-site generation per owner, up
-// to SITE_STUDIO_BUDGET_INR of AI spend across all its requests (a store's is built only once its plan is paid:
+// What the platform pays for in the studio (AI_SITE_STUDIO_PLAN.md §1): one full-site generation per owner, up
+// to SITE_STUDIO_BUDGET_INR of AI spend across all its requests (a store's is paid for in Your site, at a gift price,
+// and built at once: ./design-payment.ts; owners told before that it was free have it built once their plan is paid:
 // ./setup.ts), design help capped per day, and one free correction
 // a week once the site is built, then each charged to the AI wallet (./corrections.ts). That is the store's free full
 // generation once installed; another waits until the store is live (Site Builder's "Build my whole site with AI",
@@ -34,13 +35,34 @@ export const AFTER_LIVE = 'Your first full generation was free. Another is avail
 
 export const AFTER_PAYMENT = 'Your design is saved. Once your plan is paid, the AI builds it, free.'
 
+export const PAY_FIRST = 'Pay for your site design first: the AI starts building it as soon as you do.'
+
+export type DesignKind = 'ai' | 'theme'
+export interface DesignPrice {
+  /** What it is worth. */
+  listInr: number
+  /** What the owner pays, before GST (India adds 18%: ./design-payment.ts). */
+  priceInr: number
+}
+/** A store's site design, paid for in Your site (2026-12-25): half its worth, as a gift to new stores. The AI's design
+ *  costs ₹550–850 of AI; a ready-made theme uses none and is priced as a finished site. */
+export const DESIGN_PRICES: Record<DesignKind, DesignPrice> = {
+  ai: { listInr: 2000, priceInr: 1000 },
+  theme: { listInr: 1000, priceInr: 500 },
+}
+
 export interface StudioAllowance {
   /** available: never used · resume: claimed but not finished, budget left · used: done or spent (the next one is after go-live) */
   free: 'available' | 'resume' | 'used'
   /** 'used' only because another of the owner's sites was never paid for (a draft or an unpaid trial). */
   freeBlocked?: boolean
-  /** A store's free generation not begun: the store's setup starts it once the plan is paid (./setup.ts). */
+  /** A store's free generation not begun, promised before payment moved into Your site: the store's setup starts it
+   *  once the plan is paid (./setup.ts). */
   afterPayment?: boolean
+  /** A store's generation not begun and not paid for: Your site takes the payment first (./design-payment.ts). */
+  payFirst?: boolean
+  /** What the store's site design was paid for (ai covers a ready-made theme too). */
+  designPaid?: DesignKind
   /** Design help left today (HELP_PER_DAY). */
   helpLeft: number
   /** Free corrections left this week; past them each costs correctionPriceInr from the AI wallet. */
@@ -55,15 +77,27 @@ export interface StudioAllowance {
 
 const today = () => new Date(Date.now() + 5.5 * 3600_000).toISOString().slice(0, 10)
 
+/** What a store's studio was paid for, if anything. */
+export const designPaid = (s: Pick<StudioSession, 'design_paid_at' | 'design_kind'> | null | undefined): DesignKind | undefined =>
+  s?.design_paid_at ? (s.design_kind === 'theme' ? 'theme' : 'ai') : undefined
+
 export function allowanceOf(
-  s: (Pick<StudioSession, 'free_used_at' | 'generated_at' | 'tweaks_today' | 'tweaks_day' | 'spent_inr' | 'corrections_week' | 'free_blocked'> & { product?: StudioProduct }) | null
+  s:
+    | (Pick<StudioSession, 'free_used_at' | 'generated_at' | 'tweaks_today' | 'tweaks_day' | 'spent_inr' | 'corrections_week' | 'free_blocked'> &
+        Partial<Pick<StudioSession, 'design_paid_at' | 'design_kind' | 'free_promised_at'>> & { product?: StudioProduct })
+    | null
 ): StudioAllowance {
   const used = s?.tweaks_day === today() ? s.tweaks_today : 0
   const free = !s?.free_used_at ? (s?.free_blocked ? 'used' : 'available') : s.generated_at || Number(s.spent_inr || 0) >= freeCapInr(s.product) ? 'used' : 'resume'
+  const store = s?.product === 'store'
+  const paid = designPaid(s)
+  const promised = !!s?.free_promised_at && !paid
   return {
     free,
     ...(s?.free_blocked && !s.free_used_at ? { freeBlocked: true } : {}),
-    ...(s?.product === 'store' && !s.free_used_at ? { afterPayment: true } : {}),
+    ...(store && !s.free_used_at && promised ? { afterPayment: true } : {}),
+    ...(store && !s.free_used_at && !promised && paid !== 'ai' ? { payFirst: true } : {}),
+    ...(store && paid ? { designPaid: paid } : {}),
     helpLeft: Math.max(0, HELP_PER_DAY - used),
     correctionsLeft: Math.max(0, CORRECTIONS_FREE_PER_WEEK - Number(s?.corrections_week ?? 0)),
     correctionsPerWeek: CORRECTIONS_FREE_PER_WEEK,

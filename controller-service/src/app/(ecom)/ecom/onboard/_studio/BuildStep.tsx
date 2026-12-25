@@ -789,7 +789,7 @@ export default function BuildStep({
         </div>
       )}
 
-      {!building && !working && s.status === 'ready' && s.hasCatalog && !view.allowance.afterPayment && (!s.hasPictures || !!s.missingPictures) && (
+      {!building && !working && s.status === 'ready' && s.hasCatalog && !view.allowance.afterPayment && !view.allowance.payFirst && (!s.hasPictures || !!s.missingPictures) && (
         <div className={`${noteCls} mb-4 flex flex-wrap items-center justify-between gap-3 org-sand`} role="status">
           <span className="min-w-0 text-foreground-secondary">
             {s.hasPictures && s.missingPictures

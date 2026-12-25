@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { aiUnavailable, fail, readJson, sseResponse, studioOf, studioView } from '@controller/lib/site-studio/http'
 import { buildRunning, claimBuild } from '@controller/lib/site-studio/sessions'
-import { AFTER_LIVE, AFTER_PAYMENT, allowanceOf } from '@controller/lib/site-studio/allowance'
+import { AFTER_LIVE, AFTER_PAYMENT, PAY_FIRST, allowanceOf } from '@controller/lib/site-studio/allowance'
 import { reload, runStudioBuild } from '@controller/lib/site-studio/build'
 import { showcaseGenerate } from '@controller/lib/showcase-builder/generate'
 import { themeOfDirection } from '@/lib/site/themes/catalog'
@@ -12,8 +12,9 @@ export const maxDuration = 900
 // The owner's full-site generation, streamed (text/event-stream) page by page, home first:
 //   start {total, done, pages} · status {message} · catalog · page {key, label, sections}
 //   progress <StudioEvent> · page-done {key} · page-failed {key, error} · done <session view> · error {error}
-// A store's free one is started by its setup once the plan is paid (lib/site-studio/setup.ts): here only one already
-// begun resumes. Once per owner: after a finished one, another waits until the store is live.
+// A store's is paid for in Your site, which starts it (lib/site-studio/design-payment.ts); here one paid for that has not
+// begun starts, and one begun resumes. One promised free before that is started by the store's setup once the plan is
+// paid (lib/site-studio/setup.ts). Once per owner: after a finished one, another waits until the store is live.
 // A Showcase (?product=showcase) has its one page built; after the free generation, each is charged to the wallet.
 export async function POST(request: NextRequest) {
   const ctx = await studioOf(request)
@@ -25,6 +26,7 @@ export async function POST(request: NextRequest) {
   if (themeOfDirection(session.direction)) return fail('Your site comes from a ready-made theme. Choose “Design with AI instead” to have the AI design it.', 409, { code: 'theme' })
   const allowance = allowanceOf(session)
   if (allowance.afterPayment) return fail(AFTER_PAYMENT, 403, { code: 'after_payment' })
+  if (allowance.payFirst) return fail(PAY_FIRST, 402, { code: 'pay_first' })
   if (allowance.free === 'used') return fail(AFTER_LIVE, 403, { code: 'after_live' })
   const down = await aiUnavailable()
   if (down) return down

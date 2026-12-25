@@ -50,7 +50,7 @@ const studios = vi.hoisted(() => ({
 vi.mock('@controller/lib/site-studio/sessions', () => studios)
 const themes = vi.hoisted(() => ({ openThemeStudio: vi.fn(), applyTheme: vi.fn() }))
 vi.mock('@controller/lib/site-studio/themes', () => themes)
-const setup = vi.hoisted(() => ({ savedDesign: vi.fn(), startSavedDesign: vi.fn() }))
+const setup = vi.hoisted(() => ({ savedDesign: vi.fn(), startSavedDesign: vi.fn(), setupSiteAllowed: vi.fn() }))
 vi.mock('@controller/lib/site-studio/setup', () => setup)
 
 const seed = vi.hoisted(() => ({ seedTenantData: vi.fn(), seedStudioCatalog: vi.fn() }))
@@ -96,6 +96,7 @@ beforeEach(() => {
   reg.getDraft.mockResolvedValue(null)
   setup.savedDesign.mockResolvedValue(null)
   setup.startSavedDesign.mockResolvedValue(true)
+  setup.setupSiteAllowed.mockResolvedValue('any')
   k8s.remove.mockResolvedValue(undefined)
   k8s.apply.mockResolvedValue(undefined)
   deployment = null
@@ -351,6 +352,16 @@ describe('build_site (k8s)', () => {
     setup.savedDesign.mockResolvedValue({ id: 's-2', status: 'failed', progress: null, pages: {} })
     await advanceProvisioningJob({ ...(await siteJob()), created_resources: { ...res, seedWithDesign: true, designRuns: 3 } } as any, null as any)
     expect(seed.seedTenantData).toHaveBeenCalledWith('ep', expect.any(String), 'general', 'INR')
+  })
+
+  it('an owner who paid for no design: no default theme and no AI build, the store keeps its standard pages', async () => {
+    reg.getDraft.mockResolvedValue({ data: { site: { mode: 'ai', description: 'Handmade candles and soaps' } } })
+    studios.studioSiteForTenant.mockResolvedValue(null)
+    setup.setupSiteAllowed.mockResolvedValue(null)
+    const { advanceProvisioningJob } = await import('@controller/lib/provisioning/steps')
+    await advanceProvisioningJob((await siteJob()) as any, null as any)
+    expect(themes.applyTheme).not.toHaveBeenCalled()
+    expect(http.internalRequest).not.toHaveBeenCalled()
   })
 
   it('the owner designing it themselves: nothing applied or sent, even with a studio site', async () => {
