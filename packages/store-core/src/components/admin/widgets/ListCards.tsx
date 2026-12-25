@@ -14,11 +14,10 @@ export type ListCardsOpener = MutableRefObject<(() => void) | null>
 
 /** `className` spaces the cards from the list once there are some. */
 export function ListCards({ area, opener, period, className = 'pb-2' }: { area: string; opener: ListCardsOpener; period?: Period | null; className?: string }) {
-  const t = useTranslations('admin.adjust')
   const { layout } = layoutFor(useLayouts(), area)
   return (
     <div hidden={!layout?.widgets.length} className={className}>
-      <WidgetArea area={area} kind="kpis" opener={opener} period={period} title={t('addCards')} />
+      <WidgetArea area={area} kind="kpis" opener={opener} period={period} />
     </div>
   )
 }
