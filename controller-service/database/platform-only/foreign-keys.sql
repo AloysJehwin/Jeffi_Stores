@@ -54,5 +54,6 @@ ALTER TABLE ONLY public.ctl_team_google_accounts ADD CONSTRAINT ctl_team_google_
 ALTER TABLE ONLY public.team_wa_conversations ADD CONSTRAINT team_wa_conversations_contact_id_fkey FOREIGN KEY (contact_id) REFERENCES public.outreach_contacts(id) ON DELETE SET NULL;
 ALTER TABLE ONLY public.team_wa_conversations ADD CONSTRAINT team_wa_conversations_assignee_id_fkey FOREIGN KEY (assignee_id) REFERENCES public.controller_users(id) ON DELETE SET NULL;
 ALTER TABLE ONLY public.team_wa_conversations ADD CONSTRAINT team_wa_conversations_taken_over_by_fkey FOREIGN KEY (taken_over_by) REFERENCES public.controller_users(id) ON DELETE SET NULL;
+ALTER TABLE ONLY public.team_wa_conversations ADD CONSTRAINT team_wa_conversations_consent_by_fkey FOREIGN KEY (consent_by) REFERENCES public.controller_users(id) ON DELETE SET NULL;
 ALTER TABLE ONLY public.team_wa_messages ADD CONSTRAINT team_wa_messages_conversation_id_fkey FOREIGN KEY (conversation_id) REFERENCES public.team_wa_conversations(id) ON DELETE CASCADE;
 ALTER TABLE ONLY public.team_wa_messages ADD CONSTRAINT team_wa_messages_author_id_fkey FOREIGN KEY (author_id) REFERENCES public.controller_users(id) ON DELETE SET NULL;
