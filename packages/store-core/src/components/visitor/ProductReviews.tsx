@@ -1111,11 +1111,11 @@ export default function ProductReviews({ productId, productName }: ProductReview
                             alt=""
                             className="w-full h-full object-cover"
                           />
-                          {/* phone-controls: keep (a × on the picture keeps its face; hit-44 gives its tap area) */}
+                          {/* phone-controls: keep (a × on the picture keeps its face; on phones its 44 px area hangs inward from the corner, inside the clip) */}
                           <button
                             type="button"
                             onClick={() => removeEditExistingImage(idx)}
-                            className="ui-btn hit-44 absolute top-0.5 end-0.5 w-7 h-7 sm:w-5 sm:h-5 bg-black/60 text-white rounded-full flex items-center justify-center text-xs leading-none hover:bg-black/80"
+                            className="ui-btn hit-44 absolute top-0.5 end-0.5 w-7 h-7 sm:w-5 sm:h-5 bg-black/60 text-white rounded-full flex items-center justify-center text-xs leading-none hover:bg-black/80 max-md:before:top-0 max-md:before:start-auto max-md:before:end-0"
                             aria-label={tCommon('remove')}
                           >
                             ×
@@ -1128,11 +1128,11 @@ export default function ProductReviews({ productId, productName }: ProductReview
                           className="ui-media relative w-20 h-20 rounded-lg overflow-hidden border border-border-secondary"
                         >
                           <img src={src} alt="" className="w-full h-full object-cover" />
-                          {/* phone-controls: keep (a × on the picture keeps its face; hit-44 gives its tap area) */}
+                          {/* phone-controls: keep (a × on the picture keeps its face; on phones its 44 px area hangs inward from the corner, inside the clip) */}
                           <button
                             type="button"
                             onClick={() => removeEditNewImage(idx)}
-                            className="ui-btn hit-44 absolute top-0.5 end-0.5 w-7 h-7 sm:w-5 sm:h-5 bg-black/60 text-white rounded-full flex items-center justify-center text-xs leading-none hover:bg-black/80"
+                            className="ui-btn hit-44 absolute top-0.5 end-0.5 w-7 h-7 sm:w-5 sm:h-5 bg-black/60 text-white rounded-full flex items-center justify-center text-xs leading-none hover:bg-black/80 max-md:before:top-0 max-md:before:start-auto max-md:before:end-0"
                             aria-label={tCommon('remove')}
                           >
                             ×
@@ -1191,11 +1191,11 @@ export default function ProductReviews({ productId, productName }: ProductReview
                           className="ui-media relative w-20 h-20 rounded-lg overflow-hidden border border-border-secondary"
                         >
                           <img src={src} alt="" className="w-full h-full object-cover" />
-                          {/* phone-controls: keep (a × on the picture keeps its face; hit-44 gives its tap area) */}
+                          {/* phone-controls: keep (a × on the picture keeps its face; on phones its 44 px area hangs inward from the corner, inside the clip) */}
                           <button
                             type="button"
                             onClick={() => removeImage(idx)}
-                            className="ui-btn hit-44 absolute top-0.5 end-0.5 w-7 h-7 sm:w-5 sm:h-5 bg-black/60 text-white rounded-full flex items-center justify-center text-xs leading-none hover:bg-black/80"
+                            className="ui-btn hit-44 absolute top-0.5 end-0.5 w-7 h-7 sm:w-5 sm:h-5 bg-black/60 text-white rounded-full flex items-center justify-center text-xs leading-none hover:bg-black/80 max-md:before:top-0 max-md:before:start-auto max-md:before:end-0"
                             aria-label={tCommon('remove')}
                           >
                             ×

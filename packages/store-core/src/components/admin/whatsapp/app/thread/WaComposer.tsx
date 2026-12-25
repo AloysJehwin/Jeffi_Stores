@@ -313,7 +313,7 @@ const WaComposer = forwardRef<WaComposerHandle, Props>(function WaComposer({ cha
                   </div>
                   <p className="px-1.5 py-0.5 text-[10px] truncate text-foreground" title={p.name}>{p.name}</p>
                   <p className={`px-1.5 pb-0.5 text-[10px] ${p.error ? 'text-red-500' : 'text-foreground-muted'}`}>{p.error ?? (p.ready ? fileSize(p.size) : `${p.progress}%`)}</p>
-                  <button type="button" aria-label={t('waThread.composer.remove', { name: p.name })} onClick={() => setPending(x => x.filter(y => y.key !== p.key))} className="absolute top-0.5 end-0.5 h-5 w-5 rounded-full bg-black/60 text-white flex items-center justify-center max-md:hit-44">
+                  <button type="button" aria-label={t('waThread.composer.remove', { name: p.name })} onClick={() => setPending(x => x.filter(y => y.key !== p.key))} className="absolute top-0.5 end-0.5 h-5 w-5 rounded-full bg-black/60 text-white flex items-center justify-center max-md:hit-44 max-md:before:top-0 max-md:before:start-auto max-md:before:end-0">
                     <X className="w-3 h-3" />
                   </button>
                 </li>

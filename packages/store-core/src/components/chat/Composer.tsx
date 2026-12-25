@@ -168,12 +168,12 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer(
               <p className="text-[10px] text-foreground-muted truncate mt-0.5" title={p.name}>
                 {p.name} · {fileSize(p.size)}
               </p>
-              {/* phone-controls: keep (20px face over the picture; its ::before tap area is 44 on phones) */}
+              {/* phone-controls: keep (20px face over the picture; on phones its 44 px ::before hangs inward from its corner, inside the strip) */}
               <button
                 type="button"
                 aria-label={t('removeFile', { name: p.name })}
                 onClick={() => setPending(x => x.filter(y => y.key !== p.key))}
-                className="absolute -top-1.5 -end-1.5 w-5 h-5 rounded-full bg-foreground text-surface flex items-center justify-center shadow before:absolute before:-inset-2.5 max-md:before:-inset-3 before:content-['']"
+                className="absolute -top-1.5 -end-1.5 w-5 h-5 rounded-full bg-foreground text-surface flex items-center justify-center shadow before:absolute before:-inset-2.5 max-md:before:inset-auto max-md:before:top-0 max-md:before:end-0 max-md:before:size-11 before:content-['']"
               >
                 <X className="w-3 h-3" />
               </button>

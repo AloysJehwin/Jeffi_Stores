@@ -47,11 +47,11 @@ export function RemovableChips({ items, onRemove }: { items: Array<{ key: string
   const b = useTb()
   if (!items.length) return null
   return (
-    <div className="flex flex-wrap gap-1.5 pt-1.5">
+    <div className="flex flex-wrap gap-1.5 pt-1.5 max-md:gap-3">
       {items.map(i => (
-        <span key={i.key} className="inline-flex max-w-full items-center gap-1 rounded-full border border-border-default bg-surface-secondary py-0.5 ps-2.5 pe-1 text-xs text-foreground">
+        <span key={i.key} className="inline-flex max-w-full items-center gap-1 rounded-full border border-border-default bg-surface-secondary py-0.5 ps-2.5 pe-1 text-xs text-foreground max-md:min-h-8">
           <span className="truncate">{i.label}</span>
-          <button type="button" onClick={() => onRemove(i.key)} aria-label={b('removeItem', { name: i.label })} className="rounded-full p-0.5 text-foreground-muted hover:text-foreground">
+          <button type="button" onClick={() => onRemove(i.key)} aria-label={b('removeItem', { name: i.label })} className="rounded-full p-0.5 text-foreground-muted hover:text-foreground max-md:relative max-md:hit-44">
             <X className="h-3 w-3" />
           </button>
         </span>
