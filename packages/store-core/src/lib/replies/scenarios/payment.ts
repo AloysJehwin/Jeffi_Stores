@@ -2,6 +2,8 @@ import 'server-only'
 import { z } from 'zod'
 import { queryOne } from '@/lib/shared/db'
 import { createOrderPaymentLink } from '@/lib/payments/payment-link'
+import { isRazorpayCurrency } from '@/lib/payments/razorpay-currency'
+import { orderUrl } from '@/lib/shared/customer-links'
 import type { IntentDef, Scenario } from '../types'
 import { amountText } from '../money'
 import { cancelForCustomer } from './cancel'
@@ -18,6 +20,8 @@ interface Snap {
   paymentStatus: string
   status: string
   userId: string | null
+  /** Payment links collect rupees; an order in another currency is paid on its own page. */
+  byLink: boolean
 }
 
 const rupees = (n: number) => `₹${n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
@@ -33,7 +37,7 @@ async function load(orderId: string, invoiced: boolean): Promise<Snap | null> {
   )
   if (!o) return null
   const money = await amountText(rupees, o.currency)
-  return { orderId: o.id, number: o.order_number, invoiceNumber: o.invoice_number, total: Number(o.total_amount), totalText: money(Number(o.total_amount)), paymentStatus: o.payment_status, status: o.status, userId: o.user_id }
+  return { orderId: o.id, number: o.order_number, invoiceNumber: o.invoice_number, total: Number(o.total_amount), totalText: money(Number(o.total_amount)), paymentStatus: o.payment_status, status: o.status, userId: o.user_id, byLink: isRazorpayCurrency(o.currency) }
 }
 
 const isPaid = (s: Snap) => ['paid', 'cod_collected'].includes(s.paymentStatus)
@@ -55,6 +59,7 @@ const alreadyPaid: IntentDef = {
 async function sendLink(s: Snap) {
   if (isPaid(s)) return { ok: true, text: `${label(s)[0].toUpperCase()}${label(s).slice(1)} is already paid. Thank you!` }
   if (s.paymentStatus === 'cod_pending') return { ok: true, text: `Order ${s.number} is cash on delivery: you can pay when it arrives.` }
+  if (!s.byLink) return { ok: true, close: false, text: `You can pay ${s.totalText} on your order's page, which lists the ways to pay: ${await orderUrl(s.orderId, s.userId)}` }
   try {
     const l = await createOrderPaymentLink(s.orderId, 48, false)
     return { ok: true, close: false, text: `Here's your secure payment link for ${s.totalText}: ${l.paymentLinkUrl}` }
