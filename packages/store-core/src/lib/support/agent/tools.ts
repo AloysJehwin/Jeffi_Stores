@@ -78,9 +78,11 @@ interface Formats {
   money: (n: unknown, currency?: string | null) => string
   day: (v: unknown) => string | null
   date: (v: unknown) => string | null
+  /** A parcel's number under the name customers there know, abroad with who carries it. */
+  parcel: (number: unknown, carrier?: string | null, link?: string | null) => Record<string, unknown>
 }
 
-const INDIA_FORMATS: Formats = { money: n => inr(n), day, date: day }
+const INDIA_FORMATS: Formats = { money: n => inr(n), day, date: day, parcel: awb => ({ awb }) }
 
 // India's text as before. Abroad: money in the order's currency (else the store's) with its cents, moments on the
 // store's clock, and calendar days (DATE columns, a courier's delivery date) as they are.
@@ -91,16 +93,23 @@ function formatsFor(region: StoreRegion): Formats {
     money: (n, currency) => formatMoney(Number(n) || 0, { currency: currency || region.currency, locale: 'en' }),
     day: v => (v ? text(new Date(v as string), region.timeZone) : null),
     date: v => (v && !Number.isNaN(new Date(v as string).getTime()) ? text(new Date(`${calendarDay(v as string)}T00:00:00Z`), 'UTC') : null),
+    parcel: (trackingNumber, carrier, trackingLink) => ({ trackingNumber, carrier: carrier ?? null, ...(trackingLink ? { trackingLink } : {}) }),
   }
 }
 
 const formats = async (): Promise<Formats> => formatsFor(await storeRegion())
 
+/** The five latest, newest first: Delhivery lists its scans the other way round from the store's own updates. */
+function latestScans<T extends { date: string | null }>(scans: T[]): T[] {
+  const at = (s?: T) => Date.parse(s?.date ?? '')
+  return at(scans[0]) > at(scans[scans.length - 1]) ? scans.slice(0, 5) : scans.slice(-5).reverse()
+}
+
 async function findOrder(userId: string, orderNumber: unknown): Promise<any | null> {
   const n = String(orderNumber ?? '').trim().replace(/^#/, '')
   if (!n) return null
   return queryOne(
-    `SELECT o.id, o.order_number, o.status, o.payment_status, o.payment_mode, o.total_amount, o.currency, o.awb_number,
+    `SELECT o.id, o.order_number, o.status, o.payment_status, o.payment_mode, o.total_amount, o.currency, o.awb_number, o.courier_name,
             o.shipment_status, o.shipping_provider, o.courier_edd, o.created_at, o.delivered_at, o.shipped_at, o.cancelled_at, o.updated_at
        FROM orders o
       WHERE o.user_id = $1 AND o.status <> 'draft' AND upper(o.order_number) = upper($2)
@@ -156,10 +165,14 @@ export const SUPPORT_TOOLS: SupportTool[] = [
       },
     },
     account: true,
+    abroad: () => ({
+      description:
+        "The customer's recent orders (newest first) with status, payment status, total and tracking number. The chat shows them as order cards, so don't repeat every field in your reply.",
+    }),
     run: async ({ limit, status }, ctx) => {
       const lim = Math.min(10, Math.max(1, Number(limit) || 5))
       const rows = await queryMany<any>(
-        `SELECT o.id, o.order_number, o.status, o.payment_status, o.total_amount, o.currency, o.created_at, o.delivered_at, o.awb_number, o.shipment_status
+        `SELECT o.id, o.order_number, o.status, o.payment_status, o.total_amount, o.currency, o.created_at, o.delivered_at, o.awb_number, o.courier_name, o.shipment_status
            FROM orders o WHERE o.user_id = $1 AND o.status <> 'draft' ${status ? 'AND o.status = $3' : ''}
           ORDER BY o.created_at DESC LIMIT $2`,
         status ? [ctx.userId, lim, String(status)] : [ctx.userId, lim]
@@ -167,7 +180,7 @@ export const SUPPORT_TOOLS: SupportTool[] = [
       if (!rows.length) return { data: { orders: [], note: status ? `No ${status} orders.` : 'This customer has no orders yet.' } }
       const f = await formats()
       return {
-        data: { orders: rows.map(r => ({ number: r.order_number, status: r.status, payment: r.payment_status, total: f.money(r.total_amount, r.currency), placed: f.day(r.created_at), delivered: f.day(r.delivered_at), shipment: r.shipment_status, awb: r.awb_number })) },
+        data: { orders: rows.map(r => ({ number: r.order_number, status: r.status, payment: r.payment_status, total: f.money(r.total_amount, r.currency), placed: f.day(r.created_at), delivered: f.day(r.delivered_at), shipment: r.shipment_status, ...f.parcel(r.awb_number, r.courier_name) })) },
         payloads: [await orderCards(ctx.userId!, rows.map(r => r.id))],
       }
     },
@@ -197,7 +210,7 @@ export const SUPPORT_TOOLS: SupportTool[] = [
           cancelled: f.day(o.cancelled_at),
           shipment: o.shipment_status,
           expectedDelivery: f.date(o.courier_edd),
-          awb: o.awb_number,
+          ...f.parcel(o.awb_number, o.courier_name),
           items: items.map(i => ({ ...i, total_price: f.money(i.total_price, o.currency) })),
         },
         payloads: [await orderCards(ctx.userId!, [o.id])],
@@ -218,17 +231,17 @@ export const SUPPORT_TOOLS: SupportTool[] = [
       const f = await formats()
       try {
         const t = await trackOrder(o)
-        if (!t) return { data: { number: o.order_number, status: o.status, awb: o.awb_number, note: 'The courier has no scans yet.' } }
+        if (!t) return { data: { number: o.order_number, status: o.status, ...f.parcel(o.awb_number, o.courier_name), note: 'The courier has no scans yet.' } }
         return {
           data: {
             number: o.order_number,
-            awb: t.awb,
+            ...f.parcel(t.awb, t.carrier, t.trackingUrl),
             courierStatus: t.status,
             shipmentStatus: t.shipmentStatus,
             updatedAt: t.statusDateTime,
             expectedDelivery: f.date(t.expectedDelivery ?? o.courier_edd),
             instructions: t.instructions,
-            latestScans: t.scans.slice(-5).reverse(),
+            latestScans: latestScans(t.scans),
           },
           payloads: [{ type: 'links', links: [{ label: 'Track order', href: `/orders/${o.id}` }] }],
         }

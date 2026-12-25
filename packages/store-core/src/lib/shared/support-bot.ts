@@ -126,7 +126,8 @@ export function getBotPayload(
   orders: SupportOrder[],
   history: HistoryMessage[],
   t: Translate,
-  botName = t('support.bot.theAssistant')
+  botName = t('support.bot.theAssistant'),
+  india = true
 ): BotPayload {
   const m = msg.toLowerCase()
   const latest = orders[0]
@@ -360,7 +361,7 @@ export function getBotPayload(
       text: t('support.bot.deliveryTime'),
       actions: [
         { label: t('support.bot.action.myOrders'), url: '/account/orders' },
-        { label: t('support.bot.action.checkPincode'), query: 'check delivery pincode' },
+        { label: t('support.bot.action.checkPincode'), query: india ? 'check delivery pincode' : 'check delivery postcode' },
       ],
     }
   }
@@ -380,7 +381,7 @@ export function getBotPayload(
   }
 
   // ── Address ───────────────────────────────────────────────────────────────
-  if (m.includes('address') || m.includes('pincode') || m.includes('location')) {
+  if (m.includes('address') || m.includes('pincode') || m.includes('location') || (!india && /post(al )?code|\bzip\b/.test(m))) {
     return {
       type: 'nav',
       text: t('support.bot.addressLinks'),

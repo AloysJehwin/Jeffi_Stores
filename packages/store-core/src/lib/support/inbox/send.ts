@@ -18,7 +18,7 @@ import { postMessage, type AttachmentInput } from '../messages'
 import { joinChat, type AgentRef } from '../admin'
 import type { SupportMessage } from '../types'
 import { attachmentOf, storeChatFile } from './files'
-import { chatPhone, chatProvider, inr, isWhatsAppChat, windowOf } from './common'
+import { chatPhone, chatProvider, inIndia, inr, isWhatsAppChat, parcelWord, windowOf } from './common'
 import { inboxCapabilities } from './context'
 import { loadDocument, type AdminClaims, type DocKind } from './documents'
 import { loadMatch } from './catalog'
@@ -194,6 +194,7 @@ interface OrderRow {
   user_id: string | null
   name: string | null
   awb_number: string | null
+  courier_name?: string | null
   shipping_method: string | null
   tracking_url: string | null
   source?: string | null
@@ -202,7 +203,7 @@ interface OrderRow {
 async function loadOrder(id: string): Promise<OrderRow> {
   const o = /^[0-9a-f-]{36}$/i.test(id)
     ? await queryOne<OrderRow>(
-        `SELECT o.id::text, o.order_number, o.total_amount::float AS total, o.currency, o.status, o.payment_status, o.user_id::text, o.awb_number, o.shipping_method, o.tracking_url, o.source,
+        `SELECT o.id::text, o.order_number, o.total_amount::float AS total, o.currency, o.status, o.payment_status, o.user_id::text, o.awb_number, o.courier_name, o.shipping_method, o.tracking_url, o.source,
                 COALESCE(NULLIF(o.customer_name, ''), NULLIF(trim(concat_ws(' ', u.first_name, u.last_name)), '')) AS name
            FROM orders o LEFT JOIN users u ON u.id = o.user_id WHERE o.id = $1`,
         [id]
@@ -292,11 +293,13 @@ async function sendOrderStatus(ctx: SendCtx, input: Extract<SendInput, { kind: '
     return recordSent(session, ctx.agent.adminId, r, { text: `Update about your order #${o.order_number}`, ...entity })
   }
   const link = o.tracking_url || (await orderUrlById(o.id).catch(() => null))
-  const money = await amountText(inr, o.currency)
+  const [money, india] = await Promise.all([amountText(inr, o.currency), inIndia()])
+  // Abroad the carrier staff typed in says who brings it.
+  const via = india ? o.shipping_method && `via ${o.shipping_method}` : o.courier_name && `with ${o.courier_name}`
   const lines = [
     `Order #${o.order_number}: ${label(o.status)}`,
     `Payment: ${label(o.payment_status ?? 'pending')} (${money(o.total)})`,
-    o.awb_number ? `Shipped${o.shipping_method ? ` via ${o.shipping_method}` : ''} · AWB ${o.awb_number}` : null,
+    o.awb_number ? `Shipped${via ? ` ${via}` : ''} · ${parcelWord(india)} ${o.awb_number}` : null,
     link ? `${o.tracking_url ? 'Track it' : 'Details'}: ${link}` : null,
   ].filter(Boolean)
   return postMessage({ session, sender: 'admin', adminId: ctx.agent.adminId, text: lines.join('\n'), ...entity })

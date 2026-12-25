@@ -1,5 +1,5 @@
 import { vi, describe, it, expect, beforeAll, beforeEach } from 'vitest'
-import type { Translate } from '@jeffi/i18n'
+import { defaultsForCountry, type Translate } from '@jeffi/i18n'
 import { getTranslator } from '@jeffi/i18n/load'
 
 vi.mock('@/lib/shared/db', () => ({
@@ -657,5 +657,23 @@ describe('getBotPayload — history context', () => {
     if (p.type === 'order_detail') {
       expect(p.order.order_number).toBe('ORD-002')
     }
+  })
+})
+
+describe('a question about delivery', () => {
+  const labels = (p: any) => p.actions.map((a: any) => [a.label, a.query ?? a.url])
+
+  it("keeps India's pincodes", () => {
+    const p = bot('When will my delivery arrive?', NO_ORDERS) as any
+    expect(p.text).toContain('pincodes')
+    expect(labels(p)[1]).toEqual(['Check Pincode', 'check delivery pincode'])
+  })
+
+  it('speaks of postcodes in a store abroad, and understands the word', async () => {
+    const abroad = await getTranslator('en', 'messaging', { country: 'DE', isIndia: false, ...defaultsForCountry('DE') })
+    const p = getBotPayload('When will my delivery arrive?', NO_ORDERS, [], abroad, 'Halo', false) as any
+    expect(JSON.stringify(p)).not.toMatch(/pincode/i)
+    expect(labels(p)[1]).toEqual(['Check Postcode', 'check delivery postcode'])
+    expect((getBotPayload('is my postcode right?', NO_ORDERS, [], abroad, 'Halo', false) as any).links[0].url).toBe('/account/addresses')
   })
 })

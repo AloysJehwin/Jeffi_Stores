@@ -9,11 +9,12 @@ const m = vi.hoisted(() => ({
   getBusinessValues: vi.fn(),
   monthlyLimitApplies: vi.fn(),
   supportPolicy: vi.fn(),
+  trackOrder: vi.fn(),
 }))
 vi.mock('@/lib/shared/db', () => ({ queryOne: m.queryOne, queryMany: m.queryMany }))
 vi.mock('@/lib/region/store-region-server', () => ({ getStoreRegion: m.getStoreRegion }))
 vi.mock('@/lib/shipping/serviceability', () => ({ checkoutServiceability: m.checkoutServiceability }))
-vi.mock('@/lib/shipping/track', () => ({ trackOrder: vi.fn() }))
+vi.mock('@/lib/shipping/track', () => ({ trackOrder: m.trackOrder }))
 vi.mock('@/lib/catalog/return-policy', () => ({ getOrderItemsPolicy: m.getOrderItemsPolicy }))
 vi.mock('@/lib/catalog/site-controls', () => ({ getBusinessValues: m.getBusinessValues }))
 vi.mock('@/lib/catalog/brand', () => ({ platformBrandName: () => 'Jeffi Stores' }))
@@ -67,6 +68,34 @@ describe('order amounts and days', () => {
     m.queryOne.mockResolvedValueOnce(order())
     const res = await runSupportTool('propose_cancel_order', { orderNumber: 'A-1' }, ctx)
     expect(res.proposal?.detail).toBe('€1,234.50 · confirmed')
+  })
+})
+
+describe('a parcel in the assistant\'s answers', () => {
+  const sent = order({ status: 'shipped', awb_number: '00340434', courier_name: 'DHL Paket' })
+  const at = (day: number) => ({ date: `2026-12-${day}T10:00:00Z`, location: null, activity: `Day ${day}`, instructions: null, scanType: null })
+
+  it("is an AWB in India, whose courier lists the oldest scan first", async () => {
+    m.getStoreRegion.mockResolvedValue(INDIA_REGION)
+    m.queryOne.mockResolvedValueOnce({ ...sent, currency: 'INR' })
+    m.trackOrder.mockResolvedValueOnce({ awb: '00340434', status: 'In transit', scans: [14, 15, 16, 17, 18, 19].map(at) })
+    const { data } = (await runSupportTool('track_order', { orderNumber: 'A-1' }, ctx)) as any
+    expect(data.awb).toBe('00340434')
+    expect(data).not.toHaveProperty('trackingNumber')
+    expect(data.latestScans.map((s: any) => s.activity)).toEqual(['Day 19', 'Day 18', 'Day 17', 'Day 16', 'Day 15'])
+  })
+
+  it("is a tracking number with its carrier abroad, where staff's latest update comes first", async () => {
+    m.getStoreRegion.mockResolvedValue(GERMANY)
+    m.queryOne.mockResolvedValueOnce(sent)
+    m.trackOrder.mockResolvedValueOnce({
+      awb: '00340434', status: 'In transit', carrier: 'DHL Paket', trackingUrl: 'https://dhl.example/00340434', manual: true, scans: [19, 18, 17, 16, 15, 14].map(at),
+    })
+    const { data } = (await runSupportTool('track_order', { orderNumber: 'A-1' }, ctx)) as any
+    expect(data).toMatchObject({ trackingNumber: '00340434', carrier: 'DHL Paket', trackingLink: 'https://dhl.example/00340434' })
+    expect(data).not.toHaveProperty('awb')
+    expect(data.latestScans.map((s: any) => s.activity)).toEqual(['Day 19', 'Day 18', 'Day 17', 'Day 16', 'Day 15'])
+    expect(getSupportTool('get_my_orders')!.abroad!(countryLocale('DE')).description).not.toContain('AWB')
   })
 })
 

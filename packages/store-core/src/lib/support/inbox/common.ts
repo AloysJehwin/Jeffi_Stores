@@ -1,5 +1,7 @@
 import 'server-only'
+import { INDIA_REGION } from '@jeffi/i18n'
 import { queryOne } from '@/lib/shared/db'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 import { getWhatsAppProvider } from '@/lib/shared/messaging'
 import { chatAudience } from '@/lib/whatsapp/scope'
 import type { SessionRow } from '../sessions'
@@ -7,6 +9,12 @@ import type { SessionRow } from '../sessions'
 export type WaProviderName = 'twilio' | 'aws' | 'meta'
 
 export const inr = (n: number | string | null | undefined) => `₹${Number(n ?? 0).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`
+
+/** A region that can't be read counts as India, as everywhere else. */
+export const inIndia = async () => (await getStoreRegion().catch(() => INDIA_REGION)).isIndia
+
+/** What a parcel's number is called there. */
+export const parcelWord = (india: boolean) => (india ? 'AWB' : 'Tracking number')
 
 /** The number the chat talks to: the WhatsApp contact, else the signed-in customer's phone. */
 export async function chatPhone(s: Pick<SessionRow, 'contact_phone' | 'user_id'>): Promise<string | null> {

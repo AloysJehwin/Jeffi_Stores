@@ -23,8 +23,9 @@ export async function GET(request: NextRequest) {
   try {
     const orders = await fetchUserOrders(authUser.userId)
     // A store abroad's bot words delivery neutrally (postcodes, not pincodes).
-    const t = await getTranslator(await getLocale().catch(() => null), 'messaging', await getAppRegion().catch(() => null))
-    const payload = getBotPayload(msg, orders, [], t, await currentBrandNameAsync())
+    const region = await getAppRegion().catch(() => null)
+    const t = await getTranslator(await getLocale().catch(() => null), 'messaging', region)
+    const payload = getBotPayload(msg, orders, [], t, await currentBrandNameAsync(), region?.isIndia ?? true)
     return NextResponse.json({ payload })
   } catch {
     return NextResponse.json({

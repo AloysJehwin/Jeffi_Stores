@@ -20,7 +20,7 @@ packages/store-core/src/lib/support/agent/tools.ts money time  # India's ₹ and
 packages/store-core/src/lib/support/inbox-settings.ts time  # WhatsApp business hours in IST; WhatsApp is off outside India
 packages/store-core/src/lib/support/inbox/common.ts money  # India's ₹ text; abroad the inbox sends the record's currency
 packages/store-core/src/lib/support/wa-ai/analyze.ts money  # the value parser drops a typed ₹
-packages/store-core/src/lib/support/whatsapp.ts money  # WhatsApp-only text; WhatsApp is off outside India
+packages/store-core/src/lib/support/whatsapp.ts money  # India's ₹ text; abroad an order card reads in the store's currency
 packages/store-core/src/lib/templates/email-preview.ts money  # India's ₹ sample prices; campaignSampleVars draws them in a store abroad's currency
 packages/store-core/src/lib/templates/variables.ts money  # India's en-IN {date}; abroad the store's own day
 packages/store-core/src/lib/whatsapp/customer-money.ts money time  # WhatsApp-only texts and IST days; WhatsApp is off outside India

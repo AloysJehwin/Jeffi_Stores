@@ -9,8 +9,9 @@ import { getSessionRow, type SessionRow } from '../sessions'
 import { listMessages, postMessage } from '../messages'
 import { publishSupportEvent } from '../events'
 import { handOffToHuman } from '../handoff'
-import { numberTagFor, resolveRecipientLocale, type Translate } from '@jeffi/i18n'
+import { INDIA_REGION, numberTagFor, resolveRecipientLocale, type Translate } from '@jeffi/i18n'
 import { getTranslator } from '@jeffi/i18n/load'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 import { detectLang } from '../translate'
 import { languageLabel, type OrderCardPayload, type SupportMessage, type SupportPayload } from '../types'
 import type { PromptLocale } from '@/lib/ai/prompt-locale'
@@ -228,9 +229,10 @@ async function aiTurn(s: SessionRow, rows: Array<{ m: SupportMessage; t: Record<
 }
 
 /** Words we write ourselves, in the chat's language; one outside the catalog (Punjabi, Urdu, Odia) gets English. */
-async function ownWords(s: SessionRow, last: SupportMessage): Promise<{ lang: string; t: Translate }> {
+async function ownWords(s: SessionRow, last: SupportMessage): Promise<{ lang: string; t: Translate; india: boolean }> {
   const lang = resolveRecipientLocale({ preferred: s.customer_lang ?? detectLang(last.text, null) })
-  return { lang, t: await getTranslator(lang, 'messaging') }
+  const region = await getStoreRegion().catch(() => INDIA_REGION)
+  return { lang, t: await getTranslator(lang, 'messaging', region), india: region.isIndia }
 }
 
 /** No model could answer: say so and pass the chat to a person, never a scripted stand-in for the assistant. */
@@ -243,13 +245,14 @@ async function assistantUnavailable(s: SessionRow, last: SupportMessage): Promis
 /** Menu bot for a store whose plan has no AI (no model involved). */
 async function botTurn(s: SessionRow, last: SupportMessage, history: SupportMessage[], brand: string): Promise<void> {
   const orders = s.user_id ? await fetchUserOrders(s.user_id).catch(() => []) : []
-  const { lang, t } = await ownWords(s, last)
+  const { lang, t, india } = await ownWords(s, last)
   const p = getBotPayload(
     last.text,
     orders,
     history.map(h => ({ sender: h.sender, message: h.text })),
     t,
-    t('support.bot.assistantName', { brand })
+    t('support.bot.assistantName', { brand }),
+    india
   )
   const { text, payloads, connect } = botToChat(p, t)
   await postMessage({ session: s, sender: 'bot', text, payloads, lang })

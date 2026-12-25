@@ -33,6 +33,7 @@ const region = vi.hoisted(() => ({ getStoreRegion: vi.fn() }))
 vi.mock('@/lib/region/store-region-server', () => region)
 
 import { sendToChat, inWindow, recordScopes } from '@/lib/support/inbox/send'
+import { queryOne } from '@/lib/shared/db'
 import { defaultsForCountry, INDIA_REGION } from '@jeffi/i18n'
 
 const future = () => new Date(Date.now() + 3600_000).toISOString()
@@ -98,5 +99,26 @@ describe('amounts abroad', () => {
     region.getStoreRegion.mockResolvedValue({ country: 'DE', isIndia: false, ...defaultsForCountry('DE') })
     await sendToChat(ctx(session({ channel: 'web', wa_window_expires_at: null })), { kind: 'product', productId: 'p1' })
     expect(m.postMessage).toHaveBeenCalledWith(expect.objectContaining({ text: 'Drill bit — €120.00\nhttps://shop.example/products/drill' }))
+  })
+})
+
+describe('the order status sent into a chat', () => {
+  const shipped = {
+    id: '11111111-1111-4111-8111-111111111111', order_number: '1042', total: 45, currency: 'EUR', status: 'shipped', payment_status: 'paid', user_id: 'u1',
+    name: 'Erika', awb_number: '00340434', courier_name: 'DHL Paket', shipping_method: null, tracking_url: 'https://dhl.example/00340434', source: 'web',
+  }
+  const send = async (row: Record<string, unknown>) => {
+    vi.mocked(queryOne).mockResolvedValueOnce(row as any)
+    await sendToChat(ctx(session({ channel: 'web', wa_window_expires_at: null })), { kind: 'order_status', orderId: shipped.id })
+    return m.postMessage.mock.calls[0][0].text
+  }
+
+  it("names the carrier and its tracking number abroad", async () => {
+    region.getStoreRegion.mockResolvedValue({ country: 'DE', isIndia: false, ...defaultsForCountry('DE') })
+    expect(await send(shipped)).toBe('Order #1042: Shipped\nPayment: Paid (€45.00)\nShipped with DHL Paket · Tracking number 00340434\nTrack it: https://dhl.example/00340434')
+  })
+
+  it("keeps India's shipping method and AWB", async () => {
+    expect(await send({ ...shipped, currency: 'INR', courier_name: 'Delhivery', shipping_method: 'Express' })).toContain('Payment: Paid (₹45)\nShipped via Express · AWB 00340434')
   })
 })

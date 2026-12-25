@@ -6,6 +6,7 @@ const h = vi.hoisted(() => ({
   postMessage: vi.fn(async (input: any) => ({ id: 'm-out', ...input })),
   handOff: vi.fn(async () => null),
   botPayload: vi.fn(() => ({ type: 'text', text: 'menu reply' })),
+  getStoreRegion: vi.fn(),
   session: { id: 's-1', status: 'open', handler: 'ai', user_id: null, channel: 'web', customer_lang: null as string | null, contact_name: null },
 }))
 
@@ -27,6 +28,7 @@ vi.mock('@/lib/support/messages', () => ({
   ],
   postMessage: h.postMessage,
 }))
+vi.mock('@/lib/region/store-region-server', () => ({ getStoreRegion: h.getStoreRegion }))
 vi.mock('@/lib/support/events', () => ({ publishSupportEvent: async () => {} }))
 vi.mock('@/lib/support/handoff', () => ({ handOffToHuman: h.handOff }))
 vi.mock('@/lib/support/translate', () => ({ detectLang: () => 'en' }))
@@ -35,10 +37,12 @@ vi.mock('@/lib/support/agent/actions', () => ({ attachActionsToMessage: vi.fn(),
 
 import { runSupportTurn } from '@/lib/support/agent/run'
 import { runSupportTool } from '@/lib/support/agent/tools'
+import { defaultsForCountry, INDIA_REGION } from '@jeffi/i18n'
 
 beforeEach(() => {
   vi.clearAllMocks()
   h.aiAllowed.mockResolvedValue(true)
+  h.getStoreRegion.mockResolvedValue(INDIA_REGION)
   h.session.customer_lang = null
 })
 
@@ -84,8 +88,17 @@ describe('support assistant turn', () => {
     h.aiAllowed.mockResolvedValue(false)
     h.session.customer_lang = 'te'
     await runSupportTurn('s-1')
-    expect(h.botPayload).toHaveBeenCalledWith('Where is my order?', [], expect.any(Array), expect.any(Function), 'Halo అసిస్టెంట్')
+    expect(h.botPayload).toHaveBeenCalledWith('Where is my order?', [], expect.any(Array), expect.any(Function), 'Halo అసిస్టెంట్', true)
     expect(h.postMessage).toHaveBeenCalledWith(expect.objectContaining({ sender: 'bot', lang: 'te' }))
+  })
+
+  it("the menu bot of a store abroad gets that store's words", async () => {
+    h.aiAllowed.mockResolvedValue(false)
+    h.getStoreRegion.mockResolvedValue({ country: 'DE', isIndia: false, ...defaultsForCountry('DE') })
+    await runSupportTurn('s-1')
+    const [, , , t, , india] = h.botPayload.mock.calls[0] as any[]
+    expect(india).toBe(false)
+    expect(t('support.bot.action.checkPincode')).toBe('Check Postcode')
   })
 
   it("a handover with no words of the model's says so in the chat's language", async () => {
