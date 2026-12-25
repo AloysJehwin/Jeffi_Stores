@@ -479,7 +479,7 @@ export default function BatchSerialLabelPicker({
               max={100}
               value={copies}
               onChange={e => setCopies(Math.max(1, Math.min(100, parseInt(e.target.value) || 1)))}
-              className="w-16 px-2 py-1 rounded-lg border border-border-default bg-surface text-sm"
+              className="w-16 px-2 py-1 max-md:h-control rounded-lg border border-border-default bg-surface text-sm"
             />
           </label>
           <button
@@ -585,7 +585,7 @@ export default function BatchSerialLabelPicker({
                           <button
                             type="button"
                             onClick={() => updateBatchCount(b.id, cnt - 1)}
-                            className="w-[26px] h-[26px] rounded border border-border-default text-foreground-secondary hover:bg-surface-secondary"
+                            className="w-[26px] max-md:w-control h-[26px] max-md:h-control rounded border border-border-default text-foreground-secondary hover:bg-surface-secondary"
                           >
                             −
                           </button>
@@ -599,7 +599,7 @@ export default function BatchSerialLabelPicker({
                           <button
                             type="button"
                             onClick={() => updateBatchCount(b.id, cnt + 1)}
-                            className="w-[26px] h-[26px] rounded border border-border-default text-foreground-secondary hover:bg-surface-secondary"
+                            className="w-[26px] max-md:w-control h-[26px] max-md:h-control rounded border border-border-default text-foreground-secondary hover:bg-surface-secondary"
                           >
                             +
                           </button>
@@ -663,7 +663,7 @@ export default function BatchSerialLabelPicker({
                         key={`${p.product_id}:${p.variant_id || ''}`}
                         type="button"
                         onClick={() => chooseSerialProduct(p)}
-                        className="w-full flex items-center gap-3 px-3 py-2 rounded-lg border border-border-default hover:bg-surface-secondary text-start transition-colors"
+                        className="w-full flex items-center gap-3 px-3 py-2 max-md:min-h-control rounded-lg border border-border-default hover:bg-surface-secondary text-start transition-colors"
                       >
                         <div className="flex-1 min-w-0">
                           <p
@@ -749,7 +749,7 @@ export default function BatchSerialLabelPicker({
                         key={s.serial_number}
                         type="button"
                         onClick={() => toggleSerial(s.serial_number)}
-                        className={`w-full flex items-center gap-3 px-3 py-1.5 rounded-lg border text-start transition-colors ${sel ? 'border-orange-500 bg-orange-50 dark:bg-orange-900/20' : 'border-border-default hover:bg-surface-secondary'}`}
+                        className={`w-full flex items-center gap-3 px-3 py-1.5 max-md:min-h-control rounded-lg border text-start transition-colors ${sel ? 'border-orange-500 bg-orange-50 dark:bg-orange-900/20' : 'border-border-default hover:bg-surface-secondary'}`}
                       >
                         <div
                           className={`w-4 h-4 rounded border-2 flex items-center justify-center shrink-0 ${sel ? 'border-orange-500 bg-orange-500' : 'border-border-strong'}`}

@@ -55,9 +55,9 @@ export default function WaMediaTab({ chatId }: { chatId: string }) {
 
   return (
     <div>
-      <div role="tablist" aria-label={t('waApp.media.shared')} className="mb-2 inline-flex rounded-lg bg-surface-secondary p-0.5 text-xs font-medium">
+      <div role="tablist" aria-label={t('waApp.media.shared')} className="mb-2 inline-flex rounded-lg bg-surface-secondary p-0.5 text-xs font-medium max-md:h-control max-md:p-1">
         {TABS.map(k => (
-          <button key={k} type="button" role="tab" aria-selected={kind === k} onClick={() => setKind(k)} className={`px-3 h-6 rounded-md ${kind === k ? 'bg-surface-elevated text-foreground shadow-sm' : 'text-foreground-muted hover:text-foreground'}`}>
+          <button key={k} type="button" role="tab" aria-selected={kind === k} onClick={() => setKind(k)} className={`px-3 h-6 max-md:h-full rounded-md max-md:relative max-md:hit-44 ${kind === k ? 'bg-surface-elevated text-foreground shadow-sm' : 'text-foreground-muted hover:text-foreground'}`}>
             {t(`waApp.media.tab.${k}`)}
           </button>
         ))}
@@ -103,7 +103,7 @@ export default function WaMediaTab({ chatId }: { chatId: string }) {
                   <span className="block truncate text-xs font-medium text-foreground" title={a.name}>{a.name}</span>
                   <span className="block text-[10px] text-foreground-muted">{fileSize(a.size)} · {day(i.at, locale, timeZone)}</span>
                 </span>
-                <a href={downloadHref(a.url)} download aria-label={t('waApp.media.downloadName', { name: a.name })} title={t('waApp.media.download')} className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-foreground-muted hover:bg-surface-secondary">
+                <a href={downloadHref(a.url)} download aria-label={t('waApp.media.downloadName', { name: a.name })} title={t('waApp.media.download')} className="flex h-7 max-md:h-control w-7 max-md:w-control shrink-0 items-center justify-center rounded-md text-foreground-muted hover:bg-surface-secondary">
                   <Download className="h-4 w-4" />
                 </a>
               </li>
@@ -133,7 +133,7 @@ export default function WaMediaTab({ chatId }: { chatId: string }) {
       {page.error && <p role="alert" className="text-xs text-red-500 [overflow-wrap:anywhere]">{page.error}</p>}
       {page.busy && <p className="text-xs text-foreground-muted">{t('waApp.loading')}</p>}
       {page.next && !page.busy && (
-        <button type="button" onClick={() => load(kind, page.next)} className="mt-2 h-8 w-full rounded-lg border border-border-default text-xs font-medium text-foreground-secondary hover:bg-surface-secondary">
+        <button type="button" onClick={() => load(kind, page.next)} className="mt-2 h-control w-full rounded-lg border border-border-default text-xs font-medium text-foreground-secondary hover:bg-surface-secondary">
           {t('waApp.loadMore')}
         </button>
       )}

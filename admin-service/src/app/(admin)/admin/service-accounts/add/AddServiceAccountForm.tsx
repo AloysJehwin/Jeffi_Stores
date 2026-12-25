@@ -182,7 +182,7 @@ export default function AddServiceAccountForm({ allowedKeys, host, publicOrigin 
                 {t('serviceAccounts.add.certDetails')}
               </p>
             </div>
-            <div className="p-5 space-y-5">
+            <div className="p-5 space-y-5 max-md:space-y-4">
               {/* Name */}
               <div>
                 <p className="text-xs text-foreground-muted mb-1">{t('serviceAccounts.add.accountName')}</p>

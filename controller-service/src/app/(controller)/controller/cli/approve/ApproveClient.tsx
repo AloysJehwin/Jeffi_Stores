@@ -56,7 +56,7 @@ export default function ApproveClient() {
 
   if (done) {
     return (
-      <div role="status" className="max-w-xl space-y-3 break-words rounded-xl border border-border-default bg-surface-elevated p-5 text-sm text-foreground">
+      <div role="status" className="max-w-xl space-y-3 break-words rounded-xl border border-border-default bg-surface-elevated p-5 max-md:p-4 text-sm text-foreground">
         <p>{done.approved ? t('cli.approved', { machine: done.machine }) : t('cli.refused', { machine: done.machine })}</p>
         <Link href="/team/dev-credentials" className="font-medium underline underline-offset-2">{t('cli.seeTerminals')}</Link>
       </div>
@@ -68,14 +68,14 @@ export default function ApproveClient() {
   return (
     <div className="max-w-xl space-y-4">
       {!waiting ? (
-        <form onSubmit={look} className="space-y-4 rounded-xl border border-border-default bg-surface-elevated p-5">
+        <form onSubmit={look} className="space-y-4 rounded-xl border border-border-default bg-surface-elevated p-5 max-md:p-4">
           <FormField label={t('cli.code')} htmlFor="cli-code" hint={t('cli.codeHint')}>
             <TextInput id="cli-code" autoFocus autoComplete="off" spellCheck={false} placeholder="XXXX-XXXX" maxLength={9} value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} className="font-mono tracking-widest" />
           </FormField>
           <button type="submit" className={btnPrimary} disabled={busy || code.replace(/[^A-Z0-9]/g, '').length !== 8}>{tc('actions.continue')}</button>
         </form>
       ) : (
-        <div className="space-y-4 rounded-xl border border-border-default bg-surface-elevated p-5">
+        <div className="space-y-4 rounded-xl border border-border-default bg-surface-elevated p-5 max-md:p-4">
           <div>
             <p className="break-all text-base font-semibold text-foreground">{waiting.machine}</p>
             <p className="text-xs text-foreground-muted">{[waiting.os, waiting.ip, t('cli.codeValue', { code: waiting.code })].filter(Boolean).join(', ')}</p>

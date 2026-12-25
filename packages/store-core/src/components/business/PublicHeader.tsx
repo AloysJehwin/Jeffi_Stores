@@ -33,7 +33,7 @@ export default function BusinessPublicHeader({ authState = 'guest' }: { authStat
       return (
         <Link
           href={bp('/business/products')}
-          className="ui-btn inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-accent-500 hover:bg-accent-600 text-white text-sm font-semibold transition-colors"
+          className="ui-btn inline-flex items-center gap-1.5 px-4 py-2 max-md:min-h-control rounded-lg bg-accent-500 hover:bg-accent-600 text-white text-sm font-semibold transition-colors"
         >
           {t('continueToPortal')}
           <svg className="w-4 h-4 rtl:-scale-x-100" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -46,7 +46,7 @@ export default function BusinessPublicHeader({ authState = 'guest' }: { authStat
       return (
         <Link
           href={bp('/business/pending')}
-          className="ui-btn inline-flex items-center px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-sm font-semibold transition-colors"
+          className="ui-btn inline-flex items-center px-4 py-2 max-md:min-h-control rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-sm font-semibold transition-colors"
         >
           {t('approvalPending')}
         </Link>
@@ -56,13 +56,13 @@ export default function BusinessPublicHeader({ authState = 'guest' }: { authStat
       <>
         <Link
           href={bp('/business/signin')}
-          className="ui-btn inline-flex items-center px-3 py-2 rounded-lg text-sm font-medium text-foreground-secondary hover:text-foreground transition-colors"
+          className="ui-btn inline-flex items-center px-3 py-2 max-md:min-h-control rounded-lg text-sm font-medium text-foreground-secondary hover:text-foreground transition-colors"
         >
           {t('signIn')}
         </Link>
         <Link
           href={bp('/business/signup')}
-          className="ui-btn inline-flex items-center px-4 py-2 rounded-lg bg-accent-500 hover:bg-accent-600 text-white text-sm font-semibold transition-colors"
+          className="ui-btn inline-flex items-center px-4 py-2 max-md:min-h-control rounded-lg bg-accent-500 hover:bg-accent-600 text-white text-sm font-semibold transition-colors"
         >
           {t('register')}
         </Link>

@@ -27,7 +27,7 @@ export default function ServiceTile({
   const { look, attrs } = useOwnCard()
   return (
     <StaggerItem className="min-w-0">
-      <Link {...attrs} href={look?.href ?? href} className="ecom-lift ecom-focus group flex h-full min-w-0 flex-col rounded-2xl border border-border-default bg-surface-elevated p-5">
+      <Link {...attrs} href={look?.href ?? href} className="ecom-lift ecom-focus group flex h-full min-w-0 flex-col rounded-2xl border border-border-default bg-surface-elevated p-5 max-md:p-4">
         <span className="flex flex-wrap items-center justify-between gap-2">
           <span className="flex min-w-0 items-center gap-2.5">
             {icon}

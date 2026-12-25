@@ -104,14 +104,14 @@ export default function AuthPolicyCard({
       title={t('authPolicy.title')}
       hint={`${t('authPolicy.hint')} ${changedAt ? t('authPolicy.lastChanged', { date: when(changedAt, timeZone) }) : t('authPolicy.defaults')}`}
     >
-      <div className="space-y-5">
+      <div className="space-y-5 max-md:space-y-4">
         {error && (
           <div role="alert">
             <Banner ok={false}>{error}</Banner>
           </div>
         )}
 
-        <fieldset disabled={!canWrite} className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-x-6 gap-y-5 min-w-0">
+        <fieldset disabled={!canWrite} className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-x-6 gap-y-5 max-md:gap-y-4 min-w-0">
           <fieldset className="space-y-2 min-w-0">
             <legend className={`${legend} mb-2`}>{t('authPolicy.allowed')}</legend>
             {SECOND_FACTORS.map(m => {

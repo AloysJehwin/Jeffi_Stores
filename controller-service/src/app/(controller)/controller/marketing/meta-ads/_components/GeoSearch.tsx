@@ -51,7 +51,7 @@ export default function GeoSearch({ value, onChange }: { value: GeoTarget[]; onC
               <button
                 type="button"
                 disabled={picked.has(geoKey(g))}
-                className="flex w-full items-center justify-between gap-2 px-3 py-2 text-start text-sm hover:bg-surface-secondary disabled:opacity-50"
+                className="flex w-full items-center justify-between gap-2 px-3 py-2 max-md:min-h-control text-start text-sm hover:bg-surface-secondary disabled:opacity-50"
                 onClick={() => {
                   onChange([...value, g])
                   setQ('')

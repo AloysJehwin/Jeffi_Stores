@@ -850,7 +850,7 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
               <p className="text-foreground-secondary mb-6">{error || t('orderDetail.loadFailed')}</p>
               <LocaleLink
                 href="/account/orders"
-                className="ui-btn inline-block px-6 py-3 bg-accent-500 hover:bg-accent-600 text-white rounded-lg font-semibold transition-colors"
+                className="ui-btn inline-block px-6 py-3 max-md:inline-flex max-md:items-center max-md:justify-center max-md:min-h-control max-md:py-2 bg-accent-500 hover:bg-accent-600 text-white rounded-lg font-semibold transition-colors"
               >
                 {t('orderDetail.viewAllOrders')}
               </LocaleLink>
@@ -882,7 +882,7 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
     (order.paymentStatus === 'paid' || order.paymentStatus === 'cod_collected')
   // Phones: a 44px icon square (the label stays for screen readers); wider: the labelled pill.
   const headerAction =
-    'ui-btn relative inline-flex h-11 w-11 sm:h-auto sm:w-auto items-center justify-center gap-1.5 sm:px-3 sm:py-1.5 rounded-lg text-xs font-semibold shadow-sm transition-colors'
+    'ui-btn relative inline-flex h-11 w-11 sm:h-auto sm:w-auto max-md:min-h-control items-center justify-center gap-1.5 sm:px-3 sm:py-1.5 rounded-lg text-xs font-semibold shadow-sm transition-colors'
   const utrRef = (chunks: ReactNode) => <span className="font-mono font-medium">{chunks}</span>
   const bold = (chunks: ReactNode) => <strong>{chunks}</strong>
   const struck = (chunks: ReactNode) => <span className="line-through">{chunks}</span>
@@ -993,7 +993,7 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                     <button
                       type="button"
                       onClick={() => setShowCancelConfirm(true)}
-                      className="ui-btn inline-flex flex-1 sm:flex-none min-h-11 sm:min-h-0 items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-sm sm:text-xs font-semibold bg-red-500 hover:bg-red-600 text-white shadow-sm transition-colors"
+                      className="ui-btn inline-flex flex-1 sm:flex-none min-h-11 md:min-h-0 items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-sm sm:text-xs font-semibold bg-red-500 hover:bg-red-600 text-white shadow-sm transition-colors"
                     >
                       <X className="w-3.5 h-3.5 shrink-0" aria-hidden />
                       {order.status === 'pending' && order.paymentStatus === 'unpaid'
@@ -1008,7 +1008,7 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                         setReturnType(canRefund ? 'refund' : 'replacement')
                         setShowReturnForm(true)
                       }}
-                      className="ui-btn inline-flex flex-1 sm:flex-none min-h-11 sm:min-h-0 items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-sm sm:text-xs font-semibold bg-orange-500 hover:bg-orange-600 text-white shadow-sm transition-colors"
+                      className="ui-btn inline-flex flex-1 sm:flex-none min-h-11 md:min-h-0 items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-sm sm:text-xs font-semibold bg-orange-500 hover:bg-orange-600 text-white shadow-sm transition-colors"
                     >
                       <Undo2 className="w-3.5 h-3.5 shrink-0" aria-hidden />
                       {returnHeading}
@@ -1041,7 +1041,7 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                     type="button"
                     onClick={handleCancelOrder}
                     disabled={isCancelling}
-                    className="ui-btn px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg font-medium text-sm transition-colors disabled:bg-red-300 disabled:cursor-not-allowed flex items-center"
+                    className="ui-btn px-4 py-2 max-md:min-h-control bg-red-600 hover:bg-red-700 text-white rounded-lg font-medium text-sm transition-colors disabled:bg-red-300 disabled:cursor-not-allowed flex items-center"
                   >
                     {isCancelling ? (
                       <>
@@ -1060,7 +1060,7 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                     type="button"
                     onClick={() => setShowCancelConfirm(false)}
                     disabled={isCancelling}
-                    className="ui-btn px-4 py-2 bg-surface-elevated hover:bg-surface-secondary text-foreground-secondary rounded-lg font-medium text-sm border border-border-secondary transition-colors"
+                    className="ui-btn px-4 py-2 max-md:min-h-control bg-surface-elevated hover:bg-surface-secondary text-foreground-secondary rounded-lg font-medium text-sm border border-border-secondary transition-colors"
                   >
                     {t('orderDetail.cancelDialog.keep')}
                   </button>
@@ -1173,7 +1173,7 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                         type="button"
                         onClick={handlePayNow}
                         disabled={isPayingNow}
-                        className="ui-btn flex-shrink-0 w-full sm:w-auto min-h-11 sm:min-h-0 justify-center px-4 py-2 bg-accent-500 hover:bg-accent-600 text-white rounded-lg font-semibold text-sm transition-colors disabled:bg-accent-300 disabled:cursor-not-allowed flex items-center"
+                        className="ui-btn flex-shrink-0 w-full sm:w-auto min-h-11 md:min-h-0 justify-center px-4 py-2 bg-accent-500 hover:bg-accent-600 text-white rounded-lg font-semibold text-sm transition-colors disabled:bg-accent-300 disabled:cursor-not-allowed flex items-center"
                       >
                         {isPayingNow ? (
                           <>
@@ -1263,7 +1263,7 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                         type="button"
                         onClick={handlePayNow}
                         disabled={isPayingNow}
-                        className="ui-btn flex-shrink-0 w-full sm:w-auto min-h-11 sm:min-h-0 justify-center px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg font-semibold text-sm transition-colors disabled:bg-red-300 disabled:cursor-not-allowed flex items-center"
+                        className="ui-btn flex-shrink-0 w-full sm:w-auto min-h-11 md:min-h-0 justify-center px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg font-semibold text-sm transition-colors disabled:bg-red-300 disabled:cursor-not-allowed flex items-center"
                       >
                         {isPayingNow ? (
                           <>
@@ -1337,11 +1337,11 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                   )}
                   <div className="flex flex-wrap gap-2 mt-3">
                     <button onClick={() => handleConfirmAdjustment(a.id)} disabled={vcrBusy}
-                      className="ui-btn px-4 py-2 text-sm font-semibold text-white bg-orange-600 hover:bg-orange-700 rounded-lg disabled:opacity-50">
+                      className="ui-btn px-4 py-2 max-md:min-h-control text-sm font-semibold text-white bg-orange-600 hover:bg-orange-700 rounded-lg disabled:opacity-50">
                       {vcrBusy ? t('orderDetail.processingShort') : a.settlement_type === 'collect' ? t('orderDetail.adjustment.confirmAndPay', { amount: amt }) : t('orderDetail.adjustment.confirm')}
                     </button>
                     <button onClick={() => handleRejectAdjustment(a.id)} disabled={vcrBusy}
-                      className="px-4 py-2 text-sm text-foreground-muted hover:text-foreground disabled:opacity-50">
+                      className="px-4 py-2 max-md:min-h-control text-sm text-foreground-muted hover:text-foreground disabled:opacity-50">
                       {t('orderDetail.decline')}
                     </button>
                   </div>
@@ -1400,7 +1400,7 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                       <button
                         onClick={handleConfirmVariantChange}
                         disabled={vcrBusy}
-                        className="ui-btn px-4 py-2 text-sm font-semibold text-white bg-orange-600 hover:bg-orange-700 rounded-lg disabled:opacity-50"
+                        className="ui-btn px-4 py-2 max-md:min-h-control text-sm font-semibold text-white bg-orange-600 hover:bg-orange-700 rounded-lg disabled:opacity-50"
                       >
                         {vcrBusy
                           ? t('orderDetail.processingShort')
@@ -1411,7 +1411,7 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                       <button
                         onClick={handleRejectVariantChange}
                         disabled={vcrBusy}
-                        className="px-4 py-2 text-sm text-foreground-muted hover:text-foreground disabled:opacity-50"
+                        className="px-4 py-2 max-md:min-h-control text-sm text-foreground-muted hover:text-foreground disabled:opacity-50"
                       >
                         {t('orderDetail.decline')}
                       </button>
@@ -1729,7 +1729,7 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                       type="button"
                       onClick={handleSubmitReturn}
                       disabled={isSubmittingReturn || returnImages.length === 0}
-                      className="ui-btn flex-1 px-4 py-2.5 bg-accent-500 hover:bg-accent-600 text-white rounded-lg font-semibold text-sm transition-colors disabled:bg-accent-300 disabled:cursor-not-allowed flex items-center justify-center"
+                      className="ui-btn flex-1 px-4 py-2.5 max-md:min-h-control bg-accent-500 hover:bg-accent-600 text-white rounded-lg font-semibold text-sm transition-colors disabled:bg-accent-300 disabled:cursor-not-allowed flex items-center justify-center"
                     >
                       {isSubmittingReturn ? (
                         <>
@@ -1750,7 +1750,7 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                         setReturnSelectedItems({})
                       }}
                       disabled={isSubmittingReturn}
-                      className="ui-btn px-4 py-2.5 bg-surface-elevated hover:bg-surface-secondary text-foreground-secondary rounded-lg font-medium text-sm border border-border-secondary transition-colors"
+                      className="ui-btn px-4 py-2.5 max-md:min-h-control bg-surface-elevated hover:bg-surface-secondary text-foreground-secondary rounded-lg font-medium text-sm border border-border-secondary transition-colors"
                     >
                       {t('orderDetail.returnForm.cancel')}
                     </button>
@@ -2047,7 +2047,7 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                   </div>
                   <button
                     onClick={() => setShowReviewModal(true)}
-                    className="ui-btn flex-shrink-0 px-4 py-2 rounded-lg bg-accent-500 hover:bg-accent-600 text-white text-sm font-semibold transition-colors"
+                    className="ui-btn flex-shrink-0 px-4 py-2 max-md:min-h-control rounded-lg bg-accent-500 hover:bg-accent-600 text-white text-sm font-semibold transition-colors"
                   >
                     {order.items.every(item => reviewMap[item.productId]) ? t('orderDetail.rate.edit') : t('orderDetail.rate.write')}
                   </button>
@@ -2176,13 +2176,13 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
             <div className="flex flex-col sm:flex-row gap-4">
               <LocaleLink
                 href="/account/orders"
-                className="ui-btn flex-1 bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 rounded-lg font-semibold transition-colors text-center"
+                className="ui-btn flex-1 bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 max-md:inline-flex max-md:items-center max-md:justify-center max-md:min-h-control max-md:py-2 rounded-lg font-semibold transition-colors text-center"
               >
                 {t('orderDetail.viewAllOrders')}
               </LocaleLink>
               <LocaleLink
                 href="/products"
-                className="ui-btn flex-1 bg-surface-elevated text-foreground-secondary px-6 py-3 rounded-lg border-2 border-border-secondary hover:bg-surface-secondary transition-colors text-center font-semibold"
+                className="ui-btn flex-1 bg-surface-elevated text-foreground-secondary px-6 py-3 max-md:inline-flex max-md:items-center max-md:justify-center max-md:min-h-control max-md:py-2 rounded-lg border-2 border-border-secondary hover:bg-surface-secondary transition-colors text-center font-semibold"
               >
                 {t('orderDetail.continueShopping')}
               </LocaleLink>

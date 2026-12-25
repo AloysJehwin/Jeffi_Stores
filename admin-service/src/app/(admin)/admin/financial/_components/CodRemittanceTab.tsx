@@ -80,7 +80,7 @@ export function CodRemittanceTab() {
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <FinancePeriodBar onRefresh={reload} busy={loading} actions={<ExportButton exportKey="financial.cod-remittance" range={range} filters={status === 'all' ? undefined : { status: [status] }} />} />
       <StatusPills value={status} onChange={v => { setStatus(v); setSelected(new Set()) }} />
       {error && <Banner ok={false}>{error}</Banner>}
@@ -217,7 +217,7 @@ function Body({
     .map(r => ({ label: meta[r.key].label, value: r.amount, color: meta[r.key].color }))
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <WidgetArea area="financial.cod_remittance.kpis">
         <Kpi label={t('financial.kpi.collected')} value={money(c.collected_amount)} sub={t('financial.counts.orders', { count: count(c.collected_count) })} delta={delta(c.collected_amount, p.collected_amount)} highlight />
         <Kpi label={t('financial.kpi.pending')} value={money(c.pending_amount)} sub={t('financial.counts.orders', { count: count(c.pending_count) })} delta={delta(c.pending_amount, p.pending_amount)} invert />

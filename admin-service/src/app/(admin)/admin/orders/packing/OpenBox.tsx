@@ -7,7 +7,7 @@ export default function OpenBox({ packed, total, openedAt }: { packed: number; t
   const t = useTranslations('admin.packing')
   const time = new Date(openedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
   return (
-    <div className="flex items-center gap-6 px-1">
+    <div className="flex items-center gap-6 max-md:gap-4 px-1">
       <div aria-hidden className="relative h-24 w-32 shrink-0">
         <div className="absolute inset-x-0 top-0 h-6 -skew-x-6 rounded-t-sm bg-[#c9a06a]" />
         <div className="absolute inset-x-3 bottom-0 top-4 rounded-sm border-2 border-[#a97f4a] bg-[#8f6a3a] shadow-inner" />

@@ -102,7 +102,7 @@ export default async function NumbersPanel({ canOpenInbox = false }: { canOpenIn
     </Link>
   )
   return (
-    <div className="p-4 sm:p-6 space-y-5">
+    <div className="p-4 sm:p-6 space-y-5 max-md:space-y-4">
       <p className="text-sm text-foreground-muted">
         {flagship ? t('settings.numbers.flagshipIntro') : t('settings.numbers.storeIntro')}
       </p>

@@ -70,19 +70,19 @@ function QuickReplies({ onPick }: { onPick: (reply: string) => void }) {
         onClick={() => setOpen(v => !v)}
         title={t('support.conversation.quickReplies')}
         aria-label={t('support.conversation.quickReplies')}
-        className="h-10 w-10 rounded-full flex items-center justify-center text-foreground-secondary hover:bg-surface-secondary"
+        className="h-10 max-md:h-control w-10 max-md:w-control rounded-full flex items-center justify-center text-foreground-secondary hover:bg-surface-secondary"
       >
         <MessageSquareText className="w-5 h-5" />
       </button>
       {open && (
         <Popover open anchor={btn} placement="top-start" onDismiss={() => setOpen(false)} className="w-[min(22rem,80vw)] rounded-xl border border-border-default bg-surface-elevated shadow-xl overflow-hidden">
-          <div className="flex gap-1 overflow-x-auto px-2 pt-2">
+          <div className="flex gap-1 overflow-x-auto px-2 pt-2 max-md:py-2.5">
             {QUICK_REPLIES.map(q => (
               <button
                 key={q.category}
                 type="button"
                 onClick={() => setCat(q.category)}
-                className={`shrink-0 px-2.5 py-1 rounded-full text-[11px] font-medium ${cat === q.category ? 'bg-primary-500 text-white' : 'bg-surface-secondary text-foreground-secondary'}`}
+                className={`shrink-0 px-2.5 py-1 rounded-full text-[11px] font-medium max-md:relative max-md:hit-44 ${cat === q.category ? 'bg-primary-500 text-white' : 'bg-surface-secondary text-foreground-secondary'}`}
               >
                 {t(`support.conversation.quickCategory.${q.category}`)}
               </button>
@@ -113,7 +113,7 @@ function ModeSwitch({ mode, onChange }: { mode: 'reply' | 'note'; onChange: (m: 
   const t = useTranslations('admin.customers')
   return (
     <div className="flex items-center gap-2 border-t border-border-default bg-surface px-3 pt-2">
-      <div role="tablist" aria-label={t('support.conversation.messageType')} className="inline-flex rounded-lg bg-surface-secondary p-0.5 text-xs font-medium">
+      <div role="tablist" aria-label={t('support.conversation.messageType')} className="inline-flex rounded-lg bg-surface-secondary p-0.5 text-xs font-medium max-md:h-control max-md:p-1">
         {(['reply', 'note'] as const).map(m => (
           <button
             key={m}
@@ -121,7 +121,7 @@ function ModeSwitch({ mode, onChange }: { mode: 'reply' | 'note'; onChange: (m: 
             role="tab"
             aria-selected={mode === m}
             onClick={() => onChange(m)}
-            className={`px-3 h-6 rounded-md ${mode === m ? (m === 'note' ? 'bg-amber-500 text-white' : 'bg-surface-elevated text-foreground shadow-sm') : 'text-foreground-muted hover:text-foreground'}`}
+            className={`px-3 h-6 max-md:h-full rounded-md max-md:relative max-md:hit-44 ${mode === m ? (m === 'note' ? 'bg-amber-500 text-white' : 'bg-surface-elevated text-foreground shadow-sm') : 'text-foreground-muted hover:text-foreground'}`}
           >
             {m === 'reply' ? t('support.conversation.reply') : t('support.conversation.note')}
           </button>
@@ -245,7 +245,7 @@ export default function SupportConversation({ sessionId, onSession, onBack, onTo
   const header = (
     <header className="flex shrink-0 flex-wrap items-center gap-x-2 gap-y-1.5 border-b border-border-default bg-surface-elevated px-2 py-2 sm:px-3">
       {onBack && (
-        <button type="button" onClick={onBack} aria-label={t('support.conversation.back')} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-foreground-secondary hover:bg-surface-secondary lg:hidden">
+        <button type="button" onClick={onBack} aria-label={t('support.conversation.back')} className="flex h-9 max-md:h-control w-9 max-md:w-control shrink-0 items-center justify-center rounded-full text-foreground-secondary hover:bg-surface-secondary lg:hidden">
           <ArrowLeft className="h-5 w-5" />
         </button>
       )}
@@ -297,7 +297,7 @@ export default function SupportConversation({ sessionId, onSession, onBack, onTo
             type="button"
             disabled={!!busy}
             onClick={() => act('join')}
-            className="inline-flex h-8 items-center gap-1 whitespace-nowrap rounded-lg bg-primary-500 px-3 text-xs font-semibold text-white hover:bg-primary-600 disabled:opacity-60"
+            className="inline-flex h-control items-center gap-1 whitespace-nowrap rounded-lg bg-primary-500 px-3 text-xs font-semibold text-white hover:bg-primary-600 disabled:opacity-60"
           >
             <UserRoundCheck className="h-3.5 w-3.5" />
             {someoneElse ? t('support.conversation.takeOver') : t('support.conversation.join')}
@@ -310,7 +310,7 @@ export default function SupportConversation({ sessionId, onSession, onBack, onTo
             onClick={() => act('handback')}
             title={t('support.conversation.handBack')}
             aria-label={t('support.conversation.handBack')}
-            className="flex h-8 w-8 items-center justify-center rounded-lg border border-border-default text-foreground-secondary hover:bg-surface-secondary disabled:opacity-60 max-md:relative max-md:hit-44"
+            className="flex h-control w-control items-center justify-center rounded-lg border border-border-default text-foreground-secondary hover:bg-surface-secondary disabled:opacity-60 max-md:relative max-md:hit-44"
           >
             <Undo2 className="h-4 w-4" />
           </button>
@@ -320,7 +320,7 @@ export default function SupportConversation({ sessionId, onSession, onBack, onTo
             type="button"
             disabled={!!busy}
             onClick={() => act('close')}
-            className="h-8 whitespace-nowrap rounded-lg border border-border-default px-2.5 text-xs font-medium text-foreground-secondary hover:bg-surface-secondary disabled:opacity-60"
+            className="h-control whitespace-nowrap rounded-lg border border-border-default px-2.5 text-xs font-medium text-foreground-secondary hover:bg-surface-secondary disabled:opacity-60"
           >
             {t('support.conversation.close')}
           </button>
@@ -332,7 +332,7 @@ export default function SupportConversation({ sessionId, onSession, onBack, onTo
             aria-pressed={infoOpen}
             title={infoOpen ? t('support.conversation.hidePanel') : t('support.conversation.showPanel')}
             aria-label={infoOpen ? t('support.conversation.hidePanel') : t('support.conversation.showPanel')}
-            className={`flex h-8 w-8 items-center justify-center rounded-full max-md:relative max-md:hit-44 ${infoOpen ? 'bg-primary-500/15 text-primary-700 dark:text-primary-300' : 'text-foreground-secondary hover:bg-surface-secondary'}`}
+            className={`flex h-control w-control items-center justify-center rounded-full max-md:relative max-md:hit-44 ${infoOpen ? 'bg-primary-500/15 text-primary-700 dark:text-primary-300' : 'text-foreground-secondary hover:bg-surface-secondary'}`}
           >
             <PanelRight className="h-4 w-4" />
           </button>
@@ -379,7 +379,7 @@ export default function SupportConversation({ sessionId, onSession, onBack, onTo
             intro={s.waWindowExpiresAt ? t('support.conversation.introExpired') : t('support.conversation.introNew')}
           />
           {s.waProvider !== 'meta' && (
-            <button type="button" onClick={() => setLegacyReply(true)} className="block w-full border-t border-border-default bg-surface px-3 py-1.5 text-center text-[11px] text-foreground-muted hover:text-foreground">
+            <button type="button" onClick={() => setLegacyReply(true)} className="block w-full border-t border-border-default bg-surface px-3 py-1.5 max-md:min-h-control text-center text-[11px] text-foreground-muted hover:text-foreground">
               {t('support.conversation.writeInstead')}
             </button>
           )}

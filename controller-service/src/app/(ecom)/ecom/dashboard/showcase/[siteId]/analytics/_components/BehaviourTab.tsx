@@ -45,8 +45,8 @@ export default function BehaviourTab({ data }: { data: ShowcaseBehaviour }) {
   ]
 
   return (
-    <div className="space-y-5">
-      <WidgetArea area="portal.showcase.analytics.behaviour.charts" kind="blocks" cols={2} className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+    <div className="space-y-5 max-md:space-y-4">
+      <WidgetArea area="portal.showcase.analytics.behaviour.charts" kind="blocks" cols={2} className="grid grid-cols-1 lg:grid-cols-2 gap-5 max-md:gap-4">
         <Section key="scroll" title={t('showcase.analytics.behaviour.scrollTitle')}>
           {/* i18n-keys: controller.ecom.showcase.analytics.behaviour.scroll.* */}
           <GrowHBars rows={data.scroll.map(r => ({ key: r.bucket, label: SCROLL_KEYS[r.bucket] ? t(`showcase.analytics.behaviour.scroll.${SCROLL_KEYS[r.bucket]}`) : r.bucket, value: r.sessions, right: `${count(r.sessions)} · ${rateText(r.sessions, visits, 0)}` }))} />
@@ -60,7 +60,7 @@ export default function BehaviourTab({ data }: { data: ShowcaseBehaviour }) {
         </Section>
       </WidgetArea>
 
-      <WidgetArea area="portal.showcase.analytics.behaviour.taps" kind="blocks" cols={2} className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+      <WidgetArea area="portal.showcase.analytics.behaviour.taps" kind="blocks" cols={2} className="grid grid-cols-1 lg:grid-cols-2 gap-5 max-md:gap-4">
         <Section key="taps_by_kind" title={t('showcase.analytics.behaviour.tapsByKind')}>
           <GrowHBars
             empty={noTapped}
@@ -73,7 +73,7 @@ export default function BehaviourTab({ data }: { data: ShowcaseBehaviour }) {
         </Section>
       </WidgetArea>
 
-      <WidgetArea area="portal.showcase.analytics.behaviour.pages" kind="blocks" cols={1} outside className="space-y-5">
+      <WidgetArea area="portal.showcase.analytics.behaviour.pages" kind="blocks" cols={1} outside className="space-y-5 max-md:space-y-4">
         <Section key="landing_pages" title={t('showcase.analytics.behaviour.landingPages')}>
           <Table rows={data.landing} cols={landingCols} rowKey={r => r.path} empty={t('showcase.analytics.noVisitsYet')} />
         </Section>

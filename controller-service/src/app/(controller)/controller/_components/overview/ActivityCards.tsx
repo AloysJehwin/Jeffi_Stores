@@ -103,7 +103,7 @@ export function ActivityCard({ rows }: { rows: ActivityRow[] }) {
             const a = ACTIVITY[r.kind]
             return (
               <li key={`${r.kind}:${r.tenant_id}:${r.at}:${i}`}>
-                <Link href={a.href(r)} className="group -mx-1 flex items-start gap-3 rounded-md px-1 py-2.5 hover:bg-surface-secondary">
+                <Link href={a.href(r)} className="group -mx-1 flex items-start gap-3 rounded-md px-1 py-2.5 max-md:min-h-control hover:bg-surface-secondary">
                   <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-surface-secondary text-foreground-secondary group-hover:text-accent-600">
                     <a.Icon className="h-4 w-4" />
                   </span>
@@ -133,7 +133,7 @@ export function TopStoresCard({ top }: { top: HomeTopStores }) {
   const t = useTranslations('controller.console')
   return (
     <DashCard className="h-full" title={t('overview.cards.topStores')} hint={t('overview.thisPeriod')} action={<SectionLink href="/billing?tab=list" label={t('overview.allStores')} />}>
-      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5 max-md:gap-4 sm:grid-cols-2">
         <section>
           <h4 className="mb-1 text-xs font-semibold text-foreground">{t('overview.top.byRevenue')}</h4>
           {top.by_revenue.length === 0 ? (

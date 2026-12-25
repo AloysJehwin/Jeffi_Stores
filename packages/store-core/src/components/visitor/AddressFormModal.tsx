@@ -375,7 +375,7 @@ export default function AddressFormModal({
                   autoComplete="name"
                   value={formData.full_name}
                   onChange={e => setFormData({ ...formData, full_name: e.target.value })}
-                  className="ui-input w-full px-4 py-2 border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500"
+                  className="ui-input w-full px-4 py-2 max-md:h-control border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500"
                   required
                 />
               </div>
@@ -410,7 +410,7 @@ export default function AddressFormModal({
                   inputMode="numeric"
                   value={formData.phone}
                   onChange={e => setFormData({ ...formData, phone: indianMobileDigits(e.target.value) })}
-                  className="ui-input w-full px-4 py-2 border border-border-secondary rounded-e-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500"
+                  className="ui-input w-full px-4 py-2 max-md:h-control border border-border-secondary rounded-e-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500"
                   placeholder="00000 00000"
                   required
                 />
@@ -436,7 +436,7 @@ export default function AddressFormModal({
                 onChange={e => setFormData({ ...formData, address_line1: e.target.value })}
                 onInvalid={e => (e.target as HTMLInputElement).setCustomValidity('')}
                 onInput={e => (e.target as HTMLInputElement).setCustomValidity('')}
-                className="ui-input w-full px-4 py-2 border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500"
+                className="ui-input w-full px-4 py-2 max-md:h-control border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500"
                 placeholder={t('address.line1Placeholder')}
                 autoComplete={mapsBlocked ? 'address-line1' : 'off'}
                 required
@@ -459,7 +459,7 @@ export default function AddressFormModal({
                   maxLength={6}
                   value={formData.postal_code}
                   onChange={e => handlePincodeChange(e.target.value)}
-                  className="ui-input w-full px-4 py-2 pe-10 border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500"
+                  className="ui-input w-full px-4 py-2 max-md:h-control pe-10 border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500"
                   placeholder={t('address.pincodePlaceholder')}
                   required
                 />
@@ -504,7 +504,7 @@ export default function AddressFormModal({
                   value={formData.city}
                   readOnly={pinLookupDone}
                   onChange={e => !pinLookupDone && setFormData({ ...formData, city: e.target.value })}
-                  className={`ui-input w-full px-4 py-2 border border-border-secondary rounded-lg text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500 ${
+                  className={`ui-input w-full px-4 py-2 max-md:h-control border border-border-secondary rounded-lg text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500 ${
                     pinLookupDone ? 'bg-surface-secondary cursor-not-allowed' : 'bg-surface'
                   }`}
                   placeholder={t('address.autoFilled')}
@@ -522,7 +522,7 @@ export default function AddressFormModal({
                   value={formData.state}
                   readOnly={pinLookupDone}
                   onChange={e => !pinLookupDone && setFormData({ ...formData, state: e.target.value })}
-                  className={`ui-input w-full px-4 py-2 border border-border-secondary rounded-lg text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500 ${
+                  className={`ui-input w-full px-4 py-2 max-md:h-control border border-border-secondary rounded-lg text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500 ${
                     pinLookupDone ? 'bg-surface-secondary cursor-not-allowed' : 'bg-surface'
                   }`}
                   placeholder={t('address.autoFilled')}
@@ -555,7 +555,7 @@ export default function AddressFormModal({
                     autoComplete="address-line2"
                     value={formData.address_line2}
                     onChange={e => setFormData({ ...formData, address_line2: e.target.value })}
-                    className="ui-input w-full px-4 py-2 border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500"
+                    className="ui-input w-full px-4 py-2 max-md:h-control border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500"
                     placeholder={t('address.localityPlaceholder')}
                   />
                 </div>
@@ -571,7 +571,7 @@ export default function AddressFormModal({
                 type="text"
                 value={formData.landmark}
                 onChange={e => setFormData({ ...formData, landmark: e.target.value })}
-                className="ui-input w-full px-4 py-2 border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500"
+                className="ui-input w-full px-4 py-2 max-md:h-control border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500"
                 placeholder={t('address.landmarkPlaceholder')}
               />
             </div>
@@ -604,14 +604,14 @@ export default function AddressFormModal({
                 type="button"
                 onClick={onClose}
                 disabled={isSaving}
-                className="ui-btn max-sm:flex-1 min-h-11 sm:min-h-0 px-5 py-2 bg-surface-secondary hover:bg-border-default text-foreground-secondary rounded-lg font-medium transition-colors"
+                className="ui-btn max-sm:flex-1 min-h-11 md:min-h-0 px-5 py-2 bg-surface-secondary hover:bg-border-default text-foreground-secondary rounded-lg font-medium transition-colors"
               >
                 {tCommon('actions.cancel')}
               </button>
               <button
                 type="submit"
                 disabled={isSaving}
-                className="ui-btn max-sm:flex-1 min-h-11 sm:min-h-0 px-5 py-2 bg-accent-500 hover:bg-accent-600 text-white rounded-lg font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
+                className="ui-btn max-sm:flex-1 min-h-11 md:min-h-0 px-5 py-2 bg-accent-500 hover:bg-accent-600 text-white rounded-lg font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
               >
                 {isSaving ? (
                   <>

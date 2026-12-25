@@ -124,10 +124,10 @@ export default function LoyaltySettingsForm({ initial }: { initial: LoyaltySetti
   }
 
   return (
-    <form onSubmit={save} className="space-y-6">
+    <form onSubmit={save} className="space-y-6 max-md:space-y-4">
       <div className={cardClass}>
         <h2 className={headingClass}>{t('programs.loyaltyForm.earningTitle')}</h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 max-md:gap-4">
           <div>
             <label className={labelClass}>{india ? t('programs.loyaltyForm.rupeesPerPoint') : t('programs.abroad.amountPerPoint', { sign })}</label>
             <input

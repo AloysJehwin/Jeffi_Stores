@@ -48,13 +48,13 @@ export function MediaViewer({ view, onClose, onChange, inline }: { view: MediaVi
       <div className="shrink-0 flex items-center gap-2 px-3 h-11 border-b border-border-default text-foreground">
         <span className="flex-1 min-w-0 truncate text-sm font-medium">{item.name}</span>
         {view.kind === 'images' && many && <span className="text-[11px] text-foreground-muted tabular-nums">{view.index + 1} / {view.items.length}</span>}
-        <a href={item.url} target="_blank" rel="noopener noreferrer" aria-label={t('waThread.media.openNewTab')} title={t('waThread.media.openNewTab')} className="h-8 w-8 rounded-full flex items-center justify-center text-foreground-secondary hover:bg-surface-secondary">
+        <a href={item.url} target="_blank" rel="noopener noreferrer" aria-label={t('waThread.media.openNewTab')} title={t('waThread.media.openNewTab')} className="h-control w-control rounded-full flex items-center justify-center text-foreground-secondary hover:bg-surface-secondary">
           <ExternalLink className="w-4 h-4" />
         </a>
-        <a href={downloadHref(item.url)} download aria-label={t('waThread.media.download')} title={t('waThread.media.download')} className="h-8 w-8 rounded-full flex items-center justify-center text-foreground-secondary hover:bg-surface-secondary">
+        <a href={downloadHref(item.url)} download aria-label={t('waThread.media.download')} title={t('waThread.media.download')} className="h-control w-control rounded-full flex items-center justify-center text-foreground-secondary hover:bg-surface-secondary">
           <Download className="w-4 h-4" />
         </a>
-        <button type="button" onClick={onClose} aria-label={t('waThread.media.closePreview')} title={t('waThread.media.close')} className="h-8 w-8 rounded-full flex items-center justify-center text-foreground-secondary hover:bg-surface-secondary">
+        <button type="button" onClick={onClose} aria-label={t('waThread.media.closePreview')} title={t('waThread.media.close')} className="h-control w-control rounded-full flex items-center justify-center text-foreground-secondary hover:bg-surface-secondary">
           <X className="w-4 h-4" />
         </button>
       </div>
@@ -67,10 +67,10 @@ export function MediaViewer({ view, onClose, onChange, inline }: { view: MediaVi
         )}
         {many && (
           <>
-            <button type="button" onClick={() => step(-1)} aria-label={t('waThread.media.previousImage')} className="absolute start-2 top-1/2 -translate-y-1/2 h-9 w-9 rounded-full bg-surface-elevated text-foreground shadow flex items-center justify-center">
+            <button type="button" onClick={() => step(-1)} aria-label={t('waThread.media.previousImage')} className="absolute start-2 top-1/2 -translate-y-1/2 h-9 w-9 rounded-full bg-surface-elevated text-foreground shadow flex items-center justify-center max-md:hit-44">
               <ChevronLeft className="w-5 h-5" />
             </button>
-            <button type="button" onClick={() => step(1)} aria-label={t('waThread.media.nextImage')} className="absolute end-2 top-1/2 -translate-y-1/2 h-9 w-9 rounded-full bg-surface-elevated text-foreground shadow flex items-center justify-center">
+            <button type="button" onClick={() => step(1)} aria-label={t('waThread.media.nextImage')} className="absolute end-2 top-1/2 -translate-y-1/2 h-9 w-9 rounded-full bg-surface-elevated text-foreground shadow flex items-center justify-center max-md:hit-44">
               <ChevronRight className="w-5 h-5" />
             </button>
           </>
@@ -146,7 +146,7 @@ export function VoiceNote({ a }: { a: SupportAttachment }) {
   return (
     <div ref={box} className="w-full">
       <div className="flex items-center gap-2">
-        <button type="button" onClick={toggle} aria-label={playing ? t('waThread.media.pauseVoice') : t('waThread.media.playVoice')} className="shrink-0 h-9 w-9 rounded-full bg-primary-500 hover:bg-primary-600 text-white flex items-center justify-center">
+        <button type="button" onClick={toggle} aria-label={playing ? t('waThread.media.pauseVoice') : t('waThread.media.playVoice')} className="shrink-0 h-9 max-md:h-control w-9 max-md:w-control rounded-full bg-primary-500 hover:bg-primary-600 text-white flex items-center justify-center">
           {playing ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4 ms-0.5" />}
         </button>
         <div
@@ -179,7 +179,7 @@ export function VoiceNote({ a }: { a: SupportAttachment }) {
             </div>
           )}
         </div>
-        <button type="button" onClick={cycle} aria-label={t('waThread.media.speed', { rate: String(rate) })} className="shrink-0 h-6 min-w-[2.25rem] px-1.5 rounded-full bg-surface-secondary text-foreground-secondary text-[11px] font-semibold tabular-nums whitespace-nowrap">
+        <button type="button" onClick={cycle} aria-label={t('waThread.media.speed', { rate: String(rate) })} className="shrink-0 h-6 min-w-[2.25rem] px-1.5 rounded-full bg-surface-secondary text-foreground-secondary text-[11px] font-semibold tabular-nums whitespace-nowrap max-md:relative max-md:hit-44">
           {rate}x
         </button>
       </div>
@@ -227,11 +227,11 @@ export function DocTile({ a, previewing, onPreview }: { a: SupportAttachment; pr
         <span className="block text-[10px] text-foreground-muted">{a.kind === 'pdf' ? 'PDF' : a.mime.split('/')[1]?.toUpperCase().slice(0, 8) || t('waThread.media.file')} · {fileSize(a.size)}</span>
       </span>
       {a.kind === 'pdf' && onPreview && (
-        <button type="button" onClick={onPreview} aria-pressed={!!previewing} className="shrink-0 h-7 px-2 rounded-md border border-border-default text-[11px] font-medium text-foreground-secondary hover:bg-surface-secondary whitespace-nowrap">
+        <button type="button" onClick={onPreview} aria-pressed={!!previewing} className="shrink-0 h-7 max-md:h-control px-2 rounded-md border border-border-default text-[11px] font-medium text-foreground-secondary hover:bg-surface-secondary whitespace-nowrap">
           {previewing ? t('waThread.media.hide') : t('waThread.media.preview')}
         </button>
       )}
-      <a href={downloadHref(a.url)} download aria-label={t('waThread.media.downloadNamed', { name: a.name })} title={t('waThread.media.download')} className="shrink-0 h-7 w-7 rounded-md flex items-center justify-center text-foreground-muted hover:bg-surface-secondary">
+      <a href={downloadHref(a.url)} download aria-label={t('waThread.media.downloadNamed', { name: a.name })} title={t('waThread.media.download')} className="shrink-0 h-7 max-md:h-control w-7 max-md:w-control rounded-md flex items-center justify-center text-foreground-muted hover:bg-surface-secondary">
         <Download className="w-4 h-4" />
       </a>
     </div>
@@ -292,7 +292,7 @@ export function ContactCards({ p, canWrite = true }: { p: ContactsPayload; canWr
                   <a href={`${ap('/admin/whatsapp')}?c=${started[ph]}`} className="shrink-0 font-medium text-primary-600 dark:text-primary-400 hover:underline">{t('waThread.media.openChat')}</a>
                 ) : (
                   canWrite && (
-                    <button type="button" onClick={() => setTarget(cur => (cur?.phone === ph ? null : { name: c.name, phone: ph }))} aria-expanded={target?.phone === ph} className="shrink-0 h-6 px-2 rounded-md border border-border-default text-[11px] font-medium text-primary-600 dark:text-primary-400 hover:bg-surface-secondary whitespace-nowrap">
+                    <button type="button" onClick={() => setTarget(cur => (cur?.phone === ph ? null : { name: c.name, phone: ph }))} aria-expanded={target?.phone === ph} className="shrink-0 h-6 max-md:h-control px-2 rounded-md border border-border-default text-[11px] font-medium text-primary-600 dark:text-primary-400 hover:bg-surface-secondary whitespace-nowrap">
                       {t('waThread.media.messageOnWhatsApp')}
                     </button>
                   )

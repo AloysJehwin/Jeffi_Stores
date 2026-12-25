@@ -19,8 +19,8 @@ import Ltr from '@/components/ui/Ltr'
 
 const STAGES: DispatchStage[] = ['packed', 'labelled', 'awaiting_pickup', 'handed_over']
 const DOT: Record<DispatchStage, string> = { packed: 'bg-sky-500', labelled: 'bg-violet-500', awaiting_pickup: 'bg-amber-500', handed_over: 'bg-emerald-500' }
-const btn = 'inline-flex h-8 items-center rounded-lg border border-border-default bg-surface px-2.5 text-xs font-medium text-foreground hover:bg-surface-secondary disabled:opacity-50'
-const btnMain = 'inline-flex h-8 items-center rounded-lg bg-zinc-900 px-2.5 text-xs font-medium text-white hover:bg-zinc-800 disabled:opacity-50 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-white'
+const btn = 'inline-flex h-control items-center rounded-lg border border-border-default bg-surface px-2.5 text-xs font-medium text-foreground hover:bg-surface-secondary disabled:opacity-50'
+const btnMain = 'inline-flex h-control items-center rounded-lg bg-zinc-900 px-2.5 text-xs font-medium text-white hover:bg-zinc-800 disabled:opacity-50 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-white'
 const minutesSince = (iso: string | null) => (iso ? Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60_000)) : null)
 
 export default function DispatchView({ warehouseId, registerScan }: { warehouseId: string; registerScan: (fn: ScanHandler | null) => void }) {
@@ -151,7 +151,7 @@ export default function DispatchView({ warehouseId, registerScan }: { warehouseI
             {stages.map((s, i) => (
               <li key={s} className="flex shrink-0 items-center gap-1">
                 {i > 0 && <ChevronRight aria-hidden className="h-3.5 w-3.5 shrink-0 text-foreground-muted/60" />}
-                <button type="button" onClick={() => setLane(s)} aria-pressed={shown === s} className={`inline-flex h-8 items-center gap-2 whitespace-nowrap rounded-full px-3 text-xs font-medium transition-colors ${shown === s ? 'bg-surface-secondary text-foreground' : 'text-foreground-secondary hover:bg-surface-secondary/70'}`}>
+                <button type="button" onClick={() => setLane(s)} aria-pressed={shown === s} className={`inline-flex h-control items-center gap-2 whitespace-nowrap rounded-full px-3 text-xs font-medium transition-colors ${shown === s ? 'bg-surface-secondary text-foreground' : 'text-foreground-secondary hover:bg-surface-secondary/70'}`}>
                   <span aria-hidden className={`h-2 w-2 rounded-full ${DOT[s]}`} />
                   {t(`dispatch.columns.${s}`)}
                   <span className="tabular-nums text-foreground-muted">{loaded ? by[s].length : '-'}</span>

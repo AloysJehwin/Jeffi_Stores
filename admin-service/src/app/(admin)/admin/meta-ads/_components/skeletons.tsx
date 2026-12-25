@@ -28,7 +28,7 @@ export function MetaAdsTabLoading({ tab }: { tab: string }) {
       return <TableSectionLoading title={t('metaAds.brands.title')} columns={[...cols('brand', 'products', 'status', 'set'), '']} numeric={cols('products')} />
     case 'breakdowns':
       return (
-        <div className="space-y-5">
+        <div className="space-y-5 max-md:space-y-4">
           {BREAKDOWNS.map(b => {
             // i18n-keys: admin.marketing.metaAds.breakdowns.*
             const name = t(`metaAds.breakdowns.${b}`)
@@ -38,7 +38,7 @@ export function MetaAdsTabLoading({ tab }: { tab: string }) {
       )
     case 'capi':
       return (
-        <div className="space-y-5">
+        <div className="space-y-5 max-md:space-y-4">
           {/* i18n-keys: admin.marketing.metaAds.capi.* */}
           <LoadingKpis labels={['sent30', 'failed', 'notSent', 'withContact', 'withClickId', 'lastSent'].map(k => t(`metaAds.capi.${k}`))} />
           <LoadingSection title={t('metaAds.capi.setup')} lines={3} />
@@ -51,7 +51,7 @@ export function MetaAdsTabLoading({ tab }: { tab: string }) {
       return <ChannelPanelLoading tab={tab} />
     default:
       return (
-        <div className="space-y-5">
+        <div className="space-y-5 max-md:space-y-4">
           <LoadingKpis
             labels={[t('metaAds.cols.spend'), t('metaAds.overview.purchasesMeta'), t('metaAds.overview.roasMeta'), t('metaAds.overview.trueRoas'), t('metaAds.overview.reach'), t('metaAds.cols.costPerPurchase')]}
           />

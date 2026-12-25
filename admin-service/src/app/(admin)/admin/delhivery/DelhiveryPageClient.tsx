@@ -433,7 +433,7 @@ export default function DelhiveryPageClient({
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       {/* An own-account tenant is billed by Delhivery and manages its token in the ecom portal.
           Platform-Delhivery tenants are billed by wallet per AWB — the wallet lives on the common
           Wallet page + top-nav badge now, so it is not duplicated here. */}

@@ -43,7 +43,7 @@ export default function SkillCatalog() {
       {open && error && <p className="break-words text-sm text-red-600 dark:text-red-400">{error}</p>}
       {open && !cat && !error && <div className="h-24 rounded-lg bg-surface-secondary animate-pulse" />}
       {open && cat && (
-        <div className="space-y-5">
+        <div className="space-y-5 max-md:space-y-4">
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>

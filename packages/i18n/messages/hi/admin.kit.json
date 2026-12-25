@@ -1315,5 +1315,8 @@
     "fromPrice": "{price} से शुरू",
     "busiestHour": "सबसे व्यस्त घंटा {from}:00 से {to}:00, {max} {unit} के साथ",
     "savedViewExample": "जैसे भुगतान हो चुके, शिप करने वाले"
+  },
+  "phone": {
+    "count": "<n>{count}</n> {noun}"
   }
 }

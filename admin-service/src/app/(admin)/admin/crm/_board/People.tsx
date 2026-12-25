@@ -40,7 +40,7 @@ export function SegmentsCard({ segments, tags, className = '' }: { segments: Crm
               key={s.key}
               type="button"
               onClick={() => setOpen({ segmentKey: s.key, label: s.label, name, count: n })}
-              className="group -mx-2 grid grid-cols-[minmax(0,7rem)_minmax(0,1fr)_auto] items-center gap-2.5 rounded-lg px-2 py-2 text-start transition-colors hover:bg-surface-secondary"
+              className="group -mx-2 grid grid-cols-[minmax(0,7rem)_minmax(0,1fr)_auto] items-center gap-2.5 rounded-lg px-2 py-2 max-md:min-h-control text-start transition-colors hover:bg-surface-secondary"
             >
               <span className="flex min-w-0 items-center gap-2 text-xs text-foreground-secondary">
                 <span className="h-2.5 w-2.5 shrink-0 rounded-[3px]" style={{ background: s.color }} />

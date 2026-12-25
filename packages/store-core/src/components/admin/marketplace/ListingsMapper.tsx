@@ -140,7 +140,7 @@ export default function ListingsMapper({ channel }: { channel: Channel }) {
   const counts = data.units.reduce<Record<string, number>>((m, u) => ((m[statusOf(u)] = (m[statusOf(u)] ?? 0) + 1), m), {})
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <Section
         title={t('marketplace.listings.title', { count: String(data.units.length) })}
         action={

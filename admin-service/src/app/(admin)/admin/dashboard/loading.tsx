@@ -29,7 +29,7 @@ export default function Loading() {
   // i18n-keys: admin.core.dashboard.kpi.*
   return (
     <PageLoading title={t('dashboard.title')} description={t('dashboard.subtitle', { range: t('dashboard.rangeNames.month').toLowerCase() })} actions={1}>
-      <div className="space-y-6">
+      <div className="space-y-6 max-md:space-y-4">
         <div className="rounded-xl border border-border-default bg-surface-elevated p-2">
           <div className="grid grid-cols-4 gap-1 sm:grid-cols-6 lg:grid-cols-8">
             {Array.from({ length: 8 }).map((_, i) => (

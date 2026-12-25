@@ -494,7 +494,7 @@ export default function BusinessOrderDetailPage({ params }: { params: Promise<{ 
               <p className="text-foreground-secondary mb-6">{error || t('order.detail.loadError')}</p>
               <Link
                 href={bp('/business/account/orders')}
-                className="ui-btn inline-block px-6 py-3 bg-accent-500 hover:bg-accent-600 text-white rounded-lg font-semibold transition-colors"
+                className="ui-btn inline-block px-6 py-3 max-md:inline-flex max-md:items-center max-md:justify-center max-md:min-h-control max-md:py-2 bg-accent-500 hover:bg-accent-600 text-white rounded-lg font-semibold transition-colors"
               >
                 {t('order.detail.viewAll')}
               </Link>
@@ -589,7 +589,7 @@ export default function BusinessOrderDetailPage({ params }: { params: Promise<{ 
                 type="button"
                 onClick={handleCancelOrder}
                 disabled={isCancelling}
-                className="mt-4 w-full sm:w-auto inline-flex items-center justify-center gap-1.5 min-h-11 sm:min-h-0 px-4 sm:px-3 sm:py-1.5 rounded-lg text-sm sm:text-xs font-semibold bg-red-500 hover:bg-red-600 text-white shadow-sm transition-colors disabled:opacity-50"
+                className="mt-4 w-full sm:w-auto inline-flex items-center justify-center gap-1.5 min-h-11 md:min-h-0 px-4 sm:px-3 sm:py-1.5 rounded-lg text-sm sm:text-xs font-semibold bg-red-500 hover:bg-red-600 text-white shadow-sm transition-colors disabled:opacity-50"
               >
                 <X className="w-4 h-4 sm:w-3.5 sm:h-3.5" aria-hidden />
                 {order.status === 'pending' && order.paymentStatus === 'unpaid'
@@ -1095,13 +1095,13 @@ export default function BusinessOrderDetailPage({ params }: { params: Promise<{ 
           <div className="flex flex-col sm:flex-row gap-4">
             <Link
               href={bp('/business/account/orders')}
-              className="ui-btn flex-1 bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 rounded-lg font-semibold transition-colors text-center"
+              className="ui-btn flex-1 bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 max-md:inline-flex max-md:items-center max-md:justify-center max-md:min-h-control max-md:py-2 rounded-lg font-semibold transition-colors text-center"
             >
               {t('order.detail.viewAll')}
             </Link>
             <Link
               href={bp('/business/products')}
-              className="ui-btn flex-1 bg-surface-elevated text-foreground-secondary px-6 py-3 rounded-lg border-2 border-border-secondary hover:bg-surface-secondary transition-colors text-center font-semibold"
+              className="ui-btn flex-1 bg-surface-elevated text-foreground-secondary px-6 py-3 max-md:inline-flex max-md:items-center max-md:justify-center max-md:min-h-control max-md:py-2 rounded-lg border-2 border-border-secondary hover:bg-surface-secondary transition-colors text-center font-semibold"
             >
               {t('order.detail.continueShopping')}
             </Link>

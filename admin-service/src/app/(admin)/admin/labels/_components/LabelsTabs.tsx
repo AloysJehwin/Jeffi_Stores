@@ -22,7 +22,7 @@ export default function LabelsTabs({ generator }: { generator: React.ReactNode }
   const kpis = LABELS_KPIS.map(k => t(`labels.kpi.${k}`))
   return (
     <TabActionsHost>
-      <div className="space-y-5">
+      <div className="space-y-5 max-md:space-y-4">
         <div data-tour="labels.tabs">
           <Tabs tabs={tabs} value={view} onChange={setView} />
         </div>

@@ -122,7 +122,7 @@ export default function DesignsPanel({ seller, prices }: { seller: Seller | null
 
   if (designs === null) {
     return (
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+      <div className="grid gap-6 max-md:gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">{Array.from({ length: 6 }, (_, i) => <div key={i} className="aspect-[3/4] animate-pulse rounded-xl org-sand" />)}</div>
         <div className="h-[640px] animate-pulse rounded-2xl org-sand" />
       </div>
@@ -130,8 +130,8 @@ export default function DesignsPanel({ seller, prices }: { seller: Seller | null
   }
 
   return (
-    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
-      <div className="min-w-0 space-y-6">
+    <div className="grid grid-cols-1 gap-6 max-md:gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+      <div className="min-w-0 space-y-6 max-md:space-y-4">
         <Card title={t('documents.designs.design')}>
           <ChoiceCards ariaLabel={t('documents.designs.design')} value={design} onChange={setDesign} columns="grid-cols-2 sm:grid-cols-3" cardClassName="overflow-hidden p-0"
             options={designs.map(d => ({
@@ -153,7 +153,7 @@ export default function DesignsPanel({ seller, prices }: { seller: Seller | null
         </Card>
 
         <Card title={t('documents.designs.branding')}>
-          <div className="space-y-5">
+          <div className="space-y-5 max-md:space-y-4">
             <div>
               <div className="mb-2 flex items-center justify-between gap-2 text-sm font-semibold">{t('documents.designs.accent')}
                 {accent && <button type="button" onClick={() => { setAccent(null); setHex('') }} className="-my-3 min-h-11 max-w-full rounded-full px-2 text-xs font-medium text-foreground-muted ecom-focus hover:text-foreground">{t('documents.designs.useDefault')}</button>}
@@ -162,13 +162,13 @@ export default function DesignsPanel({ seller, prices }: { seller: Seller | null
                 {SWATCHES.map(c => (
                   <button key={c} type="button" aria-label={c} onClick={() => { setAccent(c); setHex(c) }}
                     aria-pressed={shownAccent.toLowerCase() === c}
-                    className={`h-9 w-9 rounded-full border border-border-default max-sm:h-11 max-sm:w-11 ${focusRing} ${shownAccent.toLowerCase() === c ? 'ring-2 ring-offset-2 ring-foreground' : ''}`} style={{ background: c }} />
+                    className={`h-9 max-md:h-control w-9 max-md:w-control rounded-full border border-border-default max-sm:h-11 max-sm:w-11 ${focusRing} ${shownAccent.toLowerCase() === c ? 'ring-2 ring-offset-2 ring-foreground' : ''}`} style={{ background: c }} />
                 ))}
-                <label className="relative h-9 w-9 max-sm:h-11 max-sm:w-11 cursor-pointer overflow-hidden rounded-full border border-border-default focus-within:ring-2 focus-within:ring-[var(--org-terracotta)] focus-within:ring-offset-2" style={{ background: shownAccent }} title={t('documents.designs.customColour')}>
+                <label className="relative h-9 w-9 max-md:h-control max-md:w-control cursor-pointer overflow-hidden rounded-full border border-border-default focus-within:ring-2 focus-within:ring-[var(--org-terracotta)] focus-within:ring-offset-2" style={{ background: shownAccent }} title={t('documents.designs.customColour')}>
                   <input type="color" value={shownAccent} onChange={e => { setAccent(e.target.value); setHex(e.target.value) }} className="absolute inset-0 cursor-pointer opacity-0" />
                 </label>
                 <input value={hex || shownAccent} onChange={e => { setHex(e.target.value); if (HEX.test(e.target.value)) setAccent(e.target.value.toLowerCase()) }}
-                  aria-label={t('documents.designs.accentHex')} className={`h-8 w-24 rounded-lg bg-surface-elevated px-2 font-mono text-xs ${fieldCls}`} />
+                  aria-label={t('documents.designs.accentHex')} className={`h-control w-24 rounded-lg bg-surface-elevated px-2 font-mono text-xs ${fieldCls}`} />
               </div>
             </div>
 

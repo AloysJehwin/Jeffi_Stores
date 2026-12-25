@@ -219,13 +219,13 @@ const WaComposer = forwardRef<WaComposerHandle, Props>(function WaComposer({ cha
     return true
   }
 
-  const tool = 'h-9 w-9 shrink-0 rounded-full flex items-center justify-center text-foreground-secondary hover:bg-surface-secondary disabled:opacity-40'
+  const tool = 'h-9 max-md:h-control w-9 max-md:w-control shrink-0 rounded-full flex items-center justify-center text-foreground-secondary hover:bg-surface-secondary disabled:opacity-40'
   const toggle = (p: NonNullable<typeof panel>) => setPanel(v => (v === p ? null : p))
 
   const modeSwitch = (
-    <div role="tablist" aria-label={t('waThread.composer.messageType')} className="inline-flex rounded-lg bg-surface-secondary p-0.5 text-xs font-medium">
+    <div role="tablist" aria-label={t('waThread.composer.messageType')} className="inline-flex rounded-lg bg-surface-secondary p-0.5 text-xs font-medium max-md:h-control max-md:p-1">
       {(['reply', 'note'] as const).map(m => (
-        <button key={m} type="button" role="tab" aria-selected={mode === m} onClick={() => setMode(m)} className={`px-3 h-6 rounded-md ${mode === m ? (m === 'note' ? 'bg-amber-500 text-white' : 'bg-surface-elevated text-foreground shadow-sm') : 'text-foreground-muted hover:text-foreground'}`}>
+        <button key={m} type="button" role="tab" aria-selected={mode === m} onClick={() => setMode(m)} className={`px-3 h-6 max-md:h-full rounded-md max-md:relative max-md:hit-44 ${mode === m ? (m === 'note' ? 'bg-amber-500 text-white' : 'bg-surface-elevated text-foreground shadow-sm') : 'text-foreground-muted hover:text-foreground'}`}>
           {m === 'reply' ? t('waThread.composer.reply') : t('waThread.composer.note')}
         </button>
       ))}
@@ -271,7 +271,7 @@ const WaComposer = forwardRef<WaComposerHandle, Props>(function WaComposer({ cha
                 <span className="block text-[11px] font-semibold text-primary-700 dark:text-primary-300 truncate">{replyTo.sender === 'customer' ? t('waThread.composer.replyingTo', { name: replyTo.senderName || chat.customer.name }) : t('waThread.composer.replyingToSelf')}</span>
                 <span className="block text-xs text-foreground-secondary truncate">{replyTo.text || replyTo.attachments[0]?.name || t('waThread.composer.message')}</span>
               </span>
-              <button type="button" onClick={onCancelReply} aria-label={t('waThread.composer.cancelReply')} className="h-7 w-7 shrink-0 rounded-full flex items-center justify-center text-foreground-muted hover:bg-surface">
+              <button type="button" onClick={onCancelReply} aria-label={t('waThread.composer.cancelReply')} className="h-7 max-md:h-control w-7 max-md:w-control shrink-0 rounded-full flex items-center justify-center text-foreground-muted hover:bg-surface">
                 <X className="w-4 h-4" />
               </button>
             </div>
@@ -285,8 +285,8 @@ const WaComposer = forwardRef<WaComposerHandle, Props>(function WaComposer({ cha
                   <p className="text-[11px] font-semibold text-primary-700 dark:text-primary-300">{t('waThread.composer.previewTitle', { language: languageLabel(preview.lang) })}</p>
                   <p className="text-sm text-foreground whitespace-pre-wrap break-words">{preview.text}</p>
                   <div className="flex items-center gap-2">
-                    <button type="button" onClick={() => void send()} className="h-8 px-3 rounded-lg bg-primary-500 hover:bg-primary-600 text-white text-xs font-semibold">{t('waThread.composer.confirmSend')}</button>
-                    <button type="button" onClick={() => setPreview(null)} className="h-8 px-3 rounded-lg border border-border-default text-xs font-medium text-foreground-secondary hover:bg-surface">{t('waThread.composer.keepEditing')}</button>
+                    <button type="button" onClick={() => void send()} className="h-control px-3 rounded-lg bg-primary-500 hover:bg-primary-600 text-white text-xs font-semibold">{t('waThread.composer.confirmSend')}</button>
+                    <button type="button" onClick={() => setPreview(null)} className="h-control px-3 rounded-lg border border-border-default text-xs font-medium text-foreground-secondary hover:bg-surface">{t('waThread.composer.keepEditing')}</button>
                   </div>
                 </>
               )}
@@ -313,7 +313,7 @@ const WaComposer = forwardRef<WaComposerHandle, Props>(function WaComposer({ cha
                   </div>
                   <p className="px-1.5 py-0.5 text-[10px] truncate text-foreground" title={p.name}>{p.name}</p>
                   <p className={`px-1.5 pb-0.5 text-[10px] ${p.error ? 'text-red-500' : 'text-foreground-muted'}`}>{p.error ?? (p.ready ? fileSize(p.size) : `${p.progress}%`)}</p>
-                  <button type="button" aria-label={t('waThread.composer.remove', { name: p.name })} onClick={() => setPending(x => x.filter(y => y.key !== p.key))} className="absolute top-0.5 end-0.5 h-5 w-5 rounded-full bg-black/60 text-white flex items-center justify-center">
+                  <button type="button" aria-label={t('waThread.composer.remove', { name: p.name })} onClick={() => setPending(x => x.filter(y => y.key !== p.key))} className="absolute top-0.5 end-0.5 h-5 w-5 rounded-full bg-black/60 text-white flex items-center justify-center max-md:hit-44">
                     <X className="w-3 h-3" />
                   </button>
                 </li>
@@ -353,10 +353,10 @@ const WaComposer = forwardRef<WaComposerHandle, Props>(function WaComposer({ cha
                         </button>
                         {canWrite && windowOpen && (
                           <>
-                            <button type="button" role="menuitem" onClick={() => setPanel('location')} className="w-full flex items-center gap-2 px-3 py-2 text-xs text-foreground hover:bg-surface-secondary">
+                            <button type="button" role="menuitem" onClick={() => setPanel('location')} className="w-full flex items-center gap-2 px-3 py-2 max-md:min-h-control text-xs text-foreground hover:bg-surface-secondary">
                               <MapPin className="w-4 h-4 text-rose-500" /> {t('waThread.composer.location')}
                             </button>
-                            <button type="button" role="menuitem" onClick={() => setPanel('contact')} className="w-full flex items-center gap-2 px-3 py-2 text-xs text-foreground hover:bg-surface-secondary">
+                            <button type="button" role="menuitem" onClick={() => setPanel('contact')} className="w-full flex items-center gap-2 px-3 py-2 max-md:min-h-control text-xs text-foreground hover:bg-surface-secondary">
                               <UserRound className="w-4 h-4 text-teal-500" /> {t('waThread.composer.contact')}
                             </button>
                           </>
@@ -439,11 +439,11 @@ const WaComposer = forwardRef<WaComposerHandle, Props>(function WaComposer({ cha
                 className={`flex-1 min-w-0 resize-none rounded-2xl border px-3.5 py-2 text-sm text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 ${note ? 'border-amber-300 bg-amber-50 dark:bg-amber-900/10 focus:ring-amber-400' : 'border-border-default bg-surface-elevated focus:ring-primary-400'}`}
               />
               {text.trim() || ready.length || uploading || note || !canVoice ? (
-                <button type="button" onClick={() => void send()} disabled={!canSend} aria-label={note ? t('waThread.composer.saveNote') : t('waThread.composer.sendMessage')} className={`h-10 w-10 shrink-0 rounded-full text-white flex items-center justify-center disabled:opacity-40 ${note ? 'bg-amber-500 hover:bg-amber-600' : 'bg-primary-500 hover:bg-primary-600'}`}>
+                <button type="button" onClick={() => void send()} disabled={!canSend} aria-label={note ? t('waThread.composer.saveNote') : t('waThread.composer.sendMessage')} className={`h-10 max-md:h-control w-10 max-md:w-control shrink-0 rounded-full text-white flex items-center justify-center disabled:opacity-40 ${note ? 'bg-amber-500 hover:bg-amber-600' : 'bg-primary-500 hover:bg-primary-600'}`}>
                   {uploading || voiceBusy ? <Loader2 className="w-4 h-4 animate-spin" /> : <SendHorizontal className="w-4 h-4" />}
                 </button>
               ) : (
-                <button type="button" onClick={() => setRecording(true)} aria-label={t('waThread.composer.recordVoice')} disabled={voiceBusy} className="h-10 w-10 shrink-0 rounded-full bg-primary-500 hover:bg-primary-600 text-white flex items-center justify-center disabled:opacity-40">
+                <button type="button" onClick={() => setRecording(true)} aria-label={t('waThread.composer.recordVoice')} disabled={voiceBusy} className="h-10 max-md:h-control w-10 max-md:w-control shrink-0 rounded-full bg-primary-500 hover:bg-primary-600 text-white flex items-center justify-center disabled:opacity-40">
                   {voiceBusy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Mic className="w-4 h-4" />}
                 </button>
               )}

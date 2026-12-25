@@ -73,7 +73,8 @@ export function Segmented<T extends string>({ options, value, onChange, ariaLabe
   className?: string
 }) {
   const { refs, onKeyDown } = useRoving(options, onChange)
-  const pad = size === 'sm' ? 'px-3 py-1.5 text-xs max-sm:min-h-10' : 'px-4 py-1.5 text-sm max-sm:min-h-11 max-sm:px-3'
+  // Phones: options 36 inside the 4 px track, so the bar is 44 like every other (docs/MOBILE_UI.md).
+  const pad = size === 'sm' ? 'px-3 py-1.5 text-xs max-md:min-h-9' : 'px-4 py-1.5 text-sm max-md:min-h-9 max-sm:px-3'
   const fit = wrap === 'fill' ? 'max-sm:min-w-0 max-sm:flex-1 max-sm:basis-0 max-sm:shrink max-sm:justify-center max-sm:whitespace-normal max-sm:text-center max-sm:leading-tight' : ''
   const track = wrap === 'fill' ? 'max-sm:flex max-sm:w-full' : wrap === 'rows' ? 'max-sm:flex-wrap max-sm:rounded-3xl' : ''
   return (
@@ -100,7 +101,7 @@ export function Segmented<T extends string>({ options, value, onChange, ariaLabe
 /** Toggle chips (single or multi): ink + ✓ when on, outline + sand hover when off. */
 export function ChoiceChips<T extends string>(props: { options: Choice<T>[]; ariaLabel?: string; size?: 'sm' | 'md'; className?: string } & Selection<T>) {
   const { options, ariaLabel, size = 'sm', className = '' } = props
-  const pad = size === 'sm' ? 'px-3 py-1.5 text-xs max-sm:min-h-10' : 'px-4 py-2 text-sm max-sm:min-h-11'
+  const pad = size === 'sm' ? 'px-3 py-1.5 text-xs max-md:min-h-11' : 'px-4 py-2 text-sm max-md:min-h-11'
   return (
     <div role="group" aria-label={ariaLabel} className={`flex flex-wrap gap-2 ${className}`}>
       {options.map(o => {

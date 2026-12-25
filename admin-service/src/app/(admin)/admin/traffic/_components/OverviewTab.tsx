@@ -31,7 +31,7 @@ export default function OverviewTab({ data }: { data: OverviewData }) {
   const d = (a: number | null, b: number | null) => (a == null || b == null ? null : change(a, b))
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <WidgetArea area="traffic.overview.kpis">
         <Kpi label={t('traffic.kpi.visitors')} value={count(c.visitors)} delta={change(c.visitors, p.visitors)} sub={t('traffic.overview.visitorsSub')} />
         <Kpi label={t('traffic.columns.sessions')} value={count(c.sessions)} delta={change(c.sessions, p.sessions)} />
@@ -61,7 +61,7 @@ export default function OverviewTab({ data }: { data: OverviewData }) {
       </Section>
       </WidgetArea>
 
-      <WidgetArea area="traffic.overview.charts" kind="blocks" cols={3} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+      <WidgetArea area="traffic.overview.charts" kind="blocks" cols={3} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 max-md:gap-4">
         <Section title={t('traffic.sections.topSources')}>
           <HBars
             empty={t('traffic.noSessionsYet')}

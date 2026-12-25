@@ -85,7 +85,7 @@ export function OverviewView({ d, currency }: { d: OverviewData; currency: strin
     impressions: pt.impressions,
   }))
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <WidgetArea area="google_ads.reports.kpis" className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
         <Kpi label={t('googleAds.kpi.spend')} value={money(k.cost, currency)} delta={change(k.cost, p.cost)} invert />
         <Kpi label={t('googleAds.kpi.impressions')} value={count(k.impressions)} delta={change(k.impressions, p.impressions)} />
@@ -103,7 +103,7 @@ export function OverviewView({ d, currency }: { d: OverviewData; currency: strin
         />
       </WidgetArea>
 
-      <WidgetArea area="google_ads.reports.attention" kind="blocks" cols={1} className="space-y-5" outside>
+      <WidgetArea area="google_ads.reports.attention" kind="blocks" cols={1} className="space-y-5 max-md:space-y-4" outside>
       <AlertsPanel />
 
       <Section title={t('googleAds.sections.ordersFromAds')}>
@@ -131,7 +131,7 @@ export function OverviewView({ d, currency }: { d: OverviewData; currency: strin
       </Section>
       </WidgetArea>
 
-      <WidgetArea area="google_ads.reports.charts" kind="blocks" cols={3} className="grid grid-cols-1 gap-5 md:grid-cols-3">
+      <WidgetArea area="google_ads.reports.charts" kind="blocks" cols={3} className="grid grid-cols-1 gap-5 max-md:gap-4 md:grid-cols-3">
         <Section title={t('googleAds.sections.byNetwork')}>
           <DonutSplit
             segments={d.byNetwork.map((r, i) => ({ label: humanize(r.network), value: Math.round(r.cost), color: PALETTE[i % PALETTE.length] }))}
@@ -228,7 +228,7 @@ export function AdGroupsView({ d, currency }: { d: { adGroups: any[]; ads: any[]
   const disapproved = d.ads.filter(a => a.approvalStatus === 'DISAPPROVED')
   const manage = !!useAdsManage()
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       {disapproved.length > 0 && (
         <div className="rounded-xl border border-red-500/40 bg-red-500/5 p-4 text-sm flex gap-2">
           <AlertTriangle className="w-4 h-4 text-red-500 mt-0.5 shrink-0" />
@@ -294,7 +294,7 @@ export function KeywordsView({ d, currency, range }: { d: { keywords: any[]; sea
   const missingSpend = d.searchTerms.filter(x => !x.inCatalogue).reduce((s, x) => s + x.cost, 0)
   const manage = !!useAdsManage()
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <Section
         title={t('googleAds.reports.searchTermsCount', { count: d.searchTerms.length })}
         action={
@@ -360,7 +360,7 @@ export function ProductsView({ d, currency, range }: { d: { items: ProductRow[];
   const t = useTranslations('admin.marketing')
   const flagged = d.items.filter(i => i.flags.some(f => f !== 'unmatched'))
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <WidgetArea area="google_ads.reports.products.kpis" className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <Kpi label={t('googleAds.kpi.outOfStockSpend')} value={money(d.items.filter(i => i.flags.includes('out_of_stock')).reduce((s, i) => s + i.cost, 0), currency)} />
         <Kpi label={t('googleAds.kpi.lossSpend')} value={money(d.items.filter(i => i.flags.includes('negative_margin') || i.flags.includes('unprofitable')).reduce((s, i) => s + i.cost, 0), currency)} />
@@ -454,7 +454,7 @@ export function RecommendationsView({ rows, currency }: { rows: any[]; currency:
 export function ChangesView({ rows }: { rows: any[] }) {
   const t = useTranslations('admin.marketing')
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <ChangeLogPanel />
       <Section title={t('googleAds.sections.changeHistory')}>
         <Table

@@ -38,7 +38,7 @@ function useLabels() {
 }
 
 function Body({ children }: { children: ReactNode }) {
-  return <div className="space-y-5">{children}</div>
+  return <div className="space-y-5 max-md:space-y-4">{children}</div>
 }
 
 export function OverviewTabSkeleton() {

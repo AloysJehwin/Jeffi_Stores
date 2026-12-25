@@ -179,7 +179,7 @@ export default async function BusinessAboutPage({ searchParams }: { searchParams
           <div className="mt-8 text-center">
             <Link
               href={bp('/business/categories', host)}
-              className="inline-flex items-center gap-2 bg-accent-500 hover:bg-accent-600 text-white px-8 py-3 rounded-lg font-semibold transition-colors"
+              className="inline-flex items-center gap-2 bg-accent-500 hover:bg-accent-600 text-white px-8 py-3 max-md:min-h-control max-md:py-2 rounded-lg font-semibold transition-colors"
             >
               {t('viewCategories')}
               <svg className="w-4 h-4 rtl:-scale-x-100" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -195,13 +195,13 @@ export default async function BusinessAboutPage({ searchParams }: { searchParams
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
             <Link
               href={bp('/business/support', host)}
-              className="bg-accent-500 hover:bg-accent-600 text-white px-8 py-3 rounded-lg font-semibold transition-colors"
+              className="bg-accent-500 hover:bg-accent-600 text-white px-8 py-3 max-md:inline-flex max-md:items-center max-md:justify-center max-md:min-h-control max-md:py-2 rounded-lg font-semibold transition-colors"
             >
               {t('contact')}
             </Link>
             <Link
               href={bp('/business/products', host)}
-              className="bg-surface-elevated text-primary-700 hover:bg-surface-secondary px-8 py-3 rounded-lg font-semibold transition-colors"
+              className="bg-surface-elevated text-primary-700 hover:bg-surface-secondary px-8 py-3 max-md:inline-flex max-md:items-center max-md:justify-center max-md:min-h-control max-md:py-2 rounded-lg font-semibold transition-colors"
             >
               {t('browse')}
             </Link>

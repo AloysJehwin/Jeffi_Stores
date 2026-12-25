@@ -142,7 +142,7 @@ export default function Calendar({ reloadKey, onAdd }: { reloadKey: number; onAd
                     key={k}
                     type="button"
                     onClick={() => setDay(d => (d === k ? null : k))}
-                    className={`min-w-0 min-h-[52px] sm:min-h-[92px] p-1 text-start align-top border-e border-b border-border-default flex flex-col gap-1 ${inMonth ? '' : 'bg-surface-secondary/50 text-foreground-muted'} ${day === k ? 'ring-2 ring-inset ring-accent-500' : 'hover:bg-surface-secondary'}`}
+                    className={`min-w-0 min-h-[52px] md:min-h-[92px] p-1 text-start align-top border-e border-b border-border-default flex flex-col gap-1 ${inMonth ? '' : 'bg-surface-secondary/50 text-foreground-muted'} ${day === k ? 'ring-2 ring-inset ring-accent-500' : 'hover:bg-surface-secondary'}`}
                   >
                     <span className={`text-xs ${k === todayKey ? 'font-bold text-accent-500' : ''}`}>{c.getDate()}</span>
                     <span className="flex min-w-0 flex-row flex-wrap gap-1 sm:flex-col">

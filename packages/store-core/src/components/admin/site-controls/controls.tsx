@@ -48,7 +48,7 @@ export function SectionCard({
   columns?: boolean
 }) {
   return (
-    <section data-anchor="section" className="bg-surface-elevated border border-border-default rounded-xl p-4 sm:p-5">
+    <section data-anchor="section" data-card="" className="bg-surface-elevated border border-border-default rounded-xl p-4 sm:p-5">
       <div className="group/anchor mb-4">
         <h2 className="text-sm font-semibold text-foreground uppercase tracking-wide">
           {title}
@@ -56,7 +56,7 @@ export function SectionCard({
         </h2>
         {description && <p className="text-xs text-foreground-muted mt-1">{description}</p>}
       </div>
-      <div className={columns ? 'grid grid-cols-1 lg:grid-cols-2 gap-x-8 gap-y-5' : 'space-y-5'}>{children}</div>
+      <div className={columns ? 'grid grid-cols-1 lg:grid-cols-2 gap-x-8 gap-y-5 max-md:gap-y-4' : 'space-y-5 max-md:space-y-4'}>{children}</div>
     </section>
   )
 }
@@ -379,7 +379,7 @@ export function ToggleControl({
   )
   if (stacked)
     return (
-      <div className={`p-4 bg-surface-secondary rounded-lg border border-border-default ${locked || !canWrite ? 'opacity-60' : ''}`}>
+      <div data-list-card="" className={`p-4 bg-surface-secondary rounded-lg border border-border-default ${locked || !canWrite ? 'opacity-60' : ''}`}>
         <span className="block text-sm font-semibold text-foreground">{label}</span>
         {note}
         <div className="mt-3">
@@ -390,6 +390,7 @@ export function ToggleControl({
   return (
     <div
       data-anchor="field"
+      data-list-card=""
       className={`flex items-center justify-between gap-3 p-4 bg-surface-secondary rounded-lg border border-border-default ${locked || !canWrite ? 'opacity-60' : ''}`}
     >
       <div className="min-w-0">
@@ -440,6 +441,7 @@ export function SelectControl({
   return (
     <div
       data-anchor="field"
+      data-list-card=""
       className={`flex items-center justify-between gap-3 p-4 bg-surface-secondary rounded-lg border border-border-default ${!canWrite ? 'opacity-60' : ''}`}
     >
       <div className="min-w-0">

@@ -521,7 +521,7 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
                   <button
                     type="button"
                     onClick={startEdit}
-                    className="shrink-0 min-h-11 sm:min-h-0 text-xs text-accent-600 hover:text-accent-700 dark:text-accent-400 font-medium px-3 py-1 rounded-lg border border-accent-200 dark:border-accent-800 transition-colors"
+                    className="shrink-0 min-h-11 md:min-h-0 text-xs text-accent-600 hover:text-accent-700 dark:text-accent-400 font-medium px-3 py-1 rounded-lg border border-accent-200 dark:border-accent-800 transition-colors"
                   >
                     {t('quote.editRequest')}
                   </button>

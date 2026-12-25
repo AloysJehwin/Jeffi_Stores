@@ -239,7 +239,7 @@ export default function BatchPickerModal({ items, onConfirm, onCancel }: Props) 
                     ? t('batchPicker.scannerOnTitle')
                     : t('batchPicker.scannerOffTitle')
                 }
-                className={`inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full border transition-colors ${
+                className={`inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full border transition-colors max-md:relative max-md:hit-44 ${
                   scanEnabled
                     ? 'border-secondary-500 bg-secondary-50 dark:bg-secondary-900/20 text-secondary-700 dark:text-secondary-400'
                     : 'border-border-default text-foreground-muted hover:bg-surface-secondary'
@@ -265,7 +265,7 @@ export default function BatchPickerModal({ items, onConfirm, onCancel }: Props) 
           </div>
         </div>
 
-        <div className="overflow-y-auto flex-1 px-4 sm:px-6 py-4 space-y-6">
+        <div className="overflow-y-auto flex-1 px-4 sm:px-6 py-4 space-y-6 max-md:space-y-4">
           {isMobile && itemsNeedingSelection.length > 0 && (
             <button
               type="button"
@@ -383,7 +383,7 @@ export default function BatchPickerModal({ items, onConfirm, onCancel }: Props) 
                                       setQty(item.order_item_id, batch.id, qty - 1, batch.quantity_remaining)
                                     }
                                     disabled={qty <= 1}
-                                    className="w-[26px] h-[26px] flex items-center justify-center rounded border border-border-default bg-surface text-foreground hover:bg-surface-elevated disabled:opacity-30 text-xs font-bold transition-colors"
+                                    className="w-[26px] max-md:w-control h-[26px] max-md:h-control flex items-center justify-center rounded border border-border-default bg-surface text-foreground hover:bg-surface-elevated disabled:opacity-30 text-xs font-bold transition-colors"
                                   >
                                     ‹
                                   </button>
@@ -404,7 +404,7 @@ export default function BatchPickerModal({ items, onConfirm, onCancel }: Props) 
                                       setQty(item.order_item_id, batch.id, qty + 1, batch.quantity_remaining)
                                     }
                                     disabled={qty >= batch.quantity_remaining}
-                                    className="w-[26px] h-[26px] flex items-center justify-center rounded border border-border-default bg-surface text-foreground hover:bg-surface-elevated disabled:opacity-30 text-xs font-bold transition-colors"
+                                    className="w-[26px] max-md:w-control h-[26px] max-md:h-control flex items-center justify-center rounded border border-border-default bg-surface text-foreground hover:bg-surface-elevated disabled:opacity-30 text-xs font-bold transition-colors"
                                   >
                                     ›
                                   </button>

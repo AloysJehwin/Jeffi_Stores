@@ -30,7 +30,7 @@ export const FOLD_INNER = '-mx-1 -mb-2 min-h-0 overflow-hidden px-1 pb-2'
 export default function HomePrompts({ cards, onPick }: { cards: PromptCard[]; onPick: (prompt: string) => void }) {
   const t = useTranslations('admin.core')
   return (
-    <div className="flex snap-x snap-mandatory scroll-px-3 gap-2.5 overflow-x-auto px-3 pb-1 [scrollbar-width:none] md:grid md:grid-cols-2 md:overflow-visible md:px-0 md:pb-0">
+    <div className="flex snap-x snap-mandatory scroll-px-3 max-md:scroll-px-4 gap-2.5 overflow-x-auto px-3 max-md:px-4 pb-1 [scrollbar-width:none] md:grid md:grid-cols-2 md:overflow-visible md:px-0 md:pb-0">
       {cards.map(c => {
         const Icon = ICONS[c.icon]
         return (

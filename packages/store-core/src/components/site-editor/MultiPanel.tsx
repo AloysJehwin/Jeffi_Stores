@@ -27,7 +27,7 @@ export interface MultiPanelProps {
 export default function MultiPanel({ count, canWrite, free, onGroup, onDuplicate, onDelete, onCopy, onCut, onPaste, onAlign, onDistribute }: MultiPanelProps) {
   const t = useTranslations('ui.siteEditor')
   const tc = useTranslations('common')
-  const btn = 'inline-flex items-center gap-1 rounded-md border border-border-default px-2 h-7 text-xs text-foreground-secondary hover:text-foreground disabled:opacity-40'
+  const btn = 'inline-flex items-center gap-1 rounded-md border border-border-default px-2 h-7 max-md:h-control text-xs text-foreground-secondary hover:text-foreground disabled:opacity-40'
   return (
     <div className="space-y-3">
       <p className="text-sm font-semibold text-foreground">{t('multi.selected', { count })}</p>

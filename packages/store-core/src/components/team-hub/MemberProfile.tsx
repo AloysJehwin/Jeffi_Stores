@@ -22,7 +22,7 @@ export interface MemberProfileProps {
 const roleLabel = (r: string) => (r === 'owner' ? 'Owner' : storeRoleLabel(r).replace(/^\w/, c => c.toUpperCase()))
 
 function Action({ icon, label, onClick, href }: { icon: React.ReactNode; label: string; onClick?: () => void; href?: string }) {
-  const cls = 'flex w-24 flex-col items-center gap-1.5 rounded-xl py-2 text-xs font-medium text-primary-700 hover:bg-surface-secondary dark:text-primary-300'
+  const cls = 'flex w-24 flex-col items-center gap-1.5 rounded-xl py-2 max-md:min-h-control text-xs font-medium text-primary-700 hover:bg-surface-secondary dark:text-primary-300'
   const inner = (
     <>
       <span className="flex h-11 w-11 items-center justify-center rounded-full bg-primary-500/10">{icon}</span>
@@ -72,7 +72,7 @@ export default function MemberProfile({ member: m, me, meetings, onBack, onMessa
               <ul className="space-y-0.5">
                 {shared.map(x => (
                   <li key={x.id}>
-                    <button type="button" onClick={() => onOpenMeeting(x.id)} className="w-full rounded-lg px-2 py-1.5 text-start hover:bg-surface-secondary">
+                    <button type="button" onClick={() => onOpenMeeting(x.id)} className="w-full rounded-lg px-2 py-1.5 max-md:min-h-control text-start hover:bg-surface-secondary">
                       <span className="block truncate text-sm font-medium text-foreground">{x.title}</span>
                       <span className="block text-xs text-foreground-muted">{meetingWhen(x.startsAt, x.endsAt, timeZone)}</span>
                     </button>

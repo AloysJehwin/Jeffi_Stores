@@ -93,7 +93,7 @@ export default function WalletClient({ initial, keyId, tenantName, upiEnabled = 
   const spent = [...spend.values()].reduce((a, v) => a + v, 0)
   const topSpend = [...spend].sort((a, b) => b[1] - a[1]).slice(0, 5)
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 max-md:space-y-4">
       <WidgetArea area="portal.wallet.summary" kind="blocks" cols={1}>
         <MoneyHero key="balance">
           <HeroLabel>{t('wallet.balance')}</HeroLabel>
@@ -116,13 +116,13 @@ export default function WalletClient({ initial, keyId, tenantName, upiEnabled = 
             })}
           </p>
         ) : (
-          <div className="space-y-5">
+          <div className="space-y-5 max-md:space-y-4">
             <div>
               <p className={legend}>{t('wallet.amount')}</p>
               <div className={`flex flex-wrap items-center gap-3 ${lift}`}>
                 <ChoiceChips size="md" ariaLabel={t('wallet.topUpAmount')} value={String(amount)} onChange={v => setAmount(Number(v))}
                   options={AMOUNTS.map(a => ({ value: String(a), label: fmtWhole(a) }))} />
-                <input type="number" min={MIN_TOPUP} value={amount} onChange={e => setAmount(Number(e.target.value))} aria-label={t('wallet.customAmount')} className={`!h-[38px] w-32 max-w-full rounded-xl bg-surface-elevated px-3 text-sm tabular-nums max-sm:!h-11 ${fieldCls}`} />
+                <input type="number" min={MIN_TOPUP} value={amount} onChange={e => setAmount(Number(e.target.value))} aria-label={t('wallet.customAmount')} className={`!h-[38px] w-32 max-w-full rounded-xl bg-surface-elevated px-3 text-sm tabular-nums max-md:!h-11 ${fieldCls}`} />
               </div>
               {!valid && <p className="mt-2 text-xs text-foreground-muted">{t('wallet.minimum', { amount: fmtWhole(MIN_TOPUP) })}</p>}
             </div>

@@ -136,7 +136,7 @@ export default function FieldMapDialog({ channel, onClose }: { channel: Standard
             <ul className="min-h-0 flex-1 divide-y divide-border-default overflow-y-auto">
               {rows.map(r => (
                 <li key={r.f.name} className="py-2">
-                  <button type="button" onClick={() => setEditing(e => (e === r.f.name ? null : r.f.name))} className="grid w-full gap-1 rounded-md px-1 py-1 text-start hover:bg-surface-secondary md:grid-cols-2 md:gap-3" aria-expanded={editing === r.f.name}>
+                  <button type="button" onClick={() => setEditing(e => (e === r.f.name ? null : r.f.name))} className="grid max-md:items-center w-full gap-1 rounded-md px-1 py-1 max-md:min-h-control text-start hover:bg-surface-secondary md:grid-cols-2 md:gap-3" aria-expanded={editing === r.f.name}>
                     <span className="min-w-0 space-y-0.5">
                       <span className="flex flex-wrap items-center gap-1 text-sm text-foreground">
                         {r.sources.map((k, i) => <span key={k} className="rounded bg-surface-secondary px-1.5 py-0.5 text-xs">{i ? '> ' : ''}{labelOf(ours, k)}</span>)}

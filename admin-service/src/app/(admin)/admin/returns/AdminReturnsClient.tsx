@@ -298,7 +298,7 @@ function ReturnCard({ row, onValuated }: { row: ReturnRow; onValuated: () => voi
                       key={opt.value}
                       type="button"
                       onClick={() => setCondition(opt.value)}
-                      className={`px-3 py-2.5 rounded-lg text-sm font-medium border text-start transition-colors ${
+                      className={`px-3 py-2.5 max-md:min-h-control rounded-lg text-sm font-medium border text-start transition-colors ${
                         condition === opt.value
                           ? opt.color === 'green'
                             ? 'border-green-600 bg-green-600 text-white'

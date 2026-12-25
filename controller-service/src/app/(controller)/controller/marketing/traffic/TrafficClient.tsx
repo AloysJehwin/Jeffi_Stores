@@ -59,7 +59,7 @@ export default function TrafficClient() {
 
   return (
     <TabActionsHost>
-      <div className="space-y-5">
+      <div className="space-y-5 max-md:space-y-4">
         {/* i18n-keys: controller.marketing.traffic.tabs.* */}
         <Tabs<EcomTrafficTab> tabs={ECOM_TRAFFIC_TABS.map(id => ({ id, label: t(`traffic.tabs.${id}`) }))} value={tab} onChange={setTab} />
 

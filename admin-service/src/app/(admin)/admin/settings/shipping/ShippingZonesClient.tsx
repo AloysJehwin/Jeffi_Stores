@@ -78,7 +78,7 @@ function toInput(d: Draft) {
 }
 
 const iconBtn =
-  'inline-flex h-8 w-8 items-center justify-center rounded-lg text-foreground-muted hover:bg-surface-secondary hover:text-foreground disabled:opacity-40 disabled:pointer-events-none'
+  'inline-flex h-control w-control items-center justify-center rounded-lg text-foreground-muted hover:bg-surface-secondary hover:text-foreground disabled:opacity-40 disabled:pointer-events-none'
 
 export default function ShippingZonesClient({ initialZones, storeCountry, currency }: { initialZones: ShippingZone[]; storeCountry: string; currency: string }) {
   const t = useTranslations('admin.commerce.shippingZones')
@@ -151,7 +151,7 @@ export default function ShippingZonesClient({ initialZones, storeCountry, curren
   )
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <PageHeader title={t('title')} description={t('description')} actions={actions} />
       {failed && (
         <p role="alert" className="rounded-lg border border-red-500/40 px-3 py-2 text-sm text-red-600 dark:text-red-400 [overflow-wrap:anywhere]">
@@ -208,7 +208,7 @@ export default function ShippingZonesClient({ initialZones, storeCountry, curren
                           {names.of(code)}
                           <button
                             type="button"
-                            className="inline-flex h-5 w-5 items-center justify-center rounded-full text-foreground-muted hover:bg-surface-secondary hover:text-foreground disabled:opacity-40"
+                            className="inline-flex h-5 w-5 items-center justify-center rounded-full text-foreground-muted hover:bg-surface-secondary hover:text-foreground disabled:opacity-40 max-md:relative max-md:hit-44"
                             onClick={() => patch(i, { countries: d.countries.filter(c => c !== code) })}
                             disabled={!canWrite}
                             aria-label={t('removeCountry', { country: names.of(code) })}

@@ -138,7 +138,7 @@ export default function CustomSelect({
             }
           }}
           onKeyDown={handleKeyDown}
-          className={`ui-input w-full px-4 py-2.5 bg-surface-elevated border rounded-lg text-sm text-start transition-all cursor-pointer flex items-center justify-between gap-2
+          className={`ui-input w-full px-4 py-2.5 max-md:min-h-control bg-surface-elevated border rounded-lg text-sm text-start transition-all cursor-pointer flex items-center justify-between gap-2
             ${isOpen ? 'border-accent-500 ring-2 ring-accent-500/20' : 'border-border-secondary hover:border-foreground-muted'}
             ${disabled ? 'opacity-50 cursor-not-allowed bg-surface-secondary' : ''}
           `}
@@ -174,7 +174,7 @@ export default function CustomSelect({
                     aria-selected={option.value === value}
                     onClick={() => handleSelect(option.value)}
                     onMouseEnter={() => setHighlightedIndex(index)}
-                    className={`w-full text-start px-4 py-2.5 text-sm transition-colors flex items-center justify-between
+                    className={`w-full text-start px-4 py-2.5 max-md:min-h-control text-sm transition-colors flex items-center justify-between
                       ${highlightedIndex === index ? 'bg-accent-50 dark:bg-accent-900/30 text-accent-700 dark:text-accent-400' : 'text-foreground-secondary'}
                       ${option.value === value ? 'font-medium text-accent-600 dark:text-accent-400' : ''}
                     `}

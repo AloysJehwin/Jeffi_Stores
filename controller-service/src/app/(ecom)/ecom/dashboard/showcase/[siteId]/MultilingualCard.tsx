@@ -79,7 +79,7 @@ export default function MultilingualCard({ siteId, tenantSlug, initial }: { site
       <div className="flex flex-wrap items-center gap-4">
         <p className="min-w-[min(100%,16rem)] flex-1 text-sm text-foreground-secondary">{note}</p>
         {s.lineStatus === 'awaiting_payment' && s.checkoutUrl && (
-          <a href={s.checkoutUrl} className="inline-flex items-center justify-center rounded-full border border-transparent ecom-accent-bg ecom-sheen px-5 py-2 text-sm font-semibold text-white">
+          <a href={s.checkoutUrl} className="inline-flex items-center justify-center rounded-full border border-transparent ecom-accent-bg ecom-sheen px-5 py-2 max-md:min-h-control text-sm font-semibold text-white">
             {t('approve')}
           </a>
         )}

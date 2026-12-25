@@ -189,7 +189,7 @@ export function StepTargeting({ d, set, b }: { d: Draft; set: Patch; b: WizardBo
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <div className="space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="text-xs font-medium text-foreground-secondary">{t('googleAds.wizard.targeting.locations')}</span>

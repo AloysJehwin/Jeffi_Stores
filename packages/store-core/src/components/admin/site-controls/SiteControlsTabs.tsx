@@ -23,13 +23,13 @@ export default function SiteControlsTabs({ tabs }: { tabs: SiteControlsTab[] }) 
     tabReplace(`${pathname}?${next.toString()}`, { scroll: false })
   }
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 max-md:space-y-4">
       <div data-tour="siteControls.tabs">
         <Tabs tabs={tabs.map(t => ({ id: t.id, label: t.label }))} value={active} onChange={set} />
       </div>
       <ListBusy nav={false} busy={tabPending}>
       {tabs.map(t => (
-        <div key={t.id} role="tabpanel" data-tour="siteControls.panel" className={t.id === active ? 'space-y-6' : 'hidden'}>
+        <div key={t.id} role="tabpanel" data-tour="siteControls.panel" className={t.id === active ? 'space-y-6 max-md:space-y-4' : 'hidden'}>
           {t.content}
         </div>
       ))}

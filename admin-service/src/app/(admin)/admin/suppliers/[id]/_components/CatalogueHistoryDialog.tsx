@@ -104,7 +104,7 @@ export default function CatalogueHistoryDialog({ supplierId, link, onClose }: { 
       {error ? (
         <p className="text-sm text-red-600 dark:text-red-400">{error}</p>
       ) : (
-        <div className="space-y-5">
+        <div className="space-y-5 max-md:space-y-4">
           <section className="space-y-2">
             <h3 className="text-xs font-semibold uppercase tracking-wide text-foreground-secondary">{t('suppliers.catalogue.history.prices')}</h3>
             <DataTable bare sortNs="hp" rows={data?.prices || []} cols={priceCols} rowKey={p => p.id} loading={!data} empty={t('suppliers.catalogue.history.noPrices')} />

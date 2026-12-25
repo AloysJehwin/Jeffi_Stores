@@ -51,7 +51,7 @@ export default function FunnelTab({ data }: { data: FunnelData }) {
   ]
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <WidgetArea area="traffic.funnel.kpis">
         <Kpi label={t('traffic.columns.sessions')} value={count(first.count)} />
         <Kpi label={t('traffic.columns.ordered')} value={pct(placed?.overallRate, 2)} sub={t('traffic.funnel.sessionsCount', { count: count(placed?.count) })} highlight />
@@ -107,7 +107,7 @@ export default function FunnelTab({ data }: { data: FunnelData }) {
       </Section>
       </WidgetArea>
 
-      <WidgetArea area="traffic.funnel.split" kind="blocks" cols={2} className="grid grid-cols-1 xl:grid-cols-2 gap-5">
+      <WidgetArea area="traffic.funnel.split" kind="blocks" cols={2} className="grid grid-cols-1 xl:grid-cols-2 gap-5 max-md:gap-4">
         <Section title={t('traffic.sections.byDevice')}>
           <Table rows={data.byDevice} cols={bdCols(t('traffic.columns.device'), valueLabel)} rowKey={r => r.key} empty={t('traffic.funnel.noSessions')} />
         </Section>

@@ -187,7 +187,7 @@ export default function ProductsSearch({
             }}
             placeholder={t('placeholder')}
             autoComplete="off"
-            className="ui-input w-full px-4 py-2 border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:ring-2 focus:ring-accent-500 focus:border-transparent [&::-webkit-search-cancel-button]:appearance-none"
+            className="ui-input w-full px-4 py-2 max-md:h-control border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:ring-2 focus:ring-accent-500 focus:border-transparent [&::-webkit-search-cancel-button]:appearance-none"
           />
           {loading && (
             <div className="absolute end-3 top-1/2 -translate-y-1/2">
@@ -197,7 +197,7 @@ export default function ProductsSearch({
         </div>
         <button
           type="submit"
-          className="ui-btn mt-2 w-full bg-accent-500 hover:bg-accent-600 text-white px-4 py-2 rounded-lg font-medium transition-colors"
+          className="ui-btn mt-2 w-full bg-accent-500 hover:bg-accent-600 text-white px-4 py-2 max-md:min-h-control rounded-lg font-medium transition-colors"
         >
           {tc('actions.search')}
         </button>
@@ -217,7 +217,7 @@ export default function ProductsSearch({
                         key={cat.id}
                         href={basePath + `?category=${cat.slug}`}
                         onClick={() => navigate(basePath + `?category=${cat.slug}`, query.trim())}
-                        className={`flex items-center gap-2 px-3 py-2 transition-colors text-sm ${activeIdx === idx ? 'bg-surface-secondary' : 'hover:bg-surface-secondary'}`}
+                        className={`flex items-center gap-2 px-3 py-2 max-md:min-h-control transition-colors text-sm ${activeIdx === idx ? 'bg-surface-secondary' : 'hover:bg-surface-secondary'}`}
                       >
                         <span className="flex-shrink-0 w-6 h-6 rounded bg-accent-100 dark:bg-accent-900/30 flex items-center justify-center">
                           <svg
@@ -251,7 +251,7 @@ export default function ProductsSearch({
                         key={brand.id}
                         href={basePath + `?brand=${brand.slug}`}
                         onClick={() => navigate(basePath + `?brand=${brand.slug}`, query.trim())}
-                        className={`flex items-center gap-2 px-3 py-2 transition-colors text-sm ${activeIdx === categories.length + idx ? 'bg-surface-secondary' : 'hover:bg-surface-secondary'}`}
+                        className={`flex items-center gap-2 px-3 py-2 max-md:min-h-control transition-colors text-sm ${activeIdx === categories.length + idx ? 'bg-surface-secondary' : 'hover:bg-surface-secondary'}`}
                       >
                         <span className="flex-shrink-0 w-6 h-6 rounded bg-surface-secondary border border-border-default overflow-hidden flex items-center justify-center text-[11px] font-semibold text-foreground-secondary">
                           {brand.logo_url ? (
@@ -287,7 +287,7 @@ export default function ProductsSearch({
                           key={product.id}
                           href={basePath + `/${product.slug}`}
                           onClick={() => navigate(basePath + `/${product.slug}`, query.trim())}
-                          className={`flex items-center gap-2.5 px-3 py-2 transition-colors ${activeIdx === itemIdx ? 'bg-surface-secondary' : 'hover:bg-surface-secondary'}`}
+                          className={`flex items-center gap-2.5 px-3 py-2 max-md:min-h-control transition-colors ${activeIdx === itemIdx ? 'bg-surface-secondary' : 'hover:bg-surface-secondary'}`}
                         >
                           <div className="w-9 h-9 bg-surface-secondary rounded flex-shrink-0 overflow-hidden border border-border-default">
                             {primaryImage ? (

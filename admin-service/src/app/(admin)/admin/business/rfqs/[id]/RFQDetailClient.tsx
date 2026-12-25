@@ -465,7 +465,7 @@ export default function RFQDetailClient({ id }: { id: string }) {
           type="button"
           disabled={sendingReply}
           onClick={() => setReplyText(prev => (prev === preset ? '' : preset))}
-          className={`w-full rounded-lg border px-3 py-1.5 text-start text-xs transition-colors ${
+          className={`w-full rounded-lg border px-3 py-1.5 max-md:min-h-control text-start text-xs transition-colors ${
             replyText === preset ? 'border-accent-500/50 bg-accent-500/10 font-medium text-foreground' : 'border-border-default bg-surface text-foreground-secondary hover:border-accent-500/30 hover:text-foreground'
           }`}
         >
@@ -947,7 +947,7 @@ export default function RFQDetailClient({ id }: { id: string }) {
 
           {/* Summary row */}
           {(totalMrp > 0 || totalSelling > 0 || totalRequested > 0) && (
-            <div className="bg-surface-elevated rounded-xl border border-border-default p-4 flex flex-wrap items-center gap-6 tabular-nums">
+            <div className="bg-surface-elevated rounded-xl border border-border-default p-4 flex flex-wrap items-center gap-6 max-md:gap-4 tabular-nums">
               {totalMrp > 0 && (
                 <div>
                   <p className="text-xs text-foreground-muted mb-0.5">{india ? t('business.rfqs.detail.totalMrp') : t('business.abroad.totalList')}</p>
@@ -975,7 +975,7 @@ export default function RFQDetailClient({ id }: { id: string }) {
                 </div>
               )}
               {totalSellingForDiscountedItems > 0 && totalRequested > 0 && (
-                <div className="ms-auto flex flex-wrap items-start justify-end gap-5">
+                <div className="ms-auto flex flex-wrap items-start justify-end gap-5 max-md:gap-4">
                   {totalSellingForDiscountedItems > totalBusinessPriceForRequestedItems &&
                     totalBusinessPriceForRequestedItems > 0 && (
                       <div className="text-end">

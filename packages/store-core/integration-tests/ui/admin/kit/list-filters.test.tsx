@@ -45,7 +45,7 @@ beforeEach(() => {
   search = ''
   push.mockClear()
   replace.mockClear()
-  window.matchMedia = ((q: string) => ({ matches: true, media: q, addEventListener() {}, removeEventListener() {} })) as any
+  window.matchMedia = ((q: string) => ({ matches: !q.includes('max-width'), media: q, addEventListener() {}, removeEventListener() {} })) as any
 })
 
 describe('ListFilters', () => {
@@ -84,8 +84,7 @@ describe('ListFilters', () => {
   it('counts active advanced filters on the Filters button and toggles the panel', () => {
     search = 'city=Pune'
     render(<ListFilters entity="orders" fields={fields} />)
-    const toggle = screen.getAllByRole('button', { name: /Filters/ })[0]
-    expect(toggle).toHaveTextContent('Filters · 1')
+    const toggle = screen.getByRole('button', { name: 'Filters · 1' })
     expect(toggle).toHaveAttribute('aria-expanded', 'false')
     expect(screen.queryByText('advanced panel')).toBeNull()
     fireEvent.click(toggle)

@@ -61,7 +61,7 @@ export default function ExpressionModal({ label, text, onChange, onClose }: { la
             <ul className="space-y-0.5">
               {VARIABLES.map(v => (
                 <li key={v.name}>
-                  <button type="button" title={v.help} className="block w-full rounded px-1.5 py-1 text-start hover:bg-surface-secondary" onClick={() => insert(v.insert)}>
+                  <button type="button" title={v.help} className="block w-full rounded px-1.5 py-1 max-md:min-h-control text-start hover:bg-surface-secondary" onClick={() => insert(v.insert)}>
                     <span className="font-mono text-xs text-foreground">{v.name}</span>
                     <span className="block truncate text-[10px] text-foreground-muted">{v.help}</span>
                   </button>
@@ -71,7 +71,7 @@ export default function ExpressionModal({ label, text, onChange, onClose }: { la
                 const name = nodeLabel(n)
                 return (
                   <li key={n.id}>
-                    <button type="button" className="block w-full rounded px-1.5 py-1 text-start hover:bg-surface-secondary" onClick={() => insert(`{{ $('${name.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}').item.json }}`)}>
+                    <button type="button" className="block w-full rounded px-1.5 py-1 max-md:min-h-control text-start hover:bg-surface-secondary" onClick={() => insert(`{{ $('${name.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}').item.json }}`)}>
                       <span className="block truncate font-mono text-xs text-foreground">{`$('${name}')`}</span>
                     </button>
                   </li>

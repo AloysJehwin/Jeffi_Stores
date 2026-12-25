@@ -106,8 +106,8 @@ export default function AuthorizeClient({
           )}
         </Card>
       ) : (
-        <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
-          <div className="min-w-0 space-y-5 lg:col-span-2">
+        <div className="grid grid-cols-1 gap-5 max-md:gap-4 lg:grid-cols-3">
+          <div className="min-w-0 space-y-5 max-md:space-y-4 lg:col-span-2">
             <Card title={t('cli.code.title')}>
               <label className="block text-sm">
                 <span className="block text-foreground-muted">{t('cli.code.label')}</span>
@@ -165,7 +165,7 @@ export default function AuthorizeClient({
             </div>
           </div>
 
-          <div className="min-w-0 space-y-5">
+          <div className="min-w-0 space-y-5 max-md:space-y-4">
             <Card title={t('cli.request')}>{details}</Card>
             <Card title={t('cli.after.title')}>
               <ul className="list-disc space-y-1.5 ps-4 text-sm text-foreground-muted">

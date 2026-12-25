@@ -227,7 +227,7 @@ function ScanDialogBody({ onClose, onCode, title }: DialogProps) {
     <div role="dialog" aria-modal="true" aria-label={heading} className="fixed inset-0 z-[1200] flex flex-col bg-black text-white">
       <div className="flex shrink-0 items-center justify-between gap-3 px-4 pb-2 pt-[calc(0.5rem+env(safe-area-inset-top))]">
         <h2 className="truncate text-base font-semibold" title={heading}>{heading}</h2>
-        <button ref={closeRef} type="button" onClick={onClose} aria-label={t('cameraScan.close')} title={t('cameraScan.close')} className="relative inline-flex h-8 w-8 hit-44 shrink-0 items-center justify-center rounded-full bg-white/10 hover:bg-white/20">
+        <button ref={closeRef} type="button" onClick={onClose} aria-label={t('cameraScan.close')} title={t('cameraScan.close')} className="relative inline-flex h-control w-control hit-44 shrink-0 items-center justify-center rounded-full bg-white/10 hover:bg-white/20">
           <X className="h-4 w-4" />
         </button>
       </div>

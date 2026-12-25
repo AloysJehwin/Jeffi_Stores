@@ -49,7 +49,7 @@ function TableLoading({ heads, rows }: { heads: [string, 'left' | 'right' | 'cen
 export function PricingLoading() {
   const t = useTranslations('controller.console')
   return (
-    <div className="space-y-6" aria-busy="true" aria-label={t('pricing.server.loadingAria')}>
+    <div className="space-y-6 max-md:space-y-4" aria-busy="true" aria-label={t('pricing.server.loadingAria')}>
       <section className="rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5">
         <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">{t('pricing.server.margins')}</h2>
         <p className="mt-0.5 text-xs text-foreground-muted">

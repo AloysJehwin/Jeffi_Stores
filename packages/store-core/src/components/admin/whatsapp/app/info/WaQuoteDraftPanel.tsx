@@ -138,7 +138,7 @@ export default function WaQuoteDraftPanel({ chatId: chatProp, messageIds: idsPro
       <div className="flex items-center gap-2 px-3 py-2">
         <Sparkles className="w-3.5 h-3.5 text-violet-500" />
         <p className="flex-1 text-xs font-semibold uppercase tracking-wide text-violet-700 dark:text-violet-300">{t('waApp.quote.title')}</p>
-        <button type="button" onClick={close} aria-label={t('waApp.quote.close')} className="h-7 w-7 rounded-full flex items-center justify-center text-foreground-muted hover:bg-surface-secondary">
+        <button type="button" onClick={close} aria-label={t('waApp.quote.close')} className="h-7 max-md:h-control w-7 max-md:w-control rounded-full flex items-center justify-center text-foreground-muted hover:bg-surface-secondary">
           <X className="w-4 h-4" />
         </button>
       </div>
@@ -194,7 +194,7 @@ export default function WaQuoteDraftPanel({ chatId: chatProp, messageIds: idsPro
                         )}
                       </p>
                       {l.status !== 'added' && <Pill tone={l.picked ? (l.status === 'matched' ? 'green' : 'amber') : l.status === 'ambiguous' ? 'amber' : 'red'}>{l.picked ? (l.status === 'matched' ? t('waApp.quote.matched') : t('waApp.quote.chosen')) : l.status === 'ambiguous' ? t('waApp.quote.chooseOne') : t('waApp.quote.notFound')}</Pill>}
-                      <button type="button" onClick={() => setLines(ls => ls.filter(x => x.key !== l.key))} aria-label={t('waApp.quote.drop', { name: l.text })} title={t('waApp.quote.dropLine')} className="shrink-0 h-6 w-6 rounded-full flex items-center justify-center text-foreground-muted hover:bg-surface-secondary">
+                      <button type="button" onClick={() => setLines(ls => ls.filter(x => x.key !== l.key))} aria-label={t('waApp.quote.drop', { name: l.text })} title={t('waApp.quote.dropLine')} className="shrink-0 h-6 max-md:h-control w-6 max-md:w-control rounded-full flex items-center justify-center text-foreground-muted hover:bg-surface-secondary">
                         <X className="w-3.5 h-3.5" />
                       </button>
                     </div>
@@ -210,7 +210,7 @@ export default function WaQuoteDraftPanel({ chatId: chatProp, messageIds: idsPro
                         </span>
                         <label className="shrink-0 text-[11px] text-foreground-muted">
                           {l.unit ? t('waApp.quote.qtyUnit', { unit: l.unit }) : t('waApp.quote.qty')}
-                          <input type="number" min={0.01} step="any" value={l.qty} onChange={e => patch(l.key, { qty: Number(e.target.value) })} aria-label={t('waApp.quote.qtyFor', { name: l.picked.name })} className="mt-0.5 block w-16 h-8 px-2 rounded-lg border border-border-default bg-surface-elevated text-xs text-foreground tabular-nums" />
+                          <input type="number" min={0.01} step="any" value={l.qty} onChange={e => patch(l.key, { qty: Number(e.target.value) })} aria-label={t('waApp.quote.qtyFor', { name: l.picked.name })} className="mt-0.5 block w-16 h-control px-2 rounded-lg border border-border-default bg-surface-elevated text-xs text-foreground tabular-nums" />
                         </label>
                         <span className="shrink-0 w-16 text-end text-xs font-semibold tabular-nums text-foreground">{money(l.picked.price * (l.qty > 0 ? l.qty : 0))}</span>
                       </div>

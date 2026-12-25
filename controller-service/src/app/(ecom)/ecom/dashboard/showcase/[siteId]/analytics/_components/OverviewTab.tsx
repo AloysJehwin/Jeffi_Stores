@@ -31,7 +31,7 @@ export default function OverviewTab({ data }: { data: ShowcaseOverview }) {
   const prevConv = ratio(p.convertedSessions, p.sessions)
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <WidgetArea area="portal.showcase.analytics.overview.kpis">
         <Kpi key="visitors" label={t('showcase.analytics.cols.visitors')} value={count(c.visitors)} delta={change(c.visitors, p.visitors)} sub={t('showcase.analytics.overview.visitorsSub')} />
         <Kpi key="visits" label={visits} value={count(c.sessions)} delta={change(c.sessions, p.sessions)} sub={t('showcase.analytics.overview.firstTime', { count: count(c.newVisitors) })} />
@@ -44,7 +44,7 @@ export default function OverviewTab({ data }: { data: ShowcaseOverview }) {
         <Kpi key="contact_rate" label={t('showcase.analytics.cols.contactRate')} value={pct(conv, 1)} delta={d(conv, prevConv)} highlight sub={t('showcase.analytics.overview.contactRateSub')} />
       </WidgetArea>
 
-      <WidgetArea area="portal.showcase.analytics.overview.trend" kind="blocks" cols={1} outside className="space-y-5">
+      <WidgetArea area="portal.showcase.analytics.overview.trend" kind="blocks" cols={1} outside className="space-y-5 max-md:space-y-4">
         <AttentionList key="attention" items={data.attention} title={t('showcase.analytics.needsAttention')} empty={t('showcase.analytics.nothingNeedsAttention')} />
 
         <Section key="trend" title={data.period.bucket === 'week' ? t('showcase.analytics.overview.byWeek') : t('showcase.analytics.overview.byDay')}>
@@ -60,7 +60,7 @@ export default function OverviewTab({ data }: { data: ShowcaseOverview }) {
         </Section>
       </WidgetArea>
 
-      <WidgetArea area="portal.showcase.analytics.overview.charts" kind="blocks" cols={3} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+      <WidgetArea area="portal.showcase.analytics.overview.charts" kind="blocks" cols={3} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 max-md:gap-4">
         <Section key="top_sources" title={t('showcase.analytics.overview.topSources')}>
           <GrowHBars
             empty={t('showcase.analytics.noVisitsYet')}

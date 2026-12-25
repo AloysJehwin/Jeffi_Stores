@@ -160,7 +160,7 @@ export default function AmazonAdsConsole() {
   const state: ConnectionState = status?.connected ? 'connected' : status?.pending ? 'pending' : 'none'
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <PageHeader
         // i18n-ignore
         title="Amazon Ads"
@@ -260,7 +260,7 @@ function ConnectPanel({
   const appOk = needApp ? !!(manual.clientId.trim() && manual.clientSecret.trim()) : !manual.clientId.trim() === !manual.clientSecret.trim()
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       {status.connected && (
         <div className="rounded-xl border border-border-default p-4 space-y-1">
           <p className="text-sm font-medium text-foreground">
@@ -434,7 +434,7 @@ function Body({ tab, d, range, onChanged }: { tab: AadsTab; d: any; range: { fro
       const k = d.kpis
       const p = d.previous
       return (
-        <div className="space-y-5">
+        <div className="space-y-5 max-md:space-y-4">
           <WidgetArea area="amazon_ads.console.kpis">
             <Kpi label={t('amazonAds.cols.spend')} value={money(k.cost)} delta={change(k.cost, p.cost)} invert />
             <Kpi label={t('amazonAds.overview.adSales')} value={money(k.sales)} delta={change(k.sales, p.sales)} />

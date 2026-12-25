@@ -89,7 +89,7 @@ export default function VoiceRecorder({ onDone, onCancel }: { onDone: (file: Fil
         }}
         title={t('cancel')}
         aria-label={t('cancel')}
-        className="shrink-0 h-10 w-10 rounded-full flex items-center justify-center text-red-500 hover:bg-surface-secondary"
+        className="shrink-0 h-10 max-md:h-control w-10 max-md:w-control rounded-full flex items-center justify-center text-red-500 hover:bg-surface-secondary"
       >
         <Trash2 className="w-5 h-5" />
       </button>
@@ -97,7 +97,7 @@ export default function VoiceRecorder({ onDone, onCancel }: { onDone: (file: Fil
         <span className="w-2.5 h-2.5 rounded-full bg-red-500 animate-pulse" />
         {t('recording')} <span className="tabular-nums text-foreground-muted">{clock(secs)}</span>
       </span>
-      <button type="button" onClick={stop} aria-label={t('stopAndAttach')} title={t('stopAndAttach')} className="shrink-0 h-10 w-10 rounded-full bg-primary-500 hover:bg-primary-600 text-white flex items-center justify-center">
+      <button type="button" onClick={stop} aria-label={t('stopAndAttach')} title={t('stopAndAttach')} className="shrink-0 h-10 max-md:h-control w-10 max-md:w-control rounded-full bg-primary-500 hover:bg-primary-600 text-white flex items-center justify-center">
         <Check className="w-[18px] h-[18px]" />
       </button>
     </div>

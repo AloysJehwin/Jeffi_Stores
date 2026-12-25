@@ -30,7 +30,7 @@ function CopyButton({ text }: { text: string }) {
     <button
       type="button"
       onClick={copy}
-      className="ecom-focus inline-flex h-8 max-sm:h-11 flex-shrink-0 items-center rounded-full border border-border-default px-3 text-xs text-foreground-secondary transition-colors hover:bg-surface-secondary"
+      className="ecom-focus inline-flex h-control max-sm:h-11 flex-shrink-0 items-center rounded-full border border-border-default px-3 text-xs text-foreground-secondary transition-colors hover:bg-surface-secondary"
     >
       {copied ? t('console.subdomains.copied') : t('console.subdomains.copy')}
     </button>
@@ -88,7 +88,7 @@ export default function SubdomainList({ slug, plan, rdsReady }: { slug: string; 
               <div className="flex min-w-0 flex-col gap-0.5 sm:flex-row sm:items-center sm:gap-3">
                 <span className="text-foreground-secondary text-xs font-medium break-words sm:w-28 sm:flex-shrink-0">{s.label}</span>
                 {s.available ? (
-                  <a href={`https://${s.url}`} target="_blank" rel="noopener noreferrer" className="min-w-0 break-all font-mono text-xs text-foreground underline-offset-2 hover:underline max-sm:inline-flex max-sm:min-h-11 max-sm:items-center"><Ltr>{s.url}</Ltr></a>
+                  <a href={`https://${s.url}`} target="_blank" rel="noopener noreferrer" className="min-w-0 break-all font-mono text-xs text-foreground underline-offset-2 hover:underline max-md:inline-flex max-md:min-h-11 max-md:items-center"><Ltr>{s.url}</Ltr></a>
                 ) : (
                   <span className="min-w-0 break-all font-mono text-xs text-foreground-secondary"><Ltr>{s.url}</Ltr></span>
                 )}
@@ -97,7 +97,7 @@ export default function SubdomainList({ slug, plan, rdsReady }: { slug: string; 
             <div className="flex flex-wrap items-center gap-2 ps-5 sm:ps-0 sm:flex-shrink-0 sm:justify-end">
               {s.note &&
                 (s.upgrade ? (
-                  <Link href="/dashboard/compute" className="max-sm:inline-flex max-sm:min-h-11 max-sm:items-center text-xs text-foreground-secondary underline underline-offset-2 hover:text-foreground">
+                  <Link href="/dashboard/compute" className="max-md:inline-flex max-md:min-h-11 max-md:items-center text-xs text-foreground-secondary underline underline-offset-2 hover:text-foreground">
                     {s.note}
                   </Link>
                 ) : (

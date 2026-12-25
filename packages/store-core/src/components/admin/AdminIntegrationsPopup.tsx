@@ -721,7 +721,7 @@ function PagePicker({ onDone, setToast }: { onDone: () => void; setToast: SetToa
           type="button"
           disabled={!!busy}
           onClick={() => pick(p)}
-          className="flex w-full items-center justify-between gap-3 rounded-lg border border-border-default px-3 py-2 text-start text-sm hover:bg-surface-secondary disabled:opacity-40"
+          className="flex w-full items-center justify-between gap-3 rounded-lg border border-border-default px-3 py-2 max-md:min-h-control text-start text-sm hover:bg-surface-secondary disabled:opacity-40"
         >
           <span className="min-w-0 truncate" title={p.name || p.id}>{busy === p.id ? t('integrations.shared.saving') : p.name || p.id}</span>
           <span className="shrink-0 text-xs text-foreground-muted">{p.instagram ? t('integrations.popup.meta.withInstagram') : t('integrations.popup.meta.noInstagram')}</span>

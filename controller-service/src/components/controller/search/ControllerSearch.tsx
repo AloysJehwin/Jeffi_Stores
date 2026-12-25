@@ -497,14 +497,14 @@ export default function ControllerSearch({ entries, userId, onToggleSidebar }: P
         type="button"
         onClick={() => setSurface('mobile')}
         aria-label={t('search.label')}
-        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-white/80 transition-colors hover:bg-white/10 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 lg:hidden"
+        className="flex h-9 max-md:h-control w-9 max-md:w-control shrink-0 items-center justify-center rounded-lg text-white/80 transition-colors hover:bg-white/10 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 lg:hidden"
       >
         <Search className="h-5 w-5" aria-hidden />
       </button>
       {surface === 'mobile' && (
         <div className="lg:hidden">
           <div className="fixed inset-x-0 top-0 z-[1100] flex h-12 items-center gap-1 bg-secondary-500 px-2 dark:bg-secondary-700">
-            <button type="button" onClick={reset} aria-label={t('search.closeSearch')} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-white/80 hover:bg-white/10">
+            <button type="button" onClick={reset} aria-label={t('search.closeSearch')} className="flex h-10 max-md:h-control w-10 max-md:w-control shrink-0 items-center justify-center rounded-lg text-white/80 hover:bg-white/10">
               <ArrowLeft className="h-5 w-5" />
             </button>
             <div className="relative flex h-9 min-w-0 flex-1 items-center rounded-lg bg-white/10">

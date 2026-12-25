@@ -189,7 +189,7 @@ export default function ChannelsTab(p: ChannelsTabProps) {
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <section className="space-y-3 rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5">
         <div className="flex flex-wrap items-center gap-2">
           <h3 className="text-sm font-semibold uppercase tracking-wide text-foreground">{t('productForm.channels.title')}</h3>

@@ -35,7 +35,7 @@ export type PlayTarget =
   | { kind: 'message'; channel: Channel; slug: string; name?: string; template?: EditorTemplate }
   | { kind: 'document'; design: string; name?: string }
 
-const input = 'w-full rounded-lg border border-border-default bg-surface px-3 py-2 text-sm text-foreground ecom-field'
+const input = 'w-full rounded-lg border border-border-default bg-surface px-3 py-2 max-md:h-control text-sm text-foreground ecom-field'
 const MSG = '/api/ecom/svc/messaging'
 
 function Field({ label, children, hint }: { label: string; children: React.ReactNode; hint?: string }) {
@@ -206,7 +206,7 @@ export default function PlayDialog({ target, prices, seller, onClose }: {
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto p-4 sm:p-8" role="dialog" aria-modal="true" aria-label={t('play.title')}>
       <motion.div className="fixed inset-0" style={{ background: 'rgb(36 20 24 / 0.45)' }} onClick={onClose} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.25 }} />
-      <div className="relative w-full min-w-0 max-w-2xl rounded-2xl border border-border-default bg-surface-elevated p-6 shadow-2xl animate-toast-in motion-reduce:animate-none">
+      <div className="relative w-full min-w-0 max-w-2xl rounded-2xl border border-border-default bg-surface-elevated p-6 max-md:p-4 shadow-2xl animate-toast-in motion-reduce:animate-none">
         <span aria-hidden className="ecom-zari absolute inset-x-6 -top-px block" />
         <button type="button" onClick={onClose} aria-label={tc('actions.close')} className="absolute end-4 top-4 rounded-full p-2 max-sm:p-3.5 ecom-hover"><X className="w-4 h-4" /></button>
         <h2 className="pe-12 text-xs font-semibold uppercase tracking-widest text-foreground-muted">{t('play.title')}</h2>
@@ -344,8 +344,8 @@ export default function PlayDialog({ target, prices, seller, onClose }: {
           )}
 
           <div className="flex flex-wrap justify-end gap-3">
-            <button type="button" onClick={onClose} className="rounded-full px-4 py-2 max-sm:min-h-11 text-sm font-semibold text-foreground-secondary hover:text-foreground">{tc('actions.close')}</button>
-            <button type="button" disabled={!ready || busy} onClick={run} className="ecom-sheen inline-flex items-center gap-1.5 rounded-full ecom-accent-bg px-5 py-2 max-sm:min-h-11 text-sm font-semibold text-white disabled:opacity-40">
+            <button type="button" onClick={onClose} className="rounded-full px-4 py-2 max-md:min-h-control max-sm:min-h-11 text-sm font-semibold text-foreground-secondary hover:text-foreground">{tc('actions.close')}</button>
+            <button type="button" disabled={!ready || busy} onClick={run} className="ecom-sheen inline-flex items-center gap-1.5 rounded-full ecom-accent-bg px-5 py-2 max-md:min-h-control max-sm:min-h-11 text-sm font-semibold text-white disabled:opacity-40">
               {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Play className="w-4 h-4" />} {t('play.run')}
             </button>
           </div>

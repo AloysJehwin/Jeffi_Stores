@@ -40,7 +40,7 @@ const FIELDS: (keyof FreeRect)[] = ['left', 'top', 'width', 'height']
 export default function FreePanel({ layer, bp, canWrite, onRect, onRestack, onFlow, onRotate, onAlign }: FreePanelProps) {
   const t = useTranslations('ui.siteEditor')
   const screen = (b: Breakpoint) => t(`breakpoints.${b}`)
-  const btn = 'inline-flex items-center gap-1 rounded-md border border-border-default px-2 h-7 text-xs text-foreground-secondary hover:text-foreground disabled:opacity-40'
+  const btn = 'inline-flex items-center gap-1 rounded-md border border-border-default px-2 h-7 max-md:h-control text-xs text-foreground-secondary hover:text-foreground disabled:opacity-40'
   const inherited = layer.from !== bp
   return (
     <section className="space-y-2">
@@ -111,7 +111,7 @@ function PctField({ label, optional, value, disabled, onCommit }: { label: strin
       <input
         inputMode="decimal"
         aria-label={`${label} (%)`}
-        className="h-8 w-16 rounded-md border border-border-default bg-surface px-2 text-xs text-foreground disabled:opacity-60"
+        className="h-control w-16 rounded-md border border-border-default bg-surface px-2 text-xs text-foreground disabled:opacity-60"
         value={draft}
         placeholder={optional ? t('free.auto') : undefined}
         disabled={disabled}
@@ -138,7 +138,7 @@ function RotateField({ value, disabled, onCommit }: { value: number; disabled: b
       <input
         inputMode="numeric"
         aria-label={t('free.rotation')}
-        className="h-8 w-16 rounded-md border border-border-default bg-surface px-2 text-xs text-foreground disabled:opacity-60"
+        className="h-control w-16 rounded-md border border-border-default bg-surface px-2 text-xs text-foreground disabled:opacity-60"
         value={draft}
         disabled={disabled}
         onChange={e => setDraft(e.target.value)}

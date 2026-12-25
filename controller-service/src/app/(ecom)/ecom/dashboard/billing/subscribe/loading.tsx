@@ -13,7 +13,7 @@ export default function Loading() {
   const india = useIndiaStore()
   return (
     <ConsoleLoading eyebrow={t('billing.eyebrow')} title={t('billing.subscribe.title')} description={t('billing.subscribe.description')}>
-      <div className="space-y-6">
+      <div className="space-y-6 max-md:space-y-4">
         <HeroLoading label={india ? t('billing.monthlyTotal') : t('billing.monthlyTotalAbroad')} />
         <div className={box}>
           <h2 className={h2}>{t('billing.subscribe.onSubscription')}</h2>

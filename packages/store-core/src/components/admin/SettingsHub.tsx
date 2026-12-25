@@ -29,7 +29,7 @@ export default async function SettingsHub({
     href: ap(settingsHubHref(id, role, scopes), host),
   }))
   return (
-    <div className="px-4 sm:px-6 pt-4 sm:pt-6 space-y-5">
+    <div className="px-4 sm:px-6 pt-4 sm:pt-6 space-y-5 max-md:space-y-4">
       <PageHeader title={t('settings.title')} description={t('settings.description')} />
       <div data-tour="settings.tabs">
         <TabLinks tabs={tabs} value={active} actions={actions} />

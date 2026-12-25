@@ -219,7 +219,7 @@ export default function OrdersPage() {
               <p className="text-foreground-secondary mb-6">{t('orders.list.emptyBody')}</p>
               <Link
                 href={bp('/business/products')}
-                className="ui-btn inline-block px-6 py-3 bg-accent-500 hover:bg-accent-600 text-white rounded-lg font-semibold transition-colors"
+                className="ui-btn inline-block px-6 py-3 max-md:inline-flex max-md:h-control max-md:items-center max-md:py-0 bg-accent-500 hover:bg-accent-600 text-white rounded-lg font-semibold transition-colors"
               >
                 {t('orders.list.startShopping')}
               </Link>
@@ -251,7 +251,7 @@ export default function OrdersPage() {
                         <div className="flex items-center justify-between gap-2 mb-1.5">
                           <Link
                             href={bp(`/business/account/orders/${order.id}`)}
-                            className="font-mono text-sm font-semibold text-foreground hover:text-accent-500 hover:underline transition-colors truncate"
+                            className="font-mono text-sm font-semibold text-foreground hover:text-accent-500 hover:underline transition-colors truncate max-md:relative max-md:z-[1] max-md:py-3 max-md:-my-3"
                           >
                             <Ltr>{order.order_number}</Ltr>
                           </Link>

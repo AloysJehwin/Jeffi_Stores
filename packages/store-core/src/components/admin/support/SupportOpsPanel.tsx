@@ -82,8 +82,8 @@ function CustomerBlock({ sessionId, ctx, canWrite, onContext }: { sessionId: str
       <p className="text-xs text-foreground-muted">{t('support.ops.unmatched')}</p>
       {canWrite ? (
         <>
-          <input value={name} onChange={e => setName(e.target.value)} placeholder={t('support.ops.namePlaceholder')} aria-label={t('support.ops.customerName')} className="w-full h-8 px-2.5 rounded-lg border border-border-default bg-surface text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-primary-400" />
-          <input value={email} onChange={e => setEmail(e.target.value)} placeholder={t('support.ops.emailPlaceholder')} aria-label={t('support.ops.customerEmail')} type="email" className="w-full h-8 px-2.5 rounded-lg border border-border-default bg-surface text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-primary-400" />
+          <input value={name} onChange={e => setName(e.target.value)} placeholder={t('support.ops.namePlaceholder')} aria-label={t('support.ops.customerName')} className="w-full h-control px-2.5 rounded-lg border border-border-default bg-surface text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-primary-400" />
+          <input value={email} onChange={e => setEmail(e.target.value)} placeholder={t('support.ops.emailPlaceholder')} aria-label={t('support.ops.customerEmail')} type="email" className="w-full h-control px-2.5 rounded-lg border border-border-default bg-surface text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-primary-400" />
           <Btn primary busy={busy} disabled={!name.trim()} onClick={save}>
             {t('support.ops.save')}
           </Btn>
@@ -281,7 +281,7 @@ function ProductSender({ sessionId, canChat, onSent }: { sessionId: string; canC
           }}
           placeholder={t('support.ops.productPlaceholder')}
           aria-label={t('support.ops.productSearch')}
-          className="w-full h-8 ps-8 pe-2.5 rounded-lg border border-border-default bg-surface text-xs text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-primary-400 disabled:opacity-60"
+          className="w-full h-control ps-8 pe-2.5 rounded-lg border border-border-default bg-surface text-xs text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-primary-400 disabled:opacity-60"
         />
         {loading && <Loader2 className="w-3.5 h-3.5 absolute end-2.5 top-1/2 -translate-y-1/2 animate-spin text-foreground-muted" />}
       </div>
@@ -296,7 +296,7 @@ function ProductSender({ sessionId, canChat, onSent }: { sessionId: string; canC
                   setChosen(p)
                   setOpen(false)
                 }}
-                className="w-full text-start px-3 py-2 hover:bg-surface-secondary"
+                className="w-full text-start px-3 py-2 max-md:min-h-control hover:bg-surface-secondary"
               >
                 <span className="block text-xs font-medium text-foreground truncate">{p.name}</span>
                 <span className="text-[11px] text-foreground-muted [overflow-wrap:anywhere]">{money(p.price)}{p.sku ? ` · ${p.sku}` : ''}</span>

@@ -43488,5 +43488,6 @@
   "controller.ecom.studio.paidUsed": "claude (session translation)",
   "controller.console.overview.activity.paidDesign": "claude (session translation)",
   "controller.console.overview.streams.siteDesign": "claude (session translation)",
-  "email.owner.platformInvoice.preheaderSiteDesign": "claude (session translation)"
+  "email.owner.platformInvoice.preheaderSiteDesign": "claude (session translation)",
+  "admin.kit.phone.count": "claude (session translation)"
 }

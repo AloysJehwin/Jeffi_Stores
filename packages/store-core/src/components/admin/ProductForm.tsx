@@ -2968,7 +2968,7 @@ export default function ProductForm({
     popupUnitInfo: UnitLoadedInfo | null
   ) => (
     <>
-    <div className="p-4 space-y-6">
+    <div className="p-4 space-y-6 max-md:space-y-4">
       {/* Pricing & Identifiers */}
       <div>
         <div className="flex items-baseline justify-between mb-3">
@@ -3669,7 +3669,7 @@ export default function ProductForm({
                       />
                     </div>
                   ) : (
-                    <div className="p-4 space-y-6">
+                    <div className="p-4 space-y-6 max-md:space-y-4">
                       <div>
                         <div className="flex items-baseline justify-between mb-3">
                           <p className="text-xs font-semibold text-foreground-secondary uppercase tracking-wide">
@@ -3931,10 +3931,10 @@ export default function ProductForm({
               }
             : undefined
         }
-        className="space-y-5"
+        className="space-y-5 max-md:space-y-4"
       >
         <DraftLockBanner lock={lock} scope="products:write" />
-        <LockedFieldset readOnly={lock.readOnly} className="space-y-5">
+        <LockedFieldset readOnly={lock.readOnly} className="space-y-5 max-md:space-y-4">
           {backUrl && <input type="hidden" name="_back" value={backUrl} />}
           <div data-tour="productForm.tabs">
             <Tabs tabs={barItems} value={trActive ? 'translations' : activeTab} onChange={pickTab} />
@@ -4692,7 +4692,7 @@ export default function ProductForm({
           </div>
           <div data-pf-tab="details" role="tabpanel" hidden={shownTab !== 'details'}>
             <section className="rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5">
-              <div className="flex flex-col gap-5 md:flex-row">
+              <div className="flex flex-col gap-5 max-md:gap-4 md:flex-row">
               <nav aria-label={t('productForm.detailsNav')} className="admin-sticky-pane -mx-1 flex shrink-0 gap-1 overflow-x-auto px-1 pb-1 md:mx-0 md:w-48 md:flex-col md:overflow-visible md:px-0 md:pb-0 lg:self-start" style={stickyAboveFooter}>
                 {DETAILS_TABS.map(d => (
                   <button
@@ -4700,7 +4700,7 @@ export default function ProductForm({
                     type="button"
                     aria-current={detailsTab === d ? 'true' : undefined}
                     onClick={() => setDetailsTab(d)}
-                    className={`flex shrink-0 items-center justify-between gap-2 whitespace-nowrap rounded-lg px-3 py-2 text-start text-sm transition-colors ${
+                    className={`flex shrink-0 items-center justify-between gap-2 whitespace-nowrap rounded-lg px-3 py-2 max-md:min-h-control text-start text-sm transition-colors ${
                       detailsTab === d
                         ? 'bg-accent-50 font-medium text-accent-700 dark:bg-accent-500/15 dark:text-accent-300'
                         : 'text-foreground-secondary hover:bg-surface-secondary hover:text-foreground'
@@ -5604,7 +5604,7 @@ export default function ProductForm({
                       <span>{t('productForm.digital.title')}</span>
                     </div>
                     <div className="p-4 space-y-4 border-t border-border-default">
-                      <div className="flex flex-wrap gap-6">
+                      <div className="flex flex-wrap gap-6 max-md:gap-4">
                         {digitalProductsEnabled && (
                           <Toggle
                             id="is_digital"
@@ -6050,7 +6050,7 @@ export default function ProductForm({
                 </div>
 
                 {groups.length === 0 && (
-                  <div className="rounded-xl border border-dashed border-border-secondary p-6 text-center">
+                  <div className="rounded-xl border border-dashed border-border-secondary p-6 max-md:p-4 text-center">
                     <p className="text-sm text-foreground-muted">{t('productForm.variantList.none')}</p>
                   </div>
                 )}

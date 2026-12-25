@@ -35,7 +35,7 @@ export function OverviewView({ d }: { d: any }) {
   const s = d.summary
   const bs = d.bestsellers ?? {}
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <WidgetArea area="merchant.reports.kpis">
         <Kpi label={t('merchant.overview.clicks')} value={count(totals.clicks)} delta={change(totals.clicks, p.clicks)} />
         <Kpi label={t('merchant.overview.impressions')} value={count(totals.impressions)} delta={change(totals.impressions, p.impressions)} />
@@ -53,7 +53,7 @@ export function OverviewView({ d }: { d: any }) {
         {d.daily.length ? <TrendChart points={d.daily.map((x: any) => ({ label: x.date, organic: x.organic, ads: x.ads, impressions: x.impressions }))} series={series(t)} ariaLabel={t('merchant.overview.chartLabel')} /> : <Empty msg={t('merchant.overview.noPerformance')} />}
       </Section>
       </WidgetArea>
-      <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
+      <div className="grid grid-cols-1 gap-5 max-md:gap-4 md:grid-cols-3">
         <Section title={t('merchant.tabs.account')}>
           <p className="text-sm">
             {d.accountIssues ? <Badge tone="red">{t('merchant.overview.accountIssues', { count: String(d.accountIssues) })}</Badge> : <Badge tone="green">{t('merchant.overview.noAccountIssues')}</Badge>}

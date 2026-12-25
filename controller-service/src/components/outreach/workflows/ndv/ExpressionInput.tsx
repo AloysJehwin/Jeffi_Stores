@@ -186,7 +186,7 @@ function LegacyExpressionInput({ label, value, onChange, disabled, multiline, pl
           <Popover as="ul" open={pathsOpen} anchor={toolRow} placement="bottom-end" sameWidth onDismiss={() => setPathsOpen(false)} role="listbox" aria-label={t('ndv.insertValue')} className="max-h-52 min-w-48 overflow-auto rounded-lg border border-border-default bg-surface-elevated py-1 shadow-lg">
             {paths.map(p => (
               <li key={p.path} role="option" aria-selected={false}>
-                <button type="button" className="block w-full break-words px-3 py-2 text-start text-sm hover:bg-surface-secondary" onClick={() => pickPath(p.path)}>
+                <button type="button" className="block w-full break-words px-3 py-2 max-md:min-h-control text-start text-sm hover:bg-surface-secondary" onClick={() => pickPath(p.path)}>
                   {p.label}
                   <span className="ms-2 break-all font-mono text-xs text-foreground-muted">{p.path}</span>
                 </button>
@@ -222,7 +222,7 @@ function LegacyExpressionInput({ label, value, onChange, disabled, multiline, pl
           <Popover as="ul" open={suggestions.length > 0} anchor={fieldBox} placement="bottom-start" sameWidth role="listbox" aria-label={t('ndv.suggestions')} className="max-h-40 overflow-auto rounded-lg border border-border-default bg-surface-elevated py-1 shadow-lg">
               {suggestions.map(s => (
                 <li key={s} role="option" aria-selected={false}>
-                  <button type="button" className="block w-full break-all px-3 py-1 text-start font-mono text-xs hover:bg-surface-secondary" onMouseDown={e => e.preventDefault()} onClick={() => apply(s)}>
+                  <button type="button" className="block w-full break-all px-3 py-1 max-md:min-h-control text-start font-mono text-xs hover:bg-surface-secondary" onMouseDown={e => e.preventDefault()} onClick={() => apply(s)}>
                     {s}
                   </button>
                 </li>

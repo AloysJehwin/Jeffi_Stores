@@ -73,7 +73,7 @@ export default function Inbox({ reloadKey }: { reloadKey: number }) {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 max-md:space-y-4">
     <Section
       title={t('socialPosts.inbox.title')}
       action={

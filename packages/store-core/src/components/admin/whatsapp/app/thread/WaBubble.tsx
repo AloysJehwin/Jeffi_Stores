@@ -97,11 +97,11 @@ function BubbleMenu({ m, mine, canWrite, anchor, onClose, ...cb }: Pick<BubblePr
       {canWrite && (
         <div className="flex items-center gap-0.5 px-2 py-1.5 border-b border-border-default">
           {QUICK_EMOJIS.map(e => (
-            <button key={e} type="button" aria-label={t('waThread.bubble.react', { emoji: e })} onClick={run(() => cb.onReact(m, e))} className={`h-8 w-8 rounded-full text-lg hover:bg-surface-secondary ${m.reactions?.business === e ? 'bg-primary-100 dark:bg-primary-900/40' : ''}`}>
+            <button key={e} type="button" aria-label={t('waThread.bubble.react', { emoji: e })} onClick={run(() => cb.onReact(m, e))} className={`h-control w-control rounded-full text-lg hover:bg-surface-secondary ${m.reactions?.business === e ? 'bg-primary-100 dark:bg-primary-900/40' : ''}`}>
               {e}
             </button>
           ))}
-          <button type="button" aria-label={t('waThread.bubble.moreEmojis')} aria-expanded={picker} onClick={() => setPicker(v => !v)} className="h-8 w-8 rounded-full flex items-center justify-center text-foreground-secondary hover:bg-surface-secondary">
+          <button type="button" aria-label={t('waThread.bubble.moreEmojis')} aria-expanded={picker} onClick={() => setPicker(v => !v)} className="h-control w-control rounded-full flex items-center justify-center text-foreground-secondary hover:bg-surface-secondary">
             <Plus className="w-4 h-4" />
           </button>
         </div>
@@ -227,7 +227,7 @@ export default function WaBubble(p: BubbleProps) {
         >
           {label && <p className={`text-[11px] font-semibold ${m.origin === 'auto' || m.sender === 'ai' ? 'text-violet-600 dark:text-violet-400' : 'text-primary-700 dark:text-primary-300'}`}>{label}</p>}
           {m.replyTo && (
-            <button type="button" onClick={e => { e.stopPropagation(); p.onJump(m.replyTo!.id) }} aria-label={t('waThread.bubble.goToQuoted')} className="block w-full text-start rounded-lg border-s-4 border-primary-500 bg-surface-secondary px-2 py-1 min-w-0">
+            <button type="button" onClick={e => { e.stopPropagation(); p.onJump(m.replyTo!.id) }} aria-label={t('waThread.bubble.goToQuoted')} className="block w-full text-start rounded-lg border-s-4 border-primary-500 bg-surface-secondary px-2 py-1 max-md:min-h-control min-w-0">
               <span className="block text-[11px] font-semibold text-primary-700 dark:text-primary-300 truncate">{m.replyTo.sender === 'customer' ? m.replyTo.senderName || t('waThread.bubble.customer') : m.replyTo.senderName && m.replyTo.senderName !== 'You' ? m.replyTo.senderName : t('waThread.bubble.you')}</span>
               <span className="flex items-center gap-1 text-xs text-foreground-secondary min-w-0">
                 {QIcon && <QIcon className="w-3 h-3 shrink-0" />}
@@ -280,7 +280,7 @@ export default function WaBubble(p: BubbleProps) {
           )}
         </div>
         {reactions.length > 0 && (
-          <div className={`absolute -bottom-3 ${mine ? 'end-2' : 'start-2'} flex gap-0.5`}>
+          <div className={`absolute -bottom-3 ${mine ? 'end-2' : 'start-2'} flex gap-0.5 max-md:gap-3`}>
             {reactions.map(r => (
               <button
                 key={r.who}
@@ -289,7 +289,7 @@ export default function WaBubble(p: BubbleProps) {
                 aria-label={r.who === 'business' ? t('waThread.bubble.yourReaction', { emoji: r.e }) : t('waThread.bubble.customerReactionWith', { emoji: r.e })}
                 title={r.who === 'business' ? t('waThread.bubble.removeReaction') : t('waThread.bubble.customerReaction')}
                 onClick={e => { e.stopPropagation(); p.onReact(m, '') }}
-                className="h-5 min-w-[1.25rem] px-1 rounded-full bg-surface-elevated border border-border-default text-xs leading-none shadow-sm whitespace-nowrap"
+                className="h-5 min-w-[1.25rem] px-1 rounded-full bg-surface-elevated border border-border-default text-xs leading-none shadow-sm whitespace-nowrap max-md:relative max-md:hit-44"
               >
                 {r.e}
               </button>
@@ -298,7 +298,7 @@ export default function WaBubble(p: BubbleProps) {
         )}
         {!selectMode && (
           <>
-            <button ref={menuBtn} type="button" onClick={() => setMenu(v => !v)} aria-label={t('waThread.bubble.actions')} aria-haspopup="menu" aria-expanded={menu} className={`absolute top-0.5 end-0.5 h-5 w-5 rounded-full bg-surface-elevated text-foreground-secondary shadow flex items-center justify-center ${menu ? '' : 'opacity-0 group-hover:opacity-100 focus:opacity-100'} transition-opacity`}>
+            <button ref={menuBtn} type="button" onClick={() => setMenu(v => !v)} aria-label={t('waThread.bubble.actions')} aria-haspopup="menu" aria-expanded={menu} className={`absolute top-0.5 end-0.5 h-5 w-5 rounded-full bg-surface-elevated text-foreground-secondary shadow flex items-center justify-center max-md:hit-44 ${menu ? '' : 'opacity-0 group-hover:opacity-100 focus:opacity-100'} transition-opacity`}>
               <ChevronDown className="w-3.5 h-3.5" />
             </button>
             {menu && <BubbleMenu m={m} mine={mine} canWrite={canWrite} anchor={menuBtn} onClose={() => setMenu(false)} onReply={p.onReply} onReact={p.onReact} onQuote={p.onQuote} onSelect={p.onSelect} />}

@@ -147,7 +147,7 @@ export default function UnitRulesPanel({ productId, unitId, unitVariantId, rules
       <button
         type="button"
         onClick={() => setOpen(o => !o)}
-        className="w-full flex items-center justify-between px-3 py-2 text-start"
+        className="w-full flex items-center justify-between px-3 py-2 max-md:min-h-control text-start"
       >
         <span className="text-[11px] font-bold uppercase tracking-wide text-foreground-secondary">
           {t('unitRules.title')}

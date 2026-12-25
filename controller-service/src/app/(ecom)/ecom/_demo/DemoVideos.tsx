@@ -187,7 +187,7 @@ function SoundButton({ f, title, big }: { f: ReturnType<typeof useFilm>; title: 
       onClick={f.toggle}
       aria-pressed={f.loud}
       aria-label={f.loud ? t('demo.videos.mute', { title }) : t('demo.videos.playNamedWithSound', { title })}
-      className={`inline-flex items-center gap-2 rounded-full bg-black/65 text-white backdrop-blur-sm transition hover:bg-black/80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${big ? 'h-11 px-4 text-sm font-semibold' : 'h-11 w-11 justify-center sm:h-9 sm:w-9'}`}
+      className={`inline-flex items-center gap-2 rounded-full bg-black/65 text-white backdrop-blur-sm transition hover:bg-black/80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${big ? 'h-11 px-4 text-sm font-semibold' : 'h-11 w-11 justify-center md:h-9 md:w-9'}`}
     >
       <Icon className={big ? 'h-4 w-4' : 'h-4 w-4'} aria-hidden />
       {big && <span>{f.loud ? t('demo.videos.soundOn') : t('demo.videos.playWithSound')}</span>}
@@ -262,7 +262,7 @@ function FilmTile({ film }: { film: DemoFilm }) {
                 type="button"
                 onClick={f.expand}
                 aria-label={t('demo.videos.fullScreen', { title })}
-                className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-black/65 text-white backdrop-blur-sm transition hover:bg-black/80 sm:h-9 sm:w-9"
+                className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-black/65 text-white backdrop-blur-sm transition hover:bg-black/80 md:h-9 md:w-9"
               >
                 <Maximize2 className="h-4 w-4" aria-hidden />
               </button>

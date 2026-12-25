@@ -77,13 +77,13 @@ function ListCard<T>({
                   {render(item, patch => update(list => list.map((x, j) => (j === i ? edited(x, patch) : x))), i)}
                 </div>
                 <div className="flex shrink-0 flex-col gap-1">
-                  <button type="button" onClick={() => move(i, -1)} disabled={i === 0} aria-label={t('showcase.content.moveUp')} className="org-square ecom-focus grid h-11 w-9 place-items-center rounded-lg text-foreground-muted ecom-hover hover:text-foreground disabled:opacity-30 sm:h-8 sm:w-8">
+                  <button type="button" onClick={() => move(i, -1)} disabled={i === 0} aria-label={t('showcase.content.moveUp')} className="org-square ecom-focus grid h-11 w-9 place-items-center rounded-lg text-foreground-muted ecom-hover hover:text-foreground disabled:opacity-30 md:h-8 sm:w-8">
                     <ArrowUp className="h-4 w-4" />
                   </button>
-                  <button type="button" onClick={() => move(i, 1)} disabled={i === items.length - 1} aria-label={t('showcase.content.moveDown')} className="org-square ecom-focus grid h-11 w-9 place-items-center rounded-lg text-foreground-muted ecom-hover hover:text-foreground disabled:opacity-30 sm:h-8 sm:w-8">
+                  <button type="button" onClick={() => move(i, 1)} disabled={i === items.length - 1} aria-label={t('showcase.content.moveDown')} className="org-square ecom-focus grid h-11 w-9 place-items-center rounded-lg text-foreground-muted ecom-hover hover:text-foreground disabled:opacity-30 md:h-8 sm:w-8">
                     <ArrowDown className="h-4 w-4" />
                   </button>
-                  <button type="button" onClick={() => update(list => list.filter((_, j) => j !== i))} aria-label={t('showcase.content.remove')} className="org-square ecom-focus grid h-11 w-9 place-items-center rounded-lg text-foreground-muted ecom-hover hover:text-red-700 sm:h-8 sm:w-8">
+                  <button type="button" onClick={() => update(list => list.filter((_, j) => j !== i))} aria-label={t('showcase.content.remove')} className="org-square ecom-focus grid h-11 w-9 place-items-center rounded-lg text-foreground-muted ecom-hover hover:text-red-700 md:h-8 sm:w-8">
                     <Trash2 className="h-4 w-4" />
                   </button>
                 </div>

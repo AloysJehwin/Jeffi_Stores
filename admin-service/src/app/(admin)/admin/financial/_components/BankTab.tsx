@@ -68,7 +68,7 @@ export function BankTab() {
   const empty = !!accounts.data && !list.length && !showArchived
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       {canWrite && <TabAction onClick={() => setUploading(true)} icon={<Upload className="h-4 w-4" />} label={t('actions.upload')} />}
       {/* i18n-keys: admin.commerce.financial.bank.errors.* */}
       {accounts.error && <Banner ok={false}>{t(errorKey(accounts.error))}</Banner>}

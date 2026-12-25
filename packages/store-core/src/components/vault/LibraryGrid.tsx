@@ -199,7 +199,7 @@ function ChipRow({
       role="tab"
       aria-selected={active}
       onClick={onClick}
-      className={`inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-3.5 sm:min-h-0 ${subtle ? 'py-1 text-xs' : 'py-1.5 text-sm'} transition focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 ${
+      className={`inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-3.5 md:min-h-0 ${subtle ? 'py-1 text-xs' : 'py-1.5 text-sm'} transition focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 ${
         active
           ? 'bg-white text-neutral-950'
           : 'bg-white/[0.05] text-neutral-300 ring-1 ring-inset ring-white/[0.08] hover:bg-white/[0.09]'

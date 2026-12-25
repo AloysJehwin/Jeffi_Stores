@@ -143,7 +143,7 @@ export default function ScenarioDetailClient({ kind }: { kind: string }) {
     String(v) === 'true' ? t('scenarios.detail.boolTrue') : String(v) === 'false' ? t('scenarios.detail.boolFalse') : String(v)
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <DetailHeader
         back={{ href: ap('/admin/campaigns/scenarios'), label: t('scenarios.crumb') }}
         title={scenario.name}
@@ -210,7 +210,7 @@ export default function ScenarioDetailClient({ kind }: { kind: string }) {
             {paged.shown.map(c => {
               const ov = overrides[c.kind] || {}
               return (
-                <div key={c.kind} className="bg-surface-elevated rounded-xl border border-border-default p-5">
+                <div key={c.kind} className="bg-surface-elevated rounded-xl border border-border-default p-5 max-md:p-4">
                   <div className="flex items-start justify-between gap-4 flex-wrap">
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-3 flex-wrap">

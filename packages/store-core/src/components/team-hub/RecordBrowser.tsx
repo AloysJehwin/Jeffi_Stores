@@ -231,7 +231,7 @@ function KindPane({ kind, query, onQuery, apiBase, filtersBase, picked, addedKey
             type="button"
             aria-expanded={phone ? sheet : showFilters}
             onClick={() => (phone ? setSheet(true) : setShowFilters(o => !o))}
-            className={`inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold ${showFilters || nFilters ? 'border-violet-400/60 bg-violet-500/10 text-violet-700 dark:text-violet-300' : 'border-border-default text-foreground-secondary hover:bg-surface-secondary'}`}
+            className={`inline-flex h-9 max-md:h-control shrink-0 items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold ${showFilters || nFilters ? 'border-violet-400/60 bg-violet-500/10 text-violet-700 dark:text-violet-300' : 'border-border-default text-foreground-secondary hover:bg-surface-secondary'}`}
           >
             <SlidersHorizontal className="h-4 w-4" aria-hidden />
             {nFilters ? `Filters (${nFilters})` : 'Filters'}

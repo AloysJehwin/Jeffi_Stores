@@ -125,7 +125,7 @@ export default function MessagingAddonCard({ initial, tenantSlug }: { initial: M
   }
 
   return (
-    <div className="rounded-2xl border border-border-default bg-surface-elevated p-6">
+    <div className="rounded-2xl border border-border-default bg-surface-elevated p-6 max-md:p-4">
       <h2 className="text-sm font-semibold text-foreground-muted uppercase tracking-widest mb-4">{TIER_LABEL.both}</h2>
       {s.lineStatus === 'awaiting_payment' ? (
         <div className="flex flex-wrap items-center gap-4">

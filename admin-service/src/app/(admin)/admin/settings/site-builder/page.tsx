@@ -36,7 +36,7 @@ export default async function SiteBuilderPage({ searchParams }: { searchParams: 
   const options = started ? await loadSectionOptions(hero.categoryOptions, hero.brandOptions) : null
 
   return (
-    <div className="p-4 sm:p-6 space-y-5">
+    <div className="p-4 sm:p-6 space-y-5 max-md:space-y-4">
       <PageHeader
         title={t('siteBuilder.title')}
         description={t('siteBuilder.description')}

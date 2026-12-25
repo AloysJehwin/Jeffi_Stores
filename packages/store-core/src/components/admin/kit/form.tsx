@@ -17,7 +17,7 @@ import { lockSummary, type UseDraftLockResult } from '@/hooks/useDraftLock'
 // Form layout. Markup only: field names, hidden inputs, server actions and submit buttons stay
 // with the caller, so wrapping an existing form in these never changes what it posts.
 
-/** 32px input, the one class every kit input uses. Textareas grow (globals.css unpins them). */
+/** Control-size input (44px on phones, 32px from md), the one class every kit input uses. Textareas grow (globals.css unpins them). */
 export const fieldInputCls =
   'field-md w-full border border-border-secondary bg-surface text-foreground placeholder:text-foreground-muted transition-colors hover:border-border-default focus:outline-none focus:ring-2 focus:ring-accent-500 focus:border-transparent disabled:opacity-60'
 
@@ -51,7 +51,7 @@ export function FormPage({ header, children, footer, onDirtyChange, guardUnload 
   const mark = () => setDirty(true)
   return (
     <div
-      className="p-4 sm:p-6 pb-28 lg:pb-6 space-y-5"
+      className="p-4 sm:p-6 pb-28 lg:pb-6 space-y-5 max-md:space-y-4"
       onInput={mark}
       onChange={mark}
       onSubmit={() => setDirty(false)}
@@ -181,7 +181,7 @@ export interface FormButtonProps extends React.ButtonHTMLAttributes<HTMLButtonEl
   icon?: LucideIcon
 }
 
-/** 32px form button. Defaults to type="submit" so it posts the enclosing form (name/value pass through). */
+/** Control-size form button. Defaults to type="submit" so it posts the enclosing form (name/value pass through). */
 export function FormButton({ variant = 'primary', pending, pendingLabel, children, className = '', type = 'submit', disabled, icon, ...rest }: FormButtonProps) {
   const v = variant === 'primary' ? 'bg-accent-500 text-white hover:bg-accent-600 font-semibold' : 'border border-border-secondary bg-surface text-foreground hover:bg-surface-secondary font-medium'
   const content = pending && pendingLabel ? pendingLabel : children

@@ -104,7 +104,8 @@ function PeriodControls({
   const inline: Choice[] = allowAll ? ['all', ...INLINE] : INLINE
   return (
     <TabActionsPortal>
-      <div data-tour={tour} className="flex items-center justify-end gap-1.5">
+      {/* Phones: the tools line, the period at its start and the page's tools at its end (docs/MOBILE_UI.md). */}
+      <div data-tour={tour} className="flex items-center justify-end gap-1.5 max-md:w-full">
         <SegmentedControl
           ariaLabel={t('period.presetsLabel')}
           className="hidden shrink-0 xl:inline-flex"
@@ -161,7 +162,7 @@ function PeriodMenu({
   const many = !!bases && bases.length > 1 && !!onBasis
   const on = many ? bases.find(b => b.id === basis) : undefined
   return (
-    <div className="relative shrink-0">
+    <div className="relative shrink-0 max-md:me-auto">
       <button
         ref={btn}
         type="button"
@@ -189,7 +190,7 @@ function PeriodMenu({
                     type="button"
                     aria-pressed={b.id === basis}
                     onClick={() => onBasis(b.id)}
-                    className={`rounded-md border px-2 py-1 text-xs font-medium ${b.id === basis ? 'border-accent-500 bg-accent-500/10 text-accent-600' : 'border-border-default text-foreground-secondary hover:bg-surface-secondary'}`}
+                    className={`rounded-md border px-2 py-1 max-md:min-h-control text-xs font-medium ${b.id === basis ? 'border-accent-500 bg-accent-500/10 text-accent-600' : 'border-border-default text-foreground-secondary hover:bg-surface-secondary'}`}
                   >
                     {b.label}
                   </button>
@@ -207,7 +208,7 @@ function PeriodMenu({
                   pick(id)
                   setOpen(false)
                 }}
-                className={`rounded-md px-2 py-1.5 text-start text-xs font-medium ${active === id ? 'bg-accent-500 text-white' : 'text-foreground-secondary hover:bg-surface-secondary'}`}
+                className={`rounded-md px-2 py-1.5 max-md:min-h-control text-start text-xs font-medium ${active === id ? 'bg-accent-500 text-white' : 'text-foreground-secondary hover:bg-surface-secondary'}`}
               >
                 {label(id)}
               </button>

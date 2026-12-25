@@ -1315,5 +1315,8 @@
     "fromPrice": "{price} முதல்",
     "busiestHour": "மிகவும் பரபரப்பான நேரம் {from}:00 முதல் {to}:00 வரை, {max} {unit}",
     "savedViewExample": "எ.கா. பணம் செலுத்தியவை, அனுப்ப வேண்டியவை"
+  },
+  "phone": {
+    "count": "<n>{count}</n> {noun}"
   }
 }

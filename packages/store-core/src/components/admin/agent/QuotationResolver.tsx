@@ -191,7 +191,7 @@ function ProductSearchPicker({ onPick }: { onPick: (p: ManualPickResult) => void
                 setQuery('')
                 setResults([])
               }}
-              className="w-full flex items-center gap-2 px-2 py-1.5 hover:bg-surface-secondary text-start"
+              className="w-full flex items-center gap-2 px-2 py-1.5 max-md:min-h-control hover:bg-surface-secondary text-start"
             >
               <Thumb src={p.imageUrl} size="w-8 h-8" icon="w-3.5 h-3.5" />
               <div className="min-w-0 flex-1">

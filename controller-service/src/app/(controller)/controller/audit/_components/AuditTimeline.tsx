@@ -337,7 +337,7 @@ function EventDetail({ row, detail, fmt, onRetry }: { row: AuditRow; detail: Det
   if (!data) return <p className="text-sm text-foreground-muted">{t('audit.unavailable')}</p>
   const meta = data.metadata ? Object.entries(data.metadata) : []
   return (
-    <div className="grid gap-6 lg:grid-cols-2">
+    <div className="grid gap-6 max-md:gap-4 lg:grid-cols-2">
       <section className="space-y-2">
         <h3 className="text-xs font-semibold uppercase tracking-wide text-foreground-muted">{t('audit.changes')}</h3>
         {data.diff ? <DiffTable diff={data.diff} /> : <p className="text-sm text-foreground-muted">{t('audit.noChanges')}</p>}

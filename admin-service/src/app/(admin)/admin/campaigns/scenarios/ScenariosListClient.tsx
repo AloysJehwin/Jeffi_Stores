@@ -283,7 +283,7 @@ export default function ScenariosListClient() {
                       <Link
                         key={c.kind}
                         href={ap(`/admin/campaigns/${c.kind}`)}
-                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium transition-colors ${
+                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 max-md:min-h-control rounded-lg text-xs font-medium transition-colors ${
                           c.enabled
                             ? 'bg-green-500/5 hover:bg-green-500/10 text-green-700 dark:text-green-400'
                             : 'bg-surface-secondary hover:bg-surface-secondary text-foreground-muted'

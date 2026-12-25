@@ -42,7 +42,7 @@ function bucketLabel(iso: string, g: Granularity, full = false, { locale = 'en',
 export function ChartCard({ title, hint, children, action }: { title: string; hint?: string; children: ReactNode; action?: ReactNode }) {
   const slot = useCardSlot()
   return (
-    <div data-anchor="section" {...cardProps(slot)} className="min-w-0 bg-surface-elevated rounded-xl border border-border-default p-4 sm:p-5" style={tintOf(slot?.look)}>
+    <div data-anchor="section" data-card="" {...cardProps(slot)} className="min-w-0 bg-surface-elevated rounded-xl border border-border-default p-4 md:p-5" style={tintOf(slot?.look)}>
       <div className="group/anchor flex flex-wrap items-baseline justify-between gap-2 mb-3">
         <h3 className="text-sm font-semibold text-foreground">
           <TitleIcon look={slot?.look} />
@@ -157,7 +157,8 @@ export function TrendLines({
 
   return (
     <div dir="ltr" className="w-full [container-type:inline-size]">
-      <div className="relative min-h-44" style={{ aspectRatio: '560 / 150' }}>
+      {/* max-w-full: without it the least height becomes a least width through the ratio, 657px on a phone. */}
+      <div className="relative min-h-44 max-w-full" style={{ aspectRatio: '560 / 150' }}>
         <Scale side="start" marks={grid.map(v => ({ at: y(v), text: compact(v, currency) + sign }))} />
         <div className="absolute top-0" style={{ ...plot, bottom: 20 }}>
           <svg viewBox="0 0 100 100" className="block h-full w-full" preserveAspectRatio="none" role="img" aria-label={ariaLabel}>
@@ -897,6 +898,7 @@ export function FunnelBar({ counts, hrefFor }: { counts: Record<string, number>;
       </div>
       <div className="grid grid-cols-2 sm:grid-cols-6 gap-2">
         {FUNNEL_STAGES.map(st => (
+          // phone-controls: keep (a two-line stage tile, taller than 44)
           <Link key={st.key} href={hrefFor(st.key)} className="group min-w-0 rounded-lg px-2 py-1.5 hover:bg-surface-secondary transition-colors">
             <div className="flex items-center gap-1.5">
               <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${st.dot}`} />

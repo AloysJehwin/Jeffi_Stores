@@ -13,7 +13,7 @@ import { useStoreZone } from '@controller/components/ecom/StoreRegion'
 const WHEN: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' }
 const EASE = [0.2, 0.7, 0.2, 1] as const
 
-const chip = 'inline-flex max-w-full items-center gap-1.5 rounded-full border border-border-default px-3 py-1 text-xs font-medium text-foreground hover:bg-surface-secondary max-sm:min-h-11'
+const chip = 'inline-flex max-w-full items-center gap-1.5 rounded-full border border-border-default px-3 py-1 text-xs font-medium text-foreground hover:bg-surface-secondary max-sm:min-h-11 max-md:min-h-control'
 
 type Props = { lead: ShowcaseLead; index: number; open: boolean; busy: boolean; marking: boolean; onToggle: () => void; onMark: () => void }
 
@@ -57,7 +57,7 @@ export default function LeadCard({ lead: l, index, open, busy, marking, onToggle
             type="button"
             onClick={onMark}
             disabled={busy}
-            className="inline-flex h-8 min-w-0 items-center justify-center rounded-full border border-border-default px-3 text-xs font-semibold text-foreground-secondary hover:bg-surface-secondary hover:text-foreground disabled:opacity-50 max-sm:h-11"
+            className="inline-flex h-control min-w-0 items-center justify-center rounded-full border border-border-default px-3 text-xs font-semibold text-foreground-secondary hover:bg-surface-secondary hover:text-foreground disabled:opacity-50 max-sm:h-11"
           >
             {marking ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Truncate>{l.readAt ? t('showcase.leads.reopen') : t('showcase.leads.markHandled')}</Truncate>}
           </button>
@@ -66,7 +66,7 @@ export default function LeadCard({ lead: l, index, open, busy, marking, onToggle
             onClick={onToggle}
             aria-expanded={open}
             aria-label={open ? t('showcase.leads.hideDetails') : t('showcase.leads.showDetails')}
-            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-foreground-secondary hover:bg-surface-secondary max-sm:h-11 max-sm:w-11"
+            className="inline-flex h-control w-control shrink-0 items-center justify-center rounded-full text-foreground-secondary hover:bg-surface-secondary max-sm:h-11 max-sm:w-11"
           >
             <ChevronDown className={`h-4 w-4 transition-transform duration-300 ${open ? 'rotate-180' : ''}`} />
           </button>

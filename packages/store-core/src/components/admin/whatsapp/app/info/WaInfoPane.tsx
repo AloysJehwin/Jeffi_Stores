@@ -66,7 +66,7 @@ function ReminderControl({ chat, canWrite, onChatChange }: { chat: SupportSessio
     } else toast.error(res.error ?? t('waApp.reminder.failed'))
   }
   const quick = (hours: number) => put(new Date(Date.now() + hours * 3_600_000).toISOString())
-  const opt = 'h-7 rounded-full border border-border-default px-2.5 text-xs text-foreground-secondary hover:bg-surface-secondary disabled:opacity-50'
+  const opt = 'h-7 rounded-full border border-border-default px-2.5 text-xs text-foreground-secondary hover:bg-surface-secondary disabled:opacity-50 max-md:relative max-md:hit-44'
 
   return (
     <div className="space-y-2">
@@ -97,8 +97,8 @@ function ReminderControl({ chat, canWrite, onChatChange }: { chat: SupportSessio
           {custom && (
             <div className="space-y-2 rounded-lg bg-surface-secondary p-2.5">
               <DateTimePicker size="xs" value={when} onChange={setWhen} placeholder={t('waApp.reminder.time')} className="block w-full" />
-              <input value={note} onChange={e => setNote(e.target.value)} maxLength={300} aria-label={t('waApp.reminder.note')} placeholder={t('waApp.reminder.notePlaceholder')} className="h-8 w-full rounded-lg border border-border-default bg-surface px-2.5 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-primary-400" />
-              <button type="button" disabled={busy || !when || Number.isNaN(new Date(when).getTime())} onClick={() => put(new Date(when).toISOString(), note)} className="h-8 rounded-lg bg-primary-500 px-3 text-xs font-medium text-white hover:bg-primary-600 disabled:opacity-50 whitespace-nowrap">
+              <input value={note} onChange={e => setNote(e.target.value)} maxLength={300} aria-label={t('waApp.reminder.note')} placeholder={t('waApp.reminder.notePlaceholder')} className="h-control w-full rounded-lg border border-border-default bg-surface px-2.5 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-primary-400" />
+              <button type="button" disabled={busy || !when || Number.isNaN(new Date(when).getTime())} onClick={() => put(new Date(when).toISOString(), note)} className="h-control rounded-lg bg-primary-500 px-3 text-xs font-medium text-white hover:bg-primary-600 disabled:opacity-50 whitespace-nowrap">
                 {t('waApp.reminder.set')}
               </button>
             </div>
@@ -138,7 +138,7 @@ export default function WaInfoPane({ chat, onClose, onChatChange }: { chat: Supp
     <OpsApiProvider value={WHATSAPP_API}>
       <div className="relative flex h-full min-h-0 flex-col bg-surface">
         <div className="flex items-center gap-2 border-b border-border-default bg-surface-secondary px-2 py-2.5">
-          <button type="button" onClick={onClose} aria-label={t('waApp.info.close')} className="flex h-9 w-9 items-center justify-center rounded-full text-foreground-secondary hover:bg-surface-elevated">
+          <button type="button" onClick={onClose} aria-label={t('waApp.info.close')} className="flex h-9 max-md:h-control w-9 max-md:w-control items-center justify-center rounded-full text-foreground-secondary hover:bg-surface-elevated">
             <ArrowLeft className="h-5 w-5 lg:hidden" />
             <X className="hidden h-5 w-5 lg:block" />
           </button>

@@ -324,7 +324,7 @@ export default function SearchBar({ isOpen, onOpen, onClose, basePath = '/produc
                     setBrands([])
                     inputRef.current?.focus()
                   }}
-                  className="ui-btn p-1.5 min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 flex items-center justify-center rounded-full text-foreground-muted hover:text-foreground hover:bg-surface-secondary transition-colors"
+                  className="ui-btn p-1.5 min-w-[44px] min-h-[44px] md:min-w-0 md:min-h-0 flex items-center justify-center rounded-full text-foreground-muted hover:text-foreground hover:bg-surface-secondary transition-colors"
                   aria-label={t('clearText')}
                   title={tc('actions.clear')}
                 >
@@ -340,7 +340,7 @@ export default function SearchBar({ isOpen, onOpen, onClose, basePath = '/produc
               <button
                 type="button"
                 onClick={close}
-                className="ui-btn p-1.5 min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 flex items-center justify-center rounded-full text-foreground-secondary hover:text-foreground hover:bg-surface-secondary transition-colors"
+                className="ui-btn p-1.5 min-w-[44px] min-h-[44px] md:min-w-0 md:min-h-0 flex items-center justify-center rounded-full text-foreground-secondary hover:text-foreground hover:bg-surface-secondary transition-colors"
                 aria-label={t('close')}
               >
                 <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
@@ -369,7 +369,7 @@ export default function SearchBar({ isOpen, onOpen, onClose, basePath = '/produc
                   key={q}
                   href={`${basePath}?search=${encodeURIComponent(q)}`}
                   onClick={close}
-                  className="flex items-center gap-3 px-4 py-2.5 hover:bg-surface-secondary transition-colors"
+                  className="flex items-center gap-3 px-4 py-2.5 max-md:min-h-control hover:bg-surface-secondary transition-colors"
                 >
                   <span className="flex-shrink-0 w-7 h-7 rounded-md bg-surface-secondary flex items-center justify-center">
                     <svg
@@ -418,7 +418,7 @@ export default function SearchBar({ isOpen, onOpen, onClose, basePath = '/produc
                             saveSearchHistory(typedQueryRef.current.trim())
                             close()
                           }}
-                          className={`flex items-center gap-3 px-4 py-2.5 transition-colors ${activeIdx === idx ? 'bg-surface-secondary' : 'hover:bg-surface-secondary'}`}
+                          className={`flex items-center gap-3 px-4 py-2.5 max-md:min-h-control transition-colors ${activeIdx === idx ? 'bg-surface-secondary' : 'hover:bg-surface-secondary'}`}
                         >
                           <span className="flex-shrink-0 w-7 h-7 rounded-md bg-accent-100 dark:bg-accent-900/30 flex items-center justify-center">
                             <svg
@@ -457,7 +457,7 @@ export default function SearchBar({ isOpen, onOpen, onClose, basePath = '/produc
                               saveSearchHistory(typedQueryRef.current.trim())
                               close()
                             }}
-                            className={`flex items-center gap-3 px-4 py-2.5 transition-colors ${activeIdx === itemIdx ? 'bg-surface-secondary' : 'hover:bg-surface-secondary'}`}
+                            className={`flex items-center gap-3 px-4 py-2.5 max-md:min-h-control transition-colors ${activeIdx === itemIdx ? 'bg-surface-secondary' : 'hover:bg-surface-secondary'}`}
                           >
                             <span className="flex-shrink-0 w-7 h-7 rounded-md bg-surface-secondary border border-border-default overflow-hidden flex items-center justify-center text-xs font-semibold text-foreground-secondary">
                               {brand.logo_url ? (
@@ -497,7 +497,7 @@ export default function SearchBar({ isOpen, onOpen, onClose, basePath = '/produc
                               saveSearchHistory(typedQueryRef.current.trim())
                               close()
                             }}
-                            className={`flex items-center gap-3 px-4 py-2.5 transition-colors ${activeIdx === itemIdx ? 'bg-surface-secondary' : 'hover:bg-surface-secondary'}`}
+                            className={`flex items-center gap-3 px-4 py-2.5 max-md:min-h-control transition-colors ${activeIdx === itemIdx ? 'bg-surface-secondary' : 'hover:bg-surface-secondary'}`}
                           >
                             <div className="ui-media w-10 h-10 bg-surface-secondary rounded-lg flex-shrink-0 overflow-hidden border border-border-default">
                               {primaryImage ? (

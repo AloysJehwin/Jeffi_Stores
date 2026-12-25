@@ -104,7 +104,7 @@ export default function SkillDetail({ id, existingSlugs, onBack, onChanged }: { 
   const hasMeta = !!curMeta.name
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <Card
         title={skill.title}
         hint={<span className="font-mono"><Ltr>{skill.slug}</Ltr></span>}

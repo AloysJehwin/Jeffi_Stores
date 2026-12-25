@@ -14,7 +14,7 @@ import { ITEM_TONE } from './KybChecklist'
 // The Business verification page's sections and fields (India's and a store abroad's), and the KYB view it keeps fresh.
 
 export const errCls = 'mt-1 text-xs org-burgundy-text [overflow-wrap:anywhere]'
-const lockedInput = 'w-full cursor-not-allowed rounded-xl border border-border-default bg-surface-secondary px-3.5 py-2.5 text-[16px] text-foreground-secondary focus:outline-none sm:text-sm'
+const lockedInput = 'w-full cursor-not-allowed rounded-xl border border-border-default bg-surface-secondary px-3.5 py-2.5 max-md:h-control text-[16px] text-foreground-secondary focus:outline-none sm:text-sm'
 const POLL_MS = 3000
 const MAX_POLLS = 60
 

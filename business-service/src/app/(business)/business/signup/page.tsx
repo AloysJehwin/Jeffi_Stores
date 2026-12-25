@@ -484,7 +484,7 @@ function BusinessSignUpPage() {
   ]
 
   const inputCls =
-    'w-full px-3 py-2.5 border border-border-secondary rounded-lg bg-surface text-foreground text-sm focus:ring-2 focus:ring-accent-500 focus:border-accent-500'
+    'w-full px-3 py-2.5 max-md:h-control border border-border-secondary rounded-lg bg-surface text-foreground text-sm focus:ring-2 focus:ring-accent-500 focus:border-accent-500'
 
   const googleBusy = googleLoading || (leaving && via.current === 'google')
   const formBusy = isLoading || (leaving && via.current === 'form')
@@ -569,7 +569,7 @@ function BusinessSignUpPage() {
                   <button
                     type="submit"
                     disabled={formBusy}
-                    className="ui-btn w-full bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 rounded-lg font-semibold transition-colors disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center"
+                    className="ui-btn w-full bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 max-md:min-h-control max-md:py-2 rounded-lg font-semibold transition-colors disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center"
                   >
                     {formBusy ? (
                       <>
@@ -672,7 +672,7 @@ function BusinessSignUpPage() {
                 <button
                   type="submit"
                   disabled={otp.length !== 6 || formBusy || !policyAccepted}
-                  className="ui-btn w-full bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 rounded-lg font-semibold transition-colors disabled:opacity-60 flex items-center justify-center"
+                  className="ui-btn w-full bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 max-md:min-h-control max-md:py-2 rounded-lg font-semibold transition-colors disabled:opacity-60 flex items-center justify-center"
                 >
                   {formBusy ? (
                     <>
@@ -746,7 +746,7 @@ function BusinessSignUpPage() {
                       inputMode="numeric"
                       value={phone}
                       onChange={e => setPhone(indianMobileDigits(e.target.value))}
-                      className="ui-input w-full px-3 py-2.5 border border-border-secondary rounded-e-lg bg-surface text-foreground text-sm focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
+                      className="ui-input w-full px-3 py-2.5 max-md:h-control border border-border-secondary rounded-e-lg bg-surface text-foreground text-sm focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
                       placeholder="00000 00000"
                     />
                   </div>
@@ -953,7 +953,7 @@ function BusinessSignUpPage() {
                 <button
                   type="submit"
                   disabled={formBusy}
-                  className="ui-btn w-full bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 rounded-lg font-semibold transition-colors disabled:opacity-60 flex items-center justify-center mt-2"
+                  className="ui-btn w-full bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 max-md:min-h-control max-md:py-2 rounded-lg font-semibold transition-colors disabled:opacity-60 flex items-center justify-center mt-2"
                 >
                   {formBusy ? (
                     <>

@@ -246,7 +246,7 @@ describe('ControlsClient', () => {
     expect(screen.getByText('— box (×12)')).toBeInTheDocument()
     expect(screen.getByText(/\(\+ 1 variant\)/)).toBeInTheDocument()
     expect(screen.getByText(/Rolled back/)).toBeInTheDocument()
-    fireEvent.click(screen.getAllByRole('button', { expanded: false })[0])
+    fireEvent.click(screen.getByText('— 10').closest('[aria-expanded]')!)
     expect(screen.getByText('mrp_ex_gst:')).toBeInTheDocument()
     expect(screen.getByText('Rollback also restores 1 variant.')).toBeInTheDocument()
   })

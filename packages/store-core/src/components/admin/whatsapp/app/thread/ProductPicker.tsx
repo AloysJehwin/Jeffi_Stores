@@ -58,7 +58,7 @@ export function ProductRow({ m, selected, onToggle, disabled }: { m: PickerMatch
         aria-selected={!!selected}
         disabled={disabled && !selected}
         onClick={onToggle}
-        className={`w-full flex items-center gap-2.5 px-2 py-1.5 rounded-lg text-start hover:bg-surface-secondary disabled:opacity-50 ${selected ? 'bg-primary-50 dark:bg-primary-900/20' : ''}`}
+        className={`w-full flex items-center gap-2.5 px-2 py-1.5 max-md:min-h-control rounded-lg text-start hover:bg-surface-secondary disabled:opacity-50 ${selected ? 'bg-primary-50 dark:bg-primary-900/20' : ''}`}
       >
         <span className="shrink-0 h-10 w-10 rounded-md bg-surface-secondary overflow-hidden flex items-center justify-center">
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -101,7 +101,7 @@ export function ProductSearchBox({ onPick, placeholder, autoFocus }: { onPick: (
         role="combobox"
         aria-controls="wa-product-results"
         aria-expanded={open}
-        className="w-full h-9 ps-8 pe-8 rounded-lg border border-border-default bg-surface-elevated text-sm text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-primary-400"
+        className="w-full h-9 max-md:h-control ps-8 pe-8 rounded-lg border border-border-default bg-surface-elevated text-sm text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-primary-400"
       />
       {busy && <Loader2 className="w-4 h-4 absolute end-2.5 top-1/2 -translate-y-1/2 animate-spin text-foreground-muted" />}
       {open && q.trim().length >= 2 && (
@@ -224,12 +224,12 @@ export default function ProductPicker({ chatId, windowOpen, suggested = [], onCl
       <div className="flex items-center gap-2">
         <div role="tablist" aria-label={t('waThread.picker.tabs')} className="flex-1 min-w-0 flex gap-1">
           {(['products', 'links'] as const).map(v => (
-            <button key={v} type="button" role="tab" aria-selected={tab === v} onClick={() => setTab(v)} className={`h-7 px-3 rounded-full text-xs font-semibold whitespace-nowrap ${tab === v ? 'bg-primary-100 text-primary-800 dark:bg-primary-900/40 dark:text-primary-200' : 'text-foreground-secondary hover:bg-surface-secondary'}`}>
+            <button key={v} type="button" role="tab" aria-selected={tab === v} onClick={() => setTab(v)} className={`h-7 px-3 rounded-full text-xs font-semibold whitespace-nowrap max-md:relative max-md:hit-44 ${tab === v ? 'bg-primary-100 text-primary-800 dark:bg-primary-900/40 dark:text-primary-200' : 'text-foreground-secondary hover:bg-surface-secondary'}`}>
               {v === 'products' ? t('waThread.picker.products') : t('waThread.picker.links')}
             </button>
           ))}
         </div>
-        <button type="button" onClick={onClose} aria-label={t('waThread.picker.close')} className="h-7 w-7 shrink-0 rounded-full flex items-center justify-center text-foreground-muted hover:bg-surface-secondary">
+        <button type="button" onClick={onClose} aria-label={t('waThread.picker.close')} className="h-7 max-md:h-control w-7 max-md:w-control shrink-0 rounded-full flex items-center justify-center text-foreground-muted hover:bg-surface-secondary">
           <X className="w-4 h-4" />
         </button>
       </div>
@@ -249,7 +249,7 @@ export default function ProductPicker({ chatId, windowOpen, suggested = [], onCl
         <>
           <div className="relative">
             <Search className="w-4 h-4 absolute start-2.5 top-1/2 -translate-y-1/2 text-foreground-muted" />
-            <input value={q} onChange={e => setQ(e.target.value)} placeholder={t('waThread.picker.searchProducts')} aria-label={t('waThread.picker.searchProducts')} className="w-full h-9 ps-8 pe-8 rounded-lg border border-border-default bg-surface-elevated text-sm text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-primary-400" />
+            <input value={q} onChange={e => setQ(e.target.value)} placeholder={t('waThread.picker.searchProducts')} aria-label={t('waThread.picker.searchProducts')} className="w-full h-9 max-md:h-control ps-8 pe-8 rounded-lg border border-border-default bg-surface-elevated text-sm text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-primary-400" />
             {busy && <Loader2 className="w-4 h-4 absolute end-2.5 top-1/2 -translate-y-1/2 animate-spin text-foreground-muted" />}
           </div>
           {picked.length > 0 && (
@@ -283,11 +283,11 @@ export default function ProductPicker({ chatId, windowOpen, suggested = [], onCl
               <label className="shrink-0 inline-flex items-center gap-1 text-[11px] text-foreground-secondary whitespace-nowrap">
                 <input type="checkbox" checked={withPrices} onChange={e => setWithPrices(e.target.checked)} className="accent-primary-500" /> {t('waThread.picker.pricesInPdf')}
               </label>
-              <button type="button" onClick={() => void sendBrochure()} disabled={!picked.length || !!sending} className="shrink-0 h-9 px-3 rounded-lg border border-border-default text-foreground text-sm font-semibold inline-flex items-center gap-1.5 hover:bg-surface-secondary disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap">
+              <button type="button" onClick={() => void sendBrochure()} disabled={!picked.length || !!sending} className="shrink-0 h-9 max-md:h-control px-3 rounded-lg border border-border-default text-foreground text-sm font-semibold inline-flex items-center gap-1.5 hover:bg-surface-secondary disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap">
                 {sending === 'brochure' ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileText className="w-4 h-4" />}
                 {t('waThread.picker.brochure')}
               </button>
-              <button type="button" onClick={() => void send()} disabled={!picked.length || !!sending} className="shrink-0 h-9 px-4 rounded-lg bg-primary-500 hover:bg-primary-600 text-white text-sm font-semibold inline-flex items-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap">
+              <button type="button" onClick={() => void send()} disabled={!picked.length || !!sending} className="shrink-0 h-9 max-md:h-control px-4 rounded-lg bg-primary-500 hover:bg-primary-600 text-white text-sm font-semibold inline-flex items-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap">
                 {sending === 'cards' ? <Loader2 className="w-4 h-4 animate-spin" /> : <SendHorizontal className="w-4 h-4" />}
                 {picked.length ? t('waThread.picker.sendCount', { n: formatNumber(picked.length) }) : t('waThread.picker.send')}
               </button>

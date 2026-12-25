@@ -43,7 +43,7 @@ export default function BusinessHeader({ onOpenSettings, settingsOpen }: { onOpe
         aria-label={t('waApp.header.settings')}
         aria-expanded={settingsOpen}
         title={t('waApp.header.settings')}
-        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-foreground-secondary hover:bg-surface-elevated"
+        className="flex h-9 max-md:h-control w-9 max-md:w-control shrink-0 items-center justify-center rounded-full text-foreground-secondary hover:bg-surface-elevated"
       >
         <Settings className="h-5 w-5" />
       </button>

@@ -4,7 +4,7 @@ import { LoadingChart, LoadingKpis, LoadingLines, LoadingSection, Sk } from '@/c
 export default function Loading() {
   const t = useTranslations('admin.commerce')
   return (
-    <div className="space-y-5 p-4 sm:p-6" role="status" aria-busy="true" aria-label={t('products.analytics.loading')}>
+    <div className="space-y-5 max-md:space-y-4 p-4 sm:p-6" role="status" aria-busy="true" aria-label={t('products.analytics.loading')}>
       <header className="space-y-1.5">
         <Sk className="h-3.5 w-28" />
         <div className="flex flex-wrap items-start justify-between gap-3">
@@ -37,13 +37,13 @@ export default function Loading() {
           t('products.analytics.conversion'),
         ]}
       />
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-5 max-md:gap-4 lg:grid-cols-3">
         <div className="lg:col-span-2">
           <LoadingChart title={t('products.analytics.traffic')} />
         </div>
         <LoadingSection title={t('products.analytics.topReferrers')} lines={5} />
       </div>
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5 max-md:gap-4 lg:grid-cols-2">
         <LoadingSection title={t('products.analytics.variantBreakdown')}>
           <LoadingLines lines={4} />
         </LoadingSection>

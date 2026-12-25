@@ -88,7 +88,7 @@ export default function AccountClient() {
       autoComplete="tel-country-code"
       value={p.value}
       onChange={e => p.onChange(e.target.value)}
-      className="ui-input w-28 shrink-0 px-2 py-2 border border-border-secondary rounded-lg bg-surface text-foreground text-xs focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
+      className="ui-input w-28 shrink-0 px-2 py-2 max-md:h-control border border-border-secondary rounded-lg bg-surface text-foreground text-xs focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
     >
       {p.countries
         .map(c => ({ iso: c.iso, label: `${p.nameOf(c)} +${c.code}` }))
@@ -549,7 +549,7 @@ export default function AccountClient() {
                 {!isEditing && (
                   <button
                     onClick={() => setIsEditing(true)}
-                    className="ui-btn relative hit-44 text-xs text-accent-600 hover:text-accent-700 dark:text-accent-400 font-medium px-2.5 py-1 rounded-lg border border-accent-200 dark:border-accent-800 transition-colors"
+                    className="ui-btn relative hit-44 text-xs text-accent-600 hover:text-accent-700 dark:text-accent-400 font-medium px-2.5 py-1 max-md:min-h-control rounded-lg border border-accent-200 dark:border-accent-800 transition-colors"
                   >
                     {tCommon('actions.edit')}
                   </button>
@@ -558,7 +558,7 @@ export default function AccountClient() {
 
               {birthdayEnabled && !isEditing && user && !user.dateOfBirth && !dobNudgeDismissed && (
                 <div className="mb-3 p-2.5 rounded-lg text-xs bg-accent-50 dark:bg-accent-950/20 border border-accent-200 dark:border-accent-800 flex items-start justify-between gap-2">
-                  <button onClick={() => setIsEditing(true)} className="text-start text-accent-700 dark:text-accent-300">
+                  <button onClick={() => setIsEditing(true)} className="text-start text-accent-700 dark:text-accent-300 max-md:relative max-md:hit-44">
                     {t('home.profile.dobNudge')}
                   </button>
                   <button
@@ -590,7 +590,7 @@ export default function AccountClient() {
                     <button
                       onClick={() => fileInputRef.current?.click()}
                       disabled={avatarUploading}
-                      className="relative w-10 h-10 rounded-xl overflow-hidden flex-shrink-0 group"
+                      className="relative w-10 max-md:w-control h-10 max-md:h-control rounded-xl overflow-hidden flex-shrink-0 group"
                       aria-label={t('home.changePhoto')}
                     >
                       {avatarUrl ? (
@@ -667,7 +667,7 @@ export default function AccountClient() {
                         autoComplete="given-name"
                         value={formData.firstName}
                         onChange={e => setFormData({ ...formData, firstName: e.target.value })}
-                        className="ui-input w-full px-3 py-2 border border-border-secondary rounded-lg bg-surface text-foreground text-xs focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
+                        className="ui-input w-full px-3 py-2 max-md:h-control border border-border-secondary rounded-lg bg-surface text-foreground text-xs focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
                       />
                     </div>
                     <div>
@@ -677,7 +677,7 @@ export default function AccountClient() {
                         autoComplete="family-name"
                         value={formData.lastName}
                         onChange={e => setFormData({ ...formData, lastName: e.target.value })}
-                        className="ui-input w-full px-3 py-2 border border-border-secondary rounded-lg bg-surface text-foreground text-xs focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
+                        className="ui-input w-full px-3 py-2 max-md:h-control border border-border-secondary rounded-lg bg-surface text-foreground text-xs focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
                       />
                     </div>
                   </div>
@@ -703,7 +703,7 @@ export default function AccountClient() {
                           autoComplete="tel-national"
                           value={formData.phone}
                           onChange={e => setFormData({ ...formData, phone: indianMobileDigits(e.target.value) })}
-                          className="ui-input w-full px-3 py-2 border border-border-secondary rounded-e-lg bg-surface text-foreground text-xs focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
+                          className="ui-input w-full px-3 py-2 max-md:h-control border border-border-secondary rounded-e-lg bg-surface text-foreground text-xs focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
                           placeholder="00000 00000"
                         />
                       </div>
@@ -726,7 +726,7 @@ export default function AccountClient() {
                     <button
                       type="submit"
                       disabled={isSaving}
-                      className="ui-btn flex-1 min-h-11 sm:min-h-0 py-2 bg-accent-500 hover:bg-accent-600 text-white rounded-lg font-semibold text-sm sm:text-xs transition-colors disabled:bg-accent-300 disabled:cursor-not-allowed flex items-center justify-center"
+                      className="ui-btn flex-1 min-h-11 md:min-h-0 py-2 bg-accent-500 hover:bg-accent-600 text-white rounded-lg font-semibold text-sm sm:text-xs transition-colors disabled:bg-accent-300 disabled:cursor-not-allowed flex items-center justify-center"
                     >
                       {isSaving ? (
                         <>
@@ -749,7 +749,7 @@ export default function AccountClient() {
                           dob: user.dateOfBirth || '',
                         })
                       }}
-                      className="ui-btn flex-1 min-h-11 sm:min-h-0 py-2 bg-surface-secondary hover:bg-border-default text-foreground-secondary rounded-lg font-semibold text-sm sm:text-xs transition-colors disabled:opacity-50"
+                      className="ui-btn flex-1 min-h-11 md:min-h-0 py-2 bg-surface-secondary hover:bg-border-default text-foreground-secondary rounded-lg font-semibold text-sm sm:text-xs transition-colors disabled:opacity-50"
                     >
                       {tCommon('actions.cancel')}
                     </button>
@@ -776,7 +776,7 @@ export default function AccountClient() {
                 <h2 className="ui-heading text-sm font-semibold text-foreground">{t('home.address.title')}</h2>
                 <LocaleLink
                   href="/account/addresses"
-                  className="ui-btn relative hit-44 text-xs text-accent-600 hover:text-accent-700 dark:text-accent-400 font-medium px-2.5 py-1 rounded-lg border border-accent-200 dark:border-accent-800 transition-colors"
+                  className="ui-btn relative hit-44 text-xs text-accent-600 hover:text-accent-700 dark:text-accent-400 font-medium px-2.5 py-1 max-md:inline-flex max-md:min-h-control max-md:items-center rounded-lg border border-accent-200 dark:border-accent-800 transition-colors"
                 >
                   {t('home.address.manage')}
                 </LocaleLink>
@@ -923,7 +923,7 @@ export default function AccountClient() {
           <div className="lg:hidden">
             <button
               onClick={logout}
-              className="w-full flex items-center justify-center gap-2 py-3 rounded-xl border border-red-200 dark:border-red-900/40 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 text-sm font-medium transition-colors"
+              className="w-full flex items-center justify-center gap-2 py-3 max-md:h-control max-md:py-0 rounded-xl border border-red-200 dark:border-red-900/40 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 text-sm font-medium transition-colors"
             >
               <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                 <path
@@ -966,7 +966,7 @@ export default function AccountClient() {
               <button
                 onClick={handleCropConfirm}
                 disabled={avatarUploading}
-                className="ui-btn bg-accent-500 hover:bg-accent-600 disabled:opacity-50 text-white text-sm font-semibold px-4 py-1.5 rounded-lg transition-colors flex items-center gap-1.5"
+                className="ui-btn bg-accent-500 hover:bg-accent-600 disabled:opacity-50 text-white text-sm font-semibold px-4 py-1.5 max-md:min-h-control rounded-lg transition-colors flex items-center gap-1.5"
               >
                 {avatarUploading ? (
                   <>

@@ -33,7 +33,7 @@ export default function FunnelTab({ data }: { data: ShowcaseFunnel }) {
   ]
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <WidgetArea area="portal.showcase.analytics.funnel.kpis">
         <Kpi key="visits" label={visits} value={count(first.count)} delta={change(first.count, first.prevCount)} />
         <Kpi key="sent_enquiry" label={t('showcase.analytics.funnel.sentEnquiry')} value={pct(lead?.overallRate, 1)} sub={visitsCount(lead?.count)} highlight />
@@ -42,7 +42,7 @@ export default function FunnelTab({ data }: { data: ShowcaseFunnel }) {
         <Kpi key="left_form" label={t('showcase.analytics.funnel.leftForm')} value={count(data.abandoned)} sub={started?.count ? t('showcase.analytics.funnel.ofStarted', { share: rateText(data.abandoned, started.count, 0) }) : t('showcase.analytics.funnel.startedNotSent')} />
       </WidgetArea>
 
-      <WidgetArea area="portal.showcase.analytics.funnel.chart" kind="blocks" cols={1} outside className="space-y-5">
+      <WidgetArea area="portal.showcase.analytics.funnel.chart" kind="blocks" cols={1} outside className="space-y-5 max-md:space-y-4">
         <Section key="form_funnel" title={t('showcase.analytics.funnel.formFunnel')}>
           <div className="space-y-1">
             {data.steps.map((s, i) => (
@@ -92,7 +92,7 @@ export default function FunnelTab({ data }: { data: ShowcaseFunnel }) {
         </Section>
       </WidgetArea>
 
-      <WidgetArea area="portal.showcase.analytics.funnel.split" kind="blocks" cols={2} className="grid grid-cols-1 xl:grid-cols-2 gap-5">
+      <WidgetArea area="portal.showcase.analytics.funnel.split" kind="blocks" cols={2} className="grid grid-cols-1 xl:grid-cols-2 gap-5 max-md:gap-4">
         <Section key="by_device" title={t('showcase.analytics.byDevice')}>
           <Table rows={data.byDevice} cols={bdCols(t('showcase.analytics.cols.device'))} rowKey={r => r.key} empty={noVisits} />
         </Section>

@@ -116,7 +116,7 @@ function parseContent(text: string, onClose: () => void, t: ReturnType<typeof us
               key={slug}
               href={`/products/${slug}`}
               onClick={onClose}
-              className="ui-card flex items-center gap-2 px-3 py-2 rounded-xl border border-border-default bg-surface hover:bg-surface-secondary hover:border-accent-500 transition-colors group min-w-0 overflow-hidden"
+              className="ui-card flex items-center gap-2 px-3 py-2 max-md:min-h-control rounded-xl border border-border-default bg-surface hover:bg-surface-secondary hover:border-accent-500 transition-colors group min-w-0 overflow-hidden"
             >
               <div className="w-7 h-7 rounded-lg bg-accent-500/10 flex items-center justify-center shrink-0">
                 <svg
@@ -153,7 +153,7 @@ function parseContent(text: string, onClose: () => void, t: ReturnType<typeof us
               key={number}
               href={`/account/orders`}
               onClick={onClose}
-              className="ui-card flex items-center gap-2 px-3 py-2 rounded-xl border border-border-default bg-surface hover:bg-surface-secondary transition-colors group min-w-0 overflow-hidden"
+              className="ui-card flex items-center gap-2 px-3 py-2 max-md:min-h-control rounded-xl border border-border-default bg-surface hover:bg-surface-secondary transition-colors group min-w-0 overflow-hidden"
             >
               <div className="w-7 h-7 rounded-lg bg-foreground/5 flex items-center justify-center shrink-0">
                 <svg
@@ -205,7 +205,7 @@ function UnavailableNotice({ msg, onClose }: { msg: ChatMessage; onClose: () => 
                 <Link
                   href={`/products/${p.slug}`}
                   onClick={onClose}
-                  className="ui-card flex items-center justify-between gap-2 px-3 py-2 rounded-lg border border-border-default hover:border-accent-500 hover:bg-surface-secondary transition-colors"
+                  className="ui-card flex items-center justify-between gap-2 px-3 py-2 max-md:min-h-control rounded-lg border border-border-default hover:border-accent-500 hover:bg-surface-secondary transition-colors"
                 >
                   <span className="truncate text-foreground">{p.name}</span>
                   {p.price && <span className="shrink-0 text-xs text-foreground-muted">{prices.withSign(p.price)}</span>}
@@ -390,7 +390,7 @@ export default function CustomerChatModal({ isOpen, onClose }: Props) {
                     key={p}
                     type="button"
                     onClick={() => submit(t(`prompts.${p}`))}
-                    className="ui-btn w-full text-start text-sm px-3 py-2.5 rounded-lg border border-border-default hover:border-accent-500 hover:bg-surface-secondary text-foreground-secondary transition-colors"
+                    className="ui-btn w-full text-start text-sm px-3 py-2.5 max-md:min-h-control rounded-lg border border-border-default hover:border-accent-500 hover:bg-surface-secondary text-foreground-secondary transition-colors"
                   >
                     {t(`prompts.${p}`)}
                   </button>
@@ -503,7 +503,7 @@ export default function CustomerChatModal({ isOpen, onClose }: Props) {
               <button
                 type="submit"
                 disabled={loading || input.trim().length === 0}
-                className="ui-btn p-2 min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 flex items-center justify-center rounded-xl bg-gradient-to-br from-purple-500 to-blue-500 hover:from-purple-600 hover:to-blue-600 text-white transition-all active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed shrink-0"
+                className="ui-btn p-2 min-w-[44px] min-h-[44px] md:min-w-0 md:min-h-0 flex items-center justify-center rounded-xl bg-gradient-to-br from-purple-500 to-blue-500 hover:from-purple-600 hover:to-blue-600 text-white transition-all active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed shrink-0"
                 aria-label={t('send')}
               >
                 <Send className="w-4 h-4" aria-hidden="true" />

@@ -66,7 +66,7 @@ export default function WalletBadge({
     <Link
       href={ap('/admin/wallet', host)}
       title={low ? t('shared.walletBadge.low') : t('shared.walletBadge.balance')}
-      className={`inline-flex items-center gap-1.5 h-7 whitespace-nowrap px-2.5 rounded-full text-xs font-semibold transition-colors ${
+      className={`inline-flex items-center gap-1.5 h-7 whitespace-nowrap px-2.5 rounded-full text-xs font-semibold transition-colors max-md:relative max-md:hit-44 ${
         low
           ? 'bg-amber-400/90 text-amber-950 hover:bg-amber-300'
           : 'bg-white/15 text-white hover:bg-white/25'

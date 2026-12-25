@@ -105,7 +105,7 @@ function JobBody({ job }: { job: ImportJob }) {
                 role="tab"
                 aria-selected={open === g.outcome}
                 onClick={() => setOpen(open === g.outcome ? null : g.outcome)}
-                className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs ${open === g.outcome ? 'border-accent-500 bg-accent-500/10 text-foreground' : 'border-border-default text-foreground-muted hover:text-foreground'}`}
+                className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 max-md:min-h-control text-xs ${open === g.outcome ? 'border-accent-500 bg-accent-500/10 text-foreground' : 'border-border-default text-foreground-muted hover:text-foreground'}`}
               >
                 {groupLabels[g.outcome]} <Badge tone={g.tone}>{counts[g.outcome]}</Badge>
               </button>
@@ -119,7 +119,7 @@ function JobBody({ job }: { job: ImportJob }) {
                   onChange={e => setQ(e.target.value)}
                   placeholder={t('dataSource.job.filterPlaceholder')}
                   aria-label={t('dataSource.job.filterRows')}
-                  className="w-full sm:w-72 rounded-lg border border-border-default bg-surface px-3 py-1.5 text-sm text-foreground"
+                  className="w-full sm:w-72 rounded-lg border border-border-default bg-surface px-3 py-1.5 max-md:h-control text-sm text-foreground"
                 />
               )}
               <div className="overflow-x-auto rounded-lg border border-border-default">

@@ -293,7 +293,7 @@ function RequestDialog({ connectors, onClose, onDone }: { connectors: ConnectorS
                     <li key={m.id}>
                       <button
                         type="button"
-                        className="block w-full break-words px-3 py-2 text-start text-sm hover:bg-surface-secondary"
+                        className="block w-full break-words px-3 py-2 max-md:min-h-control text-start text-sm hover:bg-surface-secondary"
                         onClick={() => {
                           setMember(m)
                           setOpen(false)

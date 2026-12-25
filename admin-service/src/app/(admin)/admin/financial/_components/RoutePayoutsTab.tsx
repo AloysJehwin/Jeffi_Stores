@@ -26,7 +26,7 @@ export function RoutePayoutsTab({ ownPending = false }: { ownPending?: boolean }
   const { range } = useFinancePeriod()
   const { data, error, loading, reload } = useOverviewData<RouteOverview>(`/api/admin/financial/route-payouts?from=${range.from}&to=${range.to}`)
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <RazorpayAccountCard />
       {ownPending && (
         <Banner ok={false}>{t('financial.route.ownKeysPending')}</Banner>
@@ -69,7 +69,7 @@ function Body({ d }: { d: RouteOverview }) {
   ]
   const due = d.pending.awaitingTransfer + d.pending.onHold
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       {!d.payoutTarget.linked && (
         <Banner ok={false}>{t('financial.route.noBank')}</Banner>
       )}

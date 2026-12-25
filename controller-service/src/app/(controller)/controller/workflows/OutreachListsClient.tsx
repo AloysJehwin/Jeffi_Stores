@@ -336,7 +336,7 @@ export default function OutreachListsClient() {
   const showMapping = !!headers.length && !!spec
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <Card title={t('outreach.lists.newList')} hint={t('outreach.lists.newListHint')}>
         <div className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

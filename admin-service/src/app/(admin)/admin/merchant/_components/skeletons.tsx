@@ -40,14 +40,14 @@ export function MerchantTabLoading({ tab }: { tab: string }) {
       return <TableSectionLoading title={t('merchant.tabs.promotions')} columns={cols('promotion', 'offer', 'code', 'starts', 'ends', 'status')} />
     case 'shipping':
       return (
-        <div className="space-y-5">
+        <div className="space-y-5 max-md:space-y-4">
           <LoadingSection title={t('merchant.shipping.title')} lines={3} />
           <TableSectionLoading title={t('merchant.shipping.returnPolicies')} columns={cols('policy', 'window', 'returnShipping', 'page')} rows={3} />
         </div>
       )
     case 'account':
       return (
-        <div className="space-y-5">
+        <div className="space-y-5 max-md:space-y-4">
           <LoadingSection title={t('merchant.account.title')} lines={3} />
           <TableSectionLoading title={t('merchant.account.programs')} columns={cols('program', 'state', 'stillNeeded')} rows={4} />
         </div>
@@ -58,11 +58,11 @@ export function MerchantTabLoading({ tab }: { tab: string }) {
       return <ChannelPanelLoading tab={tab} />
     default:
       return (
-        <div className="space-y-5">
+        <div className="space-y-5 max-md:space-y-4">
           {/* i18n-keys: admin.marketing.merchant.overview.* */}
           <LoadingKpis labels={['clicks', 'impressions', 'ctr', 'freeListingClicks', 'conversions', 'productsApproved'].map(k => t(`merchant.overview.${k}`))} />
           <LoadingChart title={t('merchant.overview.clicksByDay')} />
-          <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
+          <div className="grid grid-cols-1 gap-5 max-md:gap-4 md:grid-cols-3">
             <LoadingSection title={t('merchant.tabs.account')}>
               <LoadingLines lines={2} />
             </LoadingSection>

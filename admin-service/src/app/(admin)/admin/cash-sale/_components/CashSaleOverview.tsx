@@ -30,7 +30,7 @@ export default function CashSaleOverview() {
   )
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <PeriodBar value={period} onChange={setPeriod} onRefresh={reload} busy={loading} actions={<PageInsights config={insights} />} />
       <ListFilters
         entity="cash_sale"
@@ -97,7 +97,7 @@ function Body({ d }: { d: Data }) {
         />
       </WidgetArea>
 
-      <WidgetArea area="cash_sale.overview.mix" kind="blocks" cols={2} className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+      <WidgetArea area="cash_sale.overview.mix" kind="blocks" cols={2} className="grid grid-cols-1 lg:grid-cols-2 gap-5 max-md:gap-4">
         <AttentionList items={d.attention.map(a => ({ ...a, href: a.href && ap(a.href) }))} />
         <Section title={t('cashSale.overview.byPaymentMode')}>
           {d.byMode.length ? (
@@ -122,7 +122,7 @@ function Body({ d }: { d: Data }) {
       </Section>
       </WidgetArea>
 
-      <WidgetArea area="cash_sale.overview.charts" kind="blocks" cols={2} className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+      <WidgetArea area="cash_sale.overview.charts" kind="blocks" cols={2} className="grid grid-cols-1 lg:grid-cols-2 gap-5 max-md:gap-4">
         <Section title={india ? t('cashSale.overview.byHour') : t('cashSale.overview.abroad.byHour')}>
           <div className="flex items-end gap-0.5 h-32" role="img" aria-label={t('cashSale.overview.hourAria')}>
             {d.byHour.map(h => (
