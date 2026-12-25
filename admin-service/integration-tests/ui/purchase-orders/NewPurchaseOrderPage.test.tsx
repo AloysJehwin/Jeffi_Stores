@@ -16,7 +16,7 @@ vi.mock('@/components/admin/MobileEditBlock', () => ({ default: ({ children }: a
 vi.mock('@/components/admin/AutosaveStatusPill', () => ({ default: ({ status }: any) => <span>autosave:{status}</span> }))
 vi.mock('@admin/app/(admin)/admin/purchase-orders/new/_components/SupplierProductsPanel', () => ({ default: () => null }))
 vi.mock('@admin/app/(admin)/admin/purchase-orders/new/actions', () => ({ resnapshotPurchaseOrderSession: vi.fn() }))
-vi.mock('@/lib/client/draft-lock-client', () => ({ assertDraftResponse: vi.fn(async () => {}), lockHeaders: () => ({}) }))
+vi.mock('@/lib/client/draft-lock-client', async orig => ({ ...(await orig<any>()), assertDraftResponse: vi.fn(async () => {}), lockHeaders: () => ({}) }))
 const autosave = { trigger: vi.fn(), flush: vi.fn(), resume: vi.fn(), status: 'idle' }
 vi.mock('@/hooks/useAutosaveDraft', () => ({ useAutosaveDraft: () => autosave }))
 const lockState: any = {}
@@ -60,7 +60,8 @@ describe('new purchase order page', () => {
     render(asAdmin(<NewPOPage />, ['inventory:read', 'inventory:write']))
     const create = await screen.findByRole('button', { name: 'Create PO' })
     await waitFor(() => expect(create).toBeEnabled())
-    fireEvent.click(create)
+    // Submitted, not clicked: the draft's empty line would fail the browser's own check of required fields.
+    fireEvent.submit(create.closest('form')!)
     await waitFor(() => expect(push).toHaveBeenCalledWith(expect.stringContaining('/purchase-orders?tab=orders')))
     const post = fetchMock.mock.calls.find(c => c[0] === '/api/admin/inventory/po' && c[1]?.method === 'POST')!
     expect(JSON.parse(post[1].body)).toMatchObject({ supplier_id: 'sup1', draft_id: 'd1' })

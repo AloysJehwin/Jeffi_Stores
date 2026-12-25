@@ -111,7 +111,7 @@ describe('a store outside India', () => {
 
   it('tells a store abroad how it takes payments without India’s methods', async () => {
     const abroad = await getTranslator('en', 'admin.core', germany)
-    expect(abroad('siteControls.region.payments')).toBe('Take payments with the methods below, such as SEPA transfer or PayPal.')
+    expect(abroad('siteControls.region.payments')).toBe('Take payments with the methods below, such as a bank transfer or PayPal.')
     expect((await getTranslator('en', 'admin.core', india))('siteControls.region.payments')).toContain('Razorpay')
   })
 

@@ -50,7 +50,7 @@
   },
   "siteControls": {
     "region": {
-      "payments": "Take payments with the methods below, such as SEPA transfer or PayPal."
+      "payments": "Take payments with the methods below, such as a bank transfer or PayPal."
     }
   }
 }
