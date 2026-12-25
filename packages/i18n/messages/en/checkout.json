@@ -842,7 +842,7 @@
     "qrAlt": "QR code to pay with {method}",
     "openLink": "Open payment link",
     "codeHint": "Scan it with your banking app: the amount is filled in.",
-    "pixCopy": "Pix copy and paste code",
+    "pixCopy": "PIX copy and paste code",
     "notes": {
       "paypal": "In PayPal, pay for goods and services, never with Friends and Family.",
       "noProtection": "A payment this way is not covered by a buyer protection of the payment service."
@@ -865,7 +865,7 @@
     "errors": {
       "reference": "Enter the transaction ID from your payment.",
       "referenceOrFile": "Enter the transaction ID or add a screenshot of the payment.",
-    "referenceFormat": "A transaction ID has 4 to 64 characters: letters, digits, spaces and # / . _ -",
+      "referenceFormat": "A transaction ID has 4 to 64 characters: letters A to Z, digits, spaces and # / . _ -",
       "notManual": "This order is not waiting for a payment by this method.",
       "unavailable": "This payment method is not available right now. Please choose another."
     },

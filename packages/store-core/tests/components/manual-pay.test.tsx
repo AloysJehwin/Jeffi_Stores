@@ -80,7 +80,7 @@ describe('ManualPayClient', () => {
     const text = '00020126330014br.gov.bcb.pix0111529982247255204000053039865406123.405802BR'
     fetchMock.mockResolvedValue(json(true, { ...view, method: pix, qr: { kind: 'pix', image: 'data:image/png;base64,iVBORw0KGgo=', hint: 'Scan it', copy: { label: 'Pix', text } } }))
     render(screenFor())
-    expect(await screen.findByText('Pix copy and paste code')).toBeTruthy()
+    expect(await screen.findByText('PIX copy and paste code')).toBeTruthy()
     expect(screen.getByText(`${text.slice(0, 24)}…`)).toBeTruthy()
   })
 

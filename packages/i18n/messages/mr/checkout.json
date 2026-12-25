@@ -834,6 +834,12 @@
     "orderRef": "पेमेंटमध्ये नोट जोडता येत असल्यास, त्यात {number} लिहा.",
     "qrAlt": "{method} ने पेमेंट करण्यासाठी QR कोड",
     "openLink": "पेमेंट लिंक उघडा",
+    "codeHint": "तुमच्या बँकिंग ॲपने हा स्कॅन करा: रक्कम आधीच भरलेली आहे.",
+    "pixCopy": "PIX कॉपी-पेस्ट कोड",
+    "notes": {
+      "paypal": "PayPal मध्ये वस्तू आणि सेवांसाठी पेमेंट निवडा, Friends and Family ने कधीही पैसे पाठवू नका.",
+      "noProtection": "या पद्धतीने केलेल्या पेमेंटला पेमेंट सेवेचे खरेदीदार संरक्षण लागू होत नाही."
+    },
     "unavailable": "हा पेमेंट पर्याय आता उपलब्ध नाही. कृपया स्टोअरशी संपर्क साधा.",
     "recordTitle": "तुमच्या पेमेंटबद्दल आम्हाला सांगा",
     "referenceLabel": "ट्रान्झॅक्शन ID",
@@ -852,6 +858,7 @@
     "errors": {
       "reference": "तुमच्या पेमेंटचा ट्रान्झॅक्शन ID टाका.",
       "referenceOrFile": "ट्रान्झॅक्शन ID टाका किंवा पेमेंटचा स्क्रीनशॉट जोडा.",
+      "referenceFormat": "ट्रान्झॅक्शन ID मध्ये 4 ते 64 अक्षरे असतात: A ते Z, अंक, स्पेस आणि # / . _ -",
       "notManual": "ही ऑर्डर या पर्यायाने पेमेंटची वाट पाहत नाही.",
       "unavailable": "हा पेमेंट पर्याय सध्या उपलब्ध नाही. कृपया दुसरा निवडा."
     },
@@ -865,7 +872,17 @@
       "interac": "Interac e-Transfer",
       "pix": "PIX",
       "mpesa": "M-Pesa",
-      "other": "इतर"
+      "other": "इतर",
+      "sepa": "SEPA बँक ट्रान्सफर",
+      "uk_bank": "UK बँक ट्रान्सफर",
+      "promptpay": "PromptPay",
+      "paynow": "PayNow",
+      "duitnow": "DuitNow",
+      "qrph": "QR Ph",
+      "spei": "SPEI",
+      "payid": "PayID",
+      "twint": "TWINT",
+      "swish": "Swish"
     },
     "fields": {
       "account": {
@@ -878,13 +895,24 @@
         "interac": "Interac e-Transfer ईमेल",
         "pix": "PIX की",
         "mpesa": "M-Pesa नंबर किंवा टिल नंबर",
-        "other": "पैसे घेणारे"
+        "other": "पैसे घेणारे",
+        "sepa": "IBAN",
+        "uk_bank": "खाते क्रमांक",
+        "promptpay": "PromptPay ID (मोबाइल नंबर किंवा ID नंबर)",
+        "paynow": "PayNow UEN किंवा मोबाइल नंबर",
+        "duitnow": "DuitNow ID",
+        "qrph": "खाते किंवा मोबाइल नंबर",
+        "spei": "CLABE",
+        "payid": "PayID",
+        "twint": "TWINT मोबाइल नंबर",
+        "swish": "Swish नंबर"
       },
       "holder": "खातेदार",
       "bankName": "बँक",
       "swift": "SWIFT / BIC",
       "routing": "राउटिंग नंबर / सॉर्ट कोड",
-      "bankAddress": "बँकेचा पत्ता"
+      "bankAddress": "बँकेचा पत्ता",
+      "sortCode": "सॉर्ट कोड"
     }
   },
   "reviewAmounts": {

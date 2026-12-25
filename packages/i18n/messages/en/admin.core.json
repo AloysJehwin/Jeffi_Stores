@@ -7960,7 +7960,7 @@
       "clabe": "This is not a valid CLABE. It has 18 digits, and the last one must match the others.",
       "bsb": "A BSB has 6 digits.",
       "aba": "This routing number does not add up. A US routing number has 9 digits, the last one a check digit.",
-      "pix": "This does not look like a Pix key: a CPF, a CNPJ, an email, a phone number starting with +55 or a random key.",
+      "pix": "This does not look like a PIX key: a CPF, a CNPJ, an email, a phone number starting with +55 or a random key.",
       "promptpay": "Enter a Thai mobile number, a 13-digit national ID or tax ID, or a 15-digit e-wallet ID.",
       "paynow": "Enter a Singapore mobile number or a UEN."
     },
