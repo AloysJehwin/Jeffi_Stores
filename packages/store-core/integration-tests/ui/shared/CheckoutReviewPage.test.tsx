@@ -179,6 +179,18 @@ describe('CheckoutReviewPage', () => {
     expect(await screen.findByText(/unable to accept orders right now/)).toBeInTheDocument()
   })
 
+  it('writes the GST of a Buy Now line with two decimals in an Indian store', async () => {
+    search = new URLSearchParams('intent=tok1')
+    const cartFetch = fetchMock.getMockImplementation()!
+    fetchMock.mockImplementation(async (url: string, init?: any) =>
+      url === '/api/checkout/intents/tok1'
+        ? ok({ mode: 'buyNow', productId: 'p1', qty: 1, buyMode: 'unit', price: 1000, productName: 'Cordless Drill', gstPercentage: 18 })
+        : cartFetch(url, init),
+    )
+    render(<CheckoutReviewPage />)
+    expect(await screen.findByText('incl. ₹152.54 GST @ 18%')).toBeInTheDocument()
+  })
+
   it('keeps the City, State PIN line and the all-taxes note in an Indian store', async () => {
     region = INDIA_REGION
     render(<CheckoutReviewPage />)

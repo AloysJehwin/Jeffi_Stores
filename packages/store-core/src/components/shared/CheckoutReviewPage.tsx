@@ -1447,7 +1447,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                           return (
                             <p className="text-[11px] text-foreground-muted mt-0.5">
                               {prices.rupees
-                                ? t('inclGst', { amount: prices.number(gst, { minimumFractionDigits: 3 }), rate: String(buyNowItem.gstPercentage) })
+                                ? t('inclGst', { amount: two(gst), rate: String(buyNowItem.gstPercentage) })
                                 : tamount('inclGst', { amount: prices.money(gst), rate: String(buyNowItem.gstPercentage) })}
                             </p>
                           )
