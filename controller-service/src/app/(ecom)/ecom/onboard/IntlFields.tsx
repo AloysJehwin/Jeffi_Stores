@@ -1,9 +1,10 @@
 'use client'
 
-import { useTranslations } from 'next-intl'
-import { countryInfo } from '@jeffi/i18n'
+import { useLocale, useTranslations } from 'next-intl'
+import { countryInfo, ltrText } from '@jeffi/i18n'
 import AdminSelect from '@/components/admin/AdminSelect'
 import { addressFormat, regionOf } from '@/lib/shared/address-formats'
+import { samplePhone } from '@/lib/shared/phone'
 import { postcodeIssue, type IntlAddress } from '@controller/lib/kyb/intl'
 import { errorCls, fieldInput, fieldLabel } from './ui'
 import { addressText, postcodeText, regionLabel, regionWord } from './kyb-intl'
@@ -90,6 +91,13 @@ export function IntlAddressFields({ id, country, value, onChange }: { id: string
       })}
     </div>
   )
+}
+
+/** Under a phone field: write the country code too, with a number of that country as the example. */
+export function PhoneHint({ country }: { country: string }) {
+  const t = useTranslations('controller.ecom')
+  const locale = useLocale()
+  return <>{t('onboard.intl.phoneHint', { example: ltrText(samplePhone(country), locale) })}</>
 }
 
 type Place = { city: string; state: string; pincode: string }

@@ -8,7 +8,7 @@ import { addressIssue, addressLineOf, isE164, normalizeTaxId, taxIdIssue, taxIdR
 import type { KybService } from '@controller/lib/kyb/requirements'
 import type { KybView } from '@controller/lib/kyb/view'
 import { noteCls } from '../../onboard/ui'
-import { IntlAddressFields, IntlPhoneInput } from '../../onboard/IntlFields'
+import { IntlAddressFields, IntlPhoneInput, PhoneHint } from '../../onboard/IntlFields'
 import { addressText, taxIdText } from '../../onboard/kyb-intl'
 import { putKyb } from './api'
 import DocCard from './DocCard'
@@ -164,7 +164,7 @@ export default function BusinessAbroad({ initial, today }: { initial: KybView; t
             hint={t('business.fields.tradeNameHint')}
             input={{ maxLength: 200 }}
           />
-          <Field id="kyb-mobile" label={t('business.fields.mobile')} optional error={errs.mobile} hint={t('onboard.intl.phoneHint')}>
+          <Field id="kyb-mobile" label={t('business.fields.mobile')} optional error={errs.mobile} hint={<PhoneHint country={country} />}>
             <IntlPhoneInput id="kyb-mobile" country={country} value={person.mobile} onChange={v => set({ mobile: v })} />
           </Field>
         </div>

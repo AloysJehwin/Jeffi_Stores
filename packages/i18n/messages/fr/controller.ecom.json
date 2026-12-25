@@ -3491,7 +3491,7 @@
         "confirmTitle": "Vous confirmez chaque paiement",
         "confirmBody": "Lorsque le paiement d’un client arrive, marquez-le comme reçu dans l’administration de votre boutique et la commande passe à l’étape suivante."
       },
-      "phoneHint": "Avec l’indicatif du pays, par exemple +44 20 7946 0000.",
+      "phoneHint": "Avec l’indicatif du pays, par exemple {example}.",
       "mobileHint": "Avec l’indicatif du pays. Utilisé pour les notifications du compte.",
       "warehouse": {
         "carrierNote": "En dehors de l’Inde, vous expédiez avec votre propre transporteur et ajoutez le numéro de suivi à chaque commande."

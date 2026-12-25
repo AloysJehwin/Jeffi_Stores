@@ -16,7 +16,7 @@ describe('ContactFields', () => {
     expect(onChange).toHaveBeenCalledWith({ ...value, zipCode: '10115' })
     fireEvent.focus(screen.getByLabelText('Phone'))
     expect(onChange).toHaveBeenCalledWith({ ...value, phoneNumber: '+49' })
-    expect(screen.getByText('With the country code, like +44 20 7946 0000.')).toBeInTheDocument()
+    expect(screen.getByText('With the country code, like +49 1512 3456789.')).toBeInTheDocument()
   })
 
   it('asks an American contact for the state and ZIP code', () => {

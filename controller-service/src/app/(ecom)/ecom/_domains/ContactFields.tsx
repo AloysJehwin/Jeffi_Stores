@@ -6,7 +6,7 @@ import { COUNTRIES } from '@jeffi/i18n'
 import AdminSelect from '@/components/admin/AdminSelect'
 import { addressFormat, regionOf } from '@/lib/shared/address-formats'
 import { fieldInput, fieldLabel } from '../onboard/ui'
-import { IntlPhoneInput } from '../onboard/IntlFields'
+import { IntlPhoneInput, PhoneHint } from '../onboard/IntlFields'
 import { postcodeText, regionLabel, regionWord } from '../onboard/kyb-intl'
 import type { DomainContact } from './types'
 
@@ -63,7 +63,7 @@ export default function ContactFields({ value, onChange, abroad = false }: { val
               {t('domains.contact.phone')}
             </label>
             <IntlPhoneInput id={`${uid}-phoneNumber`} country={value.countryCode} value={value.phoneNumber} onChange={v => set({ phoneNumber: v })} />
-            <p className="mt-1 text-xs text-foreground-muted">{t('onboard.intl.phoneHint')}</p>
+            <p className="mt-1 text-xs text-foreground-muted"><PhoneHint country={value.countryCode} /></p>
           </div>
         ) : (
           field('phoneNumber', t('domains.contact.phone'), { placeholder: '+91.9876543210', type: 'tel' })

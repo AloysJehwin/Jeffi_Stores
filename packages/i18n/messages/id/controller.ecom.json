@@ -3491,7 +3491,7 @@
         "confirmTitle": "Anda mengonfirmasi setiap pembayaran",
         "confirmBody": "Saat pembayaran pelanggan masuk, tandai sebagai diterima di admin toko Anda, lalu pesanan akan diproses lebih lanjut."
       },
-      "phoneHint": "Dengan kode negara, misalnya +44 20 7946 0000.",
+      "phoneHint": "Dengan kode negara, misalnya {example}.",
       "mobileHint": "Dengan kode negara. Digunakan untuk notifikasi akun.",
       "warehouse": {
         "carrierNote": "Di luar India, Anda mengirim dengan kurir Anda sendiri dan menambahkan nomor resi ke setiap pesanan."

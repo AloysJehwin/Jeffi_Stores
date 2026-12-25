@@ -3491,7 +3491,7 @@
         "confirmTitle": "You confirm each payment",
         "confirmBody": "When a customer’s payment arrives, mark it received in your store’s admin and the order moves on."
       },
-      "phoneHint": "With the country code, like +44 20 7946 0000.",
+      "phoneHint": "With the country code, like {example}.",
       "mobileHint": "With the country code. Used for account notifications.",
       "warehouse": {
         "carrierNote": "Outside India you ship with your own carrier and add the tracking number to each order."

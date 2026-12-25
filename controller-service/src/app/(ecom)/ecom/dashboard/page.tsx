@@ -131,7 +131,8 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
         live={live}
         badges={
           <>
-            <StatusPill status={tenant.status} map={statusMap} />
+            {/* The pill's tint is see-through: on the burgundy band it needs its own ground to be readable. */}
+            <span className="inline-flex max-w-full rounded bg-[var(--org-frame)]"><StatusPill status={tenant.status} map={statusMap} /></span>
             {isStore && isLive && <SiteReachabilityBadge url={storeUrl} />}
           </>
         }

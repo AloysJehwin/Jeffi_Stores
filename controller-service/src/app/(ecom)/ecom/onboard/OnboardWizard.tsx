@@ -30,7 +30,7 @@ import StoreStep, { type DomainPick } from './StoreStep'
 import { BusinessStep, GstStep } from './BusinessSteps'
 import IntlBusinessStep from './IntlBusinessStep'
 import PayoutsStep from './PayoutsStep'
-import { IntlAddressFields, IntlPhoneInput } from './IntlFields'
+import { IntlAddressFields, IntlPhoneInput, PhoneHint } from './IntlFields'
 import { EMPTY_ADDRESS, INTL_DOC_ORDER, intlBusinessIssue, intlKybPayload, intlPickupDone, prefillIntl, withPickupAddress } from './kyb-intl'
 import KybDocField from './KybDocField'
 import { categoryLabel, complianceText, uploadKyc } from './CompliancePanel'
@@ -1115,7 +1115,7 @@ export default function OnboardWizard({
                   <div>
                     <label htmlFor="wh-seller-phone" className={lbl}>{t('onboard.wizard.warehouse.sellerPhone')}</label>
                     <IntlPhoneInput id="wh-seller-phone" country={country} value={wh.sellerPhone} onChange={v => setWh({ ...wh, sellerPhone: v })} />
-                    <p className="mt-1 text-xs text-foreground-muted">{t('onboard.intl.phoneHint')}</p>
+                    <p className="mt-1 text-xs text-foreground-muted"><PhoneHint country={country} /></p>
                   </div>
                 </div>
                 <IntlAddressFields id="wh-addr" country={country} value={wh.address ?? EMPTY_ADDRESS} onChange={a => setWh(withPickupAddress(wh, country, a))} />

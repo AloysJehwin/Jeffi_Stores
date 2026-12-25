@@ -14,7 +14,7 @@ import CompliancePanel, { categoryLabel } from './CompliancePanel'
 import { PopCheck } from './fx'
 import { Rise, errorCls, fieldInput, fieldLabel, fieldRow, ghostBtn } from './ui'
 import { ABOUT_MAX, TAGLINE_MAX, takesWhatsapp, type StoreContact, type StoreDetails } from './store-details'
-import { IntlPhoneInput, IntlPlaceFields } from './IntlFields'
+import { IntlPhoneInput, IntlPlaceFields, PhoneHint } from './IntlFields'
 import { isE164 } from '@controller/lib/kyb/intl'
 import { SELLING_CATEGORIES, type ComplianceState } from '@controller/lib/catalog/compliance'
 import { STORE_SOCIAL_LABELS, STORE_SOCIAL_NETWORKS, socialUrl, type StoreSocialNetwork } from '@/lib/catalog/store-socials'
@@ -262,7 +262,7 @@ export default function StoreStep({
                 {region ? (
                   <>
                     <IntlPhoneInput id="store-phone" country={region.country} value={c.phone} onChange={v => setContact({ phone: v })} />
-                    <p className="mt-1 text-xs text-foreground-muted">{t('onboard.intl.phoneHint')}</p>
+                    <p className="mt-1 text-xs text-foreground-muted"><PhoneHint country={region.country} /></p>
                   </>
                 ) : (
                   <PhoneInput id="store-phone" value={c.phone} onChange={v => setContact({ phone: v })} inputClassName={`${inp} min-w-0 flex-1`} />

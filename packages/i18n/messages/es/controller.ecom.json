@@ -3491,7 +3491,7 @@
         "confirmTitle": "Tú confirmas cada pago",
         "confirmBody": "Cuando llegue el pago de un cliente, márcalo como recibido en el panel de administración de tu tienda y el pedido avanzará."
       },
-      "phoneHint": "Con el código de país, por ejemplo +44 20 7946 0000.",
+      "phoneHint": "Con el código de país, por ejemplo {example}.",
       "mobileHint": "Con el código de país. Se usa para las notificaciones de la cuenta.",
       "warehouse": {
         "carrierNote": "Fuera de India, envías con tu propio transportista y añades el número de seguimiento a cada pedido."
