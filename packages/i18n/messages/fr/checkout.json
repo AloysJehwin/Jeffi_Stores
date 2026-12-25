@@ -953,5 +953,23 @@
     "deliversHere": "Nous livrons à cette adresse.",
     "dutyTitle": "Droits d'importation et taxes",
     "dutyBody": "Cette commande est expédiée à l'international. Les droits, taxes et frais de douane ne sont pas inclus dans ce total et pourront vous être demandés à la livraison."
+  },
+  "paypal": {
+    "title": "PayPal",
+    "hint": "Payez sur la page de PayPal avec votre compte PayPal ou une carte.",
+    "errors": {
+      "unauthorized": "Connectez-vous pour payer avec PayPal.",
+      "invalid_draft": "Cette validation de la commande a expiré. Revenez en arrière et réessayez.",
+      "forbidden": "Cette validation de la commande appartient à un autre compte.",
+      "cart_empty": "Votre panier est vide.",
+      "cart_changed": "Votre panier a été modifié. Vérifiez-le et réessayez.",
+      "cart_limit": "Votre panier dépasse la limite de la boutique.",
+      "stock": "Un article de votre panier est en rupture de stock.",
+      "zero_total": "Il n'y a rien à payer.",
+      "not_whole": "PayPal n'accepte cette devise que pour des montants entiers, et ce total n'en est pas un. Choisissez un autre moyen de paiement.",
+      "currency": "PayPal n'accepte pas la devise de cette boutique. Choisissez un autre moyen de paiement.",
+      "unavailable": "PayPal est injoignable pour le moment. Réessayez ou choisissez un autre moyen de paiement.",
+      "declined": "PayPal a refusé le paiement. Votre panier est toujours là : réessayez ou choisissez un autre moyen de paiement."
+    }
   }
 }

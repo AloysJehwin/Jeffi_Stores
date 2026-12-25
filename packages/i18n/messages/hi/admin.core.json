@@ -47,7 +47,16 @@
       "metaRejected": "Meta ने यह ऐप स्वीकार नहीं किया: {reason}",
       "unknownAppType": "ऐप का अनजान प्रकार",
       "pasteClientSecret": "क्लाइंट सीक्रेट पेस्ट करें",
-      "pasteAppId": "Seller Central › Develop apps से ऐप ID (amzn1.sp.solution…) पेस्ट करें"
+      "pasteAppId": "Seller Central › Develop apps से ऐप ID (amzn1.sp.solution…) पेस्ट करें",
+      "paypal": {
+        "ownerOnly": "PayPal अकाउंट सिर्फ़ मालिक ही बदल सकते हैं।",
+        "notConnected": "कोई PayPal अकाउंट कनेक्ट नहीं है।",
+        "testOk": "PayPal ने की स्वीकार कर लीं।",
+        "keysRefused": "PayPal ने की स्वीकार नहीं कीं: {reason}",
+        "secretRequired": "PayPal ऐप का सीक्रेट पेस्ट करें।",
+        "webhookFailed": "PayPal ने की स्वीकार कर लीं, लेकिन वेबहुक रजिस्टर नहीं किया: {reason}",
+        "wrongMode": "ये की दूसरे PayPal मोड के लिए सेव की गई थीं। कार्ड पर दिख रहे मोड की की सेव करें।"
+      }
     },
     "media": {
       "invalidBody": "रिक्वेस्ट का डेटा अमान्य है",
@@ -4236,6 +4245,36 @@
         "igIdHint": "खाली होने पर पेज से ली जाती है।",
         "saveAndVerify": "सहेजें और सत्यापित करें"
       }
+    },
+    "paypal": {
+      "title": "PayPal",
+      "subtitle": "खरीदार PayPal के पेज पर भुगतान करते हैं; पैसा आपके अपने PayPal अकाउंट में जाता है।",
+      "sandbox": "सैंडबॉक्स",
+      "connected": "कनेक्ट है",
+      "notConnected": "कनेक्ट नहीं है",
+      "currencyUnsupported": "PayPal आपके स्टोर की मुद्रा {currency} नहीं लेता, इसलिए चेकआउट में यह नहीं दिखता।",
+      "clientId": "क्लाइंट ID",
+      "wrongMode": "ये की मौजूदा PayPal मोड से मेल नहीं खातीं, इसलिए चेकआउट में PayPal नहीं दिखता।",
+      "webhookMissing": "वेबहुक रजिस्टर नहीं है: की फिर से सेव करें।",
+      "howTo": "PayPal के डेवलपर डैशबोर्ड में अपने बिज़नेस अकाउंट के लिए REST ऐप बनाएँ और उसकी क्लाइंट ID और सीक्रेट कॉपी करें। सेव करने पर वेबहुक अपने आप रजिस्टर हो जाता है।",
+      "webhookTitle": "PayPal इस पते पर भुगतान की सूचना भेजता है:",
+      "clientIdLabel": "क्लाइंट ID",
+      "clientIdHintSandbox": "सैंडबॉक्स ऐप से। लाइव की स्वीकार नहीं होतीं।",
+      "clientIdHintLive": "लाइव ऐप से। सैंडबॉक्स की स्वीकार नहीं होतीं।",
+      "secretLabel": "सीक्रेट",
+      "secretHint": "PayPal में क्लाइंट ID के नीचे दिखता है।",
+      "secretKeep": "उसी ऐप का सेव किया हुआ सीक्रेट रखने के लिए खाली छोड़ें।",
+      "ownerOnly": "PayPal सिर्फ़ स्टोर के मालिक ही कनेक्ट कर सकते हैं।",
+      "save": "सेव करें",
+      "saved": "PayPal कनेक्ट हो गया।",
+      "saveFailed": "सेव नहीं हो सका। फिर से कोशिश करें।",
+      "test": "कनेक्शन जाँचें",
+      "testFailed": "जाँच सफल नहीं हुई।",
+      "replace": "की बदलें",
+      "disconnect": "डिस्कनेक्ट करें",
+      "disconnectConfirm": "PayPal डिस्कनेक्ट करें? चेकआउट में यह तुरंत बंद हो जाएगा और मैन्युअल PayPal तरीका फिर से दिखेगा।",
+      "disconnected": "PayPal डिस्कनेक्ट हो गया।",
+      "manualHidden": "आपका PayPal अकाउंट कनेक्ट रहने तक चेकआउट में छिपा है"
     }
   },
   "controls": {

@@ -47,7 +47,16 @@
       "metaRejected": "Meta એ આ ઍપ સ્વીકારી નહીં: {reason}",
       "unknownAppType": "અજાણ્યો ઍપ પ્રકાર",
       "pasteClientSecret": "ક્લાયન્ટ સિક્રેટ પેસ્ટ કરો",
-      "pasteAppId": "Seller Central › Develop apps માંથી ઍપ ID (amzn1.sp.solution…) પેસ્ટ કરો"
+      "pasteAppId": "Seller Central › Develop apps માંથી ઍપ ID (amzn1.sp.solution…) પેસ્ટ કરો",
+      "paypal": {
+        "ownerOnly": "PayPal ખાતું ફક્ત માલિક જ બદલી શકે છે.",
+        "notConnected": "કોઈ PayPal ખાતું કનેક્ટ નથી.",
+        "testOk": "PayPal એ કી સ્વીકારી.",
+        "keysRefused": "PayPal એ કી નકારી: {reason}",
+        "secretRequired": "PayPal ઍપનું સિક્રેટ પેસ્ટ કરો.",
+        "webhookFailed": "PayPal એ કી સ્વીકારી, પણ વેબહૂક નોંધ્યું નહીં: {reason}",
+        "wrongMode": "આ કી બીજા PayPal મોડ માટે સેવ કરી હતી. કાર્ડ પર દેખાતા મોડની કી સેવ કરો."
+      }
     },
     "media": {
       "invalidBody": "અમાન્ય વિનંતી ડેટા",
@@ -4236,6 +4245,36 @@
         "igIdHint": "ખાલી રાખશો તો Page પરથી લેવાશે.",
         "saveAndVerify": "સાચવો અને ચકાસો"
       }
+    },
+    "paypal": {
+      "title": "PayPal",
+      "subtitle": "ખરીદદારો PayPal ના પેજ પર ચૂકવે છે; પૈસા તમારા પોતાના PayPal ખાતામાં જાય છે.",
+      "sandbox": "સેન્ડબૉક્સ",
+      "connected": "કનેક્ટ છે",
+      "notConnected": "કનેક્ટ નથી",
+      "currencyUnsupported": "PayPal તમારા સ્ટોરનું ચલણ {currency} લેતું નથી, તેથી ચેકઆઉટમાં તે દેખાતું નથી.",
+      "clientId": "ક્લાયન્ટ ID",
+      "wrongMode": "આ કી હાલના PayPal મોડ સાથે મેળ ખાતી નથી, તેથી ચેકઆઉટમાં PayPal દેખાતું નથી.",
+      "webhookMissing": "વેબહૂક નોંધાયેલું નથી: કી ફરીથી સેવ કરો.",
+      "howTo": "PayPal ના ડેવલપર ડૅશબોર્ડમાં તમારા બિઝનેસ ખાતા માટે REST ઍપ બનાવો અને તેની ક્લાયન્ટ ID અને સિક્રેટ કૉપિ કરો. સેવ કરવાથી વેબહૂક આપમેળે નોંધાઈ જાય છે.",
+      "webhookTitle": "PayPal આ સરનામે ચુકવણીની જાણ કરે છે:",
+      "clientIdLabel": "ક્લાયન્ટ ID",
+      "clientIdHintSandbox": "સેન્ડબૉક્સ ઍપમાંથી. લાઇવ કી સ્વીકારાતી નથી.",
+      "clientIdHintLive": "લાઇવ ઍપમાંથી. સેન્ડબૉક્સ કી સ્વીકારાતી નથી.",
+      "secretLabel": "સિક્રેટ",
+      "secretHint": "PayPal માં ક્લાયન્ટ ID ની નીચે દેખાય છે.",
+      "secretKeep": "એ જ ઍપનું સેવ કરેલું સિક્રેટ રાખવા ખાલી છોડો.",
+      "ownerOnly": "PayPal ફક્ત સ્ટોરના માલિક જ કનેક્ટ કરી શકે છે.",
+      "save": "સેવ કરો",
+      "saved": "PayPal કનેક્ટ થયું.",
+      "saveFailed": "સેવ ન થઈ શક્યું. ફરી પ્રયાસ કરો.",
+      "test": "કનેક્શન ચકાસો",
+      "testFailed": "ચકાસણી નિષ્ફળ ગઈ.",
+      "replace": "કી બદલો",
+      "disconnect": "ડિસ્કનેક્ટ કરો",
+      "disconnectConfirm": "PayPal ડિસ્કનેક્ટ કરવું છે? ચેકઆઉટમાં તે તરત બંધ થશે અને મેન્યુઅલ PayPal રીત ફરીથી દેખાશે.",
+      "disconnected": "PayPal ડિસ્કનેક્ટ થયું.",
+      "manualHidden": "તમારું PayPal ખાતું કનેક્ટ હોય ત્યાં સુધી ચેકઆઉટમાં છુપાયેલું"
     }
   },
   "controls": {

@@ -47,7 +47,16 @@
       "metaRejected": "Meta ఈ యాప్‌ను అంగీకరించలేదు: {reason}",
       "unknownAppType": "తెలియని యాప్ రకం",
       "pasteClientSecret": "క్లయింట్ సీక్రెట్‌ను పేస్ట్ చేయండి",
-      "pasteAppId": "Seller Central › Develop apps నుండి యాప్ ID (amzn1.sp.solution…) ని పేస్ట్ చేయండి"
+      "pasteAppId": "Seller Central › Develop apps నుండి యాప్ ID (amzn1.sp.solution…) ని పేస్ట్ చేయండి",
+      "paypal": {
+        "ownerOnly": "PayPal ఖాతాను యజమాని మాత్రమే మార్చగలరు.",
+        "notConnected": "PayPal ఖాతా ఏదీ కనెక్ట్ కాలేదు.",
+        "testOk": "PayPal కీలను అంగీకరించింది.",
+        "keysRefused": "PayPal కీలను తిరస్కరించింది: {reason}",
+        "secretRequired": "PayPal యాప్ సీక్రెట్‌ను పేస్ట్ చేయండి.",
+        "webhookFailed": "PayPal కీలను అంగీకరించింది, కానీ వెబ్‌హుక్‌ను నమోదు చేయలేదు: {reason}",
+        "wrongMode": "ఈ కీలు మరో PayPal మోడ్ కోసం సేవ్ చేసినవి. కార్డ్‌పై కనిపించే మోడ్ కీలను సేవ్ చేయండి."
+      }
     },
     "media": {
       "invalidBody": "చెల్లని బాడీ",
@@ -4236,6 +4245,36 @@
         "igIdHint": "ఖాళీగా ఉంటే పేజీ నుంచి తీసుకుంటాం.",
         "saveAndVerify": "సేవ్ చేసి వెరిఫై చేయండి"
       }
+    },
+    "paypal": {
+      "title": "PayPal",
+      "subtitle": "కొనుగోలుదారులు PayPal పేజీలో చెల్లిస్తారు; డబ్బు మీ సొంత PayPal ఖాతాకు వెళుతుంది.",
+      "sandbox": "శాండ్‌బాక్స్",
+      "connected": "కనెక్ట్ అయింది",
+      "notConnected": "కనెక్ట్ కాలేదు",
+      "currencyUnsupported": "మీ స్టోర్ కరెన్సీ {currency}ను PayPal తీసుకోదు, కాబట్టి చెక్అవుట్‌లో అది కనిపించదు.",
+      "clientId": "Client ID",
+      "wrongMode": "ఈ కీలు ప్రస్తుత PayPal మోడ్‌కు సరిపోలడం లేదు, కాబట్టి చెక్అవుట్‌లో PayPal కనిపించదు.",
+      "webhookMissing": "వెబ్‌హుక్ నమోదు కాలేదు: కీలను మళ్లీ సేవ్ చేయండి.",
+      "howTo": "PayPal డెవలపర్ డాష్‌బోర్డ్‌లో మీ వ్యాపార ఖాతా కోసం REST యాప్‌ను సృష్టించి, దాని Client ID, సీక్రెట్‌ను కాపీ చేయండి. సేవ్ చేయగానే వెబ్‌హుక్ దానంతట అదే నమోదవుతుంది.",
+      "webhookTitle": "PayPal ఈ చిరునామాకు చెల్లింపుల సమాచారం పంపుతుంది:",
+      "clientIdLabel": "Client ID",
+      "clientIdHintSandbox": "శాండ్‌బాక్స్ యాప్ నుంచి. లైవ్ కీలు అంగీకరించబడవు.",
+      "clientIdHintLive": "లైవ్ యాప్ నుంచి. శాండ్‌బాక్స్ కీలు అంగీకరించబడవు.",
+      "secretLabel": "సీక్రెట్",
+      "secretHint": "PayPalలో Client ID కింద కనిపిస్తుంది.",
+      "secretKeep": "అదే యాప్ సేవ్ చేసిన సీక్రెట్‌ను ఉంచడానికి ఖాళీగా వదిలేయండి.",
+      "ownerOnly": "స్టోర్ యజమాని మాత్రమే PayPalను కనెక్ట్ చేయగలరు.",
+      "save": "సేవ్ చేయండి",
+      "saved": "PayPal కనెక్ట్ అయింది.",
+      "saveFailed": "సేవ్ చేయలేకపోయాం. మళ్లీ ప్రయత్నించండి.",
+      "test": "కనెక్షన్ పరీక్షించండి",
+      "testFailed": "పరీక్ష విఫలమైంది.",
+      "replace": "కీలు మార్చండి",
+      "disconnect": "డిస్‌కనెక్ట్ చేయండి",
+      "disconnectConfirm": "PayPalను డిస్‌కనెక్ట్ చేయాలా? చెక్అవుట్‌లో అది వెంటనే ఆగిపోతుంది, మాన్యువల్ PayPal పద్ధతి మళ్లీ కనిపిస్తుంది.",
+      "disconnected": "PayPal డిస్‌కనెక్ట్ అయింది.",
+      "manualHidden": "మీ PayPal ఖాతా కనెక్ట్ అయి ఉన్నంత వరకు చెక్అవుట్‌లో దాచబడి ఉంటుంది"
     }
   },
   "controls": {

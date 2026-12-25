@@ -953,5 +953,23 @@
     "deliversHere": "Hacemos entregas a esta dirección.",
     "dutyTitle": "Aranceles e impuestos de importación",
     "dutyBody": "Este pedido cruza una frontera. Los aranceles, impuestos y tasas de aduana no están incluidos en este total y es posible que se te cobren en la entrega."
+  },
+  "paypal": {
+    "title": "PayPal",
+    "hint": "Paga en la página de PayPal con tu cuenta de PayPal o con una tarjeta.",
+    "errors": {
+      "unauthorized": "Inicia sesión para pagar con PayPal.",
+      "invalid_draft": "Este proceso de finalizar compra ha caducado. Vuelve e inténtalo de nuevo.",
+      "forbidden": "Este proceso de finalizar compra pertenece a otra cuenta.",
+      "cart_empty": "Tu carrito está vacío.",
+      "cart_changed": "Tu carrito ha cambiado. Revísalo e inténtalo de nuevo.",
+      "cart_limit": "Tu carrito supera el límite de la tienda.",
+      "stock": "Hay un artículo agotado en tu carrito.",
+      "zero_total": "No hay nada que pagar.",
+      "not_whole": "PayPal solo acepta importes enteros en esta moneda, y este total no lo es. Elige otra forma de pago.",
+      "currency": "PayPal no acepta la moneda de esta tienda. Elige otra forma de pago.",
+      "unavailable": "No es posible conectar con PayPal en este momento. Inténtalo de nuevo o elige otra forma de pago.",
+      "declined": "PayPal ha rechazado el pago. Tu carrito sigue aquí: inténtalo de nuevo o elige otra forma de pago."
+    }
   }
 }

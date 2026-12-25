@@ -953,5 +953,23 @@
     "deliversHere": "Fazemos entregas para este endereço.",
     "dutyTitle": "Tarifas de importação e impostos",
     "dutyBody": "Este pedido é internacional. Tarifas, impostos e taxas alfandegárias não estão incluídos neste total e poderão ser cobrados de você na entrega."
+  },
+  "paypal": {
+    "title": "PayPal",
+    "hint": "Pague na página do PayPal com sua conta PayPal ou um cartão.",
+    "errors": {
+      "unauthorized": "Entre para pagar com PayPal.",
+      "invalid_draft": "Esta finalização de compra expirou. Volte e tente novamente.",
+      "forbidden": "Esta finalização de compra pertence a outra conta.",
+      "cart_empty": "Seu carrinho está vazio.",
+      "cart_changed": "Seu carrinho foi alterado. Confira e tente novamente.",
+      "cart_limit": "Seu carrinho ultrapassa o limite da loja.",
+      "stock": "Um item do seu carrinho está esgotado.",
+      "zero_total": "Não há nada a pagar.",
+      "not_whole": "O PayPal aceita esta moeda apenas em valores inteiros, e este total não é inteiro. Escolha outra forma de pagamento.",
+      "currency": "O PayPal não aceita a moeda desta loja. Escolha outra forma de pagamento.",
+      "unavailable": "Não foi possível acessar o PayPal no momento. Tente novamente ou escolha outra forma de pagamento.",
+      "declined": "O PayPal recusou o pagamento. Seu carrinho continua salvo: tente novamente ou escolha outra forma de pagamento."
+    }
   }
 }

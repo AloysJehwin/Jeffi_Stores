@@ -953,5 +953,23 @@
     "deliversHere": "Kami melakukan pengantaran ke alamat ini.",
     "dutyTitle": "Bea masuk dan pajak impor",
     "dutyBody": "Pesanan ini melewati batas negara. Bea masuk, pajak, dan biaya kepabeanan tidak termasuk dalam total ini dan mungkin akan ditagihkan kepada Anda saat pengantaran."
+  },
+  "paypal": {
+    "title": "PayPal",
+    "hint": "Bayar di halaman PayPal dengan akun PayPal Anda atau kartu.",
+    "errors": {
+      "unauthorized": "Masuk untuk membayar dengan PayPal.",
+      "invalid_draft": "Checkout ini telah kedaluwarsa. Kembali dan coba lagi.",
+      "forbidden": "Checkout ini milik akun lain.",
+      "cart_empty": "Keranjang Anda kosong.",
+      "cart_changed": "Keranjang Anda telah berubah. Periksa keranjang Anda dan coba lagi.",
+      "cart_limit": "Keranjang Anda melebihi batas toko.",
+      "stock": "Ada barang di keranjang Anda yang stoknya habis.",
+      "zero_total": "Tidak ada yang perlu dibayar.",
+      "not_whole": "PayPal hanya menerima mata uang ini dalam jumlah bulat, sedangkan total ini bukan jumlah bulat. Pilih metode pembayaran lain.",
+      "currency": "PayPal tidak menerima mata uang toko ini. Pilih metode pembayaran lain.",
+      "unavailable": "PayPal tidak dapat dihubungi saat ini. Coba lagi atau pilih metode pembayaran lain.",
+      "declined": "PayPal menolak pembayaran. Keranjang Anda masih tersimpan: coba lagi atau pilih metode pembayaran lain."
+    }
   }
 }

@@ -953,5 +953,23 @@
     "deliversHere": "Wir liefern an diese Adresse.",
     "dutyTitle": "Einfuhrzölle und Steuern",
     "dutyBody": "Diese Bestellung wird ins Ausland versandt. Zölle, Steuern und Zollgebühren sind in dieser Gesamtsumme nicht enthalten und können bei der Lieferung von Ihnen erhoben werden."
+  },
+  "paypal": {
+    "title": "PayPal",
+    "hint": "Bezahlen Sie auf der Seite von PayPal mit Ihrem PayPal-Konto oder einer Karte.",
+    "errors": {
+      "unauthorized": "Melden Sie sich an, um mit PayPal zu bezahlen.",
+      "invalid_draft": "Diese Kasse ist abgelaufen. Gehen Sie zurück und versuchen Sie es erneut.",
+      "forbidden": "Diese Kasse gehört zu einem anderen Kundenkonto.",
+      "cart_empty": "Ihr Warenkorb ist leer.",
+      "cart_changed": "Ihr Warenkorb hat sich geändert. Bitte prüfen Sie ihn und versuchen Sie es erneut.",
+      "cart_limit": "Ihr Warenkorb überschreitet das Limit des Shops.",
+      "stock": "Ein Artikel in Ihrem Warenkorb ist ausverkauft.",
+      "zero_total": "Es ist nichts zu bezahlen.",
+      "not_whole": "PayPal akzeptiert diese Währung nur in ganzen Beträgen, und diese Gesamtsumme ist kein ganzer Betrag. Bitte wählen Sie eine andere Zahlungsart.",
+      "currency": "PayPal akzeptiert die Währung dieses Shops nicht. Bitte wählen Sie eine andere Zahlungsart.",
+      "unavailable": "PayPal ist derzeit nicht erreichbar. Versuchen Sie es erneut oder wählen Sie eine andere Zahlungsart.",
+      "declined": "PayPal hat die Zahlung abgelehnt. Ihr Warenkorb ist noch vorhanden: Versuchen Sie es erneut oder wählen Sie eine andere Zahlungsart."
+    }
   }
 }

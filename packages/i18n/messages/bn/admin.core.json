@@ -47,7 +47,16 @@
       "metaRejected": "Meta এই অ্যাপটি গ্রহণ করেনি: {reason}",
       "unknownAppType": "অজানা অ্যাপের ধরন",
       "pasteClientSecret": "ক্লায়েন্ট সিক্রেট পেস্ট করুন",
-      "pasteAppId": "Seller Central › Develop apps থেকে অ্যাপ id (amzn1.sp.solution…) পেস্ট করুন"
+      "pasteAppId": "Seller Central › Develop apps থেকে অ্যাপ id (amzn1.sp.solution…) পেস্ট করুন",
+      "paypal": {
+        "ownerOnly": "শুধু মালিকই PayPal অ্যাকাউন্ট বদলাতে পারেন।",
+        "notConnected": "কোনো PayPal অ্যাকাউন্ট কানেক্টেড নেই।",
+        "testOk": "PayPal কীগুলো গ্রহণ করেছে।",
+        "keysRefused": "PayPal কীগুলো গ্রহণ করেনি: {reason}",
+        "secretRequired": "PayPal অ্যাপের সিক্রেট পেস্ট করুন।",
+        "webhookFailed": "PayPal কীগুলো গ্রহণ করেছে, কিন্তু ওয়েবহুক নিবন্ধন করেনি: {reason}",
+        "wrongMode": "এই কীগুলো অন্য PayPal মোডের জন্য সেভ করা হয়েছিল। কার্ডে দেখানো মোডের কী সেভ করুন।"
+      }
     },
     "media": {
       "invalidBody": "অনুরোধের ডেটা সঠিক নয়",
@@ -4236,6 +4245,36 @@
         "igIdHint": "খালি রাখলে Page থেকে নেওয়া হবে।",
         "saveAndVerify": "সেভ করে যাচাই করুন"
       }
+    },
+    "paypal": {
+      "title": "PayPal",
+      "subtitle": "ক্রেতারা PayPal-এর পেজে পেমেন্ট করেন; টাকা আপনার নিজের PayPal অ্যাকাউন্টে যায়।",
+      "sandbox": "স্যান্ডবক্স",
+      "connected": "কানেক্টেড",
+      "notConnected": "কানেক্টেড নয়",
+      "currencyUnsupported": "PayPal আপনার স্টোরের মুদ্রা {currency} নেয় না, তাই চেকআউটে এটি দেখানো হয় না।",
+      "clientId": "ক্লায়েন্ট ID",
+      "wrongMode": "এই কীগুলো বর্তমান PayPal মোডের সঙ্গে মেলে না, তাই চেকআউটে PayPal দেখানো হয় না।",
+      "webhookMissing": "ওয়েবহুক নিবন্ধিত নয়: কীগুলো আবার সেভ করুন।",
+      "howTo": "PayPal-এর ডেভেলপার ড্যাশবোর্ডে আপনার ব্যবসার অ্যাকাউন্টের জন্য একটি REST অ্যাপ তৈরি করুন এবং তার ক্লায়েন্ট ID ও সিক্রেট কপি করুন। সেভ করলে ওয়েবহুক নিজে থেকেই নিবন্ধিত হয়।",
+      "webhookTitle": "PayPal এই ঠিকানায় পেমেন্টের খবর পাঠায়:",
+      "clientIdLabel": "ক্লায়েন্ট ID",
+      "clientIdHintSandbox": "স্যান্ডবক্স অ্যাপ থেকে। লাইভ কী গ্রহণ করা হয় না।",
+      "clientIdHintLive": "লাইভ অ্যাপ থেকে। স্যান্ডবক্স কী গ্রহণ করা হয় না।",
+      "secretLabel": "সিক্রেট",
+      "secretHint": "PayPal-এ ক্লায়েন্ট ID-র নিচে দেখা যায়।",
+      "secretKeep": "একই অ্যাপের সেভ করা সিক্রেট রাখতে খালি রাখুন।",
+      "ownerOnly": "শুধু স্টোরের মালিকই PayPal কানেক্ট করতে পারেন।",
+      "save": "সেভ করুন",
+      "saved": "PayPal কানেক্ট হয়েছে।",
+      "saveFailed": "সেভ করা যায়নি। আবার চেষ্টা করুন।",
+      "test": "সংযোগ পরীক্ষা করুন",
+      "testFailed": "পরীক্ষা সফল হয়নি।",
+      "replace": "কী বদলান",
+      "disconnect": "ডিসকানেক্ট করুন",
+      "disconnectConfirm": "PayPal ডিসকানেক্ট করবেন? চেকআউটে এটি সঙ্গে সঙ্গে বন্ধ হবে এবং ম্যানুয়াল PayPal পদ্ধতি আবার দেখা যাবে।",
+      "disconnected": "PayPal ডিসকানেক্ট হয়েছে।",
+      "manualHidden": "আপনার PayPal অ্যাকাউন্ট কানেক্ট থাকা পর্যন্ত চেকআউটে লুকানো"
     }
   },
   "controls": {
