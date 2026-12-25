@@ -79,6 +79,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       // A saved 0% stays 0%.
       gst_rate: parseFloat(String(it.gst_rate ?? 18)) || 0,
       buy_unit: it.buy_unit || null,
+      hsn_code: it.hsn_code || null,
     }))
 
     const pdfBuffer = await generateReceiptPDF(receiptOrder, receiptItems, business)

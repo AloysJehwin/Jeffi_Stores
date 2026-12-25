@@ -91,6 +91,22 @@ describe('generateReceiptPDF payment kind', () => {
   })
 })
 
+describe('generateReceiptPDF lines of several GST rates', () => {
+  it("says each line's rate and its HSN code when the receipt holds more than one rate; one rate, nothing new", async () => {
+    const rice = { ...item, product_name: 'Rice 5 kg', gst_rate: 5, hsn_code: '1006' }
+    const fan = { ...item, product_name: 'Table fan', gst_rate: 18, hsn_code: null }
+    await generateReceiptPDF(order, [rice, fan], business)
+    expect(printed()).toEqual(expect.arrayContaining(['GST 5%  HSN/SAC 1006', 'GST 18%']))
+    vi.clearAllMocks()
+    await generateReceiptPDF(order, [rice, { ...fan, gst_rate: 5 }], business)
+    expect(printed().some(l => l.startsWith('GST '))).toBe(false)
+    // A receipt abroad has no GST lines, whatever the rates.
+    vi.clearAllMocks()
+    await generateReceiptPDF({ ...order, currency: 'EUR' }, [rice, fan], { ...business, region: DE })
+    expect(printed().some(l => l.startsWith('GST '))).toBe(false)
+  })
+})
+
 describe('generateReceiptPDF abroad, next to the same receipt in India', () => {
   it('prints euros abroad with no GSTIN, tax rows or amount in words, on the store day', async () => {
     const untaxed = { taxable_amount: 1000, cgst_amount: 0, sgst_amount: 0 }

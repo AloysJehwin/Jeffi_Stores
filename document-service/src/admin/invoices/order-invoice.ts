@@ -250,6 +250,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
         sgst_amount: parseFloat(item.sgst_amount || '0'),
         igst_amount: parseFloat(item.igst_amount || '0'),
         gst_rate: parseFloat(item.gst_rate || '0'),
+        hsn_code: item.hsn_code || null,
       }))
 
       pdfBuffer = await generateReceiptPDF(receiptOrder, receiptItems, receiptBusiness)
