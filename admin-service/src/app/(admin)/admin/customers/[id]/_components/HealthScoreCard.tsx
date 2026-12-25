@@ -41,7 +41,7 @@ function Bar({ label, value, weight }: { label: string; value: number; weight: n
         <span className="text-foreground-secondary">{label}</span>
         <span className="text-foreground-muted">
           <span className="font-semibold text-foreground">{value}</span>
-          <span className="text-[10px] ml-1">×{weight}%</span>
+          <span className="text-[10px] ms-1">×{weight}%</span>
         </span>
       </div>
       <div className="h-1.5 bg-surface-secondary rounded-full mt-1 overflow-hidden">

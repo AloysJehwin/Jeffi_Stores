@@ -165,11 +165,11 @@ export default async function BrandViewPageDetail({
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="border-y border-border-default bg-surface-secondary/50 text-xs text-foreground-muted">
-                      <th className="px-5 py-2.5 text-left font-medium">{t('categories.view.product')}</th>
+                      <th className="px-5 py-2.5 text-start font-medium">{t('categories.view.product')}</th>
                       {/* i18n-ignore */}
-                      <th className="px-3 py-2.5 text-left font-medium">SKU</th>
-                      <th className="px-3 py-2.5 text-right font-medium">{t('categories.view.price')}</th>
-                      <th className="px-5 py-2.5 text-left font-medium">{t('brands.labels.status')}</th>
+                      <th className="px-3 py-2.5 text-start font-medium">SKU</th>
+                      <th className="px-3 py-2.5 text-end font-medium">{t('categories.view.price')}</th>
+                      <th className="px-5 py-2.5 text-start font-medium">{t('brands.labels.status')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -186,7 +186,7 @@ export default async function BrandViewPageDetail({
                             {p.sku && <CopySku sku={p.sku} />}
                           </span>
                         </td>
-                        <td className="px-3 py-2.5 text-right font-semibold tabular-nums text-foreground">{price(Number(p.base_price))}</td>
+                        <td className="px-3 py-2.5 text-end font-semibold tabular-nums text-foreground">{price(Number(p.base_price))}</td>
                         <td className="px-5 py-2.5">
                           <StatusBadge status={String(p.is_active)} map={ACTIVE_STATUS} />
                         </td>

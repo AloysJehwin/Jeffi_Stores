@@ -160,7 +160,7 @@ export default function CategoriesMobileList({
                         type="button"
                         aria-label={isCollapsed ? t('categories.mobile.expand') : t('categories.mobile.collapse')}
                         onClick={() => onToggleCollapse(cat.id)}
-                        className="hit-44 absolute left-1 top-1 z-10 p-1 text-foreground-muted"
+                        className="hit-44 absolute start-1 top-1 z-10 p-1 text-foreground-muted"
                       >
                         <ChevronRight className={`w-4 h-4 transition-transform ${isCollapsed ? '' : 'rotate-90'}`} />
                       </button>
@@ -168,7 +168,7 @@ export default function CategoriesMobileList({
                   </div>
                   {!isCollapsed &&
                     visibleSubcats.map(sub => (
-                      <div key={sub.id} className="ml-6">
+                      <div key={sub.id} className="ms-6">
                         {renderCard(sub, true)}
                       </div>
                     ))}

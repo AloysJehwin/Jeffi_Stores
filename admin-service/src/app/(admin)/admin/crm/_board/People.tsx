@@ -40,7 +40,7 @@ export function SegmentsCard({ segments, tags, className = '' }: { segments: Crm
               key={s.key}
               type="button"
               onClick={() => setOpen({ segmentKey: s.key, label: s.label, name, count: n })}
-              className="group -mx-2 grid grid-cols-[minmax(0,7rem)_minmax(0,1fr)_auto] items-center gap-2.5 rounded-lg px-2 py-2 text-left transition-colors hover:bg-surface-secondary"
+              className="group -mx-2 grid grid-cols-[minmax(0,7rem)_minmax(0,1fr)_auto] items-center gap-2.5 rounded-lg px-2 py-2 text-start transition-colors hover:bg-surface-secondary"
             >
               <span className="flex min-w-0 items-center gap-2 text-xs text-foreground-secondary">
                 <span className="h-2.5 w-2.5 shrink-0 rounded-[3px]" style={{ background: s.color }} />
@@ -49,9 +49,9 @@ export function SegmentsCard({ segments, tags, className = '' }: { segments: Crm
               <span className="h-2 overflow-hidden rounded-full bg-surface-secondary">
                 <span className="block h-full rounded-full transition-[width] duration-300" style={{ width: `${Math.max(n ? 3 : 0, (n / max) * 100)}%`, background: s.color }} />
               </span>
-              <span className="w-16 text-right text-xs tabular-nums">
+              <span className="w-16 text-end text-xs tabular-nums">
                 <b className="font-semibold text-foreground">{num(n)}</b>
-                <span className="ml-1 text-[10px] text-foreground-muted">{Math.round((n / total) * 100)}%</span>
+                <span className="ms-1 text-[10px] text-foreground-muted">{Math.round((n / total) * 100)}%</span>
               </span>
             </button>
           )
@@ -108,7 +108,7 @@ export function ActivityCard({ snapshot, className = '' }: { snapshot: CrmSnapsh
         <EmptyNote>{t('crmBoard.activity.empty')}</EmptyNote>
       ) : (
         <ol className="relative">
-          <span aria-hidden="true" className="absolute bottom-3 left-[13px] top-3 w-px bg-border-default" />
+          <span aria-hidden="true" className="absolute bottom-3 start-[13px] top-3 w-px bg-border-default" />
           {events.map(e => {
             const k = KIND[e.kind]
             const Icon = k.icon

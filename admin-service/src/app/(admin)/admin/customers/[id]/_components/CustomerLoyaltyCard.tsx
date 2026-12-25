@@ -111,7 +111,7 @@ export default function CustomerLoyaltyCard({ customerId }: { customerId: string
       <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground mb-4">{t('customers.loyalty.title')}</h2>
       <div className="flex items-baseline justify-between gap-3">
         <p className="text-2xl font-bold text-foreground">{formatNumber(view.account.points)}</p>
-        <span className="min-w-0 text-right text-sm font-medium text-foreground-secondary [overflow-wrap:anywhere]">{view.account.tierName}</span>
+        <span className="min-w-0 text-end text-sm font-medium text-foreground-secondary [overflow-wrap:anywhere]">{view.account.tierName}</span>
       </div>
       <p className="text-xs text-foreground-muted">
         {t('customers.loyalty.everEarned', { n: formatNumber(view.account.lifetimePoints) })}

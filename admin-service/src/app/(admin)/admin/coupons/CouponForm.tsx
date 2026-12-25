@@ -250,7 +250,7 @@ export default function CouponForm({
                   rows={3}
                   value={couponDescription}
                   onChange={e => setCouponDescription(e.target.value)}
-                  className={`${inputClass} pr-8`}
+                  className={`${inputClass} pe-8`}
                   placeholder={t('coupons.form.descriptionPlaceholder')}
                 />
               </AIEnrichButton>

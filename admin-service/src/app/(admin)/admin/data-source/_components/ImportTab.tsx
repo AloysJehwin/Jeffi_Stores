@@ -129,7 +129,7 @@ export default function ImportTab({ refreshKey, onQueued }: { refreshKey: number
                 <Banner ok={false}>{t('dataSource.import.invalid', { invalid: result.invalid ?? 0, total: result.totalRows })}</Banner>
               )}
               {(result.warnings ?? []).length > 0 && (
-                <ul className="text-xs text-amber-700 dark:text-amber-400 list-disc pl-5 space-y-0.5">
+                <ul className="text-xs text-amber-700 dark:text-amber-400 list-disc ps-5 space-y-0.5">
                   {result.warnings!.map(w => (
                     <li key={w}>{w}</li>
                   ))}
@@ -161,11 +161,11 @@ export default function ImportTab({ refreshKey, onQueued }: { refreshKey: number
           <p className="mt-3 text-xs text-foreground-muted">{t('dataSource.import.templateHelp')}</p>
         </Section>
         <Section title={t('dataSource.import.howTitle')}>
-          <ul className="text-sm text-foreground-secondary list-disc pl-5 space-y-1.5">
+          <ul className="text-sm text-foreground-secondary list-disc ps-5 space-y-1.5">
             <li>{t.rich('dataSource.import.howSku', { b: chunks => <b>{chunks}</b> })}</li>
             <li>{t('dataSource.import.howBlank')}</li>
             <li>{t('dataSource.import.howMatched')}</li>
-            <li>{t.rich('dataSource.import.howImages', { code: chunks => <code>{chunks}</code> })}</li>
+            <li>{t.rich('dataSource.import.howImages', { code: chunks => <code dir="ltr">{chunks}</code> })}</li>
             <li>{t('dataSource.import.howSkipped')}</li>
             <li>{t('dataSource.import.howExamples')}</li>
           </ul>

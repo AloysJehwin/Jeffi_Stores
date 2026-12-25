@@ -58,7 +58,7 @@ export default function TeamTable({
           </div>
           <p title={name(a)} className="min-w-0 max-w-[220px] truncate font-medium text-foreground">
             {name(a)}
-            {a.id === currentAdminId && <span className="ml-1 text-xs font-normal text-accent-500">{t('team.you')}</span>}
+            {a.id === currentAdminId && <span className="ms-1 text-xs font-normal text-accent-500">{t('team.you')}</span>}
           </p>
         </div>
       ),

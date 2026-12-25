@@ -92,7 +92,7 @@ export default function ProductMobileDetailBody({ product: p }: Props) {
           value={
             <>
               {stock}
-              {p.has_variants && <span className="ml-1 text-xs text-foreground-muted">{t('products.detail.acrossVariants')}</span>}
+              {p.has_variants && <span className="ms-1 text-xs text-foreground-muted">{t('products.detail.acrossVariants')}</span>}
             </>
           }
         />

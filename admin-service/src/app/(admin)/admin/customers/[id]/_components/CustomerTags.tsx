@@ -123,7 +123,7 @@ export default function CustomerTags({ customerId, initialTags, canWrite: canWri
                     onClick={() => remove(row.tag)}
                     disabled={busy}
                     aria-label={t('customers.tags.remove', { tag: row.tag })}
-                    className="ml-0.5 shrink-0 opacity-60 hover:opacity-100 disabled:opacity-30 transition-opacity"
+                    className="ms-0.5 shrink-0 opacity-60 hover:opacity-100 disabled:opacity-30 transition-opacity"
                   >
                     <X aria-hidden className="w-3 h-3" />
                   </button>
@@ -163,7 +163,7 @@ export default function CustomerTags({ customerId, initialTags, canWrite: canWri
                         add(def.tag)
                         setOpen(false)
                       }}
-                      className="flex items-center gap-2 px-2 h-control-sm max-md:h-11 rounded-lg text-sm hover:bg-surface-secondary transition-colors disabled:opacity-50 text-left"
+                      className="flex items-center gap-2 px-2 h-control-sm max-md:h-11 rounded-lg text-sm hover:bg-surface-secondary transition-colors disabled:opacity-50 text-start"
                     >
                       <span className={`w-2 h-2 rounded-full shrink-0 ${cls.pill}`} />
                       <span className="min-w-0 truncate text-foreground" title={def.tag}>{def.tag}</span>

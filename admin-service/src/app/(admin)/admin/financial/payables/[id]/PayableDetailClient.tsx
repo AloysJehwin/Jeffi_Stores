@@ -14,6 +14,7 @@ import { ChangeLog } from '@/components/admin/change-log'
 import { useLiveRefresh } from '@/lib/client/live-refresh'
 import PayableDetailLoading from './view/loading'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
+import Ltr from '@/components/ui/Ltr'
 
 function useDay() {
   const f = useStoreFormatters()
@@ -98,7 +99,7 @@ export default function PayableDetailClient({ id }: { id: string }) {
       header={
         <DetailHeader
           back={{ href: ap('/admin/financial'), label: t('financial.title') }}
-          title={<span className="font-mono">{e.expense_number}</span>}
+          title={<span className="font-mono"><Ltr>{e.expense_number}</Ltr></span>}
           status={<StatusBadge status={e.status} map={settlementStatus(t)} />}
           subtitle={e.supplier_name}
           actions={<ShareMenu title={e.expense_number} task />}

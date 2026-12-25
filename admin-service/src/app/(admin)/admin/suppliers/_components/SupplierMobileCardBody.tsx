@@ -38,7 +38,7 @@ export default function SupplierMobileCardBody({ supplier }: Props) {
       </div>
       <div className="flex items-center justify-between text-xs text-foreground-muted">
         <span className="min-w-0 truncate" title={contact}>{contact}</span>
-        <span className="flex-shrink-0 ml-2">
+        <span className="flex-shrink-0 ms-2">
           {t('suppliers.mobile.termsAndPos', { days: supplier.payment_terms, count: Number(supplier.po_count) })}
         </span>
       </div>

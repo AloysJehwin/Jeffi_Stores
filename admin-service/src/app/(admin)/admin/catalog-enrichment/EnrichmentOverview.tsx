@@ -97,7 +97,7 @@ export default function EnrichmentOverview() {
                   <div className="flex-1 h-2 bg-surface-secondary rounded-full overflow-hidden">
                     <div className="h-full bg-accent-500 rounded-full" style={{ width: `${share * 100}%` }} />
                   </div>
-                  <span className="w-12 text-right tabular-nums text-foreground">{pct(share, 0)}</span>
+                  <span className="w-12 text-end tabular-nums text-foreground">{pct(share, 0)}</span>
                 </div>
               )
             })}

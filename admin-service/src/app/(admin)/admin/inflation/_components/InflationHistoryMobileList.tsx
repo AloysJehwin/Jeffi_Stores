@@ -142,7 +142,7 @@ export default function InflationHistoryMobileList({ logs, canWrite, rollingBack
             <div className="space-y-2">
               <div className="flex justify-between gap-3">
                 <span className="shrink-0 text-foreground-secondary">{t('inflation.col.appliedBy')}</span>
-                <span className="min-w-0 text-right text-foreground [overflow-wrap:anywhere]">{active.applied_by}</span>
+                <span className="min-w-0 text-end text-foreground [overflow-wrap:anywhere]">{active.applied_by}</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-foreground-secondary">{t('inflation.col.date')}</span>
@@ -169,7 +169,7 @@ export default function InflationHistoryMobileList({ logs, canWrite, rollingBack
                         <div key={v.id} className="flex items-center justify-between gap-2 text-xs">
                           <span className="text-foreground-secondary truncate" title={v.variant_name}>{v.variant_name}</span>
                           <span className="shrink-0 tabular-nums">
-                            <span className="text-foreground-muted line-through mr-1.5">{fmt(v.before[priceKey])}</span>
+                            <span className="text-foreground-muted line-through me-1.5">{fmt(v.before[priceKey])}</span>
                             <span className="text-green-600 dark:text-green-400 font-medium">{fmt(v.after[priceKey])}</span>
                           </span>
                         </div>
@@ -178,7 +178,7 @@ export default function InflationHistoryMobileList({ logs, canWrite, rollingBack
                       <div className="flex items-center justify-between gap-2 text-xs">
                         <span className="text-foreground-secondary">{india ? t('inflation.col.mrpExGst') : t('inflation.col.listPrice')}</span>
                         <span className="shrink-0 tabular-nums">
-                          <span className="text-foreground-muted line-through mr-1.5">{fmt(p.before[priceKey])}</span>
+                          <span className="text-foreground-muted line-through me-1.5">{fmt(p.before[priceKey])}</span>
                           <span className="text-green-600 dark:text-green-400 font-medium">{fmt(p.after[priceKey])}</span>
                         </span>
                       </div>

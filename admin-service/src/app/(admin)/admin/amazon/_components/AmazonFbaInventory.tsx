@@ -6,6 +6,7 @@ import { Section, api, count, when } from '@/components/admin/channels/ui'
 import { CardTable as Table } from '@/components/admin/kit/card-table'
 import { TableSectionLoading } from '@/components/admin/channels/skeletons'
 import { ErrorState } from '@/components/admin/kit/states'
+import Ltr from '@/components/ui/Ltr'
 
 const COLUMNS = ['sku', 'product', 'asin', 'fulfillable', 'inboundWorking', 'shipped', 'receiving', 'reserved', 'unfulfillable', 'total']
 
@@ -36,7 +37,7 @@ export default function AmazonFbaInventory({ reloadKey = 0 }: { reloadKey?: numb
         rowKey={(r: any) => `${r.sku}|${r.fnsku}`}
         empty={t('amazon.fba.empty')}
         cols={[
-          { key: 'sku', label: col('sku'), render: (r: any) => <span className="font-mono text-xs">{r.sku}</span>, sort: (r: any) => r.sku },
+          { key: 'sku', label: col('sku'), render: (r: any) => <span className="font-mono text-xs"><Ltr>{r.sku}</Ltr></span>, sort: (r: any) => r.sku },
           { key: 'name', wrap: true, label: col('product'), render: (r: any) => r.name ?? '-' },
           { key: 'asin', label: col('asin'), render: (r: any) => <span className="font-mono text-xs">{r.asin ?? '-'}</span> },
           num('fulfillable', 'fulfillable', 'fulfillable'),

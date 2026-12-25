@@ -7,6 +7,7 @@ import { DataTable, StatusBadge, type DataCol, type LoadPage } from '@/component
 import { approvalStatus, fmtDay } from '../../_status'
 import BusinessCustomersMobileList from './BusinessCustomersMobileList'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import Ltr from '@/components/ui/Ltr'
 
 export interface BusinessCustomerRow {
   user_id: string
@@ -46,11 +47,11 @@ export default function BusinessCustomersTable({ customers, total, page, pageSiz
           <p className="truncate text-foreground" title={`${c.first_name} ${c.last_name || ''}`}>
             {c.first_name} {c.last_name || ''}
           </p>
-          <p className="truncate text-xs text-foreground-muted" title={c.email}>{c.email}</p>
+          <p className="truncate text-xs text-foreground-muted" title={c.email}><Ltr>{c.email}</Ltr></p>
         </div>
       ),
     },
-    { key: 'gst', label: india ? t('business.col.gst') : t('business.abroad.taxId'), sortParam: 'gst', hideBelow: 'lg', render: c => <span className="font-mono text-xs text-foreground-secondary">{c.gst_number}</span> },
+    { key: 'gst', label: india ? t('business.col.gst') : t('business.abroad.taxId'), sortParam: 'gst', hideBelow: 'lg', render: c => <span className="font-mono text-xs text-foreground-secondary"><Ltr>{c.gst_number}</Ltr></span> },
     { key: 'industry', label: t('business.col.industry'), sortParam: 'industry', hideBelow: 'lg', render: c => <span className="text-foreground-secondary">{c.industry}</span> },
     { key: 'status', label: t('business.col.status'), sortParam: 'status', render: c => <StatusBadge status={c.approval_status} map={approvalStatus(t)} /> },
     { key: 'joined', label: t('business.col.joined'), sortParam: 'created_at', sortType: 'date', render: c => <span className="text-xs text-foreground-secondary">{fmtDay(c.created_at, sf)}</span> },

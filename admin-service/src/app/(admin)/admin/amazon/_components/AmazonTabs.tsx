@@ -19,6 +19,7 @@ import { CardTable as Table } from '@/components/admin/kit/card-table'
 import AdminSelect from '@/components/admin/AdminSelect'
 import { AmazonOrdersLoading } from './skeletons'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
+import Ltr from '@/components/ui/Ltr'
 
 const PRICE = '/api/admin/amazon/console/price'
 const useCanPrice = () => useCanWrite('amazon_pricing')
@@ -73,7 +74,7 @@ export function SuppressedView({ d }: { d: any }) {
         rowKey={(r: any) => r.sku}
         empty={t('amazon.suppressed.empty')}
         cols={[
-          { key: 'sku', label: t('amazon.cols.sku'), render: (r: any) => <span className="font-mono text-xs">{r.sku}</span> },
+          { key: 'sku', label: t('amazon.cols.sku'), render: (r: any) => <span className="font-mono text-xs"><Ltr>{r.sku}</Ltr></span> },
           { key: 'title', wrap: true, label: t('amazon.cols.title'), render: (r: any) => r.title ?? '-' },
           { key: 'state', label: t('amazon.cols.amazonState'), render: (r: any) => (r.statuses ?? []).join(', ') || t('amazon.suppressed.none') },
           {
@@ -407,7 +408,7 @@ export function OrdersStockView({ onChanged }: { onChanged: () => void }) {
           cols={[
             { key: 'when', label: t('amazon.cols.placed'), render: (r: any) => <span className="whitespace-nowrap">{when(r.purchase_date)}</span>, sort: (r: any) => r.purchase_date ?? '' },
             { key: 'id', label: t('amazon.cols.amazonOrder'), render: (r: any) => <span className="font-mono text-xs">{r.amazon_order_id}</span> },
-            { key: 'ours', label: t('amazon.cols.ourOrder'), render: (r: any) => (r.order_id ? <a className="text-xs underline" href={ap(`/admin/orders/${r.order_id}`)}>{r.order_number}</a> : '-') },
+            { key: 'ours', label: t('amazon.cols.ourOrder'), render: (r: any) => (r.order_id ? <a className="text-xs underline" href={ap(`/admin/orders/${r.order_id}`)}><Ltr>{r.order_number}</Ltr></a> : '-') },
             { key: 'status', label: t('amazon.cols.amazonStatus'), render: (r: any) => r.status },
             {
               key: 'ch',

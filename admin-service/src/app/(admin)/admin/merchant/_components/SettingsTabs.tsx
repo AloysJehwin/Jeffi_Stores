@@ -170,7 +170,7 @@ function PromotionForm({ onSubmit }: { onSubmit: (p: Record<string, unknown>) =>
           write
           context={`Promotion title shown on Google Shopping: ${f.kind === 'PERCENT_OFF' ? `${f.value}% off` : `${sign}${f.value} off`}${f.minimumPurchase ? ` on orders over ${sign}${f.minimumPurchase}` : ''}${f.code ? `, code ${f.code}` : ''}. State the offer exactly; no exaggeration.`}
         >
-          <input className={`${inputCls} pr-8`} maxLength={60} value={f.title} onChange={set('title')} placeholder={t('merchant.promotionForm.titlePlaceholder')} />
+          <input className={`${inputCls} pe-8`} maxLength={60} value={f.title} onChange={set('title')} placeholder={t('merchant.promotionForm.titlePlaceholder')} />
         </AIEnrichButton>
       </label>
       <label className="text-xs text-foreground-muted">

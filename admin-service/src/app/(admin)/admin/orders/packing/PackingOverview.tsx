@@ -9,6 +9,7 @@ import type { QueueRow } from '@/lib/packing/queue'
 import PackingOverviewSkeleton from './PackingOverviewSkeleton'
 import { ageLabel } from './packing-api'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
+import Ltr from '@/components/ui/Ltr'
 
 interface Overview {
   counts: { toPack: number; onHold: number; packed: number; awaitingPickup: number; handedOver: number; cod: number }
@@ -45,7 +46,7 @@ export default function PackingOverview({ warehouseId, onOpen }: { warehouseId: 
                   {data.queue.map(q => (
                     <li key={q.id} className="flex items-center justify-between gap-3 py-2">
                       <div className="min-w-0">
-                        <p className="truncate text-sm font-semibold text-foreground">{q.orderNumber}</p>
+                        <p className="truncate text-sm font-semibold text-foreground"><Ltr>{q.orderNumber}</Ltr></p>
                         <p className="truncate text-xs text-foreground-muted">{[q.firstName, q.city].filter(Boolean).join(' · ')}</p>
                       </div>
                       <div className="flex shrink-0 items-center gap-1.5 text-xs text-foreground-muted">
@@ -66,7 +67,7 @@ export default function PackingOverview({ warehouseId, onOpen }: { warehouseId: 
                   {data.holds.map(h => (
                     <li key={h.sessionId} className="flex items-center justify-between gap-3 py-2">
                       <div className="min-w-0">
-                        <p className="truncate text-sm font-semibold text-foreground">{h.orderNumber}</p>
+                        <p className="truncate text-sm font-semibold text-foreground"><Ltr>{h.orderNumber}</Ltr></p>
                         <p className="truncate text-xs text-foreground-muted">{h.customerName}</p>
                       </div>
                       <div className="flex shrink-0 items-center gap-1.5 text-xs text-foreground-muted">

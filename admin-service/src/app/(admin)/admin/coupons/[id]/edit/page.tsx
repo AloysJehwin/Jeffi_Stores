@@ -18,6 +18,7 @@ import DraftBehindBanner from '@/components/admin/drafts/DraftBehindBanner'
 import MergeOnLoad from '@/components/admin/drafts/MergeOnLoad'
 import RecordTabs from '@/components/admin/translations/RecordTabs'
 import TranslationsPanel from '@/components/admin/translations/TranslationsPanel'
+import Ltr from '@/components/ui/Ltr'
 
 export const dynamic = 'force-dynamic'
 
@@ -185,7 +186,7 @@ export default async function EditCouponPage({
           <PageHeader
             back={{ href: ap(backUrl, host), label: t('coupons.title') }}
             title={isDraft ? (draftRow!.title ? t('coupons.edit.draftNamed', { title: draftRow!.title }) : t('coupons.edit.draft')) : t('coupons.edit.title')}
-            description={<span className="font-mono">{coupon.code}</span>}
+            description={<span className="font-mono"><Ltr>{coupon.code}</Ltr></span>}
             badges={isDraft && <Badge tone="amber">{t('coupons.form.draftPending')}</Badge>}
           />
         }

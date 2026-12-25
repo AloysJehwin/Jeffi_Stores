@@ -48,6 +48,7 @@ import InvoicesMobileList from './_components/InvoicesMobileList'
 import { MobileSort } from '@/components/admin/kit/list-sort'
 import { LoadingForm, LoadingTable } from '@/components/admin/kit/skeleton'
 import { Pager, usePagedRows } from '@/components/admin/kit/pager'
+import Ltr from '@/components/ui/Ltr'
 
 // Sort column labels are catalog keys, translated at render.
 // i18n-keys: admin.commerce.invoices.cols.*
@@ -1456,7 +1457,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
                           key={c.id}
                           type="button"
                           onClick={() => selectCustomer(c)}
-                          className="w-full text-left px-3 py-2 hover:bg-surface-secondary transition-colors"
+                          className="w-full text-start px-3 py-2 hover:bg-surface-secondary transition-colors"
                         >
                           <p className="text-sm font-medium text-foreground">{c.company_name || c.full_name}</p>
                           <p className="text-xs text-foreground-secondary">
@@ -1484,7 +1485,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
                   <div className="flex flex-wrap gap-2">
                     {india ? (
                     <div className="flex min-w-[11rem] flex-1">
-                      <span className="inline-flex h-control whitespace-nowrap items-center px-3 rounded-l-lg border border-r-0 border-border-secondary bg-surface-secondary text-foreground-secondary text-sm select-none shrink-0">
+                      <span className="inline-flex h-control whitespace-nowrap items-center px-3 rounded-s-lg border border-e-0 border-border-secondary bg-surface-secondary text-foreground-secondary text-sm select-none shrink-0">
                         +91
                       </span>
                       <input
@@ -1494,7 +1495,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
                         value={customerPhone}
                         onChange={e => setCustomerPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
                         onBlur={checkCredit}
-                        className={inputCls + ' rounded-l-none min-w-0'}
+                        className={inputCls + ' rounded-s-none min-w-0'}
                         // i18n-ignore
                         placeholder="XXXXXXXXXX"
                       />
@@ -1604,7 +1605,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
                               key={c.id}
                               type="button"
                               onClick={() => selectBuyer(c)}
-                              className="w-full text-left px-3 py-2 hover:bg-surface-secondary transition-colors"
+                              className="w-full text-start px-3 py-2 hover:bg-surface-secondary transition-colors"
                             >
                               <p className="text-sm font-medium text-foreground">{c.company_name || c.full_name}</p>
                               <p className="text-xs text-foreground-secondary">
@@ -1629,7 +1630,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
                       <div className="flex flex-wrap gap-2">
                         {india ? (
                         <div className="flex min-w-[11rem] flex-1">
-                          <span className="inline-flex h-control whitespace-nowrap items-center px-3 rounded-l-lg border border-r-0 border-border-secondary bg-surface-secondary text-foreground-secondary text-sm select-none shrink-0">
+                          <span className="inline-flex h-control whitespace-nowrap items-center px-3 rounded-s-lg border border-e-0 border-border-secondary bg-surface-secondary text-foreground-secondary text-sm select-none shrink-0">
                             +91
                           </span>
                           <input
@@ -1638,7 +1639,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
                             maxLength={10}
                             value={buyerPhone}
                             onChange={e => setBuyerPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
-                            className={inputCls + ' rounded-l-none min-w-0'}
+                            className={inputCls + ' rounded-s-none min-w-0'}
                             // i18n-ignore
                             placeholder="XXXXXXXXXX"
                           />
@@ -1939,7 +1940,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
                         {draftCols.map(c => (
                           <SortTh key={c.key} col={c} ns="drafts" align={c.key === 'amount' ? 'right' : 'left'} className="px-4 py-2.5 font-medium" />
                         ))}
-                        <th className="px-4 py-2.5 text-right font-medium">{t('invoices.cols.actions')}</th>
+                        <th className="px-4 py-2.5 text-end font-medium">{t('invoices.cols.actions')}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -1949,12 +1950,12 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
                             <a href={ap(`/admin/orders/${draft.id}/view`)} className="text-foreground hover:text-accent-500 hover:underline">
                               {draft.order_number}
                             </a>
-                            <span className={`ml-2 ${badgeCls(draft.order_number?.startsWith('AMD-') ? 'blue' : 'amber')}`}>{draft.order_number?.startsWith('AMD-') ? t('invoices.badges.amendmentDraft') : t('invoices.badges.draft')}</span>
-                            {draft.lock && <span className="ml-2"><DraftLockBadge lock={draft.lock} mine={draft.lock.mine} /></span>}
+                            <span className={`ms-2 ${badgeCls(draft.order_number?.startsWith('AMD-') ? 'blue' : 'amber')}`}>{draft.order_number?.startsWith('AMD-') ? t('invoices.badges.amendmentDraft') : t('invoices.badges.draft')}</span>
+                            {draft.lock && <span className="ms-2"><DraftLockBadge lock={draft.lock} mine={draft.lock.mine} /></span>}
                           </td>
                           <td className="px-4 py-3 text-foreground">{draft.customer_name}</td>
                           <td className="px-4 py-3 text-xs text-foreground-secondary">{draft.customer_phone ? (india ? `+91 ${draft.customer_phone}` : draft.customer_phone) : '—'}</td>
-                          <td className="px-4 py-3 text-right font-semibold tabular-nums text-foreground">{cur(draft.total_amount)}</td>
+                          <td className="px-4 py-3 text-end font-semibold tabular-nums text-foreground">{cur(draft.total_amount)}</td>
                           <td className="whitespace-nowrap px-4 py-3">
                             <DraftStockPill draft={draft} />
                           </td>
@@ -2042,7 +2043,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
                       {invoiceCols.map(c => (
                         <SortTh key={c.key} col={c} align={c.type === 'number' ? 'right' : 'left'} className="px-3 py-2.5 font-medium" />
                       ))}
-                      <th className="px-3 py-2.5 text-right font-medium">
+                      <th className="px-3 py-2.5 text-end font-medium">
                         <span className="sr-only">{t('invoices.cols.actions')}</span>
                       </th>
                     </tr>
@@ -2065,7 +2066,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
                             width="260px"
                           >
                             <div className="space-y-2 p-3">
-                              <p className="font-mono text-sm font-semibold text-foreground">{inv.invoice_number}</p>
+                              <p className="font-mono text-sm font-semibold text-foreground"><Ltr>{inv.invoice_number}</Ltr></p>
                               <div className="grid grid-cols-2 gap-x-3 gap-y-1.5 text-xs">
                                 <span className="text-foreground-muted">{t('invoices.cols.customer')}</span>
                                 <span className="truncate font-medium text-foreground" title={inv.customer_name || undefined}>{inv.customer_name || '—'}</span>
@@ -2088,16 +2089,16 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
                               </div>
                             </div>
                           </HoverCard>
-                          {inv.order_number && <div className="mt-0.5 font-mono text-xs text-foreground-muted">{inv.order_number}</div>}
+                          {inv.order_number && <div className="mt-0.5 font-mono text-xs text-foreground-muted"><Ltr>{inv.order_number}</Ltr></div>}
                           {inv.ajio_invoice && <div className="mt-0.5 text-xs text-foreground-muted">{t('invoices.badges.ajioInvoice')}</div>}
                         </td>
                         <td className="px-3 py-2.5">
                           <div className="font-medium text-foreground">{inv.customer_name}</div>
                           {inv.customer_phone && <div className="mt-0.5 text-xs text-foreground-muted">{india && '+91 '}{inv.customer_phone}</div>}
-                          {inv.buyer_gstin && <div className="mt-0.5 font-mono text-xs text-foreground-muted">{inv.buyer_gstin}</div>}
+                          {inv.buyer_gstin && <div className="mt-0.5 font-mono text-xs text-foreground-muted"><Ltr>{inv.buyer_gstin}</Ltr></div>}
                         </td>
                         <td className="whitespace-nowrap px-3 py-2.5 text-foreground-secondary">{fmtDate(inv.invoice_date)}</td>
-                        <td className="whitespace-nowrap px-3 py-2.5 text-right tabular-nums">
+                        <td className="whitespace-nowrap px-3 py-2.5 text-end tabular-nums">
                           <div className="font-semibold text-foreground">{cur(inv.total_amount)}</div>
                           {india && parseFloat(inv.taxable_amount) > 0 && <div className="mt-0.5 text-xs text-foreground-muted">{t('invoices.list.taxableAmount', { amount: cur(inv.taxable_amount) })}</div>}
                         </td>
@@ -2126,7 +2127,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
                             <span className="text-xs text-foreground-muted">—</span>
                           )}
                         </td>
-                        <td className="px-3 py-2.5 text-right" onClick={e => e.stopPropagation()}>
+                        <td className="px-3 py-2.5 text-end" onClick={e => e.stopPropagation()}>
                           <RowActions
                             size="sm"
                             actions={
@@ -2206,7 +2207,7 @@ function InvoiceDetailModal({ inv, onClose }: { inv: Invoice | null; onClose: ()
       onClose={onClose}
       size="lg"
       zIndex="z-[300]"
-      title={<span className="font-mono">{inv?.invoice_number}</span>}
+      title={<span className="font-mono"><Ltr>{inv?.invoice_number}</Ltr></span>}
       description={inv && f.date(inv.invoice_date, { day: 'numeric', month: 'short', year: 'numeric' })}
       footer={
         inv &&
@@ -2245,8 +2246,8 @@ function InvoiceDetailModal({ inv, onClose }: { inv: Invoice | null; onClose: ()
                 <span className="block">
                   <span className="font-semibold">{inv.customer_name}</span>
                   {inv.customer_phone && <span className="block text-xs text-foreground-secondary">{india && '+91 '}{inv.customer_phone}</span>}
-                  {inv.customer_email && <span className="block text-xs text-foreground-secondary">{inv.customer_email}</span>}
-                  {inv.buyer_gstin && <span className="block font-mono text-xs text-foreground-secondary">{inv.buyer_gstin}</span>}
+                  {inv.customer_email && <span className="block text-xs text-foreground-secondary"><Ltr>{inv.customer_email}</Ltr></span>}
+                  {inv.buyer_gstin && <span className="block font-mono text-xs text-foreground-secondary"><Ltr>{inv.buyer_gstin}</Ltr></span>}
                 </span>
               }
             />
@@ -2361,7 +2362,7 @@ function DraftStockPill({ draft }: { draft: any }) {
         <span className="block p-2">{breakdown}</span>
       </HoverCard>
       <span
-        className="pointer-events-none hidden group-has-[:focus-visible]:block absolute top-full left-0 md:left-1/2 md:-translate-x-1/2 mt-2 z-50
+        className="pointer-events-none hidden group-has-[:focus-visible]:block absolute top-full start-0 md:left-1/2 md:-translate-x-1/2 mt-2 z-50
         w-72 max-w-[calc(100vw-2rem)] rounded-lg border border-border-default bg-surface shadow-lg p-2"
       >
         {breakdown}

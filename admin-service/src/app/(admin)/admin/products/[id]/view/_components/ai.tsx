@@ -125,7 +125,7 @@ export function AiEnrichmentDialog({ productId, onClose, onApproved }: { product
           <div className="flex items-center justify-between gap-2">
             {/* i18n-keys: admin.commerce.products.view.ai.status.* */}
             <StatusBadge status={item.status} map={ENRICHMENT_STATUS} label={item.status in ENRICHMENT_STATUS ? t(`products.view.ai.status.${item.status}`) : item.status} />
-            <span className="min-w-0 break-all text-right text-[10px] text-foreground-muted">
+            <span className="min-w-0 break-all text-end text-[10px] text-foreground-muted">
               {item.model} · {fmt.date(item.proposed_at, { day: 'numeric', month: 'numeric', year: 'numeric' })}
             </span>
           </div>

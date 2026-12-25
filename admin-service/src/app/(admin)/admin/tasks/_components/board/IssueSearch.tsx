@@ -28,7 +28,7 @@ export default function IssueSearch({ value, onChange, cards, onPick, placeholde
 
   return (
     <div className="relative w-full sm:w-64">
-      <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-foreground-muted" aria-hidden />
+      <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-foreground-muted" aria-hidden />
       <TextInput
         role="combobox"
         aria-label={placeholder}
@@ -61,20 +61,20 @@ export default function IssueSearch({ value, onChange, cards, onPick, placeholde
             else onChange('')
           }
         }}
-        className="pl-9 pr-8"
+        className="ps-9 pe-8"
       />
       {value && (
         <button
           type="button"
           aria-label={t('board.search.clear')}
           onClick={() => onChange('')}
-          className="absolute right-1 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-md text-foreground-muted hover:bg-surface-secondary hover:text-foreground"
+          className="absolute end-1 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-md text-foreground-muted hover:bg-surface-secondary hover:text-foreground"
         >
           <X className="h-3.5 w-3.5" />
         </button>
       )}
       {shown && (
-        <ul id={listId} role="listbox" aria-label={t('board.search.matches')} className="absolute left-0 right-0 top-full z-30 mt-1 max-h-80 overflow-y-auto rounded-xl border border-border-default bg-surface-elevated p-1 shadow-lg">
+        <ul id={listId} role="listbox" aria-label={t('board.search.matches')} className="absolute start-0 end-0 top-full z-30 mt-1 max-h-80 overflow-y-auto rounded-xl border border-border-default bg-surface-elevated p-1 shadow-lg">
           {hits.map((c, i) => (
             <li
               key={c.id}

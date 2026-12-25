@@ -17,6 +17,7 @@ import { useActionToast } from '@/components/admin/kit/toast'
 import { NumberInput, TextArea, TextInput } from '@/components/admin/kit/form'
 import AIEnrichButton from '@/components/admin/AIEnrichButton'
 import { Field, Fields } from '@/components/admin/kit/layout'
+import Ltr from '@/components/ui/Ltr'
 
 interface ReturnRequest {
   id: string
@@ -347,7 +348,7 @@ export default function ReturnReview({ orderId, returnRequest, replacementOrderN
                   <p className="font-medium text-foreground truncate" title={item.product_name ?? undefined}>{item.product_name}</p>
                   {item.variant_name && <p className="truncate text-xs text-foreground-secondary" title={item.variant_name}>{item.variant_name}</p>}
                 </div>
-                <div className="text-right tabular-nums flex-shrink-0 ml-4">
+                <div className="text-end tabular-nums flex-shrink-0 ms-4">
                   <p className="text-xs text-foreground-secondary">
                     {t('orders.returnReview.qtyPrice', { qty: String(fmtQty(item.quantity)), price: whole(parseFloat(String(item.unit_price))) })}
                   </p>
@@ -380,7 +381,7 @@ export default function ReturnReview({ orderId, returnRequest, replacementOrderN
       {return_tracking_number && (
         <div>
           <p className="text-sm text-foreground-secondary mb-1">{t('orders.returnReview.trackingNumber')}</p>
-          <p className="break-all text-sm font-mono text-foreground">{return_tracking_number}</p>
+          <p className="break-all text-sm font-mono text-foreground"><Ltr>{return_tracking_number}</Ltr></p>
         </div>
       )}
 
@@ -410,7 +411,7 @@ export default function ReturnReview({ orderId, returnRequest, replacementOrderN
               multiline
               context={`Shown to the customer on their ${returnRequest.type} request (reason: ${REASON_LABELS[returnRequest.reason] ?? returnRequest.reason}). Polite, brief, factual.`}
             >
-              <TextArea value={adminNotes} onChange={e => setAdminNotes(e.target.value)} rows={3} placeholder={t('orders.returnReview.notesPlaceholder')} className="resize-none pr-8" />
+              <TextArea value={adminNotes} onChange={e => setAdminNotes(e.target.value)} rows={3} placeholder={t('orders.returnReview.notesPlaceholder')} className="resize-none pe-8" />
             </AIEnrichButton>
           </div>
           <div className="flex gap-3">
@@ -442,7 +443,7 @@ export default function ReturnReview({ orderId, returnRequest, replacementOrderN
                 <div className="flex items-center gap-2 rounded-lg border border-border-default bg-surface px-3 py-2 text-sm">
                   {/* i18n-ignore */}
                   <span className="text-foreground-secondary">RVP AWB:</span>
-                  <span className="min-w-0 break-all font-mono font-medium text-foreground">{returnRequest.rvp_awb_number}</span>
+                  <span className="min-w-0 break-all font-mono font-medium text-foreground"><Ltr>{returnRequest.rvp_awb_number}</Ltr></span>
                 </div>
                 {canWrite && (
                   <div>
@@ -528,7 +529,7 @@ export default function ReturnReview({ orderId, returnRequest, replacementOrderN
                   {t('orders.returnReview.valuationComplete')}{' '}
                   <strong className="capitalize">{conditionLabels[returnRequest.valuation_condition ?? ''] ?? returnRequest.valuation_condition}</strong>
                   {returnRequest.valuation_condition !== 'good' && (
-                    <span className="text-red-600 dark:text-red-400 ml-1">{t('orders.returnReview.noRestock')}</span>
+                    <span className="text-red-600 dark:text-red-400 ms-1">{t('orders.returnReview.noRestock')}</span>
                   )}
                 </span>
               </div>

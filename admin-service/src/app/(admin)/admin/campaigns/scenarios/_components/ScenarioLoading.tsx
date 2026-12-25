@@ -32,7 +32,7 @@ export function ScenarioDetailLoading() {
           </div>
           <Sk className="hidden h-control w-32 rounded-lg md:block" />
         </div>
-        <div className="mt-4 rounded-lg border-l-2 border-accent-500 bg-surface-secondary p-3">
+        <div className="mt-4 rounded-lg border-s-2 border-accent-500 bg-surface-secondary p-3">
           <p className={`mb-1 ${caption}`}>{t('scenarios.whenFires')}</p>
           <Sk className="h-3.5 w-2/3" />
         </div>

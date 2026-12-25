@@ -215,19 +215,19 @@ export default function MailerMobileList({ campaigns, templateLabels, statusStyl
             </div>
             <div className="flex items-center justify-between gap-3">
               <dt className="text-foreground-muted">{t('messaging.columns.template')}</dt>
-              <dd className="min-w-0 text-foreground text-right break-words">{channelLabel(selected, templateLabels, t)}</dd>
+              <dd className="min-w-0 text-foreground text-end break-words">{channelLabel(selected, templateLabels, t)}</dd>
             </div>
             <div className="flex items-center justify-between gap-3">
               <dt className="text-foreground-muted">{t('messaging.columns.audience')}</dt>
-              <dd className="text-foreground text-right capitalize">{audienceLabel(selected.audience_type)}</dd>
+              <dd className="text-foreground text-end capitalize">{audienceLabel(selected.audience_type)}</dd>
             </div>
             <div className="flex items-center justify-between gap-3">
               <dt className="text-foreground-muted">{t('messaging.columns.recipients')}</dt>
-              <dd className="text-foreground text-right">{selected.recipient_count ?? '—'}</dd>
+              <dd className="text-foreground text-end">{selected.recipient_count ?? '—'}</dd>
             </div>
             <div className="flex items-center justify-between gap-3">
               <dt className="text-foreground-muted">{t('messaging.columns.date')}</dt>
-              <dd className="text-foreground text-right">{dateText(selected, sf, t)}</dd>
+              <dd className="text-foreground text-end">{dateText(selected, sf, t)}</dd>
             </div>
           </dl>
         )}

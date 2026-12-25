@@ -64,7 +64,7 @@ export function SignupsCard({ rows }: { rows: SignupMethodRow[] }) {
                 <span className="text-foreground-secondary">{label(r.method)}</span>
                 <span className="tabular-nums">
                   <b className="font-semibold text-foreground">{num(r.customers)}</b>
-                  <span className="ml-1.5 text-[11px] text-foreground-muted">{Math.round((r.customers / total) * 100)}%</span>
+                  <span className="ms-1.5 text-[11px] text-foreground-muted">{Math.round((r.customers / total) * 100)}%</span>
                 </span>
               </div>
               <Meter value={r.customers / total} color={PALETTE[i % PALETTE.length]} thick />
@@ -110,9 +110,9 @@ export function GeographyCard({ states, cities, windowNote }: { states: GeoRow[]
             <div key={`${r.name}-${r.state ?? ''}`} className="grid grid-cols-[minmax(0,7rem)_minmax(0,1fr)_auto] items-center gap-2 text-[11px]">
               <span title={r.state ? `${r.name}, ${r.state}` : r.name} className="truncate text-foreground-secondary">{r.name}</span>
               <Meter value={r.customers / max} color={accent(500)} thick />
-              <span className="text-right tabular-nums">
+              <span className="text-end tabular-nums">
                 <b className="font-semibold text-foreground">{num(r.customers)}</b>
-                <span className="ml-1.5 text-foreground-muted">{inrShort(r.revenue)}</span>
+                <span className="ms-1.5 text-foreground-muted">{inrShort(r.revenue)}</span>
               </span>
             </div>
           ))}

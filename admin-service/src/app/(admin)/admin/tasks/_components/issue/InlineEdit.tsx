@@ -7,7 +7,7 @@ import { renderTextWithLinks } from '@/components/ui/Linkify'
 
 // Click-to-edit fields: the value shows as text, a click turns it into a field. Readers see the text only.
 
-const showCls = 'w-full rounded-md px-1.5 py-1 -mx-1.5 text-left hover:bg-surface-secondary focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500'
+const showCls = 'w-full rounded-md px-1.5 py-1 -mx-1.5 text-start hover:bg-surface-secondary focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500'
 
 interface InlineTextProps {
   value: string

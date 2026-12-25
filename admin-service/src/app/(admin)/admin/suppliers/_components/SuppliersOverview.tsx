@@ -21,6 +21,7 @@ import SuppliersOverviewSkeleton from './SuppliersOverviewSkeleton'
 import { ListFilters, useFilterQuery } from '@/components/admin/kit/list-filters'
 import { SUPPLIER_FIELDS, SUPPLIER_SEARCH } from '@/lib/filters/fields/suppliers'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
+import Ltr from '@/components/ui/Ltr'
 
 interface Data {
   kpis: OverviewKpi[]
@@ -162,7 +163,7 @@ export default function SuppliersOverview() {
                         className="flex items-start justify-between gap-2 py-2 text-sm hover:text-accent-500"
                       >
                         <span className="min-w-0">
-                          <span className="block font-mono text-xs">{p.po_number}</span>
+                          <span className="block font-mono text-xs"><Ltr>{p.po_number}</Ltr></span>
                           <span className="block text-xs text-foreground-muted truncate" title={p.supplier_name || undefined}>{p.supplier_name || '-'}</span>
                         </span>
                         <Badge tone={p.days_late > 7 ? 'red' : 'amber'}>{t('suppliers.overview.daysLate', { days: p.days_late })}</Badge>

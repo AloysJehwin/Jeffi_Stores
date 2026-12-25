@@ -64,7 +64,7 @@ function Lifecycle({ stages, total }: { stages: Record<Stage, number>; total: nu
               title={`${name(s)}: ${num(stages[s])}`}
               onPointerEnter={() => setHot(s)}
               onPointerLeave={() => setHot(null)}
-              className="h-full transition-opacity duration-150 first:rounded-l-full last:rounded-r-full"
+              className="h-full transition-opacity duration-150 first:rounded-s-full last:rounded-e-full"
               style={{ flex: `${stages[s]} 1 0px`, minWidth: 6, background: STAGE_COLOR[s], opacity: hot && hot !== s ? 0.35 : 1 }}
             />
           ))}
@@ -81,7 +81,7 @@ function Lifecycle({ stages, total }: { stages: Record<Stage, number>; total: nu
             <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: STAGE_COLOR[s] }} />
             <span className="min-w-0 flex-1 truncate text-foreground-secondary">{name(s)}</span>
             <span className="font-semibold tabular-nums text-foreground">{num(stages[s])}</span>
-            <span className="w-8 text-right text-[11px] tabular-nums text-foreground-muted">{share(stages[s])}</span>
+            <span className="w-8 text-end text-[11px] tabular-nums text-foreground-muted">{share(stages[s])}</span>
           </li>
         ))}
       </ul>
@@ -125,6 +125,7 @@ function BuyerBars({ rows, bucket }: { rows: TrendRow[]; bucket: CrmOverviewData
         <p className="flex flex-1 items-center justify-center py-12 text-xs text-foreground-muted">{t('crmBoard.hero.noBuyers')}</p>
       ) : (
         <div
+          dir="ltr"
           className="relative mt-5 flex-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 rounded-lg"
           tabIndex={0}
           role="group"
@@ -136,7 +137,7 @@ function BuyerBars({ rows, bucket }: { rows: TrendRow[]; bucket: CrmOverviewData
           <div className="relative flex h-44 items-end gap-[2px] border-b border-border-default sm:gap-1">
             <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 border-t border-dashed border-border-default" />
             <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-1/2 border-t border-dashed border-border-default" />
-            <span aria-hidden="true" className="absolute right-0 top-0 -translate-y-full pb-0.5 text-[10px] tabular-nums text-foreground-muted">{num(max)}</span>
+            <span aria-hidden="true" className="absolute end-0 top-0 -translate-y-full pb-0.5 text-[10px] tabular-nums text-foreground-muted">{num(max)}</span>
             {rows.map((r, i) => {
               const n = buyersOf(r)
               return (

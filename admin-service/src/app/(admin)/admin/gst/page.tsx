@@ -15,6 +15,7 @@ import TaxCredentialsGear from './_components/TaxCredentialsGear'
 import { GstKpisSkeleton, GstTabSkeleton } from './_components/GstSkeleton'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 import { istToday } from '@/lib/overview/period'
+import Ltr from '@/components/ui/Ltr'
 
 type Tab = 'gstr1' | 'gstr3b' | 'irn' | 'itc'
 
@@ -137,9 +138,9 @@ function taxCols<R>(t: T, pick: (r: R) => Tax, totalLabel = t('gst.col.total')):
 }
 const invTax = (r: InvoiceRow): Tax => ({ taxable: parseFloat(r.taxable_amount), cgst: parseFloat(r.cgst_amount), sgst: parseFloat(r.sgst_amount), igst: parseFloat(r.igst_amount), total: parseFloat(r.total_amount) })
 function invoiceCols(t: T, fmtDate: FmtDate, b2b: boolean): DataCol<InvoiceRow & K>[] {
-  const gstin: DataCol<InvoiceRow & K>[] = b2b ? [{ key: 'gstin', label: 'GSTIN', sort: r => r.buyer_gstin ?? '', render: r => <span className="font-mono text-xs text-foreground-secondary">{r.buyer_gstin}</span> }] : []
+  const gstin: DataCol<InvoiceRow & K>[] = b2b ? [{ key: 'gstin', label: 'GSTIN', sort: r => r.buyer_gstin ?? '', render: r => <span className="font-mono text-xs text-foreground-secondary"><Ltr>{r.buyer_gstin}</Ltr></span> }] : []
   return [
-    { key: 'no', label: t('gst.col.invoiceNo'), sort: r => r.invoice_number, render: r => <span className="whitespace-nowrap font-medium text-foreground">{r.invoice_number}</span> },
+    { key: 'no', label: t('gst.col.invoiceNo'), sort: r => r.invoice_number, render: r => <span className="whitespace-nowrap font-medium text-foreground"><Ltr>{r.invoice_number}</Ltr></span> },
     { key: 'date', label: t('gst.col.date'), sortType: 'date', sort: r => new Date(r.invoice_date).getTime() || 0, render: r => <span className="whitespace-nowrap text-foreground-secondary">{fmtDate(r.invoice_date)}</span> },
     { key: 'customer', label: t('gst.col.customer'), sort: r => (r.customer_name ?? '').toLowerCase(), render: r => <span className="block max-w-[200px] truncate" title={r.customer_name}>{r.customer_name}</span> },
     ...gstin,
@@ -158,7 +159,7 @@ const rateCols = (t: T): DataCol<RateRow>[] => [
   ...taxCols<RateRow>(t, r => ({ taxable: r.taxable, cgst: r.cgst, sgst: r.sgst, igst: r.igst, total: r.cgst + r.sgst + r.igst }), t('gst.col.totalTax')),
 ]
 const irnCols = (t: T, fmtDate: FmtDate, statuses: StatusMap, pending: string): DataCol<InvoiceRow & K>[] => [
-  { key: 'no', label: t('gst.col.invoiceNo'), sort: r => r.invoice_number, render: r => <span className="whitespace-nowrap font-medium text-foreground">{r.invoice_number}</span> },
+  { key: 'no', label: t('gst.col.invoiceNo'), sort: r => r.invoice_number, render: r => <span className="whitespace-nowrap font-medium text-foreground"><Ltr>{r.invoice_number}</Ltr></span> },
   { key: 'date', label: t('gst.col.date'), sortType: 'date', sort: r => new Date(r.invoice_date).getTime() || 0, render: r => <span className="whitespace-nowrap text-foreground-secondary">{fmtDate(r.invoice_date)}</span> },
   { key: 'customer', label: t('gst.col.customer'), sort: r => (r.customer_name ?? '').toLowerCase(), render: r => <span className="block max-w-[160px] truncate" title={r.customer_name}>{r.customer_name}</span> },
   { key: 'type', label: t('gst.col.type'), sort: r => (r.buyer_gstin ? 'B2B' : 'B2C'), render: r => <span className={badgeCls(r.buyer_gstin ? 'blue' : 'muted')}>{r.buyer_gstin ? 'B2B' : 'B2C'}</span> },
@@ -186,7 +187,7 @@ const supplierCols = (t: T): DataCol<SupRow>[] => [
   { key: 'tax', label: t('gst.col.itcTax'), num: true, sort: r => r.tax, render: r => <span className="font-medium text-green-700 dark:text-green-400">{INR(r.tax)}</span> },
 ]
 const itcCols = (t: T, fmtDate: FmtDate): DataCol<ITCRow & K>[] => [
-  { key: 'po', label: t('gst.col.poNo'), sort: r => r.po_number, render: r => <span className="whitespace-nowrap font-medium text-foreground">{r.po_number}</span> },
+  { key: 'po', label: t('gst.col.poNo'), sort: r => r.po_number, render: r => <span className="whitespace-nowrap font-medium text-foreground"><Ltr>{r.po_number}</Ltr></span> },
   { key: 'date', label: t('gst.col.date'), sortType: 'date', sort: r => new Date(r.order_date).getTime() || 0, render: r => <span className="whitespace-nowrap text-foreground-secondary">{fmtDate(r.order_date)}</span> },
   { key: 'supplier', label: t('gst.col.supplier'), sort: r => (r.supplier_name ?? '').toLowerCase(), render: r => <span className="block max-w-[140px] truncate" title={r.supplier_name}>{r.supplier_name}</span> },
   { key: 'product', label: t('gst.col.product'), sort: r => (r.product_name ?? '').toLowerCase(), render: r => <span className="block max-w-[160px] truncate" title={r.product_name}>{r.product_name}</span> },
@@ -368,7 +369,7 @@ export default function GSTPage() {
 
       {bySource.length > 1 && (
         <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={t('gst.revenueSources')}>
-          <span className="mr-1 text-xs font-medium text-foreground-muted">{t('gst.revenueSources')}</span>
+          <span className="me-1 text-xs font-medium text-foreground-muted">{t('gst.revenueSources')}</span>
           {bySource.map(b => {
             const on = !sources || sources.includes(b.source)
             return (
@@ -489,7 +490,7 @@ export default function GSTPage() {
             mobileCard={r => (
               <div className="space-y-1 rounded-xl border border-border-default bg-surface-elevated px-4 py-3 text-sm">
                 <div className="flex items-start justify-between gap-3">
-                  <span className="min-w-0 break-words font-medium text-foreground">{r.invoice_number}</span>
+                  <span className="min-w-0 break-words font-medium text-foreground"><Ltr>{r.invoice_number}</Ltr></span>
                   <span className="shrink-0 whitespace-nowrap font-semibold tabular-nums text-foreground">{money(r.total_amount)}</span>
                 </div>
                 <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs text-foreground-secondary">
@@ -529,7 +530,7 @@ export default function GSTPage() {
                     <div className="space-y-1 rounded-xl border border-border-default bg-surface-elevated px-4 py-3 text-sm">
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0">
-                          <div className="font-medium text-foreground [overflow-wrap:anywhere]">{r.po_number}</div>
+                          <div className="font-medium text-foreground [overflow-wrap:anywhere]"><Ltr>{r.po_number}</Ltr></div>
                           <div className="truncate text-xs text-foreground-secondary" title={r.supplier_name}>{r.supplier_name}</div>
                         </div>
                         <span className="shrink-0 whitespace-nowrap font-semibold tabular-nums text-green-700 dark:text-green-400">{money(r.tax_amount)}</span>

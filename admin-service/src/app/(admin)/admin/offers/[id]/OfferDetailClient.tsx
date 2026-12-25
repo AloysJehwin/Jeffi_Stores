@@ -243,7 +243,7 @@ export default function OfferDetailClient({
                       onBlur={() => commitTitle()}
                       maxLength={255}
                       disabled={!canWrite}
-                      className={`${INPUT_CLASS} pr-8`}
+                      className={`${INPUT_CLASS} pe-8`}
                     />
                   </AIEnrichButton>
                 </div>

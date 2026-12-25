@@ -6,6 +6,7 @@ import { DataTable, StatusBadge, type DataCol, type LoadPage } from '@/component
 import { rfqStatus, fmtDay } from '../../_status'
 import BusinessRfqsMobileList from './BusinessRfqsMobileList'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import Ltr from '@/components/ui/Ltr'
 
 export interface RfqListRow {
   id: string
@@ -47,7 +48,7 @@ export default function BusinessRfqsTable({ rfqs, total, page, pageSize, loadPag
           <p className="truncate text-foreground" title={`${r.first_name} ${r.last_name || ''}`}>
             {r.first_name} {r.last_name || ''}
           </p>
-          <p className="truncate text-xs text-foreground-muted" title={r.email}>{r.email}</p>
+          <p className="truncate text-xs text-foreground-muted" title={r.email}><Ltr>{r.email}</Ltr></p>
         </div>
       ),
     },

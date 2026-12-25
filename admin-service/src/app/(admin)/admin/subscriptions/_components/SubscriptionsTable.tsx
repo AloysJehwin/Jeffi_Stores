@@ -72,7 +72,7 @@ export default function SubscriptionsTable({
       render: s => (
         <span className="flex items-center">
           <span className="max-w-[240px] truncate" title={s.productName}>{s.productName}</span>
-          {s.isDigital && <span className="ml-2 text-xs text-foreground-muted">{t('subscriptions.table.digital')}</span>}
+          {s.isDigital && <span className="ms-2 text-xs text-foreground-muted">{t('subscriptions.table.digital')}</span>}
         </span>
       ),
     },
@@ -111,7 +111,7 @@ export default function SubscriptionsTable({
         <Link href={href(s)} className="block rounded-xl border border-border-default bg-surface-elevated p-4">
           <div className="flex justify-between gap-2">
             <p className="min-w-0 break-words font-medium text-foreground">{s.customerName}</p>
-            <div className="shrink-0 text-right">
+            <div className="shrink-0 text-end">
               <Status s={s} />
             </div>
           </div>

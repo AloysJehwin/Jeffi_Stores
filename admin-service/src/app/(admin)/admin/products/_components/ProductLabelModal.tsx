@@ -13,6 +13,7 @@ import { Download } from 'lucide-react'
 import { Dialog } from '@/components/admin/kit'
 import Toggle from '@/components/ui/Toggle'
 import { LoadingLines } from '@/components/admin/kit/skeleton'
+import Ltr from '@/components/ui/Ltr'
 
 interface LabelEntry {
   id: string
@@ -144,7 +145,7 @@ export default function ProductLabelModal({ product, onClose }: Props) {
           type="button"
           onClick={() => setModalSize(s)}
           title={s === 'sm' ? t('products.label.compact') : s === 'md' ? t('products.label.normal') : t('products.label.wide')}
-          className={`px-2 h-6 text-[10px] font-medium transition-colors ${i > 0 ? 'border-l border-border-default' : ''} ${
+          className={`px-2 h-6 text-[10px] font-medium transition-colors ${i > 0 ? 'border-s border-border-default' : ''} ${
             modalSize === s ? 'bg-accent-500 text-white' : 'text-foreground-muted hover:bg-surface-secondary'
           }`}
         >
@@ -302,7 +303,7 @@ export default function ProductLabelModal({ product, onClose }: Props) {
               ) : entries.length === 0 ? (
                 <div className="text-xs text-foreground-muted py-4 text-center">{t('products.label.noData')}</div>
               ) : (
-                <div className="space-y-1 max-h-56 overflow-y-auto pr-1 py-0.5">
+                <div className="space-y-1 max-h-56 overflow-y-auto pe-1 py-0.5">
                   {entries.map(e => (
                     <label
                       key={e.id}
@@ -328,7 +329,7 @@ export default function ProductLabelModal({ product, onClose }: Props) {
                         )}
                         <div className="text-xs text-foreground-muted">
                           <span className="inline-flex max-w-full items-center gap-1">
-                            <span className="min-w-0 break-all">{e.sku}</span>
+                            <span className="min-w-0 break-all"><Ltr>{e.sku}</Ltr></span>
                             {e.sku && <CopySku sku={e.sku} />}
                           </span>
                         </div>

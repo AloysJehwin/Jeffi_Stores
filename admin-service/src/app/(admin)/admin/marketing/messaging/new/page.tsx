@@ -42,6 +42,7 @@ import type { AutosaveStatus } from '@/hooks/useAutosaveDraft'
 import { BackLink, DraftLockBanner, FormButton, FormFooter, LockedFieldset, fieldInputCls, stickyAboveFooter } from '@/components/admin/kit'
 import { badgeCls } from '@/components/admin/kit/tones'
 import { assertDraftResponse, isDraftLockedError, lockHeaders } from '@/lib/client/draft-lock-client'
+import Ltr from '@/components/ui/Ltr'
 
 type Channel = 'email' | 'sms' | 'whatsapp'
 // Push has no library template: its copy is written here and stored as channels.push.
@@ -822,10 +823,10 @@ export default function NewMessagePage() {
                     </div>
                   </label>
                   {on && c.key === 'push' && (
-                    <p className="mt-2 pl-7 text-[11px] text-foreground-muted">{t('messaging.new.pushNextStep')}</p>
+                    <p className="mt-2 ps-7 text-[11px] text-foreground-muted">{t('messaging.new.pushNextStep')}</p>
                   )}
                   {on && c.key === 'email' && (
-                    <div className="mt-3 pl-7 flex flex-wrap gap-2" role="radiogroup" aria-label={t('messaging.new.emailContentAria')}>
+                    <div className="mt-3 ps-7 flex flex-wrap gap-2" role="radiogroup" aria-label={t('messaging.new.emailContentAria')}>
                       {(
                         [
                           ['template', t('messaging.new.useTemplate'), t('messaging.new.useTemplateHint')],
@@ -838,7 +839,7 @@ export default function NewMessagePage() {
                           role="radio"
                           aria-checked={emailMode === m}
                           onClick={() => setEmailMode(m)}
-                          className={`flex-1 min-w-[220px] rounded-lg border px-3 py-2 text-left transition-colors ${emailMode === m ? 'border-accent-500 bg-surface-elevated' : 'border-border-default hover:bg-surface-secondary'}`}
+                          className={`flex-1 min-w-[220px] rounded-lg border px-3 py-2 text-start transition-colors ${emailMode === m ? 'border-accent-500 bg-surface-elevated' : 'border-border-default hover:bg-surface-secondary'}`}
                         >
                           <span className="block text-sm font-medium text-foreground">{label}</span>
                           <span className="block text-[11px] text-foreground-muted">{hint}</span>
@@ -847,7 +848,7 @@ export default function NewMessagePage() {
                     </div>
                   )}
                   {on && c.key !== 'push' && !(c.key === 'email' && customEmail) && (
-                    <div className="mt-3 pl-7">
+                    <div className="mt-3 ps-7">
                       <LibraryTemplatePicker
                         channel={c.key}
                         kind="messaging"
@@ -858,7 +859,7 @@ export default function NewMessagePage() {
                     </div>
                   )}
                   {on && c.key === 'email' && customEmail && (
-                    <p className="mt-2 pl-7 text-[11px] text-foreground-muted">
+                    <p className="mt-2 ps-7 text-[11px] text-foreground-muted">
                       {t(canUseAi ? 'messaging.new.writeNextStepAi' : 'messaging.new.writeNextStep')}
                     </p>
                   )}
@@ -978,7 +979,7 @@ export default function NewMessagePage() {
                       value={preheader}
                       onChange={e => setPreheader(e.target.value)}
                       maxLength={200}
-                      className={`${inputClass} pr-9`}
+                      className={`${inputClass} pe-9`}
                       placeholder={t('messaging.new.previewTextPlaceholder')}
                     />
                   </AIEnrichButton>
@@ -1031,7 +1032,7 @@ export default function NewMessagePage() {
                       <EmailComposer value={emailBody} onChange={setEmailBody} extraVariables={MESSAGING_VARIABLES} minHeight={280} />
                       <AIEnrichButton
                         placement="in-field"
-                        anchorClassName="absolute right-3 bottom-3 z-10"
+                        anchorClassName="absolute end-3 bottom-3 z-10"
                         fieldLabel="Email body (HTML)"
                         value={emailBody}
                         onChange={setEmailBody}
@@ -1451,10 +1452,10 @@ export default function NewMessagePage() {
                                 setSpecificUser({ id: c.id, label: `${c.full_name || c.email} · ${c.email}` })
                                 setCustomerResults([])
                               }}
-                              className="flex w-full flex-col items-start px-3 py-2 text-left hover:bg-surface-secondary"
+                              className="flex w-full flex-col items-start px-3 py-2 text-start hover:bg-surface-secondary"
                             >
                               <span className="max-w-full truncate text-sm text-foreground">{c.full_name || c.email}</span>
-                              <span className="max-w-full truncate text-xs text-foreground-muted">{c.email}</span>
+                              <span className="max-w-full truncate text-xs text-foreground-muted"><Ltr>{c.email}</Ltr></span>
                             </button>
                           ))}
                       </Popover>
@@ -1502,7 +1503,7 @@ export default function NewMessagePage() {
               <div className="flex items-center justify-between gap-3 mb-2">
                 <p className="shrink-0 text-xs font-medium text-foreground-muted uppercase tracking-wide">{t('messaging.columns.recipients')}</p>
                 {audienceCount !== null && !audienceLoading && (
-                  <span className="min-w-0 text-right text-xs font-semibold text-accent-500">
+                  <span className="min-w-0 text-end text-xs font-semibold text-accent-500">
                     {[
                       channels.email && t('messaging.new.reach.email', { shown: formatNumber(withEmail) }),
                       (channels.sms || channels.whatsapp) && t('messaging.new.reach.phone', { shown: formatNumber(withPhone) }),

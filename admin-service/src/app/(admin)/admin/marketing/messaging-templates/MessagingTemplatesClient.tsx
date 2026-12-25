@@ -20,6 +20,7 @@ import { EMBEDDED_PAGE_SIZE, Pager, usePagedRows } from '@/components/admin/kit/
 import { Sk } from '@/components/admin/kit/skeleton'
 import { useMessagingChannels } from '@/hooks/useStoreFlags'
 import { PAGES, pagesOf, scenarioOf } from '@/lib/messaging/placements'
+import Ltr from '@/components/ui/Ltr'
 
 const CHANNELS: Channel[] = ['email', 'sms', 'whatsapp']
 const API = '/api/admin/messaging-templates'
@@ -275,7 +276,7 @@ export default function MessagingTemplatesClient() {
               <>
                 {t(`messaging.channels.${c}`)}
                 {channel === c && !loading && (
-                  <span className="ml-1 text-xs text-foreground-muted tabular-nums">{items.length}</span>
+                  <span className="ms-1 text-xs text-foreground-muted tabular-nums">{items.length}</span>
                 )}
               </>
             ),
@@ -289,7 +290,7 @@ export default function MessagingTemplatesClient() {
           actions={
             <>
               {!loading && items.length > 0 && (
-                <span className="hidden sm:inline mr-2 text-xs text-foreground-muted whitespace-nowrap">
+                <span className="hidden sm:inline me-2 text-xs text-foreground-muted whitespace-nowrap">
                   {t('messagingTemplates.counts', { yours: counts.tenant, standard: counts.platform })}
                 </span>
               )}
@@ -352,10 +353,10 @@ export default function MessagingTemplatesClient() {
                         <li key={it.id}>
                           <button
                             onClick={() => open(it)}
-                            className={`w-full text-left px-4 py-3 border-l-2 border-b border-b-border-default transition-colors ${
+                            className={`w-full text-start px-4 py-3 border-s-2 border-b border-b-border-default transition-colors ${
                               active
-                                ? 'border-l-accent-500 bg-surface-secondary'
-                                : 'border-l-transparent hover:bg-surface-secondary/60'
+                                ? 'border-s-accent-500 bg-surface-secondary'
+                                : 'border-s-transparent hover:bg-surface-secondary/60'
                             }`}
                           >
                             <div className="flex items-center justify-between gap-2">
@@ -371,7 +372,7 @@ export default function MessagingTemplatesClient() {
                               )}
                             </div>
                             <div className="mt-0.5 flex flex-wrap gap-x-2 gap-y-1 items-center text-xs text-foreground-muted">
-                              <code className="min-w-0 truncate" title={it.slug}>{it.slug}</code>
+                              <code className="min-w-0 truncate" title={it.slug}><Ltr>{it.slug}</Ltr></code>
                               {showOn(t, it.tags).map(l => (
                                 <span key={l} className="shrink-0 px-1.5 rounded text-[10px] font-medium bg-sky-500/10 text-sky-700 dark:text-sky-400">
                                   {l}

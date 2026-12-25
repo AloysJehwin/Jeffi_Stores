@@ -480,7 +480,7 @@ export default async function OrderDetailsPage({
                         <p className="text-sm text-foreground-muted mt-1 break-words">
                           SKU: {item.product_sku || item.products?.sku}
                           {(item.product_sku || item.products?.sku) && (
-                            <CopySku sku={item.product_sku || item.products?.sku} className="ml-1" />
+                            <CopySku sku={item.product_sku || item.products?.sku} className="ms-1" />
                           )}
                         </p>
                         {item.variant_name && (
@@ -489,7 +489,7 @@ export default async function OrderDetailsPage({
                           </span>
                         )}
                         {item.sub_variant?.sub_variant_name && (
-                          <span className="ml-1 mt-1 inline-block max-w-full rounded bg-surface-secondary px-1.5 py-0.5 text-[11px] font-medium text-foreground-secondary [overflow-wrap:anywhere]">
+                          <span className="ms-1 mt-1 inline-block max-w-full rounded bg-surface-secondary px-1.5 py-0.5 text-[11px] font-medium text-foreground-secondary [overflow-wrap:anywhere]">
                             {item.sub_variant.sub_variant_name}
                           </span>
                         )}
@@ -551,7 +551,7 @@ export default async function OrderDetailsPage({
                         })()}
                       </div>
                       {/* Phones: the line total drops under the item so its text keeps the width. */}
-                      <div className="text-right shrink-0 max-sm:basis-full">
+                      <div className="text-end shrink-0 max-sm:basis-full">
                         <p className="font-semibold text-foreground tabular-nums">
                           {rs(item.total_price)}
                         </p>
@@ -692,7 +692,7 @@ export default async function OrderDetailsPage({
                               {(item.sub_variant?.sku || item.variant?.sku || item.product_sku) && (
                                 <CopySku
                                   sku={item.sub_variant?.sku || item.variant?.sku || item.product_sku}
-                                  className="ml-1"
+                                  className="ms-1"
                                 />
                               )}
                               {' · '}
@@ -711,7 +711,7 @@ export default async function OrderDetailsPage({
                               </span>
                             )}
                             {item.sub_variant?.sub_variant_name && (
-                              <span className="ml-1 mt-1 inline-block max-w-full rounded bg-surface-secondary px-1.5 py-0.5 text-[11px] font-medium text-foreground-secondary [overflow-wrap:anywhere]">
+                              <span className="ms-1 mt-1 inline-block max-w-full rounded bg-surface-secondary px-1.5 py-0.5 text-[11px] font-medium text-foreground-secondary [overflow-wrap:anywhere]">
                                 {item.sub_variant.sub_variant_name}
                               </span>
                             )}
@@ -725,7 +725,7 @@ export default async function OrderDetailsPage({
                               />
                             </div>
                           </div>
-                          <div className="ml-auto text-right shrink-0">
+                          <div className="ms-auto text-end shrink-0">
                             <p
                               className={`text-sm font-semibold tabular-nums ${isOut ? 'text-red-500' : isLow ? 'text-amber-600 dark:text-amber-400' : 'text-green-600 dark:text-green-400'}`}
                             >
@@ -1094,7 +1094,7 @@ export default async function OrderDetailsPage({
                         {p.transaction_id && (
                           <div className="flex justify-between gap-3 text-sm">
                             <span className="text-foreground-secondary">{t('orders.view.transactionId')}</span>
-                            <span className="min-w-0 text-right text-foreground font-mono text-xs [overflow-wrap:anywhere]">{p.transaction_id}</span>
+                            <span className="min-w-0 text-end text-foreground font-mono text-xs [overflow-wrap:anywhere]">{p.transaction_id}</span>
                           </div>
                         )}
                         {p.payment_gateway && p.payment_gateway !== 'manual_method' && (
@@ -1106,13 +1106,13 @@ export default async function OrderDetailsPage({
                         {p.payment_gateway === 'razorpay' && (
                           <div className="flex justify-between gap-3 text-sm">
                             <span className="text-foreground-secondary">{t('orders.view.collectedVia')}</span>
-                            <span className="min-w-0 text-right text-foreground">{collectedViaLabel}</span>
+                            <span className="min-w-0 text-end text-foreground">{collectedViaLabel}</span>
                           </div>
                         )}
                         {paidWith(p) && (
                           <div className="flex justify-between gap-3 text-sm">
                             <span className="text-foreground-secondary">{t('orders.view.paidWith')}</span>
-                            <span className="min-w-0 text-right text-foreground [overflow-wrap:anywhere]">{paidWith(p)}</span>
+                            <span className="min-w-0 text-end text-foreground [overflow-wrap:anywhere]">{paidWith(p)}</span>
                           </div>
                         )}
                         {/* Shown only when a fee was taken, in any country; abroad without the gateway's name. */}
@@ -1125,21 +1125,21 @@ export default async function OrderDetailsPage({
                         {p.captured_at && (
                           <div className="flex justify-between gap-3 text-sm">
                             <span className="text-foreground-secondary">{t('orders.view.captured')}</span>
-                            <span className="min-w-0 text-right text-foreground">{f.date(p.captured_at, fullDate)}</span>
+                            <span className="min-w-0 text-end text-foreground">{f.date(p.captured_at, fullDate)}</span>
                           </div>
                         )}
                         {showSettlement && p.payment_gateway === 'razorpay' && p.status === 'completed' && String(p.transaction_id || '').startsWith('pay_') && (
                           <div className="flex justify-between gap-3 text-sm">
                             <span className="text-foreground-secondary">{t('orders.view.settlement')}</span>
                             {settledByPayment.get(p.transaction_id) ? (
-                              <span className="min-w-0 text-right text-foreground">
+                              <span className="min-w-0 text-end text-foreground">
                                 {t('orders.view.settledOn', { date: f.date(settledByPayment.get(p.transaction_id)!.settled_at || '', { dateStyle: 'medium' }) })}
                                 {settledByPayment.get(p.transaction_id)!.utr ? (
                                   <span className="block font-mono text-[11px] text-foreground-muted">UTR {settledByPayment.get(p.transaction_id)!.utr}</span>
                                 ) : null}
                               </span>
                             ) : (
-                              <span className="text-right text-foreground-muted">
+                              <span className="text-end text-foreground-muted">
                                 {p.captured_at || p.created_at
                                   ? t('orders.view.awaitingEstimate', { date: f.date(estimatedSettlement(new Date(p.captured_at || p.created_at)), { dateStyle: 'medium' }) })
                                   : t('orders.view.awaiting')}
@@ -1150,7 +1150,7 @@ export default async function OrderDetailsPage({
                         {routePayouts.get(p.transaction_id) && (
                           <div className="flex justify-between gap-3 text-sm">
                             <span className="text-foreground-secondary">{t('orders.view.yourShare')}</span>
-                            <span className="min-w-0 text-right text-foreground">
+                            <span className="min-w-0 text-end text-foreground">
                               {rsFixed(routePayouts.get(p.transaction_id).tenant_share)}
                               <span className="block text-[11px] text-foreground-muted">
                                 {routePayouts.get(p.transaction_id).payout_at
@@ -1165,7 +1165,7 @@ export default async function OrderDetailsPage({
                         {p.status === 'failed' && (p.error_description || p.error_reason) && (
                           <div className="flex justify-between gap-3 text-sm">
                             <span className="text-foreground-secondary">{t('orders.paymentStatus.failed')}</span>
-                            <span className="min-w-0 text-right text-red-600 dark:text-red-400">{p.error_description || p.error_reason}</span>
+                            <span className="min-w-0 text-end text-red-600 dark:text-red-400">{p.error_description || p.error_reason}</span>
                           </div>
                         )}
                         <div className="flex justify-between gap-3 text-sm">
@@ -1187,7 +1187,7 @@ export default async function OrderDetailsPage({
                               {r.method ? <span className="block text-[11px] text-foreground-muted">{t('orders.view.via', { method: externalRefundLabel(r.method) })}{r.note ? ` — ${r.note}` : ''}</span> : null}
                               {r.at ? <span className="block text-[11px] text-foreground-muted">{f.date(r.at, fullDate)}</span> : null}
                             </span>
-                            <span className="min-w-0 text-right">
+                            <span className="min-w-0 text-end">
                               <span className="block font-semibold tabular-nums text-red-600 dark:text-red-400">− {rs(r.amount)}</span>
                               {!r.method || r.reference ? (
                                 <span className="block text-foreground-muted font-mono text-[11px] [overflow-wrap:anywhere]">{r.method ? r.reference : r.id}</span>
@@ -1210,7 +1210,7 @@ export default async function OrderDetailsPage({
                               {external.note ? <span className="block text-[11px] text-foreground-muted">{external.note}</span> : null}
                               {external.at ? <span className="block text-[11px] text-foreground-muted">{f.date(external.at, fullDate)}</span> : null}
                             </span>
-                            <span className="min-w-0 text-right">
+                            <span className="min-w-0 text-end">
                               <span className="block font-semibold tabular-nums text-red-600 dark:text-red-400">− {rs(external.amount)}</span>
                               {external.reference ? <span className="block text-foreground-muted font-mono text-[11px] [overflow-wrap:anywhere]">{external.reference}</span> : null}
                             </span>
@@ -1219,7 +1219,7 @@ export default async function OrderDetailsPage({
                         {refunded?.id && (
                           <div className="flex justify-between gap-3 text-sm">
                             <span className="text-foreground-secondary">{t('orders.view.refund')}</span>
-                            <span className="min-w-0 text-right text-foreground font-mono text-xs [overflow-wrap:anywhere]">
+                            <span className="min-w-0 text-end text-foreground font-mono text-xs [overflow-wrap:anywhere]">
                               {refunded.id}
                               {refunded.amount ? ` · ${rsFixed(Number(refunded.amount) / 100)}` : ''}
                             </span>
@@ -1228,7 +1228,7 @@ export default async function OrderDetailsPage({
                         {!refunded?.id && returnCharge && Number(returnCharge.netRefund) <= 0 && (
                           <div className="flex justify-between text-sm gap-3">
                             <span className="text-foreground-secondary">{t('orders.view.refund')}</span>
-                            <span className="text-right text-foreground-muted">
+                            <span className="text-end text-foreground-muted">
                               {t('orders.view.waived', { charge: Number(returnCharge.charge).toFixed(2), amount: Number(returnCharge.grossRefund).toFixed(2) })}
                             </span>
                           </div>

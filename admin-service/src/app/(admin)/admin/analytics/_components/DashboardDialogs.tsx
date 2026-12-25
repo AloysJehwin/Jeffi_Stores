@@ -61,7 +61,7 @@ export function NewDashboardDialog({ onClose, onCreated }: { onClose: () => void
                   role="radio"
                   aria-checked={on}
                   onClick={() => setTemplate(tpl.key)}
-                  className={`rounded-lg border p-3 text-left transition-colors ${on ? 'border-accent-500 bg-surface-secondary' : 'border-border-default hover:bg-surface-secondary'}`}
+                  className={`rounded-lg border p-3 text-start transition-colors ${on ? 'border-accent-500 bg-surface-secondary' : 'border-border-default hover:bg-surface-secondary'}`}
                 >
                   <p className="text-sm font-medium text-foreground">{t(`templates.${tpl.key}.name`)}</p>
                   <p className="mt-0.5 text-xs text-foreground-muted">{about(tpl.key)}</p>

@@ -11,6 +11,7 @@ import { RequireWrite } from '@/contexts/AdminScopesContext'
 import { ACTIVE_STATUS, DetailHeader, StatusBadge, ViewDraftLink, badgeCls } from '@/components/admin/kit'
 import { phoneIcon } from '@/components/admin/kit/phone-icon'
 import type { HeldDraft } from './product-view'
+import Ltr from '@/components/ui/Ltr'
 
 const ghost = 'control-md border border-border-default bg-surface-elevated text-foreground hover:bg-surface-secondary'
 
@@ -47,7 +48,7 @@ export function ProductHeader({
       subtitle={
         p.sku ? (
           <span className="inline-flex max-w-full items-center gap-1 font-mono text-xs">
-            <span className="min-w-0 break-all">{p.sku}</span>
+            <span className="min-w-0 break-all"><Ltr>{p.sku}</Ltr></span>
             <CopySku sku={p.sku} />
           </span>
         ) : undefined

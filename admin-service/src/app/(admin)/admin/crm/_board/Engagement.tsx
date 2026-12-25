@@ -33,7 +33,7 @@ export function ReachCard({ reach }: { reach: CrmInsights['reach'] }) {
                 <span className="text-foreground-secondary">{t(`crmBoard.reach.channel.${c.key}`)}</span>
                 <span className="tabular-nums">
                   <b className="font-semibold text-foreground">{num(c.sent)}</b>
-                  {c.failed > 0 && <span className="ml-1.5 text-[11px]" style={{ color: SERIES.bad }}>{t('crmBoard.reach.failed', { n: num(c.failed) })}</span>}
+                  {c.failed > 0 && <span className="ms-1.5 text-[11px]" style={{ color: SERIES.bad }}>{t('crmBoard.reach.failed', { n: num(c.failed) })}</span>}
                 </span>
               </div>
               <SplitBar
@@ -51,7 +51,7 @@ export function ReachCard({ reach }: { reach: CrmInsights['reach'] }) {
             {/* i18n-keys: admin.customers.crmBoard.reach.can.* */}
             <span className="truncate text-foreground-muted">{t(`crmBoard.reach.can.${r.key}`)}</span>
             <Meter value={share(r.n)} color={SERIES.returning} />
-            <span className="text-right font-semibold tabular-nums text-foreground">{pctOf(share(r.n))}</span>
+            <span className="text-end font-semibold tabular-nums text-foreground">{pctOf(share(r.n))}</span>
           </div>
         ))}
       </div>
@@ -80,7 +80,7 @@ export function IntentCard({ intent, searches }: { intent: CrmInsights['intent']
               {/* i18n-keys: admin.customers.crmBoard.intent.age.* */}
               <span className="truncate text-foreground-muted">{t(`crmBoard.intent.age.${i}`)}</span>
               <Meter value={a.count / max} color={SERIES.warn} />
-              <span className="text-right tabular-nums text-foreground">
+              <span className="text-end tabular-nums text-foreground">
                 <b className="font-semibold">{num(a.count)}</b> <span className="text-foreground-muted">{inrShort(a.value)}</span>
               </span>
             </div>

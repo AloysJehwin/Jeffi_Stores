@@ -38,7 +38,7 @@ export function BacklogRowView({ card, status, selected, onSelect, onOpen, moveG
       )}
       <TypeIcon type={card.type} className="h-3.5 w-3.5" />
       <IssueKey issueKey={card.key} done={done} onOpen={() => onOpen(card.key)} className="shrink-0" />
-      <button type="button" onClick={() => onOpen(card.key)} className={`min-w-0 flex-1 truncate text-left hover:underline focus:outline-none focus-visible:underline ${done ? 'text-foreground-muted' : 'text-foreground'}`}>
+      <button type="button" onClick={() => onOpen(card.key)} className={`min-w-0 flex-1 truncate text-start hover:underline focus:outline-none focus-visible:underline ${done ? 'text-foreground-muted' : 'text-foreground'}`}>
         {card.title}
       </button>
       <span className="hidden shrink-0 items-center gap-1 lg:flex">

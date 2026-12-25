@@ -15,7 +15,7 @@ const tone = {
 export function MarginCell({ m, currency }: { m?: MarginImpact | null; currency: string }) {
   if (!m) return <span>-</span>
   return (
-    <div className="text-right">
+    <div className="text-end">
       {m.profitImpact == null ? (
         <span className="text-foreground-muted">-</span>
       ) : (
@@ -24,7 +24,7 @@ export function MarginCell({ m, currency }: { m?: MarginImpact | null; currency:
           {money(m.profitImpact, currency)}
         </span>
       )}
-      {m.note && <p className="text-[11px] text-foreground-muted max-w-[16rem] ml-auto whitespace-normal">{m.note}</p>}
+      {m.note && <p className="text-[11px] text-foreground-muted max-w-[16rem] ms-auto whitespace-normal">{m.note}</p>}
     </div>
   )
 }

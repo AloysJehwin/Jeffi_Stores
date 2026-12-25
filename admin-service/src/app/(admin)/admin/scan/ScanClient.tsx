@@ -13,6 +13,7 @@ import { Sheet, TextInput, useActionToast } from '@/components/admin/kit'
 import { badgeCls } from '@/components/admin/kit/tones'
 import { useLiveRefresh } from '@/lib/client/live-refresh'
 import { Check, ChevronLeft, ScanLine, TriangleAlert, X } from 'lucide-react'
+import Ltr from '@/components/ui/Ltr'
 
 interface OrderInfo {
   id: string
@@ -306,7 +307,7 @@ export default function ScanClient() {
 
       {stage === 'scanning' && (
         <div className="relative flex flex-1 flex-col bg-black">
-          <button onClick={reset} aria-label={t('scan.closeScanner')} title={t('scan.closeScanner')} className="absolute right-3 top-3 z-10 inline-flex h-8 w-8 hit-44 items-center justify-center rounded-full bg-black/60 text-white">
+          <button onClick={reset} aria-label={t('scan.closeScanner')} title={t('scan.closeScanner')} className="absolute end-3 top-3 z-10 inline-flex h-8 w-8 hit-44 items-center justify-center rounded-full bg-black/60 text-white">
             <X aria-hidden className="w-4 h-4" />
           </button>
           <ScannerViewport onCode={handleScanResult} className="min-h-[60dvh] flex-1" hint={t('scan.hint')} />
@@ -323,7 +324,7 @@ export default function ScanClient() {
       {stage === 'unsupported' && (
         <div className="flex flex-col flex-1 p-4 sm:p-6 gap-4">
           <div className="flex items-center gap-3 mb-2">
-            <button onClick={reset} aria-label={tc('actions.back')} title={tc('actions.back')} className="relative hit-44 -ml-2 p-2 text-foreground-muted hover:text-foreground">
+            <button onClick={reset} aria-label={tc('actions.back')} title={tc('actions.back')} className="relative hit-44 -ms-2 p-2 text-foreground-muted hover:text-foreground">
               <ChevronLeft aria-hidden className="w-6 h-6" />
             </button>
             <h2 className="text-lg font-semibold">{t('scan.manual.title')}</h2>
@@ -369,7 +370,7 @@ export default function ScanClient() {
       {stage === 'found_order' && order && (
         <div className="flex flex-col flex-1 p-4 sm:p-6 gap-5 overflow-y-auto">
           <div className="flex items-center gap-3">
-            <button onClick={reset} aria-label={tc('actions.back')} title={tc('actions.back')} className="relative hit-44 -ml-2 p-2 text-foreground-muted hover:text-foreground">
+            <button onClick={reset} aria-label={tc('actions.back')} title={tc('actions.back')} className="relative hit-44 -ms-2 p-2 text-foreground-muted hover:text-foreground">
               <ChevronLeft aria-hidden className="w-6 h-6" />
             </button>
             <h2 className="text-lg font-semibold">{t('scan.order.found')}</h2>
@@ -379,7 +380,7 @@ export default function ScanClient() {
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
                 <p className="text-xs text-foreground-muted mb-0.5">{t('scan.order.number')}</p>
-                <p className="font-mono font-semibold text-foreground [overflow-wrap:anywhere]">#{order.order_number}</p>
+                <p className="font-mono font-semibold text-foreground [overflow-wrap:anywhere]"><Ltr>#{order.order_number}</Ltr></p>
               </div>
               <span
                 className={`shrink-0 inline-block rounded px-1.5 py-0.5 text-[11px] font-medium ${STATUS_COLORS[order.status] || 'bg-surface-secondary text-foreground-secondary'}`}
@@ -422,7 +423,7 @@ export default function ScanClient() {
       {stage === 'found_product' && product && (
         <div className="flex flex-col flex-1 p-4 sm:p-6 gap-5 overflow-y-auto">
           <div className="flex items-center gap-3">
-            <button onClick={reset} aria-label={tc('actions.back')} title={tc('actions.back')} className="relative hit-44 -ml-2 p-2 text-foreground-muted hover:text-foreground">
+            <button onClick={reset} aria-label={tc('actions.back')} title={tc('actions.back')} className="relative hit-44 -ms-2 p-2 text-foreground-muted hover:text-foreground">
               <ChevronLeft aria-hidden className="w-6 h-6" />
             </button>
             <h2 className="text-lg font-semibold">{t('scan.product.title')}</h2>
@@ -527,7 +528,7 @@ export default function ScanClient() {
                         key={l.location_display_code}
                         className="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-surface text-xs"
                       >
-                        <span className="font-mono text-foreground">{l.location_display_code}</span>
+                        <span className="font-mono text-foreground"><Ltr>{l.location_display_code}</Ltr></span>
                         <span className="text-foreground-muted">·</span>
                         <span className="font-semibold text-secondary-400">{fmtQty(l.quantity)}</span>
                       </div>
@@ -587,7 +588,7 @@ export default function ScanClient() {
           <div>
             <p className="text-2xl font-bold text-foreground">{t('scan.done')}</p>
             <p className="text-foreground-secondary mt-2 [overflow-wrap:anywhere]">
-              <span className="font-mono">#{order.order_number}</span>
+              <span className="font-mono"><Ltr>#{order.order_number}</Ltr></span>
             </p>
             <p className="text-foreground-muted text-sm mt-1">
               {/* i18n-keys: admin.commerce.scan.updatedTo.* */}

@@ -49,7 +49,7 @@ export function RemovableChips({ items, onRemove }: { items: Array<{ key: string
   return (
     <div className="flex flex-wrap gap-1.5 pt-1.5">
       {items.map(i => (
-        <span key={i.key} className="inline-flex max-w-full items-center gap-1 rounded-full border border-border-default bg-surface-secondary py-0.5 pl-2.5 pr-1 text-xs text-foreground">
+        <span key={i.key} className="inline-flex max-w-full items-center gap-1 rounded-full border border-border-default bg-surface-secondary py-0.5 ps-2.5 pe-1 text-xs text-foreground">
           <span className="truncate">{i.label}</span>
           <button type="button" onClick={() => onRemove(i.key)} aria-label={b('removeItem', { name: i.label })} className="rounded-full p-0.5 text-foreground-muted hover:text-foreground">
             <X className="h-3 w-3" />

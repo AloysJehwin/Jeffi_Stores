@@ -88,7 +88,7 @@ export default function MailLogsPanel({ orderId }: Props) {
 
   return (
     <section className="rounded-xl border border-border-default bg-surface-elevated">
-      <button type="button" onClick={handleToggle} className="flex w-full items-center justify-between px-4 py-4 text-left sm:px-5" aria-expanded={open}>
+      <button type="button" onClick={handleToggle} className="flex w-full items-center justify-between px-4 py-4 text-start sm:px-5" aria-expanded={open}>
         <div className="flex items-center gap-2">
           <Mail className="h-4 w-4 shrink-0 text-accent-500" />
           <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">{t('orders.mailLogs.title')}</h2>

@@ -72,7 +72,7 @@ export default function ListBulkBar({ count, projects, sprints, people, busy, on
         <Trash2 className="h-3.5 w-3.5" aria-hidden />
         {t('list.bulk.delete')}
       </button>
-      <button type="button" onClick={onClear} className="control-sm ml-auto gap-1 text-xs text-foreground-muted hover:text-foreground">
+      <button type="button" onClick={onClear} className="control-sm ms-auto gap-1 text-xs text-foreground-muted hover:text-foreground">
         <X className="h-3.5 w-3.5" aria-hidden />
         {t('backlog.bulk.clear')}
       </button>

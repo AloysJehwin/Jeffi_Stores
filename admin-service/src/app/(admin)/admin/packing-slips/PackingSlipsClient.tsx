@@ -208,7 +208,7 @@ export default function PackingSlipsClient({ header }: { header?: React.ReactNod
         <div className="px-4 py-4 sm:px-5 border-b border-border-default flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">
             {t('packingSlips.ordersHeading')}
-            <span className="ml-2 font-normal tabular-nums text-foreground-muted">
+            <span className="ms-2 font-normal tabular-nums text-foreground-muted">
               {list.total != null && list.total > orders.length ? t('packingSlips.countOfTotal', { shown: orders.length, total: list.total }) : orders.length}
             </span>
           </h2>
@@ -255,7 +255,7 @@ export default function PackingSlipsClient({ header }: { header?: React.ReactNod
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-border-default bg-surface">
-                    <th className="px-4 py-3 text-left w-10">
+                    <th className="px-4 py-3 text-start w-10">
                       <input
                         type="checkbox"
                         checked={allSelected}
@@ -270,7 +270,7 @@ export default function PackingSlipsClient({ header }: { header?: React.ReactNod
                     <SortTh col={col('created_at')} className="px-4 py-3 font-semibold text-foreground-secondary" />
                     <SortTh col={col('status')} className="px-4 py-3 font-semibold text-foreground-secondary" />
                     <SortTh col={col('total')} align="right" className="px-4 py-3 font-semibold text-foreground-secondary" />
-                    <th className="px-4 py-3 text-right font-semibold text-foreground-secondary">{t('packingSlips.documents')}</th>
+                    <th className="px-4 py-3 text-end font-semibold text-foreground-secondary">{t('packingSlips.documents')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border-default">
@@ -303,7 +303,7 @@ export default function PackingSlipsClient({ header }: { header?: React.ReactNod
                           {statusLabel(order.status)}
                         </span>
                       </td>
-                      <td className="px-4 py-3 text-right tabular-nums whitespace-nowrap text-foreground font-medium">
+                      <td className="px-4 py-3 text-end tabular-nums whitespace-nowrap text-foreground font-medium">
                         {moneyText(Number(order.total_amount), order.currency || storeCurrency, f.number(Number(order.total_amount), { minimumFractionDigits: 2, maximumFractionDigits: 2 }))}
                       </td>
                       <td className="px-4 py-3">

@@ -12,6 +12,7 @@ import MobileListCard from '@/components/admin/mobile/MobileListCard'
 import MobileDetailSheet from '@/components/admin/mobile/MobileDetailSheet'
 import MobileActionSheet, { type MobileAction } from '@/components/admin/mobile/MobileActionSheet'
 import { badgeCls } from '@/components/admin/kit/tones'
+import Ltr from '@/components/ui/Ltr'
 
 interface Props {
   brands: any[]
@@ -132,7 +133,7 @@ export default function BrandsMobileList({ brands, backUrl }: Props) {
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0 flex-1">
                 <div className="text-sm font-semibold text-foreground truncate" title={brand.name}>{brand.name}</div>
-                <div className="text-xs text-foreground-muted truncate" title={brand.slug}>{brand.slug}</div>
+                <div className="text-xs text-foreground-muted truncate" title={brand.slug}><Ltr>{brand.slug}</Ltr></div>
               </div>
               <span className={`flex-shrink-0 ${badgeCls(brand.is_active ? 'green' : 'muted')}`}>
                 {brand.is_active ? tc('status.active') : tc('status.inactive')}

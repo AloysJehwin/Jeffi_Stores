@@ -36,7 +36,7 @@ export function NotConfigured({ status }: { status: AdsConnectionStatus }) {
         <h2 className="font-semibold">{t('googleAds.connect.notConfiguredTitle')}</h2>
       </div>
       <p className="text-xs text-foreground-muted">
-        {t.rich('googleAds.connect.redirectUriNote', { code: c => <code className="break-all">{c}</code>, uri: status.oauth.redirectUri })}
+        {t.rich('googleAds.connect.redirectUriNote', { code: c => <code dir="ltr" className="break-all">{c}</code>, uri: status.oauth.redirectUri })}
       </p>
       <p className="text-sm text-foreground-secondary">{t('googleAds.connect.orOwn', { tab: t('googleAds.connect.tabs.own') })}</p>
     </div>
@@ -145,7 +145,7 @@ export default function ConnectPanel({
               </a>
               {!status.oauth.enabled && (
                 <p className="text-xs text-foreground-muted">
-                  {t.rich('googleAds.connect.notSetUp', { code: c => <code className="break-all">{c}</code>, uri: status.oauth.redirectUri })}
+                  {t.rich('googleAds.connect.notSetUp', { code: c => <code dir="ltr" className="break-all">{c}</code>, uri: status.oauth.redirectUri })}
                 </p>
               )}
             </>
@@ -265,7 +265,7 @@ export default function ConnectPanel({
         >
           <div className="sm:col-span-2 space-y-1 text-sm text-foreground-secondary">
             <p>{t('googleAds.connect.ownIntro')}</p>
-            <ol className="list-decimal pl-5 space-y-0.5 text-xs">
+            <ol className="list-decimal ps-5 space-y-0.5 text-xs">
               <li>{t('googleAds.connect.ownStep1')}</li>
               <li>{t('googleAds.connect.ownStep2', { url: 'https://developers.google.com/oauthplayground' })}</li>
               <li>
@@ -338,10 +338,10 @@ export default function ConnectPanel({
       {method === 'platform' && (
         <div className="space-y-2 text-sm text-foreground-secondary">
           <p>{t('googleAds.connect.platformIntro')}</p>
-          <ol className="list-decimal pl-5 space-y-1">
+          <ol className="list-decimal ps-5 space-y-1">
             <li>
               {t.rich('googleAds.connect.platformStep1', {
-                code: c => <code className="break-all">{c}</code>,
+                code: c => <code dir="ltr" className="break-all">{c}</code>,
                 email: status.serviceAccountEmail || t('googleAds.connect.platformServiceAccount'),
               })}
             </li>
@@ -434,7 +434,7 @@ function CreateAccount({ status, onDone }: { status: AdsConnectionStatus; onDone
         )}
         <div className="rounded-lg border border-border-default p-3 space-y-2">
           <p className="font-medium text-foreground">{t('googleAds.connect.addPayment')}</p>
-          <ol className="list-decimal pl-5 space-y-1 text-foreground-secondary">
+          <ol className="list-decimal ps-5 space-y-1 text-foreground-secondary">
             <li>{t('googleAds.connect.payStep1', { id: formatCid(created.customerId) })}</li>
             <li>{t('googleAds.connect.payStep2')}</li>
           </ol>

@@ -108,7 +108,7 @@ export default function WorkflowEditor({ project, onSaved }: { project: TaskProj
       )}
 
       <div className="flex flex-wrap items-center justify-end gap-2">
-        {dirty && <span className="mr-auto text-xs text-foreground-muted">{t('settings.workflow.unsaved')}</span>}
+        {dirty && <span className="me-auto text-xs text-foreground-muted">{t('settings.workflow.unsaved')}</span>}
         <FormButton type="button" variant="secondary" disabled={!dirty || busy} onClick={() => setDraft(initial)}>
           {t('settings.workflow.discard')}
         </FormButton>

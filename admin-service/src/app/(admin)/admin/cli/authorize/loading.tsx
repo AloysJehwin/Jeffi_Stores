@@ -46,10 +46,10 @@ export default function Loading() {
             <LoadingFacts labels={[t('cli.details.client'), t('cli.details.from'), t('cli.details.agent'), t('cli.details.requested'), t('cli.details.expires')]} />
           </Card>
           <Card title={t('cli.after.title')}>
-            <ul className="list-disc space-y-1.5 pl-4 text-sm text-foreground-muted">
+            <ul className="list-disc space-y-1.5 ps-4 text-sm text-foreground-muted">
               <li>{t('cli.after.signsIn')}</li>
               <li>
-                {t.rich('cli.after.check', { command: 'jeffi whoami', code: chunks => <code className="font-mono text-foreground">{chunks}</code> })}
+                {t.rich('cli.after.check', { command: 'jeffi whoami', code: chunks => <code dir="ltr" className="font-mono text-foreground">{chunks}</code> })}
               </li>
               <li>{t('cli.after.revoke')}</li>
             </ul>

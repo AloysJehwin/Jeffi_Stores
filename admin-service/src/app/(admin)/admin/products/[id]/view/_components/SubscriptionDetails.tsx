@@ -5,6 +5,7 @@ import { FieldGrid, Row } from './CollapsibleCard'
 import { deriveSellableItems, monthlyEquivalentLabel, pickSubscriptionPrice, subscriptionSavingsPct } from '@/lib/subscriptions/sellable'
 import { SUBSCRIPTION_INTERVALS, SUBSCRIPTION_INTERVAL_LABELS, isSubscriptionInterval } from '@/lib/subscriptions/intervals'
 import { variantSubsShown } from './product-view'
+import Ltr from '@/components/ui/Ltr'
 
 export function SubscriptionDetails({ p, variants }: { p: any; variants: any[] }) {
   const t = useTranslations('admin.commerce')
@@ -43,10 +44,10 @@ export function SubscriptionDetails({ p, variants }: { p: any; variants: any[] }
         <table className="table-stack w-full text-xs tabular-nums">
           <thead>
             <tr className="text-foreground-muted">
-              <th className="py-1.5 pr-2 text-left font-semibold">{t('products.view.subscription.item')}</th>
-              <th className="py-1.5 px-2 text-right font-semibold">{t('products.view.subscription.oneTime')}</th>
+              <th className="py-1.5 pe-2 text-start font-semibold">{t('products.view.subscription.item')}</th>
+              <th className="py-1.5 px-2 text-end font-semibold">{t('products.view.subscription.oneTime')}</th>
               {offered.map(iv => (
-                <th key={iv} className="py-1.5 px-2 text-right font-semibold">
+                <th key={iv} className="py-1.5 px-2 text-end font-semibold">
                   {SUBSCRIPTION_INTERVAL_LABELS[iv]}
                 </th>
               ))}
@@ -55,17 +56,17 @@ export function SubscriptionDetails({ p, variants }: { p: any; variants: any[] }
           <tbody className="divide-y divide-border-default">
             {items.map(it => (
               <tr key={it.key}>
-                <td className="py-1.5 pr-2 text-foreground">
+                <td className="py-1.5 pe-2 text-foreground">
                   {it.name}
-                  {it.sku && <span className="block break-all font-mono text-[10px] text-foreground-muted">{it.sku}</span>}
+                  {it.sku && <span className="block break-all font-mono text-[10px] text-foreground-muted"><Ltr>{it.sku}</Ltr></span>}
                 </td>
-                <td data-label={t('products.view.subscription.oneTime')} className="py-1.5 px-2 text-right text-foreground">{it.oneTimePrice != null ? f.money(it.oneTimePrice) : '—'}</td>
+                <td data-label={t('products.view.subscription.oneTime')} className="py-1.5 px-2 text-end text-foreground">{it.oneTimePrice != null ? f.money(it.oneTimePrice) : '—'}</td>
                 {offered.map(iv => {
                   const sub = pickSubscriptionPrice(it.subscriptionPrices, it.subscriptionPrice, iv)
                   const pct = sub != null && it.oneTimePrice != null ? subscriptionSavingsPct(it.oneTimePrice, sub) : 0
                   const perMonth = sub != null ? monthlyEquivalentLabel(iv, sub) : null
                   return (
-                    <td key={iv} data-label={SUBSCRIPTION_INTERVAL_LABELS[iv]} className="py-1.5 px-2 text-right text-foreground" data-testid={`sub-price-${iv}`}>
+                    <td key={iv} data-label={SUBSCRIPTION_INTERVAL_LABELS[iv]} className="py-1.5 px-2 text-end text-foreground" data-testid={`sub-price-${iv}`}>
                       {sub != null ? f.money(sub) : <span className="text-foreground-muted">{t('products.view.subscription.sameAsOneTime')}</span>}
                       {(perMonth || pct > 0) && (
                         <span className="block text-[10px] text-foreground-muted">

@@ -13,6 +13,7 @@ import { useActionToast } from '@/components/admin/kit/toast'
 import CatalogueLinkDialog, { type CatalogueLink } from './CatalogueLinkDialog'
 import CatalogueImportDialog from './CatalogueImportDialog'
 import CatalogueHistoryDialog from './CatalogueHistoryDialog'
+import Ltr from '@/components/ui/Ltr'
 
 const muted = 'text-foreground-secondary'
 
@@ -83,8 +84,8 @@ export default function SupplierCatalogue({
           </ProductLink>
           {(r.sku || r.supplier_sku) && (
             <div className="text-xs text-foreground-muted">
-              {r.sku && <span className="font-mono">{r.sku}</span>}
-              {r.supplier_sku && <span className={r.sku ? 'ml-2' : ''}>{t('suppliers.catalogue.supplierCodeShort', { code: r.supplier_sku })}</span>}
+              {r.sku && <span className="font-mono"><Ltr>{r.sku}</Ltr></span>}
+              {r.supplier_sku && <span className={r.sku ? 'ms-2' : ''}>{t('suppliers.catalogue.supplierCodeShort', { code: r.supplier_sku })}</span>}
             </div>
           )}
         </div>

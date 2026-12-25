@@ -465,7 +465,7 @@ export default function InflationClient({ categories, brands }: { categories: Ca
                           className="w-4 h-4 accent-accent-500 rounded"
                         />
                         <span className="min-w-0 break-words text-sm text-foreground">{p.name}</span>
-                        {p.brand_name && <span className="text-xs text-foreground-muted ml-auto">{p.brand_name}</span>}
+                        {p.brand_name && <span className="text-xs text-foreground-muted ms-auto">{p.brand_name}</span>}
                       </label>
                     ))}
                     {filteredProductList.length === 0 && (
@@ -513,11 +513,11 @@ export default function InflationClient({ categories, brands }: { categories: Ca
                 <table className="table-stack w-full text-sm">
                   <thead className="bg-surface-secondary/50 border-b border-border-default">
                     <tr>
-                      <th className="text-left py-2.5 px-4 font-medium text-xs text-foreground-muted">{t('inflation.productVariant')}</th>
+                      <th className="text-start py-2.5 px-4 font-medium text-xs text-foreground-muted">{t('inflation.productVariant')}</th>
                       {PREVIEW_COLS.map(c => (
                         <th
                           key={c.key}
-                          className="text-right py-2.5 px-3 font-medium text-xs text-foreground-muted whitespace-nowrap"
+                          className="text-end py-2.5 px-3 font-medium text-xs text-foreground-muted whitespace-nowrap"
                         >
                           {c.label}
                         </th>
@@ -530,12 +530,12 @@ export default function InflationClient({ categories, brands }: { categories: Ca
                         <tr key={p.id} className="bg-surface-elevated/50">
                           <td className="py-2.5 px-4 font-medium text-foreground">{p.name}</td>
                           {PREVIEW_COLS.map(c => (
-                            <td key={c.key} data-label={c.label} className="py-2.5 px-3 text-right tabular-nums">
+                            <td key={c.key} data-label={c.label} className="py-2.5 px-3 text-end tabular-nums">
                               {p.has_variants && p.variants.length > 0 ? (
                                 <span className="text-foreground-muted text-xs">{t('inflation.seeVariants')}</span>
                               ) : (
                                 <>
-                                  <span className="text-foreground-muted line-through mr-1.5 text-xs">
+                                  <span className="text-foreground-muted line-through me-1.5 text-xs">
                                     {fmt(p.current[c.key])}
                                   </span>
                                   <span className="text-green-600 dark:text-green-400 font-medium">
@@ -549,10 +549,10 @@ export default function InflationClient({ categories, brands }: { categories: Ca
                         {p.has_variants &&
                           p.variants.map(v => (
                             <tr key={v.id} className="bg-surface">
-                              <td className="py-2 px-4 pl-8 text-foreground-secondary text-xs">{v.variant_name}</td>
+                              <td className="py-2 px-4 ps-8 text-foreground-secondary text-xs">{v.variant_name}</td>
                               {PREVIEW_COLS.map(c => (
-                                <td key={c.key} data-label={c.label} className="py-2 px-3 text-right text-xs tabular-nums">
-                                  <span className="text-foreground-muted line-through mr-1.5">
+                                <td key={c.key} data-label={c.label} className="py-2 px-3 text-end text-xs tabular-nums">
+                                  <span className="text-foreground-muted line-through me-1.5">
                                     {fmt(v.current[c.key])}
                                   </span>
                                   <span className="text-green-600 dark:text-green-400 font-medium">
@@ -627,7 +627,7 @@ export default function InflationClient({ categories, brands }: { categories: Ca
                               <span className="flex items-center gap-1.5">
                                 {log.snapshot && (
                                   <svg
-                                    className={`w-3.5 h-3.5 text-foreground-muted shrink-0 transition-transform ${expandedLogId === log.id ? 'rotate-90' : ''}`}
+                                    className={`w-3.5 h-3.5 text-foreground-muted shrink-0 transition-transform rtl:-scale-x-100 ${expandedLogId === log.id ? 'rotate-90 rtl:-rotate-90' : ''}`}
                                     fill="none"
                                     viewBox="0 0 24 24"
                                     stroke="currentColor"
@@ -638,13 +638,13 @@ export default function InflationClient({ categories, brands }: { categories: Ca
                                 )}
                                 {log.category_name}
                                 {log.is_rollback && (
-                                  <span className={`${badgeCls('amber')} ml-1`}>
+                                  <span className={`${badgeCls('amber')} ms-1`}>
                                     {t('inflation.rollback')}
                                   </span>
                                 )}
                               </span>
                             </td>
-                            <td className="py-2.5 px-3 text-right tabular-nums font-semibold">
+                            <td className="py-2.5 px-3 text-end tabular-nums font-semibold">
                               <span
                                 className={
                                   log.is_rollback
@@ -656,7 +656,7 @@ export default function InflationClient({ categories, brands }: { categories: Ca
                                 {log.percentage}%
                               </span>
                             </td>
-                            <td className="py-2.5 px-3 text-right tabular-nums text-foreground">{log.product_count}</td>
+                            <td className="py-2.5 px-3 text-end tabular-nums text-foreground">{log.product_count}</td>
                             <td className="py-2.5 px-3 text-foreground-secondary">{log.applied_by}</td>
                             <td className="py-2.5 px-3 text-foreground-muted text-xs whitespace-nowrap">
                               {dateOnly(log.applied_at)}{' '}
@@ -667,7 +667,7 @@ export default function InflationClient({ categories, brands }: { categories: Ca
                                 </span>
                               )}
                             </td>
-                            <td className="py-2.5 px-3 text-right" onClick={e => e.stopPropagation()}>
+                            <td className="py-2.5 px-3 text-end" onClick={e => e.stopPropagation()}>
                               {canWrite && !log.is_rollback && !log.rolled_back_at && log.snapshot && (
                                 <IconButton size="sm" icon={Undo2} variant="danger" label={t('inflation.rollback')} busy={rollingBack === log.id} onClick={() => handleRollback(log)} />
                               )}
@@ -680,13 +680,13 @@ export default function InflationClient({ categories, brands }: { categories: Ca
                                   <table className="w-full text-xs">
                                     <thead className="bg-surface-secondary border-b border-border-default">
                                       <tr>
-                                        <th className="text-left py-2 px-6 font-medium text-xs text-foreground-muted">
+                                        <th className="text-start py-2 px-6 font-medium text-xs text-foreground-muted">
                                           {t('inflation.productVariant')}
                                         </th>
                                         {PREVIEW_COLS.map(c => (
                                           <th
                                             key={c.key}
-                                            className="text-right py-2 px-3 font-medium text-foreground-muted whitespace-nowrap"
+                                            className="text-end py-2 px-3 font-medium text-foreground-muted whitespace-nowrap"
                                           >
                                             {c.label}
                                           </th>
@@ -699,12 +699,12 @@ export default function InflationClient({ categories, brands }: { categories: Ca
                                           <tr key={p.id} className="bg-surface">
                                             <td className="py-2 px-6 font-medium text-foreground">{p.name}</td>
                                             {PREVIEW_COLS.map(c => (
-                                              <td key={c.key} className="py-2 px-3 text-right tabular-nums">
+                                              <td key={c.key} className="py-2 px-3 text-end tabular-nums">
                                                 {p.has_variants && p.variants.length > 0 ? (
                                                   <span className="text-foreground-muted">{t('inflation.seeVariants')}</span>
                                                 ) : (
                                                   <>
-                                                    <span className="text-foreground-muted line-through mr-1.5">
+                                                    <span className="text-foreground-muted line-through me-1.5">
                                                       {fmt(p.before[c.key])}
                                                     </span>
                                                     <span className="text-green-600 dark:text-green-400 font-medium">
@@ -718,12 +718,12 @@ export default function InflationClient({ categories, brands }: { categories: Ca
                                           {p.has_variants &&
                                             p.variants.map(v => (
                                               <tr key={v.id} className="bg-surface-secondary/50">
-                                                <td className="py-1.5 px-6 pl-10 text-foreground-secondary">
+                                                <td className="py-1.5 px-6 ps-10 text-foreground-secondary">
                                                   {v.variant_name}
                                                 </td>
                                                 {PREVIEW_COLS.map(c => (
-                                                  <td key={c.key} className="py-1.5 px-3 text-right tabular-nums">
-                                                    <span className="text-foreground-muted line-through mr-1.5">
+                                                  <td key={c.key} className="py-1.5 px-3 text-end tabular-nums">
+                                                    <span className="text-foreground-muted line-through me-1.5">
                                                       {fmt(v.before[c.key])}
                                                     </span>
                                                     <span className="text-green-600 dark:text-green-400 font-medium">

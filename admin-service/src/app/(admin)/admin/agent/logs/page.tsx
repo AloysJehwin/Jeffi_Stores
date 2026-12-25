@@ -125,7 +125,7 @@ export default function AgentLogsPage() {
                     type="button"
                     onClick={() => setExpandedId(isExpanded ? null : msg.id)}
                     aria-expanded={isExpanded}
-                    className="w-full px-4 py-3 flex items-start gap-3 text-left hover:bg-surface-secondary/50 transition-colors"
+                    className="w-full px-4 py-3 flex items-start gap-3 text-start hover:bg-surface-secondary/50 transition-colors"
                   >
                     <div className="w-8 h-8 rounded-full bg-gradient-to-br from-accent-500 to-secondary-500 flex items-center justify-center shrink-0">
                       <Bot className="w-4 h-4 text-white" />
@@ -170,7 +170,7 @@ export default function AgentLogsPage() {
                             <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 text-[11px]">
                               <div>
                                 <p className="text-[10px] uppercase tracking-wide text-foreground-muted mb-1">{t('agent.logs.input')}</p>
-                                <pre className="bg-surface-secondary rounded p-2 overflow-x-auto whitespace-pre-wrap break-all text-foreground font-mono leading-relaxed">
+                                <pre dir="ltr" className="bg-surface-secondary rounded p-2 overflow-x-auto whitespace-pre-wrap break-all text-foreground font-mono leading-relaxed">
                                   {inputStr}
                                 </pre>
                               </div>

@@ -15,6 +15,7 @@ import { ExportButton } from '@/components/admin/export/ExportButton'
 import { SubmissionCardsLoading } from './SubmissionsLoading'
 import { useLiveRefresh } from '@/lib/client/live-refresh'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import Ltr from '@/components/ui/Ltr'
 
 interface CustomField {
   id: string
@@ -159,7 +160,7 @@ export default function SubmissionsPage({ params }: { params: Promise<{ id: stri
               </a>
               <div className="p-3 space-y-2">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="min-w-0 font-medium text-sm truncate" title={s.email}>{s.email}</span>
+                  <span className="min-w-0 font-medium text-sm truncate" title={s.email}><Ltr>{s.email}</Ltr></span>
                   <div className="flex shrink-0 items-center gap-1">
                     <span className={badgeCls(statusTone(s.status))}>
                       {/* i18n-keys: admin.customers.reviewForms.review.statusInline.* */}

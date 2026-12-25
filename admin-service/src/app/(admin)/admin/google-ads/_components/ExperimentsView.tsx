@@ -184,7 +184,7 @@ function ExperimentCard({
         </div>
       )}
       {e.asyncErrors.length > 0 && (
-        <ul className="text-xs text-red-600 dark:text-red-400 list-disc pl-5">
+        <ul className="text-xs text-red-600 dark:text-red-400 list-disc ps-5">
           {e.asyncErrors.map((m, i) => (
             <li key={i}>{m}</li>
           ))}
@@ -194,24 +194,24 @@ function ExperimentCard({
         <div className="overflow-x-auto">
           <table className="table-stack w-full text-sm">
             <thead>
-              <tr className="text-left text-xs text-foreground-muted">
-                <th className="py-1 pr-3">{t('googleAds.experiments.cols.metric')}</th>
-                <th className="py-1 pr-3 text-right">{t('googleAds.experiments.cols.base')}</th>
-                <th className="py-1 pr-3 text-right">{t('googleAds.experiments.cols.trial')}</th>
-                <th className="py-1 pr-3 text-right">{t('googleAds.experiments.cols.difference')}</th>
-                <th className="py-1 text-right">{t('googleAds.experiments.cols.significance')}</th>
+              <tr className="text-start text-xs text-foreground-muted">
+                <th className="py-1 pe-3">{t('googleAds.experiments.cols.metric')}</th>
+                <th className="py-1 pe-3 text-end">{t('googleAds.experiments.cols.base')}</th>
+                <th className="py-1 pe-3 text-end">{t('googleAds.experiments.cols.trial')}</th>
+                <th className="py-1 pe-3 text-end">{t('googleAds.experiments.cols.difference')}</th>
+                <th className="py-1 text-end">{t('googleAds.experiments.cols.significance')}</th>
               </tr>
             </thead>
             <tbody>
               {e.results.map(m => (
                 <tr key={m.key} className="border-t border-border-default/60">
-                  <td className="py-1 pr-3">{metricLabel(m)}</td>
-                  <td data-label={t('googleAds.experiments.cols.base')} className="py-1 pr-3 text-right tabular-nums">{fmt(m.control, m, currency)}</td>
-                  <td data-label={t('googleAds.experiments.cols.trial')} className="py-1 pr-3 text-right tabular-nums">{fmt(m.treatment, m, currency)}</td>
-                  <td data-label={t('googleAds.experiments.cols.difference')} className="py-1 pr-3 text-right tabular-nums">
+                  <td className="py-1 pe-3">{metricLabel(m)}</td>
+                  <td data-label={t('googleAds.experiments.cols.base')} className="py-1 pe-3 text-end tabular-nums">{fmt(m.control, m, currency)}</td>
+                  <td data-label={t('googleAds.experiments.cols.trial')} className="py-1 pe-3 text-end tabular-nums">{fmt(m.treatment, m, currency)}</td>
+                  <td data-label={t('googleAds.experiments.cols.difference')} className="py-1 pe-3 text-end tabular-nums">
                     {m.estimate == null ? '-' : `${m.estimate > 0 ? '+' : ''}${fmt(m.estimate, m, currency)}${m.margin != null ? ` ± ${fmt(m.margin, m, currency)}` : ''}`}
                   </td>
-                  <td data-label={t('googleAds.experiments.cols.significance')} className="py-1 text-right text-xs">
+                  <td data-label={t('googleAds.experiments.cols.significance')} className="py-1 text-end text-xs">
                     {m.pValue == null ? '-' : isSignificant(m) ? <span className="text-green-700 dark:text-green-400 font-medium">{t('googleAds.experiments.significant', { p: m.pValue.toFixed(3) })}</span> : t('googleAds.experiments.notYet', { p: m.pValue.toFixed(3) })}
                   </td>
                 </tr>
@@ -320,7 +320,7 @@ function NewExperiment({ campaigns, onCreated }: { campaigns: CampaignOption[]; 
         </div>
         {!campaigns.length && <p className="text-xs text-foreground-muted">{t('googleAds.experiments.noCampaigns')}</p>}
         {campaignId && problems.length > 0 && (
-          <ul className="text-xs text-red-600 dark:text-red-400 list-disc pl-5">
+          <ul className="text-xs text-red-600 dark:text-red-400 list-disc ps-5">
             {problems.map(p => (
               <li key={p}>{p}</li>
             ))}

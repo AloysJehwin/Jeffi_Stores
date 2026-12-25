@@ -127,13 +127,13 @@ export default function NewSupplierPage() {
               <FormField label={t('suppliers.form.phone')} htmlFor="sup-phone">
                 {india ? (
                 <div className="flex">
-                  <span className="inline-flex h-control whitespace-nowrap items-center px-3 rounded-l-lg border border-r-0 border-border-secondary bg-surface-secondary text-foreground-secondary text-sm select-none">+91</span>
+                  <span className="inline-flex h-control whitespace-nowrap items-center px-3 rounded-s-lg border border-e-0 border-border-secondary bg-surface-secondary text-foreground-secondary text-sm select-none">+91</span>
                   <TextInput
                     id="sup-phone"
                     type="tel"
                     inputMode="numeric"
                     maxLength={10}
-                    className="rounded-l-none"
+                    className="rounded-s-none"
                     value={form.phone}
                     onChange={e => setForm(f => ({ ...f, phone: e.target.value.replace(/\D/g, '').slice(0, 10) }))}
                     // i18n-ignore
@@ -171,9 +171,9 @@ export default function NewSupplierPage() {
                     placeholder={india ? t('suppliers.form.ifscPlaceholder') : undefined}
                     maxLength={11}
                   />
-                  {ifscLookup === 'loading' && <span className="absolute right-2 top-1/2 -translate-y-1/2 text-xs text-foreground-secondary">…</span>}
-                  {ifscLookup === 'ok' && <Check className="absolute right-2 top-1/2 -translate-y-1/2 w-4 h-4 text-green-600 dark:text-green-400" />}
-                  {ifscLookup === 'error' && <span className="absolute right-2 top-1/2 -translate-y-1/2 text-xs text-red-500">?</span>}
+                  {ifscLookup === 'loading' && <span className="absolute end-2 top-1/2 -translate-y-1/2 text-xs text-foreground-secondary">…</span>}
+                  {ifscLookup === 'ok' && <Check className="absolute end-2 top-1/2 -translate-y-1/2 w-4 h-4 text-green-600 dark:text-green-400" />}
+                  {ifscLookup === 'error' && <span className="absolute end-2 top-1/2 -translate-y-1/2 text-xs text-red-500">?</span>}
                 </div>
               </FormField>
               <FormField label={t('suppliers.form.bankName')} htmlFor="sup-bank">

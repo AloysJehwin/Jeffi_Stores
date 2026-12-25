@@ -820,7 +820,7 @@ export default function CustomerMailerPanel({
                 value={subject}
                 onChange={e => setSubject(e.target.value)}
                 placeholder={t('customers.mailer.subjectPlaceholder')}
-                className={`${inputCls} pr-16`}
+                className={`${inputCls} pe-16`}
               />
             </AIEnrichButton>
           </div>
@@ -843,7 +843,7 @@ export default function CustomerMailerPanel({
                   value={headline}
                   onChange={e => setHeadline(e.target.value)}
                   placeholder={t('customers.mailer.headlinePlaceholder')}
-                  className={`${inputCls} pr-16`}
+                  className={`${inputCls} pe-16`}
                 />
               </AIEnrichButton>
             </div>
@@ -870,7 +870,7 @@ export default function CustomerMailerPanel({
                   maxLength={200}
                   onChange={e => setPreheader(e.target.value)}
                   placeholder={t('customers.mailer.previewTextPlaceholder')}
-                  className={`${inputCls} pr-9`}
+                  className={`${inputCls} pe-9`}
                 />
               </AIEnrichButton>
             </div>
@@ -885,7 +885,7 @@ export default function CustomerMailerPanel({
               <EmailComposer value={body} onChange={setBody} placeholder={t('customers.mailer.bodyPlaceholder')} minHeight={180} />
               <AIEnrichButton
                 placement="in-field"
-                anchorClassName="absolute right-3 bottom-3 z-10"
+                anchorClassName="absolute end-3 bottom-3 z-10"
                 fieldLabel="Email message (HTML)"
                 value={body}
                 onChange={setBody}
@@ -899,7 +899,7 @@ export default function CustomerMailerPanel({
             <p className="text-[11px] text-foreground-muted mt-1.5">
               {t.rich('customers.mailer.tokens', {
                 token: '{customer_first_name}',
-                code: chunks => <code className="font-mono bg-surface-secondary px-1 rounded">{chunks}</code>,
+                code: chunks => <code dir="ltr" className="font-mono bg-surface-secondary px-1 rounded">{chunks}</code>,
               })}
             </p>
           </div>
@@ -979,7 +979,7 @@ export default function CustomerMailerPanel({
                       setSelectedProduct(null)
                       setProductQuery('')
                     }}
-                    className="text-foreground-muted hover:text-foreground ml-2 shrink-0"
+                    className="text-foreground-muted hover:text-foreground ms-2 shrink-0"
                   >
                     <X className="w-3.5 h-3.5" />
                   </button>
@@ -998,10 +998,10 @@ export default function CustomerMailerPanel({
                         key={p.id}
                         type="button"
                         onClick={() => setSelectedProduct(p)}
-                        className="w-full text-left px-3 py-2 text-xs hover:bg-surface-secondary transition-colors border-b border-border-default last:border-0"
+                        className="w-full text-start px-3 py-2 text-xs hover:bg-surface-secondary transition-colors border-b border-border-default last:border-0"
                       >
                         <span className="font-semibold text-foreground">{p.name}</span>
-                        <span className="ml-2 text-foreground-muted">
+                        <span className="ms-2 text-foreground-muted">
                           {india ? <>₹{formatNumber(Math.round(p.base_price))}</> : mailFmt.money(p.base_price)}
                         </span>
                       </button>

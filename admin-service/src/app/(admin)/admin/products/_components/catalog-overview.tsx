@@ -166,7 +166,7 @@ export function Bars<T>({
                 className="w-full rounded-t bg-accent-500/80 group-hover:bg-accent-500"
                 style={{ height: `${max ? Math.max(v ? 2 : 0, (v / max) * 100) : 0}%` }}
               />
-              <span className={`pointer-events-none absolute bottom-full ${i < rows.length / 2 ? 'left-0' : 'right-0'} mb-1 hidden group-hover:block whitespace-nowrap rounded bg-surface-elevated border border-border-default px-1.5 py-0.5 text-[11px] text-foreground shadow z-10`}>
+              <span className={`pointer-events-none absolute bottom-full ${i < rows.length / 2 ? 'start-0' : 'end-0'} mb-1 hidden group-hover:block whitespace-nowrap rounded bg-surface-elevated border border-border-default px-1.5 py-0.5 text-[11px] text-foreground shadow z-10`}>
                 {label(r)}: {format(v)}
               </span>
             </div>

@@ -9,6 +9,7 @@ import { ap } from '@/lib/shared/admin-path'
 import type { PublicManualMethod } from '@/lib/payments/manual-methods/catalog'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
+import Ltr from '@/components/ui/Ltr'
 
 type CheckResult = 'match' | 'mismatch' | 'not_found'
 
@@ -92,7 +93,7 @@ export default function BankProofReview({ proof, account, onDecided, showOrder =
                 #{proof.order_number}
               </Link>
               <span className="block text-foreground">{proof.customer_name ?? '-'}</span>
-              {proof.customer_email && <span className="block text-xs text-foreground-muted">{proof.customer_email}</span>}
+              {proof.customer_email && <span className="block text-xs text-foreground-muted"><Ltr>{proof.customer_email}</Ltr></span>}
             </>
           )}
           <span className="block text-xs text-foreground-muted">
@@ -108,12 +109,12 @@ export default function BankProofReview({ proof, account, onDecided, showOrder =
       </div>
 
       <div className="mt-3 overflow-x-auto">
-        <table className="table-stack w-full text-left text-sm">
+        <table className="table-stack w-full text-start text-sm">
           <thead className="text-xs text-foreground-muted">
             <tr>
-              <th className="py-1 pr-3 font-medium">{t('financial.bankProofs.field')}</th>
-              <th className="py-1 pr-3 font-medium">{t('financial.bankProofs.expected')}</th>
-              {india && <th className="py-1 pr-3 font-medium">{t('financial.bankProofs.onReceipt')}</th>}
+              <th className="py-1 pe-3 font-medium">{t('financial.bankProofs.field')}</th>
+              <th className="py-1 pe-3 font-medium">{t('financial.bankProofs.expected')}</th>
+              {india && <th className="py-1 pe-3 font-medium">{t('financial.bankProofs.onReceipt')}</th>}
               {india && <th className="py-1 font-medium">{t('financial.bankProofs.result')}</th>}
             </tr>
           </thead>
@@ -123,12 +124,12 @@ export default function BankProofReview({ proof, account, onDecided, showOrder =
               return (
                 <tr key={r.key} className="align-top max-md:py-1.5">
                   {/* i18n-keys: admin.commerce.financial.bankProofs.fields.* */}
-                  <td className="py-1.5 pr-3 text-foreground-secondary max-md:font-medium max-md:text-foreground">{r.label ?? t(`financial.bankProofs.fields.${r.key}`)}</td>
-                  <td data-label={t('financial.bankProofs.expected')} className="py-1.5 pr-3 text-foreground [overflow-wrap:anywhere]">
+                  <td className="py-1.5 pe-3 text-foreground-secondary max-md:font-medium max-md:text-foreground">{r.label ?? t(`financial.bankProofs.fields.${r.key}`)}</td>
+                  <td data-label={t('financial.bankProofs.expected')} className="py-1.5 pe-3 text-foreground [overflow-wrap:anywhere]">
                     {r.expected}
                     {r.key === 'utr' && proof.utr && <CopyValue value={proof.utr} label={manual ? t('manualPay.copyReference') : t('financial.upi.copyUtr')} />}
                   </td>
-                  {india && <td data-label={t('financial.bankProofs.onReceipt')} className="py-1.5 pr-3 text-foreground [overflow-wrap:anywhere]">{r.seen ?? '-'}</td>}
+                  {india && <td data-label={t('financial.bankProofs.onReceipt')} className="py-1.5 pe-3 text-foreground [overflow-wrap:anywhere]">{r.seen ?? '-'}</td>}
                   {/* i18n-keys: admin.commerce.financial.bankProofs.check.* */}
                   {india && <td data-label={t('financial.bankProofs.result')} className="py-1.5">{check ? <Badge tone={check.tone}>{t(`financial.bankProofs.check.${check.key}`)}</Badge> : '-'}</td>}
                 </tr>

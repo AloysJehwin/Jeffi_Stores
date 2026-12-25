@@ -30,6 +30,7 @@ import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { fmtQty } from '@/lib/shared/number-display'
 import { REPLACEMENT_FIELDS, REQUEST_SEARCH } from '@/lib/filters/fields/returns'
 import RequestCardsLoading from '../returns/_components/RequestCardsLoading'
+import Ltr from '@/components/ui/Ltr'
 
 interface ReplacementRow {
   id: string
@@ -194,7 +195,7 @@ function ReplacementCard({ row, onValuated }: { row: ReplacementRow; onValuated:
           {row.rvp_awb_number && (
             <div>
               <p className="text-foreground-secondary text-xs mb-0.5">RVP AWB</p>{/* i18n-ignore */}
-              <p className="font-mono text-sm text-foreground break-all">{row.rvp_awb_number}</p>
+              <p className="font-mono text-sm text-foreground break-all"><Ltr>{row.rvp_awb_number}</Ltr></p>
               {row.rvp_created_at && (
                 <p className="text-xs text-foreground-muted">
                   {f.date(row.rvp_created_at, DMY)}
@@ -205,7 +206,7 @@ function ReplacementCard({ row, onValuated }: { row: ReplacementRow; onValuated:
           {row.return_tracking_number && (
             <div>
               <p className="text-foreground-secondary text-xs mb-0.5">{t('returns.card.returnTracking')}</p>
-              <p className="font-mono text-sm text-foreground break-words">{row.return_tracking_number}</p>
+              <p className="font-mono text-sm text-foreground break-words"><Ltr>{row.return_tracking_number}</Ltr></p>
             </div>
           )}
           {row.received_at && (
@@ -244,7 +245,7 @@ function ReplacementCard({ row, onValuated }: { row: ReplacementRow; onValuated:
                     <p className="font-medium text-foreground truncate" title={item.product_name ?? undefined}>{item.product_name}</p>
                     {item.variant_name && <p className="text-xs text-foreground-secondary">{item.variant_name}</p>}
                   </div>
-                  <div className="text-right tabular-nums flex-shrink-0 ml-4 max-w-[45%]">
+                  <div className="text-end tabular-nums flex-shrink-0 ms-4 max-w-[45%]">
                     <p className="text-foreground-secondary text-xs">
                       {t('returns.card.qtyLine', { qty: String(fmtQty(item.quantity)), price: money(parseFloat(String(item.unit_price))) })}
                     </p>
@@ -323,7 +324,7 @@ function ReplacementCard({ row, onValuated }: { row: ReplacementRow; onValuated:
                     b: chunks => <strong className="capitalize">{chunks}</strong>,
                   })}
                   {row.valuated_at && (
-                    <span className="ml-1 text-foreground-muted">
+                    <span className="ms-1 text-foreground-muted">
                       · {f.date(row.valuated_at, DMY)}
                     </span>
                   )}
@@ -339,7 +340,7 @@ function ReplacementCard({ row, onValuated }: { row: ReplacementRow; onValuated:
                       key={opt.value}
                       type="button"
                       onClick={() => setCondition(opt.value)}
-                      className={`px-3 py-2.5 rounded-lg text-sm font-medium border text-left transition-colors ${
+                      className={`px-3 py-2.5 rounded-lg text-sm font-medium border text-start transition-colors ${
                         condition === opt.value
                           ? opt.color === 'green'
                             ? 'border-green-600 bg-green-600 text-white'

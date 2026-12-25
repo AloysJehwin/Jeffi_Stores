@@ -161,7 +161,7 @@ export function OverviewView({ d, currency }: { d: OverviewData; currency: strin
             {d.account?.budget_status && (
               <li className="flex justify-between gap-2">
                 <span className="text-foreground-muted">{t('googleAds.reports.accountBudget')}</span>
-                <span className="text-right">
+                <span className="text-end">
                   {humanize(d.account.budget_status)}
                   {d.account.budget_limit_micros
                     ? ` · ${t('googleAds.reports.budgetUsed', { served: money(Number(d.account.budget_served_micros ?? 0) / 1e6, currency), limit: money(Number(d.account.budget_limit_micros) / 1e6, currency) })}`
@@ -172,7 +172,7 @@ export function OverviewView({ d, currency }: { d: OverviewData; currency: strin
             {d.account?.billing_status && (
               <li className="flex justify-between gap-2">
                 <span className="text-foreground-muted">{t('googleAds.reports.billing')}</span>
-                <span className="text-right">
+                <span className="text-end">
                   {d.account.billing_status === 'NONE' ? (
                     <a href="https://ads.google.com/aw/billing/summary" target="_blank" rel="noreferrer" className="text-accent-600 hover:underline">
                       {t('googleAds.reports.checkInAds')}
@@ -188,7 +188,7 @@ export function OverviewView({ d, currency }: { d: OverviewData; currency: strin
             )}
             <li className="flex justify-between gap-2">
               <span className="text-foreground-muted">{t('googleAds.kpi.lastSync')}</span>
-              <span className="text-right">
+              <span className="text-end">
                 {d.lastSync ? `${sf.date(d.lastSync.finished_at ?? d.lastSync.started_at, DATE_TIME)} (${statusText(t, d.lastSync.status, 'statusInline')})` : t('googleAds.reports.never')}
               </span>
             </li>

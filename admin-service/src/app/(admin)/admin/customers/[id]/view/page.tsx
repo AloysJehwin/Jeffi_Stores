@@ -46,6 +46,7 @@ import HealthScoreCard from '@admin/app/(admin)/admin/customers/[id]/_components
 import CustomerLoyaltyCard from '@admin/app/(admin)/admin/customers/[id]/_components/CustomerLoyaltyCard'
 import CustomerReferralsCard from '@admin/app/(admin)/admin/customers/[id]/_components/CustomerReferralsCard'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
+import Ltr from '@/components/ui/Ltr'
 
 export const dynamic = 'force-dynamic'
 export const revalidate = 0
@@ -329,12 +330,12 @@ export default async function CustomerDetailPage({
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-y border-border-default bg-surface-secondary/50 text-xs text-foreground-muted">
-                    <th className="px-5 py-2.5 text-left font-medium">{t('customers.detail.orderNo')}</th>
-                    <th className="hidden px-3 py-2.5 text-left font-medium xl:table-cell">{t('customers.detail.date')}</th>
-                    <th className="px-3 py-2.5 text-right font-medium">{t('customers.detail.total')}</th>
-                    <th className="hidden px-3 py-2.5 text-left font-medium xl:table-cell">{t('customers.detail.payment')}</th>
-                    <th className="px-3 py-2.5 text-left font-medium">{t('customers.field.status')}</th>
-                    <th className="px-5 py-2.5 text-right font-medium" />
+                    <th className="px-5 py-2.5 text-start font-medium">{t('customers.detail.orderNo')}</th>
+                    <th className="hidden px-3 py-2.5 text-start font-medium xl:table-cell">{t('customers.detail.date')}</th>
+                    <th className="px-3 py-2.5 text-end font-medium">{t('customers.detail.total')}</th>
+                    <th className="hidden px-3 py-2.5 text-start font-medium xl:table-cell">{t('customers.detail.payment')}</th>
+                    <th className="px-3 py-2.5 text-start font-medium">{t('customers.field.status')}</th>
+                    <th className="px-5 py-2.5 text-end font-medium" />
                   </tr>
                 </thead>
                 <tbody>
@@ -348,7 +349,7 @@ export default async function CustomerDetailPage({
                         <span className="mt-0.5 block font-sans text-xs font-normal text-foreground-muted xl:hidden">{day(order.created_at)}</span>
                       </td>
                       <td className="hidden whitespace-nowrap px-3 py-2.5 text-foreground-secondary xl:table-cell">{day(order.created_at)}</td>
-                      <td className="whitespace-nowrap px-3 py-2.5 text-right font-semibold tabular-nums text-foreground">
+                      <td className="whitespace-nowrap px-3 py-2.5 text-end font-semibold tabular-nums text-foreground">
                         {india ? (
                           <>
                             ₹
@@ -369,7 +370,7 @@ export default async function CustomerDetailPage({
                           {formatPaymentStatus(order.payment_status, t)}
                         </span>
                       </td>
-                      <td className="w-px px-5 py-1.5 text-right">
+                      <td className="w-px px-5 py-1.5 text-end">
                         <RowActions
                           actions={[{ key: 'view', kind: 'view', label: t('customers.detail.view'), href: ap(`/admin/orders/${order.id}`, host) }]}
                         />
@@ -479,7 +480,7 @@ export default async function CustomerDetailPage({
                       key={c.id}
                       className="flex flex-wrap items-center gap-2 rounded-lg border border-border-default bg-surface-elevated px-3 py-1.5 text-xs"
                     >
-                      <span className="min-w-0 break-all font-mono font-bold text-foreground">{c.code}</span>
+                      <span className="min-w-0 break-all font-mono font-bold text-foreground"><Ltr>{c.code}</Ltr></span>
                       <span className="text-foreground-muted">
                         {c.discount_type === 'percentage'
                           ? t('customers.detail.percentOff', { value: String(c.discount_value) })

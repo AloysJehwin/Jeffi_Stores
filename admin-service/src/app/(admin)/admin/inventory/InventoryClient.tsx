@@ -36,6 +36,7 @@ import { STOCK_PAGE_SIZE, VALUATION_PAGE_SIZE, SummaryCard, TYPE_BADGE } from '@
 import { useExportRows } from '@/components/admin/export/export-rows'
 import { useLiveHold, useLiveRefresh } from '@/lib/client/live-refresh'
 import { ChevronDown, ChevronRight, ExternalLink, Loader2, SquarePen, X } from 'lucide-react'
+import Ltr from '@/components/ui/Ltr'
 
 type StockTransaction = {
   id: string
@@ -559,7 +560,7 @@ function StockTab({ view }: { view: StockView }) {
               {(p.row_sku || p.sku) && <CopySku sku={p.row_sku || p.sku} />}
             </span>
           </td>
-          <td className="px-3 py-2 text-right whitespace-nowrap">
+          <td className="px-3 py-2 text-end whitespace-nowrap">
             {isEditing ? (
               <div className="flex flex-col items-end gap-1">
                 {editUnits.length > 1 && (
@@ -585,7 +586,7 @@ function StockTab({ view }: { view: StockView }) {
                     if (e.key === 'Enter') saveEdit(p)
                     if (e.key === 'Escape') cancelEdit()
                   }}
-                  className="field-xs w-20 border border-secondary-500 bg-surface text-foreground focus:outline-none focus:ring-2 focus:ring-secondary-500 text-right"
+                  className="field-xs w-20 border border-secondary-500 bg-surface text-foreground focus:outline-none focus:ring-2 focus:ring-secondary-500 text-end"
                 />
                 {(() => {
                   const u = editUnits.find(u => u.id === editUnitId)
@@ -632,21 +633,21 @@ function StockTab({ view }: { view: StockView }) {
               )}
             </span>
           </td>
-          <td className="px-3 py-2 text-right whitespace-nowrap text-foreground">{unitMoney(parseFloat(p.cost_price || '0'))}</td>
+          <td className="px-3 py-2 text-end whitespace-nowrap text-foreground">{unitMoney(parseFloat(p.cost_price || '0'))}</td>
           {india && (
-            <td className="px-3 py-2 text-right whitespace-nowrap text-foreground-secondary text-sm">
+            <td className="px-3 py-2 text-end whitespace-nowrap text-foreground-secondary text-sm">
               {parseFloat(p.gst_percentage || '0')}%
             </td>
           )}
-          <td className="px-3 py-2 text-right whitespace-nowrap font-semibold text-foreground">
+          <td className="px-3 py-2 text-end whitespace-nowrap font-semibold text-foreground">
             {money0(parseFloat(p.inventory_quantity || '0') * parseFloat(p.cost_price || '0'))}
           </td>
           {india && (
-            <td className="px-3 py-2 text-right whitespace-nowrap font-semibold text-foreground">
+            <td className="px-3 py-2 text-end whitespace-nowrap font-semibold text-foreground">
               {money0(parseFloat(p.inventory_quantity || '0') * parseFloat(p.selling_price || '0'))}
             </td>
           )}
-          <td className="px-3 py-2 text-right whitespace-nowrap align-middle">
+          <td className="px-3 py-2 text-end whitespace-nowrap align-middle">
             <div className="flex items-center justify-end gap-1 flex-nowrap">
               {isEditing ? (
                 <>
@@ -763,12 +764,12 @@ function StockTab({ view }: { view: StockView }) {
                 <table className="w-full text-xs max-sm:[&_td]:pr-2 max-sm:[&_th]:pr-2">
                   <thead>
                     <tr className="text-foreground-secondary">
-                      <th className="pb-1.5 text-left font-medium pr-4">{t('inventory.valuation.lotBatch')}</th>
-                      <th className="pb-1.5 text-left font-medium pr-4">{t('inventory.valuation.expiry')}</th>
-                      <th className="pb-1.5 text-left font-medium pr-4 hidden sm:table-cell">{t('inventory.valuation.mfgDate')}</th>
-                      <th className="pb-1.5 text-left font-medium pr-4 hidden md:table-cell">{t('inventory.valuation.location')}</th>
-                      <th className="pb-1.5 text-right font-medium pr-4">{t('inventory.valuation.qtyRemaining')}</th>
-                      <th className="pb-1.5 text-right font-medium pr-4">{t('inventory.valuation.batchValue')}</th>
+                      <th className="pb-1.5 text-start font-medium pe-4">{t('inventory.valuation.lotBatch')}</th>
+                      <th className="pb-1.5 text-start font-medium pe-4">{t('inventory.valuation.expiry')}</th>
+                      <th className="pb-1.5 text-start font-medium pe-4 hidden sm:table-cell">{t('inventory.valuation.mfgDate')}</th>
+                      <th className="pb-1.5 text-start font-medium pe-4 hidden md:table-cell">{t('inventory.valuation.location')}</th>
+                      <th className="pb-1.5 text-end font-medium pe-4">{t('inventory.valuation.qtyRemaining')}</th>
+                      <th className="pb-1.5 text-end font-medium pe-4">{t('inventory.valuation.batchValue')}</th>
                       <th className="pb-1.5 w-8"></th>
                     </tr>
                   </thead>
@@ -789,8 +790,8 @@ function StockTab({ view }: { view: StockView }) {
                       const serials: string[] = Array.isArray(b.serials) ? b.serials : []
                       return (
                         <tr key={b.batch_id}>
-                          <td className="py-1.5 pr-4 font-mono text-foreground-secondary">{b.lot_number || '—'}</td>
-                          <td className="py-1.5 pr-4">
+                          <td className="py-1.5 pe-4 font-mono text-foreground-secondary">{b.lot_number || '—'}</td>
+                          <td className="py-1.5 pe-4">
                             {b.expiry_date ? (
                               <span className={`inline-flex px-1.5 py-0.5 rounded font-medium ${expiryCls}`}>
                                 {formatDate(b.expiry_date)}
@@ -799,17 +800,17 @@ function StockTab({ view }: { view: StockView }) {
                               <span className="text-foreground-muted">—</span>
                             )}
                           </td>
-                          <td className="py-1.5 pr-4 text-foreground-secondary hidden sm:table-cell">
+                          <td className="py-1.5 pe-4 text-foreground-secondary hidden sm:table-cell">
                             {b.manufacture_date ? formatDate(b.manufacture_date) : '—'}
                           </td>
-                          <td className="py-1.5 pr-4 text-foreground-secondary hidden md:table-cell">
+                          <td className="py-1.5 pe-4 text-foreground-secondary hidden md:table-cell">
                             {b.location || '—'}
                           </td>
-                          <td className="py-1.5 pr-4 text-right font-medium text-foreground">{qty}</td>
-                          <td className="py-1.5 pr-4 text-right font-semibold text-foreground">
+                          <td className="py-1.5 pe-4 text-end font-medium text-foreground">{qty}</td>
+                          <td className="py-1.5 pe-4 text-end font-semibold text-foreground">
                             {money0(batchValue)}
                           </td>
-                          <td className="py-1.5 text-right">
+                          <td className="py-1.5 text-end">
                             {canWrite && (
                               <IconButton
                                 icon={ACTION_ICONS.delete.icon}
@@ -847,14 +848,14 @@ function StockTab({ view }: { view: StockView }) {
                     })}
                     {!p.perishable && parseFloat(p.inventory_quantity || '0') > 0 && (
                       <tr key="default-stock" className="border-t border-border-default/50">
-                        <td className="py-1.5 pr-4 text-foreground-muted italic">{t('inventory.valuation.defaultStock')}</td>
-                        <td className="py-1.5 pr-4 text-foreground-muted">—</td>
-                        <td className="py-1.5 pr-4 text-foreground-muted hidden sm:table-cell">—</td>
-                        <td className="py-1.5 pr-4 text-foreground-muted hidden md:table-cell">—</td>
-                        <td className="py-1.5 pr-4 text-right font-medium text-foreground">
+                        <td className="py-1.5 pe-4 text-foreground-muted italic">{t('inventory.valuation.defaultStock')}</td>
+                        <td className="py-1.5 pe-4 text-foreground-muted">—</td>
+                        <td className="py-1.5 pe-4 text-foreground-muted hidden sm:table-cell">—</td>
+                        <td className="py-1.5 pe-4 text-foreground-muted hidden md:table-cell">—</td>
+                        <td className="py-1.5 pe-4 text-end font-medium text-foreground">
                           {parseFloat(p.inventory_quantity || '0')}
                         </td>
-                        <td className="py-1.5 pr-4 text-right font-semibold text-foreground">
+                        <td className="py-1.5 pe-4 text-end font-semibold text-foreground">
                           {money0(parseFloat(p.inventory_quantity || '0') * parseFloat(p.cost_price || '0'))}
                         </td>
                       </tr>
@@ -987,9 +988,9 @@ function StockTab({ view }: { view: StockView }) {
                         if (tx.serial_number)
                           return (
                             <div className="space-y-0.5">
-                              <span className="font-mono text-foreground-secondary">{tx.serial_number}</span>
+                              <span className="font-mono text-foreground-secondary"><Ltr>{tx.serial_number}</Ltr></span>
                               {tx.lot_number && (
-                                <span className="block font-mono text-xs text-foreground-muted">{tx.lot_number}</span>
+                                <span className="block font-mono text-xs text-foreground-muted"><Ltr>{tx.lot_number}</Ltr></span>
                               )}
                               {tx.expiry_date &&
                                 (() => {
@@ -1013,7 +1014,7 @@ function StockTab({ view }: { view: StockView }) {
                         if (tx.lot_number)
                           return (
                             <div className="space-y-0.5">
-                              <span className="font-mono text-foreground-secondary">{tx.lot_number}</span>
+                              <span className="font-mono text-foreground-secondary"><Ltr>{tx.lot_number}</Ltr></span>
                               {tx.expiry_date &&
                                 (() => {
                                   const d = new Date(tx.expiry_date)
@@ -1078,7 +1079,7 @@ function StockTab({ view }: { view: StockView }) {
                                   )}
                                   {tx.product_sku && (
                                     <p className="text-xs font-mono text-foreground-muted inline-flex max-w-full items-center gap-1">
-                                      <span className="min-w-0 break-all">{tx.product_sku}</span>
+                                      <span className="min-w-0 break-all"><Ltr>{tx.product_sku}</Ltr></span>
                                       <CopySku sku={tx.product_sku} />
                                     </p>
                                   )}
@@ -1115,7 +1116,7 @@ function StockTab({ view }: { view: StockView }) {
                               </HoverCard>
                               {tx.product_sku && (
                                 <p className="text-xs text-foreground-muted font-mono mt-0.5 inline-flex items-center gap-1">
-                                  <span className="min-w-0 break-all">{tx.product_sku}</span>
+                                  <span className="min-w-0 break-all"><Ltr>{tx.product_sku}</Ltr></span>
                                   <CopySku sku={tx.product_sku} />
                                 </p>
                               )}
@@ -1128,7 +1129,7 @@ function StockTab({ view }: { view: StockView }) {
                               </span>
                             </td>
                             <td data-label={LEDGER_SORT_COLS[3].label}
-                              className={`px-4 py-3 text-right font-mono font-semibold ${chg > 0 ? 'text-green-600 dark:text-green-400' : chg < 0 ? 'text-red-500' : 'text-foreground-secondary'}`}
+                              className={`px-4 py-3 text-end font-mono font-semibold ${chg > 0 ? 'text-green-600 dark:text-green-400' : chg < 0 ? 'text-red-500' : 'text-foreground-secondary'}`}
                             >
                               {fmtChange(chg)}
                               {tx.quantity_in_unit != null && tx.unit_label && (
@@ -1138,7 +1139,7 @@ function StockTab({ view }: { view: StockView }) {
                                 </span>
                               )}
                             </td>
-                            <td data-label={LEDGER_SORT_COLS[4].label} className="px-4 py-3 text-right font-mono text-foreground font-medium">
+                            <td data-label={LEDGER_SORT_COLS[4].label} className="px-4 py-3 text-end font-mono text-foreground font-medium">
                               {Number(tx.quantity_after)}
                             </td>
                             <td data-label={LEDGER_SORT_COLS[5].label} className="px-4 py-3 text-xs hidden md:table-cell">{refLink}</td>
@@ -1176,7 +1177,7 @@ function StockTab({ view }: { view: StockView }) {
                                   ) : (
                                     t('inventory.ledger.productCount', { count: productCount })
                                   )}
-                                  <span className="ml-2 text-xs text-foreground-muted font-normal">
+                                  <span className="ms-2 text-xs text-foreground-muted font-normal">
                                     {t('inventory.ledger.entries', { count: group.txs.length })}
                                   </span>
                                 </span>
@@ -1190,12 +1191,12 @@ function StockTab({ view }: { view: StockView }) {
                               </span>
                             </td>
                             <td data-label={LEDGER_SORT_COLS[3].label}
-                              className={`px-4 py-2.5 text-right font-mono font-semibold ${totalChange > 0 ? 'text-green-600 dark:text-green-400' : totalChange < 0 ? 'text-red-500' : 'text-foreground-secondary'}`}
+                              className={`px-4 py-2.5 text-end font-mono font-semibold ${totalChange > 0 ? 'text-green-600 dark:text-green-400' : totalChange < 0 ? 'text-red-500' : 'text-foreground-secondary'}`}
                             >
                               {fmtChange(totalChange)}
                               <span className="block text-xs font-normal text-foreground-muted">{t('inventory.ledger.netTotal')}</span>
                             </td>
-                            <td data-label={LEDGER_SORT_COLS[4].label} className="px-4 py-2.5 text-right text-foreground-muted text-xs font-mono">—</td>
+                            <td data-label={LEDGER_SORT_COLS[4].label} className="px-4 py-2.5 text-end text-foreground-muted text-xs font-mono">—</td>
                             <td data-label={LEDGER_SORT_COLS[5].label} className="px-4 py-2.5 text-xs hidden md:table-cell">{refLink}</td>
                             <td data-label={LEDGER_SORT_COLS[6].label} className="px-4 py-2.5 hidden md:table-cell" />
                           </tr>
@@ -1217,11 +1218,11 @@ function StockTab({ view }: { view: StockView }) {
                                 <React.Fragment key={`pg-${pg.key}`}>
                                   {/* Product row — clickable if it has serial or batch sub-rows */}
                                   <tr
-                                    className={`bg-surface/40 transition-colors border-l-2 border-accent-500/30 ${isExpandable ? 'cursor-pointer hover:bg-surface-secondary/30 select-none' : 'hover:bg-surface-secondary/20'}`}
+                                    className={`bg-surface/40 transition-colors border-s-2 border-accent-500/30 ${isExpandable ? 'cursor-pointer hover:bg-surface-secondary/30 select-none' : 'hover:bg-surface-secondary/20'}`}
                                     onClick={isExpandable ? () => toggleSerialProduct(serialKey) : undefined}
                                   >
-                                    <td className="px-4 py-2.5 text-foreground-secondary whitespace-nowrap text-xs pl-8" />
-                                    <td className="px-4 py-2.5 pl-8 text-foreground">
+                                    <td className="px-4 py-2.5 text-foreground-secondary whitespace-nowrap text-xs ps-8" />
+                                    <td className="px-4 py-2.5 ps-8 text-foreground">
                                       <div className="flex items-center gap-2">
                                         {isExpandable && (
                                           <ChevronRight aria-hidden className={`w-3 h-3 text-foreground-secondary shrink-0 transition-transform ${serialExpanded ? 'rotate-90' : ''}`} />
@@ -1242,7 +1243,7 @@ function StockTab({ view }: { view: StockView }) {
                                           </ProductLink>
                                           {repTx.product_sku && (
                                             <p className="text-xs text-foreground-muted font-mono mt-0.5 inline-flex items-center gap-1">
-                                              <span className="min-w-0 break-all">{repTx.product_sku}</span>
+                                              <span className="min-w-0 break-all"><Ltr>{repTx.product_sku}</Ltr></span>
                                               <CopySku sku={repTx.product_sku} />
                                             </p>
                                           )}
@@ -1265,7 +1266,7 @@ function StockTab({ view }: { view: StockView }) {
                                     </td>
                                     <td data-label={LEDGER_SORT_COLS[2].label} className="px-4 py-2.5" />
                                     <td data-label={LEDGER_SORT_COLS[3].label}
-                                      className={`px-4 py-2.5 text-right font-mono font-semibold text-sm ${pgTotalChange > 0 ? 'text-green-600 dark:text-green-400' : pgTotalChange < 0 ? 'text-red-500' : 'text-foreground-secondary'}`}
+                                      className={`px-4 py-2.5 text-end font-mono font-semibold text-sm ${pgTotalChange > 0 ? 'text-green-600 dark:text-green-400' : pgTotalChange < 0 ? 'text-red-500' : 'text-foreground-secondary'}`}
                                     >
                                       {fmtChange(pgTotalChange)}
                                       {isExpandable && (
@@ -1274,7 +1275,7 @@ function StockTab({ view }: { view: StockView }) {
                                         </span>
                                       )}
                                     </td>
-                                    <td data-label={LEDGER_SORT_COLS[4].label} className="px-4 py-2.5 text-right font-mono text-foreground font-medium text-sm">
+                                    <td data-label={LEDGER_SORT_COLS[4].label} className="px-4 py-2.5 text-end font-mono text-foreground font-medium text-sm">
                                       {isExpandable ? '—' : Number(repTx.quantity_after)}
                                     </td>
                                     <td data-label={LEDGER_SORT_COLS[5].label} className="px-4 py-2.5 text-xs hidden md:table-cell" />
@@ -1310,10 +1311,10 @@ function StockTab({ view }: { view: StockView }) {
                                       return (
                                         <tr
                                           key={tx.id}
-                                          className="bg-surface/20 hover:bg-surface-secondary/20 transition-colors border-l-4 border-accent-500/20"
+                                          className="bg-surface/20 hover:bg-surface-secondary/20 transition-colors border-s-4 border-accent-500/20"
                                         >
-                                          <td className="px-4 py-2 text-foreground-secondary whitespace-nowrap text-xs pl-14" />
-                                          <td className="px-4 py-2 pl-14 text-foreground">
+                                          <td className="px-4 py-2 text-foreground-secondary whitespace-nowrap text-xs ps-14" />
+                                          <td className="px-4 py-2 ps-14 text-foreground">
                                             <span className="break-all font-mono text-xs text-foreground-secondary">
                                               {tx.serial_number}
                                             </span>
@@ -1325,11 +1326,11 @@ function StockTab({ view }: { view: StockView }) {
                                           </td>
                                           <td data-label={LEDGER_SORT_COLS[2].label} className="px-4 py-2" />
                                           <td data-label={LEDGER_SORT_COLS[3].label}
-                                            className={`px-4 py-2 text-right font-mono text-sm ${chg > 0 ? 'text-green-600 dark:text-green-400' : chg < 0 ? 'text-red-500' : 'text-foreground-secondary'}`}
+                                            className={`px-4 py-2 text-end font-mono text-sm ${chg > 0 ? 'text-green-600 dark:text-green-400' : chg < 0 ? 'text-red-500' : 'text-foreground-secondary'}`}
                                           >
                                             {fmtChange(chg)}
                                           </td>
-                                          <td data-label={LEDGER_SORT_COLS[4].label} className="px-4 py-2 text-right font-mono text-foreground text-sm">
+                                          <td data-label={LEDGER_SORT_COLS[4].label} className="px-4 py-2 text-end font-mono text-foreground text-sm">
                                             {Number(tx.quantity_after)}
                                           </td>
                                           <td data-label={LEDGER_SORT_COLS[5].label} className="px-4 py-2 hidden md:table-cell" />
@@ -1366,21 +1367,21 @@ function StockTab({ view }: { view: StockView }) {
                                       return (
                                         <tr
                                           key={tx.id}
-                                          className="bg-surface/20 hover:bg-surface-secondary/20 transition-colors border-l-4 border-accent-500/20"
+                                          className="bg-surface/20 hover:bg-surface-secondary/20 transition-colors border-s-4 border-accent-500/20"
                                         >
-                                          <td className="px-4 py-2 text-foreground-secondary whitespace-nowrap text-xs pl-14" />
-                                          <td className="px-4 py-2 pl-14 text-foreground">
+                                          <td className="px-4 py-2 text-foreground-secondary whitespace-nowrap text-xs ps-14" />
+                                          <td className="px-4 py-2 ps-14 text-foreground">
                                             <span className="font-mono text-xs text-foreground-secondary">
                                               {tx.lot_number || '—'}
                                             </span>
                                           </td>
                                           <td data-label={LEDGER_SORT_COLS[2].label} className="px-4 py-2" />
                                           <td data-label={LEDGER_SORT_COLS[3].label}
-                                            className={`px-4 py-2 text-right font-mono text-sm ${chg > 0 ? 'text-green-600 dark:text-green-400' : chg < 0 ? 'text-red-500' : 'text-foreground-secondary'}`}
+                                            className={`px-4 py-2 text-end font-mono text-sm ${chg > 0 ? 'text-green-600 dark:text-green-400' : chg < 0 ? 'text-red-500' : 'text-foreground-secondary'}`}
                                           >
                                             {fmtChange(chg)}
                                           </td>
-                                          <td data-label={LEDGER_SORT_COLS[4].label} className="px-4 py-2 text-right font-mono text-foreground text-sm">
+                                          <td data-label={LEDGER_SORT_COLS[4].label} className="px-4 py-2 text-end font-mono text-foreground text-sm">
                                             {Number(tx.quantity_after)}
                                           </td>
                                           <td data-label={LEDGER_SORT_COLS[5].label} className="px-4 py-2 hidden md:table-cell" />
@@ -1485,7 +1486,7 @@ function StockTab({ view }: { view: StockView }) {
                         {india && <SortTh col={VAL_SORT_COLS[6]} align="right" className={VAL_TH} />}
                         <SortTh col={VAL_SORT_COLS[7]} align="right" className={VAL_TH} />
                         {india && <SortTh col={VAL_SORT_COLS[8]} align="right" className={VAL_TH} />}
-                        <th className="px-3 py-2.5 text-right whitespace-nowrap text-xs font-medium text-foreground-muted uppercase tracking-wider md:w-[130px]">
+                        <th className="px-3 py-2.5 text-end whitespace-nowrap text-xs font-medium text-foreground-muted uppercase tracking-wider md:w-[130px]">
                           {t('inventory.valuation.actions')}
                         </th>
                       </tr>
@@ -1559,7 +1560,7 @@ function StockTab({ view }: { view: StockView }) {
                               <td className="px-3 py-2 font-medium text-foreground min-w-[9rem] md:min-w-[14rem] max-w-[22rem]">
                                 <button
                                   onClick={() => toggleValProduct(prod.productId)}
-                                  className="flex items-center gap-1.5 text-left hover:text-secondary-500 transition-colors"
+                                  className="flex items-center gap-1.5 text-start hover:text-secondary-500 transition-colors"
                                 >
                                   {chevron(productExpanded)}
                                   <HoverCard
@@ -1609,21 +1610,21 @@ function StockTab({ view }: { view: StockView }) {
                                   )}
                                 </span>
                               </td>
-                              <td className="px-3 py-2 text-right whitespace-nowrap font-medium text-foreground">{prod.stock}</td>
+                              <td className="px-3 py-2 text-end whitespace-nowrap font-medium text-foreground">{prod.stock}</td>
                               <td className="px-3 py-2 text-center text-foreground-muted text-xs hidden sm:table-cell">
                                 —
                               </td>
-                              <td className="px-3 py-2 text-right whitespace-nowrap text-foreground-muted">—</td>
-                              {india && <td className="px-3 py-2 text-right whitespace-nowrap text-foreground-muted text-sm">—</td>}
-                              <td className="px-3 py-2 text-right whitespace-nowrap font-semibold text-foreground">
+                              <td className="px-3 py-2 text-end whitespace-nowrap text-foreground-muted">—</td>
+                              {india && <td className="px-3 py-2 text-end whitespace-nowrap text-foreground-muted text-sm">—</td>}
+                              <td className="px-3 py-2 text-end whitespace-nowrap font-semibold text-foreground">
                                 {money0(prod.valueEx)}
                               </td>
                               {india && (
-                                <td className="px-3 py-2 text-right whitespace-nowrap font-semibold text-foreground">
+                                <td className="px-3 py-2 text-end whitespace-nowrap font-semibold text-foreground">
                                   {money0(prod.valueIncl)}
                                 </td>
                               )}
-                              <td className="px-3 py-2 text-right whitespace-nowrap text-foreground-muted">—</td>
+                              <td className="px-3 py-2 text-end whitespace-nowrap text-foreground-muted">—</td>
                             </tr>
                             {productExpanded &&
                               prod.variants.map(variant => {
@@ -1633,7 +1634,7 @@ function StockTab({ view }: { view: StockView }) {
                                 if (!hasSubs && variant.leaf) {
                                   const p = variant.leaf
                                   const firstCell = (
-                                    <span className="pl-8 flex items-center gap-1.5">
+                                    <span className="ps-8 flex items-center gap-1.5">
                                       <span className="text-foreground-secondary">{p.variant_name || '—'}</span>
                                     </span>
                                   )
@@ -1647,7 +1648,7 @@ function StockTab({ view }: { view: StockView }) {
                                       <td className="px-3 py-2 font-medium text-foreground min-w-[9rem] md:min-w-[14rem] max-w-[22rem]">
                                         <button
                                           onClick={() => toggleValVariant(variant.variantId)}
-                                          className="pl-8 flex items-center gap-1.5 text-left hover:text-secondary-500 transition-colors"
+                                          className="ps-8 flex items-center gap-1.5 text-start hover:text-secondary-500 transition-colors"
                                         >
                                           {chevron(variantExpanded)}
                                           <span className="text-foreground-secondary">{vHead.variant_name || '—'}</span>
@@ -1662,28 +1663,28 @@ function StockTab({ view }: { view: StockView }) {
                                           {(vHead.row_sku || vHead.sku) && <CopySku sku={vHead.row_sku || vHead.sku} />}
                                         </span>
                                       </td>
-                                      <td className="px-3 py-2 text-right whitespace-nowrap font-medium text-foreground">
+                                      <td className="px-3 py-2 text-end whitespace-nowrap font-medium text-foreground">
                                         {variant.stock}
                                       </td>
                                       <td className="px-3 py-2 text-center text-foreground-muted text-xs hidden sm:table-cell">
                                         —
                                       </td>
-                                      <td className="px-3 py-2 text-right whitespace-nowrap text-foreground-muted">—</td>
-                                      {india && <td className="px-3 py-2 text-right whitespace-nowrap text-foreground-muted text-sm">—</td>}
-                                      <td className="px-3 py-2 text-right whitespace-nowrap font-semibold text-foreground">
+                                      <td className="px-3 py-2 text-end whitespace-nowrap text-foreground-muted">—</td>
+                                      {india && <td className="px-3 py-2 text-end whitespace-nowrap text-foreground-muted text-sm">—</td>}
+                                      <td className="px-3 py-2 text-end whitespace-nowrap font-semibold text-foreground">
                                         {money0(variant.valueEx)}
                                       </td>
                                       {india && (
-                                        <td className="px-3 py-2 text-right whitespace-nowrap font-semibold text-foreground">
+                                        <td className="px-3 py-2 text-end whitespace-nowrap font-semibold text-foreground">
                                           {money0(variant.valueIncl)}
                                         </td>
                                       )}
-                                      <td className="px-3 py-2 text-right whitespace-nowrap text-foreground-muted">—</td>
+                                      <td className="px-3 py-2 text-end whitespace-nowrap text-foreground-muted">—</td>
                                     </tr>
                                     {variantExpanded &&
                                       variant.subVariants.map(sv => {
                                         const firstCell = (
-                                          <span className="pl-12 flex items-center gap-1.5">
+                                          <span className="ps-12 flex items-center gap-1.5">
                                             <span className="text-foreground-secondary">
                                               {sv.sub_variant_name || '—'}
                                             </span>

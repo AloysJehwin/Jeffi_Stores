@@ -154,7 +154,7 @@ function SettlementsTable({ rows }: { rows: SettlementRow[] }) {
         <div className="space-y-2">
           {paged.shown.map(r => (
             <div key={r.id} className={`${tableWrapCls} text-sm`}>
-              <button type="button" aria-expanded={open === r.id} onClick={() => setOpen(open === r.id ? null : r.id)} className="block w-full space-y-1 p-3 text-left">
+              <button type="button" aria-expanded={open === r.id} onClick={() => setOpen(open === r.id ? null : r.id)} className="block w-full space-y-1 p-3 text-start">
                 <span className="flex items-center justify-between gap-3">
                   <span className="flex items-center gap-1.5">
                     {open === r.id ? <ChevronDown className="h-4 w-4 text-foreground-muted" /> : <ChevronRight className="h-4 w-4 text-foreground-muted" />}
@@ -203,11 +203,11 @@ function SettlementsTable({ rows }: { rows: SettlementRow[] }) {
                 <td className="px-4 py-2.5 whitespace-nowrap">{fmtDate(r.settled_at)}</td>
                 <td className="px-4 py-2.5 font-mono text-xs">{r.id}</td>
                 <td className="px-4 py-2.5 font-mono text-xs">{r.utr || '-'}</td>
-                <td className="px-4 py-2.5 text-right tabular-nums font-medium">{money(r.amount)}</td>
-                <td className="px-4 py-2.5 text-right tabular-nums">{money(r.fees)}</td>
-                <td className="px-4 py-2.5 text-right tabular-nums">
+                <td className="px-4 py-2.5 text-end tabular-nums font-medium">{money(r.amount)}</td>
+                <td className="px-4 py-2.5 text-end tabular-nums">{money(r.fees)}</td>
+                <td className="px-4 py-2.5 text-end tabular-nums">
                   {count(r.item_count)}
-                  {r.mismatch && <span className={`${badgeCls('amber')} ml-2`} title={t('financial.rzp.linesAddUpTo', { amount: money(r.lines_net) })}>{t('financial.rzp.mismatch')}</span>}
+                  {r.mismatch && <span className={`${badgeCls('amber')} ms-2`} title={t('financial.rzp.linesAddUpTo', { amount: money(r.lines_net) })}>{t('financial.rzp.mismatch')}</span>}
                 </td>
               </tr>
               {open === r.id && (

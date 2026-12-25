@@ -22,6 +22,7 @@ import {
   type DataCol, type LoadPage,
 } from '@/components/admin/kit'
 import CouponsMobileList from './CouponsMobileList'
+import Ltr from '@/components/ui/Ltr'
 
 export interface CouponRow {
   id: string
@@ -123,7 +124,7 @@ export default function CouponsTable({
             width="270px"
           >
             <div className="space-y-2 p-3">
-              <p className="break-all font-mono text-sm font-bold text-accent-500">{c.code}</p>
+              <p className="break-all font-mono text-sm font-bold text-accent-500"><Ltr>{c.code}</Ltr></p>
               {c.description && <p className="text-xs text-foreground-secondary [overflow-wrap:anywhere]">{c.description}</p>}
               <div className="space-y-1 text-xs text-foreground-secondary">
                 <div className="flex justify-between gap-4">
@@ -260,7 +261,7 @@ export default function CouponsTable({
       <Dialog
         open={!!open}
         onClose={() => setOpen(null)}
-        title={open && <span className="font-mono">{open.code}</span>}
+        title={open && <span className="font-mono"><Ltr>{open.code}</Ltr></span>}
         description={open?.description}
         zIndex="z-[300]"
         footer={

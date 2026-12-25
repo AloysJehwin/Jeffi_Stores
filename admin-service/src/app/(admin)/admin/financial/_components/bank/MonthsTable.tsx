@@ -12,7 +12,7 @@ export function MonthsTable({ months }: { months: BankMonthRow[] }) {
   const t = useTranslations('admin.commerce.financial.bank')
   const month = useMonth()
   const phone = useIsMobile()
-  const td = 'whitespace-nowrap px-4 py-2.5 text-right tabular-nums'
+  const td = 'whitespace-nowrap px-4 py-2.5 text-end tabular-nums'
   return (
     <Section title={t('months.title')}>
       {phone ? (

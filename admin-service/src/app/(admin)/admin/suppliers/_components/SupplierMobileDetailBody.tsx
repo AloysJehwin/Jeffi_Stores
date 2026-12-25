@@ -25,7 +25,7 @@ function Row({ label, value }: { label: string; value: string | null }) {
   return (
     <div className="flex items-start justify-between gap-4 py-2 border-b border-border-default last:border-0">
       <span className="text-xs font-medium text-foreground-muted flex-shrink-0">{label}</span>
-      <span className="text-sm text-foreground text-right break-words min-w-0">{value}</span>
+      <span className="text-sm text-foreground text-end break-words min-w-0">{value}</span>
     </div>
   )
 }

@@ -320,7 +320,7 @@ export function AssetsDialog({ campaignId, name, onClose }: { campaignId: string
       wide
       footer={
         <>
-          {problems.length > 0 && <span className="text-xs text-red-500 mr-auto">{problems[0]}</span>}
+          {problems.length > 0 && <span className="text-xs text-red-500 me-auto">{problems[0]}</span>}
           <button type="button" className={btnGhost} onClick={onClose}>
             {tc('actions.cancel')}
           </button>
@@ -378,7 +378,7 @@ export function ChangeLogPanel() {
         <div className="md:overflow-x-auto">
           <table className="table-stack w-full text-sm">
             <thead>
-              <tr className="border-b border-border-default text-xs text-foreground-muted text-left">
+              <tr className="border-b border-border-default text-xs text-foreground-muted text-start">
                 <th className="py-2 px-2 font-medium">{t('googleAds.columns.when')}</th>
                 <th className="py-2 px-2 font-medium">{t('googleAds.columns.what')}</th>
                 <th className="py-2 px-2 font-medium">{t('googleAds.columns.result')}</th>

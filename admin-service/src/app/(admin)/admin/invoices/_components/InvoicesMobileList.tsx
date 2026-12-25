@@ -16,6 +16,7 @@ import MobileActionSheet, { type MobileAction } from '@/components/admin/mobile/
 import { type Invoice, PAYMENT_COLORS, SOURCE_COLORS } from '../InvoicesClient'
 import { badgeCls } from '@/components/admin/kit/tones'
 import { PAYMENT_STATUS } from '@/components/admin/kit/status'
+import Ltr from '@/components/ui/Ltr'
 
 interface Props {
   invoices: Invoice[]
@@ -127,9 +128,9 @@ export default function InvoicesMobileList({
           <MobileListCard ariaLabel={t('invoices.mobile.open', { number: inv.invoice_number })} href={viewHref(inv)} name={inv.invoice_number} onTap={() => setSelected(inv)}>
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
-                <div className="font-mono font-semibold text-sm text-foreground truncate">{inv.invoice_number}</div>
+                <div className="font-mono font-semibold text-sm text-foreground truncate"><Ltr>{inv.invoice_number}</Ltr></div>
                 {inv.order_number && (
-                  <div className="text-xs text-foreground-muted mt-0.5 font-mono truncate">{inv.order_number}</div>
+                  <div className="text-xs text-foreground-muted mt-0.5 font-mono truncate"><Ltr>{inv.order_number}</Ltr></div>
                 )}
                 {inv.ajio_invoice && <div className="text-xs text-foreground-muted mt-0.5">{t('invoices.badges.ajioInvoice')}</div>}
               </div>

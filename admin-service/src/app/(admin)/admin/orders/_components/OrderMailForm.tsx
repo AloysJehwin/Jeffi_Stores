@@ -428,7 +428,7 @@ export default function OrderMailForm({
           <div>
             <label className="mb-1.5 block text-xs font-medium text-foreground-muted">{t('orders.mail.subject')}</label>
             <AIEnrichButton fieldLabel="Email subject" value={subject} onChange={setSubject} scope="mailer:write" format="subject" write context={aiContext}>
-              <input type="text" value={subject} onChange={e => setSubject(e.target.value)} className={`${fieldInputCls} pr-8`} />
+              <input type="text" value={subject} onChange={e => setSubject(e.target.value)} className={`${fieldInputCls} pe-8`} />
             </AIEnrichButton>
           </div>
 
@@ -452,7 +452,7 @@ export default function OrderMailForm({
                 value={preheader}
                 maxLength={200}
                 onChange={e => setPreheader(e.target.value)}
-                className={`${fieldInputCls} pr-9`}
+                className={`${fieldInputCls} pe-9`}
                 placeholder={t('orders.mail.previewPlaceholder')}
               />
               </AIEnrichButton>
@@ -475,7 +475,7 @@ export default function OrderMailForm({
               />
               <AIEnrichButton
                 placement="in-field"
-                anchorClassName="absolute right-3 bottom-3 z-10"
+                anchorClassName="absolute end-3 bottom-3 z-10"
                 fieldLabel="Email message (HTML)"
                 value={body}
                 onChange={setBody}
@@ -488,7 +488,7 @@ export default function OrderMailForm({
             <p className="mt-1.5 text-[11px] text-foreground-muted">
               {t.rich(isList ? 'orders.mail.tokensList' : 'orders.mail.tokensSingle', {
                 token: '{{order_number}}',
-                code: chunks => <code className="rounded bg-surface-secondary px-1 font-mono">{chunks}</code>,
+                code: chunks => <code dir="ltr" className="rounded bg-surface-secondary px-1 font-mono">{chunks}</code>,
               })}
             </p>
           </div>

@@ -756,7 +756,7 @@ export default function AdminAgentPage() {
                 setTab('chat')
                 chat.sendMessage(cmd.example)
               }}
-              className="w-full text-left px-3 py-2.5 rounded-lg border border-border-default hover:border-accent-500 hover:bg-surface-secondary transition-colors"
+              className="w-full text-start px-3 py-2.5 rounded-lg border border-border-default hover:border-accent-500 hover:bg-surface-secondary transition-colors"
             >
               <p className="text-sm font-mono text-accent-500">{cmd.example}</p>
               <p className="text-xs text-foreground-muted mt-0.5">{t(`agent.slash.${cmd.id}`)}</p>
@@ -792,7 +792,7 @@ export default function AdminAgentPage() {
                       setTab('chat')
                       chat.sendMessage(tool.prompt)
                     }}
-                    className="text-left px-3 py-2.5 rounded-lg border border-border-default hover:border-accent-500 hover:bg-surface-secondary transition-colors group"
+                    className="text-start px-3 py-2.5 rounded-lg border border-border-default hover:border-accent-500 hover:bg-surface-secondary transition-colors group"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <p className="text-sm font-medium text-foreground group-hover:text-accent-500 leading-snug">

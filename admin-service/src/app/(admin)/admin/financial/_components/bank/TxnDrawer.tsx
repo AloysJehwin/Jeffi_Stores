@@ -51,7 +51,7 @@ function Drawer({ id, onClose, onChanged }: { id: string; onClose: () => void; o
       }}
     >
       <div className="absolute inset-0 bg-black/40" onClick={onClose} />
-      <div ref={panel} tabIndex={-1} className="absolute inset-y-0 right-0 flex w-full flex-col bg-surface outline-none md:max-w-[560px] md:rounded-l-2xl md:shadow-2xl">
+      <div ref={panel} tabIndex={-1} className="absolute inset-y-0 end-0 flex w-full flex-col bg-surface outline-none md:max-w-[560px] md:rounded-s-2xl md:shadow-2xl">
         <header className="flex items-start justify-between gap-3 border-b border-border-default px-5 pb-3 pt-4">
           <div className="min-w-0">
             <h2 id={titleId} className="text-base font-semibold text-foreground">

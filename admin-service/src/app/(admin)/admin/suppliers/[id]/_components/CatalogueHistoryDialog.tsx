@@ -53,7 +53,7 @@ export default function CatalogueHistoryDialog({ supplierId, link, onClose }: { 
       render: p => (
         <span className="tabular-nums">
           {price(p.unit_cost)}
-          {india && <span className="ml-1 text-xs text-foreground-muted">{p.gst_inclusive ? t('suppliers.catalogue.inclGst') : t('suppliers.catalogue.exGst')}</span>}
+          {india && <span className="ms-1 text-xs text-foreground-muted">{p.gst_inclusive ? t('suppliers.catalogue.inclGst') : t('suppliers.catalogue.exGst')}</span>}
         </span>
       ),
     },

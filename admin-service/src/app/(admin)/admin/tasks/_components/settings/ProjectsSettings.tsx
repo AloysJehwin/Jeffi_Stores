@@ -54,12 +54,12 @@ export default function ProjectsSettings({ projects, people, onChanged }: { proj
       <div className="relative md:overflow-x-auto">
         <table className="table-stack w-full text-sm md:min-w-[40rem]">
           <thead>
-            <tr className="border-b border-border-default text-left text-xs text-foreground-secondary">
-              <th scope="col" className="py-2 pr-3 font-medium">{t('settings.projects.columns.key')}</th>
-              <th scope="col" className="py-2 pr-3 font-medium">{t('settings.projects.columns.name')}</th>
-              <th scope="col" className="py-2 pr-3 font-medium">{t('settings.projects.columns.lead')}</th>
-              <th scope="col" className="py-2 pr-3 font-medium">{t('settings.projects.columns.assignee')}</th>
-              <th scope="col" className="py-2 text-right font-medium">
+            <tr className="border-b border-border-default text-start text-xs text-foreground-secondary">
+              <th scope="col" className="py-2 pe-3 font-medium">{t('settings.projects.columns.key')}</th>
+              <th scope="col" className="py-2 pe-3 font-medium">{t('settings.projects.columns.name')}</th>
+              <th scope="col" className="py-2 pe-3 font-medium">{t('settings.projects.columns.lead')}</th>
+              <th scope="col" className="py-2 pe-3 font-medium">{t('settings.projects.columns.assignee')}</th>
+              <th scope="col" className="py-2 text-end font-medium">
                 <span className="sr-only">{t('settings.projects.columns.actions')}</span>
               </th>
             </tr>
@@ -70,8 +70,8 @@ export default function ProjectsSettings({ projects, people, onChanged }: { proj
               const archived = !!p.archivedAt
               return (
                 <tr key={p.id} className={archived ? 'text-foreground-muted' : 'text-foreground'}>
-                  <td data-label={t('settings.projects.columns.key')} className="py-2 pr-3 font-mono text-xs">{p.key}</td>
-                  <td className="py-2 pr-3">
+                  <td data-label={t('settings.projects.columns.key')} className="py-2 pe-3 font-mono text-xs">{p.key}</td>
+                  <td className="py-2 pe-3">
                     <div className="flex flex-wrap items-center gap-1.5">
                       <span className="font-medium">{name}</span>
                       {p.isDefault && <span className={`${badge} bg-blue-500/10 text-blue-700 dark:text-blue-400`}>{t('settings.projects.default')}</span>}
@@ -79,8 +79,8 @@ export default function ProjectsSettings({ projects, people, onChanged }: { proj
                     </div>
                     {p.description && <p className="mt-0.5 line-clamp-1 text-xs text-foreground-muted">{p.description}</p>}
                   </td>
-                  <td data-label={t('settings.projects.columns.lead')} className="py-2 pr-3 text-xs">{personName(p.leadId) ?? <span className="text-foreground-muted">{t('settings.projects.none')}</span>}</td>
-                  <td data-label={t('settings.projects.columns.assignee')} className="py-2 pr-3 text-xs">{personName(p.defaultAssigneeId) ?? <span className="text-foreground-muted">{t('people.unassigned')}</span>}</td>
+                  <td data-label={t('settings.projects.columns.lead')} className="py-2 pe-3 text-xs">{personName(p.leadId) ?? <span className="text-foreground-muted">{t('settings.projects.none')}</span>}</td>
+                  <td data-label={t('settings.projects.columns.assignee')} className="py-2 pe-3 text-xs">{personName(p.defaultAssigneeId) ?? <span className="text-foreground-muted">{t('people.unassigned')}</span>}</td>
                   <td className="py-2">
                     <div className="flex items-center justify-end gap-0.5">
                       <button type="button" onClick={() => setEditing(p)} aria-label={t('settings.projects.edit', { name })} title={t('settings.projects.edit', { name })} className={iconBtn}>

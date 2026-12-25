@@ -48,7 +48,7 @@ export default function LineChart({ dates, lines, ariaLabel }: { dates: string[]
   }
 
   return (
-    <div className="w-full">
+    <div dir="ltr" className="w-full">
       <div
         role="img"
         aria-label={ariaLabel}
@@ -101,7 +101,7 @@ export default function LineChart({ dates, lines, ariaLabel }: { dates: string[]
               <div key={l.key} className="flex items-center gap-1.5 whitespace-nowrap">
                 <span className="inline-block h-2 w-2 shrink-0 rounded-full" style={{ background: l.color }} />
                 <span className="text-foreground-muted">{l.label}</span>
-                <span className="ml-auto pl-2 font-semibold tabular-nums text-foreground">{countLabel(l.values[hover] ?? 0)}</span>
+                <span className="ms-auto ps-2 font-semibold tabular-nums text-foreground">{countLabel(l.values[hover] ?? 0)}</span>
               </div>
             ))}
           </div>

@@ -45,7 +45,7 @@ const channelCols = (t: T, fmtDate: FmtDate): Col<ChannelSummary>[] => [
         <span title={t('financial.marketplace.nothingSettled', { count: count(r.receivable.unsettledOrders) })}>
           {money(r.receivable.unsettledValue)}
           {r.receivable.overdueOrders > 0 && (
-            <span className="ml-1.5">
+            <span className="ms-1.5">
               <Badge tone="red">{t('financial.counts.overdue', { count: count(r.receivable.overdueOrders) })}</Badge>
             </span>
           )}

@@ -29,7 +29,7 @@ export function BankEmpty({ banks, onUpload }: { banks: SupportedBank[]; onUploa
             {banks.map(b => (
               <li key={b.code} className="rounded-md border border-border-default px-2.5 py-1 text-xs text-foreground-secondary" title={b.fileKinds.join(', ').toUpperCase()}>
                 {b.name}
-                <span className="ml-1.5 text-foreground-muted">{b.fileKinds.join(' · ').toUpperCase()}</span>
+                <span className="ms-1.5 text-foreground-muted">{b.fileKinds.join(' · ').toUpperCase()}</span>
               </li>
             ))}
           </ul>

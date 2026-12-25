@@ -19,6 +19,7 @@ import ReviewsOverview from './_components/ReviewsOverview'
 import { Sk } from '@/components/admin/kit/skeleton'
 import { useExportRows } from '@/components/admin/export/export-rows'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import Ltr from '@/components/ui/Ltr'
 
 interface Review {
   id: string
@@ -288,7 +289,7 @@ function ReviewsList({ canWrite: canWriteProp = false }: { canWrite?: boolean })
                         <span className="min-w-0 font-semibold text-sm text-foreground [overflow-wrap:anywhere]">
                           {review.users.first_name} {review.users.last_name}
                         </span>
-                        <span className="text-xs text-foreground-muted hidden min-w-0 break-all sm:inline">{review.users.email}</span>
+                        <span className="text-xs text-foreground-muted hidden min-w-0 break-all sm:inline"><Ltr>{review.users.email}</Ltr></span>
                         {review.is_verified_purchase && (
                           <span className={`${badgeCls('green')} inline-flex items-center gap-1`}>
                             <Check className="h-3 w-3" />
@@ -300,7 +301,7 @@ function ReviewsList({ canWrite: canWriteProp = false }: { canWrite?: boolean })
                         ) : (
                           <span className={badgeCls('amber')}>{tc('status.pending')}</span>
                         )}
-                        <span className="text-xs text-foreground-muted ml-auto">
+                        <span className="text-xs text-foreground-muted ms-auto">
                           {f.date(review.created_at, {
                             day: 'numeric',
                             month: 'short',

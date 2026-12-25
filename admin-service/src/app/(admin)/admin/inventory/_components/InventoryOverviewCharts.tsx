@@ -85,7 +85,7 @@ function TrendLines({
   const xStep = months.length <= 8 ? 1 : Math.ceil(months.length / 7)
 
   return (
-    <div className="w-full">
+    <div dir="ltr" className="w-full">
       <div className="overflow-x-auto">
         <div className="relative min-w-[320px]" style={{ aspectRatio: `${VIEW_W} / ${VIEW_H}` }}>
           <svg
@@ -179,7 +179,7 @@ function TrendLines({
                 <div key={l.key} className="flex items-center gap-1.5 whitespace-nowrap">
                   <span className="inline-block w-2 h-2 rounded-full shrink-0" style={{ background: l.color }} />
                   <span className="text-foreground-muted">{l.label}</span>
-                  <span className="ml-auto font-semibold tabular-nums text-foreground">{fmt(l.points[hover])}</span>
+                  <span className="ms-auto font-semibold tabular-nums text-foreground">{fmt(l.points[hover])}</span>
                 </div>
               ))}
             </div>

@@ -11,6 +11,7 @@ import MobileDetailSheet from '@/components/admin/mobile/MobileDetailSheet'
 import MobileActionSheet, { type MobileAction } from '@/components/admin/mobile/MobileActionSheet'
 import { docAvailable, docMissing, type DocKey, type DocOrder } from './order-documents'
 import { TONE_CLS } from '@/components/admin/kit/tones'
+import Ltr from '@/components/ui/Ltr'
 
 interface Order extends DocOrder {
   customer_name: string
@@ -107,7 +108,7 @@ export default function PackingSlipsMobileList({
             />
             <div className="min-w-0 flex-1 space-y-1">
               <div className="flex items-center justify-between gap-2">
-                <span className="font-mono font-medium text-foreground text-sm truncate" title={`#${order.order_number}`}>#{order.order_number}</span>
+                <span className="font-mono font-medium text-foreground text-sm truncate" title={`#${order.order_number}`}><Ltr>#{order.order_number}</Ltr></span>
                 <span className="shrink-0 font-medium tabular-nums text-foreground text-sm">
                   {fmtAmount(order)}
                 </span>
@@ -145,7 +146,7 @@ export default function PackingSlipsMobileList({
           <div className="px-5 py-4 space-y-3 text-sm">
             <div className="flex justify-between gap-3">
               <span className="text-foreground-secondary">{t('packingSlips.cols.customer')}</span>
-              <span className="min-w-0 text-right text-foreground font-medium">{selected.customer_name || '-'}</span>
+              <span className="min-w-0 text-end text-foreground font-medium">{selected.customer_name || '-'}</span>
             </div>
             <div className="flex justify-between">
               <span className="text-foreground-secondary">{t('packingSlips.cols.date')}</span>

@@ -327,7 +327,7 @@ function ConnectPanel({
             </a>
             {!envReady && (
               <p className="text-xs text-foreground-muted">
-                {t.rich('amazonAds.connect.notSetUp', { code: c => <code className="break-all">{c}</code>, uri: status.oauth?.redirectUri ?? '' })}
+                {t.rich('amazonAds.connect.notSetUp', { code: c => <code dir="ltr" className="break-all">{c}</code>, uri: status.oauth?.redirectUri ?? '' })}
               </p>
             )}
           </div>

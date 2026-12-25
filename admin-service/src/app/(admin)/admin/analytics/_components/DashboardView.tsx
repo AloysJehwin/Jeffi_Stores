@@ -102,7 +102,7 @@ export function DashboardView({ doc, onChange }: { doc: DashboardDoc; onChange: 
               className={`relative h-control w-8 inline-flex items-center justify-center rounded-lg border border-border-default bg-surface-elevated hover:bg-surface-secondary ${settings.filters.length ? 'text-accent-500' : 'text-foreground-secondary'}`}
             >
               <Filter className="w-4 h-4" />
-              {settings.filters.length > 0 && <span className="absolute -top-1 -right-1 h-4 min-w-4 px-1 rounded-full bg-accent-500 text-[10px] leading-4 text-white">{settings.filters.length}</span>}
+              {settings.filters.length > 0 && <span className="absolute -top-1 -end-1 h-4 min-w-4 px-1 rounded-full bg-accent-500 text-[10px] leading-4 text-white">{settings.filters.length}</span>}
             </button>
           )}
           {doc.canEdit && (

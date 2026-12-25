@@ -269,7 +269,7 @@ function Faqs({ faqs }: { faqs: any[] }) {
           <div key={f.id}>
             <dt className="text-sm font-medium text-foreground">
               {f.question}
-              {f.published === false && <span className="ml-2 text-xs font-normal text-foreground-muted">{t('products.view.hidden')}</span>}
+              {f.published === false && <span className="ms-2 text-xs font-normal text-foreground-muted">{t('products.view.hidden')}</span>}
             </dt>
             <dd className="mt-0.5 whitespace-pre-line text-sm text-foreground-secondary">{f.answer}</dd>
           </div>

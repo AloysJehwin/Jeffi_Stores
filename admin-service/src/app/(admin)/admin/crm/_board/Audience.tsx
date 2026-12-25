@@ -24,7 +24,7 @@ export function AudienceDialog({ title, description, mailing, onClose, children 
   const canMail = useHasScope('mailer:write')
   return (
     <Dialog open onClose={onClose} title={title} description={description} size="full" zIndex="z-[300]">
-      <div className="flex min-h-0 flex-1 flex-col divide-y divide-border-default overflow-y-auto md:flex-row md:divide-x md:divide-y-0 md:overflow-hidden">
+      <div className="flex min-h-0 flex-1 flex-col divide-y divide-border-default overflow-y-auto md:flex-row md:divide-x md:rtl:divide-x-reverse md:divide-y-0 md:overflow-hidden">
         <div className={`flex flex-col ${canMail ? 'shrink-0 md:w-2/5' : 'flex-1'}`}>
           <div className="shrink-0 border-b border-border-default px-6 pb-2 pt-4">
             <h3 className="text-sm font-semibold text-foreground">{t('crm.common.customers')}</h3>

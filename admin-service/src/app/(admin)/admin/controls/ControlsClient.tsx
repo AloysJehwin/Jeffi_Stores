@@ -687,7 +687,7 @@ export default function ControlsClient({
             <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground flex-1">
               {t('controls.select.title')}
               {!loading && (
-                <span className="ml-2 font-normal text-foreground-muted">
+                <span className="ms-2 font-normal text-foreground-muted">
                   {t('controls.select.selected', { selected: selectedIds.size, total: products.length })}
                 </span>
               )}
@@ -724,9 +724,9 @@ export default function ControlsClient({
                   />
                   <div className="flex-1 min-w-0">
                     <span className="text-sm text-foreground [overflow-wrap:anywhere]">{p.name}</span>
-                    {p.grade && <span className="ml-2 text-xs text-foreground-muted">{t('controls.select.grade', { grade: p.grade })}</span>}
+                    {p.grade && <span className="ms-2 text-xs text-foreground-muted">{t('controls.select.grade', { grade: p.grade })}</span>}
                   </div>
-                  <div className="w-full sm:w-auto sm:max-w-[45%] text-right shrink-0 space-y-0.5 [overflow-wrap:anywhere]">
+                  <div className="w-full sm:w-auto sm:max-w-[45%] text-end shrink-0 space-y-0.5 [overflow-wrap:anywhere]">
                     <p className="text-xs text-foreground-muted">
                       {p.category_name ?? '—'} {p.brand_name ? `· ${p.brand_name}` : ''}
                     </p>
@@ -917,7 +917,7 @@ export default function ControlsClient({
                           {suIsPredefined ? (
                             <div className={lockedCls} title={t('controls.unit.predefined')}>
                               <span className="font-mono text-foreground">{suFactor}</span>
-                              <span className="ml-2 text-[10px] text-foreground-muted">{t('controls.unit.fixed')}</span>
+                              <span className="ms-2 text-[10px] text-foreground-muted">{t('controls.unit.fixed')}</span>
                             </div>
                           ) : (
                             <input
@@ -981,7 +981,7 @@ export default function ControlsClient({
                         {suDimension === 'count' ? (
                           <div className={lockedCls}>
                             <span className="font-mono text-foreground">1</span>
-                            <span className="ml-2 text-[10px] text-foreground-muted">{t('controls.unit.fixed')}</span>
+                            <span className="ms-2 text-[10px] text-foreground-muted">{t('controls.unit.fixed')}</span>
                           </div>
                         ) : (
                           <input
@@ -1120,7 +1120,7 @@ export default function ControlsClient({
                         <button
                           type="button"
                           onClick={() => setImageSource('gallery')}
-                          className={`px-2.5 h-full border-l border-border-secondary ${imageSource === 'gallery' ? 'bg-accent-500 text-white' : 'bg-surface text-foreground-secondary hover:bg-surface-secondary'}`}
+                          className={`px-2.5 h-full border-s border-border-secondary ${imageSource === 'gallery' ? 'bg-accent-500 text-white' : 'bg-surface text-foreground-secondary hover:bg-surface-secondary'}`}
                         >
                           {t('controls.images.gallery')}
                         </button>
@@ -1419,10 +1419,10 @@ export default function ControlsClient({
                               setExpandedLogId(isExpanded ? null : log.id)
                             }
                           }}
-                          className="w-full flex items-center gap-3 px-4 py-2.5 text-left hover:bg-surface transition-colors cursor-pointer"
+                          className="w-full flex items-center gap-3 px-4 py-2.5 text-start hover:bg-surface transition-colors cursor-pointer"
                         >
                           <svg
-                            className={`w-3.5 h-3.5 shrink-0 text-foreground-muted transition-transform ${isExpanded ? 'rotate-90' : ''}`}
+                            className={`w-3.5 h-3.5 shrink-0 text-foreground-muted transition-transform rtl:-scale-x-100 ${isExpanded ? 'rotate-90 rtl:-rotate-90' : ''}`}
                             fill="none"
                             viewBox="0 0 24 24"
                             stroke="currentColor"

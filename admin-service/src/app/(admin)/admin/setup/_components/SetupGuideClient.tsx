@@ -69,7 +69,7 @@ function OwnCredentialsGuide({ g }: { g: ResolvedOwnCredentials }) {
           <ul className="space-y-1 text-sm">
             {g.permissions.map(p => (
               <li key={p.name} className="text-foreground-secondary">
-                <code className="break-all text-xs text-foreground">{p.name}</code>: {p.why}
+                <code dir="ltr" className="break-all text-xs text-foreground">{p.name}</code>: {p.why}
               </li>
             ))}
           </ul>

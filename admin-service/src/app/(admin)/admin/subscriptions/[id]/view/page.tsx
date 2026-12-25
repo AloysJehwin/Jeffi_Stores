@@ -13,6 +13,7 @@ import { hasScope } from '@/lib/auth/scopes'
 import { formatters, intervalText, statusMap } from '../../_status'
 import SubscriptionActions from '../SubscriptionActions'
 import SubscriptionCycles from '../SubscriptionCycles'
+import Ltr from '@/components/ui/Ltr'
 
 export const dynamic = 'force-dynamic'
 export const revalidate = 0
@@ -112,8 +113,8 @@ export default async function SubscriptionDetailPage({ params }: { params: Promi
                 <Link href={ap(`/admin/customers/${customer.id}`, host)} className="font-medium text-accent-500 hover:underline">
                   {customer.name}
                 </Link>
-                {customer.email && <p className="text-foreground-secondary break-words">{customer.email}</p>}
-                {customer.phone && <p className="text-foreground-secondary">{customer.phone}</p>}
+                {customer.email && <p className="text-foreground-secondary break-words"><Ltr>{customer.email}</Ltr></p>}
+                {customer.phone && <p className="text-foreground-secondary"><Ltr>{customer.phone}</Ltr></p>}
               </div>
             ) : (
               <p className="text-sm text-foreground-muted">{t('subscriptions.detail.unknownCustomer')}</p>

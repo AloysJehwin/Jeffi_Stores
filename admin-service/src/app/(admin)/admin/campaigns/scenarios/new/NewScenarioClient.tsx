@@ -509,7 +509,7 @@ export default function NewScenarioClient({ initialDraftId }: { initialDraftId?:
             </p>
           </div>
 
-          <div className="p-3 bg-surface-secondary rounded-lg border-l-2 border-accent-500">
+          <div className="p-3 bg-surface-secondary rounded-lg border-s-2 border-accent-500">
             <p className="text-[10px] uppercase tracking-wide text-foreground-muted mb-1">
               {t('scenarios.new.explanation')}
             </p>
@@ -554,13 +554,13 @@ export default function NewScenarioClient({ initialDraftId }: { initialDraftId?:
                 <p>
                   {t.rich('scenarios.new.tables', {
                     tables: validation.tablesReferenced.join(', '),
-                    code: c => <code className="font-mono">{c}</code>,
+                    code: c => <code dir="ltr" className="font-mono">{c}</code>,
                   })}
                 </p>
               )}
               {!validationOk && (
                 <p>
-                  {t('scenarios.new.reason', { reason: validation.reason ?? '' })} {validation.matched && <code>({validation.matched})</code>}
+                  {t('scenarios.new.reason', { reason: validation.reason ?? '' })} {validation.matched && <code dir="ltr">({validation.matched})</code>}
                 </p>
               )}
             </div>
@@ -573,7 +573,7 @@ export default function NewScenarioClient({ initialDraftId }: { initialDraftId?:
                   {t('scenarios.new.productQueryReadOnly')}
                 </label>
                 <span className="text-[10px] text-foreground-muted">
-                  {t.rich('scenarios.new.rendersAs', { token: '{itemsHtml}', code: c => <code className="font-mono">{c}</code> })}
+                  {t.rich('scenarios.new.rendersAs', { token: '{itemsHtml}', code: c => <code dir="ltr" className="font-mono">{c}</code> })}
                 </span>
               </div>
               <textarea

@@ -5,7 +5,7 @@ import { Pencil, Plus } from 'lucide-react'
 import type { BankAccountRow } from '@/lib/finance/bank-reconciliation/types'
 import { accountName, rupees, useDay } from './bank-ui'
 
-const card = 'min-w-[13rem] max-w-[16rem] shrink-0 rounded-xl border p-3 text-left transition-colors'
+const card = 'min-w-[13rem] max-w-[16rem] shrink-0 rounded-xl border p-3 text-start transition-colors'
 
 /** The store's accounts as cards: pick one to filter by it. */
 export function AccountsStrip({
@@ -53,7 +53,7 @@ export function AccountsStrip({
         )}
         {accounts.map(a => (
           <div key={a.id} className={`${card} relative ${on(a.id)} ${a.archived ? 'opacity-60' : ''}`}>
-            <button type="button" onClick={() => onSelect(selected === a.id ? null : a.id)} aria-pressed={selected === a.id} className="block w-full pr-6 text-left">
+            <button type="button" onClick={() => onSelect(selected === a.id ? null : a.id)} aria-pressed={selected === a.id} className="block w-full pe-6 text-start">
               <p className="truncate text-sm font-medium text-foreground" title={accountName(a)}>
                 {accountName(a)}
               </p>
@@ -65,7 +65,7 @@ export function AccountsStrip({
               {a.open > 0 && <p className="mt-1 text-xs font-medium text-amber-700 dark:text-amber-400">{t('accounts.open', { count: a.open })}</p>}
             </button>
             {onEdit && (
-              <button type="button" onClick={() => onEdit(a)} aria-label={t('accounts.edit')} title={t('accounts.edit')} className="absolute right-2 top-2 inline-flex h-7 w-7 items-center justify-center rounded-lg text-foreground-muted hover:bg-surface-secondary">
+              <button type="button" onClick={() => onEdit(a)} aria-label={t('accounts.edit')} title={t('accounts.edit')} className="absolute end-2 top-2 inline-flex h-7 w-7 items-center justify-center rounded-lg text-foreground-muted hover:bg-surface-secondary">
                 <Pencil className="h-3.5 w-3.5" />
               </button>
             )}

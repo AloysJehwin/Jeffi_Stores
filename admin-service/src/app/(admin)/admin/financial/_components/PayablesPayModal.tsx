@@ -7,6 +7,7 @@ import DatePicker from '@/components/ui/DatePicker'
 import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { Dialog, FormField, TextInput, NumberInput } from '@/components/admin/kit'
 import { paymentMethodOptions, btnPrimary, btnSecondary, useWholeMoney } from './shared'
+import Ltr from '@/components/ui/Ltr'
 
 type PayForm = { amount: string; payment_date: string; payment_method: string; reference: string }
 
@@ -59,18 +60,18 @@ export function PayablesPayModal({
             )}
             {hasBank && (
               <p className="text-foreground-secondary">
-                {t('financial.payModal.account')} <span className="text-foreground font-mono">{payModal.supplier_account_number}</span>
+                {t('financial.payModal.account')} <span className="text-foreground font-mono"><Ltr>{payModal.supplier_account_number}</Ltr></span>
                 {payModal.supplier_ifsc && (
                   <>
                     {' '}· {india ? 'IFSC' : t('suppliers.form.bic')}:{' '}
-                    <span className="text-foreground font-mono">{payModal.supplier_ifsc}</span>
+                    <span className="text-foreground font-mono"><Ltr>{payModal.supplier_ifsc}</Ltr></span>
                   </>
                 )}
               </p>
             )}
             {hasUpi && (
               <p className="text-foreground-secondary">
-                UPI: <span className="text-foreground font-mono">{payModal.supplier_upi_id}</span>
+                UPI: <span className="text-foreground font-mono"><Ltr>{payModal.supplier_upi_id}</Ltr></span>
               </p>
             )}
           </div>

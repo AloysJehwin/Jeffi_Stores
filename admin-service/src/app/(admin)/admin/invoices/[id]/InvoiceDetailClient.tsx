@@ -38,6 +38,7 @@ import SendOnWhatsAppButton from '@/components/admin/whatsapp/SendOnWhatsAppButt
 import { phoneIcon } from '@/components/admin/kit/phone-icon'
 import { TaxRows, orderTax } from '@/components/shared/CheckoutTax'
 import InvoiceDetailLoading from './view/loading'
+import Ltr from '@/components/ui/Ltr'
 
 const th = 'px-4 py-2.5 text-xs font-medium text-foreground-muted whitespace-nowrap'
 
@@ -299,12 +300,12 @@ export default function InvoiceDetailClient({ id }: { id: string }) {
                         {variantLabel(item) && <div className="text-xs text-foreground-secondary">{variantLabel(item)}</div>}
                         {item.product_sku && (
                           <div className="inline-flex max-w-full items-center gap-1 font-mono text-xs text-foreground-muted">
-                            <span className="min-w-0 break-all">{item.product_sku}</span>
+                            <span className="min-w-0 break-all"><Ltr>{item.product_sku}</Ltr></span>
                             <CopySku sku={item.product_sku} />
                           </div>
                         )}
                       </div>
-                      <span className="shrink-0 whitespace-nowrap text-right font-semibold tabular-nums text-foreground">{f.money(parseFloat(item.total_price))}</span>
+                      <span className="shrink-0 whitespace-nowrap text-end font-semibold tabular-nums text-foreground">{f.money(parseFloat(item.total_price))}</span>
                     </div>
                     <div className="flex flex-wrap items-center justify-between gap-x-3 text-xs text-foreground-secondary">
                       <span className="tabular-nums">{t('invoices.detail.qtyPrice', { qty: qty(item), price: f.money(parseFloat(item.unit_price)) })}</span>
@@ -317,21 +318,21 @@ export default function InvoiceDetailClient({ id }: { id: string }) {
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="border-y border-border-default bg-surface-secondary/50">
-                      <th className={`${th} text-left`}>{t('invoices.detail.cols.item')}</th>
+                      <th className={`${th} text-start`}>{t('invoices.detail.cols.item')}</th>
                       {india && (
                         <>
                           {/* i18n-ignore */}
                           <th className={`${th} text-center`}>HSN</th>
                           {/* i18n-ignore */}
-                          <th className={`${th} text-right`}>GST%</th>
+                          <th className={`${th} text-end`}>GST%</th>
                         </>
                       )}
-                      <th className={`${th} text-right`}>{t('invoices.detail.cols.qty')}</th>
-                      <th className={`${th} text-right`}>{t('invoices.detail.cols.unitPrice')}</th>
-                      {hasItemDiscount && <th className={`${th} text-right`}>{t('invoices.detail.cols.disc')}</th>}
-                      {india && <th className={`${th} text-right`}>{t('invoices.modal.taxable')}</th>}
-                      {india && <th className={`${th} text-right`}>{t('invoices.detail.cols.tax')}</th>}
-                      <th className={`${th} text-right`}>{t('invoices.list.total')}</th>
+                      <th className={`${th} text-end`}>{t('invoices.detail.cols.qty')}</th>
+                      <th className={`${th} text-end`}>{t('invoices.detail.cols.unitPrice')}</th>
+                      {hasItemDiscount && <th className={`${th} text-end`}>{t('invoices.detail.cols.disc')}</th>}
+                      {india && <th className={`${th} text-end`}>{t('invoices.modal.taxable')}</th>}
+                      {india && <th className={`${th} text-end`}>{t('invoices.detail.cols.tax')}</th>}
+                      <th className={`${th} text-end`}>{t('invoices.list.total')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -349,24 +350,24 @@ export default function InvoiceDetailClient({ id }: { id: string }) {
                           )}
                         </td>
                         {india && <td className="px-4 py-3 text-center font-mono text-xs text-foreground-secondary">{item.hsn_code || '—'}</td>}
-                        {india && <td className="px-4 py-3 text-right text-xs tabular-nums text-foreground-secondary">{Number(item.gst_rate)}%</td>}
-                        <td className="px-4 py-3 text-right tabular-nums text-foreground">{qty(item)}</td>
-                        <td className="px-4 py-3 text-right tabular-nums text-foreground">{f.money(parseFloat(item.unit_price))}</td>
+                        {india && <td className="px-4 py-3 text-end text-xs tabular-nums text-foreground-secondary">{Number(item.gst_rate)}%</td>}
+                        <td className="px-4 py-3 text-end tabular-nums text-foreground">{qty(item)}</td>
+                        <td className="px-4 py-3 text-end tabular-nums text-foreground">{f.money(parseFloat(item.unit_price))}</td>
                         {hasItemDiscount && (
-                          <td className="px-4 py-3 text-right text-xs tabular-nums text-green-700 dark:text-green-400">
+                          <td className="px-4 py-3 text-end text-xs tabular-nums text-green-700 dark:text-green-400">
                             {parseFloat(item.discount_amount || '0') > 0 ? `−${f.money(parseFloat(item.discount_amount))}` : '—'}
                           </td>
                         )}
-                        {india && <td className="px-4 py-3 text-right tabular-nums text-foreground-secondary">{f.money(parseFloat(item.taxable_amount || '0'))}</td>}
-                        {india && <td className="px-4 py-3 text-right tabular-nums text-foreground-secondary">{f.money(parseFloat(item.tax_amount || '0'))}</td>}
-                        <td className="px-4 py-3 text-right font-semibold tabular-nums text-foreground">{f.money(parseFloat(item.total_price))}</td>
+                        {india && <td className="px-4 py-3 text-end tabular-nums text-foreground-secondary">{f.money(parseFloat(item.taxable_amount || '0'))}</td>}
+                        {india && <td className="px-4 py-3 text-end tabular-nums text-foreground-secondary">{f.money(parseFloat(item.tax_amount || '0'))}</td>}
+                        <td className="px-4 py-3 text-end font-semibold tabular-nums text-foreground">{f.money(parseFloat(item.total_price))}</td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               </div>
               <div className="border-t border-border-default px-4 py-3">
-                <div className="ml-auto max-w-xs space-y-1.5 text-sm">
+                <div className="ms-auto max-w-xs space-y-1.5 text-sm">
                   {totalsRow(t('invoices.detail.subtotal'), f.money(parseFloat(o.subtotal)))}
                   {parseFloat(o.discount_amount || '0') > 0 && totalsRow(t('invoices.detail.couponDiscount'), `−${f.money(parseFloat(o.discount_amount))}`, 'text-green-700 dark:text-green-400')}
                   {parseFloat(o.business_discount_amount || '0') > 0 && totalsRow(t('invoices.detail.businessDiscount'), `−${f.money(parseFloat(o.business_discount_amount))}`, 'text-green-700 dark:text-green-400')}

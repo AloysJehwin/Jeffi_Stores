@@ -83,7 +83,7 @@ export function CollapsibleCard({
         type="button"
         onClick={() => setOpen(o => !o)}
         aria-expanded={open}
-        className="w-full px-5 py-3 border-b border-border-default flex items-center justify-between gap-2 text-left hover:bg-surface-secondary/40 transition-colors"
+        className="w-full px-5 py-3 border-b border-border-default flex items-center justify-between gap-2 text-start hover:bg-surface-secondary/40 transition-colors"
       >
         <span className="flex items-center gap-2 min-w-0">
           {icon}
@@ -227,7 +227,7 @@ export function EligibleRecipientsPanel({ kind }: { kind: string }) {
                   <p className="flex items-center text-sm text-foreground" title={r.user_name || r.user_email || undefined}>
                     <span className="min-w-0 truncate">{r.user_name || r.user_email || <span className="text-foreground-muted italic">{t('campaigns.ops.noUser')}</span>}</span>
                     {r.marketing_opt_out && (
-                      <span className="ml-2 shrink-0 whitespace-nowrap text-[10px] px-1.5 py-0.5 rounded bg-surface-secondary text-foreground-muted">
+                      <span className="ms-2 shrink-0 whitespace-nowrap text-[10px] px-1.5 py-0.5 rounded bg-surface-secondary text-foreground-muted">
                         {t('campaigns.ops.optedOutChip')}
                       </span>
                     )}
@@ -357,10 +357,10 @@ export function RecentSendsPanel({
         <div>
           <div className="grid grid-cols-[minmax(0,1fr)_3rem_5.5rem] gap-3 px-5 py-2 border-b border-border-default bg-surface-secondary/40">
             <span className="text-[10px] font-semibold uppercase tracking-wide text-foreground-muted">{t('campaigns.ops.customer')}</span>
-            <span className="text-[10px] font-semibold uppercase tracking-wide text-foreground-muted text-right">
+            <span className="text-[10px] font-semibold uppercase tracking-wide text-foreground-muted text-end">
               {t('campaigns.overview.cols.sends')}
             </span>
-            <span className="text-[10px] font-semibold uppercase tracking-wide text-foreground-muted text-right">
+            <span className="text-[10px] font-semibold uppercase tracking-wide text-foreground-muted text-end">
               {t('campaigns.ops.status')}
             </span>
           </div>
@@ -380,7 +380,7 @@ export function RecentSendsPanel({
                       {sf.date(s.sent_at, { dateStyle: 'medium' })}
                     </p>
                   </div>
-                  <p className="text-sm font-semibold text-foreground text-right tabular-nums">{Number(s.send_count)}</p>
+                  <p className="text-sm font-semibold text-foreground text-end tabular-nums">{Number(s.send_count)}</p>
                   <div className="flex justify-end">
                     <span className={`rounded px-1.5 py-0.5 text-[11px] font-medium whitespace-nowrap ${st.color}`}>{st.label}</span>
                   </div>
@@ -419,7 +419,7 @@ export function WhatsAppLogPanel({ kind, logs }: { kind: string; logs: WhatsAppL
           <div className="grid grid-cols-[120px_minmax(0,1fr)_4rem] gap-3 px-5 py-2 border-b border-border-default bg-surface-secondary/40">
             <span className="text-[10px] font-semibold uppercase tracking-wide text-foreground-muted">{t('campaigns.ops.recipient')}</span>
             <span className="text-[10px] font-semibold uppercase tracking-wide text-foreground-muted">{t('campaigns.ops.message')}</span>
-            <span className="text-[10px] font-semibold uppercase tracking-wide text-foreground-muted text-right">
+            <span className="text-[10px] font-semibold uppercase tracking-wide text-foreground-muted text-end">
               {t('campaigns.ops.status')}
             </span>
           </div>

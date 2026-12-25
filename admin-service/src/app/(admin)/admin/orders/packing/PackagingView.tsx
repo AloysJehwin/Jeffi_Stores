@@ -129,8 +129,8 @@ export default function PackagingView() {
 
       <div className="flex flex-wrap items-center gap-3">
         <div className="relative w-full sm:w-72">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-foreground-muted" />
-          <TextInput type="search" value={q} onChange={e => setQ(e.target.value)} placeholder={t('packaging.search')} aria-label={t('packaging.search')} className="pl-9" />
+          <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-foreground-muted" />
+          <TextInput type="search" value={q} onChange={e => setQ(e.target.value)} placeholder={t('packaging.search')} aria-label={t('packaging.search')} className="ps-9" />
         </div>
         <div className="flex flex-wrap gap-2" role="group" aria-label={t('packaging.filter')}>
           {(['all', ...PACK_KINDS] as const).map(k => (

@@ -22,6 +22,7 @@ import { REVIEW_FORM_FIELDS, REVIEW_FORM_SEARCH } from '@/lib/filters/fields/rev
 import ReviewFormsOverviewLoading from './ReviewFormsOverviewLoading'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 import { useStoreKpiFormats } from '@admin/app/(admin)/admin/_insights/kpi-format'
+import Ltr from '@/components/ui/Ltr'
 
 interface Form {
   id: string
@@ -140,7 +141,7 @@ export default function ReviewFormsOverview() {
                   label: t('reviewForms.overview.cols.reward'),
                   render: r =>
                     r.coupon_code ? (
-                      <span className="font-mono text-xs">{r.coupon_code}</span>
+                      <span className="font-mono text-xs"><Ltr>{r.coupon_code}</Ltr></span>
                     ) : (
                       <Badge tone="amber">{t('reviewForms.none')}</Badge>
                     ),

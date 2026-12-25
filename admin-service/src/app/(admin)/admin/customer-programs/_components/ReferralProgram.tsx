@@ -15,6 +15,7 @@ import ReferralSettingsForm from './ReferralSettingsForm'
 import { ExportButton } from '@/components/admin/export/ExportButton'
 import ProgramSection, { PROGRAMS_PATH, Stat, filterButtonClass, filterInputClass } from './ProgramSection'
 import { getStoreFormatters } from '@/lib/i18n/store-formatters'
+import Ltr from '@/components/ui/Ltr'
 
 const PAGE_SIZE = 25
 const NO_STATS: ReferralStats = {
@@ -90,7 +91,7 @@ const referralCard = (row: AdminReferralRow, host: string, t: T, sf: Formatters)
             >
               {person.name}
             </Link>
-            <p className="text-xs text-foreground-muted truncate" title={person.email}>{person.email}</p>
+            <p className="text-xs text-foreground-muted truncate" title={person.email}><Ltr>{person.email}</Ltr></p>
           </div>
         ))}
       </div>
@@ -126,7 +127,7 @@ const referralRow = (row: AdminReferralRow, host: string, t: T, sf: Formatters):
         >
           {person.name}
         </Link>
-        <p className="max-w-[240px] truncate text-xs text-foreground-muted" title={person.email}>{person.email}</p>
+        <p className="max-w-[240px] truncate text-xs text-foreground-muted" title={person.email}><Ltr>{person.email}</Ltr></p>
       </td>
     ))}
     <td className="px-4 py-3">
@@ -141,7 +142,7 @@ const referralRow = (row: AdminReferralRow, host: string, t: T, sf: Formatters):
         </p>
       )}
     </td>
-    <td className="px-4 py-3 text-right tabular-nums font-medium text-foreground">
+    <td className="px-4 py-3 text-end tabular-nums font-medium text-foreground">
       {row.points != null ? number(row.points) : '—'}
     </td>
     <td className="px-4 py-3 text-foreground-secondary whitespace-nowrap">
@@ -276,7 +277,7 @@ export default async function ReferralProgram({ host, query }: { host: string; q
             <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="text-left text-xs uppercase tracking-wide text-foreground-muted">
+                  <tr className="text-start text-xs uppercase tracking-wide text-foreground-muted">
                     {cols.map(c => (
                       <SortTh key={c.key} col={c} align={c.type === 'number' ? 'right' : 'left'} className="px-4 py-3 font-medium" />
                     ))}

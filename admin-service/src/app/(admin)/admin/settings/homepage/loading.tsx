@@ -78,7 +78,7 @@ export default function Loading() {
             <Sk className="h-3.5 w-6 shrink-0" />
             <Sk className={`h-4 ${w}`} />
             <Sk className="hidden h-3 w-20 sm:block" />
-            <Sk className="ml-auto h-4 w-4 shrink-0" />
+            <Sk className="ms-auto h-4 w-4 shrink-0" />
             <Sk className="h-5 w-9 shrink-0 rounded-full" />
           </div>
         ))}

@@ -28,7 +28,7 @@ function ConditionRow({ condition, onChange, onRemove }: { condition: Condition;
           onChange={v => onChange({ ...condition, negate: v === 'not' ? true : undefined })}
           options={[{ value: 'is', label: b('is') }, { value: 'not', label: b('isNot') }]}
         />
-        <button type="button" onClick={onRemove} aria-label={b('removeCondition', { name })} title={b('removeCondition', { name })} className="ml-auto rounded-md p-1.5 text-foreground-muted hover:bg-surface-secondary hover:text-red-600">
+        <button type="button" onClick={onRemove} aria-label={b('removeCondition', { name })} title={b('removeCondition', { name })} className="ms-auto rounded-md p-1.5 text-foreground-muted hover:bg-surface-secondary hover:text-red-600">
           <Trash2 className="h-4 w-4" />
         </button>
       </div>
@@ -52,7 +52,7 @@ function GroupCard({ group, index, canRemove, onChange, onRemove }: { group: Con
           options={[{ value: 'all', label: b('matchAll') }, { value: 'any', label: b('matchAny') }]}
         />
         {canRemove && (
-          <button type="button" onClick={onRemove} aria-label={b('removeGroup', { n: index + 1 })} title={b('removeGroup', { n: index + 1 })} className="ml-auto rounded-md p-1.5 text-foreground-muted hover:bg-surface-secondary hover:text-red-600">
+          <button type="button" onClick={onRemove} aria-label={b('removeGroup', { n: index + 1 })} title={b('removeGroup', { n: index + 1 })} className="ms-auto rounded-md p-1.5 text-foreground-muted hover:bg-surface-secondary hover:text-red-600">
             <Trash2 className="h-4 w-4" />
           </button>
         )}
@@ -149,7 +149,7 @@ export default function ScenarioFilterBuilder({ value, onChange, readOnly }: { v
         </FormButton>
       )}
       <ProductsSection value={value.products} onChange={products => onChange({ ...value, products })} />
-      <div className="rounded-lg border-l-2 border-accent-500 bg-surface-secondary p-3">
+      <div className="rounded-lg border-s-2 border-accent-500 bg-surface-secondary p-3">
         <p className="mb-1 text-[10px] uppercase tracking-wide text-foreground-muted">{b('summaryLabel')}</p>
         <p className="text-sm text-foreground-secondary">{describeScenarioSpec(value, currency)}</p>
       </div>

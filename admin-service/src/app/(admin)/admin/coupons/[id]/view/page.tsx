@@ -31,6 +31,7 @@ import { RequireWrite } from '@/contexts/AdminScopesContext'
 import { Pencil } from 'lucide-react'
 import { phoneIcon } from '@/components/admin/kit/phone-icon'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
+import Ltr from '@/components/ui/Ltr'
 
 export const dynamic = 'force-dynamic'
 
@@ -174,7 +175,7 @@ export default async function CouponViewPage({
       header={
         <DetailHeader
           back={{ href: ap(backUrl, host), label: t('coupons.title') }}
-          title={<span className="font-mono">{coupon.code}</span>}
+          title={<span className="font-mono"><Ltr>{coupon.code}</Ltr></span>}
           status={
             <>
               <StatusBadge status={String(coupon.is_active)} map={ACTIVE_STATUS} />
@@ -307,10 +308,10 @@ export default async function CouponViewPage({
                   <table className="w-full text-sm">
                     <thead>
                       <tr className={thead}>
-                        <th className="px-5 py-2.5 text-left font-medium">{t('coupons.view.user')}</th>
-                        <th className="px-3 py-2.5 text-left font-medium">{t('coupons.view.order')}</th>
-                        <th className="px-3 py-2.5 text-right font-medium">{t('coupons.columns.discount')}</th>
-                        <th className="px-5 py-2.5 text-left font-medium">{t('coupons.view.date')}</th>
+                        <th className="px-5 py-2.5 text-start font-medium">{t('coupons.view.user')}</th>
+                        <th className="px-3 py-2.5 text-start font-medium">{t('coupons.view.order')}</th>
+                        <th className="px-3 py-2.5 text-end font-medium">{t('coupons.columns.discount')}</th>
+                        <th className="px-5 py-2.5 text-start font-medium">{t('coupons.view.date')}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -332,7 +333,7 @@ export default async function CouponViewPage({
                               '—'
                             )}
                           </td>
-                          <td className="px-3 py-2.5 text-right font-semibold tabular-nums text-green-600 dark:text-green-400">
+                          <td className="px-3 py-2.5 text-end font-semibold tabular-nums text-green-600 dark:text-green-400">
                             {money(r.discount_amount, f.number(Number(r.discount_amount)))}
                           </td>
                           <td className="px-5 py-2.5 text-xs text-foreground-muted">{day(r.created_at)}</td>
@@ -381,7 +382,7 @@ export default async function CouponViewPage({
                           <p className="font-medium text-foreground truncate" title={[u.first_name, u.last_name].filter(Boolean).join(' ') || undefined}>
                             {[u.first_name, u.last_name].filter(Boolean).join(' ') || '—'}
                           </p>
-                          <p className="text-xs text-foreground-muted truncate" title={u.email}>{u.email}</p>
+                          <p className="text-xs text-foreground-muted truncate" title={u.email}><Ltr>{u.email}</Ltr></p>
                         </div>
                         {u.times_used > 0 ? (
                           <span className={badgeCls('green')}>{u.times_used}×</span>
@@ -400,9 +401,9 @@ export default async function CouponViewPage({
                   <table className="w-full text-sm">
                     <thead>
                       <tr className={thead}>
-                        <th className="px-5 py-2.5 text-left font-medium">{t('coupons.view.user')}</th>
-                        <th className="px-3 py-2.5 text-left font-medium">{isCampaign ? t('coupons.view.sentAt') : t('coupons.view.addedAt')}</th>
-                        <th className="px-5 py-2.5 text-left font-medium">{t('coupons.columns.used')}</th>
+                        <th className="px-5 py-2.5 text-start font-medium">{t('coupons.view.user')}</th>
+                        <th className="px-3 py-2.5 text-start font-medium">{isCampaign ? t('coupons.view.sentAt') : t('coupons.view.addedAt')}</th>
+                        <th className="px-5 py-2.5 text-start font-medium">{t('coupons.columns.used')}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -412,7 +413,7 @@ export default async function CouponViewPage({
                             <p className="font-medium text-foreground">
                               {[u.first_name, u.last_name].filter(Boolean).join(' ') || '—'}
                             </p>
-                            <p className="text-xs text-foreground-muted">{u.email}</p>
+                            <p className="text-xs text-foreground-muted"><Ltr>{u.email}</Ltr></p>
                           </td>
                           <td className="px-3 py-2.5 text-xs text-foreground-muted">{day(u.added_at)}</td>
                           <td className="px-5 py-2.5">

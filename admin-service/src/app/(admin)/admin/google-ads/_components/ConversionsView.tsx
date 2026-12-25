@@ -562,7 +562,7 @@ function ActionsTable({
               <span>
                 {a.name}
                 {a.resourceName === current && (
-                  <span className="ml-2">
+                  <span className="ms-2">
                     <Badge tone="green">{t('googleAds.conversions.uploadingHere')}</Badge>
                   </span>
                 )}
@@ -748,7 +748,7 @@ function UploadLogSection({
                 render: r => (
                   <span className="whitespace-nowrap">
                     <Badge tone={STATUS_TONE[r.status]}>{statusText(t, r.status)}</Badge>
-                    {r.attempts > 0 && <span className="ml-1 text-[11px] text-foreground-muted">x{r.attempts}</span>}
+                    {r.attempts > 0 && <span className="ms-1 text-[11px] text-foreground-muted">x{r.attempts}</span>}
                   </span>
                 ),
               },

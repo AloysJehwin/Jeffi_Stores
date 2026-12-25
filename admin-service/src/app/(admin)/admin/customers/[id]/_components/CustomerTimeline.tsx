@@ -265,7 +265,7 @@ export default function CustomerTimeline({ customerId }: { customerId: string })
                 }`}
               >
                 {t(`customers.timeline.filter.${f.key}`)}
-                <span className={`ml-1.5 text-[10px] ${active ? 'opacity-80' : 'opacity-60'}`}>{n}</span>
+                <span className={`ms-1.5 text-[10px] ${active ? 'opacity-80' : 'opacity-60'}`}>{n}</span>
               </button>
             )
           })}
@@ -291,14 +291,14 @@ export default function CustomerTimeline({ customerId }: { customerId: string })
       ) : (
         <>
         <ListBusy busy={loadingMore} nav={false}>
-        <div className="space-y-5 max-h-[600px] overflow-y-auto pr-1">
+        <div className="space-y-5 max-h-[600px] overflow-y-auto pe-1">
           {Object.entries(grouped).map(([group, items]) => (
             <div key={group}>
               <p className="text-[10px] font-semibold text-foreground-muted uppercase tracking-widest mb-2 sticky top-0 z-20 bg-surface-elevated py-1">
                 {group}
               </p>
               <div className="relative space-y-3">
-                <div className="absolute left-[15px] top-1 bottom-1 w-px bg-border-default" aria-hidden />
+                <div className="absolute start-[15px] top-1 bottom-1 w-px bg-border-default" aria-hidden />
                 {items.map(e => {
                   const meta = KIND_META[e.kind] || { Icon: Circle, color: 'bg-foreground-muted', label: e.kind }
                   const Icon = meta.Icon

@@ -9,6 +9,7 @@ import AdminSelect from '@/components/admin/AdminSelect'
 import MobileCard from '@/components/admin/MobileCard'
 import { ActionButton, CopyValue, DataTable, Section, StatusBadge, fetchJson, useActionToast, usePagedList, type DataCol, type StatusMap } from '@/components/admin/kit'
 import { ap } from '@/lib/shared/admin-path'
+import Ltr from '@/components/ui/Ltr'
 
 // Manual-UPI intents (GET /api/admin/payments/upi). Field names are read loosely: the list may carry
 // the raw intent (refs / result) or already-joined order and customer columns.
@@ -166,7 +167,7 @@ export default function UpiConfirmationsClient() {
                   {utr ? (
                     <>
                       {' · UTR '}
-                      <span className={`font-mono ${r.utr && utr === r.utr ? 'text-green-600 dark:text-green-400' : 'text-foreground'}`}>{utr}</span>
+                      <span className={`font-mono ${r.utr && utr === r.utr ? 'text-green-600 dark:text-green-400' : 'text-foreground'}`}><Ltr>{utr}</Ltr></span>
                     </>
                   ) : null}
                   <span className="block text-foreground-muted">

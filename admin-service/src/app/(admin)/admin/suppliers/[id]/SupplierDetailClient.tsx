@@ -21,6 +21,7 @@ import { badgeCls } from '@/components/admin/kit/tones'
 import { ChangeLog } from '@/components/admin/change-log'
 import { useLiveRefresh } from '@/lib/client/live-refresh'
 import SupplierCatalogue from './_components/SupplierCatalogue'
+import Ltr from '@/components/ui/Ltr'
 
 type Tab = 'pos' | 'expenses' | 'products' | 'changes'
 const VALID_TABS: Tab[] = ['pos', 'expenses', 'products', 'changes']
@@ -153,7 +154,7 @@ export default function SupplierDetailClient({
             {r.expense_number}
           </Link>
         ) : (
-          <span className="font-mono font-medium text-foreground">{r.expense_number}</span>
+          <span className="font-mono font-medium text-foreground"><Ltr>{r.expense_number}</Ltr></span>
         ),
     },
     { key: 'po', label: t('suppliers.detail.cols.po'), hideBelow: 'md', sort: r => String(r.po_number ?? ''), render: r => <span className="font-mono text-xs text-foreground-secondary">{r.po_number || '—'}</span> },
