@@ -31,6 +31,7 @@ import type { KybUpload } from './kyb'
 import { currentSubscription } from '@controller/lib/billing/subscription'
 import { platformPay } from '@controller/lib/region/intl-billing'
 import { readTenantRegion } from '@controller/lib/region/tenant-region'
+import { StoreRegionProvider } from '@controller/components/ecom/StoreRegion'
 import { loadUsdInr } from '@/lib/billing/fx'
 
 export const dynamic = 'force-dynamic'
@@ -179,7 +180,10 @@ export default async function OnboardPage({
               </p>
             </div>
             <div className="mt-5 border-t border-border-default pt-4">
-              <SetupProgress tenantId={tenant.id} slug={tenant.slug} />
+              {/* A stopped setup names its closing day on the store's clock. */}
+              <StoreRegionProvider country={region.country} zone={region.timeZone} currency={region.currency}>
+                <SetupProgress tenantId={tenant.id} slug={tenant.slug} />
+              </StoreRegionProvider>
             </div>
             <a href="/dashboard" className={`${primaryBtn} mt-5 w-full sm:w-auto`}>
               {t('onboard.goToDashboard')}

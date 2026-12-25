@@ -2,7 +2,7 @@ import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { Globe, KeyRound, Landmark, Receipt, Truck, Wallet } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { intlTag, type StoreRegion } from '@jeffi/i18n'
+import { TIME_ZONE, intlTag, type StoreRegion } from '@jeffi/i18n'
 import { formatPlatformMoney } from '@/hooks/usePlatformMoney'
 import type { TenantRow } from '@/lib/tenant-registry'
 import { Card, Row } from '../Card'
@@ -53,7 +53,8 @@ export default function StoreOverview({
 }) {
   const t = useTranslations('controller.ecom')
   const { billing, rzpSub, monthly, outcome } = data
-  const renewalDate = rzpSub?.current_end ? fmtDay(new Date(rzpSub.current_end * 1000), locale, region.timeZone) : null
+  // On Indian time, as on Billing: Razorpay's periods end at midnight in India, the evening before in Europe.
+  const renewalDate = rzpSub?.current_end ? fmtDay(new Date(rzpSub.current_end * 1000), locale, TIME_ZONE) : null
   // The subscription price: plan fee + servers + GST on servers (tenant_compute.price_inr_month). Yearly is 10× the month.
   const price = Math.round(tenant.billing_interval === 'yearly' ? monthly * 10 : monthly)
   const amount = formatPlatformMoney(price, { fractionDigits: 0 })

@@ -1,5 +1,6 @@
 import { beforeEach, describe, it, expect, vi } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
+import { INDIA_REGION, defaultsForCountry } from '@/lib/region/store-region'
 
 const owner = vi.hoisted(() => ({ tenants: [] as Record<string, unknown>[], country: 'IN' }))
 
@@ -21,7 +22,9 @@ vi.mock('@/lib/tenant-registry', () => ({
   controlPlanePool: () => ({ query: async () => ({ rows: [] }) }),
 }))
 vi.mock('@/lib/tenant-registry/provisioning', () => ({ loadSetupOutcome: async () => null }))
-vi.mock('@controller/lib/region/tenant-region', () => ({ readTenantRegion: async () => ({ country: owner.country, isIndia: owner.country === 'IN' }) }))
+vi.mock('@controller/lib/region/tenant-region', () => ({
+  readTenantRegion: async () => (owner.country === 'IN' ? INDIA_REGION : { country: owner.country, isIndia: false, ...defaultsForCountry(owner.country) }),
+}))
 vi.mock('@controller/lib/region/intl-billing', () => ({ platformPay: async () => 'ask' }))
 vi.mock('@controller/lib/provisioning/start-store', () => ({ startStoreIfReady: async () => false }))
 vi.mock('@controller/lib/compute/catalog', () => ({ computeSpecEnabled: () => false }))
@@ -37,7 +40,10 @@ vi.mock('@controller/app/(ecom)/ecom/onboard/OnboardWizard', () => ({ default: (
 vi.mock('@controller/app/(ecom)/ecom/onboard/PaymentTrigger', () => ({ default: () => null }))
 vi.mock('@controller/app/(ecom)/ecom/onboard/OnboardShell', () => ({ default: ({ children }: { children: React.ReactNode }) => children }))
 vi.mock('@controller/app/(ecom)/ecom/onboard/_studio/ReviewSitePreview', () => ({ default: () => null }))
-vi.mock('@controller/app/(ecom)/ecom/dashboard/_components/SetupProgress', () => ({ default: () => null }))
+vi.mock('@controller/app/(ecom)/ecom/dashboard/_components/SetupProgress', async () => {
+  const { useStoreZone } = await import('@controller/components/ecom/StoreRegion')
+  return { default: () => `closes on ${useStoreZone()} time` }
+})
 vi.mock('@controller/app/(ecom)/ecom/dashboard/_components/StoreClosed', () => ({ default: () => null, outcomeHeading: () => ({}) }))
 
 import Page from '@controller/app/(ecom)/ecom/onboard/page'
@@ -53,6 +59,15 @@ describe('ecom/onboard with an application', () => {
   it('is under review until staff decide', async () => {
     owner.tenants = [store('pending_approval')]
     expect(await open()).toContain('Under review')
+  })
+
+  it.each([
+    ['IN', INDIA_REGION.timeZone],
+    ['DE', 'Europe/Berlin'],
+  ])("shows the build of a store in %s on the store's clock", async (country, zone) => {
+    owner.country = country
+    owner.tenants = [store('provisioning')]
+    expect(await open()).toContain(`closes on ${zone} time`)
   })
 
   it.each(['active', 'suspended'])('goes to the overview once the store is %s', async status => {

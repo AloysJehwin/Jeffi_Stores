@@ -73,6 +73,11 @@ describe('BusinessClient', () => {
     expect(screen.getByTestId('checklist')).toHaveTextContent('documents,messaging|showcase=true')
   })
 
+  it('drops the note of an earlier rejection once the business is approved', () => {
+    view(kybView({ rest: { reviewerNote: 'Please add your PAN card', status: 'approved' } }))
+    expect(screen.queryByText(/Please add your PAN card/)).toBeNull()
+  })
+
   it('includes the store in the checklist when the workspace has one', () => {
     view(kybView({ rest: { services: { showcase: svc(), store: svc(false, true), messaging: svc(), documents: svc() } } }))
     expect(screen.getByTestId('checklist')).toHaveTextContent('messaging,documents,store')
@@ -296,6 +301,14 @@ describe('BusinessAbroad', () => {
     expect(screen.queryByLabelText(/PAN/)).toBeNull()
     expect(screen.queryByLabelText(/PIN code/)).toBeNull()
     expect(screen.getByTestId('checklist')).toHaveTextContent('store|showcase=false')
+  })
+
+  it('shows what was not accepted until the business is approved', () => {
+    const { unmount } = abroad({ ...de(), reviewerNote: 'The photo ID is blurred', status: 'rejected' })
+    expect(screen.getByText('The photo ID is blurred')).toBeInTheDocument()
+    unmount()
+    abroad({ ...de(), reviewerNote: 'The photo ID is blurred', status: 'approved' })
+    expect(screen.queryByText('The photo ID is blurred')).toBeNull()
   })
 
   it('checks the postcode by Germany\'s rules before any request, then saves the address', async () => {
