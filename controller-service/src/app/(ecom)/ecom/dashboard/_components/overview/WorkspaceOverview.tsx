@@ -9,7 +9,7 @@ import type { ApiService, ServiceState } from '@controller/lib/ecom/service-stat
 import { secondaryBtn } from '../../../onboard/ui'
 import AddStoreClient from '../../add-store/AddStoreClient'
 import { Card, Row, StatTile } from '../Card'
-import { Money, fmt } from '../finance'
+import { Money, fmtBalance } from '../finance'
 import { CountUp, Reveal, Stagger, StaggerItem } from '../../../_ui/motion'
 import GetStarted, { API_SERVICES, type Step } from './GetStarted'
 import QuickActions, { type QuickAction } from './QuickActions'
@@ -31,6 +31,7 @@ export default function WorkspaceOverview({
   cards,
   addOns,
   locale,
+  zone,
 }: {
   tenant: TenantRow
   services: Record<ApiService, ServiceState>
@@ -41,6 +42,8 @@ export default function WorkspaceOverview({
   cards: ServiceCardsProps
   addOns: ReactNode
   locale: string
+  /** The workspace's IANA time zone. */
+  zone: string
 }) {
   const t = useTranslations('controller.ecom')
   const hasShowcase = hasService(tenant, 'showcase')
@@ -90,7 +93,7 @@ export default function WorkspaceOverview({
               <Row key={s} label={t(`shared.serviceName.${s}`)} value={t(`shared.serviceStatus.${services[s].status}`)} />
             ))}
             {hasShowcase && <Row label="Showcase" value={t('overview.workspace.added')} />}
-            <Row label={t('overview.created')} value={fmtDay(new Date(tenant.created_at), locale)} />
+            <Row label={t('overview.created')} value={fmtDay(new Date(tenant.created_at), locale, zone)} />
           </div>
           <Link href="/dashboard/services" className={linkCls}>
             {t('overview.workspace.manage')}
@@ -100,7 +103,7 @@ export default function WorkspaceOverview({
         <Card title={t('overview.billing.title')}>
           <div className="space-y-2.5">
             <Row label={t('overview.plan')} value={<span className="font-semibold">{t('overview.billing.payAsYouGo')}</span>} />
-            {showcaseOnly && <Row label={t('overview.walletBalance')} value={fmt(balance)} />}
+            {showcaseOnly && <Row label={t('overview.walletBalance')} value={fmtBalance(balance)} />}
             {hasShowcase && <Row label={t('overview.billing.showcaseSite')} value={t('overview.priceMonth', { amount: formatPlatformMoney(SHOWCASE_PRICE_INR, { fractionDigits: 0 }) })} />}
           </div>
           <p className="mt-3 text-sm text-foreground-secondary">

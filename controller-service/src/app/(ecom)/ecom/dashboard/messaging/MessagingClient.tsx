@@ -10,6 +10,7 @@ import { SandTableLoading, SkeletonRows, Sk } from '../_components/Skeleton'
 import { MESSAGE_COLUMNS } from './columns'
 import Pager, { useCursorPages } from '../_components/Pager'
 import { STATUS_PILL, fmt, fmtDate } from '../_components/finance'
+import { useStoreZone } from '@controller/components/ecom/StoreRegion'
 import { useToast } from '@/contexts/ToastContext'
 import BulkMessages from './BulkMessages'
 import TemplateEditor, { toEditorTemplate, type Channel, type EditorTemplate } from '@/components/admin/messaging-templates/TemplateEditor'
@@ -42,6 +43,7 @@ export default function MessagingClient({ storeName, ...props }: { prices: Recor
   const t = useTranslations('controller.ecom')
   const phone = useIsMobile()
   const locale = useLocale()
+  const zone = useStoreZone()
   const [tab, setTab] = useState<'log' | 'templates' | 'bulk'>('log')
   const { showToast } = useToast()
   const [channel, setChannel] = useState<Channel>('email')
@@ -185,7 +187,7 @@ export default function MessagingClient({ storeName, ...props }: { prices: Recor
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <p className="font-mono text-xs [overflow-wrap:anywhere]">{m.to}</p>
-                      <p className="mt-0.5 text-xs text-foreground-muted [overflow-wrap:anywhere]"><span className="capitalize">{m.channel === 'email' ? t('messaging.emailCell') : m.channel}</span> · {fmtDate(m.created_at, locale)}{m.template && ` · ${m.template}`}</p>
+                      <p className="mt-0.5 text-xs text-foreground-muted [overflow-wrap:anywhere]"><span className="capitalize">{m.channel === 'email' ? t('messaging.emailCell') : m.channel}</span> · {fmtDate(m.created_at, locale, zone)}{m.template && ` · ${m.template}`}</p>
                     </div>
                     <div className="flex shrink-0 flex-col items-end gap-1">
                       <span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-semibold ${TONE[m.status] ?? 'org-sand'}`}>{m.status in TONE ? t(`messaging.status.${m.status}`) : m.status}</span>
@@ -198,7 +200,7 @@ export default function MessagingClient({ storeName, ...props }: { prices: Recor
             </ul>
             ) : (
             <div className="-m-6 overflow-x-auto rounded-2xl"><table className="w-full text-sm min-w-[720px]"><thead className="org-sand text-foreground-secondary"><tr>{MESSAGE_COLUMNS.map(c => <th key={c} className="px-6 py-2 text-start text-xs font-semibold">{t(`messaging.columns.${c}`)}</th>)}</tr></thead>
-              <tbody className="divide-y divide-border-default">{msgs.map(m => <tr key={m.id} className="ecom-hover"><td className="px-6 py-2.5 whitespace-nowrap text-foreground-secondary">{fmtDate(m.created_at, locale)}</td><td className="px-6 py-2.5 capitalize">{m.channel === 'email' ? t('messaging.emailCell') : m.channel}</td><td className="px-6 py-2.5 font-mono text-xs"><span className="block max-w-[16rem] truncate" title={m.to}>{m.to}</span></td><td className="px-6 py-2.5 text-xs"><span className="block max-w-[14rem] truncate" title={m.template ?? undefined}>{m.template ?? '—'}</span></td><td className="px-6 py-2.5"><span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-semibold ${TONE[m.status] ?? 'org-sand'}`} title={m.error ?? ''}>{m.status in TONE ? t(`messaging.status.${m.status}`) : m.status}</span></td><td className="px-6 py-2.5 tabular-nums">{fmt(m.charged_inr)}</td></tr>)}</tbody></table></div>
+              <tbody className="divide-y divide-border-default">{msgs.map(m => <tr key={m.id} className="ecom-hover"><td className="px-6 py-2.5 whitespace-nowrap text-foreground-secondary">{fmtDate(m.created_at, locale, zone)}</td><td className="px-6 py-2.5 capitalize">{m.channel === 'email' ? t('messaging.emailCell') : m.channel}</td><td className="px-6 py-2.5 font-mono text-xs"><span className="block max-w-[16rem] truncate" title={m.to}>{m.to}</span></td><td className="px-6 py-2.5 text-xs"><span className="block max-w-[14rem] truncate" title={m.template ?? undefined}>{m.template ?? '—'}</span></td><td className="px-6 py-2.5"><span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-semibold ${TONE[m.status] ?? 'org-sand'}`} title={m.error ?? ''}>{m.status in TONE ? t(`messaging.status.${m.status}`) : m.status}</span></td><td className="px-6 py-2.5 tabular-nums">{fmt(m.charged_inr)}</td></tr>)}</tbody></table></div>
             )
           )}
         </Card>

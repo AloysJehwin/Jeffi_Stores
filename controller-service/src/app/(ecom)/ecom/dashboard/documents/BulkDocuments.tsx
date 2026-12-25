@@ -7,7 +7,7 @@ import Papa from 'papaparse'
 import { FileDown, FileUp, Loader2, X } from 'lucide-react'
 import { Card } from '../_components/Card'
 import BulkJobs, { type BulkItem } from '../_components/BulkJobs'
-import { fmt, fmtIn } from '../_components/finance'
+import { fmt, fmtBalance, fmtIn } from '../_components/finance'
 import { useIndiaStore, useStoreCurrency } from '@controller/components/ecom/StoreRegion'
 import { useToast } from '@/contexts/ToastContext'
 import AIEnrichButton, { ECOM_ENRICH_ENDPOINT } from '@/components/admin/AIEnrichButton'
@@ -215,7 +215,7 @@ export default function BulkDocuments({ seller, prices, balance }: { seller: Sel
           )}
           <div className="flex flex-wrap items-center justify-end gap-3">
             <span className={`text-xs ${cost > balance ? 'org-burgundy-text font-semibold' : 'text-foreground-muted'}`}>
-              {t(cost > balance ? 'documents.bulk.costShort' : 'documents.bulk.cost', { cost: fmt(cost), balance: fmt(balance) })}
+              {t(cost > balance ? 'documents.bulk.costShort' : 'documents.bulk.cost', { cost: fmt(cost), balance: fmtBalance(balance) })}
             </span>
             <button type="button" disabled={busy || !parsed!.docs.length || parsed!.errors.length > 0 || parsed!.docs.length > 1000} onClick={start}
               className={primaryBtn}>

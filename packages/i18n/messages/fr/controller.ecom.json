@@ -2252,6 +2252,10 @@
       "cod": "Paiement à la livraison",
       "refunded": "Remboursé",
       "none": "Aucun résultat ne correspond à ce filtre."
+    },
+    "method": {
+      "bankTransfer": "Virement bancaire",
+      "direct": "Payé directement à vous"
     }
   },
   "refer": {

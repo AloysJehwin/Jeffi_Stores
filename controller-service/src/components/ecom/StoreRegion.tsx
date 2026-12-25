@@ -2,7 +2,7 @@
 
 // The selected store's country, clock and money, for the owner console. The dashboard layout provides them from the store's
 // control-plane row; outside a provider, and for a store that names none, they are India's. Jeffi's own charges
-// stay in rupees on Indian time whatever these say.
+// stay in rupees and its bills on Indian time whatever these say.
 import { createContext, useContext, useMemo, type ReactNode } from 'react'
 import { INDIA_REGION } from '@jeffi/i18n'
 import { isIndiaStore } from '@/lib/region/country-policy'

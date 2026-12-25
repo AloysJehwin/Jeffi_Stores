@@ -2252,6 +2252,10 @@
       "cod": "Bayar di tempat",
       "refunded": "Dana dikembalikan",
       "none": "Tidak ada yang cocok dengan filter ini."
+    },
+    "method": {
+      "bankTransfer": "Transfer bank",
+      "direct": "Dibayar langsung ke Anda"
     }
   },
   "refer": {

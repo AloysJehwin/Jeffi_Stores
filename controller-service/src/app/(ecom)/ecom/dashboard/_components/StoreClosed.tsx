@@ -5,8 +5,6 @@ import { formatList, intlTag } from '@jeffi/i18n'
 import type { SetupOutcome } from '@/lib/tenant-registry/provisioning'
 import { Badge, primaryBtn, secondaryBtn } from '../../onboard/ui'
 
-const day = (s: string, locale: string) => new Date(s).toLocaleDateString(intlTag(locale), { day: 'numeric', month: 'short', year: 'numeric' })
-
 const KEPT = ['database', 'media', 'config'] as const
 
 /** Title and badge for a stopped or closed store; `t` is a controller.ecom translator. */
@@ -17,9 +15,10 @@ export function outcomeHeading(t: ReturnType<typeof useTranslations>, o: SetupOu
 }
 
 /** A stopped or deprovisioned store, for its owner: what happened, what was kept and what they can do next. */
-export default function StoreClosed({ outcome: o, slug, heading = true }: { outcome: SetupOutcome; slug: string; heading?: boolean }) {
+export default function StoreClosed({ outcome: o, slug, zone, heading = true }: { outcome: SetupOutcome; slug: string; /** The store's IANA time zone. */ zone: string; heading?: boolean }) {
   const t = useTranslations('controller.ecom')
   const locale = useLocale()
+  const day = (s: string) => new Date(s).toLocaleDateString(intlTag(locale), { day: 'numeric', month: 'short', year: 'numeric', timeZone: zone })
   const host = `${slug}.jeffistores.in`
   const b = (chunks: ReactNode) => <span className="font-semibold text-foreground">{chunks}</span>
   // i18n-keys: controller.ecom.console.closed.kept.*
@@ -36,13 +35,13 @@ export default function StoreClosed({ outcome: o, slug, heading = true }: { outc
       <p className="text-sm text-foreground-secondary break-words">
         {o.wentLive
           ? o.closedAt
-            ? t.rich('console.closed.wasClosedOn', { b, host, date: day(o.closedAt, locale) })
+            ? t.rich('console.closed.wasClosedOn', { b, host, date: day(o.closedAt) })
             : t.rich('console.closed.wasClosed', { b, host })
           : o.closedAt
-            ? t.rich('console.closed.stoppedOn', { b, host, date: day(o.closedAt, locale) })
+            ? t.rich('console.closed.stoppedOn', { b, host, date: day(o.closedAt) })
             : t.rich('console.closed.stopped', { b, host })}{' '}
         {o.archive && kept.length
-          ? t('console.closed.keptUntil', { count: kept.length, list: formatList(kept, locale), date: day(o.archive.expiresAt, locale) })
+          ? t('console.closed.keptUntil', { count: kept.length, list: formatList(kept, locale), date: day(o.archive.expiresAt) })
           : o.closed
             ? t('console.closed.nothingKept')
             : ''}

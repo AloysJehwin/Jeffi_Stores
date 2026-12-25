@@ -12,7 +12,8 @@ import { addressText } from '../onboard/kyb-intl'
 export type { DomainContact, SearchResult, OwnerOrderView }
 
 export const inr = (n: number) => formatPlatformMoney(n, { fractionDigits: 0 })
-export const fmtDate = (iso: string, locale = 'en') => new Date(iso).toLocaleDateString(intlTag(locale), { day: 'numeric', month: 'short', year: 'numeric' })
+export const fmtDate = (iso: string, locale: string, timeZone: string) =>
+  new Date(iso).toLocaleDateString(intlTag(locale), { day: 'numeric', month: 'short', year: 'numeric', timeZone })
 
 export const EMPTY_CONTACT: DomainContact = {
   contactType: 'PERSON',

@@ -25,6 +25,7 @@ vi.mock('@/components/payments', () => ({
 vi.mock('motion/react', async importOriginal => ({ ...(await importOriginal<typeof import('motion/react')>()), useReducedMotion: () => true }))
 
 import WalletClient from '@controller/app/(ecom)/ecom/dashboard/wallet/WalletClient'
+import { StoreRegionProvider } from '@controller/components/ecom/StoreRegion'
 
 const today = new Date().toISOString()
 const ledger = [
@@ -35,6 +36,7 @@ const view = (props: Partial<React.ComponentProps<typeof WalletClient>> = {}) =>
   render(<WalletClient initial={{ balance: 1250.5, ledger }} keyId="rzp_test_x" tenantName="Acme" {...props} />)
 
 afterEach(() => {
+  vi.useRealTimers()
   delete (window as any).Razorpay
 })
 
@@ -45,6 +47,23 @@ describe('WalletClient', () => {
     expect(screen.getByText('₹12.50')).toBeInTheDocument()
     expect(screen.getAllByText('₹1,000').length).toBeGreaterThan(0)
     expect(screen.getAllByText(/1 Nov 2026/).length).toBeGreaterThan(0)
+  })
+
+  it("counts today and prints times on the store's clock", () => {
+    // Half past midnight on the 26th in India, eight in the evening of the 25th in Berlin.
+    vi.useFakeTimers({ now: new Date('2026-12-25T19:00:00Z'), toFake: ['Date'] })
+    const initial = { balance: -3.43, ledger: [{ ...ledger[0], occurred_at: '2026-12-25T13:11:00Z' }] }
+    const { unmount } = view({ initial })
+    expect(screen.getAllByText(/06:41 pm/).length).toBeGreaterThan(0)
+    expect(screen.getByText('Spent today').nextSibling).toHaveTextContent('₹0.00')
+    unmount()
+    render(
+      <StoreRegionProvider country="DE" zone="Europe/Berlin" currency="EUR">
+        <WalletClient initial={initial} keyId="" tenantName="Acme" pay="ask" />
+      </StoreRegionProvider>
+    )
+    expect(screen.getAllByText(/02:11 pm/).length).toBeGreaterThan(0)
+    expect(screen.getByText('Spent today').nextSibling).toHaveTextContent('₹12.50')
   })
 
   it('shows the amount plus 18% GST and what the owner pays, on the Pay button', () => {

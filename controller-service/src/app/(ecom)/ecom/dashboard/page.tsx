@@ -142,7 +142,7 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
         {data.kind === 'store' ? (
           <StoreOverview tenant={tenant} region={region} isLive={isLive} building={building} data={data} planName={planName} balance={balance} cards={cards} addOns={addOns} locale={locale} />
         ) : (
-          <WorkspaceOverview tenant={tenant} services={services} data={data} steps={steps} showcaseOnly={showcaseOnly} balance={balance} cards={cards} addOns={addOns} locale={locale} />
+          <WorkspaceOverview tenant={tenant} services={services} data={data} steps={steps} showcaseOnly={showcaseOnly} balance={balance} cards={cards} addOns={addOns} locale={locale} zone={zone} />
         )}
       </div>
     </>

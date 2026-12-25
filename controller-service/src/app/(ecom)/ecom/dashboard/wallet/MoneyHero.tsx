@@ -24,7 +24,7 @@ export function HeroLabel({ as: Tag = 'p', children }: { as?: 'p' | 'h2'; childr
 /** Rupees that count to their value; paise always show unless `whole` and there are none. */
 export function Money({ value, whole = false }: { value: number; whole?: boolean }) {
   const v = Math.abs(value)
-  return <>{value < 0 && '−'}<CountUp value={v} format="inr" decimals={whole && Math.round(v * 100) % 100 === 0 ? 0 : 2} /></>
+  return <bdi>{value < 0 && '−'}<CountUp value={v} format="inr" decimals={whole && Math.round(v * 100) % 100 === 0 ? 0 : 2} /></bdi>
 }
 
 export function HeroStats({ children }: { children: ReactNode }) {

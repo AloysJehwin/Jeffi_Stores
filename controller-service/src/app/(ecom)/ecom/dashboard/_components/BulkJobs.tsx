@@ -6,6 +6,7 @@ import { ArrowLeft, Ban, Download, Loader2, RotateCcw } from 'lucide-react'
 import { Card } from './Card'
 import { SandTableLoading } from './Skeleton'
 import Pager from './Pager'
+import { useStoreZone } from '@controller/components/ecom/StoreRegion'
 import { STATUS_PILL, fmt, fmtDate } from './finance'
 import { RISE, rise } from './rise'
 import { useToast } from '@/contexts/ToastContext'
@@ -61,6 +62,7 @@ export default function BulkJobs({ base, form, columns, row, refreshKey = 0 }: {
 }) {
   const t = useTranslations('controller.ecom')
   const locale = useLocale()
+  const zone = useStoreZone()
   const { showToast } = useToast()
   const phone = useIsMobile()
   const [jobs, setJobs] = useState<BulkJob[] | null>(null)
@@ -117,7 +119,7 @@ export default function BulkJobs({ base, form, columns, row, refreshKey = 0 }: {
                   <span className="flex items-start justify-between gap-3">
                     <span className="min-w-0">
                       <span className="block text-sm [overflow-wrap:anywhere]">{j.reference ?? <span className="font-mono text-foreground-muted">{j.id.slice(0, 8)}</span>}</span>
-                      <span className="block text-xs text-foreground-muted">{fmtDate(j.created_at, locale)} · {fmt(j.spent_inr)}</span>
+                      <span className="block text-xs text-foreground-muted">{fmtDate(j.created_at, locale, zone)} · {fmt(j.spent_inr)}</span>
                     </span>
                     <Pill s={j.status} />
                   </span>
@@ -134,7 +136,7 @@ export default function BulkJobs({ base, form, columns, row, refreshKey = 0 }: {
               <tbody className="divide-y divide-border-default">
                 {jobs.map((j, i) => (
                   <tr key={j.id} onClick={() => setOpen(j)} className={`cursor-pointer ecom-hover transition-colors ${RISE}`} style={rise(Math.min(i, 10) * 40)}>
-                    <td className="whitespace-nowrap px-6 py-2.5 text-foreground-secondary">{fmtDate(j.created_at, locale)}</td>
+                    <td className="whitespace-nowrap px-6 py-2.5 text-foreground-secondary">{fmtDate(j.created_at, locale, zone)}</td>
                     <td className="max-w-[16rem] px-6 py-2.5 text-xs [overflow-wrap:anywhere]">{j.reference ?? <span className="font-mono text-foreground-muted">{j.id.slice(0, 8)}</span>}</td>
                     <td className="px-6 py-2.5"><Pill s={j.status} /></td>
                     <td className="w-56 px-6 py-2.5">

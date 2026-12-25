@@ -1,4 +1,5 @@
 import { getLocale, getTranslations } from 'next-intl/server'
+import { TIME_ZONE } from '@jeffi/i18n'
 import { loadOwnerContext } from '@controller/lib/ecom/owner-context'
 import { requireIndia } from '@controller/lib/ecom/require-store'
 import { getOwnerBankWithRoute, listLinkedPayouts } from '@/lib/tenant-registry'
@@ -68,7 +69,7 @@ export default async function PayoutsPage() {
               {latest?.settled_at && (
                 <HeroStat label={t('payouts.summary.latest')}>
                   <Money value={Number(latest.amount)} />
-                  <span className="mt-1 block font-sans text-xs font-normal opacity-75">{fmtDate(latest.settled_at, locale)}</span>
+                  <span className="mt-1 block font-sans text-xs font-normal opacity-75">{fmtDate(latest.settled_at, locale, TIME_ZONE)}</span>
                 </HeroStat>
               )}
             </HeroStats>
@@ -95,7 +96,7 @@ export default async function PayoutsPage() {
                   body: (
                     <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
                       <div className="min-w-0">
-                        <p className="text-sm font-medium text-foreground">{p.settled_at ? fmtDate(p.settled_at, locale) : '-'}</p>
+                        <p className="text-sm font-medium text-foreground">{p.settled_at ? fmtDate(p.settled_at, locale, TIME_ZONE) : '-'}</p>
                         <p className="mt-0.5 break-all text-xs text-foreground-muted">{t('payouts.col.utr')}: <span className="font-mono">{p.utr || '-'}</span></p>
                       </div>
                       <div className="ms-auto text-end">

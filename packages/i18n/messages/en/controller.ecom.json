@@ -2252,6 +2252,10 @@
       "cod": "Cash on delivery",
       "refunded": "Refunded",
       "none": "Nothing matches this filter."
+    },
+    "method": {
+      "bankTransfer": "Bank transfer",
+      "direct": "Paid to you directly"
     }
   },
   "refer": {

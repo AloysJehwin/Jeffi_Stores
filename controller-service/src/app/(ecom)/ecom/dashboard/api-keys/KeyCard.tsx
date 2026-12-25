@@ -3,6 +3,7 @@
 import { useLocale, useTranslations } from 'next-intl'
 import { intlTag } from '@jeffi/i18n'
 import { motion, useReducedMotion } from 'motion/react'
+import { useStoreZone } from '@controller/components/ecom/StoreRegion'
 import CopyButton from './CopyButton'
 
 export interface Key { id: string; name: string; key_prefix: string; scopes: string[]; status: string; last_used_at: string | null; created_at: string; requests_30d: number; spend_paise_30d: string; rate_limit_per_min?: number }
@@ -23,6 +24,7 @@ export function Sweep() {
 export default function KeyCard({ k, index, totalRequests, onRevoke }: { k: Key; index: number; totalRequests: number; onRevoke: () => void }) {
   const t = useTranslations('controller.ecom')
   const locale = useLocale()
+  const zone = useStoreZone()
   const reduce = useReducedMotion()
   const active = k.status === 'active'
   const share = totalRequests ? Math.round((k.requests_30d / totalRequests) * 100) : 0
@@ -84,7 +86,7 @@ export default function KeyCard({ k, index, totalRequests, onRevoke }: { k: Key;
 
         <p className="mt-3 flex flex-wrap justify-between gap-x-2 text-xs text-foreground-muted">
           <span>{t('apiKeys.columns.lastUsed')}</span>
-          <span className="text-foreground-secondary">{k.last_used_at ? new Date(k.last_used_at).toLocaleString(intlTag(locale)) : '—'}</span>
+          <span className="text-foreground-secondary">{k.last_used_at ? new Date(k.last_used_at).toLocaleString(intlTag(locale), { timeZone: zone }) : '—'}</span>
         </p>
       </article>
     </motion.li>

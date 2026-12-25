@@ -279,13 +279,13 @@ export default async function OnboardPage({
   if (last && draft?.status === 'submitted' && query.again !== '1') {
     const outcome = await loadSetupOutcome(last, owner.id, all).catch(() => null)
     if (outcome) {
-      const { isIndia } = await readTenantRegion(last.id).catch(() => INDIA_REGION)
+      const { isIndia, timeZone } = await readTenantRegion(last.id).catch(() => INDIA_REGION)
       const h = outcomeHeading(t, outcome)
       return (
         <StatusLayout owner={who} tenant={last} currentStep={FINAL_STEP} payment={paymentRequired(last)} abroad={!isIndia}>
           <PageHeader eyebrow={t('onboard.page.eyebrow')} title={h.title} actions={<Badge tone={h.tone}>{h.badge}</Badge>} />
           <Card>
-            <StoreClosed outcome={outcome} slug={last.slug} heading={false} />
+            <StoreClosed outcome={outcome} slug={last.slug} zone={timeZone} heading={false} />
           </Card>
         </StatusLayout>
       )

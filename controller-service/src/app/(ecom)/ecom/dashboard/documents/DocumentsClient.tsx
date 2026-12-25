@@ -12,7 +12,7 @@ import Pager, { useCursorPages } from '../_components/Pager'
 import { Card } from '../_components/Card'
 import { EmptyState } from '../_components/EmptyState'
 import { fmt, fmtDate, fmtIn } from '../_components/finance'
-import { useStoreCurrency } from '@controller/components/ecom/StoreRegion'
+import { useStoreCurrency, useStoreZone } from '@controller/components/ecom/StoreRegion'
 import { Segmented } from '../../_ui'
 import PageHeader from '../_components/PageHeader'
 import DocumentsHero from './DocumentsHero'
@@ -54,6 +54,7 @@ function DocumentList({ prices }: { prices: Record<string, number> }) {
   const t = useTranslations('controller.ecom')
   const phone = useIsMobile()
   const locale = useLocale()
+  const zone = useStoreZone()
   const reduce = useReducedMotion()
   // The store's documents are in its currency; Jeffi's price for each is in rupees.
   const currency = useStoreCurrency()
@@ -82,7 +83,7 @@ function DocumentList({ prices }: { prices: Record<string, number> }) {
                 </div>
                 <span className="shrink-0 text-sm font-semibold tabular-nums">{fmtIn(d.totals.total, currency, locale)}</span>
               </div>
-              <p className="mt-1 text-xs text-foreground-muted [overflow-wrap:anywhere]">{fmtDate(d.created_at, locale)} · {d.template} · {headers[5]} {fmt(d.price_inr)}</p>
+              <p className="mt-1 text-xs text-foreground-muted [overflow-wrap:anywhere]">{fmtDate(d.created_at, locale, zone)} · {d.template} · {headers[5]} {fmt(d.price_inr)}</p>
               <div className="-ms-2 mt-1 flex flex-wrap items-center gap-1 text-xs">
                 <a href={d.view_url} target="_blank" rel="noreferrer" className={link}>{t('documents.view')}</a>
                 <PdfLink href={d.pdf_url} className={link} />
@@ -96,7 +97,7 @@ function DocumentList({ prices }: { prices: Record<string, number> }) {
           <tbody className="divide-y divide-border-default">{docs.map((d, i) => (
             <motion.tr key={d.id} className="ecom-hover" initial={reduce ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.4, delay: Math.min(i, 10) * 0.07, ease: [0.2, 0.7, 0.2, 1] }}>
-              <td className="px-6 py-2.5 whitespace-nowrap text-foreground-secondary">{fmtDate(d.created_at, locale)}</td>
+              <td className="px-6 py-2.5 whitespace-nowrap text-foreground-secondary">{fmtDate(d.created_at, locale, zone)}</td>
               <td className="px-6 py-2.5 capitalize">{typeName(d.type)}</td>
               <td className="px-6 py-2.5 font-mono text-xs"><span className="block max-w-[14rem] truncate" title={d.number}><Ltr>{d.number}</Ltr></span></td>
               <td className="px-6 py-2.5 text-xs"><span className="block max-w-[10rem] truncate" title={d.template}>{d.template}</span></td>

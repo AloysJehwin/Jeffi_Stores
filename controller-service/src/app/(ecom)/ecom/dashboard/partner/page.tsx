@@ -2,6 +2,7 @@ import { getLocale, getTranslations } from 'next-intl/server'
 import { notFound } from 'next/navigation'
 import { Handshake, Wallet } from 'lucide-react'
 import { loadOwnerContext } from '@controller/lib/ecom/owner-context'
+import { readTenantRegion } from '@controller/lib/region/tenant-region'
 import { ecomOrigin } from '@/lib/google-ads/ecom-presets'
 import { ensureOwnerCode } from '@controller/lib/referrals/code'
 import { partnerDashboard, partnerForOwner } from '@controller/lib/partners/queries'
@@ -24,10 +25,10 @@ const th = 'px-4 py-3 font-semibold'
 // The partner's page: their referral link (the refer page's link and copy buttons), their terms, the merchants they
 // brought (names masked) with months of commission left, commission totals and payouts. Only for a signed-in partner.
 export default async function PartnerPage() {
-  const { owner } = await loadOwnerContext()
+  const { owner, tenant } = await loadOwnerContext()
   const partner = await partnerForOwner(owner.id)
   if (!partner) notFound()
-  const [code, board] = await Promise.all([ensureOwnerCode(owner.id), partnerDashboard(partner)])
+  const [code, board, { timeZone }] = await Promise.all([ensureOwnerCode(owner.id), partnerDashboard(partner), readTenantRegion(tenant.id)])
   const t = await getTranslations('controller.ecom')
   const locale = await getLocale()
   const link = `${ecomOrigin()}/?ref=${code}`
@@ -59,8 +60,8 @@ export default async function PartnerPage() {
                 <li key={i} className="py-3 first:pt-0 last:pb-0">
                   <p className="break-all text-sm font-medium">{m.label}</p>
                   <dl className="mt-1.5 space-y-1 text-sm">
-                    <CardFigure label={t('partnerConsole.col.signedUp')} className="text-foreground-secondary">{fmtDate(m.signedUpAt, locale)}</CardFigure>
-                    <CardFigure label={t('partnerConsole.col.firstPaid')} className="text-foreground-secondary">{m.firstPaidAt ? fmtDate(m.firstPaidAt, locale) : t('partnerConsole.notPaidYet')}</CardFigure>
+                    <CardFigure label={t('partnerConsole.col.signedUp')} className="text-foreground-secondary">{fmtDate(m.signedUpAt, locale, timeZone)}</CardFigure>
+                    <CardFigure label={t('partnerConsole.col.firstPaid')} className="text-foreground-secondary">{m.firstPaidAt ? fmtDate(m.firstPaidAt, locale, timeZone) : t('partnerConsole.notPaidYet')}</CardFigure>
                     <CardFigure label={t('partnerConsole.col.monthsLeft')} className="font-semibold">{m.monthsLeft == null ? '-' : m.monthsLeft === 0 ? t('partnerConsole.ended') : m.monthsLeft}</CardFigure>
                   </dl>
                 </li>
@@ -80,8 +81,8 @@ export default async function PartnerPage() {
                   {board.merchants.map((m, i) => (
                     <tr key={i} className="border-b border-border-default/60 last:border-0">
                       <td className="px-4 py-3 font-medium break-all">{m.label}</td>
-                      <td className="px-4 py-3 text-foreground-secondary whitespace-nowrap">{fmtDate(m.signedUpAt, locale)}</td>
-                      <td className="px-4 py-3 text-foreground-secondary whitespace-nowrap">{m.firstPaidAt ? fmtDate(m.firstPaidAt, locale) : t('partnerConsole.notPaidYet')}</td>
+                      <td className="px-4 py-3 text-foreground-secondary whitespace-nowrap">{fmtDate(m.signedUpAt, locale, timeZone)}</td>
+                      <td className="px-4 py-3 text-foreground-secondary whitespace-nowrap">{m.firstPaidAt ? fmtDate(m.firstPaidAt, locale, timeZone) : t('partnerConsole.notPaidYet')}</td>
                       <td className="px-4 py-3 text-end font-semibold tabular-nums">{m.monthsLeft == null ? '-' : m.monthsLeft === 0 ? t('partnerConsole.ended') : m.monthsLeft}</td>
                     </tr>
                   ))}
@@ -100,7 +101,7 @@ export default async function PartnerPage() {
               {board.payouts.map(p => (
                 <li key={p.id} className="flex items-start justify-between gap-3 py-3 first:pt-0 last:pb-0">
                   <div className="min-w-0">
-                    <p className="text-sm text-foreground-secondary">{fmtDate(p.paidAt, locale)}</p>
+                    <p className="text-sm text-foreground-secondary">{fmtDate(p.paidAt, locale, timeZone)}</p>
                     <p className="mt-0.5 break-all text-xs text-foreground-muted"><Ltr>{p.reference}</Ltr></p>
                   </div>
                   <span className="shrink-0 text-sm font-semibold tabular-nums">{rupees(p.amountPaise)}</span>
@@ -119,7 +120,7 @@ export default async function PartnerPage() {
                 <tbody>
                   {board.payouts.map(p => (
                     <tr key={p.id} className="border-b border-border-default/60 last:border-0">
-                      <td className="px-4 py-3 text-foreground-secondary whitespace-nowrap">{fmtDate(p.paidAt, locale)}</td>
+                      <td className="px-4 py-3 text-foreground-secondary whitespace-nowrap">{fmtDate(p.paidAt, locale, timeZone)}</td>
                       <td className="px-4 py-3 break-all"><Ltr>{p.reference}</Ltr></td>
                       <td className="px-4 py-3 text-end font-semibold tabular-nums">{rupees(p.amountPaise)}</td>
                     </tr>

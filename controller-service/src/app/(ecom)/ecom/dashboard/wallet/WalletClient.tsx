@@ -3,7 +3,7 @@
 import { useState, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
-import { intlTag } from '@jeffi/i18n'
+import { intlTag, zonedToday } from '@jeffi/i18n'
 import { Wallet } from 'lucide-react'
 import { Card } from '../_components/Card'
 import { EmptyState } from '../_components/EmptyState'
@@ -15,6 +15,7 @@ import { signed, tone, toneFill } from '../ledger/MoneyTable'
 import Meter from '../billing/Meter'
 import MoneyHero, { HeroLabel, HeroStat, HeroStats, Money, heroFigure } from './MoneyHero'
 import Rise from './Rise'
+import { useStoreZone } from '@controller/components/ecom/StoreRegion'
 import { topupAmounts } from '@/lib/billing/topup-amounts'
 import { JEFFI_SUPPORT_EMAIL, type PlatformPay } from '@/lib/billing/platform-pay'
 import { usdText } from '@controller/lib/ecom/usd'
@@ -26,7 +27,7 @@ const AMOUNTS = [500, 1000, 2500, 5000]
 const MIN_TOPUP = 100
 const legend = 'mb-2 text-xs font-semibold uppercase tracking-wide text-foreground-muted'
 const lift = '[&_button]:transition motion-safe:[&_button:hover]:-translate-y-0.5 [&_button:hover]:shadow-md'
-const fmtDay = (s: string, locale: string) => new Date(s).toLocaleDateString(intlTag(locale), { day: 'numeric', month: 'short', year: 'numeric' })
+const fmtDay = (s: string, locale: string, timeZone: string) => new Date(s).toLocaleDateString(intlTag(locale), { day: 'numeric', month: 'short', year: 'numeric', timeZone })
 
 export default function WalletClient({ initial, keyId, tenantName, upiEnabled = false, pay = 'india', usdRate = null }: {
   initial: { balance: number; ledger: Entry[] }
@@ -39,6 +40,7 @@ export default function WalletClient({ initial, keyId, tenantName, upiEnabled = 
 }) {
   const t = useTranslations('controller.ecom')
   const locale = useLocale()
+  const zone = useStoreZone()
   const router = useRouter()
   const india = pay === 'india'
   const [amount, setAmount] = useState(1000)
@@ -77,7 +79,8 @@ export default function WalletClient({ initial, keyId, tenantName, upiEnabled = 
     } catch (e: any) { setMsg(e.message) } finally { setBusy(false) }
   }
 
-  const spentToday = initial.ledger.filter(e => e.entry_type === 'debit' && new Date(e.occurred_at).toDateString() === new Date().toDateString()).reduce((a, e) => a + Math.abs(e.amount), 0)
+  const today = zonedToday(zone)
+  const spentToday = initial.ledger.filter(e => e.entry_type === 'debit' && zonedToday(zone, new Date(e.occurred_at)) === today).reduce((a, e) => a + Math.abs(e.amount), 0)
   const lastTopUp = initial.ledger.find(e => e.entry_type === 'recharge')
   const valid = amount >= MIN_TOPUP
   const due = topupAmounts(amount, india)
@@ -96,7 +99,7 @@ export default function WalletClient({ initial, keyId, tenantName, upiEnabled = 
         <HeroStats>
           <HeroStat label={t('wallet.spentToday')}><Money value={spentToday} /></HeroStat>
           <HeroStat label={t('wallet.lastTopUp')}>
-            {lastTopUp ? <><Money value={lastTopUp.amount} whole /><span className="mt-1 block font-sans text-xs font-normal opacity-75">{fmtDay(lastTopUp.occurred_at, locale)}</span></> : '—'}
+            {lastTopUp ? <><Money value={lastTopUp.amount} whole /><span className="mt-1 block font-sans text-xs font-normal opacity-75">{fmtDay(lastTopUp.occurred_at, locale, zone)}</span></> : '—'}
           </HeroStat>
         </HeroStats>
       </MoneyHero>
@@ -167,7 +170,7 @@ export default function WalletClient({ initial, keyId, tenantName, upiEnabled = 
                   <Rise as="li" key={`${page}-${i}`} i={i} className="flex items-start justify-between gap-3 px-6 py-3">
                     <div className="min-w-0">
                       <p className="break-words text-sm font-medium text-foreground">{walletEntryLabel(t, e)}</p>
-                      <p className="text-xs text-foreground-muted [overflow-wrap:anywhere]">{fmtDate(e.occurred_at, locale)}{note && ` · ${note}`}</p>
+                      <p className="text-xs text-foreground-muted [overflow-wrap:anywhere]">{fmtDate(e.occurred_at, locale, zone)}{note && ` · ${note}`}</p>
                     </div>
                     <span className={`shrink-0 text-sm font-semibold tabular-nums ${tone(e.amount)}`}>{signed(e.amount)}</span>
                   </Rise>
@@ -183,7 +186,7 @@ export default function WalletClient({ initial, keyId, tenantName, upiEnabled = 
                 <tbody className="divide-y divide-border-default">
                   {rows.map((e, i) => (
                     <Rise as="tr" key={`${page}-${i}`} i={i}>
-                      <td className="px-6 py-2.5 whitespace-nowrap text-foreground-secondary">{fmtDate(e.occurred_at, locale)}</td>
+                      <td className="px-6 py-2.5 whitespace-nowrap text-foreground-secondary">{fmtDate(e.occurred_at, locale, zone)}</td>
                       <td className="px-6 py-2.5"><span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-semibold ${toneFill(e.amount)}`}>{walletEntryLabel(t, e)}</span></td>
                       <td className="px-6 py-2.5 text-xs text-foreground-secondary"><span className="block min-w-[10rem] [overflow-wrap:anywhere]">{walletEntryNote(t, e) ?? '—'}</span></td>
                       <td className={`px-6 py-2.5 text-end font-semibold tabular-nums whitespace-nowrap ${tone(e.amount)}`}>{signed(e.amount)}</td>

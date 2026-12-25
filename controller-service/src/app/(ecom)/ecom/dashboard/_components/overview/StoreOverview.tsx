@@ -9,7 +9,7 @@ import { Card, Row } from '../Card'
 import HostText from '../HostText'
 import SetupProgress from '../SetupProgress'
 import StoreClosed from '../StoreClosed'
-import { MoneyTiles, STATUS_PILL, fmtIn } from '../finance'
+import { MoneyTiles, STATUS_PILL, fmtIn, paidWith } from '../finance'
 import { Reveal } from '../../../_ui/motion'
 import ReviewSitePreview from '../../../onboard/_studio/ReviewSitePreview'
 import QuickActions, { type QuickAction } from './QuickActions'
@@ -25,7 +25,7 @@ const INTERVALS = ['monthly', 'yearly']
 const TX_STATUS: Record<string, string> = { captured: 'captured', split: 'split', settled: 'settled', partially_refunded: 'partiallyRefunded', refunded: 'refunded', failed: 'failed' }
 const linkCls = 'ecom-accent-text mt-4 inline-block text-sm font-semibold hover:underline max-sm:py-3'
 
-export const fmtDay = (d: Date, locale: string) => d.toLocaleDateString(intlTag(locale), { day: 'numeric', month: 'short', year: 'numeric' })
+export const fmtDay = (d: Date, locale: string, timeZone: string) => d.toLocaleDateString(intlTag(locale), { day: 'numeric', month: 'short', year: 'numeric', timeZone })
 const sentence = (s: string) => (s ? s[0].toUpperCase() + s.slice(1).replace(/_/g, ' ') : s)
 
 export default function StoreOverview({
@@ -53,7 +53,7 @@ export default function StoreOverview({
 }) {
   const t = useTranslations('controller.ecom')
   const { billing, rzpSub, monthly, outcome } = data
-  const renewalDate = rzpSub?.current_end ? fmtDay(new Date(rzpSub.current_end * 1000), locale) : null
+  const renewalDate = rzpSub?.current_end ? fmtDay(new Date(rzpSub.current_end * 1000), locale, region.timeZone) : null
   // The subscription price: plan fee + servers + GST on servers (tenant_compute.price_inr_month). Yearly is 10× the month.
   const price = Math.round(tenant.billing_interval === 'yearly' ? monthly * 10 : monthly)
   const amount = formatPlatformMoney(price, { fractionDigits: 0 })
@@ -84,7 +84,7 @@ export default function StoreOverview({
       {/* The store's own next step leads: what stopped it, or how far its setup has got. */}
       {outcome ? (
         <Card zari>
-          <StoreClosed outcome={outcome} slug={tenant.slug} />
+          <StoreClosed outcome={outcome} slug={tenant.slug} zone={region.timeZone} />
         </Card>
       ) : (
         !isLive && (
@@ -114,7 +114,7 @@ export default function StoreOverview({
           <div className="space-y-2.5">
             <Row label={t('overview.store.subdomain')} mono value={<HostText host={`${tenant.slug}.jeffistores.in`} />} />
             {tenant.custom_domain && <Row label={t('overview.store.customDomain')} mono value={<HostText host={tenant.custom_domain} />} />}
-            <Row label={t('overview.created')} value={fmtDay(new Date(tenant.created_at), locale)} />
+            <Row label={t('overview.created')} value={fmtDay(new Date(tenant.created_at), locale, region.timeZone)} />
             {tenant.region && <Row label={t('overview.store.region')} value={tenant.region} />}
           </div>
         </Card>
@@ -141,7 +141,7 @@ export default function StoreOverview({
                 <div key={tx.id} className={`ecom-hover flex items-center justify-between gap-3 px-6 py-3 text-sm transition-colors ${i > 0 ? 'border-t border-border-default/60' : ''}`}>
                   <div className="min-w-0 [overflow-wrap:anywhere]">
                     <span className="font-medium text-foreground">{tx.order_ref ?? tx.id.slice(0, 8)}</span>
-                    <span className="ms-2 text-xs text-foreground-secondary">{tx.is_cod ? 'COD' : tx.gateway}</span>
+                    <span className="ms-2 text-xs text-foreground-secondary">{paidWith(t, tx)}</span>
                   </div>
                   <div className="flex shrink-0 flex-col items-end gap-1 sm:flex-row sm:items-center sm:gap-3">
                     <span className="font-semibold tabular-nums text-foreground">{fmtIn(Number(tx.tenant_share), tx.currency, locale)}</span>

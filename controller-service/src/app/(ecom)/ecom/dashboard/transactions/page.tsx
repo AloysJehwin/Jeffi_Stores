@@ -6,7 +6,7 @@ import { Receipt } from 'lucide-react'
 import PageHeader from '../_components/PageHeader'
 import { Card } from '../_components/Card'
 import { EmptyState } from '../_components/EmptyState'
-import { fmtDate, fmtIn, salesNextStep } from '../_components/finance'
+import { fmtDate, fmtIn, paidWith, salesNextStep } from '../_components/finance'
 import { ListBusy } from '@/components/admin/kit/list-busy'
 import { PAGE_SIZE, pageParam } from '../_components/Pagination'
 import { PageLinks } from '../_components/Pager'
@@ -32,13 +32,12 @@ const STATUS: Record<string, { key: string; color: string }> = {
   refunded: { key: 'transactions.status.refunded', color: 'org-rose org-burgundy-text' },
   failed: { key: 'transactions.status.failed', color: 'org-rose org-burgundy-text' },
 }
-const GATEWAY: Record<string, string> = { razorpay: 'Razorpay', phonepe: 'PhonePe', upi: 'UPI', cashfree: 'Cashfree', stripe_own: 'Stripe', paypal_own: 'PayPal' }
 const num = 'whitespace-nowrap px-4 py-3 text-end tabular-nums'
 
 export default async function TransactionsPage({ searchParams }: { searchParams: Promise<{ page?: string; show?: string }> }) {
   const { tenant } = await loadOwnerContext()
   // Rows and totals in the store's currency; rupees count up as before.
-  const { currency, isIndia } = await readTenantRegion(tenant.id)
+  const { currency, isIndia, timeZone } = await readTenantRegion(tenant.id)
   const query = await searchParams
   // Abroad every payment here is an online one: no cash on delivery.
   const filters = TXN_SHOW.filter(s => isIndia || (s !== 'online' && s !== 'cod'))
@@ -97,7 +96,7 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0">
                           <p className="text-sm font-medium text-foreground [overflow-wrap:anywhere]">{tx.order_ref ?? <span className="font-mono text-xs text-foreground-secondary">{tx.id.slice(0, 8)}</span>}</p>
-                          <p className="text-xs text-foreground-muted">{fmtDate(tx.occurred_at, locale)} · {tx.is_cod ? 'COD' : tx.gateway ? GATEWAY[tx.gateway] ?? tx.gateway : '-'}</p>
+                          <p className="text-xs text-foreground-muted">{fmtDate(tx.occurred_at, locale, timeZone)} · {paidWith(t, tx)}</p>
                         </div>
                         <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium ${STATUS[tx.status]?.color ?? 'org-sand text-foreground-secondary'}`}>
                           {STATUS[tx.status] ? t(STATUS[tx.status].key) : tx.status}
@@ -109,7 +108,7 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
                         <CardFigure label={t('transactions.col.commission')} className="org-burgundy-text">{fmt(Number(tx.platform_commission), tx.currency)}</CardFigure>
                         <CardFigure label={t('transactions.col.gatewayFee')} className="org-burgundy-text">{fmt(Number(tx.gateway_fee), tx.currency)}</CardFigure>
                         {tx.payout_at && (
-                          <CardFigure label={t('transactions.col.paidOut')} className="text-foreground-secondary">{fmtDate(tx.payout_at, locale)}</CardFigure>
+                          <CardFigure label={t('transactions.col.paidOut')} className="text-foreground-secondary">{fmtDate(tx.payout_at, locale, timeZone)}</CardFigure>
                         )}
                       </dl>
                       {tx.payout_utr && <p className="mt-1 font-mono text-[10px] text-foreground-muted break-all">UTR {tx.payout_utr}</p>}
@@ -140,12 +139,12 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
                       <td className="px-4 py-3 font-medium text-foreground">
                         <span className="block min-w-[7rem] max-w-[12rem] break-all">{tx.order_ref ?? <span className="font-mono text-xs text-foreground-secondary">{tx.id.slice(0, 8)}</span>}</span>
                       </td>
-                      <td className="whitespace-nowrap px-4 py-3 text-foreground-secondary">{fmtDate(tx.occurred_at, locale)}</td>
+                      <td className="whitespace-nowrap px-4 py-3 text-foreground-secondary">{fmtDate(tx.occurred_at, locale, timeZone)}</td>
                       <td className={`${num} font-medium`}>{fmt(Number(tx.gross_amount), tx.currency)}</td>
                       <td className={`${num} font-semibold org-sage-text`}>{fmt(Number(tx.tenant_share), tx.currency)}</td>
                       <td className={`${num} org-burgundy-text`}>{fmt(Number(tx.platform_commission), tx.currency)}</td>
                       <td className={`${num} org-burgundy-text`}>{fmt(Number(tx.gateway_fee), tx.currency)}</td>
-                      <td className="px-4 py-3 text-foreground-secondary">{tx.is_cod ? 'COD' : tx.gateway ? GATEWAY[tx.gateway] ?? tx.gateway : '-'}</td>
+                      <td className="px-4 py-3 text-foreground-secondary">{paidWith(t, tx)}</td>
                       <td className="px-4 py-3">
                         <span className={`whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium ${STATUS[tx.status]?.color ?? 'org-sand text-foreground-secondary'}`}>
                           {STATUS[tx.status] ? t(STATUS[tx.status].key) : tx.status}
@@ -154,7 +153,7 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
                       <td className="whitespace-nowrap px-4 py-3 text-foreground-secondary">
                         {tx.payout_at ? (
                           <>
-                            {fmtDate(tx.payout_at, locale)}
+                            {fmtDate(tx.payout_at, locale, timeZone)}
                             {tx.payout_utr && <span className="block max-w-[11rem] whitespace-normal break-all font-mono text-[10px] text-foreground-muted">UTR {tx.payout_utr}</span>}
                           </>
                         ) : (

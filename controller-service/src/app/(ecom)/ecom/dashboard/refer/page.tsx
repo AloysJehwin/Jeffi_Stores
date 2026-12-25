@@ -1,6 +1,7 @@
 import { getLocale, getTranslations } from 'next-intl/server'
 import { Gift } from 'lucide-react'
 import { loadOwnerContext } from '@controller/lib/ecom/owner-context'
+import { readTenantRegion } from '@controller/lib/region/tenant-region'
 import { ecomOrigin } from '@/lib/google-ads/ecom-presets'
 import { ensureOwnerCode } from '@controller/lib/referrals/code'
 import { MAX_REWARDED_PER_MONTH, referralRewards } from '@controller/lib/referrals/config'
@@ -20,8 +21,8 @@ export async function generateMetadata() {
 
 // i18n-keys: controller.ecom.refer.status.*
 export default async function ReferPage() {
-  const { owner } = await loadOwnerContext()
-  const [code, referrals] = await Promise.all([ensureOwnerCode(owner.id), listOwnerReferrals(owner.id).catch(() => null)])
+  const { owner, tenant } = await loadOwnerContext()
+  const [code, referrals, { timeZone }] = await Promise.all([ensureOwnerCode(owner.id), listOwnerReferrals(owner.id).catch(() => null), readTenantRegion(tenant.id)])
   const t = await getTranslations('controller.ecom')
   const locale = await getLocale()
   const { referrerInr, refereeInr } = referralRewards()
@@ -53,7 +54,7 @@ export default async function ReferPage() {
                 <li key={i} className="flex items-start justify-between gap-3 py-3 first:pt-0 last:pb-0">
                   <div className="min-w-0">
                     <p className="break-all text-sm font-medium">{r.label}</p>
-                    <p className="mt-0.5 text-xs text-foreground-muted">{fmtDate(r.signedUpAt, locale)}</p>
+                    <p className="mt-0.5 text-xs text-foreground-muted">{fmtDate(r.signedUpAt, locale, timeZone)}</p>
                   </div>
                   <div className="flex shrink-0 flex-col items-end gap-1">
                     <Badge tone={r.status === 'rewarded' ? 'sage' : 'muted'}>{t(`refer.status.${r.status}`)}</Badge>
@@ -76,7 +77,7 @@ export default async function ReferPage() {
                   {rows.map((r, i) => (
                     <tr key={i} className="border-b border-border-default/60 last:border-0">
                       <td className="px-4 py-3 font-medium break-all">{r.label}</td>
-                      <td className="px-4 py-3 text-foreground-secondary whitespace-nowrap">{fmtDate(r.signedUpAt, locale)}</td>
+                      <td className="px-4 py-3 text-foreground-secondary whitespace-nowrap">{fmtDate(r.signedUpAt, locale, timeZone)}</td>
                       <td className="px-4 py-3"><Badge tone={r.status === 'rewarded' ? 'sage' : 'muted'}>{t(`refer.status.${r.status}`)}</Badge></td>
                       <td className="px-4 py-3 text-end font-semibold tabular-nums">{r.rewardInr != null ? fmtWhole(r.rewardInr) : '-'}</td>
                     </tr>

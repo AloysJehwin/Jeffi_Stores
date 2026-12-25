@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { AlertTriangle, CheckCircle2, Circle, Clock, Loader2, MinusCircle, XCircle } from 'lucide-react'
+import { useStoreZone } from '@controller/components/ecom/StoreRegion'
 import type { OwnerPipelineView, StepStatus } from '@controller/lib/provisioning/pipeline-view'
 import type { SetupOutcome } from '@/lib/tenant-registry/provisioning'
 import StoreClosed from './StoreClosed'
@@ -27,6 +28,7 @@ const minutes = (t: ReturnType<typeof useTranslations>, ms: number | null) =>
 export default function SetupProgress({ tenantId, slug }: { tenantId: string; slug: string }) {
   const t = useTranslations('controller.ecom')
   const router = useRouter()
+  const zone = useStoreZone()
   const [p, setP] = useState<OwnerPipelineView | null>(null)
   const [outcome, setOutcome] = useState<SetupOutcome | null>(null)
   const [loaded, setLoaded] = useState(false)
@@ -64,7 +66,7 @@ export default function SetupProgress({ tenantId, slug }: { tenantId: string; sl
     }
   }, [tenantId, router])
 
-  if (outcome) return <StoreClosed outcome={outcome} slug={slug} />
+  if (outcome) return <StoreClosed outcome={outcome} slug={slug} zone={zone} />
 
   if (!p) {
     return (

@@ -43288,5 +43288,7 @@
   "controller.ecom.onboard.intl.head.review.description": "claude (session translation)",
   "controller.ecom.onboard.intl.taglinePlaceholder": "claude (session translation)",
   "controller.ecom.onboard.intl.ownDomainBody": "claude (session translation)",
-  "controller.ecom.domains.search.placeholderAbroad": "claude (session translation)"
+  "controller.ecom.domains.search.placeholderAbroad": "claude (session translation)",
+  "controller.ecom.transactions.method.bankTransfer": "claude (session translation)",
+  "controller.ecom.transactions.method.direct": "claude (session translation)"
 }

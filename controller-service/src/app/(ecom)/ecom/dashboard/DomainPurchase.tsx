@@ -7,6 +7,7 @@ import { intlTag } from '@jeffi/i18n'
 import { ExternalLink } from 'lucide-react'
 import { motion, useReducedMotion } from 'motion/react'
 import { useToast } from '@/contexts/ToastContext'
+import { useStoreZone } from '@controller/components/ecom/StoreRegion'
 import { Badge, ghostBtn, noteCls, primaryBtn, secondaryBtn } from '../onboard/ui'
 import DomainSearch from '../_domains/DomainSearch'
 import ContactFields from '../_domains/ContactFields'
@@ -72,6 +73,7 @@ const STATUS_TONE: Record<string, 'sage' | 'peach' | 'red' | 'muted'> = {
 export default function DomainPurchase({ tenantId, tenantSlug, siteId }: { tenantId: string; tenantSlug: string; siteId?: string }) {
   const t = useTranslations('controller.ecom')
   const locale = useLocale()
+  const zone = useStoreZone()
   const mono = (chunks: React.ReactNode) => <span className="font-mono text-foreground">{chunks}</span>
   const { showToast } = useToast()
   const [s, setS] = useState<State | null>(null)
@@ -201,7 +203,7 @@ export default function DomainPurchase({ tenantId, tenantSlug, siteId }: { tenan
                     </FadeSwap>
                     {o.status === 'active' && o.expires_at && (
                       <span className="ms-auto text-xs text-foreground-muted">
-                        {t(o.auto_renew ? 'domains.renews' : 'domains.expires', { date: fmtDate(o.expires_at, locale) })}
+                        {t(o.auto_renew ? 'domains.renews' : 'domains.expires', { date: fmtDate(o.expires_at, locale, zone) })}
                         {o.auto_renew && o.renewalPriceInr ? ` · ${t('domains.perYear', { price: inr(o.renewalPriceInr) })}` : ''}
                       </span>
                     )}
@@ -253,7 +255,7 @@ export default function DomainPurchase({ tenantId, tenantSlug, siteId }: { tenan
                       {shortRenewal && (
                         <div className={`${noteCls} org-peach flex flex-wrap items-center gap-3`}>
                           <span className="min-w-0 grow basis-48">
-                            {t('domains.renewalShort', { price: inr(r!.price_inr ?? 0), balance: inr(s.walletInr), days: String(s.renewCutoffDays), date: fmtDate(o.expires_at!, locale) })}
+                            {t('domains.renewalShort', { price: inr(r!.price_inr ?? 0), balance: inr(s.walletInr), days: String(s.renewCutoffDays), date: fmtDate(o.expires_at!, locale, zone) })}
                           </span>
                           <Link href={walletHref} className={secondaryBtn}>
                             {t('domains.topUp')}
@@ -264,7 +266,7 @@ export default function DomainPurchase({ tenantId, tenantSlug, siteId }: { tenan
                         </div>
                       )}
                       {r?.status === 'renewing' && <p className="text-xs text-foreground-secondary">{t('domains.renewing')}</p>}
-                      {r?.status === 'lapsed' && <div className={`${noteCls} ${DANGER} break-words`}>{t('domains.notRenewed', { domain: o.domain, date: fmtDate(o.expires_at!, locale) })}</div>}
+                      {r?.status === 'lapsed' && <div className={`${noteCls} ${DANGER} break-words`}>{t('domains.notRenewed', { domain: o.domain, date: fmtDate(o.expires_at!, locale, zone) })}</div>}
                       <label className="flex items-start gap-2 text-sm text-foreground-secondary">
                         <input type="checkbox" className="mt-1 shrink-0" checked={o.auto_renew} disabled={!!busy || r?.status === 'lapsed'} onChange={e => act(o, { action: 'auto_renew', on: e.target.checked }, e.target.checked ? t('domains.autoRenewOn') : t('domains.autoRenewOff'))} />
                         {o.renewalPriceInr
@@ -291,7 +293,7 @@ export default function DomainPurchase({ tenantId, tenantSlug, siteId }: { tenan
                     <ol className="mt-2 space-y-1 border-s border-border-default ps-3 text-xs text-foreground-secondary">
                       {[...o.events].reverse().map((e, i) => (
                         <li key={i} className={`break-words ${e.level === 'error' ? ERROR_TEXT : ''}`}>
-                          <span className="text-foreground-muted">{new Date(e.at).toLocaleString(intlTag(locale), { dateStyle: 'medium', timeStyle: 'short' })}</span> · {e.message}
+                          <span className="text-foreground-muted">{new Date(e.at).toLocaleString(intlTag(locale), { dateStyle: 'medium', timeStyle: 'short', timeZone: zone })}</span> · {e.message}
                         </li>
                       ))}
                     </ol>
