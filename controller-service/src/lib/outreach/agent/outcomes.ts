@@ -13,4 +13,4 @@ export const isNo = (outcome: string): boolean => outcome === 'no' || refused(ou
 export const isNotNow = says('call_?back|later|not_now|busy|unreachable|no_answer|rescheduled?')
 
 /** Something that has happened and stands, whatever they say next: a live site, an order, a rating, a complaint the team has to see. */
-export const isFact = says('published|confirmed|booked|ordered|placed|purchased|bought|paid|delivered|received|rated|promoter|passive|detractor|complaint|ticket|change_requested|handed_off|resolved|not_serviceable')
+export const isFact = says('published|confirmed|booked|ordered|placed|purchased|bought|paid|delivered|received|rated|promoter|passive|detractor|complaint|unhappy|issue|problem|damaged|escalated|ticket|change_requested|refund_requested|return_requested|handed_off|resolved|not_serviceable')
