@@ -390,4 +390,23 @@ describe('QuotationsClient', () => {
       expect(screen.getByText('Priya')).toBeInTheDocument()
     })
   })
+
+  it("dates a new quotation on the store's day, not London's", () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    try {
+      sp = new URLSearchParams('view=editor')
+      // 20:00 in London on 25 Dec is already 26 Dec in India.
+      vi.setSystemTime(new Date('2026-12-25T20:00:00Z'))
+      const india = render(asAdmin(<QuotationsClient canWrite />))
+      expect(screen.getByLabelText('date')).toHaveValue('2026-12-26')
+      india.unmount()
+      // 23:30 in London is past midnight in Berlin.
+      region = GERMANY
+      vi.setSystemTime(new Date('2026-12-25T23:30:00Z'))
+      render(asAdmin(<QuotationsClient canWrite />))
+      expect(screen.getByLabelText('date')).toHaveValue('2026-12-26')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
 })

@@ -6,7 +6,7 @@ import { formatDate } from '@jeffi/i18n'
 import { ExternalLink, ChevronDown } from 'lucide-react'
 import DatePicker from '@/components/ui/DatePicker'
 import { LoadingLines } from '@/components/admin/kit/skeleton'
-import { StatusBadge, CopyValue, api, btnGhost, btnPrimary, inputCls, useActionToast } from '@/components/admin/kit'
+import { StatusBadge, CopyValue, api, btnGhost, btnPrimary, inputCls, useActionToast, useStoreDay } from '@/components/admin/kit'
 import { STEP_STATUS } from '@/components/admin/kit/status'
 import type { ManualState } from '@/lib/setup-guide/progress'
 import type { ResolvedPlatformItem, ResolvedRegister, StatusCounts } from '@/lib/setup-guide/status'
@@ -18,8 +18,6 @@ export type Manual = { state: ManualState | null; appliedAt?: string | null; not
 
 // Defined with the other built-in maps, so StatusBadge shows it in the reader's language.
 export { STEP_STATUS }
-
-export const today = () => new Date().toISOString().slice(0, 10)
 
 export const fmt = (d: string, locale = 'en') => formatDate(d, locale, { day: 'numeric', month: 'short', year: 'numeric', timeZone: undefined })
 
@@ -105,7 +103,8 @@ export function ManualControls({ state, canWrite, busy, onSave }: { state: Manua
   const t = useTranslations('admin.kit')
   const tc = useTranslations('common')
   const [applying, setApplying] = useState(false)
-  const [date, setDate] = useState(today())
+  const { today } = useStoreDay()
+  const [date, setDate] = useState(today)
   const [note, setNote] = useState('')
   if (!canWrite) return null
   if (applying)
@@ -113,7 +112,7 @@ export function ManualControls({ state, canWrite, busy, onSave }: { state: Manua
       <div className="flex w-full flex-wrap items-end gap-2">
         <div className="flex flex-col gap-1 text-xs">
           <span className="text-foreground-muted">{t('setupParts.appliedOn')}</span>
-          <DatePicker value={date} max={today()} onChange={setDate} aria-label={t('setupParts.appliedOn')} className="w-44" />
+          <DatePicker value={date} max={today} onChange={setDate} aria-label={t('setupParts.appliedOn')} className="w-44" />
         </div>
         <label className="flex min-w-0 flex-1 basis-40 flex-col gap-1 text-xs">
           <span className="text-foreground-muted">{t('setupParts.noteOptional')}</span>

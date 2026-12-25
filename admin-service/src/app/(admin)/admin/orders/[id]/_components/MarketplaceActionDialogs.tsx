@@ -7,6 +7,7 @@ import AdminSelect from '@/components/admin/AdminSelect'
 import { api, btnGhost, btnPrimary, inputCls } from '@/components/admin/kit/core'
 import DatePicker from '@/components/ui/DatePicker'
 import { Dialog } from '@/components/admin/kit/dialog'
+import { useStoreDay } from '@/components/admin/kit/period'
 import type { ActionRequest, ActionResponse, ActionSpec, PickupSlot } from '@/lib/marketplace/fulfilment-contract'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 
@@ -14,7 +15,6 @@ import { useCanWrite } from '@/contexts/AdminScopesContext'
 
 const REASONS = ['Out of stock', 'Price or listing error', 'Item damaged', 'Cannot dispatch in time', 'Other']
 const COURIERS = ['Delhivery', 'Blue Dart', 'DTDC', 'India Post', 'Ecom Express', 'Xpressbees', 'Shadowfax']
-const today = () => new Date().toISOString().slice(0, 10)
 const EMPTY_PACKET = { weightGrams: '', lengthCm: '', breadthCm: '', heightCm: '' }
 
 const labelCls = 'mb-1 block text-xs font-medium text-foreground-muted'
@@ -46,6 +46,7 @@ export default function MarketplaceActionDialog({
     Other: t('orders.marketDialog.reasons.other'),
   }
   const canWrite = useCanWrite('orders')
+  const { today } = useStoreDay()
   const manual = !!spec?.manualOnly
   const needs = spec?.needs ?? []
   // A step recorded as done on the portal has no packet or slot to send.
@@ -59,7 +60,7 @@ export default function MarketplaceActionDialog({
   const [courier, setCourier] = useState('')
   const [trackingNumber, setTrackingNumber] = useState('')
   const [trackingUrl, setTrackingUrl] = useState('')
-  const [shipDate, setShipDate] = useState(today())
+  const [shipDate, setShipDate] = useState(today)
   const [packet, setPacket] = useState(EMPTY_PACKET)
   const [slots, setSlots] = useState<PickupSlot[] | null>(null)
   const [slotsError, setSlotsError] = useState<string | null>(null)
@@ -74,7 +75,7 @@ export default function MarketplaceActionDialog({
     setCourier('')
     setTrackingNumber('')
     setTrackingUrl('')
-    setShipDate(today())
+    setShipDate(today)
     setPacket(EMPTY_PACKET)
     setSlotId('')
     setSlots(null)
@@ -189,7 +190,7 @@ export default function MarketplaceActionDialog({
               <label className={labelCls}>
                 {t('orders.marketDialog.shipDate')}
               </label>
-              <DatePicker max={today()} value={shipDate} onChange={setShipDate} />
+              <DatePicker max={today} value={shipDate} onChange={setShipDate} />
             </div>
           </div>
         )}

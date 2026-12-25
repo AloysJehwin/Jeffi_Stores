@@ -18,7 +18,7 @@ import { useLiveRefresh } from '@/lib/client/live-refresh'
 // loader that only ever returns data fetched for the current URL, and the needs-attention list.
 
 /** Today and the financial year's first month on the store's clock (India's while no region is known). */
-function useStoreDay(): { today: string; fyStartMonth?: number } {
+export function useStoreDay(): { today: string; fyStartMonth?: number } {
   const region = useStoreConfig().region
   return { today: istToday(new Date(), region?.timeZone), fyStartMonth: region?.fyStartMonth }
 }
