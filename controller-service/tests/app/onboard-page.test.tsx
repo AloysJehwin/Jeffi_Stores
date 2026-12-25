@@ -1,0 +1,70 @@
+import { beforeEach, describe, it, expect, vi } from 'vitest'
+import { renderToStaticMarkup } from 'react-dom/server'
+
+const owner = vi.hoisted(() => ({ tenants: [] as Record<string, unknown>[], country: 'IN' }))
+
+vi.mock('next/headers', () => ({ cookies: async () => ({ get: () => ({ value: 'sid' }) }), headers: async () => new Headers() }))
+vi.mock('next/navigation', () => ({
+  redirect: (to: string) => {
+    throw new Error(`redirect ${to}`)
+  },
+}))
+vi.mock('@/lib/auth/owner-session', () => ({ OWNER_COOKIE: 'owner_sid', resolveOwnerSession: async () => ({ id: 'o-1', email: 'owner@example.com', name: 'Greta' }) }))
+vi.mock('@/lib/tenant-registry', () => ({
+  getOwnerTenants: async () => owner.tenants,
+  hasService: () => true,
+  listPlans: async () => [],
+  getDraft: async () => null,
+  reopenDraft: vi.fn(),
+  restartDraft: vi.fn(),
+  getOwnerBankAccount: async () => null,
+  controlPlanePool: () => ({ query: async () => ({ rows: [] }) }),
+}))
+vi.mock('@/lib/tenant-registry/provisioning', () => ({ loadSetupOutcome: async () => null }))
+vi.mock('@controller/lib/region/tenant-region', () => ({ readTenantRegion: async () => ({ country: owner.country, isIndia: owner.country === 'IN' }) }))
+vi.mock('@controller/lib/region/intl-billing', () => ({ platformPay: async () => 'ask' }))
+vi.mock('@controller/lib/provisioning/start-store', () => ({ startStoreIfReady: async () => false }))
+vi.mock('@controller/lib/compute/catalog', () => ({ computeSpecEnabled: () => false }))
+vi.mock('@controller/lib/site-studio/setup', () => ({ installedBySetup: async () => false, savedDesign: async () => null }))
+vi.mock('@controller/lib/kyb/store', () => ({ getKybRecord: async () => null, listKybDocuments: async () => [] }))
+vi.mock('@controller/lib/billing/subscription', () => ({ currentSubscription: async () => null }))
+vi.mock('@/lib/catalog/site-controls', () => ({ getFeatureFlags: async () => ({}) }))
+vi.mock('@/lib/billing/requested-addons', () => ({ addonPrices: async () => [], getRequestedAddons: async () => [] }))
+vi.mock('@/lib/integrations/central', () => ({ centralRazorpay: async () => null }))
+vi.mock('@/lib/billing/fx', () => ({ loadUsdInr: async () => null }))
+vi.mock('@controller/app/(ecom)/ecom/onboard/OnboardEntry', () => ({ default: () => null }))
+vi.mock('@controller/app/(ecom)/ecom/onboard/OnboardWizard', () => ({ default: () => null }))
+vi.mock('@controller/app/(ecom)/ecom/onboard/PaymentTrigger', () => ({ default: () => null }))
+vi.mock('@controller/app/(ecom)/ecom/onboard/OnboardShell', () => ({ default: ({ children }: { children: React.ReactNode }) => children }))
+vi.mock('@controller/app/(ecom)/ecom/onboard/_studio/ReviewSitePreview', () => ({ default: () => null }))
+vi.mock('@controller/app/(ecom)/ecom/dashboard/_components/SetupProgress', () => ({ default: () => null }))
+vi.mock('@controller/app/(ecom)/ecom/dashboard/_components/StoreClosed', () => ({ default: () => null, outcomeHeading: () => ({}) }))
+
+import Page from '@controller/app/(ecom)/ecom/onboard/page'
+
+const open = async () => renderToStaticMarkup(await Page({ searchParams: Promise.resolve({}) }))
+const store = (status: string) => ({ id: 't-1', slug: 'werkbank', display_name: 'Werkbank', status, billing_interval: 'monthly', plan: 'basic' })
+
+beforeEach(() => {
+  owner.country = 'IN'
+})
+
+describe('ecom/onboard with an application', () => {
+  it('is under review until staff decide', async () => {
+    owner.tenants = [store('pending_approval')]
+    expect(await open()).toContain('Under review')
+  })
+
+  it.each(['active', 'suspended'])('goes to the overview once the store is %s', async status => {
+    owner.tenants = [store(status)]
+    await expect(open()).rejects.toThrow('redirect /dashboard')
+  })
+
+  it.each(['IN', 'DE'])('leads a rejected owner (%s) to what was not accepted', async country => {
+    owner.country = country
+    owner.tenants = [store('rejected')]
+    const html = await open()
+    expect(html).toContain('href="/dashboard/business"')
+    expect(html).toContain('Business verification')
+  })
+})

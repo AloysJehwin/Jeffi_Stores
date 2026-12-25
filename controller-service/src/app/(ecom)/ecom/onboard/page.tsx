@@ -110,7 +110,8 @@ export default async function OnboardPage({
       if (q.mode !== 'add-store') redirect('/dashboard')
       return <UpgradeWizard ownerId={owner.id} owner={who} tenant={tenant} query={q} />
     }
-    if (tenant.status === 'active') redirect('/dashboard')
+    // Stopped (its setup failed, or it isn't served): the overview says why. It is no longer under review.
+    if (tenant.status === 'active' || tenant.status === 'suspended') redirect('/dashboard')
     const region = await readTenantRegion(tenant.id).catch(() => INDIA_REGION)
     const abroad = !region.isIndia
 
