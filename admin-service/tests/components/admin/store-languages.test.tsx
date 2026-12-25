@@ -16,10 +16,20 @@ vi.mock('@admin/app/(admin)/admin/settings/_components/languages-actions', () =>
   saveStoreLanguages: (input: unknown) => save(input),
   saveContentLocale: (input: unknown) => saveContent(input),
 }))
-vi.mock('@/lib/i18n/store-locales', () => ({ getStoreLocales: async () => ({ defaultLocale: 'en', enabled: ['en', 'ta'] }) }))
+const locales = vi.hoisted(() => ({ value: { defaultLocale: 'en', enabled: ['en', 'ta'] } }))
+vi.mock('@/lib/i18n/store-locales', () => ({ getStoreLocales: async () => locales.value }))
 vi.mock('@/lib/i18n/content/settings', () => ({ getContentLocaleSetting: async () => 'ta' }))
 vi.mock('@/lib/region/store-region-server', () => ({ getStoreRegion: async () => ({ country: 'IN', currency: 'INR', timeZone: 'Asia/Kolkata', taxRegime: 'in_gst', fyStartMonth: 4, isIndia: true }) }))
-vi.mock('@/components/admin/translations/ContentBackfill', () => ({ default: () => <div data-testid="backfill" /> }))
+const backfill = vi.hoisted(() => ({ mounts: 0 }))
+vi.mock('@/components/admin/translations/ContentBackfill', async () => {
+  const { useState } = await import('react')
+  return {
+    default: function Backfill() {
+      useState(() => backfill.mounts++)
+      return <div data-testid="backfill" />
+    },
+  }
+})
 vi.mock('@admin/app/(admin)/admin/settings/_components/TranslationStatusCard', () => ({ default: () => <div data-testid="status" /> }))
 
 import { ToastProvider } from '@/contexts/ToastContext'
@@ -34,6 +44,8 @@ describe('store languages', () => {
     save.mockReset().mockResolvedValue({ ok: true, defaultLocale: 'en', enabled: ['en', 'hi'] })
     saveContent.mockReset().mockResolvedValue({ ok: true, contentLocale: 'ta' })
     refresh.mockReset()
+    locales.value = { defaultLocale: 'en', enabled: ['en', 'ta'] }
+    backfill.mounts = 0
   })
   afterEach(cleanup)
 
@@ -54,6 +66,15 @@ describe('store languages', () => {
     expect(screen.getByText('Writing in Tamil')).toBeTruthy()
     expect(screen.getByTestId('status')).toBeTruthy()
     expect(screen.getByTestId('backfill')).toBeTruthy()
+  })
+
+  it('works out what is left to translate again once a save changes the languages, not on every refresh', async () => {
+    const { rerender } = render(await LanguagesPanel({ canWrite: true, canTranslate: true }))
+    rerender(await LanguagesPanel({ canWrite: true, canTranslate: true }))
+    expect(backfill.mounts).toBe(1)
+    locales.value = { defaultLocale: 'en', enabled: ['en', 'ta', 'hi'] }
+    rerender(await LanguagesPanel({ canWrite: true, canTranslate: true }))
+    expect(backfill.mounts).toBe(2)
   })
 
   it('offers an Indian store India\'s languages and none of the beta ones from abroad', () => {
