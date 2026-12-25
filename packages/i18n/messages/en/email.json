@@ -718,6 +718,7 @@
       "subject": "Your {brand} application is under review",
       "thanks": "Thank you for applying to {brand}. We have received your business details, licences and certificates, and our team has started the verification.",
       "timing": "Verification usually completes within <strong>1 to 2 business days</strong>. Once approved, you will complete your subscription payment and your store will be provisioned automatically.",
+      "timingAbroad": "Verification usually completes within <strong>1 to 2 business days</strong>. Once approved, your store is set up automatically.",
       "next": "We will email you as soon as there is an update. No action is needed from you in the meantime."
     },
     "kycApproved": {

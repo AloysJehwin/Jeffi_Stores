@@ -31762,5 +31762,10 @@
   "admin.kit.status.shipment.rto_out_for_return": "claude (session translation)",
   "admin.kit.status.shipment.rto_delivered": "claude (session translation)",
   "controller.ecom.transactions.method.bankTransfer": "claude (session translation)",
-  "controller.ecom.transactions.method.direct": "claude (session translation)"
+  "controller.ecom.transactions.method.direct": "claude (session translation)",
+  "email.owner.kycSubmitted.timingAbroad": "claude (session translation)",
+  "controller.ecom.auth.split.paymentsAbroad": "claude (session translation)",
+  "controller.ecom.auth.split.deliveryAbroad": "claude (session translation)",
+  "controller.ecom.onboard.picker.options.store.copyAbroad": "claude (session translation)",
+  "controller.ecom.onboard.picker.options.documents.copyAbroad": "claude (session translation)"
 }

@@ -2,7 +2,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render, screen } from '@testing-library/react'
 import { renderToString } from 'react-dom/server'
 
-import { EcomConsent, EcomCookieSettings, IndiaBadge, VisitorMark } from '@controller/app/(ecom)/ecom/_visitor/Visitor'
+import { ByVisitor, EcomConsent, EcomCookieSettings, IndiaBadge, VisitorMark } from '@controller/app/(ecom)/ecom/_visitor/Visitor'
+import ServicePicker from '@controller/app/(ecom)/ecom/onboard/ServicePicker'
 
 type W = { jeffiConsent?: boolean }
 const realOptions = Intl.DateTimeFormat.prototype.resolvedOptions
@@ -32,6 +33,22 @@ describe('visitors outside India', () => {
     render(<><VisitorMark /><IndiaBadge /></>)
     expect(screen.getByText('India')).toBeTruthy()
     expect(document.documentElement.dataset.ecomVisitor).toBe('abroad')
+  })
+
+  it('read what they get, not GST or Delhivery, where the sign-up starts', () => {
+    const page = (
+      <>
+        <ByVisitor india="Delhivery" abroad="Your own carriers" />
+        <ServicePicker onContinue={() => {}} />
+      </>
+    )
+    inZone('Asia/Kolkata')
+    expect(render(page).container.textContent).toMatch(/Delhivery.*delivery, GST, the lot\..*GST invoices/)
+    cleanup()
+    inZone('Europe/Berlin')
+    const abroad = render(page).container.textContent
+    expect(abroad).toMatch(/Your own carriers.*delivery, invoices, the lot\./)
+    expect(abroad).not.toMatch(/GST|Delhivery/)
   })
 
   it('add nothing for a visitor in India', () => {

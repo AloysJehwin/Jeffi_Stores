@@ -118,5 +118,5 @@ export async function submitAbroad(owner: { id: string; email: string }, upgrade
     console.error('[onboard] KYB not saved', (e as Error)?.message || e)
   }
 
-  return finishApplication(owner, d, !!upgrade, result)
+  return finishApplication(owner, d, !!upgrade, result, true)
 }

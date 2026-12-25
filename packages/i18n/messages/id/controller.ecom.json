@@ -685,7 +685,9 @@
     "split": {
       "storefront": "Etalase dan admin dengan merek Anda sendiri",
       "payments": "Pembayaran online & COD, sudah tersedia",
+      "paymentsAbroad": "Metode pembayaran Anda sendiri: transfer bank, PayPal, dan lainnya",
       "delivery": "Pengantaran Delhivery + faktur GST sudah tersedia",
+      "deliveryAbroad": "Kurir Anda sendiri dengan pelacakan + faktur dalam mata uang Anda",
       "live": "Aktif dalam 1–2 hari kerja setelah peninjauan, tanpa server, tanpa kode",
       "title": "Semua yang Anda butuhkan untuk berjualan online — dalam satu tempat.",
       "footnote": "Infrastruktur tepercaya untuk pembayaran, pengantaran, dan kepatuhan — Anda cukup berjualan."
@@ -2686,6 +2688,7 @@
         "store": {
           "title": "Toko online",
           "copy": "Etalase toko dan admin Anda sendiri di subdomain — pembayaran, pengantaran, GST, semuanya.",
+          "copyAbroad": "Etalase toko dan admin Anda sendiri di subdomain — pembayaran, pengantaran, faktur, semuanya.",
           "tag": "Paket bulanan"
         },
         "showcase": {
@@ -2699,7 +2702,8 @@
         },
         "documents": {
           "title": "API Dokumen",
-          "copy": "Buat faktur GST, penawaran harga, kuitansi, dan label dalam format PDF melalui API."
+          "copy": "Buat faktur GST, penawaran harga, kuitansi, dan label dalam format PDF melalui API.",
+          "copyAbroad": "Buat faktur, penawaran harga, kuitansi, dan label dalam format PDF melalui API."
         }
       },
       "payAsYouGo": "Bayar sesuai pemakaian"

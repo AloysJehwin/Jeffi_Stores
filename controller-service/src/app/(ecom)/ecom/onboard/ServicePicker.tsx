@@ -7,17 +7,18 @@ import { Store, MessageSquare, FileText, PanelsTopLeft } from 'lucide-react'
 import { SHOWCASE_OFFER } from '@/lib/showcase/offer'
 import { Stagger, StaggerItem } from '../_ui/motion'
 import PageHeader from '../dashboard/_components/PageHeader'
+import { useVisitorAbroad } from '../_visitor/Visitor'
 import { PopCheck } from './fx'
 import { primaryBtn } from './ui'
 
 export type ServiceChoice = 'store' | 'messaging' | 'documents' | 'showcase'
 
 // i18n-keys: controller.ecom.onboard.picker.options.*
-const OPTIONS: { id: ServiceChoice; icon: typeof Store; payg?: boolean }[] = [
-  { id: 'store', icon: Store },
+const OPTIONS: { id: ServiceChoice; icon: typeof Store; payg?: boolean; gst?: boolean }[] = [
+  { id: 'store', icon: Store, gst: true },
   { id: 'showcase', icon: PanelsTopLeft },
   { id: 'messaging', icon: MessageSquare, payg: true },
-  { id: 'documents', icon: FileText, payg: true },
+  { id: 'documents', icon: FileText, payg: true, gst: true },
 ]
 
 // Showcase has its own signup (/onboard/showcase), so it is picked on its own; the others can be added later.
@@ -32,6 +33,7 @@ export default function ServicePicker({ initial = [], onContinue }: { initial?: 
   const setPicked = (next: ServiceChoice[]) => setPickedRaw(prev => pick(prev, next))
   const t = useTranslations('controller.ecom')
   const tc = useTranslations('common')
+  const abroad = useVisitorAbroad()
   const tagOf = (o: (typeof OPTIONS)[number]) => {
     if (o.payg) return t('onboard.picker.payAsYouGo')
     if (o.id === 'showcase') return t('onboard.picker.options.showcase.tag', { count: SHOWCASE_OFFER.freeDays, amount: formatPlatformMoney(SHOWCASE_OFFER.priceInr, { fractionDigits: 0 }) })
@@ -59,7 +61,7 @@ export default function ServicePicker({ initial = [], onContinue }: { initial?: 
                     </span>
                     <div className="min-w-0 pe-6 md:pe-0">
                       <h3 className="font-display font-black text-lg break-words sm:text-xl md:mt-4">{t(`onboard.picker.options.${o.id}.title`)}</h3>
-                      <p className="mt-1.5 text-sm text-foreground-secondary leading-relaxed">{t(`onboard.picker.options.${o.id}.copy`)}</p>
+                      <p className="mt-1.5 text-sm text-foreground-secondary leading-relaxed">{t(`onboard.picker.options.${o.id}.${o.gst && abroad ? 'copyAbroad' : 'copy'}`)}</p>
                       <span className="inline-flex max-w-full items-center mt-3 px-2.5 py-0.5 rounded-xl org-sand text-xs font-medium text-foreground-secondary">{tagOf(o)}</span>
                     </div>
                   </div>

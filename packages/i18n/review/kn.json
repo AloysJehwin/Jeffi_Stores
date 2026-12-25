@@ -43290,5 +43290,10 @@
   "controller.ecom.onboard.intl.ownDomainBody": "claude (session translation)",
   "controller.ecom.domains.search.placeholderAbroad": "claude (session translation)",
   "controller.ecom.transactions.method.bankTransfer": "claude (session translation)",
-  "controller.ecom.transactions.method.direct": "claude (session translation)"
+  "controller.ecom.transactions.method.direct": "claude (session translation)",
+  "email.owner.kycSubmitted.timingAbroad": "claude (session translation)",
+  "controller.ecom.auth.split.paymentsAbroad": "claude (session translation)",
+  "controller.ecom.auth.split.deliveryAbroad": "claude (session translation)",
+  "controller.ecom.onboard.picker.options.store.copyAbroad": "claude (session translation)",
+  "controller.ecom.onboard.picker.options.documents.copyAbroad": "claude (session translation)"
 }

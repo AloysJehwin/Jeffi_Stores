@@ -67,7 +67,8 @@ export async function finishApplication(
   owner: { id: string; email: string },
   d: Pick<Application, 'domain' | 'restore' | 'restorePreviousData' | 'warehouse' | 'ownerName'>,
   upgrade: boolean,
-  result: { tenantId: string; slug: string }
+  result: { tenantId: string; slug: string },
+  abroad = false
 ): Promise<NextResponse> {
   // 3c. The domain the owner chose: bought from the wallet once the store is approved. Never blocks the application.
   let domainError: string | undefined
@@ -96,7 +97,7 @@ export async function finishApplication(
   await markDraftSubmitted(owner.id)
 
   // 5. Notify owner + platform admin.
-  sendKycSubmittedEmail({ email: owner.email, name: d.ownerName }).catch(() => {})
+  sendKycSubmittedEmail({ email: owner.email, name: d.ownerName }, abroad).catch(() => {})
 
   return NextResponse.json({
     ok: true,

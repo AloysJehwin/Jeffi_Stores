@@ -4,7 +4,7 @@ import { platformAdminEmail, tenantNoReplyAddress, tenantCampaignAddress } from 
 import { mailShell } from '@/lib/shared/mail-template'
 import { mailFor, type Mail } from '@/lib/email/recipient'
 import { getTranslator } from '@jeffi/i18n/load'
-import type { Locale, Translate } from '@jeffi/i18n'
+import { TIME_ZONE, type Locale, type Translate } from '@jeffi/i18n'
 
 // Ecom onboarding transactional email.
 // Platform sender: ecommerce@jeffistores.in — every platform/tenant communication.
@@ -87,8 +87,8 @@ async function wordsFor(namespace: string, kind: 'owner' | 'controller', email: 
 
 const greeting = ({ chrome }: Words, name: string | null) => (name == null ? chrome('greetingThere') : chrome('greeting', { name }))
 
-// English keeps the server's own clock format.
-const received = (m: Mail) => (m.locale === 'en' ? new Date().toLocaleString('en-IN') : m.f.dateTime(new Date()))
+// For staff, so on India's clock (the server's is UTC). English keeps its own format.
+const received = (m: Mail) => (m.locale === 'en' ? new Date().toLocaleString('en-IN', { timeZone: TIME_ZONE }) : m.f.dateTime(new Date()))
 
 /** Preheader = the preview line clients show next to the subject. */
 function baseHtml({ m, chrome }: Words, preheader: string, title: string, body: string): string {
@@ -206,8 +206,9 @@ export async function sendOwnerOTPEmail(email: string, otp: string, name?: strin
   }
 }
 
-// Sent before approval, so it assumes payment: the administrator picks Mandatory or Optional at approval.
-export async function sendKycSubmittedEmail(owner: { email: string; name: string | null }) {
+// Sent before approval, so it assumes payment: the administrator picks Mandatory or Optional at approval. A store abroad
+// starts Optional.
+export async function sendKycSubmittedEmail(owner: { email: string; name: string | null }, abroad = false) {
   const w = await wordsFor('email.owner.kycSubmitted', 'owner', owner.email)
   const html = baseHtml(
     w,
@@ -216,7 +217,7 @@ export async function sendKycSubmittedEmail(owner: { email: string; name: string
     `
     <p style="margin:0 0 14px;">${greeting(w, owner.name)}</p>
     <p style="margin:0 0 14px;">${w.m.t('thanks', { brand: PLATFORM_BRAND })}</p>
-    ${notice(w.m.t.markup('timing', { strong }))}
+    ${notice(abroad ? w.m.t.markup('timingAbroad', { strong }) : w.m.t.markup('timing', { strong }))}
     <p style="margin:0;">${w.m.t('next')}</p>
   `
   )

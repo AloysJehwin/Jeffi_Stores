@@ -6,7 +6,7 @@ import { OWNER_COOKIE, resolveOwnerSession } from '@/lib/auth/owner-session'
 import { listPlans } from '@/lib/tenant-registry'
 import OwnerAuthForm from './OwnerAuthForm'
 import { CheckMark } from './Shapes'
-import AuthArt from './AuthArt'
+import AuthArt, { authPoints } from './AuthArt'
 
 // Full-page split auth layout: branded value panel (left) + form (right).
 // Collapses to a single column on mobile with a compact brand header.
@@ -43,7 +43,7 @@ export default async function AuthSplit({
   const returnTo = next && RETURN_TO.test(next) ? next : null
   if (owner) redirect(returnTo ?? (onboardQuery ? `/onboard?${onboardQuery}` : '/dashboard'))
   const t = await getTranslations('controller.ecom')
-  const points = [t('auth.split.storefront'), t('auth.split.payments'), t('auth.split.delivery'), t('auth.split.live')]
+  const points = authPoints(t)
   return (
     <div className="min-h-screen grid lg:grid-cols-2">
       <AuthArt title={t('auth.split.title')} points={points} footnote={t('auth.split.footnote')} />
@@ -63,8 +63,8 @@ export default async function AuthSplit({
             {t('auth.split.title')}
           </p>
           <ul className="mt-4 space-y-2.5">
-            {points.map(p => (
-              <li key={p} className="flex items-start gap-3 text-sm text-foreground-secondary">
+            {points.map((p, i) => (
+              <li key={i} className="flex items-start gap-3 text-sm text-foreground-secondary">
                 <span className="mt-0.5 inline-flex shrink-0 items-center justify-center w-5 h-5 rounded-full org-sage">
                   <CheckMark className="w-3 h-3 org-sage-text" />
                 </span>

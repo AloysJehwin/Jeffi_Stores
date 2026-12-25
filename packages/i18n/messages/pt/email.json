@@ -718,6 +718,7 @@
       "subject": "Sua solicitação na {brand} está em análise",
       "thanks": "Obrigado por se inscrever na {brand}. Recebemos os dados da sua empresa, licenças e certificados, e nossa equipe iniciou a verificação.",
       "timing": "A verificação geralmente é concluída em <strong>1 a 2 dias úteis</strong>. Após a aprovação, você concluirá o pagamento da assinatura e sua loja será configurada automaticamente.",
+      "timingAbroad": "A verificação geralmente é concluída em <strong>1 a 2 dias úteis</strong>. Após a aprovação, sua loja será configurada automaticamente.",
       "next": "Enviaremos um e-mail assim que houver uma atualização. Enquanto isso, nenhuma ação é necessária da sua parte."
     },
     "kycApproved": {

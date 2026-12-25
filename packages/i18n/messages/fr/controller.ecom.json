@@ -685,7 +685,9 @@
     "split": {
       "storefront": "Votre propre vitrine à votre image + interface d'administration",
       "payments": "Paiements en ligne et à la livraison, intégrés",
+      "paymentsAbroad": "Vos propres moyens de paiement : virement bancaire, PayPal et plus encore",
       "delivery": "Livraison Delhivery + facturation GST intégrées",
+      "deliveryAbroad": "Vos propres transporteurs avec suivi + factures dans votre devise",
       "live": "En ligne sous 1 à 2 jours ouvrés après vérification, sans serveur ni code",
       "title": "Tout ce dont vous avez besoin pour vendre en ligne, au même endroit.",
       "footnote": "Une infrastructure fiable pour les paiements, la livraison et la conformité : vous n'avez plus qu'à vendre."
@@ -2686,6 +2688,7 @@
         "store": {
           "title": "Boutique en ligne",
           "copy": "Votre propre vitrine et votre interface d'administration sur un sous-domaine — paiements, livraison, GST, tout y est.",
+          "copyAbroad": "Votre propre vitrine et votre interface d'administration sur un sous-domaine — paiements, livraison, factures, tout y est.",
           "tag": "Formule mensuelle"
         },
         "showcase": {
@@ -2699,7 +2702,8 @@
         },
         "documents": {
           "title": "API de documents",
-          "copy": "Générez des factures GST, des devis, des reçus et des étiquettes au format PDF via une API."
+          "copy": "Générez des factures GST, des devis, des reçus et des étiquettes au format PDF via une API.",
+          "copyAbroad": "Générez des factures, des devis, des reçus et des étiquettes au format PDF via une API."
         }
       },
       "payAsYouGo": "Paiement à l'usage"

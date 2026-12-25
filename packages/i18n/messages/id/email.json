@@ -718,6 +718,7 @@
       "subject": "Pengajuan {brand} Anda sedang ditinjau",
       "thanks": "Terima kasih telah mengajukan pendaftaran ke {brand}. Kami telah menerima detail bisnis, izin, dan sertifikat Anda, dan tim kami telah memulai proses verifikasi.",
       "timing": "Verifikasi biasanya selesai dalam <strong>1 hingga 2 hari kerja</strong>. Setelah disetujui, Anda akan menyelesaikan pembayaran langganan dan toko Anda akan disiapkan secara otomatis.",
+      "timingAbroad": "Verifikasi biasanya selesai dalam <strong>1 hingga 2 hari kerja</strong>. Setelah disetujui, toko Anda akan disiapkan secara otomatis.",
       "next": "Kami akan mengirimkan email kepada Anda segera setelah ada pembaruan. Sementara itu, Anda tidak perlu melakukan apa pun."
     },
     "kycApproved": {

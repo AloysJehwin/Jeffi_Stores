@@ -58,6 +58,19 @@ describe('ecom-emails', () => {
       expect(sendMail.mock.calls[1][0].subject).toContain('New merchant application')
     })
 
+    it('promises a store abroad no payment step, and gives staff the time in India', async () => {
+      const { sendKycSubmittedEmail } = await import('@/lib/shared/ecom-emails')
+      vi.useFakeTimers({ now: new Date('2026-12-25T15:32:07Z'), toFake: ['Date'] })
+      try {
+        await sendKycSubmittedEmail(OWNER, true)
+      } finally {
+        vi.useRealTimers()
+      }
+      expect(sendMail.mock.calls[0][0].html).toContain('Once approved, your store is set up automatically.')
+      expect(sendMail.mock.calls[0][0].html).not.toMatch(/payment/i)
+      expect(sendMail.mock.calls[1][0].html).toContain('25/12/2026, 9:02:07')
+    })
+
     it('falls back to "there" when the owner has no name', async () => {
       const { sendKycSubmittedEmail } = await import('@/lib/shared/ecom-emails')
       await sendKycSubmittedEmail(OWNER_NO_NAME)

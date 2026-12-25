@@ -685,7 +685,9 @@
     "split": {
       "storefront": "Your own branded storefront + admin",
       "payments": "Online & COD payments, built in",
+      "paymentsAbroad": "Your own payment methods: bank transfer, PayPal and more",
       "delivery": "Delhivery delivery + GST invoicing built in",
+      "deliveryAbroad": "Your own carriers with tracking + invoices in your currency",
       "live": "Live 1–2 business days after review, no servers, no code",
       "title": "Everything you need to sell online — in one place.",
       "footnote": "Trusted plumbing for payments, delivery and compliance — so you just sell."
@@ -2686,6 +2688,7 @@
         "store": {
           "title": "Online store",
           "copy": "Your own storefront + admin on a subdomain — payments, delivery, GST, the lot.",
+          "copyAbroad": "Your own storefront + admin on a subdomain — payments, delivery, invoices, the lot.",
           "tag": "Monthly plan"
         },
         "showcase": {
@@ -2699,7 +2702,8 @@
         },
         "documents": {
           "title": "Documents API",
-          "copy": "Generate GST invoices, quotations, receipts and labels as PDFs over an API."
+          "copy": "Generate GST invoices, quotations, receipts and labels as PDFs over an API.",
+          "copyAbroad": "Generate invoices, quotations, receipts and labels as PDFs over an API."
         }
       },
       "payAsYouGo": "Pay as you go"

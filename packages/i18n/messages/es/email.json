@@ -718,6 +718,7 @@
       "subject": "Tu solicitud de {brand} está en revisión",
       "thanks": "Gracias por enviar tu solicitud a {brand}. Hemos recibido los datos de tu empresa, tus licencias y certificados, y nuestro equipo ha comenzado la verificación.",
       "timing": "La verificación suele completarse en <strong>1 a 2 días hábiles</strong>. Una vez aprobada, completarás el pago de tu suscripción y tu tienda se configurará automáticamente.",
+      "timingAbroad": "La verificación suele completarse en <strong>1 a 2 días hábiles</strong>. Una vez aprobada, tu tienda se configurará automáticamente.",
       "next": "Te enviaremos un correo electrónico en cuanto haya novedades. Mientras tanto, no necesitas hacer nada."
     },
     "kycApproved": {

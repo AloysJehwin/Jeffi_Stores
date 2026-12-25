@@ -718,6 +718,7 @@
       "subject": "Votre demande {brand} est en cours d'examen",
       "thanks": "Merci pour votre demande auprès de {brand}. Nous avons bien reçu les informations sur votre entreprise, vos licences et vos certificats, et notre équipe a commencé la vérification.",
       "timing": "La vérification prend généralement <strong>1 à 2 jours ouvrés</strong>. Une fois votre demande approuvée, vous effectuerez le paiement de votre abonnement et votre boutique sera configurée automatiquement.",
+      "timingAbroad": "La vérification prend généralement <strong>1 à 2 jours ouvrés</strong>. Une fois votre demande approuvée, votre boutique sera configurée automatiquement.",
       "next": "Nous vous enverrons un e-mail dès qu'il y aura du nouveau. Aucune action de votre part n'est requise d'ici là."
     },
     "kycApproved": {

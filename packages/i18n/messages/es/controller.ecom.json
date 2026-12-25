@@ -685,7 +685,9 @@
     "split": {
       "storefront": "Tu propia tienda online con tu marca + panel de administración",
       "payments": "Pagos online y contra entrega, integrados",
+      "paymentsAbroad": "Tus propios métodos de pago: transferencia bancaria, PayPal y más",
       "delivery": "Entrega con Delhivery + facturación GST integradas",
+      "deliveryAbroad": "Tus propios transportistas con seguimiento + facturas en tu moneda",
       "live": "En línea en 1–2 días hábiles tras la revisión, sin servidores ni código",
       "title": "Todo lo que necesitas para vender online, en un solo lugar.",
       "footnote": "Infraestructura fiable para pagos, entregas y cumplimiento normativo, para que tú solo te ocupes de vender."
@@ -2686,6 +2688,7 @@
         "store": {
           "title": "Tienda online",
           "copy": "Tu propia tienda online y panel de administración en un subdominio: pagos, entrega, GST y todo lo demás.",
+          "copyAbroad": "Tu propia tienda online y panel de administración en un subdominio: pagos, entrega, facturas y todo lo demás.",
           "tag": "Plan mensual"
         },
         "showcase": {
@@ -2699,7 +2702,8 @@
         },
         "documents": {
           "title": "API de documentos",
-          "copy": "Genera facturas con GST, presupuestos, recibos y etiquetas en PDF mediante una API."
+          "copy": "Genera facturas con GST, presupuestos, recibos y etiquetas en PDF mediante una API.",
+          "copyAbroad": "Genera facturas, presupuestos, recibos y etiquetas en PDF mediante una API."
         }
       },
       "payAsYouGo": "Pago por uso"

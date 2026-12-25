@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import CookieConsentBanner, { CookieSettingsLink } from '@/components/visitor/CookieConsentBanner'
 import { isAbroadZone, isConsentZone } from '@controller/lib/ecom/visitor-zone'
@@ -21,6 +21,11 @@ export function useVisitorZone(): string | null {
 /** True once mounted in a browser whose clock belongs to another country. */
 export function useVisitorAbroad(): boolean {
   return isAbroadZone(useVisitorZone())
+}
+
+/** India's words, and others once the browser turns out to be elsewhere. */
+export function ByVisitor({ india, abroad }: { india: ReactNode; abroad: ReactNode }) {
+  return <>{useVisitorAbroad() ? abroad : india}</>
 }
 
 /** Marks <html> for visitors outside India so ecom.css hides India-only menu entries; the links stay in the page. */

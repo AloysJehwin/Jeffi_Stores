@@ -718,6 +718,7 @@
       "subject": "Ihre Bewerbung bei {brand} wird geprüft",
       "thanks": "Vielen Dank für Ihre Bewerbung bei {brand}. Wir haben Ihre Unternehmensdaten, Lizenzen und Zertifikate erhalten, und unser Team hat mit der Verifizierung begonnen.",
       "timing": "Die Verifizierung ist in der Regel innerhalb von <strong>1 bis 2 Werktagen</strong> abgeschlossen. Nach der Freigabe schließen Sie die Zahlung für Ihr Abonnement ab, und Ihr Shop wird automatisch eingerichtet.",
+      "timingAbroad": "Die Verifizierung ist in der Regel innerhalb von <strong>1 bis 2 Werktagen</strong> abgeschlossen. Nach der Freigabe wird Ihr Shop automatisch eingerichtet.",
       "next": "Wir informieren Sie per E-Mail, sobald es Neuigkeiten gibt. In der Zwischenzeit müssen Sie nichts weiter tun."
     },
     "kycApproved": {
