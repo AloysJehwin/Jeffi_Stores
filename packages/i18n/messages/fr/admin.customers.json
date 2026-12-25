@@ -1,0 +1,2268 @@
+{
+  "crm": {
+    "title": "CRM",
+    "common": {
+      "customers": "Clients",
+      "na": "N/A"
+    },
+    "period": {
+      "7d": "7 jours",
+      "30d": "30 jours",
+      "this_month": "Ce mois-ci",
+      "last_month": "Mois dernier",
+      "90d": "90 jours",
+      "fy": "Cet exercice",
+      "from": "De",
+      "to": "Destinataire",
+      "toWord": "à",
+      "range": "De {from} à {to}"
+    },
+    "page": {
+      "overdue": "En retard"
+    },
+    "overview": {
+      "series": {
+        "newBuyers": "Nouveaux acheteurs",
+        "returningBuyers": "Acheteurs récurrents"
+      },
+      "firstOrder": "Première commande",
+      "col": {
+        "customer": "Client",
+        "orders": "Commandes",
+        "revenue": "Chiffre d'affaires",
+        "lifetime": "Depuis le début",
+        "health": "Santé"
+      },
+      "networkError": "Erreur réseau",
+      "failedToLoad": "Échec du chargement",
+      "kpi": {
+        "newCustomers": "Nouveaux clients",
+        "aov": "Panier moyen"
+      },
+      "needsAttention": "À traiter",
+      "health": "Santé",
+      "activity": "Activité"
+    },
+    "attention": {
+      "empty": "Rien à traiter pour le moment."
+    },
+    "insights": {
+      "dateRange": "Période",
+      "allCustomers": "Tous les clients"
+    },
+    "range": {
+      "today": "Aujourd'hui",
+      "month": "Mois",
+      "year": "Année"
+    },
+    "segment": {
+      "vip": "VIP",
+      "loyal": "Fidèles",
+      "repeat": "Fidèles",
+      "new": "Nouveaux",
+      "at_risk": "À risque",
+      "dormant": "Inactifs",
+      "b2b": "B2B",
+      "lead": "Délai"
+    },
+    "segmentTile": {
+      "vip": "VIP",
+      "loyal": "Fidèles",
+      "b2b": "B2B",
+      "repeat": "Fidèles",
+      "at_risk": "À risque",
+      "dormant": "Inactifs",
+      "lead": "Délai"
+    },
+    "audience": {
+      "atRisk": "À risque",
+      "dormant": "Inactifs"
+    },
+    "growth": {
+      "size": "Taille",
+      "newCustomers": "Nouveaux clients",
+      "returningBuyers": "Acheteurs récurrents",
+      "repeatRate": "Taux de réachat",
+      "churned": "Perdus"
+    },
+    "economics": {
+      "aov": "Panier moyen",
+      "lifetimeValue": "Valeur vie client"
+    },
+    "healthFactors": {
+      "recency": "Récence",
+      "frequency": "Fréquence",
+      "engagement": "Engagement"
+    },
+    "service": {
+      "chatsClosed": "Discussions clôturées",
+      "reviews": "Avis",
+      "paidOrders": "Commandes payées",
+      "today": "aujourd'hui"
+    },
+    "reach": {
+      "email": "E-mail",
+      "campaigns": "Campagnes"
+    },
+    "intent": {
+      "savedForLater": "Enregistré pour plus tard"
+    },
+    "workload": {
+      "openTasks": "Tâches ouvertes",
+      "overdue": "En retard"
+    },
+    "b2b": {
+      "openQuotes": "Devis en cours"
+    },
+    "geography": {
+      "topStates": "Principaux États"
+    },
+    "mailer": {
+      "quick": {
+        "welcome": "Bienvenue",
+        "announcement": "Annonce"
+      },
+      "send": "Envoyer",
+      "draftSaved": "Brouillon enregistré",
+      "close": "Fermer",
+      "compose": "Rédiger",
+      "preview": "Aperçu",
+      "message": "Message",
+      "none": "Aucun",
+      "coupon": "Bon de réduction",
+      "product": "Produit",
+      "loading": "Chargement…",
+      "noProducts": "Aucun produit trouvé.",
+      "noSubject": "(sans objet)",
+      "saving": "Enregistrement…",
+      "saveDraft": "Enregistrer comme brouillon",
+      "sending": "Envoi…"
+    }
+  },
+  "tasks": {
+    "title": "Tâches",
+    "noun": "Tâches",
+    "nounLower": "tâches",
+    "tabs": {
+      "overview": "Aperçu",
+      "tasks": "Tâches"
+    },
+    "overview": {
+      "byAssignee": "Par responsable"
+    },
+    "col": {
+      "assignee": "Responsable",
+      "open": "Ouvrir",
+      "overdue": "En retard",
+      "done": "Terminé",
+      "avgTime": "Durée moyenne"
+    },
+    "kpi": {
+      "open": "Ouvrir",
+      "overdue": "En retard",
+      "created": "Créée le",
+      "completed": "Terminé",
+      "unassigned": "Non attribué"
+    },
+    "insights": {
+      "unit": "tâches",
+      "priority": "Priorité",
+      "priorities": {
+        "urgent": "Urgent",
+        "high": "Élevé",
+        "medium": "Moyen",
+        "low": "Faible"
+      },
+      "weekday": "Activité par jour de la semaine"
+    },
+    "segment": {
+      "orders": "commandes"
+    },
+    "auto": "auto",
+    "unassigned": "Non attribué",
+    "unknown": "Inconnu",
+    "bucket": {
+      "overdue": "En retard",
+      "today": "Aujourd'hui",
+      "completed": "Terminé"
+    },
+    "due": {
+      "overdue": "En retard de {n} j",
+      "today": "Échéance aujourd'hui",
+      "inDays": "Échéance dans {n} j"
+    },
+    "empty": {
+      "none": "Aucune tâche ici. Tout est en ordre."
+    },
+    "clearSearch": "Effacer la recherche",
+    "markIncomplete": "Marquer comme non terminée",
+    "markComplete": "Marquer comme terminée"
+  },
+  "customers": {
+    "title": "Clients",
+    "unknown": "Inconnu",
+    "status": {
+      "active": "Active",
+      "inactive": "Inactive"
+    },
+    "biz": {
+      "business": "Professionnels",
+      "approved": "Approuvé",
+      "rejected": "Refusé",
+      "pendingApproval": "En attente d’approbation",
+      "pending": "En attente"
+    },
+    "field": {
+      "name": "Nom",
+      "email": "E-mail",
+      "phone": "Téléphone",
+      "joined": "Inscrit le",
+      "orders": "Commandes",
+      "health": "Santé",
+      "status": "Statut",
+      "lifetime": "Depuis le début",
+      "type": "Type",
+      "tags": "Étiquettes",
+      "totalOrders": "Total des commandes"
+    },
+    "list": {
+      "emptyBody": "Essayez une autre recherche ou effacez les filtres.",
+      "viewProfile": "Voir le profil client",
+      "open": "Ouvrir {name}",
+      "actions": "Actions"
+    },
+    "churn": {
+      "healthy": "sain",
+      "unknown": "inconnu"
+    },
+    "overview": {
+      "tab": "Aperçu",
+      "repeatBuyers": "Acheteurs réguliers",
+      "revenue": "Chiffre d'affaires",
+      "needsAttention": "À traiter",
+      "topStates": "Principaux États",
+      "noPaidOrders": "Aucune commande payée sur cette période."
+    },
+    "insights": {
+      "subject": "Nouveaux clients",
+      "unit": "nouveau",
+      "method": "Méthode de connexion"
+    },
+    "orderStatus": {
+      "pending": "En attente",
+      "confirmed": "Confirmée",
+      "processing": "En cours de traitement",
+      "dispatched": "Expédié",
+      "shipped": "Expédiée",
+      "out_for_delivery": "En cours de livraison",
+      "delivered": "Livré",
+      "granted": "Accès autorisé",
+      "cancelled": "Annulée",
+      "return_requested": "Retour demandé",
+      "return_approved": "Retour approuvé",
+      "return_rejected": "Retour refusé",
+      "return_picked_up": "Enlevé",
+      "refunded": "Remboursé"
+    },
+    "paymentStatus": {
+      "paid": "Payée",
+      "pending": "En attente",
+      "failed": "Échec",
+      "refunded": "Remboursé",
+      "cod": "Paiement à la livraison"
+    },
+    "segment": {
+      "vip": "VIP",
+      "loyal": "Fidèles",
+      "oneTime": "Paiement unique",
+      "new": "Nouveaux",
+      "atRisk": "À risque",
+      "dormant": "Inactifs",
+      "lead": "Délai"
+    },
+    "detail": {
+      "businessDetails": "Informations sur l'entreprise",
+      "applied": "Appliqué",
+      "view": "Voir",
+      "orderNo": "N° de commande",
+      "date": "Date",
+      "total": "Total",
+      "payment": "Paiement",
+      "percentOff": "{value} % de remise",
+      "amountOff": "₹{value} de remise",
+      "used": "D'occasion",
+      "memberSince": "Membre depuis"
+    },
+    "actions": {
+      "failed": "Échec de l'action",
+      "cancel": "Annuler",
+      "deactivate": "Désactiver"
+    },
+    "erase": {
+      "network": "Erreur réseau",
+      "checking": "Vérification…"
+    },
+    "engagement": {
+      "close": "Fermer",
+      "supportChat": "Chat d'assistance"
+    },
+    "health": {
+      "updated": "Mis à jour le {date}",
+      "recency": "Récence",
+      "frequency": "Fréquence",
+      "engagement": "Engagement"
+    },
+    "referrals": {
+      "title": "Parrainages",
+      "status": {
+        "joined": "Inscrit le",
+        "rewarded": "Récompensé",
+        "rejected": "Refusé"
+      }
+    },
+    "mailer": {
+      "quick": {
+        "welcome": "Bienvenue"
+      },
+      "kind": {
+        "announcement": "Annonce"
+      },
+      "send": "Envoyer",
+      "draftSaved": "Brouillon enregistré",
+      "compose": "Rédiger",
+      "preview": "Aperçu",
+      "storeLayout": "En-tête et pied de page de la boutique",
+      "layoutOff": "Envoyé exactement tel que rédigé, pour un modèle doté de sa propre mise en page.",
+      "previewText": "Texte d'aperçu",
+      "previewTextPlaceholder": "Affiché à côté de l'objet dans la boîte de réception",
+      "message": "Message",
+      "none": "Aucun",
+      "coupon": "Bon de réduction",
+      "product": "Produit",
+      "noProducts": "Aucun produit trouvé.",
+      "noSubject": "(sans objet)",
+      "previewFrame": "Aperçu de l'e-mail",
+      "saving": "Enregistrement…",
+      "saveDraft": "Enregistrer comme brouillon",
+      "sending": "Envoi…"
+    },
+    "ai": {
+      "refresh": "Actualiser",
+      "generate": "Générer"
+    },
+    "conversations": {
+      "channel": {
+        "chat": "Chat",
+        "email": "E-mail",
+        "whatsapp": "WhatsApp",
+        "sms": "SMS",
+        "note": "Remarques",
+        "rfq": "Demande de devis"
+      },
+      "all": "Tous",
+      "in": "Crédit",
+      "out": "Épuisé",
+      "internal": "Interne",
+      "never": "aucun",
+      "openChats": "Discussions ouvertes",
+      "last30": "30 derniers jours",
+      "showLess": "Afficher moins",
+      "showMore": "Afficher plus",
+      "failedStatus": {
+        "failed": "échoué",
+        "rejected": "refusé"
+      },
+      "loadFailed": "Impossible de charger les conversations",
+      "noun": "messages"
+    },
+    "timeline": {
+      "customer": "Client",
+      "admin": "Administrateur",
+      "filter": {
+        "all": "Tous",
+        "orders": "Commandes",
+        "support": "Assistance",
+        "account": "Compte",
+        "admin": "Administrateur",
+        "marketing": "Marketing"
+      },
+      "noun": "événements"
+    },
+    "tasks": {
+      "title": "Tâches",
+      "delete": "Supprimer",
+      "admin": "Administrateur",
+      "overdue": "En retard de {n} j",
+      "dueToday": "Échéance aujourd'hui",
+      "dueIn": "Échéance dans {n} j",
+      "notesPlaceholder": "Remarques (facultatif)",
+      "dueDate": "Date d'échéance",
+      "low": "Faible",
+      "medium": "Moyen",
+      "high": "Élevé",
+      "urgent": "Urgent",
+      "cancel": "Annuler",
+      "markIncomplete": "Marquer comme non terminée",
+      "markComplete": "Marquer comme terminée",
+      "auto": "auto",
+      "noun": "tâches"
+    },
+    "rel": {
+      "justNow": "à l’instant",
+      "today": "Aujourd'hui",
+      "yesterday": "Hier"
+    },
+    "loyalty": {
+      "orderPlain": "Commande",
+      "adjustment": "Ajustement",
+      "title": "Fidélité",
+      "apply": "Appliquer"
+    },
+    "bulk": {
+      "deactivate": "Désactiver",
+      "apply": "Appliquer"
+    },
+    "abroad": {
+      "amountOff": "{amount} de remise"
+    }
+  },
+  "campaigns": {
+    "channel": {
+      "email": "E-mail"
+    },
+    "stats": {
+      "sent": "Envoyé",
+      "opened": "Ouvert",
+      "clicked": "Cliqué",
+      "converted": "Converti",
+      "revenue": "Chiffre d'affaires",
+      "waiting": "En attente",
+      "skipped": "Ignoré",
+      "failed": "Échec"
+    },
+    "actions": {
+      "pause": "Pause",
+      "activate": "Activer",
+      "view": "Voir",
+      "discard": "Supprimer",
+      "publish": "Publier",
+      "edit": "Modifier"
+    },
+    "status": {
+      "active": "Active",
+      "paused": "En pause"
+    },
+    "draftPending": "Brouillon en attente",
+    "percentOff": "{percent} % de remise",
+    "publishFailed": "Échec de la publication",
+    "failed": "Échec",
+    "list": {
+      "openRow": "Ouvrir {name}",
+      "actions": "Actions",
+      "discardConfirm": "Abandonner toutes les modifications non enregistrées pour « {name} » ? Cette action est irréversible.",
+      "statusFilter": {
+        "active": "actif"
+      },
+      "allChannels": "Tous",
+      "emailCampaigns": "Campagnes d'e-mailing"
+    },
+    "nouns": {
+      "messages": "messages",
+      "categories": "catégories"
+    },
+    "page": {
+      "title": "Campagnes",
+      "tabs": {
+        "overview": "Aperçu",
+        "campaigns": "Campagnes",
+        "scenarios": "Scénarios",
+        "drafts": "Brouillons"
+      }
+    },
+    "dispatch": {
+      "send": "Expédier",
+      "sending": "Envoi…"
+    },
+    "overview": {
+      "series": {
+        "sends": "Envois",
+        "clicked": "Clics",
+        "converted": "Conversions"
+      },
+      "kpi": {
+        "sends": "Envois",
+        "openRate": "Taux d'ouverture",
+        "conversions": "Conversions"
+      },
+      "byChannel": "Par canal",
+      "noSends": "Aucun envoi sur cette période.",
+      "cols": {
+        "channel": "Canal",
+        "sends": "Envois",
+        "campaign": "Campagne",
+        "push": "Envoyer",
+        "open": "Ouvrir",
+        "lastRun": "Dernière exécution"
+      },
+      "byCampaign": "Par campagne",
+      "noCampaignSends": "Aucun envoi de campagne sur cette période.",
+      "neverRun": "Jamais"
+    },
+    "off": "Désactivé",
+    "insights": {
+      "allChannels": "Tous les canaux",
+      "conversionRate": "Taux de conversion"
+    },
+    "view": {
+      "notFound": "Introuvable",
+      "editDraft": "Modifier le brouillon",
+      "discount": "Remise",
+      "lastRun": "Dernière exécution",
+      "performance": "Performances",
+      "changeLog": "Historique des modifications",
+      "changeLogHint": "Qui a modifié quoi, et quand"
+    },
+    "form": {
+      "emailPreview": "Aperçu de l'e-mail",
+      "discountPercent": "Remise %",
+      "preview": "Aperçu",
+      "campaignName": "Nom de la campagne",
+      "descriptionOptional": "Description (facultatif)",
+      "saveDraft": "Enregistrer comme brouillon",
+      "saving": "Enregistrement…"
+    },
+    "ops": {
+      "state": {
+        "converted": "Converti",
+        "clicked": "Cliqué",
+        "opened": "Ouvert",
+        "sent": "Envoyé",
+        "failed": "Échec"
+      },
+      "networkError": "Erreur réseau",
+      "refresh": "Actualiser",
+      "suppressed": "Masquées",
+      "reason": {
+        "optedOut": "Désinscrit",
+        "inactive": "Inactive"
+      },
+      "customer": "Client",
+      "status": "Statut",
+      "waLog": "Journal WhatsApp",
+      "recipient": "Destinataire",
+      "message": "Message"
+    },
+    "recipients": {
+      "unknown": "Client inconnu"
+    },
+    "reorder": {
+      "loadFailed": "Impossible de charger les catégories",
+      "saveFailed": "Impossible d'enregistrer les intervalles de réapprovisionnement",
+      "category": "Catégorie",
+      "products": "Produits",
+      "saving": "Enregistrement"
+    },
+    "editor": {
+      "saveDraftFailed": "Échec de l'enregistrement du brouillon",
+      "autoSaveFailed": "Échec de l'enregistrement automatique",
+      "draftSaved": "Brouillon enregistré",
+      "discardDraftTitle": "Supprimer le brouillon ?",
+      "someoneElse": "Une autre personne modifie ce brouillon",
+      "draftDiscarded": "Brouillon supprimé",
+      "sendFailed": "Échec de l'envoi",
+      "generationFailed": "Échec de la génération",
+      "variablesSection": "Campagne",
+      "generating": "Génération…",
+      "generate": "Générer",
+      "smsMessage": "Message SMS",
+      "waMessage": "Message WhatsApp",
+      "builtIn": "Intégrée",
+      "locked": "Verrouillé",
+      "on": "Activé",
+      "sending": "Envoi…",
+      "publishing": "Publication…",
+      "updatePublish": "Mettre à jour et publier"
+    },
+    "new": {
+      "creating": "Création…"
+    },
+    "abroad": {
+      "amountOff": "{amount} de remise"
+    }
+  },
+  "senders": {
+    "waNumber": "Numéro WhatsApp",
+    "replace": "Remplacer",
+    "assign": "Attribuer",
+    "remove": "Supprimer",
+    "cancel": "Annuler",
+    "provider": "Prestataire",
+    "account": "Compte",
+    "updated": "Mis à jour le {date}",
+    "field": {
+      "region": "Région"
+    },
+    "buy": {
+      "requestFailed": "Échec de la requête",
+      "refreshStatus": "Actualiser le statut"
+    }
+  },
+  "templates": {
+    "curl": {
+      "show": "Afficher la commande curl",
+      "bulk": "En masse",
+      "copy": "Copier la commande curl"
+    },
+    "dialog": {
+      "close": "Fermer"
+    },
+    "phone": {
+      "yourStore": "Votre boutique",
+      "reply": "Répondre"
+    },
+    "picker": {
+      "recommended": "Recommandé",
+      "other": "Autre"
+    },
+    "linked": {
+      "makeCopy": "Créer ma propre copie"
+    },
+    "reset": {
+      "empty": "vide",
+      "cancel": "Annuler"
+    },
+    "mode": {
+      "marketing": "Marketing",
+      "transactional": "Transactionnel"
+    },
+    "scenario": {
+      "apply": "Appliquer",
+      "cancel": "Annuler",
+      "back": "Retour",
+      "label": "Scénario",
+      "undo": "Annuler",
+      "dismiss": "Fermer"
+    },
+    "diff": {
+      "name": "Nom",
+      "subject": "Objet",
+      "preview": "Aperçu",
+      "current": "Actuel",
+      "proposed": "Proposés",
+      "empty": "vide"
+    },
+    "editor": {
+      "waStatus": {
+        "pending": "en attente",
+        "approved": "approuvé",
+        "rejected": "refusé"
+      },
+      "sectionCampaign": "Campagne",
+      "storeName": "Nom de la boutique",
+      "name": "Nom",
+      "subject": "Objet",
+      "previewText": "Texte d'aperçu",
+      "layout": "Disposition",
+      "message": "Message",
+      "videoTooBig": "La vidéo doit faire moins de 50 MB",
+      "media": {
+        "none": "Aucun",
+        "image": "Image",
+        "document": "Document"
+      },
+      "cardTitle": "Titre",
+      "languages": "Langues",
+      "saving": "Enregistrement…",
+      "preview": "Aperçu",
+      "thisStore": "Cette boutique",
+      "emailPreview": "Aperçu de l'e-mail",
+      "saveDraft": "Enregistrer comme brouillon",
+      "publish": "Publier"
+    }
+  },
+  "waApp": {
+    "unknownContact": "Inconnu",
+    "tryAgain": "Réessayer",
+    "cancel": "Annuler",
+    "done": "Terminé",
+    "loading": "Chargement…",
+    "quality": {
+      "unknown": "inconnu"
+    },
+    "numberStatus": {
+      "connected": "connecté",
+      "pending": "en attente",
+      "unknown": "inconnu"
+    },
+    "list": {
+      "filter": {
+        "all": "Tous",
+        "unread": "Non lu",
+        "mine": "Les miennes",
+        "unassigned": "Non attribué",
+        "archived": "Archivé"
+      },
+      "noMessages": "Aucun message pour le moment",
+      "me": "Moi",
+      "assignedTo": "Attribuée à {name}",
+      "pinned": "Épinglé",
+      "archive": "Archiver",
+      "assign": "Attribuer",
+      "clearSearch": "Effacer la recherche",
+      "newChat": "Nouvelle conversation"
+    },
+    "labels": {
+      "title": "Étiquettes"
+    },
+    "sendButton": {
+      "again": "Renvoyer",
+      "confirm": "Envoyer"
+    },
+    "orderChat": {
+      "description": "Commande n° {number}",
+      "cancel": "Annuler",
+      "send": "Envoyer",
+      "sending": "Envoi…",
+      "to": "Destinataire",
+      "from": "De",
+      "chat": "Chat",
+      "message": "Message"
+    },
+    "link": {
+      "steps": {
+        "number": {
+          "title": "Choisissez votre numéro"
+        },
+        "approve": {
+          "title": "Approuvez dans la fenêtre Meta"
+        },
+        "chat": {
+          "title": "Commencer à discuter"
+        }
+      }
+    },
+    "save": "Enregistrer",
+    "saving": "Enregistrement…",
+    "couldNotSave": "Impossible d’enregistrer",
+    "somethingWrong": "Une erreur s'est produite",
+    "keepIt": "Conserver",
+    "settings": {
+      "title": "Paramètres",
+      "number": "Numéro",
+      "status": "Statut",
+      "mode": "Mode",
+      "sync": {
+        "imported": "Importé"
+      },
+      "disconnect": "Déconnecter",
+      "templates": "Modèles de messages",
+      "submitting": "Envoi en cours…",
+      "ai": {
+        "title": "Assistant IA",
+        "days": "Jours",
+        "from": "De",
+        "to": "à"
+      }
+    },
+    "quick": {
+      "title": "Réponses rapides",
+      "deleteFailed": "Suppression impossible"
+    },
+    "vertical": {
+      "AUTO": "Automobile",
+      "EDU": "Éducation",
+      "OTHER": "Autre"
+    },
+    "nameStatus": {
+      "approved": "approuvé",
+      "none": "aucun"
+    },
+    "profile": {
+      "address": "Adresse",
+      "email": "E-mail",
+      "category": "Catégorie",
+      "notSet": "Non défini",
+      "sending": "Envoi…",
+      "request": "Demande"
+    },
+    "catalog": {
+      "title": "Catalogue"
+    },
+    "working": "En cours…",
+    "reminder": {
+      "custom": "Personnalisée…",
+      "clear": "Effacer",
+      "notePlaceholder": "Note (facultatif)"
+    },
+    "info": {
+      "labels": "Étiquettes",
+      "translation": "Traduction"
+    },
+    "media": {
+      "tab": {
+        "media": "Médias",
+        "docs": "Documentation",
+        "links": "Liens"
+      },
+      "view": "Voir {name}"
+    },
+    "quote": {
+      "matched": "Correspondances",
+      "chosen": "Choisi",
+      "chooseOne": "Choisissez une option",
+      "notFound": "Introuvable",
+      "change": "Modifier",
+      "qty": "Qté",
+      "qtyUnit": "Qté ({unit})",
+      "add": "Ajouter un produit",
+      "notes": "Remarques",
+      "create": "Créer un devis"
+    },
+    "orders": {
+      "error": {
+        "failed": "Une erreur s'est produite"
+      },
+      "status": {
+        "pending": "en attente",
+        "confirmed": "confirmée",
+        "processing": "en cours de traitement",
+        "shipped": "expédiée",
+        "delivered": "livrée",
+        "granted": "accordée",
+        "cancelled": "annulée",
+        "returned": "retournée"
+      },
+      "payment": {
+        "pending": "en attente",
+        "unpaid": "non payé",
+        "paid": "payé",
+        "failed": "échoué",
+        "refunded": "remboursé"
+      },
+      "returnType": {
+        "refund": "remboursement",
+        "replacement": "remplacement"
+      },
+      "item": "Article",
+      "order": "Commande",
+      "pickOrder": "Choisissez une commande",
+      "action": {
+        "refund": "Remboursement",
+        "return": "Demande de retour",
+        "ship": "Créer une expédition"
+      },
+      "cancel": {
+        "done": "Commande annulée"
+      },
+      "review": {
+        "rejected": "Annulation refusée"
+      },
+      "reject": "Rejeter",
+      "unavailable": {
+        "asked": "Client interrogé"
+      },
+      "returns": {
+        "approve": "Approuver le retour",
+        "approved": "Retour approuvé",
+        "rejected": "Retour refusé",
+        "markReceived": "Marquer comme reçu"
+      },
+      "ship": {
+        "created": "Expédition créée"
+      },
+      "charge": {
+        "amount": "Montant (₹)"
+      },
+      "track": {
+        "expected": "Prévu le {date}",
+        "check": "Vérifier maintenant"
+      },
+      "tell": {
+        "skip": "Passer"
+      }
+    },
+    "sell": {
+      "mode": {
+        "cash": "Vente au comptant"
+      },
+      "title": {
+        "cash": "Vente au comptant"
+      },
+      "searchLabel": "Rechercher des produits",
+      "searching": "Recherche…",
+      "remove": "Supprimer {name}",
+      "linkSentToast": "Lien de paiement envoyé",
+      "edit": "Modifier"
+    },
+    "record": {
+      "health": "Santé",
+      "refresh": "Actualiser",
+      "tags": "Étiquettes",
+      "add": "Ajouter",
+      "openTasks": "Tâches ouvertes",
+      "newTask": "Nouvelle tâche",
+      "notes": "Remarques",
+      "addNote": "Ajouter une note",
+      "saveNote": "Enregistrer la note",
+      "noteSaved": "Note enregistrée",
+      "channel": {
+        "email": "e-mail"
+      }
+    },
+    "rewards": {
+      "discountType": "Type de remise",
+      "valid": "Validité",
+      "days": "jours"
+    },
+    "dues": {
+      "overdue": "En retard"
+    }
+  },
+  "waThread": {
+    "thread": {
+      "copied": "Copié",
+      "customer": "Client",
+      "messages": "Messages",
+      "loading": "Chargement…",
+      "empty": "Aucun message pour le moment.",
+      "copy": "Copier",
+      "reopen": "Rouvrir"
+    },
+    "composer": {
+      "uploadFailed": "Échec de l'envoi",
+      "noteSaved": "Note enregistrée",
+      "reply": "Répondre",
+      "note": "Remarque",
+      "message": "Message",
+      "remove": "Supprimer {name}",
+      "document": "Document",
+      "location": "Emplacement",
+      "contact": "Contact",
+      "quickReplies": "Réponses rapides",
+      "products": "Produits",
+      "documents": "Documents",
+      "saveNote": "Enregistrer la note",
+      "keepEditing": "Continuer la modification"
+    },
+    "bubble": {
+      "reply": "Répondre",
+      "copy": "Copier",
+      "select": "Sélectionner",
+      "customer": "Client",
+      "you": "Vous",
+      "message": "Message",
+      "kind": {
+        "image": "image",
+        "video": "vidéo",
+        "audio": "audio",
+        "pdf": "pdf",
+        "other": "autre"
+      },
+      "translate": "Traduire",
+      "notSent": "Non envoyé",
+      "retry": "Réessayer"
+    },
+    "media": {
+      "close": "Fermer",
+      "hide": "Masquer",
+      "preview": "Aperçu",
+      "openNamed": "Ouvrir {name}"
+    },
+    "ai": {
+      "paymentStatus": {
+        "failed": "Échec du paiement",
+        "cancelled": "Paiement annulé"
+      },
+      "region": "Assistant IA",
+      "reading": "Lecture…",
+      "tryAgain": "Réessayer",
+      "send": "Envoyer",
+      "dismiss": "Fermer",
+      "intent": {
+        "order_status": "Statut de la commande",
+        "greeting": "Salutation",
+        "other": "Autre"
+      }
+    },
+    "docs": {
+      "status": {
+        "pending": "en attente",
+        "confirmed": "confirmée",
+        "processing": "en cours de traitement",
+        "shipped": "expédiée",
+        "delivered": "livrée",
+        "granted": "accordée",
+        "cancelled": "annulée",
+        "returned": "retournée",
+        "draft": "brouillon",
+        "sent": "envoyé",
+        "rejected": "refusé",
+        "converted": "converti"
+      },
+      "extra": {
+        "packing_slip": "Bordereaux d'emballage",
+        "purchase_order": "Bons de commande"
+      },
+      "send": "Envoyer",
+      "sent": "Envoyé",
+      "region": "Documents",
+      "loading": "Chargement…",
+      "quotations": "Devis",
+      "quotation": "Devis {number}",
+      "invoices": "Factures",
+      "invoice": "Facture {number}",
+      "orders": "Commandes",
+      "payment": "Paiement"
+    },
+    "picker": {
+      "searchProducts": "Rechercher des produits",
+      "outOfStock": "En rupture de stock",
+      "region": "Produits",
+      "tabs": "Envoyer",
+      "products": "Produits",
+      "links": "Liens",
+      "remove": "Supprimer {name}",
+      "suggested": "Suggéré",
+      "results": "Résultats",
+      "resultsList": "Résultats de recherche",
+      "send": "Envoyer"
+    },
+    "stock": {
+      "outOfStock": "En rupture de stock"
+    },
+    "links": {
+      "offer": "Offre"
+    },
+    "interactive": {
+      "sent": "Envoyé",
+      "kind": "Type",
+      "list": "Liste",
+      "message": "Message",
+      "description": "Description (facultatif)",
+      "footer": "Pied de page",
+      "send": "Envoyer"
+    },
+    "share": {
+      "address": "Adresse",
+      "addressPlaceholder": "Adresse (facultatif)",
+      "name": "Nom"
+    },
+    "quick": {
+      "title": "Réponses rapides",
+      "loading": "Chargement…",
+      "adding": "Ajout…"
+    },
+    "cart": {
+      "label": "Panier",
+      "total": "Total",
+      "note": "Remarque : {note}",
+      "confirm": "Confirmer la commande",
+      "cancel": "Annuler"
+    },
+    "productRef": {
+      "storefront": "Vitrine"
+    },
+    "search": {
+      "close": "Fermer la recherche",
+      "results": "Résultats de recherche"
+    },
+    "timer": {
+      "cancelTitle": "Annuler",
+      "noEnd": "Sans fin"
+    },
+    "emoji": {
+      "category": {
+        "gestures": "Personnes"
+      }
+    }
+  },
+  "agent": {
+    "title": "Assistant d'administration",
+    "tabs": {
+      "chat": "Chat",
+      "overview": "Aperçu"
+    },
+    "newChat": "Nouvelle conversation",
+    "empty": {
+      "title": "Comment puis-je vous aider ?"
+    },
+    "askAnything": "Posez une question sur la boutique",
+    "group": {
+      "tasks": "Tâches"
+    },
+    "time": {
+      "justNow": "à l’instant"
+    },
+    "logs": {
+      "refresh": "Actualiser",
+      "admin": "Administrateur"
+    },
+    "proposed": {
+      "filter": {
+        "proposed": "Proposés",
+        "approved": "Approuvé",
+        "rejected": "Refusé",
+        "all": "Tous"
+      },
+      "status": {
+        "proposed": "proposé",
+        "approved": "approuvé",
+        "rejected": "refusé"
+      },
+      "empty": {
+        "proposed": "Aucun élément dans la file des propositions.",
+        "approved": "Aucun élément dans la file des éléments approuvés.",
+        "rejected": "Aucun élément dans la file des éléments rejetés.",
+        "all": "Aucun élément dans la file globale."
+      },
+      "actionFailed": "Échec de l'action",
+      "rejectedToast": "Refusé",
+      "cancel": "Annuler",
+      "reject": "Rejeter"
+    },
+    "overview": {
+      "kpi": {
+        "conversations": "Conversations",
+        "pending": "En attente d'approbation"
+      },
+      "calls": "Appels",
+      "errors": "Erreurs"
+    },
+    "insights": {
+      "unit": "événements",
+      "byWeekday": "Activité par jour de la semaine"
+    },
+    "tool": {
+      "search_products": {
+        "label": "Rechercher des produits"
+      },
+      "get_featured_products": {
+        "label": "Produits à la une"
+      },
+      "get_recent_orders": {
+        "label": "Commandes récentes"
+      },
+      "propose_create_quotation": {
+        "label": "Créer un devis"
+      },
+      "propose_create_coupon": {
+        "label": "Créer un bon de réduction"
+      },
+      "list_open_tasks": {
+        "label": "Tâches ouvertes"
+      },
+      "list_recent_transactions": {
+        "label": "Transactions récentes"
+      },
+      "propose_export_gstr1": {
+        "label": "Exporter le GSTR-1"
+      }
+    }
+  },
+  "ai": {
+    "close": "Fermer",
+    "generate": "Générer",
+    "generating": "Génération…",
+    "regenerate": "Régénérer",
+    "useThis": "Utiliser celui-ci",
+    "quality": {
+      "standard": "Standard",
+      "premium": "Premium"
+    },
+    "copy": {
+      "write": "Rédiger avec l'IA",
+      "cancel": "Annuler"
+    },
+    "image": {
+      "trigger": "Image IA",
+      "failed": "Échec de la génération de l'image",
+      "size": "Taille",
+      "variants": "Variantes"
+    },
+    "video": {
+      "trigger": "Vidéo IA",
+      "uploadFailed": "Échec de l'envoi",
+      "startFailed": "Échec du lancement de la vidéo",
+      "upload": "Téléverser",
+      "starting": "Démarrage…"
+    },
+    "presets": {
+      "reset": "Réinitialiser"
+    },
+    "scenario": {
+      "store_logo": "Logo de la boutique"
+    }
+  },
+  "composer": {
+    "cancel": "Annuler",
+    "toolbar": {
+      "history": "Historique",
+      "blocks": "Blocs"
+    },
+    "font": {
+      "size": "Taille"
+    },
+    "tool": {
+      "undo": "Annuler",
+      "quote": "Devis",
+      "link": "Lien"
+    },
+    "colour": {
+      "custom": "Personnalisé",
+      "customAria": "Couleur personnalisée",
+      "reset": "Réinitialiser"
+    },
+    "button": {
+      "link": "Lien"
+    },
+    "link": {
+      "text": "Texte",
+      "update": "Mettre à jour",
+      "apply": "Appliquer"
+    },
+    "section": {
+      "customer": "Client",
+      "store": "Boutique",
+      "date": "Date",
+      "order": "Commande",
+      "custom": "Personnalisé",
+      "other": "Autre",
+      "campaign": "Campagne",
+      "message": "Message"
+    },
+    "palette": {
+      "heading": "Titre",
+      "text": "Texte",
+      "image": "Image",
+      "product_card": "Fiche produit",
+      "products": "Sélectionnez des produits",
+      "coupon": "Bon de réduction"
+    },
+    "products": {
+      "search": "Rechercher des produits par nom ou SKU",
+      "added": "Ajouté",
+      "add": "Ajouter"
+    },
+    "block": {
+      "drag": "Faites glisser pour réorganiser",
+      "left": "Gauche",
+      "altPlaceholder": "Texte alternatif",
+      "small": "Petit",
+      "medium": "Moyen",
+      "large": "Grand"
+    },
+    "phone": {
+      "preview": "Aperçu de l'e-mail"
+    },
+    "vars": {
+      "store": {
+        "customer_first_name": {
+          "label": "Prénom",
+          "description": "Prénom du destinataire (valeur par défaut : « there »)"
+        },
+        "customer_last_name": {
+          "label": "Nom",
+          "description": "Nom du destinataire (vide s'il n'est pas enregistré)"
+        },
+        "customer_name": {
+          "label": "Nom complet",
+          "description": "Nom complet du destinataire (prénom + nom)"
+        },
+        "customer_email": {
+          "label": "E-mail",
+          "description": "Adresse e-mail du destinataire"
+        },
+        "store_name": {
+          "label": "Nom de la boutique",
+          "description": "Nom de la boutique / de l'entreprise configuré"
+        },
+        "store_email": {
+          "label": "E-mail de la boutique",
+          "description": "E-mail de contact de la boutique configuré"
+        },
+        "store_phone": {
+          "label": "Téléphone de la boutique",
+          "description": "Téléphone de contact de la boutique configuré"
+        },
+        "store_web": {
+          "label": "URL de la boutique",
+          "description": "URL du site destiné aux clients"
+        },
+        "current_year": {
+          "label": "Année",
+          "description": "Année en cours (4 chiffres)"
+        },
+        "date": {
+          "label": "Aujourd'hui",
+          "description": "Date du jour au format JJ Mois AAAA"
+        },
+        "order_number": {
+          "label": "Numéro de commande",
+          "description": "Numéro de commande (uniquement dans les e-mails de commande ; vide ailleurs)"
+        }
+      },
+      "campaign": {
+        "firstName": {
+          "label": "Prénom"
+        },
+        "productCard": {
+          "label": "Fiche produit"
+        },
+        "orderNumber": {
+          "label": "Numéro de commande"
+        },
+        "total": {
+          "label": "Total"
+        },
+        "couponCode": {
+          "label": "Code du bon de réduction"
+        },
+        "discountPercent": {
+          "label": "Remise %"
+        },
+        "productName": {
+          "label": "Nom du produit"
+        },
+        "newPrice": {
+          "description": "Prix actuel"
+        }
+      },
+      "message": {
+        "firstName": {
+          "label": "Prénom"
+        },
+        "couponCode": {
+          "label": "Code du bon de réduction"
+        },
+        "discountLabel": {
+          "label": "Remise"
+        },
+        "discountPercent": {
+          "label": "Remise %"
+        }
+      }
+    }
+  },
+  "support": {
+    "title": "Assistance",
+    "noMessages": "Aucun message pour le moment",
+    "filter": {
+      "needs_human": "Intervention humaine requise",
+      "mine": "Les miennes",
+      "ai": "Assistant",
+      "open": "Toutes les ouvertes",
+      "closed": "Fermé"
+    },
+    "channel": {
+      "all": "Tous les canaux",
+      "web": "Site web",
+      "app": "Application",
+      "whatsapp": "WhatsApp",
+      "email": "E-mail"
+    },
+    "sender": {
+      "you": "Vous",
+      "agent": "Agent",
+      "assistant": "Assistant"
+    },
+    "inbox": {
+      "clearSearch": "Effacer la recherche"
+    },
+    "conversation": {
+      "quickReplies": "Réponses rapides",
+      "quickCategory": {
+        "greeting": "Salutation",
+        "order": "Commande",
+        "payment": "Paiement",
+        "closing": "Conclusion"
+      },
+      "reply": "Répondre",
+      "note": "Remarque",
+      "attachFromDrive": "Joindre depuis Drive",
+      "assistantAuto": "Assistant · auto",
+      "youHandling": "Vous gérez cette conversation",
+      "takeOver": "Prendre le relais",
+      "close": "Fermer la conversation",
+      "handedOverReason": "Transféré par l'assistant : {reason}"
+    },
+    "info": {
+      "title": "Informations client"
+    },
+    "assign": {
+      "unassigned": "Non attribué",
+      "me": "Moi",
+      "loading": "Chargement…"
+    },
+    "templates": {
+      "search": "Rechercher des modèles",
+      "loadingShort": "Chargement…",
+      "send": "Envoyer le modèle"
+    },
+    "wa": {
+      "windowUntil": "Fenêtre de réponse ouverte jusqu'à {time}"
+    },
+    "errors": {
+      "generic": "Une erreur s'est produite"
+    },
+    "stock": {
+      "out": "En rupture de stock",
+      "low": "Stock faible",
+      "in": "En stock"
+    },
+    "ops": {
+      "customer": "Client",
+      "ai": "IA",
+      "orders": "Commandes",
+      "quotations": "Devis",
+      "payments": "Paiements",
+      "actions": "Actions",
+      "notes": "Remarques",
+      "name": "Nom",
+      "phone": "Téléphone",
+      "email": "E-mail",
+      "business": "Professionnels",
+      "namePlaceholder": "Nom",
+      "paymentLinkSent": "Lien de paiement envoyé",
+      "sendInvoice": "Envoyer la facture",
+      "paymentLink": "Lien de paiement",
+      "upiQr": "QR code UPI",
+      "orderStatus": "Statut de la commande",
+      "paid": "payé",
+      "accepted": "Accepté",
+      "declined": "Refusé",
+      "convert": "Convertir",
+      "open": "Ouvrir",
+      "send": "Envoyer",
+      "cancel": "Annuler",
+      "tryAgain": "Réessayer",
+      "summary": "Récapitulatif",
+      "payment": "Paiement",
+      "newQuotation": "Nouveau devis",
+      "openQuotation": "Ouvrir le devis {number}",
+      "team": "Équipe"
+    },
+    "insight": {
+      "openProduct": "Ouvrir {name}",
+      "card": "Carte",
+      "reading": "Lecture…",
+      "dismiss": "Fermer",
+      "convertToOrder": "Convertir en commande",
+      "openOrder": "Ouvrir la commande"
+    },
+    "intent": {
+      "order_status": "Statut de la commande",
+      "greeting": "Salutation",
+      "other": "Autre"
+    },
+    "value": {
+      "pending": "en attente",
+      "confirmed": "confirmée",
+      "processing": "en cours de traitement",
+      "shipped": "expédiée",
+      "out_for_delivery": "en cours de livraison",
+      "delivered": "livrée",
+      "cancel_requested": "annulation demandée",
+      "cancelled": "annulée",
+      "cancel_rejected": "annulation refusée",
+      "returned": "retournée",
+      "refunded": "remboursé",
+      "granted": "accordée",
+      "draft": "brouillon",
+      "final": "définitif",
+      "sent": "envoyé",
+      "rejected": "refusé",
+      "converted": "converti",
+      "completed": "terminée",
+      "failed": "échoué",
+      "paid": "payé",
+      "partial": "partiel",
+      "unpaid": "non payé",
+      "captured": "capturé",
+      "pending_approval": "en attente d'approbation",
+      "upi": "upi",
+      "card": "carte",
+      "cash": "espèces"
+    }
+  },
+  "replies": {
+    "done": "Terminé",
+    "running": "En cours",
+    "notApplied": "Impossible d'appliquer la modification",
+    "somethingWrong": "Une erreur s'est produite",
+    "markedHandled": "Marquée comme traitée",
+    "title": "Réponses des clients",
+    "team": "Équipe",
+    "assistant": "Assistant",
+    "customer": "Client",
+    "reject": "Rejeter",
+    "markHandled": "Marquer comme traitée",
+    "approve": "Approuver"
+  },
+  "channels": {
+    "col": {
+      "when": "Date",
+      "change": "Modifier",
+      "result": "Résultat",
+      "started": "Démarrée",
+      "status": "Statut",
+      "rows": "Lignes",
+      "errors": "Erreurs"
+    },
+    "alerts": {
+      "title": "Alertes",
+      "saveFailed": "Impossible d’enregistrer",
+      "reset": "Réinitialiser",
+      "save": "Enregistrer"
+    },
+    "history": {
+      "title": "Historique des modifications"
+    },
+    "runs": {
+      "title": "Exécutions des tâches"
+    },
+    "status": {
+      "rejected": "refusé",
+      "failed": "échoué",
+      "partial": "partiel",
+      "running": "en cours"
+    },
+    "preview": {
+      "failed": "Échec de l'aperçu",
+      "requestFailed": "Échec de la requête",
+      "close": "Fermer",
+      "cancel": "Annuler",
+      "apply": "Appliquer",
+      "working": "Traitement en cours...",
+      "before": "Avant",
+      "after": "Après"
+    },
+    "brands": {
+      "status": {
+        "approved": "Approuvé",
+        "pending": "En attente",
+        "not_approved": "Non approuvé"
+      },
+      "loadFailed": "Impossible de charger les marques",
+      "saveFailed": "Impossible d’enregistrer",
+      "col": {
+        "brand": "Marque",
+        "products": "Produits",
+        "status": "Statut",
+        "set": "Définir"
+      },
+      "checking": "Vérification…"
+    },
+    "conversions": {
+      "title": "Conversions",
+      "categories": "Catégories",
+      "default": "Par défaut",
+      "save": "Enregistrer",
+      "saving": "Enregistrement…",
+      "cancel": "Annuler",
+      "field": {
+        "images": "Images",
+        "gtin": "Code-barres (GTIN)"
+      },
+      "kind": {
+        "general": "Général"
+      },
+      "place": {
+        "basics": "Informations de base",
+        "pricing": "Tarifs",
+        "media": "Médias",
+        "details": "Informations",
+        "variants": "Variantes",
+        "subvariants": "Sous-variantes",
+        "channels": "Canaux",
+        "brand": "Marque",
+        "category": "Catégorie"
+      },
+      "preview": {
+        "fix": "Corriger"
+      },
+      "readiness": {
+        "checking": "Vérification…",
+        "ready": "Prêt",
+        "excluded": "Non référencé",
+        "col": {
+          "products": "Produits"
+        }
+      }
+    },
+    "fieldMap": {
+      "rail": {
+        "label": "Catégories",
+        "sheet": "Feuille",
+        "categoryName": "Nom de la catégorie"
+      },
+      "scope": "S'applique à",
+      "clearSample": "Effacer",
+      "showNeeded": "Obligatoire",
+      "showAll": "Tous",
+      "unmapped": "Non associé",
+      "required": "Obligatoire",
+      "origin": {
+        "store": "Personnels",
+        "default": "Par défaut",
+        "template": "Modèle",
+        "none": "Manquante"
+      },
+      "moveFirst": "Monter",
+      "noSources": "Aucun pour le moment",
+      "cancel": "Annuler",
+      "save": "Enregistrer"
+    },
+    "push": {
+      "col": {
+        "sku": "SKU",
+        "product": "Produit",
+        "brand": "Marque",
+        "result": "Résultat"
+      },
+      "unknown": "Inconnu",
+      "brands": "Marques",
+      "categories": "Catégories",
+      "checking": "Vérification…",
+      "dryRun": "Simulation",
+      "clear": "Effacer",
+      "noun": "produits"
+    }
+  },
+  "scenarios": {
+    "crumb": "Scénarios",
+    "active": "Active",
+    "paused": "En pause",
+    "loading": {
+      "page": "Chargement"
+    },
+    "stat": {
+      "sent": "Envoyé",
+      "opened": "Ouvert",
+      "clicked": "Cliqué",
+      "converted": "Converti"
+    },
+    "steps": {
+      "dryRun": "Simulation",
+      "save": "Enregistrer"
+    },
+    "list": {
+      "custom": "Personnalisé",
+      "builtIn": "Intégrée",
+      "pause": "Pause",
+      "activate": "Activer",
+      "newCampaign": "Nouvelle campagne",
+      "configure": "Configurer",
+      "lastRun": "Dernière exécution",
+      "never": "Jamais",
+      "failed": "Échec",
+      "delete": "Supprimer",
+      "open": "Ouvrir {name}",
+      "actions": "Actions"
+    },
+    "detail": {
+      "notFoundToast": "Scénario introuvable",
+      "saveFailed": "Échec de l'enregistrement",
+      "percentOff": "{percent} % de remise",
+      "saving": "Enregistrement…",
+      "reset": "Rétablir les valeurs par défaut"
+    },
+    "builder": {
+      "removeItem": "Supprimer {name}",
+      "productPicks": {
+        "featured": "Produits à la une",
+        "trending": "Les plus consultés",
+        "top_rated": "Les mieux notés"
+      },
+      "section": {
+        "orders": "Commandes",
+        "engagement": "Engagement"
+      },
+      "field": {
+        "signed_up": "Inscrit le",
+        "last_login": "Dernière connexion",
+        "birthday": "Anniversaire",
+        "location": "Emplacement",
+        "customer_type": "Type de client",
+        "phone_verified": "Téléphone",
+        "avg_order_value": "Valeur moyenne des commandes",
+        "first_order": "Première commande",
+        "delivered": "Livraison",
+        "order_status": "Statut de la commande",
+        "payment_status": "Statut du paiement",
+        "cart": "Panier",
+        "wishlist": "Liste d'envies",
+        "health_score": "Score de santé",
+        "churn_risk": "Risque d'attrition"
+      },
+      "value": {
+        "email": "E-mail",
+        "customer": "Client",
+        "business": "Professionnels",
+        "retail": "Détail",
+        "wholesale": "Gros",
+        "high": "Élevé",
+        "pending": "En attente",
+        "confirmed": "Confirmée",
+        "processing": "En cours de traitement",
+        "shipped": "Expédiée",
+        "out_for_delivery": "En cours de livraison",
+        "delivered": "Livré",
+        "cancelled": "Annulée",
+        "return_requested": "Retour demandé",
+        "return_approved": "Retour approuvé",
+        "return_received": "Retour reçu",
+        "returned": "Retournée",
+        "paid": "Payée",
+        "unpaid": "Non payée",
+        "cod_pending": "Paiement à la livraison en attente",
+        "cod_collected": "Paiement à la livraison encaissé",
+        "refunded": "Remboursé",
+        "online": "En ligne",
+        "offline": "Hors ligne",
+        "cash_sale": "Vente au comptant"
+      },
+      "dateOp": {
+        "never": "Jamais"
+      },
+      "unit": {
+        "days": "Jours",
+        "hours": "Horaires"
+      },
+      "unitLabel": "Unité",
+      "valueLabel": "Valeur",
+      "min": "De",
+      "max": "Destinataire",
+      "number": "Numéro",
+      "when": "Date",
+      "from": "De",
+      "to": "Destinataire",
+      "verified": "Vérifié",
+      "notVerified": "Non vérifié",
+      "city": "Ville",
+      "days": "Jours",
+      "month": "Mois",
+      "pick": {
+        "products": "Produits",
+        "categories": "Catégories",
+        "brands": "Marques"
+      },
+      "action": "Action",
+      "emailAction": {
+        "received": "Reçu",
+        "opened": "Ouvert",
+        "clicked": "Cliqué",
+        "converted": "Converti"
+      },
+      "channel": "Canal",
+      "channelAny": "Tous les canaux",
+      "channelEmail": "E-mail",
+      "channelWhatsapp": "WhatsApp",
+      "healthMetric": {
+        "recency_score": "Récence",
+        "frequency_score": "Fréquence",
+        "engagement_score": "Engagement"
+      }
+    },
+    "new": {
+      "descriptionLabel": "Description (facultatif)",
+      "back": "Retour",
+      "regenerating": "Régénération…",
+      "saveAsDraft": "Enregistrer comme brouillon",
+      "generating": "Génération…",
+      "saving": "Enregistrement…",
+      "draftSaved": "Brouillon enregistré",
+      "discard": "Supprimer",
+      "keep": "Conserver",
+      "discardFailed": "Impossible de supprimer le brouillon",
+      "generationFailed": "Échec de la génération",
+      "saveFailed": "Échec de l'enregistrement"
+    }
+  },
+  "campaignEditors": {
+    "duration": {
+      "unit": {
+        "minutes": "min",
+        "days": "jours",
+        "months": "mois"
+      },
+      "default": "Par défaut"
+    },
+    "push": {
+      "preview": {
+        "title": "Titre de la notification",
+        "yourStore": "Votre boutique"
+      },
+      "quick": {
+        "home": "Accueil",
+        "products": "Tous les produits",
+        "offers": "Offres",
+        "cart": "Panier",
+        "wishlist": "Liste d'envies",
+        "rewards": "Récompenses"
+      },
+      "kind": {
+        "product": "Produit",
+        "category": "Catégorie",
+        "offer": "Offre"
+      },
+      "titleLabel": "Titre",
+      "textLabel": "Texte",
+      "imagePlaceholder": "https://… ou importer un fichier"
+    },
+    "wa": {
+      "group": {
+        "customer": "Client",
+        "offer": "Offre",
+        "store": "Boutique",
+        "date": "Date",
+        "order": "Commande",
+        "custom": "Personnalisé"
+      },
+      "var": {
+        "firstName": "Prénom",
+        "couponCode": "Code du bon de réduction",
+        "discountPercent": "Remise %",
+        "customer_last_name": "Nom",
+        "customer_name": "Nom complet",
+        "customer_email": "E-mail",
+        "store_name": "Nom de la boutique",
+        "store_email": "E-mail de la boutique",
+        "store_phone": "Téléphone de la boutique",
+        "store_web": "URL de la boutique",
+        "current_year": "Année",
+        "date": "Aujourd'hui",
+        "order_number": "Numéro de commande"
+      }
+    },
+    "mailer": {
+      "delete": "Supprimer"
+    }
+  },
+  "engagement": {
+    "chart": {
+      "empty": "Aucune donnée",
+      "view": {
+        "segments": "Engagement",
+        "channel": "Canal"
+      },
+      "slice": {
+        "loyal": "Fidèles",
+        "repeat": "Fidèles",
+        "oneTime": "Paiement unique",
+        "new": "Nouveaux",
+        "atRisk": "À risque",
+        "dormant": "Inactifs",
+        "lead": "Délai",
+        "email": "E-mail"
+      }
+    },
+    "whatsapp": {
+      "optedOut": "Désinscrit",
+      "sendTemplate": "Envoyer le modèle",
+      "sending": "Envoi…",
+      "marketing": "Marketing",
+      "support": "Assistance"
+    }
+  },
+  "reviewForms": {
+    "forms": "Formulaires",
+    "tabs": {
+      "overview": "Aperçu",
+      "drafts": "Brouillons"
+    },
+    "none": "Aucun",
+    "coupon": "Bon de réduction",
+    "template": "Modèle",
+    "status": "Statut",
+    "active": "Active",
+    "inactive": "Inactive",
+    "cols": {
+      "title": "Titre"
+    },
+    "drafts": {
+      "ready": "Prêts à publier ({count})",
+      "notOnList": "Pas encore publié dans la liste en ligne",
+      "by": "Brouillon de {author}"
+    },
+    "table": {
+      "type": "Type",
+      "testimonial": "Témoignage",
+      "delete": "Supprimer"
+    },
+    "mobile": {
+      "linkCopied": "Lien copié",
+      "actions": "Actions",
+      "shareableLink": "Lien partageable"
+    },
+    "overview": {
+      "inTotal": "{count} au total",
+      "conversion": "Conversion",
+      "approved": "Approuvé",
+      "couponsIssued": "Bons de réduction émis",
+      "off": "Désactivé",
+      "cols": {
+        "pending": "En attente"
+      }
+    },
+    "templates": {
+      "testimonial": {
+        "label": "Témoignage"
+      }
+    },
+    "form": {
+      "description": "Description",
+      "draftPending": "Brouillon en attente",
+      "saving": "Enregistrement…",
+      "saveDraft": "Enregistrer comme brouillon",
+      "publishing": "Publication…",
+      "updatePublish": "Mettre à jour et publier",
+      "saveChanges": "Enregistrer les modifications",
+      "failedSave": "Échec de l'enregistrement",
+      "failedPublish": "Échec de la publication",
+      "failedSaveDraft": "Échec de l'enregistrement du brouillon"
+    },
+    "edit": {
+      "draftTitled": "Modifier le brouillon · {title}",
+      "draft": "Modifier le brouillon",
+      "badge": "Brouillon"
+    },
+    "view": {
+      "slug": "Slug",
+      "created": "Créée le",
+      "edit": "Modifier",
+      "editMyDraft": "Modifier mon brouillon",
+      "details": "Informations",
+      "open": "Ouvrir",
+      "questions": "Questions",
+      "required": "Obligatoire",
+      "fieldTypes": {
+        "image": "image"
+      }
+    },
+    "review": {
+      "total": "{count} au total",
+      "reject": "Rejeter",
+      "approve": "Approuver",
+      "all": "Tous",
+      "status": {
+        "pending": "En attente",
+        "approved": "Approuvé",
+        "rejected": "Refusé"
+      },
+      "statusInline": {
+        "pending": "en attente",
+        "approved": "approuvé",
+        "rejected": "refusé"
+      }
+    }
+  },
+  "programs": {
+    "title": "Programmes",
+    "tabs": {
+      "overview": "Aperçu",
+      "loyalty": "Fidélité",
+      "referrals": "Parrainez et gagnez",
+      "birthday": "Récompenses d'anniversaire"
+    },
+    "saving": "Enregistrement",
+    "tiers": {
+      "bronze": "Bronze",
+      "silver": "Argent",
+      "gold": "Or",
+      "platinum": "Platine"
+    },
+    "tier": "Niveau",
+    "customer": "Client",
+    "members": "Membres",
+    "pointsRedeemed": "Points échangés",
+    "filter": "Filtrer",
+    "on": "Activé",
+    "off": "Désactivé",
+    "referrer": "Parrain",
+    "rewarded": "Récompensé",
+    "referralForm": {
+      "rewards": "Récompenses"
+    },
+    "loyaltyForm": {
+      "clear": "Effacer"
+    },
+    "birthday": {
+      "onFile": "Anniversaires enregistrés",
+      "next30Days": "30 prochains jours",
+      "campaigns": "Campagnes",
+      "comingUp": "À venir"
+    },
+    "loyalty": {
+      "updated": "Mis à jour",
+      "noun": "membres"
+    },
+    "overview": {
+      "pointsIssued": "Points attribués",
+      "activeMembers": "Membres actifs",
+      "redeemed": "Utilisés",
+      "balance": "Solde",
+      "membersCenter": "membres"
+    },
+    "referrals": {
+      "status": "Statut",
+      "joined": "Inscrit le",
+      "rejected": "Refusé",
+      "title": "Parrainages"
+    },
+    "status": {
+      "joined": "Inscrit le",
+      "rewarded": "Récompensé",
+      "rejected": "Refusé"
+    },
+    "insights": {
+      "unit": "événements",
+      "weekly": "Activité · hebdomadaire"
+    }
+  },
+  "business": {
+    "overviewTab": "Aperçu",
+    "actions": "Actions",
+    "openItem": "Ouvrir {name}",
+    "cancel": "Annuler",
+    "needsAttention": "À traiter",
+    "recentChanges": "Modifications récentes",
+    "col": {
+      "contact": "Contact",
+      "gst": "GST",
+      "status": "Statut",
+      "joined": "Inscrit le",
+      "email": "E-mail",
+      "phone": "Téléphone",
+      "customer": "Client",
+      "orders": "Commandes",
+      "sales": "Ventes",
+      "outstanding": "Impayé",
+      "rfq": "Demande de devis",
+      "rfqs": "Demandes de devis",
+      "items": "Articles",
+      "submitted": "Envoyée",
+      "converted": "Converti",
+      "quoted": "Montant des devis",
+      "won": "Gagné",
+      "waiting": "En attente"
+    },
+    "status": {
+      "pending": "En attente",
+      "approved": "Approuvé",
+      "rejected": "Refusé",
+      "reviewed": "Examiné",
+      "negotiating": "En négociation",
+      "offer_accepted": "Offre acceptée",
+      "converted": "Converti"
+    },
+    "customers": {
+      "allAccounts": "Tous les comptes",
+      "noun": "Comptes",
+      "view": "Voir le client",
+      "card": {
+        "pending": "en attente",
+        "approved": "approuvé",
+        "rejected": "refusé"
+      },
+      "overview": {
+        "accountsSummary": "{approved} approuvés, {rejected} rejetés"
+      },
+      "detail": {
+        "remove": "Supprimer",
+        "saving": "Enregistrement...",
+        "category": "Catégorie",
+        "discountPct": "Remise %",
+        "discountExample": "ex. 10",
+        "add": "Ajouter"
+      }
+    },
+    "rfqs": {
+      "title": "Demandes de devis professionnelles",
+      "allRfqs": "Toutes les demandes de devis",
+      "draftReplies": "Brouillons de réponses",
+      "noun": "Demandes de devis",
+      "total": "Total",
+      "kpi": {
+        "quoted": "Montant du devis",
+        "rejected": "Refusé"
+      },
+      "overview": {
+        "received": "Reçu",
+        "waiting": "En attente de réponse",
+        "status": {
+          "pending": "En attente",
+          "reviewed": "Examiné",
+          "negotiating": "En négociation",
+          "offer_accepted": "Offre acceptée",
+          "converted": "Converti",
+          "rejected": "Refusé"
+        }
+      },
+      "detail": {
+        "status": {
+          "pending": "En attente d'examen",
+          "reviewed": "Examiné",
+          "negotiating": "En négociation",
+          "offer_accepted": "Offre acceptée",
+          "rejected": "Refusé"
+        },
+        "actionFailed": "Échec de l'action",
+        "discardDraft": "Supprimer le brouillon",
+        "send": "Envoyer",
+        "convert": "Convertir",
+        "reject": "Rejeter",
+        "viewInvoice": "Voir la facture",
+        "viewQuotation": "Voir le devis",
+        "draft": "Brouillon",
+        "requestedValue": "Montant demandé",
+        "sku": "SKU : {sku}",
+        "mrp": "PVC",
+        "requested": "Demandé",
+        "from": "De",
+        "viewProfile": "Voir le profil client",
+        "customerNote": "Note client",
+        "paid": "Payée",
+        "partiallyPaid": "Partiellement payée",
+        "unpaid": "Non payée"
+      }
+    },
+    "abroad": {
+      "taxId": "Numéro d'identification fiscale",
+      "listPrice": "Prix catalogue"
+    }
+  },
+  "notes": {
+    "delete": "Supprimer",
+    "share": "Part",
+    "titlePlaceholder": "Titre (facultatif)",
+    "saving": "Enregistrement…",
+    "empty": "Aucune note pour le moment.",
+    "returnBadge": "retour",
+    "tags": {
+      "measurement": "mesures",
+      "custom-order": "commande personnalisée",
+      "complaint": "réclamation",
+      "follow-up": "suivi",
+      "delivery": "livraison",
+      "payment": "paiement",
+      "other": "autre"
+    },
+    "attachments": {
+      "photo": "Photo",
+      "close": "Fermer"
+    },
+    "tagDefs": {
+      "failed": "Échec",
+      "add": "Ajouter"
+    }
+  },
+  "crmBoard": {
+    "now": "Maintenant",
+    "hero": {
+      "buyers": "Acheteurs",
+      "per": {
+        "month": "Par mois"
+      },
+      "firstTime": "Nouveaux visiteurs",
+      "returning": "Récurrents",
+      "orders": "Commandes",
+      "signups": "Inscriptions"
+    },
+    "stage": {
+      "first": "Première commande",
+      "returning": "Récurrents",
+      "loyal": "Fidèles",
+      "lapsed": "Expirés"
+    },
+    "kpi": {
+      "customers": "Clients",
+      "repeatRate": "Taux de réachat",
+      "aov": "Commande moyenne"
+    },
+    "sections": {
+      "sources": "Leur provenance"
+    },
+    "attention": {
+      "title": "À traiter",
+      "overdue": "En retard",
+      "open": "Tâches ouvertes",
+      "less": "Afficher moins",
+      "kind": {
+        "unanswered_chat": "Chat",
+        "unanswered_message": "Message",
+        "address_change": "Adresse",
+        "return_request": "Retour"
+      }
+    },
+    "watch": {
+      "tab": {
+        "lapsed": "Expirés"
+      }
+    },
+    "growth": {
+      "previous": "Période précédente",
+      "repeatRate": "Taux de réachat"
+    },
+    "window": {
+      "today": "aujourd'hui"
+    },
+    "cohorts": {
+      "first": "Première commande",
+      "size": "Taille"
+    },
+    "rfm": {
+      "axis": "Commandes passées"
+    },
+    "top": {
+      "title": "Meilleurs clients",
+      "customer": "Client",
+      "spent": "Dépensé",
+      "lifetime": "Depuis le début",
+      "health": "Santé"
+    },
+    "health": {
+      "factor": {
+        "recency": "Récence",
+        "frequency": "Fréquence",
+        "monetary": "Dépenses",
+        "engagement": "Engagement"
+      }
+    },
+    "sources": {
+      "channels": "Canaux de vente",
+      "revenue": "chiffre d'affaires",
+      "channel": {
+        "online": "Boutique en ligne",
+        "business": "Professionnels",
+        "cash_sale": "Vente au comptant",
+        "pos": "Point de vente",
+        "marketplace": "Place de marché",
+        "app": "Application"
+      },
+      "method": {
+        "email": "E-mail",
+        "phone": "Téléphone",
+        "whatsapp": "WhatsApp"
+      }
+    },
+    "reach": {
+      "channel": {
+        "email": "E-mail",
+        "whatsapp": "WhatsApp",
+        "sms": "SMS"
+      }
+    },
+    "intent": {
+      "saved": "Enregistré pour plus tard"
+    },
+    "service": {
+      "title": "Service",
+      "rating": "Note moyenne"
+    },
+    "b2b": {
+      "title": "Clients professionnels",
+      "approvals": "En attente d'approbation",
+      "quotes": "Devis en cours"
+    }
+  }
+}

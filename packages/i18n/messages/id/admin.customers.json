@@ -1,0 +1,2263 @@
+{
+  "crm": {
+    "title": "CRM",
+    "common": {
+      "customers": "Pelanggan",
+      "na": "t/a"
+    },
+    "period": {
+      "7d": "7 hari",
+      "30d": "30 hari",
+      "this_month": "Bulan ini",
+      "last_month": "Bulan lalu",
+      "90d": "90 hari",
+      "fy": "Tahun fiskal ini",
+      "from": "Dari",
+      "to": "Kepada",
+      "toWord": "hingga",
+      "range": "{from} hingga {to}"
+    },
+    "page": {
+      "overdue": "Lewat jatuh tempo"
+    },
+    "overview": {
+      "series": {
+        "newBuyers": "Pembeli baru",
+        "returningBuyers": "Pembeli kembali"
+      },
+      "firstOrder": "Pesanan pertama",
+      "col": {
+        "customer": "Pelanggan",
+        "orders": "Pesanan",
+        "revenue": "Pendapatan",
+        "lifetime": "Sepanjang waktu",
+        "health": "Kesehatan"
+      },
+      "networkError": "Kesalahan jaringan",
+      "failedToLoad": "Gagal memuat",
+      "kpi": {
+        "newCustomers": "Pelanggan baru",
+        "aov": "Rata-rata nilai pesanan"
+      },
+      "needsAttention": "Perlu perhatian",
+      "health": "Kesehatan",
+      "activity": "Aktivitas"
+    },
+    "attention": {
+      "empty": "Saat ini tidak ada yang perlu diperhatikan."
+    },
+    "insights": {
+      "dateRange": "Rentang tanggal",
+      "allCustomers": "Semua pelanggan"
+    },
+    "range": {
+      "today": "Hari ini",
+      "month": "Bulan",
+      "year": "Tahun"
+    },
+    "segment": {
+      "vip": "VIP",
+      "loyal": "Setia",
+      "repeat": "Pelanggan Berulang",
+      "new": "Baru",
+      "at_risk": "Berisiko",
+      "dormant": "Tidak Aktif",
+      "b2b": "B2B",
+      "lead": "Waktu tunggu"
+    },
+    "segmentTile": {
+      "vip": "VIP",
+      "loyal": "Setia",
+      "b2b": "B2B",
+      "repeat": "Pelanggan Berulang",
+      "at_risk": "Berisiko",
+      "dormant": "Tidak Aktif",
+      "lead": "Waktu tunggu"
+    },
+    "audience": {
+      "atRisk": "Berisiko",
+      "dormant": "Tidak Aktif"
+    },
+    "growth": {
+      "size": "Ukuran",
+      "newCustomers": "Pelanggan baru",
+      "returningBuyers": "Pembeli kembali",
+      "repeatRate": "Tingkat pembelian ulang",
+      "churned": "Berhenti"
+    },
+    "economics": {
+      "aov": "Rata-rata nilai pesanan",
+      "lifetimeValue": "Nilai seumur hidup"
+    },
+    "healthFactors": {
+      "recency": "Kebaruan",
+      "frequency": "Frekuensi",
+      "engagement": "Interaksi"
+    },
+    "service": {
+      "chatsClosed": "Obrolan ditutup",
+      "reviews": "Ulasan",
+      "paidOrders": "Pesanan dibayar",
+      "today": "hari ini"
+    },
+    "reach": {
+      "email": "Email",
+      "campaigns": "Kampanye"
+    },
+    "intent": {
+      "savedForLater": "Disimpan untuk nanti"
+    },
+    "workload": {
+      "openTasks": "Tugas terbuka",
+      "overdue": "Lewat jatuh tempo"
+    },
+    "geography": {
+      "topStates": "Negara bagian teratas"
+    },
+    "mailer": {
+      "quick": {
+        "welcome": "Selamat datang",
+        "announcement": "Pengumuman"
+      },
+      "send": "Kirim",
+      "draftSaved": "Draf disimpan",
+      "close": "Tutup",
+      "compose": "Tulis",
+      "preview": "Pratinjau",
+      "message": "Pesan",
+      "none": "Tidak ada",
+      "coupon": "Kupon",
+      "product": "Produk",
+      "loading": "Memuat…",
+      "noProducts": "Tidak ada produk yang ditemukan.",
+      "noSubject": "(tanpa subjek)",
+      "saving": "Menyimpan…",
+      "saveDraft": "Simpan sebagai Draf",
+      "sending": "Mengirim…"
+    }
+  },
+  "tasks": {
+    "title": "Tugas",
+    "noun": "Tugas",
+    "nounLower": "tugas",
+    "tabs": {
+      "overview": "Ringkasan",
+      "tasks": "Tugas"
+    },
+    "overview": {
+      "byAssignee": "Berdasarkan penerima tugas"
+    },
+    "col": {
+      "assignee": "Penanggung jawab",
+      "open": "Buka",
+      "overdue": "Lewat jatuh tempo",
+      "done": "Selesai",
+      "avgTime": "Waktu rata-rata"
+    },
+    "kpi": {
+      "open": "Buka",
+      "overdue": "Lewat jatuh tempo",
+      "created": "Dibuat",
+      "completed": "Selesai",
+      "unassigned": "Belum ditetapkan"
+    },
+    "insights": {
+      "unit": "tugas",
+      "priority": "Prioritas",
+      "priorities": {
+        "urgent": "Mendesak",
+        "high": "Tinggi",
+        "medium": "Sedang",
+        "low": "Rendah"
+      },
+      "weekday": "Aktivitas per hari"
+    },
+    "segment": {
+      "orders": "pesanan"
+    },
+    "auto": "otomatis",
+    "unassigned": "Belum ditetapkan",
+    "unknown": "Tidak diketahui",
+    "bucket": {
+      "overdue": "Lewat jatuh tempo",
+      "today": "Hari ini",
+      "completed": "Selesai"
+    },
+    "due": {
+      "overdue": "Terlambat {n} hari",
+      "today": "Jatuh tempo hari ini",
+      "inDays": "Jatuh tempo dalam {n} hari"
+    },
+    "empty": {
+      "none": "Tidak ada tugas di sini. Semua sudah beres."
+    },
+    "clearSearch": "Hapus pencarian",
+    "markIncomplete": "Tandai belum selesai",
+    "markComplete": "Tandai selesai"
+  },
+  "customers": {
+    "title": "Pelanggan",
+    "unknown": "Tidak diketahui",
+    "status": {
+      "active": "Aktif",
+      "inactive": "Tidak aktif"
+    },
+    "biz": {
+      "business": "Bisnis",
+      "approved": "Disetujui",
+      "rejected": "Ditolak",
+      "pendingApproval": "Menunggu persetujuan",
+      "pending": "Menunggu"
+    },
+    "field": {
+      "name": "Nama",
+      "email": "Email",
+      "phone": "Telepon",
+      "joined": "Bergabung",
+      "orders": "Pesanan",
+      "health": "Kesehatan",
+      "status": "Status",
+      "lifetime": "Sepanjang waktu",
+      "type": "Jenis",
+      "tags": "Tag",
+      "totalOrders": "Total Pesanan"
+    },
+    "list": {
+      "emptyBody": "Coba kata kunci pencarian lain atau hapus filter.",
+      "viewProfile": "Lihat profil pelanggan",
+      "open": "Buka {name}",
+      "actions": "Tindakan"
+    },
+    "churn": {
+      "healthy": "sehat",
+      "unknown": "tidak diketahui"
+    },
+    "overview": {
+      "tab": "Ringkasan",
+      "repeatBuyers": "Pembeli berulang",
+      "revenue": "Pendapatan",
+      "needsAttention": "Perlu perhatian",
+      "topStates": "Negara bagian teratas",
+      "noPaidOrders": "Tidak ada pesanan lunas dalam periode ini."
+    },
+    "insights": {
+      "subject": "Pelanggan baru",
+      "unit": "baru",
+      "method": "Metode masuk"
+    },
+    "orderStatus": {
+      "pending": "Menunggu",
+      "confirmed": "Dikonfirmasi",
+      "processing": "Diproses",
+      "dispatched": "Dikirim",
+      "shipped": "Dikirim",
+      "out_for_delivery": "Dalam Pengantaran",
+      "delivered": "Terkirim",
+      "granted": "Akses diberikan",
+      "cancelled": "Dibatalkan",
+      "return_requested": "Pengembalian Barang Diajukan",
+      "return_approved": "Pengembalian Barang Disetujui",
+      "return_rejected": "Pengembalian Barang Ditolak",
+      "return_picked_up": "Telah Dijemput",
+      "refunded": "Dana dikembalikan"
+    },
+    "paymentStatus": {
+      "paid": "Lunas",
+      "pending": "Menunggu",
+      "failed": "Gagal",
+      "refunded": "Dana dikembalikan",
+      "cod": "COD"
+    },
+    "segment": {
+      "vip": "VIP",
+      "loyal": "Setia",
+      "oneTime": "Sekali bayar",
+      "new": "Baru",
+      "atRisk": "Berisiko",
+      "dormant": "Tidak Aktif",
+      "lead": "Waktu tunggu"
+    },
+    "detail": {
+      "businessDetails": "Detail bisnis",
+      "applied": "Diterapkan",
+      "view": "Lihat",
+      "orderNo": "No. Pesanan",
+      "date": "Tanggal",
+      "total": "Total",
+      "payment": "Pembayaran",
+      "percentOff": "Diskon {value}%",
+      "amountOff": "Diskon ₹{value}",
+      "used": "Bekas",
+      "memberSince": "Anggota sejak"
+    },
+    "actions": {
+      "failed": "Tindakan gagal",
+      "cancel": "Batal",
+      "deactivate": "Nonaktifkan"
+    },
+    "erase": {
+      "network": "Kesalahan jaringan",
+      "checking": "Memeriksa…"
+    },
+    "engagement": {
+      "close": "Tutup",
+      "supportChat": "Chat Dukungan"
+    },
+    "health": {
+      "updated": "Diperbarui {date}",
+      "recency": "Kebaruan",
+      "frequency": "Frekuensi",
+      "engagement": "Interaksi"
+    },
+    "referrals": {
+      "title": "Referensi",
+      "status": {
+        "joined": "Bergabung",
+        "rewarded": "Diberi hadiah",
+        "rejected": "Ditolak"
+      }
+    },
+    "mailer": {
+      "quick": {
+        "welcome": "Selamat datang"
+      },
+      "kind": {
+        "announcement": "Pengumuman"
+      },
+      "send": "Kirim",
+      "draftSaved": "Draf disimpan",
+      "compose": "Tulis",
+      "preview": "Pratinjau",
+      "storeLayout": "Header & footer toko",
+      "layoutOff": "Dikirim persis seperti yang ditulis, untuk templat yang memiliki desainnya sendiri.",
+      "previewText": "Teks pratinjau",
+      "previewTextPlaceholder": "Ditampilkan di samping subjek di kotak masuk",
+      "message": "Pesan",
+      "none": "Tidak ada",
+      "coupon": "Kupon",
+      "product": "Produk",
+      "noProducts": "Tidak ada produk yang ditemukan.",
+      "noSubject": "(tanpa subjek)",
+      "previewFrame": "Pratinjau email",
+      "saving": "Menyimpan…",
+      "saveDraft": "Simpan sebagai Draf",
+      "sending": "Mengirim…"
+    },
+    "ai": {
+      "refresh": "Muat ulang",
+      "generate": "Buat"
+    },
+    "conversations": {
+      "channel": {
+        "chat": "Obrolan",
+        "email": "Email",
+        "whatsapp": "WhatsApp",
+        "sms": "SMS",
+        "note": "Catatan",
+        "rfq": "RFQ"
+      },
+      "all": "Semua",
+      "in": "Masuk",
+      "out": "Habis",
+      "internal": "Internal",
+      "never": "tidak ada",
+      "openChats": "Obrolan terbuka",
+      "last30": "30 hari terakhir",
+      "showLess": "Tampilkan lebih sedikit",
+      "showMore": "Tampilkan lebih banyak",
+      "failedStatus": {
+        "failed": "gagal",
+        "rejected": "ditolak"
+      },
+      "loadFailed": "Tidak dapat memuat percakapan",
+      "noun": "pesan"
+    },
+    "timeline": {
+      "customer": "Pelanggan",
+      "admin": "Admin",
+      "filter": {
+        "all": "Semua",
+        "orders": "Pesanan",
+        "support": "Bantuan",
+        "account": "Akun",
+        "admin": "Admin",
+        "marketing": "Pemasaran"
+      },
+      "noun": "peristiwa"
+    },
+    "tasks": {
+      "title": "Tugas",
+      "delete": "Hapus",
+      "admin": "Admin",
+      "overdue": "Terlambat {n} hari",
+      "dueToday": "Jatuh tempo hari ini",
+      "dueIn": "Jatuh tempo dalam {n} hari",
+      "notesPlaceholder": "Catatan (opsional)",
+      "dueDate": "Tanggal jatuh tempo",
+      "low": "Rendah",
+      "medium": "Sedang",
+      "high": "Tinggi",
+      "urgent": "Mendesak",
+      "cancel": "Batal",
+      "markIncomplete": "Tandai belum selesai",
+      "markComplete": "Tandai selesai",
+      "auto": "otomatis",
+      "noun": "tugas"
+    },
+    "rel": {
+      "justNow": "baru saja",
+      "today": "Hari ini",
+      "yesterday": "Kemarin"
+    },
+    "loyalty": {
+      "orderPlain": "Pesanan",
+      "adjustment": "Penyesuaian",
+      "title": "Loyalitas",
+      "apply": "Terapkan"
+    },
+    "bulk": {
+      "deactivate": "Nonaktifkan",
+      "apply": "Terapkan"
+    },
+    "abroad": {
+      "amountOff": "Diskon {amount}"
+    }
+  },
+  "campaigns": {
+    "channel": {
+      "email": "Email"
+    },
+    "stats": {
+      "sent": "Terkirim",
+      "opened": "Dibuka",
+      "clicked": "Diklik",
+      "converted": "Dikonversi",
+      "revenue": "Pendapatan",
+      "waiting": "Menunggu",
+      "skipped": "Dilewati",
+      "failed": "Gagal"
+    },
+    "actions": {
+      "pause": "Jeda",
+      "activate": "Aktifkan",
+      "view": "Lihat",
+      "discard": "Buang",
+      "publish": "Publikasikan",
+      "edit": "Edit"
+    },
+    "status": {
+      "active": "Aktif",
+      "paused": "Dijeda"
+    },
+    "draftPending": "Draf tertunda",
+    "percentOff": "Diskon {percent}%",
+    "publishFailed": "Gagal menerbitkan",
+    "failed": "Gagal",
+    "list": {
+      "openRow": "Buka {name}",
+      "actions": "Tindakan",
+      "discardConfirm": "Buang semua perubahan yang belum disimpan untuk \"{name}\"? Tindakan ini tidak dapat dibatalkan.",
+      "statusFilter": {
+        "active": "aktif"
+      },
+      "allChannels": "Semua",
+      "emailCampaigns": "Kampanye email"
+    },
+    "nouns": {
+      "messages": "pesan",
+      "categories": "kategori"
+    },
+    "page": {
+      "title": "Kampanye",
+      "tabs": {
+        "overview": "Ringkasan",
+        "campaigns": "Kampanye",
+        "scenarios": "Skenario",
+        "drafts": "Draf"
+      }
+    },
+    "dispatch": {
+      "send": "Kirim",
+      "sending": "Mengirim…"
+    },
+    "overview": {
+      "series": {
+        "sends": "Pengiriman",
+        "clicked": "Klik",
+        "converted": "Konversi"
+      },
+      "kpi": {
+        "sends": "Pengiriman",
+        "openRate": "Tingkat pembukaan",
+        "conversions": "Konversi"
+      },
+      "byChannel": "Berdasarkan saluran",
+      "noSends": "Tidak ada pengiriman pada periode ini.",
+      "cols": {
+        "channel": "Saluran",
+        "sends": "Pengiriman",
+        "campaign": "Kampanye",
+        "push": "Kirim",
+        "open": "Buka",
+        "lastRun": "Proses terakhir"
+      },
+      "byCampaign": "Berdasarkan kampanye",
+      "noCampaignSends": "Tidak ada pengiriman kampanye pada periode ini.",
+      "neverRun": "Belum pernah"
+    },
+    "off": "Nonaktif",
+    "insights": {
+      "allChannels": "Semua kanal",
+      "conversionRate": "Tingkat konversi"
+    },
+    "view": {
+      "notFound": "Tidak ditemukan",
+      "editDraft": "Edit Draf",
+      "discount": "Diskon",
+      "lastRun": "Proses terakhir",
+      "performance": "Performa",
+      "changeLog": "Riwayat perubahan",
+      "changeLogHint": "Siapa mengubah apa, dan kapan"
+    },
+    "form": {
+      "emailPreview": "Pratinjau email",
+      "discountPercent": "Diskon %",
+      "preview": "Pratinjau",
+      "campaignName": "Nama kampanye",
+      "descriptionOptional": "Deskripsi (opsional)",
+      "saveDraft": "Simpan sebagai Draf",
+      "saving": "Menyimpan…"
+    },
+    "ops": {
+      "state": {
+        "converted": "Dikonversi",
+        "clicked": "Diklik",
+        "opened": "Dibuka",
+        "sent": "Terkirim",
+        "failed": "Gagal"
+      },
+      "networkError": "Kesalahan jaringan",
+      "refresh": "Muat ulang",
+      "suppressed": "Disembunyikan",
+      "reason": {
+        "optedOut": "Berhenti berlangganan",
+        "inactive": "Tidak aktif"
+      },
+      "customer": "Pelanggan",
+      "status": "Status",
+      "waLog": "Log WhatsApp",
+      "recipient": "Penerima",
+      "message": "Pesan"
+    },
+    "recipients": {
+      "unknown": "Pelanggan tidak dikenal"
+    },
+    "reorder": {
+      "loadFailed": "Tidak dapat memuat kategori",
+      "saveFailed": "Tidak dapat menyimpan interval pemesanan ulang",
+      "category": "Kategori",
+      "products": "Produk",
+      "saving": "Menyimpan"
+    },
+    "editor": {
+      "saveDraftFailed": "Gagal menyimpan draf",
+      "autoSaveFailed": "Penyimpanan otomatis gagal",
+      "draftSaved": "Draf disimpan",
+      "discardDraftTitle": "Buang draf?",
+      "someoneElse": "Orang lain sedang mengedit draf ini",
+      "draftDiscarded": "Draf dibuang",
+      "sendFailed": "Gagal mengirim",
+      "generationFailed": "Gagal membuat",
+      "variablesSection": "Kampanye",
+      "generating": "Membuat…",
+      "generate": "Buat",
+      "smsMessage": "Pesan SMS",
+      "waMessage": "Pesan WhatsApp",
+      "builtIn": "Bawaan",
+      "locked": "Dikunci",
+      "on": "Aktif",
+      "sending": "Mengirim…",
+      "publishing": "Memublikasikan…",
+      "updatePublish": "Perbarui & Terbitkan"
+    },
+    "new": {
+      "creating": "Membuat…"
+    },
+    "abroad": {
+      "amountOff": "Diskon {amount}"
+    }
+  },
+  "senders": {
+    "waNumber": "Nomor WhatsApp",
+    "replace": "Ganti",
+    "assign": "Tetapkan",
+    "remove": "Hapus",
+    "cancel": "Batal",
+    "provider": "Penyedia",
+    "account": "Akun",
+    "updated": "Diperbarui {date}",
+    "field": {
+      "region": "Wilayah"
+    },
+    "buy": {
+      "requestFailed": "Permintaan gagal",
+      "refreshStatus": "Perbarui status"
+    }
+  },
+  "templates": {
+    "curl": {
+      "show": "Tampilkan curl",
+      "bulk": "Massal",
+      "copy": "Salin curl"
+    },
+    "dialog": {
+      "close": "Tutup"
+    },
+    "phone": {
+      "yourStore": "Toko Anda",
+      "reply": "Balas"
+    },
+    "picker": {
+      "recommended": "Direkomendasikan",
+      "other": "Lainnya"
+    },
+    "linked": {
+      "makeCopy": "Buat salinan saya sendiri"
+    },
+    "reset": {
+      "empty": "kosong",
+      "cancel": "Batal"
+    },
+    "mode": {
+      "marketing": "Pemasaran",
+      "transactional": "Transaksional"
+    },
+    "scenario": {
+      "apply": "Terapkan",
+      "cancel": "Batal",
+      "back": "Kembali",
+      "label": "Skenario",
+      "undo": "Urungkan",
+      "dismiss": "Tutup"
+    },
+    "diff": {
+      "name": "Nama",
+      "subject": "Subjek",
+      "preview": "Pratinjau",
+      "current": "Saat Ini",
+      "proposed": "Diusulkan",
+      "empty": "kosong"
+    },
+    "editor": {
+      "waStatus": {
+        "pending": "menunggu",
+        "approved": "disetujui",
+        "rejected": "ditolak"
+      },
+      "sectionCampaign": "Kampanye",
+      "storeName": "Nama toko",
+      "name": "Nama",
+      "subject": "Subjek",
+      "previewText": "Teks pratinjau",
+      "layout": "Tata letak",
+      "message": "Pesan",
+      "videoTooBig": "Ukuran video harus kurang dari 50 MB",
+      "media": {
+        "none": "Tidak ada",
+        "image": "Gambar",
+        "document": "Dokumen"
+      },
+      "cardTitle": "Judul",
+      "languages": "Bahasa",
+      "saving": "Menyimpan…",
+      "preview": "Pratinjau",
+      "thisStore": "Toko ini",
+      "emailPreview": "Pratinjau email",
+      "saveDraft": "Simpan sebagai Draf",
+      "publish": "Publikasikan"
+    }
+  },
+  "waApp": {
+    "unknownContact": "Tidak diketahui",
+    "tryAgain": "Coba lagi",
+    "cancel": "Batal",
+    "done": "Selesai",
+    "loading": "Memuat…",
+    "quality": {
+      "unknown": "tidak diketahui"
+    },
+    "numberStatus": {
+      "connected": "terhubung",
+      "pending": "menunggu",
+      "unknown": "tidak diketahui"
+    },
+    "list": {
+      "filter": {
+        "all": "Semua",
+        "unread": "Belum dibaca",
+        "mine": "Milik saya",
+        "unassigned": "Belum ditetapkan",
+        "archived": "Diarsipkan"
+      },
+      "noMessages": "Belum ada pesan",
+      "me": "Saya",
+      "assignedTo": "Ditugaskan kepada {name}",
+      "pinned": "Disematkan",
+      "archive": "Arsipkan",
+      "assign": "Tetapkan",
+      "clearSearch": "Hapus pencarian",
+      "newChat": "Obrolan baru"
+    },
+    "labels": {
+      "title": "Label"
+    },
+    "sendButton": {
+      "again": "Kirim ulang",
+      "confirm": "Kirim"
+    },
+    "orderChat": {
+      "description": "Pesanan #{number}",
+      "cancel": "Batal",
+      "send": "Kirim",
+      "sending": "Mengirim…",
+      "to": "Kepada",
+      "from": "Dari",
+      "chat": "Obrolan",
+      "message": "Pesan"
+    },
+    "link": {
+      "steps": {
+        "number": {
+          "title": "Pilih nomor Anda"
+        },
+        "approve": {
+          "title": "Setujui di jendela Meta"
+        },
+        "chat": {
+          "title": "Mulai mengobrol"
+        }
+      }
+    },
+    "save": "Simpan",
+    "saving": "Menyimpan…",
+    "couldNotSave": "Tidak dapat menyimpan",
+    "somethingWrong": "Terjadi kesalahan",
+    "keepIt": "Pertahankan",
+    "settings": {
+      "title": "Pengaturan",
+      "number": "Nomor",
+      "status": "Status",
+      "mode": "Mode",
+      "sync": {
+        "imported": "Diimpor"
+      },
+      "disconnect": "Putuskan sambungan",
+      "templates": "Templat pesan",
+      "submitting": "Mengirim…",
+      "ai": {
+        "title": "Asisten AI",
+        "days": "Hari",
+        "from": "Dari",
+        "to": "hingga"
+      }
+    },
+    "quick": {
+      "title": "Balasan cepat",
+      "deleteFailed": "Tidak dapat menghapus"
+    },
+    "vertical": {
+      "AUTO": "Otomotif",
+      "EDU": "Pendidikan",
+      "OTHER": "Lainnya"
+    },
+    "nameStatus": {
+      "approved": "disetujui",
+      "none": "tidak ada"
+    },
+    "profile": {
+      "address": "Alamat",
+      "email": "Email",
+      "category": "Kategori",
+      "notSet": "Belum diatur",
+      "sending": "Mengirim…",
+      "request": "Permintaan"
+    },
+    "catalog": {
+      "title": "Katalog"
+    },
+    "working": "Memproses…",
+    "reminder": {
+      "custom": "Kustom…",
+      "clear": "Hapus",
+      "notePlaceholder": "Catatan (opsional)"
+    },
+    "info": {
+      "labels": "Label",
+      "translation": "Terjemahan"
+    },
+    "media": {
+      "tab": {
+        "media": "Media",
+        "docs": "Dokumentasi",
+        "links": "Tautan"
+      },
+      "view": "Lihat {name}"
+    },
+    "quote": {
+      "matched": "Cocok",
+      "chosen": "Dipilih",
+      "chooseOne": "Pilih salah satu",
+      "notFound": "Tidak ditemukan",
+      "change": "Ubah",
+      "qty": "Jml",
+      "qtyUnit": "Jml ({unit})",
+      "add": "Tambah produk",
+      "notes": "Catatan",
+      "create": "Buat penawaran"
+    },
+    "orders": {
+      "error": {
+        "failed": "Terjadi kesalahan"
+      },
+      "status": {
+        "pending": "menunggu",
+        "confirmed": "dikonfirmasi",
+        "processing": "diproses",
+        "shipped": "dikirim",
+        "delivered": "terkirim",
+        "granted": "disetujui",
+        "cancelled": "dibatalkan",
+        "returned": "dikembalikan"
+      },
+      "payment": {
+        "pending": "menunggu",
+        "unpaid": "belum dibayar",
+        "paid": "lunas",
+        "failed": "gagal",
+        "refunded": "dana dikembalikan"
+      },
+      "returnType": {
+        "refund": "pengembalian dana",
+        "replacement": "penggantian"
+      },
+      "item": "Barang",
+      "order": "Pesanan",
+      "pickOrder": "Pilih pesanan",
+      "action": {
+        "refund": "Pengembalian dana",
+        "return": "Permintaan pengembalian barang",
+        "ship": "Buat pengiriman"
+      },
+      "cancel": {
+        "done": "Pesanan dibatalkan"
+      },
+      "review": {
+        "rejected": "Pembatalan ditolak"
+      },
+      "reject": "Tolak",
+      "unavailable": {
+        "asked": "Pelanggan telah ditanya"
+      },
+      "returns": {
+        "approve": "Setujui pengembalian barang",
+        "approved": "Pengembalian barang disetujui",
+        "rejected": "Pengembalian barang ditolak",
+        "markReceived": "Tandai diterima"
+      },
+      "ship": {
+        "created": "Pengiriman dibuat"
+      },
+      "charge": {
+        "amount": "Jumlah (₹)"
+      },
+      "track": {
+        "expected": "Perkiraan {date}",
+        "check": "Periksa sekarang"
+      },
+      "tell": {
+        "skip": "Lewati"
+      }
+    },
+    "sell": {
+      "mode": {
+        "cash": "Penjualan tunai"
+      },
+      "title": {
+        "cash": "Penjualan tunai"
+      },
+      "searchLabel": "Cari produk",
+      "searching": "Mencari…",
+      "remove": "Hapus {name}",
+      "linkSentToast": "Tautan pembayaran terkirim",
+      "edit": "Edit"
+    },
+    "record": {
+      "health": "Kesehatan",
+      "refresh": "Muat ulang",
+      "tags": "Tag",
+      "add": "Tambah",
+      "openTasks": "Tugas terbuka",
+      "newTask": "Tugas baru",
+      "notes": "Catatan",
+      "addNote": "Tambahkan catatan",
+      "saveNote": "Simpan catatan",
+      "noteSaved": "Catatan disimpan",
+      "channel": {
+        "email": "email"
+      }
+    },
+    "rewards": {
+      "discountType": "Jenis diskon",
+      "valid": "Berlaku",
+      "days": "hari"
+    },
+    "dues": {
+      "overdue": "Lewat jatuh tempo"
+    }
+  },
+  "waThread": {
+    "thread": {
+      "copied": "Disalin",
+      "customer": "Pelanggan",
+      "messages": "Pesan",
+      "loading": "Memuat…",
+      "empty": "Belum ada pesan.",
+      "copy": "Salin",
+      "reopen": "Buka kembali"
+    },
+    "composer": {
+      "uploadFailed": "Gagal mengunggah",
+      "noteSaved": "Catatan disimpan",
+      "reply": "Balas",
+      "note": "Catatan",
+      "message": "Pesan",
+      "remove": "Hapus {name}",
+      "document": "Dokumen",
+      "location": "Lokasi",
+      "contact": "Kontak",
+      "quickReplies": "Balasan cepat",
+      "products": "Produk",
+      "documents": "Documents",
+      "saveNote": "Simpan catatan",
+      "keepEditing": "Lanjutkan mengedit"
+    },
+    "bubble": {
+      "reply": "Balas",
+      "copy": "Salin",
+      "select": "Pilih",
+      "customer": "Pelanggan",
+      "you": "Anda",
+      "message": "Pesan",
+      "kind": {
+        "image": "gambar",
+        "video": "video",
+        "audio": "audio",
+        "pdf": "pdf",
+        "other": "lainnya"
+      },
+      "translate": "Terjemahkan",
+      "notSent": "Tidak terkirim",
+      "retry": "Coba lagi"
+    },
+    "media": {
+      "close": "Tutup",
+      "hide": "Sembunyikan",
+      "preview": "Pratinjau",
+      "openNamed": "Buka {name}"
+    },
+    "ai": {
+      "paymentStatus": {
+        "failed": "Pembayaran gagal",
+        "cancelled": "Pembayaran dibatalkan"
+      },
+      "region": "Asisten AI",
+      "reading": "Membaca…",
+      "tryAgain": "Coba lagi",
+      "send": "Kirim",
+      "dismiss": "Tutup",
+      "intent": {
+        "order_status": "Status pesanan",
+        "greeting": "Salam pembuka",
+        "other": "Lainnya"
+      }
+    },
+    "docs": {
+      "status": {
+        "pending": "menunggu",
+        "confirmed": "dikonfirmasi",
+        "processing": "diproses",
+        "shipped": "dikirim",
+        "delivered": "terkirim",
+        "granted": "disetujui",
+        "cancelled": "dibatalkan",
+        "returned": "dikembalikan",
+        "draft": "draf",
+        "sent": "terkirim",
+        "rejected": "ditolak",
+        "converted": "dikonversi"
+      },
+      "extra": {
+        "packing_slip": "Slip pengemasan",
+        "purchase_order": "Pesanan pembelian"
+      },
+      "send": "Kirim",
+      "sent": "Terkirim",
+      "region": "Documents",
+      "loading": "Memuat…",
+      "quotations": "Penawaran harga",
+      "quotation": "Penawaran harga {number}",
+      "invoices": "Faktur",
+      "invoice": "Faktur {number}",
+      "orders": "Pesanan",
+      "payment": "Pembayaran"
+    },
+    "picker": {
+      "searchProducts": "Cari produk",
+      "outOfStock": "Stok habis",
+      "region": "Produk",
+      "tabs": "Kirim",
+      "products": "Produk",
+      "links": "Tautan",
+      "remove": "Hapus {name}",
+      "suggested": "Disarankan",
+      "results": "Hasil",
+      "resultsList": "Hasil pencarian",
+      "send": "Kirim"
+    },
+    "stock": {
+      "outOfStock": "Stok habis"
+    },
+    "links": {
+      "offer": "Penawaran"
+    },
+    "interactive": {
+      "sent": "Terkirim",
+      "kind": "Jenis",
+      "list": "Daftar",
+      "message": "Pesan",
+      "description": "Deskripsi (opsional)",
+      "footer": "Footer",
+      "send": "Kirim"
+    },
+    "share": {
+      "address": "Alamat",
+      "addressPlaceholder": "Alamat (opsional)",
+      "name": "Nama"
+    },
+    "quick": {
+      "title": "Balasan cepat",
+      "loading": "Memuat…",
+      "adding": "Menambahkan…"
+    },
+    "cart": {
+      "label": "Keranjang",
+      "total": "Total",
+      "note": "Catatan: {note}",
+      "confirm": "Konfirmasi pesanan",
+      "cancel": "Batal"
+    },
+    "productRef": {
+      "storefront": "Etalase toko"
+    },
+    "search": {
+      "close": "Tutup pencarian",
+      "results": "Hasil pencarian"
+    },
+    "timer": {
+      "cancelTitle": "Batal",
+      "noEnd": "Tanpa batas akhir"
+    },
+    "emoji": {
+      "category": {
+        "gestures": "Orang"
+      }
+    }
+  },
+  "agent": {
+    "title": "Asisten Admin",
+    "tabs": {
+      "chat": "Obrolan",
+      "overview": "Ringkasan"
+    },
+    "newChat": "Obrolan baru",
+    "empty": {
+      "title": "Ada yang bisa saya bantu?"
+    },
+    "askAnything": "Tanyakan apa saja tentang toko",
+    "group": {
+      "tasks": "Tugas"
+    },
+    "time": {
+      "justNow": "baru saja"
+    },
+    "logs": {
+      "refresh": "Muat ulang",
+      "admin": "Admin"
+    },
+    "proposed": {
+      "filter": {
+        "proposed": "Diusulkan",
+        "approved": "Disetujui",
+        "rejected": "Ditolak",
+        "all": "Semua"
+      },
+      "status": {
+        "proposed": "diusulkan",
+        "approved": "disetujui",
+        "rejected": "ditolak"
+      },
+      "empty": {
+        "proposed": "Tidak ada apa pun di antrean yang diusulkan.",
+        "approved": "Tidak ada apa pun di antrean yang disetujui.",
+        "rejected": "Tidak ada apa pun di antrean yang ditolak.",
+        "all": "Tidak ada apa pun di antrean semua."
+      },
+      "actionFailed": "Tindakan gagal",
+      "rejectedToast": "Ditolak",
+      "cancel": "Batal",
+      "reject": "Tolak"
+    },
+    "overview": {
+      "kpi": {
+        "conversations": "Percakapan",
+        "pending": "Menunggu persetujuan"
+      },
+      "calls": "Panggilan",
+      "errors": "Kesalahan"
+    },
+    "insights": {
+      "unit": "peristiwa",
+      "byWeekday": "Aktivitas per hari"
+    },
+    "tool": {
+      "search_products": {
+        "label": "Cari produk"
+      },
+      "get_featured_products": {
+        "label": "Produk unggulan"
+      },
+      "get_recent_orders": {
+        "label": "Pesanan terbaru"
+      },
+      "propose_create_quotation": {
+        "label": "Buat penawaran"
+      },
+      "propose_create_coupon": {
+        "label": "Buat kupon"
+      },
+      "list_open_tasks": {
+        "label": "Tugas terbuka"
+      },
+      "list_recent_transactions": {
+        "label": "Transaksi terbaru"
+      },
+      "propose_export_gstr1": {
+        "label": "Ekspor GSTR-1"
+      }
+    }
+  },
+  "ai": {
+    "close": "Tutup",
+    "generate": "Buat",
+    "generating": "Membuat…",
+    "regenerate": "Buat Ulang",
+    "useThis": "Gunakan ini",
+    "quality": {
+      "standard": "Standar",
+      "premium": "Premium"
+    },
+    "copy": {
+      "write": "Tulis dengan AI",
+      "cancel": "Batal"
+    },
+    "image": {
+      "trigger": "Gambar AI",
+      "failed": "Pembuatan gambar gagal",
+      "size": "Ukuran",
+      "variants": "Varian"
+    },
+    "video": {
+      "trigger": "Video AI",
+      "uploadFailed": "Gagal mengunggah",
+      "startFailed": "Gagal memulai video",
+      "upload": "Unggah",
+      "starting": "Memulai…"
+    },
+    "presets": {
+      "reset": "Atur ulang"
+    },
+    "scenario": {
+      "store_logo": "Logo Toko"
+    }
+  },
+  "composer": {
+    "cancel": "Batal",
+    "toolbar": {
+      "history": "Riwayat",
+      "blocks": "Blok"
+    },
+    "font": {
+      "size": "Ukuran"
+    },
+    "tool": {
+      "undo": "Urungkan",
+      "quote": "Penawaran",
+      "link": "Tautan"
+    },
+    "colour": {
+      "custom": "Kustom",
+      "customAria": "Warna kustom",
+      "reset": "Atur ulang"
+    },
+    "button": {
+      "link": "Tautan"
+    },
+    "link": {
+      "text": "Teks",
+      "update": "Perbarui",
+      "apply": "Terapkan"
+    },
+    "section": {
+      "customer": "Pelanggan",
+      "store": "Toko",
+      "date": "Tanggal",
+      "order": "Pesanan",
+      "custom": "Kustom",
+      "other": "Lainnya",
+      "campaign": "Kampanye",
+      "message": "Pesan"
+    },
+    "palette": {
+      "heading": "Judul",
+      "text": "Teks",
+      "image": "Gambar",
+      "product_card": "Kartu produk",
+      "products": "Pilih produk",
+      "coupon": "Kupon"
+    },
+    "products": {
+      "search": "Cari produk berdasarkan nama atau SKU",
+      "added": "Ditambahkan",
+      "add": "Tambah"
+    },
+    "block": {
+      "drag": "Seret untuk mengubah urutan",
+      "left": "Kiri",
+      "altPlaceholder": "Teks alternatif",
+      "small": "Kecil",
+      "medium": "Sedang",
+      "large": "Besar"
+    },
+    "phone": {
+      "preview": "Pratinjau email"
+    },
+    "vars": {
+      "store": {
+        "customer_first_name": {
+          "label": "Nama depan",
+          "description": "Nama depan penerima (jika tidak ada, menggunakan 'Pelanggan')"
+        },
+        "customer_last_name": {
+          "label": "Nama belakang",
+          "description": "Nama belakang penerima (kosong jika tidak tercatat)"
+        },
+        "customer_name": {
+          "label": "Nama lengkap",
+          "description": "Nama lengkap penerima (depan + belakang)"
+        },
+        "customer_email": {
+          "label": "Email",
+          "description": "Alamat email penerima"
+        },
+        "store_name": {
+          "label": "Nama toko",
+          "description": "Nama toko / bisnis yang dikonfigurasi"
+        },
+        "store_email": {
+          "label": "Email toko",
+          "description": "Email kontak toko yang dikonfigurasi"
+        },
+        "store_phone": {
+          "label": "Telepon toko",
+          "description": "Telepon kontak toko yang dikonfigurasi"
+        },
+        "store_web": {
+          "label": "URL toko",
+          "description": "URL situs untuk pelanggan"
+        },
+        "current_year": {
+          "label": "Tahun",
+          "description": "Tahun saat ini (4 digit)"
+        },
+        "date": {
+          "label": "Hari ini",
+          "description": "Hari ini dalam format DD Mon YYYY"
+        },
+        "order_number": {
+          "label": "Nomor pesanan",
+          "description": "Nomor pesanan (hanya di email pesanan; kosong di tempat lain)"
+        }
+      },
+      "campaign": {
+        "firstName": {
+          "label": "Nama depan"
+        },
+        "productCard": {
+          "label": "Kartu produk"
+        },
+        "orderNumber": {
+          "label": "Nomor pesanan"
+        },
+        "total": {
+          "label": "Total"
+        },
+        "couponCode": {
+          "label": "Kode kupon"
+        },
+        "discountPercent": {
+          "label": "Diskon %"
+        },
+        "productName": {
+          "label": "Nama produk"
+        },
+        "newPrice": {
+          "description": "Harga saat ini"
+        }
+      },
+      "message": {
+        "firstName": {
+          "label": "Nama depan"
+        },
+        "couponCode": {
+          "label": "Kode kupon"
+        },
+        "discountLabel": {
+          "label": "Diskon"
+        },
+        "discountPercent": {
+          "label": "Diskon %"
+        }
+      }
+    }
+  },
+  "support": {
+    "title": "Bantuan",
+    "noMessages": "Belum ada pesan",
+    "filter": {
+      "needs_human": "Perlu ditangani petugas",
+      "mine": "Milik saya",
+      "ai": "Asisten",
+      "open": "Semua yang terbuka",
+      "closed": "Tutup"
+    },
+    "channel": {
+      "all": "Semua kanal",
+      "web": "Situs web",
+      "app": "Aplikasi",
+      "whatsapp": "WhatsApp",
+      "email": "Email"
+    },
+    "sender": {
+      "you": "Anda",
+      "agent": "Agen",
+      "assistant": "Asisten"
+    },
+    "inbox": {
+      "clearSearch": "Hapus pencarian"
+    },
+    "conversation": {
+      "quickReplies": "Balasan cepat",
+      "quickCategory": {
+        "greeting": "Salam pembuka",
+        "order": "Pesanan",
+        "payment": "Pembayaran",
+        "closing": "Salam penutup"
+      },
+      "reply": "Balas",
+      "note": "Catatan",
+      "attachFromDrive": "Lampirkan dari Drive",
+      "assistantAuto": "Asisten · otomatis",
+      "youHandling": "Anda yang menangani",
+      "takeOver": "Ambil alih",
+      "close": "Tutup obrolan",
+      "handedOverReason": "Dialihkan oleh asisten: {reason}"
+    },
+    "info": {
+      "title": "Info pelanggan"
+    },
+    "assign": {
+      "unassigned": "Belum ditetapkan",
+      "me": "Saya",
+      "loading": "Memuat…"
+    },
+    "templates": {
+      "search": "Cari templat",
+      "loadingShort": "Memuat…",
+      "send": "Kirim templat"
+    },
+    "wa": {
+      "windowUntil": "Waktu balasan terbuka hingga {time}"
+    },
+    "errors": {
+      "generic": "Terjadi kesalahan"
+    },
+    "stock": {
+      "out": "Stok habis",
+      "low": "Stok menipis",
+      "in": "Tersedia"
+    },
+    "ops": {
+      "customer": "Pelanggan",
+      "ai": "AI",
+      "orders": "Pesanan",
+      "quotations": "Penawaran harga",
+      "payments": "Pembayaran",
+      "actions": "Tindakan",
+      "notes": "Catatan",
+      "name": "Nama",
+      "phone": "Telepon",
+      "email": "Email",
+      "business": "Bisnis",
+      "namePlaceholder": "Nama",
+      "paymentLinkSent": "Tautan pembayaran terkirim",
+      "sendInvoice": "Kirim faktur",
+      "paymentLink": "Tautan pembayaran",
+      "upiQr": "QR UPI",
+      "orderStatus": "Status pesanan",
+      "paid": "lunas",
+      "accepted": "Diterima",
+      "declined": "Ditolak",
+      "convert": "Konversi",
+      "open": "Buka",
+      "send": "Kirim",
+      "cancel": "Batal",
+      "tryAgain": "Coba lagi",
+      "summary": "Ringkasan",
+      "payment": "Pembayaran",
+      "newQuotation": "Penawaran harga baru",
+      "openQuotation": "Buka penawaran {number}",
+      "team": "Tim"
+    },
+    "insight": {
+      "openProduct": "Buka {name}",
+      "card": "Kartu",
+      "reading": "Membaca…",
+      "dismiss": "Tutup",
+      "convertToOrder": "Ubah menjadi pesanan",
+      "openOrder": "Buka pesanan"
+    },
+    "intent": {
+      "order_status": "Status pesanan",
+      "greeting": "Salam pembuka",
+      "other": "Lainnya"
+    },
+    "value": {
+      "pending": "menunggu",
+      "confirmed": "dikonfirmasi",
+      "processing": "diproses",
+      "shipped": "dikirim",
+      "out_for_delivery": "dalam pengantaran",
+      "delivered": "terkirim",
+      "cancel_requested": "pembatalan diajukan",
+      "cancelled": "dibatalkan",
+      "cancel_rejected": "pembatalan ditolak",
+      "returned": "dikembalikan",
+      "refunded": "dana dikembalikan",
+      "granted": "disetujui",
+      "draft": "draf",
+      "final": "final",
+      "sent": "terkirim",
+      "rejected": "ditolak",
+      "converted": "dikonversi",
+      "completed": "selesai",
+      "failed": "gagal",
+      "paid": "lunas",
+      "partial": "sebagian",
+      "unpaid": "belum dibayar",
+      "captured": "diterima",
+      "pending_approval": "menunggu persetujuan",
+      "upi": "upi",
+      "card": "kartu",
+      "cash": "tunai"
+    }
+  },
+  "replies": {
+    "done": "Selesai",
+    "running": "Sedang berjalan",
+    "notApplied": "Tidak dapat diterapkan",
+    "somethingWrong": "Terjadi kesalahan",
+    "markedHandled": "Ditandai sebagai sudah ditangani",
+    "title": "Balasan pelanggan",
+    "team": "Tim",
+    "assistant": "Asisten",
+    "customer": "Pelanggan",
+    "reject": "Tolak",
+    "markHandled": "Tandai selesai",
+    "approve": "Setujui"
+  },
+  "channels": {
+    "col": {
+      "when": "Waktu",
+      "change": "Ubah",
+      "result": "Hasil",
+      "started": "Dimulai",
+      "status": "Status",
+      "rows": "Baris",
+      "errors": "Kesalahan"
+    },
+    "alerts": {
+      "title": "Peringatan",
+      "saveFailed": "Tidak dapat menyimpan",
+      "reset": "Atur ulang",
+      "save": "Simpan"
+    },
+    "history": {
+      "title": "Riwayat perubahan"
+    },
+    "runs": {
+      "title": "Eksekusi tugas"
+    },
+    "status": {
+      "rejected": "ditolak",
+      "failed": "gagal",
+      "partial": "sebagian",
+      "running": "berjalan"
+    },
+    "preview": {
+      "failed": "Pratinjau gagal",
+      "requestFailed": "Permintaan gagal",
+      "close": "Tutup",
+      "cancel": "Batal",
+      "apply": "Terapkan",
+      "working": "Memproses...",
+      "before": "Sebelum",
+      "after": "Sesudah"
+    },
+    "brands": {
+      "status": {
+        "approved": "Disetujui",
+        "pending": "Menunggu",
+        "not_approved": "Tidak disetujui"
+      },
+      "loadFailed": "Tidak dapat memuat merek",
+      "saveFailed": "Tidak dapat menyimpan",
+      "col": {
+        "brand": "Merek",
+        "products": "Produk",
+        "status": "Status",
+        "set": "Atur"
+      },
+      "checking": "Memeriksa…"
+    },
+    "conversions": {
+      "title": "Konversi",
+      "categories": "Kategori",
+      "default": "Default",
+      "save": "Simpan",
+      "saving": "Menyimpan…",
+      "cancel": "Batal",
+      "field": {
+        "images": "Gambar",
+        "gtin": "Barcode (GTIN)"
+      },
+      "kind": {
+        "general": "Umum"
+      },
+      "place": {
+        "basics": "Dasar",
+        "pricing": "Harga",
+        "media": "Media",
+        "details": "Detail",
+        "variants": "Varian",
+        "subvariants": "Subvarian",
+        "channels": "Saluran",
+        "brand": "Merek",
+        "category": "Kategori"
+      },
+      "preview": {
+        "fix": "Perbaiki"
+      },
+      "readiness": {
+        "checking": "Memeriksa…",
+        "ready": "Siap",
+        "excluded": "Tidak terdaftar",
+        "col": {
+          "products": "Produk"
+        }
+      }
+    },
+    "fieldMap": {
+      "rail": {
+        "label": "Kategori",
+        "sheet": "Sheet",
+        "categoryName": "Nama kategori"
+      },
+      "scope": "Berlaku untuk",
+      "clearSample": "Hapus",
+      "showNeeded": "Wajib",
+      "showAll": "Semua",
+      "unmapped": "Belum terpetakan",
+      "required": "Wajib",
+      "origin": {
+        "store": "Milik Anda",
+        "default": "Default",
+        "template": "Template",
+        "none": "Belum ada"
+      },
+      "moveFirst": "Pindahkan ke atas",
+      "noSources": "Belum ada",
+      "cancel": "Batal",
+      "save": "Simpan"
+    },
+    "push": {
+      "col": {
+        "sku": "SKU",
+        "product": "Produk",
+        "brand": "Merek",
+        "result": "Hasil"
+      },
+      "unknown": "Tidak diketahui",
+      "brands": "Merek",
+      "categories": "Kategori",
+      "checking": "Memeriksa…",
+      "dryRun": "Uji coba",
+      "clear": "Hapus",
+      "noun": "produk"
+    }
+  },
+  "scenarios": {
+    "crumb": "Skenario",
+    "active": "Aktif",
+    "paused": "Dijeda",
+    "loading": {
+      "page": "Memuat"
+    },
+    "stat": {
+      "sent": "Terkirim",
+      "opened": "Dibuka",
+      "clicked": "Diklik",
+      "converted": "Dikonversi"
+    },
+    "steps": {
+      "dryRun": "Uji coba",
+      "save": "Simpan"
+    },
+    "list": {
+      "custom": "Kustom",
+      "builtIn": "Bawaan",
+      "pause": "Jeda",
+      "activate": "Aktifkan",
+      "newCampaign": "Kampanye baru",
+      "configure": "Konfigurasi",
+      "lastRun": "Proses terakhir",
+      "never": "Belum pernah",
+      "failed": "Gagal",
+      "delete": "Hapus",
+      "open": "Buka {name}",
+      "actions": "Tindakan"
+    },
+    "detail": {
+      "notFoundToast": "Skenario tidak ditemukan",
+      "saveFailed": "Gagal menyimpan",
+      "percentOff": "Diskon {percent}%",
+      "saving": "Menyimpan…",
+      "reset": "Kembalikan ke default"
+    },
+    "builder": {
+      "removeItem": "Hapus {name}",
+      "productPicks": {
+        "featured": "Produk unggulan",
+        "trending": "Paling banyak dilihat"
+      },
+      "section": {
+        "orders": "Pesanan",
+        "engagement": "Interaksi"
+      },
+      "field": {
+        "signed_up": "Terdaftar",
+        "last_login": "Login terakhir",
+        "birthday": "Ulang tahun",
+        "location": "Lokasi",
+        "customer_type": "Jenis pelanggan",
+        "phone_verified": "Telepon",
+        "avg_order_value": "Rata-rata nilai pesanan",
+        "first_order": "Pesanan pertama",
+        "delivered": "Pengantaran",
+        "order_status": "Status pesanan",
+        "payment_status": "Status pembayaran",
+        "cart": "Keranjang",
+        "wishlist": "Daftar Keinginan",
+        "health_score": "Skor kesehatan",
+        "churn_risk": "Risiko berhenti berlangganan"
+      },
+      "value": {
+        "email": "Email",
+        "customer": "Pelanggan",
+        "business": "Bisnis",
+        "retail": "Eceran",
+        "wholesale": "Grosir",
+        "high": "Tinggi",
+        "pending": "Menunggu",
+        "confirmed": "Dikonfirmasi",
+        "processing": "Diproses",
+        "shipped": "Dikirim",
+        "out_for_delivery": "Dalam pengantaran",
+        "delivered": "Terkirim",
+        "cancelled": "Dibatalkan",
+        "return_requested": "Pengembalian barang diajukan",
+        "return_approved": "Pengembalian barang disetujui",
+        "return_received": "Pengembalian barang diterima",
+        "returned": "Dikembalikan",
+        "paid": "Lunas",
+        "unpaid": "Belum dibayar",
+        "cod_pending": "COD tertunda",
+        "cod_collected": "COD diterima",
+        "refunded": "Dana dikembalikan",
+        "online": "Online",
+        "offline": "Offline",
+        "cash_sale": "Penjualan tunai"
+      },
+      "dateOp": {
+        "never": "Belum pernah"
+      },
+      "unit": {
+        "days": "Hari",
+        "hours": "Jam operasional"
+      },
+      "unitLabel": "Satuan",
+      "valueLabel": "Nilai",
+      "min": "Dari",
+      "max": "Kepada",
+      "number": "Nomor",
+      "when": "Waktu",
+      "from": "Dari",
+      "to": "Kepada",
+      "verified": "Terverifikasi",
+      "notVerified": "Belum diverifikasi",
+      "city": "Kota",
+      "days": "Hari",
+      "month": "Bulan",
+      "pick": {
+        "products": "Produk",
+        "categories": "Kategori",
+        "brands": "Merek"
+      },
+      "action": "Tindakan",
+      "emailAction": {
+        "received": "Diterima",
+        "opened": "Dibuka",
+        "clicked": "Diklik",
+        "converted": "Dikonversi"
+      },
+      "channel": "Saluran",
+      "channelAny": "Semua saluran",
+      "channelEmail": "Email",
+      "channelWhatsapp": "WhatsApp",
+      "healthMetric": {
+        "recency_score": "Kebaruan",
+        "frequency_score": "Frekuensi",
+        "engagement_score": "Interaksi"
+      }
+    },
+    "new": {
+      "descriptionLabel": "Deskripsi (opsional)",
+      "back": "Kembali",
+      "regenerating": "Membuat ulang…",
+      "saveAsDraft": "Simpan sebagai Draf",
+      "generating": "Membuat…",
+      "saving": "Menyimpan…",
+      "draftSaved": "Draf disimpan",
+      "discard": "Buang",
+      "keep": "Simpan",
+      "discardFailed": "Tidak dapat membuang draf",
+      "generationFailed": "Gagal membuat",
+      "saveFailed": "Gagal menyimpan"
+    }
+  },
+  "campaignEditors": {
+    "duration": {
+      "unit": {
+        "minutes": "menit",
+        "days": "hari",
+        "months": "bulan"
+      },
+      "default": "Default"
+    },
+    "push": {
+      "preview": {
+        "title": "Judul notifikasi",
+        "yourStore": "Toko Anda"
+      },
+      "quick": {
+        "home": "Beranda",
+        "products": "Semua produk",
+        "offers": "Penawaran",
+        "cart": "Keranjang",
+        "wishlist": "Daftar Keinginan",
+        "rewards": "Hadiah"
+      },
+      "kind": {
+        "product": "Produk",
+        "category": "Kategori",
+        "offer": "Penawaran"
+      },
+      "titleLabel": "Judul",
+      "textLabel": "Teks",
+      "imagePlaceholder": "https://… atau unggah"
+    },
+    "wa": {
+      "group": {
+        "customer": "Pelanggan",
+        "offer": "Penawaran",
+        "store": "Toko",
+        "date": "Tanggal",
+        "order": "Pesanan",
+        "custom": "Kustom"
+      },
+      "var": {
+        "firstName": "Nama depan",
+        "couponCode": "Kode kupon",
+        "discountPercent": "Diskon %",
+        "customer_last_name": "Nama belakang",
+        "customer_name": "Nama lengkap",
+        "customer_email": "Email",
+        "store_name": "Nama toko",
+        "store_email": "Email toko",
+        "store_phone": "Telepon toko",
+        "store_web": "URL toko",
+        "current_year": "Tahun",
+        "date": "Hari ini",
+        "order_number": "Nomor pesanan"
+      }
+    },
+    "mailer": {
+      "delete": "Hapus"
+    }
+  },
+  "engagement": {
+    "chart": {
+      "empty": "Tidak ada data",
+      "view": {
+        "segments": "Interaksi",
+        "channel": "Saluran"
+      },
+      "slice": {
+        "loyal": "Setia",
+        "repeat": "Pelanggan Berulang",
+        "oneTime": "Sekali bayar",
+        "new": "Baru",
+        "atRisk": "Berisiko",
+        "dormant": "Tidak Aktif",
+        "lead": "Waktu tunggu",
+        "email": "Email"
+      }
+    },
+    "whatsapp": {
+      "optedOut": "Berhenti berlangganan",
+      "sendTemplate": "Kirim templat",
+      "sending": "Mengirim…",
+      "marketing": "Pemasaran",
+      "support": "Bantuan"
+    }
+  },
+  "reviewForms": {
+    "forms": "Formulir",
+    "tabs": {
+      "overview": "Ringkasan",
+      "drafts": "Draf"
+    },
+    "none": "Tidak ada",
+    "coupon": "Kupon",
+    "template": "Template",
+    "status": "Status",
+    "active": "Aktif",
+    "inactive": "Tidak aktif",
+    "cols": {
+      "title": "Judul"
+    },
+    "drafts": {
+      "ready": "Siap dipublikasikan ({count})",
+      "notOnList": "Belum dipublikasikan ke daftar aktif",
+      "by": "Draf oleh {author}"
+    },
+    "table": {
+      "type": "Jenis",
+      "testimonial": "Testimoni",
+      "delete": "Hapus"
+    },
+    "mobile": {
+      "linkCopied": "Tautan disalin",
+      "actions": "Tindakan",
+      "shareableLink": "Tautan yang dapat dibagikan"
+    },
+    "overview": {
+      "inTotal": "Total {count}",
+      "conversion": "Konversi",
+      "approved": "Disetujui",
+      "couponsIssued": "Kupon diterbitkan",
+      "off": "Nonaktif",
+      "cols": {
+        "pending": "Menunggu"
+      }
+    },
+    "templates": {
+      "testimonial": {
+        "label": "Testimoni"
+      }
+    },
+    "form": {
+      "description": "Deskripsi",
+      "draftPending": "Draf tertunda",
+      "saving": "Menyimpan…",
+      "saveDraft": "Simpan sebagai Draf",
+      "publishing": "Memublikasikan…",
+      "updatePublish": "Perbarui & Terbitkan",
+      "saveChanges": "Simpan Perubahan",
+      "failedSave": "Gagal menyimpan",
+      "failedPublish": "Gagal menerbitkan",
+      "failedSaveDraft": "Gagal menyimpan draf"
+    },
+    "edit": {
+      "draftTitled": "Edit Draf · {title}",
+      "draft": "Edit Draf",
+      "badge": "Draf"
+    },
+    "view": {
+      "slug": "Slug",
+      "created": "Dibuat",
+      "edit": "Edit",
+      "editMyDraft": "Edit draf saya",
+      "details": "Detail",
+      "open": "Buka",
+      "questions": "Pertanyaan",
+      "required": "Wajib",
+      "fieldTypes": {
+        "image": "gambar"
+      }
+    },
+    "review": {
+      "total": "Total {count}",
+      "reject": "Tolak",
+      "approve": "Setujui",
+      "all": "Semua",
+      "status": {
+        "pending": "Menunggu",
+        "approved": "Disetujui",
+        "rejected": "Ditolak"
+      },
+      "statusInline": {
+        "pending": "menunggu",
+        "approved": "disetujui",
+        "rejected": "ditolak"
+      }
+    }
+  },
+  "programs": {
+    "title": "Program",
+    "tabs": {
+      "overview": "Ringkasan",
+      "loyalty": "Loyalitas",
+      "referrals": "Ajak Teman & Dapatkan Hadiah",
+      "birthday": "Hadiah ulang tahun"
+    },
+    "saving": "Menyimpan",
+    "tiers": {
+      "bronze": "Perunggu",
+      "silver": "Perak",
+      "gold": "Emas",
+      "platinum": "Platinum"
+    },
+    "tier": "Tingkat",
+    "customer": "Pelanggan",
+    "members": "Anggota",
+    "pointsRedeemed": "Poin ditukarkan",
+    "filter": "Filter",
+    "on": "Aktif",
+    "off": "Nonaktif",
+    "referrer": "Perujuk",
+    "rewarded": "Diberi hadiah",
+    "referralForm": {
+      "rewards": "Hadiah"
+    },
+    "loyaltyForm": {
+      "clear": "Hapus"
+    },
+    "birthday": {
+      "onFile": "Ulang tahun yang tercatat",
+      "next30Days": "30 hari ke depan",
+      "campaigns": "Kampanye",
+      "comingUp": "Akan datang"
+    },
+    "loyalty": {
+      "updated": "Diperbarui",
+      "noun": "anggota"
+    },
+    "overview": {
+      "pointsIssued": "Poin diberikan",
+      "activeMembers": "Anggota aktif",
+      "redeemed": "Ditukarkan",
+      "balance": "Saldo",
+      "membersCenter": "anggota"
+    },
+    "referrals": {
+      "status": "Status",
+      "joined": "Bergabung",
+      "rejected": "Ditolak",
+      "title": "Referensi"
+    },
+    "status": {
+      "joined": "Bergabung",
+      "rewarded": "Diberi hadiah",
+      "rejected": "Ditolak"
+    },
+    "insights": {
+      "unit": "peristiwa",
+      "weekly": "Aktivitas · mingguan"
+    }
+  },
+  "business": {
+    "overviewTab": "Ringkasan",
+    "actions": "Tindakan",
+    "openItem": "Buka {name}",
+    "cancel": "Batal",
+    "needsAttention": "Perlu perhatian",
+    "recentChanges": "Perubahan terbaru",
+    "col": {
+      "contact": "Kontak",
+      "gst": "GST",
+      "status": "Status",
+      "joined": "Bergabung",
+      "email": "Email",
+      "phone": "Telepon",
+      "customer": "Pelanggan",
+      "orders": "Pesanan",
+      "sales": "Penjualan",
+      "outstanding": "Belum dibayar",
+      "rfq": "RFQ",
+      "rfqs": "RFQ",
+      "items": "Item",
+      "submitted": "Terkirim",
+      "converted": "Dikonversi",
+      "quoted": "Ditawarkan",
+      "won": "Dimenangkan",
+      "waiting": "Menunggu"
+    },
+    "status": {
+      "pending": "Menunggu",
+      "approved": "Disetujui",
+      "rejected": "Ditolak",
+      "reviewed": "Ditinjau",
+      "negotiating": "Dalam Negosiasi",
+      "offer_accepted": "Penawaran Diterima",
+      "converted": "Dikonversi"
+    },
+    "customers": {
+      "allAccounts": "Semua akun",
+      "noun": "Akun",
+      "view": "Lihat pelanggan",
+      "card": {
+        "pending": "menunggu",
+        "approved": "disetujui",
+        "rejected": "ditolak"
+      },
+      "overview": {
+        "accountsSummary": "{approved} disetujui, {rejected} ditolak"
+      },
+      "detail": {
+        "remove": "Hapus",
+        "saving": "Menyimpan...",
+        "category": "Kategori",
+        "discountPct": "Diskon %",
+        "discountExample": "mis. 10",
+        "add": "Tambah"
+      }
+    },
+    "rfqs": {
+      "title": "RFQ bisnis",
+      "allRfqs": "Semua RFQ",
+      "draftReplies": "Draf balasan",
+      "noun": "RFQ",
+      "total": "Total",
+      "kpi": {
+        "quoted": "Nilai penawaran",
+        "rejected": "Ditolak"
+      },
+      "overview": {
+        "received": "Diterima",
+        "waiting": "Menunggu balasan",
+        "status": {
+          "pending": "Menunggu",
+          "reviewed": "Ditinjau",
+          "negotiating": "Dalam Negosiasi",
+          "offer_accepted": "Penawaran diterima",
+          "converted": "Dikonversi",
+          "rejected": "Ditolak"
+        }
+      },
+      "detail": {
+        "status": {
+          "pending": "Menunggu Peninjauan",
+          "reviewed": "Ditinjau",
+          "negotiating": "Dalam Negosiasi",
+          "offer_accepted": "Penawaran Diterima",
+          "rejected": "Ditolak"
+        },
+        "actionFailed": "Tindakan gagal",
+        "discardDraft": "Buang draf",
+        "send": "Kirim",
+        "convert": "Konversi",
+        "reject": "Tolak",
+        "viewInvoice": "Lihat Faktur",
+        "viewQuotation": "Lihat Penawaran Harga",
+        "draft": "Draf",
+        "requestedValue": "Nilai yang diminta",
+        "sku": "SKU: {sku}",
+        "mrp": "MRP",
+        "requested": "Diminta",
+        "from": "Dari",
+        "viewProfile": "Lihat profil pelanggan",
+        "customerNote": "Catatan pelanggan",
+        "paid": "Lunas",
+        "partiallyPaid": "Dibayar sebagian",
+        "unpaid": "Belum dibayar"
+      }
+    },
+    "abroad": {
+      "taxId": "Nomor pokok wajib pajak",
+      "listPrice": "Harga katalog"
+    }
+  },
+  "notes": {
+    "delete": "Hapus",
+    "share": "Pangsa",
+    "titlePlaceholder": "Judul (opsional)",
+    "saving": "Menyimpan…",
+    "empty": "Belum ada catatan.",
+    "returnBadge": "pengembalian barang",
+    "tags": {
+      "measurement": "ukuran",
+      "custom-order": "pesanan-khusus",
+      "complaint": "keluhan",
+      "follow-up": "tindak-lanjut",
+      "delivery": "pengantaran",
+      "payment": "pembayaran",
+      "other": "lainnya"
+    },
+    "attachments": {
+      "photo": "Foto",
+      "close": "Tutup"
+    },
+    "tagDefs": {
+      "failed": "Gagal",
+      "add": "Tambah"
+    }
+  },
+  "crmBoard": {
+    "now": "Sekarang",
+    "hero": {
+      "buyers": "Pembeli",
+      "per": {
+        "month": "Per bulan"
+      },
+      "firstTime": "Pertama kali",
+      "returning": "Kembali",
+      "orders": "Pesanan",
+      "signups": "Pendaftaran"
+    },
+    "stage": {
+      "first": "Pesanan pertama",
+      "returning": "Kembali",
+      "loyal": "Setia",
+      "lapsed": "Kedaluwarsa"
+    },
+    "kpi": {
+      "customers": "Pelanggan",
+      "repeatRate": "Tingkat pembelian ulang",
+      "aov": "Rata-rata pesanan"
+    },
+    "sections": {
+      "sources": "Asal pesan"
+    },
+    "attention": {
+      "title": "Perlu perhatian",
+      "overdue": "Lewat jatuh tempo",
+      "open": "Tugas terbuka",
+      "less": "Tampilkan lebih sedikit",
+      "kind": {
+        "unanswered_chat": "Obrolan",
+        "unanswered_message": "Pesan",
+        "address_change": "Alamat",
+        "return_request": "Pengembalian barang"
+      }
+    },
+    "watch": {
+      "tab": {
+        "lapsed": "Kedaluwarsa"
+      }
+    },
+    "growth": {
+      "previous": "Periode sebelumnya",
+      "repeatRate": "Tingkat pembelian ulang"
+    },
+    "window": {
+      "today": "hari ini"
+    },
+    "cohorts": {
+      "first": "Pesanan pertama",
+      "size": "Ukuran"
+    },
+    "rfm": {
+      "axis": "Pesanan dibuat"
+    },
+    "top": {
+      "title": "Pelanggan teratas",
+      "customer": "Pelanggan",
+      "spent": "Terpakai",
+      "lifetime": "Sepanjang waktu",
+      "health": "Kesehatan"
+    },
+    "health": {
+      "factor": {
+        "recency": "Kebaruan",
+        "frequency": "Frekuensi",
+        "monetary": "Biaya",
+        "engagement": "Interaksi"
+      }
+    },
+    "sources": {
+      "channels": "Saluran penjualan",
+      "revenue": "pendapatan",
+      "channel": {
+        "online": "Toko online",
+        "business": "Bisnis",
+        "cash_sale": "Penjualan tunai",
+        "pos": "Titik penjualan",
+        "marketplace": "Marketplace",
+        "app": "Aplikasi"
+      },
+      "method": {
+        "email": "Email",
+        "phone": "Telepon",
+        "whatsapp": "WhatsApp"
+      }
+    },
+    "reach": {
+      "channel": {
+        "email": "Email",
+        "whatsapp": "WhatsApp",
+        "sms": "SMS"
+      }
+    },
+    "intent": {
+      "saved": "Disimpan untuk nanti"
+    },
+    "service": {
+      "title": "Layanan",
+      "rating": "Penilaian rata-rata"
+    },
+    "b2b": {
+      "title": "Pelanggan bisnis",
+      "approvals": "Menunggu persetujuan"
+    }
+  }
+}

@@ -1,0 +1,123 @@
+{
+  "title": "Entrepôts",
+  "tabs": {
+    "overview": "Aperçu",
+    "warehouses": "Entrepôts",
+    "products": "Produits",
+    "routing": "Acheminement"
+  },
+  "provider": {
+    "delhivery": "Delhivery",
+    "shiprocket": "Shiprocket"
+  },
+  "sync": {
+    "failed": "échoué",
+    "pending": "en attente"
+  },
+  "overview": {
+    "needsAttention": "À traiter"
+  },
+  "insights": {
+    "unit": "commandes"
+  },
+  "list": {
+    "add": "Ajouter un entrepôt",
+    "code": "Code",
+    "name": "Nom",
+    "location": "Emplacement",
+    "default": "Par défaut",
+    "inactive": "Inactive",
+    "edit": "Modifier",
+    "makeDefault": "Définir par défaut",
+    "activate": "Activer",
+    "deactivate": "Désactiver",
+    "delete": "Supprimer"
+  },
+  "form": {
+    "name": "Nom",
+    "code": "Code",
+    "codeLocked": "Verrouillé : des étiquettes d'étagère utilisent déjà ce code.",
+    "address": "Adresse",
+    "addressLine2": "Complément d'adresse",
+    "city": "Ville",
+    "state": "État",
+    "pincode": "Code postal",
+    "email": "E-mail",
+    "gstin": "GSTIN",
+    "taxId": "Numéro d'identification fiscale",
+    "save": "Enregistrer les modifications",
+    "saving": "Enregistrement...",
+    "add": "Ajouter un entrepôt",
+    "cancel": "Annuler",
+    "errors": {
+      "name": "Saisissez un nom."
+    }
+  },
+  "products": {
+    "assignProducts": "Affecter des produits",
+    "selected": "{count} sélectionné(s)",
+    "pick": "Produits",
+    "removePicked": "Supprimer {name}",
+    "warehouse": "Entrepôt",
+    "col": {
+      "product": "Produit",
+      "warehouse": "Entrepôt",
+      "primary": "Principal",
+      "stock": "Stock"
+    },
+    "none": "Aucun",
+    "primary": "Principal",
+    "select": "Sélectionner {name}",
+    "prev": "Précédent",
+    "next": "Suivant"
+  },
+  "routing": {
+    "title": "Acheminement des commandes",
+    "rule": {
+      "stock": "Stock suffisant",
+      "default": "Entrepôt par défaut"
+    },
+    "up": "Monter",
+    "down": "Descendre",
+    "removeRule": "Supprimer",
+    "unsaved": "Modifications non enregistrées",
+    "upToDate": "Toutes les modifications sont enregistrées",
+    "unassigned": "Non attribué",
+    "lines": "{count}/{total} articles",
+    "useSuggested": "Utiliser la suggestion"
+  },
+  "pickups": {
+    "warehouse": "Entrepôt",
+    "date": "Date de retrait",
+    "historyTitle": "Demandes de retrait",
+    "status": {
+      "pending": "En attente",
+      "picked_up": "Enlevé",
+      "failed": "Échec",
+      "cancelled": "Annulée"
+    },
+    "reschedule": "Reprogrammer",
+    "cancel": "Annuler"
+  },
+  "orders": {
+    "column": "Entrepôt",
+    "unassigned": "Non attribué",
+    "suggestedTitle": "Suggéré : {code}"
+  },
+  "card": {
+    "title": "Entrepôt",
+    "assigned": "Attribué",
+    "by": {
+      "auto": "Automatique",
+      "manual": "Manuelle"
+    },
+    "suggested": "Suggéré",
+    "useSuggested": "Utiliser la suggestion",
+    "reassign": "Réattribuer",
+    "col": {
+      "item": "Article",
+      "qty": "Qté",
+      "shipsFrom": "Expédié depuis"
+    }
+  }
+}

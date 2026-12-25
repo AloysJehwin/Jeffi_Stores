@@ -1,0 +1,103 @@
+{
+  "dataDeletion": {
+    "metaTitle": "Statut de la suppression des données",
+    "title": "Suppression des données Facebook",
+    "loading": "Chargement",
+    "received": "Nous avons reçu votre demande via Facebook le {date} (heure IST).",
+    "receivedOn": "Nous avons reçu votre demande via Facebook le {date}.",
+    "deleted": "L'opération est terminée : {count, plural, one {la connexion} many {les {count} connexions} other {les {count} connexions}} et les jetons d'accès que nous détenions pour votre compte Facebook ont été supprimés.",
+    "nothing": "L'opération est terminée : nous ne détenions aucune connexion ni aucun jeton d'accès pour votre compte Facebook.",
+    "code": "Code de confirmation : {code}",
+    "invalid": "Ce code de confirmation n'est pas valide. Utilisez le lien que Facebook vous a fourni après votre demande de suppression de données."
+  },
+  "returns": {
+    "title": "Comment effectuer un retour",
+    "steps": {
+      "open": "Ouvrez la commande dans Mes commandes",
+      "choose": "Choisissez les articles à retourner ou à remplacer, et indiquez-nous pourquoi",
+      "follow": "Suivez la demande sur la page de la commande"
+    },
+    "goToOrders": "Accéder à mes commandes",
+    "lastUpdated": "Dernière mise à jour : {date}",
+    "downloadPdf": "Télécharger le PDF"
+  },
+  "about": {
+    "title": "À propos de {store}",
+    "whoWeAre": "Qui sommes-nous",
+    "offer": "Ce que nous proposons",
+    "stats": {
+      "products": "Produits",
+      "categories": "Catégories",
+      "brands": "Marques"
+    },
+    "brandsTitle": "Nos marques",
+    "viewCategories": "Voir toutes les catégories",
+    "contact": "Nous contacter",
+    "browse": "Parcourir les produits"
+  },
+  "support": {
+    "metaTitle": "Assistance | {store}",
+    "metaDescription": "Obtenez de l'aide pour vos commandes, vos paiements et plus encore.",
+    "eyebrow": "Aide et assistance",
+    "title": "Comment pouvons-nous vous aider ?",
+    "subtitle": "Discutez avec notre assistant virtuel ou contactez-nous directement.",
+    "contactUs": "Nous contacter",
+    "whatsappChat": "Discuter sur WhatsApp",
+    "whatsappQr": "QR code pour discuter sur WhatsApp",
+    "email": "E-mail",
+    "address": "Adresse",
+    "hours": "Heures d'ouverture",
+    "quickLinks": "Liens rapides",
+    "links": {
+      "orders": "Mes commandes",
+      "account": "Mon compte",
+      "wishlist": "Liste d'envies",
+      "products": "Parcourir les produits",
+      "categories": "Toutes les catégories",
+      "about": "À propos"
+    },
+    "legalTitle": "Mentions légales et politiques",
+    "policies": {
+      "privacy": "Politique de confidentialité",
+      "terms": "Conditions générales",
+      "returns": "Politique de retour et de remboursement",
+      "shipping": "Politique de livraison",
+      "cancellation": "Politique d'annulation",
+      "warranty": "Politique de garantie",
+      "faq": "FAQ",
+      "grievance": "Traitement des réclamations"
+    },
+    "chatEyebrow": "Chat d'assistance",
+    "chatTitle": "Discutez avec nous",
+    "signInTitle": "Connectez-vous pour utiliser le chat d'assistance",
+    "signInBody": "Connectez-vous pour discuter avec notre assistant virtuel et obtenir de l'aide concernant vos commandes et votre compte.",
+    "signIn": "Se connecter"
+  },
+  "legal": {
+    "metaTitle": "Mentions légales et politiques | {store}",
+    "metaDescription": "Politique de confidentialité, conditions générales, livraison, retours et autres documents juridiques de {store}.",
+    "indexTitle": "Politiques et mentions légales",
+    "indexIntro": "Tout ce que vous devez savoir sur notre fonctionnement, vos droits et nos engagements envers vous.",
+    "updated": "Mis à jour le {date}",
+    "lastUpdated": "Dernière mise à jour : {date}",
+    "lastUpdatedLabel": "Dernière mise à jour :",
+    "downloadPdf": "Télécharger le PDF",
+    "downloadNamed": "Télécharger {title} en PDF",
+    "cantFind": "Vous ne trouvez pas ce que vous cherchez ? Notre équipe d'assistance peut vous aider.",
+    "contactSupport": "Contacter l'assistance",
+    "back": "Mentions légales et politiques",
+    "questions": "Des questions sur nos politiques ?",
+    "loadingOne": "Chargement de la politique",
+    "subscriptions": {
+      "title": "Abonnements et prélèvement automatique",
+      "renew": "Les abonnements se renouvellent automatiquement à chaque cycle via un mandat de paiement Razorpay (UPI Autopay, carte ou mandat électronique) jusqu'à votre résiliation, dans la limite de {amount} par cycle.",
+      "cancel": "Suspendez, reprenez ou résiliez votre abonnement à tout moment depuis Mes abonnements. La résiliation prend effet à la fin du cycle en cours ; aucun autre prélèvement ne sera effectué.",
+      "digital": "Un cycle facturé d'un abonnement numérique n'est pas remboursable une fois l'accès accordé.",
+      "physical": "Chaque cycle livré d'un abonnement physique est soumis à la Politique de retour et de remboursement.",
+      "mandate": "Le mandat indique le nom du bénéficiaire du paiement : « Jeffi » lorsque la boutique encaisse via la plateforme Jeffi Commerce, sinon le nom de la boutique.",
+      "fullTerms": "Conditions complètes :",
+      "terms": "Conditions générales",
+      "returns": "Politique de retour et de remboursement"
+    }
+  }
+}

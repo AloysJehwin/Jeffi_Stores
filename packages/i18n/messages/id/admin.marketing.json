@@ -1,0 +1,1734 @@
+{
+  "traffic": {
+    "title": "Lalu lintas",
+    "tabs": {
+      "overview": "Ringkasan",
+      "acquisition": "Akuisisi",
+      "behaviour": "Perilaku",
+      "funnel": "Corong",
+      "products": "Produk",
+      "search": "Cari",
+      "audience": "Audiens",
+      "realtime": "Waktu nyata"
+    },
+    "insights": {
+      "unit": "kunjungan"
+    },
+    "columns": {
+      "sessions": "Sesi",
+      "views": "Tampilan",
+      "orders": "Pesanan",
+      "revenue": "Pendapatan",
+      "conversion": "Konversi",
+      "channel": "Saluran",
+      "product": "Produk",
+      "cart": "Keranjang",
+      "checkout": "Checkout",
+      "ordered": "Dipesan",
+      "paid": "Lunas",
+      "device": "Perangkat",
+      "source": "Sumber",
+      "page": "Halaman",
+      "entries": "Entri",
+      "landingPage": "Halaman awal",
+      "bounce": "Pentalan",
+      "sourceMedium": "Sumber / media",
+      "campaign": "Kampanye",
+      "referrer": "Perujuk",
+      "viewers": "Yang melihat",
+      "cartAdds": "Penambahan ke keranjang",
+      "units": "Unit",
+      "cartToOrder": "Keranjang ke pesanan",
+      "viewToOrder": "Dilihat ke pesanan",
+      "searches": "Pencarian",
+      "clicked": "Diklik",
+      "customer": "Pelanggan",
+      "items": "Item",
+      "value": "Nilai",
+      "browser": "Browser",
+      "operatingSystem": "Sistem operasi",
+      "share": "Pangsa",
+      "pages": "Halaman",
+      "lastSeen": "Terakhir dilihat",
+      "order": "Pesanan",
+      "total": "Total",
+      "status": "Status",
+      "placed": "Dibuat"
+    },
+    "sections": {
+      "byChannel": "Berdasarkan saluran",
+      "drillDown": "Lihat detail",
+      "topPages": "Halaman teratas",
+      "landingPages": "Halaman awal",
+      "heatmap": "Tampilan halaman menurut hari dan jam (IST)",
+      "funnel": "Corong",
+      "byDevice": "Berdasarkan perangkat",
+      "allProducts": "Semua produk",
+      "newReturning": "Baru vs kembali",
+      "pageViewsPerMinute": "Tampilan halaman per menit",
+      "cameFrom": "Asal pengunjung",
+      "topSources": "Sumber teratas"
+    },
+    "kpi": {
+      "visitors": "Pengunjung",
+      "paidRevenue": "Pendapatan yang dibayar",
+      "channels": "Saluran",
+      "productsViewed": "Produk dilihat",
+      "productViews": "Tampilan produk",
+      "orderValue": "Nilai pesanan"
+    },
+    "acquisition": {
+      "paidBadge": "lunas",
+      "noChannelData": "Tidak ada data saluran",
+      "paidRevenueSub": "{share} dari pendapatan",
+      "organicDirect": "Organik dan langsung",
+      "paid": "Lunas",
+      "utmCampaign": "Kampanye UTM",
+      "noReferrers": "Tidak ada kunjungan dari situs lain pada periode ini",
+      "noData": "Tidak ada data"
+    },
+    "pageTypes": {
+      "home": "Beranda",
+      "categories": "Semua kategori",
+      "category": "Kategori",
+      "product": "Produk",
+      "cart": "Keranjang",
+      "checkout": "Checkout",
+      "search": "Cari"
+    },
+    "funnel": {
+      "dropped": "{count} berhenti ({share})",
+      "noDrop": "Tidak ada yang berhenti",
+      "stepRate": "langkah {step} · sebelumnya {before}",
+      "before": "sebelumnya {count}"
+    },
+    "channels": {
+      "direct": "Langsung",
+      "organic_search": "Pencarian organik",
+      "paid_search": "Pencarian berbayar",
+      "paid_social": "Media sosial berbayar",
+      "organic_social": "Media sosial",
+      "email": "Email / pesan",
+      "referral": "Rujukan",
+      "marketplace": "Marketplace"
+    },
+    "products": {
+      "search": "Cari produk"
+    },
+    "values": {
+      "mobile": "Nomor ponsel",
+      "tablet": "Tablet",
+      "desktop": "Desktop",
+      "new": "Baru",
+      "returning": "Kembali",
+      "signedIn": "Berhasil masuk",
+      "guest": "Tamu"
+    },
+    "realtime": {
+      "now": "baru saja",
+      "last30": "30 menit terakhir",
+      "footer": "Diperbarui setiap 30 detik selama tab ini terbuka. Terakhir diperbarui {time}."
+    },
+    "shared": {
+      "new": "baru"
+    }
+  },
+  "insights": {
+    "button": "Wawasan",
+    "modeGrid": "Kisi",
+    "period": "Periode",
+    "weekly": "Mingguan",
+    "total": "Total",
+    "stats": {
+      "busiestDay": "Hari tersibuk",
+      "days": "hari"
+    }
+  },
+  "enrichment": {
+    "fields": {
+      "short_description": "Deskripsi singkat",
+      "care_instructions": "Petunjuk perawatan",
+      "safety_warnings": "Peringatan keamanan",
+      "meta_title": "Judul SEO",
+      "meta_description": "Deskripsi SEO"
+    }
+  },
+  "googleDocs": {
+    "import": "Impor",
+    "replace": "Ganti"
+  },
+  "googleAds": {
+    "video": {
+      "private": "Pribadi"
+    },
+    "tabs": {
+      "overview": "Ringkasan",
+      "campaigns": "Kampanye",
+      "adgroups": "Grup iklan & iklan",
+      "keywords": "Kata kunci & istilah pencarian",
+      "products": "Produk",
+      "locations": "Lokasi",
+      "recommendations": "Rekomendasi",
+      "changes": "Riwayat perubahan",
+      "conversions": "Konversi",
+      "experiments": "Eksperimen",
+      "audiences": "Audiens",
+      "sync": "Status sinkronisasi",
+      "drafts": "Draf"
+    },
+    "columns": {
+      "queued": "Dalam antrean",
+      "order": "Pesanan",
+      "kind": "Jenis",
+      "value": "Nilai",
+      "status": "Status",
+      "detail": "Detail",
+      "action": "Tindakan",
+      "type": "Jenis",
+      "category": "Kategori",
+      "when": "Waktu",
+      "what": "Apa",
+      "result": "Hasil",
+      "campaign": "Kampanye",
+      "budget": "Anggaran",
+      "cost": "Biaya",
+      "clicks": "Klik",
+      "adGroup": "Grup iklan",
+      "policy": "Kebijakan",
+      "searchTerm": "Kata kunci pencarian",
+      "item": "Barang",
+      "stock": "Stok",
+      "price": "Harga",
+      "location": "Lokasi",
+      "list": "Daftar",
+      "on": "Aktif",
+      "uploaded": "Diunggah",
+      "started": "Dimulai",
+      "mode": "Mode",
+      "dates": "Tanggal",
+      "rows": "Baris",
+      "errors": "Kesalahan"
+    },
+    "status": {
+      "partial": "Sebagian",
+      "error": "Kesalahan",
+      "disabled": "Nonaktif",
+      "applied": "Diterapkan",
+      "failed": "Gagal",
+      "rejected": "Ditolak",
+      "pending": "Menunggu",
+      "uploaded": "Diunggah",
+      "skipped": "Dilewati"
+    },
+    "statusInline": {
+      "partial": "sebagian",
+      "skipped": "dilewati"
+    },
+    "page": {
+      "via": {
+        "oauth": "Masuk dengan Google"
+      },
+      "errors": {
+        "accessDenied": "Proses masuk dibatalkan."
+      },
+      "loadFailed": "Gagal memuat",
+      "testFailed": "Pengujian gagal",
+      "accountFallback": "Akun",
+      "testConnection": "Uji koneksi",
+      "changeAccount": "Ubah rekening",
+      "disconnect": "Putuskan sambungan",
+      "googleTag": "Google tag"
+    },
+    "sections": {
+      "alerts": "Peringatan",
+      "campaigns": "Kampanye",
+      "ads": "Iklan",
+      "searchTerms": "Cari istilah",
+      "keywords": "Kata Kunci",
+      "locations": "Lokasi",
+      "recommendations": "Rekomendasi",
+      "experiments": "Eksperimen",
+      "trend": "Tren",
+      "byDevice": "Berdasarkan perangkat"
+    },
+    "kpi": {
+      "spend": "Biaya",
+      "clicks": "Klik",
+      "conversions": "Konversi",
+      "orders": "Pesanan",
+      "netRevenue": "Pendapatan bersih",
+      "trueRoas": "ROAS sebenarnya",
+      "grossProfit": "Laba kotor",
+      "profitAfterAds": "Laba setelah iklan",
+      "lastSync": "Sinkronisasi terakhir"
+    },
+    "manage": {
+      "requestFailed": "Permintaan gagal"
+    },
+    "reports": {
+      "billing": "Tagihan",
+      "never": "Belum pernah",
+      "keywordsCount": "Kata Kunci ({count})",
+      "flags": {
+        "outOfStock": "Stok habis"
+      },
+      "account": "Akun",
+      "modeToday": "Hari ini",
+      "dateRange": "{from} hingga {to}"
+    },
+    "alerts": {
+      "params": {
+        "days": "hari"
+      },
+      "reset": "Atur ulang"
+    },
+    "audiences": {
+      "segment": {
+        "repeatBuyers": {
+          "label": "Pembeli berulang"
+        },
+        "lapsed": {
+          "label": "Pelanggan tidak aktif"
+        },
+        "recentBuyers": {
+          "label": "Pembeli terbaru"
+        }
+      },
+      "accept": "Terima"
+    },
+    "connect": {
+      "connectWithGoogle": "Hubungkan dengan Google",
+      "verifySave": "Verifikasi dan simpan",
+      "clientId": "ID klien OAuth",
+      "clientSecret": "Rahasia klien OAuth",
+      "storeNamePlaceholder": "Nama toko Anda"
+    },
+    "conversions": {
+      "request": {
+        "processing": "Diproses",
+        "accepted": "Diterima",
+        "rejected": "Ditolak"
+      },
+      "requestsFailed": "Tidak dapat memuat permintaan unggahan",
+      "creating": "Membuat...",
+      "cols": {
+        "sent": "Terkirim",
+        "events": "Peristiwa"
+      },
+      "purchases": "Pembelian",
+      "primary": "Utama",
+      "secondary": "Sekunder",
+      "kinds": {
+        "purchase": "Pembelian"
+      },
+      "all": "Semua",
+      "yes": "Ya",
+      "no": "Tidak",
+      "uploadedAt": "Diunggah {date}",
+      "retry": "Coba lagi"
+    },
+    "experiments": {
+      "metrics": {
+        "clicks": "Klik",
+        "conversions": "Konversi",
+        "cost": "Biaya",
+        "value": "Nilai konversi"
+      },
+      "cols": {
+        "metric": "Metrik",
+        "base": "Dasar"
+      },
+      "now": "Sekarang",
+      "checkWithGoogle": "Periksa dengan Google"
+    },
+    "manageActions": {
+      "dailyBudget": "Anggaran harian",
+      "apply": "Terapkan",
+      "dismiss": "Tutup"
+    },
+    "wizard": {
+      "fields": {
+        "writeWithAi": "Tulis dengan AI"
+      },
+      "aiImage": {
+        "label": "Gambar AI"
+      },
+      "basics": {
+        "types": {
+          "search": {
+            "label": "Cari"
+          },
+          "shopping": {
+            "label": "Standard Shopping",
+            "hint": "Daftar produk dari feed Merchant Center Anda."
+          },
+          "performanceMax": {
+            "label": "Performance Max"
+          },
+          "demandGen": {
+            "label": "Demand Gen"
+          },
+          "display": {
+            "label": "Tampilan"
+          }
+        },
+        "campaignName": "Nama kampanye",
+        "startPlaceholder": "Hari ini"
+      },
+      "targeting": {
+        "languages": "Bahasa",
+        "languageNames": {
+          "english": "Inggris",
+          "hindi": "Hindi",
+          "bengali": "Bengali",
+          "gujarati": "Gujarati",
+          "kannada": "Kannada",
+          "malayalam": "Malayalam",
+          "marathi": "Marathi",
+          "punjabi": "Punjabi",
+          "tamil": "Tamil",
+          "telugu": "Telugu"
+        },
+        "from": "Dari",
+        "devices": {
+          "mobile": "Nomor ponsel",
+          "desktop": "Desktop",
+          "tablet": "Tablet"
+        }
+      },
+      "copy": {
+        "landingPage": "Halaman awal",
+        "headline": "Judul",
+        "description": "Deskripsi",
+        "businessName": "Nama bisnis"
+      },
+      "ads": {
+        "keywords": "Kata Kunci ({count})"
+      },
+      "merchant": {
+        "link": "Tautan"
+      },
+      "products": {
+        "dimensions": {
+          "category": "Kategori",
+          "brand": "Merek"
+        }
+      },
+      "extensions": {
+        "aiMore": "Sarankan lebih banyak dengan AI"
+      },
+      "newCampaign": "Kampanye baru",
+      "errors": {
+        "discardDraft": "Tidak dapat membuang draf"
+      },
+      "steps": {
+        "campaign": "Kampanye",
+        "ads": "Iklan",
+        "review": "Tinjauan",
+        "products": "Produk"
+      },
+      "footer": {
+        "discardConfirm": "Buang draf ini?",
+        "discard": "Buang draf",
+        "saveAsDraft": "Simpan sebagai Draf",
+        "check": "Periksa dengan Google",
+        "create": "Buat kampanye",
+        "done": "Selesai"
+      },
+      "review": {
+        "none": "tidak ada"
+      }
+    },
+    "enums": {
+      "campaignType": {
+        "search": "Cari",
+        "performanceMax": "Performance Max",
+        "demandGen": "Demand Gen",
+        "display": "Tampilan"
+      },
+      "experimentStatus": {
+        "setup": "Menyiapkan",
+        "initiated": "Mulai",
+        "enabled": "Sedang berjalan",
+        "halted": "Terhenti",
+        "removed": "Dihapus",
+        "unspecified": "Tidak diketahui"
+      }
+    }
+  },
+  "socialPosts": {
+    "page": {
+      "title": "Media sosial"
+    },
+    "tabs": {
+      "calendar": "Kalender",
+      "compose": "Tulis",
+      "approvals": "Persetujuan",
+      "inbox": "Kotak masuk",
+      "insights": "Wawasan",
+      "catalog": "Katalog",
+      "creators": "Kreator",
+      "accounts": "Akun",
+      "library": "Pustaka",
+      "alerts": "Peringatan dan riwayat"
+    },
+    "insights": {
+      "reach": "Jangkauan",
+      "engagement": "Interaksi",
+      "clicks": "Klik",
+      "orders": "Pesanan",
+      "revenue": "Pendapatan",
+      "network": "Jaringan",
+      "refreshFailed": "Gagal memperbarui",
+      "days": "{count} hr",
+      "refreshing": "Memperbarui...",
+      "ordersSub": "{count} pesanan"
+    },
+    "signIn": {
+      "account": "Akun"
+    },
+    "calendar": {
+      "today": "Hari ini",
+      "month": "Bulan",
+      "list": "Daftar",
+      "more": "+{count} lainnya"
+    },
+    "status": {
+      "draft": "draf",
+      "pending": "menunggu",
+      "failed": "gagal",
+      "cancelled": "dibatalkan",
+      "approved": "disetujui",
+      "rejected": "ditolak"
+    },
+    "metrics": {
+      "views": "{count} kali dilihat"
+    },
+    "promote": {
+      "engagement": "Interaksi",
+      "traffic": "Lalu lintas",
+      "days": "Hari",
+      "endDate": "Tanggal berakhir",
+      "preview": "Pratinjau",
+      "checking": "Memeriksa...",
+      "creating": "Membuat...",
+      "close": "Tutup"
+    },
+    "post": {
+      "scheduled": "Terjadwal",
+      "schedule": "Jadwalkan",
+      "retry": "Coba lagi",
+      "saveFailed": "Tidak dapat menyimpan",
+      "caption": "Keterangan",
+      "hashtags": "Tagar",
+      "title": "Judul",
+      "link": "Tautan"
+    },
+    "approvals": {
+      "title": "Menunggu persetujuan",
+      "approved": "Disetujui",
+      "rejected": "Ditolak",
+      "approve": "Setujui",
+      "reject": "Tolak"
+    },
+    "inbox": {
+      "replyFailed": "Balasan gagal dikirim",
+      "all": "Semua",
+      "sending": "Mengirim...",
+      "reply": "Balas"
+    },
+    "messages": {
+      "write": "Tulis pesan"
+    },
+    "library": {
+      "deleteFailed": "Tidak dapat menghapus",
+      "templates": {
+        "new": "Template baru",
+        "name": "Nama"
+      },
+      "rules": {
+        "trigger": {
+          "new_product": "Produk baru",
+          "back_in_stock": "Tersedia kembali"
+        },
+        "on": "Aktif",
+        "off": "Nonaktif",
+        "onBadge": "aktif",
+        "offBadge": "nonaktif",
+        "when": "Waktu",
+        "template": "Template",
+        "enabled": "Aktif"
+      }
+    },
+    "accounts": {
+      "status": {
+        "connected": "terhubung",
+        "pending": "menunggu",
+        "not_connected": "tidak terhubung"
+      },
+      "manual": "manual",
+      "enterCredentials": "Masukkan kredensial",
+      "connect": "Hubungkan",
+      "reconnect": "Hubungkan ulang",
+      "disconnect": "Putuskan sambungan",
+      "target": "Target",
+      "useThis": "Gunakan ini"
+    },
+    "catalog": {
+      "requestFailed": "Permintaan gagal",
+      "productsFailed": "Tidak dapat memuat produk",
+      "title": "Katalog",
+      "items": "Item",
+      "name": "Nama",
+      "price": "Harga"
+    },
+    "creators": {
+      "revoke": "Cabut",
+      "status": "Status"
+    },
+    "productTags": {
+      "remove": "Hapus {name}"
+    },
+    "composer": {
+      "suggestFailed": "Saran gagal dibuat",
+      "content": "Konten",
+      "productSearch": "Cari berdasarkan nama atau SKU...",
+      "captionWrite": "Tulis postingan",
+      "addAll": "Tambahkan semua",
+      "when": "Waktu",
+      "queuing": "Memasukkan ke antrean...",
+      "saveDraft": "Simpan sebagai draf"
+    },
+    "recurring": {
+      "name": "Nama",
+      "schedule": "Jadwalkan",
+      "cadences": {
+        "monthly": "Bulanan"
+      },
+      "time": "Waktu",
+      "hour": "Jam",
+      "timeZone": "Zona waktu",
+      "ends": "Berakhir",
+      "endsOptions": {
+        "never": "Belum pernah"
+      },
+      "endDate": "Tanggal berakhir",
+      "libraryItem": "Pustaka",
+      "addPostPlaceholder": "Keterangan",
+      "add": "Tambah",
+      "subject": "Fitur",
+      "subjectSearch": "Cari",
+      "brief": "Ringkasan",
+      "create": "Buat",
+      "saveChanges": "Simpan perubahan",
+      "status": {
+        "active": "Aktif",
+        "paused": "Dijeda",
+        "ended": "Telah berakhir"
+      },
+      "runStatus": {
+        "queued": "Dalam antrean",
+        "skipped": "Dilewati",
+        "failed": "Gagal"
+      },
+      "pause": "Jeda",
+      "resume": "Lanjutkan",
+      "edit": "Edit",
+      "delete": "Hapus"
+    }
+  },
+  "messaging": {
+    "title": "Messaging",
+    "newMessage": "Pesan baru",
+    "noun": "Pesan",
+    "emailWord": "email",
+    "tabs": {
+      "overview": "Ringkasan",
+      "messages": "Pesan",
+      "drafts": "Draf"
+    },
+    "channels": {
+      "email": "Email",
+      "sms": "SMS",
+      "whatsapp": "WhatsApp"
+    },
+    "template": {
+      "event": "Acara",
+      "announcement": "Pengumuman",
+      "custom": "Kustom"
+    },
+    "columns": {
+      "title": "Judul",
+      "template": "Template",
+      "audience": "Audiens",
+      "status": "Status",
+      "date": "Tanggal",
+      "actions": "Tindakan",
+      "channel": "Saluran",
+      "channels": "Saluran",
+      "total": "Total",
+      "sent": "Terkirim",
+      "delivered": "Terkirim",
+      "failed": "Gagal",
+      "spend": "Biaya",
+      "messages": "Pesan",
+      "created": "Dibuat",
+      "recipient": "Penerima",
+      "sentAt": "Dikirim Pada",
+      "detail": "Detail"
+    },
+    "status": {
+      "draft": "Draf",
+      "scheduled": "Terjadwal",
+      "sent": "Terkirim",
+      "failed": "Gagal"
+    },
+    "table": {
+      "createFirst": "Buat yang pertama."
+    },
+    "mobile": {
+      "recipients": "{count} penerima"
+    },
+    "insights": {
+      "unit": "pesan",
+      "noun": "pesan"
+    },
+    "view": {
+      "logStatus": {
+        "sent": "terkirim",
+        "delivered": "terkirim",
+        "failed": "gagal",
+        "skipped": "dilewati",
+        "queued": "dalam antrean"
+      },
+      "skipped": "Dilewati",
+      "waiting": "Menunggu",
+      "opened": "Dibuka",
+      "converted": "Dikonversi",
+      "failedCount": "{count} gagal",
+      "skippedCount": "{count} dilewati"
+    },
+    "new": {
+      "stepName": {
+        "content": "Konten"
+      },
+      "ai": {
+        "failed": "Gagal membuat"
+      },
+      "networkError": "Kesalahan jaringan",
+      "emailSubject": "Subjek email",
+      "blocks": "Blok",
+      "attachments": {
+        "remove": "Hapus {name}"
+      },
+      "preview": {
+        "frame": "Pratinjau email"
+      },
+      "audience": {
+        "segment": "Segmen",
+        "change": "Ubah"
+      },
+      "audienceOption": {
+        "all": "Semua pelanggan"
+      },
+      "badge": {
+        "optedOutLabel": "Berhenti berlangganan"
+      },
+      "footer": {
+        "dismiss": "Tutup",
+        "saving": "Menyimpan…",
+        "saveDraft": "Simpan sebagai Draf",
+        "schedule": "Jadwalkan",
+        "sendNow": "Kirim sekarang"
+      },
+      "discard": {
+        "title": "Buang draf ini?",
+        "anotherAdmin": "Admin lain",
+        "confirm": "Buang"
+      },
+      "retry": "Coba lagi"
+    }
+  },
+  "messagingTemplates": {
+    "title": "Template",
+    "emailWord": "email",
+    "counts": "{yours} milik Anda · {standard} standar",
+    "newTemplate": "Template baru",
+    "noMatch": "Tidak ada templat yang cocok",
+    "tryFilter": "Coba filter lain.",
+    "standard": "Standar",
+    "yours": "Milik Anda",
+    "slug": "Slug",
+    "makeCopy": "Buat salinan saya sendiri",
+    "toast": {
+      "published": "Template diterbitkan.",
+      "draftSaved": "Draf disimpan.",
+      "saveFailed": "Gagal menyimpan: {reason}"
+    },
+    "scenario": {
+      "out_of_stock": "Barang tidak tersedia"
+    }
+  },
+  "marketplace": {
+    "marketStatus": {
+      "created": "Baru",
+      "accepted": "Diterima",
+      "packed": "Dikemas",
+      "ready_to_dispatch": "Siap dikirim",
+      "shipped": "Dikirim",
+      "delivered": "Terkirim",
+      "cancelled": "Dibatalkan",
+      "rejected": "Ditolak",
+      "returned": "Dikembalikan"
+    },
+    "returnStatus": {
+      "in_transit": "Dalam perjalanan",
+      "received": "Diterima",
+      "qc_failed": "Gagal QC",
+      "closed": "Tutup",
+      "cancelled": "Dibatalkan"
+    },
+    "countdown": {
+      "hours": "{hours} j {minutes} m"
+    },
+    "common": {
+      "requestFailed": "Permintaan gagal",
+      "chooseFile": "Pilih file",
+      "working": "Memproses…",
+      "checking": "Memeriksa…",
+      "couldNotSave": "Tidak dapat menyimpan",
+      "refresh": "Muat ulang",
+      "saving": "Menyimpan…",
+      "mode": "Mode"
+    },
+    "mapper": {
+      "required": "Wajib",
+      "example": "mis. {value}"
+    },
+    "columns": {
+      "order": "Pesanan",
+      "status": "Status"
+    },
+    "overview": {
+      "loadFailed": "Tidak dapat memuat ringkasan",
+      "received": "Diterima",
+      "event": "Acara"
+    },
+    "eventStatus": {
+      "done": "selesai",
+      "pending": "menunggu",
+      "failed": "gagal"
+    },
+    "eventSource": {
+      "mock": "mock",
+      "manual": "manual"
+    },
+    "fields": {
+      "ajioStock": {
+        "sku": {
+          "label": "Kolom SKU"
+        }
+      },
+      "ajioReports": {
+        "order_id": {
+          "label": "Nomor pesanan"
+        },
+        "quantity": {
+          "label": "Jumlah"
+        },
+        "status": {
+          "label": "Status"
+        },
+        "order_date": {
+          "label": "Tanggal pesanan"
+        },
+        "dispatch_by": {
+          "label": "Kirim sebelum"
+        },
+        "mrp": {
+          "label": "MRP"
+        },
+        "size": {
+          "label": "Ukuran"
+        },
+        "colour": {
+          "label": "Warna"
+        },
+        "title": {
+          "label": "Nama produk"
+        },
+        "courier": {
+          "label": "Kurir"
+        },
+        "return_status": {
+          "label": "Status pengembalian barang"
+        },
+        "po_amount": {
+          "label": "Nilai PO"
+        }
+      },
+      "connect": {
+        "myntra": {
+          "merchant_id": {
+            "label": "ID Merchant"
+          }
+        },
+        "flipkart": {
+          "app_id": {
+            "label": "ID Aplikasi"
+          }
+        }
+      },
+      "template": {
+        "name": {
+          "label": "Nama produk"
+        },
+        "brand": {
+          "label": "Merek"
+        },
+        "category": {
+          "label": "Kategori"
+        },
+        "description": {
+          "label": "Deskripsi"
+        },
+        "short_description": {
+          "label": "Deskripsi singkat"
+        },
+        "size": {
+          "label": "Ukuran"
+        },
+        "colour": {
+          "label": "Warna"
+        },
+        "mrp": {
+          "label": "MRP"
+        },
+        "price": {
+          "label": "Harga jual"
+        },
+        "hsn": {
+          "label": "Kode HSN"
+        },
+        "gst_rate": {
+          "label": "GST %"
+        },
+        "material": {
+          "label": "Bahan"
+        },
+        "quantity": {
+          "label": "Stok"
+        },
+        "weight_grams": {
+          "label": "Berat (g)"
+        },
+        "length_cm": {
+          "label": "Panjang (cm)"
+        },
+        "breadth_cm": {
+          "label": "Lebar (cm)"
+        },
+        "height_cm": {
+          "label": "Tinggi (cm)"
+        },
+        "country_of_origin": {
+          "label": "Negara asal"
+        },
+        "model_number": {
+          "label": "Nomor model"
+        },
+        "mpn": {
+          "label": "Nomor komponen (MPN)"
+        },
+        "safety_warnings": {
+          "label": "Peringatan keamanan"
+        },
+        "return_window_days": {
+          "label": "Batas waktu pengembalian barang (hari)"
+        }
+      },
+      "settlement": {
+        "order_id": {
+          "label": "ID Pesanan"
+        },
+        "description": {
+          "label": "Deskripsi"
+        },
+        "commission": {
+          "label": "Komisi"
+        },
+        "tax_withheld": {
+          "label": "TCS / TDS"
+        }
+      },
+      "ads": {
+        "date": {
+          "label": "Tanggal"
+        },
+        "campaign_name": {
+          "label": "Nama kampanye"
+        },
+        "ad_group": {
+          "label": "Grup iklan"
+        },
+        "product_name": {
+          "label": "Nama produk"
+        },
+        "clicks": {
+          "label": "Klik"
+        },
+        "spend": {
+          "label": "Biaya"
+        },
+        "orders": {
+          "label": "Pesanan"
+        },
+        "units": {
+          "label": "Unit terjual"
+        }
+      }
+    },
+    "ajioReports": {
+      "report": "Laporan",
+      "summary": {
+        "failed": "{count} gagal"
+      }
+    },
+    "inventory": {
+      "cols": {
+        "ourStock": "Stok kami",
+        "reserved": "Dipesan",
+        "price": "Harga"
+      },
+      "failed": "Gagal",
+      "never": "Belum pernah",
+      "runStatus": {
+        "running": "berjalan",
+        "partial": "sebagian"
+      }
+    },
+    "tabs": {
+      "overview": "Ringkasan",
+      "orders": "Pesanan",
+      "returns": "Pengembalian barang",
+      "listings": "Daftar produk",
+      "brands": "Merek",
+      "conversions": "Konversi",
+      "inventory": "Inventaris",
+      "settlements": "Penyelesaian dana",
+      "alerts": "Peringatan",
+      "changes": "Perubahan",
+      "runs": "Eksekusi"
+    },
+    "console": {
+      "connectButton": "Hubungkan",
+      "connection": "Koneksi",
+      "noEventYet": "Belum ada"
+    },
+    "mode": {
+      "sandbox": "Sandbox",
+      "live": "Aktif"
+    },
+    "connect": {
+      "savedSecret": "Tersimpan. Biarkan kosong untuk mempertahankannya.",
+      "refreshStatus": "Perbarui status",
+      "sending": "Mengirim...",
+      "test": "Uji",
+      "disconnect": "Putuskan sambungan",
+      "generate": "Buat token"
+    },
+    "queue": {
+      "loadFailed": "Tidak dapat memuat pesanan",
+      "unknownError": "kesalahan tidak diketahui",
+      "buckets": {
+        "new": "Baru",
+        "to_pack": "Untuk dikemas",
+        "rtd": "Siap dikirim",
+        "shipped": "Dikirim"
+      },
+      "reasons": {
+        "outOfStock": "Stok habis",
+        "priceError": "Kesalahan harga atau listing",
+        "damaged": "Barang rusak",
+        "cannotDispatch": "Tidak dapat mengirim tepat waktu",
+        "other": "Lainnya"
+      },
+      "done": {
+        "accept": {
+          "partial": "{done} diterima; {failed} gagal: {error}"
+        },
+        "pack": {
+          "partial": "{done} dikemas; {failed} gagal: {error}"
+        },
+        "ready_to_dispatch": {
+          "partial": "{done} ditandai siap dikirim; {failed} gagal: {error}"
+        }
+      },
+      "manifestCreated": "Manifes {id} dibuat untuk {count, plural, other {{count} paket}}.",
+      "manifestFailed": "Tidak dapat membuat manifes",
+      "docFailed": {
+        "label": "Tidak dapat mengambil label",
+        "invoice": "Tidak dapat mengambil faktur",
+        "manifest": "Tidak dapat mengambil manifes"
+      },
+      "actions": {
+        "accept": "Terima",
+        "pack": "Tandai sudah dikemas",
+        "readyToDispatch": "Siap dikirim",
+        "reject": "Tolak",
+        "invoice": "Unduh faktur"
+      },
+      "shortStock": "Stok kurang",
+      "unmatched": "SKU tidak cocok",
+      "cols": {
+        "acceptBy": "Terima sebelum",
+        "dispatchBy": "Kirim sebelum",
+        "channel": "Saluran",
+        "items": "Item",
+        "amount": "Jumlah"
+      },
+      "noun": "pesanan",
+      "reject": {
+        "reason": "Alasan",
+        "reasonRequired": "Alasan (wajib)",
+        "details": "Detail (opsional)"
+      }
+    },
+    "listings": {
+      "status": {
+        "unmapped": "Belum terpetakan",
+        "mapped": "Terpetakan",
+        "submitted": "Terkirim",
+        "live": "Aktif",
+        "rejected": "Ditolak",
+        "inactive": "Tidak aktif"
+      },
+      "taskStatus": {
+        "pending": "menunggu",
+        "processing": "diproses",
+        "done": "selesai",
+        "partial": "sebagian",
+        "failed": "gagal"
+      },
+      "change": {
+        "new": "baru"
+      },
+      "saveChanges": "Simpan perubahan",
+      "tasks": {
+        "batch": "Batch",
+        "units": "Unit"
+      },
+      "row": {
+        "select": "Pilih {name}",
+        "photos": "{count, plural, other {{count} foto}}",
+        "price": "Harga"
+      },
+      "reportFields": {
+        "listed_price": "Harga jual",
+        "listed_mrp": "MRP"
+      },
+      "template": {
+        "catalogue": "Katalog",
+        "attributes": "Atribut",
+        "other": "Lainnya",
+        "reading": "Membaca…",
+        "sheet": "Sheet",
+        "value": "Nilai"
+      }
+    },
+    "settlements": {
+      "cols": {
+        "settled": "Selesai",
+        "reference": "Referensi",
+        "sales": "Penjualan",
+        "charges": "Komisi + biaya",
+        "tax": "TCS / TDS",
+        "refunds": "Pengembalian dana",
+        "matched": "Cocok",
+        "value": "Nilai",
+        "delivered": "Terkirim",
+        "type": "Jenis",
+        "sale": "Penjualan",
+        "lineCharges": "Biaya",
+        "net": "Bersih"
+      },
+      "lineType": {
+        "sale": "penjualan",
+        "refund": "pengembalian dana",
+        "adjustment": "penyesuaian",
+        "other": "lainnya"
+      },
+      "days": "{count} hari",
+      "kpi": {
+        "toBank": "Dicairkan ke bank",
+        "receivable": "Piutang"
+      },
+      "payouts": "Pembayaran"
+    },
+    "returns": {
+      "actions": {
+        "approve": "Setujui",
+        "reject": "Tolak",
+        "pass": "Diterima / lolos QC",
+        "fail": "Gagal QC"
+      },
+      "prompts": {
+        "approve": {
+          "title": "Setujui pengembalian barang"
+        },
+        "qcPass": {
+          "title": "Diterima dan lolos QC",
+          "message": "Barang sudah kembali dan dapat dijual; stoknya telah dipulihkan. Tambahkan catatan (opsional).",
+          "confirm": "Tandai lolos QC"
+        },
+        "qcFail": {
+          "message": "Stok tidak dipulihkan. Jelaskan masalahnya (opsional).",
+          "confirm": "Tandai gagal QC"
+        }
+      },
+      "note": "Catatan",
+      "badges": {
+        "approved": "Disetujui",
+        "restocked": "Stok dipulihkan",
+        "customer": "Pelanggan"
+      },
+      "cols": {
+        "return": "Pengembalian barang",
+        "type": "Jenis",
+        "reason": "Alasan",
+        "refund": "Pengembalian dana",
+        "stock": "Stok",
+        "updated": "Diperbarui"
+      },
+      "open": "Buka",
+      "all": "Semua"
+    },
+    "adsConsole": {
+      "cols": {
+        "spend": "Biaya",
+        "adSales": "Penjualan iklan",
+        "sales": "Penjualan",
+        "clicks": "Klik",
+        "orders": "Pesanan",
+        "units": "Unit",
+        "campaign": "Kampanye",
+        "product": "Produk",
+        "stock": "Stok",
+        "profit": "Laba setelah iklan",
+        "date": "Tanggal",
+        "rows": "Baris"
+      },
+      "tabs": {
+        "overview": "Ringkasan",
+        "campaigns": "Kampanye",
+        "products": "Produk",
+        "import": "Impor",
+        "alerts": "Peringatan"
+      },
+      "alertParams": {
+        "days": "hari"
+      },
+      "importReport": "Impor laporan",
+      "startOver": "Mulai dari awal",
+      "from": "Dari",
+      "to": "Kepada",
+      "toWord": "hingga",
+      "range": "{from} hingga {to}",
+      "history": {
+        "imported": "Diimpor",
+        "kind": "Jenis",
+        "period": "Periode",
+        "rows": "Baris",
+        "spend": "Biaya"
+      }
+    },
+    "brandCols": {
+      "brand": "Merek",
+      "products": "Produk",
+      "set": "Atur"
+    }
+  },
+  "amazon": {
+    "tabs": {
+      "overview": "Ringkasan",
+      "sales": "Penjualan & pencairan dana",
+      "orders": "Pesanan & stok",
+      "returns": "Pengembalian barang",
+      "listings": "Listing & pengiriman data",
+      "suppressed": "Disembunyikan",
+      "buybox": "Buy Box & harga",
+      "fees": "Biaya & margin",
+      "repricer": "Pengatur harga otomatis",
+      "conversions": "Konversi",
+      "alerts": "Peringatan",
+      "changes": "Riwayat perubahan",
+      "runs": "Eksekusi tugas"
+    },
+    "cols": {
+      "sku": "SKU",
+      "title": "Judul",
+      "product": "Produk",
+      "asin": "ASIN",
+      "issues": "Masalah",
+      "offers": "Penawaran",
+      "price": "Harga",
+      "referral": "Rujukan",
+      "closing": "Salam penutup",
+      "fees": "Biaya",
+      "cost": "Biaya",
+      "margin": "Margin",
+      "now": "Sekarang",
+      "suggested": "Disarankan",
+      "auto": "Otomatis",
+      "min": "Min",
+      "max": "Maks",
+      "placed": "Dibuat",
+      "total": "Total",
+      "items": "Item",
+      "stock": "Stok",
+      "sent": "Terkirim",
+      "sales": "Penjualan",
+      "units": "Unit",
+      "sessions": "Sesi",
+      "period": "Periode",
+      "paid": "Lunas",
+      "refunds": "Pengembalian dana",
+      "tcsTds": "TCS / TDS",
+      "payout": "Pencairan dana",
+      "status": "Status",
+      "started": "Dimulai",
+      "closed": "Tutup",
+      "state": "Negara bagian",
+      "transfer": "Transfer",
+      "amount": "Jumlah",
+      "other": "Lainnya",
+      "net": "Bersih",
+      "shipped": "Dikirim",
+      "reserved": "Dipesan"
+    },
+    "overview": {
+      "listings": "Daftar produk",
+      "suppressed": "Disembunyikan"
+    },
+    "orders": {
+      "settingsTitle": "Pengaturan",
+      "you": "Anda"
+    },
+    "sales": {
+      "conversion": "Konversi"
+    },
+    "suppressed": {
+      "none": "tidak ada"
+    },
+    "buybox": {
+      "yours": "Milik Anda",
+      "lost": "Hilang"
+    },
+    "repricer": {
+      "rulesTitle": "Aturan",
+      "autoBadge": "otomatis",
+      "apply": "Terapkan"
+    },
+    "console": {
+      "loadFailed": "Gagal memuat",
+      "refreshFailed": "Gagal memperbarui"
+    },
+    "alertParams": {
+      "units": "unit"
+    },
+    "runStatus": {
+      "partial": "sebagian",
+      "running": "berjalan"
+    },
+    "stockState": {
+      "none": "tidak ada"
+    },
+    "listings": {
+      "status": {
+        "approved": "disetujui",
+        "pending": "menunggu",
+        "unknown": "Tidak diketahui"
+      },
+      "filters": {
+        "status": "Status",
+        "price": "Harga",
+        "options": {
+          "approved": "Disetujui",
+          "pending": "Menunggu",
+          "unknown": "Tidak diketahui",
+          "true": "Ya",
+          "false": "Tidak"
+        }
+      },
+      "noun": "Daftar produk",
+      "refreshFailed": "Gagal memperbarui",
+      "approved": "Disetujui",
+      "pending": "Menunggu"
+    },
+    "severity": {
+      "error": "Kesalahan"
+    }
+  },
+  "amazonAds": {
+    "page": {
+      "failedToLoad": "Gagal memuat",
+      "syncNow": "Sinkronkan sekarang"
+    },
+    "tabs": {
+      "overview": "Ringkasan",
+      "campaigns": "Kampanye",
+      "keywords": "Kata Kunci",
+      "searchterms": "Cari istilah",
+      "products": "Produk",
+      "alerts": "Peringatan",
+      "changes": "Riwayat perubahan",
+      "runs": "Eksekusi tugas"
+    },
+    "cols": {
+      "spend": "Biaya",
+      "sales": "Penjualan",
+      "clicks": "Klik",
+      "orders": "Pesanan",
+      "campaign": "Kampanye",
+      "state": "Negara bagian",
+      "dailyBudget": "Anggaran harian",
+      "searchTerm": "Kata kunci pencarian",
+      "product": "Produk",
+      "stock": "Stok",
+      "units": "Unit",
+      "profitAfterAds": "Laba setelah iklan"
+    },
+    "alertParams": {
+      "days": "hari"
+    },
+    "connect": {
+      "disconnect": "Putuskan sambungan",
+      "startOver": "Mulai dari awal",
+      "withAmazon": "Hubungkan dengan Amazon",
+      "connect": "Hubungkan"
+    },
+    "overview": {
+      "adSales": "Penjualan iklan"
+    },
+    "actions": {
+      "pause": "Jeda",
+      "enable": "Aktifkan"
+    },
+    "edit": {
+      "preview": "Pratinjau"
+    },
+    "profileType": {
+      "seller": "Penjual"
+    },
+    "state": {
+      "enabled": "Aktif",
+      "paused": "Dijeda",
+      "archived": "Diarsipkan"
+    }
+  },
+  "metaAds": {
+    "page": {
+      "failedToLoad": "Gagal memuat",
+      "syncNow": "Sinkronkan sekarang"
+    },
+    "tabs": {
+      "overview": "Ringkasan",
+      "campaigns": "Kampanye",
+      "adsets": "Set iklan",
+      "ads": "Iklan",
+      "breakdowns": "Audiens & penempatan",
+      "brands": "Merek katalog",
+      "alerts": "Peringatan",
+      "changes": "Riwayat perubahan",
+      "runs": "Eksekusi tugas",
+      "drafts": "Draf"
+    },
+    "alertParams": {
+      "days": "hari"
+    },
+    "connect": {
+      "disconnect": "Putuskan sambungan",
+      "startOver": "Mulai dari awal",
+      "withFacebook": "Hubungkan dengan Facebook",
+      "connect": "Hubungkan"
+    },
+    "cols": {
+      "spend": "Biaya",
+      "purchases": "Pembelian",
+      "value": "Nilai",
+      "name": "Nama",
+      "status": "Status",
+      "dailyBudget": "Anggaran harian",
+      "brand": "Merek",
+      "products": "Produk",
+      "set": "Atur",
+      "when": "Waktu",
+      "order": "Pesanan"
+    },
+    "overview": {
+      "roasMeta": "ROAS (Meta)",
+      "trueRoas": "ROAS sebenarnya",
+      "reach": "Jangkauan",
+      "purchaseValue": "Nilai pembelian"
+    },
+    "actions": {
+      "pause": "Jeda",
+      "activate": "Aktifkan"
+    },
+    "breakdowns": {
+      "region": "Wilayah"
+    },
+    "capi": {
+      "failed": "Gagal",
+      "notSent": "Tidak terkirim",
+      "setup": "Penyiapan",
+      "saveFailed": "Tidak dapat menyimpan",
+      "recent": "Aktivitas terbaru",
+      "status": {
+        "sent": "terkirim",
+        "failed": "gagal",
+        "skipped": "dilewati"
+      }
+    },
+    "budget": {
+      "preview": "Pratinjau"
+    },
+    "dialog": {
+      "product": "Produk",
+      "productPhotos": "Foto produk",
+      "upload": "Unggah",
+      "gallery": "Galeri",
+      "adSet": "Set iklan",
+      "link": "Tautan",
+      "headline": "Judul",
+      "descriptionOptional": "Deskripsi (opsional)",
+      "description": "Deskripsi"
+    },
+    "cta": {
+      "shopNow": "Belanja sekarang",
+      "learnMore": "Pelajari lebih lanjut",
+      "signUp": "Daftar"
+    },
+    "wizard": {
+      "newCampaign": "Kampanye baru",
+      "steps": {
+        "campaign": "Kampanye",
+        "review": "Tinjauan"
+      },
+      "errors": {
+        "discardDraft": "Tidak dapat membuang draf"
+      },
+      "footer": {
+        "discard": "Buang draf",
+        "discardConfirm": "Buang draf ini?",
+        "saveAsDraft": "Simpan sebagai Draf",
+        "done": "Selesai"
+      },
+      "objective": {
+        "OUTCOME_SALES": "Penjualan",
+        "OUTCOME_TRAFFIC": "Lalu lintas"
+      },
+      "goal": {
+        "OFFSITE_CONVERSIONS": "Pembelian",
+        "REACH": "Jangkauan"
+      },
+      "budgetType": {
+        "lifetime": "Sepanjang waktu"
+      },
+      "gender": {
+        "all": "Semua"
+      },
+      "geoType": {
+        "country": "Negara",
+        "region": "Wilayah",
+        "city": "Kota"
+      },
+      "campaign": {
+        "name": "Nama kampanye",
+        "objective": "Tujuan",
+        "end": "Tanggal berakhir"
+      },
+      "audience": {
+        "locations": "Lokasi",
+        "removePlace": "Hapus {name}",
+        "manual": "Manual"
+      },
+      "ad": {
+        "productCount": "{count} produk",
+        "link": "Tautan",
+        "writeWithAi": "Tulis dengan AI"
+      },
+      "review": {
+        "campaign": "Kampanye",
+        "budget": "Anggaran",
+        "schedule": "Jadwalkan",
+        "locations": "Lokasi",
+        "audience": "Audiens"
+      }
+    },
+    "manage": {
+      "edit": "Edit",
+      "duplicate": "Duplikat",
+      "archive": "Arsipkan",
+      "delete": "Hapus",
+      "dailyBudget": "Anggaran harian"
+    }
+  },
+  "merchant": {
+    "page": {
+      "account": "Akun {id}"
+    },
+    "tabs": {
+      "overview": "Ringkasan",
+      "products": "Produk & sinkronisasi",
+      "issues": "Masalah",
+      "performance": "Performa",
+      "competitiveness": "Daya saing harga",
+      "insights": "Wawasan harga",
+      "bestsellers": "Produk terlaris",
+      "promotions": "Promosi",
+      "shipping": "Pengiriman & pengembalian barang",
+      "account": "Akun",
+      "alerts": "Peringatan",
+      "changes": "Riwayat perubahan",
+      "runs": "Eksekusi tugas"
+    },
+    "console": {
+      "failedToLoad": "Gagal memuat",
+      "refreshFailed": "Gagal memperbarui"
+    },
+    "alertParams": {
+      "days": "hari"
+    },
+    "cols": {
+      "product": "Produk",
+      "value": "Nilai",
+      "price": "Harga",
+      "suggested": "Disarankan",
+      "clicks": "Klik",
+      "conversions": "Konversi",
+      "prev": "Sebelumnya",
+      "brand": "Merek",
+      "category": "Kategori",
+      "you": "Anda",
+      "offer": "Penawaran",
+      "code": "Kode",
+      "ends": "Berakhir",
+      "status": "Status",
+      "policy": "Kebijakan",
+      "page": "Halaman",
+      "state": "Negara bagian",
+      "title": "Judul"
+    },
+    "overview": {
+      "clicks": "Klik",
+      "freeListingClicks": "Klik listing gratis",
+      "shoppingAdClicks": "Klik iklan Shopping",
+      "conversions": "Konversi"
+    },
+    "pushStatus": {
+      "running": "berjalan"
+    },
+    "insights": {
+      "useSuggested": "Gunakan saran"
+    },
+    "bestSellers": {
+      "all": "Semua",
+      "new": "baru",
+      "status": {
+        "outOfStock": "Stok habis"
+      }
+    },
+    "account": {
+      "programs": "Program",
+      "help": "Bantuan"
+    },
+    "promotions": {
+      "percentOff": "Diskon {percent}%",
+      "amountOff": "Diskon {amount}"
+    },
+    "promotionForm": {
+      "discount": "Diskon",
+      "value": "Nilai",
+      "preview": "Pratinjau"
+    },
+    "shipping": {
+      "service": "Layanan",
+      "on": "Aktif",
+      "addService": "Tambah layanan",
+      "daysWindow": "{days} hari",
+      "free": "Gratis",
+      "open": "Buka",
+      "label": "Label"
+    },
+    "products": {
+      "status": {
+        "approved": "disetujui",
+        "pending": "menunggu",
+        "unknown": "Tidak diketahui"
+      },
+      "syncing": "Menyinkronkan…",
+      "totalInFeed": "Total di feed",
+      "approved": "Disetujui",
+      "disapproved": "Ditolak"
+    }
+  },
+  "waLibrary": {
+    "close": "Tutup",
+    "filters": {
+      "search": "Cari templat",
+      "domain": "Domain",
+      "audience": "Audiens",
+      "category": "Kategori",
+      "allCategories": "Semua kategori"
+    },
+    "domain": {
+      "account": "Akun",
+      "leads": "Prospek",
+      "marketing": "Pemasaran",
+      "orders": "Pesanan",
+      "payments": "Pembayaran",
+      "returns": "Pengembalian barang",
+      "team": "Tim"
+    },
+    "audience": {
+      "customer": "Pelanggan",
+      "owner": "Pemilik",
+      "team": "Tim",
+      "lead": "Waktu tunggu"
+    },
+    "category": {
+      "MARKETING": "Pemasaran"
+    },
+    "lang": {
+      "en": "Inggris",
+      "hi": "Hindi",
+      "bn": "Bengali",
+      "gu": "Gujarati",
+      "kn": "Kannada",
+      "ml": "Malayalam",
+      "mr": "Marathi",
+      "pa": "Punjabi",
+      "ta": "Tamil",
+      "te": "Telugu"
+    },
+    "state": {
+      "queued": "Dalam antrean",
+      "installed": "Ditambahkan",
+      "pending": "Sedang ditinjau",
+      "approved": "Disetujui",
+      "rejected": "Ditolak",
+      "paused": "Dijeda",
+      "disabled": "Nonaktif"
+    },
+    "list": {
+      "select": "Pilih {name}",
+      "retry": "Coba lagi"
+    },
+    "bar": {
+      "add": "Tambah",
+      "adding": "Menambahkan...",
+      "removing": "Menghapus..."
+    }
+  }
+}

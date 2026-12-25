@@ -1,0 +1,160 @@
+{
+  "metaTitle": "Stasiun pengemasan",
+  "title": "Stasiun pengemasan",
+  "tabs": {
+    "overview": "Ringkasan",
+    "dispatch": "Kirim",
+    "settings": "Pengaturan"
+  },
+  "overview": {
+    "kpi": {
+      "toPack": "Untuk dikemas",
+      "packed": "Dikemas",
+      "awaitingPickup": "Menunggu penjemputan",
+      "handedOver": "Telah diserahkan"
+    }
+  },
+  "warehouse": {
+    "none": "Gudang"
+  },
+  "scan": {
+    "camera": "Pindai dengan kamera",
+    "saveToDismiss": "Nanti saja"
+  },
+  "badge": {
+    "cod": "COD",
+    "note": "Catatan",
+    "draft": "Draf"
+  },
+  "status": {
+    "packing": "Pengemasan",
+    "packed": "Disegel",
+    "awaiting_pickup": "Menunggu penjemputan",
+    "handed_over": "Telah diserahkan",
+    "cancelled": "Dibatalkan"
+  },
+  "queue": {
+    "title": "Antrean",
+    "noMatch": "Tidak ada yang cocok dengan filter ini.",
+    "items": "{count, plural, other {{count} item}}"
+  },
+  "pick": {
+    "title": "Daftar pengambilan",
+    "toggle": "Daftar pengambilan"
+  },
+  "bench": {
+    "linkCopied": "Tautan disalin"
+  },
+  "item": {
+    "packed": "Dikemas",
+    "short": "Pendek",
+    "damaged": "Rusak",
+    "serialized": "Nomor seri",
+    "lot": "Lot",
+    "add": "Tambah"
+  },
+  "box": {
+    "title": "Kotak",
+    "suggested": "Disarankan"
+  },
+  "weight": {
+    "label": "Berat",
+    "expected": "Perkiraan sekitar {weight}"
+  },
+  "photos": {
+    "title": "Foto bukti",
+    "take": "Ambil foto"
+  },
+  "print": {
+    "slip": "Slip pengemasan",
+    "invoice": "Faktur",
+    "label": "Label"
+  },
+  "labels": {
+    "title": "Label",
+    "count": "{count, plural, other {{count} label}}",
+    "perLine": "Satu per baris",
+    "size": "Ukuran label",
+    "sheet": "Lembar A4",
+    "print": "Cetak"
+  },
+  "tally": {
+    "packed": "Dikemas",
+    "box": "Kotak",
+    "weight": "Berat",
+    "seal": "Stempel",
+    "close": "Selesai"
+  },
+  "seal": {
+    "booked": "AWB {awb}"
+  },
+  "hold": {
+    "reasons": {
+      "damaged": "Rusak",
+      "wrong_item": "Barang salah",
+      "other": "Lainnya"
+    }
+  },
+  "dispatch": {
+    "title": "Kirim",
+    "columns": {
+      "packed": "Dikemas",
+      "awaiting_pickup": "Menunggu penjemputan",
+      "handed_over": "Telah diserahkan"
+    },
+    "columnEmpty": "Tidak ada apa pun di sini.",
+    "unbooked": "Belum dipesan",
+    "noAwb": "Belum ada AWB",
+    "boxes": "{count, plural, other {{count} kotak}}",
+    "printLabel": "Cetak label",
+    "markAwaiting": "Menunggu penjemputan",
+    "handOver": "Serahkan",
+    "abroad": {
+      "addTracking": "Tambahkan pelacakan"
+    }
+  },
+  "settings": {
+    "loading": "Memuat"
+  },
+  "packaging": {
+    "all": "Semua",
+    "kinds": {
+      "box": "Kotak",
+      "poly": "Plastik pembungkus",
+      "tube": "Tabung",
+      "case": "Peti",
+      "other": "Lainnya"
+    },
+    "cost": "Biaya",
+    "name": "Nama",
+    "code": "Kode",
+    "kind": "Jenis",
+    "length": "Panjang (cm)",
+    "breadth": "Lebar (cm)",
+    "height": "Tinggi (cm)",
+    "barcode": "Barcode",
+    "cancel": "Batal",
+    "save": "Simpan",
+    "toast": {
+      "deleted": "{name} dihapus"
+    }
+  },
+  "proof": {
+    "title": "Pengemasan"
+  },
+  "events": {
+    "scan": "Dipindai",
+    "pack": "Dikemas",
+    "wrong_item": "Barang salah",
+    "seal": "Disegel",
+    "handover": "Telah diserahkan",
+    "note": "Catatan"
+  },
+  "toast": {
+    "undo": "Urungkan",
+    "close": "Tutup"
+  },
+  "errors": {
+    "generic": "Terjadi kesalahan. Silakan coba lagi."
+  }
+}

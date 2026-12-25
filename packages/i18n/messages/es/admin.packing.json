@@ -1,0 +1,164 @@
+{
+  "metaTitle": "Estación de embalaje",
+  "title": "Estación de embalaje",
+  "tabs": {
+    "overview": "Resumen",
+    "dispatch": "Despachar",
+    "settings": "Configuración"
+  },
+  "overview": {
+    "kpi": {
+      "toPack": "Por empaquetar",
+      "packed": "Empaquetado",
+      "awaitingPickup": "Pendiente de recogida",
+      "handedOver": "Entregado al transportista"
+    }
+  },
+  "warehouse": {
+    "none": "Almacén"
+  },
+  "scan": {
+    "camera": "Escanea con la cámara",
+    "saveToDismiss": "Ahora no"
+  },
+  "badge": {
+    "cod": "Contra reembolso",
+    "note": "Nota",
+    "draft": "Borrador"
+  },
+  "status": {
+    "packing": "Empaquetado",
+    "packed": "Sellado",
+    "awaiting_pickup": "Pendiente de recogida",
+    "handed_over": "Entregado al transportista",
+    "cancelled": "Cancelado"
+  },
+  "queue": {
+    "title": "Cola",
+    "noMatch": "No hay resultados para este filtro.",
+    "items": "{count, plural, one {{count} artículo} many {{count} artículos} other {{count} artículos}}"
+  },
+  "pick": {
+    "title": "Lista de preparación",
+    "toggle": "Lista de preparación"
+  },
+  "bench": {
+    "linkCopied": "Enlace copiado"
+  },
+  "item": {
+    "packed": "Empaquetado",
+    "short": "Bajo",
+    "damaged": "Dañado",
+    "serialized": "N.º de serie",
+    "lot": "Lote",
+    "add": "Añadir"
+  },
+  "box": {
+    "title": "Caja",
+    "suggested": "Sugerido"
+  },
+  "weight": {
+    "label": "Peso",
+    "expected": "Previsto: aprox. {weight}"
+  },
+  "photos": {
+    "title": "Fotos de comprobación",
+    "take": "Hacer foto"
+  },
+  "print": {
+    "slip": "Albarán",
+    "invoice": "Factura",
+    "label": "Etiqueta"
+  },
+  "labels": {
+    "title": "Etiquetas",
+    "count": "{count, plural, one {{count} etiqueta} many {{count} etiquetas} other {{count} etiquetas}}",
+    "perLine": "Uno por línea",
+    "size": "Tamaño de la etiqueta",
+    "sheet": "Hoja A4",
+    "print": "Imprimir"
+  },
+  "tally": {
+    "packed": "Empaquetado",
+    "box": "Caja",
+    "weight": "Peso",
+    "seal": "Sello",
+    "close": "Listo"
+  },
+  "seal": {
+    "booked": "AWB {awb}"
+  },
+  "hold": {
+    "reasons": {
+      "damaged": "Dañado",
+      "wrong_item": "Artículo equivocado",
+      "other": "Otro"
+    }
+  },
+  "holds": {
+    "by": "de {name}"
+  },
+  "dispatch": {
+    "title": "Despachar",
+    "columns": {
+      "packed": "Empaquetado",
+      "awaiting_pickup": "Pendiente de recogida",
+      "handed_over": "Entregado al transportista"
+    },
+    "columnEmpty": "No hay nada aquí.",
+    "unbooked": "Sin reservar",
+    "noAwb": "Aún sin AWB",
+    "boxes": "{count, plural, one {{count} caja} many {{count} cajas} other {{count} cajas}}",
+    "printLabel": "Imprimir etiqueta",
+    "markAwaiting": "Pendiente de recogida",
+    "handOver": "Ceder",
+    "abroad": {
+      "addTracking": "Añadir seguimiento"
+    }
+  },
+  "settings": {
+    "loading": "Cargando"
+  },
+  "packaging": {
+    "all": "Todos",
+    "kinds": {
+      "box": "Caja",
+      "poly": "Bolsa de plástico",
+      "tube": "Tubo",
+      "case": "Estuche",
+      "other": "Otro"
+    },
+    "cost": "Coste",
+    "delete": "Eliminar {name}",
+    "name": "Nombre",
+    "code": "Código",
+    "kind": "Tipo",
+    "length": "Largo (cm)",
+    "breadth": "Ancho (cm)",
+    "height": "Alto (cm)",
+    "barcode": "Código de barras",
+    "cancel": "Cancelar",
+    "save": "Guardar",
+    "toast": {
+      "deleted": "{name} eliminado"
+    }
+  },
+  "proof": {
+    "title": "Empaquetado"
+  },
+  "events": {
+    "scan": "Escaneado",
+    "pack": "Empaquetado",
+    "wrong_item": "Artículo equivocado",
+    "seal": "Sellado",
+    "handover": "Entregado al transportista",
+    "note": "Nota"
+  },
+  "toast": {
+    "undo": "Deshacer",
+    "close": "Descartar"
+  },
+  "errors": {
+    "generic": "Se produjo un error. Inténtalo de nuevo."
+  }
+}

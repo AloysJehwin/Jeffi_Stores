@@ -1,0 +1,588 @@
+{
+  "infinite": {
+    "retry": "Réessayer",
+    "rows": "lignes",
+    "failed": "Échec du chargement"
+  },
+  "nav": {
+    "adminPanel": "Panneau d'administration"
+  },
+  "states": {
+    "loadingNamed": "Chargement de {title}",
+    "loading": "Chargement"
+  },
+  "status": {
+    "active": {
+      "true": "Active",
+      "false": "Inactive"
+    },
+    "order": {
+      "pending": "En attente",
+      "confirmed": "Confirmée",
+      "processing": "En cours de traitement",
+      "shipped": "Expédiée",
+      "out_for_delivery": "En cours de livraison",
+      "delivered": "Livré",
+      "granted": "Accès autorisé",
+      "cancelled": "Annulée",
+      "returned": "Retournée",
+      "refunded": "Remboursé"
+    },
+    "payment": {
+      "paid": "Payée",
+      "cod_collected": "Paiement à la livraison encaissé",
+      "partial": "Partiellement payée",
+      "pending": "En attente",
+      "cod": "Paiement à la livraison",
+      "cod_pending": "Paiement à la livraison en attente",
+      "unpaid": "Non payée",
+      "failed": "Échec",
+      "refunded": "Remboursé",
+      "cancelled": "Annulée"
+    },
+    "shipment": {
+      "created": "Créée le",
+      "picked_up": "Enlevé",
+      "in_transit": "En transit",
+      "out_for_delivery": "En cours de livraison",
+      "delivery_attempted": "Tentative de livraison effectuée",
+      "delivered": "Livré",
+      "rto_in_transit": "Retours à l'expéditeur en transit"
+    },
+    "invoice": {
+      "draft": "Brouillon"
+    },
+    "quotation": {
+      "draft": "Brouillon",
+      "final": "Définitive",
+      "sent": "Envoyé",
+      "accepted": "Accepté",
+      "rejected": "Refusé",
+      "expired": "Expiré"
+    },
+    "step": {
+      "todo": "À faire",
+      "in_progress": "En attente",
+      "done": "Terminé",
+      "needs_attention": "À traiter",
+      "skipped": "Ignoré"
+    }
+  },
+  "stats": {
+    "daysShort": "{days} j"
+  },
+  "charts": {
+    "weekOf": "Semaine du {day}",
+    "noData": "Aucune donnée pour cette période.",
+    "units": "unités",
+    "orders": "commandes",
+    "granHint": {
+      "day": "par jour",
+      "week": "par semaine",
+      "month": "par mois"
+    },
+    "series": {
+      "revenue": "Chiffre d'affaires",
+      "orders": "Commandes",
+      "aov": "Panier moyen",
+      "units": "Unités",
+      "customers": "Clients"
+    },
+    "funnel": {
+      "pending": "En attente",
+      "processing": "En cours de traitement",
+      "shipped": "Expédiée",
+      "out_for_delivery": "En cours de livraison",
+      "delivered": "Livré",
+      "cancelled": "Annulée"
+    }
+  },
+  "period": {
+    "presets": {
+      "today": "Aujourd'hui",
+      "yesterday": "Hier",
+      "7d": "7 jours",
+      "30d": "30 jours",
+      "month": "Ce mois-ci",
+      "last_month": "Mois dernier",
+      "90d": "90 jours",
+      "fy": "Cet exercice"
+    },
+    "dateBy": "Date",
+    "from": "De",
+    "between": "à",
+    "to": "Destinataire",
+    "refresh": "Actualiser",
+    "failed": "Échec du chargement",
+    "needsAttention": "À traiter",
+    "allClear": "Rien à traiter pour le moment."
+  },
+  "draftLock": {
+    "admin": "Administrateur",
+    "you": "Vous",
+    "anotherAdmin": "Un autre administrateur",
+    "handOver": "Transférer",
+    "loading": "Chargement…",
+    "takeOver": "Prendre le relais",
+    "reason": "Motif",
+    "release": "Libérer",
+    "requestAccess": "Demander l'accès",
+    "closedReason": {
+      "sent": "envoyé",
+      "converted": "converti"
+    },
+    "nowHold": "Vous détenez désormais ce brouillon",
+    "lockFailed": "Impossible de mettre à jour le verrou du brouillon",
+    "networkError": "Erreur réseau",
+    "requestSent": "Brouillon demandé à {name}"
+  },
+  "form": {
+    "show": "Afficher",
+    "lockedByOther": "Une autre personne modifie ce brouillon",
+    "discardDraft": "Supprimer le brouillon",
+    "unsavedChanges": "Modifications non enregistrées",
+    "chooseFile": "Choisir un fichier"
+  },
+  "drafts": {
+    "restore": "Restaurer",
+    "discard": "Supprimer",
+    "status": {
+      "saving": "Enregistrement…",
+      "saved": "Brouillon enregistré",
+      "error": "Échec de l'enregistrement",
+      "idle": "Brouillon"
+    }
+  },
+  "actions": {
+    "copy": "Copier",
+    "done": "Terminé.",
+    "kind": {
+      "view": "Voir",
+      "edit": "Modifier",
+      "delete": "Supprimer",
+      "send": "Envoyer",
+      "open": "Ouvrir",
+      "email": "E-mail",
+      "print": "Imprimer",
+      "duplicate": "Dupliquer",
+      "revoke": "Révoquer",
+      "document": "Document"
+    }
+  },
+  "table": {
+    "all": "Tous",
+    "retry": "Réessayer",
+    "selectAll": "Sélectionner toutes les lignes chargées",
+    "actions": "Actions"
+  },
+  "filters": {
+    "count": "{count, plural, one {{count} filtre} many {{count} filtres} other {{count} filtres}}",
+    "hide": "Masquer les filtres",
+    "general": "Général",
+    "yes": "Oui",
+    "no": "Non",
+    "min": "Min.",
+    "max": "Max",
+    "from": "De",
+    "to": "Destinataire",
+    "title": "Filtres",
+    "selected": "{count} sélectionné(s)",
+    "reset": "Réinitialiser",
+    "apply": "Appliquer",
+    "clearAll": "Tout effacer",
+    "values": {
+      "value": "Valeur",
+      "products": "Produits",
+      "loading": "Chargement…"
+    }
+  },
+  "pager": {
+    "rows": "lignes",
+    "retry": "Réessayer",
+    "loading": "Chargement",
+    "previous": "Page précédente",
+    "next": "Page suivante",
+    "failed": "Échec du chargement"
+  },
+  "savedViews": {
+    "networkError": "Erreur réseau",
+    "rename": "Renommer",
+    "deleteMessage": "Supprimer « {name} » ?",
+    "linkCopied": "Lien copié",
+    "stopSharing": "Arrêter le partage",
+    "shareWithTeam": "Partager avec l’équipe",
+    "copyLink": "Copier le lien",
+    "views": "Vues",
+    "loading": "Chargement…",
+    "shared": "Partagé",
+    "share": "Part"
+  },
+  "layout": {
+    "desktopTitle": "Ouvrez cette page sur un ordinateur"
+  },
+  "gallery": {
+    "addToGallery": "Ajouter à la galerie",
+    "images": "Images",
+    "allCategories": "Toutes les catégories",
+    "imagesNoun": "images",
+    "aiVideo": "Vidéo IA"
+  },
+  "media": {
+    "urlPlaceholder": "https://… ou importer un fichier",
+    "uploading": "Téléversement…",
+    "upload": "Téléverser",
+    "gallery": "Galerie",
+    "uploadFailed": "Échec de l'envoi",
+    "imageTooBig": "L'image doit faire moins de 5 MB",
+    "imageUpdated": "Image mise à jour",
+    "videoTooBig": "La vidéo doit faire moins de 50 MB",
+    "empty": "Vide"
+  },
+  "setupParts": {
+    "progress": "{done} sur {total} terminé(s)",
+    "skippedCount": "{count} ignoré(s)",
+    "noteOptional": "Note (facultatif)",
+    "approved": "Approuvé",
+    "skip": "Passer",
+    "skipped": "Ignoré",
+    "consoles": "Consoles",
+    "steps": "Étapes",
+    "approvals": "Approbations et délais habituels",
+    "rejections": "Motifs de refus fréquents"
+  },
+  "dashboard": {
+    "channel": "Canal",
+    "daysShort": "{days} j",
+    "activity": {
+      "title": "Commandes expédiées",
+      "unit": "expédiée",
+      "noun": "commandes",
+      "empty": "Aucune expédition sur cette période.",
+      "channels": {
+        "all": "Tous les canaux",
+        "online": "En ligne",
+        "cod": "Paiement à la livraison",
+        "business": "Professionnels"
+      },
+      "sections": {
+        "timeToShip": "Délai d'expédition"
+      }
+    },
+    "compare": {
+      "previous": "Précédent",
+      "empty": "Aucune donnée pour cette période."
+    },
+    "delta": {
+      "flat": "Aucune modification"
+    },
+    "calendar": {
+      "more": "Plus"
+    },
+    "flow": {
+      "placed": "Passée",
+      "paid": "Payée",
+      "shipped": "Expédiée",
+      "delivered": "Livré"
+    },
+    "iso": {
+      "subject": "Commandes expédiées",
+      "unit": "expédiée",
+      "empty": "Aucune expédition sur cette période.",
+      "date": "Date",
+      "details": "Informations"
+    },
+    "products": {
+      "product": "Produit",
+      "shipped": "Expédiée",
+      "avgDays": "Jours moy."
+    },
+    "spark": {
+      "label": "Tendance"
+    },
+    "throughput": {
+      "shipped": "Expédiée",
+      "placed": "Passée"
+    },
+    "rhythm": {
+      "unit": "expédiée"
+    }
+  },
+  "drive": {
+    "items": {
+      "team": "Équipe",
+      "count": "{count, plural, one {{count} article} many {{count} articles} other {{count} articles}}"
+    },
+    "columns": {
+      "name": "Nom",
+      "amount": "Montant",
+      "size": "Taille",
+      "deleted": "Supprimé",
+      "added": "Ajouté",
+      "supplier": "Fournisseur",
+      "customer": "Client"
+    },
+    "folders": "Dossiers",
+    "files": "Fichiers",
+    "select": "Sélectionner {name}",
+    "drive": "Drive",
+    "gallery": "Galerie",
+    "documents": "Documents",
+    "picker": {
+      "nouns": {
+        "image": "images",
+        "audio": "audio",
+        "doc": "documents"
+      }
+    },
+    "kinds": {
+      "image": "Images",
+      "audio": "Audio",
+      "doc": "Documents",
+      "other": "Autre"
+    },
+    "selected": "{count} sélectionné(s)",
+    "upload": "Téléverser",
+    "showMore": "Afficher plus",
+    "move": {
+      "up": "Monter"
+    },
+    "share": {
+      "levels": {
+        "view": {
+          "label": "Lecture seule"
+        },
+        "edit": {
+          "label": "Peut modifier"
+        }
+      },
+      "roles": "Rôles",
+      "staff": "Membre du personnel",
+      "people": "Personnes",
+      "title": "Partager « {name} »",
+      "loading": "Chargement…",
+      "share": "Part"
+    },
+    "visibility": {
+      "private": "Privé",
+      "team": "Toute l'équipe",
+      "shared": "Partagé"
+    },
+    "docs": {
+      "invoices": {
+        "name": "Factures"
+      },
+      "quotations": {
+        "name": "Devis"
+      },
+      "purchaseOrders": {
+        "name": "Bons de commande",
+        "none": "Aucun bon de commande pour le moment"
+      },
+      "packingSlips": {
+        "name": "Bordereaux d'emballage"
+      },
+      "shippingLabels": {
+        "name": "Étiquettes de livraison"
+      }
+    },
+    "toast": {
+      "addedToGallery": "Ajouté à la galerie",
+      "moved": "Déplacé"
+    },
+    "menu": {
+      "open": "Ouvrir",
+      "restore": "Restaurer",
+      "rename": "Renommer",
+      "move": "Déplacer",
+      "share": "Part",
+      "addToGallery": "Ajouter à la galerie"
+    },
+    "google": {
+      "unlink": "Dissocier",
+      "syncing": "Synchronisation…",
+      "syncNow": "Synchroniser maintenant",
+      "working": "En cours…",
+      "import": "Importer",
+      "myFiles": "Mes fichiers",
+      "disconnect": "Déconnecter",
+      "on": {
+        "connected": "Connecté",
+        "notConnected": "Non connecté"
+      },
+      "feature": {
+        "on": "Activé",
+        "off": "Désactivé"
+      },
+      "done": "Terminé"
+    },
+    "layout": {
+      "label": "Disposition",
+      "grid": "Grille",
+      "list": "Liste"
+    },
+    "uploads": {
+      "running": "Importation de {count}…"
+    },
+    "newFolder": {
+      "create": "Créer"
+    }
+  },
+  "providers": {
+    "keys": {
+      "ready": "Prêt"
+    },
+    "saveFailed": "Échec de l'enregistrement",
+    "sectionSaved": "{label} enregistré",
+    "unsaved": "Modifications non enregistrées",
+    "saving": "Enregistrement…",
+    "test": {
+      "couldNotRun": "Impossible d’exécuter le test",
+      "failed": "Échec du test",
+      "testing": "Test en cours…",
+      "button": "Tester"
+    },
+    "title": "Fournisseurs",
+    "platformDefault": "Valeur par défaut de la plateforme",
+    "reset": "Réinitialiser",
+    "channels": {
+      "messaging": "Messagerie",
+      "notSet": "Non défini",
+      "numbers": "Chiffres"
+    },
+    "page": {
+      "store": "Boutique"
+    },
+    "caps": {
+      "image": "Images"
+    },
+    "routing": {
+      "default": "Par défaut"
+    },
+    "quality": {
+      "draft": "Brouillon",
+      "standard": "Standard",
+      "premium": "Premium"
+    },
+    "languages": {
+      "en": "Anglais",
+      "hi": "Hindi",
+      "ta": "Tamoul",
+      "te": "Télougou",
+      "kn": "Kannada",
+      "ml": "Malayalam",
+      "mr": "Marathi",
+      "bn": "Bengali",
+      "gu": "Gujarati"
+    },
+    "exotel": {
+      "region": "Région"
+    },
+    "voice": {
+      "language": "Langage"
+    },
+    "secrets": {
+      "groups": {
+        "ai": "IA",
+        "messaging": "Messagerie"
+      },
+      "unknown": "Inconnu",
+      "set": "Définir",
+      "missing": "Manquante"
+    },
+    "stock": {
+      "done": "Terminé.",
+      "loading": "Chargement…"
+    },
+    "enrichment": {
+      "title": "Enrichissement par IA",
+      "toggle": "Enrichissement par IA",
+      "cancel": "Annuler"
+    }
+  },
+  "stepUp": {
+    "loading": "Chargement…",
+    "usePasskey": "Utiliser votre clé d'accès"
+  },
+  "authPolicy": {
+    "roles": {
+      "superAdmin": "Propriétaire",
+      "admin": "Responsable",
+      "moderator": "Employé"
+    },
+    "factors": {
+      "passkey": "Clé d'accès",
+      "totp": "Application d'authentification",
+      "phone": "Code par SMS ou WhatsApp",
+      "emailCode": "Code par e-mail"
+    },
+    "stepUp": {
+      "team": "Modifications de l'équipe",
+      "payouts": "Versements et rechargements du portefeuille",
+      "pricing": "Modifications groupées des prix"
+    },
+    "minutes": "{count, plural, one {{count} minute} many {{count} minutes} other {{count} minutes}}",
+    "allowed": "Méthodes autorisées",
+    "confirmBefore": "Confirmer à nouveau avant",
+    "saving": "Enregistrement…",
+    "discard": "Supprimer"
+  },
+  "codes": {
+    "orderStatus": {
+      "pending": "En attente",
+      "confirmed": "Confirmée",
+      "processing": "En cours de traitement",
+      "shipped": "Expédiée",
+      "outForDelivery": "En cours de livraison",
+      "delivered": "Livré",
+      "granted": "Accès autorisé",
+      "cancelRequested": "Annulation demandée",
+      "cancelled": "Annulée",
+      "returned": "Retournée",
+      "refunded": "Remboursé",
+      "cancelRejected": "Annulation refusée",
+      "returnRequested": "Retour demandé",
+      "returnApproved": "Retour approuvé",
+      "returnReceived": "Retour reçu",
+      "returnRejected": "Retour refusé",
+      "draft": "Brouillon"
+    },
+    "paymentStatus": {
+      "paid": "Payée",
+      "codCollected": "Paiement à la livraison encaissé",
+      "partial": "Partiellement payée",
+      "pending": "En attente",
+      "cod": "Paiement à la livraison",
+      "codPending": "Paiement à la livraison en attente",
+      "unpaid": "Non payée",
+      "failed": "Échec",
+      "refunded": "Remboursé",
+      "cancelled": "Annulée",
+      "completed": "Terminé"
+    }
+  },
+  "draftRequest": {
+    "cancel": "Annuler",
+    "sending": "Envoi…",
+    "status": {
+      "pending": "En attente",
+      "approved": "Approuvé",
+      "declined": "Refusé",
+      "expired": "Expiré",
+      "superseded": "Fermé"
+    },
+    "anAdmin": "Un administrateur",
+    "theHolder": "le détenteur",
+    "approve": "Approuver",
+    "cancelRequest": "Annuler la demande",
+    "whyPlaceholder": "Pourquoi vous en avez besoin (facultatif)",
+    "sendRequest": "Envoyer la demande"
+  },
+  "anchors": {
+    "copied": "Lien copié"
+  },
+  "abroad": {
+    "listPrice": "Prix catalogue",
+    "price": "Prix",
+    "fromPrice": "À partir de {price}"
+  }
+}

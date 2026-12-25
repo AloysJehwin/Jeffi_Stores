@@ -1,0 +1,292 @@
+{
+  "title": "Tugas",
+  "tabs": {
+    "overview": "Ringkasan",
+    "dashboard": "Dasbor saya",
+    "board": "Papan",
+    "backlog": "Daftar tunggu",
+    "list": "Daftar",
+    "settings": "Pengaturan"
+  },
+  "type": {
+    "story": "Cerita"
+  },
+  "priority": {
+    "urgent": "Mendesak",
+    "high": "Tinggi",
+    "medium": "Sedang",
+    "low": "Rendah"
+  },
+  "status": {
+    "todo": "Belum dikerjakan",
+    "in_progress": "Sedang diproses",
+    "review": "Sedang ditinjau",
+    "done": "Selesai"
+  },
+  "resolution": {
+    "done": "Selesai",
+    "duplicate": "Duplikat"
+  },
+  "people": {
+    "unassigned": "Belum ditetapkan"
+  },
+  "create": {
+    "type": "Jenis",
+    "summary": "Judul",
+    "description": "Deskripsi",
+    "assignee": "Penanggung jawab",
+    "priority": "Prioritas",
+    "due": "Tanggal jatuh tempo",
+    "linked": "Ditautkan ke",
+    "submit": "Buat",
+    "open": "Buka",
+    "kind": {
+      "customer": "Pelanggan",
+      "order": "Pesanan",
+      "invoice": "Faktur",
+      "quotation": "Penawaran Harga",
+      "product": "Produk",
+      "variant": "Varian",
+      "purchase_order": "Pesanan pembelian",
+      "supplier": "Pemasok",
+      "return": "Pengembalian barang",
+      "replacement": "Penggantian",
+      "shipment": "Pengiriman",
+      "cash_sale": "Penjualan tunai",
+      "pickup": "Ambil di toko",
+      "rfq": "RFQ",
+      "coupon": "Kupon",
+      "review": "Tinjauan",
+      "subscription": "Langganan",
+      "brand": "Merek",
+      "category": "Kategori"
+    }
+  },
+  "api": {
+    "failed": "Terjadi kesalahan. Silakan coba lagi.",
+    "attachmentEmpty": "File kosong."
+  },
+  "backlog": {
+    "active": "Aktif",
+    "bulk": {
+      "selected": "{count} dipilih"
+    },
+    "cancel": "Batal",
+    "form": {
+      "end": "Tanggal berakhir"
+    },
+    "save": "Simpan",
+    "start": {
+      "submit": "Mulai"
+    },
+    "title": "Daftar tunggu"
+  },
+  "board": {
+    "card": {
+      "due": "Jatuh tempo {date}"
+    },
+    "filter": {
+      "clear": "Hapus filter",
+      "priority": "Prioritas",
+      "type": "Jenis"
+    },
+    "move": {
+      "status": "Status"
+    },
+    "options": {
+      "done": "Selesai"
+    },
+    "retry": "Coba lagi",
+    "search": {
+      "clear": "Hapus pencarian"
+    },
+    "swimlane": {
+      "assignee": "Penanggung jawab",
+      "none": "Tidak ada",
+      "priority": "Prioritas"
+    }
+  },
+  "dashboard": {
+    "configure": "Sesuaikan dasbor",
+    "retry": "Coba lagi",
+    "config": {
+      "title": "Sesuaikan dasbor",
+      "period": "Periode",
+      "days": "{count, plural, other {{count} hari}}",
+      "save": "Simpan",
+      "cancel": "Batal"
+    },
+    "due": {
+      "overdue": "Lewat jatuh tempo",
+      "today": "Hari ini",
+      "dueOn": "Jatuh tempo {date}"
+    },
+    "createdResolved": {
+      "created": "Dibuat"
+    },
+    "burndown": {
+      "remaining": "Sisa"
+    },
+    "workload": {
+      "open": "{count} terbuka",
+      "overdue": "{count} jatuh tempo"
+    },
+    "activity": {
+      "fields": {
+        "customer": "pelanggan"
+      }
+    }
+  },
+  "settings": {
+    "cancel": "Batal",
+    "save": "Simpan",
+    "saving": "Menyimpan",
+    "retry": "Coba lagi",
+    "notifications": {
+      "saved": "Tersimpan"
+    },
+    "projects": {
+      "columns": {
+        "key": "Kunci",
+        "name": "Nama",
+        "lead": "Waktu tunggu",
+        "actions": "Tindakan"
+      },
+      "default": "Default",
+      "archived": "Diarsipkan",
+      "none": "Tidak ada",
+      "form": {
+        "key": "Kunci",
+        "name": "Nama",
+        "description": "Deskripsi",
+        "lead": "Waktu tunggu",
+        "create": "Buat"
+      }
+    },
+    "workflow": {
+      "columns": {
+        "name": "Nama",
+        "category": "Kategori",
+        "colour": "Warna"
+      },
+      "categories": {
+        "todo": "Belum dikerjakan",
+        "in_progress": "Sedang diproses",
+        "done": "Selesai"
+      },
+      "colours": {
+        "slate": "Abu-abu Batu",
+        "blue": "Biru",
+        "green": "Hijau",
+        "amber": "Kuning Amber",
+        "orange": "Oranye",
+        "red": "Merah",
+        "pink": "Merah Muda",
+        "violet": "Ungu"
+      },
+      "builtIn": "Bawaan",
+      "wipNone": "Tidak ada",
+      "remove": "Hapus {name}",
+      "removeDialog": {
+        "confirm": "Hapus"
+      },
+      "transitions": {
+        "from": "Dari"
+      },
+      "unsaved": "Perubahan belum disimpan"
+    },
+    "components": {
+      "name": "Nama",
+      "lead": "Waktu tunggu",
+      "deleteConfirm": "Hapus",
+      "added": "{name} ditambahkan",
+      "deleted": "{name} dihapus"
+    }
+  },
+  "issue": {
+    "loading": "Memuat…",
+    "retry": "Coba lagi",
+    "close": "Tutup",
+    "none": "Tidak ada",
+    "details": "Detail",
+    "overdue": "Lewat jatuh tempo",
+    "copyLink": "Salin tautan",
+    "linkCopied": "Tautan disalin",
+    "page": {
+      "back": "Tugas"
+    },
+    "field": {
+      "title": "Judul",
+      "description": "Deskripsi",
+      "status": "Status",
+      "assignee": "Penanggung jawab",
+      "priority": "Prioritas",
+      "type": "Jenis",
+      "labels": "Label",
+      "dueDate": "Tanggal jatuh tempo",
+      "remaining": "Sisa",
+      "parent": "Induk",
+      "customer": "Pelanggan",
+      "created": "Dibuat",
+      "updated": "Diperbarui"
+    },
+    "reminders": {
+      "when": "Waktu",
+      "note": "Catatan"
+    },
+    "subtasks": {
+      "progress": "{done} dari {total} selesai"
+    },
+    "links": {
+      "rel": {
+        "blocks": {
+          "outward": "Blok"
+        }
+      }
+    },
+    "attachments": {
+      "uploading": "Mengunggah…",
+      "confirmDelete": "Hapus",
+      "keep": "Simpan"
+    },
+    "activity": {
+      "title": "Aktivitas",
+      "history": "Riwayat"
+    },
+    "comments": {
+      "add": "Tambahkan komentar",
+      "send": "Komentar"
+    },
+    "history": {
+      "field": {
+        "customer": "pelanggan"
+      }
+    },
+    "worklog": {
+      "started": "Dimulai",
+      "note": "Catatan"
+    }
+  },
+  "list": {
+    "noun": "Masalah",
+    "col": {
+      "key": "Kunci",
+      "type": "Jenis",
+      "title": "Judul",
+      "status": "Status",
+      "priority": "Prioritas",
+      "assignee": "Penanggung jawab",
+      "due": "Jatuh tempo",
+      "labels": "Label",
+      "updated": "Diperbarui"
+    },
+    "noDue": "Tanpa tanggal",
+    "overdue": "Lewat jatuh tempo",
+    "backlog": "Daftar tunggu",
+    "clearSearch": "Hapus pencarian",
+    "retry": "Coba lagi",
+    "bulk": {
+      "delete": "Hapus"
+    }
+  }
+}

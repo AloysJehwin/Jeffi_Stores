@@ -1,0 +1,183 @@
+{
+  "certportal": {
+    "portal": {
+      "navTitle": "Portal de certificados",
+      "heading": "Portal de certificados de administrador",
+      "description": "Inicia sesión con la cuenta con la que recibiste la invitación para descargar tu certificado de administrador.",
+      "footnote": "Solo puedes descargar un certificado una vez. Cuando lo hagas, guárdalo en un lugar seguro.",
+      "emailHint": "El correo electrónico al que se envió tu invitación",
+      "brandHeading": "Tu certificado de administrador, seguro en tus manos.",
+      "points": {
+        "download": "Descarga tu certificado de administrador de forma segura",
+        "signIn": "Inicia sesión con Google o con un código de un solo uso enviado por correo electrónico",
+        "oneTime": "Descarga única: no se envía ningún certificado por correo electrónico",
+        "help": "Incluye ayuda paso a paso para la instalación"
+      },
+      "brandFootnote": "Los certificados nunca se envían por correo electrónico: descargas el tuyo aquí, una sola vez.",
+      "mobileIntro": "Descarga e instala tu certificado de administrador en este dispositivo."
+    },
+    "loading": "Cargando",
+    "signOut": "Cerrar sesión",
+    "status": {
+      "available": "Disponible",
+      "downloaded": "Descargado",
+      "revoked": "Revocado",
+      "expired": "Caducado"
+    },
+    "certs": {
+      "title": "Tus certificados",
+      "intro": "Descarga tu certificado de administrador y luego instálalo en tu navegador o en el llavero del sistema. Cada certificado solo se puede descargar una vez: guárdalo junto con su contraseña en un lugar seguro.",
+      "loading": "Cargando certificados",
+      "signInAgain": "Vuelve a iniciar sesión.",
+      "downloadFailed": "Error en la descarga",
+      "none": "No hay certificados asociados a esta cuenta de Google. Si recibiste una invitación, asegúrate de haber iniciado sesión con el mismo correo electrónico al que se envió.",
+      "controllerAt": "<muted>Úsalo para iniciar sesión en el controlador en </muted><link>{host}</link>",
+      "adminPanel": "<muted>Panel de administración: </muted><link>{host}</link>",
+      "expires": "Caduca el {date}",
+      "expiresDownloaded": "Caduca el {date} · descargado el {downloaded}",
+      "downloading": "Descargando…",
+      "download": "Descargar certificado (una vez)",
+      "password": "Contraseña de importación",
+      "passwordNote": "Necesitarás esta contraseña al instalar el certificado. Solo se muestra ahora: cópiala antes de salir de esta página.",
+      "roles": {
+        "superAdmin": "Propietario",
+        "admin": "Gerente",
+        "moderator": "Personal"
+      }
+    },
+    "mobile": {
+      "failed": "Se produjo un error. Inténtalo de nuevo.",
+      "title": "Verifica tu número de móvil para descargar",
+      "hint": "Te enviamos un código por WhatsApp o por SMS. El asistente de administración también puede responderte en este número.",
+      "sendAgain": "Reenviar",
+      "send": "Enviar código",
+      "sent": "Código enviado por {channel}. Es válido durante 10 minutos.",
+      "codePlaceholder": "Código de 6 dígitos",
+      "verify": "Verificar"
+    },
+    "install": {
+      "title": "Cómo instalar el certificado",
+      "mac": "Haz doble clic en el archivo .p12, introduce la contraseña de importación y, a continuación, configura el certificado como \"Confiar siempre\" en Acceso a Llaveros.",
+      "windows": "Haz doble clic en el archivo .p12 para abrir el Asistente para importar certificados, elige \"Usuario actual\", introduce la contraseña y deja que Windows seleccione el almacén automáticamente.",
+      "chrome": "Configuración > Privacidad y seguridad > Seguridad > Gestionar certificados > Tus certificados > Importar; después, elige el archivo .p12 e introduce la contraseña.",
+      "troubleTitle": "¿El certificado no funciona?",
+      "trouble": "Asegúrate de haberlo importado en el mismo navegador o perfil que usas para el panel de administración, reinicia el navegador y comprueba arriba que el certificado no haya caducado ni se haya revocado. Si sigue sin funcionar, pide al propietario de la tienda que lo vuelva a emitir."
+    },
+    "downloadMail": {
+      "subject": "Se ha descargado tu certificado de administrador para {store}",
+      "kicker": "Acceso de administrador",
+      "title": "Se ha descargado tu certificado",
+      "preheader": "Tu certificado de administrador para {store} se descargó el {time}.",
+      "body": "Tu certificado de administrador para {store} se descargó desde el portal de certificados el {time}.",
+      "notYouTitle": "¿No has sido tú?",
+      "notYou": "Pide al propietario de la tienda que revoque el certificado en la sección Equipo del panel de administración y que te emita uno nuevo; después, avisa al soporte de {brand}.",
+      "footer": "{brand}. Este es un mensaje de seguridad automático. No respondas."
+    }
+  },
+  "studioPreview": {
+    "metaTitle": "Vista previa del sitio",
+    "yourStore": "Tu tienda",
+    "yourBusiness": "Tu negocio",
+    "notDesigned": "{page} aparecerá aquí cuando esté diseñada.",
+    "notPart": "Esta página no forma parte de tu sitio.",
+    "pageNotDesigned": "Tu página aparecerá aquí cuando esté diseñada.",
+    "bridge": {
+      "move": "↕ Mover",
+      "dragHint": "Arrastra para mover esta sección",
+      "moving": "Moviendo {label}",
+      "movingSection": "Moviendo sección",
+      "addPicture": "Añadir imagen",
+      "changePicture": "Cambiar imagen"
+    },
+    "sample": {
+      "pendingTitle": "Ya casi terminas",
+      "join": "Únete a {store}",
+      "welcomeBack": "Hola de nuevo",
+      "pendingBody": "Estamos revisando tu cuenta profesional. Te enviaremos un correo electrónico en cuanto se apruebe.",
+      "yourName": "Tu nombre",
+      "emailOrMobile": "Correo electrónico o móvil",
+      "createAccount": "Crear cuenta",
+      "sendCode": "Envíame un código",
+      "google": "Continuar con Google",
+      "notFoundTitle": "Esta página se ha perdido",
+      "notFoundBody": "Es posible que el enlace esté desactualizado. Todo lo demás sigue donde lo dejaste.",
+      "backToShop": "Volver a la tienda",
+      "topics": {
+        "whereOrder": "¿Dónde está mi pedido?",
+        "changeAddress": "Cambiar una dirección",
+        "payments": "Pagos y reembolsos",
+        "talk": "Habla con nosotros",
+        "overview": "Resumen",
+        "eligibility": "Requisitos",
+        "howToStart": "Cómo empezar",
+        "refunds": "Plazos de reembolso"
+      },
+      "updated": "Actualizado recientemente · {store}",
+      "policyText": "Aquí va el texto de tu propia política. Se redacta a partir de los datos de tu tienda cuando la configuras, y puedes cambiar cualquier parte más adelante.",
+      "view": "Ver",
+      "addToCart": "Añadir al carrito",
+      "hello": "Hola, {name}",
+      "tiles": {
+        "orders": {
+          "title": "Pedidos",
+          "body": "Gestiona tus pedidos."
+        },
+        "quotes": {
+          "title": "Presupuestos",
+          "body": "Gestiona tus presupuestos."
+        },
+        "invoices": {
+          "title": "Facturas",
+          "body": "Gestiona tus facturas."
+        },
+        "addresses": {
+          "title": "Direcciones",
+          "body": "Gestiona tus direcciones."
+        },
+        "team": {
+          "title": "Equipo",
+          "body": "Gestiona tu equipo."
+        },
+        "profile": {
+          "title": "Perfil",
+          "body": "Gestiona tu perfil."
+        },
+        "wishlist": {
+          "title": "Lista de deseos",
+          "body": "Gestiona tu lista de deseos."
+        },
+        "rewards": {
+          "title": "Recompensas",
+          "body": "Gestiona tus recompensas."
+        },
+        "referrals": {
+          "title": "Recomendaciones",
+          "body": "Gestiona tus recomendaciones."
+        }
+      },
+      "open": "Abrir →",
+      "requestQuote": "Solicitar un presupuesto",
+      "addAddress": "Añadir una dirección",
+      "yourPoints": "Tus puntos",
+      "friendsJoined": "Amigos que se unieron",
+      "howPoints": "Cómo funcionan los puntos",
+      "copyLink": "Copia tu enlace",
+      "addresses": {
+        "home": "Inicio",
+        "office": "Oficina",
+        "parents": "Padres",
+        "studio": "Estudio"
+      },
+      "states": {
+        "delivered": "Entregado",
+        "shipped": "Enviado",
+        "processing": "En proceso",
+        "sent": "Enviado",
+        "accepted": "Aceptado",
+        "draft": "Borrador",
+        "default": "Predeterminado",
+        "saved": "Guardado"
+      }
+    }
+  }
+}

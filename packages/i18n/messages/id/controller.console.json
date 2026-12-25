@@ -1,0 +1,183 @@
+{
+  "certportal": {
+    "portal": {
+      "navTitle": "Portal Sertifikat",
+      "heading": "Portal Sertifikat Admin",
+      "description": "Masuk dengan akun yang menerima undangan untuk mengunduh sertifikat admin Anda.",
+      "footnote": "Anda hanya dapat mengunduh sertifikat satu kali. Simpan di tempat yang aman setelah mengunduhnya.",
+      "emailHint": "Email tujuan pengiriman undangan Anda",
+      "brandHeading": "Sertifikat admin Anda, aman di tangan Anda.",
+      "points": {
+        "download": "Unduh sertifikat admin Anda dengan aman",
+        "signIn": "Masuk dengan Google atau kode email sekali pakai",
+        "oneTime": "Unduhan satu kali - sertifikat tidak dikirim melalui email",
+        "help": "Dilengkapi panduan pemasangan langkah demi langkah"
+      },
+      "brandFootnote": "Sertifikat tidak pernah dikirim melalui email - Anda mengunduhnya di sini, satu kali.",
+      "mobileIntro": "Unduh dan pasang sertifikat admin Anda di perangkat ini."
+    },
+    "loading": "Memuat",
+    "signOut": "Keluar",
+    "status": {
+      "available": "Tersedia",
+      "downloaded": "Sudah diunduh",
+      "revoked": "Dicabut",
+      "expired": "Kedaluwarsa"
+    },
+    "certs": {
+      "title": "Sertifikat Anda",
+      "intro": "Unduh sertifikat admin Anda, lalu pasang di browser atau keychain sistem Anda. Setiap sertifikat hanya dapat diunduh satu kali - simpan sertifikat beserta kata sandinya di tempat yang aman.",
+      "loading": "Memuat sertifikat",
+      "signInAgain": "Silakan masuk kembali.",
+      "downloadFailed": "Gagal mengunduh",
+      "none": "Tidak ada sertifikat yang terkait dengan akun Google ini. Jika Anda diundang, pastikan Anda masuk dengan email yang sama persis dengan email tujuan undangan.",
+      "controllerAt": "<muted>Gunakan untuk masuk ke controller di </muted><link>{host}</link>",
+      "adminPanel": "<muted>Panel admin: </muted><link>{host}</link>",
+      "expires": "Kedaluwarsa {date}",
+      "expiresDownloaded": "Kedaluwarsa {date} · diunduh {downloaded}",
+      "downloading": "Mengunduh…",
+      "download": "Unduh sertifikat (satu kali)",
+      "password": "Kata sandi impor",
+      "passwordNote": "Anda memerlukan kata sandi ini saat memasang sertifikat. Kata sandi hanya ditampilkan sekarang — salin sebelum meninggalkan halaman ini.",
+      "roles": {
+        "superAdmin": "Pemilik",
+        "admin": "Manajer",
+        "moderator": "Staf"
+      }
+    },
+    "mobile": {
+      "failed": "Terjadi kesalahan. Silakan coba lagi.",
+      "title": "Verifikasi nomor ponsel Anda untuk mengunduh",
+      "hint": "Kami mengirimkan kode melalui WhatsApp atau SMS. Asisten admin juga dapat membalas Anda di nomor ini.",
+      "sendAgain": "Kirim ulang",
+      "send": "Kirim kode",
+      "sent": "Kode telah dikirim melalui {channel}. Kode berlaku selama 10 menit.",
+      "codePlaceholder": "Kode 6 digit",
+      "verify": "Verifikasi"
+    },
+    "install": {
+      "title": "Cara memasang sertifikat",
+      "mac": "Klik dua kali file .p12, masukkan kata sandi impor, lalu atur sertifikat ke \"Always Trust\" di Keychain Access.",
+      "windows": "Klik dua kali file .p12 untuk membuka Certificate Import Wizard, pilih \"Current User\", masukkan kata sandi, dan biarkan Windows memilih penyimpanan secara otomatis.",
+      "chrome": "Setelan > Privasi dan keamanan > Keamanan > Kelola sertifikat > Sertifikat Anda > Impor, lalu pilih file .p12 dan masukkan kata sandi.",
+      "troubleTitle": "Sertifikat tidak berfungsi?",
+      "trouble": "Pastikan Anda mengimpornya ke browser/profil yang sama dengan yang Anda gunakan untuk panel admin, mulai ulang browser, dan pastikan sertifikat tidak kedaluwarsa atau dicabut seperti yang tertera di atas. Jika masih gagal, minta pemilik toko untuk menerbitkannya ulang."
+    },
+    "downloadMail": {
+      "subject": "Sertifikat admin Anda untuk {store} telah diunduh",
+      "kicker": "Akses admin",
+      "title": "Sertifikat Anda telah diunduh",
+      "preheader": "Sertifikat admin Anda untuk {store} telah diunduh pada {time}.",
+      "body": "Sertifikat admin Anda untuk {store} telah diunduh dari portal sertifikat pada {time}.",
+      "notYouTitle": "Bukan Anda?",
+      "notYou": "Minta pemilik toko untuk mencabut sertifikat di bagian Tim pada admin dan menerbitkan sertifikat baru untuk Anda, lalu hubungi dukungan {brand}.",
+      "footer": "{brand}. Ini adalah pesan keamanan otomatis. Jangan membalas pesan ini."
+    }
+  },
+  "studioPreview": {
+    "metaTitle": "Pratinjau situs",
+    "yourStore": "Toko Anda",
+    "yourBusiness": "Bisnis Anda",
+    "notDesigned": "{page} akan muncul di sini setelah didesain.",
+    "notPart": "Halaman ini bukan bagian dari situs Anda.",
+    "pageNotDesigned": "Halaman Anda akan muncul di sini setelah didesain.",
+    "bridge": {
+      "move": "↕ Pindahkan",
+      "dragHint": "Seret untuk memindahkan bagian ini",
+      "moving": "Memindahkan {label}",
+      "movingSection": "Memindahkan bagian",
+      "addPicture": "Tambahkan gambar",
+      "changePicture": "Ganti gambar"
+    },
+    "sample": {
+      "pendingTitle": "Hampir selesai",
+      "join": "Bergabung dengan {store}",
+      "welcomeBack": "Selamat datang kembali",
+      "pendingBody": "Akun dagang Anda sedang ditinjau. Kami akan mengirimkan email kepada Anda segera setelah akun disetujui.",
+      "yourName": "Nama Anda",
+      "emailOrMobile": "Email atau nomor ponsel",
+      "createAccount": "Buat akun",
+      "sendCode": "Kirimkan kode kepada saya",
+      "google": "Lanjutkan dengan Google",
+      "notFoundTitle": "Halaman ini tidak ditemukan",
+      "notFoundBody": "Tautan ini mungkin sudah tidak berlaku. Semua hal lainnya tetap seperti yang Anda tinggalkan.",
+      "backToShop": "Kembali ke toko",
+      "topics": {
+        "whereOrder": "Di mana pesanan saya?",
+        "changeAddress": "Mengubah alamat",
+        "payments": "Pembayaran dan pengembalian dana",
+        "talk": "Hubungi kami",
+        "overview": "Ringkasan",
+        "eligibility": "Ketentuan",
+        "howToStart": "Cara memulai",
+        "refunds": "Jangka waktu pengembalian dana"
+      },
+      "updated": "Baru saja diperbarui · {store}",
+      "policyText": "Teks kebijakan Anda sendiri ditampilkan di sini. Teks ini dibuat dari detail toko Anda saat toko Anda disiapkan, dan Anda dapat mengubah bagian mana pun nanti.",
+      "view": "Lihat",
+      "addToCart": "Tambah ke keranjang",
+      "hello": "Halo, {name}",
+      "tiles": {
+        "orders": {
+          "title": "Pesanan",
+          "body": "Kelola pesanan Anda."
+        },
+        "quotes": {
+          "title": "Penawaran harga",
+          "body": "Kelola penawaran harga Anda."
+        },
+        "invoices": {
+          "title": "Faktur",
+          "body": "Kelola faktur Anda."
+        },
+        "addresses": {
+          "title": "Alamat",
+          "body": "Kelola alamat Anda."
+        },
+        "team": {
+          "title": "Tim",
+          "body": "Kelola tim Anda."
+        },
+        "profile": {
+          "title": "Profil",
+          "body": "Kelola profil Anda."
+        },
+        "wishlist": {
+          "title": "Daftar Keinginan",
+          "body": "Kelola daftar keinginan Anda."
+        },
+        "rewards": {
+          "title": "Hadiah",
+          "body": "Kelola hadiah Anda."
+        },
+        "referrals": {
+          "title": "Referensi",
+          "body": "Kelola referensi Anda."
+        }
+      },
+      "open": "Buka →",
+      "requestQuote": "Minta penawaran harga",
+      "addAddress": "Tambahkan alamat",
+      "yourPoints": "Poin Anda",
+      "friendsJoined": "Teman yang bergabung",
+      "howPoints": "Cara kerja poin",
+      "copyLink": "Salin tautan Anda",
+      "addresses": {
+        "home": "Beranda",
+        "office": "Kantor",
+        "parents": "Orang tua",
+        "studio": "Studio"
+      },
+      "states": {
+        "delivered": "Terkirim",
+        "shipped": "Dikirim",
+        "processing": "Diproses",
+        "sent": "Terkirim",
+        "accepted": "Diterima",
+        "draft": "Draf",
+        "default": "Default",
+        "saved": "Tersimpan"
+      }
+    }
+  }
+}

@@ -1,0 +1,184 @@
+{
+  "forms": {
+    "rating": "{star} bintang",
+    "preview": "Pratinjau",
+    "removeFile": "Hapus file",
+    "tapToUpload": "Ketuk untuk mengunggah",
+    "fileHint": "JPEG, PNG · maks 5MB",
+    "loading": "Memuat formulir",
+    "closed": {
+      "title": "Formulir Ditutup",
+      "body": "Formulir ini tidak lagi menerima kiriman."
+    },
+    "errors": {
+      "screenshotRequired": "Silakan unggah tangkapan layar ulasan Google Anda",
+      "failed": "Terjadi kesalahan, silakan coba lagi"
+    },
+    "success": {
+      "title": "Terima Kasih!",
+      "received": "Tangkapan layar ulasan Anda telah kami terima. Berikut hadiah Anda:",
+      "percentOff": "Diskon {value}% untuk pesanan Anda berikutnya",
+      "amountOff": "Diskon {value} untuk pesanan Anda berikutnya",
+      "validUntil": "Berlaku hingga {date}",
+      "emailed": "Kami juga telah mengirimkan kupon ke email Anda",
+      "noCoupon": "Kiriman Anda telah diterima! Kami akan segera menghubungi Anda.",
+      "shopNow": "Belanja Sekarang di {name}"
+    },
+    "google": {
+      "title": "Beri kami ulasan Google",
+      "hint": "Hanya butuh kurang dari satu menit!",
+      "open": "Buka Halaman Ulasan Google",
+      "submitTitle": "Kirim tangkapan layar ulasan Anda",
+      "screenshotLabel": "Tangkapan layar ulasan Anda *",
+      "tapToUpload": "Ketuk untuk mengunggah tangkapan layar"
+    },
+    "feedback": {
+      "title": "Beri nilai pengalaman Anda",
+      "hint": "Bagaimana pembelian terakhir Anda?"
+    },
+    "testimonial": {
+      "title": "Bagikan cerita Anda",
+      "hint": "Ceritakan pengalaman Anda dengan {name}",
+      "placeholder": "Tulis testimoni Anda di sini…"
+    },
+    "submit": {
+      "detailsTitle": "Kirim data Anda",
+      "couponHint": "Dapatkan kupon diskon Anda seketika",
+      "verifyHint": "Kami akan memverifikasi kiriman Anda",
+      "emailLabel": "Alamat Email *",
+      "photoLabel": "Foto (opsional)",
+      "tapToAttach": "Ketuk untuk melampirkan foto",
+      "submitting": "Mengirim…",
+      "withCoupon": "Kirim & Dapatkan Kupon"
+    }
+  },
+  "staffApp": {
+    "name": "Catatan Staf",
+    "description": "Catat catatan dan foto pelanggan di mana saja"
+  },
+  "staffSignIn": {
+    "description": "Masuk dengan akun admin Anda untuk menambahkan foto dan catatan ke pelanggan. Tidak perlu sertifikat.",
+    "emailHint": "Email admin Anda untuk toko ini"
+  },
+  "staffBrand": {
+    "heading": "Catat apa yang disampaikan pelanggan, tepat di tempat kejadiannya.",
+    "photos": "Foto catatan tulisan tangan, sketsa, dan ukuran",
+    "voice": "Rekam memo suara singkat",
+    "link": "Tautkan catatan ke pesanan atau pengembalian barang",
+    "profile": "Semuanya tersimpan di profil pelanggan untuk seluruh tim",
+    "footnote": "Catatan bersifat internal kecuali Anda memilih untuk membagikannya kepada pelanggan.",
+    "mobileIntro": "Tambahkan foto, memo suara, dan catatan ke profil pelanggan."
+  },
+  "staffNotes": {
+    "loading": "Memuat",
+    "signOut": "Keluar",
+    "title": "Catatan pelanggan",
+    "signedInAs": "Masuk sebagai {name}",
+    "signedInAsPending": "Masuk sebagai <name></name>",
+    "customer": "Pelanggan",
+    "searchPlaceholder": "Nama, telepon, email, atau nomor pesanan",
+    "scan": "Pindai",
+    "photos": "Foto",
+    "takePhoto": "Ambil foto",
+    "chooseGallery": "Pilih dari galeri",
+    "chooseDrop": "Pilih atau letakkan foto",
+    "attachmentsHint": "Maksimal {count, plural, other {{count} lampiran}}. Catatan tulisan tangan, sketsa, ukuran.",
+    "voice": {
+      "title": "Memo suara",
+      "optional": "Opsional. Disimpan sebagai lampiran audio.",
+      "record": "Rekam",
+      "recording": "Merekam… {seconds} dtk",
+      "transcribing": "Terekam {seconds} dtk. Mentranskripsi…",
+      "transcribed": "Terekam {seconds} dtk. Transkrip ditambahkan ke catatan.",
+      "recorded": "Terekam {seconds} dtk",
+      "language": "Bahasa lisan",
+      "languages": {
+        "auto": "Otomatis",
+        "en": "Inggris",
+        "hi": "Hindi",
+        "ta": "Tamil",
+        "te": "Telugu",
+        "kn": "Kannada",
+        "ml": "Malayalam",
+        "mr": "Marathi",
+        "bn": "Bengali",
+        "gu": "Gujarati",
+        "pa": "Punjabi"
+      },
+      "stop": "Berhenti",
+      "retry": "Coba transkrip lagi",
+      "discard": "Buang",
+      "micDenied": "Akses mikrofon ditolak atau tidak tersedia.",
+      "transcribeFailed": "Rekaman tidak dapat ditranskripsi.",
+      "networkKept": "Terjadi kesalahan jaringan. Rekaman tetap disimpan; Anda dapat mencoba transkrip lagi."
+    },
+    "titlePlaceholder": "Judul (opsional)",
+    "bodyPlaceholder": "Catatan tertulis (opsional)",
+    "tags": {
+      "measurement": "ukuran",
+      "customOrder": "pesanan-khusus",
+      "complaint": "keluhan",
+      "followUp": "tindak-lanjut",
+      "delivery": "pengantaran",
+      "payment": "pembayaran",
+      "other": "lainnya"
+    },
+    "share": "Bagikan dengan pelanggan",
+    "shareHint": "Ditampilkan di halaman pesanan mereka. Nonaktifkan untuk catatan internal.",
+    "save": "Simpan catatan",
+    "saving": "Menyimpan…",
+    "linkOrder": "Tautkan ke pesanan (opsional)",
+    "noOrder": "Tidak ada pesanan tertentu",
+    "orderOption": "{number} · {status} · {total}",
+    "orderOptionReturn": "{number} · {status} · {total} · ada pengembalian barang",
+    "errors": {
+      "pickCustomer": "Pilih pelanggan terlebih dahulu",
+      "addContent": "Tambahkan foto, rekaman, atau catatan",
+      "saveFailed": "Gagal menyimpan",
+      "network": "Terjadi kesalahan jaringan. Silakan coba lagi."
+    },
+    "recent": "Catatan terbaru untuk {name}",
+    "noNotes": "Belum ada catatan.",
+    "orderStatus": {
+      "pending": "menunggu",
+      "confirmed": "dikonfirmasi",
+      "processing": "diproses",
+      "shipped": "dikirim",
+      "outForDelivery": "dalam pengantaran",
+      "delivered": "terkirim",
+      "granted": "disetujui",
+      "cancelRequested": "pembatalan diajukan",
+      "cancelRejected": "pembatalan ditolak",
+      "cancelled": "dibatalkan",
+      "returnRequested": "pengembalian barang diajukan",
+      "returnApproved": "pengembalian barang disetujui",
+      "returnReceived": "pengembalian barang diterima",
+      "returnRejected": "pengembalian barang ditolak",
+      "returned": "dikembalikan"
+    },
+    "scanner": {
+      "title": "Pindai QR / barcode pesanan",
+      "cameraError": "Kamera tidak tersedia atau izin ditolak."
+    },
+    "change": "Ubah",
+    "searching": "Mencari…",
+    "lastOrder": "Pesanan terakhir {number}",
+    "savedProfile": "Catatan kini ada di profil {name}.",
+    "savedProfileShared": "Catatan kini ada di profil {name} dan telah dibagikan kepadanya.",
+    "addAnother": "Tambahkan catatan lain untuk {name}",
+    "newCustomer": "Pelanggan baru"
+  },
+  "errors": {
+    "forms": {
+      "notFound": "Formulir tidak ditemukan",
+      "closed": "Formulir ini sudah tidak menerima pengiriman",
+      "invalidData": "Data formulir tidak valid",
+      "emailRequired": "Alamat email yang valid wajib diisi",
+      "screenshotRequired": "Gambar tangkapan layar wajib dilampirkan",
+      "screenshotTooLarge": "Ukuran tangkapan layar harus di bawah 5MB",
+      "fieldRequired": "\"{label}\" wajib diisi",
+      "alreadySubmitted": "Email ini sudah mengirimkan ulasan untuk formulir ini",
+      "uploadFailed": "Gagal mengunggah tangkapan layar, silakan coba lagi"
+    }
+  }
+}

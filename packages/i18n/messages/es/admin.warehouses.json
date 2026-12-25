@@ -1,0 +1,123 @@
+{
+  "title": "Almacenes",
+  "tabs": {
+    "overview": "Resumen",
+    "warehouses": "Almacenes",
+    "products": "Productos",
+    "routing": "Asignación"
+  },
+  "provider": {
+    "delhivery": "Delhivery",
+    "shiprocket": "Shiprocket"
+  },
+  "sync": {
+    "failed": "fallido",
+    "pending": "pendiente"
+  },
+  "overview": {
+    "needsAttention": "Requiere atención"
+  },
+  "insights": {
+    "unit": "pedidos"
+  },
+  "list": {
+    "add": "Añadir almacén",
+    "code": "Código",
+    "name": "Nombre",
+    "location": "Ubicación",
+    "default": "Predeterminado",
+    "inactive": "Inactiva",
+    "edit": "Editar",
+    "makeDefault": "Establecer como predeterminada",
+    "activate": "Activar",
+    "deactivate": "Desactivar",
+    "delete": "Eliminar"
+  },
+  "form": {
+    "name": "Nombre",
+    "code": "Código",
+    "codeLocked": "Bloqueado: las etiquetas de balda ya usan este código.",
+    "address": "Dirección",
+    "addressLine2": "Línea 2 de la dirección",
+    "city": "Ciudad",
+    "state": "Estado",
+    "pincode": "Código postal",
+    "email": "Correo electrónico",
+    "gstin": "GSTIN",
+    "taxId": "Número de identificación fiscal",
+    "save": "Guardar cambios",
+    "saving": "Guardando...",
+    "add": "Añadir almacén",
+    "cancel": "Cancelar",
+    "errors": {
+      "name": "Introduce un nombre."
+    }
+  },
+  "products": {
+    "assignProducts": "Asigna productos",
+    "selected": "{count} seleccionados",
+    "pick": "Productos",
+    "removePicked": "Eliminar {name}",
+    "warehouse": "Almacén",
+    "col": {
+      "product": "Producto",
+      "warehouse": "Almacén",
+      "primary": "Principal",
+      "stock": "Existencias"
+    },
+    "none": "Ninguno",
+    "primary": "Principal",
+    "select": "Seleccionar {name}",
+    "prev": "Anterior",
+    "next": "Siguiente"
+  },
+  "routing": {
+    "title": "Asignación de pedidos",
+    "rule": {
+      "stock": "Stock suficiente",
+      "default": "Almacén predeterminado"
+    },
+    "up": "Subir",
+    "down": "Bajar",
+    "removeRule": "Quitar",
+    "unsaved": "Cambios sin guardar",
+    "upToDate": "Todos los cambios guardados",
+    "unassigned": "Sin asignar",
+    "lines": "{count}/{total} artículos",
+    "useSuggested": "Usar el sugerido"
+  },
+  "pickups": {
+    "warehouse": "Almacén",
+    "date": "Fecha de recogida",
+    "historyTitle": "Solicitudes de recogida",
+    "status": {
+      "pending": "Pendiente",
+      "picked_up": "Recogido",
+      "failed": "Error",
+      "cancelled": "Cancelado"
+    },
+    "reschedule": "Reprogramar",
+    "cancel": "Cancelar"
+  },
+  "orders": {
+    "column": "Almacén",
+    "unassigned": "Sin asignar",
+    "suggestedTitle": "Sugerido: {code}"
+  },
+  "card": {
+    "title": "Almacén",
+    "assigned": "Asignado",
+    "by": {
+      "auto": "Automático",
+      "manual": "Manual"
+    },
+    "suggested": "Sugerido",
+    "useSuggested": "Usar el sugerido",
+    "reassign": "Reasignar",
+    "col": {
+      "item": "Artículo",
+      "qty": "Cant.",
+      "shipsFrom": "Se envía desde"
+    }
+  }
+}

@@ -1,0 +1,339 @@
+{
+  "ui": {
+    "next": "Siguiente",
+    "back": "Atrás",
+    "done": "Listo",
+    "stepOf": "{current} de {total}"
+  },
+  "dashboard": {
+    "3": {
+      "title": "Termina la configuración"
+    },
+    "4": {
+      "title": "Ingresos"
+    },
+    "6": {
+      "title": "Acciones rápidas"
+    }
+  },
+  "products": {
+    "5": {
+      "title": "Añadir un producto"
+    }
+  },
+  "productForm": {
+    "1": {
+      "title": "Añadir un producto"
+    },
+    "2": {
+      "title": "Nombre del producto"
+    },
+    "3": {
+      "title": "SKU"
+    }
+  },
+  "setup": {
+    "1": {
+      "title": "Guía de configuración"
+    }
+  },
+  "drafts": {
+    "4": {
+      "title": "Borradores que tienes"
+    }
+  },
+  "packing": {
+    "1": {
+      "title": "Estación de embalaje"
+    }
+  },
+  "quickScan": {
+    "1": {
+      "title": "QuickScan"
+    }
+  },
+  "subscriptions": {
+    "1": {
+      "title": "Suscripciones"
+    }
+  },
+  "returns": {
+    "1": {
+      "title": "Devoluciones"
+    },
+    "6": {
+      "title": "Solicitudes de devolución"
+    }
+  },
+  "replacements": {
+    "1": {
+      "title": "Reemplazos"
+    },
+    "6": {
+      "title": "Solicitudes de reemplazo"
+    }
+  },
+  "delhivery": {
+    "1": {
+      "title": "Solicitudes de recogida"
+    }
+  },
+  "packingSlips": {
+    "1": {
+      "title": "Albaranes"
+    }
+  },
+  "labels": {
+    "1": {
+      "title": "Etiquetas"
+    }
+  },
+  "orderDetail": {
+    "1": {
+      "title": "Detalles del pedido"
+    },
+    "4": {
+      "title": "Cliente"
+    },
+    "5": {
+      "title": "Pago"
+    }
+  },
+  "categories": {
+    "1": {
+      "title": "Categorías"
+    }
+  },
+  "brands": {
+    "1": {
+      "title": "Marcas"
+    }
+  },
+  "catalogEnrichment": {
+    "1": {
+      "title": "Enriquecimiento con IA"
+    },
+    "4": {
+      "title": "Filtrar por estado"
+    }
+  },
+  "dataSource": {
+    "1": {
+      "title": "Fuente de datos"
+    },
+    "5": {
+      "title": "Subir una hoja de cálculo"
+    }
+  },
+  "drive": {
+    "1": {
+      "title": "Drive"
+    },
+    "4": {
+      "title": "Subir archivos"
+    }
+  },
+  "inventory": {
+    "1": {
+      "title": "Inventario"
+    }
+  },
+  "suppliers": {
+    "1": {
+      "title": "Proveedores"
+    },
+    "6": {
+      "title": "Añade un proveedor"
+    }
+  },
+  "purchaseOrders": {
+    "1": {
+      "title": "Órdenes de compra"
+    },
+    "6": {
+      "title": "Nuevo pedido de compra"
+    }
+  },
+  "shelving": {
+    "1": {
+      "title": "Estanterías"
+    }
+  },
+  "warehouses": {
+    "1": {
+      "title": "Almacenes"
+    }
+  },
+  "agentLogs": {
+    "4": {
+      "title": "Actualizar"
+    }
+  },
+  "productControls": {
+    "1": {
+      "title": "Modifica muchos productos a la vez"
+    }
+  },
+  "customerDetail": {
+    "3": {
+      "title": "Conversaciones"
+    },
+    "4": {
+      "title": "Pedidos recientes"
+    }
+  },
+  "businessCustomers": {
+    "1": {
+      "title": "Clientes empresariales"
+    }
+  },
+  "whatsapp": {
+    "1": {
+      "title": "Bandeja de WhatsApp"
+    },
+    "3": {
+      "title": "Vincula tu número"
+    },
+    "5": {
+      "title": "Tus chats"
+    }
+  },
+  "campaigns": {
+    "1": {
+      "title": "Campañas"
+    },
+    "6": {
+      "title": "Crea una campaña"
+    }
+  },
+  "customerPrograms": {
+    "1": {
+      "title": "Programas para clientes"
+    }
+  },
+  "messaging": {
+    "1": {
+      "title": "Mensajería"
+    }
+  },
+  "messagingTemplates": {
+    "1": {
+      "title": "Plantillas de mensajes"
+    },
+    "2": {
+      "title": "Canales"
+    }
+  },
+  "coupons": {
+    "1": {
+      "title": "Cupones"
+    }
+  },
+  "offers": {
+    "1": {
+      "title": "Ofertas"
+    },
+    "5": {
+      "title": "Ofertas de productos"
+    }
+  },
+  "reviewForms": {
+    "1": {
+      "title": "Formularios de reseñas"
+    },
+    "6": {
+      "title": "Crea un formulario"
+    }
+  },
+  "socialPosts": {
+    "1": {
+      "title": "Publicaciones en redes sociales"
+    },
+    "3": {
+      "title": "Secciones"
+    }
+  },
+  "googleAds": {
+    "1": {
+      "title": "Google Ads"
+    },
+    "3": {
+      "title": "Conecta tu cuenta"
+    },
+    "4": {
+      "title": "Secciones"
+    },
+    "6": {
+      "title": "Crea una campaña"
+    }
+  },
+  "merchant": {
+    "1": {
+      "title": "Google Merchant Center"
+    },
+    "4": {
+      "title": "Secciones"
+    }
+  },
+  "metaAds": {
+    "1": {
+      "title": "Meta Ads"
+    },
+    "3": {
+      "title": "Conecta tu cuenta"
+    },
+    "4": {
+      "title": "Secciones"
+    },
+    "6": {
+      "title": "Crea una campaña"
+    }
+  },
+  "amazonAds": {
+    "1": {
+      "title": "Amazon Ads"
+    },
+    "3": {
+      "title": "Conecta tu cuenta"
+    },
+    "4": {
+      "title": "Secciones"
+    }
+  },
+  "flipkartAds": {
+    "1": {
+      "title": "Flipkart Ads"
+    },
+    "4": {
+      "title": "Crea una campaña"
+    },
+    "5": {
+      "title": "Secciones"
+    },
+    "6": {
+      "title": "Importar un informe"
+    }
+  },
+  "myntraAds": {
+    "1": {
+      "title": "Myntra Ads"
+    },
+    "4": {
+      "title": "Secciones"
+    },
+    "5": {
+      "title": "Importar un informe"
+    }
+  },
+  "ajioAds": {
+    "1": {
+      "title": "AJIO Ads"
+    },
+    "4": {
+      "title": "Secciones"
+    },
+    "5": {
+      "title": "Importar un informe"
+    }
+  }
+}

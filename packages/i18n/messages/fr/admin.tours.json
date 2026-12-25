@@ -1,0 +1,339 @@
+{
+  "ui": {
+    "next": "Suivant",
+    "back": "Retour",
+    "done": "Terminé",
+    "stepOf": "{current} sur {total}"
+  },
+  "dashboard": {
+    "3": {
+      "title": "Terminer la configuration"
+    },
+    "4": {
+      "title": "Chiffre d'affaires"
+    },
+    "6": {
+      "title": "Actions rapides"
+    }
+  },
+  "products": {
+    "5": {
+      "title": "Ajouter un produit"
+    }
+  },
+  "productForm": {
+    "1": {
+      "title": "Ajouter un produit"
+    },
+    "2": {
+      "title": "Nom du produit"
+    },
+    "3": {
+      "title": "SKU"
+    }
+  },
+  "setup": {
+    "1": {
+      "title": "Guide de configuration"
+    }
+  },
+  "drafts": {
+    "4": {
+      "title": "Brouillons que vous détenez"
+    }
+  },
+  "packing": {
+    "1": {
+      "title": "Poste d’emballage"
+    }
+  },
+  "quickScan": {
+    "1": {
+      "title": "QuickScan"
+    }
+  },
+  "subscriptions": {
+    "1": {
+      "title": "Abonnements"
+    }
+  },
+  "returns": {
+    "1": {
+      "title": "Retours"
+    },
+    "6": {
+      "title": "Demandes de retour"
+    }
+  },
+  "replacements": {
+    "1": {
+      "title": "Remplacements"
+    },
+    "6": {
+      "title": "Demandes de remplacement"
+    }
+  },
+  "delhivery": {
+    "1": {
+      "title": "Demandes de retrait"
+    }
+  },
+  "packingSlips": {
+    "1": {
+      "title": "Bordereaux d'emballage"
+    }
+  },
+  "labels": {
+    "1": {
+      "title": "Étiquettes"
+    }
+  },
+  "orderDetail": {
+    "1": {
+      "title": "Détails de la commande"
+    },
+    "4": {
+      "title": "Client"
+    },
+    "5": {
+      "title": "Paiement"
+    }
+  },
+  "categories": {
+    "1": {
+      "title": "Catégories"
+    }
+  },
+  "brands": {
+    "1": {
+      "title": "Marques"
+    }
+  },
+  "catalogEnrichment": {
+    "1": {
+      "title": "Enrichissement par IA"
+    },
+    "4": {
+      "title": "Filtrer par statut"
+    }
+  },
+  "dataSource": {
+    "1": {
+      "title": "Source de données"
+    },
+    "5": {
+      "title": "Importer un tableur"
+    }
+  },
+  "drive": {
+    "1": {
+      "title": "Drive"
+    },
+    "4": {
+      "title": "Importer des fichiers"
+    }
+  },
+  "inventory": {
+    "1": {
+      "title": "Stock"
+    }
+  },
+  "suppliers": {
+    "1": {
+      "title": "Fournisseurs"
+    },
+    "6": {
+      "title": "Ajouter un fournisseur"
+    }
+  },
+  "purchaseOrders": {
+    "1": {
+      "title": "Bons de commande"
+    },
+    "6": {
+      "title": "Nouveau bon de commande"
+    }
+  },
+  "shelving": {
+    "1": {
+      "title": "Rayonnages"
+    }
+  },
+  "warehouses": {
+    "1": {
+      "title": "Entrepôts"
+    }
+  },
+  "agentLogs": {
+    "4": {
+      "title": "Actualiser"
+    }
+  },
+  "productControls": {
+    "1": {
+      "title": "Modifier plusieurs produits à la fois"
+    }
+  },
+  "customerDetail": {
+    "3": {
+      "title": "Conversations"
+    },
+    "4": {
+      "title": "Commandes récentes"
+    }
+  },
+  "businessCustomers": {
+    "1": {
+      "title": "Clients professionnels"
+    }
+  },
+  "whatsapp": {
+    "1": {
+      "title": "Boîte de réception WhatsApp"
+    },
+    "3": {
+      "title": "Associez votre numéro"
+    },
+    "5": {
+      "title": "Vos conversations"
+    }
+  },
+  "campaigns": {
+    "1": {
+      "title": "Campagnes"
+    },
+    "6": {
+      "title": "Créez une campagne"
+    }
+  },
+  "customerPrograms": {
+    "1": {
+      "title": "Programmes clients"
+    }
+  },
+  "messaging": {
+    "1": {
+      "title": "Messagerie"
+    }
+  },
+  "messagingTemplates": {
+    "1": {
+      "title": "Modèles de messages"
+    },
+    "2": {
+      "title": "Canaux"
+    }
+  },
+  "coupons": {
+    "1": {
+      "title": "Coupons"
+    }
+  },
+  "offers": {
+    "1": {
+      "title": "Offres"
+    },
+    "5": {
+      "title": "Offres produit"
+    }
+  },
+  "reviewForms": {
+    "1": {
+      "title": "Formulaires d'avis"
+    },
+    "6": {
+      "title": "Créez un formulaire"
+    }
+  },
+  "socialPosts": {
+    "1": {
+      "title": "Publications sur les réseaux sociaux"
+    },
+    "3": {
+      "title": "Sections"
+    }
+  },
+  "googleAds": {
+    "1": {
+      "title": "Google Ads"
+    },
+    "3": {
+      "title": "Connectez votre compte"
+    },
+    "4": {
+      "title": "Sections"
+    },
+    "6": {
+      "title": "Créez une campagne"
+    }
+  },
+  "merchant": {
+    "1": {
+      "title": "Google Merchant Center"
+    },
+    "4": {
+      "title": "Sections"
+    }
+  },
+  "metaAds": {
+    "1": {
+      "title": "Meta Ads"
+    },
+    "3": {
+      "title": "Connectez votre compte"
+    },
+    "4": {
+      "title": "Sections"
+    },
+    "6": {
+      "title": "Créez une campagne"
+    }
+  },
+  "amazonAds": {
+    "1": {
+      "title": "Amazon Ads"
+    },
+    "3": {
+      "title": "Connectez votre compte"
+    },
+    "4": {
+      "title": "Sections"
+    }
+  },
+  "flipkartAds": {
+    "1": {
+      "title": "Flipkart Ads"
+    },
+    "4": {
+      "title": "Créez une campagne"
+    },
+    "5": {
+      "title": "Sections"
+    },
+    "6": {
+      "title": "Importer un rapport"
+    }
+  },
+  "myntraAds": {
+    "1": {
+      "title": "Myntra Ads"
+    },
+    "4": {
+      "title": "Sections"
+    },
+    "5": {
+      "title": "Importer un rapport"
+    }
+  },
+  "ajioAds": {
+    "1": {
+      "title": "AJIO Ads"
+    },
+    "4": {
+      "title": "Sections"
+    },
+    "5": {
+      "title": "Importer un rapport"
+    }
+  }
+}

@@ -1,0 +1,123 @@
+{
+  "title": "Gudang",
+  "tabs": {
+    "overview": "Ringkasan",
+    "warehouses": "Gudang",
+    "products": "Produk",
+    "routing": "Perutean"
+  },
+  "provider": {
+    "delhivery": "Delhivery",
+    "shiprocket": "Shiprocket"
+  },
+  "sync": {
+    "failed": "gagal",
+    "pending": "menunggu"
+  },
+  "overview": {
+    "needsAttention": "Perlu perhatian"
+  },
+  "insights": {
+    "unit": "pesanan"
+  },
+  "list": {
+    "add": "Tambah gudang",
+    "code": "Kode",
+    "name": "Nama",
+    "location": "Lokasi",
+    "default": "Default",
+    "inactive": "Tidak aktif",
+    "edit": "Edit",
+    "makeDefault": "Jadikan default",
+    "activate": "Aktifkan",
+    "deactivate": "Nonaktifkan",
+    "delete": "Hapus"
+  },
+  "form": {
+    "name": "Nama",
+    "code": "Kode",
+    "codeLocked": "Terkunci: label ambalan sudah menggunakan kode ini.",
+    "address": "Alamat",
+    "addressLine2": "Alamat baris 2",
+    "city": "Kota",
+    "state": "Negara bagian",
+    "pincode": "Kode pos",
+    "email": "Email",
+    "gstin": "GSTIN",
+    "taxId": "Nomor pokok wajib pajak",
+    "save": "Simpan perubahan",
+    "saving": "Menyimpan...",
+    "add": "Tambah gudang",
+    "cancel": "Batal",
+    "errors": {
+      "name": "Masukkan nama."
+    }
+  },
+  "products": {
+    "assignProducts": "Tetapkan produk",
+    "selected": "{count} dipilih",
+    "pick": "Produk",
+    "removePicked": "Hapus {name}",
+    "warehouse": "Gudang",
+    "col": {
+      "product": "Produk",
+      "warehouse": "Gudang",
+      "primary": "Utama",
+      "stock": "Stok"
+    },
+    "none": "Tidak ada",
+    "primary": "Utama",
+    "select": "Pilih {name}",
+    "prev": "Sebelumnya",
+    "next": "Berikutnya"
+  },
+  "routing": {
+    "title": "Perutean pesanan",
+    "rule": {
+      "stock": "Stok mencukupi",
+      "default": "Gudang default"
+    },
+    "up": "Naik",
+    "down": "Turun",
+    "removeRule": "Hapus",
+    "unsaved": "Perubahan belum disimpan",
+    "upToDate": "Semua perubahan tersimpan",
+    "unassigned": "Belum ditetapkan",
+    "lines": "{count}/{total} barang",
+    "useSuggested": "Gunakan saran"
+  },
+  "pickups": {
+    "warehouse": "Gudang",
+    "date": "Tanggal ambil di toko",
+    "historyTitle": "Permintaan ambil di toko",
+    "status": {
+      "pending": "Menunggu",
+      "picked_up": "Telah diambil",
+      "failed": "Gagal",
+      "cancelled": "Dibatalkan"
+    },
+    "reschedule": "Jadwalkan Ulang",
+    "cancel": "Batal"
+  },
+  "orders": {
+    "column": "Gudang",
+    "unassigned": "Belum ditetapkan",
+    "suggestedTitle": "Disarankan: {code}"
+  },
+  "card": {
+    "title": "Gudang",
+    "assigned": "Ditetapkan",
+    "by": {
+      "auto": "Otomatis",
+      "manual": "Manual"
+    },
+    "suggested": "Disarankan",
+    "useSuggested": "Gunakan saran",
+    "reassign": "Tugaskan ulang",
+    "col": {
+      "item": "Barang",
+      "qty": "Jml",
+      "shipsFrom": "Dikirim dari"
+    }
+  }
+}

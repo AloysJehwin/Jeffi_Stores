@@ -1,0 +1,808 @@
+{
+  "title": "Statistiques",
+  "description": "Vos propres tableaux de bord, créés à partir de tous les chiffres suivis par l'administration.",
+  "customize": "Personnaliser",
+  "customizeArea": "Personnaliser cette section",
+  "customizeDashboard": "Personnaliser le tableau de bord",
+  "editorHint": "Réorganisez, ajoutez ou supprimez des widgets. Vos modifications ne sont visibles que par vous jusqu'à leur publication.",
+  "newWidget": "Nouveau widget",
+  "pageItem": "Par défaut de la page",
+  "moveUp": "Monter",
+  "moveDown": "Descendre",
+  "edit": "Modifier",
+  "remove": "Supprimer",
+  "addWidget": "Ajouter un widget",
+  "hiddenDefaults": "Widgets par défaut de la page que vous avez supprimés",
+  "emptyArea": "Aucun widget. Ajoutez-en un ci-dessous.",
+  "done": "Terminé",
+  "back": "Retour",
+  "resetDefault": "Rétablir la disposition par défaut",
+  "saveForMe": "Enregistrer",
+  "publish": "Publier pour l'équipe",
+  "publishConfirm": "Tous les membres de l'équipe qui n'ont pas personnalisé cette section verront cette disposition.",
+  "unpublish": "Supprimer la disposition par défaut de l'équipe",
+  "unpublishConfirm": "L'équipe revient à la disposition intégrée, sauf les personnes qui l'ont personnalisée elles-mêmes.",
+  "vsCompare": "Par rapport à {value}",
+  "ofTarget": "{pct} % de {target}",
+  "noTarget": "Définissez un objectif pour suivre la progression.",
+  "noData": "Aucune donnée pour ces dates.",
+  "previousOf": "{name} (comparaison)",
+  "byDim": "{measure} par {dim}",
+  "pickMetric": "Choisissez une métrique.",
+  "period": "Période",
+  "metric": "Métrique",
+  "searchMetrics": "Rechercher des métriques",
+  "noMetrics": "Aucune métrique ne correspond.",
+  "now": "Maintenant",
+  "yes": "Oui",
+  "no": "Non",
+  "choose": "Choisir",
+  "valuesHint": "Valeurs séparées par des virgules",
+  "filterField": "Champ",
+  "filterOp": "Condition",
+  "filterValue": "Valeur",
+  "removeFilter": "Supprimer le filtre",
+  "addFilter": "Ajouter un filtre",
+  "ops": {
+    "is": "est",
+    "is_not": "n'est pas",
+    "gt": "supérieur à",
+    "gte": "au moins",
+    "lt": "inférieur à",
+    "lte": "au plus",
+    "contains": "contient"
+  },
+  "weekdays": {
+    "1": "Lundi",
+    "2": "Mardi",
+    "3": "Mercredi",
+    "4": "Jeudi",
+    "5": "Vendredi",
+    "6": "Samedi",
+    "7": "Dimanche"
+  },
+  "types": {
+    "tile": "Carte KPI",
+    "number": "Grand nombre",
+    "line": "Graphique linéaire",
+    "area": "Graphique en aires",
+    "bar": "Graphique à barres",
+    "hbar": "Barres classées",
+    "pie": "Graphique circulaire",
+    "donut": "Graphique en anneau",
+    "funnel": "Entonnoir",
+    "table": "Tableau",
+    "progress": "Progression vers l'objectif"
+  },
+  "grains": {
+    "auto": "Automatique",
+    "hour": "Heure",
+    "day": "Jour",
+    "week": "Semaine",
+    "month": "Mois",
+    "quarter": "Trimestre",
+    "year": "Année",
+    "weekday": "Jour de la semaine",
+    "hour_of_day": "Heure de la journée"
+  },
+  "presets": {
+    "today": "Aujourd'hui",
+    "yesterday": "Hier",
+    "7d": "7 derniers jours",
+    "30d": "30 derniers jours",
+    "month": "Ce mois-ci",
+    "last_month": "Mois dernier",
+    "90d": "90 derniers jours",
+    "quarter": "Ce trimestre",
+    "fy": "Cet exercice",
+    "12m": "12 derniers mois"
+  },
+  "range": {
+    "page": "Identique à la page",
+    "dashboard": "Identique au tableau de bord",
+    "custom": "Dates personnalisées"
+  },
+  "compare": {
+    "default": "Par défaut",
+    "none": "Aucun",
+    "previous": "Période précédente",
+    "year": "Année dernière"
+  },
+  "widths": {
+    "1": "Trimestre",
+    "2": "Moitié",
+    "3": "Trois quarts",
+    "4": "Pleine largeur"
+  },
+  "heights": {
+    "1": "Bas",
+    "2": "Moyen",
+    "3": "Haut"
+  },
+  "colors": {
+    "emerald": "Vert",
+    "orange": "Orange",
+    "blue": "Bleu",
+    "violet": "Violet",
+    "amber": "Ambre",
+    "pink": "Rose",
+    "teal": "Bleu canard",
+    "slate": "Ardoise",
+    "red": "Rouge",
+    "indigo": "Indigo"
+  },
+  "form": {
+    "width": "Largeur",
+    "height": "Hauteur",
+    "builtinNote": "Il s'agit de l'élément « {name} » propre à la page. Vous pouvez le renommer, le redimensionner ou le remplacer par l'indicateur de votre choix.",
+    "title": "Titre",
+    "sub": "Note sous la valeur",
+    "blankKeeps": "Laissez vide pour conserver le nom de la page.",
+    "blankNames": "Laissez vide pour utiliser le nom de l'indicateur.",
+    "useOwnMetric": "Utiliser plutôt un indicateur de mon choix",
+    "type": "Type de widget",
+    "metric": "Métrique",
+    "metrics": "Indicateurs",
+    "removeMetric": "Supprimer l'indicateur",
+    "seriesLabel": "Libellé dans la légende",
+    "addMetric": "Ajouter un autre indicateur",
+    "splitBy": "Ventiler par",
+    "groupBy": "Regrouper par",
+    "none": "Aucun",
+    "grain": "Intervalle de temps",
+    "totalsOnly": "Totaux uniquement",
+    "dates": "Dates",
+    "from": "De",
+    "to": "Destinataire",
+    "compare": "Comparer avec",
+    "filters": "Filtres",
+    "target": "Objectif",
+    "limit": "Nombre d'éléments à afficher",
+    "color": "Couleur"
+  },
+  "dashboard": "Tableau de bord",
+  "sharedBy": "{name} · partagé par {owner}",
+  "teamMember": "Membre de l'équipe",
+  "rename": "Renommer",
+  "share": "Part",
+  "duplicate": "Dupliquer",
+  "delete": "Supprimer",
+  "newDashboard": "Nouveau tableau de bord",
+  "copyName": "{name} (copie)",
+  "deleteTitle": "Supprimer le tableau de bord",
+  "deleteConfirm": "Supprimer « {name} » ? Les personnes avec qui il est partagé n'y auront plus accès non plus.",
+  "noDashboards": "Aucun tableau de bord pour le moment",
+  "noDashboardsHint": "Partez d'un modèle ou d'une page vierge, puis ajoutez les chiffres que vous suivez.",
+  "emptyDashboard": "Ce tableau de bord est vide. Utilisez Personnaliser le tableau de bord pour ajouter des widgets.",
+  "emptyShared": "Ce tableau de bord ne contient encore aucun widget.",
+  "filtersHint": "Les filtres s'appliquent à chaque widget dont les données contiennent ce champ.",
+  "clearFilters": "Effacer",
+  "apply": "Appliquer",
+  "create": "Créer",
+  "name": "Nom",
+  "startFrom": "Partir de",
+  "save": "Enregistrer",
+  "dashDescription": "Description",
+  "shareTitle": "Partager « {name} »",
+  "teamAccess": "Toute l'équipe",
+  "teamAccessHint": "Toutes les personnes ayant accès aux tableaux de bord. Les personnes nommées ci-dessous peuvent disposer de droits supplémentaires.",
+  "people": "Personnes",
+  "addPerson": "Ajouter un membre de l'équipe",
+  "accessFor": "Accès pour {name}",
+  "access": {
+    "none": "Aucun accès",
+    "view": "Lecture seule",
+    "edit": "Peut modifier"
+  },
+  "api": {
+    "badRequest": "Cette requête n'est pas valide.",
+    "forbidden": "Vous n'avez pas accès à l'un de ces indicateurs.",
+    "tooSlow": "Le délai a été dépassé. Essayez une période plus courte ou moins d'indicateurs.",
+    "queryFailed": "Impossible de charger ce widget.",
+    "loadFailed": "Chargement impossible. Veuillez réessayer.",
+    "saveFailed": "Enregistrement impossible. Veuillez réessayer.",
+    "noPublish": "Seuls les propriétaires peuvent publier une disposition pour l'équipe.",
+    "nameLength": "Saisissez un nom de 80 caractères maximum.",
+    "limit": "Vous pouvez avoir jusqu'à {count} tableaux de bord.",
+    "notFound": "Tableau de bord introuvable.",
+    "noShare": "Vous ne pouvez pas partager de tableaux de bord."
+  },
+  "retry": "Réessayer",
+  "m": {
+    "orders": {
+      "placed": "Commandes passées",
+      "live": "Commandes en cours",
+      "value": "Valeur des commandes",
+      "paid_value": "Valeur des commandes payées",
+      "aov": "Valeur moyenne des commandes",
+      "subtotal": "Sous-total",
+      "discounts": "Remises",
+      "shipping_fees": "Frais de livraison facturés",
+      "tax": "Taxe sur les commandes",
+      "cancelled": "Commandes annulées",
+      "cancel_rate": "Taux d'annulation",
+      "cancelled_value": "Valeur annulée",
+      "cod": "Commandes en paiement à la livraison",
+      "prepaid": "Commandes prépayées",
+      "cod_share": "Part du paiement à la livraison",
+      "cod_value": "Valeur en paiement à la livraison",
+      "cod_remitted": "Paiement à la livraison reversé",
+      "cod_outstanding": "Paiement à la livraison en attente",
+      "shipped": "Commandes expédiées",
+      "dispatch_hours": "Heures avant expédition",
+      "rto": "Commandes RTO",
+      "rto_rate": "Taux de RTO",
+      "delivered": "Commandes livrées",
+      "transit_days": "Jours en transit",
+      "order_to_door_days": "Jours entre commande et livraison",
+      "on_time_rate": "Taux de livraison dans les délais",
+      "to_confirm": "Commandes à confirmer",
+      "to_ship": "Commandes à expédier",
+      "in_transit": "Commandes en transit",
+      "courier_cost": "Coût du transporteur",
+      "buyers": "Acheteurs",
+      "new_buyers": "Nouveaux acheteurs",
+      "returning_buyers": "Acheteurs récurrents",
+      "repeat_rate": "Taux d'acheteurs récurrents",
+      "orders_per_buyer": "Commandes par acheteur",
+      "invoices": "Factures émises",
+      "invoiced_value": "Montant facturé",
+      "taxable": "Valeur imposable",
+      "cgst": "CGST",
+      "sgst": "SGST",
+      "igst": "IGST",
+      "gst_total": "Total GST"
+    },
+    "lines": {
+      "units": "Unités vendues",
+      "revenue": "Chiffre d'affaires du produit",
+      "orders": "Commandes contenant le produit",
+      "avg_price": "Prix de vente moyen",
+      "line_discounts": "Remises par ligne",
+      "line_tax": "Taxe par ligne",
+      "cost": "Coût des marchandises",
+      "gross_profit": "Marge brute",
+      "margin": "Marge brute"
+    },
+    "marketplace": {
+      "orders": "Commandes marketplace",
+      "value": "Valeur des commandes marketplace",
+      "cancelled": "Annulations marketplace",
+      "returned": "Retours marketplace",
+      "to_dispatch": "Commandes marketplace à expédier",
+      "late_dispatch": "Expéditions marketplace en retard"
+    },
+    "products": {
+      "total": "Produits",
+      "active": "Produits actifs",
+      "added": "Produits ajoutés",
+      "out_of_stock": "En rupture de stock",
+      "low_stock": "Stock faible",
+      "stock_units": "Unités en stock",
+      "stock_value_cost": "Valeur du stock au coût",
+      "stock_value_price": "Valeur du stock au prix de vente",
+      "avg_price": "Prix catalogue moyen",
+      "sales_count": "Produits vendus"
+    },
+    "views": {
+      "views": "Vues de produits",
+      "viewers": "Visiteurs des produits",
+      "products_viewed": "Produits consultés"
+    },
+    "carts": {
+      "adds": "Ajouts au panier",
+      "open_carts": "Paniers ouverts",
+      "open_value": "Valeur des paniers ouverts"
+    },
+    "wishlist": {
+      "adds": "Ajouts à la liste d'envies",
+      "saved": "Enregistré pour plus tard"
+    },
+    "moves": {
+      "stock_in": "Entrées en stock",
+      "stock_out": "Sorties de stock",
+      "net": "Variation nette du stock",
+      "count": "Mouvements de stock"
+    },
+    "purchases": {
+      "count": "Bons de commande",
+      "value": "Valeur des achats",
+      "tax": "Taxe sur les achats",
+      "avg_value": "Achat moyen",
+      "due": "Commandes fournisseurs à échéance"
+    },
+    "receipts": {
+      "count": "Réceptions de marchandises"
+    },
+    "suppliers": {
+      "active": "Fournisseurs actifs",
+      "added": "Fournisseurs ajoutés"
+    },
+    "returns": {
+      "requests": "Demandes de retour",
+      "resolved": "Retours traités",
+      "approved": "Retours approuvés",
+      "resolution_days": "Délai de traitement d'un retour (jours)",
+      "open": "Retours en cours"
+    },
+    "replacements": {
+      "requests": "Demandes de remplacement",
+      "resolved": "Remplacements traités",
+      "approved": "Remplacements approuvés",
+      "resolution_days": "Délai de traitement d'un remplacement (jours)",
+      "open": "Remplacements en cours"
+    },
+    "payments": {
+      "count": "Paiements",
+      "collected": "Paiements encaissés",
+      "failed": "Paiements échoués",
+      "success_rate": "Taux de réussite des paiements",
+      "fees": "Frais de passerelle",
+      "fee_tax": "Taxe sur les frais de passerelle"
+    },
+    "refunds": {
+      "count": "Remboursements",
+      "amount": "Montant remboursé",
+      "pending": "Remboursements en attente",
+      "failed": "Remboursements échoués"
+    },
+    "disputes": {
+      "count": "Litiges",
+      "amount": "Montant contesté",
+      "deducted": "Déduit au titre des litiges",
+      "open": "Litiges en cours"
+    },
+    "settlements": {
+      "count": "Règlements",
+      "amount": "Montant réglé",
+      "fees": "Frais de règlement",
+      "tax": "Taxe sur les frais de règlement"
+    },
+    "channel_payouts": {
+      "gross": "Ventes brutes sur la marketplace",
+      "commission": "Commission de la place de marché",
+      "fees": "Frais de la marketplace",
+      "refunds": "Remboursements sur la marketplace",
+      "net": "Versement net de la marketplace"
+    },
+    "expenses": {
+      "count": "Dépenses",
+      "amount": "Montant des dépenses",
+      "tax": "Taxe sur les dépenses",
+      "due": "Dépenses à payer"
+    },
+    "cash_sales": {
+      "count": "Ventes en espèces",
+      "value": "Valeur des ventes en espèces",
+      "tax": "Taxe sur les ventes en espèces",
+      "avg_value": "Vente moyenne en espèces"
+    },
+    "ai": {
+      "calls": "Appels à l'IA",
+      "spend": "Dépenses en IA",
+      "latency": "Temps de réponse de l'IA (ms)"
+    },
+    "customers": {
+      "new": "Nouveaux clients",
+      "total": "Clients",
+      "signed_in": "Clients connectés",
+      "reachable": "Clients joignables",
+      "health": "Score de santé client",
+      "at_risk": "Clients à risque"
+    },
+    "traffic": {
+      "pageviews": "Pages vues",
+      "sessions": "Sessions",
+      "visitors": "Visiteurs",
+      "pages_per_session": "Pages par session",
+      "product_sessions": "Sessions avec consultation d'un produit",
+      "cart_sessions": "Sessions avec ajout au panier",
+      "checkout_sessions": "Sessions ayant atteint la validation de la commande",
+      "order_sessions": "Sessions avec commande",
+      "conversion": "Taux de conversion"
+    },
+    "search": {
+      "searches": "Recherches",
+      "searchers": "Personnes effectuant une recherche",
+      "no_results": "Recherches sans résultat",
+      "no_result_rate": "Taux de recherches sans résultat"
+    },
+    "coupons": {
+      "redemptions": "Utilisations de bons de réduction",
+      "discount": "Remise des bons de réduction",
+      "users": "Utilisateurs de bons de réduction",
+      "avg_discount": "Remise moyenne par bon de réduction"
+    },
+    "emails": {
+      "sent": "E-mails envoyés",
+      "failed": "E-mails en échec",
+      "recipients": "Destinataires des e-mails"
+    },
+    "texts": {
+      "sent": "SMS et WhatsApp envoyés",
+      "failed": "SMS et WhatsApp en échec",
+      "cost": "Coût de la messagerie"
+    },
+    "loyalty": {
+      "earned": "Points gagnés",
+      "redeemed": "Points échangés",
+      "members": "Membres du programme de fidélité"
+    },
+    "referrals": {
+      "invites": "Invitations de parrainage",
+      "converted": "Parrainages convertis"
+    },
+    "reviews": {
+      "count": "Avis",
+      "rating": "Note moyenne",
+      "five_star_share": "Part de cinq étoiles",
+      "low_rated": "Avis mal notés",
+      "awaiting": "Avis en attente d'approbation"
+    },
+    "subscriptions": {
+      "new": "Nouveaux abonnements",
+      "active": "Abonnements actifs",
+      "cancelled": "Abonnements annulés",
+      "active_value": "Valeur des abonnements actifs"
+    },
+    "support": {
+      "chats": "Discussions avec le support",
+      "closed": "Discussions clôturées",
+      "handoffs": "Discussions transférées à un conseiller",
+      "handoff_rate": "Taux de transfert",
+      "resolution_hours": "Heures pour résoudre une discussion",
+      "open": "Discussions ouvertes"
+    },
+    "tasks": {
+      "created": "Tâches créées",
+      "completed": "Tâches terminées",
+      "open": "Tâches ouvertes",
+      "overdue": "Tâches en retard",
+      "cycle_days": "Jours pour terminer une tâche",
+      "hours_logged": "Heures enregistrées"
+    },
+    "quotations": {
+      "count": "Devis",
+      "value": "Montant du devis",
+      "avg_value": "Devis moyen",
+      "converted": "Devis remportés",
+      "win_rate": "Taux de réussite des devis",
+      "converted_value": "Valeur des devis remportés"
+    },
+    "rfqs": {
+      "count": "Demandes de devis professionnelles",
+      "quoted": "Demandes de devis chiffrées",
+      "review_hours": "Heures pour examiner une demande de devis",
+      "waiting": "Demandes de devis en attente"
+    },
+    "google_ads": {
+      "impressions": "Impressions Google Ads",
+      "clicks": "Clics Google Ads",
+      "spend": "Dépenses Google Ads",
+      "conversions": "Conversions Google Ads",
+      "conversion_value": "Valeur de conversion Google Ads",
+      "ctr": "Taux de clics Google Ads",
+      "cpc": "Coût par clic Google Ads",
+      "roas": "ROAS Google Ads"
+    },
+    "meta_ads": {
+      "impressions": "Impressions Meta Ads",
+      "clicks": "Clics Meta Ads",
+      "spend": "Dépenses Meta Ads",
+      "conversions": "Conversions Meta Ads",
+      "conversion_value": "Valeur de conversion Meta Ads",
+      "ctr": "Taux de clics Meta Ads",
+      "cpc": "Coût par clic Meta Ads",
+      "roas": "ROAS Meta Ads",
+      "reach": "Couverture Meta Ads",
+      "link_clicks": "Clics sur le lien Meta Ads"
+    },
+    "amazon_ads": {
+      "impressions": "Impressions Amazon Ads",
+      "clicks": "Clics Amazon Ads",
+      "spend": "Dépenses Amazon Ads",
+      "conversions": "Conversions Amazon Ads",
+      "conversion_value": "Valeur de conversion Amazon Ads",
+      "ctr": "Taux de clics Amazon Ads",
+      "cpc": "Coût par clic Amazon Ads",
+      "roas": "ROAS Amazon Ads",
+      "acos": "ACoS Amazon Ads",
+      "units": "Unités vendues Amazon Ads"
+    },
+    "myntra_ads": {
+      "impressions": "Impressions Myntra Ads",
+      "clicks": "Clics Myntra Ads",
+      "spend": "Dépenses Myntra Ads",
+      "conversions": "Conversions Myntra Ads",
+      "conversion_value": "Valeur de conversion Myntra Ads",
+      "ctr": "Taux de clics Myntra Ads",
+      "cpc": "Coût par clic Myntra Ads",
+      "roas": "ROAS Myntra Ads",
+      "acos": "ACoS Myntra Ads"
+    },
+    "ajio_ads": {
+      "impressions": "Impressions AJIO Ads",
+      "clicks": "Clics AJIO Ads",
+      "spend": "Dépenses AJIO Ads",
+      "conversions": "Conversions AJIO Ads",
+      "conversion_value": "Valeur des conversions AJIO Ads",
+      "ctr": "Taux de clics AJIO Ads",
+      "cpc": "Coût par clic AJIO Ads",
+      "roas": "ROAS AJIO Ads",
+      "acos": "ACoS AJIO Ads"
+    },
+    "flipkart_ads": {
+      "impressions": "Impressions Flipkart Ads",
+      "clicks": "Clics Flipkart Ads",
+      "spend": "Dépenses Flipkart Ads",
+      "conversions": "Conversions Flipkart Ads",
+      "conversion_value": "Valeur des conversions Flipkart Ads",
+      "ctr": "Taux de clics Flipkart Ads",
+      "cpc": "Coût par clic Flipkart Ads",
+      "roas": "ROAS Flipkart Ads",
+      "acos": "ACoS Flipkart Ads"
+    }
+  },
+  "groups": {
+    "orders": "Commandes",
+    "revenue": "Chiffre d'affaires",
+    "buyers": "Acheteurs",
+    "fulfilment": "Expédition",
+    "cod": "Paiement à la livraison",
+    "profit": "Bénéfice",
+    "products": "Produits",
+    "stock": "Stock",
+    "purchasing": "Achats",
+    "returns": "Retours",
+    "payments": "Paiements",
+    "refunds": "Remboursements",
+    "settlements": "Règlements",
+    "expenses": "Dépenses",
+    "invoices": "Factures",
+    "gst": "GST",
+    "marketplaces": "Places de marché",
+    "customers": "Clients",
+    "traffic": "Trafic",
+    "funnel": "Entonnoir",
+    "coupons": "Coupons",
+    "programs": "Fidélité et parrainage",
+    "messages": "Messages",
+    "reviews": "Avis",
+    "subscriptions": "Abonnements",
+    "ads": "Publicité",
+    "support": "Assistance",
+    "tasks": "Tâches",
+    "quotes": "Devis et demandes de devis",
+    "ai": "IA"
+  },
+  "dims": {
+    "account": "Compte",
+    "active": "Active",
+    "adClick": "Provient d'une publicité",
+    "adGroup": "Groupe d'annonces",
+    "adSet": "Ensemble de publicités",
+    "approved": "Approuvé",
+    "assignee": "Responsable",
+    "automatic": "Automatique",
+    "bank": "Banque",
+    "brand": "Marque",
+    "buyerType": "Type d'acheteur",
+    "callStatus": "Statut de l'appel",
+    "campaign": "Campagne",
+    "capability": "Fonctionnalité",
+    "cardNetwork": "Réseau de carte",
+    "category": "Catégorie",
+    "channel": "Canal",
+    "chatStatus": "Statut du chat",
+    "churnRisk": "Risque d'attrition",
+    "city": "Ville",
+    "cohort": "Mois de la première commande",
+    "condition": "Condition",
+    "converted": "Converti",
+    "coupon": "Bon de réduction",
+    "courier": "Transporteur",
+    "customer": "Client",
+    "customerResponse": "Réponse du client",
+    "customerType": "Type de client",
+    "dataSource": "Source de données",
+    "deliverySpeed": "Rapidité de livraison",
+    "deliveryStatus": "Statut de la livraison",
+    "device": "Appareil",
+    "digital": "Numérique",
+    "direction": "Direction",
+    "discountType": "Type de remise",
+    "disputeStatus": "Statut du litige",
+    "expenseStatus": "Statut de la dépense",
+    "feature": "Fonctionnalité",
+    "gateway": "Passerelle",
+    "gstRate": "Taux de GST",
+    "hadResults": "Résultats obtenus",
+    "handedOff": "Transféré à un conseiller",
+    "handler": "Traité par",
+    "hasVariants": "Avec variantes",
+    "interstate": "Inter-États",
+    "interval": "Périodicité de facturation",
+    "language": "Langage",
+    "marketplaceStatus": "Statut sur la marketplace",
+    "messageChannel": "Canal du message",
+    "messageKind": "Type de message",
+    "movementType": "Type de mouvement",
+    "network": "Réseau",
+    "optedOut": "Désinscrit",
+    "orderStatus": "Statut de la commande",
+    "pageType": "Type de page",
+    "path": "Page",
+    "paymentMethod": "Moyen de paiement",
+    "paymentMode": "Mode de paiement",
+    "paymentResult": "Résultat du paiement",
+    "paymentStatus": "Statut du paiement",
+    "phase": "Phase",
+    "phoneVerified": "Téléphone vérifié",
+    "poStatus": "Statut du bon de commande",
+    "priority": "Priorité",
+    "product": "Produit",
+    "purpose": "Objet",
+    "quoteStatus": "Statut du devis",
+    "rating": "Note",
+    "reason": "Motif",
+    "reference": "Référence",
+    "referralStatus": "Statut du parrainage",
+    "referrer": "Parrain",
+    "refundStatus": "Statut du remboursement",
+    "returnStatus": "Statut du retour",
+    "rfqStatus": "Statut de la demande de devis",
+    "savedForLater": "Enregistré pour plus tard",
+    "searchTerm": "Terme recherché",
+    "settlementStatus": "Statut du règlement",
+    "shipmentStatus": "Statut de l'expédition",
+    "signInMethod": "Méthode de connexion",
+    "signedIn": "Connexion réussie",
+    "source": "Source",
+    "speed": "Vitesse",
+    "state": "État",
+    "stockStatus": "État du stock",
+    "subscriptionStatus": "Statut de l'abonnement",
+    "supplier": "Fournisseur",
+    "taskStatus": "Statut de la tâche",
+    "taskType": "Type de tâche",
+    "template": "Modèle",
+    "utmCampaign": "Campagne UTM",
+    "utmMedium": "Support UTM",
+    "utmSource": "Source UTM",
+    "valueBand": "Tranche de valeur de commande",
+    "variant": "Variante",
+    "verifiedPurchase": "Achat vérifié",
+    "wallet": "Portefeuille",
+    "warehouse": "Entrepôt",
+    "withDiscount": "Avec remise",
+    "withGstin": "Avec un GSTIN"
+  },
+  "values": {
+    "orderStatus": {
+      "cancel_rejected": "Annulation refusée",
+      "cancel_requested": "Annulation demandée",
+      "cancelled": "Annulée",
+      "confirmed": "Confirmée",
+      "delivered": "Livré",
+      "granted": "Accordé",
+      "out_for_delivery": "En cours de livraison",
+      "pending": "En attente",
+      "processing": "En cours de traitement",
+      "return_approved": "Retour approuvé",
+      "return_received": "Retour reçu",
+      "return_rejected": "Retour refusé",
+      "return_requested": "Retour demandé",
+      "returned": "Retournée",
+      "shipped": "Expédiée"
+    },
+    "paymentStatus": {
+      "cod_collected": "Paiement à la livraison encaissé",
+      "cod_pending": "Paiement à la livraison en attente",
+      "failed": "Échec",
+      "paid": "Payée",
+      "pending": "En attente",
+      "refunded": "Remboursé",
+      "unpaid": "Non payée"
+    },
+    "source": {
+      "ajio": "AJIO",
+      "amazon": "Amazon",
+      "business": "Professionnels",
+      "cash_sale": "Vente au comptant",
+      "flipkart": "Flipkart",
+      "myntra": "Myntra",
+      "offline": "Hors ligne",
+      "online": "Boutique en ligne"
+    },
+    "deliverySpeed": {
+      "next_day": "Lendemain",
+      "same_day": "Jour même",
+      "standard": "Standard"
+    },
+    "buyerType": {
+      "new": "Nouveaux",
+      "returning": "Récurrents"
+    },
+    "valueBand": {
+      "a": "Moins de ₹500",
+      "b": "De ₹500 à ₹999",
+      "c": "De ₹1,000 à ₹2,499",
+      "d": "De ₹2,500 à ₹4,999",
+      "e": "De ₹5,000 à ₹9,999",
+      "f": "₹10,000 et plus"
+    },
+    "channel": {
+      "ajio": "AJIO",
+      "amazon": "Amazon",
+      "flipkart": "Flipkart",
+      "myntra": "Myntra"
+    },
+    "marketplaceStatus": {
+      "accepted": "Accepté",
+      "cancelled": "Annulée",
+      "created": "Créée le",
+      "delivered": "Livré",
+      "packed": "Emballée",
+      "ready_to_dispatch": "Prêt à expédier",
+      "rejected": "Refusé",
+      "returned": "Retournée",
+      "shipped": "Expédiée"
+    },
+    "refundStatus": {
+      "failed": "Échec",
+      "pending": "En attente",
+      "processed": "Traité"
+    },
+    "device": {
+      "desktop": "Ordinateur",
+      "mobile": "Mobile",
+      "tablet": "Tablette"
+    },
+    "rating": {
+      "1": "1 étoile",
+      "2": "2 étoiles",
+      "3": "3 étoiles",
+      "4": "4 étoiles",
+      "5": "5 étoiles"
+    }
+  },
+  "templates": {
+    "blank": {
+      "name": "Tableau de bord vide",
+      "description": "Commencez avec un tableau vide et ajoutez vos propres widgets."
+    },
+    "sales": {
+      "name": "Ventes",
+      "description": "Commandes, chiffre d'affaires, valeur moyenne des commandes et meilleures ventes."
+    },
+    "fulfilment": {
+      "name": "Expédition",
+      "description": "Commandes à expédier, délai d'expédition, livraison et RTO.",
+      "abroad": "Commandes à expédier, délai d'expédition et livraison."
+    },
+    "customers": {
+      "name": "Clients",
+      "description": "Nouveaux acheteurs et acheteurs fidèles, taux de réachat et santé de la clientèle."
+    },
+    "traffic": {
+      "name": "Trafic",
+      "description": "Visiteurs, sessions, tunnel d'achat et provenance des visiteurs."
+    },
+    "marketing": {
+      "name": "Marketing",
+      "description": "Dépenses publicitaires et retour sur investissement, coupons et messages."
+    },
+    "finance": {
+      "name": "Finances",
+      "description": "Paiements, remboursements, règlements, dépenses et GST.",
+      "abroad": "Paiements, remboursements et dépenses."
+    },
+    "inventory": {
+      "name": "Stock",
+      "description": "Niveaux de stock, valeur du stock et mouvements de stock."
+    }
+  },
+  "abroad": {
+    "awaitingPayment": "{amount} en attente de paiement"
+  }
+}

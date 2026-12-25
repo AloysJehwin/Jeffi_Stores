@@ -1,0 +1,262 @@
+{
+  "qty": "Jml: {qty}",
+  "fallback": {
+    "name": "Pelanggan",
+    "courier": "kurir"
+  },
+  "headline": {
+    "offer": "Penawaran spesial untuk Anda",
+    "winback": "Kami merindukan Anda!",
+    "birthday": "Selamat ulang tahun dari kami semua",
+    "firstOrder": "Selamat datang! Ini hadiah kecil untuk pesanan pertama Anda",
+    "nextOrder": "Kembali lagi untuk belanja lebih banyak",
+    "anniversary": "Selamat merayakan hari jadi bersama kami",
+    "points": "Anda memiliki {points} poin untuk dibelanjakan",
+    "tier": "Anda telah mencapai {tier}!",
+    "referral": "Ajak teman dan dapatkan {points} poin: {url}",
+    "priceDrop": "Harga {product} kini {price}"
+  },
+  "campaignSms": {
+    "cartLeft": "Anda meninggalkan {items} di keranjang. Selesaikan pesanan Anda sebelum kehabisan.",
+    "stillThinking": "Masih memikirkan {items}? Lihat sekali lagi sebelum kehabisan.",
+    "cartPriceDrop": "Kabar baik — harga {items} di keranjang Anda baru saja turun.",
+    "runningLow": "{items} Anda hampir habis? Pesan ulang dengan sekali ketuk.",
+    "backInStock": "{product} kembali tersedia. Segera beli sebelum habis terjual.",
+    "reviewPhoto": "Tambahkan foto pada ulasan {product} Anda dan bantu pembeli lain.",
+    "offer": "{headline} — gunakan kode {code}.",
+    "offerWithDiscount": "{headline} — gunakan kode {code} untuk mendapatkan {discount}.",
+    "percentOff": "Diskon {percent}%",
+    "amountOff": "Diskon {amount}",
+    "reviewRequest": "Bagaimana pesanan {orderNumber} Anda? Berikan ulasan singkat: {url}"
+  },
+  "outreach": {
+    "missing": {
+      "whatTheyDo": "bidang usaha Anda",
+      "audience": "siapa pelanggan Anda",
+      "highlights": "apa yang membuat Anda istimewa",
+      "contact": "nomor telepon atau email untuk pelanggan",
+      "hours": "jam buka Anda",
+      "address": "alamat Anda",
+      "style": "tampilan yang Anda inginkan",
+      "language": "bahasa situs web"
+    },
+    "moreDetails": "beberapa detail lainnya",
+    "list": "{start} dan {last}"
+  },
+  "stock": {
+    "backInStock": "Kabar baik: {product} kembali tersedia."
+  },
+  "optOut": {
+    "unsubscribed": "{brand}: Anda telah berhenti berlangganan pesan promosi. Balas START untuk berlangganan kembali.",
+    "resubscribed": "{brand}: Anda telah berlangganan kembali. Balas STOP untuk berhenti kapan saja."
+  },
+  "staffOnly": {
+    "theStore": "toko",
+    "ourNumber": "nomor di situs web kami",
+    "reply": "Nomor ini khusus untuk staf {brand}. Untuk pesanan dan bantuan, hubungi kami melalui {where}."
+  },
+  "push": {
+    "order": {
+      "confirmed": {
+        "title": "Pesanan dikonfirmasi",
+        "body": "Pesanan {orderNumber} sebesar {total} telah dikonfirmasi. Kami akan memberi tahu Anda saat pesanan dikirim."
+      },
+      "shipped": {
+        "title": "Pesanan Anda telah dikirim",
+        "body": "{known, select, both {Pesanan {orderNumber} sedang dalam perjalanan melalui {courier} (nomor resi {trackingId}).} courier {Pesanan {orderNumber} sedang dalam perjalanan melalui {courier}.} tracking {Pesanan {orderNumber} sedang dalam perjalanan (nomor resi {trackingId}).} other {Pesanan {orderNumber} sedang dalam perjalanan.}}"
+      },
+      "delivered": {
+        "title": "Terkirim",
+        "body": "Pesanan {orderNumber} telah terkirim. Selamat menikmati!"
+      },
+      "accessGranted": {
+        "title": "Item digital Anda sudah siap",
+        "body": "Pesanan {orderNumber}: buka pesanan Anda untuk melihat atau mengunduhnya."
+      },
+      "cancelled": {
+        "title": "Pesanan dibatalkan",
+        "body": "Pesanan {orderNumber} telah dibatalkan."
+      },
+      "outForDelivery": {
+        "title": "Dalam pengantaran",
+        "body": "Pesanan {orderNumber} sedang dalam pengantaran dan akan tiba hari ini."
+      },
+      "paymentFailed": {
+        "title": "Pembayaran gagal",
+        "body": "Kami tidak dapat menyelesaikan pembayaran untuk pesanan {orderNumber}. Anda dapat mencoba lagi dari halaman pesanan Anda."
+      },
+      "changeRequested": {
+        "title": "Setujui perubahan pada pesanan Anda",
+        "body": "Kami mengusulkan perubahan pada pesanan {orderNumber}. Tinjau perubahan tersebut untuk melanjutkan."
+      },
+      "promise": "{speed}: tiba paling lambat {when}.",
+      "speedSameDay": "Pengantaran di hari yang sama",
+      "speedNextDay": "Pengantaran keesokan hari"
+    },
+    "support": {
+      "joined": "{agent} telah bergabung dalam obrolan dukungan Anda",
+      "replied": "{agent} membalas",
+      "openChat": "Buka obrolan untuk melanjutkan."
+    },
+    "scenario": {
+      "abandonedCart": {
+        "title": "Masih ada di keranjang Anda",
+        "body": "{items} {coupon, select, yes {— gunakan {couponCode} untuk diskon {discountPercent}%. } other {}}Selesaikan pesanan Anda sebelum kehabisan."
+      },
+      "backInStockWishlist": {
+        "title": "Tersedia kembali",
+        "body": "{productName} dari daftar keinginan Anda telah tersedia kembali. Segera dapatkan sebelum habis lagi."
+      },
+      "priceDrop": {
+        "title": "Harga turun di daftar keinginan Anda",
+        "body": "{headline}{coupon, select, yes { — dan {couponCode} memberi tambahan diskon {discountPercent}%} other {}}."
+      },
+      "birthday": {
+        "title": "Selamat ulang tahun, {firstName}!",
+        "body": "{coupon, select, yes {Hadiah dari kami: gunakan {couponCode} untuk diskon {discountPercent}% minggu ini.} other {Kami semua mengucapkan selamat menikmati hari yang indah.}}"
+      },
+      "reviewRequest": {
+        "title": "Bagaimana pesanan Anda?",
+        "body": "Beri tahu kami pendapat Anda tentang pesanan {orderNumber}. Hanya butuh satu menit."
+      },
+      "winback90": {
+        "title": "Kami merindukan Anda, {firstName}",
+        "body": "{coupon, select, yes {Kembalilah dan dapatkan diskon {discountPercent}% dengan {couponCode}.} other {Lihat produk terbaru di toko.}}"
+      },
+      "winback180": {
+        "title": "Sudah lama tidak berjumpa, {firstName}",
+        "body": "{coupon, select, yes {Ini diskon {discountPercent}% untuk Anda dengan {couponCode}.} other {Lihat produk terbaru di toko.}}"
+      },
+      "abandonedCheckout": {
+        "title": "Pesanan Anda menunggu",
+        "body": "{items} — lanjutkan dari bagian terakhir dan selesaikan pesanan Anda."
+      },
+      "highValueCart": {
+        "title": "Keranjang Anda telah disimpan",
+        "body": "{items} — semuanya masih ada di keranjang Anda. Selesaikan pesanan Anda kapan pun Anda siap."
+      },
+      "cartPriceDrop": {
+        "title": "Harga turun di keranjang Anda",
+        "body": "{items} kini lebih murah. Selesaikan pembelian sebelum harganya berubah."
+      },
+      "wishlistReminder": {
+        "title": "Masih tersimpan untuk Anda",
+        "body": "{items} — pesan sebelum stok habis."
+      },
+      "restock": {
+        "title": "Tersedia kembali",
+        "body": "{productName} telah tersedia kembali. Pesan sekarang sebelum habis lagi."
+      },
+      "viewedProduct": {
+        "title": "Masih mempertimbangkan?",
+        "body": "{items} masih tersedia. Lihat sekali lagi."
+      },
+      "viewedCategory": {
+        "title": "Masih melihat-lihat {items}?",
+        "body": "Lihat kembali isi {items}."
+      },
+      "replenishment": {
+        "title": "Saatnya mengisi ulang stok?",
+        "body": "Persediaan {items} mulai menipis? Pesan ulang dengan satu ketukan."
+      },
+      "subscriptionRenewal": {
+        "title": "Langganan Anda akan segera diperpanjang",
+        "body": "{items} akan segera diperpanjang. Periksa sebelum pesanan berikutnya."
+      },
+      "firstPurchaseNudge": {
+        "title": "Hadiah selamat datang, {firstName}",
+        "body": "{coupon, select, yes {Gunakan {couponCode} untuk diskon {discountPercent}% pada pesanan pertama Anda.} other {Pesanan pertama Anda menanti. Lihat apa saja yang ada di toko.}}"
+      },
+      "secondPurchaseNudge": {
+        "title": "Siap untuk pesanan berikutnya?",
+        "body": "{coupon, select, yes {Gunakan {couponCode} untuk diskon {discountPercent}%.} other {Lihat produk baru sejak pesanan terakhir Anda.}}"
+      },
+      "signupAnniversary": {
+        "title": "Selamat merayakan hari jadi, {firstName}!",
+        "body": "{coupon, select, yes {Terima kasih telah berbelanja bersama kami. Gunakan {couponCode} untuk diskon {discountPercent}%.} other {Terima kasih telah berbelanja bersama kami.}}"
+      },
+      "loyaltyTierUpgrade": {
+        "title": "{headline}",
+        "body": "{coupon, select, yes {Rayakan dengan diskon {discountPercent}%: gunakan {couponCode}.} other {Nikmati manfaat tingkat baru Anda pada pesanan berikutnya.}}"
+      },
+      "loyaltyPointsReminder": {
+        "title": "{headline}",
+        "body": "{coupon, select, yes {Tukarkan pada pesanan berikutnya, dan {couponCode} memberi tambahan diskon {discountPercent}%.} other {Tukarkan pada pesanan berikutnya.}}"
+      },
+      "referralInvite": {
+        "title": "Ajak teman, dapatkan hadiah",
+        "body": "Bagikan tautan referensi Anda dan dapatkan poin saat teman Anda membuat pesanan."
+      },
+      "reviewReminder": {
+        "title": "Masih ada waktu untuk memberi ulasan",
+        "body": "Ulasan Anda untuk pesanan {orderNumber} membantu pembeli lain. Hanya perlu satu menit."
+      },
+      "postPurchase": {
+        "title": "Terima kasih atas pesanan Anda",
+        "body": "Bagaimana produk dari pesanan {orderNumber}? Beri tahu kami pendapat Anda."
+      },
+      "reviewPhotoFollowup": {
+        "title": "Tambahkan foto ke ulasan Anda",
+        "body": "Tunjukkan kepada pembeli lain tampilan {productName}. Tambahkan foto ke ulasan Anda."
+      }
+    }
+  },
+  "items": {
+    "more": "{list} dan {count} lainnya"
+  },
+  "workflow": {
+    "tomorrow": "besok, {when}",
+    "inAnHour": "dalam satu jam",
+    "yourItems": "barang Anda"
+  },
+  "support": {
+    "assistantUnavailable": "Asisten kami sedang tidak tersedia, jadi pesan Anda telah diteruskan ke tim kami. Seorang petugas akan membalas di sini.",
+    "handingOver": "Saya akan menghubungkan Anda dengan seorang spesialis dari tim kami. Mereka akan segera bergabung dalam obrolan ini, dan sementara itu Anda tetap dapat menulis di sini.",
+    "bot": {
+      "noOrders": "Anda belum membuat pesanan apa pun.",
+      "lastOrders": "Berikut {count, plural, other {{count} pesanan terakhir Anda}}. Ketuk salah satu untuk melihat detailnya.",
+      "digitalOrder": "Pesanan #{number} adalah pesanan digital. Akses sudah diberikan, jadi tidak ada yang perlu dikirim atau dilacak.",
+      "whichTrack": "Pesanan mana yang ingin Anda lacak?",
+      "whichPayment": "Detail pembayaran pesanan mana yang Anda perlukan?",
+      "noneCancellable": "Tidak ada pesanan terbaru Anda yang dapat dibatalkan. Pesanan hanya dapat dibatalkan sebelum dikirim.",
+      "whichCancel": "Pesanan mana yang ingin Anda batalkan?",
+      "noneReturnable": "Saat ini Anda tidak memiliki pesanan terkirim yang memenuhi syarat untuk pengembalian barang.",
+      "whichReturn": "Pesanan mana yang ingin Anda kembalikan? Dana akan dikembalikan ke metode pembayaran awal Anda dalam 5–7 hari kerja.",
+      "deliveryTime": "Waktu pengantaran tergantung pada alamat Anda dan opsi pengiriman yang Anda pilih saat checkout.",
+      "accountLinks": "Berikut hal-hal yang dapat Anda kelola di akun Anda:",
+      "addressLinks": "Anda dapat mengelola alamat pengantaran Anda di sini:",
+      "products": "Jelajahi katalog produk kami di sini. Jika ada produk yang stoknya habis, agen kami dapat membantu memberikan perkiraan ketersediaannya.",
+      "connectAgent": "Tentu! Saya akan menghubungkan Anda dengan agen dukungan langsung.",
+      "greeting": "Halo! Saya {name}. Ada yang bisa saya bantu hari ini?",
+      "fallback": "Pesan Anda sudah kami terima! Tim kami akan segera membalas. Sementara itu, apakah ada yang bisa saya bantu dari pilihan berikut?",
+      "orderNumber": "Pesanan #{number}",
+      "connecting": "Menghubungkan Anda dengan anggota tim kami. Mereka akan segera membalas di sini.",
+      "assistantName": "Asisten {brand}",
+      "theAssistant": "asisten",
+      "action": {
+        "browseProducts": "Jelajahi Produk",
+        "viewOrder": "Lihat Pesanan",
+        "viewOrders": "Lihat Pesanan",
+        "myOrders": "Pesanan Saya",
+        "trackShipment": "Lacak Pengiriman",
+        "trackMyOrder": "Lacak pesanan saya",
+        "viewInvoice": "Lihat Faktur",
+        "allTransactions": "Semua Transaksi",
+        "transactions": "Transaksi",
+        "paymentStatus": "Status pembayaran",
+        "requestCancellation": "Ajukan Pembatalan",
+        "cancelOrder": "Batalkan Pesanan",
+        "requestReturn": "Ajukan Pengembalian Barang",
+        "returnOrder": "Kembalikan Pesanan",
+        "returnRefund": "Pengembalian Barang / Pengembalian Dana",
+        "checkPincode": "Periksa Kode Pos",
+        "addresses": "Alamat",
+        "manageAddresses": "Kelola Alamat",
+        "accountSettings": "Pengaturan Akun",
+        "contactAgent": "Hubungi Agen",
+        "talkToAgent": "Bicara dengan Agen",
+        "connectToAgent": "Hubungkan ke Agen"
+      }
+    }
+  }
+}

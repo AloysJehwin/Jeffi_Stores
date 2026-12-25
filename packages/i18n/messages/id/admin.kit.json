@@ -1,0 +1,588 @@
+{
+  "infinite": {
+    "retry": "Coba lagi",
+    "rows": "baris",
+    "failed": "Gagal memuat"
+  },
+  "nav": {
+    "adminPanel": "Panel Admin"
+  },
+  "states": {
+    "loadingNamed": "Memuat {title}",
+    "loading": "Memuat"
+  },
+  "status": {
+    "active": {
+      "true": "Aktif",
+      "false": "Tidak aktif"
+    },
+    "order": {
+      "pending": "Menunggu",
+      "confirmed": "Dikonfirmasi",
+      "processing": "Diproses",
+      "shipped": "Dikirim",
+      "out_for_delivery": "Dalam pengantaran",
+      "delivered": "Terkirim",
+      "granted": "Akses diberikan",
+      "cancelled": "Dibatalkan",
+      "returned": "Dikembalikan",
+      "refunded": "Dana dikembalikan"
+    },
+    "payment": {
+      "paid": "Lunas",
+      "cod_collected": "COD diterima",
+      "partial": "Dibayar sebagian",
+      "pending": "Menunggu",
+      "cod": "COD",
+      "cod_pending": "COD tertunda",
+      "unpaid": "Belum dibayar",
+      "failed": "Gagal",
+      "refunded": "Dana dikembalikan",
+      "cancelled": "Dibatalkan"
+    },
+    "shipment": {
+      "created": "Dibuat",
+      "picked_up": "Telah diambil",
+      "in_transit": "Dalam perjalanan",
+      "out_for_delivery": "Dalam pengantaran",
+      "delivery_attempted": "Pengantaran telah dicoba",
+      "delivered": "Terkirim",
+      "rto_in_transit": "RTO dalam perjalanan"
+    },
+    "invoice": {
+      "draft": "Draf"
+    },
+    "quotation": {
+      "draft": "Draf",
+      "final": "Final",
+      "sent": "Terkirim",
+      "accepted": "Diterima",
+      "rejected": "Ditolak",
+      "expired": "Kedaluwarsa"
+    },
+    "step": {
+      "todo": "Belum dikerjakan",
+      "in_progress": "Menunggu",
+      "done": "Selesai",
+      "needs_attention": "Perlu perhatian",
+      "skipped": "Dilewati"
+    }
+  },
+  "stats": {
+    "daysShort": "{days} hr"
+  },
+  "charts": {
+    "weekOf": "Minggu {day}",
+    "noData": "Tidak ada data dalam rentang ini.",
+    "units": "unit",
+    "orders": "pesanan",
+    "granHint": {
+      "day": "per hari",
+      "week": "per minggu",
+      "month": "per bulan"
+    },
+    "series": {
+      "revenue": "Pendapatan",
+      "orders": "Pesanan",
+      "aov": "AOV",
+      "units": "Unit",
+      "customers": "Pelanggan"
+    },
+    "funnel": {
+      "pending": "Menunggu",
+      "processing": "Diproses",
+      "shipped": "Dikirim",
+      "out_for_delivery": "Dalam Pengantaran",
+      "delivered": "Terkirim",
+      "cancelled": "Dibatalkan"
+    }
+  },
+  "period": {
+    "presets": {
+      "today": "Hari ini",
+      "yesterday": "Kemarin",
+      "7d": "7 hari",
+      "30d": "30 hari",
+      "month": "Bulan ini",
+      "last_month": "Bulan lalu",
+      "90d": "90 hari",
+      "fy": "Tahun fiskal ini"
+    },
+    "dateBy": "Tanggal",
+    "from": "Dari",
+    "between": "hingga",
+    "to": "Kepada",
+    "refresh": "Muat ulang",
+    "failed": "Gagal memuat",
+    "needsAttention": "Perlu perhatian",
+    "allClear": "Saat ini tidak ada yang perlu diperhatikan."
+  },
+  "draftLock": {
+    "admin": "Admin",
+    "you": "Anda",
+    "anotherAdmin": "Admin lain",
+    "handOver": "Serahkan",
+    "loading": "Memuat…",
+    "takeOver": "Ambil alih",
+    "reason": "Alasan",
+    "release": "Lepaskan",
+    "requestAccess": "Minta akses",
+    "closedReason": {
+      "sent": "terkirim",
+      "converted": "dikonversi"
+    },
+    "nowHold": "Anda sekarang memegang draf ini",
+    "lockFailed": "Tidak dapat memperbarui kunci draf",
+    "networkError": "Kesalahan jaringan",
+    "requestSent": "Telah meminta draf ini kepada {name}"
+  },
+  "form": {
+    "show": "Tampilkan",
+    "lockedByOther": "Orang lain sedang mengedit draf ini",
+    "discardDraft": "Buang draf",
+    "unsavedChanges": "Perubahan belum disimpan",
+    "chooseFile": "Pilih file"
+  },
+  "drafts": {
+    "restore": "Pulihkan",
+    "discard": "Buang",
+    "status": {
+      "saving": "Menyimpan…",
+      "saved": "Draf disimpan",
+      "error": "Gagal menyimpan",
+      "idle": "Draf"
+    }
+  },
+  "actions": {
+    "copy": "Salin",
+    "done": "Selesai.",
+    "kind": {
+      "view": "Lihat",
+      "edit": "Edit",
+      "delete": "Hapus",
+      "send": "Kirim",
+      "open": "Buka",
+      "email": "Email",
+      "print": "Cetak",
+      "duplicate": "Duplikat",
+      "revoke": "Cabut",
+      "document": "Dokumen"
+    }
+  },
+  "table": {
+    "all": "Semua",
+    "retry": "Coba lagi",
+    "selectAll": "Pilih semua baris yang dimuat",
+    "actions": "Tindakan"
+  },
+  "filters": {
+    "count": "{count, plural, other {{count} filter}}",
+    "hide": "Sembunyikan filter",
+    "general": "Umum",
+    "yes": "Ya",
+    "no": "Tidak",
+    "min": "Min",
+    "max": "Maks",
+    "from": "Dari",
+    "to": "Kepada",
+    "title": "Filter",
+    "selected": "{count} dipilih",
+    "reset": "Atur ulang",
+    "apply": "Terapkan",
+    "clearAll": "Hapus semua",
+    "values": {
+      "value": "Nilai",
+      "products": "Produk",
+      "loading": "Memuat…"
+    }
+  },
+  "pager": {
+    "rows": "baris",
+    "retry": "Coba lagi",
+    "loading": "Memuat",
+    "previous": "Halaman sebelumnya",
+    "next": "Halaman berikutnya",
+    "failed": "Gagal memuat"
+  },
+  "savedViews": {
+    "networkError": "Kesalahan jaringan",
+    "rename": "Ganti nama",
+    "deleteMessage": "Hapus \"{name}\"?",
+    "linkCopied": "Tautan disalin",
+    "stopSharing": "Berhenti berbagi",
+    "shareWithTeam": "Bagikan dengan tim",
+    "copyLink": "Salin tautan",
+    "views": "Tampilan",
+    "loading": "Memuat…",
+    "shared": "Bersama",
+    "share": "Pangsa"
+  },
+  "layout": {
+    "desktopTitle": "Buka ini di komputer"
+  },
+  "gallery": {
+    "addToGallery": "Tambahkan ke galeri",
+    "images": "Gambar",
+    "allCategories": "Semua kategori",
+    "imagesNoun": "gambar",
+    "aiVideo": "Video AI"
+  },
+  "media": {
+    "urlPlaceholder": "https://… atau unggah",
+    "uploading": "Mengunggah…",
+    "upload": "Unggah",
+    "gallery": "Galeri",
+    "uploadFailed": "Gagal mengunggah",
+    "imageTooBig": "Ukuran gambar harus kurang dari 5 MB",
+    "imageUpdated": "Gambar diperbarui",
+    "videoTooBig": "Ukuran video harus kurang dari 50 MB",
+    "empty": "Kosong"
+  },
+  "setupParts": {
+    "progress": "{done} dari {total} selesai",
+    "skippedCount": "{count} dilewati",
+    "noteOptional": "Catatan (opsional)",
+    "approved": "Disetujui",
+    "skip": "Lewati",
+    "skipped": "Dilewati",
+    "consoles": "Konsol",
+    "steps": "Langkah",
+    "approvals": "Persetujuan dan waktu tunggu umum",
+    "rejections": "Penolakan umum"
+  },
+  "dashboard": {
+    "channel": "Saluran",
+    "daysShort": "{days} hr",
+    "activity": {
+      "title": "Pesanan dikirim",
+      "unit": "dikirim",
+      "noun": "pesanan",
+      "empty": "Tidak ada pengiriman dalam rentang ini.",
+      "channels": {
+        "all": "Semua kanal",
+        "online": "Online",
+        "cod": "COD",
+        "business": "Bisnis"
+      },
+      "sections": {
+        "timeToShip": "Waktu hingga dikirim"
+      }
+    },
+    "compare": {
+      "previous": "Sebelumnya",
+      "empty": "Tidak ada data dalam rentang ini."
+    },
+    "delta": {
+      "flat": "Tidak ada perubahan"
+    },
+    "calendar": {
+      "more": "Lainnya"
+    },
+    "flow": {
+      "placed": "Dibuat",
+      "paid": "Lunas",
+      "shipped": "Dikirim",
+      "delivered": "Terkirim"
+    },
+    "iso": {
+      "subject": "Pesanan dikirim",
+      "unit": "dikirim",
+      "empty": "Tidak ada pengiriman dalam rentang ini.",
+      "date": "Tanggal",
+      "details": "Detail"
+    },
+    "products": {
+      "product": "Produk",
+      "shipped": "Dikirim",
+      "avgDays": "Rata-rata hari"
+    },
+    "spark": {
+      "label": "Tren"
+    },
+    "throughput": {
+      "shipped": "Dikirim",
+      "placed": "Dibuat"
+    },
+    "rhythm": {
+      "unit": "dikirim"
+    }
+  },
+  "drive": {
+    "items": {
+      "team": "Tim",
+      "count": "{count, plural, other {{count} item}}"
+    },
+    "columns": {
+      "name": "Nama",
+      "amount": "Jumlah",
+      "size": "Ukuran",
+      "deleted": "Dihapus",
+      "added": "Ditambahkan",
+      "supplier": "Pemasok",
+      "customer": "Pelanggan"
+    },
+    "folders": "Folder",
+    "files": "File",
+    "select": "Pilih {name}",
+    "drive": "Drive",
+    "gallery": "Galeri",
+    "documents": "Documents",
+    "picker": {
+      "nouns": {
+        "image": "gambar",
+        "audio": "audio",
+        "doc": "dokumen"
+      }
+    },
+    "kinds": {
+      "image": "Gambar",
+      "audio": "Audio",
+      "doc": "Documents",
+      "other": "Lainnya"
+    },
+    "selected": "{count} dipilih",
+    "upload": "Unggah",
+    "showMore": "Tampilkan lebih banyak",
+    "move": {
+      "up": "Naik"
+    },
+    "share": {
+      "levels": {
+        "view": {
+          "label": "Dapat melihat"
+        },
+        "edit": {
+          "label": "Dapat mengedit"
+        }
+      },
+      "roles": "Peran",
+      "staff": "Anggota staf",
+      "people": "Orang",
+      "title": "Bagikan “{name}”",
+      "loading": "Memuat…",
+      "share": "Pangsa"
+    },
+    "visibility": {
+      "private": "Pribadi",
+      "team": "Seluruh tim",
+      "shared": "Bersama"
+    },
+    "docs": {
+      "invoices": {
+        "name": "Faktur"
+      },
+      "quotations": {
+        "name": "Penawaran harga"
+      },
+      "purchaseOrders": {
+        "name": "Pesanan pembelian",
+        "none": "Belum ada pesanan pembelian"
+      },
+      "packingSlips": {
+        "name": "Slip pengemasan"
+      },
+      "shippingLabels": {
+        "name": "Label pengiriman"
+      }
+    },
+    "toast": {
+      "addedToGallery": "Ditambahkan ke galeri",
+      "moved": "Dipindahkan"
+    },
+    "menu": {
+      "open": "Buka",
+      "restore": "Pulihkan",
+      "rename": "Ganti nama",
+      "move": "Pindahkan",
+      "share": "Pangsa",
+      "addToGallery": "Tambahkan ke galeri"
+    },
+    "google": {
+      "unlink": "Lepas tautan",
+      "syncing": "Menyinkronkan…",
+      "syncNow": "Sinkronkan sekarang",
+      "working": "Memproses…",
+      "import": "Impor",
+      "myFiles": "File saya",
+      "disconnect": "Putuskan sambungan",
+      "on": {
+        "connected": "Terhubung",
+        "notConnected": "Tidak terhubung"
+      },
+      "feature": {
+        "on": "Aktif",
+        "off": "Nonaktif"
+      },
+      "done": "Selesai"
+    },
+    "layout": {
+      "label": "Tata letak",
+      "grid": "Kisi",
+      "list": "Daftar"
+    },
+    "uploads": {
+      "running": "Mengunggah {count}…"
+    },
+    "newFolder": {
+      "create": "Buat"
+    }
+  },
+  "providers": {
+    "keys": {
+      "ready": "Siap"
+    },
+    "saveFailed": "Gagal menyimpan",
+    "sectionSaved": "{label} disimpan",
+    "unsaved": "Perubahan belum disimpan",
+    "saving": "Menyimpan…",
+    "test": {
+      "couldNotRun": "Tidak dapat menjalankan pengujian",
+      "failed": "Pengujian gagal",
+      "testing": "Menguji…",
+      "button": "Uji"
+    },
+    "title": "Penyedia",
+    "platformDefault": "Bawaan platform",
+    "reset": "Atur ulang",
+    "channels": {
+      "messaging": "Messaging",
+      "notSet": "Belum diatur",
+      "numbers": "Angka"
+    },
+    "page": {
+      "store": "Toko"
+    },
+    "caps": {
+      "image": "Gambar"
+    },
+    "routing": {
+      "default": "Default"
+    },
+    "quality": {
+      "draft": "Draf",
+      "standard": "Standar",
+      "premium": "Premium"
+    },
+    "languages": {
+      "en": "Inggris",
+      "hi": "Hindi",
+      "ta": "Tamil",
+      "te": "Telugu",
+      "kn": "Kannada",
+      "ml": "Malayalam",
+      "mr": "Marathi",
+      "bn": "Bengali",
+      "gu": "Gujarati"
+    },
+    "exotel": {
+      "region": "Wilayah"
+    },
+    "voice": {
+      "language": "Bahasa"
+    },
+    "secrets": {
+      "groups": {
+        "ai": "AI",
+        "messaging": "Messaging"
+      },
+      "unknown": "Tidak diketahui",
+      "set": "Atur",
+      "missing": "Belum ada"
+    },
+    "stock": {
+      "done": "Selesai.",
+      "loading": "Memuat…"
+    },
+    "enrichment": {
+      "title": "Pengayaan AI",
+      "toggle": "Pengayaan AI",
+      "cancel": "Batal"
+    }
+  },
+  "stepUp": {
+    "loading": "Memuat…",
+    "usePasskey": "Gunakan passkey Anda"
+  },
+  "authPolicy": {
+    "roles": {
+      "superAdmin": "Pemilik",
+      "admin": "Manajer",
+      "moderator": "Staf"
+    },
+    "factors": {
+      "passkey": "Passkey",
+      "totp": "Aplikasi autentikator",
+      "phone": "Kode melalui SMS atau WhatsApp",
+      "emailCode": "Kode melalui email"
+    },
+    "stepUp": {
+      "team": "Perubahan tim",
+      "payouts": "Pencairan dana dan isi ulang dompet",
+      "pricing": "Perubahan harga massal"
+    },
+    "minutes": "{count, plural, other {{count} menit}}",
+    "allowed": "Metode yang diizinkan",
+    "confirmBefore": "Konfirmasi ulang sebelum",
+    "saving": "Menyimpan…",
+    "discard": "Buang"
+  },
+  "codes": {
+    "orderStatus": {
+      "pending": "Menunggu",
+      "confirmed": "Dikonfirmasi",
+      "processing": "Diproses",
+      "shipped": "Dikirim",
+      "outForDelivery": "Dalam pengantaran",
+      "delivered": "Terkirim",
+      "granted": "Akses diberikan",
+      "cancelRequested": "Pembatalan diajukan",
+      "cancelled": "Dibatalkan",
+      "returned": "Dikembalikan",
+      "refunded": "Dana dikembalikan",
+      "cancelRejected": "Pembatalan ditolak",
+      "returnRequested": "Pengembalian barang diajukan",
+      "returnApproved": "Pengembalian barang disetujui",
+      "returnReceived": "Pengembalian barang diterima",
+      "returnRejected": "Pengembalian barang ditolak",
+      "draft": "Draf"
+    },
+    "paymentStatus": {
+      "paid": "Lunas",
+      "codCollected": "COD diterima",
+      "partial": "Dibayar sebagian",
+      "pending": "Menunggu",
+      "cod": "COD",
+      "codPending": "COD tertunda",
+      "unpaid": "Belum dibayar",
+      "failed": "Gagal",
+      "refunded": "Dana dikembalikan",
+      "cancelled": "Dibatalkan",
+      "completed": "Selesai"
+    }
+  },
+  "draftRequest": {
+    "cancel": "Batal",
+    "sending": "Mengirim…",
+    "status": {
+      "pending": "Menunggu",
+      "approved": "Disetujui",
+      "declined": "Ditolak",
+      "expired": "Kedaluwarsa",
+      "superseded": "Tutup"
+    },
+    "anAdmin": "Seorang admin",
+    "theHolder": "pemegang draf",
+    "approve": "Setujui",
+    "cancelRequest": "Permintaan pembatalan",
+    "whyPlaceholder": "Alasan Anda membutuhkannya (opsional)",
+    "sendRequest": "Kirim permintaan"
+  },
+  "anchors": {
+    "copied": "Tautan disalin"
+  },
+  "abroad": {
+    "listPrice": "Harga katalog",
+    "price": "Harga",
+    "fromPrice": "Mulai dari {price}"
+  }
+}

@@ -1,0 +1,339 @@
+{
+  "ui": {
+    "next": "Berikutnya",
+    "back": "Kembali",
+    "done": "Selesai",
+    "stepOf": "{current} dari {total}"
+  },
+  "dashboard": {
+    "3": {
+      "title": "Selesaikan penyiapan"
+    },
+    "4": {
+      "title": "Pendapatan"
+    },
+    "6": {
+      "title": "Tindakan cepat"
+    }
+  },
+  "products": {
+    "5": {
+      "title": "Tambah produk"
+    }
+  },
+  "productForm": {
+    "1": {
+      "title": "Tambah produk"
+    },
+    "2": {
+      "title": "Nama produk"
+    },
+    "3": {
+      "title": "SKU"
+    }
+  },
+  "setup": {
+    "1": {
+      "title": "Panduan penyiapan"
+    }
+  },
+  "drafts": {
+    "4": {
+      "title": "Draf yang Anda pegang"
+    }
+  },
+  "packing": {
+    "1": {
+      "title": "Stasiun pengemasan"
+    }
+  },
+  "quickScan": {
+    "1": {
+      "title": "QuickScan"
+    }
+  },
+  "subscriptions": {
+    "1": {
+      "title": "Langganan"
+    }
+  },
+  "returns": {
+    "1": {
+      "title": "Pengembalian barang"
+    },
+    "6": {
+      "title": "Permintaan pengembalian barang"
+    }
+  },
+  "replacements": {
+    "1": {
+      "title": "Penggantian"
+    },
+    "6": {
+      "title": "Permintaan penggantian"
+    }
+  },
+  "delhivery": {
+    "1": {
+      "title": "Permintaan ambil di toko"
+    }
+  },
+  "packingSlips": {
+    "1": {
+      "title": "Slip pengemasan"
+    }
+  },
+  "labels": {
+    "1": {
+      "title": "Label"
+    }
+  },
+  "orderDetail": {
+    "1": {
+      "title": "Detail pesanan"
+    },
+    "4": {
+      "title": "Pelanggan"
+    },
+    "5": {
+      "title": "Pembayaran"
+    }
+  },
+  "categories": {
+    "1": {
+      "title": "Kategori"
+    }
+  },
+  "brands": {
+    "1": {
+      "title": "Merek"
+    }
+  },
+  "catalogEnrichment": {
+    "1": {
+      "title": "Pengayaan AI"
+    },
+    "4": {
+      "title": "Filter berdasarkan status"
+    }
+  },
+  "dataSource": {
+    "1": {
+      "title": "Sumber data"
+    },
+    "5": {
+      "title": "Unggah spreadsheet"
+    }
+  },
+  "drive": {
+    "1": {
+      "title": "Drive"
+    },
+    "4": {
+      "title": "Unggah file"
+    }
+  },
+  "inventory": {
+    "1": {
+      "title": "Inventaris"
+    }
+  },
+  "suppliers": {
+    "1": {
+      "title": "Pemasok"
+    },
+    "6": {
+      "title": "Tambahkan pemasok"
+    }
+  },
+  "purchaseOrders": {
+    "1": {
+      "title": "Pesanan pembelian"
+    },
+    "6": {
+      "title": "Pesanan pembelian baru"
+    }
+  },
+  "shelving": {
+    "1": {
+      "title": "Rak"
+    }
+  },
+  "warehouses": {
+    "1": {
+      "title": "Gudang"
+    }
+  },
+  "agentLogs": {
+    "4": {
+      "title": "Muat ulang"
+    }
+  },
+  "productControls": {
+    "1": {
+      "title": "Ubah banyak produk sekaligus"
+    }
+  },
+  "customerDetail": {
+    "3": {
+      "title": "Percakapan"
+    },
+    "4": {
+      "title": "Pesanan terbaru"
+    }
+  },
+  "businessCustomers": {
+    "1": {
+      "title": "Pelanggan bisnis"
+    }
+  },
+  "whatsapp": {
+    "1": {
+      "title": "Kotak masuk WhatsApp"
+    },
+    "3": {
+      "title": "Hubungkan nomor Anda"
+    },
+    "5": {
+      "title": "Obrolan Anda"
+    }
+  },
+  "campaigns": {
+    "1": {
+      "title": "Kampanye"
+    },
+    "6": {
+      "title": "Buat kampanye"
+    }
+  },
+  "customerPrograms": {
+    "1": {
+      "title": "Program pelanggan"
+    }
+  },
+  "messaging": {
+    "1": {
+      "title": "Messaging"
+    }
+  },
+  "messagingTemplates": {
+    "1": {
+      "title": "Templat pesan"
+    },
+    "2": {
+      "title": "Saluran"
+    }
+  },
+  "coupons": {
+    "1": {
+      "title": "Kupon"
+    }
+  },
+  "offers": {
+    "1": {
+      "title": "Penawaran"
+    },
+    "5": {
+      "title": "Penawaran produk"
+    }
+  },
+  "reviewForms": {
+    "1": {
+      "title": "Formulir ulasan"
+    },
+    "6": {
+      "title": "Buat formulir"
+    }
+  },
+  "socialPosts": {
+    "1": {
+      "title": "Postingan media sosial"
+    },
+    "3": {
+      "title": "Bagian"
+    }
+  },
+  "googleAds": {
+    "1": {
+      "title": "Google Ads"
+    },
+    "3": {
+      "title": "Hubungkan akun Anda"
+    },
+    "4": {
+      "title": "Bagian"
+    },
+    "6": {
+      "title": "Buat kampanye"
+    }
+  },
+  "merchant": {
+    "1": {
+      "title": "Google Merchant Center"
+    },
+    "4": {
+      "title": "Bagian"
+    }
+  },
+  "metaAds": {
+    "1": {
+      "title": "Meta Ads"
+    },
+    "3": {
+      "title": "Hubungkan akun Anda"
+    },
+    "4": {
+      "title": "Bagian"
+    },
+    "6": {
+      "title": "Buat kampanye"
+    }
+  },
+  "amazonAds": {
+    "1": {
+      "title": "Amazon Ads"
+    },
+    "3": {
+      "title": "Hubungkan akun Anda"
+    },
+    "4": {
+      "title": "Bagian"
+    }
+  },
+  "flipkartAds": {
+    "1": {
+      "title": "Flipkart Ads"
+    },
+    "4": {
+      "title": "Buat kampanye"
+    },
+    "5": {
+      "title": "Bagian"
+    },
+    "6": {
+      "title": "Impor laporan"
+    }
+  },
+  "myntraAds": {
+    "1": {
+      "title": "Myntra Ads"
+    },
+    "4": {
+      "title": "Bagian"
+    },
+    "5": {
+      "title": "Impor laporan"
+    }
+  },
+  "ajioAds": {
+    "1": {
+      "title": "AJIO Ads"
+    },
+    "4": {
+      "title": "Bagian"
+    },
+    "5": {
+      "title": "Impor laporan"
+    }
+  }
+}

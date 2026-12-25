@@ -1,0 +1,160 @@
+{
+  "metaTitle": "Poste d’emballage",
+  "title": "Poste d’emballage",
+  "tabs": {
+    "overview": "Aperçu",
+    "dispatch": "Expédier",
+    "settings": "Paramètres"
+  },
+  "overview": {
+    "kpi": {
+      "toPack": "À emballer",
+      "packed": "Emballée",
+      "awaitingPickup": "En attente de retrait",
+      "handedOver": "Remis"
+    }
+  },
+  "warehouse": {
+    "none": "Entrepôt"
+  },
+  "scan": {
+    "camera": "Scanner avec l’appareil photo",
+    "saveToDismiss": "Pas maintenant"
+  },
+  "badge": {
+    "cod": "Paiement à la livraison",
+    "note": "Remarque",
+    "draft": "Brouillon"
+  },
+  "status": {
+    "packing": "Emballage",
+    "packed": "Scellé",
+    "awaiting_pickup": "En attente de retrait",
+    "handed_over": "Remis",
+    "cancelled": "Annulée"
+  },
+  "queue": {
+    "title": "File d'attente",
+    "noMatch": "Aucun résultat ne correspond à ce filtre.",
+    "items": "{count, plural, one {{count} article} many {{count} articles} other {{count} articles}}"
+  },
+  "pick": {
+    "title": "Liste de préparation",
+    "toggle": "Liste de préparation"
+  },
+  "bench": {
+    "linkCopied": "Lien copié"
+  },
+  "item": {
+    "packed": "Emballée",
+    "short": "Bas",
+    "damaged": "Endommagé",
+    "serialized": "Numéro de série",
+    "lot": "Lot",
+    "add": "Ajouter"
+  },
+  "box": {
+    "title": "Carton",
+    "suggested": "Suggéré"
+  },
+  "weight": {
+    "label": "Poids",
+    "expected": "Poids attendu : environ {weight}"
+  },
+  "photos": {
+    "title": "Photos justificatives",
+    "take": "Prendre une photo"
+  },
+  "print": {
+    "slip": "Bordereau d'expédition",
+    "invoice": "Facture",
+    "label": "Étiquette"
+  },
+  "labels": {
+    "title": "Étiquettes",
+    "count": "{count, plural, one {{count} étiquette} many {{count} étiquettes} other {{count} étiquettes}}",
+    "perLine": "Un par ligne",
+    "size": "Format de l'étiquette",
+    "sheet": "Feuille A4",
+    "print": "Imprimer"
+  },
+  "tally": {
+    "packed": "Emballée",
+    "box": "Carton",
+    "weight": "Poids",
+    "seal": "Cachet",
+    "close": "Terminé"
+  },
+  "seal": {
+    "booked": "LTA {awb}"
+  },
+  "hold": {
+    "reasons": {
+      "damaged": "Endommagé",
+      "wrong_item": "Article erroné",
+      "other": "Autre"
+    }
+  },
+  "dispatch": {
+    "title": "Expédier",
+    "columns": {
+      "packed": "Emballée",
+      "awaiting_pickup": "En attente de retrait",
+      "handed_over": "Remis"
+    },
+    "columnEmpty": "Rien à afficher.",
+    "unbooked": "Non réservé",
+    "noAwb": "Pas encore d'AWB",
+    "boxes": "{count, plural, one {{count} carton} many {{count} cartons} other {{count} cartons}}",
+    "printLabel": "Imprimer l'étiquette",
+    "markAwaiting": "En attente de retrait",
+    "handOver": "Transférer",
+    "abroad": {
+      "addTracking": "Ajouter un suivi"
+    }
+  },
+  "settings": {
+    "loading": "Chargement"
+  },
+  "packaging": {
+    "all": "Tous",
+    "kinds": {
+      "box": "Carton",
+      "poly": "Enveloppe plastique",
+      "tube": "Tube",
+      "case": "Étui",
+      "other": "Autre"
+    },
+    "cost": "Coût",
+    "name": "Nom",
+    "code": "Code",
+    "kind": "Type",
+    "length": "Longueur (cm)",
+    "breadth": "Largeur (cm)",
+    "height": "Hauteur (cm)",
+    "barcode": "Code-barres",
+    "cancel": "Annuler",
+    "save": "Enregistrer",
+    "toast": {
+      "deleted": "{name} supprimé"
+    }
+  },
+  "proof": {
+    "title": "Emballage"
+  },
+  "events": {
+    "scan": "Scanné",
+    "pack": "Emballée",
+    "wrong_item": "Article erroné",
+    "seal": "Scellé",
+    "handover": "Remis",
+    "note": "Remarque"
+  },
+  "toast": {
+    "undo": "Annuler",
+    "close": "Fermer"
+  },
+  "errors": {
+    "generic": "Une erreur s'est produite. Veuillez réessayer."
+  }
+}

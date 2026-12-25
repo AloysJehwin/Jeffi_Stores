@@ -1,0 +1,296 @@
+{
+  "title": "Tâches",
+  "tabs": {
+    "overview": "Aperçu",
+    "dashboard": "Mon tableau de bord",
+    "board": "Tableau",
+    "backlog": "Backlog",
+    "list": "Liste",
+    "settings": "Paramètres"
+  },
+  "type": {
+    "story": "Histoire"
+  },
+  "priority": {
+    "urgent": "Urgent",
+    "high": "Élevé",
+    "medium": "Moyen",
+    "low": "Faible"
+  },
+  "status": {
+    "todo": "À faire",
+    "in_progress": "En cours",
+    "review": "En cours d'examen",
+    "done": "Terminé"
+  },
+  "resolution": {
+    "done": "Terminé",
+    "duplicate": "Dupliquer"
+  },
+  "people": {
+    "unassigned": "Non attribué"
+  },
+  "create": {
+    "type": "Type",
+    "summary": "Titre",
+    "description": "Description",
+    "assignee": "Responsable",
+    "priority": "Priorité",
+    "due": "Date d'échéance",
+    "linked": "Associé à",
+    "submit": "Créer",
+    "open": "Ouvrir",
+    "kind": {
+      "customer": "Client",
+      "order": "Commande",
+      "invoice": "Facture",
+      "quotation": "Devis",
+      "product": "Produit",
+      "variant": "Variante",
+      "purchase_order": "Bon de commande",
+      "supplier": "Fournisseur",
+      "return": "Retour",
+      "replacement": "Remplacement",
+      "shipment": "Expédition",
+      "cash_sale": "Vente au comptant",
+      "pickup": "Retrait",
+      "rfq": "Demande de devis",
+      "coupon": "Bon de réduction",
+      "review": "Examen",
+      "subscription": "Abonnement",
+      "brand": "Marque",
+      "category": "Catégorie"
+    }
+  },
+  "api": {
+    "failed": "Une erreur s'est produite. Veuillez réessayer.",
+    "attachmentEmpty": "Le fichier est vide."
+  },
+  "backlog": {
+    "active": "Active",
+    "bulk": {
+      "selected": "{count} sélectionné(s)"
+    },
+    "cancel": "Annuler",
+    "form": {
+      "end": "Date de fin"
+    },
+    "save": "Enregistrer",
+    "start": {
+      "submit": "Commencer"
+    },
+    "title": "Backlog"
+  },
+  "board": {
+    "card": {
+      "due": "Échéance le {date}"
+    },
+    "filter": {
+      "clear": "Effacer les filtres",
+      "priority": "Priorité",
+      "type": "Type"
+    },
+    "move": {
+      "status": "Statut"
+    },
+    "options": {
+      "done": "Terminé"
+    },
+    "retry": "Réessayer",
+    "search": {
+      "clear": "Effacer la recherche"
+    },
+    "swimlane": {
+      "assignee": "Responsable",
+      "none": "Aucun",
+      "priority": "Priorité"
+    }
+  },
+  "dashboard": {
+    "configure": "Personnaliser le tableau de bord",
+    "retry": "Réessayer",
+    "config": {
+      "title": "Personnaliser le tableau de bord",
+      "up": "Monter {name}",
+      "down": "Descendre {name}",
+      "period": "Période",
+      "days": "{count, plural, one {{count} jour} many {{count} jours} other {{count} jours}}",
+      "save": "Enregistrer",
+      "cancel": "Annuler"
+    },
+    "due": {
+      "overdue": "En retard",
+      "today": "Aujourd'hui",
+      "dueOn": "Échéance le {date}"
+    },
+    "createdResolved": {
+      "created": "Créée le"
+    },
+    "burndown": {
+      "remaining": "Restant"
+    },
+    "workload": {
+      "open": "{count} en cours",
+      "overdue": "{count, plural, one {{count} en retard} many {{count} en retard} other {{count} en retard}}"
+    },
+    "activity": {
+      "fields": {
+        "customer": "client"
+      }
+    }
+  },
+  "settings": {
+    "cancel": "Annuler",
+    "save": "Enregistrer",
+    "saving": "Enregistrement",
+    "retry": "Réessayer",
+    "notifications": {
+      "saved": "Enregistré"
+    },
+    "projects": {
+      "columns": {
+        "key": "Clé",
+        "name": "Nom",
+        "lead": "Délai",
+        "actions": "Actions"
+      },
+      "default": "Par défaut",
+      "archived": "Archivé",
+      "none": "Aucun",
+      "form": {
+        "key": "Clé",
+        "name": "Nom",
+        "description": "Description",
+        "lead": "Délai",
+        "create": "Créer"
+      }
+    },
+    "workflow": {
+      "columns": {
+        "name": "Nom",
+        "category": "Catégorie",
+        "colour": "Couleur"
+      },
+      "categories": {
+        "todo": "À faire",
+        "in_progress": "En cours",
+        "done": "Terminé"
+      },
+      "colours": {
+        "slate": "Ardoise",
+        "blue": "Bleu",
+        "green": "Vert",
+        "amber": "Ambre",
+        "orange": "Orange",
+        "red": "Rouge",
+        "pink": "Rose",
+        "violet": "Violet"
+      },
+      "builtIn": "Intégrée",
+      "wipNone": "Aucun",
+      "up": "Monter {name}",
+      "down": "Descendre {name}",
+      "remove": "Supprimer {name}",
+      "removeDialog": {
+        "confirm": "Supprimer"
+      },
+      "transitions": {
+        "from": "De"
+      },
+      "unsaved": "Modifications non enregistrées"
+    },
+    "components": {
+      "name": "Nom",
+      "lead": "Délai",
+      "deleteConfirm": "Supprimer",
+      "added": "{name} ajouté",
+      "deleted": "{name} supprimé"
+    }
+  },
+  "issue": {
+    "loading": "Chargement…",
+    "retry": "Réessayer",
+    "close": "Fermer",
+    "none": "Aucun",
+    "details": "Informations",
+    "overdue": "En retard",
+    "copyLink": "Copier le lien",
+    "linkCopied": "Lien copié",
+    "page": {
+      "back": "Tâches"
+    },
+    "field": {
+      "title": "Titre",
+      "description": "Description",
+      "status": "Statut",
+      "assignee": "Responsable",
+      "priority": "Priorité",
+      "type": "Type",
+      "labels": "Étiquettes",
+      "dueDate": "Date d'échéance",
+      "remaining": "Restant",
+      "parent": "Parent",
+      "customer": "Client",
+      "created": "Créée le",
+      "updated": "Mis à jour"
+    },
+    "reminders": {
+      "when": "Date",
+      "note": "Remarque"
+    },
+    "subtasks": {
+      "progress": "{done} sur {total} terminé(s)"
+    },
+    "links": {
+      "rel": {
+        "blocks": {
+          "outward": "Blocs"
+        }
+      }
+    },
+    "attachments": {
+      "uploading": "Téléversement…",
+      "confirmDelete": "Supprimer",
+      "keep": "Conserver"
+    },
+    "activity": {
+      "title": "Activité",
+      "history": "Historique"
+    },
+    "comments": {
+      "add": "Ajouter un commentaire",
+      "send": "Commentaire"
+    },
+    "history": {
+      "field": {
+        "customer": "client"
+      }
+    },
+    "worklog": {
+      "started": "Démarrée",
+      "note": "Remarque"
+    }
+  },
+  "list": {
+    "noun": "Problèmes",
+    "col": {
+      "key": "Clé",
+      "type": "Type",
+      "title": "Titre",
+      "status": "Statut",
+      "priority": "Priorité",
+      "assignee": "Responsable",
+      "due": "À échéance",
+      "labels": "Étiquettes",
+      "updated": "Mis à jour"
+    },
+    "noDue": "Aucune date",
+    "overdue": "En retard",
+    "backlog": "Backlog",
+    "clearSearch": "Effacer la recherche",
+    "retry": "Réessayer",
+    "bulk": {
+      "delete": "Supprimer"
+    }
+  }
+}

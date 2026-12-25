@@ -1,0 +1,262 @@
+{
+  "qty": "Cant.: {qty}",
+  "fallback": {
+    "name": "hola",
+    "courier": "mensajería"
+  },
+  "headline": {
+    "offer": "Una oferta especial para ti",
+    "winback": "¡Te echamos de menos!",
+    "birthday": "¡Feliz cumpleaños de parte de todos nosotros!",
+    "firstOrder": "¡Te damos la bienvenida! Aquí tienes un pequeño regalo para tu primer pedido",
+    "nextOrder": "Vuelve por más",
+    "anniversary": "Feliz aniversario con nosotros",
+    "points": "Tienes {points} puntos para canjear",
+    "tier": "¡Alcanzaste el nivel {tier}!",
+    "referral": "Recomienda a un amigo y gana {points} puntos: {url}",
+    "priceDrop": "{product} ahora cuesta {price}"
+  },
+  "campaignSms": {
+    "cartLeft": "Dejaste {items} en tu carrito. Completa tu pedido antes de que se agote.",
+    "stillThinking": "¿Sigues pensando en {items}? Échale otro vistazo antes de que se agote.",
+    "cartPriceDrop": "Buenas noticias: {items} de tu carrito acaba de bajar de precio.",
+    "runningLow": "¿Te queda poco de {items}? Vuelve a pedirlo con un toque.",
+    "backInStock": "{product} vuelve a estar en stock. Consíguelo antes de que se agote.",
+    "reviewPhoto": "Añade una foto a tu reseña de {product} y ayuda a otros compradores.",
+    "offer": "{headline}: usa el código {code}.",
+    "offerWithDiscount": "{headline}: usa el código {code} para obtener {discount}.",
+    "percentOff": "{percent} % de descuento",
+    "amountOff": "{amount} de descuento",
+    "reviewRequest": "¿Qué tal tu pedido {orderNumber}? Deja una reseña rápida: {url}"
+  },
+  "outreach": {
+    "missing": {
+      "whatTheyDo": "a qué se dedica tu negocio",
+      "audience": "quiénes son tus clientes",
+      "highlights": "qué te hace especial",
+      "contact": "un número de teléfono o correo electrónico para los clientes",
+      "hours": "tu horario de atención",
+      "address": "tu dirección",
+      "style": "el estilo que te gustaría",
+      "language": "el idioma del sitio web"
+    },
+    "moreDetails": "algunos detalles más",
+    "list": "{start} y {last}"
+  },
+  "stock": {
+    "backInStock": "Buenas noticias: {product} vuelve a estar en stock."
+  },
+  "optOut": {
+    "unsubscribed": "{brand}: Cancelaste tu suscripción a los mensajes promocionales. Responde START para volver a suscribirte.",
+    "resubscribed": "{brand}: Volviste a suscribirte. Responde STOP para darte de baja en cualquier momento."
+  },
+  "staffOnly": {
+    "theStore": "la tienda",
+    "ourNumber": "el número de nuestro sitio web",
+    "reply": "Este número es solo para el personal de {brand}. Para pedidos y ayuda, escríbenos a {where}."
+  },
+  "push": {
+    "order": {
+      "confirmed": {
+        "title": "Pedido confirmado",
+        "body": "Tu pedido {orderNumber} por {total} está confirmado. Te avisaremos cuando se envíe."
+      },
+      "shipped": {
+        "title": "Tu pedido ha sido enviado",
+        "body": "{known, select, both {El pedido {orderNumber} está en camino con {courier} (seguimiento {trackingId}).} courier {El pedido {orderNumber} está en camino con {courier}.} tracking {El pedido {orderNumber} está en camino (seguimiento {trackingId}).} other {El pedido {orderNumber} está en camino.}}"
+      },
+      "delivered": {
+        "title": "Entregado",
+        "body": "El pedido {orderNumber} ha sido entregado. ¡Que lo disfrutes!"
+      },
+      "accessGranted": {
+        "title": "Tus artículos digitales están listos",
+        "body": "Pedido {orderNumber}: abre tu pedido para verlos o descargarlos."
+      },
+      "cancelled": {
+        "title": "Pedido cancelado",
+        "body": "El pedido {orderNumber} se ha cancelado."
+      },
+      "outForDelivery": {
+        "title": "En reparto",
+        "body": "El pedido {orderNumber} está en reparto y debería llegarte hoy."
+      },
+      "paymentFailed": {
+        "title": "Error en el pago",
+        "body": "No pudimos completar el pago del pedido {orderNumber}. Puedes volver a intentarlo desde tu pedido."
+      },
+      "changeRequested": {
+        "title": "Aprueba un cambio en tu pedido",
+        "body": "Te hemos propuesto un cambio en el pedido {orderNumber}. Revísalo para continuar."
+      },
+      "promise": "{speed}: llega antes del {when}.",
+      "speedSameDay": "Entrega el mismo día",
+      "speedNextDay": "Entrega al día siguiente"
+    },
+    "support": {
+      "joined": "{agent} se ha unido a tu chat de asistencia",
+      "replied": "{agent} ha respondido",
+      "openChat": "Abre el chat para continuar."
+    },
+    "scenario": {
+      "abandonedCart": {
+        "title": "Sigue en tu carrito",
+        "body": "{items} {coupon, select, yes {— usa {couponCode} para obtener un {discountPercent} % de descuento. } other {}}Completa tu pedido antes de que se agote."
+      },
+      "backInStockWishlist": {
+        "title": "De nuevo en stock",
+        "body": "{productName} de tu lista de deseos ha vuelto. Consíguelo antes de que se agote otra vez."
+      },
+      "priceDrop": {
+        "title": "Bajada de precio en tu lista de deseos",
+        "body": "{headline}{coupon, select, yes { — y con {couponCode} obtienes un {discountPercent} % de descuento adicional} other {}}."
+      },
+      "birthday": {
+        "title": "¡Feliz cumpleaños, {firstName}!",
+        "body": "{coupon, select, yes {Un regalo de nuestra parte: usa {couponCode} para obtener un {discountPercent} % de descuento esta semana.} other {Todo nuestro equipo te desea un día maravilloso.}}"
+      },
+      "reviewRequest": {
+        "title": "¿Qué tal tu pedido?",
+        "body": "Cuéntanos qué te ha parecido el pedido {orderNumber}. Solo te llevará un minuto."
+      },
+      "winback90": {
+        "title": "Te echamos de menos, {firstName}",
+        "body": "{coupon, select, yes {Vuelve y obtén un {discountPercent} % de descuento con {couponCode}.} other {Descubre las novedades de la tienda.}}"
+      },
+      "winback180": {
+        "title": "Hace tiempo que no te vemos, {firstName}",
+        "body": "{coupon, select, yes {Aquí tienes un {discountPercent} % de descuento con {couponCode}.} other {Descubre las novedades de la tienda.}}"
+      },
+      "abandonedCheckout": {
+        "title": "Tu pedido te está esperando",
+        "body": "{items} — continúa donde lo dejaste y completa tu pedido."
+      },
+      "highValueCart": {
+        "title": "Tu carrito está guardado",
+        "body": "{items} — todo sigue en tu carrito. Completa tu pedido cuando quieras."
+      },
+      "cartPriceDrop": {
+        "title": "Bajada de precio en tu carrito",
+        "body": "{items} ahora cuesta menos. Finaliza la compra antes de que cambie el precio."
+      },
+      "wishlistReminder": {
+        "title": "Lo seguimos guardando para ti",
+        "body": "{items} — haz tu pedido antes de que se agoten las existencias."
+      },
+      "restock": {
+        "title": "De nuevo en stock",
+        "body": "{productName} vuelve a estar en stock. Pídelo antes de que se agote de nuevo."
+      },
+      "viewedProduct": {
+        "title": "¿Todavía lo estás pensando?",
+        "body": "{items} sigue disponible. Échale otro vistazo."
+      },
+      "viewedCategory": {
+        "title": "¿Sigues mirando {items}?",
+        "body": "Échale otro vistazo a lo que hay en {items}."
+      },
+      "replenishment": {
+        "title": "¿Es hora de reponer?",
+        "body": "¿Te queda poco de {items}? Vuelve a pedirlo con un toque."
+      },
+      "subscriptionRenewal": {
+        "title": "Tu suscripción se renueva pronto",
+        "body": "{items} está a punto de renovarse. Revísalo antes del próximo pedido."
+      },
+      "firstPurchaseNudge": {
+        "title": "Un regalo de bienvenida, {firstName}",
+        "body": "{coupon, select, yes {Usa {couponCode} para obtener un {discountPercent}% de descuento en tu primer pedido.} other {Tu primer pedido te espera. Descubre lo que tenemos para ti.}}"
+      },
+      "secondPurchaseNudge": {
+        "title": "¿Listo para tu próximo pedido?",
+        "body": "{coupon, select, yes {Usa {couponCode} para obtener un {discountPercent}% de descuento.} other {Descubre las novedades desde tu último pedido.}}"
+      },
+      "signupAnniversary": {
+        "title": "¡Feliz aniversario, {firstName}!",
+        "body": "{coupon, select, yes {Gracias por comprar con nosotros. Usa {couponCode} para obtener un {discountPercent}% de descuento.} other {Gracias por comprar con nosotros.}}"
+      },
+      "loyaltyTierUpgrade": {
+        "title": "{headline}",
+        "body": "{coupon, select, yes {Celébralo con un {discountPercent}% de descuento: usa {couponCode}.} other {Disfruta de las ventajas de tu nuevo nivel en tu próximo pedido.}}"
+      },
+      "loyaltyPointsReminder": {
+        "title": "{headline}",
+        "body": "{coupon, select, yes {Canjéalos en tu próximo pedido y con {couponCode} obtienes un {discountPercent}% de descuento adicional.} other {Canjéalos en tu próximo pedido.}}"
+      },
+      "referralInvite": {
+        "title": "Recomienda a un amigo y gana recompensas",
+        "body": "Comparte tu enlace de recomendación y gana puntos cuando un amigo haga un pedido."
+      },
+      "reviewReminder": {
+        "title": "Aún estás a tiempo de dejar tu reseña",
+        "body": "Tu reseña del pedido {orderNumber} ayuda a otros compradores. Solo te llevará un minuto."
+      },
+      "postPurchase": {
+        "title": "Gracias por tu pedido",
+        "body": "¿Qué tal todo lo de tu pedido {orderNumber}? Cuéntanos qué te parece."
+      },
+      "reviewPhotoFollowup": {
+        "title": "Añade una foto a tu reseña",
+        "body": "Muestra a otros compradores cómo es {productName}. Añade una foto a tu reseña."
+      }
+    }
+  },
+  "items": {
+    "more": "{list} y {count} más"
+  },
+  "workflow": {
+    "tomorrow": "mañana, {when}",
+    "inAnHour": "dentro de una hora",
+    "yourItems": "tus artículos"
+  },
+  "support": {
+    "assistantUnavailable": "Nuestro asistente no está disponible en este momento, así que tu mensaje se ha enviado a nuestro equipo. Una persona te responderá aquí.",
+    "handingOver": "Voy a pedir ayuda a un especialista de nuestro equipo. Se unirá a este chat en breve y, mientras tanto, puedes seguir escribiendo aquí.",
+    "bot": {
+      "noOrders": "Todavía no has hecho ningún pedido.",
+      "lastOrders": "Aquí {count, plural, one {tienes tu último pedido} many {tienes tus últimos {count} pedidos} other {tienes tus últimos {count} pedidos}}. Toca uno para ver los detalles.",
+      "digitalOrder": "El pedido n.º {number} es un pedido digital. Ya tienes acceso, así que no hay nada que enviar ni que rastrear.",
+      "whichTrack": "¿Qué pedido quieres rastrear?",
+      "whichPayment": "¿De qué pedido necesitas los detalles del pago?",
+      "noneCancellable": "Ninguno de tus pedidos recientes se puede cancelar. Los pedidos solo se pueden cancelar antes de enviarse.",
+      "whichCancel": "¿Qué pedido quieres cancelar?",
+      "noneReturnable": "Ahora mismo no tienes pedidos entregados que admitan devolución.",
+      "whichReturn": "¿Qué pedido quieres devolver? Los reembolsos se abonan en tu método de pago original en un plazo de 5–7 días hábiles.",
+      "deliveryTime": "El tiempo de entrega depende de tu dirección y de la opción de envío que elijas al finalizar la compra.",
+      "accountLinks": "Esto es lo que puedes gestionar en tu cuenta:",
+      "addressLinks": "Puedes gestionar tus direcciones de entrega aquí:",
+      "products": "Explora nuestro catálogo de productos aquí. Si algo está agotado, nuestros agentes pueden informarte sobre los plazos de disponibilidad.",
+      "connectAgent": "¡Claro! Te pongo en contacto con un agente de soporte.",
+      "greeting": "¡Hola! Soy {name}. ¿En qué puedo ayudarte hoy?",
+      "fallback": "¡Hemos recibido tu mensaje! Nuestro equipo te responderá en breve. Mientras tanto, ¿puedo ayudarte con algo de esto?",
+      "orderNumber": "Pedido n.º {number}",
+      "connecting": "Te estamos poniendo en contacto con una persona de nuestro equipo. Te responderá aquí en breve.",
+      "assistantName": "Asistente de {brand}",
+      "theAssistant": "el asistente",
+      "action": {
+        "browseProducts": "Explorar productos",
+        "viewOrder": "Ver pedido",
+        "viewOrders": "Ver pedidos",
+        "myOrders": "Mis pedidos",
+        "trackShipment": "Seguir envío",
+        "trackMyOrder": "Seguir mi pedido",
+        "viewInvoice": "Ver factura",
+        "allTransactions": "Todas las transacciones",
+        "transactions": "Transacciones",
+        "paymentStatus": "Estado del pago",
+        "requestCancellation": "Solicitar cancelación",
+        "cancelOrder": "Cancelar pedido",
+        "requestReturn": "Solicitar devolución",
+        "returnOrder": "Devolver pedido",
+        "returnRefund": "Devolución / Reembolso",
+        "checkPincode": "Comprobar código postal",
+        "addresses": "Direcciones",
+        "manageAddresses": "Gestionar direcciones",
+        "accountSettings": "Configuración de la cuenta",
+        "contactAgent": "Contactar con un agente",
+        "talkToAgent": "Hablar con un agente",
+        "connectToAgent": "Conectar con un agente"
+      }
+    }
+  }
+}

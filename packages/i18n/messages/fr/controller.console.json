@@ -1,0 +1,183 @@
+{
+  "certportal": {
+    "portal": {
+      "navTitle": "Portail des certificats",
+      "heading": "Portail des certificats d'administrateur",
+      "description": "Connectez-vous avec le compte sur lequel vous avez été invité pour télécharger votre certificat d'administrateur.",
+      "footnote": "Vous ne pouvez télécharger un certificat qu'une seule fois. Enregistrez-le en lieu sûr lorsque vous le faites.",
+      "emailHint": "L'adresse e-mail à laquelle votre invitation a été envoyée",
+      "brandHeading": "Votre certificat d'administrateur, en toute sécurité entre vos mains.",
+      "points": {
+        "download": "Téléchargez votre certificat d'administrateur en toute sécurité",
+        "signIn": "Connectez-vous avec Google ou un code à usage unique envoyé par e-mail",
+        "oneTime": "Téléchargement unique : aucun certificat n'est envoyé par e-mail",
+        "help": "Aide à l'installation pas à pas incluse"
+      },
+      "brandFootnote": "Les certificats ne sont jamais envoyés par e-mail : vous téléchargez le vôtre ici, une seule fois.",
+      "mobileIntro": "Téléchargez et installez votre certificat d'administrateur sur cet appareil."
+    },
+    "loading": "Chargement",
+    "signOut": "Se déconnecter",
+    "status": {
+      "available": "Disponible",
+      "downloaded": "Téléchargé",
+      "revoked": "Révoqué",
+      "expired": "Expiré"
+    },
+    "certs": {
+      "title": "Vos certificats",
+      "intro": "Téléchargez votre certificat d'administrateur, puis installez-le dans votre navigateur ou dans le trousseau de votre système. Chaque certificat ne peut être téléchargé qu'une seule fois : enregistrez-le, ainsi que son mot de passe, en lieu sûr.",
+      "loading": "Chargement des certificats",
+      "signInAgain": "Veuillez vous reconnecter.",
+      "downloadFailed": "Échec du téléchargement",
+      "none": "Aucun certificat n'est associé à ce compte Google. Si vous avez été invité, assurez-vous de vous être connecté avec l'adresse e-mail exacte à laquelle l'invitation a été envoyée.",
+      "controllerAt": "<muted>Utilisez-le pour vous connecter au contrôleur à l'adresse </muted><link>{host}</link>",
+      "adminPanel": "<muted>Panneau d'administration : </muted><link>{host}</link>",
+      "expires": "Expire le {date}",
+      "expiresDownloaded": "Expire le {date} · téléchargé le {downloaded}",
+      "downloading": "Téléchargement…",
+      "download": "Télécharger le certificat (une seule fois)",
+      "password": "Mot de passe d'importation",
+      "passwordNote": "Vous aurez besoin de ce mot de passe pour installer le certificat. Il n'est affiché que maintenant : copiez-le avant de quitter cette page.",
+      "roles": {
+        "superAdmin": "Propriétaire",
+        "admin": "Responsable",
+        "moderator": "Employé"
+      }
+    },
+    "mobile": {
+      "failed": "Une erreur s'est produite. Veuillez réessayer.",
+      "title": "Vérifiez votre numéro de mobile pour télécharger",
+      "hint": "Nous envoyons un code par WhatsApp ou par SMS. L'assistant d'administration peut également vous répondre sur ce numéro.",
+      "sendAgain": "Renvoyer",
+      "send": "Envoyer le code",
+      "sent": "Code envoyé par {channel}. Il est valable 10 minutes.",
+      "codePlaceholder": "Code à 6 chiffres",
+      "verify": "Vérifier"
+    },
+    "install": {
+      "title": "Comment installer le certificat",
+      "mac": "Double-cliquez sur le fichier .p12, saisissez le mot de passe d'importation, puis définissez le certificat sur « Toujours approuver » dans Trousseau d'accès.",
+      "windows": "Double-cliquez sur le fichier .p12 pour ouvrir l'Assistant Importation de certificat, choisissez « Utilisateur actuel », saisissez le mot de passe et laissez Windows sélectionner automatiquement le magasin.",
+      "chrome": "Paramètres > Confidentialité et sécurité > Sécurité > Gérer les certificats > Vos certificats > Importer, puis choisissez le fichier .p12 et saisissez le mot de passe.",
+      "troubleTitle": "Le certificat ne fonctionne pas ?",
+      "trouble": "Vérifiez que vous l'avez importé dans le même navigateur ou profil que celui utilisé pour le panneau d'administration, redémarrez le navigateur et vérifiez ci-dessus que le certificat n'a pas expiré ou n'a pas été révoqué. Si le problème persiste, demandez au propriétaire de la boutique de le réémettre."
+    },
+    "downloadMail": {
+      "subject": "Votre certificat d'administration pour {store} a été téléchargé",
+      "kicker": "Accès administrateur",
+      "title": "Votre certificat a été téléchargé",
+      "preheader": "Votre certificat d'administration pour {store} a été téléchargé le {time}.",
+      "body": "Votre certificat d'administration pour {store} a été téléchargé depuis le portail des certificats le {time}.",
+      "notYouTitle": "Ce n'était pas vous ?",
+      "notYou": "Demandez au propriétaire de la boutique de révoquer le certificat dans la section Équipe de l'administration et de vous en délivrer un nouveau, puis prévenez le support {brand}.",
+      "footer": "{brand}. Ceci est un message de sécurité automatique. Merci de ne pas y répondre."
+    }
+  },
+  "studioPreview": {
+    "metaTitle": "Aperçu du site",
+    "yourStore": "Votre boutique",
+    "yourBusiness": "Votre entreprise",
+    "notDesigned": "{page} apparaîtra ici une fois conçue.",
+    "notPart": "Cette page ne fait pas partie de votre site.",
+    "pageNotDesigned": "Votre page apparaîtra ici une fois conçue.",
+    "bridge": {
+      "move": "↕ Déplacer",
+      "dragHint": "Faites glisser pour déplacer cette section",
+      "moving": "Déplacement de {label}",
+      "movingSection": "Déplacement de la section",
+      "addPicture": "Ajouter une image",
+      "changePicture": "Changer l'image"
+    },
+    "sample": {
+      "pendingTitle": "Vous y êtes presque",
+      "join": "Rejoindre {store}",
+      "welcomeBack": "Bon retour parmi nous",
+      "pendingBody": "Votre compte professionnel est en cours d'examen. Nous vous enverrons un e-mail dès qu'il sera approuvé.",
+      "yourName": "Votre nom",
+      "emailOrMobile": "E-mail ou mobile",
+      "createAccount": "Créer un compte",
+      "sendCode": "M'envoyer un code",
+      "google": "Continuer avec Google",
+      "notFoundTitle": "Cette page s'est égarée",
+      "notFoundBody": "Le lien est peut-être obsolète. Tout le reste est exactement là où vous l'avez laissé.",
+      "backToShop": "Retour à la boutique",
+      "topics": {
+        "whereOrder": "Où est ma commande ?",
+        "changeAddress": "Modifier une adresse",
+        "payments": "Paiements et remboursements",
+        "talk": "Contactez-nous",
+        "overview": "Aperçu",
+        "eligibility": "Conditions d'éligibilité",
+        "howToStart": "Comment commencer",
+        "refunds": "Délais de remboursement"
+      },
+      "updated": "Mis à jour récemment · {store}",
+      "policyText": "Le texte de votre politique s'affiche ici. Il est rédigé à partir des informations de votre boutique lors de sa configuration, et vous pourrez le modifier à tout moment.",
+      "view": "Voir",
+      "addToCart": "Ajouter au panier",
+      "hello": "Bonjour, {name}",
+      "tiles": {
+        "orders": {
+          "title": "Commandes",
+          "body": "Gérez vos commandes."
+        },
+        "quotes": {
+          "title": "Devis",
+          "body": "Gérez vos devis."
+        },
+        "invoices": {
+          "title": "Factures",
+          "body": "Gérez vos factures."
+        },
+        "addresses": {
+          "title": "Adresses",
+          "body": "Gérez vos adresses."
+        },
+        "team": {
+          "title": "Équipe",
+          "body": "Gérez votre équipe."
+        },
+        "profile": {
+          "title": "Profil",
+          "body": "Gérez votre profil."
+        },
+        "wishlist": {
+          "title": "Liste d'envies",
+          "body": "Gérez votre liste d'envies."
+        },
+        "rewards": {
+          "title": "Récompenses",
+          "body": "Gérez vos récompenses."
+        },
+        "referrals": {
+          "title": "Parrainages",
+          "body": "Gérez vos parrainages."
+        }
+      },
+      "open": "Ouvrir →",
+      "requestQuote": "Demander un devis",
+      "addAddress": "Ajouter une adresse",
+      "yourPoints": "Vos points",
+      "friendsJoined": "Amis inscrits",
+      "howPoints": "Fonctionnement des points",
+      "copyLink": "Copier votre lien",
+      "addresses": {
+        "home": "Accueil",
+        "office": "Bureau",
+        "parents": "Parents",
+        "studio": "Studio"
+      },
+      "states": {
+        "delivered": "Livré",
+        "shipped": "Expédiée",
+        "processing": "En cours de traitement",
+        "sent": "Envoyé",
+        "accepted": "Accepté",
+        "draft": "Brouillon",
+        "default": "Par défaut",
+        "saved": "Enregistré"
+      }
+    }
+  }
+}

@@ -1,0 +1,300 @@
+{
+  "title": "Tareas",
+  "tabs": {
+    "overview": "Resumen",
+    "dashboard": "Mi panel",
+    "board": "Tablero",
+    "backlog": "Pendientes",
+    "list": "Lista",
+    "settings": "Configuración"
+  },
+  "type": {
+    "story": "Historia"
+  },
+  "priority": {
+    "urgent": "Urgente",
+    "high": "Alta",
+    "medium": "Mediano",
+    "low": "Bajo"
+  },
+  "status": {
+    "todo": "Pendiente",
+    "in_progress": "En curso",
+    "review": "En revisión",
+    "done": "Listo"
+  },
+  "resolution": {
+    "done": "Listo",
+    "duplicate": "Duplicar"
+  },
+  "people": {
+    "unassigned": "Sin asignar"
+  },
+  "create": {
+    "type": "Tipo",
+    "summary": "Título",
+    "description": "Descripción",
+    "assignee": "Asignado a",
+    "priority": "Prioridad",
+    "due": "Fecha de vencimiento",
+    "linked": "Vinculado a",
+    "unlink": "Quitar enlace",
+    "submit": "Crear",
+    "open": "Abrir",
+    "kind": {
+      "customer": "Cliente",
+      "order": "Pedido",
+      "invoice": "Factura",
+      "quotation": "Presupuesto",
+      "product": "Producto",
+      "variant": "Variante",
+      "purchase_order": "Orden de compra",
+      "supplier": "Proveedor",
+      "return": "Devolución",
+      "replacement": "Reemplazo",
+      "shipment": "Envío",
+      "cash_sale": "Venta en efectivo",
+      "pickup": "Recogida",
+      "rfq": "Solicitud de cotización",
+      "coupon": "Cupón",
+      "review": "Revisión",
+      "subscription": "Suscripción",
+      "brand": "Marca",
+      "category": "Categoría"
+    }
+  },
+  "api": {
+    "failed": "Algo salió mal. Inténtalo de nuevo.",
+    "attachmentEmpty": "El archivo está vacío."
+  },
+  "backlog": {
+    "active": "Activa",
+    "bulk": {
+      "selected": "{count} seleccionados"
+    },
+    "cancel": "Cancelar",
+    "form": {
+      "end": "Fecha de finalización"
+    },
+    "save": "Guardar",
+    "start": {
+      "submit": "Empezar"
+    },
+    "title": "Pendientes"
+  },
+  "board": {
+    "card": {
+      "due": "Vence el {date}"
+    },
+    "filter": {
+      "clear": "Borrar filtros",
+      "priority": "Prioridad",
+      "type": "Tipo"
+    },
+    "move": {
+      "status": "Estado"
+    },
+    "options": {
+      "done": "Listo"
+    },
+    "retry": "Reintentar",
+    "search": {
+      "clear": "Borrar búsqueda"
+    },
+    "swimlane": {
+      "assignee": "Asignado a",
+      "none": "Ninguno",
+      "priority": "Prioridad"
+    }
+  },
+  "dashboard": {
+    "configure": "Personalizar panel",
+    "retry": "Reintentar",
+    "config": {
+      "title": "Personalizar panel",
+      "up": "Subir {name}",
+      "down": "Bajar {name}",
+      "period": "Período",
+      "days": "{count, plural, one {{count} día} many {{count} días} other {{count} días}}",
+      "save": "Guardar",
+      "cancel": "Cancelar"
+    },
+    "due": {
+      "overdue": "Vencida",
+      "today": "Hoy",
+      "dueOn": "Vence el {date}"
+    },
+    "createdResolved": {
+      "created": "Creada"
+    },
+    "burndown": {
+      "remaining": "Restante"
+    },
+    "workload": {
+      "open": "{count} abiertas",
+      "overdue": "{count, plural, one {{count} vencido} many {{count} vencidos} other {{count} vencidos}}"
+    },
+    "activity": {
+      "fields": {
+        "customer": "cliente"
+      }
+    }
+  },
+  "settings": {
+    "cancel": "Cancelar",
+    "save": "Guardar",
+    "saving": "Guardando",
+    "retry": "Reintentar",
+    "notifications": {
+      "saved": "Guardado"
+    },
+    "projects": {
+      "columns": {
+        "key": "Clave",
+        "name": "Nombre",
+        "lead": "Plazo",
+        "actions": "Acciones"
+      },
+      "default": "Predeterminado",
+      "archived": "Archivada",
+      "none": "Ninguno",
+      "form": {
+        "key": "Clave",
+        "name": "Nombre",
+        "description": "Descripción",
+        "lead": "Plazo",
+        "create": "Crear"
+      }
+    },
+    "workflow": {
+      "columns": {
+        "name": "Nombre",
+        "category": "Categoría",
+        "colour": "Color"
+      },
+      "categories": {
+        "todo": "Pendiente",
+        "in_progress": "En curso",
+        "done": "Listo"
+      },
+      "colours": {
+        "slate": "Pizarra",
+        "blue": "Azul",
+        "green": "Verde",
+        "amber": "Ámbar",
+        "orange": "Naranja",
+        "red": "Rojo",
+        "pink": "Rosa",
+        "violet": "Violeta"
+      },
+      "builtIn": "Predefinida",
+      "wipNone": "Ninguno",
+      "up": "Subir {name}",
+      "down": "Bajar {name}",
+      "remove": "Eliminar {name}",
+      "removeDialog": {
+        "confirm": "Quitar"
+      },
+      "transitions": {
+        "from": "Desde",
+        "any": "Cualquiera"
+      },
+      "unsaved": "Cambios sin guardar"
+    },
+    "components": {
+      "name": "Nombre",
+      "lead": "Plazo",
+      "delete": "Eliminar {name}",
+      "deleteConfirm": "Eliminar",
+      "added": "{name} añadido",
+      "deleted": "{name} eliminado"
+    }
+  },
+  "issue": {
+    "loading": "Cargando…",
+    "retry": "Reintentar",
+    "close": "Cerrar",
+    "none": "Ninguno",
+    "details": "Datos",
+    "overdue": "Vencida",
+    "copyLink": "Copiar enlace",
+    "linkCopied": "Enlace copiado",
+    "page": {
+      "back": "Tareas"
+    },
+    "field": {
+      "title": "Título",
+      "description": "Descripción",
+      "status": "Estado",
+      "assignee": "Asignado a",
+      "priority": "Prioridad",
+      "type": "Tipo",
+      "labels": "Etiquetas",
+      "dueDate": "Fecha de vencimiento",
+      "remaining": "Restante",
+      "parent": "Categoría principal",
+      "customer": "Cliente",
+      "created": "Creada",
+      "updated": "Actualizado"
+    },
+    "reminders": {
+      "when": "Cuándo",
+      "note": "Nota"
+    },
+    "subtasks": {
+      "progress": "{done} de {total} completados"
+    },
+    "links": {
+      "rel": {
+        "blocks": {
+          "outward": "Bloques"
+        }
+      }
+    },
+    "attachments": {
+      "uploading": "Subiendo…",
+      "remove": "Eliminar {name}",
+      "confirmDelete": "Eliminar",
+      "keep": "Conservar"
+    },
+    "activity": {
+      "title": "Actividad",
+      "history": "Historial"
+    },
+    "comments": {
+      "add": "Añadir un comentario",
+      "send": "Comentario"
+    },
+    "history": {
+      "field": {
+        "customer": "cliente"
+      }
+    },
+    "worklog": {
+      "started": "Iniciada",
+      "note": "Nota"
+    }
+  },
+  "list": {
+    "noun": "Problemas",
+    "col": {
+      "key": "Clave",
+      "type": "Tipo",
+      "title": "Título",
+      "status": "Estado",
+      "priority": "Prioridad",
+      "assignee": "Asignado a",
+      "due": "Vencimiento",
+      "labels": "Etiquetas",
+      "updated": "Actualizado"
+    },
+    "noDue": "Sin fecha",
+    "overdue": "Vencida",
+    "backlog": "Pendientes",
+    "clearSearch": "Borrar búsqueda",
+    "retry": "Reintentar",
+    "bulk": {
+      "delete": "Eliminar"
+    }
+  }
+}
