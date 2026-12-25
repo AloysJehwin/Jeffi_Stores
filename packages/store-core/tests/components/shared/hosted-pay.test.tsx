@@ -23,7 +23,7 @@ describe('payment on the company page', () => {
     vi.stubGlobal('fetch', fetchMock)
     const { result } = renderHook(() => useHostedAvailable('paypal', true))
     await waitFor(() => expect(result.current).toBe(true))
-    expect(fetchMock.mock.calls[0][0]).toBe('/api/paypal/status')
+    expect((fetchMock.mock.calls as unknown[][])[0][0]).toBe('/api/paypal/status')
   })
 
   it('gives the error text when the page cannot be opened', async () => {

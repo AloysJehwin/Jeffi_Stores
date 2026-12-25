@@ -8,7 +8,6 @@ import type { ShowcaseLead } from '@/lib/showcase/store'
 import { phoneLinks } from '@/lib/showcase/phone'
 import Truncate from '../../Truncate'
 import { useStoreZone } from '@controller/components/ecom/StoreRegion'
-import Ltr from '@/components/ui/Ltr'
 
 // formatDate takes the store's zone on the server render and in the browser alike (a server in UTC would otherwise disagree).
 const WHEN: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' }
@@ -88,7 +87,7 @@ export default function LeadCard({ lead: l, index, open, busy, marking, onToggle
             <div className="mt-4 flex flex-wrap gap-2">
               {tel && (
                 <a href={tel} className={chip}>
-                  <Phone className="h-3.5 w-3.5 shrink-0" /> <Truncate>{l.phone!}</Truncate>
+                  <Phone className="h-3.5 w-3.5 shrink-0" /> <Truncate ltr>{l.phone!}</Truncate>
                 </a>
               )}
               {wa && (
@@ -98,7 +97,7 @@ export default function LeadCard({ lead: l, index, open, busy, marking, onToggle
               )}
               {l.email && (
                 <a href={`mailto:${l.email}`} className={chip}>
-                  <Mail className="h-3.5 w-3.5 shrink-0" /> <Truncate><Ltr>{l.email}</Ltr></Truncate>
+                  <Mail className="h-3.5 w-3.5 shrink-0" /> <Truncate ltr>{l.email}</Truncate>
                 </a>
               )}
             </div>

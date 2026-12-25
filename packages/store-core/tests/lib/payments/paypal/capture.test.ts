@@ -89,7 +89,7 @@ describe('taking a PayPal payment', () => {
     vi.mocked(commitDraftFromCapture).mockResolvedValue({ status: 'committed', order: { id: 'o1', order_number: 'N1', total_amount: '112.10' } })
     await commitPaypalCapture('PPO1', capture('COMPLETED') as any, store, account)
     const gw = vi.mocked(commitDraftFromCapture).mock.calls[0][3]!.gw!
-    await gw.book({ store, paymentId: 'p1', totalAmountInr: 112.1, orderId: 'o1', orderRef: 'N1' })
+    await gw.book!({ store, paymentId: 'p1', totalAmountInr: 112.1, orderId: 'o1', orderRef: 'N1' })
     expect(recordCapturedPayment).toHaveBeenCalledWith(expect.objectContaining({ collectedOn: 'own', gateway: 'paypal_own', currency: 'EUR' }))
   })
 })
