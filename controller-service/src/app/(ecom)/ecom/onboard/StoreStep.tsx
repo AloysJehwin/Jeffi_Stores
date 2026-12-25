@@ -198,7 +198,7 @@ export default function StoreStep({
                       id="store-tagline"
                       className={`${inp} pe-8`}
                       maxLength={TAGLINE_MAX}
-                      placeholder={t('onboard.store.taglinePlaceholder')}
+                      placeholder={region ? t('onboard.intl.taglinePlaceholder') : t('onboard.store.taglinePlaceholder')}
                       value={details.tagline}
                       onChange={e => onDetails(d => ({ ...d, tagline: e.target.value }))}
                     />
@@ -392,7 +392,7 @@ export default function StoreStep({
       <Rise i={4}>
         <Card title={t('onboard.store.ownDomain')}>
           <p className="text-xs text-foreground-muted mb-3">
-            {t('onboard.store.ownDomainBody')}
+            {region ? t('onboard.intl.ownDomainBody') : t('onboard.store.ownDomainBody')}
           </p>
           {domainPick ? (
             <div className="flex flex-wrap items-center gap-3 rounded-xl org-sand px-4 py-3 motion-safe:animate-fade-in">
@@ -403,7 +403,7 @@ export default function StoreStep({
               </button>
             </div>
           ) : (
-            <DomainSearch onPick={r => onDomainPick({ name: r.domain, priceInr: r.priceInr, renewalPriceInr: r.renewalPriceInr })} />
+            <DomainSearch abroad={!!region} onPick={r => onDomainPick({ name: r.domain, priceInr: r.priceInr, renewalPriceInr: r.renewalPriceInr })} />
           )}
         </Card>
       </Rise>

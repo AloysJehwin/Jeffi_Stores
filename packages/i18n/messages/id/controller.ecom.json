@@ -311,6 +311,7 @@
       "choose": "Pilih",
       "chosen": "Dipilih",
       "placeholder": "yourbrand atau yourbrand.in",
+      "placeholderAbroad": "yourbrand atau yourbrand.com",
       "aria": "Nama domain",
       "searching": "Mencari…",
       "button": "Cari",
@@ -3409,6 +3410,10 @@
         "bank": {
           "title": "Cara Anda menerima pembayaran",
           "description": "Pelanggan membayar langsung kepada Anda, melalui metode pembayaran yang Anda tawarkan di toko Anda."
+        },
+        "review": {
+          "title": "Tinjau & kirim",
+          "description": "Kami akan memeriksa detail dan dokumen bisnis Anda, lalu memberi tahu Anda setelah toko Anda disetujui."
         }
       },
       "checks": {
@@ -3511,7 +3516,9 @@
       },
       "payment": {
         "body": "Detail dan dokumen bisnis Anda telah diverifikasi. Selesaikan pembayaran langganan Anda untuk meluncurkan <b>{name}</b> ({host})."
-      }
+      },
+      "taglinePlaceholder": "mis. Furnitur kayu ek solid, dibuat agar tahan lama",
+      "ownDomainBody": "Opsional. Dapatkan domain seperti yourbrand.com untuk toko Anda. Kami membelinya dari dompet Anda setelah toko Anda disetujui, memperpanjangnya setiap tahun, dan mengaturnya untuk Anda."
     }
   },
   "bulkJobs": {

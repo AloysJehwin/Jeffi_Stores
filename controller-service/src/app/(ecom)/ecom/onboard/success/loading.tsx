@@ -1,11 +1,12 @@
 import { useTranslations } from 'next-intl'
 import { Sk } from '../../dashboard/_components/Skeleton'
 import ShellLoading from '../ShellLoading'
-import { localizeSteps, statusSteps } from '../steps'
+import { INTL_STEPS, localizeSteps, statusSteps } from '../steps'
 
 export default function Loading() {
   const t = useTranslations('controller.ecom')
-  const steps = localizeSteps(statusSteps(true), t)
+  // The country isn't known yet: the steps it words differently shimmer.
+  const steps = localizeSteps(statusSteps(true), t).map(s => (INTL_STEPS.includes(s.icon) ? { ...s, label: '' } : s))
   return (
     <ShellLoading steps={steps} done={steps.length}>
       <div className="w-full min-w-0">

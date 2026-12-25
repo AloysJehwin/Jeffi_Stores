@@ -110,6 +110,11 @@ export default function PaymentTrigger({
 
   const charge = abroad ? t(abroad.yearly ? 'billing.priceYr' : 'billing.priceMo', { amount: fmtWhole(abroad.amountInr) }) : ''
   const strong = (chunks: ReactNode) => <strong className="text-foreground">{chunks}</strong>
+  const bodyValues = {
+    name: displayName,
+    host: `${slug}.jeffistores.in`,
+    b: (chunks: ReactNode) => <span className="font-semibold text-foreground">{chunks}</span>,
+  }
 
   return (
     <>
@@ -117,12 +122,7 @@ export default function PaymentTrigger({
       <Card className="relative">
         <Zari className="absolute inset-x-6 top-0" />
         <p className="text-sm text-foreground-secondary break-words">
-          {/* i18n-keys: controller.ecom.onboard.payment.body, controller.ecom.onboard.intl.payment.body */}
-          {t.rich(abroad ? 'onboard.intl.payment.body' : 'onboard.payment.body', {
-            name: displayName,
-            host: `${slug}.jeffistores.in`,
-            b: chunks => <span className="font-semibold text-foreground">{chunks}</span>,
-          })}
+          {abroad ? t.rich('onboard.intl.payment.body', bodyValues) : t.rich('onboard.payment.body', bodyValues)}
         </p>
         {savedLook && (
           <p className="mt-3 flex items-start gap-2 text-sm text-foreground-secondary">

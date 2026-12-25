@@ -311,6 +311,7 @@
       "choose": "Elegir",
       "chosen": "Elegido",
       "placeholder": "yourbrand o yourbrand.in",
+      "placeholderAbroad": "yourbrand o yourbrand.com",
       "aria": "Nombre de dominio",
       "searching": "Buscando…",
       "button": "Buscar",
@@ -3409,6 +3410,10 @@
         "bank": {
           "title": "Cómo recibirás tus pagos",
           "description": "Tus clientes te pagan directamente, con los métodos de pago que ofreces en tu tienda."
+        },
+        "review": {
+          "title": "Revisar y enviar",
+          "description": "Revisaremos los datos y documentos de tu negocio y te avisaremos cuando se apruebe tu tienda."
         }
       },
       "checks": {
@@ -3511,7 +3516,9 @@
       },
       "payment": {
         "body": "Hemos verificado los datos y documentos de tu empresa. Completa el pago de tu suscripción para lanzar <b>{name}</b> ({host})."
-      }
+      },
+      "taglinePlaceholder": "p. ej., Muebles de roble macizo, hechos para durar",
+      "ownDomainBody": "Opcional. Consigue un dominio como tumarca.com para tu tienda. Lo compramos con el saldo de tu monedero cuando se apruebe tu tienda, lo renovamos cada año y lo configuramos por ti."
     }
   },
   "bulkJobs": {

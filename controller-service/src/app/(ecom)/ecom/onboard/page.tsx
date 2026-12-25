@@ -219,6 +219,7 @@ export default async function OnboardPage({
     const planName = allPlans.find(p => p.slug === tenant.plan)?.name ?? tenant.plan
     const priceMonth = priceRow.rows[0]?.price == null ? null : Number(priceRow.rows[0].price)
     const yearly = tenant.billing_interval === 'yearly'
+    const nextValues = { name: tenant.display_name, b: (chunks: React.ReactNode) => <span className="font-semibold text-foreground">{chunks}</span> }
     return (
       <StatusLayout owner={who} tenant={tenant} currentStep={REVIEW_STEP} payment={!abroad} abroad={abroad}>
         <PageHeader
@@ -260,8 +261,7 @@ export default async function OnboardPage({
           </Card>
           <Card title={t('onboard.page.nextCard')}>
             <p className="text-sm text-foreground-secondary break-words">
-              {/* i18n-keys: controller.ecom.onboard.page.nextBody, controller.ecom.onboard.intl.page.nextBody */}
-              {t.rich(abroad ? 'onboard.intl.page.nextBody' : 'onboard.page.nextBody', { name: tenant.display_name, b: chunks => <span className="font-semibold text-foreground">{chunks}</span> })}
+              {abroad ? t.rich('onboard.intl.page.nextBody', nextValues) : t.rich('onboard.page.nextBody', nextValues)}
             </p>
           </Card>
         </div>

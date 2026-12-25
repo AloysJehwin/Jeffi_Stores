@@ -897,7 +897,7 @@ export default function OnboardWizard({
     privacy: legalLink('/legal/privacy-policy'),
   }
 
-  const headKey = abroad && INTL_STEPS.includes(key) ? `onboard.intl.head.${key}` : `onboard.wizard.head.${key}`
+  const headKey = abroad && (INTL_STEPS.includes(key) || key === 'review') ? `onboard.intl.head.${key}` : `onboard.wizard.head.${key}`
 
   return (
     <OnboardShell

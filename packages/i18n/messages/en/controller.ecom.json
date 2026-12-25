@@ -311,6 +311,7 @@
       "choose": "Choose",
       "chosen": "Chosen",
       "placeholder": "yourbrand or yourbrand.in",
+      "placeholderAbroad": "yourbrand or yourbrand.com",
       "aria": "Domain name",
       "searching": "Searching…",
       "button": "Search",
@@ -3409,6 +3410,10 @@
         "bank": {
           "title": "How you’ll get paid",
           "description": "Your customers pay you directly, by the payment methods you offer in your store."
+        },
+        "review": {
+          "title": "Review & submit",
+          "description": "We’ll check your business details and documents and tell you when your store is approved."
         }
       },
       "checks": {
@@ -3511,7 +3516,9 @@
       },
       "payment": {
         "body": "Your business details and documents have been verified. Complete your subscription payment to launch <b>{name}</b> ({host})."
-      }
+      },
+      "taglinePlaceholder": "e.g. Solid oak furniture, made to last",
+      "ownDomainBody": "Optional. Get a domain like yourbrand.com for your store. We buy it from your wallet once your store is approved, renew it yearly, and set it up for you."
     }
   },
   "bulkJobs": {

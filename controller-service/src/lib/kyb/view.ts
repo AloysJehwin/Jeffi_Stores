@@ -126,7 +126,7 @@ export async function loadKybView(tenant: { id: string; service_types: string[] 
     profile: p,
     docs,
     bankVerified,
-    licences: types.includes('store') ? (standing === 'action' ? 'action' : 'ok') : null,
+    licences: india && types.includes('store') ? (standing === 'action' ? 'action' : 'ok') : null,
     ...(india ? {} : { country: region.country }),
   })
   const services = Object.fromEntries(

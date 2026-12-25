@@ -5,7 +5,7 @@ import { Sk } from '@/components/admin/kit/skeleton'
 import { ConsoleBrand } from '../dashboard/_components/ConsoleFrame'
 import { WIZARD_STEPS } from './steps'
 
-/** OnboardShell's frame while the page loads: real step labels when known (`done` of them ticked), else shimmering ones. */
+/** OnboardShell's frame while the page loads: real step labels when known (`done` of them ticked), else shimmering ones, as for a step with an empty label. */
 export default function ShellLoading({ heading, steps, done = 0, groupTitle, children }: { heading?: string; steps?: readonly { label: string }[]; done?: number; groupTitle?: string; children: ReactNode }) {
   const t = useTranslations('controller.ecom')
   return (
@@ -26,11 +26,11 @@ export default function ShellLoading({ heading, steps, done = 0, groupTitle, chi
           <ol className="space-y-0.5">
             {steps
               ? steps.map((s, i) => (
-                  <li key={s.label} className={`flex min-h-10 items-center gap-3 px-3 py-1.5 rounded-xl text-sm ${i < done ? 'text-foreground-secondary' : 'text-foreground-muted'}`}>
+                  <li key={i} className={`flex min-h-10 items-center gap-3 px-3 py-1.5 rounded-xl text-sm ${i < done ? 'text-foreground-secondary' : 'text-foreground-muted'}`}>
                     {i < done
                       ? <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full org-burgundy-bg"><Check className="h-3.5 w-3.5" strokeWidth={3} /></span>
                       : <span className="h-7 w-7 shrink-0 rounded-full border border-[var(--org-sand-deep)] bg-surface" />}
-                    <span className="min-w-0 flex-1 truncate">{s.label}</span>
+                    {s.label ? <span className="min-w-0 flex-1 truncate">{s.label}</span> : <Sk className="h-3.5 w-24" />}
                   </li>
                 ))
               : Array.from({ length: WIZARD_STEPS.length }).map((_, i) => (

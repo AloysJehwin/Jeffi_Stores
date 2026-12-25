@@ -43283,5 +43283,10 @@
   "controller.ecom.onboard.intl.payment.body": "claude (session translation)",
   "admin.commerce.packingSlips.ownCarrier": "claude (session translation)",
   "admin.core.siteControls.dailyEmail.sendAtZone": "claude (session translation)",
-  "admin.core.siteBuilder.redesign.quoteAbroad": "claude (session translation)"
+  "admin.core.siteBuilder.redesign.quoteAbroad": "claude (session translation)",
+  "controller.ecom.onboard.intl.head.review.title": "claude (session translation)",
+  "controller.ecom.onboard.intl.head.review.description": "claude (session translation)",
+  "controller.ecom.onboard.intl.taglinePlaceholder": "claude (session translation)",
+  "controller.ecom.onboard.intl.ownDomainBody": "claude (session translation)",
+  "controller.ecom.domains.search.placeholderAbroad": "claude (session translation)"
 }

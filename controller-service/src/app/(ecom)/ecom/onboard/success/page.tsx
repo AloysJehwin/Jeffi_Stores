@@ -7,6 +7,8 @@ import { OWNER_COOKIE, resolveOwnerSession } from '@/lib/auth/owner-session'
 import { getOwnerTenants, setSubscriptionStatus } from '@/lib/tenant-registry'
 import { getSubscription } from '@controller/lib/payments/razorpay-subscriptions'
 import { startStoreIfReady } from '@controller/lib/provisioning/start-store'
+import { readTenantRegion } from '@controller/lib/region/tenant-region'
+import { INDIA_REGION } from '@/lib/region/store-region'
 import PurchaseBeacon from './PurchaseBeacon'
 import { DrawCheck, DrawZari } from './Celebration'
 import OnboardShell from '../OnboardShell'
@@ -71,7 +73,8 @@ export default async function OnboardSuccessPage({ searchParams }: { searchParam
 
   // Razorpay's return URL: every step, payment included, is done.
   const t = await getTranslations('controller.ecom')
-  const steps = localizeSteps(statusSteps(true), t)
+  const { isIndia } = await readTenantRegion(tenant.id).catch(() => INDIA_REGION)
+  const steps = localizeSteps(statusSteps(true), t, !isIndia)
   return (
     <OnboardShell
       owner={{ email: owner.email, name: owner.name }}

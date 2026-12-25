@@ -13,7 +13,7 @@ const pickBtn = 'inline-flex items-center rounded-full px-3.5 py-1.5 text-sm fon
 const TAKEN: Record<string, string> = { TAKEN_HERE: 'taken', UNAVAILABLE_PREMIUM: 'premium', DONT_KNOW: 'unknown' }
 
 /** Type a name, see which domains are free and what each costs a year; pick one. */
-export default function DomainSearch({ onPick, picked, pickLabel }: { onPick: (r: SearchResult) => void; picked?: string | null; pickLabel?: string }) {
+export default function DomainSearch({ onPick, picked, pickLabel, abroad = false }: { onPick: (r: SearchResult) => void; picked?: string | null; pickLabel?: string; /** For a store outside India: no .in in the hint. */ abroad?: boolean }) {
   const t = useTranslations('controller.ecom')
   const [q, setQ] = useState('')
   const [busy, setBusy] = useState(false)
@@ -65,7 +65,7 @@ export default function DomainSearch({ onPick, picked, pickLabel }: { onPick: (r
   return (
     <div className="space-y-3">
       <form noValidate onSubmit={search} className="flex gap-2">
-        <input value={q} onChange={e => setQ(e.target.value)} placeholder={t('domains.search.placeholder')} aria-label={t('domains.search.aria')} className={`${fieldInput} min-w-0 flex-1`} />
+        <input value={q} onChange={e => setQ(e.target.value)} placeholder={abroad ? t('domains.search.placeholderAbroad') : t('domains.search.placeholder')} aria-label={t('domains.search.aria')} className={`${fieldInput} min-w-0 flex-1`} />
         <button type="submit" disabled={busy || q.trim().length < 2} className={`${primaryBtn} ${fieldRow}`}>
           <Search className="h-4 w-4" />
           {busy ? t('domains.search.searching') : t('domains.search.button')}

@@ -306,7 +306,7 @@ export default function DomainPurchase({ tenantId, tenantSlug, siteId }: { tenan
       {s?.enabled && (
         <div className="space-y-5">
           <div className={STAGGER_RESULTS}>
-            <DomainSearch key={searchKey} onPick={setPicked} picked={picked?.domain} pickLabel={t('domains.pickBuy')} />
+            <DomainSearch key={searchKey} abroad={!!s.country} onPick={setPicked} picked={picked?.domain} pickLabel={t('domains.pickBuy')} />
           </div>
           {picked && (
             <motion.div
