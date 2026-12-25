@@ -132,6 +132,7 @@ describe('an SMS from a store abroad', () => {
       vi.mocked(findBySlugWithDefaults).mockResolvedValue(template('winback', 'We miss you!', category))
       await expect(send({ template: 'winback' })).rejects.toMatchObject({ status: 422, code: 'marketing_not_allowed' })
     }
+    await expect(send({ body: '20% off today', metadata: { kind: 'campaign' } })).rejects.toMatchObject({ status: 422, code: 'marketing_not_allowed' })
     expect(awsSend).not.toHaveBeenCalled()
   })
 })

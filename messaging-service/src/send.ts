@@ -325,6 +325,8 @@ async function compose(ctx: Ctx, req: SendMessageRequest, region: StoreRegion) {
   // A raw reference could name any template, so its category cannot be checked.
   if (utilityOnly && req.provider_ref) throw notUtility('A raw template reference cannot be checked')
   if (abroad && req.channel === 'whatsapp' && req.provider_ref) throw noMarketingAbroad(req.channel)
+  // A message sent as a campaign says so itself, whatever its words or template.
+  if (abroad && req.channel !== 'email' && !isServiceMessage('sms', String(req.metadata?.kind ?? ''))) throw noMarketingAbroad(req.channel)
   if (req.template) {
     // The provider that will actually send picks the ref: the store's own sender's, else the tenant's policy.
     const waProvider: MessagingProvider = req.channel !== 'whatsapp' ? 'twilio'
