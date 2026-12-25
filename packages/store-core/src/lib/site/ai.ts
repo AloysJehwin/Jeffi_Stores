@@ -111,7 +111,7 @@ export async function aiBuildPage(doc: PageDoc, ref: Pick<PageRef, 'audience' | 
   const [store, where] = await Promise.all([storeDescriptorForPrompt(), storeLocaleForPrompt()])
   const current = topBlocks(doc).map(b => ({ type: b.type, title: (b.props as { title?: unknown }).title ?? null }))
   const out = await ask(
-    `You lay out an online store's ${ref.page} page for ${ref.surface === 'web' ? 'the desktop website' : ref.surface === 'web_mobile' ? 'phone browsers (keep it short and scannable)' : 'the mobile app'}${ref.audience === 'business' ? ' for business (B2B) buyers: favour quotes, reorder, ${where.isIndia ? 'GST/tax' : 'tax'} and account blocks' : ''}. ${store}
+    `You lay out an online store's ${ref.page} page for ${ref.surface === 'web' ? 'the desktop website' : ref.surface === 'web_mobile' ? 'phone browsers (keep it short and scannable)' : 'the mobile app'}${ref.audience === 'business' ? ` for business (B2B) buyers: favour quotes, reorder, ${where.isIndia ? 'GST/tax' : 'tax'} and account blocks` : ''}. ${store}
 Use only these block types (type: what it is):
 ${allowed.map(d => `- ${d.type}: ${d.label}. ${d.description ?? ''}${d.locked ? ' (REQUIRED: include it exactly once)' : d.singleton ? ' (at most once)' : ''}${isSectionBlock(d.type) ? '' : ` Settings: ${fieldList(d.type)}.`}`).join('\n')}
 Return JSON {"blocks": [{"type", ...settings}], "summary": "one or two sentences"}. Section blocks take "title"?, "subtitle"?, "eyebrow"?, "ctaLabel"?, "ctaUrl"?, "config"?; other blocks take the settings listed for them. Leave image settings empty (the owner adds pictures). 6 to 14 blocks, a strong first block, varied rhythm (do not stack similar blocks), real-sounding copy for this store.
