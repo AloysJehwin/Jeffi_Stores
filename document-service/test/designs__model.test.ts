@@ -1,9 +1,11 @@
 import { describe, it, expect } from 'vitest'
 import type { DocumentType, RenderDocumentRequest } from '@jeffi/api-contracts'
+import { defaultsForCountry } from '@jeffi/i18n'
 import { buildModel, moneyIn } from '../src/designs/model'
 import { columns, Footer, theme } from '../src/designs/kit'
 import { computeTotals } from '../src/totals'
-import { sampleRequest } from '../src/designs/sample'
+import { sampleRequest, sampleRequestAbroad } from '../src/designs/sample'
+import { withRegionDefaults } from '../src/regime'
 
 // 20:00 UTC on 31 Dec: still 31 Dec in Berlin, already 1 Jan in India.
 const AT = '2026-12-31T20:00:00Z'
@@ -79,6 +81,17 @@ describe('document model abroad and in India', () => {
     const india = await model('invoice', { ...inr(), currency: undefined }, 'Asia/Kolkata')
     expect(india.money(1234.5)).toBe('₹1,234.50')
     expect(india.amountWords).toMatch(/^Rupees .+ Only$/)
+  })
+
+  it('the sample of a store abroad is at home in its country, with nothing Indian on it', async () => {
+    const germany = { country: 'DE', ...defaultsForCountry('DE') }
+    const de = await model('invoice', withRegionDefaults(sampleRequestAbroad('invoice'), germany), germany.timeZone)
+    expect([de.title, de.gst, de.showTax, de.amountWords]).toEqual(['Invoice', false, false, ''])
+    expect(de.seller).toEqual({ name: 'Nova Retail', lines: ['4 Sample Square', 'Sample Town', 'Germany', 'accounts@example.com'] })
+    expect(de.buyer.lines).toEqual(['12 Sample Street', 'Sample Town', 'Germany', 'alex.morgan@example.com'])
+    expect(de.money(de.totals.total)).toBe('€313.40')
+    expect(de.lines.map(l => [l.hsn, l.gstRate])).toEqual([[null, 0], [null, 0], [null, 0], [null, 0]])
+    expect(JSON.stringify([sampleRequestAbroad('invoice'), sampleRequestAbroad('label')])).not.toMatch(/Bengaluru|Chennai|gstin|hsn|INR|\+91|p\.a\./)
   })
 
   it('the footer calls an invoice without GST an invoice, and keeps the tax invoice where GST is charged', async () => {

@@ -1,13 +1,15 @@
 import { afterEach, describe, it, expect } from 'vitest'
 import { cleanup, render, screen } from '@testing-library/react'
 import { INDIA_REGION } from '@jeffi/i18n'
-import { StoreRegionProvider, useStoreCurrency, useStoreZone } from '@controller/components/ecom/StoreRegion'
+import { StoreRegionProvider, useIndiaStore, useStoreCountry, useStoreCurrency, useStoreZone } from '@controller/components/ecom/StoreRegion'
 import { showcaseDay } from '@controller/app/(ecom)/ecom/dashboard/showcase/hosting-text'
 
 const Region = () => (
   <>
     <span data-testid="zone">{useStoreZone()}</span>
     <span data-testid="currency">{useStoreCurrency()}</span>
+    <span data-testid="country">{useStoreCountry()}</span>
+    <span data-testid="india">{String(useIndiaStore())}</span>
   </>
 )
 
@@ -36,6 +38,24 @@ describe('StoreRegion', () => {
     )
     expect(screen.getByTestId('zone').textContent).toBe(INDIA_REGION.timeZone)
     expect(screen.getByTestId('currency').textContent).toBe(INDIA_REGION.currency)
+  })
+
+  it("knows a store abroad from an Indian one, and reads India's without a country", () => {
+    const { unmount } = render(
+      <StoreRegionProvider country="de">
+        <Region />
+      </StoreRegionProvider>,
+    )
+    expect(screen.getByTestId('country').textContent).toBe('DE')
+    expect(screen.getByTestId('india').textContent).toBe('false')
+    unmount()
+    render(
+      <StoreRegionProvider country={null}>
+        <Region />
+      </StoreRegionProvider>,
+    )
+    expect(screen.getByTestId('country').textContent).toBe(INDIA_REGION.country)
+    expect(screen.getByTestId('india').textContent).toBe('true')
   })
 })
 

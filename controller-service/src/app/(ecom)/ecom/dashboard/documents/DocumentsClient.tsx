@@ -11,7 +11,8 @@ import { DOCUMENT_COLUMNS, DOCUMENT_TYPES, isDocumentType } from './columns'
 import Pager, { useCursorPages } from '../_components/Pager'
 import { Card } from '../_components/Card'
 import { EmptyState } from '../_components/EmptyState'
-import { fmt, fmtDate } from '../_components/finance'
+import { fmt, fmtDate, fmtIn } from '../_components/finance'
+import { useStoreCurrency } from '@controller/components/ecom/StoreRegion'
 import { Segmented } from '../../_ui'
 import PageHeader from '../_components/PageHeader'
 import DocumentsHero from './DocumentsHero'
@@ -54,6 +55,8 @@ function DocumentList({ prices }: { prices: Record<string, number> }) {
   const phone = useIsMobile()
   const locale = useLocale()
   const reduce = useReducedMotion()
+  // The store's documents are in its currency; Jeffi's price for each is in rupees.
+  const currency = useStoreCurrency()
   const { items: docs, page, hasNext, go } = useCursorPages<Doc>('/api/ecom/svc/documents/documents')
   const headers = DOCUMENT_COLUMNS.map(c => (c ? t(`documents.columns.${c}`) : ''))
   const typeName = (v: string) => (isDocumentType(v) ? t(`documents.typeNames.${v}`) : v.replace('_', ' '))
@@ -77,7 +80,7 @@ function DocumentList({ prices }: { prices: Record<string, number> }) {
                   <p className="text-sm font-medium capitalize">{typeName(d.type)}</p>
                   <p className="font-mono text-xs text-foreground-muted [overflow-wrap:anywhere]"><Ltr>{d.number}</Ltr></p>
                 </div>
-                <span className="shrink-0 text-sm font-semibold tabular-nums">{fmt(d.totals.total)}</span>
+                <span className="shrink-0 text-sm font-semibold tabular-nums">{fmtIn(d.totals.total, currency, locale)}</span>
               </div>
               <p className="mt-1 text-xs text-foreground-muted [overflow-wrap:anywhere]">{fmtDate(d.created_at, locale)} · {d.template} · {headers[5]} {fmt(d.price_inr)}</p>
               <div className="-ms-2 mt-1 flex flex-wrap items-center gap-1 text-xs">
@@ -97,7 +100,7 @@ function DocumentList({ prices }: { prices: Record<string, number> }) {
               <td className="px-6 py-2.5 capitalize">{typeName(d.type)}</td>
               <td className="px-6 py-2.5 font-mono text-xs"><span className="block max-w-[14rem] truncate" title={d.number}><Ltr>{d.number}</Ltr></span></td>
               <td className="px-6 py-2.5 text-xs"><span className="block max-w-[10rem] truncate" title={d.template}>{d.template}</span></td>
-              <td className="px-6 py-2.5 tabular-nums">{fmt(d.totals.total)}</td>
+              <td className="px-6 py-2.5 tabular-nums">{fmtIn(d.totals.total, currency, locale)}</td>
               <td className="px-6 py-2.5 tabular-nums">{fmt(d.price_inr)}</td>
               <td className="px-4 py-1 text-xs">
                 <div className="flex items-center justify-end gap-1">

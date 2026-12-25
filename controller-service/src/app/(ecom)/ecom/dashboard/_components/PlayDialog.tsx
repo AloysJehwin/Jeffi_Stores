@@ -13,16 +13,18 @@ import DatePicker from '@/components/ui/DatePicker'
 import { PhoneInput, isValidPhone } from '../../_ui/phone'
 import PdfPreview from '@/components/ui/PdfPreview'
 import { fmt } from './finance'
-import { useStoreCurrency } from '@controller/components/ecom/StoreRegion'
+import { useIndiaStore, useStoreCurrency } from '@controller/components/ecom/StoreRegion'
 import { RISE, rise } from './rise'
 import { DOCUMENT_TYPES } from '../documents/columns'
 
 // ▶ Play: one real send/render through POST /api/ecom/play on behalf of a chosen live API key.
 
 interface Key { id: string; name: string; key_prefix: string; scopes: string[]; status: string }
-interface Party { name: string; gstin?: string; address?: string; phone?: string; email?: string; state?: string }
+interface Party { name: string; gstin?: string; tax_id?: string; address?: string; phone?: string; email?: string; state?: string }
 type Item = { description: string; quantity: string; unit_price: string; gst_rate: string; discount_pct: string }
 const ITEM_GRID = 'grid min-w-[30rem] grid-cols-[1fr_3.5rem_5.5rem_3.5rem_3.5rem_auto] items-center gap-2 sm:min-w-0'
+// Abroad there is no GST rate to type.
+const ITEM_GRID_ABROAD = 'grid min-w-[26rem] grid-cols-[1fr_3.5rem_5.5rem_3.5rem_auto] items-center gap-2 sm:min-w-0'
 const NEW_ITEM: Item = { description: '', quantity: '1', unit_price: '', gst_rate: '18', discount_pct: '' }
 
 // Message results the API names; others show as stored.
@@ -70,6 +72,8 @@ export default function PlayDialog({ target, prices, seller, onClose }: {
   const tc = useTranslations('common')
   // A document renders in the store's currency; Jeffi's prices (fmt) stay in rupees.
   const sign = currencySymbol(useStoreCurrency())
+  const india = useIndiaStore()
+  const itemGrid = india ? ITEM_GRID : ITEM_GRID_ABROAD
   const scope = target.kind === 'message' ? 'messages:send' : 'documents:render'
   const [keys, setKeys] = useState<Key[] | null>(null)
   const [keyId, setKeyId] = useState('')
@@ -149,7 +153,7 @@ export default function PlayDialog({ target, prices, seller, onClose }: {
       seller: compact(sell),
       buyer: compact(buyer),
       items: items.map(i => ({
-        description: i.description.trim(), quantity: Number(i.quantity), unit_price: Number(i.unit_price), gst_rate: Number(i.gst_rate),
+        description: i.description.trim(), quantity: Number(i.quantity), unit_price: Number(i.unit_price), ...(india ? { gst_rate: Number(i.gst_rate) } : {}),
         ...(Number(i.discount_pct) > 0 ? { discount_pct: Number(i.discount_pct) } : {}),
       })),
       ...(Number(disc.value) > 0 ? { discount: { [disc.mode === 'percent' ? 'percent' : 'amount']: Number(disc.value), ...(disc.label.trim() ? { label: disc.label.trim() } : {}) } } : {}),
@@ -157,7 +161,7 @@ export default function PlayDialog({ target, prices, seller, onClose }: {
       ...(roundOff ? { round_off: true } : {}),
       ...(Number(paid) > 0 ? { amount_paid: Number(paid) } : {}),
     }
-  }, [target, varNames, vars, to, fields, mediaUrl, buttonUrl, number, date, sell, buyer, items, disc, shipping, roundOff, paid])
+  }, [target, varNames, vars, to, fields, mediaUrl, buttonUrl, number, date, sell, buyer, items, disc, shipping, roundOff, paid, india])
 
   const curl = target.kind === 'message' ? curlFor('/v1/messages', request) : curlFor(`/v1/documents/${type}`, request, false)
   // Hosts the file on the CDN (converted to a WhatsApp-safe format) and fills media_url with it.
@@ -260,21 +264,23 @@ export default function PlayDialog({ target, prices, seller, onClose }: {
               </Field>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <Field label={t('play.sellerName')}><input className={input} value={sell.name} onChange={e => setSell({ ...sell, name: e.target.value })} /></Field>
-                <Field label={t('play.sellerGstin')}><input className={input} value={sell.gstin ?? ''} onChange={e => setSell({ ...sell, gstin: e.target.value })} /></Field>
+                {india
+                  ? <Field label={t('play.sellerGstin')}><input className={input} value={sell.gstin ?? ''} onChange={e => setSell({ ...sell, gstin: e.target.value })} /></Field>
+                  : <Field label={t('play.sellerTaxId')}><input className={input} value={sell.tax_id ?? ''} onChange={e => setSell({ ...sell, tax_id: e.target.value })} /></Field>}
                 <Field label={t('play.sellerAddress')}><input className={input} value={sell.address ?? ''} onChange={e => setSell({ ...sell, address: e.target.value })} /></Field>
                 <Field label={t('play.sellerState')}><input className={input} value={sell.state ?? ''} onChange={e => setSell({ ...sell, state: e.target.value })} /></Field>
                 <Field label={t('play.buyerName')}><input className={input} value={buyer.name} onChange={e => setBuyer({ ...buyer, name: e.target.value })} /></Field>
                 <Field label={t('play.buyerEmail')}><input className={input} type="email" value={buyer.email ?? ''} onChange={e => setBuyer({ ...buyer, email: e.target.value })} /></Field>
               </div>
               <div className="overflow-x-auto sm:overflow-visible">
-                <div className={`${ITEM_GRID} mb-1 text-xs font-medium text-foreground-secondary`}><span>{t('play.items')}</span><span>{t('play.qty')}</span><span>{t('play.price')}</span><span>{t('play.gstPct')}</span><span>{t('play.discPct')}</span><span /></div>
+                <div className={`${itemGrid} mb-1 text-xs font-medium text-foreground-secondary`}><span>{t('play.items')}</span><span>{t('play.qty')}</span><span>{t('play.price')}</span>{india && <span>{t('play.gstPct')}</span>}<span>{t('play.discPct')}</span><span /></div>
                 <div className="space-y-2">
                   {items.map((it, i) => (
-                    <div key={i} className={ITEM_GRID}>
+                    <div key={i} className={itemGrid}>
                       <input className={input} aria-label={t('play.description')} placeholder={t('play.description')} value={it.description} onChange={e => setItem(i, { description: e.target.value })} />
                       <input className={input} aria-label={t('play.quantity')} type="number" min="1" value={it.quantity} onChange={e => setItem(i, { quantity: e.target.value })} />
                       <input className={input} aria-label={t('play.unitPrice')} type="number" min="0" placeholder={t('play.price')} value={it.unit_price} onChange={e => setItem(i, { unit_price: e.target.value })} />
-                      <input className={input} aria-label={t('play.gstPct')} type="number" min="0" max="28" value={it.gst_rate} onChange={e => setItem(i, { gst_rate: e.target.value })} />
+                      {india && <input className={input} aria-label={t('play.gstPct')} type="number" min="0" max="28" value={it.gst_rate} onChange={e => setItem(i, { gst_rate: e.target.value })} />}
                       <input className={input} aria-label={t('play.discountPct')} type="number" min="0" max="100" placeholder="0" value={it.discount_pct} onChange={e => setItem(i, { discount_pct: e.target.value })} />
                       <button type="button" aria-label={t('play.removeItem')} disabled={items.length === 1} onClick={() => setItems(list => list.filter((_, n) => n !== i))} className="rounded-full p-1.5 text-foreground-muted hover:bg-surface-secondary disabled:opacity-30"><Trash2 className="w-4 h-4" /></button>
                     </div>
@@ -283,7 +289,7 @@ export default function PlayDialog({ target, prices, seller, onClose }: {
                 <button type="button" onClick={() => setItems(list => [...list, NEW_ITEM])} className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-foreground-secondary hover:text-foreground"><Plus className="w-3.5 h-3.5" /> {t('play.addItem')}</button>
               </div>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <Field label={t('play.totalDiscount')} hint={t('play.totalDiscountHint')}>
+                <Field label={t('play.totalDiscount')} hint={india ? t('play.totalDiscountHint') : t('play.totalDiscountHintAbroad')}>
                   <div className="flex gap-2">
                     <input className={`${input} min-w-0 flex-1`} type="number" min="0" placeholder="0" value={disc.value} onChange={e => setDisc({ ...disc, value: e.target.value })} />
                     <AdminSelect className="w-24 shrink-0 [&>div]:h-full [&>div>button]:h-full" value={disc.mode} onChange={v => setDisc({ ...disc, mode: v })} options={[{ value: 'percent', label: '%' }, { value: 'amount', label: sign }]} />
@@ -294,7 +300,7 @@ export default function PlayDialog({ target, prices, seller, onClose }: {
                 <Field label={t('play.amountPaid')} hint={t('play.amountPaidHint')}><input className={input} type="number" min="0" placeholder={`${sign}0`} value={paid} onChange={e => setPaid(e.target.value)} /></Field>
               </div>
               <label className="flex items-center gap-2 text-sm text-foreground-secondary">
-                <input type="checkbox" className="accent-accent-600" checked={roundOff} onChange={e => setRoundOff(e.target.checked)} /> {t('play.roundOff')}
+                <input type="checkbox" className="accent-accent-600" checked={roundOff} onChange={e => setRoundOff(e.target.checked)} /> {india ? t('play.roundOff') : t('play.roundOffAbroad')}
               </label>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <Field label={t('play.number')} hint={t('play.numberHint')}><input className={input} value={number} onChange={e => setNumber(e.target.value)} /></Field>

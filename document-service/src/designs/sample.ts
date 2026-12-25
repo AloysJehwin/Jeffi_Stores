@@ -20,3 +20,19 @@ export function sampleRequest(type: DocumentType): RenderDocumentRequest {
     terms: type === 'invoice' || type === 'quotation' || type === 'purchase_order' ? 'Payment due within 14 days. Interest at 18% p.a. on overdue amounts. Subject to Bengaluru jurisdiction.' : undefined,
   } as RenderDocumentRequest
 }
+
+const sellerAbroad = { name: 'Nova Retail', address: '4 Sample Square', city: 'Sample Town', email: 'accounts@example.com' }
+const PRICES_ABROAD = [24.9, 129, 6.5, 9.9]
+const buyerAbroad = { name: 'Alex Morgan', address: '12 Sample Street', city: 'Sample Town', email: 'alex.morgan@example.com' }
+
+/** The sample for a store outside India: no Indian place, tax field or term. withRegionDefaults adds its country, currency and regime. */
+export function sampleRequestAbroad(type: DocumentType): RenderDocumentRequest {
+  const sample = sampleRequest(type)
+  return {
+    ...sample, seller: sellerAbroad, buyer: buyerAbroad, currency: undefined,
+    items: sample.items.map((i, n) => ({ ...i, unit_price: PRICES_ABROAD[n], hsn: undefined, gst_rate: 0 })),
+    ship_to: sample.ship_to && { ...buyerAbroad, name: 'Alex Morgan (Office)' },
+    notes: sample.notes && 'Thank you for your business.',
+    terms: sample.terms && 'Payment due within 14 days.',
+  }
+}

@@ -4,6 +4,7 @@ import { render, screen, fireEvent } from '@testing-library/react'
 vi.mock('@controller/app/(ecom)/ecom/dashboard/documents/DesignsPanel', () => ({ default: (p: any) => <div data-testid="designs">designs {p.seller?.name ?? 'no seller'}</div> }))
 vi.mock('@controller/app/(ecom)/ecom/dashboard/documents/BulkDocuments', () => ({ default: (p: any) => <div data-testid="bulk">bulk balance {p.balance}</div> }))
 
+import { StoreRegionProvider } from '@controller/components/ecom/StoreRegion'
 import DocumentsClient from '@controller/app/(ecom)/ecom/dashboard/documents/DocumentsClient'
 
 const doc = (over: Record<string, unknown> = {}) => ({
@@ -32,6 +33,17 @@ describe('DocumentsClient', () => {
     expect(screen.getByText('₹2.00')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'View' })).toHaveAttribute('href', 'https://app/view/d1')
     expect(screen.getByRole('link', { name: 'PDF' })).toHaveAttribute('href', 'https://cdn/x.pdf')
+  })
+
+  it("reads a store abroad's totals in its currency and Jeffi's price in rupees", async () => {
+    mockDocs([{ items: [doc()] }])
+    render(
+      <StoreRegionProvider country="DE" currency="EUR">
+        <DocumentsClient seller={{ name: 'Acme' } as any} prices={{ invoice: 2 }} balance={500} />
+      </StoreRegionProvider>,
+    )
+    expect(await screen.findByText('€1,180.00')).toBeInTheDocument()
+    expect(screen.getByText('₹2.00')).toBeInTheDocument()
   })
 
   it('shows the empty state with a link to create an API key', async () => {

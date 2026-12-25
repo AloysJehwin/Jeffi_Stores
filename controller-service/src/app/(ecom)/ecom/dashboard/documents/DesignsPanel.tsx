@@ -12,6 +12,7 @@ import { ChoiceCards, Segmented, fieldCls, focusRing } from '../../_ui'
 import { disabledBtn, primaryBtn } from '../../onboard/ui'
 import { DOCUMENT_TYPES } from './columns'
 import CopyButton from '../api-keys/CopyButton'
+import { useIndiaStore } from '@controller/components/ecom/StoreRegion'
 
 interface Design { key: string; name: string; description: string; accent: string; font: string; thumbnail_url: string }
 interface Settings { design: string | null; accent: string | null; font: string | null; has_logo: boolean }
@@ -34,6 +35,7 @@ const FONT_STACK: Record<string, string> = {
 export default function DesignsPanel({ seller, prices }: { seller: Seller | null; prices: Record<string, number> }) {
   const t = useTranslations('controller.ecom')
   const { showToast } = useToast()
+  const india = useIndiaStore()
   const [play, setPlay] = useState<{ kind: 'document'; design: string; name: string } | null>(null)
   const [designs, setDesigns] = useState<Design[] | null>(null)
   const [fonts, setFonts] = useState<Array<{ key: string; label: string }>>([])
@@ -100,9 +102,15 @@ export default function DesignsPanel({ seller, prices }: { seller: Seller | null
     const body: Record<string, unknown> = {
       template: design,
       ...(accent || font ? { branding: { ...(accent ? { accent } : {}), ...(font ? { font } : {}) } } : {}),
-      seller: { name: 'Your Store', state: 'Karnataka', gstin: '29ABCDE1234F1Z5' },
-      buyer: { name: 'Priya Sharma', state: 'Tamil Nadu' },
-      items: [{ description: 'Cordless drill driver', hsn: '8467', quantity: 1, unit_price: 6499, gst_rate: 18 }],
+      ...(india ? {
+        seller: { name: 'Your Store', state: 'Karnataka', gstin: '29ABCDE1234F1Z5' },
+        buyer: { name: 'Priya Sharma', state: 'Tamil Nadu' },
+        items: [{ description: 'Cordless drill driver', hsn: '8467', quantity: 1, unit_price: 6499, gst_rate: 18 }],
+      } : {
+        seller: { name: 'Your Store' },
+        buyer: { name: 'Alex Morgan' },
+        items: [{ description: 'Cordless drill driver', quantity: 1, unit_price: 120 }],
+      }),
     }
     return [
       `curl -X POST https://public.jeffistores.in/v1/documents/${type} \\`,
@@ -110,7 +118,7 @@ export default function DesignsPanel({ seller, prices }: { seller: Seller | null
       `  -H "Content-Type: application/json" \\`,
       `  -d '${JSON.stringify(body, null, 2)}'`,
     ].join('\n')
-  }, [design, accent, font, type])
+  }, [design, accent, font, type, india])
 
   if (designs === null) {
     return (
@@ -132,7 +140,7 @@ export default function DesignsPanel({ seller, prices }: { seller: Seller | null
                 <>
                   <div className="relative aspect-[3/4] overflow-hidden bg-white">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={`${API}/designs/${d.key}/thumbnail.png`} alt="" loading="lazy" className="h-full w-full object-cover object-top" />
+                    <img src={`${API}${d.thumbnail_url}`} alt="" loading="lazy" className="h-full w-full object-cover object-top" />
                     <PlayButton className="absolute start-1.5 top-1.5 bg-surface-elevated shadow-sm" onClick={() => setPlay({ kind: 'document', design: d.key, name: d.name })} />
                   </div>
                   <div className="px-2.5 py-2">

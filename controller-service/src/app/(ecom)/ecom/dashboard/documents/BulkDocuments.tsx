@@ -8,7 +8,7 @@ import { FileDown, FileUp, Loader2, X } from 'lucide-react'
 import { Card } from '../_components/Card'
 import BulkJobs, { type BulkItem } from '../_components/BulkJobs'
 import { fmt, fmtIn } from '../_components/finance'
-import { useStoreCurrency } from '@controller/components/ecom/StoreRegion'
+import { useIndiaStore, useStoreCurrency } from '@controller/components/ecom/StoreRegion'
 import { useToast } from '@/contexts/ToastContext'
 import AIEnrichButton, { ECOM_ENRICH_ENDPOINT } from '@/components/admin/AIEnrichButton'
 import { Segmented, fieldCls } from '../../_ui'
@@ -17,7 +17,7 @@ import { DOCUMENT_TYPES, isDocumentType } from './columns'
 import PdfLink from './PdfLink'
 import Ltr from '@/components/ui/Ltr'
 
-export interface Seller { name: string; gstin?: string; address?: string; phone?: string }
+export interface Seller { name: string; gstin?: string; tax_id?: string; address?: string; phone?: string }
 type Row = Record<string, string>
 
 const BASE = '/api/ecom/svc/documents/documents/bulk'
@@ -32,10 +32,20 @@ const SAMPLE = [
   'ORD-1002,invoice,,,Rahul Verma,"4 MG Road",Bengaluru,Karnataka,560001,29AAACR5055K1Z5,,,,,,,,Safety gloves,6116,10,pair,189,12,100,,,,,,,,Installation,500,,2000',
 ].join('\n')
 
-const party = (r: Row, p: 'buyer' | 'ship_to') => {
+// A store abroad: no GSTIN, HSN code or GST rate, and the postcode and tax ID under names it knows.
+const COLUMNS_ABROAD = COLUMNS.filter(c => c !== 'hsn' && c !== 'gst_rate').map(c => c.replace('pincode', 'postcode').replace('gstin', 'tax_id'))
+const ROWS_ABROAD: Row[] = [
+  { reference: 'ORD-1001', type: 'invoice', buyer_name: 'Alex Morgan', buyer_address: '12 Sample Street', buyer_city: 'Sample Town', buyer_email: 'alex.morgan@example.com', item_description: 'Cordless drill 18V', quantity: '1', unit: 'pc', unit_price: '120', notes: 'Thank you!', doc_discount_pct: '5', discount_label: 'Special offer', shipping: '5' },
+  { reference: 'ORD-1001', item_description: 'Drill bit set (10 pc)', quantity: '2', unit: 'set', unit_price: '15', discount_pct: '10' },
+  { reference: 'ORD-1002', type: 'invoice', buyer_name: 'Sam Taylor', buyer_address: '4 Sample Square', buyer_city: 'Sample Town', item_description: 'Safety gloves', quantity: '10', unit: 'pair', unit_price: '5', discount: '5', charge_label: 'Installation', charge_amount: '40', amount_paid: '50' },
+]
+const SAMPLE_ABROAD = [COLUMNS_ABROAD, ...ROWS_ABROAD.map(r => COLUMNS_ABROAD.map(c => r[c] ?? ''))].map(cells => cells.join(',')).join('\n')
+
+const party = (r: Row, p: 'buyer' | 'ship_to', india: boolean) => {
   const v = (k: string) => r[`${p}_${k}`]?.trim() || undefined
   if (!v('name')) return undefined
-  return { name: v('name'), address: v('address'), city: v('city'), state: v('state'), pincode: v('pincode'), gstin: v('gstin'), email: v('email'), phone: v('phone') }
+  const base = { name: v('name'), address: v('address'), city: v('city'), state: v('state'), pincode: v('pincode'), gstin: v('gstin'), email: v('email'), phone: v('phone') }
+  return india ? base : { ...base, pincode: base.pincode ?? v('postcode'), tax_id: v('tax_id') }
 }
 // Grouping commas, spaces and any currency sign are dropped, whichever currency the sheet was typed in.
 const num = (s: string | undefined) => (s?.trim() ? Number(s.replace(/[,\s\p{Sc}]/gu, '')) : undefined)
@@ -61,7 +71,7 @@ type Say = (id: keyof typeof ROW_ERRORS, values: Record<string, string | number>
 const english: Say = (id, values) => ROW_ERRORS[id].replace(/\{(\w+)\}/g, (_, k) => String(values[k]))
 
 /** CSV rows → one document per `reference` (rows sharing it are its line items). */
-export function groupRows(rows: Row[], fallbackType: string, say: Say = english) {
+export function groupRows(rows: Row[], fallbackType: string, say: Say = english, india = true) {
   const errors: string[] = []
   const docs = new Map<string, any>()
   rows.forEach((r, i) => {
@@ -70,9 +80,9 @@ export function groupRows(rows: Row[], fallbackType: string, say: Say = english)
     if (!ref) return void errors.push(say('noReference', { row: line }))
     let d = docs.get(ref)
     if (!d) {
-      const buyer = party(r, 'buyer')
+      const buyer = party(r, 'buyer', india)
       if (!buyer) errors.push(say('noBuyer', { row: line, ref }))
-      d = { reference: ref, type: r.type?.trim() || fallbackType, buyer, ship_to: party(r, 'ship_to'), date: r.date?.trim() || undefined, due_date: r.due_date?.trim() || undefined, notes: r.notes?.trim() || undefined, terms: r.terms?.trim() || undefined, items: [] }
+      d = { reference: ref, type: r.type?.trim() || fallbackType, buyer, ship_to: party(r, 'ship_to', india), date: r.date?.trim() || undefined, due_date: r.due_date?.trim() || undefined, notes: r.notes?.trim() || undefined, terms: r.terms?.trim() || undefined, items: [] }
       const docAmt = num(r.doc_discount), docPct = num(r.doc_discount_pct)
       if (docAmt != null && docPct != null) errors.push(say('bothDocDiscounts', { row: line }))
       else if (docAmt != null || docPct != null) d.discount = { ...(docAmt != null ? { amount: docAmt } : { percent: docPct }), label: r.discount_label?.trim() || undefined }
@@ -88,7 +98,7 @@ export function groupRows(rows: Row[], fallbackType: string, say: Say = english)
     if (unit_price == null || Number.isNaN(unit_price) || unit_price < 0) return void errors.push(say('badPrice', { row: line }))
     const discount = num(r.discount), discount_pct = num(r.discount_pct)
     if (discount != null && discount_pct != null) return void errors.push(say('bothDiscounts', { row: line }))
-    d.items.push({ description: r.item_description.trim(), hsn: r.hsn?.trim() || undefined, quantity, unit: r.unit?.trim() || undefined, unit_price, gst_rate: num(r.gst_rate) ?? 18, discount: discount ?? 0, ...(discount_pct != null ? { discount_pct } : {}) })
+    d.items.push({ description: r.item_description.trim(), hsn: r.hsn?.trim() || undefined, quantity, unit: r.unit?.trim() || undefined, unit_price, gst_rate: num(r.gst_rate) ?? (india ? 18 : 0), discount: discount ?? 0, ...(discount_pct != null ? { discount_pct } : {}) })
   })
   return { docs: [...docs.values()].filter(d => d.items.length), errors }
 }
@@ -99,6 +109,7 @@ export default function BulkDocuments({ seller, prices, balance }: { seller: Sel
   const { showToast } = useToast()
   // The documents are in the store's currency; what Jeffi charges for them (fmt) is in rupees.
   const currency = useStoreCurrency()
+  const india = useIndiaStore()
   const [type, setType] = useState('invoice')
   const [file, setFile] = useState<{ name: string; rows: Row[] } | null>(null)
   const [reference, setReference] = useState('')
@@ -107,7 +118,7 @@ export default function BulkDocuments({ seller, prices, balance }: { seller: Sel
   const [refresh, setRefresh] = useState(0)
   const input = useRef<HTMLInputElement>(null)
 
-  const parsed = useMemo(() => (file ? groupRows(file.rows, type, (id, values) => t(`documents.bulk.rowError.${id}`, values)) : null), [file, type, t])
+  const parsed = useMemo(() => (file ? groupRows(file.rows, type, (id, values) => t(`documents.bulk.rowError.${id}`, values), india) : null), [file, type, t, india])
   const cost = parsed ? parsed.docs.reduce((s, d) => s + (prices[d.type] ?? 0), 0) : 0
 
   const typeName = (v: string) => (isDocumentType(v) ? t(`documents.typeNames.${v}`) : v.replace('_', ' '))
@@ -124,7 +135,7 @@ export default function BulkDocuments({ seller, prices, balance }: { seller: Sel
 
   function sample() {
     const a = document.createElement('a')
-    a.href = URL.createObjectURL(new Blob([SAMPLE], { type: 'text/csv' }))
+    a.href = URL.createObjectURL(new Blob([india ? SAMPLE : SAMPLE_ABROAD], { type: 'text/csv' }))
     a.download = 'bulk-documents-sample.csv'
     a.click()
     URL.revokeObjectURL(a.href)
@@ -159,7 +170,7 @@ export default function BulkDocuments({ seller, prices, balance }: { seller: Sel
             code: chunks => <code>{chunks}</code>,
             strong: chunks => <strong>{chunks}</strong>,
             name: seller.name,
-            gstin: seller.gstin ? ` · ${seller.gstin}` : '',
+            gstin: seller.gstin || seller.tax_id ? ` · ${seller.gstin || seller.tax_id}` : '',
           })}</p>
           <div className="flex flex-wrap gap-2">
             <input ref={input} type="file" accept=".csv,text/csv" hidden onChange={e => onFile(e.target.files?.[0])} />

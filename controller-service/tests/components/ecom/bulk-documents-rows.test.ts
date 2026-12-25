@@ -21,6 +21,16 @@ describe('bulk documents CSV', () => {
     expect(docs[0].items[0]).toMatchObject({ unit_price: 1299 })
     expect(docs[0]).toMatchObject({ charges: [{ label: 'Shipping', amount: 50 }], amount_paid: 10 })
   })
+  it("reads a store abroad's postcode and tax ID, and adds no GST rate", () => {
+    const rows = [row({ buyer_name: 'B', buyer_postcode: '10115', buyer_tax_id: 'DE123456789' })]
+    const { docs, errors } = groupRows(rows, 'invoice', undefined, false)
+    expect(errors).toEqual([])
+    expect(docs[0].buyer).toMatchObject({ name: 'B', pincode: '10115', tax_id: 'DE123456789' })
+    expect(docs[0].items[0]).toMatchObject({ gst_rate: 0 })
+    const india = groupRows(rows, 'invoice').docs[0]
+    expect(india.items[0]).toMatchObject({ gst_rate: 18 })
+    expect(india.buyer).not.toHaveProperty('tax_id')
+  })
   it('rejects both forms of a discount', () => {
     expect(groupRows([row({ buyer_name: 'B', discount: '5', discount_pct: '5' })], 'invoice').errors[0]).toMatch(/not both/)
     expect(groupRows([row({ buyer_name: 'B', doc_discount: '5', doc_discount_pct: '5' })], 'invoice').errors[0]).toMatch(/not both/)

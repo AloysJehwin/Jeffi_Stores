@@ -295,9 +295,9 @@ registerAdminGateway(app, {
   rateLimit: app.rateLimit(),
 })
 
-// Design thumbnails are the same for everyone, so they need no key (usable as plain <img> sources).
-app.get<{ Params: { key: string } }>('/v1/documents/designs/:key/thumbnail.png', async (req, reply) => {
-  const res = await undici(`${DOCUMENTS_URL}/designs/${encodeURIComponent(req.params.key)}/thumbnail.png`)
+// Design thumbnails need no key (usable as plain <img> sources): one set, and one for stores outside India (?sample=abroad).
+app.get<{ Params: { key: string }; Querystring: { sample?: string } }>('/v1/documents/designs/:key/thumbnail.png', async (req, reply) => {
+  const res = await undici(`${DOCUMENTS_URL}/designs/${encodeURIComponent(req.params.key)}/thumbnail.png${req.query.sample === 'abroad' ? '?sample=abroad' : ''}`)
   if (res.statusCode !== 200) { await res.body.dump(); return fail(reply, 404, 'not_found', 'Unknown design') }
   return reply.header('content-type', 'image/png').header('cache-control', 'public, max-age=86400').send(Buffer.from(await res.body.arrayBuffer()))
 })

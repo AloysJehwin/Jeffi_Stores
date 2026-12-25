@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { auth, boot, resetFakes, settings } from './harness'
+import { defaultsForCountry } from '@jeffi/i18n'
+import { auth, boot, region, resetFakes, settings } from './harness'
 
 vi.mock('fastify', async orig => (await import('./harness')).fastifyCapture(orig as any))
 vi.mock('@jeffi/tenancy', async orig => (await import('./harness')).tenancyMock(orig as any))
@@ -32,6 +33,18 @@ describe('GET /designs', () => {
     expect(body.default).toBe('aurora')
   })
 
+  it('points a store outside India at the pictures without GSTIN, HSN and rupees', async () => {
+    region.tenantRegion.mockResolvedValueOnce({ country: 'DE', isIndia: false, ...defaultsForCountry('DE') })
+    const app = await boot()
+    const { designs } = (await app.inject({ method: 'GET', url: '/designs', headers: auth() })).json()
+    const home = await app.inject({ method: 'GET', url: `/designs/${designs[0].key}/thumbnail.png` })
+    for (const d of designs) {
+      expect(d.thumbnail_url).toBe(`/designs/${d.key}/thumbnail.png?sample=abroad`)
+      expect((await app.inject({ method: 'GET', url: d.thumbnail_url })).statusCode, d.key).toBe(200)
+    }
+    expect((await app.inject({ method: 'GET', url: designs[0].thumbnail_url })).rawPayload.equals(home.rawPayload)).toBe(false)
+  })
+
   it('401s without a token', async () => {
     expect((await (await boot()).inject({ method: 'GET', url: '/designs' })).statusCode).toBe(401)
   })
@@ -61,6 +74,14 @@ describe('GET /designs/:key/preview/:type', () => {
     expect(res.headers['content-disposition']).toContain('aurora-invoice.pdf')
     expect(res.rawPayload.subarray(0, 4).toString()).toBe('%PDF')
     expect(settings.resolveBranding).toHaveBeenCalledWith(expect.anything(), 't1', null, { accent: '#aa5500', font: 'editorial' })
+  })
+
+  it('renders the neutral sample for a store abroad, in its own country and currency', async () => {
+    region.tenantRegion.mockResolvedValue({ country: 'DE', isIndia: false, ...defaultsForCountry('DE') })
+    const res = await (await boot()).inject({ method: 'GET', url: '/designs/aurora/preview/invoice', headers: auth() })
+    expect(res.statusCode).toBe(200)
+    expect(res.rawPayload.subarray(0, 4).toString()).toBe('%PDF')
+    expect(region.tenantRegion).toHaveBeenCalledWith('t1')
   })
 
   it('404s an unknown design, 400s an unknown type or font, 401s without a token', async () => {

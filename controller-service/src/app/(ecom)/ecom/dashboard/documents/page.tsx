@@ -2,6 +2,7 @@ import { getTranslations } from 'next-intl/server'
 import { priceList } from '@jeffi/pricing'
 import { loadMessagePricing } from '@/lib/billing/message-pricing'
 import { loadOwnerContext } from '@controller/lib/ecom/owner-context'
+import { readTenantRegion } from '@controller/lib/region/tenant-region'
 import { serviceStates } from '@controller/lib/ecom/service-states'
 import { hasService, getKyc } from '@/lib/tenant-registry'
 import { getTenantWallet } from '@/lib/payments/wallet'
@@ -19,11 +20,15 @@ export async function generateMetadata() {
 export default async function DocumentsPage() {
   const { tenant } = await loadOwnerContext()
   const enabled = hasService(tenant, 'documents')
-  const [kyc, wallet] = enabled ? await Promise.all([getKyc(tenant.id).catch(() => null), getTenantWallet(tenant.id, 0).catch(() => null)]) : [null, null]
+  const [kyc, wallet, india] = enabled
+    ? await Promise.all([getKyc(tenant.id).catch(() => null), getTenantWallet(tenant.id, 0).catch(() => null), readTenantRegion(tenant.id).then(r => r.isIndia, () => true)])
+    : [null, null, true]
   // Bulk renders print the workspace's business details as the seller.
   const seller = kyc?.business_name ? {
     name: kyc.business_name,
     gstin: kyc.gst_number?.length === 15 ? kyc.gst_number : undefined,
+    // A store abroad keeps its tax ID where an Indian one has its PAN.
+    tax_id: india ? undefined : kyc.pan || undefined,
     address: kyc.business_address ?? undefined,
     phone: kyc.mobile ?? undefined,
   } : null

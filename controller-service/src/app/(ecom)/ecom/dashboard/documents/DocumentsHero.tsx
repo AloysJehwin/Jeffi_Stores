@@ -6,7 +6,8 @@ import { useTranslations } from 'next-intl'
 import { motion, useReducedMotion } from 'motion/react'
 import { ArrowRight, Check } from 'lucide-react'
 import { Zari } from '../../_ui/motion'
-import { DOCUMENT_POINT_KEYS, InvoicePreview } from '../../_ui/service-previews'
+import { DOCUMENT_POINT_KEYS, DOCUMENT_POINT_KEYS_ABROAD, InvoicePreview } from '../../_ui/service-previews'
+import { useIndiaStore, useStoreCurrency } from '@controller/components/ecom/StoreRegion'
 
 const SHEET = 'absolute inset-x-0 inset-y-8 rounded-2xl border border-border-default transition-transform duration-500 motion-reduce:transition-none'
 
@@ -15,6 +16,8 @@ const SHEET = 'absolute inset-x-0 inset-y-8 rounded-2xl border border-border-def
 export default function DocumentsHero() {
   const t = useTranslations('controller.ecom')
   const reduce = useReducedMotion()
+  const india = useIndiaStore()
+  const currency = useStoreCurrency()
   const [open, setOpen] = useState(false)
   return (
     <section className="overflow-hidden rounded-[2rem] org-sand">
@@ -24,7 +27,7 @@ export default function DocumentsHero() {
           <p className="text-xs font-semibold uppercase tracking-widest org-burgundy-text">{t('site.api.documentsEyebrow')}</p>
           <h2 className="mt-2 font-display text-2xl font-black leading-tight text-foreground [overflow-wrap:anywhere] sm:text-3xl">{t('site.api.documentsTitle')}</h2>
           <ul className="mt-5 space-y-2.5 text-sm text-foreground-secondary">
-            {DOCUMENT_POINT_KEYS.map((k, i) => (
+            {(india ? DOCUMENT_POINT_KEYS : DOCUMENT_POINT_KEYS_ABROAD).map((k, i) => (
               <motion.li key={k} className="flex items-start gap-2.5"
                 initial={reduce ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.5, delay: 0.1 + i * 0.07, ease: [0.2, 0.7, 0.2, 1] }}>
@@ -43,7 +46,7 @@ export default function DocumentsHero() {
           <div className="group relative py-8">
             <div aria-hidden className={`${SHEET} org-gold-soft ${open ? '-translate-x-4 -rotate-[9deg]' : '-rotate-3 group-hover:-translate-x-4 group-hover:-rotate-[9deg]'}`} />
             <div aria-hidden className={`${SHEET} org-rose ${open ? 'translate-x-4 rotate-[9deg]' : 'rotate-3 group-hover:translate-x-4 group-hover:rotate-[9deg]'}`} />
-            <InvoicePreview className={`relative transition-transform duration-500 motion-reduce:transition-none ${open ? '-translate-y-2' : 'group-hover:-translate-y-2'}`} />
+            <InvoicePreview currency={india ? undefined : currency} className={`relative transition-transform duration-500 motion-reduce:transition-none ${open ? '-translate-y-2' : 'group-hover:-translate-y-2'}`} />
             <button type="button" aria-pressed={open} aria-label={t('documents.fanOut')} onClick={() => setOpen(v => !v)} className="absolute inset-0 rounded-2xl ecom-focus" />
           </div>
           <p className="text-center text-[11px] text-foreground-muted">{t('documents.sample')}</p>

@@ -34,7 +34,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
   const locale = await getLocale()
   const billingLines = listLines(tenant.id).catch(() => [])
   const isPartner = (await partnerForOwner(owner.id)) !== null
-  // The pages' dates and the store's own amounts follow its region; a failed read leaves India's.
+  // The menu, the pages' dates and the store's own amounts follow its region; a failed read leaves India's.
   const region = await readTenantRegion(tenant.id).catch(() => null)
   const review = (await listServiceApprovals(tenant.id).catch(() => [])).filter(a => a.status !== 'approved')
   // Jeffi can't approve a service until its business verification is complete.
@@ -49,7 +49,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
       </>
     )
   // A rejected or expired licence puts the store's compliance in need of action (dashboard/licences).
-  const licences = hasService(tenant, 'store') ? await complianceAttention(tenant.id).catch(() => null) : null
+  const licences = region?.isIndia !== false && hasService(tenant, 'store') ? await complianceAttention(tenant.id).catch(() => null) : null
   // Wallet-paid items still to move onto the subscription (/dashboard/billing/subscribe), and the earliest deadline.
   const legacy = (await billingLines).filter(l => l.status === 'legacy_wallet')
   const deadline = legacy.map(l => l.graceUntil).filter((d): d is string => !!d).sort()[0]
@@ -59,7 +59,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
   const label = (s: string) => t(`shared.serviceName.${s === 'messaging' ? 'messaging' : 'documents'}`)
   const lite = (w: typeof tenant) => ({ slug: w.slug, display_name: w.display_name, status: w.status, service_types: w.service_types ?? ['store'] })
   return (
-    <StoreRegionProvider zone={region?.timeZone} currency={region?.currency}>
+    <StoreRegionProvider country={region?.country} zone={region?.timeZone} currency={region?.currency}>
     <div>
       <ConsoleShell owner={{ email: owner.email, name: owner.name }} tenants={tenants.map(lite)} current={lite(tenant)} flags={[...(computeSpecEnabled() ? ['compute'] : []), ...(isPartner ? ['partner'] : [])]}>
         {review.length > 0 && (

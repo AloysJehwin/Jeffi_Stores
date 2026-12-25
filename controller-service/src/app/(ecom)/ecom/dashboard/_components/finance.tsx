@@ -140,9 +140,9 @@ const TR = 'border-t border-border-default/60 ecom-hover transition-colors'
 const WRAP = 'rounded-2xl border border-border-default bg-surface-elevated overflow-x-auto'
 
 /** `fmt`, counting up; another currency than rupees is printed as it is. */
-export function Money({ value, currency }: { value: number; currency?: string | null }) {
+export function Money({ value, currency, locale }: { value: number; currency?: string | null; locale?: string }) {
   const c = currency?.trim().toUpperCase() || DEFAULT_CURRENCY
-  if (c !== DEFAULT_CURRENCY) return <span className="tabular-nums">{fmtIn(value, c)}</span>
+  if (c !== DEFAULT_CURRENCY) return <span className="tabular-nums">{fmtIn(value, c, locale)}</span>
   return <CountUp format="inr" decimals={2} value={Math.abs(value)} />
 }
 
@@ -161,6 +161,7 @@ export function MoneyTiles({
   currency?: string | null
 }) {
   const t = useTranslations('controller.ecom')
+  const locale = useLocale()
   const tiles = [
     { label: balance.label, value: balance.value, accent: true },
     { label: t('transactions.tiles.gross'), value: totals.gross, currency },
@@ -171,7 +172,7 @@ export function MoneyTiles({
     <Stagger className="grid grid-cols-2 xl:grid-cols-4 gap-4">
       {tiles.map(tile => (
         <StaggerItem key={tile.label} className="min-w-0">
-          <StatTile className="h-full" label={tile.label} value={<Money value={tile.value} currency={tile.currency} />} accent={tile.accent} />
+          <StatTile className="h-full" label={tile.label} value={<Money value={tile.value} currency={tile.currency} locale={locale} />} accent={tile.accent} />
         </StaggerItem>
       ))}
     </Stagger>
