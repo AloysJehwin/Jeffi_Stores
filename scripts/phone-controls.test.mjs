@@ -49,9 +49,9 @@ test('a phone size of 44 that sm: gives back keeps it to md', () => {
   assert.equal(fix('p-1.5 min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0').text, 'p-1.5 min-w-[44px] min-h-[44px] md:min-w-0 md:min-h-0')
   assert.equal(fix('flex w-full items-center rounded-lg px-2.5 h-12 sm:h-10').text, 'flex w-full items-center rounded-lg px-2.5 h-12 md:h-10')
   assert.match(fix('ui-btn h-11 w-11 sm:h-auto sm:w-auto sm:px-3').why, /auto/)
-  assert.equal(fix('min-h-11 py-2 sm:h-11 sm:py-0'), null)
-  assert.equal(fix('hidden sm:flex min-h-11 sm:min-h-0'), null)
-  assert.equal(fix('ui-btn h-11 w-11 sm:h-auto sm:w-auto max-md:min-h-control'), null)
+  assert.equal(fix('min-h-11 py-2 sm:h-11 sm:py-0').action, null)
+  assert.equal(fix('hidden sm:flex min-h-11 sm:min-h-0').action, null)
+  assert.equal(fix('ui-btn h-11 w-11 sm:h-auto sm:w-auto max-md:min-h-control').action, null)
 })
 
 test('done, hidden on phones, or not a control size: nothing to do', () => {

@@ -1315,5 +1315,8 @@
     "fromPrice": "{price} ರಿಂದ",
     "busiestHour": "ಅತಿ ಹೆಚ್ಚು ಚಟುವಟಿಕೆಯ ಗಂಟೆ {from}:00 ರಿಂದ {to}:00, {max} {unit}",
     "savedViewExample": "ಉದಾ. ಪಾವತಿಯಾದವು, ರವಾನಿಸಬೇಕಾದವು"
+  },
+  "phone": {
+    "count": "<n>{count}</n> {noun}"
   }
 }
