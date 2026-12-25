@@ -6,7 +6,7 @@ import { amountFormat, chargesGst, columnDay, documentDay, tallyDate, withCountr
 import { docText, documentLocale, type DocText, type LocaleFields } from './doc-text'
 import { applyScriptFonts, drawableLocale, scriptFonts, scriptsIn } from './doc-fonts'
 import { invoicePoweredBy } from './powered-by'
-import { TAX_ROW_H, drawTaxTable, taxTable } from './tax-table'
+import { TAX_ROW_H, drawTaxTable, lineRateLabels, taxTable } from './tax-table'
 import PDFDocument from 'pdfkit'
 import QRCode from 'qrcode'
 
@@ -581,11 +581,13 @@ export async function generateInvoicePDF(
     const bizDiscount = order.business_discount_amount || 0
     const itemsSubtotal = items.reduce((s, it) => s + it.total_price, 0)
     const goodsSubtotal = items.reduce((s, it) => s + (it.is_addon ? 0 : it.total_price), 0)
+    const rateLabels = lineRateLabels(tax, items.map(it => it.gst_rate), text.locale)
 
     for (let i = 0; i < items.length; i++) {
       const item = items[i]
       const isMeasured = item.buy_mode === 'weight' || item.buy_mode === 'length'
-      const unitLabel = item.buy_unit ? item.buy_unit.toUpperCase() : 'NOS'
+      // A line with no unit of its own (a paid service): India's NOS, elsewhere the word goods carry.
+      const unitLabel = item.buy_unit ? item.buy_unit.toUpperCase() : india ? 'NOS' : 'UNIT'
       const qtyLabel = isMeasured
         ? `${Number(item.quantity).toFixed(3)} ${unitLabel}`
         : `${parseFloat(String(item.quantity))} ${unitLabel}`
@@ -616,9 +618,10 @@ export async function generateInvoicePDF(
       // no separate taxable split), so use the net selling total.
       const lineAmount = plain ? netSellingTotal : item.taxable_amount
 
+      const rateLabel = rateLabels[i]
       const rowData = [
         String(i + 1),
-        item.is_digital ? t('tally.digital', { name: item.product_name }) : item.product_name,
+        `${item.is_digital ? t('tally.digital', { name: item.product_name }) : item.product_name}${rateLabel ? ` (${rateLabel})` : ''}`,
         ...(gst ? [item.hsn_code || '', `${item.gst_rate} %`] : []),
         qtyLabel,
         fmt(rateInclTax),
@@ -629,7 +632,7 @@ export async function generateInvoicePDF(
 
       const descColW = itemCols[1].w - 4
       doc.font(FB).fontSize(7)
-      const descH = doc.heightOfString(item.product_name, { width: descColW })
+      const descH = doc.heightOfString(rateLabel ? rowData[1] : item.product_name, { width: descColW })
       const thisRowH = Math.max(rowH, descH + 4)
 
       const isLastItem = i === items.length - 1

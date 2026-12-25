@@ -597,6 +597,30 @@ describe('invoice-pdf', () => {
       expect(has(printed(), /VAT 19%|Net amount|DE123456789/)).toBe(false)
     })
 
+    it('names the rate behind each line when an order abroad holds more than one; a paid service reads UNIT there and NOS in India', async () => {
+      const VATS = [{ name: 'VAT', rate: 19, taxable: 210.08, amount: 39.92 }, { name: 'VAT', rate: 7, taxable: 186.92, amount: 13.08 }]
+      const line = (product_name: string, gst_rate: number, total_price: number) =>
+        ({ ...mockItems[0], product_name, gst_rate, quantity: 1, unit_price: total_price, total_price, taxable_amount: total_price, cgst_amount: 0, sgst_amount: 0, buy_unit: 'unit' })
+      const service = { ...line('Assembly - Laptop Stand', 19, 50), buy_unit: null, is_addon: true }
+      const order = { ...mockOrder, tax_amount: 0, taxable_amount: 450, cgst_amount: 0, sgst_amount: 0, currency: 'EUR', subtotal: 450, total_amount: 450, tax_lines: VATS, prices_include_tax: true }
+      await generateInvoicePDF(order, [line('Laptop Stand', 7, 200), line('Wireless Mouse', 19, 200), service], { ...mockBusiness, region: DE }, mockBuyer)
+      const mixed = printed()
+      expect(mixed).toEqual(expect.arrayContaining(['Laptop Stand (VAT 7%)', 'Wireless Mouse (VAT 19%)', 'Assembly - Laptop Stand (VAT 19%)', '1 UNIT']))
+      expect(mixed).not.toContain('1 NOS')
+      vi.mocked(PDFDocument).mockClear()
+      // One rate: the lines read as before.
+      await generateInvoicePDF({ ...order, tax_lines: [VATS[0]] }, [line('Wireless Mouse', 19, 200), service], { ...mockBusiness, region: DE }, mockBuyer)
+      const single = printed()
+      expect(single).toEqual(expect.arrayContaining(['Wireless Mouse', 'Assembly - Laptop Stand', '1 UNIT']))
+      expect(has(single, /\(VAT/)).toBe(false)
+      vi.mocked(PDFDocument).mockClear()
+      // India: NOS for the service, and no rate behind a line, its GST column holds it.
+      await generateInvoicePDF(mockOrder, [mockItems[0], { ...service, gst_rate: 18, hsn_code: '9987' }], mockBusiness, mockBuyer)
+      const india = printed()
+      expect(india).toContain('1 NOS')
+      expect(has(india, /\((VAT|GST)/)).toBe(false)
+    })
+
     it('keeps GST on an Indian invoice to a buyer abroad, whose address ends with their country', async () => {
       const dubai: InvoiceBuyerAddress = { ...mockBuyer, city: 'Dubai', state: '', postal_code: '', country_code: 'AE' }
       await generateInvoicePDF(mockOrder, mockItems, mockBusiness, dubai)
