@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { orderAddressJoinSql } from '@jeffi/gst'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { queryOne, query } from '@/lib/shared/db'
@@ -29,7 +30,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         sa.city, sa.state, sa.postal_code, sa.phone AS consignee_phone,
         u.email AS user_email
       FROM orders o
-      LEFT JOIN addresses sa ON sa.id = o.shipping_address_id
+      ${orderAddressJoinSql('sa', 'o')}
       LEFT JOIN users u ON u.id = o.user_id
       WHERE o.id = $1
     `,

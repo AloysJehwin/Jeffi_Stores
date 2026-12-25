@@ -1,3 +1,4 @@
+import { orderAddressJoinSql } from '@jeffi/gst'
 import { queryMany } from '@/lib/shared/db'
 import type { HoldReason } from './types'
 
@@ -24,7 +25,7 @@ export async function holdList(warehouseId?: string | null): Promise<HoldRow[]> 
             COALESCE((SELECT MAX(pe.created_at) FROM pack_events pe WHERE pe.session_id = ps.id AND pe.kind = 'hold' AND pe.undone_at IS NULL), ps.updated_at) AS held_at
        FROM pack_sessions ps
        JOIN orders o ON o.id = ps.order_id
-       LEFT JOIN addresses sa ON sa.id = o.shipping_address_id
+       ${orderAddressJoinSql('sa', 'o')}
        LEFT JOIN warehouses w ON w.id = ps.warehouse_id
       WHERE ps.status = 'on_hold' AND ($1::uuid IS NULL OR ps.warehouse_id = $1)
       ORDER BY held_at ASC LIMIT 200`,

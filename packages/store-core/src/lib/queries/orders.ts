@@ -1,4 +1,5 @@
 import { buildWhere, normalizeQuery, type FilterCtx, type FilterQuery } from '@jeffi/list-filters'
+import { orderAddressSql } from '@jeffi/gst'
 import { queryOne, queryMany, queryCount, entityOrderBy } from './shared'
 import { ORDERS_ENTITY } from '@/lib/filters/entities/orders'
 import { FULFILLED_SQL } from '@/lib/orders/fulfilled-status'
@@ -182,14 +183,8 @@ export async function getOrder(id: string) {
         WHERE oi.order_id = o.id),
         '[]'::json
       ) AS order_items,
-      COALESCE(
-        (SELECT row_to_json(sa) FROM addresses sa WHERE sa.id = o.shipping_address_id),
-        o.shipping_address_snapshot::json
-      ) AS shipping_address,
-      COALESCE(
-        (SELECT row_to_json(ba) FROM addresses ba WHERE ba.id = o.billing_address_id),
-        o.billing_address_snapshot::json
-      ) AS billing_address,
+      ${orderAddressSql('o')} AS shipping_address,
+      ${orderAddressSql('o', 'billing')} AS billing_address,
       COALESCE(
         (SELECT json_agg(pay) FROM payments pay WHERE pay.order_id = o.id),
         '[]'::json

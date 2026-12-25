@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { orderAddressSql } from '@jeffi/gst'
 import { queryMany, queryCount, queryOne } from '@/lib/shared/db'
 import { authenticateAnyUser as authenticateUser } from '@/lib/auth/jwt'
 import { getTranslations } from 'next-intl/server'
@@ -60,13 +61,7 @@ export async function GET(request: NextRequest) {
             THEN to_char(o.estimated_delivery_date, 'YYYY-MM-DD')
             ELSE NULL
           END AS estimated_delivery_date,
-          COALESCE(
-            o.shipping_address_snapshot,
-            (SELECT to_jsonb(a) FROM (
-              SELECT address_line1, address_line2, city, state, postal_code, country, country_code
-              FROM addresses WHERE id = o.shipping_address_id
-            ) a)
-          ) AS addresses,
+          ${orderAddressSql('o')} AS addresses,
           COALESCE(
             (SELECT json_agg(
               json_build_object(

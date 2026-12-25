@@ -44,14 +44,15 @@ function conversionText(item: PackingSlipItem, t: DocText['t']): string | null {
   return c ? t('packingSlip.toPack', { perUnit: c.perUnit, total: c.total }) : null
 }
 
+/** A marketplace order's holds the town at most. */
 export interface PackingSlipAddress {
-  full_name: string
-  address_line1: string
+  full_name?: string | null
+  address_line1?: string | null
   address_line2?: string | null
   landmark?: string | null
-  city: string
-  state: string
-  postal_code: string
+  city?: string | null
+  state?: string | null
+  postal_code?: string | null
   phone?: string | null
   country?: string | null
   country_code?: string | null
@@ -248,18 +249,23 @@ async function renderPage(doc: any, order: PackingSlipOrder, store: StoreSetting
   const HDR_ROW_H = 20
 
   // ── SHIP TO section (full width) ────────────────────────────────────────────
-  const addr = order.shipping_address
+  const kept = order.shipping_address
+  const addr = kept && [kept.address_line1, kept.city, kept.state, kept.postal_code].some(Boolean) ? kept : null
   // City, state and PIN for an Indian address (and India, from a store abroad); abroad the country's own locality line, then the country.
   const where = addr ? addressCountryCode(addr, region.country) : region.country
   const placeLines = !addr
     ? []
     : where === INDIA_REGION.country
-      ? [`${addr.city}, ${addr.state}`, t('packingSlip.pin', { code: addr.postal_code }), ...(where === region.country ? [] : [countryLine({ ...addr, country_code: where })])]
+      ? [
+          [addr.city, addr.state].filter(Boolean).join(', '),
+          addr.postal_code ? t('packingSlip.pin', { code: addr.postal_code }) : '',
+          where === region.country ? '' : countryLine({ ...addr, country_code: where }),
+        ].filter(Boolean)
       : [localityLine({ ...addr, country_code: where }), countryLine({ ...addr, country_code: where })]
   let addrContentH = 0
   if (addr) {
     addrContentH += 14 // name
-    addrContentH += 12 // line1
+    if (addr.address_line1) addrContentH += 12
     if (addr.address_line2) addrContentH += 12
     if (addr.landmark) addrContentH += 12
     addrContentH += 12 * placeLines.length // city and state, PIN (or the locality line), the country
@@ -278,13 +284,14 @@ async function renderPage(doc: any, order: PackingSlipOrder, store: StoreSetting
   let addrY = y + HDR_ROW_H + INNER_PAD
   if (addr) {
     doc.font('Helvetica-Bold').fontSize(9.5).fillColor(TEXT_DARK)
-    doc.text(addr.full_name, ML + 8, addrY, { width: CW - 16, lineBreak: false })
+    doc.text(addr.full_name || order.customer_name, ML + 8, addrY, { width: CW - 16, lineBreak: false })
     addrY += 14
 
     doc.font('Helvetica').fontSize(8.5).fillColor('#333333')
-    doc.text(addr.address_line1, ML + 8, addrY, { width: CW - 16, lineBreak: false })
-    addrY += 12
-
+    if (addr.address_line1) {
+      doc.text(addr.address_line1, ML + 8, addrY, { width: CW - 16, lineBreak: false })
+      addrY += 12
+    }
     if (addr.address_line2) {
       doc.text(addr.address_line2, ML + 8, addrY, { width: CW - 16, lineBreak: false })
       addrY += 12

@@ -57,8 +57,8 @@ const addr = {
 
 describe('snapshotAddress / ADDRESS_SNAPSHOT_COLUMNS', () => {
   it('picks exactly the snapshot fields, nulls missing', () => {
-    const s = snapshotAddress({ ...addr, extra: 'ignored' })
-    expect(s).toEqual(addr)
+    const s = snapshotAddress({ ...addr, country_code: 'IN', extra: 'ignored' })
+    expect(s).toEqual({ ...addr, country_code: 'IN' })
     expect(snapshotAddress({}).full_name).toBeNull()
     expect(ADDRESS_SNAPSHOT_COLUMNS).toContain('postal_code')
   })
@@ -72,6 +72,9 @@ describe('sameAddress', () => {
   it('case/space-insensitive compare of all fields', () => {
     expect(sameAddress(addr, { ...addr, city: '  CHENNAI ' })).toBe(true)
     expect(sameAddress(addr, { ...addr, city: 'Mumbai' })).toBe(false)
+  })
+  it('the same address saved without its country code is still the same', () => {
+    expect(sameAddress({ ...addr, country_code: 'IN' }, addr)).toBe(true)
   })
 })
 
@@ -152,6 +155,15 @@ describe('applyAddressChange', () => {
     expect(mockClient.query.mock.calls.some(c => /UPDATE invoices SET pdf_url = NULL/.test(c[0]))).toBe(true)
     expect(mockClient.query.mock.calls.some(c => /SET status = 'approved'/.test(c[0]))).toBe(true)
   })
+  it('writes the new address into the link and the copy in one statement', async () => {
+    const live = { ...addr, address_line1: 'New street', country_code: 'IN' }
+    script({ live, req: { ...req, new_address_snapshot: live } })
+    await applyAddressChange({ requestId: 'r1', orderId: 'o1', adminId: 'adm' })
+    const [sql, params] = mockClient.query.mock.calls.find(c => /UPDATE orders SET\s+shipping_address_id/.test(c[0]))!
+    expect(sql).toMatch(/shipping_address_id = \$1,\s+shipping_address_snapshot = \$2/)
+    expect(params[0]).toBe('a2')
+    expect(JSON.parse(params[1])).toEqual(live)
+  })
   it('re-splits tax when the IGST status flips', async () => {
     // New delivery state Delhi (code 07) vs seller 33 → interstate → igst true, flips from false
     script({ live: { ...addr, state: 'Delhi', postal_code: '110001' }, req: { ...req, new_address_snapshot: { ...addr, state: 'Delhi', postal_code: '110001' } } })
@@ -216,6 +228,18 @@ describe('applyAddressChange in a store abroad', () => {
     store.region = { ...GERMANY, country: 'US', pricesIncludeTax: false }
     await applyAddressChange({ requestId: 'r1', orderId: 'o1', adminId: 'adm' })
     expect(taxOrder).not.toHaveBeenCalled()
+  })
+  it("keeps the new country's code on the order, also for a request saved without it", async () => {
+    mockClient.query.mockImplementation(async (sql: string) => {
+      if (/FROM address_change_requests WHERE id = \$1 AND order_id/.test(sql)) return { rows: [req] }
+      if (/FROM orders WHERE id = \$1 FOR UPDATE/.test(sql)) return { rows: [order] }
+      if (/FROM addresses WHERE id/.test(sql)) return { rows: [{ ...zurich, country_code: 'CH' }] }
+      return { rows: [] }
+    })
+    vi.mocked(eddSettingsFromValues).mockReturnValueOnce({ restDays: 10 } as any)
+    expect(await applyAddressChange({ requestId: 'r1', orderId: 'o1', adminId: 'adm' })).toMatchObject({ applied: true })
+    const copy = mockClient.query.mock.calls.find(c => /UPDATE orders SET\s+shipping_address_id/.test(c[0]))![1][1]
+    expect(JSON.parse(copy)).toMatchObject({ city: 'Zürich', country_code: 'CH' })
   })
   it('counts the rest-of-country days for an address no zone takes', async () => {
     script({ ...zurich, city: 'New York', state: 'NY', postal_code: '10001', country: 'United States' })

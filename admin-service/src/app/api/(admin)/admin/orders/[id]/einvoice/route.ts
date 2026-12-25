@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { orderAddressJoinSql } from '@jeffi/gst'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { queryOne, queryMany } from '@/lib/shared/db'
@@ -38,7 +39,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         a.full_name, a.address_line1, a.city, a.state, a.postal_code,
         i.invoice_number
       FROM orders o
-      LEFT JOIN addresses a ON a.id = COALESCE(o.shipping_address_id, o.billing_address_id)
+      ${orderAddressJoinSql('a', 'o')}
       LEFT JOIN invoices i ON i.order_id = o.id
       WHERE o.id = $1
     `,

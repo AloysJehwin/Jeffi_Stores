@@ -1,4 +1,5 @@
 import 'server-only'
+import { orderAddressSql } from '@jeffi/gst'
 import { query, queryOne } from '@/lib/shared/db'
 import { getStoreRegion } from '@/lib/region/store-region-server'
 import { billingTenantId } from '@/lib/tenancy/tenant-context'
@@ -19,7 +20,7 @@ export interface AutoTracking {
   reason: string | null
 }
 
-type OrderRow = { id: string; awb_number: string | null; courier_name: string | null; shipping_provider: string | null; shipping_address_snapshot: unknown }
+type OrderRow = { id: string; awb_number: string | null; courier_name: string | null; shipping_provider: string | null; shipping_address: unknown }
 type TrackerRow = { tracking_number: string; state: AutoTrackingState; reason: string | null }
 
 const save = (orderId: string, number: string, state: AutoTrackingState, reason: string | null, trackerId: string | null = null) =>
@@ -39,7 +40,7 @@ export async function registerShip24Tracker(orderId: string): Promise<AutoTracki
   const region = await getStoreRegion()
   if (region.isIndia) return null
   const order = await queryOne<OrderRow>(
-    `SELECT id, awb_number, courier_name, shipping_provider, shipping_address_snapshot FROM orders WHERE id = $1`,
+    `SELECT o.id, o.awb_number, o.courier_name, o.shipping_provider, ${orderAddressSql('o')} AS shipping_address FROM orders o WHERE o.id = $1`,
     [orderId]
   )
   if (!order?.awb_number || order.shipping_provider !== MANUAL_PROVIDER_ID) return null
@@ -53,7 +54,7 @@ export async function registerShip24Tracker(orderId: string): Promise<AutoTracki
   const r = await createShip24Tracker(account.apiKey, {
     trackingNumber: order.awb_number,
     carrier: order.courier_name,
-    destinationCountry: addressCountryCode(order.shipping_address_snapshot, region.country),
+    destinationCountry: addressCountryCode(order.shipping_address, region.country),
     orderRef: order.id,
   })
   if (r.ok) {

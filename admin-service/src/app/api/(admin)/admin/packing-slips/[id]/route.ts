@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { orderAddressSql } from '@jeffi/gst'
 import { queryOne } from '@/lib/shared/db'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
@@ -14,7 +15,7 @@ async function fetchOrder(id: string): Promise<PackingSlipOrder | null> {
             o.taxable_amount, o.cgst_amount, o.sgst_amount, o.igst_amount, o.is_igst,
             (SELECT COUNT(*) FROM order_items d WHERE d.order_id = o.id AND d.is_digital)::int AS digital_item_count,
             ${localeColumns('users.id = o.user_id')},
-            row_to_json(a) AS shipping_address,
+            ${orderAddressSql('o')} AS shipping_address,
             json_agg(json_build_object(
               'product_name', COALESCE(oi.product_name, p.name, 'Product'),
               'variant_name', oi.variant_name,
@@ -36,12 +37,11 @@ async function fetchOrder(id: string): Promise<PackingSlipOrder | null> {
               'image_url', pi.thumbnail_url
             ) ORDER BY oi.created_at) AS items
      FROM orders o
-     LEFT JOIN addresses a ON a.id = o.shipping_address_id
      LEFT JOIN order_items oi ON oi.order_id = o.id AND oi.is_digital IS NOT TRUE
      LEFT JOIN products p ON p.id = oi.product_id
      LEFT JOIN product_images pi ON pi.product_id = p.id AND pi.is_primary = true
      WHERE o.id = $1
-     GROUP BY o.id, a.id`,
+     GROUP BY o.id`,
     [id]
   )
   return row || null
