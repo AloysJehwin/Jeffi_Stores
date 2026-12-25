@@ -19,6 +19,8 @@ export interface WidgetEditorProps {
   title: string
   kind: 'kpis' | 'blocks'
   widgets: WidgetConfig[]
+  /** Id of the widget whose form opens first. */
+  start?: string
   /** The page's own widgets, to add back after removing them. */
   builtins?: BuiltinInfo[]
   pageRange?: 'page' | 'dashboard'
@@ -33,13 +35,16 @@ export interface WidgetEditorProps {
 
 const complete = (w: WidgetConfig) => !!w.builtin || !!w.series?.length
 
-export function WidgetEditor({ open, onClose, title, kind, widgets, builtins = [], pageRange = 'page', onSave, onReset, onPublish, onUnpublish }: WidgetEditorProps) {
+export function WidgetEditor({ open, onClose, title, kind, widgets, start, builtins = [], pageRange = 'page', onSave, onReset, onPublish, onUnpublish }: WidgetEditorProps) {
   const text = useWidgetText()
   const { t } = text
   const { catalog } = useCatalog()
   const confirm = useConfirm()
   const [draft, setDraft] = useState<WidgetConfig[]>(widgets)
-  const [editing, setEditing] = useState<number | null>(null)
+  const [editing, setEditing] = useState<number | null>(() => {
+    const i = widgets.findIndex((w) => w.id === start)
+    return i < 0 ? null : i
+  })
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
