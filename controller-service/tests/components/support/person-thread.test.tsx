@@ -67,13 +67,25 @@ describe('PersonThread', () => {
     show()
     expect(await screen.findByText('My store is slow')).toBeTruthy()
     expect(screen.getByText('Checking the logs')).toBeTruthy()
-    expect(screen.getAllByRole('img', { name: 'Help chat' })).toHaveLength(2)
+    // The note went nowhere: no channel on it.
+    expect(screen.getAllByRole('img', { name: 'Help chat' })).toHaveLength(1)
     expect(callsTo(/\/people\/c1\/messages\?limit=50$/)).toHaveLength(1)
     expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ id: 'c1', unread: 2 }))
     await waitFor(() => expect(bodies(/\/people\/c1$/, 'PATCH')).toEqual([{ read: true }]))
     expect(screen.getByRole('button', { name: 'Show store info' })).toBeTruthy()
     // One channel: no switch.
     expect(screen.queryByRole('group', { name: 'Filter by channel' })).toBeNull()
+  })
+
+  it('shows a message sent from elsewhere on the page at once', async () => {
+    const at = (sent: number) => <PersonThread id="c1" sent={sent} me="u1" meName="Test Agent" onChange={onChange} onClose={onClose} />
+    const { rerender } = render(at(0))
+    await screen.findByText('My store is slow')
+    timeline.all.push(fromOwner(ownerMsg({ id: 'm9', sender: 'admin', channel: 'email', body: 'Your zone is live', authorId: 'u1', status: 'sent' })))
+    rerender(at(0))
+    expect(callsTo(/\/people\/c1\/messages\?/)).toHaveLength(1)
+    rerender(at(1))
+    expect(await screen.findByText('Your zone is live')).toBeTruthy()
   })
 
   it('retries a failed reply and says why a retry failed', async () => {

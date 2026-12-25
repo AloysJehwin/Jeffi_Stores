@@ -64,6 +64,7 @@ export default function SupportInbox({ me, meName, initialId, onOpenCanned }: { 
   const [openPerson, setOpenPerson] = useState<PersonDetail | null>(null)
   const [infoOpen, setInfoOpen] = useState(false)
   const [starting, setStarting] = useState(false)
+  const [sent, setSent] = useState(0)
   const [number, setNumber] = useState<TeamWaNumberStatus | null>(null)
   const extra = useRef(false)
 
@@ -313,7 +314,7 @@ export default function SupportInbox({ me, meName, initialId, onOpenCanned }: { 
         open={!!selected}
         infoOpen={infoOpen}
         list={list}
-        thread={selected && <PersonThread key={selected} id={selected} me={me} meName={meName} onChange={onChange} onClose={onClose} infoOpen={infoOpen} onToggleInfo={() => setInfoOpen(v => !v)} />}
+        thread={selected && <PersonThread key={selected} id={selected} sent={sent} me={me} meName={meName} onChange={onChange} onClose={onClose} infoOpen={infoOpen} onToggleInfo={() => setInfoOpen(v => !v)} />}
         empty={<ChatEmptyState icon={<MessagesSquare className="h-8 w-8" aria-hidden />} title={t('support.title')} body={t('support.inbox.emptyBody')} />}
         info={selected && <PersonInfoPane key={selected} person={openPerson} onClose={() => setInfoOpen(false)} />}
       />
@@ -323,6 +324,7 @@ export default function SupportInbox({ me, meName, initialId, onOpenCanned }: { 
           onClose={() => setStarting(false)}
           onStarted={id => {
             open(id)
+            setSent(n => n + 1)
             void loadFirst(true)
           }}
         />

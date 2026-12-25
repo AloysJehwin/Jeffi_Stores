@@ -58,9 +58,11 @@ function Mark({ t, m }: { t: Translate; m: PersonMessage }) {
 const theirs = (m: PersonMessage) => (m.owner ? m.owner.sender === 'owner' : m.team?.direction === 'in')
 
 /** One person in Support: every conversation of theirs as one timeline, a switch per channel, status, assignment,
- *  take over, and the reply box. `id` is any conversation of theirs. */
+ *  take over, and the reply box. `id` is any conversation of theirs; a new `sent` says a message went out to them from
+ *  elsewhere on the page. */
 export default function PersonThread({
   id,
+  sent = 0,
   me,
   meName,
   onChange,
@@ -69,6 +71,7 @@ export default function PersonThread({
   onToggleInfo,
 }: {
   id: string
+  sent?: number
   me: string | null
   meName: string | null
   onChange: (p: PersonDetail) => void
@@ -139,6 +142,13 @@ export default function PersonThread({
     setHasMore(false)
     void load()
   }, [load, view])
+
+  const seen = useRef(sent)
+  useEffect(() => {
+    if (seen.current === sent) return
+    seen.current = sent
+    void load()
+  }, [sent, load])
 
   useLiveRefresh(() => void load())
   useEffect(() => {
@@ -401,7 +411,8 @@ export default function PersonThread({
           {ready && messages.length === 0 && <p className="py-8 text-center text-xs text-foreground-muted">{t('support.conversation.empty')}</p>}
           {ready &&
             messages.map(m => {
-              const mark = view === 'all' ? <Mark t={t} m={m} /> : undefined
+              // A note went nowhere, so it names no channel.
+              const mark = view === 'all' && (m.owner ?? m.team)?.kind !== 'note' ? <Mark t={t} m={m} /> : undefined
               if (m.owner) return <OwnerMessageRow key={m.id} m={m.owner} me={me} mark={mark} retryError={retryError[m.id] || undefined} onRetry={retry} />
               return m.team ? <TeamWaMessageRow key={m.id} m={m.team} me={me} mark={mark} /> : null
             })}
