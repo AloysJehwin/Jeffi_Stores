@@ -17,7 +17,8 @@ vi.mock('@/components/admin/AIEnrichButton', () => ({ default: ({ children }: an
 vi.mock('@/components/ui/CopySku', () => ({ default: () => null }))
 vi.mock('@/components/admin/AutosaveStatusPill', () => ({ default: () => <span>autosave-pill</span> }))
 const trigger = vi.fn()
-vi.mock('@/hooks/useAutosaveDraft', async orig => ({ ...(await orig<any>()), useAutosaveDraft: () => ({ trigger, flush: vi.fn(), status: 'idle' }) }))
+const cancel = vi.fn()
+vi.mock('@/hooks/useAutosaveDraft', async orig => ({ ...(await orig<any>()), useAutosaveDraft: () => ({ trigger, cancel, flush: vi.fn(), status: 'idle' }) }))
 vi.mock('@/lib/client/draft-lock-client', () => ({ assertDraftResponse: vi.fn(async () => {}), lockHeaders: () => ({}) }))
 vi.mock('@admin/app/(admin)/admin/business/rfqs/[id]/view/loading', () => ({ default: () => <div>rfq-loading</div> }))
 
@@ -48,6 +49,7 @@ describe('RFQDetailClient', () => {
     state = { rfq: rfq(), items: [item()], messages: [], draft: null }
     showToast.mockReset()
     trigger.mockReset()
+    cancel.mockReset().mockResolvedValue(undefined)
     fetchMock.mockReset()
     fetchMock.mockImplementation(async (url: string, init?: any) => {
       const m = init?.method || 'GET'
@@ -235,6 +237,20 @@ describe('RFQDetailClient', () => {
     fireEvent.change(box, { target: { value: 'Hi' } })
     fireEvent.click(screen.getByRole('button', { name: 'Send Reply' }))
     await waitFor(() => expect(showToast).toHaveBeenCalledWith('Locked thread', 'error'))
+    // The typed text is worth a draft again.
+    expect(trigger).toHaveBeenLastCalledWith({ message: 'Hi', counter_prices: {}, show_counter: false })
+  })
+
+  it('calls the waiting draft off before it sends, so the sent reply is not kept as one', async () => {
+    state.rfq = rfq({ status: 'negotiating' })
+    cancel.mockImplementation(async () => {
+      expect(fetchMock.mock.calls.some(c => c[1]?.method === 'POST')).toBe(false)
+    })
+    draw()
+    fireEvent.change(await screen.findByPlaceholderText(/Type a reply/), { target: { value: 'Hi' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Send Reply' }))
+    await waitFor(() => expect(showToast).toHaveBeenCalledWith('Reply sent', 'success'))
+    expect(cancel).toHaveBeenCalledTimes(1)
   })
 
   it('hides action buttons and the composer without write access', async () => {

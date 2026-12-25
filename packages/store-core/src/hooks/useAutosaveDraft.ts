@@ -110,6 +110,17 @@ export function useAutosaveDraft<T>({
     }
   }, [stopLocked])
 
+  // The record itself was sent or thrown away: forget the edit that waits, and resolve once a save on the wire is
+  // through, so that no draft is written after it.
+  const cancel = useCallback(async () => {
+    if (timerRef.current) clearTimeout(timerRef.current)
+    if (savedTimerRef.current) clearTimeout(savedTimerRef.current)
+    pendingRef.current = null
+    await inflightRef.current?.catch(() => {})
+    if (savedTimerRef.current) clearTimeout(savedTimerRef.current)
+    if (!lockedRef.current) setStatus('idle')
+  }, [])
+
   useEffect(
     () =>
       registerDraftFlush(async () => {
@@ -137,7 +148,7 @@ export function useAutosaveDraft<T>({
     }
   }, [])
 
-  return { status, trigger, flush, resume }
+  return { status, trigger, flush, cancel, resume }
 }
 
 /** Pill text — centralises the copy so every editor says the same thing. */

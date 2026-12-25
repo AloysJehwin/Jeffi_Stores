@@ -208,6 +208,7 @@ export default function RFQDetailClient({ id }: { id: string }) {
     setReplyText('')
     setCounterInputs({})
     setShowCounterForm(false)
+    await replyDraft.cancel()
     setHasReplyDraft(false)
     await fetch(`/api/admin/business/rfqs/${id}/reply-draft`, { method: 'DELETE', credentials: 'include' }).catch(() => {})
   }
@@ -332,6 +333,7 @@ export default function RFQDetailClient({ id }: { id: string }) {
   const handleSendReply = async () => {
     if (!replyText.trim()) return
     setSendingReply(true)
+    await replyDraft.cancel()
 
     const counter_items = showCounterForm
       ? items
@@ -362,6 +364,7 @@ export default function RFQDetailClient({ id }: { id: string }) {
       showToast(t('business.rfqs.detail.replySent'))
     } else {
       showToast(data.error || t('business.rfqs.detail.replyFailed'), 'error')
+      replyDraft.trigger({ message: replyText, counter_prices: counterInputs, show_counter: showCounterForm })
     }
     setSendingReply(false)
   }
