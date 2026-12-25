@@ -17,7 +17,7 @@ A file under `platform-only/` is a platform-only table: the flagship DB only, ne
 
 | Owner | Store tables | Control-plane tables |
 | --- | ---: | ---: |
-| admin-service | 234 | 0 |
+| admin-service | 235 | 0 |
 | business-service | 3 | 0 |
 | controller-service | 9 | 52 |
 | document-service | 27 | 0 |
@@ -258,6 +258,7 @@ A file under `platform-only/` is a platform-only table: the flagship DB only, ne
 | `support_message_parts` | `tables/support.sql` | WhatsApp inbox: one row per WhatsApp message of a reply |
 | `support_messages` | `tables/support.sql` | writes: admin 7, controller 2 |
 | `support_sessions` | `tables/support.sql` | writes: admin 6 |
+| `tax_rates` | `tables/tax.sql` | what a store outside India charges (Settings > Taxes) |
 | `template_variables` | `tables/marketing.sql` | writes: admin 3 |
 | `task_activity` | `tables/tasks.sql` | new (task tracker; `tasks` replaced `customer_tasks` and `team_tasks` on 2026-12-21) |
 | `task_attachments` | `tables/tasks.sql` | new (task tracker; `tasks` replaced `customer_tasks` and `team_tasks` on 2026-12-21) |

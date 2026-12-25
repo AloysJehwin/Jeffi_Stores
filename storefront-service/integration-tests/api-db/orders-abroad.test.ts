@@ -45,7 +45,8 @@ const SETTINGS: Record<string, string> = {
 }
 const GERMANY = { store_country: 'DE', store_currency: 'EUR', store_time_zone: 'Europe/Berlin' }
 const JAPAN = { store_country: 'JP', store_currency: 'JPY', store_time_zone: 'Asia/Tokyo' }
-const KEYS = Object.keys({ ...SETTINGS, ...GERMANY })
+const AMERICA = { store_country: 'US', store_currency: 'USD', store_time_zone: 'America/Los_Angeles' }
+const KEYS = [...Object.keys({ ...SETTINGS, ...GERMANY }), 'tax_regime']
 
 // As the checkout page sends a saved address.
 const BERLIN = {
@@ -53,6 +54,7 @@ const BERLIN = {
   postalCode: '10119', country: 'Germany', phone: '+493055512345',
 }
 const PARIS = { ...BERLIN, addressLine1: '12 rue de Rivoli', city: 'Paris', state: '', postalCode: '75001', country: 'France' }
+const LOS_ANGELES = { ...BERLIN, addressLine1: '700 S Flower St', city: 'Los Angeles', state: 'California', postalCode: '90017', country: 'United States', phone: '+12135550123' }
 const RIO = { ...BERLIN, addressLine1: 'Rua Aires 9', city: 'Rio de Janeiro', state: 'RJ', postalCode: '20040-020', country: 'Brazil' }
 
 describe.skipIf(!API_DB_ENABLED)('orders of stores outside India (real DB)', () => {
@@ -61,6 +63,7 @@ describe.skipIf(!API_DB_ENABLED)('orders of stores outside India (real DB)', () 
   const email = `abroad-${sfx}@jeffi.test`
   const productIds: string[] = []
   const zoneIds: string[] = []
+  const TAX_NAMES = [`VAT ${sfx}`, `Sales tax ${sfx}`]
   let sid = ''
   let before: { key: string; value: string | null }[] = []
   let db: typeof import('@/lib/shared/db')
@@ -169,6 +172,7 @@ describe.skipIf(!API_DB_ENABLED)('orders of stores outside India (real DB)', () 
     ]) await db.query(sql, [userId]).catch(() => {})
     await db.query(`DELETE FROM products WHERE id = ANY($1::uuid[])`, [productIds]).catch(() => {})
     await db.query(`DELETE FROM shipping_zones WHERE id = ANY($1::uuid[])`, [zoneIds]).catch(() => {})
+    await db.query(`DELETE FROM tax_rates WHERE name = ANY($1::text[])`, [TAX_NAMES]).catch(() => {})
     await db.query(`DELETE FROM site_settings WHERE key = ANY($1::text[])`, [KEYS])
     for (const { key, value } of before) await db.query(`INSERT INTO site_settings (key, value) VALUES ($1, $2)`, [key, value])
     const pools: Map<string, { end(): Promise<void> }> | undefined = (globalThis as any).__tenantPools
@@ -298,6 +302,60 @@ describe.skipIf(!API_DB_ENABLED)('orders of stores outside India (real DB)', () 
       expect(shopper).toContain(`¥${order.total.toLocaleString('en-US')}`)
       expect(shopper).not.toMatch(/₹|GST|355501234|Right of Withdrawal/)
       expect((await post(store, 'withdraw', { name: 'Lena Vogel', order: placed.body.order.orderNumber, email })).status).toBe(404)
+    }, 30_000)
+  })
+
+  describe('with a tax of their own', () => {
+    const addRate = (name: string, country: string, rate: number, more: { region?: [string, string]; taxClass?: string; onShipping?: boolean } = {}) =>
+      db.query(
+        `INSERT INTO tax_rates (name, country, region, region_name, tax_class, rate, on_shipping) VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+        [name, country, more.region?.[0] ?? null, more.region?.[1] ?? null, more.taxClass ?? 'standard', rate, more.onShipping ?? true]
+      )
+    const buy = async (store: TenantContext, shippingAddress: typeof BERLIN) => {
+      const placed = await post(store, 'cartOrder', { paymentMethod: 'manual_method', manualMethodId: PAYPAL.id, shippingAddress })
+      expect(placed.status, JSON.stringify(placed.body)).toBe(200)
+      const [order] = await rows(
+        `SELECT o.prices_include_tax, o.tax_lines, o.tax_amount::float8 AS tax, o.taxable_amount::float8 AS taxable, o.total_amount::float8 AS total,
+                (SELECT p.amount::float8 FROM payments p WHERE p.order_id = o.id) AS due,
+                (SELECT jsonb_agg(jsonb_build_array(i.gst_rate, i.taxable_amount, i.tax_amount) ORDER BY i.gst_rate DESC) FROM order_items i WHERE i.order_id = o.id) AS items
+           FROM orders o WHERE o.id = $1`,
+        [placed.body.order.id]
+      )
+      expect(Number(placed.body.order.total)).toBe(order.total)
+      return order
+    }
+
+    it('works German VAT out of the price, by the class of each product', async () => {
+      const store = await openStore({ ...GERMANY, tax_regime: 'simple' })
+      await db.query(`DELETE FROM cart_items WHERE user_id = $1`, [userId])
+      await addRate(TAX_NAMES[0], 'DE', 19)
+      await addRate(TAX_NAMES[0], 'DE', 7, { taxClass: 'reduced' })
+      await db.query(`UPDATE shipping_zones SET base_rate = 11.9, weight_bands = '[]' WHERE id = ANY($1::uuid[]) AND name = 'Germany'`, [zoneIds])
+      const book = await addProduct(10.7, 300)
+      await db.query(`UPDATE products SET tax_class = 'reduced' WHERE id = $1`, [book])
+      await putInCart(await addProduct(119, 500), 1)
+      await putInCart(book, 1)
+      expect(await buy(store, BERLIN)).toEqual({
+        prices_include_tax: true, total: 141.6, due: 141.6, tax: 21.5, taxable: 120.1,
+        tax_lines: [
+          { name: TAX_NAMES[0], rate: 19, taxable: 109.18, amount: 20.74 },
+          { name: TAX_NAMES[0], rate: 7, taxable: 10.92, amount: 0.76 },
+        ],
+        items: [[19, 100, 19], [7, 10, 0.7]],
+      })
+    }, 30_000)
+
+    it('adds the tax of the buyer’s state to an American price, and to what is due', async () => {
+      const store = await openStore({ ...AMERICA, tax_regime: 'simple' })
+      await db.query(`DELETE FROM cart_items WHERE user_id = $1`, [userId])
+      await addRate(TAX_NAMES[1], 'US', 7.25, { region: ['CA', 'California'], onShipping: false })
+      await addZone('America', ['US'], 9)
+      await putInCart(await addProduct(100, 500), 1)
+      expect(await buy(store, LOS_ANGELES)).toEqual({
+        prices_include_tax: false, total: 116.25, due: 116.25, tax: 7.25, taxable: 109,
+        tax_lines: [{ name: TAX_NAMES[1], rate: 7.25, taxable: 100, amount: 7.25 }],
+        items: [[7.25, 100, 7.25]],
+      })
     }, 30_000)
   })
 })

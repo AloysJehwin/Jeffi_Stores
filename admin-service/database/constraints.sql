@@ -1466,6 +1466,22 @@ ALTER TABLE ONLY public.shipping_zones
     ADD CONSTRAINT shipping_zones_weight_bands_check CHECK (jsonb_typeof(weight_bands) = 'array');
 
 
+--
+-- Name: tax_rates tax_rates_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.tax_rates
+    ADD CONSTRAINT tax_rates_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: tax_rates tax_rates_check; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.tax_rates
+    ADD CONSTRAINT tax_rates_check CHECK (tax_class IN ('standard', 'reduced') AND rate >= 0 AND rate < 100 AND country = upper(country));
+
+
 
 --
 -- Name: site_settings site_settings_key_key; Type: CONSTRAINT; Schema: public; Owner: -

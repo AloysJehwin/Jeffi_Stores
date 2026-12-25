@@ -2650,6 +2650,8 @@
   "packages/store-core/src/lib/tasks/types.ts": ["controller","admin"],
   "packages/store-core/src/lib/tasks/watchers.ts": ["controller","admin"],
   "packages/store-core/src/lib/tasks/worklogs.ts": ["admin"],
+  "packages/store-core/src/lib/tax/order-tax.ts": ["controller","storefront","admin","business","showcase"],
+  "packages/store-core/src/lib/tax/rates.ts": ["controller","storefront","admin","business","showcase"],
   "packages/store-core/src/lib/team-hub/api.ts": ["controller","admin"],
   "packages/store-core/src/lib/team-hub/browse.ts": ["admin"],
   "packages/store-core/src/lib/team-hub/channels.ts": ["controller","admin"],

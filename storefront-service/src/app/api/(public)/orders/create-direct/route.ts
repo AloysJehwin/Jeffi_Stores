@@ -27,6 +27,7 @@ import { insertOrderAddons, resolveLineAddons } from '@/lib/catalog/product-addo
 import { recordDeliverySpeed, sameDayForOrder } from '@/lib/shipping/same-day'
 import { getStoreRegion } from '@/lib/region/store-region-server'
 import { roundStoreLine, roundStoreMoney } from '@/lib/orders/store-money'
+import { taxOrder } from '@/lib/tax/order-tax'
 import { addressCountryCode, countryNameFor } from '@/lib/shared/address-formats'
 import { ShippingRefused, type ShippingRefusal } from '@/lib/shipping/zones'
 
@@ -508,6 +509,8 @@ async function post(request: NextRequest) {
         createdOrder.total_amount = String(roundStoreMoney(Number(createdOrder.total_amount) + added.amount, region.currency))
         createdOrder.addons_amount = String(added.amount)
       }
+      const taxed = await taxOrder(client, createdOrder.id)
+      if (taxed) Object.assign(createdOrder, taxed, { total_amount: String(taxed.total_amount) })
 
       if (couponId && appliedDiscount > 0) {
         await client.query(

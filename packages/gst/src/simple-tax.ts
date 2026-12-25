@@ -1,8 +1,6 @@
 // The tax of a store outside India that charges one (regime `simple`): one rule for the checkout, the order and its
-// papers. Pure, so client code can use it. Indian GST stays in lib/catalog/gst.ts, and a store whose regime is `none`
-// never comes here.
-import { currencyDigits, roundMoney } from '@jeffi/i18n'
-import { isEuMember } from '@/lib/legals/europe'
+// papers. Pure. Indian GST has its own functions (index.ts), and a store whose regime is `none` never comes here.
+import { countryInfo, currencyDigits, roundMoney } from '@jeffi/i18n'
 
 export const TAX_CLASSES = ['standard', 'reduced', 'zero', 'exempt'] as const
 export type TaxClass = (typeof TAX_CLASSES)[number]
@@ -14,6 +12,8 @@ export interface TaxRate {
   country: string
   /** A state's or province's code; null for the whole country. */
   region: string | null
+  /** Its name: an address may hold either. */
+  regionName?: string | null
   taxClass: 'standard' | 'reduced'
   /** Percent. */
   rate: number
@@ -36,7 +36,7 @@ export interface TaxInput {
   discount?: number
   shipping?: number
   rates: TaxRate[]
-  /** Where the order goes. */
+  /** Where the order goes: the country's code, and the state as the address has it (a code or a name). */
   to: { country: string; region?: string | null }
   /** The store's own country. */
   home: string
@@ -56,6 +56,8 @@ export interface OrderTax {
 }
 
 const code = (v: string | null | undefined) => (v ?? '').trim().toUpperCase()
+const fold = (v: string | null | undefined) => (v ?? '').normalize('NFD').replace(/\p{M}/gu, '').trim().toLowerCase()
+const inEu = (country: string) => countryInfo(country)?.eu === true
 
 /**
  * The rates for a class at a place. A region's rate stands in for the country's unless it comes on top. A class without
@@ -65,12 +67,12 @@ const code = (v: string | null | undefined) => (v ?? '').trim().toUpperCase()
 export function ratesFor(rates: TaxRate[], to: TaxInput['to'], home: string, taxClass: 'standard' | 'reduced'): TaxRate[] {
   const all = (country: string) => rates.filter(r => code(r.country) === country)
   let country = code(to.country)
-  if (!all(country).length && country !== code(home) && isEuMember(country) && isEuMember(code(home))) country = code(home)
+  if (!all(country).length && country !== code(home) && inEu(country) && inEu(code(home))) country = code(home)
+  const own = (list: TaxRate[]) => (list.some(r => r.taxClass === taxClass) ? list.filter(r => r.taxClass === taxClass) : list.filter(r => r.taxClass === 'standard'))
   const here = all(country)
-  const pick = (cls: string, region: string) => here.filter(r => r.taxClass === cls && code(r.region) === region)
-  const own = (region: string) => (pick(taxClass, region).length ? pick(taxClass, region) : pick('standard', region))
-  const regional = code(to.region) && country === code(to.country) ? own(code(to.region)) : []
-  return regional.some(r => !r.onTop) ? regional : [...own(''), ...regional]
+  const state = country === code(to.country) ? fold(to.region) : ''
+  const regional = state ? own(here.filter(r => r.region && (fold(r.region) === state || fold(r.regionName) === state))) : []
+  return regional.some(r => !r.onTop) ? regional : [...own(here.filter(r => !r.region)), ...regional]
 }
 
 /** Splits an amount in proportion, to the minor unit, so that the shares add up to it. */
@@ -141,3 +143,18 @@ export function workOutTax({ parts, discount = 0, shipping = 0, rates, to, home,
 
 /** A percentage without floating point dust: 5 + 9.975 = 14.975. */
 const percent = (n: number) => Math.round(n * 1e4) / 1e4
+
+export const TAX_RATES_SQL = `SELECT id::text AS id, name, country, region, region_name, tax_class, rate, on_top, on_shipping
+  FROM tax_rates ORDER BY sort_order, created_at, id`
+
+export const taxRateFromRow = (r: Record<string, unknown>): TaxRate & { id: string } => ({
+  id: String(r.id),
+  name: String(r.name),
+  country: String(r.country),
+  region: r.region ? String(r.region) : null,
+  regionName: r.region_name ? String(r.region_name) : null,
+  taxClass: r.tax_class === 'reduced' ? 'reduced' : 'standard',
+  rate: Number(r.rate),
+  onTop: r.on_top === true,
+  onShipping: r.on_shipping !== false,
+})

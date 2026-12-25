@@ -111,7 +111,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     const settlePayment = parsed.data.settlePayment !== false
 
     const order = await queryOne<any>(
-      `SELECT o.id, o.order_number, o.status, o.payment_status, o.payment_mode, o.awb_number, o.user_id, o.currency,
+      `SELECT o.id, o.order_number, o.status, o.payment_status, o.payment_mode, o.awb_number, o.user_id, o.currency, o.prices_include_tax,
               o.customer_email, o.customer_name,
               u.email AS user_email, u.first_name, u.last_name
        FROM orders o LEFT JOIN users u ON u.id = o.user_id WHERE o.id = $1`,
@@ -135,7 +135,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       return NextResponse.json({ error: 'A variant change request is already pending on this order.' }, { status: 409 })
 
     const item = await queryOne<any>(
-      `SELECT id, product_id, variant_id, sub_variant_id, quantity, unit_price, variant_name, buy_mode, buy_unit
+      `SELECT id, product_id, variant_id, sub_variant_id, quantity, unit_price, variant_name, buy_mode, buy_unit, gst_rate
          FROM order_items WHERE id = $1 AND order_id = $2`,
       [orderItemId, orderId]
     )
@@ -154,6 +154,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       newV,
       gstEnabled,
       currency: order.currency,
+      taxOnTop: order.prices_include_tax === false ? Number(item.gst_rate) : null,
     })
     // Admin chose not to settle: the swap is quoted at the current line price, so no refund or
     // payment request is raised and the order total does not move.

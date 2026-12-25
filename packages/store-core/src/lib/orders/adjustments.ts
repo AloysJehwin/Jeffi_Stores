@@ -6,6 +6,7 @@ import { resolveBuyNowItem } from '@/lib/orders/order-commit'
 import { sellingUnitsFor } from '@/lib/catalog/unit-factor'
 import { logActivity } from '@/lib/shared/activity'
 import { moneyText, orderCurrencySql, roundStoreMoney } from '@/lib/orders/store-money'
+import { taxOrder, taxPreview } from '@/lib/tax/order-tax'
 
 // ── Product adjustments ─────────────────────────────────────────────────────
 // On a CONFIRMED, not-yet-shipped order the admin changes several lines at once: switch a line to another
@@ -95,7 +96,8 @@ export interface AdjustmentPreview {
 }
 
 const ORDER_COLS = `id, order_number, user_id, status, payment_status, payment_mode, awb_number, is_igst,
-  subtotal, discount_amount, business_discount_amount, shipping_amount, cod_fee_amount, total_amount, currency`
+  subtotal, discount_amount, business_discount_amount, shipping_amount, cod_fee_amount, total_amount, currency,
+  tax_amount, prices_include_tax, shipping_address_snapshot`
 
 const ITEM_COLS = `id, product_id, variant_id, sub_variant_id, product_name, product_sku, variant_name, sub_variant_name,
   quantity, unit_price, total_price, mrp, gst_rate, hsn_code, buy_mode, buy_unit, sold_unit, sold_unit_factor, is_digital`
@@ -219,8 +221,24 @@ export async function previewAdjustment(
   const newBusinessDiscount = money(newDiscount - newCouponDiscount)
   const extras = Number(order.shipping_amount || 0) + Number(order.cod_fee_amount || 0)
   const oldTotal = money(Number(order.total_amount))
-  const newTotal = money(Math.max(0, newSubtotal - newDiscount + extras))
-  const netDiff = money(newSubtotal - newDiscount - (oldSubtotal - oldDiscount))
+  // Prices without the tax (an American store): the tax on top changes with the lines.
+  const taxed =
+    order.prices_include_tax === false
+      ? await taxPreview({
+          lines: [
+            ...items.filter(i => !changed.has(i.id)).map(i => ({ productId: i.product_id, amount: Number(i.total_price) })),
+            ...[...newLines.values()].map(l => ({ productId: l.productId, amount: l.total })),
+          ],
+          discount: newDiscount,
+          shipping: extras,
+          country: order.shipping_address_snapshot?.country_code,
+          state: order.shipping_address_snapshot?.state,
+          taxed: true,
+        })
+      : null
+  const addedTax = taxed?.added ?? 0
+  const newTotal = money(Math.max(0, newSubtotal - newDiscount + extras) + addedTax)
+  const netDiff = money(newSubtotal - newDiscount - (oldSubtotal - oldDiscount) + (taxed ? addedTax - Number(order.tax_amount) : 0))
 
   const isCod = order.payment_mode === 'cod' && order.payment_status !== 'paid'
   const settlementType: Settlement =
@@ -375,10 +393,11 @@ export async function applyAdjustment(adjId: string, actorAdminId?: string | nul
           l.order_item_id, adj.order_id]
       )
     }
-    const total = await recalcOrderTotals(client, adj.order_id, gstEnabled, {
+    const resummed = await recalcOrderTotals(client, adj.order_id, gstEnabled, {
       coupon: Number(adj.new_discount),
       business: Number(adj.new_business_discount),
     })
+    const total = (await taxOrder(client, adj.order_id, true))?.total_amount ?? resummed
     await client.query(`UPDATE order_adjustments SET status = 'applied', applied_at = NOW(), updated_at = NOW() WHERE id = $1`, [adjId])
     if (order.user_id) {
       const diff = Math.abs(Number(adj.net_diff))

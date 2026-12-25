@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { ratesFor, spread, workOutTax, type TaxInput, type TaxRate } from '@/lib/tax/simple'
+import { ratesFor, spread, workOutTax, type TaxInput, type TaxRate } from '../src/simple-tax'
 
 const rate = (country: string, percent: number, more: Partial<TaxRate> = {}): TaxRate => ({
   name: 'VAT', country, region: null, taxClass: 'standard', rate: percent, onTop: false, onShipping: true, ...more,
@@ -35,10 +35,11 @@ describe('workOutTax', () => {
   })
 
   it('charges Quebec both taxes, and lets a region stand in for the country', () => {
-    const canada = [rate('CA', 5, { name: 'GST' }), rate('CA', 9.975, { name: 'QST', region: 'QC', onTop: true }), rate('CA', 13, { name: 'HST', region: 'ON' })]
+    const canada = [rate('CA', 5, { name: 'GST' }), rate('CA', 9.975, { name: 'QST', region: 'QC', regionName: 'Québec', onTop: true }), rate('CA', 13, { name: 'HST', region: 'ON' })]
     const t = tax({ parts: [part(100)], rates: canada, to: { country: 'CA', region: 'QC' }, home: 'CA', pricesIncludeTax: false, currency: 'CAD' })
     expect(t.lines.map(l => [l.name, l.amount])).toEqual([['QST', 9.98], ['GST', 5]])
     expect(t.parts[0].rate).toBe(14.975)
+    expect(ratesFor(canada, { country: 'CA', region: 'Quebec' }, 'CA', 'standard').map(r => r.name)).toEqual(['GST', 'QST'])
     expect(ratesFor(canada, { country: 'CA', region: 'ON' }, 'CA', 'standard').map(r => r.name)).toEqual(['HST'])
     expect(ratesFor(canada, { country: 'CA', region: 'AB' }, 'CA', 'standard').map(r => r.name)).toEqual(['GST'])
   })

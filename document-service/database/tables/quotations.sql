@@ -118,5 +118,8 @@ CREATE TABLE public.quotations (
     view_token uuid DEFAULT gen_random_uuid(),
     customer_response character varying(20),
     customer_response_at timestamp with time zone,
-    currency character(3) DEFAULT 'INR'::bpchar NOT NULL
+    currency character(3) DEFAULT 'INR'::bpchar NOT NULL,
+    -- As orders.tax_lines and orders.prices_include_tax.
+    tax_lines jsonb,
+    prices_include_tax boolean
 );

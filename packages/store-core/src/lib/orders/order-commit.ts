@@ -23,6 +23,7 @@ import { unitScopeSql } from '@jeffi/api-contracts/src/selling-units'
 import { getStoreRegion } from '@/lib/region/store-region-server'
 import { INDIA_REGION } from '@/lib/region/store-region'
 import { roundStoreLine, roundStoreMoney } from '@/lib/orders/store-money'
+import { taxOrder } from '@/lib/tax/order-tax'
 import { ShippingRefused } from '@/lib/shipping/zones'
 import { cartLineTotal, cartLineUnitPrice } from '@/lib/orders/cart-line-price'
 import { addressCountryCode } from '@/lib/shared/address-formats'
@@ -892,6 +893,8 @@ export async function commitOrder(input: CartCommitInput | BuyNowCommitInput, ho
       input.mode === 'cart' ? await cartLineAddons(input.cartItems, isGSTEnabled) : [await buyNowAddons(input.item, isGSTEnabled)]
     const added = await insertOrderAddons(client, { orderId: created.id, orderItemIds, lines: addonLines, gstEnabled: isGSTEnabled, isIgst: isIGST })
     if (added.amount > 0) created.total_amount = String(roundStoreMoney(Number(created.total_amount) + added.amount, currency))
+    const taxed = await taxOrder(client, created.id)
+    if (taxed) Object.assign(created, taxed, { total_amount: String(taxed.total_amount) })
 
     if (input.mode === 'cart') {
       await client.query(`DELETE FROM cart_items WHERE user_id = $1 AND COALESCE(saved_for_later, FALSE) = FALSE`, [

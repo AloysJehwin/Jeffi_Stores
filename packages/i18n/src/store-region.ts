@@ -18,6 +18,8 @@ export interface StoreRegion {
   taxRegime: TaxRegime
   fyStartMonth: number
   isIndia: boolean
+  /** Only on a store that charges a tax of its own (`simple`): whether its prices hold it already. */
+  pricesIncludeTax?: boolean
 }
 
 // The platform's default currency and zone are India's.
@@ -31,9 +33,13 @@ export const REGION_KEYS = Object.freeze({
   timeZone: 'store_time_zone',
   taxRegime: 'tax_regime',
   fyStartMonth: 'store_fy_start_month',
+  pricesIncludeTax: 'prices_include_tax',
 } as const)
 
 const MONTH = /^(?:0?[1-9]|1[0-2])$/
+
+/** Where price tags leave the tax out and the till adds it. */
+export const taxAddedAtCheckout = (country: string): boolean => country === 'US' || country === 'CA'
 
 const isTaxRegime = (value: string): value is TaxRegime => (TAX_REGIMES as readonly string[]).includes(value)
 
@@ -57,6 +63,7 @@ export function parseStoreRegion(values: Record<string, string | null | undefine
   const timeZone = text(v[REGION_KEYS.timeZone])
   const month = text(v[REGION_KEYS.fyStartMonth])
   const regime = text(v[REGION_KEYS.taxRegime])
+  const included = text(v[REGION_KEYS.pricesIncludeTax]).toLowerCase()
   return Object.freeze<StoreRegion>({
     country,
     currency: isSupportedStoreCurrency(currency) ? currency : INDIA_REGION.currency,
@@ -65,6 +72,7 @@ export function parseStoreRegion(values: Record<string, string | null | undefine
     taxRegime: isTaxRegime(regime) && (regime !== 'in_gst' || isIndia) ? regime : isIndia ? INDIA_REGION.taxRegime : 'none',
     fyStartMonth: MONTH.test(month) ? Number(month) : INDIA_REGION.fyStartMonth,
     isIndia,
+    ...(regime === 'simple' && { pricesIncludeTax: included ? included === 'true' : !taxAddedAtCheckout(country) }),
   })
 }
 
