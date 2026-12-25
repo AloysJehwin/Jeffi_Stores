@@ -26,7 +26,7 @@ import CopySku from '@/components/ui/CopySku'
 import { badgeCls } from '@/components/admin/kit/tones'
 import LineAddonOffers from '@/components/admin/line-items/LineAddonOffers'
 import DocumentAddonPicker from '@/components/admin/line-items/DocumentAddonPicker'
-import { TaxRows, useCheckoutTax } from '@/components/shared/CheckoutTax'
+import { TaxRows, useCheckoutTax, type CheckoutTax } from '@/components/shared/CheckoutTax'
 
 export interface SellUnit {
   unit: string
@@ -460,6 +460,8 @@ interface LineItemsSectionProps {
   writeScope?: string
   /** Where the goods go, for the tax of a store abroad; left out, the store's own state counts. */
   taxState?: string
+  /** Hears the tax of a store abroad, for a total the page shows outside this section. */
+  onStoreTax?: (tax: CheckoutTax) => void
 }
 
 export default function LineItemsSection({
@@ -473,6 +475,7 @@ export default function LineItemsSection({
   lineAssignmentSummary,
   writeScope = 'quick_scan:write',
   taxState,
+  onStoreTax,
 }: LineItemsSectionProps) {
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
@@ -1193,6 +1196,7 @@ export default function LineItemsSection({
     { lines: items.filter(it => !isBlankLine(it)).map(it => ({ productId: it.product_id || null, amount: roundMoney(calcLine(it, false), currency) })), state: taxState },
     { url: '/api/admin/taxes/preview', wait: 300 }
   )
+  useEffect(() => onStoreTax?.(storeTax), [onStoreTax, storeTax])
 
   return (
     <div className="bg-surface-elevated border border-border-default rounded-xl p-4 sm:p-5">

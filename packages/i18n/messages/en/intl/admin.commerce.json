@@ -1,4 +1,5 @@
 {
+  "cashSale": { "receipt": { "subtotalInclTax": "Subtotal" } },
   "enrichment": { "entity": { "emptyBody": "Run enrichment to have AI suggest taglines, stories, SEO copy and other empty fields." } },
   "orders": {
     "retryRefund": { "confirmMessage": "Refund {amount} to the customer again?" },

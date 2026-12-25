@@ -25,8 +25,10 @@ vi.mock('@/components/admin/channels/ui', () => ({
 }))
 vi.mock('@/components/admin/LineItemsSection', async orig => ({
   ...(await orig<any>()),
-  default: ({ items, onChange }: any) => (
+  default: ({ items, onChange, onStoreTax }: any) => (
     <div>
+      <button type="button" onClick={() => onStoreTax({ lines: [{ name: 'Sales tax', rate: 8, taxable: 2360, amount: 188.8 }], added: 188.8, included: false, pending: false })}>tax-on-top</button>
+      <button type="button" onClick={() => onStoreTax({ lines: [], added: 0, included: false, pending: true })}>tax-pending</button>
       <button type="button" onClick={() => onChange([{ ...items[0], product_name: 'Drill', unit_price: '1180', quantity: 2, gst_rate: 18, inventory_quantity: null }])}>fill-line</button>
       <button type="button" onClick={() => onChange([{ ...items[0], product_name: 'Saw', unit_price: '500', quantity: 20, gst_rate: 18, inventory_quantity: 5 }])}>fill-overstock</button>
       <button type="button" onClick={() => onChange([{ ...items[0], product_name: 'Book', unit_price: '1180', quantity: 2, gst_rate: 0, inventory_quantity: null }])}>fill-zero</button>
@@ -233,6 +235,25 @@ describe('CashSaleClient', () => {
       expect(screen.queryByText('GST (18%)')).not.toBeInTheDocument()
       expect(screen.getAllByText('€2,360.00').length).toBeGreaterThan(0)
     })
+  })
+
+  it('collects a tax that comes on top of the prices, on the bill and on the receipt', async () => {
+    region = { country: 'US', currency: 'USD', timeZone: 'America/New_York', taxRegime: 'simple', pricesIncludeTax: false, fyStartMonth: 1, isIndia: false }
+    const plain = fetchMock.getMockImplementation()!
+    fetchMock.mockImplementation(async (url: string, init?: any) =>
+      url === '/api/admin/invoices/cash-sale' && init?.method === 'POST' ? json(true, { invoiceNumber: 'RC-9', saleId: 's9', totalAmount: 2548.8 }) : plain(url, init))
+    draw()
+    await openNew()
+    fireEvent.click(screen.getByText('fill-line'))
+    fireEvent.click(screen.getByText('tax-pending'))
+    expect(screen.getByText('…')).toBeInTheDocument()
+    fireEvent.click(screen.getByText('tax-on-top'))
+    expect(screen.getByText('Sales tax 8%')).toBeInTheDocument()
+    expect(screen.getByText('$2,548.80')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Complete Sale' }))
+    expect(await screen.findByRole('heading', { name: 'Receipt' })).toBeInTheDocument()
+    expect(screen.getByText('$188.80')).toBeInTheDocument()
+    expect(screen.getByText('$2,548.80')).toBeInTheDocument()
   })
 
   it('UPI QR shows the payment QR first and creates no sale until paid', async () => {

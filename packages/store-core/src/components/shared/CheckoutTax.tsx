@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import type { TaxLine } from '@jeffi/gst'
 import { taxLineName } from '@jeffi/i18n'
@@ -58,9 +58,12 @@ export function useCheckoutTax(order: TaxedOrder | null, { url = '/api/checkout/
       clearTimeout(timer)
     }
   }, [asked, attempt, url, wait])
-  if (!asked) return NONE
-  if (answer?.asked !== asked) return { ...NONE, included: region?.pricesIncludeTax !== false, pending: region?.pricesIncludeTax === false }
-  return answer.tax ? { ...answer.tax, pending: false } : NONE
+  const included = region?.pricesIncludeTax !== false
+  return useMemo(() => {
+    if (!asked) return NONE
+    if (answer?.asked !== asked) return { ...NONE, included, pending: !included }
+    return answer.tax ? { ...answer.tax, pending: false } : NONE
+  }, [answer, asked, included])
 }
 
 /** The tax an order was charged, for TaxRows; null for an Indian order, whose tax is GST. */
