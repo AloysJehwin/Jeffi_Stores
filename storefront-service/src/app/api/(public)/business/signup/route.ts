@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { isOTPVerified, deleteOTP, resetSendOtpCounter } from '@/lib/auth/otp'
+import { shopCodeKey } from '@/lib/auth/shop-code-key'
 import { queryOne, query } from '@/lib/shared/db'
 import { issueUserToken, USER_SESSION_TTL_S } from '@/lib/auth/issue-session'
 import { extractSessionSignals } from '@/lib/auth/session-signals-request'
@@ -27,7 +28,8 @@ async function post(request: NextRequest) {
       return NextResponse.json({ error: 'All fields are required' }, { status: 400 })
     }
 
-    const otpValid = await isOTPVerified(email)
+    const codeKey = shopCodeKey(email, 'signup')
+    const otpValid = await isOTPVerified(codeKey)
     if (!otpValid) {
       return NextResponse.json({ error: 'Please verify your OTP first' }, { status: 400 })
     }
@@ -48,7 +50,7 @@ async function post(request: NextRequest) {
       [email.toLowerCase()]
     )
     if (existingUser) {
-      await deleteOTP(email)
+      await deleteOTP(codeKey)
       return NextResponse.json({ error: 'A business account with this email already exists', code: 'ACCOUNT_EXISTS' }, { status: 400 })
     }
 
@@ -112,8 +114,8 @@ async function post(request: NextRequest) {
     cookieStore.set('business_sid', sid, cookieOpts)
     cookieStore.set('session_id', newUser.id, cookieOpts)
 
-    await deleteOTP(email)
-    await resetSendOtpCounter(email)
+    await deleteOTP(codeKey)
+    await resetSendOtpCounter(codeKey)
 
     return NextResponse.json({
       message: 'Business account created successfully',

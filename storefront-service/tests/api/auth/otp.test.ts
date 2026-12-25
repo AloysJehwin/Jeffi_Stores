@@ -24,20 +24,23 @@ vi.mock('@/lib/email', () => ({
   sendOTPEmail: vi.fn(),
 }))
 
+vi.mock('@/lib/shared/sms', () => ({ sendOTPSMS: vi.fn().mockResolvedValue(true) }))
+vi.mock('@/lib/shared/whatsapp', () => ({ sendOTPWhatsApp: vi.fn() }))
+
 vi.mock('@/lib/legals/policies', () => ({
   POLICY_VERSION: 'v1',
 }))
 
 const region = vi.hoisted(() => ({ isIndia: true, country: 'IN' }))
 vi.mock('@/lib/region/store-region-server', () => ({ getStoreRegion: vi.fn(async () => region) }))
-vi.mock('@/lib/shared/sms', () => ({ sendOTPSMS: vi.fn().mockResolvedValue(true) }))
 
-import { sendOTPSMS } from '@/lib/shared/sms'
 import { POST as sendOtpPOST } from '@storefront/app/api/(public)/auth/send-otp/route'
 import { POST as verifyOtpPOST } from '@storefront/app/api/(public)/auth/verify-otp/route'
 import * as otpLib from '@/lib/auth/otp'
 import * as db from '@/lib/shared/db'
 import * as emailLib from '@/lib/email'
+import { sendOTPSMS } from '@/lib/shared/sms'
+import { sendOTPWhatsApp } from '@/lib/shared/whatsapp'
 
 // ── helpers ──────────────────────────────────────────────────────────────────
 
@@ -123,7 +126,7 @@ describe('POST /api/auth/send-otp', () => {
 
     it('sends the code of a store outside India by email, whatever channel is asked for', async () => {
       vi.mocked(otpLib.checkSendOtpRateLimit).mockResolvedValue(ALLOWED_RATE_LIMIT)
-      vi.mocked(db.queryOne).mockResolvedValue(EXISTING_USER)
+      vi.mocked(db.queryOne).mockResolvedValue({ ...EXISTING_USER, phone: '+4915112345678', phone_verified: true })
       vi.mocked(emailLib.sendOTPEmail).mockResolvedValue({ success: true } as any)
       const ask = () => sendOtpPOST(sendRequest({ email: 'user@example.com', phone: '+4915112345678', channel: 'sms', isSignup: false }) as any)
       Object.assign(region, { isIndia: false, country: 'DE' })
@@ -167,6 +170,62 @@ describe('POST /api/auth/send-otp', () => {
       expect(res.status).toBe(200)
       const body = await res.json()
       expect(body.requiresPolicyAcceptance).toBe(true)
+    })
+  })
+
+  describe('where the code goes', () => {
+    const OWN_NUMBER = { ...EXISTING_USER, phone: '9876543210', phone_verified: true }
+    const NAMED = '+919000000001'
+
+    beforeEach(() => {
+      vi.mocked(otpLib.checkSendOtpRateLimit).mockResolvedValue(ALLOWED_RATE_LIMIT)
+      vi.mocked(emailLib.sendOTPEmail).mockResolvedValue({ success: true } as any)
+      vi.mocked(sendOTPSMS).mockResolvedValue(true)
+      vi.mocked(sendOTPWhatsApp).mockResolvedValue(true)
+    })
+
+    it.each([
+      ['sms', sendOTPSMS],
+      ['whatsapp', sendOTPWhatsApp],
+    ])("%s reaches the account's verified number, whatever number the request names", async (channel, send) => {
+      vi.mocked(db.queryOne).mockResolvedValue(OWN_NUMBER)
+      const res = await sendOtpPOST(sendRequest({ identifier: 'user@example.com', channel, phone: NAMED }) as any)
+      expect(res.status).toBe(200)
+      expect((await res.json()).channel).toBe(channel)
+      expect(send).toHaveBeenCalledWith({ phone: '9876543210', otp: '123456' })
+    })
+
+    it('goes to the email when the account has no verified number', async () => {
+      vi.mocked(db.queryOne).mockResolvedValue({ ...OWN_NUMBER, phone_verified: false })
+      const res = await sendOtpPOST(sendRequest({ identifier: 'user@example.com', channel: 'sms' }) as any)
+      expect(res.status).toBe(200)
+      expect((await res.json()).channel).toBe('email')
+      expect(emailLib.sendOTPEmail).toHaveBeenCalledWith('user@example.com', '123456')
+      expect(sendOTPSMS).not.toHaveBeenCalled()
+    })
+
+    it.each([
+      ['sign-in', { identifier: 'user@example.com' }, { ...OWN_NUMBER, phone_verified: false }],
+      ['sign-up', { email: 'new@example.com', isSignup: true }, null],
+    ])('a %s that names a number of its own is asked to choose email', async (_kind, body, row) => {
+      vi.mocked(db.queryOne).mockResolvedValue(row)
+      const res = await sendOtpPOST(sendRequest({ ...body, channel: 'whatsapp', phone: NAMED }) as any)
+      expect(res.status).toBe(400)
+      expect((await res.json()).error).toMatch(/choose email/i)
+      expect(otpLib.storeOTP).not.toHaveBeenCalled()
+      expect(sendOTPWhatsApp).not.toHaveBeenCalled()
+    })
+
+    it('is kept under the door it was asked for', async () => {
+      vi.mocked(db.queryOne).mockImplementation(async (sql: string) => (sql.includes('phone_verified') ? OWN_NUMBER : null))
+      await sendOtpPOST(sendRequest({ email: 'User@Example.com' }) as any)
+      await sendOtpPOST(sendRequest({ email: 'user@example.com', userType: 'business' }) as any)
+      await sendOtpPOST(sendRequest({ email: 'user@example.com', isSignup: true }) as any)
+      expect(vi.mocked(otpLib.storeOTP).mock.calls.map(c => c[0])).toEqual([
+        'shop:customer:user@example.com',
+        'shop:business:user@example.com',
+        'shop:signup:user@example.com',
+      ])
     })
   })
 
@@ -232,6 +291,7 @@ describe('POST /api/auth/verify-otp', () => {
       const body = await res.json()
       expect(body.valid).toBe(true)
       expect(body.message).toBe('OTP verified')
+      expect(otpLib.verifyOTP).toHaveBeenCalledWith('shop:signup:user@example.com', '123456')
     })
   })
 })

@@ -1430,7 +1430,6 @@
       "mobile": "Mobile Number *",
       "dob": "Date of Birth *",
       "dobPlaceholder": "dd/mm/yyyy",
-      "channelQuestion": "How would you like to receive your OTP?",
       "sendCode": "Send Verification Code",
       "noAccount": "Don't have an account? <link>Create one</link>",
       "haveAccount": "Already have an account? <link>Login here</link>"
@@ -1462,7 +1461,6 @@
       "backToStore": "← Back to store",
       "orEmail": "or continue with email",
       "emailLabel": "Business Email",
-      "sendVia": "Send OTP via",
       "points": {
         "rates": "Custom discount rates on your categories",
         "rfq": "Request for Quote (RFQ) on any product",

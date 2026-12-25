@@ -118,31 +118,36 @@ describe('LoginClient', () => {
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
-  it('SMS/WhatsApp with an email asks for a mobile number first', () => {
+  it('SMS with an email uses the number on the account: none is asked for or sent', async () => {
     render(<LoginClient />)
-    fireEvent.change(screen.getByLabelText('Email or Mobile Number'), { target: { value: 'asha@x.test' } })
     fireEvent.click(screen.getByRole('button', { name: 'SMS' }))
-    expect(screen.getByLabelText('Mobile Number')).toBeInTheDocument()
-    fireEvent.change(screen.getByLabelText('Mobile Number'), { target: { value: '12' } })
-    expect(screen.getByText('Enter a valid 10-digit mobile number')).toBeInTheDocument()
-    fireEvent.submit(screen.getByLabelText('Email or Mobile Number').closest('form')!)
-    expect(fetchMock).not.toHaveBeenCalled()
+    expect(screen.queryByLabelText('Mobile Number')).not.toBeInTheDocument()
+    await toOtp('asha@x.test', { resolvedEmail: 'asha@x.test', channel: 'sms' })
+    expect(JSON.parse(calls('/api/auth/send-otp')[0][1].body)).toEqual({ identifier: 'asha@x.test', channel: 'sms', isSignup: false })
+    expect(screen.getByText(/via SMS to the mobile number on your account/)).toBeInTheDocument()
+  })
+
+  it('says so when the code went to the email instead', async () => {
+    render(<LoginClient />)
+    fireEvent.click(screen.getByRole('button', { name: 'WhatsApp' }))
+    await toOtp('asha@x.test', { resolvedEmail: 'asha@x.test', channel: 'email' })
+    expect(screen.getByText(/no verified mobile number/)).toHaveTextContent('asha@x.test')
   })
 
   it('sends the OTP for an email and shows the code step', async () => {
     render(<LoginClient />)
     await toOtp('asha@x.test', { resolvedEmail: 'asha@x.test', nextCooldown: 45 })
-    expect(JSON.parse(calls('/api/auth/send-otp')[0][1].body)).toEqual({ identifier: 'asha@x.test', phone: undefined, channel: 'email', isSignup: false })
+    expect(JSON.parse(calls('/api/auth/send-otp')[0][1].body)).toEqual({ identifier: 'asha@x.test', channel: 'email', isSignup: false })
     expect(screen.getByText(/verification code to/)).toHaveTextContent('asha@x.test')
     expect(screen.getByRole('button', { name: 'Resend in 45s' })).toBeDisabled()
   })
 
-  it('a phone identifier receives the OTP on that number, shown masked', async () => {
+  it('a phone identifier gets its code on that number', async () => {
     render(<LoginClient />)
     fireEvent.click(screen.getByRole('button', { name: 'WhatsApp' }))
-    await toOtp('9876543210', { resolvedEmail: 'asha@x.test' })
-    expect(JSON.parse(calls('/api/auth/send-otp')[0][1].body)).toMatchObject({ phone: '+919876543210', channel: 'whatsapp' })
-    expect(screen.getByText(/via WhatsApp to/)).toHaveTextContent('+91 ••••• 3210')
+    await toOtp('9876543210', { resolvedEmail: 'asha@x.test', channel: 'whatsapp' })
+    expect(JSON.parse(calls('/api/auth/send-otp')[0][1].body)).toEqual({ identifier: '9876543210', channel: 'whatsapp', isSignup: false })
+    expect(screen.getByText(/via WhatsApp to the mobile number on your account/)).toBeInTheDocument()
   })
 
   it('an unknown email is sent to signup with it prefilled', async () => {

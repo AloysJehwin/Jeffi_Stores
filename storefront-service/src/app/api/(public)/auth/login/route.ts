@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getTranslations } from 'next-intl/server'
 import { verifyOTP, deleteOTP, resetSendOtpCounter } from '@/lib/auth/otp'
+import { shopCodeKey } from '@/lib/auth/shop-code-key'
 import { queryOne, query } from '@/lib/shared/db'
 import { issueUserToken, USER_SESSION_TTL_S } from '@/lib/auth/issue-session'
 import { extractSessionSignals } from '@/lib/auth/session-signals-request'
@@ -39,7 +40,8 @@ async function post(request: NextRequest) {
       return NextResponse.json({ error: t('errors.emailOtpRequired') }, { status: 400 })
     }
 
-    const otpVerification = await verifyOTP(email, otp)
+    const codeKey = shopCodeKey(email, 'customer')
+    const otpVerification = await verifyOTP(codeKey, otp)
     if (!otpVerification.valid) {
       const existingUser = await queryOne("SELECT id FROM users WHERE email = $1 AND user_type != 'business'", [
         email.toLowerCase(),
@@ -114,8 +116,8 @@ async function post(request: NextRequest) {
       fpHash: signals.fpHash,
     })
 
-    await deleteOTP(email)
-    await resetSendOtpCounter(email)
+    await deleteOTP(codeKey)
+    await resetSendOtpCounter(codeKey)
 
     const cookieOpts = {
       httpOnly: true,

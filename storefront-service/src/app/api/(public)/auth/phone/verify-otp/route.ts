@@ -23,7 +23,7 @@ async function post(request: NextRequest) {
       return NextResponse.json({ error: t('errors.mobileOtpRequired') }, { status: 400 })
     }
 
-    const result = await verifyPhoneOTP(cleaned, String(otp))
+    const result = await verifyPhoneOTP(cleaned, String(otp), 'shop')
     if (!result.valid) {
       return NextResponse.json({ error: authMessage(result.message, t) }, { status: 400 })
     }

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { verifyOTP, deleteOTP, resetSendOtpCounter } from '@/lib/auth/otp'
+import { shopCodeKey } from '@/lib/auth/shop-code-key'
 import { queryOne, query } from '@/lib/shared/db'
 import { issueUserToken, USER_SESSION_TTL_S } from '@/lib/auth/issue-session'
 import { extractSessionSignals } from '@/lib/auth/session-signals-request'
@@ -15,7 +16,8 @@ async function post(request: NextRequest) {
     const { email, otp, policiesAccepted } = await request.json()
     if (!email || !otp) return NextResponse.json({ error: 'Email and OTP are required' }, { status: 400 })
 
-    const otpVerification = await verifyOTP(email, otp)
+    const codeKey = shopCodeKey(email, 'business')
+    const otpVerification = await verifyOTP(codeKey, otp)
     if (!otpVerification.valid) {
       return NextResponse.json({ error: otpVerification.message }, { status: 400 })
     }
@@ -42,8 +44,8 @@ async function post(request: NextRequest) {
     const approvalStatus = user.approval_status || 'pending'
 
     if (approvalStatus !== 'approved') {
-      await deleteOTP(email)
-      await resetSendOtpCounter(email)
+      await deleteOTP(codeKey)
+      await resetSendOtpCounter(codeKey)
       return NextResponse.json({
         approvalStatus,
         message:
@@ -87,8 +89,8 @@ async function post(request: NextRequest) {
       path: '/',
       ...cookieDomainOption(request.headers.get('x-forwarded-host') ?? request.headers.get('host')),
     }
-    await deleteOTP(email)
-    await resetSendOtpCounter(email)
+    await deleteOTP(codeKey)
+    await resetSendOtpCounter(codeKey)
 
     const res = NextResponse.json({
       message: 'Login successful',

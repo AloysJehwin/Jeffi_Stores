@@ -1198,6 +1198,7 @@
   "packages/store-core/src/lib/auth/session-binding.ts": ["controller","storefront","admin","business","showcase"],
   "packages/store-core/src/lib/auth/session-events.ts": ["controller","storefront","admin","business","showcase"],
   "packages/store-core/src/lib/auth/session-signals-request.ts": ["controller","storefront","admin","business","showcase"],
+  "packages/store-core/src/lib/auth/shop-code-key.ts": ["storefront","admin"],
   "packages/store-core/src/lib/auth/shortcut-scopes.ts": ["admin"],
   "packages/store-core/src/lib/auth/signup-dob.ts": ["storefront","business"],
   "packages/store-core/src/lib/auth/social/account.ts": ["storefront"],

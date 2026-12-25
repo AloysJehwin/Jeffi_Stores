@@ -124,10 +124,6 @@ export function StoreAuthSkeleton({ kind }: { kind: 'login' | 'signup' }) {
                 <Label>{t('dob')}</Label>
                 <div className={INPUT}>{t('dobPlaceholder')}</div>
               </div>
-              <div>
-                <Label>{t('channelQuestion')}</Label>
-                <Channels />
-              </div>
               <Submit>{t('sendCode')}</Submit>
             </div>
           )}
@@ -248,12 +244,6 @@ export function BusinessAuthSkeleton({ kind }: { kind: 'signin' | 'signup' }) {
               <p className="block text-sm font-medium text-foreground-secondary mb-1.5">{tb('emailLabel')}</p>
               <div className={INPUT}>you@company.com</div>
             </div>
-            {signin && (
-              <div>
-                <p className="text-sm font-medium text-foreground-secondary mb-1.5">{tb('sendVia')}</p>
-                <Channels />
-              </div>
-            )}
             <Submit>{c.submit}</Submit>
           </div>
           <p className="mt-6 text-sm text-center text-foreground-secondary">

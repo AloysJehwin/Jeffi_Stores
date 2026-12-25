@@ -85,7 +85,7 @@ export default function LoginScreen() {
     try {
       const res = await requestOtp(
         byPhone
-          ? { identifier: phone, phone: `+91${phone}`, channel: activeChannel, isSignup: false }
+          ? { identifier: phone, channel: activeChannel, isSignup: false }
           : { identifier: address, channel: 'email', isSignup: false }
       )
       const data = res.data
@@ -107,7 +107,7 @@ export default function LoginScreen() {
         pathname: '/(auth)/otp',
         params: {
           email: data.resolvedEmail || address,
-          channel: byPhone ? activeChannel : 'email',
+          channel: data.channel ?? (byPhone ? activeChannel : 'email'),
           phone: byPhone ? phone : '',
           requiresPolicy: data.requiresPolicyAcceptance ? '1' : '0',
           cooldown: String(typeof data.nextCooldown === 'number' ? data.nextCooldown : 30),

@@ -191,8 +191,8 @@ describe('POST /api/auth/login', () => {
       vi.mocked(db.query).mockResolvedValue({ rows: [] } as any)
 
       await POST(makeRequest({ email: 'user@example.com', otp: '123456' }) as any)
-      expect(otpLib.deleteOTP).toHaveBeenCalledWith('user@example.com')
-      expect(otpLib.resetSendOtpCounter).toHaveBeenCalledWith('user@example.com')
+      expect(otpLib.deleteOTP).toHaveBeenCalledWith('shop:customer:user@example.com')
+      expect(otpLib.resetSendOtpCounter).toHaveBeenCalledWith('shop:customer:user@example.com')
     })
   })
 

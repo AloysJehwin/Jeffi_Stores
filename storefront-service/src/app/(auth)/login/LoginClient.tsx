@@ -4,7 +4,7 @@ import { useMessagingChannels } from '@/hooks/useStoreFlags'
 import { Suspense, useState, useEffect, useRef } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { splitLocalePrefix, countryInfo } from '@jeffi/i18n'
+import { splitLocalePrefix } from '@jeffi/i18n'
 import LocaleLink from '@/components/i18n/LocaleLink'
 import LanguageSwitcher from '@/components/i18n/LanguageSwitcher'
 import { useLocaleRouter, useLocalizedHref } from '@/components/i18n/LocaleRouting'
@@ -20,9 +20,11 @@ import { StoreAuthSkeleton } from '@/components/visitor/skeletons/auth'
 import SocialSignInButtons from '@/components/auth/SocialSignInButtons'
 import { useSignInErrorText } from '@/components/auth/useSignInErrorText'
 import { countryCodeFor } from '@/lib/shared/address-formats'
-import { storedPhone, toE164 } from '@/lib/shared/phone'
+import { storedPhone } from '@/lib/shared/phone'
 import { isIndiaStore } from '@/lib/region/country-policy'
 import { INDIA_REGION } from '@/lib/region/store-region'
+
+type Channel = 'email' | 'sms' | 'whatsapp'
 
 export default function LoginClient({ embedded = false, bare = false }: { embedded?: boolean; bare?: boolean }) {
   return (
@@ -47,10 +49,9 @@ function LoginPage({ embedded = false, bare = false }: { embedded?: boolean; bar
   const { refreshCart } = useCart()
   const { showToast } = useToast()
   const config = useStoreConfig()
-  // An Indian store keeps its 10-digit rule; any other reads a number as typed and sends E.164.
+  // An Indian store keeps its 10-digit rule; any other reads a number as typed.
   const storeCountry = countryCodeFor(config.region?.country) ?? INDIA_REGION.country
   const abroad = !isIndiaStore({ country: storeCountry })
-  const callingCode = countryInfo(storeCountry)?.callingCode ?? ''
   const { leaving, go } = useLeaveTo()
   // Which button started the sign-in, so that one keeps its spinner until the next page opens.
   const via = useRef<'google' | 'form' | null>(null)
@@ -58,9 +59,10 @@ function LoginPage({ embedded = false, bare = false }: { embedded?: boolean; bar
   const [step, setStep] = useState<'email' | 'otp'>('email')
   const [identifier, setIdentifier] = useState('')
   const [email, setEmail] = useState('')
-  const [loginPhone, setLoginPhone] = useState('')
-  const [selectedChannel, setSelectedChannel] = useState<'email' | 'sms' | 'whatsapp'>('email')
-  const [channel, setChannel] = useState<'email' | 'sms' | 'whatsapp'>('email')
+  const [selectedChannel, setSelectedChannel] = useState<Channel>('email')
+  const [channel, setChannel] = useState<Channel>('email')
+  // Where the server sent the code: the email when the account has no verified mobile number.
+  const [sentVia, setSentVia] = useState<Channel>('email')
   const [otp, setOtp] = useState('')
   const [isLoading, setIsLoading] = useState(false)
   const [googleLoading, setGoogleLoading] = useState(false)
@@ -194,24 +196,14 @@ function LoginPage({ embedded = false, bare = false }: { embedded?: boolean; bar
       setError(t('login.enterIdentifier'))
       return
     }
-    // When identifying by phone, that same number receives the OTP; otherwise a
-    // separate mobile number is needed for SMS/WhatsApp delivery.
-    const deliveryPhone = abroad
-      ? (storedPhone(identifierIsPhone ? idTrimmed : loginPhone, storeCountry) ?? '')
-      : identifierIsPhone ? idTrimmed.replace(/\D/g, '') : loginPhone
-    const phoneOk = abroad ? deliveryPhone !== '' : deliveryPhone.length === 10
-    const invalidPhone = abroad ? t('phone.invalidPhoneIntl') : t('phone.invalidPhone')
-    if (identifierIsPhone && !phoneOk) {
-      setError(invalidPhone)
-      return
-    }
-    if (!identifierIsPhone && selectedChannel !== 'email' && !phoneOk) {
-      setError(invalidPhone)
+    if (identifierIsPhone && !(abroad ? storedPhone(idTrimmed, storeCountry) : idTrimmed.replace(/\D/g, '').length === 10)) {
+      setError(abroad ? t('phone.invalidPhoneIntl') : t('phone.invalidPhone'))
       return
     }
     via.current = 'form'
     setIsLoading(true)
     setChannel(selectedChannel)
+    setSentVia(selectedChannel)
     try {
       const response = await fetch('/api/auth/send-otp', {
         method: 'POST',
@@ -219,7 +211,6 @@ function LoginPage({ embedded = false, bare = false }: { embedded?: boolean; bar
         credentials: 'include',
         body: JSON.stringify({
           identifier: idTrimmed,
-          phone: phoneOk ? (toE164(deliveryPhone, storeCountry) ?? undefined) : undefined,
           channel: selectedChannel,
           isSignup: false,
         }),
@@ -244,7 +235,7 @@ function LoginPage({ embedded = false, bare = false }: { embedded?: boolean; bar
         throw new Error(data.error || t('phone.sendFailed'))
       }
       setEmail(data.resolvedEmail || idTrimmed)
-      if (identifierIsPhone) setLoginPhone(deliveryPhone)
+      setSentVia(data.channel ?? 'email')
       setStep('otp')
       setRequiresPolicy(!!data.requiresPolicyAcceptance)
       setPolicyAccepted(false)
@@ -266,15 +257,12 @@ function LoginPage({ embedded = false, bare = false }: { embedded?: boolean; bar
     try {
       await login(email, otpValue, requiresPolicy ? policyAccepted : undefined)
       await refreshCart()
-      // Save channel preference + phone (for SMS/WhatsApp) asynchronously — non-blocking. Abroad the account page sets it.
+      // Save channel preference asynchronously — non-blocking. Abroad the account page sets it.
       if (!abroad) fetch('/api/user/update', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
-        body: JSON.stringify({
-          notificationChannel: channel,
-          ...(channel !== 'email' && loginPhone.length === 10 ? { phone: loginPhone } : {}),
-        }),
+        body: JSON.stringify({ notificationChannel: channel }),
       }).catch(() => {})
       go(redirect)
     } catch (err: any) {
@@ -311,8 +299,7 @@ function LoginPage({ embedded = false, bare = false }: { embedded?: boolean; bar
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
-        // An Indian store sends its code and whatever digits are held, as it always has.
-        body: JSON.stringify({ email, phone: abroad ? (toE164(loginPhone, storeCountry) ?? undefined) : `+${callingCode}${loginPhone}`, channel, isSignup: false }),
+        body: JSON.stringify({ email, channel, isSignup: false }),
       })
       const data = await response.json()
       if (!response.ok) {
@@ -321,6 +308,7 @@ function LoginPage({ embedded = false, bare = false }: { embedded?: boolean; bar
         }
         throw new Error(data.error || t('login.resendFailed'))
       }
+      setSentVia(data.channel ?? 'email')
       setResendCooldown(typeof data.nextCooldown === 'number' ? data.nextCooldown : 60)
       showToast(t('login.otpResent'), 'success')
       setTimeout(() => otpInputRef.current?.focus(), 0)
@@ -461,39 +449,6 @@ function LoginPage({ embedded = false, bare = false }: { embedded?: boolean; bar
                 </div>
               </div>
 
-              {/* Conditional phone input — only when identifying by email and delivering via SMS/WhatsApp */}
-              {!identifierIsPhone && (selectedChannel === 'sms' || selectedChannel === 'whatsapp') && (
-                <div>
-                  <label htmlFor="login-phone" className="block text-sm font-medium text-foreground-secondary mb-2">
-                    {t('login.mobileLabel')}
-                  </label>
-                  <div className="flex">
-                    <span className="ui-addon inline-flex items-center px-4 py-3 border border-e-0 border-border-secondary rounded-s-lg bg-surface-secondary text-foreground-secondary text-sm font-medium">
-                      +91
-                    </span>
-                    <input
-                      id="login-phone"
-                      type="tel"
-                      inputMode="numeric"
-                      autoComplete="tel-national"
-                      aria-invalid={loginPhone.length > 0 && loginPhone.length !== 10}
-                      aria-describedby={loginPhone.length > 0 && loginPhone.length !== 10 ? 'login-phone-error' : undefined}
-                      value={loginPhone}
-                      onChange={e => {
-                        const d = e.target.value.replace(/\D/g, '')
-                        setLoginPhone(storedPhone(d, storeCountry) ?? d.slice(0, 10))
-                      }}
-                      className="ui-input w-full px-4 py-3 border border-border-secondary rounded-e-lg bg-surface text-foreground placeholder:text-foreground-muted focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
-                      placeholder={t('login.mobilePlaceholder')}
-                      autoFocus
-                    />
-                  </div>
-                  {loginPhone.length > 0 && loginPhone.length !== 10 && (
-                    <p id="login-phone-error" role="alert" className="mt-1 text-xs text-red-600 dark:text-red-400">{t('phone.invalidPhone')}</p>
-                  )}
-                </div>
-              )}
-
               <button
                 type="submit"
                 disabled={formBusy}
@@ -515,11 +470,10 @@ function LoginPage({ embedded = false, bare = false }: { embedded?: boolean; bar
             <form onSubmit={handleLogin} className="space-y-6">
               <div className="bg-blue-50 dark:bg-blue-900/30 border border-blue-200 dark:border-blue-800 rounded-lg p-4 mb-4">
                 <p className="text-sm text-blue-800 dark:text-blue-300 [overflow-wrap:anywhere]">
-                  {channel === 'email' && t.rich('login.sentCode', { destination: email, b: chunks => <strong>{chunks}</strong> })}
-                  {channel === 'sms' &&
-                    t.rich('login.sentSms', { last4: loginPhone.slice(-4), b: chunks => <strong>{chunks}</strong> })}
-                  {channel === 'whatsapp' &&
-                    t.rich('login.sentWhatsapp', { last4: loginPhone.slice(-4), b: chunks => <strong>{chunks}</strong> })}
+                  {sentVia === 'sms' && t('login.sentSms')}
+                  {sentVia === 'whatsapp' && t('login.sentWhatsapp')}
+                  {sentVia === 'email' &&
+                    t.rich(channel === 'email' ? 'login.sentCode' : 'login.sentEmailInstead', { destination: email, b: chunks => <strong>{chunks}</strong> })}
                 </p>
               </div>
               <div>

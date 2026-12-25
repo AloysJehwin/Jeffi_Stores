@@ -78,8 +78,11 @@ async function patch(request: NextRequest) {
     const resolvedChannel = notificationChannel !== undefined ? notificationChannel : existing.notification_channel
     const resolvedDob = dateOfBirth !== undefined ? dateOfBirth : formatDob(existing.date_of_birth)
 
+    // Sign-in codes go to a verified number, so a changed one starts unverified.
     const updatedUser = await queryOne(
-      `UPDATE users SET first_name = $1, last_name = $2, phone = $3, notification_channel = $4,
+      `UPDATE users SET first_name = $1, last_name = $2, phone = $3::text, notification_channel = $4,
+                        phone_verified = phone_verified AND phone IS NOT DISTINCT FROM $3::text,
+                        phone_verified_at = CASE WHEN phone IS NOT DISTINCT FROM $3::text THEN phone_verified_at END,
                         date_of_birth = $5, updated_at = NOW()
        WHERE id = $6
        RETURNING *`,

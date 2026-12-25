@@ -65,7 +65,7 @@ describe('POST /api/auth/phone/verify-otp', () => {
       message: 'Mobile number verified',
       user: { id: 'u1', email: 'a@b.test', firstName: 'Asha', lastName: 'K', phone: '9876543210', phoneVerified: true },
     })
-    expect(verifyPhoneOTP).toHaveBeenCalledWith('9876543210', '123456')
+    expect(verifyPhoneOTP).toHaveBeenCalledWith('9876543210', '123456', 'shop')
     const [sql, args] = queryOne.mock.calls[0]
     expect(sql).toContain('phone_verified = true')
     expect(args).toEqual(['9876543210', 'u1'])

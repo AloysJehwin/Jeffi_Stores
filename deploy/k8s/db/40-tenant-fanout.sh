@@ -20,13 +20,15 @@ $SCHEMA || HALF=migrations; $FILES || HALF=schema
 if $REPORT; then CALLS="tenant_schema_report:/api/internal/migrations/report"; HALF=report; fi
 
 # In the pod: the release's controller on :3000 (load-secrets.mjs starts it, as in the Deployment), then each
-# fan-out route called on it, with CRON_SECRET from the same secrets.
+# fan-out route called on it, with CRON_SECRET from the same secrets. k3s's policy controller admits a new pod to
+# Postgres only after a few seconds, so the calls wait for /api/ready to have an answer from it: the server alone is
+# up long before, and `busy` may be a pool still connecting.
 read -r -d '' SCRIPT <<'EOF' || true
 node deploy/load-secrets.mjs &
 srv=$!
 n=0
-until node -e "fetch('http://127.0.0.1:3000/api/health',{headers:{host:'localhost'}}).then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"; do
-  n=$((n + 1)); [ $n -lt 90 ] || { echo "the release's controller did not start" >&2; exit 1; }; sleep 2
+until node -e "fetch('http://127.0.0.1:3000/api/ready',{headers:{host:'localhost'}}).then(r=>r.json()).then(b=>process.exit(b.checks?.db==='ok'?0:1)).catch(()=>process.exit(1))"; do
+  n=$((n + 1)); [ $n -lt 90 ] || { echo "the release's controller did not start, or the database does not answer it" >&2; exit 1; }; sleep 2
 done
 rc=0
 for c in $FANOUT_CALLS; do
