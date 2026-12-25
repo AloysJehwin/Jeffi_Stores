@@ -125,7 +125,7 @@ export default function BusinessQuotesClient() {
                 type="button"
                 onClick={() => setFilterStatus(s)}
                 aria-pressed={filterStatus === s}
-                className={`shrink-0 whitespace-nowrap min-h-11 md:min-h-0 px-3 py-1 rounded-full text-xs font-medium transition-colors capitalize ${
+                className={`shrink-0 whitespace-nowrap min-h-11 md:min-h-0 max-md:min-w-11 px-3 py-1 rounded-full text-xs font-medium transition-colors capitalize ${
                   filterStatus === s
                     ? 'bg-accent-500 text-white'
                     : 'bg-surface-elevated border border-border-default text-foreground-secondary hover:bg-surface-secondary'

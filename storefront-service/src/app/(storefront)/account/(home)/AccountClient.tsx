@@ -558,7 +558,7 @@ export default function AccountClient() {
 
               {birthdayEnabled && !isEditing && user && !user.dateOfBirth && !dobNudgeDismissed && (
                 <div className="mb-3 p-2.5 rounded-lg text-xs bg-accent-50 dark:bg-accent-950/20 border border-accent-200 dark:border-accent-800 flex items-start justify-between gap-2">
-                  <button onClick={() => setIsEditing(true)} className="text-start text-accent-700 dark:text-accent-300">
+                  <button onClick={() => setIsEditing(true)} className="text-start text-accent-700 dark:text-accent-300 max-md:relative max-md:hit-44">
                     {t('home.profile.dobNudge')}
                   </button>
                   <button
@@ -777,7 +777,7 @@ export default function AccountClient() {
                 <h2 className="ui-heading text-sm font-semibold text-foreground">{t('home.address.title')}</h2>
                 <LocaleLink
                   href="/account/addresses"
-                  className="ui-btn relative hit-44 text-xs text-accent-600 hover:text-accent-700 dark:text-accent-400 font-medium px-2.5 py-1 rounded-lg border border-accent-200 dark:border-accent-800 transition-colors"
+                  className="ui-btn relative hit-44 text-xs text-accent-600 hover:text-accent-700 dark:text-accent-400 font-medium px-2.5 py-1 max-md:inline-flex max-md:min-h-control max-md:items-center rounded-lg border border-accent-200 dark:border-accent-800 transition-colors"
                 >
                   {t('home.address.manage')}
                 </LocaleLink>
@@ -924,7 +924,7 @@ export default function AccountClient() {
           <div className="lg:hidden">
             <button
               onClick={logout}
-              className="w-full flex items-center justify-center gap-2 py-3 rounded-xl border border-red-200 dark:border-red-900/40 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 text-sm font-medium transition-colors"
+              className="w-full flex items-center justify-center gap-2 py-3 max-md:h-control max-md:py-0 rounded-xl border border-red-200 dark:border-red-900/40 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 text-sm font-medium transition-colors"
             >
               <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                 <path

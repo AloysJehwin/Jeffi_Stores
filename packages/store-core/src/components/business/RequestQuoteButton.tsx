@@ -437,7 +437,7 @@ export default function RequestQuoteButton({
         onClick={handleOpen}
         className={
           className ||
-          'ui-btn w-full flex items-center justify-center gap-2 px-6 py-3 rounded-lg border-2 border-accent-500 text-accent-600 dark:text-accent-400 font-semibold text-sm hover:bg-accent-50 dark:hover:bg-accent-900/20 transition-colors'
+          'ui-btn w-full flex items-center justify-center gap-2 px-6 py-3 max-md:min-h-control max-md:py-2 rounded-lg border-2 border-accent-500 text-accent-600 dark:text-accent-400 font-semibold text-sm hover:bg-accent-50 dark:hover:bg-accent-900/20 transition-colors'
         }
       >
         <FileText className="w-4 h-4 shrink-0" />

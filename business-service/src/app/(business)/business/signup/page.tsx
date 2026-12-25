@@ -569,7 +569,7 @@ function BusinessSignUpPage() {
                   <button
                     type="submit"
                     disabled={formBusy}
-                    className="ui-btn w-full bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 rounded-lg font-semibold transition-colors disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center"
+                    className="ui-btn w-full bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 max-md:min-h-control max-md:py-2 rounded-lg font-semibold transition-colors disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center"
                   >
                     {formBusy ? (
                       <>
@@ -672,7 +672,7 @@ function BusinessSignUpPage() {
                 <button
                   type="submit"
                   disabled={otp.length !== 6 || formBusy || !policyAccepted}
-                  className="ui-btn w-full bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 rounded-lg font-semibold transition-colors disabled:opacity-60 flex items-center justify-center"
+                  className="ui-btn w-full bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 max-md:min-h-control max-md:py-2 rounded-lg font-semibold transition-colors disabled:opacity-60 flex items-center justify-center"
                 >
                   {formBusy ? (
                     <>
@@ -954,7 +954,7 @@ function BusinessSignUpPage() {
                 <button
                   type="submit"
                   disabled={formBusy}
-                  className="ui-btn w-full bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 rounded-lg font-semibold transition-colors disabled:opacity-60 flex items-center justify-center mt-2"
+                  className="ui-btn w-full bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 max-md:min-h-control max-md:py-2 rounded-lg font-semibold transition-colors disabled:opacity-60 flex items-center justify-center mt-2"
                 >
                   {formBusy ? (
                     <>

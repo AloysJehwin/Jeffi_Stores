@@ -46,7 +46,7 @@ function Channels() {
 }
 
 function Submit({ children }: { children: string }) {
-  return <div className="ui-btn w-full bg-accent-500 text-white px-6 py-3 rounded-lg font-semibold text-center">{children}</div>
+  return <div className="ui-btn w-full bg-accent-500 text-white px-6 py-3 max-md:inline-flex max-md:items-center max-md:justify-center max-md:min-h-control max-md:py-2 rounded-lg font-semibold text-center">{children}</div>
 }
 
 /** /login and /signup on the store: the centred card. */

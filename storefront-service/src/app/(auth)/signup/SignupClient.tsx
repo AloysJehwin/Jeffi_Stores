@@ -497,7 +497,7 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
                     required
                     value={firstName}
                     onChange={e => setFirstName(e.target.value)}
-                    className="ui-input w-full px-4 py-3 border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
+                    className="ui-input w-full px-4 py-3 max-md:h-control max-md:py-0 border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
                     placeholder={t('signup.firstNameExample')}
                     autoFocus
                   />
@@ -512,7 +512,7 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
                     autoComplete="family-name"
                     value={lastName}
                     onChange={e => setLastName(e.target.value)}
-                    className="ui-input w-full px-4 py-3 border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
+                    className="ui-input w-full px-4 py-3 max-md:h-control max-md:py-0 border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
                     placeholder={t('signup.lastNameExample')}
                   />
                 </div>
@@ -532,7 +532,7 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
                   required
                   value={email}
                   onChange={e => setEmail(e.target.value)}
-                  className="ui-input w-full px-4 py-3 border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
+                  className="ui-input w-full px-4 py-3 max-md:h-control max-md:py-0 border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
                   // i18n-ignore: an example address
                   placeholder="your@email.com"
                 />
@@ -546,7 +546,7 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
                   <PhoneInput id="phone" value={phone} onChange={setPhone} defaultCountry={storeCountry} required showExample countryLabel={t('phone.countryCode')} />
                 ) : (
                 <div className="flex">
-                  <span className="ui-addon inline-flex items-center px-4 py-3 border border-e-0 border-border-secondary rounded-s-lg bg-surface-secondary text-foreground-secondary text-sm font-medium">
+                  <span className="ui-addon inline-flex items-center px-4 py-3 max-md:py-0 border border-e-0 border-border-secondary rounded-s-lg bg-surface-secondary text-foreground-secondary text-sm font-medium">
                     +91
                   </span>
                   <input
@@ -558,7 +558,7 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
                     value={phone}
                     required
                     onChange={e => setPhone(e.target.value.replace(/\D/g, ''))}
-                    className="ui-input w-full px-4 py-3 border border-border-secondary rounded-e-lg bg-surface text-foreground placeholder:text-foreground-muted focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
+                    className="ui-input w-full px-4 py-3 max-md:h-control max-md:py-0 border border-border-secondary rounded-e-lg bg-surface text-foreground placeholder:text-foreground-muted focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
                     placeholder="00000 00000"
                   />
                 </div>
@@ -579,7 +579,7 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
                   // i18n-ignore: a date format
                   placeholder="dd/mm/yyyy"
                   className="w-full"
-                  triggerClassName="ui-input min-h-12 px-4 py-3 border border-border-secondary rounded-lg bg-surface focus:outline-none focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
+                  triggerClassName="ui-input min-h-12 px-4 py-3 max-md:min-h-control max-md:py-2.5 border border-border-secondary rounded-lg bg-surface focus:outline-none focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
                 />
                 {dob.length > 0 && !isValidDob(dob) && (
                   <p className="mt-1 text-xs text-red-600 dark:text-red-400">{t('phone.invalidDob')}</p>
@@ -589,7 +589,7 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
               <button
                 type="submit"
                 disabled={formBusy}
-                className="ui-btn w-full bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 rounded-lg font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
+                className="ui-btn w-full bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 max-md:h-control max-md:py-0 rounded-lg font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
               >
                 {formBusy ? (
                   <>
@@ -617,7 +617,7 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
                     required
                     value={firstName}
                     onChange={e => setFirstName(e.target.value)}
-                    className="ui-input w-full px-4 py-3 border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
+                    className="ui-input w-full px-4 py-3 max-md:h-control max-md:py-0 border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
                     placeholder={t('signup.firstNameExample')}
                   />
                 </div>
@@ -631,7 +631,7 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
                     autoComplete="family-name"
                     value={lastName}
                     onChange={e => setLastName(e.target.value)}
-                    className="ui-input w-full px-4 py-3 border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
+                    className="ui-input w-full px-4 py-3 max-md:h-control max-md:py-0 border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
                     placeholder={t('signup.lastNameExample')}
                   />
                 </div>
@@ -656,7 +656,7 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
                     value={email}
                     readOnly
                     disabled
-                    className="w-full px-4 py-3 border border-border-secondary rounded-lg bg-surface-secondary text-foreground-muted cursor-not-allowed"
+                    className="w-full px-4 py-3 max-md:h-control max-md:py-0 border border-border-secondary rounded-lg bg-surface-secondary text-foreground-muted cursor-not-allowed"
                   />
                 </div>
               )}
@@ -669,7 +669,7 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
                   <PhoneInput id="g-phone" value={phone} onChange={setPhone} defaultCountry={storeCountry} required showExample countryLabel={t('phone.countryCode')} />
                 ) : (
                 <div className="flex">
-                  <span className="ui-addon inline-flex items-center px-4 py-3 border border-e-0 border-border-secondary rounded-s-lg bg-surface-secondary text-foreground-secondary text-sm font-medium">
+                  <span className="ui-addon inline-flex items-center px-4 py-3 max-md:py-0 border border-e-0 border-border-secondary rounded-s-lg bg-surface-secondary text-foreground-secondary text-sm font-medium">
                     +91
                   </span>
                   <input
@@ -681,7 +681,7 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
                     value={phone}
                     required
                     onChange={e => setPhone(e.target.value.replace(/\D/g, ''))}
-                    className="ui-input w-full px-4 py-3 border border-border-secondary rounded-e-lg bg-surface text-foreground placeholder:text-foreground-muted focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
+                    className="ui-input w-full px-4 py-3 max-md:h-control max-md:py-0 border border-border-secondary rounded-e-lg bg-surface text-foreground placeholder:text-foreground-muted focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
                     placeholder="00000 00000"
                   />
                 </div>
@@ -702,7 +702,7 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
                   // i18n-ignore: a date format
                   placeholder="dd/mm/yyyy"
                   className="w-full"
-                  triggerClassName="ui-input min-h-12 px-4 py-3 border border-border-secondary rounded-lg bg-surface focus:outline-none focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
+                  triggerClassName="ui-input min-h-12 px-4 py-3 max-md:min-h-control max-md:py-2.5 border border-border-secondary rounded-lg bg-surface focus:outline-none focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
                 />
                 {dob.length > 0 && !isValidDob(dob) && (
                   <p className="mt-1 text-xs text-red-600 dark:text-red-400">{t('phone.invalidDob')}</p>
@@ -745,7 +745,7 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
               <button
                 type="submit"
                 disabled={formBusy || !phoneOk || !dobOk || !policyAccepted}
-                className="ui-btn w-full bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 rounded-lg font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
+                className="ui-btn w-full bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 max-md:h-control max-md:py-0 rounded-lg font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
               >
                 {formBusy ? (
                   <>
@@ -778,7 +778,7 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
                   value={otp}
                   ref={otpInputRef}
                   onChange={e => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                  className={`ui-input w-full px-4 py-3 border rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:ring-2 focus:ring-accent-500 focus:border-accent-500 text-center text-2xl tracking-widest transition-all ${
+                  className={`ui-input w-full px-4 py-3 max-md:h-control max-md:py-0 border rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:ring-2 focus:ring-accent-500 focus:border-accent-500 text-center text-2xl tracking-widest transition-all ${
                     otp.length === 6
                       ? 'border-green-500 ring-2 ring-green-200 dark:ring-green-900/40'
                       : 'border-border-secondary'
@@ -845,7 +845,7 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
               <button
                 type="submit"
                 disabled={otp.length !== 6 || formBusy || !policyAccepted}
-                className="ui-btn w-full bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 rounded-lg font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
+                className="ui-btn w-full bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 max-md:h-control max-md:py-0 rounded-lg font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
               >
                 {formBusy ? (
                   <>

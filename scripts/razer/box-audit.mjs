@@ -105,7 +105,7 @@ export function phoneFacts() {
     if (wide(el) && r.height >= 24 && boxed(el) && !page(el) && !flat(el) && !/^(button|a|input|select|textarea)$/i.test(el.tagName)) {
       const s = css(el)
       let inner = 0
-      const deeper = (n, d) => { for (const c of n.children) { if (!seen(c)) continue; const hit = wide(c) && c.getBoundingClientRect().height >= 40 && boxed(c) && parseFloat(css(c).paddingLeft) >= 8; if (hit) inner = Math.max(inner, d + 1); if (d < 4) deeper(c, hit ? d + 1 : d) } }
+      const deeper = (n, d) => { for (const c of n.children) { if (!seen(c)) continue; const hit = wide(c) && c.getBoundingClientRect().height >= 40 && boxed(c) && !flat(c) && !/^(button|a|input|select|textarea|label)$/i.test(c.tagName) && parseFloat(css(c).paddingLeft) >= 8; if (hit) inner = Math.max(inner, d + 1); if (d < 4) deeper(c, hit ? d + 1 : d) } }
       deeper(el, 0)
       blocks.push({ x: round(r.left), right: round(vw - r.right), top: round(r.top + scrollY), bottom: round(r.bottom + scrollY), pad: [round(parseFloat(s.paddingLeft)), round(parseFloat(s.paddingRight)), round(parseFloat(s.paddingTop))], radius: round(parseFloat(s.borderTopLeftRadius)), nested: inner, cls: cls(el), text: words(el).slice(0, 40) })
       return

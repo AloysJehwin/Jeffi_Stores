@@ -524,7 +524,7 @@ export default function AccountAddressForm({
           <button
             type="submit"
             disabled={isSaving}
-            className="ui-btn flex-1 sm:flex-none justify-center px-6 py-3 bg-accent-600 text-white rounded-lg hover:bg-accent-700 transition-colors font-semibold disabled:bg-accent-300 disabled:cursor-not-allowed flex items-center"
+            className="ui-btn flex-1 sm:flex-none justify-center px-6 py-3 max-md:min-h-control max-md:py-2 bg-accent-600 text-white rounded-lg hover:bg-accent-700 transition-colors font-semibold disabled:bg-accent-300 disabled:cursor-not-allowed flex items-center"
           >
             {isSaving ? (
               <>
@@ -541,7 +541,7 @@ export default function AccountAddressForm({
             type="button"
             disabled={isSaving}
             onClick={onCancel}
-            className="ui-btn flex-1 sm:flex-none px-6 py-3 bg-surface-secondary text-foreground-secondary rounded-lg hover:bg-border-default transition-colors font-semibold disabled:opacity-50"
+            className="ui-btn flex-1 sm:flex-none px-6 py-3 max-md:min-h-control max-md:py-2 bg-surface-secondary text-foreground-secondary rounded-lg hover:bg-border-default transition-colors font-semibold disabled:opacity-50"
           >
             {tc('actions.cancel')}
           </button>

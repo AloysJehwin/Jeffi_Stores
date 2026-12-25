@@ -494,7 +494,7 @@ export default function BusinessOrderDetailPage({ params }: { params: Promise<{ 
               <p className="text-foreground-secondary mb-6">{error || t('order.detail.loadError')}</p>
               <Link
                 href={bp('/business/account/orders')}
-                className="ui-btn inline-block px-6 py-3 bg-accent-500 hover:bg-accent-600 text-white rounded-lg font-semibold transition-colors"
+                className="ui-btn inline-block px-6 py-3 max-md:inline-flex max-md:items-center max-md:justify-center max-md:min-h-control max-md:py-2 bg-accent-500 hover:bg-accent-600 text-white rounded-lg font-semibold transition-colors"
               >
                 {t('order.detail.viewAll')}
               </Link>
@@ -1095,13 +1095,13 @@ export default function BusinessOrderDetailPage({ params }: { params: Promise<{ 
           <div className="flex flex-col sm:flex-row gap-4">
             <Link
               href={bp('/business/account/orders')}
-              className="ui-btn flex-1 bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 rounded-lg font-semibold transition-colors text-center"
+              className="ui-btn flex-1 bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 max-md:inline-flex max-md:items-center max-md:justify-center max-md:min-h-control max-md:py-2 rounded-lg font-semibold transition-colors text-center"
             >
               {t('order.detail.viewAll')}
             </Link>
             <Link
               href={bp('/business/products')}
-              className="ui-btn flex-1 bg-surface-elevated text-foreground-secondary px-6 py-3 rounded-lg border-2 border-border-secondary hover:bg-surface-secondary transition-colors text-center font-semibold"
+              className="ui-btn flex-1 bg-surface-elevated text-foreground-secondary px-6 py-3 max-md:inline-flex max-md:items-center max-md:justify-center max-md:min-h-control max-md:py-2 rounded-lg border-2 border-border-secondary hover:bg-surface-secondary transition-colors text-center font-semibold"
             >
               {t('order.detail.continueShopping')}
             </Link>

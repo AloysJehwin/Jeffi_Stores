@@ -70,7 +70,9 @@ export function findings(result, accepted = [], { app = '' } = {}) {
 
   for (const c of controls) {
     if (segment(c)) continue
-    const narrow = c.kind === 'icon' && off(c.w, SIZE)
+    // An icon button is 44×44; one wider than tall (a cell of a bar of icons) is judged by its height alone.
+    const cell = c.kind === 'icon' && c.w > c.h + TOL && c.w > SIZE + TOL
+    const narrow = c.kind === 'icon' && !cell && off(c.w, SIZE)
     const picture = c.kind === 'icon' && c.w > PICTURE && c.h > PICTURE
     if (BUTTONS.test(c.kind) && !picture && (off(c.h, SIZE) || narrow)) {
       const f = add('height', c.text, c.at, narrow ? `${num(c.w)}×${num(c.h)}, want 44×44` : `h ${num(c.h)}, want 44`, c.y)

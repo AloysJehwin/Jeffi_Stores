@@ -72,7 +72,7 @@ export default function NewRFQPage() {
     {/* Phones get the back link from the mobile header; the trail shows from lg */}
     <BusinessAccountMobileHeader />
     <div className="container mx-auto px-4 py-4 sm:py-6">
-    <div className="max-w-3xl space-y-5">
+    <div className="max-w-3xl space-y-5 max-md:space-y-4">
       <div className="hidden lg:flex items-center gap-2 text-sm text-foreground-secondary">
         <Link href={bp('/business/quotes')} className="text-accent-500 hover:text-accent-600 transition-colors">
           {t('quote.myQuotes')}

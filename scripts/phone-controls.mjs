@@ -1,13 +1,9 @@
 #!/usr/bin/env node
-// Raw controls onto the one control size (docs/MOBILE_UI.md). Finds buttons, links styled as buttons and fields that set
-// a height of their own (h-6…h-10, h-[…px]), a padding instead of one (py-0.5…py-2.5) or a fixed square, and gives them
-// the phone size beside the raw one, so nothing moves from 768 px up. h-8 / w-8 / size-8 are 32 px, the control size
-// from md up, so they become h-control / w-control / size-control. A shared class (`className={inputCls}`) is changed
-// where it is written, when every element that uses it is a control of one kind. What it can't decide (text links,
-// chips, small squares, positioned buttons, class names it can't read) it lists for a person: tap area or a 44 box.
+// Raw controls onto the one control size (docs/MOBILE_UI.md): buttons, button-like links and fields with a height,
+// padding or square of their own get the phone size beside it, so nothing moves from 768 px up (32 px ones become the
+// shared -control size). What it can't decide it lists for a person.
 //   node scripts/phone-controls.mjs [--write] [--json] [--quiet] [<file or folder>...]
-//   node scripts/phone-controls.mjs --check | --prune   the ratchet: what each file still has, against LIST
-// Run by hand, and again on a merged tree: a control it changed reads as done the next time.
+//   node scripts/phone-controls.mjs --check | --prune   the ratchet against LIST
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'

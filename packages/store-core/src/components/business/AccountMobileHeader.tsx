@@ -41,7 +41,7 @@ function MobileTabs() {
 
 export function BusinessAccountMobileTabBar() {
   return (
-    <div className="lg:hidden mx-3 mt-3 mb-4">
+    <div className="lg:hidden mx-3 max-md:mx-4 mt-3 mb-4">
       <MobileTabs />
     </div>
   )

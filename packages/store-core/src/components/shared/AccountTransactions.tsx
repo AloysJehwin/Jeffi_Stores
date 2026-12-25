@@ -194,7 +194,7 @@ function AccountTransactions({ isBusiness }: { isBusiness: boolean }) {
               </p>
               <LocaleLink
                 href={browsePath}
-                className="ui-btn inline-block px-6 py-3 bg-accent-500 hover:bg-accent-600 text-white rounded-lg font-semibold transition-colors"
+                className="ui-btn inline-block px-6 py-3 max-md:inline-flex max-md:items-center max-md:justify-center max-md:min-h-control max-md:py-2 bg-accent-500 hover:bg-accent-600 text-white rounded-lg font-semibold transition-colors"
               >
                 {tt('browse')}
               </LocaleLink>

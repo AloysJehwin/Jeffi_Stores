@@ -252,7 +252,7 @@ function WishlistInner({ cards }: { cards?: Cards }) {
             <p className="text-foreground-secondary mb-6">{t('wishlist.emptyMessage')}</p>
             <Link
               href="/products"
-              className="ui-btn inline-block bg-accent-500 hover:bg-accent-600 text-white px-8 py-3 rounded-lg font-semibold transition-colors"
+              className="ui-btn inline-block bg-accent-500 hover:bg-accent-600 text-white px-8 py-3 max-md:inline-flex max-md:items-center max-md:justify-center max-md:min-h-control max-md:py-2 rounded-lg font-semibold transition-colors"
             >
               {t('listing.browseProducts')}
             </Link>

@@ -18,6 +18,18 @@
       "text": "^Copy link to ",
       "detail": "^20×20, ",
       "reason": "the copy-link mark beside a section title keeps its 20 px box so the title line stays as tall as the text; hit-44 gives it a 44×44 tap area on phones, which the tap rule still checks"
+    },
+    {
+      "rule": "height",
+      "text": "^Quick add ",
+      "detail": "^28×28, ",
+      "reason": "the quick-add mark sits on the product picture's corner; a 44 px box would cover the picture on a two-column phone grid, so it keeps its 28 px face and hit-44 gives it a 44×44 tap area, which the tap rule still checks"
+    },
+    {
+      "rule": "height",
+      "text": "^(Add to|Remove from) wishlist$",
+      "detail": "^32×32, ",
+      "reason": "the wishlist heart sits on the product picture's corner; it keeps its 32 px face so the picture stays clear, and hit-44 gives it a 44×44 tap area, which the tap rule still checks"
     }
   ],
   "limits": {}

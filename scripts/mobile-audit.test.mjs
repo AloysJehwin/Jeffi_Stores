@@ -114,6 +114,12 @@ test('a picture link is not an icon button', () => {
   assert.deepEqual(rules(plus('controls', control({ kind: 'icon', text: 'Download', w: 44, h: 128, tap: [44, 128] }))), ['height'])
 })
 
+test('an icon cell wider than tall, in a bar of icons, is judged by its height', () => {
+  assert.deepEqual(rules(plus('controls', control({ kind: 'icon', text: 'Profile', w: 52, h: 44, tap: [52, 44] }))), [])
+  assert.deepEqual(rules(plus('controls', control({ kind: 'icon', text: 'Profile', w: 52, h: 50, tap: [52, 50] }))), ['height'])
+  assert.deepEqual(rules(plus('controls', control({ kind: 'icon', text: 'Close', w: 48, h: 48, tap: [48, 48] }))), ['height'])
+})
+
 test('nothing is judged at desktop width', () => {
   const r = page({ vw: 1280, h1: { x: 16, y: 64, size: 20, text: 'Orders' }, controls: [control({ h: 20, tap: [10, 10] })], blocks: [block({ x: 0, radius: 3 })], small: { 9: 2 } }, { width: 1280, overflowX: '1400 > 1280' })
   assert.deepEqual(findings(r), [])

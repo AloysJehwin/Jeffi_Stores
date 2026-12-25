@@ -65,7 +65,8 @@ export default async function BusinessHomePage({ searchParams }: { searchParams:
       <div className="bg-surface min-h-screen">
         {approved ? <BusinessHeader /> : <BusinessPublicHeader authState={authState} />}
 
-        <main className="pt-16 lg:pt-20">
+        {/* The store's own home design (components/visitor/home): it keeps its look on phones. */}
+        <main className="pt-16 lg:pt-20" data-site-design>
           <BusinessHomeProvider query={businessHomeQuery(sections)} approved={approved} host={host}>
             <HomeSections sections={sections} data={data} load={data ? undefined : load} loadSections={lazy ? loadSections : undefined} portal={portal} selectable={selectable} />
           </BusinessHomeProvider>

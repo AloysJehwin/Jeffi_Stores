@@ -138,7 +138,7 @@ export default async function LegalIndexPage({ searchParams }: { searchParams: P
                   download={policyPdfName(storeSlug, policy.slug)}
                   title={t('downloadPdf')}
                   aria-label={t('downloadNamed', { title: policy.title })}
-                  className="shrink-0 self-stretch flex items-center justify-center min-w-11 px-3 border-s border-border-default text-foreground-muted hover:text-primary-600 hover:bg-primary-50 dark:hover:bg-primary-900/10 transition-colors rounded-e-xl"
+                  className="shrink-0 self-stretch max-md:self-center max-md:h-control max-md:me-2 max-md:rounded-lg max-md:border-s-0 flex items-center justify-center min-w-11 px-3 border-s border-border-default text-foreground-muted hover:text-primary-600 hover:bg-primary-50 dark:hover:bg-primary-900/10 transition-colors rounded-e-xl"
                 >
                   <Download className="w-4 h-4" aria-hidden="true" />
                 </a>
