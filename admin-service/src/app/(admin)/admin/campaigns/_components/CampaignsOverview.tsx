@@ -110,7 +110,9 @@ export default function CampaignsOverview() {
             />
           </WidgetArea>
 
+          <WidgetArea area="campaigns.overview.attention" kind="blocks" cols={1}>
           <AttentionList items={data.attention.map(a => ({ ...a, href: a.href && ap(a.href) }))} />
+          </WidgetArea>
 
           <WidgetArea area="campaigns.overview.charts" kind="blocks" cols={1}>
           <SplitRow
@@ -161,6 +163,7 @@ export default function CampaignsOverview() {
           />
           </WidgetArea>
 
+          <WidgetArea area="campaigns.overview.lists" kind="blocks" cols={1} className="space-y-4" outside>
           <Section
             title={t('campaigns.overview.byCampaign')}
             action={
@@ -253,6 +256,7 @@ export default function CampaignsOverview() {
               />
             </Section>
           )}
+          </WidgetArea>
         </>
       )}
     </div>

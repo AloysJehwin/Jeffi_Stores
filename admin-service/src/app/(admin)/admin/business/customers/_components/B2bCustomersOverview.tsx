@@ -97,12 +97,15 @@ export default function B2bCustomersOverview() {
               />
             ))}
           </WidgetArea>
+          <WidgetArea area="business.customers.overview.attention" kind="blocks" cols={1}>
           <AttentionList items={data.attention.map(a => ({ ...a, href: a.href && ap(a.href) }))} />
+          </WidgetArea>
           <WidgetArea area="business.customers.overview.trend" kind="blocks" cols={1}>
           <Section title={t('business.customers.kpi.sales')}>
             <TrendChart points={data.series} bucket={data.bucket} series={series} ariaLabel={t('business.customers.overview.salesAndOrders')} />
           </Section>
           </WidgetArea>
+          <WidgetArea area="business.customers.overview.lists" kind="blocks" cols={1}>
           <SplitRow
             scroll="narrow"
             wide={
@@ -166,6 +169,7 @@ export default function B2bCustomersOverview() {
               </Section>
             }
           />
+          </WidgetArea>
         </>
       )}
     </div>

@@ -92,7 +92,7 @@ export default function CustomersOverview() {
             />
             <Kpi label={t('customers.overview.revenue')} value={money(c.revenue)} delta={delta(c.revenue, p.revenue)} />
           </WidgetArea>
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <WidgetArea area="customers.overview.attention" kind="blocks" cols={2} className="grid grid-cols-1 gap-4 lg:grid-cols-2">
             <AttentionList items={data.attention.map(a => ({ ...a, href: a.href && ap(a.href) }))} />
             <div className="bg-surface-elevated border border-border-default rounded-xl p-4">
               <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 mb-3">
@@ -116,7 +116,7 @@ export default function CustomersOverview() {
                 <p className="text-sm text-foreground-muted">{t('customers.overview.noPaidOrders')}</p>
               )}
             </div>
-          </div>
+          </WidgetArea>
         </>
       )}
     </div>

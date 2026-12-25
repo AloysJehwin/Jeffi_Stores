@@ -130,7 +130,9 @@ export default function MessagingOverview() {
             )}
           </WidgetArea>
 
+          <WidgetArea area="marketing.messaging.overview.attention" kind="blocks" cols={1}>
           <AttentionList items={data.attention.map(a => ({ ...a, href: a.href && ap(a.href) }))} />
+          </WidgetArea>
 
           <WidgetArea area="marketing.messaging.overview.charts" kind="blocks" cols={1}>
           <SplitRow
@@ -174,6 +176,7 @@ export default function MessagingOverview() {
           />
           </WidgetArea>
 
+          <WidgetArea area="marketing.messaging.overview.channels" kind="blocks" cols={1}>
           <Section title={t('messaging.overview.byChannelStatus')}>
             <Table
               rows={data.channels.filter(r => india || !INDIA_CHANNELS.has(r.channel))}
@@ -195,8 +198,9 @@ export default function MessagingOverview() {
               ]}
             />
           </Section>
+          </WidgetArea>
 
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <WidgetArea area="marketing.messaging.overview.lists" kind="blocks" cols={2} className="grid grid-cols-1 gap-4 lg:grid-cols-2">
             <Section
               title={t('messaging.overview.broadcastsSent')}
               action={
@@ -262,7 +266,7 @@ export default function MessagingOverview() {
                 ]}
               />
             </Section>}
-          </div>
+          </WidgetArea>
           {(data.state.scheduled > 0 || data.state.drafts > 0) && (
             <p className="text-xs text-foreground-muted">
               {data.state.next_scheduled
