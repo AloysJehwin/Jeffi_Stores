@@ -38,6 +38,7 @@ const periodOf = (ctx: ExportRunContext, preset: PeriodPreset = '30d') => parseP
 const periodLine = (preset: PeriodPreset = '30d') => (ctx: ExportRunContext) => formatRange(periodOf(ctx, preset))
 
 const money = (key: string, label: string, extra: Partial<ExportColumn> = {}): ExportColumn => ({ key, label, type: 'money', total: 'sum', ...extra })
+const charge = (key: string, label: string) => money(key, label, { type: 'charge' })
 const int = (key: string, label: string, extra: Partial<ExportColumn> = {}): ExportColumn => ({ key, label, type: 'int', total: 'sum', ...extra })
 
 const multi = (key: string, label: string, options: Record<string, string>, help?: string): ExportFilter => ({
@@ -757,7 +758,7 @@ export const AI_COSTS_EXPORT = defineExport({
   title: 'AI costs',
   noun: 'Rows',
   scope: SCOPE,
-  columns: [{ key: 'label', label: 'Feature', id: true, width: 1.5 }, int('calls', 'Calls'), money('amount', 'Amount'), int('failed', 'Failed')],
+  columns: [{ key: 'label', label: 'Feature', id: true, width: 1.5 }, int('calls', 'Calls'), charge('amount', 'Amount'), int('failed', 'Failed')],
   filters: [AI_PROVIDER_FILTER],
   scopes: ['filtered'],
   dateRange: true,
@@ -769,7 +770,7 @@ export const AI_COSTS_EXPORT = defineExport({
     // Every tenant, Jeffi Stores included, is charged to its wallet (price).
     const amt = (r: { price_inr: number }) => r.price_inr
     const label = 'Charged to wallet'
-    const cols = (first: string): ExportColumn[] => [{ key: 'label', label: first, id: true, width: 1.5 }, int('calls', 'Calls'), money('amount', label), int('failed', 'Failed')]
+    const cols = (first: string): ExportColumn[] => [{ key: 'label', label: first, id: true, width: 1.5 }, int('calls', 'Calls'), charge('amount', label), int('failed', 'Failed')]
     const rowsOf = (rows: typeof d.by_feature, labels: (k: string) => string) => rows.map(r => ({ ...r, label: labels(r.key), amount: amt(r) }))
     const providers = keep(d.by_provider, picked, r => r.key)
     const out: ExportSection[] = []
@@ -781,19 +782,19 @@ export const AI_COSTS_EXPORT = defineExport({
         out.push({
           key: 'refs',
           title: 'Top references',
-          columns: [{ key: 'ref', label: 'Reference', id: true, width: 1.5 }, { key: 'feature', label: 'Feature' }, int('calls', 'Calls'), money('amount', label)],
+          columns: [{ key: 'ref', label: 'Reference', id: true, width: 1.5 }, { key: 'feature', label: 'Feature' }, int('calls', 'Calls'), charge('amount', label)],
           rows: d.top_refs.map(r => ({ ...r, feature: aiFeatureLabel(r.feature), amount: amt(r) })),
         })
     }
     const c = d.current
     out[out.length - 1].summary = picked
       ? [
-          { label, value: sum(providers, amt), type: 'money' },
+          { label, value: sum(providers, amt), type: 'charge' },
           { label: 'Calls', value: sum(providers, r => r.calls), type: 'int' },
           { label: 'Failed', value: sum(providers, r => r.failed), type: 'int' },
         ]
       : [
-          { label, value: c.price_inr, type: 'money' },
+          { label, value: c.price_inr, type: 'charge' },
           { label: 'Calls', value: c.calls, type: 'int' },
           { label: 'Failed', value: c.failed, type: 'int' },
           { label: 'Unpaid', value: c.unpaid, type: 'int' as const },
@@ -813,7 +814,7 @@ export const MESSAGING_SPEND_EXPORT = defineExport({
   title: 'Messaging spend',
   noun: 'Rows',
   scope: SCOPE,
-  columns: [{ key: 'label', label: 'Channel', id: true }, int('sends', 'Sends'), int('failed', 'Failed'), money('spent', 'Spent')],
+  columns: [{ key: 'label', label: 'Channel', id: true }, int('sends', 'Sends'), int('failed', 'Failed'), charge('spent', 'Spent')],
   filters: [MSG_CHANNEL_FILTER],
   scopes: ['filtered'],
   dateRange: true,
@@ -830,33 +831,33 @@ export const MESSAGING_SPEND_EXPORT = defineExport({
       out.push({
         key: 'directions',
         title: 'By direction',
-        columns: [{ key: 'label', label: 'Direction', id: true }, int('sends', 'Sends'), money('spent', 'Spent')],
+        columns: [{ key: 'label', label: 'Direction', id: true }, int('sends', 'Sends'), charge('spent', 'Spent')],
         rows: d.by_direction.map(r => ({ ...r, label: MSG_DIRECTIONS[r.key] })),
       })
     out.push(
       {
         key: 'templates',
         title: 'By template',
-        columns: [{ key: 'slug', label: 'Template', id: true, width: 1.5 }, { key: 'channel', label: 'Channel' }, int('sends', 'Sends'), money('spent', 'Spent')],
+        columns: [{ key: 'slug', label: 'Template', id: true, width: 1.5 }, { key: 'channel', label: 'Channel' }, int('sends', 'Sends'), charge('spent', 'Spent')],
         rows: named(d.by_template),
       },
       {
         key: 'campaigns',
         title: 'By campaign',
-        columns: [{ key: 'name', label: 'Campaign', id: true, width: 1.5 }, { key: 'channel', label: 'Channel' }, int('sends', 'Sends'), money('spent', 'Spent')],
+        columns: [{ key: 'name', label: 'Campaign', id: true, width: 1.5 }, { key: 'channel', label: 'Channel' }, int('sends', 'Sends'), charge('spent', 'Spent')],
         rows: named(d.by_campaign),
       },
       {
         key: 'recipients',
         title: 'Top recipients',
-        columns: [{ key: 'to', label: 'Recipient', id: true, width: 1.5 }, { key: 'channel', label: 'Channel' }, int('sends', 'Sends'), money('spent', 'Spent')],
+        columns: [{ key: 'to', label: 'Recipient', id: true, width: 1.5 }, { key: 'channel', label: 'Channel' }, int('sends', 'Sends'), charge('spent', 'Spent')],
         rows: named(d.top_recipients),
       }
     )
     const c = d.current
     const spent = picked ? sum(channels, r => r.spent) : c.total
     out[out.length - 1].summary = [
-      { label: 'Spent', value: spent, type: 'money' },
+      { label: 'Spent', value: spent, type: 'charge' },
       { label: 'Sends', value: picked ? sum(channels, r => r.sends) : c.sends, type: 'int' },
       { label: 'Failed', value: picked ? sum(channels, r => r.failed) : c.failed, type: 'int' },
     ]

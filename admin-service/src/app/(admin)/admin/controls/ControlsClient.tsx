@@ -29,6 +29,7 @@ import { OPERATIONS, operationsFor, type OpDef, type OpKey } from './_components
 import LogValue from './_components/LogValue'
 import { ADMIN_PRODUCT_FILTER_FIELDS, type AdvancedFilterField } from '@/lib/catalog/product-attribute-filters-shared'
 import { ALLOWED_GST_RATES } from '@/lib/catalog/product-validation'
+import { priceUnits } from '@/lib/filters/region'
 
 type SnapRow = { id: string; name?: string; before: Record<string, any> }
 type OperationSnapshot = {
@@ -645,7 +646,7 @@ export default function ControlsClient({
         </div>
         <div className="p-4 space-y-3">
           <ProductsAdvancedFilters
-            fields={[...ADMIN_PRODUCT_FILTER_FIELDS, ...specFields]}
+            fields={[...priceUnits(ADMIN_PRODUCT_FILTER_FIELDS), ...specFields]}
             valuesEndpoint="/api/admin/controls/attribute-values"
             toolbar={{
               search: { placeholder: t('controls.filter.search'), param: 'search' },

@@ -20,6 +20,11 @@ vi.mock('@/components/admin/kit/draft-lock', () => ({
   LockedFieldset: ({ children }: any) => <div>{children}</div>,
 }))
 vi.mock('@/lib/client/draft-lock-client', () => ({ assertDraftResponse: vi.fn(async () => {}), lockHeaders: () => ({}) }))
+let region: any
+vi.mock('@/contexts/StoreConfigContext', async importOriginal => {
+  const actual = await importOriginal<typeof import('@/contexts/StoreConfigContext')>()
+  return { ...actual, useStoreConfig: () => ({ ...actual.useStoreConfig(), region }) }
+})
 
 import NewScenarioClient from '@admin/app/(admin)/admin/campaigns/scenarios/new/NewScenarioClient'
 
@@ -55,6 +60,7 @@ describe('NewScenarioClient', () => {
   beforeEach(() => {
     for (const m of [push, replace, showToast, confirm, flush, trigger]) m.mockReset()
     flush.mockResolvedValue(undefined)
+    region = undefined
     fetchMock.mockReset()
     routes()
     vi.stubGlobal('fetch', fetchMock)
@@ -220,6 +226,17 @@ describe('NewScenarioClient', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Fill filters' }))
     expect(await screen.findByText('Phone', { selector: 'span' })).toBeInTheDocument()
     expect(JSON.parse(fetchMock.mock.calls.find(c => String(c[0]).endsWith('/generate-filters'))![1].body)).toEqual({ prompt: 'verified phones' })
+  })
+
+  it('words amounts in the currency of a store abroad and shows what the AI left out', async () => {
+    region = { country: 'DE', currency: 'EUR', timeZone: 'Europe/Berlin', isIndia: false }
+    routes({ 'POST /api/admin/campaigns/scenarios/generate-filters': json(true, { spec: { groups: [{ match: 'all', conditions: [{ field: 'total_spent', num: { op: 'gte', n: 200 } }] }] }, note: 'Bavaria was left out.' }) })
+    render(asAdmin(<NewScenarioClient />))
+    fireEvent.change(screen.getByPlaceholderText(/Customers who spent over/), { target: { value: 'Bavaria, over 200 euros' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Fill filters' }))
+    expect(await screen.findByText('Bavaria was left out.')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Review query' }))
+    expect(await screen.findByText('Customers who spent at least €200.00.')).toBeInTheDocument()
   })
 
   it('hides the action buttons without write access', () => {

@@ -161,6 +161,6 @@ export const aiCube: Cube = {
 
 export const aiMeasures: Measure[] = [
   m('ai', 'calls', 'ai', 'COUNT(*)', 'count', 'created'),
-  m('ai', 'spend', 'ai', 'COALESCE(SUM(au.price_inr), 0)', 'money', 'created', { better: 'down' }),
+  m('ai', 'spend', 'ai', 'COALESCE(SUM(au.price_inr), 0)', 'charge', 'created', { better: 'down' }),
   m('ai', 'latency', 'ai', 'AVG(au.latency_ms)', 'number', 'created', { better: 'down' }),
 ]

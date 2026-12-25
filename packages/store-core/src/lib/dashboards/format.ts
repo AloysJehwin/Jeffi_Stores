@@ -1,4 +1,5 @@
 import { DEFAULT_CURRENCY, formatMoney, numberTagFor } from '@jeffi/i18n'
+import { formatPlatformMoney } from '@/hooks/usePlatformMoney'
 import type { Format, ResultSeries } from './types'
 
 // Number formats of widget values, the same strings the kit's money/count/pct helpers print.
@@ -10,6 +11,8 @@ export function formatValue(v: number | null | undefined, format: Format, curren
   switch (format) {
     case 'money':
       return formatMoney(v, { currency, fractionDigits: 0 })
+    case 'charge':
+      return formatPlatformMoney(v, { fractionDigits: 0 })
     case 'pct':
       return `${(v * 100).toFixed(1)}%`
     case 'count':

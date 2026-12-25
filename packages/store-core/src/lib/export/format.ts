@@ -13,9 +13,12 @@ export interface CellFormat {
 
 export const DEFAULT_CELLS: CellFormat = Object.freeze({ currency: DEFAULT_CURRENCY, timeZone: TIME_ZONE })
 
-const NUMERIC: ColumnType[] = ['number', 'int', 'money', 'percent']
+const NUMERIC: ColumnType[] = ['number', 'int', 'money', 'charge', 'percent']
 
 export const isNumeric = (t: ColumnType | undefined) => !!t && NUMERIC.includes(t)
+
+/** The currency an amount is in: the store's, except for what Jeffi charges it. */
+export const currencyOf = (t: ColumnType | undefined, cells: CellFormat) => (t === 'charge' ? DEFAULT_CURRENCY : cells.currency)
 
 export function toNumber(v: unknown): number | null {
   if (v == null || v === '') return null
@@ -98,9 +101,10 @@ function plain(v: unknown): string {
 export function csvText(v: unknown, type: ColumnType = 'text', cells: CellFormat = DEFAULT_CELLS): string {
   if (v == null || v === '') return ''
   switch (type) {
-    case 'money': {
+    case 'money':
+    case 'charge': {
       const n = toNumber(v)
-      return n == null ? plain(v) : n.toFixed(currencyDigits(cells.currency))
+      return n == null ? plain(v) : n.toFixed(currencyDigits(currencyOf(type, cells)))
     }
     case 'int': {
       const n = toNumber(v)
@@ -149,11 +153,13 @@ const DAY_FORMAT: Intl.DateTimeFormatOptions = { day: '2-digit', month: 'short',
 export function displayText(v: unknown, type: ColumnType = 'text', cells: CellFormat = DEFAULT_CELLS): string {
   if (v == null || v === '') return ''
   switch (type) {
-    case 'money': {
+    case 'money':
+    case 'charge': {
       const n = toNumber(v)
       if (n == null) return plain(v)
-      const sign = currencySymbol(cells.currency)
-      return `${sign}${/[A-Za-z]$/.test(sign) ? ' ' : ''}${grouped(cells.currency, currencyDigits(cells.currency)).format(n)}`
+      const currency = currencyOf(type, cells)
+      const sign = currencySymbol(currency)
+      return `${sign}${/[A-Za-z]$/.test(sign) ? ' ' : ''}${grouped(currency, currencyDigits(currency)).format(n)}`
     }
     case 'int':
     case 'number': {
@@ -193,6 +199,7 @@ export function xlsxValue(v: unknown, type: ColumnType = 'text', cells: CellForm
 
 export const XLSX_NUMFMT: Partial<Record<ColumnType, string>> = {
   money: '#,##0.00',
+  charge: '#,##0.00',
   number: '#,##0.##',
   int: '#,##0',
   percent: '0.##"%"',
@@ -200,9 +207,11 @@ export const XLSX_NUMFMT: Partial<Record<ColumnType, string>> = {
   datetime: 'dd-mmm-yyyy hh:mm',
 }
 
-/** The sheet format of a column: money without decimals for a currency that has none (yen, won). */
+/** The sheet format of a column: money without decimals for a currency that has none (yen, won). Abroad Jeffi's charges
+ *  carry the rupee sign, since the sheet's other amounts are in the store's currency. */
 export function xlsxNumFmt(type: ColumnType | undefined, cells: CellFormat = DEFAULT_CELLS): string | undefined {
   if (!type) return undefined
+  if (type === 'charge' && cells.currency !== DEFAULT_CURRENCY) return `"${currencySymbol(DEFAULT_CURRENCY)}"${XLSX_NUMFMT.charge}`
   return type === 'money' && currencyDigits(cells.currency) === 0 ? XLSX_NUMFMT.int : XLSX_NUMFMT[type]
 }
 

@@ -38,13 +38,14 @@ export const UI_BLOCK_TYPES = [
   'compare',
 ]
 
-// The store's currency, phone form and tax-ID name; an Indian store's are the words the model has always had.
+// The store's currency, phone form, tax-ID name and carrier; an Indian store's are the words the model has always had.
 interface Words {
   sign: string
   code: string
   money: string
   phone: string
   taxId: string
+  carrier: string
 }
 
 const describe = (w: Words) =>
@@ -86,7 +87,7 @@ const describe = (w: Words) =>
   '- {"type":"tabs","tabs":[{"title":"Orders","blocks":[...]},{"title":"Invoices","blocks":[...]}]} for related views.\n' +
   '- {"type":"media","kind":"audio|video","url":"https://...","title":"...","poster_url":"..."} to play a file a tool returned.\n' +
   '- {"type":"gallery","title":"Photos","images":[{"url":"https://...","caption":"Front","entity":{"kind":"product","id":"<uuid>"}}]} for images a tool returned; tapping one opens it large.\n' +
-  '- {"type":"timeline","title":"Order history","events":[{"at":"2026-11-02T10:30:00Z","title":"Shipped","detail":"Via Delhivery","tone":"success","icon":"shipment"}]} for what happened, in order (status history, scans, sends).\n' +
+  `- {"type":"timeline","title":"Order history","events":[{"at":"2026-11-02T10:30:00Z","title":"Shipped","detail":"Via ${w.carrier}","tone":"success","icon":"shipment"}]} for what happened, in order (status history, scans, sends).\n` +
   '- {"type":"compare","items":[<card without "type">, ...]} for two to four records side by side.\n' +
   `table, order_list, customer_list and product_grid rows may carry "details":{"pairs":[{"key":"${w.taxId}","value":"..."}]} (table: a "details" array parallel to "rows", each may add "entity"), shown in a Details popup.\n` +
   `IDs must be real UUIDs from tool output (they become links). Numbers raw: price 1234, not "${w.sign}1,234". ` +
@@ -102,7 +103,7 @@ const describe = (w: Words) =>
   'Button action: {"event":{"name":"send_message","context":{"text":"..."}}} or {"functionCall":{"@call":"openUrl","args":{"url":"/admin/..."}}}. ' +
   '"data_from" fills /result with that tool\'s result from this turn, so you never retype rows.'
 
-const INDIA_WORDS: Words = { sign: currencySymbol(INDIA_REGION.currency), code: INDIA_REGION.currency, money: 'inr', phone: 'an Indian mobile', taxId: 'GSTIN' }
+const INDIA_WORDS: Words = { sign: currencySymbol(INDIA_REGION.currency), code: INDIA_REGION.currency, money: 'inr', phone: 'an Indian mobile', taxId: 'GSTIN', carrier: 'Delhivery' }
 const DESCRIPTION = describe(INDIA_WORDS)
 
 export const RENDER_UI_TOOL: AiToolDef = {
@@ -131,7 +132,7 @@ export const RENDER_UI_TOOL: AiToolDef = {
 /** render_ui as the store's assistant has it: abroad, amounts in the store's currency and phones in international form. */
 export function renderUiTool(loc: Pick<PromptLocale, 'isIndia' | 'currency' | 'sign'>): AiToolDef {
   if (loc.isIndia) return RENDER_UI_TOOL
-  const description = describe({ sign: loc.sign, code: loc.currency, money: 'money', phone: 'a phone number with + and its country code', taxId: 'Tax ID' })
+  const description = describe({ sign: loc.sign, code: loc.currency, money: 'money', phone: 'a phone number with + and its country code', taxId: 'Tax ID', carrier: 'the carrier' })
   return { ...RENDER_UI_TOOL, function: { ...RENDER_UI_TOOL.function, description } }
 }
 

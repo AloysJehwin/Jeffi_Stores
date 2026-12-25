@@ -139,6 +139,18 @@ describe('/api/admin/analytics/query', () => {
     expect(j.result.compareFrom).toBe('2026-11-28')
     expect(tx.calls.filter((c) => c.text.startsWith('SELECT'))).toHaveLength(2)
   })
+
+  it('names the provider an order starts with as its courier in India only', async () => {
+    const byCourier = async () => {
+      await queryPOST(req('POST', '/query', { series: [{ measure: 'orders.shipped' }], dim: 'courier', from: '2026-12-01', to: '2026-12-03' }))
+      return tx.calls.at(-1)!.text
+    }
+    expect(await byCourier()).toContain(`COALESCE(NULLIF(o.courier_name, ''), NULLIF(o.shipping_provider, ''), 'Unknown')`)
+    vi.mocked(getStoreRegion).mockResolvedValue(GERMANY)
+    const abroad = await byCourier()
+    expect(abroad).toContain(`o.shipping_provider NOT IN ('', 'delhivery', 'manual') THEN o.shipping_provider END, 'Unknown')`)
+    expect(abroad).not.toContain(`NULLIF(o.shipping_provider, '')`)
+  })
 })
 
 describe('/api/admin/analytics/layouts', () => {

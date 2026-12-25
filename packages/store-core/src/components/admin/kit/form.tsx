@@ -5,10 +5,12 @@ import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { ArrowLeft, Loader2, RotateCcw, Trash2, Upload, X, type LucideIcon } from 'lucide-react'
 import { btnGhost } from './core'
+import { signOf } from './format'
 import { phoneIcon } from './phone-icon'
 import { fitLabel } from './fit-label'
 import AutosaveStatusPill from '@/components/admin/AutosaveStatusPill'
 import AnchorLink from '@/components/admin/anchors/AnchorLink'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import type { AutosaveStatus } from '@/hooks/useAutosaveDraft'
 import { lockSummary, type UseDraftLockResult } from '@/hooks/useDraftLock'
 
@@ -148,12 +150,14 @@ export const NumberInput = forwardRef<HTMLInputElement, InputProps>(function Num
   return <input ref={ref} type="number" inputMode="decimal" {...rest} className={`${fieldInputCls} tabular-nums ${className}`} />
 })
 
-/** Rupee amount; the value stays whatever the caller posts (rupees as typed), only the prefix is added. */
+/** Amount in the store's currency; the value stays whatever the caller posts (as typed), only the prefix is added. */
 export const MoneyInput = forwardRef<HTMLInputElement, InputProps>(function MoneyInput({ className = '', ...rest }, ref) {
+  const region = useStoreConfig().region
+  const abroad = region && !region.isIndia ? signOf(region.currency).trim() : ''
   return (
     <div className="relative">
-      <span className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-sm text-foreground-muted">Rs</span>
-      <input ref={ref} type="number" inputMode="decimal" step="0.01" {...rest} className={`${fieldInputCls} ps-9 tabular-nums ${className}`} />
+      <span className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-sm text-foreground-muted">{abroad || <>Rs</>}</span>
+      <input ref={ref} type="number" inputMode="decimal" step="0.01" {...rest} className={`${fieldInputCls} ${abroad.length > 2 ? 'ps-12' : 'ps-9'} tabular-nums ${className}`} />
     </div>
   )
 })

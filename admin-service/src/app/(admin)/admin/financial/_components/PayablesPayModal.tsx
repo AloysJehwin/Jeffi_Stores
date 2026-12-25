@@ -88,7 +88,7 @@ export function PayablesPayModal({
             label={t('financial.col.method')}
             value={payForm.payment_method}
             onChange={v => setPayForm(f => ({ ...f, payment_method: v }))}
-            options={paymentMethodOptions(t)}
+            options={paymentMethodOptions(t, india)}
           />
           <FormField label={t('financial.payModal.referenceUtr')}>
             <TextInput value={payForm.reference} onChange={e => setPayForm(f => ({ ...f, reference: e.target.value }))} />

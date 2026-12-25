@@ -23,7 +23,7 @@ export interface EnrichInput {
   builtins?: TemplateVariableDef[] // defaults to BUILTIN_TEMPLATE_VARIABLES
   broadcast?: boolean // no order context → drop order variables
   literal?: boolean // sent as written: no merge variables
-  country?: string // ad copy's audience, the country's name; the store's when not given
+  country?: string // the audience of ad copy and pictures, the country's name; the store's when not given
 }
 
 const TOKEN_RULES = `MERGE VARIABLES — the text may contain tokens like {first_name}, {{store_name}}, numbered WhatsApp slots {{1}} {{2}}, and conditional blocks {#if couponCode}…{/if}. Keep every token EXACTLY as written (same braces, same name, same number) and in a sensible place; never invent new tokens, never write a token's value out, never put a token inside a URL or a button label.`
@@ -68,10 +68,11 @@ const PLACEMENT = `WHERE VARIABLES BELONG: a first-name token only in the greeti
 
 function buildMediaPromptMessages(i: EnrichInput, format: EnrichFormat) {
   const empty = !i.value.trim()
+  const rules = FORMAT_RULES[format].replace('a paid ad in India', () => `a paid ad in ${i.country ?? 'India'}`)
   const system = `You write prompts for generative ${format === 'video_prompt' ? 'video' : 'image'} models for ${i.store}.
 ${empty ? 'Write a prompt from the context given.' : 'Rewrite the rough idea into a detailed, production-ready prompt. Do not change what is being depicted.'}
 The result is used for marketing and advertising, so it must read like an art director's brief for a high-end campaign: specific, visual and concrete, never vague words like "nice" or "beautiful" on their own.
-FORMAT — ${FORMAT_RULES[format]}${i.maxLength ? ` Hard limit: ${i.maxLength} characters.` : ''}
+FORMAT — ${rules}${i.maxLength ? ` Hard limit: ${i.maxLength} characters.` : ''}
 Do not invent product facts, brand names or claims that are not in the idea or context.
 Return ONLY JSON: {"result":"<prompt>"} — no explanation, no markdown fences.`
   const user = [
@@ -186,8 +187,8 @@ export async function enrichField(i: EnrichInput): Promise<string> {
   const allowed = new Set([...(i.builtins ?? BUILTIN_TEMPLATE_VARIABLES).map(d => d.key), ...(i.variables ?? [])])
   // WhatsApp bodies: only the numbered slots that already exist may be used; ad copy and non-template text take none.
   if (i.format === 'whatsapp' || AD_FORMATS.has(i.format ?? 'plain') || !templated(i)) allowed.clear()
-  const ad = AD_FORMATS.has(i.format ?? 'plain') && !i.country
-  const messages = buildEnrichMessages(ad ? { ...i, country: (await storeLocaleForPrompt()).country } : i)
+  const local = (AD_FORMATS.has(i.format ?? 'plain') || i.format === 'image_prompt') && !i.country
+  const messages = buildEnrichMessages(local ? { ...i, country: (await storeLocaleForPrompt()).country } : i)
   let strict = ''
   let lastRaw = ''
   for (let attempt = 0; attempt < 4; attempt++) {

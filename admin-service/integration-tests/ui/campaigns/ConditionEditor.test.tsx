@@ -3,6 +3,12 @@ import { useState } from 'react'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { CONDITION_FIELDS, defaultCondition, type Condition, type ConditionField } from '@/lib/campaigns/scenario-builder'
 
+let region: any
+vi.mock('@/contexts/StoreConfigContext', async importOriginal => {
+  const actual = await importOriginal<typeof import('@/contexts/StoreConfigContext')>()
+  return { ...actual, useStoreConfig: () => ({ ...actual.useStoreConfig(), region }) }
+})
+
 import ConditionEditor from '@admin/app/(admin)/admin/campaigns/scenarios/new/_components/ConditionEditor'
 
 function Harness({ field }: { field: ConditionField }) {
@@ -18,6 +24,7 @@ const cond = () => JSON.parse(screen.getByTestId('cond').textContent!)
 
 describe('ConditionEditor', () => {
   beforeEach(() => {
+    region = undefined
     vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => ({ campaigns: [{ kind: 'welcome', name: 'Welcome series' }] }) })))
   })
 
@@ -89,6 +96,18 @@ describe('ConditionEditor', () => {
     render(<Harness field="location" />)
     fireEvent.change(screen.getByRole('textbox', { name: 'Pincode starts with' }), { target: { value: '68a2' } })
     expect(cond().pincodePrefix).toBe('682')
+  })
+
+  it('takes a postcode with letters and leaves out the Indian choices abroad', () => {
+    region = { country: 'GB', currency: 'GBP', timeZone: 'Europe/London', isIndia: false }
+    const { unmount } = render(<Harness field="location" />)
+    expect(screen.queryByRole('combobox', { name: 'States' })).not.toBeInTheDocument()
+    fireEvent.change(screen.getByRole('textbox', { name: 'Pincode starts with' }), { target: { value: 'sw1a 1' } })
+    expect(cond().postcodePrefix).toBe('SW1A1')
+    unmount()
+    render(<Harness field="payment_status" />)
+    expect(screen.getByRole('button', { name: 'Paid' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /COD/i })).not.toBeInTheDocument()
   })
 
   it('switches the birthday question', () => {

@@ -78,6 +78,7 @@ function conditionSql(c: Condition): string | null {
       }
       if (c.city) parts.push(`lower(trim(a.city)) = ${lit(c.city.toLowerCase())}`)
       if (c.pincodePrefix) parts.push(`a.postal_code LIKE '${c.pincodePrefix}%'`)
+      if (c.postcodePrefix) parts.push(`regexp_replace(upper(a.postal_code), '[^A-Z0-9]', '', 'g') LIKE ${lit(`${c.postcodePrefix}%`)}`)
       return parts.length ? exists('addresses a', `a.user_id = u.id AND ${parts.join(' AND ')}`) : null
     }
     case 'order_count': return `(SELECT COUNT(*) FROM orders o WHERE ${ordersOf(sinceSql('o.created_at', c.within))}) ${numSql(c.num, n => String(Math.round(n)))}`
@@ -136,7 +137,7 @@ export function compileCondition(c: Condition): string | null {
 
 export interface CompiledScenario { sql: string; productSql: string | null; summary: string; conditionCount: number; incomplete: number }
 
-export function compileScenarioSpec(input: unknown): CompiledScenario {
+export function compileScenarioSpec(input: unknown, currency?: string): CompiledScenario {
   const spec = normalizeScenarioSpec(input)
   let conditionCount = 0
   let incomplete = 0
@@ -162,7 +163,7 @@ export function compileScenarioSpec(input: unknown): CompiledScenario {
     `  AND NOT EXISTS (SELECT 1 FROM email_campaigns_sent ecs WHERE ecs.campaign_kind = $1 AND ecs.user_id = u.id AND ecs.sent_at > NOW() - ($2 || ' days')::interval)`,
     'LIMIT $3',
   ].join('\n')
-  return { sql, productSql: spec.products ? compileProducts(spec.products) : null, summary: describeScenarioSpec(spec), conditionCount, incomplete }
+  return { sql, productSql: spec.products ? compileProducts(spec.products) : null, summary: describeScenarioSpec(spec, currency), conditionCount, incomplete }
 }
 
 const IMAGE = '(SELECT image_url FROM product_images WHERE product_id = p.id ORDER BY display_order ASC LIMIT 1) AS image_url'
@@ -234,7 +235,7 @@ export function describeCondition(c: Condition, currency?: string): string {
       case 'customer_type': return `are ${words(c.values)} customers`
       case 'churn_risk': return `have ${words(c.values)} churn risk`
       case 'phone_verified': return c.value ? 'have a verified phone' : 'have no verified phone'
-      case 'location': return `have an address in ${[c.states?.join(' or '), c.city, c.pincodePrefix && `pincode ${c.pincodePrefix}…`].filter(Boolean).join(', ') || 'any place'}`
+      case 'location': return `have an address in ${[c.states?.join(' or '), c.city, c.pincodePrefix && `pincode ${c.pincodePrefix}…`, c.postcodePrefix && `postcode ${c.postcodePrefix}…`].filter(Boolean).join(', ') || 'any place'}`
       case 'order_count': return `placed ${numWords(c.num)} paid orders${inWindow(c.within)}`
       case 'total_spent': return `spent ${numWords(c.num, cash)}${inWindow(c.within)}`
       case 'avg_order_value': return `have an average order of ${numWords(c.num, cash)}${inWindow(c.within)}`

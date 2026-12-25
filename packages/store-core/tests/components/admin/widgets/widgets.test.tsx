@@ -3,6 +3,12 @@ import { render, screen, cleanup, fireEvent, waitFor } from '@testing-library/re
 
 vi.mock('@/contexts/ConfirmContext', () => ({ useConfirm: () => vi.fn().mockResolvedValue(true) }))
 vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams('from=2026-12-01&to=2026-12-07') }))
+let region: Record<string, unknown> | undefined
+vi.mock('@/contexts/StoreConfigContext', async importOriginal => {
+  const actual = await importOriginal<typeof import('@/contexts/StoreConfigContext')>()
+  return { ...actual, useStoreConfig: () => ({ ...actual.useStoreConfig(), region }) }
+})
+const GERMANY = { country: 'DE', currency: 'EUR', timeZone: 'Europe/Berlin', taxRegime: 'none', fyStartMonth: 1, isIndia: false }
 
 import { Kpi } from '@/components/admin/kit/core'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
@@ -12,7 +18,7 @@ import { WidgetEditor } from '@/components/admin/widgets/WidgetEditor'
 import { WidgetForm, sharedDims } from '@/components/admin/widgets/WidgetForm'
 import { MetricPicker } from '@/components/admin/widgets/MetricPicker'
 import { FiltersField } from '@/components/admin/widgets/FiltersField'
-import { DimView, FunnelView, ProgressView, TableView, TimeView } from '@/components/admin/widgets/WidgetViews'
+import { DimView, FunnelView, ProgressView, TableView, TileView, TimeView } from '@/components/admin/widgets/WidgetViews'
 import type { CatalogMeta, WidgetConfig, WidgetResult } from '@/lib/dashboards/types'
 
 const CATALOG: CatalogMeta = {
@@ -54,6 +60,9 @@ beforeAll(() => {
   vi.stubGlobal('fetch', fetchMock)
 })
 afterEach(cleanup)
+afterEach(() => {
+  region = undefined
+})
 
 const kpis = (
   <>
@@ -147,6 +156,23 @@ describe('widget views', () => {
     cleanup()
     render(<TimeView cfg={{ id: 'x', type: 'bar', w: 2, h: 2 }} result={res({ kind: 'time', grain: 'weekday', labels: ['1', '2'], series: [series({ values: [4, 5] })] })} />)
     expect(screen.getByText('Monday')).toBeTruthy()
+  })
+  it("prints what Jeffi charges in rupees in every country, off the axis of the store's own money abroad", () => {
+    const spend = series({ measure: 'ai.spend', format: 'charge', total: 1250, values: [500, 750] })
+    const tile = () => render(<TileView cfg={{ id: 'x', type: 'tile', w: 1, h: 1 }} result={res({ series: [spend] })} />)
+    const chart = () => render(<TimeView cfg={{ id: 'x', type: 'line', w: 2, h: 2 }} result={res({ kind: 'time', grain: 'day', labels: ['2026-12-01', '2026-12-02'], series: [spend] })} />)
+    tile()
+    expect(screen.getByText('₹1,250')).toBeTruthy()
+    cleanup()
+    chart()
+    expect(screen.getAllByText('AI spend').length).toBeGreaterThan(0)
+    cleanup()
+    region = GERMANY
+    tile()
+    expect(screen.getByText('₹1,250')).toBeTruthy()
+    cleanup()
+    chart()
+    expect(screen.getAllByText('AI spend (₹)').length).toBeGreaterThan(0)
   })
 })
 

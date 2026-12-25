@@ -2,9 +2,12 @@
 
 import type { ReactNode } from 'react'
 import { TrendingDown, TrendingUp } from 'lucide-react'
+import { currencySymbol } from '@jeffi/i18n'
 import { Kpi } from '@/components/admin/kit/core'
 import { DonutSplit, RankedBars, TrendChart, type ChartPoint, type SeriesDef } from '@/components/admin/kit/charts'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { PLATFORM_CURRENCY } from '@/hooks/usePlatformMoney'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { chartValue, colorOf, formatValue, seriesDelta } from '@/lib/dashboards/format'
 import type { Format, ResultSeries, WidgetConfig, WidgetResult } from '@/lib/dashboards/types'
 import { useWidgetText } from './stores'
@@ -13,7 +16,7 @@ import { useWidgetText } from './stores'
 
 const HEIGHT = { 1: 160, 2: 240, 3: 340 } as const
 
-/** Widget values in the store's currency. */
+/** Widget values in the store's currency, Jeffi's charges in rupees. */
 function useValueText() {
   const currency = useStoreConfig().region?.currency
   return (v: number | null | undefined, format: Format) => formatValue(v, format, currency)
@@ -187,6 +190,7 @@ export function TimeView({ cfg, result }: { cfg: WidgetConfig; result: WidgetRes
   const name = useSeriesName()
   const valueText = useValueText()
   const { t } = useWidgetText()
+  const india = useStoreIsIndia()
   const height = HEIGHT[cfg.h]
   // Weekday and hour-of-day buckets are categories, not dates.
   if (result.grain === 'weekday' || result.grain === 'hour_of_day') {
@@ -195,17 +199,20 @@ export function TimeView({ cfg, result }: { cfg: WidgetConfig; result: WidgetRes
     return <RankedBars items={result.labels.map((k, i) => ({ name: label(k), value: Math.max(0, s.values[i] ?? 0), sub: valueText(s.values[i], s.format) }))} />
   }
   const kind = cfg.type === 'bar' ? 'bar' : 'line'
+  // The left axis is the store's own money. Abroad Jeffi's rupees go with the counts, their sign in the name.
+  const axis = (s: ResultSeries) => (s.format === 'money' || (s.format === 'charge' && india) ? 'money' : 'count')
+  const label = (s: ResultSeries) => (s.format === 'charge' && !india ? `${name(s)} (${currencySymbol(PLATFORM_CURRENCY)})` : name(s))
   const defs: SeriesDef[] = result.series.map((s, i) => ({
     key: s.key,
-    label: name(s),
+    label: label(s),
     color: colorOf(cfg.series?.[i]?.color ?? (i === 0 ? cfg.color : undefined), i),
     kind: cfg.type === 'area' && i === 0 ? 'area' : kind,
-    axis: s.format === 'money' ? 'money' : 'count',
+    axis: axis(s),
     on: true,
   }))
   const withCompare = result.series.filter((s) => s.compareValues)
   for (const s of withCompare) {
-    defs.push({ key: `${s.key}c`, label: t('previousOf', { name: name(s) }), color: 'rgb(148 163 184)', kind: 'line', axis: s.format === 'money' ? 'money' : 'count', on: false })
+    defs.push({ key: `${s.key}c`, label: t('previousOf', { name: label(s) }), color: 'rgb(148 163 184)', kind: 'line', axis: axis(s), on: false })
   }
   const points: ChartPoint[] = result.labels.map((label, i) => {
     const p: ChartPoint = { label }

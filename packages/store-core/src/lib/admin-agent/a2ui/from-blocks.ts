@@ -343,7 +343,7 @@ function lineDetail(l: Record<string, any>): string {
   const disc = parseNumber(l.discountPct)
   const tax = parseNumber(l.taxPct)
   if (disc != null && disc > 0) s += ` · ${fmtPct(disc)} off`
-  if (tax != null) s += ` · GST ${fmtPct(tax)}`
+  if (tax != null) s += ` · ${drawnAbroad() ? 'tax' : 'GST'} ${fmtPct(tax)}`
   return s
 }
 

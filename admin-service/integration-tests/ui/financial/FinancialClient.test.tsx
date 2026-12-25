@@ -27,6 +27,7 @@ vi.mock('@admin/app/(admin)/admin/financial/_components/RoutePayoutsTab', () => 
 vi.mock('@admin/app/(admin)/admin/financial/_components/MarketplaceSettlementsTab', () => stub('MarketplaceSettlementsTab'))
 
 import FinancialClient from '@admin/app/(admin)/admin/financial/FinancialClient'
+import { PayablesPayModal } from '@admin/app/(admin)/admin/financial/_components/PayablesPayModal'
 import { defaultsForCountry } from '@/lib/region/store-region'
 
 const fetchMock = vi.fn()
@@ -124,6 +125,29 @@ describe('FinancialClient', () => {
       }
       await waitFor(() => expect(fetchMock).toHaveBeenCalled())
     })
+  })
+
+  it("offers UPI for a supplier's bill in India only", () => {
+    const form = { amount: '500', payment_date: '2026-12-01', payment_method: 'bank_transfer', reference: '' }
+    const methods = () => {
+      const { unmount } = render(
+        <PayablesPayModal
+          payModal={{ supplier_name: 'Bolt Works', total_amount: '500', paid_amount: '0' }}
+          payForm={form}
+          setPayForm={() => {}}
+          paying={false}
+          submitPayment={() => {}}
+          closePayModal={() => {}}
+        />
+      )
+      fireEvent.click(screen.getByRole('combobox'))
+      const names = screen.getAllByRole('option').map(o => o.textContent)
+      unmount()
+      return names
+    }
+    expect(methods()).toEqual(['Bank Transfer', 'UPI', 'Cash', 'Cheque'])
+    cfg.region = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
+    expect(methods()).toEqual(['Bank Transfer', 'Cash', 'Cheque'])
   })
 
   it("loads the store's own financial year", async () => {

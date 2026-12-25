@@ -116,3 +116,31 @@ describe('VIP check-in wording', () => {
     mockQueryMany.mockReset()
   })
 })
+
+describe('courier and tax wording', () => {
+  const tasks = async () => {
+    vi.clearAllMocks()
+    process.env.CRON_SECRET = 'test-cron-secret'
+    mockQueryMany.mockResolvedValue([{ user_id: 'u1', ref_id: 'r1', title: 'From the query' }])
+    mockCreateAutoTask.mockResolvedValue('t1')
+    await GET(makeRequest('Bearer test-cron-secret') as any)
+    mockQueryMany.mockReset()
+    return Object.fromEntries(mockCreateAutoTask.mock.calls.map(([task]) => [task.sourceKind, task]))
+  }
+
+  it('keeps the Indian words for an Indian store', async () => {
+    vi.mocked(getStoreRegion).mockResolvedValue(INDIA_REGION)
+    const { stuck_shipment, ndr_check, collect_gst } = await tasks()
+    expect(stuck_shipment.description).toBe('Order has been "dispatched/shipped" for >7 days with no fresh Delhivery update.')
+    expect(ndr_check.description).toBe('Order has been "out for delivery" for over 2 days — likely NDR.')
+    expect(collect_gst).toMatchObject({ title: 'From the query', description: 'B2B customer registered without GST number.' })
+  })
+
+  it('names no Indian courier or tax in a store abroad', async () => {
+    vi.mocked(getStoreRegion).mockResolvedValue({ ...defaultsForCountry('DE'), country: 'DE', isIndia: false })
+    const all = await tasks()
+    expect(all.stuck_shipment.description).toBe('Order has been "dispatched/shipped" for >7 days with no fresh courier update.')
+    expect(all.collect_gst.title).toBe('Collect tax ID from B2B customer')
+    expect(JSON.stringify(all)).not.toMatch(/Delhivery|NDR|GST number|₹/)
+  })
+})

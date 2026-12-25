@@ -38,8 +38,8 @@ export interface AgentKit {
   tools: KitTool[]
   getTool(name: string): KitTool | null
   toolAllowed(name: string, actor: AgentActor): boolean
-  /** Markdown for the system prompt: what this actor may see and do. */
-  describeCapabilities(actor: AgentActor): string
+  /** Markdown for the system prompt: what this actor may see and do. A store abroad (`loc`) has no India-only areas. */
+  describeCapabilities(actor: AgentActor, loc?: PromptLocale): string
   /** Tools every turn offers on the keyword-gated (Ollama) path. */
   coreTools: ReadonlySet<string>
   /** Extra tools offered when the message matches. */

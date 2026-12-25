@@ -700,6 +700,7 @@ describe('propose_create_quotation', () => {
     expect(toolFor(tool, countryLocale('IN'))).toBe(tool)
     const abroad = toolFor(tool, countryLocale('DE'))!
     expect(JSON.stringify(abroad)).not.toMatch(/GSTIN|hsnCode|incl\. GST|Pincode\./)
+    expect(JSON.stringify(abroad)).not.toContain('MRP')
     expect(tool.description).toContain('GSTIN')
   })
 

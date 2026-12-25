@@ -22,6 +22,7 @@ import { validateScenarioSql } from '@/lib/campaigns/sql-safety'
 import ScenarioFilterBuilder from './_components/ScenarioFilterBuilder'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 
 interface Validation {
   ok: boolean
@@ -59,6 +60,7 @@ export default function NewScenarioClient({ initialDraftId }: { initialDraftId?:
   const t = useTranslations('admin.customers')
   const sf = useStoreFormatters()
   const india = useStoreIsIndia()
+  const currency = useStoreConfig().region?.currency
   const router = useRouter()
   const { showToast } = useToast()
   const confirm = useConfirm()
@@ -85,6 +87,8 @@ export default function NewScenarioClient({ initialDraftId }: { initialDraftId?:
 
   const [generating, setGenerating] = useState(false)
   const [generateError, setGenerateError] = useState<string | null>(null)
+  // What the AI had to leave out, in its own words.
+  const [fillNote, setFillNote] = useState('')
   const [dryRunning, setDryRunning] = useState(false)
   const [saving, setSaving] = useState(false)
 
@@ -291,6 +295,7 @@ export default function NewScenarioClient({ initialDraftId }: { initialDraftId?:
     if (!aiPrompt.trim()) return
     setGenerating(true)
     setGenerateError(null)
+    setFillNote('')
     try {
       const res = await fetch('/api/admin/campaigns/scenarios/generate-filters', {
         method: 'POST',
@@ -304,6 +309,7 @@ export default function NewScenarioClient({ initialDraftId }: { initialDraftId?:
         return
       }
       setSpec(normalizeScenarioSpec(data.spec))
+      setFillNote(typeof data.note === 'string' ? data.note : '')
       if (data.name && !name.trim()) setName(data.name)
       if (data.kind && !kind.trim()) setKind(data.kind)
       if (data.description && !description.trim()) setDescription(data.description)
@@ -315,7 +321,7 @@ export default function NewScenarioClient({ initialDraftId }: { initialDraftId?:
   }
 
   function reviewQuery() {
-    const c = compileScenarioSpec(spec)
+    const c = compileScenarioSpec(spec, currency)
     setSql(c.sql)
     setProductSql(c.productSql ?? '')
     setExplanation(c.summary)
@@ -491,6 +497,7 @@ export default function NewScenarioClient({ initialDraftId }: { initialDraftId?:
                   <FormButton type="button" variant="secondary" onClick={fillFilters} disabled={!aiPrompt.trim()} pending={generating} pendingLabel={t('scenarios.builder.filling')}>
                     {t('scenarios.builder.fillButton')}
                   </FormButton>
+                  {fillNote && <p role="status" className="text-xs text-foreground-secondary">{fillNote}</p>}
                 </div>
               </RequireAi>
             </div>

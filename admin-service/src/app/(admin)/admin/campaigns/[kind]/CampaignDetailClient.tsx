@@ -413,7 +413,7 @@ export default function CampaignDetailClient({ kind }: { kind: string }) {
           }
         : f
     )
-  const composerVars = campaignVariables(varsKind, 'email').map(v => ({
+  const composerVars = campaignVariables(varsKind, 'email', place?.currency).map(v => ({
     key: v.key,
     label: v.label,
     description: v.description,

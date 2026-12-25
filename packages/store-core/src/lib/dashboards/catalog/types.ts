@@ -12,6 +12,8 @@ export interface TimeCol {
 export interface Dim {
   /** Grouping and filter expression. */
   sql: string
+  /** The expression for a store outside India, where it differs. */
+  abroad?: string
   kind: 'enum' | 'text' | 'bool' | 'number' | 'date'
   /** i18n key under admin.analytics.dims (shared by cubes that mean the same thing). */
   label: string

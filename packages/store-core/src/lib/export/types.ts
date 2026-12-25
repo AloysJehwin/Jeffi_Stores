@@ -22,7 +22,8 @@ export const SCOPE_LABELS: Record<ExportScope, string> = {
   all: 'Everything',
 }
 
-export type ColumnType = 'text' | 'number' | 'int' | 'money' | 'percent' | 'date' | 'datetime' | 'bool'
+/** 'money' is the store's own; 'charge' is what Jeffi charges it (AI, messages, wallet), in rupees in every country. */
+export type ColumnType = 'text' | 'number' | 'int' | 'money' | 'charge' | 'percent' | 'date' | 'datetime' | 'bool'
 
 export interface ExportColumn {
   key: string

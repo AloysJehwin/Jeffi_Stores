@@ -10,6 +10,8 @@ const region = vi.hoisted(() => ({ getStoreRegion: vi.fn() }))
 vi.mock('@/lib/region/store-region-server', () => region)
 
 import { OPERATIONS_TOOLS } from '@/lib/admin-agent/tools/operations'
+import { toolFor } from '@/lib/admin-agent/region'
+import { countryLocale } from '@/lib/ai/prompt-locale'
 import * as db from '@/lib/shared/db'
 
 const mockQueryMany = vi.mocked(db.queryMany)
@@ -760,5 +762,19 @@ describe('propose_pay_payable abroad', () => {
     expect(text).toContain('€0.00')
     expect(text).toContain('over the €50,000 threshold')
     expect(text).not.toContain('₹')
+  })
+
+  it('takes no UPI there', async () => {
+    await expect(getTool('propose_pay_payable').handler({ payableId: 'pay2', paymentMode: 'upi' })).rejects.toThrow('paymentMode must be one of: cash, bank_transfer, cheque, other')
+    expect(JSON.stringify(toolFor(getTool('propose_pay_payable'), countryLocale('DE'))!.inputSchema)).not.toMatch(/upi|utr/i)
+  })
+})
+
+describe('courier pickups', () => {
+  it("are an Indian store's only", () => {
+    for (const name of ['list_pending_pickups', 'list_recent_pickups', 'propose_create_pickup_request', 'propose_sync_delhivery_statuses']) {
+      expect(toolFor(getTool(name), countryLocale('DE')), name).toBeNull()
+      expect(toolFor(getTool(name), countryLocale('IN')), name).toBe(getTool(name))
+    }
   })
 })

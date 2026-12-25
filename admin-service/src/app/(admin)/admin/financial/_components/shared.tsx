@@ -28,9 +28,9 @@ export const btnSecondary = 'control-md border border-border-default bg-surface-
 
 export type T = (key: string, values?: Record<string, string | number>) => string
 
-export const paymentMethodOptions = (t: T) => [
+export const paymentMethodOptions = (t: T, india = true) => [
   { value: 'bank_transfer', label: t('financial.payMethod.bankTransfer') },
-  { value: 'upi', label: 'UPI' },
+  ...(india ? [{ value: 'upi', label: 'UPI' }] : []),
   { value: 'cash', label: t('financial.payMethod.cash') },
   { value: 'cheque', label: t('financial.payMethod.cheque') },
 ]

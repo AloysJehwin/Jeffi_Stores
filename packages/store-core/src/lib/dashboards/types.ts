@@ -1,7 +1,8 @@
 // Custom dashboards: the widget, layout and query shapes shared by the browser and the server.
 // Plain types and small helpers only; the catalog's SQL lives in ./catalog (server).
 
-export type Format = 'money' | 'count' | 'pct' | 'number' | 'days' | 'hours' | 'rating'
+/** 'money' is the store's own; 'charge' is what Jeffi charges it, in rupees in every country. */
+export type Format = 'money' | 'charge' | 'count' | 'pct' | 'number' | 'days' | 'hours' | 'rating'
 
 export type WidgetType = 'tile' | 'number' | 'line' | 'bar' | 'area' | 'hbar' | 'pie' | 'donut' | 'funnel' | 'table' | 'progress'
 

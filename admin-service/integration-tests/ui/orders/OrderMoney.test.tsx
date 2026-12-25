@@ -95,4 +95,18 @@ describe('order amounts', () => {
     expect(abroad).not.toMatch(/UPI/)
     expect(container.innerHTML).not.toMatch(/UTR|₹/)
   })
+
+  it('a refund the gateway could take offers the Razorpay ways in India only', () => {
+    const ways = () => {
+      const { unmount } = render(<InitiateRefundButton orderId="o1" orderNumber="ORD-1" amount={100} gateway />)
+      fireEvent.click(screen.getByRole('button', { name: 'Refunded another way' }))
+      fireEvent.click(screen.getByRole('combobox'))
+      const names = screen.getAllByRole('option').map(o => o.textContent)
+      unmount()
+      return names
+    }
+    expect(ways()).toEqual(expect.arrayContaining(['Razorpay dispute / chargeback', 'Razorpay dashboard']))
+    region = GERMANY
+    expect(ways()).toEqual(['Bank transfer', 'Manual payment method', 'Cash', 'Cheque', 'Other'])
+  })
 })

@@ -20,7 +20,7 @@ interface InitiateRefundButtonProps {
   endpoint?: string
   heading?: string
   description?: string
-  /** A completed Razorpay payment can take the refund; otherwise it can only be recorded. */
+  /** A completed Razorpay payment (abroad: Stripe or PayPal) can take the refund; otherwise it can only be recorded. */
   gateway?: boolean
   /** Order refunds: the admin sets the amount recorded and can email the customer. */
   orderRefund?: boolean
@@ -81,7 +81,7 @@ export default function InitiateRefundButton({ orderId, orderNumber, amount, isR
           <ExternalRefundForm
             endpoint={url}
             amount={amount}
-            razorpayPaid={gateway}
+            razorpayPaid={india && gateway}
             amountEditable={orderRefund}
             notifyOption={orderRefund}
             onCancel={() => setMode('idle')}

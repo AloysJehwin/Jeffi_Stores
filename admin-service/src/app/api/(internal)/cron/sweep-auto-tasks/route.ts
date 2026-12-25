@@ -22,6 +22,8 @@ interface SweepRule {
   description?: string
   /** The description for a store abroad, which counts in its own currency. */
   abroad?: (currency: string) => string
+  /** The title for a store abroad, where the query's own one names GST. */
+  abroadTitle?: string
   query: string
 }
 
@@ -62,6 +64,7 @@ const RULES: SweepRule[] = [
     priority: 'high',
     dueInDays: 0,
     description: 'Order has been "dispatched/shipped" for >7 days with no fresh Delhivery update.',
+    abroad: () => 'Order has been "dispatched/shipped" for >7 days with no fresh courier update.',
     query: `
       SELECT o.user_id, o.id::text AS ref_id,
              'Shipment #' || o.order_number || ' not moving' AS title
@@ -77,6 +80,7 @@ const RULES: SweepRule[] = [
     priority: 'medium',
     dueInDays: 0,
     description: 'Order has been "out for delivery" for over 2 days — likely NDR.',
+    abroad: () => 'Order has been "out for delivery" for over 2 days. The courier probably could not deliver it.',
     query: `
       SELECT o.user_id, o.id::text AS ref_id,
              'Check delivery status #' || o.order_number AS title
@@ -122,6 +126,8 @@ const RULES: SweepRule[] = [
     priority: 'medium',
     dueInDays: 3,
     description: 'B2B customer registered without GST number.',
+    abroad: () => 'B2B customer registered without a tax ID.',
+    abroadTitle: 'Collect tax ID from B2B customer',
     query: `
       SELECT u.id AS user_id, u.id::text AS ref_id,
              'Collect GST number from B2B customer' AS title
@@ -258,7 +264,7 @@ export async function GET(req: NextRequest) {
   const created: Record<string, number> = {}
   const errors: string[] = []
 
-  const { currency } = await getStoreRegion().catch(() => INDIA_REGION)
+  const { currency, isIndia } = await getStoreRegion().catch(() => INDIA_REGION)
   for (const rule of RULES) {
     try {
       const rows = await queryMany<SweepRow>(rule.query)
@@ -268,8 +274,8 @@ export async function GET(req: NextRequest) {
           userId: row.user_id,
           sourceKind: rule.kind,
           sourceRefId: row.ref_id,
-          title: row.title,
-          description: rule.abroad && currency !== DEFAULT_CURRENCY ? rule.abroad(currency) : rule.description,
+          title: (!isIndia && rule.abroadTitle) || row.title,
+          description: rule.abroad && (!isIndia || currency !== DEFAULT_CURRENCY) ? rule.abroad(currency) : rule.description,
           priority: rule.priority,
           dueInDays: rule.dueInDays,
         })

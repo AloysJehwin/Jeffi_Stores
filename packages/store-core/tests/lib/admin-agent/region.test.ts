@@ -2,8 +2,12 @@ import { describe, it, expect, vi } from 'vitest'
 
 const region = vi.hoisted(() => ({ getStoreRegion: vi.fn() }))
 vi.mock('@/lib/region/store-region-server', () => region)
+const log = vi.hoisted(() => ({ getChangeLog: vi.fn() }))
+vi.mock('@/lib/admin/change-log', async importOriginal => ({ ...(await importOriginal<typeof import('@/lib/admin/change-log')>()), ...log }))
 
 import { describeProp, onStoreClock, storeRegion, toolFor, withoutProp } from '@/lib/admin-agent/region'
+import { describeActorCapabilities } from '@/lib/admin-agent/permissions'
+import { getTool } from '@/lib/admin-agent/tools'
 import { countryLocale } from '@/lib/ai/prompt-locale'
 import { INDIA_REGION } from '@jeffi/i18n'
 
@@ -47,6 +51,42 @@ describe('storeRegion', () => {
     expect(await storeRegion()).toEqual(INDIA_REGION)
     region.getStoreRegion.mockRejectedValueOnce(new Error('down'))
     expect(await storeRegion()).toEqual(INDIA_REGION)
+  })
+})
+
+describe('describeActorCapabilities', () => {
+  const owner = { adminId: 'a1', role: 'super_admin', scopes: ['orders:read', 'gst:read', 'delhivery:read'] }
+
+  it('lists Delhivery and GST for an Indian store only', () => {
+    expect(describeActorCapabilities(owner)).toMatch(/Can view: .*GST.*Shipping \(Delhivery\)/)
+    expect(describeActorCapabilities(owner, countryLocale('IN'))).toBe(describeActorCapabilities(owner))
+    expect(describeActorCapabilities(owner, countryLocale('DE'))).not.toMatch(/GST|Delhivery/)
+  })
+})
+
+describe('the change log', () => {
+  const actor = { adminId: 'a1', role: 'super_admin', scopes: ['orders:read'] }
+  const read = async () => ((await getTool('get_change_log')!.handler({ kind: 'order', id: 'o1' }, actor)) as any).data.changes[0]
+
+  it("reads in the store's own words, currency and clock", async () => {
+    log.getChangeLog.mockResolvedValue({
+      next: null,
+      items: [
+        {
+          id: 'c1', at: '2026-12-25T23:30:00.000Z', actor: { name: 'Anna' }, summary: null,
+          parts: [{ entityType: 'orders', entityId: 'o1', action: 'update', changes: [{ field: 'awb_number', from: null, to: '0034' }, { field: 'total_amount', from: 10, to: 12.5 }] }],
+        },
+      ],
+    })
+    region.getStoreRegion.mockResolvedValue(INDIA_REGION)
+    const india = await read()
+    expect(india.at).toContain('26 Dec 2026')
+    expect(india.changes.join('\n')).toMatch(/AWB number: .*0034[\s\S]*₹/)
+    region.getStoreRegion.mockResolvedValue({ country: 'GB', currency: 'GBP', timeZone: 'Europe/London', taxRegime: 'none', fyStartMonth: 4, isIndia: false })
+    const abroad = await read()
+    expect(abroad.at).toContain('25 Dec 2026')
+    expect(JSON.stringify(abroad)).not.toMatch(/AWB|₹/)
+    expect(abroad.changes.join('\n')).toMatch(/Tracking number: .*0034[\s\S]*£/)
   })
 })
 

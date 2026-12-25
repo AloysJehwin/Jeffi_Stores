@@ -4,6 +4,11 @@ import { render, screen, cleanup, fireEvent, waitFor } from '@testing-library/re
 vi.mock('@/contexts/AdminScopesContext', () => ({ useCanWrite: () => true }))
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), info: vi.fn(), warning: vi.fn(), result: vi.fn() }))
 vi.mock('@/components/admin/kit/toast', () => ({ useActionToast: () => toast }))
+let region: Record<string, unknown> | undefined
+vi.mock('@/contexts/StoreConfigContext', async importOriginal => {
+  const actual = await importOriginal<typeof import('@/contexts/StoreConfigContext')>()
+  return { ...actual, useStoreConfig: () => ({ ...actual.useStoreConfig(), region }) }
+})
 
 import SupportOpsPanel from '@/components/admin/support/SupportOpsPanel'
 import { OpsApiProvider, WHATSAPP_API } from '@/components/admin/support/ops-api'
@@ -27,6 +32,7 @@ const session = { id: 's-1', channel: 'whatsapp' } as unknown as SupportSession
 const fetchMock = vi.fn()
 const json = (body: unknown, status = 200) => Promise.resolve(new Response(JSON.stringify(body), { status }))
 beforeEach(() => {
+  region = undefined
   fetchMock.mockImplementation((url: string) => {
     if (url.endsWith('/context')) return json(CTX)
     if (url.endsWith('/ai')) return json({ insights: [], summary: null })
@@ -53,6 +59,19 @@ describe('SupportOpsPanel', () => {
     expect(screen.queryByText('UPI QR')).toBeNull()
     expect(screen.getByText(/Nothing read yet/)).toBeTruthy()
     expect(fetchMock.mock.calls[0][0]).toBe('/api/admin/support/sessions/s-1/context')
+  })
+
+  it("shows a business buyer's number as a GSTIN in India and as a tax ID abroad", async () => {
+    const business = (gstin: string) =>
+      fetchMock.mockImplementation((url: string) => json(url.endsWith('/context') ? { ...CTX, customer: { ...CTX.customer, business: true, gstin } } : {}))
+    business('29ABCDE1234F1Z5')
+    render(<SupportOpsPanel sessionId="s-1" session={session} subscribe={() => () => {}} />)
+    expect(await screen.findByText('GSTIN 29ABCDE1234F1Z5')).toBeTruthy()
+    cleanup()
+    region = { country: 'DE', currency: 'EUR', timeZone: 'Europe/Berlin', isIndia: false }
+    business('DE123456789')
+    render(<SupportOpsPanel sessionId="s-1" session={session} subscribe={() => () => {}} />)
+    expect(await screen.findByText('Tax ID DE123456789')).toBeTruthy()
   })
 
   it('calls the WhatsApp page API under the provider', async () => {

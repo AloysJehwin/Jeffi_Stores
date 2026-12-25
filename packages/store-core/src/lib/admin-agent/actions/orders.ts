@@ -17,17 +17,21 @@ async function patchOrderStatus(
     newStatus?: string | null
     paymentStatus?: string | null
     awbNumber?: string | null
+    carrier?: string | null
+    trackingUrl?: string | null
     override?: boolean
     overrideReason?: string | null
   }
 ): Promise<ActionResult> {
   if (!p?.orderId) return { result: null, error: 'orderId missing' }
-  // The AWB first, so the shipped notification carries the tracking number.
+  // The AWB first, so the shipped notification carries the tracking number. With a carrier (a store outside India) it is
+  // saved as the order page saves the store's own carrier, which moves the order to shipped itself.
   if (p.awbNumber && p.newStatus === 'shipped') {
-    const a = await callInternalApi(cookieHeader, 'PATCH', `/api/admin/orders/${encodeURIComponent(p.orderId)}`, {
-      awb_number: p.awbNumber,
-    })
-    if (!a.ok) return { result: null, error: `Could not save the AWB: ${failure(a)}` }
+    const path = `/api/admin/orders/${encodeURIComponent(p.orderId)}`
+    const a = p.carrier
+      ? await callInternalApi(cookieHeader, 'PUT', `${path}/manual-tracking`, { carrier: p.carrier, trackingNumber: p.awbNumber, trackingUrl: p.trackingUrl ?? null })
+      : await callInternalApi(cookieHeader, 'PATCH', path, { awb_number: p.awbNumber })
+    if (!a.ok) return { result: null, error: `Could not save the ${p.carrier ? 'tracking number' : 'AWB'}: ${failure(a)}` }
   }
   const body: Record<string, unknown> = {}
   if (p.newStatus) body.status = p.newStatus
@@ -44,7 +48,8 @@ async function patchOrderStatus(
       order_number: p.orderNumber ?? null,
       ...(p.newStatus ? { status: p.newStatus } : {}),
       ...(p.paymentStatus ? { payment_status: p.paymentStatus } : {}),
-      ...(p.awbNumber ? { awb_number: p.awbNumber } : {}),
+      ...(p.awbNumber ? { [p.carrier ? 'tracking_number' : 'awb_number']: p.awbNumber } : {}),
+      ...(p.carrier ? { carrier: p.carrier } : {}),
       ...(p.override ? { override: true } : {}),
     },
     error: null,
@@ -98,7 +103,8 @@ export async function markInvoicePaid(action: AgentAction, cookieHeader: string)
 export async function refundOrder(action: AgentAction, cookieHeader: string): Promise<ActionResult> {
   const p = action.payload ?? {}
   if (!p.orderId || !p.method) return { result: null, error: 'orderId and method are required' }
-  const external = p.method === 'razorpay' ? null : { method: p.method, reference: p.reference ?? '', note: [p.reason, p.notes].filter(Boolean).join(' — ') }
+  // Abroad the gateway is the store's own Stripe or PayPal account; the route picks it from the payment.
+  const external = ['razorpay', 'stripe', 'paypal'].includes(p.method) ? null : { method: p.method, reference: p.reference ?? '', note: [p.reason, p.notes].filter(Boolean).join(' — ') }
   const orderPath = encodeURIComponent(p.orderId)
   const r = p.adjustmentId
     ? await callInternalApi(

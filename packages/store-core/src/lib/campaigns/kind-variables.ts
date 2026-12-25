@@ -35,6 +35,11 @@ const DEFS: Record<string, [label: string, description: string, sample: string]>
   headline: ['Headline', 'Short offer line', 'A special offer for you'],
 }
 
+// India's loyalty mail reads ₹{pointsWorth} with a bare number; a store abroad gets the worth in its own currency.
+const RUPEE_WORTH = /₹\s?(?=\{\s*pointsWorth\s*\})/g
+/** A template as a store abroad shows and sends it: without that sign. */
+export const templateAbroad = (template: string): string => (template ? template.replace(RUPEE_WORTH, '') : template)
+
 const OFFER = ['firstName', 'ctaUrl', 'couponCode', 'discountPercent']
 const CART = [...OFFER, 'itemsHtml', 'cartItems', 'itemCount']
 const PRODUCT = [...OFFER, 'productCard', 'productName', 'productImageUrl']

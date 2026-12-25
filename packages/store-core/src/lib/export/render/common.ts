@@ -5,7 +5,7 @@ import type { StoreRegion } from '@/lib/region/store-region'
 import type { ExportRow, ExportSection } from '../define'
 import type { StoreBrand } from '../branding'
 import type { BrandingOptions, ColumnType, ExportColumn, ExportFormat } from '../types'
-import { Totals, countText } from '../format'
+import { Totals, countText, isNumeric } from '../format'
 import { cellsOf } from '../region'
 
 // What every renderer receives: resolved sections (columns fixed, rows as batches), the letterhead
@@ -90,7 +90,7 @@ export function totalsLabelKey(cols: ExportColumn[], totals: ExportRow): string 
   return free?.key ?? null
 }
 
-export const alignOf = (t: ColumnType | undefined): 'left' | 'right' => (t === 'money' || t === 'number' || t === 'int' || t === 'percent' ? 'right' : 'left')
+export const alignOf = (t: ColumnType | undefined): 'left' | 'right' => (isNumeric(t) ? 'right' : 'left')
 
 export const truncationNote = (doc: ExportDocument) =>
   doc.truncated ? `Only the first ${countText(doc.truncated.cap, cellsOf(doc.region))} rows are included. Narrow the filters or pick CSV / Excel for more.` : null

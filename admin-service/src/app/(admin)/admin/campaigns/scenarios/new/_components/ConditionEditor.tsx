@@ -12,7 +12,7 @@ import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import {
   ACCOUNT_TYPE_VALUES, CHURN_RISK_VALUES, CUSTOMER_TYPE_VALUES, EMAIL_ACTIONS, HEALTH_METRICS, INDIAN_STATES, ORDER_SOURCE_VALUES,
   ORDER_STATUS_VALUES, PAYMENT_STATUS_VALUES, SIGNUP_METHOD_VALUES,
-  type Condition, type DateRule, type NumberRule,
+  postcodeStart, type Condition, type DateRule, type NumberRule,
 } from '@/lib/campaigns/scenario-builder'
 
 type Vars = Record<string, string | number>
@@ -183,7 +183,7 @@ function EmailKinds({ selected, onChange }: { selected: string[]; onChange: (v: 
 export default function ConditionEditor({ condition: c, onChange }: { condition: Condition; onChange: (c: Condition) => void }) {
   const b = useTb()
   const locale = useLocale()
-  // States and PIN prefixes are Indian; elsewhere a location is its city.
+  // States and PIN prefixes are Indian; elsewhere a location is its city and postcode. Cash on delivery is Indian too.
   const india = useStoreIsIndia()
   const rating = (v?: number, set?: (n?: number) => void, label = '') => (
     <FormField label={label}>
@@ -201,10 +201,10 @@ export default function ConditionEditor({ condition: c, onChange }: { condition:
     }
 
     case 'order_status': case 'payment_status': case 'order_source': {
-      const all = { order_status: ORDER_STATUS_VALUES, payment_status: PAYMENT_STATUS_VALUES, order_source: ORDER_SOURCE_VALUES }[c.field]
+      const all: readonly string[] = { order_status: ORDER_STATUS_VALUES, payment_status: PAYMENT_STATUS_VALUES, order_source: ORDER_SOURCE_VALUES }[c.field]
       return (
         <div className="space-y-3">
-          <ToggleChips options={all} selected={c.values} onChange={values => onChange({ ...c, values })} />
+          <ToggleChips options={india ? all : all.filter(v => !v.startsWith('cod_'))} selected={c.values} onChange={values => onChange({ ...c, values })} />
           <div className={rowCls}><Within value={c.within} onChange={within => onChange({ ...c, within })} /></div>
         </div>
       )
@@ -226,6 +226,7 @@ export default function ConditionEditor({ condition: c, onChange }: { condition:
           )}
           <FormField label={b('city')}><TextInput aria-label={b('city')} value={c.city ?? ''} maxLength={60} onChange={e => onChange({ ...c, city: e.target.value })} className="w-44" /></FormField>
           {india && <FormField label={b('pincodePrefix')}><TextInput aria-label={b('pincodePrefix')} value={c.pincodePrefix ?? ''} inputMode="numeric" maxLength={6} onChange={e => onChange({ ...c, pincodePrefix: e.target.value.replace(/\D/g, '') })} className="w-28" /></FormField>}
+          {!india && <FormField label={b('pincodePrefix')}><TextInput aria-label={b('pincodePrefix')} value={c.postcodePrefix ?? ''} maxLength={10} onChange={e => onChange({ ...c, postcodePrefix: postcodeStart(e.target.value) })} className="w-28" /></FormField>}
         </div>
       )
 

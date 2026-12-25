@@ -3,12 +3,18 @@
 import { renderConditionals, renderTemplate as renderVars, sampleVariableMap, stripDoubleBraceTokens } from '@/lib/templates/variables-shared'
 import { renderLayoutPreview } from '@/lib/templates/email-layouts'
 import { bridgeVars } from '@/lib/templates/var-bridge'
+import { templateAbroad } from '@/lib/campaigns/kind-variables'
 import { DEFAULT_CURRENCY, formatMoney } from '@jeffi/i18n'
 
 /** The store a preview is drawn for: its country and currency. Unset, or India, keeps India's samples. */
 export interface PreviewPlace {
   country?: string | null
   currency?: string | null
+}
+
+const currencyAbroad = (place?: PreviewPlace | null): string | null => {
+  const currency = place?.currency?.trim().toUpperCase()
+  return currency && currency !== DEFAULT_CURRENCY ? currency : null
 }
 
 const itemsHtml = (a: string, b: string) => `<table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="border-top:1px solid #e5e7eb;border-bottom:1px solid #e5e7eb;margin:16px 0;">
@@ -52,17 +58,18 @@ export const CAMPAIGN_SAMPLE_VARS: Record<string, string | number> = {
 
 /** The campaign samples for a store: India's as always; abroad the sample prices in its currency. */
 export function campaignSampleVars(place?: PreviewPlace | null): Record<string, string | number> {
-  const currency = place?.currency?.trim().toUpperCase()
-  if (!currency || currency === DEFAULT_CURRENCY) return CAMPAIGN_SAMPLE_VARS
+  const currency = currencyAbroad(place)
+  if (!currency) return CAMPAIGN_SAMPLE_VARS
   const money = (n: number) => formatMoney(n, { currency, locale: 'en' })
   const items = itemsHtml(money(500), money(1200))
-  return { ...CAMPAIGN_SAMPLE_VARS, cartItems: items, itemsHtml: items, productCard: productCardHtml(money(999), money(799)) }
+  return { ...CAMPAIGN_SAMPLE_VARS, cartItems: items, itemsHtml: items, productCard: productCardHtml(money(999), money(799)), points: 1200, pointsWorth: money(120) }
 }
 
 // Same pipeline as the send: scenario vars, then registered variables (samples), then unset vars collapse.
 export function renderPreviewTemplate(template: string, vars: Record<string, string | number>, place?: PreviewPlace | null): string {
   const samples = sampleVariableMap(undefined, place?.country)
-  const filled = renderVars(renderVars(renderConditionals(template || '', { ...samples, ...vars }), vars), samples)
+  const own = currencyAbroad(place) ? templateAbroad(template) : template
+  const filled = renderVars(renderVars(renderConditionals(own || '', { ...samples, ...vars }), vars), samples)
   return stripDoubleBraceTokens(filled).replace(/\{(\w+)\}/g, (_m, k) => (vars[k] != null ? String(vars[k]) : ''))
 }
 

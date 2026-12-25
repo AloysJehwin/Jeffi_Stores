@@ -1,6 +1,7 @@
 import 'server-only'
-import { csvText, neutralise } from '../format'
+import { csvText, currencyOf, neutralise } from '../format'
 import { cellsOf } from '../region'
+import type { ColumnType } from '../types'
 import { headerLines, makeTotals, totalsLabelKey, truncationNote, type ExportDocument, type Rendered, CONTENT_TYPES } from './common'
 
 // CSV: BOM, the optional header block as "Label,Value" lines, then each section's table (a title
@@ -20,7 +21,10 @@ export function renderCsv(doc: ExportDocument): Rendered {
   const enc = new TextEncoder()
   const multi = doc.sections.length > 1
   const cells = cellsOf(doc.region)
-  const code = (has: boolean) => (has && !doc.region.isIndia ? [cells.currency] : [])
+  const code = (types: (ColumnType | undefined)[]) => {
+    const amounts = types.filter(t => t === 'money' || t === 'charge')
+    return amounts.length && !doc.region.isIndia ? [currencyOf(amounts.includes('money') ? 'money' : 'charge', cells)] : []
+  }
   async function* chunks(): AsyncGenerator<string> {
     let head = BOM
     const lines = headerLines(doc)
@@ -30,7 +34,7 @@ export function renderCsv(doc: ExportDocument): Rendered {
     for (const [i, s] of doc.sections.entries()) {
       let out = i > 0 ? '\r\n' : ''
       if (multi && s.title) out += line([s.title])
-      const currency = code(s.columns.some(c => c.type === 'money'))
+      const currency = code(s.columns.map(c => c.type))
       out += line([...s.columns.map(c => c.label), ...(currency.length ? ['Currency'] : [])])
       yield out
       const totals = makeTotals(doc, s)
@@ -50,7 +54,7 @@ export function renderCsv(doc: ExportDocument): Rendered {
       }
       if (doc.branding.summary && s.summary?.length) {
         tail += '\r\n'
-        for (const m of s.summary) tail += line([m.label, csvText(m.value, m.type, cells), ...code(m.type === 'money')])
+        for (const m of s.summary) tail += line([m.label, csvText(m.value, m.type, cells), ...code([m.type])])
       }
       if (tail) yield tail
     }

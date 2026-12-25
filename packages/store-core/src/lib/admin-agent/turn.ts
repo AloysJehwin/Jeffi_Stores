@@ -270,7 +270,7 @@ STEP 3 — If all lines are matched: call propose_create_quotation with the prod
          If some are ambiguous: show the resolver block and ask the admin to confirm those lines first.
          If some are unmatched: show the resolver block and tell the admin which items were not found.
 NEVER call search_products for items in a quotation request. NEVER call match_quotation_items more than once per turn.
-${QUOTATION_UNIT_RULES}
+${quotationUnitRules(loc)}
 
 Marketing emails:
 - "send featured products email" or "product announcement" → estimate_email_audience then propose_product_announcement_email. Single-address test: audience="test_only", testEmail=<address>. intro = ONE plain sentence. NO markdown.
@@ -285,6 +285,11 @@ const QUOTATION_UNIT_RULES = `- Quantities are in selling units. A product can s
 - propose_create_quotation needs, per line: the exact variantId (and subVariantId when the variant has sub-variants), quantity in the chosen buyUnit, and buyUnit when the line has units. 50 pcs of a 10-pc box is quantity 5, buyUnit "box". If the pieces don't divide into whole units, or the customer didn't say which variant, ask; never round silently.
 - Leave unitPrice and discountPct out unless the admin gives a price or discount: the tool prices like the quotation editor (MRP with the catalog discount, GST-inclusive per piece). "Extra 5% off" is extraDiscountPct; a custom price per piece is unitPrice.
 - The tool fills the customer's name, phone, GSTIN and saved address from their account. Pass consignee fields only to override them; it reports anything still missing for finalising.`
+
+const quotationUnitRules = (loc: PromptLocale): string =>
+  loc.isIndia
+    ? QUOTATION_UNIT_RULES
+    : QUOTATION_UNIT_RULES.replace('MRP with the catalog discount, GST-inclusive per piece', 'the list price with the catalog discount, incl. tax, per piece').replace('phone, GSTIN and saved address', 'phone, tax ID and saved address')
 
 const QUOTATION_TRIGGER_RE = /\b(prepare|create|make|generate|draft)\b.{0,20}\b(quotation|quote|rfq)\b/i
 const BATCH_SIZE = 8
@@ -434,7 +439,7 @@ When the admin asks to prepare a quotation or gives a list of items:
 1. Call match_quotation_items once with all items in one JSON array in "lines". Do not call search_products for quotation items and do not loop per item.
 2. If every line matched, call propose_create_quotation with the matched products. If some are ambiguous or unmatched, the resolver block is shown automatically: tell the admin which lines need a choice or were not found.
 Never call match_quotation_items more than once per turn.
-${QUOTATION_UNIT_RULES}
+${quotationUnitRules(loc)}
 
 ## Marketing emails
 - "Send featured products" / product announcement: estimate_email_audience, then propose_product_announcement_email. For a single test address use audience="test_only" with testEmail. intro is one plain sentence, no markdown.
@@ -799,7 +804,7 @@ export async function runTurn(ctx: TurnContext, emit: Emit | null, signal: Abort
     // Stable system prompt (cached across turns); per-turn RAG rides on the latest user message.
     messages.push({
       role: 'system',
-      content: `${await kit.claudePrompt()}\n\n## Who you are working for\n${kit.describeCapabilities(actor)}`,
+      content: `${await kit.claudePrompt()}\n\n## Who you are working for\n${kit.describeCapabilities(actor, loc)}`,
     })
     messages.push(...claudeHistory(history))
     const rag = kit.storeFlows && !update ? await ragContext(userMessage, tenantId) : ''
@@ -808,7 +813,7 @@ export async function runTurn(ctx: TurnContext, emit: Emit | null, signal: Abort
   } else {
     messages.push({
       role: 'system',
-      content: `${await kit.plainPrompt(update ? '' : userMessage)}\n\n## WHO YOU ARE WORKING FOR\n${kit.describeCapabilities(actor)}`,
+      content: `${await kit.plainPrompt(update ? '' : userMessage)}\n\n## WHO YOU ARE WORKING FOR\n${kit.describeCapabilities(actor, loc)}`,
     })
     for (const h of history) {
       if (h.role === 'user') messages.push({ role: 'user', content: actionUpdateForModel(h.content) ?? h.content })

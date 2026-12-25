@@ -13,6 +13,7 @@ import { GOOGLE_ADS_TOOLS } from './google-ads'
 import { ORDER_TOOLS } from './orders'
 import { dedicatedOrderTool, type AgentActor } from '../permissions'
 import type { KitTool } from '../kit'
+import { storeRegion } from '../region'
 import { ok, err } from '../tool-envelope'
 import { readStoredAttachment } from '../files'
 import { repoRoot } from '@/lib/shared/paths'
@@ -624,6 +625,7 @@ export const TOOLS: ToolDef[] = [
       required: ['kind', 'id'],
     },
     mutating: false,
+    abroad: (_loc, t) => ({ description: t.description.replace('system (Razorpay, Delhivery)', 'system (a payment provider, a carrier)') }),
     handler: async (input, actor) => {
       const kind = String(input.kind ?? '')
       const def = CHANGE_LOG_KINDS[kind]
@@ -634,15 +636,16 @@ export const TOOLS: ToolDef[] = [
       const fields = String(input.fields ?? '').split(',').map(f => f.trim()).filter(Boolean)
       const { items, next } = await getChangeLog(kind, id, { fields: fields.length ? fields : undefined, limit: 60 })
       const noun = KIND_NOUN[kind] ?? kind
+      const region = await storeRegion()
       const rows = items.slice(0, clamp(Number(input.limit) || 10, 1, 20)).map(i => ({
-        at: formatWhen(i.at),
+        at: formatWhen(i.at, false, region.timeZone),
         by: i.actor.name,
-        what: headline(i, noun),
+        what: headline(i, noun, region.isIndia),
         changes: i.parts.flatMap(p =>
           p.changes.map(c => {
-            const from = textOf(showValue(p.entityType, c.field, c.from, c.fromLabel))
-            const to = textOf(showValue(p.entityType, c.field, c.to, c.toLabel))
-            return `${p.child ? `${p.child.label}${p.child.name ? ` "${p.child.name}"` : ''} · ` : ''}${fieldLabel(c.field)}: ${from} → ${to}`
+            const from = textOf(showValue(p.entityType, c.field, c.from, c.fromLabel, region))
+            const to = textOf(showValue(p.entityType, c.field, c.to, c.toLabel, region))
+            return `${p.child ? `${p.child.label}${p.child.name ? ` "${p.child.name}"` : ''} · ` : ''}${fieldLabel(c.field, region.isIndia)}: ${from} → ${to}`
           })
         ),
       }))

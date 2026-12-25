@@ -92,7 +92,7 @@ export function regionFilters(filters: ExportFilter[], region: ReturnsRegion): E
     return {
       ...f,
       label: regionLabel(f.label, region),
-      help: f.help && regionLabel(f.help, region),
+      help: f.help && regionLabel(f.help, region).replace(/\bGST\b/g, 'tax'),
       options,
       ...(Array.isArray(f.default) ? { default: f.default.filter(v => options?.some(o => o.value === v)) } : {}),
     }

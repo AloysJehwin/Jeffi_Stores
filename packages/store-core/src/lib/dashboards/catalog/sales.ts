@@ -38,7 +38,14 @@ export const ordersCube: Cube = {
     source: { sql: `COALESCE(o.source, 'online')`, kind: 'enum', label: 'source', values: SOURCES },
     state: { sql: STATE, kind: 'text', label: 'state', joins: ['a'] },
     city: { sql: CITY, kind: 'text', label: 'city', joins: ['a'] },
-    courier: { sql: `COALESCE(NULLIF(o.courier_name, ''), NULLIF(o.shipping_provider, ''), 'Unknown')`, kind: 'text', label: 'courier' },
+    courier: {
+      sql: `COALESCE(NULLIF(o.courier_name, ''), NULLIF(o.shipping_provider, ''), 'Unknown')`,
+      // Every order starts with the provider 'delhivery', which carries nothing abroad.
+      abroad: `COALESCE(NULLIF(o.courier_name, ''), CASE WHEN COALESCE(NULLIF(o.awb_number, ''), o.tracking_number, '') <> ''
+        AND o.shipping_provider NOT IN ('', 'delhivery', 'manual') THEN o.shipping_provider END, 'Unknown')`,
+      kind: 'text',
+      label: 'courier',
+    },
     shipment_status: { sql: `COALESCE(NULLIF(o.shipment_status, ''), 'none')`, kind: 'text', label: 'shipmentStatus' },
     delivery_speed: { sql: `COALESCE(o.delivery_speed, 'standard')`, kind: 'enum', label: 'deliverySpeed', values: ['standard', 'same_day', 'next_day'] },
     warehouse: { sql: `COALESCE(o.warehouse_id::text, 'none')`, name: `COALESCE(w.name, 'Unassigned')`, kind: 'text', label: 'warehouse', joins: ['w'] },

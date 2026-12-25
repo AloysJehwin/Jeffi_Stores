@@ -241,6 +241,9 @@ const AREA_LABELS: Record<string, string> = {
   agent: 'Agent',
 }
 
+// Areas a store abroad has nothing in; delhivery:read stays with it for the platform wallet.
+const INDIA_AREAS = ['delhivery', 'gst']
+
 const areaOf = (scope: string) => scope.split(':')[0]
 const areaLabel = (scope: string) => AREA_LABELS[areaOf(scope)] ?? areaOf(scope).replace(/_/g, ' ')
 
@@ -282,12 +285,12 @@ export function actionDenial(kind: string, payload: any, actor: AgentActor): str
 }
 
 /** Short markdown for the system prompt: what this admin may read, change and override. */
-export function describeActorCapabilities(actor: AgentActor): string {
+export function describeActorCapabilities(actor: AgentActor, loc?: { isIndia: boolean }): string {
   const areas = new Map<string, { read: boolean; write: boolean }>()
   for (const required of Object.values(TOOL_SCOPES)) {
     if (required === 'owner') continue
     for (const s of required.split('+')) {
-      if (areaOf(s) === 'agent') continue
+      if (areaOf(s) === 'agent' || (loc?.isIndia === false && INDIA_AREAS.includes(areaOf(s)))) continue
       const a = areas.get(areaLabel(s)) ?? { read: false, write: false }
       if (hasScope(actor.role, actor.scopes || [], s)) a[s.endsWith(':write') ? 'write' : 'read'] = true
       areas.set(areaLabel(s), a)

@@ -51,6 +51,13 @@ describe('blocks drawn for a store abroad', () => {
     expect(checks()).toContain('must be a 10-digit mobile number')
   })
 
+  it("call a quotation line's tax GST in India only", () => {
+    const quote = { type: 'document', kind: 'quotation', title: 'QT-1', lines: [{ name: 'Lamp', qty: 1, rate: 100, amount: 119, taxPct: 19 }] }
+    expect(text(quote, GERMANY)).toContain('· tax 19%')
+    expect(text(quote, GERMANY)).not.toContain('GST')
+    expect(text(quote)).toContain('· GST 19%')
+  })
+
   it('draw a proposal preview in the store currency', () => {
     expect(JSON.stringify(previewBlocks({ ui_blocks: [orders] }, GERMANY))).toContain('€1,234.50')
   })
@@ -83,5 +90,7 @@ describe('outcomes and the render_ui tool abroad', () => {
     expect(abroad).toContain('€')
     expect(abroad).toContain('Tax ID')
     expect(abroad).not.toMatch(/₹|GSTIN|Indian mobile/)
+    expect(abroad).not.toContain('Delhivery')
+    expect(RENDER_UI_TOOL.function.description).toContain('"detail":"Via Delhivery"')
   })
 })

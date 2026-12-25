@@ -14,6 +14,7 @@ import { renderTemplate as renderVars, sampleVariableMap } from '@/lib/templates
 import { renderLayoutPreview, EMAIL_LAYOUT_OPTIONS } from '@/lib/templates/email-layouts'
 import { renderBlocks, type EmailBlock } from '@/lib/templates/blocks'
 import { campaignSupportsWhatsApp } from '@/lib/campaigns/whatsapp-kinds'
+import { templateAbroad } from '@/lib/campaigns/kind-variables'
 import { WhatsAppPreview } from '@/components/admin/campaigns/WhatsAppTemplateEditor'
 import { PushPreview } from '@/components/admin/campaigns/PushEditor'
 import { campaignSupportsPush, scenarioPushCopy } from '@/lib/campaigns/push-kinds'
@@ -152,9 +153,10 @@ export default function CampaignViewClient({
   if (error || !c) return <div className="[overflow-wrap:anywhere] p-6 text-sm text-red-600">{error || t('campaigns.view.notFound')}</div>
 
   const vars = { ...sampleVariableMap(undefined, country), ...SAMPLE_VARS }
+  const own = (template: string) => (india ? template : templateAbroad(template))
   const bodySource = c.template_mode === 'blocks' && c.blocks?.length ? renderBlocks(c.blocks) : c.body_template
-  const previewSubject = renderVars(c.subject_template, vars)
-  const previewDoc = renderVars(renderLayoutPreview(c.template_layout, renderVars(bodySource, vars)), vars)
+  const previewSubject = renderVars(own(c.subject_template), vars)
+  const previewDoc = renderVars(renderLayoutPreview(c.template_layout, renderVars(own(bodySource), vars)), vars)
   // SMS preview: linked library template wins, else the inline template.
   const smsSource = c.sms_template?.trim() || smsLibraryBody || ''
   const smsEnabled = msg.sms && (!!c.parameters?.smsEnabled || !!c.sms_template?.trim())

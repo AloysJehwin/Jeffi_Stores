@@ -2,6 +2,11 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 
 vi.mock('@/lib/client/agent-events', () => ({ useAgentChanges: () => {} }))
+let region: Record<string, unknown> | undefined
+vi.mock('@/contexts/StoreConfigContext', async importOriginal => {
+  const actual = await importOriginal<typeof import('@/contexts/StoreConfigContext')>()
+  return { ...actual, useStoreConfig: () => ({ ...actual.useStoreConfig(), region }) }
+})
 
 import ChangeLog, { ChangeEntry } from '@/components/admin/change-log/ChangeLog'
 
@@ -16,6 +21,28 @@ const entry = (id: string, over: Record<string, unknown> = {}) => ({
 const page = (items: unknown[], next: string | null = null) => ({ ok: true, json: async () => ({ items, next }) })
 
 describe('ChangeEntry', () => {
+  beforeEach(() => {
+    region = undefined
+  })
+
+  it("names the columns the store's way abroad", () => {
+    const changes = [
+      { field: 'awb_number', from: null, to: '0034' },
+      { field: 'mrp', from: 30, to: 35 },
+      { field: 'unit_price_ex_gst', from: 20, to: 25 },
+      { field: 'gst_number', from: null, to: 'DE123456789' },
+    ]
+    const text = () => {
+      const { container, unmount } = render(<ul><ChangeEntry noun="order" item={entry('1', { parts: [{ entityType: 'orders', entityId: 'o1', action: 'update', changes }] }) as never} /></ul>)
+      const shown = container.textContent
+      unmount()
+      return shown
+    }
+    expect(text()).toMatch(/AWB number:.*MRP:.*Unit price \(ex GST\):.*GSTIN:/)
+    region = { country: 'DE', currency: 'EUR', timeZone: 'Europe/Berlin', isIndia: false }
+    expect(text()).toMatch(/Tracking number:.*List price:.*Unit price:.*Tax ID:/)
+  })
+
   it('shows actor, field changes and collapses long lists', () => {
     const changes = Array.from({ length: 8 }, (_, i) => ({ field: `field_${i}`, from: `a${i}`, to: `b${i}` }))
     render(<ul><ChangeEntry noun="product" item={entry('1', { parts: [{ entityType: 'products', entityId: 'p1', action: 'update', changes }] }) as never} /></ul>)

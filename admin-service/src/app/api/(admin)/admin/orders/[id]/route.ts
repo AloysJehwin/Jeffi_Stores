@@ -16,6 +16,8 @@ import { marketplaceRefusalFor } from '@/lib/marketplace/order-guard'
 import { buyerContactSql } from '@/lib/marketplace/buyer-contact'
 import { mailFor } from '@/lib/email/recipient'
 import { adminApi } from '@/lib/i18n/api-text'
+import { getStoreRegion } from '@/lib/region/store-region-server'
+import { MANUAL_PROVIDER_ID } from '@/lib/shipping/providers/manual'
 import { localizeForStaff, STAFF_PRODUCT_LINE } from '@/lib/i18n/content/staff'
 
 export const dynamic = 'force-dynamic'
@@ -163,7 +165,13 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
       // Initialize the shipment tracking stage when an AWB is first attached, so the
       // tracking widget starts at "Shipment Created" (COALESCE never clobbers a
       // status the Delhivery sync already advanced).
-      if (d.awb_number) setClauses.push(`shipment_status = COALESCE(shipment_status, 'created')`)
+      if (d.awb_number) {
+        setClauses.push(`shipment_status = COALESCE(shipment_status, 'created')`)
+        // Outside India a typed number is the store's own carrier's; the column's default is Delhivery.
+        if (!(await getStoreRegion()).isIndia) {
+          setClauses.push(`shipping_provider = CASE WHEN shipping_provider = 'delhivery' THEN '${MANUAL_PROVIDER_ID}' ELSE shipping_provider END`)
+        }
+      }
     }
     if (d.notes !== undefined) {
       setClauses.push(`notes = $${values.length + 1}`)

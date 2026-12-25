@@ -38,7 +38,7 @@ export default function ExternalRefundForm({ endpoint, amount, razorpayPaid, amo
     upi: t('orders.externalRefund.hintUpi'),
     cheque: t('orders.externalRefund.hintCheque'),
   }
-  const methods = (Object.keys(EXTERNAL_REFUND_METHODS) as ExternalRefundMethod[]).filter(m => (razorpayPaid || !RAZORPAY_ONLY_METHODS.includes(m)) && (india || m !== 'upi') && !WEBHOOK_ONLY_METHODS.includes(m))
+  const methods = (Object.keys(EXTERNAL_REFUND_METHODS) as ExternalRefundMethod[]).filter(m => ((india && razorpayPaid) || !RAZORPAY_ONLY_METHODS.includes(m)) && (india || m !== 'upi') && !WEBHOOK_ONLY_METHODS.includes(m))
   const [method, setMethod] = useState<ExternalRefundMethod>(methods[0])
   const [reference, setReference] = useState('')
   const [note, setNote] = useState('')

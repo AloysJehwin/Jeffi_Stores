@@ -266,6 +266,37 @@ describe('a store outside India', () => {
     expect(xlsxNumFmt('money')).toBe('#,##0.00')
   })
 
+  it("prints what Jeffi charges in rupees, whatever the store's currency", async () => {
+    const TOKYO = { currency: 'JPY', timeZone: 'Asia/Tokyo' }
+    expect(displayText(1250, 'charge', BERLIN)).toBe('₹1,250.00')
+    expect(displayText(1250, 'charge')).toBe(displayText(1250, 'money'))
+    expect(csvText('1250.5', 'charge', TOKYO)).toBe('1250.50')
+    expect(xlsxNumFmt('charge')).toBe('#,##0.00')
+    expect(xlsxNumFmt('charge', TOKYO)).toBe('"₹"#,##0.00')
+
+    store.region = GERMANY
+    const charged = defineExport({
+      ...def,
+      columns: def.columns.map(c => (c.key === 'amount' ? { ...c, type: 'charge' as const } : c)),
+      sections: async () => [{ key: 'sales', rows: batches(ROWS, 2), summary: [{ label: 'Charged to wallet', value: 300.5, type: 'charge' as const }] }],
+    })
+    const text = (await bytes((await runExport(charged, admin, { options: opts() })).body)).toString('utf8')
+    expect(text).toContain('INV-2,2026-11-02,cash,200.00,INR\r\n')
+    expect(text).toContain('Total,,,300.50,INR')
+    expect(text).toContain('Charged to wallet,300.50,INR')
+    expect(text).not.toContain('EUR')
+  })
+
+  it('marks the AI, messaging and wallet amounts as such', async () => {
+    const { AI_COSTS_EXPORT, MESSAGING_SPEND_EXPORT } = await import('@/lib/export/definitions/financial')
+    const { ENTITY_OVERRIDES } = await import('@/lib/export/definitions/entities')
+    const { entityColumns } = await import('@/lib/export/entity')
+    const { WALLET_ENTITY } = await import('@/lib/filters/entities/wallet')
+    const types = [AI_COSTS_EXPORT.columns, MESSAGING_SPEND_EXPORT.columns, entityColumns(WALLET_ENTITY, ENTITY_OVERRIDES.wallet)].flat().map(c => c.type)
+    expect(types.filter(t => t === 'charge')).toHaveLength(3)
+    expect(types).not.toContain('money')
+  }, 20_000)
+
   it('drops Indian tax columns and puts the rest in the store words', () => {
     const cols = [
       { key: 'no', label: 'Invoice no.' },
@@ -334,6 +365,14 @@ describe('a store outside India', () => {
     expect(s.columns.map(c => c.key)).toEqual(def.columns.map(c => c.key))
     store.region = INDIA_REGION
     expect((await exportSchema(sold, admin, new URLSearchParams())).filters.map(f => f.options?.length)).toEqual([3, 2])
+  })
+
+  it('says tax for GST under a choice', async () => {
+    const helped = defineExport({ ...def, filters: [{ ...CHANNELS, help: 'COGS, GST and order counts stay as on the page.' }] })
+    const help = async () => (await exportSchema(helped, admin, new URLSearchParams())).filters[0].help
+    expect(await help()).toBe('COGS, GST and order counts stay as on the page.')
+    store.region = GERMANY
+    expect(await help()).toBe('COGS, tax and order counts stay as on the page.')
   })
 
   it('refuses an export only an Indian store has', async () => {

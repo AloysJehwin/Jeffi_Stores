@@ -8,6 +8,7 @@ const DT = { type: 'datetime' } as const
 const DAY = { type: 'date' } as const
 const MONEY = { type: 'money', total: 'sum' } as const
 const MONEY_SNAP = { type: 'money', total: null } as const
+const CHARGE = { type: 'charge', total: 'sum' } as const
 const QTY = { type: 'number', total: 'sum' } as const
 const INT = { type: 'int', total: 'sum' } as const
 const INT_SNAP = { type: 'int', total: null } as const
@@ -139,7 +140,7 @@ export const ENTITY_OVERRIDES: Record<string, EntityExportOverrides> = {
       occurred_at: { ...DT, id: true },
       category: { id: true },
       direction: { type: 'text' },
-      amount: MONEY,
+      amount: CHARGE,
       note: { width: 2.2 },
     },
     include: ['direction'],

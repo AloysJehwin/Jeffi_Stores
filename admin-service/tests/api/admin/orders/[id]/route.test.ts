@@ -251,6 +251,21 @@ describe('PATCH /api/admin/orders/[id]', () => {
     expect(body.ok).toBe(true)
   })
 
+  it('a typed parcel number makes an own-carrier parcel outside India only', async () => {
+    mockAuth.mockResolvedValue(adminPayload)
+    mockHasScope.mockReturnValue(true)
+    mockParseBody.mockReturnValue({ ok: true, data: { awb_number: '00340434161094042557' } } as any)
+    mockQueryOne.mockResolvedValue(null)
+    const updateSql = async () => {
+      mockQueryOne.mockClear()
+      await PATCH(makeRequest('PATCH', 'order-1', { awb_number: '00340434161094042557' }), { params: Promise.resolve({ id: 'order-1' }) })
+      return String(mockQueryOne.mock.calls.find(c => String(c[0]).startsWith('UPDATE orders SET'))![0])
+    }
+    expect(await updateSql()).not.toContain('shipping_provider')
+    vi.mocked(getStoreRegion).mockResolvedValue({ country: 'DE', isIndia: false, ...defaultsForCountry('DE') })
+    expect(await updateSql()).toContain(`shipping_provider = CASE WHEN shipping_provider = 'delhivery' THEN 'manual'`)
+  })
+
   it('returns ok on notes update', async () => {
     mockAuth.mockResolvedValue(adminPayload)
     mockHasScope.mockReturnValue(true)

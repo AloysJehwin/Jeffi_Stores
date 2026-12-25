@@ -79,10 +79,12 @@ describe('store prompts', () => {
     const india = await STORE_KIT.claudePrompt()
     expect(india).toContain(', an Indian e-commerce store. You work')
     expect(india).toContain('(Asia/Kolkata). Currency is INR.')
+    expect(india).toContain('(MRP with the catalog discount, GST-inclusive per piece)')
     vi.mocked(getStoreRegion).mockResolvedValueOnce(GERMANY)
     const germany = await STORE_KIT.claudePrompt()
     expect(germany).toContain(', an e-commerce store in Germany. You work')
     expect(germany).toContain('(Europe/Berlin). Currency is EUR.')
+    expect(germany).not.toMatch(/MRP|GST/)
   })
 
   it('give the plain prompt the store currency and zone', async () => {

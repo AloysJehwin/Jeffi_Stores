@@ -2,6 +2,8 @@ import 'server-only'
 import type { PoolClient } from 'pg'
 import { withTransaction } from '@/lib/shared/db'
 import { parsePeriod, type Period } from '@/lib/overview/period'
+import { INDIA_REGION } from '@/lib/region/store-region'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 import { CATALOG, canUseDim, canUseMeasure } from './catalog'
 import type { Cube, Measure } from './catalog/types'
 import { compileGroup, type Step } from './compile'
@@ -75,11 +77,14 @@ interface Group {
   items: { index: number; measure: Measure }[]
 }
 
-function groupSeries(q: WidgetQuery): Group[] {
+/** The cube with its dimensions as a store outside India counts them. */
+const cubeAbroad = (c: Cube): Cube => ({ ...c, dims: Object.fromEntries(Object.entries(c.dims).map(([id, d]) => [id, d.abroad ? { ...d, sql: d.abroad } : d])) })
+
+function groupSeries(q: WidgetQuery, india: boolean): Group[] {
   const groups = new Map<string, Group>()
   q.series.forEach((s, index) => {
     const measure = CATALOG.measures[s.measure]
-    const cube = CATALOG.cubes[measure.cube]
+    const cube = india ? CATALOG.cubes[measure.cube] : cubeAbroad(CATALOG.cubes[measure.cube])
     const filters = [...(q.filters ?? []).filter((f) => cube.dims[f.dim]), ...(s.filters ?? [])]
     const key = `${cube.id}|${measure.time}|${JSON.stringify(filters)}`
     if (!groups.has(key)) groups.set(key, { cube, time: measure.time, filters, items: [] })
@@ -105,10 +110,10 @@ function seriesBase(s: SeriesSpec, index: number, m: Measure): Omit<ResultSeries
   return { key: `s${index}`, measure: m.id, label: s.label ?? '', format: m.format, better: m.better ?? 'up' }
 }
 
-export async function runQuery(q: WidgetQuery, exec: Exec): Promise<WidgetResult> {
+export async function runQuery(q: WidgetQuery, exec: Exec, india = true): Promise<WidgetResult> {
   const period: Period = { from: q.from, to: q.to }
   const cmp = comparePeriod(period, q.compare)
-  const groups = groupSeries(q)
+  const groups = groupSeries(q, india)
   const out: ResultSeries[] = new Array(q.series.length)
   const base = { from: period.from, to: period.to, ...(cmp ? { compareFrom: cmp.from, compareTo: cmp.to } : {}) }
 
@@ -193,9 +198,10 @@ export async function runQuery(q: WidgetQuery, exec: Exec): Promise<WidgetResult
 /** Every statement in one read-only transaction with a time limit, so a heavy widget cannot hold the database. */
 export async function runWidgetQuery(raw: unknown, caller: Caller): Promise<WidgetResult> {
   const q = checkQuery(raw, caller)
+  const { isIndia } = await getStoreRegion().catch(() => INDIA_REGION)
   return withTransaction(async (client: PoolClient) => {
     await client.query('SET TRANSACTION READ ONLY')
     await client.query(`SET LOCAL statement_timeout = '15s'`)
-    return runQuery(q, async (text, values) => (await client.query(text, values)).rows)
+    return runQuery(q, async (text, values) => (await client.query(text, values)).rows, isIndia)
   })
 }

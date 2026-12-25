@@ -26,6 +26,7 @@ import { cooldownMinutes } from '@/lib/campaigns/duration'
 import { bridgeVars } from '@/lib/templates/var-bridge'
 import { withLibraryContent } from '@/lib/campaigns/library-content'
 import { DEFAULT_COUPON_DISCOUNT } from '@/lib/campaigns/default-templates'
+import { templateAbroad } from '@/lib/campaigns/kind-variables'
 import { queryOne } from '@/lib/shared/db'
 import { sendAuditedMail } from '@/lib/shared/mail-audit'
 import { apiBaseUrl } from '@/lib/shared/customer-links'
@@ -111,9 +112,8 @@ export function wordPrices(html: string, m: Pick<Mail, 'region' | 'f'>): string 
 
 // India's loyalty mail reads ₹{pointsWorth} with a bare number; a store abroad drops that sign from the template and
 // gets the worth in its own currency.
-const RUPEE_WORTH = /₹\s?(?=\{\s*pointsWorth\s*\})/g
 export function storeTemplate(template: string, m: Pick<Mail, 'region'>): string {
-  return abroad(m) && template ? template.replace(RUPEE_WORTH, '') : template
+  return abroad(m) ? templateAbroad(template) : template
 }
 export function storeWorth<T extends Record<string, string | number>>(vars: T, m: Pick<Mail, 'region' | 'f'>): T {
   const n = Number(vars.pointsWorth)

@@ -1,7 +1,7 @@
 import { queryMany, queryOne } from '@/lib/shared/db'
 import { round2 } from '@/lib/catalog/gst'
 import type { ToolDef } from '../tools'
-import { storeRegion } from '../region'
+import { describeProp, storeRegion } from '../region'
 import { formatMoney, zonedToday, type StoreRegion } from '@jeffi/i18n'
 
 function clamp(n: number, min: number, max: number) {
@@ -49,6 +49,9 @@ const PICKUP_EXCLUDE_STATUSES = [
   'return_rejected',
 ]
 
+const PAY_MODES = ['cash', 'upi', 'bank_transfer', 'cheque', 'other']
+const PAY_MODES_ABROAD = PAY_MODES.filter(m => m !== 'upi')
+
 export const OPERATIONS_TOOLS: ToolDef[] = [
   {
     name: 'list_pending_pickups',
@@ -62,6 +65,7 @@ export const OPERATIONS_TOOLS: ToolDef[] = [
       },
     },
     mutating: false,
+    abroad: null, // courier pickups: Delhivery's, in India only
     handler: async ({ daysBack, limit }) => {
       const d = clamp(typeof daysBack === 'number' ? daysBack : 14, 1, 90)
       const lim = clamp(typeof limit === 'number' ? limit : 25, 1, 100)
@@ -99,6 +103,7 @@ export const OPERATIONS_TOOLS: ToolDef[] = [
       },
     },
     mutating: false,
+    abroad: null,
     handler: async ({ daysBack, limit }) => {
       const d = clamp(typeof daysBack === 'number' ? daysBack : 30, 1, 180)
       const lim = clamp(typeof limit === 'number' ? limit : 20, 1, 100)
@@ -439,6 +444,7 @@ export const OPERATIONS_TOOLS: ToolDef[] = [
       required: ['orderIds'],
     },
     mutating: true,
+    abroad: null,
     handler: async ({ orderIds, pickupDate }) => {
       const ids = Array.isArray(orderIds) ? orderIds.map(String).filter(Boolean) : []
       if (ids.length < 1 || ids.length > 50) throw new Error('Provide 1-50 orderIds')
@@ -528,6 +534,7 @@ export const OPERATIONS_TOOLS: ToolDef[] = [
       'Propose a manual sync of all open AWBs against the Delhivery tracking API. The job updates order.status, shipped_at, delivered_at and may trigger customer status emails. Long-running (30-60s).',
     inputSchema: { type: 'object', properties: {} },
     mutating: true,
+    abroad: null,
     handler: async () => {
       const open = await queryOne<{ n: number }>(
         `SELECT COUNT(*)::int AS n FROM orders
@@ -584,16 +591,22 @@ export const OPERATIONS_TOOLS: ToolDef[] = [
       required: ['payableId', 'paymentMode'],
     },
     mutating: true,
+    abroad: (_loc, t) => ({
+      inputSchema: describeProp(
+        describeProp(t.inputSchema, 'paymentMode', PAY_MODES_ABROAD.join(' | ')),
+        'transactionRef',
+        'Optional bank reference or cheque number.'
+      ),
+    }),
     handler: async ({ payableId, paymentMode, paidAt, transactionRef, amount }) => {
       const id = String(payableId || '').trim()
       if (!id) throw new Error('payableId is required')
       const mode = String(paymentMode || '')
         .toLowerCase()
         .trim()
-      if (!['cash', 'upi', 'bank_transfer', 'cheque', 'other'].includes(mode)) {
-        throw new Error('paymentMode must be one of: cash, upi, bank_transfer, cheque, other')
-      }
       const region = await storeRegion()
+      const modes = region.isIndia ? PAY_MODES : PAY_MODES_ABROAD
+      if (!modes.includes(mode)) throw new Error(`paymentMode must be one of: ${modes.join(', ')}`)
       let payDate = String(paidAt || '').trim()
       if (!payDate) payDate = region.isIndia ? new Date().toISOString().slice(0, 10) : zonedToday(region.timeZone)
       if (!/^\d{4}-\d{2}-\d{2}$/.test(payDate)) throw new Error('paidAt must be YYYY-MM-DD')

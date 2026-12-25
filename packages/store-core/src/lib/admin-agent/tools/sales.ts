@@ -923,8 +923,8 @@ const propose_create_quotation: ToolDef = {
     const props = t.inputSchema.properties
     let schema = describeProp(t.inputSchema, 'consigneeGstin', 'Tax ID of the consignee, such as a VAT number.')
     schema = describeProp(schema, 'consigneePincode', 'Postal code.')
-    schema = describeProp(schema, 'items', String(props.items?.description ?? '').replace(', hsnCode?', '').replace(/incl\. GST/g, 'incl. tax'))
-    return { description: t.description.replace('phone, GSTIN and saved address', 'phone, tax ID and saved address'), inputSchema: schema }
+    schema = describeProp(schema, 'items', String(props.items?.description ?? '').replace(', hsnCode?', '').replace(/incl\. GST/g, 'incl. tax').replace('(MRP with', '(the list price with').replace('off MRP', 'off the list price'))
+    return { description: t.description.replace('phone, GSTIN and saved address', 'phone, tax ID and saved address').replace('the price is MRP with', "the price is the product's list price with"), inputSchema: schema }
   },
   handler: async args => {
     const {

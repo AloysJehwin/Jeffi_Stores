@@ -3,12 +3,20 @@ import { render, screen, fireEvent } from '@testing-library/react'
 
 vi.mock('next/link', () => ({ default: ({ href, children, ...r }: any) => <a href={href} {...r}>{children}</a> }))
 vi.mock('@/components/admin/AutosaveStatusPill', () => ({ default: ({ status }: any) => <span data-testid="pill">{status}</span> }))
+let region: Record<string, unknown> | undefined
+vi.mock('@/contexts/StoreConfigContext', async importOriginal => {
+  const actual = await importOriginal<typeof import('@/contexts/StoreConfigContext')>()
+  return { ...actual, useStoreConfig: () => ({ ...actual.useStoreConfig(), region }) }
+})
 
 import {
   FormPage, FormSection, FormGrid, FormField, TextInput, NumberInput, MoneyInput, TextArea, FormButton, FormFooter, FileButton,
 } from '@/components/admin/kit/form'
 
-afterEach(() => vi.restoreAllMocks())
+afterEach(() => {
+  region = undefined
+  vi.restoreAllMocks()
+})
 
 describe('FormPage', () => {
   it('renders header, children and footer', () => {
@@ -105,6 +113,17 @@ describe('inputs', () => {
     expect(screen.getByLabelText('qty')).toHaveAttribute('type', 'number')
     expect(screen.getByLabelText('price')).toHaveAttribute('step', '0.01')
     expect(screen.getByText('Rs')).toBeInTheDocument()
+  })
+
+  it('MoneyInput carries the sign of the store abroad', () => {
+    region = { country: 'DE', currency: 'EUR', isIndia: false }
+    const { rerender } = render(<MoneyInput aria-label="price" />)
+    expect(screen.getByText('€')).toBeInTheDocument()
+    expect(screen.queryByText('Rs')).toBeNull()
+    region = { country: 'CH', currency: 'CHF', isIndia: false }
+    rerender(<MoneyInput aria-label="price" />)
+    expect(screen.getByText('CHF')).toBeInTheDocument()
+    expect(screen.getByLabelText('price').className).toContain('ps-12')
   })
 
   it('TextArea defaults to 3 rows', () => {
