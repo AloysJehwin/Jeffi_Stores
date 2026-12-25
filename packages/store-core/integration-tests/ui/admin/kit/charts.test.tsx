@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, fireEvent } from '@testing-library/react'
+import { render, screen, fireEvent, within } from '@testing-library/react'
 
 vi.mock('next/link', () => ({ default: ({ href, children, ...r }: any) => <a href={href} {...r}>{children}</a> }))
 
@@ -62,6 +62,22 @@ describe('TrendLines', () => {
     fireEvent.mouseLeave(hit[1])
     expect(screen.queryByText('Week of 1 Feb 2026')).toBeNull()
   })
+
+  it('reads counts and shares as such, on a scale of whole numbers', () => {
+    const calls = [{ key: 'calls', label: 'Calls', color: 'rgb(0 0 255)', points: [1, 0, 1] }]
+    const { container, rerender } = render(<TrendLines months={months} lines={calls} ariaLabel="Calls" granularity="day" unit="count" />)
+    expect(screen.getAllByText(/^[\d.]+$/).map(e => e.textContent)).toEqual(['0', '1'])
+    fireEvent.mouseEnter(container.querySelectorAll('rect[fill="transparent"]')[0])
+    expect(screen.queryByText(/Rs/)).toBeNull()
+    rerender(<TrendLines months={months} lines={[{ ...calls[0], points: [2.5, 0, 9] }]} ariaLabel="Failed" granularity="day" unit="percent" />)
+    expect(screen.getByText('2.5%')).toBeInTheDocument()
+    expect(screen.getByText('9%')).toBeInTheDocument()
+  })
+
+  it('runs its scale through zero when a value is below it', () => {
+    render(<TrendLines months={months} lines={[{ key: 'net', label: 'Net', color: 'rgb(0 0 255)', points: [-800, 200, 1500] }]} ariaLabel="Net" granularity="month" />)
+    expect(screen.getAllByText(/^-?[\d.]+k?$/).map(e => e.textContent)).toEqual(['-800', '0', '800', '1.6k'])
+  })
 })
 
 describe('cards', () => {
@@ -80,6 +96,19 @@ describe('cards', () => {
     expect(screen.getByText(GRAN_HINT.day)).toBeInTheDocument()
     expect(screen.getByText('Gemini')).toBeInTheDocument()
     expect(screen.getByRole('img', { name: 'AI cost over the period.' })).toBeInTheDocument()
+  })
+
+  it("KeyedTrendCard reads Jeffi's own prices in rupees in a store abroad, and the store's money in its own", () => {
+    region = GERMANY
+    const data = [{ label: '2026-01-01', sms: 250 }, { label: '2026-01-02', sms: 90 }]
+    const { container, rerender } = render(<KeyedTrendCard title="Spend" data={data} keys={['sms']} granularity="day" unit="charge" />)
+    const read = () => {
+      fireEvent.mouseEnter(container.querySelectorAll('rect[fill="transparent"]')[0])
+      return screen.getByText(/250/).textContent
+    }
+    expect(read()).toBe('Rs 250')
+    rerender(<KeyedTrendCard title="Spend" data={data} keys={['sms']} granularity="day" />)
+    expect(read()).toBe('€250')
   })
 
   it('RankedBarsCard shows ranked rows or the empty message', () => {
@@ -125,7 +154,7 @@ describe('TrendChart', () => {
     expect(screen.getByText('Rs 1,000')).toBeInTheDocument()
     fireEvent.keyDown(chart, { key: 'ArrowRight' })
     expect(screen.getByText('Rs 2,500')).toBeInTheDocument()
-    expect(screen.getByText('9')).toBeInTheDocument()
+    expect(within(chart).getByText('9')).toBeInTheDocument()
     fireEvent.keyDown(chart, { key: 'ArrowLeft' })
     expect(screen.getByText('Rs 1,000')).toBeInTheDocument()
     fireEvent.keyDown(chart, { key: 'Escape' })
@@ -144,6 +173,31 @@ describe('TrendChart', () => {
     const series = [{ key: 'visits', label: 'Visits', color: 'rgb(1 2 3)', kind: 'line' as const, axis: 'count' as const, on: true }]
     render(<TrendChart points={[{ label: '2026-02-01', visits: 7 }, { label: '2026-02-02', visits: 9 }]} series={series} bucket="day" />)
     expect(screen.getByRole('button', { name: 'Visits' })).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('counts on its scale in whole steps, never the same number twice', () => {
+    const series = [{ key: 'orders', label: 'Orders', color: 'rgb(1 2 3)', kind: 'line' as const, axis: 'count' as const, on: true }]
+    render(<TrendChart points={[{ label: '2026-02-01', orders: 1 }, { label: '2026-02-02', orders: 2 }]} series={series} bucket="day" />)
+    expect(screen.getAllByText(/^\d+$/).map(e => e.textContent)).toEqual(['0', '1', '2', '3', '4'])
+  })
+
+  it('shortens the scale as the store counts: lakhs in India, thousands and millions abroad', () => {
+    const big = points.map(p => ({ ...p, revenue: p.revenue * 1000 }))
+    const { unmount } = render(<TrendChart points={big} />)
+    expect(screen.getByText('8L')).toBeInTheDocument()
+    unmount()
+    region = GERMANY
+    render(<TrendChart points={big} />)
+    expect(screen.getByText('800K')).toBeInTheDocument()
+    expect(screen.queryByText('8L')).toBeNull()
+  })
+
+  it('leaves every second date out where there is little room', () => {
+    const days = Array.from({ length: 30 }, (_, i) => ({ label: `2026-06-${String(i + 1).padStart(2, '0')}`, orders: i }))
+    render(<TrendChart points={days} bucket="day" series={[{ key: 'orders', label: 'Orders', color: 'red', kind: 'line', axis: 'count', on: true }]} />)
+    const dates = screen.getAllByText(/ Jun$/)
+    expect(dates.map(e => e.textContent)).toEqual(['1 Jun', '6 Jun', '11 Jun', '16 Jun', '20 Jun', '25 Jun', '30 Jun'])
+    expect(dates.filter(e => !e.className.includes('hidden')).map(e => e.textContent)).toEqual(['1 Jun', '11 Jun', '20 Jun', '30 Jun'])
   })
 })
 

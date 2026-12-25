@@ -111,6 +111,7 @@ function Body({ d }: { d: AiCosts }) {
             keys={d.providers}
             labels={PROVIDER_LABEL}
             granularity={d.bucket}
+            unit="charge"
           />
         }
         narrow={

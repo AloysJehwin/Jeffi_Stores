@@ -66,6 +66,7 @@ export default function CallCharts({ report }: { report: Pick<KpiReport, 'funnel
           <TrendLines
             months={report.trend.map(r => r.bucket)}
             granularity={report.bucket}
+            unit="count"
             ariaLabel={t('trend.aria')}
             lines={[
               { key: 'calls', label: t('trend.calls'), color: 'rgb(59 130 246)', points: points('calls') },
