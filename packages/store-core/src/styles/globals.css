@@ -655,6 +655,130 @@ body:has([data-bottom-bar='cart'], [data-bottom-bar='checkout']):has([data-botto
   .table-stack td:empty { display: none; }
 }
 
+/* The phone structure (docs/MOBILE_UI.md). An action row (ActionCorner, kit/core.tsx) holds its actions in a panel that
+   is display:contents, so from md up nothing changes; an empty row takes no room at any width. */
+.action-corner > [data-fold-panel] {
+  display: contents;
+}
+.action-corner > [data-fold-more] {
+  display: none;
+}
+.action-corner:not(:has(> [data-fold-panel] > *)):not(:has(> [data-fold-primary] > *)) {
+  display: none;
+}
+
+@media (max-width: 767.98px) {
+  /* Two or more actions fold behind "…" (CSS guesses before the script counts, so the first paint has its height). */
+  .action-corner {
+    position: relative;
+  }
+  .action-corner:is([data-fold='menu'], :not([data-fold]):has(> [data-fold-panel] > :nth-child(2))) > [data-fold-more] {
+    display: inline-flex;
+  }
+  .action-corner:is([data-fold='menu'], :not([data-fold]):has(> [data-fold-panel] > :nth-child(2))) > [data-fold-panel] {
+    display: none;
+  }
+  .action-corner[data-fold='menu'][data-open] > [data-fold-panel] {
+    @apply absolute end-0 top-full z-50 mt-1 flex w-max min-w-[13rem] max-w-[calc(100vw-2rem)] flex-col items-stretch gap-0 overflow-y-auto rounded-xl border border-border-default bg-surface-elevated p-1 shadow-lg;
+    max-height: min(70vh, 28rem);
+  }
+  /* Each row: the action's icon and name, one control high. A label hidden for space shows again; an icon-only action
+     is named from its label (data-fold-name). */
+  .action-corner[data-fold='menu'] [data-fold-box] {
+    display: block;
+    width: 100%;
+  }
+  .action-corner[data-fold='menu'] [data-fold-item] {
+    @apply flex h-control w-full min-w-0 max-w-none items-center justify-start gap-3 rounded-lg border-0 bg-transparent px-3 text-start text-sm font-normal text-foreground shadow-none;
+  }
+  .action-corner[data-fold='menu'] [data-fold-item]:is([class*='text-red-'], [class*='border-red-']) {
+    @apply text-red-600 dark:text-red-400;
+  }
+  .action-corner[data-fold='menu'] [data-fold-item]:hover {
+    @apply bg-surface-secondary;
+  }
+  .action-corner[data-fold='menu'] [data-fold-item]:focus-visible {
+    @apply outline-none ring-2 ring-inset ring-accent-500;
+  }
+  .action-corner[data-fold='menu'] [data-fold-item] :is(.sr-only, .max-md\:sr-only) {
+    position: static;
+    width: auto;
+    height: auto;
+    margin: 0;
+    overflow: visible;
+    clip: auto;
+    white-space: nowrap;
+  }
+  .action-corner[data-fold='menu'] [data-fold-item] svg {
+    flex-shrink: 0;
+  }
+  .action-corner[data-fold='menu'] [data-fold-item][data-fold-name]::after {
+    content: attr(data-fold-name);
+  }
+
+  /* Tabs first, the tools line under them: TabActionsPortal keeps its content in place on phones. */
+  [data-tab-tools]:not(:has(> :not(span:empty))) {
+    display: none;
+  }
+  [data-tab-tools-inline][hidden]:not(:empty) {
+    display: block;
+  }
+  [data-tab-tools-inline][hidden]:not(:empty):first-child {
+    margin-bottom: 1rem;
+  }
+  [data-tab-tools-inline][hidden]:not(:empty):not(:first-child) {
+    margin-top: 1rem;
+  }
+
+  /* No card in a card: one inside another loses its frame, and list cards in it become rows with a line between. */
+  [data-card] [data-card] {
+    border-width: 0;
+    border-radius: 0;
+    background-color: transparent;
+    box-shadow: none;
+  }
+  [data-card] [data-card]:not(:has(> [data-card-pad])) {
+    padding: 0;
+  }
+  [data-card] [data-card] > [data-card-pad] {
+    padding-inline: 0;
+  }
+  [data-card] [data-list-card] {
+    margin-top: 0;
+    border-width: 0 0 1px;
+    border-radius: 0;
+    background-color: transparent;
+    box-shadow: none;
+    padding-inline: 0;
+  }
+  [data-card] [data-list-card]:last-child {
+    border-bottom-width: 0;
+  }
+
+  /* Buttons that end a form or card share the width: one fills it, two share it, with more the main (last) one fills
+     the first line and the others go two per line below it. In a dialog the main one fills the last line. */
+  :is(.button-row, .dialog-footer) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  :is(.button-row, .dialog-footer) > * {
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+    justify-content: center;
+  }
+  .button-row > :only-child,
+  .button-row > :nth-last-child(2):nth-child(odd):nth-child(n + 3),
+  .dialog-footer > :last-child,
+  .dialog-footer > :nth-last-child(2):nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+  .button-row > :last-child:nth-child(n + 3) {
+    grid-column: 1 / -1;
+    order: -1;
+  }
+}
+
 /* React Flow canvases (workflow editor, run graph): its controls and minimap are white by default, so dark mode
    points them at the console tokens. */
 .dark .react-flow {

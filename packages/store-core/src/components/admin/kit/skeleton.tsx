@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import { ChevronLeft } from 'lucide-react'
 import { CurrentPageIcon } from './page-icon'
-import { headerActions, headerBack, headerH1, headerRow, headerTitle } from './header-layout'
+import { headerActions, headerBack, headerH1, headerMedia, headerRow, headerText, headerTitle } from './header-layout'
 import { kitWordId } from './word-id'
 
 // Page-shaped loading screens. Each page's loading.tsx composes these with its own real text (title,
@@ -17,7 +17,8 @@ export function Sk({ className = '' }: { className?: string }) {
   return <span aria-hidden className={`sk block rounded bg-surface-secondary ${className}`} />
 }
 
-/** The page frame: real back link, title and description; placeholders for the action buttons. */
+/** The page frame: real back link, title and description; placeholders for the action buttons (two at most on phones,
+ * where the rest fold behind "…"). */
 export function PageLoading({
   title,
   description,
@@ -42,7 +43,7 @@ export function PageLoading({
   const id = kitWordId(all, title ? 'states.loadingNamed' : 'states.loading')
   const busyLabel = id ? all(id, { title: title ?? '' }) : title ? `Loading ${title}` : 'Loading'
   return (
-    <div className="space-y-5 p-4 sm:p-6" role="status" aria-busy="true" aria-label={busyLabel}>
+    <div className="space-y-5 p-4 md:p-6 max-md:space-y-4" role="status" aria-busy="true" aria-label={busyLabel}>
       <header className={headerRow}>
         {back && (
           <div className={headerBack}>
@@ -53,16 +54,16 @@ export function PageLoading({
           </div>
         )}
         <div className={headerTitle(!!back)}>
-          {media ?? <CurrentPageIcon />}
-          <div className="min-w-0 flex-1">
-            {title ? <h1 className={headerH1}>{title}</h1> : <Sk className="my-1 h-7 w-56 max-w-full" />}
+          <span className={headerMedia}>{media ?? <CurrentPageIcon />}</span>
+          <div className={headerText}>
+            {title ? <h1 className={headerH1}>{title}</h1> : <Sk className="my-1 h-7 w-56 max-w-full max-md:my-0" />}
             {description && <p className="mt-0.5 text-sm text-foreground-muted max-md:hidden">{description}</p>}
           </div>
         </div>
         {actions > 0 && (
           <div className={headerActions(!!back)}>
             {Array.from({ length: actions }).map((_, i) => (
-              <Sk key={i} className={`h-control rounded-lg max-md:w-control ${i === actions - 1 ? 'w-32' : 'w-24'}`} />
+              <Sk key={i} className={`h-control rounded-lg max-md:w-control ${i === actions - 1 ? 'w-32' : 'w-24'} ${i >= 2 ? 'max-md:hidden' : ''}`} />
             ))}
           </div>
         )}
@@ -104,13 +105,13 @@ export function LoadingTabs({ tabs, active = 0 }: { tabs: string[]; active?: num
   )
 }
 
-/** Search and filter controls above a list. */
+/** Search and filter controls above a list; on phones the field, then the filter button and "…". */
 export function LoadingToolbar({ filters = 1 }: { filters?: number }) {
   return (
-    <div className="flex flex-wrap gap-2">
-      <Sk className="h-control min-w-[12rem] flex-1 rounded-lg max-md:min-w-[8rem]" />
+    <div className="flex flex-wrap gap-2 max-md:flex-nowrap max-md:gap-1.5">
+      <Sk className="h-control min-w-[12rem] flex-1 rounded-lg max-md:min-w-0" />
       {Array.from({ length: filters }).map((_, i) => (
-        <Sk key={i} className="h-control w-36 rounded-lg max-md:w-control" />
+        <Sk key={i} className={`h-control w-36 shrink-0 rounded-lg max-md:w-control ${i >= 2 ? 'max-md:hidden' : ''}`} />
       ))}
     </div>
   )

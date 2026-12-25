@@ -17,6 +17,7 @@ import { StackedCard } from './stacked-card'
 import { fitLabel } from './fit-label'
 import { useExportRows } from '@/components/admin/export/export-rows'
 import { ListBusy, useListNav } from './list-busy'
+import { ActionCorner } from './core'
 
 // List tables. A page's main list scrolls infinitely; a list inside a page (paged / pager) shows ‹ ›
 // arrows and a fixed page of rows. Client mode sorts in memory and reveals
@@ -144,13 +145,16 @@ export interface DataToolbarProps {
   clear?: string[]
   /** Hide the filter selects on small screens (a filter sheet covers them). */
   hideFiltersBelow?: 'sm' | 'md' | 'lg'
+  /** The phone filter button: it stays beside the search field while `children` fold behind "…" (docs/MOBILE_UI.md). */
+  filterButton?: ReactNode
   children?: ReactNode
 }
 
 const HIDE_BELOW = { sm: 'hidden sm:block', md: 'hidden md:block', lg: 'hidden lg:block' }
 
-/** Search + filter selects + clear, bound to the URL with the same semantics as AdminFilters. */
-export function DataToolbar({ search, filters = [], activeExtra = 0, clear = [], hideFiltersBelow, children }: DataToolbarProps) {
+/** Search + filter selects + clear, bound to the URL with the same semantics as AdminFilters. On phones the search line:
+ * the field fills it, then the filter button and "…" with the other tools. */
+export function DataToolbar({ search, filters = [], activeExtra = 0, clear = [], hideFiltersBelow, filterButton, children }: DataToolbarProps) {
   const t = useTranslations('admin.kit')
   const tc = useTranslations('common')
   const { sp, set, router } = useQuery()
@@ -160,8 +164,9 @@ export function DataToolbar({ search, filters = [], activeExtra = 0, clear = [],
   const active = filters.some(f => sp.get(f.name)) || !!sp.get(param) || activeExtra > 0
   const clearAll = () => set(Object.fromEntries([param, ...filters.map(f => f.name), ...clear].map(k => [k, null])))
   return (
-    // Wraps at every width: a tablet row of search + quick filters + actions otherwise ran past the edge.
-    <div className="flex flex-wrap items-center gap-2 overflow-x-auto -mx-4 px-4 pb-1">
+    // Wraps at every width: a tablet row of search + quick filters + actions otherwise ran past the edge. Phones don't
+    // scroll it, so the "…" menu isn't clipped.
+    <div className="flex flex-wrap items-center gap-2 overflow-x-auto -mx-4 px-4 pb-1 max-md:overflow-visible max-md:gap-1.5">
       {search &&
         (search.suggestType ? (
           <div className="min-w-[200px] flex-1 shrink-0 max-md:min-w-[8rem] max-md:basis-0">
@@ -204,13 +209,15 @@ export function DataToolbar({ search, filters = [], activeExtra = 0, clear = [],
           />
         </div>
       ))}
+      {/* Phones with a filter button: its sheet and the chips clear, so the search line stays field, filter and "…". */}
       {active && (
-        <button type="button" onClick={clearAll} className="control-md shrink-0 border border-border-default text-foreground-secondary hover:bg-surface-secondary max-md:w-control max-md:px-0">
+        <button type="button" onClick={clearAll} className={`control-md shrink-0 border border-border-default text-foreground-secondary hover:bg-surface-secondary max-md:w-control max-md:px-0 ${filterButton ? 'max-md:hidden' : ''}`}>
           <X className="h-4 w-4" />
           <span className="max-md:sr-only">{tc('actions.clear')}</span>
         </button>
       )}
-      {children && <div className="ms-auto flex items-center gap-2 shrink-0 max-md:max-w-full max-md:flex-wrap max-md:justify-end">{children}</div>}
+      {filterButton}
+      {children && <ActionCorner className="ms-auto flex items-center gap-2 shrink-0 max-md:gap-1.5">{children}</ActionCorner>}
     </div>
   )
 }
@@ -376,6 +383,10 @@ export function DataTable<T>(props: DataTableProps<T>) {
   useExportRows(props.exportKey, keys, selectable ? [...selected] : undefined)
   const emptyProps: EmptyStateProps = typeof empty === 'string' ? { title: empty } : (empty ?? { title: t('table.empty') })
 
+  // The phone list's first line: how many rows, then the sort.
+  const rowCount = server ? (props.total ?? sv.rows.length) : infinite ? (q.trim() ? visible.length : (infinite.total ?? visible.length)) : shownRows.length
+  const countLine = t.rich('phone.count', { count: rowCount, noun: noun ?? t('infinite.rows'), n: c => <span className="font-medium tabular-nums text-foreground">{c}</span> })
+
   const hasToolbar = !!(search || filters?.length || toolbar)
   const toolbarNode = hasToolbar ? (
     server ? (
@@ -396,7 +407,7 @@ export function DataTable<T>(props: DataTableProps<T>) {
             />
           </div>
         )}
-        {toolbar && <div className="ms-auto flex flex-wrap items-center gap-2">{toolbar}</div>}
+        {toolbar && <ActionCorner className="ms-auto flex flex-wrap items-center gap-2 max-md:flex-nowrap max-md:gap-1.5">{toolbar}</ActionCorner>}
       </div>
     )
   ) : null
@@ -424,13 +435,13 @@ export function DataTable<T>(props: DataTableProps<T>) {
     body = (
       <>
         {(mobile || mobileCard) && wide !== true && (
-          <div className={`space-y-2 md:hidden ${bare && mobileCard === autoCard ? 'px-3' : ''}`}>
-            <SortBar cols={sortCols} sort={sortKey} dir={listSort.dir} onChange={listSort.set} />
+          <div className={`space-y-3 md:hidden ${bare && mobileCard === autoCard ? 'px-3' : ''}`}>
+            <SortBar cols={sortCols} sort={sortKey} dir={listSort.dir} onChange={listSort.set} count={countLine} />
             {typeof mobile === 'function' ? mobile(visible) : (mobile ?? visible.map(r => <MobileCardRow key={rowKey(r)} r={r} render={mobileCard!} />))}
           </div>
         )}
         {(!(mobile || mobileCard) || wide !== false) && (
-        <div className={`${mobile || mobileCard ? 'hidden md:block' : ''} ${bare ? '' : 'rounded-xl border border-border-default bg-surface-elevated'} overflow-hidden`}>
+        <div data-card={bare ? undefined : ''} className={`${mobile || mobileCard ? 'hidden md:block' : ''} ${bare ? '' : 'rounded-xl border border-border-default bg-surface-elevated'} overflow-hidden`}>
           {/* relative: the header's sr-only labels are absolute, and only a positioned scroller clips them. */}
           <div className="relative overflow-x-auto">
             <table className="w-full text-sm">

@@ -102,7 +102,8 @@ export interface DialogProps {
 const portalScope = () => (document.querySelector('.ecom-scope') ? ' ecom-scope' : '')
 const portalStyle = { backgroundColor: 'transparent' } // .ecom-scope paints a surface; the backdrop child does the dimming
 
-/** Centred modal: backdrop click and Esc close it, focus is trapped and page scroll locked. */
+/** Centred modal: backdrop click and Esc close it, focus is trapped and page scroll locked. On phones a sheet from the
+ * bottom, full width, its main (last) button filling the last line (`.dialog-footer`, globals.css). */
 export function Dialog({ open, onClose, title, description, size = 'md', footer, children, onKeyDown, hideClose, zIndex = 'z-[1000]', dismissible = true, headerActions }: DialogProps) {
   const panel = useRef<HTMLDivElement>(null)
   const titleId = useId()
@@ -112,7 +113,7 @@ export function Dialog({ open, onClose, title, description, size = 'md', footer,
   if (!open || typeof document === 'undefined') return null
   return createPortal(
     <div
-      className={`fixed inset-0 ${zIndex} flex items-center justify-center p-3 sm:p-4${portalScope()}`}
+      className={`fixed inset-0 ${zIndex} flex items-end justify-center md:items-center md:p-4${portalScope()}`}
       style={portalStyle}
       role="dialog"
       aria-modal="true"
@@ -130,7 +131,7 @@ export function Dialog({ open, onClose, title, description, size = 'md', footer,
       <div
         ref={panel}
         tabIndex={-1}
-        className={`admin-dialog relative flex max-h-[90vh] w-full ${SIZES[size]} ${size === 'full' ? 'max-h-[90dvh]' : ''} max-md:max-h-full flex-col rounded-xl border border-border-default bg-surface-elevated shadow-2xl outline-none animate-fade-in-up`}
+        className={`admin-dialog relative flex max-h-[90vh] w-full ${SIZES[size]} ${size === 'full' ? 'max-h-[90dvh]' : ''} max-md:max-h-[92dvh] max-md:max-w-none flex-col rounded-xl border border-border-default bg-surface-elevated shadow-2xl outline-none animate-fade-in-up max-md:rounded-b-none max-md:rounded-t-2xl max-md:border-x-0 max-md:border-b-0`}
         onClick={e => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-3 border-b border-border-default p-5">
@@ -152,7 +153,7 @@ export function Dialog({ open, onClose, title, description, size = 'md', footer,
           )}
         </div>
         {children != null && <div className={size === 'full' ? 'flex min-h-0 flex-1 flex-col overflow-hidden' : 'min-h-0 flex-1 overflow-y-auto p-5'}>{children}</div>}
-        {footer && <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border-default px-5 py-3 max-md:[&>a]:h-11 max-md:[&>button]:h-11">{footer}</div>}
+        {footer && <div className="dialog-footer flex flex-wrap items-center justify-end gap-2 border-t border-border-default px-5 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] max-md:[&>a]:h-control max-md:[&>button]:h-control">{footer}</div>}
       </div>
     </div>,
     document.body
@@ -241,7 +242,7 @@ export interface SheetProps {
   children?: ReactNode
 }
 
-/** Mobile bottom sheet (full width, slides up); a centred panel from sm up. */
+/** Phone bottom sheet (full width, slides up); a centred panel from md up. */
 export function Sheet({ open, onClose, title, description, footer, children }: SheetProps) {
   const panel = useRef<HTMLDivElement>(null)
   const titleId = useId()
@@ -251,7 +252,7 @@ export function Sheet({ open, onClose, title, description, footer, children }: S
   if (!open || typeof document === 'undefined') return null
   return createPortal(
     <div
-      className={`fixed inset-0 z-[1000] flex items-end justify-center sm:items-center sm:p-4${portalScope()}`}
+      className={`fixed inset-0 z-[1000] flex items-end justify-center md:items-center md:p-4${portalScope()}`}
       style={portalStyle}
       role="dialog"
       aria-modal="true"
@@ -266,10 +267,10 @@ export function Sheet({ open, onClose, title, description, footer, children }: S
       <div
         ref={panel}
         tabIndex={-1}
-        className="admin-dialog relative flex max-h-[85vh] w-full max-md:max-h-[85dvh] flex-col rounded-t-2xl border border-border-default bg-surface-elevated shadow-2xl outline-none animate-fade-in-up sm:max-w-md sm:rounded-xl"
+        className="admin-dialog relative flex max-h-[85vh] w-full max-md:max-h-[85dvh] flex-col rounded-t-2xl border border-border-default bg-surface-elevated shadow-2xl outline-none animate-fade-in-up max-md:border-x-0 max-md:border-b-0 md:max-w-md md:rounded-xl"
         onClick={e => e.stopPropagation()}
       >
-        <div className="mx-auto mt-2 h-1 w-10 rounded-full bg-border-default sm:hidden" />
+        <div className="mx-auto mt-2 h-1 w-10 rounded-full bg-border-default md:hidden" />
         <div className="flex items-start justify-between gap-3 px-5 pb-3 pt-3">
           <div className="min-w-0">
             <h2 id={titleId} className="break-words text-base font-bold text-foreground">
@@ -282,7 +283,7 @@ export function Sheet({ open, onClose, title, description, footer, children }: S
           </button>
         </div>
         {children != null && <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-4">{children}</div>}
-        {footer && <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border-default px-5 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] max-md:[&>a]:h-11 max-md:[&>button]:h-11">{footer}</div>}
+        {footer && <div className="dialog-footer flex flex-wrap items-center justify-end gap-2 border-t border-border-default px-5 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] max-md:[&>a]:h-control max-md:[&>button]:h-control">{footer}</div>}
       </div>
     </div>,
     document.body

@@ -94,7 +94,7 @@ function Popover({
 
   return (
     <>
-      <button ref={trigger} type="button" onClick={() => setOpen(!open)} aria-expanded={open} className={btnCls(!!active || open)}>
+      <button ref={trigger} type="button" onClick={() => setOpen(!open)} aria-expanded={open} aria-haspopup="dialog" aria-label={typeof label === 'string' ? label : undefined} title={typeof label === 'string' ? label : undefined} className={btnCls(!!active || open)}>
         <Icon className="h-4 w-4" />
         <span className="hidden max-w-[10rem] truncate md:inline">{label}</span>
       </button>

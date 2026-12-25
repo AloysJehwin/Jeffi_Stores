@@ -103,7 +103,8 @@ function PeriodControls({
   const inline: Choice[] = allowAll ? ['all', ...INLINE] : INLINE
   return (
     <TabActionsPortal>
-      <div data-tour={tour} className="flex items-center justify-end gap-1.5">
+      {/* Phones: the tools line, the period at its start and the page's tools at its end (docs/MOBILE_UI.md). */}
+      <div data-tour={tour} className="flex items-center justify-end gap-1.5 max-md:w-full">
         <SegmentedControl
           ariaLabel={t('period.presetsLabel')}
           className="hidden shrink-0 xl:inline-flex"
@@ -160,7 +161,7 @@ function PeriodMenu({
   const many = !!bases && bases.length > 1 && !!onBasis
   const on = many ? bases.find(b => b.id === basis) : undefined
   return (
-    <div className="relative shrink-0">
+    <div className="relative shrink-0 max-md:me-auto">
       <button
         ref={btn}
         type="button"

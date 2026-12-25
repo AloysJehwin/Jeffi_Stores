@@ -10,7 +10,7 @@ import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { phoneIcon } from './phone-icon'
 import { fitLabel } from './fit-label'
 import { CurrentPageIcon } from './page-icon'
-import { headerActions, headerBack, headerH1, headerRow, headerTitle } from './header-layout'
+import { headerActions, headerBack, headerH1, headerMedia, headerRow, headerText, headerTitle } from './header-layout'
 import { ActionCorner } from './core'
 import { ownWay } from '@/components/ui/Ltr'
 
@@ -111,7 +111,8 @@ export interface DetailHeaderProps {
   actions?: ReactNode
 }
 
-/** Header for [id]/view pages: title, status, identifiers and the action row. */
+/** Header for [id]/view pages: title, status, identifiers and the action row. On phones the main action is an icon (with
+ * its name as label) and the rest folds behind "…" (ActionCorner). */
 export function DetailHeader({ title, subtitle, status, identifiers, media, back, primary, secondary, actions }: DetailHeaderProps) {
   return (
     <header className={headerRow}>
@@ -124,8 +125,8 @@ export function DetailHeader({ title, subtitle, status, identifiers, media, back
         </div>
       )}
       <div className={headerTitle(!!back)}>
-        {media ?? <CurrentPageIcon />}
-        <div className="min-w-0 flex-1">
+        <span className={headerMedia}>{media ?? <CurrentPageIcon />}</span>
+        <div className={headerText}>
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
             <h1 className={headerH1}>{ownWay(title)}</h1>
             {status}
@@ -144,10 +145,9 @@ export function DetailHeader({ title, subtitle, status, identifiers, media, back
         </div>
       </div>
       {(primary || secondary?.length || actions) && (
-        <ActionCorner className={headerActions(!!back)}>
+        <ActionCorner className={headerActions(!!back)} primary={primary && <ActionButton action={{ ...primary, compact: primary.compact ?? !!primary.icon }} variant="primary" primaryAction />}>
           {secondary?.map(a => <ActionButton key={a.key ?? a.label} action={a} />)}
           {actions}
-          {primary && <ActionButton action={primary} variant="primary" primaryAction />}
         </ActionCorner>
       )}
     </header>
