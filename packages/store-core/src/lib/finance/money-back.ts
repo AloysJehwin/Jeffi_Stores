@@ -3,8 +3,11 @@ import { MARKETPLACE_SOURCES_SQL } from '@/lib/marketplace/sources'
 // What went back to the shopper on each order, and when, out of the payments' own entries: a gateway refund (Razorpay
 // or PhonePe, in paise), each partial_refunds entry, an external_refund and the legacy variantChangeRefund (paise). A
 // payment marked refunded with none of them counts as its amount, unless another payment of the order carries one: an
-// external refund used to mark every payment refunded and write the amount only on those it drew from. An order marked
-// refunded whose payments say nothing counts as its total. Finance and the GST returns read refunds from here only.
+// external refund used to mark every payment refunded and write the amount only on those it drew from. A Razorpay payment
+// marked refunded short of its amount gave the rest back then (the webhook did not book a dashboard refund that completed
+// it), unless an external refund on the order says what went back; Stripe and PayPal close a payment refunded less a
+// return charge. An order marked refunded whose payments say nothing counts as its total. Finance and the GST returns
+// read refunds from here only.
 
 const GW = (p: string) => `(CASE WHEN jsonb_typeof(${p}.gateway_response) = 'object' THEN ${p}.gateway_response
     WHEN jsonb_typeof(${p}.gateway_response) = 'string' AND (${p}.gateway_response #>> '{}') ~ '^\\s*\\{' THEN (${p}.gateway_response #>> '{}')::jsonb
@@ -29,6 +32,11 @@ const ENTRIES = (gr: string) => `
       SELECT ${NUM(`${gr}->'variantChangeRefund'->'amount'`)} / 100, ${UNIX(`${gr}->'variantChangeRefund'->'created_at'`)}, 'variant_change'
        WHERE jsonb_typeof(${gr}->'variantChangeRefund') = 'object'`
 
+// An external refund on the payment `gr`: a whole one, or a part of one (its entry's id starts ext_).
+const EXTERNAL = (gr: string) => `(jsonb_typeof(${gr}->'external_refund') IS NOT DISTINCT FROM 'object' OR EXISTS (SELECT 1
+      FROM jsonb_array_elements(CASE WHEN jsonb_typeof(${gr}->'partial_refunds') = 'array' THEN ${gr}->'partial_refunds' ELSE '[]'::jsonb END) mb_xe
+     WHERE left(mb_xe->>'id', 4) = 'ext_'))`
+
 const MAY_HOLD = (p: string) =>
   `(${p}.status = 'refunded' OR ${p}.gateway_response ?| ARRAY['refund', 'partial_refunds', 'external_refund', 'variantChangeRefund'] OR jsonb_typeof(${p}.gateway_response) = 'string')`
 
@@ -47,6 +55,16 @@ export function moneyBack(orderId?: string): string {
       FROM payments mb_p
      WHERE mb_p.status = 'refunded' AND mb_p.amount > 0 AND mb_p.order_id IS NOT NULL${one('mb_p.order_id')}
        AND NOT EXISTS (SELECT 1 FROM payments mb_q WHERE mb_q.order_id = mb_p.order_id AND ${MAY_HOLD('mb_q')} AND ${hasEntry('mb_q')})
+    UNION ALL
+    SELECT mb_p.order_id, mb_p.amount - mb_t.got, mb_p.updated_at, 'refund'
+      FROM payments mb_p
+      CROSS JOIN LATERAL (SELECT ${GW('mb_p')} AS gr) mb_g
+      CROSS JOIN LATERAL (SELECT COALESCE(SUM(mb_e.amount), 0) AS got FROM (${ENTRIES('mb_g.gr')}) mb_e WHERE mb_e.amount > 0) mb_t
+     WHERE mb_p.status = 'refunded' AND mb_p.payment_gateway = 'razorpay' AND mb_p.amount > 0 AND mb_p.order_id IS NOT NULL${one('mb_p.order_id')}
+       AND jsonb_typeof(mb_g.gr->'refund') IS DISTINCT FROM 'object' AND NOT ${EXTERNAL('mb_g.gr')} AND mb_t.got < mb_p.amount - 0.01
+       AND EXISTS (SELECT 1 FROM payments mb_q WHERE mb_q.order_id = mb_p.order_id AND ${MAY_HOLD('mb_q')} AND ${hasEntry('mb_q')})
+       AND NOT EXISTS (SELECT 1 FROM payments mb_q CROSS JOIN LATERAL (SELECT ${GW('mb_q')} AS gr) mb_qg
+                        WHERE mb_q.order_id = mb_p.order_id AND mb_q.id <> mb_p.id AND ${EXTERNAL('mb_qg.gr')})
     UNION ALL
     SELECT mb_o.id, mb_o.total_amount, mb_o.updated_at, 'refund'
       FROM orders mb_o
