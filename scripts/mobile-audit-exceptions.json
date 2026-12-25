@@ -144,6 +144,17 @@
       "text": "^Pricing$",
       "detail": "^title at x 16,",
       "reason": "the public ecom pricing page's title is a display headline without a page icon (its own look). The console's /pricing has the same path and title and gets its icon from the shared PageHeader, so losing it there would show on every console page"
+    },
+    {
+      "rule": "header-icon",
+      "path": "^/dashboard(/.*)?$",
+      "reason": "the owner portal keeps its own look: serif titles with no page icon, a path line above the title instead. The store admin's /admin/dashboard is recorded as /dashboard too; its kit header has a page icon, so nothing of it is covered today"
+    },
+    {
+      "rule": "radius",
+      "path": "^/dashboard(/.*)?$",
+      "detail": "^radius (16|32), ",
+      "reason": "the owner portal keeps its own look: cards with radius 16 and the dark hero with radius 32 (other radii there are still findings)"
     }
   ],
   "limits": {}
