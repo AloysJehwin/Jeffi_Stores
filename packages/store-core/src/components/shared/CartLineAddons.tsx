@@ -39,7 +39,7 @@ export default function CartLineAddons({
             <input type="checkbox" className="mt-0.5 h-4 w-4 accent-accent-500" disabled={busy} checked={picked.has(o.id)} onChange={() => toggle(o.id)} />
             <span className="flex-1 min-w-0 text-foreground-secondary">
               {o.name}
-              {cover && <span className="ml-1 text-xs text-foreground-muted">({cover})</span>}
+              {cover && <span className="ms-1 text-xs text-foreground-muted">({cover})</span>}
             </span>
             <span className="text-foreground whitespace-nowrap">+{fmt.money(o.charged_price)}</span>
           </label>

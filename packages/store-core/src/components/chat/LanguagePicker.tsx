@@ -18,13 +18,13 @@ export default function LanguagePicker({ value, onChange, title: titleProp, tone
       : 'text-foreground-secondary border-border-default bg-surface hover:bg-surface-secondary'
   return (
     <div className="relative" title={title}>
-      <Languages className={`pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 z-[1] ${tone === 'onPrimary' ? 'text-white/90' : 'text-foreground-muted'}`} />
+      <Languages className={`pointer-events-none absolute start-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 z-[1] ${tone === 'onPrimary' ? 'text-white/90' : 'text-foreground-muted'}`} />
       <Select
         value={value ?? 'en'}
         onChange={onChange}
         options={options}
         aria-label={title}
-        triggerClassName={`h-8 pl-7 pr-2 rounded-lg border text-xs flex items-center justify-between gap-1 max-w-[9rem] focus:outline-none ${trigger}`}
+        triggerClassName={`h-8 ps-7 pe-2 rounded-lg border text-xs flex items-center justify-between gap-1 max-w-[9rem] focus:outline-none ${trigger}`}
       />
     </div>
   )
