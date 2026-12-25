@@ -2089,7 +2089,6 @@
   "admin.commerce.cashSale.receiptModes.upi": "claude-opus-5-5",
   "admin.commerce.cashSale.receiptModes.upiQr": "claude-opus-5-5",
   "admin.commerce.cashSale.tabs.held": "claude-opus-5-5",
-  "admin.commerce.cashSale.tabs.newSale": "claude-opus-5-5",
   "admin.commerce.cashSale.tabs.overview": "claude-opus-5-5",
   "admin.commerce.cashSale.title": "claude-opus-5-5",
   "admin.commerce.cashSale.toast.held": "claude-opus-5-5",

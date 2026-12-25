@@ -2593,7 +2593,6 @@
     "title": "Cash Sales",
     "description": "Walk-in sales — no customer details",
     "tabs": {
-      "newSale": "New sale",
       "held": "Held bills",
       "overview": "Overview"
     },

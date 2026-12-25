@@ -2592,7 +2592,6 @@
     "title": "Penjualan Tunai",
     "description": "Penjualan langsung — tanpa data pelanggan",
     "tabs": {
-      "newSale": "Penjualan baru",
       "held": "Tagihan ditahan",
       "overview": "Ringkasan"
     },

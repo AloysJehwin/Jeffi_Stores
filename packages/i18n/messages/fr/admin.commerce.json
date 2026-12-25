@@ -2592,7 +2592,6 @@
     "title": "Ventes au comptant",
     "description": "Ventes au comptoir — sans coordonnées client",
     "tabs": {
-      "newSale": "Nouvelle vente",
       "held": "Factures en attente",
       "overview": "Aperçu"
     },
