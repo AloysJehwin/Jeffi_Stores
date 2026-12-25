@@ -2,10 +2,13 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 
 const getAdminSession = vi.fn()
 const setStoreLocales = vi.fn()
+const getStoreRegion = vi.fn()
+const getStoreLocales = vi.fn()
 const setContentLocale = vi.fn()
 const reconcileContentLocale = vi.fn()
 vi.mock('@/lib/auth/admin-auth', () => ({ getAdminSession: () => getAdminSession() }))
-vi.mock('@/lib/i18n/store-locales', () => ({ setStoreLocales: (input: unknown) => setStoreLocales(input) }))
+vi.mock('@/lib/i18n/store-locales', () => ({ setStoreLocales: (input: unknown) => setStoreLocales(input), getStoreLocales: () => getStoreLocales() }))
+vi.mock('@/lib/region/store-region-server', () => ({ getStoreRegion: () => getStoreRegion() }))
 vi.mock('@/lib/i18n/content/settings', () => ({
   setContentLocale: (value: unknown) => setContentLocale(value),
   reconcileContentLocale: () => reconcileContentLocale(),
@@ -20,6 +23,8 @@ describe('saveStoreLanguages', () => {
     getAdminSession.mockReset()
     setStoreLocales.mockReset().mockResolvedValue({ defaultLocale: 'ta', enabled: ['en', 'ta'] })
     setContentLocale.mockReset().mockResolvedValue('ta')
+    getStoreRegion.mockReset().mockResolvedValue({ country: 'IN' })
+    getStoreLocales.mockReset().mockResolvedValue({ defaultLocale: 'en', enabled: ['en'] })
     reconcileContentLocale.mockReset().mockResolvedValue(undefined)
   })
 
@@ -46,7 +51,17 @@ describe('saveStoreLanguages', () => {
     getAdminSession.mockResolvedValue({ role: 'admin', scopes: ['settings:write'] })
     await expect(saveStoreLanguages({ defaultLocale: 'fr', enabled: ['en'] })).resolves.toEqual({ ok: false })
     await expect(saveStoreLanguages({ defaultLocale: 'en', enabled: ['en', 'fr'] })).resolves.toEqual({ ok: false })
+    await expect(saveStoreLanguages({ defaultLocale: 'en', enabled: ['en', 'xx'] })).resolves.toEqual({ ok: false })
     expect(setStoreLocales).not.toHaveBeenCalled()
+  })
+
+  it('abroad saves its own languages, and one it already offers', async () => {
+    getAdminSession.mockResolvedValue({ role: 'admin', scopes: ['settings:write'] })
+    getStoreRegion.mockResolvedValue({ country: 'DE' })
+    await expect(saveStoreLanguages({ defaultLocale: 'de', enabled: ['en', 'de'] })).resolves.toMatchObject({ ok: true })
+    await expect(saveStoreLanguages({ defaultLocale: 'en', enabled: ['en', 'ta'] })).resolves.toEqual({ ok: false })
+    getStoreLocales.mockResolvedValue({ defaultLocale: 'en', enabled: ['en', 'ta'] })
+    await expect(saveStoreLanguages({ defaultLocale: 'en', enabled: ['en', 'ta'] })).resolves.toMatchObject({ ok: true })
   })
 })
 
@@ -54,6 +69,7 @@ describe('saveContentLocale', () => {
   beforeEach(() => {
     getAdminSession.mockReset()
     setContentLocale.mockReset().mockResolvedValue('ta')
+    getStoreLocales.mockReset().mockResolvedValue({ defaultLocale: 'en', enabled: ['en', 'ta'] })
   })
 
   it('refuses a caller who can only read settings', async () => {
@@ -70,9 +86,10 @@ describe('saveContentLocale', () => {
     expect(setContentLocale).toHaveBeenLastCalledWith('')
   })
 
-  it('rejects a language it does not support', async () => {
+  it('rejects a language the store does not offer', async () => {
     getAdminSession.mockResolvedValue({ role: 'admin', scopes: ['settings:write'] })
     await expect(saveContentLocale({ contentLocale: 'fr' })).resolves.toEqual({ ok: false })
+    await expect(saveContentLocale({ contentLocale: 'hi' })).resolves.toEqual({ ok: false })
     expect(setContentLocale).not.toHaveBeenCalled()
   })
 })

@@ -38,7 +38,9 @@ describe('negotiation', () => {
   it('matches a regional or upper-case tag, within what is enabled', () => {
     expect(matchLocale('hi-IN')).toBe('hi')
     expect(matchLocale('TA_in')).toBe('ta')
-    expect(matchLocale('fr')).toBeNull()
+    expect(matchLocale('fr-CA')).toBe('fr')
+    expect(matchLocale('fr', ['en', 'hi'])).toBeNull()
+    expect(matchLocale('ja')).toBeNull()
     expect(matchLocale('ta', ['en', 'hi'])).toBeNull()
     expect(matchLocale('')).toBeNull()
   })
