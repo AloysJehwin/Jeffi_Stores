@@ -1,3 +1,4 @@
+import { recordId } from '@/lib/admin/record-id'
 import { notFound, redirect } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
 import { queryOne, queryMany } from '@/lib/shared/db'
@@ -41,7 +42,7 @@ export default async function EditReviewFormPage({
   searchParams: Promise<{ [key: string]: string | undefined }>
 }) {
   const t = await getTranslations('admin.customers')
-  const { id } = await params
+  const id = recordId((await params).id)
   const resolvedSearchParams = await searchParams
   const host = await getHost()
   const back = resolvedSearchParams?.back

@@ -1,3 +1,4 @@
+import { recordId } from '@/lib/admin/record-id'
 import { redirect } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
 import { ap } from '@/lib/shared/admin-path'
@@ -18,7 +19,7 @@ export default async function EditSupplierPage({
   params: Promise<{ id: string }>
   searchParams: Promise<{ [key: string]: string | undefined }>
 }) {
-  const { id } = await params
+  const id = recordId((await params).id)
   const { draft } = await searchParams
   const host = await getHost()
   const t = await getTranslations('admin.commerce')

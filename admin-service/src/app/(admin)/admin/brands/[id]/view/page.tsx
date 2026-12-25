@@ -1,3 +1,4 @@
+import { recordId } from '@/lib/admin/record-id'
 import { notFound } from 'next/navigation'
 import ShareMenu from '@/components/admin/share/ShareMenu'
 import Link from 'next/link'
@@ -51,7 +52,7 @@ export default async function BrandViewPageDetail({
   params: Promise<{ id: string }>
   searchParams: Promise<{ back?: string }>
 }) {
-  const { id } = await params
+  const id = recordId((await params).id)
   const { back } = await searchParams
   const host = await getHost()
   const backUrl = back && back.startsWith('/admin/brands') ? back : '/admin/brands'

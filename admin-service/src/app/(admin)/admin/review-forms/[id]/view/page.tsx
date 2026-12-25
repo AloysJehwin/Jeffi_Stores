@@ -1,3 +1,4 @@
+import { recordId } from '@/lib/admin/record-id'
 import { notFound } from 'next/navigation'
 import ShareMenu from '@/components/admin/share/ShareMenu'
 import Link from 'next/link'
@@ -54,7 +55,7 @@ export default async function ReviewFormViewPage({
 }) {
   const t = await getTranslations('admin.customers')
   const sf = await getStoreFormatters()
-  const { id } = await params
+  const id = recordId((await params).id)
   const { back } = await searchParams
   const host = await getHost()
   const backUrl = back && back.startsWith('/admin/review-forms') ? back : '/admin/review-forms'

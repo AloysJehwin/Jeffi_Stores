@@ -1,3 +1,4 @@
+import { recordId } from '@/lib/admin/record-id'
 import { redirect, notFound } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
 import { ap } from '@/lib/shared/admin-path'
@@ -30,7 +31,7 @@ export default async function EditBrandPage({
   params: Promise<{ id: string }>
   searchParams: Promise<{ [key: string]: string | undefined }>
 }) {
-  const { id } = await params
+  const id = recordId((await params).id)
   const { back, draft, merge } = await searchParams
   const brand = await getBrand(id).catch(() => null)
   if (!brand) notFound()

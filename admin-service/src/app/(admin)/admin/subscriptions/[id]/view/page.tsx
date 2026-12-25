@@ -1,3 +1,4 @@
+import { recordId } from '@/lib/admin/record-id'
 import Link from 'next/link'
 import ShareMenu from '@/components/admin/share/ShareMenu'
 import { notFound } from 'next/navigation'
@@ -22,7 +23,7 @@ type Sub = Record<string, unknown>
 const str = (v: unknown) => (v == null ? null : String(v))
 
 export default async function SubscriptionDetailPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params
+  const id = recordId((await params).id)
   const [detail, host] = await Promise.all([getAdminSubscriptionDetail(id), getHost()])
   if (!detail) notFound()
   const h = await headers()
