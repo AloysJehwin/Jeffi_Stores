@@ -1,0 +1,1637 @@
+{
+  "listing": {
+    "filters": "Filter",
+    "clearAll": "Alle löschen",
+    "showLess": "Weniger anzeigen",
+    "showMore": "{count} weitere anzeigen",
+    "more": "+{count} weitere",
+    "sections": {
+      "categories": "Kategorien",
+      "priceRange": "Preisspanne",
+      "availability": "Verfügbarkeit",
+      "offers": "Angebote",
+      "brand": "Marke",
+      "color": "Farbe",
+      "grade": "Güteklasse",
+      "material": "Material",
+      "finish": "Oberfläche",
+      "compliance": "Konformitätsstandard",
+      "origin": "Herkunftsland",
+      "variantDimensions": "Variantenabmessungen",
+      "variantType": "Variantentyp",
+      "specifications": "Technische Daten",
+      "rating": "Bewertung",
+      "brands": "Marken"
+    },
+    "allCategories": "Alle Kategorien",
+    "min": "Min.",
+    "max": "Max.",
+    "go": "Los",
+    "priceUnder": "Unter {price}",
+    "inStock": "Auf Lager",
+    "includeOutOfStock": "Ausverkaufte Artikel einbeziehen",
+    "onSale": "Im Angebot",
+    "filtersWithCount": "Filter ({count})",
+    "sort": {
+      "button": "Sortieren",
+      "sortBy": "Sortieren nach",
+      "heading": "Sortieren nach",
+      "label": "Sortieren nach:",
+      "featured": "Empfohlen",
+      "newest": "Neueste zuerst",
+      "priceAsc": "Preis: aufsteigend",
+      "priceDesc": "Preis: absteigend",
+      "nameAsc": "Name: A bis Z"
+    },
+    "minPrice": "Min. {currency}",
+    "maxPrice": "Max. {currency}",
+    "inStockOnly": "Nur auf Lager",
+    "ratingAndAbove": "{stars} & mehr",
+    "expandCategory": "{name} ausklappen",
+    "collapseCategory": "{name} einklappen",
+    "applying": "Wird angewendet…",
+    "applyFilters": "Filter anwenden",
+    "allBrands": "Alle Marken",
+    "outOfStock": "Ausverkauft",
+    "lowStock": "Geringer Bestand",
+    "shopByCategory": "Nach Kategorie einkaufen",
+    "topCategories": "Top-Kategorien",
+    "allCategoriesLink": "Alle Kategorien",
+    "seeAll": "Alle anzeigen",
+    "table": {
+      "name": "Produkt",
+      "price": "Preis",
+      "discount": "Rabatt",
+      "stock": "Bestand"
+    },
+    "group": "Gruppe",
+    "groupByCategory": "Nach Kategorie gruppieren",
+    "gridView": "Rasteransicht",
+    "tableView": "Tabellenansicht",
+    "otherGroup": "Sonstiges",
+    "groupCount": "{count} Produkte",
+    "pagination": {
+      "range": "{from}–{to} von {total}",
+      "prev": "Zurück",
+      "label": "Seitennavigation"
+    },
+    "percentOff": "{percent}% Rabatt",
+    "allProducts": "Alle Produkte",
+    "productsHeading": "Produkte ({total})",
+    "noProductsFound": "Keine Produkte gefunden",
+    "noProductsMatch": "Wir konnten keine Produkte finden, die Ihren Filtern entsprechen. Bitte passen Sie Ihre Suchkriterien an.",
+    "viewAllProducts": "Alle Produkte anzeigen",
+    "browseAllProducts": "Alle Produkte durchsuchen",
+    "browseProducts": "Produkte durchsuchen",
+    "noProductsYet": "Noch keine Produkte",
+    "clearFilters": "Filter zurücksetzen",
+    "recentlyViewed": "Zuletzt angesehen",
+    "productCount": "{count, plural, one {{count} Produkt} other {{count} Produkte}}",
+    "home": "Startseite",
+    "meta": {
+      "resultsTitle": "Ergebnisse für \"{search}\"",
+      "resultsDescription": "Produkte passend zu \"{search}\".",
+      "description": "Durchsuchen Sie unseren gesamten Produktkatalog."
+    },
+    "productsNoun": "Produkte"
+  },
+  "search": {
+    "placeholder": "Produkte suchen ...",
+    "placeholderAll": "Produkte, Marken, Kategorien suchen ...",
+    "inputLabel": "Produkte suchen",
+    "clearText": "Text löschen",
+    "close": "Suche schließen",
+    "recent": "Letzte Suchanfragen",
+    "searching": "Suche läuft ...",
+    "categories": "Kategorien",
+    "brands": "Marken",
+    "products": "Produkte",
+    "fromPrice": "Ab {price}",
+    "seeAll": "Alle Ergebnisse für \"{query}\" anzeigen",
+    "noResults": "Keine Ergebnisse für \"{query}\"",
+    "tryDifferent": "Versuchen Sie einen anderen Suchbegriff"
+  },
+  "brands": {
+    "profile": {
+      "founded": "Gegründet",
+      "headquarters": "Hauptsitz",
+      "origin": "Herkunftsland",
+      "about": "Über {name}",
+      "warrantyService": "Garantie & Service",
+      "standardWarranty": "Standardgarantie",
+      "servicePhone": "Service-Telefon",
+      "serviceEmail": "Service-E-Mail",
+      "support": "Support",
+      "catalogue": "Katalog",
+      "downloadPdf": "PDF herunterladen",
+      "years": "{count, plural, one {{count} Jahr} other {{count} Jahre}}",
+      "months": "{count, plural, one {{count} Monat} other {{count} Monate}}",
+      "spanType": "{span} {type}",
+      "manufacturer": "Hersteller",
+      "seller": "Verkäufer"
+    },
+    "title": "Alle Marken",
+    "subtitle": "Produkte nach Marke durchsuchen",
+    "metaDescription": "Produkte nach Marke durchsuchen.",
+    "none": "Noch keine Marken",
+    "checkBack": "Schauen Sie bald wieder vorbei!",
+    "breadcrumb": "Marken",
+    "notFound": "Marke nicht gefunden",
+    "shopProducts": "Produkte von {name} kaufen.",
+    "comingSoon": "Wir arbeiten daran, Produkte dieser Marke hinzuzufügen. Schauen Sie bald wieder vorbei!"
+  },
+  "categories": {
+    "faqTitle": "Häufig gestellte Fragen",
+    "title": "Alle Kategorien",
+    "subtitle": "Entdecken Sie unser vollständiges Sortiment an Produktkategorien",
+    "metaDescription": "Entdecken Sie unser vollständiges Sortiment an Produktkategorien.",
+    "subcategoriesLabel": "Unterkategorien:",
+    "subcategories": "Unterkategorien",
+    "breadcrumb": "Kategorien",
+    "breadcrumbNav": "Brotkrümelnavigation",
+    "notFound": "Kategorie nicht gefunden",
+    "shopIn": "{name} in {parent} kaufen.",
+    "shop": "{name} kaufen.",
+    "nothingMatches": "Keine Produkte in dieser Kategorie entsprechen diesen Filtern. Bitte passen Sie die Filter an.",
+    "comingSoon": "Wir arbeiten daran, dieser Kategorie Produkte hinzuzufügen. Schauen Sie bald wieder vorbei!"
+  },
+  "product": {
+    "price": {
+      "rupees": "Rs. {amount}",
+      "businessOff": "Geschäftskunden: zusätzlich {percent} % Rabatt",
+      "businessNote": "Ihr exklusiver Preis für Geschäftskunden",
+      "off": "{percent}% Rabatt",
+      "total": "Gesamtsumme ({quantity} <unit></unit>):",
+      "youSave": "Sie sparen Rs. {amount}",
+      "youSaveAmount": "Sie sparen {amount}",
+      "inclTaxes": "Inklusive aller Steuern",
+      "inclTaxesRate": "Inklusive aller Steuern ({rate} % GST)"
+    },
+    "wishlist": {
+      "signInTitle": "Anmeldung erforderlich",
+      "signInMessage": "Bitte melden Sie sich an, um Artikel auf Ihrer Wunschliste zu speichern.",
+      "signIn": "Anmelden",
+      "later": "Vielleicht später",
+      "added": "Zur Wunschliste hinzugefügt!",
+      "removed": "Von der Wunschliste entfernt",
+      "failed": "Wunschliste konnte nicht aktualisiert werden",
+      "add": "Zur Wunschliste hinzufügen",
+      "remove": "Von der Wunschliste entfernen"
+    },
+    "gallery": {
+      "imagesOf": "Bilder von {name}",
+      "showImage": "Bild {number} anzeigen",
+      "imageAlt": "{name} – Bild {number}",
+      "thumbnailAlt": "{name} – Miniaturansicht {number}",
+      "thumbnail": "Miniaturansicht {number}",
+      "previous": "Vorheriges Bild",
+      "next": "Nächstes Bild",
+      "expand": "Zum Vergrößern klicken",
+      "sale": "SALE"
+    },
+    "delivery": {
+      "email": "E-Mail",
+      "free": {
+        "label": "Kostenlose Lieferung",
+        "sub": "Bei Bestellungen über ₹{amount}",
+        "detail": "Kostenlose Lieferung für alle Bestellungen über ₹{amount}. Unterhalb dieses Betrags fallen die üblichen Versandkosten an.",
+        "subAbove": "Bei Bestellungen über {amount}",
+        "detailAbove": "Kostenlose Lieferung für alle Bestellungen über {amount}. Unterhalb dieses Betrags fallen die üblichen Versandkosten an.",
+        "time": "Zustellung innerhalb von 3–7 Werktagen",
+        "sameDay": "Versand am selben Tag bei Bestellungen vor 14 Uhr",
+        "tracking": "Nach dem Versand erhalten Sie einen Tracking-Link per {channels}",
+        "areas": "Lieferung in ganz Indien möglich, auch in abgelegene Gebiete",
+        "link": "Versandrichtlinie lesen"
+      },
+      "returns": {
+        "label": "Einfache Rücksendungen",
+        "labelNo": "Von der Rücksendung ausgeschlossen",
+        "sub": "{days}-Tage-Rückgaberecht",
+        "subNo": "Dieses Produkt kann nicht zurückgesendet werden",
+        "detail": "Unkomplizierte Rücksendungen innerhalb von {days} Tagen nach Lieferung.",
+        "detailNo": "Dieses Produkt ist aufgrund seiner Beschaffenheit von der Rücksendung ausgeschlossen.",
+        "raise": "Stellen Sie innerhalb von {days} Tagen nach Lieferung eine Rücksendeanfrage",
+        "unused": "Der Artikel muss unbenutzt und in der Originalverpackung sein",
+        "refund": "Die Rückerstattung erfolgt innerhalb von 5–7 Werktagen nach der Abholung",
+        "pickup": "Kostenlose Abholung direkt an Ihrer Haustür",
+        "review": "Bitte prüfen Sie die Produktdetails vor der Bestellung sorgfältig",
+        "damaged": "Beschädigte oder defekte Artikel: Kontaktieren Sie den Kundenservice innerhalb von 48 Stunden",
+        "wrong": "Falschen Artikel erhalten? Wir sorgen für Ersatz",
+        "team": "Unser Team ist Mo–Sa von 9 bis 18 Uhr für Sie da",
+        "link": "Richtlinie zu Rücksendung und Rückerstattung lesen"
+      },
+      "replacement": {
+        "label": "Kostenloser Ersatz",
+        "labelNo": "Vom Ersatz ausgeschlossen",
+        "sub": "{days}-Tage-Garantie",
+        "subNo": "Für dieses Produkt ist kein Ersatz möglich",
+        "detail": "Kostenloser Ersatz innerhalb von {days} Tagen für defekte oder beschädigte Produkte.",
+        "detailNo": "Dieses Produkt ist nach unserer Standardrichtlinie vom Ersatz ausgeschlossen.",
+        "request": "Fordern Sie innerhalb von {days} Tagen nach Lieferung Ersatz an",
+        "defects": "Gilt für Herstellungsfehler und bei der Lieferung entstandene Schäden",
+        "photos": "Laden Sie bei Ihrer Anfrage Fotos des Mangels hoch",
+        "dispatch": "Der Ersatz wird innerhalb von 2–3 Werktagen nach Genehmigung versendet",
+        "damaged": "Bei Lieferung beschädigt? Kontaktieren Sie den Kundenservice innerhalb von 48 Stunden mit Fotos",
+        "incorrect": "Falsch gelieferte Artikel werden kostenlos ersetzt",
+        "warranty": "Herstellungsfehler sind durch die Garantie der Marke abgedeckt",
+        "contact": "Kontaktieren Sie uns unter {email}, wenn Sie Hilfe benötigen"
+      },
+      "genuine": {
+        "label": "100 % echt",
+        "sub": "Geprüfte Originalprodukte",
+        "detail": "Jedes Produkt wird direkt von autorisierten Händlern oder Herstellern bezogen.",
+        "sourced": "Direkt von autorisierten Händlern bezogen",
+        "noFakes": "Null Toleranz gegenüber gefälschter Ware und Graumarktware",
+        "inspection": "Qualitätsprüfung vor jedem Versand",
+        "warranty": "Herstellergarantie der Marke auf alle Originalprodukte",
+        "link": "Garantiebedingungen lesen"
+      },
+      "payment": {
+        "label": "Sichere Zahlung",
+        "sub": "Verschlüsselte und geschützte Kasse",
+        "detail": "Alle Zahlungen werden über ein verschlüsseltes, PCI-DSS-konformes Zahlungsgateway abgewickelt. Ihre Karten- und Bankdaten werden niemals auf unseren Servern gespeichert.",
+        "ssl": "256-Bit-SSL-verschlüsselte Kasse",
+        "methods": "UPI, Karten, Net Banking und Wallets werden akzeptiert",
+        "cod": "Nachnahme für berechtigte Bestellungen verfügbar",
+        "prepaid": "Für dieses Produkt nur Vorauszahlung möglich",
+        "confirm": "Sofortige Zahlungsbestätigung und Beleg",
+        "link": "Zahlungsbedingungen lesen",
+        "cards": "Karten",
+        "netBanking": "Net Banking",
+        "wallets": "Wallets",
+        "codBadge": "Nachnahme"
+      },
+      "digitalNote": "Digitales Produkt – Lieferung sofort in Ihren Tresor. Kein Versand.",
+      "checkTitle": "Lieferung prüfen",
+      "pincodePlaceholder": "Postleitzahl eingeben",
+      "checking": "Wird geprüft…",
+      "check": "Prüfen",
+      "deliverBy": "Lieferung bis <b>{date}</b>",
+      "change": "Ändern",
+      "invalidPincode": "Geben Sie eine gültige 6-stellige Postleitzahl ein",
+      "checkFailed": "Lieferung konnte nicht geprüft werden. Bitte versuchen Sie es erneut."
+    },
+    "media": {
+      "extras": "Videos, 3D und mehr",
+      "documents": "Dokumente und Downloads"
+    },
+    "stock": {
+      "lowStock": "Nur noch wenige verfügbar – bestellen Sie bald",
+      "notifyDone": "Wir benachrichtigen Sie per E-Mail, sobald dieser Artikel wieder auf Lager ist.",
+      "emailPlaceholder": "Geben Sie Ihre E-Mail-Adresse ein",
+      "notifyMe": "Benachrichtigen",
+      "inStock": "Auf Lager",
+      "outOfStock": "Ausverkauft",
+      "notifyFailed": "Speichern fehlgeschlagen. Bitte versuchen Sie es erneut."
+    },
+    "options": {
+      "variant": "Variante",
+      "subVariant": "Untervariante",
+      "subVariantLower": "Untervariante",
+      "byPiece": "Pro Stück",
+      "modes": {
+        "weight": "Gewicht",
+        "length": "Länge"
+      },
+      "buyBy": "Kaufen nach",
+      "select": "{type} auswählen",
+      "selectWeight": "Gewicht auswählen",
+      "selectLength": "Länge auswählen",
+      "nameOutOfStock": "{name} (ausverkauft)",
+      "outOfStockTag": "(ausverkauft)",
+      "showFewer": "Weniger anzeigen",
+      "showAll": "{count, plural, one {{count} Option anzeigen} other {Alle {count} Optionen anzeigen}}",
+      "subscribeChoose": "Wählen Sie eine Option, um den Abonnementpreis zu sehen.",
+      "subscribeChooseType": "Wählen Sie {type}, um den Abonnementpreis zu sehen.",
+      "selectFirst": "Bitte wählen Sie {type}"
+    },
+    "quantity": {
+      "label": "Menge"
+    },
+    "addons": {
+      "services": "Service hinzufügen",
+      "warranty": "Absichern",
+      "warrantyFor": "· {cover} Garantie",
+      "guaranteeFor": "· {cover} Garantie",
+      "perUnit": "pro Stück",
+      "perOrderLine": "einmalig",
+      "addedTotal": "Hinzugefügte Services und Absicherungen: {amount}",
+      "coverYears": "{count, plural, one {{count} Jahr} other {{count} Jahre}}",
+      "coverMonths": "{count, plural, one {{count} Monat} other {{count} Monate}}"
+    },
+    "notices": {
+      "comingSoon": "Demnächst erhältlich – verfügbar ab {date}",
+      "discontinued": "Dieses Produkt wird nicht mehr angeboten"
+    },
+    "actions": {
+      "buyNow": "Jetzt kaufen",
+      "addToCart": "In den Warenkorb",
+      "processing": "Wird verarbeitet …",
+      "adding": "Wird hinzugefügt …",
+      "maxInCart": "Höchstmenge bereits im Warenkorb",
+      "viewCart": "Warenkorb ansehen",
+      "openVault": "Im Tresor öffnen",
+      "added": "Artikel wurde in den Warenkorb gelegt!",
+      "addFailed": "Artikel konnte nicht in den Warenkorb gelegt werden",
+      "checkoutFailed": "Kasse konnte nicht geöffnet werden",
+      "unreachable": "Der Server ist nicht erreichbar. Bitte versuchen Sie es erneut.",
+      "chooseOptions": "Optionen wählen"
+    },
+    "reviews": {
+      "label": "Bewertet mit {average} von 5 aus {count, plural, one {{count} Bewertung} other {{count} Bewertungen}}. Zu den Bewertungen",
+      "count": "{count, plural, one {{count} Bewertung} other {{count} Bewertungen}}"
+    },
+    "sticky": {
+      "quickBuy": "Schnellkauf",
+      "quickAdd": "Schnell in den Warenkorb",
+      "qty": "Menge {quantity}"
+    },
+    "alsoViewed": "Kunden sahen sich auch an",
+    "bundle": {
+      "title": "Wird oft zusammen gekauft",
+      "include": "{name} hinzufügen",
+      "thisItem": "<b>Dieser Artikel: </b>{name}",
+      "from": "Ab {price}",
+      "chooseAbove": "Wählen Sie oben die Optionen aus",
+      "outOfStock": "Ausverkauft",
+      "unavailable": "Derzeit nicht verfügbar",
+      "total": "Gesamtsumme für {count, plural, one {{count} Artikel} other {{count} Artikel}}",
+      "addSelected": "Auswahl in den Warenkorb legen",
+      "itemsAdded": "{count, plural, one {{count} Artikel wurde in den Warenkorb gelegt!} other {{count} Artikel wurden in den Warenkorb gelegt!}}",
+      "partlyAdded": "{added} von {total} Artikeln hinzugefügt. {failure}",
+      "itemFailure": "{name}: {reason}",
+      "notAdded": "konnte nicht hinzugefügt werden"
+    },
+    "features": {
+      "title": "Funktionen und Anwendungsbereiche",
+      "key": "Wichtigste Funktionen",
+      "useCases": "Anwendungsbereiche",
+      "whoUses": "Zielgruppe",
+      "application": "Anwendung"
+    },
+    "description": {
+      "title": "Produktbeschreibung"
+    },
+    "info": {
+      "inBox": "Lieferumfang",
+      "howToUse": "Anwendungshinweise",
+      "care": "Pflege",
+      "safety": "Sicherheitshinweise",
+      "faqs": "Häufig gestellte Fragen",
+      "legal": "Rechtliche Hinweise",
+      "manufacturer": "Hersteller",
+      "packer": "Verpacker",
+      "importer": "Importeur",
+      "netQuantity": "Nettofüllmenge",
+      "mfgDate": "Herstellungsmonat und -jahr",
+      "bestBefore": "Mindestens haltbar bis",
+      "origin": "Herkunftsland",
+      "consumerCare": "Kundenservice"
+    },
+    "specs": {
+      "title": "Technische Daten",
+      "handling": "Handhabung",
+      "flags": {
+        "fragile": "Zerbrechlich",
+        "hazardous": "Gefährlich",
+        "flammable": "Entzündlich",
+        "perishable": "Verderblich"
+      },
+      "groups": {
+        "keyDetails": "Wichtige Details",
+        "technical": "Technische Daten",
+        "standards": "Normen und Sicherheit",
+        "warrantyOrigin": "Garantie und Herkunft",
+        "ordering": "Bestellung und Rücksendungen",
+        "codes": "Produktcodes"
+      },
+      "labels": {
+        "brand": "Marke",
+        "modelNumber": "Modellnummer",
+        "series": "Serie",
+        "partNumber": "Teilenummer",
+        "material": "Material",
+        "grade": "Güteklasse",
+        "finish": "Oberfläche",
+        "color": "Farbe",
+        "size": "Größe",
+        "dimensions": "Abmessungen",
+        "netWeight": "Nettogewicht",
+        "volume": "Volumen",
+        "license": "Lizenz",
+        "fileFormat": "Dateiformat",
+        "worksWith": "Kompatibel mit",
+        "compliance": "Konformität",
+        "certifications": "Zertifizierungen",
+        "safetyRating": "Sicherheitseinstufung",
+        "warranty": "Garantie",
+        "countryOfOrigin": "Herkunftsland",
+        "shelfLife": "Haltbarkeit",
+        "condition": "Zustand",
+        "suitableFor": "Geeignet für",
+        "packSize": "Packungsgröße",
+        "minOrder": "Mindestbestellmenge",
+        "leadTime": "Lieferzeit",
+        "returnWindow": "Rücksendefrist",
+        "replacementPolicy": "Ersatzrichtlinie",
+        "hsnCode": "HSN-Code",
+        "gstRate": "GST-Satz"
+      },
+      "years": "{count, plural, one {{count} Jahr} other {{count} Jahre}}",
+      "months": "{count, plural, one {{count} Monat} other {{count} Monate}}",
+      "days": "{count, plural, one {{count} Tag} other {{count} Tage}}",
+      "withType": "{span} ({type})",
+      "warrantyType": {
+        "manufacturer": "Hersteller",
+        "seller": "Verkäufer"
+      },
+      "conditions": {
+        "refurbished": "Generalüberholt",
+        "used": "Gebraucht",
+        "openBox": "Geöffnete Verpackung"
+      },
+      "gender": {
+        "male": "Männlich",
+        "female": "Weiblich"
+      },
+      "ageRange": "{min} bis {max} Jahre",
+      "ageFrom": "Ab {min} Jahren",
+      "ageUpTo": "Bis {max} Jahre",
+      "units": "{count} Stück"
+    },
+    "meta": {
+      "notFound": "Produkt nicht gefunden",
+      "description": "{name} bei {store} kaufen"
+    },
+    "breadcrumb": {
+      "home": "Startseite",
+      "products": "Produkte"
+    },
+    "related": "Ähnliche Produkte"
+  },
+  "share": {
+    "checkOut": "Sehen Sie sich {name} an",
+    "linkCopied": "Link in die Zwischenablage kopiert!",
+    "product": "Produkt teilen"
+  },
+  "card": {
+    "businessOffer": "Geschäftsangebot",
+    "sale": "Sale",
+    "digital": "Digital",
+    "brand": "Marke: {name}",
+    "category": "Kategorie: {name}",
+    "businessPrice": "Ihr Geschäftspreis",
+    "instantAccess": "Sofortiger Zugriff",
+    "viewDetails": "Details ansehen",
+    "inclTaxesShort": "Inkl. aller Steuern",
+    "addToCart": "In den Warenkorb",
+    "quickAdd": {
+      "preview": "Dies ist eine Vorschau: Der Warenkorb funktioniert, sobald Ihr Shop online ist.",
+      "added": "Zum Warenkorb hinzugefügt!",
+      "addedCount": "{count, plural, one {{count} Artikel zum Warenkorb hinzugefügt!} other {{count} Artikel zum Warenkorb hinzugefügt!}}",
+      "addFailed": "Konnte nicht zum Warenkorb hinzugefügt werden",
+      "chooseOptionsFor": "Optionen für {name} auswählen",
+      "buyName": "{name} kaufen",
+      "addName": "{name} schnell in den Warenkorb legen",
+      "decrease": "Menge verringern",
+      "increase": "Menge erhöhen",
+      "loadingOptions": "Optionen werden geladen...",
+      "loadFailed": "Optionen konnten nicht geladen werden.",
+      "viewProduct": "Produkt ansehen",
+      "fromRupees": "Ab Rs. {amount}"
+    }
+  },
+  "wishlist": {
+    "filterAll": "Alle",
+    "emptyTitle": "Ihre Wunschliste ist leer",
+    "emptyMessage": "Speichern Sie Ihre Lieblingsartikel, um sie später zu kaufen",
+    "removeTitle": "Von der Wunschliste entfernen",
+    "removeMessage": "Möchten Sie diesen Artikel wirklich von Ihrer Wunschliste entfernen?",
+    "removed": "Artikel von der Wunschliste entfernt",
+    "removeFailed": "Artikel konnte nicht entfernt werden",
+    "movedToCart": "In den Warenkorb verschoben",
+    "backInStock": "Wieder auf Lager",
+    "priceDropped": "Preis um {percent} % gesenkt",
+    "removeNamed": "{name} von der Wunschliste entfernen",
+    "was": "Vorher <s>{price}</s>"
+  },
+  "discovery": {
+    "recentlyViewed": "Zuletzt angesehen",
+    "viewFullDetails": "Alle Details ansehen",
+    "youMightAlsoLike": "Das könnte Ihnen auch gefallen",
+    "alsoLike": "Das könnte Ihnen auch gefallen",
+    "featuredForYou": {
+      "eyebrow": "Für Sie ausgewählt",
+      "title": "Empfehlungen für Sie"
+    },
+    "exploreMore": "Mehr entdecken",
+    "subcategories": "{count, plural, one {{count} Unterkategorie} other {{count} Unterkategorien}}"
+  },
+  "siteContent": {
+    "ratingOutOf": "{rating} von 5",
+    "reviewBy": "{author} zu <product></product>",
+    "labels": {
+      "products": "Produkte",
+      "categories": "Kategorien",
+      "brands": "Marken",
+      "reviews": "Bewertungen",
+      "offers": "Angebote",
+      "gallery": "Galerie"
+    },
+    "contact": {
+      "email": "E-Mail",
+      "address": "Adresse",
+      "openingHours": "Öffnungszeiten"
+    },
+    "countdown": {
+      "days": "Tage",
+      "hours": "Stunden",
+      "mins": "Min.",
+      "secs": "Sek."
+    }
+  },
+  "siteProduct": {
+    "card": {
+      "soldOut": "Ausverkauft",
+      "chooseOptions": "Optionen wählen",
+      "buyNow": "Jetzt kaufen",
+      "addToCart": "In den Warenkorb",
+      "inStock": "Auf Lager",
+      "sale": "Sale",
+      "fromPrice": "Ab {price}",
+      "percentOff": "{percent}% Rabatt",
+      "rated": "Mit {rating} von 5 bewertet",
+      "ratedFrom": "Mit {rating} von 5 bewertet, basierend auf {count, plural, one {{count} Bewertung} other {{count} Bewertungen}}",
+      "wishlistSave": "{name} auf Ihre Wunschliste setzen",
+      "wishlistRemove": "{name} von Ihrer Wunschliste entfernen"
+    },
+    "badge": {
+      "new": "Neu",
+      "featured": "Empfohlen"
+    },
+    "relatedProducts": "Ähnliche Produkte",
+    "preview": {
+      "outOfFive": "{rating} von 5",
+      "imageAlt": "{name} – Bild {number}",
+      "ratingLine": "{rating} · {count, plural, one {{count} Bewertung} other {{count} Bewertungen}}",
+      "addToCart": "In den Warenkorb",
+      "buyNow": "Jetzt kaufen",
+      "quantity": "Menge",
+      "outOfStock": "Ausverkauft",
+      "enterPincode": "Postleitzahl eingeben",
+      "check": "Prüfen",
+      "size": "Größe",
+      "colour": "Farbe",
+      "addonService": "Installation",
+      "addonWarranty": "Garantieverlängerung",
+      "policy": {
+        "delivery": "Lieferung",
+        "returns": "Rücksendungen",
+        "genuine": "Originalprodukte",
+        "securePayment": "Sichere Zahlung"
+      }
+    }
+  },
+  "siteListing": {
+    "emptyFallback": "Keine Treffer für diese Filter. Bitte passen Sie die Filter an.",
+    "inStock": "Auf Lager",
+    "onSale": "Im Angebot",
+    "showing": "{start}–{end} von {total} {noun}",
+    "count": "{total} {noun}"
+  },
+  "siteTaxonomy": {
+    "resultsFor": "Ergebnisse für „{term}“",
+    "allProducts": "Alle Produkte",
+    "more": "+{count} weitere"
+  },
+  "notFound": {
+    "title": "Diese Seite konnte nicht gefunden werden",
+    "body": "Der Link ist möglicherweise veraltet oder falsch geschrieben. Suchen Sie nach dem Gewünschten oder machen Sie auf einer dieser Seiten weiter.",
+    "searchLabel": "Shop durchsuchen",
+    "popularCategories": "Beliebte Kategorien",
+    "mainPages": "Hauptseiten",
+    "helpAndSupport": "Hilfe und Support",
+    "pageTitle": "Seite nicht gefunden",
+    "pageBody": "Diese Seite konnte nicht gefunden werden."
+  },
+  "siteChrome": {
+    "account": "Kundenkonto",
+    "yourAccount": "Ihr Kundenkonto, {name}",
+    "alreadySubscribed": "Sie erhalten unsere Angebote an {email}.",
+    "previewSignup": "Dies ist eine Vorschau: Anmeldungen funktionieren, sobald Ihr Shop online ist.",
+    "subscribed": "Erledigt: Unsere Angebote erhalten Sie an {email}.",
+    "signupFailed": "Das hat leider nicht funktioniert. Bitte versuchen Sie es erneut.",
+    "invalidEmail": "Geben Sie eine gültige E-Mail-Adresse ein.",
+    "emailLabel": "E-Mail-Adresse",
+    "signingUp": "Anmeldung läuft…",
+    "emailPlaceholder": "Ihre E-Mail-Adresse",
+    "subscribe": "Abonnieren",
+    "logoAlt": "{name} Logo"
+  },
+  "compare": {
+    "similarTitle": "Ähnliche Produkte vergleichen",
+    "fullComparison": "Vollständiger Vergleich",
+    "viewFullComparison": "Vollständigen Vergleich anzeigen",
+    "viewing": "Aktuell angezeigt",
+    "change": "Ändern",
+    "addProduct": "Produkt hinzufügen",
+    "searchToAdd": "Produkt zum Hinzufügen suchen…",
+    "searchProduct": "Produkt suchen…",
+    "sameCategory": "Gleiche Kategorie",
+    "noProducts": "Keine Produkte gefunden.",
+    "typeMore": "Geben Sie mindestens 2 Zeichen ein, um zu suchen.",
+    "remove": "{name} entfernen",
+    "selected": "{count} ausgewählt",
+    "compareNow": "Jetzt vergleichen",
+    "stripLabel": "Vergleichen:",
+    "compare": "Vergleichen",
+    "compareCount": "Vergleichen ({count})",
+    "page": {
+      "metaTitle": "Produkte vergleichen | {store}",
+      "none": "Keine Produkte zum Vergleichen verfügbar.",
+      "crumb": "Vergleichen",
+      "title": "Produktvergleich",
+      "back": "← Zurück zu den Produkten",
+      "loading": "Vergleich wird geladen"
+    },
+    "specs": {
+      "category": "Kategorie",
+      "weight": "Gewicht",
+      "netWeight": "Nettogewicht",
+      "safetyRating": "Sicherheitsbewertung",
+      "hsnCode": "HSN-Code",
+      "variantType": "Variantentyp",
+      "subVariant": "Untervariante",
+      "packageDims": "Paketmaße",
+      "packageType": "Verpackungsart",
+      "origin": "Herkunft",
+      "hazards": "Gefahrenhinweise",
+      "barcode": "Barcode"
+    }
+  },
+  "ai": {
+    "recap": {
+      "title": "Ihre Bestellung auf einen Blick",
+      "badge": "KI-Zusammenfassung",
+      "helpful": "Hilfreich?",
+      "liked": "Gefällt mir",
+      "disliked": "Gefällt mir nicht",
+      "thanks": "Vielen Dank für Ihr Feedback!",
+      "noted": "Verstanden, vielen Dank für Ihren Hinweis."
+    },
+    "history": "Passt zu Ihrem Verlauf: <b>{matches}</b>"
+  },
+  "reviews": {
+    "starAria": "Mit {count, plural, one {{count} Stern} other {{count} Sternen}} bewerten",
+    "toast": {
+      "notFound": "Wir konnten Ihre Bewertung dieses Produkts nicht finden",
+      "needComment": "Bitte schreiben Sie einen Kommentar",
+      "updated": "Bewertung aktualisiert!",
+      "updateFailed": "Bewertung konnte nicht aktualisiert werden",
+      "loginSubmit": "Bitte melden Sie sich an, um eine Bewertung abzugeben",
+      "submitted": "Bewertung abgeschickt!",
+      "submitFailed": "Bewertung konnte nicht abgeschickt werden",
+      "generateFailed": "Bewertung konnte nicht erstellt werden",
+      "unreachable": "Der Server ist nicht erreichbar",
+      "loginWrite": "Bitte melden Sie sich an, um eine Bewertung zu schreiben"
+    },
+    "eyebrow": "Das sagen Käufer",
+    "title": "Kundenbewertungen",
+    "sortBy": "Sortieren nach",
+    "sort": {
+      "recent": "Neueste",
+      "highest": "Beste Bewertung",
+      "lowest": "Schlechteste Bewertung"
+    },
+    "editYours": "Bewertung bearbeiten",
+    "write": "Bewertung schreiben",
+    "writeShort": "Bewertung",
+    "none": "Noch keine Bewertungen",
+    "noneHint": "Teilen Sie als Erster Ihre Erfahrungen mit diesem Produkt.",
+    "noneHintShort": "Teilen Sie als Erster Ihre Erfahrungen",
+    "noRatings": "Noch keine Bewertungen",
+    "rateFirst": "Geben Sie die erste Bewertung ab",
+    "loading": "Bewertungen werden geladen",
+    "clearFilter": "Filter zurücksetzen",
+    "showing": "{count, plural, one {{count} Bewertung} other {{count} Bewertungen}} mit {stars, plural, one {{stars} Stern} other {{stars} Sternen}}",
+    "verified": "Verifiziert",
+    "readMore": "Mehr lesen",
+    "translatedFrom": "Übersetzt aus dem {language}",
+    "showOriginal": "Original anzeigen",
+    "showTranslation": "Übersetzung anzeigen",
+    "noneWithStars": "Keine {stars}-Sterne-Bewertungen",
+    "showMore": "Weitere Bewertungen anzeigen ({count} verbleibend)",
+    "words": {
+      "poor": "Schlecht",
+      "fair": "Mittelmäßig",
+      "good": "Gut",
+      "veryGood": "Sehr gut",
+      "excellent": "Ausgezeichnet"
+    },
+    "form": {
+      "editTitle": "Ihre Bewertung bearbeiten",
+      "rating": "Bewertung",
+      "titleLabel": "Titel <muted>(optional)</muted>",
+      "titlePlaceholder": "Fassen Sie Ihre Erfahrung zusammen",
+      "standsOut": "Was ist besonders hervorzuheben? <muted>(bis zu 4 auswählen)</muted>",
+      "generating": "Wird erstellt…",
+      "generate": "Mit KI erstellen",
+      "aiNote": "Die KI erstellt einen Entwurf – Sie können ihn vor dem Absenden bearbeiten.",
+      "review": "Bewertung",
+      "reviewPlaceholder": "Teilen Sie Details zur Produktqualität, zur Lieferung oder Tipps für andere Käufer…",
+      "photos": "Fotos <muted>(optional, bis zu 3)</muted>",
+      "addPhotos": "Fotos hinzufügen",
+      "saving": "Wird gespeichert…",
+      "save": "Änderungen speichern",
+      "submitting": "Wird gesendet…",
+      "submit": "Bewertung absenden"
+    },
+    "tags": {
+      "greatQuality": "Hervorragende Qualität",
+      "fastDelivery": "Schnelle Lieferung",
+      "worthPrice": "Den Preis wert",
+      "asDescribed": "Genau wie beschrieben",
+      "wellPacked": "Gut verpackt",
+      "buyAgain": "Würde wieder kaufen",
+      "recommend": "Sehr empfehlenswert",
+      "goodQuality": "Gute Qualität",
+      "decentDelivery": "Ordentliche Lieferung",
+      "goodValue": "Gutes Preis-Leistungs-Verhältnis",
+      "mostlyAsDescribed": "Weitgehend wie beschrieben",
+      "nicelyPacked": "Gut verpackt",
+      "considerAgain": "Würde ich wieder in Betracht ziehen",
+      "averageQuality": "Durchschnittliche Qualität",
+      "deliveryOkay": "Lieferung war in Ordnung",
+      "acceptablePrice": "Akzeptabler Preis",
+      "somewhatAsDescribed": "Teilweise wie beschrieben",
+      "packagingImprove": "Verpackung könnte besser sein",
+      "belowExpectations": "Unter den Erwartungen",
+      "delayedDelivery": "Verspätete Lieferung",
+      "notWorthPrice": "Den Preis nicht wert",
+      "notAsDescribed": "Nicht wie beschrieben",
+      "poorPackaging": "Mangelhafte Verpackung",
+      "veryPoorQuality": "Sehr schlechte Qualität",
+      "veryLateDelivery": "Stark verspätete Lieferung",
+      "notWorthIt": "Lohnt sich nicht",
+      "totallyDifferent": "Völlig anderes Produkt",
+      "damagedOnArrival": "Bei Ankunft beschädigt"
+    }
+  },
+  "consent": {
+    "title": "Cookies in diesem Shop",
+    "body": "Wir verwenden notwendige Cookies, um den Shop zu betreiben. Mit Ihrer Einwilligung verwenden wir außerdem Analyse-Cookies, um zu verstehen, wie der Shop genutzt wird, sowie Werbe-Cookies, um Anzeigen zu personalisieren und zu messen. Weitere Informationen finden Sie in unserer <link>Datenschutzerklärung</link>.",
+    "essential": "Notwendig",
+    "essentialHint": "Anmeldung, Warenkorb und Kasse. Immer aktiv.",
+    "analytics": "Analyse",
+    "analyticsHint": "Besuchs- und Seitenstatistiken (Google Analytics).",
+    "advertising": "Werbung",
+    "advertisingHint": "Personalisierte Anzeigen (Google AdSense), Anzeigenmessung und Remarketing (Google Ads).",
+    "save": "Auswahl speichern",
+    "customise": "Anpassen",
+    "reject": "Nicht notwendige ablehnen",
+    "accept": "Alle akzeptieren"
+  },
+  "assistant": {
+    "open": "KI-Assistenten öffnen",
+    "title": "Einkaufsassistent",
+    "titleNamed": "{store} Assistent",
+    "subtitle": "Produkte · Bestellungen · Empfehlungen",
+    "tryAsking": "Fragen Sie zum Beispiel",
+    "prompts": {
+      "gift": "Helfen Sie mir, ein Geschenk zu finden",
+      "new": "Was ist diese Woche neu?",
+      "popular": "Was ist gerade beliebt?",
+      "orders": "Zeigen Sie mir meine letzten Bestellungen",
+      "recommend": "Produkte basierend auf meinen Käufen empfehlen"
+    },
+    "resultsFor": "Suchergebnisse für „{query}“",
+    "helpful": "Hilfreich",
+    "notHelpful": "Nicht hilfreich",
+    "placeholder": "Fragen Sie zu Produkten oder Ihren Bestellungen …",
+    "send": "Senden",
+    "unavailable": "Der Assistent ist derzeit nicht verfügbar.",
+    "trouble": "Ich kann gerade nicht antworten. Bitte versuchen Sie es in Kürze erneut.",
+    "network": "Netzwerkfehler. Bitte versuchen Sie es erneut.",
+    "status": {
+      "delivered": "zugestellt",
+      "granted": "Zugriff gewährt",
+      "shipped": "versandt",
+      "processing": "in Bearbeitung",
+      "confirmed": "bestätigt",
+      "pending": "ausstehend",
+      "cancelled": "storniert"
+    }
+  },
+  "support": {
+    "starters": {
+      "order": {
+        "label": "Wo ist meine Bestellung?",
+        "text": "Wo ist meine Bestellung?"
+      },
+      "cancel": {
+        "label": "Bestellung stornieren",
+        "text": "Ich möchte eine Bestellung stornieren"
+      },
+      "refund": {
+        "label": "Rücksendung oder Rückerstattung",
+        "text": "Ich möchte einen Artikel zurücksenden"
+      },
+      "address": {
+        "label": "Lieferadresse ändern",
+        "text": "Ich muss die Lieferadresse meiner Bestellung ändern"
+      },
+      "payment": {
+        "label": "Problem mit der Zahlung",
+        "text": "Ich habe ein Problem mit einer Zahlung"
+      },
+      "person": {
+        "label": "Mit einem Mitarbeiter sprechen",
+        "text": "Ich möchte mit einem Mitarbeiter sprechen"
+      }
+    },
+    "fallbackName": "Support",
+    "teamName": "{store} Support",
+    "assistantName": "{store} Assistent",
+    "startFailed": "Der Chat konnte nicht gestartet werden",
+    "actionFailed": "Das war leider nicht möglich",
+    "assistantTyping": "Assistent schreibt",
+    "nameTyping": "{name} schreibt",
+    "agent": "Mitarbeiter",
+    "ended": "Chat beendet",
+    "online": "Online",
+    "joiningSoon": "Ein Support-Mitarbeiter wird in Kürze hinzukommen",
+    "instant": "Antwortet sofort · ein Mitarbeiter kann jederzeit hinzukommen",
+    "endChat": "Chat beenden",
+    "welcome": "Hallo! Wie können wir Ihnen helfen?",
+    "welcomeBody": "Unser Assistent kann Bestellungen verfolgen, stornieren oder zurücksenden, eine Lieferadresse ändern und Fragen sofort beantworten. Sie können jederzeit einen Mitarbeiter anfordern.",
+    "newChat": "Neuen Chat starten…",
+    "typeMessage": "Nachricht eingeben",
+    "loading": "Wird geladen…",
+    "endedNote": "Dieser Chat wurde beendet. Schreiben Sie unten, um einen neuen zu starten.",
+    "endTitle": "Diesen Chat beenden?",
+    "endBody": "Sie können jederzeit einen neuen starten. Die Unterhaltung bleibt in Ihrem Verlauf gespeichert.",
+    "keepChatting": "Weiter chatten"
+  },
+  "select": {
+    "placeholder": "Auswählen..."
+  },
+  "reviewPage": {
+    "missingToken": "Bewertungstoken fehlt.",
+    "invalidLink": "Ungültiger oder abgelaufener Link.",
+    "loadFailed": "Bewertung konnte nicht geladen werden. Bitte versuchen Sie es erneut.",
+    "needRating": "Bitte wählen Sie eine Sternebewertung aus",
+    "store": "Shop",
+    "linkExpired": "Link abgelaufen oder ungültig",
+    "goToStore": "Zum Shop",
+    "alreadyTitle": "Bereits bewertet!",
+    "alreadyBody": "Sie haben dieses Produkt bereits bewertet. Vielen Dank für Ihr Feedback!",
+    "shopMore": "Weiter einkaufen",
+    "thanksTitle": "Vielen Dank für Ihre Bewertung!",
+    "thanksBody": "Ihre Bewertung wurde übermittelt und wird nach der Freigabe angezeigt.",
+    "continueShopping": "Weiter einkaufen",
+    "title": "Wie zufrieden waren Sie?",
+    "subtitle": "Teilen Sie Ihre Erfahrung, um anderen Kunden zu helfen",
+    "yourRating": "Ihre Bewertung",
+    "liked": "Was hat Ihnen gefallen? <muted>(optional)</muted>",
+    "titleLabel": "Titel der Bewertung <muted>(optional)</muted>",
+    "yourReview": "Ihre Bewertung",
+    "commentPlaceholder": "Erzählen Sie anderen von Ihrer Erfahrung…",
+    "loading": "Bewertung wird geladen"
+  },
+  "birthday": {
+    "loading": "Wird geladen",
+    "missingCode": "Diesem Link fehlt der Code.",
+    "invalidLink": "Dieser Link ist nicht mehr gültig.",
+    "saveFailed": "Ihr Geburtstag konnte nicht gespeichert werden.",
+    "cannotUse": "Dieser Link kann nicht verwendet werden",
+    "addFromAccount": "In meinem Kundenkonto hinzufügen",
+    "thankYou": "Vielen Dank!",
+    "allSet": "Alles erledigt",
+    "savedBody": "Wir haben Ihren Geburtstag gespeichert. Freuen Sie sich auf eine kleine Überraschung von uns, wenn es so weit ist.",
+    "alreadyBody": "Ihr Geburtstag ist bereits gespeichert. Sie können ihn in Ihrem Kundenkonto ändern.",
+    "continueShopping": "Weiter einkaufen",
+    "askNamed": "Wann haben Sie Geburtstag, {name}?",
+    "ask": "Wann haben Sie Geburtstag?",
+    "intro": "Teilen Sie es uns einmal mit, und wir senden Ihnen jedes Jahr eine Geburtstagsüberraschung.",
+    "dob": "Geburtsdatum",
+    "invalidDob": "Geben Sie ein gültiges Geburtsdatum ein",
+    "saving": "Wird gespeichert",
+    "save": "Geburtstag speichern",
+    "privacy": "Wir verwenden diese Angabe nur, um Ihnen Geburtstagsangebote zu senden."
+  },
+  "home": {
+    "shopName": "{name} entdecken",
+    "hero": {
+      "label": "Empfohlen",
+      "shopNow": "Jetzt einkaufen",
+      "badges": {
+        "newArrivals": "Neuheiten",
+        "topPicks": "Top-Empfehlungen",
+        "bestSellers": "Bestseller",
+        "trustedQuality": "Bewährte Qualität",
+        "inStock": "Auf Lager",
+        "precisionParts": "Präzisionsteile",
+        "heavyDuty": "Hochbelastbar",
+        "staySafe": "Sicher arbeiten"
+      },
+      "subtitles": {
+        "fasteners": "Schrauben, Muttern, Bolzen und mehr – präzise gefertigt für den industriellen Einsatz",
+        "powerTransmission": "Keilriemen, Zahnriemen, Lager und Antriebskomponenten",
+        "tools": "Bohrer, Schneidwerkzeuge und Zubehör für jede Aufgabe",
+        "welding": "Schweißstäbe, Elektroden und Zubehör für jede Anwendung",
+        "electrical": "Industriekabel, Leitungen und Elektrozubehör",
+        "components": "Zahnräder, Flansche, Lager und bearbeitete Komponenten",
+        "materialHandling": "Ketten, Haken, Flaschenzüge und Hebezeug",
+        "abrasives": "Schleifscheiben, Trennscheiben und Schleifmittel",
+        "lubricants": "Industrieschmierstoffe, Fette und Spezialchemikalien",
+        "safety": "PSA, Helme, Handschuhe und Arbeitsschutzausrüstung"
+      },
+      "carousel": "Karussell",
+      "slide": "Folie",
+      "position": "{number} von {total}",
+      "previous": "Vorherige Folie",
+      "next": "Nächste Folie",
+      "goTo": "Zu Folie {number}: {title}"
+    },
+    "offers": {
+      "label": "Angebote",
+      "goTo": "Zu Angebot {number}"
+    },
+    "viewAll": "Alle anzeigen",
+    "learnMore": "Mehr erfahren",
+    "trust": {
+      "freeDelivery": "Kostenlose Lieferung ab {amount}",
+      "gstInvoice": "Rechnung zu jeder Bestellung",
+      "productsInStock": "Über 10.000 Produkte auf Lager",
+      "securePayments": "Sichere Zahlungen",
+      "cod": "Zahlung per Nachnahme möglich"
+    },
+    "benefits": {
+      "gst": {
+        "title": "Rechnungen für Unternehmen",
+        "sub": "Kaufen Sie für Ihr Unternehmen ein und erhalten Sie eine Rechnung mit dessen Namen und Steuernummer."
+      },
+      "bulk": {
+        "title": "Mengenrabatte für Großbestellungen",
+        "sub": "Sonderpreise für Unternehmen mit großen Bestellmengen – fordern Sie bei uns ein Angebot an"
+      },
+      "manager": {
+        "title": "Persönlicher Kundenbetreuer",
+        "sub": "Registrierte Unternehmen erhalten bevorzugten Support und einen persönlichen Kundenbetreuer"
+      }
+    },
+    "whyUs": {
+      "eyebrow": "Warum wir",
+      "title": "Für die Industrie gemacht",
+      "tenantTitle": "Warum bei uns einkaufen",
+      "fastDelivery": {
+        "title": "Schnelle Lieferung",
+        "desc": "Zügiger Versand und zuverlässige Lieferung bis an Ihre Haustür."
+      },
+      "wideRange": {
+        "title": "Große Auswahl",
+        "desc": "Befestigungstechnik, Elektrowerkzeuge, Elektrik, Schweißtechnik und Hunderte weiterer Industriekategorien."
+      },
+      "support": {
+        "title": "Support rund um die Uhr",
+        "desc": "Unser Expertenteam hilft Ihnen jederzeit, schnell das passende Produkt zu finden."
+      },
+      "packed": {
+        "title": "Sorgfältig verpackt",
+        "desc": "Jede Bestellung wird vor dem Versand geprüft und verpackt – mit Sendungsverfolgung bis zu Ihrer Haustür."
+      },
+      "checkout": {
+        "title": "Sichere Kasse",
+        "desc": "Bezahlen Sie sicher mit einer der an der Kasse angezeigten Zahlungsarten."
+      },
+      "help": {
+        "title": "Wir helfen Ihnen gern",
+        "desc": "Schreiben Sie uns oder rufen Sie uns zu jeder Bestellung an – wir kümmern uns darum."
+      }
+    },
+    "categoryGrid": {
+      "eyebrow": "Entdecken"
+    },
+    "brands": {
+      "eyebrow": "Vertrauenswürdige Marken",
+      "title": "Nach Marke einkaufen",
+      "all": "Alle Marken",
+      "itemCount": "{count, plural, one {{count} Artikel} other {{count} Artikel}}"
+    },
+    "deal": {
+      "eyebrow": "Nur für kurze Zeit",
+      "title": "Angebot des Tages"
+    },
+    "countdown": {
+      "days": "Tage",
+      "hrs": "Std.",
+      "min": "Min.",
+      "sec": "Sek.",
+      "endsIn": "Angebot endet in"
+    },
+    "countdownDeal": {
+      "eyebrow": "Nur für kurze Zeit",
+      "title": "Angebot endet bald",
+      "cta": "Angebot sichern"
+    },
+    "about": {
+      "eyebrow": "Über uns",
+      "tenantEyebrow": "Über uns",
+      "title": "Ihr zuverlässiger Partner für Werkzeug und Eisenwaren",
+      "tenantTitle": "Unsere Geschichte",
+      "body": "Wir verbinden ein breites Produktsortiment mit fachkundigem Service, damit Ihre Abläufe reibungslos und effizient bleiben.",
+      "tenantCta": "Mehr erfahren",
+      "teamAlt": "Ihr {storeName}-Team",
+      "years": "Jahre am Markt",
+      "customers": "Zufriedene Kunden",
+      "story": "{storeName} bietet Ihnen ein sorgfältig ausgewähltes Sortiment hochwertiger Produkte mit Lieferung in ganz Indien.",
+      "abroad": {
+        "story": "{storeName} bietet Ihnen ein sorgfältig ausgewähltes Sortiment hochwertiger Produkte, geliefert bis an Ihre Haustür."
+      }
+    },
+    "businessCta": {
+      "eyebrow": "Für Unternehmen",
+      "tenantEyebrow": "Für Unternehmen",
+      "title": "Kaufen Sie für ein Unternehmen?",
+      "subtitle": "Mengenrabatte, Rechnungen mit GSTIN und ein persönlicher Ansprechpartner. Über 500 Unternehmen in ganz Indien vertrauen uns.",
+      "tenantSubtitle": "Geschäftskundenpreise, GST-Rechnungen und Angebote für Großbestellungen.",
+      "tenantSubtitleAbroad": "Geschäftskundenpreise, Steuerrechnungen und Angebote für Großbestellungen.",
+      "cta": "Jetzt registrieren",
+      "tenantCta": "Jetzt registrieren",
+      "tieredPricing": "Gestaffelte Mengenpreise",
+      "gstInvoices": "GST-konforme Rechnungen",
+      "taxInvoices": "Steuerrechnungen",
+      "rfq": "Angebote innerhalb von 24 Stunden",
+      "quotes": "Angebote auf Anfrage"
+    },
+    "testimonials": {
+      "eyebrow": "Kundenbewertungen",
+      "title": "Das sagen unsere Kunden",
+      "verified": "Verifizierter Kauf"
+    },
+    "products": "Produkte",
+    "bundles": {
+      "title": "Bundle-Angebote",
+      "eyebrow": "Zusammen besser",
+      "badge": "Bundle"
+    },
+    "restocked": "Wieder auf Lager",
+    "categoryTabs": {
+      "eyebrow": "Bestseller",
+      "title": "Top-Empfehlungen nach Kategorie",
+      "viewAll": "Alle {name} ansehen"
+    },
+    "blog": {
+      "eyebrow": "Ratgeber",
+      "title": "Tipps und Anleitungen",
+      "readMore": "Mehr lesen"
+    },
+    "social": {
+      "eyebrow": "Bleiben Sie auf dem Laufenden",
+      "title": "Besuchen Sie uns in den sozialen Medien",
+      "follow": "Folgen Sie uns",
+      "openPost": "Beitrag öffnen"
+    },
+    "stats": {
+      "eyebrow": "In Zahlen",
+      "title": "Von unseren Kunden geschätzt",
+      "ordersShipped": "Versandte Bestellungen",
+      "products": "Produkte zur Auswahl",
+      "cities": "Belieferte Städte",
+      "customers": "Zufriedene Kunden"
+    },
+    "shopNow": "Jetzt einkaufen",
+    "stories": {
+      "eyebrow": "Heute neu",
+      "title": "Storys",
+      "group": "{title}, {count, plural, one {{count} Story} other {{count} Storys}}",
+      "groupSeen": "{title}, {count, plural, one {{count} Story} other {{count} Storys}}, angesehen",
+      "scrollLeft": "Storys nach links scrollen",
+      "scrollRight": "Storys nach rechts scrollen",
+      "dialog": "Storys von {title}",
+      "close": "Storys schließen",
+      "position": "{title}, {number} von {total}",
+      "previous": "Vorherige Story",
+      "next": "Nächste Story"
+    },
+    "spotlight": {
+      "eyebrow": "Im Fokus",
+      "viewProduct": "Produkt ansehen"
+    },
+    "slides": {
+      "label": "Folien",
+      "from": "Ab {price}"
+    },
+    "rewards": {
+      "eyebrow": "Ihre Belohnung",
+      "title": "Drehen und gewinnen",
+      "scratchTitle": "Rubbeln und gewinnen",
+      "cta": "Jetzt spielen",
+      "intro": {
+        "once": "Spielen Sie einmal. Wenn Sie einen Gutschein gewinnen, wird er direkt Ihrem Kundenkonto gutgeschrieben.",
+        "daily": "Spielen Sie einmal täglich. Wenn Sie einen Gutschein gewinnen, wird er direkt Ihrem Kundenkonto gutgeschrieben.",
+        "weekly": "Spielen Sie einmal pro Woche. Wenn Sie einen Gutschein gewinnen, wird er direkt Ihrem Kundenkonto gutgeschrieben."
+      },
+      "signInPrompt": "Melden Sie sich an, um zu spielen – jeder gewonnene Gutschein wird für Sie gespeichert.",
+      "playing": "Wird gespielt…",
+      "scratchHint": "oder rubbeln Sie die Karte mit dem Finger frei",
+      "playError": "Das Spiel konnte gerade nicht gestartet werden. Bitte versuchen Sie es erneut.",
+      "codeCopied": "Gutscheincode kopiert",
+      "copyFailed": "Der Code konnte nicht kopiert werden",
+      "signInTitle": "Zum Spielen anmelden",
+      "signInSaved": "Ihr Gutschein wurde in Ihrem Kundenkonto gespeichert.",
+      "signIn": "Anmelden",
+      "againOnce": "Sie haben dieses Spiel bereits gespielt.",
+      "againAfter": "Schauen Sie nach {when} wieder vorbei.",
+      "againTomorrow": "Schauen Sie morgen wieder vorbei.",
+      "againWeek": "Schauen Sie nächste Woche wieder vorbei.",
+      "won": "Sie haben gewonnen",
+      "thisTime": "Dieses Mal",
+      "lastPlay": "Ihr letztes Spiel",
+      "copy": "Kopieren",
+      "used": "Sie haben diesen Gutschein bereits eingelöst.",
+      "expired": "Dieser Gutschein ist abgelaufen.",
+      "saved": "In Ihrem Kundenkonto gespeichert. Legen Sie einen Artikel in den Warenkorb und lösen Sie den Gutschein dort ein.",
+      "applyInCart": "Im Warenkorb einlösen",
+      "yourCoupons": "Ihre Gutscheine",
+      "noCoupon": "Diesmal leider kein Gutschein – danke fürs Mitspielen.",
+      "wheelLabel": "Glücksrad: {prizes}",
+      "scratchCard": "Rubbellos",
+      "scratchCardPrize": "Rubbellos: {prize}",
+      "youGot": "Ihr Gewinn",
+      "scratchToReveal": "Zum Aufdecken rubbeln",
+      "reveal": "Aufdecken",
+      "couponDescription": "Gewinnspiel: {prize}"
+    },
+    "preview": {
+      "move": "↕ Verschieben",
+      "moveTitle": "Ziehen, um diesen Block zu verschieben",
+      "moving": "Wird verschoben: {text}",
+      "block": "Block",
+      "feedMore": "Weitere Zeilen werden hier geladen, wenn Kunden scrollen."
+    },
+    "business": {
+      "signIn": "Anmelden",
+      "reorderSignIn": "Melden Sie sich in Ihrem Geschäftskundenkonto an, um Ihre meistgekauften Produkte erneut zu bestellen.",
+      "offersSignIn": "Melden Sie sich in Ihrem Geschäftskundenkonto an, um Ihre Geschäftskundenpreise zu sehen.",
+      "accountSignIn": "Melden Sie sich an, um Ihre Bestellungen, fällige Zahlungen und offene Angebote zu sehen.",
+      "reorder": {
+        "eyebrow": "Erneut kaufen",
+        "title": "Häufig gekaufte Artikel erneut bestellen"
+      },
+      "offers": {
+        "eyebrow": "Geschäftskundenpreise",
+        "title": "Ihre Geschäftskundenangebote"
+      },
+      "quotes": {
+        "eyebrow": "Angebote",
+        "title": "Sie kaufen in großen Mengen?",
+        "subtitle": "Senden Sie uns Ihre Liste und erhalten Sie ein Angebot zu Geschäftskundenkonditionen.",
+        "cta": "Angebot anfordern",
+        "open": "Offene Angebote",
+        "viewAll": "Alle Angebote anzeigen",
+        "itemsOn": "{count, plural, one {{count} Artikel} other {{count} Artikel}} · {date}"
+      },
+      "account": {
+        "eyebrow": "Ihr Kundenkonto",
+        "title": "Kundenkonto im Überblick",
+        "recentOrders": "Letzte Bestellungen",
+        "paymentsDue": "Fällige Zahlungen",
+        "noOrders": "Noch keine Bestellungen.",
+        "viewAllOrders": "Alle Bestellungen anzeigen",
+        "nothingDue": "Keine fälligen Zahlungen",
+        "unpaid": "{count, plural, one {{count} unbezahlte Bestellung} other {{count} unbezahlte Bestellungen}}",
+        "viewOrders": "Bestellungen anzeigen",
+        "inProgress": "{count, plural, one {Angebot in Bearbeitung} other {Angebote in Bearbeitung}}",
+        "viewQuotes": "Angebote ansehen",
+        "company": "Ihr Unternehmen",
+        "gstin": "GSTIN {number}",
+        "taxId": "Steuernummer {number}",
+        "contact": "Ihr Ansprechpartner im Vertrieb"
+      }
+    },
+    "feed": {
+      "label": "Mehr entdecken",
+      "best": {
+        "eyebrow": "Gerade beliebt",
+        "title": "Bestseller"
+      },
+      "new": {
+        "eyebrow": "Neu eingetroffen",
+        "title": "Neuheiten"
+      },
+      "deals": {
+        "eyebrow": "Mehr sparen",
+        "title": "Angebote und Rabatte"
+      },
+      "rated": {
+        "eyebrow": "Bei Kunden beliebt",
+        "title": "Am besten bewertet"
+      },
+      "recent": {
+        "eyebrow": "Machen Sie dort weiter, wo Sie aufgehört haben",
+        "title": "Zuletzt angesehen"
+      },
+      "because": {
+        "eyebrow": "Passend zu Ihren zuletzt angesehenen Artikeln",
+        "title": "Weil Sie sich {name} angesehen haben"
+      },
+      "category": {
+        "eyebrow": "Sortiment entdecken"
+      },
+      "picks": {
+        "eyebrow": "Am häufigsten gekauft",
+        "title": "Top-Empfehlungen in {category}"
+      },
+      "price": {
+        "eyebrow": "Preis-Leistungs-Tipps",
+        "title": "Unter {price}"
+      },
+      "tiles": {
+        "eyebrow": "Stöbern",
+        "title": "Nach Kategorie einkaufen"
+      },
+      "brands": {
+        "eyebrow": "Bekannte Marken",
+        "title": "Nach Marke einkaufen"
+      },
+      "loading": "Weitere Produkte werden geladen",
+      "failed": "Weitere Inhalte konnten nicht geladen werden.",
+      "retry": "Erneut versuchen",
+      "end": "Sie haben vorerst alles gesehen.",
+      "browseAll": "Alle Produkte ansehen",
+      "keepExploring": "Weiter entdecken",
+      "backToTop": "Nach oben"
+    }
+  },
+  "announcement": {
+    "label": "Ankündigung",
+    "pause": "Ankündigungen anhalten",
+    "play": "Ankündigungen fortsetzen"
+  },
+  "skeleton": {
+    "cart": {
+      "loading": "Warenkorb wird geladen",
+      "title": "Warenkorb",
+      "orderSummary": "Bestellübersicht",
+      "couponCode": "Gutscheincode",
+      "apply": "Einlösen",
+      "saveForLater": "Für später speichern",
+      "lineSubtotal": "Zwischensumme:",
+      "subtotalCount": "Zwischensumme (<count></count>)"
+    },
+    "total": {
+      "subtotal": "Zwischensumme",
+      "total": "Gesamtsumme",
+      "taxNote": "Preis inklusive aller Steuern"
+    },
+    "checkout": {
+      "loading": "Kasse wird geladen",
+      "title": "Zahlungspflichtig bestellen",
+      "orderItems": "Bestellte Artikel",
+      "deliveryAddress": "Lieferadresse",
+      "change": "Ändern",
+      "notes": "Anmerkungen zur Bestellung (optional)",
+      "notesPlaceholder": "Besondere Hinweise oder Wünsche …",
+      "paymentMethod": "Zahlungsart",
+      "delivery": "Lieferung",
+      "orderSummary": "Bestellübersicht",
+      "contactUs": "Kontakt"
+    },
+    "trust": {
+      "secure": "Sichere Kasse",
+      "ssl": "256-Bit-SSL-Verschlüsselung",
+      "returns": "Einfache Rücksendungen",
+      "returnPolicy": "7 Tage Rücksendung",
+      "genuine": "Originalprodukte",
+      "authentic": "100 % echte Artikel",
+      "support": "Support rund um die Uhr",
+      "help": "Wir helfen Ihnen jederzeit"
+    },
+    "review": {
+      "loading": "Bestellübersicht wird geladen",
+      "title": "Bestellübersicht",
+      "subtitle": "Bitte prüfen Sie Ihre Bestelldaten, bevor Sie die Bestellung abschicken",
+      "deliveryAddress": "Lieferadresse",
+      "addAddress": "+ Neue Adresse hinzufügen",
+      "orderItemsCount": "Bestellte Artikel (<count></count>)",
+      "orderSummary": "Bestellübersicht",
+      "subtotal": "Zwischensumme",
+      "deliveryCharges": "Lieferkosten",
+      "haveCoupon": "Haben Sie einen Gutschein?",
+      "enterCode": "Code eingeben",
+      "apply": "Einlösen",
+      "notes": "Anmerkungen zur Bestellung (optional)",
+      "notesPlaceholder": "Besondere Hinweise …",
+      "paymentMethod": "Zahlungsart"
+    },
+    "subscribe": {
+      "loading": "Abonnement wird geladen",
+      "title": "Abonnement starten",
+      "addNew": "+ Neu hinzufügen",
+      "eachCycle": "Pro Zyklus",
+      "total": "Gesamtsumme pro Zyklus"
+    },
+    "account": {
+      "loading": "Kundenkonto wird geladen",
+      "totalOrders": "Bestellungen insgesamt",
+      "totalSpent": "Ausgaben insgesamt",
+      "active": "Aktiv",
+      "activeOrders": "Aktive Bestellungen",
+      "profile": "Profil",
+      "phone": "Telefon",
+      "dob": "Geburtsdatum",
+      "memberSince": "Mitglied seit",
+      "defaultAddress": "Standardadresse",
+      "manage": "Verwalten",
+      "recentOrders": "Letzte Bestellungen"
+    },
+    "orders": {
+      "loading": "Bestellungen werden geladen",
+      "loadingOne": "Bestellung wird geladen",
+      "viewDetails": "Details ansehen",
+      "number": "Bestellnummer",
+      "date": "Bestelldatum",
+      "total": "Gesamtsumme",
+      "viewOrderDetails": "Bestelldetails anzeigen",
+      "search": "Bestellungen suchen…",
+      "heading": "Bestellung #<number></number>",
+      "placedOn": "Aufgegeben am <date></date>",
+      "items": "Bestellte Artikel (<count></count>)",
+      "subtotal": "Zwischensumme",
+      "grandTotal": "Gesamtsumme"
+    },
+    "addresses": {
+      "loading": "Adressen werden geladen",
+      "all": "Alle",
+      "shipping": "Versand",
+      "billing": "Rechnung",
+      "addNew": "+ Neue Adresse hinzufügen"
+    },
+    "transactions": {
+      "loading": "Transaktionen werden geladen",
+      "all": "Alle",
+      "refunded": "Erstattet"
+    },
+    "subscriptions": {
+      "loading": "Abonnements werden geladen"
+    },
+    "quotes": {
+      "loading": "Angebote werden geladen",
+      "intro": "Verfolgen Sie Ihre Angebotsanfragen. Unser Team wird sie prüfen und Ihnen antworten."
+    },
+    "rewards": {
+      "loading": "Prämien werden geladen",
+      "redeemTitle": "Punkte einlösen",
+      "pointsToRedeem": "Einzulösende Punkte",
+      "history": "Punkteverlauf",
+      "how": "So funktioniert es",
+      "tier": "Stufe",
+      "pointsNeeded": "Benötigte Punkte",
+      "rate": "Sammelrate"
+    },
+    "referrals": {
+      "loading": "Empfehlungen werden geladen",
+      "eyebrow": "Empfehlen & Punkte sammeln",
+      "subtitle": "Wenn sich ein Freund über Ihren Link registriert und seine erste Bestellung zugestellt wurde, erhalten Sie die Punkte.",
+      "copy": "Kopieren",
+      "share": "Teilen",
+      "orCode": "Oder teilen Sie Ihren Code <code></code>",
+      "joined": "Beigetretene Freunde",
+      "rewarded": "Belohnt",
+      "points": "Gesammelte Punkte",
+      "left": "In diesem Jahr verbleibend",
+      "friends": "Ihre Freunde",
+      "how": "So funktioniert es"
+    },
+    "wishlist": {
+      "loading": "Wunschliste wird geladen"
+    },
+    "auth": {
+      "loadingLogin": "Anmeldung wird geladen",
+      "loadingSignup": "Registrierung wird geladen",
+      "welcome": "Willkommen zurück",
+      "create": "Kundenkonto erstellen",
+      "loginSubtitle": "Melden Sie sich bei Ihrem <store></store>-Kundenkonto an",
+      "joinSubtitle": "Werden Sie Teil von <store></store> und sichern Sie sich exklusive Angebote",
+      "googleLogin": "Weiter mit Google",
+      "googleSignup": "Mit Google registrieren",
+      "loginDivider": "oder weiter mit E-Mail oder Handynummer",
+      "signupDivider": "oder mit E-Mail registrieren",
+      "identifierLabel": "E-Mail oder Handynummer",
+      "identifierPlaceholder": "ihre@email.com oder 10-stellige Nummer",
+      "identifierPlaceholderIntl": "ihre@email.com oder Telefonnummer",
+      "sendVia": "Einmalcode senden per",
+      "firstName": "Vorname *",
+      "firstNameExample": "Max",
+      "lastName": "Nachname",
+      "lastNameExample": "Mustermann",
+      "email": "E-Mail-Adresse *",
+      "mobile": "Handynummer *",
+      "dob": "Geburtsdatum *",
+      "dobPlaceholder": "TT/MM/JJJJ",
+      "sendCode": "Bestätigungscode senden",
+      "noAccount": "Sie haben noch kein Kundenkonto? <link>Jetzt erstellen</link>",
+      "haveAccount": "Sie haben bereits ein Kundenkonto? <link>Hier anmelden</link>"
+    },
+    "loadingNamed": "{title} wird geladen",
+    "businessAuth": {
+      "signin": {
+        "headline": "Ihr exklusives B2B-Partnerportal",
+        "sub": "Nutzen Sie individuelle Preise, fordern Sie Angebote für Großbestellungen an und verwalten Sie Ihre geschäftlichen Einkäufe – alles an einem Ort.",
+        "footnote": "Geschäftskundenkonten werden geprüft, bevor Händlerpreise freigeschaltet werden.",
+        "cornerPrompt": "Neuer Geschäftspartner?",
+        "cornerAction": "Registrieren",
+        "title": "Anmeldung für Geschäftskunden",
+        "intro": "Greifen Sie auf Ihr <store></store>-Geschäftspartnerkonto zu",
+        "footer": "Neuer Geschäftspartner? <link>Zugang beantragen</link>"
+      },
+      "signup": {
+        "headline": "Geschäftspartner werden",
+        "sub": "Beantragen Sie einmalig Händlerpreise, Mengenangebote und GST-Rechnungen auf den Namen Ihres Unternehmens.",
+        "footnote": "Anträge werden innerhalb von 24–48 Stunden geprüft.",
+        "cornerPrompt": "Sie haben bereits ein Kundenkonto?",
+        "cornerAction": "Anmelden",
+        "title": "Geschäftskunden-Registrierung",
+        "intro": "Erstellen Sie ein Kundenkonto als Geschäftspartner, um Zugang zu exklusiven Preisen zu erhalten.",
+        "sendCode": "Bestätigungscode senden",
+        "footer": "Sie haben bereits ein Kundenkonto? <link>Anmelden</link>"
+      },
+      "google": "Weiter mit Google",
+      "backToStore": "← Zurück zum Shop",
+      "orEmail": "oder mit E-Mail fortfahren",
+      "emailLabel": "Geschäftliche E-Mail-Adresse",
+      "points": {
+        "rates": "Individuelle Rabatte für Ihre Kategorien",
+        "rfq": "Angebotsanfrage (RFQ) für jedes Produkt",
+        "support": "Persönlicher Support für Großbestellungen",
+        "history": "Vollständige Bestellhistorie und GST-Rechnungen"
+      }
+    },
+    "product": {
+      "loading": "Produkt wird geladen"
+    },
+    "listing": {
+      "loadingProducts": "Produkte werden geladen",
+      "productsCount": "Produkte (<count></count>)"
+    },
+    "home": {
+      "loading": "Startseite wird geladen"
+    },
+    "loading": "Wird geladen",
+    "about": {
+      "loading": "Seite „Über uns“ wird geladen",
+      "title": "Über <store></store>",
+      "subtitle": "Ihr zuverlässiger Partner für hochwertige Produkte und Dienstleistungen",
+      "whoWeAre": "Wer wir sind",
+      "intro": "<store></store> ist Ihr zuverlässiger Partner mit einer großen Auswahl an hochwertigen Produkten. Wir garantieren eine hohe Verfügbarkeit hochwertiger Komponenten für all Ihre Anforderungen.",
+      "experience": "Mit langjähriger Erfahrung haben wir uns einen Ruf für Zuverlässigkeit, Qualität und hervorragenden Kundenservice erarbeitet. Unser Ziel ist es, mit den richtigen Werkzeugen und Produkten für einen reibungslosen Betriebsablauf bei Ihnen zu sorgen.",
+      "availability": "Wir sorgen für eine hohe Verfügbarkeit hochwertiger Produkte und Komponenten. Verlassen Sie sich auf zuverlässige Produkte und kompetenten Service für einen reibungslosen Betriebsablauf!",
+      "whyUs": "Warum wir?",
+      "quality": {
+        "title": "Hochwertige Produkte",
+        "body": "Wir führen ausschließlich originale, hochwertige Produkte von vertrauenswürdigen Marken wie TVS, UNBRAKO, Taparia und weiteren."
+      },
+      "support": {
+        "title": "Support rund um die Uhr",
+        "body": "Erhalten Sie rund um die Uhr Unterstützung durch unseren 24/7-Support – wir sind immer für Sie da, wenn Sie uns brauchen!"
+      },
+      "range": {
+        "title": "Große Auswahl",
+        "body": "Von Schrauben und Muttern bis hin zu Elektrowerkzeugen und Riemen – bei uns finden Sie alles, was Sie brauchen, an einem Ort."
+      },
+      "team": {
+        "title": "Kompetentes Team",
+        "body": "Unsere fachkundigen Mitarbeiter helfen Ihnen gerne, genau das Richtige zu finden."
+      },
+      "offer": "Unser Angebot",
+      "offerNote": "Premium-Produkte von Marken, denen Sie vertrauen",
+      "viewCategories": "Alle Kategorien anzeigen",
+      "ctaTitle": "Bereit loszulegen?",
+      "ctaBody": "Kontaktieren Sie uns noch heute für alle Ihre Produkt- und Serviceanliegen.",
+      "contact": "Kontakt",
+      "browse": "Produkte durchsuchen"
+    },
+    "support": {
+      "loading": "Support wird geladen",
+      "eyebrow": "Hilfe & Support",
+      "title": "Wie können wir Ihnen helfen?",
+      "subtitle": "Chatten Sie mit unserem Support-Bot oder kontaktieren Sie uns direkt.",
+      "contactUs": "Kontakt",
+      "phone": "Telefon",
+      "email": "E-Mail",
+      "address": "Adresse",
+      "hours": "Geschäftszeiten",
+      "quickLinks": "Schnelllinks",
+      "links": {
+        "orders": "Meine Bestellungen",
+        "quotes": "Meine Angebote",
+        "account": "Mein Kundenkonto",
+        "wishlist": "Wunschliste",
+        "products": "Produkte durchsuchen",
+        "categories": "Alle Kategorien",
+        "about": "Über uns"
+      },
+      "legalTitle": "Rechtliches & Richtlinien",
+      "policies": {
+        "privacy": "Datenschutzerklärung",
+        "terms": "Allgemeine Geschäftsbedingungen",
+        "returns": "Richtlinie zu Rücksendung & Rückerstattung",
+        "shipping": "Versandrichtlinie",
+        "cancellation": "Stornierungsrichtlinie",
+        "warranty": "Garantierichtlinie",
+        "faq": "Häufige Fragen",
+        "grievance": "Beschwerden"
+      },
+      "chatEyebrow": "Support-Chat",
+      "chatTitle": "Chatten Sie mit uns"
+    }
+  },
+  "preview": {
+    "signInTitle": "Melden Sie sich bei Ihrem {store}-Kundenkonto an",
+    "signUpTitle": "Erstellen Sie Ihr {store}-Kundenkonto",
+    "channelEmail": "E-Mail",
+    "sendOtp": "Einmalcode senden",
+    "firstName": "Vorname",
+    "emailAddress": "E-Mail-Adresse",
+    "mobileNumber": "Mobilnummer",
+    "mobilePlaceholder": "10-stellige Nummer",
+    "haveAccount": "Sie haben bereits ein Kundenkonto? <link>Anmelden</link>",
+    "editProfile": "Profil bearbeiten",
+    "noOrders": "Noch keine Bestellungen",
+    "savedItems": "{count, plural, one {{count} gespeicherter Artikel} other {{count} gespeicherte Artikel}}",
+    "open": "Offen",
+    "status": {
+      "ordered": "Bestellt",
+      "confirmed": "Bestätigt",
+      "shipped": "Versandt",
+      "outForDelivery": "In Zustellung",
+      "delivered": "Zugestellt"
+    },
+    "orderHeading": "Bestellung #{number}",
+    "placedOn": "Aufgegeben am {date}",
+    "arrivingBy": "Lieferung bis <b>{date}</b>",
+    "items": "Artikel",
+    "trackShipment": "Sendung verfolgen",
+    "downloadInvoice": "Rechnung herunterladen",
+    "deliveryAddress": "Lieferadresse",
+    "payment": "Zahlung",
+    "delivery": "Lieferung",
+    "free": "Kostenlos",
+    "paidByUpi": "Bezahlt per UPI",
+    "addProduct": "+ Produkt hinzufügen",
+    "policyText": {
+      "privacy": "Wie wir Ihre personenbezogenen Daten erheben, verwenden und schützen.",
+      "terms": "Die Bedingungen, die für Ihren Einkauf bei uns gelten.",
+      "returns": "So funktionieren Rücksendungen, Ersatzlieferungen und Rückerstattungen.",
+      "shipping": "Wohin wir liefern, wie lange es dauert und was es kostet.",
+      "cancellation": "Wann und wie eine Bestellung storniert werden kann.",
+      "faq": "Antworten auf die häufigsten Fragen unserer Kunden."
+    },
+    "legalTitle": "Richtlinien & Rechtliches",
+    "legalIntro": "Alles, was Sie über unsere Arbeitsweise, Ihre Rechte und unsere Verpflichtungen Ihnen gegenüber wissen müssen.",
+    "updated": "Aktualisiert am {date}",
+    "cantFind": "Sie finden nicht, wonach Sie suchen? Unser Support-Team hilft Ihnen gerne weiter.",
+    "contactSupport": "Support kontaktieren",
+    "returnsTitle": "So starten Sie eine Rücksendung",
+    "returnSteps": {
+      "open": "Öffnen Sie die Bestellung unter „Meine Bestellungen“",
+      "choose": "Wählen Sie die Artikel aus, die Sie zurücksenden oder ersetzen möchten, und nennen Sie uns den Grund",
+      "follow": "Verfolgen Sie Ihre Anfrage auf der Bestellseite"
+    },
+    "goToOrders": "Zu meinen Bestellungen",
+    "sections": {
+      "overview": "Übersicht",
+      "eligibility": "Voraussetzungen",
+      "refunds": "Rückerstattungen"
+    },
+    "returnsPlaceholder": "Hier wird Ihre eigene Richtlinie zu Rücksendungen und Rückerstattungen angezeigt, die bei der Einrichtung Ihres Shops anhand Ihrer Shop-Einstellungen erstellt wird. Sie können alles später ändern.",
+    "lastUpdated": "Zuletzt aktualisiert am {date}",
+    "downloadPdf": "PDF herunterladen",
+    "chatGreeting": "Hallo! Wie können wir Ihnen heute helfen?",
+    "typeMessage": "Geben Sie Ihre Nachricht ein…"
+  },
+  "errors": {
+    "reviews": {
+      "invalidRating": "Ungültige Bewertung",
+      "commentRequired": "Kommentar erforderlich",
+      "tokenExpired": "Token abgelaufen oder ungültig",
+      "alreadyReviewed": "Bereits bewertet"
+    },
+    "legal": {
+      "pdfFailed": "PDF konnte nicht erstellt werden"
+    }
+  },
+  "unsubscribe": {
+    "invalidLink": "Ungültiger Abmeldelink.",
+    "pageTitle": "Abgemeldet – {brand}",
+    "you": "Sie",
+    "doneTitle": "Sie wurden abgemeldet",
+    "doneBody": "{who} erhalten keine Marketing-E-Mails mehr von {brand}.",
+    "transactional": "Transaktions-E-Mails (Bestellbestätigungen, Einmalcodes usw.) erhalten Sie weiterhin.",
+    "returnTo": "Zurück zu {brand}",
+    "badTitle": "Link nicht erkannt",
+    "badBody": "Dieser Abmeldelink ist ungültig oder abgelaufen. {signIn}, um Ihre E-Mail-Einstellungen zu verwalten.",
+    "signIn": "Anmelden"
+  }
+}

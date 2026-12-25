@@ -1,0 +1,1464 @@
+{
+  "referralReward": {
+    "kicker": "Recompensa por indicação",
+    "subject": "{count, plural, one {Você ganhou {points} ponto por indicar um amigo} many {Você ganhou {points} pontos por indicar um amigo} other {Você ganhou {points} pontos por indicar um amigo}}",
+    "title": "{count, plural, one {Você ganhou {points} ponto} many {Você ganhou {points} pontos} other {Você ganhou {points} pontos}}",
+    "preheader": "{count, plural, one {O primeiro pedido do seu amigo foi entregue. {points} ponto foi adicionado à sua conta.} many {O primeiro pedido do seu amigo foi entregue. {points} pontos foram adicionados à sua conta.} other {O primeiro pedido do seu amigo foi entregue. {points} pontos foram adicionados à sua conta.}}",
+    "greeting": "Olá, {name},",
+    "greetingNoName": "Olá,",
+    "body": "{count, plural, one {Um amigo que você convidou para {store} acabou de receber o primeiro pedido, então adicionamos <strong>{points} ponto</strong> às suas recompensas.} many {Um amigo que você convidou para {store} acabou de receber o primeiro pedido, então adicionamos <strong>{points} pontos</strong> às suas recompensas.} other {Um amigo que você convidou para {store} acabou de receber o primeiro pedido, então adicionamos <strong>{points} pontos</strong> às suas recompensas.}}",
+    "keepSharing": "Continue compartilhando seu link para ganhar mais.",
+    "cta": "Ver suas indicações"
+  },
+  "shell": {
+    "replyHint": "Se precisar de algo, basta responder a este e-mail.",
+    "kicker": "Notificações"
+  },
+  "otpText": {
+    "expiry": "Ele expira em 10 minutos. Não compartilhe este código com ninguém."
+  },
+  "otp": {
+    "subject": "{otp} é seu código de verificação {brand}",
+    "kicker": "Código de verificação",
+    "title": "Verificação de e-mail",
+    "preheader": "Seu código {brand} é {otp}, válido por 10 minutos. Não compartilhe.",
+    "greeting": "Olá, {name}, seu código de verificação é:",
+    "greetingNoName": "Olá, cliente, seu código de verificação é:",
+    "enterCode": "Digite este código para verificar seu endereço de e-mail.",
+    "expires": "Este código expira em 10 minutos.",
+    "doNotShare": "Não compartilhe este código com ninguém.",
+    "notYou": "Se você não solicitou este código de verificação, ignore este e-mail ou entre em contato com nossa equipe de suporte.",
+    "textLead": "Seu código de verificação {brand} é {otp}."
+  },
+  "phoneOtp": {
+    "subject": "{otp} é seu código de verificação de celular {brand}",
+    "kicker": "Código de verificação",
+    "title": "Verifique seu número de celular",
+    "preheader": "Seu código {brand} é {otp}, válido por 10 minutos. Não compartilhe.",
+    "greeting": "Olá, {name}, seu código de verificação é:",
+    "greetingNoName": "Olá, cliente, seu código de verificação é:",
+    "enterCode": "Digite este código para verificar seu número de celular <strong>{phone}</strong>.",
+    "expires": "Este código expira em 10 minutos.",
+    "doNotShare": "Não compartilhe este código com ninguém.",
+    "notYou": "Se você não pediu para verificar este número, ignore este e-mail ou entre em contato com nossa equipe de suporte.",
+    "textLead": "Seu código {brand} para verificar {phone} é {otp}."
+  },
+  "adminOtp": {
+    "subject": "{otp} é seu código para entrar como administrador no {brand}",
+    "kicker": "Acesso de administrador",
+    "title": "Confirme seu acesso de administrador",
+    "preheader": "Código para entrar como administrador no {brand}: {otp}, válido por 10 minutos. Se não foi você, não o compartilhe.",
+    "greeting": "Olá, {name}, seu código para entrar é:",
+    "greetingNoName": "Olá, administrador, seu código para entrar é:",
+    "enterCode": "Digite este código para concluir a entrada no painel de administração.",
+    "expires": "Este código autoriza o acesso da equipe. Ele expira em 10 minutos.",
+    "notYou": "Se você não tentou entrar, ignore este e-mail e altere suas credenciais.",
+    "footer": "{brand} — acesso administrativo",
+    "automated": "Esta é uma mensagem de segurança automática. Não responda.",
+    "textLead": "Seu código para entrar como administrador no {brand} é {otp}."
+  },
+  "welcome": {
+    "subject": "Boas-vindas ao {brand}!",
+    "kicker": "Sua conta está pronta",
+    "preheader": "Boas-vindas ao {brand}! Sua conta está pronta.",
+    "greeting": "Olá, {name},",
+    "thanks": "Obrigado por criar uma conta conosco. Estamos muito felizes em ter você aqui!",
+    "withAccount": "Com sua conta, você pode:",
+    "browse": "Navegar por todo o nosso catálogo",
+    "track": "Acompanhe seus pedidos",
+    "checkout": "Finalize suas compras mais rápido",
+    "support": "Receba atendimento e suporte especializados",
+    "cta": "Começar a comprar",
+    "questions": "Se tiver alguma dúvida ou precisar de ajuda, fale com a nossa equipe."
+  },
+  "core": {
+    "hello": "Olá, {name},",
+    "orderDetails": "Detalhes do pedido",
+    "orderItems": "Itens do pedido",
+    "orderNumber": "Número do pedido:",
+    "orderDate": "Data do pedido:",
+    "orderId": "ID do pedido:",
+    "status": "Status:",
+    "item": "Item",
+    "qty": "Qtd.",
+    "price": "Preço",
+    "amount": "Valor",
+    "name": "Nome:",
+    "email": "E-mail:",
+    "phone": "Telefone:",
+    "notProvided": "Não informado",
+    "openVault": "Abrir meu cofre",
+    "adminNotification": "Notificação do administrador",
+    "actionRequired": "Ação necessária",
+    "updated": "Atualizado:",
+    "viewOrderDetails": "Ver detalhes do pedido",
+    "support": "Suporte",
+    "openChat": "Abrir o chat",
+    "addonsTotal": "Serviços e garantia",
+    "warrantyMonths": "Garantia de {months, plural, one {{months} mês} many {{months} meses} other {{months} meses}}",
+    "guaranteeMonths": "Garantia de {months, plural, one {{months} mês} many {{months} meses} other {{months} meses}}"
+  },
+  "orderConfirmation": {
+    "subject": "Pedido recebido - {number}",
+    "kicker": "Confirmação do pedido",
+    "title": "Pedido recebido!",
+    "preheader": "Pedido confirmado! Recebemos seu pedido e manteremos você informado sobre o envio.",
+    "preheaderDigital": "Pedido confirmado! Seus itens digitais estão prontos no seu cofre.",
+    "thanks": "Obrigado pelo seu pedido! Recebemos seu pedido e o pagamento — nossa equipe está preparando tudo e manteremos você informado sobre o envio.",
+    "thanksUnpaid": "Obrigado pelo seu pedido! Já o recebemos e manteremos você informado sobre o envio.",
+    "thanksDigital": "Obrigado pelo seu pedido! Recebemos seu pagamento e seu acesso foi liberado.",
+    "badgeConfirmed": "CONFIRMADO",
+    "badgeGranted": "ACESSO LIBERADO",
+    "taxable": "Valor tributável: {amount}",
+    "total": "Valor total: {amount}",
+    "whatNext": "Quais são os próximos passos?",
+    "next": "Seu pagamento foi recebido. Agora estamos preparando seu pedido para envio. Você receberá outro e-mail assim que seu pedido estiver a caminho.",
+    "nextUnpaid": "Agora estamos preparando seu pedido para envio. Você receberá outro e-mail assim que seu pedido estiver a caminho.",
+    "nextDigital": "Seu pagamento foi recebido e seus itens digitais estão prontos. Acesse seu cofre para visualizá-los a qualquer momento.",
+    "nextMixed": "Seu pagamento foi recebido. Seus itens digitais já estão prontos no seu cofre; estamos preparando o restante do seu pedido para envio e enviaremos um e-mail assim que ele estiver a caminho.",
+    "viewOrder": "Ver seu pedido",
+    "questions": "Se tiver alguma dúvida, entre em contato conosco:",
+    "nextBankTransfer": "Transfira o total para a nossa conta bancária e envie o comprovante pela página do seu pedido. Faremos o envio assim que o pagamento for verificado.",
+    "expectedDelivery": "Entrega prevista:",
+    "contractTitle": "Seu contrato",
+    "contractKeep": "Guarde este e-mail. Ele contém os termos do seu pedido, de quem você comprou e como você pode desistir da compra."
+  },
+  "newOrder": {
+    "subject": "Novo pedido - {number}",
+    "title": "Novo pedido recebido!",
+    "orderHash": "Pedido nº {number}",
+    "customerInfo": "Informações do cliente",
+    "orderInfo": "Informações do pedido",
+    "payment": "Pagamento:",
+    "notes": "Observações do cliente:",
+    "subtotal": "Subtotal",
+    "discount": "Desconto",
+    "shipping": "Envio",
+    "codFee": "Taxa de pagamento na entrega",
+    "total": "Total",
+    "ready": "Pronto para processar",
+    "readyText": "O pagamento foi recebido. Embale os itens e crie o envio no painel de administração.",
+    "codText": "Pagamento na entrega — confirme o pedido com o cliente antes de embalar.",
+    "unpaidText": "O pagamento ainda não foi confirmado — verifique o pagamento e entre em contato com o cliente em até 24 horas.",
+    "viewInAdmin": "Ver pedido no painel de administração",
+    "paymentLine": "{mode} — {state}",
+    "mode": {
+      "cod": "Pagamento na entrega",
+      "upiQr": "UPI QR",
+      "credit": "A prazo",
+      "online": "On-line",
+      "bankTransfer": "Transferência bancária"
+    },
+    "state": {
+      "collected": "recebido",
+      "paid": "pago",
+      "pending": "pendente",
+      "failed": "falhou",
+      "refunded": "reembolsado",
+      "partially_refunded": "parcialmente reembolsado"
+    },
+    "statusBadge": {
+      "pending": "PENDENTE",
+      "confirmed": "CONFIRMADO",
+      "processing": "EM PROCESSAMENTO",
+      "shipped": "ENVIADO",
+      "out_for_delivery": "SAIU PARA ENTREGA",
+      "delivered": "ENTREGUE",
+      "granted": "CONCEDIDO",
+      "cancelled": "CANCELADO",
+      "cancel_requested": "CANCELAMENTO SOLICITADO"
+    }
+  },
+  "orderStatus": {
+    "kicker": "Atualização do pedido",
+    "subject": "{title} - Pedido {number}",
+    "preheader": "{title} — Pedido nº {number}. {message}",
+    "updatedTo": "O status do seu pedido foi atualizado para: {status}",
+    "states": {
+      "pending": {
+        "title": "Pedido recebido",
+        "message": "Recebemos o seu pedido e estamos preparando-o para o processamento."
+      },
+      "confirmed": {
+        "title": "Pedido confirmado",
+        "message": "Seu pedido foi confirmado e está sendo preparado para envio."
+      },
+      "processing": {
+        "title": "Pedido em processamento",
+        "message": "Seu pedido está sendo processado e será enviado em breve."
+      },
+      "shipped": {
+        "title": "Pedido enviado",
+        "message": "Ótima notícia! Seu pedido foi enviado e está a caminho."
+      },
+      "out_for_delivery": {
+        "title": "Saiu para entrega",
+        "message": "Seu pedido sairá para entrega hoje! Nosso parceiro de entrega chegará em breve."
+      },
+      "granted": {
+        "title": "Acesso concedido",
+        "message": "Sua compra digital está pronta. Abra seu cofre para visualizá-la a qualquer momento."
+      },
+      "delivered": {
+        "title": "Pedido entregue",
+        "message": "Seu pedido foi entregue com sucesso. Obrigado por comprar conosco!"
+      },
+      "cancelled": {
+        "title": "Pedido cancelado",
+        "message": "Seu pedido foi cancelado. Se você não solicitou este cancelamento, entre em contato conosco imediatamente."
+      },
+      "cancel_requested": {
+        "title": "Solicitação de cancelamento recebida",
+        "message": "Recebemos sua solicitação de cancelamento. Nossa equipe irá analisá-la e avisaremos você assim que ela for aprovada ou recusada."
+      },
+      "cancel_rejected": {
+        "title": "Solicitação de cancelamento recusada",
+        "message": "Não foi possível processar sua solicitação de cancelamento. Seu pedido seguirá normalmente."
+      }
+    },
+    "badge": {
+      "pending": "pendente",
+      "confirmed": "confirmado",
+      "processing": "em processamento",
+      "shipped": "enviado",
+      "out_for_delivery": "Saiu para entrega",
+      "granted": "Acesso concedido",
+      "delivered": "entregue",
+      "cancelled": "cancelado",
+      "cancel_requested": "cancelamento solicitado",
+      "cancel_rejected": "cancelamento recusado"
+    },
+    "reason": "Motivo",
+    "previousStatus": "Status anterior:",
+    "shippedTitle": "Seu pedido está a caminho!",
+    "shippedText": "Acompanhe seu envio em tempo real na página do seu pedido:",
+    "track": "Acompanhar seu pedido",
+    "vaultTitle": "Acesso liberado — abra seu cofre",
+    "deliveredTitle": "Obrigado!",
+    "deliveredText": "Esperamos que você esteja satisfeito com sua compra. Se tiver alguma dúvida ou preocupação, não hesite em entrar em contato conosco.",
+    "questions": "Se tiver alguma dúvida sobre seu pedido, fique à vontade para entrar em contato conosco."
+  },
+  "paymentStatus": {
+    "kicker": "Atualização de pagamento",
+    "updatedTo": "O status do seu pagamento foi atualizado para: {status}",
+    "states": {
+      "paid": {
+        "title": "Pagamento recebido",
+        "message": "Recebemos seu pagamento com sucesso. Obrigado!"
+      },
+      "pending": {
+        "title": "Pagamento pendente",
+        "message": "Seu pagamento está pendente. Conclua o pagamento para dar andamento ao seu pedido."
+      },
+      "failed": {
+        "title": "Falha no pagamento",
+        "message": "Infelizmente, não foi possível processar seu pagamento. Você tem 10 minutos a partir da realização do pedido para tentar pagar novamente antes que o pedido seja cancelado automaticamente."
+      },
+      "refunded": {
+        "title": "Pagamento reembolsado",
+        "message": "Seu pagamento foi reembolsado. Pode levar de 5-7 dias úteis para aparecer na sua conta."
+      },
+      "proof_received": {
+        "title": "Comprovante de pagamento recebido",
+        "message": "Recebemos o comprovante da sua transferência bancária e vamos conferi-lo em nossa conta. Avisaremos você assim que ele for confirmado."
+      },
+      "proof_rejected": {
+        "title": "Comprovante de pagamento não aceito",
+        "message": "Não conseguimos confirmar sua transferência bancária com o comprovante enviado. Verifique o motivo abaixo e envie o comprovante novamente pela página do seu pedido."
+      }
+    },
+    "badge": {
+      "paid": "pago",
+      "pending": "pendente",
+      "failed": "falhou",
+      "refunded": "reembolsado",
+      "proof_received": "em análise",
+      "proof_rejected": "não aceito"
+    },
+    "orderAmount": "Valor do pedido",
+    "statusLabel": "Status do pagamento:",
+    "paidTitle": "Pagamento confirmado",
+    "paidText": "Seu pedido agora será processado e enviado de acordo com o cronograma de entrega.",
+    "pendingText": "Conclua seu pagamento para evitar o cancelamento do pedido. Entre em contato conosco se precisar de ajuda.",
+    "refundedTitle": "Reembolso processado",
+    "refundedText": "O reembolso foi iniciado. Aguarde de 5 a 7 dias úteis para que o valor apareça na sua conta.",
+    "failedTitle": "Ação necessária &mdash; prazo de 10 minutos",
+    "failedText": "Você tem <strong>10 minutos</strong> a partir da realização do pedido para concluir o pagamento. Depois disso, o pedido será cancelado automaticamente e os itens voltarão para o seu carrinho.",
+    "retry": "Clique no botão abaixo para tentar o pagamento novamente agora.",
+    "questions": "Se tiver alguma dúvida sobre esta atualização de pagamento, entre em contato conosco."
+  },
+  "certificate": {
+    "subject": "Acesse seu certificado de administrador da {store}",
+    "subjectController": "Acesse seu certificado do Jeffi Controller",
+    "kicker": "Acesso ao Painel de Administração",
+    "kickerController": "Acesso ao Controller",
+    "title": "Você foi adicionado como {role} à {store}",
+    "roles": {
+      "superAdmin": "Proprietário",
+      "admin": "Gerente",
+      "moderator": "Equipe"
+    },
+    "titleController": "Você foi adicionado ao Jeffi Controller",
+    "intro": "Para administrar a loja, você precisa do seu certificado de administrador. Por segurança, não o enviamos mais como anexo. Em vez disso, baixe-o uma única vez no portal de certificados.",
+    "introController": "Para entrar no controller em controller.{domain}, você precisa do seu certificado de cliente. Baixe-o uma única vez no portal de certificados; ele nunca é enviado como anexo.",
+    "open": "Abrir o portal de certificados",
+    "how": "Como funciona",
+    "step1": "Entre como <strong>{email}</strong>: com o Google, se for uma conta Google, ou com o código de uso único que o portal envia para esse e-mail.",
+    "step2": "Você verá seu certificado e poderá baixá-lo uma única vez.",
+    "step3": "Salve o arquivo <code>.p12</code> e a senha de importação exibida em um local seguro.",
+    "fallback": "Se o botão não funcionar, acesse <link>{url}</link>",
+    "footerContact": "Telefone: +91 96853 54099 | E-mail: {email}"
+  },
+  "review": {
+    "subject": "Nova avaliação aguardando aprovação - {product}",
+    "kicker": "Ação necessária: aprovação pendente",
+    "title": "Nova avaliação enviada",
+    "details": "Detalhes da avaliação",
+    "product": "Produto:",
+    "customer": "Cliente:",
+    "rating": "Nota:",
+    "verified": "Compra verificada",
+    "submitted": "Enviada em:",
+    "reviewTitle": "Título da avaliação:",
+    "comment": "Comentário da avaliação:",
+    "moderate": "Aprovar / Rejeitar avaliação",
+    "footer": "Esta é uma notificação automática do Painel de Administração da {brand}",
+    "footerHint": "Analise e aprove ou rejeite esta avaliação no painel de administração"
+  },
+  "paymentFailed": {
+    "subject": "[Falha no pagamento] Pedido {number}",
+    "title": "Falha no pagamento",
+    "details": "Detalhes do pagamento",
+    "orderAmount": "Valor do pedido:",
+    "badge": "FALHOU",
+    "reason": "Motivo:",
+    "time": "Horário:",
+    "autoCancel": "Cancelamento automático em 10 minutos",
+    "window": "O cliente foi notificado e recebeu um <strong>prazo de 10 minutos</strong> para tentar o pagamento novamente. Se o pagamento não for concluído, o pedido será cancelado automaticamente e o estoque será restaurado."
+  },
+  "dispute": {
+    "subject": "[Chargeback] {what} — responda",
+    "subjectDue": "[Chargeback] {what} — responda até {due}",
+    "order": "Pedido nº {number}",
+    "paymentRef": "Pagamento {id}",
+    "title": "Pagamento contestado",
+    "disputed": "<strong>{label}</strong> — {amount} contestado pelo banco do cliente",
+    "dispute": "Contestação:",
+    "payment": "Pagamento:",
+    "respondBy": "Responda até:",
+    "proof": "Envie o comprovante de entrega ou de prestação do serviço no painel da Razorpay antes do prazo, ou o valor será deduzido da sua próxima liquidação.",
+    "respond": "Responder na Razorpay",
+    "viewOrder": "Ver o pedido"
+  },
+  "downtime": {
+    "subject": "[Pagamentos] {method} está fora do ar na Razorpay",
+    "kicker": "Indisponibilidade de pagamento",
+    "title": "Os pagamentos via {method} estão falhando",
+    "outage": "A Razorpay informa uma indisponibilidade. Os clientes que pagarem por esse meio podem ter falhas até que o problema seja resolvido; os outros meios de pagamento continuam funcionando.",
+    "severity": "A Razorpay informa uma indisponibilidade (gravidade {severity}). Os clientes que pagarem por esse meio podem ter falhas até que o problema seja resolvido; os outros meios de pagamento continuam funcionando.",
+    "since": "A Razorpay informa uma indisponibilidade desde {began}. Os clientes que pagarem por esse meio podem ter falhas até que o problema seja resolvido; os outros meios de pagamento continuam funcionando.",
+    "severitySince": "A Razorpay informa uma indisponibilidade (gravidade {severity}) desde {began}. Os clientes que pagarem por esse meio podem ter falhas até que o problema seja resolvido; os outros meios de pagamento continuam funcionando.",
+    "banner": "Você verá um aviso no painel de administração até que a Razorpay marque o problema como resolvido."
+  },
+  "adminContact": {
+    "kicker": "Mensagem da nossa equipe"
+  },
+  "supportEscalation": {
+    "subject": "Suporte: {name} precisa de um atendente",
+    "subjectTicket": "Suporte {ticket}: {name} precisa de um atendente",
+    "title": "Um cliente precisa de um agente de suporte",
+    "handedOver": "O assistente transferiu esta conversa para a equipe.",
+    "customer": "Cliente:",
+    "ticket": "Chamado:",
+    "channel": "Canal:",
+    "why": "Motivo:",
+    "summary": "Resumo do assistente",
+    "footer": "Notificação administrativa da {brand} — não responda a este e-mail."
+  },
+  "supportReply": {
+    "joined": "{agent} entrou no seu chat de suporte",
+    "replied": "{agent} respondeu no seu chat de suporte",
+    "subjectTicket": "{title} ({ticket})",
+    "hi": "Olá, {name},",
+    "hiThere": "Olá,",
+    "ticket": "Chamado {ticket}",
+    "footer": "Suporte da {brand}. Responda pelo chat; as respostas a este e-mail não são lidas."
+  },
+  "agentConnected": {
+    "subject": "Um agente de suporte entrou no seu chat",
+    "title": "Olá, {name}, seu agente de suporte está aqui!",
+    "joined": "Um agente de suporte entrou no seu chat e está pronto para ajudar você.",
+    "agent": "Agente:",
+    "clickBelow": "Clique abaixo para voltar ao chat:",
+    "cta": "Voltar ao chat",
+    "close": "Se você não precisar mais de ajuda, pode fechar o chat na página de suporte."
+  },
+  "orderCancelled": {
+    "subject": "Pedido cancelado - {number}",
+    "kicker": "Atualização do pedido",
+    "title": "Pedido cancelado",
+    "greeting": "Prezado(a) {name},",
+    "badge": "Pedido cancelado automaticamente",
+    "placeAgain": "Finalizar pedido novamente",
+    "returnToCart": "Voltar ao carrinho",
+    "directBody": "Seu pedido foi cancelado automaticamente porque o pagamento não foi concluído no prazo de 10 minutos. Você pode finalizar o pedido novamente na página do produto abaixo.",
+    "cartBody": "Seu pedido foi cancelado automaticamente porque o pagamento não foi concluído no prazo de 10 minutos. Os itens foram devolvidos ao seu carrinho para que você possa tentar novamente.",
+    "orderNumber": "Número do pedido",
+    "amount": "Valor",
+    "whatHappened": "O que aconteceu?",
+    "explain": "O pagamento deste pedido não foi recebido em até 10 minutos após a sua realização, por isso o pedido foi cancelado automaticamente e o estoque foi liberado.",
+    "contact": "Se você concluiu o pagamento, mas ainda assim recebeu este e-mail, entre em contato conosco para que possamos conciliar sua transação.",
+    "needHelp": "Precisa de ajuda? Responda a este e-mail."
+  },
+  "orderCancelledAdmin": {
+    "subject": "[Cancelado automaticamente] Pedido {number}",
+    "kicker": "Notificação do administrador",
+    "title": "Pedido cancelado automaticamente (tempo de pagamento esgotado)",
+    "badge": "PRAZO DE PAGAMENTO DE 10 MINUTOS EXPIRADO",
+    "intro": "Um pedido foi cancelado automaticamente porque o cliente não concluiu o pagamento em até 10 minutos.",
+    "orderNumber": "Número do pedido",
+    "customer": "Cliente",
+    "orderType": "Tipo de pedido",
+    "amount": "Valor",
+    "redirectedTo": "Cliente redirecionado para",
+    "released": "O estoque foi liberado.",
+    "notRestored": "Os itens não foram restaurados em um carrinho (pedido direto).",
+    "restored": "Os itens foram restaurados no carrinho do cliente.",
+    "view": "Ver pedido no painel administrativo"
+  },
+  "orderDelay": {
+    "kicker": "Atualização do pedido",
+    "subject": "Atualização sobre seu pedido {number} da {brand}",
+    "greeting": "Olá, {name},",
+    "greetingNoName": "Olá,",
+    "body": "{count, plural, one {Estamos entrando em contato para informar que seu pedido <strong>{number}</strong> terá um atraso de aproximadamente <strong>{days} dia</strong>.} many {Estamos entrando em contato para informar que seu pedido <strong>{number}</strong> terá um atraso de aproximadamente <strong>{days} dias</strong>.} other {Estamos entrando em contato para informar que seu pedido <strong>{number}</strong> terá um atraso de aproximadamente <strong>{days} dias</strong>.}}",
+    "textBody": "{count, plural, one {Seu pedido {number} terá um atraso de aproximadamente {days} dia.} many {Seu pedido {number} terá um atraso de aproximadamente {days} dias.} other {Seu pedido {number} terá um atraso de aproximadamente {days} dias.}}",
+    "reason": "Motivo:",
+    "sorry": "Pedimos desculpas pelo inconveniente. Enviaremos uma nova atualização assim que a situação mudar, e seu pedido já está a caminho.",
+    "textSorry": "Pedimos desculpas pelo inconveniente. Enviaremos uma nova atualização assim que a situação mudar.",
+    "view": "Ver seu pedido",
+    "textView": "Veja seu pedido: {link}",
+    "questions": "Se tiver alguma dúvida, basta responder a este e-mail e entraremos em contato.",
+    "textQuestions": "Se tiver alguma dúvida, basta responder a este e-mail.",
+    "thanks": "Agradecemos a sua paciência,",
+    "team": "Equipe {brand}"
+  },
+  "announcement": {
+    "kicker": "Novidades de produtos",
+    "greeting": "Olá, {name},",
+    "greetingNoName": "Olá,",
+    "catalogue": "Acesse <link>{store}</link> para ver o catálogo completo.",
+    "textCatalogue": "Acesse {url} para ver o catálogo completo.",
+    "optOut": "Você está recebendo este e-mail porque optou por receber novidades sobre produtos da {store}. Para não receber mais estas mensagens, responda a este e-mail com \"cancelar inscrição\"."
+  },
+  "variantChange": {
+    "subject": "Ação necessária: troca de variante no pedido {number}",
+    "kicker": "Atualização do pedido",
+    "title": "Troca de variante solicitada",
+    "greeting": "Olá, {name},",
+    "greetingNoName": "Olá,",
+    "intro": "No seu pedido <strong>{number}</strong>, gostaríamos de substituir um item por uma variante equivalente. Revise e confirme:",
+    "current": "Atual:",
+    "proposed": "Proposta:",
+    "refund": "Faremos o <strong>reembolso de {amount}</strong> na sua forma de pagamento original assim que você confirmar.",
+    "collect": "Há um valor adicional de <strong>{amount}</strong> a pagar — você será solicitado a pagá-lo com segurança ao confirmar.",
+    "codAdjust": "O total do seu pedido será atualizado para <strong>{amount}</strong> (a pagar na entrega).",
+    "noChange": "Não há alteração no seu total.",
+    "cta": "Revisar e confirmar",
+    "later": "A alteração só será aplicada depois que você confirmar. Você também pode recusá-la."
+  },
+  "orderAdjustment": {
+    "subject": "Ação necessária: alterações no pedido {number}",
+    "title": "Alterações no seu pedido",
+    "intro": "Gostaríamos de fazer estas alterações no seu pedido <strong>{number}</strong>. Revise e confirme:",
+    "removed": "Removido:",
+    "quantity": "Quantidade:",
+    "replace": "Substituir:",
+    "refund": "Faremos o <strong>reembolso de {amount}</strong> na sua forma de pagamento original assim que você confirmar.",
+    "collect": "Há um valor adicional de <strong>{amount}</strong> a pagar — você fará o pagamento com segurança ao confirmar.",
+    "codAdjust": "O total do seu pedido passa a ser <strong>{amount}</strong>, a pagar na entrega.",
+    "noChange": "Não há alteração no valor que você paga.",
+    "later": "Nada será alterado até que você confirme. Você também pode recusar ou simplesmente responder a este e-mail — \"sim, pode seguir\" ou \"não, obrigado\" já basta."
+  },
+  "opsReport": {
+    "kicker": "Relatório operacional",
+    "errors": "Erros",
+    "more": "…e mais {count}.",
+    "noErrors": "Nenhum erro.",
+    "started": "Início",
+    "finished": "Término",
+    "footer": "Relatório automático da {store}.",
+    "subject": "[{store}] {title}",
+    "subjectErrors": "{count, plural, one {[{store}] {title} — {errors} erro} many {[{store}] {title} — {errors} erros} other {[{store}] {title} — {errors} erros}}"
+  },
+  "subscription": {
+    "kicker": "Assinatura",
+    "greeting": "Olá, {name},",
+    "customer": "Cliente",
+    "manage": "Gerenciar assinatura",
+    "interval": {
+      "weekly": "Semanal",
+      "monthly": "Mensal",
+      "quarterly": "A cada 3 meses",
+      "yearly": "Anual",
+      "other": "Recorrente"
+    },
+    "intervalInText": {
+      "weekly": "semanalmente",
+      "monthly": "mensalmente",
+      "quarterly": "a cada 3 meses",
+      "yearly": "anualmente",
+      "other": "recorrente"
+    },
+    "started": {
+      "subject": "Sua assinatura de {product} está ativa - {brand}",
+      "title": "Assinatura iniciada",
+      "intro": "Sua assinatura de <strong>{product}</strong> já está ativa.",
+      "billing": "Cobrança: {interval} &middot; {amount} por ciclo",
+      "nextCharge": "Próxima cobrança: {date}",
+      "mandate": "Cada ciclo é cobrado automaticamente por meio da sua autorização de pagamento. Você pode pausar ou cancelar a qualquer momento em Minhas assinaturas; o cancelamento entra em vigor ao final do ciclo atual."
+    },
+    "failed": {
+      "subject": "Falha no pagamento da sua assinatura de {product} - {brand}",
+      "title": "Não foi possível renovar sua assinatura",
+      "warning": "Não foi possível cobrar seu último pagamento {interval} de {amount} referente a {product} após várias tentativas.",
+      "accessUntil": "Seu acesso continua disponível até {date}.",
+      "next": "Nenhuma entrega ou cobrança será feita até que a autorização seja restabelecida. Verifique seu banco ou aplicativo UPI, ou inicie uma nova assinatura na sua conta."
+    },
+    "cancelled": {
+      "subjectPending": "Sua assinatura de {product} será encerrada - {brand}",
+      "subject": "Sua assinatura de {product} foi cancelada - {brand}",
+      "titlePending": "Cancelamento agendado",
+      "title": "Assinatura cancelada",
+      "willEndOn": "Sua assinatura de <strong>{product}</strong> será encerrada ao final do ciclo atual, em {date}. Nenhum outro pagamento será cobrado.",
+      "willEnd": "Sua assinatura de <strong>{product}</strong> será encerrada ao final do ciclo atual. Nenhum outro pagamento será cobrado.",
+      "done": "Sua assinatura de <strong>{product}</strong> foi cancelada. Nenhum outro pagamento será cobrado.",
+      "keepAccess": "Você mantém o acesso até {date}."
+    }
+  },
+  "returnStatus": {
+    "kicker": "Atualização da devolução",
+    "greeting": "Olá, {name},",
+    "viewOrder": "Ver pedido",
+    "types": {
+      "refund": "reembolso",
+      "replacement": "substituição"
+    },
+    "requested": {
+      "subject": "Solicitação de devolução/substituição — Pedido nº {number}",
+      "title": "Nova solicitação de devolução/substituição",
+      "intro": "Um cliente enviou uma solicitação de devolução/substituição para o pedido <strong>nº {number}</strong>.",
+      "customer": "Cliente:",
+      "type": "Tipo:",
+      "reason": "Motivo:",
+      "review": "Analisar solicitação",
+      "notAvailable": "N/D"
+    },
+    "approved": {
+      "subject": "Sua solicitação de devolução foi aprovada — Pedido nº {number}",
+      "intro": "Sua solicitação de devolução/substituição para o pedido <strong>nº {number}</strong> foi <ok>aprovada</ok>.",
+      "ship": "Envie o(s) item(ns) de volta para nós. Nossa equipe entrará em contato em breve com o endereço e as instruções para o envio da devolução.",
+      "nextRefund": "Assim que recebermos e inspecionarmos o item, processaremos seu reembolso o quanto antes.",
+      "nextReplacement": "Assim que recebermos e inspecionarmos o item, processaremos o envio da sua substituição o quanto antes."
+    },
+    "rejected": {
+      "subject": "Sua solicitação de devolução não foi aprovada — Pedido nº {number}",
+      "intro": "Analisamos sua solicitação de devolução/substituição para o pedido <strong>nº {number}</strong>.",
+      "declined": "Infelizmente, não podemos aprovar esta solicitação no momento.",
+      "reason": "Motivo:",
+      "support": "Se tiver dúvidas, entre em contato com nossa equipe de suporte."
+    },
+    "received": {
+      "subject": "Recebemos sua devolução — Pedido nº {number}",
+      "intro": "Recebemos o(s) item(ns) devolvido(s) do pedido <strong>nº {number}</strong>.",
+      "nextRefund": "Nossa equipe está inspecionando o item e processará seu reembolso em breve. Você receberá outra notificação quando isso for concluído.",
+      "nextReplacement": "Nossa equipe está inspecionando o item e processará o envio da sua substituição em breve. Você receberá outra notificação quando isso for concluído."
+    },
+    "replacement": {
+      "subject": "Seu pedido de substituição foi criado — Pedido #{number}",
+      "intro": "Ótima notícia! Seu pedido de substituição foi criado para o pedido original <strong>#{number}</strong>.",
+      "newNumber": "O número do seu novo pedido é <strong>#{number}</strong>. Ele foi confirmado e será processado em breve.",
+      "viewReplacement": "Ver pedido de substituição",
+      "originalLink": "Ver o pedido original",
+      "viewOriginal": "Ver pedido original"
+    }
+  },
+  "paymentRetry": {
+    "kicker": "Atualização de pagamento",
+    "title": "Infelizmente, seu pedido não foi concluído",
+    "subject": "Infelizmente, seu pedido não foi concluído — Pedido #{number}",
+    "greeting": "Olá, {name},",
+    "body": "Lamentamos, mas sua compra não foi concluída. Parece que o pagamento do pedido <strong>#{number}</strong> ({amount}) não pôde ser processado.",
+    "retry": "Não se preocupe: você pode tentar o pagamento novamente na página do seu pedido ou fazer um novo pedido quando quiser.",
+    "cta": "Tentar pagamento novamente →",
+    "help": "Se precisar de ajuda ou tiver dúvidas, basta responder a este e-mail e teremos prazer em ajudar."
+  },
+  "invoiceFinalized": {
+    "kicker": "Fatura",
+    "title": "Fatura {number}",
+    "subject": "Fatura {number} de {store}",
+    "greeting": "Prezado(a) {name},",
+    "body": "Obrigado pela sua compra! Sua fatura foi gerada.",
+    "invoiceNo": "Nº da fatura:",
+    "orderNo": "Nº do pedido:",
+    "total": "Valor total:",
+    "cta": "Ver fatura",
+    "queries": "Em caso de dúvidas, entre em contato conosco."
+  },
+  "purchaseOrder": {
+    "kicker": "Pedido de compra",
+    "title": "Pedido de compra {number}",
+    "subject": "Pedido de compra {number} de {store}",
+    "greeting": "Prezado(a) {name},",
+    "body": "Segue abaixo nosso pedido de compra. Por favor, confirme o recebimento e a previsão de entrega.",
+    "poNumber": "Nº do pedido de compra:",
+    "total": "Valor total:",
+    "cta": "Ver pedido de compra",
+    "product": "Produto",
+    "qty": "Qtd.",
+    "unitCost": "Custo unitário",
+    "questions": "Em caso de dúvidas, entre em contato conosco."
+  },
+  "poReceive": {
+    "kicker": "Pedido de compra",
+    "title": "Confirmação de recebimento de mercadorias",
+    "subject": {
+      "full": "Confirmação de recebimento de mercadorias — Pedido de compra {number} (recebido integralmente)",
+      "partial": "Confirmação de recebimento de mercadorias — Pedido de compra {number} (recebido parcialmente)"
+    },
+    "greeting": "Prezado(a) {name},",
+    "body": "Registramos o recebimento das mercadorias referentes ao seu pedido de compra.",
+    "poNumber": "Nº do pedido de compra:",
+    "grnNumber": "Nº do recebimento:",
+    "status": "Status:",
+    "state": {
+      "full": "Recebido integralmente",
+      "partial": "Recebido parcialmente"
+    },
+    "product": "Produto",
+    "qtyReceived": "Qtd. recebida",
+    "unitCost": "Custo unitário",
+    "thanks": "Agradecemos pelo seu fornecimento."
+  },
+  "quotationFinalized": {
+    "kicker": "Orçamento",
+    "title": "Orçamento {number}",
+    "subject": "Orçamento {number} da {store}",
+    "greeting": "Prezado(a) {name},",
+    "body": "Segue o seu orçamento da {store}.",
+    "quoteNo": "Nº do orçamento:",
+    "total": "Valor total:",
+    "cta": "Ver orçamento",
+    "questions": "Se você tiver alguma dúvida sobre este orçamento, entre em contato conosco."
+  },
+  "platform": {
+    "kicker": "Cadastro de lojista",
+    "footerReply": "Dúvidas? Responda a este e-mail ou escreva para <link>{email}</link>.",
+    "footerWrite": "Dúvidas? Escreva para <link>{email}</link>.",
+    "footerSite": "Dúvidas sobre o seu site? Escreva para <link>{email}</link>.",
+    "greeting": "Olá, {name},",
+    "greetingThere": "Olá,",
+    "reason": "<strong>Motivo:</strong> {reason}",
+    "openConsole": "Abrir o console",
+    "interval": {
+      "monthly": "mensalmente",
+      "yearly": "anualmente"
+    },
+    "status": {
+      "settingUp": "Configurando",
+      "provisioning": "Provisionando"
+    },
+    "row": {
+      "applicant": "Solicitante",
+      "email": "E-mail",
+      "received": "Recebido",
+      "storeName": "Nome da loja",
+      "storeAddress": "Endereço da loja",
+      "status": "Status",
+      "store": "Loja",
+      "plan": "Plano",
+      "storefront": "Vitrine da loja",
+      "adminPanel": "Painel administrativo",
+      "signInEmail": "E-mail de acesso",
+      "invoice": "Fatura",
+      "invoiceFor": "Para",
+      "walletCredit": "Crédito na carteira",
+      "taxableValue": "Valor tributável",
+      "gst": "GST (18%)",
+      "totalPaid": "Total pago",
+      "workspace": "Espaço de trabalho",
+      "requested": "Solicitado",
+      "owner": "Proprietário",
+      "walletBalance": "Saldo da carteira",
+      "serversPerDay": "Servidores por dia"
+    },
+    "outreach": {
+      "defaultSubject": "Uma mensagem para você"
+    }
+  },
+  "owner": {
+    "otp": {
+      "subject": "{code} é o seu código de verificação da {brand}",
+      "kicker": "Código de verificação",
+      "title": "Seu código de verificação",
+      "preheader": "Seu código da {brand} é {code}. Ele expira em 10 minutos. Não o compartilhe.",
+      "intro": "Olá, {name}, seu código de verificação da {brand} é:",
+      "introThere": "Olá, seu código de verificação da {brand} é:",
+      "enterIt": "Insira-o em {host} para continuar.",
+      "expires": "Este código expira em 10 minutos.",
+      "keepPrivate": "Não o compartilhe com ninguém.",
+      "ignore": "Se você não solicitou este código, pode ignorar este e-mail.",
+      "textIntro": "Olá, {name}, seu código de verificação da {brand} é {code}.",
+      "textIntroThere": "Olá, seu código de verificação da {brand} é {code}.",
+      "textExpiry": "Ele expira em 10 minutos. Não compartilhe este código com ninguém."
+    },
+    "kycSubmitted": {
+      "preheader": "Recebemos sua solicitação e iniciamos a análise.",
+      "title": "Sua solicitação está em análise",
+      "subject": "Sua solicitação na {brand} está em análise",
+      "thanks": "Obrigado por se inscrever na {brand}. Recebemos os dados da sua empresa, licenças e certificados, e nossa equipe iniciou a verificação.",
+      "timing": "A verificação geralmente é concluída em <strong>1 a 2 dias úteis</strong>. Após a aprovação, você concluirá o pagamento da assinatura e sua loja será configurada automaticamente.",
+      "next": "Enviaremos um e-mail assim que houver uma atualização. Enquanto isso, nenhuma ação é necessária da sua parte."
+    },
+    "kycApproved": {
+      "title": "Sua solicitação foi aprovada",
+      "verified": "Os dados e as licenças da sua empresa foram verificados e sua solicitação para <strong>{store}</strong> foi aprovada.",
+      "building": {
+        "preheader": "Sua solicitação foi aprovada. Estamos criando sua loja agora.",
+        "subject": "Aprovada: estamos criando sua loja",
+        "noPayment": "Começamos a criar sua loja. Nenhum pagamento é necessário agora; a cobrança começará mais tarde.",
+        "whenLive": "Enviaremos um e-mail assim que ela estiver no ar, geralmente em poucos minutos."
+      },
+      "payment": {
+        "preheader": "Sua solicitação foi aprovada. Conclua o pagamento para lançar sua loja.",
+        "subject": "Aprovada: conclua o pagamento para lançar sua loja",
+        "instructions": "Conclua o pagamento da assinatura para lançar sua loja. Você será direcionado para a página segura de finalizar compra da Razorpay.",
+        "cta": "Concluir pagamento",
+        "afterwards": "Sua loja será configurada automaticamente assim que o pagamento for confirmado e geralmente fica pronta em poucos minutos."
+      }
+    },
+    "kycRejected": {
+      "preheader": "Não foi possível verificar sua solicitação. É necessária uma ação.",
+      "title": "Não foi possível verificar sua solicitação",
+      "subject": "Ação necessária: não foi possível verificar sua solicitação",
+      "unable": "Não foi possível verificar os dados enviados com sua solicitação.",
+      "fix": "Isso geralmente é simples de resolver. Responda a este e-mail com os dados corrigidos e analisaremos sua solicitação novamente.",
+      "noPayment": "Nenhum pagamento foi cobrado."
+    },
+    "paymentConfirmed": {
+      "preheader": "Pagamento confirmado. Sua loja está sendo configurada.",
+      "title": "Pagamento confirmado",
+      "subject": "Pagamento confirmado para {store}",
+      "received": "Recebemos o pagamento da assinatura de <strong>{store}</strong>. Sua loja está sendo configurada agora.",
+      "next": "A configuração prepara seu banco de dados, armazenamento e endereços da loja. Enviaremos um e-mail assim que ela estiver no ar, geralmente em poucos minutos."
+    },
+    "storeLive": {
+      "preheader": "{store} está no ar. Aqui estão os links da sua loja.",
+      "title": "{store} já está no ar",
+      "subject": "{store} está no ar",
+      "ready": "Sua loja foi configurada e está pronta para uso.",
+      "cta": "Abrir seu painel de administração",
+      "signIn": "Entre com <strong>{email}</strong> usando o mesmo código de uso único ou o login com Google que você usou durante o cadastro.",
+      "certificate": "Seu painel de administração é protegido por um certificado de cliente, enviado separadamente. Instale-o em cada dispositivo que você usa para gerenciar a loja."
+    },
+    "platformInvoice": {
+      "preheaderTopup": "Fatura com imposto {number} referente à recarga da sua carteira.",
+      "preheaderSubscription": "Fatura com imposto {number} referente à sua assinatura.",
+      "title": "Fatura com imposto",
+      "subject": "Fatura com imposto {number} — {store}",
+      "thanks": "Obrigado pelo seu pagamento. Sua fatura com imposto da loja <strong>{store}</strong> está em anexo.",
+      "cta": "Ver fatura"
+    },
+    "servicesRequested": {
+      "subject": "Estamos analisando sua solicitação de {services}",
+      "preheader": "Sua solicitação de {services} está em análise.",
+      "title": "Sua solicitação está em análise",
+      "thanks": "Obrigado por escolher a Jeffi. Recebemos sua solicitação de <strong>{services}</strong> para <strong>{workspace}</strong>.",
+      "timing": "As análises normalmente são concluídas em <strong>1–2 dias úteis</strong>. Enquanto isso, você pode explorar o console, configurar modelos e criar chaves de API — os envios começam assim que aprovarmos."
+    },
+    "servicesReviewed": {
+      "approved": {
+        "subject": "Aprovado: seu {services} está pronto",
+        "preheader": "Seu {services} foi aprovado — você já pode começar a enviar.",
+        "title": "Você foi aprovado",
+        "body": "O <strong>{services}</strong> para <strong>{workspace}</strong> foi aprovado. Suas chaves de API e o console já podem enviar e renderizar."
+      },
+      "rejected": {
+        "subject": "Atualização sobre sua solicitação de {services}",
+        "preheader": "Não foi possível aprovar sua solicitação de {services}.",
+        "title": "Não foi possível aprovar sua solicitação",
+        "body": "Não foi possível aprovar o <strong>{services}</strong> para <strong>{workspace}</strong>.",
+        "next": "Responda a este e-mail com as correções necessárias e analisaremos sua solicitação novamente."
+      }
+    },
+    "infraBalance": {
+      "perDay": "{amount} + GST na recarga",
+      "cta": "Recarregar a carteira",
+      "low": {
+        "subject": "{count, plural, one {{store}: resta cerca de {days} dia de servidores} many {{store}: restam cerca de {days} dias de servidores} other {{store}: restam cerca de {days} dias de servidores}}",
+        "lead": "{count, plural, one {Sua carteira cobre cerca de <strong>mais {days} dia</strong> de servidores para {store}. Recarregue para manter a loja funcionando.} many {Sua carteira cobre cerca de <strong>mais {days} dias</strong> de servidores para {store}. Recarregue para manter a loja funcionando.} other {Sua carteira cobre cerca de <strong>mais {days} dias</strong> de servidores para {store}. Recarregue para manter a loja funcionando.}}"
+      },
+      "negative": {
+        "subject": "{store}: o saldo da sua carteira está negativo",
+        "lead": "Sua carteira não cobre mais os servidores de {store}. A loja continuará funcionando até <strong>{date}</strong>; se o saldo da carteira ainda estiver negativo nessa data, a loja será pausada até que você faça uma recarga."
+      },
+      "paused": {
+        "subject": "{store} está pausada",
+        "lead": "{store} foi pausada porque o saldo da carteira permaneceu negativo. Seus dados foram mantidos. Faça uma recarga e a loja voltará a funcionar em poucos minutos."
+      },
+      "resumed": {
+        "subject": "{store} está funcionando novamente",
+        "lead": "Obrigado pela recarga. {store} está funcionando novamente."
+      }
+    },
+    "billing": {
+      "openBilling": "Abrir faturamento",
+      "setUp": "Configure sua assinatura",
+      "paymentPending": {
+        "subject": "Seu pagamento à Jeffi não foi concluído",
+        "title": "Atualize sua forma de pagamento",
+        "line": "Não foi possível cobrar {amount} pela sua assinatura. O Razorpay tentará novamente; enquanto isso, tudo continua funcionando.",
+        "cta": "Atualizar pagamento"
+      },
+      "halted": {
+        "subject": "Sua assinatura da Jeffi está suspensa",
+        "title": "Sua assinatura está suspensa",
+        "stopped": "O Razorpay parou de tentar cobrar o pagamento da sua assinatura.",
+        "suspended": "Sua loja está suspensa até que o pagamento seja feito.",
+        "running": "Por enquanto, tudo continua funcionando.",
+        "warn": "Os sites ficam fora do ar e os complementos param em {date}, a menos que o pagamento seja feito. Pague agora em Faturamento."
+      },
+      "trialEnding": {
+        "subject": "{site}: seu teste gratuito termina em {date}",
+        "title": "Seu teste gratuito termina em breve",
+        "line": "O teste gratuito de <strong>{site}</strong> termina em <strong>{date}</strong>. Configure o pagamento automático para mantê-lo no ar."
+      },
+      "offline": {
+        "subject": "{site} está fora do ar",
+        "title": "Seu site está fora do ar",
+        "trialEnded": "O teste gratuito de <strong>{site}</strong> terminou sem uma assinatura, então nós o pausamos. Sua página e as consultas recebidas foram mantidas.",
+        "unpaid": "Pausamos <strong>{site}</strong> porque a hospedagem não foi paga. Sua página e as consultas recebidas foram mantidas.",
+        "bringBack": "Adicione-o à sua assinatura para reativá-lo."
+      },
+      "migrate": {
+        "announceSubject": "A Jeffi está mudando para uma única assinatura mensal",
+        "remindSubject": "Configure sua assinatura antes de {date}",
+        "title": "Uma única assinatura mensal",
+        "moving": "As cobranças mensais não serão mais debitadas da sua carteira. Elas passam para uma única assinatura Razorpay, com um único pagamento mensal:",
+        "credited": "Qualquer período que você já pagou com a carteira será creditado de volta nela. A carteira continua sendo usada para consumo (mensagens, documentos, IA).",
+        "warn": "Configure até {date} para manter tudo funcionando."
+      },
+      "migrateEnded": {
+        "subject": "Alguns serviços da Jeffi foram interrompidos",
+        "title": "Alguns serviços foram interrompidos",
+        "notMoved": "Estes serviços eram pagos com a carteira e não foram transferidos para uma assinatura a tempo:",
+        "bringBack": "Configure sua assinatura para reativá-los."
+      },
+      "storeClosing": {
+        "subject": "Sua loja será encerrada em {date}",
+        "title": "Sua loja será encerrada",
+        "line": "Você solicitou o encerramento de <strong>{store}</strong>. Ela continua no ar até <strong>{date}</strong>; depois disso, será encerrada e seus dados serão armazenados em backup.",
+        "keep": "Mudou de ideia ou não foi você? Abra Faturamento e escolha \"Manter minha loja\" antes dessa data."
+      }
+    },
+    "compliance": {
+      "number": "Número",
+      "expiredOn": "Expirou em",
+      "validUntil": "Válido até",
+      "rejected": {
+        "subject": "{store}: seu {document} não foi aceito",
+        "titleKyb": "Um documento de verificação não foi aceito",
+        "titleLicence": "Uma licença não foi aceita",
+        "line": "Não foi possível aceitar o <strong>{document}</strong> que você enviou para <strong>{store}</strong>.",
+        "fixKyb": "Envie uma cópia corrigida em Verificação da empresa no seu console. Analisaremos novamente assim que ela chegar.",
+        "fixLicence": "Envie uma cópia corrigida em Licenças &amp; certificados no seu console. Analisaremos novamente assim que ela chegar.",
+        "cta": "Enviar uma nova cópia"
+      },
+      "expiry": {
+        "one": {
+          "expiredSubject": "{store}: seu {document} expirou",
+          "expiresSubject": "{store}: seu {document} expira em {date}",
+          "expiredLead": "Seu <strong>{document}</strong> de <strong>{store}</strong> expirou em <strong>{date}</strong>. Ele aparece como expirado no registro da sua loja até que você envie a versão renovada.",
+          "todayLead": "Seu <strong>{document}</strong> de <strong>{store}</strong> é válido até <strong>{date}</strong>, ou seja, hoje. Renove-o e envie a versão renovada antes disso.",
+          "tomorrowLead": "Seu <strong>{document}</strong> da <strong>{store}</strong> é válido até <strong>{date}</strong>, amanhã. Renove-o e envie o documento renovado antes disso.",
+          "inDaysLead": "{count, plural, one {Seu <strong>{document}</strong> da <strong>{store}</strong> é válido até <strong>{date}</strong>, daqui a {days} dia. Renove-o e envie o documento renovado antes disso.} many {Seu <strong>{document}</strong> da <strong>{store}</strong> é válido até <strong>{date}</strong>, daqui a {days} dias. Renove-o e envie o documento renovado antes disso.} other {Seu <strong>{document}</strong> da <strong>{store}</strong> é válido até <strong>{date}</strong>, daqui a {days} dias. Renove-o e envie o documento renovado antes disso.}}"
+        },
+        "many": {
+          "expiredSubject": "{count, plural, one {{store}: {number} licença precisa ser renovada} many {{store}: {number} licenças precisam ser renovadas} other {{store}: {number} licenças precisam ser renovadas}}",
+          "expiresSubject": "{count, plural, one {{store}: {number} licença vence em breve} many {{store}: {number} licenças vencem em breve} other {{store}: {number} licenças vencem em breve}}",
+          "expiredLead": "Estas licenças da <strong>{store}</strong> venceram ou estão prestes a vencer. Renove cada uma e envie a cópia renovada; uma licença vencida aparece no registro da sua loja até que você faça isso.",
+          "expiresLead": "Estas licenças da <strong>{store}</strong> estão prestes a vencer. Renove cada uma e envie a cópia renovada; uma licença vencida aparece no registro da sua loja até que você faça isso."
+        },
+        "title": {
+          "oneExpired": "Uma licença venceu",
+          "manyExpired": "Licenças precisam ser renovadas",
+          "oneExpiring": "Uma licença vence em breve",
+          "manyExpiring": "Licenças vencem em breve"
+        },
+        "review": "Analisamos cada licença renovada assim que ela chega.",
+        "rowExpired": "expirou em {date}",
+        "rowValid": "válida até {date}",
+        "ctaOne": "Enviar a licença renovada",
+        "ctaMany": "Enviar licenças renovadas"
+      }
+    },
+    "domain": {
+      "openSiteDomain": "Abrir o domínio do seu site",
+      "openDomains": "Abrir seus domínios",
+      "topUpWallet": "Adicionar saldo à carteira",
+      "row": {
+        "site": "Site",
+        "store": "Loja",
+        "adminPanel": "Painel administrativo",
+        "also": "Além disso",
+        "renewsOn": "Renova em"
+      },
+      "active": {
+        "subject": "{domain} está no ar",
+        "servesSite": "Seu domínio foi registrado e agora exibe seu site Showcase.",
+        "servesStore": "Seu domínio foi registrado e agora exibe sua loja.",
+        "renewsPrice": "{date}, {price} da sua carteira",
+        "renewsOff": "{date} (renovação automática desativada)",
+        "renewsPriceOff": "{date}, {price} da sua carteira (renovação automática desativada)",
+        "confirmContact": "O registro de domínios enviará um e-mail para {email} para confirmar o endereço de contato. Clique no link em até 15 dias ou o domínio será suspenso."
+      },
+      "failed": {
+        "subject": "Não foi possível registrar {domain}",
+        "title": "{domain} não foi registrado",
+        "reason": "O registro não aceitou a solicitação: {reason}",
+        "refunded": "{amount} voltou para sua carteira. Você pode tentar outro nome."
+      },
+      "cancelled": {
+        "subject": "{domain} não foi comprado",
+        "unavailable": "{domain} não está mais disponível.",
+        "nothingCharged": "Nada foi cobrado. Você pode escolher outro nome."
+      },
+      "walletShort": {
+        "subject": "Adicione saldo para comprar {domain}",
+        "line": "{domain} custa {price} no primeiro ano e sua carteira tem {balance}. Adicione {missing} e nós o compraremos."
+      },
+      "renewalShort": {
+        "subject": "Adicione saldo para renovar {domain}",
+        "title": "{domain} precisa de saldo para ser renovado",
+        "cost": "{domain} vence em {date}. A renovação por um ano custa {price} e sua carteira tem {balance}.",
+        "retry": "Tentaremos novamente todos os dias até {date}. Depois disso, o domínio não será renovado e deixará de funcionar quando vencer."
+      },
+      "renewalFailed": {
+        "subject": "A renovação de {domain} não foi concluída",
+        "reason": "O registro não aceitou a renovação: {reason}",
+        "refunded": "{amount} voltou para a sua carteira. Tentaremos novamente amanhã; o domínio expira em {date}."
+      },
+      "lapsed": {
+        "subject": "{domain} vai expirar",
+        "title": "{domain} vai expirar em {date}",
+        "site": "Não conseguimos renovar {domain} a tempo, então ele não será renovado. Seu site continua no endereço jeffistores.in.",
+        "store": "Não conseguimos renovar {domain} a tempo, então ele não será renovado. Sua loja continua no endereço jeffistores.in."
+      },
+      "renewed": {
+        "subject": "{domain} renovado",
+        "line": "{domain} está renovado até {date}. {price} foi cobrado da sua carteira."
+      },
+      "renewalOff": {
+        "subject": "{domain} expira em {date}",
+        "title": "{domain} expira em breve",
+        "line": "A renovação automática está desativada para {domain}. Ele expira em {date}. Ative a renovação automática para mantê-lo ({price} por ano, cobrado da sua carteira)."
+      },
+      "expired": {
+        "subject": "{domain} expirou",
+        "site": "{domain} expirou e não direciona mais para o seu site. Seu site continua no endereço jeffistores.in.",
+        "store": "{domain} expirou e não direciona mais para a sua loja. Sua loja continua no endereço jeffistores.in."
+      }
+    },
+    "support": {
+      "subject": "Suporte Jeffi Stores",
+      "kicker": "Suporte",
+      "title": "{author} respondeu",
+      "continue": "Responda a este e-mail para continuar a conversa."
+    },
+    "onboardingReminder": {
+      "subject": "{count, plural, one {Falta {count} etapa para a sua loja} many {Faltam {count} etapas para a sua loja} other {Faltam {count} etapas para a sua loja}}",
+      "subjectLast": "{count, plural, one {Ainda falta {count} etapa na sua loja} many {Ainda faltam {count} etapas na sua loja} other {Ainda faltam {count} etapas na sua loja}}",
+      "preheader": "Seus dados estão salvos. Continue exatamente de onde parou.",
+      "title": "Continue de onde parou",
+      "titleLast": "Sua configuração continua salva",
+      "stoppedAt": "Você parou em: <strong>{step}</strong>.",
+      "left": "{count, plural, one {Falta {count} etapa, incluindo esta.} many {Faltam {count} etapas, incluindo esta.} other {Faltam {count} etapas, incluindo esta.}}",
+      "saved": "Tudo o que você inseriu está salvo, então você pode continuar quando quiser.",
+      "good": "Bom saber: o site Showcase é gratuito no primeiro mês, e o plano Basic não tem taxa de plataforma.",
+      "last": "Este é o último lembrete que enviaremos. Se precisar de ajuda, responda a este e-mail e nós ajudaremos.",
+      "cta": "Continuar configuração",
+      "unsubscribe": "Cancelar inscrição nos lembretes de configuração",
+      "step": {
+        "plan": "Plano",
+        "store": "Dados da loja",
+        "site": "Seu site",
+        "business": "Dados da empresa",
+        "gst": "Dados do GST",
+        "warehouse": "Endereço de retirada",
+        "bank": "Conta para recebimentos",
+        "branding": "Identidade visual e consentimento",
+        "review": "Revisão final"
+      }
+    }
+  },
+  "controllerStaff": {
+    "merchantApplication": {
+      "preheader": "Uma nova solicitação de lojista precisa de análise.",
+      "title": "Nova solicitação de lojista",
+      "review": "Analise-a na seção Ecom Store do painel de administração.",
+      "subject": "Nova solicitação de lojista: {email}"
+    },
+    "serviceRequest": {
+      "subject": "Solicitação de serviço: {services} — {workspace}",
+      "preheader": "Uma solicitação de Mensagens/Documentos precisa de revisão.",
+      "title": "Nova solicitação de serviço",
+      "review": "Aprove ou rejeite em Admin → Ecom → Clientes → o workspace → KYC."
+    },
+    "licenceReview": {
+      "subject": "Licença para revisar: {document} da loja {store}",
+      "store": "Loja: {store} ({slug})",
+      "document": "Documento: {document}",
+      "documentReplaces": "Documento: {document} (substitui o que está registrado)",
+      "category": "Categoria: {category}",
+      "number": "Número: {number}",
+      "validUntil": "Válido até: {date}"
+    },
+    "common": {
+      "platformAccess": "{brand}: acesso à plataforma",
+      "automated": "Esta é uma mensagem automática.",
+      "automatedSecurity": "Esta é uma mensagem de segurança automática. Não responda."
+    },
+    "role": {
+      "administrator": "Administrador",
+      "manager": "Gerente",
+      "developer": "Desenvolvedor",
+      "finance": "Financeiro",
+      "support": "Suporte",
+      "viewer": "Visualizador"
+    },
+    "signInCode": {
+      "kicker": "Acesso ao controlador",
+      "title": "Seu código para entrar no controlador",
+      "preheader": "{code} é o seu código para entrar no controlador. Ele expira em 10 minutos.",
+      "hello": "Olá, {name}, seu código é:",
+      "helloThere": "Olá, seu código é:",
+      "warning": "Este código dá acesso ao controlador da plataforma. Ele expira em 10 minutos.",
+      "ignore": "Se você não tentou entrar, ignore este e-mail.",
+      "subject": "{code} é o seu código para entrar no controlador",
+      "textIntro": "Seu código para entrar no controlador:",
+      "textExpiry": "Ele expira em 10 minutos. Não o compartilhe."
+    },
+    "invite": {
+      "kicker": "Convite",
+      "title": "Você foi convidado para o controlador da Jeffi",
+      "preheader": "Configure seu acesso ao controlador como {role}.",
+      "invitedBy": "{inviter} convidou você para o controlador da plataforma Jeffi como <strong>{role}</strong>.",
+      "invited": "Você foi convidado para o controlador da plataforma Jeffi como <strong>{role}</strong>.",
+      "steps": "A configuração leva alguns minutos: confirme seu e-mail com um código, adicione seu nome, crie uma chave de acesso neste dispositivo,\n      adicione um aplicativo autenticador (opcional), salve seus códigos de recuperação e aceite os termos.",
+      "cta": "Configurar acesso ao controlador",
+      "until": "Este convite é válido até {until}. Se o botão não funcionar, abra {url}",
+      "notExpected": "Se você não esperava por isto, ignore este e-mail.",
+      "subject": "Seu convite para o controlador da Jeffi",
+      "textInvited": "Você foi convidado para o controlador da plataforma Jeffi como {role}.",
+      "textSetUp": "Configure seu acesso: {url}",
+      "textUntil": "Este convite é válido até {until}."
+    },
+    "githubLogin": {
+      "kicker": "Acesso da equipe",
+      "title": "Seu nome de usuário do GitHub foi alterado",
+      "subject": "Seu nome de usuário do GitHub no controlador Jeffi foi alterado",
+      "set": {
+        "did": "{by} definiu seu nome de usuário do GitHub como {login}.",
+        "hello": "Olá, {name}. {by} definiu seu nome de usuário do GitHub como {login}.",
+        "helloThere": "Olá, {by} definiu seu nome de usuário do GitHub como {login}.",
+        "next": "O acesso aos repositórios será concedido a essa conta do GitHub. Se o GitHub enviar um convite para você, aceite-o."
+      },
+      "removed": {
+        "did": "{by} removeu seu nome de usuário do GitHub.",
+        "hello": "Olá, {name}. {by} removeu seu nome de usuário do GitHub.",
+        "helloThere": "Olá, {by} removeu seu nome de usuário do GitHub.",
+        "next": "O acesso aos repositórios no GitHub fica revogado até que um nome de usuário seja definido novamente."
+      },
+      "notYours": "Esta não é a sua conta? Corrija em <link>Configurações</link> ou responda à pessoa que fez a alteração.",
+      "textSettings": "Configurações: {url}"
+    },
+    "devDevice": {
+      "kicker": "Acesso da equipe",
+      "title": "Um terminal foi conectado",
+      "preheader": "As credenciais de desenvolvimento agora estão disponíveis em {where}.",
+      "hello": "Olá, {name}. Você aprovou um terminal em {where} para obter credenciais de desenvolvimento.",
+      "helloThere": "Olá, você aprovou um terminal em {where} para obter credenciais de desenvolvimento.",
+      "notYou": "Não foi você? Desconecte-o em <link>Credenciais de desenvolvimento</link> e avise um administrador.",
+      "subject": "Um terminal foi conectado ao controlador Jeffi",
+      "textApproved": "Você aprovou um terminal em {where} para obter credenciais de desenvolvimento.",
+      "textSignOut": "Não foi você? Desconecte-o: {url}"
+    },
+    "aws": {
+      "subject": "Seu acesso ao console da AWS para o Jeffi",
+      "kicker": "Acesso à nuvem",
+      "title": "Seu acesso ao console da AWS",
+      "preheader": "Seu usuário do console da AWS está pronto. Altere a senha no primeiro acesso.",
+      "hello": "Olá, {name}. Um usuário do console da AWS foi criado para você.",
+      "helloThere": "Olá, um usuário do console da AWS foi criado para você.",
+      "signInUrl": "URL de acesso: <link>{url}</link>",
+      "userName": "Nome de usuário: <strong>{userName}</strong>",
+      "password": "Senha temporária: <code>{password}</code>",
+      "changeAtFirst": "Você deverá escolher uma nova senha no primeiro acesso.",
+      "mfa": "Configure a MFA no seu usuário logo em seguida. Nunca compartilhe esses dados.",
+      "footer": "Controlador Jeffi: acesso à nuvem",
+      "textReady": "Seu usuário do console da AWS para o Jeffi está pronto.",
+      "textSignInUrl": "URL de acesso: {url}",
+      "textUserName": "Nome de usuário: {userName}",
+      "textPassword": "Senha temporária: {password}"
+    },
+    "alerts": {
+      "provisioning": {
+        "kicker": "Alerta de provisionamento",
+        "footer": "Alerta automático de provisionamento."
+      },
+      "aiHealth": {
+        "kicker": "Alerta da plataforma de IA",
+        "footer": "Verificação automática da integridade da IA (a cada 5 min)."
+      },
+      "walletHolds": {
+        "kicker": "Alerta da carteira",
+        "footer": "Varredura automática de retenções da carteira de IA (a cada 15 min)."
+      },
+      "dbAccess": {
+        "kicker": "Alerta de acesso ao banco de dados",
+        "footer": "Verificação automática de quem está conectado ao banco de dados da plataforma (a cada 5 min)."
+      },
+      "licenceReview": {
+        "kicker": "Análise de licença",
+        "footer": "Enviado quando o proprietário de uma loja envia uma licença pelo console."
+      }
+    }
+  },
+  "showcase": {
+    "resumed": {
+      "subject": "{host} está on-line novamente",
+      "title": "Seu site está on-line novamente",
+      "line": "Obrigado, o pagamento foi aprovado e <strong>{host}</strong> está no ar novamente.",
+      "paidUntil": "Pago até",
+      "cta": "Abrir as configurações do seu site"
+    }
+  },
+  "campaign": {
+    "greeting": "Olá, {name},",
+    "greetingNoName": "Olá,",
+    "reviewSubject": "O que você achou do seu pedido? Compartilhe sua opinião ⭐",
+    "reviewTitle": "Como nos saímos?",
+    "couponThanks": "Como agradecimento, use este código no seu próximo pedido:",
+    "couponOff": "{discount} de desconto na sua próxima compra",
+    "reviewTap": "Esperamos que você esteja adorando sua compra recente! Toque em um produto abaixo para avaliá-lo.",
+    "reviewHere": "Esperamos que você esteja adorando sua compra recente! Deixe uma avaliação rápida aqui mesmo.",
+    "commentPlaceholder": "Conte o que você achou…",
+    "submitReview": "Enviar avaliação",
+    "reviewThanks": "Obrigado pela sua avaliação!",
+    "reviewError": "Algo deu errado. <link>Abrir no navegador</link>",
+    "formSubjectCode": "Compartilhe sua experiência e ganhe {code}!",
+    "formSubjectReward": "Compartilhe sua experiência e ganhe uma recompensa!",
+    "formTitle": "Deixe sua avaliação no Google",
+    "formBody": "Queremos saber o que você achou! Deixe uma avaliação no Google e enviaremos um desconto especial como agradecimento.",
+    "formCta": "Avaliar e resgatar recompensa",
+    "formPaste": "Ou cole este link: {link}",
+    "promoSubject": "Oferta especial só para você",
+    "shopNow": "Compre agora",
+    "eventSubject": "Você está convidado: {event}",
+    "learnMore": "Saiba mais",
+    "announcementSubject": "Novidades de {store}",
+    "visitStore": "Visite nossa loja",
+    "customSubject": "Mensagem de {store}",
+    "couponLine": "Use o cupom <strong>{code}</strong> e ganhe {discount} de desconto no seu próximo pedido."
+  },
+  "marketing": {
+    "receiving": "Você está recebendo este e-mail porque se cadastrou em {store}.",
+    "unsubscribe": "<link>Cancelar inscrição</link> dos e-mails de marketing.",
+    "qty": "Qtd.: {qty}",
+    "testNote": "— Este é um envio de teste. Pixel de rastreamento e rodapé de cancelamento de inscrição omitidos.",
+    "fallbackSubject": "Mensagem",
+    "priorPrice": "Menor preço dos últimos 30 dias: {price}"
+  },
+  "briefing": {
+    "subject": "Resumo operacional: {date}, {orders} pedidos, {revenue}",
+    "kicker": "Resumo operacional diário",
+    "yesterday": "Ontem",
+    "revenue": "Receita",
+    "orders": "Pedidos",
+    "paid": "{count} pagos",
+    "cancelled": "{count} cancelados",
+    "pending": "{count} pendentes",
+    "aov": "Ticket médio:",
+    "daysShort": "{days} d",
+    "andMore": "e mais {count}. <link>Abrir guias de remessa</link>",
+    "toShip": "A enviar ({count})",
+    "toShipLate": "A enviar ({count}, {late} atrasados)",
+    "order": "Pedido",
+    "customer": "Cliente",
+    "waiting": "Aguardando",
+    "total": "Total",
+    "stuckTitle": "Envios parados ({count})",
+    "stuck": "Parado",
+    "pendingPayments": "Pagamentos pendentes ({count})",
+    "age": "Tempo",
+    "topProducts": "Produtos mais vendidos ontem",
+    "product": "Produto",
+    "qty": "Qtd.",
+    "lowStock": "Estoque baixo ({count})",
+    "sku": "SKU",
+    "stock": "Estoque",
+    "abandoned": "Checkouts abandonados (24h): <value>{count}</value>",
+    "campaigns": "Campanhas (últimas 24h)",
+    "campaign": "Campanha",
+    "sent": "Enviada",
+    "openRate": "Abertura%",
+    "clickRate": "Cliques%",
+    "converted": "Conv.",
+    "openChats": "{count, plural, one {{count} chat aberto} many {{count} chats abertos} other {{count} chats abertos}}",
+    "waitingReplies": "{count, plural, one {{count} resposta de cliente aguardando um administrador.} many {{count} respostas de clientes aguardando um administrador.} other {{count} respostas de clientes aguardando um administrador.}}",
+    "support": "Suporte",
+    "openSupport": "Abrir Suporte",
+    "openAdmin": "Abrir painel →",
+    "attachNoOrders": "Não há pedidos aguardando envio, então nada foi anexado.",
+    "attachSlow": "A geração dos documentos demorou demais. Baixe-os em Guias de remessa: {url}",
+    "attachTooBig": "Os documentos de {count} pedidos ultrapassam {mb} MB. Baixe-os em Guias de remessa: {url}",
+    "attached": "{count, plural, one {Anexo: documentos de {count} pedido aguardando envio.} many {Anexo: documentos de {count} pedidos aguardando envio.} other {Anexo: documentos de {count} pedidos aguardando envio.}}",
+    "attachedSkipped": "{count, plural, one {Anexo: documentos de {count} pedido aguardando envio ({skipped} ainda não prontos, como etiquetas antes de o envio ser agendado).} many {Anexo: documentos de {count} pedidos aguardando envio ({skipped} ainda não prontos, como etiquetas antes de o envio ser agendado).} other {Anexo: documentos de {count} pedidos aguardando envio ({skipped} ainda não prontos, como etiquetas antes de o envio ser agendado).}}",
+    "attachNone": "Nenhum dos pedidos em espera tem esses documentos ainda.",
+    "attachFailed": "Não foi possível gerar os documentos. Baixe-os em Guias de remessa: {url}"
+  },
+  "notes": {
+    "kicker": "Notas do cliente",
+    "openHint": "Abra o cliente no painel administrativo para responder, compartilhar a nota com o cliente ou transformá-la em uma tarefa.",
+    "automated": "Esta é uma notificação automática do painel administrativo.",
+    "customer": "Cliente:",
+    "order": "Pedido:",
+    "addedBy": "Adicionado por:",
+    "source": "Origem:",
+    "sourceStaffForm": "Formulário da equipe",
+    "sourceAdminPanel": "Painel administrativo",
+    "added": "Adicionado:",
+    "visibility": "Visibilidade:",
+    "shared": "Compartilhado com o cliente",
+    "note": "Observação:",
+    "voiceMemo": "Mensagem de voz",
+    "voiceMemoTimed": "Mensagem de voz ({seconds}s)",
+    "newSubject": "Nova observação de cliente - {brand}",
+    "newSubjectTitled": "Nova observação de cliente - {title} - {brand}",
+    "newTitle": "Nova observação de cliente",
+    "newIntro": "{name} adicionou uma observação pelo formulário da equipe",
+    "openCustomer": "Abrir cliente",
+    "digestSubject": "{count, plural, one {{count} observação de cliente adicionada hoje - {brand}} many {{count} observações de clientes adicionadas hoje - {brand}} other {{count} observações de clientes adicionadas hoje - {brand}}}",
+    "digestTitle": "Resumo de observações de clientes",
+    "digestIntro": "{count, plural, one {{count} observação de cliente adicionada nas últimas {hours} horas} many {{count} observações de clientes adicionadas nas últimas {hours} horas} other {{count} observações de clientes adicionadas nas últimas {hours} horas}}",
+    "openCustomers": "Abrir clientes"
+  },
+  "business": {
+    "reason": "Motivo: {note}",
+    "openVault": "Abra seu cofre: {url}",
+    "viewInvoice": "Ver fatura: {url}",
+    "status": {
+      "processing": "Em processamento",
+      "shipped": "Enviado",
+      "delivered": "Entregue",
+      "granted": "Acesso concedido",
+      "cancelled": "Cancelado"
+    }
+  },
+  "addressChange": {
+    "there": "cliente",
+    "landmark": "Ponto de referência: {value}",
+    "phone": "Telefone: {value}",
+    "reason": "Motivo: {note}."
+  },
+  "supportRelay": {
+    "kicker": "Suporte",
+    "kickerTicket": "Suporte · {ticket}",
+    "title": "{name} respondeu",
+    "newMessage": "Você tem uma nova mensagem do suporte.",
+    "attachments": "{count} anexo(s): <link>abra o chat</link> para visualizar.",
+    "replyToContinue": "Responda a este e-mail para continuar a conversa.",
+    "subject": "Suporte {brand}",
+    "subjectTicket": "Suporte {brand} · {ticket}"
+  },
+  "rfq": {
+    "kicker": "Solicitação de orçamento {number}",
+    "offerTitle": "Temos uma oferta para você",
+    "replyTitle": "Uma resposta à sua solicitação de orçamento",
+    "greeting": "Olá, {name},",
+    "greetingNoName": "Olá,",
+    "item": "Item",
+    "qty": "Qtd.",
+    "priceEach": "Preço unitário",
+    "view": "Ver na sua conta",
+    "acceptHint": "Você pode aceitar por lá ou simplesmente responder a este e-mail com \"aceito\" ou com sua contraproposta.",
+    "replyHint": "Você pode responder a este e-mail.",
+    "offerSubject": "Nossa oferta para sua solicitação de orçamento {number}",
+    "replySubject": "Re: sua solicitação de orçamento {number}"
+  },
+  "askUnavailable": {
+    "kicker": "Pedido {number}",
+    "title": "Um item está temporariamente indisponível",
+    "greeting": "Olá, {name},",
+    "greetingNoName": "Olá,",
+    "outOfStock": "Lamentamos: <strong>{item}</strong> × {quantity} do seu pedido <strong>{number}</strong> está temporariamente esgotado.",
+    "question": "O que você gostaria que fizéssemos? Basta responder a este e-mail, por exemplo:",
+    "optionRefund": "<strong>\"Reembolsar\"</strong>: removemos o item, fazemos o reembolso e enviamos o restante do seu pedido",
+    "optionAlternative": "<strong>\"Enviar uma alternativa\"</strong>: diga-nos o que seria adequado para você",
+    "optionWait": "<strong>\"Vou aguardar\"</strong>: enviamos assim que estiver disponível novamente",
+    "view": "Ver seu pedido",
+    "subject": "Um item do seu pedido {number} está indisponível"
+  },
+  "stockAlert": {
+    "subject": "{product} está em estoque novamente",
+    "body": "Boa notícia: <strong>{product}</strong> está em estoque novamente.",
+    "bodyAt": "Boa notícia: <strong>{product}</strong> está em estoque novamente na {brand}.",
+    "view": "Ver agora"
+  },
+  "assistant": {
+    "kicker": "Mensagem de {brand}"
+  },
+  "channelAlerts": {
+    "subjectOne": "Alerta de {label}: {title}",
+    "subjectMany": "{count, plural, one {{count} novo alerta de {label}} many {{count} novos alertas de {label}} other {{count} novos alertas de {label}}}",
+    "severity": {
+      "info": "informação",
+      "warning": "aviso",
+      "critical": "crítico"
+    },
+    "kicker": "Alertas de {label}",
+    "open": "Abrir {label}",
+    "why": "Você recebe estes e-mails porque tem acesso a {label} no painel administrativo da loja. Desative os e-mails de alerta na aba Alertas."
+  },
+  "ads": {
+    "alerts": {
+      "subjectOne": "Alerta do Google Ads: {title}",
+      "subjectMany": "{count, plural, one {{count} novo alerta do Google Ads} many {{count} novos alertas do Google Ads} other {{count} novos alertas do Google Ads}}",
+      "severity": {
+        "info": "informação",
+        "warning": "aviso",
+        "critical": "crítico"
+      },
+      "kicker": "Alertas do Google Ads",
+      "open": "Abrir Google Ads",
+      "why": "Você recebe estes e-mails porque tem acesso ao Google Ads no painel administrativo da loja. Desative os e-mails de alerta em Google Ads > Visão geral > Alertas."
+    },
+    "digest": {
+      "subject": "Semana do Google Ads de {from} a {to}: {cost} gastos",
+      "subjectRoas": "Semana do Google Ads de {from} a {to}: {cost} gastos, ROAS real {roas}",
+      "none": "Nenhum nesta semana.",
+      "spend": "Gasto",
+      "clicks": "Cliques",
+      "revenue": "Receita dos nossos pedidos",
+      "trueRoas": "ROAS real",
+      "campaign": "Campanha",
+      "conv": "Conv.",
+      "compared": "De {from} a {to}, em comparação com {previousFrom} a {previousTo}.",
+      "conversions": "Conversões (Google)",
+      "orders": "Pedidos do Google Ads",
+      "profit": "Lucro após anúncios",
+      "noTracking": "rastreamento de cliques não disponível nesta loja",
+      "best": "Melhores campanhas",
+      "worst": "Piores campanhas",
+      "wasted": "Termos de busca que geraram custo sem conversão",
+      "searchTerm": "Termo de busca",
+      "negatives": "Candidatos a palavras-chave negativas (aba Palavras-chave e termos de busca).",
+      "openAlerts": "Alertas abertos",
+      "noAlerts": "Nenhum alerta aberto.",
+      "open": "Abrir Google Ads",
+      "method": "O ROAS e o POAS reais usam seus próprios pedidos pagos originados de um clique no Google Ads, descontando reembolsos e preços de custo. Desative este e-mail em Google Ads > Visão geral > Alertas.",
+      "kicker": "Resumo semanal do Google Ads",
+      "title": "Sua semana no Google Ads"
+    }
+  },
+  "staff": {
+    "accessRequest": {
+      "subject": "Solicitação de acesso: {name} precisa do escopo \"{scope}\"",
+      "kicker": "Solicitação de acesso de administrador",
+      "title": "Solicitação de acesso ao escopo",
+      "requestedBy": "Solicitado por",
+      "requiresScope": "Escopo necessário",
+      "attemptedPage": "Página acessada",
+      "howToGrant": "Para conceder acesso, acesse <strong>Membros da equipe</strong> no painel de administração e edite as permissões deste administrador.",
+      "automated": "Esta é uma notificação automática do painel de administração da Jeffi Stores."
+    }
+  },
+  "forms": {
+    "kicker": "Seu cupom de recompensa",
+    "title": "Obrigado pela sua avaliação no Google!",
+    "greeting": "Olá,",
+    "intro": "Aqui está seu cupom de recompensa. Use-o no seu próximo pedido na {brand}:",
+    "discountLine": "{discount} de desconto no seu próximo pedido",
+    "validUntil": "Válido até {date}",
+    "shop": "Compre agora na {brand}",
+    "subject": "Seu cupom de recompensa da {brand} — {code}"
+  },
+  "deliveryDate": {
+    "subject": "A data de entrega foi atualizada — Pedido {number}",
+    "kicker": "Pedido {number}",
+    "title": "A data de entrega foi atualizada",
+    "greeting": "Olá, {name},",
+    "greetingNoName": "Olá,",
+    "updated": "Atualizamos a data prevista de entrega do seu pedido <strong>{number}</strong>.",
+    "newDate": "Nova data prevista de entrega",
+    "patience": "Nossa equipe está trabalhando para entregar seu pedido o mais rápido possível. Agradecemos sua paciência.",
+    "view": "Ver seu pedido",
+    "thanks": "Obrigado por comprar conosco,",
+    "team": "Equipe {brand}"
+  },
+  "poweredBy": "Feito com Jeffi Commerce · Crie sua loja",
+  "tasks": {
+    "kicker": "Tarefas",
+    "automated": "Esta é uma mensagem automática do rastreador de tarefas da sua loja.",
+    "prefsHint": "Você pode escolher quais e-mails de tarefas deseja receber em Tarefas → Configurações.",
+    "openIssue": "Abrir o item",
+    "openTasks": "Abrir Tarefas",
+    "assignedSubject": "{key} foi atribuído a você: {title}",
+    "assignedTitle": "Atribuído a você",
+    "assignedIntro": "{actor} atribuiu este item a você.",
+    "mentionedSubject": "{actor} mencionou você em {key}",
+    "mentionedTitle": "Você foi mencionado",
+    "mentionedIntro": "{actor} mencionou você em um comentário neste item.",
+    "commentSubject": "Novo comentário em {key}: {title}",
+    "commentTitle": "Novo comentário",
+    "commentIntro": "{actor} comentou em uma issue que você acompanha.",
+    "statusSubject": "{key} movida para {status}",
+    "statusTitle": "Status alterado",
+    "statusIntro": "{actor} moveu esta issue para {status}.",
+    "dueTodaySubject": "Vence hoje: {key} {title}",
+    "dueTomorrowSubject": "Vence amanhã: {key} {title}",
+    "dueTitle": "Vence em breve",
+    "dueTodayIntro": "Esta issue atribuída a você vence hoje.",
+    "dueTomorrowIntro": "Esta issue atribuída a você vence amanhã.",
+    "reminderSubject": "Lembrete: {key} {title}",
+    "reminderTitle": "Seu lembrete",
+    "reminderIntro": "Você pediu para ser lembrado sobre esta issue.",
+    "due": "vence em {date}",
+    "digestSubject": "Suas tarefas: {open} abertas, {overdue} atrasadas",
+    "digestTitle": "Seu resumo diário de tarefas",
+    "digestIntro": "Você tem {open} issues abertas, {overdue} delas atrasadas.",
+    "digestOverdue": "Atrasadas",
+    "digestDueToday": "Vencem hoje",
+    "digestAssigned": "Atribuído a você",
+    "digestMentions": "Menções",
+    "digestMore": "e mais {count}",
+    "mentionLine": "{actor} mencionou você em {title}"
+  },
+  "manualPay": {
+    "proofReceived": "Recebemos os dados do seu pagamento via {method} e vamos conferi-los em nossa conta. Entraremos em contato assim que ele for confirmado.",
+    "proofRejected": "Não foi possível confirmar seu pagamento via {method} com os dados enviados. Verifique o motivo abaixo e envie-os novamente pela página do seu pedido.",
+    "next": "Pague o total via {method} e envie os dados do pagamento pela página do seu pedido. Faremos o envio assim que o pagamento for verificado.",
+    "mode": "{method} (manual)",
+    "staff": {
+      "subject": "Pagamento a confirmar: pedido {number}",
+      "title": "Um cliente registrou um pagamento",
+      "intro": "O cliente informa que pagou o pedido {number} via {method}. Verifique se o valor foi recebido e, em seguida, aprove ou rejeite o pagamento na página do pedido.",
+      "method": "Forma de pagamento",
+      "total": "Total do pedido",
+      "sent": "Valor informado pelo cliente",
+      "reference": "ID da transação",
+      "paidOn": "Data do pagamento",
+      "open": "Abrir o pedido"
+    }
+  }
+}

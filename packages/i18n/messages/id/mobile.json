@@ -1,1 +1,2982 @@
-{}
+{
+  "language": {
+    "subtitle": "Digunakan di seluruh aplikasi dan untuk pesan yang kami kirimkan kepada Anda."
+  },
+  "time": {
+    "justNow": "Baru saja",
+    "minutes": "{count} mnt",
+    "hours": "{count} j",
+    "yesterday": "Kemarin",
+    "days": "{count} h"
+  },
+  "push": {
+    "channels": {
+      "orders": {
+        "name": "Info pesanan",
+        "description": "Dikonfirmasi, dikirim, dalam pengantaran, terkirim"
+      },
+      "account": {
+        "name": "Akun",
+        "description": "Pembayaran, pengembalian dana, dan pemberitahuan akun"
+      },
+      "offers": {
+        "name": "Penawaran",
+        "description": "Promo dan kupon"
+      },
+      "price_alerts": {
+        "name": "Pemberitahuan harga",
+        "description": "Penurunan harga dan produk tersedia kembali"
+      }
+    }
+  },
+  "home": {
+    "fromPrice": "Mulai {price}",
+    "mrpPrice": "MRP {price}",
+    "percentOff": "Diskon {percent}%",
+    "readMore": "Baca selengkapnya",
+    "seeAll": "Lihat semua",
+    "seeAllIn": "Lihat semua {name}",
+    "viewAllIn": "Lihat semua {name}",
+    "products": "Produk",
+    "browseProducts": "Jelajahi Produk",
+    "learnMore": "Pelajari Lebih Lanjut",
+    "shopTitle": "Belanja {title}",
+    "about": {
+      "eyebrow": "Tentang Kami",
+      "title": "Mitra Perkakas Tepercaya Anda",
+      "body": "Kami memadukan ragam produk yang luas dengan layanan ahli agar operasional Anda tetap lancar dan efisien.",
+      "teamImage": "Tim {store}"
+    },
+    "benefits": {
+      "gst": {
+        "title": "Hemat hingga 18% dengan GST",
+        "sub": "Klaim kredit pajak masukan untuk setiap pembelian dengan faktur GSTIN yang valid"
+      },
+      "bulk": {
+        "title": "Diskon pesanan dalam jumlah besar",
+        "sub": "Harga khusus untuk bisnis yang memesan dalam jumlah besar — hubungi kami untuk penawaran harga"
+      },
+      "manager": {
+        "title": "Manajer akun khusus",
+        "sub": "Bisnis terdaftar mendapatkan dukungan prioritas dan manajer akun pribadi"
+      }
+    },
+    "blog": {
+      "eyebrow": "Panduan",
+      "title": "Tips dan cara"
+    },
+    "brands": {
+      "items": "{count, plural, other {{count} barang}}",
+      "itemLabel": "{name}, {count, plural, other {{count} barang}}"
+    },
+    "businessCta": {
+      "eyebrow": "Untuk Bisnis",
+      "title": "Membeli untuk bisnis?",
+      "subtitle": "Diskon pembelian grosir, faktur dengan GSTIN, dan manajer akun khusus. Dipercaya oleh lebih dari 500 bisnis di seluruh India.",
+      "cta": "Daftar Sekarang",
+      "tieredPricing": "Harga grosir bertingkat",
+      "gstInvoices": "Faktur sesuai ketentuan GST",
+      "rfqTurnaround": "Tanggapan RFQ dalam 24 jam",
+      "subtitleAbroad": "Harga bisnis, faktur pajak, dan penawaran harga untuk pesanan grosir.",
+      "taxInvoices": "Faktur pajak"
+    },
+    "composed": {
+      "days": "Hari",
+      "hours": "Jam",
+      "mins": "Menit",
+      "secs": "Detik",
+      "reviewBy": "{author} tentang {product}"
+    },
+    "deal": {
+      "eyebrow": "Waktu Terbatas",
+      "title": "Penawaran Hari Ini",
+      "countdownEyebrow": "Waktu terbatas",
+      "countdownTitle": "Penawaran segera berakhir",
+      "countdownCta": "Ambil penawarannya",
+      "endsIn": "Penawaran berakhir dalam",
+      "endsInDays": "Penawaran berakhir dalam {days, plural, other {{days} hari}} {hours, plural, other {{hours} jam}} {minutes, plural, other {{minutes} menit}}",
+      "endsInHours": "Penawaran berakhir dalam {hours, plural, other {{hours} jam}} {minutes, plural, other {{minutes} menit}}",
+      "days": "Hari",
+      "hrs": "Jam",
+      "min": "Min",
+      "sec": "Dtk"
+    },
+    "featured": {
+      "eyebrow": "Dipilih untuk Anda",
+      "title": "Unggulan untuk Anda"
+    },
+    "hero": {
+      "shopNow": "Belanja Sekarang",
+      "slideOf": "Slide {index} dari {count}",
+      "nextSlide": "Slide berikutnya",
+      "previousSlide": "Slide sebelumnya",
+      "badges": {
+        "newArrivals": "Produk Terbaru",
+        "topPicks": "Pilihan Teratas",
+        "bestSellers": "Terlaris",
+        "trustedQuality": "Kualitas Terpercaya",
+        "inStock": "Tersedia",
+        "precisionParts": "Komponen Presisi",
+        "heavyDuty": "Tugas Berat",
+        "staySafe": "Tetap Aman"
+      },
+      "subtitles": {
+        "fasteners": "Baut, mur, sekrup, dan lainnya — direkayasa secara presisi untuk penggunaan industri",
+        "powerTransmission": "V-belt, timing belt, bantalan, dan komponen transmisi",
+        "toolsEquipment": "Mata bor, alat potong, dan aksesori untuk setiap pekerjaan",
+        "weldingSupplies": "Kawat las, elektroda, dan aksesori untuk setiap aplikasi",
+        "electricalCables": "Kabel industri, kawat, dan aksesori kelistrikan",
+        "industrialComponents": "Roda gigi, flensa, bantalan, dan komponen hasil permesinan",
+        "materialHandling": "Rantai, kait, katrol, dan peralatan pengangkat",
+        "abrasives": "Batu gerinda, cakram potong, dan produk abrasif",
+        "lubricantsChemicals": "Pelumas industri, gemuk, dan bahan kimia khusus",
+        "safetyEquipment": "APD, helm, sarung tangan, dan perlengkapan keselamatan kerja"
+      }
+    },
+    "offers": {
+      "goTo": "Buka penawaran {index}"
+    },
+    "spotlight": {
+      "eyebrow": "Sorotan",
+      "cta": "Belanja sekarang",
+      "chooseOptions": "Pilih opsi untuk {name}",
+      "quickAdd": "Tambah cepat {name} ke keranjang"
+    },
+    "slides": {
+      "chooseOptions": "Pilih opsi",
+      "quickAdd": "Tambah cepat ke keranjang"
+    },
+    "recent": {
+      "title": "Terakhir dilihat",
+      "viewDetails": "Lihat Detail Lengkap",
+      "longPressHint": "Tekan lama untuk melihat sekilas",
+      "inclTaxes": "Termasuk semua pajak"
+    },
+    "social": {
+      "eyebrow": "Ikuti kami",
+      "title": "Temukan kami di media sosial",
+      "follow": "Ikuti kami",
+      "openPost": "Buka postingan"
+    },
+    "testimonials": {
+      "eyebrow": "Ulasan pelanggan",
+      "title": "Kata pelanggan kami",
+      "rating": "Penilaian {rating} dari 5",
+      "verified": "Pembelian terverifikasi"
+    },
+    "trust": {
+      "freeDelivery": "Gratis pengantaran di atas {amount}",
+      "gstInvoice": "Faktur GST untuk setiap pesanan",
+      "inStock": "10,000+ produk tersedia",
+      "cod": "Tersedia bayar di tempat"
+    },
+    "valueStats": {
+      "eyebrow": "Dalam angka",
+      "title": "Dipercaya oleh pelanggan kami"
+    },
+    "whyUs": {
+      "eyebrow": "Mengapa kami",
+      "title": "Dirancang untuk Industri",
+      "delivery": {
+        "title": "Pengantaran Cepat",
+        "desc": "Pengiriman cepat dan pengantaran andal sampai ke depan pintu Anda di seluruh India.",
+        "descAbroad": "Pengiriman segera dan pengantaran yang andal sampai ke depan pintu Anda."
+      },
+      "range": {
+        "title": "Pilihan Lengkap",
+        "desc": "Pengencang, perkakas listrik, kelistrikan, pengelasan, dan ratusan kategori industri lainnya."
+      },
+      "support": {
+        "title": "Dukungan 24/7",
+        "desc": "Tim ahli kami selalu siap membantu Anda menemukan produk yang tepat dengan cepat."
+      }
+    },
+    "wasPrice": "Sebelumnya {price}"
+  },
+  "nav": {
+    "homeLink": "{name}, beranda",
+    "logo": "Logo {name}",
+    "assistant": "Tanya asisten",
+    "tabs": {
+      "home": "Beranda",
+      "products": "Semua Produk",
+      "cart": "Keranjang",
+      "wishlist": "Daftar Keinginan",
+      "account": "Akun"
+    },
+    "search": {
+      "placeholder": "Cari produk, merek, kategori...",
+      "searching": "Mencari",
+      "close": "Tutup pencarian",
+      "clearText": "Hapus teks",
+      "recent": "Pencarian Terakhir",
+      "clearRecent": "Hapus pencarian terbaru",
+      "searchFor": "Cari {query}",
+      "categories": "Kategori",
+      "brands": "Merek",
+      "products": "Produk",
+      "categoryLabel": "Kategori, {name}",
+      "brandLabel": "Merek, {name}",
+      "productFromLabel": "{name}, mulai {price}",
+      "seeAll": "Lihat semua hasil untuk \"{query}\"",
+      "noResults": "Tidak ada hasil untuk \"{query}\"",
+      "tryDifferent": "Coba kata kunci lain"
+    }
+  },
+  "menu": {
+    "open": "Buka menu",
+    "openWithCounts": "Buka menu, {cart} di keranjang, {unread} belum dibaca",
+    "close": "Tutup menu",
+    "theme": {
+      "system": "Sistem",
+      "light": "Terang",
+      "dark": "Gelap",
+      "systemLabel": "Tema sistem",
+      "lightLabel": "Tema terang",
+      "darkLabel": "Tema gelap"
+    },
+    "myAccount": "Akun saya",
+    "myOrders": "Pesanan saya",
+    "notifications": "Notifikasi",
+    "notificationSettings": "Pengaturan notifikasi",
+    "signIn": "Masuk",
+    "createAccount": "Buat akun",
+    "businessSignIn": "Masuk bisnis",
+    "business": "Bisnis",
+    "myQuotes": "Penawaran harga saya",
+    "newQuote": "Penawaran harga baru",
+    "company": "Perusahaan",
+    "devices": "Perangkat yang masuk",
+    "shop": "Toko",
+    "home": "Beranda",
+    "products": "Produk",
+    "categories": "Kategori",
+    "brands": "Merek",
+    "compare": "Bandingkan",
+    "cartAndWishlist": "Keranjang dan daftar keinginan",
+    "cart": "Keranjang",
+    "wishlist": "Daftar Keinginan",
+    "help": "Bantuan dan info",
+    "about": "Tentang kami",
+    "contact": "Kontak",
+    "support": "Dukungan",
+    "returnPolicy": "Kebijakan pengembalian barang",
+    "legal": "Hukum",
+    "signOut": "Keluar",
+    "withdrawal": "Batalkan kontrak di sini",
+    "legalNotice": "Informasi hukum"
+  },
+  "inbox": {
+    "title": "Notifikasi",
+    "unreadLabel": "Belum dibaca. {text}",
+    "markAllRead": "Tandai semua sudah dibaca",
+    "markFailed": "Tidak dapat menandai sebagai sudah dibaca",
+    "signInTitle": "Masuk untuk melihat notifikasi Anda",
+    "signInMessage": "Info terbaru pesanan, peringatan akun, dan penawaran muncul di sini.",
+    "signIn": "Masuk",
+    "emptyTitle": "Belum ada notifikasi",
+    "emptyMessage": "Info terbaru pesanan, peringatan akun, dan penawaran akan muncul di sini."
+  },
+  "pushPrompt": {
+    "reasons": {
+      "welcome": {
+        "title": "Tetap dapatkan info terbaru",
+        "subtitle": "Dapatkan info terbaru pesanan, penawaran, dan penurunan harga secara langsung. Anda yang memilih apa yang ingin diterima."
+      },
+      "order": {
+        "title": "Dapatkan info terbaru pengantaran",
+        "subtitle": "Kami akan memberi tahu Anda saat pesanan Anda dikirim, sedang dalam pengantaran, dan tiba."
+      },
+      "settings": {
+        "title": "Aktifkan notifikasi",
+        "subtitle": "Info terbaru pesanan dan akun secara langsung. Anda yang memilih apa lagi yang ingin diterima."
+      },
+      "reminder": {
+        "title": "Notifikasi nonaktif",
+        "subtitle": "Aktifkan agar Anda tidak melewatkan info terbaru pesanan, pengantaran, dan pembayaran."
+      }
+    },
+    "points": {
+      "delivery": "Info terbaru pengiriman dan pengantaran",
+      "alerts": "Peringatan pembayaran, pengembalian dana, dan akun",
+      "choose": "Pilih apa yang ingin Anda terima di Pengaturan notifikasi"
+    },
+    "on": "Notifikasi aktif",
+    "failed": "Tidak dapat mengaktifkan notifikasi",
+    "blocked": "Notifikasi untuk aplikasi ini nonaktif. Aktifkan di pengaturan Android.",
+    "openSettings": "Buka pengaturan",
+    "turnOn": "Aktifkan",
+    "notNow": "Nanti saja",
+    "categories": {
+      "orders": "Dikonfirmasi, dikirim, dalam pengantaran, terkirim, pengembalian dana, dan pengembalian barang.",
+      "account": "Pembayaran, langganan, penawaran harga, dan peringatan akun.",
+      "offers": "Promo, kupon, dan produk baru.",
+      "price_alerts": "Penurunan harga dan produk yang kembali tersedia di daftar keinginan Anda."
+    }
+  },
+  "accountHome": {
+    "title": "Akun",
+    "status": {
+      "pending": "Menunggu",
+      "confirmed": "Dikonfirmasi",
+      "processing": "Diproses",
+      "shipped": "Dikirim",
+      "out_for_delivery": "Sedang Diantar",
+      "delivered": "Terkirim",
+      "granted": "Akses diberikan",
+      "cancelled": "Dibatalkan",
+      "cancel_requested": "Pembatalan Diajukan",
+      "return_requested": "Pengembalian Barang Diajukan",
+      "return_approved": "Pengembalian Barang Disetujui",
+      "return_received": "Pengembalian Barang Diterima",
+      "return_rejected": "Pengembalian Barang Ditolak",
+      "returned": "Dikembalikan"
+    },
+    "rows": {
+      "orders": "Lacak, kembalikan, atau beri ulasan",
+      "transactions": "Pembayaran dan pengembalian dana",
+      "rewards": "Poin, tingkatan, dan kupon",
+      "referrals": "Undang teman, dapatkan poin",
+      "quotes": "Minta dan lacak penawaran harga",
+      "sessions": "Perangkat tempat akun bisnis Anda masuk"
+    },
+    "company": {
+      "industry": "Industri",
+      "address": "Alamat",
+      "fallbackName": "Perusahaan Anda",
+      "account": "Akun bisnis",
+      "approved": "Disetujui",
+      "change": "Untuk mengubah detail perusahaan Anda, <link>hubungi dukungan</link>."
+    },
+    "signedOut": {
+      "title": "Selamat Datang Kembali",
+      "body": "Masuk ke akun {store} Anda",
+      "signIn": "Masuk",
+      "noAccount": "Belum punya akun? <link>Buat akun</link>"
+    },
+    "version": "Versi {version}",
+    "profileHint": "Nama, nomor telepon, dan tanggal lahir",
+    "noAddress": "Belum ada alamat utama yang disimpan",
+    "signOut": "Keluar",
+    "totalOrders": "Total Pesanan",
+    "totalSpent": "Total Belanja",
+    "shopping": "Belanja",
+    "yourAccount": "Akun Anda",
+    "notifications": "Notifikasi",
+    "notificationsSubtitle": "Pembaruan pesanan, penawaran, dan pemberitahuan",
+    "recentOrders": "Pesanan terbaru",
+    "noOrders": "Belum ada pesanan",
+    "startShopping": "Mulai belanja",
+    "moreItems": "{name} +{count} lainnya",
+    "recentSearches": "Pencarian terbaru",
+    "clearAll": "Hapus semua",
+    "signOutRow": "Keluar",
+    "deleteAccount": "Hapus akun"
+  },
+  "stories": {
+    "eyebrow": "Baru hari ini",
+    "title": "Cerita",
+    "ring": "Cerita {title}",
+    "ringNew": "Cerita {title}, baru",
+    "position": "{title}, cerita {index} dari {count}",
+    "next": "Cerita berikutnya",
+    "previous": "Cerita sebelumnya",
+    "shop": "Toko"
+  },
+  "storeSwitch": {
+    "label": "Belanja di",
+    "store": "Toko",
+    "business": "Bisnis",
+    "regularStore": "Toko reguler",
+    "businessStore": "Toko bisnis"
+  },
+  "brands": {
+    "title": "Semua Merek",
+    "subtitle": "Jelajahi produk berdasarkan merek",
+    "emptyTitle": "Belum Ada Merek",
+    "emptyBody": "Silakan kembali lagi nanti!",
+    "notFoundTitle": "Merek tidak ditemukan",
+    "notFoundBody": "Merek ini tidak ada atau sudah tidak tersedia.",
+    "noProductsBody": "Kami sedang menambahkan produk untuk merek ini. Silakan kembali lagi nanti!",
+    "about": "Tentang {name}",
+    "warrantyService": "Garansi & layanan",
+    "founded": "Didirikan",
+    "headquarters": "Kantor pusat",
+    "origin": "Negara Asal",
+    "standardWarranty": "Garansi standar",
+    "servicePhone": "Telepon layanan",
+    "serviceEmail": "Email layanan",
+    "support": "Dukungan",
+    "openSupport": "Buka halaman dukungan",
+    "catalogue": "Katalog",
+    "downloadPdf": "Unduh PDF",
+    "years": "{count, plural, other {{count} tahun}}",
+    "months": "{count, plural, other {{count} bulan}}"
+  },
+  "catalog": {
+    "loadFailed": "Gagal memuat",
+    "retry": "Coba lagi",
+    "loadingMore": "Memuat lainnya...",
+    "loadMore": "Muat lainnya",
+    "footer": {
+      "products": "Menampilkan <b>{shown}</b> produk",
+      "productsOf": "Menampilkan <b>{shown}</b> dari <b>{total}</b> produk",
+      "noun": "Menampilkan <b>{shown}</b> {noun}",
+      "nounOf": "Menampilkan <b>{shown}</b> dari <b>{total}</b> {noun}"
+    },
+    "browseAll": "Jelajahi Semua Produk",
+    "browseProducts": "Jelajahi Produk",
+    "viewAllProducts": "Lihat Semua Produk",
+    "allProducts": "Semua Produk",
+    "recentlyViewed": "Terakhir dilihat",
+    "otherGroup": "Lainnya",
+    "groupCount": "{count, plural, other {{count} produk}}",
+    "groupByCategory": "Kelompokkan per Kategori",
+    "gridView": "Tampilan kisi",
+    "tableView": "Tampilan tabel",
+    "empty": {
+      "title": "Produk Tidak Ditemukan",
+      "body": "Kami tidak dapat menemukan produk yang sesuai dengan filter Anda. Coba ubah kriteria pencarian Anda."
+    },
+    "noProductsYet": "Belum Ada Produk",
+    "productCount": "{count, plural, other {{count} produk}}",
+    "nameAndCount": "{name}, {count, plural, other {{count} produk}}",
+    "productsHeading": "Produk ({count})",
+    "moreCount": "+{count} lainnya"
+  },
+  "categories": {
+    "title": "Semua Kategori",
+    "subtitle": "Jelajahi semua kategori produk kami",
+    "subcategoriesLabel": "Subkategori:",
+    "subcategories": "Subkategori",
+    "notFoundTitle": "Kategori tidak ditemukan",
+    "notFoundBody": "Kategori ini tidak ada atau sudah tidak tersedia.",
+    "noProductsBody": "Kami sedang menambahkan produk ke kategori ini. Silakan kunjungi kembali nanti."
+  },
+  "compare": {
+    "title": "Perbandingan Produk",
+    "empty": "Tidak ada produk yang dapat dibandingkan.",
+    "backToProducts": "← Kembali ke Produk",
+    "specs": {
+      "brand": "Merek",
+      "category": "Kategori",
+      "material": "Bahan",
+      "finish": "Lapisan Akhir",
+      "variantType": "Jenis Varian",
+      "subVariant": "Sub-Varian",
+      "condition": "Kondisi",
+      "color": "Warna",
+      "weight": "Berat",
+      "netWeight": "Berat Bersih",
+      "volume": "Volume",
+      "packageDims": "Dimensi Kemasan",
+      "packageType": "Jenis Kemasan",
+      "origin": "Negara Asal",
+      "warranty": "Garansi",
+      "compliance": "Kepatuhan",
+      "safetyRating": "Penilaian Keamanan",
+      "certifications": "Sertifikasi",
+      "hazards": "Bahaya",
+      "hsnCode": "Kode HSN",
+      "barcode": "Barcode"
+    },
+    "hazards": {
+      "fragile": "Mudah pecah",
+      "hazardous": "Berbahaya",
+      "flammable": "Mudah terbakar"
+    },
+    "months": "{count, plural, other {{count} bulan}}",
+    "monthsWithType": "{count, plural, other {{count} bulan ({type})}}",
+    "removeFromCompare": "Hapus {name} dari perbandingan",
+    "compareNow": "Bandingkan Sekarang",
+    "compare": "Bandingkan",
+    "compareCount": "Bandingkan ({count})",
+    "findProduct": "Cari produk",
+    "sameCategory": "Kategori sama",
+    "searching": "Mencari",
+    "noResults": "Produk tidak ditemukan.",
+    "typeMore": "Ketik minimal 2 karakter untuk mencari.",
+    "addProduct": "Tambah produk",
+    "searchToAdd": "Cari produk untuk ditambahkan…",
+    "change": "Ubah",
+    "searchProduct": "Cari produk…"
+  },
+  "filters": {
+    "title": "Filter",
+    "titleCount": "Filter ({count})",
+    "sort": "Urutkan",
+    "sortBy": "Urutkan Berdasarkan",
+    "sortByColumn": "Urutkan berdasarkan {column}",
+    "apply": "Terapkan",
+    "applyFilters": "Terapkan Filter",
+    "clearAll": "Hapus semua",
+    "showLess": "Tampilkan lebih sedikit",
+    "more": "+{count} lainnya",
+    "priceRange": "Rentang Harga",
+    "priceUnder": "Di bawah {price}",
+    "min": "Min",
+    "max": "Maks",
+    "minPrice": "Harga minimum",
+    "maxPrice": "Harga maksimum",
+    "availability": "Ketersediaan",
+    "inStockOnly": "Hanya yang tersedia ({count})",
+    "onSale": "Diskon ({count})",
+    "offers": "Penawaran",
+    "rating": "Penilaian",
+    "starsAndAbove": "{stars} ke atas",
+    "color": "Warna",
+    "grade": "Tingkatan",
+    "material": "Bahan",
+    "finish": "Lapisan Akhir",
+    "compliance": "Standar Kepatuhan",
+    "origin": "Negara Asal",
+    "variantType": "Jenis Varian",
+    "specifications": "Spesifikasi",
+    "categories": "Kategori",
+    "allCategories": "Semua Kategori",
+    "showSubcategories": "Tampilkan subkategori {name}",
+    "hideSubcategories": "Sembunyikan subkategori {name}",
+    "brands": "Merek",
+    "allBrands": "Semua Merek",
+    "sorts": {
+      "featured": "Unggulan",
+      "newest": "Terbaru",
+      "priceAsc": "Harga: rendah ke tinggi",
+      "priceDesc": "Harga: tinggi ke rendah",
+      "nameAsc": "Nama: A sampai Z"
+    },
+    "columns": {
+      "name": "Produk",
+      "price": "Harga",
+      "discount": "Diskon",
+      "stock": "Stok"
+    }
+  },
+  "productCard": {
+    "inStock": "Tersedia",
+    "outOfStock": "Stok Habis",
+    "lowStock": "Stok Menipis",
+    "spokenInStock": "Tersedia",
+    "spokenOutOfStock": "Stok habis",
+    "fromPrice": "Mulai {price}",
+    "percentOff": "Diskon {percent}%",
+    "inclTaxes": "Sudah termasuk semua pajak",
+    "addToWishlist": "Tambahkan ke daftar keinginan",
+    "removeFromWishlist": "Hapus dari daftar keinginan",
+    "digitalStock": "Digital, akses instan",
+    "instantAccess": "Akses instan",
+    "onSale": "Sedang diskon",
+    "deliverByText": "Dikirim paling lambat {date}",
+    "deliverBy": "Diantar paling lambat <b>{date}</b>",
+    "chooseOptions": "Pilih opsi",
+    "quickAddToCart": "Tambah cepat ke keranjang",
+    "businessOffer": "Penawaran bisnis",
+    "sale": "Diskon",
+    "digital": "Digital",
+    "brand": "Merek: {name}",
+    "category": "Kategori: {name}",
+    "viewDetails": "Lihat Detail →"
+  },
+  "quickAdd": {
+    "chooseOptionsFor": "Pilih opsi untuk {name}",
+    "quickAddName": "Tambah cepat {name} ke keranjang",
+    "viewProduct": "Lihat produk",
+    "loadError": "Tidak dapat memuat pilihan saat ini.",
+    "shareMessage": "Lihat {name}\n{url}",
+    "viewName": "Lihat {name}",
+    "share": "Bagikan",
+    "notifyMe": "Beri tahu saya saat tersedia kembali",
+    "inVault": "Sudah ada di vault Anda",
+    "buyNow": "Beli sekarang · {price}",
+    "pleaseWait": "Mohon tunggu…",
+    "maxInCart": "Jumlah maksimum di keranjang",
+    "addItem": "Tambah barang · {price}",
+    "adding": "Menambahkan…",
+    "buyBy": "Beli berdasarkan",
+    "select": "Pilih {option}",
+    "subVariant": "Sub-Varian",
+    "quantity": "Jumlah",
+    "fullDetails": "Lihat detail lengkap"
+  },
+  "ui": {
+    "loading": "Memuat",
+    "seeAll": "Lihat semua",
+    "ok": "OK",
+    "verificationCode": "Kode verifikasi",
+    "mobilePlaceholder": "Nomor ponsel 10 digit",
+    "select": {
+      "placeholder": "Pilih",
+      "notSet": "{label}: belum diatur"
+    },
+    "errorState": {
+      "title": "Tidak dapat memuat ini",
+      "message": "Periksa koneksi Anda, lalu coba lagi."
+    },
+    "pager": {
+      "next": "Slide berikutnya",
+      "previous": "Slide sebelumnya",
+      "position": "Slide {number} dari {count}",
+      "goTo": "Buka slide {number}"
+    },
+    "stepper": {
+      "quantity": "Jumlah",
+      "quantityFor": "Jumlah untuk {name}",
+      "decrease": "Kurangi jumlah",
+      "decreaseFor": "Kurangi jumlah {name}",
+      "increase": "Tambah jumlah",
+      "increaseFor": "Tambah jumlah {name}",
+      "edit": "Ubah jumlah"
+    },
+    "datePicker": {
+      "fieldNotSet": "{title}, belum diatur",
+      "opensCalendar": "Membuka kalender",
+      "pickYear": "Pilih tahun",
+      "pickMonth": "Pilih bulan",
+      "pickDay": "Pilih tanggal",
+      "previousMonth": "Bulan sebelumnya",
+      "nextMonth": "Bulan berikutnya",
+      "weekdays": {
+        "su": "Min",
+        "mo": "Sen",
+        "tu": "Sel",
+        "we": "Rab",
+        "th": "Kam",
+        "fr": "Jum",
+        "sa": "Sab"
+      }
+    },
+    "updatePrompt": {
+      "store": {
+        "title": "Versi baru telah tersedia",
+        "body": "Perbarui untuk mendapatkan perbaikan dan fitur terbaru."
+      },
+      "required": {
+        "title": "Harap perbarui aplikasi",
+        "body": "Versi ini tidak lagi didukung. Perbarui aplikasi untuk terus berbelanja."
+      },
+      "ota": {
+        "title": "Pembaruan sudah siap",
+        "body": "Mulai ulang aplikasi untuk menyelesaikan pembaruan. Hanya perlu sebentar."
+      },
+      "update": "Perbarui",
+      "restart": "Mulai ulang",
+      "notNow": "Nanti saja"
+    },
+    "country": {
+      "search": "Cari negara",
+      "noMatch": "Tidak ada negara yang cocok dengan pencarian Anda",
+      "codeTitle": "Kode negara",
+      "codeLabel": "Kode negara {country}, +{code}",
+      "phoneLength": "Masukkan nomor yang valid untuk {country}"
+    }
+  },
+  "wishlist": {
+    "title": "Daftar Keinginan",
+    "all": "Semua",
+    "backInStock": "Tersedia kembali",
+    "priceDropped": "Harga turun {percent}%",
+    "removeItem": "Hapus {name} dari daftar keinginan",
+    "was": "Sebelumnya <s>{price}</s>",
+    "buyNow": "Beli Sekarang",
+    "addToCart": "Tambah ke Keranjang",
+    "processing": "Memproses...",
+    "adding": "Menambahkan...",
+    "confirmTitle": "Hapus dari daftar keinginan?",
+    "confirmMessage": "Apakah Anda yakin ingin menghapus barang ini dari daftar keinginan Anda?",
+    "removed": "Barang dihapus dari daftar keinginan",
+    "removeFailed": "Gagal menghapus barang",
+    "checkoutFailed": "Gagal memulai checkout",
+    "movedToCart": "Dipindahkan ke keranjang",
+    "addedToCart": "Item ditambahkan ke keranjang!",
+    "addFailed": "Gagal menambahkan ke keranjang",
+    "signInTitle": "Masuk untuk melihat daftar keinginan Anda",
+    "hint": "Ketuk ikon hati pada produk mana pun untuk menyimpannya di sini.",
+    "signIn": "Masuk",
+    "emptyTitle": "Belum ada barang yang disimpan",
+    "browse": "Jelajahi produk",
+    "toggleRemoved": "Dihapus dari daftar keinginan",
+    "toggleAdded": "Ditambahkan ke daftar keinginan",
+    "updateFailed": "Tidak dapat memperbarui daftar keinginan"
+  },
+  "product": {
+    "notFound": "Produk Tidak Ditemukan",
+    "browse": "Jelajahi produk",
+    "shareMessage": "Lihat {name}\n{url}",
+    "share": "Bagikan produk",
+    "wishlist": {
+      "add": "Tambahkan ke daftar keinginan",
+      "remove": "Hapus dari daftar keinginan"
+    },
+    "lowStock": "Tersisa sedikit — segera pesan",
+    "notify": {
+      "submitted": "Kami akan mengirim email kepada Anda saat produk ini tersedia kembali.",
+      "placeholder": "Masukkan email Anda",
+      "emailLabel": "Email untuk pemberitahuan stok tersedia kembali",
+      "button": "Beri tahu saya",
+      "failed": "Gagal menyimpan. Silakan coba lagi."
+    },
+    "description": "Deskripsi Produk",
+    "related": "Produk Terkait",
+    "checkout": {
+      "failed": "Gagal memulai checkout",
+      "unreachable": "Tidak dapat terhubung ke server. Silakan coba lagi."
+    },
+    "cart": {
+      "add": "Tambah ke Keranjang",
+      "adding": "Menambahkan...",
+      "view": "Lihat keranjang",
+      "added": "Item ditambahkan ke keranjang!",
+      "addFailed": "Gagal menambahkan ke keranjang",
+      "maxInCart": "Jumlah maksimum sudah ada di keranjang",
+      "maxInCartLimit": "Jumlah maksimum sudah ada di keranjang (maks. {max})",
+      "addUpTo": "Anda dapat menambahkan hingga {left} lagi — {inCart} sudah ada di keranjang Anda (maks. {max})",
+      "alreadyInCart": "{quantity} sudah ada di keranjang",
+      "alreadyInCartUnit": "{quantity} {unit} sudah ada di keranjang"
+    },
+    "buyNow": "Beli Sekarang",
+    "processing": "Memproses...",
+    "requestQuote": "Minta penawaran harga",
+    "openVault": "Buka di vault",
+    "comingSoon": "Segera Hadir — Tersedia mulai {date}",
+    "discontinued": "Produk ini sudah tidak diproduksi lagi",
+    "variant": {
+      "fallback": "Varian",
+      "buyBy": "Beli berdasarkan",
+      "select": "Pilih {type}",
+      "selectDefault": "Pilih Varian",
+      "selectSub": "Pilih Subvarian",
+      "selectWeight": "Pilih Berat",
+      "selectLength": "Pilih Panjang",
+      "pleaseSelect": "Silakan pilih {type}",
+      "pleaseSelectSub": "Silakan pilih subvarian",
+      "showFewer": "Tampilkan lebih sedikit",
+      "showAll": "Tampilkan semua {count} pilihan",
+      "chooseOptions": "Pilih opsi",
+      "chooseAbove": "Pilih opsi di atas"
+    },
+    "mode": {
+      "unit": "Per Buah",
+      "weight": "berat",
+      "length": "panjang"
+    },
+    "price": {
+      "total": "Total ({quantity} {unit}):",
+      "businessOff": "Tambahan diskon bisnis {percent}%",
+      "off": "Diskon {percent}%",
+      "youSave": "Anda hemat {amount}",
+      "inclTaxes": "Sudah termasuk semua pajak",
+      "inclTaxesGst": "Sudah termasuk semua pajak (GST {rate}%)",
+      "inclTaxesShort": "Termasuk semua pajak",
+      "from": "Mulai {price}"
+    },
+    "quantity": {
+      "label": "Jumlah",
+      "labelUnit": "Jumlah ({unit})",
+      "min": "Min: {value}",
+      "max": "Maks: {value}",
+      "step": "Kelipatan: {value}",
+      "short": "Jumlah {quantity}"
+    },
+    "stock": {
+      "in": "Tersedia",
+      "out": "Stok Habis",
+      "outShort": "Stok habis",
+      "unavailable": "Saat ini tidak tersedia"
+    },
+    "sticky": {
+      "quickBuy": "Beli cepat",
+      "quickAdd": "Tambah cepat ke keranjang"
+    },
+    "gallery": {
+      "slide": "{name}, gambar {number} dari {total}",
+      "show": "Tampilkan gambar {number} dari {total}",
+      "opens": "Membuka layar penuh",
+      "closes": "Menutup tampilan layar penuh",
+      "previous": "Gambar sebelumnya",
+      "next": "Gambar berikutnya",
+      "sale": "Diskon"
+    },
+    "offers": {
+      "title": "Penawaran Bank melalui Razorpay",
+      "terms": "{title}. Syarat penawaran bank",
+      "next": "Penawaran berikutnya",
+      "number": "Penawaran {number}"
+    },
+    "warning": {
+      "flammable": "MUDAH TERBAKAR",
+      "hazardous": "BERBAHAYA",
+      "fragile": "MUDAH PECAH"
+    },
+    "compare": {
+      "title": "Bandingkan Produk Serupa",
+      "full": "Perbandingan Lengkap",
+      "viewFull": "Lihat Perbandingan Lengkap",
+      "now": "Bandingkan Sekarang",
+      "remove": "Hapus {name}",
+      "viewing": "Sedang dilihat",
+      "change": "Ubah",
+      "changeName": "Ubah {name}",
+      "with": "Bandingkan dengan",
+      "row": {
+        "brand": "Merek",
+        "material": "Bahan",
+        "finish": "Lapisan Akhir",
+        "variant": "Varian",
+        "condition": "Kondisi",
+        "color": "Warna",
+        "weight": "Berat",
+        "netWeight": "Berat Bersih",
+        "volume": "Volume",
+        "origin": "Negara Asal",
+        "warranty": "Garansi",
+        "compliance": "Kepatuhan",
+        "safetyRating": "Penilaian Keamanan",
+        "certifications": "Sertifikasi",
+        "hazards": "Bahaya",
+        "hsnCode": "Kode HSN",
+        "gst": "GST"
+      },
+      "condition": {
+        "new": "Baru",
+        "refurbished": "Rekondisi",
+        "used": "Bekas",
+        "open_box": "Kemasan terbuka"
+      },
+      "warrantyType": {
+        "manufacturer": "produsen",
+        "seller": "penjual"
+      }
+    },
+    "bought": {
+      "title": "Sering dibeli bersamaan",
+      "thisItem": "<strong>Barang ini: </strong>{name}",
+      "notAdded": "{name}: tidak dapat ditambahkan",
+      "added": "{count, plural, other {{count} barang ditambahkan ke keranjang!}}",
+      "partial": "{added} dari {total} barang ditambahkan. {failure}",
+      "totalFor": "Total untuk {count, plural, other {{count} barang}}",
+      "addSelected": "Tambahkan yang dipilih ke keranjang"
+    },
+    "alsoViewed": "Pelanggan juga melihat",
+    "featured": {
+      "eyebrow": "Dipilih untuk Anda",
+      "title": "Unggulan untuk Anda"
+    },
+    "recent": {
+      "title": "Terakhir Dilihat",
+      "hint": "Tekan lama untuk melihat sekilas",
+      "viewDetails": "Lihat Detail Lengkap"
+    },
+    "features": {
+      "title": "Fitur & Kegunaan",
+      "key": "Fitur Utama",
+      "useCases": "Kegunaan",
+      "whoUses": "Siapa yang Menggunakannya",
+      "application": "Penerapan"
+    },
+    "info": {
+      "inTheBox": "Isi kemasan",
+      "legal": "Informasi hukum",
+      "howToUse": "Cara penggunaan",
+      "care": "Perawatan",
+      "safety": "Peringatan keselamatan",
+      "manufacturer": "Produsen",
+      "packer": "Pengemas",
+      "importer": "Importir",
+      "netQuantity": "Jumlah bersih",
+      "mfgDate": "Bulan & tahun produksi",
+      "bestBefore": "Baik digunakan sebelum",
+      "origin": "Negara asal",
+      "consumerCare": "Layanan konsumen"
+    },
+    "media": {
+      "model": "Model 3D",
+      "spin": "Tampilan 360°",
+      "audio": "Audio",
+      "video": "Video",
+      "more": "Video, 3D & lainnya",
+      "showMore": "Tampilkan lebih banyak",
+      "documents": "Dokumen & unduhan",
+      "document": "Dokumen",
+      "faqs": "Pertanyaan yang sering diajukan"
+    }
+  },
+  "reviews": {
+    "eyebrow": "Kata pembeli",
+    "title": "Ulasan Pelanggan",
+    "sort": {
+      "title": "Urutkan ulasan",
+      "recent": "Terbaru",
+      "highest": "Penilaian tertinggi",
+      "lowest": "Penilaian terendah"
+    },
+    "rated": "Penilaian {rating} dari 5",
+    "summaryLabel": "Penilaian {rating} dari 5 berdasarkan {count, plural, other {{count} ulasan}}. Buka ulasan",
+    "count": "{count, plural, other {{count} ulasan}}",
+    "barLabel": "Bintang {star}, {count, plural, other {{count} ulasan}}",
+    "write": "Ulasan",
+    "loginToWrite": "Silakan masuk untuk menulis ulasan",
+    "empty": {
+      "title": "Belum ada ulasan",
+      "message": "Jadilah yang pertama membagikan pengalaman Anda dengan produk ini."
+    },
+    "noRatings": {
+      "title": "Belum ada penilaian",
+      "message": "Jadilah yang pertama memberi penilaian"
+    },
+    "clearFilter": "Hapus filter",
+    "showing": "Menampilkan {count, plural, other {{count} ulasan}} dengan {stars, plural, other {{stars} bintang}}",
+    "noneWithStars": "Tidak ada ulasan bintang {stars}",
+    "showMore": "Tampilkan ulasan lainnya ({count} tersisa)",
+    "verified": "Terverifikasi",
+    "editYours": "Edit ulasan Anda",
+    "readMore": "Baca selengkapnya",
+    "photoNumber": "Foto ulasan {number}",
+    "photo": "Foto ulasan",
+    "closePhoto": "Menutup foto",
+    "untitled": "Ulasan"
+  },
+  "delivery": {
+    "deliverBy": "Diantar paling lambat <strong>{date}</strong>",
+    "change": "Ubah",
+    "deliverTo": "Kirim ke",
+    "free": {
+      "label": "Gratis Pengantaran",
+      "sub": "Untuk pesanan di atas {amount}",
+      "detail": "Gratis pengantaran untuk semua pesanan di atas {amount}. Biaya pengiriman standar berlaku untuk pesanan di bawah batas ini.",
+      "days": "Terkirim dalam 3–7 hari kerja",
+      "sameDay": "Pengiriman di hari yang sama untuk pesanan yang dibuat sebelum pukul 2 PM",
+      "tracking": "Tautan pelacakan dikirim melalui {channels} setelah barang dikirim",
+      "coverage": "Pengantaran tersedia di seluruh India, termasuk daerah terpencil",
+      "link": "Baca Kebijakan Pengiriman"
+    },
+    "returns": {
+      "label": "Pengembalian Barang Mudah",
+      "sub": "Kebijakan pengembalian barang {days} hari",
+      "detail": "Pengembalian barang tanpa repot dalam {days, plural, other {{days} hari}} setelah pengantaran.",
+      "raise": "Ajukan permintaan pengembalian barang dalam {days, plural, other {{days} hari}} setelah pengantaran",
+      "unused": "Barang harus belum digunakan dan dalam kemasan asli",
+      "refund": "Pengembalian dana diproses dalam 5–7 hari kerja setelah barang diambil",
+      "pickup": "Penjemputan barang gratis langsung dari alamat Anda",
+      "link": "Baca Kebijakan Pengembalian Barang & Pengembalian Dana"
+    },
+    "noReturns": {
+      "label": "Tidak Dapat Dikembalikan",
+      "sub": "Produk ini tidak dapat dikembalikan",
+      "detail": "Produk ini tidak dapat dikembalikan karena sifatnya.",
+      "review": "Harap periksa detail produk dengan saksama sebelum memesan",
+      "damaged": "Barang rusak atau cacat — hubungi layanan pelanggan dalam 48 jam",
+      "wrong": "Menerima barang yang salah? Kami akan mengatur penggantiannya",
+      "team": "Tim kami siap membantu pukul 9 AM – 6 PM, Senin–Sabtu"
+    },
+    "replacement": {
+      "label": "Penggantian Gratis",
+      "sub": "Garansi {days} hari",
+      "detail": "Penggantian gratis dalam {days, plural, other {{days} hari}} untuk produk cacat atau rusak.",
+      "request": "Ajukan penggantian dalam {days, plural, other {{days} hari}} setelah pengantaran",
+      "applicable": "Berlaku untuk cacat produksi & kerusakan saat pengantaran",
+      "photos": "Unggah foto kerusakan saat mengajukan permintaan",
+      "dispatched": "Barang pengganti dikirim dalam 2–3 hari kerja setelah disetujui"
+    },
+    "noReplacement": {
+      "label": "Tidak Dapat Diganti",
+      "sub": "Produk ini tidak dapat diganti",
+      "detail": "Produk ini tidak memenuhi syarat penggantian berdasarkan kebijakan standar kami.",
+      "damaged": "Barang rusak saat diterima? Hubungi layanan pelanggan dalam 48 jam dengan menyertakan foto",
+      "incorrect": "Barang yang salah akan diganti tanpa biaya",
+      "warranty": "Cacat produksi ditanggung oleh garansi merek",
+      "contact": "Hubungi kami di {email} untuk mendapatkan bantuan"
+    },
+    "genuine": {
+      "label": "100% Asli",
+      "sub": "Produk asli terverifikasi",
+      "detail": "Setiap produk diperoleh langsung dari distributor resmi atau produsen.",
+      "sourced": "Diperoleh langsung dari distributor resmi",
+      "noFakes": "Tanpa toleransi untuk barang palsu atau barang pasar gelap",
+      "inspection": "Pemeriksaan kualitas sebelum setiap pengiriman",
+      "warranty": "Garansi merek berlaku untuk semua produk asli",
+      "link": "Baca Kebijakan Garansi"
+    },
+    "payment": {
+      "label": "Pembayaran Aman",
+      "short": "Pembayaran aman",
+      "sub": "Checkout terenkripsi & terlindungi",
+      "detail": "Semua pembayaran diproses melalui gateway terenkripsi yang sesuai dengan standar PCI-DSS. Detail kartu dan rekening bank Anda tidak pernah disimpan di server kami.",
+      "ssl": "Checkout terenkripsi SSL 256-bit",
+      "accepted": "Menerima UPI, Kartu, Net Banking & Dompet Digital",
+      "codAvailable": "Bayar di tempat tersedia untuk pesanan yang memenuhi syarat",
+      "prepaidOnly": "Produk ini hanya untuk pesanan prabayar",
+      "confirmation": "Konfirmasi pembayaran & bukti pembayaran instan",
+      "link": "Baca Ketentuan Pembayaran",
+      "cards": "Kartu",
+      "netBanking": "Net Banking",
+      "wallets": "Dompet Digital",
+      "cod": "Bayar di Tempat"
+    },
+    "pincode": {
+      "title": "Cek Pengantaran",
+      "placeholder": "Masukkan kode pos",
+      "label": "Kode pos",
+      "check": "Cek",
+      "checking": "Memeriksa…",
+      "invalid": "Masukkan kode pos 6 digit yang valid",
+      "failed": "Tidak dapat memeriksa pengantaran. Silakan coba lagi."
+    },
+    "option": {
+      "shipsLater": "Opsi ini dikirim {days, plural, other {{days} hari}} kemudian",
+      "extraCharge": "Biaya pengantaran tambahan {amount} untuk opsi ini",
+      "lineShipsLater": "Dikirim {days, plural, other {{days} hari}} kemudian",
+      "lineCharge": "Biaya pengantaran tambahan {amount}",
+      "included": "Termasuk biaya pengantaran tambahan {amount} untuk beberapa opsi"
+    }
+  },
+  "specs": {
+    "title": "Spesifikasi",
+    "handling": "Penanganan",
+    "flag": {
+      "fragile": "Mudah pecah",
+      "hazardous": "Berbahaya",
+      "flammable": "Mudah terbakar",
+      "perishable": "Mudah rusak"
+    },
+    "group": {
+      "keyDetails": "Detail utama",
+      "technical": "Spesifikasi teknis",
+      "standards": "Standar dan keselamatan",
+      "warranty": "Garansi dan asal",
+      "ordering": "Pemesanan dan pengembalian barang",
+      "codes": "Kode produk"
+    },
+    "label": {
+      "brand": "Merek",
+      "modelNumber": "Nomor model",
+      "series": "Seri",
+      "partNumber": "Nomor komponen",
+      "material": "Bahan",
+      "grade": "Tingkatan",
+      "finish": "Lapisan Akhir",
+      "color": "Warna",
+      "size": "Ukuran",
+      "dimensions": "Dimensi",
+      "netWeight": "Berat bersih",
+      "volume": "Volume",
+      "license": "Lisensi",
+      "fileFormat": "Format file",
+      "worksWith": "Kompatibel dengan",
+      "compliance": "Kepatuhan",
+      "certifications": "Sertifikasi",
+      "safetyRating": "Peringkat keamanan",
+      "warranty": "Garansi",
+      "origin": "Negara asal",
+      "shelfLife": "Masa simpan",
+      "condition": "Kondisi",
+      "suitableFor": "Cocok untuk",
+      "packSize": "Isi kemasan",
+      "minimumOrder": "Pesanan minimum",
+      "leadTime": "Waktu tunggu",
+      "returnWindow": "Batas waktu pengembalian barang",
+      "replacementPolicy": "Kebijakan penggantian",
+      "hsnCode": "Kode HSN",
+      "gstRate": "Tarif GST"
+    },
+    "years": "{count, plural, other {{count} tahun}}",
+    "months": "{count, plural, other {{count} bulan}}",
+    "days": "{count, plural, other {{count} hari}}",
+    "ageRange": "{min} hingga {max, plural, other {{max} tahun}}",
+    "ageFrom": "{min}+ tahun",
+    "ageUpTo": "Hingga {max, plural, other {{max} tahun}}",
+    "units": "{count, plural, other {{count} unit}}",
+    "condition": {
+      "refurbished": "Rekondisi",
+      "used": "Bekas",
+      "open_box": "Kemasan Terbuka"
+    },
+    "gender": {
+      "male": "Pria",
+      "female": "Wanita"
+    },
+    "warrantyType": {
+      "manufacturer": "Produsen",
+      "seller": "Penjual"
+    }
+  },
+  "cart": {
+    "line": {
+      "min": "Min: {value}",
+      "max": "Maks: {value}",
+      "step": "Kelipatan: {value}",
+      "unavailable": "Tidak tersedia",
+      "perPiece": "{price}/pcs",
+      "businessPrice": "Harga bisnis",
+      "percentOff": "Diskon {percent}%",
+      "digitalQty": "Jml 1 · Digital",
+      "saveForLater": "Simpan untuk nanti",
+      "saveForLaterA11y": "Simpan {name} untuk nanti",
+      "removeA11y": "Hapus {name} dari keranjang",
+      "moveToCart": "Pindahkan ke keranjang",
+      "moveToCartA11y": "Pindahkan {name} ke keranjang",
+      "subtotal": "<label>Subtotal: </label><value>{amount}</value>"
+    },
+    "warnings": {
+      "flammable": "MUDAH TERBAKAR",
+      "hazardous": "BERBAHAYA",
+      "fragile": "MUDAH PECAH"
+    },
+    "ai": {
+      "glance": "Ringkasan pesanan Anda",
+      "summary": "Ringkasan AI",
+      "tag": "AI"
+    },
+    "upsell": {
+      "eyebrow": "Pelanggan juga membeli",
+      "title": "Sering dibeli bersama isi keranjang Anda"
+    },
+    "featured": {
+      "eyebrow": "Dipilih untuk Anda",
+      "title": "Unggulan untuk Anda"
+    },
+    "shipping": {
+      "unlocked": "Anda mendapatkan gratis pengantaran",
+      "addMore": "Tambahkan <strong>{amount}</strong> lagi untuk mendapatkan pengantaran gratis",
+      "rule": "Gratis pengantaran untuk pesanan senilai {amount} atau lebih, untuk paket di bawah {weight} kg."
+    },
+    "title": "Keranjang Belanja",
+    "signIn": "Masuk",
+    "empty": {
+      "title": "Keranjang Anda kosong",
+      "message": "Mulai belanja untuk menambahkan produk ke keranjang Anda",
+      "action": "Jelajahi produk",
+      "moveOrBrowse": "Pindahkan produk dari daftar di bawah atau <link>jelajahi produk</link>."
+    },
+    "savedHeader": "Disimpan untuk nanti <muted>({count})</muted>",
+    "removeConfirm": {
+      "title": "Hapus dari keranjang?",
+      "message": "Apakah Anda yakin ingin menghapus produk ini dari keranjang?"
+    },
+    "toast": {
+      "quantityFailed": "Gagal memperbarui jumlah",
+      "removed": "Produk dihapus dari keranjang",
+      "removeFailed": "Gagal menghapus barang",
+      "saved": "Disimpan untuk nanti",
+      "saveFailed": "Gagal menyimpan",
+      "moved": "Dipindahkan ke keranjang",
+      "moveFailed": "Gagal memindahkan"
+    },
+    "summary": {
+      "title": "Ringkasan Pesanan",
+      "subtotalCount": "{count, plural, other {Subtotal ({count} produk)}}",
+      "inclGst": "Termasuk GST",
+      "total": "Total",
+      "youSave": "Anda hemat {amount} dengan kupon ini",
+      "taxInclusive": "Harga sudah termasuk semua pajak"
+    },
+    "removeUnavailable": "Hapus produk yang tidak tersedia untuk melanjutkan ke checkout",
+    "proceed": "Lanjutkan ke Checkout",
+    "starting": "Memulai…",
+    "loginToCheckout": "Masuk untuk Checkout",
+    "newCustomer": "Pelanggan baru? <link>Buat akun</link>",
+    "requestQuote": "Minta penawaran harga untuk keranjang ini",
+    "continueShopping": "Lanjut belanja"
+  },
+  "checkout": {
+    "items": {
+      "percentOff": "Diskon {percent}%",
+      "inclGst": "termasuk GST {amount} @ {rate}%",
+      "single": "Barang",
+      "title": "{count, plural, other {Item Pesanan ({count} item)}}",
+      "modifyCart": "Ubah keranjang"
+    },
+    "recommended": "Anda Mungkin Juga Suka",
+    "startFailed": "Gagal memulai checkout",
+    "unreachable": "Tidak dapat terhubung ke server. Silakan coba lagi.",
+    "unpaidOrder": "Anda memiliki pesanan yang belum dibayar.",
+    "paymentStartFailed": "Gagal memulai pembayaran",
+    "title": "Tinjauan Pesanan",
+    "signInTitle": "Masuk untuk mengulas pesanan Anda",
+    "signIn": "Masuk",
+    "address": {
+      "title": "Alamat Pengantaran",
+      "addNew": "+ Tambah Alamat Baru",
+      "none": "Tidak ada alamat tersimpan",
+      "add": "Tambah Alamat Pengantaran",
+      "default": "Utama",
+      "type": {
+        "shipping": "Pengiriman",
+        "billing": "Penagihan",
+        "both": "Keduanya"
+      },
+      "landmark": "Patokan: {landmark}",
+      "phone": "Telepon: {phone}"
+    },
+    "delivery": {
+      "label": "Pengantaran",
+      "vault": "Terkirim ke vault Anda",
+      "vaultHint": "Dapat dibuka segera setelah pembayaran selesai",
+      "selectAddress": "Pilih alamat pengantaran untuk melihat perkiraan tanggal pengantaran",
+      "expected": "Perkiraan Pengantaran",
+      "unavailable": "Tanggal pengantaran tidak tersedia untuk kode pos ini",
+      "notServiceable": "Pengantaran tidak tersedia untuk kode pos ini. Silakan gunakan alamat pengantaran lain."
+    },
+    "promise": {
+      "title": "Janji Pengantaran Kami",
+      "sameDay": "Pesanan yang dibuat sebelum pukul 5 PM dikirim pada hari yang sama",
+      "tracked": "Pengiriman terlacak dengan pembaruan melalui {channels}",
+      "packaging": "Kemasan aman untuk memastikan pengantaran yang aman"
+    },
+    "summary": {
+      "subtotal": "Subtotal",
+      "businessDiscount": "Diskon Bisnis",
+      "deliveryCharges": "Biaya Pengantaran",
+      "unavailable": "Tidak tersedia",
+      "free": "Gratis",
+      "selectAddress": "Pilih alamat",
+      "freeAbove": "Gratis pengantaran untuk pesanan di atas {amount}",
+      "freeAlways": "Gratis pengantaran untuk setiap pesanan",
+      "codFee": "Biaya penanganan COD"
+    },
+    "coupon": {
+      "have": "Punya kupon?",
+      "placeholder": "Masukkan kode"
+    },
+    "minimum": {
+      "toast": "Nilai pesanan minimum adalah {minimum}. Tambahkan {amount} lagi untuk melanjutkan.",
+      "inline": "Pesanan minimum {minimum} — tambahkan {amount} lagi untuk melanjutkan."
+    },
+    "notes": {
+      "label": "Catatan Pesanan (Opsional)",
+      "placeholder": "Instruksi khusus..."
+    },
+    "manualNotice": "Pesanan Anda telah dibuat tanpa pembayaran. Tim kami akan menghubungi Anda dengan rincian pembayaran; Anda juga dapat membayarnya secara online nanti dari halaman pesanan.",
+    "noMethod": "Tidak ada metode pembayaran yang tersedia untuk pesanan ini.",
+    "selectAddressFirst": "Silakan pilih alamat pengantaran",
+    "previousCancelled": "Pesanan sebelumnya dibatalkan. Sekarang Anda dapat membuat pesanan baru.",
+    "cancelFailed": "Gagal membatalkan pesanan",
+    "goToOrder": "Buka Pesanan {number}",
+    "cancelPrevious": "Batalkan Pesanan Sebelumnya",
+    "cancelling": "Membatalkan...",
+    "cannotAccept": "Kami tidak dapat menerima pesanan saat ini karena kendala teknis. Silakan coba lagi nanti atau hubungi layanan pelanggan.",
+    "pay": "Bayar {amount}",
+    "placeCod": "Buat Pesanan — Bayar di Tempat",
+    "place": "Buat Pesanan",
+    "calculating": "Menghitung pengantaran…",
+    "goBack": "Kembali",
+    "backToCart": "Kembali ke Keranjang",
+    "secure": "Checkout Aman",
+    "bankNotice": "Setelah membuat pesanan, Anda akan melihat rincian rekening kami. Transfer jumlah tersebut dan unggah bukti pembayaran.",
+    "orderAndPay": "Pesan dan bayar",
+    "zones": {
+      "countryNotServed": "Kami tidak melakukan pengantaran ke negara ini. Silakan gunakan alamat pengantaran lain.",
+      "areaNotServed": "Kami tidak melakukan pengantaran ke wilayah ini. Silakan gunakan alamat pengantaran lain.",
+      "tooHeavy": "Pesanan ini terlalu berat untuk dikirim ke alamat ini. Silakan hapus beberapa barang.",
+      "dateUnavailable": "Tanggal pengantaran tidak tersedia untuk alamat ini",
+      "dutyTitle": "Bea masuk dan pajak impor",
+      "dutyBody": "Pesanan ini melewati batas negara. Bea masuk, pajak, dan biaya kepabeanan tidak termasuk dalam total ini dan mungkin akan ditagihkan kepada Anda saat pengantaran."
+    }
+  },
+  "confirmation": {
+    "celebration": {
+      "title": "Pesanan Dikonfirmasi!",
+      "thanks": "Terima kasih atas pembelian Anda. Pesanan Anda telah berhasil dibuat.",
+      "number": "Nomor Pesanan"
+    },
+    "title": "Konfirmasi Pesanan",
+    "notFound": "Pesanan Tidak Ditemukan",
+    "loadFailed": "Tidak dapat memuat detail pesanan",
+    "viewAll": "Lihat semua pesanan",
+    "summary": "Ringkasan Pesanan",
+    "quantity": "Jumlah: {qty}",
+    "total": "Total",
+    "address": "Alamat Pengiriman",
+    "phone": "Telepon: {phone}",
+    "status": "Status Pesanan",
+    "placedOn": "Dipesan pada {date}",
+    "emailSent": "Email konfirmasi berisi detail pesanan telah dikirim ke alamat email Anda.",
+    "continueShopping": "Lanjut belanja",
+    "shopMore": "Belanja Produk Lainnya"
+  },
+  "payment": {
+    "methods": {
+      "online": "Bayar Online",
+      "onlineWithUpi": "Kartu, Net Banking, Dompet Digital",
+      "onlineNoUpi": "UPI, Kartu, Net Banking",
+      "cod": "Bayar di Tempat",
+      "codHint": "Bayar saat pesanan Anda tiba",
+      "manual": "Pembayaran manual",
+      "manualHint": "Transfer bank atau faktur — tim kami akan menghubungi Anda",
+      "heading": "Metode Pembayaran",
+      "upi": "Bayar dengan UPI",
+      "upiHint": "PhonePe, GPay, Paytm, BHIM — aplikasi UPI apa pun",
+      "other": "Metode pembayaran lainnya",
+      "bank": "Transfer bank",
+      "bankHint": "Kirim ke rekening kami, lalu unggah bukti pembayaran",
+      "manualMethodHint": "Bayar langsung ke toko, lalu kirimkan detail pembayaran kepada kami"
+    },
+    "title": "Pembayaran",
+    "failed": "Pembayaran gagal. Silakan coba lagi.",
+    "confirmed": "Pembayaran dikonfirmasi!",
+    "success": "Pembayaran berhasil!",
+    "verifyFailed": "Pembayaran diterima, tetapi konfirmasi gagal. Periksa Pesanan Saya — jika tidak ada pesanan yang muncul dalam 2 menit, hubungi layanan pelanggan dengan ID pembayaran: {paymentId}",
+    "notInBuild": "Pembayaran online tidak tersedia di versi aplikasi ini. Silakan perbarui aplikasi atau pilih metode lain.",
+    "cancelledToast": "Pembayaran dibatalkan — keranjang Anda masih tersimpan.",
+    "orderFailed": "Gagal membuat pesanan",
+    "confirming": "Mengonfirmasi pembayaran Anda…",
+    "confirmingHint": "Pembayaran Anda telah diterima. Kami sedang mengonfirmasi pesanan Anda — mohon jangan tutup halaman ini.",
+    "retryConfirm": "Coba konfirmasi lagi",
+    "retrying": "Mencoba lagi…",
+    "myOrders": "Buka Pesanan Saya",
+    "processing": "Memproses...",
+    "placing": "Membuat Pesanan...",
+    "razorpay": {
+      "orderPayment": "Pembayaran Pesanan",
+      "withLabel": "{label} — Pesanan #{number}",
+      "orderChanges": "Perubahan pesanan",
+      "variantChange": "Perubahan varian"
+    }
+  },
+  "coupons": {
+    "terms": {
+      "percent": "Diskon {percent}%",
+      "percentUpTo": "Diskon {percent}% (maks. {max})",
+      "amount": "Potongan {amount}",
+      "percentMin": "Diskon {percent}% untuk pesanan minimal {min}",
+      "percentUpToMin": "Diskon {percent}% (hingga {max}) untuk pesanan minimal {min}",
+      "amountMin": "Diskon {amount} untuk pesanan minimal {min}",
+      "validTill": "{terms} · berlaku hingga {date}"
+    },
+    "apply": "Terapkan",
+    "applying": "Menerapkan...",
+    "applyA11y": "Terapkan kupon {code}",
+    "logInToApply": "Masuk untuk menerapkan",
+    "nudge": {
+      "unlock": "Tambahkan <strong>{amount}</strong> lagi untuk membuka <mono>{code}</mono> dan hemat {saving}",
+      "use": "Gunakan <mono>{code}</mono> untuk hemat <strong>{saving}</strong>"
+    },
+    "yours": {
+      "title": "Kupon Anda",
+      "seeAll": "Lihat semua",
+      "addMore": "Tambahkan <strong>{amount}</strong> lagi untuk menggunakannya"
+    },
+    "hint": {
+      "earned": "Anda mendapatkan kupon — <mono>{code}</mono> ({discount}).",
+      "apply": "Terapkan →",
+      "dismiss": "Tutup kupon"
+    },
+    "invalid": "Kupon tidak valid",
+    "code": "Kode kupon",
+    "applied": "{code} diterapkan",
+    "appliedToast": "Kupon \"{code}\" diterapkan — hemat {amount}",
+    "removeA11y": "Hapus kupon {code}",
+    "row": "Kupon ({code})",
+    "link": {
+      "savedCode": "Kupon {code} tersimpan di akun Anda. Tambahkan produk ke keranjang dan kupon akan diterapkan di sini.",
+      "savedYours": "Kupon Anda telah disimpan di akun Anda. Tambahkan produk ke keranjang dan kupon akan diterapkan di sini.",
+      "signInCode": "Masuk untuk menggunakan kupon {code}. Kupon sudah tersimpan di akun Anda.",
+      "signInYours": "Masuk untuk menggunakan kupon Anda. Kupon sudah tersimpan di akun Anda."
+    }
+  },
+  "upi": {
+    "title": "Pembayaran UPI",
+    "success": "Pembayaran berhasil!",
+    "notedShortly": "Pembayaran tercatat — toko akan segera mengonfirmasinya.",
+    "rejected": "Toko tidak dapat mencocokkan pembayaran ini. Jika dana telah terpotong dari akun Anda, hubungi toko dengan menyertakan UTR Anda.",
+    "notThrough": "Pembayaran tidak berhasil. Tidak ada dana yang terpotong — Anda dapat mencoba lagi.",
+    "expired": "Permintaan pembayaran ini kedaluwarsa sebelum dibayar. Mulai lagi untuk mendapatkan permintaan baru.",
+    "pageOpenFailed": "Tidak dapat membuka halaman pembayaran.",
+    "pageNotOpened": "Halaman pembayaran tidak dapat dibuka.",
+    "startFailed": "Tidak dapat memulai pembayaran UPI. Silakan coba lagi.",
+    "cancelConfirm": {
+      "title": "Batalkan pembayaran ini?",
+      "message": "Jika Anda sudah membayar di aplikasi UPI, kembali dan ketuk \"Pembayaran selesai\".",
+      "confirm": "Batalkan pembayaran",
+      "keep": "Tetap menunggu"
+    },
+    "checkFailed": "Tidak dapat memeriksa pembayaran. Silakan coba lagi.",
+    "appNotOpened": "{app} tidak dapat dibuka. Pindai kode QR atau bayar ke ID UPI.",
+    "anyAppNotOpened": "Aplikasi UPI tidak dapat dibuka. Pindai kode QR atau bayar ke ID UPI.",
+    "utrInvalid": "Masukkan UTR / ID transaksi yang ditampilkan di aplikasi UPI Anda (biasanya 12 digit).",
+    "recordFailed": "Tidak dapat mencatat pembayaran. Silakan coba lagi.",
+    "idCopied": "ID UPI disalin",
+    "starting": "Memulai pembayaran UPI…",
+    "noting": "Mencatat pembayaran Anda…",
+    "checking": "Memeriksa…",
+    "phonepe": {
+      "title": "Selesaikan pembayaran di aplikasi UPI Anda",
+      "body": "Pilih aplikasi UPI Anda di halaman pembayaran dan setujui {amount}. Layar ini akan diperbarui secara otomatis setelah pembayaran berhasil.",
+      "waiting": "Menunggu pembayaran…",
+      "openAgain": "Buka lagi halaman pembayaran",
+      "paidCheck": "Saya sudah membayar — periksa sekarang"
+    },
+    "queue": {
+      "position": "Anda berada di urutan ke-{position}",
+      "inLine": "Anda sedang dalam antrean",
+      "body": "Toko hanya menerima satu pembayaran UPI dalam satu waktu. Giliran Anda untuk membayar {amount} akan muncul secara otomatis — biarkan layar ini tetap terbuka.",
+      "waiting": "Menunggu giliran Anda…"
+    },
+    "active": {
+      "title": "Bayar {amount} melalui UPI",
+      "body": "Bayar dengan jumlah yang tepat, lalu kembali ke sini dan ketuk \"Pembayaran selesai\".",
+      "timeLeft": "Sisa waktu {time}",
+      "payTo": "Bayar ke",
+      "copyId": "Salin UPI ID",
+      "payWith": "Bayar dengan {app}",
+      "otherApp": "Aplikasi UPI lain",
+      "scan": "Atau pindai dengan ponsel lain",
+      "qr": "Kode QR pembayaran UPI",
+      "done": "Pembayaran selesai — periksa pembayaran saya"
+    },
+    "processing": {
+      "title": "Memeriksa dengan bank Anda…",
+      "body": "Sedang mencari pembayaran Anda sebesar {amount}. Proses ini memerlukan waktu hingga setengah menit — mohon jangan tutup aplikasi.",
+      "timeLeft": "Sisa {time}"
+    },
+    "lapsed": {
+      "title": "Kami belum dapat menemukan pembayaran Anda",
+      "bodyExpired": "Waktu pembayaran telah habis. Jika Anda sudah membayar {amount}, masukkan UTR dari aplikasi UPI Anda dan toko akan mencocokkannya. Jika Anda belum membayar, silakan coba lagi.",
+      "bodyFailed": "Bank belum memberi tahu kami tentang pembayaran ini. Jika Anda sudah membayar {amount}, masukkan UTR dari aplikasi UPI Anda dan toko akan mencocokkannya. Jika Anda belum membayar, silakan coba lagi.",
+      "utrLabel": "UTR / ID transaksi",
+      "utrPlaceholder": "mis. 4152XXXXXXXX",
+      "utrHelper": "Nomor referensi UPI 12 digit yang ditampilkan setelah pembayaran selesai.",
+      "submit": "Kirim UTR"
+    },
+    "otherMethod": "Pilih metode pembayaran lain",
+    "cancelled": {
+      "title": "Pembayaran dibatalkan",
+      "body": "Pembayaran UPI ini dibatalkan. Tidak ada dana yang ditagihkan."
+    },
+    "loading": "Memuat pembayaran Anda…",
+    "awaiting": {
+      "title": "Pembayaran dicatat",
+      "body": "Toko akan mengonfirmasi pembayaran Anda sebesar {amount} setelah dana masuk ke rekeningnya. Pesanan Anda akan diperbarui saat itu — Anda tidak perlu membiarkan layar ini tetap terbuka."
+    },
+    "checkAgain": "Periksa lagi",
+    "myOrders": "Buka Pesanan Saya",
+    "timeout": {
+      "title": "Masih menunggu pembayaran",
+      "body": "Kami belum menerima kabar. Jika Anda sudah menyelesaikan pembayaran, periksa lagi sebentar lagi — jika belum, mulai ulang dengan permintaan baru.",
+      "startOver": "Mulai ulang"
+    },
+    "failedTitle": "Pembayaran UPI gagal"
+  },
+  "chat": {
+    "screen": {
+      "support": "Dukungan",
+      "assistant": "Asisten",
+      "storeSupport": "Dukungan {store}",
+      "storeAssistant": "Asisten {store}",
+      "ended": "Obrolan berakhir",
+      "typing": "sedang mengetik…",
+      "online": "Online",
+      "joining": "Petugas dukungan akan segera bergabung",
+      "replies": "Membalas seketika · petugas dapat bergabung kapan saja",
+      "assistantTyping": "Asisten sedang mengetik",
+      "agentTyping": "{name} sedang mengetik",
+      "agent": "Agen",
+      "startFailed": "Tidak dapat memulai obrolan",
+      "actionFailed": "Tidak dapat melakukan tindakan tersebut",
+      "endTitle": "Akhiri obrolan ini?",
+      "endMessage": "Anda dapat memulai obrolan baru kapan saja. Percakapan ini tetap tersimpan di riwayat Anda.",
+      "end": "Akhiri obrolan",
+      "keep": "Lanjutkan obrolan",
+      "loading": "Memuat…",
+      "welcomeTitle": "Halo! Ada yang bisa kami bantu?",
+      "welcomeBody": "Asisten kami dapat melacak, membatalkan, atau mengembalikan pesanan, mengubah alamat pengantaran, dan langsung menjawab pertanyaan. Anda dapat meminta bantuan petugas kapan saja.",
+      "endedNote": "Obrolan ini telah berakhir. Tulis di bawah untuk memulai obrolan baru.",
+      "startNew": "Mulai obrolan baru…",
+      "placeholder": "Ketik pesan Anda"
+    },
+    "history": {
+      "loading": "Memuat pesan sebelumnya…",
+      "failed": "Gagal memuat pesan sebelumnya. Ketuk untuk mencoba lagi",
+      "loadEarlier": "Muat pesan sebelumnya"
+    },
+    "starters": {
+      "whereOrder": "Di mana pesanan saya?",
+      "cancel": "Batalkan pesanan",
+      "returnRefund": "Pengembalian barang atau pengembalian dana",
+      "changeAddress": "Ubah alamat pengantaran",
+      "payment": "Masalah pembayaran",
+      "person": "Bicara dengan petugas"
+    },
+    "composer": {
+      "placeholder": "Ketik pesan",
+      "message": "Pesan",
+      "attach": "Lampirkan",
+      "send": "Kirim",
+      "tooBig": "{name} berukuran lebih dari 25 MB",
+      "cameraAccess": "Izinkan akses kamera di Pengaturan untuk mengambil foto",
+      "openFailed": "Tidak dapat membukanya",
+      "remove": "Hapus {name}",
+      "photoVideo": "Foto atau video",
+      "fromGallery": "Dari galeri Anda",
+      "camera": "Kamera",
+      "takePhoto": "Ambil foto",
+      "document": "Dokumen",
+      "documentHint": "PDF, Word, Excel, dan lainnya, hingga 25 MB"
+    },
+    "attachment": {
+      "video": "Video",
+      "audio": "Audio",
+      "file": "File",
+      "open": "Buka {name}",
+      "openFailed": "Tidak dapat membuka file"
+    },
+    "language": {
+      "button": "Bahasa obrolan, {language}",
+      "title": "Bahasa chat",
+      "subtitle": "Pesan diterjemahkan dua arah."
+    },
+    "message": {
+      "showTranslation": "Tampilkan terjemahan",
+      "translatedFrom": "Diterjemahkan dari {language} · Tampilkan teks asli",
+      "notSentRetry": "Tidak terkirim. Ketuk untuk mencoba lagi",
+      "notSent": "Tidak terkirim",
+      "retry": "Coba lagi",
+      "newMessages": "{count, plural, other {{count} pesan baru}}",
+      "typing": "Mengetik"
+    },
+    "receipt": {
+      "sending": "Mengirim",
+      "sent": "Terkirim",
+      "delivered": "Terkirim",
+      "read": "Dilihat",
+      "failed": "Tidak terkirim"
+    },
+    "card": {
+      "done": "Selesai",
+      "confirmed": "Dikonfirmasi, sedang diproses…",
+      "declined": "Ditolak",
+      "failed": "Tidak dapat diselesaikan",
+      "expired": "Kedaluwarsa",
+      "keep": "Tidak, simpan saja",
+      "waiting": "Menunggu konfirmasi Anda",
+      "orderA11y": "Pesanan {number}, {status}, {amount}"
+    },
+    "orderStatus": {
+      "pending": "Menunggu",
+      "confirmed": "Dikonfirmasi",
+      "processing": "Diproses",
+      "shipped": "Dikirim",
+      "out_for_delivery": "Dalam Pengantaran",
+      "delivered": "Terkirim",
+      "cancelled": "Dibatalkan",
+      "cancel_requested": "Pembatalan Diajukan",
+      "cancel_rejected": "Pembatalan Ditolak",
+      "return_requested": "Pengembalian Barang Diajukan",
+      "return_approved": "Pengembalian Barang Disetujui",
+      "return_received": "Pengembalian Barang Diterima",
+      "return_rejected": "Pengembalian Barang Ditolak",
+      "returned": "Dikembalikan",
+      "granted": "Diberikan",
+      "refunded": "Dana dikembalikan",
+      "failed": "Gagal"
+    },
+    "day": {
+      "today": "Hari ini",
+      "yesterday": "Kemarin"
+    },
+    "errors": {
+      "tooBig": "Ukuran file maksimal 25 MB",
+      "upload": "Unggahan gagal",
+      "openFile": "Tidak dapat membuka file",
+      "gone": "Obrolan ini tidak tersedia lagi",
+      "load": "Tidak dapat memuat obrolan",
+      "noChat": "Tidak ada obrolan"
+    },
+    "starterText": {
+      "whereOrder": "Di mana pesanan saya?",
+      "cancel": "Saya ingin membatalkan pesanan",
+      "returnRefund": "Saya ingin mengembalikan barang",
+      "changeAddress": "Saya perlu mengubah alamat pengantaran pada pesanan saya",
+      "payment": "Saya mengalami masalah dengan pembayaran",
+      "person": "Saya ingin berbicara dengan petugas"
+    }
+  },
+  "info": {
+    "about": {
+      "title": "Tentang {name}",
+      "subtitle": "Mitra tepercaya Anda untuk produk dan layanan berkualitas",
+      "who": "Siapa Kami",
+      "p1": "{name} adalah mitra tepercaya Anda yang menawarkan beragam pilihan produk berkualitas. Kami menjamin ketersediaan komponen berkualitas untuk semua kebutuhan Anda.",
+      "p2": "Dengan pengalaman bertahun-tahun, kami telah membangun reputasi atas keandalan, kualitas, dan layanan pelanggan yang luar biasa. Misi kami adalah menjaga operasional Anda tetap berjalan lancar dengan peralatan dan produk yang tepat.",
+      "p3": "Kami memastikan ketersediaan produk dan komponen berkualitas. Andalkan kami untuk produk yang andal dan layanan ahli agar operasional Anda tetap lancar!",
+      "why": "Mengapa Memilih Kami",
+      "features": {
+        "quality": {
+          "title": "Produk Berkualitas",
+          "body": "Kami hanya menyediakan produk asli berkualitas tinggi dari merek tepercaya seperti TVS, UNBRAKO, Taparia, dan lainnya."
+        },
+        "support": {
+          "title": "Dukungan 24/7",
+          "body": "Dapatkan bantuan kapan saja melalui dukungan 24/7 kami—selalu siap saat Anda membutuhkan kami!"
+        },
+        "range": {
+          "title": "Pilihan Lengkap",
+          "body": "Mulai dari baut dan mur hingga perkakas listrik dan sabuk, kami menyediakan semua yang Anda butuhkan di satu tempat."
+        },
+        "team": {
+          "title": "Tim Ahli",
+          "body": "Staf kami yang berpengetahuan siap membantu Anda menemukan apa yang Anda butuhkan."
+        }
+      },
+      "offer": "Apa yang Kami Tawarkan",
+      "categories": "{count, plural, other {{count} Kategori}}",
+      "offerSubtitle": "Produk premium dari merek yang Anda percayai",
+      "viewAll": "Lihat Semua Kategori",
+      "ready": "Siap Memulai?",
+      "readyBody": "Hubungi kami hari ini untuk semua kebutuhan produk dan layanan Anda.",
+      "contact": "Hubungi Kami",
+      "browse": "Jelajahi Produk"
+    },
+    "categories": {
+      "subcategories": "{count, plural, other {{count} subkategori}}",
+      "collapse": "Ciutkan {name}",
+      "expand": "Bentangkan {name}"
+    }
+  },
+  "legal": {
+    "links": {
+      "privacy": "Kebijakan Privasi",
+      "terms": "Syarat & Ketentuan",
+      "returns": "Kebijakan Pengembalian Barang & Pengembalian Dana",
+      "shipping": "Kebijakan Pengiriman",
+      "cancellation": "Kebijakan Pembatalan",
+      "warranty": "Kebijakan Garansi",
+      "faq": "Tanya Jawab",
+      "grievance": "Keluhan"
+    },
+    "title": "Kebijakan & Hukum",
+    "section": "Hukum & Kebijakan",
+    "intro": "Semua yang perlu Anda ketahui tentang cara kami beroperasi, hak-hak Anda, dan komitmen kami kepada Anda.",
+    "loadFailed": "Tidak dapat memuat kebijakan",
+    "tryAgain": "Silakan coba lagi.",
+    "updated": "Diperbarui {date}",
+    "download": "Unduh {title} sebagai PDF",
+    "subscriptions": {
+      "title": "Langganan & debit otomatis",
+      "renew": "Langganan diperpanjang secara otomatis setiap siklus melalui mandat pembayaran Razorpay (UPI Autopay, kartu, atau e-mandate) hingga Anda membatalkannya, maksimal {amount} per siklus.",
+      "manage": "Jeda, lanjutkan, atau batalkan kapan saja dari Langganan saya. Pembatalan berlaku pada akhir siklus saat ini; Anda tidak akan ditagih lagi.",
+      "digital": "Siklus langganan digital yang telah ditagih tidak dapat dikembalikan dananya setelah akses diberikan.",
+      "physical": "Setiap siklus langganan fisik yang telah terkirim mengikuti Kebijakan Pengembalian Barang & Pengembalian Dana.",
+      "mandate": "Mandat menampilkan nama penagih pembayaran: \"Jeffi\" jika toko menagih melalui platform Jeffi Commerce, atau nama toko itu sendiri jika tidak.",
+      "fullTerms": "Ketentuan lengkap: <terms>Syarat & Ketentuan</terms> · <returns>Kebijakan Pengembalian Barang & Pengembalian Dana</returns>"
+    },
+    "cantFind": "Tidak menemukan yang Anda cari? Tim dukungan kami siap membantu.",
+    "contactSupport": "Hubungi Dukungan",
+    "policy": {
+      "questions": "Ada pertanyaan tentang kebijakan kami?",
+      "notFound": "Kebijakan tidak ditemukan",
+      "lastUpdated": "Terakhir diperbarui: {date}",
+      "downloadPdf": "Unduh PDF"
+    }
+  },
+  "orders": {
+    "list": {
+      "title": "Pesanan Saya",
+      "noun": "pesanan",
+      "emptyTitle": "Belum ada pesanan",
+      "emptyMessage": "Anda belum membuat pesanan apa pun.",
+      "browse": "Jelajahi produk",
+      "qty": "Jml: {qty}",
+      "moreItems": "+{count, plural, other {{count} barang lainnya}}",
+      "viewDetails": "Lihat Detail"
+    },
+    "cancel": {
+      "request": "Ajukan Pembatalan",
+      "submitting": "Mengirim…",
+      "confirmTitle": "Ajukan pembatalan?",
+      "confirmMessage": "Ajukan pembatalan untuk pesanan ini? Tindakan ini tidak dapat dibatalkan.",
+      "keep": "Pertahankan Pesanan",
+      "order": "Batalkan Pesanan",
+      "askNow": "Batalkan pesanan ini?",
+      "askRequest": "Ajukan pembatalan untuk pesanan ini?",
+      "bodyNow": "Pesanan ini akan segera dibatalkan dan stok akan dikembalikan. Tindakan ini tidak dapat diurungkan.",
+      "bodyRequest": "Permintaan pembatalan Anda akan dikirim ke tim kami untuk ditinjau. Anda akan diberi tahu setelah permintaan disetujui atau ditolak.",
+      "yesNow": "Ya, Batalkan Pesanan",
+      "yesRequest": "Ya, Ajukan Pembatalan",
+      "cancelling": "Membatalkan...",
+      "sending": "Mengirim...",
+      "pendingNotice": "Permintaan pembatalan Anda sedang ditinjau oleh tim kami. Anda akan menerima email setelah permintaan disetujui atau ditolak."
+    },
+    "eta": {
+      "delivered": "Terkirim",
+      "deliveredOn": "Terkirim · {date}",
+      "arrivingToday": "Tiba Hari Ini",
+      "arrivingTomorrow": "Tiba Besok",
+      "delayed": "Tertunda · {date}",
+      "est": "Perkiraan {date}",
+      "outForDelivery": "Sedang diantar",
+      "expectedBy": "Perkiraan tiba {date}",
+      "deliveryDelayed": "Pengantaran tertunda",
+      "courierEstimate": "Perkiraan kurir",
+      "estimated": "Perkiraan Tiba"
+    },
+    "detail": {
+      "title": "Detail Pesanan",
+      "notFound": "Pesanan Tidak Ditemukan",
+      "loadFailed": "Tidak dapat memuat detail pesanan",
+      "viewAll": "Lihat semua pesanan",
+      "continueShopping": "Lanjut belanja"
+    },
+    "errors": {
+      "cancel": "Gagal membatalkan pesanan",
+      "paymentFailedReasonRetry": "Pembayaran gagal: {reason}. Silakan coba lagi.",
+      "paymentFailedRetry": "Pembayaran gagal. Silakan coba lagi.",
+      "paymentFailedReason": "Pembayaran gagal: {reason}",
+      "unconfirmed": "Pembayaran diterima, tetapi konfirmasi gagal. Hubungi layanan pelanggan — pembayaran Anda aman.",
+      "confirmChange": "Gagal mengonfirmasi perubahan",
+      "declineChanges": "Tidak dapat menolak perubahan",
+      "declineChange": "Gagal menolak perubahan"
+    },
+    "header": {
+      "orderNumber": "Pesanan #{number}",
+      "replacementFor": "Pengganti untuk <link>#{number}</link>",
+      "placedOn": "Dibuat pada {date} pukul {time}",
+      "payment": "Pembayaran: {status}",
+      "viewInvoice": "Lihat Faktur",
+      "vault": "Buka brankas saya"
+    },
+    "paymentStatus": {
+      "unpaid": "Belum Dibayar",
+      "paid": "Dibayar",
+      "failed": "Gagal",
+      "refunded": "Dana dikembalikan",
+      "pending": "Menunggu",
+      "partial": "Sebagian",
+      "cancelled": "Dibatalkan",
+      "cod_pending": "COD tertunda",
+      "cod_collected": "COD diterima"
+    },
+    "changes": {
+      "processing": "Memproses…",
+      "decline": "Tolak",
+      "remove": "Hapus <s>{name}</s> ({qty})",
+      "awaitingTitle": "Selesaikan pembayaran untuk menerapkan perubahan",
+      "approvalTitle": "Perubahan pada pesanan Anda memerlukan persetujuan Anda",
+      "refund": "Kami akan melakukan <b>pengembalian dana sebesar {amount}</b> ke metode pembayaran awal Anda.",
+      "collect": "Terdapat biaya tambahan sebesar <b>{amount}</b> — Anda akan membayarnya dengan aman saat konfirmasi.",
+      "codTotal": "Total baru Anda adalah <b>{amount}</b>, dibayar saat pengantaran.",
+      "noPayChange": "Tidak ada perubahan pada jumlah yang Anda bayar.",
+      "confirmPay": "Konfirmasi & bayar {amount}",
+      "confirmAll": "Konfirmasi perubahan",
+      "variantTitle": "Perubahan varian memerlukan persetujuan Anda",
+      "variantProposal": "Untuk <b>{product}</b>, kami mengusulkan perubahan <s>{from}</s> → <b>{to}</b>.",
+      "variantCod": "Total Anda akan disesuaikan; Anda membayar jumlah terbaru saat pengantaran.",
+      "noTotalChange": "Tidak ada perubahan pada total Anda.",
+      "confirmDifference": "Konfirmasi & bayar selisih",
+      "confirmOne": "Konfirmasi perubahan"
+    },
+    "items": {
+      "title": "Barang Pesanan ({count, plural, other {{count} barang}})",
+      "accessGranted": "Akses diberikan",
+      "openVault": "Buka di vault",
+      "accessRevoked": "Akses dicabut",
+      "digital": "Item digital · akses setelah pembayaran",
+      "quantity": "Jumlah: {qty}",
+      "subtotal": "Subtotal",
+      "inclGst": "Termasuk GST",
+      "discount": "Diskon",
+      "businessDiscount": "Diskon bisnis",
+      "delivery": "Pengantaran",
+      "codFee": "Biaya penanganan COD",
+      "total": "Total",
+      "taxInclusive": "Harga sudah termasuk semua pajak",
+      "inclTax": "Termasuk pajak"
+    },
+    "payment": {
+      "received": "Pembayaran diterima. Terima kasih atas pembelian Anda!",
+      "expired": "Waktu habis. Membatalkan pesanan dan mengembalikan item ke keranjang Anda...",
+      "scanQr": "Pindai QR ini dengan aplikasi UPI apa pun untuk membayar {amount}. Halaman ini akan diperbarui setelah pembayaran diterima.",
+      "qrA11y": "Kode QR pembayaran UPI",
+      "manualOnline": "Tim kami akan menghubungi Anda dengan detail pembayaran untuk pesanan ini. Anda juga dapat membayar secara online sekarang.",
+      "pendingOnline": "Pembayaran untuk pesanan ini masih tertunda. Bayar secara online untuk langsung mengonfirmasi pesanan Anda.",
+      "timeLeft": "Sisa waktu pembayaran: {countdown}",
+      "pay": "Bayar {amount}",
+      "processing": "Memproses...",
+      "contact": "Tim kami akan menghubungi Anda untuk mengonfirmasi pesanan dan memberikan detail pembayaran.",
+      "contactBoth": "Tim kami akan menghubungi Anda untuk mengonfirmasi pesanan dan memberikan detail pembayaran. Untuk pertanyaan, hubungi {phone} atau kirim email ke {email}.",
+      "contactPhone": "Tim kami akan menghubungi Anda untuk mengonfirmasi pesanan dan memberikan detail pembayaran. Untuk pertanyaan, hubungi {phone}.",
+      "contactEmail": "Tim kami akan menghubungi Anda untuk mengonfirmasi pesanan dan memberikan detail pembayaran. Untuk pertanyaan, kirim email ke {email}.",
+      "failed": "Pembayaran untuk pesanan ini gagal. Silakan coba lagi untuk menyelesaikan pembelian Anda.",
+      "retry": "Coba Bayar Lagi"
+    },
+    "reviews": {
+      "title": "Beri Penilaian untuk Pesanan Anda",
+      "allDone": "Anda telah mengulas semua item dalam pesanan ini.",
+      "prompt": "Bagikan pengalaman Anda dengan produk yang Anda terima.",
+      "edit": "Edit Ulasan",
+      "write": "Tulis Ulasan",
+      "starsA11y": "{rating} dari 5 bintang"
+    },
+    "notes": {
+      "storeTitle": "Catatan dari toko",
+      "storeSubtitle": "Sketsa, ukuran, dan pesan yang dibagikan tim kami kepada Anda untuk pesanan ini.",
+      "openImage": "Buka gambar",
+      "playVoice": "Putar pesan suara",
+      "orderTitle": "Catatan Pesanan"
+    },
+    "address": {
+      "billing": "Alamat Penagihan",
+      "shipping": "Alamat Pengiriman",
+      "landmark": "Patokan: {landmark}",
+      "phone": "Telepon: {phone}",
+      "requestedTitle": "Perubahan alamat diajukan",
+      "waiting": "Menunggu persetujuan toko. Pesanan Anda baru dikirim ke alamat baru setelah disetujui.",
+      "withdraw": "Tarik permintaan",
+      "withdrawing": "Menarik...",
+      "declined": "Permintaan perubahan alamat Anda ditolak.",
+      "declinedNote": "Permintaan perubahan alamat Anda ditolak: {notes}",
+      "change": "Ubah alamat pengantaran",
+      "sheetTitle": "Ubah Alamat Pengantaran",
+      "sheetSubtitle": "Pilih salah satu alamat tersimpan Anda. Toko akan meninjau permintaan ini, dan alamat baru berubah setelah disetujui.",
+      "request": "Ajukan Perubahan",
+      "submitting": "Mengirim...",
+      "none": "Tidak ada alamat tersimpan.",
+      "current": "Alamat pengantaran saat ini",
+      "defaultBadge": "Utama",
+      "types": {
+        "shipping": "Pengiriman",
+        "billing": "Penagihan",
+        "both": "Keduanya"
+      },
+      "addNew": "+ Tambah alamat baru",
+      "loadFailed": "Tidak dapat memuat alamat tersimpan Anda",
+      "submitFailed": "Tidak dapat mengirim permintaan Anda",
+      "withdrawFailed": "Tidak dapat menarik permintaan Anda"
+    }
+  },
+  "returns": {
+    "title": {
+      "both": "Ajukan Pengembalian Barang / Penggantian",
+      "refund": "Ajukan Pengembalian Barang",
+      "replacement": "Ajukan Penggantian"
+    },
+    "reasons": {
+      "defective": "Produk cacat",
+      "wrongItem": "Barang yang dikirim salah",
+      "notAsDescribed": "Tidak sesuai deskripsi",
+      "damaged": "Rusak selama pengiriman",
+      "other": "Lainnya"
+    },
+    "itemsReplacement": "Barang yang Diminta untuk Diganti",
+    "itemsReturned": "Barang yang Dikembalikan",
+    "totalRefund": "Pengembalian dana {amount}",
+    "totalValue": "Senilai {amount}",
+    "line": "Jml {qty} × {price}",
+    "form": {
+      "whatLike": "Apa yang Anda inginkan?",
+      "refund": "Pengembalian Dana",
+      "replacement": "Penggantian",
+      "selectItems": "Pilih barang yang akan dikembalikan",
+      "itemMeta": "Jml: {qty} · {price}",
+      "reason": "Alasan",
+      "reasonPlaceholder": "Pilih alasan…",
+      "description": "Deskripsi (opsional)",
+      "descriptionPlaceholder": "Jelaskan masalahnya secara rinci...",
+      "submit": "Kirim Permintaan",
+      "submitting": "Mengirim..."
+    },
+    "errors": {
+      "reason": "Silakan pilih alasan.",
+      "items": "Silakan pilih setidaknya satu barang untuk pengembalian barang.",
+      "submit": "Gagal mengirim permintaan pengembalian barang"
+    },
+    "submitted": "Permintaan pengembalian barang Anda telah dikirim. Tim kami akan segera meninjaunya.",
+    "badges": {
+      "windowClosed": "Batas waktu pengembalian barang telah berakhir",
+      "limitReached": "Batas pengembalian barang bulanan telah tercapai"
+    },
+    "status": {
+      "requested": "Permintaan pengembalian barang telah dikirim — menunggu peninjauan admin.",
+      "approvedTitle": "Pengembalian Barang Disetujui",
+      "approvedBody": "Silakan kirim kembali barang tersebut. Anggota tim kami akan menghubungi Anda dengan petunjuk pengiriman pengembalian barang.",
+      "receivedReplacement": "Barang diterima — pesanan pengganti Anda sedang diproses.",
+      "receivedRefund": "Barang diterima — pengembalian dana Anda sedang diproses.",
+      "rejectedTitle": "Permintaan Pengembalian Barang Ditolak",
+      "resolvedTitle": "Selesai",
+      "replacementCreated": "Pesanan pengganti Anda <link>#{number}</link> telah dibuat dan dikonfirmasi.",
+      "chargeOnly": "Pengembalian barang Anda telah diterima. Biaya penanganan pengembalian barang sebesar {charge} dikenakan pada jumlah yang dapat dikembalikan sebesar {gross}, sehingga tidak ada dana yang dikembalikan untuk pengembalian barang ini.",
+      "refundedLess": "Pengembalian dana Anda sebesar {net} telah diproses ({gross} dikurangi biaya penanganan pengembalian barang sebesar {charge}). Dana mungkin memerlukan 5–7 hari kerja untuk masuk ke rekening Anda.",
+      "refunded": "Pengembalian dana Anda telah diproses. Dana mungkin memerlukan 5–7 hari kerja untuk masuk ke rekening Anda."
+    }
+  },
+  "support": {
+    "title": "Bantuan & Dukungan",
+    "heading": "Ada yang bisa kami bantu?",
+    "intro": "Mengobrol dengan asisten kami atau hubungi kami langsung.",
+    "chatTitle": "Hubungi kami via obrolan",
+    "chatBody": "Asisten kami dapat melacak, membatalkan, atau mengembalikan pesanan, mengubah alamat pengantaran, dan langsung menjawab pertanyaan. Anda dapat meminta bantuan petugas kapan saja.",
+    "openChat": "Buka chat dukungan",
+    "signInToChat": "Masuk untuk mengobrol",
+    "contact": "Hubungi Kami",
+    "email": "Email",
+    "address": "Alamat",
+    "hoursTitle": "Jam Operasional",
+    "hours": {
+      "weekdays": "Sen – Jum",
+      "saturday": "Sabtu",
+      "sunday": "Minggu",
+      "weekdayTime": "9 AM – 7 PM",
+      "saturdayTime": "9 AM – 6 PM",
+      "closed": "Tutup"
+    },
+    "quickLinks": "Tautan Cepat",
+    "links": {
+      "orders": "Pesanan Saya",
+      "account": "Akun Saya",
+      "wishlist": "Daftar Keinginan",
+      "products": "Jelajahi Produk",
+      "categories": "Semua Kategori",
+      "about": "Tentang Kami"
+    },
+    "legalTitle": "Hukum & Kebijakan",
+    "chat": {
+      "title": "Chat dukungan",
+      "signInTitle": "Masuk untuk mengobrol dengan kami",
+      "signInMessage": "Masuk untuk mengobrol dengan asisten kami dan dapatkan bantuan terkait pesanan dan akun Anda.",
+      "signIn": "Masuk"
+    }
+  },
+  "tracking": {
+    "title": "Pelacakan Pengiriman",
+    "returnTitle": "Pelacakan Pengiriman Pengembalian Barang",
+    "status": {
+      "created": "Pengiriman Dibuat",
+      "pickedUp": "Telah Diambil",
+      "inTransit": "Dalam Perjalanan",
+      "outForDelivery": "Sedang Diantar",
+      "delivered": "Terkirim",
+      "attempted": "Percobaan Pengantaran",
+      "returnInitiated": "Pengembalian Barang Dimulai",
+      "returningToOrigin": "Dikembalikan ke Pengirim",
+      "outForReturn": "Dalam Proses Pengembalian Barang",
+      "returnedToOrigin": "Telah Dikembalikan ke Pengirim",
+      "onHold": "Ditahan",
+      "misrouted": "Salah Rute",
+      "lost": "Hilang",
+      "inProgress": "Sedang Diproses",
+      "pickupScheduled": "Pengambilan Dijadwalkan",
+      "received": "Diterima"
+    },
+    "history": "Riwayat Pengiriman",
+    "loadFailed": "Tidak dapat memuat pelacakan",
+    "notYet": "Informasi pelacakan belum tersedia.",
+    "facts": {
+      "origin": "Negara Asal",
+      "destination": "Tujuan",
+      "expected": "Perkiraan Pengantaran"
+    },
+    "lastUpdate": "Pembaruan terakhir: {time}",
+    "viewHistory": "Lihat riwayat ({count})"
+  },
+  "auth": {
+    "mobileNumber": "Nomor ponsel",
+    "mobileOptional": "Nomor ponsel (opsional)",
+    "emailAddress": "Alamat email",
+    "firstName": "Nama depan",
+    "lastName": "Nama belakang",
+    "dateOfBirth": "Tanggal lahir",
+    "selectDob": "Pilih tanggal lahir Anda",
+    "getCodeOn": "Terima kode melalui",
+    "sendingCode": "Mengirim kode…",
+    "continueGoogle": "Lanjutkan dengan Google",
+    "signUpGoogle": "Daftar dengan Google",
+    "or": "atau",
+    "terms": "Dengan melanjutkan, Anda menyetujui <terms>Syarat & Ketentuan</terms> dan <privacy>Kebijakan Privasi</privacy> kami.",
+    "almostThere": "Hampir selesai",
+    "enterCode": "Masukkan kode",
+    "codeSent": "Kami telah mengirimkan kode 6 digit ke {destination}.",
+    "codeSentPhone": "Kami telah mengirimkan kode 6 digit ke +91 ••••• {last4} melalui {channel}.",
+    "resend": "Kirim ulang kode",
+    "resendIn": "Kirim ulang kode dalam {seconds} dtk",
+    "changeEmail": "Ubah email",
+    "changeNumber": "Ubah nomor",
+    "verify": "Verifikasi",
+    "verifying": "Memverifikasi…",
+    "newCodeSent": "Kode baru telah dikirim",
+    "login": {
+      "title": "Masuk atau daftar",
+      "subtitlePhone": "Masukkan nomor ponsel Anda dan kami akan mengirimkan kode.",
+      "subtitleEmail": "Masukkan email Anda dan kami akan mengirimkan kode.",
+      "codeOn": "Kami akan mengirimkan kode melalui {channel}.",
+      "useEmail": "Gunakan email",
+      "useMobile": "Gunakan nomor ponsel",
+      "business": "Membeli untuk bisnis? <link>Masuk akun bisnis</link>"
+    },
+    "otp": {
+      "newHere": "Baru di sini? <link>Buat akun</link>",
+      "newHereBusiness": "Baru di sini? <link>Ajukan akun bisnis</link>"
+    },
+    "signup": {
+      "title": "Buat akun Anda",
+      "join": "Bergabunglah dengan {store} untuk checkout lebih cepat, pelacakan pesanan, dan penawaran khusus anggota.",
+      "googleSubtitle": "Tambahkan nomor ponsel dan tanggal lahir untuk menyelesaikan pendaftaran.",
+      "invited": "{name} mengundang Anda ke {store}.",
+      "noAccountConfirm": "Tidak ada akun untuk <b>{email}</b>. Konfirmasikan data Anda untuk melanjutkan.",
+      "noAccountCreate": "Tidak ada akun untuk <b>{identifier}</b>. Buat akun untuk melanjutkan.",
+      "firstPlaceholder": "Nama depan",
+      "lastPlaceholder": "Nama belakang",
+      "email": "Email",
+      "sendCode": "Kirim kode",
+      "creating": "Membuat akun…",
+      "changeDetails": "Ubah data",
+      "createAccount": "Buat akun",
+      "haveAccount": "Sudah punya akun? <link>Masuk</link>",
+      "verifyMobile": "Verifikasi nomor ponsel Anda"
+    },
+    "business": {
+      "signInTitle": "Masuk bisnis",
+      "signInSubtitle": "Masuk ke akun bisnis Anda untuk mendapatkan harga grosir, penawaran harga, dan faktur.",
+      "alreadyRegistered": "Email ini sudah memiliki akun bisnis. Masuk untuk melanjutkan.",
+      "email": "Email bisnis",
+      "newBusiness": "Bisnis baru? <link>Ajukan akun</link>",
+      "shopping": "Berbelanja untuk diri sendiri? <link>Masuk sebagai pelanggan</link>",
+      "detailsTitle": "Detail bisnis",
+      "applyTitle": "Ajukan akun bisnis",
+      "detailsSubtitle": "Ceritakan tentang bisnis Anda. Kami meninjau pengajuan dalam 24–48 jam.",
+      "applySubtitle": "Ajukan sekali untuk mendapatkan harga grosir, penawaran harga dalam jumlah besar, dan faktur atas nama perusahaan Anda di {store}.",
+      "alreadyApplied": "Sudah mengajukan? <link>Masuk akun bisnis</link>",
+      "noBusinessAccount": "Tidak ada akun bisnis untuk <b>{email}</b>. Tambahkan data perusahaan Anda untuk mengajukan.",
+      "companyName": "Nama perusahaan",
+      "gstNumber": "Nomor GST",
+      "gstInvalid": "Nomor GST ini tampaknya tidak valid",
+      "industry": "Industri",
+      "selectIndustry": "Pilih industri…",
+      "address": "Alamat",
+      "addressPlaceholder": "Gedung, jalan, area",
+      "pinCode": "Kode PIN",
+      "lookingUp": "Mencari…",
+      "pinNotFound": "PIN tidak ditemukan. Masukkan kota dan negara bagian.",
+      "landmark": "Patokan",
+      "locality": "Lokalitas",
+      "city": "Kota",
+      "state": "Negara bagian",
+      "submit": "Kirim pengajuan",
+      "submitting": "Mengirim…",
+      "errors": {
+        "companyRequired": "Nama perusahaan wajib diisi",
+        "gstRequired": "Masukkan nomor GST 15 karakter yang valid",
+        "industryRequired": "Silakan pilih industri",
+        "addressRequired": "Masukkan alamat bisnis",
+        "pinInvalid": "Masukkan kode PIN 6 digit yang valid",
+        "cityState": "Masukkan kota dan negara bagian"
+      },
+      "taxId": "NPWP (opsional)",
+      "taxIdPlaceholder": "Nomor PPN atau nomor pajak perusahaan"
+    },
+    "industries": {
+      "manufacturing": "Manufaktur",
+      "construction": "Konstruksi",
+      "solar": "Tenaga Surya & Energi Terbarukan",
+      "electronics": "Elektronik & Kelistrikan",
+      "retail": "Ritel & Distribusi",
+      "engineering": "Teknik & Fabrikasi",
+      "agriculture": "Pertanian",
+      "education": "Pendidikan",
+      "government": "Pemerintahan",
+      "healthcare": "Layanan Kesehatan",
+      "it": "TI & Teknologi",
+      "other": "Lainnya"
+    },
+    "errors": {
+      "googleFailed": "Gagal masuk dengan Google",
+      "googleUnavailable": "Masuk dengan Google sedang tidak tersedia — silakan gunakan nomor ponsel atau email Anda.",
+      "googleExpired": "Sesi pendaftaran dengan Google telah berakhir. Silakan coba lagi.",
+      "loginFailed": "Gagal masuk",
+      "generic": "Terjadi kesalahan",
+      "invalidCode": "Kode tidak valid",
+      "invalidCodeRetry": "Kode tidak valid. Silakan coba lagi.",
+      "sendCodeFailed": "Gagal mengirim kode",
+      "resendFailed": "Gagal mengirim ulang kode",
+      "signUpFailed": "Pendaftaran gagal",
+      "businessRejected": "Pengajuan akun bisnis Anda tidak disetujui. Silakan hubungi layanan pelanggan."
+    },
+    "dateOfBirthOptional": "Tanggal lahir (opsional)"
+  },
+  "profile": {
+    "title": "Profil",
+    "myAccountHeading": "Akun Saya",
+    "myAccountA11y": "Akun saya",
+    "firstName": "Nama Depan",
+    "lastName": "Nama Belakang",
+    "phone": "Telepon",
+    "dateOfBirth": "Tanggal Lahir",
+    "memberSince": "Anggota sejak",
+    "updated": "Profil berhasil diperbarui!",
+    "updateFailed": "Gagal memperbarui profil",
+    "verifyMobile": "Verifikasi Nomor Ponsel",
+    "notVerified": "Nomor ponsel belum diverifikasi. Nama Anda telah disimpan.",
+    "dobNudge": "Tambahkan tanggal lahir Anda agar kami dapat mengirimkan hadiah ulang tahun untuk Anda.",
+    "dismiss": "Tutup"
+  },
+  "addresses": {
+    "title": "Alamat Saya",
+    "emptyTitle": "Belum ada alamat",
+    "emptyMessage": "Tambahkan alamat agar checkout lebih cepat.",
+    "addNew": "Tambah Alamat Baru",
+    "editTitle": "Ubah Alamat",
+    "update": "Perbarui Alamat",
+    "save": "Simpan Alamat",
+    "deleteTitle": "Hapus Alamat",
+    "deleteMessage": "Apakah Anda yakin ingin menghapus alamat ini? Tindakan ini tidak dapat dibatalkan.",
+    "deleted": "Alamat berhasil dihapus",
+    "deleteFailed": "Gagal menghapus alamat",
+    "saveFailed": "Gagal menyimpan alamat",
+    "saved": "Alamat disimpan",
+    "fillRequired": "Harap isi semua kolom wajib",
+    "defaultBadge": "Utama",
+    "near": "Dekat: {landmark}",
+    "phone": "Telepon: {phone}",
+    "editA11y": "Ubah alamat untuk {name}",
+    "deleteA11y": "Hapus alamat untuk {name}",
+    "types": {
+      "all": "Semua",
+      "shipping": "Pengiriman",
+      "billing": "Penagihan",
+      "both": "Keduanya"
+    },
+    "form": {
+      "type": "Jenis Alamat",
+      "fullName": "Nama Lengkap",
+      "phoneNumber": "Nomor Telepon",
+      "line1": "Alamat Baris 1",
+      "line1Placeholder": "No. Rumah/Unit, Jalan, Area",
+      "pinCode": "Kode PIN",
+      "pinPlaceholder": "Kode PIN 6 digit",
+      "pinNotFound": "Kode PIN tidak ditemukan. Silakan periksa dan coba lagi.",
+      "city": "Kota / Kabupaten",
+      "autoFilled": "Terisi otomatis dari kode PIN",
+      "state": "Negara bagian",
+      "locality": "Kelurahan / Desa",
+      "selectLocality": "Pilih kelurahan",
+      "localityPlaceholder": "Area, Kompleks, Desa",
+      "landmark": "Patokan (Opsional)",
+      "landmarkPlaceholder": "Patokan terdekat",
+      "setDefault": "Jadikan alamat utama"
+    },
+    "intl": {
+      "country": "Negara",
+      "line1Placeholder": "Nama jalan dan nomor rumah",
+      "line2": "Apartemen, suite, unit",
+      "city": "Kota",
+      "region": {
+        "state": "Negara bagian",
+        "province": "Provinsi",
+        "county": "County",
+        "emirate": "Emirat",
+        "region": "Wilayah",
+        "prefecture": "Prefektur"
+      },
+      "postcode": {
+        "zip": "Kode ZIP",
+        "postal": "Kode pos",
+        "postcode": "Kode pos",
+        "eircode": "Eircode"
+      },
+      "optional": "{label} (opsional)",
+      "example": "mis. {example}",
+      "postcodeInvalid": "Periksa format kode ini",
+      "postcodeInvalidExample": "Periksa formatnya, misalnya {example}"
+    }
+  },
+  "security": {
+    "title": "Perangkat yang masuk",
+    "intro": "Perangkat tempat akun bisnis Anda masuk. Keluarkan perangkat yang tidak Anda kenali.",
+    "empty": "Tidak ada sesi aktif",
+    "unknownDevice": "Perangkat tidak dikenal",
+    "appOn": "Aplikasi di {os}",
+    "browserOn": "{browser} di {os}",
+    "confirmCurrentTitle": "Keluar dari perangkat ini?",
+    "confirmOtherTitle": "Keluarkan perangkat ini?",
+    "confirmCurrentMessage": "Anda perlu masuk lagi di sini.",
+    "confirmOtherMessage": "Perangkat tersebut perlu masuk lagi.",
+    "signOut": "Keluar",
+    "signedOut": "Perangkat telah dikeluarkan",
+    "signOutDeviceFailed": "Tidak dapat mengeluarkan perangkat tersebut",
+    "allTitle": "Keluar dari semua perangkat?",
+    "allMessage": "Semua perangkat, termasuk perangkat ini, perlu masuk lagi.",
+    "all": "Keluar dari semua perangkat",
+    "signOutFailed": "Tidak dapat keluar",
+    "lastActive": "Terakhir aktif {time}",
+    "lastActiveIp": "Terakhir aktif {time} · {ip}",
+    "signedIn": "Masuk {time}",
+    "thisDevice": "Perangkat ini"
+  },
+  "deleteAccount": {
+    "title": "Hapus akun",
+    "intro": "Tindakan ini akan menghapus secara permanen:",
+    "items": {
+      "profile": "Profil, nomor telepon, dan tanggal lahir",
+      "addresses": "Alamat tersimpan",
+      "cart": "Keranjang dan daftar keinginan",
+      "reviews": "Ulasan beserta fotonya",
+      "loyalty": "Poin loyalitas dan referensi",
+      "history": "Riwayat pencarian dan sesi masuk"
+    },
+    "retained": "{count, plural, other {{count} pesanan dan faktur Anda tetap disimpan sesuai ketentuan hukum pajak, tanpa email atau nomor telepon Anda.}}",
+    "policy": "Baca kebijakan lengkap",
+    "typeLabel": "Ketik DELETE untuk mengonfirmasi",
+    "button": "Hapus akun saya",
+    "confirmTitle": "Hapus akun Anda?",
+    "confirmMessage": "Tindakan ini tidak dapat dibatalkan.",
+    "failedTitle": "Tidak dapat menghapus akun Anda",
+    "tryAgain": "Silakan coba lagi.",
+    "deletedTitle": "Akun dihapus",
+    "deletedMessage": "Akun dan data pribadi Anda telah dihapus.",
+    "networkTitle": "Kesalahan jaringan",
+    "networkMessage": "Periksa koneksi Anda dan coba lagi.",
+    "blockers": {
+      "openOrders": "{count, plural, other {{count} pesanan masih diproses. Anda dapat menghapus akun Anda setelah pesanan terkirim atau dibatalkan.}}",
+      "openReturns": "{count, plural, other {{count} permintaan pengembalian barang atau penggantian masih terbuka.}}",
+      "activeSubscription": "Batalkan langganan aktif Anda terlebih dahulu."
+    }
+  },
+  "notificationSettings": {
+    "title": "Pengaturan notifikasi",
+    "channels": {
+      "push": "Push",
+      "email": "Email"
+    },
+    "switchLabel": "{category} melalui {channel}",
+    "permissionOn": "Notifikasi push aktif untuk perangkat ini.",
+    "manage": "Kelola di pengaturan Android",
+    "blocked": "Notifikasi untuk aplikasi ini dinonaktifkan di pengaturan Android. Kotak masuk Anda tetap menerima semua pembaruan.",
+    "off": "Notifikasi push dinonaktifkan di perangkat ini. Kotak masuk Anda tetap menerima semua pembaruan.",
+    "openSettings": "Buka pengaturan",
+    "turnOn": "Aktifkan",
+    "saveFailed": "Gagal menyimpan. Coba lagi.",
+    "thisDevice": "Perangkat ini",
+    "offersTitle": "Penawaran di perangkat ini",
+    "offersSubtitle": "Promo dan penurunan harga, bahkan saat Anda tidak masuk",
+    "signInNotice": "Masuk untuk memilih cara Anda menerima pembaruan pesanan dan peringatan akun.",
+    "signIn": "Masuk",
+    "unsubscribed": "Anda telah berhenti berlangganan pesan pemasaran, sehingga penawaran dan peringatan harga dinonaktifkan. Aktifkan salah satunya untuk menerimanya kembali."
+  },
+  "businessPending": {
+    "title": "Akun bisnis",
+    "rejectedHeading": "Pengajuan tidak disetujui",
+    "pendingHeading": "Pengajuan sedang ditinjau",
+    "rejectedBody": "Pengajuan Anda untuk program Business Partner {store} tidak disetujui. Hubungi dukungan jika menurut Anda ini adalah kesalahan.",
+    "pendingBody": "Terima kasih telah mendaftar program Business Partner {store}. Tim kami sedang meninjau pengajuan Anda dan akan menghubungi Anda dalam 24–48 jam.",
+    "next": "Langkah selanjutnya",
+    "steps": {
+      "review": "Tim kami meninjau detail bisnis dan NPWP Anda.",
+      "email": "Setelah disetujui, Anda akan menerima notifikasi melalui email.",
+      "signIn": "Masuk kembali untuk mengakses harga bisnis eksklusif dan fitur penawaran harga."
+    },
+    "browse": "Jelajahi produk",
+    "support": "Hubungi dukungan",
+    "signInAgain": "Masuk lagi"
+  },
+  "phoneVerify": {
+    "verifyTitle": "Verifikasi Nomor Ponsel",
+    "addTitle": "Tambahkan Nomor Ponsel",
+    "subtitleEmail": "Masukkan kode 6 digit yang kami kirim ke email Anda untuk memverifikasi +91 {phone}.",
+    "subtitleWhatsapp": "Masukkan kode 6 digit yang dikirim melalui WhatsApp ke +91 {phone}.",
+    "subtitleSms": "Masukkan kode 6 digit yang dikirim melalui SMS ke +91 {phone}.",
+    "subtitleAdd": "Tambahkan nomor ponsel Anda agar kami dapat memberikan informasi terbaru tentang pesanan Anda.",
+    "subtitleAddPolicy": "Tambahkan nomor ponsel Anda dan setujui kebijakan kami agar kami dapat memberikan informasi terbaru tentang pesanan Anda.",
+    "mobileNumber": "Nomor Ponsel",
+    "dateOfBirth": "Tanggal Lahir",
+    "sendOtp": "Kirim OTP",
+    "sending": "Mengirim...",
+    "enterOtp": "Masukkan OTP",
+    "verify": "Verifikasi & Lanjutkan",
+    "verifying": "Memverifikasi...",
+    "resend": "Kirim ulang OTP",
+    "resendIn": "Kirim ulang OTP dalam {seconds} dtk",
+    "changeNumber": "Ubah nomor",
+    "cancel": "Batal dan keluar",
+    "errors": {
+      "otpLength": "Masukkan OTP 6 digit",
+      "verifyFailed": "Gagal memverifikasi OTP",
+      "dobFailed": "Gagal menyimpan tanggal lahir"
+    },
+    "intl": {
+      "subtitleEmail": "Masukkan kode 6 digit yang kami kirim ke email Anda untuk memverifikasi {phone}.",
+      "subtitleWhatsapp": "Masukkan kode 6 digit yang dikirim melalui WhatsApp ke {phone}.",
+      "subtitleSms": "Masukkan kode 6 digit yang dikirim melalui SMS ke {phone}.",
+      "dateOfBirthOptional": "Tanggal Lahir (opsional)"
+    }
+  },
+  "reviewForm": {
+    "editTitle": "Edit Ulasan Anda",
+    "rateTitle": "Beri Penilaian untuk Pesanan Anda",
+    "update": "Perbarui Ulasan",
+    "submit": "Kirim Ulasan",
+    "submitting": "Mengirim…",
+    "rating": "Penilaian",
+    "stars": "{count, plural, other {{count} bintang}}",
+    "liked": "Apa yang Anda sukai?",
+    "tags": {
+      "greatQuality": "Kualitas sangat bagus",
+      "fastDelivery": "Pengantaran cepat",
+      "worthPrice": "Sepadan dengan harganya",
+      "asDescribed": "Sesuai dengan deskripsi",
+      "wellPacked": "Dikemas dengan baik",
+      "buyAgain": "Akan membeli lagi",
+      "recommend": "Sangat direkomendasikan"
+    },
+    "generate": "Buat dengan AI",
+    "generating": "Membuat…",
+    "titleLabel": "Judul (opsional)",
+    "titlePlaceholder": "Ringkas pengalaman Anda",
+    "reviewLabel": "Ulasan Anda",
+    "reviewPlaceholder": "Ceritakan pengalaman Anda kepada orang lain…",
+    "photos": "Foto (maksimal 3)",
+    "removePhoto": "Hapus foto",
+    "errors": {
+      "rating": "Silakan pilih penilaian bintang",
+      "comment": "Silakan tulis komentar",
+      "submitFailed": "Gagal mengirim ulasan untuk {product}"
+    }
+  },
+  "accountShared": {
+    "nav": {
+      "profile": "Profil",
+      "orders": "Pesanan Saya",
+      "transactions": "Transaksi",
+      "addresses": "Alamat Saya",
+      "wishlist": "Daftar Keinginan",
+      "subscriptions": "Langganan",
+      "rewards": "Hadiah",
+      "referrals": "Ajak & Dapatkan Poin",
+      "quotes": "Penawaran Harga Saya",
+      "sessions": "Perangkat yang masuk"
+    },
+    "updateChannels": {
+      "email": "email",
+      "two": "{first} & {last}",
+      "three": "{first}, {second} & {last}"
+    },
+    "couldNotLoad": "Gagal memuat",
+    "email": "Email",
+    "errors": {
+      "invalidMobile": "Masukkan nomor ponsel 10 digit yang valid",
+      "invalidDob": "Masukkan tanggal lahir yang valid",
+      "firstNameRequired": "Nama depan wajib diisi",
+      "acceptPolicies": "Harap setujui Kebijakan Privasi serta Syarat & Ketentuan",
+      "sendOtpFailed": "Gagal mengirim OTP",
+      "invalidPhone": "Masukkan nomor telepon yang valid"
+    },
+    "dob": {
+      "title": "Tanggal lahir",
+      "select": "Pilih tanggal"
+    },
+    "consent": "Saya menyetujui <privacy>Kebijakan Privasi</privacy> serta <terms>Syarat & Ketentuan</terms>.",
+    "list": {
+      "retry": "Coba lagi",
+      "loadingMore": "Memuat lainnya…",
+      "loadMore": "Muat lainnya",
+      "showing": "Menampilkan <b>{shown}</b> {noun}",
+      "showingOf": "Menampilkan <b>{shown}</b> dari <b>{total}</b> {noun}"
+    },
+    "orderStatus": {
+      "pending": "Menunggu",
+      "confirmed": "Dikonfirmasi",
+      "processing": "Diproses",
+      "shipped": "Dikirim",
+      "out_for_delivery": "Sedang Diantar",
+      "delivered": "Terkirim",
+      "cancelled": "Dibatalkan",
+      "cancel_requested": "Pembatalan Diajukan",
+      "cancel_rejected": "Pembatalan Ditolak",
+      "return_requested": "Pengembalian Barang Diajukan",
+      "return_approved": "Pengembalian Barang Disetujui",
+      "return_received": "Pengembalian Barang Diterima",
+      "return_rejected": "Pengembalian Barang Ditolak",
+      "returned": "Dikembalikan",
+      "granted": "Akses diberikan",
+      "refunded": "Dana dikembalikan",
+      "failed": "Gagal"
+    },
+    "buyAgain": "Beli lagi",
+    "pastOrders": "Pesanan sebelumnya",
+    "alsoLike": "Anda mungkin juga suka",
+    "percentOff": "Diskon {percent}%"
+  },
+  "quotes": {
+    "percentOff": "Diskon {percent}%",
+    "yourTarget": "Target Anda",
+    "optional": "Opsional",
+    "maxDiscountError": "Diskon maksimum adalah {percent}% — harga target minimum adalah {price}",
+    "item": "Barang",
+    "quantity": "Jumlah",
+    "unit": "Satuan",
+    "unitFallback": "satuan",
+    "submitting": "Mengirim…",
+    "submittedToast": "Permintaan penawaran {number} telah dikirim! Tim kami akan segera menghubungi Anda.",
+    "newRequest": "Permintaan penawaran baru",
+    "viewQuotation": "Lihat Penawaran",
+    "viewQuotationNumber": "Lihat Penawaran ({number})",
+    "viewInvoice": "Lihat Faktur",
+    "viewInvoiceNumber": "Lihat Faktur ({number})",
+    "status": {
+      "pending": "Menunggu Peninjauan",
+      "reviewed": "Sedang Ditinjau",
+      "negotiating": "Dalam negosiasi",
+      "offer_accepted": "Penawaran Diterima",
+      "converted": "Penawaran Siap",
+      "rejected": "Ditolak"
+    },
+    "statusShort": {
+      "pending": "Menunggu",
+      "reviewed": "Telah ditinjau",
+      "negotiating": "Dalam negosiasi",
+      "offer_accepted": "Penawaran Diterima",
+      "converted": "Dikonversi",
+      "rejected": "Ditolak"
+    },
+    "payment": {
+      "paid": "Dibayar",
+      "partial": "Dibayar sebagian",
+      "unpaid": "Belum Dibayar"
+    },
+    "units": {
+      "pair": "pasang",
+      "set": "set",
+      "box": "kotak",
+      "pack": "pak",
+      "roll": "gulung",
+      "sheet": "lembar",
+      "bundle": "bundel",
+      "case": "kotak",
+      "kit": "set",
+      "dozen": "lusin",
+      "mt": "mt (ton metrik)"
+    },
+    "list": {
+      "title": "Penawaran Harga Saya",
+      "statusMessage": {
+        "pending": "Menunggu peninjauan oleh tim kami",
+        "reviewed": "Sedang ditinjau — penawaran sedang disiapkan",
+        "negotiating": "Dalam negosiasi — periksa pesan untuk informasi terbaru",
+        "offer_accepted": "Tawaran diterima — penawaran sedang disiapkan",
+        "converted": "Penawaran telah diterbitkan",
+        "rejected": "Tidak diterima — hubungi layanan pelanggan untuk detailnya"
+      },
+      "invoiceTotal": "Total faktur",
+      "quotedValue": "Nilai penawaran",
+      "requestedValue": "Nilai yang diminta",
+      "pendingReview": "Menunggu peninjauan",
+      "inProgress": "Sedang diproses",
+      "notAccepted": "Tidak diterima",
+      "quoteA11y": "Penawaran {number}",
+      "itemsDate": "{count, plural, other {{count} barang}} · {date}",
+      "all": "Semua",
+      "emptyTitle": "Belum ada permintaan penawaran harga",
+      "emptyMessage": "Gunakan tombol “Request Quote” di halaman produk atau keranjang mana pun untuk memulai.",
+      "browse": "Jelajahi produk",
+      "noneWithStatus": "Tidak ada penawaran dengan status ini.",
+      "noneWithStatusMore": "Belum ada penawaran dengan status ini — muat lainnya untuk melihat penawaran yang lebih lama.",
+      "noun": "penawaran harga"
+    },
+    "detail": {
+      "title": "Detail Penawaran",
+      "offerReceived": "Tawaran diterima",
+      "ourPrice": "Harga Kami",
+      "percentDiscount": "Diskon {percent}%",
+      "quotedPrice": "Harga Penawaran",
+      "offered": "Ditawarkan",
+      "lineTotal": "Total Baris",
+      "targetAmount": "Target: {amount}",
+      "quantityUnit": "Jumlah ({unit})",
+      "targetPrice": "Harga Target ({currency})",
+      "maxDiscountHelper": "Diskon maksimal {percent}% dari harga tercantum",
+      "itemNotes": "Catatan Barang",
+      "me": "Saya",
+      "offeredPrices": "Harga yang Ditawarkan",
+      "pendingOffer": "Anda memiliki penawaran yang tertunda",
+      "acceptOffer": "Terima Penawaran",
+      "negotiate": "Negosiasi",
+      "counterPrices": "Harga tawaran balik Anda",
+      "adminOffered": "Admin menawarkan {price}",
+      "counterPlaceholder": "Jelaskan tawaran balik Anda atau ajukan pertanyaan…",
+      "sendCounter": "Kirim Tawaran Balik",
+      "invoiceOrder": "Faktur / Pesanan",
+      "payment": "Pembayaran",
+      "awaitingPayment": "Menunggu Pembayaran",
+      "total": "Total",
+      "paymentReceived": "Pembayaran telah diterima. Terima kasih!",
+      "payNow": "Bayar sekarang",
+      "viewOrder": "Lihat Pesanan",
+      "statusHeading": "Status",
+      "stepCurrent": "{status}, saat ini",
+      "stepDone": "{status}, selesai",
+      "notFound": "Penawaran harga tidak ditemukan.",
+      "backToQuotes": "Kembali ke penawaran harga saya",
+      "changesSaved": "Perubahan berhasil disimpan.",
+      "saveFailed": "Gagal menyimpan",
+      "sendFailed": "Gagal mengirim",
+      "acceptTitle": "Terima penawaran ini?",
+      "acceptMessage": "Tim kami akan menyiapkan penawaran harga Anda sesuai harga yang ditawarkan.",
+      "respondFailed": "Gagal merespons",
+      "resubmitFailed": "Gagal mengajukan ulang",
+      "overLimit": "Harga target melebihi batas diskon {percent}% — harap sesuaikan sebelum menyimpan.",
+      "reviewChanges": "Tinjau perubahan Anda sebelum menyimpan",
+      "saveChanges": "Simpan Perubahan",
+      "saving": "Menyimpan…",
+      "submittedOn": "Diajukan {date}",
+      "rejectionReason": "Alasan penolakan:",
+      "teamNote": "Catatan dari tim kami:",
+      "reviseTitle": "Perlu merevisi dan mencoba lagi?",
+      "reviseBody": "Anda dapat mengajukan permintaan penawaran harga baru dengan barang yang sama. Tim kami akan meninjaunya sebagai tiket baru.",
+      "resubmitPlaceholder": "Opsional: konteks terbaru atau alasan pengajuan ulang...",
+      "requestNewQuote": "Minta Penawaran Harga Baru",
+      "requestedItems": "Barang yang Diminta",
+      "editRequest": "Edit Permintaan",
+      "totalTarget": "Total Nilai Target",
+      "overallNotes": "Catatan Keseluruhan",
+      "notesPlaceholder": "Catatan tambahan…",
+      "messages": "Pesan",
+      "noMessages": "Belum ada pesan.",
+      "offerAcceptedTitle": "Penawaran diterima",
+      "offerAcceptedBody": "Tim kami sedang menyiapkan penawaran harga untuk Anda. Anda akan diberi tahu setelah penawaran siap.",
+      "awaitingResponse": "Menunggu tanggapan dari tim kami.",
+      "messagePlaceholder": "Tulis pesan untuk tim kami…",
+      "sendMessage": "Kirim Pesan",
+      "yourNotes": "Catatan Anda"
+    },
+    "new": {
+      "title": "Kirim Permintaan Penawaran",
+      "itemNumber": "Item {number}",
+      "itemName": "item {number}",
+      "description": "Deskripsi",
+      "descriptionPlaceholder": "Nama atau deskripsi produk",
+      "targetPrice": "Harga Target ({currency}, opsional)",
+      "targetPlaceholder": "Harga target Anda per unit",
+      "maxDiscount": "Diskon maksimum yang diizinkan: {percent}% dari harga yang tercantum",
+      "notes": "Catatan (opsional)",
+      "notesPlaceholder": "Spesifikasi, kualitas, preferensi merek…",
+      "noItems": "Tambahkan setidaknya satu item dengan deskripsi.",
+      "failed": "Gagal mengirim RFQ",
+      "submit": "Kirim RFQ",
+      "items": "Barang",
+      "addItem": "Tambah Item",
+      "overallNotes": "Catatan Keseluruhan (opsional)",
+      "overallPlaceholder": "Persyaratan pengantaran, konteks proyek, tingkat urgensi…"
+    },
+    "sheet": {
+      "title": "Minta Penawaran",
+      "current": "Saat ini",
+      "discount": "Diskon",
+      "saving": "Potensi penghematan {amount} per {unit} jika disetujui",
+      "atOrAbove": "Harga target sama dengan atau lebih tinggi dari harga saat ini",
+      "failed": "Gagal mengirim permintaan penawaran",
+      "viewQuote": "Lihat penawaran",
+      "done": "Selesai",
+      "submittedTitle": "Permintaan penawaran telah dikirim",
+      "submittedBody": "<b>{number}</b> sedang ditangani oleh tim kami. Kami akan menghubungi Anda kembali dengan penawaran harga.",
+      "overLimit": "Harga target melebihi batas diskon {percent}% — harap sesuaikan sebelum mengirim.",
+      "submit": "Kirim Penawaran",
+      "currentPrice": "Harga Saat Ini",
+      "targetPrice": "Harga Target <muted>— opsional, masukkan satu</muted>",
+      "perUnit": "{currency} per {unit}",
+      "example": "mis. {value}",
+      "percentDiscount": "% diskon",
+      "itemNotes": "Catatan Barang — grade, merek, spesifikasi, dll.",
+      "itemNotesPlaceholder": "mis. Grade 10.9, baja tahan karat, toleransi tertentu…",
+      "additionalNotes": "Catatan Tambahan — pengantaran, tingkat urgensi, konteks proyek",
+      "additionalPlaceholder": "Persyaratan atau konteks lain untuk penawaran harga ini…"
+    }
+  },
+  "referrals": {
+    "title": "Ajak & Dapatkan Poin",
+    "loadFailed": "Tidak dapat memuat referal Anda",
+    "unavailable": "Referal tidak tersedia untuk akun ini",
+    "backToAccount": "Kembali ke akun saya",
+    "status": {
+      "rewarded": "Mendapat +{points}",
+      "returned": "Pesanan dikembalikan",
+      "capped": "Batas tahunan tercapai",
+      "notEligible": "Tidak memenuhi syarat",
+      "ordered": "Pesanan dibuat",
+      "joined": "Bergabung"
+    },
+    "share": {
+      "inviteTitle": "Undang teman, dapatkan {count, plural, other {{points} poin}} untuk setiap teman",
+      "inviteBody": "Saat teman mendaftar melalui tautan Anda dan pesanan pertamanya terkirim, poinnya menjadi milik Anda.",
+      "message": "Saya berbelanja di {store}. Buat akun Anda dengan tautan saya: {link}",
+      "copy": "Salin",
+      "copyLink": "Salin tautan",
+      "share": "Bagikan",
+      "code": "Atau bagikan kode Anda",
+      "copyFailed": "Tidak dapat menyalin tautan"
+    },
+    "stats": {
+      "joined": "Teman yang bergabung",
+      "rewarded": "Telah diberi hadiah",
+      "earned": "Poin diperoleh",
+      "left": "Tersisa tahun ini"
+    },
+    "how": {
+      "title": "Cara kerjanya",
+      "step1": "Bagikan tautan Anda kepada teman yang belum pernah berbelanja di toko kami.",
+      "step2": "Teman Anda membuat akun menggunakan tautan Anda.",
+      "step3": "Saat pesanan online pertama mereka terkirim (dalam {days, plural, other {{days} hari}} setelah mendaftar), Anda mendapatkan {count, plural, other {{points} poin}}.",
+      "cap": "Anda dapat memperoleh hingga {count} hadiah referensi per tahun.",
+      "returned": "Jika teman Anda mengembalikan atau membatalkan pesanan tersebut, poin akan ditarik kembali.",
+      "tier": "Poin referral dapat digunakan seperti poin lainnya, tetapi tidak dihitung untuk tingkat keanggotaan Anda.",
+      "self": "Mendaftar sendiri menggunakan tautan, nomor telepon, atau perangkat Anda sendiri tidak dihitung.",
+      "seePoints": "Lihat poin Anda"
+    },
+    "friends": {
+      "title": "Teman Anda",
+      "empty": "Belum ada yang bergabung melalui tautan Anda. Bagikan tautan di atas untuk memulai.",
+      "joinedOn": "Bergabung {date}",
+      "noun": "teman"
+    }
+  },
+  "rewards": {
+    "title": "Hadiah",
+    "loadFailed": "Tidak dapat memuat hadiah Anda",
+    "unavailable": "Hadiah tidak tersedia untuk akun ini",
+    "backToAccount": "Kembali ke akun saya",
+    "tier": {
+      "name": "Tingkat {name}",
+      "multiplier": "Poin {multiplier}x",
+      "available": "poin tersedia, senilai {amount}",
+      "toNext": "{count, plural, other {{points} poin lagi}} untuk mencapai {tier}",
+      "highest": "Anda berada di tingkat tertinggi",
+      "pending": "{count, plural, other {{points} poin}} sedang diproses.",
+      "pendingNext": "{count, plural, other {{points} poin}} sedang diproses, berikutnya mulai {date}.",
+      "names": {
+        "bronze": "Perunggu",
+        "silver": "Perak",
+        "gold": "Emas",
+        "platinum": "Platinum"
+      }
+    },
+    "redeem": {
+      "title": "Tukarkan poin",
+      "intro": "Tukarkan poin menjadi kupon. Setiap poin bernilai {value}, mulai dari {count, plural, other {{points} poin}}.",
+      "label": "Poin yang akan ditukarkan",
+      "tooMany": "Poin Anda tidak mencukupi",
+      "atLeast": "Masukkan minimal {count, plural, other {{points} poin}}",
+      "getAmount": "Dapatkan kupon {amount}",
+      "get": "Dapatkan kupon",
+      "creating": "Membuat kupon",
+      "need": "Anda memerlukan {count, plural, other {{points} poin lagi}} untuk menukarkan.",
+      "failed": "Tidak dapat menukarkan poin",
+      "ready": "Kupon {code} sudah siap"
+    },
+    "coupons": {
+      "title": "Kupon Anda",
+      "intro": "Gunakan salah satu di keranjang Anda, atau masukkan kodenya di kolom kupon saat checkout.",
+      "status": {
+        "usable": "Siap digunakan",
+        "used": "Bekas",
+        "expired": "Kedaluwarsa"
+      },
+      "source": {
+        "game": "Dimenangkan dari permainan hadiah",
+        "loyalty": "Ditukar dengan poin",
+        "store": "Dari toko"
+      },
+      "validTill": "{source} · berlaku hingga {date}",
+      "expiredOn": "{source} · kedaluwarsa {date}",
+      "copy": "Salin",
+      "copyA11y": "Salin kupon {code}",
+      "apply": "Gunakan di keranjang",
+      "applyA11y": "Gunakan kupon {code} di keranjang Anda",
+      "copyFailed": "Tidak dapat menyalin kode"
+    },
+    "history": {
+      "title": "Riwayat poin",
+      "empty": "Belum ada poin. Poin akan muncul di sini setelah pesanan pertama Anda terkirim.",
+      "noun": "entri",
+      "earn": "Poin untuk pesanan {number}",
+      "earnUnknown": "Poin untuk pesanan",
+      "reversal": "Poin ditarik kembali untuk pesanan {number}",
+      "reversalUnknown": "Poin ditarik kembali untuk pesanan",
+      "redeemCode": "Ditukarkan dengan kupon {code}",
+      "redeem": "Ditukarkan dengan kupon",
+      "refundCode": "Poin dikembalikan untuk kupon {code}",
+      "refund": "Poin dikembalikan",
+      "referral": "Hadiah karena mereferensikan teman",
+      "referralReversal": "Hadiah referal ditarik kembali (pesanan teman Anda dikembalikan)",
+      "adjustment": "Penyesuaian oleh toko"
+    },
+    "how": {
+      "title": "Cara kerjanya",
+      "earn": "Dapatkan 1 poin untuk setiap pembelanjaan {amount} pada pesanan online.",
+      "delay": "Poin ditambahkan {days, plural, other {{days} hari}} setelah pesanan Anda terkirim.",
+      "onDelivery": "Poin ditambahkan setelah pesanan Anda terkirim.",
+      "returns": "Pesanan yang dikembalikan atau dibatalkan tidak mendapatkan poin.",
+      "tier": "Tingkat Anda didasarkan pada seluruh poin yang pernah Anda peroleh, dan penukaran poin tidak akan menurunkannya.",
+      "columnTier": "Tingkat",
+      "columnPoints": "Poin yang dibutuhkan",
+      "columnRate": "Tingkat perolehan"
+    }
+  },
+  "subscriptions": {
+    "title": "Langganan",
+    "updated": "Langganan diperbarui",
+    "updateFailed": "Tidak dapat memperbarui langganan",
+    "cancel": {
+      "title": "Batalkan langganan?",
+      "messageAccess": "Langganan tidak akan diperpanjang lagi. Anda tetap memiliki akses hingga {date}.",
+      "messageDeliveries": "Langganan tidak akan diperpanjang lagi. Anda tetap menerima pengiriman hingga {date}.",
+      "confirm": "Batalkan langganan",
+      "a11y": "Batalkan langganan {name}"
+    },
+    "pause": {
+      "title": "Jeda langganan?",
+      "message": "Tidak ada tagihan lagi hingga Anda melanjutkannya.",
+      "action": "Jeda",
+      "a11y": "Jeda langganan {name}"
+    },
+    "resume": {
+      "title": "Lanjutkan langganan?",
+      "message": "Penagihan akan dimulai kembali pada siklus berikutnya.",
+      "action": "Lanjutkan",
+      "a11y": "Lanjutkan langganan {name}"
+    },
+    "address": {
+      "confirmTitle": "Ubah alamat pengantaran?",
+      "confirmMessage": "Siklus berikutnya akan dikirim ke alamat yang dipilih.",
+      "change": "Ubah alamat",
+      "a11y": "Ubah alamat pengantaran untuk {name}",
+      "heading": "Antarkan siklus berikutnya ke",
+      "none": "Tidak ada alamat tersimpan. <link>Tambahkan alamat</link>"
+    },
+    "ends": "Berakhir {date}",
+    "qty": "Jumlah {quantity}",
+    "cycleOf": "Siklus {paid} dari {total}",
+    "nextCharge": "Penagihan berikutnya {date}",
+    "accessUntil": "Akses hingga {date}",
+    "locked": "Minimal {min} kali penagihan: Anda dapat membatalkan atau menjeda setelah penagihan ke-{min} ({paid} sudah dibayar sejauh ini).",
+    "cycleOrders": "Pesanan siklus ({count})",
+    "cycleOrder": "Siklus {cycle} · {order}",
+    "emptyTitle": "Belum ada langganan",
+    "emptyMessage": "Berlangganan produk yang sering Anda beli agar tiba sesuai jadwal.",
+    "browse": "Jelajahi produk",
+    "status": {
+      "active": "Aktif",
+      "created": "Menunggu pembayaran",
+      "authenticated": "Segera dimulai",
+      "pending": "Pembayaran sedang dicoba ulang",
+      "halted": "Pembayaran gagal",
+      "paused": "Dijeda",
+      "cancelled": "Dibatalkan",
+      "completed": "Selesai",
+      "expired": "Kedaluwarsa"
+    },
+    "interval": {
+      "weekly": "Mingguan",
+      "monthly": "Bulanan",
+      "quarterly": "Setiap 3 bulan",
+      "yearly": "Tahunan"
+    }
+  },
+  "transactions": {
+    "title": "Transaksi",
+    "all": "Semua",
+    "allMethods": "Semua Metode",
+    "paymentMethod": "Metode pembayaran",
+    "status": {
+      "completed": "Selesai",
+      "pending": "Menunggu",
+      "failed": "Gagal",
+      "refunded": "Dana dikembalikan"
+    },
+    "method": {
+      "cod": "Bayar di Tempat",
+      "bankTransfer": "Transfer Bank",
+      "na": "T/A",
+      "cash": "Tunai",
+      "cheque": "Cek",
+      "card": "Kartu",
+      "netbanking": "Net banking",
+      "wallet": "Dompet digital",
+      "manual": "Manual",
+      "other": "Lainnya",
+      "razorpayDispute": "Sengketa Razorpay",
+      "razorpayDashboard": "Dasbor Razorpay"
+    },
+    "order": "Pesanan {number}",
+    "emptyTitle": "Belum ada transaksi",
+    "emptyMessage": "Transaksi pembayaran Anda akan muncul di sini setelah Anda membuat pesanan.",
+    "browse": "Jelajahi produk",
+    "noun": "transaksi"
+  },
+  "rewardsGame": {
+    "eyebrow": "Hadiah Anda",
+    "title": "Putar dan menangkan",
+    "cta": "Main sekarang",
+    "limit": {
+      "once": "Main sekali",
+      "daily": "Main sekali sehari",
+      "weekly": "Main sekali seminggu"
+    },
+    "played": "Anda sudah memainkan ini",
+    "comeBackAfter": "Kembali lagi setelah {date}",
+    "comeBackTomorrow": "Kembali lagi besok",
+    "comeBackNextWeek": "Kembali lagi minggu depan",
+    "playFailed": "Tidak dapat bermain saat ini",
+    "signIn": "Masuk untuk bermain",
+    "reveal": "Tampilkan",
+    "scratchHint": "Gosok kartu ke samping untuk melihat hadiah Anda",
+    "loadFailed": "Tidak dapat memuat hadiah Anda",
+    "shareFailed": "Tidak dapat membagikan kode",
+    "won": "Anda menang",
+    "thisTime": "Kali ini",
+    "shareCode": "Bagikan kode",
+    "used": "Anda sudah menggunakan kupon ini.",
+    "expired": "Kupon ini sudah kedaluwarsa.",
+    "saved": "Tersimpan di akun Anda. Tambahkan produk ke keranjang dan gunakan kupon di sana.",
+    "applyInCart": "Gunakan di keranjang",
+    "shopNow": "Belanja sekarang",
+    "yourCoupons": "Kupon Anda",
+    "wheelA11y": "Roda hadiah",
+    "scratchA11y": "Kartu gosok",
+    "scratchHere": "Gosok di sini"
+  },
+  "businessHome": {
+    "account": {
+      "eyebrow": "Akun Anda",
+      "title": "Ringkasan akun",
+      "paymentsDue": "Tagihan jatuh tempo",
+      "orders": "{count, plural, other {{count} pesanan}}",
+      "openQuotes": "Penawaran harga terbuka",
+      "recentOrders": "Pesanan terbaru",
+      "salesContact": "Kontak penjualan Anda",
+      "email": "Email"
+    },
+    "offers": {
+      "eyebrow": "Harga bisnis",
+      "title": "Penawaran bisnis Anda"
+    },
+    "reorder": {
+      "eyebrow": "Beli lagi",
+      "title": "Pesan ulang produk langganan Anda"
+    },
+    "quotes": {
+      "eyebrow": "Penawaran harga",
+      "title": "Ingin membeli dalam jumlah besar?",
+      "subtitle": "Kirimkan daftar Anda kepada kami dan dapatkan penawaran harga dengan ketentuan bisnis.",
+      "cta": "Minta penawaran harga",
+      "open": "Penawaran harga terbuka",
+      "openCount": "Penawaran terbuka · {count}",
+      "itemsDate": "{count, plural, other {{count} barang}} · {date}"
+    }
+  },
+  "bankTransfer": {
+    "title": "Bayar dengan transfer bank",
+    "amountLabel": "Jumlah yang harus ditransfer",
+    "holder": "Nama pemilik rekening",
+    "accountNumber": "Nomor rekening",
+    "bankName": "Bank",
+    "branch": "Cabang",
+    "remarkLabel": "Berita transfer",
+    "remark": "Tulis {number} pada berita transfer.",
+    "copy": "Salin {label}",
+    "copied": "Disalin",
+    "unavailable": "Detail rekening bank kami saat ini tidak tersedia. Silakan hubungi toko.",
+    "proofTitle": "Kirimkan bukti kepada kami",
+    "filesHint": "Bukti pembayaran dari bank Anda: JPG, PNG, WEBP atau PDF, maksimal {max} file, total {size} MB.",
+    "removeFile": "Hapus {name}",
+    "utrLabel": "Nomor UTR / referensi",
+    "utrHint": "Di aplikasi bank atau SMS Anda, di samping pembayaran ini.",
+    "amountField": "Jumlah yang ditransfer",
+    "dateLabel": "Tanggal transfer",
+    "submit": "Kirim bukti",
+    "submitting": "Mengirim…",
+    "later": "Anda juga dapat mengirimkannya nanti dari halaman pesanan Anda.",
+    "pendingTitle": "Kami sedang memeriksa pembayaran Anda",
+    "pendingBody": "Kami telah menerima bukti Anda untuk pesanan {number}. Kami akan mengirimkan email kepada Anda setelah bukti tersebut diperiksa.",
+    "submitted": "Referensi {utr} · {amount} · {date}",
+    "paidTitle": "Pembayaran dikonfirmasi",
+    "paidBody": "Kami telah menerima pembayaran Anda untuk pesanan {number}.",
+    "rejectedTitle": "Kami tidak dapat mengonfirmasi pembayaran ini",
+    "rejectedBody": "Alasan: {reason}",
+    "rejectedNext": "Periksa detailnya dan kirim ulang bukti pembayaran.",
+    "closedTitle": "Tidak ada pembayaran yang harus dilakukan",
+    "closedBody": "Pesanan ini tidak sedang menunggu transfer.",
+    "viewOrder": "Lihat pesanan",
+    "loadFailed": "Tidak dapat memuat pembayaran ini",
+    "razorpayTitle": "Menunggu transfer bank Anda",
+    "razorpayBody": "Kirim {amount} ke rekening yang ditampilkan Razorpay kepada Anda. Pesanan {number} akan dikonfirmasi secara otomatis setelah dana diterima.",
+    "card": {
+      "waiting": "Transfer {amount} dan kirimkan buktinya kepada kami.",
+      "review": "Bukti Anda sedang diperiksa.",
+      "rejected": "Bukti Anda tidak diterima. {reason}",
+      "send": "Kirim bukti pembayaran",
+      "resend": "Kirim ulang bukti",
+      "details": "Lihat detail pembayaran",
+      "razorpay": "Menunggu transfer Anda kami terima."
+    },
+    "errors": {
+      "files": "Tambahkan 1 hingga 5 file.",
+      "fileSize": "Total ukuran file maksimal 9 MB.",
+      "utr": "Masukkan nomor UTR atau nomor referensi dari bank Anda (8 hingga 35 huruf dan angka).",
+      "amount": "Masukkan jumlah yang Anda transfer.",
+      "date": "Masukkan tanggal transfer; tanggal tidak boleh di masa mendatang."
+    },
+    "gallery": "Foto",
+    "chooseDate": "Pilih tanggal"
+  },
+  "manualPay": {
+    "label": "Pembayaran manual",
+    "title": "Bayar dengan {method}",
+    "amountLabel": "Jumlah yang harus dibayar",
+    "currencyLabel": "Mata uang",
+    "orderRef": "Jika Anda dapat menambahkan catatan pada pembayaran, tuliskan {number}.",
+    "qrAlt": "Kode QR untuk membayar dengan {method}",
+    "openLink": "Buka tautan pembayaran",
+    "unavailable": "Metode pembayaran ini sudah tidak tersedia. Silakan hubungi toko.",
+    "recordTitle": "Beri tahu kami tentang pembayaran Anda",
+    "referenceLabel": "ID transaksi",
+    "referenceOptional": "ID transaksi (opsional)",
+    "referenceHint": "ID atau referensi yang ditampilkan {method} untuk pembayaran ini.",
+    "amountField": "Jumlah yang dibayar",
+    "dateLabel": "Tanggal pembayaran",
+    "filesRequired": "Tambahkan tangkapan layar pembayaran: JPG, PNG, WEBP, atau PDF, maksimal {max} file, total {size} MB.",
+    "filesOptional": "Tangkapan layar membantu kami menemukan pembayaran Anda (opsional): JPG, PNG, WEBP, atau PDF, maksimal {max} file, total {size} MB.",
+    "submit": "Kirim detail pembayaran",
+    "pendingBody": "Kami telah menerima detail pembayaran Anda untuk pesanan {number}. Kami akan mengirim email kepada Anda setelah detail tersebut diperiksa.",
+    "closedBody": "Pesanan ini tidak sedang menunggu pembayaran.",
+    "rejectedNext": "Periksa detailnya, lalu kirim kembali.",
+    "card": {
+      "waiting": "Bayar {amount} dengan {method}, lalu kirimkan detail pembayaran kepada kami.",
+      "review": "Detail pembayaran Anda sedang diperiksa.",
+      "rejected": "Detail pembayaran Anda tidak diterima. {reason}",
+      "send": "Kirim detail pembayaran",
+      "resend": "Kirim ulang detail"
+    },
+    "errors": {
+      "reference": "Masukkan ID transaksi dari pembayaran Anda.",
+      "referenceOrFile": "Masukkan ID transaksi atau tambahkan tangkapan layar pembayaran."
+    },
+    "fields": {
+      "account": {
+        "paypal": "Email atau tautan PayPal",
+        "wise": "Email atau akun Wise",
+        "intl_bank": "IBAN / nomor rekening",
+        "zelle": "Email atau nomor ponsel Zelle",
+        "venmo": "Nama pengguna Venmo",
+        "cash_app": "$Cashtag",
+        "interac": "Email Interac e-Transfer",
+        "pix": "Kunci PIX",
+        "mpesa": "Nomor atau till M-Pesa",
+        "other": "Bayar ke"
+      },
+      "holder": "Nama pemilik rekening",
+      "bankName": "Bank",
+      "swift": "SWIFT / BIC",
+      "routing": "Routing number / sort code",
+      "bankAddress": "Alamat bank"
+    }
+  },
+  "server": {
+    "signIn": "Masuk untuk melanjutkan",
+    "unsupportedLanguage": "Toko ini tidak menyediakan bahasa tersebut",
+    "notFound": "Endpoint tidak ditemukan",
+    "rateLimited": "Terlalu banyak permintaan. Harap tunggu sebentar.",
+    "badRequest": "Permintaan tidak valid",
+    "unreachable": "Toko tidak dapat dijangkau saat ini"
+  },
+  "errors": {
+    "server": "Terjadi kesalahan di sistem kami. Silakan coba lagi.",
+    "request": "Tindakan tersebut gagal ({status}). Silakan coba lagi.",
+    "network": "Tidak dapat terhubung ke toko. Periksa koneksi Anda, lalu coba lagi."
+  }
+}

@@ -1,0 +1,1464 @@
+{
+  "referralReward": {
+    "kicker": "Hadiah referensi",
+    "subject": "{count, plural, other {Anda mendapatkan {points} poin karena telah mengajak teman}}",
+    "title": "{count, plural, other {Anda mendapatkan {points} poin}}",
+    "preheader": "{count, plural, other {Pesanan pertama teman Anda telah tiba. {points} poin telah masuk ke akun Anda.}}",
+    "greeting": "Halo {name},",
+    "greetingNoName": "Halo,",
+    "body": "{count, plural, other {Teman yang Anda undang ke {store} baru saja menerima pesanan pertamanya, jadi kami telah menambahkan <strong>{points} poin</strong> ke hadiah Anda.}}",
+    "keepSharing": "Terus bagikan tautan Anda untuk mendapatkan lebih banyak.",
+    "cta": "Lihat referensi Anda"
+  },
+  "shell": {
+    "replyHint": "Anda dapat membalas email ini jika memerlukan bantuan.",
+    "kicker": "Notifikasi"
+  },
+  "otpText": {
+    "expiry": "Kode ini berlaku selama 10 menit. Jangan bagikan kode ini kepada siapa pun."
+  },
+  "otp": {
+    "subject": "{otp} adalah kode verifikasi {brand} Anda",
+    "kicker": "Kode Verifikasi",
+    "title": "Verifikasi Email",
+    "preheader": "OTP {brand} Anda adalah {otp} — berlaku selama 10 menit. Jangan dibagikan.",
+    "greeting": "Halo {name}, kode verifikasi Anda adalah:",
+    "greetingNoName": "Halo Pelanggan, kode verifikasi Anda adalah:",
+    "enterCode": "Masukkan kode ini untuk memverifikasi alamat email Anda.",
+    "expires": "OTP ini akan kedaluwarsa dalam 10 menit.",
+    "doNotShare": "Mohon jangan bagikan kode ini kepada siapa pun.",
+    "notYou": "Jika Anda tidak meminta kode verifikasi ini, abaikan email ini atau hubungi tim dukungan kami.",
+    "textLead": "Kode verifikasi {brand} Anda adalah {otp}."
+  },
+  "phoneOtp": {
+    "subject": "{otp} adalah kode verifikasi nomor ponsel {brand} Anda",
+    "kicker": "Kode Verifikasi",
+    "title": "Verifikasi nomor ponsel Anda",
+    "preheader": "Kode {brand} Anda adalah {otp} — berlaku selama 10 menit. Jangan dibagikan.",
+    "greeting": "Halo {name}, kode verifikasi Anda adalah:",
+    "greetingNoName": "Halo Pelanggan, kode verifikasi Anda adalah:",
+    "enterCode": "Masukkan kode ini untuk memverifikasi nomor ponsel Anda <strong>{phone}</strong>.",
+    "expires": "Kode ini akan kedaluwarsa dalam 10 menit.",
+    "doNotShare": "Mohon jangan bagikan kode ini kepada siapa pun.",
+    "notYou": "Jika Anda tidak meminta verifikasi nomor ini, abaikan email ini atau hubungi tim dukungan kami.",
+    "textLead": "Kode {brand} Anda untuk memverifikasi {phone} adalah {otp}."
+  },
+  "adminOtp": {
+    "subject": "{otp} adalah kode masuk admin {brand} Anda",
+    "kicker": "Akses Admin",
+    "title": "Verifikasi proses masuk admin Anda",
+    "preheader": "Kode masuk admin {brand}: {otp} — berlaku selama 10 menit. Jika ini bukan Anda, jangan bagikan kode ini.",
+    "greeting": "Halo {name}, kode masuk Anda adalah:",
+    "greetingNoName": "Halo Admin, kode masuk Anda adalah:",
+    "enterCode": "Masukkan kode ini untuk menyelesaikan proses masuk ke dasbor admin.",
+    "expires": "Kode ini memberikan akses staf. Kode ini akan kedaluwarsa dalam 10 menit.",
+    "notYou": "Jika Anda tidak mencoba masuk, abaikan email ini dan ganti kredensial Anda.",
+    "footer": "{brand} — akses administratif",
+    "automated": "Ini adalah pesan keamanan otomatis. Jangan membalas email ini.",
+    "textLead": "Kode masuk admin {brand} Anda adalah {otp}."
+  },
+  "welcome": {
+    "subject": "Selamat datang di {brand}!",
+    "kicker": "Akun Anda sudah siap",
+    "preheader": "Selamat datang di {brand}! Akun Anda sudah siap.",
+    "greeting": "Halo {name},",
+    "thanks": "Terima kasih telah membuat akun bersama kami. Kami senang Anda bergabung!",
+    "withAccount": "Dengan akun Anda, Anda dapat:",
+    "browse": "Menjelajahi seluruh katalog kami",
+    "track": "Lacak pesanan Anda",
+    "checkout": "Checkout lebih cepat",
+    "support": "Dapatkan layanan dan dukungan dari ahlinya",
+    "cta": "Mulai Belanja",
+    "questions": "Jika Anda memiliki pertanyaan atau memerlukan bantuan, jangan ragu untuk menghubungi tim kami."
+  },
+  "core": {
+    "hello": "Halo {name},",
+    "orderDetails": "Detail Pesanan",
+    "orderItems": "Item Pesanan",
+    "orderNumber": "Nomor Pesanan:",
+    "orderDate": "Tanggal Pesanan:",
+    "orderId": "ID Pesanan:",
+    "status": "Status:",
+    "item": "Barang",
+    "qty": "Jml",
+    "price": "Harga",
+    "amount": "Jumlah",
+    "name": "Nama:",
+    "email": "Email:",
+    "phone": "Telepon:",
+    "notProvided": "Tidak diberikan",
+    "openVault": "Buka brankas saya",
+    "adminNotification": "Notifikasi Admin",
+    "actionRequired": "Tindakan Diperlukan",
+    "updated": "Diperbarui:",
+    "viewOrderDetails": "Lihat Detail Pesanan",
+    "support": "Dukungan",
+    "openChat": "Buka chat",
+    "addonsTotal": "Layanan & garansi",
+    "warrantyMonths": "Garansi {months, plural, other {{months} bulan}}",
+    "guaranteeMonths": "Jaminan {months, plural, other {{months} bulan}}"
+  },
+  "orderConfirmation": {
+    "subject": "Pesanan Diterima - {number}",
+    "kicker": "Konfirmasi Pesanan",
+    "title": "Pesanan Diterima!",
+    "preheader": "Pesanan dikonfirmasi! Kami telah menerima pesanan Anda dan akan terus memberi tahu Anda tentang pengirimannya.",
+    "preheaderDigital": "Pesanan dikonfirmasi! Item digital Anda sudah tersedia di vault Anda.",
+    "thanks": "Terima kasih atas pesanan Anda! Kami telah menerima pesanan dan pembayaran Anda — tim kami sedang menyiapkannya dan akan terus memberi tahu Anda tentang pengirimannya.",
+    "thanksUnpaid": "Terima kasih atas pesanan Anda! Kami telah menerimanya dan akan terus memberi tahu Anda tentang pengirimannya.",
+    "thanksDigital": "Terima kasih atas pesanan Anda! Kami telah menerima pembayaran Anda dan akses Anda telah diberikan.",
+    "badgeConfirmed": "DIKONFIRMASI",
+    "badgeGranted": "AKSES DIBERIKAN",
+    "taxable": "Jumlah Kena Pajak: {amount}",
+    "total": "Jumlah Total: {amount}",
+    "whatNext": "Apa langkah selanjutnya?",
+    "next": "Pembayaran Anda telah kami terima. Kami sekarang sedang menyiapkan pesanan Anda untuk dikirim. Anda akan menerima email lain setelah pesanan Anda dalam perjalanan.",
+    "nextUnpaid": "Kami sekarang sedang menyiapkan pesanan Anda untuk dikirim. Anda akan menerima email lain setelah pesanan Anda dalam perjalanan.",
+    "nextDigital": "Pembayaran Anda telah kami terima dan item digital Anda sudah siap. Buka vault Anda untuk melihatnya kapan saja.",
+    "nextMixed": "Pembayaran Anda telah kami terima. Item digital Anda sudah tersedia di vault Anda; kami sedang menyiapkan sisa pesanan Anda untuk dikirim dan akan mengirimkan email kepada Anda setelah pesanan tersebut dalam perjalanan.",
+    "viewOrder": "Lihat Pesanan Anda",
+    "questions": "Jika Anda memiliki pertanyaan, jangan ragu untuk menghubungi kami:",
+    "nextBankTransfer": "Transfer total pembayaran ke rekening bank kami dan kirimkan bukti transfer melalui halaman pesanan Anda. Kami akan mengirimkan pesanan setelah pembayaran diverifikasi.",
+    "expectedDelivery": "Perkiraan pengantaran:",
+    "contractTitle": "Kontrak Anda",
+    "contractKeep": "Simpan email ini. Email ini memuat ketentuan pesanan Anda, informasi penjual, dan cara Anda membatalkan pembelian."
+  },
+  "newOrder": {
+    "subject": "Pesanan Baru - {number}",
+    "title": "Pesanan Baru Diterima!",
+    "orderHash": "Pesanan #{number}",
+    "customerInfo": "Informasi Pelanggan",
+    "orderInfo": "Informasi Pesanan",
+    "payment": "Pembayaran:",
+    "notes": "Catatan Pelanggan:",
+    "subtotal": "Subtotal",
+    "discount": "Diskon",
+    "shipping": "Pengiriman",
+    "codFee": "Biaya bayar di tempat",
+    "total": "Total",
+    "ready": "Siap diproses",
+    "readyText": "Pembayaran telah diterima. Kemas barang dan buat pengiriman dari panel admin.",
+    "codText": "Bayar di tempat — konfirmasikan pesanan dengan pelanggan sebelum mengemas.",
+    "unpaidText": "Pembayaran belum dikonfirmasi — periksa pembayaran dan hubungi pelanggan dalam 24 jam.",
+    "viewInAdmin": "Lihat Pesanan di Panel Admin",
+    "paymentLine": "{mode} — {state}",
+    "mode": {
+      "cod": "Bayar di tempat",
+      "upiQr": "UPI QR",
+      "credit": "Kredit",
+      "online": "Online",
+      "bankTransfer": "Transfer bank"
+    },
+    "state": {
+      "collected": "diterima",
+      "paid": "sudah dibayar",
+      "pending": "menunggu",
+      "failed": "gagal",
+      "refunded": "dana dikembalikan",
+      "partially_refunded": "dana dikembalikan sebagian"
+    },
+    "statusBadge": {
+      "pending": "MENUNGGU",
+      "confirmed": "DIKONFIRMASI",
+      "processing": "DIPROSES",
+      "shipped": "DIKIRIM",
+      "out_for_delivery": "DALAM PENGANTARAN",
+      "delivered": "TERKIRIM",
+      "granted": "DISETUJUI",
+      "cancelled": "DIBATALKAN",
+      "cancel_requested": "PEMBATALAN DIMINTA"
+    }
+  },
+  "orderStatus": {
+    "kicker": "Pembaruan Pesanan",
+    "subject": "{title} - Pesanan {number}",
+    "preheader": "{title} — Pesanan #{number}. {message}",
+    "updatedTo": "Status pesanan Anda telah diperbarui menjadi: {status}",
+    "states": {
+      "pending": {
+        "title": "Pesanan Diterima",
+        "message": "Kami telah menerima pesanan Anda dan sedang menyiapkannya untuk diproses."
+      },
+      "confirmed": {
+        "title": "Pesanan Dikonfirmasi",
+        "message": "Pesanan Anda telah dikonfirmasi dan sedang disiapkan untuk pengiriman."
+      },
+      "processing": {
+        "title": "Pesanan Diproses",
+        "message": "Pesanan Anda sedang diproses dan akan segera dikirim."
+      },
+      "shipped": {
+        "title": "Pesanan Dikirim",
+        "message": "Kabar baik! Pesanan Anda telah dikirim dan sedang dalam perjalanan kepada Anda."
+      },
+      "out_for_delivery": {
+        "title": "Sedang Diantar",
+        "message": "Pesanan Anda sedang dalam proses pengantaran hari ini! Mitra pengantaran kami akan segera tiba."
+      },
+      "granted": {
+        "title": "Akses diberikan",
+        "message": "Pembelian digital Anda sudah siap. Buka vault Anda untuk melihatnya kapan saja."
+      },
+      "delivered": {
+        "title": "Pesanan Terkirim",
+        "message": "Pesanan Anda telah berhasil terkirim. Terima kasih telah berbelanja bersama kami!"
+      },
+      "cancelled": {
+        "title": "Pesanan Dibatalkan",
+        "message": "Pesanan Anda telah dibatalkan. Jika Anda tidak meminta pembatalan ini, silakan segera hubungi kami."
+      },
+      "cancel_requested": {
+        "title": "Permintaan Pembatalan Diterima",
+        "message": "Kami telah menerima permintaan pembatalan Anda. Tim kami akan meninjaunya dan memberi tahu Anda setelah permintaan tersebut disetujui atau ditolak."
+      },
+      "cancel_rejected": {
+        "title": "Permintaan Pembatalan Ditolak",
+        "message": "Kami tidak dapat memproses permintaan pembatalan Anda. Pesanan Anda akan tetap diproses seperti biasa."
+      }
+    },
+    "badge": {
+      "pending": "menunggu",
+      "confirmed": "dikonfirmasi",
+      "processing": "diproses",
+      "shipped": "dikirim",
+      "out_for_delivery": "Sedang diantar",
+      "granted": "Akses diberikan",
+      "delivered": "terkirim",
+      "cancelled": "dibatalkan",
+      "cancel_requested": "pembatalan diminta",
+      "cancel_rejected": "pembatalan ditolak"
+    },
+    "reason": "Alasan",
+    "previousStatus": "Status Sebelumnya:",
+    "shippedTitle": "Pesanan Anda sedang dalam perjalanan!",
+    "shippedText": "Lacak kiriman Anda secara langsung dengan mengunjungi halaman pesanan Anda:",
+    "track": "Lacak Pesanan Anda",
+    "vaultTitle": "Akses diberikan — buka vault Anda",
+    "deliveredTitle": "Terima Kasih!",
+    "deliveredText": "Kami harap Anda puas dengan pembelian Anda. Jika Anda memiliki pertanyaan atau kendala, jangan ragu untuk menghubungi kami.",
+    "questions": "Jika Anda memiliki pertanyaan tentang pesanan Anda, silakan hubungi kami."
+  },
+  "paymentStatus": {
+    "kicker": "Pembaruan Pembayaran",
+    "updatedTo": "Status pembayaran Anda telah diperbarui menjadi: {status}",
+    "states": {
+      "paid": {
+        "title": "Pembayaran Diterima",
+        "message": "Kami telah berhasil menerima pembayaran Anda. Terima kasih!"
+      },
+      "pending": {
+        "title": "Pembayaran Tertunda",
+        "message": "Pembayaran Anda masih tertunda. Silakan selesaikan pembayaran untuk melanjutkan pesanan Anda."
+      },
+      "failed": {
+        "title": "Pembayaran Gagal",
+        "message": "Mohon maaf, pembayaran Anda tidak dapat diproses. Anda memiliki waktu 10 menit sejak pesanan dibuat untuk mencoba kembali pembayaran sebelum pesanan dibatalkan secara otomatis."
+      },
+      "refunded": {
+        "title": "Pembayaran Dikembalikan",
+        "message": "Pembayaran Anda telah dikembalikan. Dana mungkin memerlukan waktu 5-7 hari kerja untuk masuk ke rekening Anda."
+      },
+      "proof_received": {
+        "title": "Bukti Pembayaran Diterima",
+        "message": "Kami telah menerima bukti transfer bank Anda dan akan mencocokkannya dengan rekening kami. Kami akan menghubungi Anda setelah pembayaran dikonfirmasi."
+      },
+      "proof_rejected": {
+        "title": "Bukti Pembayaran Tidak Diterima",
+        "message": "Kami tidak dapat mengonfirmasi transfer bank Anda dari bukti yang Anda kirim. Silakan periksa alasannya di bawah ini dan kirim ulang bukti dari halaman pesanan Anda."
+      }
+    },
+    "badge": {
+      "paid": "sudah dibayar",
+      "pending": "menunggu",
+      "failed": "gagal",
+      "refunded": "dana dikembalikan",
+      "proof_received": "sedang ditinjau",
+      "proof_rejected": "tidak diterima"
+    },
+    "orderAmount": "Jumlah Pesanan",
+    "statusLabel": "Status Pembayaran:",
+    "paidTitle": "Pembayaran Dikonfirmasi",
+    "paidText": "Pesanan Anda kini akan diproses dan dikirim sesuai jadwal pengantaran.",
+    "pendingText": "Silakan selesaikan pembayaran Anda agar pesanan tidak dibatalkan. Hubungi kami jika Anda memerlukan bantuan.",
+    "refundedTitle": "Pengembalian Dana Diproses",
+    "refundedText": "Pengembalian dana telah diproses. Mohon tunggu 5-7 hari kerja hingga dana masuk ke rekening Anda.",
+    "failedTitle": "Tindakan Diperlukan &mdash; Batas Waktu 10 Menit",
+    "failedText": "Anda memiliki waktu <strong>10 menit</strong> sejak pesanan dibuat untuk menyelesaikan pembayaran. Setelah itu, pesanan akan otomatis dibatalkan dan barang dikembalikan ke keranjang Anda.",
+    "retry": "Klik tombol di bawah untuk mencoba pembayaran lagi sekarang.",
+    "questions": "Jika Anda memiliki pertanyaan tentang pembaruan pembayaran ini, silakan hubungi kami."
+  },
+  "certificate": {
+    "subject": "Akses sertifikat admin Anda untuk {store}",
+    "subjectController": "Akses sertifikat Jeffi Controller Anda",
+    "kicker": "Akses Panel Admin",
+    "kickerController": "Akses Controller",
+    "title": "Anda telah ditambahkan sebagai {role} di {store}",
+    "roles": {
+      "superAdmin": "Pemilik",
+      "admin": "Manajer",
+      "moderator": "Staf"
+    },
+    "titleController": "Anda telah ditambahkan ke Jeffi Controller",
+    "intro": "Untuk mengelola toko, Anda memerlukan sertifikat admin. Demi keamanan, kami tidak lagi mengirimkannya sebagai lampiran. Sebagai gantinya, unduh sekali dari portal sertifikat.",
+    "introController": "Untuk masuk ke controller di controller.{domain}, Anda memerlukan sertifikat klien. Unduh sekali dari portal sertifikat; sertifikat ini tidak pernah dikirim sebagai lampiran.",
+    "open": "Buka portal sertifikat",
+    "how": "Cara kerjanya",
+    "step1": "Masuk sebagai <strong>{email}</strong>: dengan Google jika itu akun Google, atau dengan kode sekali pakai yang dikirim portal ke email tersebut.",
+    "step2": "Anda akan melihat sertifikat Anda dan dapat mengunduhnya satu kali saja.",
+    "step3": "Simpan file <code>.p12</code> dan kata sandi impor yang ditampilkan di tempat yang aman.",
+    "fallback": "Jika tombol tidak berfungsi, buka <link>{url}</link>",
+    "footerContact": "Telepon: +91 96853 54099 | Email: {email}"
+  },
+  "review": {
+    "subject": "Ulasan Baru Menunggu Persetujuan - {product}",
+    "kicker": "Tindakan Diperlukan: Menunggu Persetujuan",
+    "title": "Ulasan Baru Dikirim",
+    "details": "Detail Ulasan",
+    "product": "Produk:",
+    "customer": "Pelanggan:",
+    "rating": "Penilaian:",
+    "verified": "Pembelian Terverifikasi",
+    "submitted": "Dikirim:",
+    "reviewTitle": "Judul Ulasan:",
+    "comment": "Komentar Ulasan:",
+    "moderate": "Setujui / Tolak Ulasan",
+    "footer": "Ini adalah notifikasi otomatis dari Panel Admin {brand}",
+    "footerHint": "Silakan tinjau lalu setujui/tolak ulasan ini dari dasbor admin"
+  },
+  "paymentFailed": {
+    "subject": "[Pembayaran Gagal] Pesanan {number}",
+    "title": "Pembayaran Gagal",
+    "details": "Detail Pembayaran",
+    "orderAmount": "Jumlah Pesanan:",
+    "badge": "GAGAL",
+    "reason": "Alasan:",
+    "time": "Waktu:",
+    "autoCancel": "Dibatalkan Otomatis dalam 10 Menit",
+    "window": "Pelanggan telah diberi tahu dan diberi <strong>waktu 10 menit</strong> untuk mencoba pembayaran lagi. Jika pembayaran tidak diselesaikan, pesanan akan dibatalkan secara otomatis dan stok dikembalikan."
+  },
+  "dispute": {
+    "subject": "[Chargeback] {what} — tanggapi",
+    "subjectDue": "[Chargeback] {what} — tanggapi sebelum {due}",
+    "order": "Pesanan #{number}",
+    "paymentRef": "Pembayaran {id}",
+    "title": "Pembayaran Disengketakan",
+    "disputed": "<strong>{label}</strong> — {amount} disengketakan oleh bank pelanggan",
+    "dispute": "Sengketa:",
+    "payment": "Pembayaran:",
+    "respondBy": "Tanggapi sebelum:",
+    "proof": "Unggah bukti pengantaran atau layanan di dasbor Razorpay sebelum batas waktu, atau jumlah tersebut akan dipotong dari penyelesaian dana Anda berikutnya.",
+    "respond": "Tanggapi di Razorpay",
+    "viewOrder": "Lihat pesanan"
+  },
+  "downtime": {
+    "subject": "[Pembayaran] {method} sedang tidak berfungsi di Razorpay",
+    "kicker": "Gangguan pembayaran",
+    "title": "Pembayaran {method} gagal",
+    "outage": "Razorpay melaporkan adanya gangguan. Pelanggan yang membayar dengan cara ini mungkin mengalami kegagalan hingga masalah teratasi; metode pembayaran lain tetap berfungsi.",
+    "severity": "Razorpay melaporkan adanya gangguan (tingkat keparahan {severity}). Pelanggan yang membayar dengan cara ini mungkin mengalami kegagalan hingga masalah teratasi; metode pembayaran lain tetap berfungsi.",
+    "since": "Razorpay melaporkan adanya gangguan sejak {began}. Pelanggan yang membayar dengan cara ini mungkin mengalami kegagalan hingga masalah teratasi; metode pembayaran lain tetap berfungsi.",
+    "severitySince": "Razorpay melaporkan adanya gangguan (tingkat keparahan {severity}) sejak {began}. Pelanggan yang membayar dengan cara ini mungkin mengalami kegagalan hingga masalah teratasi; metode pembayaran lain tetap berfungsi.",
+    "banner": "Anda akan melihat banner di panel admin hingga Razorpay menandainya sebagai teratasi."
+  },
+  "adminContact": {
+    "kicker": "Pesan dari tim kami"
+  },
+  "supportEscalation": {
+    "subject": "Dukungan: {name} membutuhkan bantuan petugas",
+    "subjectTicket": "Dukungan {ticket}: {name} membutuhkan bantuan petugas",
+    "title": "Pelanggan membutuhkan agen dukungan",
+    "handedOver": "Asisten telah meneruskan obrolan ini ke tim.",
+    "customer": "Pelanggan:",
+    "ticket": "Tiket:",
+    "channel": "Saluran:",
+    "why": "Alasan:",
+    "summary": "Ringkasan dari asisten",
+    "footer": "Notifikasi Admin {brand} — jangan membalas email ini."
+  },
+  "supportReply": {
+    "joined": "{agent} telah bergabung dalam obrolan dukungan Anda",
+    "replied": "{agent} membalas obrolan dukungan Anda",
+    "subjectTicket": "{title} ({ticket})",
+    "hi": "Halo {name},",
+    "hiThere": "Halo,",
+    "ticket": "Tiket {ticket}",
+    "footer": "Dukungan {brand}. Balas melalui obrolan; balasan ke email ini tidak akan dibaca."
+  },
+  "agentConnected": {
+    "subject": "Agen dukungan telah bergabung dalam obrolan Anda",
+    "title": "Halo {name}, agen dukungan Anda sudah hadir!",
+    "joined": "Agen dukungan telah bergabung dalam obrolan Anda dan siap membantu Anda.",
+    "agent": "Agen:",
+    "clickBelow": "Klik di bawah ini untuk kembali ke obrolan:",
+    "cta": "Kembali ke Obrolan",
+    "close": "Jika Anda tidak lagi memerlukan bantuan, Anda dapat menutup obrolan dari halaman dukungan."
+  },
+  "orderCancelled": {
+    "subject": "Pesanan Dibatalkan - {number}",
+    "kicker": "Pembaruan Pesanan",
+    "title": "Pesanan Dibatalkan",
+    "greeting": "Yth. {name},",
+    "badge": "Pesanan Dibatalkan Otomatis",
+    "placeAgain": "Buat Pesanan Lagi",
+    "returnToCart": "Kembali ke Keranjang",
+    "directBody": "Pesanan Anda dibatalkan secara otomatis karena pembayaran tidak diselesaikan dalam batas waktu 10 menit. Anda dapat membuat pesanan lagi dari halaman produk di bawah ini.",
+    "cartBody": "Pesanan Anda dibatalkan secara otomatis karena pembayaran tidak diselesaikan dalam batas waktu 10 menit. Barang-barang telah dikembalikan ke keranjang Anda sehingga Anda dapat mencoba lagi.",
+    "orderNumber": "Nomor Pesanan",
+    "amount": "Jumlah",
+    "whatHappened": "Apa yang terjadi?",
+    "explain": "Pembayaran untuk pesanan ini tidak diterima dalam 10 menit setelah pesanan dibuat, sehingga pesanan dibatalkan secara otomatis dan stok telah dilepaskan.",
+    "contact": "Jika Anda telah menyelesaikan pembayaran tetapi tetap menerima email ini, silakan hubungi kami agar kami dapat mencocokkan transaksi Anda.",
+    "needHelp": "Butuh bantuan? Balas email ini."
+  },
+  "orderCancelledAdmin": {
+    "subject": "[Dibatalkan Otomatis] Pesanan {number}",
+    "kicker": "Notifikasi Admin",
+    "title": "Pesanan Dibatalkan Otomatis (Batas Waktu Pembayaran Habis)",
+    "badge": "BATAS WAKTU PEMBAYARAN 10 MENIT TELAH BERAKHIR",
+    "intro": "Sebuah pesanan dibatalkan secara otomatis karena pelanggan tidak menyelesaikan pembayaran dalam 10 menit.",
+    "orderNumber": "Nomor Pesanan",
+    "customer": "Pelanggan",
+    "orderType": "Jenis Pesanan",
+    "amount": "Jumlah",
+    "redirectedTo": "Pelanggan Diarahkan Ke",
+    "released": "Stok telah dilepaskan.",
+    "notRestored": "Barang tidak dikembalikan ke keranjang (pesanan langsung).",
+    "restored": "Barang telah dikembalikan ke keranjang pelanggan.",
+    "view": "Lihat Pesanan di Admin"
+  },
+  "orderDelay": {
+    "kicker": "Pembaruan Pesanan",
+    "subject": "Informasi terbaru tentang pesanan {brand} Anda {number}",
+    "greeting": "Halo {name},",
+    "greetingNoName": "Halo,",
+    "body": "{count, plural, other {Kami ingin memberi tahu Anda bahwa pesanan Anda <strong>{number}</strong> akan tertunda sekitar <strong>{days} hari</strong>.}}",
+    "textBody": "{count, plural, other {Pesanan Anda {number} akan tertunda sekitar {days} hari.}}",
+    "reason": "Alasan:",
+    "sorry": "Kami mohon maaf atas ketidaknyamanan ini. Kami akan mengirimkan informasi terbaru kepada Anda segera setelah ada perubahan, dan pesanan Anda sedang dalam perjalanan.",
+    "textSorry": "Kami mohon maaf atas ketidaknyamanan ini. Kami akan mengirimkan informasi terbaru segera setelah ada perubahan.",
+    "view": "Lihat Pesanan Anda",
+    "textView": "Lihat pesanan Anda: {link}",
+    "questions": "Jika Anda memiliki pertanyaan, cukup balas email ini dan kami akan segera menghubungi Anda.",
+    "textQuestions": "Jika Anda memiliki pertanyaan, cukup balas email ini.",
+    "thanks": "Terima kasih atas kesabaran Anda,",
+    "team": "Tim {brand}"
+  },
+  "announcement": {
+    "kicker": "Informasi Terbaru Produk",
+    "greeting": "Halo {name},",
+    "greetingNoName": "Halo,",
+    "catalogue": "Kunjungi <link>{store}</link> untuk katalog lengkap.",
+    "textCatalogue": "Kunjungi {url} untuk katalog lengkap.",
+    "optOut": "Anda menerima email ini karena Anda telah memilih untuk menerima pembaruan produk dari {store}. Untuk berhenti menerimanya, balas email ini dengan \"unsubscribe\"."
+  },
+  "variantChange": {
+    "subject": "Tindakan diperlukan: perubahan varian pada pesanan {number}",
+    "kicker": "Pembaruan Pesanan",
+    "title": "Perubahan varian diminta",
+    "greeting": "Halo {name},",
+    "greetingNoName": "Halo,",
+    "intro": "Untuk pesanan Anda <strong>{number}</strong>, kami ingin mengganti satu item dengan varian yang hampir setara. Mohon tinjau dan konfirmasi:",
+    "current": "Saat ini:",
+    "proposed": "Usulan:",
+    "refund": "Kami akan melakukan <strong>pengembalian dana sebesar {amount}</strong> ke metode pembayaran awal Anda setelah Anda mengonfirmasi.",
+    "collect": "Terdapat tambahan biaya sebesar <strong>{amount}</strong> — Anda akan diminta membayarnya dengan aman saat mengonfirmasi.",
+    "codAdjust": "Total pesanan Anda akan diperbarui menjadi <strong>{amount}</strong> (dibayar saat pengantaran).",
+    "noChange": "Tidak ada perubahan pada total Anda.",
+    "cta": "Tinjau & Konfirmasi",
+    "later": "Perubahan hanya diterapkan setelah Anda mengonfirmasi. Anda juga dapat menolaknya."
+  },
+  "orderAdjustment": {
+    "subject": "Tindakan diperlukan: perubahan pada pesanan {number}",
+    "title": "Perubahan pada pesanan Anda",
+    "intro": "Kami ingin melakukan perubahan berikut pada pesanan Anda <strong>{number}</strong>. Mohon tinjau dan konfirmasi:",
+    "removed": "Dihapus:",
+    "quantity": "Jumlah:",
+    "replace": "Ganti:",
+    "refund": "Kami akan melakukan <strong>pengembalian dana sebesar {amount}</strong> ke metode pembayaran awal Anda setelah Anda mengonfirmasi.",
+    "collect": "Terdapat tambahan biaya sebesar <strong>{amount}</strong> — Anda akan membayarnya dengan aman saat mengonfirmasi.",
+    "codAdjust": "Total pesanan Anda menjadi <strong>{amount}</strong>, dibayar saat pengantaran.",
+    "noChange": "Tidak ada perubahan pada jumlah yang Anda bayar.",
+    "later": "Tidak ada yang berubah sampai Anda mengonfirmasi. Anda juga dapat menolak, atau cukup membalas email ini — \"ya, lanjutkan\" atau \"tidak, terima kasih\" sudah cukup."
+  },
+  "opsReport": {
+    "kicker": "Laporan Operasional",
+    "errors": "Kesalahan",
+    "more": "…dan {count} lainnya.",
+    "noErrors": "Tidak ada kesalahan.",
+    "started": "Dimulai",
+    "finished": "Selesai",
+    "footer": "Laporan otomatis dari {store}.",
+    "subject": "[{store}] {title}",
+    "subjectErrors": "{count, plural, other {[{store}] {title} — {errors} kesalahan}}"
+  },
+  "subscription": {
+    "kicker": "Langganan",
+    "greeting": "Halo {name},",
+    "customer": "Pelanggan",
+    "manage": "Kelola langganan",
+    "interval": {
+      "weekly": "Mingguan",
+      "monthly": "Bulanan",
+      "quarterly": "Setiap 3 bulan",
+      "yearly": "Tahunan",
+      "other": "Berulang"
+    },
+    "intervalInText": {
+      "weekly": "setiap minggu",
+      "monthly": "setiap bulan",
+      "quarterly": "setiap 3 bulan",
+      "yearly": "setiap tahun",
+      "other": "berulang"
+    },
+    "started": {
+      "subject": "Langganan {product} Anda aktif - {brand}",
+      "title": "Langganan telah dimulai",
+      "intro": "Langganan Anda untuk <strong>{product}</strong> kini aktif.",
+      "billing": "Penagihan: {interval} &middot; {amount} per siklus",
+      "nextCharge": "Tagihan berikutnya: {date}",
+      "mandate": "Setiap siklus ditagih secara otomatis melalui mandat pembayaran Anda. Anda dapat menjeda atau membatalkan kapan saja dari Langganan saya; pembatalan berlaku pada akhir siklus saat ini."
+    },
+    "failed": {
+      "subject": "Pembayaran langganan {product} Anda gagal - {brand}",
+      "title": "Kami tidak dapat memperpanjang langganan Anda",
+      "warning": "Pembayaran {interval} terbaru Anda sebesar {amount} untuk {product} tidak dapat ditagih setelah beberapa kali percobaan.",
+      "accessUntil": "Akses Anda tetap tersedia hingga {date}.",
+      "next": "Tidak akan ada pengiriman atau penagihan lebih lanjut hingga mandat dipulihkan. Silakan periksa aplikasi bank atau UPI Anda, atau mulai langganan baru dari akun Anda."
+    },
+    "cancelled": {
+      "subjectPending": "Langganan {product} Anda akan berakhir - {brand}",
+      "subject": "Langganan {product} Anda telah dibatalkan - {brand}",
+      "titlePending": "Pembatalan dijadwalkan",
+      "title": "Langganan dibatalkan",
+      "willEndOn": "Langganan Anda untuk <strong>{product}</strong> akan berakhir pada akhir siklus saat ini pada {date}. Tidak akan ada pembayaran lebih lanjut yang ditagih.",
+      "willEnd": "Langganan Anda untuk <strong>{product}</strong> akan berakhir pada akhir siklus saat ini. Tidak akan ada pembayaran lebih lanjut yang ditagih.",
+      "done": "Langganan Anda untuk <strong>{product}</strong> telah dibatalkan. Tidak akan ada pembayaran lebih lanjut yang ditagih.",
+      "keepAccess": "Anda tetap memiliki akses hingga {date}."
+    }
+  },
+  "returnStatus": {
+    "kicker": "Pembaruan Pengembalian Barang",
+    "greeting": "Halo {name},",
+    "viewOrder": "Lihat Pesanan",
+    "types": {
+      "refund": "pengembalian dana",
+      "replacement": "penggantian"
+    },
+    "requested": {
+      "subject": "Permintaan Pengembalian/Penggantian Barang — Pesanan #{number}",
+      "title": "Permintaan Pengembalian/Penggantian Barang Baru",
+      "intro": "Seorang pelanggan telah mengajukan permintaan pengembalian/penggantian barang untuk pesanan <strong>#{number}</strong>.",
+      "customer": "Pelanggan:",
+      "type": "Jenis:",
+      "reason": "Alasan:",
+      "review": "Tinjau Permintaan",
+      "notAvailable": "T/A"
+    },
+    "approved": {
+      "subject": "Permintaan Pengembalian Barang Anda Telah Disetujui — Pesanan #{number}",
+      "intro": "Permintaan pengembalian/penggantian barang Anda untuk pesanan <strong>#{number}</strong> telah <ok>disetujui</ok>.",
+      "ship": "Silakan kirimkan kembali barang tersebut kepada kami. Tim kami akan segera menghubungi Anda dengan alamat pengiriman pengembalian barang beserta petunjuknya.",
+      "nextRefund": "Setelah kami menerima dan memeriksa barang tersebut, kami akan segera memproses pengembalian dana Anda.",
+      "nextReplacement": "Setelah kami menerima dan memeriksa barang tersebut, kami akan segera memproses pengiriman barang pengganti Anda."
+    },
+    "rejected": {
+      "subject": "Permintaan Pengembalian Barang Anda Tidak Disetujui — Pesanan #{number}",
+      "intro": "Kami telah meninjau permintaan pengembalian/penggantian barang Anda untuk pesanan <strong>#{number}</strong>.",
+      "declined": "Mohon maaf, kami tidak dapat menyetujui permintaan ini untuk saat ini.",
+      "reason": "Alasan:",
+      "support": "Jika Anda memiliki pertanyaan, silakan hubungi tim dukungan kami."
+    },
+    "received": {
+      "subject": "Kami Telah Menerima Pengembalian Barang Anda — Pesanan #{number}",
+      "intro": "Kami telah menerima barang yang Anda kembalikan untuk pesanan <strong>#{number}</strong>.",
+      "nextRefund": "Tim kami sedang memeriksa barang tersebut dan akan segera memproses pengembalian dana Anda. Anda akan menerima pemberitahuan lain setelah selesai.",
+      "nextReplacement": "Tim kami sedang memeriksa barang tersebut dan akan segera memproses pengiriman pengganti Anda. Anda akan menerima pemberitahuan lain setelah proses selesai."
+    },
+    "replacement": {
+      "subject": "Pesanan Pengganti Anda Telah Dibuat — Pesanan #{number}",
+      "intro": "Kabar baik! Pesanan pengganti Anda telah dibuat untuk pesanan asli <strong>#{number}</strong>.",
+      "newNumber": "Nomor pesanan baru Anda adalah <strong>#{number}</strong>. Pesanan ini telah dikonfirmasi dan akan segera diproses.",
+      "viewReplacement": "Lihat Pesanan Pengganti",
+      "originalLink": "Lihat pesanan asli",
+      "viewOriginal": "Lihat Pesanan Asli"
+    }
+  },
+  "paymentRetry": {
+    "kicker": "Pembaruan Pembayaran",
+    "title": "Maaf, pesanan Anda tidak berhasil",
+    "subject": "Maaf, pesanan Anda tidak berhasil — Pesanan #{number}",
+    "greeting": "Halo {name},",
+    "body": "Kami mohon maaf, pembelian Anda tidak berhasil. Tampaknya pembayaran untuk pesanan <strong>#{number}</strong> ({amount}) tidak dapat diproses.",
+    "retry": "Jangan khawatir — Anda dapat mencoba kembali pembayaran dari halaman pesanan Anda, atau membuat pesanan baru kapan pun Anda siap.",
+    "cta": "Coba Bayar Lagi →",
+    "help": "Jika Anda memerlukan bantuan atau memiliki pertanyaan, cukup balas email ini dan kami akan dengan senang hati membantu."
+  },
+  "invoiceFinalized": {
+    "kicker": "Faktur",
+    "title": "Faktur {number}",
+    "subject": "Faktur {number} dari {store}",
+    "greeting": "Yth. {name},",
+    "body": "Terima kasih atas pembelian Anda! Faktur Anda telah dibuat.",
+    "invoiceNo": "No. Faktur:",
+    "orderNo": "No. Pesanan:",
+    "total": "Jumlah Total:",
+    "cta": "Lihat Faktur",
+    "queries": "Untuk pertanyaan apa pun, silakan hubungi kami."
+  },
+  "purchaseOrder": {
+    "kicker": "Pesanan Pembelian",
+    "title": "Pesanan Pembelian {number}",
+    "subject": "Pesanan Pembelian {number} dari {store}",
+    "greeting": "Yth. {name},",
+    "body": "Berikut kami lampirkan pesanan pembelian kami. Mohon konfirmasi penerimaan dan perkiraan waktu pengantaran.",
+    "poNumber": "Nomor PO:",
+    "total": "Jumlah Total:",
+    "cta": "Lihat Pesanan Pembelian",
+    "product": "Produk",
+    "qty": "Jml",
+    "unitCost": "Biaya Satuan",
+    "questions": "Untuk pertanyaan apa pun, silakan hubungi kami."
+  },
+  "poReceive": {
+    "kicker": "Pesanan Pembelian",
+    "title": "Konfirmasi Penerimaan Barang",
+    "subject": {
+      "full": "Konfirmasi Penerimaan Barang — PO {number} (Diterima Seluruhnya)",
+      "partial": "Konfirmasi Penerimaan Barang — PO {number} (Diterima Sebagian)"
+    },
+    "greeting": "Yth. {name},",
+    "body": "Kami telah mencatat penerimaan barang atas pesanan pembelian Anda.",
+    "poNumber": "Nomor PO:",
+    "grnNumber": "Nomor GRN:",
+    "status": "Status:",
+    "state": {
+      "full": "Diterima Seluruhnya",
+      "partial": "Diterima Sebagian"
+    },
+    "product": "Produk",
+    "qtyReceived": "Jml Diterima",
+    "unitCost": "Biaya Satuan",
+    "thanks": "Terima kasih atas pasokan Anda."
+  },
+  "quotationFinalized": {
+    "kicker": "Penawaran Harga",
+    "title": "Penawaran Harga {number}",
+    "subject": "Penawaran Harga {number} dari {store}",
+    "greeting": "Yth. {name},",
+    "body": "Berikut penawaran harga Anda dari {store}.",
+    "quoteNo": "No. Penawaran:",
+    "total": "Jumlah Total:",
+    "cta": "Lihat Penawaran",
+    "questions": "Jika Anda memiliki pertanyaan mengenai penawaran ini, jangan ragu untuk menghubungi kami."
+  },
+  "platform": {
+    "kicker": "Pendaftaran Penjual",
+    "footerReply": "Ada pertanyaan? Balas email ini atau kirim email ke <link>{email}</link>.",
+    "footerWrite": "Ada pertanyaan? Kirim email ke <link>{email}</link>.",
+    "footerSite": "Ada pertanyaan tentang situs Anda? Kirim email ke <link>{email}</link>.",
+    "greeting": "Halo {name},",
+    "greetingThere": "Halo,",
+    "reason": "<strong>Alasan:</strong> {reason}",
+    "openConsole": "Buka konsol",
+    "interval": {
+      "monthly": "setiap bulan",
+      "yearly": "setiap tahun"
+    },
+    "status": {
+      "settingUp": "Sedang disiapkan",
+      "provisioning": "Penyediaan"
+    },
+    "row": {
+      "applicant": "Pemohon",
+      "email": "Email",
+      "received": "Diterima",
+      "storeName": "Nama toko",
+      "storeAddress": "Alamat toko",
+      "status": "Status",
+      "store": "Toko",
+      "plan": "Paket",
+      "storefront": "Etalase toko",
+      "adminPanel": "Panel admin",
+      "signInEmail": "Email masuk",
+      "invoice": "Faktur",
+      "invoiceFor": "Untuk",
+      "walletCredit": "Saldo dompet",
+      "taxableValue": "Nilai kena pajak",
+      "gst": "GST (18%)",
+      "totalPaid": "Total dibayar",
+      "workspace": "Ruang kerja",
+      "requested": "Diminta",
+      "owner": "Pemilik",
+      "walletBalance": "Saldo dompet",
+      "serversPerDay": "Server per hari"
+    },
+    "outreach": {
+      "defaultSubject": "Pesan untuk Anda"
+    }
+  },
+  "owner": {
+    "otp": {
+      "subject": "{code} adalah kode verifikasi {brand} Anda",
+      "kicker": "Kode Verifikasi",
+      "title": "Kode verifikasi Anda",
+      "preheader": "Kode {brand} Anda adalah {code}. Kode ini berlaku selama 10 menit. Jangan bagikan kepada siapa pun.",
+      "intro": "Halo {name}, kode verifikasi {brand} Anda adalah:",
+      "introThere": "Halo, kode verifikasi {brand} Anda adalah:",
+      "enterIt": "Masukkan kode ini di {host} untuk melanjutkan.",
+      "expires": "Kode ini berlaku selama 10 menit.",
+      "keepPrivate": "Jangan bagikan kode ini kepada siapa pun.",
+      "ignore": "Jika Anda tidak meminta kode ini, Anda dapat mengabaikan email ini.",
+      "textIntro": "Halo {name}, kode verifikasi {brand} Anda adalah {code}.",
+      "textIntroThere": "Halo, kode verifikasi {brand} Anda adalah {code}.",
+      "textExpiry": "Kode ini berlaku selama 10 menit. Jangan bagikan kode ini kepada siapa pun."
+    },
+    "kycSubmitted": {
+      "preheader": "Kami telah menerima pengajuan Anda dan mulai meninjaunya.",
+      "title": "Pengajuan Anda sedang ditinjau",
+      "subject": "Pengajuan {brand} Anda sedang ditinjau",
+      "thanks": "Terima kasih telah mengajukan pendaftaran ke {brand}. Kami telah menerima detail bisnis, izin, dan sertifikat Anda, dan tim kami telah memulai proses verifikasi.",
+      "timing": "Verifikasi biasanya selesai dalam <strong>1 hingga 2 hari kerja</strong>. Setelah disetujui, Anda akan menyelesaikan pembayaran langganan dan toko Anda akan disiapkan secara otomatis.",
+      "next": "Kami akan mengirimkan email kepada Anda segera setelah ada pembaruan. Sementara itu, Anda tidak perlu melakukan apa pun."
+    },
+    "kycApproved": {
+      "title": "Pengajuan Anda telah disetujui",
+      "verified": "Detail bisnis dan izin Anda telah diverifikasi, dan pengajuan Anda untuk <strong>{store}</strong> telah disetujui.",
+      "building": {
+        "preheader": "Pengajuan Anda telah disetujui. Kami sedang membangun toko Anda sekarang.",
+        "subject": "Disetujui: kami sedang membangun toko Anda",
+        "noPayment": "Kami telah mulai membangun toko Anda. Pembayaran belum diperlukan sekarang; penagihan akan dimulai nanti.",
+        "whenLive": "Kami akan mengirimkan email kepada Anda begitu toko aktif, biasanya dalam beberapa menit."
+      },
+      "payment": {
+        "preheader": "Pengajuan Anda telah disetujui. Selesaikan pembayaran untuk meluncurkan toko Anda.",
+        "subject": "Disetujui: selesaikan pembayaran Anda untuk meluncurkan toko",
+        "instructions": "Selesaikan pembayaran langganan Anda untuk meluncurkan toko. Anda akan diarahkan ke halaman checkout aman Razorpay.",
+        "cta": "Selesaikan pembayaran",
+        "afterwards": "Toko Anda akan disiapkan secara otomatis setelah pembayaran dikonfirmasi, dan biasanya siap dalam beberapa menit."
+      }
+    },
+    "kycRejected": {
+      "preheader": "Kami tidak dapat memverifikasi pengajuan Anda. Tindakan diperlukan.",
+      "title": "Kami tidak dapat memverifikasi pengajuan Anda",
+      "subject": "Tindakan diperlukan: kami tidak dapat memverifikasi pengajuan Anda",
+      "unable": "Kami tidak dapat memverifikasi detail yang Anda kirimkan bersama pengajuan.",
+      "fix": "Hal ini biasanya mudah diselesaikan. Balas email ini dengan detail yang telah diperbaiki, dan kami akan meninjau ulang pengajuan Anda.",
+      "noPayment": "Belum ada pembayaran yang ditagihkan."
+    },
+    "paymentConfirmed": {
+      "preheader": "Pembayaran dikonfirmasi. Toko Anda sedang disiapkan.",
+      "title": "Pembayaran dikonfirmasi",
+      "subject": "Pembayaran dikonfirmasi untuk {store}",
+      "received": "Kami telah menerima pembayaran langganan Anda untuk <strong>{store}</strong>. Toko Anda sedang disiapkan sekarang.",
+      "next": "Proses penyiapan mencakup database, penyimpanan, dan alamat toko Anda. Kami akan mengirimkan email kepada Anda begitu toko aktif, biasanya dalam beberapa menit."
+    },
+    "storeLive": {
+      "preheader": "{store} sudah aktif. Berikut tautan toko Anda.",
+      "title": "{store} kini sudah aktif",
+      "subject": "{store} sudah aktif",
+      "ready": "Toko Anda telah disiapkan dan siap digunakan.",
+      "cta": "Buka panel admin Anda",
+      "signIn": "Masuk dengan <strong>{email}</strong> menggunakan kode sekali pakai atau login Google yang sama dengan yang Anda gunakan saat pendaftaran awal.",
+      "certificate": "Panel admin Anda dilindungi oleh sertifikat klien yang dikirim terpisah. Pasang sertifikat tersebut di setiap perangkat yang Anda gunakan untuk mengelola toko."
+    },
+    "platformInvoice": {
+      "preheaderTopup": "Faktur pajak {number} untuk isi ulang dompet Anda.",
+      "preheaderSubscription": "Faktur pajak {number} untuk langganan Anda.",
+      "title": "Faktur pajak",
+      "subject": "Faktur pajak {number} — {store}",
+      "thanks": "Terima kasih atas pembayaran Anda. Faktur pajak Anda untuk <strong>{store}</strong> terlampir.",
+      "cta": "Lihat faktur"
+    },
+    "servicesRequested": {
+      "subject": "Kami sedang meninjau permintaan {services} Anda",
+      "preheader": "Permintaan {services} Anda sedang ditinjau.",
+      "title": "Permintaan Anda sedang ditinjau",
+      "thanks": "Terima kasih telah memilih Jeffi. Kami telah menerima permintaan Anda untuk <strong>{services}</strong> bagi <strong>{workspace}</strong>.",
+      "timing": "Peninjauan biasanya selesai dalam <strong>1–2 hari kerja</strong>. Sementara itu, Anda dapat menjelajahi konsol, menyiapkan templat, dan membuat kunci API — pengiriman dapat dimulai segera setelah kami menyetujuinya."
+    },
+    "servicesReviewed": {
+      "approved": {
+        "subject": "Disetujui: {services} Anda sudah siap",
+        "preheader": "{services} Anda telah disetujui — Anda dapat mulai mengirim.",
+        "title": "Permintaan Anda disetujui",
+        "body": "<strong>{services}</strong> untuk <strong>{workspace}</strong> telah disetujui. Kunci API dan konsol Anda kini dapat mengirim dan merender."
+      },
+      "rejected": {
+        "subject": "Informasi terbaru tentang permintaan {services} Anda",
+        "preheader": "Kami tidak dapat menyetujui permintaan {services} Anda.",
+        "title": "Kami tidak dapat menyetujui permintaan Anda",
+        "body": "Kami tidak dapat menyetujui <strong>{services}</strong> untuk <strong>{workspace}</strong>.",
+        "next": "Balas email ini dengan perbaikan yang diperlukan, dan kami akan meninjaunya kembali."
+      }
+    },
+    "infraBalance": {
+      "perDay": "{amount} + GST untuk isi ulang",
+      "cta": "Isi ulang dompet",
+      "low": {
+        "subject": "{count, plural, other {{store}: server tersisa sekitar {days} hari}}",
+        "lead": "{count, plural, other {Saldo dompet Anda cukup untuk sekitar <strong>{days} hari lagi</strong> biaya server {store}. Isi ulang agar toko tetap berjalan.}}"
+      },
+      "negative": {
+        "subject": "{store}: saldo dompet Anda di bawah nol",
+        "lead": "Saldo dompet Anda tidak lagi mencukupi biaya server untuk {store}. Toko tetap berjalan hingga <strong>{date}</strong>; jika saat itu saldo dompet masih di bawah nol, toko akan dijeda hingga Anda mengisi ulang."
+      },
+      "paused": {
+        "subject": "{store} dijeda",
+        "lead": "{store} telah dijeda karena saldo dompetnya tetap di bawah nol. Data Anda tetap disimpan. Isi ulang dompet dan toko akan berjalan kembali dalam beberapa menit."
+      },
+      "resumed": {
+        "subject": "{store} kembali berjalan",
+        "lead": "Terima kasih telah mengisi ulang. {store} kembali berjalan."
+      }
+    },
+    "billing": {
+      "openBilling": "Buka penagihan",
+      "setUp": "Siapkan langganan Anda",
+      "paymentPending": {
+        "subject": "Pembayaran Jeffi Anda tidak berhasil",
+        "title": "Perbarui metode pembayaran Anda",
+        "line": "Kami tidak dapat menagih {amount} untuk langganan Anda. Razorpay akan mencoba lagi; sementara itu semuanya tetap berjalan.",
+        "cta": "Perbarui pembayaran"
+      },
+      "halted": {
+        "subject": "Langganan Jeffi Anda ditangguhkan",
+        "title": "Langganan Anda ditangguhkan",
+        "stopped": "Razorpay telah berhenti mencoba ulang pembayaran untuk langganan Anda.",
+        "suspended": "Toko Anda ditangguhkan hingga tagihan dibayar.",
+        "running": "Untuk saat ini semuanya tetap berjalan.",
+        "warn": "Situs akan offline dan add-on akan berhenti pada {date} jika tagihan belum dibayar. Bayar sekarang melalui Penagihan."
+      },
+      "trialEnding": {
+        "subject": "{site}: masa uji coba gratis Anda berakhir pada {date}",
+        "title": "Masa uji coba gratis Anda segera berakhir",
+        "line": "Masa uji coba gratis <strong>{site}</strong> berakhir pada <strong>{date}</strong>. Aktifkan pembayaran otomatis agar situs tetap online."
+      },
+      "offline": {
+        "subject": "{site} sedang offline",
+        "title": "Situs Anda sedang offline",
+        "trialEnded": "Masa uji coba gratis <strong>{site}</strong> berakhir tanpa langganan, sehingga kami menjedanya. Halaman Anda beserta pertanyaannya tetap disimpan.",
+        "unpaid": "Kami menjeda <strong>{site}</strong> karena biaya hostingnya belum dibayar. Halaman Anda beserta pertanyaannya tetap disimpan.",
+        "bringBack": "Tambahkan ke langganan Anda untuk mengaktifkannya kembali."
+      },
+      "migrate": {
+        "announceSubject": "Jeffi beralih ke satu langganan bulanan",
+        "remindSubject": "Atur langganan Anda sebelum {date}",
+        "title": "Satu langganan bulanan",
+        "moving": "Biaya bulanan tidak lagi dipotong dari dompet Anda. Biaya tersebut dipindahkan ke satu langganan Razorpay dengan satu pembayaran bulanan:",
+        "credited": "Periode yang sudah Anda bayar dari dompet akan dikembalikan ke dompet. Dompet tetap digunakan untuk pemakaian (pesan, dokumen, AI).",
+        "warn": "Atur sebelum {date} agar semuanya tetap berjalan."
+      },
+      "migrateEnded": {
+        "subject": "Beberapa layanan Jeffi telah berhenti",
+        "title": "Beberapa layanan telah berhenti",
+        "notMoved": "Layanan berikut dibayar dari dompet dan tidak dipindahkan ke langganan tepat waktu:",
+        "bringBack": "Atur langganan Anda untuk mengaktifkannya kembali."
+      },
+      "storeClosing": {
+        "subject": "Toko Anda akan ditutup pada {date}",
+        "title": "Toko Anda akan ditutup",
+        "line": "Anda meminta kami menutup <strong>{store}</strong>. Toko tetap aktif hingga <strong>{date}</strong>, kemudian ditutup dan datanya dicadangkan.",
+        "keep": "Berubah pikiran, atau bukan Anda yang memintanya? Buka Penagihan dan pilih \"Pertahankan toko saya\" sebelum tanggal tersebut."
+      }
+    },
+    "compliance": {
+      "number": "Nomor",
+      "expiredOn": "Kedaluwarsa pada",
+      "validUntil": "Berlaku hingga",
+      "rejected": {
+        "subject": "{store}: {document} Anda tidak diterima",
+        "titleKyb": "Dokumen verifikasi tidak diterima",
+        "titleLicence": "Lisensi tidak diterima",
+        "line": "Kami tidak dapat menerima <strong>{document}</strong> yang Anda kirim untuk <strong>{store}</strong>.",
+        "fixKyb": "Unggah salinan yang telah diperbaiki melalui Verifikasi bisnis di konsol Anda. Kami akan meninjaunya kembali segera setelah diterima.",
+        "fixLicence": "Unggah salinan yang telah diperbaiki melalui Lisensi &amp; sertifikat di konsol Anda. Kami akan meninjaunya kembali segera setelah diterima.",
+        "cta": "Unggah salinan baru"
+      },
+      "expiry": {
+        "one": {
+          "expiredSubject": "{store}: {document} Anda telah kedaluwarsa",
+          "expiresSubject": "{store}: {document} Anda kedaluwarsa pada {date}",
+          "expiredLead": "<strong>{document}</strong> Anda untuk <strong>{store}</strong> telah kedaluwarsa pada <strong>{date}</strong>. Dokumen ini akan tercatat sebagai kedaluwarsa di data toko Anda hingga Anda mengunggah dokumen yang telah diperpanjang.",
+          "todayLead": "<strong>{document}</strong> Anda untuk <strong>{store}</strong> berlaku hingga <strong>{date}</strong>, yaitu hari ini. Perpanjang dan unggah dokumen yang telah diperpanjang sebelum masa berlakunya habis.",
+          "tomorrowLead": "<strong>{document}</strong> Anda untuk <strong>{store}</strong> berlaku hingga <strong>{date}</strong>, yaitu besok. Perpanjang dokumen tersebut dan unggah dokumen yang telah diperpanjang sebelum tanggal itu.",
+          "inDaysLead": "{count, plural, other {<strong>{document}</strong> Anda untuk <strong>{store}</strong> berlaku hingga <strong>{date}</strong>, {days} hari lagi. Perpanjang dokumen tersebut dan unggah dokumen yang telah diperpanjang sebelum tanggal itu.}}"
+        },
+        "many": {
+          "expiredSubject": "{count, plural, other {{store}: {number} lisensi perlu diperpanjang}}",
+          "expiresSubject": "{count, plural, other {{store}: {number} lisensi akan segera berakhir}}",
+          "expiredLead": "Lisensi berikut untuk <strong>{store}</strong> telah berakhir atau akan segera berakhir. Perpanjang setiap lisensi dan unggah salinan yang telah diperpanjang; lisensi yang telah berakhir akan tetap tercantum dalam catatan toko Anda sampai Anda melakukannya.",
+          "expiresLead": "Lisensi berikut untuk <strong>{store}</strong> akan segera berakhir. Perpanjang setiap lisensi dan unggah salinan yang telah diperpanjang; lisensi yang telah berakhir akan tetap tercantum dalam catatan toko Anda sampai Anda melakukannya."
+        },
+        "title": {
+          "oneExpired": "Sebuah lisensi telah berakhir",
+          "manyExpired": "Lisensi perlu diperpanjang",
+          "oneExpiring": "Sebuah lisensi akan segera berakhir",
+          "manyExpiring": "Lisensi akan segera berakhir"
+        },
+        "review": "Kami meninjau setiap lisensi yang telah diperpanjang segera setelah diterima.",
+        "rowExpired": "kedaluwarsa {date}",
+        "rowValid": "berlaku hingga {date}",
+        "ctaOne": "Unggah lisensi yang telah diperpanjang",
+        "ctaMany": "Unggah lisensi yang telah diperpanjang"
+      }
+    },
+    "domain": {
+      "openSiteDomain": "Buka domain situs Anda",
+      "openDomains": "Buka domain Anda",
+      "topUpWallet": "Isi saldo dompet Anda",
+      "row": {
+        "site": "Situs",
+        "store": "Toko",
+        "adminPanel": "Panel admin",
+        "also": "Juga",
+        "renewsOn": "Diperpanjang pada"
+      },
+      "active": {
+        "subject": "{domain} sudah aktif",
+        "servesSite": "Domain Anda telah terdaftar dan kini digunakan untuk situs Showcase Anda.",
+        "servesStore": "Domain Anda telah terdaftar dan kini digunakan untuk toko Anda.",
+        "renewsPrice": "{date}, {price} dari dompet Anda",
+        "renewsOff": "{date} (perpanjangan otomatis nonaktif)",
+        "renewsPriceOff": "{date}, {price} dari dompet Anda (perpanjangan otomatis nonaktif)",
+        "confirmContact": "Registri domain akan mengirim email ke {email} untuk mengonfirmasi alamat kontak. Klik tautan tersebut dalam 15 hari, atau domain akan ditangguhkan."
+      },
+      "failed": {
+        "subject": "Kami tidak dapat mendaftarkan {domain}",
+        "title": "{domain} tidak terdaftar",
+        "reason": "Registri tidak menerima pendaftaran: {reason}",
+        "refunded": "{amount} telah dikembalikan ke dompet Anda. Anda dapat mencoba nama lain."
+      },
+      "cancelled": {
+        "subject": "{domain} tidak dibeli",
+        "unavailable": "{domain} sudah tidak tersedia.",
+        "nothingCharged": "Tidak ada biaya yang dikenakan. Anda dapat memilih nama lain."
+      },
+      "walletShort": {
+        "subject": "Isi saldo untuk membeli {domain}",
+        "line": "Harga {domain} untuk tahun pertama adalah {price}, sedangkan saldo dompet Anda {balance}. Isi saldo sebesar {missing} dan kami akan membelinya."
+      },
+      "renewalShort": {
+        "subject": "Isi saldo untuk memperpanjang {domain}",
+        "title": "{domain} memerlukan pengisian saldo untuk diperpanjang",
+        "cost": "{domain} akan berakhir pada {date}. Biaya perpanjangan selama satu tahun adalah {price}, sedangkan saldo dompet Anda {balance}.",
+        "retry": "Kami akan mencoba lagi setiap hari hingga {date}. Setelah itu, domain tidak akan diperpanjang dan akan berhenti berfungsi saat berakhir."
+      },
+      "renewalFailed": {
+        "subject": "Perpanjangan {domain} tidak berhasil",
+        "reason": "Registri tidak menerima perpanjangan: {reason}",
+        "refunded": "{amount} telah dikembalikan ke dompet Anda. Kami akan mencoba lagi besok; domain akan kedaluwarsa pada {date}."
+      },
+      "lapsed": {
+        "subject": "{domain} akan kedaluwarsa",
+        "title": "{domain} akan kedaluwarsa pada {date}",
+        "site": "Kami tidak dapat memperpanjang {domain} tepat waktu, sehingga domain tersebut tidak akan diperpanjang. Situs Anda tetap dapat diakses di alamat jeffistores.in.",
+        "store": "Kami tidak dapat memperpanjang {domain} tepat waktu, sehingga domain tersebut tidak akan diperpanjang. Toko Anda tetap dapat diakses di alamat jeffistores.in."
+      },
+      "renewed": {
+        "subject": "{domain} telah diperpanjang",
+        "line": "{domain} telah diperpanjang hingga {date}. Sebesar {price} telah dipotong dari dompet Anda."
+      },
+      "renewalOff": {
+        "subject": "{domain} kedaluwarsa pada {date}",
+        "title": "{domain} akan segera kedaluwarsa",
+        "line": "Perpanjangan otomatis untuk {domain} tidak aktif. Domain ini kedaluwarsa pada {date}. Aktifkan perpanjangan otomatis untuk mempertahankannya ({price} per tahun dari dompet Anda)."
+      },
+      "expired": {
+        "subject": "{domain} telah kedaluwarsa",
+        "site": "{domain} telah kedaluwarsa dan tidak lagi mengarah ke situs Anda. Situs Anda tetap dapat diakses di alamat jeffistores.in.",
+        "store": "{domain} telah kedaluwarsa dan tidak lagi mengarah ke toko Anda. Toko Anda tetap dapat diakses di alamat jeffistores.in."
+      }
+    },
+    "support": {
+      "subject": "Dukungan Jeffi Stores",
+      "kicker": "Dukungan",
+      "title": "{author} membalas",
+      "continue": "Balas email ini untuk melanjutkan percakapan."
+    },
+    "onboardingReminder": {
+      "subject": "{count, plural, other {Toko Anda tinggal {count} langkah lagi}}",
+      "subjectLast": "{count, plural, other {Masih ada {count} langkah lagi untuk toko Anda}}",
+      "preheader": "Data Anda telah tersimpan. Lanjutkan dari bagian terakhir Anda.",
+      "title": "Lanjutkan dari terakhir kali",
+      "titleLast": "Pengaturan Anda masih tersimpan",
+      "stoppedAt": "Anda berhenti di: <strong>{step}</strong>.",
+      "left": "{count, plural, other {Tersisa {count} langkah lagi, termasuk langkah ini.}}",
+      "saved": "Semua yang Anda masukkan telah tersimpan, sehingga Anda dapat melanjutkan kapan pun Anda siap.",
+      "good": "Perlu diketahui: situs web Showcase gratis untuk bulan pertama, dan paket Basic tidak dikenakan biaya platform.",
+      "last": "Ini adalah pengingat terakhir dari kami. Balas email ini jika Anda mengalami kendala dan kami akan membantu.",
+      "cta": "Lanjutkan pengaturan",
+      "unsubscribe": "Berhenti berlangganan pengingat pengaturan",
+      "step": {
+        "plan": "Paket",
+        "store": "Detail toko",
+        "site": "Situs Anda",
+        "business": "Detail bisnis",
+        "gst": "Detail GST",
+        "warehouse": "Alamat ambil di toko",
+        "bank": "Akun pencairan dana",
+        "branding": "Branding dan persetujuan",
+        "review": "Tinjauan akhir"
+      }
+    }
+  },
+  "controllerStaff": {
+    "merchantApplication": {
+      "preheader": "Ada pengajuan merchant baru yang perlu ditinjau.",
+      "title": "Pengajuan merchant baru",
+      "review": "Tinjau di bagian Ecom Store pada panel admin.",
+      "subject": "Pengajuan merchant baru: {email}"
+    },
+    "serviceRequest": {
+      "subject": "Permintaan layanan: {services} — {workspace}",
+      "preheader": "Permintaan Messaging/Documents perlu ditinjau.",
+      "title": "Permintaan layanan baru",
+      "review": "Setujui atau tolak melalui Admin → Ecom → Customers → workspace → KYC."
+    },
+    "licenceReview": {
+      "subject": "Lisensi untuk ditinjau: {document} untuk {store}",
+      "store": "Toko: {store} ({slug})",
+      "document": "Dokumen: {document}",
+      "documentReplaces": "Dokumen: {document} (menggantikan dokumen yang tersimpan)",
+      "category": "Kategori: {category}",
+      "number": "Nomor: {number}",
+      "validUntil": "Berlaku hingga: {date}"
+    },
+    "common": {
+      "platformAccess": "{brand}: akses platform",
+      "automated": "Ini adalah pesan otomatis.",
+      "automatedSecurity": "Ini adalah pesan keamanan otomatis. Jangan membalas email ini."
+    },
+    "role": {
+      "administrator": "Administrator",
+      "manager": "Manajer",
+      "developer": "Pengembang",
+      "finance": "Keuangan",
+      "support": "Dukungan",
+      "viewer": "Peninjau"
+    },
+    "signInCode": {
+      "kicker": "Akses controller",
+      "title": "Kode masuk controller Anda",
+      "preheader": "{code} adalah kode masuk controller Anda. Kode ini berlaku selama 10 menit.",
+      "hello": "Halo {name}, kode Anda adalah:",
+      "helloThere": "Halo, kode Anda adalah:",
+      "warning": "Kode ini membuka controller platform. Kode ini berlaku selama 10 menit.",
+      "ignore": "Jika Anda tidak mencoba masuk, abaikan email ini.",
+      "subject": "{code} adalah kode masuk controller Anda",
+      "textIntro": "Kode masuk controller Anda:",
+      "textExpiry": "Kode ini berlaku selama 10 menit. Jangan bagikan kepada siapa pun."
+    },
+    "invite": {
+      "kicker": "Undangan",
+      "title": "Anda telah diundang ke controller Jeffi",
+      "preheader": "Siapkan akses controller Anda sebagai {role}.",
+      "invitedBy": "{inviter} mengundang Anda ke controller platform Jeffi sebagai <strong>{role}</strong>.",
+      "invited": "Anda telah diundang ke controller platform Jeffi sebagai <strong>{role}</strong>.",
+      "steps": "Penyiapan hanya memerlukan beberapa menit: konfirmasikan email Anda dengan kode, tambahkan nama Anda, buat passkey di perangkat ini,\n      tambahkan aplikasi autentikator (opsional), simpan kode pemulihan Anda, lalu setujui ketentuan.",
+      "cta": "Siapkan akses controller",
+      "until": "Undangan ini berlaku hingga {until}. Jika tombol tidak berfungsi, buka {url}",
+      "notExpected": "Jika Anda tidak mengharapkan email ini, abaikan saja.",
+      "subject": "Undangan Anda ke controller Jeffi",
+      "textInvited": "Anda telah diundang ke controller platform Jeffi sebagai {role}.",
+      "textSetUp": "Siapkan akses Anda: {url}",
+      "textUntil": "Undangan ini berlaku hingga {until}."
+    },
+    "githubLogin": {
+      "kicker": "Akses tim",
+      "title": "Nama pengguna GitHub Anda telah diubah",
+      "subject": "Nama pengguna GitHub Anda di controller Jeffi telah diubah",
+      "set": {
+        "did": "{by} telah mengatur nama pengguna GitHub Anda menjadi {login}.",
+        "hello": "Halo {name}, {by} telah mengatur nama pengguna GitHub Anda menjadi {login}.",
+        "helloThere": "Halo, {by} telah mengatur nama pengguna GitHub Anda menjadi {login}.",
+        "next": "Akses repositori diberikan ke akun GitHub tersebut. Jika GitHub mengirimkan undangan kepada Anda, silakan terima undangan tersebut."
+      },
+      "removed": {
+        "did": "{by} telah menghapus nama pengguna GitHub Anda.",
+        "hello": "Halo {name}, {by} telah menghapus nama pengguna GitHub Anda.",
+        "helloThere": "Halo, {by} telah menghapus nama pengguna GitHub Anda.",
+        "next": "Akses repositori di GitHub dicabut hingga nama pengguna diatur kembali."
+      },
+      "notYours": "Bukan akun Anda? Perbaiki di <link>Pengaturan</link> atau balas kepada orang yang mengubahnya.",
+      "textSettings": "Pengaturan: {url}"
+    },
+    "devDevice": {
+      "kicker": "Akses tim",
+      "title": "Sebuah terminal telah masuk",
+      "preheader": "Kredensial pengembangan kini tersedia di {where}.",
+      "hello": "Halo {name}, Anda telah menyetujui terminal di {where} untuk mengambil kredensial pengembangan.",
+      "helloThere": "Halo, Anda telah menyetujui terminal di {where} untuk mengambil kredensial pengembangan.",
+      "notYou": "Bukan Anda? Keluarkan terminal tersebut melalui <link>Kredensial pengembangan</link> dan beri tahu administrator.",
+      "subject": "Sebuah terminal telah masuk ke controller Jeffi",
+      "textApproved": "Anda telah menyetujui terminal di {where} untuk mengambil kredensial pengembangan.",
+      "textSignOut": "Bukan Anda? Keluarkan terminal tersebut: {url}"
+    },
+    "aws": {
+      "subject": "Akses konsol AWS Anda untuk Jeffi",
+      "kicker": "Akses cloud",
+      "title": "Akses konsol AWS Anda",
+      "preheader": "Pengguna konsol AWS Anda sudah siap. Ubah kata sandi saat pertama kali masuk.",
+      "hello": "Halo {name}, pengguna konsol AWS telah dibuat untuk Anda.",
+      "helloThere": "Halo, pengguna konsol AWS telah dibuat untuk Anda.",
+      "signInUrl": "URL masuk: <link>{url}</link>",
+      "userName": "Nama pengguna: <strong>{userName}</strong>",
+      "password": "Kata sandi sementara: <code>{password}</code>",
+      "changeAtFirst": "Anda akan diminta memilih kata sandi baru saat pertama kali masuk.",
+      "mfa": "Segera atur MFA untuk pengguna Anda setelahnya. Jangan pernah membagikan detail ini.",
+      "footer": "Jeffi Controller: akses cloud",
+      "textReady": "Pengguna konsol AWS Anda untuk Jeffi sudah siap.",
+      "textSignInUrl": "URL masuk: {url}",
+      "textUserName": "Nama pengguna: {userName}",
+      "textPassword": "Kata sandi sementara: {password}"
+    },
+    "alerts": {
+      "provisioning": {
+        "kicker": "Peringatan Penyediaan",
+        "footer": "Peringatan penyediaan otomatis."
+      },
+      "aiHealth": {
+        "kicker": "Peringatan Platform AI",
+        "footer": "Pemeriksaan kesehatan AI otomatis (setiap 5 menit)."
+      },
+      "walletHolds": {
+        "kicker": "Peringatan Dompet",
+        "footer": "Pemeriksaan otomatis penahanan dana dompet AI (setiap 15 menit)."
+      },
+      "dbAccess": {
+        "kicker": "Peringatan Akses Basis Data",
+        "footer": "Pemeriksaan otomatis pengguna yang masuk ke basis data platform (setiap 5 menit)."
+      },
+      "licenceReview": {
+        "kicker": "Peninjauan Lisensi",
+        "footer": "Dikirim saat pemilik toko mengunggah lisensi dari konsol."
+      }
+    }
+  },
+  "showcase": {
+    "resumed": {
+      "subject": "{host} sudah kembali online",
+      "title": "Situs Anda sudah kembali online",
+      "line": "Terima kasih, pembayaran berhasil dan <strong>{host}</strong> sudah aktif kembali.",
+      "paidUntil": "Dibayar hingga",
+      "cta": "Buka pengaturan situs Anda"
+    }
+  },
+  "campaign": {
+    "greeting": "Halo {name},",
+    "greetingNoName": "Halo,",
+    "reviewSubject": "Bagaimana pesanan Anda? Bagikan pendapat Anda ⭐",
+    "reviewTitle": "Bagaimana pengalaman Anda?",
+    "couponThanks": "Sebagai ucapan terima kasih, gunakan kode ini pada pesanan Anda berikutnya:",
+    "couponOff": "Diskon {discount} untuk pembelian Anda berikutnya",
+    "reviewTap": "Kami harap Anda menyukai pembelian terbaru Anda! Ketuk produk di bawah ini untuk memberikan ulasan.",
+    "reviewHere": "Kami harap Anda menyukai pembelian terbaru Anda! Berikan ulasan singkat di sini.",
+    "commentPlaceholder": "Sampaikan pendapat Anda…",
+    "submitReview": "Kirim Ulasan",
+    "reviewThanks": "Terima kasih atas ulasan Anda!",
+    "reviewError": "Terjadi kesalahan. <link>Buka di browser</link>",
+    "formSubjectCode": "Bagikan pengalaman Anda — dapatkan {code}!",
+    "formSubjectReward": "Bagikan pengalaman Anda — dapatkan hadiah!",
+    "formTitle": "Berikan Ulasan Google untuk Kami",
+    "formBody": "Kami ingin mendengar pendapat Anda! Berikan ulasan Google untuk kami dan kami akan mengirimkan diskon khusus sebagai ucapan terima kasih.",
+    "formCta": "Berikan Ulasan & Klaim Hadiah",
+    "formPaste": "Atau tempel tautan ini: {link}",
+    "promoSubject": "Penawaran khusus untuk Anda",
+    "shopNow": "Belanja Sekarang",
+    "eventSubject": "Anda diundang: {event}",
+    "learnMore": "Pelajari Lebih Lanjut",
+    "announcementSubject": "Kabar terbaru dari {store}",
+    "visitStore": "Kunjungi Toko Kami",
+    "customSubject": "Pesan dari {store}",
+    "couponLine": "Gunakan kode kupon <strong>{code}</strong> untuk mendapatkan diskon {discount} pada pesanan Anda berikutnya."
+  },
+  "marketing": {
+    "receiving": "Anda menerima email ini karena Anda mendaftar di {store}.",
+    "unsubscribe": "<link>Berhenti berlangganan</link> email pemasaran.",
+    "qty": "Jml: {qty}",
+    "testNote": "— Ini adalah pengiriman uji coba. Piksel pelacakan dan footer berhenti berlangganan tidak disertakan.",
+    "fallbackSubject": "Pesan",
+    "priorPrice": "Harga terendah dalam 30 hari terakhir: {price}"
+  },
+  "briefing": {
+    "subject": "Ringkasan operasional: {date}, {orders} pesanan, {revenue}",
+    "kicker": "Ringkasan Operasional Harian",
+    "yesterday": "Kemarin",
+    "revenue": "Pendapatan",
+    "orders": "Pesanan",
+    "paid": "{count} dibayar",
+    "cancelled": "{count} dibatalkan",
+    "pending": "{count} tertunda",
+    "aov": "AOV:",
+    "daysShort": "{days} h",
+    "andMore": "dan {count} lainnya. <link>Buka Slip pengemasan</link>",
+    "toShip": "Perlu dikirim ({count})",
+    "toShipLate": "Perlu dikirim ({count}, {late} terlambat)",
+    "order": "Pesanan",
+    "customer": "Pelanggan",
+    "waiting": "Menunggu",
+    "total": "Total",
+    "stuckTitle": "Pengiriman tertahan ({count})",
+    "stuck": "Tertahan",
+    "pendingPayments": "Pembayaran tertunda ({count})",
+    "age": "Usia",
+    "topProducts": "Produk terlaris kemarin",
+    "product": "Produk",
+    "qty": "Jml",
+    "lowStock": "Stok menipis ({count})",
+    "sku": "SKU",
+    "stock": "Stok",
+    "abandoned": "Checkout yang ditinggalkan (24 jam): <value>{count}</value>",
+    "campaigns": "Kampanye (24 jam terakhir)",
+    "campaign": "Kampanye",
+    "sent": "Terkirim",
+    "openRate": "Dibuka%",
+    "clickRate": "Klik%",
+    "converted": "Konv",
+    "openChats": "{count, plural, other {{count} obrolan terbuka}}",
+    "waitingReplies": "{count, plural, other {{count} balasan pelanggan menunggu admin.}}",
+    "support": "Dukungan",
+    "openSupport": "Buka Dukungan",
+    "openAdmin": "Buka admin →",
+    "attachNoOrders": "Tidak ada pesanan yang menunggu dikirim, jadi tidak ada lampiran.",
+    "attachSlow": "Pembuatan dokumen memakan waktu terlalu lama. Unduh dari Slip pengemasan: {url}",
+    "attachTooBig": "Dokumen untuk {count} pesanan melebihi {mb} MB. Unduh dari Slip pengemasan: {url}",
+    "attached": "{count, plural, other {Terlampir: dokumen untuk {count} pesanan yang menunggu dikirim.}}",
+    "attachedSkipped": "{count, plural, other {Terlampir: dokumen untuk {count} pesanan yang menunggu dikirim ({skipped} belum siap, misalnya label sebelum pengiriman dipesan).}}",
+    "attachNone": "Belum ada pesanan yang menunggu yang memiliki dokumen ini.",
+    "attachFailed": "Dokumen tidak dapat dibuat. Unduh dari Slip pengemasan: {url}"
+  },
+  "notes": {
+    "kicker": "Catatan Pelanggan",
+    "openHint": "Buka data pelanggan di panel admin untuk membalas, membagikan catatan kepada pelanggan, atau menjadikannya tugas.",
+    "automated": "Ini adalah notifikasi otomatis dari panel admin.",
+    "customer": "Pelanggan:",
+    "order": "Pesanan:",
+    "addedBy": "Ditambahkan oleh:",
+    "source": "Sumber:",
+    "sourceStaffForm": "Formulir staf",
+    "sourceAdminPanel": "Panel admin",
+    "added": "Ditambahkan:",
+    "visibility": "Visibilitas:",
+    "shared": "Dibagikan dengan pelanggan",
+    "note": "Catatan:",
+    "voiceMemo": "Memo suara",
+    "voiceMemoTimed": "Memo suara ({seconds} dtk)",
+    "newSubject": "Catatan pelanggan baru - {brand}",
+    "newSubjectTitled": "Catatan pelanggan baru - {title} - {brand}",
+    "newTitle": "Catatan Pelanggan Baru",
+    "newIntro": "{name} menambahkan catatan dari formulir staf",
+    "openCustomer": "Buka Pelanggan",
+    "digestSubject": "{count, plural, other {{count} catatan pelanggan ditambahkan hari ini - {brand}}}",
+    "digestTitle": "Ringkasan Catatan Pelanggan",
+    "digestIntro": "{count, plural, other {{count} catatan pelanggan ditambahkan dalam {hours} jam terakhir}}",
+    "openCustomers": "Buka Pelanggan"
+  },
+  "business": {
+    "reason": "Alasan: {note}",
+    "openVault": "Buka brankas Anda: {url}",
+    "viewInvoice": "Lihat faktur: {url}",
+    "status": {
+      "processing": "Diproses",
+      "shipped": "Dikirim",
+      "delivered": "Terkirim",
+      "granted": "Akses diberikan",
+      "cancelled": "Dibatalkan"
+    }
+  },
+  "addressChange": {
+    "there": "Pelanggan",
+    "landmark": "Patokan: {value}",
+    "phone": "Telepon: {value}",
+    "reason": "Alasan: {note}."
+  },
+  "supportRelay": {
+    "kicker": "Dukungan",
+    "kickerTicket": "Dukungan · {ticket}",
+    "title": "{name} membalas",
+    "newMessage": "Anda memiliki pesan baru dari tim dukungan.",
+    "attachments": "{count} lampiran: <link>buka obrolan</link> untuk melihatnya.",
+    "replyToContinue": "Balas email ini untuk melanjutkan percakapan.",
+    "subject": "Dukungan {brand}",
+    "subjectTicket": "Dukungan {brand} · {ticket}"
+  },
+  "rfq": {
+    "kicker": "Permintaan penawaran harga {number}",
+    "offerTitle": "Kami memiliki penawaran untuk Anda",
+    "replyTitle": "Balasan untuk permintaan penawaran harga Anda",
+    "greeting": "Halo {name},",
+    "greetingNoName": "Halo,",
+    "item": "Barang",
+    "qty": "Jml",
+    "priceEach": "Harga satuan",
+    "view": "Lihat di akun Anda",
+    "acceptHint": "Anda dapat menerimanya di sana, atau cukup balas email ini dengan: \"diterima\", atau penawaran balik Anda.",
+    "replyHint": "Anda dapat membalas email ini.",
+    "offerSubject": "Penawaran kami untuk permintaan penawaran harga Anda {number}",
+    "replySubject": "Re: permintaan penawaran harga Anda {number}"
+  },
+  "askUnavailable": {
+    "kicker": "Pesanan {number}",
+    "title": "Satu barang untuk sementara tidak tersedia",
+    "greeting": "Halo {name},",
+    "greetingNoName": "Halo,",
+    "outOfStock": "Mohon maaf: <strong>{item}</strong> × {quantity} dalam pesanan Anda <strong>{number}</strong> untuk sementara stok habis.",
+    "question": "Apa yang Anda inginkan? Cukup balas email ini, misalnya:",
+    "optionRefund": "<strong>\"Kembalikan dananya\"</strong>: kami menghapus barang tersebut, memproses pengembalian dana, dan mengirimkan sisa pesanan Anda",
+    "optionAlternative": "<strong>\"Kirim alternatif\"</strong>: beri tahu kami pilihan yang sesuai untuk Anda",
+    "optionWait": "<strong>\"Saya akan menunggu\"</strong>: kami akan mengirimkannya segera setelah tersedia kembali",
+    "view": "Lihat pesanan Anda",
+    "subject": "Satu barang dalam pesanan Anda {number} tidak tersedia"
+  },
+  "stockAlert": {
+    "subject": "{product} tersedia kembali",
+    "body": "Kabar baik: <strong>{product}</strong> tersedia kembali.",
+    "bodyAt": "Kabar baik: <strong>{product}</strong> tersedia kembali di {brand}.",
+    "view": "Lihat sekarang"
+  },
+  "assistant": {
+    "kicker": "Pesan dari {brand}"
+  },
+  "channelAlerts": {
+    "subjectOne": "Peringatan {label}: {title}",
+    "subjectMany": "{count, plural, other {{count} peringatan {label} baru}}",
+    "severity": {
+      "info": "info",
+      "warning": "peringatan",
+      "critical": "kritis"
+    },
+    "kicker": "Peringatan {label}",
+    "open": "Buka {label}",
+    "why": "Anda menerima email ini karena Anda dapat melihat {label} di admin toko. Nonaktifkan email peringatan di tab Peringatan."
+  },
+  "ads": {
+    "alerts": {
+      "subjectOne": "Peringatan Google Ads: {title}",
+      "subjectMany": "{count, plural, other {{count} peringatan Google Ads baru}}",
+      "severity": {
+        "info": "info",
+        "warning": "peringatan",
+        "critical": "kritis"
+      },
+      "kicker": "Peringatan Google Ads",
+      "open": "Buka Google Ads",
+      "why": "Anda menerima email ini karena Anda dapat melihat Google Ads di admin toko. Nonaktifkan email peringatan di Google Ads > Ringkasan > Peringatan."
+    },
+    "digest": {
+      "subject": "Google Ads minggu {from} sampai {to}: {cost} dibelanjakan",
+      "subjectRoas": "Google Ads minggu {from} sampai {to}: {cost} dibelanjakan, ROAS riil {roas}",
+      "none": "Tidak ada minggu ini.",
+      "spend": "Pengeluaran",
+      "clicks": "Klik",
+      "revenue": "Pendapatan dari pesanan kami",
+      "trueRoas": "ROAS riil",
+      "campaign": "Kampanye",
+      "conv": "Konv.",
+      "compared": "{from} sampai {to}, dibandingkan dengan {previousFrom} sampai {previousTo}.",
+      "conversions": "Konversi (Google)",
+      "orders": "Pesanan dari Google Ads",
+      "profit": "Laba setelah iklan",
+      "noTracking": "pelacakan klik tidak tersedia di toko ini",
+      "best": "Kampanye terbaik",
+      "worst": "Kampanye terburuk",
+      "wasted": "Istilah pencarian yang menghabiskan biaya tanpa konversi",
+      "searchTerm": "Istilah pencarian",
+      "negatives": "Kandidat kata kunci negatif (tab Kata kunci & istilah pencarian).",
+      "openAlerts": "Peringatan terbuka",
+      "noAlerts": "Tidak ada peringatan terbuka.",
+      "open": "Buka Google Ads",
+      "method": "True ROAS dan POAS menggunakan pesanan berbayar Anda sendiri yang berasal dari klik Google Ads, dikurangi pengembalian dana dan harga pokok. Nonaktifkan email ini di Google Ads > Ringkasan > Peringatan.",
+      "kicker": "Ringkasan mingguan Google Ads",
+      "title": "Minggu Anda di Google Ads"
+    }
+  },
+  "staff": {
+    "accessRequest": {
+      "subject": "Permintaan Akses: {name} memerlukan cakupan \"{scope}\"",
+      "kicker": "Permintaan akses admin",
+      "title": "Permintaan Akses Cakupan",
+      "requestedBy": "Diminta oleh",
+      "requiresScope": "Memerlukan cakupan",
+      "attemptedPage": "Halaman yang dicoba",
+      "howToGrant": "Untuk memberikan akses, buka <strong>Anggota Tim</strong> di panel admin dan ubah izin admin ini.",
+      "automated": "Ini adalah notifikasi otomatis dari panel admin Jeffi Stores."
+    }
+  },
+  "forms": {
+    "kicker": "Kupon hadiah Anda",
+    "title": "Terima kasih atas ulasan Google Anda!",
+    "greeting": "Halo,",
+    "intro": "Berikut kupon hadiah Anda. Gunakan untuk pesanan Anda berikutnya di {brand}:",
+    "discountLine": "Diskon {discount} untuk pesanan Anda berikutnya",
+    "validUntil": "Berlaku hingga {date}",
+    "shop": "Belanja Sekarang di {brand}",
+    "subject": "Kupon hadiah Anda dari {brand} — {code}"
+  },
+  "deliveryDate": {
+    "subject": "Tanggal pengantaran Anda telah diperbarui — Pesanan {number}",
+    "kicker": "Pesanan {number}",
+    "title": "Tanggal pengantaran Anda telah diperbarui",
+    "greeting": "Halo {name},",
+    "greetingNoName": "Halo,",
+    "updated": "Kami telah memperbarui perkiraan tanggal pengantaran untuk pesanan Anda <strong>{number}</strong>.",
+    "newDate": "Perkiraan tanggal pengantaran baru",
+    "patience": "Tim kami bekerja keras untuk mengantarkan pesanan Anda secepat mungkin. Terima kasih atas kesabaran Anda.",
+    "view": "Lihat Pesanan Anda",
+    "thanks": "Terima kasih telah berbelanja bersama kami,",
+    "team": "Tim {brand}"
+  },
+  "poweredBy": "Dibuat dengan Jeffi Commerce · Buat toko Anda",
+  "tasks": {
+    "kicker": "Tugas",
+    "automated": "Ini adalah pesan otomatis dari pelacak tugas toko Anda.",
+    "prefsHint": "Anda dapat memilih email tugas yang ingin Anda terima di Tugas → Pengaturan.",
+    "openIssue": "Buka masalah",
+    "openTasks": "Buka Tugas",
+    "assignedSubject": "{key} ditugaskan kepada Anda: {title}",
+    "assignedTitle": "Ditugaskan kepada Anda",
+    "assignedIntro": "{actor} menugaskan masalah ini kepada Anda.",
+    "mentionedSubject": "{actor} menyebut Anda di {key}",
+    "mentionedTitle": "Anda disebut",
+    "mentionedIntro": "{actor} menyebut Anda dalam komentar pada masalah ini.",
+    "commentSubject": "Komentar baru di {key}: {title}",
+    "commentTitle": "Komentar baru",
+    "commentIntro": "{actor} mengomentari isu yang Anda pantau.",
+    "statusSubject": "{key} dipindahkan ke {status}",
+    "statusTitle": "Status diubah",
+    "statusIntro": "{actor} memindahkan isu ini ke {status}.",
+    "dueTodaySubject": "Jatuh tempo hari ini: {key} {title}",
+    "dueTomorrowSubject": "Jatuh tempo besok: {key} {title}",
+    "dueTitle": "Segera jatuh tempo",
+    "dueTodayIntro": "Isu yang ditugaskan kepada Anda ini jatuh tempo hari ini.",
+    "dueTomorrowIntro": "Isu yang ditugaskan kepada Anda ini jatuh tempo besok.",
+    "reminderSubject": "Pengingat: {key} {title}",
+    "reminderTitle": "Pengingat Anda",
+    "reminderIntro": "Anda meminta untuk diingatkan tentang isu ini.",
+    "due": "jatuh tempo {date}",
+    "digestSubject": "Tugas Anda: {open} terbuka, {overdue} terlambat",
+    "digestTitle": "Ringkasan tugas harian Anda",
+    "digestIntro": "Anda memiliki {open} isu terbuka, {overdue} di antaranya terlambat.",
+    "digestOverdue": "Terlambat",
+    "digestDueToday": "Jatuh tempo hari ini",
+    "digestAssigned": "Ditugaskan kepada Anda",
+    "digestMentions": "Sebutan",
+    "digestMore": "dan {count} lainnya",
+    "mentionLine": "{actor} menyebut Anda di {title}"
+  },
+  "manualPay": {
+    "proofReceived": "Kami telah menerima detail pembayaran {method} Anda dan akan mencocokkannya dengan rekening kami. Anda akan mendapat kabar dari kami setelah pembayaran dikonfirmasi.",
+    "proofRejected": "Kami tidak dapat mengonfirmasi pembayaran {method} Anda berdasarkan detail yang Anda kirim. Silakan periksa alasannya di bawah ini dan kirim ulang dari halaman pesanan Anda.",
+    "next": "Bayar total dengan {method} dan kirimkan detail pembayaran kepada kami dari halaman pesanan Anda. Kami akan melakukan pengiriman setelah pembayaran diperiksa.",
+    "mode": "{method} (manual)",
+    "staff": {
+      "subject": "Pembayaran perlu dikonfirmasi: pesanan {number}",
+      "title": "Pelanggan mencatat pembayaran",
+      "intro": "Pelanggan menyatakan telah membayar pesanan {number} dengan {method}. Periksa apakah dana sudah masuk, lalu setujui atau tolak pembayaran di halaman pesanan.",
+      "method": "Metode pembayaran",
+      "total": "Total pesanan",
+      "sent": "Jumlah yang dimasukkan pelanggan",
+      "reference": "ID transaksi",
+      "paidOn": "Tanggal pembayaran",
+      "open": "Buka pesanan"
+    }
+  }
+}

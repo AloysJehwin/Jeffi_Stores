@@ -1,0 +1,899 @@
+{
+  "datePicker": {
+    "selectDate": "اختر التاريخ",
+    "chooseDate": "اختر تاريخًا",
+    "previousMonth": "الشهر السابق",
+    "nextMonth": "الشهر التالي",
+    "previousYear": "السنة السابقة",
+    "nextYear": "السنة التالية",
+    "earlierYears": "سنوات سابقة",
+    "laterYears": "سنوات لاحقة",
+    "today": "اليوم",
+    "selectDateTime": "اختر التاريخ والوقت",
+    "hour": "الساعة",
+    "minute": "الدقيقة"
+  },
+  "select": {
+    "placeholder": "اختر...",
+    "removeOption": "إزالة {label}"
+  },
+  "controls": {
+    "previousPage": "السابق",
+    "previewFailed": "تعذّر تحميل المعاينة.",
+    "copied": "تم النسخ!",
+    "copySku": "نسخ رمز المنتج {sku}"
+  },
+  "media": {
+    "kind": {
+      "image": "صورة",
+      "video": "فيديو",
+      "external_video": "رابط فيديو",
+      "document": "مستند",
+      "model_3d": "نموذج ثلاثي الأبعاد",
+      "spin_360": "عرض 360°",
+      "audio": "صوت"
+    },
+    "itemLabel": "{kind} {number}",
+    "documents": "المستندات",
+    "viewInYourSpace": "اعرضه في مساحتك",
+    "spinLabel": "{name}: عرض 360°، اسحب للتدوير",
+    "product": "المنتج",
+    "dragToRotate": "اسحب للتدوير"
+  },
+  "chat": {
+    "languagePicker": {
+      "title": "لغة الدردشة"
+    },
+    "ticks": {
+      "sending": "جارٍ الإرسال",
+      "sent": "تم الإرسال",
+      "delivered": "تم التوصيل",
+      "read": "تمت المشاهدة",
+      "failed": "لم يتم الإرسال"
+    },
+    "presence": {
+      "online": "متصل",
+      "notSeen": "لم تتم المشاهدة بعد",
+      "justNow": "آخر ظهور الآن",
+      "seen": {
+        "m": "آخر ظهور منذ {count} د",
+        "h": "آخر ظهور منذ {count} س",
+        "d": "آخر ظهور منذ {count} ي"
+      }
+    },
+    "confirm": {
+      "status": {
+        "done": "تم",
+        "confirmed": "تم التأكيد، جارٍ العمل على ذلك…",
+        "declined": "مرفوض",
+        "failed": "تعذّر الإكمال",
+        "expired": "منتهية الصلاحية"
+      },
+      "working": "جارٍ العمل…",
+      "decline": "لا، احتفظ به",
+      "waiting": "في انتظار تأكيد العميل"
+    },
+    "orderStatus": {
+      "pending": "قيد الانتظار",
+      "confirmed": "مؤكَّد",
+      "processing": "قيد المعالجة",
+      "shipped": "تم الشحن",
+      "out_for_delivery": "قيد التوصيل",
+      "delivered": "تم التوصيل",
+      "granted": "تمت الموافقة",
+      "cancel_requested": "طُلب الإلغاء",
+      "cancel_rejected": "رُفض الإلغاء",
+      "cancelled": "ملغى",
+      "return_requested": "طُلب الإرجاع",
+      "return_approved": "تمت الموافقة على الإرجاع",
+      "return_received": "تم استلام الإرجاع",
+      "return_rejected": "رُفض الإرجاع",
+      "returned": "مُرتجَع"
+    },
+    "attachment": {
+      "download": "تنزيل",
+      "file": "ملف",
+      "sticker": "ملصق",
+      "transcript": "النص المكتوب"
+    },
+    "list": {
+      "today": "اليوم",
+      "yesterday": "أمس",
+      "newMessages": "{count, plural, zero {لا توجد رسائل جديدة} one {رسالة جديدة واحدة} two {رسالتان جديدتان} few {{count} رسائل جديدة} many {{count} رسالة جديدة} other {{count} رسالة جديدة}}"
+    },
+    "history": {
+      "loadEarlier": "تحميل الرسائل السابقة",
+      "loading": "جارٍ تحميل الرسائل السابقة…",
+      "failed": "تعذّر تحميل الرسائل السابقة. حاول مرة أخرى",
+      "jumpToLatest": "الانتقال إلى الأحدث"
+    },
+    "bubble": {
+      "showTranslation": "عرض الترجمة",
+      "translatedFrom": "مترجم من {language} · عرض النص الأصلي",
+      "notSent": "لم يتم الإرسال",
+      "retry": "إعادة المحاولة"
+    },
+    "composer": {
+      "placeholder": "اكتب رسالة",
+      "removeFile": "إزالة {name}",
+      "attachFiles": "إرفاق ملفات",
+      "attachFromDrive": "إرفاق من Drive",
+      "recordVoice": "تسجيل رسالة صوتية",
+      "saveNote": "حفظ الملاحظة",
+      "send": "إرسال"
+    },
+    "voice": {
+      "unsupported": "الرسائل الصوتية غير مدعومة في هذا المتصفح",
+      "allowMicrophone": "اسمح بالوصول إلى الميكروفون لتسجيل رسالة صوتية",
+      "recordingLabel": "جارٍ تسجيل رسالة صوتية",
+      "cancel": "إلغاء التسجيل",
+      "recording": "جارٍ التسجيل",
+      "stopAndAttach": "إيقاف وإرفاق"
+    },
+    "errors": {
+      "unavailable": "هذه المحادثة لم تعد متاحة",
+      "loadFailed": "تعذّر تحميل المحادثة",
+      "notSent": "لم يتم الإرسال",
+      "actionFailed": "تعذّر تنفيذ ذلك",
+      "fileTooLarge": "الملف كبير جدًا",
+      "uploadFailed": "فشل الرفع",
+      "startFailed": "تعذّر بدء المحادثة",
+      "onlyClose": "لا يمكن سوى إغلاق المحادثة",
+      "closed": "هذه المحادثة مغلقة",
+      "attachmentNotFound": "لم يتم العثور على المرفق",
+      "fileTooBig": "يمكن أن يصل حجم الملفات إلى 25 MB",
+      "noFile": "لا يوجد ملف",
+      "unsupportedLanguage": "لغة غير مدعومة"
+    }
+  },
+  "portal": {
+    "topNav": {
+      "ourStore": "متجرنا",
+      "shopWithUs": "تسوّق معنا ←"
+    },
+    "signIn": {
+      "googleNotConfigured": "تسجيل الدخول عبر Google غير مُعدّ في هذه البيئة.",
+      "failed": "فشل تسجيل الدخول",
+      "networkError": "خطأ في الشبكة",
+      "codeNotSent": "تعذّر إرسال الرمز",
+      "invalidCode": "رمز غير صالح",
+      "signingIn": "جارٍ تسجيل الدخول…",
+      "google": "المتابعة باستخدام Google",
+      "or": "أو",
+      "sending": "جارٍ الإرسال…",
+      "emailCode": "أرسل لي رمزًا عبر البريد الإلكتروني",
+      "codeSent": "أرسلنا رمزًا مكوّنًا من 6 أرقام إلى <b>{email}</b>.",
+      "verifying": "جارٍ التحقق…",
+      "submit": "تسجيل الدخول",
+      "resendIn": "إعادة الإرسال خلال {seconds} ث",
+      "resend": "إعادة إرسال الرمز"
+    },
+    "signOut": {
+      "label": "تسجيل الخروج",
+      "busy": "جارٍ تسجيل الخروج…"
+    }
+  },
+  "siteEditor": {
+    "nodes": {
+      "heading1": "عنوان 1",
+      "heading2": "عنوان 2",
+      "heading3": "عنوان 3",
+      "heading4": "عنوان 4",
+      "heading5": "عنوان 5",
+      "heading6": "عنوان 6",
+      "paragraph": "فقرة",
+      "link": "رابط",
+      "picture": "صورة",
+      "button": "زر",
+      "section": "قسم",
+      "header": "الترويسة",
+      "footer": "التذييل",
+      "box": "مربع",
+      "text": "نص",
+      "list": "قائمة",
+      "listItem": "عنصر قائمة",
+      "bold": "غامق",
+      "italic": "مائل",
+      "navigation": "التنقل",
+      "card": "البطاقة",
+      "figure": "شكل",
+      "caption": "تعليق توضيحي",
+      "quote": "اقتباس",
+      "smallText": "نص صغير",
+      "lineBreak": "فاصل أسطر",
+      "divider": "خط فاصل",
+      "label": "تسمية",
+      "main": "الرئيسية",
+      "aside": "محتوى جانبي",
+      "video": "فيديو",
+      "icon": "أيقونة",
+      "group": "التجميع",
+      "storeData": "بيانات المتجر",
+      "shownWhen": "يظهر عندما…",
+      "repeated": "يتكرر لكل عنصر"
+    },
+    "freePlacement": {
+      "title": "موضع حر",
+      "placedWider": "موضوع بحرية على {placed}؛ وعلى {screen} يظهر ضمن التدفق في مكانه من الصفحة.",
+      "buttonTitle": "ضعه في أي مكان داخل قسمه على حجم الشاشة هذا؛ وتُبقيه الشاشات الأضيق ضمن التدفق",
+      "placeToo": "ضعه على {screen} أيضًا"
+    },
+    "layers": {
+      "title": "الطبقات",
+      "collapse": "طي",
+      "expand": "توسيع",
+      "freeLayer": "{name}، طبقة حرة",
+      "freeLayerRotated": "{name}، طبقة حرة، مُدارة بمقدار {degrees} درجة",
+      "needed": "مطلوب في الصفحة",
+      "fromData": "مأخوذ من بيانات المتجر",
+      "placedHere": "موضوع بحرية على حجم الشاشة هذا: انقر لإعادته إلى التدفق",
+      "placedWider": "موضوع بحرية على شاشة أعرض؛ وهنا يظهر ضمن التدفق. انقر لوضعه بحرية على حجم الشاشة هذا أيضًا",
+      "placeAnywhere": "ضعه في أي مكان داخل قسمه على حجم الشاشة هذا",
+      "drag": "اسحب {name}",
+      "classic": "كلاسيكي",
+      "sectionNeeded": "تحتاج الصفحة إلى هذا القسم"
+    },
+    "actions": {
+      "duplicate": "تكرار",
+      "duplicateHint": "تكرار (⌘D)",
+      "copy": "نسخ",
+      "copyHint": "نسخ (⌘C)",
+      "cut": "قص",
+      "cutHint": "قص (⌘X)",
+      "paste": "لصق",
+      "pasteHint": "لصق (⌘V)",
+      "group": "التجميع",
+      "groupHint": "تجميع (⌘G)",
+      "ungroup": "فك التجميع",
+      "ungroupHint": "فك التجميع (⇧⌘G)"
+    },
+    "inspector": {
+      "gone": "لم يعد هذا العنصر موجودًا. اختر عنصرًا آخر على لوحة التصميم.",
+      "whereItSits": "موضعه",
+      "forEachItem": "يُعرض لكل عنصر من بيانات المتجر: أي تغيير هنا يُطبَّق على جميع العناصر.",
+      "lockedPart": "تحتاج الصفحة إلى هذا الجزء لتعمل، لذا يمكن نقله لكن لا يمكن حذفه.",
+      "styleFromData": "يُحدَّد تنسيقه بناءً على البيانات، لذا غيّره باستخدام الذكاء الاصطناعي أو من خلال الشيفرة.",
+      "text": "نص",
+      "typeInPlace": "أو انقر نقرًا مزدوجًا على النص في لوحة التصميم لتكتب في مكانه.",
+      "working": "جارٍ العمل",
+      "rewrite": "إعادة الصياغة",
+      "shorten": "اختصار",
+      "translateInto": "ترجمة إلى",
+      "translate": "ترجمة…",
+      "languages": {
+        "english": "الإنجليزية",
+        "hindi": "الهندية",
+        "tamil": "التاميلية",
+        "telugu": "التيلوغوية",
+        "kannada": "الكنادية",
+        "malayalam": "المالايالامية",
+        "marathi": "الماراثية",
+        "bengali": "البنغالية",
+        "gujarati": "الغوجاراتية",
+        "punjabi": "البنجابية"
+      },
+      "picture": "صورة",
+      "storePicture": "هذه الصورة مأخوذة من بيانات متجرك.",
+      "pictureAddress": "عنوان الصورة",
+      "findPicture": "ابحث عن صورة لهذا الموضع",
+      "description": "الوصف (يُقرأ بصوت عالٍ)",
+      "link": "رابط",
+      "goesTo": "ينتقل إلى",
+      "element": "العنصر",
+      "onceOnly": "يظهر هذا الجزء مرة واحدة في الصفحة",
+      "needsPart": "تحتاج الصفحة إلى هذا الجزء",
+      "addInside": "إضافة بداخله:",
+      "addAfter": "إضافة بعده:",
+      "newKinds": {
+        "heading": "العنوان الرئيسي",
+        "paragraph": "فقرة",
+        "button": "زر",
+        "picture": "صورة",
+        "box": "مربع",
+        "divider": "خط فاصل"
+      }
+    },
+    "breakpoints": {
+      "base": "الهاتف",
+      "sm": "هاتف كبير",
+      "md": "جهاز لوحي",
+      "lg": "كمبيوتر مكتبي",
+      "xl": "عريض",
+      "2xl": "الأعرض"
+    },
+    "style": {
+      "from": "من {screen}",
+      "clearValue": "امسح قيمة {screen}",
+      "default": "افتراضي",
+      "stylingBase": "تنسيق <b>{screen}</b>: تحتفظ الشاشات الأعرض بمظهرها الخاص.",
+      "stylingLg": "تنسيق <b>{screen}</b>: تحتفظ الهواتف والأجهزة اللوحية بمظهرها.",
+      "stylingOther": "تنسيق <b>{screen}</b>: تحتفظ الهواتف بمظهرها.",
+      "text": "نص",
+      "fill": "التعبئة",
+      "spacing": "المسافات",
+      "size": "المقاس",
+      "corners": "الزوايا",
+      "font": "الخط",
+      "headingFont": "خط العناوين",
+      "bodyFont": "خط النص",
+      "fontHeadings": "{font} (العناوين)",
+      "fontText": "{font} (النص)",
+      "weight": "الوزن",
+      "align": "المحاذاة",
+      "alignLeft": "محاذاة لليسار",
+      "alignCenter": "توسيط",
+      "alignRight": "محاذاة لليمين",
+      "textColour": "لون النص",
+      "background": "الخلفية",
+      "paddingSides": "الحشو، الجانبان",
+      "paddingTopBottom": "الحشو، الأعلى والأسفل",
+      "spaceAbove": "المسافة في الأعلى",
+      "spaceBelow": "المسافة في الأسفل",
+      "gap": "المسافة بين العناصر",
+      "width": "العرض",
+      "maxWidth": "أقصى عرض",
+      "minHeight": "أدنى ارتفاع",
+      "rounding": "التدوير",
+      "hexLabel": "{name}، سداسي عشري",
+      "options": {
+        "auto": "تلقائي",
+        "full": "كامل",
+        "fit": "ملاءمة",
+        "none": "بلا",
+        "screen": "الشاشة",
+        "light": "خفيف",
+        "normal": "عادي",
+        "medium": "متوسط",
+        "semibold": "شبه عريض",
+        "bold": "عريض",
+        "extrabold": "عريض جدًا",
+        "black": "أسود"
+      },
+      "swatches": {
+        "page": "الصفحة",
+        "pageTinted": "الصفحة، ملوّنة",
+        "text": "نص",
+        "textSofter": "النص، أخف",
+        "textMuted": "النص، باهت",
+        "white": "أبيض",
+        "black": "أسود",
+        "none": "بلا"
+      },
+      "scales": {
+        "primary": "أساسي {shade}",
+        "accent": "مميّز {shade}",
+        "secondary": "ثانوي {shade}"
+      }
+    },
+    "align": {
+      "left": "محاذاة لليسار",
+      "center": "محاذاة إلى الوسط",
+      "right": "محاذاة لليمين",
+      "top": "محاذاة إلى الأعلى",
+      "middle": "محاذاة إلى المنتصف",
+      "bottom": "محاذاة إلى الأسفل"
+    },
+    "free": {
+      "inherited": "موضوع على {from}؛ تغييره هنا يضعه على {screen} أيضًا.",
+      "placed": "موضوع على {screen}.",
+      "help": "اسحبه أو اسحب مقابضه على لوحة التصميم؛ وتحرّكه مفاتيح الأسهم قليلًا. تعرضه الشاشات الأضيق ضمن التدفق ما لم يُوضع عليها أيضًا.",
+      "fields": {
+        "left": "يسار",
+        "top": "أعلى",
+        "width": "العرض",
+        "height": "الارتفاع"
+      },
+      "auto": "تلقائي",
+      "rotate": "تدوير",
+      "rotation": "التدوير (بالدرجات)",
+      "resetRotation": "إعادة ضبط التدوير",
+      "reset": "إعادة ضبط",
+      "alignFrame": "محاذاة إلى الإطار",
+      "toFrame": "{align} (إلى الإطار)",
+      "bringFront": "إحضار إلى المقدمة",
+      "front": "المقدمة",
+      "forward": "إحضار للأمام",
+      "backward": "إرسال للخلف",
+      "sendBack": "إرسال إلى الخلفية",
+      "back": "رجوع",
+      "toFlow": "إعادة إلى التدفق"
+    },
+    "multi": {
+      "selected": "{count, plural, zero {لم يتم تحديد أي عنصر} one {تم تحديد عنصر واحد} two {تم تحديد عنصرين} few {تم تحديد {count} عناصر} many {تم تحديد {count} عنصرًا} other {تم تحديد {count} عنصر}}",
+      "help": "انقر مع الضغط على Shift لإضافة عنصر أو إزالته؛ واضغط Escape لإلغاء التحديد. تحرّك مفاتيح الأسهم الطبقات الحرة، ويغيّر Alt مع الأسهم حجمها.",
+      "align": "المحاذاة",
+      "alignSelection": "محاذاة إلى التحديد",
+      "toSelection": "{align} (إلى التحديد)",
+      "distribute": "توزيع",
+      "across": "توزيع أفقي",
+      "down": "توزيع عمودي"
+    },
+    "slide": {
+      "title": "شريحة",
+      "intro": "تحافظ الشريحة على شكل واحد بدءًا من الجهاز اللوحي فما فوق، مثل الملصق: يصبح كل عنصر طبقة يمكنك وضعها في أي مكان، ويتغير حجم نصوصها مع الشريحة. على الهواتف، تُرتَّب الطبقات فوق بعضها بترتيب القراءة.",
+      "make": "حوّل هذا إلى شريحة",
+      "layerCount": "{count, plural, zero {لا توجد طبقات.} one {طبقة واحدة.} two {طبقتان.} few {{count} طبقات.} many {{count} طبقة.} other {{count} طبقة.}}",
+      "phoneStacked": "يعرضها الهاتف مرتبة فوق بعضها بترتيب القراءة، دون الشكل.",
+      "keepsShape": "يحافظ {screen} على شكل الشريحة بأي عرض.",
+      "drag": "اسحب الطبقات على اللوحة؛ يتغير حجم نصوصها مع الشريحة.",
+      "shape": "شكل الشريحة",
+      "phones": "لا يوجد شكل ثابت على الهواتف: تُرتَّب كل طبقة فوق الأخرى ضمن تدفق الصفحة، بترتيب قائمة الطبقات، وبأحجام نصوص الهاتف العادية.",
+      "back": "العودة إلى قسم عادي",
+      "aspects": {
+        "wide": "عريض 16:9",
+        "classic": "كلاسيكي 4:3",
+        "banner": "لافتة 21:9",
+        "square": "مربع 1:1",
+        "tall": "طولي 3:4"
+      }
+    },
+    "ai": {
+      "title": "التغيير بالذكاء الاصطناعي",
+      "what": "ما الذي تريد تغييره في {target}",
+      "example": "مثال: اجعل {target} أقصر وأكثر بروزًا",
+      "changing": "جارٍ التغيير…",
+      "change": "تغيير",
+      "thisSection": "هذا القسم"
+    },
+    "critique": {
+      "clean": "لا يوجد ما يحتاج إلى إصلاح: التباين والأطوال وأوصاف الصور والعناوين والطبقات الحرة تبدو سليمة.",
+      "whatToFix": "ما يحتاج إلى إصلاح",
+      "show": "عرض",
+      "shortenAi": "الاختصار بالذكاء الاصطناعي",
+      "fix": "إصلاح",
+      "screenSizes": "أحجام الشاشات",
+      "checking": "جارٍ التحقق…",
+      "checkScreens": "التحقق من أحجام الشاشات",
+      "intro": "يحمّل الصفحة المحفوظة على الهاتف (390px) والجهاز اللوحي (768px) وسطح المكتب (1280px) ويعرض ما يتجاوز حدود الشاشة.",
+      "notLoaded": "لم يتم تحميل الصفحة في الوقت المحدد؛ تحقق مرة أخرى.",
+      "nothingPast": "لا شيء يتجاوز حدود الشاشة على {screens}.",
+      "pastList": "يتجاوز حدود الشاشة",
+      "past": "{what} يتجاوز حدود الشاشة على {screen}، لذا يظهر مقطوعًا أو يتم تمرير الصفحة أفقيًا هناك.",
+      "missed": "لم يتم تحميل {screens} في الوقت المحدد.",
+      "stale": "تم التحقق قبل آخر تغيير أجريته."
+    },
+    "errors": {
+      "couldNotSave": "تعذّر الحفظ",
+      "selectToCopy": "اختر عنصرًا لنسخه",
+      "partOnce": "لا يمكن أن يظهر هذا الجزء إلا مرة واحدة في الصفحة",
+      "nothingCopied": "لم يتم نسخ أي شيء بعد",
+      "selectWhere": "حدّد مكان اللصق",
+      "selectBesideIt": "حدّد عنصرًا بجوار المكان الذي يجب وضعه فيه",
+      "dataFromElsewhere": "يعرض هذا الجزء بيانات المتجر من المكان الذي نُسخ منه: الصقه داخل القائمة نفسها",
+      "groupTwo": "حدّد عنصرين أو أكثر لتجميعها",
+      "groupSamePlace": "جمّع العناصر الموجودة في المكان نفسه من الصفحة",
+      "groupAdjacent": "جمّع العناصر المتجاورة في الطبقات",
+      "showLayersCanvas": "اعرض هذه الطبقات على اللوحة أولًا",
+      "cantUngroup": "لا يمكن فك تجميع هذا العنصر",
+      "resetRotation": "أعد ضبط تدوير المجموعة قبل فك تجميعها",
+      "showGroup": "اعرض هذه المجموعة على اللوحة أولًا",
+      "noTree": "لا يحتوي هذا القسم على شجرة لتعديلها",
+      "selectBeside": "حدّد عنصرًا بجوار المكان الذي يجب وضع العنصر الجديد فيه",
+      "nothingToChange": "لا يوجد ما يمكن تغييره",
+      "onlyOnce": "يحتوي هذا القسم على جزء لا يتكرر في الصفحة",
+      "needsSection": "تحتاج الصفحة إلى هذا القسم لتعمل",
+      "keepOne": "يجب أن تحتوي الصفحة على قسم واحد على الأقل",
+      "couldNotConvert": "تعذّر تحويل هذا القسم",
+      "showElementFirst": "اعرض هذا العنصر على اللوحة أولًا (قد يكون مخفيًا في حجم الشاشة هذا)",
+      "showLayersFirst": "اعرض هذه الطبقات على اللوحة أولًا (قد تكون مخفية في حجم الشاشة هذا)",
+      "differentFrames": "هذه الطبقات موجودة في إطارات مختلفة",
+      "alignFreeOnly": "تعمل المحاذاة والتوزيع على الطبقات الحرة الموضوعة في حجم الشاشة هذا",
+      "selectGroup": "حدّد مجموعة لفك تجميعها",
+      "selectSectionToPaste": "حدّد قسمًا للصق فيه"
+    },
+    "announce": {
+      "selected": "{count, plural, zero {لم يتم تحديد أي عنصر} one {تم تحديد عنصر واحد} two {تم تحديد عنصرين} few {تم تحديد {count} عناصر} many {تم تحديد {count} عنصرًا} other {تم تحديد {count} عنصر}}",
+      "rotated": "تم التدوير بمقدار {degrees} درجة",
+      "rotationReset": "تمت إعادة ضبط التدوير",
+      "inPlace": "في مكانه بالفعل",
+      "distributed": "{count, plural, zero {لم يتم توزيع أي طبقة} one {تم توزيع طبقة واحدة} two {تم توزيع طبقتين} few {تم توزيع {count} طبقات} many {تم توزيع {count} طبقة} other {تم توزيع {count} طبقة}}",
+      "aligned": "{count, plural, zero {لم تتم محاذاة أي طبقة} one {تمت محاذاة طبقة واحدة} two {تمت محاذاة طبقتين} few {تمت محاذاة {count} طبقات} many {تمت محاذاة {count} طبقة} other {تمت محاذاة {count} طبقة}}",
+      "grouped": "{count, plural, zero {لم يتم تجميع أي عنصر} one {تم تجميع عنصر واحد} two {تم تجميع عنصرين} few {تم تجميع {count} عناصر} many {تم تجميع {count} عنصرًا} other {تم تجميع {count} عنصر}}",
+      "ungrouped": "تم فك التجميع",
+      "copied": "تم النسخ",
+      "copiedMany": "{count, plural, zero {لم يتم نسخ أي عنصر} one {تم نسخ عنصر واحد} two {تم نسخ عنصرين} few {تم نسخ {count} عناصر} many {تم نسخ {count} عنصرًا} other {تم نسخ {count} عنصر}}",
+      "cut": "قص",
+      "pasted": "تم اللصق",
+      "pastedMany": "{count, plural, zero {لم يتم لصق أي عنصر} one {تم لصق عنصر واحد} two {تم لصق عنصرين} few {تم لصق {count} عناصر} many {تم لصق {count} عنصرًا} other {تم لصق {count} عنصر}}",
+      "duplicated": "{count, plural, zero {لم يتم تكرار أي عنصر} one {تم تكرار عنصر واحد} two {تم تكرار عنصرين} few {تم تكرار {count} عناصر} many {تم تكرار {count} عنصرًا} other {تم تكرار {count} عنصر}}",
+      "deleted": "{count, plural, zero {لم يتم حذف أي عنصر} one {تم حذف عنصر واحد} two {تم حذف عنصرين} few {تم حذف {count} عناصر} many {تم حذف {count} عنصرًا} other {تم حذف {count} عنصر}}",
+      "resized": "تم تغيير الحجم",
+      "moved": "تم النقل"
+    },
+    "loadFailed": "تعذّر فتح هذه الصفحة في المحرر المرئي.",
+    "opening": "جارٍ فتح المحرر المرئي…",
+    "blockFallback": "كتلة",
+    "status": {
+      "unsaved": "تغييرات غير محفوظة…",
+      "saving": "جارٍ الحفظ…",
+      "saved": "تم الحفظ في المسودة"
+    },
+    "toolbar": {
+      "betaBadge": "المحرر المرئي · تجريبي",
+      "undo": "تراجع",
+      "undoHint": "تراجع (⌘Z)",
+      "redo": "إعادة",
+      "redoHint": "إعادة (⇧⌘Z)",
+      "screenSize": "حجم الشاشة",
+      "screenSizeHint": "{screen} ({width}px): تُطبَّق الأنماط التي تحددها من هذا الحجم فما فوق",
+      "checkPage": "افحص الصفحة",
+      "savingLast": "جارٍ حفظ آخر تغيير…",
+      "publish": "نشر"
+    },
+    "canvas": {
+      "title": "لوحة الصفحة",
+      "loading": "جارٍ تحميل اللوحة…",
+      "checkTitle": "فحص {screen}"
+    },
+    "sizes": {
+      "nodeInSection": "{node} في \"{section}\""
+    },
+    "section": {
+      "heading": "القسم · {name}",
+      "addAfter": "أضف قسمًا بعده",
+      "addSlideAfter": "أضف شريحة بعد هذا القسم",
+      "addSlide": "أضف شريحة…",
+      "duplicate": "تكرار القسم",
+      "delete": "حذف القسم",
+      "converting": "جارٍ التحويل…",
+      "convert": "حوّل إلى قسم قابل للتعديل",
+      "add": "أضف قسمًا"
+    },
+    "slideTemplates": {
+      "poster": {
+        "label": "واجهة بملصق كبير",
+        "description": "عنوان كبير وسطر نصي وزر وصورة."
+      },
+      "split": {
+        "label": "صورة ونص",
+        "description": "صورة في جانب، وعنوان ونص في الجانب الآخر."
+      },
+      "quote": {
+        "label": "اقتباس",
+        "description": "اقتباس واحد لعميل بخط كبير مع اسمه."
+      },
+      "stats": {
+        "label": "أرقام",
+        "description": "ثلاثة أرقام توضح أسباب التسوق من هنا."
+      },
+      "product": {
+        "label": "منتج مميز",
+        "description": "منتج واحد معروض بجانب عنوان وزر."
+      }
+    },
+    "panel": {
+      "classic": "كتلة كلاسيكية: تُنقل وتُحذف كقطعة واحدة.",
+      "classicWithFields": "كتلة كلاسيكية: تُنقل وتُحذف كقطعة واحدة، وحقولها في الأسفل.",
+      "convertHint": "حوّلها لتعديلها على الصفحة.",
+      "redesignHint": "إعادة تصميم الصفحة بالذكاء الاصطناعي تجعلها قابلة للتعديل على الصفحة.",
+      "selectElement": "اختر عنصرًا من هذا القسم على اللوحة أو في الطبقات.",
+      "clickAnything": "انقر على أي عنصر في اللوحة لتحديده. انقر نقرًا مزدوجًا على النص لكتابته في مكانه."
+    }
+  },
+  "warnings": {
+    "flammable": "قابل للاشتعال",
+    "hazardous": "خطر",
+    "fragile": "قابل للكسر"
+  },
+  "quantity": {
+    "canAddMore": "يمكنك إضافة {left} أخرى كحد أقصى، إذ يوجد {inCart} في سلة التسوق بالفعل (الحد الأقصى {max})",
+    "maxInCartWithMax": "الكمية القصوى موجودة بالفعل في سلة التسوق (الحد الأقصى {max})",
+    "maxInCart": "الحد الأقصى للكمية موجود بالفعل في سلة التسوق",
+    "inCart": "{qty} موجود بالفعل في سلة التسوق",
+    "min": "الحد الأدنى: {value}",
+    "max": "الحد الأقصى: {value}",
+    "step": "الخطوة: {value}",
+    "decrease": "تقليل الكمية",
+    "increase": "زيادة الكمية",
+    "rulerMax": "<unit></unit> كحد أقصى",
+    "swipeHint": "اسحب الشريط أو اضغط مطولًا على ‹ › للتعديل",
+    "width": "العرض",
+    "widthUnit": "العرض ({unit})",
+    "height": "الارتفاع",
+    "heightUnit": "الارتفاع ({unit})",
+    "area": "المساحة:"
+  },
+  "address": {
+    "typeOption": {
+      "shipping": "الشحن",
+      "billing": "الفوترة",
+      "both": "كلاهما"
+    },
+    "phoneInvalid": "أدخل رقم هاتف محمول صالحًا مكوّنًا من 10 أرقام",
+    "form": {
+      "editTitle": "تعديل العنوان",
+      "addTitle": "إضافة عنوان جديد",
+      "type": "نوع العنوان",
+      "fullName": "الاسم الكامل *",
+      "phone": "رقم الهاتف *",
+      "line1": "سطر العنوان 1 *",
+      "line1Placeholder": "رقم المنزل/الشقة، الشارع، المنطقة",
+      "pin": "الرمز البريدي (PIN) *",
+      "pinPlaceholder": "رمز PIN مكوّن من 6 أرقام",
+      "pinNotFound": "لم يتم العثور على رمز PIN. يُرجى التحقق والمحاولة مرة أخرى.",
+      "city": "المدينة / المنطقة *",
+      "autoFilled": "يُملأ تلقائيًا من رمز PIN",
+      "state": "الولاية *",
+      "locality": "الحي / القرية",
+      "selectLocality": "اختر الحي",
+      "localityPlaceholder": "المنطقة، الحي السكني، القرية",
+      "landmark": "معلم قريب (اختياري)",
+      "landmarkPlaceholder": "معلم قريب",
+      "setDefault": "تعيين كعنوان افتراضي",
+      "update": "تحديث العنوان",
+      "save": "حفظ العنوان"
+    },
+    "addNewButton": "+ أضف عنوانًا جديدًا",
+    "defaultTag": "افتراضي",
+    "typeTag": {
+      "shipping": "الشحن",
+      "billing": "الفوترة",
+      "both": "كلاهما"
+    },
+    "nearLine": "بالقرب من: {landmark}",
+    "landmarkLine": "معلم بارز: {landmark}",
+    "phoneLine": "الهاتف: {phone}",
+    "list": {
+      "all": "الكل",
+      "saveFailed": "تعذّر حفظ العنوان",
+      "deleteTitle": "حذف العنوان",
+      "deleteMessage": "هل تريد بالتأكيد حذف هذا العنوان؟ لا يمكن التراجع عن هذا الإجراء.",
+      "deleted": "تم حذف العنوان بنجاح",
+      "deleteFailed": "تعذّر حذف العنوان",
+      "empty": "لا توجد عناوين محفوظة",
+      "emptyHint": "أضف عنوانًا لتسريع إتمام الشراء."
+    }
+  },
+  "orderAddress": {
+    "loadFailed": "تعذّر تحميل العناوين المحفوظة",
+    "submitFailed": "تعذّر إرسال طلبك",
+    "withdrawFailed": "تعذّر سحب طلبك",
+    "requested": "تم طلب تغيير العنوان",
+    "waiting": "بانتظار موافقة المتجر. لن يُشحن الطلب إلى العنوان الجديد إلا بعد الموافقة.",
+    "withdrawing": "جارٍ السحب...",
+    "withdraw": "سحب الطلب",
+    "declinedWithNotes": "تم رفض طلب تغيير العنوان: {notes}",
+    "declined": "تم رفض طلب تغيير العنوان.",
+    "change": "تغيير عنوان التوصيل",
+    "title": "تغيير عنوان التوصيل",
+    "intro": "اختر أحد العناوين المحفوظة. سيراجع المتجر الطلب، ولن يتغير العنوان إلا بعد الموافقة عليه.",
+    "none": "لم يتم العثور على عناوين محفوظة.",
+    "current": "عنوان التوصيل الحالي",
+    "addNew": "+ إضافة عنوان جديد",
+    "submitting": "جارٍ الإرسال...",
+    "request": "طلب التغيير"
+  },
+  "transactions": {
+    "status": {
+      "completed": "مكتمل",
+      "pending": "قيد الانتظار",
+      "failed": "فشلت العملية",
+      "refunded": "تم الاسترداد"
+    },
+    "method": {
+      "cod": "الدفع عند الاستلام",
+      "bankTransfer": "تحويل بنكي",
+      "unknown": "غير متاح",
+      "card": "البطاقة",
+      "netbanking": "الخدمات المصرفية عبر الإنترنت",
+      "wallet": "المحفظة",
+      "emi": "التقسيط الشهري"
+    },
+    "loadFailed": "تعذّر تحميل المعاملات",
+    "all": "الكل",
+    "allMethods": "جميع الطرق",
+    "empty": "لا توجد معاملات بعد",
+    "emptyHint": "ستظهر معاملات الدفع هنا بعد تأكيد الطلب.",
+    "browse": "تصفّح المنتجات",
+    "orderLink": "الطلب رقم {number}",
+    "reference": "رقم المعاملة: {id}",
+    "noun": "المعاملات"
+  },
+  "productCard": {
+    "shareText": "اطّلع على {name}",
+    "linkCopied": "تم نسخ الرابط إلى الحافظة!",
+    "digital": "رقمي",
+    "businessOffer": "عرض للشركات",
+    "percentOff": "خصم {percent}%",
+    "share": "شارك المنتج",
+    "brand": "العلامة التجارية: {name}",
+    "category": "الفئة: {name}",
+    "fromPrice": "ابتداءً من {price}",
+    "yourPrice": "سعر الشركات الخاص بك",
+    "inclusiveTaxes": "شامل جميع الضرائب",
+    "instantAccess": "وصول فوري",
+    "inStock": "متوفر",
+    "outOfStock": "نفد من المخزون",
+    "viewDetails": "عرض التفاصيل",
+    "deliverBy": "التوصيل بحلول <b>{date}</b>",
+    "inclTaxes": "شامل جميع الضرائب",
+    "taxFree": "معفى من الضريبة",
+    "viewFull": "عرض التفاصيل الكاملة"
+  },
+  "accountNav": {
+    "profile": "الملف الشخصي",
+    "myOrders": "طلباتي",
+    "myQuotes": "عروض الأسعار",
+    "transactions": "المعاملات",
+    "myAddresses": "عناويني",
+    "subscriptions": "الاشتراكات",
+    "myAccount": "حسابي"
+  },
+  "checkoutReview": {
+    "paymentConfirmed": "تم تأكيد الدفع!",
+    "paymentSuccessful": "تم الدفع بنجاح!",
+    "paymentCancelled": "تم إلغاء الدفع، ولا تزال سلة التسوق محفوظة.",
+    "previousCancelled": "تم إلغاء الطلب السابق. يمكنك الآن تقديم طلب جديد.",
+    "selectDeliveryAddress": "يُرجى اختيار عنوان التوصيل",
+    "minOrderToast": "الحد الأدنى لقيمة الطلب هو ₹{min}. أضف ₹{more} أخرى للمتابعة.",
+    "notServiceable": "التوصيل غير متاح لهذا الرمز البريدي. يُرجى استخدام عنوان توصيل مختلف.",
+    "noPaymentMethod": "لا تتوفر طريقة دفع لهذا الطلب.",
+    "errors": {
+      "confirmUnknown": "تعذّر تأكيد الدفع. تحقق من صفحة طلباتي أو تواصل مع الدعم.",
+      "invalidCoupon": "القسيمة غير صالحة",
+      "couponFailed": "تعذّر تطبيق القسيمة",
+      "gatewayLoad": "تعذّر تحميل بوابة الدفع. يُرجى المحاولة مرة أخرى أو التواصل مع الدعم.",
+      "verificationFailed": "فشل التحقق من الدفع",
+      "receivedNotConfirmed": "تم استلام الدفع ولكن تعذّر التأكيد. تحقق من صفحة طلباتي، وإذا لم يظهر الطلب خلال 2 دقيقة، فتواصل مع الدعم مع ذكر رقم الدفع: {id}",
+      "verificationFailedContact": "تعذّر التحقق من الدفع. يُرجى التواصل مع الدعم.",
+      "paymentFailed": "فشل الدفع. يُرجى المحاولة مرة أخرى.",
+      "initiateFailed": "تعذّر بدء عملية الدفع",
+      "startFailed": "تعذّر بدء الدفع",
+      "cancelFailed": "تعذّر إلغاء الطلب",
+      "sessionExpired": "انتهت صلاحية جلسة إتمام الشراء. يُرجى الرجوع والمحاولة مرة أخرى.",
+      "createFailed": "تعذّر إنشاء الطلب"
+    },
+    "confirmingTitle": "جارٍ تأكيد الدفع…",
+    "confirmingBody": "تم استلام الدفع. نعمل على تأكيد طلبك — يُرجى عدم إغلاق هذه الصفحة.",
+    "title": "مراجعة الطلب",
+    "subtitle": "راجع تفاصيل طلبك قبل تأكيد الطلب",
+    "deliveryAddress": "عنوان التوصيل",
+    "noAddresses": "لم يتم العثور على عناوين محفوظة",
+    "addDeliveryAddress": "إضافة عنوان التوصيل",
+    "item": "المنتج",
+    "orderItems": "منتجات الطلب ({count, plural, zero {{count} منتج} one {منتج واحد} two {منتجان} few {{count} منتجات} many {{count} منتجًا} other {{count} منتج}})",
+    "percentOff": "خصم {percent}%",
+    "inclGst": "شاملًا ₹{amount} ضريبة GST بنسبة {rate}%",
+    "modifyCart": "تعديل سلة التسوق",
+    "delivery": "التوصيل",
+    "deliveredToVault": "يُسلَّم إلى خزنتك",
+    "availableAfterPayment": "متاح للفتح فور اكتمال الدفع",
+    "selectAddressForDate": "اختر عنوان التوصيل لمعرفة تاريخ التوصيل المتوقع",
+    "expectedDelivery": "موعد التوصيل المتوقع",
+    "dateUnavailable": "تاريخ التوصيل غير متاح لهذا الرمز البريدي",
+    "promise": {
+      "title": "وعدنا في التوصيل",
+      "sameDay": "يتم شحن الطلبات المؤكدة قبل 5 مساءً في اليوم نفسه",
+      "tracked": {
+        "whatsappSms": "شحنة قابلة للتتبع مع تحديثات عبر WhatsApp والرسائل النصية والبريد الإلكتروني",
+        "whatsapp": "شحنة قابلة للتتبع مع تحديثات عبر WhatsApp والبريد الإلكتروني",
+        "sms": "شحنة قابلة للتتبع مع تحديثات عبر الرسائل النصية والبريد الإلكتروني",
+        "email": "شحنة قابلة للتتبع مع تحديثات عبر البريد الإلكتروني"
+      },
+      "packaging": "تغليف آمن لضمان التوصيل بأمان"
+    },
+    "summary": "ملخص الطلب",
+    "subtotal": "المجموع الفرعي",
+    "subtotalCount": "المجموع الفرعي ({count, plural, zero {{count} منتج} one {منتج واحد} two {منتجان} few {{count} منتجات} many {{count} منتجًا} other {{count} منتج}})",
+    "inclGstLabel": "شامل ضريبة GST",
+    "couponLine": "القسيمة ({code})",
+    "businessDiscount": "خصم الأعمال",
+    "deliveryCharges": "رسوم التوصيل",
+    "calculating": "جارٍ الحساب...",
+    "unavailable": "غير متوفر",
+    "free": "مجانًا",
+    "selectAddress": "اختر العنوان",
+    "freeAbove": "توصيل مجاني للطلبات التي تزيد على ₹{amount}",
+    "freeAlways": "توصيل مجاني لكل طلب",
+    "total": "الإجمالي",
+    "inclusiveTaxes": "السعر شامل جميع الضرائب",
+    "haveCoupon": "هل لديك قسيمة؟",
+    "enterCode": "أدخل الرمز",
+    "apply": "تطبيق",
+    "minOrderNote": "الحد الأدنى للطلب ₹{min}، أضف ₹{more} أخرى للمتابعة.",
+    "notesLabel": "ملاحظات الطلب (اختياري)",
+    "notesPlaceholder": "أي تعليمات خاصة...",
+    "paymentMethod": "طريقة الدفع",
+    "manualNotice": "سيتم تسجيل طلبك على أنه غير مدفوع. سيتواصل معك فريقنا لتأكيد ترتيبات الدفع قبل الشحن.",
+    "goToOrder": "الانتقال إلى الطلب رقم {number}",
+    "cancelling": "جارٍ الإلغاء...",
+    "cancelPrevious": "إلغاء الطلب السابق",
+    "unableToAccept": "لا يمكننا قبول الطلبات حاليًا بسبب مشكلة تقنية. يُرجى المحاولة لاحقًا أو التواصل مع الدعم.",
+    "processing": "جارٍ المعالجة...",
+    "placingOrder": "جارٍ تأكيد الطلب...",
+    "calculatingDelivery": "جارٍ حساب التوصيل…",
+    "pay": "ادفع ₹{amount}",
+    "placeCod": "تأكيد الطلب — الدفع عند الاستلام",
+    "placeManual": "تأكيد الطلب — التواصل بشأن الدفع",
+    "placeOrder": "تأكيد الطلب",
+    "goBack": "رجوع",
+    "backToCart": "العودة إلى سلة التسوق",
+    "secureCheckout": "إتمام شراء آمن",
+    "abroad": {
+      "dateUnavailable": "تاريخ التوصيل غير متاح لهذا العنوان"
+    }
+  },
+  "showcaseParts": {
+    "photos": "الصور:",
+    "photosOn": "<names></names> على <source></source>",
+    "countdown": {
+      "days": "أيام",
+      "hours": "ساعات",
+      "mins": "دقائق",
+      "secs": "ثوانٍ",
+      "daysShort": "{days} ي"
+    },
+    "tab": "علامة التبويب {number}",
+    "ourWork": "أعمالنا",
+    "ratingOutOf": "{rating} من 5",
+    "services": "الخدمات",
+    "testimonials": "آراء العملاء",
+    "numbers": "أرقام",
+    "leadForm": {
+      "name": "اسمك",
+      "phone": "الهاتف",
+      "email": "البريد الإلكتروني",
+      "message": "الرسالة",
+      "nameRequired": "يُرجى إدخال اسمك.",
+      "checkPhone": "يُرجى التحقق من رقم الهاتف.",
+      "checkEmail": "يُرجى التحقق من عنوان البريد الإلكتروني.",
+      "needPhone": "يُرجى ترك رقم الهاتف لنتمكن من التواصل معك.",
+      "needEmail": "يُرجى ترك عنوان بريد إلكتروني لنتمكن من التواصل معك.",
+      "notLive": "سيعمل هذا النموذج بمجرد نشر موقعك.",
+      "sendFailed": "تعذّر إرسال رسالتك. يُرجى المحاولة مرة أخرى.",
+      "sendFailedConnection": "تعذّر إرسال رسالتك. تحقق من اتصالك وحاول مرة أخرى.",
+      "messagePlaceholder": "كيف يمكننا مساعدتك؟",
+      "send": "إرسال",
+      "thanks": "شكرًا لك. سنتواصل معك قريبًا."
+    },
+    "slides": {
+      "carousel": "عرض متحرك",
+      "slide": "شريحة",
+      "position": "{number} من {total}",
+      "previous": "{kind, select, offer {العرض السابق} image {الصورة السابقة} other {الشريحة السابقة}}",
+      "next": "{kind, select, offer {العرض التالي} image {الصورة التالية} other {الشريحة التالية}}",
+      "goTo": "{kind, select, offer {الانتقال إلى العرض {number}} image {الانتقال إلى الصورة {number}} other {الانتقال إلى الشريحة {number}}}",
+      "scrollLeft": "تمرير {label} إلى اليسار",
+      "scrollRight": "تمرير {label} إلى اليمين"
+    }
+  },
+  "sharedKit": {
+    "dialog": {
+      "areYouSure": "هل أنت متأكد؟",
+      "ok": "موافق"
+    },
+    "infinite": {
+      "retry": "إعادة المحاولة",
+      "loadingMore": "جارٍ تحميل المزيد...",
+      "loadMore": "تحميل المزيد",
+      "rows": "صفوف",
+      "showing": "عرض <n>{shown}</n> {noun}",
+      "showingOf": "عرض <n>{shown}</n> من أصل <n>{total}</n> {noun}",
+      "failed": "تعذّر التحميل"
+    },
+    "nav": {
+      "unread": "{count, plural, zero {لا توجد رسائل غير مقروءة} one {{count} غير مقروءة} two {{count} غير مقروءتين} few {{count} غير مقروءة} many {{count} غير مقروءة} other {{count} غير مقروءة}}",
+      "notInPlan": "{label} (غير متضمن في خطتك)"
+    },
+    "select": {
+      "placeholder": "اختر..."
+    },
+    "states": {
+      "loading": "جارٍ التحميل",
+      "loadingNamed": "جارٍ تحميل {title}"
+    }
+  },
+  "units": {
+    "pc": "قطعة",
+    "box": "علبة",
+    "pack": "عبوة",
+    "set": "طقم",
+    "pair": "زوج",
+    "roll": "لفة",
+    "dozen": "دزينة"
+  },
+  "languagePicker": {
+    "search": "بحث في اللغات",
+    "noMatch": "لا توجد لغة مطابقة"
+  }
+}

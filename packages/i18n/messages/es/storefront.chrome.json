@@ -1,0 +1,51 @@
+{
+  "nav": {
+    "home": "Inicio",
+    "products": "Productos",
+    "categories": "Categorías",
+    "about": "Sobre nosotros",
+    "support": "Soporte",
+    "contact": "Contacto",
+    "policies": "Políticas",
+    "privacy": "Privacidad"
+  },
+  "columns": {
+    "shop": "Tienda",
+    "help": "Ayuda",
+    "policies": "Políticas"
+  },
+  "header": {
+    "wishlist": "Lista de deseos",
+    "wishlistCount": "Lista de deseos, {count, plural, one {{count} artículo} many {{count} artículos} other {{count} artículos}}",
+    "openMenu": "Abrir menú",
+    "openMenuInCart": "Abrir menú, {count} en el carrito",
+    "primaryNav": "Navegación principal"
+  },
+  "cart": {
+    "label": "Carrito",
+    "labelCount": "Carrito, {count, plural, one {{count} artículo} many {{count} artículos} other {{count} artículos}}"
+  },
+  "menu": {
+    "title": "Menú",
+    "close": "Cerrar menú",
+    "main": "Principal",
+    "byCategory": "Comprar por categoría",
+    "allCategories": "Todas las categorías"
+  },
+  "account": {
+    "login": "Iniciar sesión",
+    "signUp": "Registrarse",
+    "menu": "Menú de la cuenta",
+    "account": "Mi cuenta",
+    "orders": "Mis pedidos",
+    "logout": "Cerrar sesión"
+  },
+  "footer": {
+    "links": "Enlaces",
+    "rights": "© {year} {name}. Todos los derechos reservados.",
+    "cookieSettings": "Configuración de cookies",
+    "poweredBy": "Hecho con Jeffi Commerce · Crea tu tienda",
+    "accessibility": "Accesibilidad"
+  },
+  "skipToContent": "Saltar al contenido"
+}

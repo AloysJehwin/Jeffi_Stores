@@ -1,0 +1,51 @@
+{
+  "nav": {
+    "home": "Beranda",
+    "products": "Produk",
+    "categories": "Kategori",
+    "about": "Tentang Kami",
+    "support": "Dukungan",
+    "contact": "Kontak",
+    "policies": "Kebijakan",
+    "privacy": "Privasi"
+  },
+  "columns": {
+    "shop": "Toko",
+    "help": "Bantuan",
+    "policies": "Kebijakan"
+  },
+  "header": {
+    "wishlist": "Daftar Keinginan",
+    "wishlistCount": "Daftar keinginan, {count} item",
+    "openMenu": "Buka menu",
+    "openMenuInCart": "Buka menu, {count} di keranjang",
+    "primaryNav": "Navigasi utama"
+  },
+  "cart": {
+    "label": "Keranjang",
+    "labelCount": "Keranjang, {count} item"
+  },
+  "menu": {
+    "title": "Menu",
+    "close": "Tutup menu",
+    "main": "Utama",
+    "byCategory": "Belanja berdasarkan kategori",
+    "allCategories": "Semua kategori"
+  },
+  "account": {
+    "login": "Masuk",
+    "signUp": "Daftar",
+    "menu": "Menu akun",
+    "account": "Akun Saya",
+    "orders": "Pesanan Saya",
+    "logout": "Keluar"
+  },
+  "footer": {
+    "links": "Tautan",
+    "rights": "© {year} {name}. Hak cipta dilindungi undang-undang.",
+    "cookieSettings": "Pengaturan cookie",
+    "poweredBy": "Dibuat dengan Jeffi Commerce · Buat toko Anda",
+    "accessibility": "Aksesibilitas"
+  },
+  "skipToContent": "Langsung ke konten"
+}

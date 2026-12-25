@@ -1,0 +1,983 @@
+{
+  "orders": {
+    "status": {
+      "pending": "Pendente",
+      "confirmed": "Confirmado",
+      "processing": "Em processamento",
+      "shipped": "Enviado",
+      "outForDelivery": "Saiu para entrega",
+      "delivered": "Entregue",
+      "granted": "Acesso concedido",
+      "cancelRequested": "Cancelamento solicitado",
+      "cancelRejected": "Cancelamento recusado",
+      "cancelled": "Cancelado",
+      "returnRequested": "Devolução solicitada",
+      "returnApproved": "Devolução aprovada",
+      "returnReceived": "Devolução recebida",
+      "returnRejected": "Devolução recusada",
+      "returned": "Devolvido"
+    },
+    "edd": {
+      "delivered": "Entregue",
+      "deliveredOn": "Entregue · {date}",
+      "arrivingToday": "Chega hoje",
+      "arrivingTomorrow": "Chega amanhã",
+      "delayed": "Atrasado · {date}",
+      "estimated": "Previsão: {date}"
+    },
+    "searchPlaceholder": "Buscar pedidos…",
+    "cancelConfirm": {
+      "title": "Solicitar cancelamento?",
+      "message": "Solicitar o cancelamento deste pedido? Esta ação não pode ser desfeita.",
+      "confirm": "Solicitar cancelamento",
+      "keep": "Manter pedido"
+    },
+    "empty": {
+      "title": "Nenhum pedido ainda",
+      "body": "Você ainda não fez nenhum pedido.",
+      "cta": "Começar a comprar"
+    },
+    "qtyShort": "Qtd.: {quantity}",
+    "moreItems": "{count, plural, one {+{count} item} many {+{count} itens} other {+{count} itens}}",
+    "moreItemsViewAll": "{count, plural, one {+{count} item — Ver todos} many {+{count} itens — Ver todos} other {+{count} itens — Ver todos}}",
+    "viewDetails": "Ver detalhes",
+    "viewOrderDetails": "Ver detalhes do pedido",
+    "submitting": "Enviando…",
+    "requestCancellation": "Solicitar cancelamento",
+    "orderNumber": "Número do pedido",
+    "orderDate": "Data do pedido",
+    "total": "Total",
+    "delivery": "Entrega",
+    "quantity": "Quantidade: {quantity}",
+    "shippingAddress": "Endereço de entrega",
+    "footerNoun": "pedidos"
+  },
+  "orderDetail": {
+    "errors": {
+      "fetch": "Falha ao buscar os detalhes do pedido",
+      "cancel": "Não foi possível cancelar o pedido",
+      "reasonRequired": "Selecione um motivo.",
+      "photoRequired": "Envie pelo menos uma foto do item.",
+      "itemRequired": "Selecione pelo menos um item para devolução.",
+      "imageUpload": "Falha no envio da imagem",
+      "submitReturn": "Não foi possível enviar a solicitação de devolução",
+      "gateway": "Não foi possível carregar o gateway de pagamento",
+      "initiatePayment": "Não foi possível iniciar o pagamento",
+      "verification": "Falha na verificação",
+      "verifiedFailed": "Pagamento recebido, mas a verificação falhou. Entre em contato com o suporte — seu pagamento está seguro.",
+      "paymentFailedRetry": "Falha no pagamento: {reason}. Tente novamente.",
+      "declineChanges": "Não foi possível recusar as alterações",
+      "confirmChange": "Não foi possível confirmar a alteração",
+      "confirmationFailed": "Pagamento recebido, mas a confirmação falhou. Entre em contato com o suporte — seu pagamento está seguro.",
+      "paymentFailed": "Falha no pagamento: {reason}",
+      "declineChange": "Não foi possível recusar a alteração"
+    },
+    "returnSubmitted": "Sua solicitação de devolução foi enviada. Nossa equipe vai analisá-la em breve.",
+    "razorpay": {
+      "order": "Pedido nº {number}",
+      "variantChange": "Alteração de variante — Pedido #{number}",
+      "orderChanges": "Alterações no pedido — Pedido #{number}"
+    },
+    "notFound": "Pedido não encontrado",
+    "loadFailed": "Não foi possível carregar os detalhes do pedido",
+    "viewAllOrders": "Ver todos os pedidos",
+    "continueShopping": "Continuar comprando",
+    "heading": "Pedido nº {number}",
+    "replacementFor": "Substituição do pedido <link>#{number}</link>",
+    "placedOn": "Feito em {date} às {time}",
+    "paymentBadge": "Pagamento: {status}",
+    "paymentStatus": {
+      "pending": "pendente",
+      "unpaid": "não pago",
+      "paid": "pago",
+      "failed": "falhou",
+      "refunded": "reembolsado",
+      "partial": "parcial",
+      "codPending": "Pagamento na entrega pendente",
+      "codCollected": "Pagamento na entrega recebido",
+      "cancelled": "cancelado",
+      "confirming": "confirmando"
+    },
+    "cancelOrder": "Cancelar pedido",
+    "requestCancellation": "Solicitar cancelamento",
+    "returnActions": {
+      "both": "Solicitar devolução / substituição",
+      "refund": "Solicitar devolução",
+      "replacement": "Solicitar substituição"
+    },
+    "returnWindowClosed": "Prazo de devolução encerrado",
+    "monthlyLimit": "Limite mensal de devoluções atingido",
+    "openMyVault": "Abrir meu cofre",
+    "viewInvoice": "Ver fatura",
+    "cancelDialog": {
+      "unpaidTitle": "Cancelar este pedido?",
+      "unpaidBody": "Este pedido será cancelado imediatamente e o estoque será restaurado. Esta ação não pode ser desfeita.",
+      "title": "Solicitar o cancelamento deste pedido?",
+      "body": "Sua solicitação de cancelamento será enviada à nossa equipe para análise. Você será notificado assim que ela for aprovada ou recusada.",
+      "cancelling": "Cancelando...",
+      "yesCancel": "Sim, cancelar pedido",
+      "yesRequest": "Sim, solicitar cancelamento",
+      "keep": "Manter pedido"
+    },
+    "submitting": "Enviando...",
+    "cancelPending": "Sua solicitação de cancelamento está aguardando análise da nossa equipe. Você receberá um e-mail assim que ela for aprovada ou recusada.",
+    "adjustment": {
+      "awaitingPayment": "Conclua o pagamento para aplicar as alterações",
+      "needsApproval": "As alterações no seu pedido precisam da sua aprovação",
+      "removeLine": "Remover <s>{name}</s> ({quantity})",
+      "confirmAndPay": "Confirmar e pagar {amount}",
+      "confirm": "Confirmar alterações"
+    },
+    "settlement": {
+      "refund": "Faremos o <b>reembolso de {amount}</b> na sua forma de pagamento original.",
+      "collect": "Há um valor adicional de <b>{amount}</b> a pagar — você fará o pagamento com segurança ao confirmar.",
+      "codTotal": "Seu novo total é <b>{amount}</b>, a ser pago na entrega.",
+      "nonePay": "Não há alteração no valor que você paga."
+    },
+    "processingShort": "Processando…",
+    "decline": "Recusar",
+    "variantChange": {
+      "title": "Uma alteração de variante precisa da sua aprovação",
+      "proposal": "Para <b>{product}</b>, propomos alterar <s>{from}</s> → <b>{to}</b>.",
+      "codAdjust": "Seu total será ajustado; você paga o valor atualizado na entrega.",
+      "noChange": "Sem alteração no seu total.",
+      "confirmAndPay": "Confirmar e pagar a diferença",
+      "confirm": "Confirmar alteração"
+    },
+    "returnStatus": {
+      "requested": "Solicitação de devolução enviada — aguardando análise do administrador.",
+      "approvedTitle": "Devolução aprovada",
+      "approvedBody": "Envie o item de volta. Um membro da equipe entrará em contato com as instruções de envio da devolução.",
+      "receivedReplacement": "Item recebido — processando seu pedido de substituição.",
+      "receivedRefund": "Item recebido — processando seu reembolso.",
+      "rejected": "Solicitação de devolução recusada",
+      "resolved": "Resolvido",
+      "replacementCreated": "Seu pedido de substituição <link>#{number}</link> foi criado e confirmado.",
+      "noRefund": "Sua devolução foi aceita. Uma taxa de processamento de devolução de {charge} foi aplicada ao valor reembolsável de {gross}, portanto nenhum valor foi reembolsado nesta devolução.",
+      "netRefund": "Seu reembolso de {net} foi processado ({gross} menos uma taxa de processamento de devolução de {charge}). Pode levar de 5 a 7 dias úteis para aparecer na sua conta.",
+      "refunded": "Seu reembolso foi processado. Pode levar de 5 a 7 dias úteis para aparecer na sua conta."
+    },
+    "returnedItems": {
+      "replacementTitle": "Itens solicitados para substituição",
+      "returnTitle": "Itens em devolução",
+      "refundTotal": "· reembolso de {amount}",
+      "valueTotal": "· valor de {amount}",
+      "line": "Qtd. {quantity} × {price}"
+    },
+    "returnForm": {
+      "question": "O que você prefere?",
+      "refund": "reembolso",
+      "replacement": "substituição",
+      "selectItems": "Selecione os itens para devolução",
+      "itemLine": "Qtd.: {quantity} · {price}",
+      "reason": "Motivo",
+      "reasonPlaceholder": "Selecione um motivo…",
+      "reasons": {
+        "defective": "Produto com defeito",
+        "wrongItem": "Item errado enviado",
+        "notAsDescribed": "Não corresponde à descrição",
+        "damaged": "Danificado no transporte",
+        "other": "Outros"
+      },
+      "description": "Descrição",
+      "optional": "(opcional)",
+      "descriptionPlaceholder": "Descreva o problema em detalhes...",
+      "photos": "Fotos",
+      "photosHint": "(obrigatório, até 3)",
+      "add": "Adicionar",
+      "uploading": "Enviando fotos...",
+      "submit": "Enviar solicitação",
+      "cancel": "Cancelar",
+      "removePhoto": "Remover foto"
+    },
+    "edd": {
+      "delivered": "Entregue",
+      "arrivingToday": "Chega hoje",
+      "outForDelivery": "Saiu para entrega",
+      "arrivingTomorrow": "Chega amanhã",
+      "expectedBy": "Previsto para {date}",
+      "delayed": "Entrega atrasada",
+      "courierEstimate": "Estimativa da transportadora",
+      "estimated": "Previsão de entrega"
+    },
+    "shipmentTracking": "Rastreamento do envio",
+    "returnTracking": "Rastreamento do envio da devolução",
+    "items": {
+      "title": "{count, plural, one {Itens do pedido ({count} item)} many {Itens do pedido ({count} itens)} other {Itens do pedido ({count} itens)}}",
+      "accessGranted": "Acesso concedido",
+      "openInVault": "Abrir no cofre",
+      "accessRevoked": "Acesso revogado",
+      "digitalPending": "Item digital · acesso após o pagamento",
+      "quantity": "Quantidade: {quantity}"
+    },
+    "totals": {
+      "subtotal": "Subtotal",
+      "inclGst": "GST incluído",
+      "inclTax": "Imposto incluído",
+      "discount": "Desconto",
+      "delivery": "Entrega",
+      "codFee": "Taxa de pagamento na entrega",
+      "total": "Total",
+      "allTaxes": "Preço com todos os impostos incluídos"
+    },
+    "rate": {
+      "title": "Avalie seu pedido",
+      "allReviewed": "Você já avaliou todos os itens deste pedido.",
+      "share": "Compartilhe sua experiência com os produtos que você recebeu.",
+      "edit": "Editar avaliações",
+      "write": "Escrever avaliações"
+    },
+    "sharedNotes": {
+      "title": "Notas da loja",
+      "body": "Esboços, medidas e mensagens que nossa equipe compartilhou com você sobre este pedido."
+    },
+    "address": {
+      "billing": "Endereço de cobrança",
+      "shipping": "Endereço de entrega",
+      "landmark": "Ponto de referência: {landmark}",
+      "phone": "Telefone: {phone}"
+    },
+    "orderNotes": "Observações do pedido",
+    "payment": {
+      "received": "Pagamento recebido. Obrigado pela sua compra!",
+      "upiSubmitted": "Pagamento via UPI enviado",
+      "utr": "UTR <ref>{utr}</ref>.",
+      "utrSent": "UTR <ref>{utr}</ref>, enviado {time}.",
+      "upiMatching": "A loja está conferindo o pagamento com o extrato bancário. Seu pedido será confirmado assim que for aprovado; não é necessário pagar novamente.",
+      "pending": "O pagamento deste pedido está pendente. Pague on-line para confirmar seu pedido na hora.",
+      "timeLeft": "Tempo restante para pagar: {time}",
+      "expired": "Tempo esgotado. Cancelando o pedido e devolvendo os itens ao seu carrinho...",
+      "processing": "Processando...",
+      "pay": "Pagar {amount}",
+      "teamContact": "Nossa equipe entrará em contato para confirmar seu pedido e informar os dados de pagamento.",
+      "queriesEmail": "Em caso de dúvidas, envie um e-mail para {email}.",
+      "failed": "O pagamento deste pedido falhou. Tente novamente para concluir sua compra.",
+      "retry": "Tentar pagamento novamente"
+    }
+  },
+  "reviewModal": {
+    "editTitle": "Edite suas avaliações",
+    "rateTitle": "Avalie seu pedido",
+    "rating": "Nota",
+    "liked": "Do que você gostou?",
+    "tags": {
+      "greatQuality": "Ótima qualidade",
+      "fastDelivery": "Entrega rápida",
+      "worthPrice": "Vale o preço",
+      "asDescribed": "Exatamente como descrito",
+      "wellPacked": "Bem embalado",
+      "buyAgain": "Compraria novamente",
+      "recommend": "Recomendo muito"
+    },
+    "generating": "Gerando…",
+    "generate": "Gerar com IA",
+    "title": "Título",
+    "optional": "(opcional)",
+    "titlePlaceholder": "Resuma sua experiência",
+    "review": "Sua avaliação",
+    "reviewPlaceholder": "Conte aos outros sobre sua experiência…",
+    "photos": "Fotos",
+    "photosHint": "(até 3)",
+    "cancel": "Cancelar",
+    "submitting": "Enviando…",
+    "update": "Atualizar avaliações",
+    "submit": "Enviar avaliações",
+    "ratingRequired": "Selecione uma nota em estrelas",
+    "commentRequired": "Escreva um comentário",
+    "submitFailed": "Falha ao enviar a avaliação de {product}",
+    "close": "Fechar",
+    "addPhoto": "Adicionar foto",
+    "rateStars": "{count} de 5 estrelas"
+  },
+  "errors": {
+    "orders": {
+      "unauthorized": "Não autorizado",
+      "internal": "Erro interno do servidor",
+      "notFound": "Pedido não encontrado",
+      "fetchFailed": "Falha ao carregar o pedido",
+      "cannotDelete": "O pedido não pode ser excluído no status atual",
+      "deleteFailed": "Falha ao excluir o pedido",
+      "addressOnlyConfirmed": "O endereço de entrega só pode ser alterado enquanto o pedido estiver confirmado.",
+      "shipmentCreated": "Já foi criado um envio para este pedido.",
+      "einvoiceIssued": "Já foi emitida uma fatura eletrônica para este pedido.",
+      "ewayBillIssued": "Já foi emitida uma e-way bill para este pedido.",
+      "addressNotFound": "Endereço não encontrado",
+      "sameAddress": "Este já é o endereço de entrega deste pedido.",
+      "noDelivery": "A entrega não está disponível para este CEP.",
+      "noDeliveryAddress": "A entrega não está disponível para este endereço.",
+      "noCod": "O pagamento na entrega não está disponível para este CEP.",
+      "addressPending": "Já existe uma solicitação de alteração de endereço pendente para este pedido.",
+      "addressChangeFailed": "Falha ao solicitar a alteração de endereço",
+      "noPendingAddressChange": "Não há solicitação de alteração de endereço pendente para este pedido.",
+      "addressWithdrawFailed": "Falha ao retirar a solicitação de alteração de endereço",
+      "changeNotFound": "Solicitação de alteração não encontrada.",
+      "notYourOrder": "Este pedido não pertence a você.",
+      "changeClosed": "Esta alteração não está mais aberta.",
+      "movedToFulfilment": "Este pedido não pode mais ser alterado (ele já foi para a fase de processamento e envio).",
+      "applyChangeFailed": "Não foi possível aplicar a alteração: {reason}",
+      "gatewayNotConfigured": "Gateway de pagamento não configurado.",
+      "confirmChangeFailed": "Falha ao confirmar a alteração",
+      "cannotDecline": "Esta alteração não pode mais ser recusada.",
+      "cancelBlocked": "Não é possível solicitar o cancelamento — o status atual é \"{status}\"",
+      "cancelNotStorefront": "Somente pedidos feitos na loja virtual são cancelados automaticamente",
+      "upiPending": "Um pagamento via UPI deste pedido ainda está sendo confirmado. Aguarde alguns minutos ou entre em contato com a loja para cancelar.",
+      "cancelFailed": "Falha ao solicitar o cancelamento",
+      "failed": "Falha",
+      "returnInvalidType": "Tipo inválido. Deve ser reembolso ou troca.",
+      "returnInvalidReason": "Motivo inválido.",
+      "returnNoSelection": "Selecione pelo menos um item para devolução.",
+      "returnNotDelivered": "Somente pedidos entregues podem ser devolvidos.",
+      "returnForeignItems": "Um ou mais itens selecionados não pertencem a este pedido.",
+      "returnDigital": "Itens digitais não podem ser devolvidos.",
+      "noItems": "O pedido não tem itens",
+      "selectionNotFound": "Nenhum dos itens selecionados foi encontrado neste pedido",
+      "returnsRefused": "Devoluções não são permitidas para \"{name}\".",
+      "replacementsRefused": "Trocas não são permitidas para \"{name}\".",
+      "returnWindowOver": "O prazo para devolução terminou. O prazo deste pedido era de {days, plural, one {{days} dia} many {{days} dias} other {{days} dias}} a partir da entrega.",
+      "replacementWindowOver": "O prazo para troca terminou. O prazo deste pedido era de {days, plural, one {{days} dia} many {{days} dias} other {{days} dias}} a partir da entrega.",
+      "returnExists": "Já existe uma solicitação de devolução para este pedido.",
+      "returnMonthlyLimit": "Você já usou sua devolução ou troca deste mês. Só é permitida 1 por mês.",
+      "returnCreateFailed": "Falha ao criar a solicitação de devolução",
+      "policyNotDelivered": "O pedido ainda não foi entregue",
+      "policyDigital": "Itens digitais não podem ser devolvidos",
+      "policyReturnsRefused": "Devoluções não são permitidas para \"{name}\"",
+      "policyReplacementsRefused": "Não é permitida a troca de \"{name}\"",
+      "policyNoDeliveryDate": "Data de entrega desconhecida",
+      "policyReturnWindowOver": "O prazo de devolução de {days, plural, one {{days} dia} many {{days} dias} other {{days} dias}} foi encerrado",
+      "policyReplacementWindowOver": "O prazo de troca de {days, plural, one {{days} dia} many {{days} dias} other {{days} dias}} foi encerrado",
+      "notEligible": "Pedido não encontrado ou não elegível",
+      "noFile": "Nenhum arquivo enviado",
+      "invalidFileType": "Tipo de arquivo inválido. Somente JPEG, PNG e WebP.",
+      "fileTooLarge": "O arquivo excede o limite de 5MB.",
+      "uploadFailed": "Falha no envio",
+      "trackingNotConfigured": "Serviço de rastreamento não configurado",
+      "trackingUnavailable": "Rastreamento indisponível",
+      "noPendingVariant": "Não há solicitação pendente de troca de variante para este pedido.",
+      "applyVariantFailed": "Não foi possível aplicar a alteração: {reason}",
+      "nothingToCollect": "Não há nada a cobrar.",
+      "unknownSettlement": "Tipo de liquidação desconhecido.",
+      "variantConfirmFailed": "Falha ao confirmar a alteração de variante",
+      "variantRejectFailed": "Falha ao recusar a alteração de variante",
+      "statusName": {
+        "shipped": "enviado",
+        "outForDelivery": "saiu para entrega",
+        "delivered": "entregue",
+        "granted": "concedido",
+        "cancelRequested": "cancelamento solicitado",
+        "cancelRejected": "cancelamento recusado",
+        "cancelled": "cancelado",
+        "returnRequested": "devolução solicitada",
+        "returnApproved": "devolução aprovada",
+        "returnReceived": "devolução recebida",
+        "returnRejected": "devolução recusada",
+        "returned": "devolvido"
+      }
+    },
+    "reviews": {
+      "unauthorized": "Não autorizado",
+      "productIdRequired": "O ID do produto é obrigatório",
+      "fetchFailed": "Falha ao carregar as avaliações",
+      "updateFieldsRequired": "O ID da avaliação, a nota e o comentário são obrigatórios",
+      "ratingRange": "A nota deve estar entre 1 e 5",
+      "notFound": "Avaliação não encontrada",
+      "updated": "Avaliação atualizada. As alterações ficarão visíveis após nova aprovação.",
+      "updateFailed": "Não foi possível atualizar a avaliação",
+      "loginRequired": "Faça login para enviar uma avaliação",
+      "createFieldsRequired": "O ID do produto, a nota e o comentário são obrigatórios",
+      "alreadyReviewed": "Você já avaliou este produto",
+      "submitted": "Avaliação enviada com sucesso!",
+      "submitFailed": "Não foi possível enviar a avaliação",
+      "missingToken": "Token ausente",
+      "invalidToken": "Token inválido ou expirado",
+      "productNotFound": "Produto não encontrado",
+      "linkLoadFailed": "Não foi possível carregar este link de avaliação. Tente novamente.",
+      "tokenFieldsRequired": "O token, a nota e o comentário são obrigatórios",
+      "ratingRangeShort": "A nota deve ser de 1 a 5",
+      "orderNotDelivered": "Pedido não encontrado ou não entregue",
+      "saveFailed": "Não foi possível salvar sua avaliação. Tente novamente.",
+      "generateFailed": "Não foi possível gerar a avaliação"
+    },
+    "account": {
+      "unauthorized": "Não autorizado",
+      "server": "Erro interno do servidor",
+      "buyAgainFailed": "Falha ao carregar os produtos",
+      "couponsFailed": "Falha ao carregar os cupons",
+      "confirmDelete": "Digite DELETE para confirmar",
+      "notFound": "Conta não encontrada",
+      "businessAccount": "Contas empresariais são encerradas pelo suporte. Entre em contato conosco.",
+      "deleteFailed": "Não foi possível excluir sua conta. Tente novamente ou entre em contato conosco.",
+      "blockers": {
+        "openOrders": "{count, plural, one {{count} pedido ainda está em andamento. Você poderá excluir sua conta assim que ele for entregue ou cancelado.} many {{count} pedidos ainda estão em andamento. Você poderá excluir sua conta assim que eles forem entregues ou cancelados.} other {{count} pedidos ainda estão em andamento. Você poderá excluir sua conta assim que eles forem entregues ou cancelados.}}",
+        "openReturns": "{count, plural, one {{count} solicitação de devolução ou troca ainda está em aberto.} many {{count} solicitações de devolução ou troca ainda estão em aberto.} other {{count} solicitações de devolução ou troca ainda estão em aberto.}}",
+        "activeSubscription": "Primeiro, cancele sua assinatura ativa."
+      }
+    },
+    "user": {
+      "phoneRequired": "O número de telefone é obrigatório",
+      "invalidMobile": "Digite um número de celular válido com 10 dígitos",
+      "addressCreateFailed": "Falha ao criar o endereço",
+      "addressNotFound": "Endereço não encontrado",
+      "defaultAddress": "O endereço padrão não pode ser excluído. Primeiro, defina outro endereço como padrão.",
+      "addressDeleted": "Endereço excluído com sucesso",
+      "noFile": "Nenhum arquivo enviado",
+      "fileType": "Somente JPEG, PNG ou WebP são permitidos",
+      "fileSize": "O arquivo deve ter menos de 2 MB",
+      "uploadFailed": "Falha no envio",
+      "missingToken": "Token do link ausente",
+      "linkExpired": "Este link expirou. Adicione seu aniversário pela sua conta.",
+      "accountNotFound": "Conta não encontrada",
+      "invalidDob": "Insira uma data de nascimento válida",
+      "userNotFound": "Usuário não encontrado",
+      "firstNameRequired": "O nome é obrigatório",
+      "profileUpdateFailed": "Falha ao atualizar o perfil",
+      "stalePolicy": "Versão da política desatualizada",
+      "subscription": {
+        "notFound": "Assinatura não encontrada",
+        "notManaged": "Esta assinatura não pode ser gerenciada aqui",
+        "notConnected": "A conta de pagamento da loja não está conectada",
+        "minimum": "Esta assinatura tem um mínimo de {min} cobranças; você poderá cancelar após a cobrança {min} ({paid} pagas até agora).",
+        "ended": "A assinatura já foi encerrada",
+        "pauseActiveOnly": "Somente uma assinatura ativa pode ser pausada",
+        "resumePausedOnly": "Somente uma assinatura pausada pode ser retomada",
+        "noDigitalAddress": "Assinaturas digitais não têm endereço de entrega",
+        "indiaOnly": "Assinaturas estão disponíveis somente na Índia",
+        "autopayUnavailable": "O UPI Autopay não está disponível para esta loja no momento",
+        "mandatePaused": "O mandato UPI está pausado no seu aplicativo UPI. Retome-o lá primeiro.",
+        "mandateInactive": "O mandato UPI não está mais ativo. Inicie uma nova assinatura.",
+        "updateFailed": "Não foi possível atualizar a assinatura"
+      }
+    },
+    "rewards": {
+      "birthdayUnavailable": "As recompensas de aniversário não estão disponíveis no momento.",
+      "unavailable": "As recompensas não estão disponíveis no momento",
+      "notEligible": "As recompensas não estão disponíveis para esta conta",
+      "wholePoints": "Insira um número inteiro de pontos",
+      "belowMinimum": "Você precisa de pelo menos {points} pontos para resgatar",
+      "notEnoughPoints": "Você não tem pontos suficientes"
+    },
+    "wishlist": {
+      "fetchFailed": "Falha ao carregar a lista de desejos",
+      "alreadyAdded": "O item já está na lista de desejos",
+      "productNotFound": "Produto não encontrado",
+      "added": "Item adicionado à lista de desejos",
+      "addFailed": "Falha ao adicionar à lista de desejos",
+      "removed": "Item removido da lista de desejos",
+      "removeFailed": "Falha ao remover da lista de desejos"
+    },
+    "sessions": {
+      "notFound": "Sessão não encontrada"
+    },
+    "notifications": {
+      "notFound": "Notificação não encontrada"
+    },
+    "aiAssistant": {
+      "invalidSignal": "Sinal inválido",
+      "queryIdRequired": "aiQueryId é obrigatório",
+      "queryNotFound": "Consulta de IA não encontrada"
+    },
+    "businessHome": {
+      "loadFailed": "Não foi possível carregar a página inicial da sua empresa"
+    },
+    "quotes": {
+      "pendingApproval": "Conta aguardando aprovação",
+      "itemRequired": "É necessário pelo menos um item",
+      "cannotEdit": "Não é possível editar este orçamento",
+      "closed": "Não é possível enviar mensagens em um orçamento encerrado",
+      "messageRequired": "A mensagem é obrigatória",
+      "counterNotArray": "counter_items deve ser um array",
+      "counterInvalid": "Cada item da contraproposta precisa de rfq_item_id e de um offered_price não negativo",
+      "counterNotYours": "Um ou mais itens da contraproposta não pertencem a esta RFQ",
+      "onlyRejectedResubmit": "Somente RFQs rejeitadas podem ser reenviadas",
+      "noItems": "A RFQ de origem não tem itens"
+    },
+    "vault": {
+      "invalidFile": "Arquivo inválido",
+      "downloadUnavailable": "Download indisponível",
+      "openFailed": "Não foi possível abrir o arquivo",
+      "invalidProduct": "productId inválido"
+    }
+  },
+  "sidebar": {
+    "profile": "Perfil",
+    "orders": "Meus pedidos",
+    "transactions": "Transações",
+    "addresses": "Meus endereços",
+    "wishlist": "Lista de desejos",
+    "quotes": "Meus orçamentos",
+    "subscriptions": "Assinaturas",
+    "rewards": "Recompensas",
+    "referrals": "Indique e ganhe",
+    "account": "Minha conta"
+  },
+  "mobileHeader": {
+    "title": "Minha conta"
+  },
+  "home": {
+    "changePhoto": "Alterar foto do perfil",
+    "photoAlt": "Perfil",
+    "signOutTitle": "Sair",
+    "signOut": "Sair",
+    "stats": {
+      "totalOrders": "Total de pedidos",
+      "totalSpent": "Total gasto",
+      "active": "Ativo",
+      "activeOrders": "Pedidos ativos"
+    },
+    "searches": {
+      "title": "Buscas recentes",
+      "clear": "Limpar tudo"
+    },
+    "profile": {
+      "title": "Perfil",
+      "dobNudge": "Adicione sua data de nascimento para que possamos enviar um mimo de aniversário para você.",
+      "dismiss": "Dispensar",
+      "phone": "Telefone",
+      "dob": "Data de nascimento",
+      "memberSince": "Membro desde",
+      "firstName": "Nome *",
+      "lastName": "Sobrenome"
+    },
+    "address": {
+      "title": "Endereço padrão",
+      "manage": "Gerenciar",
+      "near": "Perto de {landmark}",
+      "none": "Nenhum endereço padrão salvo",
+      "add": "Adicionar um endereço"
+    },
+    "orders": {
+      "title": "Pedidos recentes",
+      "none": "Nenhum pedido ainda",
+      "start": "Começar a comprar",
+      "cancelRequested": "Cancelamento solicitado",
+      "moreItems": "{count, plural, one {+{count} a mais} many {+{count} a mais} other {+{count} a mais}}"
+    },
+    "crop": {
+      "title": "Ajustar foto",
+      "saving": "Salvando…",
+      "previewAlt": "Pré-visualização do recorte",
+      "hint": "Arraste para reposicionar · Role ou faça o gesto de pinça para ampliar"
+    },
+    "verifyPhoneTitle": "Verificar número de celular",
+    "saved": "Perfil atualizado com sucesso!",
+    "phoneNotVerified": "Número de celular não verificado. Seu nome foi salvo.",
+    "errors": {
+      "phone": "Digite um número de celular válido com 10 dígitos",
+      "phoneIntl": "Insira um número de telefone válido",
+      "dob": "Insira uma data de nascimento válida",
+      "photoSize": "A foto deve ter menos de 10 MB",
+      "canvas": "Falha ao exportar a imagem",
+      "upload": "Falha no envio",
+      "avatar": "Falha ao enviar a foto",
+      "update": "Falha ao atualizar o perfil"
+    },
+    "updates": {
+      "label": "Atualizações do pedido",
+      "email": "Por e-mail",
+      "sms": "Por e-mail e SMS",
+      "whatsapp": "Por e-mail e WhatsApp",
+      "verify": "Para recebê-las também por {channels}, adicione e verifique seu número de telefone no seu perfil.",
+      "unreachable": "Esta loja não pode enviar mensagens por {channels} para o seu número de telefone."
+    }
+  },
+  "quotes": {
+    "intro": "Acompanhe suas solicitações de cotação. Nossa equipe vai analisá-las e responder.",
+    "emptyTitle": "Nenhuma solicitação de orçamento ainda",
+    "emptyBody": "Use o botão “Solicitar orçamento” em qualquer página de produto ou no carrinho para começar.",
+    "browse": "Explorar produtos",
+    "status": {
+      "pending": "Pendente",
+      "reviewed": "Analisado",
+      "converted": "Convertido",
+      "rejected": "Recusado",
+      "negotiating": "Em negociação",
+      "offerAccepted": "Oferta aceita"
+    },
+    "items": "{count, plural, one {{count} item} many {{count} itens} other {{count} itens}}",
+    "submitted": "Enviado em {date}",
+    "quotationSent": "Orçamento enviado — verifique seu e-mail",
+    "footerNoun": "orçamentos"
+  },
+  "referrals": {
+    "status": {
+      "rewarded": "Recompensa de +{points}",
+      "reversed": "Pedido devolvido",
+      "capped": "Limite anual atingido",
+      "rejected": "Não elegível",
+      "orderPlaced": "Pedido realizado",
+      "joined": "Cadastrado"
+    },
+    "shareMessage": "Eu compro na {storeName}. Crie sua conta com o meu link: {link}",
+    "linkCopied": "Link copiado",
+    "copyFailed": "Não foi possível copiar o link",
+    "eyebrow": "Indique e ganhe",
+    "title": "Convide amigos e ganhe {points} pontos por cada um",
+    "subtitle": "Quando um amigo se cadastrar com o seu link e o primeiro pedido dele for entregue, os pontos são seus.",
+    "copyLink": "Copiar link",
+    "copy": "Copiar",
+    "share": "Compartilhar",
+    "orCode": "Ou compartilhe seu código <box>{code}</box>",
+    "stats": {
+      "joined": "Amigos cadastrados",
+      "rewarded": "Recompensado",
+      "points": "Pontos ganhos",
+      "left": "Restantes este ano"
+    },
+    "friends": {
+      "title": "Seus amigos",
+      "empty": "Ninguém se cadastrou com seu link ainda. Compartilhe-o acima para começar.",
+      "joinedOn": "Cadastrou-se em {date}",
+      "footerNoun": "amigos"
+    },
+    "how": {
+      "title": "Como funciona",
+      "step1": "Compartilhe seu link com um amigo que ainda não comprou conosco.",
+      "step2": "Ele cria uma conta usando seu link.",
+      "step3": "Quando o primeiro pedido on-line dele for entregue (em até {days} dias após o cadastro), você ganha {points} pontos.",
+      "cap": "Você pode ganhar até {cap} recompensas por indicação por ano.",
+      "returns": "Se seu amigo devolver ou cancelar esse pedido, os pontos serão removidos.",
+      "tier": "Os pontos de indicação podem ser usados como quaisquer outros pontos, mas não contam para o seu nível.",
+      "self": "Cadastrar-se usando seu próprio link, número de telefone ou dispositivo não conta."
+    },
+    "seePoints": "Ver seus pontos",
+    "loadFailed": "Não foi possível carregar suas indicações",
+    "unavailable": "As indicações não estão disponíveis para esta conta",
+    "back": "Voltar para minha conta"
+  },
+  "rewards": {
+    "tierBadge": "Nível {name}",
+    "multiplierPoints": "{multiplier}x pontos",
+    "available": "pontos disponíveis, no valor de {value}",
+    "toNext": "Faltam {points} pontos para chegar a {name}",
+    "highest": "Você está no nível mais alto",
+    "pending": "{points} pontos a caminho.",
+    "pendingNext": "{points} pontos a caminho, os próximos a partir de {date}.",
+    "redeem": {
+      "title": "Resgatar pontos",
+      "intro": "Troque seus pontos por um cupom. Cada ponto vale {value}, a partir de {points} pontos.",
+      "label": "Pontos a resgatar",
+      "creating": "Criando cupom",
+      "getValue": "Obter cupom de {value}",
+      "get": "Obter cupom",
+      "tooMany": "Você não tem tantos pontos",
+      "minimum": "Insira pelo menos {points} pontos",
+      "needMore": "Você precisa de mais {points} pontos para resgatar.",
+      "failed": "Não foi possível resgatar os pontos",
+      "ready": "O cupom {code} está pronto"
+    },
+    "how": {
+      "title": "Como funciona",
+      "earn": "Ganhe 1 ponto a cada {amount} gastos em pedidos online.",
+      "delayed": "Os pontos são adicionados {days} dias após a entrega do seu pedido.",
+      "onDelivery": "Os pontos são adicionados assim que seu pedido é entregue.",
+      "returns": "Pedidos devolvidos ou cancelados não geram pontos.",
+      "tierRule": "Seu nível é baseado em todos os pontos que você já ganhou, e resgatar pontos nunca o reduz.",
+      "tier": "Nível",
+      "pointsNeeded": "Pontos necessários",
+      "rate": "Taxa de acúmulo"
+    },
+    "history": {
+      "title": "Histórico de pontos",
+      "empty": "Nenhum ponto ainda. Eles aparecerão aqui após seu primeiro pedido entregue.",
+      "footerNoun": "registros",
+      "earn": "Pontos do pedido {number}",
+      "earnNoOrder": "Pontos de um pedido",
+      "reversal": "Pontos removidos do pedido {number}",
+      "reversalNoOrder": "Pontos removidos de um pedido",
+      "redeem": "Resgatados pelo cupom {code}",
+      "redeemNoCode": "Resgatados por um cupom",
+      "refund": "Pontos devolvidos do cupom {code}",
+      "refundNoCode": "Pontos devolvidos",
+      "referral": "Recompensa por indicar um amigo",
+      "referralReversal": "Recompensa de indicação removida (o pedido do seu amigo foi devolvido)",
+      "adjustment": "Ajuste feito pela loja"
+    },
+    "loadFailed": "Não foi possível carregar suas recompensas",
+    "unavailable": "As recompensas não estão disponíveis para esta conta",
+    "back": "Voltar para minha conta",
+    "tierNames": {
+      "bronze": "Bronze",
+      "silver": "Prata",
+      "gold": "Ouro",
+      "platinum": "Platina"
+    }
+  },
+  "coupons": {
+    "status": {
+      "usable": "Pronto para usar",
+      "used": "Usado",
+      "expired": "Expirado"
+    },
+    "source": {
+      "game": "Ganho no jogo de recompensas",
+      "loyalty": "Pontos resgatados",
+      "store": "Da loja"
+    },
+    "copied": "Código do cupom copiado",
+    "copyFailed": "Não foi possível copiar o código",
+    "title": "Seus cupons",
+    "intro": "Aplique um no seu carrinho ou insira o código no campo de cupom ao finalizar a compra.",
+    "copyAria": "Copiar cupom {code}",
+    "copy": "Copiar",
+    "apply": "Aplicar no carrinho",
+    "expiredOn": "expirou em {date}",
+    "validTill": "válido até {date}"
+  },
+  "buyAgain": {
+    "title": "Comprar novamente",
+    "pastOrders": "Pedidos anteriores"
+  },
+  "deletion": {
+    "signedOut": "Para excluir sua conta no site, <link>entre</link> e volte a esta página.",
+    "title": "Excluir sua conta?",
+    "message": "Esta ação exclui permanentemente seu perfil, endereços salvos, carrinho, lista de desejos, avaliações, pontos de fidelidade e indicações, e encerra sua sessão em todos os dispositivos. Digite DELETE para confirmar.",
+    "messageWithOrders": "{count, plural, one {Esta ação exclui permanentemente seu perfil, endereços salvos, carrinho, lista de desejos, avaliações, pontos de fidelidade e indicações, e encerra sua sessão em todos os dispositivos. Seu {count} pedido e as notas fiscais permanecem registrados conforme a legislação tributária, sem seu e-mail ou telefone. Digite DELETE para confirmar.} many {Esta ação exclui permanentemente seu perfil, endereços salvos, carrinho, lista de desejos, avaliações, pontos de fidelidade e indicações, e encerra sua sessão em todos os dispositivos. Seus {count} pedidos e as notas fiscais permanecem registrados conforme a legislação tributária, sem seu e-mail ou telefone. Digite DELETE para confirmar.} other {Esta ação exclui permanentemente seu perfil, endereços salvos, carrinho, lista de desejos, avaliações, pontos de fidelidade e indicações, e encerra sua sessão em todos os dispositivos. Seus {count} pedidos e as notas fiscais permanecem registrados conforme a legislação tributária, sem seu e-mail ou telefone. Digite DELETE para confirmar.}}",
+    "confirm": "Excluir conta",
+    "typeCapitals": "Digite DELETE em letras maiúsculas para confirmar",
+    "failed": "Não foi possível excluir sua conta",
+    "done": "Sua conta foi excluída",
+    "network": "Erro de rede",
+    "signedInAs": "Conectado como {email}.",
+    "checking": "Verificando…",
+    "button": "Excluir minha conta"
+  },
+  "subscriptions": {
+    "status": {
+      "active": "Ativo",
+      "created": "Aguardando pagamento",
+      "authenticated": "Iniciando",
+      "pending": "Tentando o pagamento novamente",
+      "halted": "Falha no pagamento",
+      "paused": "Pausada",
+      "cancelled": "Cancelado",
+      "completed": "Concluída",
+      "expired": "Expirado"
+    },
+    "interval": {
+      "weekly": "Semanal",
+      "monthly": "Mensal",
+      "quarterly": "A cada 3 meses",
+      "yearly": "Anual"
+    },
+    "updated": "Assinatura atualizada",
+    "updateFailed": "Não foi possível atualizar a assinatura",
+    "cancel": {
+      "title": "Cancelar assinatura?",
+      "access": "A renovação será interrompida. Você mantém o acesso até {date}.",
+      "deliveries": "A renovação será interrompida. Você continua recebendo as entregas até {date}.",
+      "confirm": "Cancelar assinatura"
+    },
+    "pause": {
+      "title": "Pausar assinatura?",
+      "message": "Nenhuma nova cobrança será feita até você retomar.",
+      "confirm": "Pausar"
+    },
+    "resume": {
+      "title": "Retomar assinatura?",
+      "message": "As cobranças serão retomadas a partir do próximo ciclo.",
+      "confirm": "Retomar"
+    },
+    "retry": "Tentar pagamento novamente",
+    "changeAddress": {
+      "title": "Alterar endereço de entrega?",
+      "message": "Os próximos ciclos serão enviados para o endereço selecionado.",
+      "confirm": "Alterar endereço"
+    },
+    "empty": "Você ainda não tem assinaturas.",
+    "browse": "Ver produtos",
+    "ends": "Termina em {date}",
+    "qty": "Qtd. {quantity}",
+    "cycleOf": "Ciclo {paid} de {total}",
+    "nextCharge": "Próxima cobrança em {date}",
+    "accessUntil": "Acesso até {date}",
+    "commitment": "Mínimo de {min} cobranças: você pode cancelar ou pausar após a cobrança {min} ({paid} pagas até agora).",
+    "deliverTo": "Entregar os próximos ciclos em",
+    "noAddresses": "Nenhum endereço salvo.",
+    "addOne": "Adicionar um",
+    "cycleOrders": "Pedidos do ciclo ({count})",
+    "cycleOrder": "Ciclo {cycle} · {orderNumber}"
+  },
+  "consent": {
+    "updatedTitle": "Nossas políticas foram atualizadas",
+    "firstTitle": "Revise nossas políticas",
+    "updatedBody": "Atualizamos nossa Política de Privacidade e nossos Termos e Condições. Revise e aceite para continuar usando sua conta.",
+    "firstBody": "Antes de continuar, revise nossa Política de Privacidade e nossos Termos e Condições.",
+    "collect": "<b>O que coletamos:</b> dados da conta, dos pedidos e do suporte, além de análises agregadas de navegação. Todos os detalhes estão na Política de Privacidade.",
+    "why": "<b>Por quê:</b> para gerenciar sua conta, processar pedidos, declarar o GST e manter a plataforma segura.",
+    "whyAbroad": "<b>Por quê:</b> para gerenciar sua conta, processar pedidos, manter os registros exigidos pela legislação tributária e contábil e manter a plataforma segura.",
+    "sharing": "<b>Compartilhamento:</b> somente com parceiros de pagamento, envio e hospedagem e conforme exigido por lei. Nunca vendemos seus dados.",
+    "agree": "Li e concordo com a <privacy>Política de Privacidade</privacy> e com os <terms>Termos e Condições</terms>.",
+    "recordFailed": "Não foi possível registrar o aceite.",
+    "networkError": "Erro de rede. Tente novamente.",
+    "recording": "Registrando...",
+    "accept": "Aceitar e continuar",
+    "footerBusiness": "Portal empresarial · É necessário aceitar para continuar.",
+    "footerCustomer": "Loja do cliente · É necessário aceitar para continuar."
+  },
+  "vault": {
+    "shell": {
+      "badge": "Cofre",
+      "library": "Biblioteca",
+      "closeSearch": "Fechar busca",
+      "searchLibrary": "Buscar na biblioteca",
+      "searchPlaceholder": "Buscar na sua biblioteca",
+      "account": "Conta",
+      "notSignedIn": "Você não está conectado",
+      "backToStore": "Voltar para a loja",
+      "myOrders": "Meus pedidos",
+      "signingOut": "Saindo…",
+      "signOut": "Sair",
+      "accountMenu": "Menu da conta",
+      "closeMenu": "Fechar menu",
+      "storeFallback": "Loja"
+    },
+    "grid": {
+      "title": "Sua biblioteca",
+      "emptyHint": "Suas compras digitais aparecem aqui.",
+      "count": "{count, plural, one {{count} item} many {{count} itens} other {{count} itens}}",
+      "countShown": "{count, plural, one {{count} item} many {{count} itens} other {{count} itens}} · {shown} exibidos",
+      "filterCategory": "Filtrar por categoria",
+      "all": "Todos",
+      "filterBrand": "Filtrar por marca",
+      "allBrands": "Todas as marcas",
+      "noMatches": "Nenhum resultado",
+      "noMatchesHint": "Nenhum item da sua biblioteca corresponde à busca ou ao filtro atual.",
+      "clearFilters": "Limpar filtros",
+      "noPurchases": "Nenhuma compra ainda",
+      "noPurchasesHint": "Vídeos, áudios, livros e outros produtos digitais que você comprar aparecem aqui, prontos para abrir.",
+      "browse": "Navegar pela loja"
+    },
+    "kind": {
+      "video": "Vídeo",
+      "audio": "Áudio",
+      "pdf": "PDF",
+      "other": "Arquivo"
+    },
+    "subscription": "Assinatura",
+    "fileCount": "{count, plural, one {{count} arquivo} many {{count} arquivos} other {{count} arquivos}}",
+    "access": {
+      "lifetime": "Acesso vitalício",
+      "expired": "Acesso expirado",
+      "until": "Acesso até {date}"
+    },
+    "guard": {
+      "hidden": "Conteúdo oculto",
+      "idle": "Oculto por inatividade — mova o ponteiro, toque na tela ou pressione uma tecla para continuar.",
+      "away": "Volte para esta janela para continuar visualizando.",
+      "capture": "Solte as teclas para continuar visualizando.",
+      "exitFullscreen": "Sair da tela cheia",
+      "fullscreen": "Tela cheia",
+      "printDisabled": "A impressão está desativada para conteúdo protegido.",
+      "notice": "Com marca d'água da sua identidade. Os navegadores não conseguem bloquear totalmente capturas ou gravações de tela, por isso o conteúdo fica oculto quando você se afasta ou fica inativo. Compartilhá-lo viola a licença."
+    },
+    "viewer": {
+      "files": "Arquivos",
+      "streamingOnly": "Somente streaming — o download não está disponível para este arquivo.",
+      "imageError": "Não foi possível carregar a imagem.",
+      "openOutside": "Este tipo de arquivo abre fora do navegador — use o download abaixo.",
+      "noPreview": "Não é possível visualizar este tipo de arquivo e os downloads não estão habilitados.",
+      "preparing": "Preparando…",
+      "download": "Baixar",
+      "fileError": "Não foi possível carregar este arquivo.",
+      "loading": "Carregando…",
+      "loadingDoc": "Carregando documento…",
+      "renderError": "Não foi possível exibir este documento."
+    },
+    "meta": {
+      "title": "Cofre",
+      "description": "Sua biblioteca digital de compras"
+    },
+    "page": {
+      "signInLibrary": "Entre para ver sua biblioteca.",
+      "signInItem": "Entre para abrir este item.",
+      "unavailable": "Item indisponível",
+      "noAccess": "Você não tem acesso a este item ou ele ainda não tem arquivos legíveis.",
+      "back": "Voltar à biblioteca",
+      "breadcrumb": "Trilha de navegação"
+    },
+    "skeleton": {
+      "loadingLibrary": "Carregando biblioteca",
+      "loadingItem": "Carregando item"
+    },
+    "callback": {
+      "title": "Link expirado",
+      "body": "Este link de acesso expirou ou já foi usado. <link>Tente novamente</link>."
+    }
+  },
+  "addressFormat": {
+    "country": "País",
+    "choose": "Selecione…",
+    "line1Placeholder": "Rua e número",
+    "line2": "Apartamento, sala, unidade",
+    "city": "Cidade",
+    "region": {
+      "state": "Estado",
+      "province": "Província",
+      "county": "Condado",
+      "emirate": "Emirado",
+      "region": "Região",
+      "prefecture": "Prefeitura"
+    },
+    "postcode": {
+      "zip": "Código ZIP",
+      "postal": "Código postal",
+      "postcode": "Código postal",
+      "eircode": "Eircode"
+    },
+    "required": "{label} *",
+    "optional": "{label} (opcional)",
+    "example": "ex.: {example}",
+    "postcodeInvalid": "Verifique o formato deste código",
+    "postcodeInvalidExample": "Verifique o formato, por exemplo {example}",
+    "phoneInvalid": "Insira um número de telefone válido"
+  },
+  "privacy": {
+    "title": "Seus dados",
+    "homeLink": "Seus dados e privacidade",
+    "intro": "Baixe uma cópia dos dados pessoais que temos sobre você: seu perfil, endereços salvos e pedidos, em um arquivo JSON que você pode guardar ou levar para outro serviço.",
+    "download": "Baixar meus dados",
+    "preparing": "Preparando seu arquivo…",
+    "done": "Seus dados foram baixados",
+    "failed": "Não foi possível preparar seus dados. Tente novamente.",
+    "tooMany": "Você baixou seus dados várias vezes na última hora. Tente novamente mais tarde.",
+    "policy": "A forma como usamos seus dados está descrita na nossa <link>Política de privacidade</link>.",
+    "delete": "Para excluir sua conta e seus dados, consulte <link>Exclusão de conta</link>."
+  },
+  "withdrawal": {
+    "footerLink": "Desistir do contrato aqui",
+    "legalNoticeLink": "Aviso legal",
+    "title": "Desistir do seu contrato",
+    "intro": "Use este formulário para desistir de uma compra. Você não precisa informar um motivo. Enviaremos imediatamente por e-mail uma confirmação de recebimento.",
+    "name": "Seu nome",
+    "order": "Número do pedido",
+    "orderHint": "Da confirmação do pedido ou qualquer outra informação que nos indique a qual compra você se refere.",
+    "items": "Itens",
+    "itemsHint": "Opcional. Deixe em branco para exercer o arrependimento sobre o pedido inteiro.",
+    "email": "E-mail para a confirmação",
+    "submit": "Confirmar arrependimento",
+    "failed": "Não foi possível enviar seu pedido de arrependimento. Tente novamente ou envie um e-mail para nós.",
+    "tooMany": "Muitas tentativas a partir desta conexão. Tente novamente mais tarde ou envie um e-mail para nós.",
+    "invalid": "Preencha seu nome, o pedido e um endereço de e-mail válido.",
+    "doneTitle": "Recebemos seu pedido de arrependimento",
+    "doneReceived": "Recebido em {received}.",
+    "doneEmail": "Uma confirmação de recebimento está a caminho de {email}.",
+    "wholeOrder": "O pedido inteiro",
+    "mail": {
+      "subject": "Recebemos seu pedido de arrependimento",
+      "title": "Recebemos seu pedido de arrependimento",
+      "intro": "Confirmamos que recebemos sua declaração de arrependimento em {received}. Isto é o que você nos enviou:",
+      "received": "Recebido",
+      "next": "Entraremos em contato com você sobre a devolução dos itens e sobre seu reembolso."
+    },
+    "staff": {
+      "subject": "Arrependimento recebido para o pedido #{number}",
+      "subjectNoMatch": "Arrependimento recebido, nenhum pedido correspondente",
+      "title": "Arrependimento recebido",
+      "intro": "Um cliente enviou uma declaração de arrependimento pela página de arrependimento da sua loja. Ela chegou em {received}.",
+      "name": "Nome",
+      "email": "E-mail",
+      "noMatch": "Nenhum pedido corresponde a este número e e-mail. Localize a compra com base nos dados acima.",
+      "next": "Verifique o pedido e se o arrependimento foi exercido dentro do prazo. O reembolso deve ser feito em até 14 dias após o recebimento da declaração, mas você pode retê-lo até que os produtos sejam devolvidos ou o cliente comprove que os enviou. Nenhum reembolso é feito automaticamente.",
+      "open": "Abrir o pedido"
+    }
+  }
+}

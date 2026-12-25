@@ -1,0 +1,899 @@
+{
+  "datePicker": {
+    "selectDate": "Pilih tanggal",
+    "chooseDate": "Pilih tanggal",
+    "previousMonth": "Bulan sebelumnya",
+    "nextMonth": "Bulan berikutnya",
+    "previousYear": "Tahun sebelumnya",
+    "nextYear": "Tahun berikutnya",
+    "earlierYears": "Tahun-tahun sebelumnya",
+    "laterYears": "Tahun-tahun berikutnya",
+    "today": "Hari ini",
+    "selectDateTime": "Pilih tanggal & waktu",
+    "hour": "Jam",
+    "minute": "Menit"
+  },
+  "select": {
+    "placeholder": "Pilih...",
+    "removeOption": "Hapus {label}"
+  },
+  "controls": {
+    "previousPage": "Sebelumnya",
+    "previewFailed": "Pratinjau tidak dapat dimuat.",
+    "copied": "Disalin!",
+    "copySku": "Salin SKU {sku}"
+  },
+  "media": {
+    "kind": {
+      "image": "Gambar",
+      "video": "Video",
+      "external_video": "Tautan video",
+      "document": "Dokumen",
+      "model_3d": "Model 3D",
+      "spin_360": "Tampilan 360°",
+      "audio": "Audio"
+    },
+    "itemLabel": "{kind} {number}",
+    "documents": "Dokumen",
+    "viewInYourSpace": "Lihat di ruangan Anda",
+    "spinLabel": "{name}: tampilan 360°, seret untuk memutar",
+    "product": "Produk",
+    "dragToRotate": "Seret untuk memutar"
+  },
+  "chat": {
+    "languagePicker": {
+      "title": "Bahasa chat"
+    },
+    "ticks": {
+      "sending": "Mengirim",
+      "sent": "Terkirim",
+      "delivered": "Terkirim",
+      "read": "Dilihat",
+      "failed": "Tidak terkirim"
+    },
+    "presence": {
+      "online": "Online",
+      "notSeen": "Belum dilihat",
+      "justNow": "Terakhir dilihat baru saja",
+      "seen": {
+        "m": "Terakhir dilihat {count} mnt lalu",
+        "h": "Terakhir dilihat {count} jam lalu",
+        "d": "Terakhir dilihat {count} hr lalu"
+      }
+    },
+    "confirm": {
+      "status": {
+        "done": "Selesai",
+        "confirmed": "Dikonfirmasi, sedang diproses…",
+        "declined": "Ditolak",
+        "failed": "Tidak dapat diselesaikan",
+        "expired": "Kedaluwarsa"
+      },
+      "working": "Sedang diproses…",
+      "decline": "Tidak, simpan saja",
+      "waiting": "Menunggu konfirmasi pelanggan"
+    },
+    "orderStatus": {
+      "pending": "menunggu",
+      "confirmed": "dikonfirmasi",
+      "processing": "diproses",
+      "shipped": "dikirim",
+      "out_for_delivery": "dalam pengantaran",
+      "delivered": "terkirim",
+      "granted": "disetujui",
+      "cancel_requested": "pembatalan diajukan",
+      "cancel_rejected": "pembatalan ditolak",
+      "cancelled": "dibatalkan",
+      "return_requested": "pengembalian barang diajukan",
+      "return_approved": "pengembalian barang disetujui",
+      "return_received": "pengembalian barang diterima",
+      "return_rejected": "pengembalian barang ditolak",
+      "returned": "Dikembalikan"
+    },
+    "attachment": {
+      "download": "Unduh",
+      "file": "File",
+      "sticker": "Stiker",
+      "transcript": "Transkrip"
+    },
+    "list": {
+      "today": "Hari ini",
+      "yesterday": "Kemarin",
+      "newMessages": "{count, plural, other {{count} pesan baru}}"
+    },
+    "history": {
+      "loadEarlier": "Muat pesan sebelumnya",
+      "loading": "Memuat pesan sebelumnya…",
+      "failed": "Tidak dapat memuat pesan sebelumnya. Coba lagi",
+      "jumpToLatest": "Lompat ke terbaru"
+    },
+    "bubble": {
+      "showTranslation": "Tampilkan terjemahan",
+      "translatedFrom": "Diterjemahkan dari {language} · Tampilkan teks asli",
+      "notSent": "Tidak terkirim",
+      "retry": "Coba lagi"
+    },
+    "composer": {
+      "placeholder": "Ketik pesan",
+      "removeFile": "Hapus {name}",
+      "attachFiles": "Lampirkan file",
+      "attachFromDrive": "Lampirkan dari Drive",
+      "recordVoice": "Rekam pesan suara",
+      "saveNote": "Simpan catatan",
+      "send": "Kirim"
+    },
+    "voice": {
+      "unsupported": "Pesan suara tidak didukung di browser ini",
+      "allowMicrophone": "Izinkan akses mikrofon untuk merekam pesan suara",
+      "recordingLabel": "Merekam pesan suara",
+      "cancel": "Batalkan rekaman",
+      "recording": "Merekam",
+      "stopAndAttach": "Hentikan dan lampirkan"
+    },
+    "errors": {
+      "unavailable": "Obrolan ini tidak tersedia lagi",
+      "loadFailed": "Tidak dapat memuat obrolan",
+      "notSent": "Tidak terkirim",
+      "actionFailed": "Tidak dapat melakukan tindakan tersebut",
+      "fileTooLarge": "File terlalu besar",
+      "uploadFailed": "Unggahan gagal",
+      "startFailed": "Tidak dapat memulai obrolan",
+      "onlyClose": "Hanya penutupan obrolan yang didukung",
+      "closed": "Obrolan ini sudah ditutup",
+      "attachmentNotFound": "Lampiran tidak ditemukan",
+      "fileTooBig": "Ukuran file maksimal 25 MB",
+      "noFile": "Tidak ada file",
+      "unsupportedLanguage": "Bahasa tidak didukung"
+    }
+  },
+  "portal": {
+    "topNav": {
+      "ourStore": "Toko Kami",
+      "shopWithUs": "Belanja bersama kami →"
+    },
+    "signIn": {
+      "googleNotConfigured": "Masuk dengan Google belum dikonfigurasi di lingkungan ini.",
+      "failed": "Gagal masuk",
+      "networkError": "Kesalahan jaringan",
+      "codeNotSent": "Tidak dapat mengirim kode",
+      "invalidCode": "Kode tidak valid",
+      "signingIn": "Sedang masuk…",
+      "google": "Lanjutkan dengan Google",
+      "or": "atau",
+      "sending": "Mengirim…",
+      "emailCode": "Kirimkan kode ke email saya",
+      "codeSent": "Kami telah mengirimkan kode 6 digit ke <b>{email}</b>.",
+      "verifying": "Memverifikasi…",
+      "submit": "Masuk",
+      "resendIn": "Kirim ulang dalam {seconds} dtk",
+      "resend": "Kirim ulang kode"
+    },
+    "signOut": {
+      "label": "Keluar",
+      "busy": "Sedang keluar…"
+    }
+  },
+  "siteEditor": {
+    "nodes": {
+      "heading1": "Judul 1",
+      "heading2": "Judul 2",
+      "heading3": "Judul 3",
+      "heading4": "Judul 4",
+      "heading5": "Judul 5",
+      "heading6": "Judul 6",
+      "paragraph": "Paragraf",
+      "link": "Tautan",
+      "picture": "Gambar",
+      "button": "Tombol",
+      "section": "Bagian",
+      "header": "Header",
+      "footer": "Footer",
+      "box": "Kotak",
+      "text": "Teks",
+      "list": "Daftar",
+      "listItem": "Item daftar",
+      "bold": "Tebal",
+      "italic": "Miring",
+      "navigation": "Navigasi",
+      "card": "Kartu",
+      "figure": "Gambar",
+      "caption": "Keterangan",
+      "quote": "Kutipan",
+      "smallText": "Teks kecil",
+      "lineBreak": "Baris baru",
+      "divider": "Pemisah",
+      "label": "Label",
+      "main": "Utama",
+      "aside": "Samping",
+      "video": "Video",
+      "icon": "Ikon",
+      "group": "Kelompok",
+      "storeData": "Data toko",
+      "shownWhen": "Ditampilkan saat…",
+      "repeated": "Diulang untuk setiap item"
+    },
+    "freePlacement": {
+      "title": "Penempatan bebas",
+      "placedWider": "Ditempatkan bebas pada {placed}; pada {screen} elemen ini mengikuti alur di posisinya pada halaman.",
+      "buttonTitle": "Tempatkan di mana saja dalam bagiannya pada ukuran layar ini; layar yang lebih sempit tetap mengikuti alur",
+      "placeToo": "Tempatkan juga pada {screen}"
+    },
+    "layers": {
+      "title": "Lapisan",
+      "collapse": "Ciutkan",
+      "expand": "Luaskan",
+      "freeLayer": "{name}, lapisan bebas",
+      "freeLayerRotated": "{name}, lapisan bebas, diputar {degrees} derajat",
+      "needed": "Diperlukan di halaman",
+      "fromData": "Diambil dari data toko",
+      "placedHere": "Ditempatkan bebas pada ukuran layar ini: klik untuk mengembalikannya ke alur",
+      "placedWider": "Ditempatkan bebas pada layar yang lebih lebar; di sini mengikuti alur. Klik untuk menempatkannya juga pada ukuran layar ini",
+      "placeAnywhere": "Tempatkan di mana saja dalam bagiannya pada ukuran layar ini",
+      "drag": "Seret {name}",
+      "classic": "Klasik",
+      "sectionNeeded": "Halaman memerlukan bagian ini"
+    },
+    "actions": {
+      "duplicate": "Duplikat",
+      "duplicateHint": "Duplikat (⌘D)",
+      "copy": "Salin",
+      "copyHint": "Salin (⌘C)",
+      "cut": "Potong",
+      "cutHint": "Potong (⌘X)",
+      "paste": "Tempel",
+      "pasteHint": "Tempel (⌘V)",
+      "group": "Kelompok",
+      "groupHint": "Kelompokkan (⌘G)",
+      "ungroup": "Pisahkan grup",
+      "ungroupHint": "Pisahkan grup (⇧⌘G)"
+    },
+    "inspector": {
+      "gone": "Elemen tersebut sudah tidak ada. Pilih elemen lain di kanvas.",
+      "whereItSits": "Posisinya",
+      "forEachItem": "Ditampilkan untuk setiap item dari data toko Anda: perubahan di sini berlaku untuk semua item.",
+      "lockedPart": "Halaman memerlukan bagian ini agar berfungsi, jadi bagian ini dapat dipindahkan tetapi tidak dapat dihapus.",
+      "styleFromData": "Gayanya ditentukan dari data, jadi ubahlah dengan AI atau melalui kode.",
+      "text": "Teks",
+      "typeInPlace": "Atau klik dua kali teks di kanvas untuk mengetik langsung.",
+      "working": "Sedang memproses",
+      "rewrite": "Tulis ulang",
+      "shorten": "Persingkat",
+      "translateInto": "Terjemahkan ke",
+      "translate": "Terjemahkan…",
+      "languages": {
+        "english": "Inggris",
+        "hindi": "Hindi",
+        "tamil": "Tamil",
+        "telugu": "Telugu",
+        "kannada": "Kannada",
+        "malayalam": "Malayalam",
+        "marathi": "Marathi",
+        "bengali": "Bengali",
+        "gujarati": "Gujarati",
+        "punjabi": "Punjabi"
+      },
+      "picture": "Gambar",
+      "storePicture": "Gambar ini berasal dari data toko Anda.",
+      "pictureAddress": "Alamat gambar",
+      "findPicture": "Cari gambar untuk tempat ini",
+      "description": "Deskripsi (dibacakan)",
+      "link": "Tautan",
+      "goesTo": "Menuju ke",
+      "element": "Elemen",
+      "onceOnly": "Bagian ini hanya ada satu kali di setiap halaman",
+      "needsPart": "Halaman memerlukan bagian ini",
+      "addInside": "Tambahkan di dalam:",
+      "addAfter": "Tambahkan setelah:",
+      "newKinds": {
+        "heading": "Judul",
+        "paragraph": "Paragraf",
+        "button": "Tombol",
+        "picture": "Gambar",
+        "box": "Kotak",
+        "divider": "Pemisah"
+      }
+    },
+    "breakpoints": {
+      "base": "Telepon",
+      "sm": "Ponsel besar",
+      "md": "Tablet",
+      "lg": "Desktop",
+      "xl": "Lebar",
+      "2xl": "Terlebar"
+    },
+    "style": {
+      "from": "dari {screen}",
+      "clearValue": "Hapus nilai {screen}",
+      "default": "bawaan",
+      "stylingBase": "Mengatur gaya <b>{screen}</b>: layar yang lebih lebar tetap memakai tampilannya sendiri.",
+      "stylingLg": "Mengatur gaya <b>{screen}</b>: ponsel dan tablet tetap memakai tampilannya sendiri.",
+      "stylingOther": "Mengatur gaya <b>{screen}</b>: ponsel tetap memakai tampilannya sendiri.",
+      "text": "Teks",
+      "fill": "Isian",
+      "spacing": "Jarak",
+      "size": "Ukuran",
+      "corners": "Sudut",
+      "font": "Font",
+      "headingFont": "Font judul",
+      "bodyFont": "Font isi",
+      "fontHeadings": "{font} (judul)",
+      "fontText": "{font} (teks)",
+      "weight": "Berat",
+      "align": "Perataan",
+      "alignLeft": "Rata kiri",
+      "alignCenter": "Rata tengah",
+      "alignRight": "Rata kanan",
+      "textColour": "Warna teks",
+      "background": "Latar belakang",
+      "paddingSides": "Padding, samping",
+      "paddingTopBottom": "Padding, atas dan bawah",
+      "spaceAbove": "Jarak atas",
+      "spaceBelow": "Jarak bawah",
+      "gap": "Jarak antarelemen",
+      "width": "Lebar",
+      "maxWidth": "Lebar maksimum",
+      "minHeight": "Tinggi minimum",
+      "rounding": "Pembulatan",
+      "hexLabel": "{name}, hex",
+      "options": {
+        "auto": "otomatis",
+        "full": "penuh",
+        "fit": "pas",
+        "none": "tidak ada",
+        "screen": "layar",
+        "light": "tipis",
+        "normal": "normal",
+        "medium": "sedang",
+        "semibold": "semitebal",
+        "bold": "tebal",
+        "extrabold": "ekstra tebal",
+        "black": "hitam"
+      },
+      "swatches": {
+        "page": "Halaman",
+        "pageTinted": "Halaman, berwarna",
+        "text": "Teks",
+        "textSofter": "Teks, lebih lembut",
+        "textMuted": "Teks, redup",
+        "white": "Putih",
+        "black": "Hitam",
+        "none": "Tidak ada"
+      },
+      "scales": {
+        "primary": "primer {shade}",
+        "accent": "aksen {shade}",
+        "secondary": "sekunder {shade}"
+      }
+    },
+    "align": {
+      "left": "Rata kiri",
+      "center": "Rata tengah",
+      "right": "Rata kanan",
+      "top": "Rata atas",
+      "middle": "Rata tengah vertikal",
+      "bottom": "Rata bawah"
+    },
+    "free": {
+      "inherited": "Ditempatkan di {from}; mengubahnya di sini juga akan menempatkannya di {screen}.",
+      "placed": "Ditempatkan di {screen}.",
+      "help": "Seret elemen atau pegangannya di kanvas; tombol panah menggesernya sedikit. Layar yang lebih sempit menampilkannya dalam alur kecuali juga ditempatkan di sana.",
+      "fields": {
+        "left": "Kiri",
+        "top": "Atas",
+        "width": "Lebar",
+        "height": "Tinggi"
+      },
+      "auto": "otomatis",
+      "rotate": "Putar",
+      "rotation": "Rotasi (derajat)",
+      "resetRotation": "Atur ulang rotasi",
+      "reset": "Atur ulang",
+      "alignFrame": "Ratakan terhadap bingkai",
+      "toFrame": "{align} (terhadap bingkai)",
+      "bringFront": "Bawa ke paling depan",
+      "front": "Depan",
+      "forward": "Bawa ke depan",
+      "backward": "Kirim ke belakang",
+      "sendBack": "Kirim ke paling belakang",
+      "back": "Kembali",
+      "toFlow": "Kembali ke alur"
+    },
+    "multi": {
+      "selected": "{count, plural, other {{count} elemen dipilih}}",
+      "help": "Shift-klik untuk menambah atau menghapus satu elemen; Escape untuk mengosongkan pilihan. Tombol panah memindahkan lapisan bebas, Alt + panah mengubah ukurannya.",
+      "align": "Perataan",
+      "alignSelection": "Ratakan terhadap pilihan",
+      "toSelection": "{align} (terhadap pilihan)",
+      "distribute": "Distribusikan",
+      "across": "Distribusikan mendatar",
+      "down": "Distribusikan menurun"
+    },
+    "slide": {
+      "title": "Slide",
+      "intro": "Slide mempertahankan satu bentuk mulai dari Tablet ke atas, seperti poster: setiap elemen menjadi lapisan yang dapat Anda tempatkan di mana saja, dan teksnya menyesuaikan skala slide. Di ponsel, lapisan disusun bertumpuk sesuai urutan baca.",
+      "make": "Jadikan slide",
+      "layerCount": "{count, plural, other {{count} lapisan.}}",
+      "phoneStacked": "Di ponsel, lapisan ditampilkan bertumpuk sesuai urutan baca, tanpa bentuk slide.",
+      "keepsShape": "{screen} mempertahankan bentuk slide di lebar berapa pun.",
+      "drag": "Seret lapisan di kanvas; teksnya menyesuaikan skala slide.",
+      "shape": "Bentuk slide",
+      "phones": "Di ponsel tidak ada bentuk tetap: setiap lapisan disusun bertumpuk dalam alur halaman, sesuai urutan daftar Lapisan, dengan ukuran teks ponsel biasa.",
+      "back": "Kembali ke bagian biasa",
+      "aspects": {
+        "wide": "Lebar 16:9",
+        "classic": "Klasik 4:3",
+        "banner": "Banner 21:9",
+        "square": "Persegi 1:1",
+        "tall": "Tinggi 3:4"
+      }
+    },
+    "ai": {
+      "title": "Ubah dengan AI",
+      "what": "Apa yang ingin diubah pada {target}",
+      "example": "misalnya Buat {target} lebih singkat dan tegas",
+      "changing": "Mengubah…",
+      "change": "Ubah",
+      "thisSection": "bagian ini"
+    },
+    "critique": {
+      "clean": "Tidak ada yang perlu diperbaiki: kontras, panjang teks, deskripsi gambar, judul, dan lapisan bebas sudah sesuai.",
+      "whatToFix": "Yang perlu diperbaiki",
+      "show": "Tampilkan",
+      "shortenAi": "Persingkat dengan AI",
+      "fix": "Perbaiki",
+      "screenSizes": "Ukuran layar",
+      "checking": "Memeriksa…",
+      "checkScreens": "Periksa ukuran layar",
+      "intro": "Memuat halaman yang disimpan di Ponsel (390px), Tablet (768px), dan Desktop (1280px), lalu menampilkan elemen yang melewati batas layar.",
+      "notLoaded": "Halaman tidak selesai dimuat tepat waktu; silakan periksa lagi.",
+      "nothingPast": "Tidak ada elemen yang melewati batas layar di {screens}.",
+      "pastList": "Melewati batas layar",
+      "past": "{what} melewati batas layar di {screen}, sehingga terpotong atau halaman dapat digeser ke samping di sana.",
+      "missed": "{screens} tidak selesai dimuat tepat waktu.",
+      "stale": "Diperiksa sebelum perubahan terakhir Anda."
+    },
+    "errors": {
+      "couldNotSave": "Tidak dapat menyimpan",
+      "selectToCopy": "Pilih elemen untuk disalin",
+      "partOnce": "Bagian ini hanya dapat muncul sekali di halaman",
+      "nothingCopied": "Belum ada yang disalin",
+      "selectWhere": "Pilih tempat untuk menempel",
+      "selectBesideIt": "Pilih elemen di samping tempat yang dituju",
+      "dataFromElsewhere": "Bagian ini menampilkan data toko dari tempat asalnya disalin: tempelkan di dalam daftar yang sama",
+      "groupTwo": "Pilih dua elemen atau lebih untuk dikelompokkan",
+      "groupSamePlace": "Kelompokkan elemen yang berada di area halaman yang sama",
+      "groupAdjacent": "Kelompokkan elemen yang bersebelahan di panel lapisan",
+      "showLayersCanvas": "Tampilkan lapisan tersebut di kanvas terlebih dahulu",
+      "cantUngroup": "Elemen itu tidak dapat dipisahkan dari grup",
+      "resetRotation": "Atur ulang rotasi grup sebelum memisahkannya",
+      "showGroup": "Tampilkan grup tersebut di kanvas terlebih dahulu",
+      "noTree": "Bagian itu tidak memiliki struktur yang dapat diedit",
+      "selectBeside": "Pilih elemen di samping tempat elemen baru akan ditambahkan",
+      "nothingToChange": "Tidak ada yang perlu diubah",
+      "onlyOnce": "Bagian ini berisi komponen yang hanya boleh ada satu kali di halaman",
+      "needsSection": "Halaman memerlukan bagian ini agar dapat berfungsi",
+      "keepOne": "Halaman harus memiliki setidaknya satu bagian",
+      "couldNotConvert": "Tidak dapat mengonversi bagian ini",
+      "showElementFirst": "Tampilkan elemen tersebut di kanvas terlebih dahulu (mungkin tersembunyi pada ukuran layar ini)",
+      "showLayersFirst": "Tampilkan lapisan tersebut di kanvas terlebih dahulu (mungkin tersembunyi pada ukuran layar ini)",
+      "differentFrames": "Lapisan tersebut berada di bingkai yang berbeda",
+      "alignFreeOnly": "Perataan dan distribusi hanya berlaku untuk lapisan bebas yang ditempatkan pada ukuran layar ini",
+      "selectGroup": "Pilih grup untuk memisahkannya",
+      "selectSectionToPaste": "Pilih bagian untuk tempat menempel"
+    },
+    "announce": {
+      "selected": "{count, plural, other {{count} elemen dipilih}}",
+      "rotated": "Diputar {degrees} derajat",
+      "rotationReset": "Rotasi diatur ulang",
+      "inPlace": "Sudah di posisinya",
+      "distributed": "{count, plural, other {{count} lapisan didistribusikan}}",
+      "aligned": "{count, plural, other {{count} lapisan diratakan}}",
+      "grouped": "{count, plural, other {{count} elemen dikelompokkan}}",
+      "ungrouped": "Grup dipisahkan",
+      "copied": "Disalin",
+      "copiedMany": "{count, plural, other {{count} elemen disalin}}",
+      "cut": "Potong",
+      "pasted": "Ditempel",
+      "pastedMany": "{count, plural, other {{count} elemen ditempel}}",
+      "duplicated": "{count, plural, other {{count} elemen diduplikasi}}",
+      "deleted": "{count, plural, other {{count} elemen dihapus}}",
+      "resized": "Ukuran diubah",
+      "moved": "Dipindahkan"
+    },
+    "loadFailed": "Halaman ini tidak dapat dibuka di editor visual.",
+    "opening": "Membuka editor visual…",
+    "blockFallback": "Blok",
+    "status": {
+      "unsaved": "Perubahan belum disimpan…",
+      "saving": "Menyimpan…",
+      "saved": "Disimpan ke draf"
+    },
+    "toolbar": {
+      "betaBadge": "Editor visual · beta",
+      "undo": "Urungkan",
+      "undoHint": "Urungkan (⌘Z)",
+      "redo": "Ulangi",
+      "redoHint": "Ulangi (⇧⌘Z)",
+      "screenSize": "Ukuran layar",
+      "screenSizeHint": "{screen} ({width}px): gaya yang Anda atur berlaku mulai dari ukuran ini ke atas",
+      "checkPage": "Periksa halaman",
+      "savingLast": "Menyimpan perubahan terakhir Anda…",
+      "publish": "Terbitkan"
+    },
+    "canvas": {
+      "title": "Kanvas halaman",
+      "loading": "Memuat kanvas…",
+      "checkTitle": "Pemeriksaan {screen}"
+    },
+    "sizes": {
+      "nodeInSection": "{node} di \"{section}\""
+    },
+    "section": {
+      "heading": "Bagian · {name}",
+      "addAfter": "Tambahkan bagian setelahnya",
+      "addSlideAfter": "Tambahkan slide setelah bagian ini",
+      "addSlide": "Tambahkan slide…",
+      "duplicate": "Duplikat bagian",
+      "delete": "Hapus bagian",
+      "converting": "Mengonversi…",
+      "convert": "Konversi menjadi bagian yang dapat diedit",
+      "add": "Tambahkan bagian"
+    },
+    "slideTemplates": {
+      "poster": {
+        "label": "Hero poster",
+        "description": "Judul besar, satu baris teks, tombol, dan gambar."
+      },
+      "split": {
+        "label": "Gambar dan teks",
+        "description": "Gambar di satu sisi, judul dan teks di sisi lainnya."
+      },
+      "quote": {
+        "label": "Kutipan",
+        "description": "Satu kutipan pelanggan berukuran besar, beserta namanya."
+      },
+      "stats": {
+        "label": "Angka",
+        "description": "Tiga angka yang menunjukkan alasan berbelanja di sini."
+      },
+      "product": {
+        "label": "Sorotan produk",
+        "description": "Satu produk aktif di samping judul dan tombol."
+      }
+    },
+    "panel": {
+      "classic": "Blok klasik: dipindahkan dan dihapus sebagai satu kesatuan.",
+      "classicWithFields": "Blok klasik: dipindahkan dan dihapus sebagai satu kesatuan, dan kolomnya ada di bawah.",
+      "convertHint": "Konversikan untuk mengeditnya langsung di halaman.",
+      "redesignHint": "Mendesain ulang halaman dengan AI membuatnya dapat diedit langsung di halaman.",
+      "selectElement": "Pilih elemen bagian ini di kanvas atau di lapisan.",
+      "clickAnything": "Klik apa saja di kanvas untuk memilihnya. Klik dua kali pada teks untuk mengetik langsung di tempat."
+    }
+  },
+  "warnings": {
+    "flammable": "MUDAH TERBAKAR",
+    "hazardous": "BERBAHAYA",
+    "fragile": "MUDAH PECAH"
+  },
+  "quantity": {
+    "canAddMore": "Anda dapat menambahkan hingga {left} lagi — {inCart} sudah ada di keranjang Anda (maks. {max})",
+    "maxInCartWithMax": "Jumlah maksimum sudah ada di keranjang (maks. {max})",
+    "maxInCart": "Jumlah maksimum sudah ada di keranjang",
+    "inCart": "{qty} sudah ada di keranjang",
+    "min": "Min: {value}",
+    "max": "Maks: {value}",
+    "step": "Kelipatan: {value}",
+    "decrease": "Kurangi jumlah",
+    "increase": "Tambah jumlah",
+    "rulerMax": "<unit></unit> maks",
+    "swipeHint": "Geser pita atau tahan ‹ › untuk menyesuaikan",
+    "width": "Lebar",
+    "widthUnit": "Lebar ({unit})",
+    "height": "Tinggi",
+    "heightUnit": "Tinggi ({unit})",
+    "area": "Luas:"
+  },
+  "address": {
+    "typeOption": {
+      "shipping": "Pengiriman",
+      "billing": "Penagihan",
+      "both": "Keduanya"
+    },
+    "phoneInvalid": "Masukkan nomor ponsel 10 digit yang valid",
+    "form": {
+      "editTitle": "Ubah Alamat",
+      "addTitle": "Tambah Alamat Baru",
+      "type": "Jenis Alamat",
+      "fullName": "Nama Lengkap *",
+      "phone": "Nomor Telepon *",
+      "line1": "Alamat Baris 1 *",
+      "line1Placeholder": "No. Rumah/Unit, Jalan, Area",
+      "pin": "Kode PIN *",
+      "pinPlaceholder": "Kode PIN 6 digit",
+      "pinNotFound": "Kode PIN tidak ditemukan. Silakan periksa dan coba lagi.",
+      "city": "Kota / Kabupaten *",
+      "autoFilled": "Terisi otomatis dari kode PIN",
+      "state": "Provinsi *",
+      "locality": "Kelurahan / Desa",
+      "selectLocality": "Pilih kelurahan",
+      "localityPlaceholder": "Area, Kompleks, Desa",
+      "landmark": "Patokan (Opsional)",
+      "landmarkPlaceholder": "Patokan terdekat",
+      "setDefault": "Jadikan alamat utama",
+      "update": "Perbarui Alamat",
+      "save": "Simpan Alamat"
+    },
+    "addNewButton": "+ Tambah Alamat Baru",
+    "defaultTag": "Utama",
+    "typeTag": {
+      "shipping": "pengiriman",
+      "billing": "penagihan",
+      "both": "keduanya"
+    },
+    "nearLine": "Dekat: {landmark}",
+    "landmarkLine": "Patokan: {landmark}",
+    "phoneLine": "Telepon: {phone}",
+    "list": {
+      "all": "Semua",
+      "saveFailed": "Gagal menyimpan alamat",
+      "deleteTitle": "Hapus Alamat",
+      "deleteMessage": "Apakah Anda yakin ingin menghapus alamat ini? Tindakan ini tidak dapat dibatalkan.",
+      "deleted": "Alamat berhasil dihapus",
+      "deleteFailed": "Gagal menghapus alamat",
+      "empty": "Belum ada alamat tersimpan",
+      "emptyHint": "Tambahkan alamat agar checkout lebih cepat."
+    }
+  },
+  "orderAddress": {
+    "loadFailed": "Tidak dapat memuat alamat tersimpan Anda",
+    "submitFailed": "Tidak dapat mengirim permintaan Anda",
+    "withdrawFailed": "Tidak dapat menarik permintaan Anda",
+    "requested": "Perubahan alamat diajukan",
+    "waiting": "Menunggu persetujuan toko. Pesanan Anda baru dikirim ke alamat baru setelah disetujui.",
+    "withdrawing": "Menarik...",
+    "withdraw": "Tarik permintaan",
+    "declinedWithNotes": "Permintaan perubahan alamat Anda ditolak: {notes}",
+    "declined": "Permintaan perubahan alamat Anda ditolak.",
+    "change": "Ubah alamat pengantaran",
+    "title": "Ubah Alamat Pengantaran",
+    "intro": "Pilih salah satu alamat tersimpan Anda. Toko akan meninjau permintaan ini, dan alamat baru berubah setelah disetujui.",
+    "none": "Tidak ada alamat tersimpan.",
+    "current": "Alamat pengantaran saat ini",
+    "addNew": "+ Tambah alamat baru",
+    "submitting": "Mengirim...",
+    "request": "Ajukan Perubahan"
+  },
+  "transactions": {
+    "status": {
+      "completed": "Selesai",
+      "pending": "Menunggu",
+      "failed": "Gagal",
+      "refunded": "Dana dikembalikan"
+    },
+    "method": {
+      "cod": "Bayar di Tempat",
+      "bankTransfer": "Transfer Bank",
+      "unknown": "T/A",
+      "card": "Kartu",
+      "netbanking": "Net banking",
+      "wallet": "Dompet digital",
+      "emi": "Cicilan"
+    },
+    "loadFailed": "Tidak dapat memuat transaksi",
+    "all": "Semua",
+    "allMethods": "Semua Metode",
+    "empty": "Belum ada transaksi",
+    "emptyHint": "Transaksi pembayaran Anda akan muncul di sini setelah Anda membuat pesanan.",
+    "browse": "Jelajahi Produk",
+    "orderLink": "Pesanan #{number}",
+    "reference": "TXN: {id}",
+    "noun": "transaksi"
+  },
+  "productCard": {
+    "shareText": "Lihat {name}",
+    "linkCopied": "Tautan disalin ke papan klip!",
+    "digital": "Digital",
+    "businessOffer": "Penawaran bisnis",
+    "percentOff": "Diskon {percent}%",
+    "share": "Bagikan produk",
+    "brand": "Merek: {name}",
+    "category": "Kategori: {name}",
+    "fromPrice": "Mulai {price}",
+    "yourPrice": "Harga bisnis Anda",
+    "inclusiveTaxes": "Sudah termasuk semua pajak",
+    "instantAccess": "Akses instan",
+    "inStock": "Tersedia",
+    "outOfStock": "Stok Habis",
+    "viewDetails": "Lihat Detail",
+    "deliverBy": "Diantar paling lambat <b>{date}</b>",
+    "inclTaxes": "Termasuk semua pajak",
+    "taxFree": "Bebas pajak",
+    "viewFull": "Lihat Detail Lengkap"
+  },
+  "accountNav": {
+    "profile": "Profil",
+    "myOrders": "Pesanan Saya",
+    "myQuotes": "Penawaran Harga Saya",
+    "transactions": "Transaksi",
+    "myAddresses": "Alamat Saya",
+    "subscriptions": "Langganan",
+    "myAccount": "Akun Saya"
+  },
+  "checkoutReview": {
+    "paymentConfirmed": "Pembayaran dikonfirmasi!",
+    "paymentSuccessful": "Pembayaran berhasil!",
+    "paymentCancelled": "Pembayaran dibatalkan — keranjang Anda masih tersimpan.",
+    "previousCancelled": "Pesanan sebelumnya dibatalkan. Sekarang Anda dapat membuat pesanan baru.",
+    "selectDeliveryAddress": "Silakan pilih alamat pengantaran",
+    "minOrderToast": "Nilai pesanan minimum adalah ₹{min}. Tambahkan ₹{more} lagi untuk melanjutkan.",
+    "notServiceable": "Pengantaran tidak tersedia untuk kode pos ini. Silakan gunakan alamat pengantaran lain.",
+    "noPaymentMethod": "Tidak ada metode pembayaran yang tersedia untuk pesanan ini.",
+    "errors": {
+      "confirmUnknown": "Pembayaran tidak dapat dikonfirmasi. Periksa Pesanan Saya atau hubungi layanan pelanggan.",
+      "invalidCoupon": "Kupon tidak valid",
+      "couponFailed": "Gagal menerapkan kupon",
+      "gatewayLoad": "Gagal memuat gerbang pembayaran. Silakan coba lagi atau hubungi layanan pelanggan.",
+      "verificationFailed": "Verifikasi pembayaran gagal",
+      "receivedNotConfirmed": "Pembayaran diterima, tetapi konfirmasi gagal. Periksa Pesanan Saya. Jika tidak ada pesanan yang muncul dalam 2 menit, hubungi layanan pelanggan dengan ID pembayaran: {id}",
+      "verificationFailedContact": "Verifikasi pembayaran gagal. Silakan hubungi layanan pelanggan.",
+      "paymentFailed": "Pembayaran gagal. Silakan coba lagi.",
+      "initiateFailed": "Gagal memulai pembayaran",
+      "startFailed": "Gagal memulai pembayaran",
+      "cancelFailed": "Gagal membatalkan pesanan",
+      "sessionExpired": "Sesi checkout telah berakhir. Silakan kembali dan coba lagi.",
+      "createFailed": "Gagal membuat pesanan"
+    },
+    "confirmingTitle": "Mengonfirmasi pembayaran Anda…",
+    "confirmingBody": "Pembayaran Anda telah diterima. Kami sedang mengonfirmasi pesanan Anda — mohon jangan tutup halaman ini.",
+    "title": "Tinjauan Pesanan",
+    "subtitle": "Periksa detail pesanan Anda sebelum membuat pesanan",
+    "deliveryAddress": "Alamat Pengantaran",
+    "noAddresses": "Tidak ada alamat tersimpan",
+    "addDeliveryAddress": "Tambah Alamat Pengantaran",
+    "item": "Barang",
+    "orderItems": "Barang Pesanan ({count, plural, other {{count} barang}})",
+    "percentOff": "Diskon {percent}%",
+    "inclGst": "termasuk GST ₹{amount} sebesar {rate}%",
+    "modifyCart": "Ubah Keranjang",
+    "delivery": "Pengantaran",
+    "deliveredToVault": "Terkirim ke vault Anda",
+    "availableAfterPayment": "Dapat dibuka segera setelah pembayaran selesai",
+    "selectAddressForDate": "Pilih alamat pengantaran untuk melihat perkiraan tanggal pengantaran",
+    "expectedDelivery": "Perkiraan Pengantaran",
+    "dateUnavailable": "Tanggal pengantaran tidak tersedia untuk kode pos ini",
+    "promise": {
+      "title": "Janji Pengantaran Kami",
+      "sameDay": "Pesanan yang dibuat sebelum pukul 5 PM dikirim pada hari yang sama",
+      "tracked": {
+        "whatsappSms": "Pengiriman terlacak dengan pembaruan melalui WhatsApp, SMS, & email",
+        "whatsapp": "Pengiriman terlacak dengan pembaruan melalui WhatsApp & email",
+        "sms": "Pengiriman terlacak dengan pembaruan melalui SMS & email",
+        "email": "Pengiriman terlacak dengan pembaruan melalui email"
+      },
+      "packaging": "Kemasan aman untuk memastikan pengantaran yang aman"
+    },
+    "summary": "Ringkasan Pesanan",
+    "subtotal": "Subtotal",
+    "subtotalCount": "Subtotal ({count, plural, other {{count} barang}})",
+    "inclGstLabel": "Termasuk GST",
+    "couponLine": "Kupon ({code})",
+    "businessDiscount": "Diskon Bisnis",
+    "deliveryCharges": "Biaya Pengantaran",
+    "calculating": "Menghitung...",
+    "unavailable": "Tidak tersedia",
+    "free": "Gratis",
+    "selectAddress": "Pilih alamat",
+    "freeAbove": "Gratis pengantaran untuk pesanan di atas ₹{amount}",
+    "freeAlways": "Gratis pengantaran untuk setiap pesanan",
+    "total": "Total",
+    "inclusiveTaxes": "Harga sudah termasuk semua pajak",
+    "haveCoupon": "Punya kupon?",
+    "enterCode": "Masukkan kode",
+    "apply": "Terapkan",
+    "minOrderNote": "Pesanan minimum ₹{min}. Tambahkan ₹{more} lagi untuk melanjutkan.",
+    "notesLabel": "Catatan Pesanan (Opsional)",
+    "notesPlaceholder": "Instruksi khusus...",
+    "paymentMethod": "Metode Pembayaran",
+    "manualNotice": "Pesanan Anda akan dibuat sebagai belum dibayar. Tim kami akan menghubungi Anda untuk mengonfirmasi pengaturan pembayaran sebelum pengiriman.",
+    "goToOrder": "Buka Pesanan #{number}",
+    "cancelling": "Membatalkan...",
+    "cancelPrevious": "Batalkan Pesanan Sebelumnya",
+    "unableToAccept": "Kami tidak dapat menerima pesanan saat ini karena kendala teknis. Silakan coba lagi nanti atau hubungi layanan pelanggan.",
+    "processing": "Memproses...",
+    "placingOrder": "Membuat Pesanan...",
+    "calculatingDelivery": "Menghitung pengantaran…",
+    "pay": "Bayar ₹{amount}",
+    "placeCod": "Buat Pesanan — Bayar di Tempat",
+    "placeManual": "Buat Pesanan: Hubungi untuk Pembayaran",
+    "placeOrder": "Buat Pesanan",
+    "goBack": "Kembali",
+    "backToCart": "Kembali ke Keranjang",
+    "secureCheckout": "Checkout Aman",
+    "abroad": {
+      "dateUnavailable": "Tanggal pengantaran tidak tersedia untuk alamat ini"
+    }
+  },
+  "showcaseParts": {
+    "photos": "Foto:",
+    "photosOn": "<names></names> di <source></source>",
+    "countdown": {
+      "days": "Hari",
+      "hours": "Jam",
+      "mins": "Menit",
+      "secs": "Detik",
+      "daysShort": "{days} h"
+    },
+    "tab": "Tab {number}",
+    "ourWork": "Karya kami",
+    "ratingOutOf": "{rating} dari 5",
+    "services": "Layanan",
+    "testimonials": "Testimoni",
+    "numbers": "Angka",
+    "leadForm": {
+      "name": "Nama Anda",
+      "phone": "Telepon",
+      "email": "Email",
+      "message": "Pesan",
+      "nameRequired": "Silakan masukkan nama Anda.",
+      "checkPhone": "Silakan periksa nomor telepon Anda.",
+      "checkEmail": "Silakan periksa alamat email Anda.",
+      "needPhone": "Silakan cantumkan nomor telepon agar kami dapat menghubungi Anda.",
+      "needEmail": "Silakan cantumkan alamat email agar kami dapat menghubungi Anda.",
+      "notLive": "Formulir ini akan berfungsi setelah situs Anda aktif.",
+      "sendFailed": "Pesan Anda tidak dapat dikirim. Silakan coba lagi.",
+      "sendFailedConnection": "Pesan Anda tidak dapat dikirim. Periksa koneksi Anda dan coba lagi.",
+      "messagePlaceholder": "Ada yang bisa kami bantu?",
+      "send": "Kirim",
+      "thanks": "Terima kasih. Kami akan segera menghubungi Anda."
+    },
+    "slides": {
+      "carousel": "carousel",
+      "slide": "slide",
+      "position": "{number} dari {total}",
+      "previous": "{kind, select, offer {Penawaran sebelumnya} image {Gambar sebelumnya} other {Slide sebelumnya}}",
+      "next": "{kind, select, offer {Penawaran berikutnya} image {Gambar berikutnya} other {Slide berikutnya}}",
+      "goTo": "{kind, select, offer {Buka penawaran {number}} image {Buka gambar {number}} other {Buka slide {number}}}",
+      "scrollLeft": "Gulir {label} ke kiri",
+      "scrollRight": "Gulir {label} ke kanan"
+    }
+  },
+  "sharedKit": {
+    "dialog": {
+      "areYouSure": "Apakah Anda yakin?",
+      "ok": "OK"
+    },
+    "infinite": {
+      "retry": "Coba lagi",
+      "loadingMore": "Memuat lainnya...",
+      "loadMore": "Muat lainnya",
+      "rows": "baris",
+      "showing": "Menampilkan <n>{shown}</n> {noun}",
+      "showingOf": "Menampilkan <n>{shown}</n> dari <n>{total}</n> {noun}",
+      "failed": "Gagal memuat"
+    },
+    "nav": {
+      "unread": "{count} belum dibaca",
+      "notInPlan": "{label} (tidak termasuk dalam paket Anda)"
+    },
+    "select": {
+      "placeholder": "Pilih..."
+    },
+    "states": {
+      "loading": "Memuat",
+      "loadingNamed": "Memuat {title}"
+    }
+  },
+  "units": {
+    "pc": "pcs",
+    "box": "kotak",
+    "pack": "pak",
+    "set": "set",
+    "pair": "pasang",
+    "roll": "gulung",
+    "dozen": "lusin"
+  },
+  "languagePicker": {
+    "search": "Cari bahasa",
+    "noMatch": "Tidak ada bahasa yang cocok"
+  }
+}

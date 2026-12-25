@@ -1,0 +1,899 @@
+{
+  "datePicker": {
+    "selectDate": "Selecionar data",
+    "chooseDate": "Escolha uma data",
+    "previousMonth": "Mês anterior",
+    "nextMonth": "Próximo mês",
+    "previousYear": "Ano anterior",
+    "nextYear": "Próximo ano",
+    "earlierYears": "Anos anteriores",
+    "laterYears": "Anos seguintes",
+    "today": "Hoje",
+    "selectDateTime": "Selecionar data e hora",
+    "hour": "Hora",
+    "minute": "Minuto"
+  },
+  "select": {
+    "placeholder": "Selecione...",
+    "removeOption": "Remover {label}"
+  },
+  "controls": {
+    "previousPage": "Anterior",
+    "previewFailed": "Não foi possível carregar a pré-visualização.",
+    "copied": "Copiado!",
+    "copySku": "Copiar SKU {sku}"
+  },
+  "media": {
+    "kind": {
+      "image": "Imagem",
+      "video": "Vídeo",
+      "external_video": "Link de vídeo",
+      "document": "Documento",
+      "model_3d": "Modelo 3D",
+      "spin_360": "Visualização 360°",
+      "audio": "Áudio"
+    },
+    "itemLabel": "{kind} {number}",
+    "documents": "Documentos",
+    "viewInYourSpace": "Ver no seu espaço",
+    "spinLabel": "{name}: visualização 360°, arraste para girar",
+    "product": "Produto",
+    "dragToRotate": "Arraste para girar"
+  },
+  "chat": {
+    "languagePicker": {
+      "title": "Idioma do chat"
+    },
+    "ticks": {
+      "sending": "Enviando",
+      "sent": "Enviada",
+      "delivered": "Entregue",
+      "read": "Vista",
+      "failed": "Não enviada"
+    },
+    "presence": {
+      "online": "On-line",
+      "notSeen": "Ainda não vista",
+      "justNow": "Visto agora mesmo",
+      "seen": {
+        "m": "Visto há {count} min",
+        "h": "Visto há {count} h",
+        "d": "Visto há {count} d"
+      }
+    },
+    "confirm": {
+      "status": {
+        "done": "Concluído",
+        "confirmed": "Confirmado, estamos cuidando disso…",
+        "declined": "Recusado",
+        "failed": "Não foi possível concluir",
+        "expired": "Expirado"
+      },
+      "working": "Processando…",
+      "decline": "Não, manter",
+      "waiting": "Aguardando a confirmação do cliente"
+    },
+    "orderStatus": {
+      "pending": "pendente",
+      "confirmed": "confirmado",
+      "processing": "em processamento",
+      "shipped": "enviado",
+      "out_for_delivery": "saiu para entrega",
+      "delivered": "entregue",
+      "granted": "concedido",
+      "cancel_requested": "cancelamento solicitado",
+      "cancel_rejected": "cancelamento recusado",
+      "cancelled": "cancelado",
+      "return_requested": "devolução solicitada",
+      "return_approved": "devolução aprovada",
+      "return_received": "devolução recebida",
+      "return_rejected": "devolução recusada",
+      "returned": "returned"
+    },
+    "attachment": {
+      "download": "Baixar",
+      "file": "Arquivo",
+      "sticker": "Figurinha",
+      "transcript": "Transcrição"
+    },
+    "list": {
+      "today": "Hoje",
+      "yesterday": "Ontem",
+      "newMessages": "{count, plural, one {{count} nova mensagem} many {{count} novas mensagens} other {{count} novas mensagens}}"
+    },
+    "history": {
+      "loadEarlier": "Carregar mensagens anteriores",
+      "loading": "Carregando mensagens anteriores…",
+      "failed": "Não foi possível carregar as mensagens anteriores. Tente novamente",
+      "jumpToLatest": "Ir para as mais recentes"
+    },
+    "bubble": {
+      "showTranslation": "Mostrar tradução",
+      "translatedFrom": "Traduzido do {language} · Mostrar original",
+      "notSent": "Não enviada",
+      "retry": "Tentar novamente"
+    },
+    "composer": {
+      "placeholder": "Digite uma mensagem",
+      "removeFile": "Remover {name}",
+      "attachFiles": "Anexar arquivos",
+      "attachFromDrive": "Anexar do Drive",
+      "recordVoice": "Gravar mensagem de voz",
+      "saveNote": "Salvar nota",
+      "send": "Enviar"
+    },
+    "voice": {
+      "unsupported": "Este navegador não é compatível com mensagens de voz",
+      "allowMicrophone": "Permita o acesso ao microfone para gravar uma mensagem de voz",
+      "recordingLabel": "Gravando mensagem de voz",
+      "cancel": "Cancelar gravação",
+      "recording": "Gravando",
+      "stopAndAttach": "Parar e anexar"
+    },
+    "errors": {
+      "unavailable": "Este chat não está mais disponível",
+      "loadFailed": "Não foi possível carregar o chat",
+      "notSent": "Não enviada",
+      "actionFailed": "Não foi possível fazer isso",
+      "fileTooLarge": "Arquivo muito grande",
+      "uploadFailed": "Falha no envio",
+      "startFailed": "Não foi possível iniciar o chat",
+      "onlyClose": "Só é possível encerrar um chat",
+      "closed": "Este chat está encerrado",
+      "attachmentNotFound": "Anexo não encontrado",
+      "fileTooBig": "Os arquivos podem ter até 25 MB",
+      "noFile": "Nenhum arquivo",
+      "unsupportedLanguage": "Idioma não suportado"
+    }
+  },
+  "portal": {
+    "topNav": {
+      "ourStore": "Nossa loja",
+      "shopWithUs": "Compre na nossa loja →"
+    },
+    "signIn": {
+      "googleNotConfigured": "O login com Google não está configurado neste ambiente.",
+      "failed": "Falha no login",
+      "networkError": "Erro de rede",
+      "codeNotSent": "Não foi possível enviar o código",
+      "invalidCode": "Código inválido",
+      "signingIn": "Entrando…",
+      "google": "Continuar com Google",
+      "or": "ou",
+      "sending": "Enviando…",
+      "emailCode": "Enviar um código por e-mail",
+      "codeSent": "Enviamos um código de 6 dígitos para <b>{email}</b>.",
+      "verifying": "Verificando…",
+      "submit": "Entrar",
+      "resendIn": "Reenviar em {seconds}s",
+      "resend": "Reenviar código"
+    },
+    "signOut": {
+      "label": "Sair",
+      "busy": "Saindo…"
+    }
+  },
+  "siteEditor": {
+    "nodes": {
+      "heading1": "Título 1",
+      "heading2": "Título 2",
+      "heading3": "Título 3",
+      "heading4": "Título 4",
+      "heading5": "Título 5",
+      "heading6": "Título 6",
+      "paragraph": "Parágrafo",
+      "link": "Link",
+      "picture": "Imagem",
+      "button": "Botão",
+      "section": "Seção",
+      "header": "Cabeçalho",
+      "footer": "Rodapé",
+      "box": "Caixa",
+      "text": "Texto",
+      "list": "Lista",
+      "listItem": "Item de lista",
+      "bold": "Negrito",
+      "italic": "Itálico",
+      "navigation": "Navegação",
+      "card": "Cartão",
+      "figure": "Figura",
+      "caption": "Legenda",
+      "quote": "Citação",
+      "smallText": "Texto pequeno",
+      "lineBreak": "Quebra de linha",
+      "divider": "Divisor",
+      "label": "Rótulo",
+      "main": "Principal",
+      "aside": "Conteúdo lateral",
+      "video": "Vídeo",
+      "icon": "Ícone",
+      "group": "Agrupar",
+      "storeData": "Dados da loja",
+      "shownWhen": "Exibido quando…",
+      "repeated": "Repetido para cada item"
+    },
+    "freePlacement": {
+      "title": "Posicionamento livre",
+      "placedWider": "Posicionado livremente em {placed}; em {screen}, ele segue o fluxo na sua posição da página.",
+      "buttonTitle": "Posicione em qualquer lugar da seção neste tamanho de tela; telas mais estreitas o mantêm no fluxo",
+      "placeToo": "Posicionar também em {screen}"
+    },
+    "layers": {
+      "title": "Camadas",
+      "collapse": "Recolher",
+      "expand": "Expandir",
+      "freeLayer": "{name}, camada livre",
+      "freeLayerRotated": "{name}, camada livre, girada em {degrees} graus",
+      "needed": "Necessário na página",
+      "fromData": "Obtido dos dados da loja",
+      "placedHere": "Posicionado livremente neste tamanho de tela: clique para devolvê-lo ao fluxo",
+      "placedWider": "Posicionado livremente em uma tela mais larga; aqui ele segue o fluxo. Clique para posicioná-lo também neste tamanho de tela",
+      "placeAnywhere": "Posicione em qualquer lugar da seção neste tamanho de tela",
+      "drag": "Arrastar {name}",
+      "classic": "Clássico",
+      "sectionNeeded": "A página precisa desta seção"
+    },
+    "actions": {
+      "duplicate": "Duplicar",
+      "duplicateHint": "Duplicar (⌘D)",
+      "copy": "Copiar",
+      "copyHint": "Copiar (⌘C)",
+      "cut": "Recortar",
+      "cutHint": "Recortar (⌘X)",
+      "paste": "Colar",
+      "pasteHint": "Colar (⌘V)",
+      "group": "Agrupar",
+      "groupHint": "Agrupar (⌘G)",
+      "ungroup": "Desagrupar",
+      "ungroupHint": "Desagrupar (⇧⌘G)"
+    },
+    "inspector": {
+      "gone": "Esse elemento não existe mais. Escolha outro na tela.",
+      "whereItSits": "Onde fica",
+      "forEachItem": "Exibido para cada item dos dados da sua loja: uma alteração aqui se aplica a todos os itens.",
+      "lockedPart": "A página precisa desta parte para funcionar, então ela pode ser movida, mas não removida.",
+      "styleFromData": "O estilo dela é definido a partir dos dados, então altere-o com IA ou no código.",
+      "text": "Texto",
+      "typeInPlace": "Ou clique duas vezes no texto na tela para editar no próprio lugar.",
+      "working": "Processando",
+      "rewrite": "Reescrever",
+      "shorten": "Encurtar",
+      "translateInto": "Traduzir para",
+      "translate": "Traduzir…",
+      "languages": {
+        "english": "Inglês",
+        "hindi": "Hindi",
+        "tamil": "Tâmil",
+        "telugu": "Télugo",
+        "kannada": "Canarês",
+        "malayalam": "Malaiala",
+        "marathi": "Marati",
+        "bengali": "Bengali",
+        "gujarati": "Guzerate",
+        "punjabi": "Punjabi"
+      },
+      "picture": "Imagem",
+      "storePicture": "Esta imagem vem dos dados da sua loja.",
+      "pictureAddress": "Endereço da imagem",
+      "findPicture": "Encontrar uma imagem para este espaço",
+      "description": "Descrição (lida em voz alta)",
+      "link": "Link",
+      "goesTo": "Leva para",
+      "element": "Elemento",
+      "onceOnly": "Uma página tem esta parte apenas uma vez",
+      "needsPart": "A página precisa desta parte",
+      "addInside": "Adicionar dentro:",
+      "addAfter": "Adicionar depois:",
+      "newKinds": {
+        "heading": "Título",
+        "paragraph": "Parágrafo",
+        "button": "Botão",
+        "picture": "Imagem",
+        "box": "Caixa",
+        "divider": "Divisor"
+      }
+    },
+    "breakpoints": {
+      "base": "Telefone",
+      "sm": "Celular grande",
+      "md": "Tablet",
+      "lg": "Desktop",
+      "xl": "Largo",
+      "2xl": "Mais larga"
+    },
+    "style": {
+      "from": "a partir de {screen}",
+      "clearValue": "Limpar o valor de {screen}",
+      "default": "padrão",
+      "stylingBase": "Estilizando <b>{screen}</b>: telas maiores mantêm a própria aparência.",
+      "stylingLg": "Estilizando <b>{screen}</b>: celulares e tablets mantêm a deles.",
+      "stylingOther": "Estilizando <b>{screen}</b>: celulares mantêm a deles.",
+      "text": "Texto",
+      "fill": "Preenchimento",
+      "spacing": "Espaçamento",
+      "size": "Tamanho",
+      "corners": "Cantos",
+      "font": "Fonte",
+      "headingFont": "Fonte dos títulos",
+      "bodyFont": "Fonte do texto",
+      "fontHeadings": "{font} (títulos)",
+      "fontText": "{font} (texto)",
+      "weight": "Peso",
+      "align": "Alinhar",
+      "alignLeft": "Alinhar à esquerda",
+      "alignCenter": "Centralizar",
+      "alignRight": "Alinhar à direita",
+      "textColour": "Cor do texto",
+      "background": "Fundo",
+      "paddingSides": "Margem interna, laterais",
+      "paddingTopBottom": "Margem interna, superior e inferior",
+      "spaceAbove": "Espaço acima",
+      "spaceBelow": "Espaço abaixo",
+      "gap": "Espaço entre itens",
+      "width": "Largura",
+      "maxWidth": "Largura máxima",
+      "minHeight": "Altura mínima",
+      "rounding": "Arredondamento",
+      "hexLabel": "{name}, hex",
+      "options": {
+        "auto": "automático",
+        "full": "total",
+        "fit": "ajustar",
+        "none": "nenhum",
+        "screen": "tela",
+        "light": "leve",
+        "normal": "normal",
+        "medium": "médio",
+        "semibold": "seminegrito",
+        "bold": "negrito",
+        "extrabold": "extranegrito",
+        "black": "preto"
+      },
+      "swatches": {
+        "page": "Página",
+        "pageTinted": "Página, tingida",
+        "text": "Texto",
+        "textSofter": "Texto, mais suave",
+        "textMuted": "Texto, discreto",
+        "white": "Branco",
+        "black": "Preto",
+        "none": "Nenhum"
+      },
+      "scales": {
+        "primary": "primária {shade}",
+        "accent": "destaque {shade}",
+        "secondary": "secundária {shade}"
+      }
+    },
+    "align": {
+      "left": "Alinhar à esquerda",
+      "center": "Centralizar",
+      "right": "Alinhar à direita",
+      "top": "Alinhar ao topo",
+      "middle": "Alinhar ao meio",
+      "bottom": "Alinhar à base"
+    },
+    "free": {
+      "inherited": "Posicionado em {from}; alterar aqui também o posiciona em {screen}.",
+      "placed": "Posicionado em {screen}.",
+      "help": "Arraste o elemento ou suas alças na tela de edição; as setas do teclado o movem aos poucos. Telas mais estreitas o exibem no fluxo, a menos que ele também seja posicionado nelas.",
+      "fields": {
+        "left": "Esquerda",
+        "top": "Topo",
+        "width": "Largura",
+        "height": "Altura"
+      },
+      "auto": "automático",
+      "rotate": "Girar",
+      "rotation": "Rotação (graus)",
+      "resetRotation": "Redefinir rotação",
+      "reset": "Redefinir",
+      "alignFrame": "Alinhar ao quadro",
+      "toFrame": "{align} (ao quadro)",
+      "bringFront": "Trazer para a frente",
+      "front": "Frente",
+      "forward": "Avançar",
+      "backward": "Recuar",
+      "sendBack": "Enviar para trás",
+      "back": "Voltar",
+      "toFlow": "De volta ao fluxo"
+    },
+    "multi": {
+      "selected": "{count, plural, one {{count} elemento selecionado} many {{count} elementos selecionados} other {{count} elementos selecionados}}",
+      "help": "Shift + clique adiciona ou remove um; Esc limpa a seleção. As setas movem camadas livres e Alt + setas as redimensionam.",
+      "align": "Alinhar",
+      "alignSelection": "Alinhar à seleção",
+      "toSelection": "{align} (à seleção)",
+      "distribute": "Distribuir",
+      "across": "Distribuir na horizontal",
+      "down": "Distribuir na vertical"
+    },
+    "slide": {
+      "title": "Slide",
+      "intro": "Um slide mantém o mesmo formato a partir do Tablet, como um pôster: cada elemento vira uma camada que você posiciona onde quiser, e o texto acompanha a escala do slide. Em celulares, as camadas ficam empilhadas na ordem de leitura.",
+      "make": "Transformar em slide",
+      "layerCount": "{count, plural, one {{count} camada.} many {{count} camadas.} other {{count} camadas.}}",
+      "phoneStacked": "No celular, elas aparecem empilhadas na ordem de leitura, sem o formato.",
+      "keepsShape": "{screen} mantém o formato do slide em qualquer largura.",
+      "drag": "Arraste as camadas na tela de edição; o texto acompanha a escala do slide.",
+      "shape": "Formato do slide",
+      "phones": "Em celulares não há formato fixo: cada camada é empilhada no fluxo da página, na ordem da lista de Camadas, com tamanhos de texto normais para celular.",
+      "back": "Voltar para uma seção normal",
+      "aspects": {
+        "wide": "Largo 16:9",
+        "classic": "Clássico 4:3",
+        "banner": "Banner 21:9",
+        "square": "Quadrado 1:1",
+        "tall": "Vertical 3:4"
+      }
+    },
+    "ai": {
+      "title": "Alterar com IA",
+      "what": "O que alterar em {target}",
+      "example": "Ex.: Deixe {target} mais curto e com mais destaque",
+      "changing": "Alterando…",
+      "change": "Alterar",
+      "thisSection": "esta seção"
+    },
+    "critique": {
+      "clean": "Nada a corrigir: contraste, tamanhos de texto, descrições de imagens, títulos e camadas livres estão corretos.",
+      "whatToFix": "O que corrigir",
+      "show": "Mostrar",
+      "shortenAi": "Encurtar com IA",
+      "fix": "Corrigir",
+      "screenSizes": "Tamanhos de tela",
+      "checking": "Verificando…",
+      "checkScreens": "Verificar tamanhos de tela",
+      "intro": "Carrega a página salva em Celular (390px), Tablet (768px) e Desktop (1280px) e lista o que ultrapassa a tela.",
+      "notLoaded": "A página não carregou a tempo. Verifique novamente.",
+      "nothingPast": "Nada ultrapassa a tela em {screens}.",
+      "pastList": "Ultrapassa a tela",
+      "past": "{what} ultrapassa a tela em {screen}, por isso fica cortado ou a página rola para os lados.",
+      "missed": "{screens} não carregou a tempo.",
+      "stale": "Verificado antes da sua última alteração."
+    },
+    "errors": {
+      "couldNotSave": "Não foi possível salvar",
+      "selectToCopy": "Selecione um elemento para copiar",
+      "partOnce": "Esta parte só pode aparecer uma vez na página",
+      "nothingCopied": "Nada foi copiado ainda",
+      "selectWhere": "Selecione onde colar",
+      "selectBesideIt": "Selecione um elemento ao lado de onde ele deve ficar",
+      "dataFromElsewhere": "Esta parte mostra dados da loja de onde foi copiada: cole-a dentro da mesma lista",
+      "groupTwo": "Selecione dois ou mais elementos para agrupar",
+      "groupSamePlace": "Agrupe elementos que estão no mesmo lugar da página",
+      "groupAdjacent": "Agrupe elementos que estão lado a lado nas camadas",
+      "showLayersCanvas": "Mostre essas camadas na tela de edição primeiro",
+      "cantUngroup": "Não é possível desagrupar isso",
+      "resetRotation": "Redefina a rotação do grupo antes de desagrupá-lo",
+      "showGroup": "Mostre esse grupo na tela de edição primeiro",
+      "noTree": "Essa seção não tem uma árvore para editar",
+      "selectBeside": "Selecione um elemento ao lado de onde o novo deve ficar",
+      "nothingToChange": "Nada para alterar",
+      "onlyOnce": "Esta seção contém uma parte que uma página tem apenas uma vez",
+      "needsSection": "A página precisa desta seção para funcionar",
+      "keepOne": "Uma página mantém pelo menos uma seção",
+      "couldNotConvert": "Não foi possível converter esta seção",
+      "showElementFirst": "Mostre esse elemento na tela de edição primeiro (ele pode estar oculto neste tamanho de tela)",
+      "showLayersFirst": "Mostre essas camadas na tela de edição primeiro (elas podem estar ocultas neste tamanho de tela)",
+      "differentFrames": "Essas camadas estão em quadros diferentes",
+      "alignFreeOnly": "Alinhar e distribuir funcionam em camadas livres posicionadas neste tamanho de tela",
+      "selectGroup": "Selecione um grupo para desagrupá-lo",
+      "selectSectionToPaste": "Selecione uma seção para colar"
+    },
+    "announce": {
+      "selected": "{count, plural, one {{count} elemento selecionado} many {{count} elementos selecionados} other {{count} elementos selecionados}}",
+      "rotated": "Girado {degrees} graus",
+      "rotationReset": "Rotação redefinida",
+      "inPlace": "Já está no lugar",
+      "distributed": "{count, plural, one {{count} camada distribuída} many {{count} camadas distribuídas} other {{count} camadas distribuídas}}",
+      "aligned": "{count, plural, one {{count} camada alinhada} many {{count} camadas alinhadas} other {{count} camadas alinhadas}}",
+      "grouped": "{count, plural, one {{count} elemento agrupado} many {{count} elementos agrupados} other {{count} elementos agrupados}}",
+      "ungrouped": "Desagrupado",
+      "copied": "Copiado",
+      "copiedMany": "{count, plural, one {{count} elemento copiado} many {{count} elementos copiados} other {{count} elementos copiados}}",
+      "cut": "Recortar",
+      "pasted": "Colado",
+      "pastedMany": "{count, plural, one {{count} elemento colado} many {{count} elementos colados} other {{count} elementos colados}}",
+      "duplicated": "{count, plural, one {{count} elemento duplicado} many {{count} elementos duplicados} other {{count} elementos duplicados}}",
+      "deleted": "{count, plural, one {{count} elemento excluído} many {{count} elementos excluídos} other {{count} elementos excluídos}}",
+      "resized": "Redimensionado",
+      "moved": "Movido"
+    },
+    "loadFailed": "Não foi possível abrir esta página no editor visual.",
+    "opening": "Abrindo o editor visual…",
+    "blockFallback": "Bloco",
+    "status": {
+      "unsaved": "Alterações não salvas…",
+      "saving": "Salvando…",
+      "saved": "Salvo como rascunho"
+    },
+    "toolbar": {
+      "betaBadge": "Editor visual · beta",
+      "undo": "Desfazer",
+      "undoHint": "Desfazer (⌘Z)",
+      "redo": "Refazer",
+      "redoHint": "Refazer (⇧⌘Z)",
+      "screenSize": "Tamanho da tela",
+      "screenSizeHint": "{screen} ({width}px): os estilos que você definir se aplicam a partir deste tamanho",
+      "checkPage": "Verificar página",
+      "savingLast": "Salvando sua última alteração…",
+      "publish": "Publicar"
+    },
+    "canvas": {
+      "title": "Tela da página",
+      "loading": "Carregando a tela…",
+      "checkTitle": "Verificação de {screen}"
+    },
+    "sizes": {
+      "nodeInSection": "{node} em \"{section}\""
+    },
+    "section": {
+      "heading": "Seção · {name}",
+      "addAfter": "Adicionar seção depois",
+      "addSlideAfter": "Adicionar um slide depois desta seção",
+      "addSlide": "Adicionar slide…",
+      "duplicate": "Duplicar seção",
+      "delete": "Excluir seção",
+      "converting": "Convertendo…",
+      "convert": "Converter em seção editável",
+      "add": "Adicionar uma seção"
+    },
+    "slideTemplates": {
+      "poster": {
+        "label": "Destaque em pôster",
+        "description": "Um título grande, uma linha de texto, um botão e uma imagem."
+      },
+      "split": {
+        "label": "Imagem e texto",
+        "description": "Uma imagem de um lado e um título e texto do outro."
+      },
+      "quote": {
+        "label": "Citação",
+        "description": "Um depoimento de cliente, em destaque, com o nome."
+      },
+      "stats": {
+        "label": "Números",
+        "description": "Três números que mostram por que comprar aqui."
+      },
+      "product": {
+        "label": "Produto em destaque",
+        "description": "Um produto ativo ao lado de um título e um botão."
+      }
+    },
+    "panel": {
+      "classic": "Um bloco clássico: ele se move e é removido como uma peça única.",
+      "classicWithFields": "Um bloco clássico: ele se move e é removido como uma peça única, e seus campos estão abaixo.",
+      "convertHint": "Converta-o para editá-lo na página.",
+      "redesignHint": "Redesenhar a página com IA a torna editável na página.",
+      "selectElement": "Selecione um elemento desta seção na tela ou nas camadas.",
+      "clickAnything": "Clique em qualquer item na tela para selecioná-lo. Clique duas vezes no texto para digitar diretamente."
+    }
+  },
+  "warnings": {
+    "flammable": "INFLAMÁVEL",
+    "hazardous": "PERIGOSO",
+    "fragile": "FRÁGIL"
+  },
+  "quantity": {
+    "canAddMore": "Você pode adicionar mais {left} — {inCart} já estão no seu carrinho (máx. {max})",
+    "maxInCartWithMax": "Quantidade máxima já está no carrinho (máx. {max})",
+    "maxInCart": "Quantidade máxima já está no carrinho",
+    "inCart": "{qty} já no carrinho",
+    "min": "Mín.: {value}",
+    "max": "Máx.: {value}",
+    "step": "Incremento: {value}",
+    "decrease": "Diminuir quantidade",
+    "increase": "Aumentar quantidade",
+    "rulerMax": "<unit></unit> máx.",
+    "swipeHint": "Deslize a fita ou mantenha ‹ › pressionado para ajustar",
+    "width": "Largura",
+    "widthUnit": "Largura ({unit})",
+    "height": "Altura",
+    "heightUnit": "Altura ({unit})",
+    "area": "Área:"
+  },
+  "address": {
+    "typeOption": {
+      "shipping": "Envio",
+      "billing": "Cobrança",
+      "both": "Ambos"
+    },
+    "phoneInvalid": "Digite um número de celular válido com 10 dígitos",
+    "form": {
+      "editTitle": "Editar endereço",
+      "addTitle": "Adicionar novo endereço",
+      "type": "Tipo de endereço",
+      "fullName": "Nome completo *",
+      "phone": "Número de telefone *",
+      "line1": "Endereço (linha 1) *",
+      "line1Placeholder": "Número/Apartamento, Rua, Bairro",
+      "pin": "Código PIN *",
+      "pinPlaceholder": "Código PIN de 6 dígitos",
+      "pinNotFound": "Código PIN não encontrado. Verifique e tente novamente.",
+      "city": "Cidade / Distrito *",
+      "autoFilled": "Preenchido automaticamente pelo PIN",
+      "state": "Estado *",
+      "locality": "Localidade / Vila",
+      "selectLocality": "Selecione a localidade",
+      "localityPlaceholder": "Área, bairro, vila",
+      "landmark": "Ponto de referência (opcional)",
+      "landmarkPlaceholder": "Ponto de referência próximo",
+      "setDefault": "Definir como endereço padrão",
+      "update": "Atualizar endereço",
+      "save": "Salvar endereço"
+    },
+    "addNewButton": "+ Adicionar novo endereço",
+    "defaultTag": "Padrão",
+    "typeTag": {
+      "shipping": "envio",
+      "billing": "cobrança",
+      "both": "ambos"
+    },
+    "nearLine": "Perto de: {landmark}",
+    "landmarkLine": "Ponto de referência: {landmark}",
+    "phoneLine": "Telefone: {phone}",
+    "list": {
+      "all": "Todos",
+      "saveFailed": "Não foi possível salvar o endereço",
+      "deleteTitle": "Excluir endereço",
+      "deleteMessage": "Tem certeza de que deseja excluir este endereço? Esta ação não pode ser desfeita.",
+      "deleted": "Endereço excluído com sucesso",
+      "deleteFailed": "Não foi possível excluir o endereço",
+      "empty": "Nenhum endereço salvo",
+      "emptyHint": "Adicione um endereço para finalizar a compra mais rapidamente."
+    }
+  },
+  "orderAddress": {
+    "loadFailed": "Não foi possível carregar seus endereços salvos",
+    "submitFailed": "Não foi possível enviar sua solicitação",
+    "withdrawFailed": "Não foi possível cancelar sua solicitação",
+    "requested": "Alteração de endereço solicitada",
+    "waiting": "Aguardando a aprovação da loja. Seu pedido será enviado para o novo endereço somente após a aprovação.",
+    "withdrawing": "Cancelando...",
+    "withdraw": "Cancelar solicitação",
+    "declinedWithNotes": "Sua solicitação de alteração de endereço foi recusada: {notes}",
+    "declined": "Sua solicitação de alteração de endereço foi recusada.",
+    "change": "Alterar endereço de entrega",
+    "title": "Alterar endereço de entrega",
+    "intro": "Escolha um dos seus endereços salvos. A loja analisará a solicitação, e o endereço será alterado somente após a aprovação.",
+    "none": "Nenhum endereço salvo encontrado.",
+    "current": "Endereço de entrega atual",
+    "addNew": "+ Adicionar novo endereço",
+    "submitting": "Enviando...",
+    "request": "Solicitar alteração"
+  },
+  "transactions": {
+    "status": {
+      "completed": "Concluída",
+      "pending": "Pendente",
+      "failed": "Falha",
+      "refunded": "Reembolsado"
+    },
+    "method": {
+      "cod": "Pagamento na entrega",
+      "bankTransfer": "Transferência bancária",
+      "unknown": "N/D",
+      "card": "Cartão",
+      "netbanking": "Internet banking",
+      "wallet": "Carteira digital",
+      "emi": "EMI"
+    },
+    "loadFailed": "Não foi possível carregar as transações",
+    "all": "Todos",
+    "allMethods": "Todos os métodos",
+    "empty": "Nenhuma transação ainda",
+    "emptyHint": "Suas transações de pagamento aparecerão aqui assim que você finalizar um pedido.",
+    "browse": "Explorar produtos",
+    "orderLink": "Pedido nº {number}",
+    "reference": "TXN: {id}",
+    "noun": "transações"
+  },
+  "productCard": {
+    "shareText": "Confira {name}",
+    "linkCopied": "Link copiado para a área de transferência!",
+    "digital": "Digital",
+    "businessOffer": "Oferta empresarial",
+    "percentOff": "{percent}% de desconto",
+    "share": "Compartilhar produto",
+    "brand": "Marca: {name}",
+    "category": "Categoria: {name}",
+    "fromPrice": "A partir de {price}",
+    "yourPrice": "Seu preço empresarial",
+    "inclusiveTaxes": "Todos os impostos incluídos",
+    "instantAccess": "Acesso imediato",
+    "inStock": "Em estoque",
+    "outOfStock": "Esgotado",
+    "viewDetails": "Ver detalhes",
+    "deliverBy": "Entrega até <b>{date}</b>",
+    "inclTaxes": "Todos os impostos incluídos",
+    "taxFree": "Isento de imposto",
+    "viewFull": "Ver todos os detalhes"
+  },
+  "accountNav": {
+    "profile": "Perfil",
+    "myOrders": "Meus pedidos",
+    "myQuotes": "Meus orçamentos",
+    "transactions": "Transações",
+    "myAddresses": "Meus endereços",
+    "subscriptions": "Assinaturas",
+    "myAccount": "Minha conta"
+  },
+  "checkoutReview": {
+    "paymentConfirmed": "Pagamento confirmado!",
+    "paymentSuccessful": "Pagamento realizado com sucesso!",
+    "paymentCancelled": "Pagamento cancelado — seu carrinho continua aqui.",
+    "previousCancelled": "Pedido anterior cancelado. Agora você pode fazer um novo pedido.",
+    "selectDeliveryAddress": "Selecione um endereço de entrega",
+    "minOrderToast": "O valor mínimo do pedido é ₹{min}. Adicione mais ₹{more} para continuar.",
+    "notServiceable": "A entrega não está disponível para este código postal. Use outro endereço de entrega.",
+    "noPaymentMethod": "Nenhuma forma de pagamento está disponível para este pedido.",
+    "errors": {
+      "confirmUnknown": "Não foi possível confirmar o pagamento. Verifique Meus pedidos ou entre em contato com o suporte.",
+      "invalidCoupon": "Cupom inválido",
+      "couponFailed": "Não foi possível aplicar o cupom",
+      "gatewayLoad": "Falha ao carregar o sistema de pagamento. Tente novamente ou entre em contato com o suporte.",
+      "verificationFailed": "Falha na verificação do pagamento",
+      "receivedNotConfirmed": "Pagamento recebido, mas a confirmação falhou. Verifique Meus pedidos — se nenhum pedido aparecer em 2 minutos, entre em contato com o suporte informando o ID do pagamento: {id}",
+      "verificationFailedContact": "Falha na verificação do pagamento. Entre em contato com o suporte.",
+      "paymentFailed": "Falha no pagamento. Tente novamente.",
+      "initiateFailed": "Não foi possível iniciar o pagamento",
+      "startFailed": "Não foi possível iniciar o pagamento",
+      "cancelFailed": "Não foi possível cancelar o pedido",
+      "sessionExpired": "A sessão de finalizar compra expirou. Volte e tente novamente.",
+      "createFailed": "Não foi possível criar o pedido"
+    },
+    "confirmingTitle": "Confirmando seu pagamento…",
+    "confirmingBody": "Seu pagamento foi recebido. Estamos confirmando seu pedido. Por favor, não feche esta página.",
+    "title": "Revisão do pedido",
+    "subtitle": "Revise os detalhes do seu pedido antes de finalizá-lo",
+    "deliveryAddress": "Endereço de entrega",
+    "noAddresses": "Nenhum endereço salvo encontrado",
+    "addDeliveryAddress": "Adicionar endereço de entrega",
+    "item": "Item",
+    "orderItems": "Itens do pedido ({count, plural, one {{count} item} many {{count} itens} other {{count} itens}})",
+    "percentOff": "{percent}% de desconto",
+    "inclGst": "incl. ₹{amount} de GST a {rate}%",
+    "modifyCart": "Alterar carrinho",
+    "delivery": "Entrega",
+    "deliveredToVault": "Entregue no seu cofre",
+    "availableAfterPayment": "Disponível para abrir assim que o pagamento for concluído",
+    "selectAddressForDate": "Selecione um endereço de entrega para ver a data prevista de entrega",
+    "expectedDelivery": "Entrega prevista",
+    "dateUnavailable": "Data de entrega indisponível para este CEP",
+    "promise": {
+      "title": "Nossa promessa de entrega",
+      "sameDay": "Pedidos feitos antes das 17h são despachados no mesmo dia",
+      "tracked": {
+        "whatsappSms": "Envio rastreado com atualizações por WhatsApp, SMS e e-mail",
+        "whatsapp": "Envio rastreado com atualizações por WhatsApp e e-mail",
+        "sms": "Envio rastreado com atualizações por SMS e e-mail",
+        "email": "Envio rastreado com atualizações por e-mail"
+      },
+      "packaging": "Embalagem segura para garantir uma entrega tranquila"
+    },
+    "summary": "Resumo do pedido",
+    "subtotal": "Subtotal",
+    "subtotalCount": "Subtotal ({count, plural, one {{count} item} many {{count} itens} other {{count} itens}})",
+    "inclGstLabel": "GST incluído",
+    "couponLine": "Cupom ({code})",
+    "businessDiscount": "Desconto empresarial",
+    "deliveryCharges": "Taxas de entrega",
+    "calculating": "Calculando...",
+    "unavailable": "Indisponível",
+    "free": "Grátis",
+    "selectAddress": "Selecionar endereço",
+    "freeAbove": "Entrega grátis em pedidos acima de ₹{amount}",
+    "freeAlways": "Entrega grátis em todos os pedidos",
+    "total": "Total",
+    "inclusiveTaxes": "Preço com todos os impostos incluídos",
+    "haveCoupon": "Tem um cupom?",
+    "enterCode": "Digite o código",
+    "apply": "Aplicar",
+    "minOrderNote": "Pedido mínimo de ₹{min} — adicione mais ₹{more} para continuar.",
+    "notesLabel": "Observações do pedido (opcional)",
+    "notesPlaceholder": "Alguma instrução especial...",
+    "paymentMethod": "Forma de pagamento",
+    "manualNotice": "Seu pedido será registrado como não pago. Nossa equipe entrará em contato com você para confirmar a forma de pagamento antes do envio.",
+    "goToOrder": "Ir para o pedido nº {number}",
+    "cancelling": "Cancelando...",
+    "cancelPrevious": "Cancelar pedido anterior",
+    "unableToAccept": "No momento, não podemos aceitar pedidos devido a um problema técnico. Tente novamente mais tarde ou entre em contato com o suporte.",
+    "processing": "Processando...",
+    "placingOrder": "Finalizando pedido...",
+    "calculatingDelivery": "Calculando a entrega…",
+    "pay": "Pagar ₹{amount}",
+    "placeCod": "Finalizar pedido — Pagar na entrega",
+    "placeManual": "Finalizar pedido — Contato para pagamento",
+    "placeOrder": "Finalizar pedido",
+    "goBack": "Voltar",
+    "backToCart": "Voltar ao carrinho",
+    "secureCheckout": "Finalização de compra segura",
+    "abroad": {
+      "dateUnavailable": "Data de entrega indisponível para este endereço"
+    }
+  },
+  "showcaseParts": {
+    "photos": "Fotos:",
+    "photosOn": "<names></names> em <source></source>",
+    "countdown": {
+      "days": "Dias",
+      "hours": "Horas",
+      "mins": "Min",
+      "secs": "Seg",
+      "daysShort": "{days} d"
+    },
+    "tab": "Aba {number}",
+    "ourWork": "Nosso trabalho",
+    "ratingOutOf": "{rating} de 5",
+    "services": "Serviços",
+    "testimonials": "Depoimentos",
+    "numbers": "Números",
+    "leadForm": {
+      "name": "Seu nome",
+      "phone": "Telefone",
+      "email": "E-mail",
+      "message": "Mensagem",
+      "nameRequired": "Informe seu nome.",
+      "checkPhone": "Verifique seu número de telefone.",
+      "checkEmail": "Verifique seu endereço de e-mail.",
+      "needPhone": "Deixe um número de telefone para que possamos entrar em contato com você.",
+      "needEmail": "Deixe um endereço de e-mail para que possamos entrar em contato com você.",
+      "notLive": "Este formulário começará a funcionar quando seu site estiver no ar.",
+      "sendFailed": "Não foi possível enviar sua mensagem. Tente novamente.",
+      "sendFailedConnection": "Não foi possível enviar sua mensagem. Verifique sua conexão e tente novamente.",
+      "messagePlaceholder": "Como podemos ajudar?",
+      "send": "Enviar",
+      "thanks": "Obrigado. Retornaremos em breve."
+    },
+    "slides": {
+      "carousel": "carrossel",
+      "slide": "slide",
+      "position": "{number} de {total}",
+      "previous": "{kind, select, offer {Oferta anterior} image {Imagem anterior} other {Slide anterior}}",
+      "next": "{kind, select, offer {Próxima oferta} image {Próxima imagem} other {Próximo slide}}",
+      "goTo": "{kind, select, offer {Ir para a oferta {number}} image {Ir para a imagem {number}} other {Ir para o slide {number}}}",
+      "scrollLeft": "Rolar {label} para a esquerda",
+      "scrollRight": "Rolar {label} para a direita"
+    }
+  },
+  "sharedKit": {
+    "dialog": {
+      "areYouSure": "Tem certeza?",
+      "ok": "OK"
+    },
+    "infinite": {
+      "retry": "Tentar novamente",
+      "loadingMore": "Carregando mais...",
+      "loadMore": "Carregar mais",
+      "rows": "linhas",
+      "showing": "Exibindo <n>{shown}</n> {noun}",
+      "showingOf": "Exibindo <n>{shown}</n> de <n>{total}</n> {noun}",
+      "failed": "Falha ao carregar"
+    },
+    "nav": {
+      "unread": "{count} não lidas",
+      "notInPlan": "{label} (não incluído no seu plano)"
+    },
+    "select": {
+      "placeholder": "Selecione..."
+    },
+    "states": {
+      "loading": "Carregando",
+      "loadingNamed": "Carregando {title}"
+    }
+  },
+  "units": {
+    "pc": "un.",
+    "box": "caixa",
+    "pack": "pacote",
+    "set": "conjunto",
+    "pair": "par",
+    "roll": "rolo",
+    "dozen": "dúzia"
+  },
+  "languagePicker": {
+    "search": "Buscar idiomas",
+    "noMatch": "Nenhum idioma encontrado"
+  }
+}

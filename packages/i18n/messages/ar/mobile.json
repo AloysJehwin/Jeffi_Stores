@@ -1,1 +1,2982 @@
-{}
+{
+  "language": {
+    "subtitle": "تُستخدم في جميع أنحاء التطبيق وفي الرسائل التي نرسلها إليك."
+  },
+  "time": {
+    "justNow": "الآن",
+    "minutes": "{count} د",
+    "hours": "{count} س",
+    "yesterday": "أمس",
+    "days": "{count} ي"
+  },
+  "push": {
+    "channels": {
+      "orders": {
+        "name": "تحديثات الطلب",
+        "description": "تم التأكيد، تم الشحن، قيد التوصيل، تم التوصيل"
+      },
+      "account": {
+        "name": "الحساب",
+        "description": "المدفوعات والمبالغ المستردة وتنبيهات الحساب"
+      },
+      "offers": {
+        "name": "العروض",
+        "description": "العروض والقسائم"
+      },
+      "price_alerts": {
+        "name": "تنبيهات السعر",
+        "description": "انخفاض الأسعار وعودة المنتجات متوفرة"
+      }
+    }
+  },
+  "home": {
+    "fromPrice": "ابتداءً من {price}",
+    "mrpPrice": "MRP {price}",
+    "percentOff": "خصم {percent}%",
+    "readMore": "اقرأ المزيد",
+    "seeAll": "عرض الكل",
+    "seeAllIn": "عرض كل {name}",
+    "viewAllIn": "عرض كل {name}",
+    "products": "المنتجات",
+    "browseProducts": "تصفّح المنتجات",
+    "learnMore": "اعرف المزيد",
+    "shopTitle": "تسوق {title}",
+    "about": {
+      "eyebrow": "من نحن",
+      "title": "شريكك الموثوق في المعدات والأدوات",
+      "body": "نجمع بين تنوع المنتجات والخدمة المتخصصة لتبقى عملياتك سلسة وفعالة.",
+      "teamImage": "فريق {store}"
+    },
+    "benefits": {
+      "gst": {
+        "title": "وفّر حتى 18% مع GST",
+        "sub": "استرد ضريبة المدخلات على كل عملية شراء بفاتورة تحمل رقم GSTIN صالحًا"
+      },
+      "bulk": {
+        "title": "خصومات على الطلبات بالجملة",
+        "sub": "أسعار خاصة للشركات التي تطلب بكميات كبيرة — تواصل معنا للحصول على عرض سعر"
+      },
+      "manager": {
+        "title": "مدير حساب مخصص",
+        "sub": "تحصل الشركات المسجلة على دعم ذي أولوية ومدير حساب شخصي"
+      }
+    },
+    "blog": {
+      "eyebrow": "أدلة",
+      "title": "نصائح وإرشادات"
+    },
+    "brands": {
+      "items": "{count, plural, zero {{count} منتج} one {منتج واحد} two {منتجان} few {{count} منتجات} many {{count} منتجًا} other {{count} منتج}}",
+      "itemLabel": "{name}، {count, plural, zero {لا توجد منتجات} one {منتج واحد} two {منتجان} few {{count} منتجات} many {{count} منتجًا} other {{count} منتج}}"
+    },
+    "businessCta": {
+      "eyebrow": "للشركات",
+      "title": "هل تشتري لصالح شركة؟",
+      "subtitle": "خصومات على الكميات الكبيرة، وفواتير برقم GSTIN، ومدير حساب مخصص. موثوق به من قبل أكثر من 500 شركة في جميع أنحاء الهند.",
+      "cta": "سجّل الآن",
+      "tieredPricing": "أسعار متدرجة للكميات الكبيرة",
+      "gstInvoices": "فواتير متوافقة مع GST",
+      "rfqTurnaround": "الرد على طلبات عروض الأسعار خلال 24 ساعة",
+      "subtitleAbroad": "أسعار للشركات، وفواتير ضريبية، وعروض أسعار للطلبات بالجملة.",
+      "taxInvoices": "فواتير ضريبية"
+    },
+    "composed": {
+      "days": "أيام",
+      "hours": "ساعات",
+      "mins": "دقائق",
+      "secs": "ثوانٍ",
+      "reviewBy": "{author} عن {product}"
+    },
+    "deal": {
+      "eyebrow": "لفترة محدودة",
+      "title": "عرض اليوم",
+      "countdownEyebrow": "لفترة محدودة",
+      "countdownTitle": "العرض ينتهي قريبًا",
+      "countdownCta": "احصل على العرض",
+      "endsIn": "ينتهي العرض خلال",
+      "endsInDays": "ينتهي العرض خلال {days, plural, zero {{days} يوم} one {يوم واحد} two {يومين} few {{days} أيام} many {{days} يومًا} other {{days} يوم}} {hours, plural, zero {{hours} ساعة} one {ساعة واحدة} two {ساعتين} few {{hours} ساعات} many {{hours} ساعة} other {{hours} ساعة}} {minutes, plural, zero {{minutes} دقيقة} one {دقيقة واحدة} two {دقيقتين} few {{minutes} دقائق} many {{minutes} دقيقة} other {{minutes} دقيقة}}",
+      "endsInHours": "ينتهي العرض خلال {hours, plural, zero {{hours} ساعة} one {ساعة واحدة} two {ساعتين} few {{hours} ساعات} many {{hours} ساعة} other {{hours} ساعة}} {minutes, plural, zero {{minutes} دقيقة} one {دقيقة واحدة} two {دقيقتين} few {{minutes} دقائق} many {{minutes} دقيقة} other {{minutes} دقيقة}}",
+      "days": "أيام",
+      "hrs": "ساعة",
+      "min": "الحد الأدنى",
+      "sec": "ثانية"
+    },
+    "featured": {
+      "eyebrow": "مختارة لك",
+      "title": "مميزة لك"
+    },
+    "hero": {
+      "shopNow": "تسوّق الآن",
+      "slideOf": "الشريحة {index} من {count}",
+      "nextSlide": "الشريحة التالية",
+      "previousSlide": "الشريحة السابقة",
+      "badges": {
+        "newArrivals": "وصل حديثًا",
+        "topPicks": "اختياراتنا المميزة",
+        "bestSellers": "الأكثر مبيعًا",
+        "trustedQuality": "جودة موثوقة",
+        "inStock": "متوفر",
+        "precisionParts": "قطع دقيقة",
+        "heavyDuty": "للاستخدام الشاق",
+        "staySafe": "ابقَ آمنًا"
+      },
+      "subtitles": {
+        "fasteners": "مسامير ملولبة وصواميل وبراغي والمزيد، مصممة بدقة للاستخدام الصناعي",
+        "powerTransmission": "سيور على شكل V وسيور توقيت ومحامل ومكونات نقل الحركة",
+        "toolsEquipment": "لقم ثقب وأدوات قطع وملحقات لكل مهمة",
+        "weldingSupplies": "أسياخ لحام وأقطاب كهربائية وملحقات لكل الاستخدامات",
+        "electricalCables": "كابلات وأسلاك صناعية وملحقات كهربائية",
+        "industrialComponents": "تروس وشفاه ومحامل ومكونات مشغولة آليًا",
+        "materialHandling": "سلاسل وخطافات وبكرات ومعدات رفع",
+        "abrasives": "أقراص تجليخ وأقراص قطع ومنتجات كاشطة",
+        "lubricantsChemicals": "زيوت تشحيم صناعية وشحوم ومواد كيميائية متخصصة",
+        "safetyEquipment": "معدات الوقاية الشخصية وخوذ وقفازات ومعدات السلامة في مكان العمل"
+      }
+    },
+    "offers": {
+      "goTo": "انتقل إلى العرض {index}"
+    },
+    "spotlight": {
+      "eyebrow": "تحت الأضواء",
+      "cta": "تسوّق الآن",
+      "chooseOptions": "اختر خيارات {name}",
+      "quickAdd": "أضف {name} إلى السلة بسرعة"
+    },
+    "slides": {
+      "chooseOptions": "اختر الخيارات",
+      "quickAdd": "إضافة سريعة إلى السلة"
+    },
+    "recent": {
+      "title": "شوهدت مؤخرًا",
+      "viewDetails": "عرض التفاصيل الكاملة",
+      "longPressHint": "اضغط مطولًا لعرض سريع",
+      "inclTaxes": "شامل جميع الضرائب"
+    },
+    "social": {
+      "eyebrow": "تابعنا",
+      "title": "تجدنا على وسائل التواصل الاجتماعي",
+      "follow": "تابعنا",
+      "openPost": "افتح المنشور"
+    },
+    "testimonials": {
+      "eyebrow": "مراجعات العملاء",
+      "title": "ماذا يقول عملاؤنا",
+      "rating": "التقييم {rating} من 5",
+      "verified": "عملية شراء موثقة"
+    },
+    "trust": {
+      "freeDelivery": "التوصيل مجاني للطلبات التي تتجاوز {amount}",
+      "gstInvoice": "فاتورة GST مع كل طلب",
+      "inStock": "أكثر من 10,000 منتج متوفر",
+      "cod": "الدفع عند الاستلام متاح"
+    },
+    "valueStats": {
+      "eyebrow": "بالأرقام",
+      "title": "موثوق به من قبل عملائنا"
+    },
+    "whyUs": {
+      "eyebrow": "لماذا نحن",
+      "title": "مصمم للصناعة",
+      "delivery": {
+        "title": "توصيل سريع",
+        "desc": "إرسال سريع وتوصيل موثوق حتى باب منزلك في جميع أنحاء الهند.",
+        "descAbroad": "شحن فوري وتوصيل موثوق حتى باب منزلك."
+      },
+      "range": {
+        "title": "تشكيلة واسعة",
+        "desc": "مثبتات وأدوات كهربائية ومستلزمات كهربائية ولحام ومئات الفئات الصناعية."
+      },
+      "support": {
+        "title": "دعم على مدار الساعة طوال أيام الأسبوع",
+        "desc": "فريق من الخبراء متاح دائمًا لمساعدتك في العثور على المنتج المناسب بسرعة."
+      }
+    },
+    "wasPrice": "كان {price}"
+  },
+  "nav": {
+    "homeLink": "{name}، الصفحة الرئيسية",
+    "logo": "شعار {name}",
+    "assistant": "اسأل المساعد",
+    "tabs": {
+      "home": "الرئيسية",
+      "products": "جميع المنتجات",
+      "cart": "سلة التسوق",
+      "wishlist": "قائمة الأمنيات",
+      "account": "الحساب"
+    },
+    "search": {
+      "placeholder": "ابحث عن المنتجات والعلامات التجارية والفئات...",
+      "searching": "جارٍ البحث",
+      "close": "إغلاق البحث",
+      "clearText": "مسح النص",
+      "recent": "عمليات البحث الأخيرة",
+      "clearRecent": "مسح عمليات البحث الأخيرة",
+      "searchFor": "بحث عن {query}",
+      "categories": "الفئات",
+      "brands": "العلامات التجارية",
+      "products": "المنتجات",
+      "categoryLabel": "الفئة، {name}",
+      "brandLabel": "العلامة التجارية، {name}",
+      "productFromLabel": "{name}، ابتداءً من {price}",
+      "seeAll": "عرض جميع النتائج لـ \"{query}\"",
+      "noResults": "لا توجد نتائج لـ \"{query}\"",
+      "tryDifferent": "جرّب كلمة بحث مختلفة"
+    }
+  },
+  "menu": {
+    "open": "افتح القائمة",
+    "openWithCounts": "افتح القائمة، {cart} في سلة التسوق، {unread} غير مقروءة",
+    "close": "أغلق القائمة",
+    "theme": {
+      "system": "النظام",
+      "light": "فاتح",
+      "dark": "داكن",
+      "systemLabel": "سمة النظام",
+      "lightLabel": "السمة الفاتحة",
+      "darkLabel": "السمة الداكنة"
+    },
+    "myAccount": "حسابي",
+    "myOrders": "طلباتي",
+    "notifications": "الإشعارات",
+    "notificationSettings": "إعدادات الإشعارات",
+    "signIn": "تسجيل الدخول",
+    "createAccount": "إنشاء حساب",
+    "businessSignIn": "تسجيل الدخول للأعمال",
+    "business": "الأعمال",
+    "myQuotes": "عروض الأسعار الخاصة بي",
+    "newQuote": "عرض سعر جديد",
+    "company": "الشركة",
+    "devices": "الأجهزة المسجّل دخولها",
+    "shop": "المتجر",
+    "home": "الرئيسية",
+    "products": "المنتجات",
+    "categories": "الفئات",
+    "brands": "العلامات التجارية",
+    "compare": "قارن",
+    "cartAndWishlist": "سلة التسوق وقائمة الأمنيات",
+    "cart": "سلة التسوق",
+    "wishlist": "قائمة الأمنيات",
+    "help": "المساعدة والمعلومات",
+    "about": "من نحن",
+    "contact": "تواصل معنا",
+    "support": "الدعم",
+    "returnPolicy": "سياسة الإرجاع",
+    "legal": "الشؤون القانونية",
+    "signOut": "تسجيل الخروج",
+    "withdrawal": "الانسحاب من العقد من هنا",
+    "legalNotice": "إشعار قانوني"
+  },
+  "inbox": {
+    "title": "الإشعارات",
+    "unreadLabel": "غير مقروء. {text}",
+    "markAllRead": "تحديد الكل كمقروء",
+    "markFailed": "تعذّر تحديدها كمقروءة",
+    "signInTitle": "سجّل الدخول لعرض إشعاراتك",
+    "signInMessage": "تظهر هنا تحديثات الطلبات وتنبيهات الحساب والعروض.",
+    "signIn": "تسجيل الدخول",
+    "emptyTitle": "لا توجد إشعارات بعد",
+    "emptyMessage": "ستظهر هنا تحديثات الطلبات وتنبيهات الحساب والعروض."
+  },
+  "pushPrompt": {
+    "reasons": {
+      "welcome": {
+        "title": "ابقَ على اطلاع",
+        "subtitle": "احصل على تحديثات الطلبات والعروض وانخفاضات الأسعار فور حدوثها. أنت تختار ما يصلك."
+      },
+      "order": {
+        "title": "احصل على تحديثات التوصيل",
+        "subtitle": "سنُعلمك عند شحن طلبك وعند خروجه للتوصيل وعند وصوله."
+      },
+      "settings": {
+        "title": "فعّل الإشعارات",
+        "subtitle": "تحديثات الطلبات والحساب فور حدوثها. أنت تختار ما يصلك غير ذلك."
+      },
+      "reminder": {
+        "title": "الإشعارات متوقفة",
+        "subtitle": "فعّلها حتى لا تفوتك تحديثات الطلبات والتوصيل والدفع."
+      }
+    },
+    "points": {
+      "delivery": "تحديثات الشحن والتوصيل",
+      "alerts": "تنبيهات الدفع واسترداد المبلغ والحساب",
+      "choose": "اختر ما يصلك من إعدادات الإشعارات"
+    },
+    "on": "الإشعارات مفعّلة",
+    "failed": "تعذّر تفعيل الإشعارات",
+    "blocked": "الإشعارات متوقفة لهذا التطبيق. فعّلها من إعدادات Android.",
+    "openSettings": "فتح الإعدادات",
+    "turnOn": "تفعيل",
+    "notNow": "ليس الآن",
+    "categories": {
+      "orders": "تم التأكيد، تم الشحن، خرج للتوصيل، تم التوصيل، استرداد المبالغ والمرتجعات.",
+      "account": "الدفع والاشتراكات وعروض الأسعار وتنبيهات الحساب.",
+      "offers": "الصفقات والقسائم والمنتجات الجديدة.",
+      "price_alerts": "انخفاض الأسعار وعودة المنتجات متوفرة في قائمة الأمنيات."
+    }
+  },
+  "accountHome": {
+    "title": "الحساب",
+    "status": {
+      "pending": "قيد الانتظار",
+      "confirmed": "تم التأكيد",
+      "processing": "قيد المعالجة",
+      "shipped": "تم الشحن",
+      "out_for_delivery": "خرجت للتوصيل",
+      "delivered": "تم التوصيل",
+      "granted": "تم منح الوصول",
+      "cancelled": "ملغى",
+      "cancel_requested": "تم طلب الإلغاء",
+      "return_requested": "تم طلب الإرجاع",
+      "return_approved": "تمت الموافقة على الإرجاع",
+      "return_received": "تم استلام الإرجاع",
+      "return_rejected": "تم رفض الإرجاع",
+      "returned": "تم الإرجاع"
+    },
+    "rows": {
+      "orders": "التتبع أو الإرجاع أو التقييم",
+      "transactions": "الدفع واسترداد المبالغ",
+      "rewards": "النقاط والمستويات والقسائم",
+      "referrals": "ادعُ أصدقاءك واكسب النقاط",
+      "quotes": "اطلب عروض الأسعار وتابعها",
+      "sessions": "الأجهزة التي سُجّل فيها الدخول إلى حسابك التجاري"
+    },
+    "company": {
+      "industry": "القطاع",
+      "address": "العنوان",
+      "fallbackName": "شركتك",
+      "account": "الحساب التجاري",
+      "approved": "تمت الموافقة",
+      "change": "لتغيير بيانات شركتك، <link>تواصل مع الدعم</link>."
+    },
+    "signedOut": {
+      "title": "مرحبًا بعودتك",
+      "body": "سجّل الدخول إلى حسابك في {store}",
+      "signIn": "تسجيل الدخول",
+      "noAccount": "ليس لديك حساب؟ <link>أنشئ حسابًا</link>"
+    },
+    "version": "الإصدار {version}",
+    "profileHint": "الاسم ورقم الهاتف وتاريخ الميلاد",
+    "noAddress": "لا يوجد عنوان افتراضي محفوظ",
+    "signOut": "تسجيل الخروج",
+    "totalOrders": "إجمالي الطلبات",
+    "totalSpent": "إجمالي الإنفاق",
+    "shopping": "التسوق",
+    "yourAccount": "حسابك",
+    "notifications": "الإشعارات",
+    "notificationsSubtitle": "تحديثات الطلبات والعروض والتنبيهات",
+    "recentOrders": "الطلبات الأخيرة",
+    "noOrders": "لا توجد طلبات بعد",
+    "startShopping": "ابدأ التسوق",
+    "moreItems": "{name} و{count} أخرى",
+    "recentSearches": "عمليات البحث الأخيرة",
+    "clearAll": "مسح الكل",
+    "signOutRow": "تسجيل الخروج",
+    "deleteAccount": "حذف الحساب"
+  },
+  "stories": {
+    "eyebrow": "جديد اليوم",
+    "title": "القصص",
+    "ring": "قصة {title}",
+    "ringNew": "قصة {title}، جديدة",
+    "position": "{title}، القصة {index} من {count}",
+    "next": "القصة التالية",
+    "previous": "القصة السابقة",
+    "shop": "المتجر"
+  },
+  "storeSwitch": {
+    "label": "تسوّق في",
+    "store": "المتجر",
+    "business": "الأعمال",
+    "regularStore": "المتجر العادي",
+    "businessStore": "المتجر التجاري"
+  },
+  "brands": {
+    "title": "جميع العلامات التجارية",
+    "subtitle": "تصفّح المنتجات حسب العلامة التجارية",
+    "emptyTitle": "لا توجد علامات تجارية بعد",
+    "emptyBody": "عُد إلينا قريبًا!",
+    "notFoundTitle": "لم يتم العثور على العلامة التجارية",
+    "notFoundBody": "هذه العلامة التجارية غير موجودة أو لم تعد متاحة.",
+    "noProductsBody": "نعمل على إضافة منتجات لهذه العلامة التجارية. عُد إلينا قريبًا!",
+    "about": "نبذة عن {name}",
+    "warrantyService": "الضمان والخدمة",
+    "founded": "سنة التأسيس",
+    "headquarters": "المقر الرئيسي",
+    "origin": "بلد المنشأ",
+    "standardWarranty": "الضمان القياسي",
+    "servicePhone": "هاتف الخدمة",
+    "serviceEmail": "البريد الإلكتروني للخدمة",
+    "support": "الدعم",
+    "openSupport": "افتح صفحة الدعم",
+    "catalogue": "الكتالوج",
+    "downloadPdf": "تنزيل ملف PDF",
+    "years": "{count, plural, zero {{count} سنة} one {سنة واحدة} two {سنتان} few {{count} سنوات} many {{count} سنة} other {{count} سنة}}",
+    "months": "{count, plural, zero {{count} شهر} one {شهر واحد} two {شهران} few {{count} أشهر} many {{count} شهرًا} other {{count} شهر}}"
+  },
+  "catalog": {
+    "loadFailed": "تعذّر التحميل",
+    "retry": "إعادة المحاولة",
+    "loadingMore": "جارٍ تحميل المزيد...",
+    "loadMore": "تحميل المزيد",
+    "footer": {
+      "products": "عرض <b>{shown}</b> من المنتجات",
+      "productsOf": "عرض <b>{shown}</b> من أصل <b>{total}</b> من المنتجات",
+      "noun": "عرض <b>{shown}</b> {noun}",
+      "nounOf": "عرض <b>{shown}</b> من أصل <b>{total}</b> {noun}"
+    },
+    "browseAll": "تصفّح جميع المنتجات",
+    "browseProducts": "تصفّح المنتجات",
+    "viewAllProducts": "عرض جميع المنتجات",
+    "allProducts": "جميع المنتجات",
+    "recentlyViewed": "شوهدت مؤخرًا",
+    "otherGroup": "أخرى",
+    "groupCount": "{count, plural, zero {لا توجد منتجات} one {منتج واحد} two {منتجان} few {{count} منتجات} many {{count} منتجًا} other {{count} منتج}}",
+    "groupByCategory": "التجميع حسب الفئة",
+    "gridView": "عرض شبكي",
+    "tableView": "عرض جدولي",
+    "empty": {
+      "title": "لم يتم العثور على منتجات",
+      "body": "لم نتمكن من العثور على أي منتجات تطابق عوامل التصفية. جرّب تعديل معايير البحث."
+    },
+    "noProductsYet": "لا توجد منتجات بعد",
+    "productCount": "{count, plural, zero {لا توجد منتجات} one {منتج واحد} two {منتجان} few {{count} منتجات} many {{count} منتجًا} other {{count} منتج}}",
+    "nameAndCount": "{name}، {count, plural, zero {لا توجد منتجات} one {منتج واحد} two {منتجان} few {{count} منتجات} many {{count} منتجًا} other {{count} منتج}}",
+    "productsHeading": "المنتجات ({count})",
+    "moreCount": "+{count} أخرى"
+  },
+  "categories": {
+    "title": "جميع الفئات",
+    "subtitle": "تصفّح مجموعتنا الكاملة من فئات المنتجات",
+    "subcategoriesLabel": "الفئات الفرعية:",
+    "subcategories": "الفئات الفرعية",
+    "notFoundTitle": "لم يتم العثور على الفئة",
+    "notFoundBody": "هذه الفئة غير موجودة أو لم تعد متاحة.",
+    "noProductsBody": "نعمل على إضافة منتجات إلى هذه الفئة. عُد قريبًا!"
+  },
+  "compare": {
+    "title": "مقارنة المنتجات",
+    "empty": "لا توجد منتجات متاحة للمقارنة.",
+    "backToProducts": "← العودة إلى المنتجات",
+    "specs": {
+      "brand": "العلامة التجارية",
+      "category": "الفئة",
+      "material": "الخامة",
+      "finish": "التشطيب",
+      "variantType": "نوع الخيار",
+      "subVariant": "الخيار الفرعي",
+      "condition": "الحالة",
+      "color": "اللون",
+      "weight": "الوزن",
+      "netWeight": "الوزن الصافي",
+      "volume": "الحجم",
+      "packageDims": "أبعاد العبوة",
+      "packageType": "نوع العبوة",
+      "origin": "بلد المنشأ",
+      "warranty": "الضمان",
+      "compliance": "الامتثال",
+      "safetyRating": "تقييم السلامة",
+      "certifications": "الشهادات",
+      "hazards": "المخاطر",
+      "hsnCode": "رمز HSN",
+      "barcode": "الرمز الشريطي"
+    },
+    "hazards": {
+      "fragile": "قابل للكسر",
+      "hazardous": "خطر",
+      "flammable": "قابل للاشتعال"
+    },
+    "months": "{count, plural, zero {{count} شهر} one {شهر واحد} two {شهران} few {{count} أشهر} many {{count} شهرًا} other {{count} شهر}}",
+    "monthsWithType": "{count, plural, zero {{count} شهر ({type})} one {شهر واحد ({type})} two {شهران ({type})} few {{count} أشهر ({type})} many {{count} شهرًا ({type})} other {{count} شهر ({type})}}",
+    "removeFromCompare": "إزالة {name} من المقارنة",
+    "compareNow": "قارن الآن",
+    "compare": "قارن",
+    "compareCount": "قارن ({count})",
+    "findProduct": "ابحث عن منتج",
+    "sameCategory": "الفئة نفسها",
+    "searching": "جارٍ البحث",
+    "noResults": "لم يتم العثور على منتجات.",
+    "typeMore": "اكتب حرفين على الأقل للبحث.",
+    "addProduct": "أضف منتجًا",
+    "searchToAdd": "ابحث عن منتج لإضافته…",
+    "change": "تغيير",
+    "searchProduct": "ابحث عن منتج…"
+  },
+  "filters": {
+    "title": "عوامل التصفية",
+    "titleCount": "عوامل التصفية ({count})",
+    "sort": "ترتيب",
+    "sortBy": "ترتيب حسب",
+    "sortByColumn": "ترتيب حسب {column}",
+    "apply": "تطبيق",
+    "applyFilters": "تطبيق عوامل التصفية",
+    "clearAll": "مسح الكل",
+    "showLess": "عرض أقل",
+    "more": "+{count} أخرى",
+    "priceRange": "نطاق السعر",
+    "priceUnder": "أقل من {price}",
+    "min": "الحد الأدنى",
+    "max": "الحد الأقصى",
+    "minPrice": "أدنى سعر",
+    "maxPrice": "أعلى سعر",
+    "availability": "التوفر",
+    "inStockOnly": "المتوفر فقط ({count})",
+    "onSale": "عليها تخفيض ({count})",
+    "offers": "العروض",
+    "rating": "التقييم",
+    "starsAndAbove": "{stars} فأعلى",
+    "color": "اللون",
+    "grade": "الدرجة",
+    "material": "الخامة",
+    "finish": "التشطيب",
+    "compliance": "معيار المطابقة",
+    "origin": "بلد المنشأ",
+    "variantType": "نوع الخيار",
+    "specifications": "المواصفات",
+    "categories": "الفئات",
+    "allCategories": "جميع الفئات",
+    "showSubcategories": "عرض الفئات الفرعية لـ {name}",
+    "hideSubcategories": "إخفاء الفئات الفرعية لـ {name}",
+    "brands": "العلامات التجارية",
+    "allBrands": "جميع العلامات التجارية",
+    "sorts": {
+      "featured": "مميز",
+      "newest": "الأحدث أولًا",
+      "priceAsc": "السعر: من الأقل إلى الأعلى",
+      "priceDesc": "السعر: من الأعلى إلى الأقل",
+      "nameAsc": "الاسم: من A إلى Z"
+    },
+    "columns": {
+      "name": "المنتج",
+      "price": "السعر",
+      "discount": "الخصم",
+      "stock": "المخزون"
+    }
+  },
+  "productCard": {
+    "inStock": "متوفر",
+    "outOfStock": "نفد من المخزون",
+    "lowStock": "كمية محدودة",
+    "spokenInStock": "متوفر",
+    "spokenOutOfStock": "نفد من المخزون",
+    "fromPrice": "ابتداءً من {price}",
+    "percentOff": "خصم {percent}%",
+    "inclTaxes": "شامل جميع الضرائب",
+    "addToWishlist": "أضف إلى قائمة الأمنيات",
+    "removeFromWishlist": "أزل من قائمة الأمنيات",
+    "digitalStock": "منتج رقمي، وصول فوري",
+    "instantAccess": "وصول فوري",
+    "onSale": "تخفيضات",
+    "deliverByText": "التوصيل بحلول {date}",
+    "deliverBy": "التوصيل بحلول <b>{date}</b>",
+    "chooseOptions": "اختر الخيارات",
+    "quickAddToCart": "إضافة سريعة إلى السلة",
+    "businessOffer": "عرض للشركات",
+    "sale": "تخفيضات",
+    "digital": "رقمي",
+    "brand": "العلامة التجارية: {name}",
+    "category": "الفئة: {name}",
+    "viewDetails": "عرض التفاصيل ←"
+  },
+  "quickAdd": {
+    "chooseOptionsFor": "اختر خيارات {name}",
+    "quickAddName": "أضف {name} إلى السلة بسرعة",
+    "viewProduct": "عرض المنتج",
+    "loadError": "تعذّر تحميل الخيارات حاليًا.",
+    "shareMessage": "اطّلع على {name}\n{url}",
+    "viewName": "عرض {name}",
+    "share": "مشاركة",
+    "notifyMe": "أعلمني عند توفره",
+    "inVault": "موجود بالفعل في خزنتك",
+    "buyNow": "اشترِ الآن · {price}",
+    "pleaseWait": "يُرجى الانتظار…",
+    "maxInCart": "تم بلوغ الحد الأقصى للكمية في سلة التسوق",
+    "addItem": "أضف المنتج · {price}",
+    "adding": "جارٍ الإضافة…",
+    "buyBy": "الشراء حسب",
+    "select": "اختر {option}",
+    "subVariant": "الخيار الفرعي",
+    "quantity": "الكمية",
+    "fullDetails": "عرض التفاصيل كاملة"
+  },
+  "ui": {
+    "loading": "جارٍ التحميل",
+    "seeAll": "عرض الكل",
+    "ok": "موافق",
+    "verificationCode": "رمز التحقق",
+    "mobilePlaceholder": "رقم جوال مكوّن من 10 أرقام",
+    "select": {
+      "placeholder": "اختر",
+      "notSet": "{label}: غير محدد"
+    },
+    "errorState": {
+      "title": "تعذّر تحميل هذا المحتوى",
+      "message": "تحقق من اتصالك وحاول مرة أخرى."
+    },
+    "pager": {
+      "next": "الشريحة التالية",
+      "previous": "الشريحة السابقة",
+      "position": "الشريحة {number} من {count}",
+      "goTo": "الانتقال إلى الشريحة {number}"
+    },
+    "stepper": {
+      "quantity": "الكمية",
+      "quantityFor": "الكمية لـ {name}",
+      "decrease": "تقليل الكمية",
+      "decreaseFor": "تقليل الكمية لـ {name}",
+      "increase": "زيادة الكمية",
+      "increaseFor": "زيادة الكمية لـ {name}",
+      "edit": "تعديل الكمية"
+    },
+    "datePicker": {
+      "fieldNotSet": "{title}، غير محدد",
+      "opensCalendar": "يفتح التقويم",
+      "pickYear": "اختر السنة",
+      "pickMonth": "اختر الشهر",
+      "pickDay": "اختر اليوم",
+      "previousMonth": "الشهر السابق",
+      "nextMonth": "الشهر التالي",
+      "weekdays": {
+        "su": "أحد",
+        "mo": "اثنين",
+        "tu": "ثلاثاء",
+        "we": "أربعاء",
+        "th": "خميس",
+        "fr": "جمعة",
+        "sa": "سبت"
+      }
+    },
+    "updatePrompt": {
+      "store": {
+        "title": "يتوفر إصدار جديد",
+        "body": "حدّث التطبيق للحصول على أحدث الإصلاحات والميزات."
+      },
+      "required": {
+        "title": "يُرجى تحديث التطبيق",
+        "body": "لم يعد هذا الإصدار مدعومًا. حدّث التطبيق لمواصلة التسوق."
+      },
+      "ota": {
+        "title": "يتوفر تحديث جديد",
+        "body": "أعد تشغيل التطبيق لإكمال التحديث. لن يستغرق ذلك سوى ثانية."
+      },
+      "update": "تحديث",
+      "restart": "إعادة التشغيل",
+      "notNow": "ليس الآن"
+    },
+    "country": {
+      "search": "ابحث عن دولة",
+      "noMatch": "لا توجد دولة تطابق بحثك",
+      "codeTitle": "رمز الدولة",
+      "codeLabel": "رمز الدولة {country}، +{code}",
+      "phoneLength": "أدخل رقمًا صالحًا لـ {country}"
+    }
+  },
+  "wishlist": {
+    "title": "قائمة الأمنيات",
+    "all": "الكل",
+    "backInStock": "متوفر مجددًا",
+    "priceDropped": "انخفض السعر بنسبة {percent}%",
+    "removeItem": "إزالة {name} من قائمة الأمنيات",
+    "was": "كان <s>{price}</s>",
+    "buyNow": "اشترِ الآن",
+    "addToCart": "أضف إلى السلة",
+    "processing": "جارٍ المعالجة...",
+    "adding": "جارٍ الإضافة...",
+    "confirmTitle": "هل تريد الإزالة من قائمة الأمنيات؟",
+    "confirmMessage": "هل تريد بالتأكيد إزالة هذا المنتج من قائمة الأمنيات؟",
+    "removed": "تمت إزالة المنتج من قائمة الأمنيات",
+    "removeFailed": "تعذرت إزالة المنتج",
+    "checkoutFailed": "تعذّر بدء إتمام الشراء",
+    "movedToCart": "تم النقل إلى سلة التسوق",
+    "addedToCart": "تمت إضافة المنتج إلى سلة التسوق!",
+    "addFailed": "تعذّرت الإضافة إلى سلة التسوق",
+    "signInTitle": "سجّل الدخول لعرض قائمة الأمنيات",
+    "hint": "اضغط على رمز القلب في أي منتج لحفظه هنا.",
+    "signIn": "تسجيل الدخول",
+    "emptyTitle": "لا توجد عناصر محفوظة بعد",
+    "browse": "تصفح المنتجات",
+    "toggleRemoved": "تمت الإزالة من قائمة الأمنيات",
+    "toggleAdded": "تمت الإضافة إلى قائمة الأمنيات",
+    "updateFailed": "تعذّر تحديث قائمة الأمنيات"
+  },
+  "product": {
+    "notFound": "المنتج غير موجود",
+    "browse": "تصفح المنتجات",
+    "shareMessage": "اطّلع على {name}\n{url}",
+    "share": "شارك المنتج",
+    "wishlist": {
+      "add": "أضف إلى قائمة الأمنيات",
+      "remove": "أزل من قائمة الأمنيات"
+    },
+    "lowStock": "تبقّت كمية قليلة فقط — اطلب قريبًا",
+    "notify": {
+      "submitted": "سنرسل إليك بريدًا إلكترونيًا عندما يصبح هذا المنتج متوفرًا مجددًا.",
+      "placeholder": "أدخل بريدك الإلكتروني",
+      "emailLabel": "البريد الإلكتروني لتنبيه توفر المنتج",
+      "button": "أبلغني",
+      "failed": "تعذّر الحفظ. حاول مرة أخرى."
+    },
+    "description": "وصف المنتج",
+    "related": "منتجات ذات صلة",
+    "checkout": {
+      "failed": "تعذّر بدء إتمام الشراء",
+      "unreachable": "تعذّر الاتصال بالخادم. يُرجى المحاولة مرة أخرى."
+    },
+    "cart": {
+      "add": "أضف إلى السلة",
+      "adding": "جارٍ الإضافة...",
+      "view": "عرض سلة التسوق",
+      "added": "تمت إضافة المنتج إلى سلة التسوق!",
+      "addFailed": "تعذّرت الإضافة إلى سلة التسوق",
+      "maxInCart": "الحد الأقصى للكمية موجود بالفعل في سلة التسوق",
+      "maxInCartLimit": "الكمية القصوى موجودة بالفعل في سلة التسوق (الحد الأقصى {max})",
+      "addUpTo": "يمكنك إضافة {left} أخرى كحد أقصى، إذ يوجد {inCart} في سلة التسوق بالفعل (الحد الأقصى {max})",
+      "alreadyInCart": "{quantity} موجود بالفعل في سلة التسوق",
+      "alreadyInCartUnit": "{quantity} {unit} موجود بالفعل في سلة التسوق"
+    },
+    "buyNow": "اشترِ الآن",
+    "processing": "جارٍ المعالجة...",
+    "requestQuote": "اطلب عرض سعر",
+    "openVault": "افتح في الخزنة",
+    "comingSoon": "قريبًا — متوفر اعتبارًا من {date}",
+    "discontinued": "تم إيقاف هذا المنتج",
+    "variant": {
+      "fallback": "الخيار",
+      "buyBy": "الشراء حسب",
+      "select": "اختر {type}",
+      "selectDefault": "اختر الخيار",
+      "selectSub": "اختر الخيار الفرعي",
+      "selectWeight": "اختر الوزن",
+      "selectLength": "اختر الطول",
+      "pleaseSelect": "يُرجى اختيار {type}",
+      "pleaseSelectSub": "يرجى اختيار خيار فرعي",
+      "showFewer": "عرض أقل",
+      "showAll": "عرض جميع الخيارات ({count})",
+      "chooseOptions": "اختر الخيارات",
+      "chooseAbove": "اختر الخيارات أعلاه"
+    },
+    "mode": {
+      "unit": "بالقطعة",
+      "weight": "الوزن",
+      "length": "الطول"
+    },
+    "price": {
+      "total": "الإجمالي ({quantity} {unit}):",
+      "businessOff": "خصم إضافي {percent}% للأعمال",
+      "off": "خصم {percent}%",
+      "youSave": "توفّر {amount}",
+      "inclTaxes": "شامل جميع الضرائب",
+      "inclTaxesGst": "شامل جميع الضرائب ({rate}% GST)",
+      "inclTaxesShort": "شامل جميع الضرائب",
+      "from": "ابتداءً من {price}"
+    },
+    "quantity": {
+      "label": "الكمية",
+      "labelUnit": "الكمية ({unit})",
+      "min": "الحد الأدنى: {value}",
+      "max": "الحد الأقصى: {value}",
+      "step": "الخطوة: {value}",
+      "short": "الكمية {quantity}"
+    },
+    "stock": {
+      "in": "متوفر",
+      "out": "نفد من المخزون",
+      "outShort": "نفد من المخزون",
+      "unavailable": "غير متوفر حاليًا"
+    },
+    "sticky": {
+      "quickBuy": "شراء سريع",
+      "quickAdd": "إضافة سريعة إلى السلة"
+    },
+    "gallery": {
+      "slide": "{name}، الصورة {number} من {total}",
+      "show": "عرض الصورة {number} من {total}",
+      "opens": "يفتح في وضع ملء الشاشة",
+      "closes": "يغلق عرض ملء الشاشة",
+      "previous": "الصورة السابقة",
+      "next": "الصورة التالية",
+      "sale": "تخفيضات"
+    },
+    "offers": {
+      "title": "عروض البنوك عبر Razorpay",
+      "terms": "{title}. شروط عرض البنك",
+      "next": "العرض التالي",
+      "number": "العرض {number}"
+    },
+    "warning": {
+      "flammable": "قابل للاشتعال",
+      "hazardous": "خطر",
+      "fragile": "قابل للكسر"
+    },
+    "compare": {
+      "title": "قارن المنتجات المشابهة",
+      "full": "المقارنة الكاملة",
+      "viewFull": "عرض المقارنة الكاملة",
+      "now": "قارن الآن",
+      "remove": "إزالة {name}",
+      "viewing": "المعروض حاليًا",
+      "change": "تغيير",
+      "changeName": "تغيير {name}",
+      "with": "قارن مع",
+      "row": {
+        "brand": "العلامة التجارية",
+        "material": "الخامة",
+        "finish": "التشطيب",
+        "variant": "الخيار",
+        "condition": "الحالة",
+        "color": "اللون",
+        "weight": "الوزن",
+        "netWeight": "الوزن الصافي",
+        "volume": "الحجم",
+        "origin": "بلد المنشأ",
+        "warranty": "الضمان",
+        "compliance": "الامتثال",
+        "safetyRating": "تقييم السلامة",
+        "certifications": "الشهادات",
+        "hazards": "المخاطر",
+        "hsnCode": "رمز HSN",
+        "gst": "GST"
+      },
+      "condition": {
+        "new": "جديد",
+        "refurbished": "مُجدَّد",
+        "used": "مستعمل",
+        "open_box": "عبوة مفتوحة"
+      },
+      "warrantyType": {
+        "manufacturer": "الشركة المصنّعة",
+        "seller": "البائع"
+      }
+    },
+    "bought": {
+      "title": "يُشترى معًا غالبًا",
+      "thisItem": "<strong>هذا المنتج: </strong>{name}",
+      "notAdded": "{name}: تعذّرت الإضافة",
+      "added": "{count, plural, zero {لم تتم إضافة أي منتجات إلى سلة التسوق} one {تمت إضافة منتج إلى سلة التسوق!} two {تمت إضافة منتجين إلى سلة التسوق!} few {تمت إضافة {count} منتجات إلى سلة التسوق!} many {تمت إضافة {count} منتجًا إلى سلة التسوق!} other {تمت إضافة {count} منتج إلى سلة التسوق!}}",
+      "partial": "تمت إضافة {added} من أصل {total} منتجات. {failure}",
+      "totalFor": "الإجمالي لـ {count, plural, zero {{count} منتج} one {منتج واحد} two {منتجين} few {{count} منتجات} many {{count} منتجًا} other {{count} منتج}}",
+      "addSelected": "أضف المحدد إلى سلة التسوق"
+    },
+    "alsoViewed": "شاهد العملاء أيضًا",
+    "featured": {
+      "eyebrow": "مختارة لك",
+      "title": "مميزة لك"
+    },
+    "recent": {
+      "title": "شوهدت مؤخرًا",
+      "hint": "اضغط مطولًا لعرض سريع",
+      "viewDetails": "عرض التفاصيل الكاملة"
+    },
+    "features": {
+      "title": "الميزات وحالات الاستخدام",
+      "key": "الميزات الرئيسية",
+      "useCases": "حالات الاستخدام",
+      "whoUses": "من يستخدمه",
+      "application": "الاستخدام"
+    },
+    "info": {
+      "inTheBox": "محتويات العبوة",
+      "legal": "الإفصاحات القانونية",
+      "howToUse": "طريقة الاستخدام",
+      "care": "العناية",
+      "safety": "تحذيرات السلامة",
+      "manufacturer": "الشركة المصنّعة",
+      "packer": "جهة التعبئة",
+      "importer": "المستورد",
+      "netQuantity": "الكمية الصافية",
+      "mfgDate": "شهر وسنة التصنيع",
+      "bestBefore": "يُفضّل استخدامه قبل",
+      "origin": "بلد المنشأ",
+      "consumerCare": "خدمة المستهلك"
+    },
+    "media": {
+      "model": "نموذج ثلاثي الأبعاد",
+      "spin": "عرض 360°",
+      "audio": "صوت",
+      "video": "فيديو",
+      "more": "فيديوهات وعروض ثلاثية الأبعاد والمزيد",
+      "showMore": "عرض المزيد",
+      "documents": "المستندات والتنزيلات",
+      "document": "مستند",
+      "faqs": "الأسئلة الشائعة"
+    }
+  },
+  "reviews": {
+    "eyebrow": "آراء المشترين",
+    "title": "مراجعات العملاء",
+    "sort": {
+      "title": "ترتيب المراجعات",
+      "recent": "الأحدث",
+      "highest": "الأعلى تقييمًا",
+      "lowest": "الأدنى تقييمًا"
+    },
+    "rated": "التقييم {rating} من 5",
+    "summaryLabel": "التقييم {rating} من 5 بناءً على {count, plural, zero {{count} مراجعة} one {مراجعة واحدة} two {مراجعتين} few {{count} مراجعات} many {{count} مراجعة} other {{count} مراجعة}}. انتقل إلى المراجعات",
+    "count": "{count, plural, zero {{count} مراجعة} one {مراجعة واحدة ({count})} two {مراجعتان ({count})} few {{count} مراجعات} many {{count} مراجعة} other {{count} مراجعة}}",
+    "barLabel": "{star} نجوم، {count, plural, zero {لا توجد مراجعات} one {مراجعة واحدة} two {مراجعتان} few {{count} مراجعات} many {{count} مراجعة} other {{count} مراجعة}}",
+    "write": "مراجعة",
+    "loginToWrite": "يُرجى تسجيل الدخول لكتابة مراجعة",
+    "empty": {
+      "title": "لا توجد مراجعات بعد",
+      "message": "كن أول من يشارك تجربته مع هذا المنتج."
+    },
+    "noRatings": {
+      "title": "لا توجد تقييمات بعد",
+      "message": "كن أول من يقيّم"
+    },
+    "clearFilter": "مسح عامل التصفية",
+    "showing": "عرض {count, plural, zero {{count} مراجعة} one {مراجعة واحدة} two {مراجعتين} few {{count} مراجعات} many {{count} مراجعة} other {{count} مراجعة}} بتقييم {stars, plural, zero {{stars} نجمة} one {نجمة واحدة} two {نجمتين} few {{stars} نجوم} many {{stars} نجمة} other {{stars} نجمة}}",
+    "noneWithStars": "لا توجد مراجعات بتقييم {stars} نجوم",
+    "showMore": "عرض المزيد من المراجعات (المتبقي: {count})",
+    "verified": "موثّق",
+    "editYours": "عدّل مراجعتك",
+    "readMore": "اقرأ المزيد",
+    "photoNumber": "صورة المراجعة {number}",
+    "photo": "صورة المراجعة",
+    "closePhoto": "إغلاق الصورة",
+    "untitled": "مراجعة"
+  },
+  "delivery": {
+    "deliverBy": "التوصيل بحلول <strong>{date}</strong>",
+    "change": "تغيير",
+    "deliverTo": "التسليم إلى",
+    "free": {
+      "label": "توصيل مجاني",
+      "sub": "على الطلبات التي تزيد قيمتها عن {amount}",
+      "detail": "توصيل مجاني لجميع الطلبات التي تزيد قيمتها عن {amount}. تُطبَّق رسوم الشحن العادية على الطلبات الأقل من هذا الحد.",
+      "days": "يتم التوصيل خلال 3–7 أيام عمل",
+      "sameDay": "الإرسال في اليوم نفسه للطلبات المقدمة قبل الساعة 2 PM",
+      "tracking": "يُرسَل رابط التتبع عبر {channels} بعد الإرسال",
+      "coverage": "التوصيل متاح في جميع أنحاء الهند بما في ذلك المناطق النائية",
+      "link": "اقرأ سياسة الشحن"
+    },
+    "returns": {
+      "label": "إرجاع سهل",
+      "sub": "سياسة الإرجاع خلال {days} يومًا",
+      "detail": "إرجاع سهل خلال {days, plural, zero {{days} يوم} one {يوم واحد} two {يومين} few {{days} أيام} many {{days} يومًا} other {{days} يوم}} من التوصيل.",
+      "raise": "قدّم طلب الإرجاع خلال {days, plural, zero {{days} يوم} one {يوم واحد} two {يومين} few {{days} أيام} many {{days} يومًا} other {{days} يوم}} من التوصيل",
+      "unused": "يجب أن يكون المنتج غير مستخدم وفي عبوته الأصلية",
+      "refund": "تتم معالجة استرداد المبلغ خلال 5–7 أيام عمل بعد الاستلام",
+      "pickup": "نرتّب استلامًا مجانيًا من باب منزلك",
+      "link": "اقرأ سياسة الإرجاع واسترداد المبلغ"
+    },
+    "noReturns": {
+      "label": "غير قابل للإرجاع",
+      "sub": "لا يمكن إرجاع هذا المنتج",
+      "detail": "هذا المنتج غير قابل للإرجاع نظرًا لطبيعته.",
+      "review": "يُرجى مراجعة تفاصيل المنتج بعناية قبل الطلب",
+      "damaged": "المنتجات التالفة أو المعيبة — تواصل مع الدعم خلال 48 ساعة",
+      "wrong": "هل استلمت منتجًا خاطئًا؟ سنرتّب استبداله",
+      "team": "فريقنا متاح من 9 AM إلى 6 PM، من الاثنين إلى السبت"
+    },
+    "replacement": {
+      "label": "استبدال مجاني",
+      "sub": "ضمان لمدة {days} يومًا",
+      "detail": "استبدال مجاني خلال {days, plural, zero {{days} يوم} one {يوم واحد} two {يومين} few {{days} أيام} many {{days} يومًا} other {{days} يوم}} للمنتجات المعيبة أو التالفة.",
+      "request": "اطلب الاستبدال خلال {days, plural, zero {{days} يوم} one {يوم واحد} two {يومين} few {{days} أيام} many {{days} يومًا} other {{days} يوم}} من التوصيل",
+      "applicable": "ينطبق على عيوب التصنيع والتلف عند التوصيل",
+      "photos": "حمّل صورًا للعيب عند تقديم الطلب",
+      "dispatched": "يُرسَل المنتج البديل خلال 2–3 أيام عمل من الموافقة"
+    },
+    "noReplacement": {
+      "label": "غير قابل للاستبدال",
+      "sub": "لا يمكن استبدال هذا المنتج",
+      "detail": "هذا المنتج غير مؤهل للاستبدال وفقًا لسياستنا المعتادة.",
+      "damaged": "هل وصلك المنتج تالفًا؟ تواصل مع الدعم خلال 48 ساعة مع إرفاق الصور",
+      "incorrect": "سيُستبدَل المنتج الخاطئ دون أي تكلفة",
+      "warranty": "عيوب التصنيع مشمولة بضمان العلامة التجارية",
+      "contact": "تواصل معنا عبر {email} للحصول على المساعدة"
+    },
+    "genuine": {
+      "label": "أصلي 100%",
+      "sub": "منتجات أصلية موثّقة",
+      "detail": "يتم توفير كل منتج مباشرةً من الموزعين المعتمدين أو الشركات المصنّعة.",
+      "sourced": "يتم توفيرها مباشرةً من الموزعين المعتمدين",
+      "noFakes": "لا تهاون مطلقًا مع البضائع المقلدة أو بضائع السوق الموازية",
+      "inspection": "فحص الجودة قبل كل عملية إرسال",
+      "warranty": "ضمان العلامة التجارية سارٍ على جميع المنتجات الأصلية",
+      "link": "اقرأ سياسة الضمان"
+    },
+    "payment": {
+      "label": "دفع آمن",
+      "short": "دفع آمن",
+      "sub": "إتمام شراء مشفّر ومحمي",
+      "detail": "تتم معالجة جميع عمليات الدفع عبر بوابة مشفّرة ومتوافقة مع معيار PCI-DSS. لا يتم تخزين بيانات بطاقتك أو حسابك المصرفي على خوادمنا مطلقًا.",
+      "ssl": "إتمام شراء مشفّر بتقنية SSL بقوة 256-bit",
+      "accepted": "نقبل UPI والبطاقات والخدمات المصرفية عبر الإنترنت والمحافظ الإلكترونية",
+      "codAvailable": "الدفع عند الاستلام متاح للطلبات المؤهلة",
+      "prepaidOnly": "الطلبات المدفوعة مسبقًا فقط لهذا المنتج",
+      "confirmation": "تأكيد فوري للدفع وإصدار الإيصال",
+      "link": "اقرأ شروط الدفع",
+      "cards": "البطاقات",
+      "netBanking": "الخدمات المصرفية عبر الإنترنت",
+      "wallets": "المحافظ الإلكترونية",
+      "cod": "الدفع عند الاستلام"
+    },
+    "pincode": {
+      "title": "تحقق من التوصيل",
+      "placeholder": "أدخل الرمز البريدي",
+      "label": "الرمز البريدي",
+      "check": "تحقق",
+      "checking": "جارٍ التحقق…",
+      "invalid": "أدخل رمزًا بريديًا صالحًا مكونًا من 6 أرقام",
+      "failed": "تعذّر التحقق من التوصيل. حاول مرة أخرى."
+    },
+    "option": {
+      "shipsLater": "يُشحن هذا الخيار متأخرًا {days, plural, zero {{days} يوم} one {يومًا واحدًا} two {يومين} few {{days} أيام} many {{days} يومًا} other {{days} يوم}}",
+      "extraCharge": "رسوم توصيل إضافية قدرها {amount} لهذا الخيار",
+      "lineShipsLater": "يُشحن متأخرًا {days, plural, zero {{days} يوم} one {يومًا واحدًا} two {يومين} few {{days} أيام} many {{days} يومًا} other {{days} يوم}}",
+      "lineCharge": "رسوم توصيل إضافية قدرها {amount}",
+      "included": "يشمل رسوم توصيل إضافية قدرها {amount} لبعض الخيارات"
+    }
+  },
+  "specs": {
+    "title": "المواصفات",
+    "handling": "المناولة",
+    "flag": {
+      "fragile": "قابل للكسر",
+      "hazardous": "خطر",
+      "flammable": "قابل للاشتعال",
+      "perishable": "قابل للتلف"
+    },
+    "group": {
+      "keyDetails": "التفاصيل الرئيسية",
+      "technical": "المواصفات الفنية",
+      "standards": "المعايير والسلامة",
+      "warranty": "الضمان وبلد المنشأ",
+      "ordering": "الطلب والمرتجعات",
+      "codes": "رموز المنتج"
+    },
+    "label": {
+      "brand": "العلامة التجارية",
+      "modelNumber": "رقم الطراز",
+      "series": "السلسلة",
+      "partNumber": "رقم القطعة",
+      "material": "الخامة",
+      "grade": "الدرجة",
+      "finish": "التشطيب",
+      "color": "اللون",
+      "size": "المقاس",
+      "dimensions": "الأبعاد",
+      "netWeight": "الوزن الصافي",
+      "volume": "الحجم",
+      "license": "الترخيص",
+      "fileFormat": "صيغة الملف",
+      "worksWith": "متوافق مع",
+      "compliance": "الامتثال",
+      "certifications": "الشهادات",
+      "safetyRating": "تصنيف السلامة",
+      "warranty": "الضمان",
+      "origin": "بلد المنشأ",
+      "shelfLife": "مدة الصلاحية",
+      "condition": "الحالة",
+      "suitableFor": "مناسب لـ",
+      "packSize": "حجم العبوة",
+      "minimumOrder": "الحد الأدنى للطلب",
+      "leadTime": "مدة التجهيز",
+      "returnWindow": "مهلة الإرجاع",
+      "replacementPolicy": "سياسة الاستبدال",
+      "hsnCode": "رمز HSN",
+      "gstRate": "نسبة GST"
+    },
+    "years": "{count, plural, zero {{count} سنة} one {سنة واحدة} two {سنتان} few {{count} سنوات} many {{count} سنة} other {{count} سنة}}",
+    "months": "{count, plural, zero {{count} شهر} one {شهر واحد} two {شهران} few {{count} أشهر} many {{count} شهرًا} other {{count} شهر}}",
+    "days": "{count, plural, zero {{count} يوم} one {يوم واحد} two {يومان} few {{count} أيام} many {{count} يومًا} other {{count} يوم}}",
+    "ageRange": "من {min} إلى {max, plural, zero {{max} سنة} one {سنة واحدة} two {سنتين} few {{max} سنوات} many {{max} سنة} other {{max} سنة}}",
+    "ageFrom": "{min}+ سنوات",
+    "ageUpTo": "حتى {max, plural, zero {{max} سنة} one {سنة واحدة} two {سنتين} few {{max} سنوات} many {{max} سنة} other {{max} سنة}}",
+    "units": "{count, plural, zero {{count} وحدة} one {وحدة واحدة} two {وحدتان} few {{count} وحدات} many {{count} وحدة} other {{count} وحدة}}",
+    "condition": {
+      "refurbished": "مُجدَّد",
+      "used": "مستعمل",
+      "open_box": "مفتوح العلبة"
+    },
+    "gender": {
+      "male": "ذكر",
+      "female": "أنثى"
+    },
+    "warrantyType": {
+      "manufacturer": "الشركة المصنّعة",
+      "seller": "البائع"
+    }
+  },
+  "cart": {
+    "line": {
+      "min": "الحد الأدنى: {value}",
+      "max": "الحد الأقصى: {value}",
+      "step": "الخطوة: {value}",
+      "unavailable": "غير متوفر",
+      "perPiece": "{price}/للقطعة",
+      "businessPrice": "سعر الأعمال",
+      "percentOff": "خصم {percent}%",
+      "digitalQty": "الكمية 1 · رقمي",
+      "saveForLater": "احفظ لوقت لاحق",
+      "saveForLaterA11y": "حفظ {name} لوقت لاحق",
+      "removeA11y": "إزالة {name} من سلة التسوق",
+      "moveToCart": "نقل إلى سلة التسوق",
+      "moveToCartA11y": "نقل {name} إلى سلة التسوق",
+      "subtotal": "<label>المجموع الفرعي: </label><value>{amount}</value>"
+    },
+    "warnings": {
+      "flammable": "قابل للاشتعال",
+      "hazardous": "خطر",
+      "fragile": "قابل للكسر"
+    },
+    "ai": {
+      "glance": "نظرة سريعة على طلبك",
+      "summary": "ملخص بالذكاء الاصطناعي",
+      "tag": "الذكاء الاصطناعي"
+    },
+    "upsell": {
+      "eyebrow": "اشترى العملاء أيضًا",
+      "title": "منتجات تُشترى غالبًا مع محتويات سلة التسوق"
+    },
+    "featured": {
+      "eyebrow": "مختارة لك",
+      "title": "مميزة لك"
+    },
+    "shipping": {
+      "unlocked": "حصلت على التوصيل المجاني",
+      "addMore": "أضف <strong>{amount}</strong> أخرى للحصول على التوصيل المجاني",
+      "rule": "التوصيل مجاني للطلبات بقيمة {amount} أو أكثر، للطرود التي يقل وزنها عن {weight} kg."
+    },
+    "title": "سلة التسوق",
+    "signIn": "تسجيل الدخول",
+    "empty": {
+      "title": "سلة التسوق فارغة",
+      "message": "ابدأ التسوق لإضافة منتجات إلى سلة التسوق",
+      "action": "تصفح المنتجات",
+      "moveOrBrowse": "انقل منتجًا من الأسفل أو <link>تصفّح المنتجات</link>."
+    },
+    "savedHeader": "محفوظ لوقت لاحق <muted>({count})</muted>",
+    "removeConfirm": {
+      "title": "هل تريد الإزالة من سلة التسوق؟",
+      "message": "هل تريد بالتأكيد إزالة هذا المنتج من سلة التسوق؟"
+    },
+    "toast": {
+      "quantityFailed": "تعذّر تحديث الكمية",
+      "removed": "تمت إزالة المنتج من سلة التسوق",
+      "removeFailed": "تعذرت إزالة المنتج",
+      "saved": "محفوظ لوقت لاحق",
+      "saveFailed": "تعذّر الحفظ",
+      "moved": "تم النقل إلى سلة التسوق",
+      "moveFailed": "تعذّر النقل"
+    },
+    "summary": {
+      "title": "ملخص الطلب",
+      "subtotalCount": "{count, plural, zero {المجموع الفرعي ({count} منتج)} one {المجموع الفرعي (منتج واحد)} two {المجموع الفرعي (منتجان)} few {المجموع الفرعي ({count} منتجات)} many {المجموع الفرعي ({count} منتجًا)} other {المجموع الفرعي ({count} منتج)}}",
+      "inclGst": "شامل ضريبة GST",
+      "total": "الإجمالي",
+      "youSave": "ستوفّر {amount} مع هذه القسيمة",
+      "taxInclusive": "السعر شامل جميع الضرائب"
+    },
+    "removeUnavailable": "أزل المنتجات غير المتوفرة لإتمام الشراء",
+    "proceed": "متابعة إتمام الشراء",
+    "starting": "جارٍ البدء…",
+    "loginToCheckout": "سجّل الدخول لإتمام الشراء",
+    "newCustomer": "عميل جديد؟ <link>أنشئ حسابًا</link>",
+    "requestQuote": "اطلب عرض سعر لسلة التسوق هذه",
+    "continueShopping": "متابعة التسوق"
+  },
+  "checkout": {
+    "items": {
+      "percentOff": "خصم {percent}%",
+      "inclGst": "يشمل {amount} ضريبة السلع والخدمات بنسبة {rate}%",
+      "single": "المنتج",
+      "title": "{count, plural, zero {عناصر الطلب ({count} عنصر)} one {عناصر الطلب (عنصر واحد)} two {عناصر الطلب (عنصران)} few {عناصر الطلب ({count} عناصر)} many {عناصر الطلب ({count} عنصرًا)} other {عناصر الطلب ({count} عنصر)}}",
+      "modifyCart": "تعديل سلة التسوق"
+    },
+    "recommended": "قد يعجبك أيضًا",
+    "startFailed": "تعذّر بدء إتمام الشراء",
+    "unreachable": "تعذّر الاتصال بالخادم. يُرجى المحاولة مرة أخرى.",
+    "unpaidOrder": "لديك طلب غير مدفوع.",
+    "paymentStartFailed": "تعذّر بدء الدفع",
+    "title": "مراجعة الطلب",
+    "signInTitle": "سجّل الدخول لمراجعة طلبك",
+    "signIn": "تسجيل الدخول",
+    "address": {
+      "title": "عنوان التوصيل",
+      "addNew": "+ أضف عنوانًا جديدًا",
+      "none": "لم يتم العثور على عناوين محفوظة",
+      "add": "إضافة عنوان التوصيل",
+      "default": "افتراضي",
+      "type": {
+        "shipping": "الشحن",
+        "billing": "الفوترة",
+        "both": "كلاهما"
+      },
+      "landmark": "معلم بارز: {landmark}",
+      "phone": "الهاتف: {phone}"
+    },
+    "delivery": {
+      "label": "التوصيل",
+      "vault": "يُسلَّم إلى خزنتك",
+      "vaultHint": "متاح للفتح فور اكتمال الدفع",
+      "selectAddress": "اختر عنوان التوصيل لمعرفة تاريخ التوصيل المتوقع",
+      "expected": "موعد التوصيل المتوقع",
+      "unavailable": "تاريخ التوصيل غير متاح لهذا الرمز البريدي",
+      "notServiceable": "التوصيل غير متاح لهذا الرمز البريدي. يُرجى استخدام عنوان توصيل مختلف."
+    },
+    "promise": {
+      "title": "وعدنا في التوصيل",
+      "sameDay": "يتم شحن الطلبات المؤكدة قبل 5 مساءً في اليوم نفسه",
+      "tracked": "شحنة قابلة للتتبع مع تحديثات عبر {channels}",
+      "packaging": "تغليف آمن لضمان التوصيل بأمان"
+    },
+    "summary": {
+      "subtotal": "المجموع الفرعي",
+      "businessDiscount": "خصم الأعمال",
+      "deliveryCharges": "رسوم التوصيل",
+      "unavailable": "غير متوفر",
+      "free": "مجانًا",
+      "selectAddress": "اختر العنوان",
+      "freeAbove": "التوصيل مجاني للطلبات التي تزيد على {amount}",
+      "freeAlways": "توصيل مجاني لكل طلب",
+      "codFee": "رسوم الدفع عند الاستلام"
+    },
+    "coupon": {
+      "have": "هل لديك قسيمة؟",
+      "placeholder": "أدخل الرمز"
+    },
+    "minimum": {
+      "toast": "الحد الأدنى لقيمة الطلب هو {minimum}. أضف {amount} أخرى للمتابعة.",
+      "inline": "الحد الأدنى للطلب {minimum} — أضف {amount} أخرى للمتابعة."
+    },
+    "notes": {
+      "label": "ملاحظات الطلب (اختياري)",
+      "placeholder": "أي تعليمات خاصة..."
+    },
+    "manualNotice": "تم تقديم طلبك دون دفع. سيتواصل معك فريقنا بتفاصيل الدفع، ويمكنك أيضًا الدفع عبر الإنترنت لاحقًا من صفحة الطلب.",
+    "noMethod": "لا تتوفر طريقة دفع لهذا الطلب.",
+    "selectAddressFirst": "يُرجى اختيار عنوان التوصيل",
+    "previousCancelled": "تم إلغاء الطلب السابق. يمكنك الآن تقديم طلب جديد.",
+    "cancelFailed": "تعذّر إلغاء الطلب",
+    "goToOrder": "الانتقال إلى الطلب {number}",
+    "cancelPrevious": "إلغاء الطلب السابق",
+    "cancelling": "جارٍ الإلغاء...",
+    "cannotAccept": "لا يمكننا قبول الطلبات حاليًا بسبب مشكلة تقنية. يُرجى المحاولة لاحقًا أو التواصل مع الدعم.",
+    "pay": "ادفع {amount}",
+    "placeCod": "تأكيد الطلب — الدفع عند الاستلام",
+    "place": "تأكيد الطلب",
+    "calculating": "جارٍ حساب التوصيل…",
+    "goBack": "رجوع",
+    "backToCart": "العودة إلى سلة التسوق",
+    "secure": "إتمام شراء آمن",
+    "bankNotice": "بعد تقديم الطلب ستظهر لك بيانات حسابنا. حوّل المبلغ ثم ارفع الإيصال.",
+    "orderAndPay": "اطلب وادفع",
+    "zones": {
+      "countryNotServed": "لا نوفّر التوصيل إلى هذه الدولة. يُرجى استخدام عنوان توصيل آخر.",
+      "areaNotServed": "لا نوفّر التوصيل إلى هذه المنطقة. يُرجى استخدام عنوان توصيل آخر.",
+      "tooHeavy": "هذا الطلب ثقيل جدًا لشحنه إلى هذا العنوان. يُرجى إزالة بعض المنتجات.",
+      "dateUnavailable": "تاريخ التوصيل غير متاح لهذا العنوان",
+      "dutyTitle": "رسوم الاستيراد والضرائب",
+      "dutyBody": "يُشحن هذا الطلب عبر الحدود. الرسوم والضرائب والرسوم الجمركية غير مشمولة في هذا الإجمالي، وقد تُحصَّل منك عند التوصيل."
+    }
+  },
+  "confirmation": {
+    "celebration": {
+      "title": "تم تأكيد الطلب!",
+      "thanks": "شكرًا لك على الشراء. تم تقديم طلبك بنجاح.",
+      "number": "رقم الطلب"
+    },
+    "title": "تأكيد الطلب",
+    "notFound": "لم يتم العثور على الطلب",
+    "loadFailed": "تعذّر تحميل تفاصيل الطلب",
+    "viewAll": "عرض جميع الطلبات",
+    "summary": "ملخص الطلب",
+    "quantity": "الكمية: {qty}",
+    "total": "الإجمالي",
+    "address": "عنوان الشحن",
+    "phone": "الهاتف: {phone}",
+    "status": "حالة الطلب",
+    "placedOn": "تم الطلب في {date}",
+    "emailSent": "تم إرسال رسالة تأكيد تتضمن تفاصيل طلبك إلى عنوان بريدك الإلكتروني.",
+    "continueShopping": "متابعة التسوق",
+    "shopMore": "تسوّق المزيد من المنتجات"
+  },
+  "payment": {
+    "methods": {
+      "online": "الدفع عبر الإنترنت",
+      "onlineWithUpi": "البطاقات، الخدمات المصرفية عبر الإنترنت، المحافظ الإلكترونية",
+      "onlineNoUpi": "UPI، البطاقات، الخدمات المصرفية عبر الإنترنت",
+      "cod": "الدفع عند الاستلام",
+      "codHint": "ادفع عند استلام طلبك",
+      "manual": "الدفع اليدوي",
+      "manualHint": "تحويل بنكي أو فاتورة — سيتواصل معك فريقنا",
+      "heading": "طريقة الدفع",
+      "upi": "ادفع عبر UPI",
+      "upiHint": "PhonePe وGPay وPaytm وBHIM — أي تطبيق UPI",
+      "other": "طرق دفع أخرى",
+      "bank": "تحويل بنكي",
+      "bankHint": "حوّل المبلغ إلى حسابنا، ثم حمّل الإيصال",
+      "manualMethodHint": "ادفع للمتجر مباشرةً، ثم أرسل إلينا تفاصيل الدفع"
+    },
+    "title": "الدفع",
+    "failed": "فشل الدفع. يُرجى المحاولة مرة أخرى.",
+    "confirmed": "تم تأكيد الدفع!",
+    "success": "تم الدفع بنجاح!",
+    "verifyFailed": "تم استلام الدفع لكن تعذّر التأكيد. تحقّق من صفحة طلباتي، وإذا لم يظهر الطلب خلال 2 دقيقة، فتواصل مع الدعم مع ذكر معرّف الدفع: {paymentId}",
+    "notInBuild": "الدفع عبر الإنترنت غير متاح في هذا الإصدار من التطبيق. يُرجى تحديث التطبيق أو اختيار طريقة أخرى.",
+    "cancelledToast": "تم إلغاء الدفع، ولا تزال سلة التسوق محفوظة.",
+    "orderFailed": "تعذّر إنشاء الطلب",
+    "confirming": "جارٍ تأكيد الدفع…",
+    "confirmingHint": "تم استلام الدفع. نعمل على تأكيد طلبك — يُرجى عدم إغلاق هذه الصفحة.",
+    "retryConfirm": "إعادة محاولة التأكيد",
+    "retrying": "جارٍ إعادة المحاولة…",
+    "myOrders": "الانتقال إلى طلباتي",
+    "processing": "جارٍ المعالجة...",
+    "placing": "جارٍ تأكيد الطلب...",
+    "razorpay": {
+      "orderPayment": "دفع الطلب",
+      "withLabel": "{label} — الطلب رقم {number}",
+      "orderChanges": "تغييرات الطلب",
+      "variantChange": "تغيير الخيار"
+    }
+  },
+  "coupons": {
+    "terms": {
+      "percent": "خصم {percent}%",
+      "percentUpTo": "خصم {percent}% (بحد أقصى {max})",
+      "amount": "خصم {amount}",
+      "percentMin": "خصم {percent}% على الطلبات بقيمة {min} أو أكثر",
+      "percentUpToMin": "خصم {percent}% (بحد أقصى {max}) على الطلبات بقيمة {min} أو أكثر",
+      "amountMin": "خصم {amount} على الطلبات بقيمة {min} أو أكثر",
+      "validTill": "{terms} · صالح حتى {date}"
+    },
+    "apply": "تطبيق",
+    "applying": "جارٍ التطبيق...",
+    "applyA11y": "تطبيق القسيمة {code}",
+    "logInToApply": "سجّل الدخول للتطبيق",
+    "nudge": {
+      "unlock": "أضف <strong>{amount}</strong> أخرى لتفعيل <mono>{code}</mono> وتوفير {saving}",
+      "use": "استخدم <mono>{code}</mono> لتوفير <strong>{saving}</strong>"
+    },
+    "yours": {
+      "title": "قسائمك",
+      "seeAll": "عرض الكل",
+      "addMore": "أضف <strong>{amount}</strong> أخرى لاستخدامها"
+    },
+    "hint": {
+      "earned": "لقد حصلت على قسيمة — <mono>{code}</mono> ({discount}).",
+      "apply": "تطبيق ←",
+      "dismiss": "إخفاء القسيمة"
+    },
+    "invalid": "القسيمة غير صالحة",
+    "code": "رمز القسيمة",
+    "applied": "تم تطبيق {code}",
+    "appliedToast": "تم تطبيق القسيمة \"{code}\" — ستوفّر {amount}",
+    "removeA11y": "إزالة القسيمة {code}",
+    "row": "القسيمة ({code})",
+    "link": {
+      "savedCode": "القسيمة {code} محفوظة في حسابك. أضف منتجًا إلى سلة التسوق وستُطبَّق هنا.",
+      "savedYours": "تم حفظ القسيمة في حسابك. أضف منتجًا إلى سلة التسوق وسيتم تطبيقها هنا.",
+      "signInCode": "سجّل الدخول لاستخدام القسيمة {code}. لقد حُفظت في حسابك.",
+      "signInYours": "سجّل الدخول لاستخدام القسيمة. لقد حُفظت في حسابك."
+    }
+  },
+  "upi": {
+    "title": "الدفع عبر UPI",
+    "success": "تم الدفع بنجاح!",
+    "notedShortly": "تم تسجيل الدفع — سيؤكده المتجر قريبًا.",
+    "rejected": "تعذّر على المتجر مطابقة هذا الدفع. إذا خُصم المبلغ من حسابك، فتواصل مع المتجر وأرسل رقم UTR الخاص بك.",
+    "notThrough": "لم تتم عملية الدفع. لم يُخصم أي مبلغ — يمكنك المحاولة مرة أخرى.",
+    "expired": "انتهت صلاحية طلب الدفع هذا قبل إتمامه. ابدأ من جديد للحصول على طلب جديد.",
+    "pageOpenFailed": "تعذّر فتح صفحة الدفع.",
+    "pageNotOpened": "تعذّر فتح صفحة الدفع.",
+    "startFailed": "تعذّر بدء الدفع عبر UPI. يُرجى المحاولة مرة أخرى.",
+    "cancelConfirm": {
+      "title": "هل تريد إلغاء عملية الدفع هذه؟",
+      "message": "إذا كنت قد دفعت بالفعل في تطبيق UPI، فارجع واضغط على \"تم الدفع\" بدلًا من ذلك.",
+      "confirm": "إلغاء الدفع",
+      "keep": "متابعة الانتظار"
+    },
+    "checkFailed": "تعذّر التحقق من الدفع. يُرجى المحاولة مرة أخرى.",
+    "appNotOpened": "تعذّر فتح {app}. امسح رمز QR أو ادفع إلى معرّف UPI بدلًا من ذلك.",
+    "anyAppNotOpened": "تعذّر فتح تطبيق UPI. امسح رمز QR أو ادفع إلى معرّف UPI بدلًا من ذلك.",
+    "utrInvalid": "أدخل رقم UTR / معرّف المعاملة الظاهر في تطبيق UPI (عادةً 12 رقمًا).",
+    "recordFailed": "تعذّر تسجيل الدفع. يُرجى المحاولة مرة أخرى.",
+    "idCopied": "تم نسخ معرّف UPI",
+    "starting": "جارٍ بدء الدفع عبر UPI…",
+    "noting": "جارٍ تسجيل الدفع…",
+    "checking": "جارٍ التحقق…",
+    "phonepe": {
+      "title": "أكمل الدفع في تطبيق UPI",
+      "body": "اختر تطبيق UPI في صفحة الدفع ووافق على دفع {amount}. ستتحدث هذه الشاشة تلقائيًا بمجرد إتمام الدفع.",
+      "waiting": "في انتظار الدفع…",
+      "openAgain": "فتح صفحة الدفع مرة أخرى",
+      "paidCheck": "لقد دفعت — تحقّق الآن"
+    },
+    "queue": {
+      "position": "ترتيبك في قائمة الانتظار: {position}",
+      "inLine": "أنت في قائمة الانتظار",
+      "body": "يقبل المتجر عملية دفع واحدة عبر UPI في كل مرة. سيحين دورك لدفع {amount} تلقائيًا، لذا أبقِ هذه الشاشة مفتوحة.",
+      "waiting": "في انتظار دورك…"
+    },
+    "active": {
+      "title": "ادفع {amount} عبر UPI",
+      "body": "ادفع المبلغ المطلوب بالضبط، ثم عُد واضغط على \"تم الدفع\".",
+      "timeLeft": "الوقت المتبقي {time}",
+      "payTo": "الدفع إلى",
+      "copyId": "انسخ معرّف UPI",
+      "payWith": "ادفع باستخدام {app}",
+      "otherApp": "تطبيق UPI آخر",
+      "scan": "أو امسح الرمز بهاتف آخر",
+      "qr": "رمز QR للدفع عبر UPI",
+      "done": "تم الدفع، تحقق من دفعتي"
+    },
+    "processing": {
+      "title": "جارٍ التحقق مع البنك الذي تتعامل معه…",
+      "body": "جارٍ البحث عن دفعتك البالغة {amount}. قد يستغرق ذلك نصف دقيقة، فيُرجى عدم إغلاق التطبيق.",
+      "timeLeft": "متبقٍ {time}"
+    },
+    "lapsed": {
+      "title": "لم نتمكن من العثور على دفعتك بعد",
+      "bodyExpired": "انتهى الوقت المحدد للدفع. إذا دفعت {amount}، فأدخل رقم UTR من تطبيق UPI وسيطابقه المتجر. وإذا لم تدفع، فحاول مرة أخرى.",
+      "bodyFailed": "لم يُبلغنا البنك بهذه الدفعة. إذا دفعت {amount}، فأدخل رقم UTR من تطبيق UPI وسيطابقه المتجر. وإذا لم تدفع، فحاول مرة أخرى.",
+      "utrLabel": "رقم UTR / رقم المعاملة",
+      "utrPlaceholder": "مثال: 4152XXXXXXXX",
+      "utrHelper": "الرقم المرجعي لـ UPI المكوّن من 12 رقمًا، ويظهر بعد إتمام الدفع.",
+      "submit": "إرسال رقم UTR"
+    },
+    "otherMethod": "اختر طريقة دفع أخرى",
+    "cancelled": {
+      "title": "الدفع ملغى",
+      "body": "تم إلغاء عملية الدفع هذه عبر UPI. لم يُخصم أي مبلغ."
+    },
+    "loading": "جارٍ تحميل الدفع…",
+    "awaiting": {
+      "title": "تم تسجيل الدفع",
+      "body": "سيؤكد المتجر دفعتك البالغة {amount} بمجرد ظهورها في حسابه، وعندها سيتم تحديث طلبك. لا داعي لإبقاء هذه الشاشة مفتوحة."
+    },
+    "checkAgain": "تحقق مرة أخرى",
+    "myOrders": "الانتقال إلى طلباتي",
+    "timeout": {
+      "title": "لا نزال في انتظار الدفع",
+      "body": "لم يصلنا رد بعد. إذا أتممت الدفع، فتحقق مرة أخرى بعد قليل، وإلا فابدأ من جديد بطلب جديد.",
+      "startOver": "البدء من جديد"
+    },
+    "failedTitle": "فشل الدفع عبر UPI"
+  },
+  "chat": {
+    "screen": {
+      "support": "الدعم",
+      "assistant": "المساعد",
+      "storeSupport": "دعم {store}",
+      "storeAssistant": "مساعد {store}",
+      "ended": "انتهت المحادثة",
+      "typing": "يكتب…",
+      "online": "متصل",
+      "joining": "سينضم إليك أحد مختصي الدعم قريبًا",
+      "replies": "يرد فورًا · يمكن لموظف الانضمام في أي وقت",
+      "assistantTyping": "المساعد يكتب",
+      "agentTyping": "{name} يكتب",
+      "agent": "موظف الدعم",
+      "startFailed": "تعذّر بدء المحادثة",
+      "actionFailed": "تعذّر تنفيذ ذلك",
+      "endTitle": "هل تريد إنهاء هذه المحادثة؟",
+      "endMessage": "يمكنك بدء محادثة جديدة في أي وقت. تبقى المحادثة محفوظة في سجلك.",
+      "end": "إنهاء المحادثة",
+      "keep": "متابعة المحادثة",
+      "loading": "جارٍ التحميل…",
+      "welcomeTitle": "مرحبًا! كيف يمكننا مساعدتك؟",
+      "welcomeBody": "يستطيع مساعدنا تتبّع الطلبات أو إلغاءها أو إرجاعها، وتغيير عنوان التوصيل، والإجابة عن أسئلتك فورًا. يمكنك طلب التحدث إلى موظف في أي وقت.",
+      "endedNote": "انتهت هذه المحادثة. اكتب أدناه لبدء محادثة جديدة.",
+      "startNew": "ابدأ محادثة جديدة…",
+      "placeholder": "اكتب رسالتك"
+    },
+    "history": {
+      "loading": "جارٍ تحميل الرسائل السابقة…",
+      "failed": "تعذّر تحميل الرسائل السابقة. اضغط للمحاولة مرة أخرى",
+      "loadEarlier": "تحميل الرسائل السابقة"
+    },
+    "starters": {
+      "whereOrder": "أين طلبي؟",
+      "cancel": "إلغاء طلب",
+      "returnRefund": "الإرجاع أو استرداد المبلغ",
+      "changeAddress": "تغيير عنوان التوصيل",
+      "payment": "مشكلة في الدفع",
+      "person": "التحدث إلى موظف"
+    },
+    "composer": {
+      "placeholder": "اكتب رسالة",
+      "message": "الرسالة",
+      "attach": "إرفاق",
+      "send": "إرسال",
+      "tooBig": "حجم {name} يتجاوز 25 MB",
+      "cameraAccess": "اسمح بالوصول إلى الكاميرا من الإعدادات لالتقاط صورة",
+      "openFailed": "تعذّر فتح هذا العنصر",
+      "remove": "إزالة {name}",
+      "photoVideo": "صورة أو فيديو",
+      "fromGallery": "من معرض الصور",
+      "camera": "الكاميرا",
+      "takePhoto": "التقاط صورة",
+      "document": "مستند",
+      "documentHint": "ملفات PDF وWord وExcel وغيرها، بحجم يصل إلى 25 MB"
+    },
+    "attachment": {
+      "video": "فيديو",
+      "audio": "صوت",
+      "file": "ملف",
+      "open": "فتح {name}",
+      "openFailed": "تعذّر فتح الملف"
+    },
+    "language": {
+      "button": "لغة المحادثة، {language}",
+      "title": "لغة الدردشة",
+      "subtitle": "تُترجم الرسائل في كلا الاتجاهين."
+    },
+    "message": {
+      "showTranslation": "عرض الترجمة",
+      "translatedFrom": "مترجم من {language} · عرض النص الأصلي",
+      "notSentRetry": "لم تُرسل. اضغط لإعادة المحاولة",
+      "notSent": "لم يتم الإرسال",
+      "retry": "إعادة المحاولة",
+      "newMessages": "{count, plural, zero {لا توجد رسائل جديدة} one {رسالة جديدة واحدة} two {رسالتان جديدتان} few {{count} رسائل جديدة} many {{count} رسالة جديدة} other {{count} رسالة جديدة}}",
+      "typing": "يكتب الآن"
+    },
+    "receipt": {
+      "sending": "جارٍ الإرسال",
+      "sent": "تم الإرسال",
+      "delivered": "تم التوصيل",
+      "read": "تمت المشاهدة",
+      "failed": "لم يتم الإرسال"
+    },
+    "card": {
+      "done": "تم",
+      "confirmed": "تم التأكيد، جارٍ العمل على ذلك…",
+      "declined": "مرفوض",
+      "failed": "تعذّر الإكمال",
+      "expired": "منتهية الصلاحية",
+      "keep": "لا، احتفظ به",
+      "waiting": "بانتظار تأكيدك",
+      "orderA11y": "الطلب {number}، {status}، {amount}"
+    },
+    "orderStatus": {
+      "pending": "قيد الانتظار",
+      "confirmed": "تم التأكيد",
+      "processing": "قيد المعالجة",
+      "shipped": "تم الشحن",
+      "out_for_delivery": "قيد التوصيل",
+      "delivered": "تم التوصيل",
+      "cancelled": "ملغى",
+      "cancel_requested": "تم طلب الإلغاء",
+      "cancel_rejected": "تم رفض الإلغاء",
+      "return_requested": "تم طلب الإرجاع",
+      "return_approved": "تمت الموافقة على الإرجاع",
+      "return_received": "تم استلام الإرجاع",
+      "return_rejected": "تم رفض الإرجاع",
+      "returned": "تم الإرجاع",
+      "granted": "تم المنح",
+      "refunded": "تم الاسترداد",
+      "failed": "فشلت العملية"
+    },
+    "day": {
+      "today": "اليوم",
+      "yesterday": "أمس"
+    },
+    "errors": {
+      "tooBig": "يمكن أن يصل حجم الملفات إلى 25 MB",
+      "upload": "فشل الرفع",
+      "openFile": "تعذّر فتح الملف",
+      "gone": "هذه المحادثة لم تعد متاحة",
+      "load": "تعذّر تحميل المحادثة",
+      "noChat": "لا توجد محادثة"
+    },
+    "starterText": {
+      "whereOrder": "أين طلبي؟",
+      "cancel": "أريد إلغاء طلب",
+      "returnRefund": "أريد إرجاع منتج",
+      "changeAddress": "أحتاج إلى تغيير عنوان التوصيل في طلبي",
+      "payment": "لديّ مشكلة في عملية الدفع",
+      "person": "أرغب في التحدث إلى موظف"
+    }
+  },
+  "info": {
+    "about": {
+      "title": "نبذة عن {name}",
+      "subtitle": "شريكك الموثوق للمنتجات والخدمات عالية الجودة",
+      "who": "من نحن",
+      "p1": "{name} شريكك الموثوق، ويقدّم مجموعة واسعة من المنتجات عالية الجودة. نضمن لك توفّرًا دائمًا لمكونات عالية الجودة تلبي جميع احتياجاتك.",
+      "p2": "بفضل سنوات من الخبرة، بنينا سمعة قائمة على الموثوقية والجودة وخدمة العملاء المتميزة. مهمتنا هي الحفاظ على سير أعمالك بسلاسة باستخدام الأدوات والمنتجات المناسبة.",
+      "p3": "نضمن توفّرًا عاليًا للمنتجات والمكونات عالية الجودة. اعتمد علينا في الحصول على منتجات موثوقة وخدمة احترافية تحافظ على سير أعمالك دون انقطاع!",
+      "why": "لماذا تختارنا",
+      "features": {
+        "quality": {
+          "title": "منتجات عالية الجودة",
+          "body": "نوفّر فقط منتجات أصلية وعالية الجودة من علامات تجارية موثوقة مثل TVS وUNBRAKO وTaparia وغيرها."
+        },
+        "support": {
+          "title": "دعم على مدار الساعة طوال أيام الأسبوع",
+          "body": "احصل على المساعدة على مدار الساعة من خلال دعمنا المتاح 24/7، فنحن هنا دائمًا عندما تحتاج إلينا!"
+        },
+        "range": {
+          "title": "تشكيلة واسعة",
+          "body": "من البراغي والصواميل إلى الأدوات الكهربائية والسيور، نوفّر كل ما تحتاج إليه في مكان واحد."
+        },
+        "team": {
+          "title": "فريق من الخبراء",
+          "body": "فريقنا ذو الخبرة مستعد لمساعدتك في العثور على ما تحتاج إليه بالضبط."
+        }
+      },
+      "offer": "ما نقدّمه",
+      "categories": "{count, plural, zero {{count} فئة} one {فئة واحدة} two {فئتان} few {{count} فئات} many {{count} فئة} other {{count} فئة}}",
+      "offerSubtitle": "منتجات مميزة من العلامات التجارية التي تثق بها",
+      "viewAll": "عرض جميع الفئات",
+      "ready": "هل أنت مستعد للبدء؟",
+      "readyBody": "تواصل معنا اليوم لتلبية جميع احتياجاتك من المنتجات والخدمات.",
+      "contact": "اتصل بنا",
+      "browse": "تصفّح المنتجات"
+    },
+    "categories": {
+      "subcategories": "{count, plural, zero {لا توجد فئات فرعية} one {فئة فرعية واحدة} two {فئتان فرعيتان} few {{count} فئات فرعية} many {{count} فئة فرعية} other {{count} فئة فرعية}}",
+      "collapse": "طي {name}",
+      "expand": "توسيع {name}"
+    }
+  },
+  "legal": {
+    "links": {
+      "privacy": "سياسة الخصوصية",
+      "terms": "الشروط والأحكام",
+      "returns": "سياسة الإرجاع واسترداد المبلغ",
+      "shipping": "سياسة الشحن",
+      "cancellation": "سياسة الإلغاء",
+      "warranty": "سياسة الضمان",
+      "faq": "الأسئلة الشائعة",
+      "grievance": "الشكاوى"
+    },
+    "title": "السياسات والشؤون القانونية",
+    "section": "الشؤون القانونية والسياسات",
+    "intro": "كل ما تحتاج إلى معرفته عن طريقة عملنا وحقوقك والتزاماتنا تجاهك.",
+    "loadFailed": "تعذّر تحميل السياسات",
+    "tryAgain": "يُرجى المحاولة مرة أخرى.",
+    "updated": "تاريخ التحديث: {date}",
+    "download": "تنزيل {title} بصيغة PDF",
+    "subscriptions": {
+      "title": "الاشتراكات والخصم التلقائي",
+      "renew": "تتجدد الاشتراكات تلقائيًا في كل دورة عبر تفويض الدفع من Razorpay (UPI Autopay أو البطاقة أو التفويض الإلكتروني) حتى تلغيها، بحد أقصى {amount} لكل دورة.",
+      "manage": "يمكنك الإيقاف المؤقت أو الاستئناف أو الإلغاء في أي وقت من صفحة اشتراكاتي. يسري الإلغاء في نهاية الدورة الحالية، ولن يتم تحصيل أي مبلغ منك بعد ذلك.",
+      "digital": "لا يمكن استرداد المبلغ لأي دورة محصّلة من اشتراك رقمي بعد منح الوصول.",
+      "physical": "تخضع كل دورة تم توصيلها من الاشتراك المادي لسياسة الإرجاع واسترداد المبلغ.",
+      "mandate": "يظهر في التفويض اسم الجهة المحصّلة للدفع: \"Jeffi\" إذا كان المتجر يحصّل عبر منصة Jeffi Commerce، وإلا فاسم المتجر نفسه.",
+      "fullTerms": "الشروط الكاملة: <terms>الشروط والأحكام</terms> · <returns>سياسة الإرجاع واسترداد المبلغ</returns>"
+    },
+    "cantFind": "لم تجد ما تبحث عنه؟ يمكن لفريق الدعم مساعدتك.",
+    "contactSupport": "تواصل مع الدعم",
+    "policy": {
+      "questions": "هل لديك أسئلة حول سياساتنا؟",
+      "notFound": "لم يتم العثور على السياسة",
+      "lastUpdated": "آخر تحديث: {date}",
+      "downloadPdf": "تنزيل ملف PDF"
+    }
+  },
+  "orders": {
+    "list": {
+      "title": "طلباتي",
+      "noun": "الطلبات",
+      "emptyTitle": "لا توجد طلبات بعد",
+      "emptyMessage": "لم تقدّم أي طلبات بعد.",
+      "browse": "تصفح المنتجات",
+      "qty": "الكمية: {qty}",
+      "moreItems": "+{count, plural, zero {{count} منتج إضافي} one {منتج إضافي واحد} two {منتجان إضافيان} few {{count} منتجات إضافية} many {{count} منتجًا إضافيًا} other {{count} منتج إضافي}}",
+      "viewDetails": "عرض التفاصيل"
+    },
+    "cancel": {
+      "request": "اطلب الإلغاء",
+      "submitting": "جارٍ الإرسال…",
+      "confirmTitle": "هل تريد طلب الإلغاء؟",
+      "confirmMessage": "هل تريد طلب إلغاء هذا الطلب؟ لا يمكن التراجع عن هذا الإجراء.",
+      "keep": "احتفظ بالطلب",
+      "order": "إلغاء الطلب",
+      "askNow": "هل تريد إلغاء هذا الطلب؟",
+      "askRequest": "هل تريد طلب إلغاء هذا الطلب؟",
+      "bodyNow": "سيتم إلغاء هذا الطلب فورًا وإعادة الكمية إلى المخزون. لا يمكن التراجع عن هذا الإجراء.",
+      "bodyRequest": "سيتم إرسال طلب الإلغاء إلى فريقنا للمراجعة. سنُعلمك فور الموافقة عليه أو رفضه.",
+      "yesNow": "نعم، ألغِ الطلب",
+      "yesRequest": "نعم، اطلب الإلغاء",
+      "cancelling": "جارٍ الإلغاء...",
+      "sending": "جارٍ الإرسال...",
+      "pendingNotice": "طلب الإلغاء الخاص بك قيد المراجعة من قِبل فريقنا. ستتلقى رسالة بريد إلكتروني فور الموافقة عليه أو رفضه."
+    },
+    "eta": {
+      "delivered": "تم التوصيل",
+      "deliveredOn": "تم التوصيل · {date}",
+      "arrivingToday": "يصل اليوم",
+      "arrivingTomorrow": "يصل غدًا",
+      "delayed": "متأخر · {date}",
+      "est": "الموعد المتوقع {date}",
+      "outForDelivery": "قيد التوصيل",
+      "expectedBy": "متوقع بحلول {date}",
+      "deliveryDelayed": "تأخر التوصيل",
+      "courierEstimate": "تقدير شركة الشحن",
+      "estimated": "موعد التوصيل المتوقع"
+    },
+    "detail": {
+      "title": "تفاصيل الطلب",
+      "notFound": "لم يتم العثور على الطلب",
+      "loadFailed": "تعذّر تحميل تفاصيل الطلب",
+      "viewAll": "عرض جميع الطلبات",
+      "continueShopping": "متابعة التسوق"
+    },
+    "errors": {
+      "cancel": "تعذّر إلغاء الطلب",
+      "paymentFailedReasonRetry": "فشل الدفع: {reason}. يُرجى المحاولة مرة أخرى.",
+      "paymentFailedRetry": "فشل الدفع. يُرجى المحاولة مرة أخرى.",
+      "paymentFailedReason": "فشل الدفع: {reason}",
+      "unconfirmed": "تم استلام الدفع ولكن فشل التأكيد. تواصل مع الدعم، فدفعتك آمنة.",
+      "confirmChange": "فشل تأكيد التغيير",
+      "declineChanges": "تعذّر رفض التغييرات",
+      "declineChange": "فشل رفض التغيير"
+    },
+    "header": {
+      "orderNumber": "الطلب رقم {number}",
+      "replacementFor": "بديل للطلب <link>#{number}</link>",
+      "placedOn": "تم تقديم الطلب في {date} الساعة {time}",
+      "payment": "الدفع: {status}",
+      "viewInvoice": "عرض الفاتورة",
+      "vault": "افتح خزنتي"
+    },
+    "paymentStatus": {
+      "unpaid": "غير مدفوع",
+      "paid": "مدفوع",
+      "failed": "فشلت العملية",
+      "refunded": "تم الاسترداد",
+      "pending": "قيد الانتظار",
+      "partial": "جزئي",
+      "cancelled": "ملغى",
+      "cod_pending": "الدفع عند الاستلام قيد الانتظار",
+      "cod_collected": "تم تحصيل الدفع عند الاستلام"
+    },
+    "changes": {
+      "processing": "جارٍ المعالجة…",
+      "decline": "رفض",
+      "remove": "إزالة <s>{name}</s> ({qty})",
+      "awaitingTitle": "أكمل الدفع لتطبيق التغييرات",
+      "approvalTitle": "تتطلب التغييرات على طلبك موافقتك",
+      "refund": "سنقوم <b>باسترداد مبلغ {amount}</b> إلى وسيلة الدفع الأصلية.",
+      "collect": "يُستحق مبلغ إضافي قدره <b>{amount}</b>، وستدفعه بأمان عند التأكيد.",
+      "codTotal": "الإجمالي الجديد هو <b>{amount}</b>، ويُدفع عند التوصيل.",
+      "noPayChange": "لا تغيير في المبلغ الذي تدفعه.",
+      "confirmPay": "تأكيد ودفع {amount}",
+      "confirmAll": "تأكيد التغييرات",
+      "variantTitle": "يتطلب تغيير الخيار موافقتك",
+      "variantProposal": "بالنسبة إلى <b>{product}</b>، نقترح تغيير <s>{from}</s> ← <b>{to}</b>.",
+      "variantCod": "سيتم تعديل الإجمالي، وستدفع المبلغ المحدَّث عند التوصيل.",
+      "noTotalChange": "لا تغيير على الإجمالي.",
+      "confirmDifference": "تأكيد ودفع الفرق",
+      "confirmOne": "تأكيد التغيير"
+    },
+    "items": {
+      "title": "منتجات الطلب ({count, plural, zero {{count} منتج} one {منتج واحد} two {منتجان} few {{count} منتجات} many {{count} منتجًا} other {{count} منتج}})",
+      "accessGranted": "تم منح الوصول",
+      "openVault": "افتح في الخزنة",
+      "accessRevoked": "تم إلغاء الوصول",
+      "digital": "منتج رقمي · يتاح الوصول بعد الدفع",
+      "quantity": "الكمية: {qty}",
+      "subtotal": "المجموع الفرعي",
+      "inclGst": "شامل ضريبة GST",
+      "discount": "الخصم",
+      "businessDiscount": "خصم الأعمال",
+      "delivery": "التوصيل",
+      "codFee": "رسوم الدفع عند الاستلام",
+      "total": "الإجمالي",
+      "taxInclusive": "السعر شامل جميع الضرائب",
+      "inclTax": "شامل الضريبة"
+    },
+    "payment": {
+      "received": "تم استلام الدفع. شكرًا لك على الشراء!",
+      "expired": "انتهى الوقت. جارٍ إلغاء الطلب وإعادة المنتجات إلى سلة التسوق...",
+      "scanQr": "امسح رمز QR هذا باستخدام أي تطبيق UPI لدفع {amount}. سيتم تحديث هذه الصفحة فور وصول الدفع.",
+      "qrA11y": "رمز QR للدفع عبر UPI",
+      "manualOnline": "سيتواصل معك فريقنا لتزويدك بتفاصيل الدفع لهذا الطلب. يمكنك أيضًا الدفع عبر الإنترنت الآن.",
+      "pendingOnline": "الدفع معلّق لهذا الطلب. ادفع عبر الإنترنت لتأكيد طلبك فورًا.",
+      "timeLeft": "الوقت المتبقي للدفع: {countdown}",
+      "pay": "ادفع {amount}",
+      "processing": "جارٍ المعالجة...",
+      "contact": "سيتواصل معك فريقنا لتأكيد طلبك وتزويدك بتفاصيل الدفع.",
+      "contactBoth": "سيتواصل معك فريقنا لتأكيد طلبك وتزويدك بتفاصيل الدفع. للاستفسارات، اتصل على {phone} أو راسلنا على {email}.",
+      "contactPhone": "سيتواصل معك فريقنا لتأكيد طلبك وتزويدك بتفاصيل الدفع. للاستفسارات، اتصل على {phone}.",
+      "contactEmail": "سيتواصل معك فريقنا لتأكيد طلبك وتزويدك بتفاصيل الدفع. للاستفسارات، راسلنا على {email}.",
+      "failed": "فشل الدفع لهذا الطلب. يُرجى إعادة المحاولة لإتمام عملية الشراء.",
+      "retry": "إعادة محاولة الدفع"
+    },
+    "reviews": {
+      "title": "قيّم طلبك",
+      "allDone": "لقد راجعت جميع المنتجات في هذا الطلب.",
+      "prompt": "شارك تجربتك مع المنتجات التي استلمتها.",
+      "edit": "تعديل المراجعات",
+      "write": "اكتب المراجعات",
+      "starsA11y": "{rating} من 5 نجوم"
+    },
+    "notes": {
+      "storeTitle": "ملاحظات من المتجر",
+      "storeSubtitle": "رسومات وقياسات ورسائل شاركها فريقنا معك بخصوص هذا الطلب.",
+      "openImage": "فتح الصورة",
+      "playVoice": "تشغيل الرسالة الصوتية",
+      "orderTitle": "ملاحظات الطلب"
+    },
+    "address": {
+      "billing": "عنوان الفوترة",
+      "shipping": "عنوان الشحن",
+      "landmark": "معلم بارز: {landmark}",
+      "phone": "الهاتف: {phone}",
+      "requestedTitle": "تم طلب تغيير العنوان",
+      "waiting": "بانتظار موافقة المتجر. لن يُشحن الطلب إلى العنوان الجديد إلا بعد الموافقة.",
+      "withdraw": "سحب الطلب",
+      "withdrawing": "جارٍ السحب...",
+      "declined": "تم رفض طلب تغيير العنوان.",
+      "declinedNote": "تم رفض طلب تغيير العنوان: {notes}",
+      "change": "تغيير عنوان التوصيل",
+      "sheetTitle": "تغيير عنوان التوصيل",
+      "sheetSubtitle": "اختر أحد العناوين المحفوظة. سيراجع المتجر الطلب، ولن يتغير العنوان إلا بعد الموافقة عليه.",
+      "request": "طلب التغيير",
+      "submitting": "جارٍ الإرسال...",
+      "none": "لم يتم العثور على عناوين محفوظة.",
+      "current": "عنوان التوصيل الحالي",
+      "defaultBadge": "افتراضي",
+      "types": {
+        "shipping": "الشحن",
+        "billing": "الفوترة",
+        "both": "كلاهما"
+      },
+      "addNew": "+ إضافة عنوان جديد",
+      "loadFailed": "تعذّر تحميل العناوين المحفوظة",
+      "submitFailed": "تعذّر إرسال طلبك",
+      "withdrawFailed": "تعذّر سحب طلبك"
+    }
+  },
+  "returns": {
+    "title": {
+      "both": "طلب الإرجاع / الاستبدال",
+      "refund": "طلب الإرجاع",
+      "replacement": "طلب الاستبدال"
+    },
+    "reasons": {
+      "defective": "منتج معيب",
+      "wrongItem": "تم إرسال منتج خاطئ",
+      "notAsDescribed": "غير مطابق للوصف",
+      "damaged": "تلف أثناء الشحن",
+      "other": "أخرى"
+    },
+    "itemsReplacement": "المنتجات المطلوب استبدالها",
+    "itemsReturned": "المنتجات قيد الإرجاع",
+    "totalRefund": "استرداد مبلغ {amount}",
+    "totalValue": "بقيمة {amount}",
+    "line": "الكمية {qty} × {price}",
+    "form": {
+      "whatLike": "ماذا تريد؟",
+      "refund": "استرداد المبلغ",
+      "replacement": "استبدال",
+      "selectItems": "اختر المنتجات المراد إرجاعها",
+      "itemMeta": "الكمية: {qty} · {price}",
+      "reason": "السبب",
+      "reasonPlaceholder": "اختر سببًا…",
+      "description": "الوصف (اختياري)",
+      "descriptionPlaceholder": "يُرجى وصف المشكلة بالتفصيل...",
+      "submit": "إرسال الطلب",
+      "submitting": "جارٍ الإرسال..."
+    },
+    "errors": {
+      "reason": "يُرجى اختيار سبب.",
+      "items": "يُرجى اختيار منتج واحد على الأقل لإرجاعه.",
+      "submit": "فشل إرسال طلب الإرجاع"
+    },
+    "submitted": "تم إرسال طلب الإرجاع. سيراجعه فريقنا قريبًا.",
+    "badges": {
+      "windowClosed": "انتهت مهلة الإرجاع",
+      "limitReached": "تم بلوغ الحد الشهري للإرجاع"
+    },
+    "status": {
+      "requested": "تم إرسال طلب الإرجاع، وهو بانتظار مراجعة الإدارة.",
+      "approvedTitle": "تمت الموافقة على الإرجاع",
+      "approvedBody": "يُرجى إعادة شحن المنتج. سيتواصل معك أحد أعضاء الفريق لتزويدك بتعليمات شحن الإرجاع.",
+      "receivedReplacement": "تم استلام المنتج، وجارٍ تجهيز طلب الاستبدال.",
+      "receivedRefund": "تم استلام المنتج، وجارٍ معالجة استرداد المبلغ.",
+      "rejectedTitle": "تم رفض طلب الإرجاع",
+      "resolvedTitle": "تم الحل",
+      "replacementCreated": "تم إنشاء طلب الاستبدال <link>#{number}</link> وتأكيده.",
+      "chargeOnly": "تم قبول الإرجاع. طُبِّقت رسوم معالجة إرجاع بقيمة {charge} على المبلغ القابل للإرجاع البالغ {gross}، لذلك لم يُسترد أي مبلغ عن هذا الإرجاع.",
+      "refundedLess": "تمت معالجة استرداد المبلغ بقيمة {net} ({gross} مخصومًا منه رسوم معالجة إرجاع بقيمة {charge}). قد يستغرق ظهوره في حسابك من 5 إلى 7 أيام عمل.",
+      "refunded": "تمت معالجة استرداد المبلغ. قد يستغرق ظهوره في حسابك من 5 إلى 7 أيام عمل."
+    }
+  },
+  "support": {
+    "title": "المساعدة والدعم",
+    "heading": "كيف يمكننا مساعدتك؟",
+    "intro": "تحدّث مع مساعدنا أو تواصل معنا مباشرةً.",
+    "chatTitle": "تحدث معنا",
+    "chatBody": "يستطيع مساعدنا تتبّع الطلبات أو إلغاءها أو إرجاعها، وتغيير عنوان التوصيل، والإجابة عن أسئلتك فورًا. يمكنك طلب التحدث إلى موظف في أي وقت.",
+    "openChat": "افتح محادثة الدعم",
+    "signInToChat": "سجّل الدخول للمحادثة",
+    "contact": "اتصل بنا",
+    "email": "البريد الإلكتروني",
+    "address": "العنوان",
+    "hoursTitle": "ساعات العمل",
+    "hours": {
+      "weekdays": "الاثنين – الجمعة",
+      "saturday": "السبت",
+      "sunday": "الأحد",
+      "weekdayTime": "9 AM – 7 PM",
+      "saturdayTime": "9 AM – 6 PM",
+      "closed": "مغلق"
+    },
+    "quickLinks": "روابط سريعة",
+    "links": {
+      "orders": "طلباتي",
+      "account": "حسابي",
+      "wishlist": "قائمة الأمنيات",
+      "products": "تصفّح المنتجات",
+      "categories": "جميع الفئات",
+      "about": "من نحن"
+    },
+    "legalTitle": "الشؤون القانونية والسياسات",
+    "chat": {
+      "title": "محادثة الدعم",
+      "signInTitle": "سجّل الدخول للتحدث معنا",
+      "signInMessage": "سجّل الدخول للتحدث مع مساعدنا والحصول على المساعدة بشأن طلباتك وحسابك.",
+      "signIn": "تسجيل الدخول"
+    }
+  },
+  "tracking": {
+    "title": "تتبع الشحنة",
+    "returnTitle": "تتبع شحنة الإرجاع",
+    "status": {
+      "created": "تم إنشاء الشحنة",
+      "pickedUp": "تم الاستلام",
+      "inTransit": "قيد النقل",
+      "outForDelivery": "خرجت للتوصيل",
+      "delivered": "تم التوصيل",
+      "attempted": "تمت محاولة التوصيل",
+      "returnInitiated": "تم بدء الإرجاع",
+      "returningToOrigin": "قيد الإرجاع إلى المصدر",
+      "outForReturn": "خرجت للإرجاع",
+      "returnedToOrigin": "تم الإرجاع إلى المصدر",
+      "onHold": "معلّقة",
+      "misrouted": "وُجّهت بشكل خاطئ",
+      "lost": "مفقودة",
+      "inProgress": "قيد التنفيذ",
+      "pickupScheduled": "تمت جدولة الاستلام",
+      "received": "تم الاستلام"
+    },
+    "history": "سجل الشحنة",
+    "loadFailed": "تعذّر تحميل معلومات التتبع",
+    "notYet": "معلومات التتبع غير متوفرة بعد.",
+    "facts": {
+      "origin": "بلد المنشأ",
+      "destination": "الوجهة",
+      "expected": "موعد التوصيل المتوقع"
+    },
+    "lastUpdate": "آخر تحديث: {time}",
+    "viewHistory": "عرض السجل ({count})"
+  },
+  "auth": {
+    "mobileNumber": "رقم الهاتف المحمول",
+    "mobileOptional": "رقم الهاتف المحمول (اختياري)",
+    "emailAddress": "عنوان البريد الإلكتروني",
+    "firstName": "الاسم الأول",
+    "lastName": "اسم العائلة",
+    "dateOfBirth": "تاريخ الميلاد",
+    "selectDob": "اختر تاريخ ميلادك",
+    "getCodeOn": "استلم الرمز عبر",
+    "sendingCode": "جارٍ إرسال الرمز…",
+    "continueGoogle": "المتابعة باستخدام Google",
+    "signUpGoogle": "إنشاء حساب باستخدام Google",
+    "or": "أو",
+    "terms": "بالمتابعة، فإنك توافق على <terms>الشروط والأحكام</terms> و<privacy>سياسة الخصوصية</privacy> الخاصة بنا.",
+    "almostThere": "اقتربت من الانتهاء",
+    "enterCode": "أدخل الرمز",
+    "codeSent": "أرسلنا رمزًا مكونًا من 6 أرقام إلى {destination}.",
+    "codeSentPhone": "أرسلنا رمزًا مكونًا من 6 أرقام إلى ‎+91 ••••• {last4}‎ عبر {channel}.",
+    "resend": "إعادة إرسال الرمز",
+    "resendIn": "إعادة إرسال الرمز خلال {seconds} ث",
+    "changeEmail": "تغيير البريد الإلكتروني",
+    "changeNumber": "تغيير الرقم",
+    "verify": "تحقّق",
+    "verifying": "جارٍ التحقق…",
+    "newCodeSent": "تم إرسال رمز جديد",
+    "login": {
+      "title": "تسجيل الدخول أو إنشاء حساب",
+      "subtitlePhone": "أدخل رقم هاتفك المحمول وسنرسل إليك رمزًا.",
+      "subtitleEmail": "أدخل بريدك الإلكتروني وسنرسل إليك رمزًا.",
+      "codeOn": "سنرسل الرمز عبر {channel}.",
+      "useEmail": "استخدم البريد الإلكتروني بدلًا من ذلك",
+      "useMobile": "استخدم رقم الهاتف المحمول بدلًا من ذلك",
+      "business": "هل تشتري لنشاط تجاري؟ <link>تسجيل الدخول للأعمال</link>"
+    },
+    "otp": {
+      "newHere": "جديد هنا؟ <link>أنشئ حسابًا</link>",
+      "newHereBusiness": "جديد هنا؟ <link>قدّم طلبًا للحصول على حساب أعمال</link>"
+    },
+    "signup": {
+      "title": "أنشئ حسابك",
+      "join": "انضم إلى {store} لإتمام الشراء بشكل أسرع وتتبّع الطلبات والاستفادة من عروض الأعضاء.",
+      "googleSubtitle": "أضف رقم هاتف محمول وتاريخ الميلاد لإكمال التسجيل.",
+      "invited": "دعاك {name} إلى {store}.",
+      "noAccountConfirm": "لم يتم العثور على حساب لـ <b>{email}</b>. أكّد بياناتك للمتابعة.",
+      "noAccountCreate": "لم يتم العثور على حساب لـ <b>{identifier}</b>. أنشئ حسابًا للمتابعة.",
+      "firstPlaceholder": "الاسم الأول",
+      "lastPlaceholder": "اسم العائلة",
+      "email": "البريد الإلكتروني",
+      "sendCode": "أرسل الرمز",
+      "creating": "جارٍ إنشاء الحساب…",
+      "changeDetails": "تغيير البيانات",
+      "createAccount": "إنشاء حساب",
+      "haveAccount": "لديك حساب بالفعل؟ <link>تسجيل الدخول</link>",
+      "verifyMobile": "تحقّق من رقم هاتفك المحمول"
+    },
+    "business": {
+      "signInTitle": "تسجيل الدخول للأعمال",
+      "signInSubtitle": "سجّل الدخول إلى حساب عملك للحصول على أسعار التجار وعروض الأسعار والفواتير.",
+      "alreadyRegistered": "هذا البريد الإلكتروني مرتبط بحساب أعمال بالفعل. سجّل الدخول للمتابعة.",
+      "email": "البريد الإلكتروني للعمل",
+      "newBusiness": "نشاط تجاري جديد؟ <link>قدّم طلبًا للحصول على حساب</link>",
+      "shopping": "تتسوّق لنفسك؟ <link>تسجيل دخول العملاء</link>",
+      "detailsTitle": "تفاصيل النشاط التجاري",
+      "applyTitle": "قدّم طلبًا للحصول على حساب أعمال",
+      "detailsSubtitle": "أخبرنا عن نشاطك التجاري. نراجع الطلبات خلال 24–48 ساعة.",
+      "applySubtitle": "قدّم طلبًا واحدًا للحصول على أسعار التجار وعروض أسعار الكميات الكبيرة والفواتير باسم شركتك في {store}.",
+      "alreadyApplied": "قدّمت طلبًا بالفعل؟ <link>تسجيل دخول الأعمال</link>",
+      "noBusinessAccount": "لا يوجد حساب أعمال لـ <b>{email}</b>. أضف بيانات شركتك لتقديم الطلب.",
+      "companyName": "اسم الشركة",
+      "gstNumber": "رقم GST",
+      "gstInvalid": "يبدو أن رقم GST هذا غير صالح",
+      "industry": "القطاع",
+      "selectIndustry": "اختر القطاع…",
+      "address": "العنوان",
+      "addressPlaceholder": "المبنى، الشارع، المنطقة",
+      "pinCode": "رمز PIN",
+      "lookingUp": "جارٍ البحث…",
+      "pinNotFound": "لم يتم العثور على رمز PIN. أدخل المدينة والولاية.",
+      "landmark": "معلم بارز",
+      "locality": "الحي",
+      "city": "المدينة",
+      "state": "الولاية",
+      "submit": "إرسال الطلب",
+      "submitting": "جارٍ الإرسال…",
+      "errors": {
+        "companyRequired": "اسم الشركة مطلوب",
+        "gstRequired": "أدخل رقم GST صالحًا مكوّنًا من 15 حرفًا",
+        "industryRequired": "يُرجى اختيار القطاع",
+        "addressRequired": "أدخل عنوان النشاط التجاري",
+        "pinInvalid": "أدخل رمز PIN صالحًا مكوّنًا من 6 أرقام",
+        "cityState": "أدخل المدينة والولاية"
+      },
+      "taxId": "الرقم الضريبي (اختياري)",
+      "taxIdPlaceholder": "رقم ضريبة القيمة المضافة أو الرقم الضريبي للشركة"
+    },
+    "industries": {
+      "manufacturing": "التصنيع",
+      "construction": "البناء والتشييد",
+      "solar": "الطاقة الشمسية والمتجددة",
+      "electronics": "الإلكترونيات والكهرباء",
+      "retail": "البيع بالتجزئة والتوزيع",
+      "engineering": "الهندسة والتصنيع",
+      "agriculture": "الزراعة",
+      "education": "التعليم",
+      "government": "الحكومة",
+      "healthcare": "الرعاية الصحية",
+      "it": "تقنية المعلومات والتكنولوجيا",
+      "other": "أخرى"
+    },
+    "errors": {
+      "googleFailed": "تعذّر تسجيل الدخول باستخدام Google",
+      "googleUnavailable": "تسجيل الدخول عبر Google غير متاح حاليًا، لذا استخدم رقم هاتفك المحمول أو بريدك الإلكتروني بدلًا من ذلك.",
+      "googleExpired": "انتهت صلاحية جلسة إنشاء الحساب باستخدام Google. يُرجى المحاولة مرة أخرى.",
+      "loginFailed": "فشل تسجيل الدخول",
+      "generic": "حدث خطأ",
+      "invalidCode": "رمز غير صالح",
+      "invalidCodeRetry": "الرمز غير صالح. يُرجى المحاولة مرة أخرى.",
+      "sendCodeFailed": "تعذّر إرسال الرمز",
+      "resendFailed": "تعذّرت إعادة إرسال الرمز",
+      "signUpFailed": "تعذّر إنشاء الحساب",
+      "businessRejected": "لم تتم الموافقة على طلب حساب الأعمال الخاص بك. يُرجى التواصل مع الدعم."
+    },
+    "dateOfBirthOptional": "تاريخ الميلاد (اختياري)"
+  },
+  "profile": {
+    "title": "الملف الشخصي",
+    "myAccountHeading": "حسابي",
+    "myAccountA11y": "حسابي",
+    "firstName": "الاسم الأول",
+    "lastName": "اسم العائلة",
+    "phone": "الهاتف",
+    "dateOfBirth": "تاريخ الميلاد",
+    "memberSince": "عضو منذ",
+    "updated": "تم تحديث الملف الشخصي بنجاح!",
+    "updateFailed": "تعذّر تحديث الملف الشخصي",
+    "verifyMobile": "تحقّق من رقم الجوال",
+    "notVerified": "لم يتم التحقق من رقم الجوال. تم حفظ اسمك.",
+    "dobNudge": "أضف تاريخ ميلادك لنرسل إليك هدية في عيد ميلادك.",
+    "dismiss": "إغلاق"
+  },
+  "addresses": {
+    "title": "عناويني",
+    "emptyTitle": "لا توجد عناوين بعد",
+    "emptyMessage": "أضف عنوانًا لتسريع إتمام الشراء.",
+    "addNew": "إضافة عنوان جديد",
+    "editTitle": "تعديل العنوان",
+    "update": "تحديث العنوان",
+    "save": "حفظ العنوان",
+    "deleteTitle": "حذف العنوان",
+    "deleteMessage": "هل تريد بالتأكيد حذف هذا العنوان؟ لا يمكن التراجع عن هذا الإجراء.",
+    "deleted": "تم حذف العنوان بنجاح",
+    "deleteFailed": "تعذّر حذف العنوان",
+    "saveFailed": "تعذّر حفظ العنوان",
+    "saved": "تم حفظ العنوان",
+    "fillRequired": "يُرجى ملء جميع الحقول المطلوبة",
+    "defaultBadge": "افتراضي",
+    "near": "بالقرب من: {landmark}",
+    "phone": "الهاتف: {phone}",
+    "editA11y": "تعديل العنوان الخاص بـ {name}",
+    "deleteA11y": "حذف العنوان الخاص بـ {name}",
+    "types": {
+      "all": "الكل",
+      "shipping": "الشحن",
+      "billing": "الفوترة",
+      "both": "كلاهما"
+    },
+    "form": {
+      "type": "نوع العنوان",
+      "fullName": "الاسم الكامل",
+      "phoneNumber": "رقم الهاتف",
+      "line1": "العنوان - السطر 1",
+      "line1Placeholder": "رقم المنزل/الشقة، الشارع، المنطقة",
+      "pinCode": "الرمز البريدي (PIN)",
+      "pinPlaceholder": "رمز PIN مكوّن من 6 أرقام",
+      "pinNotFound": "لم يتم العثور على رمز PIN. يُرجى التحقق والمحاولة مرة أخرى.",
+      "city": "المدينة / المنطقة",
+      "autoFilled": "يُملأ تلقائيًا من رمز PIN",
+      "state": "الولاية",
+      "locality": "الحي / القرية",
+      "selectLocality": "اختر الحي",
+      "localityPlaceholder": "المنطقة، الحي السكني، القرية",
+      "landmark": "معلم قريب (اختياري)",
+      "landmarkPlaceholder": "معلم قريب",
+      "setDefault": "تعيين كعنوان افتراضي"
+    },
+    "intl": {
+      "country": "الدولة",
+      "line1Placeholder": "الشارع ورقم المبنى",
+      "line2": "الشقة أو الجناح أو الوحدة",
+      "city": "المدينة",
+      "region": {
+        "state": "الولاية",
+        "province": "المقاطعة",
+        "county": "المقاطعة",
+        "emirate": "الإمارة",
+        "region": "المنطقة",
+        "prefecture": "المحافظة"
+      },
+      "postcode": {
+        "zip": "الرمز البريدي (ZIP)",
+        "postal": "الرمز البريدي",
+        "postcode": "الرمز البريدي",
+        "eircode": "Eircode"
+      },
+      "optional": "{label} (اختياري)",
+      "example": "مثال: {example}",
+      "postcodeInvalid": "تحقق من تنسيق هذا الرمز",
+      "postcodeInvalidExample": "تحقق من التنسيق، مثل {example}"
+    }
+  },
+  "security": {
+    "title": "الأجهزة المسجّل دخولها",
+    "intro": "الأجهزة التي تم تسجيل الدخول منها إلى حساب الأعمال الخاص بك. سجّل الخروج من أي جهاز لا تعرفه.",
+    "empty": "لا توجد جلسات نشطة",
+    "unknownDevice": "جهاز غير معروف",
+    "appOn": "التطبيق على {os}",
+    "browserOn": "{browser} على {os}",
+    "confirmCurrentTitle": "هل تريد تسجيل الخروج من هذا الجهاز؟",
+    "confirmOtherTitle": "هل تريد تسجيل خروج هذا الجهاز؟",
+    "confirmCurrentMessage": "ستحتاج إلى تسجيل الدخول مرة أخرى هنا.",
+    "confirmOtherMessage": "سيحتاج ذلك الجهاز إلى تسجيل الدخول مرة أخرى.",
+    "signOut": "تسجيل الخروج",
+    "signedOut": "تم تسجيل خروج الجهاز",
+    "signOutDeviceFailed": "تعذّر تسجيل خروج ذلك الجهاز",
+    "allTitle": "هل تريد تسجيل الخروج من جميع الأجهزة؟",
+    "allMessage": "ستحتاج جميع الأجهزة، بما فيها هذا الجهاز، إلى تسجيل الدخول مرة أخرى.",
+    "all": "تسجيل الخروج من جميع الأجهزة",
+    "signOutFailed": "تعذّر تسجيل الخروج",
+    "lastActive": "آخر نشاط {time}",
+    "lastActiveIp": "آخر نشاط {time} · {ip}",
+    "signedIn": "تم تسجيل الدخول {time}",
+    "thisDevice": "هذا الجهاز"
+  },
+  "deleteAccount": {
+    "title": "حذف الحساب",
+    "intro": "سيؤدي هذا إلى الحذف النهائي لما يلي:",
+    "items": {
+      "profile": "الملف الشخصي ورقم الهاتف وتاريخ الميلاد",
+      "addresses": "العناوين المحفوظة",
+      "cart": "سلة التسوق وقائمة الأمنيات",
+      "reviews": "المراجعات وصورها",
+      "loyalty": "نقاط الولاء والإحالات",
+      "history": "سجل البحث وجلسات تسجيل الدخول"
+    },
+    "retained": "{count, plural, zero {تبقى طلباتك ({count}) وفواتيرها محفوظة في السجلات وفقًا لقانون الضريبة، دون بريدك الإلكتروني أو رقم هاتفك.} one {يبقى طلبك ({count}) وفواتيره محفوظًا في السجلات وفقًا لقانون الضريبة، دون بريدك الإلكتروني أو رقم هاتفك.} two {يبقى طلباك ({count}) وفواتيرهما محفوظَين في السجلات وفقًا لقانون الضريبة، دون بريدك الإلكتروني أو رقم هاتفك.} few {تبقى طلباتك ({count}) وفواتيرها محفوظة في السجلات وفقًا لقانون الضريبة، دون بريدك الإلكتروني أو رقم هاتفك.} many {تبقى طلباتك ({count}) وفواتيرها محفوظة في السجلات وفقًا لقانون الضريبة، دون بريدك الإلكتروني أو رقم هاتفك.} other {تبقى طلباتك ({count}) وفواتيرها محفوظة في السجلات وفقًا لقانون الضريبة، دون بريدك الإلكتروني أو رقم هاتفك.}}",
+    "policy": "اقرأ السياسة كاملة",
+    "typeLabel": "اكتب DELETE للتأكيد",
+    "button": "احذف حسابي",
+    "confirmTitle": "هل تريد حذف حسابك؟",
+    "confirmMessage": "لا يمكن التراجع عن هذا الإجراء.",
+    "failedTitle": "تعذّر حذف حسابك",
+    "tryAgain": "يُرجى المحاولة مرة أخرى.",
+    "deletedTitle": "تم حذف الحساب",
+    "deletedMessage": "تم حذف حسابك وبياناتك الشخصية.",
+    "networkTitle": "خطأ في الشبكة",
+    "networkMessage": "يُرجى التحقق من اتصالك والمحاولة مرة أخرى.",
+    "blockers": {
+      "openOrders": "{count, plural, zero {لا توجد طلبات قيد التنفيذ.} one {لا يزال طلب واحد قيد التنفيذ. يمكنك حذف حسابك بعد توصيله أو إلغائه.} two {لا يزال طلبان قيد التنفيذ. يمكنك حذف حسابك بعد توصيلهما أو إلغائهما.} few {لا تزال {count} طلبات قيد التنفيذ. يمكنك حذف حسابك بعد توصيلها أو إلغائها.} many {لا يزال {count} طلبًا قيد التنفيذ. يمكنك حذف حسابك بعد توصيلها أو إلغائها.} other {لا يزال {count} طلب قيد التنفيذ. يمكنك حذف حسابك بعد توصيلها أو إلغائها.}}",
+      "openReturns": "{count, plural, zero {لا توجد طلبات إرجاع أو استبدال مفتوحة.} one {لا يزال طلب إرجاع أو استبدال واحد مفتوحًا.} two {لا يزال طلبا إرجاع أو استبدال مفتوحين.} few {لا تزال {count} طلبات إرجاع أو استبدال مفتوحة.} many {لا يزال {count} طلب إرجاع أو استبدال مفتوحًا.} other {لا يزال {count} طلب إرجاع أو استبدال مفتوحًا.}}",
+      "activeSubscription": "ألغِ اشتراكك النشط أولًا."
+    }
+  },
+  "notificationSettings": {
+    "title": "إعدادات الإشعارات",
+    "channels": {
+      "push": "الإشعارات الفورية",
+      "email": "البريد الإلكتروني"
+    },
+    "switchLabel": "{category} عبر {channel}",
+    "permissionOn": "الإشعارات الفورية مفعّلة على هذا الجهاز.",
+    "manage": "الإدارة من إعدادات Android",
+    "blocked": "الإشعارات متوقفة لهذا التطبيق في إعدادات Android. سيظل صندوق الوارد يتلقى جميع التحديثات.",
+    "off": "الإشعارات الفورية متوقفة على هذا الجهاز. سيظل صندوق الوارد يتلقى جميع التحديثات.",
+    "openSettings": "فتح الإعدادات",
+    "turnOn": "تفعيل",
+    "saveFailed": "تعذّر الحفظ. حاول مرة أخرى.",
+    "thisDevice": "هذا الجهاز",
+    "offersTitle": "العروض على هذا الجهاز",
+    "offersSubtitle": "العروض وانخفاض الأسعار، حتى عند تسجيل الخروج",
+    "signInNotice": "سجّل الدخول لاختيار طريقة تلقي تحديثات الطلبات وتنبيهات الحساب.",
+    "signIn": "تسجيل الدخول",
+    "unsubscribed": "لقد ألغيت الاشتراك في الرسائل التسويقية، لذا تم إيقاف العروض وتنبيهات الأسعار. فعّل أيًّا منها لتلقيه مجددًا."
+  },
+  "businessPending": {
+    "title": "الحساب التجاري",
+    "rejectedHeading": "لم تتم الموافقة على الطلب",
+    "pendingHeading": "الطلب قيد المراجعة",
+    "rejectedBody": "لم تتم الموافقة على طلب انضمامك إلى برنامج شركاء الأعمال في {store}. تواصل مع الدعم إذا كنت تعتقد أن هذا خطأ.",
+    "pendingBody": "شكرًا لتقديمك طلب الانضمام إلى برنامج شركاء الأعمال في {store}. يراجع فريقنا طلبك وسيرد عليك خلال 24–48 ساعة.",
+    "next": "الخطوات التالية",
+    "steps": {
+      "review": "يراجع فريقنا بيانات نشاطك التجاري ورقمك الضريبي.",
+      "email": "بعد الموافقة، ستتلقى إشعارًا عبر البريد الإلكتروني.",
+      "signIn": "سجّل الدخول مجددًا للوصول إلى أسعار الأعمال الحصرية وأدوات عروض الأسعار."
+    },
+    "browse": "تصفح المنتجات",
+    "support": "تواصل مع الدعم",
+    "signInAgain": "سجّل الدخول مجددًا"
+  },
+  "phoneVerify": {
+    "verifyTitle": "تحقّق من رقم الجوال",
+    "addTitle": "أضف رقم الجوال",
+    "subtitleEmail": "أدخل الرمز المكوّن من 6 أرقام الذي أرسلناه إلى بريدك الإلكتروني للتحقق من الرقم +91 {phone}.",
+    "subtitleWhatsapp": "أدخل الرمز المكوّن من 6 أرقام المرسل عبر WhatsApp إلى +91 {phone}.",
+    "subtitleSms": "أدخل الرمز المكوّن من 6 أرقام المرسل برسالة نصية إلى +91 {phone}.",
+    "subtitleAdd": "أضف رقم جوالك لنتمكن من إطلاعك على آخر مستجدات طلباتك.",
+    "subtitleAddPolicy": "أضف رقم جوالك ووافق على سياساتنا لنتمكن من إطلاعك على آخر مستجدات طلباتك.",
+    "mobileNumber": "رقم الجوال",
+    "dateOfBirth": "تاريخ الميلاد",
+    "sendOtp": "إرسال رمز التحقق",
+    "sending": "جارٍ الإرسال...",
+    "enterOtp": "أدخل رمز التحقق",
+    "verify": "تحقق وتابع",
+    "verifying": "جارٍ التحقق...",
+    "resend": "أعد إرسال الرمز",
+    "resendIn": "إعادة إرسال الرمز خلال {seconds} ث",
+    "changeNumber": "تغيير الرقم",
+    "cancel": "إلغاء وتسجيل الخروج",
+    "errors": {
+      "otpLength": "أدخل رمز التحقق المكوّن من 6 أرقام",
+      "verifyFailed": "تعذّر التحقق من الرمز",
+      "dobFailed": "تعذّر حفظ تاريخ الميلاد"
+    },
+    "intl": {
+      "subtitleEmail": "أدخل الرمز المكوّن من 6 أرقام الذي أرسلناه إلى بريدك الإلكتروني للتحقق من الرقم {phone}.",
+      "subtitleWhatsapp": "أدخل الرمز المكوّن من 6 أرقام المرسل عبر WhatsApp إلى {phone}.",
+      "subtitleSms": "أدخل الرمز المكوّن من 6 أرقام المرسل برسالة نصية إلى {phone}.",
+      "dateOfBirthOptional": "تاريخ الميلاد (اختياري)"
+    }
+  },
+  "reviewForm": {
+    "editTitle": "عدّل مراجعاتك",
+    "rateTitle": "قيّم طلبك",
+    "update": "تحديث المراجعات",
+    "submit": "إرسال المراجعات",
+    "submitting": "جارٍ الإرسال…",
+    "rating": "التقييم",
+    "stars": "{count, plural, zero {{count} نجمة} one {نجمة واحدة} two {نجمتان} few {{count} نجوم} many {{count} نجمة} other {{count} نجمة}}",
+    "liked": "ما الذي أعجبك؟",
+    "tags": {
+      "greatQuality": "جودة رائعة",
+      "fastDelivery": "توصيل سريع",
+      "worthPrice": "يستحق السعر",
+      "asDescribed": "مطابق للوصف تمامًا",
+      "wellPacked": "تغليف جيد",
+      "buyAgain": "سأشتريه مرة أخرى",
+      "recommend": "أنصح به بشدة"
+    },
+    "generate": "إنشاء باستخدام الذكاء الاصطناعي",
+    "generating": "جارٍ الإنشاء…",
+    "titleLabel": "العنوان (اختياري)",
+    "titlePlaceholder": "لخّص تجربتك",
+    "reviewLabel": "تقييمك",
+    "reviewPlaceholder": "أخبر الآخرين عن تجربتك…",
+    "photos": "الصور (حتى 3)",
+    "removePhoto": "إزالة الصورة",
+    "errors": {
+      "rating": "يُرجى اختيار تقييم بالنجوم",
+      "comment": "يُرجى كتابة تعليق",
+      "submitFailed": "تعذّر إرسال المراجعة لـ {product}"
+    }
+  },
+  "accountShared": {
+    "nav": {
+      "profile": "الملف الشخصي",
+      "orders": "طلباتي",
+      "transactions": "المعاملات",
+      "addresses": "عناويني",
+      "wishlist": "قائمة الأمنيات",
+      "subscriptions": "الاشتراكات",
+      "rewards": "المكافآت",
+      "referrals": "ادعُ أصدقاءك واربح",
+      "quotes": "عروض الأسعار",
+      "sessions": "الأجهزة المسجّل دخولها"
+    },
+    "updateChannels": {
+      "email": "البريد الإلكتروني",
+      "two": "{first} و{last}",
+      "three": "{first} و{second} و{last}"
+    },
+    "couldNotLoad": "تعذّر التحميل",
+    "email": "البريد الإلكتروني",
+    "errors": {
+      "invalidMobile": "أدخل رقم هاتف محمول صالحًا مكوّنًا من 10 أرقام",
+      "invalidDob": "أدخل تاريخ ميلاد صحيحًا",
+      "firstNameRequired": "الاسم الأول مطلوب",
+      "acceptPolicies": "يُرجى الموافقة على سياسة الخصوصية والشروط والأحكام",
+      "sendOtpFailed": "تعذّر إرسال رمز التحقق",
+      "invalidPhone": "أدخل رقم هاتف صالحًا"
+    },
+    "dob": {
+      "title": "تاريخ الميلاد",
+      "select": "اختر التاريخ"
+    },
+    "consent": "أوافق على <privacy>سياسة الخصوصية</privacy> و<terms>الشروط والأحكام</terms>.",
+    "list": {
+      "retry": "إعادة المحاولة",
+      "loadingMore": "جارٍ تحميل المزيد…",
+      "loadMore": "تحميل المزيد",
+      "showing": "عرض <b>{shown}</b> {noun}",
+      "showingOf": "عرض <b>{shown}</b> من أصل <b>{total}</b> {noun}"
+    },
+    "orderStatus": {
+      "pending": "قيد الانتظار",
+      "confirmed": "تم التأكيد",
+      "processing": "قيد المعالجة",
+      "shipped": "تم الشحن",
+      "out_for_delivery": "خرجت للتوصيل",
+      "delivered": "تم التوصيل",
+      "cancelled": "ملغى",
+      "cancel_requested": "تم طلب الإلغاء",
+      "cancel_rejected": "تم رفض الإلغاء",
+      "return_requested": "تم طلب الإرجاع",
+      "return_approved": "تمت الموافقة على الإرجاع",
+      "return_received": "تم استلام الإرجاع",
+      "return_rejected": "تم رفض الإرجاع",
+      "returned": "تم الإرجاع",
+      "granted": "تم منح الوصول",
+      "refunded": "تم الاسترداد",
+      "failed": "فشلت العملية"
+    },
+    "buyAgain": "اشترِ مرة أخرى",
+    "pastOrders": "الطلبات السابقة",
+    "alsoLike": "قد يعجبك أيضًا",
+    "percentOff": "خصم {percent}%"
+  },
+  "quotes": {
+    "percentOff": "خصم {percent}%",
+    "yourTarget": "السعر المستهدف",
+    "optional": "اختياري",
+    "maxDiscountError": "الحد الأقصى للخصم هو {percent}% — الحد الأدنى للسعر المستهدف هو {price}",
+    "item": "المنتج",
+    "quantity": "الكمية",
+    "unit": "الوحدة",
+    "unitFallback": "وحدة",
+    "submitting": "جارٍ الإرسال…",
+    "submittedToast": "تم إرسال طلب عرض السعر {number}! سيتواصل معك فريقنا قريبًا.",
+    "newRequest": "طلب عرض سعر جديد",
+    "viewQuotation": "عرض عرض السعر",
+    "viewQuotationNumber": "عرض عرض السعر ({number})",
+    "viewInvoice": "عرض الفاتورة",
+    "viewInvoiceNumber": "عرض الفاتورة ({number})",
+    "status": {
+      "pending": "بانتظار المراجعة",
+      "reviewed": "قيد المراجعة",
+      "negotiating": "قيد التفاوض",
+      "offer_accepted": "تم قبول العرض",
+      "converted": "عرض السعر جاهز",
+      "rejected": "مرفوض"
+    },
+    "statusShort": {
+      "pending": "قيد الانتظار",
+      "reviewed": "تمت المراجعة",
+      "negotiating": "قيد التفاوض",
+      "offer_accepted": "تم قبول العرض",
+      "converted": "تم التحويل",
+      "rejected": "مرفوض"
+    },
+    "payment": {
+      "paid": "مدفوع",
+      "partial": "مدفوعة جزئيًا",
+      "unpaid": "غير مدفوع"
+    },
+    "units": {
+      "pair": "زوج",
+      "set": "طقم",
+      "box": "علبة",
+      "pack": "عبوة",
+      "roll": "لفة",
+      "sheet": "لوح",
+      "bundle": "حزمة",
+      "case": "صندوق",
+      "kit": "طقم",
+      "dozen": "دزينة",
+      "mt": "طن متري"
+    },
+    "list": {
+      "title": "عروض الأسعار",
+      "statusMessage": {
+        "pending": "بانتظار مراجعة فريقنا",
+        "reviewed": "قيد المراجعة — جارٍ إعداد عرض السعر",
+        "negotiating": "قيد التفاوض — راجع الرسائل للاطلاع على المستجدات",
+        "offer_accepted": "تم قبول العرض — جارٍ إعداد عرض السعر",
+        "converted": "تم إصدار عرض السعر",
+        "rejected": "لم يُقبل — تواصل مع الدعم لمعرفة التفاصيل"
+      },
+      "invoiceTotal": "إجمالي الفاتورة",
+      "quotedValue": "القيمة المعروضة",
+      "requestedValue": "القيمة المطلوبة",
+      "pendingReview": "بانتظار المراجعة",
+      "inProgress": "قيد التنفيذ",
+      "notAccepted": "لم يُقبل",
+      "quoteA11y": "عرض السعر {number}",
+      "itemsDate": "{count, plural, zero {لا توجد منتجات} one {منتج واحد} two {منتجان} few {{count} منتجات} many {{count} منتجًا} other {{count} منتج}} · {date}",
+      "all": "الكل",
+      "emptyTitle": "لا توجد طلبات عروض أسعار بعد",
+      "emptyMessage": "استخدم زر «طلب عرض سعر» في أي صفحة منتج أو في سلة التسوق للبدء.",
+      "browse": "تصفح المنتجات",
+      "noneWithStatus": "لا توجد عروض أسعار بهذه الحالة.",
+      "noneWithStatusMore": "لا توجد عروض أسعار بهذه الحالة بعد — حمّل المزيد لعرض عروض الأسعار الأقدم.",
+      "noun": "عروض الأسعار"
+    },
+    "detail": {
+      "title": "تفاصيل عرض السعر",
+      "offerReceived": "تم استلام العرض",
+      "ourPrice": "سعرنا",
+      "percentDiscount": "خصم {percent}%",
+      "quotedPrice": "السعر المعروض",
+      "offered": "المعروض",
+      "lineTotal": "إجمالي البند",
+      "targetAmount": "المستهدف: {amount}",
+      "quantityUnit": "الكمية ({unit})",
+      "targetPrice": "السعر المستهدف ({currency})",
+      "maxDiscountHelper": "الحد الأقصى للخصم {percent}% من السعر المدرج",
+      "itemNotes": "ملاحظات البند",
+      "me": "أنا",
+      "offeredPrices": "الأسعار المعروضة",
+      "pendingOffer": "لديك عرض قيد الانتظار",
+      "acceptOffer": "اقبل العرض",
+      "negotiate": "تفاوض",
+      "counterPrices": "أسعارك المقابلة",
+      "adminOffered": "عرض المسؤول {price}",
+      "counterPlaceholder": "اشرح عرضك المقابل أو اطرح سؤالًا…",
+      "sendCounter": "أرسل العرض المقابل",
+      "invoiceOrder": "الفاتورة / الطلب",
+      "payment": "الدفع",
+      "awaitingPayment": "في انتظار الدفع",
+      "total": "الإجمالي",
+      "paymentReceived": "تم استلام الدفع. شكرًا لك!",
+      "payNow": "ادفع الآن",
+      "viewOrder": "عرض الطلب",
+      "statusHeading": "الحالة",
+      "stepCurrent": "{status}، الحالية",
+      "stepDone": "{status}، مكتملة",
+      "notFound": "لم يتم العثور على عرض السعر.",
+      "backToQuotes": "العودة إلى عروض الأسعار الخاصة بي",
+      "changesSaved": "تم حفظ التغييرات بنجاح.",
+      "saveFailed": "تعذّر الحفظ",
+      "sendFailed": "تعذّر الإرسال",
+      "acceptTitle": "هل تريد قبول هذا العرض؟",
+      "acceptMessage": "سيُعدّ فريقنا عرض السعر الخاص بك بالأسعار المعروضة.",
+      "respondFailed": "تعذّر الرد",
+      "resubmitFailed": "تعذّرت إعادة الإرسال",
+      "overLimit": "السعر المستهدف يتجاوز حد الخصم البالغ {percent}% — يُرجى تعديله قبل الحفظ.",
+      "reviewChanges": "راجع تغييراتك قبل الحفظ",
+      "saveChanges": "حفظ التغييرات",
+      "saving": "جارٍ الحفظ…",
+      "submittedOn": "تم الإرسال في {date}",
+      "rejectionReason": "سبب الرفض:",
+      "teamNote": "ملاحظة من فريقنا:",
+      "reviseTitle": "هل تحتاج إلى المراجعة والمحاولة مرة أخرى؟",
+      "reviseBody": "يمكنك إرسال طلب عرض سعر جديد بالبنود نفسها. سيراجعه فريقنا كطلب جديد.",
+      "resubmitPlaceholder": "اختياري: أي معلومات محدّثة أو سبب لإعادة الإرسال...",
+      "requestNewQuote": "اطلب عرض سعر جديدًا",
+      "requestedItems": "البنود المطلوبة",
+      "editRequest": "عدّل الطلب",
+      "totalTarget": "إجمالي القيمة المستهدفة",
+      "overallNotes": "ملاحظات عامة",
+      "notesPlaceholder": "أي ملاحظات إضافية…",
+      "messages": "الرسائل",
+      "noMessages": "لا توجد رسائل بعد.",
+      "offerAcceptedTitle": "تم قبول العرض",
+      "offerAcceptedBody": "يعمل فريقنا على إعداد عرض السعر الخاص بك. سيصلك إشعار عندما يصبح جاهزًا.",
+      "awaitingResponse": "في انتظار رد من فريقنا.",
+      "messagePlaceholder": "اكتب رسالة إلى فريقنا…",
+      "sendMessage": "أرسل الرسالة",
+      "yourNotes": "ملاحظاتك"
+    },
+    "new": {
+      "title": "أرسل طلب عرض السعر",
+      "itemNumber": "العنصر {number}",
+      "itemName": "العنصر {number}",
+      "description": "الوصف",
+      "descriptionPlaceholder": "اسم المنتج أو وصفه",
+      "targetPrice": "السعر المستهدف ({currency}، اختياري)",
+      "targetPlaceholder": "السعر المستهدف للوحدة",
+      "maxDiscount": "الحد الأقصى المسموح به للخصم: {percent}% من السعر المعروض",
+      "notes": "ملاحظات (اختياري)",
+      "notesPlaceholder": "المواصفات، الدرجة، العلامة التجارية المفضلة…",
+      "noItems": "أضف عنصرًا واحدًا على الأقل مع وصف.",
+      "failed": "تعذّر إرسال طلب عرض السعر",
+      "submit": "أرسل طلب عرض السعر",
+      "items": "العناصر",
+      "addItem": "أضف عنصرًا",
+      "overallNotes": "ملاحظات عامة (اختياري)",
+      "overallPlaceholder": "متطلبات التوصيل، تفاصيل المشروع، مدى الاستعجال…"
+    },
+    "sheet": {
+      "title": "اطلب عرض سعر",
+      "current": "الحالي",
+      "discount": "الخصم",
+      "saving": "توفير محتمل قدره {amount} لكل {unit} في حال الموافقة",
+      "atOrAbove": "السعر المستهدف يساوي السعر الحالي أو يتجاوزه",
+      "failed": "تعذّر إرسال طلب عرض السعر",
+      "viewQuote": "اعرض عرض السعر",
+      "done": "تم",
+      "submittedTitle": "تم إرسال طلب عرض السعر",
+      "submittedBody": "الطلب <b>{number}</b> لدى فريقنا الآن. سنتواصل معك بعرض السعر.",
+      "overLimit": "السعر المستهدف يتجاوز حد الخصم البالغ {percent}% — يُرجى تعديله قبل الإرسال.",
+      "submit": "أرسل عرض السعر",
+      "currentPrice": "السعر الحالي",
+      "targetPrice": "السعر المستهدف <muted>— اختياري، أدخل قيمة واحدة</muted>",
+      "perUnit": "{currency} لكل {unit}",
+      "example": "مثال: {value}",
+      "percentDiscount": "% الخصم",
+      "itemNotes": "ملاحظات المنتج — الدرجة، العلامة التجارية، المواصفات، إلخ.",
+      "itemNotesPlaceholder": "مثال: الدرجة 10.9، فولاذ مقاوم للصدأ، تفاوت محدد…",
+      "additionalNotes": "ملاحظات إضافية — التوصيل، مدى الاستعجال، سياق المشروع",
+      "additionalPlaceholder": "أي متطلبات أو تفاصيل أخرى لعرض السعر هذا…"
+    }
+  },
+  "referrals": {
+    "title": "ادعُ أصدقاءك واربح",
+    "loadFailed": "تعذّر تحميل إحالاتك",
+    "unavailable": "الإحالات غير متاحة لهذا الحساب",
+    "backToAccount": "العودة إلى حسابي",
+    "status": {
+      "rewarded": "تمت المكافأة بـ +{points}",
+      "returned": "تم إرجاع الطلب",
+      "capped": "تم بلوغ الحد السنوي",
+      "notEligible": "غير مؤهل",
+      "ordered": "تم تقديم الطلب",
+      "joined": "انضم"
+    },
+    "share": {
+      "inviteTitle": "ادعُ أصدقاءك واحصل على {count, plural, zero {{points} نقطة} one {نقطة واحدة} two {نقطتين} few {{points} نقاط} many {{points} نقطة} other {{points} نقطة}} عن كل صديق",
+      "inviteBody": "عندما يسجّل صديق عبر رابطك ويتم توصيل طلبه الأول، تحصل على النقاط.",
+      "message": "أتسوق من {store}. أنشئ حسابك عبر رابطي: {link}",
+      "copy": "نسخ",
+      "copyLink": "نسخ الرابط",
+      "share": "مشاركة",
+      "code": "أو شارك رمزك",
+      "copyFailed": "تعذر نسخ الرابط"
+    },
+    "stats": {
+      "joined": "الأصدقاء المنضمون",
+      "rewarded": "تمت المكافأة",
+      "earned": "النقاط المكتسبة",
+      "left": "المتبقي هذا العام"
+    },
+    "how": {
+      "title": "كيف يعمل",
+      "step1": "شارك رابطك مع صديق لم يتسوق لدينا من قبل.",
+      "step2": "ينشئ صديقك حسابًا باستخدام رابطك.",
+      "step3": "عند توصيل أول طلب عبر الإنترنت لصديقك (خلال {days, plural, zero {{days} يوم} one {يوم واحد} two {يومين} few {{days} أيام} many {{days} يومًا} other {{days} يوم}} من التسجيل)، تحصل على {count, plural, zero {{points} نقطة} one {نقطة واحدة} two {نقطتين} few {{points} نقاط} many {{points} نقطة} other {{points} نقطة}}.",
+      "cap": "يمكنك الحصول على ما يصل إلى {count} من مكافآت الإحالة سنويًا.",
+      "returned": "إذا أرجع صديقك ذلك الطلب أو ألغاه، فسيتم استرداد النقاط.",
+      "tier": "يمكن استخدام نقاط الإحالة مثل أي نقاط أخرى، لكنها لا تُحتسب ضمن مستواك.",
+      "self": "لا يُحتسب تسجيلك بنفسك باستخدام رابطك أو رقم هاتفك أو جهازك.",
+      "seePoints": "اعرض نقاطك"
+    },
+    "friends": {
+      "title": "أصدقاؤك",
+      "empty": "لم ينضم أحد باستخدام رابطك بعد. شاركه أعلاه للبدء.",
+      "joinedOn": "انضم في {date}",
+      "noun": "الأصدقاء"
+    }
+  },
+  "rewards": {
+    "title": "المكافآت",
+    "loadFailed": "تعذّر تحميل مكافآتك",
+    "unavailable": "المكافآت غير متاحة لهذا الحساب",
+    "backToAccount": "العودة إلى حسابي",
+    "tier": {
+      "name": "مستوى {name}",
+      "multiplier": "نقاط مضاعفة {multiplier}x",
+      "available": "نقاط متاحة، بقيمة {amount}",
+      "toNext": "{count, plural, zero {{points} نقطة إضافية} one {نقطة إضافية واحدة} two {نقطتان إضافيتان} few {{points} نقاط إضافية} many {{points} نقطة إضافية} other {{points} نقطة إضافية}} للوصول إلى {tier}",
+      "highest": "أنت في أعلى مستوى",
+      "pending": "{count, plural, zero {{points} نقطة} one {نقطة واحدة} two {نقطتان} few {{points} نقاط} many {{points} نقطة} other {{points} نقطة}} في الطريق.",
+      "pendingNext": "{count, plural, zero {{points} نقطة} one {نقطة واحدة} two {نقطتان} few {{points} نقاط} many {{points} نقطة} other {{points} نقطة}} في الطريق، والدفعة التالية بدءًا من {date}.",
+      "names": {
+        "bronze": "برونزي",
+        "silver": "فضي",
+        "gold": "ذهبي",
+        "platinum": "بلاتيني"
+      }
+    },
+    "redeem": {
+      "title": "استبدل النقاط",
+      "intro": "حوّل نقاطك إلى قسيمة. قيمة كل نقطة {value}، بدءًا من {count, plural, zero {{points} نقطة} one {نقطة واحدة} two {نقطتين} few {{points} نقاط} many {{points} نقطة} other {{points} نقطة}}.",
+      "label": "النقاط المراد استبدالها",
+      "tooMany": "ليس لديك هذا العدد من النقاط",
+      "atLeast": "أدخل {count, plural, zero {{points} نقطة} one {نقطة واحدة} two {نقطتين} few {{points} نقاط} many {{points} نقطة} other {{points} نقطة}} على الأقل",
+      "getAmount": "احصل على قسيمة بقيمة {amount}",
+      "get": "احصل على قسيمة",
+      "creating": "جارٍ إنشاء القسيمة",
+      "need": "تحتاج إلى {count, plural, zero {{points} نقطة إضافية} one {نقطة إضافية واحدة} two {نقطتين إضافيتين} few {{points} نقاط إضافية} many {{points} نقطة إضافية} other {{points} نقطة إضافية}} للاستبدال.",
+      "failed": "تعذّر استبدال النقاط",
+      "ready": "القسيمة {code} جاهزة"
+    },
+    "coupons": {
+      "title": "قسائمك",
+      "intro": "طبّق واحدة في سلة التسوق، أو أدخل الرمز في خانة القسيمة عند إتمام الشراء.",
+      "status": {
+        "usable": "جاهزة للاستخدام",
+        "used": "مستعمل",
+        "expired": "منتهية الصلاحية"
+      },
+      "source": {
+        "game": "رُبحت في لعبة المكافآت",
+        "loyalty": "نقاط مستبدلة",
+        "store": "من المتجر"
+      },
+      "validTill": "{source} · صالحة حتى {date}",
+      "expiredOn": "{source} · انتهت صلاحيتها في {date}",
+      "copy": "نسخ",
+      "copyA11y": "انسخ القسيمة {code}",
+      "apply": "تطبيق في سلة التسوق",
+      "applyA11y": "طبّق القسيمة {code} في سلة التسوق",
+      "copyFailed": "تعذّر نسخ الرمز"
+    },
+    "history": {
+      "title": "سجل النقاط",
+      "empty": "لا توجد نقاط بعد. ستظهر هنا بعد توصيل طلبك الأول.",
+      "noun": "إدخالات",
+      "earn": "نقاط الطلب {number}",
+      "earnUnknown": "نقاط طلب",
+      "reversal": "نقاط مستردة للطلب {number}",
+      "reversalUnknown": "نقاط مستردة لطلب",
+      "redeemCode": "تم الاستبدال بالقسيمة {code}",
+      "redeem": "تم الاستبدال بقسيمة",
+      "refundCode": "نقاط مُعادة للقسيمة {code}",
+      "refund": "نقاط مُعادة",
+      "referral": "مكافأة إحالة صديق",
+      "referralReversal": "تم استرداد مكافأة الإحالة (تم إرجاع طلب صديقك)",
+      "adjustment": "تعديل من المتجر"
+    },
+    "how": {
+      "title": "كيف يعمل",
+      "earn": "اكسب نقطة واحدة مقابل كل {amount} تنفقه على الطلبات عبر الإنترنت.",
+      "delay": "تُضاف النقاط بعد {days, plural, zero {{days} يوم} one {يوم واحد} two {يومين} few {{days} أيام} many {{days} يومًا} other {{days} يوم}} من توصيل طلبك.",
+      "onDelivery": "تُضاف النقاط بمجرد توصيل طلبك.",
+      "returns": "لا تكسب الطلبات المرتجعة أو الملغاة أي نقاط.",
+      "tier": "يعتمد مستواك على مجموع النقاط التي كسبتها، ولا يؤدي الاستبدال إلى خفضه أبدًا.",
+      "columnTier": "المستوى",
+      "columnPoints": "النقاط المطلوبة",
+      "columnRate": "معدل الكسب"
+    }
+  },
+  "subscriptions": {
+    "title": "الاشتراكات",
+    "updated": "تم تحديث الاشتراك",
+    "updateFailed": "تعذّر تحديث الاشتراك",
+    "cancel": {
+      "title": "هل تريد إلغاء الاشتراك؟",
+      "messageAccess": "سيتوقف التجديد. سيظل بإمكانك الوصول حتى {date}.",
+      "messageDeliveries": "سيتوقف التجديد. ستستمر عمليات التوصيل حتى {date}.",
+      "confirm": "إلغاء الاشتراك",
+      "a11y": "إلغاء اشتراك {name}"
+    },
+    "pause": {
+      "title": "هل تريد إيقاف الاشتراك مؤقتًا؟",
+      "message": "لن تُفرض أي رسوم أخرى حتى تستأنف الاشتراك.",
+      "action": "إيقاف مؤقت",
+      "a11y": "إيقاف اشتراك {name} مؤقتًا"
+    },
+    "resume": {
+      "title": "هل تريد استئناف الاشتراك؟",
+      "message": "ستُستأنف الرسوم اعتبارًا من الدورة التالية.",
+      "action": "استئناف",
+      "a11y": "استئناف اشتراك {name}"
+    },
+    "address": {
+      "confirmTitle": "هل تريد تغيير عنوان التوصيل؟",
+      "confirmMessage": "سيتم شحن الدورات القادمة إلى العنوان المحدد.",
+      "change": "تغيير العنوان",
+      "a11y": "تغيير عنوان التوصيل لـ {name}",
+      "heading": "توصيل الدورات القادمة إلى",
+      "none": "لا توجد عناوين محفوظة. <link>أضف عنوانًا</link>"
+    },
+    "ends": "ينتهي في {date}",
+    "qty": "الكمية {quantity}",
+    "cycleOf": "الدورة {paid} من {total}",
+    "nextCharge": "الخصم التالي في {date}",
+    "accessUntil": "الوصول متاح حتى {date}",
+    "locked": "الحد الأدنى {min} من الدفعات: يمكنك الإلغاء أو الإيقاف المؤقت بعد الدفعة {min} (تم دفع {paid} حتى الآن).",
+    "cycleOrders": "طلبات الدورات ({count})",
+    "cycleOrder": "الدورة {cycle} · {order}",
+    "emptyTitle": "لا توجد اشتراكات بعد",
+    "emptyMessage": "اشترك في المنتجات التي تشتريها كثيرًا لتصلك في مواعيدها.",
+    "browse": "تصفح المنتجات",
+    "status": {
+      "active": "نشط",
+      "created": "بانتظار الدفع",
+      "authenticated": "قيد البدء",
+      "pending": "إعادة محاولة الدفع",
+      "halted": "فشل الدفع",
+      "paused": "متوقف مؤقتًا",
+      "cancelled": "ملغى",
+      "completed": "مكتمل",
+      "expired": "منتهية الصلاحية"
+    },
+    "interval": {
+      "weekly": "أسبوعيًا",
+      "monthly": "شهريًا",
+      "quarterly": "كل 3 أشهر",
+      "yearly": "سنويًا"
+    }
+  },
+  "transactions": {
+    "title": "المعاملات",
+    "all": "الكل",
+    "allMethods": "جميع الطرق",
+    "paymentMethod": "طريقة الدفع",
+    "status": {
+      "completed": "مكتمل",
+      "pending": "قيد الانتظار",
+      "failed": "فشلت العملية",
+      "refunded": "تم الاسترداد"
+    },
+    "method": {
+      "cod": "الدفع عند الاستلام",
+      "bankTransfer": "تحويل بنكي",
+      "na": "غير متاح",
+      "cash": "نقدًا",
+      "cheque": "شيك",
+      "card": "البطاقة",
+      "netbanking": "الخدمات المصرفية عبر الإنترنت",
+      "wallet": "المحفظة",
+      "manual": "يدوي",
+      "other": "أخرى",
+      "razorpayDispute": "نزاع Razorpay",
+      "razorpayDashboard": "لوحة تحكم Razorpay"
+    },
+    "order": "الطلب {number}",
+    "emptyTitle": "لا توجد معاملات بعد",
+    "emptyMessage": "ستظهر معاملات الدفع هنا بعد تأكيد الطلب.",
+    "browse": "تصفح المنتجات",
+    "noun": "المعاملات"
+  },
+  "rewardsGame": {
+    "eyebrow": "مكافأتك",
+    "title": "أدر العجلة واربح",
+    "cta": "العب الآن",
+    "limit": {
+      "once": "العب مرة واحدة",
+      "daily": "العب مرة واحدة يوميًا",
+      "weekly": "العب مرة واحدة أسبوعيًا"
+    },
+    "played": "لقد لعبت هذه اللعبة",
+    "comeBackAfter": "عُد بعد {date}",
+    "comeBackTomorrow": "عُد غدًا",
+    "comeBackNextWeek": "عُد الأسبوع القادم",
+    "playFailed": "تعذّر اللعب الآن",
+    "signIn": "سجّل الدخول للعب",
+    "reveal": "اكشف",
+    "scratchHint": "اكشط البطاقة أفقيًا لكشف جائزتك",
+    "loadFailed": "تعذّر تحميل مكافأتك",
+    "shareFailed": "تعذّرت مشاركة الرمز",
+    "won": "لقد ربحت",
+    "thisTime": "هذه المرة",
+    "shareCode": "شارك الرمز",
+    "used": "لقد استخدمت هذه القسيمة.",
+    "expired": "انتهت صلاحية هذه القسيمة.",
+    "saved": "تم الحفظ في حسابك. أضف منتجًا إلى سلة التسوق وطبّق القسيمة هناك.",
+    "applyInCart": "تطبيق في سلة التسوق",
+    "shopNow": "تسوّق الآن",
+    "yourCoupons": "قسائمك",
+    "wheelA11y": "عجلة الجوائز",
+    "scratchA11y": "بطاقة الخدش",
+    "scratchHere": "اكشط هنا"
+  },
+  "businessHome": {
+    "account": {
+      "eyebrow": "حسابك",
+      "title": "نظرة عامة على الحساب",
+      "paymentsDue": "المدفوعات المستحقة",
+      "orders": "{count, plural, zero {{count} طلب} one {طلب واحد} two {طلبان} few {{count} طلبات} many {{count} طلبًا} other {{count} طلب}}",
+      "openQuotes": "عروض الأسعار المفتوحة",
+      "recentOrders": "الطلبات الأخيرة",
+      "salesContact": "مسؤول المبيعات الخاص بك",
+      "email": "البريد الإلكتروني"
+    },
+    "offers": {
+      "eyebrow": "أسعار الأعمال",
+      "title": "عروض أعمالك"
+    },
+    "reorder": {
+      "eyebrow": "اشترِ مرة أخرى",
+      "title": "أعد طلب مشترياتك المعتادة"
+    },
+    "quotes": {
+      "eyebrow": "عروض الأسعار",
+      "title": "هل تشتري بكميات كبيرة؟",
+      "subtitle": "أرسل لنا قائمتك واحصل على عرض سعر بشروط الأعمال.",
+      "cta": "اطلب عرض سعر",
+      "open": "عروض الأسعار المفتوحة",
+      "openCount": "عروض الأسعار المفتوحة · {count}",
+      "itemsDate": "{count, plural, zero {لا توجد منتجات} one {منتج واحد} two {منتجان} few {{count} منتجات} many {{count} منتجًا} other {{count} منتج}} · {date}"
+    }
+  },
+  "bankTransfer": {
+    "title": "ادفع عبر تحويل بنكي",
+    "amountLabel": "المبلغ المطلوب تحويله",
+    "holder": "صاحب الحساب",
+    "accountNumber": "رقم الحساب",
+    "bankName": "البنك",
+    "branch": "الفرع",
+    "remarkLabel": "الملاحظة",
+    "remark": "اكتب {number} في ملاحظة التحويل.",
+    "copy": "نسخ {label}",
+    "copied": "تم النسخ",
+    "unavailable": "بياناتنا البنكية غير متاحة حاليًا. يُرجى التواصل مع المتجر.",
+    "proofTitle": "أرسل إلينا الإثبات",
+    "filesHint": "الإيصال الصادر من البنك: JPG أو PNG أو WEBP أو PDF، بحد أقصى {max} ملفات، و{size} MB إجمالًا.",
+    "removeFile": "إزالة {name}",
+    "utrLabel": "رقم UTR / الرقم المرجعي",
+    "utrHint": "في تطبيق البنك أو الرسالة النصية، بجوار عملية الدفع هذه.",
+    "amountField": "المبلغ المحوَّل",
+    "dateLabel": "تاريخ التحويل",
+    "submit": "أرسل الإثبات",
+    "submitting": "جارٍ الإرسال…",
+    "later": "يمكنك أيضًا إرساله لاحقًا من صفحة الطلب.",
+    "pendingTitle": "نتحقق من الدفع",
+    "pendingBody": "استلمنا الإثبات الخاص بالطلب {number}. سنراسلك عبر البريد الإلكتروني بعد التحقق منه.",
+    "submitted": "المرجع {utr} · {amount} · {date}",
+    "paidTitle": "تم تأكيد الدفع",
+    "paidBody": "استلمنا الدفع الخاص بالطلب {number}.",
+    "rejectedTitle": "تعذّر علينا تأكيد هذا الدفع",
+    "rejectedBody": "السبب: {reason}",
+    "rejectedNext": "تحقق من التفاصيل وأرسل الإثبات مرة أخرى.",
+    "closedTitle": "لا يوجد دفع مستحق",
+    "closedBody": "هذا الطلب لا ينتظر أي تحويل.",
+    "viewOrder": "عرض الطلب",
+    "loadFailed": "تعذّر تحميل بيانات هذا الدفع",
+    "razorpayTitle": "بانتظار التحويل البنكي",
+    "razorpayBody": "أرسل {amount} إلى الحساب الذي عرضه لك Razorpay. سيُؤكَّد الطلب {number} تلقائيًا فور وصول المبلغ.",
+    "card": {
+      "waiting": "حوّل {amount} وأرسل إلينا الإثبات.",
+      "review": "جارٍ التحقق من الإثبات.",
+      "rejected": "لم يُقبل الإثبات. {reason}",
+      "send": "أرسل إثبات الدفع",
+      "resend": "أرسل الإثبات مرة أخرى",
+      "details": "اعرض تفاصيل الدفع",
+      "razorpay": "بانتظار وصول التحويل إلينا."
+    },
+    "errors": {
+      "files": "أضف من 1 إلى 5 ملفات.",
+      "fileSize": "يمكن أن يصل الحجم الإجمالي للملفات إلى 9 MB.",
+      "utr": "أدخل رقم UTR أو الرقم المرجعي من البنك (من 8 إلى 35 حرفًا ورقمًا).",
+      "amount": "أدخل المبلغ الذي حوّلته.",
+      "date": "أدخل تاريخ التحويل؛ ولا يمكن أن يكون في المستقبل."
+    },
+    "gallery": "الصور",
+    "chooseDate": "اختر التاريخ"
+  },
+  "manualPay": {
+    "label": "الدفع اليدوي",
+    "title": "ادفع باستخدام {method}",
+    "amountLabel": "المبلغ المطلوب دفعه",
+    "currencyLabel": "العملة",
+    "orderRef": "إذا كان بإمكانك إضافة ملاحظة إلى الدفعة، فاكتب {number}.",
+    "qrAlt": "رمز QR للدفع باستخدام {method}",
+    "openLink": "افتح رابط الدفع",
+    "unavailable": "طريقة الدفع هذه لم تعد متاحة. يُرجى التواصل مع المتجر.",
+    "recordTitle": "أخبرنا عن الدفعة",
+    "referenceLabel": "معرّف المعاملة",
+    "referenceOptional": "معرّف المعاملة (اختياري)",
+    "referenceHint": "المعرّف أو المرجع الذي يظهره {method} لهذه الدفعة.",
+    "amountField": "المبلغ المدفوع",
+    "dateLabel": "تاريخ الدفع",
+    "filesRequired": "أضف لقطة شاشة للدفعة: JPG أو PNG أو WEBP أو PDF، بحد أقصى {max} ملفات، و{size} MB إجمالًا.",
+    "filesOptional": "تساعدنا لقطة الشاشة في العثور على دفعتك (اختياري): JPG أو PNG أو WEBP أو PDF، بحد أقصى {max} ملفات، و{size} MB إجمالًا.",
+    "submit": "أرسل تفاصيل الدفع",
+    "pendingBody": "استلمنا بيانات الدفع الخاصة بالطلب {number}. سنراسلك عبر البريد الإلكتروني بعد التحقق منها.",
+    "closedBody": "هذا الطلب لا ينتظر الدفع.",
+    "rejectedNext": "تحقّق من البيانات وأرسلها مرة أخرى.",
+    "card": {
+      "waiting": "ادفع {amount} باستخدام {method}، ثم أرسل إلينا تفاصيل الدفع.",
+      "review": "جارٍ التحقق من بيانات الدفع الخاصة بك.",
+      "rejected": "لم تُقبل بيانات الدفع الخاصة بك. {reason}",
+      "send": "أرسل تفاصيل الدفع",
+      "resend": "أرسل التفاصيل مرة أخرى"
+    },
+    "errors": {
+      "reference": "أدخل معرّف المعاملة الخاص بدفعتك.",
+      "referenceOrFile": "أدخل معرّف المعاملة أو أضف لقطة شاشة للدفعة."
+    },
+    "fields": {
+      "account": {
+        "paypal": "البريد الإلكتروني أو الرابط في PayPal",
+        "wise": "البريد الإلكتروني أو الحساب في Wise",
+        "intl_bank": "IBAN / رقم الحساب",
+        "zelle": "البريد الإلكتروني أو رقم الجوال في Zelle",
+        "venmo": "اسم المستخدم في Venmo",
+        "cash_app": "$Cashtag",
+        "interac": "البريد الإلكتروني لـ Interac e-Transfer",
+        "pix": "مفتاح PIX",
+        "mpesa": "رقم M-Pesa أو رقم Till",
+        "other": "الدفع إلى"
+      },
+      "holder": "صاحب الحساب",
+      "bankName": "البنك",
+      "swift": "SWIFT / BIC",
+      "routing": "رقم التوجيه / رمز الفرز",
+      "bankAddress": "عنوان البنك"
+    }
+  },
+  "server": {
+    "signIn": "سجّل الدخول للمتابعة",
+    "unsupportedLanguage": "لا يوفّر هذا المتجر تلك اللغة",
+    "notFound": "نقطة النهاية غير موجودة",
+    "rateLimited": "طلبات كثيرة جدًا؛ يُرجى التمهّل",
+    "badRequest": "الطلب غير صالح",
+    "unreachable": "تعذّر الوصول إلى المتجر الآن"
+  },
+  "errors": {
+    "server": "حدث خطأ من جهتنا. يُرجى المحاولة مرة أخرى.",
+    "request": "لم تنجح العملية ({status}). يُرجى المحاولة مرة أخرى.",
+    "network": "تعذّر الوصول إلى المتجر. تحقّق من اتصالك وحاول مرة أخرى."
+  }
+}

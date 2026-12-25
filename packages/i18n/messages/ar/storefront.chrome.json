@@ -1,0 +1,51 @@
+{
+  "nav": {
+    "home": "الرئيسية",
+    "products": "المنتجات",
+    "categories": "الفئات",
+    "about": "من نحن",
+    "support": "الدعم",
+    "contact": "تواصل معنا",
+    "policies": "السياسات",
+    "privacy": "الخصوصية"
+  },
+  "columns": {
+    "shop": "المتجر",
+    "help": "المساعدة",
+    "policies": "السياسات"
+  },
+  "header": {
+    "wishlist": "قائمة الأمنيات",
+    "wishlistCount": "{count, plural, zero {قائمة الأمنيات، لا توجد عناصر} one {قائمة الأمنيات، عنصر واحد} two {قائمة الأمنيات، عنصران} few {قائمة الأمنيات، {count} عناصر} many {قائمة الأمنيات، {count} عنصرًا} other {قائمة الأمنيات، {count} عنصر}}",
+    "openMenu": "افتح القائمة",
+    "openMenuInCart": "{count, plural, zero {افتح القائمة، سلة التسوق فارغة} one {افتح القائمة، عنصر واحد في سلة التسوق} two {افتح القائمة، عنصران في سلة التسوق} few {افتح القائمة، {count} عناصر في سلة التسوق} many {افتح القائمة، {count} عنصرًا في سلة التسوق} other {افتح القائمة، {count} عنصر في سلة التسوق}}",
+    "primaryNav": "التنقل الرئيسي"
+  },
+  "cart": {
+    "label": "سلة التسوق",
+    "labelCount": "{count, plural, zero {سلة التسوق، لا توجد عناصر} one {سلة التسوق، عنصر واحد} two {سلة التسوق، عنصران} few {سلة التسوق، {count} عناصر} many {سلة التسوق، {count} عنصرًا} other {سلة التسوق، {count} عنصر}}"
+  },
+  "menu": {
+    "title": "القائمة",
+    "close": "أغلق القائمة",
+    "main": "الرئيسية",
+    "byCategory": "تسوّق حسب الفئة",
+    "allCategories": "جميع الفئات"
+  },
+  "account": {
+    "login": "تسجيل الدخول",
+    "signUp": "إنشاء حساب",
+    "menu": "قائمة الحساب",
+    "account": "حسابي",
+    "orders": "طلباتي",
+    "logout": "تسجيل الخروج"
+  },
+  "footer": {
+    "links": "روابط",
+    "rights": "© {year} {name}. جميع الحقوق محفوظة.",
+    "cookieSettings": "إعدادات ملفات تعريف الارتباط",
+    "poweredBy": "صُنع باستخدام Jeffi Commerce · أنشئ متجرك",
+    "accessibility": "إمكانية الوصول"
+  },
+  "skipToContent": "انتقل إلى المحتوى"
+}

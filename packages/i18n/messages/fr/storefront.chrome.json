@@ -1,0 +1,51 @@
+{
+  "nav": {
+    "home": "Accueil",
+    "products": "Produits",
+    "categories": "Catégories",
+    "about": "À propos de nous",
+    "support": "Assistance",
+    "contact": "Contact",
+    "policies": "Politiques",
+    "privacy": "Confidentialité"
+  },
+  "columns": {
+    "shop": "Boutique",
+    "help": "Aide",
+    "policies": "Politiques"
+  },
+  "header": {
+    "wishlist": "Liste d'envies",
+    "wishlistCount": "Liste d'envies, {count, plural, one {{count} article} many {{count} d'articles} other {{count} articles}}",
+    "openMenu": "Ouvrir le menu",
+    "openMenuInCart": "Ouvrir le menu, {count} dans le panier",
+    "primaryNav": "Navigation principale"
+  },
+  "cart": {
+    "label": "Panier",
+    "labelCount": "Panier, {count, plural, one {{count} article} many {{count} d'articles} other {{count} articles}}"
+  },
+  "menu": {
+    "title": "Menu",
+    "close": "Fermer le menu",
+    "main": "Principal",
+    "byCategory": "Acheter par catégorie",
+    "allCategories": "Toutes les catégories"
+  },
+  "account": {
+    "login": "Se connecter",
+    "signUp": "Créer un compte",
+    "menu": "Menu du compte",
+    "account": "Mon compte",
+    "orders": "Mes commandes",
+    "logout": "Se déconnecter"
+  },
+  "footer": {
+    "links": "Liens",
+    "rights": "© {year} {name}. Tous droits réservés.",
+    "cookieSettings": "Paramètres des cookies",
+    "poweredBy": "Créé avec Jeffi Commerce · Créez votre boutique",
+    "accessibility": "Accessibilité"
+  },
+  "skipToContent": "Aller au contenu"
+}

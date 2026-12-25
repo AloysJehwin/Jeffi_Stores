@@ -1,1 +1,172 @@
-{}
+{
+  "language": "Bahasa",
+  "languageBeta": "Beta",
+  "preferredLanguage": {
+    "label": "Bahasa pilihan",
+    "hint": "Halaman, email, dan pesan akan mengikuti bahasa yang Anda pilih.",
+    "single": "Toko ini hanya tersedia dalam {language}."
+  },
+  "theme": {
+    "label": "Tema",
+    "toLight": "Beralih ke mode terang",
+    "toDark": "Beralih ke mode gelap"
+  },
+  "actions": {
+    "save": "Simpan",
+    "cancel": "Batal",
+    "delete": "Hapus",
+    "edit": "Edit",
+    "add": "Tambah",
+    "remove": "Hapus",
+    "close": "Tutup",
+    "back": "Kembali",
+    "next": "Berikutnya",
+    "submit": "Kirim",
+    "search": "Cari",
+    "retry": "Coba lagi",
+    "confirm": "Konfirmasi",
+    "continue": "Lanjutkan",
+    "clear": "Bersihkan",
+    "viewAll": "Lihat semua"
+  },
+  "status": {
+    "loading": "Memuat...",
+    "saving": "Menyimpan...",
+    "saved": "Tersimpan",
+    "pending": "Menunggu",
+    "processing": "Diproses",
+    "completed": "Selesai",
+    "cancelled": "Dibatalkan",
+    "failed": "Gagal",
+    "active": "Aktif",
+    "inactive": "Tidak aktif"
+  },
+  "validation": {
+    "required": "Kolom ini wajib diisi",
+    "email": "Masukkan alamat email yang valid",
+    "phone": "Masukkan nomor telepon yang valid",
+    "tooShort": "Masukkan minimal {min} karakter",
+    "tooLong": "Masukkan maksimal {max} karakter",
+    "number": "Masukkan angka",
+    "tooFew": "Tambahkan minimal {min, plural, other {{min} item}}",
+    "tooMany": "Tambahkan maksimal {max, plural, other {{max} item}}",
+    "tooSmall": "Minimal {min}",
+    "tooSmallExclusive": "Harus lebih besar dari {min}",
+    "tooLarge": "Maksimal {max}",
+    "tooLargeExclusive": "Harus kurang dari {max}",
+    "invalidValue": "Nilai tidak valid",
+    "invalidId": "ID tidak valid",
+    "invalidUrl": "Masukkan URL yang valid",
+    "invalidFormat": "Format tidak valid",
+    "invalidOption": "Bukan pilihan yang diizinkan",
+    "pin": "Harus tepat 6 digit",
+    "phoneIndian": "Harus berupa nomor ponsel India 10 digit",
+    "notEmpty": "Tidak boleh kosong",
+    "dob": "Masukkan tanggal lahir yang valid",
+    "noteRequired": "Catatan wajib diisi"
+  },
+  "empty": {
+    "title": "Belum ada apa pun di sini",
+    "noResults": "Tidak ada hasil yang ditemukan",
+    "error": "Terjadi kesalahan. Silakan coba lagi."
+  },
+  "apiErrors": {
+    "unauthorized": "Tidak diizinkan",
+    "forbidden": "Akses ditolak",
+    "notFound": "Tidak ditemukan",
+    "internalError": "Terjadi kesalahan pada server",
+    "productNotFound": "Produk tidak ditemukan",
+    "categoryNotFound": "Kategori tidak ditemukan",
+    "brandNotFound": "Merek tidak ditemukan",
+    "brandsLoadFailed": "Gagal memuat merek",
+    "brandLoadFailed": "Gagal memuat merek",
+    "productsLoadFailed": "Gagal memuat produk",
+    "aiNotInPlan": "AI tidak termasuk dalam paket toko ini",
+    "aiNoAnswer": "AI tidak dapat memberikan jawaban. Silakan coba lagi.",
+    "aiUnavailable": "AI sedang tidak tersedia. Silakan coba lagi nanti.",
+    "assistantUnavailable": "Asisten sedang tidak tersedia. Silakan coba lagi dalam beberapa menit.",
+    "failed": "Gagal",
+    "missingToken": "Token tidak ada",
+    "invalidRequest": "Permintaan tidak valid",
+    "validationFailed": "Validasi gagal",
+    "notAvailable": "Tidak tersedia",
+    "logoutFailed": "Gagal keluar",
+    "drive": {
+      "notAllowed": "Jenis file ini tidak diizinkan",
+      "empty": "File kosong",
+      "tooBig": "Ukuran file maksimal {mb} MB",
+      "mismatch": "Isi file tidak sesuai dengan jenisnya",
+      "heic": "Gambar HEIC ini tidak dapat dibaca; silakan kirim file JPEG",
+      "unreadable": "Gambar tidak dapat dibaca",
+      "quota": "Kuota penyimpanan terlampaui"
+    },
+    "fields": {
+      "sixDigits": "Harus tepat 6 digit",
+      "notEmpty": "Tidak boleh kosong",
+      "mobile": "Harus berupa nomor ponsel India 10 digit",
+      "productOrVariant": "Pilih produk atau varian",
+      "product": "Pilih produk",
+      "autoDebitTerms": "Harap setujui ketentuan debit otomatis",
+      "messageOrFile": "Tulis pesan atau lampirkan file",
+      "atLeastOne": "Setidaknya satu kolom harus diisi"
+    },
+    "translateFailed": "Teks ini tidak dapat diterjemahkan"
+  },
+  "apiMessages": {
+    "loginSuccessful": "Berhasil masuk",
+    "loggedOut": "Berhasil keluar",
+    "accountCreated": "Akun berhasil dibuat",
+    "businessAccountCreated": "Akun bisnis berhasil dibuat",
+    "otpSent": "OTP telah dikirim",
+    "mobileVerified": "Nomor ponsel telah diverifikasi"
+  },
+  "translateText": {
+    "translate": "Terjemahkan",
+    "showOriginal": "Tampilkan versi asli",
+    "translating": "Menerjemahkan…",
+    "failed": "Gagal menerjemahkan. Coba lagi"
+  },
+  "accessibility": {
+    "metaTitle": "Pernyataan aksesibilitas",
+    "title": "Pernyataan aksesibilitas",
+    "intro": "{name} ingin semua orang dapat menggunakan situs web ini, termasuk penyandang disabilitas dan orang yang menggunakan teknologi bantu seperti pembaca layar, keyboard, atau kontrol suara.",
+    "standardTitle": "Standar yang kami tuju",
+    "standardBody": "Kami membangun situs ini agar memenuhi WCAG 2.2 level AA dan IS 17802, standar India untuk situs web yang aksesibel, sesuai dengan Rights of Persons with Disabilities Act, 2016. Kami melakukan pengujian dengan keyboard dan pembaca layar, serta terus melakukan perbaikan.",
+    "coverTitle": "Cakupan pernyataan ini",
+    "coverBody": "{kind, select, showcase {Pernyataan ini mencakup situs satu halaman ini: bagian-bagiannya, opsi kontak, dan formulir pertanyaan.} platform {Pernyataan ini mencakup situs web Jeffi Commerce: halaman produk, harga, alat, proses masuk, dan konsol pemilik.} other {Pernyataan ini mencakup toko ini: penjelajahan, pencarian, halaman produk, keranjang, checkout, akun Anda, dan halaman yang dibuat oleh pemilik toko.}}",
+    "measuresTitle": "Yang kami lakukan",
+    "measures": {
+      "keyboard": "Setiap kontrol dapat dioperasikan hanya dengan keyboard.",
+      "skip": "Tautan \"Langsung ke konten\" memungkinkan Anda melewati bagian header.",
+      "focus": "Garis fokus yang jelas menunjukkan posisi Anda, dan header tetap tidak pernah menutupinya.",
+      "labels": "Tombol, kolom formulir, gambar, dan dialog memiliki nama dan peran yang diumumkan oleh pembaca layar, dan pesan kesalahan dibacakan.",
+      "contrast": "Teks dan kontrol tetap memiliki kontras yang cukup, apa pun warna merek yang dipilih pemilik.",
+      "motion": "Slideshow dan banner yang bergerak dapat dijeda, dan akan tetap diam jika perangkat Anda meminta pengurangan gerakan."
+    },
+    "limitsTitle": "Keterbatasan yang diketahui",
+    "limits": {
+      "payments": "Halaman pembayaran yang dikelola oleh penyedia pembayaran (seperti layar kartu atau bank) berada di luar kendali kami dan mengikuti aksesibilitas penyedia tersebut.",
+      "content": "Konten yang ditambahkan oleh pemilik situs, seperti foto, dokumen, dan PDF, mungkin tidak memiliki deskripsi atau mungkin tidak sepenuhnya aksesibel.",
+      "embeds": "Peta, video, dan konten pihak ketiga lainnya yang disematkan mengikuti aksesibilitas penyedianya masing-masing."
+    },
+    "reportTitle": "Laporkan masalah",
+    "reportBody": "Jika ada bagian situs ini yang sulit digunakan, kirimkan email ke <link>{email}</link>. Sebutkan halamannya, apa yang sedang Anda coba lakukan, dan teknologi bantu yang Anda gunakan. Kami berupaya membalas dalam 5 hari kerja.",
+    "reportBodyNoEmail": "Jika ada bagian situs ini yang sulit digunakan, hubungi pemilik situs melalui detail kontak yang tersedia di situs ini. Jelaskan halamannya, apa yang sedang Anda coba lakukan, dan teknologi bantu yang Anda gunakan.",
+    "acr": "Laporan Kesesuaian Aksesibilitas (Accessibility Conformance Report) tersedia atas permintaan.",
+    "abroad": {
+      "standardBody": "Kami membangun situs ini agar memenuhi WCAG 2.2 level AA. Kami mengujinya dengan keyboard dan pembaca layar, serta terus melakukan perbaikan."
+    }
+  },
+  "priorPrice": {
+    "label": "Harga terendah dalam 30 hari terakhir: {price}",
+    "since": "Harga terendah sejak {date}: {price}",
+    "short": "Terendah 30 hari: {price}",
+    "shortSince": "Terendah sejak {date}: {price}"
+  },
+  "tax": {
+    "including": "Termasuk {tax}",
+    "included": "Termasuk pajak",
+    "atCheckout": "Pajak ditambahkan saat checkout",
+    "working": "Menghitung pajak…"
+  }
+}

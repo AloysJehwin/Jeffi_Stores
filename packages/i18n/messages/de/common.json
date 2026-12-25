@@ -1,1 +1,172 @@
-{}
+{
+  "language": "Sprache",
+  "languageBeta": "Beta",
+  "preferredLanguage": {
+    "label": "Bevorzugte Sprache",
+    "hint": "Seiten, E-Mails und Nachrichten werden in der von Ihnen gewählten Sprache angezeigt.",
+    "single": "Dieser Shop ist nur auf {language} verfügbar."
+  },
+  "theme": {
+    "label": "Design",
+    "toLight": "Zum hellen Modus wechseln",
+    "toDark": "Zum dunklen Modus wechseln"
+  },
+  "actions": {
+    "save": "Speichern",
+    "cancel": "Abbrechen",
+    "delete": "Löschen",
+    "edit": "Bearbeiten",
+    "add": "Hinzufügen",
+    "remove": "Entfernen",
+    "close": "Schließen",
+    "back": "Zurück",
+    "next": "Weiter",
+    "submit": "Absenden",
+    "search": "Suchen",
+    "retry": "Erneut versuchen",
+    "confirm": "Bestätigen",
+    "continue": "Weiter",
+    "clear": "Zurücksetzen",
+    "viewAll": "Alle anzeigen"
+  },
+  "status": {
+    "loading": "Wird geladen...",
+    "saving": "Wird gespeichert...",
+    "saved": "Gespeichert",
+    "pending": "Ausstehend",
+    "processing": "In Bearbeitung",
+    "completed": "Abgeschlossen",
+    "cancelled": "Storniert",
+    "failed": "Fehlgeschlagen",
+    "active": "Aktiv",
+    "inactive": "Inaktiv"
+  },
+  "validation": {
+    "required": "Dieses Feld ist erforderlich",
+    "email": "Geben Sie eine gültige E-Mail-Adresse ein",
+    "phone": "Geben Sie eine gültige Telefonnummer ein",
+    "tooShort": "Geben Sie mindestens {min} Zeichen ein",
+    "tooLong": "Geben Sie höchstens {max} Zeichen ein",
+    "number": "Geben Sie eine Zahl ein",
+    "tooFew": "Fügen Sie mindestens {min, plural, one {{min} Artikel} other {{min} Artikel}} hinzu",
+    "tooMany": "Fügen Sie höchstens {max, plural, one {{max} Artikel} other {{max} Artikel}} hinzu",
+    "tooSmall": "Muss mindestens {min} sein",
+    "tooSmallExclusive": "Muss größer als {min} sein",
+    "tooLarge": "Darf höchstens {max} sein",
+    "tooLargeExclusive": "Muss kleiner als {max} sein",
+    "invalidValue": "Ungültiger Wert",
+    "invalidId": "Ungültige ID",
+    "invalidUrl": "Geben Sie eine gültige URL ein",
+    "invalidFormat": "Ungültiges Format",
+    "invalidOption": "Keine zulässige Option",
+    "pin": "Muss genau 6 Ziffern enthalten",
+    "phoneIndian": "Muss eine 10-stellige indische Mobilnummer sein",
+    "notEmpty": "Darf nicht leer sein",
+    "dob": "Geben Sie ein gültiges Geburtsdatum ein",
+    "noteRequired": "Eine Notiz ist erforderlich"
+  },
+  "empty": {
+    "title": "Hier ist noch nichts vorhanden",
+    "noResults": "Keine Ergebnisse gefunden",
+    "error": "Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut."
+  },
+  "apiErrors": {
+    "unauthorized": "Nicht autorisiert",
+    "forbidden": "Zugriff verweigert",
+    "notFound": "Nicht gefunden",
+    "internalError": "Interner Serverfehler",
+    "productNotFound": "Produkt nicht gefunden",
+    "categoryNotFound": "Kategorie nicht gefunden",
+    "brandNotFound": "Marke nicht gefunden",
+    "brandsLoadFailed": "Marken konnten nicht geladen werden",
+    "brandLoadFailed": "Die Marke konnte nicht geladen werden",
+    "productsLoadFailed": "Produkte konnten nicht geladen werden",
+    "aiNotInPlan": "KI ist im Tarif dieses Shops nicht enthalten",
+    "aiNoAnswer": "Die KI konnte keine Antwort finden. Bitte versuchen Sie es erneut.",
+    "aiUnavailable": "KI ist derzeit nicht verfügbar. Bitte versuchen Sie es später erneut.",
+    "assistantUnavailable": "Der Assistent ist derzeit nicht verfügbar. Bitte versuchen Sie es in ein paar Minuten erneut.",
+    "failed": "Fehlgeschlagen",
+    "missingToken": "Token fehlt",
+    "invalidRequest": "Ungültige Anfrage",
+    "validationFailed": "Überprüfung fehlgeschlagen",
+    "notAvailable": "Nicht verfügbar",
+    "logoutFailed": "Abmeldung fehlgeschlagen",
+    "drive": {
+      "notAllowed": "Dieser Dateityp ist nicht zulässig",
+      "empty": "Die Datei ist leer",
+      "tooBig": "Dateien dürfen bis zu {mb} MB groß sein",
+      "mismatch": "Der Dateiinhalt entspricht nicht dem Dateityp",
+      "heic": "Dieses HEIC-Bild konnte nicht gelesen werden. Bitte senden Sie ein JPEG.",
+      "unreadable": "Das Bild konnte nicht gelesen werden",
+      "quota": "Speicherkontingent überschritten"
+    },
+    "fields": {
+      "sixDigits": "Muss genau 6 Ziffern enthalten",
+      "notEmpty": "Darf nicht leer sein",
+      "mobile": "Muss eine 10-stellige indische Mobilnummer sein",
+      "productOrVariant": "Wählen Sie ein Produkt oder eine Variante",
+      "product": "Wählen Sie ein Produkt",
+      "autoDebitTerms": "Bitte akzeptieren Sie die Bedingungen für die automatische Abbuchung",
+      "messageOrFile": "Schreiben Sie eine Nachricht oder hängen Sie eine Datei an",
+      "atLeastOne": "Mindestens ein Feld muss ausgefüllt sein"
+    },
+    "translateFailed": "Dieser Text konnte nicht übersetzt werden"
+  },
+  "apiMessages": {
+    "loginSuccessful": "Anmeldung erfolgreich",
+    "loggedOut": "Erfolgreich abgemeldet",
+    "accountCreated": "Kundenkonto erfolgreich erstellt",
+    "businessAccountCreated": "Geschäftskundenkonto erfolgreich erstellt",
+    "otpSent": "Einmalcode gesendet",
+    "mobileVerified": "Mobilnummer bestätigt"
+  },
+  "translateText": {
+    "translate": "Übersetzen",
+    "showOriginal": "Original anzeigen",
+    "translating": "Wird übersetzt…",
+    "failed": "Übersetzung fehlgeschlagen. Bitte versuchen Sie es erneut."
+  },
+  "accessibility": {
+    "metaTitle": "Erklärung zur Barrierefreiheit",
+    "title": "Erklärung zur Barrierefreiheit",
+    "intro": "{name} möchte, dass alle diese Website nutzen können, auch Menschen mit Behinderungen und Menschen, die assistive Technologien wie Screenreader, Tastatur oder Sprachsteuerung verwenden.",
+    "standardTitle": "Unser angestrebter Standard",
+    "standardBody": "Wir gestalten diese Website so, dass sie WCAG 2.2 Stufe AA und IS 17802, den indischen Standard für barrierefreie Websites, im Einklang mit dem Rights of Persons with Disabilities Act, 2016, erfüllt. Wir testen mit Tastatur und Screenreadern und verbessern uns laufend.",
+    "coverTitle": "Geltungsbereich",
+    "coverBody": "{kind, select, showcase {Diese Erklärung gilt für diese einseitige Website: ihre Abschnitte, Kontaktmöglichkeiten und das Anfrageformular.} platform {Diese Erklärung gilt für die Website von Jeffi Commerce: die Produktseiten, Preise, Tools, die Anmeldung und die Inhaberkonsole.} other {Diese Erklärung gilt für diesen Shop: Stöbern, Suche, Produktseiten, Warenkorb, Kasse, Ihr Kundenkonto und die vom Shopinhaber erstellten Seiten.}}",
+    "measuresTitle": "Was wir tun",
+    "measures": {
+      "keyboard": "Alle Bedienelemente lassen sich allein mit der Tastatur nutzen.",
+      "skip": "Mit einem Link „Zum Inhalt springen“ können Sie den Kopfbereich überspringen.",
+      "focus": "Eine deutliche Fokusmarkierung zeigt, wo Sie sich befinden, und feststehende Kopfzeilen verdecken sie nie.",
+      "labels": "Schaltflächen, Formularfelder, Bilder und Dialoge haben Namen und Rollen, die Screenreader ansagen, und Fehlermeldungen werden vorgelesen.",
+      "contrast": "Texte und Bedienelemente behalten ausreichend Kontrast, unabhängig von der Markenfarbe, die der Inhaber wählt.",
+      "motion": "Bewegte Diashows und Banner lassen sich anhalten und bleiben still, wenn Ihr Gerät reduzierte Bewegung anfordert."
+    },
+    "limitsTitle": "Bekannte Einschränkungen",
+    "limits": {
+      "payments": "Zahlungsseiten von Zahlungsanbietern (etwa Karten- oder Bankseiten) liegen außerhalb unseres Einflusses und unterliegen der Barrierefreiheit des jeweiligen Anbieters.",
+      "content": "Vom Inhaber der Website hinzugefügte Inhalte wie Fotos, Dokumente und PDFs haben möglicherweise keine Beschreibungen oder sind nicht vollständig barrierefrei.",
+      "embeds": "Karten, Videos und andere eingebettete Inhalte Dritter unterliegen der Barrierefreiheit ihrer jeweiligen Anbieter."
+    },
+    "reportTitle": "Problem melden",
+    "reportBody": "Wenn etwas auf dieser Website schwer zu bedienen ist, schreiben Sie an <link>{email}</link>. Nennen Sie uns die Seite, was Sie tun wollten, und die assistive Technologie, die Sie verwenden. Wir bemühen uns, innerhalb von 5 Werktagen zu antworten.",
+    "reportBodyNoEmail": "Wenn etwas auf dieser Website schwer zu bedienen ist, wenden Sie sich über die Kontaktdaten auf dieser Website an den Betreiber. Beschreiben Sie die Seite, was Sie tun wollten, und die assistive Technologie, die Sie verwenden.",
+    "acr": "Ein Bericht zur Barrierefreiheit (Accessibility Conformance Report) ist auf Anfrage erhältlich.",
+    "abroad": {
+      "standardBody": "Wir gestalten diese Website so, dass sie WCAG 2.2 Stufe AA erfüllt. Wir testen mit Tastatur und Screenreadern und verbessern uns laufend."
+    }
+  },
+  "priorPrice": {
+    "label": "Niedrigster Preis der letzten 30 Tage: {price}",
+    "since": "Niedrigster Preis seit {date}: {price}",
+    "short": "30-Tage-Tiefstpreis: {price}",
+    "shortSince": "Tiefstpreis seit {date}: {price}"
+  },
+  "tax": {
+    "including": "Inklusive {tax}",
+    "included": "Inkl. Steuer",
+    "atCheckout": "Die Steuer wird an der Kasse hinzugefügt",
+    "working": "Steuer wird berechnet…"
+  }
+}

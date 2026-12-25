@@ -1,1 +1,2982 @@
-{}
+{
+  "language": {
+    "subtitle": "Usado em todo o aplicativo e nas mensagens que enviamos a você."
+  },
+  "time": {
+    "justNow": "Agora mesmo",
+    "minutes": "{count} min",
+    "hours": "{count} h",
+    "yesterday": "Ontem",
+    "days": "{count} d"
+  },
+  "push": {
+    "channels": {
+      "orders": {
+        "name": "Atualizações do pedido",
+        "description": "Confirmado, enviado, saiu para entrega, entregue"
+      },
+      "account": {
+        "name": "Conta",
+        "description": "Pagamentos, reembolsos e alertas da conta"
+      },
+      "offers": {
+        "name": "Ofertas",
+        "description": "Ofertas e cupons"
+      },
+      "price_alerts": {
+        "name": "Alertas de preço",
+        "description": "Quedas de preço e produtos de volta em estoque"
+      }
+    }
+  },
+  "home": {
+    "fromPrice": "A partir de {price}",
+    "mrpPrice": "MRP {price}",
+    "percentOff": "{percent}% de desconto",
+    "readMore": "Leia mais",
+    "seeAll": "Ver tudo",
+    "seeAllIn": "Ver tudo de {name}",
+    "viewAllIn": "Ver tudo em {name}",
+    "products": "Produtos",
+    "browseProducts": "Explorar produtos",
+    "learnMore": "Saiba mais",
+    "shopTitle": "Comprar {title}",
+    "about": {
+      "eyebrow": "Sobre nós",
+      "title": "Seu parceiro de confiança em ferramentas e materiais",
+      "body": "Unimos uma ampla variedade de produtos a um atendimento especializado para que suas operações funcionem sem interrupções e com eficiência.",
+      "teamImage": "Equipe {store}"
+    },
+    "benefits": {
+      "gst": {
+        "title": "Economize até 18% com GST",
+        "sub": "Solicite o crédito de imposto (ITC) em todas as compras com uma fatura GSTIN válida"
+      },
+      "bulk": {
+        "title": "Descontos para pedidos em grande quantidade",
+        "sub": "Preços especiais para empresas que fazem pedidos em grande volume — entre em contato para solicitar um orçamento"
+      },
+      "manager": {
+        "title": "Gerente de conta dedicado",
+        "sub": "Empresas cadastradas têm suporte prioritário e um gerente de conta exclusivo"
+      }
+    },
+    "blog": {
+      "eyebrow": "Guias",
+      "title": "Dicas e tutoriais"
+    },
+    "brands": {
+      "items": "{count, plural, one {{count} item} many {{count} itens} other {{count} itens}}",
+      "itemLabel": "{name}, {count, plural, one {{count} item} many {{count} itens} other {{count} itens}}"
+    },
+    "businessCta": {
+      "eyebrow": "Para empresas",
+      "title": "Comprando para uma empresa?",
+      "subtitle": "Descontos para grandes volumes, faturamento com GSTIN e um gerente de conta dedicado. A confiança de mais de 500 empresas em toda a Índia.",
+      "cta": "Cadastre-se agora",
+      "tieredPricing": "Preços progressivos por volume",
+      "gstInvoices": "Faturas em conformidade com o GST",
+      "rfqTurnaround": "Resposta a pedidos de cotação em 24h",
+      "subtitleAbroad": "Preços empresariais, notas fiscais e orçamentos para pedidos em grande volume.",
+      "taxInvoices": "Notas fiscais"
+    },
+    "composed": {
+      "days": "Dias",
+      "hours": "Horas",
+      "mins": "Min",
+      "secs": "Seg",
+      "reviewBy": "{author} sobre {product}"
+    },
+    "deal": {
+      "eyebrow": "Por tempo limitado",
+      "title": "Oferta do dia",
+      "countdownEyebrow": "Por tempo limitado",
+      "countdownTitle": "A oferta termina em breve",
+      "countdownCta": "Aproveite a oferta",
+      "endsIn": "A oferta termina em",
+      "endsInDays": "A oferta termina em {days, plural, one {{days} dia} many {{days} dias} other {{days} dias}} {hours, plural, one {{hours} hora} many {{hours} horas} other {{hours} horas}} {minutes, plural, one {{minutes} minuto} many {{minutes} minutos} other {{minutes} minutos}}",
+      "endsInHours": "A oferta termina em {hours, plural, one {{hours} hora} many {{hours} horas} other {{hours} horas}} {minutes, plural, one {{minutes} minuto} many {{minutes} minutos} other {{minutes} minutos}}",
+      "days": "Dias",
+      "hrs": "Horas",
+      "min": "Mín.",
+      "sec": "Seg"
+    },
+    "featured": {
+      "eyebrow": "Escolhidos para você",
+      "title": "Destaques para você"
+    },
+    "hero": {
+      "shopNow": "Compre agora",
+      "slideOf": "Slide {index} de {count}",
+      "nextSlide": "Próximo slide",
+      "previousSlide": "Slide anterior",
+      "badges": {
+        "newArrivals": "Novidades",
+        "topPicks": "Mais escolhidos",
+        "bestSellers": "Mais vendidos",
+        "trustedQuality": "Qualidade confiável",
+        "inStock": "Em estoque",
+        "precisionParts": "Peças de precisão",
+        "heavyDuty": "Uso pesado",
+        "staySafe": "Segurança em primeiro lugar"
+      },
+      "subtitles": {
+        "fasteners": "Parafusos, porcas e muito mais — fabricados com precisão para uso industrial",
+        "powerTransmission": "Correias em V, correias sincronizadoras, rolamentos e componentes de transmissão",
+        "toolsEquipment": "Brocas, ferramentas de corte e acessórios para todo tipo de trabalho",
+        "weldingSupplies": "Varetas de solda, eletrodos e acessórios para todas as aplicações",
+        "electricalCables": "Cabos industriais, fios e acessórios elétricos",
+        "industrialComponents": "Engrenagens, flanges, rolamentos e componentes usinados",
+        "materialHandling": "Correntes, ganchos, polias e equipamentos de elevação",
+        "abrasives": "Rebolos, discos de corte e produtos abrasivos",
+        "lubricantsChemicals": "Lubrificantes industriais, graxas e produtos químicos especiais",
+        "safetyEquipment": "EPIs, capacetes, luvas e equipamentos de segurança no trabalho"
+      }
+    },
+    "offers": {
+      "goTo": "Ir para a oferta {index}"
+    },
+    "spotlight": {
+      "eyebrow": "Destaque",
+      "cta": "Compre agora",
+      "chooseOptions": "Escolha as opções de {name}",
+      "quickAdd": "Adicionar {name} ao carrinho rapidamente"
+    },
+    "slides": {
+      "chooseOptions": "Escolher opções",
+      "quickAdd": "Adicionar ao carrinho rapidamente"
+    },
+    "recent": {
+      "title": "Vistos recentemente",
+      "viewDetails": "Ver todos os detalhes",
+      "longPressHint": "Toque e segure para uma visualização rápida",
+      "inclTaxes": "Todos os impostos incluídos"
+    },
+    "social": {
+      "eyebrow": "Acompanhe",
+      "title": "Encontre-nos nas redes sociais",
+      "follow": "Siga-nos",
+      "openPost": "Abrir publicação"
+    },
+    "testimonials": {
+      "eyebrow": "Avaliações de clientes",
+      "title": "O que nossos clientes dizem",
+      "rating": "Nota {rating} de 5",
+      "verified": "Compra verificada"
+    },
+    "trust": {
+      "freeDelivery": "Entrega grátis acima de {amount}",
+      "gstInvoice": "Fatura GST em todos os pedidos",
+      "inStock": "Mais de 10,000 produtos em estoque",
+      "cod": "Pagamento na entrega disponível"
+    },
+    "valueStats": {
+      "eyebrow": "Em números",
+      "title": "A confiança dos nossos clientes"
+    },
+    "whyUs": {
+      "eyebrow": "Por que nós",
+      "title": "Feito para a indústria",
+      "delivery": {
+        "title": "Entrega rápida",
+        "desc": "Envio rápido e entrega confiável na sua porta em toda a Índia.",
+        "descAbroad": "Envio ágil e entrega confiável até a sua porta."
+      },
+      "range": {
+        "title": "Ampla variedade",
+        "desc": "Fixadores, ferramentas elétricas, materiais elétricos, solda e centenas de categorias industriais."
+      },
+      "support": {
+        "title": "Suporte 24/7",
+        "desc": "Equipe especializada sempre disponível para ajudar você a encontrar o produto certo rapidamente."
+      }
+    },
+    "wasPrice": "Antes {price}"
+  },
+  "nav": {
+    "homeLink": "{name}, página inicial",
+    "logo": "Logotipo de {name}",
+    "assistant": "Pergunte ao assistente",
+    "tabs": {
+      "home": "Início",
+      "products": "Todos os produtos",
+      "cart": "Carrinho",
+      "wishlist": "Lista de desejos",
+      "account": "Conta"
+    },
+    "search": {
+      "placeholder": "Buscar produtos, marcas, categorias...",
+      "searching": "Buscando",
+      "close": "Fechar busca",
+      "clearText": "Limpar texto",
+      "recent": "Buscas recentes",
+      "clearRecent": "Limpar buscas recentes",
+      "searchFor": "Buscar {query}",
+      "categories": "Categorias",
+      "brands": "Marcas",
+      "products": "Produtos",
+      "categoryLabel": "Categoria, {name}",
+      "brandLabel": "Marca, {name}",
+      "productFromLabel": "{name}, a partir de {price}",
+      "seeAll": "Ver todos os resultados para \"{query}\"",
+      "noResults": "Nenhum resultado para \"{query}\"",
+      "tryDifferent": "Tente um termo diferente"
+    }
+  },
+  "menu": {
+    "open": "Abrir menu",
+    "openWithCounts": "Abrir menu, {cart} no carrinho, {unread} não lidas",
+    "close": "Fechar menu",
+    "theme": {
+      "system": "Sistema",
+      "light": "Claro",
+      "dark": "Escuro",
+      "systemLabel": "Tema do sistema",
+      "lightLabel": "Tema claro",
+      "darkLabel": "Tema escuro"
+    },
+    "myAccount": "Minha conta",
+    "myOrders": "Meus pedidos",
+    "notifications": "Notificações",
+    "notificationSettings": "Configurações de notificação",
+    "signIn": "Entrar",
+    "createAccount": "Criar conta",
+    "businessSignIn": "Entrar como empresa",
+    "business": "Empresas",
+    "myQuotes": "Meus orçamentos",
+    "newQuote": "Novo orçamento",
+    "company": "Empresa",
+    "devices": "Dispositivos conectados",
+    "shop": "Loja",
+    "home": "Início",
+    "products": "Produtos",
+    "categories": "Categorias",
+    "brands": "Marcas",
+    "compare": "Comparar",
+    "cartAndWishlist": "Carrinho e lista de desejos",
+    "cart": "Carrinho",
+    "wishlist": "Lista de desejos",
+    "help": "Ajuda e informações",
+    "about": "Sobre nós",
+    "contact": "Contato",
+    "support": "Suporte",
+    "returnPolicy": "Política de devolução",
+    "legal": "Informações legais",
+    "signOut": "Sair",
+    "withdrawal": "Desistir do contrato aqui",
+    "legalNotice": "Aviso legal"
+  },
+  "inbox": {
+    "title": "Notificações",
+    "unreadLabel": "Não lida. {text}",
+    "markAllRead": "Marcar todas como lidas",
+    "markFailed": "Não foi possível marcá-las como lidas",
+    "signInTitle": "Entre para ver suas notificações",
+    "signInMessage": "Atualizações de pedidos, alertas da conta e ofertas aparecem aqui.",
+    "signIn": "Entrar",
+    "emptyTitle": "Nenhuma notificação ainda",
+    "emptyMessage": "Atualizações de pedidos, alertas da conta e ofertas aparecerão aqui."
+  },
+  "pushPrompt": {
+    "reasons": {
+      "welcome": {
+        "title": "Fique por dentro",
+        "subtitle": "Receba atualizações de pedidos, ofertas e quedas de preço em tempo real. Você escolhe o que quer receber."
+      },
+      "order": {
+        "title": "Receba atualizações de entrega",
+        "subtitle": "Avisaremos quando seu pedido for enviado, sair para entrega e chegar."
+      },
+      "settings": {
+        "title": "Ativar notificações",
+        "subtitle": "Atualizações de pedidos e da conta em tempo real. Você escolhe o que mais quer receber."
+      },
+      "reminder": {
+        "title": "As notificações estão desativadas",
+        "subtitle": "Ative-as para não perder atualizações de pedidos, entregas e pagamentos."
+      }
+    },
+    "points": {
+      "delivery": "Atualizações de envio e entrega",
+      "alerts": "Alertas de pagamento, reembolso e conta",
+      "choose": "Escolha o que receber nas Configurações de notificação"
+    },
+    "on": "As notificações estão ativadas",
+    "failed": "Não foi possível ativar as notificações",
+    "blocked": "As notificações estão desativadas para este app. Ative-as nas configurações do Android.",
+    "openSettings": "Abrir configurações",
+    "turnOn": "Ativar",
+    "notNow": "Agora não",
+    "categories": {
+      "orders": "Confirmado, enviado, saiu para entrega, entregue, reembolsos e devoluções.",
+      "account": "Pagamentos, assinaturas, orçamentos e alertas da conta.",
+      "offers": "Promoções, cupons e novidades.",
+      "price_alerts": "Quedas de preço e itens da sua lista de desejos de volta em estoque."
+    }
+  },
+  "accountHome": {
+    "title": "Conta",
+    "status": {
+      "pending": "Pendente",
+      "confirmed": "Confirmado",
+      "processing": "Em processamento",
+      "shipped": "Enviado",
+      "out_for_delivery": "Saiu para entrega",
+      "delivered": "Entregue",
+      "granted": "Acesso concedido",
+      "cancelled": "Cancelado",
+      "cancel_requested": "Cancelamento solicitado",
+      "return_requested": "Devolução solicitada",
+      "return_approved": "Devolução aprovada",
+      "return_received": "Devolução recebida",
+      "return_rejected": "Devolução recusada",
+      "returned": "Devolvido"
+    },
+    "rows": {
+      "orders": "Acompanhar, devolver ou avaliar",
+      "transactions": "Pagamentos e reembolsos",
+      "rewards": "Pontos, níveis e cupons",
+      "referrals": "Convide amigos e ganhe pontos",
+      "quotes": "Solicite e acompanhe orçamentos",
+      "sessions": "Onde sua conta empresarial está conectada"
+    },
+    "company": {
+      "industry": "Setor",
+      "address": "Endereço",
+      "fallbackName": "Sua empresa",
+      "account": "Conta empresarial",
+      "approved": "Aprovado",
+      "change": "Para alterar os dados da sua empresa, <link>entre em contato com o suporte</link>."
+    },
+    "signedOut": {
+      "title": "Bem-vindo de volta",
+      "body": "Entre na sua conta {store}",
+      "signIn": "Entrar",
+      "noAccount": "Não tem uma conta? <link>Crie uma</link>"
+    },
+    "version": "Versão {version}",
+    "profileHint": "Nome, telefone e data de nascimento",
+    "noAddress": "Nenhum endereço padrão salvo",
+    "signOut": "Sair",
+    "totalOrders": "Total de pedidos",
+    "totalSpent": "Total gasto",
+    "shopping": "Compras",
+    "yourAccount": "Sua conta",
+    "notifications": "Notificações",
+    "notificationsSubtitle": "Atualizações de pedidos, ofertas e alertas",
+    "recentOrders": "Pedidos recentes",
+    "noOrders": "Nenhum pedido ainda",
+    "startShopping": "Começar a comprar",
+    "moreItems": "{name} e mais {count}",
+    "recentSearches": "Pesquisas recentes",
+    "clearAll": "Limpar tudo",
+    "signOutRow": "Sair",
+    "deleteAccount": "Excluir conta"
+  },
+  "stories": {
+    "eyebrow": "Novidades de hoje",
+    "title": "Stories",
+    "ring": "Story de {title}",
+    "ringNew": "Story de {title}, novo",
+    "position": "{title}, story {index} de {count}",
+    "next": "Próximo story",
+    "previous": "Story anterior",
+    "shop": "Loja"
+  },
+  "storeSwitch": {
+    "label": "Comprar em",
+    "store": "Loja",
+    "business": "Empresas",
+    "regularStore": "Loja comum",
+    "businessStore": "Loja empresarial"
+  },
+  "brands": {
+    "title": "Todas as marcas",
+    "subtitle": "Navegue pelos produtos por marca",
+    "emptyTitle": "Nenhuma marca ainda",
+    "emptyBody": "Volte em breve!",
+    "notFoundTitle": "Marca não encontrada",
+    "notFoundBody": "Esta marca não existe ou não está mais disponível.",
+    "noProductsBody": "Estamos trabalhando para adicionar produtos desta marca. Volte em breve!",
+    "about": "Sobre {name}",
+    "warrantyService": "Garantia e assistência",
+    "founded": "Fundação",
+    "headquarters": "Sede",
+    "origin": "Origem",
+    "standardWarranty": "Garantia padrão",
+    "servicePhone": "Telefone de assistência",
+    "serviceEmail": "E-mail de assistência",
+    "support": "Suporte",
+    "openSupport": "Abrir página de suporte",
+    "catalogue": "Catálogo",
+    "downloadPdf": "Baixar PDF",
+    "years": "{count, plural, one {{count} ano} many {{count} anos} other {{count} anos}}",
+    "months": "{count, plural, one {{count} mês} many {{count} meses} other {{count} meses}}"
+  },
+  "catalog": {
+    "loadFailed": "Falha ao carregar",
+    "retry": "Tentar novamente",
+    "loadingMore": "Carregando mais...",
+    "loadMore": "Carregar mais",
+    "footer": {
+      "products": "Mostrando <b>{shown}</b> produtos",
+      "productsOf": "Mostrando <b>{shown}</b> de <b>{total}</b> produtos",
+      "noun": "Mostrando <b>{shown}</b> {noun}",
+      "nounOf": "Mostrando <b>{shown}</b> de <b>{total}</b> {noun}"
+    },
+    "browseAll": "Explorar todos os produtos",
+    "browseProducts": "Explorar produtos",
+    "viewAllProducts": "Ver todos os produtos",
+    "allProducts": "Todos os produtos",
+    "recentlyViewed": "Vistos recentemente",
+    "otherGroup": "Outros",
+    "groupCount": "{count, plural, one {{count} produto} many {{count} produtos} other {{count} produtos}}",
+    "groupByCategory": "Agrupar por categoria",
+    "gridView": "Visualização em grade",
+    "tableView": "Visualização em tabela",
+    "empty": {
+      "title": "Nenhum produto encontrado",
+      "body": "Não encontramos nenhum produto que corresponda aos seus filtros. Tente ajustar os critérios da sua busca."
+    },
+    "noProductsYet": "Ainda não há produtos",
+    "productCount": "{count, plural, one {{count} produto} many {{count} produtos} other {{count} produtos}}",
+    "nameAndCount": "{name}, {count, plural, one {{count} produto} many {{count} produtos} other {{count} produtos}}",
+    "productsHeading": "Produtos ({count})",
+    "moreCount": "+{count}"
+  },
+  "categories": {
+    "title": "Todas as categorias",
+    "subtitle": "Navegue por toda a nossa variedade de categorias de produtos",
+    "subcategoriesLabel": "Subcategorias:",
+    "subcategories": "Subcategorias",
+    "notFoundTitle": "Categoria não encontrada",
+    "notFoundBody": "Esta categoria não existe ou não está mais disponível.",
+    "noProductsBody": "Estamos adicionando produtos a esta categoria. Volte em breve!"
+  },
+  "compare": {
+    "title": "Comparação de produtos",
+    "empty": "Nenhum produto disponível para comparar.",
+    "backToProducts": "← Voltar aos produtos",
+    "specs": {
+      "brand": "Marca",
+      "category": "Categoria",
+      "material": "Material",
+      "finish": "Acabamento",
+      "variantType": "Tipo de variante",
+      "subVariant": "Subvariante",
+      "condition": "Estado",
+      "color": "Cor",
+      "weight": "Peso",
+      "netWeight": "Peso líquido",
+      "volume": "Volume",
+      "packageDims": "Dimensões da embalagem",
+      "packageType": "Tipo de embalagem",
+      "origin": "Origem",
+      "warranty": "Garantia",
+      "compliance": "Conformidade",
+      "safetyRating": "Classificação de segurança",
+      "certifications": "Certificações",
+      "hazards": "Riscos",
+      "hsnCode": "Código HSN",
+      "barcode": "Código de barras"
+    },
+    "hazards": {
+      "fragile": "Frágil",
+      "hazardous": "Perigoso",
+      "flammable": "Inflamável"
+    },
+    "months": "{count, plural, one {{count} mês} many {{count} meses} other {{count} meses}}",
+    "monthsWithType": "{count, plural, one {{count} mês ({type})} many {{count} meses ({type})} other {{count} meses ({type})}}",
+    "removeFromCompare": "Remover {name} da comparação",
+    "compareNow": "Comparar agora",
+    "compare": "Comparar",
+    "compareCount": "Comparar ({count})",
+    "findProduct": "Encontrar um produto",
+    "sameCategory": "Mesma categoria",
+    "searching": "Buscando",
+    "noResults": "Nenhum produto encontrado.",
+    "typeMore": "Digite pelo menos 2 caracteres para buscar.",
+    "addProduct": "Adicionar produto",
+    "searchToAdd": "Buscar produto para adicionar…",
+    "change": "Alterar",
+    "searchProduct": "Buscar produto…"
+  },
+  "filters": {
+    "title": "Filtros",
+    "titleCount": "Filtros ({count})",
+    "sort": "Ordenar",
+    "sortBy": "Ordenar por",
+    "sortByColumn": "Ordenar por {column}",
+    "apply": "Aplicar",
+    "applyFilters": "Aplicar filtros",
+    "clearAll": "Limpar tudo",
+    "showLess": "Mostrar menos",
+    "more": "+{count}",
+    "priceRange": "Faixa de preço",
+    "priceUnder": "Até {price}",
+    "min": "Mín.",
+    "max": "Máx.",
+    "minPrice": "Preço mínimo",
+    "maxPrice": "Preço máximo",
+    "availability": "Disponibilidade",
+    "inStockOnly": "Somente em estoque ({count})",
+    "onSale": "Em promoção ({count})",
+    "offers": "Ofertas",
+    "rating": "Nota",
+    "starsAndAbove": "{stars} ou mais",
+    "color": "Cor",
+    "grade": "Grau",
+    "material": "Material",
+    "finish": "Acabamento",
+    "compliance": "Norma de conformidade",
+    "origin": "País de origem",
+    "variantType": "Tipo de variante",
+    "specifications": "Especificações",
+    "categories": "Categorias",
+    "allCategories": "Todas as categorias",
+    "showSubcategories": "Mostrar subcategorias de {name}",
+    "hideSubcategories": "Ocultar subcategorias de {name}",
+    "brands": "Marcas",
+    "allBrands": "Todas as marcas",
+    "sorts": {
+      "featured": "Destaques",
+      "newest": "Mais recentes primeiro",
+      "priceAsc": "Preço: menor para maior",
+      "priceDesc": "Preço: maior para menor",
+      "nameAsc": "Nome: A a Z"
+    },
+    "columns": {
+      "name": "Produto",
+      "price": "Preço",
+      "discount": "Desconto",
+      "stock": "Estoque"
+    }
+  },
+  "productCard": {
+    "inStock": "Em estoque",
+    "outOfStock": "Esgotado",
+    "lowStock": "Estoque baixo",
+    "spokenInStock": "Em estoque",
+    "spokenOutOfStock": "Esgotado",
+    "fromPrice": "A partir de {price}",
+    "percentOff": "{percent}% de desconto",
+    "inclTaxes": "Todos os impostos incluídos",
+    "addToWishlist": "Adicionar à lista de desejos",
+    "removeFromWishlist": "Remover da lista de desejos",
+    "digitalStock": "Digital, acesso imediato",
+    "instantAccess": "Acesso imediato",
+    "onSale": "Em promoção",
+    "deliverByText": "Entrega até {date}",
+    "deliverBy": "Entrega até <b>{date}</b>",
+    "chooseOptions": "Escolher opções",
+    "quickAddToCart": "Adicionar ao carrinho rapidamente",
+    "businessOffer": "Oferta empresarial",
+    "sale": "Promoção",
+    "digital": "Digital",
+    "brand": "Marca: {name}",
+    "category": "Categoria: {name}",
+    "viewDetails": "Ver detalhes →"
+  },
+  "quickAdd": {
+    "chooseOptionsFor": "Escolha as opções de {name}",
+    "quickAddName": "Adicionar {name} ao carrinho rapidamente",
+    "viewProduct": "Ver produto",
+    "loadError": "Não foi possível carregar as opções agora.",
+    "shareMessage": "Confira {name}\n{url}",
+    "viewName": "Ver {name}",
+    "share": "Compartilhar",
+    "notifyMe": "Avise-me quando voltar",
+    "inVault": "Já está no seu cofre",
+    "buyNow": "Comprar agora · {price}",
+    "pleaseWait": "Aguarde…",
+    "maxInCart": "Quantidade máxima no carrinho",
+    "addItem": "Adicionar item · {price}",
+    "adding": "Adicionando…",
+    "buyBy": "Comprar por",
+    "select": "Selecione {option}",
+    "subVariant": "Subvariante",
+    "quantity": "Quantidade",
+    "fullDetails": "Ver todos os detalhes"
+  },
+  "ui": {
+    "loading": "Carregando",
+    "seeAll": "Ver tudo",
+    "ok": "OK",
+    "verificationCode": "Código de verificação",
+    "mobilePlaceholder": "Número de celular com 10 dígitos",
+    "select": {
+      "placeholder": "Selecionar",
+      "notSet": "{label}: não definido"
+    },
+    "errorState": {
+      "title": "Não foi possível carregar",
+      "message": "Verifique sua conexão e tente novamente."
+    },
+    "pager": {
+      "next": "Próximo slide",
+      "previous": "Slide anterior",
+      "position": "Slide {number} de {count}",
+      "goTo": "Ir para o slide {number}"
+    },
+    "stepper": {
+      "quantity": "Quantidade",
+      "quantityFor": "Quantidade de {name}",
+      "decrease": "Diminuir quantidade",
+      "decreaseFor": "Diminuir a quantidade de {name}",
+      "increase": "Aumentar quantidade",
+      "increaseFor": "Aumentar a quantidade de {name}",
+      "edit": "Editar quantidade"
+    },
+    "datePicker": {
+      "fieldNotSet": "{title}, não definido",
+      "opensCalendar": "Abre um calendário",
+      "pickYear": "Escolha o ano",
+      "pickMonth": "Escolha o mês",
+      "pickDay": "Escolha o dia",
+      "previousMonth": "Mês anterior",
+      "nextMonth": "Próximo mês",
+      "weekdays": {
+        "su": "Dom",
+        "mo": "Seg",
+        "tu": "Ter",
+        "we": "Qua",
+        "th": "Qui",
+        "fr": "Sex",
+        "sa": "Sáb"
+      }
+    },
+    "updatePrompt": {
+      "store": {
+        "title": "Uma nova versão está disponível",
+        "body": "Atualize para obter as correções e os recursos mais recentes."
+      },
+      "required": {
+        "title": "Atualize o aplicativo",
+        "body": "Esta versão não é mais compatível. Atualize para continuar comprando."
+      },
+      "ota": {
+        "title": "Uma atualização está pronta",
+        "body": "Reinicie o app para concluir a atualização. Leva apenas um segundo."
+      },
+      "update": "Atualizar",
+      "restart": "Reiniciar",
+      "notNow": "Agora não"
+    },
+    "country": {
+      "search": "Buscar países",
+      "noMatch": "Nenhum país corresponde à sua busca",
+      "codeTitle": "Código do país",
+      "codeLabel": "Código do país {country}, +{code}",
+      "phoneLength": "Digite um número válido para {country}"
+    }
+  },
+  "wishlist": {
+    "title": "Lista de desejos",
+    "all": "Todos",
+    "backInStock": "De volta ao estoque",
+    "priceDropped": "Preço caiu {percent}%",
+    "removeItem": "Remover {name} da lista de desejos",
+    "was": "De <s>{price}</s>",
+    "buyNow": "Comprar agora",
+    "addToCart": "Adicionar ao carrinho",
+    "processing": "Processando...",
+    "adding": "Adicionando...",
+    "confirmTitle": "Remover da lista de desejos?",
+    "confirmMessage": "Tem certeza de que deseja remover este item da sua lista de desejos?",
+    "removed": "Item removido da lista de desejos",
+    "removeFailed": "Não foi possível remover o item",
+    "checkoutFailed": "Não foi possível finalizar a compra",
+    "movedToCart": "Movido para o carrinho",
+    "addedToCart": "Item adicionado ao carrinho!",
+    "addFailed": "Não foi possível adicionar ao carrinho",
+    "signInTitle": "Entre para ver sua lista de desejos",
+    "hint": "Toque no coração de qualquer produto para salvá-lo aqui.",
+    "signIn": "Entrar",
+    "emptyTitle": "Nenhum item salvo ainda",
+    "browse": "Ver produtos",
+    "toggleRemoved": "Removido da lista de desejos",
+    "toggleAdded": "Adicionado à lista de desejos",
+    "updateFailed": "Não foi possível atualizar a lista de desejos"
+  },
+  "product": {
+    "notFound": "Produto não encontrado",
+    "browse": "Ver produtos",
+    "shareMessage": "Confira {name}\n{url}",
+    "share": "Compartilhar produto",
+    "wishlist": {
+      "add": "Adicionar à lista de desejos",
+      "remove": "Remover da lista de desejos"
+    },
+    "lowStock": "Restam poucas unidades — faça seu pedido logo",
+    "notify": {
+      "submitted": "Enviaremos um e-mail quando este item estiver em estoque novamente.",
+      "placeholder": "Digite seu e-mail",
+      "emailLabel": "E-mail para aviso de volta ao estoque",
+      "button": "Avise-me",
+      "failed": "Falha ao salvar. Tente novamente."
+    },
+    "description": "Descrição do produto",
+    "related": "Produtos relacionados",
+    "checkout": {
+      "failed": "Não foi possível finalizar a compra",
+      "unreachable": "Não foi possível conectar ao servidor. Tente novamente."
+    },
+    "cart": {
+      "add": "Adicionar ao carrinho",
+      "adding": "Adicionando...",
+      "view": "Ver carrinho",
+      "added": "Item adicionado ao carrinho!",
+      "addFailed": "Não foi possível adicionar ao carrinho",
+      "maxInCart": "Quantidade máxima já está no carrinho",
+      "maxInCartLimit": "Quantidade máxima já está no carrinho (máx. {max})",
+      "addUpTo": "Você pode adicionar mais {left} — {inCart} já estão no seu carrinho (máx. {max})",
+      "alreadyInCart": "{quantity} já no carrinho",
+      "alreadyInCartUnit": "{quantity} {unit} já no carrinho"
+    },
+    "buyNow": "Comprar agora",
+    "processing": "Processando...",
+    "requestQuote": "Solicitar orçamento",
+    "openVault": "Abrir no cofre",
+    "comingSoon": "Em breve — Disponível a partir de {date}",
+    "discontinued": "Este produto foi descontinuado",
+    "variant": {
+      "fallback": "Variante",
+      "buyBy": "Comprar por",
+      "select": "Selecione {type}",
+      "selectDefault": "Selecionar variante",
+      "selectSub": "Selecionar subvariante",
+      "selectWeight": "Selecione o peso",
+      "selectLength": "Selecione o comprimento",
+      "pleaseSelect": "Selecione {type}",
+      "pleaseSelectSub": "Selecione uma subvariante",
+      "showFewer": "Mostrar menos",
+      "showAll": "Mostrar todas as {count} opções",
+      "chooseOptions": "Escolher opções",
+      "chooseAbove": "Escolha as opções acima"
+    },
+    "mode": {
+      "unit": "Por unidade",
+      "weight": "peso",
+      "length": "comprimento"
+    },
+    "price": {
+      "total": "Total ({quantity} {unit}):",
+      "businessOff": "{percent}% de desconto extra para empresas",
+      "off": "{percent}% de desconto",
+      "youSave": "Você economiza {amount}",
+      "inclTaxes": "Todos os impostos incluídos",
+      "inclTaxesGst": "Todos os impostos incluídos ({rate}% de GST)",
+      "inclTaxesShort": "Todos os impostos incluídos",
+      "from": "A partir de {price}"
+    },
+    "quantity": {
+      "label": "Quantidade",
+      "labelUnit": "Quantidade ({unit})",
+      "min": "Mín.: {value}",
+      "max": "Máx.: {value}",
+      "step": "Incremento: {value}",
+      "short": "Qtd. {quantity}"
+    },
+    "stock": {
+      "in": "Em estoque",
+      "out": "Esgotado",
+      "outShort": "Esgotado",
+      "unavailable": "Indisponível no momento"
+    },
+    "sticky": {
+      "quickBuy": "Compra rápida",
+      "quickAdd": "Adicionar ao carrinho rapidamente"
+    },
+    "gallery": {
+      "slide": "{name}, imagem {number} de {total}",
+      "show": "Mostrar imagem {number} de {total}",
+      "opens": "Abre em tela cheia",
+      "closes": "Fecha a visualização em tela cheia",
+      "previous": "Imagem anterior",
+      "next": "Próxima imagem",
+      "sale": "Promoção"
+    },
+    "offers": {
+      "title": "Ofertas bancárias via Razorpay",
+      "terms": "{title}. Termos da oferta do banco",
+      "next": "Próxima oferta",
+      "number": "Oferta {number}"
+    },
+    "warning": {
+      "flammable": "INFLAMÁVEL",
+      "hazardous": "PERIGOSO",
+      "fragile": "FRÁGIL"
+    },
+    "compare": {
+      "title": "Comparar produtos semelhantes",
+      "full": "Comparação completa",
+      "viewFull": "Ver comparação completa",
+      "now": "Comparar agora",
+      "remove": "Remover {name}",
+      "viewing": "Visualizando",
+      "change": "Alterar",
+      "changeName": "Alterar {name}",
+      "with": "Comparar com",
+      "row": {
+        "brand": "Marca",
+        "material": "Material",
+        "finish": "Acabamento",
+        "variant": "Variante",
+        "condition": "Estado",
+        "color": "Cor",
+        "weight": "Peso",
+        "netWeight": "Peso líquido",
+        "volume": "Volume",
+        "origin": "Origem",
+        "warranty": "Garantia",
+        "compliance": "Conformidade",
+        "safetyRating": "Classificação de segurança",
+        "certifications": "Certificações",
+        "hazards": "Riscos",
+        "hsnCode": "Código HSN",
+        "gst": "GST"
+      },
+      "condition": {
+        "new": "Novo",
+        "refurbished": "Recondicionado",
+        "used": "Usado",
+        "open_box": "Caixa aberta"
+      },
+      "warrantyType": {
+        "manufacturer": "fabricante",
+        "seller": "vendedor"
+      }
+    },
+    "bought": {
+      "title": "Frequentemente comprados juntos",
+      "thisItem": "<strong>Este item: </strong>{name}",
+      "notAdded": "{name}: não foi possível adicionar",
+      "added": "{count, plural, one {Item adicionado ao carrinho!} many {{count} itens adicionados ao carrinho!} other {{count} itens adicionados ao carrinho!}}",
+      "partial": "{added} de {total} itens adicionados. {failure}",
+      "totalFor": "Total de {count, plural, one {{count} item} many {{count} itens} other {{count} itens}}",
+      "addSelected": "Adicionar selecionados ao carrinho"
+    },
+    "alsoViewed": "Clientes também visualizaram",
+    "featured": {
+      "eyebrow": "Escolhidos para você",
+      "title": "Destaques para você"
+    },
+    "recent": {
+      "title": "Vistos recentemente",
+      "hint": "Toque e segure para uma visualização rápida",
+      "viewDetails": "Ver todos os detalhes"
+    },
+    "features": {
+      "title": "Recursos e casos de uso",
+      "key": "Principais recursos",
+      "useCases": "Casos de uso",
+      "whoUses": "Quem usa",
+      "application": "Aplicação"
+    },
+    "info": {
+      "inTheBox": "Conteúdo da embalagem",
+      "legal": "Informações legais",
+      "howToUse": "Como usar",
+      "care": "Cuidados",
+      "safety": "Avisos de segurança",
+      "manufacturer": "Fabricante",
+      "packer": "Embalador",
+      "importer": "Importador",
+      "netQuantity": "Quantidade líquida",
+      "mfgDate": "Mês e ano de fabricação",
+      "bestBefore": "Consumir antes de",
+      "origin": "País de origem",
+      "consumerCare": "Atendimento ao consumidor"
+    },
+    "media": {
+      "model": "Modelo 3D",
+      "spin": "Visualização 360°",
+      "audio": "Áudio",
+      "video": "Vídeo",
+      "more": "Vídeos, 3D e mais",
+      "showMore": "Mostrar mais",
+      "documents": "Documentos e downloads",
+      "document": "Documento",
+      "faqs": "Perguntas frequentes"
+    }
+  },
+  "reviews": {
+    "eyebrow": "O que os compradores dizem",
+    "title": "Avaliações de clientes",
+    "sort": {
+      "title": "Ordenar avaliações",
+      "recent": "Mais recentes",
+      "highest": "Maior nota",
+      "lowest": "Menor nota"
+    },
+    "rated": "Nota {rating} de 5",
+    "summaryLabel": "Nota {rating} de 5 com base em {count, plural, one {{count} avaliação} many {{count} avaliações} other {{count} avaliações}}. Ir para as avaliações",
+    "count": "{count, plural, one {{count} avaliação} many {{count} avaliações} other {{count} avaliações}}",
+    "barLabel": "{star} estrela(s), {count, plural, one {{count} avaliação} many {{count} avaliações} other {{count} avaliações}}",
+    "write": "Avaliação",
+    "loginToWrite": "Faça login para escrever uma avaliação",
+    "empty": {
+      "title": "Ainda não há avaliações",
+      "message": "Seja o primeiro a compartilhar sua experiência com este produto."
+    },
+    "noRatings": {
+      "title": "Ainda não há classificações",
+      "message": "Seja o primeiro a avaliar"
+    },
+    "clearFilter": "Limpar filtro",
+    "showing": "Mostrando {count, plural, one {{count} avaliação} many {{count} avaliações} other {{count} avaliações}} com {stars, plural, one {{stars} estrela} many {{stars} estrelas} other {{stars} estrelas}}",
+    "noneWithStars": "Nenhuma avaliação com {stars} estrelas",
+    "showMore": "Mostrar mais avaliações ({count} restantes)",
+    "verified": "Verificada",
+    "editYours": "Editar sua avaliação",
+    "readMore": "Leia mais",
+    "photoNumber": "Foto da avaliação {number}",
+    "photo": "Foto da avaliação",
+    "closePhoto": "Fecha a foto",
+    "untitled": "Avaliação"
+  },
+  "delivery": {
+    "deliverBy": "Entrega até <strong>{date}</strong>",
+    "change": "Alterar",
+    "deliverTo": "Entregar para",
+    "free": {
+      "label": "Entrega grátis",
+      "sub": "Em pedidos acima de {amount}",
+      "detail": "Entrega grátis em todos os pedidos acima de {amount}. Abaixo desse valor, são cobradas as taxas de envio padrão.",
+      "days": "Entregue em 3–7 dias úteis",
+      "sameDay": "Despacho no mesmo dia para pedidos feitos até as 2 PM",
+      "tracking": "Link de rastreamento enviado por {channels} após o despacho",
+      "coverage": "Entrega disponível em toda a Índia, incluindo áreas remotas",
+      "link": "Ler a Política de Envio"
+    },
+    "returns": {
+      "label": "Devoluções fáceis",
+      "sub": "Política de devolução de {days} dias",
+      "detail": "Devoluções sem complicação em até {days, plural, one {{days} dia} many {{days} dias} other {{days} dias}} após a entrega.",
+      "raise": "Solicite a devolução em até {days, plural, one {{days} dia} many {{days} dias} other {{days} dias}} após a entrega",
+      "unused": "O item deve estar sem uso e na embalagem original",
+      "refund": "Reembolso processado em 5–7 dias úteis após a retirada",
+      "pickup": "Retirada grátis no seu endereço",
+      "link": "Ler a Política de Devolução e Reembolso"
+    },
+    "noReturns": {
+      "label": "Não aceita devolução",
+      "sub": "Este produto não pode ser devolvido",
+      "detail": "Este produto não aceita devolução devido à sua natureza.",
+      "review": "Revise com atenção os detalhes do produto antes de fazer o pedido",
+      "damaged": "Itens danificados ou com defeito: entre em contato com o suporte em até 48 horas",
+      "wrong": "Recebeu o item errado? Providenciaremos a troca",
+      "team": "Nossa equipe está disponível das 9 AM às 6 PM, de segunda a sábado"
+    },
+    "replacement": {
+      "label": "Troca grátis",
+      "sub": "Garantia de {days} dias",
+      "detail": "Troca gratuita em até {days, plural, one {{days} dia} many {{days} dias} other {{days} dias}} para produtos com defeito ou danificados.",
+      "request": "Solicite a troca em até {days, plural, one {{days} dia} many {{days} dias} other {{days} dias}} após a entrega",
+      "applicable": "Válido para defeitos de fabricação e danos na entrega",
+      "photos": "Envie fotos do defeito ao fazer a solicitação",
+      "dispatched": "Item de troca despachado em 2–3 dias úteis após a aprovação"
+    },
+    "noReplacement": {
+      "label": "Não aceita troca",
+      "sub": "Este produto não pode ser trocado",
+      "detail": "Este produto não é elegível para troca de acordo com nossa política padrão.",
+      "damaged": "Recebeu o item danificado? Entre em contato com o suporte em até 48 horas e envie fotos",
+      "incorrect": "Itens recebidos incorretamente serão trocados sem custo",
+      "warranty": "Defeitos de fabricação cobertos pela garantia da marca",
+      "contact": "Entre em contato pelo {email} para obter ajuda"
+    },
+    "genuine": {
+      "label": "100% original",
+      "sub": "Produtos com autenticidade verificada",
+      "detail": "Todos os produtos são adquiridos diretamente de distribuidores autorizados ou fabricantes.",
+      "sourced": "Adquiridos diretamente de distribuidores autorizados",
+      "noFakes": "Tolerância zero com produtos falsificados ou do mercado paralelo",
+      "inspection": "Inspeção de qualidade antes de cada envio",
+      "warranty": "Garantia da marca válida para todos os produtos originais",
+      "link": "Ler a Política de Garantia"
+    },
+    "payment": {
+      "label": "Pagamento seguro",
+      "short": "Pagamento seguro",
+      "sub": "Finalização de compra criptografada e protegida",
+      "detail": "Todos os pagamentos são processados por um gateway criptografado e em conformidade com o PCI-DSS. Os dados do seu cartão e da sua conta bancária nunca são armazenados em nossos servidores.",
+      "ssl": "Finalização de compra com criptografia SSL de 256 bits",
+      "accepted": "Aceitamos UPI, cartões, internet banking e carteiras digitais",
+      "codAvailable": "Pagamento na entrega disponível para pedidos elegíveis",
+      "prepaidOnly": "Somente pedidos pré-pagos para este produto",
+      "confirmation": "Confirmação de pagamento e recibo instantâneos",
+      "link": "Ler os Termos de Pagamento",
+      "cards": "Cartões",
+      "netBanking": "Internet banking",
+      "wallets": "Carteiras digitais",
+      "cod": "Pagamento na entrega"
+    },
+    "pincode": {
+      "title": "Verificar entrega",
+      "placeholder": "Digite o código postal",
+      "label": "CEP",
+      "check": "Verificar",
+      "checking": "Verificando…",
+      "invalid": "Digite um código postal válido de 6 dígitos",
+      "failed": "Não foi possível verificar a entrega. Tente novamente."
+    },
+    "option": {
+      "shipsLater": "Esta opção é enviada {days, plural, one {{days} dia} many {{days} dias} other {{days} dias}} depois",
+      "extraCharge": "{amount} adicional de entrega para esta opção",
+      "lineShipsLater": "Enviado {days, plural, one {{days} dia} many {{days} dias} other {{days} dias}} depois",
+      "lineCharge": "{amount} adicional de entrega",
+      "included": "Inclui {amount} adicional de entrega em algumas opções"
+    }
+  },
+  "specs": {
+    "title": "Especificações",
+    "handling": "Manuseio",
+    "flag": {
+      "fragile": "Frágil",
+      "hazardous": "Perigoso",
+      "flammable": "Inflamável",
+      "perishable": "Perecível"
+    },
+    "group": {
+      "keyDetails": "Principais detalhes",
+      "technical": "Especificações técnicas",
+      "standards": "Normas e segurança",
+      "warranty": "Garantia e origem",
+      "ordering": "Pedidos e devoluções",
+      "codes": "Códigos do produto"
+    },
+    "label": {
+      "brand": "Marca",
+      "modelNumber": "Número do modelo",
+      "series": "Série",
+      "partNumber": "Número da peça",
+      "material": "Material",
+      "grade": "Grau",
+      "finish": "Acabamento",
+      "color": "Cor",
+      "size": "Tamanho",
+      "dimensions": "Dimensões",
+      "netWeight": "Peso líquido",
+      "volume": "Volume",
+      "license": "Licença",
+      "fileFormat": "Formato do arquivo",
+      "worksWith": "Compatível com",
+      "compliance": "Conformidade",
+      "certifications": "Certificações",
+      "safetyRating": "Classificação de segurança",
+      "warranty": "Garantia",
+      "origin": "País de origem",
+      "shelfLife": "Validade",
+      "condition": "Estado",
+      "suitableFor": "Indicado para",
+      "packSize": "Tamanho da embalagem",
+      "minimumOrder": "Pedido mínimo",
+      "leadTime": "Prazo de entrega",
+      "returnWindow": "Prazo para devolução",
+      "replacementPolicy": "Política de troca",
+      "hsnCode": "Código HSN",
+      "gstRate": "Alíquota de GST"
+    },
+    "years": "{count, plural, one {{count} ano} many {{count} anos} other {{count} anos}}",
+    "months": "{count, plural, one {{count} mês} many {{count} meses} other {{count} meses}}",
+    "days": "{count, plural, one {{count} dia} many {{count} dias} other {{count} dias}}",
+    "ageRange": "{min} a {max, plural, one {{max} ano} many {{max} anos} other {{max} anos}}",
+    "ageFrom": "{min}+ anos",
+    "ageUpTo": "Até {max, plural, one {{max} ano} many {{max} anos} other {{max} anos}}",
+    "units": "{count, plural, one {{count} unidade} many {{count} unidades} other {{count} unidades}}",
+    "condition": {
+      "refurbished": "Recondicionado",
+      "used": "Usado",
+      "open_box": "Caixa aberta"
+    },
+    "gender": {
+      "male": "Masculino",
+      "female": "Feminino"
+    },
+    "warrantyType": {
+      "manufacturer": "Fabricante",
+      "seller": "Vendedor"
+    }
+  },
+  "cart": {
+    "line": {
+      "min": "Mín.: {value}",
+      "max": "Máx.: {value}",
+      "step": "Incremento: {value}",
+      "unavailable": "Indisponível",
+      "perPiece": "{price}/un.",
+      "businessPrice": "Preço empresarial",
+      "percentOff": "{percent}% de desconto",
+      "digitalQty": "Qtd. 1 · Digital",
+      "saveForLater": "Salvar para depois",
+      "saveForLaterA11y": "Salvar {name} para depois",
+      "removeA11y": "Remover {name} do carrinho",
+      "moveToCart": "Mover para o carrinho",
+      "moveToCartA11y": "Mover {name} para o carrinho",
+      "subtotal": "<label>Subtotal: </label><value>{amount}</value>"
+    },
+    "warnings": {
+      "flammable": "INFLAMÁVEL",
+      "hazardous": "PERIGOSO",
+      "fragile": "FRÁGIL"
+    },
+    "ai": {
+      "glance": "Resumo do seu pedido",
+      "summary": "Resumo por IA",
+      "tag": "IA"
+    },
+    "upsell": {
+      "eyebrow": "Clientes também compraram",
+      "title": "Frequentemente comprados com os itens do seu carrinho"
+    },
+    "featured": {
+      "eyebrow": "Escolhidos para você",
+      "title": "Destaques para você"
+    },
+    "shipping": {
+      "unlocked": "Você ganhou entrega grátis",
+      "addMore": "Adicione mais <strong>{amount}</strong> para ganhar entrega grátis",
+      "rule": "Entrega grátis em pedidos a partir de {amount}, para encomendas com menos de {weight} kg."
+    },
+    "title": "Carrinho de compras",
+    "signIn": "Entrar",
+    "empty": {
+      "title": "Seu carrinho está vazio",
+      "message": "Comece a comprar para adicionar itens ao seu carrinho",
+      "action": "Ver produtos",
+      "moveOrBrowse": "Mova um item da lista abaixo ou <link>veja os produtos</link>."
+    },
+    "savedHeader": "Salvos para depois <muted>({count})</muted>",
+    "removeConfirm": {
+      "title": "Remover do carrinho?",
+      "message": "Tem certeza de que deseja remover este item do seu carrinho?"
+    },
+    "toast": {
+      "quantityFailed": "Não foi possível atualizar a quantidade",
+      "removed": "Item removido do carrinho",
+      "removeFailed": "Não foi possível remover o item",
+      "saved": "Salvo para depois",
+      "saveFailed": "Não foi possível salvar",
+      "moved": "Movido para o carrinho",
+      "moveFailed": "Não foi possível mover"
+    },
+    "summary": {
+      "title": "Resumo do pedido",
+      "subtotalCount": "{count, plural, one {Subtotal ({count} item)} many {Subtotal ({count} itens)} other {Subtotal ({count} itens)}}",
+      "inclGst": "GST incluído",
+      "total": "Total",
+      "youSave": "Você economiza {amount} com este cupom",
+      "taxInclusive": "Preço com todos os impostos incluídos"
+    },
+    "removeUnavailable": "Remova os itens indisponíveis para finalizar a compra",
+    "proceed": "Finalizar compra",
+    "starting": "Iniciando…",
+    "loginToCheckout": "Entre para finalizar a compra",
+    "newCustomer": "Novo cliente? <link>Crie uma conta</link>",
+    "requestQuote": "Solicitar orçamento para este carrinho",
+    "continueShopping": "Continuar comprando"
+  },
+  "checkout": {
+    "items": {
+      "percentOff": "{percent}% de desconto",
+      "inclGst": "inclui {amount} de GST a {rate}%",
+      "single": "Item",
+      "title": "{count, plural, one {Itens do pedido ({count} item)} many {Itens do pedido ({count} itens)} other {Itens do pedido ({count} itens)}}",
+      "modifyCart": "Alterar carrinho"
+    },
+    "recommended": "Você também pode gostar",
+    "startFailed": "Não foi possível finalizar a compra",
+    "unreachable": "Não foi possível conectar ao servidor. Tente novamente.",
+    "unpaidOrder": "Você tem um pedido não pago.",
+    "paymentStartFailed": "Não foi possível iniciar o pagamento",
+    "title": "Revisão do pedido",
+    "signInTitle": "Entre para revisar seu pedido",
+    "signIn": "Entrar",
+    "address": {
+      "title": "Endereço de entrega",
+      "addNew": "+ Adicionar novo endereço",
+      "none": "Nenhum endereço salvo encontrado",
+      "add": "Adicionar endereço de entrega",
+      "default": "Padrão",
+      "type": {
+        "shipping": "Envio",
+        "billing": "Cobrança",
+        "both": "Ambos"
+      },
+      "landmark": "Ponto de referência: {landmark}",
+      "phone": "Telefone: {phone}"
+    },
+    "delivery": {
+      "label": "Entrega",
+      "vault": "Entregue no seu cofre",
+      "vaultHint": "Disponível para abrir assim que o pagamento for concluído",
+      "selectAddress": "Selecione um endereço de entrega para ver a data prevista de entrega",
+      "expected": "Entrega prevista",
+      "unavailable": "Data de entrega indisponível para este CEP",
+      "notServiceable": "A entrega não está disponível para este código postal. Use outro endereço de entrega."
+    },
+    "promise": {
+      "title": "Nossa promessa de entrega",
+      "sameDay": "Pedidos feitos antes das 17h são despachados no mesmo dia",
+      "tracked": "Envio rastreado com atualizações por {channels}",
+      "packaging": "Embalagem segura para garantir uma entrega tranquila"
+    },
+    "summary": {
+      "subtotal": "Subtotal",
+      "businessDiscount": "Desconto empresarial",
+      "deliveryCharges": "Taxas de entrega",
+      "unavailable": "Indisponível",
+      "free": "Grátis",
+      "selectAddress": "Selecionar endereço",
+      "freeAbove": "Entrega grátis em pedidos acima de {amount}",
+      "freeAlways": "Entrega grátis em todos os pedidos",
+      "codFee": "Taxa de pagamento na entrega"
+    },
+    "coupon": {
+      "have": "Tem um cupom?",
+      "placeholder": "Digite o código"
+    },
+    "minimum": {
+      "toast": "O valor mínimo do pedido é {minimum}. Adicione mais {amount} para continuar.",
+      "inline": "Pedido mínimo de {minimum} — adicione mais {amount} para continuar."
+    },
+    "notes": {
+      "label": "Observações do pedido (opcional)",
+      "placeholder": "Alguma instrução especial..."
+    },
+    "manualNotice": "Seu pedido foi feito sem pagamento. Nossa equipe entrará em contato com os dados para pagamento; você também pode pagar on-line depois, na página do pedido.",
+    "noMethod": "Nenhuma forma de pagamento está disponível para este pedido.",
+    "selectAddressFirst": "Selecione um endereço de entrega",
+    "previousCancelled": "Pedido anterior cancelado. Agora você pode fazer um novo pedido.",
+    "cancelFailed": "Não foi possível cancelar o pedido",
+    "goToOrder": "Ir para o pedido {number}",
+    "cancelPrevious": "Cancelar pedido anterior",
+    "cancelling": "Cancelando...",
+    "cannotAccept": "No momento, não podemos aceitar pedidos devido a um problema técnico. Tente novamente mais tarde ou entre em contato com o suporte.",
+    "pay": "Pagar {amount}",
+    "placeCod": "Finalizar pedido — Pagar na entrega",
+    "place": "Finalizar pedido",
+    "calculating": "Calculando a entrega…",
+    "goBack": "Voltar",
+    "backToCart": "Voltar ao carrinho",
+    "secure": "Finalização de compra segura",
+    "bankNotice": "Depois de fazer o pedido, você verá os dados da nossa conta. Transfira o valor e envie o recibo.",
+    "orderAndPay": "Fazer pedido e pagar",
+    "zones": {
+      "countryNotServed": "Não fazemos entregas para este país. Use outro endereço de entrega.",
+      "areaNotServed": "Não fazemos entregas para esta região. Use outro endereço de entrega.",
+      "tooHeavy": "Este pedido é pesado demais para ser enviado a este endereço. Remova alguns itens.",
+      "dateUnavailable": "Data de entrega indisponível para este endereço",
+      "dutyTitle": "Tarifas de importação e impostos",
+      "dutyBody": "Este pedido é internacional. Tarifas, impostos e taxas alfandegárias não estão incluídos neste total e poderão ser cobrados de você na entrega."
+    }
+  },
+  "confirmation": {
+    "celebration": {
+      "title": "Pedido confirmado!",
+      "thanks": "Obrigado pela sua compra. Seu pedido foi realizado com sucesso.",
+      "number": "Número do pedido"
+    },
+    "title": "Confirmação do pedido",
+    "notFound": "Pedido não encontrado",
+    "loadFailed": "Não foi possível carregar os detalhes do pedido",
+    "viewAll": "Ver todos os pedidos",
+    "summary": "Resumo do pedido",
+    "quantity": "Quantidade: {qty}",
+    "total": "Total",
+    "address": "Endereço de entrega",
+    "phone": "Telefone: {phone}",
+    "status": "Status do pedido",
+    "placedOn": "Feito em {date}",
+    "emailSent": "Um e-mail de confirmação com os detalhes do seu pedido foi enviado para o seu endereço de e-mail.",
+    "continueShopping": "Continuar comprando",
+    "shopMore": "Ver mais produtos"
+  },
+  "payment": {
+    "methods": {
+      "online": "Pagar on-line",
+      "onlineWithUpi": "Cartões, internet banking, carteiras digitais",
+      "onlineNoUpi": "UPI, cartões, internet banking",
+      "cod": "Pagamento na entrega",
+      "codHint": "Pague quando seu pedido chegar",
+      "manual": "Pagamento manual",
+      "manualHint": "Transferência bancária ou fatura — nossa equipe entrará em contato",
+      "heading": "Forma de pagamento",
+      "upi": "Pagar com UPI",
+      "upiHint": "PhonePe, GPay, Paytm, BHIM — qualquer app de UPI",
+      "other": "Outras formas de pagamento",
+      "bank": "Transferência bancária",
+      "bankHint": "Envie para a nossa conta e depois faça o upload do recibo",
+      "manualMethodHint": "Pague diretamente à loja e depois envie para nós os dados do pagamento"
+    },
+    "title": "Pagamento",
+    "failed": "Falha no pagamento. Tente novamente.",
+    "confirmed": "Pagamento confirmado!",
+    "success": "Pagamento realizado com sucesso!",
+    "verifyFailed": "Pagamento recebido, mas a confirmação falhou. Verifique Meus pedidos — se nenhum pedido aparecer em 2 minutos, entre em contato com o suporte informando o ID do pagamento: {paymentId}",
+    "notInBuild": "O pagamento on-line não está disponível nesta versão do app. Atualize o app ou escolha outra forma de pagamento.",
+    "cancelledToast": "Pagamento cancelado — seu carrinho continua aqui.",
+    "orderFailed": "Não foi possível criar o pedido",
+    "confirming": "Confirmando seu pagamento…",
+    "confirmingHint": "Seu pagamento foi recebido. Estamos confirmando seu pedido. Por favor, não feche esta página.",
+    "retryConfirm": "Tentar confirmar novamente",
+    "retrying": "Tentando novamente…",
+    "myOrders": "Ir para Meus pedidos",
+    "processing": "Processando...",
+    "placing": "Finalizando pedido...",
+    "razorpay": {
+      "orderPayment": "Pagamento do pedido",
+      "withLabel": "{label} — Pedido nº {number}",
+      "orderChanges": "Alterações no pedido",
+      "variantChange": "Alteração de variante"
+    }
+  },
+  "coupons": {
+    "terms": {
+      "percent": "{percent}% de desconto",
+      "percentUpTo": "{percent}% de desconto (até {max})",
+      "amount": "{amount} de desconto",
+      "percentMin": "{percent}% de desconto em pedidos a partir de {min}",
+      "percentUpToMin": "{percent}% de desconto (até {max}) em pedidos a partir de {min}",
+      "amountMin": "{amount} de desconto em pedidos a partir de {min}",
+      "validTill": "{terms} · válido até {date}"
+    },
+    "apply": "Aplicar",
+    "applying": "Aplicando...",
+    "applyA11y": "Aplicar cupom {code}",
+    "logInToApply": "Entre para aplicar",
+    "nudge": {
+      "unlock": "Adicione mais <strong>{amount}</strong> para liberar <mono>{code}</mono> e economizar {saving}",
+      "use": "Use <mono>{code}</mono> para economizar <strong>{saving}</strong>"
+    },
+    "yours": {
+      "title": "Seus cupons",
+      "seeAll": "Ver tudo",
+      "addMore": "Adicione mais <strong>{amount}</strong> para usá-lo"
+    },
+    "hint": {
+      "earned": "Você ganhou um cupom — <mono>{code}</mono> ({discount}).",
+      "apply": "Aplicar →",
+      "dismiss": "Dispensar cupom"
+    },
+    "invalid": "Cupom inválido",
+    "code": "Código do cupom",
+    "applied": "{code} aplicado",
+    "appliedToast": "Cupom \"{code}\" aplicado — economia de {amount}",
+    "removeA11y": "Remover cupom {code}",
+    "row": "Cupom ({code})",
+    "link": {
+      "savedCode": "O cupom {code} está salvo na sua conta. Adicione algo ao seu carrinho e ele será aplicado aqui.",
+      "savedYours": "Seu cupom está salvo na sua conta. Adicione algum item ao seu carrinho para que ele seja aplicado aqui.",
+      "signInCode": "Entre para usar o cupom {code}. Ele está salvo na sua conta.",
+      "signInYours": "Entre para usar seu cupom. Ele está salvo na sua conta."
+    }
+  },
+  "upi": {
+    "title": "Pagamento via UPI",
+    "success": "Pagamento realizado com sucesso!",
+    "notedShortly": "Pagamento registrado — a loja vai confirmá-lo em breve.",
+    "rejected": "A loja não conseguiu identificar este pagamento. Se o dinheiro saiu da sua conta, entre em contato com a loja informando o seu UTR.",
+    "notThrough": "O pagamento não foi concluído. Nenhum valor foi cobrado — você pode tentar novamente.",
+    "expired": "Esta solicitação de pagamento expirou antes de ser paga. Comece novamente para gerar uma nova.",
+    "pageOpenFailed": "Não foi possível abrir a página de pagamento.",
+    "pageNotOpened": "A página de pagamento não pôde ser aberta.",
+    "startFailed": "Não foi possível iniciar o pagamento via UPI. Tente novamente.",
+    "cancelConfirm": {
+      "title": "Cancelar este pagamento?",
+      "message": "Se você já pagou no seu app de UPI, volte e toque em \"Pagamento concluído\".",
+      "confirm": "Cancelar pagamento",
+      "keep": "Continuar aguardando"
+    },
+    "checkFailed": "Não foi possível verificar o pagamento. Tente novamente.",
+    "appNotOpened": "Não foi possível abrir o {app}. Escaneie o QR code ou pague para o ID UPI.",
+    "anyAppNotOpened": "Não foi possível abrir um app de UPI. Escaneie o QR code ou pague para o ID UPI.",
+    "utrInvalid": "Digite o UTR / ID da transação exibido no seu app de UPI (geralmente com 12 dígitos).",
+    "recordFailed": "Não foi possível registrar o pagamento. Tente novamente.",
+    "idCopied": "ID UPI copiado",
+    "starting": "Iniciando pagamento via UPI…",
+    "noting": "Registrando seu pagamento…",
+    "checking": "Verificando…",
+    "phonepe": {
+      "title": "Conclua o pagamento no seu app de UPI",
+      "body": "Escolha seu app de UPI na página de pagamento e aprove {amount}. Esta tela será atualizada automaticamente quando o pagamento for concluído.",
+      "waiting": "Aguardando pagamento…",
+      "openAgain": "Abrir a página de pagamento novamente",
+      "paidCheck": "Já paguei — verificar agora"
+    },
+    "queue": {
+      "position": "Sua posição na fila: {position}",
+      "inLine": "Você está na fila",
+      "body": "A loja recebe um pagamento via UPI por vez. Sua vez de pagar {amount} chegará automaticamente — mantenha esta tela aberta.",
+      "waiting": "Aguardando a sua vez…"
+    },
+    "active": {
+      "title": "Pague {amount} via UPI",
+      "body": "Pague o valor exato, depois volte e toque em \"Pagamento concluído\".",
+      "timeLeft": "Tempo restante {time}",
+      "payTo": "Pagar para",
+      "copyId": "Copiar UPI ID",
+      "payWith": "Pagar com {app}",
+      "otherApp": "Outro app de UPI",
+      "scan": "Ou escaneie com outro celular",
+      "qr": "QR code de pagamento UPI",
+      "done": "Pagamento feito: verificar meu pagamento"
+    },
+    "processing": {
+      "title": "Verificando com o seu banco…",
+      "body": "Procurando seu pagamento de {amount}. Isso leva até meio minuto — não feche o app.",
+      "timeLeft": "{time} restantes"
+    },
+    "lapsed": {
+      "title": "Ainda não identificamos o seu pagamento",
+      "bodyExpired": "O tempo para pagar acabou. Se você pagou {amount}, informe o UTR do seu app UPI e a loja fará a conferência. Se você não pagou, basta tentar novamente.",
+      "bodyFailed": "O banco ainda não nos informou sobre ele. Se você pagou {amount}, informe o UTR do seu app UPI e a loja fará a conferência. Se você não pagou, basta tentar novamente.",
+      "utrLabel": "UTR / ID da transação",
+      "utrPlaceholder": "ex.: 4152XXXXXXXX",
+      "utrHelper": "A referência UPI de 12 dígitos exibida quando o pagamento é concluído.",
+      "submit": "Enviar UTR"
+    },
+    "otherMethod": "Escolher outra forma de pagamento",
+    "cancelled": {
+      "title": "Pagamento cancelado",
+      "body": "Este pagamento via UPI foi cancelado. Nenhuma cobrança foi feita."
+    },
+    "loading": "Carregando seu pagamento…",
+    "awaiting": {
+      "title": "Pagamento registrado",
+      "body": "A loja confirmará seu pagamento de {amount} assim que ele aparecer na conta dela. Seu pedido será atualizado nesse momento — você não precisa manter esta tela aberta."
+    },
+    "checkAgain": "Verificar novamente",
+    "myOrders": "Ir para Meus pedidos",
+    "timeout": {
+      "title": "Ainda aguardando o pagamento",
+      "body": "Ainda não recebemos retorno. Se você concluiu o pagamento, verifique novamente em instantes — caso contrário, recomece com uma nova solicitação.",
+      "startOver": "Recomeçar"
+    },
+    "failedTitle": "Falha no pagamento via UPI"
+  },
+  "chat": {
+    "screen": {
+      "support": "Suporte",
+      "assistant": "Assistente",
+      "storeSupport": "Suporte {store}",
+      "storeAssistant": "Assistente {store}",
+      "ended": "Chat encerrado",
+      "typing": "digitando…",
+      "online": "On-line",
+      "joining": "Um especialista de suporte entrará em breve",
+      "replies": "Responde na hora · uma pessoa pode entrar a qualquer momento",
+      "assistantTyping": "O assistente está digitando",
+      "agentTyping": "{name} está digitando",
+      "agent": "Atendente",
+      "startFailed": "Não foi possível iniciar o chat",
+      "actionFailed": "Não foi possível fazer isso",
+      "endTitle": "Encerrar esta conversa?",
+      "endMessage": "Você pode iniciar uma nova a qualquer momento. A conversa fica salva no seu histórico.",
+      "end": "Encerrar chat",
+      "keep": "Continuar conversando",
+      "loading": "Carregando…",
+      "welcomeTitle": "Olá! Como podemos ajudar?",
+      "welcomeBody": "Nosso assistente pode rastrear, cancelar ou devolver pedidos, alterar o endereço de entrega e responder perguntas na hora. Peça para falar com uma pessoa a qualquer momento.",
+      "endedNote": "Esta conversa foi encerrada. Escreva abaixo para iniciar uma nova.",
+      "startNew": "Iniciar uma nova conversa…",
+      "placeholder": "Digite sua mensagem"
+    },
+    "history": {
+      "loading": "Carregando mensagens anteriores…",
+      "failed": "Não foi possível carregar as mensagens anteriores. Toque para tentar novamente",
+      "loadEarlier": "Carregar mensagens anteriores"
+    },
+    "starters": {
+      "whereOrder": "Onde está meu pedido?",
+      "cancel": "Cancelar um pedido",
+      "returnRefund": "Devolução ou reembolso",
+      "changeAddress": "Alterar endereço de entrega",
+      "payment": "Problema com o pagamento",
+      "person": "Falar com uma pessoa"
+    },
+    "composer": {
+      "placeholder": "Digite uma mensagem",
+      "message": "Mensagem",
+      "attach": "Anexar",
+      "send": "Enviar",
+      "tooBig": "{name} tem mais de 25 MB",
+      "cameraAccess": "Permita o acesso à câmera nas Configurações para tirar uma foto",
+      "openFailed": "Não foi possível abrir",
+      "remove": "Remover {name}",
+      "photoVideo": "Foto ou vídeo",
+      "fromGallery": "Da sua galeria",
+      "camera": "Câmera",
+      "takePhoto": "Tirar uma foto",
+      "document": "Documento",
+      "documentHint": "PDF, Word, Excel e mais, até 25 MB"
+    },
+    "attachment": {
+      "video": "Vídeo",
+      "audio": "Áudio",
+      "file": "Arquivo",
+      "open": "Abrir {name}",
+      "openFailed": "Não foi possível abrir o arquivo"
+    },
+    "language": {
+      "button": "Idioma do chat, {language}",
+      "title": "Idioma do chat",
+      "subtitle": "As mensagens são traduzidas nos dois sentidos."
+    },
+    "message": {
+      "showTranslation": "Mostrar tradução",
+      "translatedFrom": "Traduzido do {language} · Mostrar original",
+      "notSentRetry": "Não enviada. Toque para tentar novamente",
+      "notSent": "Não enviada",
+      "retry": "Tentar novamente",
+      "newMessages": "{count, plural, one {{count} nova mensagem} many {{count} novas mensagens} other {{count} novas mensagens}}",
+      "typing": "Digitando"
+    },
+    "receipt": {
+      "sending": "Enviando",
+      "sent": "Enviada",
+      "delivered": "Entregue",
+      "read": "Vista",
+      "failed": "Não enviada"
+    },
+    "card": {
+      "done": "Concluído",
+      "confirmed": "Confirmado, estamos cuidando disso…",
+      "declined": "Recusado",
+      "failed": "Não foi possível concluir",
+      "expired": "Expirado",
+      "keep": "Não, manter",
+      "waiting": "Aguardando sua confirmação",
+      "orderA11y": "Pedido {number}, {status}, {amount}"
+    },
+    "orderStatus": {
+      "pending": "Pendente",
+      "confirmed": "Confirmado",
+      "processing": "Em processamento",
+      "shipped": "Enviado",
+      "out_for_delivery": "Saiu para entrega",
+      "delivered": "Entregue",
+      "cancelled": "Cancelado",
+      "cancel_requested": "Cancelamento solicitado",
+      "cancel_rejected": "Cancelamento recusado",
+      "return_requested": "Devolução solicitada",
+      "return_approved": "Devolução aprovada",
+      "return_received": "Devolução recebida",
+      "return_rejected": "Devolução recusada",
+      "returned": "Devolvido",
+      "granted": "Concedido",
+      "refunded": "Reembolsado",
+      "failed": "Falha"
+    },
+    "day": {
+      "today": "Hoje",
+      "yesterday": "Ontem"
+    },
+    "errors": {
+      "tooBig": "Os arquivos podem ter até 25 MB",
+      "upload": "Falha no envio",
+      "openFile": "Não foi possível abrir o arquivo",
+      "gone": "Este chat não está mais disponível",
+      "load": "Não foi possível carregar o chat",
+      "noChat": "Nenhuma conversa"
+    },
+    "starterText": {
+      "whereOrder": "Onde está meu pedido?",
+      "cancel": "Quero cancelar um pedido",
+      "returnRefund": "Quero devolver um item",
+      "changeAddress": "Preciso alterar o endereço de entrega do meu pedido",
+      "payment": "Estou com um problema em um pagamento",
+      "person": "Gostaria de falar com uma pessoa"
+    }
+  },
+  "info": {
+    "about": {
+      "title": "Sobre {name}",
+      "subtitle": "Seu parceiro de confiança para produtos e serviços de qualidade",
+      "who": "Quem somos",
+      "p1": "{name} é seu parceiro de confiança, com uma ampla seleção de produtos de qualidade. Garantimos alta disponibilidade de componentes de qualidade para todas as suas necessidades.",
+      "p2": "Com anos de experiência, construímos uma reputação de confiabilidade, qualidade e excelente atendimento ao cliente. Nossa missão é manter suas operações funcionando sem problemas, com as ferramentas e os produtos certos.",
+      "p3": "Garantimos alta disponibilidade de produtos e componentes de qualidade. Conte conosco para produtos confiáveis e atendimento especializado, mantendo suas operações sem interrupções!",
+      "why": "Por que nos escolher",
+      "features": {
+        "quality": {
+          "title": "Produtos de qualidade",
+          "body": "Trabalhamos apenas com produtos originais e de alta qualidade de marcas confiáveis como TVS, UNBRAKO, Taparia e outras."
+        },
+        "support": {
+          "title": "Suporte 24/7",
+          "body": "Conte com assistência a qualquer hora com nosso suporte 24/7, sempre disponível quando você precisar!"
+        },
+        "range": {
+          "title": "Ampla variedade",
+          "body": "De parafusos e porcas a ferramentas elétricas e correias, temos tudo o que você precisa em um só lugar."
+        },
+        "team": {
+          "title": "Equipe especializada",
+          "body": "Nossa equipe experiente está pronta para ajudar você a encontrar exatamente o que precisa."
+        }
+      },
+      "offer": "O que oferecemos",
+      "categories": "{count, plural, one {{count} categoria} many {{count} categorias} other {{count} categorias}}",
+      "offerSubtitle": "Produtos premium das marcas em que você confia",
+      "viewAll": "Ver todas as categorias",
+      "ready": "Pronto para começar?",
+      "readyBody": "Entre em contato conosco hoje mesmo para todas as suas necessidades de produtos e serviços.",
+      "contact": "Fale conosco",
+      "browse": "Explorar produtos"
+    },
+    "categories": {
+      "subcategories": "{count, plural, one {{count} subcategoria} many {{count} subcategorias} other {{count} subcategorias}}",
+      "collapse": "Recolher {name}",
+      "expand": "Expandir {name}"
+    }
+  },
+  "legal": {
+    "links": {
+      "privacy": "Política de privacidade",
+      "terms": "Termos e condições",
+      "returns": "Política de devolução e reembolso",
+      "shipping": "Política de envio",
+      "cancellation": "Política de cancelamento",
+      "warranty": "Política de garantia",
+      "faq": "Perguntas frequentes",
+      "grievance": "Reclamações"
+    },
+    "title": "Políticas e informações legais",
+    "section": "Informações legais e políticas",
+    "intro": "Tudo o que você precisa saber sobre como operamos, seus direitos e nossos compromissos com você.",
+    "loadFailed": "Não foi possível carregar as políticas",
+    "tryAgain": "Tente novamente.",
+    "updated": "Atualizado em {date}",
+    "download": "Baixar {title} em PDF",
+    "subscriptions": {
+      "title": "Assinaturas e débito automático",
+      "renew": "As assinaturas são renovadas automaticamente a cada ciclo por meio de um mandato de pagamento Razorpay (UPI Autopay, cartão ou e-mandate) até que você cancele, até {amount} por ciclo.",
+      "manage": "Pause, retome ou cancele a qualquer momento em Minhas assinaturas. O cancelamento entra em vigor no fim do ciclo atual, e você não será cobrado novamente.",
+      "digital": "Um ciclo cobrado de uma assinatura digital não é reembolsável depois que o acesso é concedido.",
+      "physical": "Cada ciclo entregue de uma assinatura física segue a Política de Devolução e Reembolso.",
+      "mandate": "O mandato mostra o nome de quem recebe o pagamento: \"Jeffi\" quando a loja recebe pela plataforma Jeffi Commerce; caso contrário, o nome da própria loja.",
+      "fullTerms": "Termos completos: <terms>Termos e Condições</terms> · <returns>Política de Devolução e Reembolso</returns>"
+    },
+    "cantFind": "Não encontrou o que procura? Nossa equipe de suporte pode ajudar.",
+    "contactSupport": "Fale com o suporte",
+    "policy": {
+      "questions": "Tem dúvidas sobre nossas políticas?",
+      "notFound": "Política não encontrada",
+      "lastUpdated": "Última atualização: {date}",
+      "downloadPdf": "Baixar PDF"
+    }
+  },
+  "orders": {
+    "list": {
+      "title": "Meus pedidos",
+      "noun": "pedidos",
+      "emptyTitle": "Nenhum pedido ainda",
+      "emptyMessage": "Você ainda não fez nenhum pedido.",
+      "browse": "Ver produtos",
+      "qty": "Qtd.: {qty}",
+      "moreItems": "+{count, plural, one {{count} item a mais} many {{count} itens a mais} other {{count} itens a mais}}",
+      "viewDetails": "Ver detalhes"
+    },
+    "cancel": {
+      "request": "Solicitar cancelamento",
+      "submitting": "Enviando…",
+      "confirmTitle": "Solicitar cancelamento?",
+      "confirmMessage": "Solicitar o cancelamento deste pedido? Esta ação não pode ser desfeita.",
+      "keep": "Manter pedido",
+      "order": "Cancelar pedido",
+      "askNow": "Cancelar este pedido?",
+      "askRequest": "Solicitar o cancelamento deste pedido?",
+      "bodyNow": "Este pedido será cancelado imediatamente e o estoque será restaurado. Esta ação não pode ser desfeita.",
+      "bodyRequest": "Sua solicitação de cancelamento será enviada à nossa equipe para análise. Você será notificado assim que ela for aprovada ou recusada.",
+      "yesNow": "Sim, cancelar pedido",
+      "yesRequest": "Sim, solicitar cancelamento",
+      "cancelling": "Cancelando...",
+      "sending": "Enviando...",
+      "pendingNotice": "Sua solicitação de cancelamento está aguardando análise da nossa equipe. Você receberá um e-mail assim que ela for aprovada ou recusada."
+    },
+    "eta": {
+      "delivered": "Entregue",
+      "deliveredOn": "Entregue · {date}",
+      "arrivingToday": "Chega hoje",
+      "arrivingTomorrow": "Chega amanhã",
+      "delayed": "Atrasado · {date}",
+      "est": "Previsão: {date}",
+      "outForDelivery": "Saiu para entrega",
+      "expectedBy": "Previsto para {date}",
+      "deliveryDelayed": "Entrega atrasada",
+      "courierEstimate": "Estimativa da transportadora",
+      "estimated": "Previsão de entrega"
+    },
+    "detail": {
+      "title": "Detalhes do pedido",
+      "notFound": "Pedido não encontrado",
+      "loadFailed": "Não foi possível carregar os detalhes do pedido",
+      "viewAll": "Ver todos os pedidos",
+      "continueShopping": "Continuar comprando"
+    },
+    "errors": {
+      "cancel": "Não foi possível cancelar o pedido",
+      "paymentFailedReasonRetry": "Falha no pagamento: {reason}. Tente novamente.",
+      "paymentFailedRetry": "Falha no pagamento. Tente novamente.",
+      "paymentFailedReason": "Falha no pagamento: {reason}",
+      "unconfirmed": "Pagamento recebido, mas a confirmação falhou. Entre em contato com o suporte — seu pagamento está seguro.",
+      "confirmChange": "Não foi possível confirmar a alteração",
+      "declineChanges": "Não foi possível recusar as alterações",
+      "declineChange": "Não foi possível recusar a alteração"
+    },
+    "header": {
+      "orderNumber": "Pedido nº {number}",
+      "replacementFor": "Substituição do pedido <link>#{number}</link>",
+      "placedOn": "Feito em {date} às {time}",
+      "payment": "Pagamento: {status}",
+      "viewInvoice": "Ver fatura",
+      "vault": "Abrir meu cofre"
+    },
+    "paymentStatus": {
+      "unpaid": "Não pago",
+      "paid": "Pago",
+      "failed": "Falha",
+      "refunded": "Reembolsado",
+      "pending": "Pendente",
+      "partial": "Parcial",
+      "cancelled": "Cancelado",
+      "cod_pending": "Pagamento na entrega pendente",
+      "cod_collected": "Pagamento na entrega recebido"
+    },
+    "changes": {
+      "processing": "Processando…",
+      "decline": "Recusar",
+      "remove": "Remover <s>{name}</s> ({qty})",
+      "awaitingTitle": "Conclua o pagamento para aplicar as alterações",
+      "approvalTitle": "As alterações no seu pedido precisam da sua aprovação",
+      "refund": "Faremos o <b>reembolso de {amount}</b> na sua forma de pagamento original.",
+      "collect": "Há um valor adicional de <b>{amount}</b> a pagar — você fará o pagamento com segurança ao confirmar.",
+      "codTotal": "Seu novo total é <b>{amount}</b>, a ser pago na entrega.",
+      "noPayChange": "Não há alteração no valor que você paga.",
+      "confirmPay": "Confirmar e pagar {amount}",
+      "confirmAll": "Confirmar alterações",
+      "variantTitle": "Uma alteração de variante precisa da sua aprovação",
+      "variantProposal": "Para <b>{product}</b>, propomos alterar <s>{from}</s> → <b>{to}</b>.",
+      "variantCod": "Seu total será ajustado; você paga o valor atualizado na entrega.",
+      "noTotalChange": "Sem alteração no seu total.",
+      "confirmDifference": "Confirmar e pagar a diferença",
+      "confirmOne": "Confirmar alteração"
+    },
+    "items": {
+      "title": "Itens do pedido ({count, plural, one {{count} item} many {{count} itens} other {{count} itens}})",
+      "accessGranted": "Acesso concedido",
+      "openVault": "Abrir no cofre",
+      "accessRevoked": "Acesso revogado",
+      "digital": "Item digital · acesso após o pagamento",
+      "quantity": "Quantidade: {qty}",
+      "subtotal": "Subtotal",
+      "inclGst": "GST incluído",
+      "discount": "Desconto",
+      "businessDiscount": "Desconto empresarial",
+      "delivery": "Entrega",
+      "codFee": "Taxa de pagamento na entrega",
+      "total": "Total",
+      "taxInclusive": "Preço com todos os impostos incluídos",
+      "inclTax": "Imposto incluído"
+    },
+    "payment": {
+      "received": "Pagamento recebido. Obrigado pela sua compra!",
+      "expired": "Tempo esgotado. Cancelando o pedido e devolvendo os itens ao seu carrinho...",
+      "scanQr": "Escaneie este QR code com qualquer app UPI para pagar {amount}. Esta página será atualizada assim que o pagamento for recebido.",
+      "qrA11y": "QR code de pagamento UPI",
+      "manualOnline": "Nossa equipe entrará em contato com os dados de pagamento deste pedido. Você também pode pagar on-line agora.",
+      "pendingOnline": "O pagamento deste pedido está pendente. Pague on-line para confirmar seu pedido na hora.",
+      "timeLeft": "Tempo restante para pagar: {countdown}",
+      "pay": "Pagar {amount}",
+      "processing": "Processando...",
+      "contact": "Nossa equipe entrará em contato para confirmar seu pedido e informar os dados de pagamento.",
+      "contactBoth": "Nossa equipe entrará em contato para confirmar seu pedido e informar os dados de pagamento. Em caso de dúvidas, ligue para {phone} ou envie um e-mail para {email}.",
+      "contactPhone": "Nossa equipe entrará em contato para confirmar seu pedido e informar os dados de pagamento. Em caso de dúvidas, ligue para {phone}.",
+      "contactEmail": "Nossa equipe entrará em contato para confirmar seu pedido e informar os dados de pagamento. Em caso de dúvidas, envie um e-mail para {email}.",
+      "failed": "O pagamento deste pedido falhou. Tente novamente para concluir sua compra.",
+      "retry": "Tentar pagamento novamente"
+    },
+    "reviews": {
+      "title": "Avalie seu pedido",
+      "allDone": "Você já avaliou todos os itens deste pedido.",
+      "prompt": "Compartilhe sua experiência com os produtos que você recebeu.",
+      "edit": "Editar avaliações",
+      "write": "Escrever avaliações",
+      "starsA11y": "{rating} de 5 estrelas"
+    },
+    "notes": {
+      "storeTitle": "Notas da loja",
+      "storeSubtitle": "Esboços, medidas e mensagens que nossa equipe compartilhou com você sobre este pedido.",
+      "openImage": "Abrir imagem",
+      "playVoice": "Reproduzir mensagem de voz",
+      "orderTitle": "Observações do pedido"
+    },
+    "address": {
+      "billing": "Endereço de cobrança",
+      "shipping": "Endereço de entrega",
+      "landmark": "Ponto de referência: {landmark}",
+      "phone": "Telefone: {phone}",
+      "requestedTitle": "Alteração de endereço solicitada",
+      "waiting": "Aguardando a aprovação da loja. Seu pedido será enviado para o novo endereço somente após a aprovação.",
+      "withdraw": "Cancelar solicitação",
+      "withdrawing": "Cancelando...",
+      "declined": "Sua solicitação de alteração de endereço foi recusada.",
+      "declinedNote": "Sua solicitação de alteração de endereço foi recusada: {notes}",
+      "change": "Alterar endereço de entrega",
+      "sheetTitle": "Alterar endereço de entrega",
+      "sheetSubtitle": "Escolha um dos seus endereços salvos. A loja analisará a solicitação, e o endereço será alterado somente após a aprovação.",
+      "request": "Solicitar alteração",
+      "submitting": "Enviando...",
+      "none": "Nenhum endereço salvo encontrado.",
+      "current": "Endereço de entrega atual",
+      "defaultBadge": "Padrão",
+      "types": {
+        "shipping": "Envio",
+        "billing": "Cobrança",
+        "both": "Ambos"
+      },
+      "addNew": "+ Adicionar novo endereço",
+      "loadFailed": "Não foi possível carregar seus endereços salvos",
+      "submitFailed": "Não foi possível enviar sua solicitação",
+      "withdrawFailed": "Não foi possível cancelar sua solicitação"
+    }
+  },
+  "returns": {
+    "title": {
+      "both": "Solicitar devolução / substituição",
+      "refund": "Solicitar devolução",
+      "replacement": "Solicitar substituição"
+    },
+    "reasons": {
+      "defective": "Produto com defeito",
+      "wrongItem": "Item errado enviado",
+      "notAsDescribed": "Não corresponde à descrição",
+      "damaged": "Danificado no transporte",
+      "other": "Outros"
+    },
+    "itemsReplacement": "Itens solicitados para substituição",
+    "itemsReturned": "Itens em devolução",
+    "totalRefund": "Reembolso de {amount}",
+    "totalValue": "Valor de {amount}",
+    "line": "Qtd. {qty} × {price}",
+    "form": {
+      "whatLike": "O que você prefere?",
+      "refund": "Reembolso",
+      "replacement": "Substituição",
+      "selectItems": "Selecione os itens para devolução",
+      "itemMeta": "Qtd.: {qty} · {price}",
+      "reason": "Motivo",
+      "reasonPlaceholder": "Selecione um motivo…",
+      "description": "Descrição (opcional)",
+      "descriptionPlaceholder": "Descreva o problema em detalhes...",
+      "submit": "Enviar solicitação",
+      "submitting": "Enviando..."
+    },
+    "errors": {
+      "reason": "Selecione um motivo.",
+      "items": "Selecione pelo menos um item para devolução.",
+      "submit": "Não foi possível enviar a solicitação de devolução"
+    },
+    "submitted": "Sua solicitação de devolução foi enviada. Nossa equipe vai analisá-la em breve.",
+    "badges": {
+      "windowClosed": "Prazo de devolução encerrado",
+      "limitReached": "Limite mensal de devoluções atingido"
+    },
+    "status": {
+      "requested": "Solicitação de devolução enviada — aguardando análise do administrador.",
+      "approvedTitle": "Devolução aprovada",
+      "approvedBody": "Envie o item de volta. Um membro da equipe entrará em contato com as instruções de envio da devolução.",
+      "receivedReplacement": "Item recebido — processando seu pedido de substituição.",
+      "receivedRefund": "Item recebido — processando seu reembolso.",
+      "rejectedTitle": "Solicitação de devolução recusada",
+      "resolvedTitle": "Resolvido",
+      "replacementCreated": "Seu pedido de substituição <link>#{number}</link> foi criado e confirmado.",
+      "chargeOnly": "Sua devolução foi aceita. Uma taxa de processamento de devolução de {charge} foi aplicada ao valor reembolsável de {gross}, portanto nenhum valor foi reembolsado nesta devolução.",
+      "refundedLess": "Seu reembolso de {net} foi processado ({gross} menos uma taxa de processamento de devolução de {charge}). Pode levar de 5 a 7 dias úteis para aparecer na sua conta.",
+      "refunded": "Seu reembolso foi processado. Pode levar de 5 a 7 dias úteis para aparecer na sua conta."
+    }
+  },
+  "support": {
+    "title": "Ajuda e suporte",
+    "heading": "Como podemos ajudar?",
+    "intro": "Converse com nosso assistente ou fale diretamente conosco.",
+    "chatTitle": "Fale conosco",
+    "chatBody": "Nosso assistente pode rastrear, cancelar ou devolver pedidos, alterar o endereço de entrega e responder perguntas na hora. Peça para falar com uma pessoa a qualquer momento.",
+    "openChat": "Abrir chat de suporte",
+    "signInToChat": "Entre para conversar",
+    "contact": "Fale conosco",
+    "email": "E-mail",
+    "address": "Endereço",
+    "hoursTitle": "Horário de atendimento",
+    "hours": {
+      "weekdays": "Seg – Sex",
+      "saturday": "Sábado",
+      "sunday": "Domingo",
+      "weekdayTime": "9h – 19h",
+      "saturdayTime": "9h – 18h",
+      "closed": "Fechado"
+    },
+    "quickLinks": "Links rápidos",
+    "links": {
+      "orders": "Meus pedidos",
+      "account": "Minha conta",
+      "wishlist": "Lista de desejos",
+      "products": "Explorar produtos",
+      "categories": "Todas as categorias",
+      "about": "Sobre nós"
+    },
+    "legalTitle": "Informações legais e políticas",
+    "chat": {
+      "title": "Chat de suporte",
+      "signInTitle": "Entre para conversar conosco",
+      "signInMessage": "Entre para conversar com nosso assistente e obter ajuda com seus pedidos e sua conta.",
+      "signIn": "Entrar"
+    }
+  },
+  "tracking": {
+    "title": "Rastreamento do envio",
+    "returnTitle": "Rastreamento do envio da devolução",
+    "status": {
+      "created": "Envio criado",
+      "pickedUp": "Coletado",
+      "inTransit": "Em trânsito",
+      "outForDelivery": "Saiu para entrega",
+      "delivered": "Entregue",
+      "attempted": "Tentativa de entrega realizada",
+      "returnInitiated": "Devolução iniciada",
+      "returningToOrigin": "Retornando à origem",
+      "outForReturn": "Saiu para devolução",
+      "returnedToOrigin": "Devolvido à origem",
+      "onHold": "Em espera",
+      "misrouted": "Encaminhado incorretamente",
+      "lost": "Extraviado",
+      "inProgress": "Em andamento",
+      "pickupScheduled": "Retirada agendada",
+      "received": "Recebido"
+    },
+    "history": "Histórico do envio",
+    "loadFailed": "Não foi possível carregar o rastreamento",
+    "notYet": "Informações de rastreamento ainda não disponíveis.",
+    "facts": {
+      "origin": "Origem",
+      "destination": "Destino",
+      "expected": "Entrega prevista"
+    },
+    "lastUpdate": "Última atualização: {time}",
+    "viewHistory": "Ver histórico ({count})"
+  },
+  "auth": {
+    "mobileNumber": "Número do celular",
+    "mobileOptional": "Número do celular (opcional)",
+    "emailAddress": "Endereço de e-mail",
+    "firstName": "Nome",
+    "lastName": "Sobrenome",
+    "dateOfBirth": "Data de nascimento",
+    "selectDob": "Selecione sua data de nascimento",
+    "getCodeOn": "Receber o código por",
+    "sendingCode": "Enviando código…",
+    "continueGoogle": "Continuar com Google",
+    "signUpGoogle": "Cadastrar-se com Google",
+    "or": "ou",
+    "terms": "Ao continuar, você concorda com nossos <terms>Termos e Condições</terms> e nossa <privacy>Política de Privacidade</privacy>.",
+    "almostThere": "Quase lá",
+    "enterCode": "Digite o código",
+    "codeSent": "Enviamos um código de 6 dígitos para {destination}.",
+    "codeSentPhone": "Enviamos um código de 6 dígitos para +91 ••••• {last4} por {channel}.",
+    "resend": "Reenviar código",
+    "resendIn": "Reenviar código em {seconds}s",
+    "changeEmail": "Alterar e-mail",
+    "changeNumber": "Alterar número",
+    "verify": "Verificar",
+    "verifying": "Verificando…",
+    "newCodeSent": "Novo código enviado",
+    "login": {
+      "title": "Entrar ou cadastrar-se",
+      "subtitlePhone": "Digite o número do seu celular e enviaremos um código para você.",
+      "subtitleEmail": "Digite seu e-mail e enviaremos um código para você.",
+      "codeOn": "Enviaremos o código por {channel}.",
+      "useEmail": "Usar e-mail",
+      "useMobile": "Usar número do celular",
+      "business": "Comprando para uma empresa? <link>Entrar como empresa</link>"
+    },
+    "otp": {
+      "newHere": "Novo por aqui? <link>Crie uma conta</link>",
+      "newHereBusiness": "Novo por aqui? <link>Solicite uma conta empresarial</link>"
+    },
+    "signup": {
+      "title": "Crie sua conta",
+      "join": "Cadastre-se na {store} para finalizar compras mais rápido, acompanhar pedidos e aproveitar ofertas para membros.",
+      "googleSubtitle": "Adicione um número de celular e a data de nascimento para concluir o cadastro.",
+      "invited": "{name} convidou você para a {store}.",
+      "noAccountConfirm": "Nenhuma conta encontrada para <b>{email}</b>. Confirme seus dados para continuar.",
+      "noAccountCreate": "Nenhuma conta encontrada para <b>{identifier}</b>. Crie uma para continuar.",
+      "firstPlaceholder": "Nome",
+      "lastPlaceholder": "Sobrenome",
+      "email": "E-mail",
+      "sendCode": "Enviar código",
+      "creating": "Criando conta…",
+      "changeDetails": "Alterar dados",
+      "createAccount": "Criar conta",
+      "haveAccount": "Já tem uma conta? <link>Entrar</link>",
+      "verifyMobile": "Verifique seu número de celular"
+    },
+    "business": {
+      "signInTitle": "Entrar como empresa",
+      "signInSubtitle": "Entre na sua conta empresarial para ver preços de atacado, cotações e faturas.",
+      "alreadyRegistered": "Este e-mail já tem uma conta empresarial. Entre para continuar.",
+      "email": "E-mail corporativo",
+      "newBusiness": "Empresa nova? <link>Solicite uma conta</link>",
+      "shopping": "Comprando para você? <link>Entrar como cliente</link>",
+      "detailsTitle": "Dados da empresa",
+      "applyTitle": "Solicite uma conta empresarial",
+      "detailsSubtitle": "Conte-nos sobre sua empresa. Analisamos as solicitações em 24–48 horas.",
+      "applySubtitle": "Faça uma única solicitação para ter preços de atacado, cotações para grandes volumes e faturas em nome da sua empresa na {store}.",
+      "alreadyApplied": "Já fez a solicitação? <link>Entrar como empresa</link>",
+      "noBusinessAccount": "Nenhuma conta empresarial para <b>{email}</b>. Adicione os dados da sua empresa para fazer a solicitação.",
+      "companyName": "Nome da empresa",
+      "gstNumber": "Número GST",
+      "gstInvalid": "Este não parece ser um número GST válido",
+      "industry": "Setor",
+      "selectIndustry": "Selecione o setor…",
+      "address": "Endereço",
+      "addressPlaceholder": "Prédio, rua, bairro",
+      "pinCode": "Código PIN",
+      "lookingUp": "Buscando…",
+      "pinNotFound": "PIN não encontrado. Informe a cidade e o estado.",
+      "landmark": "Ponto de referência",
+      "locality": "Localidade",
+      "city": "Cidade",
+      "state": "Estado",
+      "submit": "Enviar solicitação",
+      "submitting": "Enviando…",
+      "errors": {
+        "companyRequired": "O nome da empresa é obrigatório",
+        "gstRequired": "Informe um número GST válido com 15 caracteres",
+        "industryRequired": "Selecione um setor",
+        "addressRequired": "Informe o endereço da empresa",
+        "pinInvalid": "Informe um código PIN válido com 6 dígitos",
+        "cityState": "Informe a cidade e o estado"
+      },
+      "taxId": "Identificação fiscal (opcional)",
+      "taxIdPlaceholder": "Número de IVA ou de imposto da empresa"
+    },
+    "industries": {
+      "manufacturing": "Indústria",
+      "construction": "Construção",
+      "solar": "Energia solar e renovável",
+      "electronics": "Eletrônicos e elétricos",
+      "retail": "Varejo e distribuição",
+      "engineering": "Engenharia e fabricação",
+      "agriculture": "Agricultura",
+      "education": "Educação",
+      "government": "Governo",
+      "healthcare": "Saúde",
+      "it": "TI e tecnologia",
+      "other": "Outros"
+    },
+    "errors": {
+      "googleFailed": "Falha ao entrar com o Google",
+      "googleUnavailable": "Entrar com o Google não está disponível no momento. Use seu número de celular ou e-mail.",
+      "googleExpired": "A sessão de cadastro com o Google expirou. Tente novamente.",
+      "loginFailed": "Falha ao entrar",
+      "generic": "Ocorreu um erro",
+      "invalidCode": "Código inválido",
+      "invalidCodeRetry": "Código inválido. Tente novamente.",
+      "sendCodeFailed": "Falha ao enviar o código",
+      "resendFailed": "Não foi possível reenviar o código",
+      "signUpFailed": "Não foi possível concluir o cadastro",
+      "businessRejected": "Sua solicitação de conta empresarial não foi aprovada. Entre em contato com o suporte."
+    },
+    "dateOfBirthOptional": "Data de nascimento (opcional)"
+  },
+  "profile": {
+    "title": "Perfil",
+    "myAccountHeading": "Minha conta",
+    "myAccountA11y": "Minha conta",
+    "firstName": "Nome",
+    "lastName": "Sobrenome",
+    "phone": "Telefone",
+    "dateOfBirth": "Data de nascimento",
+    "memberSince": "Membro desde",
+    "updated": "Perfil atualizado com sucesso!",
+    "updateFailed": "Falha ao atualizar o perfil",
+    "verifyMobile": "Verificar número de celular",
+    "notVerified": "Número de celular não verificado. Seu nome foi salvo.",
+    "dobNudge": "Adicione sua data de nascimento para que possamos enviar um mimo de aniversário para você.",
+    "dismiss": "Dispensar"
+  },
+  "addresses": {
+    "title": "Meus endereços",
+    "emptyTitle": "Nenhum endereço cadastrado",
+    "emptyMessage": "Adicione um endereço para finalizar a compra mais rapidamente.",
+    "addNew": "Adicionar novo endereço",
+    "editTitle": "Editar endereço",
+    "update": "Atualizar endereço",
+    "save": "Salvar endereço",
+    "deleteTitle": "Excluir endereço",
+    "deleteMessage": "Tem certeza de que deseja excluir este endereço? Esta ação não pode ser desfeita.",
+    "deleted": "Endereço excluído com sucesso",
+    "deleteFailed": "Não foi possível excluir o endereço",
+    "saveFailed": "Não foi possível salvar o endereço",
+    "saved": "Endereço salvo",
+    "fillRequired": "Preencha todos os campos obrigatórios",
+    "defaultBadge": "Padrão",
+    "near": "Perto de: {landmark}",
+    "phone": "Telefone: {phone}",
+    "editA11y": "Editar endereço de {name}",
+    "deleteA11y": "Excluir endereço de {name}",
+    "types": {
+      "all": "Todos",
+      "shipping": "Envio",
+      "billing": "Cobrança",
+      "both": "Ambos"
+    },
+    "form": {
+      "type": "Tipo de endereço",
+      "fullName": "Nome completo",
+      "phoneNumber": "Número de telefone",
+      "line1": "Endereço (linha 1)",
+      "line1Placeholder": "Número/Apartamento, Rua, Bairro",
+      "pinCode": "Código PIN",
+      "pinPlaceholder": "Código PIN de 6 dígitos",
+      "pinNotFound": "Código PIN não encontrado. Verifique e tente novamente.",
+      "city": "Cidade / Distrito",
+      "autoFilled": "Preenchido automaticamente pelo PIN",
+      "state": "Estado",
+      "locality": "Localidade / Vila",
+      "selectLocality": "Selecione a localidade",
+      "localityPlaceholder": "Área, bairro, vila",
+      "landmark": "Ponto de referência (opcional)",
+      "landmarkPlaceholder": "Ponto de referência próximo",
+      "setDefault": "Definir como endereço padrão"
+    },
+    "intl": {
+      "country": "País",
+      "line1Placeholder": "Rua e número",
+      "line2": "Apartamento, sala, unidade",
+      "city": "Cidade",
+      "region": {
+        "state": "Estado",
+        "province": "Província",
+        "county": "Condado",
+        "emirate": "Emirado",
+        "region": "Região",
+        "prefecture": "Prefeitura"
+      },
+      "postcode": {
+        "zip": "Código ZIP",
+        "postal": "Código postal",
+        "postcode": "Código postal",
+        "eircode": "Eircode"
+      },
+      "optional": "{label} (opcional)",
+      "example": "ex.: {example}",
+      "postcodeInvalid": "Verifique o formato deste código",
+      "postcodeInvalidExample": "Verifique o formato, por exemplo {example}"
+    }
+  },
+  "security": {
+    "title": "Dispositivos conectados",
+    "intro": "Locais onde sua conta empresarial está conectada. Saia de qualquer dispositivo que você não reconheça.",
+    "empty": "Nenhuma sessão ativa",
+    "unknownDevice": "Dispositivo desconhecido",
+    "appOn": "App no {os}",
+    "browserOn": "{browser} no {os}",
+    "confirmCurrentTitle": "Sair deste dispositivo?",
+    "confirmOtherTitle": "Desconectar este dispositivo?",
+    "confirmCurrentMessage": "Você precisará entrar novamente aqui.",
+    "confirmOtherMessage": "Esse dispositivo precisará entrar novamente.",
+    "signOut": "Sair",
+    "signedOut": "Dispositivo desconectado",
+    "signOutDeviceFailed": "Não foi possível desconectar esse dispositivo",
+    "allTitle": "Sair de todos os dispositivos?",
+    "allMessage": "Todos os dispositivos, incluindo este, precisarão entrar novamente.",
+    "all": "Sair de todos os dispositivos",
+    "signOutFailed": "Não foi possível sair",
+    "lastActive": "Última atividade: {time}",
+    "lastActiveIp": "Última atividade {time} · {ip}",
+    "signedIn": "Entrou {time}",
+    "thisDevice": "Este dispositivo"
+  },
+  "deleteAccount": {
+    "title": "Excluir conta",
+    "intro": "Esta ação exclui permanentemente:",
+    "items": {
+      "profile": "Perfil, telefone e data de nascimento",
+      "addresses": "Endereços salvos",
+      "cart": "Carrinho e lista de desejos",
+      "reviews": "Avaliações e suas fotos",
+      "loyalty": "Pontos de fidelidade e indicações",
+      "history": "Histórico de busca e sessões de login"
+    },
+    "retained": "{count, plural, one {Seu {count} pedido e as notas fiscais permanecem registrados conforme a legislação de impostos, sem seu e-mail ou telefone.} many {Seus {count} pedidos e as notas fiscais permanecem registrados conforme a legislação de impostos, sem seu e-mail ou telefone.} other {Seus {count} pedidos e as notas fiscais permanecem registrados conforme a legislação de impostos, sem seu e-mail ou telefone.}}",
+    "policy": "Leia a política completa",
+    "typeLabel": "Digite DELETE para confirmar",
+    "button": "Excluir minha conta",
+    "confirmTitle": "Excluir sua conta?",
+    "confirmMessage": "Esta ação não pode ser desfeita.",
+    "failedTitle": "Não foi possível excluir sua conta",
+    "tryAgain": "Tente novamente.",
+    "deletedTitle": "Conta excluída",
+    "deletedMessage": "Sua conta e seus dados pessoais foram excluídos.",
+    "networkTitle": "Erro de rede",
+    "networkMessage": "Verifique sua conexão e tente novamente.",
+    "blockers": {
+      "openOrders": "{count, plural, one {{count} pedido ainda está em andamento. Você poderá excluir sua conta assim que ele for entregue ou cancelado.} many {{count} pedidos ainda estão em andamento. Você poderá excluir sua conta assim que eles forem entregues ou cancelados.} other {{count} pedidos ainda estão em andamento. Você poderá excluir sua conta assim que eles forem entregues ou cancelados.}}",
+      "openReturns": "{count, plural, one {{count} solicitação de devolução ou troca ainda está em aberto.} many {{count} solicitações de devolução ou troca ainda estão em aberto.} other {{count} solicitações de devolução ou troca ainda estão em aberto.}}",
+      "activeSubscription": "Primeiro, cancele sua assinatura ativa."
+    }
+  },
+  "notificationSettings": {
+    "title": "Configurações de notificação",
+    "channels": {
+      "push": "Push",
+      "email": "E-mail"
+    },
+    "switchLabel": "{category} por {channel}",
+    "permissionOn": "As notificações push estão ativadas neste dispositivo.",
+    "manage": "Gerenciar nas configurações do Android",
+    "blocked": "As notificações deste app estão desativadas nas configurações do Android. Sua caixa de entrada continua recebendo todas as atualizações.",
+    "off": "As notificações push estão desativadas neste dispositivo. Sua caixa de entrada continua recebendo todas as atualizações.",
+    "openSettings": "Abrir configurações",
+    "turnOn": "Ativar",
+    "saveFailed": "Não foi possível salvar. Tente novamente.",
+    "thisDevice": "Este dispositivo",
+    "offersTitle": "Ofertas neste dispositivo",
+    "offersSubtitle": "Promoções e quedas de preço, mesmo quando você não estiver conectado",
+    "signInNotice": "Entre para escolher como receber atualizações de pedidos e alertas da conta.",
+    "signIn": "Entrar",
+    "unsubscribed": "Você cancelou a inscrição em mensagens de marketing, por isso as ofertas e os alertas de preço estão desativados. Ative uma opção para voltar a recebê-la."
+  },
+  "businessPending": {
+    "title": "Conta empresarial",
+    "rejectedHeading": "Solicitação não aprovada",
+    "pendingHeading": "Solicitação em análise",
+    "rejectedBody": "Sua solicitação para o programa de Parceiros Empresariais da {store} não foi aprovada. Entre em contato com o suporte se você acha que isso é um erro.",
+    "pendingBody": "Obrigado por se inscrever no programa de Parceiros Empresariais da {store}. Nossa equipe está analisando sua solicitação e retornará em 24–48 horas.",
+    "next": "Próximas etapas",
+    "steps": {
+      "review": "Nossa equipe analisa os dados da sua empresa e seu número de identificação fiscal.",
+      "email": "Após a aprovação, você receberá uma notificação por e-mail.",
+      "signIn": "Entre novamente para acessar preços empresariais exclusivos e ferramentas de cotação."
+    },
+    "browse": "Ver produtos",
+    "support": "Fale com o suporte",
+    "signInAgain": "Entrar novamente"
+  },
+  "phoneVerify": {
+    "verifyTitle": "Verificar número de celular",
+    "addTitle": "Adicionar número de celular",
+    "subtitleEmail": "Digite o código de 6 dígitos que enviamos por e-mail para verificar +91 {phone}.",
+    "subtitleWhatsapp": "Digite o código de 6 dígitos enviado pelo WhatsApp para +91 {phone}.",
+    "subtitleSms": "Digite o código de 6 dígitos enviado por SMS para +91 {phone}.",
+    "subtitleAdd": "Adicione seu número de celular para que possamos manter você informado sobre seus pedidos.",
+    "subtitleAddPolicy": "Adicione seu número de celular e aceite nossas políticas para que possamos manter você informado sobre seus pedidos.",
+    "mobileNumber": "Número de celular",
+    "dateOfBirth": "Data de nascimento",
+    "sendOtp": "Enviar código",
+    "sending": "Enviando...",
+    "enterOtp": "Digite o código de verificação",
+    "verify": "Verificar e continuar",
+    "verifying": "Verificando...",
+    "resend": "Reenviar OTP",
+    "resendIn": "Reenviar OTP em {seconds}s",
+    "changeNumber": "Alterar número",
+    "cancel": "Cancelar e sair",
+    "errors": {
+      "otpLength": "Digite o OTP de 6 dígitos",
+      "verifyFailed": "Falha ao verificar o OTP",
+      "dobFailed": "Falha ao salvar a data de nascimento"
+    },
+    "intl": {
+      "subtitleEmail": "Digite o código de 6 dígitos que enviamos por e-mail para verificar {phone}.",
+      "subtitleWhatsapp": "Digite o código de 6 dígitos enviado pelo WhatsApp para {phone}.",
+      "subtitleSms": "Digite o código de 6 dígitos enviado por SMS para {phone}.",
+      "dateOfBirthOptional": "Data de nascimento (opcional)"
+    }
+  },
+  "reviewForm": {
+    "editTitle": "Edite suas avaliações",
+    "rateTitle": "Avalie seu pedido",
+    "update": "Atualizar avaliações",
+    "submit": "Enviar avaliações",
+    "submitting": "Enviando…",
+    "rating": "Nota",
+    "stars": "{count, plural, one {{count} estrela} many {{count} estrelas} other {{count} estrelas}}",
+    "liked": "Do que você gostou?",
+    "tags": {
+      "greatQuality": "Ótima qualidade",
+      "fastDelivery": "Entrega rápida",
+      "worthPrice": "Vale o preço",
+      "asDescribed": "Exatamente como descrito",
+      "wellPacked": "Bem embalado",
+      "buyAgain": "Compraria novamente",
+      "recommend": "Recomendo muito"
+    },
+    "generate": "Gerar com IA",
+    "generating": "Gerando…",
+    "titleLabel": "Título (opcional)",
+    "titlePlaceholder": "Resuma sua experiência",
+    "reviewLabel": "Sua avaliação",
+    "reviewPlaceholder": "Conte aos outros sobre sua experiência…",
+    "photos": "Fotos (até 3)",
+    "removePhoto": "Remover foto",
+    "errors": {
+      "rating": "Selecione uma nota em estrelas",
+      "comment": "Escreva um comentário",
+      "submitFailed": "Falha ao enviar a avaliação de {product}"
+    }
+  },
+  "accountShared": {
+    "nav": {
+      "profile": "Perfil",
+      "orders": "Meus pedidos",
+      "transactions": "Transações",
+      "addresses": "Meus endereços",
+      "wishlist": "Lista de desejos",
+      "subscriptions": "Assinaturas",
+      "rewards": "Recompensas",
+      "referrals": "Indique e ganhe",
+      "quotes": "Meus orçamentos",
+      "sessions": "Dispositivos conectados"
+    },
+    "updateChannels": {
+      "email": "e-mail",
+      "two": "{first} e {last}",
+      "three": "{first}, {second} e {last}"
+    },
+    "couldNotLoad": "Não foi possível carregar",
+    "email": "E-mail",
+    "errors": {
+      "invalidMobile": "Digite um número de celular válido com 10 dígitos",
+      "invalidDob": "Insira uma data de nascimento válida",
+      "firstNameRequired": "O nome é obrigatório",
+      "acceptPolicies": "Aceite a Política de Privacidade e os Termos e Condições",
+      "sendOtpFailed": "Falha ao enviar o OTP",
+      "invalidPhone": "Insira um número de telefone válido"
+    },
+    "dob": {
+      "title": "Data de nascimento",
+      "select": "Selecionar data"
+    },
+    "consent": "Eu concordo com a <privacy>Política de Privacidade</privacy> e os <terms>Termos e Condições</terms>.",
+    "list": {
+      "retry": "Tentar novamente",
+      "loadingMore": "Carregando mais…",
+      "loadMore": "Carregar mais",
+      "showing": "Mostrando <b>{shown}</b> {noun}",
+      "showingOf": "Mostrando <b>{shown}</b> de <b>{total}</b> {noun}"
+    },
+    "orderStatus": {
+      "pending": "Pendente",
+      "confirmed": "Confirmado",
+      "processing": "Em processamento",
+      "shipped": "Enviado",
+      "out_for_delivery": "Saiu para entrega",
+      "delivered": "Entregue",
+      "cancelled": "Cancelado",
+      "cancel_requested": "Cancelamento solicitado",
+      "cancel_rejected": "Cancelamento recusado",
+      "return_requested": "Devolução solicitada",
+      "return_approved": "Devolução aprovada",
+      "return_received": "Devolução recebida",
+      "return_rejected": "Devolução recusada",
+      "returned": "Devolvido",
+      "granted": "Acesso concedido",
+      "refunded": "Reembolsado",
+      "failed": "Falha"
+    },
+    "buyAgain": "Comprar novamente",
+    "pastOrders": "Pedidos anteriores",
+    "alsoLike": "Você também pode gostar",
+    "percentOff": "{percent}% de desconto"
+  },
+  "quotes": {
+    "percentOff": "{percent}% de desconto",
+    "yourTarget": "Seu preço-alvo",
+    "optional": "Opcional",
+    "maxDiscountError": "O desconto máximo é de {percent}% — o preço-alvo mínimo é {price}",
+    "item": "Item",
+    "quantity": "Quantidade",
+    "unit": "Unidade",
+    "unitFallback": "unidade",
+    "submitting": "Enviando…",
+    "submittedToast": "Solicitação de orçamento {number} enviada! Nossa equipe entrará em contato com você.",
+    "newRequest": "Nova solicitação de orçamento",
+    "viewQuotation": "Ver orçamento",
+    "viewQuotationNumber": "Ver orçamento ({number})",
+    "viewInvoice": "Ver fatura",
+    "viewInvoiceNumber": "Ver fatura ({number})",
+    "status": {
+      "pending": "Aguardando análise",
+      "reviewed": "Em análise",
+      "negotiating": "Em negociação",
+      "offer_accepted": "Oferta aceita",
+      "converted": "Orçamento pronto",
+      "rejected": "Recusado"
+    },
+    "statusShort": {
+      "pending": "Pendente",
+      "reviewed": "Analisado",
+      "negotiating": "Em negociação",
+      "offer_accepted": "Oferta aceita",
+      "converted": "Convertido",
+      "rejected": "Recusado"
+    },
+    "payment": {
+      "paid": "Pago",
+      "partial": "Parcialmente pago",
+      "unpaid": "Não pago"
+    },
+    "units": {
+      "pair": "par",
+      "set": "conjunto",
+      "box": "caixa",
+      "pack": "pacote",
+      "roll": "rolo",
+      "sheet": "folha",
+      "bundle": "fardo",
+      "case": "caixa",
+      "kit": "kit",
+      "dozen": "dúzia",
+      "mt": "t (tonelada)"
+    },
+    "list": {
+      "title": "Meus orçamentos",
+      "statusMessage": {
+        "pending": "Aguardando análise da nossa equipe",
+        "reviewed": "Em análise — orçamento em preparação",
+        "negotiating": "Em negociação — confira as mensagens para ver as atualizações",
+        "offer_accepted": "Oferta aceita — orçamento em preparação",
+        "converted": "Orçamento emitido",
+        "rejected": "Não aceito — entre em contato com o suporte para mais detalhes"
+      },
+      "invoiceTotal": "Total da fatura",
+      "quotedValue": "Valor orçado",
+      "requestedValue": "Valor solicitado",
+      "pendingReview": "Aguardando análise",
+      "inProgress": "Em andamento",
+      "notAccepted": "Não aceito",
+      "quoteA11y": "Orçamento {number}",
+      "itemsDate": "{count, plural, one {{count} item} many {{count} itens} other {{count} itens}} · {date}",
+      "all": "Todos",
+      "emptyTitle": "Nenhuma solicitação de orçamento ainda",
+      "emptyMessage": "Use o botão “Solicitar orçamento” em qualquer página de produto ou no carrinho para começar.",
+      "browse": "Ver produtos",
+      "noneWithStatus": "Nenhum orçamento com este status.",
+      "noneWithStatusMore": "Ainda não há orçamentos com este status — carregue mais para ver orçamentos anteriores.",
+      "noun": "orçamentos"
+    },
+    "detail": {
+      "title": "Detalhes do orçamento",
+      "offerReceived": "Oferta recebida",
+      "ourPrice": "Nosso preço",
+      "percentDiscount": "{percent}% de desconto",
+      "quotedPrice": "Preço cotado",
+      "offered": "Oferecido",
+      "lineTotal": "Total do item",
+      "targetAmount": "Meta: {amount}",
+      "quantityUnit": "Quantidade ({unit})",
+      "targetPrice": "Preço desejado ({currency})",
+      "maxDiscountHelper": "Desconto máximo de {percent}% sobre o preço de tabela",
+      "itemNotes": "Observações do item",
+      "me": "Eu",
+      "offeredPrices": "Preços oferecidos",
+      "pendingOffer": "Você tem uma oferta pendente",
+      "acceptOffer": "Aceitar oferta",
+      "negotiate": "Negociar",
+      "counterPrices": "Seus preços de contraproposta",
+      "adminOffered": "O administrador ofereceu {price}",
+      "counterPlaceholder": "Explique sua contraproposta ou faça uma pergunta…",
+      "sendCounter": "Enviar contraproposta",
+      "invoiceOrder": "Fatura / Pedido",
+      "payment": "Pagamento",
+      "awaitingPayment": "Aguardando pagamento",
+      "total": "Total",
+      "paymentReceived": "Pagamento recebido. Obrigado!",
+      "payNow": "Pagar agora",
+      "viewOrder": "Ver pedido",
+      "statusHeading": "Status",
+      "stepCurrent": "{status}, atual",
+      "stepDone": "{status}, concluído",
+      "notFound": "Cotação não encontrada.",
+      "backToQuotes": "Voltar para minhas cotações",
+      "changesSaved": "Alterações salvas com sucesso.",
+      "saveFailed": "Não foi possível salvar",
+      "sendFailed": "Falha ao enviar",
+      "acceptTitle": "Aceitar esta oferta?",
+      "acceptMessage": "Nossa equipe preparará sua cotação com os preços oferecidos.",
+      "respondFailed": "Falha ao responder",
+      "resubmitFailed": "Falha ao reenviar",
+      "overLimit": "O preço desejado excede o limite de desconto de {percent}%. Ajuste-o antes de salvar.",
+      "reviewChanges": "Revise suas alterações antes de salvar",
+      "saveChanges": "Salvar alterações",
+      "saving": "Salvando…",
+      "submittedOn": "Enviado em {date}",
+      "rejectionReason": "Motivo da recusa:",
+      "teamNote": "Observação da nossa equipe:",
+      "reviseTitle": "Precisa revisar e tentar novamente?",
+      "reviseBody": "Você pode enviar uma nova solicitação de cotação com os mesmos itens. Nossa equipe a analisará como uma nova solicitação.",
+      "resubmitPlaceholder": "Opcional: informações atualizadas ou motivo do reenvio...",
+      "requestNewQuote": "Solicitar nova cotação",
+      "requestedItems": "Itens solicitados",
+      "editRequest": "Editar solicitação",
+      "totalTarget": "Valor total desejado",
+      "overallNotes": "Observações gerais",
+      "notesPlaceholder": "Alguma observação adicional…",
+      "messages": "Mensagens",
+      "noMessages": "Ainda não há mensagens.",
+      "offerAcceptedTitle": "Oferta aceita",
+      "offerAcceptedBody": "Nossa equipe está preparando seu orçamento. Você será notificado assim que estiver pronto.",
+      "awaitingResponse": "Aguardando resposta da nossa equipe.",
+      "messagePlaceholder": "Escreva uma mensagem para nossa equipe…",
+      "sendMessage": "Enviar mensagem",
+      "yourNotes": "Suas observações"
+    },
+    "new": {
+      "title": "Enviar solicitação de orçamento",
+      "itemNumber": "Item {number}",
+      "itemName": "item {number}",
+      "description": "Descrição",
+      "descriptionPlaceholder": "Nome ou descrição do produto",
+      "targetPrice": "Preço desejado ({currency}, opcional)",
+      "targetPlaceholder": "Seu preço desejado por unidade",
+      "maxDiscount": "Desconto máximo permitido: {percent}% sobre o preço de tabela",
+      "notes": "Observações (opcional)",
+      "notesPlaceholder": "Especificações, qualidade, preferência de marca…",
+      "noItems": "Adicione pelo menos um item com descrição.",
+      "failed": "Não foi possível enviar a solicitação de orçamento",
+      "submit": "Enviar solicitação de orçamento",
+      "items": "Itens",
+      "addItem": "Adicionar item",
+      "overallNotes": "Observações gerais (opcional)",
+      "overallPlaceholder": "Requisitos de entrega, contexto do projeto, urgência…"
+    },
+    "sheet": {
+      "title": "Solicitar orçamento",
+      "current": "Atual",
+      "discount": "Desconto",
+      "saving": "Economia potencial de {amount} por {unit} se aprovado",
+      "atOrAbove": "O preço desejado é igual ou superior ao preço atual",
+      "failed": "Não foi possível enviar a solicitação de orçamento",
+      "viewQuote": "Ver orçamento",
+      "done": "Concluído",
+      "submittedTitle": "Solicitação de orçamento enviada",
+      "submittedBody": "<b>{number}</b> está com nossa equipe. Entraremos em contato com um orçamento.",
+      "overLimit": "O preço desejado excede o limite de desconto de {percent}%. Ajuste-o antes de enviar.",
+      "submit": "Enviar orçamento",
+      "currentPrice": "Preço atual",
+      "targetPrice": "Preço desejado <muted>— opcional, informe um</muted>",
+      "perUnit": "{currency} por {unit}",
+      "example": "ex.: {value}",
+      "percentDiscount": "% de desconto",
+      "itemNotes": "Observações do item — classe, marca, especificações etc.",
+      "itemNotesPlaceholder": "ex.: Classe 10.9, inox, tolerância específica…",
+      "additionalNotes": "Observações adicionais — entrega, urgência, contexto do projeto",
+      "additionalPlaceholder": "Outros requisitos ou informações sobre este orçamento…"
+    }
+  },
+  "referrals": {
+    "title": "Indique e ganhe",
+    "loadFailed": "Não foi possível carregar suas indicações",
+    "unavailable": "As indicações não estão disponíveis para esta conta",
+    "backToAccount": "Voltar para minha conta",
+    "status": {
+      "rewarded": "Recompensa de +{points}",
+      "returned": "Pedido devolvido",
+      "capped": "Limite anual atingido",
+      "notEligible": "Não elegível",
+      "ordered": "Pedido realizado",
+      "joined": "Cadastrado"
+    },
+    "share": {
+      "inviteTitle": "Convide amigos e ganhe {count, plural, one {{points} ponto} many {{points} pontos} other {{points} pontos}} por cada um",
+      "inviteBody": "Quando um amigo se cadastrar com o seu link e o primeiro pedido dele for entregue, os pontos são seus.",
+      "message": "Eu compro na {store}. Crie sua conta com meu link: {link}",
+      "copy": "Copiar",
+      "copyLink": "Copiar link",
+      "share": "Compartilhar",
+      "code": "Ou compartilhe seu código",
+      "copyFailed": "Não foi possível copiar o link"
+    },
+    "stats": {
+      "joined": "Amigos cadastrados",
+      "rewarded": "Recompensado",
+      "earned": "Pontos ganhos",
+      "left": "Restantes este ano"
+    },
+    "how": {
+      "title": "Como funciona",
+      "step1": "Compartilhe seu link com um amigo que ainda não comprou conosco.",
+      "step2": "Ele cria uma conta usando seu link.",
+      "step3": "Quando o primeiro pedido on-line da pessoa for entregue (em até {days, plural, one {{days} dia} many {{days} dias} other {{days} dias}} após o cadastro), você ganha {count, plural, one {{points} ponto} many {{points} pontos} other {{points} pontos}}.",
+      "cap": "Você pode ganhar até {count} recompensas por indicação por ano.",
+      "returned": "Se seu amigo devolver ou cancelar esse pedido, os pontos serão removidos.",
+      "tier": "Os pontos de indicação podem ser usados como quaisquer outros pontos, mas não contam para o seu nível.",
+      "self": "Cadastrar-se usando seu próprio link, número de telefone ou dispositivo não conta.",
+      "seePoints": "Ver seus pontos"
+    },
+    "friends": {
+      "title": "Seus amigos",
+      "empty": "Ninguém se cadastrou com seu link ainda. Compartilhe-o acima para começar.",
+      "joinedOn": "Cadastrou-se em {date}",
+      "noun": "amigos"
+    }
+  },
+  "rewards": {
+    "title": "Recompensas",
+    "loadFailed": "Não foi possível carregar suas recompensas",
+    "unavailable": "As recompensas não estão disponíveis para esta conta",
+    "backToAccount": "Voltar para minha conta",
+    "tier": {
+      "name": "Nível {name}",
+      "multiplier": "{multiplier}x pontos",
+      "available": "pontos disponíveis, no valor de {amount}",
+      "toNext": "Faltam {count, plural, one {{points} ponto} many {{points} pontos} other {{points} pontos}} para chegar a {tier}",
+      "highest": "Você está no nível mais alto",
+      "pending": "{count, plural, one {{points} ponto a caminho.} many {{points} pontos a caminho.} other {{points} pontos a caminho.}}",
+      "pendingNext": "{count, plural, one {{points} ponto a caminho, o próximo a partir de {date}.} many {{points} pontos a caminho, o próximo a partir de {date}.} other {{points} pontos a caminho, o próximo a partir de {date}.}}",
+      "names": {
+        "bronze": "Bronze",
+        "silver": "Prata",
+        "gold": "Ouro",
+        "platinum": "Platina"
+      }
+    },
+    "redeem": {
+      "title": "Resgatar pontos",
+      "intro": "Troque pontos por um cupom. Cada ponto vale {value}, a partir de {count, plural, one {{points} ponto} many {{points} pontos} other {{points} pontos}}.",
+      "label": "Pontos a resgatar",
+      "tooMany": "Você não tem tantos pontos",
+      "atLeast": "Informe pelo menos {count, plural, one {{points} ponto} many {{points} pontos} other {{points} pontos}}",
+      "getAmount": "Obter cupom de {amount}",
+      "get": "Obter cupom",
+      "creating": "Criando cupom",
+      "need": "Você precisa de mais {count, plural, one {{points} ponto} many {{points} pontos} other {{points} pontos}} para resgatar.",
+      "failed": "Não foi possível resgatar os pontos",
+      "ready": "O cupom {code} está pronto"
+    },
+    "coupons": {
+      "title": "Seus cupons",
+      "intro": "Aplique um no seu carrinho ou insira o código no campo de cupom ao finalizar a compra.",
+      "status": {
+        "usable": "Pronto para usar",
+        "used": "Usado",
+        "expired": "Expirado"
+      },
+      "source": {
+        "game": "Ganho no jogo de recompensas",
+        "loyalty": "Pontos resgatados",
+        "store": "Da loja"
+      },
+      "validTill": "{source} · válido até {date}",
+      "expiredOn": "{source} · expirou em {date}",
+      "copy": "Copiar",
+      "copyA11y": "Copiar cupom {code}",
+      "apply": "Aplicar no carrinho",
+      "applyA11y": "Aplique o cupom {code} no seu carrinho",
+      "copyFailed": "Não foi possível copiar o código"
+    },
+    "history": {
+      "title": "Histórico de pontos",
+      "empty": "Nenhum ponto ainda. Eles aparecerão aqui após seu primeiro pedido entregue.",
+      "noun": "registros",
+      "earn": "Pontos do pedido {number}",
+      "earnUnknown": "Pontos de um pedido",
+      "reversal": "Pontos removidos do pedido {number}",
+      "reversalUnknown": "Pontos removidos de um pedido",
+      "redeemCode": "Resgatados pelo cupom {code}",
+      "redeem": "Resgatados por um cupom",
+      "refundCode": "Pontos devolvidos do cupom {code}",
+      "refund": "Pontos devolvidos",
+      "referral": "Recompensa por indicar um amigo",
+      "referralReversal": "Recompensa de indicação removida (o pedido do seu amigo foi devolvido)",
+      "adjustment": "Ajuste feito pela loja"
+    },
+    "how": {
+      "title": "Como funciona",
+      "earn": "Ganhe 1 ponto a cada {amount} gastos em pedidos online.",
+      "delay": "Os pontos são creditados {days, plural, one {{days} dia} many {{days} dias} other {{days} dias}} após a entrega do seu pedido.",
+      "onDelivery": "Os pontos são adicionados assim que seu pedido é entregue.",
+      "returns": "Pedidos devolvidos ou cancelados não geram pontos.",
+      "tier": "Seu nível é baseado em todos os pontos que você já ganhou, e resgatar pontos nunca o reduz.",
+      "columnTier": "Nível",
+      "columnPoints": "Pontos necessários",
+      "columnRate": "Taxa de acúmulo"
+    }
+  },
+  "subscriptions": {
+    "title": "Assinaturas",
+    "updated": "Assinatura atualizada",
+    "updateFailed": "Não foi possível atualizar a assinatura",
+    "cancel": {
+      "title": "Cancelar assinatura?",
+      "messageAccess": "A renovação será interrompida. Você mantém o acesso até {date}.",
+      "messageDeliveries": "A renovação será interrompida. Você continua recebendo as entregas até {date}.",
+      "confirm": "Cancelar assinatura",
+      "a11y": "Cancelar assinatura de {name}"
+    },
+    "pause": {
+      "title": "Pausar assinatura?",
+      "message": "Nenhuma nova cobrança será feita até você retomar.",
+      "action": "Pausar",
+      "a11y": "Pausar assinatura de {name}"
+    },
+    "resume": {
+      "title": "Retomar assinatura?",
+      "message": "As cobranças serão retomadas a partir do próximo ciclo.",
+      "action": "Retomar",
+      "a11y": "Retomar assinatura de {name}"
+    },
+    "address": {
+      "confirmTitle": "Alterar endereço de entrega?",
+      "confirmMessage": "Os próximos ciclos serão enviados para o endereço selecionado.",
+      "change": "Alterar endereço",
+      "a11y": "Alterar endereço de entrega de {name}",
+      "heading": "Entregar os próximos ciclos em",
+      "none": "Nenhum endereço salvo. <link>Adicionar endereço</link>"
+    },
+    "ends": "Termina em {date}",
+    "qty": "Qtd. {quantity}",
+    "cycleOf": "Ciclo {paid} de {total}",
+    "nextCharge": "Próxima cobrança em {date}",
+    "accessUntil": "Acesso até {date}",
+    "locked": "Mínimo de {min} cobranças: você pode cancelar ou pausar após a cobrança {min} ({paid} pagas até agora).",
+    "cycleOrders": "Pedidos do ciclo ({count})",
+    "cycleOrder": "Ciclo {cycle} · {order}",
+    "emptyTitle": "Nenhuma assinatura ainda",
+    "emptyMessage": "Assine os produtos que você compra com frequência e receba-os nas datas programadas.",
+    "browse": "Ver produtos",
+    "status": {
+      "active": "Ativo",
+      "created": "Aguardando pagamento",
+      "authenticated": "Iniciando",
+      "pending": "Tentando o pagamento novamente",
+      "halted": "Falha no pagamento",
+      "paused": "Pausada",
+      "cancelled": "Cancelado",
+      "completed": "Concluída",
+      "expired": "Expirado"
+    },
+    "interval": {
+      "weekly": "Semanal",
+      "monthly": "Mensal",
+      "quarterly": "A cada 3 meses",
+      "yearly": "Anual"
+    }
+  },
+  "transactions": {
+    "title": "Transações",
+    "all": "Todos",
+    "allMethods": "Todos os métodos",
+    "paymentMethod": "Forma de pagamento",
+    "status": {
+      "completed": "Concluída",
+      "pending": "Pendente",
+      "failed": "Falha",
+      "refunded": "Reembolsado"
+    },
+    "method": {
+      "cod": "Pagamento na entrega",
+      "bankTransfer": "Transferência bancária",
+      "na": "N/D",
+      "cash": "Dinheiro",
+      "cheque": "Cheque",
+      "card": "Cartão",
+      "netbanking": "Internet banking",
+      "wallet": "Carteira digital",
+      "manual": "Manual",
+      "other": "Outros",
+      "razorpayDispute": "Contestação Razorpay",
+      "razorpayDashboard": "Painel Razorpay"
+    },
+    "order": "Pedido {number}",
+    "emptyTitle": "Nenhuma transação ainda",
+    "emptyMessage": "Suas transações de pagamento aparecerão aqui assim que você finalizar um pedido.",
+    "browse": "Ver produtos",
+    "noun": "transações"
+  },
+  "rewardsGame": {
+    "eyebrow": "Sua recompensa",
+    "title": "Gire e ganhe",
+    "cta": "Jogar agora",
+    "limit": {
+      "once": "Jogue uma vez",
+      "daily": "Jogue uma vez por dia",
+      "weekly": "Jogue uma vez por semana"
+    },
+    "played": "Você já jogou este",
+    "comeBackAfter": "Volte depois de {date}",
+    "comeBackTomorrow": "Volte amanhã",
+    "comeBackNextWeek": "Volte na próxima semana",
+    "playFailed": "Não foi possível jogar agora",
+    "signIn": "Entre para jogar",
+    "reveal": "Revelar",
+    "scratchHint": "Raspe o cartão de um lado para o outro para revelar seu prêmio",
+    "loadFailed": "Não foi possível carregar sua recompensa",
+    "shareFailed": "Não foi possível compartilhar o código",
+    "won": "Você ganhou",
+    "thisTime": "Desta vez",
+    "shareCode": "Compartilhar código",
+    "used": "Você já usou este cupom.",
+    "expired": "Este cupom expirou.",
+    "saved": "Salvo na sua conta. Adicione algo ao seu carrinho e aplique-o lá.",
+    "applyInCart": "Aplicar no carrinho",
+    "shopNow": "Compre agora",
+    "yourCoupons": "Seus cupons",
+    "wheelA11y": "Roleta de prêmios",
+    "scratchA11y": "Raspadinha",
+    "scratchHere": "Raspe aqui"
+  },
+  "businessHome": {
+    "account": {
+      "eyebrow": "Sua conta",
+      "title": "Visão geral da conta",
+      "paymentsDue": "Pagamentos pendentes",
+      "orders": "{count, plural, one {{count} pedido} many {{count} pedidos} other {{count} pedidos}}",
+      "openQuotes": "Orçamentos em aberto",
+      "recentOrders": "Pedidos recentes",
+      "salesContact": "Seu contato de vendas",
+      "email": "E-mail"
+    },
+    "offers": {
+      "eyebrow": "Preços empresariais",
+      "title": "Suas ofertas empresariais"
+    },
+    "reorder": {
+      "eyebrow": "Comprar novamente",
+      "title": "Compre novamente seus itens habituais"
+    },
+    "quotes": {
+      "eyebrow": "Orçamentos",
+      "title": "Comprando em grande quantidade?",
+      "subtitle": "Envie sua lista e receba um orçamento com condições empresariais.",
+      "cta": "Solicitar orçamento",
+      "open": "Orçamentos em aberto",
+      "openCount": "Orçamentos em aberto · {count}",
+      "itemsDate": "{count, plural, one {{count} item} many {{count} itens} other {{count} itens}} · {date}"
+    }
+  },
+  "bankTransfer": {
+    "title": "Pagar por transferência bancária",
+    "amountLabel": "Valor a transferir",
+    "holder": "Titular da conta",
+    "accountNumber": "Número da conta",
+    "bankName": "Banco",
+    "branch": "Agência",
+    "remarkLabel": "Observação",
+    "remark": "Escreva {number} na observação da transferência.",
+    "copy": "Copiar {label}",
+    "copied": "Copiado",
+    "unavailable": "Nossos dados bancários não estão disponíveis no momento. Entre em contato com a loja.",
+    "proofTitle": "Envie-nos o comprovante",
+    "filesHint": "O recibo do seu banco: JPG, PNG, WEBP ou PDF, até {max} arquivos, {size} MB no total.",
+    "removeFile": "Remover {name}",
+    "utrLabel": "UTR / número de referência",
+    "utrHint": "No aplicativo ou SMS do seu banco, ao lado deste pagamento.",
+    "amountField": "Valor transferido",
+    "dateLabel": "Data da transferência",
+    "submit": "Enviar comprovante",
+    "submitting": "Enviando…",
+    "later": "Você também pode enviar depois na página do seu pedido.",
+    "pendingTitle": "Estamos verificando seu pagamento",
+    "pendingBody": "Recebemos seu comprovante do pedido {number}. Enviaremos um e-mail assim que ele for verificado.",
+    "submitted": "Referência {utr} · {amount} · {date}",
+    "paidTitle": "Pagamento confirmado",
+    "paidBody": "Recebemos seu pagamento do pedido {number}.",
+    "rejectedTitle": "Não foi possível confirmar este pagamento",
+    "rejectedBody": "Motivo: {reason}",
+    "rejectedNext": "Verifique os dados e envie o comprovante novamente.",
+    "closedTitle": "Nenhum pagamento pendente",
+    "closedBody": "Este pedido não está aguardando uma transferência.",
+    "viewOrder": "Ver pedido",
+    "loadFailed": "Não foi possível carregar este pagamento",
+    "razorpayTitle": "Aguardando sua transferência bancária",
+    "razorpayBody": "Envie {amount} para a conta indicada pela Razorpay. O pedido {number} será confirmado automaticamente assim que o valor for recebido.",
+    "card": {
+      "waiting": "Transfira {amount} e envie o comprovante para nós.",
+      "review": "Seu comprovante está sendo verificado.",
+      "rejected": "Seu comprovante não foi aceito. {reason}",
+      "send": "Enviar comprovante de pagamento",
+      "resend": "Enviar comprovante novamente",
+      "details": "Ver dados do pagamento",
+      "razorpay": "Aguardando a chegada da sua transferência."
+    },
+    "errors": {
+      "files": "Adicione de 1 a 5 arquivos.",
+      "fileSize": "Os arquivos podem ter até 9 MB no total.",
+      "utr": "Informe o UTR ou o número de referência do seu banco (de 8 a 35 letras e dígitos).",
+      "amount": "Informe o valor que você transferiu.",
+      "date": "Informe a data da transferência. Ela não pode ser uma data futura."
+    },
+    "gallery": "Fotos",
+    "chooseDate": "Escolha a data"
+  },
+  "manualPay": {
+    "label": "Pagamento manual",
+    "title": "Pagar com {method}",
+    "amountLabel": "Valor a pagar",
+    "currencyLabel": "Moeda",
+    "orderRef": "Se for possível adicionar uma mensagem ao pagamento, escreva {number}.",
+    "qrAlt": "QR code para pagar com {method}",
+    "openLink": "Abrir link de pagamento",
+    "unavailable": "Esta forma de pagamento não está mais disponível. Entre em contato com a loja.",
+    "recordTitle": "Informe os dados do seu pagamento",
+    "referenceLabel": "ID da transação",
+    "referenceOptional": "ID da transação (opcional)",
+    "referenceHint": "O ID ou a referência que o {method} mostra para este pagamento.",
+    "amountField": "Valor pago",
+    "dateLabel": "Data do pagamento",
+    "filesRequired": "Adicione uma captura de tela do pagamento: JPG, PNG, WEBP ou PDF, até {max} arquivos, {size} MB no total.",
+    "filesOptional": "Uma captura de tela nos ajuda a localizar seu pagamento (opcional): JPG, PNG, WEBP ou PDF, até {max} arquivos, {size} MB no total.",
+    "submit": "Enviar dados do pagamento",
+    "pendingBody": "Recebemos seus dados de pagamento do pedido {number}. Enviaremos um e-mail para você assim que forem verificados.",
+    "closedBody": "Este pedido não está aguardando pagamento.",
+    "rejectedNext": "Verifique os dados e envie-os novamente.",
+    "card": {
+      "waiting": "Pague {amount} com {method} e depois envie para nós os dados do pagamento.",
+      "review": "Seus dados de pagamento estão sendo verificados.",
+      "rejected": "Seus dados de pagamento não foram aceitos. {reason}",
+      "send": "Enviar dados do pagamento",
+      "resend": "Enviar dados novamente"
+    },
+    "errors": {
+      "reference": "Informe o ID da transação do seu pagamento.",
+      "referenceOrFile": "Informe o ID da transação ou adicione uma captura de tela do pagamento."
+    },
+    "fields": {
+      "account": {
+        "paypal": "E-mail ou link do PayPal",
+        "wise": "E-mail ou conta Wise",
+        "intl_bank": "IBAN / número da conta",
+        "zelle": "E-mail ou número de celular do Zelle",
+        "venmo": "Nome de usuário do Venmo",
+        "cash_app": "$Cashtag",
+        "interac": "E-mail do Interac e-Transfer",
+        "pix": "Chave PIX",
+        "mpesa": "Número ou till do M-Pesa",
+        "other": "Pagar para"
+      },
+      "holder": "Titular da conta",
+      "bankName": "Banco",
+      "swift": "SWIFT / BIC",
+      "routing": "Número de roteamento / sort code",
+      "bankAddress": "Endereço do banco"
+    }
+  },
+  "server": {
+    "signIn": "Entre para continuar",
+    "unsupportedLanguage": "Esta loja não oferece esse idioma",
+    "notFound": "Endpoint inexistente",
+    "rateLimited": "Muitas solicitações; aguarde um pouco",
+    "badRequest": "A solicitação não é válida",
+    "unreachable": "A loja não está acessível no momento"
+  },
+  "errors": {
+    "server": "Ocorreu um erro do nosso lado. Tente novamente.",
+    "request": "Não funcionou ({status}). Tente novamente.",
+    "network": "Não foi possível acessar a loja. Verifique sua conexão e tente novamente."
+  }
+}

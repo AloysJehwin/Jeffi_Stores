@@ -1,0 +1,51 @@
+{
+  "nav": {
+    "home": "Startseite",
+    "products": "Produkte",
+    "categories": "Kategorien",
+    "about": "Über uns",
+    "support": "Support",
+    "contact": "Kontakt",
+    "policies": "Richtlinien",
+    "privacy": "Datenschutz"
+  },
+  "columns": {
+    "shop": "Shop",
+    "help": "Hilfe",
+    "policies": "Richtlinien"
+  },
+  "header": {
+    "wishlist": "Wunschliste",
+    "wishlistCount": "Wunschliste, {count, plural, one {{count} Artikel} other {{count} Artikel}}",
+    "openMenu": "Menü öffnen",
+    "openMenuInCart": "Menü öffnen, {count, plural, one {{count} Artikel im Warenkorb} other {{count} Artikel im Warenkorb}}",
+    "primaryNav": "Hauptnavigation"
+  },
+  "cart": {
+    "label": "Warenkorb",
+    "labelCount": "Warenkorb, {count, plural, one {{count} Artikel} other {{count} Artikel}}"
+  },
+  "menu": {
+    "title": "Menü",
+    "close": "Menü schließen",
+    "main": "Hauptbereich",
+    "byCategory": "Nach Kategorie einkaufen",
+    "allCategories": "Alle Kategorien"
+  },
+  "account": {
+    "login": "Anmelden",
+    "signUp": "Registrieren",
+    "menu": "Kundenkonto-Menü",
+    "account": "Mein Kundenkonto",
+    "orders": "Meine Bestellungen",
+    "logout": "Abmelden"
+  },
+  "footer": {
+    "links": "Links",
+    "rights": "© {year} {name}. Alle Rechte vorbehalten.",
+    "cookieSettings": "Cookie-Einstellungen",
+    "poweredBy": "Erstellt mit Jeffi Commerce · Erstellen Sie Ihren Shop",
+    "accessibility": "Barrierefreiheit"
+  },
+  "skipToContent": "Zum Inhalt springen"
+}
