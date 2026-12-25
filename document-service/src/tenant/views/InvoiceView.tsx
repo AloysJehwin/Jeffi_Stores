@@ -85,6 +85,7 @@ export default function InvoiceView({ order, items, settings, token, text = ENGL
               <div className="text-gray-300">
                 {text.t('page.dateLabel')} <span className="text-white font-medium">{fmtDate(order.invoice_date || order.created_at)}</span>
               </div>
+              {order.corrected_at && <div className="text-gray-400 text-xs">{text.t('correction.correctedOn', { date: fmtDate(order.corrected_at) })}</div>}
               {isCancelled && (
                 <span className="inline-block mt-1 px-2 py-0.5 bg-red-500/30 text-red-300 text-xs font-semibold rounded uppercase">
                   {order.status === 'returned' ? text.t('page.returned') : text.t('page.cancelled')}

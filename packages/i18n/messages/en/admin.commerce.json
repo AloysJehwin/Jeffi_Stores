@@ -3810,7 +3810,8 @@
       "historyRefund": "refund {amount}",
       "historyExtra": "extra {amount}",
       "removedItem": "Removed {name}",
-      "cancelRequest": "Cancel request"
+      "cancelRequest": "Cancel request",
+      "einvoiceMismatch": "This invoice is registered for e-invoicing, so it stays as it was. The order was changed on {date} and no longer matches it: raise a credit note for the difference."
     },
     "addressChange": {
       "status": {

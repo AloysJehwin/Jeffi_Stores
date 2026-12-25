@@ -89,6 +89,8 @@ export interface InvoiceOrder extends LocaleFields {
   order_number: string
   invoice_number: string
   invoice_date: string
+  /** The order was changed after the invoice was made: the paper shows it as it is now and says when. */
+  corrected_at?: string | null
   customer_name: string
   subtotal: number
   tax_amount: number
@@ -388,7 +390,13 @@ export async function generateInvoicePDF(
     const metaRowH = local ? 21 : 18
     const valueDy = local ? 11 : 9
     const metaRows = [
-      { left: t('tally.invoiceNo'), leftVal: order.invoice_number, right: t('tally.dated'), rightVal: date(order.invoice_date) },
+      {
+        left: t('tally.invoiceNo'),
+        leftVal: order.invoice_number,
+        right: t('tally.dated'),
+        rightVal: date(order.invoice_date),
+        note: order.corrected_at ? t('correction.correctedOn', { date: date(order.corrected_at) }) : '',
+      },
       {
         left: t('tally.deliveryNote'),
         leftVal: order.payment_transaction_id || order.tracking_number || '',
@@ -420,15 +428,19 @@ export async function generateInvoicePDF(
 
     let my = topY
     for (const row of metaRows) {
-      drawRect(doc, metaX, my, metaHalfW, metaRowH)
-      drawRect(doc, metaX + metaHalfW, my, metaHalfW, metaRowH)
+      // A corrected invoice says so under its date, in a taller row.
+      const noteDy = local ? 10 : 8
+      const rowH = row.note ? metaRowH + noteDy : metaRowH
+      drawRect(doc, metaX, my, metaHalfW, rowH)
+      drawRect(doc, metaX + metaHalfW, my, metaHalfW, rowH)
       doc.font(F).fontSize(6)
       doc.text(row.left, metaX + 2, my + 2, { width: metaHalfW - 4 })
       doc.text(row.right, metaX + metaHalfW + 2, my + 2, { width: metaHalfW - 4 })
       doc.font(FB).fontSize(7)
       if (row.leftVal) doc.text(row.leftVal, metaX + 2, my + valueDy, { width: metaHalfW - 4 })
       if (row.rightVal) doc.text(row.rightVal, metaX + metaHalfW + 2, my + valueDy, { width: metaHalfW - 4 })
-      my += metaRowH
+      if (row.note) doc.font(F).fontSize(6).text(row.note, metaX + metaHalfW + 2, my + valueDy + noteDy, { width: metaHalfW - 4 })
+      my += rowH
     }
 
     drawRect(doc, metaX, my, metaW, metaRowH)

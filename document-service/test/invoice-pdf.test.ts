@@ -677,4 +677,18 @@ describe('invoice-pdf', () => {
       expect(india).toContain('Raipur Main & HDFC0001234')
     })
   })
+
+  describe('an order changed after its invoice was made', () => {
+    const printed = () =>
+      vi.mocked(PDFDocument).mock.results.flatMap(r => ((r.value as any)?.text?.mock.calls ?? []).map((c: any[]) => String(c[0])))
+
+    it('says when it was corrected beside the invoice date, in the store zone; an unchanged invoice says nothing new', async () => {
+      await generateInvoicePDF(mockOrder, mockItems, mockBusiness, mockBuyer)
+      expect(printed().some(l => l.startsWith('Corrected on'))).toBe(false)
+      vi.clearAllMocks()
+      // 20:00 UTC on 31 Dec is already 1 Jan in India.
+      await generateInvoicePDF({ ...mockOrder, corrected_at: '2025-12-31T20:00:00.000Z' }, mockItems, mockBusiness, mockBuyer)
+      expect(printed()).toContain('Corrected on 1-Jan-26')
+    })
+  })
 })

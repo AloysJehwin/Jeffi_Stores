@@ -365,5 +365,8 @@
     "net": "Net amount",
     "amount": "Tax amount",
     "including": "Including {tax}"
+  },
+  "correction": {
+    "correctedOn": "Corrected on {date}"
   }
 }

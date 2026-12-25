@@ -11,6 +11,7 @@ import { isRazorpayCurrency } from '@/lib/payments/razorpay-currency'
 import { taxOrder, taxPreview } from '@/lib/tax/order-tax'
 import { recalcOrderTotals } from './order-totals'
 import { lineDiscounts } from './discount-share'
+import { ORDER_CHANNELS } from '@/lib/marketplace/types'
 
 // ── Product adjustments ─────────────────────────────────────────────────────
 // On a CONFIRMED, not-yet-shipped order the admin changes several lines at once: switch a line to another
@@ -381,6 +382,13 @@ export async function applyAdjustment(adjId: string, actorAdminId?: string | nul
     })
     const total = (await taxOrder(client, adj.order_id, true))?.total_amount ?? resummed
     await client.query(`UPDATE order_adjustments SET status = 'applied', applied_at = NOW(), updated_at = NOW() WHERE id = $1`, [adjId])
+    // Our invoice is drawn again from the changed order under its number. One registered for e-invoicing (IRN) stays as it
+    // is (the order page asks for a credit note), and a marketplace's own invoice is never ours to redraw.
+    await client.query(
+      `UPDATE invoices i SET pdf_url = NULL, updated_at = NOW() FROM orders o
+        WHERE i.order_id = $1 AND o.id = i.order_id AND o.irn IS NULL AND NOT (COALESCE(o.source, '') = ANY($2::text[]))`,
+      [adj.order_id, ORDER_CHANNELS]
+    )
     if (order.user_id) {
       const diff = Math.abs(Number(adj.net_diff))
       logActivity({
