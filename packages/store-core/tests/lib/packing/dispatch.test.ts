@@ -40,6 +40,13 @@ describe('dispatchBoard', () => {
     ])
   })
 
+  it("marks a parcel sent with the store's own carrier", async () => {
+    vi.mocked(queryMany)
+      .mockResolvedValueOnce([{ id: 's1', status: 'packed', awbs: [], order_awb: 'DHL1', order_provider: 'manual' }, { id: 's2', status: 'packed', awbs: ['222'], order_provider: 'delhivery' }])
+      .mockResolvedValueOnce([])
+    expect((await dispatchBoard('w')).map(x => x.ownCarrier)).toEqual([true, false])
+  })
+
   it('skips the pickup lookup when nothing has an AWB', async () => {
     vi.mocked(queryMany).mockResolvedValueOnce([])
     expect(await dispatchBoard()).toEqual([])

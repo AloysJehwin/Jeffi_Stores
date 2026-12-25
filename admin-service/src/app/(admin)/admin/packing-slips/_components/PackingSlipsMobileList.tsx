@@ -66,7 +66,7 @@ export default function PackingSlipsMobileList({
         // i18n-keys: admin.commerce.packingSlips.download.*
         label: docAvailable(order, doc)
           ? t(`packingSlips.download.${doc}`)
-          : doc === 'invoice' && order.ajio_invoice
+          : (doc === 'invoice' && order.ajio_invoice) || (doc === 'label' && order.awb_number)
             ? docMissing(order, doc, t)
             : // i18n-keys: admin.commerce.packingSlips.mobile.missing.*
               t(`packingSlips.mobile.missing.${doc}`),

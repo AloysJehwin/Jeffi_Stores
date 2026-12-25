@@ -5,6 +5,7 @@ import { FileText, Receipt, Tag } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { expectedWeightGrams, recommendBox } from '@/lib/packing/logic'
 import type { PackBox } from '@/lib/packing/types'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import BoxPicker from './BoxPicker'
 import PackagesList from './PackagesList'
 import PhotoCapture from './PhotoCapture'
@@ -21,6 +22,7 @@ const linkCls = 'inline-flex h-control items-center gap-1.5 rounded-lg border bo
 
 export default function BoxPanel({ bench, locked, onSave, onPhoto }: Props) {
   const t = useTranslations('admin.packing')
+  const india = useStoreIsIndia()
   const [cur, setCur] = useState(0)
   const pkgs: PackageInput[] = useMemo(() => bench.packages.map(p => ({ id: p.id, boxId: p.boxId, lengthCm: p.lengthCm, breadthCm: p.breadthCm, heightCm: p.heightCm, weightGrams: p.weightGrams, awbNumber: p.awbNumber, items: p.items })), [bench.packages])
   useEffect(() => setCur(c => Math.min(c, Math.max(0, bench.packages.length - 1))), [bench.packages.length])
@@ -77,7 +79,7 @@ export default function BoxPanel({ bench, locked, onSave, onPhoto }: Props) {
           <Receipt className="h-4 w-4" />
           {t('print.invoice')}
         </a>
-        {awb && (
+        {awb && india && !bench.order.ownCarrier && (
           <a href={printUrl.label(bench.order.id)} target="_blank" rel="noopener noreferrer" className={linkCls}>
             <Tag className="h-4 w-4" />
             {t('print.label')}

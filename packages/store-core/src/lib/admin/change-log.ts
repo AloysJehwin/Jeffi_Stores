@@ -1,4 +1,5 @@
 import { queryMany } from '@/lib/shared/db'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 import type { AuditI18n } from '@/lib/admin/audit-summary'
 
 // A record's change log, read from admin_audit_log: rows the audit trigger writes (table names, with
@@ -61,6 +62,8 @@ export const CHANGE_LOG_KINDS: Record<string, ChangeKind> = {
 const NOT_CHANGES = ['lock', 'unlock', 'handover', 'takeover', 'request_access', 'request_approve', 'request_decline', 'request_cancel', 'request_expire', 'export', 'login', 'logout']
 // Columns that change as a side effect (image placeholders, search indexes), not edits worth reading.
 const NOISE = /^(blurhash.*|.*_hash|search_vector|embedding.*|.*_tsv)$/
+// Outside India the database keeps these equal to the price beside them (price_as_entered), so they say nothing new.
+const PRICE_COPY = /^(price|mrp|subscription_price)_ex_gst$/
 const GROUP_GAP_MS = 5_000
 const MAX_ROWS = 100
 
@@ -167,7 +170,7 @@ function cancelReinserts(parts: ChangePart[], keys: Map<ChangePart, string>): Ch
 }
 
 /** One save is several rows (the order + its items, the trigger row + the route's own row): one item. */
-function group(rows: Row[], kind: ChangeKind, parentTypes: Set<string>, withIp: boolean): ChangeItem[] {
+function group(rows: Row[], kind: ChangeKind, parentTypes: Set<string>, withIp: boolean, isIndia: boolean): ChangeItem[] {
   const items: ChangeItem[] = []
   const reinsertKey = new Map<ChangePart, string>()
   let last: { item: ChangeItem; key: string; at: number } | null = null
@@ -177,7 +180,7 @@ function group(rows: Row[], kind: ChangeKind, parentTypes: Set<string>, withIp: 
     const isChild = !parentTypes.has(r.entity_type)
     const childLabel = isChild ? (kind.children?.[r.entity_type] ?? r.entity_type) : null
     const auto = !!r.metadata?.auto
-    const diff = Object.entries(r.diff ?? {}).filter(([field, v]) => !NOISE.test(field) && isRealChange(v?.from, v?.to))
+    const diff = Object.entries(r.diff ?? {}).filter(([field, v]) => !NOISE.test(field) && (isIndia || !PRICE_COPY.test(field)) && isRealChange(v?.from, v?.to))
     // An update whose only changes were noise says nothing.
     if (r.action === 'update' && r.diff && !diff.length && (r.metadata?.auto || !r.summary)) continue
     const changes: FieldChange[] = diff.map(([field, v]) => ({
@@ -275,7 +278,7 @@ export async function getChangeLog(
   const more = rows.length > limit
   const shown = more ? rows.slice(0, limit) : rows
   return {
-    items: group(shown, kind, new Set(kind.types), !!opts.withIp),
+    items: group(shown, kind, new Set(kind.types), !!opts.withIp, (await getStoreRegion()).isIndia),
     next: more ? encodeCursor(shown[shown.length - 1]) : null,
   }
 }

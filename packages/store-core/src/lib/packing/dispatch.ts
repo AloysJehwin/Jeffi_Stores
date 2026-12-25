@@ -1,4 +1,5 @@
 import { queryMany } from '@/lib/shared/db'
+import { MANUAL_PROVIDER_ID } from '@/lib/shipping/providers/manual'
 import type { DispatchStage } from './types'
 
 export interface DispatchRow {
@@ -12,6 +13,8 @@ export interface DispatchRow {
   warehouseName: string | null
   provider: string | null
   awbs: string[]
+  /** Sent with the store's own carrier: no label of ours to print. */
+  ownCarrier: boolean
   packageCount: number
   weightGrams: number
   packedAt: string | null
@@ -32,7 +35,7 @@ export function stageOf(r: { status: string; handedOverAt: string | null; shipme
 export async function dispatchBoard(warehouseId?: string | null): Promise<DispatchRow[]> {
   const rows = await queryMany(
     `SELECT ps.id, ps.order_id, ps.warehouse_id, ps.status, ps.packed_at, ps.handed_over_at,
-            o.order_number, o.status AS order_status, o.awb_number AS order_awb, o.shipment_status,
+            o.order_number, o.status AS order_status, o.awb_number AS order_awb, o.shipping_provider AS order_provider, o.shipment_status,
             COALESCE(NULLIF(o.customer_name, ''), sa.full_name, '') AS customer_name,
             COALESCE(sa.city, o.shipping_address_snapshot->>'city') AS city,
             w.name AS warehouse_name,
@@ -71,6 +74,7 @@ export async function dispatchBoard(warehouseId?: string | null): Promise<Dispat
       warehouseName: r.warehouse_name ?? null,
       provider: r.provider ?? (awbs.length ? 'delhivery' : null),
       awbs,
+      ownCarrier: r.order_provider === MANUAL_PROVIDER_ID,
       packageCount: r.package_count,
       weightGrams: r.weight_grams,
       packedAt: r.packed_at ?? null,

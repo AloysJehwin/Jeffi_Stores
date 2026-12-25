@@ -102,19 +102,26 @@ export default function DispatchView({ warehouseId, registerScan }: { warehouseI
   }, [registerScan, handleScan])
 
   const by = useMemo(() => Object.fromEntries(STAGES.map(s => [s, rows.filter(r => r.stage === s)])) as Record<DispatchStage, DispatchRow[]>, [rows])
+  // Abroad no label is printed here, so that lane shows only for a parcel already in it.
+  const stages = india || by.labelled.length ? STAGES : STAGES.filter(s => s !== 'labelled')
+  const shown = stages.includes(lane) ? lane : 'packed'
   const waiting = by.packed.length + by.labelled.length + by.awaiting_pickup.length
   const oldest = rows.filter(r => r.stage !== 'handed_over' && r.packedAt).sort((a, b) => +new Date(a.packedAt!) - +new Date(b.packedAt!))[0]
 
   const actions = (r: DispatchRow, s: DispatchStage) => {
     if (!canWrite || s === 'handed_over') return null
     const off = busy === r.sessionId
+    const numbered = s === 'packed' && r.awbs.length > 0
+    // The label is the booked courier's: a parcel of the store's own carrier goes straight on.
+    const label = numbered && india && !r.ownCarrier
+    const ready = s === 'labelled' || (numbered && !label)
     return (
       <div className="mt-2.5 flex flex-wrap justify-end gap-1.5">
         {s === 'packed' && r.awbs.length === 0 && india && <button type="button" disabled={off} onClick={() => act(r, 'book')} className={btnMain}>{t('dispatch.book')}</button>}
         {s === 'packed' && r.awbs.length === 0 && !india && canTrack && <button type="button" disabled={off} onClick={() => setTracking(r.orderId)} className={btnMain}>{t('dispatch.abroad.addTracking')}</button>}
-        {s === 'packed' && r.awbs.length > 0 && <button type="button" disabled={off} onClick={() => act(r, 'label')} className={btnMain}>{t('dispatch.printLabel')}</button>}
-        {s === 'labelled' && <button type="button" disabled={off} onClick={() => act(r, 'awaiting')} className={btn}>{t('dispatch.markAwaiting')}</button>}
-        {(s === 'labelled' || s === 'awaiting_pickup') && <button type="button" disabled={off} onClick={() => act(r, 'handover')} className={btnMain}>{t('dispatch.handOver')}</button>}
+        {label && <button type="button" disabled={off} onClick={() => act(r, 'label')} className={btnMain}>{t('dispatch.printLabel')}</button>}
+        {ready && <button type="button" disabled={off} onClick={() => act(r, 'awaiting')} className={btn}>{t('dispatch.markAwaiting')}</button>}
+        {(ready || s === 'awaiting_pickup') && <button type="button" disabled={off} onClick={() => act(r, 'handover')} className={btnMain}>{t('dispatch.handOver')}</button>}
       </div>
     )
   }
@@ -141,10 +148,10 @@ export default function DispatchView({ warehouseId, registerScan }: { warehouseI
             )}
           </div>
           <ol aria-label={t('dispatch.stages')} className="-mx-1 flex min-w-0 flex-1 basis-full items-center gap-1 overflow-x-auto px-1 lg:basis-auto">
-            {STAGES.map((s, i) => (
+            {stages.map((s, i) => (
               <li key={s} className="flex shrink-0 items-center gap-1">
                 {i > 0 && <ChevronRight aria-hidden className="h-3.5 w-3.5 shrink-0 text-foreground-muted/60" />}
-                <button type="button" onClick={() => setLane(s)} aria-pressed={lane === s} className={`inline-flex h-8 items-center gap-2 whitespace-nowrap rounded-full px-3 text-xs font-medium transition-colors ${lane === s ? 'bg-surface-secondary text-foreground' : 'text-foreground-secondary hover:bg-surface-secondary/70'}`}>
+                <button type="button" onClick={() => setLane(s)} aria-pressed={shown === s} className={`inline-flex h-8 items-center gap-2 whitespace-nowrap rounded-full px-3 text-xs font-medium transition-colors ${shown === s ? 'bg-surface-secondary text-foreground' : 'text-foreground-secondary hover:bg-surface-secondary/70'}`}>
                   <span aria-hidden className={`h-2 w-2 rounded-full ${DOT[s]}`} />
                   {t(`dispatch.columns.${s}`)}
                   <span className="tabular-nums text-foreground-muted">{loaded ? by[s].length : '-'}</span>
@@ -173,9 +180,9 @@ export default function DispatchView({ warehouseId, registerScan }: { warehouseI
         </div>
       </section>
 
-      <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
-        {STAGES.map(s => (
-          <section key={s} aria-labelledby={`lane-${s}`} className={`${lane === s ? 'flex' : 'hidden'} min-w-0 flex-col overflow-hidden rounded-xl border border-border-default bg-surface-elevated md:flex`}>
+      <div className={`grid gap-3 md:grid-cols-2 ${stages.length === STAGES.length ? 'xl:grid-cols-4' : 'xl:grid-cols-3'}`}>
+        {stages.map(s => (
+          <section key={s} aria-labelledby={`lane-${s}`} className={`${shown === s ? 'flex' : 'hidden'} min-w-0 flex-col overflow-hidden rounded-xl border border-border-default bg-surface-elevated md:flex`}>
             <header className="flex items-center gap-2 border-b border-border-default px-3.5 py-2.5">
               <span aria-hidden className={`h-2 w-2 rounded-full ${DOT[s]}`} />
               <h3 id={`lane-${s}`} className="text-sm font-semibold text-foreground">

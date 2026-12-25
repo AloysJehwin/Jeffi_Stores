@@ -1,6 +1,7 @@
 import { queryMany, queryOne } from '@/lib/shared/db'
 import { presignObjectGet } from '@/lib/shared/s3'
 import { orderItemFactorSql, orderItemUnitSql } from '@/lib/orders/unit-conversion'
+import { MANUAL_PROVIDER_ID } from '@/lib/shipping/providers/manual'
 import { listBoxes } from './boxes'
 import { LINE_WH, WAITING_STATUSES, defaultWarehouseId } from './queue'
 import { SESSION_COLS, sessionFromRow } from './session-core'
@@ -45,6 +46,8 @@ export interface BenchOrder {
   hasGift: boolean
   invoiceNumber: string | null
   awbNumber: string | null
+  /** Sent with the store's own carrier: no label of ours to print. */
+  ownCarrier: boolean
   userId: string | null
 }
 
@@ -199,7 +202,7 @@ export async function loadBench(sessionId: string): Promise<BenchPayload> {
   if (!sr) throw new PackingError('Packing session not found', 404)
   const session = sessionFromRow(sr)
   const o = await queryOne(
-    `SELECT o.id, o.order_number, o.status, o.payment_mode, o.payment_status, o.total_amount, o.notes, o.invoice_number, o.awb_number, o.user_id,
+    `SELECT o.id, o.order_number, o.status, o.payment_mode, o.payment_status, o.total_amount, o.notes, o.invoice_number, o.awb_number, o.shipping_provider, o.user_id,
             COALESCE(NULLIF(o.customer_name, ''), sa.full_name, '') AS customer_name,
             COALESCE(sa.city, o.shipping_address_snapshot->>'city') AS city
        FROM orders o LEFT JOIN addresses sa ON sa.id = o.shipping_address_id WHERE o.id = $1`,
@@ -234,6 +237,7 @@ export async function loadBench(sessionId: string): Promise<BenchPayload> {
       hasGift: /gift/i.test(o.notes ?? ''),
       invoiceNumber: o.invoice_number ?? null,
       awbNumber: o.awb_number ?? null,
+      ownCarrier: o.shipping_provider === MANUAL_PROVIDER_ID,
       userId: o.user_id ?? null,
     },
     items,

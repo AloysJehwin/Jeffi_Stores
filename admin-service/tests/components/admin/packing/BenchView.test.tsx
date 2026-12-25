@@ -164,6 +164,24 @@ describe('BenchView', () => {
     expect(sent(/\/book$/)).toBeUndefined()
   })
 
+  it("links the courier's label in India only", async () => {
+    extra = (url, init) =>
+      url.includes('/packing/sessions/s1') && (init?.method ?? 'GET') === 'GET'
+        ? { body: { ...benchPayload(), order: { ...benchPayload().order, awbNumber: '111' } } }
+        : undefined
+    const openBench = async () => {
+      mount()
+      fireEvent.click(await screen.findByRole('button', { name: /ORD-1/ }))
+      expect(await screen.findByRole('link', { name: 'Invoice' })).toBeTruthy()
+    }
+    await openBench()
+    expect(screen.getByRole('link', { name: 'Label' })).toBeTruthy()
+    cleanup()
+    region = GERMANY
+    await openBench()
+    expect(screen.queryByRole('link', { name: 'Label' })).toBeNull()
+  })
+
   it('skips the status PATCH for an order already processing', async () => {
     benchOver = { packed: 2, orderStatus: 'processing' }
     mount()

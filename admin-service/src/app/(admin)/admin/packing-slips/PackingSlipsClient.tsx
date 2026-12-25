@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { moneyText } from '@/lib/orders/store-money'
 import {
@@ -74,6 +75,7 @@ export default function PackingSlipsClient({ header }: { header?: React.ReactNod
   const t = useTranslations('admin.commerce')
   const f = useStoreFormatters()
   const storeCurrency = useStoreConfig().region?.currency
+  const india = useStoreIsIndia()
   const sortCols: SortCol[] = [
     { key: 'order', label: t('packingSlips.cols.order') },
     { key: 'customer', label: t('packingSlips.cols.customer') },
@@ -181,7 +183,7 @@ export default function PackingSlipsClient({ header }: { header?: React.ReactNod
     }
   }
 
-  const rowDocs = DOC_ORDER.filter(d => canOrders || d === 'packing_slip')
+  const rowDocs = DOC_ORDER.filter(d => d === 'packing_slip' || (canOrders && (india || d !== 'label')))
   // i18n-keys: admin.commerce.packingSlips.docNames.*
   const setLabel = docSet.docs.map(d => t(`packingSlips.docNames.${d}`)).join(' + ')
 

@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { Calendar, FileText, Printer, Truck } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import type { Formatters } from '@jeffi/i18n'
+import Ltr from '@/components/ui/Ltr'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
@@ -80,7 +81,7 @@ export default function OrderDetailModal({ order, onClose }: Props) {
       onClose={onClose}
       size="xl"
       zIndex="z-[300]"
-      title={<span className="font-mono">#{orderNum}</span>}
+      title={<Ltr className="font-mono">#{orderNum}</Ltr>}
       description={
         o &&
         `${f.date(o.created_at, { day: 'numeric', month: 'short', year: 'numeric' })} · ${f.date(o.created_at, { hour: '2-digit', minute: '2-digit' })}`
@@ -93,7 +94,7 @@ export default function OrderDetailModal({ order, onClose }: Props) {
                 <Printer className="h-3.5 w-3.5" /> {t('orders.actions.packingSlip')}
               </a>
             )}
-            {o?.awb_number && (
+            {india && o?.awb_number && o.shipping_provider !== 'manual' && (
               <a href={`/api/admin/orders/${order.id}/shipping-label?size=4R&print=1`} target="_blank" rel="noopener noreferrer" className={linkBtn}>
                 <Truck className="h-3.5 w-3.5" /> {t('orders.actions.shippingLabel')}
               </a>

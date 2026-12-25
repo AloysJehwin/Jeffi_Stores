@@ -70,8 +70,31 @@ const LABELS: Record<string, string> = {
   reviewed_by: 'Reviewed by',
 }
 
-export function fieldLabel(field: string): string {
-  return LABELS[field] ?? humanize(field.replace(/_id$/, ''))
+// The same columns in a store abroad. It sells at the price as entered, so an ex-GST copy is that price.
+const LABELS_ABROAD: Record<string, string> = {
+  awb_number: 'Tracking number',
+  mrp: 'List price',
+  mrp_ex_gst: 'List price',
+  price_ex_gst: 'Price',
+  subscription_price_ex_gst: 'Subscription price',
+  unit_price_ex_gst: 'Unit price',
+  gstin: 'Tax ID',
+  gst_number: 'Tax ID',
+  buyer_gstin: 'Buyer tax ID',
+  consignee_gstin: 'Consignee tax ID',
+  supplier_gstin: 'Supplier tax ID',
+  gst_rate: 'Tax rate',
+  gst_percentage: 'Tax rate',
+  cod_fee_amount: 'Cash on delivery fee',
+  hsn_code: 'Customs code',
+  ifsc: 'BIC / SWIFT',
+  pincode: 'Postcode',
+  buyer_pincode: 'Buyer postcode',
+  consignee_pincode: 'Consignee postcode',
+}
+
+export function fieldLabel(field: string, isIndia = true): string {
+  return (isIndia ? undefined : LABELS_ABROAD[field]) ?? LABELS[field] ?? humanize(field.replace(/_id$/, ''))
 }
 
 function statusDomain(entityType: string, field: string): StatusDomain | undefined {
@@ -91,8 +114,8 @@ export type ShownValue =
   | { kind: 'link'; url: string; text: string }
   | { kind: 'text'; text: string; full?: string }
 
-/** The store's currency and clock for shown values; India's when not given. */
-export type ShowFormat = { currency?: string; timeZone?: string }
+/** The store's currency, clock and column names for shown values; India's when not given. */
+export type ShowFormat = { currency?: string; timeZone?: string; isIndia?: boolean }
 
 /** The sign, then the amount with up to the currency's decimals; a sign that ends in a letter gets a space. */
 function money(n: number, currency: string = DEFAULT_CURRENCY): string {
@@ -156,9 +179,9 @@ export function showValue(entityType: string, field: string, value: unknown, lab
 }
 
 /** "Status and Payment status", "Price, Stock and 3 more". */
-export function fieldList(fields: string[]): string {
+export function fieldList(fields: string[], isIndia = true): string {
   // Lower-case the first letter, but not an acronym's ("AWB number").
-  const labels = fields.map(f => fieldLabel(f)).map(l => (/^[A-Z]{2}/.test(l) ? l : l.charAt(0).toLowerCase() + l.slice(1)))
+  const labels = fields.map(f => fieldLabel(f, isIndia)).map(l => (/^[A-Z]{2}/.test(l) ? l : l.charAt(0).toLowerCase() + l.slice(1)))
   if (labels.length <= 1) return labels[0] ?? ''
   if (labels.length <= 3) return `${labels.slice(0, -1).join(', ')} and ${labels[labels.length - 1]}`
   return `${labels.slice(0, 2).join(', ')} and ${labels.length - 2} more`
@@ -193,7 +216,7 @@ function childPhrase(parts: ChangePart[]): string[] {
 }
 
 /** "changed status and payment status", "created this order, added 3 items". */
-export function headline(item: ChangeItem, noun: string): string {
+export function headline(item: ChangeItem, noun: string, isIndia = true): string {
   if (item.summary) return item.summary
   const parent = item.parts.find(p => !p.child)
   const bits: string[] = []
@@ -202,7 +225,7 @@ export function headline(item: ChangeItem, noun: string): string {
     else if (parent.action === 'delete') bits.push(`deleted this ${noun}`)
     else if (parent.changes.length === 1 && parent.changes[0].field === 'is_active')
       bits.push(`${parent.changes[0].to ? 'activated' : 'deactivated'} this ${noun}`)
-    else if (parent.changes.length) bits.push(`changed ${fieldList(parent.changes.map(c => c.field))}`)
+    else if (parent.changes.length) bits.push(`changed ${fieldList(parent.changes.map(c => c.field), isIndia)}`)
     else bits.push(`updated this ${noun}`)
   }
   bits.push(...childPhrase(item.parts.filter(p => p.child)))

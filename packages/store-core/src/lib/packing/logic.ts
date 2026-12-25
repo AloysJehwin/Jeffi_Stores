@@ -166,12 +166,12 @@ export function istStamp(d: Date, timeZone: string = TIME_ZONE): string {
   return `${f.format(d)} ${timeZone === TIME_ZONE ? 'IST' : zoneWords(timeZone)}`
 }
 
-/** The two lines burned into the bottom of a proof photo. */
-export function photoStampLines(p: { at: Date; packer: string | null; orderNumber: string; awb?: string | null; weightGrams?: number | null; timeZone?: string }): string[] {
+/** The two lines burned into the bottom of a proof photo. India calls the parcel number AWB, a store abroad Tracking. */
+export function photoStampLines(p: { at: Date; packer: string | null; orderNumber: string; awb?: string | null; weightGrams?: number | null; timeZone?: string; isIndia?: boolean }): string[] {
   const kg = p.weightGrams ? `${(p.weightGrams / 1000).toFixed(p.weightGrams % 1000 === 0 ? 0 : 2)} kg` : null
   return [
     `${istStamp(p.at, p.timeZone)}${p.packer ? `  |  ${p.packer}` : ''}`,
-    [`Order ${p.orderNumber}`, p.awb ? `AWB ${p.awb}` : null, kg].filter(Boolean).join('  |  '),
+    [`Order ${p.orderNumber}`, p.awb ? `${p.isIndia === false ? 'Tracking' : 'AWB'} ${p.awb}` : null, kg].filter(Boolean).join('  |  '),
   ]
 }
 

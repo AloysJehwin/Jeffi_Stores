@@ -14,7 +14,13 @@ vi.mock('@/contexts/StoreConfigContext', async importOriginal => {
   const actual = await importOriginal<typeof import('@/contexts/StoreConfigContext')>()
   return { ...actual, useStoreConfig: () => ({ ...actual.useStoreConfig(), region: cfg.region }) }
 })
-vi.mock('@admin/app/(admin)/admin/products/_components/ProductsAdvancedFilters', () => ({ default: () => <div>advanced-filters</div> }))
+const panel = vi.hoisted(() => ({ fields: [] as any[] }))
+vi.mock('@admin/app/(admin)/admin/products/_components/ProductsAdvancedFilters', () => ({
+  default: ({ fields }: any) => {
+    panel.fields = fields
+    return <div>advanced-filters</div>
+  },
+}))
 vi.mock('@admin/app/(admin)/admin/controls/_components/ControlsLoadingParts', () => ({
   HistoryRowsSkeleton: () => <div>history-skeleton</div>,
   ProductRowsSkeleton: () => <div>products-skeleton</div>,
@@ -36,6 +42,7 @@ vi.mock('@/components/admin/AdminSelect', () => ({
 
 import ControlsClient from '@admin/app/(admin)/admin/controls/ControlsClient'
 import { defaultsForCountry } from '@/lib/region/store-region'
+import { regionFields } from '@/lib/filters/region'
 
 const product = (over: Record<string, unknown> = {}) => ({
   id: 'p1', name: 'Hammer Drill', sku: 'HD-1', has_variants: false, mrp_ex_gst: '1000', mrp: '1180', price_ex_gst: '900', base_price: '1062',
@@ -101,6 +108,14 @@ describe('ControlsClient', () => {
     expect(ops).toContain('inflate_price')
     for (const key of ['set_gst_percentage', 'set_hsn_code', 'set_mrp_ex_gst', 'set_cod_allowed']) expect(ops).not.toContain(key)
     expect(screen.queryByText(/₹/)).toBeNull()
+  })
+
+  it("hands the filter panel prices in the store's own money", async () => {
+    draw()
+    await screen.findByText('Hammer Drill')
+    const units = (region?: any) => regionFields(panel.fields, region).filter(f => /(price|MRP) range/i.test(f.label)).map(f => f.unit)
+    expect(units()).toEqual(['₹', '₹'])
+    expect(units({ country: 'DE', isIndia: false, ...defaultsForCountry('DE') })).toEqual(['€', '€'])
   })
 
   it('shows the load error and the no-match empty state', async () => {

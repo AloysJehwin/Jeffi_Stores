@@ -15,10 +15,10 @@ import { auditSummaryText } from '@/lib/admin/audit-summary'
 
 type Translator = ReturnType<typeof useTranslations>
 
-/** Amounts and times in the store's currency and clock. */
+/** Amounts, times and column names the store's way. */
 function useShowFormat(): ShowFormat {
   const region = useStoreConfig().region
-  return { currency: region?.currency, timeZone: region?.timeZone }
+  return { currency: region?.currency, timeZone: region?.timeZone, isIndia: region?.isIndia }
 }
 
 // A record's change log: who changed what, and when. One component in four shapes, so each view page
@@ -97,7 +97,7 @@ function FieldRow({ entityType, c }: { entityType: string; c: FieldChange }) {
   const fmt = useShowFormat()
   return (
     <span className="inline-flex flex-wrap items-center gap-x-1 gap-y-0.5 text-xs leading-relaxed">
-      <span className="text-foreground-muted">{fieldLabel(c.field)}:</span>
+      <span className="text-foreground-muted">{fieldLabel(c.field, fmt.isIndia)}:</span>
       <Value v={showValue(entityType, c.field, c.from, c.fromLabel, fmt)} strike />
       <span className="text-foreground-muted">→</span>
       <Value v={showValue(entityType, c.field, c.to, c.toLabel, fmt)} />
@@ -106,8 +106,8 @@ function FieldRow({ entityType, c }: { entityType: string; c: FieldChange }) {
 }
 
 /** One line for the compact card: "Status → Shipped", else the headline. */
-function lineOf(t: Translator, item: ChangeItem, noun: string): string {
-  if (!item.summary) return headline(item, noun)
+function lineOf(t: Translator, item: ChangeItem, noun: string, fmt: ShowFormat): string {
+  if (!item.summary) return headline(item, noun, fmt.isIndia)
   const parent = item.parts.find(p => !p.child)
   return auditSummaryText(t, { action: parent?.action ?? 'update', entity_type: parent?.entityType ?? '', summary: item.summary, metadata: item.i18n ? { i18n: item.i18n } : null })
 }
@@ -119,9 +119,9 @@ function oneLine(t: Translator, item: ChangeItem, noun: string, fmt: ShowFormat)
     const more = parent.changes.length - 1 + item.parts.length - 1
     const to = showValue(parent.entityType, c.field, c.to, c.toLabel, fmt)
     const text = to.kind === 'status' ? (statusMap(to.domain)?.[to.status]?.label ?? textOf(to)) : textOf(to)
-    return `${fieldLabel(c.field)} → ${text}${more > 0 ? ` +${more}` : ''}`
+    return `${fieldLabel(c.field, fmt.isIndia)} → ${text}${more > 0 ? ` +${more}` : ''}`
   }
-  const h = lineOf(t, item, noun)
+  const h = lineOf(t, item, noun, fmt)
   return h.charAt(0).toUpperCase() + h.slice(1)
 }
 
@@ -163,7 +163,7 @@ export function ChangeEntry({ item, noun }: { item: ChangeItem; noun: string; la
       </span>
       <div className="basis-full sm:basis-auto min-w-0 flex flex-wrap items-center gap-x-3 gap-y-1">
         {rows.length === 0 || !parent || parent.action !== 'update' ? (
-          <span className="text-xs text-foreground-secondary break-words">{lineOf(t, item, noun)}</span>
+          <span className="text-xs text-foreground-secondary break-words">{lineOf(t, item, noun, fmt)}</span>
         ) : null}
         {shown}
         {rows.length > SHOW_FIELDS && (

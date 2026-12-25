@@ -36,10 +36,10 @@ export async function storePhoto(sessionId: string, admin: { adminId: string; na
   const pkg = opts.packageId ? await queryOne<{ id: string; awb_number: string | null; weight_grams: number | null }>(`SELECT id, awb_number, weight_grams FROM order_packages WHERE id = $1 AND pack_session_id = $2`, [opts.packageId, sessionId]) : null
   const awb = pkg?.awb_number ?? order?.awb_number ?? null
   const weight = pkg?.weight_grams ?? null
-  const { timeZone } = await getStoreRegion()
+  const { timeZone, isIndia } = await getStoreRegion()
   let stamped: Buffer
   try {
-    stamped = await stampPhoto(file.buffer, photoStampLines({ at: new Date(), packer: admin.name, orderNumber: order?.order_number ?? '', awb, weightGrams: weight, timeZone }))
+    stamped = await stampPhoto(file.buffer, photoStampLines({ at: new Date(), packer: admin.name, orderNumber: order?.order_number ?? '', awb, weightGrams: weight, timeZone, isIndia }))
   } catch {
     throw new PackingError('That file could not be read as a photo', 400)
   }

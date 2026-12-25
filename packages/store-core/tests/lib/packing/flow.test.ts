@@ -5,12 +5,15 @@ vi.mock('@/lib/shared/auto-tasks', () => ({ createAutoTask: vi.fn(), completeAut
 vi.mock('@/lib/packing/events', () => ({ logMilestone: vi.fn() }))
 vi.mock('@/lib/packing/session-core', async importOriginal => ({ ...(await importOriginal<object>()), getSession: vi.fn(), orderRef: vi.fn() }))
 vi.mock('@/lib/packing/queue', () => ({ defaultWarehouseId: vi.fn().mockResolvedValue('w1') }))
+vi.mock('@/lib/region/store-region-server', () => ({ getStoreRegion: vi.fn() }))
 
 import { query, queryOne, withTransaction } from '@/lib/shared/db'
 import { completeAutoTask, createAutoTask } from '@/lib/shared/auto-tasks'
 import { logMilestone } from '@/lib/packing/events'
 import { getSession, orderRef } from '@/lib/packing/session-core'
 import { cancelSession, holdSession, reassignSession, releaseSession, stageSession } from '@/lib/packing/flow'
+import { getStoreRegion } from '@/lib/region/store-region-server'
+import { INDIA_REGION } from '@/lib/region/store-region'
 
 const sess = (status: string, extra = {}) => ({ id: 's1', orderId: 'o1', warehouseId: 'w1', status, ...extra }) as any
 
@@ -19,6 +22,7 @@ describe('packing flow', () => {
     vi.clearAllMocks()
     vi.mocked(getSession).mockResolvedValue(sess('packing'))
     vi.mocked(orderRef).mockResolvedValue({ orderNumber: 'ORD-1', userId: 'u1' })
+    vi.mocked(getStoreRegion).mockResolvedValue(INDIA_REGION)
   })
 
   it('holds with a high-priority task for a customer order', async () => {
@@ -72,6 +76,14 @@ describe('packing flow', () => {
     await expect(stageSession('s1', 'a1', 'handed_over')).rejects.toMatchObject({ status: 422 })
     await stageSession('s1', 'a1', 'awaiting_pickup')
     expect(logMilestone).toHaveBeenCalledWith('s1', 'o1', 'a1', 'pickup')
+  })
+
+  it('asks for the tracking number abroad, where nothing is booked', async () => {
+    vi.mocked(getSession).mockResolvedValue(sess('packed'))
+    vi.mocked(queryOne).mockResolvedValue({ ok: false })
+    await expect(stageSession('s1', 'a1', 'handed_over')).rejects.toThrow('Book the shipment first: there is no AWB yet')
+    vi.mocked(getStoreRegion).mockResolvedValue({ ...INDIA_REGION, country: 'DE', isIndia: false })
+    await expect(stageSession('s1', 'a1', 'handed_over')).rejects.toThrow('Add the tracking number first')
   })
 
   it('stamps labels and handovers once the shipment is booked', async () => {

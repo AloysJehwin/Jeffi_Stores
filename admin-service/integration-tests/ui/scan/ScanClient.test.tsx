@@ -6,6 +6,14 @@ import { asAdmin, asMember } from '../_support'
 const showToast = vi.fn<(...a: any[]) => any>()
 vi.mock('@/contexts/ToastContext', () => ({ useToast: () => ({ showToast }), useToastOptional: () => ({ showToast }) }))
 vi.mock('@/components/ui/CopySku', () => ({ default: () => null }))
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn(), back: vi.fn() }), usePathname: () => '/admin/scan' }))
+vi.mock('@/contexts/ConfirmContext', () => ({ useConfirm: () => async () => false }))
+let region: Record<string, unknown> | undefined
+vi.mock('@/contexts/StoreConfigContext', async importOriginal => {
+  const actual = await importOriginal<typeof import('@/contexts/StoreConfigContext')>()
+  return { ...actual, useStoreConfig: () => ({ ...actual.useStoreConfig(), region }) }
+})
+const GERMANY = { country: 'DE', currency: 'EUR', timeZone: 'Europe/Berlin', taxRegime: 'none', fyStartMonth: 1, isIndia: false }
 
 const controls = { stop: vi.fn() }
 let onFrame: ((result: any, err: any, ctrl: any) => Promise<void>) | undefined
@@ -45,6 +53,7 @@ async function scan(text: string) {
 describe('ScanClient', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    region = undefined
     onFrame = undefined
     cameraFails = false
     orderRes = json(true, { order })
@@ -117,6 +126,34 @@ describe('ScanClient', () => {
     const [, init] = fetchMock.mock.calls.find(c => c[1]?.method === 'PATCH')!
     expect(JSON.parse(init.body)).toEqual({ status: 'shipped', payment_status: 'paid', tracking_url: 'https://t.test/1' })
     expect(showToast).toHaveBeenCalledWith('Order #ORD-1 marked Shipped.', 'success')
+  })
+
+  it("abroad asks for the store's own carrier and its number", async () => {
+    region = GERMANY
+    orderRes = json(true, { order: { ...order, status: 'processing', awb_number: null } })
+    render(asAdmin(<ScanClient />))
+    await scan('ORD-1')
+    fireEvent.click(await screen.findByRole('button', { name: 'Mark as Shipped' }))
+    fireEvent.click(await screen.findByRole('combobox', { name: 'Carrier' }))
+    fireEvent.click(screen.getByRole('option', { name: 'DPD' }))
+    expect(screen.queryByPlaceholderText(/delhivery/)).toBeNull()
+    fireEvent.change(screen.getByLabelText(/Tracking number/), { target: { value: '0034' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    expect(await screen.findByText('Done!')).toBeInTheDocument()
+    const [url, init] = fetchMock.mock.calls.find(c => c[1]?.method === 'PUT')!
+    expect(url).toBe('/api/admin/orders/o1/manual-tracking')
+    expect(JSON.parse(init.body)).toMatchObject({ carrier: 'DPD', trackingNumber: '0034', trackingUrl: 'https://www.dpd.com/tracking/0034' })
+  })
+
+  it('abroad marks a parcel shipped at once when it has its number', async () => {
+    region = GERMANY
+    orderRes = json(true, { order: { ...order, status: 'processing', awb_number: '0034' } })
+    render(asAdmin(<ScanClient />))
+    await scan('ORD-1')
+    fireEvent.click(await screen.findByRole('button', { name: 'Mark as Shipped' }))
+    expect(await screen.findByText('Done!')).toBeInTheDocument()
+    const [, init] = fetchMock.mock.calls.find(c => c[1]?.method === 'PATCH')!
+    expect(JSON.parse(init.body)).toEqual({ status: 'shipped', payment_status: 'paid' })
   })
 
   it('cancelling the shipping sheet returns to the order', async () => {

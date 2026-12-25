@@ -4,7 +4,9 @@ import { useState } from 'react'
 import { Eye, FileText, Printer, Truck } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
 import { createFormatters } from '@jeffi/i18n'
+import Ltr from '@/components/ui/Ltr'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { useAp } from '@/contexts/AdminHostContext'
 import { useHasScope } from '@/contexts/AdminScopesContext'
 import MobileListCard from '@/components/admin/mobile/MobileListCard'
@@ -40,6 +42,7 @@ export default function OrdersMobileList({ orders, backUrl }: Props) {
   const ap = useAp()
   const t = useTranslations('admin.commerce')
   const f = useStoreFormatters()
+  const india = useStoreIsIndia()
   // DATE columns come as the server's midnight: India's zone keeps their day in any store.
   const dateCol = createFormatters(useLocale())
   const money = useOrderMoney()
@@ -68,7 +71,8 @@ export default function OrdersMobileList({ orders, backUrl }: Props) {
         onSelect: () => window.open(`/api/admin/packing-slips/${order.id}`, '_blank', 'noopener,noreferrer'),
       })
     }
-    if (order.awb_number) {
+    // The label is the booked courier's: none for the store's own carrier.
+    if (india && order.awb_number && order.shipping_provider !== 'manual') {
       actions.push({
         key: 'label',
         label: t('orders.mobile.shippingLabel'),
@@ -102,7 +106,7 @@ export default function OrdersMobileList({ orders, backUrl }: Props) {
               <div className="flex items-center justify-between gap-2 mb-2">
                 <div className="flex items-center gap-2 min-w-0">
                   <span className="text-sm font-semibold text-foreground truncate" title={`#${order.order_number || order.id.slice(0, 8)}`}>
-                    #{order.order_number || order.id.slice(0, 8)}
+                    <Ltr>#{order.order_number || order.id.slice(0, 8)}</Ltr>
                   </span>
                   <span className="shrink-0"><Badge tone={sourceTone(order.source)}>{sourceLabel(order.source, t)}</Badge></span>
                   <SubscriptionOrderBadge subscriptionId={order.subscription_id} cycle={order.subscription_cycle} />
@@ -168,7 +172,7 @@ export default function OrdersMobileList({ orders, backUrl }: Props) {
                         : '—'
                     }
                   />
-                  <Field label="AWB" value={selected.awb_number || '—'} />
+                  <Field label={india ? 'AWB' : t('invoices.detail.tracking')} value={selected.awb_number || '—'} />
                   <Field label={selected.ajio_invoice ? t('orders.list.ajioInvoice') : t('orders.mobile.invoice')} value={selected.invoice_number || '—'} />
                 </div>
               </div>

@@ -64,6 +64,13 @@ describe('DispatchView', () => {
     expect(open).toHaveBeenCalledWith('/api/admin/orders/o1/shipping-label?size=4R&print=1', '_blank')
   })
 
+  it("lets a parcel of the store's own carrier go straight on: no label to print", async () => {
+    rows = [row({ awbs: ['BD1'], ownCarrier: true })]
+    mount()
+    expect(await screen.findByRole('button', { name: 'Hand over' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Print label' })).toBeNull()
+  })
+
   it('hands over, then moves the order to shipped', async () => {
     rows = [row({ stage: 'awaiting_pickup', awbs: ['111'] })]
     mount()
@@ -110,5 +117,15 @@ describe('DispatchView', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Add tracking' }))
     expect(await screen.findByLabelText(/Tracking number/)).toBeTruthy()
     expect(calls.some(c => c.url.endsWith('/book'))).toBe(false)
+  })
+
+  it('abroad hands a packed parcel over with no label step', async () => {
+    region = GERMANY
+    rows = [row({ provider: null, awbs: ['DHL1'] })]
+    mount()
+    fireEvent.click(await screen.findByRole('button', { name: 'Hand over' }))
+    await waitFor(() => expect(calls.find(c => c.url.endsWith('/stage'))?.body).toEqual({ stage: 'handed_over' }))
+    expect(screen.queryByRole('button', { name: 'Print label' })).toBeNull()
+    expect(screen.queryByRole('heading', { name: /Labelled/ })).toBeNull()
   })
 })

@@ -8,6 +8,8 @@ import Toggle from '@/components/ui/Toggle'
 import AdminSelect from '@/components/admin/AdminSelect'
 import { useToast } from '@/contexts/ToastContext'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import {
   OPS_ATTACHMENTS,
   OPS_EMAIL_KEY,
@@ -31,7 +33,10 @@ const fieldCls =
   'px-2.5 rounded-lg border border-border-secondary bg-surface text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-accent-500'
 const inputCls = `w-full h-control-sm ${fieldCls}`
 const fieldLabelCls = 'block mb-2 text-sm font-medium text-foreground-secondary'
-const HOURS = Array.from({ length: 24 }, (_, h) => ({ value: String(h), label: `${String(h).padStart(2, '0')}:00 IST` }))
+const hours = (zone: string) => Array.from({ length: 24 }, (_, h) => ({ value: String(h), label: `${String(h).padStart(2, '0')}:00${zone}` }))
+const HOURS = hours(' IST')
+// Sent on the store's own clock, whose zone stands under the field abroad.
+const HOURS_ABROAD = hours('')
 
 export default function OpsEmailCard({
   initial,
@@ -47,6 +52,8 @@ export default function OpsEmailCard({
 }) {
   const { showToast } = useToast()
   const canWrite = useCanWrite('settings:write')
+  const india = useStoreIsIndia()
+  const timeZone = useStoreConfig().region?.timeZone
   const t = useTranslations('admin.core')
   const tk = useTranslations('admin.kit')
   const tc = useTranslations('common')
@@ -145,7 +152,15 @@ export default function OpsEmailCard({
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
         <div className="min-w-0 space-y-5">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <AdminSelect sm label={t('siteControls.dailyEmail.sendAt')} value={String(cfg.hour)} onChange={v => set({ hour: Number(v) })} options={HOURS} disabled={disabled} />
+            <AdminSelect
+              sm
+              label={t('siteControls.dailyEmail.sendAt')}
+              value={String(cfg.hour)}
+              onChange={v => set({ hour: Number(v) })}
+              options={india ? HOURS : HOURS_ABROAD}
+              hint={!india && timeZone ? t('siteControls.dailyEmail.sendAtZone', { zone: timeZone.replace(/_/g, ' ') }) : undefined}
+              disabled={disabled}
+            />
             <AdminSelect
               sm
               label={t('siteControls.dailyEmail.sendTo')}
@@ -290,7 +305,8 @@ export default function OpsEmailCard({
           <div className="space-y-2">
             <p className="text-xs font-semibold text-foreground-muted uppercase tracking-wide">{t('siteControls.dailyEmail.attachHeading')}</p>
             <div className="flex flex-wrap gap-4">
-              {(Object.keys(OPS_ATTACHMENTS) as Array<keyof typeof OPS_ATTACHMENTS>).map(k => {
+              {/* The shipping labels are an Indian courier's: abroad there are none to attach. */}
+              {(Object.keys(OPS_ATTACHMENTS) as Array<keyof typeof OPS_ATTACHMENTS>).filter(k => india || k !== 'labels').map(k => {
                 const lock = lockedAttachments[k]
                 return (
                   <label key={k} className={`inline-flex items-center gap-1.5 text-sm text-foreground max-md:min-h-11 ${lock ? 'opacity-60' : ''}`}>
@@ -309,17 +325,19 @@ export default function OpsEmailCard({
               })}
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <AdminSelect
-                sm
-                label={t('siteControls.dailyEmail.labelSize')}
-                value={cfg.attachments.labelSize}
-                onChange={v => set({ attachments: { ...cfg.attachments, labelSize: v as '4x6' | 'a4' } })}
-                options={[
-                  { value: '4x6', label: t('siteControls.dailyEmail.labelThermal') },
-                  { value: 'a4', label: 'A4' },
-                ]}
-                disabled={disabled || !cfg.attachments.labels}
-              />
+              {india && (
+                <AdminSelect
+                  sm
+                  label={t('siteControls.dailyEmail.labelSize')}
+                  value={cfg.attachments.labelSize}
+                  onChange={v => set({ attachments: { ...cfg.attachments, labelSize: v as '4x6' | 'a4' } })}
+                  options={[
+                    { value: '4x6', label: t('siteControls.dailyEmail.labelThermal') },
+                    { value: 'a4', label: 'A4' },
+                  ]}
+                  disabled={disabled || !cfg.attachments.labels}
+                />
+              )}
               <label className="block">
                 <span className={`block ${fieldLabelCls}`}>{t('siteControls.dailyEmail.maxAttachment')}</span>
                 <input

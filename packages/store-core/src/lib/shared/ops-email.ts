@@ -5,6 +5,7 @@ import { getTenantPlan } from '@/lib/auth/plan-gate'
 import { currentAdminBaseUrlAsync, currentBrandNameAsync } from '@/lib/catalog/brand'
 import { collectBriefingData, narrate, renderBriefingEmail, type BriefingData, type BriefingWords } from '@/lib/shared/daily-briefing'
 import { buildOpsAttachments, wantedDocs, type OpsAttachments } from '@/lib/shared/ops-email-attachments'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 import { OPS_EMAIL_KEY, readOpsEmail, sectionAvailable, sectionOn, type OpsEmailConfig } from '@/lib/shared/ops-email-config'
 
 // The daily ops email for the current store: its settings, what its plan allows, the email itself and
@@ -46,6 +47,8 @@ export async function buildOpsEmail(
   opts: { ai: boolean | 'placeholder'; attachments: boolean | 'summary' }
 ): Promise<BuiltOpsEmail> {
   const cfg = effectiveConfig(ctx.cfg, ctx.planHas)
+  // The shipping labels are an Indian courier's: none are attached abroad.
+  if (cfg.attachments.labels && !(await getStoreRegion()).isIndia) cfg.attachments = { ...cfg.attachments, labels: false }
   const data = await collectBriefingData(cfg)
   const narration = !sectionOn(cfg, 'ai_headline')
     ? ''

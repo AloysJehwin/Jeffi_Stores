@@ -5,6 +5,7 @@ import { Box, Cylinder, FolderOpen, Mail, Package, Pencil, Plus, Search, Shirt, 
 import type { LucideIcon } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { signOf } from '@/components/admin/kit/format'
 import AdminSelect from '@/components/admin/AdminSelect'
 import { ConfirmDialog, Dialog, EmptyState, FormButton, FormField, NumberInput, TabAction, TabActionsPortal, TextInput, useActionToast } from '@/components/admin/kit'
@@ -51,6 +52,7 @@ const chip = 'inline-flex h-control items-center gap-1.5 rounded-full border px-
 export default function PackagingView() {
   const t = useTranslations('admin.packing')
   const region = useStoreConfig().region
+  const f = useStoreFormatters()
   const toast = useActionToast()
   const canWrite = useCanWrite('packing:write')
   const [boxes, setBoxes] = useState<PackBox[]>([])
@@ -191,7 +193,7 @@ export default function PackagingView() {
                   </div>
                   <div>
                     <dt className="text-foreground-muted">{t('packaging.cost')}</dt>
-                    <dd className="tabular-nums text-foreground">{b.cost == null ? '-' : `Rs ${b.cost}`}</dd>
+                    <dd className="tabular-nums text-foreground">{b.cost == null ? '-' : region?.isIndia === false ? f.money(b.cost) : `Rs ${b.cost}`}</dd>
                   </div>
                 </dl>
                 <div className="mt-3 flex items-center justify-between gap-2 border-t border-border-default pt-3">

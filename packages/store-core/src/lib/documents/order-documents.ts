@@ -13,6 +13,8 @@ import { orderItemFactorSql, orderItemUnitSql } from '@/lib/orders/unit-conversi
 import { localeColumns } from '@jeffi/i18n/documents'
 import { zonedToday } from '@jeffi/i18n'
 import { INDIA_REGION } from '@/lib/region/store-region'
+import { getStoreRegion } from '@/lib/region/store-region-server'
+import { MANUAL_PROVIDER_ID } from '@/lib/shipping/providers/manual'
 
 /** Page order within one order's set. */
 export const ORDER_DOCS = ['invoice', 'packing_slip', 'label'] as const
@@ -42,6 +44,7 @@ export function missingDocScope(admin: AdminJWTPayload, docs: OrderDoc[]): Order
 
 type DocOrder = PackingSlipOrder & {
   awb_number: string | null
+  shipping_provider: string | null
   invoice_number: string | null
   payment_mode: string | null
   payment_status: string | null
@@ -54,7 +57,7 @@ async function loadOrders(ids: string[]): Promise<DocOrder[]> {
     `SELECT o.id, o.order_number, o.created_at, o.customer_name, o.customer_phone,
             o.total_amount, o.discount_amount, o.business_discount_amount, o.shipping_amount,
             o.taxable_amount, o.cgst_amount, o.sgst_amount, o.igst_amount, o.is_igst, o.currency,
-            o.awb_number, o.invoice_number, o.payment_mode, o.payment_status,
+            o.awb_number, o.shipping_provider, o.invoice_number, o.payment_mode, o.payment_status,
             (SELECT COUNT(*) FROM order_items d WHERE d.order_id = o.id AND d.is_digital)::int AS digital_item_count,
             ${localeColumns('users.id = o.user_id')},
             row_to_json(a) AS shipping_address,
@@ -159,9 +162,12 @@ export async function buildOrderDocuments({
   if (orders.length === 0) return null
 
   const want = new Set(docs)
+  // The label here is Delhivery's: none abroad, and none for a parcel sent with the store's own carrier.
+  if (want.has('label') && !(await getStoreRegion()).isIndia) want.delete('label')
+  const hasLabel = (o: DocOrder) => !!o.awb_number && o.shipping_provider !== MANUAL_PROVIDER_ID
   const skipped: SkippedDocs = { invoice: [], packing_slip: [], label: [] }
   const store = want.has('packing_slip') ? await loadStoreSettings() : null
-  const shipped = want.has('label') ? orders.filter(o => o.awb_number) : []
+  const shipped = want.has('label') ? orders.filter(hasLabel) : []
   const token = shipped.length ? await resolveDelhiveryToken().catch(() => '') : ''
 
   let packages = new Map<string, any>()
@@ -183,7 +189,7 @@ export async function buildOrderDocuments({
       } else if (doc === 'packing_slip') {
         if (order.items.length > 0 || order.digital_item_count === 0)
           bytes = await generatePackingSlipPDF(order, store!)
-      } else if (order.awb_number) {
+      } else if (order.awb_number && hasLabel(order)) {
         if (labelSize === 'a4') {
           if (token)
             bytes = await fetchDelhiveryA4Label(order.awb_number, token)

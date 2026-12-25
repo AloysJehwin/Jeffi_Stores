@@ -6,6 +6,7 @@ import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
 import { createFormatters } from '@jeffi/i18n'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { Mail, Phone } from 'lucide-react'
 import { useCanWrite, useHasScope } from '@/contexts/AdminScopesContext'
 import HoverCard from '@/components/ui/HoverCard'
@@ -76,6 +77,7 @@ export default function OrdersTable({ orders, total, page, pageSize, backUrl, pa
   // DATE columns come as the server's midnight: India's zone keeps their day in any store.
   const dateCol = createFormatters(useLocale())
   const money = useOrderMoney()
+  const india = useStoreIsIndia()
   const guest = t('orders.guest')
   const orderStatuses = orderStatusMap(t)
   const paymentStatuses = paymentStatusMap(t)
@@ -100,7 +102,7 @@ export default function OrdersTable({ orders, total, page, pageSize, backUrl, pa
           <HoverCard
             trigger={
               <a href={viewHref(o)} className="font-mono font-semibold text-accent-500 underline decoration-dotted underline-offset-2 hover:text-accent-600" onClick={e => e.stopPropagation()}>
-                #{o.order_number || o.id.slice(0, 8)}
+                <Ltr>#{o.order_number || o.id.slice(0, 8)}</Ltr>
               </a>
             }
             align="left"
@@ -108,7 +110,7 @@ export default function OrdersTable({ orders, total, page, pageSize, backUrl, pa
             width="260px"
           >
             <div className="space-y-2 p-3">
-              <p className="font-mono text-sm font-semibold text-foreground">#{o.order_number || o.id.slice(0, 8)}</p>
+              <p className="font-mono text-sm font-semibold text-foreground"><Ltr>#{o.order_number || o.id.slice(0, 8)}</Ltr></p>
               <div className="grid grid-cols-2 gap-x-3 gap-y-1.5 text-xs">
                 <span className="text-foreground-muted">{t('orders.columns.customer')}</span>
                 <span className="truncate font-medium text-foreground" title={customerName(o, guest)}>{customerName(o, guest)}</span>
@@ -203,7 +205,7 @@ export default function OrdersTable({ orders, total, page, pageSize, backUrl, pa
         empty={t('orders.list.empty')}
         rowActions={o => [
           { key: 'packing-slip', kind: 'print', label: t('orders.actions.packingSlip'), href: `/api/admin/packing-slips/${o.id}`, target: '_blank', hidden: !canPackingSlips },
-          { key: 'shipping-label', kind: 'print', label: t('orders.actions.shippingLabel'), href: `/api/admin/orders/${o.id}/shipping-label?size=4R&print=1`, target: '_blank', hidden: !o.awb_number },
+          { key: 'shipping-label', kind: 'print', label: t('orders.actions.shippingLabel'), href: `/api/admin/orders/${o.id}/shipping-label?size=4R&print=1`, target: '_blank', hidden: !india || !o.awb_number || o.shipping_provider === 'manual' },
           { key: 'invoice', kind: 'document', label: t('orders.actions.invoicePdf'), href: `/api/orders/${o.id}/invoice`, target: '_blank', hidden: !o.invoice_number || !!o.ajio_invoice },
           { key: 'view', kind: 'view', label: t('orders.actions.viewDetails'), href: viewHref(o) },
         ]}

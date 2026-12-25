@@ -12,6 +12,7 @@ import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { Sheet, TextInput, useActionToast } from '@/components/admin/kit'
 import { badgeCls } from '@/components/admin/kit/tones'
 import { useLiveRefresh } from '@/lib/client/live-refresh'
+import { TrackingDialog } from '@admin/app/(admin)/admin/orders/[id]/_components/ManualTracking'
 import { Check, ChevronLeft, ScanLine, TriangleAlert, X } from 'lucide-react'
 import Ltr from '@/components/ui/Ltr'
 
@@ -21,6 +22,7 @@ interface OrderInfo {
   status: string
   payment_status: string
   customer_name: string
+  awb_number?: string | null
 }
 
 interface ProductInfo {
@@ -202,7 +204,8 @@ export default function ScanClient() {
 
   async function selectStatus(s: NextStatus) {
     setSelectedStatus(s)
-    if (s === 'shipped') {
+    // Abroad a parcel that has its tracking number already needs no form.
+    if (s === 'shipped' && (india || !order!.awb_number)) {
       setTrackingUrl('')
       setStage('shipping')
       return
@@ -548,8 +551,21 @@ export default function ScanClient() {
         </div>
       )}
 
+      {/* Abroad every parcel goes with the store's own carrier: the order page's form asks for it. */}
+      {!india && stage === 'shipping' && order && (
+        <TrackingDialog
+          orderId={order.id}
+          shipment={null}
+          onClose={() => setStage('found_order')}
+          onSaved={() => {
+            setDoneStatus('shipped')
+            setStage('done')
+          }}
+        />
+      )}
+
       <Sheet
-        open={stage === 'shipping' && !!order}
+        open={india && stage === 'shipping' && !!order}
         onClose={() => setStage('found_order')}
         title={t('scan.markAs.shipped')}
         description={order ? `#${order.order_number}` : undefined}

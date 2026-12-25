@@ -3,6 +3,7 @@ import type { Translate } from '@jeffi/i18n'
 import { queryOne } from '@/lib/shared/db'
 import { buildOrderDocuments, missingDocScope, MAX_DOCUMENT_ORDERS, NothingToDownload, type OrderDoc } from '@/lib/documents/order-documents'
 import { attachmentAvailable, type OpsEmailConfig } from '@/lib/shared/ops-email-config'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 
 // The daily email's attachments: one PDF of the chosen documents for the orders waiting to ship. Invoices
 // are read as an admin: whoever last saved the settings while still active, else the oldest owner.
@@ -64,9 +65,10 @@ export async function buildOpsAttachments(
     if (built.pdf.length > mb * 1024 * 1024)
       return noteOnly(`The documents for ${count} orders are over ${mb} MB. ${fallback}`, t => t('attachTooBig', { count, mb, url: packingSlipsUrl }))
     const skipped = Object.values(built.skipped).flat().length
+    const example = (await getStoreRegion()).isIndia ? 'labels before the shipment is booked' : 'invoices not issued yet'
     return {
       attachments: [{ filename: `orders-to-ship-${new Date().toISOString().slice(0, 10)}.pdf`, content: Buffer.from(built.pdf), contentType: 'application/pdf' }],
-      note: `Attached: documents for ${count} order${count === 1 ? '' : 's'} waiting to ship${skipped ? ` (${skipped} not ready yet, such as labels before the shipment is booked)` : ''}.`,
+      note: `Attached: documents for ${count} order${count === 1 ? '' : 's'} waiting to ship${skipped ? ` (${skipped} not ready yet, such as ${example})` : ''}.`,
       noteIn: t => t(skipped ? 'attachedSkipped' : 'attached', { count, skipped }),
     }
   } catch (err) {

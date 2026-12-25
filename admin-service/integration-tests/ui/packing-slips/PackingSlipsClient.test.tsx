@@ -9,15 +9,21 @@ vi.mock('next/navigation', () => ({
 }))
 const showToast = vi.fn<(...a: any[]) => any>()
 vi.mock('@/contexts/ToastContext', () => ({ useToast: () => ({ showToast }), useToastOptional: () => ({ showToast }) }))
+let region: any
+vi.mock('@/contexts/StoreConfigContext', async orig => {
+  const actual = await orig<typeof import('@/contexts/StoreConfigContext')>()
+  return { ...actual, useStoreConfig: () => ({ ...actual.useStoreConfig(), region }) }
+})
 vi.mock('@/components/admin/kit/list-filters', async orig => ({ ...(await orig<any>()), ListFilters: () => <div>filters</div> }))
 vi.mock('@admin/app/(admin)/admin/packing-slips/_components/PackingSlipsMobileList', () => ({ default: () => <div>mobile-list</div> }))
 
 const downloadDocuments = vi.fn()
 vi.mock('@admin/app/(admin)/admin/packing-slips/_components/order-documents', () => ({
-  DOC_ORDER: ['packing_slip', 'invoice'],
+  DOC_ORDER: ['packing_slip', 'invoice', 'label'],
   DOC_META: {
     packing_slip: { label: 'Packing slip', unavailable: 'No slip', icon: 'M0' },
     invoice: { label: 'Invoice', unavailable: 'No invoice yet', icon: 'M1' },
+    label: { label: 'Shipping label', unavailable: 'No AWB yet', icon: 'M3' },
   },
   DOWNLOAD_ICON: 'M2',
   Icon: () => <i />,
@@ -40,6 +46,7 @@ const fetchMock = vi.fn()
 describe('PackingSlipsClient', () => {
   beforeEach(() => {
     vi.stubGlobal('IntersectionObserver', class { observe() {} unobserve() {} disconnect() {} })
+    region = undefined
     downloadDocuments.mockReset()
     downloadDocuments.mockResolvedValue(0)
     fetchMock.mockReset()
@@ -101,6 +108,16 @@ describe('PackingSlipsClient', () => {
     fireEvent.click(screen.getByLabelText('Select all loaded orders'))
     fireEvent.click(screen.getByRole('button', { name: 'Download Selected (2)' }))
     await waitFor(() => expect(downloadDocuments).toHaveBeenCalledWith({ orderIds: ['o1', 'o2'] }, { docs: ['packing_slip'] }))
+  })
+
+  it('offers the courier label in India only', async () => {
+    const { unmount } = render(asAdmin(<PackingSlipsClient />, ['orders:read']))
+    expect(await screen.findByRole('button', { name: 'Shipping label for #ORD-1' })).toBeInTheDocument()
+    unmount()
+    region = { country: 'DE', currency: 'EUR', timeZone: 'Europe/Berlin', isIndia: false }
+    render(asAdmin(<PackingSlipsClient />, ['orders:read']))
+    expect(await screen.findByRole('button', { name: 'Invoice for #ORD-1' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Shipping label for #ORD-1' })).not.toBeInTheDocument()
   })
 
   it('hides bulk download without packing_slips write and only offers the packing slip without orders read', async () => {

@@ -144,6 +144,10 @@ describe('photo stamp', () => {
     expect(lines[1]).toBe('Order ORD-1  |  AWB 123  |  1.50 kg')
   })
 
+  it('calls the parcel number Tracking abroad', () => {
+    expect(photoStampLines({ at: new Date(), packer: null, orderNumber: '1042', awb: '0034', isIndia: false })[1]).toBe('Order 1042  |  Tracking 0034')
+  })
+
   it('leaves out what is not known', () => {
     expect(photoStampLines({ at: new Date(), packer: null, orderNumber: 'ORD-2' })[1]).toBe('Order ORD-2')
   })

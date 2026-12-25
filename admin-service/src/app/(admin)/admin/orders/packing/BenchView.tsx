@@ -221,8 +221,9 @@ export default function BenchView({ warehouseId, registerScan, openOrderId, onOp
         if (bk.ok) awb = bk.data.awb
         else say(bk.error ?? t('errors.generic'), { tone: 'warn' })
       }
-      if (awb && b.settings.autoPrintLabel) window.open(printUrl.label(b.order.id), '_blank')
-      if (!awb || !b.settings.autoPrintLabel) say(t('seal.done', { order: b.order.orderNumber }), { sub: awb ? t('seal.booked', { awb }) : undefined })
+      const label = !!awb && b.settings.autoPrintLabel && !b.order.ownCarrier
+      if (label) window.open(printUrl.label(b.order.id), '_blank')
+      else say(t('seal.done', { order: b.order.orderNumber }), { sub: awb ? t('seal.booked', { awb }) : undefined })
       await goNext()
     } finally {
       setBusy(false)

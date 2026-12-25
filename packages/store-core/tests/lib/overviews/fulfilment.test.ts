@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest'
 
 vi.mock('@/lib/shared/db', () => ({ queryOne: vi.fn(), queryMany: vi.fn() }))
+vi.mock('@/lib/region/store-region-server', () => ({ getStoreRegion: vi.fn() }))
 
 import { boundArgs, bucketSql, byPeriod, ordersAttention, seriesFromRows } from '@/lib/overviews/orders'
 import { delhiveryAttention, zoneStats } from '@/lib/overviews/delhivery'
@@ -8,7 +9,11 @@ import { returnRate, returnsAttention, reasonLabel } from '@/lib/overviews/retur
 import { packingAttention } from '@/lib/overviews/packing-slips'
 import { labelsAttention } from '@/lib/overviews/labels'
 import { scanAttention } from '@/lib/overviews/scan'
+import { getWarehousesOverview, warehouseAttention } from '@/lib/warehouses/overview'
 import { EDD_DEFAULTS } from '@/lib/shipping/edd'
+import { INDIA_REGION, defaultsForCountry } from '@/lib/region/store-region'
+import { getStoreRegion } from '@/lib/region/store-region-server'
+import { queryMany, queryOne } from '@/lib/shared/db'
 
 describe('orders overview helpers', () => {
   it('binds previous start, current start, current end', () => {
@@ -87,6 +92,27 @@ describe('returns helpers', () => {
     expect(r.map(i => i.key)).toEqual(['approval_stale', 'inspection'])
     expect(r[0].href).toBe('/admin/returns?tab=list')
     expect(returnsAttention(s, 'replacement')[1].title).toBe('2 replacements received and waiting for inspection')
+  })
+})
+
+describe('warehouses overview helpers', () => {
+  it('asks for a pincode and phone in India, for the postcode alone abroad', () => {
+    const s = { warehouses: 2, has_default: true, failed_syncs: 0, incomplete: 1, unassigned_open: 0, differs: 0, unrouted_products: 0 }
+    expect(warehouseAttention(s)).toMatchObject([{ title: '1 warehouse missing a pincode or phone', sub: 'Providers need both to register a pickup location' }])
+    expect(warehouseAttention(s, false)).toMatchObject([{ title: '1 warehouse missing a postcode', sub: 'The nearest warehouse for an order is found by its postcode' }])
+  })
+  it('counts a missing phone in India only, and no postcode where the country has none', async () => {
+    vi.mocked(queryOne).mockResolvedValue(null)
+    vi.mocked(queryMany).mockResolvedValue([])
+    const counted = async (country: string) => {
+      vi.mocked(getStoreRegion).mockResolvedValue(country === 'IN' ? INDIA_REGION : { country, isIndia: false, ...defaultsForCountry(country) })
+      vi.mocked(queryOne).mockClear()
+      await getWarehousesOverview({ from: '2026-12-01', to: '2026-12-07' })
+      return String(vi.mocked(queryOne).mock.calls[0][0]).match(/is_active AND (.*)\) AS incomplete/)?.[1]
+    }
+    expect(await counted('IN')).toBe("(COALESCE(pincode, '') = '' OR COALESCE(phone, '') = '')")
+    expect(await counted('DE')).toBe("COALESCE(pincode, '') = ''")
+    expect(await counted('AE')).toBe('FALSE')
   })
 })
 

@@ -1,5 +1,6 @@
 import { query, queryOne, withTransaction } from '@/lib/shared/db'
 import { completeAutoTask, createAutoTask } from '@/lib/shared/auto-tasks'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 import { logMilestone } from './events'
 import { getSession, isOpen, orderRef, requireStatus } from './session-core'
 import { defaultWarehouseId } from './queue'
@@ -69,7 +70,7 @@ export async function stageSession(sessionId: string, adminId: string, stage: Di
   requireStatus(s, ...(from[stage] ?? []))
   if (stage !== 'awaiting_pickup') {
     const has = await queryOne<{ ok: boolean }>(`SELECT (${ANY_AWB}) AS ok`, [sessionId, s.orderId])
-    if (!has?.ok) throw new PackingError('Book the shipment first: there is no AWB yet', 422)
+    if (!has?.ok) throw new PackingError((await getStoreRegion()).isIndia ? 'Book the shipment first: there is no AWB yet' : 'Add the tracking number first', 422)
   }
   if (stage === 'labelled') {
     await query(`UPDATE pack_sessions SET status = 'labelled', labelled_at = COALESCE(labelled_at, NOW()), updated_at = NOW() WHERE id = $1`, [sessionId])

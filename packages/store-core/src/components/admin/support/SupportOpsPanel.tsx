@@ -40,7 +40,8 @@ function upsertInsight(list: AiInsight[], i: AiInsight) {
 function CustomerBlock({ sessionId, ctx, canWrite, onContext }: { sessionId: string; ctx: OpsContext; canWrite: boolean; onContext: (c: OpsContext) => void }) {
   const t = useTranslations('admin.customers')
   const locale = useLocale()
-  const timeZone = useStoreConfig().region?.timeZone
+  const region = useStoreConfig().region
+  const timeZone = region?.timeZone
   const { api } = useOpsApi()
   const toast = useActionToast()
   const [name, setName] = useState('')
@@ -62,7 +63,7 @@ function CustomerBlock({ sessionId, ctx, canWrite, onContext }: { sessionId: str
         </dd>
         {c.phone && (<><dt className="text-foreground-muted">{t('support.ops.phone')}</dt><dd className="text-foreground"><Ltr>{c.phone}</Ltr></dd></>)}
         {c.email && (<><dt className="text-foreground-muted">{t('support.ops.email')}</dt><dd title={c.email} className="text-foreground min-w-0 truncate"><Ltr>{c.email}</Ltr></dd></>)}
-        {(c.business || c.gstin) && (<><dt className="text-foreground-muted">{t('support.ops.business')}</dt><dd className="text-foreground">{c.gstin ? `GSTIN ${c.gstin}` : t('support.ops.businessAccount')}</dd></>)}
+        {(c.business || c.gstin) && (<><dt className="text-foreground-muted">{t('support.ops.business')}</dt><dd className="text-foreground">{c.gstin ? `${region?.isIndia === false ? t('business.abroad.taxId') : 'GSTIN'} ${c.gstin}` : t('support.ops.businessAccount')}</dd></>)}
         {c.since && (<><dt className="text-foreground-muted">{t('support.ops.since')}</dt><dd className="text-foreground">{dateOf(c.since, locale, timeZone)}</dd></>)}
       </dl>
     )
@@ -473,7 +474,7 @@ export default function SupportOpsPanel({ sessionId, session, subscribe, classNa
                 {ctx.payments.slice(0, 8).map(p => (
                   <li key={p.id} className="flex items-center gap-2 text-xs">
                     <span className="min-w-0 flex-1 truncate text-foreground">
-                      {p.orderNumber ? `#${p.orderNumber}` : t('support.ops.payment')} <span className="text-foreground-muted">{statusWord(p.method, t)} · {dateOf(p.at, locale, timeZone)}</span>
+                      {p.orderNumber ? <Ltr>#{p.orderNumber}</Ltr> : t('support.ops.payment')} <span className="text-foreground-muted">{statusWord(p.method, t)} · {dateOf(p.at, locale, timeZone)}</span>
                     </span>
                     <Pill tone={/paid|captured|success/i.test(p.status) ? 'green' : /fail/i.test(p.status) ? 'red' : 'amber'}>{statusWord(p.status, t)}</Pill>
                     <span className="tabular-nums text-foreground">{money(p.amount)}</span>
