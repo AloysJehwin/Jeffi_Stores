@@ -51,7 +51,7 @@ describe('restoreOrderStock', () => {
   it('skips items that are already restored (return transaction exists)', async () => {
     const client = makeClient(sql => {
       if (sql.includes('FROM order_items')) return { rows: [item()] }
-      if (sql.includes("transaction_type = 'return'")) return { rows: [{ ok: 1 }] }
+      if (sql.includes('SUM(quantity_change)')) return { rows: [{ back: '5' }] }
       if (sql.includes('SELECT perishable, serialized')) return PLAIN
     })
     await restoreOrderStock('ord-1')
