@@ -50,7 +50,7 @@ export function PricingLoading() {
   const t = useTranslations('controller.console')
   return (
     <div className="space-y-6 max-md:space-y-4" aria-busy="true" aria-label={t('pricing.server.loadingAria')}>
-      <section className="rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5">
+      <section data-card="" className="rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5">
         <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">{t('pricing.server.margins')}</h2>
         <p className="mt-0.5 text-xs text-foreground-muted">
           {t('pricing.server.marginsHint')}
@@ -86,7 +86,7 @@ export function PricingLoading() {
       </section>
       <TableLoading heads={[[t('pricing.server.size'), 'left'], [t('pricing.server.awsCostMonth'), 'right'], ['', 'right'], ['', 'right'], ['', 'right']]} rows={6} />
       <TableLoading heads={[[t('pricing.server.plan'), 'left'], [t('pricing.server.minimumSize'), 'left'], [t('pricing.server.planFeeMonth'), 'right']]} rows={4} />
-      <section className="rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5">
+      <section data-card="" className="rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {/* i18n-keys: controller.console.pricing.settings.* */}
           {SETTINGS.map(s => (

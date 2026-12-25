@@ -151,7 +151,7 @@ export default function EcomCustomersOverview() {
               />
               <div className="mt-4 grid grid-cols-3 gap-2 text-center text-xs">
                 {(['store', 'both', 'services'] as const).map(k => (
-                  <div key={k} className="rounded-lg bg-surface-secondary p-2">
+                  <div key={k} data-card="" className="rounded-lg bg-surface-secondary p-2">
                     <p className="text-lg font-semibold text-foreground tabular-nums">{count(d.by_product[k])}</p>
                     <p className="text-foreground-muted break-words">
                       {k === 'store' ? t('tenants.overview.storeOnly') : k === 'both' ? t('tenants.overview.storeAndApi') : t('tenants.overview.apiOnly')}

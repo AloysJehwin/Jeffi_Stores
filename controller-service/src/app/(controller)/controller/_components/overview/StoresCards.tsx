@@ -50,7 +50,7 @@ export function StoresCard({ stores }: { stores: HomeStores }) {
         <MiniStat label={t('overview.stores.waitingReview')} value={numStr(s.in_review)} href="/approvals" tone={s.in_review > 0 ? 'text-amber-600 dark:text-amber-400' : undefined} />
         <MiniStat label={t('overview.stores.provisioningNow')} value={numStr(s.provisioning)} href={list('provisioning')} />
       </div>
-      <div className="mt-3 rounded-xl bg-surface-secondary p-3">
+      <div data-card="" className="mt-3 rounded-xl bg-surface-secondary p-3">
         <p className="text-[11px] font-medium text-foreground-muted">{t('overview.stores.signupToLive')}</p>
         <div className="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-1">
           <span className="text-lg font-semibold tabular-nums text-foreground">{pctStr(stores.conversion.cur == null ? null : stores.conversion.cur * 100, 0)}</span>
