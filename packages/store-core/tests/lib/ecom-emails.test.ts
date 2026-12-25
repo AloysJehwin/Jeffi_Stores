@@ -102,6 +102,21 @@ describe('ecom-emails', () => {
       expect(mail.subject).toMatch(/building your store/i)
       expect(mail.html).toContain('acme.jeffistores.in')
       expect(mail.html).not.toContain('Complete payment')
+      // The text version reads like the mail: no entities, a label apart from its value.
+      expect(mail.text).toContain("We're building your store now.")
+      expect(mail.text).toContain('Store name: Acme Ltd')
+    })
+  })
+
+  describe('sendBillingEmail', () => {
+    it('shows its first line as plain words in the inbox preview', async () => {
+      const { sendBillingEmail } = await import('@/lib/shared/ecom-emails')
+      await sendBillingEmail(OWNER, { subject: 'Your store closes', title: 'Your store is going to close', lines: ['You asked us to close <strong>Tom &amp; Co</strong>.'] })
+      const mail = lastMail()
+      expect(mail.html).not.toContain('&lt;strong&gt;')
+      expect(mail.html).toContain('You asked us to close Tom &amp; Co.</span>')
+      expect(mail.html).toContain('You asked us to close <strong>Tom &amp; Co</strong>.')
+      expect(mail.text).toMatch(/^You asked us to close Tom & Co\./)
     })
   })
 

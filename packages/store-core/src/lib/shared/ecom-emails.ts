@@ -117,11 +117,14 @@ function toText(html: string): string {
   const breaks = stripAll(html, /<style[\s\S]*?<\/style>/gi)
     .replace(/<br\s*\/?>/gi, '\n')
     .replace(/<\/(p|tr|h1|h2|div|table)>/gi, '\n')
+    .replace(/<\/th>/gi, ': ')
   return stripAll(breaks, /<[^>]+>/g)
     .replace(/&middot;/g, '·')
     .replace(/&nbsp;/g, ' ')
     .replace(/&lt;/g, '<')
     .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
     .replace(/&amp;/g, '&')
     .replace(/\n{3,}/g, '\n\n')
     .split('\n')
@@ -498,7 +501,7 @@ export async function sendDomainEmail(
   const w = await wordsFor('email.platform', 'owner', owner.email, mail.locale)
   const html = baseHtml(
     w,
-    mail.lines[0] ?? mail.title,
+    toText(mail.lines[0] ?? '') || mail.title, // the preview line is text, the lines are HTML
     mail.title,
     `
     <p style="margin:0 0 14px;">${greeting(w, owner.name == null ? null : escHtml(owner.name))}</p>
