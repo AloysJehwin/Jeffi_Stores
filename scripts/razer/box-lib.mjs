@@ -36,11 +36,11 @@ export const CMD_SLICE = 'jeffi-runs-cmd.slice' // box.mjs itself: sync, npm ci,
 export const JOBS_SLICE = 'jeffi-runs-jobs.slice'
 export const SERVICES_SLICE = 'jeffi-runs-services.slice' // Postgres, Redis
 export const PREVIEW_SLICE = 'jeffi-runs-previews.slice'
-export const PREVIEW_TOTAL_GB = 8 // all previews together; a new one starts with 3 of it free
+export const PREVIEW_TOTAL_GB = 10 // all previews together; a new one starts with 3 of it free
 export const PREVIEW_TOTAL = `${PREVIEW_TOTAL_GB}G`
-export const PREVIEW_MEM = '8g' // each; next dev (Turbopack) took 4.7 GB for the storefront's home, 8 for the admin
+export const PREVIEW_MEM = '10g' // each; next dev (Turbopack) took 4.7 GB for the storefront's home, 8 for the admin, over 8 for the console's Support
 export const PREVIEW_MAX = 2
-// Turbopack admin or controller dev takes about 4 GB, so either fills the previews' 8 GB with any second one: they run
+// Turbopack admin or controller dev takes about 4 GB, so either fills the previews' share with any second one: they run
 // alone. Two small ones (storefront, business, showcase) may run together.
 export const LARGE_PREVIEW = new Set(['admin', 'controller'])
 // While a large one runs most checks wait for it, so it stops sooner when idle.
@@ -63,9 +63,9 @@ export const RESERVE = [
   [/tsc .*controller-service\//, 3, 'tsc controller peaks near 1.8 GB'],
   [/^(unit all|integration \(RTL\)|API tests \(real DB\))$/m, 8, 'a whole-suite vitest run is not measured yet, so it reserves its 8 GB cap'],
 ]
-// What a preview holds once its pages compile: the storefront's home about 5 GB; a controller reached 7.6 GB (22 Dec),
-// and admin is as large, under either bundler.
-export const previewGb = (app, bundler) => LARGE_PREVIEW.has(app) || bundler === 'webpack' ? 7.5 : { storefront: 5 }[app] ?? KINDS.preview.gb
+// What a preview holds once its pages compile: the storefront's home about 5 GB; a controller reached 7.6 GB (22 Dec)
+// and 8.7 with Support (25 Dec), and admin is about as large, under either bundler.
+export const previewGb = (app, bundler) => app === 'controller' ? 8.5 : LARGE_PREVIEW.has(app) || bundler === 'webpack' ? 7.5 : { storefront: 5 }[app] ?? KINDS.preview.gb
 export function reserveFor(text) {
   const r = RESERVE.find(([re]) => re.test(text)), min = Number(process.env.JEFFI_JOB_GB) || 0 // the variable: measuring runs only
   const gb = Math.max(r ? r[1] : KINDS.job.gb, min)

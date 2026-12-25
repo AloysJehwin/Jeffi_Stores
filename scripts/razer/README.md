@@ -96,8 +96,8 @@ RFQ-TEST-RUNNER-1. The admin lists record their ids (`/orders?tab=list`, `/quota
   11 GB line, and on the box that much plus 3 GB free. The room it needs is its measured peak. Heavy jobs (`RESERVE` in
   `box-lib.mjs`): a graph update 7 GB, tsc admin 5 (peak 4.4), tsc controller 3 (1.8), a whole-suite vitest run (`unit
   all`, `integration (RTL)`, `API tests (real DB)`) its 8 GB cap until measured, anything else 4 (tsc and lint for the
-  other apps peaked at 2.2 or less). Previews (`previewGb`): admin or controller 7.5 (a controller reached 7.6), the
-  storefront 5, others 4. Shots 2. Running work keeps what it reserved until it ends, so a preview cannot start into
+  other apps peaked at 2.2 or less). Previews (`previewGb`): controller 8.5 (its Support page reached 8.7), admin 7.5,
+  the storefront 5, others 4. Shots 2. Running work keeps what it reserved until it ends, so a preview cannot start into
   room a job has not grown into yet, nor the other way round. While it waits, the command prints `… queued: <why>`
   every 2 minutes, with what the reservation is for. Each heavy job's output ends with `peak memory <n> GB: <step>`, the
   figure to put in `RESERVE` when a job grows.
@@ -106,7 +106,7 @@ RFQ-TEST-RUNNER-1. The admin lists record their ids (`/orders?tab=list`, `/quota
   |---|---|---|
   | Heavy jobs (tests, tsc, lint) | 1 | 8 GB each (`jeffi-runs-jobs.slice`) |
   | Shots runs | 2 | none of their own |
-  | Previews (started one at a time) | 2 small ones (storefront, business, showcase), or 1 admin or controller | 8 GB together (`jeffi-runs-previews.slice`); a new one also waits for 3 GB of it |
+  | Previews (started one at a time) | 2 small ones (storefront, business, showcase), or 1 admin or controller | 10 GB together (`jeffi-runs-previews.slice`); a new one also waits for 3 GB of it |
   | Background job | 1 (others queue) | 4 GB (`jeffi-runs-bg.slice`), `CPUWeight=10`, `nice 19`, idle I/O |
 
   Heavy jobs run `nice`d with `NODE_OPTIONS=--max-old-space-size=6144` and `VITEST_MAX_WORKERS=4`.
@@ -172,7 +172,7 @@ shots across 3 runs all returned 200, 5 to 21 seconds each:
     preview <branch> --app admin
     shots --app admin --base preview:<branch> --deployed-api --paths '/products?tab=list,/setup' --widths 375,768 --out <dir>
 
-Earlier, with a second preview beside it in the previews' 8 GB, the same pages timed out or answered "An unexpected
+Earlier, with a second preview beside it in the previews' share (8 GB then), the same pages timed out or answered "An unexpected
 Turbopack error occurred". When the branch changes an admin API route, use webpack instead, one page per start (1 to 2
 minutes a page): `preview <branch> --app admin --restart --webpack`, then `shots … --wait 30000` for one page.
 
@@ -180,7 +180,9 @@ minutes a page): `preview <branch> --app admin --restart --webpack`, then `shots
   same database). Right for layout work; an API the branch changes still comes from the deployed version. A business
   preview always does this: the business app's own API is only `/api/health` and `/api/ready`.
 - `preview --webpack` serves the branch's own API routes, with a 6 GB heap, but an admin page under webpack is about
-  22,000 modules: one page fits the 8 GB cap, the second goes over it.
+  22,000 modules: one page fits in 8 GB, the second goes over it.
+- The console's Support page takes up to 8.7 GB under Turbopack, more than the 8 GB a preview had until 25 Dec: a
+  preview over its cap answers nothing, or 502, and the page stays on its loading state.
 
 Shots of a preview sign in on the deployed store and then use that session on the preview: a preview's own login can
 hang (Turbopack's auth routes) or run webpack out of memory. The controller signs in on its preview, since its deployed
