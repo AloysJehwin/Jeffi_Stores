@@ -66,13 +66,13 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
 
   const items = await queryMany<any>(
     `SELECT ri.*,
-       p.name AS product_name, p.price_ex_gst AS product_price, p.mrp AS product_mrp,
+       p.name AS product_name, p.price_ex_gst AS product_price, p.base_price AS product_incl, p.mrp AS product_mrp,
        p.gst_percentage AS product_gst, p.hsn_code AS product_hsn,
        p.category_id AS product_category_id,
        p.discount_pct AS product_discount_pct,
-       pv.variant_name, pv.price_ex_gst AS variant_price, pv.mrp AS variant_mrp, pv.sku AS variant_sku,
+       pv.variant_name, pv.price_ex_gst AS variant_price, pv.price AS variant_incl, pv.mrp AS variant_mrp, pv.sku AS variant_sku,
        pv.discount_pct AS variant_discount_pct,
-       psv.sub_variant_name, psv.price_ex_gst AS sv_price, psv.mrp AS sv_mrp, psv.sku AS sv_sku,
+       psv.sub_variant_name, psv.price_ex_gst AS sv_price, psv.price AS sv_incl, psv.mrp AS sv_mrp, psv.sku AS sv_sku,
        psv.discount_pct AS sv_discount_pct,
        pu.factor AS unit_factor, pu.display_label AS unit_display_label
      FROM business_rfq_items ri
@@ -193,6 +193,14 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       }
     } else {
       discountPct = businessDiscPct
+      // No list price and no price asked for: what the shop sells it at, less the buyer's own discount.
+      if (!baseRateExGst) {
+        const [incl, exGst] = [[item.sv_incl, item.sv_price], [item.variant_incl, item.variant_price], [item.product_incl, item.product_price]]
+          .map(prices => prices.map(v => Number(v) || 0))
+          .find(([a, b]) => a || b) ?? [0, 0]
+        baseRateExGst = (exGst || incl / (1 + gstRate / 100)) * unitFactor
+        discountPct = b2bDisc
+      }
     }
 
     const qty = Number(item.quantity)
@@ -289,7 +297,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     )
   }
 
-  await taxPaperRows({ query }, 'quotations', qt!.id, region)
+  const due = (await taxPaperRows({ query }, 'quotations', qt!.id, region))?.total_amount ?? total
 
   await query(`UPDATE business_rfqs SET status='converted', converted_quotation_id=$1, updated_at=NOW() WHERE id=$2`, [
     qt!.id,
@@ -298,15 +306,15 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   // The draft quotation belongs to the admin who converted the RFQ.
   await lockNewDraft(admin, 'quotation', qt!.id)
 
-  // Notify business user
-  if (rfq.email && qt?.view_token) {
+  // Notify business user. A quotation without a price yet waits: finalising it sends its own mail.
+  if (rfq.email && qt?.view_token && due > 0) {
     const viewUrl = await documentUrl('quotation', qt.view_token)
     sendRfqConvertedToQuotationEmail(
       rfq.email,
       rfq.company_name || `${rfq.first_name} ${rfq.last_name}`.trim() || rfq.email,
       rfq.rfq_number,
       qt.quote_number,
-      Number(total.toFixed(2)),
+      Number(due.toFixed(2)),
       viewUrl
     ).catch(() => {})
   }

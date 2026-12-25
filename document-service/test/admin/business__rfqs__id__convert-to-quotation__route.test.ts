@@ -326,6 +326,30 @@ describe('POST /api/admin/business/rfqs/[id]/convert-to-quotation', () => {
     vi.mocked(query).mockImplementation(reads as any)
     expect((await POST(postReq(), { params: Promise.resolve({ id: RFQ_ID }) })).status).toBe(200)
     expect(taxedTotal(reads, 'quotations')).toEqual({ id: 'qt-uuid-1', total: 107.25 })
+    // The mail names what is asked, tax included.
+    expect(vi.mocked(sendRfqConvertedToQuotationEmail).mock.calls[0][4]).toBe(107.25)
+  })
+
+  it('without a list price or a price asked for, quotes what the shop sells it at, less their own discount', async () => {
+    const quoted = async (item: object) => {
+      vi.mocked(sendRfqConvertedToQuotationEmail).mockClear()
+      vi.mocked(query).mockClear()
+      vi.mocked(lineItemExGst).mockImplementation((qty, rate, pct) => qty * rate * (1 - pct / 100))
+      vi.mocked(queryOne).mockReset()
+      vi.mocked(queryOne).mockResolvedValueOnce(BASE_RFQ as any).mockResolvedValueOnce(null as any).mockResolvedValueOnce({ max_seq: '0' } as any).mockResolvedValueOnce(QUOTATION_ROW as any)
+      vi.mocked(queryMany).mockReset()
+      vi.mocked(queryMany).mockResolvedValueOnce(BUSINESS_DISCOUNTS as any)
+        .mockResolvedValueOnce([{ ...RFQ_ITEMS[0], requested_price: null, product_mrp: null, product_price: null, product_discount_pct: '20', ...item }] as any)
+      expect((await POST(postReq(), { params: Promise.resolve({ id: RFQ_ID }) })).status).toBe(200)
+      const line = vi.mocked(query).mock.calls.find(c => String(c[0]).includes('INSERT INTO quotation_items'))![1] as unknown[]
+      return { rate: line[9], discount: line[10], mailed: vi.mocked(sendRfqConvertedToQuotationEmail).mock.calls[0]?.[4] }
+    }
+    // 2 × 100 before tax, less 10%, with 18% GST; the product's own 20% is in its price already.
+    expect(await quoted({ product_price: '100', product_incl: '118' })).toEqual({ rate: 100, discount: 10, mailed: 212.4 })
+    expect(await quoted({ product_incl: '118' })).toEqual({ rate: 100, discount: 10, mailed: 212.4 })
+    expect(await quoted({ product_price: '100', variant_price: '50', unit_factor: '10' })).toEqual({ rate: 500, discount: 10, mailed: 1062 })
+    // Nothing known yet: the quotation waits for its price, and so does the buyer.
+    expect(await quoted({})).toEqual({ rate: 0, discount: 10, mailed: undefined })
   })
 
   it('handles address without pincode', async () => {
