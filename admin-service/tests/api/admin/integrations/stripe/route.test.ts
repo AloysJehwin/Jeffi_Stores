@@ -18,6 +18,7 @@ import { authenticateAdmin, requireAdminScope } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { deleteIntegrationCredential, saveIntegrationCredential } from '@/lib/tenant-registry'
 import { storedStripeCreds } from '@/lib/integrations/resolve'
+import { getIntegrationCredential } from '@/lib/tenant-registry'
 import { stripeOffered } from '@/lib/payments/stripe/account'
 import { testStripeKey } from '@/lib/payments/stripe/client'
 
@@ -35,6 +36,7 @@ describe('integrations/stripe', () => {
     vi.mocked(hasScope).mockReturnValue(true)
     vi.mocked(stripeOffered).mockResolvedValue(true)
     vi.mocked(storedStripeCreds).mockResolvedValue(null)
+    vi.mocked(getIntegrationCredential).mockResolvedValue(null)
     vi.mocked(testStripeKey).mockResolvedValue({ ok: true, livemode: false })
   })
 

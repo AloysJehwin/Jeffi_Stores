@@ -7,7 +7,7 @@ const { mockAdmin, mockHasScope, mockRegion, mockTenant, mockTest, mockAccount, 
 }))
 vi.mock('@/lib/auth/jwt', () => ({ authenticateAdmin: mockAdmin }))
 vi.mock('@/lib/auth/scopes', () => ({ hasScope: mockHasScope }))
-vi.mock('@/lib/tenant-registry/shared', () => ({ ROOT_DOMAIN: 'jeffi.test' }))
+vi.mock('@/lib/catalog/brand', () => ({ storeBaseUrlAsync: async () => 'https://berlin.jeffi.test' }))
 vi.mock('@/lib/tenancy/tenant-context', () => ({ resolveTenant: mockTenant }))
 vi.mock('@/lib/region/store-region-server', () => ({ getStoreRegion: mockRegion }))
 vi.mock('@/lib/shipping/aggregators/ship24', () => ({ testShip24Key: mockTest }))
@@ -24,6 +24,7 @@ const post = (body: unknown) => new NextRequest(URL_, { method: 'POST', body: JS
 describe('integrations/ship24', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    // The platform's address for shared webhooks is not the store's.
     vi.stubEnv('PUBLIC_WEBHOOK_BASE_URL', 'https://hooks.test/')
     mockAdmin.mockResolvedValue({ adminId: 'a1', role: 'super_admin', scopes: [], email: 'o@x.de' })
     mockHasScope.mockReturnValue(true)
@@ -36,7 +37,7 @@ describe('integrations/ship24', () => {
   it('shows the state and the webhook address, never the key', async () => {
     const res = await GET(new NextRequest(URL_))
     const body = await res.json()
-    expect(body).toEqual({ connected: true, webhookSecretSet: true, updatedAt: null, webhookUrl: 'https://hooks.test/api/webhooks/ship24/berlin', editable: true })
+    expect(body).toEqual({ connected: true, webhookSecretSet: true, updatedAt: null, webhookUrl: 'https://berlin.jeffi.test/api/webhooks/ship24/berlin', editable: true })
     expect(JSON.stringify(body)).not.toContain('saved-key')
   })
 

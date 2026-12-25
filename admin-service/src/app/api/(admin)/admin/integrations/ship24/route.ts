@@ -3,8 +3,8 @@ import { getTranslations } from 'next-intl/server'
 import { z } from 'zod'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
-import { ROOT_DOMAIN } from '@/lib/tenant-registry/shared'
 import { resolveTenant } from '@/lib/tenancy/tenant-context'
+import { storeBaseUrlAsync } from '@/lib/catalog/brand'
 import { getStoreRegion } from '@/lib/region/store-region-server'
 import { testShip24Key } from '@/lib/shipping/aggregators/ship24'
 import { deleteShip24Account, saveShip24Account, ship24Account, ship24Summary } from '@/lib/shipping/aggregators/ship24-account'
@@ -15,7 +15,8 @@ export const dynamic = 'force-dynamic'
 // carrier. Anyone who reads orders sees whether it is connected and the webhook address; only the owner saves, tests
 // or removes the key. The key and the webhook secret never come back to the browser.
 
-const base = () => (process.env.PUBLIC_WEBHOOK_BASE_URL || process.env.APP_URL || `https://${ROOT_DOMAIN}`).replace(/\/$/, '')
+// On the store's own host: its pods take the updates (the platform host sends them to the flagship's).
+const webhookUrl = async (slug: string) => `${(await storeBaseUrlAsync()).replace(/\/$/, '')}/api/webhooks/ship24/${slug}`
 
 const Body = z.discriminatedUnion('action', [
   z.object({ action: z.literal('test') }),
@@ -39,7 +40,7 @@ async function gate(request: NextRequest, write: boolean): Promise<Gate> {
 export async function GET(request: NextRequest) {
   const g = await gate(request, false)
   if ('error' in g) return g.error
-  return NextResponse.json({ ...(await ship24Summary(g.tenantId)), webhookUrl: `${base()}/api/webhooks/ship24/${g.slug}`, editable: g.owner })
+  return NextResponse.json({ ...(await ship24Summary(g.tenantId)), webhookUrl: await webhookUrl(g.slug), editable: g.owner })
 }
 
 export async function POST(request: NextRequest) {

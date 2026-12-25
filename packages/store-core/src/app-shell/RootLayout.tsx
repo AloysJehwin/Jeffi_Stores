@@ -104,7 +104,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   // Read the browser-safe store config on the server so the very first render
   // (SSR + hydration) already has the true DB-backed values — no client fetch
   // flash on price/GST. Mirrors the /api/store-config payload shape. The region: the store's, India's on the platform.
-  const [c, region] = await Promise.all([getSiteControls(), getAppRegion()])
+  const [c, appRegion] = await Promise.all([getSiteControls(), getAppRegion()])
+  // The admin's lists offer the statuses of a parcel on its way back when Ship24 reports them.
+  const region =
+    process.env.JEFFI_APP === 'admin' && !appRegion.isIndia ? await import('@/lib/shipping/aggregators/ship24-account').then(m => m.withReturnLegs(appRegion)).catch(() => appRegion) : appRegion
   const aiStorefrontEnabled = await storefrontAiAllowed().catch(() => false)
   const { resolveTenant } = await import('@/lib/tenancy/tenant-context')
   const tenant = await resolveTenant().catch(() => null)
