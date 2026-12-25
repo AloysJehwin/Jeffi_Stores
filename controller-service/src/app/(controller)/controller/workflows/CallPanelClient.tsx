@@ -131,7 +131,7 @@ export default function CallPanelClient({ callId, defaultOpen = false }: { callI
         {call.consent && (
           <div>
             <h3 className="text-xs font-semibold uppercase tracking-wide text-foreground-muted mb-2">{tx('outreach.call.consent')}</h3>
-            <pre className="text-xs whitespace-pre-wrap break-words rounded-lg bg-surface-secondary p-2">{JSON.stringify(call.consent, null, 2)}</pre>
+            <pre dir="ltr" className="text-xs whitespace-pre-wrap break-words rounded-lg bg-surface-secondary p-2">{JSON.stringify(call.consent, null, 2)}</pre>
           </div>
         )}
         {!!call.events?.length && (

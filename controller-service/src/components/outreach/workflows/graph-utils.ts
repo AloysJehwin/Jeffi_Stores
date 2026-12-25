@@ -20,21 +20,21 @@ export const CATEGORY_ICON: Record<NodeCategory, LucideIcon> = {
 
 // Literal class strings so Tailwind sees them: a stripe/border colour, a soft icon tile.
 export const CATEGORY_STYLE: Record<NodeCategory, { stripe: string; tile: string }> = {
-  trigger: { stripe: 'border-l-emerald-500', tile: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400' },
-  message: { stripe: 'border-l-blue-500', tile: 'bg-blue-500/15 text-blue-700 dark:text-blue-400' },
-  voice: { stripe: 'border-l-violet-500', tile: 'bg-violet-500/15 text-violet-700 dark:text-violet-400' },
-  wait: { stripe: 'border-l-amber-500', tile: 'bg-amber-500/15 text-amber-700 dark:text-amber-400' },
-  logic: { stripe: 'border-l-border-secondary', tile: 'bg-surface-secondary text-foreground-secondary' },
-  flow: { stripe: 'border-l-indigo-500', tile: 'bg-indigo-500/15 text-indigo-700 dark:text-indigo-400' },
-  data: { stripe: 'border-l-cyan-500', tile: 'bg-cyan-500/15 text-cyan-700 dark:text-cyan-400' },
-  people: { stripe: 'border-l-rose-500', tile: 'bg-rose-500/15 text-rose-700 dark:text-rose-400' },
-  store: { stripe: 'border-l-lime-500', tile: 'bg-lime-500/15 text-lime-700 dark:text-lime-400' },
-  ai: { stripe: 'border-l-fuchsia-500', tile: 'bg-fuchsia-500/15 text-fuchsia-700 dark:text-fuchsia-400' },
-  showcase: { stripe: 'border-l-pink-500', tile: 'bg-pink-500/15 text-pink-700 dark:text-pink-400' },
-  contact: { stripe: 'border-l-teal-500', tile: 'bg-teal-500/15 text-teal-700 dark:text-teal-400' },
-  integration: { stripe: 'border-l-orange-500', tile: 'bg-orange-500/15 text-orange-700 dark:text-orange-400' },
-  google: { stripe: 'border-l-red-500', tile: 'bg-red-500/15 text-red-700 dark:text-red-400' },
-  tool: { stripe: 'border-l-sky-500', tile: 'bg-sky-500/15 text-sky-700 dark:text-sky-400' },
+  trigger: { stripe: 'border-s-emerald-500', tile: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400' },
+  message: { stripe: 'border-s-blue-500', tile: 'bg-blue-500/15 text-blue-700 dark:text-blue-400' },
+  voice: { stripe: 'border-s-violet-500', tile: 'bg-violet-500/15 text-violet-700 dark:text-violet-400' },
+  wait: { stripe: 'border-s-amber-500', tile: 'bg-amber-500/15 text-amber-700 dark:text-amber-400' },
+  logic: { stripe: 'border-s-border-secondary', tile: 'bg-surface-secondary text-foreground-secondary' },
+  flow: { stripe: 'border-s-indigo-500', tile: 'bg-indigo-500/15 text-indigo-700 dark:text-indigo-400' },
+  data: { stripe: 'border-s-cyan-500', tile: 'bg-cyan-500/15 text-cyan-700 dark:text-cyan-400' },
+  people: { stripe: 'border-s-rose-500', tile: 'bg-rose-500/15 text-rose-700 dark:text-rose-400' },
+  store: { stripe: 'border-s-lime-500', tile: 'bg-lime-500/15 text-lime-700 dark:text-lime-400' },
+  ai: { stripe: 'border-s-fuchsia-500', tile: 'bg-fuchsia-500/15 text-fuchsia-700 dark:text-fuchsia-400' },
+  showcase: { stripe: 'border-s-pink-500', tile: 'bg-pink-500/15 text-pink-700 dark:text-pink-400' },
+  contact: { stripe: 'border-s-teal-500', tile: 'bg-teal-500/15 text-teal-700 dark:text-teal-400' },
+  integration: { stripe: 'border-s-orange-500', tile: 'bg-orange-500/15 text-orange-700 dark:text-orange-400' },
+  google: { stripe: 'border-s-red-500', tile: 'bg-red-500/15 text-red-700 dark:text-red-400' },
+  tool: { stripe: 'border-s-sky-500', tile: 'bg-sky-500/15 text-sky-700 dark:text-sky-400' },
 }
 
 export const GRID = 16

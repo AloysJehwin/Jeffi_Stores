@@ -121,8 +121,8 @@ export default function WfNode({ data, selected }: NodeProps) {
             <SubIcon size={12} aria-hidden />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-xs font-semibold" title={name}>{name}</p>
-            <p className="truncate text-[10px] text-foreground-muted" title={hint}>{hint}</p>
+            <p dir="auto" className="truncate text-xs font-semibold" title={name}>{name}</p>
+            <p dir="auto" className="truncate text-[10px] text-foreground-muted" title={hint}>{hint}</p>
           </div>
           {!!d.errors?.length && <span data-testid={`wf-errors-${n.id}`} title={d.errors.join('\n')} className="flex items-center gap-0.5 text-[10px] text-red-600 dark:text-red-400"><TriangleAlert size={11} aria-hidden />{d.errors.length}</span>}
         </div>
@@ -135,21 +135,21 @@ export default function WfNode({ data, selected }: NodeProps) {
     <div
       data-testid={`wf-node-${n.id}`}
       data-invalid={d.invalid ? 'true' : undefined}
-      className={`${n.disabled || d.dim ? 'opacity-50 ' : ''}group relative w-[224px] rounded-lg border border-border-default border-l-4 bg-surface-elevated text-foreground shadow-sm ${CATEGORY_STYLE[category].stripe} ${ring}`}
+      className={`${n.disabled || d.dim ? 'opacity-50 ' : ''}group relative w-[224px] rounded-lg border border-border-default border-s-4 bg-surface-elevated text-foreground shadow-sm ${CATEGORY_STYLE[category].stripe} ${ring}`}
     >
       {/* A node that can hang under a parent (an app action as an agent's tool) has its connector on top, shown on hover. */}
       {attachable.map((kind, i) => (
         <Handle key={kind} type="source" position={Position.Top} id={`${SUB_PREFIX}${kind}`} style={{ left: `${((i + 1) * 100) / (attachable.length + 1)}%` }} className="!h-2.5 !w-2.5 !rounded-sm !border-2 !border-border-default !bg-fuchsia-500 !opacity-0 transition-opacity group-hover:!opacity-100" />
       ))}
       {d.live && (
-        <span data-testid={`wf-live-${n.id}`} title={tw('canvas.node.runHere')} className="absolute -right-1 -top-1 flex h-3 w-3">
+        <span data-testid={`wf-live-${n.id}`} title={tw('canvas.node.runHere')} className="absolute -end-1 -top-1 flex h-3 w-3">
           <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-amber-400 opacity-75" />
           <span className="relative inline-flex h-3 w-3 rounded-full bg-amber-500" />
         </span>
       )}
       {!isTrigger(n) && !inputs && <Handle type="target" position={Position.Left} id="in" className="!h-2.5 !w-2.5 !border-2 !border-border-default !bg-surface" />}
       {d.itemsRun && (d.itemsRun.status === 'success' || d.itemsRun.status === 'error') && (
-        <span data-testid={`wf-items-badge-${n.id}`} title={d.itemsRun.status === 'error' ? d.itemsRun.error ?? IT.ranFailed : IT.ranOk} className={`absolute -right-2 -top-2 z-10 flex h-4 w-4 items-center justify-center rounded-full text-white ${d.itemsRun.status === 'error' ? 'bg-red-500' : 'bg-green-500'}`}>
+        <span data-testid={`wf-items-badge-${n.id}`} title={d.itemsRun.status === 'error' ? d.itemsRun.error ?? IT.ranFailed : IT.ranOk} className={`absolute -end-2 -top-2 z-10 flex h-4 w-4 items-center justify-center rounded-full text-white ${d.itemsRun.status === 'error' ? 'bg-red-500' : 'bg-green-500'}`}>
           {d.itemsRun.status === 'error' ? <X size={10} aria-hidden /> : <Check size={10} aria-hidden />}
         </span>
       )}
@@ -158,15 +158,15 @@ export default function WfNode({ data, selected }: NodeProps) {
           <Icon size={14} aria-hidden />
         </span>
         <div className="min-w-0">
-          <p className="truncate text-xs font-semibold" title={name}>{name}</p>
-          <p className="truncate text-[11px] text-foreground-muted" title={subtitle}>{subtitle}</p>
+          <p dir="auto" className="truncate text-xs font-semibold" title={name}>{name}</p>
+          <p dir="auto" className="truncate text-[11px] text-foreground-muted" title={subtitle}>{subtitle}</p>
           {!spec && <p className="text-[11px] text-red-600 dark:text-red-400">{tw('canvas.node.unknownType')}</p>}
           {d.itemsRun && !d.run && (
             <p data-testid={`wf-items-run-${n.id}`} className={`truncate text-[10px] font-medium ${d.itemsRun.status === 'error' ? 'text-red-600 dark:text-red-400' : 'text-foreground-secondary'}`}>
               {[d.itemsRun.runs > 1 ? IT.runs(d.itemsRun.runs) : '', d.itemsRun.status === 'error' ? IT.ranFailed : IT.items(d.itemsRun.items)].filter(Boolean).join(' · ')}
             </p>
           )}
-          {n.settings?.notes && <p className="truncate text-[10px] italic text-foreground-muted" title={n.settings.notes}>{n.settings.notes}</p>}
+          {n.settings?.notes && <p dir="auto" className="truncate text-[10px] italic text-foreground-muted" title={n.settings.notes}>{n.settings.notes}</p>}
           {d.run && <p data-testid={`wf-run-${n.id}`} className="truncate text-[10px] font-medium" title={d.run.error ?? runText(d.run, tw)}>{runText(d.run, tw)}</p>}
           {(n.disabled || n.pinned || d.itemsPinned || d.stale || d.errors?.length || d.warnings?.length || n.settings?.retry || n.settings?.timeoutSeconds) && (
             <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[10px] text-foreground-muted">
@@ -184,7 +184,7 @@ export default function WfNode({ data, selected }: NodeProps) {
       {inputs && (
         <ul className="border-t border-border-default py-1" data-testid={`wf-inputs-${n.id}`}>
           {inputs.map(id => (
-            <li key={id} className="relative flex h-5 items-center pl-3 pr-3 text-[10px] text-foreground-muted">
+            <li key={id} className="relative flex h-5 items-center ps-3 pe-3 text-[10px] text-foreground-muted">
               <Handle type="target" position={Position.Left} id={id} className="!h-2.5 !w-2.5 !border-2 !border-border-default !bg-surface" />
               <span className="truncate">{IT.inputSlot(id)}</span>
             </li>
@@ -209,7 +209,7 @@ const PORT_ERR = '!h-2.5 !w-2.5 !border-2 !border-border-default !bg-red-500'
 
 function PortRow({ node, port, tw }: { node: WorkflowNode; port: string; tw: Tw }) {
   return (
-    <li className="relative flex h-5 items-center justify-end pl-3 pr-3 text-[10px] text-foreground-muted">
+    <li className="relative flex h-5 items-center justify-end ps-3 pe-3 text-[10px] text-foreground-muted">
       <span className={`truncate ${port === 'error' ? 'text-red-600 dark:text-red-400' : ''}`} title={portName(node, port, tw)}>{portName(node, port, tw)}</span>
       <Handle type="source" position={Position.Right} id={port} className={port === 'error' ? PORT_ERR : PORT_DOT} />
     </li>
@@ -228,7 +228,7 @@ function FoldedPorts({ node, ports, wired, tw }: { node: WorkflowNode; ports: st
   return (
     <ul className="border-t border-border-default py-1">
       {rows.map(p => <PortRow key={p} node={node} port={p} tw={tw} />)}
-      <li className="relative flex h-5 items-center justify-end pl-3 pr-3 text-[10px]">
+      <li className="relative flex h-5 items-center justify-end ps-3 pe-3 text-[10px]">
         <button type="button" className="nodrag truncate font-medium text-accent-600 hover:underline dark:text-accent-400" aria-expanded={open} title={open ? undefined : folded.map(p => portName(node, p, tw)).join(', ')} onClick={() => setOpen(o => !o)}>
           {open ? tw('canvas.node.fewerExits') : tw('canvas.node.moreExits', { count: folded.length })}
         </button>
@@ -258,7 +258,7 @@ function SlotRow({ id, slots, tw, attached, onAdd }: { id: string; slots: Return
                 data-testid={`wf-add-${id}-${kind}`}
                 aria-label={tw('canvas.slot.add', { kind: tw(`canvas.slot.${kind}`) })}
                 title={tw('canvas.slot.add', { kind: tw(`canvas.slot.${kind}`) })}
-                className={`nodrag absolute top-full z-10 mt-2 flex h-4 w-4 items-center justify-center rounded border border-border-default bg-surface text-foreground-muted hover:bg-surface-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 ${count ? 'ml-6' : ''}`}
+                className={`nodrag absolute top-full z-10 mt-2 flex h-4 w-4 items-center justify-center rounded border border-border-default bg-surface text-foreground-muted hover:bg-surface-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 ${count ? 'ms-6' : ''}`}
                 onClick={e => {
                   e.stopPropagation()
                   onAdd(kind)

@@ -33,7 +33,7 @@ export default function SchemaView({ rows, root, prefix = [], onPick, empty }: {
               aria-label={t('ndv.insertPath', { path: text })}
               title={r.help ?? text}
               data-path={segments.join('.')}
-              className="flex w-full items-baseline gap-1.5 rounded px-1 py-0.5 text-left hover:bg-surface-secondary"
+              className="flex w-full items-baseline gap-1.5 rounded px-1 py-0.5 text-start hover:bg-surface-secondary"
               onDragStart={e => {
                 e.dataTransfer.setData(NDV_MIME, JSON.stringify({ root, segments }))
                 e.dataTransfer.setData('text/plain', text)

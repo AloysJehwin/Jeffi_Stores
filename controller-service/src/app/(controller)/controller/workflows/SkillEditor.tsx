@@ -118,7 +118,7 @@ export default function SkillEditor({
         <div className="space-y-2 min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <FileButton ref={fileRef} aria-label={tx('outreach.editor.agentFile')} label={tx('outreach.file.uploadMd')} accept=".md,.markdown,.txt,text/markdown,text/plain" disabled={!canWrite} onFile={pick} />
-            <span className={`ml-auto text-xs tabular-nums ${tooBig ? 'text-red-600 dark:text-red-400' : 'text-foreground-muted'}`}>
+            <span className={`ms-auto text-xs tabular-nums ${tooBig ? 'text-red-600 dark:text-red-400' : 'text-foreground-muted'}`}>
               {tx('outreach.editor.sizeOfMax', { size: (bytes / 1024).toFixed(1) })}
             </span>
           </div>

@@ -49,24 +49,24 @@ export function InputsPanel({ meta }: { meta: SkillMeta }) {
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="text-left text-xs text-foreground-muted border-b border-border-default [&>th]:font-medium">
-                <th className="py-1.5 pr-3">{tx('outreach.agentPanels.name')}</th>
-                <th className="py-1.5 pr-3">{tx('outreach.agentPanels.type')}</th>
-                <th className="py-1.5 pr-3">{tx('outreach.agentPanels.required')}</th>
-                <th className="py-1.5 pr-3">{tx('outreach.agentPanels.role')}</th>
+              <tr className="text-start text-xs text-foreground-muted border-b border-border-default [&>th]:font-medium">
+                <th className="py-1.5 pe-3">{tx('outreach.agentPanels.name')}</th>
+                <th className="py-1.5 pe-3">{tx('outreach.agentPanels.type')}</th>
+                <th className="py-1.5 pe-3">{tx('outreach.agentPanels.required')}</th>
+                <th className="py-1.5 pe-3">{tx('outreach.agentPanels.role')}</th>
                 <th className="py-1.5">{tx('outreach.agentPanels.description')}</th>
               </tr>
             </thead>
             <tbody>
               {entries.map(([name, s]) => (
                 <tr key={name} className="border-t border-border-default/60 align-top">
-                  <td className="py-1.5 pr-3 font-mono text-xs whitespace-nowrap">{name}</td>
-                  <td className="py-1.5 pr-3 text-xs">
+                  <td className="py-1.5 pe-3 font-mono text-xs whitespace-nowrap">{name}</td>
+                  <td className="py-1.5 pe-3 text-xs">
                     {s.type}
                     {s.enum?.length ? <span className="text-foreground-muted">{` (${s.enum.join(' | ')})`}</span> : null}
                   </td>
-                  <td className="py-1.5 pr-3">{s.required ? <Badge tone="blue">{tx('outreach.agentPanels.required')}</Badge> : <span className="text-xs text-foreground-muted">{tx('outreach.agentPanels.optional')}</span>}</td>
-                  <td className="py-1.5 pr-3 text-xs">{s.role ?? '-'}</td>
+                  <td className="py-1.5 pe-3">{s.required ? <Badge tone="blue">{tx('outreach.agentPanels.required')}</Badge> : <span className="text-xs text-foreground-muted">{tx('outreach.agentPanels.optional')}</span>}</td>
+                  <td className="py-1.5 pe-3 text-xs">{s.role ?? '-'}</td>
                   <td className="py-1.5 text-xs text-foreground-muted">{s.description || '-'}</td>
                 </tr>
               ))}

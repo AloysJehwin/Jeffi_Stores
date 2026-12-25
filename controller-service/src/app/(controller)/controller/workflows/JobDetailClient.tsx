@@ -11,6 +11,7 @@ import type { AgentRunRow, JobRow } from '@controller/lib/outreach/agent/types'
 import CallPanelClient from './CallPanelClient'
 import { API, BASE, inr, JOB_STATUS_TONE, LANGUAGE_LABEL, maskPhone, slugLabel } from './shared'
 import { useOutreachText } from './outreach-text'
+import Ltr from '@/components/ui/Ltr'
 
 export const JobStatusChip = ({ status }: { status: string }) => {
   const text = useOutreachText()
@@ -116,7 +117,7 @@ export default function JobDetailClient({ jobId, onBack }: { jobId: string; onBa
           <Field label={tx('outreach.jobDetail.updated')} value={text.when(job.updated_at)} />
         </Fields>
         {job.result && !!Object.keys(job.result).length && (
-          <pre aria-label={tx('outreach.jobDetail.result')} className="mt-3 max-h-48 overflow-auto rounded-lg bg-surface-secondary p-3 text-xs font-mono whitespace-pre-wrap break-words">{JSON.stringify(job.result, null, 2)}</pre>
+          <pre dir="ltr" aria-label={tx('outreach.jobDetail.result')} className="mt-3 max-h-48 overflow-auto rounded-lg bg-surface-secondary p-3 text-xs font-mono whitespace-pre-wrap break-words">{JSON.stringify(job.result, null, 2)}</pre>
         )}
       </Card>
 
@@ -213,7 +214,7 @@ export default function JobDetailClient({ jobId, onBack }: { jobId: string; onBa
                 <div className="flex flex-wrap items-center gap-2 text-xs text-foreground-muted">
                   <Badge tone={m.direction === 'inbound' ? 'blue' : 'muted'}>{m.direction === 'inbound' ? tx('outreach.message.in') : tx('outreach.message.out')}</Badge>
                   <span>{text.when(m.created_at)}</span>
-                  {m.template_slug && <span className="min-w-0 break-all font-mono">{m.template_slug}</span>}
+                  {m.template_slug && <span className="min-w-0 break-all font-mono"><Ltr>{m.template_slug}</Ltr></span>}
                   {m.status && <span>{text.messageState(m.status)}</span>}
                 </div>
                 {m.body && <p className="break-words whitespace-pre-wrap">{m.body}</p>}
@@ -243,7 +244,7 @@ export default function JobDetailClient({ jobId, onBack }: { jobId: string; onBa
                   {data.args && Object.keys(data.args).length > 0 && (
                     <details className="text-xs">
                       <summary className="cursor-pointer text-foreground-muted">{tx('outreach.jobDetail.arguments')}</summary>
-                      <pre className="mt-1 max-h-40 overflow-auto rounded-lg bg-surface-secondary p-2 whitespace-pre-wrap break-words">{JSON.stringify(data.args, null, 2)}</pre>
+                      <pre dir="ltr" className="mt-1 max-h-40 overflow-auto rounded-lg bg-surface-secondary p-2 whitespace-pre-wrap break-words">{JSON.stringify(data.args, null, 2)}</pre>
                     </details>
                   )}
                 </li>

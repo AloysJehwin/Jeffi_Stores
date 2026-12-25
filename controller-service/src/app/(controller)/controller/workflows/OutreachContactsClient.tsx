@@ -128,14 +128,14 @@ export default function OutreachContactsClient() {
               <div className="hidden md:block overflow-x-auto rounded-xl border border-border-default bg-surface-elevated">
                 <table className="w-full text-sm">
                   <thead>
-                    <tr className="text-left text-xs text-foreground-muted border-b border-border-default [&>th]:font-medium">
+                    <tr className="text-start text-xs text-foreground-muted border-b border-border-default [&>th]:font-medium">
                       <th className="px-3 py-2">{kind === 'owner' ? t('outreach.contacts.store') : t('outreach.contacts.business')}</th>
                       <th className="px-3 py-2">{t('outreach.contacts.phone')}</th>
                       <th className="px-3 py-2">{t('outreach.contacts.city')}</th>
                       <th className="px-3 py-2">{t('outreach.contacts.language')}</th>
                       <th className="px-3 py-2">{t('outreach.contacts.status')}</th>
                       <th className="px-3 py-2">{t('outreach.contacts.flags')}</th>
-                      <th className="px-3 py-2 text-right">{t('outreach.contacts.attempts')}</th>
+                      <th className="px-3 py-2 text-end">{t('outreach.contacts.attempts')}</th>
                       <th className="px-3 py-2">{t('outreach.contacts.nextAttempt')}</th>
                       <th className="px-3 py-2">{t('outreach.contacts.site')}</th>
                     </tr>
@@ -155,7 +155,7 @@ export default function OutreachContactsClient() {
                           <StatusChip status={c.status} />
                         </td>
                         <td className="px-3 py-2">{flagList(c.flags).length ? <FlagBadges flags={c.flags} max={2} /> : '-'}</td>
-                        <td className="px-3 py-2 text-right tabular-nums">{c.attempts}</td>
+                        <td className="px-3 py-2 text-end tabular-nums">{c.attempts}</td>
                         <td className="px-3 py-2 whitespace-nowrap">{text.when(c.next_attempt_at)}</td>
                         <td className="px-3 py-2">
                           {c.showcase_site_id ? (

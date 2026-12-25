@@ -72,6 +72,7 @@ export default function RunGraph({ graph, steps, run, className = 'h-[420px]', v
       <div className={`${className} rounded-lg border border-border-default`} data-testid="run-graph">
         <ReactFlowProvider>
           <ReactFlow
+            dir="ltr"
             nodes={view.nodes}
             edges={view.edges}
             nodeTypes={nodeTypes}
@@ -97,7 +98,7 @@ export default function RunGraph({ graph, steps, run, className = 'h-[420px]', v
             {tr(`graph.${key}`)}
           </li>
         ))}
-        {open && <li className="ml-auto" data-testid="run-graph-live">{tr('graph.live')}</li>}
+        {open && <li className="ms-auto" data-testid="run-graph-live">{tr('graph.live')}</li>}
       </ul>
     </div>
   )

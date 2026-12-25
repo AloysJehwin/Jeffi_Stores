@@ -47,23 +47,23 @@ export default function SkillCatalog() {
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="text-left text-xs text-foreground-muted border-b border-border-default [&>th]:font-medium">
-                  <th className="py-1.5 pr-3">{tx('outreach.catalog.tool')}</th>
-                  <th className="py-1.5 pr-3">{tx('outreach.catalog.group')}</th>
-                  <th className="py-1.5 pr-3">{tx('outreach.catalog.channels')}</th>
-                  <th className="py-1.5 pr-3">{tx('outreach.catalog.effect')}</th>
+                <tr className="text-start text-xs text-foreground-muted border-b border-border-default [&>th]:font-medium">
+                  <th className="py-1.5 pe-3">{tx('outreach.catalog.tool')}</th>
+                  <th className="py-1.5 pe-3">{tx('outreach.catalog.group')}</th>
+                  <th className="py-1.5 pe-3">{tx('outreach.catalog.channels')}</th>
+                  <th className="py-1.5 pe-3">{tx('outreach.catalog.effect')}</th>
                   <th className="py-1.5">{tx('outreach.catalog.what')}</th>
                 </tr>
               </thead>
               <tbody>
                 {cat.tools.map(t => (
                   <tr key={t.name} className="border-t border-border-default/60 align-top">
-                    <td className="py-1.5 pr-3 whitespace-nowrap">
+                    <td className="py-1.5 pe-3 whitespace-nowrap">
                       <span className="font-mono text-xs">{t.name}</span> {t.mandatory && <Badge tone="blue">{tx('outreach.catalog.alwaysOn')}</Badge>}
                     </td>
-                    <td className="py-1.5 pr-3 text-xs">{t.group != null ? text.toolGroup(t.group) : '-'}</td>
-                    <td className="py-1.5 pr-3 text-xs">{t.channels.map(text.channel).join(', ')}</td>
-                    <td className="py-1.5 pr-3 text-xs">{text.effect(t.effect)}</td>
+                    <td className="py-1.5 pe-3 text-xs">{t.group != null ? text.toolGroup(t.group) : '-'}</td>
+                    <td className="py-1.5 pe-3 text-xs">{t.channels.map(text.channel).join(', ')}</td>
+                    <td className="py-1.5 pe-3 text-xs">{text.effect(t.effect)}</td>
                     <td className="py-1.5 text-xs text-foreground-muted">{t.description}</td>
                   </tr>
                 ))}
@@ -76,7 +76,7 @@ export default function SkillCatalog() {
               <tbody>
                 {Object.entries(cat.limits).map(([k, v]) => (
                   <tr key={k} className="border-t border-border-default/60">
-                    <td className="py-1 pr-6 font-mono text-xs">{k}</td>
+                    <td className="py-1 pe-6 font-mono text-xs">{k}</td>
                     <td className="py-1 tabular-nums">{v}</td>
                   </tr>
                 ))}

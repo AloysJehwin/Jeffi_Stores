@@ -30,11 +30,11 @@ export default function InputsGrid({ inputs, rows, onChange, maxRows, issues = [
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-border-default text-xs text-foreground-muted">
-              <th className="w-8 px-2 py-2 text-left font-medium">#</th>
+              <th className="w-8 px-2 py-2 text-start font-medium">#</th>
               {inputs.map(f => (
-                <th key={f.name} className="px-2 py-2 text-left font-medium whitespace-nowrap">
+                <th key={f.name} className="px-2 py-2 text-start font-medium whitespace-nowrap">
                   {labelOf(f)}
-                  {f.required && <span className="ml-0.5 text-red-500">*</span>}
+                  {f.required && <span className="ms-0.5 text-red-500">*</span>}
                   <span className="block font-mono text-[10px] font-normal">{f.name}</span>
                 </th>
               ))}

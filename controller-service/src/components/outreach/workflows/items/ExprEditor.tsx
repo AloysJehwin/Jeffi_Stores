@@ -36,7 +36,7 @@ const ExprEditor = forwardRef<HTMLTextAreaElement, {
     el.style.height = `${Math.max(el.scrollHeight + 2, minRows * 20 + 12)}px`
   }, [value, minRows])
   return (
-    <div className="relative rounded-lg bg-surface" data-testid="expr-editor">
+    <div dir="ltr" className="relative rounded-lg bg-surface" data-testid="expr-editor">
       <div aria-hidden className={`${BOX} pointer-events-none absolute inset-0 border-transparent text-transparent`}>
         <Marks text={value} />
       </div>

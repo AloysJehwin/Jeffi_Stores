@@ -102,7 +102,7 @@ export default function AgentJobsClient({
                 {tc('actions.clear')}
               </button>
             )}
-            <AdminSelect ariaLabel={tx('outreach.agentJobs.filterOutcome')} className="sm:max-w-[14rem] ml-auto" value={outcome} onChange={v => { setOutcome(v); setPage(1) }} options={[{ value: '', label: tx('outreach.agentJobs.anyOutcome') }, ...outcomes.map(o => ({ value: o, label: slugLabel(o) }))]} />
+            <AdminSelect ariaLabel={tx('outreach.agentJobs.filterOutcome')} className="sm:max-w-[14rem] ms-auto" value={outcome} onChange={v => { setOutcome(v); setPage(1) }} options={[{ value: '', label: tx('outreach.agentJobs.anyOutcome') }, ...outcomes.map(o => ({ value: o, label: slugLabel(o) }))]} />
           </div>
 
           {error && <p className="break-words text-sm text-red-600 dark:text-red-400">{error}</p>}
@@ -114,7 +114,7 @@ export default function AgentJobsClient({
                 <div className="overflow-x-auto rounded-xl border border-border-default">
                   <table className="w-full text-sm">
                     <thead>
-                      <tr className="text-left text-xs text-foreground-muted border-b border-border-default [&>th]:font-medium">
+                      <tr className="text-start text-xs text-foreground-muted border-b border-border-default [&>th]:font-medium">
                         <th className="px-3 py-2">{tx('outreach.agentJobs.created')}</th>
                         <th className="px-3 py-2">{tx('outreach.agentJobs.contact')}</th>
                         <th className="px-3 py-2">{tx('outreach.agentJobs.status')}</th>
@@ -130,13 +130,13 @@ export default function AgentJobsClient({
                           <td className="px-3 py-2 whitespace-nowrap">{text.when(j.created_at)}</td>
                           <td className="px-3 py-2 whitespace-nowrap">
                             <span className="font-medium text-foreground">{j.contact.name || '-'}</span>
-                            <span className="ml-1.5 tabular-nums text-xs text-foreground-muted">{`••${j.contact.phone_last4}`}</span>
+                            <span className="ms-1.5 tabular-nums text-xs text-foreground-muted">{`••${j.contact.phone_last4}`}</span>
                           </td>
                           <td className="px-3 py-2"><JobStatusChip status={j.status} /></td>
                           <td className="px-3 py-2 text-xs">{slugLabel(j.outcome)}</td>
                           <td className="px-3 py-2 text-xs">{text.source(j.source)}</td>
                           <td className="px-3 py-2 whitespace-nowrap text-xs">{text.when(j.ended_at ?? j.due_at)}</td>
-                          <td className="px-3 py-2 text-right">
+                          <td className="px-3 py-2 text-end">
                             <IconButton icon={Eye} label={tx('outreach.agentJobs.openJob', { name: j.contact.name || j.contact.phone_last4 })} onClick={() => setOpenJob(j.id)} />
                           </td>
                         </tr>

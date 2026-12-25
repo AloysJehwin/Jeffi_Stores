@@ -40,17 +40,17 @@ function Summary({ r }: { r: Outcome }) {
         <div className="overflow-x-auto max-h-80">
           <table className="w-full text-sm">
             <thead>
-              <tr className="text-left text-xs text-foreground-muted border-b border-border-default [&>th]:font-medium">
-                <th className="py-1.5 pr-3">{t('outreach.lists.row')}</th>
-                <th className="py-1.5 pr-3">{t('outreach.lists.phone')}</th>
+              <tr className="text-start text-xs text-foreground-muted border-b border-border-default [&>th]:font-medium">
+                <th className="py-1.5 pe-3">{t('outreach.lists.row')}</th>
+                <th className="py-1.5 pe-3">{t('outreach.lists.phone')}</th>
                 <th className="py-1.5">{t('outreach.lists.reason')}</th>
               </tr>
             </thead>
             <tbody>
               {r.details.map((x, i) => (
                 <tr key={`${x.row}-${i}`} className="border-t border-border-default/60">
-                  <td className="py-1.5 pr-3 tabular-nums">{x.row}</td>
-                  <td className="py-1.5 pr-3">{x.phone || '-'}</td>
+                  <td className="py-1.5 pe-3 tabular-nums">{x.row}</td>
+                  <td className="py-1.5 pe-3">{x.phone || '-'}</td>
                   <td className="py-1.5">{x.reason}</td>
                 </tr>
               ))}
@@ -106,7 +106,7 @@ function PreviewPanel({ p, fields }: { p: Preview; fields: ListField[] }) {
         <div className="overflow-x-auto max-h-64 rounded-lg border border-border-default">
           <table className="w-full text-xs">
             <thead>
-              <tr className="text-left text-foreground-muted border-b border-border-default [&>th]:font-medium">
+              <tr className="text-start text-foreground-muted border-b border-border-default [&>th]:font-medium">
                 <th className="px-3 py-1.5">{t('outreach.lists.row')}</th>
                 {cols.map(c => (
                   <th key={c.name} className="px-3 py-1.5 font-mono">{c.name}</th>
@@ -409,7 +409,7 @@ export default function OutreachListsClient() {
                   {t.rich('outreach.lists.shareAs', {
                     email: conn.serviceAccountEmail,
                     b: chunks => <b>{chunks}</b>,
-                    code: chunks => <code className="break-all text-xs">{chunks}</code>,
+                    code: chunks => <code dir="ltr" className="break-all text-xs">{chunks}</code>,
                   })}
                 </p>
               )}

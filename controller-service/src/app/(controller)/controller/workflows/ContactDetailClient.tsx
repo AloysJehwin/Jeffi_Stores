@@ -20,6 +20,7 @@ import { StatusChip } from './OutreachContactsClient'
 import type { Tone } from '@/components/admin/kit/tones'
 import { API, BASE, inr, LANGUAGE_LABEL, maskPhone } from './shared'
 import { useOutreachText, type OutreachText } from './outreach-text'
+import Ltr from '@/components/ui/Ltr'
 
 type Detail = { contact: OutreachContact; calls: OutreachCall[]; messages: OutreachMessage[]; events: OutreachEvent[]; questions?: OutreachEvent[]; agent?: { run: AgentRunRow | null; tasks: AgentTaskRow[] } }
 type Action = 'requeue' | 'restore' | 'call_now' | 'not_interested' | 'suppress' | 'handoff' | 'resume' | 'answered' | 'delete'
@@ -227,7 +228,7 @@ export default function ContactDetailClient({ contactId }: { contactId: string }
         </div>
         <Card title={tx('outreach.contact.whatsappConsent')} hint={tx('outreach.contact.consentHint')}>
           <p className="text-sm text-foreground">{consent}</p>
-          {c.consent_evidence && <pre className="mt-2 text-xs whitespace-pre-wrap break-words rounded-lg bg-surface-secondary p-2">{JSON.stringify(c.consent_evidence, null, 2)}</pre>}
+          {c.consent_evidence && <pre dir="ltr" className="mt-2 text-xs whitespace-pre-wrap break-words rounded-lg bg-surface-secondary p-2">{JSON.stringify(c.consent_evidence, null, 2)}</pre>}
         </Card>
         <Card title={tx('outreach.contact.whatsappMessages')} flush>
           {!messages.length ? (
@@ -240,7 +241,7 @@ export default function ContactDetailClient({ contactId }: { contactId: string }
                     <Badge tone={m.direction === 'in' ? 'blue' : 'muted'}>{m.direction === 'in' ? tx('outreach.message.in') : tx('outreach.message.out')}</Badge>
                     <span>{text.when(m.created_at)}</span>
                     {m.status && <span>{text.messageState(m.status)}</span>}
-                    {m.template_slug && <span className="truncate" title={m.template_slug}>{m.template_slug}</span>}
+                    {m.template_slug && <span className="truncate" title={m.template_slug}><Ltr>{m.template_slug}</Ltr></span>}
                   </div>
                   {m.body && <p className="mt-1 break-words">{m.body}</p>}
                 </li>
@@ -338,24 +339,24 @@ function AgentCard({ contact: c, agent, canWrite, busy, reason, setReason, act }
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="text-left text-xs text-foreground-muted border-b border-border-default [&>th]:font-medium">
-                    <th className="py-1.5 pr-3">{tx('outreach.agentCard.kind')}</th>
-                    <th className="py-1.5 pr-3">{tx('outreach.agentCard.due')}</th>
-                    <th className="py-1.5 pr-3">{tx('outreach.agentCard.status')}</th>
-                    <th className="py-1.5 pr-3">{tx('outreach.agentCard.reason')}</th>
-                    <th className="py-1.5 pr-3">{tx('outreach.agentCard.instruction')}</th>
-                    <th className="py-1.5 text-right">{tx('outreach.agentCard.attempts')}</th>
+                  <tr className="text-start text-xs text-foreground-muted border-b border-border-default [&>th]:font-medium">
+                    <th className="py-1.5 pe-3">{tx('outreach.agentCard.kind')}</th>
+                    <th className="py-1.5 pe-3">{tx('outreach.agentCard.due')}</th>
+                    <th className="py-1.5 pe-3">{tx('outreach.agentCard.status')}</th>
+                    <th className="py-1.5 pe-3">{tx('outreach.agentCard.reason')}</th>
+                    <th className="py-1.5 pe-3">{tx('outreach.agentCard.instruction')}</th>
+                    <th className="py-1.5 text-end">{tx('outreach.agentCard.attempts')}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {tasks.map(t => (
                     <tr key={t.id} className="border-t border-border-default/60 align-top">
-                      <td className="py-1.5 pr-3 whitespace-nowrap">{t.kind === 'call' ? tx('outreach.agentCard.taskCall') : tx('outreach.agentCard.taskWhatsapp')}</td>
-                      <td className="py-1.5 pr-3 whitespace-nowrap">{text.when(t.due_at)}</td>
-                      <td className="py-1.5 pr-3"><Badge tone={TASK_TONE[t.status]}>{text.taskState(t.status)}</Badge></td>
-                      <td className="py-1.5 pr-3">{t.reason || '-'}</td>
-                      <td className="py-1.5 pr-3 max-w-xs" title={t.instruction ?? undefined}>{truncate(t.instruction)}</td>
-                      <td className="py-1.5 text-right tabular-nums">{t.attempts}</td>
+                      <td className="py-1.5 pe-3 whitespace-nowrap">{t.kind === 'call' ? tx('outreach.agentCard.taskCall') : tx('outreach.agentCard.taskWhatsapp')}</td>
+                      <td className="py-1.5 pe-3 whitespace-nowrap">{text.when(t.due_at)}</td>
+                      <td className="py-1.5 pe-3"><Badge tone={TASK_TONE[t.status]}>{text.taskState(t.status)}</Badge></td>
+                      <td className="py-1.5 pe-3">{t.reason || '-'}</td>
+                      <td className="py-1.5 pe-3 max-w-xs" title={t.instruction ?? undefined}>{truncate(t.instruction)}</td>
+                      <td className="py-1.5 text-end tabular-nums">{t.attempts}</td>
                     </tr>
                   ))}
                 </tbody>

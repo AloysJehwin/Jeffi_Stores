@@ -170,7 +170,7 @@ export default function RunPage({ runId }: { runId: string }) {
             {run.is_dry && <Badge tone="amber">{tr('dry')}</Badge>}
           </div>
         </div>
-        <div className="relative ml-auto flex items-center gap-1">
+        <div className="relative ms-auto flex items-center gap-1">
           <IconButton icon={RefreshCw} label={tp('refresh')} onClick={load} />
           <IconButton icon={RotateCcw} label={tp('rerun')} onClick={() => rerun({})} />
           <IconButton ref={menuBtn} icon={ListRestart} label={tp('rerunFromNode')} onClick={() => setMenu(m => !m)} />
@@ -190,7 +190,7 @@ export default function RunPage({ runId }: { runId: string }) {
                 {nodeChoices.length === 0 && <li className="px-2 py-1 text-xs text-foreground-muted">{tp('noNodes')}</li>}
                 {nodeChoices.map(n => (
                   <li key={n.id}>
-                    <button type="button" role="menuitem" className="w-full break-words rounded px-2 py-1 max-md:min-h-11 text-left text-sm text-foreground hover:bg-surface-secondary" onClick={() => rerun({ fromNodeId: n.id, version: latestDiffers ? version : 'original' })}>
+                    <button type="button" role="menuitem" className="w-full break-words rounded px-2 py-1 max-md:min-h-11 text-start text-sm text-foreground hover:bg-surface-secondary" onClick={() => rerun({ fromNodeId: n.id, version: latestDiffers ? version : 'original' })}>
                       {n.label}
                     </button>
                   </li>
@@ -233,7 +233,7 @@ export default function RunPage({ runId }: { runId: string }) {
           {d.reruns && d.reruns.length > 0 && (
             <KV k={tp('reruns')}>
               {d.reruns.map(r => (
-                <Link key={r.id} className="mr-2 underline" href={runPath(r.id)}>{r.id.slice(0, 8)}</Link>
+                <Link key={r.id} className="me-2 underline" href={runPath(r.id)}>{r.id.slice(0, 8)}</Link>
               ))}
             </KV>
           )}

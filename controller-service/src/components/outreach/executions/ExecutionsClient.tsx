@@ -92,7 +92,7 @@ export default function ExecutionsClient() {
       label: te('columns.workflow'),
       sort: r => r.workflowName,
       render: r => (
-        <button type="button" className="text-left text-sm font-medium text-foreground hover:underline" onClick={() => setOpenId(r.id)}>
+        <button type="button" className="text-start text-sm font-medium text-foreground hover:underline" onClick={() => setOpenId(r.id)}>
           {r.workflowName} {r.version != null && <span className="text-xs font-normal text-foreground-muted">{`v${r.version}`}</span>}
         </button>
       ),

@@ -48,7 +48,7 @@ export default function ResultLine({ preview, big }: { preview: Preview; big?: b
   const ctx = useItemsCtx()
   if (!preview) return null
   const stepper = ctx && ctx.inputCount > 1 && (
-    <span className="ml-auto inline-flex items-center gap-0.5 text-foreground-muted">
+    <span className="ms-auto inline-flex items-center gap-0.5 text-foreground-muted">
       <button type="button" aria-label={IT.prevItem} disabled={ctx.itemIndex <= 0} className="rounded p-0.5 hover:bg-surface-secondary disabled:opacity-40" onClick={() => ctx.setItemIndex(ctx.itemIndex - 1)}>
         <ChevronLeft size={12} aria-hidden />
       </button>
