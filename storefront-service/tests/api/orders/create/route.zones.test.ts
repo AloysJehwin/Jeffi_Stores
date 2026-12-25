@@ -133,9 +133,9 @@ function makeRequest(shippingAddress: unknown) {
   })
 }
 
-function placeOrder() {
+function placeOrder(user: Record<string, unknown> = MOCK_USER) {
   vi.mocked(jwt.authenticateAnyUser).mockResolvedValue(AUTH_USER as any)
-  vi.mocked(db.queryOne).mockResolvedValueOnce(MOCK_USER).mockResolvedValueOnce(null)
+  vi.mocked(db.queryOne).mockResolvedValueOnce(user).mockResolvedValueOnce(null)
   vi.mocked(db.queryMany).mockResolvedValue([LINE])
   // The order row RETURNING * gives back, and every insert after it; the new address before it.
   let order: Record<string, unknown> | null = null
@@ -289,6 +289,20 @@ describe('POST /api/orders/create — shipping zones abroad', () => {
     expect((await POST(makeRequest(DE_ADDRESS) as any)).status).toBe(200)
     expect(String(lookup(client)[0])).toContain('AND country_code = $5')
     expect(lookup(client)[1]).toEqual(['user-123', 'Street 1', 'Berlin', '10117', 'DE'])
+  })
+
+  it("puts a business buyer's tax ID on the order abroad, and leaves an Indian and a private buyer's alone", async () => {
+    const taxIdStep = async (user_type: string, shippingAddress: unknown) => {
+      const client = placeOrder({ ...MOCK_USER, user_type })
+      expect((await POST(makeRequest(shippingAddress) as any)).status).toBe(200)
+      return client.query.mock.calls.find((c: any[]) => String(c[0]).includes('SET buyer_gstin'))?.[1]
+    }
+    asIndia()
+    expect(await taxIdStep('business', IN_ADDRESS)).toBeUndefined()
+
+    asGermany()
+    expect(await taxIdStep('customer', DE_ADDRESS)).toBeUndefined()
+    expect(await taxIdStep('business', DE_ADDRESS)).toEqual(['order-1'])
   })
 
   it('refuses an order without an address abroad, where India places it at the amount shown', async () => {

@@ -1326,6 +1326,22 @@ describe('commitOrder — store currency', () => {
     expect(callOf(client, 'INSERT INTO payments')[1].at(-1)).toBe('JPY')
   })
 
+  it("puts a business buyer's tax ID on an order abroad, and leaves an Indian and a private buyer's alone", async () => {
+    const taxIdStep = async (store: Record<string, unknown> | null, user_type: string) => {
+      region.current = store
+      const client = makeClient()
+      mockWithTransaction.mockImplementation(async (fn: any) => fn(client))
+      await commitOrder(makeInput({ user: { email: 't@x.com', phone: null, first_name: 'T', last_name: null, user_type } }))
+      return callOf(client, 'SET buyer_gstin')
+    }
+    const germany = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
+    const step = await taxIdStep(germany, 'business')
+    expect(step[0]).toContain('FROM business_profiles')
+    expect(step[1]).toEqual(['ord-1'])
+    expect(await taxIdStep(germany, 'customer')).toBeUndefined()
+    expect(await taxIdStep(null, 'business')).toBeUndefined()
+  })
+
   it("snapshots the address's country code", async () => {
     const client = makeClient(makeAddress({ country: 'Japan', country_code: 'JP' }))
     mockWithTransaction.mockImplementation(async (fn: any) => fn(client))

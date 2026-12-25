@@ -3,6 +3,7 @@ import { authenticateAdmin } from '../../auth'
 import { hasScope } from '../../lib/scopes'
 import { ajioInvoiceSql } from '../../lib/marketplace-guard'
 import { queryOne, queryMany, presignStoredUrl } from '@jeffi/tenancy'
+import { buyerTaxId } from '@jeffi/list-filters'
 import { lineUnitJoinSql } from '../../lib/selling-unit'
 
 
@@ -18,7 +19,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       `SELECT
         o.id, o.order_number, o.invoice_number, o.invoice_date, o.created_at, o.updated_at,
         o.customer_name, o.customer_phone, o.customer_email,
-        o.buyer_gstin, o.is_igst,
+        ${buyerTaxId('o')} AS buyer_gstin, o.is_igst,
         o.subtotal, o.tax_amount, o.taxable_amount,
         o.cgst_amount, o.sgst_amount, o.igst_amount, o.tax_lines, o.prices_include_tax,
         o.total_amount, o.discount_amount, o.business_discount_amount, o.shipping_amount,

@@ -3,10 +3,16 @@ import { NextRequest, NextResponse } from 'next/server'
 
 vi.mock('@/lib/auth/jwt', () => ({ requireAdminScope: vi.fn() }))
 vi.mock('@/lib/overviews/invoices', () => ({ loadInvoiceOverview: vi.fn() }))
+vi.mock('@/lib/region/store-region-server', async () => {
+  const { INDIA_REGION } = await import('@/lib/region/store-region')
+  return { getStoreRegion: vi.fn(async () => INDIA_REGION) }
+})
 
 import { GET } from '@admin/app/api/(admin)/admin/invoices/overview/route'
 import { requireAdminScope } from '@/lib/auth/jwt'
 import { loadInvoiceOverview } from '@/lib/overviews/invoices'
+import { defaultsForCountry, type StoreRegion } from '@/lib/region/store-region'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 
 const req = (qs = '') => new NextRequest(`http://localhost/api/admin/invoices/overview${qs}`)
 
@@ -35,6 +41,21 @@ describe('GET /api/admin/invoices/overview', () => {
     await GET(req('?from=2026-10-10&to=2026-10-01'))
     const p = vi.mocked(loadInvoiceOverview).mock.calls[0][0]
     expect(p.from < p.to).toBe(true)
+  })
+
+  it("opens on 30 days up to the store's own today", async () => {
+    vi.useFakeTimers({ now: new Date('2026-12-24T20:00:00Z'), toFake: ['Date'] })
+    try {
+      await GET(req())
+      vi.mocked(getStoreRegion).mockResolvedValueOnce({ country: 'DE', isIndia: false, ...defaultsForCountry('DE') } as StoreRegion)
+      await GET(req())
+      expect(vi.mocked(loadInvoiceOverview).mock.calls.map(c => c[0])).toEqual([
+        { from: '2026-11-26', to: '2026-12-25' },
+        { from: '2026-11-25', to: '2026-12-24' },
+      ])
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('returns 500 when the query fails', async () => {

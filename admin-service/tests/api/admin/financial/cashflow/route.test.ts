@@ -4,10 +4,16 @@ import { NextRequest } from 'next/server'
 vi.mock('@/lib/auth/jwt', () => ({ authenticateAdmin: vi.fn() }))
 vi.mock('@/lib/auth/scopes', () => ({ hasScope: vi.fn() }))
 vi.mock('@admin/app/api/(admin)/admin/financial/cashflow/summary', () => ({ getCashflowOverview: vi.fn() }))
+const store = vi.hoisted(() => ({ region: undefined as unknown }))
+vi.mock('@/lib/region/store-region-server', async () => {
+  const { INDIA_REGION } = await import('@/lib/region/store-region')
+  return { getStoreRegion: async () => store.region ?? INDIA_REGION }
+})
 
 import { GET } from '@admin/app/api/(admin)/admin/financial/cashflow/route'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
+import { defaultsForCountry } from '@/lib/region/store-region'
 import { getCashflowOverview } from '@admin/app/api/(admin)/admin/financial/cashflow/summary'
 
 const mockAuth = vi.mocked(authenticateAdmin)
@@ -53,6 +59,7 @@ function overview(from: string, to: string) {
 describe('GET /api/admin/financial/cashflow', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    store.region = undefined
   })
 
   it('returns 401 when not authenticated', async () => {
@@ -91,6 +98,24 @@ describe('GET /api/admin/financial/cashflow', () => {
     const res = await GET(makeRequest({ from: '2024-01-01', to: '2024-03-31' }))
     expect(res.status).toBe(200)
     expect(mockGet).toHaveBeenCalledWith(expect.objectContaining({ from: '2024-01-01', to: '2024-03-31' }))
+  })
+
+  it("opens on the store's own financial year, on its own clock abroad", async () => {
+    mockAuth.mockResolvedValue(admin)
+    mockHasScope.mockReturnValue(true)
+    mockGet.mockResolvedValue(overview('2026-01-01', '2026-12-24'))
+    // Christmas Eve in Berlin, already the 25th in India.
+    vi.useFakeTimers({ now: new Date('2026-12-24T20:00:00Z'), toFake: ['Date'] })
+    try {
+      await GET(makeRequest())
+      expect(mockGet.mock.calls).toEqual([[{ from: '2026-04-01', to: '2026-12-25' }]])
+      mockGet.mockClear()
+      store.region = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
+      await GET(makeRequest())
+      expect(mockGet.mock.calls).toEqual([[{ from: '2026-01-01', to: '2026-12-24' }, true]])
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('rejects malformed from/to with 400', async () => {

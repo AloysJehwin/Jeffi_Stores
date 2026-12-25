@@ -3,7 +3,7 @@ import { authenticateAdmin } from '../../auth'
 import { hasScope } from '../../lib/scopes'
 import { ajioInvoiceSql } from '../../lib/marketplace-guard'
 import { queryMany, queryOne, presignStoredUrl } from '@jeffi/tenancy'
-import { INVOICES_ENTITY, buildWhere, normalizeQuery, sortClause } from '@jeffi/list-filters'
+import { INVOICES_ENTITY, buildWhere, buyerName, buyerTaxId, normalizeQuery, sortClause } from '@jeffi/list-filters'
 
 export async function GET(request: NextRequest) {
   try {
@@ -27,9 +27,9 @@ export async function GET(request: NextRequest) {
     const unionQuery = `
       SELECT
         o.id, o.order_number, o.invoice_number, o.invoice_date,
-        o.customer_name, o.customer_phone, o.customer_email,
+        ${buyerName('o')} AS customer_name, o.customer_phone, o.customer_email,
         o.total_amount, o.taxable_amount, o.cgst_amount, o.sgst_amount, o.igst_amount,
-        o.payment_status, o.status, o.source, o.buyer_gstin,
+        o.payment_status, o.status, o.source, ${buyerTaxId('o')} AS buyer_gstin,
         o.irn, o.irn_status, o.eway_bill_no,
         inv.pdf_url,
         ${ajioInvoiceSql('o')} AS ajio_invoice,

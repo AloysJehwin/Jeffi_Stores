@@ -8,6 +8,13 @@ const mockGetPL = vi.fn()
 vi.mock('@/lib/auth/jwt', () => ({ authenticateAdmin: mockAuth }))
 vi.mock('@/lib/auth/scopes', () => ({ hasScope: mockHasScope }))
 vi.mock('@/lib/payments/financial', () => ({ getPLReport: mockGetPL }))
+const store = vi.hoisted(() => ({ region: undefined as unknown }))
+vi.mock('@/lib/region/store-region-server', async () => {
+  const { INDIA_REGION } = await import('@/lib/region/store-region')
+  return { getStoreRegion: async () => store.region ?? INDIA_REGION }
+})
+
+import { defaultsForCountry } from '@/lib/region/store-region'
 
 const ADMIN = { adminId: 'a1', role: 'super_admin', scopes: [] }
 
@@ -17,6 +24,7 @@ function makeReq(search = '') {
 
 beforeEach(() => {
   vi.clearAllMocks()
+  store.region = undefined
   mockAuth.mockResolvedValue(ADMIN)
   mockHasScope.mockReturnValue(true)
   mockGetPL.mockResolvedValue({ revenue: 100, expenses: 50 })
@@ -43,6 +51,22 @@ describe('GET /api/admin/financial/pl', () => {
   it('uses from/to query params when provided', async () => {
     const { GET } = await import('@admin/app/api/(admin)/admin/financial/pl/route')
     expect((await GET(makeReq('?from=2026-01-01&to=2026-03-31'))).status).toBe(200)
+  })
+
+  it("opens on the store's own financial year, on its own clock abroad", async () => {
+    const { GET } = await import('@admin/app/api/(admin)/admin/financial/pl/route')
+    // Christmas Eve in Berlin, already the 25th in India.
+    vi.useFakeTimers({ now: new Date('2026-12-24T20:00:00Z'), toFake: ['Date'] })
+    try {
+      expect((await (await GET(makeReq())).json()).range).toEqual({ from: '2026-04-01', to: '2026-12-25' })
+      expect(mockGetPL.mock.calls).toEqual([['2026-04-01', '2026-12-25'], ['2025-07-06', '2026-03-31']])
+      mockGetPL.mockClear()
+      store.region = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
+      expect((await (await GET(makeReq())).json()).range).toEqual({ from: '2026-01-01', to: '2026-12-24' })
+      expect(mockGetPL.mock.calls).toEqual([['2026-01-01', '2026-12-24', true], ['2025-01-08', '2025-12-31', true]])
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('returns 500 on getPLReport error', async () => {

@@ -1,7 +1,7 @@
 import 'server-only'
 import type { PoolClient } from 'pg'
 import { withTransaction } from '@/lib/shared/db'
-import { parsePeriod, type Period } from '@/lib/overview/period'
+import { istToday, parsePeriod, type Period } from '@/lib/overview/period'
 import { INDIA_REGION } from '@/lib/region/store-region'
 import { getStoreRegion } from '@/lib/region/store-region-server'
 import { CATALOG, canUseDim, canUseMeasure } from './catalog'
@@ -28,8 +28,8 @@ interface Caller {
 const SPLIT_TOP = 6
 const NUMERIC_OPS = new Set(['gt', 'gte', 'lt', 'lte'])
 
-/** Checks and normalises a query body; throws QueryError. */
-export function checkQuery(raw: unknown, caller: Caller): WidgetQuery {
+/** Checks and normalises a query body; throws QueryError. `today` is the store's day (India's when not given). */
+export function checkQuery(raw: unknown, caller: Caller, today?: string): WidgetQuery {
   if (!raw || typeof raw !== 'object') throw new QueryError('bad_request')
   const r = raw as Record<string, unknown>
   const series = checkSeries(r.series)
@@ -61,7 +61,7 @@ export function checkQuery(raw: unknown, caller: Caller): WidgetQuery {
     dim = r.dim
   }
   const grain = GRAINS.includes(r.grain as Grain) ? (r.grain as Grain) : undefined
-  const period = parsePeriod(typeof r.from === 'string' ? r.from : null, typeof r.to === 'string' ? r.to : null)
+  const period = parsePeriod(typeof r.from === 'string' ? r.from : null, typeof r.to === 'string' ? r.to : null, today)
   const compare = (['none', 'previous', 'year'] as Compare[]).includes(r.compare as Compare) ? (r.compare as Compare) : 'none'
   const limit = typeof r.limit === 'number' && Number.isInteger(r.limit) ? Math.min(Math.max(r.limit, 1), MAX_LIMIT) : DEFAULT_LIMIT
   const split = r.split === true && !!grain && !!dim && series.length === 1
@@ -197,8 +197,8 @@ export async function runQuery(q: WidgetQuery, exec: Exec, india = true): Promis
 
 /** Every statement in one read-only transaction with a time limit, so a heavy widget cannot hold the database. */
 export async function runWidgetQuery(raw: unknown, caller: Caller): Promise<WidgetResult> {
-  const q = checkQuery(raw, caller)
-  const { isIndia } = await getStoreRegion().catch(() => INDIA_REGION)
+  const { isIndia, timeZone } = await getStoreRegion().catch(() => INDIA_REGION)
+  const q = checkQuery(raw, caller, istToday(new Date(), timeZone))
   return withTransaction(async (client: PoolClient) => {
     await client.query('SET TRANSACTION READ ONLY')
     await client.query(`SET LOCAL statement_timeout = '15s'`)

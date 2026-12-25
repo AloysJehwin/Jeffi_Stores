@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from 'next/server'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { queryOne } from '@/lib/shared/db'
-import { MAX_SPAN_DAYS, isDate, parsePeriod, spanDays } from '@/lib/overview/period'
+import { MAX_SPAN_DAYS, isDate, spanDays } from '@/lib/overview/period'
+import { storePeriod } from '@/lib/overview/store-period'
 import { getPayablesOverview } from './summary'
 
 export const dynamic = 'force-dynamic'
@@ -24,7 +25,7 @@ export async function GET(request: NextRequest) {
         { status: 400 }
       )
 
-    return NextResponse.json(await getPayablesOverview(parsePeriod(from, to)))
+    return NextResponse.json(await getPayablesOverview(await storePeriod(from, to)))
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : 'Internal server error'
     return NextResponse.json({ error: message }, { status: 500 })

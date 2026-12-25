@@ -221,7 +221,8 @@ export function invoiceAttention(a: {
       i18n: { title: 'invoices.drafts.title', sub: 'invoices.drafts.sub', params: { count: a.drafts } },
       href: '/admin/invoices?tab=list',
     })
-  if (a.b2bNoIrn)
+  // E-invoices are India's.
+  if (a.b2bNoIrn && rupee)
     out.push({
       key: 'irn',
       severity: 'info',

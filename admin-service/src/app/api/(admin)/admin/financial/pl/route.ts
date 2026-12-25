@@ -2,7 +2,9 @@ import { NextRequest, NextResponse } from 'next/server'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { getPLReport, type PLMonth, type PLTotals } from '@/lib/payments/financial'
-import { bucketFor, parsePeriod, previousPeriod } from '@/lib/overview/period'
+import { bucketFor, previousPeriod, type Period } from '@/lib/overview/period'
+import { storePeriod } from '@/lib/overview/store-period'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 
 export const dynamic = 'force-dynamic'
 
@@ -43,14 +45,14 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
 
     const { searchParams } = new URL(request.url)
-    const range = parsePeriod(searchParams.get('from'), searchParams.get('to'), undefined, 'fy')
+    const range = await storePeriod(searchParams.get('from'), searchParams.get('to'), 'fy')
     const prev = previousPeriod(range)
     const bucket = bucketFor(range)
+    // A store abroad cuts its days and months on its own clock.
+    const { isIndia } = await getStoreRegion()
+    const report = (p: Period) => (isIndia ? getPLReport(p.from, p.to) : getPLReport(p.from, p.to, true))
 
-    const [cur, prv] = await Promise.all([
-      getPLReport(range.from, range.to),
-      getPLReport(prev.from, prev.to),
-    ])
+    const [cur, prv] = await Promise.all([report(range), report(prev)])
 
     const current = cur?.totals ?? DEFAULT_TOTALS
     const previous = prv?.totals ?? DEFAULT_TOTALS

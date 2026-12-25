@@ -47,8 +47,8 @@ const SOURCE_COLOR: Record<string, string> = {
 }
 const SOURCE_FALLBACK = 'rgb(148 163 184)'
 
-// UTC midnight, so the month reads the same once formatted in IST.
-const monthStart = (m: string) => `${m.slice(0, 7)}-01T00:00:00Z`
+// A calendar day reads the same in every time zone.
+const monthStart = (m: string) => `${m.slice(0, 7)}-01`
 
 function monthRange(m: string): { from: string; to: string } {
   const y = +m.slice(0, 4)

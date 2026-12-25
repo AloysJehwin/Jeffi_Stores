@@ -20,6 +20,10 @@ vi.mock('@/lib/loyalty/queries', () => ({
 vi.mock('@/lib/referrals/queries', () => ({
   getReferralStats: vi.fn(async () => ({ signups: 0, byStatus: {}, pointsPaid: 0, referrers: 0 })),
 }))
+vi.mock('@/lib/region/store-region-server', async () => {
+  const { INDIA_REGION } = await import('@/lib/region/store-region')
+  return { getStoreRegion: vi.fn(async () => INDIA_REGION) }
+})
 
 import { GET } from '@admin/app/api/(admin)/admin/customer-programs/overview/route'
 import { requireAdminScope } from '@/lib/auth/jwt'

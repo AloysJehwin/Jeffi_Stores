@@ -5,7 +5,8 @@ import { useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { SplitRow } from '@/components/admin/kit/split-row'
 import type { AreaLayout, CardWidth, Compare, WidgetConfig } from '@/lib/dashboards/types'
-import { parsePeriod, type Period } from '@/lib/overview/period'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { istToday, parsePeriod, type Period } from '@/lib/overview/period'
 import { pageCard, type BuiltinInfo } from './adjust/edit'
 import { useAdjustable } from './Adjustable'
 import { BuiltinExtras } from './CardParts'
@@ -162,7 +163,8 @@ export function WidgetArea({ area, kind = 'kpis', fill, className = '', outside,
   const sp = useSearchParams()
   const pFrom = period?.from ?? sp?.get('from')
   const pTo = period?.to ?? sp?.get('to')
-  const ctx: WidgetContext = useMemo(() => ({ period: parsePeriod(pFrom, pTo), compare }), [pFrom, pTo, compare])
+  const today = istToday(new Date(), useStoreConfig().region?.timeZone)
+  const ctx: WidgetContext = useMemo(() => ({ period: parsePeriod(pFrom, pTo, today), compare }), [pFrom, pTo, today, compare])
 
   const defaults = items.map(pageCard)
   const widgets = layout ? currentWidgets(layout, kids, defaults) : defaults

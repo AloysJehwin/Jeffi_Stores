@@ -265,6 +265,18 @@ export function narrowed(filter: ExportFilter | undefined, values: FilterValues)
   return picked.length >= (filter.options?.length ?? 0) ? null : picked
 }
 
+/**
+ * The values as a definition reads them. It knows only its own full list (`own`), and a store abroad is offered part of
+ * it: a choice with every offered option ticked stands for the whole list, so `narrowed` takes it for no constraint.
+ */
+export function ownValues(own: ExportFilter[], offered: ExportFilter[], values: FilterValues): FilterValues {
+  const out = { ...values }
+  for (const f of offered) {
+    if (f.kind === 'multi' && !narrowed(f, values)) out[f.key] = (own.find(o => o.key === f.key)?.options ?? []).map(o => o.value)
+  }
+  return out
+}
+
 /** `base-YYYY-MM-DD.ext` (the pipeline passes the store's today); day null when the base already names its period. */
 export function exportFilename(base: string, format: ExportFormat, day: string | null = zonedToday(TIME_ZONE)): string {
   const safe = base.replace(/[^A-Za-z0-9._-]+/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '') || 'export'

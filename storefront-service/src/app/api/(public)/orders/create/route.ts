@@ -34,6 +34,7 @@ import { getStoreRegion } from '@/lib/region/store-region-server'
 import { cartLineTotal, cartLineUnitPrice } from '@/lib/orders/cart-line-price'
 import { roundStoreLine, roundStoreMoney } from '@/lib/orders/store-money'
 import { taxOrder } from '@/lib/tax/order-tax'
+import { recordBuyerTaxId } from '@/lib/orders/business-buyer'
 import { unitScopeSql } from '@jeffi/api-contracts/src/selling-units'
 import { addressCountryCode, countryNameFor } from '@/lib/shared/address-formats'
 import { ShippingRefused, type ShippingRefusal } from '@/lib/shipping/zones'
@@ -611,6 +612,7 @@ async function post(request: NextRequest) {
       }
       const taxed = await taxOrder(client, createdOrder.id)
       if (taxed) Object.assign(createdOrder, taxed, { total_amount: String(taxed.total_amount) })
+      await recordBuyerTaxId(client, createdOrder.id, user, region.country)
 
       await client.query(`DELETE FROM cart_items WHERE user_id = $1 AND COALESCE(saved_for_later, FALSE) = FALSE`, [
         cartUserId,

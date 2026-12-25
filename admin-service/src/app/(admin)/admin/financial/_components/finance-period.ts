@@ -6,7 +6,9 @@
 
 import { useCallback } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import {
+  istToday,
   matchPreset,
   parsePeriod,
   presetRange,
@@ -23,16 +25,19 @@ const isFinancePreset = (k: PeriodPreset | null): k is FinancePreset =>
 
 type Params = { get(key: string): string | null }
 
+/** Today and the financial year's first month in the store (India's when not given). */
+export type StoreDay = { today?: string; fyStartMonth?: number }
+
 /** Resolve the active preset from URL params. Returns 'custom' when the range doesn't match a preset. */
-export function parsePresetFromUrl(sp: Params, fallback: FinancePreset = '30d'): FinancePreset | 'custom' {
-  const range = rangeFromUrl(sp, fallback)
-  const matched = matchPreset(range)
+export function parsePresetFromUrl(sp: Params, fallback: FinancePreset = '30d', day: StoreDay = {}): FinancePreset | 'custom' {
+  const range = rangeFromUrl(sp, fallback, day)
+  const matched = matchPreset(range, day.today, day.fyStartMonth)
   return isFinancePreset(matched) ? matched : 'custom'
 }
 
 /** Resolve the active range from URL params, falling back to `defaultPreset` when ?from/?to are missing or invalid. */
-export function rangeFromUrl(sp: Params, defaultPreset: FinancePreset = '30d'): Period {
-  return parsePeriod(sp.get('from'), sp.get('to'), undefined, defaultPreset)
+export function rangeFromUrl(sp: Params, defaultPreset: FinancePreset = '30d', day: StoreDay = {}): Period {
+  return parsePeriod(sp.get('from'), sp.get('to'), day.today, defaultPreset, day.fyStartMonth)
 }
 
 export type UseFinancePeriod = {
@@ -51,9 +56,12 @@ export function useFinancePeriod(defaultPreset: FinancePreset = '30d'): UseFinan
   const sp = useSearchParams()
   const router = useRouter()
   const pathname = usePathname()
+  const region = useStoreConfig().region
+  const today = istToday(new Date(), region?.timeZone)
+  const fyStartMonth = region?.fyStartMonth
 
-  const range = rangeFromUrl(sp, defaultPreset)
-  const matched = matchPreset(range)
+  const range = rangeFromUrl(sp, defaultPreset, { today, fyStartMonth })
+  const matched = matchPreset(range, today, fyStartMonth)
   const preset: FinancePreset | 'custom' = isFinancePreset(matched) ? matched : 'custom'
 
   const setRange = useCallback(
@@ -68,9 +76,9 @@ export function useFinancePeriod(defaultPreset: FinancePreset = '30d'): UseFinan
 
   const setPreset = useCallback(
     (key: FinancePreset) => {
-      setRange(presetRange(key))
+      setRange(presetRange(key, today, fyStartMonth))
     },
-    [setRange]
+    [setRange, today, fyStartMonth]
   )
 
   return { preset, range, from: range.from, to: range.to, parsed: range, setPreset, setRange }

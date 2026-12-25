@@ -70,6 +70,12 @@ describe('invoices', () => {
     expect(a[0]).toMatchObject({ severity: 'critical', title: '3 unpaid invoices older than 30 days' })
     expect(invoiceAttention({ aging: aging.map(b => ({ ...b, count: 0, amount: 0 })), drafts: 0, b2bNoIrn: 0, voided: 0 })).toEqual([])
   })
+  it('asks for e-invoices only in India, though an order abroad carries a tax ID too', () => {
+    const rows = (currency?: string) => invoiceAttention({ aging: [], drafts: 0, b2bNoIrn: 2, voided: 0, currency }).map(x => x.key)
+    expect(rows()).toEqual(['irn'])
+    expect(rows('INR')).toEqual(['irn'])
+    expect(rows('EUR')).toEqual([])
+  })
   it('loads with the period args and links each invoice kind', async () => {
     vi.mocked(queryOne).mockResolvedValue({ drafts: '0', b2b_no_irn: '2' } as any)
     vi.mocked(queryMany).mockImplementation(async (sql: string) => {

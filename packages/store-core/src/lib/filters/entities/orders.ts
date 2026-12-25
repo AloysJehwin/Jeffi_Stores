@@ -1,5 +1,8 @@
 import {
   buildVectorSearchClause,
+  buyerName,
+  buyerTaxId,
+  isB2b,
   netAmount,
   type ExportColumn,
   type FieldKeys,
@@ -125,7 +128,7 @@ const SQL: Record<OrderKey, FieldSql> = {
     expr: `o.user_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM orders o2 WHERE o2.user_id = o.user_id
       AND o2.created_at < o.created_at AND o2.status NOT IN ('draft', 'cancelled'))`,
   },
-  b2b: { kind: 'bool', expr: "COALESCE(btrim(o.buyer_gstin), '') <> ''" },
+  b2b: { kind: 'bool', expr: isB2b('o') },
 
   product: { kind: 'values', lateral: { from: 'order_items oi', link: 'oi.order_id = o.id', expr: 'oi.product_name' } },
   sku: {
@@ -239,7 +242,7 @@ const EXPORT_COLUMNS: ExportColumn[] = [
   col('payment_mode', 'Payment mode', 'o.payment_mode'),
   col('shipment_status', 'Shipment status', 'o.shipment_status'),
   col('source', 'Source', 'o.source'),
-  col('customer', 'Customer', 'o.customer_name'),
+  col('customer', 'Customer', buyerName('o')),
   col('email', 'Email', 'o.customer_email'),
   col('phone', 'Phone', 'o.customer_phone'),
   col(
@@ -272,7 +275,7 @@ const EXPORT_COLUMNS: ExportColumn[] = [
   col('invoice_number', 'Invoice no', 'o.invoice_number'),
   col('invoice_date', 'Invoice date', localTime('o.invoice_date', 'day')),
   col('irn_status', 'IRN status', 'o.irn_status'),
-  col('gstin', 'Buyer GSTIN', 'o.buyer_gstin'),
+  col('gstin', 'Buyer GSTIN', buyerTaxId('o')),
   col('utm_source', 'UTM source', 'o.utm_source'),
   col('utm_medium', 'UTM medium', 'o.utm_medium'),
   col('utm_campaign', 'UTM campaign', 'o.utm_campaign'),
