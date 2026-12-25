@@ -2711,6 +2711,7 @@
         "expired": "ಅವಧಿ ಮುಗಿದಿದೆ"
       },
       "created": "ರಚನೆ",
+      "closesOn": "ಮುಚ್ಚುವ ದಿನಾಂಕ",
       "addonsAtSignup": "ಸೈನ್‌ಅಪ್‌ನಲ್ಲಿ ಆಯ್ಕೆಮಾಡಿದ ಆ್ಯಡ್-ಆನ್‌ಗಳು",
       "addonsFromWallet": "{addons} (ಲೈವ್ ಆದ ನಂತರ ವಾಲೆಟ್‌ನಿಂದ)",
       "addonNames": {

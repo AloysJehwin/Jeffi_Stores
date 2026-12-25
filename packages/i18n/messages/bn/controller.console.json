@@ -2711,6 +2711,7 @@
         "expired": "মেয়াদ শেষ"
       },
       "created": "তৈরি হয়েছে",
+      "closesOn": "বন্ধ হওয়ার তারিখ",
       "addonsAtSignup": "সাইনআপের সময় বেছে নেওয়া অ্যাড-অন",
       "addonsFromWallet": "{addons} (লাইভ হলে ওয়ালেট থেকে)",
       "addonNames": {

@@ -1077,6 +1077,12 @@ ALTER TABLE public.tenants ADD COLUMN IF NOT EXISTS requested_addons text[] NOT 
 ALTER TABLE public.tenants ADD COLUMN IF NOT EXISTS payment_required boolean NOT NULL DEFAULT true;
 
 --
+-- The day an Optional store closes because its owner asked for it (lib/billing/closing.ts); null when it doesn't. A
+-- billed store closes when its plan line ends.
+--
+ALTER TABLE public.tenants ADD COLUMN IF NOT EXISTS closes_at timestamp with time zone;
+
+--
 -- kind 'flagship' is Jeffi Stores (the NIL id, slug 'platform'): billed like any store from an unlimited wallet,
 -- but never provisioned, reconciled, backed up or torn down by the controller. cloud is where its servers run.
 --

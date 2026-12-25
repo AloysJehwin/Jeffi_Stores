@@ -135,6 +135,43 @@ describe('BillingClient', () => {
     expect(refresh).toHaveBeenCalled()
   })
 
+  describe('an Optional store', () => {
+    const optional = (over: Record<string, unknown> = {}) => ({
+      tenant: tenant({ kind: 'store', status: 'active', payment_required: false, razorpay_subscription_id: null, subscription_status: 'none', ...over }),
+      overview: overview({ current: null, lines: [] }),
+    })
+
+    it('can be closed: it says how long it stays, then names the day', async () => {
+      const f = mockFetch(true, { status: 'closing_scheduled', endsAt: Date.parse('2027-01-01T06:00:00Z') / 1000, checkoutUrl: null })
+      view(optional())
+      expect(screen.getByText(/stays live for at least 7 more days/)).toBeInTheDocument()
+      expect(screen.queryByText('Cancel subscription')).toBeNull()
+      fireEvent.click(screen.getByRole('button', { name: 'Close store' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Yes, close it' }))
+      expect(await screen.findByText(/Your store closes on 1 Jan 2027\. You can keep it/)).toBeInTheDocument()
+      expect(JSON.parse(f.mock.calls[0][1].body)).toEqual({ action: 'deprovision', tenantId: 't1' })
+      expect(refresh).toHaveBeenCalled()
+    })
+
+    it('shows its closing day, and keeps the store when the owner changes their mind', async () => {
+      const f = mockFetch(true, { status: 'kept' })
+      view(optional({ closes_at: '2027-01-01T06:00:00Z' }))
+      expect(screen.getByText(/stays live until then/)).toHaveTextContent('Your store closes on 1 Jan 2027')
+      expect(screen.queryByRole('button', { name: 'Close store' })).toBeNull()
+      fireEvent.click(screen.getByRole('button', { name: 'Keep my store' }))
+      expect(await screen.findByText('Your store stays open.')).toBeInTheDocument()
+      expect(JSON.parse(f.mock.calls[0][1].body)).toEqual({ action: 'keep', tenantId: 't1' })
+    })
+
+    it('offers it neither to our own shop nor to a store that is not built yet', () => {
+      const { unmount } = view(optional({ kind: 'flagship' }))
+      expect(screen.queryByRole('button', { name: 'Close store' })).toBeNull()
+      unmount()
+      view(optional({ status: 'provisioning' }))
+      expect(screen.queryByRole('button', { name: 'Close store' })).toBeNull()
+    })
+  })
+
   it('"Keep subscription" backs out of the cancellation', () => {
     view()
     fireEvent.click(screen.getByRole('button', { name: 'Cancel subscription' }))

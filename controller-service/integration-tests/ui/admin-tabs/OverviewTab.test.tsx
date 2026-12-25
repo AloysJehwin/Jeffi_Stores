@@ -88,4 +88,12 @@ describe('ApiOverview (workspace without a store)', () => {
     render(<ApiOverview tenant={api({ service_types: ['store'] })} approvals={[]} />)
     expect(screen.getByText('No services enabled.')).toBeInTheDocument()
   })
+
+  it('names the day an Optional store closes', () => {
+    const { unmount } = render(<OverviewTab d={d({ t: { payment_required: false, closes_at: '2027-01-01T06:00:00Z' } })} owners={[]} />)
+    expect(screen.getByText('Closes on').parentElement).toHaveTextContent(/1 Jan 2027/)
+    unmount()
+    render(<OverviewTab d={d({ t: { payment_required: true, closes_at: null } })} owners={[]} />)
+    expect(screen.queryByText('Closes on')).toBeNull()
+  })
 })

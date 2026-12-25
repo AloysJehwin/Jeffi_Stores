@@ -43002,5 +43002,19 @@
   "checkout.manualPay.pixCopy": "claude (session translation)",
   "checkout.manualPay.notes.paypal": "claude (session translation)",
   "checkout.manualPay.notes.noProtection": "claude (session translation)",
-  "checkout.manualPay.errors.referenceFormat": "claude (session translation)"
+  "checkout.manualPay.errors.referenceFormat": "claude (session translation)",
+  "controller.ecom.billing.toast.storeClosing": "claude (session translation)",
+  "controller.ecom.billing.toast.storeKept": "claude (session translation)",
+  "controller.ecom.billing.toast.keepFailed": "claude (session translation)",
+  "controller.ecom.billing.close.title": "claude (session translation)",
+  "controller.ecom.billing.close.text": "claude (session translation)",
+  "controller.ecom.billing.close.confirm": "claude (session translation)",
+  "controller.ecom.billing.close.yes": "claude (session translation)",
+  "controller.ecom.billing.close.keep": "claude (session translation)",
+  "controller.ecom.billing.close.notice": "claude (session translation)",
+  "email.owner.billing.storeClosing.subject": "claude (session translation)",
+  "email.owner.billing.storeClosing.title": "claude (session translation)",
+  "email.owner.billing.storeClosing.line": "claude (session translation)",
+  "email.owner.billing.storeClosing.keep": "claude (session translation)",
+  "controller.console.tenantTabs.overview.closesOn": "claude (session translation)"
 }

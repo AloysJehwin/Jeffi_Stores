@@ -2711,6 +2711,7 @@
         "expired": "कालबाह्य"
       },
       "created": "तयार केल्याची तारीख",
+      "closesOn": "बंद होण्याची तारीख",
       "addonsAtSignup": "साइनअपवेळी निवडलेली अ‍ॅड-ऑन",
       "addonsFromWallet": "{addons} (लाइव्ह झाल्यावर वॉलेटमधून)",
       "addonNames": {

@@ -2858,6 +2858,7 @@
         "expired": "expired"
       },
       "created": "Created",
+      "closesOn": "Closes on",
       "addonsAtSignup": "Add-ons chosen at signup",
       "addonsFromWallet": "{addons} (from the wallet once live)",
       "addonNames": {

@@ -68,6 +68,7 @@ export default function OverviewTab({ d, owners }: { d: TenantDetailData; owners
             <Field label={tr('tenantTabs.overview.payout')} value={t.daily_payout ? tr('tenantTabs.overview.payoutDaily') : tr('tenantTabs.overview.payoutWeekly')} />
             <Field label={tr('tenantTabs.overview.subscription')} value={<span className="capitalize">{known(tr, 'tenantTabs.overview.subscriptionStatus', t.subscription_status) ?? t.subscription_status}</span>} />
             <Field label={tr('tenantTabs.overview.created')} value={dateIn(f, t.created_at)} />
+            {t.closes_at && !t.payment_required && <Field label={tr('tenantTabs.overview.closesOn')} value={dateIn(f, t.closes_at)} />}
             {!!t.requested_addons?.length && (
               <Field
                 wide

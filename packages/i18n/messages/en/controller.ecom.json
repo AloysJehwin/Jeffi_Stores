@@ -1930,7 +1930,10 @@
       "sitesCancelled": "Subscription cancelled. Your sites stay online until the end of this billing cycle.",
       "failedToCancel": "Failed to cancel",
       "approveLower": "Store cancelled. Approve the lower amount for your Showcase sites on Razorpay…",
-      "storeCancelled": "Subscription cancelled — your store stays live until the end of the current billing cycle, then closes."
+      "storeCancelled": "Subscription cancelled — your store stays live until the end of the current billing cycle, then closes.",
+      "storeClosing": "Your store closes on {date}. You can keep it until then.",
+      "storeKept": "Your store stays open.",
+      "keepFailed": "Your store could not be kept open. Reload the page and try again."
     },
     "idle": {
       "awaitingPayment": "Awaiting payment",
@@ -2080,6 +2083,14 @@
         "walletTopup": "Wallet top-up"
       },
       "view": "View"
+    },
+    "close": {
+      "title": "Close store",
+      "text": "Your store stays live for at least {days} more days, then it is closed and its data is backed up. You can change your mind until then.",
+      "confirm": "Are you sure you want to close your store?",
+      "yes": "Yes, close it",
+      "keep": "Keep my store",
+      "notice": "Your store closes on <strong>{date}</strong> and stays live until then."
     }
   },
   "wallet": {

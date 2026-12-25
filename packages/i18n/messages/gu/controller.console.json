@@ -2711,6 +2711,7 @@
         "expired": "મુદત પૂરી"
       },
       "created": "બનાવ્યું",
+      "closesOn": "બંધ થવાની તારીખ",
       "addonsAtSignup": "સાઇનઅપ વખતે પસંદ કરેલાં ઍડ-ઑન",
       "addonsFromWallet": "{addons} (લાઇવ થયા પછી વૉલેટમાંથી)",
       "addonNames": {

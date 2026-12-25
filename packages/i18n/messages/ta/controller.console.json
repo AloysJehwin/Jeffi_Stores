@@ -2711,6 +2711,7 @@
         "expired": "காலாவதியானது"
       },
       "created": "உருவாக்கியது",
+      "closesOn": "மூடப்படும் தேதி",
       "addonsAtSignup": "பதிவின்போது தேர்ந்தெடுத்த ஆட்-ஆன்கள்",
       "addonsFromWallet": "{addons} (நேரலையானதும் வாலட்டிலிருந்து)",
       "addonNames": {

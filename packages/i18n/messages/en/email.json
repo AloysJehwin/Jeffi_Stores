@@ -853,6 +853,12 @@
         "title": "Some services have stopped",
         "notMoved": "These were paid from the wallet and were not moved to a subscription in time:",
         "bringBack": "Set up your subscription to bring them back."
+      },
+      "storeClosing": {
+        "subject": "Your store closes on {date}",
+        "title": "Your store is going to close",
+        "line": "You asked us to close <strong>{store}</strong>. It stays live until <strong>{date}</strong>, then it is closed and its data is backed up.",
+        "keep": "Changed your mind, or was it not you? Open Billing and choose \"Keep my store\" before that day."
       }
     },
     "compliance": {
