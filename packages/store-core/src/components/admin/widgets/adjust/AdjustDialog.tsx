@@ -212,6 +212,14 @@ function Editor({
   }
   // A page's chart has no value to choose from the start: its look comes first.
   const tab = picked && tabs.includes(picked) ? picked : info && !info.kpi ? 'look' : tabs[0]
+  const panel = useRef<HTMLDivElement>(null)
+  // On a phone the panel takes the focus: a tab would show its keyboard ring to a finger.
+  useEffect(() => {
+    if (phone) panel.current?.focus({ preventScroll: true })
+  }, [phone])
+  useEffect(() => {
+    if (panel.current) panel.current.scrollTop = 0
+  }, [tab, cfg?.id])
 
   let body: ReactNode
   if (!cfg) {
@@ -258,7 +266,7 @@ function Editor({
   else if (tab === 'goal') body = <GoalTab key={cfg.id} cfg={cfg} onChange={change} format={catalog?.measures.find((m) => m.id === series[0]?.measure)?.format ?? 'number'} />
   else body = <NameTab cfg={cfg} onChange={change} page={info} name={defaultName(cfg)} tiles={inRow(cfg)} linked={catalog !== undefined} />
 
-  const preview = cfg && (
+  const preview = cfg && !(phone && tab === 'cards') && (
     <Preview cfg={cfg} tile={inRow(cfg)} phoneOnly={phone} pageWidth={pageWidth} cardWidth={onPage?.(cfg.id)?.offsetWidth} caption={series.length > 0 && <Covers cfg={cfg} ctx={ctx} />}>
       {isKpi(cfg) ? (
         <div className="kpi-grid">
@@ -306,8 +314,10 @@ function Editor({
             </div>
           )}
           <div className="flex min-h-0 flex-1 flex-col lg:w-[30rem] lg:flex-none">
-            {tabs.length > 0 && <Tabs tabs={tabs} value={tab} onChange={setPicked} />}
-            <div className="min-h-0 flex-1 overflow-y-auto p-4 md:p-5">{body}</div>
+            {tabs.length > 0 && <Tabs tabs={tabs} value={tab} onChange={setPicked} focused={!phone} />}
+            <div ref={panel} {...(cfg && { role: 'tabpanel', 'aria-label': t(`tabs.${tab}`) })} tabIndex={-1} className="min-h-0 flex-1 overflow-y-auto p-4 focus:outline-none md:p-5">
+              {body}
+            </div>
           </div>
         </div>
       </Dialog>
@@ -315,20 +325,22 @@ function Editor({
   )
 }
 
-function Tabs({ tabs, value, onChange }: { tabs: Tab[]; value: Tab; onChange: (t: Tab) => void }) {
+function Tabs({ tabs, value, onChange, focused }: { tabs: Tab[]; value: Tab; onChange: (t: Tab) => void; focused: boolean }) {
   // i18n-keys: admin.adjust.tabs.*
   const t = useTranslations('admin.adjust')
   const row = useRef<HTMLDivElement>(null)
   const focus = (id: Tab) => row.current?.querySelector<HTMLElement>(`[data-tab="${id}"]`)?.focus({ preventScroll: true })
-  const opened = useRef(value)
+  const opened = useRef(focused && value)
   // The pop-up opens on its tabs, not in the first field, which would open its list.
-  useEffect(() => focus(opened.current), [])
+  useEffect(() => {
+    if (opened.current) focus(opened.current)
+  }, [])
   return (
     <div
       ref={row}
       role="tablist"
       aria-label={t('settings')}
-      className="flex shrink-0 gap-1 overflow-x-auto border-b border-border-default px-3 pt-2"
+      className="flex shrink-0 overflow-x-auto border-b border-border-default px-3 pt-2"
       onKeyDown={(e) => {
         const step = arrowStep(e.key, e.currentTarget)
         if (!step) return

@@ -41,7 +41,7 @@ export function Preview({ cfg, tile, pageWidth, cardWidth, phoneOnly, caption, c
       <div key={cfg.id} ref={inert} data-part="preview" className="mx-auto max-w-full" style={{ width: Math.round(width) }}>
         {children}
       </div>
-      {caption && <p className="mt-3 text-center text-xs text-foreground-muted">{caption}</p>}
+      {caption && <p className="mt-3 text-center text-xs text-foreground-muted"><bdi>{caption}</bdi></p>}
     </section>
   )
 }

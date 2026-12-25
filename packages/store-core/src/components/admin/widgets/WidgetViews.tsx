@@ -104,7 +104,7 @@ export function NumberView({ cfg, result }: { cfg: WidgetConfig; result: WidgetR
         const color = (i === 0 ? alertColor(cfg.alerts, s.total) : undefined) ?? (own ? colorOf(own, i) : cfg.color ? colorOf(cfg.color, 0) : undefined)
         return (
           <div key={s.key} className="min-w-0">
-            {result.series.length > 1 && <p className="text-xs text-foreground-muted truncate">{name(s)}</p>}
+            {result.series.length > 1 && <p className="text-xs text-foreground-muted break-words">{name(s)}</p>}
             <p className={`${NUMBER_SIZE[cfg.size ?? 'm']} font-bold tabular-nums text-foreground [overflow-wrap:anywhere]`} style={color ? { color } : undefined}>
               {valueText(s.total, s.format, cfg.num)}
             </p>
@@ -152,7 +152,7 @@ export function FunnelView({ cfg, result }: { cfg?: WidgetConfig; result: Widget
         return (
           <div key={s.key}>
             <div className="flex items-baseline justify-between gap-2 text-xs">
-              <span className="min-w-0 truncate text-foreground-secondary">{name(s)}</span>
+              <span className="min-w-0 break-words text-foreground-secondary">{name(s)}</span>
               <span className="shrink-0 tabular-nums font-semibold text-foreground">
                 {valueText(s.total, s.format, cfg?.num)}
                 {step != null && <span className="ms-1.5 font-normal text-foreground-muted">{(step * 100).toFixed(0)}%</span>}

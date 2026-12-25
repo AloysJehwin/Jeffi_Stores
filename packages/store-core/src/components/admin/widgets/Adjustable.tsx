@@ -85,7 +85,7 @@ function AdjustButton({ spot, root, nameOf, onOpen }: { spot: MutableRefObject<(
   )
 }
 
-// ── "Press and hold a card": said once, under the first cards a phone shows ──
+// ── "Press and hold a card": said once, by the first cards a phone shows ──
 
 const HINT_KEY = 'jeffi.adjust-hint.v1'
 let hintOwner: object | null = null
@@ -119,7 +119,7 @@ function HoldHint() {
   }, [])
   if (!on) return null
   return (
-    <p data-adjust-ui="" className="col-span-full mt-3 flex basis-full items-center justify-between gap-3 rounded-xl bg-surface-secondary px-3 py-1 text-xs text-foreground-secondary print:hidden">
+    <p data-adjust-ui="" className="order-first col-span-full mt-3 flex basis-full items-center justify-between gap-3 rounded-xl bg-surface-secondary px-3 py-1 text-xs text-foreground-secondary print:hidden [.flex>&]:mt-0 [.grid>&]:mt-0">
       {t('holdHint')}
       <button type="button" onClick={dismissHint} aria-label={t('close')} className="-me-2 inline-flex h-11 w-11 shrink-0 items-center justify-center text-foreground-muted">
         <X className="h-4 w-4" />

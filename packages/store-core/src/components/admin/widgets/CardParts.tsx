@@ -4,7 +4,6 @@ import { useId } from 'react'
 import { TrendingDown, TrendingUp } from 'lucide-react'
 import { colorOf, seriesDelta } from '@/lib/dashboards/format'
 import type { NumberLook, ResultSeries, WidgetConfig } from '@/lib/dashboards/types'
-import { alertColor } from './card-look'
 import { useWidgetResult, type WidgetContext } from './query'
 import { useWidgetText } from './stores'
 import { useSeriesName, useValueText } from './value-text'
@@ -59,8 +58,8 @@ export function MoreValues({ series, colors, num, delta = true }: { series: Resu
       {series.map((s, i) => {
         const d = delta ? seriesDelta(s) : null
         return (
-          <li key={s.key} className="flex items-baseline justify-between gap-2 text-xs">
-            <span className="min-w-0 truncate text-foreground-muted" title={name(s)}>{name(s)}</span>
+          <li key={s.key} className="flex flex-wrap items-baseline justify-between gap-x-2 text-xs">
+            <span className="min-w-0 break-words text-foreground-muted">{name(s)}</span>
             <span className="inline-flex shrink-0 items-center gap-1 font-semibold tabular-nums text-foreground" style={colors?.[i] ? { color: colorOf(colors[i], i) } : undefined}>
               {valueText(s.total, s.format, num)}
               {d != null && <Arrow d={d} better={s.better} />}

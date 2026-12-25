@@ -35,14 +35,14 @@ export function Library({ catalog, groups, ctx, onAdd }: { catalog: CatalogMeta;
         />
       </div>
       {!q.trim() && (
-        <div role="group" aria-label={t('adjust.groups')} className="flex flex-wrap gap-1.5">
+        <div role="group" aria-label={t('adjust.groups')} className="flex flex-wrap gap-1.5 max-md:-mx-4 max-md:flex-nowrap max-md:overflow-x-auto max-md:px-4 max-md:pb-1">
           {own.map((g) => (
             <button
               key={g}
               type="button"
               aria-pressed={g === group}
               onClick={() => setGroup(g)}
-              className={`control-sm border ${g === group ? 'border-accent-500 bg-accent-500/5 font-medium text-accent-500' : 'border-border-default bg-surface text-foreground-secondary hover:bg-surface-secondary'}`}
+              className={`control-sm shrink-0 border ${g === group ? 'border-accent-500 bg-accent-500/5 font-medium text-accent-500' : 'border-border-default bg-surface text-foreground-secondary hover:bg-surface-secondary'}`}
             >
               {groupName(g)}
             </button>
