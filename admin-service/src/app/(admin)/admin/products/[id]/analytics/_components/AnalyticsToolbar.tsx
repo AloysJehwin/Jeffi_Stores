@@ -9,6 +9,7 @@ const stockTone = (stock: number) =>
 /** SKU, brand and stock on the left; the day-range switch and Export on the right. */
 export function AnalyticsToolbar({ product, days, loading, onRange }: { product: AnalyticsData['product']; days: number; loading: boolean; onRange: (d: number) => void }) {
   const t = useTranslations('admin.commerce')
+  const kt = useTranslations('admin.kit')
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs text-foreground-muted">
@@ -25,7 +26,7 @@ export function AnalyticsToolbar({ product, days, loading, onRange }: { product:
         </span>
       </div>
       <div className="flex items-center gap-2">
-        <div className="inline-flex h-control items-center gap-0.5 rounded-lg border border-border-default bg-surface-elevated p-0.5">
+        <div role="group" aria-label={kt('period.presetsLabel')} className="inline-flex h-control items-center gap-0.5 rounded-lg border border-border-default bg-surface-elevated p-0.5 max-md:p-[3px]">
           {RANGES.map(d => (
             <button
               key={d}

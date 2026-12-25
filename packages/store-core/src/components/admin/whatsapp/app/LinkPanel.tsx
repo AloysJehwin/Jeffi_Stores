@@ -37,7 +37,7 @@ export default function LinkPanel({ connection, me, onLinked }: { connection: Wh
 
   return (
     <div className="h-full overflow-y-auto bg-surface-secondary p-4 sm:p-8">
-      <div className="mx-auto w-full max-w-2xl rounded-2xl border border-border-default bg-surface-elevated p-5 shadow-sm sm:p-8">
+      <div data-card="" className="mx-auto w-full max-w-2xl rounded-2xl border border-border-default bg-surface-elevated p-5 shadow-sm sm:p-8 max-md:p-4 max-md:rounded-xl">
         <div className="flex items-center gap-3">
           <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary-500/10 text-primary-600 dark:text-primary-400">
             <MessageCircle className="h-6 w-6" />
@@ -62,7 +62,7 @@ export default function LinkPanel({ connection, me, onLinked }: { connection: Wh
         </ol>
 
         {!connection.configured ? (
-          <div className="mt-6 rounded-xl border border-border-default p-4">
+          <div data-card="" className="mt-6 rounded-xl border border-border-default p-4">
             <p className="text-sm text-foreground">{t('waApp.link.notSetUp')}</p>
             <p className="mt-1 text-xs text-foreground-muted">{t('waApp.link.notSetUpHint')}</p>
             {me.isOwner && connection.missing.length > 0 && (

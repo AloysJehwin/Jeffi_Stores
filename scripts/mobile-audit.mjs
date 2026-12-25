@@ -2,7 +2,7 @@
 // The phone standard (one button size, one page structure below 768 px), read off what `shots --audit` measured
 // (scripts/razer/box-audit.mjs). Says per page what breaks which rule, with the control's text and place, and totals per
 // rule. A ratchet: scripts/mobile-audit-exceptions.json holds the findings that stay (`accepted`: a rule, a reason, and
-// regexes on the finding's path, text, at and detail) and a limit per rule the totals may not pass; --update lowers the
+// regexes on the finding's path, text, at, detail and, for a gap, the block above) and a limit per rule the totals may not pass; --update lowers the
 // limits, never raises them. --compare says what moved between two runs, for "nothing changes from 768 px up".
 import fs from 'node:fs'
 import path from 'node:path'
@@ -38,11 +38,15 @@ const clip = (s, n) => { const t = String(s ?? '').trim(); return t.length > n ?
 // A band from edge to edge is not a card: no edge, corners or cards inside to judge.
 const bleeds = b => b.x === 0 && b.right === 0
 // Cards of one list: the same edges, corners and classes one after the other.
-const alike = (p, b) => p.x === b.x && p.right === b.right && p.radius === b.radius && p.cls === b.cls
+// A highlighted card (a coloured edge or fill) is still one of its list: colours don't make blocks unalike.
+const shape = cls => (cls ?? '').split(/\s+/).filter(c => !/^(?:[\w-]+:)*(?:border|bg|text|ring)-(?![0-9]|[xytrblse](?:-|$))/.test(c)).join(' ')
+const alike = (p, b) => p.x === b.x && p.right === b.right && p.radius === b.radius && shape(p.cls) === shape(b.cls)
 // The option of a segmented bar whose frame is 44: the design's own 36.
 const segment = c => c.frame != null && !off(c.frame, SIZE) && !off(c.h, SEGMENT)
+// Hidden until it has the focus (a keyboard's skip or "adjust" button): a finger never meets it.
+const focusOnly = c => /(^|\s)sr-only(\s|$)/.test(c.cls ?? '') && /(^|\s)focus(-visible|-within)?:not-sr-only(\s|$)/.test(c.cls ?? '')
 
-const MATCHED = ['path', 'text', 'at', 'detail']
+const MATCHED = ['path', 'text', 'at', 'detail', 'above']
 // The shop and the business portal wear the store's own look: their titles have no page icon before them.
 const STORE_LOOK = new Set(['storefront', 'business'])
 const re = v => (v instanceof RegExp ? v : new RegExp(v))
@@ -66,7 +70,7 @@ export function findings(result, accepted = [], { app = '' } = {}) {
   if (result.overflowX) add('overflow', '', result.wide?.[0] ?? '', `scrolls sideways ${result.overflowX}`)
   if (!a) return out
   // A closed side menu waits beside the screen.
-  const controls = (a.controls ?? []).filter(c => c.layer !== 'drawer')
+  const controls = (a.controls ?? []).filter(c => c.layer !== 'drawer' && !focusOnly(c))
 
   for (const c of controls) {
     if (segment(c)) continue
@@ -87,7 +91,9 @@ export function findings(result, accepted = [], { app = '' } = {}) {
     add('row', r.text.join(', '), r.at, `h ${r.h.map(num).join(' / ')} in one line`, r.y)
   }
 
-  const blocks = [...(a.blocks ?? [])].sort((p, q) => p.top - q.top)
+  // A boxed bar of the control height (a segmented bar, a field's frame) is a control: no card rules for it.
+  const bar = b => /(^|\s)(max-md:)?h-control(\s|$)/.test(b.cls ?? '')
+  const blocks = (a.blocks ?? []).filter(b => !bar(b)).sort((p, q) => p.top - q.top)
   // In the store's look its theme sets the corners and the shop's container the edge: only an edge under 16 or uneven is ours.
   const store = STORE_LOOK.has(app)
   const edgeOff = b => (store ? b.x < EDGE - TOL || b.right < EDGE - TOL || off(b.x, b.right) : off(b.x, EDGE) || off(b.right, EDGE))
@@ -102,7 +108,7 @@ export function findings(result, accepted = [], { app = '' } = {}) {
   for (let i = 1; i < blocks.length; i++) {
     const p = blocks[i - 1], b = blocks[i], gap = b.top - p.bottom
     const list = alike(p, b)
-    if (gap > 0 && gap < SECTION && off(gap, EDGE) && !(list && !off(gap, LIST_GAP)) && !between(p.bottom, b.top)) add('gap', b.text, b.cls, `gap ${gap} above it, want 16${list ? ' (12 in a list)' : ''}`, b.top)
+    if (gap > 0 && gap < SECTION && off(gap, EDGE) && !(list && !off(gap, LIST_GAP)) && !between(p.bottom, b.top)) add('gap', b.text, b.cls, `gap ${gap} above it, want 16${list ? ' (12 in a list)' : ''}`, b.top).above = clip(p.text, 40)
   }
 
   // Size 0 draws nothing, so nobody has to read it.

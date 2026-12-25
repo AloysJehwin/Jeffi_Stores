@@ -215,8 +215,8 @@ export default function ConnectPanel({
               </p>
             </div>
             {!signedIn && (
-              <details open={!signInReady} className="rounded-xl border border-border-default p-3">
-                <summary className="cursor-pointer text-xs text-foreground-secondary">{t('marketplace.connect.selfAccess')}</summary>
+              <details data-card="" open={!signInReady} className="rounded-xl border border-border-default p-3">
+                <summary className="cursor-pointer text-xs text-foreground-secondary max-md:py-3.5">{t('marketplace.connect.selfAccess')}</summary>
                 <p className="mt-2 text-xs text-foreground-muted">{t('marketplace.connect.selfAccessNote')}</p>
                 <div className="mt-2 grid grid-cols-1 gap-3 md:grid-cols-2">{keyFields.map(field)}</div>
               </details>
@@ -244,7 +244,7 @@ export default function ConnectPanel({
       </div>
 
       {status.connected && byFile && (
-        <div className="space-y-3 rounded-xl border border-border-default p-4">
+        <div data-card="" className="space-y-3 rounded-xl border border-border-default p-4">
           <div className="flex flex-wrap items-center gap-2">
             <p className="text-sm font-medium text-foreground">{t('marketplace.connect.ajio.title')}</p>
             {modeBadge(status.mode)}
@@ -261,7 +261,7 @@ export default function ConnectPanel({
       )}
 
       {status.connected && !byFile && (
-        <div className="space-y-3 rounded-xl border border-border-default p-4">
+        <div data-card="" className="space-y-3 rounded-xl border border-border-default p-4">
           <div className="flex flex-wrap items-center gap-2">
             <p className="text-sm font-medium text-foreground">{flipkart ? t('marketplace.connect.notifications') : t('marketplace.connect.orderPush')}</p>
             {modeBadge(status.mode)}

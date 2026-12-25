@@ -44,7 +44,7 @@ export const softField = 'h-9 max-md:[&:not(textarea)]:h-control w-full rounded-
 export const iconBtn = 'flex h-9 max-md:h-control w-9 max-md:w-control shrink-0 items-center justify-center rounded-full text-foreground-secondary hover:bg-surface-secondary disabled:opacity-40'
 export const pillBtn = 'inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg px-3 text-xs font-semibold disabled:opacity-50'
 export const chipCls = (on: boolean) =>
-  `inline-flex h-7 max-md:h-control shrink-0 items-center whitespace-nowrap rounded-full px-3 text-xs font-medium transition-colors ${on ? 'bg-primary-500/15 text-primary-700 dark:text-primary-300' : 'bg-surface-secondary text-foreground-secondary hover:bg-border-default/50'}`
+  `inline-flex h-7 max-md:h-control max-md:min-w-control max-md:justify-center shrink-0 items-center whitespace-nowrap rounded-full px-3 text-xs font-medium transition-colors ${on ? 'bg-primary-500/15 text-primary-700 dark:text-primary-300' : 'bg-surface-secondary text-foreground-secondary hover:bg-border-default/50'}`
 
 export const initials = (name: string) =>
   name

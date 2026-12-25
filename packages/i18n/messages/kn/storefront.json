@@ -68,6 +68,7 @@
     "groupByCategory": "ವರ್ಗದ ಪ್ರಕಾರ ಗುಂಪು",
     "gridView": "ಗ್ರಿಡ್ ವೀಕ್ಷಣೆ",
     "tableView": "ಕೋಷ್ಟಕ ವೀಕ್ಷಣೆ",
+    "viewAs": "ಉತ್ಪನ್ನಗಳನ್ನು ತೋರಿಸುವ ವಿಧಾನ",
     "otherGroup": "ಇತರೆ",
     "groupCount": "{count, plural, one {{count} ಉತ್ಪನ್ನ} other {{count} ಉತ್ಪನ್ನಗಳು}}",
     "pagination": {

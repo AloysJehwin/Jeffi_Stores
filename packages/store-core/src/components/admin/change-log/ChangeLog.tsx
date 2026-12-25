@@ -334,7 +334,7 @@ export default function ChangeLog({ kind, id, variant = 'card', title, preset, v
           </ul>
         )}
         {!log.loading && log.items.length > 0 && log.items.length <= 4 && !log.hasMore && (
-          <button type="button" onClick={() => setSheet(true)} className="mt-3 text-xs text-accent-600 hover:underline">
+          <button type="button" onClick={() => setSheet(true)} className="mt-3 text-xs text-accent-600 hover:underline max-md:relative max-md:hit-44">
             {t('changeLog.details')}
           </button>
         )}

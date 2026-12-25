@@ -19,7 +19,7 @@ export default function CollapsibleSection({ title, count, defaultOpen = false, 
         onClick={() => setOpen(o => !o)}
         aria-expanded={open}
         data-anchor-toggle
-        className="w-full flex items-center justify-between gap-3 group"
+        className="w-full flex items-center justify-between gap-3 group max-md:min-h-control"
       >
         <span className="flex min-w-0 items-center gap-2 text-start">
           <span className="min-w-0 break-words text-sm font-semibold text-foreground uppercase tracking-wide">{title}</span>

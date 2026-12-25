@@ -716,7 +716,7 @@ function Crumb({ children, onClick, active }: { children: ReactNode; onClick: ()
       type="button"
       onClick={onClick}
       aria-current={active ? 'page' : undefined}
-      className={`min-w-0 truncate rounded px-1.5 py-0.5 ${active ? 'font-semibold text-foreground' : 'text-foreground-secondary hover:bg-surface-secondary hover:text-foreground'}`}
+      className={`min-w-0 truncate rounded px-1.5 py-0.5 max-md:min-h-control ${active ? 'font-semibold text-foreground' : 'text-foreground-secondary hover:bg-surface-secondary hover:text-foreground'}`}
     >
       {children}
     </button>

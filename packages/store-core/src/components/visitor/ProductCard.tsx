@@ -61,7 +61,7 @@ const CARD_SIZES = '(min-width: 1280px) 30vw, (min-width: 768px) 40vw, 50vw'
 // an auto one is worked out from the minimum height and runs past a narrow card.
 const IMAGE_BOX = 'ui-media w-full border-2 border-border-default overflow-hidden rounded-lg max-sm:min-h-24'
 // On the narrowest phones a step smaller, to end before the heart button.
-const BADGE = 'px-2 max-[389px]:px-1 py-0.5 rounded-full text-xs max-[389px]:text-[10px] font-semibold'
+const BADGE = 'px-2 max-[389px]:px-1 py-0.5 rounded-full text-xs max-[389px]:text-[11px] font-semibold'
 // Buttons over the picture: 32px faces 12px apart, so their 44px hit areas don't overlap (phone-controls: keep).
 const CORNER_BTN = 'ui-btn hit-44 relative w-8 h-8 rounded-full bg-surface-elevated border border-border-default shadow-sm flex items-center justify-center text-foreground-muted transition-all hover:scale-110 active:scale-95'
 

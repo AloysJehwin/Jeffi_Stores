@@ -68,6 +68,7 @@
     "groupByCategory": "வகை வாரியாகக் குழு",
     "gridView": "கட்டக் காட்சி",
     "tableView": "அட்டவணைக் காட்சி",
+    "viewAs": "தயாரிப்புகளைக் காட்டும் விதம்",
     "otherGroup": "மற்றவை",
     "groupCount": "{count, plural, one {{count} தயாரிப்பு} other {{count} தயாரிப்புகள்}}",
     "pagination": {

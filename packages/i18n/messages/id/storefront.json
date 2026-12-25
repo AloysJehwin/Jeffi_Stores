@@ -68,6 +68,7 @@
     "groupByCategory": "Kelompokkan per Kategori",
     "gridView": "Tampilan kisi",
     "tableView": "Tampilan tabel",
+    "viewAs": "Tampilkan produk sebagai",
     "otherGroup": "Lainnya",
     "groupCount": "{count} produk",
     "pagination": {

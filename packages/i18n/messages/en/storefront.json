@@ -68,6 +68,7 @@
     "groupByCategory": "Group by Category",
     "gridView": "Grid view",
     "tableView": "Table view",
+    "viewAs": "Show products as",
     "otherGroup": "Other",
     "groupCount": "{count} products",
     "pagination": {

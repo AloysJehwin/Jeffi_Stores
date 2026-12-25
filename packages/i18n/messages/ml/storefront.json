@@ -68,6 +68,7 @@
     "groupByCategory": "വിഭാഗം തിരിച്ച് ഗ്രൂപ്പ്",
     "gridView": "ഗ്രിഡ് കാഴ്ച",
     "tableView": "പട്ടിക കാഴ്ച",
+    "viewAs": "ഉൽപ്പന്നങ്ങൾ കാണിക്കുന്ന രീതി",
     "otherGroup": "മറ്റുള്ളവ",
     "groupCount": "{count, plural, one {{count} ഉൽപ്പന്നം} other {{count} ഉൽപ്പന്നങ്ങൾ}}",
     "pagination": {

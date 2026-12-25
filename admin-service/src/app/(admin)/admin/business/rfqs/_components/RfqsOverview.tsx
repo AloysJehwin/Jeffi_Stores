@@ -120,7 +120,7 @@ export default function RfqsOverview() {
                       <li key={s.status}>
                         <Link
                           href={statusHref(s.status)}
-                          className="flex items-center justify-between text-sm hover:text-accent-500"
+                          className="flex items-center justify-between text-sm hover:text-accent-500 max-md:min-h-control"
                         >
                           <span>{statusLabel(s.status)}</span>
                           <span className="tabular-nums">{count(s.count)}</span>

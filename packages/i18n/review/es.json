@@ -32876,5 +32876,6 @@
   "mobile.returns.status.owedLess": "claude (session translation)",
   "mobile.returns.status.owedLater": "claude (session translation)",
   "admin.commerce.purchaseOrders.supplierProducts.noMatch": "claude (session translation)",
-  "admin.commerce.invoices.detail.registeredNote": "claude (session translation)"
+  "admin.commerce.invoices.detail.registeredNote": "claude (session translation)",
+  "storefront.listing.viewAs": "claude (session translation)"
 }

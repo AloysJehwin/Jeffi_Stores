@@ -194,7 +194,7 @@ function Body({ d }: { d: ProductsOverviewData }) {
           </div>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
             {issues.map(i => (
-              <div key={i.id} className="min-w-0 rounded-lg border border-border-default bg-surface p-3">
+              <div key={i.id} data-list-card="" className="min-w-0 rounded-lg border border-border-default bg-surface p-3">
                 <div className="flex items-baseline justify-between gap-2">
                   <p className="text-xs text-foreground-muted">{i.label}</p>
                   <p
