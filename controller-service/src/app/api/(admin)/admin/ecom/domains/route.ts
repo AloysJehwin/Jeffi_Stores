@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { requireAdminScope } from '@/lib/auth/jwt'
 import { isPlatformAdmin } from '@/lib/auth/scopes'
 import { listAdminDomains } from '@controller/lib/domains/admin'
+import { needsBuyerDetails } from '@controller/lib/domains/endings'
 import { DEFAULT_DOMAIN_PRICING, getDomainPricing, saveDomainPricing } from '@controller/lib/domains/pricing'
 import { domainsLive } from '@controller/lib/domains/providers'
 import { getCatalog } from '@controller/lib/compute/catalog'
@@ -37,6 +38,8 @@ export async function PUT(req: NextRequest) {
   const parsed = Body.safeParse(await req.json().catch(() => null))
   if (!parsed.success) return NextResponse.json({ error: 'Margin 0–500%, renewal window 7–60 days, cut-off 1–30 days, and at least one TLD.' }, { status: 400 })
   if (parsed.data.renewCutoffDays >= parsed.data.renewLeadDays) return NextResponse.json({ error: 'The cut-off must be inside the renewal window.' }, { status: 400 })
+  const unsellable = parsed.data.tlds.filter(needsBuyerDetails)
+  if (unsellable.length) return NextResponse.json({ error: `The registry wants details about the buyer that we don't collect: ${unsellable.map(t => '.' + t).join(', ')}.` }, { status: 400 })
   await saveDomainPricing({ ...parsed.data, tlds: [...new Set(parsed.data.tlds)] })
   return NextResponse.json({ settings: await getDomainPricing() })
 }
