@@ -311,7 +311,7 @@ export default async function PricingPage() {
         <div className="text-center mt-8 sm:mt-10">
           <Link
             href="/signup"
-            className="ecom-accent-bg ecom-sheen block w-full sm:inline-block sm:w-auto px-8 py-4 rounded-full text-white font-display font-bold text-lg transition-colors"
+            className="ecom-accent-bg ecom-sheen block w-full sm:inline-block sm:w-auto px-8 py-4 rounded-full text-white font-display font-bold text-lg transition-colors max-md:min-h-control max-md:py-2.5 max-md:leading-6"
           >
             {t('pricing.startStore')}
           </Link>

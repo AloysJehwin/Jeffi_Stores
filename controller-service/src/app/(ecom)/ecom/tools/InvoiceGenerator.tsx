@@ -92,7 +92,7 @@ export default function InvoiceGenerator() {
               {p => <input {...p} className={inputCls} autoComplete="off" placeholder="INV-001" value={number} onChange={e => setNumber(e.target.value)} />}
             </Field>
             <Field label={t('tools.invoice.date')}>
-              {p => <input {...p} className={inputCls} type="date" value={date} onChange={e => setDate(e.target.value)} />}
+              {p => <input {...p} className={`${inputCls} max-md:h-control max-md:py-0`} type="date" value={date} onChange={e => setDate(e.target.value)} />}
             </Field>
           </div>
         </Group>
@@ -101,7 +101,7 @@ export default function InvoiceGenerator() {
             {items.map((it, idx) => {
               const n = idx + 1
               return (
-                <li key={it.id} className="rounded-2xl border border-border-default p-4">
+                <li key={it.id} data-list-card="" className="rounded-2xl border border-border-default p-4">
                   <div className="grid gap-3 sm:grid-cols-6">
                     <Field className="sm:col-span-3" label={`${t('tools.invoice.desc')} ${n}`}>
                       {p => <input {...p} className={inputCls} autoComplete="off" value={it.desc} onChange={e => setItem(it.id, { desc: e.target.value })} />}

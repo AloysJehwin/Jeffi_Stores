@@ -75,9 +75,9 @@ export default async function AppDetailPage({ params }: { params: Promise<{ slug
         <div aria-hidden className="org-rose ecom-float absolute -bottom-40 -end-32 h-96 w-96 rounded-full" />
         <div className="relative w-full px-4 sm:px-6 lg:px-12 pt-6 pb-12 sm:pt-10 sm:pb-16">
           <nav className="mb-6 sm:mb-8 text-sm text-foreground-muted">
-            <Link href="/apps" className="inline-block py-3 -my-3 hover:text-foreground">{t('apps.title')}</Link>
+            <Link href="/apps" className="inline-block py-3 -my-3 hover:text-foreground max-md:min-w-control">{t('apps.title')}</Link>
             <span className="mx-2">/</span>
-            <Link href={`/apps#${app.group}`} className="inline-block py-3 -my-3 text-foreground-secondary hover:text-foreground">{group}</Link>
+            <Link href={`/apps#${app.group}`} className="inline-block py-3 -my-3 text-foreground-secondary hover:text-foreground max-md:min-w-control">{group}</Link>
           </nav>
 
           <div className="grid grid-cols-1 lg:grid-cols-[1fr_1.6fr] items-start gap-10">

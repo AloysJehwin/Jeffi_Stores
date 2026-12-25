@@ -153,7 +153,7 @@ export default function OwnerAuthForm({ mode, onboardQuery = null, returnTo = nu
             </div>
             <button
               disabled={busy}
-              className="ecom-accent-bg w-full rounded-full disabled:opacity-50 text-white font-display font-bold py-3 transition-colors"
+              className="ecom-accent-bg w-full rounded-full disabled:opacity-50 text-white font-display font-bold py-3 transition-colors max-md:min-h-control max-md:py-2.5"
             >
               {busy ? t('auth.sending') : t('auth.continueEmail')}
             </button>
@@ -182,7 +182,7 @@ export default function OwnerAuthForm({ mode, onboardQuery = null, returnTo = nu
             </div>
             <button
               disabled={busy || leaving}
-              className="ecom-accent-bg w-full inline-flex items-center justify-center gap-2 rounded-full disabled:opacity-50 text-white font-display font-bold py-3 transition-colors"
+              className="ecom-accent-bg w-full inline-flex items-center justify-center gap-2 rounded-full disabled:opacity-50 text-white font-display font-bold py-3 transition-colors max-md:min-h-control max-md:py-2.5"
             >
               {(busy || leaving) && <Spinner />}
               {busy || leaving ? t('auth.signingYouIn') : mode === 'signup' ? t('auth.createAccount') : t('auth.signIn')}
@@ -419,7 +419,7 @@ function PhoneFlow({ mode, field, input, onDone, onBack }: { mode: 'signup' | 's
     </div>
   )
   const submit = (label: string, busyLabel: string) => (
-    <button disabled={busy} className="ecom-accent-bg w-full inline-flex items-center justify-center gap-2 rounded-full disabled:opacity-50 text-white font-display font-bold py-3 transition-colors">
+    <button disabled={busy} className="ecom-accent-bg w-full inline-flex items-center justify-center gap-2 rounded-full disabled:opacity-50 text-white font-display font-bold py-3 transition-colors max-md:min-h-control max-md:py-2.5">
       {busy && <Spinner />}
       {busy ? busyLabel : label}
     </button>

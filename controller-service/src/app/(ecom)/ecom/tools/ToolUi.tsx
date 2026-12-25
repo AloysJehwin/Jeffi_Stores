@@ -27,7 +27,7 @@ export function Field({ label, hint, error, className = '', children }: {
 }
 
 export const Panel = ({ children, className = '' }: { children: ReactNode; className?: string }) => (
-  <div className={`min-w-0 rounded-3xl sm:rounded-[2rem] border border-border-default bg-surface-elevated p-5 sm:p-8 ${className}`}>{children}</div>
+  <div data-card="" className={`min-w-0 rounded-3xl sm:rounded-[2rem] border border-border-default bg-surface-elevated p-5 sm:p-8 ${className}`}>{children}</div>
 )
 
 export const Group = ({ legend, children }: { legend: string; children: ReactNode }) => (

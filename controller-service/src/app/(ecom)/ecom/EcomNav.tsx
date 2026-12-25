@@ -69,7 +69,7 @@ export default function EcomNav({ owner }: { owner: { email: string; name: strin
       style={{ backgroundColor: scrolled ? 'rgb(236 220 191 / 0.82)' : 'rgb(246 238 224 / 0.6)' }}
     >
       <div className="w-full px-4 sm:px-6 lg:px-10 h-14 flex items-center justify-between gap-2 sm:gap-0">
-        <Link href="/" className="flex min-w-0 items-center gap-2 font-bold text-foreground">
+        <Link href="/" className="flex min-w-0 items-center gap-2 font-bold text-foreground max-md:min-h-control">
           <span className="ecom-accent-bg inline-flex shrink-0 items-center justify-center w-8 h-8 rounded-full text-white text-sm font-display font-black">
             J
           </span>
