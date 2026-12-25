@@ -448,14 +448,14 @@ export default function ProductGrid({
           <span className="sm:hidden">{t('group')}</span>
           <span className="hidden sm:inline">{t('groupByCategory')}</span>
         </button>
-        <div className={`ui-btn shrink-0 flex items-center ${CHIP_H} border border-border-default rounded-lg overflow-hidden`}>
+        <div role="group" aria-label={t('viewAs')} className={`ui-btn shrink-0 flex items-center ${CHIP_H} border border-border-default rounded-lg overflow-hidden max-md:gap-0.5 max-md:p-[3px]`}>
           <button
             type="button"
             onClick={() => setViewMode('grid')}
             title={t('gridView')}
             aria-label={t('gridView')}
             aria-pressed={viewMode === 'grid'}
-            className={`px-3 lg:px-2.5 h-full transition-colors ${viewMode === 'grid' ? 'bg-accent-50 dark:bg-accent-900/20' : 'hover:bg-surface-secondary'}`}
+            className={`px-3 lg:px-2.5 h-full max-md:rounded-md transition-colors ${viewMode === 'grid' ? 'bg-accent-50 dark:bg-accent-900/20' : 'hover:bg-surface-secondary'}`}
           >
             <svg
               viewBox="0 0 16 16"
@@ -473,7 +473,7 @@ export default function ProductGrid({
             title={t('tableView')}
             aria-label={t('tableView')}
             aria-pressed={viewMode === 'table'}
-            className={`px-3 lg:px-2.5 h-full border-s border-border-default transition-colors ${viewMode === 'table' ? 'bg-accent-50 dark:bg-accent-900/20' : 'hover:bg-surface-secondary'}`}
+            className={`px-3 lg:px-2.5 h-full border-s border-border-default max-md:rounded-md max-md:border-s-0 transition-colors ${viewMode === 'table' ? 'bg-accent-50 dark:bg-accent-900/20' : 'hover:bg-surface-secondary'}`}
           >
             <svg
               viewBox="0 0 16 16"
