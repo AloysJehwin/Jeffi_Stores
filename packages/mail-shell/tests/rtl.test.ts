@@ -107,6 +107,12 @@ describe('a right-to-left mail', () => {
     expect(rightToLeftMail(html)).toBe(html)
   })
 
+  it('stays a right-to-left mail with long product names or a shop\'s own terms in another language in it', () => {
+    const items = '<tr><td>Professional Cordless Impact Drill with two Batteries and Case</td></tr>'.repeat(8)
+    expect(mailShell({ ...arabic, content: `${arabic.content}<table>${items}</table>` })).toContain('dir="rtl"')
+    expect(mailShell({ ...arabic, title: 'Werkmeister Handwerkzeuge Berlin GmbH' })).toContain('dir="rtl"')
+  })
+
   it("gets the store's accent on its mirrored border at send time", () => {
     const out = applyMailTheme(mailShell(arabic), { accent: '#112233' })
     expect(out).toContain('.info{border-right-color:#112233 !important}')

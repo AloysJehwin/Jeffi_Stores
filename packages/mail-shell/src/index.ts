@@ -129,7 +129,8 @@ export function mailShell(o: MailShellOptions): string {
   `
   const brandHeader = `<div class="brand" style="font-size:28px;font-weight:bold;color:${t.accent};letter-spacing:0.5px;">${brand}</div>`
   const rtlLang = !!o.lang && RTL_LANG.test(o.lang)
-  const rtl = rtlLang && readsRightToLeft(`${o.kicker ?? ''} ${o.title ?? ''} ${o.content}`)
+  // The title or the text: long product names, or a shop's own terms, may outweigh the few Arabic words around them.
+  const rtl = rtlLang && [o.title, o.kicker, o.content].some(part => readsRightToLeft(part ?? ''))
   const lang = o.lang && o.lang !== 'en' && (!rtlLang || rtl) ? o.lang : null
   const html = `<!DOCTYPE html>
 <html${lang ? ` lang="${escapeHtml(lang)}"${rtl ? ' dir="rtl"' : ''}` : ''}>
