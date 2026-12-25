@@ -113,7 +113,7 @@ function Breadcrumb({ title }: { title?: string }) {
         </li>
         {title ? (
           <>
-            <li aria-hidden><ChevronRight className="h-4 w-4" /></li>
+            <li aria-hidden><ChevronRight className="h-4 w-4 rtl:-scale-x-100" /></li>
             <li aria-current="page" className="min-w-0 truncate text-neutral-300">{title}</li>
           </>
         ) : null}

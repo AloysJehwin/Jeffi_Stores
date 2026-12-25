@@ -468,7 +468,7 @@ function LoginPage({ embedded = false, bare = false }: { embedded?: boolean; bar
                     {t('login.mobileLabel')}
                   </label>
                   <div className="flex">
-                    <span className="ui-addon inline-flex items-center px-4 py-3 border border-r-0 border-border-secondary rounded-l-lg bg-surface-secondary text-foreground-secondary text-sm font-medium">
+                    <span className="ui-addon inline-flex items-center px-4 py-3 border border-e-0 border-border-secondary rounded-s-lg bg-surface-secondary text-foreground-secondary text-sm font-medium">
                       +91
                     </span>
                     <input
@@ -483,7 +483,7 @@ function LoginPage({ embedded = false, bare = false }: { embedded?: boolean; bar
                         const d = e.target.value.replace(/\D/g, '')
                         setLoginPhone(storedPhone(d, storeCountry) ?? d.slice(0, 10))
                       }}
-                      className="ui-input w-full px-4 py-3 border border-border-secondary rounded-r-lg bg-surface text-foreground placeholder:text-foreground-muted focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
+                      className="ui-input w-full px-4 py-3 border border-border-secondary rounded-e-lg bg-surface text-foreground placeholder:text-foreground-muted focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
                       placeholder={t('login.mobilePlaceholder')}
                       autoFocus
                     />
@@ -501,7 +501,7 @@ function LoginPage({ embedded = false, bare = false }: { embedded?: boolean; bar
               >
                 {formBusy ? (
                   <>
-                    <div className="animate-spin w-5 h-5 border-2 border-current border-t-transparent rounded-full mr-2" />
+                    <div className="animate-spin w-5 h-5 border-2 border-current border-t-transparent rounded-full me-2" />
                     {t('login.sendingOtp')}
                   </>
                 ) : (
@@ -606,7 +606,7 @@ function LoginPage({ embedded = false, bare = false }: { embedded?: boolean; bar
               >
                 {formBusy ? (
                   <>
-                    <div className="animate-spin w-5 h-5 border-2 border-current border-t-transparent rounded-full mr-2" />
+                    <div className="animate-spin w-5 h-5 border-2 border-current border-t-transparent rounded-full me-2" />
                     {t('login.loggingIn')}
                   </>
                 ) : (

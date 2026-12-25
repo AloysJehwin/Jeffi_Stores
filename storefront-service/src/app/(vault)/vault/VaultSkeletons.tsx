@@ -44,7 +44,7 @@ export function VaultItemSkeleton() {
       <nav aria-label={t('vault.page.breadcrumb')} className="mb-4">
         <ol className="flex min-w-0 items-center gap-1.5 text-sm text-neutral-500">
           <li>{t('vault.shell.library')}</li>
-          <li aria-hidden><ChevronRight className="h-4 w-4" /></li>
+          <li aria-hidden><ChevronRight className="h-4 w-4 rtl:-scale-x-100" /></li>
           <li><Bar className="h-4 w-40 bg-white/[0.06]" /></li>
         </ol>
       </nav>

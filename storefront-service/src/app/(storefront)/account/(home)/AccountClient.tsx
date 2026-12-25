@@ -22,6 +22,7 @@ import { useStoreFlag } from '@/hooks/useStoreFlags'
 import { Sk } from '@/components/admin/kit/skeleton'
 import { Camera, LogOut, ShieldCheck } from 'lucide-react'
 import { DefaultAddressSkeleton, RecentOrderRowSkeleton } from '@/components/visitor/skeletons/account'
+import Ltr from '@/components/ui/Ltr'
 // AccountNavBar is rendered by layout.tsx for all /account/* pages
 
 interface DashboardData {
@@ -352,7 +353,7 @@ export default function AccountClient() {
               </div>
             )}
             {!avatarUploading && (
-              <span aria-hidden className="absolute bottom-1 right-1 flex h-5 w-5 items-center justify-center rounded-full bg-black/50 text-white">
+              <span aria-hidden className="absolute bottom-1 end-1 flex h-5 w-5 items-center justify-center rounded-full bg-black/50 text-white">
                 <Camera className="h-3 w-3" />
               </span>
             )}
@@ -549,7 +550,7 @@ export default function AccountClient() {
 
               {birthdayEnabled && !isEditing && user && !user.dateOfBirth && !dobNudgeDismissed && (
                 <div className="mb-3 p-2.5 rounded-lg text-xs bg-accent-50 dark:bg-accent-950/20 border border-accent-200 dark:border-accent-800 flex items-start justify-between gap-2">
-                  <button onClick={() => setIsEditing(true)} className="text-left text-accent-700 dark:text-accent-300">
+                  <button onClick={() => setIsEditing(true)} className="text-start text-accent-700 dark:text-accent-300">
                     {t('home.profile.dobNudge')}
                   </button>
                   <button
@@ -685,7 +686,7 @@ export default function AccountClient() {
                       />
                     ) : (
                       <div className="flex">
-                        <span className="ui-addon inline-flex items-center px-2.5 py-2 border border-r-0 border-border-secondary rounded-l-lg bg-surface text-foreground-secondary text-xs font-medium">
+                        <span className="ui-addon inline-flex items-center px-2.5 py-2 border border-e-0 border-border-secondary rounded-s-lg bg-surface text-foreground-secondary text-xs font-medium">
                           +91
                         </span>
                         <input
@@ -695,7 +696,7 @@ export default function AccountClient() {
                           maxLength={10}
                           value={formData.phone}
                           onChange={e => setFormData({ ...formData, phone: e.target.value.replace(/\D/g, '') })}
-                          className="ui-input w-full px-3 py-2 border border-border-secondary rounded-r-lg bg-surface text-foreground text-xs focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
+                          className="ui-input w-full px-3 py-2 border border-border-secondary rounded-e-lg bg-surface text-foreground text-xs focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
                           placeholder="00000 00000"
                         />
                       </div>
@@ -722,7 +723,7 @@ export default function AccountClient() {
                     >
                       {isSaving ? (
                         <>
-                          <div className="animate-spin w-3 h-3 border-2 border-white border-t-transparent rounded-full mr-1.5"></div>
+                          <div className="animate-spin w-3 h-3 border-2 border-white border-t-transparent rounded-full me-1.5"></div>
                           {tCommon('status.saving')}
                         </>
                       ) : (
@@ -846,7 +847,7 @@ export default function AccountClient() {
                     href={`/account/orders/${order.id}`}
                     className="flex items-center gap-3 p-3 rounded-xl hover:bg-surface transition-colors group border border-transparent hover:border-border-default"
                   >
-                    <div className="flex -space-x-2 flex-shrink-0">
+                    <div className="flex -space-x-2 rtl:space-x-reverse flex-shrink-0">
                       {order.items.slice(0, 3).map((item, i) => (
                         <div
                           key={i}
@@ -873,7 +874,7 @@ export default function AccountClient() {
                       ))}
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className="text-xs font-mono text-foreground-muted">#{order.order_number}</p>
+                      <p className="text-xs font-mono text-foreground-muted"><Ltr>#{order.order_number}</Ltr></p>
                       <p className="text-sm font-medium text-foreground truncate">
                         {order.items[0]?.product_name}
                         {order.items.length > 1 && (

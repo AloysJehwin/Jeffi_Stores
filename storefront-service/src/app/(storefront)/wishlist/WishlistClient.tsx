@@ -410,12 +410,12 @@ function WishlistInner({ cards }: { cards?: Cards }) {
                   )}
 
                   {mrpDiscount > 0 && (
-                    <div className="ui-badge absolute top-3 right-3 bg-accent-500 text-white px-2 py-1 rounded-full text-xs font-semibold">
+                    <div className="ui-badge absolute top-3 end-3 bg-accent-500 text-white px-2 py-1 rounded-full text-xs font-semibold">
                       {t('product.price.off', { percent: mrpDiscount })}
                     </div>
                   )}
                   {(badges.backInStock || badges.priceDrop) && (
-                    <div className="absolute top-3 left-3 flex flex-col items-start gap-1">
+                    <div className="absolute top-3 start-3 flex flex-col items-start gap-1">
                       {badges.backInStock && (
                         <span className="ui-badge bg-emerald-600 text-white px-2 py-1 rounded-full text-xs font-semibold">
                           {t('wishlist.backInStock')}

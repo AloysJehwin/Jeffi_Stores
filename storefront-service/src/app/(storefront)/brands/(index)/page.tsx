@@ -87,7 +87,7 @@ async function BrandsIndex() {
                   <div className="flex items-center text-accent-500 group-hover:text-accent-600 font-semibold text-sm">
                     {tl('browseProducts')}
                     <svg
-                      className="w-4 h-4 ml-1 group-hover:translate-x-1 transition-transform"
+                      className="w-4 h-4 ms-1 group-hover:translate-x-1 rtl:group-hover:-translate-x-1 transition-transform rtl:-scale-x-100"
                       fill="none"
                       viewBox="0 0 24 24"
                       stroke="currentColor"

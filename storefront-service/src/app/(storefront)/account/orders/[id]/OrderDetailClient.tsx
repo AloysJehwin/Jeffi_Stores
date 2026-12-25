@@ -898,7 +898,7 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                 href="/account/orders"
                 className="lg:hidden relative hit-44 mb-2 inline-flex items-center gap-1 text-xs text-foreground-muted hover:text-foreground transition-colors"
               >
-                <ChevronLeft className="w-3.5 h-3.5 shrink-0" aria-hidden />
+                <ChevronLeft className="w-3.5 h-3.5 shrink-0 rtl:-scale-x-100" aria-hidden />
                 {t('sidebar.orders')}
               </LocaleLink>
               <div className="flex items-start justify-between gap-3">
@@ -1044,7 +1044,7 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                   >
                     {isCancelling ? (
                       <>
-                        <div className="animate-spin w-4 h-4 border-2 border-white border-t-transparent rounded-full mr-2"></div>
+                        <div className="animate-spin w-4 h-4 border-2 border-white border-t-transparent rounded-full me-2"></div>
                         {order.status === 'pending' && order.paymentStatus === 'unpaid'
                           ? t('orderDetail.cancelDialog.cancelling')
                           : t('orderDetail.submitting')}
@@ -1176,7 +1176,7 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                       >
                         {isPayingNow ? (
                           <>
-                            <div className="animate-spin w-4 h-4 border-2 border-white border-t-transparent rounded-full mr-2"></div>
+                            <div className="animate-spin w-4 h-4 border-2 border-white border-t-transparent rounded-full me-2"></div>
                             {t('orderDetail.payment.processing')}
                           </>
                         ) : (
@@ -1266,7 +1266,7 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                       >
                         {isPayingNow ? (
                           <>
-                            <div className="animate-spin w-4 h-4 border-2 border-white border-t-transparent rounded-full mr-2"></div>
+                            <div className="animate-spin w-4 h-4 border-2 border-white border-t-transparent rounded-full me-2"></div>
                             {t('orderDetail.payment.processing')}
                           </>
                         ) : (
@@ -1516,7 +1516,7 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                     {returnRequest.type === 'replacement'
                       ? t('orderDetail.returnedItems.replacementTitle')
                       : t('orderDetail.returnedItems.returnTitle')}
-                    <span className="ml-2 text-sm font-normal text-foreground-secondary">
+                    <span className="ms-2 text-sm font-normal text-foreground-secondary">
                       {returnRequest.type === 'refund'
                         ? t('orderDetail.returnedItems.refundTotal', { amount: returnedTotal })
                         : t('orderDetail.returnedItems.valueTotal', { amount: returnedTotal })}
@@ -1534,7 +1534,7 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                             <p className="text-xs text-foreground-secondary">{item.variant_name}</p>
                           )}
                         </div>
-                        <div className="text-right flex-shrink-0 ml-4">
+                        <div className="text-end flex-shrink-0 ms-4">
                           <p className="text-xs text-foreground-secondary">
                             {t('orderDetail.returnedItems.line', {
                               quantity: fmtQty(item.quantity),
@@ -1695,7 +1695,7 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                             onClick={() => handleReturnImageRemove(i)}
                             aria-label={t('orderDetail.returnForm.removePhoto')}
                             title={t('orderDetail.returnForm.removePhoto')}
-                            className="hit-44 absolute top-0.5 right-0.5 w-6 h-6 bg-black/60 rounded-full flex items-center justify-center text-white"
+                            className="hit-44 absolute top-0.5 end-0.5 w-6 h-6 bg-black/60 rounded-full flex items-center justify-center text-white"
                           >
                             <X className="w-3.5 h-3.5" aria-hidden />
                           </button>
@@ -1732,7 +1732,7 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                     >
                       {isSubmittingReturn ? (
                         <>
-                          <div className="animate-spin w-4 h-4 border-2 border-white border-t-transparent rounded-full mr-2"></div>
+                          <div className="animate-spin w-4 h-4 border-2 border-white border-t-transparent rounded-full me-2"></div>
                           {isUploadingImages ? t('orderDetail.returnForm.uploading') : t('orderDetail.submitting')}
                         </>
                       ) : (
@@ -1890,7 +1890,7 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                           </span>
                         )}
                         {item.subVariantName && (
-                          <span className="ui-badge inline-flex items-center mt-1 ml-1 px-2 py-0.5 rounded-full text-xs font-medium bg-surface-secondary text-foreground-secondary border border-border-default">
+                          <span className="ui-badge inline-flex items-center mt-1 ms-1 px-2 py-0.5 rounded-full text-xs font-medium bg-surface-secondary text-foreground-secondary border border-border-default">
                             {item.subVariantName}
                           </span>
                         )}
