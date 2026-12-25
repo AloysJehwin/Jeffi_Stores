@@ -10,6 +10,7 @@ export interface SupportOrder {
   tracking_number: string | null
   /** The carrier's tracking page saved on the order (own-carrier shipments, any country). */
   tracking_url?: string | null
+  shipping_provider?: string | null
   created_at: string
 }
 
@@ -61,8 +62,10 @@ export interface BotChip {
 }
 
 export async function fetchUserOrders(userId: string): Promise<SupportOrder[]> {
+  // A parcel's number is in awb_number; tracking_number is an old column nothing fills any more.
   return queryMany<SupportOrder>(
-    `SELECT id::text, order_number, status, payment_status, total_amount::text, tracking_number, tracking_url, created_at
+    `SELECT id::text, order_number, status, payment_status, total_amount::text,
+            COALESCE(NULLIF(tracking_number, ''), awb_number) AS tracking_number, tracking_url, shipping_provider, created_at
        FROM orders WHERE user_id = $1 ORDER BY created_at DESC LIMIT 10`,
     [userId]
   )
@@ -80,9 +83,11 @@ function toCard(o: SupportOrder): BotOrderCard {
   }
 }
 
-// The order's own carrier link; a legacy tracking number without one keeps Delhivery's.
+// The order's own carrier link; a Delhivery parcel, which is saved without one, gets Delhivery's.
 function trackUrl(o: SupportOrder): string | null {
-  return o.tracking_url || (o.tracking_number ? `https://www.delhivery.com/track/package/${o.tracking_number}` : null)
+  if (o.tracking_url) return o.tracking_url
+  const delhivery = (o.shipping_provider ?? 'delhivery') === 'delhivery'
+  return o.tracking_number && delhivery ? `https://www.delhivery.com/track/package/${encodeURIComponent(o.tracking_number)}` : null
 }
 
 function extractOrderFromHistory(history: HistoryMessage[], orders: SupportOrder[]): SupportOrder | null {

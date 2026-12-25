@@ -51,6 +51,7 @@ describe('fetchUserOrders', () => {
     expect(mockQueryMany).toHaveBeenCalledOnce()
     const [sql, params] = mockQueryMany.mock.calls[0]
     expect(sql).toContain('WHERE user_id = $1')
+    expect(sql).toContain('awb_number')
     expect(params).toEqual(['user-abc'])
     expect(result).toHaveLength(1)
     expect(result[0].order_number).toBe('ORD-001')
@@ -183,6 +184,11 @@ describe('getBotPayload — tracking', () => {
       expect(p.actions.find(a => a.label === 'Track Shipment')?.url).toBe(link)
       expect(p.actions.some(a => a.url?.includes('delhivery'))).toBe(false)
     }
+    // A number typed for another carrier without a page of its own never becomes a Delhivery link.
+    const typed = bot('track my shipment', [makeOrder({ tracking_number: '1234567890', shipping_provider: 'manual' })])
+    if (typed.type !== 'order_detail') throw new Error(typed.type)
+    expect(typed.order.tracking_number).toBe('1234567890')
+    expect(typed.actions.map(a => a.url)).toEqual(['/account/orders/ord-1'])
     const latest = bot('latest order', [makeOrder({ tracking_number: null, tracking_url: link })])
     if (latest.type === 'order_detail') expect(latest.actions.some(a => a.url === link)).toBe(true)
   })

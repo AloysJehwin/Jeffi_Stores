@@ -63,6 +63,8 @@ describe('GET /api/admin/invoices/[id]/detail', () => {
     const body = await res.json()
     expect(body.order).toEqual(sampleOrder)
     expect(body.items).toHaveLength(1)
+    // The parcel's number is in awb_number; tracking_number is an old column nothing fills any more.
+    expect(mockQueryOne.mock.calls[0][0]).toContain("COALESCE(NULLIF(o.tracking_number, ''), o.awb_number) AS tracking_number")
   })
 
   it('returns empty items array when queryMany returns null', async () => {

@@ -76,6 +76,7 @@ describe.skipIf(!API_DB_ENABLED)('storefront data export API (real DB)', () => {
     await seedOrder(orderA, userA, addrA, 'confirmed', `ORD-EXP-${sfx}-A`, `staff only ${sfx}`)
     await seedOrder(draftA, userA, addrA, 'draft', `ORD-EXP-${sfx}-D`, null)
     await seedOrder(orderB, userB, addrB, 'confirmed', `ORD-EXP-${sfx}-B`, null)
+    await db.query(`UPDATE orders SET awb_number = $2, courier_name = 'DHL Paket', shipping_provider = 'manual' WHERE id = $1`, [orderA, `AWB-${sfx}`])
     ;({ sid: sidA } = await makeCustomerSession(auth, userA))
     ;({ sid: sidB } = await makeCustomerSession(auth, userB))
   })
@@ -105,6 +106,7 @@ describe.skipIf(!API_DB_ENABLED)('storefront data export API (real DB)', () => {
     expect(order.items).toEqual([expect.objectContaining({ product_name: `Export Item ORD-EXP-${sfx}-A`, quantity: 1 })])
     expect(order.shipping_address).toMatchObject({ address_line1: `${sfx} Owner Lane`, city: 'Pune' })
     expect(typeof order.currency).toBe('string')
+    expect(order).toMatchObject({ courier_name: 'DHL Paket', tracking_number: `AWB-${sfx}` })
   })
 
   it('never carries a second user’s rows, staff notes, SKUs or internal ids', async () => {
