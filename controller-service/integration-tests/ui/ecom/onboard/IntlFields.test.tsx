@@ -61,4 +61,31 @@ describe('IntlPhoneInput', () => {
     fireEvent.change(input, { target: { value: '+49 (151) 1234-5678' } })
     expect(input.value).toBe('+4915112345678')
   })
+
+  it('takes a number pasted behind the code, written for home or with its own code', () => {
+    render(<Phone />)
+    const input = screen.getByRole('textbox') as HTMLInputElement
+    const typed = (value: string) => {
+      fireEvent.change(input, { target: { value } })
+      return input.value
+    }
+    expect(typed('+49+49 30 23125001')).toBe('+493023125001')
+    expect(typed('+49030 23125001')).toBe('+493023125001')
+    expect(typed('+490049 30 23125001')).toBe('+493023125001')
+    expect(typed('+49 (0)30 23125001')).toBe('+493023125001')
+    expect(typed('030 23125001')).toBe('+493023125001')
+    expect(typed('49 30 23125001')).toBe('+493023125001')
+    expect(typed('+49+31 6 12345678')).toBe('+31612345678')
+    // One key at a time.
+    for (const key of '0151') typed(input.value === '+31612345678' ? `+49${key}` : `${input.value}${key}`)
+    expect(input.value).toBe('+49151')
+  })
+
+  it('leaves nothing behind when only the code was put in', () => {
+    render(<Phone />)
+    const input = screen.getByRole('textbox') as HTMLInputElement
+    fireEvent.focus(input)
+    fireEvent.blur(input)
+    expect(input.value).toBe('')
+  })
 })

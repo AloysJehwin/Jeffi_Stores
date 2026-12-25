@@ -23021,7 +23021,7 @@
   "controller.ecom.onboard.intl.payouts.confirmBody": "claude-opus-5-5",
   "controller.ecom.onboard.intl.payouts.confirmTitle": "claude-opus-5-5",
   "controller.ecom.onboard.intl.payouts.methods.bankTransfer.body": "claude-opus-5-5",
-  "controller.ecom.onboard.intl.payouts.methods.bankTransfer.label": "claude-opus-5-5",
+  "controller.ecom.onboard.intl.payouts.methods.bankTransfer.label": "claude (session translation)",
   "controller.ecom.onboard.intl.payouts.methods.paypal.body": "claude-opus-5-5",
   "controller.ecom.onboard.intl.payouts.methods.paypal.label": "claude-opus-5-5",
   "controller.ecom.onboard.intl.payouts.methods.wise.body": "claude-opus-5-5",

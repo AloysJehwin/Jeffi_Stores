@@ -3476,7 +3476,7 @@
         "body": "Fuera de India, tus clientes te pagan directamente, así que aquí no hay ninguna cuenta bancaria que verificar. Cuando tu tienda esté activa, elige los métodos que aceptas en su configuración de pagos:",
         "methods": {
           "bankTransfer": {
-            "label": "Transferencia bancaria internacional",
+            "label": "Transferencia bancaria",
             "body": "Los clientes pagan en tu cuenta bancaria; compartes sus datos al finalizar la compra."
           },
           "paypal": {

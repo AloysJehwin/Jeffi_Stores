@@ -8,6 +8,7 @@ import { formatPlatformMoney } from '@/hooks/usePlatformMoney'
 import AdminSelect from '@/components/admin/AdminSelect'
 import { HOME_COUNTRY, SIGNUP_ALLOWLIST, draftRegion, signupAccess, signupCountryCodes, signupCurrency, signupTimeZone } from '@controller/lib/region/signup-countries'
 import { CheckMark } from '@controller/app/(ecom)/ecom/Shapes'
+import { usdText } from '@controller/lib/ecom/usd'
 import { Segmented } from '../_ui'
 import { CountUp, Reveal, Zari } from '../_ui/motion'
 import { useToast } from '@/contexts/ToastContext'
@@ -53,7 +54,7 @@ import {
   type KybUpload,
 } from './kyb'
 import { DOCS, RESTRICTED_QUESTION, complianceProblem, compliancePlan, planQuestions, requiredDocs, type ComplianceState } from '@controller/lib/catalog/compliance'
-import { addressLineOf, intlComplianceProblem, isE164, normalizeTaxId, oneLineAddress } from '@controller/lib/kyb/intl'
+import { addressLineOf, intlComplianceProblem, isE164, normalizeTaxId, oneLineAddress, taxIdRequired } from '@controller/lib/kyb/intl'
 import { ENTITY_TYPES, kycBusinessType } from '@controller/lib/kyb/ids'
 import { GST_EXEMPT_REASONS } from '@controller/lib/kyb/requirements'
 import { contactText, EMPTY_CONTACT, type DomainContact } from '../_domains/types'
@@ -137,6 +138,7 @@ export default function OnboardWizard({
   extraServices = [],
   upgrade,
   computeEnabled = false,
+  usdRate = null,
 }: {
   /** Shown in the rail with the sign-out button. */
   owner: { email: string; name: string | null }
@@ -154,6 +156,8 @@ export default function OnboardWizard({
   initialDraft?: { current_step: number; data: Record<string, any> } | null
   /** Opening a second store: the owner's own details were carried over, the previous store's were not. */
   reusingPreviousDetails?: boolean
+  /** Rupees to the dollar: outside India the plan's price also reads in dollars, as a guide. */
+  usdRate?: number | null
 }) {
   const t = useTranslations('controller.ecom')
   const locale = useLocale()
@@ -395,6 +399,7 @@ export default function OnboardWizard({
         : abroad
           ? t('compute.perMonth', { price: inr(totalMonth) })
           : t('onboard.wizard.priceMonthly', { price: inr(totalMonth) })
+  const usd = abroad && usdRate && totalMonth != null ? t('pricing.usd.approx', { amount: usdText(interval === 'yearly' ? totalMonth * 10 : totalMonth, usdRate, locale) }) : null
 
   // ── Auto-save draft ──────────────────────────────────────────────────────────
   const autosave = useCallback(
@@ -796,7 +801,7 @@ export default function OnboardWizard({
     if (key === 'branding' && (storeMobile || sellerMobile)) setMobile((m: string) => m || storeMobile || sellerMobile)
     if (key === 'business')
       setKyb(k => {
-        const next = prefillBusiness(k, { storeName: displayName, ownerName: ownerFullName, address: details.contact })
+        const next = prefillBusiness(k, { storeName: displayName, ownerName: ownerFullName, address: abroad ? null : details.contact })
         return abroad ? prefillIntl(next, details.contact) : next
       })
   }, [key]) // eslint-disable-line react-hooks/exhaustive-deps -- on entering a step only: a cleared field stays clear
@@ -1019,7 +1024,7 @@ export default function OnboardWizard({
                   {totalMonth != null && (
                     <div className="mt-2">
                       <CountUp value={interval === 'yearly' ? totalMonth * 10 : totalMonth} format="inr" duration={0.6} className="font-display text-4xl font-black" />
-                      <p className="mt-1 text-sm" style={SOFT_WHITE}>{priceLabel}</p>
+                      <p className="mt-1 text-sm" style={SOFT_WHITE}>{[priceLabel, usd].filter(Boolean).join(' · ')}</p>
                     </div>
                   )}
                   {interval === 'yearly' && totalMonth != null && (
@@ -1581,7 +1586,7 @@ export default function OnboardWizard({
                 {[
                   [
                     t('onboard.wizard.review.subscription'),
-                    [selectedPlan?.name, interval === 'yearly' ? t('onboard.wizard.value.yearly') : t('onboard.wizard.value.monthly'), priceLabel].filter(Boolean).join(' · '),
+                    [selectedPlan?.name, interval === 'yearly' ? t('onboard.wizard.value.yearly') : t('onboard.wizard.value.monthly'), priceLabel, usd].filter(Boolean).join(' · '),
                   ],
                   ...(pickedIds.length
                     ? [
@@ -1608,7 +1613,7 @@ export default function OnboardWizard({
                   [t('onboard.wizard.review.signatory'), [kyb.signatoryName.trim(), kyb.signatoryDesignation.trim()].filter(Boolean).join(', ') || '—'],
                   ...(abroad
                     ? ([
-                        [t('onboard.intl.review.taxId'), normalizeTaxId(country, kyb.intlKyb?.taxId ?? '') || '—'],
+                        [taxIdRequired(country) ? t('onboard.intl.business.vatNumber') : t('onboard.intl.review.taxId'), normalizeTaxId(country, kyb.intlKyb?.taxId ?? '') || '—'],
                         [
                           t('onboard.wizard.review.businessDocs'),
                           INTL_DOC_ORDER.filter(d => !!kyb.kybDocs[d]?.s3Key)

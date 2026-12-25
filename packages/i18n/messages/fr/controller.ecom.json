@@ -3476,7 +3476,7 @@
         "body": "En dehors de l’Inde, vos clients vous paient directement : il n’y a donc aucun compte bancaire à vérifier ici. Une fois votre boutique en ligne, choisissez les moyens acceptés dans ses paramètres de paiement :",
         "methods": {
           "bankTransfer": {
-            "label": "Virement bancaire international",
+            "label": "Virement bancaire",
             "body": "Les clients paient sur votre compte bancaire ; vous communiquez ses coordonnées lors de la validation de la commande."
           },
           "paypal": {

@@ -10,6 +10,7 @@ import { priceInrMonthForPlan } from '@controller/lib/compute/pricing-month'
 import { planFeatureMatrix } from '@/lib/tenant-registry'
 import { comparisonRowsFor } from '@/lib/tenant-registry/owners'
 import { paymentRequired } from '@/lib/billing/payment-required'
+import { loadUsdInr } from '@/lib/billing/fx'
 import { getTenantS3UsageBytes } from '@jeffi/tenancy'
 import PageHeader from '../_components/PageHeader'
 import { Card } from '../_components/Card'
@@ -60,6 +61,7 @@ export default async function ComputePage({ searchParams }: { searchParams: Prom
   ])
   const current = row?.applied ?? legacySpecFor(tenant.plan)
   const priceInrMonth = await priceInrMonthForPlan(tenant.plan ?? 'basic', current).catch(() => null)
+  const usdRate = region.isIndia ? null : await loadUsdInr().then(f => f.rate, () => null)
   const featureMatrix = Object.fromEntries(Object.entries(matrix).map(([k, v]) => [k, Array.from(v)]))
   const s3CapGb = (row?.desired ?? current)?.storage?.s3Gb ?? 0
   const s3UsedGb = s3Bytes / (1024 * 1024 * 1024)
@@ -85,6 +87,7 @@ export default async function ComputePage({ searchParams }: { searchParams: Prom
           featureMatrix={featureMatrix}
           comparisonRows={comparisonRowsFor(region)}
           yearlyMonths={YEARLY_MULTIPLIER}
+          usdRate={usdRate}
         />
         {s3CapGb > 0 ? (
           <Card>

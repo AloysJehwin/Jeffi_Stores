@@ -4,11 +4,12 @@ import { render, screen, fireEvent } from '@testing-library/react'
 const refresh = vi.fn<(...a: any[]) => any>()
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh }) }))
 
+const computeTotal = vi.hoisted(() => ({ value: null as number | null }))
 const bigger = (spec: any) => ({ ...spec, services: { ...spec.services, storefront: { ...spec.services.storefront, size: 'L' } } })
 vi.mock('@controller/app/(ecom)/ecom/_compute/ComputeConfigurator', () => ({
   ComputeConfigurator: (p: any) => (
     <div data-testid="configurator">
-      <button type="button" onClick={() => p.onChange({ spec: bigger(p.current), valid: true })}>
+      <button type="button" onClick={() => p.onChange({ spec: bigger(p.current), valid: true, ...(computeTotal.value ? { total: { total: computeTotal.value } } : {}) })}>
         Pick bigger servers
       </button>
       <button type="button" onClick={() => p.onChange({ spec: bigger(p.current), valid: false })}>
@@ -27,6 +28,7 @@ import ComputeClient from '@controller/app/(ecom)/ecom/dashboard/compute/Compute
 
 const original = window.location
 afterEach(() => {
+  computeTotal.value = null
   Object.defineProperty(window, 'location', { value: original, writable: true })
 })
 
@@ -72,6 +74,21 @@ describe('ComputeClient', () => {
     unmount()
     render(abroad({ billingInterval: 'yearly' }))
     expect(screen.getByText('₹1,180/month (₹11,800/year)')).toBeInTheDocument()
+  })
+
+  it('puts the new price in dollars beside the rupees abroad only', () => {
+    computeTotal.value = 2200
+    const { unmount } = render(
+      <StoreRegionProvider country="DE" currency="EUR">
+        <ComputeClient {...props({ usdRate: 88 })} />
+      </StoreRegionProvider>,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Pick bigger servers' }))
+    expect(screen.getByText(/per month · ≈ \$25/)).toBeInTheDocument()
+    unmount()
+    render(<ComputeClient {...props()} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Pick bigger servers' }))
+    expect(screen.queryByText(/≈/)).toBeNull()
   })
 
   it('shows a failed change with its error', () => {

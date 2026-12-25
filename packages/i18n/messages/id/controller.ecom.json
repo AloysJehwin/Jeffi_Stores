@@ -3476,7 +3476,7 @@
         "body": "Di luar India, pelanggan membayar langsung kepada Anda, sehingga tidak ada rekening bank yang perlu diverifikasi di sini. Setelah toko Anda aktif, pilih metode yang Anda terima di pengaturan pembayarannya:",
         "methods": {
           "bankTransfer": {
-            "label": "Transfer bank internasional",
+            "label": "Transfer bank",
             "body": "Pelanggan membayar ke rekening bank Anda; Anda membagikan detail rekening tersebut saat checkout."
           },
           "paypal": {

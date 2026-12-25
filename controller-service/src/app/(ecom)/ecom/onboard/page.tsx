@@ -138,7 +138,7 @@ export default async function OnboardPage({
             plan={{ slug: tenant.plan ?? 'basic', monthlyPrice: tenant.monthly_price_inr, interval: tenant.billing_interval }}
             razorpayKeyId={(await centralRazorpay().catch(() => null))?.key_id ?? process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID ?? ''}
             savedLook={look}
-            abroad={sub && { amountInr: sub.amountPaise / 100, yearly: sub.interval === 'yearly', usdRate: (await loadUsdInr().catch(() => null))?.rate ?? null }}
+            abroad={sub && { amountInr: sub.amountPaise / 100, yearly: sub.interval === 'yearly', usdRate: await dollarRate() }}
             upiAutopay={india && await getFeatureFlags().then(f => (f as { upiEnabled?: boolean }).upiEnabled === true, () => false)}
           />
         </StatusLayout>
@@ -272,7 +272,7 @@ export default async function OnboardPage({
   // "Free business website" sign-ups skip the service picker, as if they had picked Showcase there.
   if ((await searchParams).service === 'showcase') redirect('/onboard/showcase')
 
-  const [plans, draft, query, addons] = await Promise.all([listPlans('store', { cached: true }), getDraft(owner.id), searchParams, addonPrices().catch(() => [])])
+  const [plans, draft, query, addons, usdRate] = await Promise.all([listPlans('store', { cached: true }), getDraft(owner.id), searchParams, addonPrices().catch(() => []), dollarRate()])
 
   // The store the last application made was stopped or closed: say so, and what comes next, until they start again.
   const last = all[0]
@@ -319,9 +319,13 @@ export default async function OnboardPage({
       initialDraft={initialDraft}
       reusingPreviousDetails={submitted}
       ownerName={owner.name}
+      usdRate={usdRate}
     />
   )
 }
+
+/** Rupees to the dollar, for the guide figure beside a price abroad; null when the rate is unknown. */
+const dollarRate = () => loadUsdInr().then(f => f.rate, () => null)
 
 /** What a new application takes from a submitted draft: what belongs to the owner, not to the previous store. */
 const OWNER_KEYS = [
@@ -360,12 +364,13 @@ async function UpgradeWizard({
   const draft = await getDraft(ownerId)
   const reopened = draft?.status === 'submitted'
   if (reopened) await reopenDraft(ownerId)
-  const [allPlans, kyc, kybDocs, bank, addons] = await Promise.all([
+  const [allPlans, kyc, kybDocs, bank, addons, usdRate] = await Promise.all([
     listPlans('store', { cached: true }),
     getKybRecord(tenant.id),
     listKybDocuments(tenant.id).catch(() => [] as KybDocRow[]),
     getOwnerBankAccount(ownerId).catch(() => null),
     addonPrices().catch(() => []),
+    dollarRate(),
   ])
   const plans = allPlans.filter(p => p.slug !== 'services')
   const picked = pickedPlan(plans, query)
@@ -413,6 +418,7 @@ async function UpgradeWizard({
       // A reopened application starts over at Plan, whatever step its draft was submitted from.
       initialDraft={{ current_step: reopened ? 0 : (draft?.current_step ?? 0), data: reopened ? { ...data, stepId: undefined } : data }}
       ownerName={ownerName}
+      usdRate={usdRate}
       upgrade={{ tenantId: tenant.id, slug: tenant.slug, displayName: tenant.display_name }}
     />
   )

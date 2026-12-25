@@ -3476,7 +3476,7 @@
         "body": "Outside India your customers pay you directly, so there is no bank account to verify here. Once your store is live, choose the methods you accept in its payment settings:",
         "methods": {
           "bankTransfer": {
-            "label": "International bank transfer",
+            "label": "Bank transfer",
             "body": "Customers pay to your bank account; you share its details at checkout."
           },
           "paypal": {

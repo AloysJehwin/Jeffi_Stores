@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { formatPlatformMoney } from '@/hooks/usePlatformMoney'
 import { Segmented } from '../../_ui'
 import { ComputeConfigurator, type ComputeChoice } from '../../_compute/ComputeConfigurator'
@@ -12,6 +12,7 @@ import { specKey } from '@/lib/compute/presets'
 import { LIMITS } from '@/lib/compute/validate'
 import type { ComputeSpec } from '@/lib/compute/spec'
 import { useIndiaStore } from '@controller/components/ecom/StoreRegion'
+import { usdText } from '@controller/lib/ecom/usd'
 import { Card } from '../_components/Card'
 import { primaryBtn } from '../../onboard/ui'
 import { CountUp } from '../../_ui/motion'
@@ -56,6 +57,7 @@ export default function ComputeClient({
   featureMatrix,
   comparisonRows,
   yearlyMonths = 10,
+  usdRate = null,
 }: {
   tenantId: string
   planSlug: string
@@ -72,9 +74,12 @@ export default function ComputeClient({
   comparisonRows: ComparisonRow[]
   /** Months a yearly subscription bills (lib/billing/lines YEARLY_MULTIPLIER, which is server-only). */
   yearlyMonths?: number
+  /** Rupees to the dollar: abroad the new price also reads in dollars, as a guide. */
+  usdRate?: number | null
 }) {
   const router = useRouter()
   const t = useTranslations('controller.ecom')
+  const locale = useLocale()
   const india = useIndiaStore()
   const [choice, setChoice] = useState<ComputeChoice | null>(null)
   const [nextPlan, setNextPlan] = useState<string>(planSlug)
@@ -179,6 +184,7 @@ export default function ComputeClient({
                     <p className="text-xs text-foreground-muted">
                       {india ? t('compute.live.perMonth') : t('compute.live.perMonthAbroad')}
                       {interval === 'yearly' && ` · ${t('compute.live.yearly', { price: inr(total * yearlyMonths) })}`}
+                      {!india && !!usdRate && ` · ${t('pricing.usd.approx', { amount: usdText(total, usdRate, locale) })}`}
                     </p>
                     {dearer != null && (
                       <p className={`mt-2 text-sm font-medium ${dearer > 0 ? 'org-burgundy-text' : 'org-sage-text'}`}>
