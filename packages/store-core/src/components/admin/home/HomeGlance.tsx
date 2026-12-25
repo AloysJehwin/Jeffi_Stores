@@ -44,7 +44,7 @@ export function GlancePills({ snapshot, tourNeeds }: { snapshot: HomeSnapshot; t
   const all = topAlerts(alerts, alerts.length).shown
   return (
     <div className="[@media(max-height:680px)]:hidden md:mt-4">
-    <div data-tour="home.today" className="flex items-center gap-2 overflow-x-auto px-3 [scrollbar-width:none] max-md:py-2.5 md:flex-wrap md:justify-center md:overflow-visible md:px-0">
+    <div data-tour="home.today" className="flex items-center gap-2 overflow-x-auto px-3 max-md:px-4 [scrollbar-width:none] max-md:py-2.5 md:flex-wrap md:justify-center md:overflow-visible md:px-0">
       {today && (
         <span className={PILL}>{t('home.glance.today', { amount: formatters.money(today.sales, { fractionDigits: 0 }), count: today.orders })}</span>
       )}
@@ -136,7 +136,7 @@ export function AlertGrid({ alerts, limit = 8 }: { alerts: HomeAlert[]; limit?: 
   const { shown } = topAlerts(alerts, limit)
   if (!shown.length) return null
   return (
-    <div data-tour="home.needs" className="grid grid-cols-2 gap-2.5 px-3 md:px-0">
+    <div data-tour="home.needs" className="grid grid-cols-2 gap-2.5 px-3 max-md:px-4 md:px-0">
       {shown.map(a => (
         <Link key={a.id} href={ap(a.path, host)} className={`${CARD} flex items-center gap-3`}>
           <ToneTile tone={a.tone}>

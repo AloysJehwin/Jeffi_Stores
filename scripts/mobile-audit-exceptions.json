@@ -43,6 +43,20 @@
       "path": "^/business/customers/[^/]+/view",
       "text": "^APPROVAL ",
       "reason": "the inner box is the coloured approval status note (pending, approved, rejected), not a card; its tint carries the state"
+    },
+    {
+      "rule": "height",
+      "path": "^/account$",
+      "at": "from-accent-600\\.to-accent-500",
+      "detail": "^h 64,",
+      "reason": "the account hero's photo (or initial) is a 64 px picture you tap to change, not a box control; its tap area is larger than 44"
+    },
+    {
+      "rule": "row",
+      "path": "^/account$",
+      "at": "from-accent-600\\.to-accent-500",
+      "detail": "^h 64 / 44 in one line$",
+      "reason": "the hero's 64 px photo beside the 44 px sign-out button; the photo is a picture, so the line keeps both"
     }
   ],
   "limits": {}

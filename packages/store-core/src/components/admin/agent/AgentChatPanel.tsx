@@ -170,7 +170,7 @@ export default function AgentChatPanel({ chat, variant, showHistory, onConversat
         {readOnly ? (
           <ReadOnlyBar chat={chat} page={page} />
         ) : home ? (
-          <div data-tour="home.agent" className="shrink-0 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-1 md:order-1 md:px-0 md:pb-0 md:pt-0">
+          <div data-tour="home.agent" className="shrink-0 px-3 max-md:px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-1 md:order-1 md:px-0 md:pb-0 md:pt-0">
             <Composer chat={chat} inputRef={inputRef} page={false} hero={started ? 'compact' : 'full'} placeholder={placeholder} />
           </div>
         ) : (

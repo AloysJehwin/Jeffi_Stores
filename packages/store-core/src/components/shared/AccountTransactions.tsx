@@ -145,7 +145,7 @@ function AccountTransactions({ isBusiness }: { isBusiness: boolean }) {
                 <button
                   key={s}
                   onClick={() => setFilterStatus(s)}
-                  className={`ui-btn relative hit-44 px-3 py-1 rounded-full text-xs font-medium transition-colors ${
+                  className={`ui-btn relative hit-44 px-3 py-1 max-md:min-h-control rounded-full text-xs font-medium transition-colors ${
                     filterStatus === s
                       ? 'bg-accent-500 text-white'
                       : 'bg-surface-elevated border border-border-default text-foreground-secondary hover:bg-surface-secondary'
