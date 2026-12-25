@@ -1,9 +1,10 @@
 import 'server-only'
-import { orderAddressJoinSql } from '@jeffi/gst'
+import { orderAddressJoinSql, stateFromCode } from '@jeffi/gst'
 import { queryMany, queryOne } from '@/lib/shared/db'
 import { round2 } from '@/lib/catalog/gst'
 import { MARKETPLACE_LABELS } from '@/lib/marketplace/sources'
-import { CASH_SALE_PAID, ORDER_PAID, gstCashSale, gstOrder, refundsInPeriod } from './invoice-set'
+import { buyerStateCode } from '@/lib/shipping/buyer-state'
+import { CASH_SALE_PAID, ORDER_PAID, STORE_STATE_CODE, gstCashSale, gstOrder, refundsInPeriod } from './invoice-set'
 
 // GSTR-1 and GSTR-3B from the period's invoices as invoice-set.ts counts them: orders (every channel) and counter
 // cash sales, paid or not. The GST page and its exports both call these, so an export's totals are the page's
@@ -47,6 +48,11 @@ export interface GstInvoice {
   igst_amount: number | string
   total_amount: number | string
   buyer_state: string | null
+  buyer_postal_code?: string | null
+  /** A counter sale's: the store's own state. */
+  store_state_code?: string | null
+  /** GSTR-1's, as placeOfSupply writes it. */
+  place_of_supply?: string | null
   irn: string | null
   irn_ack_no: string | null
   irn_ack_dt: string | Date | null
@@ -209,14 +215,24 @@ const ORDER_ITEMS_JSON = `(SELECT json_agg(x.j ORDER BY x.grp, x.created_at) FRO
 // A counter sale is supplied at the store: its place of supply is the store's own state.
 const STORE_STATE = `(SELECT NULLIF(TRIM(value), '') FROM site_settings WHERE key = 'business_state' LIMIT 1)`
 
+/** GSTR-1's place of supply as the portal writes it, '33-Tamil Nadu': the buyer's state by name, else by PIN; a counter
+ *  sale's is the store's own. The state as typed when neither tells. */
+export function placeOfSupply(r: Pick<GstInvoice, 'buyer_state' | 'buyer_postal_code' | 'store_state_code'>): string | null {
+  const code = r.store_state_code || buyerStateCode({ state: r.buyer_state, postal_code: r.buyer_postal_code })
+  // The portal keeps 'and' small: '01-Jammu and Kashmir'.
+  const name = code ? stateFromCode(code).replace(/ And /g, ' and ') : ''
+  return name ? `${code}-${name}` : r.buyer_state
+}
+
 /** Every invoice the returns count (with its lines) in the period: orders of all channels plus cash sales. */
 export async function loadGstInvoices(from: string, to: string): Promise<GstInvoice[]> {
-  return queryMany<GstInvoice>(
+  const rows = await queryMany<GstInvoice>(
     `
     SELECT * FROM (
       SELECT 'order' AS kind, o.source, o.invoice_number, o.invoice_date, o.order_number, o.customer_name,
              NULLIF(TRIM(o.buyer_gstin), '') AS buyer_gstin, o.is_igst, o.taxable_amount, o.cgst_amount, o.sgst_amount,
-             o.igst_amount, o.total_amount, a.state AS buyer_state, o.irn, o.irn_ack_no, o.irn_ack_dt, o.irn_status,
+             o.igst_amount, o.total_amount, a.state AS buyer_state, a.postal_code AS buyer_postal_code,
+             NULL::text AS store_state_code, o.irn, o.irn_ack_no, o.irn_ack_dt, o.irn_status,
              ${ORDER_ITEMS_JSON} AS items, ${ORDER_PAID('o')} AS paid
         FROM orders o
         ${orderAddressJoinSql('a', 'o')}
@@ -224,7 +240,7 @@ export async function loadGstInvoices(from: string, to: string): Promise<GstInvo
       UNION ALL
       SELECT 'cash_sale', 'cash_sale', cs.invoice_number, cs.invoice_date, cs.sale_number,
              COALESCE(NULLIF(cs.customer_name, ''), 'Walk-in Customer'), NULL, cs.is_igst, cs.taxable_amount,
-             cs.cgst_amount, cs.sgst_amount, cs.igst_amount, cs.total_amount, ${STORE_STATE}, NULL, NULL, NULL, NULL,
+             cs.cgst_amount, cs.sgst_amount, cs.igst_amount, cs.total_amount, ${STORE_STATE}, NULL, ${STORE_STATE_CODE}, NULL, NULL, NULL, NULL,
              (SELECT json_agg(${ITEM_JSON('ci')}) FROM cash_sale_items ci ${CATS('ci')} WHERE ci.sale_id = cs.id), ${CASH_SALE_PAID('cs')}
         FROM cash_sales cs
        WHERE ${gstCashSale('cs', '$1', '$2')}
@@ -234,6 +250,7 @@ export async function loadGstInvoices(from: string, to: string): Promise<GstInvo
   `,
     [from, to]
   )
+  return rows.map(r => ({ ...r, place_of_supply: placeOfSupply(r) }))
 }
 
 export interface RefundLine {

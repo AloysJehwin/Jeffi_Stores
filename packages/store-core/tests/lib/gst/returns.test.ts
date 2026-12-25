@@ -14,7 +14,7 @@ vi.mock('@/lib/export/branding', () => ({
 }))
 
 import { queryMany, queryOne } from '@/lib/shared/db'
-import { buildHsnSummary, loadGstInvoices, bySource, computeGstr3b, filterBySource, getGstr1, getGstr3b, parseSources, splitRefund, summarizeGstr1, type GstInvoice } from '@/lib/gst/returns'
+import { buildHsnSummary, loadGstInvoices, bySource, computeGstr3b, filterBySource, getGstr1, getGstr3b, parseSources, placeOfSupply, splitRefund, summarizeGstr1, type GstInvoice } from '@/lib/gst/returns'
 import { GSTR1_EXPORT, GSTR3B_EXPORT, IRN_EXPORT } from '@/lib/export/definitions/gst'
 import { runExport } from '@/lib/export/pipeline'
 import { DEFAULT_BRANDING } from '@/lib/export/types'
@@ -157,6 +157,17 @@ describe('every numbered invoice of the period, refunds beside it', () => {
     expect(sql).toContain("key = 'business_state'")
     // An order whose money all went back by the end of its month is out.
     expect(sql).toContain("date_trunc('month', o.invoice_date AT TIME ZONE (SELECT public.store_tz()))")
+  })
+
+  it("writes the place of supply as the portal does: by the state's name, else by the PIN, a counter sale in the store's state", async () => {
+    expect(placeOfSupply({ buyer_state: 'Maharashtra' })).toBe('27-Maharashtra')
+    expect(placeOfSupply({ buyer_state: 'Jammu & Kashmir', buyer_postal_code: '190001' })).toBe('01-Jammu and Kashmir')
+    expect(placeOfSupply({ buyer_state: '', buyer_postal_code: '600 001' })).toBe('33-Tamil Nadu')
+    expect(placeOfSupply({ buyer_state: 'Chhattisgarh', store_state_code: '22' })).toBe('22-Chhattisgarh')
+    expect(placeOfSupply({ buyer_state: 'Atlantis' })).toBe('Atlantis')
+    mockMany.mockResolvedValue([{ invoice_number: 'INV-1', buyer_state: 'Kerala', buyer_postal_code: null, store_state_code: null }] as any)
+    expect((await loadGstInvoices('2026-11-01', '2026-11-30'))[0].place_of_supply).toBe('32-Kerala')
+    expect(mockMany.mock.calls[0][0]).toContain('a.postal_code AS buyer_postal_code')
   })
 
   it('says how many are not paid yet and lists the refunds of the period, split by rate', async () => {

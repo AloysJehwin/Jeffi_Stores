@@ -31,6 +31,11 @@ export const gstCashSale = (cs: string, from: string, to: string) =>
 export const ORDER_PAID = (o: string) => `${o}.payment_status IN ('paid', 'cod_collected', 'refunded', 'partially_refunded')`
 export const CASH_SALE_PAID = (cs: string) => `COALESCE(NULLIF(${cs}.payment_status, ''), 'paid') = 'paid'`
 
+/** The store's GST state code: its GSTIN's first two digits, else the state code in its settings. */
+export const STORE_STATE_CODE = `COALESCE(
+    (SELECT SUBSTRING(UPPER(TRIM(value)) FROM '^([0-9]{2})[A-Z]') FROM site_settings WHERE key = 'business_gstin' LIMIT 1),
+    (SELECT LPAD(SUBSTRING(TRIM(value) FROM '^([0-9]{1,2})$'), 2, '0') FROM site_settings WHERE key = 'business_state_code' LIMIT 1))`
+
 /** One row per invoice the returns count: kind, id, source, at (invoice date), taxable, tax, cgst, sgst, igst, paid. */
 export const gstInvoices = (from: string, to: string) => `
     SELECT 'order' AS kind, o.id, o.source, o.invoice_date AS at, COALESCE(o.taxable_amount, 0) AS taxable,

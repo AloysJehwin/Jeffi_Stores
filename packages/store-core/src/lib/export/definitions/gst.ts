@@ -49,7 +49,7 @@ const INVOICE_COLS: ExportColumn[] = [
   { key: 'invoice_date', label: 'Invoice Date', type: 'date', id: true },
   { key: 'buyer_gstin', label: 'Buyer GSTIN', id: true, width: 1.4 },
   { key: 'customer_name', label: 'Customer', width: 1.5 },
-  { key: 'buyer_state', label: 'Place of supply' },
+  { key: 'place_of_supply', label: 'Place of supply' },
   { key: 'type', label: 'Invoice type' },
   { key: 'source', label: 'Revenue source' },
   { key: 'supply', label: 'Supply', optional: true },
