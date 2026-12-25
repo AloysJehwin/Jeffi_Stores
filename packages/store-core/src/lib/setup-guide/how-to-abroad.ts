@@ -51,7 +51,7 @@ export const HOW_TO_ABROAD: Record<string, HowTo> = {
     before: ['Where customers should pay you: your PayPal or Wise account, or a bank account in your currency with its IBAN or account number and the SWIFT / BIC'],
     steps: [
       'Open Settings → Site Controls → Payments & tax tab → Other ways to pay. Only the store owner can add a method.',
-      'Select Add method and pick the Type: PayPal, Wise or International bank transfer.',
+      'Select Add method and pick the Type. The ways to pay of your own country, such as a SEPA transfer, come first; PayPal, Wise and an international bank transfer work everywhere.',
       'Fill in the Name shown to customers and where to pay: your PayPal or Wise email, or the account holder and bank account. A payment link or QR code is optional.',
       'Optional: add Instructions (what to write in the payment note, which currency to send), and ask for the transaction ID or a screenshot.',
       'Select Save methods, then turn on Offer these methods at checkout.',

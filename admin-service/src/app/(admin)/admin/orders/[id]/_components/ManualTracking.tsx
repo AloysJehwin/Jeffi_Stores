@@ -117,7 +117,9 @@ export function TrackingDialog({ orderId, shipment, onClose, onSaved }: { orderI
   const badLink = !!link.trim() && !isTrackingUrl(link.trim())
   const ready = !!carrierName && !!number.trim() && !badLink && (!!shipment || !!shippedAt)
 
-  const options = [...MANUAL_CARRIERS.map(c => ({ value: c.id, label: c.name })), { value: OTHER, label: t('orders.tracking.otherCarrier') }]
+  // The carriers without a link are India's own.
+  const india = useStoreIsIndia()
+  const options = [...MANUAL_CARRIERS.filter(c => india || c.url || c === known).map(c => ({ value: c.id, label: c.name })), { value: OTHER, label: t('orders.tracking.otherCarrier') }]
 
   function save(e: React.FormEvent) {
     e.preventDefault()
