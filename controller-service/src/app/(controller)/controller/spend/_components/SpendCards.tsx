@@ -7,7 +7,7 @@ import { SPEND_CATEGORIES, SPEND_GAP_CATEGORIES, type SpendCategory, type SpendI
 import type { TenantSpend } from '@controller/lib/overviews/tenant-spend'
 import type { TenantSpendView, spendTotals } from '@controller/lib/overviews/tenant-spend-view'
 import { EcomHero } from '@controller/components/admin/ecom/EcomUI'
-import { KpiCard } from '../../_components/overview/HeadlineKpis'
+import { KpiCard } from '../../_components/overview/KpiCard'
 import { SERIES_COLORS, asPct } from '../../_components/overview/palette'
 import { BasisBadge } from '../../billing/_components/profitability/SpendCards'
 import { inr, pctOf } from '../../billing/_components/profitability/palette'
