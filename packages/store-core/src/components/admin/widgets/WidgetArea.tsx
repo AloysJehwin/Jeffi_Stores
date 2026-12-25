@@ -239,11 +239,12 @@ export function WidgetArea({ area, kind = 'kpis', fill, className = '', outside,
       {editor}
     </>
   )
+  const lead = quiet ? null : adjust.hint
   const attrs = quiet ? {} : { 'data-widget-area': area, ...adjust.handlers }
 
   if (!inPlace) {
     return (
-      <WidgetGrid kind={kind} widgets={widgets} builtin={builtin} lookFor={lookFor} ctx={ctx} fill={fill} root={attrs} rootRef={root}>
+      <WidgetGrid kind={kind} widgets={widgets} builtin={builtin} lookFor={lookFor} ctx={ctx} fill={fill} root={attrs} rootRef={root} lead={lead}>
         {ui}
       </WidgetGrid>
     )
@@ -257,6 +258,7 @@ export function WidgetArea({ area, kind = 'kpis', fill, className = '', outside,
   if (kind === 'kpis' && !className) {
     return (
       <div ref={root} {...attrs} className={`kpi-grid relative ${fill ? 'kpi-fill' : ''}`}>
+        {lead}
         <div ref={cards}>{page}</div>
         {ui}
       </div>
@@ -265,6 +267,7 @@ export function WidgetArea({ area, kind = 'kpis', fill, className = '', outside,
   if (outside) {
     return (
       <div ref={root} {...attrs} className="relative">
+        {lead}
         <div ref={cards} className={className || undefined} data-tour={tour}>{page}</div>
         {ui}
       </div>
@@ -280,6 +283,7 @@ export function WidgetArea({ area, kind = 'kpis', fill, className = '', outside,
       className={`relative ${className}`}
       data-tour={tour}
     >
+      {lead}
       {page}
       {ui}
     </div>

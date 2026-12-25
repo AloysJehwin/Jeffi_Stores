@@ -8,8 +8,11 @@ import { cardIn, useCardPress } from './card-press'
 // How the cards of an area open their settings: with a mouse, a button on the card under it; on a touch screen, a card
 // held for a moment; by keyboard, a button of the area's own. A page shows none of them until then.
 
-/** `handlers` go on the area's element (data-widget-area), `ui` inside it. `onOpen` gets a card's id, or '' for the area. */
-export function useAdjustable({ root, nameOf, onOpen }: { root: RefObject<HTMLElement>; nameOf: (id: string) => string; onOpen: (id: string) => void }): { handlers: HTMLAttributes<HTMLElement>; ui: ReactNode } {
+/**
+ * `handlers` go on the area's element (data-widget-area), `hint` inside it before the cards, `ui` after them. `onOpen`
+ * gets a card's id, or '' for the area.
+ */
+export function useAdjustable({ root, nameOf, onOpen }: { root: RefObject<HTMLElement>; nameOf: (id: string) => string; onOpen: (id: string) => void }): { handlers: HTMLAttributes<HTMLElement>; ui: ReactNode; hint: ReactNode } {
   const t = useTranslations('admin.adjust')
   const spot = useRef<((card: HTMLElement | null) => void) | null>(null)
   const openAt = (id: string) => {
@@ -43,10 +46,9 @@ export function useAdjustable({ root, nameOf, onOpen }: { root: RefObject<HTMLEl
       >
         {t('customize')}
       </button>
-      <HoldHint />
     </>
   )
-  return { handlers, ui }
+  return { handlers, ui, hint: <HoldHint /> }
 }
 
 /** The round button at the corner of the card under the mouse. Its place is its own state: moving the mouse redraws no card. */
@@ -119,7 +121,7 @@ function HoldHint() {
   }, [])
   if (!on) return null
   return (
-    <p data-adjust-ui="" className="order-first col-span-full mt-3 flex basis-full items-center justify-between gap-3 rounded-xl bg-surface-secondary px-3 py-1 text-xs text-foreground-secondary print:hidden [.flex>&]:mt-0 [.grid>&]:mt-0">
+    <p data-adjust-ui="" className="col-span-full mb-3 flex basis-full items-center justify-between gap-3 rounded-xl bg-surface-secondary px-3 py-1 text-xs text-foreground-secondary print:hidden [.flex>&]:mb-0 [.grid>&]:mb-0 [.space-y-4>&]:mb-0">
       {t('holdHint')}
       <button type="button" onClick={dismissHint} aria-label={t('close')} className="-me-2 inline-flex h-11 w-11 shrink-0 items-center justify-center text-foreground-muted">
         <X className="h-4 w-4" />
