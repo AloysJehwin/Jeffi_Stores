@@ -1006,6 +1006,19 @@ describe('POST /api/orders/create-direct — shipping zones abroad', () => {
     expect(lookup()[1]).toEqual(['user-1', 'Invalidenstraße 12', 'Berlin', '10117', 'DE'])
   })
 
+  it('keeps the address that was picked when two saved ones share the street, city and PIN', async () => {
+    const row = { address_line1: '12 MG Road', city: 'Mumbai', postal_code: '400001', state: 'Maharashtra', landmark: null }
+    const asha = { ...row, id: 'a3', full_name: 'Asha Rao', phone: '+919876543210', address_line2: 'Flat 3' }
+    const ravi = { ...row, id: 'a5', full_name: 'Ravi Menon', phone: '+919812345678', address_line2: 'Flat 5' }
+    const answer = client.query.getMockImplementation()!
+    client.query.mockImplementation(async (sql: string, args?: unknown[]) => (/FROM addresses WHERE user_id/.test(sql) ? { rows: [asha, ravi] } : answer(sql, args)))
+    const picked = { fullName: 'Ravi Menon', phone: '+919812345678', addressLine1: '12 MG Road', addressLine2: 'Flat 5', city: 'Mumbai', state: 'Maharashtra', postalCode: '400001' }
+    expect((await buy(picked)).status).toBe(200)
+    const insert = client.query.mock.calls.find((c: any[]) => String(c[0]).includes('INSERT INTO orders'))![1] as unknown[]
+    expect(insert.slice(14, 16)).toEqual(['a5', 'a5'])
+    expect(insert.filter(v => typeof v === 'string' && v.startsWith('{')).map(v => JSON.parse(v as string).address_line2)).toEqual(['Flat 5', 'Flat 5'])
+  })
+
   it("puts a business buyer's tax ID on the order abroad, and leaves an Indian and a private buyer's alone", async () => {
     const steps = () => client.query.mock.calls.filter((c: any[]) => String(c[0]).includes('SET buyer_gstin')).map((c: any[]) => c[1])
     const business = { ...MOCK_USER, user_type: 'business' }
