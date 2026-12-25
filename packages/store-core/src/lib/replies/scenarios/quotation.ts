@@ -40,7 +40,7 @@ export const quotation: Scenario<Snap> = {
     ).catch(() => null)
     if (!q) return null
     const items = await queryMany<any>(
-      `SELECT description, quantity, unit, rate FROM quotation_items WHERE quotation_id = $1 ORDER BY position LIMIT 12`,
+      `SELECT description, quantity, unit, rate * COALESCE(sold_unit_factor, 1) AS rate FROM quotation_items WHERE quotation_id = $1 ORDER BY position LIMIT 12`,
       [q.id]
     ).catch(() => [])
     const money = await amountText(rupees, q.currency)

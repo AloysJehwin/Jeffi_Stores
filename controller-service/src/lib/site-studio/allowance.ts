@@ -30,6 +30,9 @@ export const FREE_CAP_INR = () => Number(process.env.SITE_STUDIO_BUDGET_INR || p
 /** A Showcase's free generation is one page: ₹150 of provider cost (SHOWCASE_STUDIO_BUDGET_INR), enough for a full page on Opus. */
 export const SHOWCASE_FREE_CAP_INR = () => Number(process.env.SHOWCASE_STUDIO_BUDGET_INR || 150)
 export const freeCapInr = (product?: StudioProduct | null) => (product === 'showcase' ? SHOWCASE_FREE_CAP_INR() : FREE_CAP_INR())
+/** What a studio's AI may spend in all: the generation's cap, on top of what the free help before it cost when the design was paid for. */
+export const studioCapInr = (s: { product?: StudioProduct | null; design_payments?: StudioSession['design_payments'] } | null | undefined) =>
+  freeCapInr(s?.product) + Number((s?.design_payments ?? []).find(p => p.kind === 'ai' && p.payment)?.spent ?? 0)
 
 export const AFTER_LIVE = 'Your first full generation was free. Another is available from Site Builder after your store is live, charged to your AI wallet.'
 
@@ -88,11 +91,11 @@ export const designPaid = (s: Partial<Pick<StudioSession, 'design_paid_at' | 'de
 export function allowanceOf(
   s:
     | (Pick<StudioSession, 'free_used_at' | 'generated_at' | 'tweaks_today' | 'tweaks_day' | 'spent_inr' | 'corrections_week' | 'free_blocked'> &
-        Partial<Pick<StudioSession, 'design_paid_at' | 'design_kind' | 'free_promised_at'>> & { product?: StudioProduct })
+        Partial<Pick<StudioSession, 'design_paid_at' | 'design_kind' | 'design_payments' | 'free_promised_at'>> & { product?: StudioProduct })
     | null
 ): StudioAllowance {
   const used = s?.tweaks_day === today() ? s.tweaks_today : 0
-  const free = !s?.free_used_at ? (s?.free_blocked ? 'used' : 'available') : s.generated_at || Number(s.spent_inr || 0) >= freeCapInr(s.product) ? 'used' : 'resume'
+  const free = !s?.free_used_at ? (s?.free_blocked ? 'used' : 'available') : s.generated_at || Number(s.spent_inr || 0) >= studioCapInr(s) ? 'used' : 'resume'
   const store = s?.product === 'store'
   const paid = designPaid(s)
   const promised = !!s?.free_promised_at && !paid

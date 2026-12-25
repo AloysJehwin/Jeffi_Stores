@@ -12,9 +12,14 @@ export const dynamic = 'force-dynamic'
 // own out from its saved lines, by the same rule (lib/tax). `null` for a store that charges no tax of its own, so for
 // every Indian one. Without a state (a counter sale) the store's own counts.
 
+// An amended order's own discounts and delivery; a document typed in has none.
+const zAmount = z.number().min(0).max(1e12).optional()
+
 const schema = z.object({
   lines: z.array(z.object({ productId: z.string().uuid().nullish(), amount: z.number().min(0).max(1e12) })).min(1).max(500),
   state: z.string().max(120).nullish(),
+  discount: zAmount,
+  shipping: zAmount,
 })
 
 export async function POST(request: NextRequest) {
@@ -25,7 +30,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: t('api.common.forbidden') }, { status: 403 })
   const parsed = schema.safeParse(await request.json().catch(() => null))
   if (!parsed.success) return NextResponse.json({ error: t('api.common.invalidRequest') }, { status: 400 })
-  const { lines, state } = parsed.data
+  const { state, ...order } = parsed.data
   const own = state == null ? await queryOne<{ value: string }>(`SELECT value FROM site_settings WHERE key = 'business_state'`) : null
-  return NextResponse.json({ tax: await taxPreview({ lines, state: state ?? own?.value }) })
+  return NextResponse.json({ tax: await taxPreview({ ...order, state: state ?? own?.value }) })
 }

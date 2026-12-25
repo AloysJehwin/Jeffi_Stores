@@ -43531,5 +43531,14 @@
   "mobile.returns.form.refundLessCharge": "claude (session translation)",
   "mobile.returns.status.owed": "claude (session translation)",
   "mobile.returns.status.owedLess": "claude (session translation)",
-  "mobile.returns.status.owedLater": "claude (session translation)"
+  "mobile.returns.status.owedLater": "claude (session translation)",
+  "admin.commerce.purchaseOrders.supplierProducts.noMatch": "claude (session translation)",
+  "admin.commerce.gst.col.refundedOn": "claude (session translation)",
+  "admin.commerce.gst.unpaidNote": "claude (session translation)",
+  "admin.commerce.gst.refunds.title": "claude (session translation)",
+  "admin.commerce.gst.refunds.note": "claude (session translation)",
+  "admin.commerce.gst.refunds.full": "claude (session translation)",
+  "admin.commerce.gst.refunds.notInTotals": "claude (session translation)",
+  "admin.commerce.invoices.detail.registeredNote": "claude (session translation)",
+  "storefront.listing.viewAs": "claude (session translation)"
 }

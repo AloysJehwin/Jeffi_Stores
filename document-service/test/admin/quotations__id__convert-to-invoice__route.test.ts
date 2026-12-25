@@ -520,12 +520,16 @@ describe('POST /api/admin/quotations/[id]/convert-to-invoice', () => {
       vi.mocked(withTransaction).mockImplementation(async (fn: any) => fn(client))
       expect((await POST(postReq({ paymentMode: 'cash' }), { params: Promise.resolve({ id: QUOT_ID }) })).status).toBe(200)
       const ins = client.query.mock.calls.find((c: any[]) => String(c[0]).includes('INSERT INTO order_items'))!
-      return [ins[1][13], ins[1][14]] // mrp, unit_price
+      return [ins[1][13], ins[1][14], ins[1][24]] // mrp, unit_price, discount_pct
     }
-    expect(await line()).toEqual([118, 118])
+    expect(await line()).toEqual([118, 118, 0])
+    vi.mocked(queryMany).mockResolvedValue([{ ...QUOT_ITEMS[0], discount_pct: '10' }] as any)
+    vi.mocked(queryOne).mockResolvedValueOnce(FINAL_QUOTATION as any).mockResolvedValueOnce(null as any)
+    expect(await line()).toEqual([118, 106.2, 10])
+    vi.mocked(queryMany).mockResolvedValue(QUOT_ITEMS as any)
     flags.gstEnabled = false
     vi.mocked(queryOne).mockResolvedValueOnce(FINAL_QUOTATION as any).mockResolvedValueOnce(null as any)
-    expect(await line()).toEqual([100, 100])
+    expect(await line()).toEqual([100, 100, 0])
   })
 
   it("files the order under the buyer's account from the request it answered; a staff quotation has none", async () => {

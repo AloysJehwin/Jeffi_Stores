@@ -160,6 +160,8 @@ describe('line item helpers', () => {
     expect(a).toMatchObject({ product_id: 'p', product_name: 'Pipe — 2in', unit_price: 200, mrp: 200, discount_pct: 25, gst_rate: '18', hsn_code: '7306' })
     const b = seedLineItemFromSuggestion({ product_id: 'p', name: 'Pipe', sku: 'P1', base_price: 100, gst_percentage: 12 }, true)
     expect(b).toMatchObject({ unit_price: 112, mrp: 0, gst_rate: '12', discount_pct: 0 })
+    // A fractional rate stays on the line: 0.25% is not rounded to 0%.
+    expect(seedLineItemFromSuggestion({ product_id: 'p', name: 'Gem', sku: 'G1', base_price: 1000, gst_percentage: '0.25' }, true)).toMatchObject({ unit_price: 1002.5, gst_rate: '0.25' })
     const c = seedLineItemFromSuggestion({ product_id: 'p', name: 'Pipe', sku: 'P1', mrp: 100, base_price: 90, discount_pct: 5, serialized: true }, true)
     expect(c).toMatchObject({ discount_pct: 5, serialized: true })
   })
@@ -299,6 +301,20 @@ describe('LineItemsSection', () => {
       region = undefined
       gstEnabled = true
     }
+  })
+
+  it("names the order's own discounts, delivery and services between the lines and the total", () => {
+    const extras = { discount: 20, businessDiscount: 23.6, shipping: 40, codFee: 0, services: 118 }
+    const { rerender } = render(<LineItemsSection items={[line({ quantity: 2 })]} onChange={() => {}} extras={extras} />)
+    expect(screen.getByText('Coupon discount').nextSibling).toHaveTextContent('−₹20.00')
+    expect(screen.getByText('Business discount').nextSibling).toHaveTextContent('−₹23.60')
+    expect(screen.getByText('Shipping').nextSibling).toHaveTextContent('₹40.00')
+    expect(screen.getByText('Services').nextSibling).toHaveTextContent('₹118.00')
+    expect(screen.queryByText(/COD/)).toBeNull()
+    expect(screen.getByText('Total (incl. GST)').nextSibling).toHaveTextContent('₹350.40')
+    // A discount never eats into the paid services.
+    rerender(<LineItemsSection items={[line({ quantity: 2 })]} onChange={() => {}} extras={{ ...extras, discount: 500 }} />)
+    expect(screen.getByText('Total (incl. GST)').nextSibling).toHaveTextContent('₹118.00')
   })
 
   it('with GST off it shows Subtotal, no GST column and an ex-GST total', () => {
@@ -509,6 +525,27 @@ describe('LineItemsSection', () => {
     mount([line({ available_units: [], selected_unit_key: '', buy_unit: null, quantity: '2.6' })], { spy })
     await waitFor(() => expect(spy).toHaveBeenCalled())
     expect(spy.mock.lastCall![0][0]).toMatchObject({ selected_unit_key: 'box', buy_unit: 'box', unit: 'BOX', quantity: '3' })
+  })
+
+  it('a saved line keeps the unit and the pack it was sold in, whatever the product offers today', async () => {
+    units = [
+      { unit: 'pc', display_label: 'Pc', factor: 1, dimension: 'count', is_base: true, min_qty: 1, max_qty: null, qty_step: 1 },
+      { unit: 'box', display_label: 'Box', factor: 12, dimension: 'count', is_base: false, min_qty: 1, max_qty: null, qty_step: 1 },
+    ]
+    const opened = async (over: Partial<LineItem>) => {
+      const spy = vi.fn()
+      const { unmount } = mount([line({ available_units: [], selected_unit_key: '', saved: true, quantity: '2', ...over })], { spy })
+      await waitFor(() => expect(spy).toHaveBeenCalled())
+      unmount()
+      const it = spy.mock.lastCall![0][0]
+      return `${it.quantity} ${it.buy_unit} of ${it.sell_unit_factor ?? 1}, ${it.available_units.length} units`
+    }
+    expect(await opened({ buy_unit: 'BOX', sell_unit_factor: 12 })).toBe('2 box of 12, 2 units')
+    // The box held 10 then: that pack stays a choice of its own.
+    expect(await opened({ buy_unit: 'box', sell_unit_factor: 10 })).toBe('2 box of 10, 3 units')
+    expect(await opened({ buy_unit: null, sell_unit_factor: 1, quantity: '2.5' })).toBe('2.5 pc of 1, 2 units')
+    units = []
+    expect(await opened({ buy_unit: 'roll', sell_unit_factor: 5 })).toBe('2 roll of 5, 1 units')
   })
 
   it('the scan switch toggles the hardware scanner', () => {

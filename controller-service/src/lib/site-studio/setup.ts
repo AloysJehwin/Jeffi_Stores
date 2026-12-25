@@ -51,10 +51,11 @@ export async function installedBySetup(s: StudioSession): Promise<boolean> {
 
 /**
  * Builds the saved design in the background, or resumes one that stopped; its progress is on the session. False when
- * Claude is unreachable or another request has the build.
+ * Claude is unreachable or another request has the build. A ready-made theme's site has nothing to build: a build would
+ * find every page there and use the paid design up, so it waits for "Design with AI instead".
  */
 export async function startSavedDesign(s: StudioSession): Promise<boolean> {
-  if (buildRunning(s) || !(await siteAiAvailable('platform'))) return false
+  if (themeOfDirection(s.direction) || buildRunning(s) || !(await siteAiAvailable('platform'))) return false
   // Loaded only here: the studio's load route reads this file too.
   const { runStudioBuild } = await import('./build')
   const claimed = await claimBuild(s.id)

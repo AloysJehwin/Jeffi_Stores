@@ -5,6 +5,7 @@ import { ENGLISH_TEXT, type DocText } from '../../lib/doc-text'
 import { countryName, localityLine } from '../../lib/address-lines'
 import { paymentModeText } from '../../lib/invoice-dispatch'
 import { addressLine, chargesGst, documentDay, pageDay, pageMoney, quantityFormat, type DocumentRegion } from '../../lib/doc-region'
+import { soldUnitRate } from '../../lib/quotation-line'
 import TaxLines from './TaxLines'
 import { lineRateLabels } from '../../lib/tax-table'
 
@@ -197,7 +198,8 @@ export default function InvoiceView({ order, items, settings, token, text = ENGL
               <tbody className="divide-y divide-gray-100">
                 {items.map((item: any, i: number) => {
                   const itemDiscount = Number(item.discount_amount) || 0
-                  const mrpVal = item.mrp != null ? Number(item.mrp) : null
+                  // Stored per piece; the row names the unit sold, a pack included.
+                  const mrpVal = item.mrp != null ? soldUnitRate(item.mrp, item.sold_unit_factor) : null
                   const qty = Number(item.quantity)
                   const itemTotal = Number(item.total_price)
                   // Prorate order-level business discount to this line by its share of subtotal

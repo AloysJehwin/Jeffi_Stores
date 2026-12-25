@@ -9,6 +9,8 @@ import { dayAtNoon, roundStoreMoney } from '../../lib/doc-region'
 import { logStockMovement } from '../../lib/inventory'
 import { sendInvoiceFinalizedEmail } from '../../lib/mail'
 import { mailOutcome } from '../../lib/mail-outcome'
+import { isRegistered, REGISTERED } from '../../lib/invoice-correction'
+import { ORDER_EXTRAS, orderTotal } from '../../lib/order-total'
 import { invoiceReply } from '../../lib/reply-context'
 import { syncPerishableStock, decrementNonPerishableShelfStock } from '../../lib/shelf'
 import { deleteBatchIfEmpty, resolveLineUnit, readAvailableStock } from '../../lib/inventory-deduct'
@@ -36,10 +38,14 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     if (!hasScope(admin.role, admin.scopes, 'invoices:write'))
       return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
 
-    const order = await queryOne<any>(`SELECT id, source, invoice_number, status, currency FROM orders WHERE id = $1`, [id])
+    const order = await queryOne<any>(
+      `SELECT id, source, invoice_number, status, currency, irn, irn_status, ${ORDER_EXTRAS} FROM orders WHERE id = $1`,
+      [id]
+    )
     if (!order) return NextResponse.json({ error: 'Invoice not found' }, { status: 404 })
     if (order.source !== 'offline')
       return NextResponse.json({ error: 'Only offline invoices can be edited' }, { status: 400 })
+    if (isRegistered(order)) return NextResponse.json({ error: REGISTERED }, { status: 409 })
 
     const parsed = parseBody(editInvoiceSchema, await request.json(), `PATCH /api/admin/invoices/${id}`)
     if (!parsed.ok) return parsed.response
@@ -68,7 +74,8 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     const region = await getStoreRegion()
     const priced = priceInvoiceLines(items, { gstEnabled, orderIsIgst, taxRegime: region.taxRegime, currency: order.currency })
     const processedItems = priced.lines
-    const { subtotal, taxAmount, totalAmount, totalTaxable, totalCgst, totalSgst, totalIgst } = priced
+    const { subtotal, taxAmount, totalTaxable, totalCgst, totalSgst, totalIgst } = priced
+    const totalAmount = orderTotal(subtotal, order, order.currency)
     // A draft never deducted stock — the finalize route does that in full.
     const wasDeducted = order.status !== 'draft'
 
@@ -124,6 +131,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
           total_amount = $12, payment_status = $13,
           invoice_date = $14, notes = $15,
           status = $16, invoice_number = $17,
+          invoice_corrected_at = CASE WHEN $19::boolean THEN NOW() END,
           updated_at = NOW()
         WHERE id = $18`,
         [
@@ -145,6 +153,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
           moveToDraft ? 'draft' : order.status,
           moveToDraft ? null : order.invoice_number,
           id,
+          !moveToDraft && !!order.invoice_number,
         ]
       )
 

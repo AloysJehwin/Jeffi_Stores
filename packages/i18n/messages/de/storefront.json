@@ -68,6 +68,7 @@
     "groupByCategory": "Nach Kategorie gruppieren",
     "gridView": "Rasteransicht",
     "tableView": "Tabellenansicht",
+    "viewAs": "Produkte anzeigen als",
     "otherGroup": "Sonstiges",
     "groupCount": "{count} Produkte",
     "pagination": {

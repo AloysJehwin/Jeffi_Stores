@@ -92,14 +92,14 @@ describe.skipIf(!API_DB_ENABLED)('the store clock in the database (real DB)', ()
               ($2, 'delivered', 'unpaid', 'online', 50, 50, '2031-12-31T23:30:00Z')`,
       [`NYE-${tag}`, `NYE-${tag}-due`]
     )
-    expect((await getPLReport('2032-01-01', '2032-12-31', true)).monthly.map(m => [m.month, m.revenue])).toEqual([['2032-01', 100]])
-    expect((await getPLReport('2031-01-01', '2031-12-31', true)).monthly).toEqual([])
-    const cash = await getCashflowOverview({ from: '2032-01-01', to: '2032-12-31' }, true)
+    expect((await getPLReport('2032-01-01', '2032-12-31', { gst: false })).monthly.map(m => [m.month, m.revenue])).toEqual([['2032-01', 100]])
+    expect((await getPLReport('2031-01-01', '2031-12-31', { gst: false })).monthly).toEqual([])
+    const cash = await getCashflowOverview({ from: '2032-01-01', to: '2032-12-31' })
     expect(cash.current.cash_in).toBe(100)
     expect(cash.previous.cash_in).toBe(0)
     expect(cash.series[0]).toMatchObject({ label: '2032-01-01', cash_in: 100 })
     expect(cash.monthly.map(m => [m.month, m.cash_in])).toEqual([['2032-01', 100]])
-    const due = (await getReceivablesOverview({ from: '2032-01-01', to: '2032-12-31' }, true)).series[0]
+    const due = (await getReceivablesOverview({ from: '2032-01-01', to: '2032-12-31' })).series[0]
     expect([due.label, due.d0_30 + due.d31_60 + due.d60_plus]).toEqual(['2032-01-01', 50])
   })
 

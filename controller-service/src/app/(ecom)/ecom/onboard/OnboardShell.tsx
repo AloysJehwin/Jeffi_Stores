@@ -21,7 +21,7 @@ import {
 } from 'lucide-react'
 import ConsoleFrame, { ConsoleBrand, ConsoleOwner } from '../dashboard/_components/ConsoleFrame'
 import { Zari } from '../_ui/motion'
-import { EASE, PopCheck } from './fx'
+import { EASE, PopCheck, useStartAtTop } from './fx'
 import type { RailStep, StepIconKey } from './steps'
 
 const FILL = { backgroundImage: 'linear-gradient(180deg, var(--org-burgundy), var(--org-gold))' }
@@ -73,6 +73,7 @@ export default function OnboardShell({
 }) {
   const t = useTranslations('controller.ecom')
   const reduce = useReducedMotion()
+  useStartAtTop(current)
   const total = steps.length
   const at = Math.min(current, total - 1)
   const grow = reduce ? { duration: 0 } : { duration: 0.6, ease: EASE }

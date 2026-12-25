@@ -245,16 +245,19 @@ async function refundExternally(order: any, body: any, adminId: string, reason: 
   if (!claimed) return NextResponse.json({ error: 'This order was already marked refunded.' }, { status: 409 })
   const tenant = await resolveRequestTenant()
   try {
+    // Part of what was paid is booked as a partial refund, at its amount. The order's payments still close, as they
+    // always did, so the rest is no more refundable than before and a gateway's notice of this refund changes nothing.
     await recordExternalRefund({
       orderId: paymentOrderId,
       amount,
-      full: true,
+      full: amount >= ceiling - 0.01,
       refund,
       purpose: 'order_refund',
       orderRef: order.order_number,
       actorId: adminId,
       tenantId: tenant?.tenantId,
     })
+    await query(`UPDATE payments SET status = 'refunded', updated_at = NOW() WHERE order_id = $1 AND status = 'completed'`, [paymentOrderId])
   } catch (e) {
     await query(`UPDATE orders SET payment_status = $2 WHERE id = $1`, [order.id, order.payment_status])
     throw e

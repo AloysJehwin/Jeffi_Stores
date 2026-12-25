@@ -183,7 +183,7 @@ describe('GET /api/admin/financial/receivables', () => {
       expect(getReceivablesOverview).toHaveBeenLastCalledWith({ from: '2026-11-26', to: '2026-12-25' })
       store.region = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
       await open()
-      expect(getReceivablesOverview).toHaveBeenLastCalledWith({ from: '2026-11-25', to: '2026-12-24' }, true)
+      expect(getReceivablesOverview).toHaveBeenLastCalledWith({ from: '2026-11-25', to: '2026-12-24' })
     } finally {
       vi.useRealTimers()
     }

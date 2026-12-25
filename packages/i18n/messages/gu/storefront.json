@@ -68,6 +68,7 @@
     "groupByCategory": "શ્રેણી પ્રમાણે જૂથ",
     "gridView": "ગ્રિડ વ્યૂ",
     "tableView": "ટેબલ વ્યૂ",
+    "viewAs": "પ્રોડક્ટ કેવી રીતે બતાવવી",
     "otherGroup": "અન્ય",
     "groupCount": "{count, plural, one {{count} પ્રોડક્ટ} other {{count} પ્રોડક્ટ}}",
     "pagination": {

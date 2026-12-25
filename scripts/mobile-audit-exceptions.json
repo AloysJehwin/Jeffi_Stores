@@ -155,6 +155,45 @@
       "path": "^/dashboard(/.*)?$",
       "detail": "^radius (16|32), ",
       "reason": "the owner portal keeps its own look: cards with radius 16 and the dark hero with radius 32 (other radii there are still findings)"
+    },
+    {
+      "rule": "pad",
+      "text": "^Press and hold a card to adjust it\\.$",
+      "reason": "the hold hint is a one-line pill above the cards, not a card: px-3 py-1 is its own padding; it shows on touch screens until it is dismissed"
+    },
+    {
+      "rule": "gap",
+      "above": "^Press and hold a card to adjust it\\.",
+      "reason": "the step under the hold hint is its area's own (the grid gap of the cards it sits above); the hint shows on touch screens until it is dismissed and is not a card"
+    },
+    {
+      "rule": "nested",
+      "path": "^/inventory",
+      "text": "^NEEDS ATTENTION Nothing needs attention",
+      "reason": "the inner box is the green all-clear note (kit Banner); its tint carries the state, as with the approval note"
+    },
+    {
+      "rule": "nested",
+      "path": "^/campaigns/scenarios/",
+      "text": "^WHEN THIS FIRES",
+      "reason": "the inner box is the trigger described in a quote set off by an accent bar, not a card"
+    },
+    {
+      "rule": "nested",
+      "path": "^/settings$",
+      "text": "^CHROME EXTENSION TOKEN",
+      "reason": "the inner box shows the token like a read-only field, beside its copy button"
+    },
+    {
+      "rule": "nested",
+      "path": "^/tasks\\?tab=board",
+      "text": "^TO DO ",
+      "reason": "the board keeps its white frame so the grey lanes and the white task cards on them stand out from the grey page; the lanes are columns, not cards"
+    },
+    {
+      "rule": "nested",
+      "text": "^[A-Z][A-Z0-9 &'-]* Press and hold a card",
+      "reason": "the inner box is the hold hint above the card's adjustable figures (its 44 px dismiss button makes it measure as a box); it shows on touch screens until it is dismissed and is not a card"
     }
   ],
   "limits": {}

@@ -360,7 +360,7 @@ export default function BoardClient({ projectId: fixedProject = null }: { projec
             accessibility={{ announcements, screenReaderInstructions: { draggable: t('board.dnd.instructions') } }}
           >
             {/* The board's own white card, so the grey columns and the white cards on them stand out. */}
-            <div className="rounded-xl border border-border-default bg-surface-elevated p-3 pb-0">
+            <div className="rounded-xl border border-border-default bg-surface-elevated p-3 pb-0 max-md:px-4">
               <BoardLanes
                 columns={columns}
                 shown={shown}

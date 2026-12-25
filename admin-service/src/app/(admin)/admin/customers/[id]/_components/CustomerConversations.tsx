@@ -242,7 +242,7 @@ function FeedItem({ item, phone }: { item: ConversationItem; phone: string | nul
             </span>
           )}
           {item.href && (
-            <a href={item.href} className="text-foreground-muted hover:text-accent-500" title={t('customers.conversations.openRecord')}>
+            <a href={item.href} className="text-foreground-muted hover:text-accent-500 max-md:-my-[15px] max-md:inline-flex max-md:size-control max-md:items-center max-md:justify-center" title={t('customers.conversations.openRecord')}>
               <ExternalLink className="w-3.5 h-3.5" />
             </a>
           )}

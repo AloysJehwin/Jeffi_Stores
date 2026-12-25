@@ -5,6 +5,7 @@ import { queryMany, queryOne } from '@jeffi/tenancy'
 import { generateQuotationPDF, QuotationBusiness } from '../../lib/quotation-pdf'
 import { localeColumns, QUOTATION_RECIPIENT } from '../../lib/doc-text'
 import { inDocumentLanguage } from '../../lib/item-names'
+import { quotationPaperLine } from '../../lib/quotation-line'
 import { getStoreRegion } from '../../lib/store-region'
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -45,16 +46,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       taxId: s.business_vat_id || '',
     }
 
-    const pdfItems = (await inDocumentLanguage(items || [], qt, 'description', 'replace')).map((item: any) => ({
-      description: item.description,
-      hsn_code: item.hsn_code,
-      gst_rate: Number(item.gst_rate),
-      quantity: Number(item.quantity),
-      unit: item.unit,
-      rate: Number(item.rate),
-      discount_pct: Number(item.discount_pct),
-      amount: Number(item.amount),
-    }))
+    const pdfItems = (await inDocumentLanguage(items || [], qt, 'description', 'replace')).map(quotationPaperLine)
 
     // After every read above: the store's region decides currency, dates and GST blocks.
     const buffer = await generateQuotationPDF(qt, pdfItems, { ...business, region: await getStoreRegion() })

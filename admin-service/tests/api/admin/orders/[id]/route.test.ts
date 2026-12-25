@@ -33,6 +33,12 @@ vi.mock('@/lib/shared/mail-audit', () => ({
   sendAuditedMail: vi.fn().mockResolvedValue({ messageId: 'msg-1' }),
 }))
 
+const staff = vi.hoisted(() => ({ reads: '' }))
+vi.mock('@/lib/i18n/content/staff', () => ({
+  STAFF_PRODUCT_LINE: [],
+  localizeForStaff: async (rows: any[]) => rows.map(r => ({ ...r, product_name: staff.reads + r.product_name })),
+}))
+
 vi.mock('@/lib/shipping/manual-tracking', () => ({ markManualDelivered: vi.fn(async () => {}) }))
 
 vi.mock('@/lib/payments/razorpay', () => ({
@@ -137,6 +143,20 @@ describe('GET /api/admin/orders/[id]', () => {
     expect(body.order.id).toBe('order-1')
     expect(body.items).toHaveLength(1)
     expect(body.items[0].product_name).toBe('Widget')
+  })
+
+  it('names the products in the language of the staff member, and as they stand on the invoice for an editor', async () => {
+    mockAuth.mockResolvedValue(adminPayload)
+    mockHasScope.mockReturnValue(true)
+    mockQueryOne.mockResolvedValue(sampleOrder)
+    mockQueryMany.mockResolvedValue(sampleItems)
+    staff.reads = 'hi:'
+    const name = async (query: string) => {
+      const res = await GET(new NextRequest(`http://localhost/api/admin/orders/order-1${query}`), { params: Promise.resolve({ id: 'order-1' }) })
+      return (await res.json()).items[0].product_name
+    }
+    expect([await name(''), await name('?names=stored')]).toEqual(['hi:Widget', 'Widget'])
+    staff.reads = ''
   })
 
   it('returns empty items array when no items found', async () => {

@@ -17,10 +17,10 @@ import { useLiveRefresh } from '@/lib/client/live-refresh'
 // Shared pieces for admin overview tabs: the period bar (presets + custom, kept in ?from&to), a
 // loader that only ever returns data fetched for the current URL, and the needs-attention list.
 
-/** Today and the financial year's first month on the store's clock (India's while no region is known). */
-export function useStoreDay(): { today: string; fyStartMonth?: number } {
+/** Today, the financial year's first month and the zone on the store's clock (India's while no region is known). */
+export function useStoreDay(): { today: string; fyStartMonth?: number; timeZone?: string } {
   const region = useStoreConfig().region
-  return { today: istToday(new Date(), region?.timeZone), fyStartMonth: region?.fyStartMonth }
+  return { today: istToday(new Date(), region?.timeZone), fyStartMonth: region?.fyStartMonth, timeZone: region?.timeZone }
 }
 
 /** The period from ?from&to (default 30 days) and a setter that keeps other query params. */
@@ -277,7 +277,7 @@ export function AttentionList({ items, title, empty }: { items: AttentionItem[];
   const core = useTranslations('admin.core')
   const { attrs, note, titleIcon } = useOwnCard()
   return (
-    <div {...attrs} className="bg-surface-elevated border border-border-default rounded-xl p-4 sm:p-5">
+    <div {...attrs} data-card="" className="bg-surface-elevated border border-border-default rounded-xl p-4 sm:p-5">
       <h3 className="text-sm font-semibold uppercase tracking-wide text-foreground mb-3">
         {titleIcon}
         {title ?? t('period.needsAttention')}
@@ -294,7 +294,7 @@ export function AttentionList({ items, title, empty }: { items: AttentionItem[];
             const { Icon, cls } = SEV[it.severity]
             const text = attentionText(core, it)
             const body = (
-              <div className="flex items-start gap-2 py-2">
+              <div className="flex items-start gap-2 py-2 max-md:py-3">
                 <Icon className={`w-4 h-4 mt-0.5 shrink-0 ${cls}`} />
                 <div className="min-w-0 break-words">
                   <p className="text-sm text-foreground">{text.title}</p>

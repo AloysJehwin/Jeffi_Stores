@@ -68,6 +68,7 @@
     "groupByCategory": "వర్గం వారీగా సమూహం",
     "gridView": "గ్రిడ్ వీక్షణ",
     "tableView": "పట్టిక వీక్షణ",
+    "viewAs": "ఉత్పత్తులను చూపించే విధానం",
     "otherGroup": "ఇతరాలు",
     "groupCount": "{count, plural, one {{count} ఉత్పత్తి} other {{count} ఉత్పత్తులు}}",
     "pagination": {

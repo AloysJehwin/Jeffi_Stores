@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "ae5355e47bfc7591e4f09620c7980335e66b0e487a147e0ce314346c9db920ba",
+ "manifestHash": "3aa7940dbc549875e1789c160b23c5487be8474a1e504113b2389ccf88cf27a5",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -34468,8 +34468,20 @@
      "optional": false
     }
    ],
-   "query": [],
-   "queryParams": [],
+   "query": [
+    "names"
+   ],
+   "queryParams": [
+    {
+     "name": "names",
+     "schema": {
+      "type": "string",
+      "examples": [
+       "stored"
+      ]
+     }
+    }
+   ],
    "scope": "orders:read",
    "scopeSource": "literal",
    "scopes": [
@@ -60317,6 +60329,16 @@
         "type": "null"
        }
       ]
+     },
+     "discount": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1000000000000
+     },
+     "shipping": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1000000000000
      }
     },
     "required": [

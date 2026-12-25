@@ -32,7 +32,7 @@ export function TrafficCard({ series }: { series: TrafficRow[] }) {
     <ChartCard
       title={t('products.analytics.traffic')}
       action={
-        <div className="inline-flex h-control items-center gap-0.5 rounded-lg bg-surface-secondary p-0.5">
+        <div role="group" aria-label={t('products.analytics.traffic')} className="inline-flex h-control items-center gap-0.5 rounded-lg bg-surface-secondary p-0.5 max-md:p-1">
           {GRANULARITIES.map(g => (
             <button
               key={g}

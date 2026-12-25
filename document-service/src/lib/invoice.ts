@@ -13,8 +13,8 @@ import {
   InvoiceBusinessSettings,
   InvoiceOrder,
   InvoiceOrderItem,
-  InvoiceBuyerAddress,
 } from './invoice-pdf'
+import { invoiceAddressesOf, invoiceLineOf, invoiceOrderOf } from './invoice-order'
 import { uploadInvoicePDF } from '@jeffi/tenancy'
 import { getFeatureFlags } from './site-controls'
 import { localeColumns } from './doc-text'
@@ -22,7 +22,6 @@ import { inDocumentLanguage } from './item-names'
 import { loadAddonRows, withAddonLines } from './invoice-addons'
 import { invoiceDispatch } from './invoice-dispatch'
 import { businessBuyer } from './business-buyer'
-import { separateBilling } from './billing-address'
 import { documentFinancialYear, getStoreRegion, lineGstRate } from './store-region'
 
 // A row that belongs to an order is in the order's currency; the store's when the order has none.
@@ -275,88 +274,22 @@ export async function generateOrderInvoice(orderId: string): Promise<Buffer | nu
   )
 
   const invoiceOrder: InvoiceOrder = {
-    order_number: order.order_number,
+    ...invoiceOrderOf(order),
     invoice_number: invoiceData.invoiceNumber,
     invoice_date: invoiceData.invoiceDate,
-    customer_name: order.customer_name,
-    subtotal: parseFloat(order.subtotal),
-    tax_amount: parseFloat(order.tax_amount),
-    total_amount: parseFloat(order.total_amount),
-    discount_amount: parseFloat(order.discount_amount || '0'),
-    business_discount_amount: parseFloat(order.business_discount_amount || '0'),
-    shipping_amount: parseFloat(order.shipping_amount || '0'),
     taxable_amount: invoiceData.taxableAmount,
     cgst_amount: invoiceData.cgstAmount,
     sgst_amount: invoiceData.sgstAmount,
     igst_amount: invoiceData.igstAmount,
     is_igst: invoiceData.isIgst,
-    buyer_gstin: order.buyer_gstin || null,
-    order_date: order.created_at,
     ...(await invoiceDispatch(order, region)),
-    shipped_at: order.shipped_at || '',
-    destination: [order.city, order.state].filter(Boolean).join(', '),
-    irn: order.irn || null,
-    irn_ack_no: order.irn_ack_no || null,
-    irn_ack_dt: order.irn_ack_dt || null,
-    signed_qr_code: order.signed_qr || null,
-    payment_link_url: order.payment_link_url || null,
-    eway_bill_no: order.eway_bill_no || null,
     payment_transaction_id: paymentRecord?.transaction_id || null,
     estimated_delivery_date: order.estimated_delivery_date || null,
-    currency: order.currency || null,
-    tax_lines: order.tax_lines,
-    prices_include_tax: order.prices_include_tax,
-    recipient_locale: order.recipient_locale,
-    store_locale: order.store_locale,
   }
 
   const namedItems = await inDocumentLanguage(updatedItems || [], invoiceOrder, 'product_name', 'both')
-  const goodsItems: Array<InvoiceOrderItem & { id: string }> = namedItems.map((item: any) => ({
-    id: String(item.id),
-    product_name: item.product_name,
-    hsn_code: item.hsn_code || null,
-    gst_rate: parseFloat(item.gst_rate || '0'),
-    quantity: item.quantity,
-    unit_price: parseFloat(item.unit_price),
-    total_price: parseFloat(item.total_price),
-    discount_amount: parseFloat(item.discount_amount || '0'),
-    mrp: item.mrp != null ? parseFloat(item.mrp) : null,
-    sold_unit_factor: item.sold_unit_factor != null ? parseFloat(item.sold_unit_factor) : null,
-    taxable_amount: parseFloat(item.taxable_amount || '0'),
-    cgst_amount: parseFloat(item.cgst_amount || '0'),
-    sgst_amount: parseFloat(item.sgst_amount || '0'),
-    igst_amount: parseFloat(item.igst_amount || '0'),
-    buy_mode: item.buy_mode || 'unit',
-    buy_unit: item.buy_unit || null,
-    is_digital: !!item.is_digital,
-  }))
-  const invoiceItems: InvoiceOrderItem[] = withAddonLines(goodsItems, await loadAddonRows(orderId))
-
-  const buyerAddress: InvoiceBuyerAddress = {
-    full_name: order.full_name || order.customer_name || '',
-    address_line1: order.address_line1 || '',
-    address_line2: order.address_line2 || null,
-    city: order.city || '',
-    state: order.state || '',
-    postal_code: order.postal_code || '',
-    phone: order.address_phone || order.customer_phone || '',
-    country_code: order.country_code || null,
-  }
-
-  let billingAddress: InvoiceBuyerAddress | undefined
-  const billAddr = separateBilling(order)
-  if (billAddr) {
-    billingAddress = {
-      full_name: billAddr.full_name || '',
-      address_line1: billAddr.address_line1 || '',
-      address_line2: billAddr.address_line2 || null,
-      city: billAddr.city || '',
-      state: billAddr.state || '',
-      postal_code: billAddr.postal_code || '',
-      phone: billAddr.phone || '',
-      country_code: billAddr.country_code || null,
-    }
-  }
+  const invoiceItems: InvoiceOrderItem[] = withAddonLines(namedItems.map(invoiceLineOf), await loadAddonRows(orderId))
+  const { buyer, billing } = invoiceAddressesOf(order)
 
   // Tax-free (Bill of Supply) is a property of the ORDER, not the current global
   // flag: an order placed while GST was off carries zero tax and must always
@@ -372,8 +305,8 @@ export async function generateOrderInvoice(orderId: string): Promise<Buffer | nu
     { ...invoiceOrder, buyer_gstin: taxId },
     invoiceItems,
     business,
-    { ...buyerAddress, company },
-    billingAddress && { ...billingAddress, company },
+    { ...buyer, company },
+    billing && { ...billing, company },
     false,
     undefined,
     invoiceIsTaxFree

@@ -38,7 +38,7 @@ export default function TeamOverview() {
       {error && <p className="[overflow-wrap:anywhere] text-sm text-red-500">{error}</p>}
       {loading && <TeamOverviewSkeleton />}
       {data && (
-        <WidgetArea area="team.overview.attention" kind="blocks" cols={2} className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+        <WidgetArea area="team.overview.attention" kind="blocks" cols={2} className="grid grid-cols-1 gap-3 max-md:gap-4 lg:grid-cols-2">
           <WidgetArea area="team.overview.kpis" className="grid grid-cols-2 gap-3">
             {data.kpis.map(k => (
               <Kpi

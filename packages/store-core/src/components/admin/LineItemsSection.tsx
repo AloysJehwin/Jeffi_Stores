@@ -15,6 +15,7 @@ import AdvancedFilterPanel from '@/components/admin/AdvancedFilterPanel'
 import type { AdvancedFilterField } from '@/lib/catalog/product-attribute-filters-shared'
 import { applyDiscount, mrpDiscountPct, lineItemInclGst } from '@/lib/catalog/pricing'
 import { isInterState, round2 } from '@/lib/catalog/gst'
+import { ALLOWED_GST_RATES, gstRateValue } from '@/lib/catalog/gst-rates'
 import { round3 } from '@/lib/shared/number-display'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { signOf } from '@/components/admin/kit/format'
@@ -67,6 +68,8 @@ export interface LineItem {
   perishable?: boolean
   /** Ad-hoc line not in the store: free-text name/unit, never touches inventory. */
   is_custom?: boolean
+  /** Client-only: read from a saved document, so its unit stays the one it was sold in. */
+  saved?: boolean
   /** Client-only: this line is a paid add-on of the product line with this id. Never sent. */
   addon_of?: string
   addon_id?: string
@@ -314,7 +317,7 @@ export function seedLineItemFromSuggestion(s: {
     variant_name: s.variant_name || '',
     sub_variant_name: s.sub_variant_name || '',
     hsn_code: s.hsn_code || '',
-    gst_rate: String(Math.round(gstRate)),
+    gst_rate: gstRateValue(gstRate),
     unit_price,
     price_ex_gst: priceExGst || undefined,
     discount_pct,
@@ -372,6 +375,18 @@ function getSelectedUnit(it: LineItem): SellUnit | null {
   return it.available_units[0]
 }
 
+/** The unit a saved line was sold in, with the pieces it stood for then: the product's own, else the line's as an extra choice. */
+function savedLineUnit(it: LineItem, units: SellUnit[]): SellUnit {
+  const pieces = it.sell_unit_factor && it.sell_unit_factor > 1 ? it.sell_unit_factor : 1
+  const same = units.filter(u => (u.dimension === 'count' && u.factor > 1 ? u.factor : 1) === pieces)
+  const name = (it.buy_unit || '').toLowerCase()
+  const label = it.buy_unit || it.unit || 'pcs'
+  return (
+    (name ? same.find(u => u.unit.toLowerCase() === name) : same[0]) ??
+    { unit: label, display_label: label, factor: pieces, dimension: 'count', is_base: false, min_qty: 1, max_qty: null, qty_step: 1 }
+  )
+}
+
 function calcLine(it: LineItem, gstEnabled: boolean = true) {
   const qty = Number(it.quantity) || 0
   const mrpIncl = Number(it.unit_price) || 0
@@ -416,7 +431,7 @@ function decodeLineItemId(encoded: string) {
     unit_price,
     discount_pct,
     mrp,
-    gst_percentage: gst_raw ? String(Math.round(parseFloat(gst_raw))) : '18',
+    gst_percentage: gst_raw ? gstRateValue(parseFloat(gst_raw)) : '18',
     hsn_code: hsn_raw || '',
     inventory_quantity: inv_raw !== undefined && inv_raw !== '' ? parseFloat(inv_raw) : null,
     variant_name: variant_name_raw || '',
@@ -438,8 +453,19 @@ export interface ScannedSerial {
   sub_variant_id: string | null
 }
 
+/** What an order's total holds beside its lines. */
+export interface LineExtras {
+  discount: number
+  businessDiscount: number
+  shipping: number
+  codFee: number
+  services: number
+}
+
 interface LineItemsSectionProps {
   items: LineItem[]
+  /** The amounts of the order behind the document, which its lines don't show; an invoice typed in has none. */
+  extras?: LineExtras
   onChange: (items: LineItem[]) => void
   onStockBadgeClick?: (item: LineItem) => void
   assignedBatchLabels?: Record<string, string>
@@ -468,6 +494,7 @@ interface LineItemsSectionProps {
 
 export default function LineItemsSection({
   items,
+  extras,
   onChange,
   onStockBadgeClick,
   assignedBatchLabels,
@@ -553,15 +580,15 @@ export default function LineItemsSection({
       onChange(
         items.map(it => {
           const found = results.find(r => r.it.id === it.id)
-          if (!found || !found.units.length) return it
+          if (!found || (!found.units.length && !(it.saved && it.sell_unit_factor && it.sell_unit_factor > 1))) return it
           // Keep the unit the line was saved in; only lines without one take the default.
           const saved = (it.selected_unit_key || it.buy_unit || '').toLowerCase()
-          const u = found.units.find(x => x.unit.toLowerCase() === saved) ?? found.units[0]
+          const u = it.saved ? savedLineUnit(it, found.units) : found.units.find(x => x.unit.toLowerCase() === saved) ?? found.units[0]
           const normalizedQty =
-            u.dimension === 'count' ? String(Math.round(parseFloat(String(it.quantity)) || 1)) : String(it.quantity)
+            u.dimension === 'count' && !it.saved ? String(Math.round(parseFloat(String(it.quantity)) || 1)) : String(it.quantity)
           return {
             ...it,
-            available_units: found.units,
+            available_units: found.units.includes(u) ? found.units : [u, ...found.units],
             selected_unit_key: u.unit,
             buy_unit: u.unit,
             buy_mode: u.dimension === 'count' ? 'count' : u.dimension,
@@ -673,7 +700,7 @@ export default function LineItemsSection({
       variant_name: s.variant_name || '',
       sub_variant_name: s.sub_variant_name || '',
       hsn_code: s.hsn_code || '',
-      gst_rate: String(Math.round(gstRate)),
+      gst_rate: gstRateValue(gstRate),
       unit_price,
       price_ex_gst: priceExGst || undefined,
       discount_pct,
@@ -1199,11 +1226,30 @@ export default function LineItemsSection({
   const sgst = cgst
   // Another Indian state is charged IGST at the whole rate (IGST Act s.10(1)(ca)), GSTIN or not.
   const interState = gstEnabled && !!storeStateCode && isInterState(taxState || '', storeStateCode)
-  const total = round2(rawTotal)
-  const roundOff = round2(total - rawTotal)
+  const linesTotal = round2(rawTotal)
+  const roundOff = round2(linesTotal - rawTotal)
+  const total = extras
+    ? round2(Math.max(0, linesTotal - extras.discount - extras.businessDiscount + extras.shipping + extras.codFee) + extras.services)
+    : linesTotal
+  const extraRows: [label: string, amount: number][] = extras
+    ? [
+        [t('invoices.detail.couponDiscount'), -extras.discount],
+        [t('invoices.detail.businessDiscount'), -extras.businessDiscount],
+        [t('invoices.detail.shipping'), extras.shipping],
+        [india ? t('orders.view.codFee') : t('orders.view.abroad.codFee'), extras.codFee],
+        [t('productForm.tabs.services'), extras.services],
+      ]
+    : []
   // A store abroad that charges its own tax: what the document will carry once saved.
   const storeTax = useCheckoutTax(
-    { lines: items.filter(it => !isBlankLine(it)).map(it => ({ productId: it.product_id || null, amount: roundMoney(calcLine(it, false), currency) })), state: taxState },
+    {
+      lines: [
+        ...items.filter(it => !isBlankLine(it)).map(it => ({ productId: it.product_id || null, amount: roundMoney(calcLine(it, false), currency) })),
+        ...(extras?.services ? [{ productId: null, amount: extras.services }] : []),
+      ],
+      ...(extras && { discount: extras.discount + extras.businessDiscount, shipping: extras.shipping }),
+      state: taxState,
+    },
     { url: '/api/admin/taxes/preview', wait: 300 }
   )
   useEffect(() => onStoreTax?.(storeTax), [onStoreTax, storeTax])
@@ -1599,13 +1645,7 @@ export default function LineItemsSection({
                       sm
                       value={item.gst_rate}
                       onChange={v => updateItem(item.id, 'gst_rate', v)}
-                      options={[
-                        { value: '0', label: '0%' },
-                        { value: '5', label: '5%' },
-                        { value: '12', label: '12%' },
-                        { value: '18', label: '18%' },
-                        { value: '28', label: '28%' },
-                      ]}
+                      options={ALLOWED_GST_RATES.map(r => ({ value: String(r), label: `${r}%` }))}
                     />
                   </div>
                 )}
@@ -1978,6 +2018,17 @@ export default function LineItemsSection({
                 {roundOff >= 0 ? '+' : ''}{money(roundOff)}
               </span>
             </div>
+          )}
+          {extraRows.map(([label, amount]) =>
+            amount ? (
+              <div key={label} className="flex justify-between gap-8 text-xs text-foreground-secondary">
+                <span>{label}</span>
+                <span>
+                  {amount < 0 && '−'}
+                  {money(Math.abs(amount))}
+                </span>
+              </div>
+            ) : null
           )}
           <div className="text-xs">
             <TaxRows tax={storeTax} place="above" />

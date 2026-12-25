@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { allowanceOf, FREE_CAP_INR } from '@controller/lib/site-studio/allowance'
+import { allowanceOf, FREE_CAP_INR, studioCapInr } from '@controller/lib/site-studio/allowance'
 
 // What a store's studio may do about its site design, one row per state: paid for here, promised free before payment
 // moved into Your site (or from abroad, where no online payment is taken), begun or used under the old free generation.
@@ -32,5 +32,14 @@ describe('allowanceOf, a store’s site design', () => {
     expect(money({ product: 'showcase' })).toEqual({ free: 'available', afterPayment: undefined, payFirst: undefined, designPaid: undefined })
     expect(allowanceOf(null)).toMatchObject({ free: 'available' })
     expect(allowanceOf(null).payFirst).toBeUndefined()
+  })
+
+  it('gives a paid design the whole budget from its payment on, whatever the free help before it cost', () => {
+    const paid = { design_paid_at: AGO, design_kind: 'ai', free_used_at: AGO, design_payments: [{ order: 'o', kind: 'ai', inr: 1000, gst: 152.54, at: AGO, payment: 'p', paidAt: AGO, spent: 300 }] }
+    expect(studioCapInr(studio(paid))).toBe(FREE_CAP_INR() + 300)
+    expect(money({ ...paid, spent_inr: FREE_CAP_INR() + 100 })).toMatchObject({ free: 'resume' })
+    expect(money({ ...paid, spent_inr: FREE_CAP_INR() + 300 })).toMatchObject({ free: 'used' })
+    // An order not paid adds nothing.
+    expect(studioCapInr(studio({ design_payments: [{ order: 'o', kind: 'ai', inr: 1000, gst: 0, at: AGO, spent: 300 }] }))).toBe(FREE_CAP_INR())
   })
 })

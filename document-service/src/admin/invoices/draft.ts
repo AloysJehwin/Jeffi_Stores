@@ -5,6 +5,7 @@ import { queryOne, queryMany, withTransaction } from '@jeffi/tenancy'
 import { orderAddressJoinSql, taxOrderRows, writeOrderAddress } from '@jeffi/gst'
 import { isInterState } from '../../lib/gst'
 import { roundStoreMoney } from '../../lib/doc-region'
+import { ORDER_EXTRAS, orderTotal } from '../../lib/order-total'
 import { getBusinessValues, getFeatureFlags } from '../../lib/site-controls'
 import { parseBody } from '../../lib/validate'
 import { draftInvoiceSchema, priceInvoiceLines } from '../../lib/invoice-line-items'
@@ -57,7 +58,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     if (!hasScope(admin.role, admin.scopes, 'invoices:write'))
       return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
 
-    const order = await queryOne<any>(`SELECT id, status, currency FROM orders WHERE id = $1`, [id])
+    const order = await queryOne<any>(`SELECT id, status, currency, ${ORDER_EXTRAS} FROM orders WHERE id = $1`, [id])
     if (!order) return NextResponse.json({ error: 'Draft not found' }, { status: 404 })
     if (order.status !== 'draft')
       return NextResponse.json({ error: 'Only drafts can be updated this way' }, { status: 400 })
@@ -87,7 +88,9 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     // Same pricing as create: keeps the selling unit / factor / discount on save, in the draft's own currency.
     const priced = priceInvoiceLines(items, { gstEnabled, orderIsIgst, taxRegime: region.taxRegime, currency: order.currency })
     const processedItems = priced.lines
-    const { subtotal, taxAmount, totalAmount, totalTaxable, totalCgst, totalSgst, totalIgst } = priced
+    const { subtotal, taxAmount, totalTaxable, totalCgst, totalSgst, totalIgst } = priced
+    // The draft of an amendment holds its order's discounts, delivery and services too.
+    const totalAmount = orderTotal(subtotal, order, order.currency)
 
     await withDraftWrite(admin, 'invoice', id, async client => {
       await client.query(

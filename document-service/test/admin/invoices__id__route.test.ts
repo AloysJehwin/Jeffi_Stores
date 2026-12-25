@@ -203,6 +203,23 @@ describe('PATCH /api/admin/invoices/[id]', () => {
 
   // --- Validation (zod, field-level) ---
 
+  it('refuses an invoice registered for e-invoicing', async () => {
+    vi.mocked(queryOne).mockResolvedValue({ ...OFFLINE_ORDER, irn: 'IRN1', irn_status: 'generated' } as any)
+    const res = await PATCH(patchReq(VALID_BODY), params)
+    expect(res.status).toBe(409)
+    expect((await res.json()).error).toMatch(/registered for e-invoicing/)
+    expect(withTransaction).not.toHaveBeenCalled()
+  })
+
+  it('keeps what the total holds beside the lines, and says a numbered invoice was corrected', async () => {
+    vi.mocked(queryOne).mockResolvedValue({ ...OFFLINE_ORDER, discount_amount: '20.00', shipping_amount: '50.00' } as any)
+    const client = useClient()
+    expect((await PATCH(patchReq(VALID_BODY), params)).status).toBe(200)
+    const [upd] = sqlCalls(client, /UPDATE orders[\s\S]*invoice_corrected_at/)
+    expect(upd.params).toContain(230)
+    expect(upd.params[18]).toBe(true)
+  })
+
   it('returns 400 with a field message when customerName is missing', async () => {
     const res = await PATCH(patchReq({ ...VALID_BODY, customerName: '' }), params)
     expect(res.status).toBe(400)

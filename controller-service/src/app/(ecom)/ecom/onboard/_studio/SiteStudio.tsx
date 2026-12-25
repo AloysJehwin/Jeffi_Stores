@@ -85,6 +85,13 @@ export function studioSummary(view: StudioView): StudioSummary {
   }
 }
 
+/** The summary after the studio was read again on another step: without a session yet the draft's brief stands, as it
+ *  does until Your site loads, and only what is still to be paid for is taken over. */
+export function summaryAfter(s: StudioSummary, v: StudioView): StudioSummary {
+  const x = studioSummary(v)
+  return v.session ? x : { ...s, free: x.free, pay: x.pay }
+}
+
 export default function SiteStudio({
   mode,
   onModeChange,
@@ -114,6 +121,7 @@ export default function SiteStudio({
   const [phase, setPhase] = useState<Phase>('intro')
   const [busy, setBusy] = useState<string | null>(null)
   const top = useRef<HTMLDivElement>(null)
+  const studio = useRef<HTMLDivElement>(null)
   const s = view?.session ?? null
   const built = !!s && Object.keys(s.pages ?? {}).length > 0
   const locked = !!s && (s.status === 'building' || built)
@@ -122,6 +130,8 @@ export default function SiteStudio({
   // The AI's design is paid for here; it starts building the moment it is.
   const payHere = paysHere(view)
   const payNeeded = payHere && !locked
+  // A design with a price, asked for or paid: Site Builder's own first generation is not offered as free beside it.
+  const priced = payHere || !!view?.allowance.designPaid
   const quote = view?.quote
   // Site generation needs Claude through the AI gateway. While it is unreachable the owner carries on without it:
   // standard pages now, Site Builder later. A site already designed here is kept.
@@ -170,7 +180,11 @@ export default function SiteStudio({
 
   useEffect(() => {
     studioGet()
-      .then(v => apply(v))
+      .then(v => {
+        apply(v)
+        // The owner came back to watch a running build: straight to it, below the choices.
+        if (v.session?.status === 'building') requestAnimationFrame(() => studio.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
+      })
       .catch(e => setLoadErr((e as Error).message))
   }, [apply])
 
@@ -284,7 +298,7 @@ export default function SiteStudio({
   }
 
   return (
-    <div className="space-y-4" ref={top}>
+    <div className="scroll-mt-20 space-y-4" ref={top}>
       <ChoiceCards<'ai' | 'theme' | 'self'>
         ariaLabel={t('studio.site.chooseLabel')}
         columns={themesOffered ? 'grid-cols-1 sm:grid-cols-3' : 'grid-cols-1 sm:grid-cols-2'}
@@ -309,8 +323,7 @@ export default function SiteStudio({
             description: offline ? t('studio.site.optionAiOffline') : aiDesc,
             disabled: offline,
           },
-          // Paying here, Site Builder's own generation is not offered as free beside it.
-          { value: 'self', label: t('studio.site.optionSelf'), description: payHere ? t('studio.site.optionSelfDescBase') : t('studio.site.optionSelfDesc') },
+          { value: 'self', label: t('studio.site.optionSelf'), description: priced ? t('studio.site.optionSelfDescBase') : t('studio.site.optionSelfDesc') },
         ]}
       />
       {offline && (
@@ -318,8 +331,8 @@ export default function SiteStudio({
           <CloudOff className="h-5 w-5 shrink-0 org-brown" aria-hidden />
           <p className="min-w-0 flex-1 text-foreground">
             {themesOffered
-              ? t.rich(payHere ? 'studio.site.offlineWithThemesBase' : 'studio.site.offlineWithThemes', { b: strong })
-              : t.rich(payHere ? 'studio.site.offlineNoThemesBase' : 'studio.site.offlineNoThemes', { b: strong })}
+              ? t.rich(priced ? 'studio.site.offlineWithThemesBase' : 'studio.site.offlineWithThemes', { b: strong })
+              : t.rich(priced ? 'studio.site.offlineNoThemesBase' : 'studio.site.offlineNoThemes', { b: strong })}
           </p>
           <button type="button" onClick={checkAgain} disabled={checking} className={`${secondaryBtn} max-sm:w-full`}>
             {checking ? <Loader2 className="h-4 w-4 animate-spin" /> : <RotateCcw className="h-4 w-4" />} {t('studio.site.checkAgain')}
@@ -327,6 +340,7 @@ export default function SiteStudio({
         </div>
       )}
       {!skip && (!offline || shown === 'theme') && (
+        <div ref={studio} className="scroll-mt-20">
         <Card className="max-sm:px-4">
           {aiDown && !showGallery && (
             <p role="status" className={`${noteCls} org-peach mb-5 flex items-center gap-2 text-foreground`}>
@@ -538,6 +552,7 @@ export default function SiteStudio({
             </>
           )}
         </Card>
+        </div>
       )}
       {shown === 'ai' && !aiDown && s && phase !== 'build' && phase !== 'intro' && (payHere || waitsForPlan(view)) && (
         <p className={`${noteCls} org-chrome text-foreground-secondary`}>

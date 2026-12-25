@@ -1,4 +1,5 @@
 import type { PoolClient } from 'pg'
+import { isRegistered } from '@jeffi/gst'
 import { queryOne, queryMany, withTransaction } from '@/lib/shared/db'
 import { isInterState, round2 } from '@/lib/catalog/gst'
 import { transitDays, eddSettingsFromValues } from '@/lib/shipping/edd'
@@ -70,7 +71,7 @@ interface EligibilityFields {
 export function addressChangeBlockReason(order: EligibilityFields): string | null {
   if (order.status !== 'confirmed') return 'The delivery address can only be changed while the order is confirmed.'
   if (order.awb_number) return 'A shipment has already been created for this order.'
-  if (order.irn && order.irn_status !== 'cancelled') return 'An e-invoice has already been issued for this order.'
+  if (isRegistered(order)) return 'An e-invoice has already been issued for this order.'
   if (order.eway_bill_no) return 'An e-way bill has already been issued for this order.'
   return null
 }

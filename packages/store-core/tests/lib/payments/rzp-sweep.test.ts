@@ -41,7 +41,9 @@ const inst = {
 beforeEach(() => {
   vi.clearAllMocks()
   vi.mocked(getRazorpayInstanceFor).mockResolvedValue({ instance: inst } as any)
-  vi.mocked(controlPlanePool).mockReturnValue({ query: vi.fn(async () => ({ rows: [{ payment_id: 'pay_store' }] })) } as any)
+  vi.mocked(controlPlanePool).mockReturnValue({
+    query: vi.fn(async (sql: string) => ({ rows: sql.includes('site_studio_sessions') ? [{ order_id: 'order_design' }] : [{ payment_id: 'pay_store' }] })),
+  } as any)
 })
 
 describe('sweepRazorpay', () => {
@@ -52,6 +54,7 @@ describe('sweepRazorpay', () => {
         { id: 'pay_new', status: 'captured', amount: 50000 },
         { id: 'pay_lost', status: 'captured', amount: 7000 },
         { id: 'pay_store', status: 'captured', amount: 100 },
+        { id: 'pay_design', order_id: 'order_design', status: 'captured', amount: 100000 },
         { id: 'pay_inv', status: 'captured', invoice_id: 'inv_1' },
         { id: 'pay_done', status: 'captured' },
         { id: 'pay_auth', status: 'authorized', amount: 900, created_at: now() - 3600 },

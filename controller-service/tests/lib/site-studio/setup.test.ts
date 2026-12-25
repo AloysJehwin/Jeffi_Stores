@@ -75,6 +75,11 @@ describe('setupSiteAllowed', () => {
 })
 
 describe('startSavedDesign', () => {
+  it('leaves a ready-made theme alone, so a payment for the AI’s design is not used up by it', async () => {
+    expect(await startSavedDesign(session({ direction: { id: 'theme:minimalist.mono-ink', name: 'Minimalist' }, pages: { 'store:home': {} } }))).toBe(false)
+    expect(m.claim).not.toHaveBeenCalled()
+  })
+
   it('claims it and builds in the background', async () => {
     expect(await startSavedDesign(session())).toBe(true)
     expect(m.claim).toHaveBeenCalledWith('s-1')

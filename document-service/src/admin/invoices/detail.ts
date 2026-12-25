@@ -27,7 +27,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
         o.payment_status, o.payment_mode, o.status, o.source, o.notes,
         COALESCE(NULLIF(o.tracking_number, ''), o.awb_number) AS tracking_number,
         COALESCE(CASE WHEN o.shipping_provider = 'manual' THEN o.courier_name END, o.shipping_method) AS shipping_method, o.shipped_at,
-        o.irn, o.irn_status, o.eway_bill_no,
+        o.irn, o.irn_status, o.eway_bill_no, o.draft_of_id,
         o.razorpay_qr_id, o.razorpay_qr_image_url, o.needs_delivery,
         a.full_name, a.address_line1, a.address_line2, a.city, a.state, a.postal_code, a.country, a.country_code, a.phone AS address_phone,
         inv.pdf_url,

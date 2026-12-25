@@ -127,7 +127,7 @@ export default function TwoFactorCard() {
         </p>
       )}
 
-      <a href={ap('/admin/settings?tab=security')} className="inline-block text-xs text-accent-600 dark:text-accent-400 hover:underline">
+      <a href={ap('/admin/settings?tab=security')} className="inline-block text-xs text-accent-600 dark:text-accent-400 hover:underline max-md:relative max-md:hit-44">
         {t('account.twoFactor.manage')}
       </a>
     </div>

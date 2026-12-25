@@ -32,10 +32,14 @@ async function handle(request: NextRequest) {
     try {
       const event = JSON.parse(rawBody)
       const payment = event?.event === 'payment.captured' ? event?.payload?.payment?.entity : null
-      // A site design is known by its order in the studio's record, never by the payment's notes.
+      // A site design is known by its order in the studio's record, never by the payment's notes. Every captured payment
+      // of the account passes here, a store's too, so a fault is worth a resend: settling twice changes nothing.
       if (payment?.order_id) {
         const { onDesignPaymentCaptured } = await import('@controller/lib/site-studio/design-payment')
-        if (await onDesignPaymentCaptured(payment)) return ok()
+        const ours = await onDesignPaymentCaptured(payment).catch(e => {
+          throw new TransientWebhookError('site design lookup failed', e)
+        })
+        if (ours) return ok()
       }
       await dispatchRazorpayEvent(event, {
         source: 'platform',

@@ -3,7 +3,8 @@ import crypto from 'crypto'
 
 // Paying for a store's site design in Your site: the price (half its regular price, GST included in India, a theme
 // counting toward the AI's design), one order for a second click or tab, its confirmation once, a payment found again on
-// return, the build started at once, and the invoice for the store (as the plan's: GST inside, SAC 998315).
+// return or by the daily sweep, the build started or the theme applied at once, a double payment reported, and the
+// invoice for the store (as the plan's: GST inside, SAC 998315).
 
 vi.mock('server-only', () => ({}))
 const m = vi.hoisted(() => ({
@@ -19,16 +20,41 @@ const m = vi.hoisted(() => ({
   start: vi.fn(),
   invoice: vi.fn(),
   byOrder: vi.fn(),
+  store: vi.fn(),
+  open: vi.fn(),
+  promise: vi.fn(),
+  apply: vi.fn(),
+  notify: vi.fn(),
 }))
 vi.mock('@/lib/payments/razorpay', () => ({ getCentralRazorpay: async () => ({ orders: { create: m.create, fetch: m.fetch, fetchPayments: m.fetchPayments } }) }))
 vi.mock('@/lib/integrations/central', () => ({ centralRazorpay: async () => ({ key_id: 'rzp_test', key_secret: 'secret' }) }))
 vi.mock('@/lib/billing/platform-invoice', () => ({ issuePlatformInvoiceLater: m.invoice }))
 vi.mock('@controller/lib/region/intl-billing', () => ({ intlBillingEnabled: m.intl }))
 vi.mock('@controller/lib/region/draft-region', () => ({ ownerDraftRegion: m.region }))
-vi.mock('@controller/lib/site-studio/sessions', () => ({ addDesignOrder: m.addOrder, markDesignPaid: m.mark, getStudioSessionById: m.byId, getStudioSession: m.byOwner, getStudioSessionByDesignOrder: m.byOrder }))
+vi.mock('@controller/lib/site-studio/sessions', () => ({
+  addDesignOrder: m.addOrder,
+  markDesignPaid: m.mark,
+  getStudioSessionById: m.byId,
+  getStudioSession: m.byOwner,
+  getStudioSessionByDesignOrder: m.byOrder,
+  storeOfStudio: m.store,
+  studiosWithOpenPayments: m.open,
+  promiseFreeDesign: m.promise,
+}))
 vi.mock('@controller/lib/site-studio/setup', () => ({ startSavedDesign: m.start }))
+vi.mock('@controller/lib/site-studio/themes', () => ({ applyTheme: m.apply }))
+vi.mock('@/lib/shared/admin-notify', () => ({ createAdminNotification: m.notify }))
 
-import { confirmDesignPayment, createDesignOrder, designQuote, invoiceStoreDesign, onDesignPaymentCaptured, reconcileDesignOrders, themeAllowed } from '@controller/lib/site-studio/design-payment'
+import {
+  confirmDesignPayment,
+  createDesignOrder,
+  designQuote,
+  designSubmitted,
+  onDesignPaymentCaptured,
+  reconcileDesignOrders,
+  sweepDesignPayments,
+  themeAllowed,
+} from '@controller/lib/site-studio/design-payment'
 
 const session = (over: Record<string, unknown> = {}) =>
   ({ id: 'sess-1', owner_id: 'o-1', product: 'store', direction: { id: 'd-1' }, free_used_at: null, free_promised_at: null, design_paid_at: null, design_kind: null, design_payments: [], tenant_id: null, ...over }) as any
@@ -43,6 +69,10 @@ beforeEach(() => {
   m.create.mockImplementation(async (o: { amount: number }) => ({ id: 'order_1', amount: o.amount, currency: 'INR' }))
   m.fetch.mockResolvedValue({ id: 'order_1', notes: { purpose: 'site_design', owner_id: 'o-1', session_id: 'sess-1', kind: 'ai' } })
   m.start.mockResolvedValue(true)
+  m.store.mockImplementation(async (s: { tenant_id: string | null }) => s.tenant_id)
+  m.open.mockResolvedValue([])
+  m.apply.mockImplementation(async (s: object) => ({ ok: true, session: { ...s, status: 'ready' } }))
+  m.notify.mockResolvedValue(undefined)
 })
 
 describe('designQuote', () => {
@@ -141,12 +171,46 @@ describe('confirmDesignPayment', () => {
     expect(m.start).not.toHaveBeenCalled()
   })
 
-  it('a theme starts no build; the invoice goes out at once when the store is bound', async () => {
-    m.fetch.mockResolvedValue({ notes: { purpose: 'site_design', owner_id: 'o-1', session_id: 'sess-1', kind: 'theme' } })
-    m.mark.mockResolvedValue(session({ tenant_id: 't-1', design_paid_at: 'now', design_kind: 'theme', design_payments: [{ ...themePaid, order: 'order_1', payment: 'pay_1' }] }))
+  const paidTheme = (over: Record<string, unknown> = {}) =>
+    session({ design_paid_at: 'now', design_kind: 'theme', pages: {}, design_payments: [{ ...themePaid, order: 'order_1', payment: 'pay_1', theme: 'minimalist.mono-ink' }], ...over })
+
+  it('a theme starts no build; the invoice goes out at once when the owner has applied for the store', async () => {
+    m.store.mockResolvedValue('t-1')
+    m.mark.mockResolvedValue(paidTheme())
     await confirmDesignPayment('o-1', session(), p)
     expect(m.start).not.toHaveBeenCalled()
     expect(m.invoice).toHaveBeenCalledWith(expect.objectContaining({ tenantId: 't-1', kind: 'site_design', externalRef: 'pay_1', sac: '998315', amountInr: 500, pricesIncludeGst: true }))
+    expect(m.notify).not.toHaveBeenCalled()
+  })
+
+  it('a theme paid for is applied by the payment itself, never over a site that stands', async () => {
+    m.mark.mockResolvedValue(paidTheme())
+    expect(await confirmDesignPayment('o-1', session(), p)).toMatchObject({ ok: true, session: { status: 'ready' } })
+    expect(m.apply).toHaveBeenCalledWith(paidTheme(), 'minimalist.mono-ink')
+    m.apply.mockClear()
+    m.mark.mockResolvedValue(paidTheme({ pages: { 'store:home': {} } }))
+    await confirmDesignPayment('o-1', session(), p)
+    expect(m.apply).not.toHaveBeenCalled()
+  })
+
+  it('keeps the payment when the theme could not be applied', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    m.mark.mockResolvedValue(paidTheme())
+    m.apply.mockRejectedValue(new Error('no template'))
+    expect(await confirmDesignPayment('o-1', session(), p)).toMatchObject({ ok: true, session: { design_kind: 'theme' } })
+  })
+
+  it('tells staff what to refund when a theme and the AI’s design were both paid in full', async () => {
+    const ai = { order: 'order_1', kind: 'ai', inr: 1000, gst: 152.54, at: 'x', payment: 'pay_1', paidAt: 'now' }
+    m.byId.mockResolvedValue(session())
+    m.mark.mockResolvedValue(session({ design_paid_at: 'now', design_kind: 'ai', design_payments: [themePaid, ai] }))
+    await confirmDesignPayment('o-1', session(), p)
+    expect(m.notify).toHaveBeenCalledWith(expect.objectContaining({ type: 'site_design_overpaid', category: 'finance', entityId: 'pay_1', title: expect.stringContaining('500') }))
+    m.notify.mockClear()
+    // The theme counted toward the AI's design: nothing over.
+    m.mark.mockResolvedValue(session({ design_paid_at: 'now', design_kind: 'ai', design_payments: [themePaid, { ...ai, inr: 500, gst: 76.27 }] }))
+    await confirmDesignPayment('o-1', session(), p)
+    expect(m.notify).not.toHaveBeenCalled()
   })
 })
 
@@ -186,9 +250,43 @@ describe('the webhook and the invoice', () => {
   })
 
   it('submission invoices each paid design for the new store, never an unpaid order', async () => {
-    m.byOwner.mockResolvedValue(session({ design_payments: [themePaid, { order: 'order_2', kind: 'ai', inr: 500, gst: 76.27, at: 'x' }] }))
-    await invoiceStoreDesign('o-1', 't-9')
+    m.byOwner.mockResolvedValue(session({ design_paid_at: 'x', design_kind: 'theme', design_payments: [themePaid, { order: 'order_2', kind: 'ai', inr: 500, gst: 76.27, at: 'x' }] }))
+    await designSubmitted('o-1', 't-9')
     expect(m.invoice).toHaveBeenCalledTimes(1)
     expect(m.invoice).toHaveBeenCalledWith(expect.objectContaining({ tenantId: 't-9', externalRef: 'pay_t', description: 'Ready-made site theme' }))
+    expect(m.promise).not.toHaveBeenCalled()
+  })
+
+  it('submission from abroad keeps the design free while online payment there is off, and only then', async () => {
+    m.byOwner.mockResolvedValue(session())
+    await designSubmitted('o-1', 't-9')
+    expect(m.promise).not.toHaveBeenCalled()
+    m.region.mockResolvedValue({ isIndia: false })
+    await designSubmitted('o-1', 't-9')
+    expect(m.promise).toHaveBeenCalledWith('sess-1')
+    m.promise.mockClear()
+    m.intl.mockResolvedValue(true)
+    await designSubmitted('o-1', 't-9')
+    m.byOwner.mockResolvedValue(null)
+    await designSubmitted('o-1', 't-9')
+    expect(m.promise).not.toHaveBeenCalled()
+  })
+})
+
+describe('sweepDesignPayments', () => {
+  it('settles what Razorpay took and nobody confirmed, and sends the invoices still owed', async () => {
+    m.open.mockResolvedValue([
+      session({ design_payments: [openAi({ order: 'order_paid' }), openAi({ order: 'order_old', at: '2020-01-01T00:00:00Z' })] }),
+      session({ id: 'sess-2', tenant_id: 't-2', design_paid_at: 'x', design_kind: 'theme', design_payments: [themePaid] }),
+    ])
+    m.fetch.mockImplementation(async (id: string) => ({ id, status: 'paid' }))
+    m.fetchPayments.mockResolvedValue({ items: [{ id: 'pay_7', status: 'captured' }] })
+    m.mark.mockResolvedValue(session({ design_paid_at: 'now', design_kind: 'ai', design_payments: [openAi({ order: 'order_paid', payment: 'pay_7', paidAt: 'now' })] }))
+    m.byId.mockResolvedValue(session({ status: 'building' }))
+    expect(await sweepDesignPayments()).toBe(1)
+    expect(m.fetch.mock.calls.map(c => c[0])).toEqual(['order_paid'])
+    expect(m.mark).toHaveBeenCalledWith('sess-1', 'order_paid', 'pay_7')
+    expect(m.invoice).toHaveBeenCalledTimes(1)
+    expect(m.invoice).toHaveBeenCalledWith(expect.objectContaining({ tenantId: 't-2', externalRef: 'pay_t' }))
   })
 })

@@ -68,7 +68,7 @@ export default function AgentOverview() {
               />
             ))}
           </WidgetArea>
-          <WidgetArea area="agent.overview.attention" kind="blocks" cols={2} className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+          <WidgetArea area="agent.overview.attention" kind="blocks" cols={2} className="grid grid-cols-1 gap-3 max-md:gap-4 lg:grid-cols-2">
             <AttentionList items={data.attention.map(a => ({ ...a, href: a.href && ap(a.href) }))} />
             <Section title={t('agent.overview.toolsUsed')}>
               <Table

@@ -68,6 +68,7 @@
     "groupByCategory": "التجميع حسب الفئة",
     "gridView": "عرض شبكي",
     "tableView": "عرض جدولي",
+    "viewAs": "طريقة عرض المنتجات",
     "otherGroup": "أخرى",
     "groupCount": "{count} منتج",
     "pagination": {
