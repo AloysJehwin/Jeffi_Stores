@@ -38,6 +38,7 @@ import {
   sendOrderStatusUpdate,
   sendPaymentStatusUpdate,
   sendAdminCertificateEmail,
+  sendCertInviteEmail,
   sendNewReviewNotification,
   sendPaymentFailedAdminNotification,
   sendAdminContactEmail,
@@ -581,6 +582,16 @@ describe('email.ts', () => {
       } finally {
         delete process.env.CERT_PORTAL_DELIVERY
       }
+    })
+
+    it("carries the store's own address; only the controller's carries the platform's", async () => {
+      mockQueryMany.mockImplementation(async (sql: string) => (/'business_address'/.test(sql) ? [{ value: 'Invalidenstr. 1, 10115 Berlin' }] : []))
+      await call()
+      await sendCertInviteEmail('staff@example.com', 'Staff', 'admin', undefined, { controller: true })
+      const [store, controller] = mockSendAuditedMail.mock.calls.map(c => c[0].html)
+      expect(store).toContain('Invalidenstr. 1, 10115 Berlin')
+      expect(store).not.toContain('RAIPUR')
+      expect(controller).toContain('RAIPUR')
     })
 
     it('returns success result', async () => {
