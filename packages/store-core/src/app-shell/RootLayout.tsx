@@ -22,7 +22,7 @@ import { storefrontAiAllowed } from '@/lib/shared/storefront-ai'
 import { appFromHost } from '@/lib/tenant-registry'
 import { isControllerHost } from '@/lib/tenancy/admin-host'
 import type { StoreConfig } from '@/contexts/StoreConfigContext'
-import { publicManualMethod, usableManualMethods } from '@/lib/payments/manual-methods/catalog'
+import { publicManualMethod, shopperManualMethods } from '@/lib/payments/manual-methods/catalog'
 import { resolveGoogleTag, resolveTagManagerId, gtagBootstrapScript, ECOM_CONSENT_REGIONS, ECOM_GTM_ID } from '@/lib/analytics/google-tag'
 import { adsenseClient, adsenseInitScript, adsenseScriptSrc } from '@/lib/analytics/adsense'
 import AdSense from '@/components/visitor/AdSense'
@@ -250,7 +250,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       metaTagline: (await localizeStorefrontContent(c.storefront, await contentLocaleForRequest())).metaTagline,
     },
     chrome: siteChrome,
-    manualMethods: c.flags.manualPaymentsEnabled ? usableManualMethods(c.manualMethods ?? []).map(publicManualMethod) : [],
+    manualMethods: c.flags.manualPaymentsEnabled ? shopperManualMethods(c).map(publicManualMethod) : [],
     region,
   }
   const { locale, dir } = await requestLocale()

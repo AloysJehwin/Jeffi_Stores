@@ -4,10 +4,11 @@ import type { MessagingLocks } from '@/lib/billing/messaging-locks'
 import { DEFAULT_MEDIA_LIMITS, type MediaLimits } from './product-media-shared'
 import { STORE_SOCIAL_KEYS, STORE_SOCIAL_NETWORKS, STORE_WHATSAPP_KEY, socialUrl, savedWhatsapp, type StoreSocials } from './store-socials'
 import { listenForInvalidations, onInvalidate, tagDomain } from '@/lib/cache'
-import { MANUAL_METHODS_KEY, MANUAL_PAYMENTS_SWITCH, parseManualMethods, usableManualMethods, type ManualMethod } from '@/lib/payments/manual-methods/catalog'
+import { MANUAL_METHODS_KEY, MANUAL_PAYMENTS_SWITCH, parseManualMethods, shopperManualMethods, usableManualMethods, type ManualMethod, type ManualMethodType } from '@/lib/payments/manual-methods/catalog'
 import { INDIA_REGION, REGION_KEYS, parseStoreRegion, type StoreRegion } from '@/lib/region/store-region'
 import { isIndiaStore, maskIndiaOnlyFlags } from '@/lib/region/country-policy'
 import { stripeMode } from '@/lib/payments/stripe/mode'
+import { paypalMode } from '@/lib/payments/paypal/mode'
 
 // Centralized reader for all admin-controlled store settings, backed by the
 // site_settings key/value table. Mirrors the cache pattern in delivery-settings.ts:
@@ -191,6 +192,8 @@ export interface SiteControls {
   media: MediaLimits
   // Every saved manual payment method, on or off, in the owner's order.
   manualMethods?: ManualMethod[]
+  // Manual types shoppers don't see while an automatic one stands in for them (PayPal, when its account is connected).
+  hiddenManualTypes?: ManualMethodType[]
 }
 
 // No `export … from` in this file: Turbopack dev then wraps it in a sync facade, and every
@@ -804,12 +807,17 @@ export async function getSiteControls(): Promise<SiteControls> {
       result.flags.marketingPushEnabled = false
     }
 
-    // Last, so nothing above can turn an India-only switch back on. Abroad, a connected Stripe account is an online payment.
-    const onlinePayment =
-      !isIndiaStore(region) &&
-      stripeMode() !== 'off' &&
-      (await import('@/lib/payments/stripe/account').then(m => m.onlinePaymentAbroad(getCurrentTenant()?.tenantId)).catch(() => false))
-    result.flags = maskIndiaOnlyFlags(result.flags, region, { onlinePayment })
+    // Last, so nothing above can turn an India-only switch back on. Abroad, a connected Stripe account is an online
+    // payment; a connected PayPal account hides the manual PayPal. Both switches off: nothing is asked.
+    const online =
+      !isIndiaStore(region) && (stripeMode() !== 'off' || paypalMode() !== 'off')
+        ? await import('@/lib/payments/online-abroad').then(m => m.onlineMethodsAbroad(getCurrentTenant()?.tenantId)).catch(() => null)
+        : null
+    result.flags = maskIndiaOnlyFlags(result.flags, region, { onlinePayment: !!online?.stripe })
+    if (online?.paypal) {
+      result.hiddenManualTypes = ['paypal']
+      result.flags.manualPaymentsEnabled = result.flags.manualPaymentsEnabled && shopperManualMethods(result).length > 0
+    }
 
     cache.set(key, { value: result, expiresAt: Date.now() + TTL_MS })
     return result

@@ -3,46 +3,18 @@
 import { useEffect, useRef, useState } from 'react'
 import { CreditCard } from 'lucide-react'
 import { useTranslations } from 'next-intl'
+import { openHostedCheckout, useHostedAvailable, type HostedCheckoutOpts } from './hosted-pay'
 
 // Card payment through the store's own Stripe account, for a store outside India with the platform switch on. A row in
 // the look of the payment picker; the shopper pays on Stripe's page and the order is made when Stripe confirms it.
 
 /** Whether this store offers Stripe now. Asked only abroad: an Indian store never shows it. */
-export function useStripeAvailable(abroad: boolean): boolean {
-  const [on, setOn] = useState(false)
-  useEffect(() => {
-    if (!abroad) return
-    let live = true
-    fetch('/api/stripe/status', { credentials: 'include' })
-      .then(r => (r.ok ? r.json() : null))
-      .then(d => {
-        if (live) setOn(d?.available === true)
-      })
-      .catch(() => {})
-    return () => {
-      live = false
-    }
-  }, [abroad])
-  return abroad && on
-}
+export const useStripeAvailable = (abroad: boolean): boolean => useHostedAvailable('stripe', abroad)
 
 /** Opens Stripe's page for a signed checkout draft; the error text when it can't. */
-export async function openStripeCheckout(opts: { draftToken: string; ordersPath: string; cancelPath: string; locale?: string; headers?: Record<string, string> }): Promise<string | null> {
-  const res = await fetch('/api/stripe/checkout', {
-    method: 'POST',
-    credentials: 'include',
-    headers: { 'Content-Type': 'application/json', ...(opts.headers ?? {}) },
-    body: JSON.stringify({ draftToken: opts.draftToken, ordersPath: opts.ordersPath, cancelPath: opts.cancelPath, locale: opts.locale }),
-  }).catch(() => null)
-  const data = res ? await res.json().catch(() => ({})) : {}
-  if (res?.ok && typeof data.url === 'string') {
-    window.location.assign(data.url)
-    return null
-  }
-  return typeof data.error === 'string' ? data.error : ''
-}
+export const openStripeCheckout = (opts: HostedCheckoutOpts): Promise<string | null> => openHostedCheckout('stripe', opts)
 
-/** On the orders list, back from Stripe before its webhook made the order: says so, and looks again for half a minute. */
+/** On the orders list, back from Stripe or PayPal before the order was made: says so, and looks again for half a minute. */
 export function PaymentOnItsWay({ refresh }: { refresh: () => void }) {
   const t = useTranslations('checkout.stripe')
   const [on, setOn] = useState(false)

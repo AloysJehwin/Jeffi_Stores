@@ -4314,7 +4314,8 @@
       "replace": "Replace keys",
       "disconnect": "Disconnect",
       "disconnectConfirm": "Disconnect PayPal? Checkout stops offering it at once, and the manual PayPal method shows again.",
-      "disconnected": "PayPal is disconnected."
+      "disconnected": "PayPal is disconnected.",
+      "manualHidden": "Hidden at checkout while your PayPal account is connected"
     }
   },
   "controls": {

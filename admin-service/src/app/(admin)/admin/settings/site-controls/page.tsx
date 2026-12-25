@@ -524,6 +524,7 @@ export default async function SiteControlsPage({
                   <div>
                     <ManualPaymentMethodsCard
                       initial={c.manualMethods ?? []}
+                      hiddenTypes={c.hiddenManualTypes}
                       switchOn={(inv[MANUAL_PAYMENTS_SWITCH] || '').toLowerCase() === 'true'}
                     />
                   </div>
