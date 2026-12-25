@@ -13,19 +13,24 @@ export const resetTemplateCache = () => {
 }
 
 export function loadTemplates(base = '/api/admin/support'): Promise<TemplateList> {
-  let hit = cache.get(base)
+  return loadTemplatesFrom(`${base}/templates`)
+}
+
+/** A list from any URL that answers { provider, templates } (the controller's list for one number). */
+export function loadTemplatesFrom(url: string): Promise<TemplateList> {
+  let hit = cache.get(url)
   if (!hit) {
-    hit = fetch(`${base}/templates`)
+    hit = fetch(url)
       .then(async r => {
         const d = await r.json().catch(() => ({}))
         if (!r.ok) throw new Error(d?.error || 'Could not load templates')
         return { provider: d.provider ?? null, templates: (d.templates ?? []) as TemplateOption[] }
       })
       .catch(e => {
-        cache.delete(base)
+        cache.delete(url)
         throw e
       })
-    cache.set(base, hit)
+    cache.set(url, hit)
   }
   return hit
 }

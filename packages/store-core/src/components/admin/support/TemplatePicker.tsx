@@ -1,12 +1,28 @@
 'use client'
 
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { ChevronDown, Loader2, Search, SendHorizontal } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import Popover from '@/components/ui/Popover'
 import type { TemplateOption } from '@/lib/support/inbox-types'
 import { useOpsApi } from './ops-api'
-import { bodyTokens, firstNameOf, fillBody, loadTemplates, variableKeys, type TemplateList } from './templates'
+import { bodyTokens, firstNameOf, fillBody, loadTemplatesFrom, variableKeys, type TemplateList } from './templates'
+
+/** A first entry that is not a template: the writer's own words sent in an approved template (Support's reply). */
+export interface FreeTextOption {
+  /** Its name, first in the list. */
+  name: string
+  /** One line under the name. */
+  hint: string
+  /** The words, held by the caller (who clears them once sent). */
+  value: string
+  /** The field that edits them, with the caller's tools. */
+  field: ReactNode
+  /** The template the words go out in (left out of the list): its body is the preview, the words its first placeholder. */
+  previewSlug?: string
+  /** Resolves true when sent. Throw or resolve false to keep the words. */
+  onSend: (text: string) => Promise<boolean | void>
+}
 
 interface Props {
   /** Resolves true when sent (the picker then resets). Throw or resolve false to keep the form. */
@@ -23,33 +39,45 @@ interface Props {
   initialSlug?: string | null
   initialValues?: Record<string, string>
   className?: string
+  /** Where the list comes from; default the store's own (`<ops base>/templates`). */
+  source?: string
+  /** Leaves out templates still waiting for approval. */
+  approvedOnly?: boolean
+  /** Why an approved template can't be sent here (shown on it, and it can't be picked); null when it can. */
+  unavailable?: (tpl: TemplateOption) => string | null
+  /** A free-text entry above the templates, preselected. */
+  lead?: FreeTextOption
+  /** Inside another composer: no bar of its own (border, background, padding). */
+  bare?: boolean
 }
 
 const humanise = (v: string) => v.replace(/[_.]+/g, ' ').replace(/^\w/, c => c.toUpperCase())
 
 /** Inline template chooser: a searchable attached list, a body preview with an input per placeholder, Send. */
-export default function TemplatePicker({ onSend, customerName, blocked, intro, menu = 'up', initialSlug, initialValues, className = '' }: Props) {
+export default function TemplatePicker({ onSend, customerName, blocked, intro, menu = 'up', initialSlug, initialValues, className = '', source, approvedOnly, unavailable, lead, bare }: Props) {
   const t = useTranslations('admin.customers')
   const { cfg } = useOpsApi()
+  const src = source ?? `${cfg.base}/templates`
   const [list, setList] = useState<TemplateList | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [q, setQ] = useState('')
   const [open, setOpen] = useState(false)
   const [slug, setSlug] = useState<string | null>(null)
   const [values, setValues] = useState<Record<string, string>>({})
+  const [leadOn, setLeadOn] = useState(!!lead)
   const [sending, setSending] = useState(false)
   const box = useRef<HTMLDivElement>(null)
   const seeded = useRef(false)
 
   useEffect(() => {
     let dead = false
-    // loadTemplates throws this English text when the API gives no reason
-    loadTemplates(cfg.base).then(l => !dead && setList(l), e => !dead && setError(e instanceof Error && e.message !== 'Could not load templates' ? e.message : t('support.templates.loadFailed')))
+    // loadTemplatesFrom throws this English text when the API gives no reason
+    loadTemplatesFrom(src).then(l => !dead && setList(l), e => !dead && setError(e instanceof Error && e.message !== 'Could not load templates' ? e.message : t('support.templates.loadFailed')))
     return () => {
       dead = true
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cfg.base])
+  }, [src])
 
   useEffect(() => {
     if (!list || seeded.current || !initialSlug) return
@@ -57,36 +85,54 @@ export default function TemplatePicker({ onSend, customerName, blocked, intro, m
     const tpl = list.templates.find(x => x.slug === initialSlug && x.approved)
     if (!tpl) return
     setSlug(tpl.slug)
+    setLeadOn(false)
     setValues(initialValues ?? {})
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [list, initialSlug])
 
-  const chosen = useMemo(() => list?.templates.find(tpl => tpl.slug === slug) ?? null, [list, slug])
+  const chosen = useMemo(() => (leadOn ? null : list?.templates.find(tpl => tpl.slug === slug) ?? null), [list, slug, leadOn])
   const tokens = useMemo(() => (chosen ? bodyTokens(chosen.body) : []), [chosen])
   const keys = useMemo(() => (chosen ? variableKeys(chosen) : []), [chosen])
   const waiting = list?.provider === 'twilio' || list?.provider === 'aws' ? t('support.templates.waiting') : t('support.templates.waitingMeta')
+  const whyNot = (tpl: TemplateOption) => (tpl.approved ? unavailable?.(tpl) ?? null : waiting)
 
+  const n = q.trim().toLowerCase()
   const filtered = useMemo(() => {
-    const n = q.trim().toLowerCase()
-    return (list?.templates ?? []).filter(tpl => !n || tpl.name.toLowerCase().includes(n) || tpl.body.toLowerCase().includes(n))
-  }, [list, q])
+    // The free-text entry stands for its template: not listed twice.
+    return (list?.templates ?? []).filter(tpl => tpl.slug !== lead?.previewSlug && (!approvedOnly || tpl.approved) && (!n || tpl.name.toLowerCase().includes(n) || tpl.body.toLowerCase().includes(n)))
+  }, [list, n, approvedOnly, lead?.previewSlug])
+  const leadShown = !!lead && (!n || lead.name.toLowerCase().includes(n) || lead.hint.toLowerCase().includes(n))
+  const leadTpl = lead?.previewSlug ? list?.templates.find(x => x.slug === lead.previewSlug) ?? null : null
 
   const pick = (tpl: TemplateOption) => {
-    if (!tpl.approved) return
+    if (whyNot(tpl)) return
     setSlug(tpl.slug)
+    setLeadOn(false)
     const first = bodyTokens(tpl.body)[0]
     setValues(first ? { [first]: firstNameOf(customerName) } : {})
     setOpen(false)
     setQ('')
   }
+  const pickLead = () => {
+    setLeadOn(true)
+    setSlug(null)
+    setOpen(false)
+    setQ('')
+  }
 
   const missing = tokens.some(tok => !values[tok]?.trim())
-  const canSend = !!chosen && chosen.approved && !missing && !sending && !blocked
+  const words = lead?.value.trim() ?? ''
+  const canSend = leadOn ? !!words && !sending && !blocked : !!chosen && chosen.approved && !missing && !sending && !blocked
 
   const send = async () => {
-    if (!chosen || !canSend) return
+    if (!canSend) return
     setSending(true)
     try {
+      if (leadOn && lead) {
+        await lead.onSend(words)
+        return
+      }
+      if (!chosen) return
       const vars: Record<string, string> = {}
       tokens.forEach((tok, i) => (vars[keys[i]] = values[tok].trim()))
       const ok = await onSend(chosen.slug, vars)
@@ -101,15 +147,17 @@ export default function TemplatePicker({ onSend, customerName, blocked, intro, m
     }
   }
 
+  const leadPreview = leadTpl ? fillBody(leadTpl.body, { [bodyTokens(leadTpl.body)[0] ?? '1']: words }) : null
+
   return (
-    <div className={`shrink-0 border-t border-border-default bg-surface px-3 py-3 space-y-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] ${className}`}>
+    <div className={`space-y-2.5 ${bare ? '' : 'shrink-0 border-t border-border-default bg-surface px-3 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]'} ${className}`}>
       {intro && <p className="text-xs text-foreground-muted">{intro}</p>}
       {error && <p className="text-xs text-red-500 [overflow-wrap:anywhere]">{error}</p>}
       <div ref={box}>
         <div className="relative">
           <Search className="w-4 h-4 absolute left-2.5 top-1/2 -translate-y-1/2 text-foreground-muted" />
           <input
-            value={open ? q : chosen?.name ?? q}
+            value={open ? q : leadOn && lead ? lead.name : chosen?.name ?? q}
             onFocus={() => {
               setOpen(true)
               setQ('')
@@ -117,6 +165,13 @@ export default function TemplatePicker({ onSend, customerName, blocked, intro, m
             onChange={e => {
               setQ(e.target.value)
               setOpen(true)
+            }}
+            onKeyDown={e => {
+              // Closes the list, not a dialog around it.
+              if (e.key === 'Escape' && open) {
+                e.stopPropagation()
+                setOpen(false)
+              }
             }}
             placeholder={list ? t('support.templates.search') : t('support.templates.loading')}
             aria-label={t('support.templates.search')}
@@ -128,13 +183,21 @@ export default function TemplatePicker({ onSend, customerName, blocked, intro, m
         </div>
         {open && (
           <Popover as="ul" open anchor={box} placement={menu === 'up' ? 'top-start' : 'bottom-start'} sameWidth onDismiss={() => setOpen(false)} role="listbox" className="max-h-64 overflow-y-auto rounded-xl border border-border-default bg-surface-elevated shadow-xl divide-y divide-border-default">
+            {leadShown && lead && (
+              <li role="option" aria-selected={leadOn}>
+                <button type="button" onClick={pickLead} className="w-full px-3 py-2 text-start hover:bg-surface-secondary">
+                  <span className="block truncate text-sm font-medium text-foreground">{lead.name}</span>
+                  <span className="mt-0.5 block text-xs text-foreground-muted [overflow-wrap:anywhere]">{lead.hint}</span>
+                </button>
+              </li>
+            )}
             {!list && <li className="px-3 py-3 text-xs text-foreground-muted flex items-center gap-2"><Loader2 className="w-3.5 h-3.5 animate-spin" /> {t('support.templates.loadingShort')}</li>}
-            {list && filtered.length === 0 && <li className="px-3 py-3 text-xs text-foreground-muted">{list.templates.length ? t('support.templates.noMatch') : t('support.templates.none')}</li>}
+            {list && filtered.length === 0 && !leadShown && <li className="px-3 py-3 text-xs text-foreground-muted">{list.templates.length ? t('support.templates.noMatch') : t('support.templates.none')}</li>}
             {filtered.map(tpl => (
-              <li key={tpl.slug} role="option" aria-selected={tpl.slug === slug} aria-disabled={!tpl.approved}>
+              <li key={tpl.slug} role="option" aria-selected={tpl.slug === slug && !leadOn} aria-disabled={!!whyNot(tpl)}>
                 <button
                   type="button"
-                  disabled={!tpl.approved}
+                  disabled={!!whyNot(tpl)}
                   onClick={() => pick(tpl)}
                   className="w-full text-left px-3 py-2 hover:bg-surface-secondary disabled:opacity-60 disabled:cursor-not-allowed disabled:hover:bg-transparent"
                 >
@@ -143,12 +206,23 @@ export default function TemplatePicker({ onSend, customerName, blocked, intro, m
                     {!tpl.approved && <span className="shrink-0 text-[10px] font-semibold text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/20 rounded px-1.5 py-0.5">{waiting}</span>}
                   </span>
                   <span className="block text-xs text-foreground-muted line-clamp-2 mt-0.5 [overflow-wrap:anywhere]">{tpl.body}</span>
+                  {tpl.approved && whyNot(tpl) && <span className="mt-0.5 block text-[11px] font-medium text-amber-700 dark:text-amber-400 [overflow-wrap:anywhere]">{whyNot(tpl)}</span>}
                 </button>
               </li>
             ))}
           </Popover>
         )}
       </div>
+      {leadOn && lead && (
+        <div className="space-y-2">
+          {lead.field}
+          {leadPreview && words && (
+            <p data-testid="template-preview" className="rounded-xl border border-border-default bg-surface-secondary px-3 py-2 text-sm text-foreground whitespace-pre-wrap break-words">
+              {leadPreview}
+            </p>
+          )}
+        </div>
+      )}
       {chosen && (
         <div className="space-y-2">
           <p data-testid="template-preview" className="rounded-xl border border-border-default bg-surface-secondary px-3 py-2 text-sm text-foreground whitespace-pre-wrap break-words">

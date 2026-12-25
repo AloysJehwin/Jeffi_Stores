@@ -18,8 +18,7 @@ import type { OwnerMessage } from './types'
 
 const MESSAGING_URL = (process.env.MESSAGING_URL || 'http://localhost:3101').replace(/\/$/, '')
 
-/** The free-text reply template: what goes out after the 24-hour window when Support just writes. */
-export const SUPPORT_REPLY = 'support/reply'
+export { SUPPORT_REPLY } from './inbox-types'
 
 export class TemplatesUnavailable extends Error {}
 

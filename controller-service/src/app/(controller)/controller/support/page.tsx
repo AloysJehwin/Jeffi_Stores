@@ -7,8 +7,9 @@ type Params = { c?: string | string[]; tab?: string | string[] }
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) || null
 const TABS: SupportTab[] = ['inbox', 'canned', 'team']
 
-// Store owners' conversations from WhatsApp, email and the Help chat, and Team WhatsApp (?tab=team), full page like admin WhatsApp: the app owns
-// the viewport below the top bar (no PageHeader, no padding).
+// One inbox of people over store owners' conversations (Website, WhatsApp, email) and Team WhatsApp chats, full page like
+// admin WhatsApp: the app owns the viewport below the top bar (no PageHeader, no padding). ?c= opens a person by any
+// conversation of theirs; ?tab=team is an old link to the Team inbox and opens the same way.
 export default async function SupportPage({ searchParams }: { searchParams: Promise<Params> }) {
   const p = await supportPageGate('read')
   const sp = await searchParams

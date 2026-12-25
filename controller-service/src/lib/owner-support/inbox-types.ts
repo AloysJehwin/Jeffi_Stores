@@ -16,6 +16,9 @@ export type InboxCounts = Record<CountedView, number>
 /** Website (the Help chat), WhatsApp, Email: the order of the chips and the switch. */
 export const INBOX_CHANNELS = ['chat', 'whatsapp', 'email'] as const satisfies readonly SupportChannel[]
 
+/** The approved template a free-text WhatsApp reply goes out in outside the 24-hour window ("Support reply"). */
+export const SUPPORT_REPLY = 'support/reply'
+
 /** The platform number a WhatsApp reply leaves from: ecom (owner support) or team (Team WhatsApp). */
 export type WaNumber = 'ecom' | 'team'
 
