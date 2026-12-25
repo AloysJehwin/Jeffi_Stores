@@ -133,8 +133,11 @@ other database on the pod, which then stays there.
 **The verdict** (`compare.py`) fails on any row count or sequence value that differs from the dump (`data`), any
 schema object that differs (`database`, `dbsetting`, `schema`, `rel`, `column`, `constraint`, `index`, `sequence`,
 `view`, `function`, `trigger`, `type`, `policy`, `defacl`, `comment`, `largeobjects`, `role`, `member`), any pg_restore
-error (`restore`), a failed login (`login`) and a backup dump that fails as the target's admin (`globals`, `dump`). It
-warns on another extension version (`extension`), roles losing `SUPERUSER`, `REPLICATION` or `BYPASSRLS`, login roles
+error (`restore`), a failed login (`login`) and a backup dump that fails as the target's admin (`globals`, `dump`). Two
+things a restore changes by itself count as equal: an expression PostgreSQL rewords when it parses it again
+(`ARRAY['a'::character varying]::text[]` comes back as `ARRAY['a'::character varying::text]`), compared without those
+casts and the parentheses they leave, and an ACL the source spelled out as its default, which comes back NULL, compared
+as `acldefault`. It warns on another extension version (`extension`), roles losing `SUPERUSER`, `REPLICATION` or `BYPASSRLS`, login roles
 whose password is not SCRAM, settings the server refused and logins the console will report. `COMPARE_ALLOW=<kind>[,<kind>]` turns a kind's failures into warnings once a rehearsal
 has shown them harmless. The switch points nothing at the managed server unless its copy's verdict is PASSED.
 
