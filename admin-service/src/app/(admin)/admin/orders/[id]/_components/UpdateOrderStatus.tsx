@@ -345,6 +345,7 @@ export default function UpdateOrderStatus({
             </div>
             <div className="shrink-0 pt-0.5">
               <Toggle
+                ariaLabel={t('orders.update.override')}
                 checked={overrideMode}
                 onChange={on => {
                   setOverrideMode(on)

@@ -7719,5 +7719,21 @@
   "mobile.tracking.manual.number": "claude (session translation)",
   "email.owner.kycSubmitted.timingAbroad": "claude (session translation)",
   "documents.receipt.lineGst": "claude (session translation)",
-  "documents.receipt.lineGstHsn": "claude (session translation)"
+  "documents.receipt.lineGstHsn": "claude (session translation)",
+  "checkout.checkoutScreen.digitalNeedsOnlinePay": "claude (session translation)",
+  "checkout.checkoutScreen.noCourier": "claude (session translation)",
+  "mobile.checkout.digitalNeedsOnlinePay": "claude (session translation)",
+  "mobile.checkout.delivery.noCourier": "claude (session translation)",
+  "account.orderDetail.returnedItems.refundLessCharge": "claude (session translation)",
+  "account.orderDetail.returnForm.refundTotal": "claude (session translation)",
+  "account.orderDetail.returnForm.refundLessCharge": "claude (session translation)",
+  "account.orderDetail.returnStatus.owed": "claude (session translation)",
+  "account.orderDetail.returnStatus.owedLess": "claude (session translation)",
+  "account.orderDetail.returnStatus.owedLater": "claude (session translation)",
+  "mobile.returns.totalRefundLessCharge": "claude (session translation)",
+  "mobile.returns.form.refundTotal": "claude (session translation)",
+  "mobile.returns.form.refundLessCharge": "claude (session translation)",
+  "mobile.returns.status.owed": "claude (session translation)",
+  "mobile.returns.status.owedLess": "claude (session translation)",
+  "mobile.returns.status.owedLater": "claude (session translation)"
 }

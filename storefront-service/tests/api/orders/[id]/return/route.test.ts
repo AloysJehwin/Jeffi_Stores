@@ -118,6 +118,35 @@ describe('GET /api/orders/[id]/return', () => {
     expect(body.refundBreakdown.grossRefund).toBe(900)
   })
 
+  it('says whether the money of a refund went back: only once the order is marked refunded', async () => {
+    vi.mocked(jwt.authenticateAnyUser).mockResolvedValue(AUTH_USER as any)
+    const ask = async (request: Record<string, unknown>) => {
+      vi.mocked(db.queryOne).mockResolvedValueOnce({ id: 'rr-1', order_id: 'order-123', status: 'completed', ...request }).mockResolvedValueOnce({ cnt: '0' })
+      return (await (await GET(makeGetRequest() as any, PARAMS)).json()).refundSent
+    }
+    expect(await ask({ type: 'refund', order_payment_status: 'cod_collected' })).toBe(false)
+    expect(await ask({ type: 'refund', order_payment_status: 'paid' })).toBe(false)
+    expect(await ask({ type: 'refund', order_payment_status: 'refunded' })).toBe(true)
+    expect(await ask({ type: 'replacement', order_payment_status: 'paid' })).toBeNull()
+  })
+
+  it('gives the return form what each line of a delivered order gives back, and nothing before delivery', async () => {
+    vi.mocked(jwt.authenticateAnyUser).mockResolvedValue(AUTH_USER as any)
+    const order = { id: 'order-123', currency: 'INR', prices_include_tax: true, discount_amount: '0', business_discount_amount: '0' }
+    vi.mocked(db.queryOne).mockResolvedValueOnce(null).mockResolvedValueOnce({ cnt: '0' }).mockResolvedValueOnce({ ...order, status: 'delivered' })
+    vi.mocked(db.queryMany).mockResolvedValueOnce([{ id: 'oi-1', quantity: '2', unit_price: '899', tax_amount: '137.14', total_price: '1798', business_pct: '0' }] as any)
+    vi.mocked(db.query).mockResolvedValueOnce({ rows: [] } as any)
+    const form = await (await GET(makeGetRequest() as any, PARAMS)).json()
+    expect(form.returnableLines).toEqual({ 'oi-1': 1798 })
+    // The charge the form names, taken off once the return closes.
+    expect(form.returnCharge).toBeGreaterThanOrEqual(0)
+
+    vi.mocked(db.queryOne).mockResolvedValueOnce(null).mockResolvedValueOnce({ cnt: '0' }).mockResolvedValueOnce({ ...order, status: 'shipped' })
+    const early = await (await GET(makeGetRequest() as any, PARAMS)).json()
+    expect(early.returnableLines).toBeNull()
+    expect(early.returnCharge).toBeNull()
+  })
+
   it('returns 500 on database error', async () => {
     vi.mocked(jwt.authenticateAnyUser).mockResolvedValue(AUTH_USER as any)
     vi.mocked(db.queryOne).mockRejectedValue(new Error('DB error'))

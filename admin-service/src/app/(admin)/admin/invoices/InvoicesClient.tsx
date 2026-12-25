@@ -17,7 +17,7 @@ import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import CountryPhoneInput from '@admin/app/(admin)/admin/warehouses/CountryPhoneInput'
 import { addressFormat } from '@/lib/shared/address-formats'
 import { moneyText } from '@/lib/orders/store-money'
-import { storedPhone } from '@/lib/shared/phone'
+import { indianMobileDigits, storedPhone } from '@/lib/shared/phone'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import { useLiveRefresh } from '@/lib/client/live-refresh'
 import RowActions, { type RowAction } from '@/components/admin/RowActions'
@@ -1499,9 +1499,8 @@ export default function InvoicesClient({ canWrite = false, section = 'list', sto
                       <input
                         type="tel"
                         inputMode="numeric"
-                        maxLength={10}
                         value={customerPhone}
-                        onChange={e => setCustomerPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
+                        onChange={e => setCustomerPhone(indianMobileDigits(e.target.value))}
                         onBlur={checkCredit}
                         className={inputCls + ' rounded-s-none min-w-0'}
                         // i18n-ignore
@@ -1644,9 +1643,8 @@ export default function InvoicesClient({ canWrite = false, section = 'list', sto
                           <input
                             type="tel"
                             inputMode="numeric"
-                            maxLength={10}
                             value={buyerPhone}
-                            onChange={e => setBuyerPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
+                            onChange={e => setBuyerPhone(indianMobileDigits(e.target.value))}
                             className={inputCls + ' rounded-s-none min-w-0'}
                             // i18n-ignore
                             placeholder="XXXXXXXXXX"

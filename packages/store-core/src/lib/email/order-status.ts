@@ -207,6 +207,8 @@ export async function sendPaymentStatusUpdate(
     color: known ? colors[newPaymentStatus] : '#6b7280',
   }
   const statusWord = known ? t(`paymentStatus.badge.${newPaymentStatus}`) : newPaymentStatus
+  // A refund mail's sum is what went back, in part or in full.
+  const amountLabel = t(newPaymentStatus === 'refunded' ? 'paymentStatus.partialRefund.amount' : 'paymentStatus.orderAmount')
 
   const from = await customerMailFromAsync()
   const subject = t('orderStatus.subject', { title: paymentInfo.title, number: orderNumber })
@@ -238,7 +240,7 @@ export async function sendPaymentStatusUpdate(
       }
 
       <div class="amount-box">
-        <p style="margin: 0; color: #666;">${partial ? t('paymentStatus.partialRefund.amount') : t('paymentStatus.orderAmount')}</p>
+        <p style="margin: 0; color: #666;">${amountLabel}</p>
         <div class="amount">${f.money(Number(orderTotal || 0))}</div>
       </div>
 

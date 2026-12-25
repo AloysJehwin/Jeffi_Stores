@@ -13,6 +13,7 @@ import AdminTypeahead from '@/components/admin/AdminTypeahead'
 import AIEnrichButton from '@/components/admin/AIEnrichButton'
 import ImageUrlInput from '@/components/admin/ImageUrlInput'
 import { NumberInput, SegmentedControl, useActionToast } from '@/components/admin/kit'
+import { useStoreDay } from '@/components/admin/kit/period'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { Badge, Banner, Section, api, btnGhost, btnPrimary, inputCls } from '@/components/admin/channels/ui'
 import { upcomingRuns, type Cadence } from '@/lib/social/recurring-schedule'
@@ -31,8 +32,6 @@ export const DAY_KEY = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat']
 
 type Mode = RecurringInput['contentMode']
 type Item = NonNullable<RecurringInput['content']['items']>[number]
-
-const today = () => new Date().toISOString().slice(0, 10)
 
 /** A run time in the rule's time zone. */
 export function useFmt(tz?: string) {
@@ -76,7 +75,8 @@ export default function RecurringForm({
   const region = useStoreConfig().region
   const storeZone = region?.timeZone ?? TIME_ZONE
   const [zone, setZone] = useState(initial?.timeZone ?? storeZone)
-  const [startDate, setStartDate] = useState(initial?.startDate ?? today())
+  const { today } = useStoreDay()
+  const [startDate, setStartDate] = useState(initial?.startDate ?? today)
   const [ends, setEnds] = useState<'never' | 'date' | 'count'>(initial?.endDate ? 'date' : initial?.maxRuns ? 'count' : 'never')
   const [endDate, setEndDate] = useState(initial?.endDate ?? '')
   const [maxRuns, setMaxRuns] = useState(String(initial?.maxRuns ?? 10))

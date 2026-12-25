@@ -2592,7 +2592,6 @@
     "title": "Ventas al contado",
     "description": "Ventas en tienda — sin datos del cliente",
     "tabs": {
-      "newSale": "Nueva venta",
       "held": "Facturas retenidas",
       "overview": "Resumen"
     },

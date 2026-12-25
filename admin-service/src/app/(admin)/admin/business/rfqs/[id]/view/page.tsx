@@ -1,5 +1,6 @@
 export const dynamic = 'force-dynamic'
 
+import { recordId } from '@/lib/admin/record-id'
 import { cookies } from 'next/headers'
 import { verifyToken } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
@@ -10,7 +11,7 @@ import { getHost } from '@/lib/tenancy/get-host'
 import { adminCookieName } from '@/lib/auth/admin-cookie'
 
 export default async function BusinessRFQDetailPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params
+  const id = recordId((await params).id)
   const cookieStore = await cookies()
   const token = cookieStore.get(await adminCookieName())
   const host = await getHost()

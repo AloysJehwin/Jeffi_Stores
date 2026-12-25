@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { INDIA_REGION, defaultsForCountry, type StoreRegion } from '@/lib/region/store-region'
 import type { Policy } from '@/lib/legals/policies'
 import { policies } from '@/lib/legals/policies'
-import { buildTenantPolicies, TENANT_HIDDEN_POLICIES, type TenantLegalInfo } from '@/lib/legals/template'
+import { buildTenantPolicies, TENANT_HIDDEN_POLICIES, withReturnCharge, type TenantLegalInfo } from '@/lib/legals/template'
 import { legalTerms } from '@/lib/legals/international'
 
 // A store's policies follow its country: India's text unchanged, a store abroad its own law, city, currency and rights.
@@ -147,5 +147,32 @@ describe('the flagship list', () => {
       'cancellation-policy', 'warranty-policy', 'faq', 'account-deletion', 'grievance-redressal', 'merchant-agreement-international',
     ])
     expect(policies.at(-1)!.unlisted).toBe(true)
+  })
+})
+
+describe('a store’s return charge in its return policy', () => {
+  const returns = (info: TenantLegalInfo, region?: StoreRegion) => bySlug(buildTenantPolicies(info, region), 'return-refund-policy')
+  const refunds = (p: Policy) => [section(p, '6. Refunds').body].flat()
+
+  it('is named in the refund step and the refunds section, and the pickup is no longer all the store’s cost', () => {
+    const p = returns({ ...indianStore, returnCharge: '₹100' }, INDIA_REGION)
+    expect(text([p])).toContain('Step 5: Refund, less the return charge of ₹100, issued within 7–10 business days of receiving the returned item.')
+    expect(refunds(p).at(-1)).toBe('A return charge of ₹100 is kept back from the refund of each return.')
+    expect(text([p])).toContain('every return pickup (RVP) incurs a logistics cost, and we want to keep prices fair for all customers.')
+    expect(text([p])).not.toMatch(/bear on your behalf/)
+  })
+
+  it('changes nothing without one, nor any other page with one', () => {
+    const plain = buildTenantPolicies(indianStore, INDIA_REGION)
+    expect(text([bySlug(plain, 'return-refund-policy')])).toMatch(/that we bear on your behalf/)
+    const charged = buildTenantPolicies({ ...indianStore, returnCharge: '₹100' }, INDIA_REGION)
+    expect(charged.filter(p => p.slug !== 'return-refund-policy')).toEqual(plain.filter(p => p.slug !== 'return-refund-policy'))
+    expect(withReturnCharge(policies)).toBe(policies)
+  })
+
+  it('abroad, priced in the store’s currency', () => {
+    const p = returns({ ...germanStore, returnCharge: '€5' }, DE)
+    expect(text([p])).toContain('Step 5: Refund, less the return charge of €5, issued')
+    expect(refunds(p).at(-1)).toBe('A return charge of €5 is kept back from the refund of each return.')
   })
 })

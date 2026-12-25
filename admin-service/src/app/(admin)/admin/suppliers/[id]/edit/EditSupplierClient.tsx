@@ -12,7 +12,7 @@ import { FormButton, FormField, FormFooter, FormGrid, FormPage, FormSection, Num
 import { ErrorState } from '@/components/admin/kit/states'
 import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
-import { storedPhone } from '@/lib/shared/phone'
+import { indianMobileDigits, storedPhone } from '@/lib/shared/phone'
 import CountryPhoneInput from '@admin/app/(admin)/admin/warehouses/CountryPhoneInput'
 import { useActionToast } from '@/components/admin/kit/toast'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
@@ -395,10 +395,9 @@ export default function EditSupplierClient({
                       id="sup-phone"
                       type="tel"
                       inputMode="numeric"
-                      maxLength={10}
                       className="rounded-s-none"
                       value={form.phone}
-                      onChange={e => setForm(f => ({ ...f, phone: e.target.value.replace(/\D/g, '').slice(0, 10) }))}
+                      onChange={e => setForm(f => ({ ...f, phone: indianMobileDigits(e.target.value) }))}
                       // i18n-ignore
                       placeholder="XXXXXXXXXX"
                     />

@@ -17,6 +17,7 @@ import {
   type AddressFormData,
 } from '@/components/shared/AccountAddressForm'
 import { addressFormat, countryCodeFor, countryNameFor, regionFromPlace, streetLine } from '@/lib/shared/address-formats'
+import { indianMobileDigits } from '@/lib/shared/phone'
 
 declare global {
   interface Window {
@@ -407,9 +408,8 @@ export default function AddressFormModal({
                   aria-invalid={!!formData.phone && formData.phone.length !== 10}
                   aria-describedby={formData.phone && formData.phone.length !== 10 ? 'modal_phone_error' : undefined}
                   inputMode="numeric"
-                  maxLength={10}
                   value={formData.phone}
-                  onChange={e => setFormData({ ...formData, phone: e.target.value.replace(/\D/g, '') })}
+                  onChange={e => setFormData({ ...formData, phone: indianMobileDigits(e.target.value) })}
                   className="ui-input w-full px-4 py-2 max-md:h-control border border-border-secondary rounded-e-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500"
                   placeholder="00000 00000"
                   required

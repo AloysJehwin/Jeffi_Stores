@@ -15,6 +15,22 @@ import { getStoreRegion } from '../../lib/store-region'
 import { zonedToday } from '@jeffi/i18n'
 
 
+type ShelfMiss = { item: { po_item_id: string; product_id: string }; error?: string }
+
+// Each line by its name on the PO; its product id only if the line can't be read.
+async function shelfWarningText(misses: ShelfMiss[]): Promise<string[]> {
+  if (!misses.length) return []
+  const rows = await queryMany<{ id: string; name: string }>(
+    `SELECT id::text AS id, product_name AS name FROM purchase_order_items WHERE id = ANY($1::uuid[])`,
+    [misses.map(m => m.item.po_item_id)]
+  ).catch(() => null)
+  const names = new Map((rows ?? []).map(r => [r.id, r.name]))
+  return misses.map(({ item, error }) => {
+    const name = names.get(item.po_item_id) || `product ${item.product_id}`
+    return error ? `Shelf update failed for ${name}: ${error}` : `No shelf location for ${name} — stock added but not placed on a shelf.`
+  })
+}
+
 const postSchema = z.object({
   warehouse_id: zUuid.nullish(),
   items: z
@@ -361,7 +377,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       // Batch-tracked (perishable or serialized): recompute shelf_stock from
       // product_batches then sync inventory_quantity. Plain: adjustStock directly.
       const syncedPerishable = new Set<string>()
-      const shelfWarnings: string[] = []
+      const shelfMisses: ShelfMiss[] = []
       for (const item of items) {
         const factor = item.purchase_unit_factor ?? 1
         const qtyReceived = item.quantity_received * factor
@@ -386,14 +402,13 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
           } else {
             // Non-perishable with no shelf location: inventory_quantity was bumped but
             // shelf_stock cannot be — flag so the divergence is visible, not silent.
-            shelfWarnings.push(
-              `No shelf location for product ${item.product_id} — stock added but not placed on a shelf.`
-            )
+            shelfMisses.push({ item })
           }
         } catch (err: any) {
-          shelfWarnings.push(`Shelf update failed for product ${item.product_id}: ${err?.message || 'unknown error'}`)
+          shelfMisses.push({ item, error: err?.message || 'unknown error' })
         }
       }
+      const shelfWarnings = await shelfWarningText(shelfMisses)
 
       if (receivedAmount > 0) {
         const expClient = await getClient()

@@ -594,14 +594,14 @@ const useOrderAndPay = () => isEuropeanStore(useStoreConfig().region?.country)
 
 /** The place-order / pay button, or the notice when no payment method is available. */
 export function PlaceOrderButton({ c }: P) {
-  const { noPaymentMethod, submitDisabled, isSubmitting, isOnlinePay, finalTotal, paymentMethod } = c
+  const { noPaymentMethod, hasDigital, submitDisabled, isSubmitting, isOnlinePay, finalTotal, paymentMethod } = c
   const orderAndPay = useOrderAndPay()
   const t = useTranslations('checkout')
   const fmt = useStoreFormatters()
   return (
     noPaymentMethod ? (
       <div className="ui-card bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 px-4 py-3 rounded-lg">
-        {t('checkoutScreen.cannotAccept')}
+        {t(hasDigital ? 'checkoutScreen.digitalNeedsOnlinePay' : 'checkoutScreen.cannotAccept')}
       </div>
     ) : (
       <button

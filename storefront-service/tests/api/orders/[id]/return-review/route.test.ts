@@ -412,6 +412,21 @@ describe('POST /api/orders/[id]/return-review', () => {
     expect(body.refundFailed).toBe(false)
   })
 
+  it('closing a refund no gateway took says no money went back, unless the store had already recorded it', async () => {
+    vi.mocked(jwt.authenticateAdmin).mockResolvedValue(ADMIN as any)
+    vi.mocked(razorpayLib.isRazorpayEnabled).mockResolvedValue(false)
+    const close = async (payment_status: string) => {
+      vi.mocked(db.queryOne)
+        .mockResolvedValueOnce({ ...MOCK_ORDER, status: 'return_received', payment_status })
+        .mockResolvedValueOnce(MOCK_RETURN_REQUEST)
+      return (await POST(makeRequest({ action: 'process' }) as any, PARAMS)).json()
+    }
+    const cod = await close('cod_collected')
+    expect(cod).toMatchObject({ newStatus: 'returned', refundFailed: false, refunded: false })
+    expect(email.sendPaymentStatusUpdate).not.toHaveBeenCalled()
+    expect((await close('refunded')).refunded).toBe(true)
+  })
+
   // --- process/refund: Razorpay enabled but payment record has no transaction_id ---
 
   it('processes refund when payment record has no transaction_id — falls through to manual path', async () => {

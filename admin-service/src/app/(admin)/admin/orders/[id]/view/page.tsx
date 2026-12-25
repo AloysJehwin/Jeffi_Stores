@@ -1,3 +1,4 @@
+import { recordId } from '@/lib/admin/record-id'
 import { notFound } from 'next/navigation'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { ltrText } from '@jeffi/i18n'
@@ -104,7 +105,7 @@ export default async function OrderDetailsPage({
   params: Promise<{ id: string }>
   searchParams?: Promise<{ [key: string]: string | string[] | undefined }>
 }) {
-  const { id } = await params
+  const id = recordId((await params).id)
   const resolvedSearchParams = searchParams ? await searchParams : undefined
   const back = resolvedSearchParams?.back
   const backUrl = typeof back === 'string' && back.startsWith('/admin/orders') ? back : '/admin/orders'
@@ -459,6 +460,7 @@ export default async function OrderDetailsPage({
             upi={upiPending}
             bankOrderId={order.payment_mode === 'bank_transfer' || order.payment_mode === 'manual_method' ? order.id : null}
             paymentStatus={order.payment_status}
+            orderStatus={order.status}
             manual={order.payment_mode === 'manual_method'}
           />
           <div data-tour="orderDetail.items"><Card title={t('orders.view.orderItems')}>

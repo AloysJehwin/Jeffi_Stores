@@ -155,12 +155,16 @@
       "replacementCreated": "Tu pedido de reemplazo <link>#{number}</link> se ha creado y confirmado.",
       "noRefund": "Tu devolución ha sido aceptada. Se aplicó un cargo por gestión de devolución de {charge} al importe reembolsable de {gross}, por lo que no se reembolsó ningún importe por esta devolución.",
       "netRefund": "Tu reembolso de {net} se ha procesado ({gross} menos un cargo por gestión de devolución de {charge}). Puede tardar entre 5 y 7 días hábiles en reflejarse en tu cuenta.",
-      "refunded": "Tu reembolso se ha procesado. Puede tardar entre 5 y 7 días hábiles en reflejarse en tu cuenta."
+      "refunded": "Tu reembolso se ha procesado. Puede tardar entre 5 y 7 días hábiles en reflejarse en tu cuenta.",
+      "owed": "Tu devolución está completa. La tienda te debe {amount} y te enviará el importe directamente.",
+      "owedLess": "Tu devolución está completa. La tienda te debe {net} ({gross} menos un cargo por devolución de {charge}) y te enviará el importe directamente.",
+      "owedLater": "Tu devolución está completa. La tienda te enviará el reembolso directamente."
     },
     "returnedItems": {
       "replacementTitle": "Artículos solicitados para reemplazo",
       "returnTitle": "Artículos en devolución",
       "refundTotal": "· Reembolso de {amount}",
+      "refundLessCharge": "· Reembolso: {gross} menos un cargo por devolución de {charge}: {net}",
       "valueTotal": "· Valor de {amount}",
       "line": "Cant. {quantity} × {price}"
     },
@@ -170,6 +174,8 @@
       "replacement": "reemplazo",
       "selectItems": "Selecciona los artículos que quieres devolver",
       "itemLine": "Cant.: {quantity} · {price}",
+      "refundTotal": "Reembolso: {amount}",
+      "refundLessCharge": "Reembolso: {gross} menos un cargo por devolución de {charge}: {net}",
       "reason": "Motivo",
       "reasonPlaceholder": "Selecciona un motivo…",
       "reasons": {

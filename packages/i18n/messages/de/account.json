@@ -155,12 +155,16 @@
       "replacementCreated": "Ihre Ersatzbestellung <link>#{number}</link> wurde erstellt und bestätigt.",
       "noRefund": "Ihre Rücksendung wurde angenommen. Auf den erstattungsfähigen Betrag von {gross} wurde eine Bearbeitungsgebühr für Rücksendungen von {charge} angerechnet, daher wurde für diese Rücksendung kein Betrag erstattet.",
       "netRefund": "Ihre Rückerstattung von {net} wurde veranlasst ({gross} abzüglich einer Bearbeitungsgebühr für Rücksendungen von {charge}). Es kann 5–7 Werktage dauern, bis der Betrag auf Ihrem Konto erscheint.",
-      "refunded": "Ihre Rückerstattung wurde veranlasst. Es kann 5–7 Werktage dauern, bis der Betrag auf Ihrem Konto erscheint."
+      "refunded": "Ihre Rückerstattung wurde veranlasst. Es kann 5–7 Werktage dauern, bis der Betrag auf Ihrem Konto erscheint.",
+      "owed": "Ihre Rücksendung ist abgeschlossen. Der Shop schuldet Ihnen {amount} und schickt Ihnen den Betrag direkt.",
+      "owedLess": "Ihre Rücksendung ist abgeschlossen. Der Shop schuldet Ihnen {net} ({gross} abzüglich einer Rücksendegebühr von {charge}) und schickt Ihnen den Betrag direkt.",
+      "owedLater": "Ihre Rücksendung ist abgeschlossen. Der Shop schickt Ihnen die Rückerstattung direkt."
     },
     "returnedItems": {
       "replacementTitle": "Artikel, für die Ersatz angefordert wurde",
       "returnTitle": "Artikel in Rücksendung",
       "refundTotal": "· {amount} Rückerstattung",
+      "refundLessCharge": "· Rückerstattung: {gross} abzüglich einer Rücksendegebühr von {charge}: {net}",
       "valueTotal": "· {amount} Wert",
       "line": "Menge {quantity} × {price}"
     },
@@ -170,6 +174,8 @@
       "replacement": "Ersatz",
       "selectItems": "Artikel für die Rücksendung auswählen",
       "itemLine": "Menge: {quantity} · {price}",
+      "refundTotal": "Rückerstattung: {amount}",
+      "refundLessCharge": "Rückerstattung: {gross} abzüglich einer Rücksendegebühr von {charge}: {net}",
       "reason": "Grund",
       "reasonPlaceholder": "Grund auswählen…",
       "reasons": {

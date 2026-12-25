@@ -505,7 +505,8 @@
       "fileFormatExample": "e.g. PDF, ZIP, EXE",
       "platforms": "Platform Compatibility <muted>(comma-separated)</muted>",
       "platformsExample": "e.g. Windows, macOS, Linux",
-      "saveFirst": "Save the product first, then upload files in the Digital Files panel. Buyers open them in the vault."
+      "saveFirst": "Save the product first, then upload files in the Digital Files panel. Buyers open them in the vault.",
+      "noOnlinePayment": "Your store can't take an online payment yet, so shoppers can't order digital products. <link>Set up an online payment</link> to sell them."
     },
     "subscription": {
       "intervalsOffered": "Billing intervals offered",
@@ -2596,7 +2597,6 @@
     "title": "Cash Sales",
     "description": "Walk-in sales — no customer details",
     "tabs": {
-      "newSale": "New sale",
       "held": "Held bills",
       "overview": "Overview"
     },

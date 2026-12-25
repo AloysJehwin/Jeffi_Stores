@@ -1,3 +1,4 @@
+import { recordId } from '@/lib/admin/record-id'
 import { redirect } from 'next/navigation'
 import { ap } from '@/lib/shared/admin-path'
 import { getHost } from '@/lib/tenancy/get-host'
@@ -5,7 +6,7 @@ import { getHost } from '@/lib/tenancy/get-host'
 export default async function MailerIdRedirect({
   params, searchParams,
 }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string>> }) {
-  const { id } = await params
+  const id = recordId((await params).id)
   const qs = new URLSearchParams(await searchParams).toString()
   redirect(ap(`/admin/marketing/messaging/${id}/view${qs ? `?${qs}` : ''}`, await getHost()))
 }

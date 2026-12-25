@@ -129,6 +129,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
   const [isLoadingShipping, setIsLoadingShipping] = useState(false)
   const [shippingError, setShippingError] = useState('')
   const [serviceable, setServiceable] = useState<boolean>(true)
+  const [noCourier, setNoCourier] = useState(false)
   // Buy-now learns digitalness from the rate quote (the intent payload doesn't carry it).
   const [rateDigital, setRateDigital] = useState<{ hasDigital: boolean; digitalOnly: boolean } | null>(null)
   const [minOrderAmount, setMinOrderAmount] = useState(0)
@@ -529,6 +530,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
         if (!latest()) return
         if (isBuyNow) setRateDigital({ hasDigital: !!data.hasDigital, digitalOnly: !!data.digitalOnly })
         setServiceable(data.serviceable !== false)
+        setNoCourier(data.serviceable === false && data.source === 'no_courier')
         if (data.serviceable === false) {
           setShippingCharge(null)
           setShippingMeta(null)
@@ -546,7 +548,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
       })
   }, [selectedAddress?.postal_code, rateCountry, cartSubtotal, physicalSubtotal, allDigital, paymentMethod])
   // Abroad the refusal names the reason, never a pincode.
-  const notServiceableText = rateCountry ? shippingError || tzone('countryNotServed') : t('notServiceable')
+  const notServiceableText = rateCountry ? shippingError || tzone('countryNotServed') : noCourier ? tpay('noCourier') : t('notServiceable')
   // DAP: a delivery across a customs border may owe import duties on arrival, not in this total.
   const dutyNotice = !!rateCountry && serviceable && !allDigital && crossesCustoms(storeRegion?.country ?? '', rateCountry)
 
@@ -1447,7 +1449,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                           return (
                             <p className="text-[11px] text-foreground-muted mt-0.5">
                               {prices.rupees
-                                ? t('inclGst', { amount: prices.number(gst, { minimumFractionDigits: 3 }), rate: String(buyNowItem.gstPercentage) })
+                                ? t('inclGst', { amount: two(gst), rate: String(buyNowItem.gstPercentage) })
                                 : tamount('inclGst', { amount: prices.money(gst), rate: String(buyNowItem.gstPercentage) })}
                             </p>
                           )
@@ -1989,7 +1991,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
 
               {noPaymentMethod ? (
                 <div className="ui-card bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 px-4 py-3 rounded-lg text-sm">
-                  {t('unableToAccept')}
+                  {hasDigital ? tpay('digitalNeedsOnlinePay') : t('unableToAccept')}
                 </div>
               ) : (
                 <form onSubmit={handleSubmitOrder}>

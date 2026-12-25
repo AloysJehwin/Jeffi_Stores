@@ -69,6 +69,7 @@ export default function OrderDetailScreen() {
   const returnRequest = returnQ.data?.returnRequest ?? null
   const monthlyLimitReached = !!returnQ.data?.monthlyLimitReached
   const refundBreakdown = returnQ.data?.refundBreakdown ?? null
+  const refundSent = returnQ.data?.refundSent ?? null
 
   const [showCancelConfirm, setShowCancelConfirm] = useState(false)
   const [isCancelling, setIsCancelling] = useState(false)
@@ -84,6 +85,8 @@ export default function OrderDetailScreen() {
   const [isSubmittingReturn, setIsSubmittingReturn] = useState(false)
   const [returnError, setReturnError] = useState('')
   const [returnSelectedItems, setReturnSelectedItems] = useState<Record<string, boolean>>({})
+  // How many of a line go back; a line not in here goes back whole.
+  const [returnQuantities, setReturnQuantities] = useState<Record<string, number>>({})
   const [showReviewModal, setShowReviewModal] = useState(false)
 
   const fetchOrder = useCallback(async () => {
@@ -170,11 +173,12 @@ export default function OrderDetailScreen() {
         reason: returnReason,
         description: returnDescription || undefined,
         image_urls: [],
-        items: selectedItemIds.map(itemId => ({ order_item_id: itemId, quantity: order.items.find(i => i.id === itemId)!.quantity })),
+        items: selectedItemIds.map(itemId => ({ order_item_id: itemId, quantity: returnQuantities[itemId] ?? order.items.find(i => i.id === itemId)!.quantity })),
       })
       showToast(trReturns('submitted'), 'success')
       setShowReturnForm(false)
       setReturnSelectedItems({})
+      setReturnQuantities({})
       await fetchOrder()
     } catch (err: any) {
       showToast(err?.message || trReturns('errors.submit'), 'error')
@@ -295,7 +299,8 @@ export default function OrderDetailScreen() {
 
   const { deliveryTs, canRefund, canReplace, canReturn, returnWindowExpired } = returnEligibility(order, returnRequest, monthlyLimitReached)
   const unpaidPending = order.status === 'pending' && order.paymentStatus === 'unpaid'
-  const showInvoice = !!order.invoiceNumber && !order.originalOrderId && !!order.viewToken && (order.paymentStatus === 'paid' || order.paymentStatus === 'cod_collected')
+  // Every order with an invoice shows it: a refund, in part or in full, leaves the invoice issued.
+  const showInvoice = !!order.invoiceNumber && !order.originalOrderId && !!order.viewToken
   const countdown = timeLeft !== null && timeLeft > 0 ? `${Math.floor(timeLeft / 60000)}:${String(Math.floor((timeLeft % 60000) / 1000)).padStart(2, '0')}` : null
 
   const a = order.pendingAdjustment
@@ -329,7 +334,7 @@ export default function OrderDetailScreen() {
 
               {showCancelConfirm && <CancelConfirm unpaidPending={unpaidPending} busy={isCancelling} onConfirm={handleCancelOrder} onKeep={() => setShowCancelConfirm(false)} />}
 
-              <StatusNotices order={order} returnRequest={returnRequest} refundBreakdown={refundBreakdown} />
+              <StatusNotices order={order} returnRequest={returnRequest} refundBreakdown={refundBreakdown} refundSent={refundSent} />
 
               {a && (
                 <AdjustmentNotice
@@ -349,7 +354,7 @@ export default function OrderDetailScreen() {
                 />
               )}
 
-              {returnRequest && !!returnRequest.items?.length && RETURN_STATUSES.includes(order.status) && <ReturnItems returnRequest={returnRequest} />}
+              {returnRequest && !!returnRequest.items?.length && RETURN_STATUSES.includes(order.status) && <ReturnItems returnRequest={returnRequest} refundBreakdown={refundBreakdown} />}
 
               {showReturnForm && (
                 <ReturnForm
@@ -362,9 +367,14 @@ export default function OrderDetailScreen() {
                   onType={rt => {
                     setReturnType(rt)
                     setReturnSelectedItems({})
+                    setReturnQuantities({})
                   }}
                   selected={returnSelectedItems}
                   onToggle={(itemId, on) => setReturnSelectedItems(prev => ({ ...prev, [itemId]: on }))}
+                  quantities={returnQuantities}
+                  onQuantity={(itemId, n) => setReturnQuantities(prev => ({ ...prev, [itemId]: n }))}
+                  lineSums={returnQ.data?.returnableLines ?? null}
+                  charge={returnQ.data?.returnCharge ?? 0}
                   reason={returnReason}
                   onReason={setReturnReason}
                   description={returnDescription}
@@ -376,6 +386,7 @@ export default function OrderDetailScreen() {
                     setShowReturnForm(false)
                     setReturnError('')
                     setReturnSelectedItems({})
+                    setReturnQuantities({})
                   }}
                 />
               )}

@@ -23,7 +23,7 @@ import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { IntlAddressFields } from '@/components/shared/AccountAddressForm'
 import { addressFormat } from '@/lib/shared/address-formats'
 import { countryLine, localityLine } from '@/lib/site/address-lines'
-import { toE164 } from '@/lib/shared/phone'
+import { indianMobileDigits, toE164 } from '@/lib/shared/phone'
 import PhoneInput from '@/components/shared/PhoneInput'
 
 // AUTH_POINTS.business, translated.
@@ -744,9 +744,8 @@ function BusinessSignUpPage() {
                     <input
                       type="tel"
                       inputMode="numeric"
-                      maxLength={10}
                       value={phone}
-                      onChange={e => setPhone(e.target.value.replace(/\D/g, ''))}
+                      onChange={e => setPhone(indianMobileDigits(e.target.value))}
                       className="ui-input w-full px-3 py-2.5 max-md:h-control border border-border-secondary rounded-e-lg bg-surface text-foreground text-sm focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
                       placeholder="00000 00000"
                     />

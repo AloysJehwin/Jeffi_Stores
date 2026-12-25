@@ -4,7 +4,7 @@ import { ChevronDown } from 'lucide-react-native'
 import { useTranslations } from 'use-intl'
 import { useTokens } from '../theme'
 import { useStoreRegion } from '../stores/regionStore'
-import { fitsCountry, phoneCountry, splitPhone, typedNational, type PhoneCountry } from '../lib/phone'
+import { fitsCountry, indianMobileDigits, phoneCountry, splitPhone, typedNational, type PhoneCountry } from '../lib/phone'
 import { Text } from './Text'
 import { TextField, type TextFieldProps } from './TextField'
 import { CountrySheet, useCountryRows } from './CountrySheet'
@@ -21,11 +21,10 @@ export const PhoneField = forwardRef<TextInputInstance, PhoneFieldProps>(functio
     <TextField
       ref={ref}
       value={value}
-      onChangeText={v => onChange(v.replace(/\D/g, '').slice(0, 10))}
+      onChangeText={v => onChange(indianMobileDigits(v))}
       keyboardType="phone-pad"
       textContentType="telephoneNumber"
       autoComplete="tel"
-      maxLength={10}
       placeholder={tr('mobilePlaceholder')}
       prefix={
         <View className="mr-3 flex-row items-center border-r border-border-default pr-3">

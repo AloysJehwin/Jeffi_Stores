@@ -173,10 +173,41 @@ describe('CheckoutReviewPage', () => {
     expect(screen.getByRole('button', { name: /Place Order/ })).toBeDisabled()
   })
 
+  it('says the store cannot deliver yet, not to try another address, when no courier is set up', async () => {
+    fetchMock.mockImplementation(async (url: string) => {
+      if (url === '/api/user/addresses') return ok({ addresses: [address] })
+      if (url === '/api/shipping/rate') return ok({ serviceable: false, source: 'no_courier' })
+      return ok({})
+    })
+    render(<CheckoutReviewPage />)
+    expect(await screen.findByText(/This store can't deliver orders yet/)).toBeInTheDocument()
+    expect(screen.queryByText(/use a different delivery address/)).toBeNull()
+    expect(screen.getByRole('button', { name: /Place Order/ })).toBeDisabled()
+  })
+
   it('shows the no-payment-method notice when nothing can take the order', async () => {
     flags = { codEnabled: false, razorpayEnabled: false, gstEnabled: true, upiEnabled: false }
     render(<CheckoutReviewPage />)
     expect(await screen.findByText(/unable to accept orders right now/)).toBeInTheDocument()
+  })
+
+  it('says a digital product needs an online payment the store has not set up, not a technical issue', async () => {
+    cart.cartItems = [{ ...cartItem, products: { ...cartItem.products, is_digital: true } }]
+    render(<CheckoutReviewPage />)
+    expect(await screen.findByText("This store can't take an online payment yet, so digital products can't be ordered here.")).toBeInTheDocument()
+    expect(screen.queryByText(/technical issue/)).toBeNull()
+  })
+
+  it('writes the GST of a Buy Now line with two decimals in an Indian store', async () => {
+    search = new URLSearchParams('intent=tok1')
+    const cartFetch = fetchMock.getMockImplementation()!
+    fetchMock.mockImplementation(async (url: string, init?: any) =>
+      url === '/api/checkout/intents/tok1'
+        ? ok({ mode: 'buyNow', productId: 'p1', qty: 1, buyMode: 'unit', price: 1000, productName: 'Cordless Drill', gstPercentage: 18 })
+        : cartFetch(url, init),
+    )
+    render(<CheckoutReviewPage />)
+    expect(await screen.findByText('incl. ₹152.54 GST @ 18%')).toBeInTheDocument()
   })
 
   it('keeps the City, State PIN line and the all-taxes note in an Indian store', async () => {

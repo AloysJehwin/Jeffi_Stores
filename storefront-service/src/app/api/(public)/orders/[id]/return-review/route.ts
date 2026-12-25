@@ -431,6 +431,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
           success: true,
           newStatus: 'returned',
           refundFailed,
+          // No gateway refund here: the money went back only if the store had already recorded it.
+          refunded: effectivePaymentStatus === 'refunded',
           stockWarnings,
           ...chargeBreakdown,
         })

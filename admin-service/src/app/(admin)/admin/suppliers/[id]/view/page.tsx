@@ -1,3 +1,4 @@
+import { recordId } from '@/lib/admin/record-id'
 import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
@@ -15,7 +16,7 @@ import { startSupplierDraft } from './actions'
 export const dynamic = 'force-dynamic'
 
 export default async function SupplierViewPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params
+  const id = recordId((await params).id)
   const host = await getHost()
   const t = await getTranslations('admin.commerce')
   const cookieStore = await cookies()

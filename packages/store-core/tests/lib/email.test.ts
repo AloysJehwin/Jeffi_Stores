@@ -527,6 +527,15 @@ describe('email.ts', () => {
       expect(html).toContain('Refund Processed')
     })
 
+    it('names the sum of a refund mail as the amount refunded, not the order amount', async () => {
+      await sendPaymentStatusUpdate('cust@example.com', 'Alice', 'ORD-001', 'id-1', 'refunded', 300)
+      expect(mockSendAuditedMail.mock.calls[0][0].html).toContain('Amount refunded')
+      expect(mockSendAuditedMail.mock.calls[0][0].html).not.toContain('Order Amount')
+      mockSendAuditedMail.mockClear()
+      await sendPaymentStatusUpdate('cust@example.com', 'Alice', 'ORD-001', 'id-1', 'paid', 1180)
+      expect(mockSendAuditedMail.mock.calls[0][0].html).toContain('Order Amount')
+    })
+
     it('says a part of the payment went back, and how much, for a change refunded in part', async () => {
       await sendPaymentStatusUpdate('cust@example.com', 'Alice', 'ORD-001', 'id-1', 'refunded', 40.1, undefined, { partial: true })
       const { html, subject } = mockSendAuditedMail.mock.calls[0][0]

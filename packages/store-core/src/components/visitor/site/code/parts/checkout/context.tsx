@@ -184,6 +184,7 @@ function CheckoutRoot({ children, builtInPayment }: { children: ReactNode; built
   const [shippingCharge, setShippingCharge] = useState<number | null>(null)
   const [codFee, setCodFee] = useState<number>(0)
   const [serviceable, setServiceable] = useState<boolean>(true)
+  const [noCourier, setNoCourier] = useState(false)
   const [refusal, setRefusal] = useState<ShippingRefusal | null>(null)
   const [rateDigital, setRateDigital] = useState<{ hasDigital: boolean; digitalOnly: boolean } | null>(null)
 
@@ -485,12 +486,13 @@ function CheckoutRoot({ children, builtInPayment }: { children: ReactNode; built
         if (d?.charge != null) setShippingCharge(Number(d.charge))
         setCodFee(d?.codFee != null ? Number(d.codFee) : 0)
         setServiceable(d?.serviceable !== false)
+        setNoCourier(d?.serviceable === false && d?.source === 'no_courier')
         setRefusal(d?.serviceable === false ? (d.refusal ?? 'country') : null)
       })
       .catch(() => {})
   }
   const notServiceableText = !abroad
-    ? t('checkoutScreen.notServiceable')
+    ? t(noCourier ? 'checkoutScreen.noCourier' : 'checkoutScreen.notServiceable')
     : refusal === 'weight'
       ? t('zones.tooHeavy')
       : refusal === 'area'

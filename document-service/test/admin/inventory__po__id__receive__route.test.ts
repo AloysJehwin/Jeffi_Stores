@@ -742,4 +742,32 @@ describe('POST /api/admin/inventory/po/[id]/receive', () => {
     expect(res.status).toBe(200)
     expect(capturedGrnItemQty).toBe(12)
   })
+
+  describe('stock it could not place on a shelf', () => {
+    const receive = async (names: () => Promise<unknown>) => {
+      mockAuth.mockResolvedValue(admin as any)
+      mockHasScope.mockReturnValue(true)
+      mockParseBody.mockReturnValue({ ok: true, data: { items: validBody.items } } as any)
+      mockQueryOne.mockResolvedValueOnce(mockPO as any).mockResolvedValueOnce({ cnt: 0 } as any)
+      mockGetClient.mockResolvedValue(buildMockClient() as any)
+      mockQueryMany.mockImplementation(((sql: string) => (sql.includes('FROM purchase_order_items WHERE id = ANY') ? names() : Promise.resolve([]))) as any)
+      const res = await POST(makePost(validBody), params as any)
+      expect(res.status).toBe(200)
+      return (await res.json()).warnings
+    }
+
+    it('names the product by its line on the PO', async () => {
+      expect(await receive(async () => [{ id: 'poi-1', name: 'Cordless Drill' }])).toEqual([
+        'No shelf location for Cordless Drill — stock added but not placed on a shelf.',
+      ])
+      const lookup = mockQueryMany.mock.calls.find(c => String(c[0]).includes('WHERE id = ANY'))
+      expect(lookup?.[1]).toEqual([['poi-1']])
+    })
+
+    it('falls back to the product id when the line cannot be read', async () => {
+      expect(await receive(() => Promise.reject(new Error('db down')))).toEqual([
+        'No shelf location for product prod-1 — stock added but not placed on a shelf.',
+      ])
+    })
+  })
 })
