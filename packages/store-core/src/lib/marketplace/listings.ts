@@ -331,7 +331,7 @@ export async function pollListingTasks(channel: MarketplaceChannel, adapter: Mar
     completed++
     if (all) {
       await query(
-        `UPDATE marketplace_listings SET status = $3, issues = CASE WHEN $3 = 'rejected' THEN '["The marketplace rejected the submission."]'::jsonb ELSE '[]'::jsonb END,
+        `UPDATE marketplace_listings SET status = $3, issues = CASE WHEN $3::varchar = 'rejected' THEN '["The marketplace rejected the submission."]'::jsonb ELSE '[]'::jsonb END,
            synced_at = now(), updated_at = now() WHERE channel = $1 AND id = ANY($2::uuid[]) AND status = 'submitted'`,
         [channel, t.listing_ids, all]
       )

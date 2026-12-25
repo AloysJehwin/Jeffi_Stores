@@ -260,7 +260,7 @@ export async function createProduct(formData: FormData): Promise<ProductActionRe
           weight_grams, package_type, length_cm, breadth_cm, height_cm, cost_price, discount_pct, supplier_id,
           subscription_price, subscription_total_cycles, subscription_min_cycles, subscription_prices, is_digital,
           gtin_source, gtin_updated_at
-        ) VALUES (${[...Array(37)].map((_, i) => `$${i + 1}`).join(', ')}, CASE WHEN $15 IS NOT NULL THEN 'manual' END, CASE WHEN $15 IS NOT NULL THEN NOW() END)`,
+        ) VALUES (${[...Array(37)].map((_, i) => `$${i + 1}`).join(', ')}, CASE WHEN $15::varchar IS NOT NULL THEN 'manual' END, CASE WHEN $15::varchar IS NOT NULL THEN NOW() END)`,
         [
           productId,
           name,
@@ -380,7 +380,7 @@ export async function createProduct(formData: FormData): Promise<ProductActionRe
       for (const variant of variants) {
         await db.query(
           `INSERT INTO product_variants (product_id, sku, variant_name, price, mrp, mrp_ex_gst, price_ex_gst, stock_status, mpn, gtin, pricing_type, unit, numeric_value, weight_grams, package_type, length_cm, breadth_cm, height_cm, sub_variant_type, variant_type, discount_pct, asin, isbn, is_active, subscription_price, subscription_prices, gtin_source, gtin_updated_at, extra_delivery_days, extra_delivery_charge)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, true, $24, $25::jsonb, CASE WHEN $10 IS NOT NULL THEN 'manual' END, CASE WHEN $10 IS NOT NULL THEN NOW() END, $26, $27)`,
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, true, $24, $25::jsonb, CASE WHEN $10::varchar IS NOT NULL THEN 'manual' END, CASE WHEN $10::varchar IS NOT NULL THEN NOW() END, $26, $27)`,
           [
             productId,
             variantSkuFor(String(variant.variant_name)),

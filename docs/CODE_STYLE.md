@@ -43,7 +43,9 @@ Enforced by ESLint and `app-import-boundaries.test.ts`, and `npm run check:ai-ro
 - The root `database/` folder holds `extensions.sql` and a README, nothing else.
 - Apply schema only to a local database. Production changes go through the release scripts.
 
-Enforced by `[db-root]`, `[db-layout]`, `[db-migration]`, `[db-release]` and the `db-files` tests.
+- A parameter used twice in one statement gets its type where it is compared: `SET status = $2, … CASE WHEN $2::varchar = 'done'`. Without it Postgres refuses the statement, and a mocked test doesn't notice.
+
+Enforced by `[db-root]`, `[db-layout]`, `[db-migration]`, `[db-release]`, the `db-files` tests and `npm run check:sql` (every statement in the code, parsed against the schema; needs `jeffi_test`, runs in CI "API tests (real DB)").
 
 ## Admin routes and tenant data
 

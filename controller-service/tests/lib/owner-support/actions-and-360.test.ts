@@ -137,7 +137,7 @@ describe('loadTenant360', () => {
     store.tenantConversations.mockResolvedValue([{ id: 'c-1' }])
     fleet.getFleet.mockResolvedValue({ tenants: { acme: { servers: [{ state: 'running' }, { state: 'stopped' }], pods: { ready: 3, total: 4 } } } })
     host.lookupTenantContextById.mockResolvedValue({ tenantId: TID })
-    db.queryMany.mockResolvedValue([{ channel: 'sms', direction: 'outbound', to_number: '+91', kind: 'otp', status: 'sent', created_at: '2026-11-05T00:00:00Z' }])
+    db.queryMany.mockResolvedValue([{ channel: 'sms', direction: 'outbound', to_number: '+91', kind: 'otp', status: 'sent', sent_at: '2026-11-05T00:00:00Z' }])
     pool.query.mockImplementation(async (sql: string) => {
       if (sql.includes('FROM tenant_kyc')) return { rows: [{ owner_id: 'o-1', mobile: '+919876543210' }] }
       if (sql.includes('JOIN billing_subscriptions')) return { rows: [{ id: 'l-1' }] }

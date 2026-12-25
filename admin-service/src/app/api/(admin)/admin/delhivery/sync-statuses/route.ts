@@ -383,7 +383,7 @@ async function handle(request: NextRequest) {
     const awbList = Array.from(pickedUpAwbs)
     await query(
       `UPDATE delhivery_pickup_requests
-       SET pickup_status = 'picked_up', updated_at = NOW()
+       SET pickup_status = 'picked_up'
        WHERE pickup_status = 'pending'
          AND awbs && $1::text[]`,
       [awbList]
