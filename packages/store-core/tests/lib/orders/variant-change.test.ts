@@ -60,6 +60,11 @@ describe('computeVariantChangePreview', () => {
     const r = computeVariantChangePreview({ oldUnitPrice: 1180, qty: 2, newV: boxRow as any, gstEnabled: true })
     expect(r).toMatchObject({ newUnitPrice: 2360, priceDiff: 2360, settlementType: 'collect' })
   })
+  it('takes the tax along where the prices leave it out', () => {
+    const r = computeVariantChangePreview({ oldUnitPrice: 100, qty: 2, newV: priceRow as any, gstEnabled: false, currency: 'USD', taxOnTop: 7.25 })
+    // (200 - 100) * 2 and 7.25% of it
+    expect(r).toMatchObject({ newUnitPrice: 200, priceDiff: 214.5, settlementType: 'collect' })
+  })
   it('prices the box without GST when GST is off, and in whole yen', () => {
     expect(computeVariantChangePreview({ oldUnitPrice: 2000, qty: 1, newV: boxRow as any, gstEnabled: false }).priceDiff).toBe(0)
     const yen = { ...priceRow, price: 333, price_ex_gst: null, unit_factor: '1' }
