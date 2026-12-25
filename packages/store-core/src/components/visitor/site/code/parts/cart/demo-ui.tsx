@@ -1,4 +1,5 @@
 import { useTranslations } from 'next-intl'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { demoTotal, type DemoLine } from './demo'
 
@@ -7,6 +8,8 @@ import { demoTotal, type DemoLine } from './demo'
 export function DemoTotals({ lines, delivery = false }: { lines: DemoLine[]; delivery?: boolean }) {
   const t = useTranslations('checkout')
   const fmt = useStoreFormatters()
+  // Whether a store abroad's prices hold the tax is its own setting.
+  const abroad = useStoreConfig().region?.isIndia === false
   const total = demoTotal(lines)
   const count = lines.reduce((s, l) => s + l.qty, 0)
   return (
@@ -25,7 +28,7 @@ export function DemoTotals({ lines, delivery = false }: { lines: DemoLine[]; del
         <span>{t('parts.total')}</span>
         <span>{fmt.money(total)}</span>
       </div>
-      <p className="text-xs text-foreground-muted">{t('parts.allTaxes')}</p>
+      {!abroad && <p className="text-xs text-foreground-muted">{t('parts.allTaxes')}</p>}
     </div>
   )
 }

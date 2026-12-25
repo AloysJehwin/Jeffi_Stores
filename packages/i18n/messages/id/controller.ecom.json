@@ -3644,6 +3644,11 @@
           "placeholder": "mis. Keluarga penenun sejak 1962; setiap sari memiliki tanda sutra"
         }
       },
+      "abroad": {
+        "sell": "mis. Kemeja, gaun, dan taplak meja linen jahitan tangan",
+        "audience": "mis. Keluarga yang membeli lebih sedikit, tetapi lebih baik",
+        "notes": "mis. Bengkel keluarga sejak 1962; setiap barang diberi nomor"
+      },
       "moods": {
         "warmFestive": "Hangat & meriah",
         "minimalModern": "Minimalis & modern",

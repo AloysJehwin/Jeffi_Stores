@@ -8,9 +8,13 @@ import { SLIDE_RULES, isSlideLayout } from './slide-rules'
 import type { DesignDirection, PlannedPage, PlannedSection, SectionRhythm, StudioBrief } from './types'
 import { uiStyle } from './ui-styles'
 import { utilityRules } from './utility'
+import { saidAbroad } from '../abroad-words'
 import { placeOf } from './place'
 
 type Place = Pick<StudioBrief, 'country'>
+
+/** The page's component library, described for the store's country. */
+const library = (page: PageKey, b?: Place) => (placeOf(b).isIndia ? libraryText(page) : saidAbroad(libraryText(page)))
 
 // The section prompts: who writes, the code engine's TSX rules (codeRules), responsive and theme rules, the page's
 // component library, then the store, the direction, the page plan and the one section asked for.
@@ -92,12 +96,12 @@ ${RESPONSIVE}
 ${themeRules(d)}
 ${DESIGN_RULE}
 
-Copy: ${where.english}, specific to this store and its shoppers, short headings, no emoji, no prices, discounts, offer codes, numbers (customers served, years, orders, pin codes) or claims you were not given. Never invent quotes, testimonials, people, experts, panels, awards, certifications, guarantees, or free-shipping, delivery or returns promises the brief does not give. The section labels in the plan are notes for you, not headings: write real headings.
+Copy: ${where.english}, specific to this store and its shoppers, short headings, no emoji, no prices, discounts, offer codes, numbers (customers served, years, orders, ${where.isIndia ? 'pin codes' : 'postcodes'}) or claims you were not given. Never invent quotes, testimonials, people, experts, panels, awards, certifications, guarantees, or free-shipping, delivery or returns promises the brief does not give. The section labels in the plan are notes for you, not headings: write real headings.
 
 ${page === 'header' ? `${HEADER_RULE}\n\n` : ''}${PAGE_RULES[page] ? `${PAGE_RULES[page]}\n\n` : ''}${utilityRules(page)}Reply with one \`\`\`tsx code block and nothing else.
 
 Component library for this page:
-${libraryText(page)}`
+${library(page, b)}`
 }
 
 export function briefText(b: StudioBrief): string {
@@ -221,7 +225,7 @@ ${themeRules(d)}
 Reply with one \`\`\`tsx code block and nothing else.
 
 Card parts and the pieces a card may use:
-${libraryText('card')}`
+${library('card', b)}`
 }
 
 export function cardUser(b: StudioBrief, d: DesignDirection): string {

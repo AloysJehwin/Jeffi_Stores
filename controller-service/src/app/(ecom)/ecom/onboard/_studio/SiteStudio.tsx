@@ -383,6 +383,7 @@ export default function SiteStudio({
                     logoUrl={logoUrl}
                     storeName={s.brief?.storeName || storeName || t('studio.site.yourStore')}
                     finishing={busy === 'finish'}
+                    copy={s.answers.country ? { sell: { placeholder: t('studio.brief.abroad.sell') }, audience: { placeholder: t('studio.brief.abroad.audience') }, notes: { placeholder: t('studio.brief.abroad.notes') } } : undefined}
                     onSave={a => void studioPost('answer', { answers: a }).catch(() => {})}
                     onHelp={async (key, a) => {
                       try {

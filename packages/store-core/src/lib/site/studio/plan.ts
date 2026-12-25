@@ -5,6 +5,7 @@ import { factsText, shownFacts } from './facts'
 import type { PlannedPage, PlannedSection, SectionRhythm, StudioBrief, StudioPlan, ThemedPage } from './types'
 import { SHOWCASE_PAGE_KEY } from '../../showcase/types'
 import { UTILITY_SPECS } from './utility'
+import { sayAbroad } from '../abroad-words'
 import { aBusiness, newStoreSite, onePage, placeOf } from './place'
 
 // The page plan (contract section 2): engaging pages get sections the AI designs, chosen for this brief; the rest take
@@ -349,6 +350,9 @@ export const LAYOUTS = [
 ] as const
 
 const specsFor = (audience: SiteAudience) => (audience === 'business' ? BUSINESS : STORE)
+
+/** A page's ideas, said for the store's country. */
+const told = (b: StudioBrief, spec: PageSpec): PageSpec => (placeOf(b).isIndia ? spec : sayAbroad(spec))
 /** The spec a planned page was made from. */
 const specOf = (p: Pick<PlannedPage, 'audience' | 'page'>): PageSpec | undefined =>
   (p.page === 'showcase' ? SHOWCASE : [...specsFor(p.audience), ...(p.audience === 'store' ? UTILITY_SPECS : [])]).find(s => s.page === p.page)
@@ -521,7 +525,7 @@ export async function plan(b: StudioBrief, audiences: SiteAudience[] = ['store']
   const auds: SiteAudience[] = audiences.includes('business') ? ['store', 'business'] : ['store']
   const r = rng(b.seed, 'plan')
   const candidates = shuffle(r, APPROACHES).slice(0, 3)
-  const specs = auds.flatMap(a => specsFor(a).map(spec => ({ audience: a, spec })))
+  const specs = auds.flatMap(a => specsFor(a).map(spec => ({ audience: a, spec: told(b, spec) })))
   const out =
     studioBudgetLeft() > 0
       ? await askJson(
@@ -540,7 +544,7 @@ ${specs.map(({ audience, spec }) => `- ${audience === 'business' ? 'business_' :
   const approach = APPROACHES.find(a => a.id === out?.approach) ?? candidates[0]
   const byPage = (out?.pages && typeof out.pages === 'object' ? out.pages : out) as Record<string, unknown> | null
   // The working pages come after, from their pools: kept out of the call so its answer stays short.
-  const pages: PlannedPage[] = [...specs, ...UTILITY_SPECS.map(spec => ({ audience: 'store' as SiteAudience, spec }))].map(({ audience, spec }) => {
+  const pages: PlannedPage[] = [...specs, ...UTILITY_SPECS.map(spec => ({ audience: 'store' as SiteAudience, spec: told(b, spec) }))].map(({ audience, spec }) => {
     const key = `${audience === 'business' ? 'business_' : ''}${spec.page}`
     const [min, max] = spec.sections
     let sections = readSections(byPage?.[key], r, spec).slice(0, max)
@@ -566,8 +570,9 @@ ${specs.map(({ audience, spec }) => `- ${audience === 'business' ? 'business_' :
 export async function replanPage(b: StudioBrief, current: StudioPlan, key: string): Promise<PlannedPage | null> {
   const page = current.pages.find(p => p.key === key)
   const showcase = page?.page === 'showcase'
-  const spec = page && specOf(page)
-  if (!page || !spec) return null
+  const found = page && specOf(page)
+  if (!page || !found) return null
+  const spec = told(b, found)
   const r = rng(b.seed ^ Date.now(), key)
   const out =
     studioBudgetLeft() > 0
@@ -599,8 +604,9 @@ export function plannedPage(p: StudioPlan, page: PlannedPage | string): PlannedP
  * of a store the studio never planned. Null for a page the studio does not design.
  */
 export function specPage(b: StudioBrief, audience: SiteAudience, page: PageKey, approachId = 'catalogue_first'): PlannedPage | null {
-  const spec = [...specsFor(audience), ...(audience === 'store' ? UTILITY_SPECS : [])].find(s => s.page === page)
-  if (!spec) return null
+  const found = [...specsFor(audience), ...(audience === 'store' ? UTILITY_SPECS : [])].find(s => s.page === page)
+  if (!found) return null
+  const spec = told(b, found)
   const approach = APPROACHES.find(a => a.id === approachId) ?? APPROACHES[1]
   const sections = fallbackSections(spec, approach.id, rng(b.seed ^ Date.now(), `${audience}:${page}`))
   return {

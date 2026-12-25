@@ -15,7 +15,7 @@ import PriorPriceNote from '@/components/shared/PriorPrice'
 import { siteCard } from '@/lib/site/card'
 import { priorText } from '@/lib/site/data/prior-text'
 import { siteFormat } from '@/lib/site/data/site-format'
-import { getStoreFormatters } from '@/lib/i18n/store-formatters'
+import { getAppRegion, getStoreFormatters } from '@/lib/i18n/store-formatters'
 import type { RenderCtx } from '@/lib/site/code/registry'
 import type { ProductDetailView, ProductView, SiteData } from '@/lib/site/data/types'
 import { productParts } from './context'
@@ -291,7 +291,8 @@ export async function renderPreview(name: string, ctx: RenderCtx, props: Record<
           )}
         </div>
       )
-    case 'DeliveryCheck':
+    case 'DeliveryCheck': {
+      const { isIndia } = await getAppRegion()
       return (
         <div role="presentation" className={cx('space-y-3', className)}>
           {props.policies !== false && (
@@ -304,12 +305,15 @@ export async function renderPreview(name: string, ctx: RenderCtx, props: Record<
               ))}
             </div>
           )}
-          <div className="flex gap-2">
-            <span className="ui-input flex h-11 flex-1 items-center rounded-lg border border-border-secondary bg-surface px-3 text-sm text-foreground-muted">{t('preview.enterPincode')}</span>
-            <span className="ui-btn flex h-11 items-center rounded-lg bg-accent-500 px-4 text-sm font-semibold text-white">{t('preview.check')}</span>
-          </div>
+          {isIndia && (
+            <div className="flex gap-2">
+              <span className="ui-input flex h-11 flex-1 items-center rounded-lg border border-border-secondary bg-surface px-3 text-sm text-foreground-muted">{t('preview.enterPincode')}</span>
+              <span className="ui-btn flex h-11 items-center rounded-lg bg-accent-500 px-4 text-sm font-semibold text-white">{t('preview.check')}</span>
+            </div>
+          )}
         </div>
       )
+    }
     default:
       return null
   }

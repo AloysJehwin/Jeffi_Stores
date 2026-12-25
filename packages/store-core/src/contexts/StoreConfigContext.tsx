@@ -1,6 +1,6 @@
 'use client'
 
-import { createContext, useContext, useState, useEffect, ReactNode } from 'react'
+import { createContext, useContext, useState, useEffect, useMemo, ReactNode } from 'react'
 import type { SiteChrome } from '@/lib/site/chrome-types'
 import type { PublicManualMethod } from '@/lib/payments/manual-methods/catalog'
 import type { ReturnsRegion } from '@/lib/export/region'
@@ -155,6 +155,12 @@ export function StoreConfigProvider({ children, initialConfig }: { children: Rea
   }, [])
 
   return <StoreConfigContext.Provider value={{ config, loaded }}>{children}</StoreConfigContext.Provider>
+}
+
+/** The platform's preview of a store that doesn't run yet: the defaults in that store's region, nothing fetched. */
+export function StorePreviewConfig({ region, children }: { region: NonNullable<StoreConfig['region']>; children: ReactNode }) {
+  const value = useMemo(() => ({ config: { ...DEFAULT_CONFIG, region }, loaded: true }), [region])
+  return <StoreConfigContext.Provider value={value}>{children}</StoreConfigContext.Provider>
 }
 
 export function useStoreConfig(): StoreConfig {

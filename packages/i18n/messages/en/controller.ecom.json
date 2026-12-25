@@ -3644,6 +3644,11 @@
           "placeholder": "e.g. Family weavers since 1962; every saree has a silk mark"
         }
       },
+      "abroad": {
+        "sell": "e.g. Hand-sewn linen shirts, dresses and table cloths",
+        "audience": "e.g. Families who buy less, but better",
+        "notes": "e.g. A family workshop since 1962; every piece is numbered"
+      },
       "moods": {
         "warmFestive": "Warm & festive",
         "minimalModern": "Minimal & modern",

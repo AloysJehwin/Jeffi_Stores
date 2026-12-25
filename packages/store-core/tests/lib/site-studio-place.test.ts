@@ -30,6 +30,15 @@ describe('studio place', () => {
     expect(sectionSystem('showcase', d, de)).toContain('of a business or professional in Germany as')
   })
 
+  it('offers a store abroad parts described without Indian words', () => {
+    const INDIAN = /pin ?code|\bGST|\bUPI\b|\bCOD\b|cash on delivery|\bIndia/i
+    for (const page of ['home', 'product', 'cart', 'checkout', 'products', 'header', 'footer', 'card'] as const) {
+      expect({ page, word: INDIAN.exec(sectionSystem(page, d, { country: 'DE' }))?.[0] }).toEqual({ page, word: undefined })
+    }
+    expect(sectionSystem('product', d)).toContain('Pincode delivery check;')
+    expect(sectionSystem('checkout', d)).toContain('(subtotal, GST, coupon, delivery, COD fee, total)')
+  })
+
   it('keeps a country only outside India, and fills it from the store', () => {
     expect(cleanAnswers({ sell: 'tea', country: 'de' }).country).toBe('DE')
     expect('country' in cleanAnswers({ sell: 'tea', country: 'IN' })).toBe(false)

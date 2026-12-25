@@ -2348,6 +2348,7 @@
   "packages/store-core/src/lib/shared/reading-direction.ts": ["controller","storefront","admin","business","showcase"],
   "packages/store-core/src/lib/shared/redirect.ts": ["storefront"],
   "packages/store-core/src/lib/shared/redis.ts": ["controller","storefront","admin","business","showcase"],
+  "packages/store-core/src/lib/shared/request-box.ts": ["controller","storefront","admin","business","showcase"],
   "packages/store-core/src/lib/shared/review-summary-types.ts": ["controller","storefront","admin","business","showcase"],
   "packages/store-core/src/lib/shared/review-summary.ts": ["storefront"],
   "packages/store-core/src/lib/shared/s3.ts": ["controller","storefront","admin","business","showcase"],

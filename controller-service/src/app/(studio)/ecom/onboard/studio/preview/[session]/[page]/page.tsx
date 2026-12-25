@@ -11,9 +11,10 @@ import CodeSection, { GUARD_CSS } from '@/components/visitor/site/code/CodeSecti
 import type { StudioPlan } from '@/lib/site/studio/types'
 import { getStudioSessionById } from '@controller/lib/site-studio/sessions'
 import { themePreviewSession } from '@controller/lib/site-studio/themes'
-import { signupRegion } from '@controller/lib/region/tenant-region'
+import { StorePreviewConfig } from '@/contexts/StoreConfigContext'
+import { previewRegion } from '@/lib/i18n/store-formatters'
+import { ownerDraftRegion } from '@controller/lib/region/draft-region'
 import { sampleInCurrency } from '@controller/lib/provisioning/sample-prices'
-import { getDraft } from '@/lib/tenant-registry'
 import ThemedSample from '@controller/app/(studio)/_preview/ThemedSample'
 import PreviewBridge from '@controller/app/(studio)/_preview/PreviewBridge'
 import ShowcasePreview from '@controller/app/(studio)/_preview/ShowcasePreview'
@@ -87,7 +88,8 @@ export default async function StudioPreviewPage({ params, searchParams }: { para
   const themed = plan?.themed.find(x => `${x.audience}:${x.key}` === key)
   const theme = normalizeTheme(s.theme ?? (s.direction as { theme?: object } | null)?.theme ?? null)
   // Sample prices are rupees inside; a store abroad previews them in its own currency, as it will be filled.
-  const region = signupRegion((await getDraft(own.owner_id).catch(() => null))?.data?.region)
+  const region = await ownerDraftRegion(own.owner_id)
+  previewRegion(region)
   const format = moneyFormat(region.currency)
   const sample = (c: SampleCatalog) => sampleSiteData(sampleInCurrency(c, region.currency), format, region.isIndia)
   const catalog = (s.catalog as SampleCatalog | null) ?? { ...EMPTY, store: { name: (s.brief as { storeName?: string } | null)?.storeName ?? t('studioPreview.yourStore') } }
@@ -137,7 +139,7 @@ ${cssVarsRule('.studio-preview.studio-preview', themeCssVars(theme))}
     <>
       <link rel="stylesheet" href={googleFontsHref(theme)} />
       <style dangerouslySetInnerHTML={{ __html: css }} />
-      <div className="studio-preview">{body}</div>
+      <div className="studio-preview">{region.isIndia ? body : <StorePreviewConfig region={region}>{body}</StorePreviewConfig>}</div>
       <PreviewBridge audience={audience} pages={pageKeys} />
     </>
   )

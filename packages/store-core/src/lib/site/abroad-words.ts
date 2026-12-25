@@ -25,6 +25,13 @@ const SAID: Words = [
   ['"Cash on delivery"', '"Payment"'],
   ['Do you offer cash on delivery?', 'How can I pay?'],
   [', including cash on delivery where we offer it, are listed', ' are listed'],
+  // The planner's section ideas and the parts it is offered
+  ['the pincode check with its policies', 'the delivery and return policies'],
+  ['tier pricing and GST invoices', 'tier pricing and tax invoices'],
+  ['Subtotal, GST, the applied', 'Subtotal, tax, the applied'],
+  ['(subtotal, GST, coupon, delivery, COD fee, total)', '(subtotal, tax, coupon, delivery, total)'],
+  [', free or paid, and any COD fee)', ', free or paid)'],
+  ['Pincode delivery check; policies adds the free delivery, returns,', 'What the shopper should know about delivery; policies adds the returns,'],
   // …and the notes their sections are designed again from
   [/,? (?:which|the way) Indian shoppers [^,.;]+/g, ''],
   [/(?: from)? (?:across|around|anywhere in) India\b/g, ''],
@@ -92,7 +99,7 @@ export const PEOPLE_ABROAD = ['Anna S.', 'Lukas K.', 'Maria P.', 'David N.', 'So
 export const saidAbroad = (text: string, words: Words = SAID): string =>
   words.reduce((s, [was, now]) => (typeof was === 'string' ? s.replaceAll(was, now) : s.replace(was, now)), text)
 
-/** Plain data (a template, a page doc, a plan) with every text said for a store abroad. */
+/** Plain data (a template, a page doc, a page's ideas) with every text said for a store abroad. */
 export const sayAbroad = <T>(value: T, words: Words = SAID): T =>
   JSON.parse(JSON.stringify(value), (_key, v) => (typeof v === 'string' ? saidAbroad(v, words) : v))
 

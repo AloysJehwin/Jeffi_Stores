@@ -5,13 +5,22 @@ import { getLocale } from 'next-intl/server'
 import { createFormatters, type Formatters } from '@jeffi/i18n'
 import { INDIA_REGION, type StoreRegion } from '@/lib/region/store-region'
 import { getStoreRegion } from '@/lib/region/store-region-server'
+import { requestBox } from '@/lib/shared/request-box'
 import { intlApp, type IntlApp } from './surfaces'
 
 const STORE_APPS: ReadonlySet<IntlApp> = new Set<IntlApp>(['storefront', 'admin', 'business'])
 
+const previewed = requestBox<StoreRegion>()
+
+/** The platform's preview of a store that doesn't run yet: the rest of this page is drawn in that store's region. */
+export function previewRegion(region: StoreRegion): void {
+  const box = previewed()
+  if (box) box.current = region
+}
+
 /** The region `app` formats in: the store's in the store apps, India's on the platform. Never throws. */
 export async function getAppRegion(app: IntlApp = intlApp()): Promise<StoreRegion> {
-  return STORE_APPS.has(app) ? getStoreRegion() : INDIA_REGION
+  return previewed()?.current ?? (STORE_APPS.has(app) ? getStoreRegion() : INDIA_REGION)
 }
 
 /** Formatters bound to a language and a region; with no region, India's (the formatters' own defaults). */

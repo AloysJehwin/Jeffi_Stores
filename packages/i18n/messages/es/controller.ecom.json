@@ -3644,6 +3644,11 @@
           "placeholder": "p. ej., Familia de tejedores desde 1962; cada sari lleva sello de seda"
         }
       },
+      "abroad": {
+        "sell": "p. ej., Camisas, vestidos y manteles de lino cosidos a mano",
+        "audience": "p. ej., Familias que compran menos, pero mejor",
+        "notes": "p. ej., Taller familiar desde 1962; cada pieza va numerada"
+      },
       "moods": {
         "warmFestive": "Cálido y festivo",
         "minimalModern": "Minimalista y moderno",

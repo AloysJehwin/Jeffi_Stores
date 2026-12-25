@@ -1,5 +1,5 @@
 import { AsyncLocalStorage } from 'node:async_hooks'
-import * as React from 'react'
+import { requestBox } from '@/lib/shared/request-box'
 import { dbSiteData } from './db'
 
 export * from './types'
@@ -15,17 +15,7 @@ import type { SiteData } from './types'
 // which is what a preview page wants. CodeSection also takes the source as a prop.
 
 const storage = new AsyncLocalStorage<SiteData>()
-type Box = { current: SiteData | null }
-const reactCache = (React as unknown as { cache?: <F extends (...a: never[]) => unknown>(fn: F) => F }).cache
-const requestBox: (() => Box) | null = typeof reactCache === 'function' ? reactCache((): Box => ({ current: null })) : null
-
-const box = (): Box | null => {
-  try {
-    return requestBox?.() ?? null
-  } catch {
-    return null
-  }
-}
+const box = requestBox<SiteData>()
 
 export function runWithSiteData<T>(src: SiteData, fn: () => Promise<T>): Promise<T> {
   const b = box()

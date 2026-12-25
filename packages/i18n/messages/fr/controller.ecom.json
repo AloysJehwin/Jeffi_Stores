@@ -3644,6 +3644,11 @@
           "placeholder": "ex. : Tisserands de père en fils depuis 1962 ; chaque sari porte le label Silk Mark"
         }
       },
+      "abroad": {
+        "sell": "ex. : Chemises, robes et nappes en lin cousues à la main",
+        "audience": "ex. : Des familles qui achètent moins, mais mieux",
+        "notes": "ex. : Un atelier familial depuis 1962 ; chaque pièce est numérotée"
+      },
       "moods": {
         "warmFestive": "Chaleureux et festif",
         "minimalModern": "Minimaliste et moderne",

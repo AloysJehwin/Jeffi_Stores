@@ -7,6 +7,7 @@ vi.mock('@/lib/shared/db', () => ({ queryMany: vi.fn(async () => []), queryOne: 
 import { saidAbroad, sayAbroad } from '@/lib/site/abroad-words'
 import { SLIDE_TEMPLATES, slideTemplate } from '@/lib/site/code/slide-templates'
 import { sitePacks } from '@/lib/site/packs'
+import { plan, specPage } from '@/lib/site/studio/plan'
 import { builtInTemplates } from '@/lib/site/templates'
 import { themeSite } from '@/lib/site/themes/apply'
 import { themePages } from '@/lib/site/themes/pages'
@@ -53,6 +54,20 @@ describe('starter content of a store abroad', () => {
     expect(indianTexts((await of('DE')).plan.pages.flatMap(p => p.sections.map(s => s.intent)))).toEqual([])
     expect((await of()).brief.audience).toBe('shoppers across India')
   }, 60_000)
+
+  it('gives the planner no Indian idea for a section', async () => {
+    const brief = (country?: string) => ({ storeName: 'S', summary: '', category: 'tools', audience: 'trade', voice: '', mood: '', references: [], vocabulary: [], seed: 7, ...(country && { country }) }) as never
+    const pages = (await plan(brief('DE'), ['store', 'business'])).pages
+    // The pick is seeded with the time: many moments, so every idea comes up.
+    vi.useFakeTimers({ toFake: ['Date'] })
+    try {
+      const ideas = (country?: string) => pages.flatMap(p => Array.from({ length: 40 }, (_, i) => (vi.setSystemTime(i * 1_000_003), specPage(brief(country), p.audience, p.page)!.sections.map(s => s.intent)))).flat()
+      expect(indianTexts([...new Set([...ideas('DE'), ...pages.flatMap(p => p.sections.map(s => s.intent))])])).toEqual([])
+      expect(ideas().join('\n')).toContain('GST invoices')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
 
   it('has none in the starter slides', () => {
     expect(SLIDE_TEMPLATES.flatMap(t => indianTexts(slideTemplate(t.id)))).toEqual([])
