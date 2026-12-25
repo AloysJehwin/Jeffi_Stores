@@ -4514,7 +4514,6 @@
       "loadMoreError": "Could not load more conversations.",
       "subtitle": "{count} open",
       "search": "Search conversations",
-      "searchPlaceholder": "Search name, store, phone, email",
       "clearSearch": "Clear search",
       "filterViews": "Filter conversations",
       "filterChannel": "Filter by channel",

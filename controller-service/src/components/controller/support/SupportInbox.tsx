@@ -214,7 +214,7 @@ export default function SupportInbox({ me, meName, initialId, onOpenCanned }: { 
             value={q}
             onChange={e => setQ(e.target.value)}
             aria-label={t('support.inbox.search')}
-            placeholder={t('support.inbox.searchPlaceholder')}
+            placeholder={t('support.start.searchPlaceholder')}
             className="h-9 w-full rounded-lg bg-surface-secondary pe-8 ps-9 text-sm text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-primary-500/40 max-md:h-11"
           />
           {q && (
