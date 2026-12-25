@@ -12,6 +12,7 @@ vi.mock('@/lib/payments/refund', () => ({
   refundAcrossPayments: vi.fn(),
 }))
 vi.mock('@/lib/shared/activity', () => ({ logActivity: vi.fn(() => Promise.resolve()) }))
+vi.mock('@/lib/email', () => ({ sendPaymentStatusUpdate: vi.fn(async () => ({ success: true })) }))
 
 import { POST } from '@admin/app/api/(admin)/admin/orders/[id]/adjustments/[adjId]/refund/route'
 import { authenticateAdmin } from '@/lib/auth/jwt'
@@ -19,6 +20,7 @@ import { hasScope } from '@/lib/auth/scopes'
 import { queryOne, query, resolveRequestTenant } from '@/lib/shared/db'
 import { isRazorpayEnabled } from '@/lib/payments/razorpay'
 import { externalRefundCeiling, recordExternalRefund, refundAcrossPayments } from '@/lib/payments/refund'
+import { sendPaymentStatusUpdate } from '@/lib/email'
 
 const admin = { adminId: 'a1', username: 'admin', role: 'admin', scopes: [] }
 const call = (body: unknown = {}, qs = '') =>
@@ -149,5 +151,34 @@ describe('POST /api/admin/orders/[id]/adjustments/[adjId]/refund', () => {
     const res = await call({ external: { method: 'razorpay_dashboard' } })
     expect(res.status).toBe(400)
     expect(recordExternalRefund).not.toHaveBeenCalled()
+  })
+
+  describe('the refund mail', () => {
+    const withMail = (amount: string) =>
+      vi.mocked(queryOne).mockResolvedValueOnce({ amount } as never).mockResolvedValueOnce({ ...order, email: 'c@example.com', name: 'Asha K' } as never)
+
+    it('tells the customer what went back for the changes, through the gateway or another way', async () => {
+      withMail('40.10')
+      vi.mocked(refundAcrossPayments).mockResolvedValue({ refunds: [{ id: 'rf1', amount: 40.1 }] } as never)
+      expect((await call()).status).toBe(200)
+      expect(sendPaymentStatusUpdate).toHaveBeenCalledWith('c@example.com', 'Asha K', 'ORD-1', 'o1', 'refunded', 40.1, undefined, { partial: true })
+      vi.mocked(sendPaymentStatusUpdate).mockClear()
+      withMail('12')
+      vi.mocked(externalRefundCeiling).mockResolvedValue(100)
+      expect((await call({ external: { method: 'bank_transfer' }, notify: true })).status).toBe(200)
+      expect(sendPaymentStatusUpdate).toHaveBeenCalledWith('c@example.com', 'Asha K', 'ORD-1', 'o1', 'refunded', 12, undefined, { partial: true })
+    })
+
+    it('stays unsent with the box unticked, without an address, or when nothing went out', async () => {
+      withMail('40')
+      vi.mocked(refundAcrossPayments).mockResolvedValue({ refunds: [{ id: 'rf1', amount: 40 }] } as never)
+      expect((await call({ notify: false })).status).toBe(200)
+      claim('40')
+      expect((await call()).status).toBe(200)
+      withMail('40')
+      vi.mocked(refundAcrossPayments).mockRejectedValue(new Error('down'))
+      expect((await call()).status).toBe(502)
+      expect(sendPaymentStatusUpdate).not.toHaveBeenCalled()
+    })
   })
 })

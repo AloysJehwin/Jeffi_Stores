@@ -515,6 +515,16 @@ describe('email.ts', () => {
       expect(html).toContain('Refund Processed')
     })
 
+    it('says a part of the payment went back, and how much, for a change refunded in part', async () => {
+      await sendPaymentStatusUpdate('cust@example.com', 'Alice', 'ORD-001', 'id-1', 'refunded', 40.1, undefined, { partial: true })
+      const { html, subject } = mockSendAuditedMail.mock.calls[0][0]
+      expect(subject).toContain('Part of your payment refunded')
+      expect(html).toContain('We have refunded part of your payment for the changes to your order.')
+      expect(html).toContain('Amount refunded')
+      expect(html).not.toContain('Order Amount')
+      expect(html).not.toContain('Your payment has been refunded.')
+    })
+
     it('sends payment failed update', async () => {
       await sendPaymentStatusUpdate('cust@example.com', 'Alice', 'ORD-001', 'id-1', 'failed', 1180)
       expect(mockSendAuditedMail).toHaveBeenCalledOnce()

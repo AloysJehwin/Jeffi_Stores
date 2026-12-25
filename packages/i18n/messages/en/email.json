@@ -285,7 +285,12 @@
     "failedTitle": "Action Required &mdash; 10 Minute Window",
     "failedText": "You have <strong>10 minutes</strong> from when the order was placed to complete payment. After that, the order will be automatically cancelled and items returned to your cart.",
     "retry": "Click the button below to retry payment now.",
-    "questions": "If you have any questions about this payment update, please contact us."
+    "questions": "If you have any questions about this payment update, please contact us.",
+    "partialRefund": {
+      "title": "Part of your payment refunded",
+      "message": "We have refunded part of your payment for the changes to your order.",
+      "amount": "Amount refunded"
+    }
   },
   "certificate": {
     "subject": "Access your admin certificate for {store}",
