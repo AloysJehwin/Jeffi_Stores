@@ -34,7 +34,7 @@ const ADDONS = [
 ]
 
 const line = (): LineItem => ({
-  ...newLineItem(),
+  ...newLineItem(true),
   id: 'L1',
   product_id: 'p1',
   product_name: 'Pump',
@@ -91,7 +91,7 @@ describe('LineAddonOffers', () => {
   })
 
   it('disables an offer already added for this line', async () => {
-    const added: LineItem = { ...newLineItem(), id: 'X', addon_of: 'L1', addon_id: 'a1' }
+    const added: LineItem = { ...newLineItem(true), id: 'X', addon_of: 'L1', addon_id: 'a1' }
     render(<LineAddonOffers line={line()} items={[line(), added]} onInsert={() => {}} />)
     const btn = (await screen.findByRole('button', { name: 'Fitting added' })) as HTMLButtonElement
     expect(btn.disabled).toBe(true)

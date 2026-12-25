@@ -29,7 +29,7 @@ const addon = (over: Partial<DocumentAddon>): DocumentAddon => ({
   ...over,
 })
 
-const goods = (): LineItem => ({ ...newLineItem(), id: 'L1', product_id: 'p1', product_name: 'Tyre', hsn_code: '4010', gst_rate: '5' })
+const goods = (): LineItem => ({ ...newLineItem(true), id: 'L1', product_id: 'p1', product_name: 'Tyre', hsn_code: '4010', gst_rate: '5' })
 
 const stub = (addons: DocumentAddon[]) => vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, status: 200, json: async () => ({ addons }) })))
 const open = () => fireEvent.click(screen.getByRole('button', { name: 'Add add-on' }))
