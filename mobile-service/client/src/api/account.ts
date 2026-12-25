@@ -222,6 +222,9 @@ export interface OrderDetails {
   totalAmount: number
   subtotal: number
   taxAmount: number
+  /** A store's own tax, one line a rate; null in India and where no tax is charged. */
+  taxLines?: { name: string; rate: number; taxable: number; amount: number }[] | null
+  pricesIncludeTax?: boolean
   discountAmount: number
   businessDiscountAmount?: number
   shippingAmount: number

@@ -69,8 +69,7 @@ const USUAL: Record<string, [name: string, standard: number, reduced?: number]> 
 export function usualRates(country: string): TaxRate[] {
   const row = USUAL[country]
   if (!row) return []
-  const [name, ...percents] = row
-  return percents.map((rate, i) => ({
-    name, country, region: null, taxClass: i === 0 ? 'standard' : 'reduced', rate, onTop: false, onShipping: true,
-  }))
+  const [name, standard, reduced] = row
+  const usual = { name, country, region: null, onTop: false, onShipping: true }
+  return [{ ...usual, taxClass: 'standard', rate: standard }, ...(reduced ? [{ ...usual, taxClass: 'reduced' as const, rate: reduced }] : [])]
 }
