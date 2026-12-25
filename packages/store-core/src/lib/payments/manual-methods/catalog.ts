@@ -1,5 +1,6 @@
 // Manual payment methods (PayPal, Wise, Zelle…): the owner's payee details shown to shoppers, paid outside any
 // gateway and confirmed by a proof an admin approves. Stored as one JSON array in site_settings. Client-safe.
+import { payeeErrors, SEPA_COUNTRIES } from './payee-checks'
 
 export const MANUAL_PAYMENTS_SWITCH = 'feature_manual_payments_enabled'
 export const MANUAL_METHODS_KEY = 'manual_payment_methods'
@@ -61,12 +62,6 @@ const LABEL_KEYS: Partial<Record<ManualMethodType, Partial<Record<PayeeField, st
 /** The key of a payee field's label under checkout.manualPay.fields. */
 export const payeeLabelKey = (type: ManualMethodType, f: PayeeField): string => (f === 'account' ? `account.${type}` : LABEL_KEYS[type]?.[f] ?? f)
 
-// Euro payments reach every SEPA country; the newer members are left out until they are settled.
-const SEPA_COUNTRIES = [
-  'AT', 'BE', 'BG', 'CY', 'CZ', 'DE', 'DK', 'EE', 'ES', 'FI', 'FR', 'GR', 'HR', 'HU', 'IE', 'IT', 'LT', 'LU', 'LV', 'MT', 'NL', 'PL', 'PT', 'RO', 'SE', 'SI', 'SK',
-  'IS', 'LI', 'NO', 'CH', 'GB', 'MC', 'SM', 'VA', 'AD',
-]
-
 /** Where a type is at home: a store there finds it at the top of the list. */
 export const TYPE_COUNTRIES: Partial<Record<ManualMethodType, readonly string[]>> = {
   zelle: ['US'],
@@ -127,7 +122,11 @@ export type ManualChoice = `method:${string}`
 export const manualChoice = (id: string): ManualChoice => `method:${id}`
 export const manualMethodIdOf = (v: string | null | undefined): string | null => (v?.startsWith('method:') ? v.slice(7) : null)
 
-export type MethodProblem = 'name' | 'payee' | 'link' | 'qr'
+/** 'details': a newer type's value is wrong (payeeErrors names the field). */
+export type MethodProblem = 'name' | 'payee' | 'link' | 'qr' | 'details'
+
+/** A newer type's required fields still empty. */
+export const missingFields = (m: Pick<ManualMethod, 'type' | 'payee'>): PayeeField[] => (REQUIRED_FIELDS[m.type] ?? []).filter(f => !m.payee[f])
 
 const ID_RE = /^[A-Za-z0-9-]{4,40}$/
 
@@ -185,8 +184,7 @@ export function methodProblem(m: ManualMethod): MethodProblem | null {
   if (m.link && !isHttpsUrl(m.link)) return 'link'
   if (m.qrUrl && !isHttpsUrl(m.qrUrl)) return 'qr'
   const p = m.payee
-  const need = REQUIRED_FIELDS[m.type]
-  if (need) return need.every(f => p[f]) ? null : 'payee'
+  if (REQUIRED_FIELDS[m.type]) return missingFields(m).length ? 'payee' : Object.keys(payeeErrors(m)).length ? 'details' : null
   const ok = m.type === 'intl_bank' ? !!(p.holder && p.account) : !!(p.account || m.link || m.qrUrl || (m.type === 'other' && m.instructions))
   return ok ? null : 'payee'
 }

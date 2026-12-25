@@ -18,6 +18,7 @@ import {
   MAX_MANUAL_METHODS,
   METHOD_FIELDS,
   methodProblem,
+  missingFields,
   newMethodId,
   normalizeMethod,
   offeredMethodTypes,
@@ -26,6 +27,7 @@ import {
   type ManualMethodType,
   type PayeeField,
 } from '@/lib/payments/manual-methods/catalog'
+import { payeeErrors, payeeHints } from '@/lib/payments/manual-methods/payee-checks'
 
 // Site Controls › Payments: the store's own ways to be paid (PayPal, Wise, Zelle…). Shoppers pay outside the
 // store and record the payment; an admin approves it. Adding a method or changing where money goes is owner-only.
@@ -128,6 +130,10 @@ export default function ManualPaymentMethodsCard({ initial, switchOn }: { initia
             // Where the money goes: only an owner changes it, or adds a method.
             const locked = !isOwner && savedIds.has(m.id)
             const fid = `mpm-${m.id}`
+            // A newer type's wrong value keeps it off; in a classic one a doubtful value is a hint, abroad only.
+            const errors = payeeErrors(m)
+            const missing = m.enabled ? missingFields(m) : []
+            const hints = region && !region.isIndia ? payeeHints(m, region.country) : {}
             return (
               <li key={m.id} className="rounded-lg border border-border-default">
                 <div className="flex flex-wrap items-center gap-2 p-3">
@@ -174,7 +180,15 @@ export default function ManualPaymentMethodsCard({ initial, switchOn }: { initia
                       <TextInput id={`${fid}-name`} value={m.name} maxLength={MANUAL_LIMITS.name} placeholder={typeLabel(m.type)} onChange={e => set(m.id, { name: e.target.value })} disabled={!canWrite} />
                     </FormField>
                     {METHOD_FIELDS[m.type].map(f => (
-                      <FormField key={f} label={fieldLabel(m.type, f)} htmlFor={`${fid}-${f}`} span={f === 'bankAddress' ? 2 : undefined}>
+                      // i18n-keys: admin.core.manualPay.check.*
+                      <FormField
+                        key={f}
+                        label={fieldLabel(m.type, f)}
+                        htmlFor={`${fid}-${f}`}
+                        span={f === 'bankAddress' ? 2 : undefined}
+                        error={errors[f] ? t(`manualPay.check.${errors[f]}`) : missing.includes(f) ? t('manualPay.check.missing') : undefined}
+                        hint={hints[f] ? t(`manualPay.check.${hints[f]}`) : undefined}
+                      >
                         <TextInput id={`${fid}-${f}`} value={m.payee[f] ?? ''} maxLength={MANUAL_LIMITS.field} autoComplete="off" onChange={e => setPayee(m, f, e.target.value)} disabled={!canWrite || locked} />
                       </FormField>
                     ))}

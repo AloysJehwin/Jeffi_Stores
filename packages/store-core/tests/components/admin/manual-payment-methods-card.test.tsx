@@ -76,6 +76,29 @@ describe('ManualPaymentMethodsCard', () => {
     expect(list.at(-1)).toBe('Other')
   })
 
+  it("marks a newer type's wrong value on its field and does not save it while it is on", () => {
+    renderCard(owner, [{ ...saved, id: 'se1', type: 'sepa', name: 'SEPA', payee: { holder: 'Shop GmbH', account: 'DE89370400440532013001' } }])
+    fireEvent.click(screen.getByRole('button', { name: /^SEPA/ }))
+    expect(screen.getByText('This is not a valid IBAN of a SEPA country. Check the country code, the length and the digits.')).toBeTruthy()
+    fireEvent.change(screen.getByLabelText('Name shown to customers'), { target: { value: 'SEPA (EUR)' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save methods' }))
+    expect(showToast).toHaveBeenCalledWith('Correct the details marked in each method that is on.', 'error')
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('only hints at a doubtful value in a classic method, and only abroad', () => {
+    const bank = { ...saved, id: 'ib1', type: 'intl_bank' as const, name: 'Bank', payee: { holder: 'Shop LLC', account: '12345678', routing: '021000022' } }
+    const hint = 'This routing number does not add up. A US routing number has 9 digits, the last one a check digit.'
+    renderCard(owner, [bank])
+    fireEvent.click(screen.getByRole('button', { name: /^Bank/ }))
+    expect(screen.queryByText(hint)).toBeNull()
+    cleanup()
+    store.region = { country: 'US', isIndia: false }
+    renderCard(owner, [bank])
+    fireEvent.click(screen.getByRole('button', { name: /^Bank/ }))
+    expect(screen.getByText(hint)).toBeTruthy()
+  })
+
   it("keeps a saved method's type in an Indian store's list", () => {
     renderCard(owner, [{ ...saved, id: 'se1', type: 'sepa', name: 'SEPA', payee: { holder: 'Shop GmbH', account: 'DE89370400440532013000' } }])
     fireEvent.click(screen.getByRole('button', { name: /^SEPA/ }))
