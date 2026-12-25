@@ -11,7 +11,7 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "0.133.0",
-    "bullmq": "^5.34.0",
+    "bullmq": "^6.9.1",
     "ioredis": "^5.9.3",
     "pg": "^8.13.0"
   },
