@@ -74,7 +74,7 @@ export default function AuditOverview() {
               />
             ))}
           </WidgetArea>
-          <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
+          <WidgetArea area="audit.overview.attention" kind="blocks" cols={3} className="grid grid-cols-1 gap-3 lg:grid-cols-3">
             <AttentionList items={data.attention.map(a => ({ ...a, href: a.href && href(a.href) }))} />
             <Section title={t('audit.overview.byMember')}>
               <ul className="space-y-1.5 text-sm">
@@ -101,7 +101,7 @@ export default function AuditOverview() {
                 {data.by_action.length === 0 && <li className="text-foreground-muted">{t('audit.overview.noActions')}</li>}
               </ul>
             </Section>
-          </div>
+          </WidgetArea>
         </>
       )}
     </div>
