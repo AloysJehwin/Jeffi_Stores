@@ -440,12 +440,10 @@ body:has([data-bottom-bar='cart'], [data-bottom-bar='checkout']):has([data-botto
   }
   /* Full-width toasts, kept above a sticky form footer. */
   body:has(.admin-shell) [data-toast] {
-    left: 1rem;
+    inset-inline-start: 1rem;
     max-width: none;
   }
   body:has(.admin-shell) [data-toast] p {
-    min-width: 0;
-    flex: 1;
     overflow-wrap: anywhere;
   }
   body:has(.admin-shell [data-form-footer]) [data-toast] {
@@ -456,7 +454,7 @@ body:has([data-bottom-bar='cart'], [data-bottom-bar='checkout']):has([data-botto
 @media (max-width: 639px) {
   /* Full-width storefront toasts on phones. */
   body:has([data-storefront]) [data-toast] {
-    left: 1rem;
+    inset-inline-start: 1rem;
   }
 
   /* 16px text fields on storefront phones (portalled sheets too) so iOS Safari doesn't zoom on focus.

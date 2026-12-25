@@ -1,6 +1,6 @@
 'use client'
 
-import { createContext, useCallback, useContext, useMemo, useRef, useState, useEffect, ReactNode } from 'react'
+import { createContext, useCallback, useContext, useMemo, useRef, useState, ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { useDialogA11y } from '@/lib/a11y/use-dialog'
 
@@ -44,34 +44,13 @@ const BG: Record<ToastType, string> = {
   info: 'bg-blue-50 border-blue-200 text-blue-800 dark:bg-blue-900/30 dark:border-blue-800 dark:text-blue-300',
 }
 
-function ToastItem({
-  toast,
-  index,
-  total,
-  onRemove,
-}: {
-  toast: Toast
-  index: number
-  total: number
-  onRemove: () => void
-}) {
-  const [mounted, setMounted] = useState(false)
-  useEffect(() => {
-    setMounted(true)
-  }, [])
-
-  const bottomOffset = 16 + (total - 1 - index) * 58
-
-  if (!mounted) return null
-
-  return createPortal(
+function ToastItem({ toast, onRemove }: { toast: Toast; onRemove: () => void }) {
+  return (
     <div
-      data-toast
       role={toast.type === 'error' ? 'alert' : 'status'}
       aria-live={toast.type === 'error' ? 'assertive' : 'polite'}
       aria-atomic="true"
-      className={`animate-slide-in-right fixed z-[9999] flex items-center gap-3 px-4 py-3 rounded-lg shadow-lg border max-w-sm ${BG[toast.type]}`}
-      style={{ bottom: `calc(${bottomOffset}px + var(--dock-offset, 0px))`, insetInlineEnd: 16 }}
+      className={`animate-slide-in-right pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-lg shadow-lg border ${BG[toast.type]}`}
     >
       {toast.type === 'success' && (
         <svg
@@ -125,7 +104,7 @@ function ToastItem({
           />
         </svg>
       )}
-      <div className="min-w-0">
+      <div className="min-w-0 flex-1">
         <p className="text-sm font-medium break-words">{toast.message}</p>
         {toast.sub && <p className="mt-0.5 text-xs opacity-80 break-words">{toast.sub}</p>}
       </div>
@@ -151,8 +130,7 @@ function ToastItem({
           <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
         </svg>
       </button>
-    </div>,
-    document.body
+    </div>
   )
 }
 
@@ -224,15 +202,15 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           document.body
         )}
 
-      {toasts.map((toast, index) => (
-        <ToastItem
-          key={toast.id}
-          toast={toast}
-          index={index}
-          total={toasts.length}
-          onRemove={() => removeToast(toast.id)}
-        />
-      ))}
+      {toasts.length > 0 &&
+        createPortal(
+          <div data-toast className="pointer-events-none fixed z-[9999] flex max-w-sm flex-col gap-2" style={{ bottom: 'calc(16px + var(--dock-offset, 0px))', insetInlineEnd: 16 }}>
+            {toasts.map(toast => (
+              <ToastItem key={toast.id} toast={toast} onRemove={() => removeToast(toast.id)} />
+            ))}
+          </div>,
+          document.body
+        )}
     </ToastContext.Provider>
   )
 }
