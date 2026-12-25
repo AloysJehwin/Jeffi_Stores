@@ -1,12 +1,12 @@
 #!/bin/bash
-# The managed flagship Postgres (main.bicep beside this file) and nothing else, in resource group $AZ_RG. Without
-# --apply: read-only checks (delegated subnet, private DNS zone and its VNet link, the size in the region, a server
-# already there) and `what-if`; --apply asks for a typed yes, then creates or updates the server. The admin password
-# is Key Vault's pg-managed-admin-password (apart from the pod's), read into a 0600 file, generated there first when
-# missing (--apply only), never on argv. A re-run changes nothing but resets the admin password to the vault's.
+# The managed flagship Postgres and its alerts (main.bicep beside this file), nothing else, in resource group $AZ_RG.
+# Without --apply: read-only checks (delegated subnet, private DNS zone and its link, the size in the region) and
+# what-if; --apply asks for a typed yes, then creates or updates. The admin password is Key Vault's
+# pg-managed-admin-password, in a 0600 file, never on argv: made when missing; a re-run resets the server to it;
+# --rotate-admin makes a new one and also rewrites the backup's Secret. Alerts mail PG_ALERT_EMAILS (comma list).
 # Usage: [PG_SIZE=Standard_D2ds_v5] [PG_STORAGE_GB=64] [PG_BACKUP_DAYS=14] [PG_GEO_BACKUP=true] [PG_ZONE=1|2|3]
-#          [PG_HA=Disabled|SameZone|ZoneRedundant] bash deploy/azure/postgres/apply.sh [--apply]
-#        bash deploy/azure/postgres/apply.sh --tier Standard_D2ds_v5   (prints the tier for a size; no Azure call)
+#   [PG_HA=Disabled|SameZone|ZoneRedundant] [PG_ALERT_EMAILS=...] bash deploy/azure/postgres/apply.sh [--rotate-admin] [--apply]
+#   bash deploy/azure/postgres/apply.sh --tier Standard_D2ds_v5   (the tier for a size; no Azure call)
 set -euo pipefail
 DIR=$(cd "$(dirname "$0")" && pwd)
 SUBSCRIPTION=${AZ_SUBSCRIPTION:-Azure subscription 1}
@@ -15,7 +15,7 @@ KV=${AZ_KEY_VAULT:-jeffi-prod-kv}
 PREFIX=${AZ_PREFIX:-jeffi-prod}
 PW_SECRET=pg-managed-admin-password
 SIZE=${PG_SIZE:-Standard_D2ds_v5}
-APPLY=false
+APPLY=false ROTATE=false
 die() { echo "$*" >&2; exit 1; }
 say() { printf '\n== %s\n' "$*"; }
 
@@ -29,6 +29,7 @@ print(t.get(s[:10], "") if s.startswith("Standard_") and len(s) > 10 else "")' "
 while [ $# -gt 0 ]; do
   case $1 in
     --apply) APPLY=true ;;
+    --rotate-admin) ROTATE=true ;;
     --tier)
       t=$(tier_of "${2:?--tier needs a size}")
       [ -n "$t" ] || die "unknown size $2: tiers.json knows $(python3 -I -c 'import json, sys; print(" ".join(json.load(open(sys.argv[1]))))' "$DIR/tiers.json")"
@@ -43,6 +44,9 @@ TIER=$(tier_of "$SIZE")
 case ${PG_HA:-Disabled} in Disabled|SameZone|ZoneRedundant) ;; *) die "PG_HA must be Disabled, SameZone or ZoneRedundant" ;; esac
 case ${PG_GEO_BACKUP:-true} in true|false) ;; *) die "PG_GEO_BACKUP must be true or false" ;; esac
 [ "$TIER" != Burstable ] || [ "${PG_HA:-Disabled}" = Disabled ] || die "high availability needs General Purpose or Memory Optimized"
+for a in $(printf '%s' "${PG_ALERT_EMAILS:-}" | tr ',' ' '); do
+  case $a in *@*.*) ;; *) die "PG_ALERT_EMAILS: '$a' is not a mail address" ;; esac
+done
 
 az account set --subscription "$SUBSCRIPTION"
 say "Subscription: $(az account show --query '{name:name,id:id,user:user.name}' -o tsv)"
@@ -80,17 +84,21 @@ existing=$(az postgres flexible-server show -g "$RG" -n "$PREFIX-pg" --query '[s
 echo "  server $PREFIX-pg: ${existing:-not there yet}"
 
 tmp=$(mktemp -d); chmod 700 "$tmp"; trap 'rm -rf "$tmp"' EXIT
-pwfile=$tmp/pw new_pw=false
-if ! (umask 077; az keyvault secret show --vault-name "$KV" --name "$PW_SECRET" --query value -o tsv > "$pwfile" 2> "$tmp/err"); then
+pwfile=$tmp/pw new_pw=$ROTATE
+if ! $ROTATE && ! (umask 077; az keyvault secret show --vault-name "$KV" --name "$PW_SECRET" --query value -o tsv > "$pwfile" 2> "$tmp/err"); then
   grep -q SecretNotFound "$tmp/err" || { cat "$tmp/err" >&2; die "could not read $PW_SECRET from $KV"; }
   new_pw=true
+fi
+if $new_pw; then
   # Upper, lower and digits (the service wants three kinds); URL-safe, so pgpass and URLs need no escaping.
   (umask 077; python3 -I -c 'import secrets, string
 while True:
     p = secrets.token_urlsafe(24)
     if all(any(c in s for c in p) for s in (string.ascii_uppercase, string.ascii_lowercase, string.digits)): break
 print(p, end="")' > "$pwfile")
-  if $APPLY; then echo "  $PW_SECRET: not in $KV yet, a new one is stored before the deployment"
+  if $ROTATE && $APPLY; then echo "  $PW_SECRET: a new one replaces the vault's before the deployment"
+  elif $ROTATE; then echo "  $PW_SECRET: --rotate-admin; this what-if uses a throwaway one, --apply stores a new one"
+  elif $APPLY; then echo "  $PW_SECRET: not in $KV yet, a new one is stored before the deployment"
   else echo "  $PW_SECRET: not in $KV yet; this what-if uses a throwaway one, --apply stores a new one"; fi
 fi
 
@@ -99,10 +107,14 @@ import json, os
 e = os.environ.get
 p = {"size": e("SIZE"), "storageGb": int(e("PG_STORAGE_GB") or 64), "backupDays": int(e("PG_BACKUP_DAYS") or 14),
      "geoBackup": (e("PG_GEO_BACKUP") or "true") == "true", "zone": e("PG_ZONE") or "",
-     "highAvailability": e("PG_HA") or "Disabled", "adminPassword": open(e("PW_FILE")).read().strip()}
+     "highAvailability": e("PG_HA") or "Disabled", "adminPassword": open(e("PW_FILE")).read().strip(),
+     "alertEmails": [a.strip() for a in (e("PG_ALERT_EMAILS") or "").split(",") if a.strip()]}
 print(json.dumps({"$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#",
   "contentVersion": "1.0.0.0", "parameters": {k: {"value": v} for k, v in p.items()}}))' > "$tmp/params.json"
 
+n=$(printf '%s' "${PG_ALERT_EMAILS:-}" | tr ',' '\n' | grep -c '@' || true)
+if [ "$n" -gt 0 ]; then say "Alerts: $n address(es), the rules in alerts.bicep"
+else say "Alerts: none (PG_ALERT_EMAILS unset); alert rules made by an earlier run stay as they are"; fi
 args=(--resource-group "$RG" --template-file "$DIR/main.bicep" --parameters "@$tmp/params.json")
 say "What-if"
 az deployment group what-if --name jeffi-postgres "${args[@]}"
@@ -115,4 +127,16 @@ if $new_pw; then
     --content-type 'admin password of the managed flagship Postgres' -o none
 fi
 az deployment group create --name "jeffi-postgres-$(date +%Y%m%d-%H%M)" "${args[@]}" --query 'properties.outputs' -o json
+if $ROTATE; then
+  k=(kubectl --kubeconfig "${AZ_KUBECONFIG:-$HOME/.kube/jeffi-azure.yaml}" --request-timeout=30s -n jeffi)
+  if "${k[@]}" get secret flagship-db-backup -o name >/dev/null 2>&1; then
+    "${k[@]}" create secret generic flagship-db-backup --from-literal=host="$PREFIX-pg.postgres.database.azure.com" \
+      --from-literal=username=jeffiadmin --from-file=password="$pwfile" --dry-run=client -o yaml |
+      "${k[@]}" apply --server-side --field-manager=pg-managed --force-conflicts -f - >/dev/null
+    echo "  flagship-db-backup: the new password; the release scripts read the vault on every run"
+  else
+    echo "  no flagship-db-backup yet (before the switch): only the release scripts and pg-managed use the admin, both from the vault"
+  fi
+  exit 0
+fi
 echo "Next: bash deploy/azure/pg-managed/rehearse.sh (deploy/azure/postgres/README.md)"

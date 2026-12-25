@@ -160,7 +160,7 @@ step_finish() {
   pod_down
   {
     echo "back $RUN_ID ($(path)): on the pod again since $(state thawed_at)"
-    echo "the managed server keeps jeffi_stores_abandoned_$RUN_ID, still runs and bills: stop it (az postgres flexible-server stop -g $AZ_RG -n $PG_SERVER) or delete it once decided"
+    echo "the managed server keeps jeffi_stores_abandoned_$RUN_ID, still runs and bills: stop it (az postgres flexible-server stop -g $AZ_RG -n $PG_SERVER; it starts again by itself after 7 days) or delete it once decided"
   } | tee "$RUN_DIR/summary.txt" | sed 's/^/   /'
 }
 

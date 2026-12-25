@@ -8,6 +8,8 @@ PostgreSQL flexible server, `jeffi-prod-pg`, with a private address in the core'
 | The server (template, apply) | `deploy/azure/postgres/` (`apply.sh`: what-if, then a typed yes) |
 | The switch every script reads | `deploy/k8s/db/target.sh`: `FLAGSHIP_DB=pod\|managed`, else the Key Vault secret `flagship-db-target`, else `pod` |
 | The move | `deploy/azure/pg-managed/` (`rehearse.sh`, `switch.sh`, `back.sh`) |
+| Alerts | `deploy/azure/postgres/alerts.bicep`, made by `apply.sh` once `PG_ALERT_EMAILS` names who gets them |
+| Who does what, and when | [Runbook](#runbook), then [Afterwards](#afterwards) |
 
 ## The one switch
 
@@ -185,3 +187,118 @@ The pod and its disk stay as the switch left them, read-only, until the retire s
   the managed server since the switch has to be created on the pod first, and the compare names it. `LOSE_WRITES=1`
   (typed `lose-writes`) skips the copy and goes back to the data of the switch; what was written since stays in the
   abandoned managed copy.
+
+## Runbook
+
+**Who.** The founder decides (the table below) and adds the tailnet rules ([Reaching the server](#reaching-the-server)).
+The operator runs every script from a Mac on the tailnet, with `az login` (Contributor on `jeffi-prod-cin`, Key Vault
+Secrets Officer on `jeffi-prod-kv`), `~/.kube/jeffi-azure.yaml` and `gh` signed in: the founder, or a session the
+founder tells to. Each live change waits for its typed word.
+
+| When | Step | Who | Takes | Shoppers |
+| --- | --- | --- | --- | --- |
+| first | the decisions below; Microsoft lets the subscription create the size (request 2611260030001583) | founder, main session | | |
+| a week before | `PG_ALERT_EMAILS=... bash deploy/azure/postgres/apply.sh`, the what-if read, then again with `--apply` (typed `yes`) | operator | 10 min, then 10 to 20 for Azure | nothing |
+| a week before | the release that ships this folder (`azure-db-roots`, the pods' `DB_SSL_CA`), then the stores reconciled once | operator | a release | nothing |
+| a week before | the tailnet rules | founder | 5 min | nothing |
+| days before | `rehearse.sh`, then `rehearse.sh --apply`; the day before, `REHEARSE_SOURCE=live` again if a release landed since the newest backup | operator | 20 to 30 min | nothing |
+| T - 30 min | `switch.sh` (dry): every gate passes, no CI run, nobody merging | operator | 5 min | nothing |
+| T | `switch.sh --apply`: preflight, pod | operator | 3 min | nothing |
+| T + 3 | freeze (`freeze`), read-only | operator | 2 to 4 min | every shop down until thaw |
+| T + 6 | copy: dump, restore, analyze, compare | the copy pod | 8 to 12 min | |
+| T + 18 | point (`point`) | operator | 1 min | |
+| T + 19 | the checks below, then thaw (`thaw`) | operator | 3 to 5 min | shops back |
+| T + 24 | smoke, finish (the backup job runs on) | operator | 5 to 15 min | nothing |
+| the next day | alerts quiet, the console's login watch, Coroot's error rates, one 4-hourly backup of the managed server | operator | | |
+| 14 days on | retire the pod ([Afterwards](#afterwards)) | operator, founder's yes | a release | nothing |
+
+About 15 minutes without shops (12 to 18): the freeze scales every Deployment to zero, the platform's and the stores'.
+Webhooks sent in those minutes fail and rely on their senders retrying them.
+
+**Before typing `thaw`**, the last moment when going back loses nothing and takes five minutes:
+
+1. The copy's verdict is PASSED and each warning is understood (`point` refuses anything else).
+2. Key Vault names the managed server: `flagship-db-target` is `managed`, and a dry
+   `env -u AZ_PG_HOST FLAGSHIP_DB=managed JEFFI_CLOUD=azure bash deploy/azure/kv-sync.sh --azure-db` says
+   `already set` for every secret.
+3. The compare logged in as `app_user` and `jeffi_app` with `verify-full`: the services' path works.
+4. Today's preflight reached the server from every store node, and the rehearsal's `client` step passed: the release
+   scripts' path works.
+5. No release waits for approval on the `production` environment.
+
+Anything wrong: `back.sh --apply` takes the lossless path (the pod is untouched and still frozen) and the shops run on
+the pod again.
+
+**Decisions for the founder**, with the default the scripts take (prices: pay-as-you-go in Central India, Azure's retail
+price list, 25 Dec 2026):
+
+| Decision | Default | Why | Price |
+| --- | --- | --- | --- |
+| Size | `Standard_D2ds_v5`: General Purpose, 2 vCores, 8 GiB, 844 usable connections | Central India offers no Burstable; the platform takes about 315 connections at a rollout's peak and each store about 16, so room for about 30 stores before PgBouncer | $0.251 an hour, about $183 a month (D4ds_v5: $366) |
+| Storage | 64 GiB Premium SSD, autogrow | the data is under 1 GB; 240 IOPS, bursting to 3,500; grows online, never shrinks | $0.131 a GB-month, about $8 |
+| Backups | 14 days, geo-redundant | the only copy outside Central India (our dumps are in the same region); chosen only at creation | free up to 64 GiB counted (geo counts twice), then $0.095 a GB-month |
+| High availability | off | zone-redundant is closed to new servers in Central India; same-zone doubles the bill and guards one machine, not the zone | |
+| Maintenance | Sunday 20:30 UTC, Monday 02:00 IST | quiet hours; a change takes effect from the month after the next notice | |
+| The switch | a weekday night at 02:00 IST, not the maintenance night, a release day or a sale; founder reachable | about 15 minutes without shops | |
+| Alert mail | nobody (no alert rules) | the founder names who gets them | under $1 a month |
+| Retiring the pod | 14 days after the switch | until then `back.sh` copies back without loss | the pod's disk, about $10 a month |
+
+Server and storage come to about $192 a month; the pod costs only its disk today.
+
+## Afterwards
+
+**Backups: two copies.** Azure keeps point-in-time restores for 14 days, on zone-redundant storage in Central India,
+plus a geo copy if chosen at creation; a restore makes a new server
+([backup and restore](https://learn.microsoft.com/azure/postgresql/backup-restore/concepts-backup-restore)). Deleting
+the server deletes those backups, hence the delete lock. Microsoft takes no backup on demand and points to `pg_dump`
+([limits](https://learn.microsoft.com/azure/postgresql/configure-maintain/concepts-limits)), so the 4-hourly CronJob
+`flagship-postgres-backup` stays: from the point step on it dumps the managed server (Secret `flagship-db-backup`) into
+`pg-backups` in our own storage account, keeps 30 days and outlives the server. Once a month, `rehearse.sh --apply`
+restores the newest of those dumps and compares it: the restore drill.
+
+**Alerts** (`alerts.bicep`; checked every 5 minutes, mailed again when they clear; metric names from
+[monitoring](https://learn.microsoft.com/azure/postgresql/monitor/concepts-monitoring)):
+
+| Rule | Metric | Fires when | Severity |
+| --- | --- | --- | --- |
+| `down` | `is_db_alive` | 0 for 5 minutes | 0 |
+| `storage` | `storage_percent` | over 80% for 15 minutes; autogrow doubles the disk, and its price, there | 2 |
+| `cpu` | `cpu_percent` | over 85% for 30 minutes | 2 |
+| `memory` | `memory_percent` | over 90% for 30 minutes | 2 |
+| `connections` | `active_connections` | over 80% of the usable connections (675 on D2ds_v5) | 2 |
+| `failed-logins` | `connections_failed` | over 10 in 15 minutes | 2 |
+| `iops` | `disk_iops_consumed_percentage` | over 90% for 30 minutes | 3 |
+| `xid` | `maximum_used_transactionIDs` | over a billion | 2 |
+| `cpu-credits` | `cpu_credits_remaining` | under 30; Burstable sizes only, none in Central India | 2 |
+
+Who failed to log in is in the server logs (connections are logged; kept 7 days):
+`az postgres flexible-server server-logs list -g jeffi-prod-cin --server-name jeffi-prod-pg`, then `download --name <file>`
+([server logs](https://learn.microsoft.com/azure/postgresql/monitor/how-to-configure-server-logs)). The console's login
+watch keeps reporting logins it doesn't expect. After a resize, `max_connections` keeps the first size's value until it
+is set by hand, as Microsoft advises; the `connections` rule follows the size.
+
+**What the pod's scripts become.**
+
+| On the pod | On the managed server |
+| --- | --- |
+| `pg-init.sh` | refuses; the move creates the roles, the database and the extensions |
+| `pg-harden.sh` | refuses; `server.bicep` sets the parameters (TLS only, `log_statement = ddl`, the slow-query log, connection logging by default), the server has no public address, and Azure owns pg_hba and the certificate |
+| `pg-rotate.sh app_user` or `jeffi_app` | unchanged: the admin created those roles, and PostgreSQL 16 lets the creator set their passwords |
+| the admin's password | `apply.sh --rotate-admin --apply`: a new one in the vault, on the server and in the backup's Secret; the release scripts read the vault on every run |
+| `pg-disk.sh` | nothing: the storage grows by itself |
+
+**Retiring the pod** is a step of its own: after the founder's date, and only once no `back.sh` has run since the
+switch, a restore drill of a managed dump has passed and the 4-hourly backup has run on the managed server for a week.
+In order:
+
+1. A last dump of the pod's databases (`jeffi_stores` as the switch froze it, and any `jeffi_stores_presw_*`) into
+   `pg-backups/retired/`, outside the 30-day expiry.
+2. A pull request that removes the `flagship-postgres` StatefulSet, Service and NetworkPolicy from
+   `deploy/k8s/overlays/azure/postgres.yaml` and the `flagship-postgres` exceptions from
+   `deploy/k8s/platform/42-netpol.yaml`; makes the backup CronJob need only `flagship-db-backup` (it also reads the
+   Secret `flagship-postgres` today); leaves Azure's roots alone in `DB_SSL_CA`; drops `pgDataDisk` from
+   `deploy/azure/modules/foundation.bicep`; and makes `managed` the default of `deploy/k8s/db/target.sh`. Released as
+   usual.
+3. The disk `jeffi-prod-pg-data` detached from the core VM, snapshotted and deleted; the snapshot kept as long as the
+   founder says.
+4. On the managed server, `jeffi_stores_abandoned_*` and any kept `jeffi_rehearsal` dropped.

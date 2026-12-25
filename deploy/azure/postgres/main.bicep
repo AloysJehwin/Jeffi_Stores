@@ -1,5 +1,6 @@
 // The managed flagship Postgres alone, at resource-group scope: reads the VNet's delegated `postgres` subnet and the
-// private DNS zone that modules/foundation.bicep made, and creates only the server (server.bicep). apply.sh runs it.
+// private DNS zone that modules/foundation.bicep made, and creates only the server (server.bicep) and, given
+// addresses, its alerts (alerts.bicep). apply.sh runs it.
 targetScope = 'resourceGroup'
 
 param prefix string = 'jeffi-prod'
@@ -25,6 +26,22 @@ param maintenance object = {
 param tags object = {
   project: 'jeffi-stores'
   env: 'prod'
+}
+@description('Who gets the server\'s alerts (alerts.bicep); none: no alert rules. apply.sh takes them from PG_ALERT_EMAILS.')
+param alertEmails array = []
+
+// max_connections Microsoft gives a size (learn.microsoft.com/azure/postgresql/configure-maintain/concepts-limits).
+var connectionsBySize = {
+  Standard_B1ms: 50
+  Standard_B2s: 429
+  Standard_B2ms: 859
+  Standard_D2ds_v5: 859
+  Standard_D2ads_v5: 859
+  Standard_D4ds_v5: 1718
+  Standard_D4ads_v5: 1718
+  Standard_D8ds_v5: 3437
+  Standard_E2ds_v5: 1718
+  Standard_E4ds_v5: 3437
 }
 
 resource vnet 'Microsoft.Network/virtualNetworks@2024-05-01' existing = {
@@ -63,6 +80,18 @@ module pg 'server.bicep' = {
       'unaccent'
       'vector'
     ]
+  }
+}
+
+module alerts 'alerts.bicep' = if (!empty(alertEmails)) {
+  name: 'jeffi-postgres-alerts'
+  params: {
+    prefix: prefix
+    serverId: pg.outputs.id
+    burstable: startsWith(size, 'Standard_B')
+    maxConnections: connectionsBySize[?size] ?? 859
+    emails: alertEmails
+    tags: tags
   }
 }
 

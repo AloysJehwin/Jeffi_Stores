@@ -1,10 +1,12 @@
-// The size -> tier rule: apply.sh --tier and server.bicep both read tiers.json; the Azure roots the clients trust.
+// The size -> tier rule: apply.sh --tier and server.bicep both read tiers.json; the Azure roots the clients trust;
+// a dry run of apply.sh only reads (a fake az).
 // Run: node --test deploy/azure/postgres/apply.test.mjs
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import crypto from 'node:crypto'
 import fs from 'node:fs'
+import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -52,4 +54,41 @@ test('the clients trust exactly Azure\'s root CAs, as self-signed CAs', () => {
   assert.deepEqual(certs.map(c => c.fingerprint.replace(/:/g, '')).sort(), Object.keys(AZURE_ROOTS).sort())
   for (const c of certs) assert.ok(c.ca && c.checkIssued(c), c.subject)
   assert.equal(pem.replace(/-----BEGIN CERTIFICATE-----[\s\S]+?-----END CERTIFICATE-----/g, '').trim(), '')
+})
+
+const FAKE_AZ = `#!/bin/sh
+printf 'az %s\n' "$*" >> "$FAKE_LOG"
+case "$*" in
+  ("account set"*) ;;
+  ("account show"*) echo 'subscription	id	operator' ;;
+  ("group show"*) echo centralindia ;;
+  (*"subnet show"*) echo Microsoft.DBforPostgreSQL/flexibleServers ;;
+  (*"private-dns link vnet list"*) echo link ;;
+  ("provider show"*) echo Registered ;;
+  (*list-skus*) echo '[{"name":"Standard_D2ds_v5","supportedZones":["1","2","3"]}]' ;;
+  (*"flexible-server show"*) exit 3 ;;
+  (*what-if*) for a in "$@"; do case $a in (@*) cat "\${a#@}" >> "$FAKE_LOG" ;; esac; done ;;
+  (*) echo "not expected: $*" >&2; exit 1 ;;
+esac
+`
+
+test('a dry run, --rotate-admin too, changes nothing and hands the alert addresses to what-if', () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'pg-apply-'))
+  try {
+    fs.mkdirSync(path.join(tmp, 'bin'))
+    fs.writeFileSync(path.join(tmp, 'bin', 'az'), FAKE_AZ, { mode: 0o755 })
+    const log = path.join(tmp, 'log')
+    const run = emails => execFileSync('bash', [path.join(dir, 'apply.sh'), '--rotate-admin'], {
+      encoding: 'utf8', stdio: 'pipe',
+      env: { PATH: `${path.join(tmp, 'bin')}:${process.env.PATH}`, HOME: tmp, FAKE_LOG: log, PG_ALERT_EMAILS: emails },
+    })
+    assert.match(run(' ops@example.com, ,dev@example.org'), /Dry run: nothing created or stored/)
+    const lines = fs.readFileSync(log, 'utf8').split('\n')
+    assert.deepEqual(lines.filter(l => /secret (set|show)|deployment group create|provider register/.test(l)), [])
+    const params = JSON.parse(lines.find(l => l.startsWith('{')))
+    assert.deepEqual(params.parameters.alertEmails.value, ['ops@example.com', 'dev@example.org'])
+    assert.throws(() => run('ops@example'), /not a mail address/)
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true })
+  }
 })
