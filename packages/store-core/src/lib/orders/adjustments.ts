@@ -10,6 +10,7 @@ import { moneyText, orderCurrencySql, roundStoreMoney } from '@/lib/orders/store
 import { isRazorpayCurrency } from '@/lib/payments/razorpay-currency'
 import { taxOrder, taxPreview } from '@/lib/tax/order-tax'
 import { recalcOrderTotals } from './order-totals'
+import { lineDiscounts } from './discount-share'
 
 // ── Product adjustments ─────────────────────────────────────────────────────
 // On a CONFIRMED, not-yet-shipped order the admin changes several lines at once: switch a line to another
@@ -261,13 +262,19 @@ export async function previewAdjustment(
     throw new AdjustmentError('This order is not paid online, so there is nothing to refund — turn off "Settle payment".')
   if (settlementType === 'collect' && !isRazorpayCurrency(order.currency)) throw new AdjustmentError(CANNOT_COLLECT)
 
-  const newRate = newSubtotal > 0 ? newDiscount / newSubtotal : 0
+  // Each line's part of the discount before and after, as a return gives it back. The change carries one rate for the
+  // whole order, so a business discount is taken by value here, not by the categories it is agreed for.
+  const before = lineDiscounts(order, items)
+  const after = lineDiscounts({ discount_amount: newCouponDiscount, business_discount_amount: newBusinessDiscount, currency: order.currency }, [
+    ...items.filter(i => !changed.has(i.id)),
+    ...[...newLines].map(([id, n]) => ({ id, total_price: n.total })),
+  ])
   const lines: PreviewLine[] = input.map(l => {
     const it = byId.get(l.orderItemId)!
     const oldTotalLine = Number(it.total_price)
-    const oldPaid = money(oldTotalLine * (1 - rate))
+    const oldPaid = money(oldTotalLine - (before.get(it.id) ?? 0))
     const n = newLines.get(l.orderItemId) ?? null
-    const newPaid = n ? money(n.total * (1 - newRate)) : 0
+    const newPaid = n ? money(n.total - (after.get(l.orderItemId) ?? 0)) : 0
     return {
       orderItemId: l.orderItemId,
       action: l.action,

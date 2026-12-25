@@ -111,6 +111,16 @@ export function lessBusiness(amounts: number[], percents: number[], discount: nu
   return amounts.map((a, i) => roundMoney(a - off[i], currency))
 }
 
+/**
+ * Each goods line's part of an order's discounts, adding up to them: the business discount as lessBusiness takes it, the
+ * coupon by what is left. A returned line gives back what was paid for it less this share; an order change carries it.
+ */
+export function discountShares(amounts: number[], coupon: number, business: number, currency: string, percents: number[] = []): number[] {
+  const left = lessBusiness(amounts, percents, business, currency)
+  const off = spread(coupon, left, currency)
+  return amounts.map((a, i) => roundMoney(a - left[i] + off[i], currency))
+}
+
 export function workOutTax({ parts, discount = 0, shipping = 0, rates, to, home, pricesIncludeTax, currency }: TaxInput): OrderTax {
   const money = (n: number) => roundMoney(n, currency)
   const off = spread(discount, parts.map(p => p.amount), currency)

@@ -5,6 +5,9 @@ import { moneyCurrency, moneyText, orderCurrencySql, roundStoreCents } from '@/l
 import { DEFAULT_CURRENCY, toMinorUnits } from '@jeffi/i18n'
 
 interface RefundOrderLike {
+  /** With it, the amount is held to what the order's completed payments still hold. */
+  id?: string
+  original_order_id?: string | null
   status: string
   total_amount: number | string
   currency?: string | null
@@ -19,6 +22,13 @@ export async function computeRefundableAmount(
   order: RefundOrderLike,
   returnRequest: ReturnRequestLike | null
 ): Promise<number> {
+  const asked = await askedRefund(order, returnRequest)
+  // A return stored before its discount was counted asks for more than was paid: never more than the payments hold.
+  const ceiling = order.id ? await externalRefundCeiling(order.original_order_id || order.id) : null
+  return ceiling == null ? asked : Math.min(asked, ceiling)
+}
+
+async function askedRefund(order: RefundOrderLike, returnRequest: ReturnRequestLike | null): Promise<number> {
   const total = parseFloat(String(order.total_amount)) || 0
   const isReturn = order.status === 'returned'
 

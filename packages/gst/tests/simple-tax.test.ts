@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { taxPaperRows } from '../src/order-tax'
-import { paperTax, ratesFor, spread, workOutTax, type TaxInput, type TaxRate } from '../src/simple-tax'
+import { discountShares, paperTax, ratesFor, spread, workOutTax, type TaxInput, type TaxRate } from '../src/simple-tax'
 
 const rate = (country: string, percent: number, more: Partial<TaxRate> = {}): TaxRate => ({
   name: 'VAT', country, region: null, taxClass: 'standard', rate: percent, onTop: false, onShipping: true, ...more,
@@ -119,4 +119,16 @@ it('paperTax reads the columns: nothing for GST or no tax, what came on top othe
   expect(paperTax({ tax_lines: [], prices_include_tax: true })).toBeNull()
   expect(paperTax({ tax_lines: lines, prices_include_tax: false })).toEqual({ lines, included: false, added: 15.08 })
   expect(paperTax({ tax_lines: lines, prices_include_tax: true })?.added).toBe(0)
+})
+
+it("splits an order's discounts over its goods lines so that they add up", () => {
+  // 1,000 agreed at 10% and 500 with none: the 100 business discount falls on the first, a 70 coupon on 900 and 500.
+  expect(discountShares([1000, 500], 70, 100, 'EUR', [10, 0])).toEqual([145, 25])
+  // None agreed: by value, the cent left over to the largest remainder.
+  expect(discountShares([33.33, 33.33, 33.34], 10, 0, 'EUR')).toEqual([3.33, 3.33, 3.34])
+  // Both: the business discount first, then the coupon on what is left, each rounded, as the tax takes them.
+  expect(discountShares([1000, 2000], 50, 50, 'EUR')).toEqual([33.34, 66.66])
+  expect(discountShares([1000, 2000], 100, 0, 'JPY')).toEqual([33, 67])
+  expect(discountShares([2998], 1153.2, 0, 'EUR')).toEqual([1153.2])
+  expect(discountShares([120, 80], 0, 0, 'INR')).toEqual([0, 0])
 })
