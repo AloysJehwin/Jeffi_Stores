@@ -45,9 +45,11 @@ export async function paypalRefundsOn(): Promise<boolean> {
   return !!(await paypalAccountFor(await credentialOwnerId()))
 }
 
-/** The automatic PayPal is connected for this store: it then hides the manual PayPal, and counts as an online payment. */
+/** The automatic PayPal is connected for this store and usable in its currency: it then hides the manual PayPal, and counts as an online payment. */
 export async function paypalConnected(tenantId?: string | null): Promise<boolean> {
   if (paypalMode() === 'off') return false
+  // In a currency PayPal doesn't take, checkout doesn't offer it: the manual PayPal stays.
+  if (!paypalTakes((await getStoreRegion()).currency)) return false
   const account = await paypalAccountFor(tenantId ?? (await credentialOwnerId())).catch(() => null)
   return !!account?.webhookId
 }

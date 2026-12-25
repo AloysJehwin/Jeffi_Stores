@@ -807,13 +807,13 @@ export async function getSiteControls(): Promise<SiteControls> {
       result.flags.marketingPushEnabled = false
     }
 
-    // Last, so nothing above can turn an India-only switch back on. Abroad, a connected Stripe account is an online
-    // payment; a connected PayPal account hides the manual PayPal. Both switches off: nothing is asked.
+    // Last, so nothing above can turn an India-only switch back on. Abroad, a connected Stripe or PayPal account is an
+    // online payment; a connected PayPal account also hides the manual PayPal. Both switches off: nothing is asked.
     const online =
       !isIndiaStore(region) && (stripeMode() !== 'off' || paypalMode() !== 'off')
         ? await import('@/lib/payments/online-abroad').then(m => m.onlineMethodsAbroad(getCurrentTenant()?.tenantId)).catch(() => null)
         : null
-    result.flags = maskIndiaOnlyFlags(result.flags, region, { onlinePayment: !!online?.stripe })
+    result.flags = maskIndiaOnlyFlags(result.flags, region, { onlinePayment: !!(online?.stripe || online?.paypal) })
     if (online?.paypal) {
       result.hiddenManualTypes = ['paypal']
       result.flags.manualPaymentsEnabled = result.flags.manualPaymentsEnabled && shopperManualMethods(result).length > 0
