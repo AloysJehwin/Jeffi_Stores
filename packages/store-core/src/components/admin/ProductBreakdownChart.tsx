@@ -6,6 +6,7 @@ import { DEFAULT_CURRENCY } from '@jeffi/i18n'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { numStr, rs } from '@/components/admin/kit/format'
 import AdminSelect from '@/components/admin/AdminSelect'
+import { useOwnCard } from '@/components/admin/kit/own-card'
 import type { BreakdownSlice } from '@/lib/queries'
 
 // Product breakdown chart — horizontal bars (hand-rolled, no charting library; matches the
@@ -42,11 +43,15 @@ export default function ProductBreakdownChart({
   // India's chart has always read "Rs. 1,234"; abroad the store's sign.
   const fmt = (v: number) =>
     isMoney ? (currency && currency !== DEFAULT_CURRENCY ? rs(v, currency) : `Rs. ${numStr(Math.round(v))}`) : numStr(v, currency)
+  const { attrs, note } = useOwnCard()
 
   return (
-    <div className="bg-surface-elevated border border-border-default rounded-xl p-4 h-full flex flex-col overflow-hidden">
+    <div {...attrs} className="bg-surface-elevated border border-border-default rounded-xl p-4 h-full flex flex-col overflow-hidden">
       <div className="flex items-center justify-between mb-2 flex-shrink-0 gap-2">
-        <p className="text-sm font-semibold text-foreground">{t('breakdownChart.title')}</p>
+        <p className="text-sm font-semibold text-foreground">
+          {t('breakdownChart.title')}
+          {note}
+        </p>
         <AdminSelect xs value={view} options={views} onChange={setView} className="w-32" />
       </div>
 

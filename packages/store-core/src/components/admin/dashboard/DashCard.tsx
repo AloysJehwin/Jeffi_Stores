@@ -1,6 +1,7 @@
 'use client'
 
 import type { KeyboardEvent, ReactNode } from 'react'
+import { InnerCards, useOwnCard } from '@/components/admin/kit/own-card'
 import { CARD_SHADOW } from './viz'
 
 export interface DashCardProps {
@@ -16,6 +17,7 @@ export interface DashCardProps {
 
 /** The dashboard card shell: elevated surface, layered shadow, 16px radius. */
 export function DashCard({ title, hint, action, onClick, ariaLabel, className = '', children }: DashCardProps) {
+  const { attrs, note } = useOwnCard()
   const interactive = !!onClick
   const onKey = (e: KeyboardEvent) => {
     if (e.target !== e.currentTarget) return
@@ -26,6 +28,7 @@ export function DashCard({ title, hint, action, onClick, ariaLabel, className = 
   }
   return (
     <section
+      {...attrs}
       data-anchor={title ? 'section' : undefined}
       role={interactive ? 'button' : undefined}
       tabIndex={interactive ? 0 : undefined}
@@ -37,13 +40,18 @@ export function DashCard({ title, hint, action, onClick, ariaLabel, className = 
       {(title || action) && (
         <header className="mb-3 flex items-start justify-between gap-2">
           <div className="min-w-0">
-            {title && <h3 className="text-sm font-semibold text-foreground">{title}</h3>}
+            {title && (
+              <h3 className="text-sm font-semibold text-foreground">
+                {title}
+                {note}
+              </h3>
+            )}
             {hint && <p className="mt-0.5 text-[11px] text-foreground-muted">{hint}</p>}
           </div>
           {action && <div className="shrink-0">{action}</div>}
         </header>
       )}
-      {children}
+      <InnerCards>{children}</InnerCards>
     </section>
   )
 }
