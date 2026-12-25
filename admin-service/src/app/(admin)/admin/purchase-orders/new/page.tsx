@@ -33,7 +33,7 @@ import { resnapshotPurchaseOrderSession } from './actions'
 import { catalogueLine, exGstCost, expectedDate, lineTotal, poLeafKey, repriceLine } from '@/lib/purchasing/prefill'
 import SupplierProductsPanel, { type CataloguePick } from './_components/SupplierProductsPanel'
 import { PURCHASE_UNITS } from '@/lib/purchasing/purchase-units'
-import { ALLOWED_GST_RATES, gstRateValue } from '@/lib/catalog/product-validation'
+import { ALLOWED_GST_RATES, gstRateValue } from '@/lib/catalog/gst-rates'
 import Ltr from '@/components/ui/Ltr'
 
 const inputCls = fieldInputCls

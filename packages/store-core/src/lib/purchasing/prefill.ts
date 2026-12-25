@@ -1,7 +1,7 @@
 // Seed lines for the New PO form (duplicate a PO, or draft from reorder suggestions).
 // Quantities on the form are in purchase units; stored PO quantities are base units.
 
-import { gstRateValue } from '@/lib/catalog/product-validation'
+import { gstRateValue } from '@/lib/catalog/gst-rates'
 
 export interface PrefillLine {
   product_id: string

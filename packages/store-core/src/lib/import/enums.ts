@@ -1,6 +1,6 @@
 import type { PackageType } from '@/lib/shipping/shipping'
 import { EXTRA_FIELDS } from '@/lib/catalog/product-extra-fields'
-import { ALLOWED_GST_RATES } from '@/lib/catalog/product-validation'
+import { ALLOWED_GST_RATES } from '@/lib/catalog/gst-rates'
 
 // Dropdown value sets for the import template. Only stock_status is DB-enforced
 // (CHECK in catalog.sql); the rest mirror the product form's option lists so the
