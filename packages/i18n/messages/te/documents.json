@@ -112,7 +112,9 @@
       "card": "కార్డ్",
       "upi": "UPI",
       "upiQr": "UPI (QR)"
-    }
+    },
+    "lineGst": "GST {rate}%",
+    "lineGstHsn": "GST {rate}%  HSN/SAC {hsn}"
   },
   "packingSlip": {
     "title": "ప్యాకింగ్ స్లిప్",

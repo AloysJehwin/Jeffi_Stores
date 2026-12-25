@@ -1163,7 +1163,12 @@ export default function LineItemsSection({
     onChange(
       items.map(it =>
         it.id === id
-          ? { ...it, [field]: value }
+          ? {
+              ...it,
+              [field]: value,
+              // Papers save a catalogue line at its MRP, so a typed price moves the line's own MRP with it.
+              ...(field === 'unit_price' && it.product_id && Number(it.mrp) > 0 ? { mrp: Number(value) || 0 } : {}),
+            }
           : addonQty && it.addon_of === id && it.addon_per_unit
             ? { ...it, quantity: addonQty }
             : it

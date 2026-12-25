@@ -101,7 +101,9 @@
     "amountInWords": "Betrag in Worten: {words}",
     "notes": "Hinweise: {notes}",
     "thanks": "Vielen Dank für Ihren Einkauf!",
-    "computerGenerated": "Dieser Beleg wurde maschinell erstellt."
+    "computerGenerated": "Dieser Beleg wurde maschinell erstellt.",
+    "lineGst": "GST {rate}%",
+    "lineGstHsn": "GST {rate}%  HSN/SAC {hsn}"
   },
   "packingSlip": {
     "title": "LIEFERSCHEIN",

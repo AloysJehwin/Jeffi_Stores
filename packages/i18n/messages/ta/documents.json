@@ -112,7 +112,9 @@
       "card": "கார்டு",
       "upi": "UPI",
       "upiQr": "UPI (QR)"
-    }
+    },
+    "lineGst": "GST {rate}%",
+    "lineGstHsn": "GST {rate}%  HSN/SAC {hsn}"
   },
   "packingSlip": {
     "title": "பேக்கிங் சீட்டு",

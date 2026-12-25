@@ -148,6 +148,7 @@ export async function buildReceiptPdf(orderId: string): Promise<{ bytes: Buffer;
     igst_amount: num(it.igst_amount),
     gst_rate: num(it.gst_rate || defaultRate),
     buy_unit: it.buy_unit || null,
+    hsn_code: it.hsn_code || null,
   }))
   return { bytes: await generateReceiptPDF(order, lines, business), filename: `Receipt-${safe(number)}.pdf`, number, amount: order.total_amount, currency }
 }

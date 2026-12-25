@@ -18,7 +18,14 @@ describe('status tables', () => {
     expect(ORDER_STATUSES).toContain('delivered')
     expect(PAYMENT_STATUSES).toEqual(['pending', 'unpaid', 'paid', 'failed', 'refunded', 'cod_pending', 'cod_collected'])
     expect(ORDER_STATUS_TRANSITIONS.granted).toEqual([])
-    expect(PAYMENT_ALLOWED_FOR_STATUS.delivered).toEqual(['paid', 'cod_collected'])
+    expect(PAYMENT_ALLOWED_FOR_STATUS.delivered).toEqual(['paid', 'cod_collected', 'unpaid'])
+  })
+
+  it('lets an order on credit be shipped and delivered unpaid, and keeps a pending payment out of shipping', () => {
+    for (const s of ['shipped', 'out_for_delivery', 'delivered']) {
+      expect(PAYMENT_ALLOWED_FOR_STATUS[s]).toContain('unpaid')
+      expect(PAYMENT_ALLOWED_FOR_STATUS[s]).not.toContain('pending')
+    }
   })
 })
 

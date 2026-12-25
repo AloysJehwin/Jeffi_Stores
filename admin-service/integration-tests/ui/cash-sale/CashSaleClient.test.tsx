@@ -34,6 +34,8 @@ vi.mock('@/components/admin/LineItemsSection', async orig => ({
       <button type="button" onClick={() => onChange([{ ...items[0], product_name: 'Book', unit_price: '1180', quantity: 2, gst_rate: 0, inventory_quantity: null }])}>fill-zero</button>
       <button type="button" onClick={() => onChange([{ ...items[0], product_name: 'Drill', unit_price: '1180', quantity: 2, gst_rate: 18, discount_pct: 10, inventory_quantity: null }])}>fill-discount</button>
       <button type="button" onClick={() => onChange([{ ...items[0], product_name: 'Drill', unit_price: '1180', quantity: 2, gst_rate: 18, inventory_quantity: null }, { ...items[0], id: 'line-2', product_name: 'Bag', unit_price: '105', quantity: 1, gst_rate: 5, inventory_quantity: null }])}>fill-mixed</button>
+      {/* A catalogue line whose price was typed, its MRP moved with it as the form does, beside one nobody touched. */}
+      <button type="button" onClick={() => onChange([{ ...items[0], product_id: 'p1', product_name: 'Drill', unit_price: '1500', mrp: 1500, quantity: 1, gst_rate: 18, inventory_quantity: null }, { ...items[0], id: 'line-2', product_id: 'p2', product_name: 'Saw', unit_price: 590, mrp: 590, quantity: 1, gst_rate: 18, inventory_quantity: null }])}>fill-typed</button>
     </div>
   ),
 }))
@@ -198,6 +200,17 @@ describe('CashSaleClient', () => {
     expect(screen.getByText('upi')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'View All Sales' }))
     expect(await screen.findByRole('link', { name: 'RC-1' })).toBeInTheDocument()
+  })
+
+  it('a catalogue line sells at the price typed on the bill, and one nobody touched at its MRP', async () => {
+    draw()
+    await openNew()
+    fireEvent.click(screen.getByText('fill-typed'))
+    expect(screen.getAllByText('₹2,090.00').length).toBeGreaterThan(0)
+    fireEvent.click(screen.getByRole('button', { name: 'Complete Sale' }))
+    await waitFor(() => expect(showToast).toHaveBeenCalledWith('Receipt RC-9 created', 'success'))
+    const post = fetchMock.mock.calls.find(c => c[0] === '/api/admin/invoices/cash-sale' && c[1]?.method === 'POST')!
+    expect(JSON.parse(post[1].body).items.map((i: any) => i.unit_price)).toEqual([1500, 590])
   })
 
   it('a line at 0% adds no GST in an Indian store', async () => {

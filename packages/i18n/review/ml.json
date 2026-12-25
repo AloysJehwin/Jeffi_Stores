@@ -43513,5 +43513,7 @@
   "documents.tally.paymentMode.cod": "claude (session translation)",
   "documents.tally.paymentMode.bankTransfer": "claude (session translation)",
   "documents.tally.paymentMode.cheque": "claude (session translation)",
-  "documents.tally.paymentMode.credit": "claude (session translation)"
+  "documents.tally.paymentMode.credit": "claude (session translation)",
+  "documents.receipt.lineGst": "claude (session translation)",
+  "documents.receipt.lineGstHsn": "claude (session translation)"
 }

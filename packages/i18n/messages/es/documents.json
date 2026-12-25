@@ -101,7 +101,9 @@
     "amountInWords": "Importe en letras: {words}",
     "notes": "Notas: {notes}",
     "thanks": "¡Gracias por tu compra!",
-    "computerGenerated": "Este es un recibo generado por ordenador."
+    "computerGenerated": "Este es un recibo generado por ordenador.",
+    "lineGst": "GST {rate}%",
+    "lineGstHsn": "GST {rate}%  HSN/SAC {hsn}"
   },
   "packingSlip": {
     "title": "ALBARÁN",

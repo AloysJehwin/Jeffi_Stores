@@ -71,6 +71,7 @@ export async function invoicePdf({ order, items: sold, settings: s }: NonNullabl
     const ri: ReceiptItem[] = items.map((i: any) => ({
       product_name: i.product_name, quantity: i.quantity, unit_price: num(i.unit_price), total_price: num(i.total_price), taxable_amount: num(i.taxable_amount),
       cgst_amount: num(i.cgst_amount), sgst_amount: num(i.sgst_amount), igst_amount: num(i.igst_amount), gst_rate: num(i.gst_rate),
+      hsn_code: i.hsn_code || null,
     }))
     return { buffer: await generateReceiptPDF(ro, ri, { ...business, region: await getStoreRegion() }), filename }
   }
