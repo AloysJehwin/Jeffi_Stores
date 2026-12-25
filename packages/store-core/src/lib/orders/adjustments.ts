@@ -10,14 +10,16 @@ import { moneyText, orderCurrencySql, roundStoreMoney } from '@/lib/orders/store
 import { isRazorpayCurrency } from '@/lib/payments/razorpay-currency'
 import { taxOrder, taxPreview } from '@/lib/tax/order-tax'
 import { recalcOrderTotals } from './order-totals'
-import { lineDiscounts } from './discount-share'
+import { LINE_BUSINESS_PCT, lineBusinessShares, lineDiscounts } from './discount-share'
 import { ORDER_CHANNELS } from '@/lib/marketplace/types'
 
 // ── Product adjustments ─────────────────────────────────────────────────────
 // On a CONFIRMED, not-yet-shipped order the admin changes several lines at once: switch a line to another
 // product / variant / sub-variant / selling unit, change its quantity, or remove it. The customer approves;
-// the net difference is refunded, collected, absorbed into the COD total, or waived. Shipping stays as paid;
-// the order discount is prorated by value (a removed or reduced line takes its share with it; it never grows).
+// the net difference is refunded, collected, absorbed into the COD total, or waived. Shipping stays as paid. The coupon is
+// prorated by value (a removed or reduced line takes its share with it; it never grows); the business discount goes line by
+// line, as a return gives it back: a kept line keeps its share, a changed quantity takes it pro rata, a removed line takes it
+// along, a switched line keeps the old line's rate.
 // Stock isn't touched: it is deducted when the order moves to processing.
 
 export type AdjAction = 'switch' | 'remove' | 'quantity'
@@ -53,6 +55,7 @@ interface ItemRow {
   sold_unit: string | null
   sold_unit_factor: string | null
   is_digital: boolean | null
+  business_pct?: string | null
 }
 
 export interface NewLine {
@@ -153,7 +156,7 @@ export async function previewAdjustment(
   // Order money rounds at the order's own minor unit; GST figures keep round2.
   const money = (n: number) => roundStoreMoney(n, order.currency)
   if (!eligible(order)) throw new AdjustmentError('Only confirmed orders that have not shipped can be adjusted.')
-  const items = await queryMany<ItemRow>(`SELECT ${ITEM_COLS} FROM order_items WHERE order_id = $1`, [orderId])
+  const items = await queryMany<ItemRow>(`SELECT ${ITEM_COLS}, ${LINE_BUSINESS_PCT} AS business_pct FROM order_items WHERE order_id = $1`, [orderId])
   const byId = new Map(items.map(i => [i.id, i]))
 
   const seen = new Set<string>()
@@ -219,15 +222,24 @@ export async function previewAdjustment(
   const coupon = Number(order.discount_amount || 0)
   const biz = Number(order.business_discount_amount || 0)
   const oldDiscount = money(coupon + biz)
-  const rate = oldSubtotal > 0 ? oldDiscount / oldSubtotal : 0
-  // Settled: the discount rate carries over, capped at the original amount. Waived: the customer pays exactly
-  // what they paid before, so the discount absorbs the difference.
+  // Each line's business share goes with it: kept as it is, pro rata to what the line now costs, or gone with the line.
+  const bizShares = biz > 0 ? lineBusinessShares(order, items) : new Map<string, number>()
+  const carriedBiz = money(
+    items.reduce((s, i) => {
+      const share = bizShares.get(i.id) ?? 0
+      if (!changed.has(i.id)) return s + share
+      const n = newLines.get(i.id)
+      return n && Number(i.total_price) > 0 ? s + (share * n.total) / Number(i.total_price) : s
+    }, 0)
+  )
+  const couponRate = oldSubtotal > 0 ? coupon / oldSubtotal : 0
+  // Settled: the coupon's rate carries over, capped at the original amount, and the business discount line by line. Waived:
+  // the customer pays exactly what they paid before, so the discount absorbs the difference, the business part first.
   const newDiscount = settlePayment
-    ? money(Math.min(oldDiscount, rate * newSubtotal))
+    ? money(Math.min(coupon, couponRate * newSubtotal) + carriedBiz)
     : money(Math.max(0, newSubtotal - (oldSubtotal - oldDiscount)))
-  const couponShare = oldDiscount > 0 ? coupon / oldDiscount : 1
-  const newCouponDiscount = money(newDiscount * couponShare)
-  const newBusinessDiscount = money(newDiscount - newCouponDiscount)
+  const newBusinessDiscount = settlePayment ? carriedBiz : money(Math.min(carriedBiz, newDiscount))
+  const newCouponDiscount = money(newDiscount - newBusinessDiscount)
   const extras = Number(order.shipping_amount || 0) + Number(order.cod_fee_amount || 0)
   // Services and warranties stay with their line; a line taken out takes its own along.
   const removed = new Set(input.filter(l => l.action === 'remove').map(l => l.orderItemId))
@@ -263,12 +275,11 @@ export async function previewAdjustment(
     throw new AdjustmentError('This order is not paid online, so there is nothing to refund — turn off "Settle payment".')
   if (settlementType === 'collect' && !isRazorpayCurrency(order.currency)) throw new AdjustmentError(CANNOT_COLLECT)
 
-  // Each line's part of the discount before and after, as a return gives it back. The change carries one rate for the
-  // whole order, so a business discount is taken by value here, not by the categories it is agreed for.
+  // Each line's part of the discount before and after, as a return gives it back; a switched line keeps the old line's rate.
   const before = lineDiscounts(order, items)
   const after = lineDiscounts({ discount_amount: newCouponDiscount, business_discount_amount: newBusinessDiscount, currency: order.currency }, [
     ...items.filter(i => !changed.has(i.id)),
-    ...[...newLines].map(([id, n]) => ({ id, total_price: n.total })),
+    ...[...newLines].map(([id, n]) => ({ id, total_price: n.total, business_pct: byId.get(id)?.business_pct })),
   ])
   const lines: PreviewLine[] = input.map(l => {
     const it = byId.get(l.orderItemId)!

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { taxPaperRows } from '../src/order-tax'
-import { discountShares, paperTax, ratesFor, spread, workOutTax, type TaxInput, type TaxRate } from '../src/simple-tax'
+import { discountShares, lessBusiness, paperTax, ratesFor, spread, spreadWithin, workOutTax, type TaxInput, type TaxRate } from '../src/simple-tax'
 
 const rate = (country: string, percent: number, more: Partial<TaxRate> = {}): TaxRate => ({
   name: 'VAT', country, region: null, taxClass: 'standard', rate: percent, onTop: false, onShipping: true, ...more,
@@ -131,4 +131,24 @@ it("splits an order's discounts over its goods lines so that they add up", () =>
   expect(discountShares([1000, 2000], 100, 0, 'JPY')).toEqual([33, 67])
   expect(discountShares([2998], 1153.2, 0, 'EUR')).toEqual([1153.2])
   expect(discountShares([120, 80], 0, 0, 'INR')).toEqual([0, 0])
+})
+
+it('never gives a line a bigger share of the discounts than the line', () => {
+  // A 500 coupon and a 120 business discount on 600 of goods: the line's share was 620, so its return gave back -20.
+  expect(discountShares([600], 500, 120, 'INR', [20])).toEqual([600])
+  expect(discountShares([400, 200], 500, 120, 'INR', [20, 20])).toEqual([400, 200])
+  // A business discount agreed for one line, larger than it: the rest falls on the line that has room.
+  expect(lessBusiness([100, 1000], [50, 0], 150, 'INR')).toEqual([0, 950])
+  expect(discountShares([100, 1000], 0, 150, 'INR', [50, 0])).toEqual([100, 50])
+  // What is over goes to the shares with room, by their room; all together at most the caps.
+  expect(spreadWithin(90, [1, 1, 1], [10, 50, 100], 'EUR')).toEqual([10, 34.44, 45.56])
+  expect(spreadWithin(500, [1, 1], [100, 200], 'INR')).toEqual([100, 200])
+  // Under the caps it is spread itself.
+  expect(spreadWithin(100, [1, 2], [1000, 2000], 'JPY')).toEqual(spread(100, [1, 2], 'JPY'))
+})
+
+it('takes no part of the goods below nothing when the discount is larger than they are', () => {
+  const t = tax({ parts: [part(100), part(50)], discount: 200, pricesIncludeTax: false })
+  expect(t.parts).toEqual([{ rate: 19, taxable: 0, tax: 0 }, { rate: 19, taxable: 0, tax: 0 }])
+  expect(t.total).toBe(0)
 })

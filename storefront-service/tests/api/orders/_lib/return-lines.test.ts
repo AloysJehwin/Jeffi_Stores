@@ -28,6 +28,13 @@ describe('returnableLineSums', () => {
     expect(await returnableLineSums({ id: 'o1', prices_include_tax: true, discount_amount: '0' })).toEqual({ a: 2000, b: 500 })
   })
 
+  it('never gives back less than nothing when the discounts are more than the goods', async () => {
+    // 600 of goods, a 500 coupon and a 120 business discount: the line gave back -20.
+    vi.mocked(db.queryMany).mockResolvedValueOnce([{ id: 'a', quantity: '1', unit_price: '600', tax_amount: '0', total_price: '600', business_pct: '20' }] as any)
+    vi.mocked(db.query).mockResolvedValueOnce({ rows: [] } as any)
+    expect(await returnableLineSums({ id: 'o1', currency: 'INR', prices_include_tax: true, discount_amount: '500', business_discount_amount: '120' })).toEqual({ a: 0 })
+  })
+
   it('has nothing for an order without lines', async () => {
     vi.mocked(db.queryMany).mockResolvedValueOnce([] as any)
     expect(await returnableLineSums({ id: 'o1' })).toEqual({})
