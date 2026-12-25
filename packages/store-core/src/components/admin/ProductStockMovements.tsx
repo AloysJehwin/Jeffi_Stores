@@ -8,6 +8,7 @@ import { EMBEDDED_PAGE_SIZE, Pager, usePagedList } from '@/components/admin/kit/
 import { LoadingTable } from '@/components/admin/kit/skeleton'
 import Link from 'next/link'
 import { ap } from '@/lib/shared/admin-path'
+import Ltr from '@/components/ui/Ltr'
 
 interface Transaction {
   id: string
@@ -131,8 +132,10 @@ export default function ProductStockMovements({ productId }: { productId: string
                         data-label={cols.qtyChange}
                         className={`px-4 py-2 text-end font-mono font-medium ${tx.quantity_change > 0 ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'}`}
                       >
-                        {tx.quantity_change > 0 ? '+' : ''}
-                        {tx.quantity_change}
+                        <Ltr>
+                          {tx.quantity_change > 0 ? '+' : ''}
+                          {tx.quantity_change}
+                        </Ltr>
                       </td>
                       <td data-label={cols.stockAfter} className="px-4 py-2 text-end font-mono text-foreground-secondary">
                         {tx.quantity_after ?? '—'}

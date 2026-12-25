@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom'
 import { useTranslations } from 'next-intl'
 import { X } from 'lucide-react'
 import { useIsMobile } from '@/hooks/useIsMobile'
+import { ownWay } from '@/components/ui/Ltr'
 import { kitWordId } from './word-id'
 import { fitLabel } from './fit-label'
 
@@ -135,7 +136,7 @@ export function Dialog({ open, onClose, title, description, size = 'md', footer,
         <div className="flex items-start justify-between gap-3 border-b border-border-default p-5">
           <div className="min-w-0">
             <h2 id={titleId} className="break-words text-base font-bold text-foreground">
-              {title}
+              {ownWay(title)}
             </h2>
             {description && <p className="mt-0.5 break-words text-xs text-foreground-muted">{description}</p>}
           </div>
@@ -272,7 +273,7 @@ export function Sheet({ open, onClose, title, description, footer, children }: S
         <div className="flex items-start justify-between gap-3 px-5 pb-3 pt-3">
           <div className="min-w-0">
             <h2 id={titleId} className="break-words text-base font-bold text-foreground">
-              {title}
+              {ownWay(title)}
             </h2>
             {description && <p className="mt-0.5 break-words text-xs text-foreground-muted">{description}</p>}
           </div>

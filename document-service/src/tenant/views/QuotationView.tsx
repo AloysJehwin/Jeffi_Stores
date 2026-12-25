@@ -1,5 +1,5 @@
 import { paperTax } from '@jeffi/gst'
-import { INDIA_REGION } from '@jeffi/i18n'
+import { INDIA_REGION, ltrText } from '@jeffi/i18n'
 import { ENGLISH_TEXT, type DocText } from '../../lib/doc-text'
 import { countryName, localityLine } from '../../lib/address-lines'
 import { addressLine, chargesGst, columnDay, pageDay, pageMoney, quantityFormat, type DocumentRegion } from '../../lib/doc-region'
@@ -46,7 +46,7 @@ export default function QuotationView({ qt, items, settings, token, text = ENGLI
     const line = localityLine(region.country, city, state, pincode)
     return (
       <>
-        {line && <p className="text-gray-500">{line}</p>}
+        {line && <p className="text-gray-500"><bdi>{line}</bdi></p>}
         {addressed && <p className="text-gray-500">{countryName(region.country)}</p>}
       </>
     )
@@ -85,7 +85,7 @@ export default function QuotationView({ qt, items, settings, token, text = ENGLI
         <div className="bg-[#1a3a4a] text-white px-6 py-5 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
           <div>
             <h1 className="text-2xl font-bold tracking-tight">{text.t('page.quotationTitle')}</h1>
-            <p className="text-[#7ecde4] font-mono text-sm mt-0.5">#{qt.quote_number}</p>
+            <p className="text-[#7ecde4] font-mono text-sm mt-0.5"><bdi>#{qt.quote_number}</bdi></p>
             <div className="text-sm mt-1 space-y-0.5">
               <div className="text-gray-300">
                 {text.t('page.dateLabel')} <span className="text-white font-medium">{fmtDate(qt.quote_date)}</span>
@@ -116,10 +116,10 @@ export default function QuotationView({ qt, items, settings, token, text = ENGLI
               {settings.business_legal_name && settings.business_legal_name !== tradeName && (
                 <p className="text-gray-500 text-xs">{settings.business_legal_name}</p>
               )}
-              {settings.business_address && <p className="text-gray-500 mt-0.5">{addressLine(settings.business_address, region.country)}</p>}
+              {settings.business_address && <p className="text-gray-500 mt-0.5"><bdi>{addressLine(settings.business_address, region.country)}</bdi></p>}
               {gst && settings.business_gstin && <p className="text-gray-500 mt-0.5">GSTIN: {settings.business_gstin}</p>}
               {!gst && settings.business_vat_id && <p className="text-gray-500 mt-0.5">{text.t('page.taxId', { id: settings.business_vat_id })}</p>}
-              {settings.business_phone && <p className="text-gray-500 mt-0.5">{text.t('page.phone', { phone: settings.business_phone })}</p>}
+              {settings.business_phone && <p className="text-gray-500 mt-0.5">{text.t('page.phone', { phone: ltrText(String(settings.business_phone), text.locale) })}</p>}
               {settings.business_email && <p className="text-gray-500 mt-0.5">{settings.business_email}</p>}
             </div>
 
@@ -127,8 +127,8 @@ export default function QuotationView({ qt, items, settings, token, text = ENGLI
             <div className="bg-gray-50 border border-gray-200 rounded-lg p-4 text-sm">
               <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-2">{text.t('page.toConsignee')}</p>
               <p className="font-semibold text-gray-800">{qt.consignee_name || '—'}</p>
-              {qt.consignee_addr1 && <p className="text-gray-500 mt-0.5">{qt.consignee_addr1}</p>}
-              {qt.consignee_addr2 && <p className="text-gray-500">{qt.consignee_addr2}</p>}
+              {qt.consignee_addr1 && <p className="text-gray-500 mt-0.5"><bdi>{qt.consignee_addr1}</bdi></p>}
+              {qt.consignee_addr2 && <p className="text-gray-500"><bdi>{qt.consignee_addr2}</bdi></p>}
               {town(
                 qt.consignee_city,
                 qt.consignee_state,
@@ -137,7 +137,7 @@ export default function QuotationView({ qt, items, settings, token, text = ENGLI
               )}
               {gst && qt.consignee_gstin && <p className="text-gray-500 mt-0.5">GSTIN: {qt.consignee_gstin}</p>}
               {!gst && qt.consignee_gstin && <p className="text-gray-500 mt-0.5">{text.t('page.taxId', { id: qt.consignee_gstin })}</p>}
-              {qt.consignee_phone && <p className="text-gray-500 mt-0.5">{text.t('page.phone', { phone: qt.consignee_phone })}</p>}
+              {qt.consignee_phone && <p className="text-gray-500 mt-0.5">{text.t('page.phone', { phone: ltrText(String(qt.consignee_phone), text.locale) })}</p>}
               {qt.consignee_email && <p className="text-gray-500 mt-0.5">{qt.consignee_email}</p>}
             </div>
 
@@ -146,8 +146,8 @@ export default function QuotationView({ qt, items, settings, token, text = ENGLI
               <div className="bg-gray-50 border border-gray-200 rounded-lg p-4 text-sm sm:col-span-2">
                 <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-2">{text.t('page.buyer')}</p>
                 <p className="font-semibold text-gray-800">{qt.buyer_name}</p>
-                {qt.buyer_addr1 && <p className="text-gray-500 mt-0.5">{qt.buyer_addr1}</p>}
-                {qt.buyer_addr2 && <p className="text-gray-500">{qt.buyer_addr2}</p>}
+                {qt.buyer_addr1 && <p className="text-gray-500 mt-0.5"><bdi>{qt.buyer_addr1}</bdi></p>}
+                {qt.buyer_addr2 && <p className="text-gray-500"><bdi>{qt.buyer_addr2}</bdi></p>}
                 {town(
                   qt.buyer_city,
                   qt.buyer_state,
@@ -156,7 +156,7 @@ export default function QuotationView({ qt, items, settings, token, text = ENGLI
                 )}
                 {gst && qt.buyer_gstin && <p className="text-gray-500 mt-0.5">GSTIN: {qt.buyer_gstin}</p>}
                 {!gst && qt.buyer_gstin && <p className="text-gray-500 mt-0.5">{text.t('page.taxId', { id: qt.buyer_gstin })}</p>}
-                {qt.buyer_phone && <p className="text-gray-500 mt-0.5">{text.t('page.phone', { phone: qt.buyer_phone })}</p>}
+                {qt.buyer_phone && <p className="text-gray-500 mt-0.5">{text.t('page.phone', { phone: ltrText(String(qt.buyer_phone), text.locale) })}</p>}
                 {qt.buyer_email && <p className="text-gray-500 mt-0.5">{qt.buyer_email}</p>}
               </div>
             )}
@@ -167,16 +167,16 @@ export default function QuotationView({ qt, items, settings, token, text = ENGLI
             <table className="w-full text-sm min-w-[560px]">
               <thead>
                 <tr className="bg-[#1a3a4a] text-white">
-                  <th className="text-left px-4 py-3 font-medium w-8">#</th>
-                  <th className="text-left px-4 py-3 font-medium">{text.t('page.description')}</th>
-                  {gst && <th className="text-right px-4 py-3 font-medium">HSN</th>}
-                  <th className="text-right px-4 py-3 font-medium">{text.t('page.qty')}</th>
-                  <th className="text-right px-4 py-3 font-medium">{text.t('page.rate')}</th>
+                  <th className="text-start px-4 py-3 font-medium w-8">#</th>
+                  <th className="text-start px-4 py-3 font-medium">{text.t('page.description')}</th>
+                  {gst && <th className="text-end px-4 py-3 font-medium">HSN</th>}
+                  <th className="text-end px-4 py-3 font-medium">{text.t('page.qty')}</th>
+                  <th className="text-end px-4 py-3 font-medium">{text.t('page.rate')}</th>
                   {items.some(i => Number(i.discount_pct) > 0) && (
-                    <th className="text-right px-4 py-3 font-medium">{text.t('page.discPct')}</th>
+                    <th className="text-end px-4 py-3 font-medium">{text.t('page.discPct')}</th>
                   )}
-                  {gst && <th className="text-right px-4 py-3 font-medium">GST%</th>}
-                  <th className="text-right px-4 py-3 font-medium">{text.t('page.amount')}</th>
+                  {gst && <th className="text-end px-4 py-3 font-medium">GST%</th>}
+                  <th className="text-end px-4 py-3 font-medium">{text.t('page.amount')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
@@ -184,18 +184,18 @@ export default function QuotationView({ qt, items, settings, token, text = ENGLI
                   <tr key={i} className="hover:bg-gray-50">
                     <td className="px-4 py-3 text-gray-400 text-xs">{i + 1}</td>
                     <td className="px-4 py-3 text-gray-800 font-medium leading-snug">{item.description}</td>
-                    {gst && <td className="px-4 py-3 text-right text-gray-500 text-xs">{item.hsn_code || '—'}</td>}
-                    <td className="px-4 py-3 text-right text-gray-600">
+                    {gst && <td className="px-4 py-3 text-end text-gray-500 text-xs">{item.hsn_code || '—'}</td>}
+                    <td className="px-4 py-3 text-end text-gray-600">
                       {qty(item.quantity)} {item.unit}
                     </td>
-                    <td className="px-4 py-3 text-right text-gray-600">{money(item.rate)}</td>
+                    <td className="px-4 py-3 text-end text-gray-600">{money(item.rate)}</td>
                     {items.some(i => Number(i.discount_pct) > 0) && (
-                      <td className="px-4 py-3 text-right text-gray-500">
+                      <td className="px-4 py-3 text-end text-gray-500">
                         {Number(item.discount_pct) > 0 ? `${Number(item.discount_pct)}%` : '—'}
                       </td>
                     )}
-                    {gst && <td className="px-4 py-3 text-right text-gray-500">{Number(item.gst_rate)}%</td>}
-                    <td className="px-4 py-3 text-right text-gray-800 font-semibold">{money(item.amount)}</td>
+                    {gst && <td className="px-4 py-3 text-end text-gray-500">{Number(item.gst_rate)}%</td>}
+                    <td className="px-4 py-3 text-end text-gray-800 font-semibold">{money(item.amount)}</td>
                   </tr>
                 ))}
               </tbody>

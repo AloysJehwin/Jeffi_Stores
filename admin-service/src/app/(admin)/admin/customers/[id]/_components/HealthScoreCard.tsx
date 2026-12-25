@@ -1,7 +1,8 @@
 'use client'
 
 import { useState } from 'react'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
+import { ltrText } from '@jeffi/i18n'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
 import { badgeCls, type Tone } from '@/components/admin/kit/tones'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
@@ -59,6 +60,7 @@ export default function HealthScoreCard({
   initial: HealthBreakdown | null
 }) {
   const t = useTranslations('admin.customers')
+  const locale = useLocale()
   const sf = useStoreFormatters()
   const [health, setHealth] = useState<HealthBreakdown | null>(initial)
   const [busy, setBusy] = useState(false)
@@ -158,9 +160,9 @@ export default function HealthScoreCard({
         <div className="flex-1 min-w-0">
           <span className={badgeCls(risk.tone)}>{t(`customers.health.${risk.key}`)}</span>
           <p className={`mt-2 text-xs ${arrowColor}`}>
-            <span className="font-bold">{arrow}</span> {t('customers.health.days30', { delta: signed(health.trend_delta_30d) })}
+            <span className="font-bold">{arrow}</span> {t('customers.health.days30', { delta: ltrText(signed(health.trend_delta_30d), locale) })}
             {' · '}
-            {t('customers.health.days7', { delta: signed(health.trend_delta_7d) })}
+            {t('customers.health.days7', { delta: ltrText(signed(health.trend_delta_7d), locale) })}
           </p>
           <p className="text-[10px] text-foreground-muted mt-1">
             {t('customers.health.updated', { date: sf.date(health.last_computed_at, { dateStyle: 'medium', timeStyle: 'short' }) })}

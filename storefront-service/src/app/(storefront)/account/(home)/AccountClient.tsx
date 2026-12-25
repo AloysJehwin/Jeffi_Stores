@@ -632,7 +632,7 @@ export default function AccountClient() {
                     <div className="flex justify-between">
                       <span className="text-xs text-foreground-muted">{t('home.profile.phone')}</span>
                       <span className="text-xs font-medium text-foreground">
-                        {user.phone ? (abroadCountry || user.phone.startsWith('+91') ? user.phone : `+91 ${user.phone}`) : '—'}
+                        {user.phone ? <Ltr>{abroadCountry || user.phone.startsWith('+91') ? user.phone : `+91 ${user.phone}`}</Ltr> : '—'}
                       </span>
                     </div>
                     <div className="flex justify-between">
@@ -787,25 +787,27 @@ export default function AccountClient() {
               ) : dashboard?.defaultAddress ? (
                 <div className="space-y-1 text-sm text-foreground-secondary">
                   <p className="font-semibold text-foreground text-sm">{dashboard.defaultAddress.full_name}</p>
-                  <p className="text-xs">{dashboard.defaultAddress.address_line1}</p>
+                  <p className="text-xs"><bdi>{dashboard.defaultAddress.address_line1}</bdi></p>
                   {dashboard.defaultAddress.address_line2 && (
-                    <p className="text-xs">{dashboard.defaultAddress.address_line2}</p>
+                    <p className="text-xs"><bdi>{dashboard.defaultAddress.address_line2}</bdi></p>
                   )}
                   {dashboard.defaultAddress.landmark && (
                     <p className="text-xs text-foreground-muted">{t('home.address.near', { landmark: dashboard.defaultAddress.landmark })}</p>
                   )}
                   <p className="text-xs">
-                    {addressCountry(dashboard.defaultAddress) === 'IN' ? (
-                      <>
-                        {dashboard.defaultAddress.city}, {dashboard.defaultAddress.state} —{' '}
-                        {dashboard.defaultAddress.postal_code}
-                      </>
-                    ) : (
-                      localityLine(dashboard.defaultAddress)
-                    )}
+                    <bdi>
+                      {addressCountry(dashboard.defaultAddress) === 'IN' ? (
+                        <>
+                          {dashboard.defaultAddress.city}, {dashboard.defaultAddress.state} —{' '}
+                          {dashboard.defaultAddress.postal_code}
+                        </>
+                      ) : (
+                        localityLine(dashboard.defaultAddress)
+                      )}
+                    </bdi>
                   </p>
                   {addressCountry(dashboard.defaultAddress) !== 'IN' && <p className="text-xs">{countryLine(dashboard.defaultAddress)}</p>}
-                  <p className="text-xs text-foreground-muted pt-1">{dashboard.defaultAddress.phone}</p>
+                  <p className="text-xs text-foreground-muted pt-1"><Ltr>{dashboard.defaultAddress.phone}</Ltr></p>
                 </div>
               ) : (
                 <div className="flex flex-col items-center justify-center h-24 text-center">

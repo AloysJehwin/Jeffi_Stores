@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useLocale } from 'next-intl'
+import { ltrText } from '@jeffi/i18n'
 import { PHONE_COUNTRIES, dropTrunkPrefix, phoneCountry, splitPhone, type PhoneCountry } from '@/lib/shared/phone'
 
 // A country picker and a national number, kept as E.164 ('+4915123456789'). The default picker is a native select drawn
@@ -121,7 +122,7 @@ export default function PhoneInput({
             className={`ui-input ${selectClass}`}
           >
             {options
-              .map(c => ({ iso: c.iso, label: `${nameOf(c)} +${c.code}` }))
+              .map(c => ({ iso: c.iso, label: `${nameOf(c)} ${ltrText(`+${c.code}`, locale)}` }))
               .sort((a, b) => a.label.localeCompare(b.label, locale))
               .map(o => (
                 <option key={o.iso} value={o.iso}>

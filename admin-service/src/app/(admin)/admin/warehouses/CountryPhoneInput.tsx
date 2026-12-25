@@ -4,6 +4,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import AdminSelect from '@/components/admin/AdminSelect'
 import { fieldInputCls } from '@/components/admin/kit'
 import PhoneInput from '@/components/shared/PhoneInput'
+import { ltrText } from '@jeffi/i18n'
 
 // A phone with its country code, saved whole (E.164), for stores outside India; a number without one reads in the
 // store's country. The warehouse, supplier, invoice and quotation forms share it.
@@ -34,7 +35,7 @@ export default function CountryPhoneInput({
           ariaLabel={t('warehouseAbroad.countryCode')}
           className="w-40 shrink-0"
           options={p.countries
-            .map(c => ({ value: c.iso, label: `${p.nameOf(c)} +${c.code}` }))
+            .map(c => ({ value: c.iso, label: `${p.nameOf(c)} ${ltrText(`+${c.code}`, locale)}` }))
             .sort((a, b) => a.label.localeCompare(b.label, locale))}
           value={p.value}
           onChange={p.onChange}

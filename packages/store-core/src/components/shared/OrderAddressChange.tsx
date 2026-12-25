@@ -1,10 +1,11 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import AddressFormModal from '@/components/visitor/AddressFormModal'
 import { addressCountry, countryLine, localityLine } from '@/lib/site/address-lines'
 import Ltr from '@/components/ui/Ltr'
+import { ltrText } from '@jeffi/i18n'
 
 interface AddressLike {
   full_name: string
@@ -62,25 +63,30 @@ const isSame = (a: AddressLike, b: AddressLike | null) => !!b && MATCH_FIELDS.ev
 
 function AddressLines({ a }: { a: AddressLike }) {
   const t = useTranslations('ui.address')
+  const locale = useLocale()
   return (
     <>
       <p className="font-semibold text-foreground">{a.full_name}</p>
       <p className="text-sm">
-        {a.address_line1}
-        {a.address_line2 ? `, ${a.address_line2}` : ''}
+        <bdi>
+          {a.address_line1}
+          {a.address_line2 ? `, ${a.address_line2}` : ''}
+        </bdi>
       </p>
       {a.landmark && <p className="text-sm">{t('landmarkLine', { landmark: a.landmark })}</p>}
       <p className="text-sm">
-        {addressCountry(a) === 'IN' ? (
-          <>
-            {a.city}, {a.state} <Ltr>{a.postal_code}</Ltr>
-          </>
-        ) : (
-          localityLine(a)
-        )}
+        <bdi>
+          {addressCountry(a) === 'IN' ? (
+            <>
+              {a.city}, {a.state} <Ltr>{a.postal_code}</Ltr>
+            </>
+          ) : (
+            localityLine(a)
+          )}
+        </bdi>
       </p>
       {addressCountry(a) !== 'IN' && <p className="text-sm">{countryLine(a)}</p>}
-      {a.phone && <p className="text-sm">{t('phoneLine', { phone: a.phone })}</p>}
+      {a.phone && <p className="text-sm">{t('phoneLine', { phone: ltrText(a.phone, locale) })}</p>}
     </>
   )
 }

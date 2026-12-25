@@ -39,14 +39,16 @@ export function BarSeries({
   const every = Math.ceil(rows.length / 12)
   return (
     <div className="space-y-2">
-      <div className="flex items-end gap-1" style={{ height }}>
+      <div dir="ltr" className="flex items-end gap-1" style={{ height }}>
         {rows.map((r, i) => (
           <div key={i} className="flex-1 relative h-full flex items-end justify-center gap-0.5" onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(null)}>
             {hover === i && (
               <div className="absolute bottom-full mb-1 left-1/2 z-10 text-[10px] rounded px-2 py-1.5 whitespace-nowrap pointer-events-none shadow-lg" style={{ ...tipStyle, transform: `translateX(-${(i / Math.max(rows.length - 1, 1)) * 100}%)` }}>
-                <div className="font-semibold">{label(r)}</div>
+                <div className="font-semibold">
+                  <bdi>{label(r)}</bdi>
+                </div>
                 {series.map(s => (
-                  <div key={s.key}>
+                  <div key={s.key} dir="auto">
                     {s.label}: {formatNumber(r[s.key] || 0)}
                   </div>
                 ))}
@@ -71,14 +73,14 @@ export function BarSeries({
         ))}
       </div>
       {/* With labels skipped, each spills into the blank cells beside it. */}
-      <div className="flex gap-1">
+      <div dir="ltr" className="flex gap-1">
         {rows.map((r, i) => (
           <div
             key={i}
             title={every === 1 ? label(r) : undefined}
             className={`min-w-0 flex-1 text-center text-[9px] text-foreground-muted ${every === 1 ? 'truncate' : 'whitespace-nowrap'}`}
           >
-            {i % every === 0 ? label(r) : ''}
+            <bdi>{i % every === 0 ? label(r) : ''}</bdi>
           </div>
         ))}
       </div>

@@ -2459,7 +2459,7 @@ function QuotationDetailModal({ q: maybe, onClose }: { q: Quotation | null; onCl
               <p className="text-sm font-semibold text-foreground">{q.consignee_name}</p>
               {q.consignee_phone && <p className="text-xs text-foreground-secondary mt-0.5"><Ltr>{q.consignee_phone}</Ltr></p>}
               {q.consignee_email && <p className="text-xs text-foreground-secondary mt-0.5 break-words"><Ltr>{q.consignee_email}</Ltr></p>}
-              {shipTo && <p className="text-xs text-foreground-secondary mt-0.5">{shipTo}</p>}
+              {shipTo && <p className="text-xs text-foreground-secondary mt-0.5"><bdi>{shipTo}</bdi></p>}
               {q.consignee_gstin && (
                 <p className="text-xs text-foreground-secondary font-mono mt-0.5"><Ltr>{q.consignee_gstin}</Ltr></p>
               )}
@@ -2468,7 +2468,7 @@ function QuotationDetailModal({ q: maybe, onClose }: { q: Quotation | null; onCl
               <div>
                 <p className="text-xs text-foreground-muted uppercase tracking-wide mb-1.5">{t('quotations.form.buyer')}</p>
                 <p className="text-sm font-semibold text-foreground">{q.buyer_name}</p>
-                {billTo && <p className="text-xs text-foreground-secondary mt-0.5">{billTo}</p>}
+                {billTo && <p className="text-xs text-foreground-secondary mt-0.5"><bdi>{billTo}</bdi></p>}
                 {q.buyer_gstin && <p className="text-xs text-foreground-secondary font-mono mt-0.5"><Ltr>{q.buyer_gstin}</Ltr></p>}
               </div>
             )}

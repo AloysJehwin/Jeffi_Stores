@@ -6,6 +6,7 @@ import { createPortal } from 'react-dom'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
+import { ownWay } from '@/components/ui/Ltr'
 
 export interface MobileAction {
   key: string
@@ -62,7 +63,7 @@ export default function MobileActionSheet({ open, onClose, title, actions }: Mob
             <div className="flex min-h-0 flex-col rounded-2xl bg-surface-elevated border border-border-default shadow-2xl overflow-hidden">
               {title && (
                 <div className="px-4 py-2.5 text-center text-xs font-medium text-foreground-muted border-b border-border-default [overflow-wrap:anywhere]">
-                  {title}
+                  {ownWay(title)}
                 </div>
               )}
               <div className="min-h-0 overflow-y-auto overscroll-contain divide-y divide-border-default">

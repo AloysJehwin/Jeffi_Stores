@@ -59,7 +59,7 @@ describe('PdpCompareSection', () => {
     )
     const cell = (label: string) => screen.getByText(label).closest('tr')!
     expect(within(cell('Material')).getByText('Steel')).toBeInTheDocument()
-    expect(within(cell('Material')).getByText('Brass').className).toContain('text-amber-600')
+    expect(within(cell('Material')).getByText('Brass').closest('td')!.className).toContain('text-amber-600')
     expect(within(cell('Weight')).getByText('2 kg')).toBeInTheDocument()
     expect(within(cell('Warranty')).getByText('12 months (brand)')).toBeInTheDocument()
     expect(within(cell('Warranty')).getByText('1 month')).toBeInTheDocument()

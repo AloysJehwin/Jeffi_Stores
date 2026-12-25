@@ -16,6 +16,7 @@ import { DraftLockBadge } from '@/components/admin/kit/draft-lock'
 import SuppliersMobileList from './SuppliersMobileList'
 import { PAGE_SIZE, type Supplier } from '@/components/admin/purchasing/shared'
 import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
+import Ltr from '@/components/ui/Ltr'
 
 export default function SuppliersTab() {
   const t = useTranslations('admin.commerce')
@@ -77,7 +78,7 @@ export default function SuppliersTab() {
     },
     { key: 'gstin', label: india ? 'GSTIN' : t('suppliers.form.taxId'), sortParam: 'gstin', render: s => <span className="font-mono text-xs text-foreground-secondary">{s.gstin || '—'}</span> },
     { key: 'contact', label: t('suppliers.list.contact'), hideBelow: 'sm', sortParam: 'contact', render: s => <span className="block max-w-[180px] truncate text-foreground-secondary" title={s.contact_name || undefined}>{s.contact_name || '—'}</span> },
-    { key: 'phone', label: t('suppliers.list.phone'), hideBelow: 'md', sortParam: 'phone', render: s => <span className="text-foreground-secondary">{s.phone ? (india ? `+91 ${s.phone}` : s.phone) : '—'}</span> },
+    { key: 'phone', label: t('suppliers.list.phone'), hideBelow: 'md', sortParam: 'phone', render: s => <span className="text-foreground-secondary">{s.phone ? <Ltr>{india ? `+91 ${s.phone}` : s.phone}</Ltr> : '—'}</span> },
     { key: 'terms', label: t('suppliers.list.terms'), num: true, hideBelow: 'lg', sortParam: 'terms', render: s => <span className="text-foreground-secondary">{t('suppliers.list.days', { days: s.payment_terms })}</span> },
     { key: 'pos', label: t('suppliers.list.pos'), num: true, sortParam: 'pos', render: s => <span className="text-foreground-secondary">{s.po_count}</span> },
     {

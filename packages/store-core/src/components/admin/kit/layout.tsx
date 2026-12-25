@@ -8,6 +8,7 @@ import { CurrentPageIcon } from './page-icon'
 import { PageActionsTarget } from './core'
 import { headerActions, headerBack, headerH1, headerRow, headerTitle } from './header-layout'
 import PageShare from '../share/PageShare'
+import { ownWay } from '@/components/ui/Ltr'
 import type { RecordRef } from '@/lib/team-hub/types'
 
 // Page shells. Server-safe (no hooks), so server pages pass ReactNode slots straight in.
@@ -140,7 +141,7 @@ export function Field({ label, value, hint, copy, mono, span }: { label: ReactNo
     <div className={`min-w-0 ${span === 3 ? 'sm:col-span-2 lg:col-span-3' : span === 2 ? 'sm:col-span-2' : ''}`}>
       <dt className="text-xs text-foreground-muted">{label}</dt>
       <dd className={`mt-0.5 flex min-w-0 items-center gap-1 text-sm text-foreground break-words ${mono ? 'font-mono text-xs' : ''}`}>
-        <span className="min-w-0">{isEmpty(value) ? '-' : value}</span>
+        <span className="min-w-0">{isEmpty(value) ? '-' : ownWay(value)}</span>
         {copy && <CopyValue value={copy} />}
       </dd>
       {hint && <p className="mt-0.5 break-words text-xs text-foreground-muted">{hint}</p>}

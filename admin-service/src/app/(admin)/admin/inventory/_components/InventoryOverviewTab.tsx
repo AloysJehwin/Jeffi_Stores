@@ -821,9 +821,11 @@ export default function InventoryOverviewTab() {
               {mv.byType.map(row => (
                 <span key={row.type} className="inline-flex items-center gap-1.5 text-xs text-foreground-secondary">
                   <Badge tone={TYPE_TONE[row.type] || 'muted'}>{typeLabel(t, row.type)}</Badge>
-                  {row.in ? `+${qtyFmt(row.in)}` : ''}
-                  {row.in && row.out ? ' / ' : ''}
-                  {row.out ? `-${qtyFmt(row.out)}` : ''}
+                  <Ltr>
+                    {row.in ? `+${qtyFmt(row.in)}` : ''}
+                    {row.in && row.out ? ' / ' : ''}
+                    {row.out ? `-${qtyFmt(row.out)}` : ''}
+                  </Ltr>
                 </span>
               ))}
             </div>
@@ -913,9 +915,11 @@ export default function InventoryOverviewTab() {
                     m.quantity_change >= 0 ? 'text-green-600 dark:text-green-400' : 'text-red-500'
                   }`}
                 >
-                  {m.quantity_change > 0 ? '+' : ''}
-                  {qtyFmt(m.quantity_change)}
-                  {m.unit_label ? ` ${m.unit_label}` : ''}
+                  <Ltr>
+                    {m.quantity_change > 0 ? '+' : ''}
+                    {qtyFmt(m.quantity_change)}
+                    {m.unit_label ? ` ${m.unit_label}` : ''}
+                  </Ltr>
                 </span>
               </li>
             ))}

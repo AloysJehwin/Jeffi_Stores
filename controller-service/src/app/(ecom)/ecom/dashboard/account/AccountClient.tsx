@@ -1,7 +1,8 @@
 'use client'
 
 import { useState, type ReactNode } from 'react'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
+import { ltrText } from '@jeffi/i18n'
 import { motion, useReducedMotion } from 'motion/react'
 import { Languages, Mail, Smartphone } from 'lucide-react'
 import { useToast } from '@/contexts/ToastContext'
@@ -73,6 +74,7 @@ function Hero({ email, done }: { email: string; done: number }) {
 
 export default function AccountClient(props: { email: string; emailVerified: boolean; phone: string | null; phoneVerified: boolean; abroad?: boolean }) {
   const t = useTranslations('controller.ecom')
+  const locale = useLocale()
   const tc = useTranslations('common')
   const { showToast } = useToast()
   const [phone, setPhone] = useState(props.phone)
@@ -140,7 +142,7 @@ export default function AccountClient(props: { email: string; emailVerified: boo
             )}
             {phoneStep === 'code' && (
               <div className="space-y-3">
-                <p className="break-words text-sm text-foreground-secondary">{t('account.codeSent', { to: newPhone })}</p>
+                <p className="break-words text-sm text-foreground-secondary">{t('account.codeSent', { to: ltrText(newPhone, locale) })}</p>
                 {codeField}
                 <div className="flex flex-wrap gap-2">
                   <button type="button" className={primaryBtn} disabled={busy || code.length !== 6} onClick={verifyPhone}>{busy ? t('account.checking') : t('account.verify')}</button>

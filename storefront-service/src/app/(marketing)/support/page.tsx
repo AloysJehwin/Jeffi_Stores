@@ -117,7 +117,7 @@ async function SupportBody({ bare = false }: { bare?: boolean }) {
             {address && (
               <div>
                 <p className="text-xs text-foreground-muted mb-1">{t('address')}</p>
-                <p className="text-sm font-medium text-foreground leading-snug whitespace-pre-line">{address}</p>
+                <p className="text-sm font-medium text-foreground leading-snug whitespace-pre-line"><bdi>{address}</bdi></p>
               </div>
             )}
 

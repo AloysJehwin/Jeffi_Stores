@@ -1,5 +1,5 @@
 import { paperTax } from '@jeffi/gst'
-import { INDIA_REGION } from '@jeffi/i18n'
+import { INDIA_REGION, ltrText } from '@jeffi/i18n'
 import { fmtQty } from '../../lib/number-display'
 import { ENGLISH_TEXT, type DocText } from '../../lib/doc-text'
 import { countryName, localityLine } from '../../lib/address-lines'
@@ -77,7 +77,7 @@ export default function InvoiceView({ order, items, settings, token, text = ENGL
             <h1 className="text-2xl font-bold tracking-tight">
               {isCashSale ? text.t('page.cashReceiptTitle') : gst ? text.both('page.taxInvoiceTitle') : text.t('view.type.invoice')}
             </h1>
-            <p className="text-[#7ecde4] font-mono text-sm mt-0.5">#{order.invoice_number}</p>
+            <p className="text-[#7ecde4] font-mono text-sm mt-0.5"><bdi>#{order.invoice_number}</bdi></p>
             <div className="text-sm mt-1 space-y-0.5">
               {!isCashSale && order.order_number && (
                 <div className="text-gray-400 text-xs">{text.t('page.orderNumber', { number: order.order_number })}</div>
@@ -120,10 +120,10 @@ export default function InvoiceView({ order, items, settings, token, text = ENGL
               {settings.business_legal_name && settings.business_legal_name !== tradeName && (
                 <p className="text-gray-500 text-xs">{settings.business_legal_name}</p>
               )}
-              {settings.business_address && <p className="text-gray-500 mt-0.5">{addressLine(settings.business_address, region.country)}</p>}
+              {settings.business_address && <p className="text-gray-500 mt-0.5"><bdi>{addressLine(settings.business_address, region.country)}</bdi></p>}
               {gst && settings.business_gstin && <p className="text-gray-500 mt-0.5">GSTIN: {settings.business_gstin}</p>}
               {!gst && settings.business_vat_id && <p className="text-gray-500 mt-0.5">{text.t('page.taxId', { id: settings.business_vat_id })}</p>}
-              {settings.business_phone && <p className="text-gray-500 mt-0.5">{text.t('page.phone', { phone: settings.business_phone })}</p>}
+              {settings.business_phone && <p className="text-gray-500 mt-0.5">{text.t('page.phone', { phone: ltrText(String(settings.business_phone), text.locale) })}</p>}
               {settings.business_email && <p className="text-gray-500 mt-0.5">{settings.business_email}</p>}
             </div>
 
@@ -134,8 +134,8 @@ export default function InvoiceView({ order, items, settings, token, text = ENGL
               </p>
               {order.buyer_company && <p className="font-semibold text-gray-800">{order.buyer_company}</p>}
               <p className={order.buyer_company ? 'text-gray-500 mt-0.5' : 'font-semibold text-gray-800'}>{order.full_name || order.customer_name || '—'}</p>
-              {order.address_line1 && <p className="text-gray-500 mt-0.5">{order.address_line1}</p>}
-              {order.address_line2 && <p className="text-gray-500">{order.address_line2}</p>}
+              {order.address_line1 && <p className="text-gray-500 mt-0.5"><bdi>{order.address_line1}</bdi></p>}
+              {order.address_line2 && <p className="text-gray-500"><bdi>{order.address_line2}</bdi></p>}
               {buyerInIndia
                 ? (order.city || order.state) && (
                     <p className="text-gray-500">
@@ -143,9 +143,9 @@ export default function InvoiceView({ order, items, settings, token, text = ENGL
                       {order.postal_code ? ` - ${order.postal_code}` : ''}
                     </p>
                   )
-                : buyerTown && <p className="text-gray-500">{buyerTown}</p>}
+                : buyerTown && <p className="text-gray-500"><bdi>{buyerTown}</bdi></p>}
               {buyerAddressed && !(buyerInIndia && india) && <p className="text-gray-500">{countryName(buyerCountry)}</p>}
-              {order.address_phone && <p className="text-gray-500 mt-0.5">{text.t('page.phone', { phone: order.address_phone })}</p>}
+              {order.address_phone && <p className="text-gray-500 mt-0.5">{text.t('page.phone', { phone: ltrText(String(order.address_phone), text.locale) })}</p>}
               {gst && order.buyer_gstin && <p className="text-gray-500 mt-0.5">GSTIN: {order.buyer_gstin}</p>}
               {!india && order.buyer_tax_id && <p className="text-gray-500 mt-0.5">{text.t('page.taxId', { id: order.buyer_tax_id })}</p>}
             </div>
@@ -182,13 +182,13 @@ export default function InvoiceView({ order, items, settings, token, text = ENGL
             <table className="w-full text-sm min-w-[600px]">
               <thead>
                 <tr className="bg-[#1a3a4a] text-white">
-                  <th className="text-left px-4 py-3 font-medium w-8">#</th>
-                  <th className="text-left px-4 py-3 font-medium">{text.t('page.item')}</th>
-                  {gst && <th className="text-right px-4 py-3 font-medium">HSN</th>}
-                  <th className="text-right px-4 py-3 font-medium">{text.t('page.qty')}</th>
-                  <th className="text-right px-4 py-3 font-medium">{text.t('page.rate')}</th>
-                  <th className="text-right px-4 py-3 font-medium">{text.t('page.discPctDot')}</th>
-                  <th className="text-right px-4 py-3 font-medium">{text.t('page.amount')}</th>
+                  <th className="text-start px-4 py-3 font-medium w-8">#</th>
+                  <th className="text-start px-4 py-3 font-medium">{text.t('page.item')}</th>
+                  {gst && <th className="text-end px-4 py-3 font-medium">HSN</th>}
+                  <th className="text-end px-4 py-3 font-medium">{text.t('page.qty')}</th>
+                  <th className="text-end px-4 py-3 font-medium">{text.t('page.rate')}</th>
+                  <th className="text-end px-4 py-3 font-medium">{text.t('page.discPctDot')}</th>
+                  <th className="text-end px-4 py-3 font-medium">{text.t('page.amount')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
@@ -223,13 +223,13 @@ export default function InvoiceView({ order, items, settings, token, text = ENGL
                     <tr key={i} className="hover:bg-gray-50">
                       <td className="px-4 py-3 text-gray-400 text-xs">{i + 1}</td>
                       <td className="px-4 py-3 text-gray-800 font-medium leading-snug">{item.product_name}</td>
-                      {gst && <td className="px-4 py-3 text-right text-gray-500 text-xs">{item.hsn_code || '—'}</td>}
-                      <td className="px-4 py-3 text-right text-gray-600">
+                      {gst && <td className="px-4 py-3 text-end text-gray-500 text-xs">{item.hsn_code || '—'}</td>}
+                      <td className="px-4 py-3 text-end text-gray-600">
                         {showQty(item.quantity)} {item.unit || ''}
                       </td>
-                      <td className="px-4 py-3 text-right text-gray-600">{money(unitExclGST)}</td>
-                      <td className="px-4 py-3 text-right text-gray-500 text-xs">{discLabel}</td>
-                      <td className="px-4 py-3 text-right text-gray-800 font-semibold">{money(item.total_price)}</td>
+                      <td className="px-4 py-3 text-end text-gray-600">{money(unitExclGST)}</td>
+                      <td className="px-4 py-3 text-end text-gray-500 text-xs">{discLabel}</td>
+                      <td className="px-4 py-3 text-end text-gray-800 font-semibold">{money(item.total_price)}</td>
                     </tr>
                   )
                 })}

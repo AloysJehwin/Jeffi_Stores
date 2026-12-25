@@ -37,7 +37,8 @@ function RowValue({ row }: { row: SpecRow }) {
       </div>
     )
   }
-  return <>{row.value}</>
+  // A measure ("10 × 20 cm") keeps its order inside right-to-left text.
+  return <bdi>{row.value}</bdi>
 }
 
 /** The product page Specifications card; renders nothing when the product has no specs or handling flags. */

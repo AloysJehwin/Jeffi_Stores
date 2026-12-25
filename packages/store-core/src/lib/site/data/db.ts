@@ -1,4 +1,5 @@
-import { getTranslations } from 'next-intl/server'
+import { getLocale, getTranslations } from 'next-intl/server'
+import { ownWayText } from '@jeffi/i18n'
 import { queryMany } from '@/lib/shared/db'
 import { getFeatureFlags, getStoreIdentity } from '@/lib/catalog/site-controls'
 import { shopperStorefrontContent } from '@/lib/i18n/content/site-content'
@@ -168,7 +169,7 @@ export function dbSiteData(): SiteData {
       }))
     },
     async store() {
-      const [identity, content, address] = await Promise.all([getStoreIdentity(), shopperStorefrontContent(), storeAddressLine().catch(() => '')])
+      const [identity, content, address, locale] = await Promise.all([getStoreIdentity(), shopperStorefrontContent(), storeAddressLine().catch(() => ''), getLocale()])
       return {
         name: identity.name,
         tagline: content.metaTagline,
@@ -176,7 +177,7 @@ export function dbSiteData(): SiteData {
         email: identity.email,
         // Shoppers are never shown a phone number: the store is reached by email, WhatsApp or /support.
         phone: '',
-        address,
+        address: ownWayText(address, locale),
         about: content.aboutCopy,
         year: new Date().getFullYear(),
         ...(identity.whatsapp ? { whatsapp: identity.whatsapp } : {}),

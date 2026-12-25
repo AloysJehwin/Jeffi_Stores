@@ -123,7 +123,7 @@ export default async function SubscriptionDetailPage({ params }: { params: Promi
           {address && (
             <Card title={t('subscriptions.detail.deliveryAddress')}>
               <p className="text-sm text-foreground">{address.name}</p>
-              <p className="text-sm text-foreground-secondary">{[address.line1, address.city, address.state, address.pincode].filter(Boolean).join(', ')}</p>
+              <p className="text-sm text-foreground-secondary"><bdi>{[address.line1, address.city, address.state, address.pincode].filter(Boolean).join(', ')}</bdi></p>
             </Card>
           )}
           <RecordReplies entityType="subscriptions" entityId={id} canWrite={canWrite} />

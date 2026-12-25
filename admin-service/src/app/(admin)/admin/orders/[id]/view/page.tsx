@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation'
-import { getTranslations } from 'next-intl/server'
+import { getLocale, getTranslations } from 'next-intl/server'
+import { ltrText } from '@jeffi/i18n'
 import { getStoreFormatters } from '@/lib/i18n/store-formatters'
 import { unitSymbol } from '@jeffi/api-contracts'
 import CustomerNotes from '@/components/admin/CustomerNotes'
@@ -117,6 +118,7 @@ export default async function OrderDetailsPage({
     addonsByItem.set(String(a.order_item_id), [...(addonsByItem.get(String(a.order_item_id)) ?? []), row])
   }
   const f = await getStoreFormatters()
+  const locale = await getLocale()
   const orderStatuses = orderStatusMap(t)
   const paymentStatuses = paymentStatusMap(t)
   const recordStatuses: Record<string, string> = {
@@ -985,17 +987,17 @@ export default async function OrderDetailsPage({
               {order.billing_address ? (
                 <div className="text-sm text-foreground [overflow-wrap:anywhere]">
                   <p className="font-medium">{order.billing_address.full_name}</p>
-                  <p className="mt-2">{order.billing_address.address_line1}</p>
-                  {order.billing_address.address_line2 && <p>{order.billing_address.address_line2}</p>}
+                  <p className="mt-2"><bdi>{order.billing_address.address_line1}</bdi></p>
+                  {order.billing_address.address_line2 && <p><bdi>{order.billing_address.address_line2}</bdi></p>}
                   {order.billing_address.landmark && (
                     <p className="text-foreground-secondary">{t('orders.addressChange.landmark', { landmark: order.billing_address.landmark })}</p>
                   )}
                   <p>
-                    {townLine(order.billing_address, region.country)}
+                    <bdi>{townLine(order.billing_address, region.country)}</bdi>
                   </p>
                   <p>{order.billing_address.country || 'India'}</p>
                   {order.billing_address.phone && (
-                    <p className="mt-2">{t('orders.addressChange.phone', { phone: india ? `+91 ${order.billing_address.phone.replace(/^\+91|^91/, '')}` : order.billing_address.phone })}</p>
+                    <p className="mt-2">{t('orders.addressChange.phone', { phone: india ? `+91 ${order.billing_address.phone.replace(/^\+91|^91/, '')}` : ltrText(order.billing_address.phone, locale) })}</p>
                   )}
                 </div>
               ) : (
@@ -1007,17 +1009,17 @@ export default async function OrderDetailsPage({
               {order.shipping_address ? (
                 <div className="text-sm text-foreground [overflow-wrap:anywhere]">
                   <p className="font-medium">{order.shipping_address.full_name}</p>
-                  <p className="mt-2">{order.shipping_address.address_line1}</p>
-                  {order.shipping_address.address_line2 && <p>{order.shipping_address.address_line2}</p>}
+                  <p className="mt-2"><bdi>{order.shipping_address.address_line1}</bdi></p>
+                  {order.shipping_address.address_line2 && <p><bdi>{order.shipping_address.address_line2}</bdi></p>}
                   {order.shipping_address.landmark && (
                     <p className="text-foreground-secondary">{t('orders.addressChange.landmark', { landmark: order.shipping_address.landmark })}</p>
                   )}
                   <p>
-                    {townLine(order.shipping_address, region.country)}
+                    <bdi>{townLine(order.shipping_address, region.country)}</bdi>
                   </p>
                   <p>{order.shipping_address.country || 'India'}</p>
                   {order.shipping_address.phone && (
-                    <p className="mt-2">{t('orders.addressChange.phone', { phone: india ? `+91 ${order.shipping_address.phone.replace(/^\+91|^91/, '')}` : order.shipping_address.phone })}</p>
+                    <p className="mt-2">{t('orders.addressChange.phone', { phone: india ? `+91 ${order.shipping_address.phone.replace(/^\+91|^91/, '')}` : ltrText(order.shipping_address.phone, locale) })}</p>
                   )}
                   {!isAllDigital && (
                     <div className="mt-4 rounded-lg border border-border-default bg-surface p-3">

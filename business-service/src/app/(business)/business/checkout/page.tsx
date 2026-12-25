@@ -11,7 +11,7 @@ import { watchBankTransfer } from '@/components/payments/razorpay-bank'
 import Link from 'next/link'
 import { useEffect, useState, useRef, Suspense, type ReactNode } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { Check, Headset, ImageIcon, Info, Loader2, Lock, Mail, RefreshCw, ShieldCheck } from 'lucide-react'
 import ImgWithSkeleton from '@/components/ui/ImgWithSkeleton'
 import { mrpDiscountPct } from '@/lib/catalog/pricing'
@@ -30,6 +30,7 @@ import { useStoreCurrency } from '@/components/business/store-money'
 import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { addressCountry, countryLine, localityLine } from '@/lib/site/address-lines'
 import Ltr from '@/components/ui/Ltr'
+import { ltrText } from '@jeffi/i18n'
 
 const UPI_HEADERS = { 'X-Auth-Portal': 'business' }
 const SUMMARY_CTA_ID = 'biz-checkout-summary-cta'
@@ -83,6 +84,7 @@ export default function CheckoutPageWrapper() {
 
 function CheckoutPage() {
   const t = useTranslations('business.checkout')
+  const locale = useLocale()
   const tpay = useTranslations('checkout.checkoutScreen')
   const tbar = useTranslations('checkout.bar')
   const taddons = useTranslations('checkout.addons')
@@ -1199,22 +1201,24 @@ function CheckoutPage() {
                 </div>
                 <div className="bg-surface p-4 rounded-lg [overflow-wrap:anywhere]">
                   <p className="font-semibold text-foreground">{address.full_name}</p>
-                  <p className="text-foreground-secondary mt-2">{address.address_line1}</p>
-                  {address.address_line2 && <p className="text-foreground-secondary">{address.address_line2}</p>}
+                  <p className="text-foreground-secondary mt-2"><bdi>{address.address_line1}</bdi></p>
+                  {address.address_line2 && <p className="text-foreground-secondary"><bdi>{address.address_line2}</bdi></p>}
                   {address.landmark && (
                     <p className="text-foreground-secondary text-sm">{t('address.landmark', { landmark: address.landmark })}</p>
                   )}
                   <p className="text-foreground-secondary">
-                    {addressCountry(address) === 'IN' ? (
-                      <>
-                        {address.city}, {address.state} {address.postal_code}
-                      </>
-                    ) : (
-                      localityLine(address)
-                    )}
+                    <bdi>
+                      {addressCountry(address) === 'IN' ? (
+                        <>
+                          {address.city}, {address.state} {address.postal_code}
+                        </>
+                      ) : (
+                        localityLine(address)
+                      )}
+                    </bdi>
                   </p>
                   {addressCountry(address) !== 'IN' && <p className="text-foreground-secondary">{countryLine(address)}</p>}
-                  <p className="text-foreground-secondary mt-2">{t('address.phone', { phone: address.phone })}</p>
+                  <p className="text-foreground-secondary mt-2">{t('address.phone', { phone: ltrText(address.phone, locale) })}</p>
                 </div>
               </div>
 

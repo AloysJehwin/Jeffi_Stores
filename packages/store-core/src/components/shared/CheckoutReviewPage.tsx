@@ -8,7 +8,7 @@ import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import LocaleLink from '@/components/i18n/LocaleLink'
 import { useLocalizedHref } from '@/components/i18n/LocaleRouting'
 import { useLocale, useTranslations } from 'next-intl'
-import { formatDate } from '@jeffi/i18n'
+import { formatDate, ltrText } from '@jeffi/i18n'
 import { useEffect, useState, useRef, Suspense } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import AddressFormModal from '@/components/visitor/AddressFormModal'
@@ -1289,23 +1289,27 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                           </span>
                         </div>
                         <p className="text-foreground-secondary text-sm">
-                          {address.address_line1}
-                          {address.address_line2 && `, ${address.address_line2}`}
+                          <bdi>
+                            {address.address_line1}
+                            {address.address_line2 && `, ${address.address_line2}`}
+                          </bdi>
                         </p>
                         {address.landmark && (
                           <p className="text-foreground-secondary text-sm">{ta('landmarkLine', { landmark: address.landmark })}</p>
                         )}
                         <p className="text-foreground-secondary text-sm">
-                          {addressCountry(address) === 'IN' ? (
-                            <>
-                              {address.city}, {address.state} {address.postal_code}
-                            </>
-                          ) : (
-                            localityLine(address)
-                          )}
+                          <bdi>
+                            {addressCountry(address) === 'IN' ? (
+                              <>
+                                {address.city}, {address.state} {address.postal_code}
+                              </>
+                            ) : (
+                              localityLine(address)
+                            )}
+                          </bdi>
                         </p>
                         {addressCountry(address) !== 'IN' && <p className="text-foreground-secondary text-sm">{countryLine(address)}</p>}
-                        {address.phone && <p className="text-foreground-secondary text-sm mt-1">{ta('phoneLine', { phone: address.phone })}</p>}
+                        {address.phone && <p className="text-foreground-secondary text-sm mt-1">{ta('phoneLine', { phone: ltrText(address.phone, locale) })}</p>}
                       </div>
                     </label>
                   ))}

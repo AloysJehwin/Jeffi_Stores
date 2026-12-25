@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState, type ComponentProps } from 'react'
 import { ArrowDown, ArrowUp } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
-import { formatDate } from '@jeffi/i18n'
+import { formatDate, ltrText } from '@jeffi/i18n'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import Toggle from '@/components/ui/Toggle'
 import IconButton from '@/components/ui/IconButton'
@@ -352,7 +352,7 @@ export default function AccountSecurityPanel() {
               <div className={head}>
                 <div>
                   <h3 className={title}>{label('phone')}</h3>
-                  <p className={sub}>{methods.phone.verified ? t('security.sentTo', { to: String(methods.phone.number) }) : t('security.verifyPhoneFirst')}</p>
+                  <p className={sub}>{methods.phone.verified ? t('security.sentTo', { to: ltrText(String(methods.phone.number), locale) }) : t('security.verifyPhoneFirst')}</p>
                 </div>
                 {methods.phone.verified && allowed('phone') && <Toggle checked={methods.phone.on} disabled={busy} onChange={on => setFactor('phone', on)} label={methods.phone.on ? t('security.on') : t('security.off')} />}
               </div>

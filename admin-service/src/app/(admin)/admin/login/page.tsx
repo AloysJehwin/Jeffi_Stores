@@ -2,7 +2,9 @@
 
 import { useState, useEffect, useRef } from 'react'
 import { useSearchParams } from 'next/navigation'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
+import { ltrText } from '@jeffi/i18n'
+import Ltr from '@/components/ui/Ltr'
 import { ap } from '@/lib/shared/admin-path'
 import { sameSitePath } from '@/lib/shared/same-site-path'
 import { openGoogleOAuthPopup } from '@/lib/client/google-oauth-popup'
@@ -48,6 +50,7 @@ export default function AdminLogin() {
   const { name: storeName, web: storeWeb, logoUrl } = useStoreConfig().identity
   const { leaving, go } = useLeaveTo()
   const tk = useTranslations('admin.core')
+  const locale = useLocale()
   const tc = useTranslations('common')
   // i18n-keys: admin.core.security.factors.*
   const factorLabel = (m: FactorMethod) => {
@@ -645,7 +648,7 @@ export default function AdminLogin() {
               <form onSubmit={handleVerifyOtp} className="space-y-6">
                 <div>
                   <label htmlFor="otp" className="block text-sm font-medium text-foreground mb-1.5">
-                    {tk.rich('login.codeSentTo', { to: email, b: chunks => <span className="text-foreground font-semibold break-words">{chunks}</span> })}
+                    {tk.rich('login.codeSentTo', { to: email, b: chunks => <Ltr className="text-foreground font-semibold break-words">{chunks}</Ltr> })}
                   </label>
                   <input
                     type="text"
@@ -720,7 +723,7 @@ export default function AdminLogin() {
                 {formBusy
                   ? tk('login.sendingCodeDots')
                   : (method === 'phone' ? hints.phone : hints.email)
-                    ? tk('login.sendCodeTo', { to: String(method === 'phone' ? hints.phone : hints.email) })
+                    ? tk('login.sendCodeTo', { to: ltrText(String(method === 'phone' ? hints.phone : hints.email), locale) })
                     : method === 'phone' ? tk('login.sendCodeToPhone') : tk('login.sendCodeToEmail')}
               </button>
             )}
@@ -733,7 +736,7 @@ export default function AdminLogin() {
                       ? tk('login.recoveryCode')
                       : method === 'totp'
                         ? tk('login.step.authenticator')
-                        : tk.rich('login.codeSentTo', { to: String(sentTo), b: chunks => <span className="text-foreground font-semibold break-words">{chunks}</span> })}
+                        : tk.rich('login.codeSentTo', { to: String(sentTo), b: chunks => <Ltr className="text-foreground font-semibold break-words">{chunks}</Ltr> })}
                   </label>
                   <input
                     type="text"

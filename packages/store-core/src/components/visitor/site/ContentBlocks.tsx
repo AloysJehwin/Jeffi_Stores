@@ -152,7 +152,7 @@ async function ContactDetails({ p }: { p: P }) {
           {rows.map(r => (
             <a key={r.label} href={r.href} className="ui-card rounded-[var(--radius-card,0.75rem)] border border-border-default bg-surface-elevated p-4 hover:border-accent-500 transition-colors">
               <span className="block text-xs uppercase tracking-wide text-foreground-muted">{r.label}</span>
-              <span className="block mt-1 font-medium text-foreground break-words">{r.value}</span>
+              <span className="block mt-1 font-medium text-foreground break-words"><bdi>{r.value}</bdi></span>
             </a>
           ))}
           {p.showHours !== false && hours.length > 0 && (

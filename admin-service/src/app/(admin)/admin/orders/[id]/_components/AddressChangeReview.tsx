@@ -2,7 +2,8 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
+import { ltrText } from '@jeffi/i18n'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
@@ -59,6 +60,7 @@ const DATE_PARTS: Intl.DateTimeFormatOptions = {
 
 function AddressCard({ title, address, highlight }: { title: string; address: Address | null; highlight?: boolean }) {
   const t = useTranslations('admin.commerce')
+  const locale = useLocale()
   const india = useStoreIsIndia()
   const home = useStoreConfig().region?.country
   return (
@@ -70,15 +72,17 @@ function AddressCard({ title, address, highlight }: { title: string; address: Ad
         <div className="text-sm text-foreground-secondary [overflow-wrap:anywhere]">
           <p className="font-semibold text-foreground">{address.full_name}</p>
           <p>
-            {address.address_line1}
-            {address.address_line2 ? `, ${address.address_line2}` : ''}
+            <bdi>
+              {address.address_line1}
+              {address.address_line2 ? `, ${address.address_line2}` : ''}
+            </bdi>
           </p>
           {address.landmark && <p>{t('orders.addressChange.landmark', { landmark: address.landmark })}</p>}
           <p>
-            {townLine(address, home)}
+            <bdi>{townLine(address, home)}</bdi>
           </p>
           {!india && address.country && <p>{address.country}</p>}
-          <p>{t('orders.addressChange.phone', { phone: address.phone })}</p>
+          <p>{t('orders.addressChange.phone', { phone: ltrText(address.phone, locale) })}</p>
         </div>
       ) : (
         <p className="text-sm text-foreground-muted">{t('orders.addressChange.notAvailable')}</p>
@@ -296,7 +300,7 @@ export default function AddressChangeReview({
                     {statusLabels[r.status]}
                   </span>
                   <span>
-                    {townLine(r.newAddress, home)}
+                    <bdi>{townLine(r.newAddress, home)}</bdi>
                   </span>
                   <span className="text-foreground-muted">{fmtDate(r.reviewedAt || r.createdAt)}</span>
                   {r.adminNotes && <span className="w-full text-foreground-muted [overflow-wrap:anywhere]">{t('orders.addressChange.note', { note: r.adminNotes })}</span>}

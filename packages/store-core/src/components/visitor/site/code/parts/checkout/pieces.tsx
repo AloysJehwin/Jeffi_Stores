@@ -1,7 +1,7 @@
 'use client'
 
-import { useTranslations } from 'next-intl'
-import { DEFAULT_CURRENCY } from '@jeffi/i18n'
+import { useLocale, useTranslations } from 'next-intl'
+import { DEFAULT_CURRENCY, ltrText } from '@jeffi/i18n'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { addressCountry, countryLine, localityLine } from '@/lib/site/address-lines'
@@ -306,6 +306,7 @@ export function OrderItemsList({ c }: P) {
 export function DeliveryAddress({ c }: P) {
   const { address } = c
   const t = useTranslations('checkout')
+  const locale = useLocale()
   const country = addressCountry(address)
   return (
     <>
@@ -320,22 +321,24 @@ export function DeliveryAddress({ c }: P) {
       </div>
       <div className="ui-card bg-surface p-4 rounded-lg">
         <p className="font-semibold text-foreground">{address.full_name}</p>
-        <p className="text-foreground-secondary mt-2">{address.address_line1}</p>
-        {address.address_line2 && <p className="text-foreground-secondary">{address.address_line2}</p>}
+        <p className="text-foreground-secondary mt-2"><bdi>{address.address_line1}</bdi></p>
+        {address.address_line2 && <p className="text-foreground-secondary"><bdi>{address.address_line2}</bdi></p>}
         {address.landmark && (
           <p className="text-foreground-secondary text-sm">{t('parts.landmark', { landmark: address.landmark })}</p>
         )}
         <p className="text-foreground-secondary">
-          {country === 'IN' ? (
-            <>
-              {address.city}, {address.state} {address.postal_code}
-            </>
-          ) : (
-            localityLine(address)
-          )}
+          <bdi>
+            {country === 'IN' ? (
+              <>
+                {address.city}, {address.state} {address.postal_code}
+              </>
+            ) : (
+              localityLine(address)
+            )}
+          </bdi>
         </p>
         {country !== 'IN' && <p className="text-foreground-secondary">{countryLine(address)}</p>}
-        {address.phone && <p className="text-foreground-secondary mt-2">{t('parts.phone', { phone: address.phone })}</p>}
+        {address.phone && <p className="text-foreground-secondary mt-2">{t('parts.phone', { phone: ltrText(address.phone, locale) })}</p>}
       </div>
     </>
   )

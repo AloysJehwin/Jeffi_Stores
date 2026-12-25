@@ -498,16 +498,18 @@ export default function OrdersPage() {
                           <div className="mt-6 pt-6 border-t border-border-default">
                             <h4 className="text-sm font-semibold text-foreground mb-2">{t('orders.shippingAddress')}</h4>
                             <div className="text-sm text-foreground-secondary">
-                              <p>{order.addresses.address_line1}</p>
-                              {order.addresses.address_line2 && <p>{order.addresses.address_line2}</p>}
+                              <p><bdi>{order.addresses.address_line1}</bdi></p>
+                              {order.addresses.address_line2 && <p><bdi>{order.addresses.address_line2}</bdi></p>}
                               <p>
-                                {addressCountry(order.addresses) === 'IN' ? (
-                                  <>
-                                    {order.addresses.city}, {order.addresses.state} {order.addresses.postal_code}
-                                  </>
-                                ) : (
-                                  localityLine(order.addresses)
-                                )}
+                                <bdi>
+                                  {addressCountry(order.addresses) === 'IN' ? (
+                                    <>
+                                      {order.addresses.city}, {order.addresses.state} {order.addresses.postal_code}
+                                    </>
+                                  ) : (
+                                    localityLine(order.addresses)
+                                  )}
+                                </bdi>
                               </p>
                               {addressCountry(order.addresses) !== 'IN' && <p>{countryLine(order.addresses)}</p>}
                             </div>

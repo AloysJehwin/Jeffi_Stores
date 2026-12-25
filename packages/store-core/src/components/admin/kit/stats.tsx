@@ -98,8 +98,8 @@ export function ListRows({ rows }: { rows: { key: string; primary: string; secon
       {rows.map(r => (
         <Link key={r.key} href={r.href} className="flex items-center gap-3 py-2.5 group hover:bg-surface-secondary rounded-md px-1 -mx-1 transition-colors">
           <div className="flex-1 min-w-0">
-            <p title={r.primary} className="text-xs font-medium text-foreground truncate group-hover:text-accent-600 transition-colors">{r.primary}</p>
-            {r.secondary && <p title={r.secondary} className="text-xs text-foreground-muted truncate mt-0.5">{r.secondary}</p>}
+            <p title={r.primary} className="text-xs font-medium text-foreground truncate group-hover:text-accent-600 transition-colors"><bdi>{r.primary}</bdi></p>
+            {r.secondary && <p title={r.secondary} className="text-xs text-foreground-muted truncate mt-0.5"><bdi>{r.secondary}</bdi></p>}
           </div>
           <div className="text-end shrink-0 flex flex-col items-end gap-1">
             {r.badge}

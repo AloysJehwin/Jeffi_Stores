@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl'
 import { ap } from '@/lib/shared/admin-path'
 import { useAdminHost } from '@/contexts/AdminHostContext'
 import { LIVE_EVENT } from '@/lib/client/live-refresh'
+import Ltr from '@/components/ui/Ltr'
 
 // Whole rupees, the minus before the sign; a balance that rounds to zero has none ("₹-0" and "₹-6" before).
 const inr = (n: number) => {
@@ -78,7 +79,7 @@ export default function WalletBadge({
           d="M3 10h18M3 10a2 2 0 012-2h14a2 2 0 012 2M3 10v8a2 2 0 002 2h14a2 2 0 002-2v-8m-4 4h.01"
         />
       </svg>
-      {unlimited ? t('shared.walletBadge.unlimited') : inr(balance)}
+      {unlimited ? t('shared.walletBadge.unlimited') : <Ltr>{inr(balance)}</Ltr>}
     </Link>
   )
 }

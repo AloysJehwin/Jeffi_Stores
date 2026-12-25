@@ -7,6 +7,7 @@ import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { useToast } from '@/contexts/ToastContext'
 import { useLiveRefresh } from '@/lib/client/live-refresh'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import Ltr from '@/components/ui/Ltr'
 
 interface LedgerEntry {
   id: string
@@ -128,8 +129,10 @@ export default function CustomerLoyaltyCard({ customerId }: { customerId: string
                 </span>
               </span>
               <span className={`shrink-0 tabular-nums ${entry.delta > 0 ? 'font-semibold text-green-600 dark:text-green-400' : 'font-semibold'}`}>
-                {entry.delta > 0 ? '+' : ''}
-                {formatNumber(entry.delta)}
+                <Ltr>
+                  {entry.delta > 0 ? '+' : ''}
+                  {formatNumber(entry.delta)}
+                </Ltr>
               </span>
             </li>
           ))}

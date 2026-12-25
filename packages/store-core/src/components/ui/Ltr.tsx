@@ -8,3 +8,6 @@ export default function Ltr({ children, className }: { children: ReactNode; clas
     </bdi>
   )
 }
+
+/** A title or a field's value as data has it: plain text keeps its own direction ("#ORD-1", "10115 Berlin"). */
+export const ownWay = (value: ReactNode) => (typeof value === 'string' ? <bdi>{value}</bdi> : value)

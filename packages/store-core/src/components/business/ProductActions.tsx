@@ -870,7 +870,7 @@ export default function ProductActions({
                           >
                             <span className="font-medium block">{a.full_name}</span>
                             <span className="text-foreground-secondary">
-                              {isIndia ? (<>{a.city}, {a.state} – {a.postal_code}</>) : localityLine(a)}
+                              <bdi>{isIndia ? (<>{a.city}, {a.state} – {a.postal_code}</>) : localityLine(a)}</bdi>
                             </span>
                           </button>
                         ))}
@@ -1113,7 +1113,7 @@ export default function ProductActions({
                           >
                             <span className="font-medium block">{a.full_name}</span>
                             <span className="text-foreground-secondary">
-                              {isIndia ? (<>{a.city}, {a.state} – {a.postal_code}</>) : localityLine(a)}
+                              <bdi>{isIndia ? (<>{a.city}, {a.state} – {a.postal_code}</>) : localityLine(a)}</bdi>
                             </span>
                           </button>
                         ))}

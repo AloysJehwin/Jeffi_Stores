@@ -13,6 +13,7 @@ import AccountCoupons from '@/components/visitor/account/AccountCoupons'
 import { useAccountCoupons } from '@/components/visitor/coupons/useAccountCoupons'
 import { useInfiniteList, InfiniteFooter, fetchJson, type InfiniteList } from '@/components/admin/kit/infinite'
 import { RewardsBodySkeleton } from '@/components/visitor/skeletons/account'
+import Ltr from '@/components/ui/Ltr'
 
 interface Tier {
   key: string
@@ -312,8 +313,10 @@ function History({ list }: { list: InfiniteList<HistoryEntry> }) {
                     entry.delta > 0 ? 'text-green-600 dark:text-green-400' : 'text-foreground-secondary'
                   }`}
                 >
-                  {entry.delta > 0 ? '+' : ''}
-                  {fmt.number(entry.delta)}
+                  <Ltr>
+                    {entry.delta > 0 ? '+' : ''}
+                    {fmt.number(entry.delta)}
+                  </Ltr>
                 </span>
               </li>
             ))}

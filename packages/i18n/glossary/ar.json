@@ -1,5 +1,5 @@
 {
-  "$style": "Modern Standard Arabic, plain and neutral, no dialect. Address the shopper directly the way Arabic shop interfaces do (imperatives for buttons). Keep Latin digits 0-9 exactly as in the English, never Arabic-Indic digits. Keep brand and product names in Latin letters.",
+  "$style": "Modern Standard Arabic, plain and neutral, no dialect. Address the shopper directly the way Arabic shop interfaces do (imperatives for buttons). Keep Latin digits 0-9 exactly as in the English, never Arabic-Indic digits. Keep brand and product names in Latin letters. Arrows follow the reading direction: one that points forward (→) becomes ←, one that points back (← Back) becomes →.",
   "cart": "سلة التسوق",
   "checkout": "إتمام الشراء",
   "shipping": "الشحن",

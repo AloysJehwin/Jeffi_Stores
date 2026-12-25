@@ -1,4 +1,4 @@
-import { INDIA_REGION } from '@jeffi/i18n'
+import { INDIA_REGION, ltrText } from '@jeffi/i18n'
 import { productLabel as grainLabel } from '../../lib/product-label'
 import { ENGLISH_TEXT, type DocText } from '../../lib/doc-text'
 import { addressLine, chargesGst, columnDay, pageDay, pageMoney, quantityFormat, type DocumentRegion } from '../../lib/doc-region'
@@ -56,7 +56,7 @@ export default function PurchaseOrderView({ po, items, settings, token, grns, te
         <div className="bg-[#1a3a4a] text-white px-6 py-5 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
           <div>
             <h1 className="text-2xl font-bold tracking-tight">{text.t('page.purchaseOrderTitle')}</h1>
-            <p className="text-[#7ecde4] font-mono text-sm mt-0.5">#{po.po_number}</p>
+            <p className="text-[#7ecde4] font-mono text-sm mt-0.5"><bdi>#{po.po_number}</bdi></p>
             <div className="text-sm mt-1 space-y-0.5">
               <div className="text-gray-300">
                 {text.t('page.dateLabel')} <span className="text-white font-medium">{fmtDate(po.order_date)}</span>
@@ -97,9 +97,9 @@ export default function PurchaseOrderView({ po, items, settings, token, grns, te
               {settings.business_legal_name && settings.business_legal_name !== tradeName && (
                 <p className="text-gray-500 text-xs">{settings.business_legal_name}</p>
               )}
-              {settings.business_address && <p className="text-gray-500 mt-0.5">{addressLine(settings.business_address, region.country)}</p>}
+              {settings.business_address && <p className="text-gray-500 mt-0.5"><bdi>{addressLine(settings.business_address, region.country)}</bdi></p>}
               {gst && settings.business_gstin && <p className="text-gray-500 mt-0.5">GSTIN: {settings.business_gstin}</p>}
-              {settings.business_phone && <p className="text-gray-500 mt-0.5">{text.t('page.phone', { phone: settings.business_phone })}</p>}
+              {settings.business_phone && <p className="text-gray-500 mt-0.5">{text.t('page.phone', { phone: ltrText(String(settings.business_phone), text.locale) })}</p>}
               {settings.business_email && <p className="text-gray-500 mt-0.5">{settings.business_email}</p>}
             </div>
 
@@ -108,7 +108,7 @@ export default function PurchaseOrderView({ po, items, settings, token, grns, te
               <p className="font-semibold text-gray-800">{po.supplier_name}</p>
               {po.contact_name && <p className="text-gray-500 mt-0.5">{text.t('page.attention', { name: po.contact_name })}</p>}
               {/* As typed: a supplier has no country of its own, so none is added. */}
-              {po.supplier_address && <p className="text-gray-500 mt-0.5">{po.supplier_address}</p>}
+              {po.supplier_address && <p className="text-gray-500 mt-0.5"><bdi>{po.supplier_address}</bdi></p>}
               {gst && po.supplier_gstin && <p className="text-gray-500 mt-0.5">GSTIN: {po.supplier_gstin}</p>}
               {po.supplier_email && <p className="text-gray-500 mt-0.5">{po.supplier_email}</p>}
             </div>
@@ -119,13 +119,13 @@ export default function PurchaseOrderView({ po, items, settings, token, grns, te
             <table className="w-full text-sm min-w-[600px]">
               <thead>
                 <tr className="bg-[#1a3a4a] text-white">
-                  <th className="text-left px-4 py-3 font-medium w-8">#</th>
-                  <th className="text-left px-4 py-3 font-medium">{text.t('page.product')}</th>
-                  <th className="text-right px-4 py-3 font-medium">{text.t('page.purchaseQty')}</th>
-                  <th className="text-right px-4 py-3 font-medium">{text.t('page.sellingUnits')}</th>
-                  <th className="text-right px-4 py-3 font-medium">{text.t('page.unitCost')}</th>
-                  {gst && <th className="text-right px-4 py-3 font-medium">GST%</th>}
-                  <th className="text-right px-4 py-3 font-medium">{text.t('page.amount')}</th>
+                  <th className="text-start px-4 py-3 font-medium w-8">#</th>
+                  <th className="text-start px-4 py-3 font-medium">{text.t('page.product')}</th>
+                  <th className="text-end px-4 py-3 font-medium">{text.t('page.purchaseQty')}</th>
+                  <th className="text-end px-4 py-3 font-medium">{text.t('page.sellingUnits')}</th>
+                  <th className="text-end px-4 py-3 font-medium">{text.t('page.unitCost')}</th>
+                  {gst && <th className="text-end px-4 py-3 font-medium">GST%</th>}
+                  <th className="text-end px-4 py-3 font-medium">{text.t('page.amount')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
@@ -156,9 +156,9 @@ export default function PurchaseOrderView({ po, items, settings, token, grns, te
                           <div className="text-xs text-gray-500 font-normal mt-0.5">{text.t('page.supplierCode', { code: item.supplier_sku })}</div>
                         )}
                       </td>
-                      <td className="px-4 py-3 text-right text-gray-700 font-medium">
+                      <td className="px-4 py-3 text-end text-gray-700 font-medium">
                         {fmt(purchaseQty, purchaseQty % 1 === 0 ? 0 : 3)}
-                        <span className="ml-1 text-gray-400 text-xs">{purchaseUnit}</span>
+                        <span className="ms-1 text-gray-400 text-xs">{purchaseUnit}</span>
                         {purchaseFactor > 1 && (
                           <div className="text-xs text-gray-400 font-normal">
                             1 {purchaseUnit} = {fmt(purchaseFactor, purchaseFactor % 1 === 0 ? 0 : 3)}{' '}
@@ -166,23 +166,23 @@ export default function PurchaseOrderView({ po, items, settings, token, grns, te
                           </div>
                         )}
                       </td>
-                      <td className="px-4 py-3 text-right text-gray-600">
+                      <td className="px-4 py-3 text-end text-gray-600">
                         {fmt(sellingUnits, sellingUnits % 1 === 0 ? 0 : 3)}
-                        <span className="ml-1 text-gray-400 text-xs">{sellUnit}</span>
+                        <span className="ms-1 text-gray-400 text-xs">{sellUnit}</span>
                       </td>
-                      <td className="px-4 py-3 text-right text-gray-600">
+                      <td className="px-4 py-3 text-end text-gray-600">
                         {money(item.unit_cost)}
                         {gst && item.gst_inclusive && taxRate > 0 && (
                           <div className="text-xs text-gray-400 font-normal">{text.t('page.inclGst')}</div>
                         )}
                       </td>
                       {gst && (
-                        <td className="px-4 py-3 text-right text-gray-500">
+                        <td className="px-4 py-3 text-end text-gray-500">
                           {taxRate > 0 ? `${taxRate}%` : '—'}
                           {item.gst_inclusive && taxRate > 0 && <div className="text-xs text-gray-400">{text.t('page.incl')}</div>}
                         </td>
                       )}
-                      <td className="px-4 py-3 text-right text-gray-800 font-semibold">{money(lineTotal)}</td>
+                      <td className="px-4 py-3 text-end text-gray-800 font-semibold">{money(lineTotal)}</td>
                     </tr>
                   )
                 })}
@@ -246,7 +246,7 @@ export default function PurchaseOrderView({ po, items, settings, token, grns, te
                               <div className="flex items-center gap-3">
                                 <span className="text-gray-800 font-medium">
                                   {fmt(recvPu, recvPu % 1 === 0 ? 0 : 3)}
-                                  <span className="ml-1 text-xs text-gray-400">{puLabel}</span>
+                                  <span className="ms-1 text-xs text-gray-400">{puLabel}</span>
                                 </span>
                                 {costPerPu != null && (
                                   <span className="text-xs text-gray-400">

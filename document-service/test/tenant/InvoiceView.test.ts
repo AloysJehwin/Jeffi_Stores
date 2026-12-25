@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { defaultsForCountry } from '@jeffi/i18n'
+import { docText } from '../../src/lib/doc-text.js'
 import InvoiceView from '../../src/tenant/views/InvoiceView.js'
 
 // en-IN formatting matches the component's fmt()
@@ -236,6 +237,14 @@ describe('InvoiceView outside India', () => {
     expect(html).toContain('>BIC<')
     expect(html).toContain('DEUTDEFFXXX')
     expect(html).toContain('24 Dec 2026')
+  })
+
+  it('in Arabic the address, its town line and the phone keep their own direction', async () => {
+    const text = await docText('ar')
+    const html = renderToStaticMarkup(InvoiceView({ order: { ...order, address_line1: '5 Unter den Linden', address_phone: '+49 1512 3456789' }, items, settings: deSettings, token: 'tok-1', region: DE, text } as any) as any)
+    expect(html).toContain('<bdi>5 Unter den Linden</bdi>')
+    expect(html).toContain('<bdi>10115 Berlin</bdi>')
+    expect(html).toContain('\u2066+49 1512 3456789\u2069')
   })
 
   it('its rows add up to the total: the lines, less both discounts, plus shipping', () => {

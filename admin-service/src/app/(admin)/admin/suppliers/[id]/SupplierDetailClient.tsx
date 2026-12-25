@@ -192,7 +192,7 @@ export default function SupplierDetailClient({
 
   const link = (href: string, text: string) => (
     <a href={href} className="text-accent-500 hover:underline">
-      {text}
+      <Ltr>{text}</Ltr>
     </a>
   )
   const bold = (v: ReactNodeLike) => <span className="font-semibold tabular-nums">{v}</span>

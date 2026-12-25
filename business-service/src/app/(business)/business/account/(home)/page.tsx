@@ -670,22 +670,24 @@ export default function AccountPage() {
               ) : dashboard?.defaultAddress ? (
                 <div className="space-y-1 text-sm text-foreground-secondary [overflow-wrap:anywhere]">
                   <p className="font-semibold text-foreground text-sm">{dashboard.defaultAddress.full_name}</p>
-                  <p className="text-xs">{dashboard.defaultAddress.address_line1}</p>
+                  <p className="text-xs"><bdi>{dashboard.defaultAddress.address_line1}</bdi></p>
                   {dashboard.defaultAddress.address_line2 && (
-                    <p className="text-xs">{dashboard.defaultAddress.address_line2}</p>
+                    <p className="text-xs"><bdi>{dashboard.defaultAddress.address_line2}</bdi></p>
                   )}
                   {dashboard.defaultAddress.landmark && (
                     <p className="text-xs text-foreground-muted">{t('account.home.near', { landmark: dashboard.defaultAddress.landmark })}</p>
                   )}
                   <p className="text-xs">
-                    {addressCountry(dashboard.defaultAddress) === 'IN' ? (
-                      <>
-                        {dashboard.defaultAddress.city}, {dashboard.defaultAddress.state} —{' '}
-                        {dashboard.defaultAddress.postal_code}
-                      </>
-                    ) : (
-                      localityLine(dashboard.defaultAddress)
-                    )}
+                    <bdi>
+                      {addressCountry(dashboard.defaultAddress) === 'IN' ? (
+                        <>
+                          {dashboard.defaultAddress.city}, {dashboard.defaultAddress.state} —{' '}
+                          {dashboard.defaultAddress.postal_code}
+                        </>
+                      ) : (
+                        localityLine(dashboard.defaultAddress)
+                      )}
+                    </bdi>
                   </p>
                   {addressCountry(dashboard.defaultAddress) !== 'IN' && <p className="text-xs">{countryLine(dashboard.defaultAddress)}</p>}
                   <p className="text-xs text-foreground-muted pt-1"><Ltr>{dashboard.defaultAddress.phone}</Ltr></p>

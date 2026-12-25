@@ -6,9 +6,9 @@ import { useConfirm } from '@/contexts/ConfirmContext'
 import { useRouter } from 'next/navigation'
 import { use, useEffect, useState, useRef, useCallback } from 'react'
 import Link from 'next/link'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { useUnitWord } from '@/components/shared/UnitLabel'
-import { TIME_ZONE, type Formatters } from '@jeffi/i18n'
+import { TIME_ZONE, ltrText, type Formatters } from '@jeffi/i18n'
 import { useCart } from '@/contexts/CartContext'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import BusinessAccountMobileHeader from '@/components/business/AccountMobileHeader'
@@ -227,6 +227,7 @@ const KNOWN_PAYMENT_STATUSES = ['paid', 'unpaid', 'pending', 'failed', 'refunded
 export default function BusinessOrderDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params)
   const t = useTranslations('business')
+  const locale = useLocale()
   const tAddons = useTranslations('checkout.addons')
   const unitWord = useUnitWord()
   // i18n-keys: business.order.status.*
@@ -1048,23 +1049,25 @@ export default function BusinessOrderDetailPage({ params }: { params: Promise<{ 
               </h3>
               <div className="text-foreground-secondary [overflow-wrap:anywhere]">
                 <p className="font-semibold">{order.shippingAddress.full_name}</p>
-                <p className="mt-2">{order.shippingAddress.address_line1}</p>
-                {order.shippingAddress.address_line2 && <p>{order.shippingAddress.address_line2}</p>}
+                <p className="mt-2"><bdi>{order.shippingAddress.address_line1}</bdi></p>
+                {order.shippingAddress.address_line2 && <p><bdi>{order.shippingAddress.address_line2}</bdi></p>}
                 {order.shippingAddress.landmark && (
                   <p className="text-sm">{t('order.detail.landmark', { landmark: order.shippingAddress.landmark })}</p>
                 )}
                 <p>
-                  {addressCountry(order.shippingAddress) === 'IN' ? (
-                    <>
-                      {order.shippingAddress.city}, {order.shippingAddress.state} {order.shippingAddress.postal_code}
-                    </>
-                  ) : (
-                    localityLine(order.shippingAddress)
-                  )}
+                  <bdi>
+                    {addressCountry(order.shippingAddress) === 'IN' ? (
+                      <>
+                        {order.shippingAddress.city}, {order.shippingAddress.state} {order.shippingAddress.postal_code}
+                      </>
+                    ) : (
+                      localityLine(order.shippingAddress)
+                    )}
+                  </bdi>
                 </p>
                 {addressCountry(order.shippingAddress) !== 'IN' && <p>{countryLine(order.shippingAddress)}</p>}
                 {order.shippingAddress.phone && (
-                  <p className="mt-2">{t('order.detail.phone', { phone: order.shippingAddress.phone })}</p>
+                  <p className="mt-2">{t('order.detail.phone', { phone: ltrText(order.shippingAddress.phone, locale) })}</p>
                 )}
               </div>
               <OrderAddressChange

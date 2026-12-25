@@ -1,7 +1,8 @@
 'use client'
 
 import { MessageCircle, QrCode, ShieldCheck, Smartphone } from 'lucide-react'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
+import { ltrText } from '@jeffi/i18n'
 import { Banner, btnPrimary, inputCls } from '@/components/admin/kit'
 import type { WhatsAppConnection } from '@/lib/support/inbox-types'
 import type { WaMe } from './context'
@@ -17,6 +18,7 @@ const STEPS = [
 /** The page's first screen when no number is linked: explains the one-minute flow and starts Meta's Embedded Signup. */
 export default function LinkPanel({ connection, me, onLinked }: { connection: WhatsAppConnection; me: WaMe; onLinked: (c: WhatsAppConnection) => void }) {
   const t = useTranslations('admin.customers')
+  const locale = useLocale()
   const manage = me.isOwner && me.canWrite && connection.canManage
   const { mode, setMode, pin, setPin, busy, notice, start, cancel } = useEmbeddedSignup(connection, onLinked)
 
@@ -81,7 +83,7 @@ export default function LinkPanel({ connection, me, onLinked }: { connection: Wh
             {connection.otherProvider && (
               <div className="mb-4">
                 <Banner ok>
-                  {t('waApp.link.otherProvider', { number: connection.otherProvider.number })}
+                  {t('waApp.link.otherProvider', { number: ltrText(connection.otherProvider.number, locale) })}
                 </Banner>
               </div>
             )}

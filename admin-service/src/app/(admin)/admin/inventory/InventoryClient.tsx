@@ -1097,7 +1097,7 @@ function StockTab({ view }: { view: StockView }) {
                                       <span
                                         className={`font-mono font-semibold ${chg > 0 ? 'text-green-600 dark:text-green-400' : chg < 0 ? 'text-red-500' : 'text-foreground-secondary'}`}
                                       >
-                                        {fmtChange(chg)}
+                                        <Ltr>{fmtChange(chg)}</Ltr>
                                       </span>
                                     </div>
                                     <div className="flex justify-between">
@@ -1131,11 +1131,13 @@ function StockTab({ view }: { view: StockView }) {
                             <td data-label={LEDGER_SORT_COLS[3].label}
                               className={`px-4 py-3 text-end font-mono font-semibold ${chg > 0 ? 'text-green-600 dark:text-green-400' : chg < 0 ? 'text-red-500' : 'text-foreground-secondary'}`}
                             >
-                              {fmtChange(chg)}
+                              <Ltr>{fmtChange(chg)}</Ltr>
                               {tx.quantity_in_unit != null && tx.unit_label && (
                                 <span className="block text-xs font-normal text-foreground-muted">
-                                  ({Number(tx.quantity_in_unit) > 0 ? '+' : ''}
-                                  {Number(tx.quantity_in_unit)} {tx.unit_label})
+                                  <Ltr>
+                                    ({Number(tx.quantity_in_unit) > 0 ? '+' : ''}
+                                    {Number(tx.quantity_in_unit)} {tx.unit_label})
+                                  </Ltr>
                                 </span>
                               )}
                             </td>
@@ -1328,7 +1330,7 @@ function StockTab({ view }: { view: StockView }) {
                                           <td data-label={LEDGER_SORT_COLS[3].label}
                                             className={`px-4 py-2 text-end font-mono text-sm ${chg > 0 ? 'text-green-600 dark:text-green-400' : chg < 0 ? 'text-red-500' : 'text-foreground-secondary'}`}
                                           >
-                                            {fmtChange(chg)}
+                                            <Ltr>{fmtChange(chg)}</Ltr>
                                           </td>
                                           <td data-label={LEDGER_SORT_COLS[4].label} className="px-4 py-2 text-end font-mono text-foreground text-sm">
                                             {Number(tx.quantity_after)}
@@ -1379,7 +1381,7 @@ function StockTab({ view }: { view: StockView }) {
                                           <td data-label={LEDGER_SORT_COLS[3].label}
                                             className={`px-4 py-2 text-end font-mono text-sm ${chg > 0 ? 'text-green-600 dark:text-green-400' : chg < 0 ? 'text-red-500' : 'text-foreground-secondary'}`}
                                           >
-                                            {fmtChange(chg)}
+                                            <Ltr>{fmtChange(chg)}</Ltr>
                                           </td>
                                           <td data-label={LEDGER_SORT_COLS[4].label} className="px-4 py-2 text-end font-mono text-foreground text-sm">
                                             {Number(tx.quantity_after)}

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
+import Ltr from '@/components/ui/Ltr'
 import Link from '@/components/i18n/LocaleLink'
 import { Send, ThumbsUp, ThumbsDown, X, Bot, User } from 'lucide-react'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
@@ -169,7 +170,7 @@ function parseContent(text: string, onClose: () => void, t: ReturnType<typeof us
                 </svg>
               </div>
               <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium text-foreground truncate">#{number}</p>
+                <p className="text-sm font-medium text-foreground truncate"><Ltr>#{number}</Ltr></p>
                 <p className="text-xs text-foreground-muted">
                   {date} · {prices.withSign(amount)}
                 </p>

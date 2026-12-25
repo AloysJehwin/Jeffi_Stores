@@ -321,8 +321,10 @@ export function SubscribeCheckout({ isBusiness }: { isBusiness: boolean }) {
                   <span className="min-w-0 break-words text-sm">
                     <span className="font-semibold text-foreground block">{a.full_name}</span>
                     <span className="text-foreground-secondary">
-                      {a.address_line1}
-                      {a.address_line2 ? `, ${a.address_line2}` : ''}, {a.city}, {a.state} <Ltr>{a.postal_code}</Ltr>
+                      <bdi>
+                        {a.address_line1}
+                        {a.address_line2 ? `, ${a.address_line2}` : ''}, {a.city}, {a.state} <Ltr>{a.postal_code}</Ltr>
+                      </bdi>
                     </span>
                   </span>
                 </label>

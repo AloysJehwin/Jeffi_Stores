@@ -4,7 +4,7 @@ import { useAuth } from '@/contexts/AuthContext'
 import { useToast } from '@/contexts/ToastContext'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import { useRouter } from 'next/navigation'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { useLocalizedHref } from '@/components/i18n/LocaleRouting'
 import { useEffect, useState, useRef, useMemo } from 'react'
 import { bp } from '@/lib/shared/business-path'
@@ -16,6 +16,7 @@ import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { AddressesSkeleton } from '@/components/visitor/skeletons/account'
 import { addressCountry, countryLine, localityLine } from '@/lib/site/address-lines'
 import Ltr from '@/components/ui/Ltr'
+import { ltrText } from '@jeffi/i18n'
 
 interface Address {
   id: string
@@ -54,6 +55,7 @@ function AccountAddresses({ isBusiness }: { isBusiness: boolean }) {
   const router = useRouter()
   const localize = useLocalizedHref()
   const t = useTranslations('ui.address')
+  const locale = useLocale()
   const tc = useTranslations('common')
   const ta = useTranslations('account')
   // Indian stores keep 10 digits under +91; a store abroad keeps the number as stored (E.164).
@@ -321,20 +323,22 @@ function AccountAddresses({ isBusiness }: { isBusiness: boolean }) {
                       {typeTag(address.address_type)}
                     </span>
                     <p className="text-foreground font-medium">{address.full_name}</p>
-                    <p className="text-foreground">{address.address_line1}</p>
-                    {address.address_line2 && <p className="text-foreground-secondary">{address.address_line2}</p>}
+                    <p className="text-foreground"><bdi>{address.address_line1}</bdi></p>
+                    {address.address_line2 && <p className="text-foreground-secondary"><bdi>{address.address_line2}</bdi></p>}
                     {address.landmark && <p className="text-foreground-secondary text-sm">{t('nearLine', { landmark: address.landmark })}</p>}
                     <p className="text-foreground-secondary">
-                      {addressCountry(address) === 'IN' ? (
-                        <>
-                          {address.city}, {address.state} <Ltr>{address.postal_code}</Ltr>
-                        </>
-                      ) : (
-                        localityLine(address)
-                      )}
+                      <bdi>
+                        {addressCountry(address) === 'IN' ? (
+                          <>
+                            {address.city}, {address.state} <Ltr>{address.postal_code}</Ltr>
+                          </>
+                        ) : (
+                          localityLine(address)
+                        )}
+                      </bdi>
                     </p>
                     <p className="text-foreground-secondary">{addressCountry(address) === 'IN' ? address.country : countryLine(address)}</p>
-                    {address.phone && <p className="text-foreground-secondary mt-2">{t('phoneLine', { phone: address.phone })}</p>}
+                    {address.phone && <p className="text-foreground-secondary mt-2">{t('phoneLine', { phone: ltrText(address.phone, locale) })}</p>}
                   </div>
                   <div className="flex gap-2">
                     <button

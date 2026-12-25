@@ -63,7 +63,7 @@ export default function WarehousesClient() {
                     {w.is_default && <Badge tone="blue">{t('list.default')}</Badge>}
                     {!w.is_active && <Badge tone="muted">{t('list.inactive')}</Badge>}
                   </div>
-                  <p className="text-sm text-foreground-secondary">{place(w) || t('list.noAddress')}</p>
+                  <p className="text-sm text-foreground-secondary"><bdi>{place(w) || t('list.noAddress')}</bdi></p>
                   <p className="text-xs text-foreground-muted">
                     {t('list.counts', { products: w.product_count, orders: w.open_order_count, bins: w.bin_count })}
                   </p>

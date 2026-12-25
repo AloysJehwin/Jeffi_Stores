@@ -2,7 +2,7 @@
 
 import { Suspense, useEffect, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import LocaleLink from '@/components/i18n/LocaleLink'
 import { useLocaleRouter } from '@/components/i18n/LocaleRouting'
@@ -17,6 +17,7 @@ import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { isEuropeanStore } from '@/lib/legals/europe'
 import UnitLabel from '@/components/shared/UnitLabel'
 import { addressCountry, countryLine, localityLine } from '@/lib/site/address-lines'
+import { ltrText } from '@jeffi/i18n'
 
 interface OrderDetails {
   id: string
@@ -64,6 +65,7 @@ function OrderConfirmationPage() {
   const searchParams = useSearchParams()
   const router = useLocaleRouter()
   const t = useTranslations('checkout')
+  const locale = useLocale()
   const f = useStoreFormatters()
   const statusLabel = useOrderStatusLabel()
   const orderId = searchParams.get('orderId')
@@ -223,19 +225,21 @@ function OrderConfirmationPage() {
             <div className="ui-card bg-surface-elevated rounded-lg shadow-md p-4 sm:p-6">
               <h2 className="ui-heading text-xl font-bold text-foreground mb-4">{t('confirmation.shippingAddress')}</h2>
               <div className="text-foreground-secondary break-words">
-                <p>{order.shippingAddress.address_line1}</p>
-                {order.shippingAddress.address_line2 && <p>{order.shippingAddress.address_line2}</p>}
+                <p><bdi>{order.shippingAddress.address_line1}</bdi></p>
+                {order.shippingAddress.address_line2 && <p><bdi>{order.shippingAddress.address_line2}</bdi></p>}
                 <p>
-                  {addressCountry(order.shippingAddress) === 'IN' ? (
-                    <>
-                      {order.shippingAddress.city}, {order.shippingAddress.state} {order.shippingAddress.postal_code}
-                    </>
-                  ) : (
-                    localityLine(order.shippingAddress)
-                  )}
+                  <bdi>
+                    {addressCountry(order.shippingAddress) === 'IN' ? (
+                      <>
+                        {order.shippingAddress.city}, {order.shippingAddress.state} {order.shippingAddress.postal_code}
+                      </>
+                    ) : (
+                      localityLine(order.shippingAddress)
+                    )}
+                  </bdi>
                 </p>
                 {addressCountry(order.shippingAddress) !== 'IN' && <p>{countryLine(order.shippingAddress)}</p>}
-                {order.shippingAddress.phone && <p className="mt-2">{t('confirmation.phone', { phone: order.shippingAddress.phone })}</p>}
+                {order.shippingAddress.phone && <p className="mt-2">{t('confirmation.phone', { phone: ltrText(order.shippingAddress.phone, locale) })}</p>}
               </div>
             </div>
 

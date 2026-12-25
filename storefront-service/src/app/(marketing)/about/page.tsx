@@ -162,7 +162,7 @@ export default async function AboutPage({ searchParams }: { searchParams: Promis
             {address && (
               <div>
                 <dt className="text-foreground-muted mb-1">{ts('address')}</dt>
-                <dd className="font-medium text-foreground whitespace-pre-line">{address}</dd>
+                <dd className="font-medium text-foreground whitespace-pre-line"><bdi>{address}</bdi></dd>
               </div>
             )}
             {hours && (

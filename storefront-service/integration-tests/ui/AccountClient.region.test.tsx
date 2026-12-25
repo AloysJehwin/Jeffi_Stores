@@ -29,7 +29,7 @@ const load = (defaultAddress: Record<string, any>) => {
   const dashboard = { stats: { total_orders: 1, total_spent: 0, active_orders: 0 }, recentOrders: [], wishlistCount: 0, defaultAddress: { full_name: 'Asha Rao', address_line1: '12 MG Road', phone: '', ...defaultAddress } }
   vi.stubGlobal('fetch', vi.fn(async (url: string) => ({ ok: true, json: async () => (String(url).includes('/api/user/dashboard') ? dashboard : { history: [] }) })))
 }
-const card = async () => (await screen.findByText('12 MG Road')).parentElement as HTMLElement
+const card = async () => (await screen.findByText('12 MG Road')).closest('p')!.parentElement as HTMLElement
 
 describe('account home default address by country', () => {
   beforeEach(() => {

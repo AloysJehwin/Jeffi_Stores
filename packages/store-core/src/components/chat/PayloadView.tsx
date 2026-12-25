@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { ChevronRight } from 'lucide-react'
 import { useTranslations } from 'next-intl'
+import Ltr from '@/components/ui/Ltr'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { useShopperPrices } from '@/components/visitor/useShopperPrices'
 import { ORDER_STATUSES } from '@/lib/orders/status-flow'
@@ -92,7 +93,7 @@ export default function PayloadView({ payloads, onDecide, onChip, orderHref }: P
                 const body = (
                   <>
                     <div className="flex items-center justify-between gap-2">
-                      <span className="min-w-0 text-xs font-bold [overflow-wrap:anywhere]">#{o.number}</span>
+                      <span className="min-w-0 text-xs font-bold [overflow-wrap:anywhere]"><Ltr>#{o.number}</Ltr></span>
                       <span className={`shrink-0 text-[10px] font-semibold px-2 py-0.5 rounded-full capitalize ${STATUS_TONE[o.status] ?? 'bg-surface-secondary text-foreground-secondary'}`}>
                         {/* i18n-keys: ui.chat.orderStatus.* */}
                         {ORDER_STATUSES.includes(o.status) ? tStatus(o.status) : o.status.replace(/_/g, ' ')}

@@ -182,7 +182,7 @@ describe('CheckoutReviewPage', () => {
   it('keeps the City, State PIN line and the all-taxes note in an Indian store', async () => {
     region = INDIA_REGION
     render(<CheckoutReviewPage />)
-    const locality = await screen.findByText('Pune, MH 411001')
+    const locality = (await screen.findByText('Pune, MH 411001')).closest('p')!
     expect(locality.nextElementSibling).toHaveTextContent('Phone: 9800000000')
     expect(screen.getByText('Price inclusive of all taxes')).toBeInTheDocument()
   })
@@ -194,7 +194,7 @@ describe('CheckoutReviewPage', () => {
     const base = fetchMock.getMockImplementation()!
     fetchMock.mockImplementation(async (url: string, init?: any) => (url === '/api/user/addresses' ? ok({ addresses: [berlin] }) : base(url, init)))
     render(<CheckoutReviewPage />)
-    const locality = await screen.findByText('10115 Berlin')
+    const locality = (await screen.findByText('10115 Berlin')).closest('p')!
     expect(locality.nextElementSibling).toHaveTextContent('Germany')
     expect(screen.queryByText(/Berlin,/)).toBeNull()
     expect(screen.getByText('Order Summary')).toBeInTheDocument()

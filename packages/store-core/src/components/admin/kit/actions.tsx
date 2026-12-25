@@ -12,6 +12,7 @@ import { fitLabel } from './fit-label'
 import { CurrentPageIcon } from './page-icon'
 import { headerActions, headerBack, headerH1, headerRow, headerTitle } from './header-layout'
 import { ActionCorner } from './core'
+import { ownWay } from '@/components/ui/Ltr'
 
 type ConfirmSpec = { title?: string; message: string; confirmLabel?: string; cancelLabel?: string; variant?: 'default' | 'danger' }
 
@@ -126,7 +127,7 @@ export function DetailHeader({ title, subtitle, status, identifiers, media, back
         {media ?? <CurrentPageIcon />}
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
-            <h1 className={headerH1}>{title}</h1>
+            <h1 className={headerH1}>{ownWay(title)}</h1>
             {status}
           </div>
           {subtitle && <p className="mt-0.5 break-words text-sm text-foreground-muted">{subtitle}</p>}
@@ -134,7 +135,7 @@ export function DetailHeader({ title, subtitle, status, identifiers, media, back
             <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-foreground-muted">
               {identifiers.map(id => (
                 <span key={id.label} className="inline-flex min-w-0 max-w-full items-center gap-1">
-                  <span className="shrink-0">{id.label}</span> <span className="min-w-0 font-mono text-foreground [overflow-wrap:anywhere]">{id.value}</span>
+                  <span className="shrink-0">{id.label}</span> <span className="min-w-0 font-mono text-foreground [overflow-wrap:anywhere]"><bdi>{id.value}</bdi></span>
                   {id.copy && <CopyValue value={id.value} />}
                 </span>
               ))}

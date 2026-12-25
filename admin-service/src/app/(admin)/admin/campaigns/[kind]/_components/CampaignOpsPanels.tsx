@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { formatNumber } from '@jeffi/i18n'
+import Ltr from '@/components/ui/Ltr'
 import { fetchJson } from '@/components/admin/kit/infinite'
 import { useLiveRefresh } from '@/lib/client/live-refresh'
 import { EMBEDDED_PAGE_SIZE, Pager, usePagedList, usePagedRows } from '@/components/admin/kit/pager'
@@ -541,9 +542,9 @@ export function CampaignRecipientsDialog({
                 {r.order_number && (
                   <span className="shrink-0 text-xs tabular-nums text-foreground-secondary">
                     {india ? (
-                      <>#{r.order_number} · ₹{formatNumber(Math.round(Number(r.total_amount)))}</>
+                      <><Ltr>#{r.order_number}</Ltr> · ₹{formatNumber(Math.round(Number(r.total_amount)))}</>
                     ) : (
-                      <>#{r.order_number} · {sf.money(Math.round(Number(r.total_amount)), { fractionDigits: 0 })}</>
+                      <><Ltr>#{r.order_number}</Ltr> · {sf.money(Math.round(Number(r.total_amount)), { fractionDigits: 0 })}</>
                     )}
                   </span>
                 )}

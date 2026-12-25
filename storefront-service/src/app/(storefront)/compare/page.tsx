@@ -370,7 +370,7 @@ function CompareView({ products, ids, gstEnabled, currency, india, cards }: Comp
                           key={p.id}
                           className={`p-4 text-sm text-foreground align-top ${isDiff ? 'bg-amber-50 dark:bg-amber-900/10' : ''}`}
                         >
-                          {val ?? <span className="text-foreground-muted">—</span>}
+                          {val != null ? <bdi>{val}</bdi> : <span className="text-foreground-muted">—</span>}
                         </td>
                       )
                     })}

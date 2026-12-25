@@ -1046,7 +1046,7 @@ export function PurchaseQuantity({ s, stock = true }: { s: ProductPurchase; stoc
                       >
                         <span className="font-medium block">{a.full_name}</span>
                         <span className="text-foreground-secondary">
-                          {addressCountry(a) === 'IN' ? <>{a.city}, {a.state} – {a.postal_code}</> : localityLine(a)}
+                          <bdi>{addressCountry(a) === 'IN' ? <>{a.city}, {a.state} – {a.postal_code}</> : localityLine(a)}</bdi>
                         </span>
                       </button>
                     ))}

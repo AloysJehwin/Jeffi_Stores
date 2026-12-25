@@ -58,7 +58,7 @@ function Row({ icon: Icon, label, number, empty, use, badge, note, action }: {
       <div className="min-w-0">
         {number ? (
           <p className="flex min-h-6 min-w-0 items-center gap-1 text-base font-semibold tabular-nums text-foreground">
-            <span className="min-w-0 break-words">{showNumber(number)}</span>
+            <span dir="ltr" className="min-w-0 break-words">{showNumber(number)}</span>
             <CopyValue value={number} />
           </p>
         ) : (

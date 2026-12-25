@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
+import Ltr from '@/components/ui/Ltr'
 import { useToast } from '@/contexts/ToastContext'
 import type { GoogleOAuthResult } from '@/lib/client/google-oauth-popup'
 import { trackOwnerAuth } from '@controller/lib/client/ecom-analytics'
@@ -455,7 +456,7 @@ function PhoneFlow({ mode, field, input, onDone, onBack }: { mode: 'signup' | 's
   if (step === 'code')
     return (
       <form noValidate onSubmit={verifyPhone} className="mt-6 space-y-4">
-        <p className="text-sm text-foreground-secondary break-words">{t.rich('auth.codeSentTo', { to: phone, b: chunks => <span className="font-medium">{chunks}</span> })}</p>
+        <p className="text-sm text-foreground-secondary break-words">{t.rich('auth.codeSentTo', { to: phone, b: chunks => <Ltr className="font-medium">{chunks}</Ltr> })}</p>
         {codeInput(code, setCode)}
         {submit(mode === 'signup' ? t('auth.continue') : t('auth.signIn'), t('auth.checking'))}
         {back(t('auth.differentNumber'), () => setStep('phone'))}

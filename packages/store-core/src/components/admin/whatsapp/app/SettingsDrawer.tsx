@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { ArrowLeft, Loader2, RefreshCw } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
-import { formatDate, formatNumber } from '@jeffi/i18n'
+import { formatDate, formatNumber, ltrText } from '@jeffi/i18n'
 import AdminSelect from '@/components/admin/AdminSelect'
 import { Badge, btnGhost, btnPrimary, inputCls, useActionToast, type Tone } from '@/components/admin/kit'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
@@ -111,7 +111,7 @@ export default function SettingsDrawer({ onClose }: { onClose: () => void }) {
             </div>
             {confirming && (
               <div className="mt-3 rounded-lg border border-red-500/40 bg-red-500/5 px-3 py-3 text-sm">
-                <p className="text-foreground">{t('waApp.settings.disconnectConfirm', { number: c.number })}</p>
+                <p className="text-foreground">{t('waApp.settings.disconnectConfirm', { number: ltrText(c.number, locale) })}</p>
                 <div className="mt-3 flex flex-wrap gap-2">
                   <button type="button" className="inline-flex h-control items-center rounded-lg bg-red-600 px-3 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50 whitespace-nowrap" disabled={!!busy} onClick={() => run('disconnect')}>
                     {busy === 'disconnect' ? t('waApp.settings.disconnecting') : t('waApp.settings.yesDisconnect')}

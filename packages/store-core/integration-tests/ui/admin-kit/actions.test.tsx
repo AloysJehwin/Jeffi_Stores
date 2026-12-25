@@ -78,6 +78,12 @@ describe('DetailHeader (render)', () => {
     expect(screen.getByRole('button', { name: 'Refund' })).toBeInTheDocument()
   })
 
+  it('lets a plain title and an identifier keep their own direction', () => {
+    render(<DetailHeader title="#ORD-1" identifiers={[{ label: 'Phone', value: '+49 1512 3456789' }]} />)
+    expect(screen.getByText('#ORD-1').tagName).toBe('BDI')
+    expect(screen.getByText('+49 1512 3456789').tagName).toBe('BDI')
+  })
+
   it('renders a copy button for an identifier marked copy', () => {
     render(<DetailHeader title="X" identifiers={[{ label: 'Id', value: 'abc', copy: true }]} />)
     expect(screen.getByRole('button', { name: 'Copy' })).toBeInTheDocument()

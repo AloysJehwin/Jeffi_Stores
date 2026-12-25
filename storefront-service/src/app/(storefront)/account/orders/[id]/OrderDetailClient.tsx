@@ -4,7 +4,7 @@ import { documentUrlForLocation } from '@/lib/tenancy/forms-host'
 import { useAuth } from '@/contexts/AuthContext'
 import { use, useEffect, useState, useRef, useCallback, type ReactNode } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
-import { formatDate, TIME_ZONE, zonedToday } from '@jeffi/i18n'
+import { formatDate, ltrText, TIME_ZONE, zonedToday } from '@jeffi/i18n'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import LocaleLink from '@/components/i18n/LocaleLink'
 import { useLocaleRouter, useLocalizedHref } from '@/components/i18n/LocaleRouting'
@@ -2131,25 +2131,27 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                 </h3>
                 <div className="text-foreground-secondary">
                   <p className="font-semibold">{order.shippingAddress.full_name}</p>
-                  <p className="mt-2">{order.shippingAddress.address_line1}</p>
-                  {order.shippingAddress.address_line2 && <p>{order.shippingAddress.address_line2}</p>}
+                  <p className="mt-2"><bdi>{order.shippingAddress.address_line1}</bdi></p>
+                  {order.shippingAddress.address_line2 && <p><bdi>{order.shippingAddress.address_line2}</bdi></p>}
                   {order.shippingAddress.landmark && (
                     <p className="text-foreground-secondary text-sm">
                       {t('orderDetail.address.landmark', { landmark: order.shippingAddress.landmark })}
                     </p>
                   )}
                   <p>
-                    {addressCountry(order.shippingAddress) === 'IN' ? (
-                      <>
-                        {order.shippingAddress.city}, {order.shippingAddress.state} {order.shippingAddress.postal_code}
-                      </>
-                    ) : (
-                      localityLine(order.shippingAddress)
-                    )}
+                    <bdi>
+                      {addressCountry(order.shippingAddress) === 'IN' ? (
+                        <>
+                          {order.shippingAddress.city}, {order.shippingAddress.state} {order.shippingAddress.postal_code}
+                        </>
+                      ) : (
+                        localityLine(order.shippingAddress)
+                      )}
+                    </bdi>
                   </p>
                   {addressCountry(order.shippingAddress) !== 'IN' && <p>{countryLine(order.shippingAddress)}</p>}
                   {order.shippingAddress.phone && (
-                    <p className="mt-2 text-foreground-secondary">{t('orderDetail.address.phone', { phone: order.shippingAddress.phone })}</p>
+                    <p className="mt-2 text-foreground-secondary">{t('orderDetail.address.phone', { phone: ltrText(order.shippingAddress.phone, locale) })}</p>
                   )}
                 </div>
                 <OrderAddressChange

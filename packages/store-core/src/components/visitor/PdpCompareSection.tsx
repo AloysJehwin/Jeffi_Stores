@@ -258,7 +258,7 @@ export default function PdpCompareSection({ currentProduct, relatedProducts, ful
                         key={p.id}
                         className={`py-2.5 px-2 text-xs text-center ${isDiff ? 'text-amber-600 dark:text-amber-400 font-medium' : 'text-foreground'}`}
                       >
-                        {val ?? <span className="text-foreground-muted">—</span>}
+                        {val != null ? <bdi>{val}</bdi> : <span className="text-foreground-muted">—</span>}
                       </td>
                     )
                   })}

@@ -663,7 +663,7 @@ body:has([data-bottom-bar='cart'], [data-bottom-bar='checkout']):has([data-botto
 }
 
 /* A hand-rolled admin table on a phone: instead of scrolling sideways each row stacks, and a cell with
-   data-label names itself. A cell without one (the row's heading, its actions) stays left-aligned.
+   data-label names itself. A cell without one (the row's heading, its actions) keeps to the start.
    A cell hidden below a breakpoint (`hidden sm:table-cell`) shows here; `max-md:!hidden` keeps it hidden. */
 @media (max-width: 767.98px) {
   table.table-stack, .table-stack tbody, .table-stack tfoot, .table-stack tr { display: block; width: 100%; min-width: 0; }
@@ -671,9 +671,10 @@ body:has([data-bottom-bar='cart'], [data-bottom-bar='checkout']):has([data-botto
   .table-stack tr { padding-top: 0.5rem; padding-bottom: 0.5rem; }
   /* flow-root keeps the floated label inside its cell. */
   .table-stack td { display: flow-root; width: auto; max-width: none; padding: 0.125rem 0.5rem; white-space: normal; overflow-wrap: anywhere; }
-  .table-stack td[data-label] { text-align: right; }
-  .table-stack td[data-label]::before { content: attr(data-label); @apply float-left mr-3 text-left text-xs font-normal text-foreground-muted; }
-  .table-stack td:not([data-label]) { text-align: left; }
+  .table-stack td[data-label] { text-align: end; }
+  .table-stack td[data-label]::before { content: attr(data-label); @apply float-left me-3 text-start text-xs font-normal text-foreground-muted; }
+  [dir='rtl'] .table-stack td[data-label]::before { float: right; }
+  .table-stack td:not([data-label]) { text-align: start; }
   .table-stack td:empty { display: none; }
 }
 
@@ -770,6 +771,12 @@ body:has([data-bottom-bar='cart'], [data-bottom-bar='checkout']):has([data-botto
   .lucide-panel-left, .lucide-panel-left-open, .lucide-panel-left-close, .lucide-panel-right
 ) { scale: -1 1; }
 [dir='rtl'] [dir='ltr'] .lucide { scale: none; }
+/* A cut text loses its end, not its beginning, whatever script it is in, and stays where the page puts it. */
+:where([dir='rtl'] .truncate) {
+  unicode-bidi: plaintext;
+  text-align: -webkit-match-parent;
+  text-align: match-parent;
+}
 /* A heading cell centres itself unless something around it sets an alignment, and `start` counts as nothing (it is the
    initial value; `left` was not). Sections stored with .text-left are drawn with start too. */
 :where(.text-start, .text-left) :is(th, caption) { text-align: inherit; }
