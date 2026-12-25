@@ -21,4 +21,15 @@ describe('Ship24 statuses', () => {
     expect(m('exception', 'exception_lost')).toEqual({ status: null, needsAttention: true })
     expect(m('exception')).toEqual({ status: null, needsAttention: true })
   })
+
+  it('follows a parcel on its way back with the rto statuses', () => {
+    expect(mapShip24Event({ statusMilestone: 'exception', statusCode: 'exception_return' })).toEqual({ status: 'rto_initiated', needsAttention: false })
+    const back = (statusMilestone: string, statusCode: string | null = null) => mapShip24Event({ statusMilestone, statusCode }, true)?.status
+    expect(back('exception')).toBe('rto_in_transit')
+    expect(back('in_transit')).toBe('rto_in_transit')
+    expect(back('out_for_delivery')).toBe('rto_out_for_return')
+    expect(back('delivered', 'delivery_delivered')).toBe('rto_delivered')
+    expect(back('info_received')).toBeUndefined()
+    expect(mapShip24Event({ statusMilestone: 'exception', statusCode: 'exception_lost' }, true)).toEqual({ status: null, needsAttention: true })
+  })
 })

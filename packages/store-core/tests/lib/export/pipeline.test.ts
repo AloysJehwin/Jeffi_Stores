@@ -5,6 +5,7 @@ vi.mock('@/lib/tenancy/tenant-context', () => ({
   runWithTenantContext: vi.fn((_t: unknown, fn: () => unknown) => fn()),
 }))
 vi.mock('@/lib/shared/admin-audit', () => ({ logAdminAudit: vi.fn(async () => {}) }))
+vi.mock('@/lib/shipping/aggregators/ship24-account', () => ({ withReturnLegs: async (r: unknown) => r }))
 vi.mock('@/lib/export/presets', () => ({
   listPresets: vi.fn(async () => ({ presets: [], last: null })),
   savePreset: vi.fn(async () => null),

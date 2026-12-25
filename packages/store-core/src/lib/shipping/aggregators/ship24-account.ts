@@ -2,6 +2,8 @@ import 'server-only'
 import { resolveRegistryCourierCreds } from '@/lib/integrations/resolve'
 import { encryptToken } from '@/lib/crypto/token-cipher'
 import { deleteIntegrationCredential, getIntegrationCredential, saveIntegrationCredential } from '@/lib/tenant-registry'
+import { billingTenantId } from '@/lib/tenancy/tenant-context'
+import type { StoreRegion } from '@/lib/region/store-region'
 
 // The store's own Ship24 account, kept like a registry courier's keys (tenant_integration_credentials 'courier:ship24',
 // encrypted). There is no platform account: no env names are passed, so an unconnected store reads "not connected".
@@ -47,4 +49,12 @@ export async function saveShip24Account(tenantId: string, input: { apiKey: strin
 
 export async function deleteShip24Account(tenantId: string): Promise<void> {
   await deleteIntegrationCredential(tenantId, SHIP24_PROVIDER)
+}
+
+/** The region marked as hearing of parcels on their way back (lib/export/region.ts), when it is a store abroad with
+ *  Ship24 connected: its lists and exports then show the rto_* statuses again. An Indian store's region is unchanged. */
+export async function withReturnLegs<R extends StoreRegion>(region: R): Promise<R & { returnLegs?: boolean }> {
+  if (region.isIndia) return region
+  const id = await billingTenantId().catch(() => null)
+  return id && (await ship24Connected(id)) ? { ...region, returnLegs: true } : region
 }

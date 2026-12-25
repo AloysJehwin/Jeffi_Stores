@@ -3,10 +3,11 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 vi.mock('server-only', () => ({}))
 const { mockCreds, mockSave, mockGet, mockDelete } = vi.hoisted(() => ({ mockCreds: vi.fn(), mockSave: vi.fn(), mockGet: vi.fn(), mockDelete: vi.fn() }))
 vi.mock('@/lib/integrations/resolve', () => ({ resolveRegistryCourierCreds: mockCreds }))
+vi.mock('@/lib/tenancy/tenant-context', () => ({ billingTenantId: async () => 't1' }))
 vi.mock('@/lib/crypto/token-cipher', () => ({ encryptToken: (s: string) => `enc:${s}` }))
 vi.mock('@/lib/tenant-registry', () => ({ saveIntegrationCredential: mockSave, getIntegrationCredential: mockGet, deleteIntegrationCredential: mockDelete }))
 
-import { saveShip24Account, ship24Account, ship24Summary } from '@/lib/shipping/aggregators/ship24-account'
+import { saveShip24Account, ship24Account, ship24Summary, withReturnLegs } from '@/lib/shipping/aggregators/ship24-account'
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -34,5 +35,15 @@ describe('ship24 account', () => {
     const summary = await ship24Summary('t1')
     expect(summary).toMatchObject({ connected: true, webhookSecretSet: true })
     expect(JSON.stringify(summary)).not.toContain('old')
+  })
+
+  it('marks a store abroad with Ship24 as hearing of returns, never an Indian one', async () => {
+    const de = { country: 'DE', currency: 'EUR', timeZone: 'Europe/Berlin', taxRegime: 'none', fyStartMonth: 1, isIndia: false } as any
+    mockCreds.mockResolvedValue({ values: { api_key: 'k' }, isOwn: true })
+    expect(await withReturnLegs(de)).toMatchObject({ returnLegs: true })
+    const india = { ...de, country: 'IN', isIndia: true }
+    expect(await withReturnLegs(india)).toBe(india)
+    mockCreds.mockResolvedValue({ values: {}, isOwn: false })
+    expect((await withReturnLegs(de)).returnLegs).toBeUndefined()
   })
 })

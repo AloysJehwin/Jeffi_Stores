@@ -32,7 +32,9 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       ])
     const brandOptions = ((brands || []) as { id: string; name: string }[]).map(b => ({ value: b.id, label: b.name }))
     const fields = productFields(categoryOptions, brandOptions, specFields, region.isIndia).filter(f => f.name !== 'is_active')
-    return NextResponse.json({ fields: regionFields(fields, region) })
+    // A store abroad with Ship24 connected keeps the way-back statuses its parcels can report.
+    const shown = region.isIndia ? region : await import('@/lib/shipping/aggregators/ship24-account').then(m => m.withReturnLegs(region)).catch(() => region)
+    return NextResponse.json({ fields: regionFields(fields, shown) })
   } catch (err) {
     console.error('[filters/products/fields]', err)
     return NextResponse.json({ error: 'Failed to load filters' }, { status: 500 })

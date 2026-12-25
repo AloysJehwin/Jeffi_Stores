@@ -69,9 +69,15 @@ describe('POST /api/webhooks/ship24/[tenant]', () => {
   })
 
   it('keeps the status on an exception and marks it for staff', async () => {
-    mockQueryOne.mockResolvedValueOnce({ id: 'order-1' }).mockResolvedValueOnce({ status: 'in_transit' })
+    mockQueryOne.mockResolvedValueOnce({ id: 'order-1' }).mockResolvedValueOnce({ status: 'in_transit' }).mockResolvedValueOnce({ status: 'in_transit' })
     await hit(tracking([event('e3', 'in_transit', '2025-03-03T10:00:00', 'customs_exception')]))
     expect(mockRecord.mock.calls[0][1]).toMatchObject({ status: 'in_transit', needsAttention: true, note: 'Carrier says in_transit' })
+  })
+
+  it('follows a returning parcel with the rto statuses', async () => {
+    mockQueryOne.mockResolvedValueOnce({ id: 'order-1' }).mockResolvedValueOnce({ status: 'in_transit' })
+    await hit(tracking([event('e5', 'exception', '2025-03-05T09:00:00', 'exception_return'), event('e6', 'exception', '2025-03-06T09:00:00')]))
+    expect(mockRecord.mock.calls.map(c => c[1].status)).toEqual(['rto_initiated', 'rto_in_transit'])
   })
 
   it('answers 200 for a number no order has', async () => {

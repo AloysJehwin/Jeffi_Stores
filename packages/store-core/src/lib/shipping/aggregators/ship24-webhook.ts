@@ -46,10 +46,12 @@ export async function applyShip24Tracking(t: Ship24Tracking, now = new Date()): 
     .filter((x): x is { e: (typeof t.events)[number]; at: Date } => !!x.at)
     .sort((a, b) => a.at.getTime() - b.at.getTime())
   let written = 0
+  let returning = String(await statusAt(order.id, now)).startsWith('rto_')
   for (const { e, at } of events) {
-    const mapped = mapShip24Event(e)
+    const mapped = mapShip24Event(e, returning)
     if (!mapped) continue
     const status = mapped.status ?? (await statusAt(order.id, at))
+    if (status.startsWith('rto_')) returning = true
     const r = await recordTrackingUpdate(order.id, {
       status,
       happenedAt: at.toISOString(),
