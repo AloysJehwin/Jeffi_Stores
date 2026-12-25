@@ -8,6 +8,7 @@ import * as DocumentPicker from 'expo-document-picker'
 import * as ImagePicker from 'expo-image-picker'
 import { Calendar, Camera, CircleCheck, CircleX, Clock, Copy, ExternalLink, FileText, Images, X } from 'lucide-react-native'
 import { useTranslations } from 'use-intl'
+import { currencyDigits } from '@jeffi/i18n'
 import {
   Button, Card, DateField, EmptyState, ErrorState, FieldError, FieldFrame, IconButton, Label, Notice, Screen, ScreenHeader, Text, TextField,
   formatDate, toast,
@@ -28,7 +29,7 @@ import {
 import { useRequireAuth } from '../../src/components/account/hooks'
 import { moneyIn } from '../../src/lib/format'
 import { absUrl } from '../../src/lib/links'
-import { useStoreIsIndia } from '../../src/stores/regionStore'
+import { useStoreIsIndia, useStoreRegion } from '../../src/stores/regionStore'
 import { useTokens } from '../../src/theme'
 
 // Mirror of the web's components/payments/ManualPayClient: where to pay with the order's manual method (PayPal, Wise…),
@@ -49,6 +50,9 @@ const fromAsset = (a: ImagePicker.ImagePickerAsset): ProofFile => {
   const type = a.mimeType || 'image/jpeg'
   return { uri: a.uri, name: a.fileName || `payment-${Date.now()}.${type === 'image/png' ? 'png' : 'jpg'}`, type, size: a.fileSize ?? null }
 }
+
+// An amount as a shopper copies or types it: the currency's digits, none for yen.
+const plainAmount = (n: number, currency: string) => n.toFixed(currencyDigits(currency))
 
 export default function ManualPayScreen() {
   const router = useRouter()
@@ -114,6 +118,7 @@ function Payee({ data, method }: { data: ManualPayInfo; method: ManualMethod }) 
   const tr = useTranslations('mobile.manualPay')
   const bt = useTranslations('mobile.bankTransfer')
   const isIndia = useStoreIsIndia()
+  const storeCurrency = useStoreRegion().currency
   const { order } = data
   const total = moneyIn(order.total, order.currency)
   const newer = !CLASSIC_TYPES.includes(method.type)
@@ -124,7 +129,7 @@ function Payee({ data, method }: { data: ManualPayInfo; method: ManualMethod }) 
       : f !== 'account' ? tr(`fields.${f}`) : tr.has(`fields.account.${method.type}`) ? tr(`fields.account.${method.type}`) : tr('fields.account.other')
   const fields = NEWER_FIELDS[method.type] ?? (method.type === 'intl_bank' ? BANK_FIELDS : OTHER_FIELDS)
   const rows: [string, string, string?][] = fields.map(f => [label(f), method.payee[f] ?? ''])
-  rows.push([tr('amountLabel'), total, order.total.toFixed(2)])
+  rows.push([tr('amountLabel'), total, plainAmount(order.total, order.currency ?? storeCurrency)])
   // Outside India the payer may hold several currencies: name the one to send.
   if (!isIndia && order.currency) rows.push([tr('currencyLabel'), order.currency])
   const remark = data.reference ?? order.number
@@ -182,7 +187,8 @@ function RecordForm({ data, method }: { data: ManualPayInfo; method: ManualMetho
   const strict = !useStoreIsIndia() && !!data.referenceFormat
   const [files, setFiles] = useState<ProofFile[]>([])
   const [reference, setReference] = useState('')
-  const [amount, setAmount] = useState(order.total.toFixed(2))
+  const storeCurrency = useStoreRegion().currency
+  const [amount, setAmount] = useState(() => plainAmount(order.total, order.currency ?? storeCurrency))
   const [paidOn, setPaidOn] = useState(today)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)

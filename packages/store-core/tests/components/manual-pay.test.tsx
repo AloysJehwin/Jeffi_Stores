@@ -84,6 +84,17 @@ describe('ManualPayClient', () => {
     expect(screen.getByText(`${text.slice(0, 24)}…`)).toBeTruthy()
   })
 
+  it("sends and copies the amount in the order's currency's digits", async () => {
+    const yen = { ...view, order: { ...view.order, total: 4950, currency: 'JPY' } }
+    fetchMock.mockImplementation(async (_url: string, init?: RequestInit) => (init?.method === 'POST' ? json(true, { success: true }) : json(true, yen)))
+    render(screenFor())
+    expect(((await screen.findByLabelText('Amount paid')) as HTMLInputElement).value).toBe('4950')
+    fireEvent.change(screen.getByLabelText('Transaction ID'), { target: { value: '9XK12345' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Send payment details' }))
+    await waitFor(() => expect(posts()).toHaveLength(1))
+    expect((posts()[0][1].body as FormData).get('amount')).toBe('4950')
+  })
+
   it('asks for the transaction ID the method requires', async () => {
     fetchMock.mockResolvedValue(json(true, view))
     render(screenFor())

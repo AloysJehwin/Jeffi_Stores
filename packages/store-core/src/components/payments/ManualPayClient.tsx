@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useId, useState } from 'react'
 import { Check, CheckCircle2, Clock, Copy, ExternalLink, Loader2, Paperclip, Wallet, X, XCircle } from 'lucide-react'
 import { useTranslations } from 'next-intl'
+import { currencyDigits } from '@jeffi/i18n'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { useShopperPrices } from '@/components/visitor/useShopperPrices'
@@ -13,7 +14,7 @@ import { BankTransferLoading } from './BankTransferClient'
 
 /** GET /api/orders/[id]/manual-payment. */
 export interface ManualPayView {
-  order: { id: string; number: string; total: number; status: string; paymentStatus: string }
+  order: { id: string; number: string; total: number; currency?: string; status: string; paymentStatus: string }
   /** Payee details are blank once the order is no longer waiting for the money. */
   method: PublicManualMethod | null
   proof: {
@@ -149,6 +150,7 @@ export default function ManualPayClient({ orderId, orderHref, headers }: { order
   const tc = useTranslations('common')
   const f = useStoreFormatters()
   const isIndia = useStoreIsIndia()
+  const prices = useShopperPrices()
   const { view, error, reload, url } = useManualPay(orderId, headers)
   const uid = useId()
   const [files, setFiles] = useState<File[]>([])
@@ -179,6 +181,8 @@ export default function ManualPayClient({ orderId, orderHref, headers }: { order
 
   const { order, method, proof, limits } = view
   const total = f.money(order.total)
+  // Copied and sent in the order's currency's digits: none for yen.
+  const plain = order.total.toFixed(currencyDigits(order.currency ?? prices.currency))
 
   if (order.paymentStatus === 'paid' || proof?.status === 'approved') {
     return (
@@ -235,7 +239,7 @@ export default function ManualPayClient({ orderId, orderHref, headers }: { order
       const body = new FormData()
       for (const file of files) body.append('files', file)
       body.append('reference', ref)
-      body.append('amount', amount ?? order.total.toFixed(2))
+      body.append('amount', amount ?? plain)
       body.append('paidOn', paidOn)
       const res = await fetch(url, { method: 'POST', credentials: 'include', headers, body })
       const data = await res.json().catch(() => ({}))
@@ -271,7 +275,7 @@ export default function ManualPayClient({ orderId, orderHref, headers }: { order
           <p className="text-3xl font-bold tabular-nums text-foreground">{total}</p>
         </div>
 
-        <ManualMethodDetails method={method} amount={{ text: total, raw: order.total.toFixed(2) }} orderNumber={view.reference ?? order.number} code={view.qr} />
+        <ManualMethodDetails method={method} amount={{ text: total, raw: plain }} orderNumber={view.reference ?? order.number} code={view.qr} />
 
         <form onSubmit={submit} className="space-y-3" noValidate>
           <h2 className="ui-heading text-sm font-semibold text-foreground">{t('manualPay.recordTitle')}</h2>
@@ -288,7 +292,7 @@ export default function ManualPayClient({ orderId, orderHref, headers }: { order
               <label htmlFor={`${uid}-amount`} className={label}>
                 {t('manualPay.amountField')}
               </label>
-              <input id={`${uid}-amount`} value={amount ?? order.total.toFixed(2)} onChange={e => setAmount(e.target.value)} inputMode="decimal" autoComplete="off" className={`ui-input ${field} tabular-nums`} />
+              <input id={`${uid}-amount`} value={amount ?? plain} onChange={e => setAmount(e.target.value)} inputMode="decimal" autoComplete="off" className={`ui-input ${field} tabular-nums`} />
             </div>
             <div>
               <label htmlFor={`${uid}-date`} className={label}>
