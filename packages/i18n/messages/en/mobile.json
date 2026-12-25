@@ -430,7 +430,7 @@
     "allProducts": "All Products",
     "recentlyViewed": "Recently viewed",
     "otherGroup": "Other",
-    "groupCount": "{count, plural, one {{count} products} other {{count} products}}",
+    "groupCount": "{count, plural, one {{count} product} other {{count} products}}",
     "groupByCategory": "Group by Category",
     "gridView": "Grid view",
     "tableView": "Table view",
@@ -1627,7 +1627,7 @@
       "browse": "Browse Products"
     },
     "categories": {
-      "subcategories": "{count, plural, one {{count} subcategories} other {{count} subcategories}}",
+      "subcategories": "{count, plural, one {{count} subcategory} other {{count} subcategories}}",
       "collapse": "Collapse {name}",
       "expand": "Expand {name}"
     }

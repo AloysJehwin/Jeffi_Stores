@@ -774,7 +774,7 @@
     },
     "summary": "Order Summary",
     "subtotal": "Subtotal",
-    "subtotalCount": "Subtotal ({count, plural, one {{count} items} other {{count} items}})",
+    "subtotalCount": "Subtotal ({count, plural, one {{count} item} other {{count} items}})",
     "inclGstLabel": "Incl. GST",
     "couponLine": "Coupon ({code})",
     "businessDiscount": "Business Discount",
