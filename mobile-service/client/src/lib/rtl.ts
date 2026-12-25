@@ -31,3 +31,17 @@ export function tapStep(x: number, width: number, zone: number, rtl: boolean): 1
   'worklet'
   return (rtl ? width - x : x) < width * zone ? -1 : 1
 }
+
+const LRI = '\u2066'
+const PDI = '\u2069'
+
+/** A value that reads left to right (an amount, order number, phone, code, email or web address) kept whole inside
+ *  right-to-left text: a Unicode left-to-right isolate. Text in a left-to-right language is returned as it is. */
+export function isolateLtr(value: string | number | null | undefined, rtl: boolean): string {
+  const s = value == null ? '' : String(value)
+  return rtl && s !== '' && !s.startsWith(LRI) ? `${LRI}${s}${PDI}` : s
+}
+
+/** Fields that are typed left to right whatever the language: numbers, phones, email and web addresses. */
+const LTR_KEYBOARDS = new Set(['number-pad', 'decimal-pad', 'numeric', 'phone-pad', 'email-address', 'url', 'numbers-and-punctuation', 'ascii-capable-number-pad'])
+export const typesLtr = (keyboardType: string | undefined) => !!keyboardType && LTR_KEYBOARDS.has(keyboardType)

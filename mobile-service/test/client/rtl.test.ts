@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { mirrorGradient, mirrorOffset, swipeStep, tapStep, towardsEnd, turnsInRtl } from '../../client/src/lib/rtl'
+import { isolateLtr, mirrorGradient, mirrorOffset, swipeStep, tapStep, towardsEnd, turnsInRtl, typesLtr } from '../../client/src/lib/rtl'
 
 describe('gradients in a right-to-left layout', () => {
   it('turns sideways gradients and leaves the rest', () => {
@@ -46,5 +46,26 @@ describe('scrollers, fingers and arrows in a right-to-left layout', () => {
   it('turns only arrows that mean forward and back', () => {
     for (const name of ['ChevronRight', 'ChevronLeft', 'ArrowLeft', 'ArrowRight', 'Send', 'SendHorizontal', 'LogIn', 'LogOut', 'Undo2']) expect(turnsInRtl(name)).toBe(true)
     for (const name of ['ChevronUp', 'ChevronDown', 'ArrowUp', 'TrendingUp', 'RefreshCw', 'RotateCcw', 'Play', 'ExternalLink', 'ArrowLeftRight']) expect(turnsInRtl(name)).toBe(false)
+  })
+})
+
+describe('values that stay left to right', () => {
+  it('isolates them in right-to-left text only', () => {
+    expect(isolateLtr('€1,504.50', true)).toBe('\u2066€1,504.50\u2069')
+    expect(isolateLtr('+49 151 2345678', true)).toBe('\u2066+49 151 2345678\u2069')
+    expect(isolateLtr('€1,504.50', false)).toBe('€1,504.50')
+    expect(isolateLtr('#ORD-1042', false)).toBe('#ORD-1042')
+  })
+
+  it('leaves empty values empty and never isolates twice', () => {
+    expect(isolateLtr(null, true)).toBe('')
+    expect(isolateLtr('', true)).toBe('')
+    expect(isolateLtr(isolateLtr('SAVE10', true), true)).toBe('\u2066SAVE10\u2069')
+    expect(isolateLtr(1042, true)).toBe('\u20661042\u2069')
+  })
+
+  it('types numbers, phones and addresses left to right', () => {
+    for (const k of ['number-pad', 'decimal-pad', 'numeric', 'phone-pad', 'email-address', 'url']) expect(typesLtr(k)).toBe(true)
+    for (const k of [undefined, 'default', 'web-search']) expect(typesLtr(k)).toBe(false)
   })
 })

@@ -6,6 +6,8 @@ import { useTokens } from '../theme'
 import { Text } from './Text'
 import { cn } from './cn'
 import type { IconComponent } from './Button'
+import { typesLtr } from '../lib/rtl'
+import { RTL } from './rtl'
 
 export function Label({ children, required, className }: { children: ReactNode; required?: boolean; className?: string }) {
   return (
@@ -82,6 +84,8 @@ export interface TextFieldProps extends Omit<TextInputProps, 'style'> {
   className?: string
 }
 
+const LTR = { direction: 'ltr' } as const
+
 export const TextField = forwardRef<TextInputInstance, TextFieldProps>(function TextField(
   { label, required, helper, error, prefix, suffix, icon: Icon, clearable, containerClassName, className, onFocus, onBlur, editable = true, multiline, ...props },
   ref,
@@ -89,9 +93,10 @@ export const TextField = forwardRef<TextInputInstance, TextFieldProps>(function 
   const t = useTokens()
   const common = useTranslations('common')
   const [focused, setFocused] = useState(false)
-  return (
-    <View className={containerClassName}>
-      {label ? <Label required={required}>{label}</Label> : null}
+  // Numbers, phones and addresses are typed left to right in a right-to-left layout too; a phone keeps its country
+  // code on the left with it.
+  const ltr = RTL && typesLtr(props.keyboardType)
+  const frame = (
       <FieldFrame focused={focused} invalid={!!error} disabled={!editable} multiline={multiline}>
         {Icon ? (
           <View className="mr-2.5">
@@ -115,6 +120,7 @@ export const TextField = forwardRef<TextInputInstance, TextFieldProps>(function 
             onBlur?.(e)
           }}
           className={cn('flex-1 font-inter text-base text-foreground', multiline ? 'min-h-[84px]' : 'h-full', className)}
+          style={ltr ? LTR : undefined}
           {...props}
         />
         {clearable && props.value ? (
@@ -124,6 +130,11 @@ export const TextField = forwardRef<TextInputInstance, TextFieldProps>(function 
         ) : null}
         {typeof suffix === 'string' ? <Text className="ml-2 text-sm font-medium text-foreground-muted">{suffix}</Text> : suffix}
       </FieldFrame>
+  )
+  return (
+    <View className={containerClassName}>
+      {label ? <Label required={required}>{label}</Label> : null}
+      {ltr && props.keyboardType === 'phone-pad' ? <View style={LTR}>{frame}</View> : frame}
       <FieldError message={error} />
       {!error && helper ? <HelperText>{helper}</HelperText> : null}
     </View>

@@ -28,6 +28,7 @@ import {
   Badge, BodySmall, Button, Card, Chip, ChipGroup, EmptyState, IconButton, ListGroup, ListRow, Screen, ScreenHeader, Section, statusTone, Text,
   Title, type IconComponent,
 } from '../../src/ui'
+import { ltr } from '../../src/i18n/bidi'
 
 // The account hub: the storefront's account page (controller-service app/(storefront)/account/page.tsx) as
 // a hero and lists of rows into each account screen.
@@ -269,7 +270,7 @@ export default function AccountScreen() {
                       ? tr('moreItems', { name: order.items[0]?.product_name ?? '', count: order.items.length - 1 })
                       : (order.items[0]?.product_name ?? '')
                   }
-                  subtitle={`#${order.order_number} · ${fmtDate(order.created_at, { day: 'numeric', month: 'short', year: 'numeric' })}`}
+                  subtitle={`${ltr(`#${order.order_number}`)} · ${fmtDate(order.created_at, { day: 'numeric', month: 'short', year: 'numeric' })}`}
                   chevron={false}
                   onPress={() => router.push(`/orders/${order.id}`)}
                   leading={

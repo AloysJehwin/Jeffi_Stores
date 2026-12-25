@@ -16,6 +16,7 @@ import { fmtDate, money, num } from '../../src/lib/format'
 import {
   Badge, BodySmall, Button, Caption, Card, CardSegment, cn, Divider, elevationClass, EmptyState, Heading, Overline, Screen, SectionedList, Skeleton, Text, TextField, useElevation, type Tone,
 } from '../../src/ui'
+import { ltr } from '../../src/i18n/bidi'
 
 // Mirror of controller-service components/visitor/AccountRewards.tsx (mobile layout).
 
@@ -197,7 +198,7 @@ function CouponRow({ c }: { c: AccountCoupon }) {
   return (
     <View className="rounded-field border-2 border-dashed border-border-default px-4 py-3">
       <View className="flex-row flex-wrap items-center gap-2">
-        <Text className={cn('font-mono font-semibold', usable ? 'text-foreground' : 'text-foreground-muted line-through')}>{c.code}</Text>
+        <Text className={cn('font-mono font-semibold', usable ? 'text-foreground' : 'text-foreground-muted line-through')}>{ltr(c.code)}</Text>
         <Badge label={tr(`coupons.status.${c.status}`)} tone={COUPON_TONE[c.status]} size="sm" />
       </View>
       <Text className="mt-0.5 text-xs text-foreground-secondary">{couponTerms(c, { expiry: false })}</Text>

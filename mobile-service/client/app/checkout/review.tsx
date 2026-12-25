@@ -43,6 +43,7 @@ import { trackBeginCheckout } from '../../src/lib/analytics'
 import { calendarDate } from '../../src/lib/format'
 import { status, useTokens } from '../../src/theme'
 import type { Address } from '../../src/types'
+import { ltr } from '../../src/i18n/bidi'
 
 // Mirror of controller-service components/shared/CheckoutReviewPage.tsx (the storefront's /checkout/review) at the
 // mobile breakpoint. Placing the order hands off to checkout/payment, which runs Razorpay or the COD order.
@@ -606,7 +607,7 @@ export default function CheckoutReviewScreen() {
                           {townLine(address, region.country)}
                         </Text>
                         {countryUnder(address, region.country) ? <Text className="text-sm text-foreground-secondary">{countryUnder(address, region.country)}</Text> : null}
-                        <Text className="mt-1 text-sm text-foreground-secondary">{tr('address.phone', { phone: address.phone ?? '' })}</Text>
+                        <Text className="mt-1 text-sm text-foreground-secondary">{tr('address.phone', { phone: ltr(address.phone) })}</Text>
                       </View>
                     </Radio>
                   )
@@ -709,13 +710,13 @@ export default function CheckoutReviewScreen() {
             {appliedCoupon && (
               <View className="flex-row justify-between">
                 <Text className="text-sm font-medium text-green-600 dark:text-green-400">{coupons('row', { code: appliedCoupon.code })}</Text>
-                <Text className="text-sm font-medium text-green-600 dark:text-green-400">−{money(appliedCoupon.discountAmount)}</Text>
+                <Text className="text-sm font-medium text-green-600 dark:text-green-400">{ltr(`−${money(appliedCoupon.discountAmount)}`)}</Text>
               </View>
             )}
             {businessDiscountAmount > 0 && (
               <View className="flex-row justify-between">
                 <Text className="text-sm font-medium text-green-600 dark:text-green-400">{tr('summary.businessDiscount')}</Text>
-                <Text className="text-sm font-medium text-green-600 dark:text-green-400">−{money(businessDiscountAmount)}</Text>
+                <Text className="text-sm font-medium text-green-600 dark:text-green-400">{ltr(`−${money(businessDiscountAmount)}`)}</Text>
               </View>
             )}
             <View className="flex-row items-center justify-between">
@@ -786,7 +787,7 @@ export default function CheckoutReviewScreen() {
               <Notice tone="success">
                 <View className="flex-row items-center justify-between">
                   <View className="flex-1">
-                    <Text className="text-sm font-semibold text-green-700 dark:text-green-400">{appliedCoupon.code}</Text>
+                    <Text className="text-sm font-semibold text-green-700 dark:text-green-400">{ltr(appliedCoupon.code)}</Text>
                     {appliedCoupon.description ? (
                       <Text className="text-xs text-green-600 dark:text-green-500">{appliedCoupon.description}</Text>
                     ) : null}
@@ -875,7 +876,7 @@ export default function CheckoutReviewScreen() {
               {existingOrder && (
                 <View className="mt-3 flex-row flex-wrap gap-2">
                   <Button
-                    label={tr('goToOrder', { number: `#${existingOrder.orderNumber}` })}
+                    label={tr('goToOrder', { number: ltr(`#${existingOrder.orderNumber}`) })}
                     size="sm"
                     block={false}
                     onPress={() => router.push(`/orders/${existingOrder.id}`)}

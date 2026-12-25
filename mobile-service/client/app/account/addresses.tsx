@@ -15,6 +15,7 @@ import { townLine } from '../../src/lib/addressLines'
 import { useStoreRegion } from '../../src/stores/regionStore'
 import { status } from '../../src/theme'
 import { Badge, BodySmall, Button, Card, Chip, ChipGroup, confirm, EmptyState, IconButton, List, Screen, Skeleton, Subheading } from '../../src/ui'
+import { ltr } from '../../src/i18n/bidi'
 
 // Mirror of controller-service components/shared/AccountAddresses.tsx + AccountAddressForm.tsx (visitor).
 
@@ -174,7 +175,7 @@ export default function AddressesScreen() {
           {townLine(a, storeCountry)}
         </BodySmall>
         <BodySmall>{a.country}</BodySmall>
-        <BodySmall className="mt-2">{tr('phone', { phone: a.phone || '' })}</BodySmall>
+        <BodySmall className="mt-2">{tr('phone', { phone: ltr(a.phone) })}</BodySmall>
       </View>
       <View className="-mr-2 -mt-2 flex-row">
         <IconButton icon={Pencil} label={tr('editA11y', { name: a.full_name })} onPress={() => handleEdit(a)} />

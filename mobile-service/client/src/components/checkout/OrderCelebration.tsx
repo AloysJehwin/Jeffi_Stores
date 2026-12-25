@@ -7,6 +7,7 @@ import Animated, {
 import Svg, { Circle, Path } from 'react-native-svg'
 import { useTranslations } from 'use-intl'
 import { status } from '../../theme'
+import { ltr } from '../../i18n/bidi'
 
 // Mirror of controller-service app/(storefront)/account/orders/confirmation/OrderCelebration.tsx.
 const AnimatedCircle = Animated.createAnimatedComponent(Circle)
@@ -79,7 +80,7 @@ export default function OrderCelebration({ orderId, orderNumber }: { orderId: st
         </Text>
         <View className="items-center rounded-field bg-surface-elevated p-4">
           <Text className="mb-1 text-sm text-foreground-secondary">{tr('celebration.number')}</Text>
-          <Text className="font-display text-2xl font-extrabold text-accent-600 dark:text-accent-400">{orderNumber}</Text>
+          <Text className="font-display text-2xl font-extrabold text-accent-600 dark:text-accent-400">{ltr(orderNumber)}</Text>
         </View>
       </View>
     </Animated.View>

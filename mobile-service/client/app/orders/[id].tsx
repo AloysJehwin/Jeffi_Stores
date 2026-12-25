@@ -38,6 +38,7 @@ import { currentRegion } from '../../src/stores/regionStore'
 import { useCartStore } from '../../src/stores/cartStore'
 import { showToast } from '../../src/stores/toastStore'
 import { accent } from '../../src/theme'
+import { ltr } from '../../src/i18n/bidi'
 
 // Mirror of controller-service app/(storefront)/account/orders/[id]/page.tsx; the sections live in
 // src/components/orders.
@@ -196,7 +197,7 @@ export default function OrderDetailScreen() {
     try {
       const rzp = await createRazorpayOrder({ orderId: order.id })
       const paymentData = await RazorpayCheckout.open({
-        description: tr('header.orderNumber', { number: order.orderNumber }),
+        description: tr('header.orderNumber', { number: ltr(order.orderNumber) }),
         currency: rzp.currency,
         key: rzp.key_id,
         amount: String(rzp.amount),
@@ -239,7 +240,7 @@ export default function OrderDetailScreen() {
       if (data.settlement === 'collect' && data.razorpayOrderId) {
         try {
           const r = await RazorpayCheckout.open({
-            description: trPay('razorpay.withLabel', { label, number: order.orderNumber }),
+            description: trPay('razorpay.withLabel', { label, number: ltr(order.orderNumber) }),
             currency: data.currency || currentRegion().currency,
             key: data.key_id || '',
             amount: String(data.amount ?? 0),

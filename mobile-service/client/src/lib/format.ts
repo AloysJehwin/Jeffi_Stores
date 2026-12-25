@@ -2,6 +2,7 @@ import { intlTag, numberTagFor } from '@jeffi/i18n'
 import { currentLocale, getTranslations } from '../i18n'
 import { currentRegion } from '../stores/regionStore'
 import { formatAmount, moneySignOf, numberFormatFor, type MoneyStyle } from './money'
+import { ltr } from '../i18n/bidi'
 
 // Money and numbers follow the store: rupees and Indian grouping in an Indian store, the currency's own form elsewhere,
 // Latin digits in every language. Dates follow the app's language and the store's time zone.
@@ -35,14 +36,15 @@ function plain(v: number, options: Intl.NumberFormatOptions): string {
   return f ? f.format(v) : v.toLocaleString(tag, options)
 }
 
-/** "₹1,504.50" in an Indian store, "€1,504.50" in a German one; `style` as lib/money describes. */
+/** "₹1,504.50" in an Indian store, "€1,504.50" in a German one; `style` as lib/money describes. Kept left to right
+ *  inside Arabic text (i18n/bidi). */
 export function money(n: number | string | null | undefined, style?: MoneyStyle): string {
-  return formatAmount(n, currentRegion().currency, currentLocale(), style)
+  return ltr(formatAmount(n, currentRegion().currency, currentLocale(), style))
 }
 
 /** An amount in a given currency (an order's own), else in the store's. */
 export function moneyIn(n: number | string | null | undefined, currency?: string | null, style?: MoneyStyle): string {
-  return formatAmount(n, currency || currentRegion().currency, currentLocale(), style)
+  return ltr(formatAmount(n, currency || currentRegion().currency, currentLocale(), style))
 }
 
 /** The store currency's sign, for the box in front of a price field: "₹", "€", or the code. */

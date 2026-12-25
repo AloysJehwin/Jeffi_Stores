@@ -13,6 +13,7 @@ import { fieldPhone, phoneErrorKey, phoneOk } from '../../lib/storePhone'
 import { useStoreIsIndia } from '../../stores/regionStore'
 import PhoneVerifyModal from './PhoneVerifyModal'
 import { Button, Card, Divider, Heading, Notice, PhoneField, Text, TextButton, TextField } from '../../ui'
+import { ltr } from '../../i18n/bidi'
 
 // The "Profile" card of controller-service app/(storefront)/account/page.tsx (view + inline edit).
 
@@ -156,7 +157,7 @@ export default function ProfileCard({ initialEditing = false }: { initialEditing
           </View>
           <Divider />
           <View className="gap-2.5">
-            <Row label={tr('phone')} value={user.phone ? (!isIndia || user.phone.startsWith('+91') ? user.phone : `+91 ${user.phone}`) : '—'} />
+            <Row label={tr('phone')} value={user.phone ? ltr(!isIndia || user.phone.startsWith('+91') ? user.phone : `+91 ${user.phone}`) : '—'} />
             <Row label={tr('dateOfBirth')} value={dobText} />
             <Row label={tr('memberSince')} value={memberSince} />
           </View>

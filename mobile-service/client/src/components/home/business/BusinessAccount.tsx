@@ -9,6 +9,7 @@ import { useBusiness } from '../../account/hooks'
 import { dateFormat, money } from '../../../lib/format'
 import { businessSettings, useBusinessHome } from './useBusinessHome'
 import type { SectionProps } from '../../../types/home'
+import { ltr } from '../../../i18n/bidi'
 
 // Company, payments due and open quotes, recent orders, and the business's sales contact.
 
@@ -86,7 +87,7 @@ export default function BusinessAccount({ section, data }: SectionProps) {
                 <ListRow
                   key={o.id}
                   icon={ShoppingBag}
-                  title={o.orderNumber}
+                  title={ltr(o.orderNumber)}
                   subtitle={`${placed(new Date(o.createdAt))} · ${money(o.total)}`}
                   trailing={<Badge label={orderStatusLabel(o.status)} tone={statusTone(o.status)} size="sm" />}
                   onPress={() => router.push(`/orders/${o.id}`)}

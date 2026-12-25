@@ -10,6 +10,7 @@ import { Badge, Caption, CardSegment, cn, Divider, Heading, Text } from '../../u
 import { money } from '../../lib/format'
 import { useStoreIsIndia } from '../../stores/regionStore'
 import { thumbOf, unitText, type Order, type OrderItem } from './shared'
+import { ltr } from '../../i18n/bidi'
 
 function Item({ item }: { item: OrderItem }) {
   const router = useRouter()
@@ -113,8 +114,8 @@ export function OrderTotals({ order }: { order: Order }) {
       <View className="gap-2">
         <Line label={tr('items.subtotal')} value={money(order.subtotal, 'currency')} />
         {order.taxAmount > 0 && !order.taxLines && <Line label={isIndia ? tr('items.inclGst') : tr('items.inclTax')} value={money(order.taxAmount, 'currency')} tone="muted" />}
-        {order.discountAmount > 0 && <Line label={tr('items.discount')} value={`−${money(order.discountAmount, 'currency')}`} tone="success" />}
-        {(order.businessDiscountAmount ?? 0) > 0 && <Line label={tr('items.businessDiscount')} value={`−${money(order.businessDiscountAmount ?? 0, 'currency')}`} tone="success" />}
+        {order.discountAmount > 0 && <Line label={tr('items.discount')} value={ltr(`−${money(order.discountAmount, 'currency')}`)} tone="success" />}
+        {(order.businessDiscountAmount ?? 0) > 0 && <Line label={tr('items.businessDiscount')} value={ltr(`−${money(order.businessDiscountAmount ?? 0, 'currency')}`)} tone="success" />}
         {order.shippingAmount > 0 && <Line label={tr('items.delivery')} value={money(order.shippingAmount, 'currency')} />}
         {(order.codFeeAmount ?? 0) > 0 && <Line label={tr('items.codFee')} value={money(order.codFeeAmount ?? 0, 'currency')} />}
         {order.pricesIncludeTax === false && taxLines.map(l => <Line key={`${l.name} ${l.rate}`} label={taxLineName(l, locale)} value={money(l.amount, 'currency')} />)}

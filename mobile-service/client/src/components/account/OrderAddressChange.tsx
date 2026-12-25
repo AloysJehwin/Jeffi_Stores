@@ -10,6 +10,7 @@ import { useStoreRegion } from '../../stores/regionStore'
 import type { Address } from '../../types'
 import { AddAddressSheet } from './AddressSheet'
 import { Badge, BodySmall, Button, Divider, FieldError, ModalSheet, Notice, Radio, Skeleton, Text, TextButton } from '../../ui'
+import { ltr } from '../../i18n/bidi'
 
 // Mirror of controller-service components/shared/OrderAddressChange.tsx.
 
@@ -33,7 +34,7 @@ function AddressLines({ a, name = true }: { a: AddressLike; name?: boolean }) {
         {townLine(a, home)}
       </BodySmall>
       {!!country && <BodySmall>{country}</BodySmall>}
-      <BodySmall>{tr('address.phone', { phone: a.phone })}</BodySmall>
+      <BodySmall>{tr('address.phone', { phone: ltr(a.phone) })}</BodySmall>
     </>
   )
 }

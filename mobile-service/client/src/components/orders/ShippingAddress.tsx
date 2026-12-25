@@ -4,6 +4,7 @@ import { countryUnder, townLine } from '../../lib/addressLines'
 import { useStoreRegion } from '../../stores/regionStore'
 import { BodySmall, Card, Heading, Text } from '../../ui'
 import type { Order } from './shared'
+import { ltr } from '../../i18n/bidi'
 
 /** Where the order ships (or bills, for digital orders), and the address-change request. */
 export function ShippingAddress({ order, onChanged }: { order: Order; onChanged: () => void }) {
@@ -22,7 +23,7 @@ export function ShippingAddress({ order, onChanged }: { order: Order; onChanged:
         {townLine(a, home)}
       </BodySmall>
       {!!country && <BodySmall>{country}</BodySmall>}
-      <BodySmall className="mt-2">{tr('address.phone', { phone: a.phone })}</BodySmall>
+      <BodySmall className="mt-2">{tr('address.phone', { phone: ltr(a.phone) })}</BodySmall>
       <OrderAddressChange
         orderId={order.id}
         canChange={!!order.canChangeAddress && !order.isAllDigital}

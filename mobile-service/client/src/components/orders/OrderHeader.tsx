@@ -7,6 +7,7 @@ import { fmtDate } from '../../lib/format'
 import { orderStatusLabel } from '../account/ui'
 import { Badge, BodySmall, Button, Card, statusTone, Text, Title } from '../../ui'
 import { CANCELLABLE_STATUSES, type Order } from './shared'
+import { ltr } from '../../i18n/bidi'
 
 const capitalWords = (s: string) => s.replace(/\b\w/g, c => c.toUpperCase())
 
@@ -42,7 +43,7 @@ export default function OrderHeader({
   const hasActions = cancellable || showReturn || vault || !!invoiceUrl
   return (
     <Card>
-      <Title>{tr('header.orderNumber', { number: order.orderNumber })}</Title>
+      <Title>{tr('header.orderNumber', { number: ltr(order.orderNumber) })}</Title>
       {!!order.originalOrderId && !!order.originalOrderNumber && (
         <Text className="mt-0.5 text-sm text-foreground-secondary">
           {tr.rich('header.replacementFor', {

@@ -38,6 +38,7 @@ import { useStoreConfig } from '../../src/hooks/useStoreConfig'
 import { openHref } from '../../src/lib/links'
 import { status } from '../../src/theme'
 import TaxNote from '../../src/components/TaxNote'
+import { ltr } from '../../src/i18n/bidi'
 
 type CartSection = { key: 'cart' | 'saved'; data: CartLine[] }
 
@@ -427,7 +428,7 @@ export default function CartScreen() {
                   {discount > 0 && (
                     <View className="flex-row justify-between">
                       <Text className="text-sm font-medium text-green-600 dark:text-green-400">{coupons('row', { code: appliedCoupon!.code })}</Text>
-                      <Text className="text-sm font-medium text-green-600 dark:text-green-400">-{money(discount)}</Text>
+                      <Text className="text-sm font-medium text-green-600 dark:text-green-400">{ltr(`-${money(discount)}`)}</Text>
                     </View>
                   )}
                   <View className="border-t border-border-default pt-3">

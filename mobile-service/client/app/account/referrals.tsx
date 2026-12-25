@@ -20,6 +20,7 @@ import {
   useElevation,
   type Tone,
 } from '../../src/ui'
+import { ltr } from '../../src/i18n/bidi'
 
 // Mirror of controller-service components/visitor/AccountReferrals.tsx (mobile layout).
 
@@ -81,7 +82,7 @@ function ShareCard({ data, storeName }: { data: ReferralsData; storeName: string
       <View className="mt-3 flex-row flex-wrap items-center gap-1.5">
         <Caption>{tr('share.code')}</Caption>
         <View className="rounded-md bg-surface-elevated px-2 py-0.5">
-          <Text className="font-mono text-xs font-semibold text-foreground">{data.code}</Text>
+          <Text className="font-mono text-xs font-semibold text-foreground">{ltr(data.code)}</Text>
         </View>
       </View>
     </View>
