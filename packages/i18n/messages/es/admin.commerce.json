@@ -7793,7 +7793,7 @@
     "invalidId": "Este elemento tiene un ID no válido y no se guardará."
   },
   "productAddons": {
-    "servicesIntro": "Servicios de pago que los compradores pueden añadir a este producto, como ajuste o instalación. Cada uno se cobra como una línea independiente con su propio GST.",
+    "servicesIntro": "Servicios de pago que los compradores pueden añadir a este producto, como ajuste o instalación. Cada uno se cobra como una línea independiente.",
     "warrantyIntro": "Planes de garantía extendida vendidos con este producto, cobrados como una línea independiente.",
     "noServices": "Aún no hay servicios.",
     "noWarranty": "Aún no hay planes de garantía.",
@@ -7804,7 +7804,7 @@
     "serviceNamePlaceholder": "p. ej., Instalación",
     "planNamePlaceholder": "p. ej., Garantía extendida de 2 años",
     "description": "Descripción (opcional)",
-    "price": "Precio con GST incluido (₹)",
+    "price": "Precio",
     "exGst": "₹{amount} sin GST",
     "gst": "% de GST",
     "sac": "Código SAC",
