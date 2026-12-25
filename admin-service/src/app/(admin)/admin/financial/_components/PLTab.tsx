@@ -204,6 +204,7 @@ function Body({ d }: { d: PL }) {
       />
       </WidgetArea>
 
+      <WidgetArea area="financial.pl.monthly" kind="blocks" cols={1}>
       <Section title={t('financial.section.monthlyPl')}>
         <Table
           rows={monthly}
@@ -212,6 +213,7 @@ function Body({ d }: { d: PL }) {
           empty={t('financial.pl.noPaidOrders')}
         />
       </Section>
+      </WidgetArea>
     </div>
   )
 }
@@ -274,6 +276,7 @@ function MonthDetail({ d, month }: { d: PL; month: string }) {
         {(india || m.tax_collected > 0) && <Kpi label={india ? t('financial.kpi.gstCollected') : t('invoices.abroad.taxCollected')} value={money(m.tax_collected)} />}
       </WidgetArea>
       {sources.length > 0 && (
+        <WidgetArea area="financial.pl.charts_2" kind="blocks" cols={1}>
         <MixDonutCard
           title={t('financial.section.revenueBySource')}
           segments={sources.map(s => ({
@@ -284,6 +287,7 @@ function MonthDetail({ d, month }: { d: PL; month: string }) {
           total={money(m.revenue)}
           totalLabel={t('financial.kpi.revenue')}
         />
+        </WidgetArea>
       )}
       <Section
         title={t('financial.pl.drill')}

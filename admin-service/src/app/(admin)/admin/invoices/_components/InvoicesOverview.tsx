@@ -127,7 +127,7 @@ function Body({ d }: { d: InvoiceOverview }) {
         <Kpi label={t('invoices.overview.kpi.voided')} value={count(c.voided, cur)} invert delta={delta(c.voided, p.voided)} />
       </WidgetArea>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+      <WidgetArea area="invoices.overview.attention" kind="blocks" cols={2} className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         <AttentionList items={d.attention.map(a => ({ ...a, href: a.href && ap(a.href) }))} />
         <Section title={t('invoices.overview.unpaidByAge')}>
           <div className="space-y-3">
@@ -155,7 +155,7 @@ function Body({ d }: { d: InvoiceOverview }) {
             </p>
           </div>
         </Section>
-      </div>
+      </WidgetArea>
 
       <WidgetArea area="invoices.overview.trend" kind="blocks" cols={1}>
       <Section title={t('invoices.overview.overTime')}>
@@ -210,7 +210,7 @@ function Body({ d }: { d: InvoiceOverview }) {
         )}
       </WidgetArea>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+      <WidgetArea area="invoices.overview.lists" kind="blocks" cols={2} className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         <Section title={t('invoices.overview.oldestUnpaid')}>
           <Table
             rows={d.oldestUnpaid}
@@ -256,7 +256,7 @@ function Body({ d }: { d: InvoiceOverview }) {
             ]}
           />
         </Section>
-      </div>
+      </WidgetArea>
     </>
   )
 }

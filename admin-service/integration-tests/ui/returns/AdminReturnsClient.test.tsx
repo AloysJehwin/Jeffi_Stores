@@ -43,6 +43,8 @@ const row = (over: Record<string, unknown> = {}) => ({
 })
 const json = (ok: boolean, body: unknown = {}) => ({ ok, json: async () => body })
 const fetchMock = vi.fn()
+// The page's own requests, without the saved card layouts its list's KPI cards ask for.
+const listCalls = () => fetchMock.mock.calls.map(c => String(c[0])).filter(u => !u.includes('/analytics/layouts'))
 
 describe('AdminReturnsClient', () => {
   beforeEach(() => {
@@ -58,7 +60,7 @@ describe('AdminReturnsClient', () => {
     render(asAdmin(<AdminReturnsClient />, ['returns:write']))
     expect(screen.getByText('cards-loading')).toBeInTheDocument()
     expect(await screen.findByRole('link', { name: '#ORD-9' })).toHaveAttribute('href', expect.stringContaining('/admin/orders/o1/view'))
-    expect(String(fetchMock.mock.calls[0][0])).toContain('bucket=all')
+    expect(listCalls()[0]).toContain('bucket=all')
     expect(screen.getByText('Received')).toBeInTheDocument()
     expect(screen.getByText('Asha Rao')).toBeInTheDocument()
     expect(screen.getByText('Damaged in transit')).toBeInTheDocument()
@@ -81,7 +83,7 @@ describe('AdminReturnsClient', () => {
     sp = new URLSearchParams('bucket=history&outcome=rejected')
     render(asAdmin(<AdminReturnsClient />))
     await screen.findByRole('link', { name: '#ORD-9' })
-    expect(String(fetchMock.mock.calls[0][0])).toContain('filter=rejected')
+    expect(listCalls()[0]).toContain('filter=rejected')
     fireEvent.click(screen.getByRole('button', { name: 'Approved' }))
     expect(replace).toHaveBeenCalledWith(expect.stringContaining('outcome=approved'), { scroll: false })
   })

@@ -410,6 +410,7 @@ export default function ReviewsOverview() {
         />
       </WidgetArea>
 
+      <WidgetArea area="reviews.overview.attention" kind="blocks" cols={1}>
       <Section
         title={t('reviews.overview.needsAttention')}
         action={attention.length ? <Badge tone="amber">{attention.length}</Badge> : undefined}
@@ -441,6 +442,7 @@ export default function ReviewsOverview() {
           {t('reviews.overview.repliesNote')}
         </p>
       </Section>
+      </WidgetArea>
 
       <WidgetArea area="reviews.overview.charts" kind="blocks" cols={1}>
       <SplitRow
@@ -477,6 +479,7 @@ export default function ReviewsOverview() {
       </Section>
       </WidgetArea>
 
+      <WidgetArea area="reviews.overview.requests" kind="blocks" cols={1}>
       <Section
         title={t('reviews.overview.requests')}
         action={
@@ -508,7 +511,7 @@ export default function ReviewsOverview() {
           <Empty msg={t('reviews.overview.noRequests')} />
         )}
         {data.forms && (
-          <div className="mt-4 pt-4 border-t border-border-default grid gap-3 grid-cols-1 sm:grid-cols-3">
+          <WidgetArea area="reviews.overview.requests.kpis" className="mt-4 pt-4 border-t border-border-default grid gap-3 grid-cols-1 sm:grid-cols-3">
             <Kpi
               label={t('reviews.overview.submissions')}
               value={count(data.forms.current.submissions)}
@@ -520,11 +523,12 @@ export default function ReviewsOverview() {
               delta={change(data.forms.current.coupons, data.forms.previous.coupons)}
             />
             <Kpi label={t('reviews.overview.waiting')} value={count(data.forms.current.pending)} sub={t('reviews.overview.submittedPeriod')} />
-          </div>
+          </WidgetArea>
         )}
       </Section>
+      </WidgetArea>
 
-      <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
+      <WidgetArea area="reviews.overview.products" kind="blocks" cols={3} className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
         <Section title={t('reviews.overview.topRated')}>
           <ProductList
             rows={data.products.top}
@@ -546,7 +550,7 @@ export default function ReviewsOverview() {
             metric={r => t('reviews.overview.negativeOfNew', { negative: count(r.negative ?? 0), total: count(r.reviews) })}
           />
         </Section>
-      </div>
+      </WidgetArea>
       <p className="text-[11px] text-foreground-muted">
         {t('reviews.overview.footnote', { date: data.period.to, min: data.products.minReviews })}
       </p>

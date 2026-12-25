@@ -698,7 +698,7 @@ export default function AdminAuditClient() {
 
           <div className="mb-4">
             <ListFilters
-              entity="logs.email"
+              entity="logs.email" cards="audit.email.kpis"
               fields={EMAIL_LOG_FIELDS}
               aliases={EMAIL_LOG_ALIASES}
               search={EMAIL_LOG_SEARCH}
@@ -866,7 +866,7 @@ export default function AdminAuditClient() {
 
           <div className="mb-4">
             <ListFilters
-              entity="logs.sms"
+              entity="logs.sms" cards="audit.sms.kpis"
               fields={MESSAGE_LOG_FIELDS}
               aliases={MESSAGE_LOG_ALIASES}
               search={MESSAGE_LOG_SEARCH}
@@ -1005,7 +1005,7 @@ export default function AdminAuditClient() {
 
           <div className="mb-4">
             <ListFilters
-              entity="logs.whatsapp"
+              entity="logs.whatsapp" cards="audit.whatsapp.kpis"
               fields={MESSAGE_LOG_FIELDS}
               aliases={MESSAGE_LOG_ALIASES}
               search={MESSAGE_LOG_SEARCH}
@@ -1270,7 +1270,7 @@ export default function AdminAuditClient() {
         <>
           <div className="mb-4">
             <ListFilters
-              entity="audit"
+              entity="audit" cards="audit.list.kpis"
               fields={AUDIT_FIELDS}
               search={AUDIT_SEARCH}
               noun={t('audit.nouns.eventsTitle')}

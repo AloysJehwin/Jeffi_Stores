@@ -138,10 +138,10 @@ export function OverviewPanel<T extends StripData>({
               />
             ))}
           </WidgetArea>
-          <div className={`grid grid-cols-1 gap-3 ${extra ? 'lg:grid-cols-2' : ''}`}>
+          <WidgetArea area={areaFromEndpoint(endpoint, 'attention')} kind="blocks" cols={extra ? 2 : 1} className={`grid grid-cols-1 gap-3 ${extra ? 'lg:grid-cols-2' : ''}`}>
             <AttentionList items={withAp(data.attention)} />
             {extra?.(data)}
-          </div>
+          </WidgetArea>
         </>
       ) : null}
     </div>

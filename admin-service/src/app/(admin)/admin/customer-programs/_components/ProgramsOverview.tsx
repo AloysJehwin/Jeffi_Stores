@@ -143,7 +143,9 @@ function Body({ data }: { data: Data }) {
         />
       </WidgetArea>
 
+      <WidgetArea area="customer_programs.overview.attention" kind="blocks" cols={1}>
       <AttentionList items={data.attention.map(a => ({ ...a, href: a.href && ap(a.href) }))} />
+      </WidgetArea>
 
       <WidgetArea area="customer_programs.overview.charts" kind="blocks" cols={1}>
       <SplitRow
@@ -170,6 +172,7 @@ function Body({ data }: { data: Data }) {
       />
       </WidgetArea>
 
+      <WidgetArea area="customer_programs.overview.top_earners" kind="blocks" cols={1}>
       <Section
         title={t('programs.overview.topEarners')}
         action={
@@ -194,6 +197,7 @@ function Body({ data }: { data: Data }) {
           ]}
         />
       </Section>
+      </WidgetArea>
 
       <div className="flex items-center gap-2 pt-2">
         <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">{t('programs.tabs.referrals')}</h2>
@@ -228,6 +232,7 @@ function Body({ data }: { data: Data }) {
         />
       </WidgetArea>
 
+      <WidgetArea area="customer_programs.overview.top_referrers" kind="blocks" cols={1}>
       <Section
         title={t('programs.overview.topReferrers')}
         action={
@@ -257,6 +262,7 @@ function Body({ data }: { data: Data }) {
           ]}
         />
       </Section>
+      </WidgetArea>
     </>
   )
 }

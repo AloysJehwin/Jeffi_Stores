@@ -704,9 +704,11 @@ export default function InventoryOverviewTab() {
       {filterBar}
       {error && <Banner ok={false}>{error}</Banner>}
 
+      <WidgetArea area="inventory.overview.attention" kind="blocks" cols={1}>
       <Section title={t('inventory.overview.needsAttention')}>
         <AttentionList items={attention} />
       </Section>
+      </WidgetArea>
 
       <div className="space-y-3">
         <WidgetArea area="inventory.overview.kpis">
@@ -779,6 +781,7 @@ export default function InventoryOverviewTab() {
       </div>
 
       <div id="reorder" className="scroll-mt-20">
+        <WidgetArea area="inventory.overview.reorder" kind="blocks" cols={1}>
         <Section
           title={t('inventory.overview.reorder')}
           action={
@@ -794,6 +797,7 @@ export default function InventoryOverviewTab() {
             empty={t('inventory.overview.reorderEmpty')}
           />
         </Section>
+        </WidgetArea>
       </div>
 
       <WidgetArea area="inventory.overview.charts" kind="blocks" cols={2} className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -849,7 +853,7 @@ export default function InventoryOverviewTab() {
         </div>
       </WidgetArea>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <WidgetArea area="inventory.overview.lists" kind="blocks" cols={2} className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div id="dead-stock" className="scroll-mt-20">
           <Section
             title={t('inventory.overview.deadStock')}
@@ -882,8 +886,9 @@ export default function InventoryOverviewTab() {
             />
           </Section>
         </div>
-      </div>
+      </WidgetArea>
 
+      <WidgetArea area="inventory.overview.recent" kind="blocks" cols={1}>
       <Section
         title={t('inventory.overview.recent')}
         action={
@@ -928,6 +933,7 @@ export default function InventoryOverviewTab() {
           <p className="text-sm text-foreground-muted text-center py-8">{t('inventory.overview.noMovements')}</p>
         )}
       </Section>
+      </WidgetArea>
     </div>
   )
 }

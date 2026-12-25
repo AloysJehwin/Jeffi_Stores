@@ -14,7 +14,9 @@ import { ap } from '@/lib/shared/admin-path'
 import { queryOne } from '@/lib/shared/db'
 import LoyaltySettingsForm from './LoyaltySettingsForm'
 import { ExportButton } from '@/components/admin/export/ExportButton'
-import ProgramSection, { PROGRAMS_PATH, Stat, filterButtonClass, filterInputClass } from './ProgramSection'
+import ProgramSection, { PROGRAMS_PATH, filterButtonClass, filterInputClass } from './ProgramSection'
+import { Stat } from './ProgramStat'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 import Ltr from '@/components/ui/Ltr'
 
 const PAGE_SIZE = 25
@@ -157,7 +159,7 @@ export default async function LoyaltyProgram({ host, query }: { host: string; qu
       offNote={t('programs.loyalty.offNote')}
       siteControlsHref={ap('/admin/settings/site-controls', host)}
     >
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <WidgetArea area="customer_programs.loyalty.kpis" className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <Stat label={t('programs.members')} value={f.number(stats.members)} />
         <Stat
           label={t('programs.loyalty.outstanding')}
@@ -170,7 +172,7 @@ export default async function LoyaltyProgram({ host, query }: { host: string; qu
           value={TIER_KEYS.map(key => stats.byTier[key] ?? 0).join(' / ')}
           hint={TIER_KEYS.map(key => tierLabel(t, key)).join(' / ')}
         />
-      </div>
+      </WidgetArea>
 
       {settings.enabled && !campaign?.enabled ? (
         <div className="flex flex-col sm:flex-row sm:items-center gap-2 rounded-lg border border-amber-500/40 bg-amber-500/5 px-4 py-3 text-sm text-amber-700 dark:text-amber-400">

@@ -5,6 +5,7 @@ import { Kpi, Section, pct } from '@/components/admin/channels/ui'
 import { delta, ratio } from '@/lib/overview/period'
 import type { AttentionItem } from '@/components/admin/overview/kit'
 import { OverviewTab } from '../products/_components/catalog-overview'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 import EnrichmentOverviewSkeleton from './EnrichmentOverviewSkeleton'
 import { useStoreKpiFormats } from '@admin/app/(admin)/admin/_insights/kpi-format'
 
@@ -50,7 +51,7 @@ export default function EnrichmentOverview() {
       endpoint="/api/admin/catalog-enrichment/overview"
       skeleton={<EnrichmentOverviewSkeleton />}
       kpis={d => (
-        <>
+        <WidgetArea area="catalog_enrichment.overview.cards">
           <Kpi
             label={t('enrichment.overview.productsEnriched')}
             value={count(d.current.products)}
@@ -84,7 +85,7 @@ export default function EnrichmentOverview() {
             value={pct(d.state.fieldsFilled, 0)}
             sub={t('enrichment.overview.tokens', { count: count(d.current.tokens) })}
           />
-        </>
+        </WidgetArea>
       )}
       extra={d => (
         <Section title={t('enrichment.overview.aiFields')}>

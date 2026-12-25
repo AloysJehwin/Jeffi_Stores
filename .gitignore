@@ -115,6 +115,10 @@ next-env.d.ts
 !/scripts/check-rtl-classes.mjs
 !/scripts/check-rtl-classes.test.mjs
 !/scripts/rtl-allowlist/
+# Every card of the store admin and the console can be adjusted on its own (CI ratchet).
+!/scripts/check-adjustable-cards.mjs
+!/scripts/check-adjustable-cards.test.mjs
+!/scripts/adjustable-cards-allowlist.txt
 # Code graphs and house rules (docs/CODE_STYLE.md).
 !/scripts/graphify.mjs
 !/scripts/check-conventions.mjs

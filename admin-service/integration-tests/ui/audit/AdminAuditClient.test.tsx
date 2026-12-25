@@ -32,6 +32,8 @@ const ev = (over: Record<string, unknown> = {}) => ({
   metadata: null, ip_address: '1.2.3.4', created_at: ago(30), admin_first_name: 'Asha', admin_last_name: 'Rao', admin_username: 'asha', ...over,
 })
 const fetchMock = vi.fn()
+// The page's own requests, without the saved card layouts its list's KPI cards ask for.
+const listCalls = () => fetchMock.mock.calls.map(c => String(c[0])).filter(u => !u.includes('/analytics/layouts'))
 const json = (ok: boolean, body: unknown = {}) => ({ ok, json: async () => body })
 let events: any[]
 let cron: any[]
@@ -71,7 +73,7 @@ describe('AdminAuditClient', () => {
   it('lists audit events with actor, relative time, ip, and a field diff', async () => {
     render(asAdmin(<AdminAuditClient />))
     expect(await screen.findByText('Updated coupon "SAVE10"')).toBeInTheDocument()
-    expect(String(fetchMock.mock.calls[0][0])).toContain('/api/admin/audit?page=1&pageSize=50')
+    expect(listCalls()[0]).toContain('/api/admin/audit?page=1&pageSize=50')
     expect(screen.getByText('Coupons · Updated')).toBeInTheDocument()
     expect(screen.getByText('Asha Rao')).toBeInTheDocument()
     expect(screen.getByText('· 1.2.3.4')).toBeInTheDocument()

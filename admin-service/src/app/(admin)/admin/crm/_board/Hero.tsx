@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { DashCard, DeltaChip } from '@/components/admin/dashboard'
 import { TIP_CLASS, useIndexNav } from '@/components/admin/dashboard/viz'
 import { formatBucket } from '@/components/admin/kit/charts'
+import { sizeOf, useOwnCard } from '@/components/admin/kit/own-card'
 import type { CrmOverviewData, TrendRow } from '@/lib/crm/overview'
 import { NowTag, SERIES, STAGES, STAGE_COLOR, deltaPct, sum, type Stage, useBoardFormats } from './ui'
 import { buyersOf, lifecycle } from './data'
@@ -17,19 +18,31 @@ export default function Hero({ data }: { data: CrmOverviewData }) {
   const p = data.prior
   const stages = lifecycle(data.rfm, data.leads)
   const total = sum(STAGES.map(s => stages[s]))
+  // The DashCard takes the slot; the rest of the look is drawn here. No link: the card has controls of its own.
+  const { look, valueStyle, note } = useOwnCard()
   return (
     <DashCard className="overflow-hidden">
       <div className="grid gap-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
         <div className="flex min-w-0 flex-col">
-          <p className="text-xs font-medium text-foreground-muted">{t('crmBoard.hero.active')}</p>
-          <div className="mt-1.5 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-            <span className="text-[38px] font-semibold leading-none tracking-[-0.03em] tabular-nums text-foreground sm:text-[46px]">{num(k.activeCustomers)}</span>
-            <DeltaChip value={deltaPct(k.activeCustomers, p.activeCustomers)} />
-            <span className="text-[11px] text-foreground-muted">{t('crmBoard.hero.before', { n: num(p.activeCustomers) })}</span>
-          </div>
-          <p className="mt-2.5 text-xs text-foreground-secondary">
-            {t('crmBoard.hero.summary', { orders: num(k.orders), revenue: inrShort(k.revenue), first: num(k.firstTimeBuyers) })}
+          <p className="text-xs font-medium text-foreground-muted">
+            {t('crmBoard.hero.active')}
+            {note}
           </p>
+          <div className="mt-1.5 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+            <span className={`${sizeOf(look, ['text-[30px]', 'text-[38px]', 'text-[46px]'])} font-semibold leading-none tracking-[-0.03em] tabular-nums text-foreground ${sizeOf(look, ['sm:text-[38px]', 'sm:text-[46px]', 'sm:text-[54px]'])}`} style={valueStyle}>{num(k.activeCustomers)}</span>
+            {!look?.hideDelta && (
+              <>
+                <DeltaChip value={deltaPct(k.activeCustomers, p.activeCustomers)} />
+                <span className="text-[11px] text-foreground-muted">{t('crmBoard.hero.before', { n: num(p.activeCustomers) })}</span>
+              </>
+            )}
+          </div>
+          {look?.after}
+          {!look?.hideSub && (
+            <p className="mt-2.5 text-xs text-foreground-secondary">
+              {t('crmBoard.hero.summary', { orders: num(k.orders), revenue: inrShort(k.revenue), first: num(k.firstTimeBuyers) })}
+            </p>
+          )}
           <Lifecycle stages={stages} total={total} />
         </div>
         <BuyerBars rows={data.trend} bucket={data.bucket} />

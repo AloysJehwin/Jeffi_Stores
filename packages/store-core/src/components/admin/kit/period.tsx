@@ -8,6 +8,7 @@ import { AlertTriangle, AlertCircle, Info, CheckCircle2, RefreshCw, CalendarDays
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { PERIOD_PRESETS, istToday, matchPreset, parsePeriod, presetRange, previousPeriod, type Period, type PeriodPreset } from '@/lib/overview/period'
 import { api, TabActionsPortal } from './core'
+import { useOwnCard } from './own-card'
 import DatePicker, { formatDisplay } from '@/components/ui/DatePicker'
 import Popover from '@/components/ui/Popover'
 import { SegmentedControl } from './segmented'
@@ -273,9 +274,14 @@ const SEV = {
 export function AttentionList({ items, title, empty }: { items: AttentionItem[]; title?: string; empty?: string }) {
   const t = useTranslations('admin.kit')
   const core = useTranslations('admin.core')
+  const { attrs, note, titleIcon } = useOwnCard()
   return (
-    <div className="bg-surface-elevated border border-border-default rounded-xl p-4 sm:p-5">
-      <h3 className="text-sm font-semibold uppercase tracking-wide text-foreground mb-3">{title ?? t('period.needsAttention')}</h3>
+    <div {...attrs} className="bg-surface-elevated border border-border-default rounded-xl p-4 sm:p-5">
+      <h3 className="text-sm font-semibold uppercase tracking-wide text-foreground mb-3">
+        {titleIcon}
+        {title ?? t('period.needsAttention')}
+        {note}
+      </h3>
       {items.length === 0 ? (
         <p className="flex items-center gap-2 text-sm text-green-600 dark:text-green-400">
           <CheckCircle2 className="w-4 h-4" />
