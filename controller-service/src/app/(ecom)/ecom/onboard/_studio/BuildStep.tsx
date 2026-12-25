@@ -15,6 +15,7 @@ import { StepSlide } from '../fx'
 import { fieldInput, ghostBtn, noteCls, primaryBtn, secondaryBtn } from '../ui'
 import { AI_UNAVAILABLE, isAiDown, isPriceChanged, isWalletLow, StudioError, studioErrorText, studioGet, studioPost, studioStream, studioUrl, WALLET_LOW, type StudioView } from './api'
 import PageAssembling from './PageAssembling'
+import { PROGRESS_FILL, newestPage, newlyFinished, pagesInProgress } from './LiveBuild'
 import StudioPreview, { DeviceToggle, usePreviewDevice, type PickedSection } from './StudioPreview'
 import VisualStudio from './VisualStudio'
 import ImageField from '../showcase/_builder/ImageField'
@@ -33,6 +34,8 @@ type PageState = 'waiting' | 'building' | 'done' | 'failed'
 const CHROME = new Set(['store:header', 'store:footer', 'store:announcement'])
 // Free retries per page that failed in the free generation (the server's FREE_RETRIES).
 const FREE_RETRIES = 2
+/** How often a build running in the background is read again. */
+const FOLLOW_MS = 4000
 const rupees = (n: number) => formatPlatformMoney(n, { fractionDigits: Number.isInteger(n) ? 0 : 2 })
 
 // The build's fixed messages (lib/site-studio/build.ts), translated at render; anything else is shown as written.
@@ -45,11 +48,14 @@ const SERVER_TEXT_KEYS: Record<string, string> = {
   'This page could not be designed. You can rebuild it once the rest is done.': 'pageFailed',
   'The AI stopped before your site was finished. Try again: the pages already built are kept.': 'aiStopped',
   'The home page could not be designed. Try again: the pages already built are kept.': 'homeFailed',
+  // As the build saves it, for an owner following from elsewhere.
+  'Choosing sample products': 'choosingProducts',
 }
 // i18n-keys: controller.ecom.studio.server.*
-function serverText(t: (key: any) => string, message: string): string {
+function serverText(t: (key: any) => string, message: string, paid = false): string {
   const key = SERVER_TEXT_KEYS[message]
-  return key ? t(`studio.server.${key}`) : message
+  // A design paid for has no "free" budget.
+  return key ? t(`studio.server.${paid && key === "budgetOut" ? "budgetOutPaid" : key}`) : message
 }
 
 interface ListPage {
@@ -265,6 +271,8 @@ export default function BuildStep({
   const plan = s.plan!
   // A Showcase has one page; each design after the free one is a redesign for `paid.priceInr` from the wallet.
   const showcase = s.product === 'showcase'
+  const paidDesign = !!view.allowance.designPaid
+  const text = (message: string) => serverText(t, message, paidDesign)
   const home = showcase ? SHOWCASE_PAGE_KEY : 'store:home'
   const paid = view.allowance.paid
   // Corrections: a few free a day, then each charged to the AI wallet (the price is sent back so a charge is never a surprise).
@@ -322,7 +330,12 @@ export default function BuildStep({
     ]
   }, [plan, t])
   const failedSaved = new Set(s.progress?.failed ?? [])
-  const stateOf = (key: string): PageState => live[key] ?? (s.pages[key] ? 'done' : failedSaved.has(key) ? 'failed' : 'waiting')
+  // A build running in the background (left for another step, in another tab, or the store's setup), followed from the
+  // progress it saves every few seconds.
+  const following = !streaming && s.status === 'building'
+  const elsewhere = new Set(following ? pagesInProgress(s) : [])
+  const stateOf = (key: string): PageState => live[key] ?? (s.pages[key] ? 'done' : failedSaved.has(key) ? 'failed' : elsewhere.has(key) ? 'building' : 'waiting')
+  const sectionOf = (key: string) => section[key] ?? (following ? s.progress?.sections?.[key] : undefined)
   const building = streaming || s.status === 'building'
   const built = pages.filter(p => !p.themed && stateOf(p.key) === 'done').length
   const total = pages.filter(p => !p.themed).length
@@ -342,7 +355,7 @@ export default function BuildStep({
   const onEvent = useCallback(
     (event: string, data: any) => {
       if (event === 'start') setLive(Object.fromEntries((data.done as string[]).map(k => [k, 'done' as PageState])))
-      else if (event === 'status') setMessage(serverText(t, data.message))
+      else if (event === 'status') setMessage(text(data.message))
       else if (event === 'page') {
         setLive(l => ({ ...l, [data.key]: 'building' }))
         setMessage(t('studio.build.designingPage', { page: pageName(t, data.label) }))
@@ -356,13 +369,13 @@ export default function BuildStep({
         charged(data.chargedInr)
       } else if (event === 'page-failed') {
         setLive(l => ({ ...l, [data.key]: 'failed' }))
-        if (data.error) setMessage(serverText(t, data.error))
+        if (data.error) setMessage(text(data.error))
       } else if (event === 'catalog') setVersion(n => n + 1)
       else if (event === 'done') onView(data as StudioView)
       else if (event === 'error') {
         if (data.code === AI_UNAVAILABLE && onAiDown) onAiDown()
         else if (data.code === WALLET_LOW && onWalletLow) onWalletLow(new StudioError(data.error, 402, data.code, data))
-        else showToast(data.error ? serverText(t, data.error) : t('studio.build.stopped'), 'error')
+        else showToast(data.error ? text(data.error) : t('studio.build.stopped'), 'error')
       }
     },
     [onView, showToast, onAiDown, onWalletLow, charged, t]
@@ -391,16 +404,40 @@ export default function BuildStep({
     }
   }, [autoStart, startBuild])
 
-  // A build running from another tab or an earlier visit: follow it from the database.
+  // Following: the preview is drawn again when a page is finished, and moves to it unless the owner picked a page.
+  const refreshNow = useRef(refresh)
+  refreshNow.current = refresh
+  const pagesNow = useRef(s.pages)
+  pagesNow.current = s.pages
   useEffect(() => {
-    if (streaming || s.status !== 'building') return
-    const timer = setInterval(async () => {
-      const v = await refresh()
-      setVersion(n => n + 1)
-      if (v?.session?.status !== 'building') clearInterval(timer)
-    }, 5000)
-    return () => clearInterval(timer)
-  }, [streaming, s.status, refresh])
+    if (!following) return
+    setLive({})
+    const seen = new Set(Object.keys(pagesNow.current ?? {}))
+    let stop = false
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const tick = async () => {
+      const vs = (await refreshNow.current())?.session
+      if (stop) return
+      const fresh = newlyFinished(seen, vs)
+      if (fresh.length) {
+        setVersion(n => n + 1)
+        const latest = newestPage(vs, fresh)
+        if (latest && follow.current) setCurrent(latest)
+      }
+      if (!vs || vs.status === 'building') timer = setTimeout(tick, FOLLOW_MS)
+    }
+    timer = setTimeout(tick, FOLLOW_MS)
+    return () => {
+      stop = true
+      clearTimeout(timer)
+    }
+  }, [following])
+  // Once it ends, drawn once more (the product photos come last).
+  const wasFollowing = useRef(following)
+  useEffect(() => {
+    if (wasFollowing.current && !following) setVersion(n => n + 1)
+    wasFollowing.current = following
+  }, [following])
 
   async function tweak() {
     if (!picked || instruction.trim().length < 3) return
@@ -458,7 +495,7 @@ export default function BuildStep({
       await studioStream('regenerate-page', { page: current, ...(paid ? { expect: 'paid', priceInr: paid.priceInr } : charge ? { priceInr: fixInr } : {}) }, (event, data) => {
         if (event === 'progress' && data.type === 'section') setMessage(t('studio.build.writing', { section: data.label, index: data.index + 1, total: data.total }))
         else if (event === 'page-done') charged(data.chargedInr)
-        else if (event === 'page-failed') showToast(data.error ? serverText(t, data.error) : t('studio.build.againFailed'), 'error')
+        else if (event === 'page-failed') showToast(data.error ? text(data.error) : t('studio.build.againFailed'), 'error')
         else if (event === 'error') onEvent(event, data)
         else if (event === 'done') onView(data as StudioView)
       })
@@ -490,7 +527,7 @@ export default function BuildStep({
             if (!CHROME.has(key)) setCurrent(key)
           } else if (event === 'page-failed') {
             setLive(l => ({ ...l, [key]: 'failed' }))
-            showToast(data.error ? serverText(t, data.error) : t('studio.build.thisTimeFailed'), 'error')
+            showToast(data.error ? text(data.error) : t('studio.build.thisTimeFailed'), 'error')
           } else if (event === 'done') onView(data as StudioView)
         })
       } catch (e) {
@@ -645,14 +682,21 @@ export default function BuildStep({
   }, [previewShown, savedNow])
 
   // A Showcase has no page list (one page): its section progress shows in the status line, the bar and the preview.
-  const pageSec = showcase && stateOf(home) === 'building' ? section[home] : undefined
+  const homeSec = stateOf(home) === 'building' ? sectionOf(home) : undefined
+  const pageSec = showcase ? homeSec : undefined
+  const followPage = following ? pages.find(p => p.key === (s.progress?.page && elsewhere.has(s.progress.page) ? s.progress.page : [...elsewhere][0])) : undefined
+  const followNote = followPage
+    ? t('studio.build.designingPage', { page: followPage.label })
+    : following && s.progress?.message && SERVER_TEXT_KEYS[s.progress.message]
+      ? text(s.progress.message)
+      : null
   const overlay = working ? (
     <span className="inline-flex max-w-full items-center gap-2 rounded-full bg-surface-elevated px-4 py-2 text-sm font-medium text-foreground shadow">
       <Loader2 className="h-4 w-4 shrink-0 animate-spin" /> {working === 'tweak' ? t('studio.build.makingChange') : message ?? (working === 'retry' ? t('studio.build.tryingAgain') : t('studio.build.designingAgain'))}
     </span>
   ) : !homeReady ? (
     building ? (
-      <PageAssembling progress={pageSec ? pageSec.index / Math.max(1, pageSec.total) : 0}>
+      <PageAssembling progress={homeSec ? homeSec.index / Math.max(1, homeSec.total) : 0}>
         <Loader2 className="h-5 w-5 animate-spin org-burgundy-text" />
         {showcase ? t('studio.build.pageAppears') : t('studio.build.homeAppears')}
       </PageAssembling>
@@ -700,23 +744,23 @@ export default function BuildStep({
           <div className="mt-0.5 text-xs text-foreground-secondary" aria-live="polite">
             {building
               ? pageSec
-                ? t('studio.build.progressLine', { message: message ?? t('studio.build.working'), section: pageSec.label, index: pageSec.index + 1, total: pageSec.total })
-                : message ?? t('studio.build.working')
-              : s.status === 'ready' ? freeNote : serverText(t, s.error ?? '')}
+                ? t('studio.build.progressLine', { message: message ?? followNote ?? t('studio.build.working'), section: pageSec.label, index: pageSec.index + 1, total: pageSec.total })
+                : message ?? followNote ?? t('studio.build.working')
+              : s.status === 'ready' ? freeNote : text(s.error ?? '')}
           </div>
         </div>
         <DeviceToggle value={device} onChange={setDevice} />
       </div>
       {building && (
         <div className="mb-4 h-1.5 overflow-hidden rounded-full bg-surface-secondary" aria-hidden>
-          <div className="h-full rounded-full transition-[width] duration-700" style={{ backgroundImage: 'linear-gradient(90deg, var(--org-burgundy), var(--org-gold))', width: `${Math.max(4, (pageSec ? pageSec.index / Math.max(1, pageSec.total) : built / Math.max(1, total)) * 100)}%` }} />
+          <div className="h-full rounded-full transition-[width] duration-700" style={{ backgroundImage: PROGRESS_FILL, width: `${Math.max(4, (pageSec ? pageSec.index / Math.max(1, pageSec.total) : built / Math.max(1, total)) * 100)}%` }} />
         </div>
       )}
 
       {building && onContinue && (
         <div className={`${noteCls} mb-4 flex flex-wrap items-center justify-between gap-3 org-sand`} role="status">
           <span className="min-w-0 text-foreground-secondary">
-            {t('studio.build.takesMinutes')}
+            {t('studio.live.carryOn')}
           </span>
           <button type="button" onClick={onContinue} className={primaryBtn}>
             {t('studio.build.continueRegistration')}
@@ -728,7 +772,7 @@ export default function BuildStep({
         <div className={`${noteCls} mb-4 flex flex-wrap items-center justify-between gap-3 org-peach`} role="status">
           <span className="min-w-0 break-words org-brown">
             {resumable
-              ? serverText(t, s.error ?? t('studio.build.resumeNote'))
+              ? text(s.error ?? t('studio.build.resumeNote'))
               : retryable.length
                 ? failedPages.length === 1
                   ? t('studio.build.oneFailed', { page: failedPages[0].label })
@@ -747,7 +791,7 @@ export default function BuildStep({
         </div>
       )}
 
-      {!building && !working && s.status === 'ready' && s.hasCatalog && !view.allowance.afterPayment && (!s.hasPictures || !!s.missingPictures) && (
+      {!building && !working && s.status === 'ready' && s.hasCatalog && !view.allowance.afterPayment && !view.allowance.payFirst && (!s.hasPictures || !!s.missingPictures) && (
         <div className={`${noteCls} mb-4 flex flex-wrap items-center justify-between gap-3 org-sand`} role="status">
           <span className="min-w-0 text-foreground-secondary">
             {s.hasPictures && s.missingPictures
@@ -772,7 +816,7 @@ export default function BuildStep({
             {pages.map(p => {
               const on = p.key === current
               const st = stateOf(p.key)
-              const sec = st === 'building' ? section[p.key] : undefined
+              const sec = st === 'building' ? sectionOf(p.key) : undefined
               return (
                 <li key={p.key} className="flex shrink-0 items-center gap-1">
                   <button
@@ -976,7 +1020,7 @@ export default function BuildStep({
 
       {!showcase && !building && !streaming && s.status !== 'ready' && s.status !== 'failed' && !built && view.allowance.free === 'used' && (
         <p className={`${noteCls} mt-4 org-chrome text-foreground-secondary`}>
-          {t('studio.freeUsed')}
+          {paidDesign ? t('studio.paidUsed') : t('studio.freeUsed')}
         </p>
       )}
       {s.status === 'ready' && !showcase && (

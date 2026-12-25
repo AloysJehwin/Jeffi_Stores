@@ -2,17 +2,36 @@ import 'server-only'
 import { siteAiAvailable } from '@/lib/site/ai-status'
 import { themeOfDirection } from '@/lib/site/themes/catalog'
 import { getDraft } from '@/lib/tenant-registry'
-import { allowanceOf } from './allowance'
-import { buildRunning, claimBuild, unbuiltStudioForTenant, type StudioSession } from './sessions'
+import { intlBillingEnabled, platformPay } from '@controller/lib/region/intl-billing'
+import { ownerDraftRegion } from '@controller/lib/region/draft-region'
+import { allowanceOf, designPaid } from './allowance'
+import { buildRunning, claimBuild, getStudioSession, unbuiltStudioForTenant, type StudioSession } from './sessions'
 
-// A store's free AI design is built once its plan is paid, not in the wizard: the wizard saves the brief, the pages and
-// the look, and the store's setup builds them (provisioning: begun at preflight, finished and installed at build_site).
-// The setup starts with the first payment, or with the approval when the administrator made payment optional.
+// A store's AI design is paid for in the wizard and built there at once (./design-payment.ts). The store's setup builds
+// what is left (provisioning: begun at preflight, finished and installed at build_site): a paid design that never
+// finished, one promised free before payment moved into the wizard, or one from abroad while online payment there is
+// off. The setup starts with the first payment, or with the approval when the administrator made payment optional.
 
-/** The AI design the owner saved for this store and that is still to be built (or finished), if there is one. */
+/** The AI design saved for this store that the setup builds (or finishes), if there is one. */
 export async function savedDesign(tenantId: string): Promise<StudioSession | null> {
   const s = await unbuiltStudioForTenant(tenantId)
-  return s && !themeOfDirection(s.direction) && allowanceOf(s).free !== 'used' ? s : null
+  if (!s || themeOfDirection(s.direction) || allowanceOf(s).free === 'used') return null
+  if (designPaid(s) === 'ai' || s.free_promised_at || s.free_used_at) return s
+  return (await platformPay(tenantId)) === 'ask' ? s : null
+}
+
+/**
+ * What the setup may make of the store's site when the studio left none: 'any' (the AI from the owner's words, or the
+ * default theme) for owners told it was free before payment moved into Your site, who paid for the AI's design, or abroad
+ * while online payment there is off; 'theme' (the default theme) for one who paid for a theme never applied; else null,
+ * and the store keeps its standard pages for the owner to design in Site Builder.
+ */
+export async function setupSiteAllowed(ownerId: string, tenantId: string): Promise<'any' | 'theme' | null> {
+  const s = await getStudioSession(ownerId).catch(() => null)
+  const paid = designPaid(s)
+  if (s?.free_promised_at || paid === 'ai') return 'any'
+  if ((await platformPay(tenantId).catch(() => 'india')) === 'ask') return 'any'
+  return paid === 'theme' ? 'theme' : null
 }
 
 /**
@@ -23,7 +42,11 @@ export async function installedBySetup(s: StudioSession): Promise<boolean> {
   const d = (await getDraft(s.owner_id).catch(() => null))?.data ?? {}
   const mode = (d.site as { mode?: string } | undefined)?.mode
   if (mode === 'self' || d.restorePreviousData || (d.restore as { database?: boolean } | undefined)?.database) return false
-  return mode !== 'theme' || Object.keys(s.pages ?? {}).length > 0
+  if (Object.keys(s.pages ?? {}).length > 0) return true
+  if (mode === 'theme') return false
+  // An AI design the setup builds (savedDesign): paid for, promised free, begun, or from abroad while payment is off.
+  if (designPaid(s) === 'ai' || s.free_promised_at || s.free_used_at) return true
+  return !(await ownerDraftRegion(s.owner_id)).isIndia && !(await intlBillingEnabled())
 }
 
 /**

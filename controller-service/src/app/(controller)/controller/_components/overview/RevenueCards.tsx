@@ -22,6 +22,7 @@ const STREAM_KEY: Record<string, string> = {
   ai: 'ai',
   servers: 'servers',
   domains: 'domains',
+  site_design: 'siteDesign',
   commission: 'commission',
 }
 

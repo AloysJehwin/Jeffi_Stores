@@ -20,6 +20,8 @@ vi.mock('@/lib/payments/razorpay', async orig => ({
   getCentralRazorpay: async () => ({ payments: { fetch: async () => ({ notes: {} }) }, orders: { fetch: async () => ({ notes: {} }) }, qrCode: { all: async () => ({ items: [] }) } }),
 }))
 
+// No studio owns these orders: every captured payment is looked up as a site design first.
+vi.mock('@controller/lib/site-studio/design-payment', () => ({ onDesignPaymentCaptured: vi.fn(async () => false) }))
 // The central account's webhook secret; the env var stands in for what the controller saves.
 vi.mock('@/lib/integrations/central', () => ({ centralRazorpay: async () => (process.env.RAZORPAY_WEBHOOK_SECRET ? { key_id: 'rzp_test_k', key_secret: 's', webhook_secret: process.env.RAZORPAY_WEBHOOK_SECRET } : null) }))
 

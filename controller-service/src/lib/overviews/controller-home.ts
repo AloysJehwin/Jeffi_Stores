@@ -3,6 +3,7 @@ import { bucketFor, delta, previousPeriod, ratio, type Bucket, type Period } fro
 import type { AttentionItem } from '@/lib/overview/attention'
 import { HAS_OPEN_QUESTION_SQL } from '@/lib/filters/entities/outreach-contacts-sql'
 import { flagshipRegion } from '@controller/lib/ecom/flagship-ids'
+import { PAID_DESIGNS_SQL } from '@controller/lib/site-studio/paid-designs'
 import {
   ATTENTION_KINDS,
   ATTENTION_SQL,
@@ -32,7 +33,8 @@ import {
 // on the control-plane tables, so the sections load in parallel and fail on their own.
 // Revenue is what the platform billed in the period: subscription charges by line kind (billing_charges, legacy
 // settlement rows), wallet usage by category net of refunds (messaging, documents, AI, servers, domains and the
-// wallet-paid subscription lines), and order commission. Top-ups and shipping are pass-through, not revenue.
+// wallet-paid subscription lines), site designs paid for in Your site (one row per payment, at its time:
+// lib/site-studio/paid-designs.ts), and order commission. Top-ups and shipping are pass-through, not revenue.
 
 export interface Change {
   cur: number
@@ -136,6 +138,7 @@ export const REVENUE_STREAMS = [
   'ai',
   'servers',
   'domains',
+  'site_design',
   'commission',
 ] as const
 export type RevenueStream = (typeof REVENUE_STREAMS)[number]
@@ -153,6 +156,7 @@ export const STREAM_GROUP: Record<RevenueStream, RevenueGroup> = {
   ai: 'usage',
   servers: 'usage',
   domains: 'usage',
+  site_design: 'usage',
   commission: 'commission',
 }
 
@@ -168,6 +172,7 @@ export const STREAM_LABEL: Record<RevenueStream, string> = {
   ai: 'AI',
   servers: 'Servers',
   domains: 'Domains',
+  site_design: 'Site designs',
   commission: 'Order commission',
 }
 
@@ -202,6 +207,10 @@ UNION ALL
 SELECT wl.occurred_at, wl.tenant_id, ${WALLET_STREAM_SQL}, -wl.amount
   FROM wallet_ledger wl
  WHERE wl.entry_type <> 'recharge' AND wl.tenant_id <> '${PLATFORM_TENANT_ID}' AND ${WALLET_CATEGORY} IN (${sqlList(Object.keys(WALLET_STREAM))})
+UNION ALL
+SELECT d.at, d.tenant_id, 'site_design', d.amount
+  FROM (${PAID_DESIGNS_SQL}) d
+ WHERE d.tenant_id IS DISTINCT FROM '${PLATFORM_TENANT_ID}'
 UNION ALL
 SELECT x.occurred_at, x.tenant_id, 'commission', x.platform_commission
   FROM tenant_transactions x
@@ -540,12 +549,13 @@ export type HomeInfra = Awaited<ReturnType<typeof loadInfra>>
 
 // ── Recent activity ─────────────────────────────────────────────────────────────────────
 
-export type ActivityKind = 'signup' | 'live' | 'payment' | 'topup'
+export type ActivityKind = 'signup' | 'live' | 'payment' | 'topup' | 'design'
 
 export interface ActivityRow {
   kind: ActivityKind
   at: string
-  tenant_id: string
+  /** Null for a site design paid for before its store exists (named after its owner). */
+  tenant_id: string | null
   name: string
   amount: number | null
   detail: string | null
@@ -566,13 +576,17 @@ export async function loadActivity(pool: Pool, limit = 12, cur?: Period): Promis
      UNION ALL
      (SELECT 'topup', wl.occurred_at, t.id, t.display_name, wl.amount, NULL
         FROM wallet_ledger wl JOIN tenants t ON t.id = wl.tenant_id WHERE wl.entry_type = 'recharge' AND ${NOT_PLATFORM}${within('wl.occurred_at')} ORDER BY wl.occurred_at DESC LIMIT $1)
+     UNION ALL
+     (SELECT 'design', d.at, d.tenant_id, COALESCE(t.display_name, o.name, o.email), d.amount, NULL
+        FROM (${PAID_DESIGNS_SQL}) d LEFT JOIN tenants t ON t.id = d.tenant_id LEFT JOIN owners o ON o.id = d.owner_id
+       WHERE d.tenant_id IS DISTINCT FROM '${PLATFORM_TENANT_ID}'${within('d.at')} ORDER BY d.at DESC LIMIT $1)
      ORDER BY at DESC LIMIT $1`,
     cur ? [limit, cur.from, cur.to] : [limit]
   )
   return r.rows.map(x => ({
     kind: x.kind as ActivityKind,
     at: new Date(x.at).toISOString(),
-    tenant_id: x.tenant_id,
+    tenant_id: x.tenant_id ?? null,
     name: x.name,
     amount: x.amount == null ? null : round2(num(x.amount)),
     detail: x.detail ?? null,

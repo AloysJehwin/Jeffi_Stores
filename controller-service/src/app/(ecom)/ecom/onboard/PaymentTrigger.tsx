@@ -30,6 +30,8 @@ interface Props {
   abroad?: { amountInr: number; yearly: boolean; usdRate: number | null } | null
   /** The look of the AI design saved in the wizard: it is built once this is paid. */
   savedLook?: string | null
+  /** That design was paid for in Your site (not promised free). */
+  savedPaid?: boolean
 }
 
 export default function PaymentTrigger({
@@ -45,6 +47,7 @@ export default function PaymentTrigger({
   upiAutopay = false,
   abroad = null,
   savedLook = null,
+  savedPaid = false,
 }: Props) {
   const router = useRouter()
   const t = useTranslations('controller.ecom')
@@ -127,7 +130,7 @@ export default function PaymentTrigger({
         {savedLook && (
           <p className="mt-3 flex items-start gap-2 text-sm text-foreground-secondary">
             <Sparkles className="mt-0.5 h-4 w-4 shrink-0 org-brown" aria-hidden />
-            <span className="min-w-0 break-words">{t('onboard.payment.design', { style: savedLook })}</span>
+            <span className="min-w-0 break-words">{t(savedPaid ? 'onboard.payment.designPaid' : 'onboard.payment.design', { style: savedLook })}</span>
           </p>
         )}
         {abroad && (

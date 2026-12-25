@@ -928,13 +928,16 @@ async function onboardingSite(tenantId: string): Promise<OnboardingSite> {
   const { studioSiteForTenant } = await import('@controller/lib/site-studio/sessions')
   const studio = await studioSiteForTenant(tenantId).catch(() => null)
   if (studio) return studioSite(studio, tenantId)
+  const { savedDesign, setupSiteAllowed } = await import('@controller/lib/site-studio/setup')
   if (mode !== 'theme') {
-    const { savedDesign } = await import('@controller/lib/site-studio/setup')
     const session = await savedDesign(tenantId).catch(() => null)
     if (session) return { kind: 'design', session }
   }
+  // A site design is paid for in Your site; without one the owner builds the site in Site Builder.
+  const allowed = await setupSiteAllowed(ownerId, tenantId)
+  if (!allowed) return null
   const description = String(site?.description ?? '').trim()
-  if (site && mode !== 'theme' && description.length >= 10) {
+  if (allowed === 'any' && site && mode !== 'theme' && description.length >= 10) {
     const { SITE_STYLE_IDS } = await import('@/lib/site/styles')
     return {
       kind: 'brief',

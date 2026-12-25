@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
 import { createFormatters } from '@jeffi/i18n'
-import { AlertCircle, AlertTriangle, CheckCircle2, CreditCard, Info, Rocket, UserPlus, Wallet, type LucideIcon } from 'lucide-react'
+import { AlertCircle, AlertTriangle, CheckCircle2, CreditCard, Info, Palette, Rocket, UserPlus, Wallet, type LucideIcon } from 'lucide-react'
 import { DashCard, DeltaChip } from '@/components/admin/dashboard'
 import { numStr, rs } from '@/components/admin/kit/format'
 import type { AttentionItem } from '@/lib/overview/attention'
@@ -80,12 +80,14 @@ const ACTIVITY: Record<ActivityKind, { Icon: LucideIcon; line: (r: ActivityRow) 
   live: { Icon: Rocket, line: () => 'finished', href: r => `/tenants/${r.tenant_id}?tab=provisioning` },
   payment: { Icon: CreditCard, line: () => 'paid', href: r => `/billing/${r.tenant_id}` },
   topup: { Icon: Wallet, line: () => 'toppedUp', href: r => `/billing/${r.tenant_id}` },
+  // Paid in Your site, before the store may exist (then named after its owner).
+  design: { Icon: Palette, line: () => 'paidDesign', href: r => (r.tenant_id ? `/billing/${r.tenant_id}` : '/billing') },
 }
 
 // Fixed zone (createFormatters) and format, so the server render and the browser agree.
 const WHEN: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false }
 
-/** Latest signups, go-lives, subscription payments and wallet top-ups, newest first. */
+/** Latest signups, go-lives, subscription payments, wallet top-ups and site designs paid for, newest first. */
 // i18n-keys: controller.console.overview.activity.*
 export function ActivityCard({ rows }: { rows: ActivityRow[] }) {
   const t = useTranslations('controller.console')

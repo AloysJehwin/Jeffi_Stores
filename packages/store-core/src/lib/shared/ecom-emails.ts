@@ -361,17 +361,17 @@ export async function sendStoreLiveEmail(
 
 const inr = (n: number) => `₹${n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 
-/** Jeffi's tax invoice for a plan charge or wallet top-up, PDF attached. */
+/** Jeffi's tax invoice for a plan charge, wallet top-up or site design, PDF attached. */
 export async function sendPlatformInvoiceEmail(
   to: string,
-  inv: { kind: 'subscription' | 'wallet_topup'; number: string; store: string; description: string; taxable: number; gst: number; total: number; credited?: number; viewUrl: string },
+  inv: { kind: 'subscription' | 'wallet_topup' | 'site_design'; number: string; store: string; description: string; taxable: number; gst: number; total: number; credited?: number; viewUrl: string },
   pdf: Buffer
 ) {
   const w = await wordsFor('email.owner.platformInvoice', 'owner', to)
   const values = { number: inv.number, store: inv.store }
   const html = baseHtml(
     w,
-    w.m.t(inv.kind === 'wallet_topup' ? 'preheaderTopup' : 'preheaderSubscription', values),
+    w.m.t(inv.kind === 'wallet_topup' ? 'preheaderTopup' : inv.kind === 'site_design' ? 'preheaderSiteDesign' : 'preheaderSubscription', values),
     w.m.t('title'),
     `
     <p style="margin:0 0 14px;">${w.m.t.markup('thanks', { store: inv.store, strong })}</p>

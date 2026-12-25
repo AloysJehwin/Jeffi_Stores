@@ -2094,7 +2094,8 @@
       },
       "kind": {
         "subscription": "Subscription",
-        "walletTopup": "Wallet top-up"
+        "walletTopup": "Wallet top-up",
+        "siteDesign": "Site design"
       },
       "view": "View"
     },
@@ -2776,7 +2777,8 @@
       "loading": "Loading…",
       "complete": "Complete payment",
       "secured": "Secured by Razorpay",
-      "design": "The AI builds your saved design ({style}), free, as soon as you pay."
+      "design": "The AI builds your saved design ({style}), free, as soon as you pay.",
+      "designPaid": "The AI builds the design you paid for ({style}) as soon as you pay for your plan."
     },
     "entityType": {
       "proprietor": "Sole proprietorship",
@@ -3353,7 +3355,8 @@
         "siteDefault": "Opens with our default ready-made theme · change it any time in Site Builder",
         "siteAi": "Built by AI once your plan is paid",
         "restoreNo": "No — start fresh",
-        "restoreYes": "Yes — from {date}"
+        "restoreYes": "Yes — from {date}",
+        "siteAiPaid": "Being built by AI"
       },
       "nav": {
         "toContinue": "To continue: {issue}",
@@ -3746,7 +3749,9 @@
       "offer": "<b>Or start from a ready-made theme:</b> five styles in five colour palettes, ready at once with your details. Free, and your free AI design stays for later.",
       "change": "Change theme",
       "browse": "Browse themes",
-      "pageReady": "Your page is ready in the {theme} theme. Change anything you like below."
+      "pageReady": "Your page is ready in the {theme} theme. Change anything you like below.",
+      "introStoreBase": "Five styles, five colour palettes each. Your name, logo and contact details fill it in, with sample products until yours arrive. Then change anything: move sections, edit the words, or ask the AI.",
+      "confirmMessagePaid": "It replaces the pages you have now, along with any changes made to them."
     },
     "styleBlurb": {
       "minimalist": "White space, thin lines, one accent",
@@ -3864,7 +3869,13 @@
       "gotIt": "Got it",
       "freeAvailable": "Free generation",
       "freeInProgress": "Free generation in progress",
-      "freeUsed": "Free generation used"
+      "freeUsed": "Free generation used",
+      "halfTitle": "50% off your AI site design",
+      "halfBody": "At the <b>Your site</b> step, describe your store and pick a look. As our welcome gift you pay <b>{price}</b> instead of <s>{list}</s>, and the AI designs every page right there, on desktop and phone.",
+      "halfChip": "Welcome gift · 50% off",
+      "paidChip": "AI design paid for",
+      "paidUsed": "AI design built",
+      "offerHeading": "Welcome gift"
     },
     "review": {
       "loading": "Loading your site…",
@@ -3877,7 +3888,8 @@
       "saved": "Your design is saved ({style}). The AI builds it once your plan is paid. <back>Change it</back>",
       "pickLook": "Pick a look and the AI builds your site once your plan is paid. <back>Open Your site</back>",
       "starting": "The AI is about to start designing your site. Pages appear here as they’re ready.",
-      "retrying": "The design stopped part-way. We’re starting it again."
+      "retrying": "The design stopped part-way. We’re starting it again.",
+      "unpaid": "No site design is paid for, so your store opens with our standard pages for you to design in Site Builder. <back>Pay for one in Your site</back>"
     },
     "visual": {
       "freeChanges": "{count, plural, one {{count} free AI change left this week} other {{count} free AI changes left this week}}",
@@ -4007,7 +4019,8 @@
       "budgetOut": "The free generation budget ran out before this page.",
       "pageFailed": "This page could not be designed. You can rebuild it once the rest is done.",
       "aiStopped": "The AI stopped before your site was finished. Try again: the pages already built are kept.",
-      "homeFailed": "The home page could not be designed. Try again: the pages already built are kept."
+      "homeFailed": "The home page could not be designed. Try again: the pages already built are kept.",
+      "budgetOutPaid": "The generation budget ran out before this page."
     },
     "site": {
       "aiStillDown": "AI site generation is still not available. You can carry on without it.",
@@ -4044,7 +4057,16 @@
       "chooseLook": "Choose a look",
       "continueLater": "You can continue any time: the AI builds your site from your answers once your plan is paid.",
       "seeSite": "See your site",
-      "pickFirst": "Pick a look first"
+      "pickFirst": "Pick a look first",
+      "optionThemeBase": "A pre-built site, ready at once with your details: pick one of five styles in five colour palettes.",
+      "optionAiBase": "Describe your store and pick a look: the AI designs every page, on desktop and phone.",
+      "introBodyPaid": "Answer a few questions and pick a look. Pay for it, and the AI designs your home, product, cart and checkout pages right here, with sample products so you see it for real.",
+      "continueLaterPaid": "You can continue any time: your answers are saved, and the AI builds your site as soon as you pay for it.",
+      "designAiPaidMessage": "The theme’s pages are cleared, you answer a few questions and pick a look, and the AI designs a new site as soon as you pay for it. What you paid for the theme counts toward it.",
+      "offerPrice": "Worth {list}, yours for {price} as a welcome gift.",
+      "optionSelfDescBase": "Start from our standard pages and change them later in Site Builder.",
+      "offlineWithThemesBase": "<b>AI site generation isn’t available right now.</b> You can carry on: pick a ready-made theme, or start from our standard pages and design them with AI later in Site Builder.",
+      "offlineNoThemesBase": "<b>AI site generation isn’t available right now.</b> You can carry on: your store starts with our standard pages, and you can design them with AI later in Site Builder."
     },
     "saved": {
       "title": "Your design is saved",
@@ -4053,7 +4075,29 @@
       "sooner": "Want to see your site now? Start with a ready-made theme instead.",
       "themes": "See themes",
       "save": "Save this design"
-    }
+    },
+    "live": {
+      "watch": "Watch live",
+      "carryOn": "This takes a few minutes, and it keeps building while you carry on with your registration. Come back to Your site any time to watch it being built."
+    },
+    "pay": {
+      "badge": "Welcome gift · 50% off",
+      "title": "Have the AI build your site",
+      "worth": "Worth <s>{list}</s>, yours for <b>{price}</b> as a welcome gift.",
+      "credit": "The {amount} you paid for a theme counts toward it.",
+      "gst": "{total}, including {gst} GST.",
+      "card": "{total}, paid by card.",
+      "body": "As soon as you pay, the AI starts designing your home, product, cart and checkout pages right here, with sample products so you see it for real. Watch it being built, or carry on with the other steps.",
+      "self": "I’ll build it myself in Site Builder",
+      "pay": "Pay {amount} and build",
+      "next": "Build my site with this look",
+      "checkoutAi": "AI site design",
+      "checkoutTheme": "Ready-made site theme",
+      "checkoutFailed": "The payment window didn’t open. Check your connection and try again.",
+      "themeUse": "Use for {price}",
+      "first": "Your site design isn’t paid for yet. Try again to pay for it first."
+    },
+    "paidUsed": "Your paid AI design has been used. Another full generation is available from Site Builder after your store is live, charged to your AI wallet."
   },
   "showcaseMultilingual": {
     "heading": "Multilingual",
