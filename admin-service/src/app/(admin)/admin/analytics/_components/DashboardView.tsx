@@ -1,6 +1,6 @@
 'use client'
 
-import { Suspense, lazy, useMemo, useRef, useState } from 'react'
+import { Suspense, lazy, useEffect, useMemo, useRef, useState, type MutableRefObject } from 'react'
 import { Filter, SlidersHorizontal } from 'lucide-react'
 import AdminSelect from '@/components/admin/AdminSelect'
 import DatePicker from '@/components/ui/DatePicker'
@@ -22,7 +22,8 @@ import { useStoreConfig } from '@/contexts/StoreConfigContext'
 
 const AdjustDialog = lazy(() => import('@/components/admin/widgets/adjust/AdjustDialog').then((m) => ({ default: m.AdjustDialog })))
 
-export function DashboardView({ doc, onChange }: { doc: DashboardDoc; onChange: (doc: DashboardDoc) => void }) {
+/** `opener` lets the page header open the dashboard's settings (its "…" row on phones). */
+export function DashboardView({ doc, onChange, opener }: { doc: DashboardDoc; onChange: (doc: DashboardDoc) => void; opener?: MutableRefObject<(() => void) | null> }) {
   const { t, dim, measure } = useWidgetText()
   const { catalog } = useCatalog()
   const [settings, setSettings] = useState<DashboardSettings>(doc.settings)
@@ -62,6 +63,13 @@ export function DashboardView({ doc, onChange }: { doc: DashboardDoc; onChange: 
     return w?.title ?? w?.series?.[0]?.label ?? (w?.series?.[0] ? measure(w.series[0].measure) : '')
   }
   const adjust = useAdjustable({ root: grid, nameOf, onOpen: setEditing })
+  useEffect(() => {
+    if (!opener) return
+    opener.current = () => setEditing('')
+    return () => {
+      opener.current = null
+    }
+  }, [opener])
 
   const range = settings.range
   const rangeValue = range.kind === 'preset' ? range.preset : 'custom'
@@ -118,7 +126,7 @@ export function DashboardView({ doc, onChange }: { doc: DashboardDoc; onChange: 
             </button>
           )}
           {doc.canEdit && (
-            <button type="button" onClick={() => setEditing('')} className="control-md border border-border-default bg-surface-elevated text-foreground hover:bg-surface-secondary">
+            <button type="button" onClick={() => setEditing('')} className="control-md max-md:hidden border border-border-default bg-surface-elevated text-foreground hover:bg-surface-secondary">
               <SlidersHorizontal className="w-4 h-4" />
               {t('customizeDashboard')}
             </button>

@@ -14,6 +14,7 @@ vi.mock('@/contexts/ToastContext', () => ({ useToast: () => ({ showToast }), use
 vi.mock('@/components/ui/DatePicker', () => ({ default: () => null, formatDisplay: (v: string) => v }))
 
 import DashboardClient from '@admin/app/(admin)/admin/tasks/_components/dashboard/DashboardClient'
+import DashboardSettingsAction from '@admin/app/(admin)/admin/tasks/_components/dashboard/DashboardSettingsAction'
 
 const json = (ok: boolean, body: unknown = {}) => ({ ok, json: async () => body })
 const card = { id: 'i1', key: 'OPS-1', type: 'task', title: 'Pack the order', statusId: 's1', statusCategory: 'todo', priority: 'high', dueDate: null }
@@ -78,6 +79,27 @@ describe('DashboardClient', () => {
     const [, init] = calls('/api/admin/tasks/preferences', 'PATCH')[0]
     expect(JSON.parse(init.body)).toEqual({ dashboard: { gadgets: ['assigned', 'activity', 'workload'], projectId: null, days: 30 } })
     expect(screen.queryByRole('heading', { name: 'Workload' })).toBeNull()
+  })
+
+  it('opens its settings from the page header row phones fold behind "…", shown on the dashboard tab only', async () => {
+    sp = new URLSearchParams('tab=dashboard')
+    render(
+      <>
+        <DashboardSettingsAction />
+        <DashboardClient />
+      </>
+    )
+    await screen.findByRole('button', { name: 'Pack the order' })
+    const [header] = screen.getAllByRole('button', { name: 'Customise dashboard' })
+    expect(header).toHaveAttribute('data-fold-always')
+    fireEvent.click(header)
+    expect(screen.getByRole('dialog', { name: 'Customise dashboard' })).toBeInTheDocument()
+  })
+
+  it('has no header row on the other tabs', () => {
+    sp = new URLSearchParams('tab=board')
+    const { container } = render(<DashboardSettingsAction />)
+    expect(container).toBeEmptyDOMElement()
   })
 
   it('offers a retry when the dashboard fails to load', async () => {

@@ -22,12 +22,13 @@ export function ListCards({ area, opener, period, className = 'pb-2' }: { area: 
   )
 }
 
-/** Among the list's tools: opens the settings of its KPI cards. */
+/** Among the list's tools: opens the settings of its KPI cards. On phones it is a row of the tools' "…" menu. */
 export function AddListCards({ opener }: { opener: ListCardsOpener }) {
   const t = useTranslations('admin.adjust')
   return (
     <button
       type="button"
+      data-fold-always=""
       onClick={() => opener.current?.()}
       aria-label={t('addCards')}
       title={t('addCards')}

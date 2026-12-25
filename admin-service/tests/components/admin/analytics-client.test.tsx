@@ -116,6 +116,19 @@ describe('AnalyticsClient', () => {
     expect(screen.queryByRole('button', { name: 'Delete' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Rename' })).toBeNull()
     expect(screen.queryByText('Customise dashboard')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Customise dashboard' })).toBeNull()
     expect(screen.getByRole('button', { name: 'Duplicate' })).toBeTruthy()
+  })
+
+  it('puts Customise dashboard among the header actions for phones, where it opens the settings', async () => {
+    dashboards = [doc()]
+    render(<AnalyticsClient />)
+    expect(await screen.findByText('Orders now')).toBeTruthy()
+    const [header, own] = screen.getAllByRole('button', { name: 'Customise dashboard' })
+    expect(header.hasAttribute('data-fold-always')).toBe(true)
+    expect(header.className).toContain('md:hidden')
+    expect(own.className).toContain('max-md:hidden')
+    fireEvent.click(header)
+    expect(await screen.findByRole('dialog')).toBeTruthy()
   })
 })

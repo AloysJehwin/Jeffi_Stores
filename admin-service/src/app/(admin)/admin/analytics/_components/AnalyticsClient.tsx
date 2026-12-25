@@ -1,8 +1,8 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
-import { Copy, Pencil, Plus, Trash2, Users } from 'lucide-react'
+import { Copy, Pencil, Plus, SlidersHorizontal, Trash2, Users } from 'lucide-react'
 import AdminSelect from '@/components/admin/AdminSelect'
 import { api } from '@/components/admin/kit/core'
 import { PageHeader } from '@/components/admin/kit/layout'
@@ -33,6 +33,8 @@ export default function AnalyticsClient() {
   const [error, setError] = useState<string | null>(null)
   const [selected, setSelected] = useState<string | null>(null)
   const [dialog, setDialog] = useState<'new' | 'rename' | 'share' | null>(null)
+  // Opens the dashboard's settings: the header's "…" row on phones (DashboardView keeps its own button from md up).
+  const customise = useRef<(() => void) | null>(null)
 
   const load = useCallback(async () => {
     const { ok, data } = await api<{ dashboards: DashboardDoc[] }>(BASE)
@@ -83,13 +85,14 @@ export default function AnalyticsClient() {
     setSelected(rest[0]?.id ?? null)
   }
 
-  const icon = (label: string, Icon: typeof Plus, onClick: () => void, danger?: boolean) => (
+  const icon = (label: string, Icon: typeof Plus, onClick: () => void, danger?: boolean, phoneRow?: boolean) => (
     <button
       type="button"
       aria-label={label}
       title={label}
       onClick={onClick}
-      className={`h-9 max-md:h-control w-9 max-md:w-control inline-flex items-center justify-center rounded-lg border border-border-default bg-surface-elevated hover:bg-surface-secondary ${danger ? 'text-red-600 dark:text-red-400' : 'text-foreground-secondary hover:text-foreground'}`}
+      data-fold-always={phoneRow ? '' : undefined}
+      className={`${phoneRow ? 'md:hidden ' : ''}h-9 max-md:h-control w-9 max-md:w-control inline-flex items-center justify-center rounded-lg border border-border-default bg-surface-elevated hover:bg-surface-secondary ${danger ? 'text-red-600 dark:text-red-400' : 'text-foreground-secondary hover:text-foreground'}`}
     >
       <Icon className="w-4 h-4" />
     </button>
@@ -108,7 +111,8 @@ export default function AnalyticsClient() {
         title={t('title')}
         description={t('description')}
         actions={
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-1.5 max-md:contents">
+            {current?.canEdit && icon(t('customizeDashboard'), SlidersHorizontal, () => customise.current?.(), false, true)}
             {current?.canEdit && icon(t('rename'), Pencil, () => setDialog('rename'))}
             {current?.mine && canShare && icon(t('share'), Users, () => setDialog('share'))}
             {current && icon(t('duplicate'), Copy, duplicate)}
@@ -161,7 +165,7 @@ export default function AnalyticsClient() {
               <AdminSelect label={t('dashboard')} value={current.id} options={options} onChange={setSelected} />
             </div>
           )}
-          <DashboardView key={current.id} doc={current} onChange={replace} />
+          <DashboardView key={current.id} doc={current} onChange={replace} opener={customise} />
         </>
       )}
       {dialog === 'new' && <NewDashboardDialog onClose={() => setDialog(null)} onCreated={added} />}
