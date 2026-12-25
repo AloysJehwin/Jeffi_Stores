@@ -17,7 +17,7 @@ import { getStoreRegion } from '@/lib/region/store-region-server'
 import { roundStoreMoney } from '@/lib/orders/store-money'
 import { taxPreview } from '@/lib/tax/order-tax'
 import { countryCodeFor } from '@/lib/shared/address-formats'
-import { currentBrandNameAsync, storeBaseUrlAsync } from '@/lib/catalog/brand'
+import { currentBrandNameAsync } from '@/lib/catalog/brand'
 import { resolveTenant } from '@/lib/tenancy/tenant-context'
 import { createCheckoutSession } from './client'
 import type { StripeAccount } from './account'
@@ -109,6 +109,8 @@ export async function startStripeCheckout(opts: {
   draftToken: string
   userId: string
   email?: string | null
+  /** The host the shopper is on, where they are signed in. */
+  origin: string
   ordersPath: string
   cancelPath: string
   locale?: string | null
@@ -117,7 +119,6 @@ export async function startStripeCheckout(opts: {
   if (!draft) return { ok: false, status: 400, code: 'invalid_draft' }
   const charge = await draftCharge(draft, opts.userId)
   if (!charge.ok) return charge
-  const base = (await storeBaseUrlAsync()).replace(/\/$/, '')
   const slug = (await resolveTenant())?.slug ?? ''
   const to = encodeURIComponent(safeReturnPath(opts.ordersPath, '/account/orders'))
   const session = await createCheckoutSession(
@@ -128,8 +129,8 @@ export async function startStripeCheckout(opts: {
       // Stripe's page names the store; the line is the whole order.
       description: (await currentBrandNameAsync().catch(() => '')) || slug || '-',
       // Stripe fills in {CHECKOUT_SESSION_ID}; the return only shows the order the webhook made.
-      successUrl: `${base}/api/stripe/return?session_id={CHECKOUT_SESSION_ID}&to=${to}`,
-      cancelUrl: `${base}${safeReturnPath(opts.cancelPath, '/cart')}`,
+      successUrl: `${opts.origin}/api/stripe/return?session_id={CHECKOUT_SESSION_ID}&to=${to}`,
+      cancelUrl: `${opts.origin}${safeReturnPath(opts.cancelPath, '/cart')}`,
       clientReferenceId: opts.userId,
       metadata: { jeffi_store: slug, jeffi_user: opts.userId, jeffi_kind: 'order_draft' },
       customerEmail: opts.email ?? null,

@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
-import { render, screen, cleanup, fireEvent, waitFor, renderHook } from '@testing-library/react'
+import { act, render, screen, cleanup, fireEvent, waitFor, renderHook } from '@testing-library/react'
 
-import StripePayRow, { openStripeCheckout, useStripeAvailable } from '@/components/shared/StripePayRow'
+import StripePayRow, { PaymentOnItsWay, openStripeCheckout, useStripeAvailable } from '@/components/shared/StripePayRow'
 
 afterEach(() => {
   cleanup()
@@ -48,5 +48,27 @@ describe('StripePayRow', () => {
 
     vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false, json: async () => ({ error: 'Your cart changed', code: 'cart_changed' }) })))
     expect(await openStripeCheckout({ draftToken: 't', ordersPath: '/account/orders', cancelPath: '/cart' })).toBe('Your cart changed')
+  })
+})
+
+describe('PaymentOnItsWay', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+    window.history.replaceState(null, '', '/')
+  })
+
+  it('says the order is on its way and looks again for half a minute', () => {
+    vi.useFakeTimers()
+    window.history.replaceState(null, '', '/account/orders?payment=processing')
+    const refresh = vi.fn()
+    render(<PaymentOnItsWay refresh={refresh} />)
+    expect(screen.getByRole('status')).toBeTruthy()
+    act(() => void vi.advanceTimersByTime(60_000))
+    expect(refresh).toHaveBeenCalledTimes(6)
+  })
+
+  it('shows nothing on an ordinary visit', () => {
+    render(<PaymentOnItsWay refresh={vi.fn()} />)
+    expect(screen.queryByRole('status')).toBeNull()
   })
 })

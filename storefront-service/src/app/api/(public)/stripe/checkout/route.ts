@@ -3,6 +3,7 @@ import { getTranslations } from 'next-intl/server'
 import { z } from 'zod'
 import { authenticateAnyUser } from '@/lib/auth/jwt'
 import { queryOne } from '@/lib/shared/db'
+import { requestOrigin } from '@/lib/payments/return-origin'
 import { currentStripeAccount } from '@/lib/payments/stripe/account'
 import { startStripeCheckout } from '@/lib/payments/stripe/checkout'
 import { StripeError } from '@/lib/payments/stripe/client'
@@ -33,6 +34,7 @@ async function post(request: NextRequest) {
       draftToken: parsed.data.draftToken,
       userId: user.userId,
       email,
+      origin: requestOrigin(request),
       ordersPath: parsed.data.ordersPath ?? '/account/orders',
       cancelPath: parsed.data.cancelPath ?? '/cart',
       locale: parsed.data.locale ?? null,

@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { CreditCard } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
@@ -40,6 +40,30 @@ export async function openStripeCheckout(opts: { draftToken: string; ordersPath:
     return null
   }
   return typeof data.error === 'string' ? data.error : ''
+}
+
+/** On the orders list, back from Stripe before its webhook made the order: says so, and looks again for half a minute. */
+export function PaymentOnItsWay({ refresh }: { refresh: () => void }) {
+  const t = useTranslations('checkout.stripe')
+  const [on, setOn] = useState(false)
+  const look = useRef(refresh)
+  look.current = refresh
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get('payment') !== 'processing') return
+    setOn(true)
+    let left = 6
+    const timer = setInterval(() => {
+      if (left-- <= 0) return clearInterval(timer)
+      look.current()
+    }, 5000)
+    return () => clearInterval(timer)
+  }, [])
+  if (!on) return null
+  return (
+    <p role="status" className="mb-4 rounded-lg border border-accent-500/40 bg-accent-50 p-3 text-sm text-foreground dark:bg-accent-900/30">
+      {t('processing')}
+    </p>
+  )
 }
 
 export default function StripePayRow({ checked, onSelect, name, compact }: { checked: boolean; onSelect: () => void; name?: string; compact?: boolean }) {

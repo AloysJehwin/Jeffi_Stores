@@ -15,6 +15,7 @@ import Image from 'next/image'
 import AccountMobileHeader from '@/components/visitor/AccountMobileHeader'
 import { useAccountSearch } from '@/contexts/AccountSearchContext'
 import { useInfiniteList, fetchJson, InfiniteFooter } from '@/components/admin/kit/infinite'
+import { PaymentOnItsWay } from '@/components/shared/StripePayRow'
 import { OrdersListSkeleton, OrderCardsSkeleton } from '@/components/visitor/skeletons/account'
 import { useOrderStatusLabel } from './_lib/useOrderStatusLabel'
 import Ltr from '@/components/ui/Ltr'
@@ -215,6 +216,7 @@ export default function OrdersPage() {
       <AccountMobileHeader />
 
       <div className="container mx-auto px-4 pt-4 pb-8">
+        <PaymentOnItsWay refresh={list.reload} />
         <div>
           {filteredOrders.length === 0 && !loading ? (
             <div className="ui-card bg-surface-elevated rounded-lg shadow-sm border border-border-default p-6 sm:p-12 text-center">

@@ -4,7 +4,6 @@ import { NextRequest } from 'next/server'
 vi.mock('next-intl/server', () => ({ getTranslations: vi.fn(async () => (k: string) => k) }))
 vi.mock('@/lib/auth/jwt', () => ({ authenticateAnyUser: vi.fn() }))
 vi.mock('@/lib/shared/db', () => ({ queryOne: vi.fn(), query: vi.fn() }))
-vi.mock('@/lib/catalog/brand', () => ({ storeBaseUrlAsync: vi.fn(async () => 'https://berlin.example.com') }))
 vi.mock('@/lib/payments/stripe/account', () => ({ stripeOffered: vi.fn(), currentStripeAccount: vi.fn() }))
 vi.mock('@/lib/payments/stripe/checkout', async importOriginal => ({
   ...(await importOriginal<typeof import('@/lib/payments/stripe/checkout')>()),
@@ -20,7 +19,9 @@ import { stripeOffered, currentStripeAccount } from '@/lib/payments/stripe/accou
 import { startStripeCheckout } from '@/lib/payments/stripe/checkout'
 
 const account = { tenantId: 't1', key: 'rk_test_x', webhookSecret: 'whsec_x', mode: 'test' as const }
-const post = (body: unknown) => new NextRequest('http://localhost/api/stripe/checkout', { method: 'POST', body: JSON.stringify(body) })
+// The pod sees its own address; the edge names the host the shopper is on.
+const at = (host: string) => ({ 'x-forwarded-host': host, 'x-forwarded-proto': 'https' })
+const post = (body: unknown) => new NextRequest('http://pod:3000/api/stripe/checkout', { method: 'POST', headers: at('berlin.business.example.com'), body: JSON.stringify(body) })
 
 describe('stripe routes', () => {
   beforeEach(() => {
@@ -49,7 +50,7 @@ describe('stripe routes', () => {
     vi.mocked(startStripeCheckout).mockResolvedValueOnce({ ok: true, url: 'https://checkout.stripe.com/c/pay/cs_test_1', sessionId: 'cs_test_1' })
     const res = await checkout(post({ draftToken: 'd', ordersPath: '/de/orders' }))
     expect(await res.json()).toEqual({ url: 'https://checkout.stripe.com/c/pay/cs_test_1' })
-    expect(vi.mocked(startStripeCheckout).mock.calls[0][0]).toMatchObject({ account, userId: 'u1', email: 'a@b.de', ordersPath: '/de/orders' })
+    expect(vi.mocked(startStripeCheckout).mock.calls[0][0]).toMatchObject({ account, userId: 'u1', email: 'a@b.de', ordersPath: '/de/orders', origin: 'https://berlin.business.example.com' })
   })
 
   it('passes a refused draft on, with its code', async () => {
@@ -62,9 +63,17 @@ describe('stripe routes', () => {
 
   it('opens the order the webhook made, and never redirects off the store', async () => {
     vi.mocked(queryOne).mockResolvedValueOnce({ order_id: 'o1' })
-    const res = await back(new NextRequest('http://localhost/api/stripe/return?session_id=cs_test_1&to=%2Fde%2Forders'))
+    const res = await back(new NextRequest('http://pod:3000/api/stripe/return?session_id=cs_test_1&to=%2Fde%2Forders', { headers: at('berlin.example.com') }))
     expect(res.headers.get('location')).toBe('https://berlin.example.com/de/orders/o1')
-    const evil = await back(new NextRequest('http://localhost/api/stripe/return?session_id=bad&to=%2F%2Fevil.com'))
+    const evil = await back(new NextRequest('http://pod:3000/api/stripe/return?session_id=bad&to=%2F%2Fevil.com', { headers: at('berlin.example.com') }))
     expect(evil.headers.get('location')).toBe('https://berlin.example.com/account/orders')
+  })
+
+  it('comes back to the business portal or the own domain the shopper paid from', async () => {
+    for (const host of ['berlin.business.example.com', 'werkzeug.de']) {
+      vi.mocked(queryOne).mockResolvedValueOnce({ order_id: 'o1' })
+      const res = await back(new NextRequest('http://pod:3000/api/stripe/return?session_id=cs_test_1&to=%2Faccount%2Forders', { headers: at(host) }))
+      expect(res.headers.get('location')).toBe(`https://${host}/account/orders/o1`)
+    }
   })
 })

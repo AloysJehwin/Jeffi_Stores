@@ -16,7 +16,7 @@ vi.mock('@/lib/orders/cart-limit', () => ({ cartLimitError: vi.fn(async () => nu
 vi.mock('@/lib/catalog/site-controls', () => ({ getFeatureFlags: vi.fn(async () => ({ gstEnabled: false })) }))
 vi.mock('@/lib/region/store-region-server', () => ({ getStoreRegion: vi.fn(async () => ({ country: 'DE', currency: 'EUR', isIndia: false })) }))
 vi.mock('@/lib/tax/order-tax', () => ({ taxPreview: vi.fn(async () => ({ lines: [], added: 17.1, included: false })) }))
-vi.mock('@/lib/catalog/brand', () => ({ storeBaseUrlAsync: vi.fn(async () => 'https://berlin.example.com'), currentBrandNameAsync: vi.fn(async () => 'Berlin Shop') }))
+vi.mock('@/lib/catalog/brand', () => ({ currentBrandNameAsync: vi.fn(async () => 'Berlin Shop') }))
 vi.mock('@/lib/tenancy/tenant-context', () => ({ resolveTenant: vi.fn(async () => ({ tenantId: 't1', slug: 'berlin' })) }))
 vi.mock('@/lib/payments/stripe/client', () => ({ createCheckoutSession: vi.fn(async () => ({ id: 'cs_test_1', url: 'https://checkout.stripe.com/x' })) }))
 
@@ -54,11 +54,11 @@ describe('Stripe checkout amount', () => {
 
   it('opens a session and remembers the intent in the store currency', async () => {
     vi.mocked(verifyDraftToken).mockResolvedValueOnce(draft)
-    const r = await startStripeCheckout({ account: { tenantId: 't1', key: 'rk_test_x', webhookSecret: 'w', mode: 'test' }, draftToken: 'tok', userId: 'u1', ordersPath: '/orders', cancelPath: '//evil' })
+    const r = await startStripeCheckout({ account: { tenantId: 't1', key: 'rk_test_x', webhookSecret: 'w', mode: 'test' }, draftToken: 'tok', userId: 'u1', origin: 'https://berlin.business.example.com', ordersPath: '/orders', cancelPath: '//evil' })
     expect(r).toMatchObject({ ok: true, sessionId: 'cs_test_1' })
     const input = vi.mocked(createCheckoutSession).mock.calls[0][1]
-    expect(input).toMatchObject({ amountMinor: 11210, currency: 'EUR', cancelUrl: 'https://berlin.example.com/cart' })
-    expect(input.successUrl).toContain('{CHECKOUT_SESSION_ID}')
+    expect(input).toMatchObject({ amountMinor: 11210, currency: 'EUR', cancelUrl: 'https://berlin.business.example.com/cart' })
+    expect(input.successUrl).toBe('https://berlin.business.example.com/api/stripe/return?session_id={CHECKOUT_SESSION_ID}&to=%2Forders')
     expect(vi.mocked(query).mock.calls[0][1]).toEqual(['cs_test_1', 'tok', 'u1', 11210, 'EUR'])
   })
 

@@ -13,6 +13,7 @@ import { addressCountry, countryLine, localityLine } from '@/lib/site/address-li
 import BusinessAccountMobileHeader from '@/components/business/AccountMobileHeader'
 import AccountSearch from '@/components/visitor/AccountSearch'
 import { useInfiniteList, InfiniteFooter } from '@/components/admin/kit/infinite'
+import { PaymentOnItsWay } from '@/components/shared/StripePayRow'
 import { OrdersListSkeleton, OrderCardsSkeleton } from '@/components/visitor/skeletons/account'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 
@@ -184,6 +185,7 @@ export default function OrdersPage() {
       <BusinessAccountMobileHeader />
 
       <div className="container mx-auto px-4 pt-4 pb-8">
+        <PaymentOnItsWay refresh={list.reload} />
         {/* Search */}
         {orders.length > 0 && (
           <div className="mb-4 sm:max-w-xs">

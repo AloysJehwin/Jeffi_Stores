@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { queryOne } from '@/lib/shared/db'
+import { requestOrigin } from '@/lib/payments/return-origin'
 import { stripeOffered } from '@/lib/payments/stripe/account'
 import { safeReturnPath } from '@/lib/payments/stripe/checkout'
-import { storeBaseUrlAsync } from '@/lib/catalog/brand'
 import { withApiErrors } from '@storefront/lib/api-messages'
 
 export const dynamic = 'force-dynamic'
@@ -24,8 +24,8 @@ async function get(request: NextRequest) {
   const sp = request.nextUrl.searchParams
   const sessionId = sp.get('session_id') ?? ''
   const to = safeReturnPath(sp.get('to'), '/account/orders').replace(/\/$/, '')
-  // The store's own address, as the success URL was built: never a host the request names.
-  const base = await storeBaseUrlAsync()
+  // Stays on the host Stripe sent the shopper to: the shop, the business portal or the store's own domain.
+  const base = requestOrigin(request)
   const go = (path: string) => NextResponse.redirect(new URL(path, base), 303)
   if (!/^cs_(test|live)_[A-Za-z0-9]+$/.test(sessionId)) return go(to)
   const until = Date.now() + WAIT_MS
