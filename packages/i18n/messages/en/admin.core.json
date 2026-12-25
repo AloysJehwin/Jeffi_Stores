@@ -7969,5 +7969,57 @@
       "paypal": "The pay page asks customers to pay in PayPal for goods and services, never with Friends and Family.",
       "noProtection": "The pay page tells customers that a payment this way is not covered by a buyer protection of the payment service."
     }
+  },
+  "ship24": {
+    "status": {
+      "title": "Automatic updates",
+      "on": "On: Ship24 adds this parcel's updates to the timeline.",
+      "pending": "Registering the number with Ship24…",
+      "off": "Off for this number. Save the tracking number again to turn them on.",
+      "notConnected": "Off: Ship24 is not connected.",
+      "keyRefused": "Off: Ship24 did not accept the store's key.",
+      "refused": "Off: Ship24 refused the number. Check it and save it again.",
+      "quota": "Off: the store's Ship24 plan has no shipments left for this period.",
+      "noPlan": "Off: the store's Ship24 account has no active plan.",
+      "failed": "Off: Ship24 could not be reached. Save the tracking number again to retry."
+    },
+    "card": {
+      "subtitle": "Automatic tracking updates for parcels you send with your own carrier, on your own Ship24 account.",
+      "plans": "Ship24 has a free plan; <link>its price page</link> tells what each plan covers.",
+      "webhookUrl": "Webhook address",
+      "webhookHint": "Paste it in Ship24 under Webhooks, then copy the webhook secret shown there into the field below.",
+      "copy": "Copy the address",
+      "apiKey": "Ship24 API key",
+      "apiKeyHint": "A key is saved. Type a new one only to replace it.",
+      "webhookSecret": "Webhook secret",
+      "secretHint": "Without it, Ship24's updates are refused.",
+      "secretKept": "A secret is saved. Leave empty to keep it.",
+      "connect": "Connect",
+      "update": "Save",
+      "saving": "Saving…",
+      "saved": "Ship24 is connected.",
+      "disconnect": "Disconnect",
+      "removing": "Disconnecting…",
+      "removed": "Ship24 is disconnected.",
+      "confirmRemove": "Parcels stop getting automatic updates. The updates already on orders stay.",
+      "testing": "Testing…",
+      "failed": "That did not work. Try again.",
+      "ownerOnly": "Only the owner can connect or change Ship24.",
+      "test": {
+        "button": "Test the connection",
+        "ok": "Ship24 accepts the store's key.",
+        "keyRefused": "Ship24 did not accept the key.",
+        "quota": "Ship24 accepts the key, but the plan has no shipments left for this period.",
+        "noPlan": "Ship24 accepts the key, but the account has no active plan.",
+        "unreachable": "Ship24 could not be reached. Try again shortly.",
+        "notConnected": "Ship24 is not connected."
+      }
+    },
+    "api": {
+      "ownerOnly": "Only the owner can change the Ship24 account.",
+      "abroadOnly": "Ship24 is for stores outside India.",
+      "keyRefused": "Ship24 did not accept this key.",
+      "unreachable": "Ship24 could not be reached. Try again shortly."
+    }
   }
 }

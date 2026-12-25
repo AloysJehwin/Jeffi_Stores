@@ -1340,6 +1340,9 @@ ALTER TABLE ONLY public.variant_change_requests
 ALTER TABLE ONLY public.order_tracking_updates ADD CONSTRAINT order_tracking_updates_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.order_tracking_updates ADD CONSTRAINT order_tracking_updates_status_check CHECK (status IN ('created','picked_up','in_transit','out_for_delivery','delivery_attempted','delivered','rto_initiated','rto_in_transit','rto_out_for_return','rto_delivered'));
 ALTER TABLE ONLY public.order_tracking_updates ADD CONSTRAINT order_tracking_updates_source_check CHECK (source IN ('merchant','aggregator'));
+-- order_trackers (automatic tracking of own-carrier shipments)
+ALTER TABLE ONLY public.order_trackers ADD CONSTRAINT order_trackers_pkey PRIMARY KEY (order_id);
+ALTER TABLE ONLY public.order_trackers ADD CONSTRAINT order_trackers_state_check CHECK (state IN ('pending','on','not_connected','refused','failed'));
 
 
 

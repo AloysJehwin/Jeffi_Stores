@@ -59,12 +59,16 @@ export const indianLabel = (label: string, region?: Pick<StoreRegion, 'taxRegime
 const TRADE_FILTERS = new Set(['payment_mode', 'payment_status', 'payment_type', 'methods', 'source', 'sources', 'channels', 'marketplaces'])
 const INDIAN_CHOICES = new Set(['cod', 'cod_pending', 'cod_collected', 'upi', 'upi_qr', 'razorpay', 'amazon', 'myntra', 'ajio', 'flipkart', 'marketplace'])
 
-// A parcel's way back to the store, which only the Indian courier integration reports.
-const isReturnLeg = (value: string) => value.startsWith('rto_')
+// A parcel's way back to the store, which the Indian courier integration reports, and abroad only Ship24.
+export const isReturnLeg = (value: string) => value.startsWith('rto_')
 
-/** A filter's choices without the payments, marketplaces and courier statuses a store abroad never has. */
-export const choicesAbroad = <O extends ExportFilterOption>(filter: string, options: O[]): O[] =>
-  options.filter(o => !isReturnLeg(o.value) && !(TRADE_FILTERS.has(filter) && INDIAN_CHOICES.has(o.value)))
+/** A store's region with whether it hears of parcels on their way back (abroad: Ship24 connected). */
+export type ReturnsRegion = StoreRegion & { returnLegs?: boolean }
+
+/** A filter's choices without the payments, marketplaces and courier statuses a store abroad never has (the way-back
+ *  statuses stay when the store hears of them). */
+export const choicesAbroad = <O extends ExportFilterOption>(filter: string, options: O[], returnLegs = false): O[] =>
+  options.filter(o => (returnLegs || !isReturnLeg(o.value)) && !(TRADE_FILTERS.has(filter) && INDIAN_CHOICES.has(o.value)))
 
 /**
  * The columns a store abroad exports: Indian tax columns dropped, the rest relabelled. A column written as the
@@ -81,10 +85,10 @@ export function regionColumns<C extends Pick<ExportColumn, 'label'>>(cols: C[], 
   return kept.filter(k => owner.get(k.col.label) === k).map(k => k.col)
 }
 
-export function regionFilters(filters: ExportFilter[], region: StoreRegion): ExportFilter[] {
+export function regionFilters(filters: ExportFilter[], region: ReturnsRegion): ExportFilter[] {
   if (region.isIndia) return filters
   return filters.map(f => {
-    const options = f.options && choicesAbroad(f.key, f.options).map(o => ({ ...o, label: regionLabel(o.label, region) }))
+    const options = f.options && choicesAbroad(f.key, f.options, !!region.returnLegs).map(o => ({ ...o, label: regionLabel(o.label, region) }))
     return {
       ...f,
       label: regionLabel(f.label, region),

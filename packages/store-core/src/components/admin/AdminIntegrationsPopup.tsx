@@ -7,6 +7,8 @@ import { useTranslations } from 'next-intl'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import MetaAppCard from './MetaAppCard'
 import OwnAppPanel from './integrations/OwnAppPanel'
+import Ship24Card from './integrations/Ship24Card'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import AdminSelect from './AdminSelect'
 import { badgeCls } from '@/components/admin/kit/tones'
 import { phoneIcon } from '@/components/admin/kit/phone-icon'
@@ -84,6 +86,9 @@ export default function AdminIntegrationsPopup({
   const canWrite = useCanWrite(scope === 'merchant' ? 'merchant_sync' : 'social')
   const [open, setOpen] = useState(false)
   const [toast, setToast] = useState<Toast>(null)
+  // Ship24 (automatic tracking of own-carrier parcels) is for stores outside India only.
+  const region = useStoreConfig().region
+  const abroad = !!region && !region.isIndia
 
   useEffect(() => {
     if (new URLSearchParams(window.location.search).get('connect') === '1') setOpen(true)
@@ -153,6 +158,7 @@ export default function AdminIntegrationsPopup({
                     onDone={done}
                     setToast={setToast}
                   />
+                  {abroad && <Ship24Card />}
                 </>
               ) : (
                 <MetaCard

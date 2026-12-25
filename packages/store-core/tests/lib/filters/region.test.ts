@@ -68,6 +68,10 @@ describe('regionFields', () => {
       ['brand', ['amazon', 'bosch']],
       ['shipment_status', ['in_transit', 'delivered']],
     ])
+    // A store abroad with Ship24 connected hears of parcels on their way back.
+    const ship24 = regionFields(trade, { ...DE, returnLegs: true })
+    expect(byName(ship24, 'shipment_status')?.options?.map(o => o.value)).toEqual(['in_transit', 'delivered', 'rto_initiated', 'rto_delivered'])
+    expect(byName(ship24, 'rto')).toBeTruthy()
   })
 
   it('gives the same result when run twice', () => {

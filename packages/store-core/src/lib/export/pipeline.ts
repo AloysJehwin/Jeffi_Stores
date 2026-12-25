@@ -57,7 +57,9 @@ async function regionFor(def: ExportDefinition): Promise<StoreRegion> {
   if (!region.isIndia && (def.indiaOnly || regionMaskedScopes(region).has(def.exportScope ?? def.scope))) {
     throw new ExportError("This export isn't available in your store's country.", 403)
   }
-  return region
+  if (region.isIndia) return region
+  // A store abroad with Ship24 connected hears of parcels on their way back: its export keeps those statuses.
+  return import('@/lib/shipping/aggregators/ship24-account').then(m => m.withReturnLegs(region)).catch(() => region)
 }
 
 function base(def: ExportDefinition, filters: ExportFilter[], query: URLSearchParams, region: StoreRegion) {
