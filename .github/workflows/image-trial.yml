@@ -1,0 +1,33 @@
+# Check-only branch: builds the Next apps' images as a live release does, without its secrets. Nothing is pushed.
+name: Image trial
+on:
+  push:
+    branches: [claude/ci-check-8]
+permissions:
+  contents: read
+jobs:
+  image:
+    name: Image trial · ${{ matrix.app }}
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [controller, storefront, admin, business, showcase]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { persist-credentials: false }
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
+      - name: Build as the release does (not pushed)
+        env:
+          APP: ${{ matrix.app }}-service
+        run: |
+          (while sleep 5; do free -m | awk '/^Mem/{print $3}'; done > "$RUNNER_TEMP/mem.log") &
+          start=$(date +%s); bad=0
+          docker buildx build --platform linux/arm64 -f deploy/next-app.Dockerfile --build-arg "APP=$APP" \
+            --build-arg SKIP_DB_CHECK=true --build-arg JWT_SECRET=build-only \
+            --build-arg DATABASE_URL=postgresql://build:build@localhost:5432/build \
+            --build-arg NEXT_PUBLIC_GIT_SHA=trial --build-arg NEXT_PUBLIC_APP_VERSION=0.0.0 \
+            --build-arg NEXT_PUBLIC_BASE_URL=https://jeffistores.in --build-arg NEXT_PUBLIC_APP_URL=https://jeffistores.in . || bad=1
+          echo "RESULT $APP: exit $bad, $(( $(date +%s) - start )) s, peak memory $(sort -n "$RUNNER_TEMP/mem.log" | tail -1) MB of $(free -m | awk '/^Mem/{print $2}') MB"
+          exit $bad
