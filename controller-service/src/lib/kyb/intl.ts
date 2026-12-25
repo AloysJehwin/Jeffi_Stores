@@ -1,5 +1,5 @@
-// KYB for a store outside India (D18): a photo ID, proof of address, the business registration when the business has
-// one, and a tax ID that EU and UK stores must give (D10: our fee goes to them under the reverse charge). Pure: the
+// KYB for a store outside India: a photo ID, proof of address, the business registration when the business has
+// one, and a tax ID that EU and UK stores must give (our fee goes to them under the reverse charge). Pure: the
 // wizard, the onboarding schema, the KYB rules and the staff tab share it.
 import { countryInfo } from '@jeffi/i18n'
 import { addressFormat, type AddressField } from '@/lib/shared/address-formats'

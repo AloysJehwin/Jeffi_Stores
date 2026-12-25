@@ -5,7 +5,7 @@ import path from 'node:path'
 export const MESSAGES = 'packages/i18n/messages'
 export const SOURCE_LOCALE = 'en'
 export const NAMESPACE_RE = /^[a-z][a-zA-Z0-9-]*(\.[a-z][a-zA-Z0-9-]*)*$/
-/** Keys a live locale may still lack: the gaps from before W04. It only shrinks (scripts/i18n-check.mjs). */
+/** Keys a live locale may still lack: the gaps from before the check. It only shrinks (scripts/i18n-check.mjs). */
 export const BASELINE = 'scripts/i18n-check-baseline.json'
 
 /** LOCALE_INFO in packages/i18n/src/config.ts: code, native label, English name, Intl tag (null where the entry has

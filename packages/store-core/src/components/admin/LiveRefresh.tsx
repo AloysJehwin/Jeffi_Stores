@@ -11,15 +11,12 @@ import { liveConcerns, type LiveRoute } from '@/lib/live/routes'
 import { ADMIN_LIVE_ROUTES } from '@/lib/live/routes-admin'
 import { CONTROLLER_LIVE_ROUTES } from '@/lib/live/routes-controller'
 
-// Mounted once by the shell. A change to the data behind the page on screen (lib/live/feed.ts) updates it in place
-// and never tells the person: LIVE_EVENT reloads what client components loaded, router.refresh redraws the
-// server-drawn parts (client state, inputs and scroll stay). At most once per MIN_GAP_MS. A hidden tab waits, and so
-// does a page that is held (useLiveHold) or a person in the middle of something (softHold: a drag, a zoom, typing, a
-// selection), looked at again every RECHECK_MS. Unsaved work keeps the server-drawn parts still until it is saved.
-//
-// After a release router.refresh loads the whole page anew, and what is on it is gone. So the stream names the
-// server's release, and the page picks the moment itself: while nobody looks, or after QUIET_MS without a touch, and
-// never on a page somebody has worked on. That one gets the new release with the next link, as every page does.
+// Mounted once by the shell. Changed data behind the page on screen (lib/live/feed.ts) comes in by itself, unannounced:
+// LIVE_EVENT reloads what client components loaded, router.refresh redraws the server-drawn parts and keeps client
+// state, inputs and scroll. A hidden, held (useLiveHold) or busy page (softHold) waits; unsaved work keeps the
+// server-drawn parts still until it is saved.
+// After a release router.refresh loads the whole page anew and loses what is on it, so the page picks the moment:
+// unseen, or untouched for QUIET_MS, and never once somebody worked on it (their next link brings the new release).
 
 const MIN_GAP_MS = 4000
 const RECHECK_MS = 1000

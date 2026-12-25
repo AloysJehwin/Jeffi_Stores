@@ -127,7 +127,7 @@ describe('OnboardSchema — GSTIN and licences', () => {
   })
 })
 
-// Outside India (lib/kyb/intl.ts, D10, D18): an ID, a proof of address and a tax ID replace the PAN and GST.
+// Outside India (lib/kyb/intl.ts): an ID, a proof of address and a tax ID replace the PAN and GST.
 const germany = {
   planSlug: 'basic',
   ownerName: 'Lena Fischer',

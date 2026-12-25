@@ -10,7 +10,7 @@ import { EMPTY_INTL_KYB, camel, libIdText, numberLabelText, patchDoc, type IntlK
 import { taxIdText } from './kyb-intl'
 import { IntlAddressFields } from './IntlFields'
 
-// The wizard's Business step outside India (lib/kyb/intl.ts, D18): the business, its address in the country's format,
+// The wizard's Business step outside India (lib/kyb/intl.ts): the business, its address in the country's format,
 // who signs, a tax ID (a VAT number in the EU and the UK) and the documents: a photo ID, a proof of address and the
 // registration when the business is registered. No PAN, business type or GST.
 

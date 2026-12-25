@@ -111,7 +111,7 @@ describe('isReachableBy', () => {
     expect(isReachableBy('sms', '+91 98765 43210')).toBe(true)
   })
 
-  it('reaches no other country in R1, and no number that is not E.164', () => {
+  it('reaches no other country, and no number that is not E.164', () => {
     expect(isReachableBy('sms', '+4915123456789')).toBe(false)
     expect(isReachableBy('whatsapp', '+4915123456789')).toBe(false)
     expect(isReachableBy('whatsapp', '+14155550123')).toBe(false)

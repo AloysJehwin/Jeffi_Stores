@@ -56,7 +56,7 @@ describe('KycActionButtons (pending)', () => {
     expect(JSON.parse(f.mock.calls[0][1].body)).toEqual({ paymentRequired: false })
   })
 
-  it('starts a store outside India on Optional until international cards come (D5)', async () => {
+  it('starts a store outside India on Optional until international cards come', async () => {
     const f = mockFetch(200, { ok: true })
     view({ abroad: true })
     expect(screen.getByRole('button', { name: 'Optional' })).toHaveAttribute('aria-pressed', 'true')

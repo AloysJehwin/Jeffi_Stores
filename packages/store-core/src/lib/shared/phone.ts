@@ -67,7 +67,7 @@ export function storedPhone(raw: string | null | undefined, storeCountry: string
   return digits.length === 12 && digits.startsWith(INDIA_CODE) ? digits.slice(INDIA_CODE.length) : null
 }
 
-// The calling codes each channel reaches. In R1 SMS goes by India's DLT route and WhatsApp from the platform's Indian
+// The calling codes each channel reaches. SMS goes by India's DLT route and WhatsApp from the platform's Indian
 // senders, so only Indian numbers. A code added here opens that channel to its country.
 const REACH: Readonly<Record<'sms' | 'whatsapp', readonly string[]>> = { sms: [INDIA_CODE], whatsapp: [INDIA_CODE] }
 

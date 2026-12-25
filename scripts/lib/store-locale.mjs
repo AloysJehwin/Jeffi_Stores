@@ -38,7 +38,7 @@ export const PLATFORM = [
   /^controller-service\/src\/lib\/(?:billing|payments)\//,
   /^controller-service\/src\/app\/api\/\(ecom\)\/ecom\/wallet\/topup\//,
   /^admin-service\/src\/app\/api\/\(admin\)\/admin\/financial\/wallet\/topup\//,
-  // The platform's own AI sales calls to Indian businesses (India-only in R1): Indian calling hours, rupee plan prices.
+  // The platform's own AI sales calls to Indian businesses (India-only for now): Indian calling hours, rupee plan prices.
   /^controller-service\/src\/.*outreach/i,
   /^packages\/store-core\/src\/lib\/filters\/entities\/outreach-contacts\.ts$/,
 ]

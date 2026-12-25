@@ -1,5 +1,5 @@
 // A store application from outside India (lib/kyb/intl.ts): route.ts's steps with the country's own business details
-// and documents, and no PAN, GST, Indian licences, Indian couriers or payout account (payouts are manual there, D5).
+// and documents, and no PAN, GST, Indian licences, Indian couriers or payout account (payouts are manual there).
 import { NextResponse, after } from 'next/server'
 import { countryInfo } from '@jeffi/i18n'
 import { applyStoreUpgrade, createTenant, linkOwnerTenant, ownerPhoneE164, requestServiceApproval, saveKyc, updateOwnerName } from '@/lib/tenant-registry'
@@ -71,7 +71,7 @@ export async function submitAbroad(owner: { id: string; email: string }, upgrade
   await setRequestedAddons(result.tenantId, d.addons).catch(e => console.warn('[onboard] add-ons not saved', e?.message || e))
   await updateOwnerName(owner.id, d.ownerName)
 
-  // The tax ID sits where an Indian store keeps its PAN (W28 reads it for the reverse charge); no business type or GST.
+  // The tax ID sits where an Indian store keeps its PAN (our invoice reads it for the reverse charge); no business type or GST.
   const taxId = normalizeTaxId(country, d.taxId) || null
   await saveKyc(result.tenantId, owner.id, {
     gst_number: null,

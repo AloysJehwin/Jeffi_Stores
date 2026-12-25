@@ -299,7 +299,7 @@ const ADDRESS_PATH: Record<AddressIssue, string> = {
 const notOffered = { error: 'Not offered outside India' }
 
 /**
- * A store outside India (lib/kyb/intl.ts; D10, D18): the legal name, an address in the country's own format, a photo
+ * A store outside India (lib/kyb/intl.ts): the legal name, an address in the country's own format, a photo
  * ID, proof of address, the business registration when it has one, and a tax ID that EU and UK stores must give. No
  * PAN, business type or GST, and no Indian couriers or payout accounts: shipping and payouts are manual there.
  */
@@ -359,7 +359,7 @@ export const IntlOnboardSchema = OnboardBase.extend({
   const licences = intlComplianceProblem(d.compliance?.answers)
   if (licences) issue(['compliance'], `Licences & certificates: ${licences}`)
 
-  // KYB documents (D18): only this set; the registration certificate comes with its number.
+  // KYB documents: only this set; the registration certificate comes with its number.
   const docs = d.kybDocs ?? {}
   for (const t of Object.keys(docs)) if (!isIntlKybDoc(t)) issue(['kybDocs', t], 'Unknown document type')
   if (!docs.photo_id) issue(['kybDocs', 'photo_id'], 'Upload your photo ID')

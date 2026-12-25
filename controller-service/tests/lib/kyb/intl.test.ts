@@ -22,7 +22,7 @@ import { ownerPhoneE164 } from '@/lib/tenant-registry/owners'
 
 const BERLIN = { line1: 'Invalidenstraße 1', line2: '', city: 'Berlin', region: '', postcode: '10115' }
 
-describe('tax IDs outside India (D10)', () => {
+describe('tax IDs outside India', () => {
   it('asks the EU and the UK for a VAT number, and nobody else', () => {
     expect(taxIdRequired('DE')).toBe(true)
     expect(taxIdRequired('FR')).toBe(true)
@@ -135,7 +135,7 @@ const doc = (docType: string, over: Partial<KybDoc> = {}): KybDoc => ({
 })
 const DOCS = [doc('photo_id'), doc('address_proof')]
 
-describe('evaluateKyb outside India (D18)', () => {
+describe('evaluateKyb outside India', () => {
   it('needs the ID, the proof of address and the VAT number, not PAN, GST or a payout account', () => {
     const { items, services } = evaluateKyb({ profile: profile(), docs: DOCS, bankVerified: false, licences: null, country: 'DE' })
     expect(items.pan.state).toBe('not_needed')

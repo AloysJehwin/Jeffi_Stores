@@ -3,18 +3,18 @@
 # <path> <money|time|money time>  # reason (scripts/lib/store-locale.mjs)
 
 admin-service/src/app/api/(internal)/cron/sweep-auto-tasks/route.ts money  # India's VIP task keeps its >₹50k wording; a store abroad gets the same threshold worded in its own currency (rule.abroad)
-controller-service/src/app/api/(admin)/admin/ecom/[tenantId]/wallet/route.ts money  # Jeffi's wallet: staff add a store's balance in rupees (D7)
+controller-service/src/app/api/(admin)/admin/ecom/[tenantId]/wallet/route.ts money  # Jeffi's wallet: staff add a store's balance in rupees
 controller-service/src/app/api/(admin)/admin/ecom/message-pricing/route.ts money  # Jeffi's message prices, set by staff in rupees
-controller-service/src/app/api/(ecom)/ecom/domains/orders/[orderId]/route.ts money  # domains are Jeffi's charges, paid from the wallet in rupees (D7)
+controller-service/src/app/api/(ecom)/ecom/domains/orders/[orderId]/route.ts money  # domains are Jeffi's charges, paid from the wallet in rupees
 controller-service/src/app/api/(internal)/cron/ai-hold-sweep/route.ts money  # staff alert about AI wallet holds, in rupees
 controller-service/src/lib/catalog/compliance.ts time  # India's selling-compliance rules: expiry dates are compared on India's day in the pages, the routes and the reminders alike
 controller-service/src/lib/client/ecom-analytics.ts money  # Jeffi's own sign-up and plan events for its analytics, in rupees
 controller-service/src/lib/compute/change.ts money  # compute plans are Jeffi's: the time the old database goes is said on the platform's clock
-controller-service/src/lib/compute/pricing.ts money  # Jeffi's compute prices, worked out from USD into rupees (D7)
+controller-service/src/lib/compute/pricing.ts money  # Jeffi's compute prices, worked out from USD into rupees
 controller-service/src/lib/domains/notify.ts money time  # Jeffi's domain mails: charges in rupees, dates on Indian time
-controller-service/src/lib/domains/orders.ts money  # domains are Jeffi's charges, paid from the wallet in rupees (D7)
-controller-service/src/lib/domains/pricing.ts money  # domain prices, worked out from USD into rupees (D7)
-controller-service/src/lib/domains/renewal.ts money  # domain renewals, charged to the wallet in rupees (D7)
+controller-service/src/lib/domains/orders.ts money  # domains are Jeffi's charges, paid from the wallet in rupees
+controller-service/src/lib/domains/pricing.ts money  # domain prices, worked out from USD into rupees
+controller-service/src/lib/domains/renewal.ts money  # domain renewals, charged to the wallet in rupees
 controller-service/src/lib/ecom-campaigns/ai.ts money  # Jeffi's own campaigns to store owners quote its plan prices in rupees
 controller-service/src/lib/ecom-campaigns/engine.ts time  # Jeffi's own campaigns to store owners go out on Indian hours
 controller-service/src/lib/ecom-campaigns/insights.ts time  # Jeffi's own campaign figures, counted by Indian day
@@ -28,14 +28,14 @@ controller-service/src/lib/onboarding-reminders/select.ts time  # Jeffi's remind
 controller-service/src/lib/owner-support/actions.ts money time  # staff actions on Jeffi's charges (trials): dates on Indian time
 controller-service/src/lib/referrals/reward.ts time  # Jeffi's referral rewards, counted on Indian time
 controller-service/src/lib/shared/messaging/delivery-status.ts money  # Jeffi's message charges are recorded in rupees
-controller-service/src/lib/showcase-builder/generate.ts money  # Showcase is India-only in R1
-controller-service/src/lib/showcase/billing.ts money time  # Showcase is India-only in R1: rupees, Indian time
-controller-service/src/lib/showcase/hosting.ts money time  # Showcase is India-only in R1: rupees, Indian time
+controller-service/src/lib/showcase-builder/generate.ts money  # Showcase is India-only for now
+controller-service/src/lib/showcase/billing.ts money time  # Showcase is India-only for now: rupees, Indian time
+controller-service/src/lib/showcase/hosting.ts money time  # Showcase is India-only for now: rupees, Indian time
 controller-service/src/lib/site-studio/allowance.ts time  # the studio's free weekly change is Jeffi's allowance, counted in Indian weeks
 controller-service/src/lib/site-studio/corrections.ts money  # studio changes are Jeffi's charges, in rupees
 controller-service/src/lib/site-studio/sessions.ts time  # the studio's daily allowance is Jeffi's, counted by Indian day
 controller-service/src/lib/social/ecom-services.ts money  # Jeffi's own social posts about its plans, in rupees
-packages/api-contracts/src/whatsapp-rules.ts money  # sample values for WhatsApp templates sent to Meta; WhatsApp is India-only in R1
+packages/api-contracts/src/whatsapp-rules.ts money  # sample values for WhatsApp templates sent to Meta; WhatsApp is India-only for now
 packages/list-filters/src/entities/invoices.ts money  # export column labels: the export puts the store's own sign in their place and drops the GST columns abroad (lib/export/region.ts)
 packages/list-filters/src/entities/purchase-orders.ts money  # export column labels: the export puts the store's own sign in their place abroad (lib/export/region.ts)
 packages/list-filters/src/entities/quotations.ts money time  # export column labels: the export puts the store's own sign and city time in their place and drops the GST columns abroad (lib/export/region.ts)
@@ -64,9 +64,9 @@ packages/store-core/src/lib/shared/format.ts money  # formatINR serves only the 
 packages/store-core/src/lib/shared/sms.ts money  # SMS is India-only: smsEnabled is masked off for a store abroad (region/country-policy.ts INDIA_ONLY_FLAGS) and the DLT templates carry rupee amounts
 packages/store-core/src/lib/shared/template-vars.ts money  # buildVarMap has no caller outside its tests; the composer takes only TEMPLATE_VARS from here and fills values through lib/templates/variables
 packages/store-core/src/lib/shared/whatsapp.ts money  # WhatsApp order templates are India-only: whatsappEnabled is masked off for a store abroad (region/country-policy.ts INDIA_ONLY_FLAGS)
-packages/store-core/src/lib/showcase/offer.ts money  # Showcase is India-only in R1
-packages/store-core/src/lib/showcase/starter.ts money  # a pattern that keeps numbers and rupee claims out of Showcase copy (India-only in R1)
+packages/store-core/src/lib/showcase/offer.ts money  # Showcase is India-only for now
+packages/store-core/src/lib/showcase/starter.ts money  # a pattern that keeps numbers and rupee claims out of Showcase copy (India-only for now)
 packages/store-core/src/lib/team-hub/reminders.ts money  # the meeting reminder already reads the meeting's own zone and names it; only the day-month-year pattern is India's English one
 public-api-service/src/server.ts money  # the AI wallet is Jeffi's, in rupees
 showcase-service/src/lib/geo.ts time  # a table from time zone to country, not India's clock
-showcase-service/src/lib/notify.ts money time  # Showcase is India-only in R1: Indian time
+showcase-service/src/lib/notify.ts money time  # Showcase is India-only for now: Indian time

@@ -100,7 +100,7 @@ export function sameDayPrice(expressRate: number, s: Pick<SameDaySettings, 'mark
   return Math.ceil(base + (base * s.markupPercent) / 100 + s.markupFlat)
 }
 
-// Fast delivery books Delhivery, so it runs on India's clock (TIME_ZONE) in R1.
+// Fast delivery books Delhivery, so it runs on India's clock (TIME_ZONE) for now.
 
 /** Wall-clock parts of `at` in India. */
 export function istParts(at: Date): { date: string; minutes: number; weekday: number } {

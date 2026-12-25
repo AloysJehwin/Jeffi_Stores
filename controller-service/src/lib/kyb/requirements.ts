@@ -27,7 +27,7 @@ export const SERVICE_ITEMS: Record<KybService, Exclude<KybItem, IntlKybItem>[]> 
 }
 
 /**
- * The same outside India (D18): no PAN, GST or payout account (payouts are manual there), and the registration counts
+ * The same outside India: no PAN, GST or payout account (payouts are manual there), and the registration counts
  * only when the business has one.
  */
 export const INTL_SERVICE_ITEMS: Record<KybService, KybItem[]> = {

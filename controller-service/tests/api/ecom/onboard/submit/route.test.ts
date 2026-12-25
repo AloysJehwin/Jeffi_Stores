@@ -88,7 +88,7 @@ const BODY = {
   legalsAccepted: true,
   compliance: { answers: { restricted: false, import: false } },
 }
-// Outside India (lib/kyb/intl.ts, D10, D18): an ID, a proof of address and a VAT number; no PAN, GST or payout account.
+// Outside India (lib/kyb/intl.ts): an ID, a proof of address and a VAT number; no PAN, GST or payout account.
 const GERMANY = {
   planSlug: 'basic',
   displayName: 'Fischer',
@@ -283,7 +283,7 @@ describe('onboard submit — a store outside India', () => {
     expect(r.save).toHaveBeenCalledWith('t-2', { country: 'DE', currency: 'EUR' })
   })
 
-  it('needs the VAT number of a business in the EU (D10)', async () => {
+  it('needs the VAT number of a business in the EU', async () => {
     const res = await POST(req({ ...GERMANY, taxId: '' }))
     expect(res.status).toBe(400)
     expect((await res.json()).error).toBe('Enter the business’s VAT number.')
