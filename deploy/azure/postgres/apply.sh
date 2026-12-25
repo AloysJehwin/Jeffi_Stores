@@ -1,8 +1,8 @@
 #!/bin/bash
 # The managed flagship Postgres and its alerts (main.bicep beside this file), nothing else, in resource group $AZ_RG.
-# Without --apply: read-only checks (subnet, DNS zone and link, Microsoft's verdict on the size here) and what-if,
-# which passes even for a size Azure then refuses; --apply stops on a refused size (FORCE_SIZE=1 goes on), asks for a
-# typed yes, deploys. No zone, no high availability. The admin password is Key Vault's pg-managed-admin-password, in a
+# Without --apply: read-only checks (subnet, DNS zone and link, whether the region offers the size) and what-if,
+# which passes even for a size Azure then refuses; --apply stops on a size not offered (FORCE_SIZE=1 goes on), asks
+# for a typed yes, deploys. No zone, no high availability. The admin password is Key Vault's pg-managed-admin-password, in a
 # 0600 file, never on argv: made when missing; a re-run resets the server to it; --rotate-admin makes a new one and
 # rewrites the backup's Secret. Usage: [PG_SIZE=Standard_D2ds_v5] [PG_STORAGE_GB=64] [PG_BACKUP_DAYS=14]
 #   [PG_GEO_BACKUP=true] [PG_ALERT_EMAILS=a@x,b@y] bash deploy/azure/postgres/apply.sh [--rotate-admin] [--apply]
@@ -15,6 +15,9 @@ KV=${AZ_KEY_VAULT:-jeffi-prod-kv}
 PREFIX=${AZ_PREFIX:-jeffi-prod}
 PW_SECRET=pg-managed-admin-password
 SIZE=${PG_SIZE:-Standard_D2ds_v5}
+# Tiers Microsoft's region table (learn.microsoft.com/azure/postgresql/overview#azure-regions) gives a region no
+# sizes in, although the capability API lists them: B2s was refused with SkuNotAvailable in Central India on 25 Dec.
+NOT_OFFERED=${PG_NOT_OFFERED:-centralindia:Burstable}
 APPLY=false ROTATE=false
 die() { echo "$*" >&2; exit 1; }
 say() { printf '\n== %s\n' "$*"; }
@@ -86,7 +89,7 @@ skus=$(az postgres flexible-server list-skus --location "$LOCATION" -o json 2>/d
 verdict=0
 printf '%s' "$skus" | python3 -I -c '
 import json, sys
-size, tier = sys.argv[1], sys.argv[2]
+size, tier, loc = sys.argv[1], sys.argv[2], sys.argv[3]
 def g(o, k):  # camelCase, or the snake_case some CLI versions print
     return o.get(k, o.get("".join("_" + c.lower() if c.isupper() else c for c in k))) if isinstance(o, dict) else None
 try: caps = json.loads(sys.stdin.read() or "null")
@@ -94,21 +97,23 @@ except ValueError: caps = None
 caps = [c for c in (caps if isinstance(caps, list) else [caps]) if g(c, "supportedServerEditions") is not None]
 if not caps: print("  could not read the region capabilities (retry in a minute)"); sys.exit(4)
 feats = [f for c in caps for f in g(c, "supportedFeatures") or []]
-restricted = any(g(c, "restricted") == "Enabled" for c in caps) or any(g(f, "name") == "Restricted" and g(f, "status") == "Enabled" for f in feats)
+restricted = any(g(c, "restricted") == "Enabled" for c in caps) or any(g(f, "name") in ("Restricted", "OfferRestricted") and g(f, "status") == "Enabled" for f in feats)
 eds = {g(e, "name"): e for c in caps for e in g(c, "supportedServerEditions") or []}
-print("  tiers here: " + (", ".join(sorted(n for n, e in eds.items() if g(e, "status") != "Disabled")) or "none"))
+print("  tiers the API lists: " + (", ".join(sorted(n for n, e in eds.items() if g(e, "status") != "Disabled")) or "none"))
 ed = eds.get(tier)
-no_tier = ed is None or g(ed, "status") == "Disabled"
+table = loc + ":" + tier in sys.argv[4].split(",")
+no_tier = ed is None or g(ed, "status") == "Disabled" or table
 sku = next((x for x in g(ed, "supportedServerSkus") or [] if g(x, "name") == size), None)
 st, why = (g(sku, "status") or "listed", g(sku, "reason") or g(ed, "reason") or "") if sku else ("", "")
 if restricted: print("  the region is restricted for this subscription: Microsoft has to open it (region access request)")
-if no_tier: print("  no " + tier + " sizes here: pick another PG_SIZE")
+if table: print("  the region table on Microsoft Learn gives " + loc + " no " + tier + " sizes, whatever the API lists: pick another PG_SIZE")
+elif no_tier: print("  no " + tier + " sizes here: pick another PG_SIZE")
 elif not sku: print("  " + size + " is not offered here: pick another PG_SIZE")
 else:
     print("  " + size + ": " + st + (" (" + why + ")" if why else "") + ", zones " + (",".join(map(str, g(sku, "supportedZones") or [])) or "none listed"))
     if st == "Visible" and not why: print("  (Visible, not Available: Microsoft says no more; the create decides)")
-sys.exit(3 if restricted or no_tier or not sku or st == "Disabled" or why else 0)' "$SIZE" "$TIER" || verdict=$?
-echo "  (what-if and validate pass even for a size Azure then refuses, as B2s did on 25 Dec: only this verdict and a real create tell)"
+sys.exit(3 if restricted or no_tier or not sku or st == "Disabled" or why else 0)' "$SIZE" "$TIER" "$LOCATION" "$NOT_OFFERED" || verdict=$?
+echo "  (listed is not allowed: what-if, validate and this list all passed B2s, which Azure refused on 25 Dec; a real create decides)"
 existing=$(az postgres flexible-server show -g "$RG" -n "$PREFIX-pg" --query '[state, sku.name, version]' -o tsv 2>/dev/null | tr '\t\n' '  ' || true)
 echo "  server $PREFIX-pg: ${existing:-not there yet}"
 if [ "$verdict" != 0 ] && $APPLY; then
@@ -119,7 +124,7 @@ if [ "$verdict" != 0 ] && $APPLY; then
   elif [ "$verdict" = 4 ]; then
     die "Stopped: the region's capabilities could not be read; retry, or FORCE_SIZE=1 tries anyway"
   else
-    die "Stopped: by Microsoft's capabilities $SIZE can't be created here; FORCE_SIZE=1 tries anyway"
+    die "Stopped: $SIZE is not offered in $LOCATION (above); FORCE_SIZE=1 tries anyway"
   fi
 fi
 

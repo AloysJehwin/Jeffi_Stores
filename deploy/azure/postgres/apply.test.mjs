@@ -65,7 +65,7 @@ case "$*" in
   (*"subnet show"*) echo Microsoft.DBforPostgreSQL/flexibleServers ;;
   (*"private-dns link vnet list"*) echo link ;;
   ("provider show"*) echo Registered ;;
-  (*list-skus*) echo '[{"name":"FlexibleServerCapabilities","restricted":"Disabled","supportedServerEditions":[{"name":"GeneralPurpose","supportedServerSkus":[{"name":"Standard_D2ds_v5","supportedZones":["1","2","3"],"status":"Available"}]},{"name":"MemoryOptimized","supportedServerSkus":[{"name":"Standard_E2ds_v5","status":"Available"}]}]}]' ;;
+  (*list-skus*) echo '[{"name":"FlexibleServerCapabilities","supportedFeatures":[{"name":"OfferRestricted","status":"Disabled"}],"supportedServerEditions":[{"name":"Burstable","supportedServerSkus":[{"name":"Standard_B2s","supportedZones":["1","2","3"]}]},{"name":"GeneralPurpose","supportedServerSkus":[{"name":"Standard_D2ds_v5","supportedZones":["1","2","3"]}]}]}]' ;;
   (*"flexible-server show"*) exit 3 ;;
   (*what-if*) for a in "$@"; do case $a in (@*) cat "\${a#@}" >> "$FAKE_LOG" ;; esac; done ;;
   (*) echo "not expected: $*" >&2; exit 1 ;;
@@ -89,9 +89,9 @@ test('a dry run changes nothing and hands what-if the alerts and connections; --
       env: { PATH: `${path.join(tmp, 'bin')}:${process.env.PATH}`, HOME: tmp, FAKE_LOG: log, ...env },
     })
     const out = run({ PG_ALERT_EMAILS: ' ops@example.com, ,dev@example.org' }, ['--rotate-admin'])
-    assert.match(out, /Standard_D2ds_v5: Available/)
+    assert.match(out, /Standard_D2ds_v5: listed, zones 1,2,3/)
     assert.match(out, /Dry run: nothing created or stored/)
-    assert.throws(() => run({ PG_SIZE: 'Standard_B2s' }, ['--apply']), /Stopped: by Microsoft's capabilities Standard_B2s/)
+    assert.throws(() => run({ PG_SIZE: 'Standard_B2s' }, ['--apply']), /Stopped: Standard_B2s is not offered in centralindia/)
     assert.throws(() => run({ PG_ZONE: '1' }), /no zone, no high availability/)
     assert.throws(() => run({ PG_ALERT_EMAILS: 'ops@example' }), /not a mail address/)
     const lines = fs.readFileSync(log, 'utf8').split('\n')
