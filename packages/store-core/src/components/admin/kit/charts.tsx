@@ -11,7 +11,7 @@ import { DEFAULT_CURRENCY, DEFAULT_LOCALE, formatDate, numberTagFor } from '@jef
 import { numStr, rs, rsCompact } from './format'
 import AnchorLink from '@/components/admin/anchors/AnchorLink'
 import { CardSlotContext, cardProps, tintOf, useCardSlot } from './card-slot'
-import { NoteMark, TitleIcon } from './core'
+import { NoteMark, TitleIcon } from './own-card'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { PLATFORM_CURRENCY } from '@/hooks/usePlatformMoney'
 

@@ -104,6 +104,12 @@ Pages also read right to left. Use the classes that follow the text (`ms-`, `me-
 
 Enforced by `npm run check:rtl` (`[rtl]`, a shrink-only count per file in `scripts/rtl-allowlist/`; `--prune` lowers the counts of files that have fewer).
 
+## Adjustable cards
+
+Every KPI card and chart of the store admin, the staff console and the owner portal stands in a `<WidgetArea>` (`components/admin/widgets/`), so its owner can change, hide or add to it. An area's name (`orders.overview.kpis`) and its cards' React keys name saved layouts: never rename or reuse them. A page's own card reads its settings with `useOwnCard()` (`kit/own-card`); the kit's cards already do. A list gets its cards through `ListFilters cards="orders.list.kpis"`.
+
+Enforced by `npm run check:adjustable-cards` (`[cards]`, CI "Test ratchets"; `scripts/adjustable-cards-allowlist.txt` names the exceptions with their reason and only shrinks).
+
 ## Secrets
 
 - No keys, tokens or passwords in code, files, tests, logs, commit messages or screenshots. Env files are never committed; `*.example` files hold names, not values.

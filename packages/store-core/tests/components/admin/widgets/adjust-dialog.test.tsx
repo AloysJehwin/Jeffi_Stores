@@ -506,6 +506,21 @@ describe('useAdjustable', () => {
   })
 })
 
+describe('the hint for touch screens', () => {
+  it('stands before the first card, once per device', () => {
+    vi.stubGlobal('matchMedia', (q: string) => ({ matches: q === '(pointer: coarse)', addEventListener: () => {}, removeEventListener: () => {} }))
+    localStorage.removeItem('jeffi.adjust-hint.v1')
+    const first = render(<WidgetArea area="adjust.hint.kpis">{kpis}</WidgetArea>)
+    const hint = screen.getByText('Press and hold a card to adjust it.')
+    const card = first.container.querySelector('[data-widget]')!
+    expect(hint.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+    first.unmount()
+    render(<WidgetArea area="adjust.hint.kpis">{kpis}</WidgetArea>)
+    expect(screen.queryByText('Press and hold a card to adjust it.')).toBeNull()
+  })
+})
+
 describe('a layout of the team', () => {
   it('can be published by those who may', async () => {
     layouts = { mine: {}, store: {}, canPublish: true }

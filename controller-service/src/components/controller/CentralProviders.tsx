@@ -8,7 +8,7 @@ import { api, btnGhost } from '@/components/admin/kit/core'
 import { Panel } from '@/components/admin/providers/parts'
 import { CENTRAL_ENV, CENTRAL_URL, type CentralProvidersPayload, type CentralStatus } from '@controller/lib/providers/central-model'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
-import { LookIcon, LookNote, useOwnCard, valueSize, valueStyle } from '../own-card'
+import { LookIcon, LookNote, useOwnCard, valueSize, valueStyle } from './own-card'
 
 // The platform's own Razorpay, Delhivery and Shiprocket accounts. Jeffi Stores collects and ships on them; stores without their own
 // account use them too. Their keys live in the platform secrets: the page shows their state, what runs on them and

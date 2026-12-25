@@ -47,6 +47,8 @@
     "test:store-locale": "node --test scripts/check-store-locale.test.mjs",
     "check:rtl": "node scripts/check-rtl-classes.mjs",
     "test:rtl": "node --test scripts/check-rtl-classes.test.mjs",
+    "check:adjustable-cards": "node scripts/check-adjustable-cards.mjs",
+    "test:adjustable-cards": "node --test scripts/check-adjustable-cards.test.mjs",
     "i18n:check": "node scripts/i18n-check.mjs",
     "i18n:translate": "node scripts/i18n-translate.mjs",
     "test:i18n": "node --test scripts/i18n-check.test.mjs",

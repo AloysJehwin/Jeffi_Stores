@@ -6,11 +6,11 @@ import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { DEFAULT_CURRENCY, DEFAULT_LOCALE, TIME_ZONE, intlTag, numberTagFor } from '@jeffi/i18n'
-import { AlertCircle, CheckCircle2, Info, MoreHorizontal, TrendingDown, TrendingUp } from 'lucide-react'
+import { AlertCircle, CheckCircle2, MoreHorizontal, TrendingDown, TrendingUp } from 'lucide-react'
 import AdminSelect from '@/components/admin/AdminSelect'
 import AnchorLink from '@/components/admin/anchors/AnchorLink'
-import Tooltip from '@/components/ui/Tooltip'
-import { CardSlotContext, cardProps, tintOf, useCardSlot, type CardLook } from './card-slot'
+import { CardSlotContext, cardProps, tintOf, useCardSlot } from './card-slot'
+import { NoteMark, TitleIcon } from './own-card'
 import { badgeCls, type Tone } from './tones'
 import { Pager, usePagedRows, EMBEDDED_PAGE_SIZE } from './pager'
 import { useListLinkPending } from './list-busy'
@@ -27,20 +27,6 @@ export const btnPrimary =
   'inline-flex h-control items-center justify-center gap-2 rounded-lg bg-accent-500 px-3 text-sm font-medium text-white hover:bg-accent-600 disabled:opacity-50 whitespace-nowrap'
 export const btnGhost =
   'inline-flex h-control items-center justify-center gap-2 rounded-lg border border-border-default px-3 text-sm text-foreground hover:bg-surface-secondary disabled:opacity-50 whitespace-nowrap'
-
-/** An info mark that shows `text`. */
-export function NoteMark({ text }: { text: string }) {
-  return (
-    <Tooltip content={text}>
-      <span role="img" aria-label={text} tabIndex={0} className="ms-1 inline-flex align-middle text-foreground-muted">
-        <Info className="h-3 w-3" aria-hidden />
-      </span>
-    </Tooltip>
-  )
-}
-
-/** The icon chosen for a card, before its title. */
-export const TitleIcon = ({ look }: { look?: CardLook }) => (look?.icon && !look.hideIcon ? <span className="me-1.5 inline-flex align-[-0.15em] text-foreground-muted [&_svg]:h-4 [&_svg]:w-4">{look.icon}</span> : null)
 
 export function Section({ title, children, action }: { title: string; children: React.ReactNode; action?: React.ReactNode }) {
   const slot = useCardSlot()

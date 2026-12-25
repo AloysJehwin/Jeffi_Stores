@@ -17,7 +17,7 @@ describe('console cards', () => {
   })
 
   it('draw the look chosen in their slot', () => {
-    const { container } = inSlot({ size: 's', note: 'Before refunds', hideSub: true, color: 'rgb(22 163 74)' }, <EcomHero label="MRR" value="₹9,000" note="Paid stores" tiles={[]} />)
+    const { container } = inSlot({ size: 's', note: 'Before refunds', hideSub: true, color: 'rgb(22, 163, 74)' }, <EcomHero label="MRR" value="₹9,000" note="Paid stores" tiles={[]} />)
     expect((container.firstChild as HTMLElement).dataset.widget).toBe('mrr')
     expect(screen.getByText('₹9,000').className).toContain('text-xl')
     expect(screen.getByText('₹9,000').style.color).toBe('rgb(22, 163, 74)')

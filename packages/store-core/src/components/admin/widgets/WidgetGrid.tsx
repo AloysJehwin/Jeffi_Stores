@@ -39,10 +39,12 @@ export interface GridProps {
   /** On the outermost element: the area's name and its press handlers. */
   root?: HTMLAttributes<HTMLElement> & { 'data-widget-area'?: string }
   rootRef?: Ref<HTMLDivElement>
+  /** Before the cards; `children` come after them. */
+  lead?: ReactNode
   children?: ReactNode
 }
 
-export function WidgetGrid({ kind, widgets, builtin, lookFor, ctx, fill, className = '', root, rootRef, children }: GridProps) {
+export function WidgetGrid({ kind, widgets, builtin, lookFor, ctx, fill, className = '', root, rootRef, lead, children }: GridProps) {
   const own = useCardLook()
   const cell = (w: WidgetConfig) => <WidgetCell key={w.id} cfg={w} ctx={ctx} builtin={builtin} look={(lookFor ?? own)(w)} />
   const shown = widgets.filter((w) => !w.builtin || builtin(w))
@@ -59,6 +61,7 @@ export function WidgetGrid({ kind, widgets, builtin, lookFor, ctx, fill, classNa
     if (!rest.length) {
       return (
         <div ref={rootRef} {...root} className={`kpi-grid relative ${fill ? 'kpi-fill' : ''} ${className}`}>
+          {lead}
           <div>{tiles.map(cell)}</div>
           {children}
         </div>
@@ -66,6 +69,7 @@ export function WidgetGrid({ kind, widgets, builtin, lookFor, ctx, fill, classNa
     }
     return (
       <div ref={rootRef} {...root} className={`relative space-y-4 ${className}`}>
+        {lead}
         {tiles.length > 0 && (
           <div className={`kpi-grid ${fill ? 'kpi-fill' : ''}`}>
             <div>{tiles.map(cell)}</div>
@@ -78,6 +82,7 @@ export function WidgetGrid({ kind, widgets, builtin, lookFor, ctx, fill, classNa
   }
   return (
     <div ref={rootRef} {...root} className={`relative flex flex-wrap gap-4 ${className}`}>
+      {lead}
       {blocks(shown)}
       {children}
     </div>

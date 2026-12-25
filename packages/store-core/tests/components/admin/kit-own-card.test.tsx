@@ -2,6 +2,7 @@ import { describe, it, expect, afterEach } from 'vitest'
 import type { ReactNode } from 'react'
 import { render, cleanup } from '@testing-library/react'
 import { CardSlotContext, type CardSlot } from '@/components/admin/kit/card-slot'
+import { Card } from '@/components/admin/kit/card'
 import { InnerCards, LabelRow, sizeOf, useOwnCard } from '@/components/admin/kit/own-card'
 
 afterEach(cleanup)
@@ -41,6 +42,15 @@ function Attrs() {
 }
 
 const inSlot = (slot: CardSlot | null, children: ReactNode) => render(<CardSlotContext.Provider value={slot}>{children}</CardSlotContext.Provider>)
+
+describe('Card', () => {
+  it('is named and marked by its area, and lets what it holds stand on its own', () => {
+    const { container, getByRole } = inSlot({ id: 'plans', look: { note: 'Paying stores only' } }, <Card title="Plans" hint="This month"><Tile /></Card>)
+    expect([...container.querySelectorAll('[data-widget]')].map(el => el.tagName)).toEqual(['SECTION'])
+    expect(getByRole('heading').textContent).toContain('Plans')
+    expect(getByRole('img', { name: 'Paying stores only' })).toBeTruthy()
+  })
+})
 
 describe('useOwnCard', () => {
   it('changes nothing outside an area', () => {

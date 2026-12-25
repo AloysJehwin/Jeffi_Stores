@@ -13,7 +13,7 @@ const GERMANY = { country: 'DE', currency: 'EUR', timeZone: 'Europe/Berlin', tax
 
 import { Kpi } from '@/components/admin/kit/core'
 import { Section } from '@/components/admin/kit/core'
-import { SplitRow } from '@/components/admin/kit/layout'
+import { SplitRow } from '@/components/admin/kit/split-row'
 import { WidgetArea, currentWidgets } from '@/components/admin/widgets/WidgetArea'
 import { WidgetHostContext } from '@/components/admin/widgets/stores'
 import { HOLD_MS } from '@/components/admin/widgets/card-press'
@@ -174,6 +174,38 @@ describe('every card on its own', () => {
     const written = render(<WidgetArea area="test.written.blocks" kind="blocks">{cloneElement(SplitRow({ wide, narrow, narrowFirst: true }), { key: 'top' })}</WidgetArea>)
     expect(ids(written.container)).toEqual(['top_narrow', 'top_wide'])
     expect(written.container.innerHTML.replace('test.written', 'test.split')).toBe(asPart.container.innerHTML)
+  })
+
+  it('takes a group of cards as its cards, each with its own name', () => {
+    const ids = (c: HTMLElement) => [...c.querySelectorAll('[data-widget]')].map((el) => el.getAttribute('data-widget'))
+    const { container } = render(<WidgetArea area="test.group.kpis">{kpis}</WidgetArea>)
+    expect(ids(container)).toEqual(['a', 'b'])
+    expect(container.querySelectorAll('.kpi-grid > div > *')).toHaveLength(2)
+    fireEvent.pointerOver(screen.getByText('Orders'), { pointerType: 'mouse' })
+    expect(screen.getByRole('button', { name: 'Adjust Orders' })).toBeTruthy()
+    const plain = render(
+      <WidgetArea area="test.group.blocks" kind="blocks" className="grid gap-4">
+        <div><h3>Cities</h3></div>
+        <>
+          <div><h3>Buyers</h3></div>
+          <div><h3>Sellers</h3></div>
+        </>
+      </WidgetArea>
+    )
+    expect(ids(plain.container)).toEqual(['i0', 'i1_0', 'i1_1'])
+  })
+
+  it('shows a layout saved when the group was one card with all its cards', async () => {
+    const saved = { v: 1, widgets: [{ id: 'i0', builtin: 'i0', type: 'number', w: 1, h: 2 }, { id: 'w1', type: 'tile', w: 1, h: 1, title: 'Placed', series: [{ measure: 'orders.placed' }] }] }
+    fetchMock.mockImplementationOnce(async () => json({ mine: { 'test.oldgroup.kpis': saved }, store: {}, canPublish: false }))
+    render(
+      <WidgetHostContext.Provider value={{ layouts: '/api/old-group', catalog: true }}>
+        <WidgetArea area="test.oldgroup.kpis">{kpis}</WidgetArea>
+      </WidgetHostContext.Provider>
+    )
+    expect(await screen.findByText('Placed')).toBeTruthy()
+    expect(screen.getByText('Revenue')).toBeTruthy()
+    expect(screen.getByText('Orders')).toBeTruthy()
   })
 
   it('names a card without a title by its heading, and marks it by its place', () => {

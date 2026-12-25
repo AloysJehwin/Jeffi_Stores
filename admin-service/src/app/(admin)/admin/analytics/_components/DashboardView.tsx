@@ -135,7 +135,7 @@ export function DashboardView({ doc, onChange }: { doc: DashboardDoc; onChange: 
       {doc.layout.widgets.length === 0 ? (
         <div className="rounded-xl border border-dashed border-border-default bg-surface-elevated p-8 text-center text-sm text-foreground-muted">{doc.canEdit ? t('emptyDashboard') : t('emptyShared')}</div>
       ) : (
-        <WidgetGrid kind="blocks" widgets={doc.layout.widgets} builtin={() => null} ctx={ctx} rootRef={grid} root={doc.canEdit ? { 'data-widget-area': 'analytics', ...adjust.handlers } : undefined}>
+        <WidgetGrid kind="blocks" widgets={doc.layout.widgets} builtin={() => null} ctx={ctx} rootRef={grid} root={doc.canEdit ? { 'data-widget-area': 'analytics', ...adjust.handlers } : undefined} lead={doc.canEdit && adjust.hint}>
           {doc.canEdit && adjust.ui}
         </WidgetGrid>
       )}
