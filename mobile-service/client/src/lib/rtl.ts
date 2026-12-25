@@ -49,3 +49,10 @@ export const typesLtr = (keyboardType: string | undefined) => !!keyboardType && 
 /** Scripts whose letters join: letter spacing pulls them apart and they have no italics. */
 const JOINED = new Set(['ar', 'fa', 'ur', 'ps', 'sd'])
 export const joinsLetters = (locale: string) => JOINED.has(locale.split('-')[0])
+
+/** A language's own name in a list of names: kept in its own direction (an isolate) when that differs from the
+ *  layout's, so the row still lines up with the others. Names that read the layout's way are returned as they are. */
+export function ownDirection(name: string, dir: 'ltr' | 'rtl', layoutRtl: boolean): string {
+  if ((dir === 'rtl') === layoutRtl) return name
+  return `${dir === 'rtl' ? '\u2067' : LRI}${name}${PDI}`
+}

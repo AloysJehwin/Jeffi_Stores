@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isolateLtr, joinsLetters, mirrorGradient, mirrorOffset, swipeStep, tapStep, towardsEnd, turnsInRtl, typesLtr } from '../../client/src/lib/rtl'
+import { isolateLtr, joinsLetters, mirrorGradient, ownDirection, mirrorOffset, swipeStep, tapStep, towardsEnd, turnsInRtl, typesLtr } from '../../client/src/lib/rtl'
 
 describe('gradients in a right-to-left layout', () => {
   it('turns sideways gradients and leaves the rest', () => {
@@ -75,5 +75,18 @@ describe('scripts whose letters join', () => {
     expect(joinsLetters('ar')).toBe(true)
     expect(joinsLetters('ar-SA')).toBe(true)
     for (const l of ['en', 'hi', 'ta', 'de', 'id']) expect(joinsLetters(l)).toBe(false)
+  })
+})
+
+describe('language names in the picker', () => {
+  it('keeps a name in its own direction when it differs from the layout', () => {
+    expect(ownDirection('العربية', 'rtl', false)).toBe('\u2067العربية\u2069')
+    expect(ownDirection('English', 'ltr', true)).toBe('\u2066English\u2069')
+  })
+
+  it('leaves names that read the layout\'s way as they are', () => {
+    expect(ownDirection('English', 'ltr', false)).toBe('English')
+    expect(ownDirection('தமிழ்', 'ltr', false)).toBe('தமிழ்')
+    expect(ownDirection('العربية', 'rtl', true)).toBe('العربية')
   })
 })
