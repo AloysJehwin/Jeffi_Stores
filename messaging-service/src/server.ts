@@ -490,7 +490,7 @@ app.post<{ Body: { channel: string; slug: string; locale?: string; versionId?: s
     let body = renderVars(v.body, vars, isEmail)
     const b = req.body as any
     const preheader = v.preheader ? renderVars(v.preheader, vars) : null
-    if (isEmail && t.version.layout !== 'none') body = wrapEmail(body, { brand: b.brand ?? req.claims.tenantSlug, footerContact: b.footer_contact, accent: b.accent, preheader, ...(await shellIn(t.variant.locale, b.kicker)) })
+    if (isEmail && t.version.layout !== 'none') body = wrapEmail(body, { brand: b.brand ?? req.claims.tenantSlug, footerContact: b.footer_contact, footerAddress: b.footer_address, accent: b.accent, preheader, ...(await shellIn(t.variant.locale, b.kicker)) })
     return { channel: t.template.channel, subject, body, missing, sampled: missing }
   }
 )

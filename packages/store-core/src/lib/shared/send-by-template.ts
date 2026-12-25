@@ -60,15 +60,17 @@ export interface SendResult {
   locale?: string | null
 }
 
-export async function brandFields(channel: Channel): Promise<{ brand?: string; kicker?: string; footer_contact?: string; accent?: string }> {
+export async function brandFields(channel: Channel): Promise<{ brand?: string; kicker?: string; footer_contact?: string; footer_address?: string; accent?: string }> {
   if (channel !== 'email') return {}
   try {
-    const { currentBrandNameAsync, storeContactLine, storeMailTheme } = await import('@/lib/catalog/brand')
-    const [brand, footer_contact, theme] = await Promise.all([currentBrandNameAsync(), storeContactLine(), storeMailTheme()])
+    const { currentBrandNameAsync, storeAddressLine, storeContactLine, storeMailTheme } = await import('@/lib/catalog/brand')
+    const [brand, footer_contact, address, theme] = await Promise.all([currentBrandNameAsync(), storeContactLine(), storeAddressLine(), storeMailTheme()])
     return {
       brand,
       kicker: 'Notifications',
       footer_contact: footer_contact || undefined,
+      // The store's address heads the footer, as in the mails the store apps build themselves.
+      footer_address: address.slice(0, 500) || undefined,
       accent: /^#[0-9a-f]{6}$/i.test(theme.accent) ? theme.accent : undefined,
     }
   } catch { return {} }

@@ -32,6 +32,7 @@ export interface SendJob {
   /** The language the template went out in. */
   lang?: string | null
   footerContact?: string
+  footerAddress?: string
   accent?: string
   replyTo?: string
   inReplyTo?: string
@@ -61,7 +62,7 @@ export async function callProvider(job: SendJob, sender: TenantSender | null): P
   const { id, to, body, template, providerRef, variables, dlt, country } = job
   if (job.channel === 'email') {
     // layout 'none': the template's HTML exactly as written, no store header/footer.
-    const html = job.layout === 'none' ? body : wrapEmail(body, { brand: job.brand, footerContact: job.footerContact, accent: job.accent, replyHint: !!job.replyTo, preheader: job.preheader, ...(await shellIn(job.lang, job.kicker)) })
+    const html = job.layout === 'none' ? body : wrapEmail(body, { brand: job.brand, footerContact: job.footerContact, footerAddress: job.footerAddress, accent: job.accent, replyHint: !!job.replyTo, preheader: job.preheader, ...(await shellIn(job.lang, job.kicker)) })
     const ref = await sendEmail({ to, from: job.from!, subject: job.subject!, html, replyTo: job.replyTo, inReplyTo: job.inReplyTo, bulk: job.bulk })
     return { provider: 'ses', ref }
   }

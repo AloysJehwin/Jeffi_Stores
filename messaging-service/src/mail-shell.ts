@@ -11,6 +11,8 @@ export interface WrapOpts {
   brand?: string
   kicker?: string
   footerContact?: string
+  /** The store's postal address, above the contact line. */
+  footerAddress?: string
   preheader?: string | null
   accent?: string
   /** The mail carries a reply address that is read: invite the customer to reply. */
@@ -35,7 +37,7 @@ export function wrapEmail(body: string, opts: WrapOpts): string {
     brand: opts.brand || DEFAULT_KICKER,
     kicker: opts.kicker,
     content: body,
-    footerLines: opts.footerContact ? [escapeHtml(opts.footerContact)] : [],
+    footerLines: [opts.footerAddress, opts.footerContact].filter((l): l is string => !!l?.trim()).map(l => escapeHtml(l)),
     preheader: opts.preheader || undefined,
     lang: opts.lang || undefined,
     replyHintText: opts.replyHintText,

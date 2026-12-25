@@ -22,6 +22,7 @@ import AnnouncementBar from '@/components/visitor/AnnouncementBar'
 import Footer from './visitor/Footer'
 import PoweredByLine from './visitor/PoweredByLine'
 import LocaleLink from '@/components/i18n/LocaleLink'
+import LanguageSwitcher from '@/components/i18n/LanguageSwitcher'
 import PhotoCredits from './visitor/site/PhotoCredits'
 import WithdrawalLinks from './visitor/WithdrawalLinks'
 import type { StockCredit } from '@/lib/ai/stock-credits'
@@ -127,6 +128,8 @@ export default function ConditionalLayout({
                           <div className="bg-surface px-4 pt-3 text-center text-xs text-foreground-muted">
                             <LocaleLink href="/accessibility" className="inline-flex min-h-[24px] items-center underline">{tChrome('footer.accessibility')}</LocaleLink>
                             <WithdrawalLinks linkClassName="ms-3 inline-flex min-h-[24px] items-center underline" />
+                            {/* A designed footer brings no language choice of its own; this hides itself with one language. */}
+                            <LanguageSwitcher className="ms-3 inline-flex align-middle" />
                           </div>
                           <PhotoCredits credits={photoCredits} className="bg-surface px-4 py-3 text-center text-xs text-foreground-muted" />
                           {cookieConsent && (

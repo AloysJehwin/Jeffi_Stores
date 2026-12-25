@@ -819,14 +819,13 @@ export default function NewPOPage() {
         setSaving(false)
         return
       }
-      // Clean up the draft + close the session as 'save' (no cancel-rollback).
+      // Clean up the draft. Publishing it closed its lock and the edit session with it: closing again answers 404.
       if (draftIdRef.current) {
         await fetch(`/api/admin/inventory/po/draft/${draftIdRef.current}`, {
           method: 'DELETE',
           credentials: 'include',
         }).catch(() => {})
       }
-      await edit.save().catch(() => false)
       router.push(ap('/admin/purchase-orders?tab=orders'))
     } catch {
       showToast(t('purchaseOrders.form.createOrderFailed'), 'error')

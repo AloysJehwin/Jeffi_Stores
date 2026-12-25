@@ -790,6 +790,13 @@ body:has([data-bottom-bar='cart'], [data-bottom-bar='checkout']):has([data-botto
   text-align: -webkit-match-parent;
   text-align: match-parent;
 }
+/* A text the store wrote in a designed section takes the direction of its first letter, so an English sentence ends
+   with its own mark; alignment stays the page's. Not buttons or table cells, which align themselves. */
+:where([dir='rtl'] [data-code-section] :is(h1, h2, h3, h4, h5, h6, p, li, blockquote, dt, dd, figcaption)) {
+  unicode-bidi: plaintext;
+  text-align: -webkit-match-parent;
+  text-align: match-parent;
+}
 /* A heading cell centres itself unless something around it sets an alignment, and `start` counts as nothing (it is the
    initial value; `left` was not). Sections stored with .text-left are drawn with start too. */
 :where(.text-start, .text-left) :is(th, caption) { text-align: inherit; }

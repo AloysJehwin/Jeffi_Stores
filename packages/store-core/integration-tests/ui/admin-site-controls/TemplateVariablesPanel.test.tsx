@@ -24,7 +24,7 @@ beforeEach(() => {
 
 const loadBody = {
   variables: [
-    { key: 'customer_first_name', label: 'First name', description: 'Buyer first name', sample: 'Aloys', builtIn: true },
+    { key: 'customer_first_name', label: 'First name', description: 'Buyer first name', sample: 'Asha', builtIn: true },
   ],
   custom: [
     { id: 'c1', key: 'support_hours', label: 'Support hours', description: '', value: '9-5', isEnabled: true },
@@ -50,7 +50,7 @@ describe('TemplateVariablesPanel', () => {
     render(<TemplateVariablesPanel />)
     await waitFor(() => expect(screen.getByText('First name')).toBeInTheDocument())
     expect(screen.getByText('{customer_first_name}')).toBeInTheDocument()
-    expect(screen.getByText('e.g. Aloys')).toBeInTheDocument()
+    expect(screen.getByText('e.g. Asha')).toBeInTheDocument()
     expect(screen.getByText('Support hours')).toBeInTheDocument()
     expect(screen.getByText('{support_hours}')).toBeInTheDocument()
   })

@@ -416,7 +416,7 @@ const TOOLS = [
   },
   {
     name: 'find_customer_orders',
-    description: 'Look up a customer by name or email and return their orders, most-recent first. Use when an MCP client references "Aloys Jehwin\'s recent order" without an order number.',
+    description: 'Look up a customer by name or email and return their orders, most-recent first. Use when an MCP client references "Asha Rao\'s recent order" without an order number.',
     inputSchema: {
       type: 'object',
       properties: {
