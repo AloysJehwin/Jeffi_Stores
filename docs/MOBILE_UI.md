@@ -53,9 +53,12 @@ options are 36 inside a 4 px frame), pager button and main action. There is no s
 3. **Tabs** (`TabStrip`, `Tabs`, `TabLinks`). A tab's tools (`TabActionsPortal`) go on the line under them.
 4. **Tools line.** The period is at the start, the tools at the end.
 5. **Search line** (`DataToolbar`). The field fills the line, then come the filter button and "…".
-6. **KPI cards**, two columns 12 apart.
-7. **Blocks**, 16 apart, 16 inside, radius 12. A card inside a card loses its frame. A stack or grid that is wider apart on desktop adds `max-md:space-y-4` or `max-md:gap-4`; a card padded `p-5` or `p-6` adds `max-md:p-4`; `rounded-2xl` adds `max-md:rounded-xl`.
-8. **Sort** at the end of the list's first line, with the count at the start (`MobileSort`).
+6. **KPI cards**, two columns 12 apart. Holding a card opens its settings (`widgets/Adjustable.tsx`); "Add KPI cards"
+   and "Customise dashboard" are rows of a "…" menu, never buttons of their own (`data-fold-always` folds even one).
+7. **Blocks**, 16 apart, 16 inside, radius 12. A card inside a card loses its frame: kit cards carry `data-card`, list
+   cards `data-list-card`, and a hand-built frame adds the mark itself. A stack or grid that is wider apart on desktop adds `max-md:space-y-4` or `max-md:gap-4`; a card padded `p-5` or `p-6` adds `max-md:p-4`; `rounded-2xl` adds `max-md:rounded-xl`.
+8. **Sort** at the end of the list's first line, with the count at the start (`SortBar` in `kit/list-sort.tsx`, which
+   `DataTable` draws; a hand-built list uses `MobileSort`, the same bar on `?sort&dir`, without the count).
 9. **List cards**, 12 apart (`MobileListCard`).
 10. **Pager.**
 
