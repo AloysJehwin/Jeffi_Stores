@@ -239,7 +239,7 @@ export default function DomainPurchase({ tenantId, tenantSlug, siteId }: { tenan
                         {o.hosts.map(h => (
                           <li key={h.host} className="flex min-w-0 flex-col gap-0.5 sm:flex-row sm:items-center sm:gap-2">
                             <span className="shrink-0 break-words text-xs text-foreground-muted sm:w-28">{hostLabel(o, h.host)}</span>
-                            <a href={`https://${h.host}`} target="_blank" rel="noopener noreferrer" className="inline-flex min-w-0 items-center gap-1 font-mono text-xs text-foreground underline-offset-2 hover:underline">
+                            <a href={`https://${h.host}`} target="_blank" rel="noopener noreferrer" className="inline-flex min-w-0 items-center gap-1 max-md:relative max-md:hit-44 font-mono text-xs text-foreground underline-offset-2 hover:underline">
                               <span className="min-w-0 break-all"><Ltr>{h.host}</Ltr></span> <ExternalLink className="h-3 w-3 shrink-0" />
                             </a>
                             {!h.live && <span className="text-[10px] text-foreground-muted">{t('domains.issuingHttps')}</span>}

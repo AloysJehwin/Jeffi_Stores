@@ -148,7 +148,7 @@ export default function ApiKeysClient({ services, approved, docsUrl }: { service
 
       <p className="text-sm text-foreground-secondary">
         {t('apiKeys.reference')}{' '}
-        <a href={`${docsUrl}/docs`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 org-brown font-semibold hover:underline">
+        <a href={`${docsUrl}/docs`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 max-md:relative max-md:hit-44 org-brown font-semibold hover:underline">
           {t('apiKeys.documentation')} <ExternalLink aria-hidden className="h-3.5 w-3.5" />
         </a>
       </p>

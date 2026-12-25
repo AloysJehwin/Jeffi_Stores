@@ -205,7 +205,7 @@ export default function CustomDomains({
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex min-w-0 flex-wrap items-center gap-2">
                     {d.status === 'verified' ? (
-                      <a href={`https://${d.domain}`} target="_blank" rel="noopener noreferrer" className="inline-flex min-w-0 items-center gap-1.5 font-mono text-base text-foreground underline-offset-2 hover:underline">
+                      <a href={`https://${d.domain}`} target="_blank" rel="noopener noreferrer" className="inline-flex min-w-0 items-center gap-1.5 max-md:relative max-md:hit-44 font-mono text-base text-foreground underline-offset-2 hover:underline">
                         <span className="min-w-0 break-all"><Ltr>{d.domain}</Ltr></span>
                         <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden />
                       </a>

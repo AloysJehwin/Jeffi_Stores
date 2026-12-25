@@ -16,7 +16,7 @@ const secondary =
 
 function Address({ host }: { host: string }) {
   return (
-    <a href={`https://${host}`} target="_blank" rel="noopener noreferrer" className="inline-flex min-w-0 max-w-full items-center gap-1 break-all font-mono text-foreground underline-offset-2 hover:underline">
+    <a href={`https://${host}`} target="_blank" rel="noopener noreferrer" className="inline-flex min-w-0 max-w-full items-center gap-1 max-md:relative max-md:hit-44 break-all font-mono text-foreground underline-offset-2 hover:underline">
       {host} <ExternalLink className="h-3.5 w-3.5 shrink-0" />
     </a>
   )

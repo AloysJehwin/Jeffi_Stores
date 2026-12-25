@@ -173,8 +173,8 @@ function ServiceCard({ service, state, prices, compact, kyb }: { service: ApiSer
           </button>
         )}
         {state.status === 'pending' && !blocked && <span className="text-sm text-foreground-secondary">{t('services.reviewing', { reviewTime: t('shared.reviewTime') })}</span>}
-        {compact && <Link href="/dashboard/services" className="text-sm font-semibold ecom-accent-text hover:underline">{t('services.learnMore')}</Link>}
-        {state.status !== 'off' && <Link href="/dashboard/api-keys" className="text-sm font-semibold text-foreground-secondary hover:text-foreground">{t('services.apiKeys')}</Link>}
+        {compact && <Link href="/dashboard/services" className="max-md:relative max-md:hit-44 text-sm font-semibold ecom-accent-text hover:underline">{t('services.learnMore')}</Link>}
+        {state.status !== 'off' && <Link href="/dashboard/api-keys" className="max-md:relative max-md:hit-44 text-sm font-semibold text-foreground-secondary hover:text-foreground">{t('services.apiKeys')}</Link>}
       </div>
     </section>
   )

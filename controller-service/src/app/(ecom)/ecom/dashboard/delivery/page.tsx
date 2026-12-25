@@ -42,7 +42,7 @@ export default async function DeliveryPage() {
           title={t('delivery.how.title')}
           action={
             tenant.rds_endpoint ? (
-              <a href={`https://admin-${tenant.slug}.jeffistores.in`} target="_blank" rel="noopener noreferrer" className="inline-flex max-w-full items-center gap-1.5 text-sm font-semibold ecom-accent-text hover:underline">
+              <a href={`https://admin-${tenant.slug}.jeffistores.in`} target="_blank" rel="noopener noreferrer" className="inline-flex max-w-full items-center gap-1.5 max-md:relative max-md:hit-44 text-sm font-semibold ecom-accent-text hover:underline">
                 <span className="truncate" title={t('delivery.openAdmin')}>{t('delivery.openAdmin')}</span>
                 <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden />
               </a>

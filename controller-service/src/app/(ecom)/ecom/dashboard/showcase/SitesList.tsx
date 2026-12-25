@@ -97,7 +97,7 @@ export default function SitesList({ sites, tenantSlug, revisions = {} }: { sites
                         </p>
                       )}
                       {rev && (
-                        <Link href={`${base}${query}`} className="mt-1.5 inline-flex max-w-full items-center gap-1.5 text-sm font-semibold ecom-accent-text hover:underline">
+                        <Link href={`${base}${query}`} className="mt-1.5 inline-flex max-w-full items-center gap-1.5 max-md:relative max-md:hit-44 text-sm font-semibold ecom-accent-text hover:underline">
                           <Sparkles className="h-4 w-4 shrink-0" /> <Truncate>{t(REVISION[rev.status])}</Truncate>
                         </Link>
                       )}

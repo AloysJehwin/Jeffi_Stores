@@ -33,7 +33,7 @@ export default async function SubscribePage({ searchParams }: { searchParams: Pr
   const header = <PageHeader eyebrow={t('billing.eyebrow')} title={t('billing.subscribe.title')} description={t('billing.subscribe.description')} />
   const billing = `/dashboard/billing?tenant=${encodeURIComponent(tenant.slug)}`
   const back = (
-    <Link href={billing} className="text-sm font-semibold ecom-accent-text hover:underline">
+    <Link href={billing} className="max-md:relative max-md:hit-44 text-sm font-semibold ecom-accent-text hover:underline">
       {t('billing.subscribe.back')}
     </Link>
   )

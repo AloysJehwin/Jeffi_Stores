@@ -237,7 +237,7 @@ export default function BulkDocuments({ seller, prices, balance }: { seller: Sel
         <span key="r" className="block max-w-[14rem] truncate text-xs" title={it.reference ?? undefined}>{it.reference ?? '—'}</span>,
         it.result ? <span key="n" className="font-mono text-xs"><Ltr>{it.result.number}</Ltr><span className="ms-1.5 font-sans capitalize text-foreground-muted">{typeName(it.result.type)}</span></span> : '—',
         it.result ? <span key="t" className="tabular-nums">{fmtIn(it.result.totals.total, currency)}</span> : '—',
-        it.result ? <span key="l" className="inline-flex items-center gap-3 text-xs"><a href={it.result.view_url} target="_blank" rel="noreferrer" className="font-semibold org-brown hover:underline">{t('documents.view')}</a><PdfLink href={it.result.pdf_url} className="inline-flex items-center gap-1 font-semibold org-brown hover:underline" /></span> : null,
+        it.result ? <span key="l" className="inline-flex items-center gap-3 text-xs"><a href={it.result.view_url} target="_blank" rel="noreferrer" className="max-md:relative max-md:hit-44 font-semibold org-brown hover:underline">{t('documents.view')}</a><PdfLink href={it.result.pdf_url} className="inline-flex items-center gap-1 font-semibold org-brown hover:underline" /></span> : null,
       ]}
     />
   )
