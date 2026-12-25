@@ -36,6 +36,7 @@ Country, currency, time zone, tax regime, the month its financial year starts an
 - What a file may still keep, with the reason, stands in `scripts/store-locale-allowlist/`. The lists only shrink.
 - The platform's own prices stay in rupees everywhere: `formatPlatformMoney()`.
 - English that reads differently abroad ("postal code", "tax ID") lives in `packages/i18n/messages/en/intl/<namespace>.json`, those keys alone.
+- Starter content (themes, site packs, section templates, slides) is written for India. A store abroad gets it through `lib/site/abroad-words.ts`; `site-abroad-words.test.ts` fails when a new text brings an Indian phrase that isn't in that list.
 
 ## Languages
 
