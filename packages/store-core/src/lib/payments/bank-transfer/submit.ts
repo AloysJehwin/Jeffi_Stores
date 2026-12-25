@@ -130,8 +130,8 @@ async function submitProof(input: ProofInput, mode: 'bank_transfer' | typeof MAN
   if (files.length) await inBackground(() => readProof(proof.id, files, expected))
   if (order.customer_email) {
     const mail = [order.customer_email, order.customer_name || '', order.order_number, input.orderId, 'proof_received', Number(order.total_amount)] as const
-    const sent = method ? sendPaymentStatusUpdate(...mail, undefined, { method: method.name }) : sendPaymentStatusUpdate(...mail)
-    sent.catch(() => {})
+    // Not left running by itself: once after() work starts, it can't read the request and goes out as the platform's.
+    await inBackground(() => (method ? sendPaymentStatusUpdate(...mail, undefined, { method: method.name }) : sendPaymentStatusUpdate(...mail)))
   }
   // Abroad a manual method is the only way to be paid, and Payment confirmations may not be in the store's plan.
   if (method && !(await getStoreRegion()).isIndia) {
