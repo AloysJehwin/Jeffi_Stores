@@ -69,7 +69,7 @@ export default function StoreLanguagesClient({ defaultLocale, enabled, canWrite,
                       <input type="checkbox" checked={isChosen(code)} disabled={code === fallback} onChange={() => toggle(code)} className="h-4 w-4 accent-accent-500" />
                       <span className="min-w-0 flex-1">
                         <span lang={code} className="font-medium">{LOCALE_INFO[code].label}</span>
-                        {name !== LOCALE_INFO[code].label && <span className="ml-2 text-xs text-foreground-muted">{name}</span>}
+                        {name !== LOCALE_INFO[code].label && <span className="ms-2 text-xs text-foreground-muted">{name}</span>}
                       </span>
                       {isBeta(code) && <span className="rounded bg-surface-secondary px-1.5 py-0.5 text-xs text-foreground-muted">{t('languages.betaBadge')}</span>}
                       {code === fallback && <span className="text-xs text-foreground-muted">{t('languages.defaultBadge')}</span>}
@@ -92,7 +92,7 @@ export default function StoreLanguagesClient({ defaultLocale, enabled, canWrite,
       </Card>
 
       <Card title={t('languages.aboutTitle')}>
-        <ul className="list-disc space-y-2 pl-4 text-sm text-foreground-secondary">
+        <ul className="list-disc space-y-2 ps-4 text-sm text-foreground-secondary">
           <li>{t('languages.aboutSwitch')}</li>
           <li>{t('languages.aboutMessages')}</li>
           <li>{t('languages.aboutTemplates')}</li>

@@ -54,7 +54,7 @@ export function BankFilterRow({ value, onChange, accounts, onTools }: { value: B
       <BankSearch value={value.q} onChange={q => onChange({ ...value, q })} accountId={value.accountId} />
       <button type="button" onClick={() => setOpen(true)} aria-label={t('filters.title')} title={t('filters.title')} className={iconBtn}>
         <SlidersHorizontal className="h-4 w-4" />
-        {extra > 0 && <span className="absolute -right-1.5 -top-1.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-accent-500 px-1 text-[10px] font-semibold text-white">{extra}</span>}
+        {extra > 0 && <span className="absolute -end-1.5 -top-1.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-accent-500 px-1 text-[10px] font-semibold text-white">{extra}</span>}
       </button>
       <button type="button" onClick={onTools} aria-label={t('tools.title')} title={t('tools.title')} className={iconBtn}>
         <Wrench className="h-4 w-4" />

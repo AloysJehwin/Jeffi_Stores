@@ -77,7 +77,7 @@ export function ShareDialog({ doc, onClose, onChange }: { doc: DashboardDoc; onC
 
         <FormField label={t('people')}>
           <div className="relative">
-            <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-foreground-muted" />
+            <Search className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 w-4 h-4 text-foreground-muted" />
             <input
               type="text"
               role="combobox"
@@ -91,7 +91,7 @@ export function ShareDialog({ doc, onClose, onChange }: { doc: DashboardDoc; onC
                 setQ(e.target.value)
                 setOpen(true)
               }}
-              className="w-full h-control rounded-lg border border-border-default bg-surface pl-9 pr-3 text-sm text-foreground placeholder:text-foreground-muted focus:outline-none focus:border-accent-500"
+              className="w-full h-control rounded-lg border border-border-default bg-surface ps-9 pe-3 text-sm text-foreground placeholder:text-foreground-muted focus:outline-none focus:border-accent-500"
             />
             {open && picks.length > 0 && (
               <ul role="listbox" className="absolute z-20 mt-1 w-full max-h-60 overflow-y-auto rounded-lg border border-border-default bg-surface-elevated shadow-lg py-1">
@@ -106,7 +106,7 @@ export function ShareDialog({ doc, onClose, onChange }: { doc: DashboardDoc; onC
                         setShares((l) => [...(l ?? []), { adminId: m.id, name: m.name, access: 'view' }])
                         setQ('')
                       }}
-                      className="w-full text-left px-3 py-1.5 text-sm text-foreground hover:bg-surface-secondary"
+                      className="w-full text-start px-3 py-1.5 text-sm text-foreground hover:bg-surface-secondary"
                     >
                       {m.name || t('teamMember')}
                     </button>

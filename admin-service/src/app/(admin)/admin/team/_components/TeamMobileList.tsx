@@ -61,7 +61,7 @@ export default function TeamMobileList({ admins, currentAdminId, scopeLabels, ce
                     <p title={displayName(admin)} className="text-sm font-semibold text-foreground truncate">
                       {displayName(admin)}
                       {admin.id === currentAdminId && (
-                        <span className="ml-1.5 text-xs font-normal text-accent-500">{t('team.you')}</span>
+                        <span className="ms-1.5 text-xs font-normal text-accent-500">{t('team.you')}</span>
                       )}
                     </p>
                     <p className="text-xs text-foreground-muted capitalize">{roleName(admin.role)}</p>

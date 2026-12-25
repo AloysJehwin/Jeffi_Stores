@@ -541,7 +541,7 @@ export default function CrmMailerPanel({ segmentKey, segmentLabel, segmentName =
             <p className="text-[11px] text-foreground-muted mt-1.5">
               {t.rich('crm.mailer.tokensHelp', {
                 token: '{customer_first_name}',
-                code: chunks => <code className="font-mono bg-surface-secondary px-1 rounded">{chunks}</code>,
+                code: chunks => <code dir="ltr" className="font-mono bg-surface-secondary px-1 rounded">{chunks}</code>,
               })}
             </p>
           </div>

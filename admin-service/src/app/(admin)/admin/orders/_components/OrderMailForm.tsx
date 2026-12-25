@@ -488,7 +488,7 @@ export default function OrderMailForm({
             <p className="mt-1.5 text-[11px] text-foreground-muted">
               {t.rich(isList ? 'orders.mail.tokensList' : 'orders.mail.tokensSingle', {
                 token: '{{order_number}}',
-                code: chunks => <code className="rounded bg-surface-secondary px-1 font-mono">{chunks}</code>,
+                code: chunks => <code dir="ltr" className="rounded bg-surface-secondary px-1 font-mono">{chunks}</code>,
               })}
             </p>
           </div>

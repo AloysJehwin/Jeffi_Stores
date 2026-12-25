@@ -123,13 +123,13 @@ export default function AudiencesView({ d: initial }: { d: AudiencesData }) {
         <div className="overflow-x-auto">
           <table className="table-stack w-full text-sm">
             <thead>
-              <tr className="border-b border-border-default text-xs text-foreground-muted text-left">
+              <tr className="border-b border-border-default text-xs text-foreground-muted text-start">
                 <th className="py-2 px-2 font-medium">{t('googleAds.columns.list')}</th>
                 <th className="py-2 px-2 font-medium">{t('googleAds.columns.on')}</th>
-                <th className="py-2 px-2 font-medium text-right">{t('googleAds.columns.inSegment')}</th>
-                <th className="py-2 px-2 font-medium text-right">{t('googleAds.columns.uploaded')}</th>
-                <th className="py-2 px-2 font-medium text-right">{t('googleAds.columns.googleSize')}</th>
-                <th className="py-2 px-2 font-medium text-right">{t('googleAds.columns.matchRate')}</th>
+                <th className="py-2 px-2 font-medium text-end">{t('googleAds.columns.inSegment')}</th>
+                <th className="py-2 px-2 font-medium text-end">{t('googleAds.columns.uploaded')}</th>
+                <th className="py-2 px-2 font-medium text-end">{t('googleAds.columns.googleSize')}</th>
+                <th className="py-2 px-2 font-medium text-end">{t('googleAds.columns.matchRate')}</th>
                 <th className="py-2 px-2 font-medium">{t('googleAds.columns.lastRefresh')}</th>
                 <th className="py-2 px-2" />
               </tr>
@@ -212,13 +212,13 @@ function AudienceRow({
           </button>
         )}
       </td>
-      <td data-label={t('googleAds.columns.inSegment')} className="py-2 px-2 text-right tabular-nums">{count(a.inSegment)}</td>
-      <td data-label={t('googleAds.columns.uploaded')} className="py-2 px-2 text-right tabular-nums">{count(a.members)}</td>
-      <td data-label={t('googleAds.columns.googleSize')} className="py-2 px-2 text-right tabular-nums">
+      <td data-label={t('googleAds.columns.inSegment')} className="py-2 px-2 text-end tabular-nums">{count(a.inSegment)}</td>
+      <td data-label={t('googleAds.columns.uploaded')} className="py-2 px-2 text-end tabular-nums">{count(a.members)}</td>
+      <td data-label={t('googleAds.columns.googleSize')} className="py-2 px-2 text-end tabular-nums">
         {a.userList ? `${count(a.sizeForSearch)} / ${count(a.sizeForDisplay)}` : '-'}
         {a.eligibleForSearch === false && <p className="text-[11px] text-foreground-muted">{t('googleAds.audiences.notEligibleSearch')}</p>}
       </td>
-      <td data-label={t('googleAds.columns.matchRate')} className="py-2 px-2 text-right">{matchText(a)}</td>
+      <td data-label={t('googleAds.columns.matchRate')} className="py-2 px-2 text-end">{matchText(a)}</td>
       <td data-label={t('googleAds.columns.lastRefresh')} className="py-2 px-2 text-xs text-foreground-muted whitespace-nowrap">
         {a.lastRefreshAt ? sf.date(a.lastRefreshAt, DATE_TIME) : t('googleAds.reports.never')}
         {a.lastRefreshStatus && <p>{statusText(t, a.lastRefreshStatus)}{a.lastRefreshStatus === 'success' ? ` (+${a.added} / -${a.removed})` : ''}</p>}
@@ -278,7 +278,7 @@ function AttachDialog({ a, campaigns, onClose }: { a: AudienceView; campaigns: A
       onClose={onClose}
       footer={
         <>
-          {error && <span className="[overflow-wrap:anywhere] text-xs text-red-500 mr-auto">{error}</span>}
+          {error && <span className="[overflow-wrap:anywhere] text-xs text-red-500 me-auto">{error}</span>}
           <button type="button" className={btnGhost} onClick={onClose}>
             {tc('actions.cancel')}
           </button>

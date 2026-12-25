@@ -28,7 +28,7 @@ export function UploadPreview({ p }: { p: StatementPreview }) {
       {p.warnings.length > 0 && (
         <div>
           <p className="mb-1 text-xs font-medium text-foreground-secondary">{t('upload.warnings')}</p>
-          <ul className="list-disc space-y-0.5 pl-5 text-xs text-foreground-muted">
+          <ul className="list-disc space-y-0.5 ps-5 text-xs text-foreground-muted">
             {p.warnings.map((w, i) => (
               <li key={i} className="[overflow-wrap:anywhere]">
                 {w}

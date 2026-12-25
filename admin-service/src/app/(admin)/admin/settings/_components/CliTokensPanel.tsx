@@ -88,7 +88,7 @@ export default function CliTokensPanel({ owner }: { owner: boolean }) {
         title={tk('settings.tabs.cli')}
         hint={
           <>
-            {tk.rich('settings.cli.hint', { code: chunks => <code className="font-mono">{chunks}</code> })}
+            {tk.rich('settings.cli.hint', { code: chunks => <code dir="ltr" className="font-mono">{chunks}</code> })}
           </>
         }
         action={
@@ -112,7 +112,7 @@ export default function CliTokensPanel({ owner }: { owner: boolean }) {
           <div className="overflow-x-auto">
             <table className="table-stack w-full text-sm">
               <thead>
-                <tr className="text-left text-xs text-foreground-muted border-b border-border-default">
+                <tr className="text-start text-xs text-foreground-muted border-b border-border-default">
                   <th className="px-4 sm:px-5 py-2 font-medium">{tk('settings.cli.columns.token')}</th>
                   {all && <th className="px-3 py-2 font-medium">{tk('settings.cli.columns.holder')}</th>}
                   <th className="px-3 py-2 font-medium">{tk('settings.cli.columns.access')}</th>
@@ -138,7 +138,7 @@ export default function CliTokensPanel({ owner }: { owner: boolean }) {
                     <td data-label={tk('settings.cli.columns.access')} className="px-3 py-2 text-foreground-secondary">{t.scopes.includes('*') ? tk('settings.cli.everything') : tk('settings.cli.scopeCount', { count: t.scopes.length })}</td>
                     <td data-label={tk('settings.cli.columns.lastUsed')} className="px-3 py-2 text-foreground-secondary">{when(t.lastUsedAt)}</td>
                     <td data-label={tk('settings.cli.columns.expires')} className="px-3 py-2 text-foreground-secondary">{t.revokedAt ? tk('settings.cli.revokedWhen', { when: when(t.revokedAt) }) : t.expiresAt ? when(t.expiresAt) : tk('settings.cli.never')}</td>
-                    <td className="w-px px-4 sm:px-5 py-2 text-right">
+                    <td className="w-px px-4 sm:px-5 py-2 text-end">
                       {t.live && (t.mine || owner) && (
                         <IconButton icon={ACTION_ICONS.revoke.icon} label={tk('settings.cli.revoke')} variant="danger" size="sm" onClick={() => revoke(t)} />
                       )}

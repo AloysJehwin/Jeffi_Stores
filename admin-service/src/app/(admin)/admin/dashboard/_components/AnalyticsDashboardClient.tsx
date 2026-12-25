@@ -55,7 +55,7 @@ async function fetchActivity(query: string): Promise<DashboardActivity | null> {
 // Snapshot cards show the state right now, whatever period is picked.
 function NowTag() {
   const t = useTranslations('admin.core')
-  return <span className="ml-1.5 rounded-full border border-border-default px-1.5 py-px align-middle text-[10px] font-normal text-foreground-muted">{t('dashboard.now')}</span>
+  return <span className="ms-1.5 rounded-full border border-border-default px-1.5 py-px align-middle text-[10px] font-normal text-foreground-muted">{t('dashboard.now')}</span>
 }
 
 function KpiCard({ label, value, pct, spark, vsLabel, href }: { label: string; value: string; pct?: number | null; spark?: number[]; vsLabel: string; href?: string }) {
@@ -232,7 +232,7 @@ export default function AnalyticsDashboardClient({
   return (
     <div className="space-y-6">
       <header className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-start gap-x-1.5 gap-y-3 md:flex md:flex-wrap md:items-end md:justify-between md:gap-3">
-        <div className="col-start-1 row-start-1 flex min-w-0 items-center gap-3 max-md:mr-1.5">
+        <div className="col-start-1 row-start-1 flex min-w-0 items-center gap-3 max-md:me-1.5">
           <CurrentPageIcon />
           <div className="min-w-0">
             <p className="text-xs text-foreground-muted">{t('dashboard.welcome', { name: username })}</p>

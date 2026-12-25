@@ -79,8 +79,8 @@ export function SummaryCard({ label, value, sub }: { label: string; value: strin
   return <Kpi label={label} value={value} sub={sub} />
 }
 
-export const thCls = 'px-4 py-2.5 text-left text-xs font-medium text-foreground-muted whitespace-nowrap'
-export const thRight = 'px-4 py-2.5 text-right text-xs font-medium text-foreground-muted whitespace-nowrap'
+export const thCls = 'px-4 py-2.5 text-start text-xs font-medium text-foreground-muted whitespace-nowrap'
+export const thRight = 'px-4 py-2.5 text-end text-xs font-medium text-foreground-muted whitespace-nowrap'
 export const thCenter = 'px-4 py-2.5 text-center text-xs font-medium text-foreground-muted whitespace-nowrap'
 export const theadCls = 'border-b border-border-default bg-surface-secondary/50'
 export const tableWrapCls = 'rounded-xl border border-border-default bg-surface-elevated'

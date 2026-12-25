@@ -21,7 +21,7 @@ export function TxnList({ rows, loading, onOpen, showAccount }: { rows: BankTxnR
       <div className={`space-y-2 ${loading ? 'opacity-60' : ''}`}>
         {rows.map(r => (
           <div key={r.id} className={`${tableWrapCls} p-3 text-sm`}>
-            <button type="button" onClick={() => onOpen(r.id)} className="block w-full space-y-1 text-left">
+            <button type="button" onClick={() => onOpen(r.id)} className="block w-full space-y-1 text-start">
               <span className="flex items-center justify-between gap-3">
                 <span className="text-xs text-foreground-muted">{day(r.txnDate)}</span>
                 <span className={`font-semibold tabular-nums ${amountCls(isCredit(r))}`}>
@@ -66,7 +66,7 @@ export function TxnList({ rows, loading, onOpen, showAccount }: { rows: BankTxnR
                     e.stopPropagation()
                     onOpen(r.id)
                   }}
-                  className="block max-w-full text-left text-foreground hover:underline"
+                  className="block max-w-full text-start text-foreground hover:underline"
                 >
                   <span className="line-clamp-1 [overflow-wrap:anywhere]">{r.counterparty || r.description}</span>
                 </button>
@@ -74,8 +74,8 @@ export function TxnList({ rows, loading, onOpen, showAccount }: { rows: BankTxnR
                   {[r.counterparty ? r.description : null, r.utr, showAccount ? r.accountLabel : null].filter(Boolean).join(' · ')}
                 </span>
               </td>
-              <td className="whitespace-nowrap px-4 py-2.5 text-right align-top font-medium tabular-nums text-green-600 dark:text-green-400">{r.creditPaise > 0 ? rupees(r.creditPaise) : ''}</td>
-              <td className="whitespace-nowrap px-4 py-2.5 text-right align-top font-medium tabular-nums text-red-600 dark:text-red-400">{r.debitPaise > 0 ? rupees(r.debitPaise) : ''}</td>
+              <td className="whitespace-nowrap px-4 py-2.5 text-end align-top font-medium tabular-nums text-green-600 dark:text-green-400">{r.creditPaise > 0 ? rupees(r.creditPaise) : ''}</td>
+              <td className="whitespace-nowrap px-4 py-2.5 text-end align-top font-medium tabular-nums text-red-600 dark:text-red-400">{r.debitPaise > 0 ? rupees(r.debitPaise) : ''}</td>
               <td className="whitespace-nowrap px-4 py-2.5 align-top">
                 <StatusChip r={r} />
               </td>

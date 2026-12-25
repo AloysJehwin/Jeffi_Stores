@@ -85,7 +85,7 @@ export function DisputesTab() {
       key: 'link',
       label: '',
       render: r => (
-        <div className="text-right">
+        <div className="text-end">
           {data?.respondOnRazorpay === false ? (
             <span className="text-xs text-foreground-muted">{t('financial.disputes.handledByPlatform')}</span>
           ) : (

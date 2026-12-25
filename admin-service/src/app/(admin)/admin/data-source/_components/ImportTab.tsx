@@ -165,7 +165,7 @@ export default function ImportTab({ refreshKey, onQueued }: { refreshKey: number
             <li>{t.rich('dataSource.import.howSku', { b: chunks => <b>{chunks}</b> })}</li>
             <li>{t('dataSource.import.howBlank')}</li>
             <li>{t('dataSource.import.howMatched')}</li>
-            <li>{t.rich('dataSource.import.howImages', { code: chunks => <code>{chunks}</code> })}</li>
+            <li>{t.rich('dataSource.import.howImages', { code: chunks => <code dir="ltr">{chunks}</code> })}</li>
             <li>{t('dataSource.import.howSkipped')}</li>
             <li>{t('dataSource.import.howExamples')}</li>
           </ul>

@@ -32,7 +32,7 @@ function Suggestions({ title, items, onPick }: { title: string; items: string[];
       <ul className="space-y-1">
         {items.map(s => (
           <li key={s}>
-            <button type="button" className="w-full rounded-lg border border-border-default px-3 py-1.5 text-left text-sm hover:bg-surface-secondary [overflow-wrap:anywhere]" onClick={() => onPick(s)}>
+            <button type="button" className="w-full rounded-lg border border-border-default px-3 py-1.5 text-start text-sm hover:bg-surface-secondary [overflow-wrap:anywhere]" onClick={() => onPick(s)}>
               {s}
             </button>
           </li>
@@ -161,7 +161,7 @@ export default function StepAd({ spec, patch, b, product, setProduct, canAi }: P
         <Field label={c.kind === 'catalog' ? t('metaAds.wizard.ad.headlineOptional') : t('metaAds.dialog.headline')} counter={<Counter n={(c.headline ?? '').length} max={TEXT_LIMITS.headline} />}>
           {canAi ? (
             <AIEnrichButton fieldLabel={t('metaAds.dialog.headline')} value={c.headline ?? ''} onChange={v => setC({ headline: v.slice(0, TEXT_LIMITS.headline) })} scope="meta_ads_campaigns:write" format="ad_headline" maxLength={TEXT_LIMITS.headline} context={adAbout} write broadcast>
-              <TextInput className="pr-9" maxLength={TEXT_LIMITS.headline} value={c.headline ?? ''} onChange={e => setC({ headline: e.target.value })} />
+              <TextInput className="pe-9" maxLength={TEXT_LIMITS.headline} value={c.headline ?? ''} onChange={e => setC({ headline: e.target.value })} />
             </AIEnrichButton>
           ) : (
             <TextInput maxLength={TEXT_LIMITS.headline} value={c.headline ?? ''} onChange={e => setC({ headline: e.target.value })} />
@@ -170,7 +170,7 @@ export default function StepAd({ spec, patch, b, product, setProduct, canAi }: P
         <Field label={t('metaAds.dialog.descriptionOptional')} counter={<Counter n={(c.description ?? '').length} max={TEXT_LIMITS.description} />}>
           {canAi ? (
             <AIEnrichButton fieldLabel={t('metaAds.dialog.description')} value={c.description ?? ''} onChange={v => setC({ description: v.slice(0, TEXT_LIMITS.description) })} scope="meta_ads_campaigns:write" format="ad_text" maxLength={TEXT_LIMITS.description} context={adAbout} write broadcast>
-              <TextInput className="pr-9" maxLength={TEXT_LIMITS.description} value={c.description ?? ''} onChange={e => setC({ description: e.target.value })} />
+              <TextInput className="pe-9" maxLength={TEXT_LIMITS.description} value={c.description ?? ''} onChange={e => setC({ description: e.target.value })} />
             </AIEnrichButton>
           ) : (
             <TextInput maxLength={TEXT_LIMITS.description} value={c.description ?? ''} onChange={e => setC({ description: e.target.value })} />

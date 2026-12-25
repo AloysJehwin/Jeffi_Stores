@@ -16,6 +16,7 @@ import { SplitRow } from '@/components/admin/kit'
 import type { T } from './shared'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 import { useStoreKpiFormats } from '@admin/app/(admin)/admin/_insights/kpi-format'
+import Ltr from '@/components/ui/Ltr'
 
 // Jeffi's charges, in rupees for every store.
 const money = (v: number | null | undefined, digits = 0) => (v == null || !Number.isFinite(v) ? '-' : formatPlatformMoney(v, { fractionDigits: digits }))
@@ -122,7 +123,7 @@ function Body({ d }: { d: Payload }) {
     {
       key: 'slug',
       label: t('financial.col.template'),
-      render: r => <span className="font-mono text-xs text-foreground">{r.slug}</span>,
+      render: r => <span className="font-mono text-xs text-foreground"><Ltr>{r.slug}</Ltr></span>,
       sort: r => r.slug,
     },
     { key: 'channel', label: t('financial.col.channel'), render: r => <ChannelPill k={r.channel} />, sort: r => r.channel },

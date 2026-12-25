@@ -219,7 +219,7 @@ function Body({ d, canWrite, onPay }: { d: Overview; canWrite: boolean; onPay: (
       label: '',
       render: r =>
         canWrite ? (
-          <div className="text-right">
+          <div className="text-end">
             <button
               type="button"
               onClick={() => onPay(r)}

@@ -11,6 +11,7 @@ import { ap } from '@/lib/shared/admin-path'
 import { BarSeries, HBars } from '@/components/admin/traffic/charts'
 import { Note, useChannelLabel, useValueLabel } from './shared'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
+import Ltr from '@/components/ui/Ltr'
 
 type Sess = RealtimeData['sessions'][number]
 type Order = RealtimeData['orders'][number]
@@ -40,7 +41,7 @@ export default function RealtimeTab({ data }: { data: RealtimeData }) {
     { key: 'seen', label: t('traffic.columns.lastSeen'), num: true, sort: r => r.lastSeen, render: r => ago(r.lastSeen, data.at) },
   ]
   const orderCols: Col<Order>[] = [
-    { key: 'no', label: t('traffic.columns.order'), render: r => <Link href={ap(`/admin/orders/${r.id}`)} className="hover:text-accent-600">{r.orderNumber}</Link> },
+    { key: 'no', label: t('traffic.columns.order'), render: r => <Link href={ap(`/admin/orders/${r.id}`)} className="hover:text-accent-600"><Ltr>{r.orderNumber}</Ltr></Link> },
     { key: 'total', label: t('traffic.columns.total'), num: true, render: r => money(r.total) },
     { key: 'status', label: t('traffic.columns.status'), render: r => <Badge tone={r.paymentStatus === 'paid' ? 'green' : 'muted'}>{codeLabel(tk, 'codes.orderStatus', r.status)} · {codeLabel(tk, 'codes.paymentStatus', r.paymentStatus)}</Badge> },
     { key: 'source', wrap: true, label: t('traffic.columns.source'), render: r => r.source },

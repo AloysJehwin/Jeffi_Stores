@@ -8,6 +8,7 @@ import type { FunnelBreakdownRow, FunnelData } from '@/lib/traffic/types'
 import { ap } from '@/lib/shared/admin-path'
 import { Note, PointChange, rateText, ratio, useChannelLabel, useValueLabel } from './shared'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
+import Ltr from '@/components/ui/Ltr'
 
 const COLORS = ['#3b82f6', '#a855f7', '#f59e0b', '#f97316', '#22c55e', '#16a34a']
 
@@ -40,7 +41,7 @@ export default function FunnelTab({ data }: { data: FunnelData }) {
       render: r => (
         <a href={ap(`/admin/customers/${r.userId}`)} className="hover:text-accent-600">
           {r.name || r.email || r.userId.slice(0, 8)}
-          {r.name && r.email ? <span className="block text-xs text-foreground-muted">{r.email}</span> : null}
+          {r.name && r.email ? <span className="block text-xs text-foreground-muted"><Ltr>{r.email}</Ltr></span> : null}
         </a>
       ),
     },
@@ -66,7 +67,7 @@ export default function FunnelTab({ data }: { data: FunnelData }) {
           {data.steps.map((s, i) => (
             <div key={s.key}>
               {i > 0 && (
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 py-1.5 pl-5 text-xs">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 py-1.5 ps-5 text-xs">
                   {s.dropOff > 0 ? (
                     <span className="text-red-500 font-medium">
                       {t('traffic.funnel.dropped', { count: count(s.dropOff), share: pct(s.stepRate == null ? null : 1 - s.stepRate, 0) })}
@@ -86,7 +87,7 @@ export default function FunnelTab({ data }: { data: FunnelData }) {
                   <span className="text-sm font-semibold text-foreground flex-1 min-w-[140px]">{t.has(`traffic.steps.${s.key}`) ? t(`traffic.steps.${s.key}`) : s.label}</span>
                   <span className="text-sm text-foreground-secondary tabular-nums">{count(s.count)}</span>
                   <span className="text-xs text-foreground-muted tabular-nums">{t('traffic.funnel.before', { count: count(s.prevCount) })}</span>
-                  <span className="font-bold text-foreground w-16 text-right tabular-nums">{pct(s.overallRate, 1)}</span>
+                  <span className="font-bold text-foreground w-16 text-end tabular-nums">{pct(s.overallRate, 1)}</span>
                 </div>
                 <div className="px-4 py-2">
                   <div className="h-2.5 bg-surface-secondary rounded-full overflow-hidden">

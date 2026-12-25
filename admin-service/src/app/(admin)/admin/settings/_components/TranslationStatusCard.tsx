@@ -24,8 +24,8 @@ export default async function TranslationStatusCard() {
   if (!locales.length) return <Card title={t('languages.content.status.title')}><p className="text-sm text-foreground-muted">{t('languages.content.status.noTargets')}</p></Card>
 
   const n = (v: number) => f.number(v)
-  const th = 'px-2 py-1.5 text-right text-xs font-medium text-foreground-secondary'
-  const td = 'px-2 py-1.5 text-right text-sm tabular-nums text-foreground'
+  const th = 'px-2 py-1.5 text-end text-xs font-medium text-foreground-secondary'
+  const td = 'px-2 py-1.5 text-end text-sm tabular-nums text-foreground'
   return (
     <Card
       title={t('languages.content.status.title')}
@@ -54,7 +54,7 @@ export default async function TranslationStatusCard() {
           <table className="table-stack w-full md:min-w-[420px]">
             <thead>
               <tr className="border-b border-border-default">
-                <th className="px-2 py-1.5 text-left text-xs font-medium text-foreground-secondary">{t('languages.content.status.language')}</th>
+                <th className="px-2 py-1.5 text-start text-xs font-medium text-foreground-secondary">{t('languages.content.status.language')}</th>
                 <th className={th}>{t('languages.content.status.ready')}</th>
                 <th className={th}>{t('languages.content.status.pending')}</th>
                 <th className={th}>{t('languages.content.status.failed')}</th>
@@ -67,7 +67,7 @@ export default async function TranslationStatusCard() {
                 <tr key={l.locale} className="border-b border-border-default last:border-0">
                   <td className="px-2 py-1.5 text-sm font-medium text-foreground md:font-normal">
                     <span lang={l.locale} className="font-medium">{LOCALE_INFO[l.locale].label}</span>
-                    {t(`languages.names.${l.locale}`) !== LOCALE_INFO[l.locale].label && <span className="ml-2 text-xs text-foreground-muted">{t(`languages.names.${l.locale}`)}</span>}
+                    {t(`languages.names.${l.locale}`) !== LOCALE_INFO[l.locale].label && <span className="ms-2 text-xs text-foreground-muted">{t(`languages.names.${l.locale}`)}</span>}
                   </td>
                   <td data-label={t('languages.content.status.ready')} className={td}>{n(l.ready)}</td>
                   <td data-label={t('languages.content.status.pending')} className={td}>{n(l.pending)}</td>

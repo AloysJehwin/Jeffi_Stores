@@ -24,8 +24,8 @@ export default function Loading() {
   return (
     <div className="relative grid min-h-[100dvh] grid-cols-1 bg-surface lg:grid-cols-2" role="status" aria-busy="true" aria-label={t('login.loading')}>
       <aside className={`relative hidden flex-col justify-between overflow-hidden p-12 lg:flex ${theme.panel}`}>
-        <div aria-hidden className="absolute -bottom-32 -right-32 h-[420px] w-[420px] rounded-full bg-white/10" />
-        <div aria-hidden className="absolute -left-16 top-24 h-40 w-40 rounded-full bg-white/10" />
+        <div aria-hidden className="absolute -bottom-32 -end-32 h-[420px] w-[420px] rounded-full bg-white/10" />
+        <div aria-hidden className="absolute -start-16 top-24 h-40 w-40 rounded-full bg-white/10" />
         <div className="relative flex items-center gap-3">
           {panelSk('h-9 w-9 rounded-full')}
           {panelSk('h-6 w-36')}

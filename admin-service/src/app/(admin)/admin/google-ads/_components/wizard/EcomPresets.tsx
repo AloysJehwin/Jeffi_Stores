@@ -32,7 +32,7 @@ export default function EcomPresets({ presets, onPick }: { presets: EcomPreset[]
             key={p.id}
             type="button"
             onClick={() => onPick(p)}
-            className="rounded-lg border border-border-default bg-surface p-3 text-left hover:bg-surface-secondary"
+            className="rounded-lg border border-border-default bg-surface p-3 text-start hover:bg-surface-secondary"
           >
             <p className="text-sm font-medium text-foreground">{text(p, 'label')}</p>
             <p className="text-xs text-foreground-muted mt-1">{text(p, 'blurb')}</p>

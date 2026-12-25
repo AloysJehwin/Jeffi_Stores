@@ -12,6 +12,7 @@ import PreferredLanguageField from '@/components/i18n/PreferredLanguageField'
 import { regionFormatters } from '@/lib/i18n/store-formatters'
 import { INDIA_REGION } from '@/lib/region/store-region'
 import { getStoreRegion } from '@/lib/region/store-region-server'
+import Ltr from '@/components/ui/Ltr'
 
 async function getAdminInfo(adminId: string) {
   return queryOne(
@@ -83,7 +84,7 @@ export default async function AccountPanel() {
                 </div>
                 <div>
                   <p className="text-foreground-muted text-xs mb-0.5">{t('account.email')}</p>
-                  <p className="font-medium text-foreground break-words">{adminInfo.email}</p>
+                  <p className="font-medium text-foreground break-words"><Ltr>{adminInfo.email}</Ltr></p>
                 </div>
                 <div>
                   <p className="text-foreground-muted text-xs mb-0.5">{t('account.role')}</p>

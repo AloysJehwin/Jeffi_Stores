@@ -20,6 +20,7 @@ import type { WalletEntryDetail } from '@/lib/admin/wallet-entry-detail'
 import { ap } from '@/lib/shared/admin-path'
 import { PaymentSections, UpiManualDialog, razorpayDisplayConfig, useUpiPayment, type PaymentChoice } from '@/components/payments'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
+import Ltr from '@/components/ui/Ltr'
 
 export type LedgerEntry = {
   id: string
@@ -207,8 +208,8 @@ export default function WalletClient({
       hideBelow: 'md',
       render: e => (
         <span className="text-foreground-secondary">
-          {e.order_ref && <span className="mr-2">{e.order_ref}</span>}
-          {e.awb && <span className="text-foreground-muted">{e.awb}</span>}
+          {e.order_ref && <span className="me-2">{e.order_ref}</span>}
+          {e.awb && <span className="text-foreground-muted"><Ltr>{e.awb}</Ltr></span>}
           {!e.order_ref && !e.awb && <span className="text-foreground-muted">-</span>}
         </span>
       ),
@@ -356,7 +357,7 @@ function EntryWhat({ e }: { e: LedgerEntry }) {
   return (
     <span className="block min-w-0 max-w-[360px] whitespace-normal break-words">
       <span className="text-foreground">{label}</span>
-      {status && <span className={`ml-2 ${badgeCls(STATUS_TONE[status.toLowerCase()] ?? 'muted')}`}>{walletStatusText(t, status)}</span>}
+      {status && <span className={`ms-2 ${badgeCls(STATUS_TONE[status.toLowerCase()] ?? 'muted')}`}>{walletStatusText(t, status)}</span>}
       {meta && <span className="block text-xs text-foreground-muted">{meta}</span>}
       {(e.order_ref || e.awb) && <span className="block text-xs text-foreground-muted md:hidden">{[e.order_ref, e.awb].filter(Boolean).join(' · ')}</span>}
     </span>
@@ -370,7 +371,7 @@ function AiSpendSection({ rows, days }: { rows: AiSpendRow[]; days: number }) {
   const total = rows.reduce((a, r) => a + r.spent, 0)
   const unpaid = rows.reduce((a, r) => a + r.unpaid, 0)
   const cols: DataCol<AiSpendRow>[] = [
-    { key: 'feature', label: t('wallet.col.feature'), sort: r => aiFeatureText(core, r.feature).toLowerCase(), render: r => <span className="text-foreground">{aiFeatureText(core, r.feature)}{r.paidBy && <span className={`ml-2 ${badgeCls('green')}`}>{t('wallet.freePaidBy', { name: r.paidBy })}</span>}</span> },
+    { key: 'feature', label: t('wallet.col.feature'), sort: r => aiFeatureText(core, r.feature).toLowerCase(), render: r => <span className="text-foreground">{aiFeatureText(core, r.feature)}{r.paidBy && <span className={`ms-2 ${badgeCls('green')}`}>{t('wallet.freePaidBy', { name: r.paidBy })}</span>}</span> },
     { key: 'calls', label: t('wallet.col.calls'), num: true, sort: r => r.calls, render: r => <span className="text-foreground-secondary">{formatters.number(r.calls)}</span> },
     { key: 'spent', label: t('wallet.col.spent'), num: true, sort: r => r.spent, render: r => <span className="font-semibold text-foreground">{inr(r.spent)}</span> },
   ]
@@ -381,7 +382,7 @@ function AiSpendSection({ rows, days }: { rows: AiSpendRow[]; days: number }) {
       action={
         <p className="text-sm tabular-nums text-foreground-secondary">
           {inr(total)}
-          {unpaid > 0 && <span className="ml-2 text-amber-600 dark:text-amber-400">{t('wallet.unpaidCalls', { count: unpaid })}</span>}
+          {unpaid > 0 && <span className="ms-2 text-amber-600 dark:text-amber-400">{t('wallet.unpaidCalls', { count: unpaid })}</span>}
         </p>
       }
     >

@@ -72,7 +72,7 @@ export function StepCampaign({ d, set, b, demandGenMinimum }: { d: Draft; set: P
                   },
                 })
               }
-              className={`rounded-lg border p-3 text-left ${on ? 'border-accent-500 bg-accent-500/5' : 'border-border-default hover:bg-surface-secondary'}`}
+              className={`rounded-lg border p-3 text-start ${on ? 'border-accent-500 bg-accent-500/5' : 'border-border-default hover:bg-surface-secondary'}`}
             >
               <p className="text-sm font-medium text-foreground">{t(`googleAds.wizard.basics.types.${c.key}.label`)}</p>
               <p className="text-xs text-foreground-muted mt-1">{t(`googleAds.wizard.basics.types.${c.key}.hint`)}</p>
@@ -213,13 +213,13 @@ export function StepTargeting({ d, set, b }: { d: Draft; set: Patch; b: WizardBo
         </div>
         {shipTo?.unresolved.length ? <p className="text-xs text-amber-600">{t('googleAds.wizard.targeting.notFound', { names: shipTo.unresolved.join(', ') })}</p> : null}
         <div ref={geoBox} className="relative">
-          <MapPin className="absolute left-3 top-2.5 w-4 h-4 text-foreground-muted" />
-          <input className={`${inputCls} pl-9`} value={q} onChange={e => setQ(e.target.value)} placeholder={t('googleAds.wizard.targeting.searchPlaceholder')} aria-label={t('googleAds.wizard.targeting.searchAria')} />
+          <MapPin className="absolute start-3 top-2.5 w-4 h-4 text-foreground-muted" />
+          <input className={`${inputCls} ps-9`} value={q} onChange={e => setQ(e.target.value)} placeholder={t('googleAds.wizard.targeting.searchPlaceholder')} aria-label={t('googleAds.wizard.targeting.searchAria')} />
           <Popover as="ul" open={searching || options.length > 0} anchor={geoBox} placement="bottom-start" sameWidth className="rounded-lg border border-border-default bg-surface-elevated shadow-lg max-h-56 overflow-y-auto">
               {searching && <li className="px-3 py-2 text-xs text-foreground-muted">{t('googleAds.wizard.targeting.searching')}</li>}
               {options.map(o => (
                 <li key={o.id}>
-                  <button type="button" className="w-full text-left px-3 py-2 max-md:min-h-11 text-sm hover:bg-surface-secondary" onClick={() => add({ id: o.id, name: o.name })}>
+                  <button type="button" className="w-full text-start px-3 py-2 max-md:min-h-11 text-sm hover:bg-surface-secondary" onClick={() => add({ id: o.id, name: o.name })}>
                     {o.canonicalName || o.name} <span className="text-xs text-foreground-muted">{o.type}</span>
                   </button>
                 </li>

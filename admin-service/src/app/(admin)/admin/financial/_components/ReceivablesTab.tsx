@@ -31,6 +31,7 @@ import type { T } from './shared'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { useStoreKpiFormats } from '@admin/app/(admin)/admin/_insights/kpi-format'
+import Ltr from '@/components/ui/Ltr'
 
 // Finance → Receivables, cloned from the AiCosts tab shape. Range comes from the shared ?from&to;
 // each row deep-links into orders/customers and the mark-paid button hits the existing write route.
@@ -132,9 +133,9 @@ function Body({ d, onChanged }: { d: Receivables; onChanged: () => void }) {
           {r.customer_name || t('financial.receivables.guest')}
           {r.customer_phone &&
             (india ? (
-              <span className="ml-2 text-xs text-foreground-muted">+91 {r.customer_phone}</span>
+              <span className="ms-2 text-xs text-foreground-muted">+91 {r.customer_phone}</span>
             ) : (
-              <span className="ms-2 text-xs text-foreground-muted">{r.customer_phone}</span>
+              <span className="ms-2 text-xs text-foreground-muted"><Ltr>{r.customer_phone}</Ltr></span>
             ))}
         </Link>
       ),
@@ -175,7 +176,7 @@ function Body({ d, onChanged }: { d: Receivables; onChanged: () => void }) {
       label: '',
       render: r =>
         canWrite ? (
-          <div className="text-right">
+          <div className="text-end">
             <button
               type="button"
               className={btnGhost}

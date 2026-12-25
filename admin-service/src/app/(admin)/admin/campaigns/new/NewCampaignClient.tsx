@@ -417,13 +417,13 @@ export default function NewCampaignClient() {
               />
             </div>
             <p className="text-[10px] text-foreground-muted mt-1">
-              {t('campaigns.new.variables')} <code className="px-1 bg-surface-secondary rounded">{'{firstName}'}</code>{' '}
-              <code className="px-1 bg-surface-secondary rounded">{'{orderNumber}'}</code>{' '}
-              <code className="px-1 bg-surface-secondary rounded">{'{couponCode}'}</code>{' '}
-              <code className="px-1 bg-surface-secondary rounded">{'{discountPercent}'}</code>{' '}
-              <code className="px-1 bg-surface-secondary rounded">{'{productName}'}</code>{' '}
-              <code className="px-1 bg-surface-secondary rounded">{'{productImageUrl}'}</code>{' '}
-              <code className="px-1 bg-surface-secondary rounded">{'{ctaUrl}'}</code>
+              {t('campaigns.new.variables')} <code dir="ltr" className="px-1 bg-surface-secondary rounded">{'{firstName}'}</code>{' '}
+              <code dir="ltr" className="px-1 bg-surface-secondary rounded">{'{orderNumber}'}</code>{' '}
+              <code dir="ltr" className="px-1 bg-surface-secondary rounded">{'{couponCode}'}</code>{' '}
+              <code dir="ltr" className="px-1 bg-surface-secondary rounded">{'{discountPercent}'}</code>{' '}
+              <code dir="ltr" className="px-1 bg-surface-secondary rounded">{'{productName}'}</code>{' '}
+              <code dir="ltr" className="px-1 bg-surface-secondary rounded">{'{productImageUrl}'}</code>{' '}
+              <code dir="ltr" className="px-1 bg-surface-secondary rounded">{'{ctaUrl}'}</code>
             </p>
           </div>
         </div>

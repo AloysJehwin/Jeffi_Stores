@@ -13,6 +13,7 @@ import { countSyncErrorItems, type MerchantSyncError } from '@/lib/merchant/sync
 import { groupAmazonSyncErrors } from '@/lib/amazon/sync-errors'
 import { DataTable, ListFilters, fetchJson, useFilterQuery, useInfiniteList, useListSort, Kpi, LoadingKpis, StatusBadge, btnGhost, btnPrimary, count, type DataCol, type StatusMap } from '@/components/admin/kit'
 import { AMAZON_LISTING_FIELDS, AMAZON_LISTING_SEARCH } from '@/lib/filters/fields/amazon-listings'
+import Ltr from '@/components/ui/Ltr'
 
 interface Summary {
   last_refreshed_at: string | null
@@ -305,7 +306,7 @@ export default function AmazonMerchantPanel() {
             <div className="rounded-xl border border-border-default bg-surface-elevated p-3 space-y-1">
               <div className="flex items-center justify-between gap-2">
                 <span className="inline-flex min-w-0 items-center gap-1 font-mono text-xs text-foreground">
-                  <span className="truncate" title={r.sku}>{r.sku}</span>
+                  <span className="truncate" title={r.sku}><Ltr>{r.sku}</Ltr></span>
                   {r.sku && <CopySku sku={r.sku} />}
                 </span>
                 <StatusBadge status={(r.status || 'unknown').toLowerCase()} map={statuses} />
