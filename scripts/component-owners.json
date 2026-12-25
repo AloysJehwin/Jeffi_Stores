@@ -2177,7 +2177,7 @@
   "packages/store-core/src/lib/referrals/queries.ts": ["storefront","admin"],
   "packages/store-core/src/lib/referrals/settings.ts": ["controller","storefront","admin","business","showcase"],
   "packages/store-core/src/lib/region/country-policy.ts": ["controller","storefront","admin","business","showcase"],
-  "packages/store-core/src/lib/region/index.ts": ["controller"],
+  "packages/store-core/src/lib/region/index.ts": ["controller","storefront","admin"],
   "packages/store-core/src/lib/region/store-region-server.ts": ["controller","storefront","admin","business","showcase"],
   "packages/store-core/src/lib/region/store-region.ts": ["controller","storefront","admin","business","showcase"],
   "packages/store-core/src/lib/reliability/backoff.ts": ["controller","storefront","admin","business","showcase"],

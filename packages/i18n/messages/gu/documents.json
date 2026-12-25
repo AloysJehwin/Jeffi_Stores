@@ -363,6 +363,8 @@
     "supplierCode": "સપ્લાયર કોડ: {code}"
   },
   "platform": {
-    "invoiceNote": "Razorpay દ્વારા ઑનલાઇન ચુકવણી થઈ (ચુકવણી {payment}). Jeffi Commerce પસંદ કરવા બદલ આભાર."
+    "invoiceNote": "Razorpay દ્વારા ઑનલાઇન ચુકવણી થઈ (ચુકવણી {payment}). Jeffi Commerce પસંદ કરવા બદલ આભાર.",
+    "placeOfSupply": "સપ્લાયનું સ્થળ: ભારતની બહાર. ગંતવ્ય દેશ: {country}.",
+    "inDollars": "{rate} પ્રતિ યુએસ ડૉલરના દરે {amount} એટલે આશરે {usd}."
   }
 }

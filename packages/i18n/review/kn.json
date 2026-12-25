@@ -43026,5 +43026,7 @@
   "controller.api.topUpAbroad": "claude (session translation)",
   "controller.api.upiIndiaOnly": "claude (session translation)",
   "admin.api.topUpInConsole": "claude (session translation)",
-  "admin.commerce.wallet.abroad.topUp": "claude (session translation)"
+  "admin.commerce.wallet.abroad.topUp": "claude (session translation)",
+  "documents.platform.placeOfSupply": "claude (session translation)",
+  "documents.platform.inDollars": "claude (session translation)"
 }

@@ -18,3 +18,9 @@ CREATE TABLE IF NOT EXISTS public.platform_invoices (
     error text,
     created_at timestamp with time zone NOT NULL DEFAULT now()
 );
+
+-- An export invoice: the store's country, and the papers that show its payment came in from abroad (the bank's FIRA and
+-- the e-BRC made from it), entered by hand.
+ALTER TABLE public.platform_invoices ADD COLUMN IF NOT EXISTS export_country character varying(2);
+ALTER TABLE public.platform_invoices ADD COLUMN IF NOT EXISTS fira_ref character varying(64);
+ALTER TABLE public.platform_invoices ADD COLUMN IF NOT EXISTS ebrc_ref character varying(64);

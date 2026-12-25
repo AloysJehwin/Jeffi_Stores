@@ -233,6 +233,7 @@ export const Party = z.object({
   country: z.string().regex(/^[A-Z]{2}$/, 'Use an ISO 3166 country code, e.g. DE').optional()
     .describe("ISO 3166 code; omitted: a seller is in your store's country, any other party where the seller is"),
   gstin: z.string().length(15).optional(),
+  tax_id: z.string().max(32).optional().describe('Tax ID of a party outside India, e.g. a VAT number'),
   email: Email.optional(),
   phone: z.string().optional(),
 })

@@ -363,6 +363,8 @@
     "supplierCode": "Supplier code: {code}"
   },
   "platform": {
-    "invoiceNote": "Paid online via Razorpay (payment {payment}). Thank you for choosing Jeffi Commerce."
+    "invoiceNote": "Paid online via Razorpay (payment {payment}). Thank you for choosing Jeffi Commerce.",
+    "placeOfSupply": "Place of supply: outside India. Country of destination: {country}.",
+    "inDollars": "{amount} is about {usd} at {rate} to the US dollar."
   }
 }

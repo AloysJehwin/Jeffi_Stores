@@ -69,6 +69,12 @@ describe('document model abroad and in India', () => {
     expect(india.buyer.lines).toEqual(['Flat 302, Lake View Apartments', 'Chennai, Tamil Nadu, 600042', '+91 94442 49012', 'priya@example.com'])
   })
 
+  it('a buyer abroad prints its tax ID under the country; an Indian one never does', async () => {
+    const buyer = { name: 'Nova GmbH', address: 'Hauptstraße 5', city: 'Berlin', pincode: '10115', country: 'DE', tax_id: 'DE123456789' }
+    expect((await model('invoice', { ...inr(), buyer }, 'Asia/Kolkata')).buyer.lines).toEqual(['Hauptstraße 5', '10115 Berlin', 'Germany', 'Tax ID: DE123456789'])
+    expect((await model('invoice', { ...inr(), buyer: { ...inr().buyer, tax_id: 'X1' } }, 'Asia/Kolkata')).buyer.lines.join()).not.toContain('X1')
+  })
+
   it("a request without a currency reads India's, as its seller does", async () => {
     const india = await model('invoice', { ...inr(), currency: undefined }, 'Asia/Kolkata')
     expect(india.money(1234.5)).toBe('₹1,234.50')

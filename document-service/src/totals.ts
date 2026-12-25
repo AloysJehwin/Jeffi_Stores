@@ -1,5 +1,6 @@
 import type { RenderDocumentRequest } from '@jeffi/api-contracts'
 import { calculateGST, isInterState, getStateCode, round2 } from '@jeffi/gst'
+import { INDIA_REGION } from '@jeffi/i18n'
 import { documentGst } from './regime.js'
 import { roundStoreMoney } from './lib/doc-region.js'
 
@@ -43,7 +44,7 @@ export interface Totals {
   lines: LineTotals[]
 }
 
-/** GST on an amount; inter-state (buyer state ≠ seller state) → IGST, else CGST+SGST. `r` rounds at the currency's minor unit. */
+/** GST on an amount; inter-state (another state, or a buyer abroad) → IGST, else CGST+SGST. `r` rounds at the currency's minor unit. */
 function tax(amount: number, rate: number, inclusive: boolean, igst: boolean, r: (n: number) => number) {
   const t = r(inclusive ? calculateGST(amount, rate, igst).totalTax : (amount * rate) / 100)
   const taxable = inclusive ? r(amount - t) : amount
@@ -56,7 +57,8 @@ export function computeTotals(req: RenderDocumentRequest): Totals {
   const gst = documentGst(req)
   const rate = (r: number) => (gst ? r : 0)
   const sellerCode = req.seller.state ? getStateCode(req.seller.state) : (req.seller.gstin?.slice(0, 2) ?? '')
-  const igst = gst && !!req.buyer.state && !!sellerCode && isInterState(req.buyer.state, sellerCode)
+  const abroad = (req.buyer.country ?? INDIA_REGION.country) !== INDIA_REGION.country
+  const igst = gst && (abroad || (!!req.buyer.state && !!sellerCode && isInterState(req.buyer.state, sellerCode)))
   const inclusive = req.prices_include_gst
   // Amounts at the currency's minor unit (whole yen in JPY); INR keeps round2.
   const r = (n: number) => roundStoreMoney(n, req.currency)
