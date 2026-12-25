@@ -310,7 +310,7 @@
       "perYear": "/साल",
       "choose": "चुनें",
       "chosen": "चुना गया",
-      "placeholder": "yourbrand या yourbrand.in",
+      "placeholder": "yourbrand या yourbrand.com",
       "placeholderAbroad": "yourbrand या yourbrand.com",
       "aria": "डोमेन नाम",
       "searching": "खोज रहे हैं…",
@@ -3113,7 +3113,7 @@
       },
       "notProfile": "यह {network} प्रोफ़ाइल जैसा नहीं लगता।",
       "ownDomain": "आपका अपना डोमेन",
-      "ownDomainBody": "वैकल्पिक। अपने स्टोर के लिए yourbrand.in जैसा डोमेन लें। स्टोर मंज़ूर होते ही हम इसे आपके वॉलेट से खरीदते हैं, हर साल रिन्यू करते हैं और सेट अप कर देते हैं।",
+      "ownDomainBody": "वैकल्पिक। अपने स्टोर के लिए yourbrand.com जैसा डोमेन लें। स्टोर मंज़ूर होते ही हम इसे आपके वॉलेट से खरीदते हैं, हर साल रिन्यू करते हैं और सेट अप कर देते हैं।",
       "pricePerYear": "{price}/साल",
       "noWhatsapp": "इस नंबर पर WhatsApp मैसेज नहीं आ सकते, इसलिए आपकी साइट पर WhatsApp लिंक नहीं दिखेगा।"
     },

@@ -310,7 +310,7 @@
       "perYear": "/an",
       "choose": "Choisir",
       "chosen": "Choisi",
-      "placeholder": "yourbrand ou yourbrand.in",
+      "placeholder": "yourbrand ou yourbrand.com",
       "placeholderAbroad": "yourbrand ou yourbrand.com",
       "aria": "Nom de domaine",
       "searching": "Recherche…",
@@ -3113,7 +3113,7 @@
       },
       "notProfile": "Cela ne ressemble pas à un profil {network}.",
       "ownDomain": "Votre propre domaine",
-      "ownDomainBody": "Facultatif. Obtenez un domaine comme yourbrand.in pour votre boutique. Nous l’achetons avec votre portefeuille une fois votre boutique approuvée, le renouvelons chaque année et le configurons pour vous.",
+      "ownDomainBody": "Facultatif. Obtenez un domaine comme yourbrand.com pour votre boutique. Nous l’achetons avec votre portefeuille une fois votre boutique approuvée, le renouvelons chaque année et le configurons pour vous.",
       "pricePerYear": "{price}/an",
       "noWhatsapp": "Ce numéro ne peut pas recevoir de messages WhatsApp ; votre site n’affiche donc aucun lien WhatsApp."
     },

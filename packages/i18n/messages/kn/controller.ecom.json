@@ -310,7 +310,7 @@
       "perYear": "/ವರ್ಷ",
       "choose": "ಆಯ್ಕೆಮಾಡಿ",
       "chosen": "ಆಯ್ಕೆಯಾಗಿದೆ",
-      "placeholder": "yourbrand ಅಥವಾ yourbrand.in",
+      "placeholder": "yourbrand ಅಥವಾ yourbrand.com",
       "placeholderAbroad": "yourbrand ಅಥವಾ yourbrand.com",
       "aria": "ಡೊಮೇನ್ ಹೆಸರು",
       "searching": "ಹುಡುಕಲಾಗುತ್ತಿದೆ…",
@@ -3113,7 +3113,7 @@
       },
       "notProfile": "ಇದು {network} ಪ್ರೊಫೈಲ್‌ನಂತೆ ಕಾಣುತ್ತಿಲ್ಲ.",
       "ownDomain": "ನಿಮ್ಮ ಸ್ವಂತ ಡೊಮೇನ್",
-      "ownDomainBody": "ಐಚ್ಛಿಕ. ನಿಮ್ಮ ಸ್ಟೋರ್‌ಗೆ yourbrand.in ರೀತಿಯ ಡೊಮೇನ್ ಪಡೆಯಿರಿ. ಸ್ಟೋರ್ ಅನುಮೋದನೆಯಾದ ನಂತರ ನಿಮ್ಮ ವಾಲೆಟ್‌ನಿಂದ ಖರೀದಿಸಿ, ಪ್ರತಿ ವರ್ಷ ನವೀಕರಿಸಿ, ಹೊಂದಿಸಿಕೊಡುತ್ತೇವೆ.",
+      "ownDomainBody": "ಐಚ್ಛಿಕ. ನಿಮ್ಮ ಸ್ಟೋರ್‌ಗೆ yourbrand.com ರೀತಿಯ ಡೊಮೇನ್ ಪಡೆಯಿರಿ. ಸ್ಟೋರ್ ಅನುಮೋದನೆಯಾದ ನಂತರ ನಿಮ್ಮ ವಾಲೆಟ್‌ನಿಂದ ಖರೀದಿಸಿ, ಪ್ರತಿ ವರ್ಷ ನವೀಕರಿಸಿ, ಹೊಂದಿಸಿಕೊಡುತ್ತೇವೆ.",
       "pricePerYear": "{price}/ವರ್ಷ",
       "noWhatsapp": "ಈ ಸಂಖ್ಯೆಗೆ WhatsApp ಸಂದೇಶಗಳು ಬರುವುದಿಲ್ಲ, ಆದ್ದರಿಂದ ನಿಮ್ಮ ಸೈಟ್‌ನಲ್ಲಿ WhatsApp ಲಿಂಕ್ ಕಾಣಿಸುವುದಿಲ್ಲ."
     },
