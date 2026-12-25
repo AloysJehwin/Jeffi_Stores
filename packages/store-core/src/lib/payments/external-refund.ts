@@ -4,6 +4,7 @@ export const EXTERNAL_REFUND_METHODS = {
   razorpay_dispute: 'Razorpay dispute / chargeback',
   razorpay_dashboard: 'Razorpay dashboard',
   stripe_dashboard: 'Stripe dashboard',
+  paypal_dashboard: 'PayPal',
   bank_transfer: 'Bank transfer',
   manual_method: 'Manual payment method',
   upi: 'UPI',
@@ -17,8 +18,8 @@ export type ExternalRefundMethod = keyof typeof EXTERNAL_REFUND_METHODS
 /** Methods that only make sense when the money was collected through Razorpay. */
 export const RAZORPAY_ONLY_METHODS: ExternalRefundMethod[] = ['razorpay_dispute', 'razorpay_dashboard']
 
-/** Recorded by a gateway's webhook (a refund made in Stripe's dashboard), never offered in a picker. */
-export const WEBHOOK_ONLY_METHODS: ExternalRefundMethod[] = ['stripe_dashboard']
+/** Recorded by a gateway's webhook (a refund made in Stripe's dashboard or on PayPal), never offered in a picker. */
+export const WEBHOOK_ONLY_METHODS: ExternalRefundMethod[] = ['stripe_dashboard', 'paypal_dashboard']
 
 export interface ExternalRefund {
   method: ExternalRefundMethod

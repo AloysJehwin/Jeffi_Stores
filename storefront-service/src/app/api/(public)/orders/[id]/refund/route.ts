@@ -8,6 +8,7 @@ import { logActivity } from '@/lib/shared/activity'
 import { getReturnRequest } from '@/lib/queries'
 import { computeRefundableAmount, externalRefundCeiling, recordExternalRefund, refundAcrossPayments, refundCapacity } from '@/lib/payments/refund'
 import { stripeRefundsOn } from '@/lib/payments/stripe/account'
+import { paypalRefundsOn } from '@/lib/payments/paypal/account'
 import { RAZORPAY_ONLY_METHODS, externalRefundLabel, parseExternalRefund } from '@/lib/payments/external-refund'
 import { recordRefund } from '@/lib/payments/refund-records'
 import { revokeOrderEntitlements } from '@/lib/orders/entitlements'
@@ -65,6 +66,14 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         [order.original_order_id || orderId]
       )
       if (card) return await refundByStripe(order, admin.adminId, reason)
+    }
+    // A payment on the store's own PayPal account, the same way through PayPal.
+    if (await paypalRefundsOn()) {
+      const pp = await queryOne(
+        `SELECT id FROM payments WHERE order_id = $1 AND payment_gateway = 'paypal' AND status = 'completed' AND transaction_id IS NOT NULL LIMIT 1`,
+        [order.original_order_id || orderId]
+      )
+      if (pp) return await refundByStripe(order, admin.adminId, reason, 'paypal')
     }
 
     if (!(await isRazorpayEnabled())) {
@@ -177,8 +186,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   }
 }
 
-// The whole refundable amount back to the card, across the order's Stripe payments; a refusal is the caller's catch.
-async function refundByStripe(order: any, adminId: string, reason: string) {
+// The whole refundable amount back to the card (or PayPal), across the order's payments there; a refusal is the caller's catch.
+async function refundByStripe(order: any, adminId: string, reason: string, gateway: 'stripe' | 'paypal' = 'stripe') {
   const paymentOrderId = order.original_order_id || order.id
   const returnRequest = order.status === 'returned' ? await getReturnRequest(order.id).catch(() => null) : null
   const ceiling = (await externalRefundCeiling(paymentOrderId)) ?? 0
@@ -188,7 +197,7 @@ async function refundByStripe(order: any, adminId: string, reason: string) {
   const { refunded, refunds } = await refundAcrossPayments({ orderId: paymentOrderId, amount: target, orderRef: order.order_number, purpose: 'refund', tenantId: tenant?.tenantId })
   const refundIds = refunds.map(r => r.id)
   await query(
-    `UPDATE payments SET status = 'refunded', updated_at = NOW() WHERE order_id = $1 AND payment_gateway = 'stripe' AND transaction_id = ANY($2::text[])`,
+    `UPDATE payments SET status = 'refunded', updated_at = NOW() WHERE order_id = $1 AND payment_gateway = '${gateway}' AND transaction_id = ANY($2::text[])`,
     [paymentOrderId, refunds.map(r => r.paymentId)]
   )
   await markOrderRefunded(order, {

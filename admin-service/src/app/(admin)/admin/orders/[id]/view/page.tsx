@@ -268,8 +268,8 @@ export default async function OrderDetailsPage({
   const razorpayPaid =
     !!order.original_order_id ||
     (order.payments ?? []).some((p: any) => p.payment_gateway === 'razorpay' && p.status === 'completed' && p.transaction_id)
-  // A card on the store's own Stripe account refunds through the same route (refundAcrossPayments).
-  const stripePaid = (order.payments ?? []).some((p: any) => p.payment_gateway === 'stripe' && p.status === 'completed' && p.transaction_id)
+  // A card on the store's own Stripe account, or its own PayPal, refunds through the same route (refundAcrossPayments).
+  const stripePaid = (order.payments ?? []).some((p: any) => (p.payment_gateway === 'stripe' || p.payment_gateway === 'paypal') && p.status === 'completed' && p.transaction_id)
   const showRetryEmailButton =
     (order.payment_status === 'failed' || order.payment_status === 'unpaid') &&
     !upiPending &&

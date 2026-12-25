@@ -7,7 +7,7 @@ import { minorText, type Store } from '@/lib/payments/capture'
 import { commitPaypalCapture, settlePaypalOrder } from './capture'
 import { paypalCustomId } from './checkout'
 import type { PaypalAccount } from './account'
-import type { PaypalCapture, PaypalOrder } from './client'
+import type { PaypalCapture, PaypalOrder, PaypalRefund } from './client'
 
 export type PaypalOutcome = 'committed' | 'duplicate' | 'needs_action' | 'pending' | 'failed' | 'ignored'
 
@@ -91,6 +91,12 @@ export async function handlePaypalEvent(event: PaypalEvent, ctx: { store: Store;
     case 'PAYMENT.CAPTURE.DECLINED':
     case 'PAYMENT.CAPTURE.DENIED':
       return ours(r?.custom_id, ctx.store) ? heldFailed(r as PaypalCapture) : 'ignored'
+    case 'PAYMENT.CAPTURE.REFUNDED':
+    case 'PAYMENT.REFUND.FAILED': {
+      const { onPaypalRefund } = await import('./refund')
+      const out = await onPaypalRefund(event.event_type, r as PaypalRefund, ctx.store)
+      return out === 'recorded' ? 'committed' : out === 'failed' ? 'failed' : out === 'duplicate' ? 'duplicate' : 'ignored'
+    }
     case 'PAYMENT.CAPTURE.REVERSED':
       return r?.id ? staffTask('reversal', String(r.id), captureIdOf(r)) : 'ignored'
     case 'CUSTOMER.DISPUTE.CREATED': {
