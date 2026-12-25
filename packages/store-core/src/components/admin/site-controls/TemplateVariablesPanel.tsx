@@ -7,6 +7,8 @@ import IconButton from '@/components/ui/IconButton'
 import { SectionCard } from '@/components/admin/site-controls/controls'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { useConfirm } from '@/contexts/ConfirmContext'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { phoneCountry } from '@/lib/shared/phone'
 import { BUILTIN_VARIABLE_KEYS, VARIABLE_KEY_RE, type TemplateVariableDef } from '@/lib/templates/variables-shared'
 
 interface CustomVar {
@@ -119,6 +121,10 @@ function VariableForm({
 export default function TemplateVariablesPanel() {
   const t = useTranslations('admin.core')
   const tc = useTranslations('common')
+  // A sample number of the store's country; India's is the variable's own.
+  const region = useStoreConfig().region
+  const example = region?.isIndia === false ? phoneCountry(region.country) : null
+  const phone = example ? `+${example.code} ${example.example ?? ''}`.trim() : null
   const [builtIns, setBuiltIns] = useState<TemplateVariableDef[]>([])
   const [custom, setCustom] = useState<CustomVar[]>([])
   const [editing, setEditing] = useState<string | null>(null)
@@ -187,7 +193,7 @@ export default function TemplateVariablesPanel() {
                   <KeyChip k={v.key} />
                   <span className="text-sm font-medium text-foreground">{known ? t(`siteControls.templateVariables.builtins.${v.key}.label`) : v.label}</span>
                   <span className="text-xs text-foreground-muted flex-1 min-w-[12rem]">{known ? t(`siteControls.templateVariables.builtins.${v.key}.description`) : v.description}</span>
-                  <span className="text-xs text-foreground-muted italic [overflow-wrap:anywhere]">{t('siteControls.eg', { value: v.sample })}</span>
+                  <span className="text-xs text-foreground-muted italic [overflow-wrap:anywhere]">{t('siteControls.eg', { value: (v.key === 'store_phone' && phone) || v.sample })}</span>
                 </div>
               )
             })}

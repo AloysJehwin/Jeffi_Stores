@@ -257,6 +257,7 @@ function existing() {
   const locale = f => /\.[cm]?[jt]sx?$/.test(f.path) || /^scripts\/(?:store-locale-allowlist\/|lib\/store-locale\.mjs$)/.test(f.path)
   run('store-money', locale, 'node', ['scripts/check-store-money.mjs'], 'store money follows the store region (see output)')
   run('store-time', locale, 'node', ['scripts/check-store-time.mjs'], 'store times follow the store time zone (see output)')
+  run('rtl', f => source(f) || f.path.startsWith('scripts/rtl-allowlist/'), 'node', ['scripts/check-rtl-classes.mjs'], 'a class names left or right (see output)')
   run('i18n', f => source(f) || f.path.startsWith('packages/i18n/'), 'node', ['scripts/i18n-check.mjs'], 'a translation catalog or key is wrong: npm run i18n:check')
   if (fs.existsSync(path.join(ROOT, 'node_modules/.bin/tsx'))) {
     run('cli-manifest', f => ADMIN_ROUTE.test(f.path), 'npm', ['run', '--silent', 'cli:check'], 'run: npm run cli:manifest')

@@ -1302,8 +1302,18 @@
     "showing": "{label} ತೋರಿಸಲಾಗುತ್ತಿದೆ",
     "notFound": "ಈ ಪುಟದಲ್ಲಿ {label} ಸಿಗಲಿಲ್ಲ"
   },
-  "live": {
-    "waiting": "ಈ ಪುಟದಲ್ಲಿ ಹೊಸ ಬದಲಾವಣೆಗಳಿವೆ",
-    "apply": "ಈಗ ಅಪ್‌ಡೇಟ್ ಮಾಡಿ"
+  "abroad": {
+    "listPrice": "ಪಟ್ಟಿ ಬೆಲೆ",
+    "listPriceRequired": "ಪಟ್ಟಿ ಬೆಲೆ *",
+    "price": "ಬೆಲೆ",
+    "priceRequired": "ಬೆಲೆ *",
+    "priceFormula": "ಪಟ್ಟಿ ಬೆಲೆ × (1 − ರಿಯಾಯಿತಿ%)",
+    "discountOffList": "ರಿಯಾಯಿತಿ % (ಪಟ್ಟಿ ಬೆಲೆ ಮೇಲೆ)",
+    "discountHint": "ಪಟ್ಟಿ ಬೆಲೆ ಮತ್ತು ರಿಯಾಯಿತಿ % ನಮೂದಿಸಿ: ಎಲ್ಲಾ ವೇರಿಯಂಟ್‌ಗಳ ಬೆಲೆ ತಾನಾಗಿ ತುಂಬುತ್ತದೆ.",
+    "costPrice": "ಖರೀದಿ ಬೆಲೆ ({currency})",
+    "subscriptionPricesHint": "ಪ್ರತಿ ಸೈಕಲ್‌ಗೆ ಒಮ್ಮೆಯ ಬೆಲೆಯನ್ನೇ ವಿಧಿಸಲು ಖಾಲಿ ಬಿಡಿ. ಪ್ರತಿ ಸೈಕಲ್‌ಗೆ ಗರಿಷ್ಠ {max}.",
+    "fromPrice": "{price} ರಿಂದ",
+    "busiestHour": "ಅತಿ ಹೆಚ್ಚು ಚಟುವಟಿಕೆಯ ಗಂಟೆ {from}:00 ರಿಂದ {to}:00, {max} {unit}",
+    "savedViewExample": "ಉದಾ. ಪಾವತಿಯಾದವು, ರವಾನಿಸಬೇಕಾದವು"
   }
 }

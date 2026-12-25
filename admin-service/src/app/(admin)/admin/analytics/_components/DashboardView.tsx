@@ -15,6 +15,7 @@ import { useCatalog, useWidgetText } from '@/components/admin/widgets/stores'
 import { RANGE_PRESETS, resolveRange } from '@/lib/dashboards/ranges'
 import type { CatalogDimMeta, Compare, DashboardDoc, DashboardSettings, FilterSpec, RangeSpec, WidgetConfig } from '@/lib/dashboards/types'
 import { istToday } from '@/lib/overview/period'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 
 // One dashboard: its dates, comparison and filters (saved with it when you may edit it), and its widgets.
 
@@ -25,9 +26,10 @@ export function DashboardView({ doc, onChange }: { doc: DashboardDoc; onChange: 
   const [editing, setEditing] = useState(false)
   const [filtering, setFiltering] = useState(false)
   const [draftFilters, setDraftFilters] = useState<FilterSpec[]>(settings.filters)
-  const today = istToday()
+  const region = useStoreConfig().region
+  const today = istToday(new Date(), region?.timeZone)
 
-  const period = useMemo(() => resolveRange(settings.range, null), [settings.range])
+  const period = useMemo(() => resolveRange(settings.range, null, today, region?.fyStartMonth), [settings.range, today, region?.fyStartMonth])
   const ctx = useMemo(() => ({ period, compare: settings.compare, filters: settings.filters }), [period, settings.compare, settings.filters])
 
   // Filters can use any dimension of the cubes the widgets read; each widget keeps the ones its cube has.

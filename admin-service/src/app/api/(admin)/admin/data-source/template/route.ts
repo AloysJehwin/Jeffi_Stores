@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { requireAdminScope } from '@/lib/auth/jwt'
 import { logAdminAudit } from '@/lib/shared/admin-audit'
 import { buildTemplateWorkbook, buildTemplateCsv } from '@/lib/import/template'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -13,6 +14,8 @@ export async function GET(request: NextRequest) {
   if (admin instanceof NextResponse) return admin
 
   const csv = request.nextUrl.searchParams.get('format') === 'csv'
+  // Abroad the notes speak of tax, not GST; the column keys are the same.
+  const india = (await getStoreRegion()).isIndia
 
   await logAdminAudit({
     adminId: admin.adminId,
@@ -24,7 +27,7 @@ export async function GET(request: NextRequest) {
   })
 
   if (csv) {
-    return new NextResponse(buildTemplateCsv(), {
+    return new NextResponse(buildTemplateCsv(india), {
       status: 200,
       headers: {
         'Content-Type': 'text/csv; charset=utf-8',
@@ -34,7 +37,7 @@ export async function GET(request: NextRequest) {
     })
   }
 
-  const buf = await buildTemplateWorkbook()
+  const buf = await buildTemplateWorkbook(india)
 
   return new NextResponse(new Uint8Array(buf), {
     status: 200,

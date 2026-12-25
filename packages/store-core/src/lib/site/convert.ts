@@ -92,7 +92,7 @@ function imageBanner(p: P): CodeNode {
     ...(img && mobile ? [picture(mobile, 'md:hidden')] : []),
     ...(img ? [picture(img, mobile ? 'hidden md:block' : '')] : []),
     ...(overlay ? [el('div', `absolute inset-0 ${overlay}`)] : []),
-    el('div', `relative container mx-auto px-4 py-10 ${left ? 'text-left' : 'text-center'}`, [
+    el('div', `relative container mx-auto px-4 py-10 ${left ? 'text-start' : 'text-center'}`, [
       el(
         'div',
         `max-w-2xl space-y-4 ${left ? '' : 'mx-auto'} ${light ? 'text-white' : 'text-gray-900'}`,
@@ -172,7 +172,7 @@ const CHIP: Record<string, string> = { default: 'bg-surface-elevated text-foregr
 const PAD: Record<string, string> = { none: 'py-0', xs: 'py-2', sm: 'py-4', md: 'py-8', lg: 'py-12 md:py-16', xl: 'py-16 md:py-24' }
 const GAP: Record<string, string> = { none: 'gap-0', xs: 'gap-1', sm: 'gap-2', md: 'gap-4', lg: 'gap-8', xl: 'gap-12' }
 const SPACE: Record<string, string> = { none: 'h-0', xs: 'h-2', sm: 'h-4', md: 'h-8', lg: 'h-12', xl: 'h-20' }
-const ALIGN: Record<string, string> = { left: 'text-left items-start', center: 'text-center items-center', right: 'text-right items-end' }
+const ALIGN: Record<string, string> = { left: 'text-start items-start', center: 'text-center items-center', right: 'text-end items-end' }
 const JUSTIFY: Record<string, string> = { left: 'justify-start', center: 'justify-center', right: 'justify-end' }
 const WIDTH: Record<string, string> = { narrow: 'max-w-3xl', normal: 'max-w-7xl', full: 'max-w-none' }
 const COLS_M: Record<number, string> = { 1: 'grid-cols-1', 2: 'grid-cols-2', 3: 'grid-cols-3' }

@@ -6,6 +6,10 @@ import { NextRequest } from 'next/server'
 vi.mock('@/lib/shared/customer-links', () => ({
   orderUrlById: vi.fn(async (id: string) => `https://acme.jeffistores.in/account/orders/${id}`),
 }))
+vi.mock('@/lib/region/store-region-server', async () => {
+  const { INDIA_REGION } = await import('@/lib/region/store-region')
+  return { getStoreRegion: vi.fn(async () => INDIA_REGION) }
+})
 vi.mock('@/lib/auth/jwt', () => ({
   authenticateAdmin: vi.fn(),
 }))
@@ -42,6 +46,8 @@ import { queryOne, queryMany } from '@/lib/shared/db'
 import { hasScope } from '@/lib/auth/scopes'
 import { parseBody } from '@/lib/shared/validate'
 import { sendAuditedMail } from '@/lib/shared/mail-audit'
+import { getStoreRegion } from '@/lib/region/store-region-server'
+import { INDIA_REGION, defaultsForCountry } from '@/lib/region/store-region'
 
 const mockAuth = vi.mocked(authenticateAdmin)
 const mockQueryOne = vi.mocked(queryOne)
@@ -148,6 +154,7 @@ describe('GET /api/admin/orders/[id]', () => {
 describe('PATCH /api/admin/orders/[id]', () => {
   beforeEach(() => {
     vi.resetAllMocks()
+    vi.mocked(getStoreRegion).mockResolvedValue(INDIA_REGION)
     mockSendAuditedMail.mockResolvedValue({ messageId: 'msg-1' } as any)
   })
 
@@ -291,6 +298,22 @@ describe('PATCH /api/admin/orders/[id]', () => {
     expect(body.ok).toBe(true)
     const mail = mockSendAuditedMail.mock.calls.at(-1)![0] as any
     expect(mail.html).toContain('href="https://acme.jeffistores.in/account/orders/order-1"')
+    expect(mail.html).toContain('31 Dec')
+  })
+
+  it('keeps the delivery day in the mail of a store far east of UTC', async () => {
+    vi.mocked(getStoreRegion).mockResolvedValue({ country: 'NZ', isIndia: false, ...defaultsForCountry('NZ') })
+    mockAuth.mockResolvedValue(adminPayload)
+    mockHasScope.mockReturnValue(true)
+    mockParseBody.mockReturnValue({ ok: true, data: { estimated_delivery_date: '2025-12-30' } } as any)
+    mockQueryOne
+      .mockResolvedValueOnce({ status: 'processing' })
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({ order_number: 'ORD-001', id: 'order-1', email: 'customer@example.com', first_name: 'John' })
+    await PATCH(makeRequest('PATCH', 'order-1', { estimated_delivery_date: '2025-12-30' }), { params: Promise.resolve({ id: 'order-1' }) })
+    const mail = mockSendAuditedMail.mock.calls.at(-1)![0] as any
+    expect(mail.html).toContain('30 Dec')
+    expect(mail.html).not.toContain('31 Dec')
   })
 
   it('returns ok on EDD update when order has no email (skips mail)', async () => {

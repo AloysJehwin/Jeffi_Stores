@@ -17,8 +17,12 @@ import {
 import { listPlatformProgress, listStoreProgress, mergeStatus, type ManualProgress } from './progress'
 import { HOW_TO, type HowTo } from './how-to'
 import { HOW_TO_ABROAD } from './how-to-abroad'
+import { DEFAULT_CURRENCY } from '@jeffi/i18n'
+import { moneyText } from '@/lib/orders/store-money'
 import { MESSAGING_LOCK_HINT, type MessagingLocks } from '@/lib/billing/messaging-locks'
 import { INDIA_ONLY_SETUP_STEPS } from '@/lib/region/country-policy'
+import { legalPhone } from '@/lib/legals/eu-phone'
+import { isEuMember, isEuropeanStore } from '@/lib/legals/europe'
 import { MANUAL_METHODS_KEY, MANUAL_PAYMENTS_SWITCH, parseManualMethods, usableManualMethods } from '@/lib/payments/manual-methods/catalog'
 import type { StoreRegion } from '@/lib/region/store-region'
 
@@ -48,7 +52,7 @@ export interface StatusContext {
   pickupLocations(): Promise<number>
   codEnabled(): Promise<boolean>
   messagingLocks(): Promise<MessagingLocks>
-  wallet(): Promise<{ balance: number; minBalance: number } | null>
+  wallet(): Promise<{ balance: number; minBalance: number; currency?: string } | null>
   domains(): Promise<{ domain: string; status: string }[]>
   activeAdmins(): Promise<number>
   categories(): Promise<{ description: string | null }[]>
@@ -69,7 +73,7 @@ export interface StatusContext {
   serviceAccounts(): Promise<number>
   cliTokens(): Promise<number>
   /** None reads India. */
-  region?: Pick<StoreRegion, 'isIndia'>
+  region?: Pick<StoreRegion, 'isIndia'> & Partial<Pick<StoreRegion, 'country'>>
   /** Active zones that list a country; read only outside India. */
   activeZones?(): Promise<number>
 }
@@ -94,7 +98,12 @@ const missingList = (pairs: [string, boolean][]) => {
   return m.length ? `Missing: ${m.join(', ')}` : undefined
 }
 const fmtDate = (iso: string) => new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
-const inr = (n: number) => `₹${Math.round(n).toLocaleString('en-IN')}`
+// A wallet balance in its own currency, the minus before the sign ("-₹2", not "₹-2"); India keeps whole rupees.
+const balanceText = (n: number, currency: string = DEFAULT_CURRENCY) => {
+  const india = currency === DEFAULT_CURRENCY
+  const v = india ? Math.round(n) : n
+  return `${v < 0 ? '-' : ''}${moneyText(Math.abs(v), currency, india ? { maximumFractionDigits: 0 } : undefined)}`
+}
 
 async function criticalAlert(ctx: StatusContext, c: AlertChannel): Promise<Detected | null> {
   const a = (await ctx.alerts(c)).find(x => x.status === 'open' && x.severity === 'critical')
@@ -159,6 +168,10 @@ export const RESOLVERS: Record<string, (ctx: StatusContext) => Promise<Detected>
       ['legal name', has(s.business_legal_name)],
       ['address', has(s.business_address)],
     ]
+    // What a legal notice in Europe must name: the store's own email, and in the EU a phone number.
+    const country = ctx.region?.country
+    if (isEuropeanStore(country)) pairs.push(['email', has(s.business_email)])
+    if (isEuMember(country)) pairs.push(['phone number', !!legalPhone(s.business_phone, country)])
     if (ctx.tenantId) pairs.push(['accepted legal terms', !!(await ctx.kyc())?.legals_accepted_version])
     return pairs.every(([, ok]) => ok) ? done() : todo(missingList(pairs))
   },
@@ -248,8 +261,8 @@ export const RESOLVERS: Record<string, (ctx: StatusContext) => Promise<Detected>
   async wallet(ctx) {
     const w = await ctx.wallet()
     if (!w) return todo('Top up your wallet')
-    if (w.balance <= Math.max(0, w.minBalance)) return attention(`Balance ${inr(w.balance)}. Top up to keep shipping and messaging running.`)
-    return done(`Balance ${inr(w.balance)}`)
+    if (w.balance <= Math.max(0, w.minBalance)) return attention(`Balance ${balanceText(w.balance, w.currency)}. Top up to keep ${ctx.region?.isIndia === false ? 'AI' : 'shipping'} and messaging running.`)
+    return done(`Balance ${balanceText(w.balance, w.currency)}`)
   },
 
   async categories(ctx) {
@@ -387,7 +400,7 @@ function memoBy<K extends string, T>(fn: (k: K) => Promise<T>): (k: K) => Promis
   }
 }
 
-export async function buildContext(tenantId: string | null, region?: Pick<StoreRegion, 'isIndia'>): Promise<StatusContext> {
+export async function buildContext(tenantId: string | null, region?: StatusContext['region']): Promise<StatusContext> {
   const [{ queryMany, queryOne }, reg, { PLATFORM_TENANT_ID }] = await Promise.all([
     import('@/lib/shared/db'),
     import('@/lib/tenant-registry'),
@@ -448,9 +461,9 @@ export async function buildContext(tenantId: string | null, region?: Pick<StoreR
     }),
     wallet: memo(async () => {
       if (!tenantId) return null
-      const r = await reg.controlPlanePool().query(`SELECT balance, min_balance FROM tenant_wallets WHERE tenant_id = $1`, [tenantId])
+      const r = await reg.controlPlanePool().query(`SELECT balance, min_balance, currency FROM tenant_wallets WHERE tenant_id = $1`, [tenantId])
       const row = r.rows[0]
-      return row ? { balance: num(row.balance), minBalance: num(row.min_balance) } : null
+      return row ? { balance: num(row.balance), minBalance: num(row.min_balance), currency: row.currency ? String(row.currency).trim() : undefined } : null
     }),
     domains: memo(async () => (tenantId ? await reg.listCustomDomains(tenantId) : [])),
     activeAdmins: memo(async () => {

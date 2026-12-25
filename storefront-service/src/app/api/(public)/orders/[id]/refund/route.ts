@@ -6,7 +6,8 @@ import { applyRouteRefund } from '@/lib/payments/route-settlement'
 import { sendPaymentStatusUpdate } from '@/lib/email'
 import { logActivity } from '@/lib/shared/activity'
 import { getReturnRequest } from '@/lib/queries'
-import { computeRefundableAmount, externalRefundCeiling, recordExternalRefund, refundCapacity } from '@/lib/payments/refund'
+import { computeRefundableAmount, externalRefundCeiling, recordExternalRefund, refundAcrossPayments, refundCapacity } from '@/lib/payments/refund'
+import { stripeRefundsOn } from '@/lib/payments/stripe/account'
 import { RAZORPAY_ONLY_METHODS, externalRefundLabel, parseExternalRefund } from '@/lib/payments/external-refund'
 import { recordRefund } from '@/lib/payments/refund-records'
 import { revokeOrderEntitlements } from '@/lib/orders/entitlements'
@@ -55,6 +56,15 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
 
     if (order.payment_status !== 'paid') {
       return NextResponse.json({ error: 'Order has not been paid or has already been refunded.' }, { status: 400 })
+    }
+
+    // A card on the store's own Stripe account refunds through its API (refundAcrossPayments), not Razorpay.
+    if (await stripeRefundsOn()) {
+      const card = await queryOne(
+        `SELECT id FROM payments WHERE order_id = $1 AND payment_gateway = 'stripe' AND status = 'completed' AND transaction_id IS NOT NULL LIMIT 1`,
+        [order.original_order_id || orderId]
+      )
+      if (card) return await refundByStripe(order, admin.adminId, reason)
     }
 
     if (!(await isRazorpayEnabled())) {
@@ -165,6 +175,32 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     console.error('[refund] failed', { orderId: id, ...rzp, message })
     return NextResponse.json({ error: message, ...(rzp?.code ? { code: rzp.code } : {}) }, { status: rzp && rzp.status >= 400 && rzp.status < 500 ? 400 : 500 })
   }
+}
+
+// The whole refundable amount back to the card, across the order's Stripe payments; a refusal is the caller's catch.
+async function refundByStripe(order: any, adminId: string, reason: string) {
+  const paymentOrderId = order.original_order_id || order.id
+  const returnRequest = order.status === 'returned' ? await getReturnRequest(order.id).catch(() => null) : null
+  const ceiling = (await externalRefundCeiling(paymentOrderId)) ?? 0
+  const target = Math.min(ceiling, await computeRefundableAmount(order, returnRequest))
+  if (!(target > 0)) return NextResponse.json({ error: 'Nothing to refund after the return standard charge.' }, { status: 400 })
+  const tenant = await resolveRequestTenant()
+  const { refunded, refunds } = await refundAcrossPayments({ orderId: paymentOrderId, amount: target, orderRef: order.order_number, purpose: 'refund', tenantId: tenant?.tenantId })
+  const refundIds = refunds.map(r => r.id)
+  await query(
+    `UPDATE payments SET status = 'refunded', updated_at = NOW() WHERE order_id = $1 AND payment_gateway = 'stripe' AND transaction_id = ANY($2::text[])`,
+    [paymentOrderId, refunds.map(r => r.paymentId)]
+  )
+  await markOrderRefunded(order, {
+    amount: refunded,
+    revoke: order.status === 'cancelled',
+    notify: true,
+    actorId: adminId,
+    summary: `Refund issued for #${order.order_number} (${signedAmount(refunded, order.currency)}${refundIds.length > 1 ? `, ${refundIds.length} payments` : ''})`,
+    metadata: { refundIds },
+    reason,
+  })
+  return NextResponse.json({ success: true, refundIds, totalRefunded: refunded })
 }
 
 // The refund already reached the customer another way (a Razorpay dispute or dashboard refund, bank

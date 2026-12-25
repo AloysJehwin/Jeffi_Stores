@@ -10,20 +10,25 @@ import { FormButton, FormField, TextArea, TextInput, fieldInputCls } from '@/com
 import { SectionCard, ToggleControl } from '@/components/admin/site-controls/controls'
 import { useToast } from '@/contexts/ToastContext'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import {
   MANUAL_LIMITS,
   MANUAL_METHODS_KEY,
-  MANUAL_METHOD_TYPES,
   MANUAL_PAYMENTS_SWITCH,
   MAX_MANUAL_METHODS,
   METHOD_FIELDS,
+  methodNotes,
   methodProblem,
+  missingFields,
   newMethodId,
   normalizeMethod,
+  offeredMethodTypes,
+  payeeLabelKey,
   type ManualMethod,
   type ManualMethodType,
   type PayeeField,
 } from '@/lib/payments/manual-methods/catalog'
+import { payeeErrors, payeeHints } from '@/lib/payments/manual-methods/payee-checks'
 
 // Site Controls › Payments: the store's own ways to be paid (PayPal, Wise, Zelle…). Shoppers pay outside the
 // store and record the payment; an admin approves it. Adding a method or changing where money goes is owner-only.
@@ -47,9 +52,12 @@ export default function ManualPaymentMethodsCard({ initial, switchOn }: { initia
   const { showToast } = useToast()
   const canWrite = useCanWrite('settings:write')
   const isOwner = useCanWrite('credentials:write')
+  const region = useStoreConfig().region
   const [methods, setMethods] = useState<ManualMethod[]>(initial)
   const [saved, setSaved] = useState(JSON.stringify(initial))
   const [savedIds, setSavedIds] = useState(() => new Set(initial.map(m => m.id)))
+  // A saved method's type stays in its list wherever the store is.
+  const [savedTypes, setSavedTypes] = useState(() => new Map(initial.map(m => [m.id, m.type])))
   const [open, setOpen] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
@@ -93,11 +101,12 @@ export default function ManualPaymentMethodsCard({ initial, switchOn }: { initia
     if (!res?.ok) return showToast(data?.error || t('manualPay.saveFailed'), 'error')
     setSaved(json)
     setSavedIds(new Set(methods.map(m => m.id)))
+    setSavedTypes(new Map(methods.map(m => [m.id, m.type])))
     showToast(t('manualPay.saved'), 'success')
   }
 
   // i18n-keys: checkout.manualPay.fields.*, checkout.manualPay.types.*
-  const fieldLabel = (type: ManualMethodType, f: PayeeField) => (f === 'account' ? tp(`fields.account.${type}`) : tp(`fields.${f}`))
+  const fieldLabel = (type: ManualMethodType, f: PayeeField) => tp(`fields.${payeeLabelKey(type, f)}`)
   const typeLabel = (type: ManualMethodType) => tp(`types.${type}`)
 
   return (
@@ -122,6 +131,10 @@ export default function ManualPaymentMethodsCard({ initial, switchOn }: { initia
             // Where the money goes: only an owner changes it, or adds a method.
             const locked = !isOwner && savedIds.has(m.id)
             const fid = `mpm-${m.id}`
+            // A newer type's wrong value keeps it off; in a classic one a doubtful value is a hint, abroad only.
+            const errors = payeeErrors(m)
+            const missing = m.enabled ? missingFields(m) : []
+            const hints = region && !region.isIndia ? payeeHints(m, region.country) : {}
             return (
               <li key={m.id} className="rounded-lg border border-border-default">
                 <div className="flex flex-wrap items-center gap-2 p-3">
@@ -161,14 +174,26 @@ export default function ManualPaymentMethodsCard({ initial, switchOn }: { initia
                       label={t('manualPay.type')}
                       value={m.type}
                       onChange={v => set(m.id, { type: v as ManualMethodType })}
-                      options={MANUAL_METHOD_TYPES.map(v => ({ value: v, label: typeLabel(v) }))}
+                      options={offeredMethodTypes(region, [savedTypes.get(m.id) ?? m.type, m.type]).map(v => ({ value: v, label: typeLabel(v) }))}
                       disabled={!canWrite || locked}
                     />
                     <FormField label={t('manualPay.name')} htmlFor={`${fid}-name`} hint={t('manualPay.nameHint')}>
                       <TextInput id={`${fid}-name`} value={m.name} maxLength={MANUAL_LIMITS.name} placeholder={typeLabel(m.type)} onChange={e => set(m.id, { name: e.target.value })} disabled={!canWrite} />
                     </FormField>
+                    {region && !region.isIndia && methodNotes(m.type).map(n => (
+                      // i18n-keys: admin.core.manualPay.notes.*
+                      <p key={n} className="text-xs text-foreground-muted md:col-span-2">{t(`manualPay.notes.${n}`)}</p>
+                    ))}
                     {METHOD_FIELDS[m.type].map(f => (
-                      <FormField key={f} label={fieldLabel(m.type, f)} htmlFor={`${fid}-${f}`} span={f === 'bankAddress' ? 2 : undefined}>
+                      // i18n-keys: admin.core.manualPay.check.*
+                      <FormField
+                        key={f}
+                        label={fieldLabel(m.type, f)}
+                        htmlFor={`${fid}-${f}`}
+                        span={f === 'bankAddress' ? 2 : undefined}
+                        error={errors[f] ? t(`manualPay.check.${errors[f]}`) : missing.includes(f) ? t('manualPay.check.missing') : undefined}
+                        hint={hints[f] ? t(`manualPay.check.${hints[f]}`) : undefined}
+                      >
                         <TextInput id={`${fid}-${f}`} value={m.payee[f] ?? ''} maxLength={MANUAL_LIMITS.field} autoComplete="off" onChange={e => setPayee(m, f, e.target.value)} disabled={!canWrite || locked} />
                       </FormField>
                     ))}

@@ -241,7 +241,7 @@ export async function AccountPreview({ data }: { data: SiteData }) {
                           #{o.no} · {o.date}
                         </p>
                       </div>
-                      <div className="text-right">
+                      <div className="text-end">
                         <p className="text-sm font-semibold text-foreground">{o.total}</p>
                         <span className={`ui-badge mt-1 inline-flex rounded-full px-2 py-0.5 text-[11px] font-medium ${o.status.tone}`}>{t(`status.${o.status.key}`)}</span>
                       </div>
@@ -422,7 +422,7 @@ export async function ComparePreview({ data }: { data: SiteData }) {
             <tr className="border-b border-border-default">
               <th className="w-36 bg-surface-secondary p-4 sm:w-44" />
               {list.map((p, i) => (
-                <th key={p.id} className="min-w-[160px] p-4 text-left align-top sm:min-w-[190px]">
+                <th key={p.id} className="min-w-[160px] p-4 text-start align-top sm:min-w-[190px]">
                   <div className="space-y-2">
                     <ProductItem product={p} card={c} data={data} priority={i === 0} />
                     <span className="block text-xs font-medium text-accent-600 dark:text-accent-400">{t('compare.change')}</span>
@@ -577,8 +577,8 @@ export function SupportPreview({ store }: { store: StoreView | null }) {
       <h2 className="ui-heading mb-4 text-xl font-extrabold text-foreground md:text-2xl">{ts('chatTitle')}</h2>
       <div className="ui-card flex h-80 flex-col overflow-hidden rounded-2xl border border-border-default bg-surface-elevated shadow-sm">
         <div className="flex-1 space-y-3 p-4">
-          <div className="max-w-[80%] rounded-2xl rounded-tl-sm bg-surface-secondary px-4 py-2.5 text-sm text-foreground">{t('chatGreeting')}</div>
-          <div className="ml-auto max-w-[80%] rounded-2xl rounded-tr-sm bg-accent-500 px-4 py-2.5 text-sm text-white">{tf('support.starters.order.label')}</div>
+          <div className="max-w-[80%] rounded-2xl rounded-ss-sm bg-surface-secondary px-4 py-2.5 text-sm text-foreground">{t('chatGreeting')}</div>
+          <div className="ms-auto max-w-[80%] rounded-2xl rounded-se-sm bg-accent-500 px-4 py-2.5 text-sm text-white">{tf('support.starters.order.label')}</div>
         </div>
         <div className="flex gap-2 border-t border-border-default p-3">
           <div className={`${field} py-2.5 text-sm`}>{t('typeMessage')}</div>

@@ -33,13 +33,19 @@ def test_beep_is_a_loud_pure_tone() -> None:
         "For English, press 1",
         "आप जिस नंबर पर कॉल कर रहे हैं वह स्विच ऑफ है",
         "Hindi ke liye 2 dabaye",
+        "मराठीसाठी 1 दाबा",
+        "फरीदाबाद शाखा के लिए 2दाबा",
     ],
 )
 def test_machine_phrases(text: str) -> None:
     assert phrase_hit(text)
 
 
-@pytest.mark.parametrize("text", ["Hello?", "Haan ji, boliye", "Who is this?", "He's not available right now", "I'm busy"])
+@pytest.mark.parametrize(
+    "text",
+    ["Hello?", "Haan ji, boliye", "Who is this?", "He's not available right now", "I'm busy", "फरीदाबाद मोटर्स, बोलिए",
+     "हाँ जी, अहमदाबाद टेक्सटाइल्स"],
+)
 def test_human_openers_are_not_machines(text: str) -> None:
     assert phrase_hit(text) is None
 

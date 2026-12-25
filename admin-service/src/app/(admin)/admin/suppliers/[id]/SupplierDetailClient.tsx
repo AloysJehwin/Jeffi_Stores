@@ -47,8 +47,10 @@ export default function SupplierDetailClient({
   const fmt = useStoreFormatters()
   const india = useStoreIsIndia()
   const formatMoney = (n: number) => fmt.money(n, { fractionDigits: 0 })
+  // India keeps its whole rupees; abroad a document's amount keeps its cents.
+  const exact = (n: number) => (india ? formatMoney(n) : fmt.money(n))
   const formatDate = (v: string) => (v ? fmt.date(v) || '—' : '—')
-  const money = (v: unknown) => <span className="font-semibold text-foreground">{formatMoney(parseFloat(String(v || '0')))}</span>
+  const money = (v: unknown) => <span className="font-semibold text-foreground">{exact(parseFloat(String(v || '0')))}</span>
   const dateCell = (v: unknown) => <span className={`${muted} whitespace-nowrap`}>{formatDate(v as string)}</span>
   const docStatus: StatusMap = {
     paid: { label: t('suppliers.detail.docStatus.paid'), tone: 'green' },

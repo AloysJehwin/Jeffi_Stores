@@ -75,6 +75,7 @@ const MOCK_USER = {
 }
 
 const CAPTURED_PAYMENT = { id: 'pay_captured_1', status: 'captured', amount: 50000 }
+const INTENT = { id: 'intent-1', amount_paise: 50000 }
 
 function draft(overrides: Record<string, unknown> = {}) {
   return {
@@ -249,7 +250,7 @@ describe('POST /api/razorpay/check-pending', () => {
   it('returns 409 for a manual check when the customer is gone after the claim', async () => {
     vi.mocked(db.queryOne)
       .mockResolvedValueOnce(null) // existingOrder
-      .mockResolvedValueOnce({ id: 'intent-1' }) // claim succeeds
+      .mockResolvedValueOnce(INTENT) // claim succeeds
       .mockResolvedValueOnce(null) // user not found
     mockRazorpay({ status: 'paid' }, { items: [CAPTURED_PAYMENT] })
     const res = await POST(makeRequest(VALID_BODY) as any)
@@ -261,7 +262,7 @@ describe('POST /api/razorpay/check-pending', () => {
   it('returns 409 when cart is empty in cart mode', async () => {
     vi.mocked(db.queryOne)
       .mockResolvedValueOnce(null) // existingOrder
-      .mockResolvedValueOnce({ id: 'intent-1' }) // claim
+      .mockResolvedValueOnce(INTENT) // claim
       .mockResolvedValueOnce(MOCK_USER) // user
     vi.mocked(orderCommit.loadActiveCart).mockResolvedValue([] as any)
     mockRazorpay({ status: 'paid' }, { items: [CAPTURED_PAYMENT] })
@@ -287,7 +288,7 @@ describe('POST /api/razorpay/check-pending', () => {
     vi.mocked(orderDraft.verifyDraftToken).mockResolvedValue(draft({ couponId: 'coupon-1' }) as any)
     vi.mocked(db.queryOne)
       .mockResolvedValueOnce(null) // existingOrder
-      .mockResolvedValueOnce({ id: 'intent-1' }) // claim
+      .mockResolvedValueOnce(INTENT) // claim
       .mockResolvedValueOnce(MOCK_USER) // user
       .mockResolvedValueOnce({ ...MOCK_USER }) // fullOrder lookup
     vi.mocked(db.queryMany).mockResolvedValue([{ product_id: 'p1' }] as any)
@@ -319,7 +320,7 @@ describe('POST /api/razorpay/check-pending', () => {
     vi.mocked(orderDraft.verifyDraftToken).mockResolvedValue(draft() as any)
     vi.mocked(db.queryOne)
       .mockResolvedValueOnce(null)
-      .mockResolvedValueOnce({ id: 'intent-1' })
+      .mockResolvedValueOnce(INTENT)
       .mockResolvedValueOnce(MOCK_USER)
       .mockResolvedValueOnce({ ...MOCK_USER })
     vi.mocked(orderCommit.loadActiveCart).mockResolvedValue([{ product_id: 'p1' }] as any)
@@ -343,7 +344,7 @@ describe('POST /api/razorpay/check-pending', () => {
     vi.mocked(orderDraft.verifyDraftToken).mockResolvedValue(draft({ couponId: 'coupon-bad' }) as any)
     vi.mocked(db.queryOne)
       .mockResolvedValueOnce(null)
-      .mockResolvedValueOnce({ id: 'intent-1' })
+      .mockResolvedValueOnce(INTENT)
       .mockResolvedValueOnce(MOCK_USER)
       .mockResolvedValueOnce({ ...MOCK_USER })
     vi.mocked(orderCommit.loadActiveCart).mockResolvedValue([{ product_id: 'p1' }] as any)
@@ -372,7 +373,7 @@ describe('POST /api/razorpay/check-pending', () => {
     )
     vi.mocked(db.queryOne)
       .mockResolvedValueOnce(null) // existingOrder
-      .mockResolvedValueOnce({ id: 'intent-1' }) // claim
+      .mockResolvedValueOnce(INTENT) // claim
       .mockResolvedValueOnce(MOCK_USER) // user
       .mockResolvedValueOnce(null) // product not found
     mockRazorpay({ status: 'paid' }, { items: [CAPTURED_PAYMENT] })
@@ -391,7 +392,7 @@ describe('POST /api/razorpay/check-pending', () => {
     )
     vi.mocked(db.queryOne)
       .mockResolvedValueOnce(null) // existingOrder
-      .mockResolvedValueOnce({ id: 'intent-1' }) // claim
+      .mockResolvedValueOnce(INTENT) // claim
       .mockResolvedValueOnce(MOCK_USER) // user
       .mockResolvedValueOnce({ id: 'prod-1', name: 'Bolt', sku: 'B001', gst_percentage: '18', hsn_code: '7318' }) // product
       .mockResolvedValueOnce({ id: 'var-1', variant_name: 'M8', sku: 'B001-M8', mrp: '600' }) // variant
@@ -420,7 +421,7 @@ describe('POST /api/razorpay/check-pending', () => {
     )
     vi.mocked(db.queryOne)
       .mockResolvedValueOnce(null)
-      .mockResolvedValueOnce({ id: 'intent-1' })
+      .mockResolvedValueOnce(INTENT)
       .mockResolvedValueOnce(MOCK_USER)
       .mockResolvedValueOnce({ id: 'prod-2', name: 'Nut', sku: 'N001', gst_percentage: null, hsn_code: '7318' })
       .mockResolvedValueOnce({ ...MOCK_USER })
@@ -441,7 +442,7 @@ describe('POST /api/razorpay/check-pending', () => {
     vi.mocked(orderDraft.verifyDraftToken).mockResolvedValue(draft({ mode: 'unknown' }) as any)
     vi.mocked(db.queryOne)
       .mockResolvedValueOnce(null)
-      .mockResolvedValueOnce({ id: 'intent-1' })
+      .mockResolvedValueOnce(INTENT)
       .mockResolvedValueOnce(MOCK_USER)
     mockRazorpay({ status: 'paid' }, { items: [CAPTURED_PAYMENT] })
     const res = await POST(makeRequest(VALID_BODY) as any)
@@ -454,7 +455,7 @@ describe('POST /api/razorpay/check-pending', () => {
     vi.mocked(orderDraft.verifyDraftToken).mockResolvedValue(draft({ mode: 'buyNow', buyNowItem: null }) as any)
     vi.mocked(db.queryOne)
       .mockResolvedValueOnce(null)
-      .mockResolvedValueOnce({ id: 'intent-1' })
+      .mockResolvedValueOnce(INTENT)
       .mockResolvedValueOnce(MOCK_USER)
     mockRazorpay({ status: 'paid' }, { items: [CAPTURED_PAYMENT] })
     const res = await POST(makeRequest(VALID_BODY) as any)

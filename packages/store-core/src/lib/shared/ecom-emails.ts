@@ -375,8 +375,8 @@ export async function sendPlatformInvoiceEmail(
       { label: w.chrome('row.invoice'), value: inv.number },
       { label: w.chrome('row.invoiceFor'), value: inv.description },
       ...(inv.credited != null ? [{ label: w.chrome('row.walletCredit'), value: inr(inv.credited) }] : []),
-      { label: w.chrome('row.taxableValue'), value: inr(inv.taxable) },
-      { label: w.chrome('row.gst'), value: inr(inv.gst) },
+      // An export invoice carries no GST: the total says it all.
+      ...(inv.gst > 0 ? [{ label: w.chrome('row.taxableValue'), value: inr(inv.taxable) }, { label: w.chrome('row.gst'), value: inr(inv.gst) }] : []),
       { label: w.chrome('row.totalPaid'), value: inr(inv.total) },
     ])}
     ${button(inv.viewUrl, w.m.t('cta'))}

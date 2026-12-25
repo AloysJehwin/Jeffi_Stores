@@ -1,12 +1,17 @@
+'use client'
+
 import { useTranslations } from 'next-intl'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { LoadingKpis, LoadingLines, LoadingSection, LoadingSplit, PageLoading, Sk } from '@/components/admin/kit/skeleton'
 import { LoadingFields } from '../../../../products/_components/loading-parts'
 
 export default function Loading() {
   const t = useTranslations('admin.customers')
+  // Abroad a buyer's tax ID is not a GST number (a client skeleton, so it can read the region).
+  const india = useStoreIsIndia()
   return (
     <PageLoading back={t('business.rfqs.title')} actions={2}>
-      <LoadingKpis labels={[t('business.col.items'), t('business.rfqs.detail.customerPriceTotal'), t('business.rfqs.detail.requestedValue'), t('business.gstNumber')]} />
+      <LoadingKpis labels={[t('business.col.items'), t('business.rfqs.detail.customerPriceTotal'), t('business.rfqs.detail.requestedValue'), india ? t('business.gstNumber') : t('business.abroad.taxId')]} />
       <LoadingSplit
         main={
           <>
@@ -24,7 +29,7 @@ export default function Loading() {
         aside={
           <>
             <LoadingSection title={t('business.rfqs.detail.from')}>
-              <LoadingFields cols={1} labels={[t('business.col.company'), t('business.col.contact'), t('business.col.email'), t('business.col.phone'), t('business.col.gst')]} />
+              <LoadingFields cols={1} labels={[t('business.col.company'), t('business.col.contact'), t('business.col.email'), t('business.col.phone'), india ? t('business.col.gst') : t('business.abroad.taxId')]} />
             </LoadingSection>
             <LoadingSection title={t('business.rfqs.detail.thread')} lines={4} />
             <LoadingSection title={t('business.recentChanges')} lines={3} />

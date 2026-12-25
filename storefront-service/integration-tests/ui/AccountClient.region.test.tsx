@@ -7,13 +7,15 @@ const store = vi.hoisted(() => ({ region: undefined as any }))
 vi.mock('@/contexts/StoreConfigContext', () => ({ useStoreConfig: () => ({ flags: {}, region: store.region }) }))
 // Stable objects: the page's effects depend on the user and the router.
 const auth = { user: { id: 'u1', firstName: 'Asha', lastName: 'Rao', email: 'asha@example.test', phone: '+919876543210', avatarUrl: null, dateOfBirth: null, createdAt: '2025-01-10T10:00:00Z' }, isLoading: false, logout: vi.fn() }
+const refreshUser = vi.hoisted(() => vi.fn())
 const router = { push: vi.fn(), replace: vi.fn() }
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => auth }))
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ ...auth, refreshUser }) }))
 vi.mock('@/contexts/ToastContext', () => ({ useToast: () => ({ showToast: vi.fn() }) }))
 vi.mock('@/components/i18n/LocaleRouting', () => ({ useLocaleRouter: () => router }))
 vi.mock('@/components/i18n/LocaleLink', () => ({ default: ({ href, children, ...r }: any) => <a href={href} {...r}>{children}</a> }))
 vi.mock('@/components/i18n/PreferredLanguageField', () => ({ default: () => null }))
 vi.mock('@/components/visitor/AccountMobileHeader', () => ({ AccountMobileTabBar: () => null }))
+vi.mock('@storefront/app/(storefront)/account/(home)/OrderUpdatesField', () => ({ default: ({ updates }: any) => <p>updates by {updates.channel}</p> }))
 vi.mock('@/components/visitor/account/BuyAgainRow', () => ({ default: () => null }))
 vi.mock('@/components/visitor/PhoneVerifyModal', () => ({ default: () => null }))
 vi.mock('@/components/ui/DatePicker', () => ({ default: () => null }))
@@ -51,5 +53,18 @@ describe('account home default address by country', () => {
     const box = await card()
     expect(within(box).getByText('10115 Berlin')).toBeInTheDocument()
     expect(within(box).getByText('Germany')).toBeInTheDocument()
+  })
+
+  it('a store abroad asks how order updates go out, and offers the choice where it has a number', async () => {
+    store.region = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
+    load({ city: 'Berlin', state: '', postal_code: '10115', country: 'Germany', country_code: 'DE' })
+    const user = auth.user as any
+    const { rerender } = render(<AccountClient />)
+    expect(refreshUser).toHaveBeenCalledTimes(1)
+    user.orderUpdates = { channel: 'sms', offered: ['sms'], reachable: ['sms'] }
+    rerender(<AccountClient />)
+    expect(await screen.findByText('updates by sms')).toBeInTheDocument()
+    expect(refreshUser).toHaveBeenCalledTimes(1)
+    delete user.orderUpdates
   })
 })

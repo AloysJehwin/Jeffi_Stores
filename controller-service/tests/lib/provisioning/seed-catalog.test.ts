@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest'
 import { SEED_CATALOGS, SEED_PROFILES, catalogFor } from '@controller/lib/provisioning/seed-catalog'
+import { sampleInCurrency, samplePrice } from '@controller/lib/provisioning/sample-prices'
 import { SELLING_CATEGORIES } from '@controller/lib/catalog/compliance'
+import { SIGNUP_ALLOWLIST, signupCurrency } from '@controller/lib/region/signup-countries'
 
 // The onboarding wizard's category list (the Store step reads it from lib/catalog/compliance.ts).
 const ONBOARDING_CATEGORIES = [
@@ -19,6 +21,29 @@ const ONBOARDING_CATEGORIES = [
   'Agriculture & Gardening',
   'Other',
 ]
+
+describe('samplePrice', () => {
+  it('keeps the rupee price in India and writes a shop price in the store\'s own currency', () => {
+    expect(samplePrice(2499, 'INR')).toBe(2499)
+    expect([2499, 199, 5999].map(p => samplePrice(p, 'EUR'))).toEqual([26.99, 1.99, 65.99])
+    expect([2499, 199].map(p => samplePrice(p, 'JPY'))).toEqual([4500, 360])
+    expect(samplePrice(2499, 'HUF')).toBe(10000)
+  })
+
+  it('has a price for every country open for sign-up, and none for a currency it does not know', () => {
+    for (const c of SIGNUP_ALLOWLIST) expect(samplePrice(999, signupCurrency(c)!), c).toBeGreaterThan(0)
+    expect(samplePrice(999, 'XPF')).toBeNull()
+  })
+})
+
+describe('sampleInCurrency', () => {
+  const catalog = { store: { name: 'S', tagline: '' }, categories: [], brands: [], products: [{ price: 2499, mrp: 2999 }] } as never
+  it('shows a design\'s sample shop in the store\'s currency, without list prices abroad', () => {
+    expect(sampleInCurrency(catalog, 'EUR').products[0]).toMatchObject({ price: 26.99, mrp: null })
+    expect(sampleInCurrency(catalog, 'INR')).toBe(catalog)
+    expect(sampleInCurrency(catalog, 'XPF')).toBe(catalog)
+  })
+})
 
 describe('seed catalogues', () => {
   it('keeps every onboarding category label as it was (they key the catalogues and KYC)', () => {

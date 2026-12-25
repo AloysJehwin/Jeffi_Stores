@@ -126,8 +126,9 @@ describe.skipIf(!API_DB_ENABLED)('controller ecom KYB API (real DB, owner sessio
     )
     expect(res.status).toBe(200)
     expect((await res.json()).kyb.country).toBe('DE')
-    const row = await cp.query(`SELECT business_name, pan, address_pincode, address_state FROM tenant_kyc WHERE tenant_id=$1`, [deTenantId])
+    const row = await cp.query(`SELECT business_name, pan, address_pincode, address_state, business_address FROM tenant_kyc WHERE tenant_id=$1`, [deTenantId])
     expect(row.rows[0]).toMatchObject({ business_name: 'Acme Test GmbH', pan: 'DE123456789', address_pincode: '10115', address_state: null })
+    expect(row.rows[0].business_address).toBe('Hauptstraße 1, 10115 Berlin, Germany')
   })
 
   // ── POST /api/ecom/kyb/recheck ──────────────────────────────────────────────

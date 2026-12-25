@@ -14,7 +14,7 @@ import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { financeInsights } from './financial-insights'
 import { payoutStatusLabel, type T } from './shared'
 import Link from 'next/link'
-import { Badge, Banner, Kpi, Section, count, money, pct, type Tone } from '@/components/admin/channels/ui'
+import { Badge, Banner, Kpi, Section, pct, type Tone } from '@/components/admin/channels/ui'
 import { MixDonutCard } from '@/components/admin/kit/charts'
 import { useOverviewData } from '@/components/admin/overview/kit'
 import { OverviewTabSkeleton } from './FinanceSkeletons'
@@ -37,6 +37,7 @@ import {
 } from './finance'
 import { SplitRow } from '@/components/admin/kit'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
+import { useStoreKpiFormats } from '@admin/app/(admin)/admin/_insights/kpi-format'
 
 type Totals = {
   revenue: number; orders: number; refunds: number; net_sales: number; cogs: number
@@ -131,6 +132,8 @@ export function OverviewTab() {
 
 function Body({ d }: { d: Overview }) {
   const t = useTranslations('admin.commerce')
+  const { money, count } = useStoreKpiFormats()
+  const india = useStoreIsIndia()
   const c = d.current
   const p = d.previous
   const bucket = d.bucket as FinanceBucket
@@ -151,7 +154,7 @@ function Body({ d }: { d: Overview }) {
         <Kpi label={t('financial.kpi.outflow')} value={money(c.outflow)} delta={delta(c.outflow, p.outflow)} invert sub={t('financial.overview.supplierAndRefunds')} />
         <Kpi label={t('financial.kpi.netCash')} value={money(c.net_cash)} delta={delta(c.net_cash, p.net_cash)} sub={c.net_cash < 0 ? t('financial.overview.moreWentOut') : undefined} />
         <Kpi label={t('financial.kpi.refundsIssued')} value={money(c.refunds_issued)} delta={delta(c.refunds_issued, p.refunds_issued)} invert sub={t('financial.overview.refundedCount', { count: count(c.refunds_issued_count) })} />
-        {c.gst_payable != null && (
+        {india && c.gst_payable != null && (
           <Kpi label={t('financial.kpi.gstPayable')} value={money(c.gst_payable)} delta={delta(c.gst_payable, p.gst_payable ?? 0)} invert sub={t('financial.overview.outputLessItc', { output: money(c.gst_output), itc: money(c.gst_itc) })} />
         )}
         {d.ai && (
@@ -159,7 +162,7 @@ function Body({ d }: { d: Overview }) {
         )}
         <Kpi label={t('financial.tabs.receivables')} value={money(d.receivables.total)} sub={t('financial.overview.unpaidOver30', { count: count(d.receivables.count), amount: money(over30) })} href={ap('/admin/financial?tab=receivables')} />
         <Kpi label={t('financial.kpi.payablesDue7')} value={money(d.payables.due_7d)} sub={d.payables.overdue > 0 ? t('financial.overview.amountOverdue', { amount: money(d.payables.overdue) }) : t('financial.overview.amountOpen', { amount: money(d.payables.total) })} href={ap('/admin/financial?tab=payables')} />
-        <Kpi label={t('financial.kpi.codAwaiting')} value={money(d.cod.awaiting_remittance)} sub={t('financial.overview.deliveredCount', { count: count(d.cod.awaiting_remittance_count) })} href={ap('/admin/financial?tab=cod_remittance')} />
+        {india && <Kpi label={t('financial.kpi.codAwaiting')} value={money(d.cod.awaiting_remittance)} sub={t('financial.overview.deliveredCount', { count: count(d.cod.awaiting_remittance_count) })} href={ap('/admin/financial?tab=cod_remittance')} />}
       </WidgetArea>
 
       <NeedsAttention d={d} />
@@ -209,6 +212,7 @@ type AttGroup = { key: string; title: string; tone: Tone; href: string; action: 
 
 function NeedsAttention({ d }: { d: Overview }) {
   const t = useTranslations('admin.commerce')
+  const { money } = useStoreKpiFormats()
   const a = d.attention
   const red: Tone = 'red'
   const amber: Tone = 'amber'

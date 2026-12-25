@@ -774,7 +774,7 @@
     },
     "summary": "Order Summary",
     "subtotal": "Subtotal",
-    "subtotalCount": "Subtotal ({count, plural, one {{count} items} other {{count} items}})",
+    "subtotalCount": "Subtotal ({count, plural, one {{count} item} other {{count} items}})",
     "inclGstLabel": "Incl. GST",
     "couponLine": "Coupon ({code})",
     "businessDiscount": "Business Discount",
@@ -808,7 +808,10 @@
     "placeOrder": "Place Order",
     "goBack": "Go Back",
     "backToCart": "Back to Cart",
-    "secureCheckout": "Secure Checkout"
+    "secureCheckout": "Secure Checkout",
+    "abroad": {
+      "dateUnavailable": "Delivery date unavailable for this address"
+    }
   },
   "showcaseParts": {
     "photos": "Photos:",

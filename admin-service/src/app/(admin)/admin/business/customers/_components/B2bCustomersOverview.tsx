@@ -11,7 +11,7 @@ import {
   AttentionList,
   type AttentionItem,
 } from '@/components/admin/overview/kit'
-import { Kpi, Section, Table, when } from '@/components/admin/channels/ui'
+import { Kpi, Section, Table } from '@/components/admin/channels/ui'
 import { TrendChart, type SeriesDef } from '@/components/admin/dashboard/Charts'
 import type { OverviewKpi } from '@/lib/overviews/ops-kpi'
 import { useStoreKpiFormats } from '@admin/app/(admin)/admin/_insights/kpi-format'
@@ -52,7 +52,7 @@ const KPI_KEY: Record<string, string> = {
 }
 
 export default function B2bCustomersOverview() {
-  const { formatKpi, money, count } = useStoreKpiFormats()
+  const { formatKpi, money, count, when } = useStoreKpiFormats()
   const t = useTranslations('admin.customers')
   const india = useStoreIsIndia()
   const kpiLabel = (key: string, fallback: string) => {

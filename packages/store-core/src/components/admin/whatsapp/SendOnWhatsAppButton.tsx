@@ -5,6 +5,7 @@ import { Loader2, MessageCircle } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { ap } from '@/lib/shared/admin-path'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { useActionToast } from '@/components/admin/kit/toast'
 import { phoneIcon } from '@/components/admin/kit/phone-icon'
 import { usePhoneConfirm } from '@/components/admin/kit/dialog'
@@ -22,6 +23,7 @@ const DEFAULT_CLS = 'control-md border border-border-default bg-surface-elevated
 /** Header action on an invoice, quotation or order: sends its PDF to the customer on WhatsApp, then links to the chat. */
 export default function SendOnWhatsAppButton({ doc, id, scope, className = DEFAULT_CLS }: Props) {
   const toast = useActionToast()
+  const india = useStoreIsIndia()
   const chatOk = useCanWrite('customers')
   const pageOk = useCanWrite(scope ?? 'customers')
   const [busy, setBusy] = useState(false)
@@ -50,7 +52,8 @@ export default function SendOnWhatsAppButton({ doc, id, scope, className = DEFAU
 
   const label = sessionId ? t('waApp.sendButton.again') : t('waApp.sendButton.send')
   const confirm = usePhoneConfirm({ title: sessionId ? t('waApp.sendButton.againConfirm') : t('waApp.sendButton.sendConfirm'), message: t('waApp.sendButton.confirmBody'), confirmLabel: t('waApp.sendButton.confirm'), run: send })
-  if (!chatOk || !pageOk) return null
+  // WhatsApp reaches Indian numbers only: a store abroad writes by email.
+  if (!india || !chatOk || !pageOk) return null
 
   return (
     <span className="inline-flex items-center gap-2">

@@ -2,7 +2,8 @@
 
 import { useTranslations } from 'next-intl'
 import { ProductLink } from '@/components/admin/product-preview/ProductPreview'
-import { Kpi, Section, change, count, money, pct, Empty } from '@/components/admin/channels/ui'
+import { Kpi, Section, change, pct, Empty } from '@/components/admin/channels/ui'
+import { useStoreKpiFormats } from '@admin/app/(admin)/admin/_insights/kpi-format'
 import { AttentionList } from '@/components/admin/overview/kit'
 import type { OverviewData } from '@/lib/traffic/types'
 import { BarSeries, HBars } from '@/components/admin/traffic/charts'
@@ -11,6 +12,7 @@ import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
 export default function OverviewTab({ data }: { data: OverviewData }) {
   const t = useTranslations('admin.marketing')
+  const { count, money } = useStoreKpiFormats()
   const bucketLabel = useBucketLabel()
   const channelLabel = useChannelLabel()
   const c = data.current

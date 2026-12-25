@@ -777,7 +777,8 @@
     },
     "fulfilment": {
       "name": "Fulfilment",
-      "description": "Orders to ship, dispatch time, delivery and RTO."
+      "description": "Orders to ship, dispatch time, delivery and RTO.",
+      "abroad": "Orders to ship, dispatch time and delivery."
     },
     "customers": {
       "name": "Customers",
@@ -793,7 +794,8 @@
     },
     "finance": {
       "name": "Finance",
-      "description": "Payments, refunds, settlements, expenses and GST."
+      "description": "Payments, refunds, settlements, expenses and GST.",
+      "abroad": "Payments, refunds and expenses."
     },
     "inventory": {
       "name": "Inventory",

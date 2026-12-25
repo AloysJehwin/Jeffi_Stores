@@ -1,6 +1,7 @@
 import { useLocale, useTimeZone, useTranslations } from 'next-intl'
 import { priorDate } from '@/lib/site/data/format'
 import { Heart, Star } from 'lucide-react'
+import { IndiaOnly } from '@/components/visitor/ByRegion'
 import { CardIcon, QUICK_ADD_CLASS, WISHLIST_CLASS, aboveLink, cardWord, type CardIconName } from './shared'
 
 // The card parts drawn on the server: the price, discount, stock and rating marks (plain text the AI styles with
@@ -52,7 +53,7 @@ export function PriceTagMark({ product: p, mrp = true, discount = false, from = 
         <>
           {' '}
           <s className="text-[0.85em] font-normal opacity-60">
-            <span className="sr-only">MRP </span>
+            <IndiaOnly><span className="sr-only">MRP </span></IndiaOnly>
             {was}
           </s>
         </>

@@ -1,0 +1,33 @@
+packages/store-core/src/app-shell/admin/AdminLoading.tsx 2 # admin loading screen, not a shopper page
+packages/store-core/src/components/DelhiveryTracking.tsx 8 # shopper page outside W33's folders, left for a follow-up (see the W33 report)
+packages/store-core/src/components/auth/AuthSplitShell.tsx 4 # shopper page outside W33's folders, left for a follow-up (see the W33 report)
+packages/store-core/src/components/i18n/LanguageSwitcher.tsx 2 # shopper page outside W33's folders, left for a follow-up (see the W33 report)
+packages/store-core/src/components/media/MediaItemView.tsx 1 # shopper page outside W33's folders, left for a follow-up (see the W33 report)
+packages/store-core/src/components/site-editor/Layers.tsx 3 # the owner's site editor, not a shopper page
+packages/store-core/src/components/site-editor/SiteEditor.tsx 1 # the owner's site editor, not a shopper page
+packages/store-core/src/components/storefront-ai/CheckoutRecapSummary.tsx 1 # shopper page outside W33's folders, left for a follow-up (see the W33 report)
+packages/store-core/src/components/team-hub/ChannelList.tsx 13 # staff team hub, not a shopper page
+packages/store-core/src/components/team-hub/Composer.tsx 1 # staff team hub, not a shopper page
+packages/store-core/src/components/team-hub/EmailForm.tsx 1 # staff team hub, not a shopper page
+packages/store-core/src/components/team-hub/ForwardPane.tsx 4 # staff team hub, not a shopper page
+packages/store-core/src/components/team-hub/InfoTabs.tsx 2 # staff team hub, not a shopper page
+packages/store-core/src/components/team-hub/MediaViewer.tsx 2 # staff team hub, not a shopper page
+packages/store-core/src/components/team-hub/MeetingForm.tsx 4 # staff team hub, not a shopper page
+packages/store-core/src/components/team-hub/MeetingsList.tsx 2 # staff team hub, not a shopper page
+packages/store-core/src/components/team-hub/MemberProfile.tsx 2 # staff team hub, not a shopper page
+packages/store-core/src/components/team-hub/MessageAttachments.tsx 1 # staff team hub, not a shopper page
+packages/store-core/src/components/team-hub/MessageBubble.tsx 4 # staff team hub, not a shopper page
+packages/store-core/src/components/team-hub/MessageThread.tsx 2 # staff team hub, not a shopper page
+packages/store-core/src/components/team-hub/PeopleList.tsx 10 # staff team hub, not a shopper page
+packages/store-core/src/components/team-hub/RecordBrowser.tsx 7 # staff team hub, not a shopper page
+packages/store-core/src/components/team-hub/RecordCards.tsx 3 # staff team hub, not a shopper page
+packages/store-core/src/components/team-hub/RecordPicker.tsx 1 # staff team hub, not a shopper page
+packages/store-core/src/components/team-hub/SearchPane.tsx 3 # staff team hub, not a shopper page
+packages/store-core/src/components/team-hub/TeamAvatar.tsx 1 # staff team hub, not a shopper page
+packages/store-core/src/components/team-hub/TeamHubSkeletons.tsx 2 # staff team hub, not a shopper page
+packages/store-core/src/components/team-hub/TeamInfoPane.tsx 2 # staff team hub, not a shopper page
+packages/store-core/src/components/ui/Tooltip.tsx 12 # components/ui is not W33's
+packages/store-core/src/components/vault/ContentGuard.tsx 1 # shopper page outside W33's folders, left for a follow-up (see the W33 report)
+packages/store-core/src/components/vault/ItemViewer.tsx 1 # shopper page outside W33's folders, left for a follow-up (see the W33 report)
+packages/store-core/src/components/vault/VaultShell.tsx 5 # shopper page outside W33's folders, left for a follow-up (see the W33 report)
+packages/store-core/src/contexts/FlyToCartContext.tsx 1 # shopper page outside W33's folders, left for a follow-up (see the W33 report)

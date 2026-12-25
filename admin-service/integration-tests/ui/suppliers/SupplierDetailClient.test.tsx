@@ -89,6 +89,8 @@ describe('SupplierDetailClient', () => {
     expect(screen.queryByText('UPI')).not.toBeInTheDocument()
     expect(screen.queryByText('acme@upi')).not.toBeInTheDocument()
     expect(screen.getByText('€40,000')).toBeInTheDocument()
+    // An order's own amount keeps its cents.
+    expect(screen.getAllByText('€12,000.00').length).toBeGreaterThan(0)
     expect(screen.queryAllByText(/₹/)).toHaveLength(0)
   })
 

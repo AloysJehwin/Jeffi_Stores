@@ -13,7 +13,9 @@ vi.mock('next/link', () => ({
   ),
 }))
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }))
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ user: { isBusiness: true, approvalStatus: 'approved' }, isLoading: false }) }))
+// One user object: a new one on every render would load the list again and again.
+const auth = vi.hoisted(() => ({ user: { isBusiness: true, approvalStatus: 'approved' }, isLoading: false }))
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => auth }))
 vi.mock('@/components/business/AccountSidebar', () => ({ BusinessAccountNavBar: () => null }))
 vi.mock('@/components/business/AccountMobileHeader', () => ({ default: () => null }))
 vi.mock('@business/app/(business)/business/quotes/QuotesSkeletons', () => ({ QuotesListSkeleton: () => null, QuoteCardsSkeleton: () => null }))
@@ -31,7 +33,7 @@ const rfq = {
   quote_number: null,
   quotation_view_token: null,
   quotation_total: null,
-  requested_total: '5000',
+  requested_total: '5000.50',
   created_at: '2026-03-05T20:00:00Z',
   order_id: null,
   invoice_view_token: null,
@@ -50,7 +52,7 @@ describe('BusinessQuotesClient by store region', () => {
   it('keeps rupees and the Indian date for an Indian store', async () => {
     render(<BusinessQuotesClient />)
     await screen.findByRole('link', { name: 'RFQ-0001' })
-    expect(screen.getByText('₹5,000')).toBeInTheDocument()
+    expect(screen.getByText('₹5,001')).toBeInTheDocument()
     expect(screen.getByText(/6 Mar 2026/)).toBeInTheDocument()
   })
 
@@ -58,7 +60,7 @@ describe('BusinessQuotesClient by store region', () => {
     store.region = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
     render(<BusinessQuotesClient />)
     await screen.findByRole('link', { name: 'RFQ-0001' })
-    expect(screen.getByText('€5,000')).toBeInTheDocument()
+    expect(screen.getByText('€5,000.50')).toBeInTheDocument()
     expect(screen.getByText(/5 Mar 2026/)).toBeInTheDocument()
   })
 })

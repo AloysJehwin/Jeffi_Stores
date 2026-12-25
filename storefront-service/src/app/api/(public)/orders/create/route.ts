@@ -33,6 +33,7 @@ import { recordDeliverySpeed, sameDayForOrder } from '@/lib/shipping/same-day'
 import { getStoreRegion } from '@/lib/region/store-region-server'
 import { cartLineTotal, cartLineUnitPrice } from '@/lib/orders/cart-line-price'
 import { roundStoreLine, roundStoreMoney } from '@/lib/orders/store-money'
+import { taxOrder } from '@/lib/tax/order-tax'
 import { unitScopeSql } from '@jeffi/api-contracts/src/selling-units'
 import { addressCountryCode, countryNameFor } from '@/lib/shared/address-formats'
 import { ShippingRefused, type ShippingRefusal } from '@/lib/shipping/zones'
@@ -608,6 +609,8 @@ async function post(request: NextRequest) {
         createdOrder.total_amount = String(roundStoreMoney(Number(createdOrder.total_amount) + added.amount, region.currency))
         createdOrder.addons_amount = String(added.amount)
       }
+      const taxed = await taxOrder(client, createdOrder.id)
+      if (taxed) Object.assign(createdOrder, taxed, { total_amount: String(taxed.total_amount) })
 
       await client.query(`DELETE FROM cart_items WHERE user_id = $1 AND COALESCE(saved_for_later, FALSE) = FALSE`, [
         cartUserId,
@@ -672,7 +675,7 @@ async function post(request: NextRequest) {
       kind: 'order_placed',
       referenceId: order.id,
       referenceType: 'orders',
-      summary: `Placed order #${order.order_number} — ${formatMoney(Number(order.total_amount), { currency: region.currency, fractionDigits: 0 })}`,
+      summary: `Placed order #${order.order_number} — ${formatMoney(Number(order.total_amount), { currency: region.currency, ...(region.isIndia ? { fractionDigits: 0 } : {}) })}`,
       metadata: { orderNumber: order.order_number, total: order.total_amount, itemCount: orderItems.length },
     }).catch(() => {})
 

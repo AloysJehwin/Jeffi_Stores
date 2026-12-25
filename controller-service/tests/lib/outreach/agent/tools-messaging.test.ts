@@ -37,7 +37,7 @@ beforeEach(() => {
   h.send.mockResolvedValue({ ok: true, mode: 'captured', messageId: 'm1', providerMessageId: null })
   h.sendText.mockResolvedValue({ ok: true, mode: 'captured', messageId: 'm2', providerMessageId: null })
   h.startDraft.mockResolvedValue({ siteId: 's1', previewUrl: 'https://site-x/preview?t=fresh' })
-  h.getShowcaseById.mockResolvedValue({ slug: 'ravi-stores', status: 'live', trialEndsAt: '2026-12-04T00:00:00Z' })
+  h.getShowcaseById.mockResolvedValue({ slug: 'ravi-stores', status: 'draft', trialEndsAt: '2026-12-04T00:00:00Z' })
 })
 
 describe('sendLink', () => {
@@ -66,10 +66,23 @@ describe('sendLink', () => {
     expect(h.send).toHaveBeenCalledTimes(1)
   })
 
+  it('preview: for a test number only a link its own run sent counts', async () => {
+    h.getShowcaseById.mockResolvedValue({ slug: 'ravi-stores', status: 'draft', createdAt: '2026-11-27T01:00:00Z' })
+    const at = '2026-11-27T05:00:00.000Z'
+    // The run began before this call's own job was made.
+    await sendLink.run(ctx({}, { unlimited: true, job: { id: 'j1', created_at: '2026-11-27T05:20:00.000Z', context: { testSince: at } } }), { kind: 'preview' })
+    expect(h.query.mock.calls.find(c => String(c[0]).includes('outreach_messages'))![1]).toEqual(['k1', at])
+  })
+
   it('refuses without a draft, and a preview once published', async () => {
     expect(await sendLink.run(ctx({ showcase_site_id: null }), { kind: 'preview' })).toMatchObject({ ok: false, error: 'no_draft' })
     expect(await sendLink.run(ctx({ status: 'published' }), { kind: 'preview' })).toMatchObject({ ok: false, error: 'already_published' })
     expect(h.send).not.toHaveBeenCalled()
+  })
+
+  it('preview: a test number published by an earlier test gets it again', async () => {
+    const run = { unlimited: true, job: { id: 'j1', created_at: '2026-11-27T05:20:00.000Z', context: { testSince: '2026-11-27T05:20:00.000Z' } } }
+    expect(await sendLink.run(ctx({ status: 'published' }, run), { kind: 'preview' })).toMatchObject({ ok: true, data: { sent: true, kind: 'preview' } })
   })
 
   it('live: needs a published site and sends the live address', async () => {
@@ -87,6 +100,13 @@ describe('sendLink', () => {
     expect(JSON.stringify(r)).not.toContain('TOK')
     expect(r.data).toEqual({ sent: true, kind: 'claim', mode: 'captured' })
     expect(await sendLink.run(ctx({ status: 'claimed' }), { kind: 'claim' })).toMatchObject({ ok: false, error: 'already_claimed' })
+  })
+
+  it('live and claim: a workflow\'s contact keeps the status it came with, so the live site decides', async () => {
+    h.getShowcaseById.mockResolvedValue({ slug: 'ravi-stores', status: 'live' })
+    h.createClaimToken.mockResolvedValue({ token: 'TOK', expiresAt: 'x', url: 'https://ecom.example/claim/TOK' })
+    for (const kind of ['live', 'claim'] as const) expect(await sendLink.run(ctx({ status: 'new' }), { kind })).toMatchObject({ ok: true, data: { sent: true, kind } })
+    expect(h.send.mock.calls.map(c => c[1].template)).toEqual(['site_live', 'claim'])
   })
 
   it('a quota refusal sends nothing; a failed send reports the reason', async () => {
@@ -109,8 +129,10 @@ describe('sendWhatsAppTemplate', () => {
 
   it('links the live site once published', async () => {
     await sendWhatsAppTemplate.run(ctx({ status: 'published' }), { template: 'details_needed' })
+    h.getShowcaseById.mockResolvedValue({ slug: 'ravi-stores', status: 'live' })
+    await sendWhatsAppTemplate.run(ctx({ status: 'new' }), { template: 'details_needed' })
     expect(h.startDraft).not.toHaveBeenCalled()
-    expect(h.send.mock.calls[0][1].url).toContain('ravi-stores')
+    for (const [, m] of h.send.mock.calls) expect(m.url).toContain('ravi-stores')
   })
 
   it('callback uses the next pending call task, else refuses', async () => {
@@ -125,6 +147,12 @@ describe('sendWhatsAppTemplate', () => {
     expect(h.send.mock.calls[0][1].trialEndsAt).toEqual(new Date('2026-12-04T00:00:00Z'))
     h.getShowcaseById.mockResolvedValue({ slug: 'r', trialEndsAt: null })
     expect(await sendWhatsAppTemplate.run(ctx({ status: 'published' }), { template: 'trial_ending' })).toMatchObject({ ok: false, error: 'no_trial' })
+  })
+
+  it('starts no draft named after a phone number', async () => {
+    const stranger = { showcase_site_id: null, phone: '+919876543210', business_name: '+919876543210' }
+    expect(await sendWhatsAppTemplate.run(ctx(stranger), { template: 'details_needed' })).toMatchObject({ ok: false, error: 'no_site' })
+    expect(h.startDraft).not.toHaveBeenCalled()
   })
 
   it('refuses over the template quota; details_needed starts a missing draft, and is no_site when it cannot', async () => {

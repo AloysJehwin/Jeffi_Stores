@@ -23,6 +23,7 @@
     "email": "ई-मेल",
     "whatsapp": "WhatsApp वर चॅट करा",
     "invoiceNo": "बीजक क्र.",
+    "quoteNo": "दरपत्रक क्र.",
     "dated": "दिनांक",
     "deliveryNote": "डिलिव्हरी नोट",
     "paymentTerms": "भरणा पद्धत/अटी",
@@ -65,6 +66,7 @@
     "taxInWords": "कर रक्कम (अक्षरी) :",
     "declaration": "घोषणा",
     "declarationText": "या बीजकात वर्णन केलेल्या मालाची खरी किंमत दर्शवली आहे आणि सर्व तपशील सत्य व बरोबर आहेत असे आम्ही घोषित करतो.",
+    "quoteDeclarationText": "या दरपत्रकात वर्णन केलेल्या मालाची खरी किंमत दर्शवली आहे आणि सर्व तपशील सत्य व बरोबर आहेत असे आम्ही घोषित करतो.",
     "bankDetails": "कंपनीचा बँक तपशील",
     "accountHolder": "खातेदाराचे नाव",
     "bankName": "बँकेचे नाव",
@@ -76,6 +78,7 @@
     "signatory": "अधिकृत स्वाक्षरीकर्ता",
     "jurisdiction": "{place} न्यायक्षेत्राच्या अधीन",
     "computerInvoice": "हे संगणकाने तयार केलेले बीजक आहे",
+    "computerQuote": "हे संगणकाने तयार केलेले दरपत्रक आहे",
     "scanVerify": "स्कॅन करून पडताळा (NIC)",
     "payNow": "आता पैसे भरा"
   },
@@ -360,6 +363,14 @@
     "supplierCode": "पुरवठादार कोड: {code}"
   },
   "platform": {
-    "invoiceNote": "Razorpay द्वारे ऑनलाइन भरणा केला (भरणा {payment}). Jeffi Commerce निवडल्याबद्दल धन्यवाद."
+    "invoiceNote": "Razorpay द्वारे ऑनलाइन भरणा केला (भरणा {payment}). Jeffi Commerce निवडल्याबद्दल धन्यवाद.",
+    "placeOfSupply": "पुरवठ्याचे ठिकाण: भारताबाहेर. गंतव्य देश: {country}.",
+    "inDollars": "{rate} प्रति अमेरिकन डॉलर या दराने {amount} म्हणजे सुमारे {usd}."
+  },
+  "paperTax": {
+    "tax": "कर",
+    "net": "निव्वळ रक्कम",
+    "amount": "कराची रक्कम",
+    "including": "{tax} समाविष्ट"
   }
 }

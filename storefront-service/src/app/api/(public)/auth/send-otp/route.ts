@@ -18,7 +18,8 @@ export async function POST(request: NextRequest) {
     const { identifier, isSignup, userType, phone, channel } = body
     let { email } = body
 
-    const textChannel = channel === 'sms' || channel === 'whatsapp' ? channel : null
+    // A store outside India signs its shoppers in by email.
+    const textChannel = (channel === 'sms' || channel === 'whatsapp') && (await getStoreRegion()).isIndia ? channel : null
 
     // Login can identify an account by email OR verified mobile number. When the
     // supplied identifier is a phone (login-by-phone), resolve it to the account's

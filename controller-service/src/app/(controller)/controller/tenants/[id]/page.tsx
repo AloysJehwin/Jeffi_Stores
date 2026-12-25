@@ -19,6 +19,7 @@ import { listTenantAdminCerts, getTenantCa } from '@/lib/tenancy/tenant-ca'
 import { DETAIL_PAGE_SIZE, loadInfraDetail, loadTenantDetail, pageParam } from '@controller/lib/ecom/detail'
 import { TenantTabNav, isTenantTab, type TenantTab } from '@controller/components/admin/ecom/EcomUI'
 import TenantObjectHeader from '@controller/components/admin/ecom/TenantObjectHeader'
+import { rowRegion } from '@controller/components/admin/ecom/cells'
 import OverviewTab from '@controller/components/admin/ecom/tabs/OverviewTab'
 import ProvisioningTab from '@controller/components/admin/ecom/tabs/ProvisioningTab'
 import InfrastructureTab from '@controller/components/admin/ecom/tabs/InfrastructureTab'
@@ -75,7 +76,7 @@ export default async function TenantObjectPage({ params, searchParams }: { param
         {tab === 'overview' && <OverviewTab d={d} owners={await getTenantOwners(id).catch(() => [])} />}
         {tab === 'provisioning' && <ProvisioningTab tenant={t} />}
         {tab === 'infrastructure' && <InfrastructureTab d={d} infra={await loadInfraDetail(d)} />}
-        {tab === 'commerce' && <CommerceTab tenant={t} {...await commerceData(id, sp)} />}
+        {tab === 'commerce' && <CommerceTab tenant={t} {...await commerceData(id, sp, rowRegion(t).currency)} />}
         {tab === 'shipments' && <ShipmentsTab tenantId={t.id} ownDelhivery={t.own_delhivery === true} ownShiprocket={t.own_shiprocket === true} shipments={await shipmentData(id)} />}
         {tab === 'access' && <AccessTab {...await accessData(id)} />}
         {tab === 'certificates' && <CertificatesTab tenant={t} {...await certificatesData(id)} />}
@@ -126,13 +127,14 @@ async function certificatesData(id: string) {
   return { certs, ca: caSummary, ownerEmail: owners[0]?.email ?? null }
 }
 
-async function commerceData(id: string, sp: Search) {
+async function commerceData(id: string, sp: Search, currency: string) {
   const tx = pageParam(sp.tp)
   const lp = pageParam(sp.lp)
   const [billing, bank] = await Promise.all([
     getTenantBilling(id, {
       transactions: { limit: DETAIL_PAGE_SIZE, offset: (tx - 1) * DETAIL_PAGE_SIZE },
       ledger: { limit: DETAIL_PAGE_SIZE, offset: (lp - 1) * DETAIL_PAGE_SIZE },
+      currency,
     }).catch(() => null),
     getTenantBankAccount(id).catch(() => null),
   ])

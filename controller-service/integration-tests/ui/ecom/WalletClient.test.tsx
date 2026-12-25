@@ -17,6 +17,7 @@ vi.mock('@/components/payments', () => ({
   ),
   UpiManualDialog: () => null,
   razorpayDisplayConfig: () => ({}),
+  cardDisplayConfig: () => ({ display: 'card only' }),
   useUpiPayment: () => ({ start: upiStart, busy: false, error: null, manual: null, confirmUtr: vi.fn<(...a: any[]) => any>(), dismissManual: vi.fn<(...a: any[]) => any>() }),
 }))
 
@@ -135,6 +136,26 @@ describe('WalletClient', () => {
     view()
     fireEvent.click(screen.getByRole('button', { name: /^Pay ₹/ }))
     expect(await screen.findByText('Payment cancelled')).toBeInTheDocument()
+  })
+
+  it('tells the owner of a store abroad to write to us while cards from abroad are off', () => {
+    view({ pay: 'ask' })
+    expect(screen.getByRole('link', { name: 'support@jeffistores.in' })).toHaveAttribute('href', 'mailto:support@jeffistores.in')
+    expect(screen.getByText(/not open for stores outside India yet/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Pay/ })).toBeNull()
+    expect(screen.queryByText(/GST|shipping/)).toBeNull()
+  })
+
+  it('takes a card from abroad without GST, with the dollar figure beside it', async () => {
+    const opened: any[] = []
+    ;(window as any).Razorpay = class { constructor(public o: any) { opened.push(o) } open() {} }
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => ({ orderId: 'order_1', amount: 100000, currency: 'INR', keyId: 'rzp_test_x' }) })))
+    view({ pay: 'card', usdRate: 88 })
+    expect(screen.getByText(/charged in Indian rupees/)).toHaveTextContent('You pay ₹1,000 (about $11), charged in Indian rupees.')
+    expect(screen.queryByText(/GST/)).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Pay ₹1,000' }))
+    await vi.waitFor(() => expect(opened).toHaveLength(1))
+    expect(opened[0].config).toEqual({ display: 'card only' })
   })
 
   it('pays by UPI when UPI is enabled, without creating a Razorpay order', () => {

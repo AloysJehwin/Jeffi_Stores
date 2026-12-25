@@ -3,7 +3,7 @@ import { authenticateAdmin } from '../../auth'
 import { hasScope } from '../../lib/scopes'
 import { queryMany, queryOne, withTransaction } from '@jeffi/tenancy'
 import { round2 } from '../../lib/gst'
-import { roundStoreLine, roundStoreMoney, roundsAsRupees } from '../../lib/doc-region'
+import { chargesGst, roundStoreLine, roundStoreMoney, roundsAsRupees } from '../../lib/doc-region'
 import { PO_OPEN_SQL, PURCHASE_ORDERS_ENTITY, buildWhere, normalizeQuery, sortClause } from '@jeffi/list-filters'
 import { z } from 'zod'
 import { parseBody, zUuid, zCurrency } from '../../lib/validate'
@@ -234,7 +234,7 @@ export async function POST(request: NextRequest) {
     const parsed = parseBody(createPOSchema, body, 'POST /api/admin/inventory/po')
     if (!parsed.ok) return parsed.response
 
-    const { supplier_id, items } = parsed.data
+    const { supplier_id } = parsed.data
     const { order_date, expected_date, notes, status = 'draft' } = body
     // The new-PO draft this was built from (promoted in the same transaction).
     const draftId: string | null = typeof body.draft_id === 'string' && body.draft_id ? body.draft_id : null
@@ -242,7 +242,10 @@ export async function POST(request: NextRequest) {
     if (!supplier_id) return NextResponse.json({ error: 'supplier_id is required' }, { status: 400 })
 
     // The PO number's day and a missing order date are the store's day; its amounts are in the store's currency.
-    const { timeZone, currency } = await getStoreRegion()
+    const region = await getStoreRegion()
+    const { timeZone, currency } = region
+    // Without Indian GST a cost is the whole cost, whatever rate the request carries.
+    const items = chargesGst(region) ? parsed.data.items : parsed.data.items.map(item => ({ ...item, tax_rate: 0 }))
     const today = zonedToday(timeZone)
     const datePart = today.replace(/-/g, '')
     const countRow = await queryOne<{ cnt: number }>(

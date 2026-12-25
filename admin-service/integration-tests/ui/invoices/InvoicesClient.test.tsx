@@ -23,9 +23,9 @@ vi.mock('@/components/ui/DatePicker', () => ({ default: ({ value }: any) => <inp
 vi.mock('@/components/admin/kit/list-filters', async orig => ({ ...(await orig<any>()), ListFilters: ({ entity }: any) => <div>filters:{entity}</div> }))
 vi.mock('@/components/admin/LineItemsSection', async orig => ({
   ...(await orig<any>()),
-  default: ({ items, onChange }: any) => (
+  default: ({ items, onChange, taxState }: any) => (
     <div>
-      line-items-section
+      line-items-section<i>{`rate:${items[0]?.gst_rate} state:${taxState}`}</i>
       <button type="button" onClick={() => onChange([{ ...items[0], product_name: 'Drill', unit_price: '1180', quantity: 2, gst_rate: 18, inventory_quantity: null }])}>fill-line</button>
     </div>
   ),
@@ -108,6 +108,19 @@ describe('InvoicesClient', () => {
     expect(screen.getAllByText('IRN').length).toBeGreaterThan(1)
     expect(screen.getByText('Cancelled')).toBeInTheDocument()
     expect(screen.getByText('mobile-list')).toBeInTheDocument()
+  })
+
+  it("opens a taxed draft abroad at its typed prices: the rate of the store's own tax stays out of the lines", async () => {
+    const saved = { items: [{ id: 'l1', product_name: 'Bench', quantity: '1', unit_price: '119', gst_rate: '19' }], order: { customer_name: 'Anna', shipping_address: { state: 'Texas' } } }
+    const lists = fetchMock.getMockImplementation()!
+    fetchMock.mockImplementation(async (url: string, init?: any) => (url === '/api/admin/orders/i1' ? json(true, saved) : lists(url, init)))
+    sp = new URLSearchParams('view=edit&edit=i1')
+    const { unmount } = render(asAdmin(<InvoicesClient canWrite />))
+    expect(await screen.findByText(/rate:19/)).toBeInTheDocument()
+    unmount()
+    region = { country: 'US', currency: 'USD', timeZone: 'America/New_York', taxRegime: 'simple', pricesIncludeTax: false, fyStartMonth: 1, isIndia: false }
+    render(asAdmin(<InvoicesClient canWrite />))
+    expect(await screen.findByText(/rate:0 state:Texas/)).toBeInTheDocument()
   })
 
   it('shows the empty state when no invoice matches', async () => {

@@ -142,6 +142,10 @@ CREATE TABLE public.orders (
     delivery_promise_at timestamp with time zone,
     -- ISO 4217 code the order's amounts are in; India when the store set none.
     currency character(3) DEFAULT 'INR'::bpchar NOT NULL,
+    -- The tax of a store outside India (lib/tax): [{name, rate, taxable, amount}]; NULL when none was worked out.
+    tax_lines jsonb,
+    -- Whether that tax is inside the prices or was added to the total.
+    prices_include_tax boolean,
     CONSTRAINT orders_shipment_status_check CHECK (((shipment_status IS NULL) OR (shipment_status = ANY (ARRAY['created'::text, 'picked_up'::text, 'in_transit'::text, 'out_for_delivery'::text, 'delivery_attempted'::text, 'delivered'::text, 'rto_initiated'::text, 'rto_in_transit'::text, 'rto_out_for_return'::text, 'rto_delivered'::text]))))
 );
 

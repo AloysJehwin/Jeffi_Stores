@@ -1,17 +1,20 @@
 // @vitest-environment node
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 
-// The sketch's picture fill: stock first, then (for a slot stock left empty) a draft mood picture made by the platform,
-// at most 3 per site ever, none after the first error, saved only over what this run wrote.
+// The sketch's pictures: every place is looked for at the same time and each picture is saved as it lands. A place stock
+// left empty gets one made by the platform (at most 3 per site ever, each counted first), else a stock photo meant for
+// another place. Nothing is saved over a list the search did not write itself.
 
 const h = vi.hoisted(() => ({
   stock: vi.fn(),
   pictureFor: vi.fn(),
   funded: [] as { label: string; budget: number }[],
-  extra: { sketchAi: null as any },
-  sites: [] as { sql: string; p: any[] }[],
-  outreachSql: [] as string[],
-  readFails: false,
+  made: 0,
+  countFails: false,
+  /** The site's pictures as the database holds them, whether more are marked as coming, and every list a search saved. */
+  stored: null as any[] | null,
+  going: false,
+  saves: [] as any[][],
 }))
 vi.mock('@/lib/ai/stock', () => ({ seedOf: () => 7, stockPicture: h.stock, pictureFor: h.pictureFor }))
 vi.mock('@/lib/ai/billing', () => ({
@@ -20,102 +23,280 @@ vi.mock('@/lib/ai/billing', () => ({
 }))
 vi.mock('@controller/lib/outreach/db', () => ({
   outreachPool: () => ({
-    query: async (sql: string, p: any[]) => {
-      h.outreachSql.push(sql.replace(/\s+/g, ' ').trim())
-      if (sql.startsWith('SELECT')) {
-        if (h.readFails) throw new Error('db')
-        return { rows: [{ s: h.extra.sketchAi }] }
-      }
-      h.extra.sketchAi = JSON.parse(p[1])
-      return { rows: [] }
+    query: async (_sql: string, p: any[]) => {
+      if (h.countFails) throw new Error('db')
+      if (h.made >= p[1]) return { rows: [] }
+      h.made++
+      return { rows: [{ id: p[0] }] }
     },
   }),
 }))
-vi.mock('@/lib/tenant-registry', () => ({ controlPlanePool: () => ({ query: async (sql: string, p: any[]) => (h.sites.push({ sql, p }), { rows: [] }) }) }))
+vi.mock('@/lib/tenant-registry', () => ({
+  controlPlanePool: () => ({
+    query: async (sql: string, p: any[]) => {
+      if (sql.startsWith('SELECT')) return { rows: [{ pictures: h.stored }] }
+      if (sql.includes('"pictures": []')) {
+        if ((h.stored ?? []).every(x => x.sketch)) h.stored = []
+        return { rows: [] }
+      }
+      if (JSON.stringify(h.stored) !== (p[2] ?? 'null')) return { rows: [] }
+      h.stored = JSON.parse(p[1])
+      h.going = p[3]
+      h.saves.push(h.stored!)
+      return { rows: [{ id: p[0] }] }
+    },
+  }),
+}))
 vi.mock('@/lib/showcase/store', () => ({ getShowcaseById: vi.fn(), updateShowcase: vi.fn() }))
 vi.mock('@controller/lib/showcase-builder/studio', () => ({ syncShowcaseStudio: vi.fn() }))
 vi.mock('@controller/lib/site-studio/themes', () => ({ applyTheme: vi.fn() }))
 vi.mock('@controller/lib/site-studio/sessions', () => ({ buildRunning: () => false, getStudioSession: vi.fn() }))
 
-import { AI_FEATURE, AI_PICTURE_CAP, fetchPhotos } from '@controller/lib/outreach/build/sketch-content'
+import { AI_BUDGET_INR, AI_FEATURE, AI_LIMIT_MS, AI_PICTURE_CAP, dropSketchPhotos, findPhotos, searchPictures, startPictures, STOCK_LIMIT_MS } from '@controller/lib/outreach/build/sketch-content'
 
 const PLAN = [['a'], ['b'], ['c'], ['d']]
 const CTX = { contactId: 'c-1', kind: 'bakery', city: 'Pune' }
 const stockPic = (n: string) => ({ url: `https://s/${n}.jpg`, width: 1, height: 1, credit: { name: 'P', source: 'pexels' }, alt: n })
 const ai = (n: string) => ({ url: `https://ai/${n}.jpg`, width: 1, height: 1, credit: null, source: 'ai' })
-const saved = () => h.sites.map(s => JSON.parse(s.p[1]))
+const later = () => {
+  let done!: (v: any) => void
+  const p = new Promise<any>(r => (done = r))
+  return { p, done }
+}
+/** A place's own search has one query, the fallback the other places' three. */
+const own = (r: any) => (r.queries.length === 1 ? r.queries[0] : null)
+const images = () => (h.stored ?? []).map(p => p.image)
 
-describe('fetchPhotos', () => {
-  beforeEach(() => {
-    h.stock.mockReset().mockResolvedValue(null)
-    h.pictureFor.mockReset()
-    h.funded.length = 0
-    h.sites.length = 0
-    h.outreachSql.length = 0
-    h.extra.sketchAi = null
-    h.readFails = false
-  })
+beforeEach(() => {
+  h.stock.mockReset().mockResolvedValue(null)
+  h.pictureFor.mockReset().mockResolvedValue(null)
+  h.funded.length = 0
+  h.saves.length = 0
+  h.made = 0
+  h.countFails = false
+  h.stored = null
+  h.going = false
+  vi.spyOn(console, 'warn').mockImplementation(() => {})
+})
+afterEach(() => {
+  vi.useRealTimers()
+  vi.restoreAllMocks()
+})
 
-  it('makes no AI picture when stock fills every slot', async () => {
-    h.stock.mockImplementation(async (r: any) => stockPic(r.queries[0]))
-    await fetchPhotos('site-1', PLAN, CTX)
-    expect(h.pictureFor).not.toHaveBeenCalled()
-    expect(saved()).toHaveLength(1)
-    expect(saved()[0]).toHaveLength(4)
+describe('searchPictures', () => {
+  it('looks for all four at once, shows each as it lands and keeps it in its place', async () => {
+    const waits: Record<string, ReturnType<typeof later>> = { a: later(), b: later(), c: later(), d: later() }
+    h.stock.mockImplementation((r: any) => waits[own(r)!].p)
+    const s = searchPictures('site-1', PLAN, CTX)
+    expect(h.stock).toHaveBeenCalledTimes(4)
+    waits.b.done(stockPic('b'))
+    await vi.waitFor(() => expect(h.saves).toHaveLength(1))
+    // Past an empty first place it names its own, so it does not jump when that one is filled.
+    expect(h.stored).toEqual([{ image: 'https://s/b.jpg', alt: 'b', credit: { name: 'P', source: 'pexels' }, sketch: true, at: 1 }])
+    expect(h.going).toBe(true)
+    waits.a.done(stockPic('a'))
+    await vi.waitFor(() => expect(h.saves).toHaveLength(2))
+    expect(h.stored!.map(p => [p.image, p.at])).toEqual([['https://s/a.jpg', undefined], ['https://s/b.jpg', undefined]])
+    waits.d.done(stockPic('d'))
+    waits.c.done(stockPic('c'))
+    await s.done
+    expect(images()).toEqual(['https://s/a.jpg', 'https://s/b.jpg', 'https://s/c.jpg', 'https://s/d.jpg'])
     // Marked as the sketch's, so the full build replaces them with pictures from the art direction.
-    expect(saved()[0].every((p: any) => p.sketch === true)).toBe(true)
+    expect(h.stored!.every(p => p.sketch === true && !('at' in p))).toBe(true)
+    expect(h.going).toBe(false)
+    expect(s.empty()).toBe(0)
+    expect(h.pictureFor).not.toHaveBeenCalled()
   })
 
-  it('makes up to 3 platform-funded draft pictures for empty slots, saved as ai without a credit, never twice', async () => {
-    h.pictureFor.mockImplementation(async (r: any) => ai(`${r.ai.width}x${r.ai.height}`))
-    await fetchPhotos('site-1', PLAN, CTX)
-    expect(h.funded).toEqual([{ label: 'outreach', budget: expect.any(Number) }])
-    expect(h.pictureFor).toHaveBeenCalledTimes(AI_PICTURE_CAP)
-    const first = h.pictureFor.mock.calls[0][0]
+  it('makes the first three places stock left empty side by side, in one platform-paid run', async () => {
+    const waits: Record<number, ReturnType<typeof later>> = { 1344: later(), 768: later(), 1024: later() }
+    h.pictureFor.mockImplementation((r: any) => waits[r.ai.width].p)
+    const s = searchPictures('site-1', PLAN, CTX)
+    // All three are under way before the first is ready.
+    await vi.waitFor(() => expect(h.pictureFor).toHaveBeenCalledTimes(AI_PICTURE_CAP))
+    expect(h.funded).toEqual([{ label: 'outreach', budget: AI_BUDGET_INR }])
+    const first = h.pictureFor.mock.calls.map(c => c[0]).find(r => r.ai.width === 1344)
     expect(first.stock).toBeNull()
     expect(first.ai).toMatchObject({ feature: AI_FEATURE, quality: 'draft', skipGallery: true, width: 1344, height: 768 })
     expect(first.ai.prompt).toMatch(/bakery in Pune, India/)
     expect(first.ai.prompt).toMatch(/No people's faces, no text, no logos/)
-    expect(saved()).toEqual([[{ image: 'https://ai/1344x768.jpg', ai: true, sketch: true }, { image: 'https://ai/768x1024.jpg', ai: true, sketch: true }, { image: 'https://ai/1024x768.jpg', ai: true, sketch: true }]])
-    expect(h.extra.sketchAi).toEqual({ n: 3, failed: false })
-    // A retry or restart generates nothing more.
-    h.pictureFor.mockClear()
-    await fetchPhotos('site-1', PLAN, CTX)
-    expect(h.pictureFor).not.toHaveBeenCalled()
+    waits[1024].done(ai('c'))
+    await vi.waitFor(() => expect(h.stored).toEqual([{ image: 'https://ai/c.jpg', ai: true, sketch: true, at: 2 }]))
+    waits[1344].done(ai('a'))
+    waits[768].done(ai('b'))
+    await s.done
+    expect(h.stored).toEqual(['a', 'b', 'c'].map(n => ({ image: `https://ai/${n}.jpg`, ai: true, sketch: true })))
+    expect(h.made).toBe(3)
   })
 
-  it('fills only the gaps, keeps the stock pictures in slot order and saves over the stock list only', async () => {
-    h.stock.mockImplementation(async (r: any) => (r.shape === 'story' ? stockPic('story') : null))
-    h.pictureFor.mockImplementation(async () => ai('x'))
-    await fetchPhotos('site-1', PLAN, CTX)
-    expect(h.pictureFor).toHaveBeenCalledTimes(2)
-    expect(saved()[0]).toHaveLength(1)
-    expect(saved()[1].map((p: any) => !!p.ai)).toEqual([true, false, true])
-    expect(h.sites[1].sql).toContain("content->'pictures' = $3::jsonb")
-    expect(JSON.parse(h.sites[1].p[2])).toEqual(saved()[0])
+  it('one that fails or takes too long stops no other, and its place gets a stock photo from another search', async () => {
+    vi.useFakeTimers()
+    h.stock.mockImplementation(async (r: any) => (own(r) ? null : stockPic(`any-${r.shape}`)))
+    h.pictureFor.mockImplementation((r: any) => (r.ai.width === 1344 ? new Promise(() => {}) : r.ai.width === 768 ? Promise.reject(new Error('gpu down')) : Promise.resolve(ai('c'))))
+    const s = searchPictures('site-1', PLAN, CTX)
+    await vi.advanceTimersByTimeAsync(AI_LIMIT_MS - 1)
+    expect(images()).toEqual(['https://s/any-story.jpg', 'https://ai/c.jpg', 'https://s/any-landscape.jpg'])
+    await vi.advanceTimersByTimeAsync(1)
+    await s.done
+    expect(images()).toEqual(['https://s/any-hero.jpg', 'https://s/any-story.jpg', 'https://ai/c.jpg', 'https://s/any-landscape.jpg'])
   })
 
-  it('counts earlier pictures against the cap and makes no more once it is reached', async () => {
-    h.extra.sketchAi = { n: 2, failed: false }
-    h.pictureFor.mockImplementation(async () => ai('x'))
-    await fetchPhotos('site-1', PLAN, CTX)
+  it('waits for a stock search no longer than its limit, and still takes its photo while the place is empty', async () => {
+    vi.useFakeTimers()
+    const slow = later()
+    const made = later()
+    h.stock.mockImplementation((r: any) => (own(r) === 'a' ? slow.p : Promise.resolve(stockPic(r.queries[0]))))
+    h.pictureFor.mockReturnValue(made.p)
+    const s = searchPictures('site-1', PLAN, CTX)
+    let ended = false
+    void s.stock.then(() => (ended = true))
+    await vi.advanceTimersByTimeAsync(STOCK_LIMIT_MS - 1)
+    expect(ended).toBe(false)
+    await vi.advanceTimersByTimeAsync(1)
+    expect([ended, s.empty(), h.pictureFor.mock.calls.length]).toEqual([true, 1, 1])
+    slow.done(stockPic('a'))
+    await vi.advanceTimersByTimeAsync(0)
+    expect(images()[0]).toBe('https://s/a.jpg')
+    made.done(ai('a'))
+    await s.done
+    expect(images()[0]).toBe('https://s/a.jpg')
+  })
+
+  it('puts one made after its limit in its place, and names no place once the search has ended', async () => {
+    vi.useFakeTimers()
+    const waits: Record<number, ReturnType<typeof later>> = { 1344: later(), 768: later() }
+    h.stock.mockImplementation(async (r: any) => (r.shape === 'landscape' ? stockPic(r.queries[0]) : null))
+    h.pictureFor.mockImplementation((r: any) => waits[r.ai.width].p)
+    const s = searchPictures('site-1', PLAN, CTX)
+    await vi.advanceTimersByTimeAsync(AI_LIMIT_MS)
+    await s.done
+    const places = () => h.stored!.map(p => [p.image, p.at])
+    expect(places()).toEqual([['https://s/c.jpg', undefined], ['https://s/d.jpg', undefined]])
+    expect(h.going).toBe(false)
+    waits[768].done(ai('b'))
+    await vi.advanceTimersByTimeAsync(0)
+    expect(places()).toEqual([['https://ai/b.jpg', undefined], ['https://s/c.jpg', undefined], ['https://s/d.jpg', undefined]])
+    waits[1344].done(ai('a'))
+    await vi.advanceTimersByTimeAsync(0)
+    expect(images()).toEqual(['https://ai/a.jpg', 'https://ai/b.jpg', 'https://s/c.jpg', 'https://s/d.jpg'])
+    expect(h.going).toBe(false)
+  })
+
+  it('counts each picture before making it: none past the cap, none when it cannot be counted', async () => {
+    h.pictureFor.mockResolvedValue(ai('x'))
+    h.made = AI_PICTURE_CAP - 1
+    await searchPictures('site-1', PLAN, CTX).done
     expect(h.pictureFor).toHaveBeenCalledTimes(1)
-    expect(h.extra.sketchAi).toEqual({ n: 3, failed: false })
-  })
-
-  it('stops after the first error and never tries again', async () => {
-    h.pictureFor.mockRejectedValueOnce(new Error('gpu down'))
-    await fetchPhotos('site-1', PLAN, CTX)
+    h.stored = null
+    await searchPictures('site-1', PLAN, CTX).done
     expect(h.pictureFor).toHaveBeenCalledTimes(1)
-    expect(h.extra.sketchAi).toMatchObject({ failed: true })
-    expect(h.sites).toHaveLength(0)
-    await fetchPhotos('site-1', PLAN, CTX)
+    h.made = 0
+    h.countFails = true
+    await searchPictures('site-1', PLAN, CTX).done
     expect(h.pictureFor).toHaveBeenCalledTimes(1)
   })
 
-  it('makes none when the saved count cannot be read', async () => {
-    h.readFails = true
-    await fetchPhotos('site-1', PLAN, CTX)
-    expect(h.pictureFor).not.toHaveBeenCalled()
+  it('saves nothing more once a design or the owner has put pictures there', async () => {
+    const late = later()
+    h.stock.mockImplementation((r: any) => (own(r) === 'a' ? Promise.resolve(stockPic('a')) : own(r) === 'b' ? late.p : Promise.resolve(null)))
+    const s = searchPictures('site-1', PLAN, CTX)
+    await vi.waitFor(() => expect(h.saves).toHaveLength(1))
+    h.stored = [{ image: 'https://owner/1.jpg' }]
+    late.done(stockPic('b'))
+    await s.done
+    expect(images()).toEqual(['https://owner/1.jpg'])
+    expect(h.saves).toHaveLength(1)
+  })
+})
+
+describe('dropSketchPhotos', () => {
+  it('leaves an empty list, so a search still under way for the old trade saves nothing', async () => {
+    const late = later()
+    h.stock.mockImplementation((r: any) => (own(r) === 'b' ? late.p : Promise.resolve(null)))
+    const s = searchPictures('site-1', PLAN, CTX)
+    await dropSketchPhotos('site-1')
+    expect(h.stored).toEqual([])
+    late.done(stockPic('b'))
+    await s.done
+    expect(h.stored).toEqual([])
+  })
+
+  it('stops the search under way here: one begun after an earlier correction finds the same empty list', async () => {
+    const late = later()
+    h.stock.mockReturnValue(late.p)
+    h.stored = []
+    const s = startPictures(site('s-9'), {}, LEAD)!
+    await dropSketchPhotos('s-9')
+    late.done(stockPic('bread'))
+    await s.done
+    expect(h.saves).toEqual([])
+    expect(h.stored).toEqual([])
+  })
+
+  it("keeps a design's or the owner's pictures", async () => {
+    h.stored = [{ image: 'https://owner/1.jpg' }]
+    await dropSketchPhotos('site-1')
+    expect(images()).toEqual(['https://owner/1.jpg'])
+  })
+})
+
+const site = (id: string, content: Record<string, unknown> = {}) => ({ id, content, business: { city: 'Pune' } }) as any
+const LEAD = { id: 'c-1', category: 'Bakery', city: 'Pune' }
+
+describe('startPictures', () => {
+  it('gives the search under way, and looks for the same thing twice at most, a minute apart', async () => {
+    vi.useFakeTimers()
+    const first = startPictures(site('s-1'), {}, LEAD)!
+    expect(startPictures(site('s-1'), {}, LEAD)).toBe(first)
+    await first.done
+    expect(startPictures(site('s-1'), {}, LEAD)).toBeNull()
+    await vi.advanceTimersByTimeAsync(60_000)
+    const second = startPictures(site('s-1'), {}, LEAD)!
+    expect(second).toBeTruthy()
+    await second.done
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(startPictures(site('s-1'), {}, LEAD)).toBeNull()
+    // Another trade is another search, and the Find pictures step may always look again.
+    const other = startPictures(site('s-1'), {}, { ...LEAD, category: 'Mobile shop' })!
+    expect(other).toBeTruthy()
+    await other.done
+    const again = startPictures(site('s-1'), {}, { ...LEAD, category: 'Mobile shop' }, true)!
+    expect(again).toBeTruthy()
+    await again.done
+  })
+
+  it('finishes a list a restart left half full: only its empty places, never a photo it has', async () => {
+    const photo = 'https://cdn/x/stock/pexels-11.webp'
+    h.stored = [{ image: 'https://s/b.jpg', sketch: true, at: 1 }, { image: photo, sketch: true, at: 3 }]
+    h.stock.mockImplementation(async (r: any) => stockPic(r.shape))
+    const left = (secondsAgo: number) => site('s-4', { pictures: h.stored, picturesAt: new Date(Date.now() - secondsAgo * 1000).toISOString() })
+    // Still being filled, maybe by the other pod.
+    expect(startPictures(left(30), {}, LEAD)).toBeNull()
+    await startPictures(left(61), {}, LEAD)!.done
+    expect(h.stock.mock.calls.map(c => c[0].shape)).toEqual(['hero', 'landscape'])
+    expect([...h.stock.mock.calls[0][0].used]).toEqual(['pexels:11'])
+    expect(images()).toEqual(['https://s/hero.jpg', 'https://s/b.jpg', 'https://s/landscape.jpg', photo])
+    expect([h.stored!.some(p => 'at' in p), h.going]).toEqual([false, false])
+    // The owner's pictures are never a half-filled list.
+    expect(startPictures(site('s-5', { pictures: [{ image: 'https://owner/1.jpg' }], picturesAt: '2026-11-24T10:00:00.000Z' }), {}, LEAD)).toBeNull()
+  })
+
+  it('starts none for a site that has pictures, or a business nobody has described', () => {
+    expect(startPictures(site('s-2', { pictures: [{ image: 'https://owner/1.jpg' }] }), {}, LEAD)).toBeNull()
+    expect(startPictures(site('s-2'), {}, { id: 'c-1', category: null, city: null })).toBeNull()
+    expect(h.stock).not.toHaveBeenCalled()
+  })
+})
+
+describe('findPhotos', () => {
+  it('waits for the stock photos only and says how many pictures are still coming', async () => {
+    const made = later()
+    h.stock.mockImplementation(async (r: any) => (r.shape === 'hero' ? null : stockPic(r.queries[0])))
+    h.pictureFor.mockReturnValue(made.p)
+    expect(await findPhotos(site('s-3'), {}, LEAD)).toEqual({ searched: true, coming: 1 })
+    expect(h.stored).toHaveLength(3)
+    made.done(ai('hero'))
+    await vi.waitFor(() => expect(images()[0]).toBe('https://ai/hero.jpg'))
+    expect(await findPhotos(site('s-3', { pictures: h.stored! }), {}, LEAD)).toEqual({ searched: false, coming: 0 })
   })
 })

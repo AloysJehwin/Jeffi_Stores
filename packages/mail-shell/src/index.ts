@@ -93,6 +93,8 @@ export function escapeHtml(value: unknown): string {
 }
 
 const FACT = 'padding:4px 8px;vertical-align:top'
+// Languages written right to left (this package has no i18n dependency): Arabic among ours.
+const RTL = /^(ar|fa|he|ur)(-|$)/i
 
 /** Label and value rows as a small table, escaped. */
 export function factsTable(rows: [string, string][]): string {
@@ -123,7 +125,7 @@ export function mailShell(o: MailShellOptions): string {
   `
   const brandHeader = `<div class="brand" style="font-size:28px;font-weight:bold;color:${t.accent};letter-spacing:0.5px;">${brand}</div>`
   return `<!DOCTYPE html>
-<html${o.lang && o.lang !== 'en' ? ` lang="${escapeHtml(o.lang)}"` : ''}>
+<html${o.lang && o.lang !== 'en' ? ` lang="${escapeHtml(o.lang)}"${RTL.test(o.lang) ? ' dir="rtl"' : ''}` : ''}>
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">

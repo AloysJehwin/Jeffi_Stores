@@ -19,6 +19,8 @@ import { StubProvisioningProvider } from '@controller/lib/provisioning/stub-prov
 // ---------------------------------------------------------------------------
 // tenant-registry is the persistence seam — mock it entirely.
 // ---------------------------------------------------------------------------
+// The store's row in the control plane; none is India.
+let regionRow: Record<string, unknown> | undefined
 const reg = {
   getTenant: vi.fn(),
   getProvisioningJob: vi.fn(),
@@ -29,6 +31,7 @@ const reg = {
   writeTenantEc2: vi.fn().mockResolvedValue(undefined),
   clearTenantInfra: vi.fn().mockResolvedValue(undefined),
   clearTenantCache: vi.fn(),
+  controlPlanePool: () => ({ query: async () => ({ rows: regionRow ? [regionRow] : [] }) }),
 }
 vi.mock('@/lib/tenant-registry', () => reg)
 
@@ -357,7 +360,15 @@ describe('provisioning state machine', () => {
         job({ step: 'seed_data', created_resources: { endpoint: 'ep', seedProfile: 'hardware' } }),
         provider
       )
-      expect(seedMod.seedTenantData).toHaveBeenCalledWith('ep', 'jeffi_stores', 'hardware')
+      expect(seedMod.seedTenantData).toHaveBeenCalledWith('ep', 'jeffi_stores', 'hardware', 'INR')
+    })
+
+    it('seed_data prices a German store\'s starter products in euros', async () => {
+      regionRow = { country: 'DE', currency: 'EUR', time_zone: 'Europe/Berlin', tax_regime: 'none', fy_start_month: 1 }
+      const { advanceProvisioningJob } = await import('@controller/lib/provisioning/steps')
+      await advanceProvisioningJob(job({ step: 'seed_data', created_resources: { endpoint: 'ep', seedProfile: 'hardware' } }), provider)
+      regionRow = undefined
+      expect(seedMod.seedTenantData).toHaveBeenCalledWith('ep', 'jeffi_stores', 'hardware', 'EUR')
     })
 
     it('seed_data is SKIPPED when the store was restored (never overwrite restored data)', async () => {

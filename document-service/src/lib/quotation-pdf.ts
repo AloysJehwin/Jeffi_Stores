@@ -1,12 +1,15 @@
 import path from 'path'
-import { INDIA_REGION, numberTagFor } from '@jeffi/i18n'
+import { paperTax } from '@jeffi/gst'
+import { INDIA_REGION, numberTagFor, taxLineName } from '@jeffi/i18n'
+import { localityLine } from './address-lines'
 import { numberToWords } from './format'
-import { amountFormat, chargesGst, columnDay, tallyDate, withCountry, type DocumentRegion } from './doc-region'
+import { amountFormat, chargesGst, columnDay, roundStoreMoney, tallyDate, withCountry, type DocumentRegion } from './doc-region'
 import { tenantLogoBuffer } from './store-logo'
 import PDFDocument from 'pdfkit'
 import { whatsappDigitsOf, whatsappLine } from './invoice-pdf'
 import { docText, documentLocale, type LocaleFields } from './doc-text'
 import { applyScriptFonts, drawableLocale, scriptFonts, scriptsIn } from './doc-fonts'
+import { TAX_ROW_H, drawTaxTable, taxTable } from './tax-table'
 
 export interface QuotationBusiness {
   gstin: string
@@ -24,6 +27,8 @@ export interface QuotationBusiness {
   city?: string
   /** The store's WhatsApp number: a "Chat on WhatsApp" line. */
   whatsapp?: string
+  /** The seller's VAT or other tax number: printed outside Indian GST. */
+  taxId?: string
   /** The store's country, currency, zone and tax regime; India's when unset. */
   region?: DocumentRegion
 }
@@ -47,6 +52,7 @@ export interface QuotationData extends LocaleFields {
   consignee_addr2: string | null
   consignee_city: string
   consignee_state: string
+  consignee_pincode?: string | null
   consignee_gstin: string | null
   buyer_same: boolean
   buyer_name: string
@@ -54,6 +60,7 @@ export interface QuotationData extends LocaleFields {
   buyer_addr2: string | null
   buyer_city: string
   buyer_state: string
+  buyer_pincode?: string | null
   buyer_gstin: string | null
   notes: string | null
   // Stored monetary totals from the quotations row — preferred over recomputation so the
@@ -64,6 +71,9 @@ export interface QuotationData extends LocaleFields {
   total_amount?: number | string | null
   /** ISO 4217 code of every amount; the store's currency when unset. */
   currency?: string | null
+  /** The quotation's own columns: the tax of a store abroad that charges one. */
+  tax_lines?: unknown
+  prices_include_tax?: boolean | null
 }
 
 // Quantities group as the document's amounts do (INR 1,00,000; EUR 100,000).
@@ -140,6 +150,7 @@ export async function generateQuotationPDF(
   // Outside Indian GST: no GSTIN, state codes, HSN or CGST/SGST; amount in words only in rupees.
   const region = business.region ?? INDIA_REGION
   const gst = chargesGst(region)
+  const tax = gst ? null : paperTax(data)
   const currency = data.currency || region.currency
   const inr = currency === INDIA_REGION.currency
   const fmt2 = amountFormat(currency)
@@ -155,7 +166,7 @@ export async function generateQuotationPDF(
     const FBI = path.join(fontsDir, 'NotoSans-BoldItalic.ttf')
 
     const doc = new PDFDocument({ size: 'A4', margin: 28 })
-    applyScriptFonts(doc, fonts)
+    applyScriptFonts(doc, fonts, text.locale)
     const chunks: Buffer[] = []
     doc.on('data', (c: Buffer) => chunks.push(c))
     doc.on('end', () => resolve(Buffer.concat(chunks)))
@@ -225,6 +236,9 @@ export async function generateQuotationPDF(
         .fontSize(7.5)
         .text(`${t('tally.stateName')} : ${business.state}, ${t('tally.code')} : ${business.stateCode}`, bizX, sy, { width: bizW })
       sy += local ? 12 : 10
+    } else if (business.taxId) {
+      doc.font(F).fontSize(7.5).text(`${t('tally.taxId')} : ${business.taxId}`, bizX, sy, { width: bizW })
+      sy += local ? 12 : 10
     }
     if (business.email) {
       doc.font(F).fontSize(7.5).text(`${t('tally.email')} : ${business.email}`, bizX, sy, { width: bizW })
@@ -248,7 +262,7 @@ export async function generateQuotationPDF(
     rect(doc, metaX + c3w, topY, c3bw, metaRowH)
     rect(doc, metaX + c3w + c3bw, topY, c3cw, metaRowH)
     doc.font(F).fontSize(6.5)
-    doc.text(t('tally.invoiceNo'), metaX + 2, topY + 2, { width: c3w - 4 })
+    doc.text(t(india ? 'tally.invoiceNo' : 'tally.quoteNo'), metaX + 2, topY + 2, { width: c3w - 4 })
     if (gst) doc.text(both('tally.ewayBill'), metaX + c3w + 2, topY + 2, { width: c3bw - 4 })
     doc.text(t('tally.dated'), metaX + c3w + c3bw + 2, topY + 2, { width: c3cw - 4 })
 
@@ -278,6 +292,7 @@ export async function generateQuotationPDF(
       a2: string | null,
       city: string,
       state: string,
+      pincode: string | null | undefined,
       gstin: string | null,
       startY: number
     ): number {
@@ -310,8 +325,8 @@ export async function generateQuotationPDF(
           .text(a2, LM + 3, ay, { width: tw })
         ay += doc.font(F).fontSize(7.5).heightOfString(a2, { width: tw }) + 1
       }
-      // Outside GST the state shares the town's line and no GSTIN or state code prints.
-      const town = gst ? city : [city, state].filter(Boolean).join(', ')
+      // Outside GST the town's line holds region and postcode in the country's order, and no state code prints.
+      const town = gst ? city : india ? [city, state].filter(Boolean).join(', ') : localityLine(region.country, city, state, pincode)
       if (town) {
         doc
           .font(F)
@@ -319,7 +334,14 @@ export async function generateQuotationPDF(
           .text(town, LM + 3, ay, { width: tw })
         ay += doc.font(F).fontSize(7.5).heightOfString(town, { width: tw }) + 1
       }
-      if (!gst) return ay - startY + 4
+      if (!gst) {
+        if (gstin && !india) {
+          const taxId = `${t('tally.taxId')} : ${gstin}`
+          doc.font(F).fontSize(7.5).text(taxId, LM + 3, ay, { width: tw })
+          ay += doc.font(F).fontSize(7.5).heightOfString(taxId, { width: tw }) + 1
+        }
+        return ay - startY + 4
+      }
       if (gstin) {
         doc
           .font(F)
@@ -351,6 +373,7 @@ export async function generateQuotationPDF(
       a2: data.consignee_addr2,
       city: data.consignee_city,
       state: data.consignee_state,
+      pincode: data.consignee_pincode,
       gstin: data.consignee_gstin,
     }
     const ba = data.buyer_same
@@ -361,11 +384,12 @@ export async function generateQuotationPDF(
           a2: data.buyer_addr2,
           city: data.buyer_city,
           state: data.buyer_state,
+          pincode: data.buyer_pincode,
           gstin: data.buyer_gstin,
         }
 
-    const consigneeH = addrBlockLeft(t('tally.consignee'), ca.name, ca.a1, ca.a2, ca.city, ca.state, ca.gstin, y)
-    const buyerH = addrBlockLeft(t('tally.buyer'), ba.name, ba.a1, ba.a2, ba.city, ba.state, ba.gstin, y + consigneeH)
+    const consigneeH = addrBlockLeft(t('tally.consignee'), ca.name, ca.a1, ca.a2, ca.city, ca.state, ca.pincode, ca.gstin, y)
+    const buyerH = addrBlockLeft(t('tally.buyer'), ba.name, ba.a1, ba.a2, ba.city, ba.state, ba.pincode, ba.gstin, y + consigneeH)
     const addrTotalH = consigneeH + buyerH
 
     hline(doc, LM, metaX, y + consigneeH)
@@ -448,12 +472,14 @@ export async function generateQuotationPDF(
     const subtotal = storedSubtotal > 0 ? storedSubtotal : items.reduce((s, i) => s + i.amount, 0)
     const cgst = !gst ? 0 : storedTotal > 0 ? storedCgst : items.reduce((s, i) => s + (i.amount * i.gst_rate) / 200, 0)
     const sgst = !gst ? 0 : storedTotal > 0 ? storedSgst : cgst
-    const rawTotal = storedTotal > 0 ? storedTotal : subtotal + cgst + sgst
-    const total = storedTotal > 0 ? storedTotal : Math.round(rawTotal)
-    const roundOff = total - (subtotal + cgst + sgst)
+    const added = tax?.added ?? 0
+    const rawTotal = storedTotal > 0 ? storedTotal : subtotal + cgst + sgst + added
+    const total = storedTotal > 0 ? storedTotal : inr ? Math.round(rawTotal) : roundStoreMoney(rawTotal, currency)
+    const roundOff = total - (subtotal + cgst + sgst + added)
+    const onTop = tax && !tax.included ? tax.lines : []
     const hasRound = Math.abs(roundOff) >= 0.005
 
-    const summaryH = rowH + rowH + (gst ? rowH + rowH : 0) + (hasRound ? rowH : 0) + 20 // +1 blank row
+    const summaryH = rowH + rowH + (gst ? rowH + rowH : 0) + onTop.length * rowH + (hasRound ? rowH : 0) + 20 // +1 blank row
 
     let tableTop = y
 
@@ -560,6 +586,18 @@ export async function generateQuotationPDF(
         .text(fmt2(sgst), amtX + 2, y + 4, { width: amtW - 4, align: 'right' })
       y += rowH
     }
+    for (const l of onTop) {
+      hline(doc, LM, R, y)
+      doc
+        .font(FBI)
+        .fontSize(7.5)
+        .text(taxLineName(l, text.locale), LM + slW + 2, y + labelDy, { width: labelAreaW, align: 'right', lineBreak: false })
+      doc
+        .font(F)
+        .fontSize(7)
+        .text(fmt2(l.amount), amtX + 2, y + 4, { width: amtW - 4, align: 'right' })
+      y += rowH
+    }
 
     if (hasRound) {
       hline(doc, LM, R, y)
@@ -611,6 +649,15 @@ export async function generateQuotationPDF(
         .fontSize(8)
         .text(wordsText, LM + 3, wordsY + wordsDy, { width: pw - 10 })
       y = wordsY + wordsRowH
+    }
+
+    if (tax) {
+      const rows = taxTable(tax, text, fmt2)
+      if (y + rows.length * TAX_ROW_H > pageBottom) {
+        doc.addPage()
+        y = LM
+      }
+      y = drawTaxTable(doc, rows, LM, y, pw, [F, FB])
     }
 
     // The HSN / tax summary is Indian GST's.
@@ -794,7 +841,7 @@ export async function generateQuotationPDF(
     doc
       .font(F)
       .fontSize(6.5)
-      .text(t('tally.declarationText'), LM + 3, y, { width: (showBank ? declW : pw) - 6 })
+      .text(t(india ? 'tally.declarationText' : 'tally.quoteDeclarationText'), LM + 3, y, { width: (showBank ? declW : pw) - 6 })
 
     let by = botY + 3
     if (showBank) doc.font(F).fontSize(7).text(t('tally.bankDetails'), bankX + 3, by, { width: bankW - 6 })
@@ -836,7 +883,7 @@ export async function generateQuotationPDF(
       doc.font(F).fontSize(7).text(both('tally.jurisdiction', { place: jurisdiction }), LM, y, { width: pw, align: 'center' })
       y += local ? 12 : 9
     }
-    doc.font(F).fontSize(6.5).text(t('tally.computerInvoice'), LM, y, { width: pw, align: 'center' })
+    doc.font(F).fontSize(6.5).text(t(india ? 'tally.computerInvoice' : 'tally.computerQuote'), LM, y, { width: pw, align: 'center' })
 
     doc.end()
   })

@@ -9,6 +9,7 @@ import { STEPS, PLATFORM_ITEMS } from '@/lib/setup-guide/registry'
 import { HOW_TO } from '@/lib/setup-guide/how-to'
 import { HOW_TO_ABROAD } from '@/lib/setup-guide/how-to-abroad'
 import { INDIA_ONLY_SETUP_STEPS } from '@/lib/region/country-policy'
+import { defaultsForCountry } from '@/lib/region/store-region'
 
 const T = '11111111-1111-1111-1111-111111111111'
 
@@ -77,6 +78,19 @@ describe('setup guide: placeholder data from provisioning does not count', () =>
     expect(await run('products', ctx)).toEqual({ status: 'done', detail: '2 of 12 products have images' })
     expect((await run('hero', ctx)).status).toBe('done')
     expect((await run('brands', ctx)).status).toBe('done')
+  })
+
+  it('asks a store in the EU for the phone number and email its legal notice must show', async () => {
+    const named = { business_legal_name: 'Acme GmbH', business_address: 'Musterstr. 1' }
+    const step = (country: string, settings: Record<string, string>) =>
+      run('legal-details', seededStore({ tenantId: null, region: { isIndia: country === 'IN', country }, settings: async () => ({ ...named, ...settings }) }))
+    expect(await step('DE', {})).toEqual({ status: 'todo', detail: 'Missing: email, phone number' })
+    expect(await step('DE', { business_email: 'hallo@crm.test', business_phone: '12' })).toEqual({ status: 'todo', detail: 'Missing: phone number' })
+    expect((await step('DE', { business_email: 'hallo@crm.test', business_phone: '+49 30 1234567' })).status).toBe('done')
+    // The UK keeps the notice without the phone; India and the US have none.
+    expect(await step('GB', {})).toEqual({ status: 'todo', detail: 'Missing: email' })
+    expect((await step('US', {})).status).toBe('done')
+    expect((await step('IN', {})).status).toBe('done')
   })
 
   it('a fresh store is mostly todo, and nothing is wrongly done', async () => {
@@ -244,19 +258,43 @@ describe('setup guide: stores abroad', () => {
     })
   })
 
+  it('names neither shipments nor marketplaces to a store abroad on the wallet and brand steps', () => {
+    const why = (india: boolean, id: string) => visibleSteps(T, null, { isIndia: india }).find(s => s.id === id)
+    expect(why(true, 'wallet')?.textId).toBeUndefined()
+    expect(why(false, 'wallet')).toMatchObject({ title: 'Wallet balance', textId: 'wallet-abroad' })
+    expect(why(false, 'wallet')?.why).not.toMatch(/shipment|courier/i)
+    expect(why(true, 'brands')?.textId).toBeUndefined()
+    expect(why(false, 'brands')).toMatchObject({ title: 'At least one brand', textId: 'brands-abroad' })
+    expect(why(false, 'brands')?.why).not.toMatch(/marketplace/i)
+  })
+
   it('walks a store abroad through without Indian forms, numbers or ways to pay', () => {
     const indian = /\b(GST|GSTIN|PAN|IFSC|UPI|INR|MRP|HSN|Razorpay|India)\b|[Pp]incode|net banking|₹/
     const words = (id: string) => {
       const h = HOW_TO_ABROAD[id]
       return [...(h.before ?? []), ...h.steps, ...(h.notes ?? []), h.wait ?? '', ...(h.links ?? []).map(l => l.label)].join('\n')
     }
-    for (const id of ['legal-details', 'invoice-setup', 'google-tag', 'kyc-bank', 'wallet', 'products']) {
+    for (const id of ['legal-details', 'invoice-setup', 'google-tag', 'kyc-bank', 'wallet', 'products', 'brands']) {
       expect(HOW_TO_ABROAD[id]).not.toEqual(HOW_TO[id])
       expect(words(id)).not.toMatch(indian)
     }
     expect(HOW_TO_ABROAD['kyc-bank'].steps[0]).toContain('Other ways to pay')
     expect(words('wallet')).not.toMatch(/\b(card|add money)\b/i)
+    expect(words('brands')).not.toMatch(/Amazon|marketplace/i)
     expect(Object.keys(HOW_TO_ABROAD).filter(id => !STEPS.some(s => s.id === id))).toEqual([])
     expect(STEPS.filter(s => s.abroad && !HOW_TO_ABROAD[s.id]).map(s => s.id)).toEqual([])
+  })
+
+  it('says what a low wallet stops: no courier labels abroad', async () => {
+    const low = { wallet: async () => ({ balance: 0, minBalance: 100 }) }
+    expect((await run('wallet', seededStore(low as never))).detail).toContain('keep shipping and messaging running')
+    expect((await run('wallet', seededStore({ ...low, region: { country: 'DE', isIndia: false, ...defaultsForCountry('DE') } } as never))).detail).toContain('keep AI and messaging running')
+  })
+
+  it('writes the balance in the wallet currency, the minus before the sign', async () => {
+    const at = async (w: object) => (await run('wallet', seededStore({ wallet: async () => w } as never))).detail
+    expect(await at({ balance: 1234.4, minBalance: 100 })).toContain('Balance ₹1,234')
+    expect(await at({ balance: -2, minBalance: 100 })).toContain('Balance -₹2.')
+    expect(await at({ balance: 1234.5, minBalance: 100, currency: 'EUR' })).toContain('Balance €1,234.50')
   })
 })

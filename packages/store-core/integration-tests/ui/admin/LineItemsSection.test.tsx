@@ -7,7 +7,8 @@ vi.mock('@/contexts/ToastContext', () => ({ useToast: () => ({ showToast }) }))
 // The picker's filter panel reads the router; the admin pages always have one.
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }), useSearchParams: () => new URLSearchParams() }))
 let gstEnabled = true
-vi.mock('@/contexts/StoreConfigContext', () => ({ useStoreConfig: () => ({ flags: { gstEnabled } }) }))
+let region: Record<string, unknown> | undefined
+vi.mock('@/contexts/StoreConfigContext', () => ({ useStoreConfig: () => ({ flags: { gstEnabled }, region }) }))
 let scanner: { onScan: (c: string) => Promise<void> | void; enabled: boolean }
 vi.mock('@/hooks/useBarcodeScanner', () => ({
   useBarcodeScanner: (o: any) => {
@@ -268,6 +269,25 @@ describe('LineItemsSection', () => {
     expect(screen.getByText('SGST').nextSibling).toHaveTextContent('₹18.00')
     expect(screen.getByText('Total (incl. GST)').nextSibling).toHaveTextContent('₹236.00')
     expect(screen.getByText('Line total:').parentElement).toHaveTextContent('₹236.00')
+  })
+
+  it('abroad it adds the sales tax to the total once the server has worked it out', async () => {
+    gstEnabled = false
+    region = { country: 'US', currency: 'USD', timeZone: 'America/New_York', taxRegime: 'simple', pricesIncludeTax: false, fyStartMonth: 1, isIndia: false }
+    const answer = vi.fn(async (url: string, init?: any) =>
+      url === '/api/admin/taxes/preview' ? J({ tax: { lines: [{ name: 'Sales tax', rate: 7.25, taxable: 236, amount: 17.11 }], added: 17.11, included: false } }) : J({}))
+    vi.stubGlobal('fetch', answer)
+    try {
+      render(<LineItemsSection items={[line({ gst_rate: '0' }), newLineItem(false)]} onChange={() => {}} taxState="CA" />)
+      expect(screen.getByText('Working out the tax…')).toBeInTheDocument()
+      expect((await screen.findByText('Sales tax 7.25%')).nextSibling).toHaveTextContent('$17.11')
+      expect(screen.getByText('$253.11')).toBeInTheDocument()
+      const asked = answer.mock.calls.filter(c => c[0] === '/api/admin/taxes/preview')
+      expect(asked.map(c => JSON.parse(c[1].body))).toEqual([{ lines: [{ productId: 'p1', amount: 236 }], state: 'CA' }])
+    } finally {
+      region = undefined
+      gstEnabled = true
+    }
   })
 
   it('with GST off it shows Subtotal, no GST column and an ex-GST total', () => {

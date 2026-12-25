@@ -1,5 +1,7 @@
 import 'server-only'
 import { queryMany, queryOne } from '@/lib/shared/db'
+import { STORE_TZ } from '@/lib/filters/entities/shared'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 import { bucketFor, istToday, previousPeriod, type Bucket, type Period } from './period'
 import {
   buildAttention,
@@ -18,8 +20,8 @@ import {
 const REALIZED = `o.payment_status IN ('paid', 'cod_collected') AND o.status NOT IN ('cancelled', 'returned')`
 
 const BOUNDS = `b AS (
-  SELECT ($1::date)::timestamp AT TIME ZONE 'Asia/Kolkata' AS s,
-         (($2::date + 1)::timestamp AT TIME ZONE 'Asia/Kolkata') AS e
+  SELECT ($1::date)::timestamp AT TIME ZONE ${STORE_TZ} AS s,
+         (($2::date + 1)::timestamp AT TIME ZONE ${STORE_TZ}) AS e
 )`
 
 export const KPI_SQL = `
@@ -62,7 +64,7 @@ ro AS (
 ),
 buckets AS (SELECT generate_series(${SERIES_START[bucket]}, $2::date::timestamp, INTERVAL '1 ${bucket}') AS bucket),
 su AS (
-  SELECT date_trunc('${bucket}', u.created_at AT TIME ZONE 'Asia/Kolkata') AS bucket, COUNT(*) AS n
+  SELECT date_trunc('${bucket}', u.created_at AT TIME ZONE ${STORE_TZ}) AS bucket, COUNT(*) AS n
     FROM users u CROSS JOIN b
    WHERE u.is_guest = false AND u.created_at >= b.s AND u.created_at < b.e
    GROUP BY 1
@@ -76,7 +78,7 @@ SELECT to_char(k.bucket, 'YYYY-MM-DD') AS label,
        COALESCE(MAX(su.n), 0) AS signups
   FROM buckets k CROSS JOIN b
   LEFT JOIN ro ON ro.created_at >= b.s AND ro.created_at < b.e
-              AND date_trunc('${bucket}', ro.created_at AT TIME ZONE 'Asia/Kolkata') = k.bucket
+              AND date_trunc('${bucket}', ro.created_at AT TIME ZONE ${STORE_TZ}) = k.bucket
   LEFT JOIN su ON su.bucket = k.bucket
  GROUP BY k.bucket
  ORDER BY k.bucket
@@ -84,12 +86,12 @@ SELECT to_char(k.bucket, 'YYYY-MM-DD') AS label,
 
 export const COHORT_SQL = `
 WITH ro AS (
-  SELECT o.user_id, date_trunc('month', o.created_at AT TIME ZONE 'Asia/Kolkata') AS m
+  SELECT o.user_id, date_trunc('month', o.created_at AT TIME ZONE ${STORE_TZ}) AS m
     FROM orders o JOIN users u ON u.id = o.user_id AND u.is_guest = false
    WHERE ${REALIZED}
 ),
 firsts AS (SELECT user_id, MIN(m) AS cohort FROM ro GROUP BY user_id),
-recent AS (SELECT * FROM firsts WHERE cohort >= date_trunc('month', NOW() AT TIME ZONE 'Asia/Kolkata') - INTERVAL '11 months'),
+recent AS (SELECT * FROM firsts WHERE cohort >= date_trunc('month', NOW() AT TIME ZONE ${STORE_TZ}) - INTERVAL '11 months'),
 act AS (
   SELECT f.cohort,
          ((EXTRACT(YEAR FROM r.m) - EXTRACT(YEAR FROM f.cohort)) * 12 + EXTRACT(MONTH FROM r.m) - EXTRACT(MONTH FROM f.cohort))::int AS k,
@@ -181,6 +183,7 @@ SELECT COALESCE(NULLIF(u.auth_provider, ''), 'email') AS method, COUNT(*) AS cus
 `
 
 export async function getCrmOverview(period: Period, now = new Date()): Promise<CrmOverviewData> {
+  const { timeZone, currency } = await getStoreRegion()
   const previous = previousPeriod(period)
   const bucket = bucketFor(period)
   const [cur, prev, trend, trendPrev, cohorts, top, att, rfmRows, channels, signups] = await Promise.all([
@@ -210,7 +213,7 @@ export async function getCrmOverview(period: Period, now = new Date()): Promise<
     leads,
     channels: toChannels(channels),
     signupMethods: toSignupMethods(signups),
-    cohorts: buildCohorts(cohorts, istToday(now).slice(0, 7)),
+    cohorts: buildCohorts(cohorts, istToday(now, timeZone).slice(0, 7)),
     topCustomers: toTopCustomers(top),
     attention: buildAttention(
       {
@@ -221,7 +224,8 @@ export async function getCrmOverview(period: Period, now = new Date()): Promise<
         newLeads: num(att?.new_leads),
       },
       current,
-      prior
+      prior,
+      currency
     ),
   }
 }

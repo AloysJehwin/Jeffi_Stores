@@ -12,6 +12,7 @@ import { storeBaseUrlAsync } from '@/lib/catalog/brand'
 import { orderUrlById } from '@/lib/shared/customer-links'
 import { openReplyContextSafe, recordContextSend } from '@/lib/replies/context'
 import { withReplyContext } from '@/lib/replies/scope'
+import { amountText } from '@/lib/replies/money'
 import { getSessionRow, type SessionRow } from '../sessions'
 import { postMessage, type AttachmentInput } from '../messages'
 import { joinChat, type AgentRef } from '../admin'
@@ -126,11 +127,12 @@ async function sendProduct(ctx: SendCtx, input: Extract<SendInput, { kind: 'prod
     const f = await keep(session, ctx.agent.adminId, { ...img, name: `${m.sku || m.name}.${EXT[img.mime] ?? 'jpg'}` }).catch(() => null)
     if (f) attachments.push(attachmentOf(f))
   }
+  const money = await amountText(inr)
   return postMessage({
     session,
     sender: 'admin',
     adminId: ctx.agent.adminId,
-    text: `${m.name} — ${inr(m.price)}${m.url ? `\n${m.url}` : ''}`,
+    text: `${m.name} — ${money(m.price)}${m.url ? `\n${m.url}` : ''}`,
     attachments,
     entityType: 'product',
     entityId: m.productId,
@@ -149,7 +151,8 @@ export async function sendDocumentToChat(ctx: SendCtx, input: { doc: DocKind; id
     ? await openReplyContextSafe({ scenario: 'quotation', entityType: 'quotations', entityId: doc.entityId, userId: session.user_id, email: doc.quotation.email?.toLowerCase() ?? null, phone })
     : null
   const scope = opened ? { contextId: opened.context.id, replyTo: opened.replyTo, entityType: 'quotations', entityId: doc.entityId } : null
-  const text = `${doc.label === 'quotation' ? 'Quotation' : 'Invoice'} ${doc.number} · ${inr(doc.amount)}${doc.viewUrl ? `\n${doc.viewUrl}` : ''}`
+  const money = await amountText(inr, doc.currency)
+  const text = `${doc.label === 'quotation' ? 'Quotation' : 'Invoice'} ${doc.number} · ${money(doc.amount)}${doc.viewUrl ? `\n${doc.viewUrl}` : ''}`
   const entity = { entityType: doc.entityType, entityId: doc.entityId }
 
   if (inWindow(session)) {
@@ -162,7 +165,7 @@ export async function sendDocumentToChat(ctx: SendCtx, input: { doc: DocKind; id
   }
 
   const provider = await chatProvider(session)
-  const amount = inr(doc.amount)
+  const amount = money(doc.amount)
   let tpl: Parameters<typeof sendTemplate>[1]
   if (provider === 'meta') {
     tpl = {
@@ -185,6 +188,7 @@ interface OrderRow {
   id: string
   order_number: string
   total: number
+  currency?: string | null
   status: string
   payment_status: string | null
   user_id: string | null
@@ -198,7 +202,7 @@ interface OrderRow {
 async function loadOrder(id: string): Promise<OrderRow> {
   const o = /^[0-9a-f-]{36}$/i.test(id)
     ? await queryOne<OrderRow>(
-        `SELECT o.id::text, o.order_number, o.total_amount::float AS total, o.status, o.payment_status, o.user_id::text, o.awb_number, o.shipping_method, o.tracking_url, o.source,
+        `SELECT o.id::text, o.order_number, o.total_amount::float AS total, o.currency, o.status, o.payment_status, o.user_id::text, o.awb_number, o.shipping_method, o.tracking_url, o.source,
                 COALESCE(NULLIF(o.customer_name, ''), NULLIF(trim(concat_ws(' ', u.first_name, u.last_name)), '')) AS name
            FROM orders o LEFT JOIN users u ON u.id = o.user_id WHERE o.id = $1`,
         [id]
@@ -227,12 +231,13 @@ async function sendPaymentLink(ctx: SendCtx, input: Extract<SendInput, { kind: '
     throw new InboxError('The payment link could not be made right now', 502)
   }
   const session = await takeChat(ctx)
-  const text = `Pay ${inr(o.total)} for order #${o.order_number}: ${url}`
+  const money = await amountText(inr, o.currency)
+  const text = `Pay ${money(o.total)} for order #${o.order_number}: ${url}`
   const entity = { entityType: 'order', entityId: o.id }
   if (open) return postMessage({ session, sender: 'admin', adminId: ctx.agent.adminId, text, ...entity })
   const r = await sendTemplate(session, {
     slug: 'payment/request',
-    variables: { '1': firstName(session.contact_name || o.name), '2': `order #${o.order_number}`, '3': inr(o.total) },
+    variables: { '1': firstName(session.contact_name || o.name), '2': `order #${o.order_number}`, '3': money(o.total) },
     buttonUrl: url,
   })
   return recordSent(session, ctx.agent.adminId, r, { text, ...entity })
@@ -266,11 +271,12 @@ async function sendUpiQr(ctx: SendCtx, input: Extract<SendInput, { kind: 'upi_qr
   const session = await takeChat(ctx)
   const png = Buffer.from(payload.qrDataUrl.replace(/^data:image\/png;base64,/, ''), 'base64')
   const f = await keep(session, ctx.agent.adminId, { bytes: png, name: `UPI-${o.order_number}.png`, mime: 'image/png' })
+  const money = await amountText(inr, o.currency)
   return postMessage({
     session,
     sender: 'admin',
     adminId: ctx.agent.adminId,
-    text: `Scan to pay ${inr(o.total)} to ${store} (UPI) for order #${o.order_number}. Open any UPI app, scan this QR and pay, then send us the screenshot.`,
+    text: `Scan to pay ${money(o.total)} to ${store} (UPI) for order #${o.order_number}. Open any UPI app, scan this QR and pay, then send us the screenshot.`,
     attachments: [attachmentOf(f)],
     entityType: 'order',
     entityId: o.id,
@@ -286,9 +292,10 @@ async function sendOrderStatus(ctx: SendCtx, input: Extract<SendInput, { kind: '
     return recordSent(session, ctx.agent.adminId, r, { text: `Update about your order #${o.order_number}`, ...entity })
   }
   const link = o.tracking_url || (await orderUrlById(o.id).catch(() => null))
+  const money = await amountText(inr, o.currency)
   const lines = [
     `Order #${o.order_number}: ${label(o.status)}`,
-    `Payment: ${label(o.payment_status ?? 'pending')} (${inr(o.total)})`,
+    `Payment: ${label(o.payment_status ?? 'pending')} (${money(o.total)})`,
     o.awb_number ? `Shipped${o.shipping_method ? ` via ${o.shipping_method}` : ''} · AWB ${o.awb_number}` : null,
     link ? `${o.tracking_url ? 'Track it' : 'Details'}: ${link}` : null,
   ].filter(Boolean)

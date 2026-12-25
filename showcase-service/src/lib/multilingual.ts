@@ -1,6 +1,6 @@
 import { cache } from 'react'
 import { cookies } from 'next/headers'
-import { DEFAULT_LOCALE, LOCALE_COOKIE, isLocale, type Locale } from '@jeffi/i18n'
+import { DEFAULT_LOCALE, LOCALE_COOKIE, isLocale, matchLocale, offeredLocales, type Locale } from '@jeffi/i18n'
 import { showcaseMultilingualActive, translateShowcase, type TranslatableSite } from '@/lib/showcase/multilingual'
 import type { ShowcaseSiteRow } from '@/lib/showcase/store'
 
@@ -14,7 +14,7 @@ export const sourceLocale = (site: Pick<ShowcaseSiteRow, 'business'>): Locale =>
 export const multilingualFor = cache(async (site: ShowcaseSiteRow): Promise<{ active: boolean; locale: Locale; translated: TranslatableSite | null }> => {
   const source = sourceLocale(site)
   if (!(await showcaseMultilingualActive(site))) return { active: false, locale: source, translated: null }
-  const chosen = (await cookies()).get(LOCALE_COOKIE)?.value
-  const locale = isLocale(chosen) ? chosen : source
+  // The languages the footer lists: a beta one is a store's to offer.
+  const locale = matchLocale((await cookies()).get(LOCALE_COOKIE)?.value, offeredLocales()) ?? source
   return { active: true, locale, translated: locale === source ? null : await translateShowcase(site, locale, source).catch(() => null) }
 })

@@ -11,8 +11,6 @@ import { pageMoney } from './doc-region'
 import { getStoreRegion } from './store-region'
 
 const MESSAGING_URL = process.env.MESSAGING_URL || 'http://localhost:3101'
-/** Amounts in the store's currency, with its sign and digits: a store keeps one currency once it has documents. */
-const storeMoney = async () => pageMoney((await getStoreRegion()).currency)
 const esc = (s: unknown) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c] as string)
 
 type Result = { success: boolean; messageId?: string; error?: unknown }
@@ -40,7 +38,8 @@ async function send(to: string, subject: string, html: string, templateName: str
   }
 }
 
-/** The words for whoever the mail is addressed to: their account's language, else the store's. */
+/** The words for whoever the mail is addressed to: their account's language, else the store's. The store's region
+ *  gives the amounts (its currency, sign and digits) and, abroad, the neutral wording. */
 async function recipient(email: string) {
   let locale: Locale = DEFAULT_LOCALE
   try {
@@ -48,8 +47,9 @@ async function recipient(email: string) {
   } catch {
     // A mail is never lost over its language.
   }
-  const [t, footer] = await Promise.all([getTranslator(locale, 'documents'), getTranslator(locale, 'email.shell')])
-  return { locale, t, lang: { lang: locale, replyHintText: footer('replyHint') } }
+  const region = await getStoreRegion()
+  const [t, footer] = await Promise.all([getTranslator(locale, 'documents', region), getTranslator(locale, 'email.shell', region)])
+  return { locale, t, money: pageMoney(region.currency), lang: { lang: locale, replyHintText: footer('replyHint') } }
 }
 
 type Recipient = Awaited<ReturnType<typeof recipient>>
@@ -64,8 +64,7 @@ async function shell(to: Recipient, kicker: string, title: string, content: stri
 
 export async function sendInvoiceFinalizedEmail(toEmail: string, customerName: string, invoiceNumber: string, totalAmount: number, orderNumber?: string, viewUrl?: string, reply?: ReplyTarget | null): Promise<Result> {
   const to = await recipient(toEmail)
-  const { t, locale } = to
-  const money = await storeMoney()
+  const { t, locale, money } = to
   const { brand, html } = await shell(to, t('mail.invoice.kicker'), t('mail.invoice.title', { number: invoiceNumber }), `
     <p>${t('mail.dear', { name: esc(customerName) })}</p>
     <p>${t('mail.invoice.thanks')}</p>
@@ -82,8 +81,7 @@ export async function sendInvoiceFinalizedEmail(toEmail: string, customerName: s
 export async function sendQuotationFinalizedEmail(toEmail: string, consigneeName: string, quoteNumber: string, totalAmount: number, viewUrl: string, reply?: ReplyTarget | null): Promise<Result> {
   const brandName = await currentBrandNameAsync()
   const to = await recipient(toEmail)
-  const { t, locale } = to
-  const money = await storeMoney()
+  const { t, locale, money } = to
   const { brand, html } = await shell(to, t('mail.quotation.kicker'), t('mail.quotation.title', { number: quoteNumber }), `
     <p>${t('mail.dear', { name: esc(consigneeName) })}</p>
     <p>${t('mail.quotation.intro', { brand: esc(brandName) })}</p>
@@ -101,8 +99,7 @@ export async function sendPurchaseOrderEmail(
   items: Array<{ product_name: string; variant_name?: string | null; quantity: number; unit_cost: number; supplier_sku?: string | null }>, viewUrl?: string
 ): Promise<Result> {
   const to = await recipient(toEmail)
-  const { t, locale } = to
-  const money = await storeMoney()
+  const { t, locale, money } = to
   const code = (sku?: string | null) => sku ? `<br><span style="color:#6b7280;font-size:12px">${esc(t('mail.supplierCode', { code: sku }))}</span>` : ''
   const rows = items.map(it => `<tr>
       <td style="padding:8px 12px;border-bottom:1px solid #e5e7eb">${esc(it.product_name)}${it.variant_name ? ` / ${esc(it.variant_name)}` : ''}${code(it.supplier_sku)}</td>
@@ -123,8 +120,7 @@ export async function sendPurchaseOrderEmail(
 
 export async function sendBusinessInvoiceGeneratedEmail(toEmail: string, name: string, invoiceNumber: string, orderNumber: string, totalAmount: number, viewUrl: string, reply?: ReplyTarget | null): Promise<Result> {
   const to = await recipient(toEmail)
-  const { t, locale } = to
-  const money = await storeMoney()
+  const { t, locale, money } = to
   const { brand, html } = await shell(to, t('mail.invoice.kicker'), t('mail.invoice.title', { number: invoiceNumber }), `
     <p>${t('mail.dear', { name: esc(name) })}</p>
     <p>${t('mail.businessInvoice.intro')}</p>
@@ -143,9 +139,8 @@ export async function sendPOReceiveNotificationEmail(
   items: Array<{ product_name: string; variant_name?: string | null; quantity_received: number; unit_cost: number }>
 ): Promise<Result> {
   const to = await recipient(toEmail)
-  const { t, locale } = to
+  const { t, locale, money } = to
   const statusLabel = newStatus === 'received' ? t('mail.poReceive.fully') : t('mail.poReceive.partially')
-  const money = await storeMoney()
   const rows = items.map(it => `<tr>
       <td style="padding:8px 12px;border-bottom:1px solid #e5e7eb">${esc(it.product_name)}${it.variant_name ? ` / ${esc(it.variant_name)}` : ''}</td>
       <td style="padding:8px 12px;border-bottom:1px solid #e5e7eb;text-align:right">${it.quantity_received}</td>
@@ -166,8 +161,7 @@ export async function sendPOReceiveNotificationEmail(
 export async function sendRfqConvertedToQuotationEmail(toEmail: string, name: string, rfqNumber: string, quoteNumber: string, totalAmount: number, viewUrl: string): Promise<Result> {
   const brand = await currentBrandNameAsync()
   const contact = await storeContactLine()
-  const { t, locale, lang } = await recipient(toEmail)
-  const money = await storeMoney()
+  const { t, locale, lang, money } = await recipient(toEmail)
   const html = mailShell({ brand, ...lang, kicker: t('mail.rfq.kicker'), title: t('mail.rfq.title', { number: quoteNumber }), content: `
     <p>${t('mail.dear', { name: esc(name) })}</p>
     <p>${t('mail.rfq.intro', { rfq: `<strong>${rfqNumber}</strong>` })}</p>

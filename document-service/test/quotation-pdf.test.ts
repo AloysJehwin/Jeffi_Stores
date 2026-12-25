@@ -289,7 +289,7 @@ describe('quotation-pdf', () => {
 
     it('prints euros abroad with no GSTIN, state code, e-way bill, HSN, CGST/SGST or words, and the same quote day', async () => {
       const euro: QuotationData = {
-        ...mockData, quote_date: '2026-12-31', currency: 'EUR', consignee_city: 'Munich', consignee_state: 'Bavaria',
+        ...mockData, quote_date: '2026-12-31', currency: 'EUR', consignee_city: 'Munich', consignee_state: 'Bavaria', consignee_pincode: '80331', consignee_gstin: 'DE123456789',
         subtotal: 1000, cgst_amount: 0, sgst_amount: 0, total_amount: 1000,
       }
       await generateQuotationPDF(euro, [{ ...mockItems[0], gst_rate: 0 }], { ...mockBusiness, address: 'Hauptstraße 5, 10115 Berlin', region: DE })
@@ -316,8 +316,35 @@ describe('quotation-pdf', () => {
       expect(india).toContain('31-Dec-2026')
 
       expect(abroad).toContain('Hauptstraße 5, 10115 Berlin, Germany')
-      expect(abroad).toContain('Munich, Bavaria')
+      expect(abroad).toContain('80331 Munich, Bavaria')
+      expect(abroad).toContain('Tax ID : DE123456789')
+      expect(has(abroad, /invoice/i)).toBe(false)
+      expect(abroad).toContain('Quotation No.')
+      expect(india).toContain('Invoice No.')
       expect(india).toContain('Raipur')
+    })
+
+    it('names the tax a German quotation holds, and adds an American one above the total', async () => {
+      const row = { ...mockData, subtotal: 100, cgst_amount: 0, sgst_amount: 0 }
+      await generateQuotationPDF({ ...row, currency: 'EUR', total_amount: 100, tax_lines: [{ name: 'VAT', rate: 19, taxable: 84.03, amount: 15.97 }], prices_include_tax: true }, mockItems, { ...mockBusiness, taxId: 'DE123456789', region: DE })
+      expect(printed()).toEqual(expect.arrayContaining(['Tax ID : DE123456789', 'EUR 100.00', 'Net amount', 'VAT 19%', '84.03', '15.97']))
+      vi.mocked(PDFDocument).mockClear()
+      await generateQuotationPDF({ ...row, currency: 'USD', total_amount: 107.25, tax_lines: [{ name: 'Sales tax', rate: 7.25, taxable: 100, amount: 7.25 }], prices_include_tax: false }, mockItems, { ...mockBusiness, region: { country: 'US', ...defaultsForCountry('US') } })
+      const american = printed()
+      expect(american.indexOf('Sales tax 7.25%')).toBeLessThan(american.indexOf('Total'))
+      expect(american).toContain('USD 107.25')
+      expect(has(american, /round/i)).toBe(false)
+    })
+
+    it('adds up a quotation without a saved total to the cent abroad and to the rupee in India', async () => {
+      const unsaved = { subtotal: 0, cgst_amount: 0, sgst_amount: 0, total_amount: 0 }
+      const line = [{ ...mockItems[0], amount: 1234.5, gst_rate: 0 }]
+      await generateQuotationPDF({ ...mockData, ...unsaved, currency: 'EUR' }, line, { ...mockBusiness, region: DE })
+      const abroad = printed()
+      vi.mocked(PDFDocument).mockClear()
+      await generateQuotationPDF({ ...mockData, ...unsaved }, line, mockBusiness)
+      expect(abroad).toContain('EUR 1,234.50')
+      expect(printed()).toContain('₹ 1,235.00')
     })
 
     it('leaves the bank block out abroad without an account and names a BIC, never a lone &; the Indian one reads as before', async () => {

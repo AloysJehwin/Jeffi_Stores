@@ -1,57 +1,5 @@
-# Store-locale allowlist, mobile app (W21): files that still hold rupee or India-time literals.
+# Store-locale allowlist, mobile app: files that still hold rupee or India-time literals.
 # Fix a file, then delete its line or drop its check (or run the check with --prune). Never add a line.
 # <path> <money|time|money time>  # reason (scripts/lib/store-locale.mjs)
 
-mobile-service/client/app/(tabs)/account.tsx money
-mobile-service/client/app/account/quotes/[id].tsx money
-mobile-service/client/app/account/quotes/index.tsx money
-mobile-service/client/app/account/quotes/new.tsx money
-mobile-service/client/app/account/referrals.tsx money
-mobile-service/client/app/account/rewards.tsx money
-mobile-service/client/app/account/subscriptions.tsx money
-mobile-service/client/app/account/transactions.tsx money time
-mobile-service/client/app/checkout/review.tsx money
-mobile-service/client/app/compare.tsx money
-mobile-service/client/app/dev/ui.tsx money
-mobile-service/client/app/orders/[id].tsx money
-mobile-service/client/app/orders/index.tsx money time
-mobile-service/client/src/components/account/FeaturedProducts.tsx money
-mobile-service/client/src/components/account/OrderTracking.tsx time
-mobile-service/client/src/components/business/RequestQuoteSheet.tsx money
-mobile-service/client/src/components/cart/CartLineItem.tsx money
-mobile-service/client/src/components/cart/lines.ts money
-mobile-service/client/src/components/catalog/CompareSearch.tsx money
-mobile-service/client/src/components/catalog/FilterSheet.tsx money
-mobile-service/client/src/components/catalog/ProductTable.tsx money
-mobile-service/client/src/components/chat/PayloadView.tsx money
-mobile-service/client/src/components/chat/format.ts time
-mobile-service/client/src/components/checkout/CheckoutItemRow.tsx money
-mobile-service/client/src/components/checkout/CouponHintBanner.tsx money
-mobile-service/client/src/components/home/CategoryShowcase.tsx money
-mobile-service/client/src/components/home/CountdownDealBanner.tsx money
-mobile-service/client/src/components/home/ProductSpotlight.tsx money
-mobile-service/client/src/components/home/RecentlyViewed.tsx money
-mobile-service/client/src/components/home/SlidesSection.tsx money
-mobile-service/client/src/components/home/TrustStrip.tsx money
-mobile-service/client/src/components/home/business/BusinessAccount.tsx money
-mobile-service/client/src/components/layout/TopNav.tsx money
-mobile-service/client/src/components/orders/OrderChanges.tsx money
-mobile-service/client/src/components/orders/OrderHeader.tsx time
-mobile-service/client/src/components/orders/Payment.tsx money
-mobile-service/client/src/components/orders/Returns.tsx money
-mobile-service/client/src/components/orders/shared.ts money time
-mobile-service/client/src/components/pdp/DeliveryInfo.tsx money
-mobile-service/client/src/components/pdp/FrequentlyBoughtTogether.tsx money
-mobile-service/client/src/components/pdp/PdpCompareSection.tsx money
-mobile-service/client/src/components/pdp/PdpRecentlyViewed.tsx money
-mobile-service/client/src/components/pdp/ProductActions.tsx money
-mobile-service/client/src/components/pdp/StickyAddToCartBar.tsx money
-mobile-service/client/src/components/pdp/useProductPurchase.ts money
-mobile-service/client/src/components/product/PriorPriceText.tsx money
-mobile-service/client/src/components/product/ProductCard.tsx money
-mobile-service/client/src/components/product/QuickAddSheet.tsx money
-mobile-service/client/src/i18n/index.tsx money time
-mobile-service/client/src/lib/a11y.ts money
-mobile-service/client/src/lib/analytics.ts money
-mobile-service/client/src/lib/coupons.ts money
-mobile-service/client/src/lib/format.ts money
+mobile-service/client/src/components/chat/format.ts time  # India's fixed +5:30 shift by hand, kept for Hermes; other zones use the store's zone

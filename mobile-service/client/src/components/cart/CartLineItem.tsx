@@ -6,7 +6,6 @@ import type { CartLine } from '../../api/cart'
 import LineThumb from './LineThumb'
 import WarningBadges from './WarningBadges'
 import { BrandChip, LineDeliveryNote, SkuText, VariantChips } from './Chips'
-import { inr } from '../../lib/format'
 import { parsePriorPrice, shownPrior } from '../../lib/prior-price'
 import PriorPriceText from '../product/PriorPriceText'
 import { inclusiveUnit, isCustomQty, isDigitalLine, lineMrp, linePrice, lineSku, money, primaryImage, qtyText, unitFactor, unitText } from './lines'
@@ -134,7 +133,7 @@ export default function CartLineItem({
                   />
                   <Text className="text-sm text-foreground-muted">{unitText(unitLabel || item.buy_unit)}</Text>
                   <Text className="text-xs text-foreground-muted">
-                    @ ₹{inr(price)}/{'\u2009'}{unitText(unitLabel || item.buy_unit)}
+                    @ {money(price)}/{'\u2009'}{unitText(unitLabel || item.buy_unit)}
                   </Text>
                 </View>
               ) : (

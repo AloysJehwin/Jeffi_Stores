@@ -2,7 +2,8 @@
 
 import { useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
-import { formatDate, formatNumber } from '@jeffi/i18n'
+import { TIME_ZONE, formatDate, formatNumber } from '@jeffi/i18n'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { codeLabel } from '@/lib/i18n/code-label'
 import { CheckCircle, XCircle, Loader2, Code, Mail, Sparkles } from 'lucide-react'
 import { useToast } from '@/contexts/ToastContext'
@@ -40,6 +41,7 @@ const CREATED_AT: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'numeric
 export default function ProposedToolsPage() {
   const t = useTranslations('admin.customers')
   const locale = useLocale()
+  const storeTz = useStoreConfig().region?.timeZone || TIME_ZONE
   const { showToast } = useToast()
   const [busyId, setBusyId] = useState<string | null>(null)
   const [statusFilter, setStatusFilter] = useState<'proposed' | 'approved' | 'rejected' | 'all'>('proposed')
@@ -143,7 +145,7 @@ export default function ProposedToolsPage() {
                 </div>
                 <p className="text-sm text-foreground">{item.description}</p>
                 <p className="text-[10px] text-foreground-muted mt-1">
-                  {codeLabel(t, 'agent.proposed.kind', item.kind)} · {formatDate(item.created_at, locale, CREATED_AT)}
+                  {codeLabel(t, 'agent.proposed.kind', item.kind)} · {formatDate(item.created_at, locale, CREATED_AT, storeTz)}
                   {item.status === 'approved' &&
                     ` · ${t('agent.proposed.invocations', { count: item.invocation_count, n: formatNumber(item.invocation_count) })}`}
                 </p>

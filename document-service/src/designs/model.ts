@@ -105,7 +105,7 @@ export function amountInWords(amount: number): string {
 
 // A party with no country is where the seller is. Outside India the town line follows the country; the country prints
 // there, and for an Indian party of a seller abroad.
-function party(p: RenderDocumentRequest['seller'] | undefined, gst: boolean, home: string): PartyView | undefined {
+function party(p: RenderDocumentRequest['seller'] | undefined, gst: boolean, home: string, text: DocText): PartyView | undefined {
   if (!p) return undefined
   const country = p.country ?? home
   const india = country === INDIA_REGION.country
@@ -116,6 +116,7 @@ function party(p: RenderDocumentRequest['seller'] | undefined, gst: boolean, hom
       p.address,
       india ? [p.city, p.state, p.pincode].filter(Boolean).join(', ') : localityLine(country, p.city, p.state, p.pincode),
       india && country === home ? undefined : countryName(country),
+      p.tax_id && !india ? text.t('page.taxId', { id: p.tax_id }) : undefined,
       p.phone, p.email,
     ].filter(Boolean) as string[],
   }
@@ -142,9 +143,9 @@ export async function buildModel(
     number,
     date: day(req.date),
     due: req.due_date ? { label: type === 'quotation' ? t('design.validUntil') : po ? t('design.deliverBy') : t('design.due'), date: day(req.due_date) } : undefined,
-    seller: party(req.seller, gst, home)!,
-    buyer: party(req.buyer, gst, home)!,
-    shipTo: party(req.ship_to, gst, home),
+    seller: party(req.seller, gst, home, text)!,
+    buyer: party(req.buyer, gst, home, text)!,
+    shipTo: party(req.ship_to, gst, home, text),
     labels: {
       from: po ? t('design.buyer') : t('design.from'),
       to: po ? t('design.supplier') : type === 'label' ? t('design.deliverTo') : t('design.billTo'),

@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { getTranslations } from 'next-intl/server'
+import { offeredLocales } from '@jeffi/i18n'
 import { attentionText } from '@/lib/overview/attention-text'
 import type { AttentionItem } from '@/lib/overview/attention'
 import { teamAttention } from '@/lib/overviews/team'
@@ -180,7 +181,7 @@ describe('attention rows from the remaining overview builders', () => {
 describe('attention keys in the overview builders', () => {
   const root = join(__dirname, '../../../../i18n/messages/')
   const src = join(__dirname, '../../../src/lib/overviews/')
-  const locales = readdirSync(root).filter(d => !d.includes('.'))
+  const locales = offeredLocales()
   const en = JSON.parse(readFileSync(`${root}en/admin.core.json`, 'utf8'))
   const groups = new Set(Object.keys(en.attention))
   // A key can be a template over a few names: `${ns}` in returns/replacements, `${K}` in categories/brands.
@@ -205,5 +206,51 @@ describe('attention keys in the overview builders', () => {
     const text = (k: string) => `attention.${k}`.split('.').reduce((o, part) => o?.[part], catalog)
     const missing = [...used].filter(k => typeof text(k) !== 'string')
     expect(missing).toEqual([])
+  })
+})
+
+describe('money rows of a store that bills in euros', () => {
+  const EUR = 'EUR'
+  const current = { bills: 40, sales: 9000, taxable: 8000, gst: 1000, cancelled: 3, cancelledValue: 12345, tradingDays: 20, avgBill: 225, perDay: 450, cancelRate: 0.075 }
+
+  it('words the cash-sale rows in euros', async () => {
+    const rows = cashSaleAttention({ current, unlinkedLines: 4, unlinkedAmount: 5600, currency: EUR })
+    await expectEnglish(rows, 2)
+    expect(rows.map(r => r.sub)).toEqual(['€12,345 reversed, 7.5% of bills', '€5,600 not tracked against stock'])
+    expect(rows.map(r => r.i18n?.sub)).toEqual(['cashSale.cancelled.subRateAbroad', 'cashSale.unlinked.subAbroad'])
+    await expectEnglish(cashSaleAttention({ current: { ...current, cancelRate: null }, unlinkedLines: 0, unlinkedAmount: 0, currency: EUR }), 1)
+  })
+
+  it('words the invoice, quotation and subscription rows in euros', async () => {
+    const aging = [
+      { key: 'd0_30', count: 5, amount: 1000 },
+      { key: 'd31_60', count: 2, amount: 5000 },
+      { key: 'd90_plus', count: 1, amount: 7000 },
+    ]
+    const invoices = invoiceAttention({ aging, drafts: 0, b2bNoIrn: 0, voided: 0, currency: EUR })
+    await expectRows(invoices, ['overdue'])
+    expect(invoices[0].sub).toBe('€12,000 outstanding, 1 over 60 days')
+    await expectRows(invoiceAttention({ aging: aging.slice(0, 2), drafts: 0, b2bNoIrn: 0, voided: 0, currency: EUR }), ['overdue'])
+    const quotes = quotationAttention({ expiring: 3, expiringValue: 45000, lapsed: 2, lapsedValue: 12000, staleDrafts: 0, currency: EUR })
+    await expectRows(quotes, ['expiring', 'lapsed'])
+    expect(quotes.map(q => q.sub?.split(' ')[0])).toEqual(['€45,000', '€12,000'])
+    const subs = subscriptionAttention({ halted: 0, retrying: 0, due: 5, dueAmount: 12999, ending: 0, abandoned: 0, currency: EUR })
+    await expectRows(subs, ['due'])
+    expect(subs[0].sub).toBe('€12,999 expected; check stock for physical items')
+  })
+
+  it('words the B2B overdue row in euros', async () => {
+    const rows = b2bAttention([], { amount: 123456, count: 3 }, 0, NOW, EUR)
+    await expectRows(rows, ['overdue'])
+    expect(rows[0].title).toBe('€123,456 owed by B2B buyers for over 30 days')
+  })
+
+  it('keeps a rupee store word for word', () => {
+    const b2b = b2bAttention([], { amount: 123456, count: 3 }, 0, NOW, 'INR')[0]
+    expect(b2b.title).toBe('Rs 1,23,456 owed by B2B buyers for over 30 days')
+    expect(b2b.i18n).toMatchObject({ title: 'b2b.overdue.title', params: { amount: '1,23,456' } })
+    const cash = cashSaleAttention({ current, unlinkedLines: 0, unlinkedAmount: 0 })[0]
+    expect(cash.sub).toBe('₹12,345 reversed, 7.5% of bills')
+    expect(cash.i18n).toMatchObject({ sub: 'cashSale.cancelled.subRate', params: { amount: '12,345' } })
   })
 })

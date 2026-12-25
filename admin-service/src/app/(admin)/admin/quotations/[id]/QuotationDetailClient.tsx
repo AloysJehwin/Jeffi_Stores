@@ -5,6 +5,8 @@ import { Download, ExternalLink, Pencil } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { addressInOneLine } from '@/lib/site/address-lines'
 import { ap } from '@/lib/shared/admin-path'
 import ShareMenu from '@/components/admin/share/ShareMenu'
 import { useConfirm } from '@/contexts/ConfirmContext'
@@ -15,6 +17,7 @@ import { ChangeLog } from '@/components/admin/change-log'
 import RecordReplies from '@/components/admin/replies/RecordReplies'
 import SendOnWhatsAppButton from '@/components/admin/whatsapp/SendOnWhatsAppButton'
 import { phoneIcon } from '@/components/admin/kit/phone-icon'
+import { TaxRows, orderTax } from '@/components/shared/CheckoutTax'
 import QuotationDetailLoading from './view/loading'
 import TranslatableText from '@/components/shared/TranslatableText'
 
@@ -26,6 +29,7 @@ export default function QuotationDetailClient({ id }: { id: string }) {
   const f = useStoreFormatters()
   // HSN and the GST rate are India's.
   const india = useStoreIsIndia()
+  const region = useStoreConfig().region
   const day = (s: string) => (s ? f.date(s) || '—' : '—')
   const [data, setData] = useState<any>(null)
   const [loading, setLoading] = useState(true)
@@ -105,7 +109,8 @@ export default function QuotationDetailClient({ id }: { id: string }) {
   const secondary: KitAction[] = []
   if (q.status === 'draft' && !q.from_rfq) secondary.push({ key: 'edit', label: tc('actions.edit'), icon: Pencil, compact: true, href: ap(`/admin/quotations?view=editor&edit=${q.id}`) })
   if (q.converted_order_id) secondary.push({ key: 'invoice', label: t('quotations.detail.viewInvoice'), icon: ExternalLink, compact: true, href: ap(`/admin/invoices/${q.converted_order_id}/view`) })
-  const addr = (...parts: any[]) => parts.filter(Boolean).join(', ')
+  const addr = (line1: any, line2: any, city: any, state: any, pincode: any) =>
+    india || !region ? [line1, line2, city, state, pincode].filter(Boolean).join(', ') : addressInOneLine({ line1, line2, city, state, postal_code: pincode }, region.country)
   const totalsRow = (label: string, value: string) => (
     <div className="flex justify-between gap-8">
       <span className="text-foreground-muted">{label}</span>
@@ -211,10 +216,12 @@ export default function QuotationDetailClient({ id }: { id: string }) {
                 {totalsRow(t('quotations.subtotal'), f.money(subtotal))}
                 {cgstAmount > 0 && totalsRow('CGST', f.money(cgstAmount))}
                 {sgstAmount > 0 && totalsRow('SGST', f.money(sgstAmount))}
+                <TaxRows tax={orderTax(q.tax_lines, q.prices_include_tax)} place="above" />
                 <div className="flex justify-between gap-8 border-t border-border-default pt-1.5">
                   <span className="font-semibold text-foreground">{t('quotations.cols.total')}</span>
                   <span className="text-base font-bold tabular-nums text-foreground">{f.money(totalAmount)}</span>
                 </div>
+                <TaxRows tax={orderTax(q.tax_lines, q.prices_include_tax)} place="below" />
               </div>
             </div>
           </Card>
@@ -253,7 +260,7 @@ export default function QuotationDetailClient({ id }: { id: string }) {
               <Field label={t('quotations.detail.name')} value={q.consignee_name} />
               {q.consignee_phone && <Field label={t('quotations.cols.phone')} value={q.consignee_phone} />}
               {q.consignee_email && <Field label={t('quotations.detail.email')} value={q.consignee_email} />}
-              {q.consignee_gstin && <Field label="GSTIN" value={q.consignee_gstin} mono />}
+              {q.consignee_gstin && <Field label={india ? 'GSTIN' : t('financial.abroad.taxId')} value={q.consignee_gstin} mono />}
               {q.consignee_addr1 && <Field label={t('quotations.form.address')} value={addr(q.consignee_addr1, q.consignee_addr2, q.consignee_city, q.consignee_state, q.consignee_pincode)} />}
             </Fields>
           </Card>
@@ -262,7 +269,7 @@ export default function QuotationDetailClient({ id }: { id: string }) {
               <Fields cols={1}>
                 <Field label={t('quotations.detail.name')} value={q.buyer_name} />
                 {q.buyer_phone && <Field label={t('quotations.cols.phone')} value={q.buyer_phone} />}
-                {q.buyer_gstin && <Field label="GSTIN" value={q.buyer_gstin} mono />}
+                {q.buyer_gstin && <Field label={india ? 'GSTIN' : t('financial.abroad.taxId')} value={q.buyer_gstin} mono />}
                 {q.buyer_addr1 && <Field label={t('quotations.form.address')} value={addr(q.buyer_addr1, q.buyer_addr2, q.buyer_city, q.buyer_state, q.buyer_pincode)} />}
               </Fields>
             </Card>

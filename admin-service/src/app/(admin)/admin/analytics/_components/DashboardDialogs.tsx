@@ -5,6 +5,7 @@ import { api } from '@/components/admin/kit/core'
 import { Dialog } from '@/components/admin/kit/dialog'
 import { FormButton, FormField, TextArea, TextInput } from '@/components/admin/kit/form'
 import { useWidgetText } from '@/components/admin/widgets/stores'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { TEMPLATES } from '@/lib/dashboards/templates'
 import type { DashboardDoc } from '@/lib/dashboards/types'
 
@@ -14,6 +15,9 @@ const BASE = '/api/admin/analytics/dashboards'
 
 export function NewDashboardDialog({ onClose, onCreated }: { onClose: () => void; onCreated: (doc: DashboardDoc) => void }) {
   const { t } = useWidgetText()
+  const india = useStoreIsIndia()
+  // Abroad two templates leave out the courier returns and the GST that their text names.
+  const about = (key: string) => (!india && t.has(`templates.${key}.abroad`) ? t(`templates.${key}.abroad`) : t(`templates.${key}.description`))
   const [name, setName] = useState('')
   const [template, setTemplate] = useState('sales')
   const [busy, setBusy] = useState(false)
@@ -60,7 +64,7 @@ export function NewDashboardDialog({ onClose, onCreated }: { onClose: () => void
                   className={`rounded-lg border p-3 text-left transition-colors ${on ? 'border-accent-500 bg-surface-secondary' : 'border-border-default hover:bg-surface-secondary'}`}
                 >
                   <p className="text-sm font-medium text-foreground">{t(`templates.${tpl.key}.name`)}</p>
-                  <p className="mt-0.5 text-xs text-foreground-muted">{t(`templates.${tpl.key}.description`)}</p>
+                  <p className="mt-0.5 text-xs text-foreground-muted">{about(tpl.key)}</p>
                 </button>
               )
             })}

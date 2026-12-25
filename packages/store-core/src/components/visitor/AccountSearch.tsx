@@ -23,7 +23,7 @@ export default function AccountSearch({ placeholder, suggestions, value, onChang
     <div ref={ref} className="relative w-full">
       <div className="relative">
         <svg
-          className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-foreground-muted pointer-events-none"
+          className="absolute start-3 top-1/2 -translate-y-1/2 w-4 h-4 text-foreground-muted pointer-events-none"
           fill="none"
           viewBox="0 0 24 24"
           stroke="currentColor" aria-hidden="true">
@@ -45,7 +45,7 @@ export default function AccountSearch({ placeholder, suggestions, value, onChang
           }}
           onFocus={() => setOpen(true)}
           placeholder={placeholder}
-          className="ui-input w-full pl-9 pr-8 py-2 text-sm rounded-lg bg-surface-elevated border border-border-default text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500 focus:border-accent-500 transition-colors [&::-webkit-search-cancel-button]:appearance-none"
+          className="ui-input w-full ps-9 pe-8 py-2 text-sm rounded-lg bg-surface-elevated border border-border-default text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500 focus:border-accent-500 transition-colors [&::-webkit-search-cancel-button]:appearance-none"
         />
         {value && (
           <button
@@ -55,7 +55,7 @@ export default function AccountSearch({ placeholder, suggestions, value, onChang
               setOpen(false)
             }}
             aria-label={tc('actions.clear')}
-            className="hit-44 absolute right-2.5 top-1/2 -translate-y-1/2 text-foreground-muted hover:text-foreground"
+            className="hit-44 absolute end-2.5 top-1/2 -translate-y-1/2 text-foreground-muted hover:text-foreground"
           >
             <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -73,7 +73,7 @@ export default function AccountSearch({ placeholder, suggestions, value, onChang
                   onChange(s)
                   setOpen(false)
                 }}
-                className="w-full text-left px-4 py-2.5 text-sm text-foreground hover:bg-surface-secondary transition-colors flex items-center gap-2"
+                className="w-full text-start px-4 py-2.5 text-sm text-foreground hover:bg-surface-secondary transition-colors flex items-center gap-2"
               >
                 <svg
                   className="w-3.5 h-3.5 text-foreground-muted flex-shrink-0"

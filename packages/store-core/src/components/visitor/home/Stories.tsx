@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl'
 import StoreImage from '@/components/visitor/StoreImage'
 import { SlideArrows } from '@/components/visitor/slides/SlideControls'
 import StoryViewer from './StoryViewer'
+import { forward, isRtl, scrolled } from '@/lib/shared/reading-direction'
 import type { StoryGroup } from '@/lib/catalog/homepage-sections'
 
 const FADE = '2.5rem'
@@ -64,13 +65,15 @@ export default function Stories({ groups, eyebrow, title }: StoriesProps) {
   const reduced = useReducedMotion()
   const rowRef = useRef<HTMLUListElement>(null)
   const [edges, setEdges] = useState({ overflows: false, atStart: true, atEnd: true })
+  const [rtl, setRtl] = useState(false)
 
   useEffect(() => {
     const el = rowRef.current
     if (!el) return
     const sync = () => {
       const max = el.scrollWidth - el.clientWidth
-      const x = Math.abs(el.scrollLeft)
+      const x = scrolled(el)
+      setRtl(isRtl(el))
       setEdges(prev => {
         const next = { overflows: max > 1, atStart: x <= 1, atEnd: x >= max - 1 }
         return prev.overflows === next.overflows && prev.atStart === next.atStart && prev.atEnd === next.atEnd
@@ -90,7 +93,7 @@ export default function Stories({ groups, eyebrow, title }: StoriesProps) {
 
   const page = (d: 1 | -1) => {
     const el = rowRef.current
-    if (el) el.scrollBy({ left: d * el.clientWidth * 0.8, behavior: reduced ? 'instant' : 'smooth' })
+    if (el) el.scrollBy({ left: d * forward(el) * el.clientWidth * 0.8, behavior: reduced ? 'instant' : 'smooth' })
   }
 
   if (groups.length === 0) return null
@@ -161,8 +164,8 @@ export default function Stories({ groups, eyebrow, title }: StoriesProps) {
               onNext={() => page(1)}
               prevDisabled={edges.atStart}
               nextDisabled={edges.atEnd}
-              prevLabel={t('scrollLeft')}
-              nextLabel={t('scrollRight')}
+              prevLabel={rtl ? t('scrollRight') : t('scrollLeft')}
+              nextLabel={rtl ? t('scrollLeft') : t('scrollRight')}
               className="sm:hidden md:flex"
             />
           )}

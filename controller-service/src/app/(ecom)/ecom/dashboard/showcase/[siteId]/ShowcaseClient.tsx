@@ -14,6 +14,7 @@ import { Card, Row } from '../../_components/Card'
 import HostText from '../../_components/HostText'
 import { SHOWCASE_TRIAL_DAYS } from '@/lib/showcase/types'
 import { hostingText, showcaseDay, showcasePrice } from '../hosting-text'
+import { useStoreZone } from '@controller/components/ecom/StoreRegion'
 import StatusChip from '../StatusChip'
 import Truncate from '../Truncate'
 import { Reveal } from '../../../_ui/motion'
@@ -146,6 +147,7 @@ function HostingAction({
 export default function ShowcaseClient({ initial, tenantSlug, plans, multilingual = null, revision = null }: { initial: ShowcaseConsoleState; tenantSlug: string; plans: StorePlanOffer[] | null; multilingual?: MultilingualState | null; revision?: RevisionView | null }) {
   const t = useTranslations('controller.ecom')
   const locale = useLocale()
+  const zone = useStoreZone()
   const { showToast } = useToast()
   const confirm = useConfirm()
   const [s, setS] = useState(initial)
@@ -286,7 +288,7 @@ export default function ShowcaseClient({ initial, tenantSlug, plans, multilingua
               {s.status === 'live' && (
                 <div className="flex flex-wrap items-center gap-4">
                   <p className="min-w-[min(100%,16rem)] flex-1 text-sm text-foreground-secondary">
-                    {s.publishedAt ? t('showcase.site.onlineSince', { date: showcaseDay(s.publishedAt, locale) }) : t('showcase.site.online')}
+                    {s.publishedAt ? t('showcase.site.onlineSince', { date: showcaseDay(s.publishedAt, locale, zone) }) : t('showcase.site.online')}
                   </p>
                   <button type="button" onClick={() => act('pause', t('showcase.site.nowPaused'))} disabled={!!busy} className={secondary}>
                     {spin('pause')} <Truncate>{t('showcase.site.pause')}</Truncate>

@@ -1,14 +1,21 @@
 """The pipeline's own decisions, with a fake worker: no audio, no network."""
 
+import asyncio
+import time
+from dataclasses import replace
+from types import SimpleNamespace
 from typing import Any
 
+import pytest
 from conftest import FakeController, make_session
+from test_greeting import until
 
-from voice_service import phrases
+from voice_service import phrases, speech_services
 from voice_service import pipeline as pl
 from voice_service.calls import Call, Outcome
 from voice_service.config import Settings
 from voice_service.conversation import Action, TurnState
+from voice_service.greeting import START_S, ReadyAudio
 from voice_service.provider_config import merge
 from voice_service.voicemail import VoicemailDetector
 
@@ -50,6 +57,13 @@ def runtime(settings: Settings, **session: Any) -> pl.CallRuntime:
     return rt
 
 
+async def seen(rt: pl.CallRuntime, *frames: Any, first: bool = True, source: Any = None) -> None:
+    """The call's observer sees these go by: for the `first` time, or as the transport hands them on."""
+    observer = pl.CallObserver.build(rt)
+    for f in frames:
+        await observer.on_push_frame(SimpleNamespace(frame=f, first_push=first, source=source))
+
+
 def test_end_request_waits_for_the_closing_words() -> None:
     e = pl.EndRequest(at=10, deadline=25, reason="tool_end", expect_speech_s=4)
     assert not e.done(11, bot_speaking=False, last_bot_stop=0)  # the say hasn't started yet
@@ -60,6 +74,158 @@ def test_end_request_waits_for_the_closing_words() -> None:
     silent = pl.EndRequest(at=10, deadline=25, reason="tool_end", expect_speech_s=0.5)
     assert silent.done(10.6, bot_speaking=False, last_bot_stop=0)  # no say: hang up promptly
     assert pl.EndRequest(at=10, deadline=10, reason="voicemail").done(10, bot_speaking=True, last_bot_stop=0)
+
+
+def test_an_end_asked_for_in_the_middle_of_a_line_waits_for_the_closing_words_behind_it() -> None:
+    e = pl.EndRequest(at=10, deadline=40, reason="tool_end", expect_speech_s=4)
+    assert not e.done(17, bot_speaking=True, last_bot_stop=0)
+    assert not e.done(17.2, bot_speaking=False, last_bot_stop=17.1)
+    assert e.done(21.2, bot_speaking=False, last_bot_stop=17.1)  # they never came
+
+
+def test_a_call_does_not_end_over_what_they_are_saying() -> None:
+    e = pl.EndRequest(at=10, deadline=40, reason="tool_end", expect_speech_s=0.5)
+    assert not e.done(19.9, bot_speaking=False, last_bot_stop=0, hearing=True)
+    assert e.done(20, bot_speaking=False, last_bot_stop=0, hearing=True)  # a radio, by now
+    assert e.done(11, bot_speaking=False, last_bot_stop=0)
+    assert pl.EndRequest(at=10, deadline=10, reason="hangup").done(10, bot_speaking=False, last_bot_stop=0, hearing=True)
+
+
+async def say_something(rt: pl.CallRuntime, words: str | None = "One question.") -> None:
+    """They speak; None: nothing that can be transcribed."""
+    from pipecat.frames.frames import TranscriptionFrame, VADUserStartedSpeakingFrame, VADUserStoppedSpeakingFrame
+
+    await seen(rt, VADUserStartedSpeakingFrame(), VADUserStoppedSpeakingFrame())
+    if words is not None:
+        await seen(rt, TranscriptionFrame(words, "", ""))
+
+
+@pytest.mark.parametrize(
+    ("reason", "goes_on"), [("tool_end", True), ("silence", True), ("redial", False), ("max_duration", False)]
+)
+async def test_words_over_the_goodbye_call_off_an_end_of_the_agents_own(settings: Settings, reason: str, goes_on: bool) -> None:
+    rt = runtime(settings)
+    rt.request_end(reason, expect_speech_s=0.5)
+    await say_something(rt, None)
+    assert await pl.tick(rt, time.monotonic() + 2) is False  # not before it is known what they said
+    await say_something(rt)
+    assert (rt.end is None) is goes_on and rt.turn.ending is not goes_on
+
+
+async def test_what_does_not_call_an_end_off(settings: Settings) -> None:
+    from pipecat.frames.frames import TranscriptionFrame
+
+    rt = runtime(settings)
+    rt.request_end("tool_end")
+    await seen(rt, TranscriptionFrame("Bye.", "", ""))  # said before it
+    assert rt.end is not None
+    await say_something(rt, None)  # a cough
+    assert rt.end is not None and await pl.tick(rt, time.monotonic() + 7) is True
+    await say_something(rt, "Okay, thank you, bye.")  # the answer to the goodbye
+    assert rt.end is not None and await pl.tick(rt, time.monotonic() + 7) is True
+    rt.request_end("hangup", grace_s=0.0)  # somebody here hangs up meanwhile
+    await say_something(rt)
+    assert rt.end is not None and await pl.tick(rt, time.monotonic()) is True
+    rt = runtime(settings)
+    rt.request_end("tool_end")
+    await rt.fail("llm_error")
+    await say_something(rt)
+    assert rt.end is not None  # nobody could answer them
+
+
+async def test_after_an_okay_they_have_time_to_go_on(settings: Settings) -> None:
+    rt = runtime(settings)
+    rt.request_end("tool_end")
+    rt.end.spoke, rt.end.at = True, rt.end.at - 5  # type: ignore[union-attr]
+    await say_something(rt, "Okay.")
+    assert await pl.tick(rt, time.monotonic() + 0.5) is False
+    await say_something(rt)
+    assert rt.end is None
+
+
+async def test_after_a_goodbye_for_silence_an_okay_shows_they_are_there(settings: Settings) -> None:
+    rt = runtime(settings)
+    rt.request_end("silence")
+    await say_something(rt, "Okay.")
+    assert rt.end is None
+
+
+async def test_a_radio_does_not_keep_a_call_open(settings: Settings) -> None:
+    rt = runtime(settings)
+    for n in range(pl.MAX_WENT_ON + 1):
+        rt.request_end("tool_end")
+        await say_something(rt)
+        assert (rt.end is None) is (n < pl.MAX_WENT_ON)
+
+
+async def test_a_hang_up_waits_for_the_words_they_were_saying(settings: Settings, monkeypatch: pytest.MonkeyPatch) -> None:
+    from pipecat.frames.frames import TTSTextFrame
+
+    rt = runtime(settings)
+    await pl.last_words(rt)
+    assert rt.worker.frames == [] and not rt.left  # they had finished: nothing to wait for
+    rt.watch.on_speech_started(1.0)
+    waiting = asyncio.ensure_future(pl.last_words(rt))
+    await until(lambda: rt.worker.frames)
+    quiet = rt.worker.frames[0]
+    assert not any(quiet.audio) and len(quiet.audio) / 2 / quiet.sample_rate > settings.turn_silence_s  # ends the sentence for the VAD
+    rt.watch.failure = "stt_timeout"
+    await rt.fail("stt_error")
+    assert await pl.tick(rt, time.monotonic()) is False and not rt.failed  # nobody is left to apologise to
+    await seen(rt, TTSTextFrame(text="Sorry, I will not.", text_type="sentence"))
+    assert rt.bot_text == []  # nor to hear this
+    assert not waiting.done()
+    rt.watch.on_speech_stopped(2.0)
+    rt.watch.on_transcript()
+    await asyncio.wait_for(waiting, pl.LAST_WORDS_S / 2)
+    monkeypatch.setattr(pl, "LAST_WORDS_S", 0.1)
+    rt.watch.on_speech_started(3.0)  # a cough
+    await asyncio.wait_for(pl.last_words(rt), 1.0)
+
+
+async def test_the_last_words_of_a_call_that_failed_count_too(settings: Settings, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(pl, "LAST_WORDS_S", 0.1)
+    rt = runtime(settings)
+    await rt.fail("tts_error", can_speak=False)
+    rt.watch.on_speech_started(1.0)
+    await pl.last_words(rt)
+    assert rt.left and rt.worker.frames  # the silence that ends their sentence
+
+
+async def test_a_line_they_hang_up_before_was_not_said(settings: Settings) -> None:
+    from pipecat.frames.frames import BotStartedSpeakingFrame, TTSTextFrame
+
+    rt = runtime(settings)
+    await seen(rt, TTSTextFrame(text="It is free.", text_type="sentence"))  # Sarvam's text comes before its audio
+    pl.drop_unheard(rt)
+    assert rt.bot_text == []
+    await seen(rt, BotStartedSpeakingFrame(), TTSTextFrame(text="It is free.", text_type="sentence"))
+    pl.drop_unheard(rt)
+    assert rt.bot_text == ["It is free."]
+
+
+async def test_only_our_own_lines_are_marked_as_no_reply(settings: Settings) -> None:
+    from pipecat.frames.frames import BotStartedSpeakingFrame, BotStoppedSpeakingFrame, TTSTextFrame
+
+    rt = runtime(settings)
+
+    async def line(*parts: tuple[str, bool]) -> None:
+        await seen(rt, BotStartedSpeakingFrame())
+        for text, in_context in parts:
+            f = TTSTextFrame(text=text, text_type="sentence")
+            f.append_to_context = in_context
+            await seen(rt, f)
+        await seen(rt, BotStoppedSpeakingFrame())
+
+    rt.greeting.whole = True
+    rt.gate.queue_notice()
+    await line(("Is this Kumar Stores?", False))
+    await line(("One moment.", False))
+    await line(("One moment.", False), ("It is free.", True))
+    await line(("It is free.", True))
+    await rt.fail("llm_error")
+    await line(("Sorry, something went wrong.", False))
+    assert [t.get("fixed", False) for t in rt.transcript.turns] == [False, True, False, False, True]
 
 
 async def test_voicemail_ends_immediately_without_a_message(settings: Settings) -> None:
@@ -80,13 +246,48 @@ async def test_filler_and_check_in_actions(settings: Settings) -> None:
     await pl.apply_action(rt, Action.FILLER)
     # Straight to TTS (a stuck LLM can't hold it), and marked so its audio doesn't count as the reply.
     f = rt.tts.frames[-1]
-    assert isinstance(f, TTSSpeakFrame) and f.text == "ஒரு நிமிடம்." and f.append_to_context is False
+    assert isinstance(f, TTSSpeakFrame) and f.text == "ஒரு நிமிஷம்." and f.append_to_context is False
     assert rt.turn.filler_pending and rt.worker.frames == []
     await pl.apply_action(rt, Action.CHECK_IN)
     m = rt.worker.frames[-1]
     assert isinstance(m, LLMMessagesAppendFrame) and m.run_llm and m.messages[0]["role"] == "developer"
     await pl.apply_action(rt, Action.GOODBYE)
     assert rt.end is not None and rt.end.reason == "silence"
+
+
+@pytest.mark.parametrize("consent", [False, True])
+async def test_the_goodbye_to_someone_silent_promises_whatsapp_only_with_consent(settings: Settings, consent: bool) -> None:
+    rt = runtime(settings, consentWhatsApp=consent)
+    await pl.apply_action(rt, Action.GOODBYE)
+    assert ("WhatsApp" in rt.worker.frames[-1].messages[0]["content"]) is consent
+
+
+async def test_a_closing_line_is_heard_to_its_end(settings: Settings) -> None:
+    rt = runtime(settings)
+    await rt.end_after_speech(None, spoke=True)
+    assert rt.end is not None and not rt.end.done(rt.end.at + 20, bot_speaking=True, last_bot_stop=0)
+    rt = runtime(settings)
+    await rt.end_after_speech(None, spoke=False)
+    assert rt.end is not None and rt.end.done(rt.end.at + 0.6, bot_speaking=False, last_bot_stop=0)  # nothing to wait for
+
+
+@pytest.mark.parametrize(
+    ("since", "waits"), [("nothing", True), ("a filler", True), ("it was said", False), ("they cut in", False)]
+)
+async def test_the_models_own_goodbye_is_waited_for(settings: Settings, since: str, waits: bool) -> None:
+    from pipecat.frames.frames import BotStartedSpeakingFrame, BotStoppedSpeakingFrame, InterruptionFrame, LLMTextFrame
+
+    rt = runtime(settings)
+    rt.llm = object()
+    await seen(rt, LLMTextFrame("Thank you, bye!"), source=rt.llm)
+    if since == "a filler":
+        rt.turn.on_filler_queued()
+    if since in ("a filler", "it was said"):
+        await seen(rt, BotStartedSpeakingFrame(), BotStoppedSpeakingFrame())
+    if since == "they cut in":
+        await seen(rt, InterruptionFrame())
+    await rt.end_after_speech(None, spoke=False)  # endCall says nothing itself
+    assert rt.end is not None and rt.end.done(rt.end.at + 0.6, bot_speaking=False, last_bot_stop=0) is not waits
 
 
 async def test_failure_apologises_in_language_then_ends(settings: Settings) -> None:
@@ -178,8 +379,6 @@ async def test_max_duration_says_goodbye(settings: Settings) -> None:
 
 
 async def test_transcript_batches_go_out_as_events(settings: Settings) -> None:
-    import asyncio
-
     rt = runtime(settings)
     for i in range(6):
         rt.transcript.add("user", f"line {i}")
@@ -210,8 +409,6 @@ def test_languages_map_to_indian_locales() -> None:
 
 
 async def test_turns_and_activity_go_out_on_the_next_tick(settings: Settings) -> None:
-    import asyncio
-
     rt = runtime(settings)
     rt.bot_text, rt.cut_in = ["Hello", "there"], True
     pl.flush_bot_text(rt)
@@ -350,3 +547,367 @@ def test_the_session_limit_on_tool_calls_per_turn_reaches_the_dispatcher(setting
     rt.worker = None
     pl.build_pipeline(MagicMock(), rt, ExotelFrameSerializer(stream_sid="s1", call_sid="c1"))
     assert rt.dispatcher.max_per_turn == 2
+
+
+# ── the greeting ──
+
+READY = ReadyAudio("Namaste!", "sarvam", b"\x01\x00" * 800)
+
+
+class GreetingTTS(FakeTTS):
+    ready: Any = None
+
+    def set_ready(self, audio: Any) -> None:
+        self.ready = audio
+
+
+class FakeHold:
+    """Stands in for ReplyHold: may the model speak yet?"""
+
+    released = False
+
+    async def release(self) -> None:
+        self.released = True
+
+
+def picked_up(settings: Settings, audio: ReadyAudio | None, after_s: float = 0) -> tuple[pl.CallRuntime, GreetingTTS, FakeHold]:
+    """A call whose greeting was made while it rang: `audio`, there in `after_s`, or None when that failed."""
+    rt, tts = runtime(settings), GreetingTTS()
+    rt.tts = tts
+    rt.turn.start(time.monotonic())
+    rt.greeting._voice = asyncio.ensure_future(asyncio.sleep(after_s, audio))
+    return rt, tts, FakeHold()
+
+
+@pytest.mark.parametrize(
+    ("audio", "after_s", "said"),
+    [(READY, 0, "ready"), (READY, 60, "live"), (replace(READY, engine="azure"), 0, "live"), (None, 0, "live")],
+    ids=["ready", "too late", "another engine's", "failed"],
+)
+async def test_the_greeting_is_said_once_from_its_audio_or_live(
+    settings: Settings, audio: ReadyAudio | None, after_s: float, said: str
+) -> None:
+    from pipecat.frames.frames import TTSSpeakFrame
+
+    rt, tts, hold = picked_up(replace(settings, greeting_grace_s=0.01), audio, after_s)
+    opening = asyncio.ensure_future(pl.open_with_greeting(rt, tts, "sarvam", hold))
+    await until(lambda: tts.frames)
+    (line,) = tts.frames
+    assert isinstance(line, TTSSpeakFrame) and line.text == rt.session.greeting and rt.worker.frames == []
+    assert line.interruptible is False and line.append_to_context is False  # the model has it from the start
+    assert rt.greeting.source == said and tts.ready is (READY if said == "ready" else None)
+    assert rt.gate.notice_queued and not rt.gate.open and not hold.released
+    rt.greeting.started(time.monotonic())
+    await asyncio.wait_for(opening, 10)
+    assert hold.released and len(tts.frames) == 1
+
+
+async def test_a_greeting_spoken_live_waits_for_the_connection(settings: Settings, monkeypatch: pytest.MonkeyPatch) -> None:
+    waits: list[Any] = []
+    connected = asyncio.Event()
+
+    async def wait_connected(service: Any, timeout: float) -> bool:
+        waits.append((service, timeout))
+        await connected.wait()
+        return True
+
+    monkeypatch.setattr(speech_services, "wait_connected", wait_connected)
+    rt, tts, hold = picked_up(settings, None)
+    opening = asyncio.ensure_future(pl.open_with_greeting(rt, tts, "sarvam", hold))
+    await until(lambda: waits)
+    assert waits == [(tts, pl.CONNECT_WAIT_S)] and tts.frames == [] and rt.greeting.queued_at is None  # its 3 s haven't begun
+    connected.set()
+    await until(lambda: tts.frames)
+    assert rt.greeting.connect_s == 0
+    rt.request_end("hangup")
+    await asyncio.wait_for(opening, 10)
+
+
+@pytest.mark.parametrize(("ahead", "limit"), [(True, START_S), (False, 6.0)], ids=["connected ahead", "connects with the line"])
+async def test_a_greeting_without_any_sound_ends_the_call_before_something_else_is_said(
+    settings: Settings, monkeypatch: pytest.MonkeyPatch, ahead: bool, limit: float
+) -> None:
+    async def wait_connected(_service: Any, _timeout: float) -> bool:
+        return ahead
+
+    monkeypatch.setattr(speech_services, "wait_connected", wait_connected)
+    rt, tts, hold = picked_up(settings, None)
+    opening = asyncio.ensure_future(pl.open_with_greeting(rt, tts, "sarvam", hold))
+    await until(lambda: tts.frames)
+    assert rt.greeting.queued_at is not None
+    assert await pl.tick(rt, rt.greeting.queued_at + limit - 0.1) is False and rt.end is None
+    assert await pl.tick(rt, rt.greeting.queued_at + limit + 0.1) is True
+    assert rt.call.outcome == Outcome.ERROR and rt.call.error_reason == "tts_error"
+    await asyncio.wait_for(opening, 10)
+    assert len(tts.frames) == 1 and rt.worker.frames == []  # no apology either: no voice, no notice
+    assert not hold.released and not rt.gate.open
+
+
+async def test_a_greeting_heard_just_after_its_limit_lets_the_reply_through(settings: Settings) -> None:
+    rt, tts, hold = picked_up(settings, None)
+    opening = asyncio.ensure_future(pl.open_with_greeting(rt, tts, "sarvam", hold))
+    await until(lambda: tts.frames)
+    rt.greeting.queued_at = time.monotonic() - 6
+    await asyncio.sleep(0.01)
+    assert rt.greeting.lost(time.monotonic()) and not hold.released and not opening.done()
+    rt.greeting.started(time.monotonic())
+    await asyncio.wait_for(opening, 10)
+    assert hold.released and await pl.tick(rt, time.monotonic()) is False and rt.end is None
+
+
+@pytest.mark.parametrize("pending", ["a reply", "a result"])
+async def test_nothing_else_is_said_before_the_greeting_is_heard(settings: Settings, pending: str) -> None:
+    rt, now = runtime(settings), time.monotonic()
+    rt.greeting.open(now, settings, now)
+    rt.turn.start(now)
+    if pending == "a reply":
+        rt.turn.on_user_stopped(now - 5)  # late enough for a filler
+    else:
+        rt.queue_result("lookup", "The shop is on the map.")
+    assert await pl.tick(rt, now) is False and rt.worker.frames == []
+    rt.greeting.started(now)
+    assert await pl.tick(rt, now) is False and len(rt.worker.frames) == 1
+
+
+@pytest.mark.parametrize("playing", [False, True], ids=["before the greeting", "during it"])
+async def test_the_apology_does_not_pass_for_the_recording_notice(settings: Settings, playing: bool) -> None:
+    from pipecat.frames.frames import BotStartedSpeakingFrame, BotStoppedSpeakingFrame
+
+    rt = runtime(settings)
+    rt.tts = FakeTTS()
+    rt.gate.queue_notice()
+    if playing:
+        await seen(rt, BotStartedSpeakingFrame())
+    await rt.fail("llm_error")
+    if playing:
+        await seen(rt, BotStoppedSpeakingFrame())
+    await seen(rt, BotStartedSpeakingFrame(), BotStoppedSpeakingFrame())
+    assert len(rt.tts.frames) == 1 and not rt.gate.open
+    assert (rt.greeting.started_at is not None) is playing  # nor is it timed as the greeting
+
+
+def about_to_greet(settings: Settings, source: str = "live") -> pl.CallRuntime:
+    from unittest.mock import MagicMock
+
+    from pipecat.serializers.exotel import ExotelFrameSerializer
+
+    rt = runtime(settings)
+    pl.build_pipeline(MagicMock(), rt, ExotelFrameSerializer(stream_sid="s1", call_sid="c1"))
+    rt.worker, rt.audiobuffer = FakeWorker(), None
+    rt.greeting.source, rt.greeting.whole, rt.greeting.queued_at = source, source == "ready", time.monotonic()
+    rt.gate.queue_notice()
+    return rt
+
+
+async def happens(rt: pl.CallRuntime, step: str) -> None:
+    """One step of a line on its way out."""
+    from pipecat.frames.frames import BotStartedSpeakingFrame, BotStoppedSpeakingFrame, TTSStartedFrame, TTSStoppedFrame
+
+    if step == "speaks":
+        await seen(rt, TTSStartedFrame(context_id="greeting"), BotStartedSpeakingFrame())
+    elif step == "quiet":  # comes for its end, and for their words in a pause of it
+        await seen(rt, BotStoppedSpeakingFrame())
+    elif step == "handed over":  # to its end, by its voice
+        await seen(rt, TTSStoppedFrame(context_id="greeting"))
+    elif step == "played":
+        await seen(rt, TTSStoppedFrame(context_id="greeting"), first=False)
+    elif step == "tick":  # right behind the step before it, however slow the machine
+        await pl.tick(rt, rt.turn.last_activity)
+    else:
+        rt.tts.on_broken_off("greeting" if step == "breaks" else "next")
+
+
+@pytest.mark.parametrize(
+    ("source", "steps", "recorded"),
+    [
+        ("live", ["handed over", "quiet", "played"], True),
+        ("live", ["breaks", "handed over", "quiet"], False),
+        ("live", ["quiet", "breaks", "tick"], False),
+        ("live", ["handed over", "breaks in the next line", "quiet", "played"], True),
+        ("ready", ["breaks", "quiet"], True),
+    ],
+    ids=["heard", "broken off", "broken off in the quiet", "a later line broken off", "made ahead"],
+)
+async def test_the_recording_opens_only_behind_a_greeting_heard_to_its_end(
+    settings: Settings, source: str, steps: list[str], recorded: bool
+) -> None:
+    rt = about_to_greet(settings, source)
+    for step in ["speaks", *steps]:
+        assert rt.greeting.finished_at is None and not rt.gate.open
+        await happens(rt, step)
+    assert rt.greeting.finished_at is not None and rt.gate.open is recorded and rt.introduce is not recorded
+    for step in ("speaks", "handed over", "quiet", "played"):  # whatever comes after it
+        await happens(rt, step)
+    assert rt.gate.open is recorded and rt.end is None
+
+
+@pytest.mark.parametrize(
+    "rest", [["handed over", "speaks", "quiet"], ["handed over"]], ids=["in the middle of it", "just before its end is known"]
+)
+async def test_a_pause_they_speak_in_does_not_end_the_greeting(settings: Settings, rest: list[str]) -> None:
+    rt = about_to_greet(settings)
+    for step in ["speaks", "quiet", *rest]:
+        await happens(rt, step)
+        await happens(rt, "tick")
+        assert rt.greeting.finished_at is None and not rt.gate.open and not rt.introduce
+    await happens(rt, "played")
+    assert rt.greeting.finished_at is not None and rt.gate.open and not rt.introduce
+
+
+async def broke_off(settings: Settings, now: float) -> pl.CallRuntime:
+    """A call whose greeting has just broken off."""
+    rt = runtime(settings)
+    rt.greeting.started_at, rt.greeting.broken = now - 1, True
+    rt.turn.start(now - 2)
+    rt.turn.on_bot_started(now - 1)
+    rt.turn.on_bot_stopped(now)
+    await pl.greeted(rt, now)
+    return rt
+
+
+async def test_after_a_broken_greeting_the_model_says_once_who_is_calling(settings: Settings) -> None:
+    from pipecat.frames.frames import LLMMessagesAppendFrame
+
+    now = time.monotonic()
+    rt = await broke_off(settings, now)
+    await pl.tick(rt, now + pl.INTRODUCE_AFTER_S - 0.1)
+    assert rt.worker.frames == []  # they may be about to speak
+    for later in (0.1, 1.0, 2.0):
+        await pl.tick(rt, now + pl.INTRODUCE_AFTER_S + later)
+    (note,) = rt.worker.frames
+    assert isinstance(note, LLMMessagesAppendFrame) and note.run_llm is True
+    assert note.messages == [{"role": "developer", "content": pl.BROKEN_NOTE}] and rt.end is None
+
+
+@pytest.mark.parametrize("coming", ["a reply they are owed", "a reply begun", "the rest of the greeting"])
+async def test_nobody_is_introduced_when_words_are_on_their_way(settings: Settings, coming: str) -> None:
+    from pipecat.frames.frames import LLMFullResponseStartFrame
+
+    now = time.monotonic()
+    rt = await broke_off(settings, now)
+    if coming == "a reply they are owed":
+        rt.turn.on_user_stopped(now)
+    elif coming == "a reply begun":
+        rt.llm = object()
+        await seen(rt, LLMFullResponseStartFrame(), source=rt.llm)
+    else:
+        rt.turn.on_bot_started(now)
+    for later in (0.1, 1.0, 2.0):
+        await pl.tick(rt, now + later)
+    assert rt.worker.frames == [] and rt.end is None
+
+
+async def test_the_introduction_waits_while_they_speak(settings: Settings) -> None:
+    now = time.monotonic()
+    rt = await broke_off(settings, now)
+    rt.turn.on_user_started(now + 0.1)
+    await pl.tick(rt, now + 5)
+    rt.turn.on_user_stopped(now + 5, reply_owed=False)  # a cough: no reply will come for it
+    await pl.tick(rt, now + 5.1)
+    assert rt.worker.frames == []
+    await pl.tick(rt, now + 5.1 + pl.INTRODUCE_AFTER_S)
+    assert len(rt.worker.frames) == 1
+
+
+async def test_a_call_that_is_ending_is_not_greeted(settings: Settings) -> None:
+    rt, tts, hold = picked_up(settings, READY)
+    rt.request_end("hangup")
+    await pl.open_with_greeting(rt, tts, "sarvam", hold)
+    assert tts.frames == [] and not rt.gate.notice_queued
+    # Nor one that ends while the audio is waited for.
+    rt, tts, hold = picked_up(replace(settings, greeting_grace_s=60.0), READY, after_s=0.05)
+    opening = asyncio.ensure_future(pl.open_with_greeting(rt, tts, "sarvam", hold))
+    await asyncio.sleep(0)
+    rt.request_end("voicemail")
+    await asyncio.wait_for(opening, 10)
+    assert tts.frames == [] and not rt.gate.notice_queued
+
+
+async def test_the_greeting_is_timed_written_down_once_and_opens_the_recording_when_it_has_played(settings: Settings) -> None:
+    from pipecat.frames.frames import BotStartedSpeakingFrame, BotStoppedSpeakingFrame, TTSTextFrame
+
+    rt = runtime(settings)
+    rt.talk.picked_up_at = time.monotonic() - 1
+    rt.greeting.whole = True  # made ahead
+    rt.gate.queue_notice()
+    await seen(rt, BotStartedSpeakingFrame(), TTSTextFrame(text=rt.session.greeting, text_type="sentence"))
+    first = rt.greeting.started_at
+    assert first is not None and not rt.gate.open
+    await seen(rt, BotStoppedSpeakingFrame())
+    assert rt.gate.open
+    await seen(rt, BotStartedSpeakingFrame(), TTSTextFrame(text="And now?", text_type="sentence"), BotStoppedSpeakingFrame())
+    assert rt.greeting.started_at == first
+    assert [(t["role"], t["text"]) for t in rt.transcript.turns] == [("agent", rt.session.greeting), ("agent", "And now?")]
+    metrics = rt.talk.report(time.monotonic())
+    assert metrics is not None and metrics["greetingDelayMs"] >= 1000
+
+
+async def test_a_greeting_they_hang_up_on_opens_no_recording(settings: Settings) -> None:
+    from pipecat.frames.frames import BotStartedSpeakingFrame, BotStoppedSpeakingFrame
+
+    rt = runtime(settings)
+    rt.greeting.whole = True
+    rt.gate.queue_notice()
+    await seen(rt, BotStartedSpeakingFrame())
+    rt.left = True
+    await seen(rt, BotStoppedSpeakingFrame())
+    assert not rt.gate.open
+
+
+@pytest.mark.parametrize(
+    ("greeting", "said", "owed"),
+    [("Is this Kumar Stores?", "Hello?", False), ("Is this Kumar Stores?", "Hello? Yes.", True), ("This is Priya.", "Hello?", True)],
+    ids=["a hello", "an answer", "a greeting that asks nothing"],
+)
+async def test_nobody_waits_for_a_reply_the_greeting_has_given(settings: Settings, greeting: str, said: str, owed: bool) -> None:
+    from pipecat.frames.frames import (
+        BotStartedSpeakingFrame,
+        TranscriptionFrame,
+        UserStartedSpeakingFrame,
+        UserStoppedSpeakingFrame,
+    )
+
+    rt = runtime(settings, greeting=greeting)
+    rt.turn_params = SimpleNamespace(empty_user_turn=None)
+    rt.gate.queue_notice()
+    await seen(rt, BotStartedSpeakingFrame(), UserStartedSpeakingFrame(), TranscriptionFrame(said, "", ""), UserStoppedSpeakingFrame())
+    assert (rt.turn.awaiting_reply_since is not None) is owed
+    assert pl.greeting_answers(rt, said) is not owed  # what holds the reply back goes by the same
+    assert (rt.turn_params.empty_user_turn is not None) is owed  # a cough from now on may cut that reply off
+
+
+async def test_a_turn_without_words_is_asked_about_only_after_the_greeting(settings: Settings) -> None:
+    from unittest.mock import MagicMock
+
+    from pipecat.frames.frames import BotStartedSpeakingFrame, BotStoppedSpeakingFrame
+    from pipecat.serializers.exotel import ExotelFrameSerializer
+
+    rt = runtime(settings)
+    rt.worker = None
+    pl.build_pipeline(MagicMock(), rt, ExotelFrameSerializer(stream_sid="s1", call_sid="c1"))
+    rt.audiobuffer = None
+    assert rt.turn_params.empty_user_turn is None  # a cough over the greeting: it plays on
+    rt.greeting.whole = True
+    rt.gate.queue_notice()
+    await seen(rt, BotStartedSpeakingFrame(), BotStoppedSpeakingFrame())
+    assert rt.greeting.finished_at is not None and rt.turn_params.empty_user_turn.interrupted_prompt
+
+
+async def test_a_call_runs_on_what_was_prepared_while_it_rang(settings: Settings, monkeypatch: pytest.MonkeyPatch) -> None:
+    from unittest.mock import MagicMock
+
+    from pipecat.serializers.exotel import ExotelFrameSerializer
+
+    from voice_service.speech_services import ReplyHold
+
+    rt = runtime(settings)
+    rt.worker = None
+    vad, _ = rt.greeting.models["pipeline"] = pl.turn_models(settings)
+    monkeypatch.setattr(pl, "turn_models", None)  # loading them again would fail
+    spent = {"tts": {"provider": "sarvam", "model": "bulbul:v3", "chars": 70}, "live": {"provider": "google", "costInr": 0.5}}
+    rt.call.usage = spent
+    built = pl.build_pipeline(MagicMock(), rt, ExotelFrameSerializer(stream_sid="s1", call_sid="c1"))
+    assert set(rt.call.usage) == {"llm", "stt", "tts", "live"}
+    assert (rt.call.usage["tts"], rt.call.usage["live"]) == (spent["tts"], spent["live"])
+    assert isinstance(built.llm.previous, ReplyHold) and callable(rt.tts.set_ready)
+    assert vad.on_window == rt.greeting.heard  # the greeting waits for their hello

@@ -3,6 +3,7 @@ Nothing connects: the pipecat services are built, never started."""
 
 from __future__ import annotations
 
+import logging
 from dataclasses import replace
 from typing import Any
 
@@ -151,6 +152,7 @@ async def test_the_pipeline_wires_up_with_azure_engines(settings: Settings, monk
     pl.build_pipeline(MagicMock(), rt, ExotelFrameSerializer(stream_sid="s1", call_sid="c1"))
     assert isinstance(built[0][0], AzureSTTService) and built[0][1] == "azure"
     assert isinstance(rt.tts, AzureTTSService) and rt.tts._settings.voice == "hi-IN-SwaraNeural"
+    assert callable(rt.tts.set_ready)  # it can play a greeting made while the phone rang
 
 
 def test_a_workflow_calls_speech_overrides_are_read_by_kind() -> None:
@@ -178,10 +180,68 @@ def test_sarvam_stt_takes_the_nodes_model_mode_and_language(settings: Settings) 
 
 def test_sarvam_tts_takes_the_nodes_voice_model_and_clamped_speed(settings: Settings) -> None:
     cfg = cfg_for(settings)
-    tts, _ = speech.build_tts(cfg, settings, lang("en"), "en", "priya", {"voice": "ritu", "model": "bulbul:v2", "speed": 5})
-    assert tts._settings.voice == "ritu" and tts._settings.model == "bulbul:v2" and tts._settings.pace == 2.0
+    tts, _ = speech.build_tts(cfg, settings, lang("en"), "en", "priya", {"voice": "ritu", "model": "bulbul:v3-beta", "speed": 5})
+    assert tts._settings.voice == "ritu" and tts._settings.model == "bulbul:v3-beta" and tts._settings.pace == 2.0
     tts, _ = speech.build_tts(cfg, settings, lang("en"), "en", "priya", {"speed": "fast"})
     assert tts._settings.pace == settings.tts_pace and tts._settings.voice == "priya"
+
+
+def test_a_model_sarvam_does_not_have_gives_way_to_the_next(settings: Settings) -> None:
+    cfg = replace(cfg_for(settings), stt_model="saaras:v4", tts_model="bulbul:v2")
+    assert speech.stt_model(cfg, settings, {"model": "saras:v3"}) == "saaras:v4"
+    assert speech.tts_model(cfg, settings, {"model": "Bulbul 3"}) == settings.tts_model == "bulbul:v3"
+    assert speech.tts_model(cfg, replace(settings, tts_model="bulbul:v2"), {}) == "bulbul:v3"
+    # A call with such a name on its nodes still has ears and a voice.
+    assert speech.build_stt(cfg, settings, lang("ta"), {"model": "saras:v3"})[1] == "sarvam"
+    tts, _ = speech.build_tts(cfg, settings, lang("ta"), "ta", "", {"model": "bulbul:v2"})
+    assert tts._settings.model == "bulbul:v3"
+
+
+def voice_of(cfg: Any, settings: Settings, code: str, persona_voice: str = "", opts: dict[str, Any] | None = None) -> str:
+    tts, engine = speech.build_tts(cfg, settings, lang(code), code, persona_voice, opts)
+    assert engine == "sarvam"
+    return tts._settings.voice
+
+
+@pytest.mark.parametrize("old", ["anushka", "manisha", "vidya", "arya", "abhilash", "karun", "Hitesh"])
+def test_a_voice_only_bulbul_v2_had_gives_way(settings: Settings, old: str) -> None:
+    cfg = replace(cfg_for(settings, {"sarvam": {"voices": {"hi": "ritu", "ta": old}}}), tts_model="bulbul:v2")  # it runs as v3
+    assert voice_of(cfg, settings, "hi", old) == "ritu"  # the persona's: to the one set for the language
+    assert voice_of(cfg, settings, "ta", old) == "kavya"  # that one too: to the language's default
+    assert voice_of(cfg, settings, "en", "", {"voice": old}) == "priya"  # the node's
+
+
+def test_a_voice_pipecat_does_not_know_is_left_to_sarvam(settings: Settings) -> None:
+    assert voice_of(cfg_for(settings), settings, "ta", "gokul") == "gokul"
+
+
+def test_the_default_voices_are_the_models_own(settings: Settings) -> None:
+    from pipecat.services.sarvam.tts import TTS_MODEL_CONFIGS
+
+    from voice_service.pipeline import SUPPORTED_LANGS
+
+    assert set(speech.DEFAULT_SARVAM_VOICES) == set(SUPPORTED_LANGS)
+    for model in ("bulbul:v3", "bulbul:v3-beta"):
+        assert set(speech.DEFAULT_SARVAM_VOICES.values()) <= set(TTS_MODEL_CONFIGS[model].speakers)
+    # v4-flash has none of these: nobody's voice, or a v3 one, leaves it with its own default.
+    flash = {"model": "bulbul:v4-flash"}
+    for wanted in ("", "priya"):
+        assert voice_of(cfg_for(settings), settings, "hi", wanted, flash) == TTS_MODEL_CONFIGS["bulbul:v4-flash"].default_speaker
+
+
+def test_a_voice_of_another_model_is_logged_once(settings: Settings, caplog: pytest.LogCaptureFixture) -> None:
+    speech._warn_of_voice.cache_clear()
+    with caplog.at_level(logging.WARNING, logger="voice.speech"):
+        for _ in range(3):
+            assert speech.sarvam_voice("bulbul:v3", "ta-IN", "anushka", "") == "kavya"
+    (line,) = [r for r in caplog.records if r.name == "voice.speech"]
+    assert line.fields == {"model": "bulbul:v3", "voice": "anushka"}  # type: ignore[attr-defined]
+
+
+@pytest.mark.parametrize("engine", ["sarvam", "azure"])
+def test_a_voice_that_goes_silent_is_given_up_after_two_lines(settings: Settings, engine: str) -> None:
+    tts, _ = speech.build_tts(cfg_for(settings, AZURE, **AZ), settings, lang("hi"), "hi", "", {"provider": engine})
+    assert tts._max_consecutive_zero_audio_contexts == speech.SILENT_LINES == 2
 
 
 def test_azure_tts_takes_the_nodes_voice_and_language(settings: Settings) -> None:

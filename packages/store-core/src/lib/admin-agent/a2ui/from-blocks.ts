@@ -2,7 +2,7 @@
 // every value shown comes from the block, and every link is re-checked here.
 
 import { analyzeRegex } from '@a2ui/web_core'
-import { ENTITY_ROUTES, arr, fmtINR, fmtPct, fmtQty, humanizeKind, parseNumber } from '@/lib/admin-agent/format'
+import { ENTITY_ROUTES, arr, drawnAbroad, drawnClock, drawnDates, fmtMoney, fmtPct, fmtQty, humanizeKind, parseNumber } from '@/lib/admin-agent/format'
 import type { QuotationResolverBlock } from './quotation-resolver-types'
 import {
   audio, bind, button, call, card, col, countNodes, divider, el, event, filledCheck, hlist, icon, image, labelled, list, modal, openUrl,
@@ -88,7 +88,8 @@ function formatValue(value: unknown, format?: unknown): string {
   const n = parseNumber(value)
   switch (format) {
     case 'inr':
-      return fmtINR(value)
+    case 'money':
+      return fmtMoney(value)
     case 'number':
       return n == null ? str(value) : fmtQty(n)
     case 'percent':
@@ -97,10 +98,10 @@ function formatValue(value: unknown, format?: unknown): string {
     case 'datetime': {
       const d = new Date(str(value))
       if (isNaN(d.getTime())) return str(value)
-      const timeZone = 'Asia/Kolkata'
+      const { timeZone, tag } = drawnDates()
       return format === 'date'
-        ? d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone })
-        : d.toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone })
+        ? d.toLocaleDateString(tag, { day: 'numeric', month: 'short', year: 'numeric', timeZone })
+        : d.toLocaleString(tag, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone })
     }
     default:
       return str(value)
@@ -181,7 +182,7 @@ function productsNode(b: Record<string, any>): Node {
               col([
                 linked(text(bold(p?.name)), entityPath('product', p?.id)),
                 p?.sku ? text(code(p.sku), { caption: true }) : null,
-                row([text(price == null || price <= 0 ? 'Price on request' : fmtINR(price)), stockText(obj(p))], { justify: 'spaceBetween' }),
+                row([text(price == null || price <= 0 ? 'Price on request' : fmtMoney(price)), stockText(obj(p))], { justify: 'spaceBetween' }),
                 p?.subtitle ? caption(p.subtitle) : null,
                 detailsFor(p?.details, entityPath('product', p?.id), p?.name),
               ]),
@@ -218,7 +219,7 @@ const ordersNode = (b: Record<string, any>) => {
       title: [o?.order_number, o?.customer_name].filter(Boolean).join(' · '),
       url: entityPath('order', o?.id),
       detail: [str(o?.status), o?.created_at ? formatValue(o.created_at, 'date') : ''].filter(Boolean),
-      value: o?.total !== undefined ? fmtINR(o.total) : undefined,
+      value: o?.total !== undefined ? fmtMoney(o.total) : undefined,
       details: detailsFor(o?.details, entityPath('order', o?.id), o?.order_number),
     })
   )
@@ -232,7 +233,7 @@ const customersNode = (b: Record<string, any>) => {
       title: c?.name || c?.email,
       url: entityPath('customer', c?.id),
       detail: [str(c?.email), str(c?.phone), c?.total_orders !== undefined ? `${c.total_orders} orders` : ''].filter(Boolean),
-      value: c?.lifetime_value !== undefined ? fmtINR(c.lifetime_value) : undefined,
+      value: c?.lifetime_value !== undefined ? fmtMoney(c.lifetime_value) : undefined,
       details: detailsFor(c?.details, entityPath('customer', c?.id), c?.name || c?.email),
     })
   )
@@ -337,7 +338,7 @@ function lineDetail(l: Record<string, any>): string {
   const rate = parseNumber(l.rate)
   if (rate != null) {
     const note = str(l.rateNote).trim()
-    s += ` × ${fmtINR(rate)}${!note ? '' : /^per\s+/i.test(note) ? `/${note.replace(/^per\s+/i, '')}` : ` ${note}`}`
+    s += ` × ${fmtMoney(rate)}${!note ? '' : /^per\s+/i.test(note) ? `/${note.replace(/^per\s+/i, '')}` : ` ${note}`}`
   }
   const disc = parseNumber(l.discountPct)
   const tax = parseNumber(l.taxPct)
@@ -359,7 +360,7 @@ function documentLine(l: Record<string, any>, i: number): Node {
         ]),
         1
       ),
-      text(bold(fmtINR(l.amount))),
+      text(bold(fmtMoney(l.amount))),
     ],
     { align: 'start' }
   )
@@ -399,7 +400,7 @@ function documentNode(d: Record<string, any>): Node {
       totals.length
         ? col(
             totals.map(t =>
-              row([t?.emphasis ? text(bold(t.key)) : caption(t?.key), text(t?.emphasis ? bold(fmtINR(t.value)) : esc(fmtINR(t?.value)))], {
+              row([t?.emphasis ? text(bold(t.key)) : caption(t?.key), text(t?.emphasis ? bold(fmtMoney(t.value)) : esc(fmtMoney(t?.value)))], {
                 justify: 'spaceBetween',
               })
             )
@@ -483,6 +484,8 @@ export const FORM_INPUTS = ['text', 'long_text', 'number', 'email', 'phone', 'ch
 
 // Indian mobile: 10 digits starting 6-9, with an optional +91. In the A2UI portable regex dialect.
 const PHONE_PATTERN = '^(\\+91[ -]?)?[6-9][0-9]{9}$'
+// Abroad: + and the country code, then the number; spaces or dashes between digits.
+const INTL_PHONE_PATTERN = '^\\+[1-9]([ -]?[0-9]){6,14}$'
 const TEXTUAL = ['text', 'long_text', 'number', 'email', 'phone']
 const LENGTHY = ['text', 'long_text', 'email', 'phone']
 
@@ -500,6 +503,7 @@ function fieldChecks(f: Record<string, any>, type: string, path: string, label: 
   const pattern = TEXTUAL.includes(type) ? portable(f.pattern) : null
   if (type === 'email') out.push(filledCheck(path, 'email', {}, `${label} must be a valid email address`))
   if (pattern) out.push(filledCheck(path, 'regex', { pattern }, `${label} has the wrong format`))
+  else if (type === 'phone' && drawnAbroad()) out.push(filledCheck(path, 'regex', { pattern: INTL_PHONE_PATTERN }, `${label} must be a phone number with + and its country code`))
   else if (type === 'phone') out.push(filledCheck(path, 'regex', { pattern: PHONE_PATTERN }, `${label} must be a 10-digit mobile number`))
 
   if (LENGTHY.includes(type)) {
@@ -742,9 +746,7 @@ function galleryNode(b: Record<string, any>): Node | null {
   ])
 }
 
-const IST_OFFSET_MS = 330 * 60_000
-
-/** When something happened, as a formatDate call in India time (Text reads it); the raw text when it is not a date. */
+/** When something happened, as a formatDate call on the store's clock (Text reads it); the raw text when it is not a date. */
 function whenNode(at: unknown): Node | null {
   const raw = str(at).trim()
   if (!raw) return null
@@ -753,7 +755,7 @@ function whenNode(at: unknown): Node | null {
   const d = new Date(raw)
   const year = d.getUTCFullYear()
   if (isNaN(d.getTime()) || year < 1970 || year > 2100) return caption(raw)
-  return format(new Date(d.getTime() + IST_OFFSET_MS).toISOString().slice(0, 19) + '+05:30', 'd MMM yyyy, h:mm a')
+  return format(drawnClock(d), 'd MMM yyyy, h:mm a')
 }
 
 /** What happened, in the order given: an icon, the event and when, with a Divider between events. */

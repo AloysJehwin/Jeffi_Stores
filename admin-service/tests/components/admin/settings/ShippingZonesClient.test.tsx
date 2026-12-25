@@ -39,7 +39,14 @@ vi.mock('@/components/admin/AdminSelect', () => ({
   ),
 }))
 
+const region = vi.hoisted(() => ({ value: {} as Record<string, unknown> }))
+vi.mock('@/lib/region/store-region-server', () => ({ getStoreRegion: async () => region.value }))
+vi.mock('@/lib/shipping/zones-load', () => ({ loadShippingZones: async () => [] }))
+vi.mock('@/components/admin/integrations/Ship24Card', () => ({ default: () => <div data-testid="ship24-card" /> }))
+vi.mock('next/navigation', () => ({ notFound: () => { throw new Error('not found') } }))
+
 import ShippingZonesClient from '@admin/app/(admin)/admin/settings/shipping/ShippingZonesClient'
+import ShippingZonesPage from '@admin/app/(admin)/admin/settings/shipping/page'
 import type { ShippingZone } from '@/lib/shipping/zones'
 
 const zone = (over: Partial<ShippingZone>): ShippingZone => ({
@@ -156,5 +163,15 @@ describe('ShippingZonesClient', () => {
     expect((screen.getByRole('button', { name: 'Save zones' }) as HTMLButtonElement).disabled).toBe(true)
     expect((screen.getByRole('button', { name: 'Delete zone' }) as HTMLButtonElement).disabled).toBe(true)
     expect((screen.getByRole('switch', { name: 'Active' }) as HTMLButtonElement).disabled).toBe(true)
+  })
+})
+
+describe('the shipping page', () => {
+  it('offers automatic tracking below the zones of a store abroad, and does not exist in India', async () => {
+    region.value = { country: 'DE', currency: 'EUR', isIndia: false }
+    render(await ShippingZonesPage())
+    expect(screen.getByTestId('ship24-card')).toBeTruthy()
+    region.value = { country: 'IN', currency: 'INR', isIndia: true }
+    await expect(ShippingZonesPage()).rejects.toThrow('not found')
   })
 })

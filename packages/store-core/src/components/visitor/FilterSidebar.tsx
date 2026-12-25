@@ -80,7 +80,7 @@ function Section({
 }) {
   return (
     <div className="border-b border-border-default pb-4 mb-4 last:border-0 last:mb-0 last:pb-0">
-      <button type="button" onClick={onToggle} aria-expanded={open} className="w-full flex items-center justify-between mb-3 text-left">
+      <button type="button" onClick={onToggle} aria-expanded={open} className="w-full flex items-center justify-between mb-3 text-start">
         <span className="ui-heading font-semibold text-foreground text-sm">{title}</span>
         <svg
           className={`w-4 h-4 text-foreground-muted transition-transform ${open ? 'rotate-180' : ''}`}
@@ -108,7 +108,7 @@ function CheckboxRow({
   onToggle: () => void
 }) {
   return (
-    <button type="button" aria-pressed={active} onClick={onToggle} className="w-full flex items-center gap-2 py-1.5 text-left group">
+    <button type="button" aria-pressed={active} onClick={onToggle} className="w-full flex items-center gap-2 py-1.5 text-start group">
       <span
         className={`shrink-0 w-4 h-4 rounded border flex items-center justify-center transition-colors ${
           active ? 'bg-accent-500 border-accent-500' : 'border-border-secondary group-hover:border-accent-300'
@@ -381,7 +381,7 @@ export default function FilterSidebar({
                                   : [...activeCats.filter(v => v !== sub.id && v !== sub.slug), sub.id]
                                 apply({ category: next.length ? next.join(',') : null })
                               }}
-                              className={`ui-btn w-full flex items-center gap-2 pl-5 pr-2 py-1.5 rounded-lg text-sm transition-colors ${isSubActive ? 'text-accent-700 dark:text-accent-400 font-medium bg-accent-50 dark:bg-accent-900/20' : 'text-foreground-secondary hover:bg-surface-secondary'}`}
+                              className={`ui-btn w-full flex items-center gap-2 ps-5 pe-2 py-1.5 rounded-lg text-sm transition-colors ${isSubActive ? 'text-accent-700 dark:text-accent-400 font-medium bg-accent-50 dark:bg-accent-900/20' : 'text-foreground-secondary hover:bg-surface-secondary'}`}
                             >
                               {isSubActive && <CheckIcon />}
                               {sub.name}
@@ -535,7 +535,7 @@ export default function FilterSidebar({
                     const next = active ? selected.filter(v => v !== b.id) : [...selected, b.id]
                     apply({ brand: next.length ? next.join(',') : null })
                   }}
-                  className="ui-btn w-full flex items-center gap-2.5 px-2 py-1.5 rounded-lg text-sm transition-colors hover:bg-surface-secondary text-left"
+                  className="ui-btn w-full flex items-center gap-2.5 px-2 py-1.5 rounded-lg text-sm transition-colors hover:bg-surface-secondary text-start"
                 >
                   <div
                     className={`shrink-0 w-4 h-4 rounded border-2 flex items-center justify-center transition-colors ${active ? 'border-accent-500 bg-accent-500' : 'border-border-strong'}`}
@@ -643,7 +643,7 @@ export default function FilterSidebar({
                   }`}
                 >
                   {vt.label ?? humanizeLabel(vt.value)}
-                  {typeof vt.count === 'number' && <span className="ml-1 text-foreground-muted">{vt.count}</span>}
+                  {typeof vt.count === 'number' && <span className="ms-1 text-foreground-muted">{vt.count}</span>}
                 </button>
               )
             })}
@@ -664,7 +664,7 @@ export default function FilterSidebar({
                     }`}
                   >
                     {vv.label ?? humanizeLabel(vv.value)}
-                    {typeof vv.count === 'number' && <span className="ml-1 text-foreground-muted">{vv.count}</span>}
+                    {typeof vv.count === 'number' && <span className="ms-1 text-foreground-muted">{vv.count}</span>}
                   </button>
                 )
               })}
@@ -705,7 +705,7 @@ export default function FilterSidebar({
                         }`}
                       >
                         {sv.label ?? humanizeLabel(sv.value)}
-                        {typeof sv.count === 'number' && <span className="ml-1 text-foreground-muted">{sv.count}</span>}
+                        {typeof sv.count === 'number' && <span className="ms-1 text-foreground-muted">{sv.count}</span>}
                       </button>
                     )
                   })}

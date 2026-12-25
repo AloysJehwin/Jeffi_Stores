@@ -67,6 +67,7 @@ describe('callKpis', () => {
     for (const rate of [k.answerRate, k.acceptRate, k.nextStepRate, k.aiPutOffRate, k.cutInShare, k.objectionRecovery, k.talkShare, k.overTalkShare, k.costPerNextStepPaise]) expect(rate).toBeNull()
     expect(k.questionsPerCall).toBeNull()
     expect(k.medianMonologueS).toBeNull()
+    expect(k.medianGreetingMs).toBeNull()
     expect(k.medianP90ReplyMs).toBeNull()
   })
 
@@ -119,6 +120,18 @@ describe('callKpis', () => {
     expect(k.medianMonologueS).toBe(30)
     expect(k.medianP90ReplyMs).toBe(1600)
     expect(k.overTalkShare).toBe(0.5)
+  })
+
+  it("the greeting's wait counts from their hello, else from the pick-up; older calls without it are left out", () => {
+    const m: CallMetrics = { agentTalkMs: 1000, callerTalkMs: 1000, longestMonologueMs: 1000, replyCount: 0, replyP50Ms: null, replyP90Ms: null, overTalks: 0 }
+    const k = callKpis([
+      call({ metrics: { ...m, greetingDelayMs: 2600, helloReplyMs: 700 } }),
+      call({ metrics: { ...m, greetingDelayMs: 900, helloReplyMs: null } }),
+      call({ metrics: { ...m, greetingDelayMs: 1100 } }),
+      call({ metrics: m }),
+    ])
+    expect(k).toMatchObject({ measured: 4, medianGreetingMs: 900 })
+    expect(callKpis([call({ metrics: m })]).medianGreetingMs).toBeNull()
   })
 
   it('recovers an objection when the call still ended with a next step; cost per next step', () => {

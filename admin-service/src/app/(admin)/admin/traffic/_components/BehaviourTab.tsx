@@ -1,7 +1,9 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { Empty, Section, count, money, type Col } from '@/components/admin/channels/ui'
+import { Empty, Section, type Col } from '@/components/admin/channels/ui'
+import { useStoreKpiFormats } from '@admin/app/(admin)/admin/_insights/kpi-format'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { CardTable as Table } from '@/components/admin/kit/card-table'
 import type { BehaviourData, PageRow } from '@/lib/traffic/types'
 import { Donut, HBars, Heatmap, PALETTE } from '@/components/admin/traffic/charts'
@@ -12,6 +14,8 @@ type Landing = BehaviourData['landing'][number]
 
 export default function BehaviourTab({ data }: { data: BehaviourData }) {
   const t = useTranslations('admin.marketing')
+  const india = useStoreIsIndia()
+  const { count, money } = useStoreKpiFormats()
   if (!data.pages.length) return <Empty msg={t('traffic.behaviour.empty')} />
 
   const pageCols: Col<PageRow>[] = [
@@ -61,7 +65,7 @@ export default function BehaviourTab({ data }: { data: BehaviourData }) {
         </Section>
       </WidgetArea>
 
-      <Section title={t('traffic.sections.heatmap')}>
+      <Section title={india ? t('traffic.sections.heatmap') : t('traffic.abroad.heatmap')}>
         <Heatmap cells={data.heatmap} />
       </Section>
 

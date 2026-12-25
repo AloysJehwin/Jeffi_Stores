@@ -64,8 +64,11 @@ describe('ProviderRegistry', () => {
     fireEvent.click(screen.getByRole('switch', { name: 'Use OpenRouter' }))
     await waitFor(() => expect(calls.some(c => c.init?.method === 'PATCH')).toBe(true))
     expect(sent(calls.find(c => c.init?.method === 'PATCH')!)).toEqual({ enabled: false })
+    // The row's buttons rest while the switch is being saved.
+    await waitFor(() => expect((screen.getByRole('button', { name: 'Test OpenRouter' }) as HTMLButtonElement).disabled).toBe(false))
     fireEvent.click(screen.getByRole('button', { name: 'Test OpenRouter' }))
     expect(await screen.findByText('OpenRouter answered')).toBeTruthy()
+    await waitFor(() => expect((screen.getByRole('button', { name: 'Try OpenRouter earlier' }) as HTMLButtonElement).disabled).toBe(false))
     fireEvent.click(screen.getByRole('button', { name: 'Try OpenRouter earlier' }))
     await waitFor(() => expect(calls.some(c => c.url.endsWith('/reorder'))).toBe(true))
     expect(sent(calls.find(c => c.url.endsWith('/reorder'))!)).toEqual({ kind: 'ai', ids: [row().id, claude.id] })

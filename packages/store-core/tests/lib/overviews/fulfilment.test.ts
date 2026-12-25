@@ -14,8 +14,8 @@ describe('orders overview helpers', () => {
   it('binds previous start, current start, current end', () => {
     expect(boundArgs({ from: '2026-10-01', to: '2026-10-10' })).toEqual(['2026-09-21', '2026-10-01', '2026-10-10'])
   })
-  it('buckets by IST day, else date_trunc', () => {
-    expect(bucketSql('o.created_at', 'day')).toContain("AT TIME ZONE 'Asia/Kolkata')::date")
+  it("buckets by the store's day, else date_trunc", () => {
+    expect(bucketSql('o.created_at', 'day')).toContain('AT TIME ZONE (SELECT public.store_tz()))::date')
     expect(bucketSql('o.created_at', 'week')).toContain("date_trunc('week'")
   })
   it('splits rows by period and fills series values', () => {

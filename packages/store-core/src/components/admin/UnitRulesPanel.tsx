@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { Trash2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { signOf } from '@/components/admin/kit/format'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
@@ -50,6 +51,7 @@ interface Tier {
 export default function UnitRulesPanel({ productId, unitId, unitVariantId, rules, unitLabel, onChanged }: Props) {
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
+  const india = useStoreIsIndia()
   const f = useStoreFormatters()
   const sign = signOf(useStoreConfig().region?.currency)
   const { showToast } = useToast()
@@ -236,7 +238,7 @@ export default function UnitRulesPanel({ productId, unitId, unitVariantId, rules
                   />
                 </div>
                 <div>
-                  <label className="block text-[10px] text-foreground-muted mb-0.5">{t('unitRules.priceExGst')}</label>
+                  <label className="block text-[10px] text-foreground-muted mb-0.5">{india ? t('unitRules.priceExGst') : t('products.abroad.price')}</label>
                   <input
                     type="number"
                     step="0.01"

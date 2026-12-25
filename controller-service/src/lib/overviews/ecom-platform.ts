@@ -3,6 +3,7 @@ import { delta, type Period } from '@/lib/overview/period'
 import type { AttentionItem } from '@/lib/overview/attention'
 import type { LineKind } from '@controller/lib/billing/lines'
 import { PLATFORM_TENANT_ID } from '@jeffi/tenancy'
+import { DEFAULT_CURRENCY } from '@jeffi/i18n'
 
 // Shared SQL and maths for the platform (control-plane) overviews: ecom customers, billing,
 // instances and store status. All of it reads the control-plane tables via controlPlanePool().
@@ -55,6 +56,9 @@ export const PAYING_SQL = `(t.status = 'active' AND ${PAID_STORE_SQL})`
  */
 export const NOT_PLATFORM = `t.id <> '${PLATFORM_TENANT_ID}'`
 export const IS_PLATFORM = `t.id = '${PLATFORM_TENANT_ID}'`
+
+/** A tenant_transactions row in rupees: a store's payment in another currency is never added to a rupee total. */
+export const inRupees = (alias?: string) => `${alias ? `${alias}.` : ''}currency = '${DEFAULT_CURRENCY}'`
 
 // ── Workspace subscriptions (lib/billing): one Razorpay subscription per workspace ──────
 
@@ -400,12 +404,13 @@ export function buildAttention(rows: AttentionRow[], area: PlatformArea, kinds: 
       const names = list
         .slice(0, 3)
         .map(x => x.name)
+        .filter(Boolean)
         .join(', ')
       return {
         key: kind,
         severity: k.severity,
         title: k.title(list.length),
-        sub: list.length > 3 ? `${names} and ${list.length - 3} more` : names,
+        sub: names && list.length > 3 ? `${names} and ${list.length - 3} more` : names,
         href: k.href(list.length === 1 ? list[0] : null),
         count: list.length,
         names,

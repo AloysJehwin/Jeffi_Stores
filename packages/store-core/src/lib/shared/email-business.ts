@@ -5,14 +5,20 @@ import {
 } from '@/lib/catalog/brand'
 import { getAdminNotificationEmails } from '@/lib/email/shared'
 import { mailFor, staffByLocale } from '@/lib/email/recipient'
+import { currencyDigits } from '@jeffi/i18n'
+import { getStoreRegion } from '@/lib/region/store-region-server'
+import { regionFormatters } from '@/lib/i18n/store-formatters'
 
 // The template goes out in the recipient's language, and so do the words built here.
 const buyer = (email: string) => mailFor('email.business', { kind: 'customer', email })
 
 const businessUrl = () => businessBaseUrlAsync()
 
-function fmtAmount(n: number): string {
-  return n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+// The amount alone (the template puts the sign): grouped like the store's currency, with that currency's decimals.
+async function fmtAmount(n: number): Promise<string> {
+  const region = await getStoreRegion()
+  const digits = currencyDigits(region.currency)
+  return regionFormatters('en', region).number(n, { minimumFractionDigits: digits, maximumFractionDigits: digits })
 }
 
 export async function sendRfqSubmittedEmail(toEmail: string, name: string, rfqNumber: string, rfqId?: string) {
@@ -69,7 +75,7 @@ export async function sendRfqConvertedToQuotationEmail(
       customer_name: name,
       rfq_number: rfqNumber,
       quotation_number: quoteNumber,
-      total: fmtAmount(totalAmount),
+      total: await fmtAmount(totalAmount),
       quotation_url: viewUrl,
     },
   })
@@ -125,7 +131,7 @@ export async function sendBusinessInvoiceGeneratedEmail(
       customer_name: name,
       invoice_number: invoiceNumber,
       order_number: orderNumber,
-      total: fmtAmount(totalAmount),
+      total: await fmtAmount(totalAmount),
       invoice_url: invoiceViewUrl,
     },
   })

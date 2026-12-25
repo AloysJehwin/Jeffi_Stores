@@ -31,6 +31,9 @@ vi.mock('@/lib/shared/ai-client', () => ({
 vi.mock('@/lib/catalog/site-controls', () => ({
   getFeatureFlags: vi.fn(),
 }))
+// Undefined reads as India; a test abroad sets the region.
+const region = vi.hoisted(() => ({ getStoreRegion: vi.fn() }))
+vi.mock('@/lib/region/store-region-server', () => region)
 
 import { SALES_TOOLS, autoQuotationItems } from '@/lib/admin-agent/tools/sales'
 import * as siteControls from '@/lib/catalog/site-controls'
@@ -672,6 +675,34 @@ describe('propose_create_quotation', () => {
     expect(r.ui_blocks[0].type).toBe('document')
   })
 
+  it("abroad keeps the saved phone, dates the quote on the store's clock and leaves out GSTIN and +91", async () => {
+    region.getStoreRegion.mockResolvedValue({ country: 'DE', currency: 'EUR', timeZone: 'Europe/Berlin', taxRegime: 'simple', fyStartMonth: 1, isIndia: false })
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-12-24T23:30:00Z'))
+    try {
+      setup([grain()], [], { user_id: null, first_name: 'Jonas', last_name: 'Weber', phone: '0151 12345678', gst_number: 'DE123456789' })
+      const r = await propose([{ productId: PRODUCT_ID, quantity: 2 }])
+      expect(r.payload.consignee_phone).toBe('+4915112345678')
+      expect(r.payload.quote_date).toBe('2026-12-25')
+      expect(r.confirmation).toContain('total €236.00')
+      const preview = JSON.stringify(r.ui_blocks)
+      expect(preview).not.toMatch(/\+91|GSTIN|GST\)|CGST/)
+      expect(preview).toContain('Tax ID DE123456789')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('tells a store abroad about tax IDs and postal codes, not GSTIN or HSN codes', async () => {
+    const { toolFor } = await import('@/lib/admin-agent/region')
+    const { countryLocale } = await import('@/lib/ai/prompt-locale')
+    const tool = getTool('propose_create_quotation')
+    expect(toolFor(tool, countryLocale('IN'))).toBe(tool)
+    const abroad = toolFor(tool, countryLocale('DE'))!
+    expect(JSON.stringify(abroad)).not.toMatch(/GSTIN|hsnCode|incl\. GST|Pincode\./)
+    expect(tool.description).toContain('GSTIN')
+  })
+
   it('anchors on MRP with the catalog discount', async () => {
     setup([grain({ mrp: 236, discount_pct: 50 })])
     const r = await propose([{ productId: PRODUCT_ID, quantity: 1 }])
@@ -1065,5 +1096,19 @@ describe('extract_quotation_lines_from_attachment', () => {
     const result = (await getTool('extract_quotation_lines_from_attachment').handler({ attachment_id: 'a1' })) as any
     expect(result.ok).toBe(false)
     expect(result.reason).toMatch(/cannot watch video/i)
+  })
+})
+
+describe('propose_send_quotation_email abroad', () => {
+  beforeEach(() => vi.resetAllMocks())
+
+  it("reads the quote's own currency and its calendar day", async () => {
+    mockQueryOne.mockResolvedValueOnce({
+      id: 'q1', quote_number: 'QT-001', status: 'draft', consignee_email: 'a@b.com', consignee_name: 'Alice',
+      total_amount: '236', view_token: 'tok', quote_date: '2026-12-24', currency: 'EUR',
+    })
+    const r = (await getTool('propose_send_quotation_email').handler({ quotationId: 'q1' })) as any
+    expect(r.confirmation).toBe('Email quotation QT-001 (€236.00) to a@b.com?')
+    expect(r.ui_blocks[1].pairs).toEqual(expect.arrayContaining([{ key: 'Total', value: '€236.00' }, { key: 'Valid until', value: '08 Jan 2027' }]))
   })
 })

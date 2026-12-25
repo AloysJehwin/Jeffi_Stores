@@ -2,11 +2,14 @@
 // Fills missing translations through the platform AI gateway (AI_GATEWAY_URL + AI_GATEWAY_TOKEN) on one pinned model,
 // stopping at a reply from any other. Each key it writes is listed in packages/i18n/review/<locale>.json until a person
 // has read it. Each distinct English string goes once per locale, under a short id; Indian languages get the India
-// prompt, the rest a region-neutral one, and packages/i18n/glossary/<code>.json fixes how terms read.
+// prompt, the rest a region-neutral one, and packages/i18n/glossary/<code>.json fixes how terms read (its "$style", the
+// form of address, goes into every prompt). A language from
+// outside India is translated from a store abroad's English: the catalogs with the overlay (messages/en/intl) over them.
 // Usage: node scripts/i18n-translate.mjs --model <id> [--provider <slug>] [--locales ta,hi] [--namespaces common,admin.*]
 //          [--new-only] [--parallel 6] [--dry-run [--price-in 2] [--price-out 10]]
 // Locales: live and beta when omitted, a hidden one only by name. --new-only skips the baseline's keys; --parallel
-// takes 1 to 8. --dry-run prints the batches and a rough cost (USD per million tokens) and calls nothing.
+// takes 1 to 8. --dry-run prints characters, batches and a rough cost (USD per million tokens) per language and calls
+// nothing; it needs no --model.
 import crypto from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -15,8 +18,8 @@ import { checkCatalogs } from './i18n-check.mjs'
 import { gatewayChat } from './lib/ai-gateway.mjs'
 import { parseMessage } from './lib/icu.mjs'
 import {
-  BASELINE, SOURCE_LOCALE, flatten, namespacesOf, readBaseline, readCatalog, shrinkBaseline, supportedLocales, treeLike,
-  writeBaseline, writeCatalog,
+  BASELINE, SOURCE_LOCALE, flatten, fromIndia, namespacesOf, readBaseline, readCatalog, readOverlay, shrinkBaseline, supportedLocales,
+  treeLike, withOverlay, writeBaseline, writeCatalog,
 } from './lib/i18n-catalogs.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -47,8 +50,8 @@ export function accept(source, translation) {
 }
 
 /** The India prompt where the language's Intl region (config.ts) is IN, a region-neutral one otherwise. `terms`: the
- *  glossary's [English, rendering] pairs the batch uses. */
-export function systemPrompt(language, locale, { region = 'IN', terms = [] } = {}) {
+ *  glossary's [English, rendering] pairs the batch uses; `style`: its form of address and register. */
+export function systemPrompt(language, locale, { region = 'IN', terms = [], style = '' } = {}) {
   const plurals = new Intl.PluralRules(locale).resolvedOptions().pluralCategories.join(', ')
   const lines = region === 'IN'
     ? [
@@ -65,7 +68,8 @@ export function systemPrompt(language, locale, { region = 'IN', terms = [] } = {
     `Plural blocks use these categories for ${language}: ${plurals}; always include "other". Write the number as {count}, never "#".`,
     'Keep brand and product names, URLs, codes and currency symbols as they are. Do not add emoji.',
   )
-  if (terms.length) lines.push(`Render these terms exactly so: ${terms.map(([term, rendering]) => `${JSON.stringify(term)} as ${JSON.stringify(rendering)}`).join('; ')}.`)
+  if (style) lines.push(style)
+  if (terms.length) lines.push(`Render these terms so, inflected as the sentence needs: ${terms.map(([term, rendering]) => `${JSON.stringify(term)} as ${JSON.stringify(rendering)}`).join('; ')}.`)
   lines.push('Reply with only a JSON object with the same keys.')
   return lines.join('\n')
 }
@@ -80,7 +84,13 @@ export function readGlossary(root, locale) {
   for (const [term, rendering] of Object.entries(terms)) {
     if (typeof rendering !== 'string' || !rendering.trim()) throw new Error(`${where}: "${term}" needs a rendering`)
   }
-  return Object.entries(terms)
+  return Object.entries(terms).filter(([term]) => !term.startsWith('$'))
+}
+
+/** The glossary's "$style": how the language addresses the reader, for every batch. Empty without one. */
+export function readStyle(root, locale) {
+  const file = path.join(root, 'packages/i18n/glossary', `${locale}.json`)
+  return fs.existsSync(file) ? String(JSON.parse(fs.readFileSync(file, 'utf8'))?.$style ?? '').trim() : ''
 }
 
 /** The glossary terms that occur in `texts` as whole words, in any case: only those go into the prompt. */
@@ -250,10 +260,10 @@ function pickNamespaces(wanted) {
 }
 
 async function main() {
-  const model = option('--model')?.[0]
+  const dryRun = process.argv.includes('--dry-run')
+  const model = option('--model')?.[0] ?? (dryRun ? 'any model' : null)
   if (!model) throw new Error('pin the model: --model <id>, a text model the gateway lists (GET /v1/providers); a reply from any other model stops the run')
   const provider = option('--provider')?.[0] ?? null
-  const dryRun = process.argv.includes('--dry-run')
   const parallel = Math.min(8, Math.max(1, Number(option('--parallel')?.[0]) || PARALLEL))
   const price = { in: Number(option('--price-in')?.[0] ?? PRICE.in), out: Number(option('--price-out')?.[0] ?? PRICE.out) }
   const all = supportedLocales(ROOT).filter(l => l.code !== SOURCE_LOCALE)
@@ -261,6 +271,7 @@ async function main() {
   for (const code of named ?? []) if (!all.some(l => l.code === code)) throw new Error(`"${code}" is not a locale in packages/i18n/src/config.ts`)
   const locales = all.filter(l => (named ? named.includes(l.code) : l.status !== 'hidden'))
   const english = new Map(pickNamespaces(option('--namespaces') ?? option('--namespace')).map(n => [n, readCatalog(ROOT, SOURCE_LOCALE, n)]))
+  const neutral = new Map([...english].map(([n, tree]) => [n, withOverlay(tree, readOverlay(ROOT, n))]))
   const skip = process.argv.includes('--new-only') ? readBaseline(ROOT) : null
 
   if (dryRun) console.log(`${model}: rough estimate at ${price.in} / ${price.out} USD per million tokens in / out; a run is charged what its replies cost`)
@@ -268,17 +279,19 @@ async function main() {
   const planned = new Map()
   let total = 0
   for (const locale of locales) {
-    const strings = missingStrings(locale.code, english, skip)
+    const strings = missingStrings(locale.code, fromIndia(locale) ? english : neutral, skip)
     if (!strings.length) continue
     const glossary = readGlossary(ROOT, locale.code)
+    const style = readStyle(ROOT, locale.code)
     const region = locale.intl ? (new Intl.Locale(locale.intl).region ?? null) : null
     const perChar = replyTokensPerChar(locale.label)
     const batches = batchesOf(strings).map((batch, i, list) => {
-      const prompt = systemPrompt(locale.english, locale.code, { region, terms: termsIn(glossary, batch.map(string => string.text)) })
+      const prompt = systemPrompt(locale.english, locale.code, { region, style, terms: termsIn(glossary, batch.map(string => string.text)) })
       return { locale: locale.code, batch, prompt, tokens: estimate(prompt, batch, perChar), label: `${locale.code} batch ${i + 1}/${list.length}` }
     })
     const keys = strings.reduce((n, string) => n + string.keys.length, 0)
-    const summary = `${locale.code}: ${keys} missing key(s), ${strings.length} distinct string(s), ${batches.length} batch(es)`
+    const source = fromIndia(locale) ? "India's English" : "a store abroad's English"
+    const summary = `${locale.code}: ${keys} missing key(s), ${strings.length} distinct string(s), ${thousands(chars(strings))} chars of ${source}, ${batches.length} batch(es)`
     jobs.push(...batches)
     if (!dryRun) {
       console.log(summary)

@@ -289,8 +289,8 @@ describe('BusinessAbroad', () => {
 
   it('a German store gets its own address fields, the VAT number and the three documents; no PAN, GST or business type', () => {
     abroad()
-    expect(screen.getByLabelText(/Postal code/)).toHaveValue('10115')
-    expect(screen.getByLabelText(/VAT number/)).toHaveValue('DE123456789')
+    expect(screen.getByLabelText(/Postcode/)).toHaveValue('10115')
+    expect(screen.getByRole('textbox', { name: /VAT number/ })).toHaveValue('DE123456789')
     expect(screen.getAllByTestId('doc-card').map(e => e.textContent)).toEqual(['photo_id|open', 'address_proof|open', 'business_reg|open'])
     expect(screen.queryByLabelText(/Business type/)).toBeNull()
     expect(screen.queryByLabelText(/PAN/)).toBeNull()
@@ -301,11 +301,11 @@ describe('BusinessAbroad', () => {
   it('checks the postcode by Germany\'s rules before any request, then saves the address', async () => {
     const f = putOk(de({ pincode: '10117' }))
     abroad()
-    fireEvent.change(screen.getByLabelText(/Postal code/), { target: { value: '1011' } })
+    fireEvent.change(screen.getByLabelText(/Postcode/), { target: { value: '1011' } })
     fireEvent.click(screen.getAllByRole('button', { name: 'Save' })[0])
     expect(screen.getByText('Check the postcode, like 10115.')).toBeInTheDocument()
     expect(f).not.toHaveBeenCalled()
-    fireEvent.change(screen.getByLabelText(/Postal code/), { target: { value: '10117' } })
+    fireEvent.change(screen.getByLabelText(/Postcode/), { target: { value: '10117' } })
     fireEvent.click(screen.getAllByRole('button', { name: 'Save' })[0])
     await act(async () => {})
     expect(body(f)).toEqual({
@@ -313,9 +313,27 @@ describe('BusinessAbroad', () => {
     })
   })
 
+  it('with Messaging, the website and messaging sections the checklist links to are on the page and save', async () => {
+    const kyb = { ...de(), services: { ...de().services, messaging: svc(false, true) } }
+    const f = putOk({ ...kyb, profile: { ...kyb.profile, website: 'https://acme.de' } })
+    const { container } = abroad(kyb)
+    expect(container.querySelector('#kyb-website')).not.toBeNull()
+    expect(container.querySelector('#kyb-messaging')).not.toBeNull()
+    fireEvent.change(screen.getByLabelText('Website or business page'), { target: { value: 'https://acme.de' } })
+    fireEvent.click(screen.getAllByRole('button', { name: 'Save' }).at(-2)!)
+    expect(await screen.findByText('Website saved.')).toBeInTheDocument()
+    expect(body(f)).toEqual({ website: 'https://acme.de' })
+  })
+
+  it('without Messaging, neither section shows', () => {
+    const { container } = abroad()
+    expect(container.querySelector('#kyb-website')).toBeNull()
+    expect(container.querySelector('#kyb-messaging')).toBeNull()
+  })
+
   it('a verified name and VAT number stay locked', () => {
     abroad({ ...de(), locked: ['legalName', 'pan'] })
     expect(screen.getByLabelText(/Legal name/)).toHaveAttribute('readonly')
-    expect(screen.getByLabelText(/VAT number/)).toHaveAttribute('readonly')
+    expect(screen.getByRole('textbox', { name: /VAT number/ })).toHaveAttribute('readonly')
   })
 })

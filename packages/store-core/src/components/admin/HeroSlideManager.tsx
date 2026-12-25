@@ -10,6 +10,7 @@ import Toggle from '@/components/ui/Toggle'
 import { useCanWrite, RequireWrite, RequireAi } from '@/contexts/AdminScopesContext'
 import MediaField from '@/components/admin/media/MediaField'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { signLabel } from '@/components/admin/kit/format'
 import { notifyHomepageDraftChanged } from '@/components/admin/homepage/draft-events'
 import { useHomepageLock } from '@/components/admin/homepage/HomepageLock'
 import { LockedFieldset } from '@/components/admin/kit'
@@ -115,6 +116,7 @@ function SlideCard({
   const [generating, setGenerating] = useState(false)
   const [generatingAll, setGeneratingAll] = useState(false)
   const storeName = useStoreConfig().identity.name || 'an online store'
+  const currency = useStoreConfig().region?.currency
 
   // Debounced-ish save: persist a field to the server
   const save = useCallback(
@@ -532,7 +534,7 @@ function SlideCard({
                 />
               </div>
               <div>
-                <label className="block text-[11px] text-foreground-muted mb-1">{t('homepage.hero.minPrice')}</label>
+                <label className="block text-[11px] text-foreground-muted mb-1">{signLabel(t('homepage.hero.minPrice'), currency)}</label>
                 <input
                   type="number"
                   defaultValue={slide.filter_min_price ?? ''}
@@ -547,7 +549,7 @@ function SlideCard({
                 />
               </div>
               <div>
-                <label className="block text-[11px] text-foreground-muted mb-1">{t('homepage.hero.maxPrice')}</label>
+                <label className="block text-[11px] text-foreground-muted mb-1">{signLabel(t('homepage.hero.maxPrice'), currency)}</label>
                 <input
                   type="number"
                   defaultValue={slide.filter_max_price ?? ''}

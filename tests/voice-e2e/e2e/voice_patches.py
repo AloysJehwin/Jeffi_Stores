@@ -4,7 +4,8 @@ only what sits at its edges is swapped.
 - Telephony: an Exotel transport that places calls on the harness's fake Exotel API instead of api.in.exotel.com
   (same form, same response parsing, same status callbacks and media protocol).
 - Providers, per kind: real Sarvam STT/TTS and real Claude (through workload identity federation), or mocks
-  (an energy-segmenting STT that reports the caller's scripted words, a `say`-based TTS, the scripted brain).
+  (an energy-segmenting STT that reports the caller's scripted words, a `say`-based TTS that also makes the greeting
+  while the phone rings, the scripted brain).
 - Faults: armed per call over POST /__e2e/fault; applied where the real service would surface them (an ErrorFrame
   from the processor, audio that never comes, an APIStatusError from the Anthropic client).
 - Claude usage and time to first token per call, read over GET /__e2e/llm/{callId}.
@@ -155,6 +156,9 @@ def _stt_classes(stub_url: str):  # type: ignore[no-untyped-def]
                 start, self._seg_start = self._seg_start, None
                 self.create_task(self._emit(start))
             yield None
+
+        async def _disconnect(self) -> None:
+            """voice-service closes the real one's socket itself; there is none here."""
 
     return FaultySarvamSTT, MockSTT
 
@@ -367,12 +371,19 @@ def install(*, stt: str, tts: str, llm: str, stub_url: str, mock_llm_url: str, c
     global CURRENT_CALL
     import pipecat.services.sarvam.stt as stt_mod
     import pipecat.services.sarvam.tts as tts_mod
+    import voice_service.greeting as greeting
     import voice_service.pipeline as pl
 
     faulty_stt, mock_stt = _stt_classes(stub_url)
     stt_mod.SarvamSTTService = mock_stt if stt == "mock" else faulty_stt
-    faulty_tts, mock_tts = _tts_classes(cache_dir, os.environ.get("E2E_BOT_SAY_VOICE", "Samantha"))
+    voice = os.environ.get("E2E_BOT_SAY_VOICE", "Samantha")
+    faulty_tts, mock_tts = _tts_classes(cache_dir, voice)
     tts_mod.SarvamTTSService = mock_tts if tts == "mock" else faulty_tts
+    if tts == "mock":
+        async def say_greeting(_http: Any, _cfg: Any, _tts: Any, text: str) -> bytes:
+            return await asyncio.to_thread(say_pcm, text, greeting.LINE_RATE, voice, cache_dir)
+
+        greeting.sarvam_speech = say_greeting
     pl.build_llm_client = _llm_factory(llm, mock_llm_url, pl.build_llm_client)
     if force_exotel:
         _force_exotel()

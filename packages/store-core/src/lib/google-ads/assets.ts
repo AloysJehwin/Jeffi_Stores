@@ -5,6 +5,10 @@ import type { ExtensionsSpec, PriceSpec, PromotionSpec, SitelinkSpec, SnippetSpe
 import { filled } from './campaign-spec'
 import { LIMITS, adTextLength, clipAtWord, cleanAdText } from './limits'
 import { OpList, TempIds, rn, toMicros } from './mutate'
+import { storeRegion } from './account-region'
+import { DEFAULT_CURRENCY, currencySymbol } from '@jeffi/i18n'
+import { INDIA_REGION } from '@/lib/region/store-region'
+import { moneyCurrency, moneyText } from '@/lib/orders/store-money'
 
 // Campaign assets (sitelinks, callouts, structured snippets, promotions, price lists) and the image
 // assets Performance Max needs, plus suggestions built from the store's own data for the admin to
@@ -21,7 +25,7 @@ export function extensionOps(
 ): OpList {
   const ops = opts.ops ?? new OpList()
   const ids = opts.ids ?? new TempIds()
-  const currency = opts.currency || 'INR'
+  const currency = moneyCurrency(opts.currency)
   const link = (asset: Record<string, any>, fieldType: string, label: string) => {
     const name = rn.asset(customerId, ids.next())
     ops.create('assetOperation', { resourceName: name, ...asset }, label)
@@ -188,11 +192,14 @@ const clip = (s: string, max: number) => {
 const day = (d: unknown) => (d ? new Date(String(d)).toISOString().slice(0, 10) : null)
 const KEPT = `o.payment_status = 'paid' AND o.status NOT IN ('cancelled', 'returned', 'draft', 'cancel_rejected')`
 
+// Bank offers come from Razorpay, which only Indian stores use, so their amounts are rupees.
+const RUPEE_AMOUNT = new RegExp(`(?:${currencySymbol(INDIA_REGION.currency)}|rs\\.?|inr)\\s*([\\d,]+)`, 'i')
+
 /** Pull a percentage or rupee amount out of a bank offer title ("10% off on HDFC cards"). */
 export function parseOfferDiscount(title: string): { percentOff: number } | { amountOff: number } | null {
   const pct = /(\d{1,2}(?:\.\d+)?)\s*%/.exec(title)
   if (pct) return { percentOff: Number(pct[1]) }
-  const amt = /(?:₹|rs\.?|inr)\s*([\d,]+)/i.exec(title)
+  const amt = RUPEE_AMOUNT.exec(title)
   if (amt) {
     const n = Number(amt[1].replace(/,/g, ''))
     if (n > 0) return { amountOff: n }
@@ -200,18 +207,25 @@ export function parseOfferDiscount(title: string): { percentOff: number } | { am
   return null
 }
 
-export function freeDeliveryCallout(enabled: boolean, threshold: number): string | null {
+/** Whole amounts in short ad text: rupees as written before (no grouping), others in their own sign and digits. */
+const adMoney = (amount: number, currency: string) => {
+  const whole = Math.round(amount)
+  return moneyCurrency(currency) === DEFAULT_CURRENCY ? moneyText(whole, currency) : moneyText(whole, currency, { maximumFractionDigits: 0 })
+}
+
+export function freeDeliveryCallout(enabled: boolean, threshold: number, currency: string = DEFAULT_CURRENCY): string | null {
   if (!enabled) return 'Free delivery'
   if (!(threshold > 0)) return null
-  const n = Math.round(threshold).toString()
-  const long = `Free delivery over ₹${n}`
-  return adTextLength(long) <= LIMITS.callout ? long : `Free delivery ₹${n}+`
+  const n = adMoney(threshold, currency)
+  const long = `Free delivery over ${n}`
+  return adTextLength(long) <= LIMITS.callout ? long : `Free delivery ${n}+`
 }
 
 export async function assetSuggestions(): Promise<AssetSuggestions> {
   const base = (await catalogBaseUrl()).replace(/\/+$/, '')
   const notes: string[] = []
-  const [categories, coupons, bestsellers, brands] = await Promise.all([
+  const [region, categories, coupons, bestsellers, brands] = await Promise.all([
+    storeRegion(),
     queryMany<{ name: string; slug: string }>(
       `SELECT c.name, c.slug
        FROM categories c
@@ -263,7 +277,7 @@ export async function assetSuggestions(): Promise<AssetSuggestions> {
       import('@/lib/catalog/site-controls'),
     ])
     const [delivery, controls] = await Promise.all([getDeliverySettings(), getSiteControls()])
-    const free = freeDeliveryCallout(delivery.enabled, delivery.freeThreshold)
+    const free = freeDeliveryCallout(delivery.enabled, delivery.freeThreshold, region.currency)
     if (free) callouts.push(free)
     if (controls.flags.codEnabled) callouts.push('Cash on delivery')
     if (controls.flags.gstEnabled) callouts.push('GST invoice available')
@@ -281,7 +295,7 @@ export async function assetSuggestions(): Promise<AssetSuggestions> {
     startDate: null,
     endDate: day(c.valid_until),
     finalUrl: base,
-    source: `Coupon ${c.code}${Number(c.min_purchase_amount) > 0 ? ` (min order ₹${Math.round(Number(c.min_purchase_amount))}, not shown in the ad)` : ''}`,
+    source: `Coupon ${c.code}${Number(c.min_purchase_amount) > 0 ? ` (min order ${adMoney(Number(c.min_purchase_amount), region.currency)}, not shown in the ad)` : ''}`,
   }))
   try {
     const { getPublicOffers } = await import('@/lib/payments/razorpay-offers')

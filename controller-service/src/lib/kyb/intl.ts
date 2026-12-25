@@ -2,7 +2,7 @@
 // one, and a tax ID that EU and UK stores must give (D10: our fee goes to them under the reverse charge). Pure: the
 // wizard, the onboarding schema, the KYB rules and the staff tab share it.
 import { countryInfo } from '@jeffi/i18n'
-import { addressFormat } from '@/lib/shared/address-formats'
+import { addressFormat, type AddressField } from '@/lib/shared/address-formats'
 import { RESTRICTED_ASK, RESTRICTED_MESSAGE, RESTRICTED_QUESTION } from '@controller/lib/catalog/compliance'
 import { idChars } from './ids'
 
@@ -111,11 +111,40 @@ export function addressProblem(country: string, issue: AddressIssue): string {
 /** tenant_kyc.address_line: the first and second lines together. */
 export const addressLineOf = (a: Pick<IntlAddress, 'line1' | 'line2'>) => [a.line1.trim(), (a.line2 ?? '').trim()].filter(Boolean).join(', ')
 
-/** The address on one line, with the country's English name (tenant_kyc.business_address, the pickup address). */
+export interface AddressParts {
+  line: string | null
+  city: string | null
+  region: string | null
+  postcode: string | null
+}
+
+/**
+ * A store abroad's address on one line: its parts in the order the country writes them, then the country's English
+ * name, as the onboarding writes it. The postcode goes with the city after it ('10115 Berlin'), else with the part
+ * before it ('London SW1A 2AA'), and stands alone when it opens the address.
+ */
+export function joinAddress(country: string, a: AddressParts): string {
+  const value: Record<AddressField, string> = {
+    line1: a.line?.trim() ?? '',
+    line2: '', // address_line holds both lines
+    city: a.city?.trim() ?? '',
+    region: regionName(country, a.region ?? ''),
+    postcode: a.postcode?.trim().toUpperCase() ?? '',
+  }
+  const fields = addressFormat(country).fields.filter(f => value[f])
+  const at = fields.indexOf('postcode')
+  const host = at < 0 ? -1 : fields[at + 1] === 'city' ? at + 1 : at - 1
+  const parts = fields.flatMap((f, i) => {
+    if (i === at) return host < 0 ? [value.postcode] : []
+    if (i !== host) return [value[f]]
+    return [host > at ? `${value.postcode} ${value[f]}` : `${value[f]} ${value.postcode}`]
+  })
+  return [...parts, countryInfo(country)?.english ?? country].join(', ')
+}
+
+/** The form's address on one line, as joinAddress writes it (tenant_kyc.business_address, the pickup address). */
 export const oneLineAddress = (country: string, a: IntlAddress) =>
-  [addressLineOf(a), a.city.trim(), [regionName(country, a.region), a.postcode.trim().toUpperCase()].filter(Boolean).join(' '), countryInfo(country)?.english ?? country]
-    .filter(Boolean)
-    .join(', ')
+  joinAddress(country, { line: addressLineOf(a), city: a.city, region: a.region, postcode: a.postcode })
 
 /** A phone number as E.164: "+", then 8 to 15 digits. */
 export const isE164 = (v: string | null | undefined) => /^\+[1-9]\d{7,14}$/.test(String(v ?? ''))

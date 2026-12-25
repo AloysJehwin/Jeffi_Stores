@@ -12,7 +12,7 @@ import {
   usePeriod,
   type AttentionItem,
 } from '@/components/admin/overview/kit'
-import { Badge, Banner, Kpi, Section, count, pct } from '@/components/admin/channels/ui'
+import { Badge, Banner, Kpi, Section, pct } from '@/components/admin/channels/ui'
 import { CardTable as Table } from '@/components/admin/kit/card-table'
 import { delta } from '@/lib/overview/period'
 import type { ReviewFormState, ReviewFormTotals } from '@/lib/overviews/review-forms'
@@ -21,6 +21,7 @@ import { ListFilters, useFilterQuery } from '@/components/admin/kit'
 import { REVIEW_FORM_FIELDS, REVIEW_FORM_SEARCH } from '@/lib/filters/fields/review-forms'
 import ReviewFormsOverviewLoading from './ReviewFormsOverviewLoading'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
+import { useStoreKpiFormats } from '@admin/app/(admin)/admin/_insights/kpi-format'
 
 interface Form {
   id: string
@@ -42,6 +43,7 @@ interface Data {
 
 export default function ReviewFormsOverview() {
   const t = useTranslations('admin.customers')
+  const { count } = useStoreKpiFormats()
   const insights = useMemo(() => reviewFormsInsights(t), [t])
   const [period, setPeriod] = usePeriod()
   // Follows the list's filters; the PeriodBar owns from / to.

@@ -23,6 +23,7 @@
     "email": "ઈ-મેલ",
     "whatsapp": "WhatsApp પર ચેટ કરો",
     "invoiceNo": "ઇન્વૉઇસ નં.",
+    "quoteNo": "ક્વોટેશન નં.",
     "dated": "તારીખ",
     "deliveryNote": "ડિલિવરી નોટ",
     "paymentTerms": "ચુકવણીની રીત/શરતો",
@@ -65,6 +66,7 @@
     "taxInWords": "ટેક્સ રકમ (શબ્દોમાં) :",
     "declaration": "ઘોષણા",
     "declarationText": "અમે જાહેર કરીએ છીએ કે આ ઇન્વૉઇસમાં વર્ણવેલા માલની વાસ્તવિક કિંમત દર્શાવી છે અને તમામ વિગતો સાચી તથા બરાબર છે.",
+    "quoteDeclarationText": "અમે જાહેર કરીએ છીએ કે આ ક્વોટેશનમાં વર્ણવેલા માલની વાસ્તવિક કિંમત દર્શાવી છે અને તમામ વિગતો સાચી તથા બરાબર છે.",
     "bankDetails": "કંપનીની બેંક વિગતો",
     "accountHolder": "ખાતાધારકનું નામ",
     "bankName": "બેંકનું નામ",
@@ -76,6 +78,7 @@
     "signatory": "અધિકૃત સહીકર્તા",
     "jurisdiction": "{place} અધિકારક્ષેત્રને આધીન",
     "computerInvoice": "આ કમ્પ્યુટરથી બનેલું ઇન્વૉઇસ છે",
+    "computerQuote": "આ કમ્પ્યુટરથી બનેલું ક્વોટેશન છે",
     "scanVerify": "સ્કેન કરી ચકાસો (NIC)",
     "payNow": "હમણાં ચૂકવો"
   },
@@ -360,6 +363,14 @@
     "supplierCode": "સપ્લાયર કોડ: {code}"
   },
   "platform": {
-    "invoiceNote": "Razorpay દ્વારા ઑનલાઇન ચુકવણી થઈ (ચુકવણી {payment}). Jeffi Commerce પસંદ કરવા બદલ આભાર."
+    "invoiceNote": "Razorpay દ્વારા ઑનલાઇન ચુકવણી થઈ (ચુકવણી {payment}). Jeffi Commerce પસંદ કરવા બદલ આભાર.",
+    "placeOfSupply": "સપ્લાયનું સ્થળ: ભારતની બહાર. ગંતવ્ય દેશ: {country}.",
+    "inDollars": "{rate} પ્રતિ યુએસ ડૉલરના દરે {amount} એટલે આશરે {usd}."
+  },
+  "paperTax": {
+    "tax": "ટેક્સ",
+    "net": "ચોખ્ખી રકમ",
+    "amount": "ટેક્સની રકમ",
+    "including": "{tax} સામેલ"
   }
 }

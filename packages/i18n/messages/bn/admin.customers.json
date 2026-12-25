@@ -360,6 +360,9 @@
       "sending": "পাঠানো হচ্ছে…",
       "sendTo": "{segment}: {n} জনকে পাঠান",
       "requiredHint": "পাঠাতে বিষয় ও শিরোনাম লাগবে।"
+    },
+    "abroad": {
+      "ltv": "{amount} LTV"
     }
   },
   "tasks": {
@@ -642,7 +645,10 @@
       "done": "গ্রাহকের ডেটা মোছা হয়েছে",
       "network": "নেটওয়ার্ক ত্রুটি",
       "checking": "যাচাই হচ্ছে…",
-      "button": "গ্রাহকের ডেটা মুছুন"
+      "button": "গ্রাহকের ডেটা মুছুন",
+      "abroad": {
+        "message": "এই গ্রাহকের প্রোফাইল, ঠিকানা, কার্ট, উইশলিস্ট, রিভিউ, পয়েন্ট, রেফারেল, নোট ও লগ মুছে যাবে এবং তাঁকে সাইন আউট করা হবে। {n}টি অর্ডার ট্যাক্স রেকর্ডের জন্য ইমেল বা ফোন ছাড়া থেকে যাবে। নিশ্চিত করতে {word} টাইপ করুন।"
+      }
     },
     "engagement": {
       "close": "বন্ধ করুন",
@@ -938,6 +944,10 @@
       "apply": "প্রয়োগ করুন",
       "done": "{count, plural, one {{count} জন গ্রাহক আপডেট হয়েছে} other {{count} জন গ্রাহক আপডেট হয়েছে}}",
       "failed": "কাজটি ব্যর্থ হয়েছে। আবার চেষ্টা করুন।"
+    },
+    "abroad": {
+      "amountOff": "{amount} ছাড়",
+      "couponAmount": "{code} — {amount} ছাড়"
     }
   },
   "campaigns": {
@@ -1277,6 +1287,9 @@
       "variables": "ভেরিয়েবল:",
       "creating": "তৈরি হচ্ছে…",
       "loading": "নতুন ক্যাম্পেইন লোড হচ্ছে"
+    },
+    "abroad": {
+      "amountOff": "{amount} ছাড়"
     }
   },
   "senders": {
@@ -1334,10 +1347,12 @@
       "whatsapp_phone_number_id": "WhatsApp ফোন নম্বর ID",
       "sms_origination": "SMS অরিজিনেশন আইডেন্টিটি",
       "dlt_entity_id": "DLT এন্টিটি ID",
-      "configuration_set": "কনফিগারেশন সেট"
+      "configuration_set": "কনফিগারেশন সেট",
+      "countries": "যে দেশগুলোতে পাঠায়"
     },
     "fieldHint": {
-      "region": "যেমন ap-south-1"
+      "region": "যেমন ap-south-1",
+      "countries": "শুধু ভারতের বাইরের সেন্ডারের জন্য: দুই অক্ষরের কোড, যেমন DE, AT। ভারতীয় সেন্ডারের জন্য খালি রাখুন।"
     },
     "buy": {
       "requestFailed": "অনুরোধ ব্যর্থ হয়েছে",
@@ -4222,6 +4237,7 @@
     "title": "গ্রাহকের উত্তর",
     "toApprove": "{count, plural, one {{n}টি অনুমোদন বাকি} other {{n}টি অনুমোদন বাকি}}",
     "hint": "আমরা যা জিজ্ঞাসা করেছি তার WhatsApp বা ইমেলে আসা উত্তর। অ্যাসিস্ট্যান্ট প্রতিটি পড়ে এবং স্পষ্ট, কম ঝুঁকির উত্তরে ব্যবস্থা নেয়।",
+    "hintEmail": "আমরা যা জিজ্ঞাসা করেছি তার ইমেলে আসা উত্তর। অ্যাসিস্ট্যান্ট প্রতিটি পড়ে এবং স্পষ্ট, কম ঝুঁকির উত্তরে ব্যবস্থা নেয়।",
     "openConversation": "কথোপকথন খুলুন",
     "weAsked": "আমরা জিজ্ঞাসা করেছি: {scenario} · {time}",
     "answered": "উত্তর এসেছে",
@@ -5081,6 +5097,10 @@
       "referrals": "রেফারেল সাইন-আপ",
       "weekday": "সপ্তাহের দিনের ধারা",
       "weekly": "কার্যকলাপ · সাপ্তাহিক"
+    },
+    "abroad": {
+      "amountPerPoint": "প্রতি পয়েন্টে খরচ ({sign})",
+      "pointValue": "1 পয়েন্টের মূল্য ({sign})"
     }
   },
   "business": {
@@ -5344,6 +5364,19 @@
         "quickReplies": "দ্রুত উত্তর",
         "replyPlaceholder": "উত্তর লিখুন… (পাঠাতে Enter, নতুন লাইনের জন্য Shift+Enter)"
       }
+    },
+    "abroad": {
+      "search": "ইমেল, কোম্পানি, ট্যাক্স আইডি দিয়ে খুঁজুন...",
+      "taxId": "ট্যাক্স আইডি",
+      "counterPerItem": "প্রতি আইটেমের পাল্টা দাম (ট্যাক্স সহ)",
+      "unitPrice": "{price}/ইউনিট",
+      "lineCustomerTotal": "গ্রাহক দামের মোট: <b>{amount}</b>",
+      "lineRequestedTotal": "চাওয়া মোট: <b>{amount}</b>",
+      "saves": "{amount} সাশ্রয়",
+      "total": "মোট: <b>{amount}</b>",
+      "listPrice": "তালিকা মূল্য",
+      "totalList": "মোট তালিকা মূল্য",
+      "offList": "তালিকা মূল্যে {pct}% ছাড়"
     }
   },
   "notes": {
@@ -5723,6 +5756,11 @@
       "note": "{admin} noted on {name}",
       "tag": "{name} tagged {tag}",
       "signup": "{name} signed up"
+    },
+    "abroad": {
+      "bandUnder": "{amount}-এর কম",
+      "bandBetween": "{from}–{to}",
+      "bandOver": "{amount} ও তার বেশি"
     }
   }
 }

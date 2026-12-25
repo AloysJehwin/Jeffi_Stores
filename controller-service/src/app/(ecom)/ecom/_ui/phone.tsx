@@ -5,7 +5,7 @@ import AdminSelect from '@/components/admin/AdminSelect'
 import SharedPhoneInput, { type PhoneInputProps } from '@/components/shared/PhoneInput'
 import { fieldCls } from './choice'
 
-// The shared phone field (store-core, every W01 country) in the wizard's look: the kit select, the ecom field and its
+// The shared phone field (store-core, every country) in the wizard's look: the kit select, the ecom field and its
 // length line. Value: E.164 (`+919876543210`).
 export { PHONE_COUNTRIES, splitPhone, isValidPhone } from '@/lib/shared/phone'
 

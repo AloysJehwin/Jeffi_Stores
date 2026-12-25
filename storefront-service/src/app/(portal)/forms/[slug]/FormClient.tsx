@@ -7,6 +7,7 @@ import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { Star, X, Paperclip, Lock, PartyPopper, Camera } from 'lucide-react'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { withSign } from '@/components/visitor/prices'
+import Ltr from '@/components/ui/Ltr'
 
 interface CustomField {
   id: string
@@ -38,7 +39,7 @@ interface SuccessData {
 function StarRating({ value, onChange }: { value: number; onChange: (v: number) => void }) {
   const t = useTranslations('portal.forms')
   return (
-    <div className="-ml-2 flex">
+    <div className="-ms-2 flex">
       {[1, 2, 3, 4, 5].map(star => (
         <button
           key={star}
@@ -93,7 +94,7 @@ function ImageFieldUpload({ fieldId, label, required }: { fieldId: string; label
                 if (ref.current) ref.current.value = ''
               }}
               aria-label={t('removeFile')}
-              className="hit-44 absolute top-2 right-2 bg-red-500 text-white rounded-full w-6 h-6 flex items-center justify-center"
+              className="hit-44 absolute top-2 end-2 bg-red-500 text-white rounded-full w-6 h-6 flex items-center justify-center"
             >
               <X className="w-3.5 h-3.5" />
             </button>
@@ -220,7 +221,7 @@ export default function FormClient({ form }: { form: ReviewForm }) {
             <>
               <div className="bg-gradient-to-r from-orange-500 to-orange-600 rounded-xl p-5 text-white space-y-1">
                 {discountText && <p className="text-sm font-medium opacity-90">{discountText}</p>}
-                <p className="break-all text-3xl font-black tracking-widest">{success.couponCode}</p>
+                <p className="break-all text-3xl font-black tracking-widest"><Ltr>{success.couponCode}</Ltr></p>
                 {success.couponDescription && <p className="text-sm opacity-80">{success.couponDescription}</p>}
                 {success.validUntil && (
                   <p className="text-xs opacity-70 mt-1">
@@ -374,7 +375,7 @@ export default function FormClient({ form }: { form: ReviewForm }) {
                           setPreview(null)
                         }}
                         aria-label={t('removeFile')}
-                        className="hit-44 absolute top-2 right-2 bg-red-500 text-white rounded-full w-6 h-6 flex items-center justify-center hover:bg-red-600"
+                        className="hit-44 absolute top-2 end-2 bg-red-500 text-white rounded-full w-6 h-6 flex items-center justify-center hover:bg-red-600"
                       >
                         <X className="w-3.5 h-3.5" />
                       </button>
@@ -427,7 +428,7 @@ export default function FormClient({ form }: { form: ReviewForm }) {
                           setPreview(null)
                         }}
                         aria-label={t('removeFile')}
-                        className="hit-44 absolute top-2 right-2 bg-red-500 text-white rounded-full w-6 h-6 flex items-center justify-center hover:bg-red-600"
+                        className="hit-44 absolute top-2 end-2 bg-red-500 text-white rounded-full w-6 h-6 flex items-center justify-center hover:bg-red-600"
                       >
                         <X className="w-3.5 h-3.5" />
                       </button>

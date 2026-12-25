@@ -83,13 +83,13 @@ export default function FeaturedProducts() {
                 )}
                 {ribbon !== undefined ? (
                   ribbon && (
-                    <span className={`${ribbonPillCls(ribbon)} absolute top-2 right-2 text-[10px] font-bold px-1.5 py-0.5 rounded-full`}>
+                    <span className={`${ribbonPillCls(ribbon)} absolute top-2 end-2 text-[10px] font-bold px-1.5 py-0.5 rounded-full`}>
                       {ribbon.text}
                     </span>
                   )
                 ) : (
                   discount > 0 && (
-                    <span className="ui-badge absolute top-2 right-2 bg-accent-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">
+                    <span className="ui-badge absolute top-2 end-2 bg-accent-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">
                       {t('product.price.off', { percent: discount })}
                     </span>
                   )

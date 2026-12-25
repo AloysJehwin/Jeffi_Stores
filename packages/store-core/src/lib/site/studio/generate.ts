@@ -155,7 +155,7 @@ const BUDGET_REASON = 'The free generation budget is spent'
 /** One section's agent: a write with its repairs, then one fresh try while the page can pay for it. */
 async function sectionAgent(ctx: StudioCtx, p: PlannedPage, s: PlannedSection, index: number, onRepair: (issues: string[]) => void): Promise<Written> {
   const thread = (note = ''): AiChatMessage[] => [
-    { role: 'system', content: sectionSystem(p.page, ctx.direction) + templateRules(p.page) },
+    { role: 'system', content: sectionSystem(p.page, ctx.direction, ctx.brief) + templateRules(p.page) },
     { role: 'user', content: sectionUser(ctx.brief, ctx.direction, p, s, index) + note },
   ]
   const first = index === 0
@@ -362,7 +362,7 @@ export async function generateCard(ctx: StudioCtx, opts: { library?: boolean } =
   for (let attempt = 0; attempt < 2; attempt++) {
     const note = attempt && failure instanceof Error ? `\n\nAn earlier try at this card was rejected for: ${failure.message.slice(0, 400)}. Write it again from scratch, simpler.` : ''
     const messages: AiChatMessage[] = [
-      { role: 'system', content: cardSystem(ctx.direction) + templateRules(CARD_PAGE) },
+      { role: 'system', content: cardSystem(ctx.direction, ctx.brief) + templateRules(CARD_PAGE) },
       { role: 'user', content: cardUser(ctx.brief, ctx.direction) + note },
     ]
     try {
@@ -405,7 +405,7 @@ export async function tweakSection(ctx: StudioCtx, block: Block, instruction: st
   if (!source) throw new Error('That block has no code to change')
   const key = pageForBlock(ctx, block, page)
   const messages: AiChatMessage[] = [
-    { role: 'system', content: sectionSystem(key, ctx.direction) },
+    { role: 'system', content: sectionSystem(key, ctx.direction, ctx.brief) },
     { role: 'user', content: tweakUser(ctx.brief, ctx.direction, label, source, instruction.trim().slice(0, 1000)) },
   ]
   const r = await writeSection(ctx, messages, key, () => {})

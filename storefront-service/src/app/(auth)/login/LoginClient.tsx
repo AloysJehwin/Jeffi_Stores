@@ -257,8 +257,8 @@ function LoginPage({ embedded = false, bare = false }: { embedded?: boolean; bar
     try {
       await login(email, otpValue, requiresPolicy ? policyAccepted : undefined)
       await refreshCart()
-      // Save channel preference asynchronously — non-blocking
-      fetch('/api/user/update', {
+      // Save channel preference asynchronously — non-blocking. Abroad the account page sets it.
+      if (!abroad) fetch('/api/user/update', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
@@ -456,7 +456,7 @@ function LoginPage({ embedded = false, bare = false }: { embedded?: boolean; bar
               >
                 {formBusy ? (
                   <>
-                    <div className="animate-spin w-5 h-5 border-2 border-current border-t-transparent rounded-full mr-2" />
+                    <div className="animate-spin w-5 h-5 border-2 border-current border-t-transparent rounded-full me-2" />
                     {t('login.sendingOtp')}
                   </>
                 ) : (
@@ -560,7 +560,7 @@ function LoginPage({ embedded = false, bare = false }: { embedded?: boolean; bar
               >
                 {formBusy ? (
                   <>
-                    <div className="animate-spin w-5 h-5 border-2 border-current border-t-transparent rounded-full mr-2" />
+                    <div className="animate-spin w-5 h-5 border-2 border-current border-t-transparent rounded-full me-2" />
                     {t('login.loggingIn')}
                   </>
                 ) : (

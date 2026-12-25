@@ -4,13 +4,14 @@ import { NextRequest, NextResponse } from 'next/server'
 const m = vi.hoisted(() => ({
   detail: vi.fn(), suppress: vi.fn(), restore: vi.fn(), transition: vi.fn(), ensureRun: vi.fn(), handOff: vi.fn(), resume: vi.fn(),
   RestoreRefusedError: class RestoreRefusedError extends Error {},
-  erase: vi.fn(),
+  erase: vi.fn(), recordEvent: vi.fn(),
   EraseRefusedError: class EraseRefusedError extends Error {},
 }))
 vi.mock('@controller/lib/outreach/erase', () => ({ eraseContact: m.erase, EraseRefusedError: m.EraseRefusedError }))
 vi.mock('@/lib/auth/jwt', () => ({ requireAdminScope: vi.fn() }))
 vi.mock('@/lib/auth/scopes', () => ({ isPlatformAdmin: vi.fn() }))
 vi.mock('@controller/lib/outreach/contacts', () => ({ getContactDetail: m.detail }))
+vi.mock('@controller/lib/outreach/events', () => ({ recordEvent: m.recordEvent }))
 vi.mock('@controller/lib/outreach/agent/runtime', () => ({ ensureRun: m.ensureRun }))
 vi.mock('@controller/lib/outreach/agent/runs', () => ({ handOff: m.handOff, resume: m.resume }))
 vi.mock('@controller/lib/outreach/suppress', () => ({ addSuppression: m.suppress, restoreContact: m.restore, RestoreRefusedError: m.RestoreRefusedError }))
@@ -88,6 +89,13 @@ describe('/api/admin/ecom/outreach/contacts/[id]', () => {
     expect(m.resume).toHaveBeenCalledWith(ID, expect.any(String), expect.any(Date))
     m.resume.mockResolvedValueOnce(false)
     expect((await patch({ action: 'resume' })).status).toBe(409)
+  })
+
+  it('answered keeps who answered what they asked on a call, and moves nothing', async () => {
+    expect((await patch({ action: 'answered' })).status).toBe(200)
+    expect(requireAdminScope).toHaveBeenCalledWith(expect.anything(), 'ecom_outreach:write')
+    expect(m.recordEvent).toHaveBeenCalledWith(ID, 'question_answered', { actor: expect.any(String), data: { note: null } })
+    expect(m.transition).not.toHaveBeenCalled()
   })
 
   it('requeue resets the attempts', async () => {

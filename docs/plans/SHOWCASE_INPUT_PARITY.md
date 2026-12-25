@@ -60,7 +60,7 @@ window. Approving them is a founder step, not code. The tools only said "failed"
 5. **A failed startPreview went unrecovered.**
    - Fixed: the confirmed name is kept even when the tool fails at consent.
    - Fixed: after the call, a startPreview that sent no link is logged as `preview_pending` with its reason, for the
-     workflow's link step, the follow-up turn and the team.
+     workflow's link step, the follow-up turn and the team. The link step then sends one even when an earlier link went.
    - Fixed: the send's own error (for example "not approved on the sending WhatsApp number yet") now reaches the agent
      and the run detail, not only "failed".
    - Fixed: the live and claim links after a publish (publishSite, and the publish queued for the end of a design) go

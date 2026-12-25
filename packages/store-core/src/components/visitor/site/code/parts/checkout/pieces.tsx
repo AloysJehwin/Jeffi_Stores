@@ -12,11 +12,13 @@ import { cartLineUnitPrice } from '@/lib/orders/cart-line-price'
 import { roundStoreLine } from '@/lib/orders/store-money'
 import { isEuropeanStore } from '@/lib/legals/europe'
 import { PaymentSections, UpiManualDialog } from '@/components/payments'
+import StripePayRow from '@/components/shared/StripePayRow'
 import type { CheckoutParts } from './context'
 import { badgeColumns } from './TrustBadges'
 import UnitLabel from '@/components/shared/UnitLabel'
 import { AddonLineList } from '@/components/shared/CartLineAddons'
 import PriorPriceNote from '@/components/shared/PriorPrice'
+import { TaxRows } from '@/components/shared/CheckoutTax'
 import { shownPrior } from '@/lib/catalog/prior-price-shared'
 import { LineDeliveryNote, OptionChargeNote } from '@/components/shared/DeliverySpeed'
 
@@ -356,12 +358,13 @@ export function OrderNotes({ c }: P) {
 
 /** The payment choices (UPI, Razorpay, COD as the store and the order allow) and why none may be possible. */
 export function PaymentMethod({ c }: P) {
-  const { finalTotal, upiEnabled, isRazorpayEnabled, codAvailable, bankAvailable, manualMethods, paymentMethod, choosePayment, noPaymentMethod, serviceable } = c
+  const { finalTotal, upiEnabled, isRazorpayEnabled, codAvailable, bankAvailable, manualMethods, paymentMethod, choosePayment, noPaymentMethod, serviceable, stripeOn } = c
   const t = useTranslations('checkout')
   return (
     <>
       <h2 className="ui-heading text-xl font-bold text-foreground mb-4">{t('parts.paymentMethod')}</h2>
       <div className="space-y-3">
+        {stripeOn && <StripePayRow checked={paymentMethod === 'stripe'} onSelect={() => choosePayment('stripe')} />}
         <PaymentSections
           amountInr={finalTotal}
           upi={upiEnabled}
@@ -369,7 +372,7 @@ export function PaymentMethod({ c }: P) {
           bankTransfer={bankAvailable}
           cod={codAvailable}
           manualMethods={manualMethods}
-          value={paymentMethod}
+          value={paymentMethod === 'stripe' ? null : paymentMethod}
           onChange={choosePayment}
         />
         {noPaymentMethod && (
@@ -533,6 +536,7 @@ export function SummaryLines({ c }: P) {
           <p className="mt-0.5">{t('zones.dutyBody')}</p>
         </div>
       )}
+      <TaxRows tax={c.storeTax ?? null} place="above" />
       <div className="border-t border-border-default pt-3">
         <div className="flex justify-between text-lg font-bold text-foreground">
           <span>{t('parts.total')}</span>
@@ -540,6 +544,7 @@ export function SummaryLines({ c }: P) {
             {fmt.money(finalTotal)}
           </span>
         </div>
+        <TaxRows tax={c.storeTax ?? null} place="below" />
         {!abroad && <p className="text-xs text-foreground-muted mt-1">{t('parts.allTaxes')}</p>}
       </div>
     </div>
@@ -600,14 +605,14 @@ export function PlaceOrderButton({ c }: P) {
       >
         {isSubmitting ? (
           <>
-            <div className="animate-spin w-5 h-5 border-2 border-current border-t-transparent rounded-full mr-2"></div>
+            <div className="animate-spin w-5 h-5 border-2 border-current border-t-transparent rounded-full me-2"></div>
             {isOnlinePay ? t('checkoutScreen.processing') : t('checkoutScreen.placingOrder')}
           </>
         ) : orderAndPay ? (
           t('checkoutScreen.orderAndPay')
         ) : isOnlinePay ? (
           <>
-            <svg className="w-5 h-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <svg className="w-5 h-5 me-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path
                 strokeLinecap="round"
                 strokeLinejoin="round"
@@ -620,7 +625,7 @@ export function PlaceOrderButton({ c }: P) {
         ) : paymentMethod === 'cod' ? (
           <>
             {t('checkoutScreen.payOnDelivery')}
-            <svg className="w-5 h-5 ml-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <svg className="w-5 h-5 ms-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path
                 strokeLinecap="round"
                 strokeLinejoin="round"
@@ -632,7 +637,7 @@ export function PlaceOrderButton({ c }: P) {
         ) : (
           <>
             {t('checkoutScreen.placeOrder')}
-            <svg className="w-5 h-5 ml-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <svg className="w-5 h-5 ms-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
             </svg>
           </>

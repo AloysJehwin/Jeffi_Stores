@@ -3,6 +3,8 @@ import { controlPlanePool, getDraft } from '@/lib/tenant-registry'
 import type { SiteAudience } from '@jeffi/site-blocks'
 import { cleanSocials, whatsappDigits, type StoreSocials } from '@/lib/catalog/store-socials'
 import type { StudioContact } from '@/lib/site/studio/types'
+import { joinAddress } from '@controller/lib/kyb/intl'
+import { signupRegion } from '@controller/lib/region/tenant-region'
 import { getStudioSessionById, type StudioSession } from './sessions'
 
 /** What the wizard already knows about the store, from the onboarding draft (Plan and Store steps). */
@@ -18,6 +20,8 @@ export interface StudioStoreContext {
   /** How customers reach the store, as its site shows it. */
   contact: StudioContact
   socials: StoreSocials
+  /** The store's country when it is not India, for the studio's prompts. */
+  country?: string
 }
 
 // The business portal comes with Pro and Enterprise (PLAN_FEATURE_MATRIX.md).
@@ -33,13 +37,17 @@ export function studioStoreContextFrom(data: Record<string, any>): StudioStoreCo
   const phone = text(c.phone, 20)
   const email = text(c.email, 200)
   const line = text(c.address, 300)
-  const whatsapp = whatsappDigits(c.whatsappSame ? c.phone : c.whatsapp) || ''
+  const region = signupRegion(data.region)
+  const whatsapp = whatsappDigits(c.whatsappSame ? c.phone : c.whatsapp, region.country) || ''
   const contact: StudioContact = {}
   if (/^\+?\d{8,15}$/.test(phone.replace(/[\s-]/g, ''))) contact.phone = phone
   if (whatsapp) contact.whatsapp = whatsapp
   if (EMAIL.test(email)) contact.email = email
   // Only with a street line, as the store's site_settings take it (provisioning/seed-settings.ts).
-  if (line) contact.address = [line, text(c.city, 80), [text(c.state, 80), text(c.pincode, 10)].filter(Boolean).join(' ')].filter(Boolean).join(', ')
+  if (line)
+    contact.address = region.isIndia
+      ? [line, text(c.city, 80), [text(c.state, 80), text(c.pincode, 10)].filter(Boolean).join(' ')].filter(Boolean).join(', ')
+      : joinAddress(region.country, { line, city: text(c.city, 80), region: text(c.state, 80), postcode: text(c.pincode, 10) })
   return {
     storeName: String(data.displayName ?? '').trim().slice(0, 120) || 'Your store',
     categories: Array.isArray(data.productCats) ? data.productCats.map(String).slice(0, 12) : [],
@@ -50,6 +58,7 @@ export function studioStoreContextFrom(data: Record<string, any>): StudioStoreCo
     about: text(data.about, 600),
     contact,
     socials: cleanSocials(data.socials),
+    ...(region.isIndia ? {} : { country: region.country }),
   }
 }
 
@@ -67,6 +76,7 @@ export function studioStoreAnswers(ctx: StudioStoreContext): Record<string, unkn
     ...(ctx.about ? { about: ctx.about } : {}),
     ...(Object.keys(ctx.contact).length ? { contact: ctx.contact } : {}),
     ...(Object.keys(ctx.socials).length ? { socials: ctx.socials } : {}),
+    ...(ctx.country ? { country: ctx.country } : {}),
   }
 }
 
@@ -88,7 +98,7 @@ const pick = (o: unknown, keys: string[]) =>
  */
 export async function syncStudioStore(session: StudioSession, ctx: StudioStoreContext): Promise<StudioSession> {
   const answers = studioStoreAnswers(ctx)
-  const answerKeys = ['logoUrl', 'tagline', 'about', 'contact', 'socials', ...('storeName' in answers ? ['storeName'] : [])]
+  const answerKeys = ['logoUrl', 'tagline', 'about', 'contact', 'socials', 'country', ...('storeName' in answers ? ['storeName'] : [])]
   const store: Record<string, unknown> = {
     name: ctx.storeName,
     logo: ctx.logoUrl,

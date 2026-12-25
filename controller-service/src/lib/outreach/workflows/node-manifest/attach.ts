@@ -55,7 +55,7 @@ const TOOL_TEXT: Record<string, [label: string, description: string]> = {
 
 const humanize = (name: string): string => name.replace(/([a-z0-9])([A-Z])/g, '$1 $2').toLowerCase().replace(/^./, c => c.toUpperCase())
 
-const FILLER: FieldSpec = { key: 'filler', label: 'Filler line', kind: 'text', help: 'Said while the tool runs' }
+const FILLER: FieldSpec = { key: 'filler', label: 'Filler line', kind: 'text', help: 'Said while the tool runs, on calls in the language it is written in' }
 const TIMEOUT: FieldSpec = { key: 'timeoutSeconds', label: 'Time limit (seconds)', kind: 'number' }
 const RUNTIME: FieldSpec = {
   key: 'runtime',
@@ -72,7 +72,7 @@ const RUNTIME: FieldSpec = {
 /** Tools whose result changes how the call goes on in the same turn: never in the background. */
 export const SYNC_ONLY_TOOLS: ReadonlySet<string> = new Set(['endCall', 'switchLanguage', 'scheduleCallback', 'recordConsent', 'markOutcome', 'logOutcome', 'setOutcome', 'getJob'])
 
-/** One tool.<name> per catalog tool the voice channel can use. Always-on tools (opt-out, hand-off) need no node. */
+/** One tool.<name> per catalog tool the voice channel can use. Always-on tools (opt-out, hand-off, team question) need no node. */
 const builtinTools = (): Record<string, NodeSpec> => {
   const out: Record<string, NodeSpec> = {}
   for (const [name, t] of Object.entries(TOOL_MANIFEST)) {

@@ -23,11 +23,11 @@ const GERMANY = { store_country: 'DE', store_currency: 'EUR', store_time_zone: '
 const future = new Date(Date.now() + 86_400_000)
 
 describe('storeSettings', () => {
-  it('turns SMS and WhatsApp off for a store abroad; an Indian store keeps its own switches', async () => {
-    ownStore({ ...GERMANY, feature_sms_enabled: 'true' })
+  it("reads a store's own switches and its region", async () => {
+    ownStore({ ...GERMANY, feature_sms_enabled: 'false' })
     const de = await storeSettings('t-settings-de')
     expect(de.region).toMatchObject({ country: 'DE', currency: 'EUR', timeZone: 'Europe/Berlin', isIndia: false })
-    expect([...de.off].sort()).toEqual(['sms', 'whatsapp'])
+    expect([...de.off]).toEqual(['sms'])
 
     ownStore({ store_country: 'IN', feature_whatsapp_enabled: 'false' })
     const india = await storeSettings('t-settings-in')
@@ -59,7 +59,7 @@ describe('storeSettings', () => {
 })
 
 describe('assertChannelOn for a store abroad', () => {
-  it('refuses SMS and WhatsApp outside India, in the API space too, and lets email through', async () => {
+  it('refuses SMS and WhatsApp without a number of its own, in the API space too, and lets email through', async () => {
     ownStore(GERMANY)
     await expect(assertChannelOn('t-assert-de', 'sms')).rejects.toMatchObject({ status: 409, code: 'channel_disabled' })
     await expect(assertChannelOn('t-assert-de', 'whatsapp', 'api')).rejects.toMatchObject({ status: 409, code: 'channel_disabled' })

@@ -219,7 +219,7 @@ export default function InvoicesMobileList({
               <Field label={t('invoices.cols.customer')} value={selected.customer_name || '—'} />
               <Field label={t('invoices.cols.phone')} value={selected.customer_phone ? (india ? `+91 ${selected.customer_phone}` : selected.customer_phone) : '—'} />
               <Field label={t('invoices.modal.order')} value={selected.order_number || '—'} />
-              <Field label="GSTIN" value={selected.buyer_gstin || '—'} />
+              <Field label={india ? 'GSTIN' : t('financial.abroad.taxId')} value={selected.buyer_gstin || '—'} />
               {selected.ajio_invoice && <Field label={t('invoices.badges.ajioInvoice')} value={selected.invoice_number} />}
             </div>
           </div>

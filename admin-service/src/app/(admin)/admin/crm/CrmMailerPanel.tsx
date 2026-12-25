@@ -11,6 +11,7 @@ import EmailComposer from '@/components/admin/email-composer/EmailComposer'
 import Link from 'next/link'
 import { useToast } from '@/contexts/ToastContext'
 import { ap } from '@/lib/shared/admin-path'
+import { productUrl } from '@/lib/social/product-url'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
@@ -172,8 +173,6 @@ const DEFAULT_TEMPLATES: QuickTemplate[] = [
   },
 ]
 
-const BASE_URL = process.env.NEXT_PUBLIC_BASE_URL || 'https://jeffistores.in'
-
 const EMAIL_TEMPLATES = ['promotion', 'announcement'] as const
 
 const inputCls =
@@ -270,11 +269,11 @@ export default function CrmMailerPanel({ segmentKey, segmentLabel, segmentName =
   const buildTemplateData = useCallback((): Record<string, string> => {
     const data: Record<string, string> = { headline, body }
     if (attachMode === 'product' && selectedProduct) {
-      const productUrl = selectedProduct.slug ? `${BASE_URL}/products/${selectedProduct.slug}` : null
+      const link = selectedProduct.slug ? productUrl(selectedProduct.slug) : null
       data.body = [
         body,
         // i18n-ignore sent to the customer
-        `\nCheck out: <strong>${selectedProduct.name}</strong> — starting at ${india ? `₹${Math.round(selectedProduct.base_price).toLocaleString('en-IN')}` : sf.money(Math.round(selectedProduct.base_price), { fractionDigits: 0 })}${productUrl ? `\n<a href="${productUrl}" style="color:#e07b3f;">View Product →</a>` : ''}`,
+        `\nCheck out: <strong>${selectedProduct.name}</strong> — starting at ${india ? `₹${Math.round(selectedProduct.base_price).toLocaleString('en-IN')}` : sf.money(Math.round(selectedProduct.base_price), { fractionDigits: 0 })}${link ? `\n<a href="${link}" style="color:#e07b3f;">View Product →</a>` : ''}`,
       ]
         .filter(Boolean)
         .join('\n')

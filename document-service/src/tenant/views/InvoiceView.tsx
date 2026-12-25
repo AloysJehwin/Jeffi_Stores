@@ -1,9 +1,11 @@
+import { paperTax } from '@jeffi/gst'
 import { INDIA_REGION } from '@jeffi/i18n'
 import { fmtQty } from '../../lib/number-display'
 import { ENGLISH_TEXT, type DocText } from '../../lib/doc-text'
 import { countryName, localityLine } from '../../lib/address-lines'
 import { paymentModeText } from '../../lib/invoice-dispatch'
 import { addressLine, chargesGst, documentDay, pageDay, pageMoney, quantityFormat, type DocumentRegion } from '../../lib/doc-region'
+import TaxLines from './TaxLines'
 
 interface Props {
   order: any
@@ -28,6 +30,7 @@ export default function InvoiceView({ order, items, settings, token, text = ENGL
   const pdfHref = `/${encodeURIComponent(token)}/pdf`
 
   const gst = chargesGst(region)
+  const tax = gst ? null : paperTax(order)
   const india = region.country === INDIA_REGION.country
   const currency = order.currency || region.currency
   const money = pageMoney(currency)
@@ -55,6 +58,7 @@ export default function InvoiceView({ order, items, settings, token, text = ENGL
   const sgst = Number(order.sgst_amount) || 0
   const igst = Number(order.igst_amount) || 0
   const total = Number(order.total_amount) || 0
+  const net = total - (tax?.lines.reduce((s, l) => s + l.amount, 0) ?? 0)
   const hasGst = gst && (cgst > 0 || sgst > 0 || igst > 0)
 
   const discount = Number(order.discount_amount) || 0
@@ -118,6 +122,7 @@ export default function InvoiceView({ order, items, settings, token, text = ENGL
               )}
               {settings.business_address && <p className="text-gray-500 mt-0.5">{addressLine(settings.business_address, region.country)}</p>}
               {gst && settings.business_gstin && <p className="text-gray-500 mt-0.5">GSTIN: {settings.business_gstin}</p>}
+              {!gst && settings.business_vat_id && <p className="text-gray-500 mt-0.5">{text.t('page.taxId', { id: settings.business_vat_id })}</p>}
               {settings.business_phone && <p className="text-gray-500 mt-0.5">{text.t('page.phone', { phone: settings.business_phone })}</p>}
               {settings.business_email && <p className="text-gray-500 mt-0.5">{settings.business_email}</p>}
             </div>
@@ -211,7 +216,7 @@ export default function InvoiceView({ order, items, settings, token, text = ENGL
                   const unitExclGST =
                     mrpVal != null && mrpVal > 0
                       ? mrpVal
-                      : Number(item.taxable_amount) > 0 && qty > 0
+                      : gst && Number(item.taxable_amount) > 0 && qty > 0
                         ? Number(item.taxable_amount) / qty
                         : Number(item.unit_price)
                   return (
@@ -277,10 +282,12 @@ export default function InvoiceView({ order, items, settings, token, text = ENGL
                   <span>{money(shipping)}</span>
                 </div>
               )}
+              {tax && !tax.included && <TaxLines tax={tax} net={net} text={text} money={money} />}
               <div className="flex justify-between px-4 py-3 bg-[#1a3a4a] text-white font-bold">
                 <span>{text.t('page.total')}</span>
                 <span>{money(total)}</span>
               </div>
+              {tax?.included && <TaxLines tax={tax} net={net} text={text} money={money} />}
             </div>
           </div>
 

@@ -1,4 +1,4 @@
-# Store-locale allowlist, ecom site (W20): files that still hold rupee or India-time literals.
+# Store-locale allowlist, ecom site: files that still hold rupee or India-time literals.
 # Fix a file, then delete its line or drop its check (or run the check with --prune). Never add a line.
 # <path> <money|time|money time>  # reason (scripts/lib/store-locale.mjs)
 
@@ -9,28 +9,12 @@ controller-service/src/app/(ecom)/ecom/_ui/service-previews.tsx money time  # sa
 controller-service/src/app/(ecom)/ecom/apps/_demos/GoogleAdsDemo.tsx money  # sample Indian store
 controller-service/src/app/(ecom)/ecom/apps/_demos/MailerDemo.tsx time  # sample Indian store
 controller-service/src/app/(ecom)/ecom/apps/_demos/kit.tsx money time  # sample Indian store
-controller-service/src/app/(ecom)/ecom/dashboard/_components/PlayDialog.tsx money  # a store's order amounts: need the store's currency
-controller-service/src/app/(ecom)/ecom/dashboard/_components/finance.tsx money  # fmt shows Jeffi charges and a store's own sales and payouts; the store side needs its currency
-controller-service/src/app/(ecom)/ecom/dashboard/billing/AdFreeCard.tsx money time  # Jeffi's billing (W28)
-controller-service/src/app/(ecom)/ecom/dashboard/billing/BillingClient.tsx money time  # Jeffi's billing (W28)
-controller-service/src/app/(ecom)/ecom/dashboard/billing/Invoices.tsx time  # Jeffi's billing (W28)
-controller-service/src/app/(ecom)/ecom/dashboard/billing/MessagingAddonCard.tsx money time  # Jeffi's billing (W28)
-controller-service/src/app/(ecom)/ecom/dashboard/billing/subscribe/page.tsx money time  # Jeffi's billing (W28)
-controller-service/src/app/(ecom)/ecom/dashboard/business/BusinessClient.tsx time
-controller-service/src/app/(ecom)/ecom/dashboard/business/DocCard.tsx time
-controller-service/src/app/(ecom)/ecom/dashboard/documents/BulkDocuments.tsx money  # a store's invoice amounts: need the store's currency
-controller-service/src/app/(ecom)/ecom/dashboard/layout.tsx time
-controller-service/src/app/(ecom)/ecom/dashboard/licences/LicencesClient.tsx time
-controller-service/src/app/(ecom)/ecom/dashboard/page.tsx time
-controller-service/src/app/(ecom)/ecom/dashboard/showcase/[siteId]/MultilingualCard.tsx time
-controller-service/src/app/(ecom)/ecom/dashboard/showcase/[siteId]/analytics/_components/shared.tsx time
-controller-service/src/app/(ecom)/ecom/dashboard/showcase/[siteId]/leads/LeadCard.tsx time
-controller-service/src/app/(ecom)/ecom/dashboard/showcase/hosting-text.ts time
-controller-service/src/app/(ecom)/ecom/onboard/OnboardWizard.tsx money time
-controller-service/src/app/(ecom)/ecom/onboard/ServicePicker.tsx money
-controller-service/src/app/(ecom)/ecom/onboard/StoreStep.tsx money
-controller-service/src/app/(ecom)/ecom/onboard/_studio/BuildStep.tsx money
-controller-service/src/app/(ecom)/ecom/onboard/_studio/VisualStudio.tsx money
+controller-service/src/app/(ecom)/ecom/dashboard/billing/AdFreeCard.tsx money time  # Jeffi's own billing, always in rupees and on Indian time
+controller-service/src/app/(ecom)/ecom/dashboard/billing/BillingClient.tsx money time  # Jeffi's own billing, always in rupees and on Indian time
+controller-service/src/app/(ecom)/ecom/dashboard/billing/Invoices.tsx time  # Jeffi's own billing, always in rupees and on Indian time
+controller-service/src/app/(ecom)/ecom/dashboard/billing/MessagingAddonCard.tsx money time  # Jeffi's own billing, always in rupees and on Indian time
+controller-service/src/app/(ecom)/ecom/dashboard/billing/subscribe/page.tsx money time  # Jeffi's own billing, always in rupees and on Indian time
+controller-service/src/app/(ecom)/ecom/onboard/OnboardWizard.tsx time  # a returning owner's old backup: when Jeffi took it and how long Jeffi keeps it, on Indian time
 controller-service/src/app/(ecom)/ecom/tools/_lib/invoice.ts money  # India-only GST invoice tool
 controller-service/src/app/(ecom)/ecom/tools/_lib/money.ts money  # the free tools work in rupees; their pages stay as they are
 controller-service/src/lib/ecom/cost.ts time  # Jeffi's billing day runs on India time

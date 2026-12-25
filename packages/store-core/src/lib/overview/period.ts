@@ -63,6 +63,12 @@ export function presetRange(id: PeriodPreset, today = istToday(), fyStartMonth =
   }
 }
 
+/** The financial year `day` falls in, to its last day. */
+export function financialYear(day = istToday(), fyStartMonth = INDIA_REGION.fyStartMonth): Period {
+  const { from } = presetRange('fy', day, fyStartMonth)
+  return { from, to: fmt(Date.UTC(+from.slice(0, 4) + 1, fyStartMonth - 1, 0)) }
+}
+
 export function matchPreset(p: Period, today = istToday(), fyStartMonth?: number): PeriodPreset | null {
   return PERIOD_PRESETS.find(x => {
     const r = presetRange(x.id, today, fyStartMonth)

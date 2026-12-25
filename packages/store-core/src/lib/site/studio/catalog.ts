@@ -2,8 +2,10 @@ import type { SampleCatalog } from '../data/types'
 import { pictureFor, searchTerms } from '@/lib/ai/stock'
 import { askJson, listOf, orNull, pick, rng, shuffle, str, studioBudgetLeft } from './ai'
 import type { StudioBrief } from './types'
+import { placeOf } from './place'
+import { INDIA_REGION } from '@/lib/region/store-region'
 
-// The sample catalogue the studio previews the site with: categories, 12-24 believable products in INR with
+// The sample catalogue the studio previews the site with: categories, 12-24 believable products priced in rupees (sample-prices.ts converts them for a store abroad) with
 // attributes, brands, a few reviews and offers. Provisioning seeds it into the new store (provisioning/seed.ts), so the
 // owner starts from it. Each product gets a photo (addPictures: a stock photo, else one made within the budget); without
 // one the Image component draws a placeholder.
@@ -14,6 +16,8 @@ const MIN_PRODUCTS = 12
 const MAX_PRODUCTS = 24
 const PRICE: Record<StudioBrief['priceTier'], [number, number]> = { value: [149, 1499], mid: [499, 4999], premium: [1499, 14999], luxury: [7999, 89999] }
 const NAMES = ['Ananya S.', 'Rohit K.', 'Meera P.', 'Arjun N.', 'Kavya R.', 'Farhan A.', 'Lakshmi V.', 'Ishaan M.', 'Priya D.', 'Sandeep G.']
+const NAMES_ABROAD = ['Anna S.', 'Lukas K.', 'Maria P.', 'David N.', 'Sofia R.', 'Daniel A.', 'Laura V.', 'Jonas M.', 'Emma D.', 'Paul G.']
+const names = (b: StudioBrief) => (placeOf(b).isIndia ? NAMES : NAMES_ABROAD)
 
 // 'Home Décor' → 'home-decor': NFKD splits off the accent, which is then dropped (not turned into a hyphen).
 export const slugify = (s: string) =>
@@ -59,11 +63,12 @@ function fallbackProducts(b: StudioBrief, cats: SampleCatalog['categories'], n: 
 }
 
 export async function sampleCatalog(b: StudioBrief, opts: { images?: number } = {}): Promise<SampleCatalog> {
+  const where = placeOf(b)
   const out =
     studioBudgetLeft() > 0
       ? await askJson(
-          `You make a believable sample catalogue for a new Indian online store, used only to preview its website design (the owner's real products replace it). Realistic product names in the store's vocabulary, prices in INR fitting the price tier, real-sounding attributes (material, size, weight, care, origin as fits the category).
-Return JSON {"tagline": short, "about": two sentences, "categories": [4-6 {"name", "description"}], "brands": [2-5 {"name"}] (the store's own label counts), "products": [16-20 {"name", "price": number, "mrp": number or null (higher than price when on sale), "category": a category name, "brand": a brand name or null, "description": one or two sentences, "attributes": {"Material": "…", …}, "badge": "New"|"Bestseller"|null, "imagePrompt": a product photo description, "photoQuery": a 2-4 word stock-photo search for this kind of product, e.g. "silk saree" or "brass diya"}], "reviews": [6 {"product": a product name, "rating": 4-5, "title", "comment": one or two sentences, "author": Indian first name and initial}], "offers": [1-2 {"title", "subtitle", "badge", "cta"}]}.`,
+          `You make a believable sample catalogue for ${where.isIndia ? 'a new Indian online store' : `a new online store in ${where.country}`}, used only to preview its website design (the owner's real products replace it). Realistic product names in the store's vocabulary, prices in ${INDIA_REGION.currency}${where.isIndia ? '' : " (Indian rupees: they are converted to the store's currency later)"} fitting the price tier, real-sounding attributes (material, size, weight, care, origin as fits the category).
+Return JSON {"tagline": short, "about": two sentences, "categories": [4-6 {"name", "description"}], "brands": [2-5 {"name"}] (the store's own label counts), "products": [16-20 {"name", "price": number, "mrp": number or null (higher than price when on sale), "category": a category name, "brand": a brand name or null, "description": one or two sentences, "attributes": {"Material": "…", …}, "badge": "New"|"Bestseller"|null, "imagePrompt": a product photo description, "photoQuery": a 2-4 word stock-photo search for this kind of product, e.g. "silk saree" or "brass diya"}], "reviews": [6 {"product": a product name, "rating": 4-5, "title", "comment": one or two sentences, "author": ${where.isIndia ? 'Indian first name and initial' : `a first name and initial usual in ${where.country}`}}], "offers": [1-2 {"title", "subtitle", "badge", "cta"}]}.`,
           `Store: ${b.storeName}. ${b.summary} Sells ${b.category} to ${b.audience}. Price tier ${b.priceTier}. Words: ${b.vocabulary.join(', ')}. Voice: ${b.voice}.`,
           { maxTokens: 6000, temperature: 0.8, modelHint: 'copy' }
         ).catch(orNull)
@@ -120,11 +125,11 @@ Return JSON {"tagline": short, "about": two sentences, "categories": [4-6 {"name
   const bySlugOrName = (v: unknown) => products.find(p => p.slug === slugify(String(v ?? '')) || p.name.toLowerCase() === String(v ?? '').toLowerCase())?.slug
   let reviews: SampleCatalog['reviews'] = listOf(out, 'reviews')
     .map(x => (x && typeof x === 'object' ? (x as Record<string, unknown>) : {}))
-    .map(x => ({ productSlug: bySlugOrName(x.product ?? x.productSlug ?? x.productName) ?? pick(r, products).slug, rating: Math.max(1, Math.min(5, Math.round(Number(x.rating) || 5))), title: str(x.title, 80) || null, comment: str(x.comment ?? x.text, 400), author: str(x.author ?? x.name, 40, pick(r, NAMES)) }))
+    .map(x => ({ productSlug: bySlugOrName(x.product ?? x.productSlug ?? x.productName) ?? pick(r, products).slug, rating: Math.max(1, Math.min(5, Math.round(Number(x.rating) || 5))), title: str(x.title, 80) || null, comment: str(x.comment ?? x.text, 400), author: str(x.author ?? x.name, 40, pick(r, names(b))) }))
     .filter(x => x.comment)
     .slice(0, 10)
   if (reviews.length < 3) {
-    reviews = shuffle(r, products).slice(0, 4).map((p, i) => ({ productSlug: p.slug, rating: i === 3 ? 4 : 5, title: null, comment: `Lovely ${p.name.toLowerCase()}, just as described and well packed.`, author: NAMES[i] }))
+    reviews = shuffle(r, products).slice(0, 4).map((p, i) => ({ productSlug: p.slug, rating: i === 3 ? 4 : 5, title: null, comment: `Lovely ${p.name.toLowerCase()}, just as described and well packed.`, author: names(b)[i] }))
   }
   const offers = listOf(out, 'offers')
     .map(x => (x && typeof x === 'object' ? (x as Record<string, unknown>) : {}))

@@ -107,6 +107,15 @@ describe('quotations', () => {
     expect(d.won.current).toEqual({ count: 0, value: 0, avgDaysToAccept: null })
     expect(d.attention.map(a => a.key)).toEqual(['expiring', 'drafts'])
   })
+  it('words the pipeline amounts in the currency the snapshot reads', async () => {
+    vi.mocked(queryMany).mockResolvedValue([])
+    vi.mocked(queryOne).mockResolvedValue({ open: '3', open_value: '900', expiring: '1', expiring_value: '1000', lapsed: '0', lapsed_value: '0', stale_drafts: '0', currency: 'EUR' } as any)
+    const d = await loadQuotationOverview(P)
+    expect(d.attention[0]).toMatchObject({ key: 'expiring', sub: `€1,000 to follow up before day ${QUOTE_VALID_DAYS}` })
+    expect(d.attention[0].i18n).toMatchObject({ sub: 'quotations.expiring.subAbroad', params: { amount: '€1,000' } })
+    expect(d.pipeline).not.toHaveProperty('currency')
+    expect(vi.mocked(queryOne).mock.calls[0][0]).toContain('public.store_currency()')
+  })
 })
 
 describe('cash sale', () => {

@@ -37,8 +37,11 @@ const cleanList = (raw: string | null | undefined, commas: boolean) =>
     .filter(v => v.length <= MAX_VALUE_LENGTH)
     .slice(0, MAX_FILTER_VALUES)
 
-export const IST_FROM = (p: string) => `(${p}::date)::timestamp AT TIME ZONE 'Asia/Kolkata'`
-export const IST_TO = (p: string) => `(${p}::date + 1)::timestamp AT TIME ZONE 'Asia/Kolkata'`
+// The store's zone, read once per query; India's for a store that names none.
+export const STORE_TZ = '(SELECT public.store_tz())'
+/** A day's bounds on the store's clock: from its first instant, to the first instant of the next day. */
+export const DAY_FROM = (p: string) => `(${p}::date)::timestamp AT TIME ZONE ${STORE_TZ}`
+export const DAY_TO = (p: string) => `(${p}::date + 1)::timestamp AT TIME ZONE ${STORE_TZ}`
 
 export function searchParamOf(entity: FilterEntity): string {
   return entity.search?.param ?? SEARCH_PARAM
@@ -159,8 +162,8 @@ function fieldConditions(f: KeyedField, s: FieldSql, q: FilterQuery, bind: Bind,
         if (from) out.push(`${s.expr} >= ${bind(from)}::date`)
         if (to) out.push(`${s.expr} <= ${bind(to)}::date`)
       } else {
-        if (from) out.push(`${s.expr} >= ${IST_FROM(bind(from))}`)
-        if (to) out.push(`${s.expr} < ${IST_TO(bind(to))}`)
+        if (from) out.push(`${s.expr} >= ${DAY_FROM(bind(from))}`)
+        if (to) out.push(`${s.expr} < ${DAY_TO(bind(to))}`)
       }
       return out
     }

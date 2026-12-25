@@ -1,10 +1,12 @@
 import { generateInvoiceNumber, getFinancialYear, stateFromCode } from '@jeffi/gst'
-import { resolveRecipientLocale } from '@jeffi/i18n'
+import { countryInfo, formatMoney, resolveRecipientLocale } from '@jeffi/i18n'
 import { getTranslator } from '@jeffi/i18n/load'
 import { controlPlanePool } from '@/lib/tenant-registry'
 import { fetchService } from '@/lib/ecom/service-client'
 import { sendPlatformInvoiceEmail } from '@/lib/shared/ecom-emails'
 import { FLAGSHIP_TENANT_ID } from '@/lib/payments/wallet'
+import { INDIA_REGION, isIndiaStore } from '@/lib/region'
+import { loadUsdInr } from './fx'
 
 // Jeffi's own tax invoices to tenants. Rendered by document-service as the flagship (no wallet charge),
 // numbered JC/<FY>/NNN, emailed to the store owner with the PDF. One per payment: (kind, external_ref).
@@ -19,6 +21,10 @@ export interface PlatformCharge {
   pricesIncludeGst: boolean
   credited?: number // wallet top-ups: the amount added to the wallet
 }
+
+/** What rule 46 of the CGST Rules wants on an export invoice under a letter of undertaking. Confirm the wording and the
+ * undertaking with the tax adviser before INTL_BILLING_ENABLED goes on. */
+export const EXPORT_ENDORSEMENT = 'SUPPLY MEANT FOR EXPORT UNDER BOND OR LETTER OF UNDERTAKING WITHOUT PAYMENT OF INTEGRATED TAX'
 
 const FLAGSHIP = { id: FLAGSHIP_TENANT_ID, slug: 'platform' }
 const PREFIX = 'JC'
@@ -39,19 +45,33 @@ async function seller(pool: ReturnType<typeof controlPlanePool>) {
 
 async function buyer(pool: ReturnType<typeof controlPlanePool>, tenantId: string) {
   const r = (await pool.query(
-    `SELECT t.display_name, k.business_name, k.gst_number, k.business_address, k.mobile, o.email, o.name AS owner_name, o.preferred_locale
+    `SELECT t.display_name, t.country, k.business_name, k.gst_number, k.business_address, k.mobile, o.email, o.name AS owner_name, o.preferred_locale,
+            k.pan, k.address_line, k.address_city, k.address_state, k.address_pincode
        FROM tenants t
        LEFT JOIN tenant_kyc k ON k.tenant_id = t.id
        LEFT JOIN owner_tenants ot ON ot.tenant_id = t.id
        LEFT JOIN owners o ON o.id = ot.owner_id
       WHERE t.id = $1 LIMIT 1`, [tenantId])).rows[0]
   if (!r) return null
-  const gstin = (r.gst_number ?? '').trim().toUpperCase()
-  return {
+  const who = {
     store: r.display_name as string,
     email: r.email as string | null,
     // The store owner's language, for the invoice itself.
     locale: resolveRecipientLocale({ preferred: r.preferred_locale }),
+  }
+  const country = (r.country ?? '').trim().toUpperCase() || INDIA_REGION.country
+  if (!isIndiaStore({ country })) {
+    const parts = r.address_line
+      ? { address: r.address_line, city: r.address_city || undefined, state: r.address_state || undefined, pincode: r.address_pincode || undefined }
+      : { address: r.business_address || undefined }
+    // Outside India tenant_kyc.pan holds the tax ID.
+    const party = { name: r.business_name || r.display_name, ...parts, country, tax_id: r.pan || undefined, email: r.email || undefined, phone: r.mobile || undefined }
+    return { ...who, exportTo: country, party }
+  }
+  const gstin = (r.gst_number ?? '').trim().toUpperCase()
+  return {
+    ...who,
+    exportTo: null,
     party: {
       name: r.business_name || r.display_name,
       address: r.business_address || undefined,
@@ -61,6 +81,17 @@ async function buyer(pool: ReturnType<typeof controlPlanePool>, tenantId: string
       phone: r.mobile || undefined,
     },
   }
+}
+
+/** An export invoice's notes: the endorsement, where the supply goes, and the rupee amount in dollars at the day's rate. */
+async function exportNotes(country: string, amountInr: number, words: Awaited<ReturnType<typeof getTranslator>>): Promise<string[]> {
+  const rate = (await loadUsdInr().catch(() => null))?.rate
+  const inr = (n: number) => formatMoney(n, { currency: INDIA_REGION.currency, locale: 'en', fractionDigits: 2 })
+  return [
+    EXPORT_ENDORSEMENT,
+    words('platform.placeOfSupply', { country: countryInfo(country)?.english ?? country }),
+    ...(rate ? [words('platform.inDollars', { amount: inr(amountInr), usd: formatMoney(amountInr / rate, { currency: 'USD', locale: 'en' }), rate: inr(rate) })] : []),
+  ]
 }
 
 export async function issuePlatformInvoice(c: PlatformCharge): Promise<void> {
@@ -88,6 +119,8 @@ export async function issuePlatformInvoice(c: PlatformCharge): Promise<void> {
     }
 
     const words = await getTranslator(to.locale, 'documents')
+    const paid = words('platform.invoiceNote', { payment: c.externalRef })
+    // An export is zero-rated: what was charged is the taxable value.
     const res = await fetchService('documents', FLAGSHIP, '/documents/invoice', {
       method: 'POST',
       internal: true,
@@ -96,9 +129,9 @@ export async function issuePlatformInvoice(c: PlatformCharge): Promise<void> {
         reference: c.externalRef,
         seller: await seller(pool),
         buyer: to.party,
-        items: [{ description: c.description, hsn: c.sac, quantity: 1, unit: 'service', unit_price: c.amountInr, gst_rate: 18 }],
-        prices_include_gst: c.pricesIncludeGst,
-        notes: words('platform.invoiceNote', { payment: c.externalRef }),
+        items: [{ description: c.description, hsn: c.sac, quantity: 1, unit: 'service', unit_price: c.amountInr, gst_rate: to.exportTo ? 0 : 18 }],
+        prices_include_gst: to.exportTo ? false : c.pricesIncludeGst,
+        notes: to.exportTo ? [...(await exportNotes(to.exportTo, c.amountInr, words)), paid].join('\n') : paid,
         locale: to.locale,
       },
     })
@@ -116,8 +149,8 @@ export async function issuePlatformInvoice(c: PlatformCharge): Promise<void> {
       }, pdf)
     }
     await db.query(
-      `UPDATE platform_invoices SET number=$2, document_id=$3, view_url=$4, taxable_inr=$5, gst_inr=$6, total_inr=$7, emailed_to=$8, sent_at=now(), error=NULL WHERE id=$1`,
-      [row.id, number, doc.id, doc.view_url, t.total - gst, gst, t.total, to.email]
+      `UPDATE platform_invoices SET number=$2, document_id=$3, view_url=$4, taxable_inr=$5, gst_inr=$6, total_inr=$7, emailed_to=$8, export_country=$9, sent_at=now(), error=NULL WHERE id=$1`,
+      [row.id, number, doc.id, doc.view_url, t.total - gst, gst, t.total, to.email, to.exportTo]
     )
     await db.query('COMMIT')
   } catch (e: any) {

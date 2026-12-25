@@ -20,6 +20,8 @@ vi.mock('@/lib/campaigns/sql-safety', () => ({
   SCENARIO_READER_SQL: 'DO $$ scenario reader $$',
 }))
 
+vi.mock('@/lib/region/store-region-server', () => ({ getStoreRegion: async () => ({ country: 'IN', timeZone: 'Asia/Kolkata', isIndia: true }) }))
+
 import { isCustomScenario, runCustomScenario } from '@/lib/campaigns/custom-runner'
 import { queryOne, queryMany, getClient } from '@/lib/shared/db'
 import { fetchUserContext, resolveCoupon, sendCampaignEmail, renderItemRows } from '@/lib/shared/automation-emails'

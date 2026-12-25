@@ -7,6 +7,8 @@ import type { LabelCodes } from '@/lib/documents/label-layout'
 import { CodesToggle, LabelPreview } from '@/components/admin/label-preview'
 import CopySku from '@/components/ui/CopySku'
 import { useToast } from '@/contexts/ToastContext'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { Download } from 'lucide-react'
 import { Dialog } from '@/components/admin/kit'
 import Toggle from '@/components/ui/Toggle'
@@ -48,6 +50,8 @@ export default function ProductLabelModal({ product, onClose }: Props) {
   const { showToast } = useToast()
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
+  const india = useStoreIsIndia()
+  const f = useStoreFormatters()
 
   const spec = LABEL_SIZES.find(s => s.size === size)!
 
@@ -330,7 +334,7 @@ export default function ProductLabelModal({ product, onClose }: Props) {
                         </div>
                       </div>
                       <div className="text-xs font-semibold text-primary-500 shrink-0">
-                        Rs. {Number(e.base_price).toFixed(2)}
+                        {india ? `Rs. ${Number(e.base_price).toFixed(2)}` : f.money(Number(e.base_price))}
                       </div>
                     </label>
                   ))}

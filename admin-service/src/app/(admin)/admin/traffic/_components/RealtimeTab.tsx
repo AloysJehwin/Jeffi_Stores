@@ -3,7 +3,8 @@
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { codeLabel } from '@/lib/i18n/code-label'
-import { Badge, Kpi, Section, count, money, when, type Col } from '@/components/admin/channels/ui'
+import { Badge, Kpi, Section, type Col } from '@/components/admin/channels/ui'
+import { useStoreKpiFormats } from '@admin/app/(admin)/admin/_insights/kpi-format'
 import { CardTable as Table } from '@/components/admin/kit/card-table'
 import type { RealtimeData } from '@/lib/traffic/types'
 import { ap } from '@/lib/shared/admin-path'
@@ -19,6 +20,7 @@ const minutesSince = (iso: string, now: string) => Math.max(0, Math.round((Date.
 export default function RealtimeTab({ data }: { data: RealtimeData }) {
   const t = useTranslations('admin.marketing')
   const tk = useTranslations('admin.kit')
+  const { count, money, when } = useStoreKpiFormats()
   const channelLabel = useChannelLabel()
   const valueLabel = useValueLabel()
   const ago = (iso: string, now: string) => {

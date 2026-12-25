@@ -36,8 +36,14 @@ export interface InferredBrief {
   brief?: string
 }
 
-/** What is stored: the brief, change requests made before the full design (folded into the next build), and the name and place a person gave (lead-facts.ts). */
-export type StoredBrief = OutreachBrief & { changes?: string[]; said?: { businessName?: string; city?: string } }
+/** A detail that can come with the lead unasked, so they can also have it taken off. */
+export type LeftOut = 'address' | 'hours'
+
+/**
+ * What is stored: the brief, change requests made before the full design (folded into the next build), the name and
+ * place a person gave (lead-facts.ts), and what they asked us not to show (no value, never asked for again).
+ */
+export type StoredBrief = OutreachBrief & { changes?: string[]; said?: { businessName?: string; city?: string }; leaveOut?: LeftOut[] }
 
 /** The order the caller asks in. `language` is never asked for. */
 export const ASK_ORDER = ['whatTheyDo', 'audience', 'highlights', 'contact', 'hours', 'address', 'style'] as const satisfies readonly (keyof OutreachBrief)[]
@@ -71,10 +77,12 @@ export function readBrief(extra: unknown): StoredBrief {
 export function mergeBriefs(base: StoredBrief, partial: Partial<StoredBrief>): StoredBrief {
   const p = rec(partial)
   const out: StoredBrief = {}
+  const leaveOut = (['address', 'hours'] as const).filter(k => !text(p[k], MAX[k]) && [base.leaveOut, p.leaveOut].some(l => Array.isArray(l) && l.includes(k)))
   for (const k of ['whatTheyDo', 'audience', 'hours', 'address', 'style', 'language'] as const) {
     const v = text(p[k], MAX[k]) || text(base[k], MAX[k])
-    if (v) out[k] = v
+    if (v && !(leaveOut as string[]).includes(k)) out[k] = v
   }
+  if (leaveOut.length) out.leaveOut = leaveOut
   const highlights = union(base.highlights, p.highlights, MAX.highlight, HIGHLIGHTS)
   if (highlights.length) out.highlights = highlights
   const contact: NonNullable<OutreachBrief['contact']> = {}
@@ -112,8 +120,9 @@ export function readInferred(extra: unknown, brief: StoredBrief): InferredBrief 
   return out
 }
 
-export function missingOf(b: OutreachBrief): (keyof OutreachBrief)[] {
-  return ASK_ORDER.filter(k => (k === 'highlights' ? !b.highlights?.length : k === 'contact' ? !Object.keys(b.contact ?? {}).length : !b[k]))
+export function missingOf(b: StoredBrief): (keyof OutreachBrief)[] {
+  const left: readonly string[] = b.leaveOut ?? []
+  return ASK_ORDER.filter(k => !left.includes(k) && (k === 'highlights' ? !b.highlights?.length : k === 'contact' ? !Object.keys(b.contact ?? {}).length : !b[k]))
 }
 
 /** Enough for the full design: what they do (the ecom studio's minimum, with the name). Audience and highlights rebuild later. */
@@ -151,7 +160,6 @@ const NAMED_STYLE: [RegExp, string][] = [
   [/\b(warm|traditional|heritage|homely|cosy|cozy|rustic|handmade|welcoming)\b/i, 'crafted'],
 ]
 
-/** The inferred brief as one line for the studio's notes, marked as a guess; '' when there is none. */
 // What the studio labels as inferred: the call's guesses, under what the owner said.
 function studioInferred(i: InferredBrief, b: StoredBrief): StudioInferred | undefined {
   const out: StudioInferred = {
@@ -206,6 +214,7 @@ export function businessWith(current: ShowcaseBusiness, b: StoredBrief, category
   const english = siteLanguage(b) === null
   const guess: InferredBrief = english ? inferred : {}
   const copy = sketchCopy(b, { category, city, english, tagline: guess.tagline })
+  const left: readonly string[] = b.leaveOut ?? []
   const stale = !!current.profession && clashes(current.profession, b.whatTheyDo)
   const about = copy.about || (b.whatTheyDo ? (guess.about ?? '') : '')
   return cleanBusiness({
@@ -218,8 +227,8 @@ export function businessWith(current: ShowcaseBusiness, b: StoredBrief, category
     ...(c.phone ? { phone: c.phone } : {}),
     ...(c.email ? { email: c.email } : {}),
     ...(c.whatsapp ? { whatsapp: c.whatsapp } : {}),
-    ...(b.hours ? { hours: b.hours } : {}),
-    ...(b.address ? { address: b.address } : {}),
+    ...(b.hours || left.includes('hours') ? { hours: b.hours ?? '' } : {}),
+    ...(b.address ? { address: b.address } : left.includes('address') ? { address: '', mapUrl: '' } : {}),
     ...(siteLanguageCode(b) ? { language: siteLanguageCode(b)! } : {}),
   })
 }

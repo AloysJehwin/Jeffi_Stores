@@ -8,7 +8,9 @@ import { getClient, queryOne, query } from '@/lib/shared/db'
 import { getOrCreateOpenShelf, upsertShelfStock } from '@/lib/catalog/shelf'
 import { logAdminAudit } from '@/lib/shared/admin-audit'
 import { parseBody, zUuid } from '@/lib/shared/validate'
-import { addDays, istToday } from '@/lib/overview/period'
+import { addDays } from '@/lib/overview/period'
+import { zonedToday } from '@jeffi/i18n'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 import { LEDGER_ENTITY, VALUATION_ENTITY } from '@/lib/filters/entities/inventory'
 import { LEDGER_DEFAULT_DAYS } from '@/lib/filters/fields/inventory'
 import { adminApi } from '@/lib/i18n/api-text'
@@ -130,11 +132,11 @@ export async function GET(request: NextRequest) {
 
     const page = Math.max(1, parseInt(searchParams.get('page') || '1'))
     const limit = Math.min(Math.max(1, parseInt(searchParams.get('limit') || '50') || 50), 200)
-    // The list filters (old ledger_* names included). Without dates or a product, the last 30 days.
+    // The list filters (old ledger_* names included). Without dates or a product, the last 30 days of the store's calendar.
     const q = normalizeQuery(LEDGER_ENTITY, searchParams)
     const productId = searchParams.get('product_id') || undefined
     const windowed = !q.from && !q.to && !productId
-    const from = q.from || (windowed ? addDays(istToday(), 1 - LEDGER_DEFAULT_DAYS) : undefined)
+    const from = q.from || (windowed ? addDays(zonedToday((await getStoreRegion()).timeZone), 1 - LEDGER_DEFAULT_DAYS) : undefined)
     const ledger = await getStockLedger({
       productId,
       search: q.search || undefined,

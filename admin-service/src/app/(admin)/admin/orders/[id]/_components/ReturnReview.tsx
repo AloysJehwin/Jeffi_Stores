@@ -47,6 +47,8 @@ interface ReturnReviewProps {
   orderId: string
   returnRequest: ReturnRequest
   replacementOrderNumber?: string | null
+  /** The order's currency; the store's when not given. */
+  currency?: string | null
 }
 
 // English: goes into the AI prompt. The screen shows the translated labels.
@@ -58,13 +60,14 @@ const REASON_LABELS: Record<string, string> = {
   other: 'Other',
 }
 
-export default function ReturnReview({ orderId, returnRequest, replacementOrderNumber }: ReturnReviewProps) {
+export default function ReturnReview({ orderId, returnRequest, replacementOrderNumber, currency: orderCurrency }: ReturnReviewProps) {
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
   const f = useStoreFormatters()
   // Return pickups (RVP) go through Delhivery, India only: abroad staff type the return's tracking number.
   const india = useStoreIsIndia()
-  const currency = useStoreConfig().region?.currency
+  const storeCurrency = useStoreConfig().region?.currency
+  const currency = orderCurrency || storeCurrency
   // Whole rupees as before; other currencies at their minor unit.
   const whole = (n: number) => moneyText(n, currency, n.toFixed(0))
   const reasonLabels: Record<string, string> = {
@@ -239,6 +242,9 @@ export default function ReturnReview({ orderId, returnRequest, replacementOrderN
           toast.success(
             t('orders.returnReview.chargeCovers', { charge: whole(Number(data.charge)), amount: whole(Number(data.grossRefund)) })
           )
+        } else if (!india) {
+          // No gateway abroad: the money goes back by hand, after the return is closed.
+          toast.success(t('orders.returnReview.abroad.refundNext'))
         } else if (typeof data.netRefund === 'number' && Number(data.charge) > 0) {
           toast.success(
             t('orders.returnReview.netRefund', {
@@ -528,7 +534,7 @@ export default function ReturnReview({ orderId, returnRequest, replacementOrderN
               </div>
               <div>
                 <p className="text-sm text-foreground-secondary mb-3">
-                  {type === 'refund' ? t('orders.returnReview.issueRefund') : t('orders.returnReview.issueReplacement')}
+                  {type !== 'refund' ? t('orders.returnReview.issueReplacement') : india ? t('orders.returnReview.issueRefund') : t('orders.returnReview.abroad.closeHint')}
                 </p>
                 {canWrite && (
                   <button
@@ -537,7 +543,11 @@ export default function ReturnReview({ orderId, returnRequest, replacementOrderN
                     disabled={isSubmitting}
                     className="control-md w-full justify-center bg-accent-500 hover:bg-accent-600 font-semibold text-white disabled:opacity-50"
                   >
-                    {isSubmitting ? t('orders.returnReview.processing') : type === 'refund' ? t('orders.returnReview.processRefund') : t('orders.returnReview.createReplacement')}
+                    {isSubmitting
+                      ? t('orders.returnReview.processing')
+                      : type !== 'refund'
+                        ? t('orders.returnReview.createReplacement')
+                        : india ? t('orders.returnReview.processRefund') : t('orders.returnReview.abroad.close')}
                   </button>
                 )}
               </div>

@@ -1,7 +1,10 @@
+'use client'
+
 import type { ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import { LoadingChart, LoadingKpis, LoadingLines, LoadingSection, LoadingTable } from '@/components/admin/kit/skeleton'
 import { SplitRow } from '@/components/admin/kit'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 
 // Each finance tab's body while its data loads: real KPI labels, chart and section titles.
 
@@ -40,9 +43,10 @@ function Body({ children }: { children: ReactNode }) {
 
 export function OverviewTabSkeleton() {
   const { t } = useLabels()
+  const india = useStoreIsIndia()
   return (
     <Body>
-      <LoadingKpis labels={[t('financial.kpi.netSales'), t('financial.kpi.grossMargin'), t('financial.kpi.inflow'), t('financial.kpi.outflow'), t('financial.kpi.netCash'), t('financial.kpi.refundsIssued'), t('financial.tabs.receivables'), t('financial.kpi.payablesDue7'), t('financial.kpi.codAwaiting')]} />
+      <LoadingKpis labels={[t('financial.kpi.netSales'), t('financial.kpi.grossMargin'), t('financial.kpi.inflow'), t('financial.kpi.outflow'), t('financial.kpi.netCash'), t('financial.kpi.refundsIssued'), t('financial.tabs.receivables'), t('financial.kpi.payablesDue7'), ...(india ? [t('financial.kpi.codAwaiting')] : [])]} />
       <LoadingSection title={t('financial.section.needsAttention')} lines={4} />
       <ChartRow chart={t('financial.section.cashFlow')} donut={t('financial.section.outflowComposition')} />
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
@@ -96,9 +100,10 @@ export function TransactionsTabSkeleton() {
 
 export function PLTabSkeleton() {
   const { t, cols } = useLabels()
+  const india = useStoreIsIndia()
   return (
     <Body>
-      <LoadingKpis labels={[t('financial.kpi.revenue'), t('financial.kpi.netRevenue'), t('financial.kpi.cogs'), t('financial.kpi.grossProfit'), t('financial.kpi.opExpenses'), t('financial.kpi.opProfit'), t('financial.kpi.gstCollected'), t('financial.kpi.orders')]} />
+      <LoadingKpis labels={[t('financial.kpi.revenue'), t('financial.kpi.netRevenue'), t('financial.kpi.cogs'), t('financial.kpi.grossProfit'), t('financial.kpi.opExpenses'), t('financial.kpi.opProfit'), ...(india ? [t('financial.kpi.gstCollected')] : []), t('financial.kpi.orders')]} />
       <ChartRow chart={t('financial.section.revenueCogsProfit')} donut={t('financial.section.revenueBySource')} />
       <TableSection title={t('financial.section.monthlyPl')} columns={cols('month', 'revenue', 'refunds', 'netRev', 'cogs', 'grossProfit', 'margin', 'opExp', 'opProfit', 'orders')} numeric={cols('revenue', 'refunds', 'netRev', 'cogs', 'grossProfit', 'margin', 'opExp', 'opProfit', 'orders')} />
     </Body>

@@ -1,6 +1,6 @@
 import type { AgentChannel, LlmToolSchema, ToolDef, ToolEffect, ToolGroup } from './types'
 import { getLead, logOutcome, markOutcome, recordConsent, updateLead } from './tools/lead'
-import { handOff, optOut, placeCall, scheduleCallback, scheduleFollowUp } from './tools/ops'
+import { askTeam, handOff, optOut, placeCall, scheduleCallback, scheduleFollowUp } from './tools/ops'
 import { sendLink, readMessages, sendWhatsAppTemplate, sendWhatsAppText } from './tools/messaging'
 import { addDetails, getSiteStatus, publishSite, requestChange, setAccountEmail, startPreview } from './tools/showcase'
 import { endCall, switchLanguage } from './tools/voice'
@@ -19,6 +19,7 @@ const ORDERED: ToolDef<any>[] = [
   markOutcome,
   logOutcome,
   handOff,
+  askTeam,
   getSiteStatus,
   startPreview,
   addDetails,
@@ -50,7 +51,11 @@ export function allowedTools(channel: AgentChannel, allow: readonly string[]): T
   return ORDERED.filter(t => t.channels.includes(channel) && (t.mandatory || allow.includes(t.name)))
 }
 
-export const llmSchemas = (defs: ToolDef[]): LlmToolSchema[] => defs.map(t => ({ name: t.name, description: t.description, input_schema: t.inputSchema }))
+export const llmSchemas = (defs: ToolDef[], channel?: AgentChannel): LlmToolSchema[] =>
+  defs.map(t => {
+    const own = channel === 'voice' ? t.voice : undefined
+    return { name: t.name, description: own?.description ?? t.description, input_schema: own?.inputSchema ?? t.inputSchema }
+  })
 
 export function catalogSummary(): { name: string; description: string; channels: AgentChannel[]; effect: ToolEffect; mandatory: boolean; group: ToolGroup; inputSchema: Record<string, unknown> }[] {
   return ORDERED.map(t => ({ name: t.name, description: t.description, channels: [...t.channels], effect: t.effect, mandatory: !!t.mandatory, group: t.group ?? 'showcase', inputSchema: t.inputSchema }))

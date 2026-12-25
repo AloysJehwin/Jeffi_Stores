@@ -84,7 +84,7 @@ function SectionHead({ title, action }: { title: string; action?: string }) {
 export function RecentOrderRowSkeleton() {
   return (
     <div className="flex items-center gap-3 p-3">
-      <div className="flex -space-x-2 flex-shrink-0">
+      <div className="flex -space-x-2 rtl:space-x-reverse flex-shrink-0">
         <Sk className="w-10 h-10 rounded-lg" />
         <Sk className="w-10 h-10 rounded-lg" />
       </div>
@@ -272,8 +272,8 @@ export function OrdersListSkeleton({ portal = 'store' }: { portal?: Portal }) {
     <Frame portal={portal} label={t('loading')} className="pt-4 pb-8">
       {portal === 'business' && (
         <div className="mb-4 hidden sm:block max-w-xs">
-          <div className="ui-card relative w-full pl-9 pr-8 py-2 text-sm rounded-lg bg-surface-elevated border border-border-default text-foreground-muted">
-            <svg className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <div className="ui-card relative w-full ps-9 pe-8 py-2 text-sm rounded-lg bg-surface-elevated border border-border-default text-foreground-muted">
+            <svg className="absolute start-3 top-1/2 -translate-y-1/2 w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
             </svg>
             {t('search')}
@@ -549,19 +549,19 @@ export function RewardsBodySkeleton() {
           </div>
           <table className="mt-4 w-full text-sm">
             <thead>
-              <tr className="text-left text-xs uppercase tracking-wide text-foreground-muted">
-                <th className="py-2 pr-4 font-medium">{t('tier')}</th>
-                <th className="py-2 pr-4 font-medium">{t('pointsNeeded')}</th>
+              <tr className="text-start text-xs uppercase tracking-wide text-foreground-muted">
+                <th className="py-2 pe-4 font-medium">{t('tier')}</th>
+                <th className="py-2 pe-4 font-medium">{t('pointsNeeded')}</th>
                 <th className="py-2 font-medium">{t('rate')}</th>
               </tr>
             </thead>
             <tbody>
               {Array.from({ length: 3 }).map((_, i) => (
                 <tr key={i} className="border-t border-border-default">
-                  <td className="py-2 pr-4">
+                  <td className="py-2 pe-4">
                     <Sk className="h-5 w-16 rounded-full" />
                   </td>
-                  <td className="py-2 pr-4">
+                  <td className="py-2 pe-4">
                     <Sk className="h-4 w-12" />
                   </td>
                   <td className="py-2">
@@ -589,7 +589,7 @@ export function ReferralsBodySkeleton() {
           <p className="mt-2 text-sm text-foreground-secondary">
             {t('subtitle')}
           </p>
-          <div className="ui-card mt-4 flex items-center gap-2 rounded-lg bg-surface-elevated border border-border-default pl-3 pr-1.5 py-1.5">
+          <div className="ui-card mt-4 flex items-center gap-2 rounded-lg bg-surface-elevated border border-border-default ps-3 pe-1.5 py-1.5">
             <Sk className="flex-1 h-4" />
             <span className="shrink-0 inline-flex items-center px-2.5 py-1.5 rounded-md border border-border-default text-xs sm:text-sm font-medium text-foreground-secondary">
               {t('copy')}
@@ -675,7 +675,7 @@ export function WishlistSkeleton() {
                 </div>
                 <Sk className="h-6 w-24 mb-1" />
                 <IndiaOnly>
-                  <p className="text-[10px] text-foreground-muted mb-3">{t('product.price.inclTaxes')}</p>
+                  <IndiaOnly><p className="text-[10px] text-foreground-muted mb-3">{t('product.price.inclTaxes')}</p></IndiaOnly>
                 </IndiaOnly>
                 <Sk className="h-3.5 w-14 mb-3" />
                 <Sk className="h-9 w-full rounded-lg" />

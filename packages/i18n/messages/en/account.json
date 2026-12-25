@@ -569,6 +569,14 @@
       "upload": "Upload failed",
       "avatar": "Failed to upload photo",
       "update": "Failed to update profile"
+    },
+    "updates": {
+      "label": "Order updates",
+      "email": "By email",
+      "sms": "By email and SMS",
+      "whatsapp": "By email and WhatsApp",
+      "verify": "To get them by {channels} too, add and verify your phone number in your profile.",
+      "unreachable": "This store can't send {channels} messages to your phone number."
     }
   },
   "quotes": {

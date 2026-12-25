@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import AddressFormModal from '@/components/visitor/AddressFormModal'
 import { addressCountry, countryLine, localityLine } from '@/lib/site/address-lines'
+import Ltr from '@/components/ui/Ltr'
 
 interface AddressLike {
   full_name: string
@@ -72,7 +73,7 @@ function AddressLines({ a }: { a: AddressLike }) {
       <p className="text-sm">
         {addressCountry(a) === 'IN' ? (
           <>
-            {a.city}, {a.state} {a.postal_code}
+            {a.city}, {a.state} <Ltr>{a.postal_code}</Ltr>
           </>
         ) : (
           localityLine(a)

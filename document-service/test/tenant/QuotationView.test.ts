@@ -139,15 +139,23 @@ function renderIn(region: any, qt: any, items: any[], settings = deSettings) {
 }
 
 describe('QuotationView outside India', () => {
+  it('names the tax the quoted prices hold', () => {
+    const items = [{ description: 'Bench', quantity: 1, unit: 'pcs', rate: 119, amount: 119, gst_rate: 0, discount_pct: 0 }]
+    const html = renderIn(DE, { quote_number: 'Q/DE/2', quote_date: '2026-12-10', status: 'sent', currency: 'EUR', subtotal: 119, total_amount: 119, tax_lines: [{ name: 'VAT', rate: 19, taxable: 100, amount: 19 }], prices_include_tax: true }, items, { ...deSettings, business_vat_id: 'DE123456789' })
+    expect(html).toContain('Tax ID: DE123456789')
+    expect(html).toMatch(/Net amount<\/span><span>€100\.00.*Including VAT 19%<\/span><span>€19\.00/)
+  })
+
   it('a German store: euros, no Indian word, the town line and country, BIC', () => {
     const qt = {
       quote_number: 'Q/DE/1', quote_date: '2026-12-10', status: 'sent', currency: 'EUR',
       subtotal: 1000, cgst_amount: 0, sgst_amount: 0, total_amount: 1000,
       consignee_name: 'Muster GmbH', consignee_addr1: 'Hauptstraße 3', consignee_city: 'Berlin', consignee_pincode: '10115',
-      consignee_gstin: '27AAAAA0000A1Z5',
+      consignee_gstin: 'DE123456789',
     }
     const items = [{ description: 'Service A', hsn_code: '9983', quantity: 2, unit: 'hr', rate: 500, amount: 1000, gst_rate: 0, discount_pct: 0 }]
     const html = renderIn(DE, qt, items)
+    expect(html).toContain('Tax ID: DE123456789')
     for (const word of INDIAN) expect(html).not.toContain(word)
     expect(html).toContain('QUOTATION')
     expect(html).toContain('€500.00')

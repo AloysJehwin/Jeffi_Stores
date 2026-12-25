@@ -14,6 +14,10 @@ export interface CallMetrics {
   replyP90Ms: number | null
   /** The agent started while the caller was still speaking and both went on for 300 ms or more. */
   overTalks: number
+  /** From the pick-up to the greeting's first audio. Optional, like the next: older calls carry neither. */
+  greetingDelayMs?: number | null
+  /** From the end of their hello to the same; null when they said nothing before the greeting. */
+  helloReplyMs?: number | null
 }
 
 const CAP_MS = 6 * 3600_000
@@ -37,5 +41,7 @@ export function sanitizeCallMetrics(raw: unknown): CallMetrics | null {
     replyP50Ms: ms(o.replyP50Ms),
     replyP90Ms: ms(o.replyP90Ms),
     overTalks: n(o.overTalks) ?? 0,
+    greetingDelayMs: ms(o.greetingDelayMs),
+    helloReplyMs: ms(o.helloReplyMs),
   }
 }

@@ -126,7 +126,8 @@ export default function CouponForm({
   }
 
   return (
-    <form ref={formRef} action={action} className="space-y-4">
+    // Busy once the form is really sent: a button that switches itself off in its own click never sends it.
+    <form ref={formRef} action={action} onSubmit={() => setIsSubmitting(true)} className="space-y-4">
       {backUrl && <input type="hidden" name="_back" value={backUrl} />}
       <DraftLockBanner lock={lock} scope="coupons:write" />
       <LockedFieldset readOnly={lock.readOnly} className="space-y-4">
@@ -305,7 +306,6 @@ export default function CouponForm({
               value="draft"
               formNoValidate
               disabled={isSubmitting}
-              onClick={() => setIsSubmitting(true)}
             >
               {isSubmitting ? tc('status.saving') : t('coupons.form.saveAsDraft')}
             </FormButton>
@@ -313,14 +313,13 @@ export default function CouponForm({
               name="intent"
               value="publish"
               disabled={isSubmitting}
-              onClick={() => setIsSubmitting(true)}
             >
               {isSubmitting ? tc('status.saving') : t('coupons.form.updateAndPublish')}
             </FormButton>
           </RequireWrite>
         ) : (
           <RequireWrite scope="coupons:write">
-            <FormButton disabled={isSubmitting} onClick={() => setIsSubmitting(true)}>
+            <FormButton disabled={isSubmitting}>
               {isSubmitting ? tc('status.saving') : submitLabel || t('coupons.form.saveChanges')}
             </FormButton>
           </RequireWrite>

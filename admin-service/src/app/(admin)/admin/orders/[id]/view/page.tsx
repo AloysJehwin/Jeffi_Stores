@@ -69,8 +69,12 @@ import OrderWarehouseCard from '@admin/app/(admin)/admin/orders/[id]/_components
 import PackingProofCard from '@admin/app/(admin)/admin/orders/[id]/_components/PackingProofCard'
 import { ManualTrackingActions, ManualTrackingUpdates } from '@admin/app/(admin)/admin/orders/[id]/_components/ManualTracking'
 import { MANUAL_SHIPPABLE, hasManualTracking, listTrackingUpdates } from '@/lib/shipping/manual-tracking'
+import { autoTracking } from '@/lib/shipping/aggregators/tracker'
+import Ship24Status from '@/components/admin/integrations/Ship24Status'
 import { getStoreRegion } from '@/lib/region/store-region-server'
+import { townLine } from '@/lib/site/address-lines'
 import { isEuropeanStore } from '@/lib/legals/europe'
+import { TaxRows, orderTax } from '@/components/shared/CheckoutTax'
 
 const pill = 'control-md border border-border-default bg-surface-elevated text-foreground hover:bg-surface-secondary'
 const pillIcon = 'control-md control-icon border border-border-default bg-surface-elevated text-foreground-muted hover:bg-surface-secondary hover:text-foreground'
@@ -222,6 +226,8 @@ export default async function OrderDetailsPage({
   // Delhivery and Shiprocket ship from India only: abroad staff add the carrier's tracking by hand.
   const region = await getStoreRegion()
   const india = region.isIndia
+  // Stores abroad: whether Ship24 sends this own-carrier parcel's updates.
+  const autoTrack = manualShipment && !india ? await autoTracking(order.id).catch(() => null) : null
   // India keeps its "Rs." figures; abroad amounts read in the order's currency.
   const orderCurrency = order.currency || region.currency
   const rs = (n: unknown) =>
@@ -262,6 +268,8 @@ export default async function OrderDetailsPage({
   const razorpayPaid =
     !!order.original_order_id ||
     (order.payments ?? []).some((p: any) => p.payment_gateway === 'razorpay' && p.status === 'completed' && p.transaction_id)
+  // A card on the store's own Stripe account refunds through the same route (refundAcrossPayments).
+  const stripePaid = (order.payments ?? []).some((p: any) => p.payment_gateway === 'stripe' && p.status === 'completed' && p.transaction_id)
   const showRetryEmailButton =
     (order.payment_status === 'failed' || order.payment_status === 'unpaid') &&
     !upiPending &&
@@ -578,6 +586,12 @@ export default async function OrderDetailsPage({
                   </span>
                 </div>
                 )}
+                {!india && !order.tax_lines && Number(order.tax_amount) > 0 && (
+                  <div className="flex justify-between text-sm">
+                    <span className="text-foreground-secondary">{t('orders.view.abroad.taxIncluded')}</span>
+                    <span className="text-foreground tabular-nums">{rs(order.tax_amount)}</span>
+                  </div>
+                )}
                 <div className="flex justify-between text-sm">
                   <span className="text-foreground-secondary">{t('orders.amounts.shipping')}</span>
                   <span className="text-foreground tabular-nums">
@@ -594,18 +608,23 @@ export default async function OrderDetailsPage({
                 )}
                 {Number(order.cod_fee_amount) > 0 && (
                   <div className="flex justify-between text-sm">
-                    <span className="text-foreground-secondary">{t('orders.view.codFee')}</span>
+                    <span className="text-foreground-secondary">{india ? t('orders.view.codFee') : t('orders.view.abroad.codFee')}</span>
                     <span className="text-foreground tabular-nums">
                       {rs(order.cod_fee_amount)}
                     </span>
                   </div>
                 )}
+                <div className="space-y-2 text-sm empty:hidden">
+                  <TaxRows tax={orderTax(order.tax_lines, order.prices_include_tax)} place="above" />
+                </div>
                 <div className="flex justify-between text-lg font-bold pt-2 border-t border-border-default">
                   <span className="text-foreground">{t('orders.view.total')}</span>
                   <span className="text-foreground tabular-nums">
                     {rs(order.total_amount)}
                   </span>
                 </div>
+                <TaxRows tax={orderTax(order.tax_lines, order.prices_include_tax)} place="below" />
+                {order.tax_lines?.length === 0 && <p className="text-xs text-foreground-muted">{t('orders.view.abroad.noTaxRate')}</p>}
               </div>
 
               {/* COD remittance — shown once a COD order is delivered & cash collected */}
@@ -766,6 +785,7 @@ export default async function OrderDetailsPage({
                     orderId={order.id}
                     returnRequest={returnRequest}
                     replacementOrderNumber={returnRequest.replacement_order_number || null}
+                    currency={orderCurrency}
                   />
                 ) : (
                   <p className="text-sm text-foreground-muted">{t('orders.view.readOnlyReview')}</p>
@@ -795,7 +815,7 @@ export default async function OrderDetailsPage({
                 orderNumber={order.order_number || order.id.slice(0, 8)}
                 amount={refundableAmount}
                 isReturn={order.status === 'returned'}
-                gateway={order.payment_status === 'paid' && razorpayPaid}
+                gateway={order.payment_status === 'paid' && (razorpayPaid || stripePaid)}
               />
             )}
 
@@ -810,7 +830,7 @@ export default async function OrderDetailsPage({
                 endpoint={`/api/admin/orders/${order.id}/adjustments/${r.id}/refund${r.legacy ? '?legacy=1' : ''}`}
                 heading={t('orders.adjust.refundHeading')}
                 description={t('orders.view.changeRefundDescription')}
-                gateway={razorpayPaid}
+                gateway={razorpayPaid || stripePaid}
               />
             ))}
 
@@ -910,6 +930,7 @@ export default async function OrderDetailsPage({
                     <Badge tone="red">{t('orders.tracking.needsAttention')}</Badge>
                   </p>
                 )}
+                {autoTrack && <Ship24Status tracking={autoTrack} />}
                 <DelhiveryTracking key={manualKey} orderId={order.id} apiBase="/api/admin/orders" variant="admin" />
                 {manualShipment && <ManualTrackingUpdates orderId={order.id} updates={manualUpdates} canWrite={canWrite && !marketplace} />}
               </Card>
@@ -969,7 +990,7 @@ export default async function OrderDetailsPage({
                     <p className="text-foreground-secondary">{t('orders.addressChange.landmark', { landmark: order.billing_address.landmark })}</p>
                   )}
                   <p>
-                    {order.billing_address.city}, {order.billing_address.state} {order.billing_address.postal_code}
+                    {townLine(order.billing_address, region.country)}
                   </p>
                   <p>{order.billing_address.country || 'India'}</p>
                   {order.billing_address.phone && (
@@ -991,7 +1012,7 @@ export default async function OrderDetailsPage({
                     <p className="text-foreground-secondary">{t('orders.addressChange.landmark', { landmark: order.shipping_address.landmark })}</p>
                   )}
                   <p>
-                    {order.shipping_address.city}, {order.shipping_address.state} {order.shipping_address.postal_code}
+                    {townLine(order.shipping_address, region.country)}
                   </p>
                   <p>{order.shipping_address.country || 'India'}</p>
                   {order.shipping_address.phone && (
@@ -1076,7 +1097,7 @@ export default async function OrderDetailsPage({
                             <span className="min-w-0 text-right text-foreground font-mono text-xs [overflow-wrap:anywhere]">{p.transaction_id}</span>
                           </div>
                         )}
-                        {p.payment_gateway && (
+                        {p.payment_gateway && p.payment_gateway !== 'manual_method' && (
                           <div className="flex justify-between gap-3 text-sm">
                             <span className="text-foreground-secondary">{t('orders.view.gateway')}</span>
                             <span className="text-foreground capitalize">{p.payment_gateway}</span>
@@ -1094,9 +1115,10 @@ export default async function OrderDetailsPage({
                             <span className="min-w-0 text-right text-foreground [overflow-wrap:anywhere]">{paidWith(p)}</span>
                           </div>
                         )}
-                        {p.fee != null && (
+                        {/* Shown only when a fee was taken, in any country; abroad without the gateway's name. */}
+                        {Number(p.fee) > 0 && (
                           <div className="flex justify-between gap-3 text-sm">
-                            <span className="text-foreground-secondary">{t('orders.view.razorpayFee')}</span>
+                            <span className="text-foreground-secondary">{india ? t('orders.view.razorpayFee') : t('orders.view.abroad.paymentFee')}</span>
                             <span className="text-foreground tabular-nums">{rsFixed(p.fee)}</span>
                           </div>
                         )}

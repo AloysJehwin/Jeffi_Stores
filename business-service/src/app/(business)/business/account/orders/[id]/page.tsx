@@ -27,6 +27,8 @@ import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { useStoreCurrency } from '@/components/business/store-money'
 import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { addressCountry, countryLine, localityLine } from '@/lib/site/address-lines'
+import type { TaxLine } from '@jeffi/gst'
+import { TaxRows, orderTax } from '@/components/shared/CheckoutTax'
 
 const CANCELLABLE_STATUSES = ['pending', 'confirmed', 'processing']
 const PH = { 'X-Auth-Portal': 'business' }
@@ -87,6 +89,8 @@ interface OrderDetails {
   totalAmount: number
   subtotal: number
   taxAmount: number
+  taxLines?: TaxLine[] | null
+  pricesIncludeTax?: boolean
   discountAmount: number
   businessDiscountAmount: number
   shippingAmount: number
@@ -989,7 +993,7 @@ export default function BusinessOrderDetailPage({ params }: { params: Promise<{ 
                 <span>{t('order.totals.subtotal')}</span>
                 <span>{fmt.money(order.subtotal)}</span>
               </div>
-              {order.taxAmount > 0 && (
+              {order.taxAmount > 0 && !order.taxLines && (
                 <div className="flex justify-between gap-3 text-sm text-foreground-muted">
                   <span>{t('order.totals.inclGst')}</span>
                   <span>{fmt.money(order.taxAmount)}</span>
@@ -1021,12 +1025,16 @@ export default function BusinessOrderDetailPage({ params }: { params: Promise<{ 
                   <span>{fmt.money(order.shippingAmount)}</span>
                 </div>
               )}
+              <div className="space-y-2 text-sm empty:hidden">
+                <TaxRows tax={orderTax(order.taxLines, order.pricesIncludeTax)} place="above" />
+              </div>
               <div className="flex justify-between items-center gap-3 pt-2">
                 <span className="text-lg font-bold text-foreground">{t('order.total')}</span>
                 <span className="text-xl sm:text-2xl font-bold text-primary-600 dark:text-primary-400 whitespace-nowrap">
                   {fmt.money(order.totalAmount)}
                 </span>
               </div>
+              <TaxRows tax={orderTax(order.taxLines, order.pricesIncludeTax)} place="below" />
               {isIndia && order.taxAmount > 0 && <p className="text-xs text-foreground-muted">{t('order.totals.inclusive')}</p>}
             </div>
           </div>

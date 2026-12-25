@@ -1,4 +1,8 @@
 import { queryMany } from '@/lib/shared/db'
+import { DEFAULT_CURRENCY } from '@jeffi/i18n'
+import { moneyText } from '@/lib/orders/store-money'
+import { INDIA_REGION } from '@/lib/region/store-region'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 import { getPriorPrice } from '@/lib/catalog/prior-price'
 import { cooldownMinutes } from '../duration'
 import { PRODUCT_IN_STOCK_SQL } from '@/lib/queries/shared'
@@ -146,7 +150,9 @@ export const priceDrop: ScenarioModule<Params, Row> = {
     })
 
     await settleWishlistEvent(result, row.user_id, row.product_id)
-    const headline = `${name.value} is now ₹${Math.round(newPrice).toLocaleString('en-IN')}`
+    // India's headline keeps whole rupees; a store abroad shows its own currency with cents.
+    const { currency } = await getStoreRegion().catch(() => INDIA_REGION)
+    const headline = `${name.value} is now ${moneyText(currency === DEFAULT_CURRENCY ? Math.round(newPrice) : newPrice, currency, {})}`
     if ((params.whatsappEnabled || (params as any).smsEnabled) && result.ok) {
       sendCampaignWhatsApp(campaign.kind, row.user_id, {
         headline,

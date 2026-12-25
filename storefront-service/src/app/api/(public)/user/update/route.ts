@@ -9,6 +9,8 @@ import { formatDob } from '@/lib/shared/format'
 import { withApiErrors } from '@storefront/lib/api-messages'
 import { storedPhone } from '@/lib/shared/phone'
 import { getStoreRegion } from '@/lib/region/store-region-server'
+import { orderUpdates } from '@/lib/messaging/abroad'
+import { CHANNEL_LABEL } from '@/lib/messaging/audiences'
 
 const UserFields = z.object({
   firstName: zNonEmpty.optional(),
@@ -43,7 +45,7 @@ async function patch(request: NextRequest) {
     const { firstName, lastName, phone, notificationChannel, dateOfBirth } = parsed.data
 
     const existing = await queryOne(
-      'SELECT first_name, last_name, phone, notification_channel, date_of_birth FROM users WHERE id = $1',
+      'SELECT first_name, last_name, phone, phone_verified, notification_channel, date_of_birth FROM users WHERE id = $1',
       [userId]
     )
     if (!existing) {
@@ -62,6 +64,14 @@ async function patch(request: NextRequest) {
       normalizedPhone = storedPhone(phone, region.country)
       if (!normalizedPhone) {
         return NextResponse.json({ error: t(region.isIndia ? 'errors.user.invalidMobile' : 'home.errors.phoneIntl') }, { status: 400 })
+      }
+    }
+
+    // Outside India messages go only to a verified phone the store's own number reaches.
+    if (!region.isIndia && notificationChannel && notificationChannel !== 'email') {
+      const updates = await orderUpdates({ phone: normalizedPhone, phone_verified: existing.phone_verified && normalizedPhone === existing.phone })
+      if (!updates?.reachable.includes(notificationChannel)) {
+        return NextResponse.json({ error: t('home.updates.unreachable', { channels: CHANNEL_LABEL[notificationChannel] }) }, { status: 400 })
       }
     }
 

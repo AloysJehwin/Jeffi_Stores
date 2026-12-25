@@ -31,6 +31,7 @@ import {
   STORE_ONLY,
 } from './lines'
 import { extendEntitlements } from './entitlements'
+import { PaymentAbroadOff, platformPay } from '@controller/lib/region/intl-billing'
 
 // One Razorpay subscription per workspace, its amount the sum of its lines (docs/plans/SUBSCRIPTION_BILLING_PLAN.md).
 // Razorpay rejects subscriptions.update for UPI and eMandate, so every change of amount is a replacement: a new
@@ -457,6 +458,9 @@ export async function applyChange(tenantId: string, change: Change, payer: Payer
     await abandonPending(tenantId)
     return { status: 'cancelled', endsAt: current!.currentEnd, quote: qt }
   }
+
+  // Paying less asks nothing new of the owner's card.
+  if (p.kind !== 'decrease' && (await platformPay(tenantId)) === 'ask') throw new PaymentAbroadOff()
 
   const tenant = (await pool.query<{ slug: string }>(`SELECT slug FROM tenants WHERE id = $1`, [tenantId])).rows[0]
   // Applied at authorisation: only an increase (or Pay now) carries it; a decrease moves the store at cycle end.

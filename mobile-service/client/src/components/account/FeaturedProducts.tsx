@@ -9,7 +9,7 @@ import { Grid } from '../home/layout'
 import { ImageOff } from 'lucide-react-native'
 import { useTokens } from '../../theme'
 import { productLabel } from '../../lib/a11y'
-import { inr } from '../../lib/format'
+import { money } from '../../lib/format'
 
 // Mirror of controller-service components/visitor/FeaturedProducts.tsx ("You might also like").
 
@@ -58,10 +58,10 @@ export default function FeaturedProducts() {
                   {p.name}
                 </Text>
                 <View className="flex-row items-baseline gap-1.5">
-                  <Text className="text-sm font-bold text-foreground">₹{inr(price)}</Text>
+                  <Text className="text-sm font-bold text-foreground">{money(price)}</Text>
                   {mrp != null && mrp > price && (
                     <Text className="text-[11px] text-foreground-muted line-through">
-                      ₹{inr(mrp)}
+                      {money(mrp)}
                     </Text>
                   )}
                 </View>

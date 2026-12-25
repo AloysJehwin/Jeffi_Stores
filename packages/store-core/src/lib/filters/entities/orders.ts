@@ -1,5 +1,6 @@
 import {
   buildVectorSearchClause,
+  netAmount,
   type ExportColumn,
   type FieldKeys,
   type FieldSql,
@@ -251,7 +252,7 @@ const EXPORT_COLUMNS: ExportColumn[] = [
   col('subtotal', 'Subtotal', 'o.subtotal'),
   col('discount', 'Discount', 'o.discount_amount'),
   col('shipping', 'Shipping', 'o.shipping_amount'),
-  col('taxable', 'Taxable value', 'o.taxable_amount'),
+  col('taxable', 'Taxable value', netAmount('o')),
   col('cgst', 'CGST', 'o.cgst_amount'),
   col('sgst', 'SGST', 'o.sgst_amount'),
   col('igst', 'IGST', 'o.igst_amount'),

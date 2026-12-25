@@ -14,7 +14,7 @@ const schema = z.object({
   happenedAt: z.string().datetime({ offset: true }).nullish(),
   location: z.string().trim().max(MAX_LOCATION).nullish(),
   note: z.string().trim().max(MAX_NOTE).nullish(),
-  // An exception kept at the current status, for staff to act on (D13).
+  // An exception kept at the current status, for staff to act on.
   needsAttention: z.boolean().optional(),
 })
 

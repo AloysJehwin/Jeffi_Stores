@@ -1,7 +1,8 @@
-// hreflang links for storefront pages. A store with one language gets none, as before.
+// hreflang links for storefront pages. A store with one language gets none, as before. A beta language is named in
+// hreflang but its pages stay out of search (noindex, not in the sitemap), unless it is the store's own default.
 import type { MetadataRoute } from 'next'
 import { headers } from 'next/headers'
-import { LOCALE_HEADER, asLocale, localizeHref, type Locale } from '@jeffi/i18n'
+import { LOCALE_HEADER, asLocale, localeStatus, localizeHref, type Locale } from '@jeffi/i18n'
 import { siteOrigin } from '@/app-shell/site-origin'
 import { getStoreLocales, type StoreLocales } from './store-locales'
 
@@ -16,6 +17,11 @@ export type LocalizedPaths = Partial<Record<string, string>>
  */
 function offeredLocales(locales: StoreLocales, translated?: readonly string[]): Locale[] {
   return translated ? locales.enabled.filter(l => l === locales.defaultLocale || translated.includes(l)) : locales.enabled
+}
+
+/** Whether search engines skip `locale`'s pages: a beta language that is not the store's default. */
+export function keptFromSearch(locale: Locale, locales: StoreLocales): boolean {
+  return locale !== locales.defaultLocale && localeStatus(locale) === 'beta'
 }
 
 /** `path` carries no language prefix. */
@@ -47,7 +53,7 @@ export function localizeSitemap(entries: LocalizableEntry[], origin: string, loc
   return entries.flatMap(({ paths, translated, ...entry }) => {
     const path = entry.url.slice(origin.length) || '/'
     const languages = languageAlternates(origin, path, locales, paths, translated)
-    return offeredLocales(locales, translated).map(locale => ({
+    return offeredLocales(locales, translated).filter(locale => !keptFromSearch(locale, locales)).map(locale => ({
       ...entry,
       url: origin + localizeHref(paths?.[locale] ?? path, locale, locales.defaultLocale),
       ...(languages ? { alternates: { languages } } : {}),
@@ -67,6 +73,13 @@ export async function storeAlternates(path: string, paths?: LocalizedPaths, tran
     canonical: origin + localizeHref(paths?.[served] ?? path, served, locales.defaultLocale),
     languages: languageAlternates(origin, path, locales, paths, translated),
   }
+}
+
+/** `robots` for a storefront page in the request's language: noindex for a beta one, nothing otherwise. */
+export async function storeRobots(): Promise<{ index: false; follow: true } | undefined> {
+  const [locales, h] = await Promise.all([getStoreLocales(), headers()])
+  const current = asLocale(h.get(LOCALE_HEADER), locales.defaultLocale)
+  return locales.enabled.includes(current) && keptFromSearch(current, locales) ? { index: false, follow: true } : undefined
 }
 
 /** `path` (no prefix) in the request's language: where a storefront redirect goes. */

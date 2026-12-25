@@ -885,6 +885,7 @@ export function RankedBars({
 /** 24 thin bars, one per hour of the day, busiest hour highlighted. */
 export function HourBars({ counts, tone = 'accent', unit }: { counts: number[]; tone?: 'accent' | 'sky'; unit?: string }) {
   const tk = useTranslations('admin.kit')
+  const abroad = useStoreConfig().region?.isIndia === false
   const unitWord = unit ?? tk('charts.orders')
   const max = Math.max(1, ...counts)
   const peak = counts.indexOf(max)
@@ -912,7 +913,7 @@ export function HourBars({ counts, tone = 'accent', unit }: { counts: number[]; 
       </div>
       <p className="text-xs text-foreground-secondary mt-2">
         {total > 0
-          ? tk('charts.busiestHour', { from: String(peak).padStart(2, '0'), to: String(peak + 1).padStart(2, '0'), max: numStr(max), unit: unitWord })
+          ? tk(abroad ? 'abroad.busiestHour' : 'charts.busiestHour', { from: String(peak).padStart(2, '0'), to: String(peak + 1).padStart(2, '0'), max: numStr(max), unit: unitWord })
           : tk('charts.noUnit', { unit: unitWord })}
       </p>
     </div>

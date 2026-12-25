@@ -16,7 +16,8 @@ import { referralLookup } from '../../src/api/account'
 import { useStoreConfig } from '../../src/hooks/useStoreConfig'
 import { showToast } from '../../src/stores/toastStore'
 import { AuthScreen, GoogleRow, TermsNote } from '../../src/components/account/AuthScreen'
-import { DobInput, isValidDob, PolicyConsent } from '../../src/components/account/ui'
+import { DobInput, dobAccepted, isValidDob, PolicyConsent, useDobOptional } from '../../src/components/account/ui'
+import { e164, phoneErrorKey, phoneOk } from '../../src/lib/storePhone'
 import { useLeaveAuth, useSignOut, useLeaveIfSignedIn } from '../../src/components/account/hooks'
 import { finishSignIn, getPendingGoogle, setPendingGoogle } from '../../src/components/account/authFlow'
 import PhoneVerifyModal from '../../src/components/account/PhoneVerifyModal'
@@ -30,6 +31,7 @@ export default function SignupScreen() {
   const tr = useTranslations('mobile.auth')
   const shared = useTranslations('mobile.accountShared')
   const common = useTranslations('common')
+  const dobOptional = useDobOptional()
   useLeaveIfSignedIn()
   const params = useLocalSearchParams<{ email?: string; phone?: string; from?: string; google?: string }>()
   const fromLogin = params.from === 'login'
@@ -102,7 +104,7 @@ export default function SignupScreen() {
       const user = await finishSignIn(result.user, result.token)
       const needsPhone = !user.phone || !user.phoneVerified
       const needsPolicy = !!user.requiresPolicyAcceptance
-      const needsDob = !user.dateOfBirth
+      const needsDob = !user.dateOfBirth && !dobOptional
       if (needsPhone || needsPolicy || needsDob) {
         setPhoneRequiresPolicy(needsPolicy)
         setPhoneRequiresDob(needsDob)
@@ -119,8 +121,8 @@ export default function SignupScreen() {
   async function handleGoogleSubmit() {
     setError('')
     if (!firstName.trim()) return setError(shared('errors.firstNameRequired'))
-    if (phone.length !== 10) return setError(shared('errors.invalidMobile'))
-    if (!isValidDob(dob)) return setError(shared('errors.invalidDob'))
+    if (!phoneOk(phone)) return setError(shared(phoneErrorKey()))
+    if (!dobAccepted(dob)) return setError(shared('errors.invalidDob'))
     if (!policyAccepted) return setError(shared('errors.acceptPolicies'))
     setIsLoading(true)
     try {
@@ -128,7 +130,7 @@ export default function SignupScreen() {
         idToken: googleIdToken,
         firstName,
         lastName: lastName || undefined,
-        phone: `+91${phone}`,
+        phone: e164(phone),
         dateOfBirth: dob,
       })
       setPendingGoogle(null)
@@ -159,8 +161,8 @@ export default function SignupScreen() {
     setError('')
     if (!firstName.trim()) return setError(shared('errors.firstNameRequired'))
     if (!/^\S+@\S+\.\S+$/.test(email.trim())) return setError(common('validation.email'))
-    if (phone.length > 0 && phone.length !== 10) return setError(shared('errors.invalidMobile'))
-    if (!isValidDob(dob)) return setError(shared('errors.invalidDob'))
+    if (phone.length > 0 && !phoneOk(phone)) return setError(shared(phoneErrorKey()))
+    if (!dobAccepted(dob)) return setError(shared('errors.invalidDob'))
     setIsLoading(true)
     try {
       const data = await sendCode(false)
@@ -187,7 +189,7 @@ export default function SignupScreen() {
         otp: otpValue,
         firstName,
         lastName: lastName || undefined,
-        phone: phone.length === 10 ? `+91${phone}` : undefined,
+        phone: phoneOk(phone) ? e164(phone) : undefined,
         dateOfBirth: dob,
       })
       await finishSignIn(result.user, result.token)
@@ -288,10 +290,10 @@ export default function SignupScreen() {
             onChange={setPhone}
             placeholder={tr('mobileNumber')}
             keyboardType="number-pad"
-            error={phone.length > 0 && phone.length !== 10 ? shared('errors.invalidMobile') : null}
+            error={phone.length > 0 && !phoneOk(phone) ? shared(phoneErrorKey()) : null}
           />
           <DobInput
-            label={tr('dateOfBirth')}
+            label={dobOptional ? tr('dateOfBirthOptional') : tr('dateOfBirth')}
             value={dob}
             onChange={setDob}
             placeholder={tr('selectDob')}
@@ -306,7 +308,7 @@ export default function SignupScreen() {
               label={common('actions.continue')}
               loadingLabel={tr('signup.creating')}
               loading={isLoading}
-              disabled={phone.length !== 10 || !isValidDob(dob) || !policyAccepted}
+              disabled={!phoneOk(phone) || !dobAccepted(dob) || !policyAccepted}
               onPress={handleGoogleSubmit}
             />
           ) : (

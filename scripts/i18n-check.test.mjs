@@ -4,10 +4,10 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { checkCatalogs, checkUsage, pendingReview, scanSources } from './i18n-check.mjs'
-import { accept, missingKeys, systemPrompt } from './i18n-translate.mjs'
+import { checkCatalogs, checkUsage, coverage, pendingReview, scanSources } from './i18n-check.mjs'
+import { accept, missingKeys, readGlossary, readStyle, systemPrompt, termsIn } from './i18n-translate.mjs'
 import { parseMessage } from './lib/icu.mjs'
-import { treeLike } from './lib/i18n-catalogs.mjs'
+import { fromIndia, indianTermsIn, treeLike, withOverlay } from './lib/i18n-catalogs.mjs'
 
 function repo(files) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'i18n-'))
@@ -20,6 +20,7 @@ function repo(files) {
 }
 const EN = 'packages/i18n/messages/en/common.json'
 const TA = 'packages/i18n/messages/ta/common.json'
+const OVERLAY = 'packages/i18n/messages/en/intl/common.json'
 
 test('reads arguments, plurals and tags', () => {
   const parsed = parseMessage("{count, plural, one {{count} <b>item</b>} other {{count} items}} for {name}, don't wait")
@@ -40,6 +41,18 @@ test('passes matching catalogs and warns about gaps', () => {
   assert.deepEqual(result.errors, [])
   assert.match(result.warnings[0], /1 untranslated \(bye\)/)
   assert.equal(checkCatalogs(root, { strict: true }).errors.length, 1)
+})
+
+test('a beta locale\'s gaps are one warning, a live locale\'s new gap an error', () => {
+  const config = "export const LOCALE_INFO = {\n  en: { label: 'English', english: 'English', status: 'live', dir: 'ltr' },\n  ta: { label: 'T', english: 'Tamil', status: 'live', dir: 'ltr' },\n  de: { label: 'Deutsch', english: 'German', status: 'beta', dir: 'ltr' },\n} as const\n"
+  const root = repo({ 'packages/i18n/src/config.ts': config, [EN]: { hello: 'Hi', bye: 'Bye' }, [TA]: { hello: 'வணக்கம்' }, 'packages/i18n/messages/de/common.json': {} })
+  const result = checkCatalogs(root)
+  assert.equal(result.errors.length, 1)
+  assert.match(result.errors[0], /ta\/common\.json: 1 untranslated in a live locale/)
+  assert.deepEqual(result.warnings.filter(w => /\/de/.test(w)), ['packages/i18n/messages/de: beta, 2 of 2 texts untranslated (node scripts/i18n-check.mjs --coverage)'])
+  const de = coverage(root).find(l => l.code === 'de')
+  assert.deepEqual([de.status, de.shopper, de.all], ['beta', [0, 2], [0, 2]])
+  assert.deepEqual(coverage(root).find(l => l.code === 'ta').all, [1, 2])
 })
 
 test('fails on extra keys, changed placeholders and unknown locales', () => {
@@ -82,4 +95,61 @@ test('translation keeps only what parses and matches', () => {
 test('reports machine translations nobody has read', () => {
   const root = repo({ 'packages/i18n/review/ta.json': { 'common.a': 'model' } })
   assert.match(pendingReview(root)[0], /1 machine translation/)
+})
+
+test('takes an overlay that only rewords English keys', () => {
+  const root = repo({ [EN]: { tax: 'Incl. GST', pin: 'Enter a valid {digits}-digit pincode' }, [OVERLAY]: { tax: 'Incl. tax', pin: 'Enter a valid {digits}-digit postcode' } })
+  assert.deepEqual(checkCatalogs(root).errors, [])
+})
+
+test('refuses an overlay key English lacks, other placeholders or tags, an empty text and Indian terms', () => {
+  const root = repo({
+    [EN]: { hi: 'Hi <b>{name}</b>', tax: 'Incl. GST', gstin: 'GSTIN {gstNumber}', blank: 'Blank' },
+    [OVERLAY]: { hi: 'Hello {person}', extra: 'x', tax: 'Incl. GST', gstin: 'Tax ID {gstNumber}', blank: ' ' },
+    'packages/i18n/messages/en/intl/nope.json': { a: 'b' },
+  })
+  const text = checkCatalogs(root).errors.join('\n')
+  assert.match(text, /"extra" is not in English/)
+  assert.match(text, /placeholders person, English has name/)
+  assert.match(text, /tags none, English has b/)
+  assert.match(text, /"tax" names GST/)
+  assert.doesNotMatch(text, /"gstin" names/)
+  assert.match(text, /"blank" is empty/)
+  assert.match(text, /intl\/nope\.json: no English catalog/)
+})
+
+test('names the Indian terms a text holds, not its placeholders or tags', () => {
+  assert.deepEqual(indianTermsIn('Pay ₹{amount} by UPI to +91 98765 43210'), ['UPI', '₹', '+91'])
+  assert.deepEqual(indianTermsIn('Delivery across India, enter your PIN code'), ['India', 'pincode'])
+  assert.deepEqual(indianTermsIn('{gstNumber} <gst>x</gst> cash on delivery, PIN, postcode, tax'), [])
+})
+
+test('translates a language from outside India from the overlay English', () => {
+  assert.deepEqual(withOverlay({ a: { tax: 'Incl. GST', cart: 'Cart' } }, { a: { tax: 'Incl. tax', x: 'y' } }), { a: { tax: 'Incl. tax', cart: 'Cart' } })
+  assert.deepEqual([fromIndia({ intl: 'ta-IN' }), fromIndia({ intl: 'de-DE' }), fromIndia({ intl: null })], [true, false, false])
+})
+
+test('a glossary\'s $style goes into every prompt, its terms only where the batch uses them', () => {
+  const root = repo({ 'packages/i18n/glossary/de.json': { $style: 'Address the shopper with "Sie".', cart: 'Warenkorb', 'incl. VAT': 'inkl. MwSt.', PayPal: 'PayPal' } })
+  const glossary = readGlossary(root, 'de')
+  assert.deepEqual(glossary.map(([term]) => term), ['cart', 'incl. VAT', 'PayPal'])
+  assert.equal(readStyle(root, 'de'), 'Address the shopper with "Sie".')
+  assert.equal(readStyle(root, 'fr'), '')
+  const terms = termsIn(glossary, ['Your Cart', 'Price incl. VAT'])
+  assert.deepEqual(terms.map(([term]) => term), ['cart', 'incl. VAT'])
+  const prompt = systemPrompt('German', 'de', { region: 'DE', style: readStyle(root, 'de'), terms })
+  assert.match(prompt, /sells in many countries/)
+  assert.match(prompt, /"Sie"/)
+  assert.match(prompt, /"cart" as "Warenkorb"/)
+  assert.doesNotMatch(prompt, /PayPal/)
+})
+
+test('the shipped glossaries hold 60 to 100 terms, a form of address and the names that stay', () => {
+  const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..')
+  for (const code of ['es', 'pt', 'fr', 'de', 'id', 'ar']) {
+    const glossary = readGlossary(root, code)
+    assert.ok(glossary.length >= 60 && glossary.length <= 110, `${code}: ${glossary.length} terms`)
+    assert.ok(readStyle(root, code), `${code}: no $style`)
+    for (const name of ['Jeffi', 'PayPal', 'SEPA']) assert.equal(Object.fromEntries(glossary)[name], name, `${code}: ${name}`)
+  }
 })

@@ -15,6 +15,11 @@ vi.mock('@/components/admin/agent/AgentChatPanel', () => ({
 vi.mock('@/contexts/AdminScopesContext', () => ({ RequireWrite: ({ scope, children }: any) => <div data-scope={scope}>{children}</div> }))
 let agent: any
 vi.mock('@/contexts/AdminAgentContext', () => ({ useAdminAgent: () => agent }))
+let region: Record<string, unknown> | undefined
+vi.mock('@/contexts/StoreConfigContext', async importOriginal => {
+  const actual = await importOriginal<typeof import('@/contexts/StoreConfigContext')>()
+  return { ...actual, useStoreConfig: () => ({ ...actual.useStoreConfig(), region }) }
+})
 
 import AgentDock from '@/components/admin/agent/AgentDock'
 
@@ -28,6 +33,7 @@ function mkAgent(o: any = {}) {
 
 beforeEach(() => {
   search = ''
+  region = undefined
   agent = mkAgent()
   document.documentElement.style.removeProperty('--dock-offset')
 })
@@ -93,6 +99,18 @@ describe('AgentDock open', () => {
     expect(agent.openAgent).toHaveBeenCalledWith({ prompt: 'Summarise this order' })
     fireEvent.click(screen.getByRole('button', { name: 'Mark as shipped' }))
     expect(agent.chat.setInput).toHaveBeenCalledWith('Mark this order as shipped with AWB ')
+  })
+
+  it('writes the price suggestion with the store\'s own currency sign', () => {
+    const suggestion = () => {
+      const { unmount } = open({ pageContext: { section: 'Products', path: '/admin/products/p1', entity: { kind: 'product', id: 'p1' } } })
+      fireEvent.click(screen.getByRole('button', { name: 'Change the price' }))
+      unmount()
+      return agent.chat.setInput.mock.calls.at(-1)[0]
+    }
+    expect(suggestion()).toBe('Set the price of this product to ₹')
+    region = { country: 'DE', currency: 'EUR', isIndia: false }
+    expect(suggestion()).toBe('Set the price of this product to €')
   })
 
   it('uses list suggestions and shows the filter count when the page is filtered', () => {

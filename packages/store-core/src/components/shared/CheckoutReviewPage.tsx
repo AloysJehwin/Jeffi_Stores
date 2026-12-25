@@ -17,7 +17,7 @@ import CouponHintBanner from '@/components/visitor/CouponHintBanner'
 import ImgWithSkeleton from '@/components/ui/ImgWithSkeleton'
 import { mrpDiscountPct } from '@/lib/catalog/pricing'
 import { round2 } from '@/lib/catalog/gst'
-import { cartLineUnitPrice } from '@/lib/orders/cart-line-price'
+import { cartLineTotal, cartLineUnitPrice } from '@/lib/orders/cart-line-price'
 import { roundStoreLine, roundStoreMoney } from '@/lib/orders/store-money'
 import { bp } from '@/lib/shared/business-path'
 import { addressCountry, countryLine, localityLine } from '@/lib/site/address-lines'
@@ -36,6 +36,8 @@ import { AddonLineList } from '@/components/shared/CartLineAddons'
 import { DeliverySpeedPicker, LineDeliveryNote, OptionChargeNote, useFastDelivery, type FastQuoteItem } from '@/components/shared/DeliverySpeed'
 import type { ResolvedAddon } from '@/lib/catalog/product-addons-shared'
 import PriorPriceNote from '@/components/shared/PriorPrice'
+import { TaxRows, useCheckoutTax } from '@/components/shared/CheckoutTax'
+import StripePayRow, { openStripeCheckout, useStripeAvailable } from '@/components/shared/StripePayRow'
 import { shownPrior, type ShownPrior } from '@/lib/catalog/prior-price-shared'
 import { useShopperPrices } from '@/components/visitor/useShopperPrices'
 
@@ -62,7 +64,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
   const gstEnabled = useStoreConfig().flags.gstEnabled
   const upiEnabled = upiFlag(useStoreConfig().flags)
   const channels = useMessagingChannels()
-  const updatesVia = channels.whatsapp ? (channels.sms ? 'whatsappSms' : 'whatsapp') : channels.sms ? 'sms' : 'email'
+  const updatesVia = user?.orderUpdates?.channel ?? (channels.whatsapp ? (channels.sms ? 'whatsappSms' : 'whatsapp') : channels.sms ? 'sms' : 'email')
   const t = useTranslations('ui.checkoutReview')
   const ta = useTranslations('ui.address')
   const tc = useTranslations('common')
@@ -133,7 +135,8 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState('')
   const [notes, setNotes] = useState('')
-  const [paymentMethod, setPaymentMethod] = useState<PaymentChoice>(
+  // 'stripe': a card on the store's own Stripe account (a store abroad, when the platform offers it).
+  const [paymentMethod, setPaymentMethod] = useState<PaymentChoice | 'stripe'>(
     upiEnabled ? 'upi' : isRazorpayEnabled ? 'razorpay' : isBusiness ? 'manual' : 'cod'
   )
   // Once the customer picks a method the UPI default stops re-applying.
@@ -543,7 +546,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
   // Abroad the refusal names the reason, never a pincode.
   const notServiceableText = rateCountry ? shippingError || tzone('countryNotServed') : t('notServiceable')
   // DAP: a delivery across a customs border may owe import duties on arrival, not in this total.
-  const dutyNotice = !!rateCountry && !allDigital && crossesCustoms(storeRegion?.country ?? '', rateCountry)
+  const dutyNotice = !!rateCountry && serviceable && !allDigital && crossesCustoms(storeRegion?.country ?? '', rateCountry)
 
   const fastItems: FastQuoteItem[] =
     isBuyNow && buyNowItem
@@ -699,7 +702,22 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
 
   // Services and warranty are charged on top: coupons and free-delivery thresholds count goods only.
   const addonsTotal = isBuyNow ? roundStoreMoney(buyNowAddons.reduce((s, a) => s + Number(a.total || 0), 0), prices.currency) : getAddonsTotal()
-  const finalTotal = Math.max(0, cartSubtotal - discountAmount - businessDiscountAmount + (deliveryCharge ?? 0)) + addonsTotal
+  const addonLine = (a: ResolvedAddon) => ({ amount: Number(a.total || 0) })
+  const storeTax = useCheckoutTax(
+    rateCountry && (allDigital || deliveryCharge != null)
+      ? {
+          lines: isBuyNow
+            ? [{ productId: buyNowItem?.productId, amount: cartSubtotal }, ...buyNowAddons.map(addonLine)]
+            : cartItems.flatMap(i => [{ productId: i.product_id, amount: cartLineTotal(i, gstEnabled, prices.currency) }, ...(i.addons ?? []).map(addonLine)]),
+          discount: discountAmount,
+          business: businessDiscountAmount,
+          shipping: deliveryCharge ?? 0,
+          country: rateCountry,
+          state: selectedAddress?.state,
+        }
+      : null
+  )
+  const finalTotal = Math.max(0, cartSubtotal - discountAmount - businessDiscountAmount + (deliveryCharge ?? 0)) + addonsTotal + storeTax.added
 
   // COD shows only when enabled at BOTH the site level AND for every item; never for B2B.
   const codAvailable =
@@ -717,14 +735,17 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
   const manualKey = manualMethods.map(m => m.id).join(',')
   const chosenManualId = manualMethodIdOf(paymentMethod)
   const chosenManual = chosenManualId ? (manualMethods.find(m => m.id === chosenManualId) ?? null) : null
-  const noPaymentMethod = !isRazorpayEnabled && !codAvailable && !bankAvailable && !manualAvailable && !upiEnabled && manualMethods.length === 0
-  const isOnlinePay = paymentMethod === 'razorpay' || paymentMethod === 'upi'
+  const stripeOn = useStripeAvailable(abroad)
+  const noPaymentMethod = !isRazorpayEnabled && !codAvailable && !bankAvailable && !manualAvailable && !upiEnabled && manualMethods.length === 0 && !stripeOn
+  const isOnlinePay = paymentMethod === 'razorpay' || paymentMethod === 'upi' || paymentMethod === 'stripe'
 
   // Reset payment method if the selected option becomes unavailable; UPI is the default while untouched.
   useEffect(() => {
     const offline = codAvailable ? 'cod' : bankAvailable ? 'bank_transfer' : manualAvailable ? 'manual' : manualMethods[0] ? manualChoice(manualMethods[0].id) : null
-    const fallback = upiEnabled ? 'upi' : isRazorpayEnabled ? 'razorpay' : offline
-    if (paymentMethod === 'upi' && !upiEnabled) {
+    const fallback = upiEnabled ? 'upi' : isRazorpayEnabled ? 'razorpay' : stripeOn ? 'stripe' : offline
+    if (paymentMethod === 'stripe' && !stripeOn) {
+      setPaymentMethod(offline ?? 'cod')
+    } else if (paymentMethod === 'upi' && !upiEnabled) {
       setPaymentMethod(isRazorpayEnabled ? 'razorpay' : (offline ?? 'upi'))
     } else if (paymentMethod === 'razorpay' && !isRazorpayEnabled) {
       setPaymentMethod(fallback ?? 'razorpay')
@@ -738,9 +759,11 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
       setPaymentMethod(fallback ?? paymentMethod)
     } else if (upiEnabled && paymentMethod !== 'upi' && !payTouched.current) {
       setPaymentMethod('upi')
+    } else if (stripeOn && !upiEnabled && !isRazorpayEnabled && paymentMethod !== 'stripe' && !payTouched.current) {
+      setPaymentMethod('stripe')
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [codAvailable, bankAvailable, isRazorpayEnabled, manualAvailable, upiEnabled, manualKey])
+  }, [codAvailable, bankAvailable, isRazorpayEnabled, manualAvailable, upiEnabled, manualKey, stripeOn])
 
   // Start errors surface as toasts; the manual dialog shows its own confirm errors.
   useEffect(() => {
@@ -1053,6 +1076,21 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
           // PhonePe leaves the page; manual opens the UTR dialog (the draft commits on confirm).
           const started = await upi.start({ purpose: 'order_draft', draftToken: draftData.draftToken })
           if (!started || started.mode === 'manual') setIsSubmitting(false)
+          return
+        }
+        if (paymentMethod === 'stripe') {
+          // The shopper leaves for Stripe's page; the webhook makes the order, the return only shows it.
+          const failed = await openStripeCheckout({
+            draftToken: draftData.draftToken,
+            ordersPath: localize(ordersPath),
+            cancelPath: `${window.location.pathname}${window.location.search}`,
+            locale: document.documentElement.lang || undefined,
+            headers: portalHeader,
+          })
+          if (failed !== null) {
+            setSubmitError(failed || t('errors.startFailed'))
+            setIsSubmitting(false)
+          }
           return
         }
         await initiateRazorpayPayment({ draftToken: draftData.draftToken })
@@ -1606,7 +1644,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                     </p>
                   ) : isLoadingEdd ? (
                     <div className="h-5 w-48 bg-border-default rounded animate-pulse" />
-                  ) : edd ? (
+                  ) : edd && serviceable ? (
                     <>
                       <p className="text-sm text-foreground-secondary">{t('expectedDelivery')}</p>
                       <p className="text-lg font-semibold text-foreground">
@@ -1614,7 +1652,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                       </p>
                     </>
                   ) : (
-                    <p className="text-sm text-foreground-muted">{t('dateUnavailable')}</p>
+                    <p className="text-sm text-foreground-muted">{abroad ? t('abroad.dateUnavailable') : t('dateUnavailable')}</p>
                   )}
                   {!allDigital && selectedAddress && fast.quote && shippingCharge != null && (
                     <DeliverySpeedPicker
@@ -1773,6 +1811,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                     <p className="mt-0.5">{tzone('dutyBody')}</p>
                   </div>
                 )}
+                <TaxRows tax={storeTax} place="above" />
                 <div className="border-t border-border-default pt-3">
                   <div className="flex justify-between text-xl font-bold text-foreground">
                     <span>{t('total')}</span>
@@ -1780,6 +1819,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                       {prices.money(finalTotal)}
                     </span>
                   </div>
+                  <TaxRows tax={storeTax} place="below" />
                   {gstEnabled && <p className="text-xs text-foreground-muted mt-1">{t('inclusiveTaxes')}</p>}
                 </div>
               </div>
@@ -1798,7 +1838,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                     </div>
                     <button
                       onClick={handleRemoveCoupon}
-                      className="relative hit-44 shrink-0 text-xs text-red-500 hover:text-red-600 font-medium ml-3"
+                      className="relative hit-44 shrink-0 text-xs text-red-500 hover:text-red-600 font-medium ms-3"
                     >
                       {tc('actions.remove')}
                     </button>
@@ -1861,6 +1901,16 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
               {/* Payment Method */}
               <div className="mb-4 space-y-2">
                 <p className="text-sm font-medium text-foreground-secondary">{t('paymentMethod')}</p>
+                {stripeOn && (
+                  <StripePayRow
+                    compact
+                    checked={paymentMethod === 'stripe'}
+                    onSelect={() => {
+                      payTouched.current = true
+                      setPaymentMethod('stripe')
+                    }}
+                  />
+                )}
                 <PaymentSections
                   compact
                   amountInr={finalTotal}
@@ -1870,7 +1920,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                   cod={codAvailable}
                   manual={manualAvailable}
                   manualMethods={manualMethods}
-                  value={paymentMethod}
+                  value={paymentMethod === 'stripe' ? null : paymentMethod}
                   onChange={v => {
                     payTouched.current = true
                     setPaymentMethod(v)
@@ -1935,9 +1985,11 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                       (paymentMethod === 'bank_transfer' && !bankAvailable) ||
                       (chosenManualId != null && !chosenManual) ||
                       (paymentMethod === 'upi' && !upiEnabled) ||
+                      (paymentMethod === 'stripe' && !stripeOn) ||
                       (shippingCharge === null && !shippingError) ||
                       // Abroad the order is stored at the zone price: never without one for this address.
                       (abroad && !allDigital && shippingCharge === null) ||
+                      storeTax.pending ||
                       isSubmitting ||
                       (paymentMethod === 'razorpay' && isRazorpayEnabled && !razorpayLoaded)
                     }
@@ -1945,19 +1997,19 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                   >
                     {isSubmitting ? (
                       <>
-                        <div className="animate-spin w-5 h-5 border-2 border-current border-t-transparent rounded-full mr-2" />
+                        <div className="animate-spin w-5 h-5 border-2 border-current border-t-transparent rounded-full me-2" />
                         {isOnlinePay ? t('processing') : t('placingOrder')}
                       </>
                     ) : isLoadingShipping ? (
                       <>
-                        <div className="animate-spin w-5 h-5 border-2 border-current border-t-transparent rounded-full mr-2" />
+                        <div className="animate-spin w-5 h-5 border-2 border-current border-t-transparent rounded-full me-2" />
                         {t('calculatingDelivery')}
                       </>
                     ) : orderAndPay ? (
                       tpay('orderAndPay')
-                    ) : (paymentMethod === 'razorpay' && isRazorpayEnabled) || (paymentMethod === 'upi' && upiEnabled) ? (
+                    ) : (paymentMethod === 'razorpay' && isRazorpayEnabled) || (paymentMethod === 'upi' && upiEnabled) || (paymentMethod === 'stripe' && stripeOn) ? (
                       <>
-                        <svg className="w-5 h-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <svg className="w-5 h-5 me-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                           <path
                             strokeLinecap="round"
                             strokeLinejoin="round"
@@ -1970,7 +2022,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                     ) : paymentMethod === 'cod' ? (
                       <>
                         {t('placeCod')}
-                        <svg className="w-5 h-5 ml-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <svg className="w-5 h-5 ms-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                           <path
                             strokeLinecap="round"
                             strokeLinejoin="round"
@@ -1982,14 +2034,14 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                     ) : paymentMethod === 'manual' ? (
                       <>
                         {t('placeManual')}
-                        <svg className="w-5 h-5 ml-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <svg className="w-5 h-5 ms-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
                         </svg>
                       </>
                     ) : (
                       <>
                         {t('placeOrder')}
-                        <svg className="w-5 h-5 ml-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <svg className="w-5 h-5 ms-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
                         </svg>
                       </>

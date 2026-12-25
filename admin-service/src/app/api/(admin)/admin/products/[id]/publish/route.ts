@@ -21,6 +21,8 @@ import { draftConflictResponse } from '@/lib/admin/draft-branches'
 import { productDraftIdFor } from '@/lib/catalog/product-draft-id'
 import { adminApi } from '@/lib/i18n/api-text'
 import { trackTranslations } from '@/lib/i18n/content/save'
+import { getStoreRegion } from '@/lib/region/store-region-server'
+import { storePriceMsg } from '@/lib/catalog/store-price-msg'
 
 export const dynamic = 'force-dynamic'
 
@@ -50,7 +52,8 @@ export async function POST(req: NextRequest, { params }: Params) {
       if (!createDraft) return NextResponse.json({ error: await adminApi('draftNotFound') }, { status: 404 })
 
       // Same publish rules as the form: name, category, prices, weight / package dims.
-      const msgs = await storedProductPublishMsgs({ query }, id)
+      const region = await getStoreRegion()
+      const msgs = (await storedProductPublishMsgs({ query }, id)).flatMap(m => storePriceMsg(m, region))
       if (msgs.length > 0) {
         const t = await getTranslations('admin.commerce')
         const errors = msgs.map(m => msgText(t, m))

@@ -32,13 +32,11 @@ import {
   btnGhost,
   btnPrimary,
   change,
-  count,
   inputCls,
   lastDays,
-  money,
   pct,
-  when,
 } from '@/components/admin/channels/ui'
+import { useStoreKpiFormats, type StoreKpiFormats } from '@admin/app/(admin)/admin/_insights/kpi-format'
 import { CardTable as Table } from '@/components/admin/kit/card-table'
 import type { MadsTab } from '@/lib/meta-ads/console'
 import BrandApprovalsPanel from '@/components/admin/channels/BrandApprovalsPanel'
@@ -80,6 +78,7 @@ function failureText(t: T, name: string, error: string | null) {
 }
 
 export default function MetaAdsConsole() {
+  const { when } = useStoreKpiFormats()
   const t = useTranslations('admin.marketing')
   const tc = useTranslations('common')
   const router = useRouter()
@@ -314,6 +313,7 @@ function ConnectPanel({
   canWrite: boolean
   onChanged: (msg?: string) => void
 }) {
+  const { when } = useStoreKpiFormats()
   const t = useTranslations('admin.marketing')
   const [manual, setManual] = useState({ accessToken: '', adAccountId: '' })
   const [msg, setMsg] = useState<string | null>(null)
@@ -451,7 +451,7 @@ const statusTone = (s: string | null) =>
       : s === 'DISAPPROVED'
         ? 'red'
         : 'muted'
-const kpiCols = (t: T) => [
+const kpiCols = (t: T, { money, price, count }: Pick<StoreKpiFormats, 'money' | 'price' | 'count'>) => [
   { key: 'spend', label: t('metaAds.cols.spend'), num: true, render: (r: any) => money(r.spend), sort: (r: any) => r.spend },
   {
     key: 'purchases',
@@ -472,7 +472,7 @@ const kpiCols = (t: T) => [
     key: 'cpa',
     label: t('metaAds.cols.costPerPurchase'),
     num: true,
-    render: (r: any) => money(r.cpa),
+    render: (r: any) => price(r.cpa),
     sort: (r: any) => r.cpa ?? 1e12,
   },
   {
@@ -486,6 +486,7 @@ const kpiCols = (t: T) => [
 ]
 
 function Body({ tab, d, status, range, onChanged }: { tab: MadsTab; d: any; status: any; range: { from: string; to: string }; onChanged: () => void }) {
+  const { money, price, count } = useStoreKpiFormats()
   const t = useTranslations('admin.marketing')
   const canManage = useCanWrite('meta_ads_campaigns')
   const [pending, setPending] = useState<Record<string, unknown> | null>(null)
@@ -521,7 +522,7 @@ function Body({ tab, d, status, range, onChanged }: { tab: MadsTab; d: any; stat
               highlight
             />
             <Kpi label={t('metaAds.overview.reach')} value={count(k.reach)} sub={t('metaAds.overview.impressionsSub', { impressions: count(k.impressions) })} />
-            <Kpi label={t('metaAds.cols.costPerPurchase')} value={money(k.cpa)} sub={t('metaAds.overview.cpcSub', { cpc: money(k.cpc, 2) })} />
+            <Kpi label={t('metaAds.cols.costPerPurchase')} value={price(k.cpa)} sub={t('metaAds.overview.cpcSub', { cpc: money(k.cpc, 2) })} />
           </WidgetArea>
           <WidgetArea area="meta_ads.console.trend" kind="blocks" cols={1}>
           <Section title={t('metaAds.overview.byDay')}>
@@ -594,9 +595,9 @@ function Body({ tab, d, status, range, onChanged }: { tab: MadsTab; d: any; stat
                   ]
                 : []),
               ...(level !== 'ad'
-                ? [{ key: 'budget', label: t('metaAds.cols.dailyBudget'), num: true, render: (r: any) => money(r.dailyBudget) }]
+                ? [{ key: 'budget', label: t('metaAds.cols.dailyBudget'), num: true, render: (r: any) => price(r.dailyBudget) }]
                 : []),
-              ...kpiCols(t),
+              ...kpiCols(t, { money, price, count }),
               ...(canManage
                 ? [
                     {
@@ -649,7 +650,7 @@ function Body({ tab, d, status, range, onChanged }: { tab: MadsTab; d: any; stat
                 rows={d.breakdowns[dim] ?? []}
                 rowKey={(r: any) => r.key}
                 empty={t('metaAds.breakdowns.empty')}
-                cols={[{ key: 'key', label: titles[dim], render: (r: any) => r.key }, ...kpiCols(t)]}
+                cols={[{ key: 'key', label: titles[dim], render: (r: any) => r.key }, ...kpiCols(t, { money, price, count })]}
               />
             </Section>
           ))}
@@ -669,6 +670,7 @@ function Body({ tab, d, status, range, onChanged }: { tab: MadsTab; d: any; stat
 }
 
 function CapiView({ d, status, onChanged }: { d: any; status: any; onChanged: () => void }) {
+  const { money, count, when } = useStoreKpiFormats()
   const t = useTranslations('admin.marketing')
   const tc = useTranslations('common')
   // i18n-keys: admin.marketing.metaAds.capi.status.*

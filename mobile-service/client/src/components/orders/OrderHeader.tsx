@@ -57,7 +57,7 @@ export default function OrderHeader({
       <BodySmall className="mt-1">
         {tr('header.placedOn', {
           date: fmtDate(order.createdAt, { day: 'numeric', month: 'long', year: 'numeric' }),
-          time: fmtDate(order.createdAt, { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Kolkata' }),
+          time: fmtDate(order.createdAt, { hour: '2-digit', minute: '2-digit' }),
         })}
       </BodySmall>
 

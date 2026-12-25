@@ -49,6 +49,31 @@ describe('regionFields', () => {
     expect(byName(out, 'tier')!.options).toEqual([{ value: 'new', label: 'New' }])
   })
 
+  it('abroad offers no Indian way to pay, marketplace or e-way bill', () => {
+    const opts = (...values: string[]) => values.map(value => ({ value, label: value }))
+    const trade: FilterField[] = [
+      { name: 'payment_mode', label: 'Payment mode', type: 'multi-select', options: opts('razorpay', 'cod', 'cash', 'upi', 'card', 'bank_transfer') },
+      { name: 'source', label: 'Source', type: 'multi-select', options: opts('online', 'business', 'amazon', 'myntra') },
+      { name: 'brand', label: 'Brand', type: 'multi-select', options: opts('amazon', 'bosch') },
+      { name: 'cod_pending', label: 'COD pending remittance', type: 'boolean' },
+      { name: 'eway', label: 'E-way bill', type: 'toggle' },
+      { name: 'prime', label: 'Prime', type: 'toggle', section: 'Marketplace' },
+      { name: 'shipment_status', label: 'Shipment status', type: 'multi-select', options: opts('in_transit', 'delivered', 'rto_initiated', 'rto_delivered') },
+      { name: 'rto', label: 'Returned to origin', type: 'boolean' },
+    ]
+    expect(regionFields(trade, INDIA_REGION)).toBe(trade)
+    expect(regionFields(trade, DE).map(f => [f.name, f.options?.map(o => o.value)])).toEqual([
+      ['payment_mode', ['cash', 'card', 'bank_transfer']],
+      ['source', ['online', 'business']],
+      ['brand', ['amazon', 'bosch']],
+      ['shipment_status', ['in_transit', 'delivered']],
+    ])
+    // A store abroad with Ship24 connected hears of parcels on their way back.
+    const ship24 = regionFields(trade, { ...DE, returnLegs: true })
+    expect(byName(ship24, 'shipment_status')?.options?.map(o => o.value)).toEqual(['in_transit', 'delivered', 'rto_initiated', 'rto_delivered'])
+    expect(byName(ship24, 'rto')).toBeTruthy()
+  })
+
   it('gives the same result when run twice', () => {
     const once = regionFields(FIELDS, DE)
     expect(regionFields(once, DE)).toEqual(once)

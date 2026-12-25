@@ -1,24 +1,10 @@
 import { queryMany, queryOne } from '@/lib/shared/db'
+import type { ToolDef } from '../tools'
+import { describeProp, storeRegion } from '../region'
+import { formatMoney, zonedToday, type StoreRegion } from '@jeffi/i18n'
 
 function clamp(n: number, min: number, max: number) {
   return Math.max(min, Math.min(max, n))
-}
-
-interface ToolInputSchema {
-  type: 'object'
-  properties: Record<
-    string,
-    { type: string; description?: string; default?: unknown; minimum?: number; maximum?: number; enum?: string[] }
-  >
-  required?: string[]
-}
-
-interface ToolDef {
-  name: string
-  description: string
-  inputSchema: ToolInputSchema
-  mutating: boolean
-  handler: (input: Record<string, unknown>) => Promise<unknown>
 }
 
 const COUPON_CODE_RE = /^[A-Z0-9][A-Z0-9-]{2,28}[A-Z0-9]$/
@@ -41,6 +27,14 @@ function validateDiscount(type: string, value: number): { type: string; value: n
   if (t === 'fixed' && value > 1_000_000) throw new Error('Fixed discount unreasonably large')
   return { type: t, value }
 }
+
+/** A coupon amount in the store's currency; India's text as before. */
+const couponMoney = (n: number, region: StoreRegion) => (region.isIndia ? `₹${n}` : formatMoney(n, { currency: region.currency, locale: 'en' }))
+
+// A fixed discount abroad is in the store's currency.
+const abroadDiscount: NonNullable<ToolDef['abroad']> = (loc, t) => ({
+  inputSchema: describeProp(t.inputSchema, 'discountValue', `Percent (1-100) or an amount in ${loc.currency}.`),
+})
 
 export const MARKETING_TOOLS: ToolDef[] = [
   {
@@ -200,9 +194,11 @@ export const MARKETING_TOOLS: ToolDef[] = [
       required: ['code', 'discountType', 'discountValue'],
     },
     mutating: true,
+    abroad: abroadDiscount,
     handler: async ({ code, discountType, discountValue, validUntil, minPurchaseAmount, usageLimit, description }) => {
       const cleanCode = validateCouponCode(String(code))
       const dv = validateDiscount(String(discountType), Number(discountValue))
+      const region = await storeRegion()
       const dup = await queryOne(`SELECT id FROM coupons WHERE code = $1 LIMIT 1`, [cleanCode])
       if (dup) throw new Error(`Coupon code "${cleanCode}" already exists`)
 
@@ -212,7 +208,7 @@ export const MARKETING_TOOLS: ToolDef[] = [
       const useLimit = typeof usageLimit === 'number' && usageLimit > 0 ? Math.floor(usageLimit) : null
       const desc = description ? String(description).slice(0, 240) : null
 
-      const exampleAmount = dv.type === 'percentage' ? `${dv.value}% off` : `₹${dv.value} off`
+      const exampleAmount = dv.type === 'percentage' ? `${dv.value}% off` : `${couponMoney(dv.value, region)} off`
       return {
         proposed: true,
         kind: 'create_coupon',
@@ -238,7 +234,7 @@ export const MARKETING_TOOLS: ToolDef[] = [
             pairs: [
               { key: 'Code', value: cleanCode },
               { key: 'Discount', value: exampleAmount },
-              { key: 'Min purchase', value: minPurch ? `₹${minPurch}` : '—' },
+              { key: 'Min purchase', value: minPurch ? couponMoney(minPurch, region) : '—' },
               { key: 'Total uses', value: useLimit ? String(useLimit) : 'Unlimited' },
               { key: 'Expires', value: validUntilIso ? validUntilIso.slice(0, 10) : 'Never' },
               { key: 'Description', value: desc || '—' },
@@ -246,7 +242,7 @@ export const MARKETING_TOOLS: ToolDef[] = [
           },
           {
             type: 'text',
-            value: `Customer enters ${cleanCode} at checkout for ${exampleAmount}${minPurch ? ` (min cart ₹${minPurch})` : ''}.`,
+            value: `Customer enters ${cleanCode} at checkout for ${exampleAmount}${minPurch ? ` (min cart ${couponMoney(minPurch, region)})` : ''}.`,
             weight: 'muted',
           },
         ],
@@ -426,6 +422,7 @@ export const MARKETING_TOOLS: ToolDef[] = [
       required: ['userId', 'discountType', 'discountValue'],
     },
     mutating: true,
+    abroad: abroadDiscount,
     handler: async ({ userId, discountType, discountValue, daysValid, campaign }) => {
       const uid = String(userId || '').trim()
       if (!uid) throw new Error('userId is required')
@@ -437,6 +434,7 @@ export const MARKETING_TOOLS: ToolDef[] = [
           .toLowerCase()
           .replace(/[^a-z0-9_]/g, '_')
           .slice(0, 60) || 'manual_offer'
+      const region = await storeRegion()
 
       const u = await queryOne<{
         id: string
@@ -451,7 +449,7 @@ export const MARKETING_TOOLS: ToolDef[] = [
       if (!u.email) throw new Error('Customer has no email — cannot send a personalized coupon')
 
       const validUntil = new Date(Date.now() + days * 86400000)
-      const example = dv.type === 'percentage' ? `${dv.value}% off` : `₹${dv.value} off`
+      const example = dv.type === 'percentage' ? `${dv.value}% off` : `${couponMoney(dv.value, region)} off`
       const customerName = `${u.first_name || ''} ${u.last_name || ''}`.trim() || u.email
 
       return {
@@ -485,7 +483,8 @@ export const MARKETING_TOOLS: ToolDef[] = [
               { key: 'Discount', value: example },
               {
                 key: 'Valid for',
-                value: `${days} day${days === 1 ? '' : 's'} (until ${validUntil.toISOString().slice(0, 10)})`,
+                // The last day on the store's calendar abroad; an Indian store's text as before.
+                value: `${days} day${days === 1 ? '' : 's'} (until ${region.isIndia ? validUntil.toISOString().slice(0, 10) : zonedToday(region.timeZone, validUntil)})`,
               },
               { key: 'Campaign tag', value: camp },
             ],

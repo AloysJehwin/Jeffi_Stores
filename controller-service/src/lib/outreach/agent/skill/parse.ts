@@ -307,7 +307,7 @@ export function parseSkill(raw: string, opts: { builtin?: boolean } = {}): { ski
       }
     } else issues.push(err('bad_tools', 'tools must be a list or a map of channel to a list'))
   } else if (!modules.length) {
-    issues.push(warn('no_tools', 'No tools listed: the agent only gets optOut and handOff'))
+    issues.push(warn('no_tools', 'No tools listed: the agent only gets optOut, handOff and, on calls, askTeam'))
   }
   // a modular skill may use what its modules use, on the channels it runs on, plus what it lists itself
   if (modules.length) {

@@ -1,4 +1,5 @@
 // Client-safe: variable definitions and the one renderer every email path uses.
+import { countryInfo, INDIA_REGION } from '@jeffi/i18n'
 
 export interface TemplateVariableDef {
   key: string
@@ -104,8 +105,12 @@ export const BUILTIN_TEMPLATE_VARIABLES: TemplateVariableDef[] = [
 
 export const BUILTIN_VARIABLE_KEYS = new Set(BUILTIN_TEMPLATE_VARIABLES.map(v => v.key))
 
-export function sampleVariableMap(defs: TemplateVariableDef[] = BUILTIN_TEMPLATE_VARIABLES): Record<string, string> {
-  return Object.fromEntries(defs.map(v => [v.key, v.sample]))
+/** `country`: the store's. Outside India the phone sample takes that country's calling code. */
+export function sampleVariableMap(defs: TemplateVariableDef[] = BUILTIN_TEMPLATE_VARIABLES, country?: string | null): Record<string, string> {
+  const map: Record<string, string> = Object.fromEntries(defs.map(v => [v.key, v.sample]))
+  const info = country ? countryInfo(country) : null
+  if (info && info.code !== INDIA_REGION.country && map.store_phone) map.store_phone = `+${info.callingCode} 000 0000000`
+  return map
 }
 
 // `{key}` and `{{ key }}`, whitespace tolerant, any case.

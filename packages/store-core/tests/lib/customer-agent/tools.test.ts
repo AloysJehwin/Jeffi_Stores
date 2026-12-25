@@ -13,6 +13,8 @@ vi.mock('@/lib/shared/rag', () => ({
   embed: vi.fn(),
   findSimilarProductIds: vi.fn(),
 }))
+const region = vi.hoisted(() => ({ getStoreRegion: vi.fn() }))
+vi.mock('@/lib/region/store-region-server', () => region)
 
 import { CUSTOMER_TOOLS, getCustomerTool } from '@/lib/customer-agent/tools'
 import * as db from '@/lib/shared/db'
@@ -149,6 +151,27 @@ describe('customer-agent/tools', () => {
       mockQueryOne.mockResolvedValueOnce(null)
       const result = await tool().handler({ slug: 'nonexistent' }, ctx)
       expect((result as any).error).toBe('Product not found')
+    })
+  })
+
+  describe('get_product return window', () => {
+    const tool = () => getCustomerTool('get_product')!
+    const product = (days: number) => ({ id: 'p1', name: 'Drill', slug: 'drill', price: '99', return_window_days: days })
+    const windowOf = async () => ((await tool().handler({ slug: 'drill' }, ctx)) as any).return_window_days
+
+    it('raises a shorter window to the 14 days of a store in Europe', async () => {
+      region.getStoreRegion.mockResolvedValue({ country: 'DE' })
+      mockQueryOne.mockResolvedValueOnce(product(7))
+      expect(await windowOf()).toBe(14)
+    })
+
+    it("keeps the store's window in India, and goods that take no returns anywhere", async () => {
+      region.getStoreRegion.mockResolvedValue({ country: 'IN' })
+      mockQueryOne.mockResolvedValueOnce(product(7))
+      expect(await windowOf()).toBe(7)
+      region.getStoreRegion.mockResolvedValue({ country: 'DE' })
+      mockQueryOne.mockResolvedValueOnce(product(0))
+      expect(await windowOf()).toBe(0)
     })
   })
 

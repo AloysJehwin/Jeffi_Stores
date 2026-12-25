@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { formatMoney } from '@jeffi/i18n'
+import { formatPlatformMoney } from '@/hooks/usePlatformMoney'
 import { Store, MessageSquare, FileText, PanelsTopLeft } from 'lucide-react'
 import { SHOWCASE_OFFER } from '@/lib/showcase/offer'
 import { Stagger, StaggerItem } from '../_ui/motion'
@@ -34,7 +34,7 @@ export default function ServicePicker({ initial = [], onContinue }: { initial?: 
   const tc = useTranslations('common')
   const tagOf = (o: (typeof OPTIONS)[number]) => {
     if (o.payg) return t('onboard.picker.payAsYouGo')
-    if (o.id === 'showcase') return t('onboard.picker.options.showcase.tag', { count: SHOWCASE_OFFER.freeDays, amount: formatMoney(SHOWCASE_OFFER.priceInr, { fractionDigits: 0 }) })
+    if (o.id === 'showcase') return t('onboard.picker.options.showcase.tag', { count: SHOWCASE_OFFER.freeDays, amount: formatPlatformMoney(SHOWCASE_OFFER.priceInr, { fractionDigits: 0 }) })
     return t('onboard.picker.options.store.tag')
   }
   return (

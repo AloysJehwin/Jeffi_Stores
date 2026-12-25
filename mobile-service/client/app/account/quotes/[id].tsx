@@ -22,11 +22,12 @@ import {
 } from '../../../src/api/business'
 import { applyDiscount } from '../../../src/components/account/hooks'
 import { errMsg } from '../../../src/components/account/ui'
-import { cleanDecimal, MAX_DISCOUNT_PCT, parseAmount, quotationUrl, rfqStatusLabel, rfqTone, rupees0, useRequireBusiness } from '../../../src/components/business/rfq'
+import { cleanDecimal, MAX_DISCOUNT_PCT, parseAmount, quotationUrl, rfqStatusLabel, rfqTone, useRequireBusiness } from '../../../src/components/business/rfq'
 import { fmtQty, invoiceUrl } from '../../../src/components/orders/shared'
 import { useStoreConfig } from '../../../src/hooks/useStoreConfig'
 import { absUrl } from '../../../src/lib/links'
-import { dateFormat, inr } from '../../../src/lib/format'
+import { dateFormat, money, moneySign } from '../../../src/lib/format'
+import { useStoreIsIndia } from '../../../src/stores/regionStore'
 import { useTokens } from '../../../src/theme'
 import {
   Badge,
@@ -175,10 +176,15 @@ const Dash = () => <Text className="text-sm text-foreground-muted">—</Text>
 function ItemRow({ item, index, discountMap, offered, target }: { item: Item; index: number; discountMap: Record<string, number>; offered: number | undefined; target: number | null }) {
   const router = useRouter()
   const t = useTokens()
+  const isIndia = useStoreIsIndia()
+  // India keeps its whole rupees; abroad a line's or order's total keeps its cents.
+  const total = isIndia ? 'whole' : 'fixed'
   const tr = useTranslations('mobile.quotes')
   const { catalogUnit, discountPct, businessUnitPrice, shown, catalogMrp } = pricing(item, discountMap)
   const quoted = quotedPrice(item)
   const offeredPrice = quoted ?? (offered != null ? Number(offered) : null)
+  // Once the quotation is out, the line is worth what was quoted.
+  const lineUnit = quoted ?? shown
   const reqPct = pctOff(target, shown)
   const offeredPct = item.quoted_rate != null && item.quoted_discount_pct != null ? Number(item.quoted_discount_pct) : pctOff(offeredPrice, shown)
   const hasOffer = offeredPrice != null
@@ -212,11 +218,11 @@ function ItemRow({ item, index, discountMap, offered, target }: { item: Item; in
       <View className="flex-row flex-wrap gap-2">
         {shown != null && (
           <PriceTile label={tr('detail.ourPrice')}>
-            <Text className="text-sm font-bold text-foreground">₹{inr(shown)}</Text>
+            <Text className="text-sm font-bold text-foreground">{money(shown)}</Text>
             <View className="mt-1 flex-row flex-wrap gap-1">
-              {!!businessUnitPrice && catalogUnit != null && <Text className="text-[10px] text-foreground-muted line-through">₹{inr(catalogUnit)}</Text>}
+              {!!businessUnitPrice && catalogUnit != null && <Text className="text-[10px] text-foreground-muted line-through">{money(catalogUnit)}</Text>}
               {!businessUnitPrice && catalogMrp != null && catalogMrp > Number(catalogUnit ?? 0) && (
-                <Text className="text-[10px] text-foreground-muted line-through">MRP ₹{inr(catalogMrp)}</Text>
+                <Text className="text-[10px] text-foreground-muted line-through">{isIndia ? 'MRP ' : ''}{money(catalogMrp)}</Text>
               )}
               {discountPct > 0 && <Text className="text-[10px] font-bold text-green-600 dark:text-green-400">{tr('percentOff', { percent: discountPct })}</Text>}
             </View>
@@ -225,7 +231,7 @@ function ItemRow({ item, index, discountMap, offered, target }: { item: Item; in
         <PriceTile label={tr('yourTarget')} tone={target != null ? 'target' : 'plain'}>
           {target != null ? (
             <>
-              <Text className="text-sm font-bold text-amber-700 dark:text-amber-400">₹{inr(target)}</Text>
+              <Text className="text-sm font-bold text-amber-700 dark:text-amber-400">{money(target)}</Text>
               {reqPct != null && reqPct > 0 && <Text className="mt-1 text-[10px] font-semibold text-amber-600 dark:text-amber-500">{tr('detail.percentDiscount', { percent: reqPct })}</Text>}
             </>
           ) : (
@@ -235,7 +241,7 @@ function ItemRow({ item, index, discountMap, offered, target }: { item: Item; in
         <PriceTile label={item.quoted_rate != null ? tr('detail.quotedPrice') : tr('detail.offered')} tone={hasOffer ? 'offer' : 'plain'}>
           {hasOffer ? (
             <>
-              <Text className="text-sm font-bold text-purple-700 dark:text-purple-300">₹{inr(offeredPrice)}</Text>
+              <Text className="text-sm font-bold text-purple-700 dark:text-purple-300">{money(offeredPrice)}</Text>
               {offeredPct != null && offeredPct > 0 && <Text className="mt-1 text-[10px] font-semibold text-purple-600 dark:text-purple-400">{tr('percentOff', { percent: offeredPct })}</Text>}
             </>
           ) : (
@@ -243,8 +249,8 @@ function ItemRow({ item, index, discountMap, offered, target }: { item: Item; in
           )}
         </PriceTile>
         <PriceTile label={tr('detail.lineTotal')}>
-          {shown != null ? <Text className="text-sm font-bold text-foreground">₹{rupees0(shown * qty)}</Text> : <Dash />}
-          {target != null && <Text className="mt-1 text-[10px] text-foreground-muted">{tr('detail.targetAmount', { amount: rupees0(target * qty) })}</Text>}
+          {lineUnit != null ? <Text className="text-sm font-bold text-foreground">{money(lineUnit * qty, total)}</Text> : <Dash />}
+          {target != null && <Text className="mt-1 text-[10px] text-foreground-muted">{tr('detail.targetAmount', { amount: money(target * qty, total) })}</Text>}
         </PriceTile>
       </View>
     </View>
@@ -278,13 +284,13 @@ function EditRow({ item, index, line, minPrice, onChange }: { item: Item; index:
         />
       </View>
       <TextField
-        label={tr('detail.targetPrice')}
+        label={tr('detail.targetPrice', { currency: moneySign() })}
         value={line.price}
         onChangeText={raw => onChange({ price: cleanDecimal(raw) })}
         keyboardType="decimal-pad"
-        prefix="₹"
+        prefix={moneySign()}
         placeholder={tr('optional')}
-        error={overLimit ? tr('maxDiscountError', { percent: MAX_DISCOUNT_PCT, price: inr(minPrice) }) : null}
+        error={overLimit ? tr('maxDiscountError', { percent: MAX_DISCOUNT_PCT, price: money(minPrice) }) : null}
         helper={tr('detail.maxDiscountHelper', { percent: MAX_DISCOUNT_PCT })}
       />
       <TextField label={tr('detail.itemNotes')} value={line.notes} onChangeText={notes => onChange({ notes })} placeholder={tr('optional')} />
@@ -315,7 +321,7 @@ function Bubble({ msg, items, adminBadge }: { msg: RfqMessage; items: Item[]; ad
                 <Text numberOfLines={1} className="flex-1 text-xs text-foreground-secondary">
                   {items.find(it => it.id === ci.rfq_item_id)?.description || ci.rfq_item_id}
                 </Text>
-                <Text className="text-xs font-semibold text-purple-600 dark:text-purple-400">₹{inr(ci.offered_price)}</Text>
+                <Text className="text-xs font-semibold text-purple-600 dark:text-purple-400">{money(ci.offered_price)}</Text>
               </View>
             ))}
           </View>
@@ -365,7 +371,7 @@ function OfferCard({
                     {nameOf(ci.rfq_item_id)}
                   </Text>
                   {saving != null && saving > 0 && <Badge label={tr('percentOff', { percent: saving })} tone="success" size="sm" />}
-                  <Text className="text-sm font-bold text-foreground">₹{inr(ci.offered_price)}</Text>
+                  <Text className="text-sm font-bold text-foreground">{money(ci.offered_price)}</Text>
                 </View>
               )
             })}
@@ -395,9 +401,9 @@ function OfferCard({
                 <Text numberOfLines={1} className="text-xs text-foreground-secondary">
                   {nameOf(ci.rfq_item_id)}
                 </Text>
-                <Text className="text-[10px] text-foreground-muted">{tr('detail.adminOffered', { price: inr(ci.offered_price) })}</Text>
+                <Text className="text-[10px] text-foreground-muted">{tr('detail.adminOffered', { price: money(ci.offered_price) })}</Text>
               </View>
-              <Text className="text-xs text-foreground-secondary">₹</Text>
+              <Text className="text-xs text-foreground-secondary">{moneySign()}</Text>
               <Stepper value={prices[ci.rfq_item_id] ?? ''} onChangeText={raw => setPrices(p => ({ ...p, [ci.rfq_item_id]: cleanDecimal(raw) }))} decimal width={84} />
             </View>
           ))}
@@ -425,6 +431,7 @@ function OfferCard({
 
 function OrderCard({ order, slug }: { order: RfqOrder; slug: string | null }) {
   const router = useRouter()
+  const isIndia = useStoreIsIndia()
   const tr = useTranslations('mobile.quotes')
   const paid = order.payment_status === 'paid'
   const payable = !paid && order.payment_status !== 'cod_collected' && order.status !== 'cancelled'
@@ -440,7 +447,7 @@ function OrderCard({ order, slug }: { order: RfqOrder; slug: string | null }) {
       </View>
       <View className="flex-row items-center justify-between gap-2">
         <Caption>{tr('detail.total')}</Caption>
-        <Text className="text-sm font-bold text-foreground">₹{rupees0(Number(order.total_amount))}</Text>
+        <Text className="text-sm font-bold text-foreground">{money(order.total_amount, isIndia ? 'whole' : 'fixed')}</Text>
       </View>
       {paid && (
         <View className="flex-row items-center gap-2">
@@ -789,7 +796,7 @@ export default function QuoteDetailScreen() {
               <Divider />
               <View className="flex-row items-center justify-between px-4 py-3">
                 <Text className="text-sm font-semibold text-foreground-secondary">{tr('detail.totalTarget')}</Text>
-                <Text className="font-bold text-foreground">₹{inr(totalRequested)}</Text>
+                <Text className="font-bold text-foreground">{money(totalRequested)}</Text>
               </View>
             </>
           )}

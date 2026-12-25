@@ -1,6 +1,7 @@
 import 'server-only'
 import { controlPlanePool } from '@/lib/tenant-registry'
-import { listTenants } from '@/lib/tenant-registry/tenants'
+import { INDIA_REGION, defaultsForCountry } from '@jeffi/i18n'
+import { listTenants, type TenantListRow } from '@/lib/tenant-registry/tenants'
 import { presetRange, type Period, type PeriodPreset } from '@/lib/overview/period'
 import { listPlatformAuditRows } from '@controller/lib/audit/queries'
 import { PLATFORM_AUDIT_ENTITY } from '@/lib/filters/entities/platform-audit'
@@ -36,6 +37,14 @@ const periodOf = (input: Record<string, unknown>): Period => presetRange(PRESETS
 const limitOf = (input: Record<string, unknown>, def = 10) => Math.min(25, Math.max(1, Math.floor(Number(input.limit)) || def))
 const str = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : undefined)
 const tenantLink = (id: string, tab?: string) => `/tenants/${id}${tab ? `?tab=${tab}` : ''}`
+
+/** gmv_30d_inr counts rupees only: a store abroad adds its country, currency and its sales in other currencies. */
+function abroadFields(r: TenantListRow) {
+  const country = r.country?.trim().toUpperCase() || INDIA_REGION.country
+  const other = r.gmv_30d_other ? { gmv_30d_other: r.gmv_30d_other } : {}
+  if (country === INDIA_REGION.country) return other
+  return { country, currency: r.currency?.trim().toUpperCase() || defaultsForCountry(country).currency, ...other }
+}
 
 const schema = (properties: Record<string, unknown> = {}, required?: string[]) => ({ type: 'object' as const, properties, ...(required ? { required } : {}) })
 
@@ -105,7 +114,8 @@ export const CONTROLLER_TOOLS: ControllerTool[] = [
   tool({
     name: 'list_stores',
     scope: 'tenants:read',
-    description: 'Search stores and workspaces by name or slug, optionally by status or plan. Returns status, plan, wallet, owner and last 30 days sales.',
+    description:
+      'Search stores and workspaces by name or slug, optionally by status or plan. Returns status, plan, wallet, owner and last 30 days sales (rupees; a store abroad also gives its country, currency and sales in other currencies).',
     inputSchema: schema({
       q: { type: 'string', description: 'Part of the store name or slug.' },
       status: { type: 'string', description: 'active, suspended, provisioning, pending_approval, awaiting_payment, rejected, terminated, or review (waiting on KYC/service approval).' },
@@ -128,6 +138,7 @@ export const CONTROLLER_TOOLS: ControllerTool[] = [
           wallet_inr: r.wallet_unlimited ? 'unlimited' : r.wallet_balance,
           gmv_30d_inr: r.gmv_30d,
           commission_30d_inr: r.commission_30d,
+          ...abroadFields(r),
           needs_review: r.needs_review,
           link: tenantLink(r.id),
         })),
@@ -168,6 +179,7 @@ export const CONTROLLER_TOOLS: ControllerTool[] = [
           price_inr_month: r.price_inr_month,
           gmv_30d_inr: r.gmv_30d,
           commission_30d_inr: r.commission_30d,
+          ...abroadFields(r),
           needs_review: r.needs_review,
           provisioning: { status: r.job_status, step: r.job_step, error: r.job_error, updated_at: r.job_updated_at },
           created_at: r.created_at,

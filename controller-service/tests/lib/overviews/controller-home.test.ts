@@ -84,6 +84,10 @@ describe('series and stream maths', () => {
     expect(REVENUE_ROWS_SQL).toContain(`wl.entry_type <> 'recharge'`)
     expect(REVENUE_ROWS_SQL).not.toContain(`'shipping`)
   })
+
+  it('adds up store commission from rupee rows only', () => {
+    expect(REVENUE_ROWS_SQL).toContain(`AND x.currency = 'INR'`)
+  })
 })
 
 describe('needs attention', () => {
@@ -95,6 +99,16 @@ describe('needs attention', () => {
     expect(k.title(2)).toBe('2 SMS senders waiting for DLT verification')
     expect(HOME_ATTENTION_KINDS.billing_halted.href({ id: 't2' })).toBe('/billing/t2')
     expect(HOME_ATTENTION_KINDS.billing_halted.title(1)).toBe('1 workspace whose subscription payment failed (halted)')
+  })
+
+  it('counts the people waiting for an answer from a call, and opens the one or the list of them', () => {
+    const k = HOME_ATTENTION_KINDS.open_question
+    expect(k.title(1)).toBe('1 person asked something on a call and waits for our answer')
+    expect(k.title(3)).toBe('3 people asked something on a call and wait for our answer')
+    expect(k.href({ id: 'k1' })).toBe('/workflows/contacts/k1')
+    expect(k.href(null)).toBe('/workflows?tab=contacts&open_question=true')
+    const [item] = buildAttention(['k1', 'k2', 'k3', 'k4'].map(id => ({ kind: 'open_question', id, name: '' })), 'overview', HOME_ATTENTION_KINDS)
+    expect(item).toMatchObject({ title: k.title(4), sub: '' })
   })
 
   it('takes every kind on the overview, still filters the platform pages, and skips unknown kinds', () => {

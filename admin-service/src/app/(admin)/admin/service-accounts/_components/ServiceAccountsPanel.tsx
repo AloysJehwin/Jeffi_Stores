@@ -3,6 +3,8 @@ import { ExportButton } from '@/components/admin/export/ExportButton'
 import { headers } from 'next/headers'
 import { getTranslations } from 'next-intl/server'
 import { ADMIN_SCOPES, assignableScopes, hasScope } from '@/lib/auth/scopes'
+import { regionMaskedScopes } from '@/lib/region/country-policy'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 import { redirect } from 'next/navigation'
 import { ap } from '@/lib/shared/admin-path'
 import { Plus } from 'lucide-react'
@@ -37,6 +39,8 @@ export default async function ServiceAccountsPanel() {
     scopeLabels[s.key] = t.has(key) ? t(key) : s.label
   })
 
+  const masked = regionMaskedScopes(await getStoreRegion())
+  const offered = assignableScopes(false).filter(s => !masked.has(s.key))
   const active = accounts.filter((a: any) => !a.is_revoked).length
   const revoked = accounts.length - active
   const neverUsed = accounts.filter((a: any) => !a.last_used_at && !a.is_revoked).length
@@ -95,7 +99,7 @@ export default async function ServiceAccountsPanel() {
                 {t('serviceAccounts.roles.readBody')}
               </p>
               <div className="flex flex-wrap gap-1.5">
-                {assignableScopes(false).filter(s => s.key.endsWith(':read')).map(s => (
+                {offered.filter(s => s.key.endsWith(':read')).map(s => (
                   <span
                     key={s.key}
                     className={badgeCls('muted')}
@@ -114,7 +118,7 @@ export default async function ServiceAccountsPanel() {
                 {t('serviceAccounts.roles.writeBody')}
               </p>
               <div className="flex flex-wrap gap-1.5">
-                {assignableScopes(false).filter(s => !s.key.endsWith(':read')).map(s => (
+                {offered.filter(s => !s.key.endsWith(':read')).map(s => (
                   <span
                     key={s.key}
                     className={badgeCls('amber')}

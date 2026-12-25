@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
 import { intlTag } from '@jeffi/i18n'
@@ -16,7 +16,9 @@ import Meter from '../billing/Meter'
 import MoneyHero, { HeroLabel, HeroStat, HeroStats, Money, heroFigure } from './MoneyHero'
 import Rise from './Rise'
 import { topupAmounts } from '@/lib/billing/topup-amounts'
-import { PaymentSections, UpiManualDialog, razorpayDisplayConfig, useUpiPayment, type PaymentChoice } from '@/components/payments'
+import { JEFFI_SUPPORT_EMAIL, type PlatformPay } from '@/lib/billing/platform-pay'
+import { usdText } from '@controller/lib/ecom/usd'
+import { PaymentSections, UpiManualDialog, cardDisplayConfig, razorpayDisplayConfig, useUpiPayment, type PaymentChoice } from '@/components/payments'
 
 interface Entry { entry_type: string; category: string | null; amount: number; note: string | null; occurred_at: string }
 
@@ -26,10 +28,19 @@ const legend = 'mb-2 text-xs font-semibold uppercase tracking-wide text-foregrou
 const lift = '[&_button]:transition motion-safe:[&_button:hover]:-translate-y-0.5 [&_button:hover]:shadow-md'
 const fmtDay = (s: string, locale: string) => new Date(s).toLocaleDateString(intlTag(locale), { day: 'numeric', month: 'short', year: 'numeric' })
 
-export default function WalletClient({ initial, keyId, tenantName, upiEnabled = false }: { initial: { balance: number; ledger: Entry[] }; keyId: string; tenantName: string; upiEnabled?: boolean }) {
+export default function WalletClient({ initial, keyId, tenantName, upiEnabled = false, pay = 'india', usdRate = null }: {
+  initial: { balance: number; ledger: Entry[] }
+  keyId: string
+  tenantName: string
+  upiEnabled?: boolean
+  pay?: PlatformPay
+  /** Rupees to the dollar, for the figure beside a card payment from abroad. */
+  usdRate?: number | null
+}) {
   const t = useTranslations('controller.ecom')
   const locale = useLocale()
   const router = useRouter()
+  const india = pay === 'india'
   const [amount, setAmount] = useState(1000)
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState<string | null>(null)
@@ -53,7 +64,7 @@ export default function WalletClient({ initial, keyId, tenantName, upiEnabled = 
       await new Promise<void>((res, rej) => {
         const rz = new (window as any).Razorpay({
           key: o.keyId || keyId, amount: o.amount, currency: o.currency, order_id: o.orderId, name: 'Jeffi Commerce', description: t('wallet.checkoutDescription', { tenant: tenantName }), theme: { color: '#7b1e3a' },
-          ...(upiEnabled && { config: razorpayDisplayConfig({ hideUpi: true }) }),
+          ...(pay === 'card' ? { config: cardDisplayConfig() } : upiEnabled && { config: razorpayDisplayConfig({ hideUpi: true }) }),
           handler: async (p: any) => {
             const v = await fetch('/api/ecom/wallet/topup/verify', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(p) })
             const d = await v.json(); if (!v.ok) return rej(new Error(d.error)); res()
@@ -62,14 +73,15 @@ export default function WalletClient({ initial, keyId, tenantName, upiEnabled = 
         })
         rz.open()
       })
-      setMsg(t('wallet.added', { amount: fmtWhole(amount) })); router.refresh()
+      setMsg(india ? t('wallet.added', { amount: fmtWhole(amount) }) : t('wallet.addedAbroad', { amount: fmtWhole(amount) })); router.refresh()
     } catch (e: any) { setMsg(e.message) } finally { setBusy(false) }
   }
 
   const spentToday = initial.ledger.filter(e => e.entry_type === 'debit' && new Date(e.occurred_at).toDateString() === new Date().toDateString()).reduce((a, e) => a + Math.abs(e.amount), 0)
   const lastTopUp = initial.ledger.find(e => e.entry_type === 'recharge')
   const valid = amount >= MIN_TOPUP
-  const due = topupAmounts(amount)
+  const due = topupAmounts(amount, india)
+  const strong = (chunks: ReactNode) => <strong className="text-foreground">{chunks}</strong>
   const payLabel = busy || upi.busy ? t('wallet.opening') : valid ? t('wallet.pay', { amount: fmtWhole(due.total) }) : t('wallet.payShort')
   const rows = initial.ledger.slice((page - 1) * 20, page * 20)
   const spend = new Map<string, number>()
@@ -89,38 +101,46 @@ export default function WalletClient({ initial, keyId, tenantName, upiEnabled = 
         </HeroStats>
       </MoneyHero>
       <Card title={t('wallet.topUp')}>
-        <p className="mb-4 text-sm text-foreground-secondary">{t('wallet.usageNote')}</p>
-        <div className="space-y-5">
-          <div>
-            <p className={legend}>{t('wallet.amount')}</p>
-            <div className={`flex flex-wrap items-center gap-3 ${lift}`}>
-              <ChoiceChips size="md" ariaLabel={t('wallet.topUpAmount')} value={String(amount)} onChange={v => setAmount(Number(v))}
-                options={AMOUNTS.map(a => ({ value: String(a), label: fmtWhole(a) }))} />
-              <input type="number" min={MIN_TOPUP} value={amount} onChange={e => setAmount(Number(e.target.value))} aria-label={t('wallet.customAmount')} className={`!h-[38px] w-32 max-w-full rounded-xl bg-surface-elevated px-3 text-sm tabular-nums max-sm:!h-11 ${fieldCls}`} />
+        <p className="mb-4 text-sm text-foreground-secondary">{india ? t('wallet.usageNote') : t('wallet.usageNoteAbroad')}</p>
+        {pay === 'ask' ? (
+          <p className="text-sm text-foreground">
+            {t.rich('wallet.ask', {
+              email: JEFFI_SUPPORT_EMAIL,
+              mail: chunks => <a href={`mailto:${JEFFI_SUPPORT_EMAIL}`} className="font-semibold underline">{chunks}</a>,
+            })}
+          </p>
+        ) : (
+          <div className="space-y-5">
+            <div>
+              <p className={legend}>{t('wallet.amount')}</p>
+              <div className={`flex flex-wrap items-center gap-3 ${lift}`}>
+                <ChoiceChips size="md" ariaLabel={t('wallet.topUpAmount')} value={String(amount)} onChange={v => setAmount(Number(v))}
+                  options={AMOUNTS.map(a => ({ value: String(a), label: fmtWhole(a) }))} />
+                <input type="number" min={MIN_TOPUP} value={amount} onChange={e => setAmount(Number(e.target.value))} aria-label={t('wallet.customAmount')} className={`!h-[38px] w-32 max-w-full rounded-xl bg-surface-elevated px-3 text-sm tabular-nums max-sm:!h-11 ${fieldCls}`} />
+              </div>
+              {!valid && <p className="mt-2 text-xs text-foreground-muted">{t('wallet.minimum', { amount: fmtWhole(MIN_TOPUP) })}</p>}
             </div>
-            {!valid && <p className="mt-2 text-xs text-foreground-muted">{t('wallet.minimum', { amount: fmtWhole(MIN_TOPUP) })}</p>}
-          </div>
-          {upiEnabled && (
-            <div className="max-w-md">
-              <PaymentSections compact upi razorpay value={method} onChange={setMethod} />
-            </div>
-          )}
-          <div className="flex flex-col gap-3 border-t border-border-default pt-4 sm:flex-row sm:items-center sm:justify-between">
-            {valid && (
-              <p className="min-w-0 text-xs tabular-nums text-foreground-muted">
-                {t.rich('wallet.breakdown', {
-                  credit: fmtWhole(amount),
-                  gst: fmtWhole(due.gst),
-                  total: fmtWhole(due.total),
-                  strong: chunks => <strong className="text-foreground">{chunks}</strong>,
-                })}
-              </p>
+            {upiEnabled && (
+              <div className="max-w-md">
+                <PaymentSections compact upi razorpay value={method} onChange={setMethod} />
+              </div>
             )}
-            <button onClick={topUp} disabled={busy || upi.busy || !valid} title={payLabel} className={`${primaryBtn} w-full max-w-full shrink-0 sm:ml-auto sm:w-auto`}>
-              <span className="min-w-0 truncate">{payLabel}</span>
-            </button>
+            <div className="flex flex-col gap-3 border-t border-border-default pt-4 sm:flex-row sm:items-center sm:justify-between">
+              {valid && (
+                <p className="min-w-0 text-xs tabular-nums text-foreground-muted">
+                  {india
+                    ? t.rich('wallet.breakdown', { credit: fmtWhole(amount), gst: fmtWhole(due.gst), total: fmtWhole(due.total), strong })
+                    : usdRate
+                      ? t.rich('wallet.breakdownUsd', { total: fmtWhole(due.total), usd: usdText(due.total, usdRate, locale), strong })
+                      : t.rich('wallet.breakdownAbroad', { total: fmtWhole(due.total), strong })}
+                </p>
+              )}
+              <button onClick={topUp} disabled={busy || upi.busy || !valid} title={payLabel} className={`${primaryBtn} w-full max-w-full shrink-0 sm:ml-auto sm:w-auto`}>
+                <span className="min-w-0 truncate">{payLabel}</span>
+              </button>
+            </div>
           </div>
-        </div>
+        )}
         {msg && <p className="mt-3 break-words text-sm text-foreground-secondary">{msg}</p>}
         {upi.error && !upi.manual && <p role="alert" className="mt-3 break-words text-sm text-foreground-secondary">{upi.error}</p>}
         <UpiManualDialog manual={upi.manual} busy={upi.busy} error={upi.error} onConfirm={upi.confirmUtr} onClose={upi.dismissManual} />

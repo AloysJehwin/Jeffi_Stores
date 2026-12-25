@@ -450,7 +450,7 @@ metadata: { name: https-redirect, namespace: jeffi-edge }
 spec:
   redirectScheme: { scheme: https, permanent: true }
 ---
-# Any other host on :80 → https (CloudFront's apex/www HTTP origin route has higher priority).
+# Every host on :80 → https.
 apiVersion: traefik.io/v1alpha1
 kind: IngressRoute
 metadata: { name: http-to-https, namespace: jeffi-edge }

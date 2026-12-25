@@ -1,18 +1,19 @@
 import { z } from 'zod'
 import { normalizeOwnerPhone } from '@/lib/tenant-registry'
 import * as build from '../../build'
-import { missingOf, readBrief } from '../../build/brief'
+import { missingOf } from '../../build/brief'
 import { designOf, readBuild } from '../../build/state'
-import { readFacts } from '../../build/facts'
+import { heldBrief, readFacts } from '../../build/facts'
 import type { RevisionAsk } from '../../build/revision'
 import { sendPublishLinks, sendTemplate } from '../../build/publish-links'
 import { outreachPool } from '../../db'
-import { jobName, otherBusinessThan, setFacts, toolSource } from '../../lead-facts'
+import { jobName, otherBusinessThan, sameBusinessFacts, setFacts, toolSource, type FactsRow } from '../../lead-facts'
 import { LINES } from '../../prompt'
 import { LANGUAGES } from '../../types'
 import { sendQuota } from '../guards'
-import type { JobRow, ToolContext, ToolDef, ToolResult } from '../types'
-import { advance, ALL, isPublished, nv, s, setCall, siteOf, str } from './common'
+import { previewSent, siteLinkSent, siteLive, siteOf, testSince } from '../site-state'
+import type { ToolContext, ToolDef, ToolResult } from '../types'
+import { advance, ALL, jobFacts, nv, s, setCall, str } from './common'
 
 const getSiteStatusArgs = z.object({})
 export const getSiteStatus: ToolDef<typeof getSiteStatusArgs> = {
@@ -22,10 +23,11 @@ export const getSiteStatus: ToolDef<typeof getSiteStatusArgs> = {
   effect: 'read',
   args: getSiteStatusArgs,
   inputSchema: { type: 'object', properties: {} },
-  async run({ contact }) {
+  async run(ctx) {
+    const { contact, job } = ctx
     const b = readBuild(contact.extra)
     const site = await siteOf(contact)
-    const published = isPublished(contact)
+    const published = await siteLive(ctx, site)
     return {
       ok: true,
       data: {
@@ -35,7 +37,7 @@ export const getSiteStatus: ToolDef<typeof getSiteStatusArgs> = {
         claimed: contact.status === 'claimed',
         previewAvailable: !!contact.showcase_site_id && !published,
         build: { state: b.state, builds: b.builds, designed: !!b.builtAt, design: designOf(b), ...(b.waitingOnAi ? { aiUnavailable: true } : {}), ...(b.error ? { error: b.error.slice(0, 200) } : {}) },
-        missing: missingOf(readBrief(contact.extra)),
+        missing: missingOf(heldBrief(contact, jobFacts(job))),
       },
     }
   },
@@ -44,46 +46,84 @@ export const getSiteStatus: ToolDef<typeof getSiteStatusArgs> = {
 const text = (v: unknown, max: number) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : typeof v === 'number' ? String(v) : '')
 
 /**
- * The job's inputs as the build's seed: the listing's real numbers (google_rating, review_count, years_running), the
- * city and the category. The lead row's own address, notes and map link are read by the build from the contact.
+ * What the run was given as the build's seed: the listing's real numbers (google_rating, review_count, years_running),
+ * the city, category, address, opening hours and map link, without another business's (sameBusinessFacts). Notes stay
+ * out: they may be written for the caller. The lead row's own are read by the build from the contact.
  */
-export function previewSeed(job: Pick<JobRow, 'inputs'> | null): build.BuildSeed | undefined {
-  const i = job?.inputs
-  if (!i || typeof i !== 'object') return undefined
-  const f = readFacts({ rating: i.google_rating ?? i.rating, reviewCount: i.review_count ?? i.reviewCount, yearsRunning: i.years_running ?? i.yearsRunning })
-  const out: build.BuildSeed = { ...f }
+export function previewSeed(job: { inputs?: unknown; context?: unknown } | null, contact?: FactsRow): build.BuildSeed | undefined {
+  const given = jobFacts(job)
+  const i = contact ? sameBusinessFacts(contact, given) : given
+  const out: build.BuildSeed = readFacts({
+    rating: i.google_rating ?? i.rating,
+    reviewCount: i.review_count ?? i.reviewCount,
+    yearsRunning: i.years_running ?? i.yearsRunning,
+    address: i.address,
+    mapsUrl: i.google_maps_url ?? i.maps_url ?? i.mapsUrl,
+  })
   const city = text(i.city, 80)
   const category = text(i.category, 120)
+  const hours = text(i.hours ?? i.opening_hours, 160)
   if (city) out.city = city
   if (category) out.whatTheyDo = category
+  if (hours) out.hours = hours
   return Object.keys(out).length ? out : undefined
 }
 
-/** Contacts whose preview is being made now in this process: a second call meanwhile answers ok without a second build or link. */
-const previewing = new Set<string>()
+const SAME_CALL_MS = 10 * 60_000
+
+/**
+ * Whether the preview link already went to them, by the messages sent (a workflow's contact keeps the status it came with).
+ * On a call only a link sent on this call counts, or minutes before it (one that rang back): asked for on a later call, it
+ * goes out again.
+ */
+async function linkWent(ctx: ToolContext, site: Awaited<ReturnType<typeof siteOf>>): Promise<boolean> {
+  const { channel, call, contact, now } = ctx
+  if (!contact.showcase_site_id) return false
+  if (channel !== 'voice' || !call) return siteLinkSent(ctx, site)
+  const began = Date.parse(call.started_at ?? call.created_at) || now.getTime()
+  const since = Math.max(Math.min(began, now.getTime() - SAME_CALL_MS), Date.parse(testSince(ctx) ?? '') || 0)
+  return previewSent(contact.id, new Date(since).toISOString())
+}
+
+/** Contacts whose preview is being made now in this process, by the name it is made for: a second call meanwhile answers ok without a second build or link. */
+const previewing = new Map<string, string>()
 const publishing = new Set<string>()
 
 const startPreviewArgs = z.object({ business_name: s(120) })
 export const startPreview: ToolDef<typeof startPreviewArgs> = {
   name: 'startPreview',
-  description: 'Start their website draft and, with WhatsApp consent, send the preview link. Call once, after confirming the business name.',
+  description: 'Start their website draft and, with WhatsApp consent, send the preview link. Call once, after confirming the business name; on a later call again only when they did not get the link or cannot find it.',
   channels: ['voice', 'whatsapp', 'follow_up'],
   effect: 'send',
   args: startPreviewArgs,
   inputSchema: { type: 'object', properties: { business_name: str('the business name as they confirmed it', 120) }, required: ['business_name'] },
-  async run({ call, contact, job, language, actor, channel, limits, now }, a) {
+  async run(ctx, a) {
+    const { call, contact, job, language, actor, channel, limits, unlimited, now } = ctx
     const L = LINES[language]
-    // Asked twice: the link was already sent (the preview was sent, or the site is live), or it is being made right now.
-    if (contact.status === 'preview_sent' || isPublished(contact) || previewing.has(contact.id))
+    // Asked twice: the preview is being made right now, or its link already went. Another name than it was made for is their
+    // correction: it goes onto the site behind the same link, and a design begun with the old one is made again.
+    const already = async (madeFor: string | null): Promise<ToolResult> => {
+      if (a.business_name !== madeFor)
+        await build.mergeBrief(contact.id, { businessName: a.business_name }, previewSeed(job ?? null, contact), { unlimited, hold: designOf(readBuild(contact.extra)) === 'sketch', source: toolSource({ channel, actor }) })
       return { ok: true, say: L.previewSent, ...nv({ channel }, { sent: false, alreadySent: true, kind: 'preview' }), detail: { alreadySent: true, siteId: contact.showcase_site_id } }
+    }
+    const making = previewing.get(contact.id)
+    if (making !== undefined) return already(making)
+    const site = await siteOf(contact)
+    // No fixed line for a live site: none was sent now.
+    if (await siteLive(ctx, site)) return { ok: true, data: { sent: false, linkSent: false, alreadyLive: true }, detail: { alreadySent: true, alreadyLive: true, siteId: contact.showcase_site_id } }
+    if (await linkWent(ctx, site)) return already(contact.business_name)
     // The name is confirmed whatever happens to the link: the contact, the site and the messages all use it.
     await setFacts(outreachPool(), contact, { businessName: a.business_name }, toolSource({ channel, actor }))
     if (!contact.consent_whatsapp_at) return { ok: false, say: L.consentNeeded, error: 'no_whatsapp_consent', detail: { reason: 'no_whatsapp_consent' } }
-    previewing.add(contact.id)
+    // Two at the same moment both got this far.
+    const first = previewing.get(contact.id)
+    if (first !== undefined) return already(first)
+    previewing.set(contact.id, a.business_name)
     try {
       // build.startDraft is idempotent, moves the contact to building and mints a fresh preview link each time.
       const input = { businessName: a.business_name, language }
-      const seed = previewSeed(job ?? null)
+      const seed = previewSeed(job ?? null, contact)
       const draft = seed ? await build.startDraft(contact.id, input, seed) : await build.startDraft(contact.id, input)
       // The draft is ready whatever WhatsApp does: a refused send is not a failed preview. The workflow's link step sends it later.
       const later = (reason: string, error?: string): ToolResult => ({
@@ -115,6 +155,8 @@ export function cleanNumber(raw: string): string | null {
 
 /** Words for the number being called, said instead of digits. */
 const CALLED_WORDS = /\b(this|same|that|current|called|calling|dialled|dialed|whatsapp)\b[^.]*\b(number|mobile|phone|one|call)\b|\bthe one (you|i|we)\b/i
+
+const NO_NAME_YET = 'Saved, but the website is not started: it needs the name of their business. Ask for it.'
 
 const OWNED = 'The site is theirs now (they claimed it), so it does not change from this call.'
 const DASHBOARD = 'It does not go live by itself: they review it on their Showcase dashboard and publish it or discard it there. Do not say the site has changed.'
@@ -149,6 +191,8 @@ const addDetailsArgs = z.object({
   highlights: z.array(s(200)).max(6).optional(),
   // A spoken number comes spaced or with a country code, so these take more than a number's length and are cleaned below.
   contact: z.object({ phone: s(60).optional(), email: s(120).optional(), whatsapp: s(60).optional(), use_called_number: z.boolean().optional() }).optional(),
+  // Not in the schema below, but taken: a workflow's own step names it like this, and so does the prompt.
+  use_called_number: z.boolean().optional(),
   hours: s(200).optional(),
   address: s(300).optional(),
   style: s(200).optional(),
@@ -189,8 +233,8 @@ export const addDetails: ToolDef<typeof addDetailsArgs> = {
     // A number that is no number is dropped; the rest of the details are still saved. Words for the number being called
     // ("this number") and use_called_number take the contact's own number.
     const dropped: string[] = []
-    const { use_called_number, ...contactRest } = a.contact ?? {}
-    const contactIn = a.contact ? { ...contactRest } : undefined
+    const { use_called_number = a.use_called_number, ...contactRest } = a.contact ?? {}
+    const contactIn = a.contact || use_called_number ? { ...contactRest } : undefined
     const called = cleanNumber(contact.phone ?? '')
     for (const k of ['phone', 'whatsapp'] as const) {
       const raw = contactIn?.[k]
@@ -207,7 +251,7 @@ export const addDetails: ToolDef<typeof addDetailsArgs> = {
       else dropped.push('phone')
     }
     // Giving details on a call that opened on another business's name than the lead row's confirms the call's one.
-    const opened = jobName((job?.context as { facts?: unknown } | undefined)?.facts)
+    const opened = jobName(jobFacts(job))
     const brief: build.BriefPatch = {
       businessName: a.business_name ?? (opened && otherBusinessThan(contact, opened) ? opened : undefined),
       ownerName: a.owner_name,
@@ -225,15 +269,15 @@ export const addDetails: ToolDef<typeof addDetailsArgs> = {
     // A number that could not be saved is never confirmed: the say line asks for it again.
     const again = dropped.length ? { say: L.numberAgain } : {}
     if (!Object.keys(given).length) return dropped.length ? { ok: false, error: 'number_not_saved', ...again, detail: { empty: true, dropped } } : { ok: true, detail: { empty: true, dropped } }
-    const r = await build.mergeBrief(contact.id, given, undefined, { unlimited, source: toolSource({ channel, actor }) })
-    const design = r.design && { design: r.design, designNote: designNote(r.design, r.aiDown, r.missing.includes('whatTheyDo'), r.owned, r.revision) }
+    const r = await build.mergeBrief(contact.id, given, previewSeed(job ?? null, contact), { unlimited, source: toolSource({ channel, actor }) })
+    const design = r.needsName ? { designNote: NO_NAME_YET } : r.design && { design: r.design, designNote: designNote(r.design, r.aiDown, r.missing.includes('whatTheyDo'), r.owned, r.revision) }
     // Voice replies carry no data unless the design is not the AI one: the agent must not promise what is not coming.
-    const voiceData = design && (design.design === 'sketch' || r.owned) ? { data: { ...design } } : {}
+    const voiceData = design && (r.needsName || r.design === 'sketch' || r.owned) ? { data: { ...design } } : {}
     return {
       ok: true,
       ...again,
       ...(channel === 'voice' ? voiceData : { data: { building: r.building, missing: r.missing, ...design } }),
-      detail: { building: r.building, missing: r.missing, ...(r.design ? { design: r.design } : {}), ...(r.owned ? { revision: r.revision ?? null } : {}), ...(dropped.length ? { dropped } : {}) },
+      detail: { building: r.building, missing: r.missing, ...(r.design ? { design: r.design } : {}), ...(r.owned ? { revision: r.revision ?? null } : {}), ...(r.needsName ? { needsName: true } : {}), ...(dropped.length ? { dropped } : {}) },
     }
   },
 }
@@ -256,13 +300,16 @@ export const setAccountEmail: ToolDef<typeof setAccountEmailArgs> = {
 const requestChangeArgs = z.object({ instruction: s(500) })
 export const requestChange: ToolDef<typeof requestChangeArgs> = {
   name: 'requestChange',
-  description: 'Change something on their preview site, in their words.',
+  description:
+    'Change something on their preview site: its look, its words, a section. A new or corrected detail (name, address, hours, contact, what they do) goes to addDetails instead. To take their address or opening hours off the site, pass just "Remove the address" or "Remove the opening hours"; to show them again, "Show the address".',
   channels: ['voice', 'whatsapp'],
   effect: 'write',
   args: requestChangeArgs,
-  inputSchema: { type: 'object', properties: { instruction: str('the change they asked for') }, required: ['instruction'] },
+  inputSchema: { type: 'object', properties: { instruction: str('the change they asked for, in English; words to show on the site as they gave them') }, required: ['instruction'] },
   async run({ contact, language, channel, unlimited }, a) {
     const r = await build.requestChange(contact.id, a.instruction, { unlimited })
+    // Only noted, or something to ask: the "done" line would not be true.
+    if (r.tell) return { ok: r.ok, ...(r.ok ? { data: { changed: !!r.changed, note: r.summary } } : { error: r.summary }), detail: { summary: r.summary } }
     if (r.ok) return { ok: true, say: LINES[language].changeDone, ...nv({ channel }, { changed: true, summary: r.summary }), detail: { summary: r.summary } }
     // build.ts words its refusals in English: spoken as they are on an English call.
     return { ok: false, say: language === 'en' && r.summary ? r.summary : LINES[language].changeFailed, error: 'change_failed', ...nv({ channel }, { summary: r.summary }), detail: { summary: r.summary } }
@@ -280,8 +327,8 @@ export const publishSite: ToolDef<typeof publishSiteArgs> = {
   async run(ctx) {
     const { contact, language, channel } = ctx
     const L = LINES[language]
-    // Asked twice: already live (links went out then), already queued for the end of the design, or being published now.
-    if (isPublished(contact)) return { ok: true, say: L.published, ...nv({ channel }, { published: true, alreadyPublished: true }), detail: { alreadyPublished: true } }
+    // Asked twice: already live (its links went out and the trial began then: L.published says today), already queued for the end of the design, or being published now.
+    if (await siteLive(ctx, await siteOf(contact))) return { ok: true, data: { published: true, alreadyPublished: true }, detail: { alreadyPublished: true } }
     if (readBuild(contact.extra).publishWhenReady || publishing.has(contact.id))
       return { ok: true, say: `${L.buildBusy} ${L.publishLater}`, ...nv({ channel }, { publishQueued: true, alreadyQueued: true, design: 'designing' }), detail: { queued: true, alreadyQueued: true } }
     if (!contact.consent_whatsapp_at) return { ok: false, say: L.publishNeedsConsent, error: 'no_whatsapp_consent', detail: { reason: 'no_whatsapp_consent' } }

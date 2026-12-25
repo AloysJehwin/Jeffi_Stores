@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { View } from 'react-native'
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router'
+import { taxLineName } from '@jeffi/i18n'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft, Banknote, Check, Copy, LogIn, MapPin, ShieldCheck, Truck } from 'lucide-react-native'
-import { useTranslations } from 'use-intl'
+import { useLocale, useTranslations } from 'use-intl'
 import {
   Badge, Button, Card, EmptyState, Label, Notice, Radio, Screen, ScreenHeader, Skeleton, SummarySkeleton, Text, TextButton, TextField,
   toast,
@@ -14,7 +15,7 @@ import CouponHintBanner from '../../src/components/checkout/CouponHintBanner'
 import { BuyNowReviewRow, CartReviewRow } from '../../src/components/checkout/CheckoutItemRow'
 import { PaymentSections } from '../../src/components/checkout/PaymentSections'
 import { useCheckoutStore, type PayMethod } from '../../src/components/checkout/checkoutStore'
-import { cartTax, cartTotal, digitalLinesSubtotal, isDigitalLine, money } from '../../src/components/cart/lines'
+import { cartTax, cartTotal, digitalLinesSubtotal, isDigitalLine, linePrice, money } from '../../src/components/cart/lines'
 import {
   applyCoupon,
   getCart,
@@ -28,9 +29,14 @@ import { listAddresses } from '../../src/api/addresses'
 import { cancelOrder } from '../../src/api/orders'
 import { api } from '../../src/api/client'
 import { useAuthStore } from '../../src/stores/authStore'
+import { useStoreRegion } from '../../src/stores/regionStore'
 import { useBusiness, useUpdateChannelsLabel } from '../../src/components/account/hooks'
 import { businessDiscountPreview } from '../../src/api/business'
 import { useStoreConfig } from '../../src/hooks/useStoreConfig'
+import { manualChoice } from '../../src/api/manualPay'
+import { fieldPhone } from '../../src/lib/storePhone'
+import { addressCountry, countryUnder, townLine } from '../../src/lib/addressLines'
+import { crossesCustoms, isEuropeanStore } from '../../src/lib/europe'
 import { invalidateEddCache } from '../../src/lib/edd'
 import { trackBeginCheckout } from '../../src/lib/analytics'
 import { calendarDate } from '../../src/lib/format'
@@ -49,6 +55,16 @@ interface ShippingQuote {
   error?: string
   /** Variants' / sub-variants' extra delivery charge, already inside charge. */
   optionCharge?: number
+  /** Abroad: why the store's zones can't take the address. */
+  refusal?: 'country' | 'area' | 'weight'
+}
+
+/** POST /api/checkout/tax: null for a store that charges no tax of its own. */
+interface StoreTax {
+  lines: { name: string; rate: number; amount: number }[]
+  /** What the total rises by where prices leave the tax out. */
+  added: number
+  included: boolean
 }
 
 const HEADING = 'font-display text-xl font-extrabold text-foreground'
@@ -118,6 +134,8 @@ export default function CheckoutReviewScreen() {
   const router = useRouter()
   const tr = useTranslations('mobile.checkout')
   const cartTr = useTranslations('mobile.cart')
+  const taxTr = useTranslations('common.tax')
+  const locale = useLocale()
   const coupons = useTranslations('mobile.coupons')
   const deliveryTr = useTranslations('mobile.delivery')
   const common = useTranslations('common')
@@ -129,7 +147,8 @@ export default function CheckoutReviewScreen() {
   const couponFromParams = params.couponCode || null
   const user = useAuthStore(s => s.user)
   const authLoading = useAuthStore(s => s.isLoading)
-  const { razorpayEnabled, codEnabled, gstEnabled, upiEnabled = false, bankTransferEnabled = false } = useStoreConfig().flags
+  const storeConfig = useStoreConfig()
+  const { razorpayEnabled, codEnabled, gstEnabled, upiEnabled = false, bankTransferEnabled = false, manualPaymentsEnabled = false } = storeConfig.flags
   const submitError = useCheckoutStore(s => s.submitError)
   const existingOrder = useCheckoutStore(s => s.existingOrder)
 
@@ -203,6 +222,7 @@ export default function CheckoutReviewScreen() {
   const [isApplyingCoupon, setIsApplyingCoupon] = useState(false)
   const [notes, setNotes] = useState('')
   const business = useBusiness()
+  const region = useStoreRegion()
   const [paymentMethod, setPaymentMethod] = useState<PayMethod>(upiEnabled ? 'upi' : razorpayEnabled ? 'razorpay' : business.isBusiness ? 'manual' : 'cod')
   const methodChosen = useRef(false)
   const chooseMethod = (m: PayMethod) => {
@@ -274,21 +294,31 @@ export default function CheckoutReviewScreen() {
       ? Math.round(Number(buyNow!.businessDiscount) * 100) / 100
       : 0
   const pin = selectedAddress?.postal_code ?? null
+  // Abroad the rate and the date need the address's country, and a zone may take an address with no postcode; each
+  // line names the unit bought, as a box weighs its pieces.
+  const abroad = !region.isIndia
+  const rateCountry = abroad && selectedAddress ? addressCountry(selectedAddress, region.country) : ''
 
   const shipItems = isBuyNow
-    ? [{ productId: buyNow!.productId, variantId: buyNow!.variantId, subVariantId: buyNow!.subVariantId, quantity: buyNow!.qty }]
+    ? [{ productId: buyNow!.productId, variantId: buyNow!.variantId, subVariantId: buyNow!.subVariantId, quantity: buyNow!.qty, ...(abroad ? { buyUnit: buyNow!.buyUnit } : {}) }]
     : cartItems
         .filter(i => !isDigitalLine(i))
-        .map(i => ({ productId: i.product_id, variantId: i.variant_id || null, subVariantId: i.sub_variant_id || null, quantity: parseFloat(String(i.quantity)) }))
+        .map(i => ({
+          productId: i.product_id,
+          variantId: i.variant_id || null,
+          subVariantId: i.sub_variant_id || null,
+          quantity: parseFloat(String(i.quantity)),
+          ...(abroad ? { buyUnit: i.buy_unit || null } : {}),
+        }))
   const isCod = paymentMethod === 'cod'
   const shipQ = useQuery({
-    queryKey: ['shipping-rate', pin, physicalSubtotal, isCod, JSON.stringify(shipItems)],
+    queryKey: ['shipping-rate', pin, physicalSubtotal, isCod, JSON.stringify(shipItems), ...(rateCountry ? [rateCountry] : [])],
     queryFn: () =>
       api<ShippingQuote>('/api/shipping/rate', {
         method: 'POST',
-        body: JSON.stringify({ destinationPin: pin, cartItems: shipItems, subtotal: physicalSubtotal, isCod }),
+        body: JSON.stringify({ destinationPin: pin, cartItems: shipItems, subtotal: physicalSubtotal, isCod, ...(rateCountry ? { country: rateCountry } : {}) }),
       }),
-    enabled: !!pin && cartSubtotal > 0 && !allDigital && shipItems.length > 0,
+    enabled: (!!pin || !!rateCountry) && cartSubtotal > 0 && !allDigital && shipItems.length > 0,
     retry: false,
   })
 
@@ -297,7 +327,7 @@ export default function CheckoutReviewScreen() {
   let serviceable = true
   let shippingMeta: { source?: string; freeShippingThreshold?: number } | null = null
   const isLoadingShipping = shipQ.isFetching
-  if (pin && cartSubtotal > 0) {
+  if ((pin || rateCountry) && cartSubtotal > 0) {
     if (allDigital) shippingCharge = 0
     else if (shipQ.isError) shippingError = 'Could not fetch rate'
     else if (shipQ.data) {
@@ -311,21 +341,57 @@ export default function CheckoutReviewScreen() {
     }
   }
   const codFee = isCod && shipQ.data?.codFee != null ? Number(shipQ.data.codFee) : 0
+  // Abroad the refusal names the reason, never a pincode.
+  const refusal = shipQ.data?.refusal
+  const notServiceableText = !rateCountry
+    ? tr('delivery.notServiceable')
+    : refusal === 'weight'
+      ? tr('zones.tooHeavy')
+      : refusal === 'area'
+        ? tr('zones.areaNotServed')
+        : tr('zones.countryNotServed')
+  // A delivery across a customs border may owe import duties on arrival, not in this total.
+  const dutyNotice = !!rateCountry && serviceable && !allDigital && crossesCustoms(region.country, rateCountry)
 
   const physical = cartItems.filter(i => !isDigitalLine(i))
   const extraDays = isBuyNow
     ? Number(buyNow!.extraDeliveryDays ?? 0)
     : Math.max(0, ...physical.map(i => Number(i.products?.extra_delivery_days ?? 0) + Number(i.option_extra_days ?? 0)))
   const handlingDays = isBuyNow ? Number(buyNow!.handlingDays ?? 0) : Math.max(0, ...physical.map(i => Number(i.products?.handling_days ?? 0)))
+  // Abroad the zone that prices the address also dates it, found by its country.
+  const eddWhere = rateCountry ? `pin=${encodeURIComponent(pin ?? '')}&country=${rateCountry}` : `pin=${pin}`
   const eddQ = useQuery({
-    queryKey: ['checkout-edd', pin, extraDays, handlingDays],
-    queryFn: () => api<{ edd?: string }>(`/api/products/edd?pin=${pin}&extraDays=${extraDays}&handlingDays=${handlingDays}`),
-    enabled: !!pin && !allDigital,
+    queryKey: ['checkout-edd', pin, extraDays, handlingDays, ...(rateCountry ? [rateCountry] : [])],
+    queryFn: () => api<{ edd?: string }>(`/api/products/edd?${eddWhere}&extraDays=${extraDays}&handlingDays=${handlingDays}`),
+    enabled: (!!pin || !!rateCountry) && !allDigital,
     retry: false,
   })
 
   const discountAmount = appliedCoupon?.discountAmount ?? 0
-  const finalTotal = Math.max(0, cartSubtotal - discountAmount - businessDiscountAmount + (shippingCharge ?? 0) + codFee)
+  // The tax of a store abroad, as the order will be charged it. Where prices leave it out the total waits for it.
+  const taxOf =
+    region.taxRegime === 'simple' && rateCountry && (allDigital || shippingCharge != null)
+      ? JSON.stringify({
+          lines: isBuyNow
+            ? [{ productId: buyNow!.productId, amount: cartSubtotal }]
+            : cartItems.map(i => ({ productId: i.product_id, amount: linePrice(i, gstEnabled) * Number(i.quantity) })),
+          discount: discountAmount,
+          business: businessDiscountAmount,
+          shipping: shippingCharge ?? 0,
+          country: rateCountry,
+          state: selectedAddress?.state,
+        })
+      : ''
+  const taxQ = useQuery({
+    queryKey: ['checkout-tax', taxOf],
+    queryFn: () => api<{ tax: StoreTax | null }>('/api/checkout/tax', { method: 'POST', body: taxOf }),
+    enabled: !!taxOf,
+    retry: true,
+    retryDelay: 3000,
+  })
+  const storeTax = taxOf ? (taxQ.data?.tax ?? null) : null
+  const taxPending = !!taxOf && !taxQ.data && region.pricesIncludeTax === false
+  const finalTotal = Math.max(0, cartSubtotal - discountAmount - businessDiscountAmount + (shippingCharge ?? 0) + codFee) + (storeTax?.added ?? 0)
   const belowMinimum = minOrderAmount > 0 && cartSubtotal > 0 && cartSubtotal < minOrderAmount
   const tax = isBuyNow ? 0 : cartTax(cartItems, gstEnabled)
 
@@ -336,22 +402,42 @@ export default function CheckoutReviewScreen() {
     codEnabled &&
     (isBuyNow ? true : cartItems.length > 0 && cartItems.every(i => i.products?.is_cod_allowed !== false))
   const manualAvailable = business.isBusiness && !hasDigital
+  // A shopper in a store in Europe confirms with "Order and pay", whatever the method, as the law there asks.
+  const orderAndPay = !business.isBusiness && isEuropeanStore(region.country)
   // A transfer is checked by hand, so it can't deliver digital lines either.
   const bankAvailable = bankTransferEnabled && !hasDigital
-  const noPaymentMethod = !upiEnabled && !razorpayEnabled && !bankAvailable && !codAvailable && !manualAvailable
+  // PayPal, Wise and the like are checked by hand as well.
+  const manualMethods = manualPaymentsEnabled && !hasDigital ? (storeConfig.manualMethods ?? []) : []
+  const manualKey = manualMethods.map(m => m.id).join(',')
+  const chosenManual = manualMethods.find(m => manualChoice(m.id) === paymentMethod) ?? null
+  const noPaymentMethod = !upiEnabled && !razorpayEnabled && !bankAvailable && !codAvailable && !manualAvailable && manualMethods.length === 0
   const methodUnavailable =
     (paymentMethod === 'upi' && !upiEnabled) ||
     (paymentMethod === 'razorpay' && !razorpayEnabled) ||
     (paymentMethod === 'bank_transfer' && !bankAvailable) ||
     (paymentMethod === 'cod' && !codAvailable) ||
-    (paymentMethod === 'manual' && !manualAvailable)
+    (paymentMethod === 'manual' && !manualAvailable) ||
+    (paymentMethod.startsWith('method:') && !chosenManual)
 
   // Keep the chosen method valid as flags / the cart change.
   useEffect(() => {
     if (!methodUnavailable) return
-    const next: PayMethod | null = upiEnabled ? 'upi' : razorpayEnabled ? 'razorpay' : manualAvailable ? 'manual' : codAvailable ? 'cod' : bankAvailable ? 'bank_transfer' : null
+    const next: PayMethod | null = upiEnabled
+      ? 'upi'
+      : razorpayEnabled
+        ? 'razorpay'
+        : manualAvailable
+          ? 'manual'
+          : codAvailable
+            ? 'cod'
+            : bankAvailable
+              ? 'bank_transfer'
+              : manualMethods[0]
+                ? manualChoice(manualMethods[0].id)
+                : null
     if (next && next !== paymentMethod) setPaymentMethod(next)
-  }, [paymentMethod, methodUnavailable, upiEnabled, razorpayEnabled, codAvailable, manualAvailable, bankAvailable])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [paymentMethod, methodUnavailable, upiEnabled, razorpayEnabled, codAvailable, manualAvailable, bankAvailable, manualKey])
 
   // ── coupon ──
   const runApply = async (code: string) => {
@@ -404,9 +490,9 @@ export default function CheckoutReviewScreen() {
     useCheckoutStore.getState().clearError()
     if (!selectedAddress) return toast.info(tr('selectAddressFirst'))
     if (belowMinimum) {
-      return toast.info(tr('minimum.toast', { minimum: minOrderAmount, amount: money(minOrderAmount - cartSubtotal) }))
+      return toast.info(tr('minimum.toast', { minimum: money(minOrderAmount, 'raw'), amount: money(minOrderAmount - cartSubtotal) }))
     }
-    if (!serviceable) return toast.info(tr('delivery.notServiceable'))
+    if (!serviceable) return toast.info(notServiceableText)
     if (noPaymentMethod || methodUnavailable) {
       return toast.info(tr('noMethod'))
     }
@@ -449,6 +535,7 @@ export default function CheckoutReviewScreen() {
     isLoadingShipping ||
     !serviceable ||
     methodUnavailable ||
+    taxPending ||
     (shippingCharge === null && !shippingError)
 
   const recapItems = isBuyNow
@@ -515,8 +602,9 @@ export default function CheckoutReviewScreen() {
                         </Text>
                         {address.landmark ? <Text className="text-sm text-foreground-secondary">{tr('address.landmark', { landmark: address.landmark })}</Text> : null}
                         <Text className="text-sm text-foreground-secondary">
-                          {address.city}, {address.state} {address.postal_code}
+                          {townLine(address, region.country)}
                         </Text>
+                        {countryUnder(address, region.country) ? <Text className="text-sm text-foreground-secondary">{countryUnder(address, region.country)}</Text> : null}
                         <Text className="mt-1 text-sm text-foreground-secondary">{tr('address.phone', { phone: address.phone ?? '' })}</Text>
                       </View>
                     </Radio>
@@ -571,7 +659,7 @@ export default function CheckoutReviewScreen() {
                     <Text className="text-lg font-semibold text-foreground">{eddLabel(eddQ.data.edd)}</Text>
                   </>
                 ) : (
-                  <Text className="text-sm text-foreground-muted">{tr('delivery.unavailable')}</Text>
+                  <Text className="text-sm text-foreground-muted">{rateCountry ? tr('zones.dateUnavailable') : tr('delivery.unavailable')}</Text>
                 )}
               </View>
             </View>
@@ -652,23 +740,41 @@ export default function CheckoutReviewScreen() {
             ) : null}
             {shippingCharge === 0 && shippingMeta?.source === 'free_threshold' && shippingMeta.freeShippingThreshold ? (
               <Text className="-mt-1 text-xs text-green-600 dark:text-green-400">
-                {tr('summary.freeAbove', { amount: shippingMeta.freeShippingThreshold.toLocaleString('en-IN') })}
+                {tr('summary.freeAbove', { amount: money(shippingMeta.freeShippingThreshold, 'loose') })}
               </Text>
             ) : null}
             {shippingCharge === 0 && shippingMeta?.source === 'admin_disabled' ? (
               <Text className="-mt-1 text-xs text-green-600 dark:text-green-400">{tr('summary.freeAlways')}</Text>
             ) : null}
+            {dutyNotice ? <Notice title={tr('zones.dutyTitle')}>{tr('zones.dutyBody')}</Notice> : null}
             {isCod && codFee > 0 && (
               <View className="flex-row justify-between">
                 <Text className="text-sm text-foreground-secondary">{tr('summary.codFee')}</Text>
                 <Text className="text-sm text-foreground-secondary">{money(codFee)}</Text>
               </View>
             )}
+            {taxPending ? <Text className="text-sm text-foreground-muted">{taxTr('working')}</Text> : null}
+            {storeTax && !storeTax.included
+              ? storeTax.lines.map(l => (
+                  <View key={`${l.name} ${l.rate}`} className="flex-row justify-between">
+                    <Text className="text-foreground-secondary">{taxLineName(l, locale)}</Text>
+                    <Text className="text-foreground-secondary">{money(l.amount)}</Text>
+                  </View>
+                ))
+              : null}
             <View className="border-t border-border-default pt-3">
               <View className="flex-row justify-between">
                 <Text className="text-xl font-bold text-foreground">{cartTr('summary.total')}</Text>
                 <Text className="text-xl font-bold text-foreground">{money(finalTotal)}</Text>
               </View>
+              {storeTax?.included
+                ? storeTax.lines.map(l => (
+                    <View key={`${l.name} ${l.rate}`} className="mt-1 flex-row justify-between">
+                      <Text className="text-xs text-foreground-muted">{taxTr('including', { tax: taxLineName(l, locale) })}</Text>
+                      <Text className="text-xs text-foreground-muted">{money(l.amount)}</Text>
+                    </View>
+                  ))
+                : null}
               {gstEnabled && <Text className="mt-1 text-xs text-foreground-muted">{cartTr('summary.taxInclusive')}</Text>}
             </View>
           </View>
@@ -725,7 +831,7 @@ export default function CheckoutReviewScreen() {
 
           {belowMinimum && (
             <Text className="mb-3 text-center text-xs font-medium text-red-500">
-              {tr('minimum.inline', { minimum: minOrderAmount, amount: money(minOrderAmount - cartSubtotal) })}
+              {tr('minimum.inline', { minimum: money(minOrderAmount, 'raw'), amount: money(minOrderAmount - cartSubtotal) })}
             </Text>
           )}
 
@@ -750,6 +856,7 @@ export default function CheckoutReviewScreen() {
               bank={bankAvailable}
               cod={codAvailable}
               manual={manualAvailable}
+              methods={manualMethods}
             />
             {paymentMethod === 'manual' && manualAvailable && (
               <Notice tone="info">{tr('manualNotice')}</Notice>
@@ -757,7 +864,7 @@ export default function CheckoutReviewScreen() {
             {paymentMethod === 'bank_transfer' && bankAvailable && <Notice tone="info">{tr('bankNotice')}</Notice>}
             {noPaymentMethod && <Text className="text-xs text-red-600 dark:text-red-400">{tr('noMethod')}</Text>}
             {!serviceable && (
-              <Text className="text-xs text-red-600 dark:text-red-400">{tr('delivery.notServiceable')}</Text>
+              <Text className="text-xs text-red-600 dark:text-red-400">{notServiceableText}</Text>
             )}
           </View>
 
@@ -790,7 +897,9 @@ export default function CheckoutReviewScreen() {
             <Notice tone="danger">{tr('cannotAccept')}</Notice>
           ) : (
             <Button
-              {...((paymentMethod === 'razorpay' && razorpayEnabled) || (paymentMethod === 'upi' && upiEnabled)
+              {...(orderAndPay
+                ? { label: tr('orderAndPay'), trailing: <Check size={20} color={status.white} strokeWidth={2.2} /> }
+                : (paymentMethod === 'razorpay' && razorpayEnabled) || (paymentMethod === 'upi' && upiEnabled)
                 ? { label: tr('pay', { amount: money(finalTotal) }), icon: ShieldCheck }
                 : paymentMethod === 'cod'
                   ? { label: tr('placeCod'), trailing: <Banknote size={20} color={status.white} strokeWidth={2.2} /> }
@@ -823,7 +932,7 @@ export default function CheckoutReviewScreen() {
         strict
         defaults={{
           full_name: user ? [user.firstName, user.lastName].filter(Boolean).join(' ') : '',
-          phone: user?.phone ? user.phone.replace(/^\+91/, '') : '',
+          phone: fieldPhone(user?.phone),
           is_default: true,
         }}
         onClose={() => setShowAddressModal(false)}

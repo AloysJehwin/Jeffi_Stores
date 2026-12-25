@@ -244,13 +244,13 @@ function CompareView({ products, ids, gstEnabled, currency, india, cards }: Comp
             <thead>
               <tr className="border-b border-border-default">
                 {/* Label column */}
-                <th className="sticky left-0 z-[1] w-28 sm:w-44 p-3 sm:p-4 text-left text-xs font-semibold text-foreground-muted uppercase tracking-wide bg-surface-secondary" />
+                <th className="sticky start-0 z-[1] w-28 sm:w-44 p-3 sm:p-4 text-start text-xs font-semibold text-foreground-muted uppercase tracking-wide bg-surface-secondary" />
                 {products.map((p: any, i: number) => {
                   const card = cards?.nodes[p.id]
                   if (card) {
                     const stocked = p.has_variants ? Number(p.variant_stock_total ?? 0) > 0 : p.stock_status !== 'Out of Stock'
                     return (
-                      <th key={p.id} className="min-w-[160px] sm:min-w-[190px] p-4 text-left align-top">
+                      <th key={p.id} className="min-w-[160px] sm:min-w-[190px] p-4 text-start align-top">
                         <div className="space-y-2">
                           {card}
                           <span
@@ -284,7 +284,7 @@ function CompareView({ products, ids, gstEnabled, currency, india, cards }: Comp
                     : p.stock_status !== 'Out of Stock'
 
                   return (
-                    <th key={p.id} className="p-4 text-left align-top">
+                    <th key={p.id} className="p-4 text-start align-top">
                       <div className="space-y-2">
                         {/* Image */}
                         <div className="w-full aspect-square max-w-[120px] mx-auto rounded-lg border border-border-default bg-surface-secondary overflow-hidden">
@@ -325,7 +325,7 @@ function CompareView({ products, ids, gstEnabled, currency, india, cards }: Comp
                             {p.has_variants ? t('search.fromPrice', { price: money(price) }) : money(price)}
                           </span>
                           {mrp && mrp > price && (
-                            <span className="ml-1.5 text-xs text-foreground-muted line-through">
+                            <span className="ms-1.5 text-xs text-foreground-muted line-through">
                               {money(mrp)}
                             </span>
                           )}
@@ -359,7 +359,7 @@ function CompareView({ products, ids, gstEnabled, currency, india, cards }: Comp
                     key={id}
                     className={`border-b border-border-default last:border-0 ${rowIdx % 2 === 0 ? 'bg-surface' : 'bg-surface-elevated'}`}
                   >
-                    <td className="sticky left-0 z-[1] p-3 sm:p-4 text-xs font-semibold text-foreground-muted uppercase tracking-wide bg-surface-secondary align-top max-sm:break-words sm:whitespace-nowrap">
+                    <td className="sticky start-0 z-[1] p-3 sm:p-4 text-xs font-semibold text-foreground-muted uppercase tracking-wide bg-surface-secondary align-top max-sm:break-words sm:whitespace-nowrap">
                       {label}
                     </td>
                     {products.map((p: any, colIdx: number) => {

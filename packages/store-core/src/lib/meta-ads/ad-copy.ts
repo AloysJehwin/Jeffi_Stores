@@ -1,4 +1,7 @@
+import { countryInfo } from '@jeffi/i18n'
 import { aiChat, type AiChatRequest, type AiChatResponse } from '@/lib/shared/ai-client'
+import { INDIA_REGION } from '@/lib/region/store-region'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 import { parseAiJson } from '@/lib/auth/ai-scope'
 import { cleanAdText, enforceTexts } from '@/lib/google-ads/limits'
 import { TEXT_LIMITS } from './creative-spec'
@@ -10,8 +13,15 @@ import { AD_CRAFT } from '@/lib/ai/copy-craft'
 
 const L = { message: TEXT_LIMITS.message.recommended, headline: TEXT_LIMITS.headline, description: TEXT_LIMITS.description }
 
-function systemPrompt(store: string, objective: MadsCopyContext['objective']): string {
-  return `You write Facebook and Instagram ad copy for ${store}, for shoppers in India, in English.
+/** Who the ads speak to: shoppers in the store's own country. */
+async function shoppersIn(): Promise<string> {
+  const { country } = await getStoreRegion().catch(() => INDIA_REGION)
+  const name = countryInfo(country)?.english
+  return name ? `shoppers in ${name}` : 'shoppers'
+}
+
+function systemPrompt(store: string, objective: MadsCopyContext['objective'], shoppers: string): string {
+  return `You write Facebook and Instagram ad copy for ${store}, for ${shoppers}, in English.
 The ad ${objective === 'OUTCOME_SALES' ? 'aims at purchases on the store website' : 'aims at visits to the store website'}.
 Return ONLY valid JSON in this shape:
 {"primaryTexts":["..."],"headlines":["..."],"descriptions":["..."]}
@@ -61,7 +71,7 @@ export async function writeMetaAdCopy(
     temperature: 0.7,
     maxTokens: 900,
     messages: [
-      { role: 'system', content: systemPrompt(await storeDescriptorForPrompt(), ctx.objective) },
+      { role: 'system', content: systemPrompt(await storeDescriptorForPrompt(), ctx.objective, await shoppersIn()) },
       { role: 'user', content: userPrompt(ctx) },
     ],
   })

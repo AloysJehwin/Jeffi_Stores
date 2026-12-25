@@ -12,7 +12,7 @@ import { clearSearchHistory, getDashboard, getSearchHistory } from '../../src/ap
 import { useStoreConfig } from '../../src/hooks/useStoreConfig'
 import { openHref } from '../../src/lib/links'
 import { appVersionLabel } from '../../src/lib/appVersion'
-import { fmtDate } from '../../src/lib/format'
+import { fmtDate, money } from '../../src/lib/format'
 import { accent, useTokens } from '../../src/theme'
 import Gradient from '../../src/components/account/Gradient'
 import AppLanguage from '../../src/components/account/AppLanguage'
@@ -20,6 +20,8 @@ import BuyAgainRow from '../../src/components/account/BuyAgainRow'
 import { DobNudge, useDobNudge } from '../../src/components/account/ProfileCard'
 import { orderStatusLabel } from '../../src/components/account/ui'
 import { StoreSwitch } from '../../src/components/layout/StoreSwitch'
+import { townLine } from '../../src/lib/addressLines'
+import { useStoreIsIndia, useStoreRegion } from '../../src/stores/regionStore'
 import { useAccountNavItems, useAccountUser, useBusiness, useSignOut } from '../../src/components/account/hooks'
 import {
   Badge, BodySmall, Button, Card, Chip, ChipGroup, EmptyState, IconButton, ListGroup, ListRow, Screen, ScreenHeader, Section, statusTone, Text,
@@ -153,6 +155,8 @@ export default function AccountScreen() {
   const navItems = useAccountNavItems()
   const { isBusiness } = useBusiness()
   const nudge = useDobNudge()
+  const isIndia = useStoreIsIndia()
+  const storeCountry = useStoreRegion().country
 
   const { data: dashboard } = useQuery({ queryKey: ['account-dashboard', user?.id ?? null], queryFn: getDashboard, enabled: !!user })
   const historyKey = ['search-history', user?.id ?? null]
@@ -163,12 +167,13 @@ export default function AccountScreen() {
   // i18n-keys: mobile.accountHome.status.*
   const dashLabel = (s: string) => (tr.has(`status.${s}`) ? tr(`status.${s}`) : orderStatusLabel(s))
 
-  const spent = dashboard ? `₹${Number(dashboard.stats.total_spent).toLocaleString('en-IN', { maximumFractionDigits: 0 })}` : '—'
+  const spent = dashboard ? money(dashboard.stats.total_spent, 'whole') : '—'
   const addr = dashboard?.defaultAddress
-  const phone = user.phone ? (user.phone.startsWith('+91') ? user.phone : `+91 ${user.phone}`) : null
+  // Abroad the number is saved whole (E.164).
+  const phone = user.phone ? (!isIndia || user.phone.startsWith('+91') ? user.phone : `+91 ${user.phone}`) : null
   const subtitles: Record<string, string | undefined> = {
     '/account': phone ?? tr('profileHint'),
-    '/account/addresses': dashboard ? (addr ? `${addr.full_name} · ${addr.city} ${addr.postal_code}` : tr('noAddress')) : undefined,
+    '/account/addresses': dashboard ? (addr ? `${addr.full_name} · ${isIndia ? `${addr.city} ${addr.postal_code}` : townLine(addr, storeCountry)}` : tr('noAddress')) : undefined,
   }
   const rows = (group: 'shop' | 'account') =>
     navItems
@@ -285,7 +290,7 @@ export default function AccountScreen() {
                   }
                   trailing={
                     <View className="items-end gap-1">
-                      <Text className="text-sm font-semibold text-foreground">₹{Number(order.total_amount).toLocaleString('en-IN')}</Text>
+                      <Text className="text-sm font-semibold text-foreground">{money(order.total_amount, 'loose')}</Text>
                       <Badge label={dashLabel(order.status)} tone={dashTone(order.status)} size="sm" />
                     </View>
                   }

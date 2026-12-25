@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { ImagePlus } from 'lucide-react'
-import { formatMoney } from '@jeffi/i18n'
+import { formatPlatformMoney } from '@/hooks/usePlatformMoney'
 import type { Block, CodeNode, PageDoc } from '@jeffi/site-blocks'
 import SiteEditor from '@/components/site-editor/SiteEditor'
 import type { SaveResult, SiteEditorHost } from '@/components/site-editor/host'
@@ -25,7 +25,7 @@ type Allowance = StudioView['allowance']
 // i18n-keys: controller.ecom.studio.visual.*
 /** What an AI change costs now: the day's free ones, then the correction price from the AI wallet. */
 export const aiNoteOf = (a: Allowance, t: (key: any, values?: any) => string) => {
-  const price = formatMoney(a.correctionPriceInr, { fractionDigits: Number.isInteger(a.correctionPriceInr) ? 0 : 2 })
+  const price = formatPlatformMoney(a.correctionPriceInr, { fractionDigits: Number.isInteger(a.correctionPriceInr) ? 0 : 2 })
   return a.correctionsLeft > 0 ? t('studio.visual.freeChanges', { count: a.correctionsLeft }) : t('studio.visual.paidChange', { price })
 }
 

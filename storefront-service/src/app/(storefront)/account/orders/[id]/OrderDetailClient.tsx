@@ -28,6 +28,8 @@ import UnitLabel from '@/components/shared/UnitLabel'
 import { AddonLineList } from '@/components/shared/CartLineAddons'
 import { addressCountry, countryLine, localityLine } from '@/lib/site/address-lines'
 import { ChevronLeft, Clock, FileText, FolderLock, Undo2, X } from 'lucide-react'
+import type { TaxLine } from '@jeffi/gst'
+import { TaxRows, orderTax } from '@/components/shared/CheckoutTax'
 
 const CANCELLABLE_STATUSES = ['pending', 'confirmed', 'processing']
 const RETURN_STATUSES = ['return_requested', 'return_approved', 'return_received', 'return_rejected', 'returned']
@@ -87,6 +89,8 @@ interface OrderDetails {
   totalAmount: number
   subtotal: number
   taxAmount: number
+  taxLines?: TaxLine[] | null
+  pricesIncludeTax?: boolean
   discountAmount: number
   shippingAmount: number
   codFeeAmount?: number
@@ -894,7 +898,7 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                 href="/account/orders"
                 className="lg:hidden relative hit-44 mb-2 inline-flex items-center gap-1 text-xs text-foreground-muted hover:text-foreground transition-colors"
               >
-                <ChevronLeft className="w-3.5 h-3.5 shrink-0" aria-hidden />
+                <ChevronLeft className="w-3.5 h-3.5 shrink-0 rtl:-scale-x-100" aria-hidden />
                 {t('sidebar.orders')}
               </LocaleLink>
               <div className="flex items-start justify-between gap-3">
@@ -1040,7 +1044,7 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                   >
                     {isCancelling ? (
                       <>
-                        <div className="animate-spin w-4 h-4 border-2 border-white border-t-transparent rounded-full mr-2"></div>
+                        <div className="animate-spin w-4 h-4 border-2 border-white border-t-transparent rounded-full me-2"></div>
                         {order.status === 'pending' && order.paymentStatus === 'unpaid'
                           ? t('orderDetail.cancelDialog.cancelling')
                           : t('orderDetail.submitting')}
@@ -1172,7 +1176,7 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                       >
                         {isPayingNow ? (
                           <>
-                            <div className="animate-spin w-4 h-4 border-2 border-white border-t-transparent rounded-full mr-2"></div>
+                            <div className="animate-spin w-4 h-4 border-2 border-white border-t-transparent rounded-full me-2"></div>
                             {t('orderDetail.payment.processing')}
                           </>
                         ) : (
@@ -1262,7 +1266,7 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                       >
                         {isPayingNow ? (
                           <>
-                            <div className="animate-spin w-4 h-4 border-2 border-white border-t-transparent rounded-full mr-2"></div>
+                            <div className="animate-spin w-4 h-4 border-2 border-white border-t-transparent rounded-full me-2"></div>
                             {t('orderDetail.payment.processing')}
                           </>
                         ) : (
@@ -1512,7 +1516,7 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                     {returnRequest.type === 'replacement'
                       ? t('orderDetail.returnedItems.replacementTitle')
                       : t('orderDetail.returnedItems.returnTitle')}
-                    <span className="ml-2 text-sm font-normal text-foreground-secondary">
+                    <span className="ms-2 text-sm font-normal text-foreground-secondary">
                       {returnRequest.type === 'refund'
                         ? t('orderDetail.returnedItems.refundTotal', { amount: returnedTotal })
                         : t('orderDetail.returnedItems.valueTotal', { amount: returnedTotal })}
@@ -1530,7 +1534,7 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                             <p className="text-xs text-foreground-secondary">{item.variant_name}</p>
                           )}
                         </div>
-                        <div className="text-right flex-shrink-0 ml-4">
+                        <div className="text-end flex-shrink-0 ms-4">
                           <p className="text-xs text-foreground-secondary">
                             {t('orderDetail.returnedItems.line', {
                               quantity: fmtQty(item.quantity),
@@ -1631,7 +1635,7 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                               <p className="text-xs text-foreground-muted">
                                 {t('orderDetail.returnForm.itemLine', {
                                   quantity: fmtQty(item.quantity),
-                                  price: f.money(item.unitPrice, { fractionDigits: 0 }),
+                                  price: region?.isIndia === false ? f.money(item.unitPrice) : f.money(item.unitPrice, { fractionDigits: 0 }),
                                 })}
                               </p>
                             </div>
@@ -1641,8 +1645,11 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                     </div>
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-foreground-secondary mb-1">{t('orderDetail.returnForm.reason')}</label>
+                    <label htmlFor="return-reason" className="block text-sm font-medium text-foreground-secondary mb-1">
+                      {t('orderDetail.returnForm.reason')}
+                    </label>
                     <CustomSelect
+                      id="return-reason"
                       value={returnReason}
                       placeholder={t('orderDetail.returnForm.reasonPlaceholder')}
                       options={[
@@ -1656,11 +1663,12 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-foreground-secondary mb-1">
+                    <label htmlFor="return-description" className="block text-sm font-medium text-foreground-secondary mb-1">
                       {t('orderDetail.returnForm.description')}{' '}
                       <span className="text-foreground-muted">{t('orderDetail.returnForm.optional')}</span>
                     </label>
                     <textarea
+                      id="return-description"
                       value={returnDescription}
                       onChange={e => setReturnDescription(e.target.value)}
                       rows={3}
@@ -1687,7 +1695,7 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                             onClick={() => handleReturnImageRemove(i)}
                             aria-label={t('orderDetail.returnForm.removePhoto')}
                             title={t('orderDetail.returnForm.removePhoto')}
-                            className="hit-44 absolute top-0.5 right-0.5 w-6 h-6 bg-black/60 rounded-full flex items-center justify-center text-white"
+                            className="hit-44 absolute top-0.5 end-0.5 w-6 h-6 bg-black/60 rounded-full flex items-center justify-center text-white"
                           >
                             <X className="w-3.5 h-3.5" aria-hidden />
                           </button>
@@ -1724,7 +1732,7 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                     >
                       {isSubmittingReturn ? (
                         <>
-                          <div className="animate-spin w-4 h-4 border-2 border-white border-t-transparent rounded-full mr-2"></div>
+                          <div className="animate-spin w-4 h-4 border-2 border-white border-t-transparent rounded-full me-2"></div>
                           {isUploadingImages ? t('orderDetail.returnForm.uploading') : t('orderDetail.submitting')}
                         </>
                       ) : (
@@ -1882,7 +1890,7 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                           </span>
                         )}
                         {item.subVariantName && (
-                          <span className="ui-badge inline-flex items-center mt-1 ml-1 px-2 py-0.5 rounded-full text-xs font-medium bg-surface-secondary text-foreground-secondary border border-border-default">
+                          <span className="ui-badge inline-flex items-center mt-1 ms-1 px-2 py-0.5 rounded-full text-xs font-medium bg-surface-secondary text-foreground-secondary border border-border-default">
                             {item.subVariantName}
                           </span>
                         )}
@@ -1980,7 +1988,7 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                   <span>{t('orderDetail.totals.subtotal')}</span>
                   <span>{f.money(order.subtotal)}</span>
                 </div>
-                {order.taxAmount > 0 && (
+                {order.taxAmount > 0 && !order.taxLines && (
                   <div className="flex justify-between text-sm text-foreground-muted">
                     <span>{t(region?.isIndia === false ? 'orderDetail.totals.inclTax' : 'orderDetail.totals.inclGst')}</span>
                     <span>{f.money(order.taxAmount)}</span>
@@ -2010,13 +2018,17 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                     <span>{f.money(order.addonsAmount ?? 0)}</span>
                   </div>
                 )}
+                <div className="space-y-2 text-sm empty:hidden">
+                  <TaxRows tax={orderTax(order.taxLines, order.pricesIncludeTax)} place="above" />
+                </div>
                 <div className="flex justify-between items-center pt-2">
                   <span className="text-lg font-bold text-foreground">{t('orderDetail.totals.total')}</span>
                   <span className="text-2xl font-bold text-primary-600 dark:text-primary-400">
                     {f.money(order.totalAmount)}
                   </span>
                 </div>
-                {order.taxAmount > 0 && <p className="text-xs text-foreground-muted">{t('orderDetail.totals.allTaxes')}</p>}
+                <TaxRows tax={orderTax(order.taxLines, order.pricesIncludeTax)} place="below" />
+                {order.taxAmount > 0 && !order.taxLines && <p className="text-xs text-foreground-muted">{t('orderDetail.totals.allTaxes')}</p>}
               </div>
             </div>
 

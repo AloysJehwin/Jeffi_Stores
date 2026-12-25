@@ -3,8 +3,10 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
-import { createFormatters } from '@jeffi/i18n'
+import { TIME_ZONE, createFormatters, zonedToday } from '@jeffi/i18n'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { ap } from '@/lib/shared/admin-path'
 import { poDaysLate } from '@/lib/purchasing/po-status'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
@@ -52,7 +54,10 @@ export default function PurchaseOrdersMobileList({
   // order_date and expected_date are DATE columns: India's zone keeps their day in any store.
   const fmt = createFormatters(useLocale())
   const sf = useStoreFormatters()
-  const money0 = (n: number) => sf.money(n, { fractionDigits: 0 })
+  const india = useStoreIsIndia()
+  const storeDay = zonedToday(useStoreConfig().region?.timeZone || TIME_ZONE)
+  // India keeps its whole rupees; abroad the total keeps its cents.
+  const exact = (n: number) => (india ? sf.money(n, { fractionDigits: 0 }) : sf.money(n))
   const formatDate = (s: string) => (s ? fmt.date(s) || '—' : '—')
   const statusLabels: Record<string, string> = {
     draft: t('purchaseOrders.status.draft'),
@@ -129,9 +134,9 @@ export default function PurchaseOrdersMobileList({
             <div className="flex items-center justify-between gap-2 text-xs text-foreground-secondary">
               <span>
                 {formatDate(po.order_date)}
-                {poDaysLate(po) > 0 && <span className="ml-1.5 text-red-500 font-medium">{t('purchaseOrders.mobile.daysLate', { days: poDaysLate(po) })}</span>}
+                {poDaysLate(po, storeDay) > 0 && <span className="ml-1.5 text-red-500 font-medium">{t('purchaseOrders.mobile.daysLate', { days: poDaysLate(po, storeDay) })}</span>}
               </span>
-              <span className="font-semibold tabular-nums text-foreground">{money0(parseFloat(po.total_amount))}</span>
+              <span className="font-semibold tabular-nums text-foreground">{exact(parseFloat(po.total_amount))}</span>
             </div>
           </div>
         </MobileListCard>
@@ -176,7 +181,7 @@ export default function PurchaseOrdersMobileList({
             </div>
             <div className="flex justify-between">
               <span className="text-foreground-secondary">{t('purchaseOrders.mobile.total')}</span>
-              <span className="text-foreground font-semibold tabular-nums">{money0(parseFloat(active.total_amount))}</span>
+              <span className="text-foreground font-semibold tabular-nums">{exact(parseFloat(active.total_amount))}</span>
             </div>
           </div>
         )}

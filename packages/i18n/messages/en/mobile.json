@@ -76,7 +76,9 @@
       "cta": "Register Now",
       "tieredPricing": "Tiered bulk pricing",
       "gstInvoices": "GST-compliant invoices",
-      "rfqTurnaround": "24h RFQ turnaround"
+      "rfqTurnaround": "24h RFQ turnaround",
+      "subtitleAbroad": "Business prices, tax invoices and quotes for bulk orders.",
+      "taxInvoices": "Tax invoices"
     },
     "composed": {
       "days": "Days",
@@ -177,7 +179,8 @@
       "title": "Built for Industry",
       "delivery": {
         "title": "Fast Delivery",
-        "desc": "Prompt dispatch and reliable delivery to your doorstep across India."
+        "desc": "Prompt dispatch and reliable delivery to your doorstep across India.",
+        "descAbroad": "Prompt dispatch and reliable delivery to your doorstep."
       },
       "range": {
         "title": "Wide Range",
@@ -187,7 +190,8 @@
         "title": "24/7 Support",
         "desc": "Expert team always available to help you source the right product fast."
       }
-    }
+    },
+    "wasPrice": "Was {price}"
   },
   "nav": {
     "homeLink": "{name}, home",
@@ -258,7 +262,9 @@
     "support": "Support",
     "returnPolicy": "Return policy",
     "legal": "Legal",
-    "signOut": "Sign out"
+    "signOut": "Sign out",
+    "withdrawal": "Withdraw from contract here",
+    "legalNotice": "Legal notice"
   },
   "inbox": {
     "title": "Notifications",
@@ -424,7 +430,7 @@
     "allProducts": "All Products",
     "recentlyViewed": "Recently viewed",
     "otherGroup": "Other",
-    "groupCount": "{count, plural, one {{count} products} other {{count} products}}",
+    "groupCount": "{count, plural, one {{count} product} other {{count} products}}",
     "groupByCategory": "Group by Category",
     "gridView": "Grid view",
     "tableView": "Table view",
@@ -655,6 +661,13 @@
       "update": "Update",
       "restart": "Restart",
       "notNow": "Not now"
+    },
+    "country": {
+      "search": "Search countries",
+      "noMatch": "No country matches your search",
+      "codeTitle": "Country code",
+      "codeLabel": "Country code {country}, +{code}",
+      "phoneLength": "Enter a valid number for {country}"
     }
   },
   "wishlist": {
@@ -750,11 +763,11 @@
       "total": "Total ({quantity} {unit}):",
       "businessOff": "Business {percent}% extra off",
       "off": "{percent}% off",
-      "youSave": "You save ₹{amount}",
+      "youSave": "You save {amount}",
       "inclTaxes": "Inclusive of all taxes",
       "inclTaxesGst": "Inclusive of all taxes ({rate}% GST)",
       "inclTaxesShort": "Incl. all taxes",
-      "from": "From ₹{price}"
+      "from": "From {price}"
     },
     "quantity": {
       "label": "Quantity",
@@ -928,8 +941,8 @@
     "deliverTo": "Deliver to",
     "free": {
       "label": "Free Delivery",
-      "sub": "On orders above ₹{amount}",
-      "detail": "Free delivery on all orders above ₹{amount}. Standard shipping charges apply below this threshold.",
+      "sub": "On orders above {amount}",
+      "detail": "Free delivery on all orders above {amount}. Standard shipping charges apply below this threshold.",
       "days": "Delivered within 3–7 business days",
       "sameDay": "Same-day dispatch on orders placed before 2 PM",
       "tracking": "Tracking link sent via {channels} after dispatch",
@@ -1150,7 +1163,7 @@
     },
     "summary": {
       "title": "Order Summary",
-      "subtotalCount": "{count, plural, one {Subtotal ({count} items)} other {Subtotal ({count} items)}}",
+      "subtotalCount": "{count, plural, one {Subtotal ({count} item)} other {Subtotal ({count} items)}}",
       "inclGst": "Incl. GST",
       "total": "Total",
       "youSave": "You save {amount} with this coupon",
@@ -1216,7 +1229,7 @@
       "unavailable": "Unavailable",
       "free": "Free",
       "selectAddress": "Select address",
-      "freeAbove": "Free delivery on orders above ₹{amount}",
+      "freeAbove": "Free delivery on orders above {amount}",
       "freeAlways": "Free delivery on every order",
       "codFee": "COD handling fee"
     },
@@ -1225,8 +1238,8 @@
       "placeholder": "Enter code"
     },
     "minimum": {
-      "toast": "Minimum order value is ₹{minimum}. Add {amount} more to proceed.",
-      "inline": "Minimum order ₹{minimum} — add {amount} more to proceed."
+      "toast": "Minimum order value is {minimum}. Add {amount} more to proceed.",
+      "inline": "Minimum order {minimum} — add {amount} more to proceed."
     },
     "notes": {
       "label": "Order Notes (Optional)",
@@ -1248,7 +1261,16 @@
     "goBack": "Go back",
     "backToCart": "Back to Cart",
     "secure": "Secure Checkout",
-    "bankNotice": "After placing the order you will see our account details. Transfer the amount and upload the receipt."
+    "bankNotice": "After placing the order you will see our account details. Transfer the amount and upload the receipt.",
+    "orderAndPay": "Order and pay",
+    "zones": {
+      "countryNotServed": "We don't deliver to this country. Please use a different delivery address.",
+      "areaNotServed": "We don't deliver to this area. Please use a different delivery address.",
+      "tooHeavy": "This order is too heavy for us to ship to this address. Please remove some items.",
+      "dateUnavailable": "Delivery date unavailable for this address",
+      "dutyTitle": "Import duties and taxes",
+      "dutyBody": "This order crosses a border. Duties, taxes and customs fees aren't included in this total and may be collected from you on delivery."
+    }
   },
   "confirmation": {
     "celebration": {
@@ -1285,7 +1307,8 @@
       "upiHint": "PhonePe, GPay, Paytm, BHIM — any UPI app",
       "other": "Other payment methods",
       "bank": "Bank transfer",
-      "bankHint": "Send to our account, then upload the receipt"
+      "bankHint": "Send to our account, then upload the receipt",
+      "manualMethodHint": "Pay the store directly, then send us the payment details"
     },
     "title": "Payment",
     "failed": "Payment failed. Please try again.",
@@ -1604,7 +1627,7 @@
       "browse": "Browse Products"
     },
     "categories": {
-      "subcategories": "{count, plural, one {{count} subcategories} other {{count} subcategories}}",
+      "subcategories": "{count, plural, one {{count} subcategory} other {{count} subcategories}}",
       "collapse": "Collapse {name}",
       "expand": "Expand {name}"
     }
@@ -1629,7 +1652,7 @@
     "download": "Download {title} as PDF",
     "subscriptions": {
       "title": "Subscriptions & auto-debit",
-      "renew": "Subscriptions renew automatically each cycle through a Razorpay payment mandate (UPI Autopay, card or e-mandate) until you cancel, up to ₹15,000 per cycle.",
+      "renew": "Subscriptions renew automatically each cycle through a Razorpay payment mandate (UPI Autopay, card or e-mandate) until you cancel, up to {amount} per cycle.",
       "manage": "Pause, resume or cancel any time from My subscriptions. Cancellation takes effect at the end of the current cycle; you are not charged again.",
       "digital": "A charged cycle of a digital subscription is non-refundable once access is granted.",
       "physical": "Each delivered cycle of a physical subscription follows the Return & Refund Policy.",
@@ -1755,17 +1778,18 @@
       "delivery": "Delivery",
       "codFee": "COD handling fee",
       "total": "Total",
-      "taxInclusive": "Price inclusive of all taxes"
+      "taxInclusive": "Price inclusive of all taxes",
+      "inclTax": "Incl. tax"
     },
     "payment": {
       "received": "Payment received. Thank you for your purchase!",
       "expired": "Time expired. Cancelling order and restoring items to your cart...",
-      "scanQr": "Scan this QR with any UPI app to pay ₹{amount}. This page updates once the payment arrives.",
+      "scanQr": "Scan this QR with any UPI app to pay {amount}. This page updates once the payment arrives.",
       "qrA11y": "UPI payment QR code",
       "manualOnline": "Our team will contact you with payment details for this order. You can also pay online now.",
       "pendingOnline": "Payment is pending for this order. Pay online to confirm your order instantly.",
       "timeLeft": "Time remaining to pay: {countdown}",
-      "pay": "Pay ₹{amount}",
+      "pay": "Pay {amount}",
       "processing": "Processing...",
       "contact": "Our team will contact you to confirm your order and provide payment details.",
       "contactBoth": "Our team will contact you to confirm your order and provide payment details. For queries, call {phone} or email {email}.",
@@ -1834,15 +1858,15 @@
     },
     "itemsReplacement": "Items Requested for Replacement",
     "itemsReturned": "Items Being Returned",
-    "totalRefund": "₹{amount} refund",
-    "totalValue": "₹{amount} value",
-    "line": "Qty {qty} × ₹{price}",
+    "totalRefund": "{amount} refund",
+    "totalValue": "{amount} value",
+    "line": "Qty {qty} × {price}",
     "form": {
       "whatLike": "What would you like?",
       "refund": "Refund",
       "replacement": "Replacement",
       "selectItems": "Select items to return",
-      "itemMeta": "Qty: {qty} · ₹{price}",
+      "itemMeta": "Qty: {qty} · {price}",
       "reason": "Reason",
       "reasonPlaceholder": "Select a reason…",
       "description": "Description (optional)",
@@ -1869,8 +1893,8 @@
       "rejectedTitle": "Return Request Rejected",
       "resolvedTitle": "Resolved",
       "replacementCreated": "Your replacement order <link>#{number}</link> has been created and confirmed.",
-      "chargeOnly": "Your return has been accepted. A ₹{charge} return handling charge applied to the ₹{gross} returnable amount, so no amount was refunded for this return.",
-      "refundedLess": "Your refund of ₹{net} has been processed (₹{gross} less a ₹{charge} return handling charge). It may take 5–7 business days to reflect in your account.",
+      "chargeOnly": "Your return has been accepted. A {charge} return handling charge applied to the {gross} returnable amount, so no amount was refunded for this return.",
+      "refundedLess": "Your refund of {net} has been processed ({gross} less a {charge} return handling charge). It may take 5–7 business days to reflect in your account.",
       "refunded": "Your refund has been processed. It may take 5–7 business days to reflect in your account."
     }
   },
@@ -2034,7 +2058,9 @@
         "addressRequired": "Enter the business address",
         "pinInvalid": "Enter a valid 6-digit PIN code",
         "cityState": "Enter the city and state"
-      }
+      },
+      "taxId": "Tax ID (optional)",
+      "taxIdPlaceholder": "VAT or company tax number"
     },
     "industries": {
       "manufacturing": "Manufacturing",
@@ -2062,7 +2088,8 @@
       "resendFailed": "Failed to resend the code",
       "signUpFailed": "Sign-up failed",
       "businessRejected": "Your business account application was not approved. Please contact support."
-    }
+    },
+    "dateOfBirthOptional": "Date of birth (optional)"
   },
   "profile": {
     "title": "Profile",
@@ -2124,6 +2151,30 @@
       "landmark": "Landmark (Optional)",
       "landmarkPlaceholder": "Nearby landmark",
       "setDefault": "Set as default address"
+    },
+    "intl": {
+      "country": "Country",
+      "line1Placeholder": "Street and house number",
+      "line2": "Apartment, suite, unit",
+      "city": "City",
+      "region": {
+        "state": "State",
+        "province": "Province",
+        "county": "County",
+        "emirate": "Emirate",
+        "region": "Region",
+        "prefecture": "Prefecture"
+      },
+      "postcode": {
+        "zip": "ZIP code",
+        "postal": "Postal code",
+        "postcode": "Postcode",
+        "eircode": "Eircode"
+      },
+      "optional": "{label} (optional)",
+      "example": "e.g. {example}",
+      "postcodeInvalid": "Check the format of this code",
+      "postcodeInvalidExample": "Check the format, for example {example}"
     }
   },
   "security": {
@@ -2238,6 +2289,12 @@
       "otpLength": "Enter the 6-digit OTP",
       "verifyFailed": "Failed to verify OTP",
       "dobFailed": "Failed to save date of birth"
+    },
+    "intl": {
+      "subtitleEmail": "Enter the 6-digit code we emailed you to verify {phone}.",
+      "subtitleWhatsapp": "Enter the 6-digit code sent on WhatsApp to {phone}.",
+      "subtitleSms": "Enter the 6-digit code sent by SMS to {phone}.",
+      "dateOfBirthOptional": "Date of Birth (optional)"
     }
   },
   "reviewForm": {
@@ -2297,7 +2354,8 @@
       "invalidDob": "Enter a valid date of birth",
       "firstNameRequired": "First name is required",
       "acceptPolicies": "Please accept the Privacy Policy and Terms & Conditions",
-      "sendOtpFailed": "Failed to send OTP"
+      "sendOtpFailed": "Failed to send OTP",
+      "invalidPhone": "Enter a valid phone number"
     },
     "dob": {
       "title": "Date of birth",
@@ -2339,7 +2397,7 @@
     "percentOff": "{percent}% off",
     "yourTarget": "Your Target",
     "optional": "Optional",
-    "maxDiscountError": "Maximum discount is {percent}% — minimum target price is ₹{price}",
+    "maxDiscountError": "Maximum discount is {percent}% — minimum target price is {price}",
     "item": "Item",
     "quantity": "Quantity",
     "unit": "Unit",
@@ -2419,9 +2477,9 @@
       "quotedPrice": "Quoted Price",
       "offered": "Offered",
       "lineTotal": "Line Total",
-      "targetAmount": "Target: ₹{amount}",
+      "targetAmount": "Target: {amount}",
       "quantityUnit": "Quantity ({unit})",
-      "targetPrice": "Target Price (₹)",
+      "targetPrice": "Target Price ({currency})",
       "maxDiscountHelper": "Max {percent}% discount off listed price",
       "itemNotes": "Item Notes",
       "me": "Me",
@@ -2430,7 +2488,7 @@
       "acceptOffer": "Accept Offer",
       "negotiate": "Negotiate",
       "counterPrices": "Your counter prices",
-      "adminOffered": "Admin offered ₹{price}",
+      "adminOffered": "Admin offered {price}",
       "counterPlaceholder": "Explain your counter offer or ask a question…",
       "sendCounter": "Send Counter Offer",
       "invoiceOrder": "Invoice / Order",
@@ -2483,7 +2541,7 @@
       "itemName": "item {number}",
       "description": "Description",
       "descriptionPlaceholder": "Product name or description",
-      "targetPrice": "Target Price (₹, optional)",
+      "targetPrice": "Target Price ({currency}, optional)",
       "targetPlaceholder": "Your target price per unit",
       "maxDiscount": "Maximum discount allowed: {percent}% off the listed price",
       "notes": "Notes (optional)",
@@ -2500,7 +2558,7 @@
       "title": "Request a Quote",
       "current": "Current",
       "discount": "Discount",
-      "saving": "Potential saving of ₹{amount} per {unit} if approved",
+      "saving": "Potential saving of {amount} per {unit} if approved",
       "atOrAbove": "Target price is at or above current price",
       "failed": "Failed to submit quote request",
       "viewQuote": "View quote",
@@ -2511,7 +2569,7 @@
       "submit": "Submit Quote",
       "currentPrice": "Current Price",
       "targetPrice": "Target Price <muted>— optional, enter one</muted>",
-      "perUnit": "₹ per {unit}",
+      "perUnit": "{currency} per {unit}",
       "example": "e.g. {value}",
       "percentDiscount": "% discount",
       "itemNotes": "Item Notes — grade, brand, specs, etc.",
@@ -2855,6 +2913,58 @@
     },
     "gallery": "Photos",
     "chooseDate": "Choose the date"
+  },
+  "manualPay": {
+    "label": "Manual payment",
+    "title": "Pay with {method}",
+    "amountLabel": "Amount to pay",
+    "currencyLabel": "Currency",
+    "orderRef": "If you can add a note to the payment, write {number}.",
+    "qrAlt": "QR code to pay with {method}",
+    "openLink": "Open payment link",
+    "unavailable": "This payment method is not available any more. Please contact the store.",
+    "recordTitle": "Tell us about your payment",
+    "referenceLabel": "Transaction ID",
+    "referenceOptional": "Transaction ID (optional)",
+    "referenceHint": "The ID or reference {method} shows for this payment.",
+    "amountField": "Amount paid",
+    "dateLabel": "Date paid",
+    "filesRequired": "Add a screenshot of the payment: JPG, PNG, WEBP or PDF, up to {max} files, {size} MB in all.",
+    "filesOptional": "A screenshot helps us find your payment (optional): JPG, PNG, WEBP or PDF, up to {max} files, {size} MB in all.",
+    "submit": "Send payment details",
+    "pendingBody": "We have your payment details for order {number}. We will email you once they are checked.",
+    "closedBody": "This order is not waiting for a payment.",
+    "rejectedNext": "Check the details and send them again.",
+    "card": {
+      "waiting": "Pay {amount} with {method}, then send us the payment details.",
+      "review": "Your payment details are being checked.",
+      "rejected": "Your payment details were not accepted. {reason}",
+      "send": "Send payment details",
+      "resend": "Send details again"
+    },
+    "errors": {
+      "reference": "Enter the transaction ID from your payment.",
+      "referenceOrFile": "Enter the transaction ID or add a screenshot of the payment."
+    },
+    "fields": {
+      "account": {
+        "paypal": "PayPal email or link",
+        "wise": "Wise email or account",
+        "intl_bank": "IBAN / account number",
+        "zelle": "Zelle email or mobile number",
+        "venmo": "Venmo username",
+        "cash_app": "$Cashtag",
+        "interac": "Interac e-Transfer email",
+        "pix": "PIX key",
+        "mpesa": "M-Pesa number or till",
+        "other": "Pay to"
+      },
+      "holder": "Account holder",
+      "bankName": "Bank",
+      "swift": "SWIFT / BIC",
+      "routing": "Routing number / sort code",
+      "bankAddress": "Bank address"
+    }
   },
   "server": {
     "signIn": "Sign in to continue",

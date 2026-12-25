@@ -17,7 +17,7 @@ import { useWishlistToggle } from '../../hooks/useWishlist'
 import { useStoreConfig } from '../../hooks/useStoreConfig'
 import { useAuthStore } from '../../stores/authStore'
 import { useQuickAddStore } from '../../stores/quickAddStore'
-import { inr } from '../../lib/format'
+import { money } from '../../lib/format'
 import { sitePageUrl } from '../../lib/links'
 import { status, useTokens } from '../../theme'
 import type { CardProduct } from '../../types/home'
@@ -216,11 +216,11 @@ function QuickAddBody({ product, seed }: { product: PdpProduct; seed: CardProduc
     alreadyOwned ? (
       <Button label={tr('inVault')} onPress={viewProduct} variant="outline" />
     ) : (
-      <Button label={tr('buyNow', { price: `₹${inr(total)}` })} loading={p.isBuyingNow} loadingLabel={tr('pleaseWait')} onPress={p.handleBuyNow} />
+      <Button label={tr('buyNow', { price: money(total) })} loading={p.isBuyingNow} loadingLabel={tr('pleaseWait')} onPress={p.handleBuyNow} />
     )
   ) : (
     <Button
-      label={p.addBlocked ? tr('maxInCart') : tr('addItem', { price: `₹${inr(total)}` })}
+      label={p.addBlocked ? tr('maxInCart') : tr('addItem', { price: money(total) })}
       loading={p.isAddingToCart}
       loadingLabel={tr('adding')}
       disabled={p.addBlocked}
@@ -234,11 +234,11 @@ function QuickAddBody({ product, seed }: { product: PdpProduct; seed: CardProduc
       <Header name={product.name} brand={product.brands?.name ?? seed.brandName} image={image} productId={product.id} slug={product.slug} />
 
       <View className="flex-row flex-wrap items-center gap-x-2 gap-y-1">
-        <Text className="text-2xl font-black text-foreground">₹{inr(p.effectivePrice)}</Text>
+        <Text className="text-2xl font-black text-foreground">{money(p.effectivePrice)}</Text>
         {p.showPerUnit ? <Text className="text-sm text-foreground-secondary">/ {unitText(p.perUnitLabel)}</Text> : null}
         {p.effectiveMrp && p.effectiveMrp > p.effectivePrice ? (
           <>
-            <Text className="text-sm text-foreground-muted line-through">₹{inr(p.effectiveMrp)}</Text>
+            <Text className="text-sm text-foreground-muted line-through">{money(p.effectiveMrp)}</Text>
             <Badge label={pc('percentOff', { percent: p.mrpDiscount })} tone="accent" solid />
           </>
         ) : null}

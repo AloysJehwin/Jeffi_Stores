@@ -5,6 +5,7 @@ import { canUseMeasure } from '@/lib/dashboards/catalog'
 import { DEFAULT_SETTINGS, checkLayout, checkSettings } from '@/lib/dashboards/layout'
 import { MAX_DASHBOARDS, countDashboards, createDashboard, getDashboard, listDashboards } from '@/lib/dashboards/store'
 import { templateByKey } from '@/lib/dashboards/templates'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 
 export const dynamic = 'force-dynamic'
 
@@ -46,8 +47,9 @@ export async function POST(request: NextRequest) {
     } else if (typeof body.template === 'string') {
       const tpl = templateByKey(body.template)
       if (!tpl) return NextResponse.json({ error: t('api.badRequest') }, { status: 400 })
-      // Only the widgets whose measures this admin may see.
-      layout = { v: 1, widgets: tpl.layout.widgets.filter((w) => (w.series ?? []).every((s) => canUseMeasure(admin.role, admin.scopes, s.measure))) }
+      // Only the widgets whose measures this admin may see, and the store's country has.
+      const { isIndia } = await getStoreRegion()
+      layout = { v: 1, widgets: tpl.layout.widgets.filter((w) => (w.series ?? []).every((s) => canUseMeasure(admin.role, admin.scopes, s.measure, isIndia))) }
       templateKey = tpl.key
     }
     const id = await createDashboard(admin.adminId, { name, description, layout, settings, templateKey })

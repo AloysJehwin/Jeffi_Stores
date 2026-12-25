@@ -490,7 +490,10 @@
       "mrp": "MRP",
       "empty": "अभी कोई कीमत दर्ज नहीं है।",
       "loading": "कीमत का इतिहास लोड हो रहा है…",
-      "loadFailed": "कीमत का इतिहास लोड नहीं हो सका।"
+      "loadFailed": "कीमत का इतिहास लोड नहीं हो सका।",
+      "abroad": {
+        "hint": "ग्राहकों को हर छूट के साथ पिछले 30 दिनों की सबसे कम कीमत दिखाई जाती है। कीमत का हर बदलाव यहाँ दर्ज होता है।"
+      }
     }
   },
   "subVariants": {
@@ -746,6 +749,9 @@
         "permissionNote": "Google पूछेगा कि इस ऐप को सिर्फ़ अपनी बनाई फ़ाइलें बनाने और संभालने दें।",
         "refreshNote": "रिफ़्रेश करने पर “{title}” यहाँ चुनी पंक्तियों और कॉलम से दोबारा लिखी जाती है (पिछली बार {date})।",
         "createNote": "आपकी Google Drive में यहाँ चुनी पंक्तियों और कॉलम वाली नई शीट बनती है।"
+      },
+      "abroad": {
+        "tablesNote": "कुछ रिपोर्ट आपके चुने कॉलम के बाद तय टेबल (सारांश) जोड़ती हैं।"
       }
     }
   },
@@ -1258,6 +1264,13 @@
         "carts": "{count, plural, one {{count} बार कार्ट में जोड़ा} other {{count} बार कार्ट में जोड़ा}}",
         "orders": "{count, plural, one {{count} ऑर्डर} other {{count} ऑर्डर}}"
       }
+    },
+    "abroad": {
+      "fromPrice": "{price} से",
+      "perView": "{amount}/व्यू",
+      "costedLines": "लागत वाली लाइनें",
+      "price": "कीमत",
+      "listPrice": "सूची मूल्य"
     }
   },
   "categories": {
@@ -1594,6 +1607,10 @@
       "add": "सवाल जोड़ें",
       "saving": "सहेज रहे हैं…",
       "save": "सवाल सहेजें"
+    },
+    "abroad": {
+      "tax": "वह टैक्स क्लास जिससे नए प्रोडक्ट शुरू होते हैं।",
+      "fulfilment": "नए प्रोडक्ट के लिए हैंडलिंग और शिपिंग के डिफ़ॉल्ट।"
     }
   },
   "brandForm": {
@@ -1853,7 +1870,8 @@
       "cash": "नकद",
       "upi": "UPI",
       "upiQr": "UPI (QR स्कैन)",
-      "credit": "उधार"
+      "credit": "उधार",
+      "card": "कार्ड"
     },
     "source": {
       "online": "ऑनलाइन",
@@ -1938,6 +1956,7 @@
       "state": "राज्य",
       "statePlaceholder": "तमिलनाडु",
       "postalCode": "पिन कोड",
+      "taxId": "टैक्स आईडी",
       "buyerHeading": "खरीदार <muted>(बिल इनके नाम)</muted>",
       "buyerTitle": "खरीदार (बिल इनके नाम)",
       "sameAsConsignee": "माल पाने वाले जैसा ही",
@@ -2120,6 +2139,13 @@
       "business": "बिज़नेस (GSTIN)",
       "consumers": "उपभोक्ता",
       "weekly": "इनवॉइस राशि · साप्ताहिक"
+    },
+    "abroad": {
+      "insightsNoun": "इनवॉइस राशि ({currency})",
+      "business": "बिज़नेस (टैक्स आईडी)",
+      "taxCollected": "वसूला गया टैक्स",
+      "tax": "टैक्स",
+      "byTaxRate": "टैक्स दर के हिसाब से"
     }
   },
   "quotations": {
@@ -2192,7 +2218,10 @@
       "delhiveryNote": "चालू करने पर ऑर्डर पेज से Delhivery शिपमेंट बनाया जा सकता है",
       "converting": "बदला जा रहा है…",
       "showQr": "भुगतान QR दिखाएँ",
-      "convertArrow": "बदलें →"
+      "convertArrow": "बदलें →",
+      "abroad": {
+        "trackingNote": "चालू करने पर ऑर्डर पेज पर ट्रैकिंग नंबर जोड़ा जा सकता है"
+      }
     },
     "payment": {
       "cash": "नकद",
@@ -2439,7 +2468,10 @@
       "hourTitle": "{hour}:00 - {amount}, {bills} बिल",
       "busiest": "सबसे व्यस्त घंटा: {hour}:00 — {bills} बिल में {amount}",
       "noItems": "इस अवधि में कोई आइटम नहीं बिका",
-      "noCashier": "नकद बिक्री में कैशियर दर्ज नहीं होता, इसलिए कैशियर के हिसाब से बँटवारा नहीं है।"
+      "noCashier": "नकद बिक्री में कैशियर दर्ज नहीं होता, इसलिए कैशियर के हिसाब से बँटवारा नहीं है।",
+      "abroad": {
+        "byHour": "दिन के घंटे के अनुसार"
+      }
     },
     "insights": {
       "title": "नकद बिक्री",
@@ -2481,12 +2513,14 @@
       "cash": "नकद",
       "upiQr": "UPI (QR स्कैन)",
       "upiQrShort": "UPI (QR)",
-      "credit": "उधार"
+      "credit": "उधार",
+      "card": "कार्ड"
     },
     "receiptModes": {
       "cash": "नकद",
       "upi": "UPI",
-      "upiQr": "UPI QR"
+      "upiQr": "UPI QR",
+      "card": "कार्ड"
     },
     "paymentStatus": {
       "paid": "भुगतान हुआ",
@@ -2795,6 +2829,11 @@
       "noneInStock": "स्टॉक में कोई प्रोडक्ट नहीं",
       "priceExGst": "कीमत (GST अलग)",
       "stockValue": "स्टॉक मूल्य"
+    },
+    "abroad": {
+      "cost": "लागत",
+      "stockValue": "स्टॉक मूल्य",
+      "noCostDetail": "इनका मूल्य बिक्री मूल्य पर लगाया गया है (स्टॉक मूल्य का {value}), इससे मूल्य ज़्यादा दिखता है और मार्जिन छिप जाता है। प्रोडक्ट पर लागत मूल्य डालें।"
     }
   },
   "batchPicker": {
@@ -3247,7 +3286,11 @@
       "previewUnavailable": "प्रीव्यू उपलब्ध नहीं।",
       "sending": "भेजा जा रहा है…",
       "sendToMany": "{count, plural, one {{shown} ऑर्डर को भेजें} other {{shown} ऑर्डर को भेजें}}",
-      "sendEmail": "ईमेल भेजें"
+      "sendEmail": "ईमेल भेजें",
+      "abroad": {
+        "total": "{currency} में ऑर्डर की कुल राशि",
+        "paymentUrl": "ऑर्डर पेज, जहाँ ग्राहक को पेमेंट का तरीका दिखता है"
+      }
     },
     "refund": {
       "failed": "रिफ़ंड शुरू नहीं हो सका",
@@ -3262,7 +3305,10 @@
       "confirm": "रिफ़ंड की पुष्टि करें",
       "initiate": "{amount} का रिफ़ंड शुरू करें",
       "anotherWay": "किसी और तरीके से लौटाया",
-      "markRefunded": "{amount} लौटाया हुआ चिह्नित करें"
+      "markRefunded": "{amount} लौटाया हुआ चिह्नित करें",
+      "abroad": {
+        "manualNote": "ग्राहक को उसी तरीके से सीधे पैसे लौटाएँ जिससे उन्होंने भुगतान किया था, और यहाँ दर्ज करें।"
+      }
     },
     "mailLogs": {
       "sent": "भेजा गया",
@@ -3399,7 +3445,11 @@
       "notify": "ग्राहक को ईमेल करें कि रिफ़ंड दे दिया गया",
       "submit": "रिफ़ंड हुआ चिह्नित करें",
       "linkNote": "Razorpay विवाद या चार्जबैक, Razorpay डैशबोर्ड से रिफ़ंड, या बैंक ट्रांसफ़र या नकद से लौटाए पैसे के लिए। ऑर्डर रिफ़ंड हुआ चिह्नित होगा।",
-      "linkButton": "ऐप के बाहर दिया गया रिफ़ंड दर्ज करें"
+      "linkButton": "ऐप के बाहर दिया गया रिफ़ंड दर्ज करें",
+      "abroad": {
+        "linkNote": "ऐप के बाहर लौटाए पैसे के लिए, जैसे बैंक ट्रांसफ़र, PayPal या नकद से। ऑर्डर रिफ़ंड हुआ चिह्नित होगा।",
+        "hintBank": "लेन-देन संदर्भ"
+      }
     },
     "digitalAccess": {
       "failed": "एक्सेस अपडेट नहीं हो सका",
@@ -3605,7 +3655,13 @@
       "approve": "पता बदलना मंज़ूर करें",
       "reject": "अस्वीकार करें (पता वही रखें)",
       "earlier": "पहले के अनुरोध",
-      "note": "नोट: {note}"
+      "note": "नोट: {note}",
+      "abroad": {
+        "paid": "इस ऑर्डर पर लिया गया डिलीवरी शुल्क: {amount}",
+        "newCharge": "माँगे गए पते पर डिलीवरी का शुल्क {amount} होगा।",
+        "noZone": "आपका कोई भी शिपिंग ज़ोन यह पार्सल माँगे गए पते पर डिलीवर नहीं करता।",
+        "kept": "ऑर्डर पर लिया गया डिलीवरी शुल्क वही रहेगा। मंज़ूरी के बाद डिलीवरी का अनुमान नए ज़ोन के ट्रांज़िट दिनों के हिसाब से होगा।"
+      }
     },
     "update": {
       "status": {
@@ -3743,7 +3799,12 @@
       "issueRefund": "Razorpay से पूरा रिफ़ंड दें।",
       "issueReplacement": "बदली ऑर्डर बनाएँ (पुष्टि हुआ, भुगतान हुआ)।",
       "processRefund": "रिफ़ंड प्रोसेस करें",
-      "createReplacement": "बदली ऑर्डर बनाएँ"
+      "createReplacement": "बदली ऑर्डर बनाएँ",
+      "abroad": {
+        "refundNext": "रिटर्न बंद हुआ। अब ग्राहक को उसी तरीके से सीधे पैसे लौटाएँ जिससे उन्होंने भुगतान किया था, और इस ऑर्डर पर दर्ज करें।",
+        "closeHint": "रिटर्न बंद करें, फिर ग्राहक को उसी तरीके से सीधे पैसे लौटाएँ जिससे उन्होंने भुगतान किया था, और इस ऑर्डर पर दर्ज करें।",
+        "close": "रिटर्न बंद करें"
+      }
     },
     "view": {
       "recordStatus": {
@@ -3765,6 +3826,8 @@
         "delayed": "देरी हुई"
       },
       "paymentStatus": "भुगतान: {status}",
+      "withdrawalOpen": "अनुबंध से पीछे हटने की सूचना मिली",
+      "withdrawalHandled": "अनुबंध से पीछे हटने की सूचना निपटाई गई",
       "replacementFor": "<link>#{number}</link> के बदले",
       "placed": "ऑर्डर दिया गया",
       "sourceOrder": "{source} ऑर्डर",
@@ -3864,7 +3927,14 @@
         "handledByPlatform": "प्लेटफ़ॉर्म संभालता है"
       },
       "changeLog": "बदलाव का इतिहास",
-      "statusHistory": "स्थिति का इतिहास"
+      "statusHistory": "स्थिति का इतिहास",
+      "abroad": {
+        "quantityLine": "मात्रा: {qty} × {price}",
+        "taxIncluded": "टैक्स (शामिल)",
+        "codFee": "कैश ऑन डिलीवरी शुल्क",
+        "paymentFee": "भुगतान शुल्क",
+        "noTaxRate": "कोई टैक्स नहीं लिया गया: आपकी कोई दर इस पते से मेल नहीं खाती।"
+      }
     },
     "bankProof": {
       "title": "बैंक ट्रांसफ़र",
@@ -4039,6 +4109,8 @@
       "bankName": "बैंक का नाम",
       "accountNumber": "खाता नंबर",
       "upiId": "UPI ID",
+      "taxId": "टैक्स आईडी",
+      "bic": "BIC / SWIFT",
       "namePlaceholder": "सप्लायर या कंपनी का नाम",
       "ifscPlaceholder": "जैसे HDFC0001234",
       "bankNamePlaceholder": "IFSC से अपने-आप भरेगा",
@@ -4084,6 +4156,7 @@
       "account": "खाता",
       "noContact": "संपर्क नहीं",
       "noGstin": "GSTIN नहीं",
+      "noTaxId": "टैक्स आईडी नहीं",
       "termsAndPos": "{days} दिन · {count, plural, one {{count} PO} other {{count} PO}}",
       "view": "सप्लायर देखें",
       "deactivate": "निष्क्रिय करें",
@@ -4166,6 +4239,7 @@
       "editMyDraft": "मेरा ड्राफ़्ट बदलें",
       "contact": "संपर्क",
       "gstPayment": "GST और भुगतान",
+      "taxPayment": "टैक्स और भुगतान",
       "summary": "सार",
       "notes": "नोट्स",
       "phone": "फ़ोन",
@@ -4300,6 +4374,9 @@
           "ambiguous": "यह SKU एक से ज़्यादा प्रोडक्ट से मेल खाता है",
           "duplicate": "यही प्रोडक्ट पहले की एक लाइन में है",
           "noCost": "नए प्रोडक्ट के लिए unit_cost ज़रूरी है"
+        },
+        "abroad": {
+          "columns": "कॉलम: sku, supplier_sku, unit_cost, purchase_unit, purchase_unit_factor, moq, lead_time_days, preferred, notes. हर लाइन में sku या supplier_sku ज़रूरी है; नई लाइनों में unit_cost भी ज़रूरी है।"
         }
       }
     }
@@ -4635,6 +4712,11 @@
       "openCatalogue": "कैटलॉग खोलें",
       "loadFailed": "इस सप्लायर के प्रोडक्ट लोड नहीं हो सके।",
       "addedToast": "{count, plural, one {{count} प्रोडक्ट जोड़ा गया} other {{count} प्रोडक्ट जोड़े गए}}"
+    },
+    "abroad": {
+      "lineTotal": "लाइन कुल",
+      "perUnit": "प्रति {unit}",
+      "itemsApprox": "{count, plural, one {{shown} आइटम} other {{shown} आइटम}} · लगभग {value}"
     }
   },
   "coupons": {
@@ -4684,6 +4766,7 @@
     "form": {
       "percentageOption": "प्रतिशत (%)",
       "fixedOption": "तय राशि (₹)",
+      "fixedOptionCurrency": "तय राशि ({currency})",
       "codeAndDiscount": "कोड और छूट",
       "code": "कूपन कोड",
       "codePlaceholder": "जैसे REVIEW10",
@@ -4691,9 +4774,11 @@
       "discountValue": "छूट का मान",
       "valuePlaceholder": "जैसे 10",
       "maxDiscount": "अधिकतम छूट (₹)",
+      "maxDiscountCurrency": "अधिकतम छूट ({currency})",
       "optionalCap": "वैकल्पिक सीमा",
       "limits": "सीमाएँ",
       "minPurchase": "न्यूनतम खरीद (₹)",
+      "minPurchaseCurrency": "न्यूनतम खरीद ({currency})",
       "optional": "वैकल्पिक",
       "totalUsageLimit": "कुल उपयोग सीमा",
       "unlimited": "असीमित",
@@ -4756,6 +4841,7 @@
     "table": {
       "percentOff": "{value}% छूट",
       "rupeesOff": "₹{value} की छूट",
+      "amountOff": "{value} की छूट",
       "deleteTitle": "कूपन हटाएँ",
       "deleteMessage": "कूपन \"{code}\" हटाएँ? इसे वापस नहीं किया जा सकता।",
       "deleteFailed": "कूपन नहीं हटाया जा सका",
@@ -5849,6 +5935,11 @@
         "done": "{imported} लाइनें इम्पोर्ट हुईं: {linked} लिंक हुईं, {suggested} की जाँच बाकी",
         "nothingNew": "कुछ नया नहीं: हर लाइन पहले ही इम्पोर्ट हो चुकी है।"
       }
+    },
+    "abroad": {
+      "taxId": "टैक्स आईडी",
+      "confirmationsDescription": "बैंक ट्रांसफ़र, PayPal या Wise से सीधे आपको भेजे गए भुगतान। हर एक को अपने खाते से मिलाकर मंज़ूर या अस्वीकार करें।",
+      "insightsNoun": "रेवेन्यू + रिफंड ({currency})"
     }
   },
   "gst": {
@@ -6042,6 +6133,13 @@
       "feature": "फ़ीचर",
       "calls": "कॉल",
       "spent": "खर्च"
+    },
+    "abroad": {
+      "description": "प्रीपेड बैलेंस, जिससे प्लेटफ़ॉर्म मैसेजिंग और AI का पैसा काटता है।",
+      "debitsSub": "AI, मैसेज + शुल्क",
+      "lowBanner": "बैलेंस न्यूनतम से कम है। टॉप-अप करने तक AI और मैसेज रुक सकते हैं।",
+      "title": "वॉलेट",
+      "topUp": "स्टोर के मालिक <console>Jeffi कंसोल</console> में बैलेंस जोड़ते हैं या हमें <mail>{email}</mail> पर लिखते हैं।"
     }
   },
   "inflation": {
@@ -6056,6 +6154,8 @@
       "mrpInclGst": "MRP (GST सहित)",
       "sellingExGst": "बिक्री मूल्य (GST के बिना)",
       "sellingInclGst": "बिक्री मूल्य (GST सहित)",
+      "listPrice": "सूची मूल्य",
+      "sellingPrice": "बिक्री कीमत",
       "category": "कैटेगरी",
       "products": "प्रोडक्ट",
       "appliedBy": "किसने लागू किया",
@@ -6119,7 +6219,11 @@
     "staleSub": "कैटेगरी, 180 दिन",
     "recentRuns": "हाल के रन",
     "noRuns": "अभी तक कोई थोक कीमत बदलाव नहीं",
-    "appliedState": "लागू"
+    "appliedState": "लागू",
+    "abroad": {
+      "description": "सूची मूल्य को प्रतिशत से एक साथ बढ़ाएँ। बिक्री मूल्य और थोक मूल्य हर प्रोडक्ट के डिस्काउंट % से दोबारा निकाले जाते हैं।",
+      "onList": "सूची मूल्य पर +{percentage}%"
+    }
   },
   "delhivery": {
     "ordersBack": "ऑर्डर",
@@ -6437,7 +6541,10 @@
       "publish": "पब्लिश करें",
       "editMyDraft": "मेरा ड्राफ़्ट एडिट करें"
     },
-    "noun": "ऑफ़र"
+    "noun": "ऑफ़र",
+    "abroad": {
+      "description": "आपके अपने प्रोडक्ट ऑफ़र, उनके शीर्षक, तारीखें, इमेज और जुड़े प्रोडक्ट के साथ।"
+    }
   },
   "offersPicker": {
     "loadFailed": "ऑफ़र के प्रोडक्ट लोड नहीं हो सके",
@@ -6728,7 +6835,34 @@
     "description": "रिटर्न दर, कारण और रिफ़ंड, तथा जाँचने, ट्रैक करने और मूल्यांकन के लिए सक्रिय अनुरोध",
     "tabs": {
       "overview": "सारांश",
-      "list": "रिटर्न अनुरोध"
+      "list": "रिटर्न अनुरोध",
+      "withdrawals": "अनुबंध से पीछे हटना"
+    },
+    "withdrawals": {
+      "intro": "अनुबंध से पीछे हटने की सूचनाएँ, जो आपके स्टोर के पेज से आई हैं। ऑर्डर देखें और जाँचें कि हर सूचना समय पर आई या नहीं, रिफंड खुद करें, फिर उसे निपटाया चिह्नित करें।",
+      "show": "दिखाएँ",
+      "status": {
+        "open": "बाकी",
+        "handled": "निपटाया",
+        "all": "सभी"
+      },
+      "received": "मिली: {when}",
+      "order": "ऑर्डर",
+      "noMatch": "इस नंबर और ईमेल से कोई ऑर्डर मेल नहीं खाया",
+      "items": "आइटम",
+      "wholeOrder": "पूरा ऑर्डर",
+      "email": "ईमेल",
+      "handledBy": "{name} ने निपटाया, {when}",
+      "handledOn": "निपटाया गया: {when}",
+      "markHandled": "निपटाया चिह्नित करें",
+      "handledToast": "निपटाया हुआ माना गया",
+      "empty": {
+        "open": "अनुबंध से पीछे हटने की कोई सूचना बाकी नहीं",
+        "handled": "अनुबंध से पीछे हटने की कोई सूचना अभी निपटाई नहीं गई",
+        "all": "अनुबंध से पीछे हटने की कोई सूचना अभी नहीं"
+      },
+      "emptyBody": "ग्राहक आपके स्टोर के पेज से अनुबंध से पीछे हटने की जो सूचनाएँ भेजते हैं, वे यहाँ दिखती हैं।",
+      "noun": "सूचनाएँ"
     },
     "insights": {
       "title": "रिटर्न अनुरोध",
@@ -7278,6 +7412,10 @@
       "serialInStock": "स्टॉक में सीरियल यूनिट",
       "serialSold": "बिके सीरियल यूनिट",
       "serialReturned": "वापस आए सीरियल यूनिट"
+    },
+    "abroad": {
+      "pricing": "कीमत",
+      "listPrice": "सूची मूल्य"
     }
   },
   "packingSlips": {
@@ -7393,7 +7531,10 @@
       "keepOne": "कम से कम एक दस्तावेज़ रखें",
       "labelSize": "लेबल साइज़",
       "thermal": "4×6 इंच थर्मल लेबल",
-      "a4": "Delhivery का A4 लेबल"
+      "a4": "Delhivery का A4 लेबल",
+      "abroad": {
+        "a4": "A4 लेबल"
+      }
     }
   },
   "productMedia": {
@@ -7683,7 +7824,12 @@
     "heightPlaceholder": "जैसे 1",
     "preview": "1 {unit} = {factor} {measure}",
     "unitFallback": "यूनिट",
-    "saving": "सेव हो रहा है…"
+    "saving": "सेव हो रहा है…",
+    "abroad": {
+      "price": "कीमत: <v>{price} / {unit}</v>",
+      "variantPriceTitle": "बेस यूनिट के हिसाब से वेरिएंट की बिक्री कीमत",
+      "productPriceTitle": "बेस यूनिट के हिसाब से प्रोडक्ट की बिक्री कीमत"
+    }
   },
   "productValidation": {
     "scope": {
@@ -7699,7 +7845,11 @@
       "discountRange": "छूट 0 से 100% के बीच होनी चाहिए।",
       "priceRequired": "प्रकाशित करने के लिए विक्रय मूल्य ज़रूरी है।",
       "aboveMrp": "विक्रय मूल्य (₹{price}) MRP (₹{mrp}) से ज़्यादा नहीं हो सकता।",
-      "exGstAboveMrp": "GST के बिना विक्रय मूल्य (₹{price}) GST के बिना MRP (₹{mrp}) से ज़्यादा नहीं हो सकता।"
+      "exGstAboveMrp": "GST के बिना विक्रय मूल्य (₹{price}) GST के बिना MRP (₹{mrp}) से ज़्यादा नहीं हो सकता।",
+      "aboveListPrice": "विक्रय मूल्य ({price}) सूची मूल्य ({mrp}) से ज़्यादा नहीं हो सकता।",
+      "notNumberListPrice": "सूची मूल्य एक संख्या होनी चाहिए।",
+      "negativeListPrice": "सूची मूल्य ऋणात्मक नहीं हो सकता।",
+      "tooLargeListPrice": "सूची मूल्य बहुत बड़ा है।"
     },
     "gst": {
       "slab": "GST दर इनमें से एक होनी चाहिए: {rates}%।"
@@ -7819,5 +7969,55 @@
   "warehouseAbroad": {
     "phone": "फ़ोन",
     "countryCode": "देश का कोड"
+  },
+  "taxes": {
+    "title": "टैक्स",
+    "description": "आपका स्टोर जो टैक्स लेता है। कौन सी दरें आप पर लागू हैं, यह अपने टैक्स सलाहकार से पूछें।",
+    "save": "टैक्स सेव करें",
+    "saved": "टैक्स सेव हो गए",
+    "charge": "टैक्स लें",
+    "chargeHint": "यह बंद होने पर ऑर्डर और इनवॉइस में कोई टैक्स नहीं दिखता।",
+    "prices": "आपकी कीमतें",
+    "included": "टैक्स सहित",
+    "notIncluded": "टैक्स के बिना",
+    "includedHint": "ग्राहक वही कीमत चुकाते हैं जो उन्हें दिखती है। उसमें शामिल टैक्स चेकआउट और इनवॉइस पर दिखता है।",
+    "notIncludedHint": "चेकआउट पर कीमत में टैक्स जोड़ा जाता है।",
+    "taxId": "इनवॉइस पर आपकी टैक्स आईडी",
+    "noTaxId": "कोई सेव नहीं है",
+    "changeTaxId": "साइट कंट्रोल में बदलें",
+    "rates": "दरें",
+    "ratesHint": "दर उस पते के हिसाब से लगती है जहाँ ऑर्डर जाता है। जिस देश की दर यहाँ नहीं है, उससे कोई टैक्स नहीं लिया जाता।",
+    "ratesHintEu": "EU के जिन देशों की अपनी दर नहीं है, उन पर {country} की दर लगती है।",
+    "addRate": "दर जोड़ें",
+    "addUsual": "{country} की आम दरें जोड़ें",
+    "emptyTitle": "अभी कोई टैक्स दर नहीं है",
+    "emptyBody": "{country} में आप जो दर लेते हैं वह जोड़ें, और हर उस जगह की भी जहाँ आपको टैक्स लेना होता है।",
+    "usualNote": "आप आम दरों से शुरू कर सकते हैं। सेव करने से पहले उन्हें जाँच लें, क्योंकि दरें बदलती रहती हैं।",
+    "rateNumber": "दर {number}",
+    "errorInRate": "दर {number}: {message}",
+    "name": "नाम",
+    "namePlaceholder": "VAT",
+    "country": "देश",
+    "region": "राज्य या प्रांत",
+    "wholeCountry": "पूरा देश",
+    "class": "किन प्रोडक्ट के लिए",
+    "standard": "सामान्य",
+    "reduced": "रियायती",
+    "rate": "दर (%)",
+    "onShipping": "डिलीवरी पर भी",
+    "onTop": "देश की दर के अलावा लिया जाता है",
+    "remove": "दर हटाएँ",
+    "errors": {
+      "invalid": "दर के फ़ील्ड जाँचें और फिर से कोशिश करें।",
+      "nameRequired": "टैक्स का नाम दें, जैसे VAT।",
+      "nameTooLong": "नाम बहुत लंबा है।",
+      "invalidCountry": "कोई देश चुनें।",
+      "invalidRegion": "सूची से राज्य या प्रांत चुनें।",
+      "invalidRate": "0 से 99.999 तक की दर डालें।",
+      "ratesRequired": "टैक्स लेने से पहले कम से कम एक सामान्य दर जोड़ें।",
+      "rateRepeats": "यह दर सूची में दो बार है।",
+      "saveFailed": "टैक्स सेव नहीं हो सके। फिर से कोशिश करें।",
+      "changed": "दरें किसी और ने बदल दी हैं। पेज रीलोड करें और फिर से कोशिश करें।"
+    }
   }
 }

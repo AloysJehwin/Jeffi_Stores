@@ -10,7 +10,7 @@ const SWITCHES: Record<string, 'sms' | 'whatsapp'> = { feature_sms_enabled: 'sms
 const KEYS = [...Object.keys(SWITCHES), ...Object.values(REGION_KEYS)]
 
 export interface StoreSettings {
-  /** Channels it may not send on: switched off, or every channel but email for a store outside India. */
+  /** Channels switched off in Site Controls. */
   off: ReadonlySet<string>
   region: StoreRegion
 }
@@ -31,8 +31,6 @@ export async function storeSettings(tenantId: string): Promise<StoreSettings> {
     : []
   const region = parseStoreRegion(Object.fromEntries(rows.map(r => [r.key, r.value])))
   const off = new Set(rows.filter(r => SWITCHES[r.key] && r.value && r.value.toLowerCase() !== 'true').map(r => SWITCHES[r.key]))
-  // Every SMS and WhatsApp sender is an Indian number: a store abroad sends email only.
-  if (!region.isIndia) for (const channel of Object.values(SWITCHES)) off.add(channel)
   const settings: StoreSettings = { off, region }
   cache.set(tenantId, { at: Date.now(), settings })
   return settings

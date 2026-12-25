@@ -1,8 +1,8 @@
-# Store-locale allowlist, admin money (W18): files that still hold rupee or India-time literals.
+# Store-locale allowlist, admin money: files that still hold rupee or India-time literals.
 # Fix a file, then delete its line or drop its check (or run the check with --prune). Never add a line.
 # <path> <money|time|money time>  # reason (scripts/lib/store-locale.mjs)
 
-admin-service/src/app/(admin)/admin/_insights/stats.ts money  # rupee fallback for callers that pass no formatter: India and W17's invoices
+admin-service/src/app/(admin)/admin/_insights/stats.ts money  # rupee fallback for callers that pass no formatter: India and the invoice pages
 admin-service/src/app/(admin)/admin/audit/AdminAuditClient.tsx money  # India branch kept byte for byte; abroad uses the store's formatters
 admin-service/src/app/(admin)/admin/business/rfqs/[id]/RFQDetailClient.tsx money  # India branch kept byte for byte; abroad uses the store's formatters
 admin-service/src/app/(admin)/admin/campaigns/[kind]/CampaignDetailClient.tsx money  # India branch kept byte for byte; abroad uses the store's formatters
@@ -26,12 +26,10 @@ admin-service/src/app/(admin)/admin/google-ads/_components/wizard/ExtensionsEdit
 admin-service/src/app/(admin)/admin/google-ads/_components/wizard/StepAds.tsx money  # masked abroad (NOT_YET_INTL_SCOPES); Google Ads bills this account in INR
 admin-service/src/app/(admin)/admin/google-ads/page.tsx money  # masked abroad (NOT_YET_INTL_SCOPES); Google Ads bills this account in INR
 admin-service/src/app/(admin)/admin/gst/page.tsx money time  # India-only: GST
-admin-service/src/app/(admin)/admin/merchant/_components/SettingsTabs.tsx money  # masked abroad (NOT_YET_INTL_SCOPES)
 admin-service/src/app/(admin)/admin/settings/_components/AccountPanel.tsx money time  # India branch kept byte for byte; abroad uses the store's formatters
 admin-service/src/app/(admin)/admin/settings/_components/TranslationStatusCard.tsx money  # platform charge, in INR by decision
 admin-service/src/app/api/(admin)/admin/google-ads/manage/campaign-options/route.ts money  # masked abroad (NOT_YET_INTL_SCOPES); Google Ads bills this account in INR
 admin-service/src/app/api/(admin)/admin/google-ads/manage/campaigns/route.ts money  # masked abroad (NOT_YET_INTL_SCOPES); Google Ads bills this account in INR
 admin-service/src/app/api/(admin)/admin/gst/gstr1/route.ts money  # India-only: GST
 admin-service/src/app/api/(admin)/admin/gst/itc/route.ts money  # India-only: GST
-admin-service/src/app/api/(admin)/admin/mailer/products/route.ts money  # en-IN prices for the shared composer, which adds the rupee sign (W19); changes with it
-admin-service/src/app/api/(admin)/admin/reviews/overview/route.ts time  # IST day bounds, held by the route's existing test; store_tz() later
+admin-service/src/app/api/(admin)/admin/mailer/products/route.ts money  # India's en-IN prices for a mail's product block; abroad grouped as the store's currency, which the pick carries

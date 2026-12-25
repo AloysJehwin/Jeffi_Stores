@@ -32,7 +32,7 @@ import {
 } from '@/lib/catalog/product-validation'
 import { round2 } from '@/lib/catalog/gst'
 import { getStoreRegion } from '@/lib/region/store-region-server'
-import { storePriceMsg } from '../../_lib/price-msgs'
+import { storePriceMsg } from '@/lib/catalog/store-price-msg'
 import { optionDeliveryColumns } from '@/lib/shipping/option-delivery'
 import { normalizeDigitalProduct } from '@/lib/catalog/digital-units'
 import { normalizeSubscriptionPrice, normalizeSubscriptionPrices } from '@/lib/subscriptions/sellable'

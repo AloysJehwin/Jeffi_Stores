@@ -31,7 +31,7 @@ export default function Header() {
 
   return (
     <>
-      <header className="bg-surface-elevated shadow-sm dark:shadow-none dark:border-b dark:border-border-default fixed top-0 left-0 right-0 z-40 w-full pt-[env(safe-area-inset-top,0px)]">
+      <header className="bg-surface-elevated shadow-sm dark:shadow-none dark:border-b dark:border-border-default fixed top-0 start-0 end-0 z-40 w-full pt-[env(safe-area-inset-top,0px)]">
         <div className="container mx-auto px-3 sm:px-4 relative">
           <div className="flex items-center justify-between h-16 sm:h-16 lg:h-20 gap-3">
             {/* Logo: the name truncates on phones so the icon row always fits */}
@@ -83,7 +83,7 @@ export default function Header() {
                   />
                 </svg>
                 {wishlistCount > 0 && (
-                  <span className="ui-badge absolute top-0.5 right-0.5 bg-red-600 text-white text-xs font-bold rounded-full min-w-5 h-5 whitespace-nowrap px-1 flex items-center justify-center">
+                  <span className="ui-badge absolute top-0.5 end-0.5 bg-red-600 text-white text-xs font-bold rounded-full min-w-5 h-5 whitespace-nowrap px-1 flex items-center justify-center">
                     {wishlistCount > 99 ? '99+' : wishlistCount}
                   </span>
                 )}
@@ -115,7 +115,7 @@ export default function Header() {
                 </svg>
                 {/* Phones keep the cart in the drawer, so its count rides on the menu button. */}
                 {cartCount > 0 && (
-                  <span className={`ui-badge sm:hidden absolute top-0.5 right-0.5 bg-accent-500 text-white text-xs font-bold rounded-full min-w-5 h-5 whitespace-nowrap px-1 flex items-center justify-center transition-transform duration-300 ${cartPulse ? 'animate-cart-pulse' : ''}`}>
+                  <span className={`ui-badge sm:hidden absolute top-0.5 end-0.5 bg-accent-500 text-white text-xs font-bold rounded-full min-w-5 h-5 whitespace-nowrap px-1 flex items-center justify-center transition-transform duration-300 ${cartPulse ? 'animate-cart-pulse' : ''}`}>
                     {cartCount > 99 ? '99+' : cartCount}
                   </span>
                 )}

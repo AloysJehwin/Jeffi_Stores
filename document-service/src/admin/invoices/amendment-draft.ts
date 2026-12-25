@@ -63,7 +63,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
           needs_delivery, business_discount_amount,
           shipping_address_snapshot, billing_address_snapshot,
           invoice_number, invoice_date,
-          draft_of_id, currency,
+          draft_of_id, currency, tax_lines, prices_include_tax,
           created_at, updated_at
         ) VALUES (
           $1, $2, $3, $4, $5,
@@ -78,6 +78,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
           $28, $29,
           NULL, NULL,
           $30, COALESCE((SELECT o.currency FROM orders o WHERE o.id = $30), (SELECT public.store_currency())),
+          (SELECT o.tax_lines FROM orders o WHERE o.id = $30), (SELECT o.prices_include_tax FROM orders o WHERE o.id = $30),
           NOW(), NOW()
         ) RETURNING id, order_number`,
         [

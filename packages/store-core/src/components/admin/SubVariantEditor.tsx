@@ -3,6 +3,8 @@
 import { useTranslations } from 'next-intl'
 import AdminSelect from './AdminSelect'
 import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { signLabel } from '@/components/admin/kit/format'
 
 export interface SubVariantDraft {
   name: string
@@ -111,6 +113,7 @@ export default function SubVariantEditor({
   const tk = useTranslations('admin.kit')
   // Outside India a sub-variant has one price and one list price (gstRate is 0 there).
   const isIndia = useStoreIsIndia()
+  const currency = useStoreConfig().region?.currency
   // Values are stored in English.
   const stockOptions = [
     { value: 'In Stock', label: t('subVariants.stock.inStock') },
@@ -335,7 +338,7 @@ export default function SubVariantEditor({
             />
           </div>
           <div>
-            <label className={labelCls}>{t('subVariants.extraDeliveryCharge')}</label>
+            <label className={labelCls}>{signLabel(t('subVariants.extraDeliveryCharge'), currency)}</label>
             <input
               type="number"
               step="0.01"

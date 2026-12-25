@@ -2,12 +2,14 @@
 
 import { useTranslations } from 'next-intl'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
-import { Badge, Kpi, Section, count, pct, when } from '@/components/admin/channels/ui'
+import { Badge, Kpi, Section, pct, when } from '@/components/admin/channels/ui'
 import { CardTable as Table } from '@/components/admin/kit/card-table'
 import { delta } from '@/lib/overview/period'
 import type { AttentionItem } from '@/components/admin/overview/kit'
 import { OverviewTab } from '../../products/_components/catalog-overview'
 import InflationOverviewSkeleton from './InflationOverviewSkeleton'
+import { useStoreKpiFormats } from '@admin/app/(admin)/admin/_insights/kpi-format'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 
 interface RunStats {
   runs: number
@@ -40,6 +42,8 @@ interface InflationOverviewData {
 const percent = (v: number | null) => (v == null ? '-' : `${v > 0 ? '+' : ''}${v.toFixed(2)}%`)
 
 export default function InflationOverview() {
+  const { count } = useStoreKpiFormats()
+  const tz = useStoreConfig().region?.timeZone
   const t = useTranslations('admin.commerce')
   const formatters = useStoreFormatters()
   return (
@@ -96,7 +100,7 @@ export default function InflationOverview() {
                     <Badge tone="green">{t('inflation.appliedState')}</Badge>
                   ),
               },
-              { key: 'at', label: t('inflation.col.when'), render: r => when(r.at) },
+              { key: 'at', label: t('inflation.col.when'), render: r => when(r.at, tz) },
             ]}
           />
         </Section>

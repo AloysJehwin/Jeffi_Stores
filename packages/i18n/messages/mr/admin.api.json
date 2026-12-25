@@ -51,6 +51,9 @@
   "enterAValidEmail": "वैध ईमेल टाका.",
   "failed": "अयशस्वी",
   "orderNotFound": "ऑर्डर सापडली नाही",
+  "withdrawalNotFound": "करारातून माघार घेतल्याची नोंद सापडली नाही",
+  "failedToLoadWithdrawals": "करारातून माघार घेण्याच्या सूचना लोड झाल्या नाहीत",
+  "failedToUpdateWithdrawal": "करारातून माघार घेण्याची सूचना अपडेट झाली नाही",
   "rvpShipmentCreatedAwb": "RVP शिपमेंट तयार झाले. AWB: {awb}",
   "failedToUpdateAccess": "अ‍ॅक्सेस अपडेट करता आला नाही",
   "failedToSendEmail": "ईमेल पाठवता आला नाही",
@@ -148,6 +151,10 @@
   "subVariantDiscountRange": "सब-व्हेरिएंट \"{name}\": सवलत 0 ते 100% दरम्यान असली पाहिजे.",
   "subVariantPriceAboveMrp": "सब-व्हेरिएंट \"{name}\": विक्री किंमत (₹{price}) MRP (₹{mrp}) पेक्षा जास्त असू शकत नाही.",
   "subVariantPriceExGstAboveMrp": "सब-व्हेरिएंट \"{name}\": GST वगळून विक्री किंमत (₹{price}) GST वगळून MRP (₹{mrp}) पेक्षा जास्त असू शकत नाही.",
+  "subVariantPriceAboveListPrice": "सब-व्हेरिएंट \"{name}\": विक्री किंमत ({price}) सूची किंमतीपेक्षा ({mrp}) जास्त असू शकत नाही.",
+  "subVariantListPriceNotNumber": "सब-व्हेरिएंट \"{name}\": सूची किंमत एक संख्या असली पाहिजे.",
+  "subVariantListPriceNegative": "सब-व्हेरिएंट \"{name}\": सूची किंमत ऋण असू शकत नाही.",
+  "subVariantListPriceTooLarge": "सब-व्हेरिएंट \"{name}\": सूची किंमत खूप मोठी आहे.",
   "cannotPublishYet": "अजून प्रकाशित करता येत नाही: {first} ते पूर्ण करण्यासाठी ड्राफ्ट उघडा.",
   "failedToPublishDraft": "ड्राफ्ट प्रकाशित करता आला नाही",
   "failedToCreateDraft": "ड्राफ्ट तयार करता आला नाही",
@@ -173,5 +180,6 @@
     "notShippable": "ही ऑर्डर तिच्या सध्याच्या स्थितीत “पाठवले” म्हणून नोंदवता येत नाही.",
     "shippedInFuture": "पाठवण्याची वेळ भविष्यातील असू शकत नाही.",
     "orderChanged": "दरम्यान ऑर्डर बदलली. ती पुन्हा लोड करून पुन्हा प्रयत्न करा."
-  }
+  },
+  "topUpInConsole": "स्टोअरचे मालक Jeffi कन्सोलमध्ये शिल्लक जमा करतात."
 }

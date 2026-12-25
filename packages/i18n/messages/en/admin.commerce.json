@@ -670,7 +670,10 @@
       "mrp": "MRP",
       "empty": "No price recorded yet.",
       "loading": "Loading price history…",
-      "loadFailed": "Couldn't load the price history."
+      "loadFailed": "Couldn't load the price history.",
+      "abroad": {
+        "hint": "Shoppers see the lowest price of the last 30 days next to every discount. Every price change is recorded here."
+      }
     }
   },
   "subVariants": {
@@ -929,6 +932,9 @@
         "permissionNote": "Google will ask to let this app create and manage only the files it makes.",
         "refreshNote": "Refresh rewrites “{title}” with the rows and columns chosen here (last {date}).",
         "createNote": "Creates a new sheet in your Google Drive with the rows and columns chosen here."
+      },
+      "abroad": {
+        "tablesNote": "Some reports add fixed tables (summaries) after the columns you pick."
       }
     }
   },
@@ -1441,6 +1447,13 @@
         "carts": "{count, plural, one {{count} cart adds} other {{count} cart adds}}",
         "orders": "{count, plural, one {{count} orders} other {{count} orders}}"
       }
+    },
+    "abroad": {
+      "fromPrice": "From {price}",
+      "perView": "{amount}/view",
+      "costedLines": "costed lines",
+      "price": "Price",
+      "listPrice": "List price"
     }
   },
   "categories": {
@@ -1777,6 +1790,10 @@
       "add": "Add question",
       "saving": "Saving…",
       "save": "Save FAQs"
+    },
+    "abroad": {
+      "tax": "The tax class new products start with.",
+      "fulfilment": "Handling and shipping defaults for new products."
     }
   },
   "brandForm": {
@@ -2305,6 +2322,13 @@
       "business": "Business (GSTIN)",
       "consumers": "Consumers",
       "weekly": "Invoiced value · weekly"
+    },
+    "abroad": {
+      "insightsNoun": "invoiced ({currency})",
+      "business": "Business (tax ID)",
+      "taxCollected": "Tax collected",
+      "tax": "Tax",
+      "byTaxRate": "By tax rate"
     }
   },
   "quotations": {
@@ -2377,7 +2401,10 @@
       "delhiveryNote": "A Delhivery shipment can be created from the order view once enabled",
       "converting": "Converting…",
       "showQr": "Show payment QR",
-      "convertArrow": "Convert →"
+      "convertArrow": "Convert →",
+      "abroad": {
+        "trackingNote": "A tracking number can be added on the order once enabled"
+      }
     },
     "payment": {
       "cash": "Cash",
@@ -2624,7 +2651,10 @@
       "hourTitle": "{hour}:00 - {amount}, {bills} bills",
       "busiest": "Busiest hour: {hour}:00 with {amount} across {bills} bills",
       "noItems": "No items sold in this period",
-      "noCashier": "Cash sales do not record the cashier, so there is no per-cashier split."
+      "noCashier": "Cash sales do not record the cashier, so there is no per-cashier split.",
+      "abroad": {
+        "byHour": "By hour of day"
+      }
     },
     "insights": {
       "title": "Cash sales",
@@ -2982,6 +3012,11 @@
       "noneInStock": "No products in stock",
       "priceExGst": "Price ex-GST",
       "stockValue": "Stock Value"
+    },
+    "abroad": {
+      "cost": "Cost",
+      "stockValue": "Stock value",
+      "noCostDetail": "Valued at the selling price instead ({value} of stock value), which overstates value and hides margin. Set a cost price on the product."
     }
   },
   "batchPicker": {
@@ -3434,7 +3469,11 @@
       "previewUnavailable": "Preview unavailable.",
       "sending": "Sending…",
       "sendToMany": "{count, plural, one {Send to {shown} order} other {Send to {shown} orders}}",
-      "sendEmail": "Send email"
+      "sendEmail": "Send email",
+      "abroad": {
+        "total": "The order total in {currency}",
+        "paymentUrl": "The order page, which shows the customer how to pay"
+      }
     },
     "refund": {
       "failed": "Failed to initiate refund",
@@ -3449,7 +3488,10 @@
       "confirm": "Confirm Refund",
       "initiate": "Initiate Refund {amount}",
       "anotherWay": "Refunded another way",
-      "markRefunded": "Mark as refunded {amount}"
+      "markRefunded": "Mark as refunded {amount}",
+      "abroad": {
+        "manualNote": "Refund the customer directly, the way they paid, and record it here."
+      }
     },
     "mailLogs": {
       "sent": "Sent",
@@ -3587,7 +3629,11 @@
       "notify": "Email the customer that the refund was made",
       "submit": "Mark as refunded",
       "linkNote": "For a Razorpay dispute or chargeback, a refund from the Razorpay dashboard, or money returned by bank transfer or cash. The order is marked refunded.",
-      "linkButton": "Record a refund made outside the app"
+      "linkButton": "Record a refund made outside the app",
+      "abroad": {
+        "linkNote": "For money you sent back outside the app, such as by bank transfer, PayPal or cash. The order is marked refunded.",
+        "hintBank": "Transaction reference"
+      }
     },
     "digitalAccess": {
       "failed": "Failed to update access",
@@ -3937,7 +3983,12 @@
       "issueRefund": "Issue a full refund via Razorpay.",
       "issueReplacement": "Create a replacement order (confirmed, paid).",
       "processRefund": "Process Refund",
-      "createReplacement": "Create Replacement Order"
+      "createReplacement": "Create Replacement Order",
+      "abroad": {
+        "refundNext": "Return closed. Now refund the customer directly, the way they paid, and record it on this order.",
+        "closeHint": "Close the return, then refund the customer directly, the way they paid, and record it on this order.",
+        "close": "Close the return"
+      }
     },
     "view": {
       "recordStatus": {
@@ -4064,7 +4115,11 @@
       "changeLog": "Change log",
       "statusHistory": "Status history",
       "abroad": {
-        "quantityLine": "Quantity: {qty} × {price}"
+        "quantityLine": "Quantity: {qty} × {price}",
+        "taxIncluded": "Tax (incl.)",
+        "codFee": "Cash on delivery fee",
+        "paymentFee": "Payment fee",
+        "noTaxRate": "No tax charged: none of your rates matches this address."
       }
     },
     "bankProof": {
@@ -4505,6 +4560,9 @@
           "ambiguous": "This SKU matches more than one product",
           "duplicate": "The same product is on an earlier line",
           "noCost": "A new product needs unit_cost"
+        },
+        "abroad": {
+          "columns": "Columns: sku, supplier_sku, unit_cost, purchase_unit, purchase_unit_factor, moq, lead_time_days, preferred, notes. Each line needs sku or supplier_sku; new lines also need unit_cost."
         }
       }
     }
@@ -4843,7 +4901,8 @@
     },
     "abroad": {
       "lineTotal": "Line total",
-      "perUnit": "Per {unit}"
+      "perUnit": "Per {unit}",
+      "itemsApprox": "{count, plural, one {{shown} item} other {{shown} items}} · approx {value}"
     }
   },
   "coupons": {
@@ -6262,7 +6321,11 @@
       "spent": "Spent"
     },
     "abroad": {
-      "description": "Prepaid balance the platform debits for messaging and AI."
+      "description": "Prepaid balance the platform debits for messaging and AI.",
+      "debitsSub": "AI, messages + charges",
+      "lowBanner": "Balance is below the minimum. AI and messages may stop until you top up.",
+      "title": "Wallet",
+      "topUp": "The store's owner adds balance in the <console>Jeffi console</console> or writes to us at <mail>{email}</mail>."
     }
   },
   "inflation": {
@@ -6342,7 +6405,11 @@
     "staleSub": "categories, 180 days",
     "recentRuns": "Recent runs",
     "noRuns": "No bulk price changes yet",
-    "appliedState": "Applied"
+    "appliedState": "Applied",
+    "abroad": {
+      "description": "Bulk-increase list prices by percentage. Selling and wholesale prices are recalculated from each product's discount %.",
+      "onList": "+{percentage}% on the list price"
+    }
   },
   "delhivery": {
     "ordersBack": "Orders",
@@ -6660,7 +6727,10 @@
       "publish": "Publish",
       "editMyDraft": "Edit my draft"
     },
-    "noun": "offer"
+    "noun": "offer",
+    "abroad": {
+      "description": "Your own product offers with their titles, dates, images, and assigned products."
+    }
   },
   "offersPicker": {
     "loadFailed": "Could not load offer products",
@@ -7528,6 +7598,10 @@
       "serialInStock": "Serial units in stock",
       "serialSold": "Serial units sold",
       "serialReturned": "Serial units returned"
+    },
+    "abroad": {
+      "pricing": "Pricing",
+      "listPrice": "List price"
     }
   },
   "packingSlips": {
@@ -7643,7 +7717,10 @@
       "keepOne": "Keep at least one document",
       "labelSize": "Label size",
       "thermal": "4×6 in thermal label",
-      "a4": "Delhivery's A4 label"
+      "a4": "Delhivery's A4 label",
+      "abroad": {
+        "a4": "A4 label"
+      }
     }
   },
   "productMedia": {
@@ -7996,7 +8073,12 @@
     "heightPlaceholder": "e.g. 1",
     "preview": "1 {unit} = {factor} {measure}",
     "unitFallback": "unit",
-    "saving": "Saving…"
+    "saving": "Saving…",
+    "abroad": {
+      "price": "Price: <v>{price} / {unit}</v>",
+      "variantPriceTitle": "Variant selling price per BASE unit",
+      "productPriceTitle": "Product selling price per BASE unit"
+    }
   },
   "productValidation": {
     "scope": {
@@ -8197,5 +8279,55 @@
   "warehouseAbroad": {
     "phone": "Phone",
     "countryCode": "Country code"
+  },
+  "taxes": {
+    "title": "Taxes",
+    "description": "The tax your store charges. Ask your tax adviser which rates apply to you.",
+    "save": "Save taxes",
+    "saved": "Taxes saved",
+    "charge": "Charge tax",
+    "chargeHint": "When this is off, orders and invoices show no tax.",
+    "prices": "Your prices",
+    "included": "Include the tax",
+    "notIncluded": "Leave the tax out",
+    "includedHint": "Shoppers pay the price they see. Checkout and the invoice show the tax inside it.",
+    "notIncludedHint": "Checkout adds the tax to the price.",
+    "taxId": "Your tax ID on invoices",
+    "noTaxId": "None saved",
+    "changeTaxId": "Change it in Site controls",
+    "rates": "Rates",
+    "ratesHint": "The rate follows the address an order goes to. A country without a rate here is charged no tax.",
+    "ratesHintEu": "EU countries without a rate of their own take the rate for {country}.",
+    "addRate": "Add rate",
+    "addUsual": "Add the usual rates for {country}",
+    "emptyTitle": "No tax rates yet",
+    "emptyBody": "Add the rate you charge in {country}, and one for every other place where you have to charge tax.",
+    "usualNote": "You can start with the usual rates. Check them before you save, because rates change.",
+    "rateNumber": "Rate {number}",
+    "errorInRate": "Rate {number}: {message}",
+    "name": "Name",
+    "namePlaceholder": "VAT",
+    "country": "Country",
+    "region": "State or province",
+    "wholeCountry": "Whole country",
+    "class": "For products taxed",
+    "standard": "Standard",
+    "reduced": "Reduced",
+    "rate": "Rate (%)",
+    "onShipping": "Also on delivery",
+    "onTop": "Charged besides the country's rate",
+    "remove": "Remove rate",
+    "errors": {
+      "invalid": "Check the rate's fields and try again.",
+      "nameRequired": "Give the tax a name, such as VAT.",
+      "nameTooLong": "The name is too long.",
+      "invalidCountry": "Choose a country.",
+      "invalidRegion": "Choose the state or province from the list.",
+      "invalidRate": "Enter a rate from 0 to 99.999.",
+      "ratesRequired": "Add at least one standard rate before you charge tax.",
+      "rateRepeats": "This rate is in the list twice.",
+      "saveFailed": "The taxes couldn't be saved. Try again.",
+      "changed": "Someone else changed the rates. Reload the page and try again."
+    }
   }
 }

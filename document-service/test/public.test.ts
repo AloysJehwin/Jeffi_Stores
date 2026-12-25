@@ -45,5 +45,24 @@ describe('public token routes', () => {
     expect(res.body).toContain('tracking-tight">Invoice</h1>')
     expect(res.body).not.toContain('TAX INVOICE')
     expect(res.body).not.toContain('₹')
+    expect(res.body).toContain('<html lang="en"><head>')
+  })
+
+  it('an invoice for an Arabic reader runs right to left', async () => {
+    const token = '00000000-0000-4000-8000-000000000002'
+    vi.mocked(getStoreRegion).mockResolvedValue({ country: 'DE', isIndia: false, ...defaultsForCountry('DE') } as any)
+    vi.mocked(loadInvoice).mockResolvedValue({
+      order: {
+        invoice_number: 'INV/DE/10', status: 'completed', source: 'online', created_at: '2026-12-20T10:00:00.000Z', view_token: token,
+        currency: 'EUR', total_amount: 42, taxable_amount: 0, cgst_amount: 0, sgst_amount: 0, igst_amount: 0, recipient_locale: 'ar',
+      },
+      items: [{ product_name: 'Lamp', quantity: 1, total_price: 42, unit_price: 42 }],
+      settings: { business_trade_name: 'Jeffi GmbH' },
+    } as any)
+    const app = Fastify()
+    await app.register(publicRoutes)
+    const res = await app.inject({ url: `/t/invoice/${token}`, headers: { host: 'invoice.localhost' } })
+    expect(res.statusCode).toBe(200)
+    expect(res.body).toContain('<html lang="ar" dir="rtl"><head>')
   })
 })

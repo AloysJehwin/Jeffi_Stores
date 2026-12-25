@@ -29,5 +29,26 @@ export function localityLine(a: AddressLines): string {
   return line
 }
 
+/** A typed address line with what it lacks of town, region and postcode behind it, in the country's order. */
+export function withLocality(line: string, place: AddressLines): string {
+  const words = (v: string) => ` ${v.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()} `
+  const lacks = (v?: string | null) => (v && !words(line).includes(words(v)) ? v : null)
+  const rest = localityLine({ ...place, city: lacks(place.city), state: lacks(place.state), postal_code: lacks(place.postal_code) })
+  return [line, rest].filter(Boolean).join(', ')
+}
+
+/** The town's line on a staff card: India keeps "City, State PIN", every other country its own order. `home` is the store's country. */
+export function townLine(a: AddressLines, home = 'IN'): string {
+  const at = { ...a, country_code: a.country_code || (a.country ? null : home) }
+  return addressCountry(at) === 'IN' ? `${a.city ?? ''}, ${a.state ?? ''} ${a.postal_code ?? ''}` : localityLine(at)
+}
+
 /** The country's name: the address's own text when it names that country, else the English name. */
 export const countryLine = (a: AddressLines): string => countryNameFor(addressCountryCode(a), a.country)
+
+/** A whole address on one line for the staff of a store abroad (`home`): "Musterweg 3, 20095 Hamburg", with the country's
+ *  name when it is another one. */
+export function addressInOneLine(a: AddressLines & { line1?: string | null; line2?: string | null }, home: string): string {
+  const at = { ...a, country_code: a.country_code || (a.country ? null : home) }
+  return [a.line1, a.line2, localityLine(at), addressCountry(at) === home ? null : countryLine(at)].filter(Boolean).join(', ')
+}

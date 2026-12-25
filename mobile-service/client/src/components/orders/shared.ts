@@ -2,6 +2,7 @@ import type { OrderDetails, ReturnInfo } from '../../api/account'
 import { getTranslations } from '../../i18n'
 import { fmtDate } from '../../lib/format'
 import { absUrl } from '../../lib/links'
+import { currentRegion } from '../../stores/regionStore'
 import { unitSymbol } from '../../../../../packages/api-contracts/src/unit-symbol'
 
 // Constants and formatters the order detail sections share.
@@ -28,8 +29,6 @@ export type OrderItem = OrderDetails['items'][number]
 export type ReturnRequest = NonNullable<ReturnInfo['returnRequest']>
 export type RefundBreakdown = ReturnInfo['refundBreakdown']
 
-export const inrCur = (n: number) => Number(n).toLocaleString('en-IN', { style: 'currency', currency: 'INR' })
-export const inrPlain = (n: number | string) => parseFloat(String(n)).toLocaleString('en-IN', { maximumFractionDigits: 2 })
 export const fmtQty = (q: number) => Number(Number(q).toFixed(3)).toString()
 export const unitText = (label: string | null) => unitSymbol(label)
 export const invoiceUrl = (slug: string | null, token: string) => `https://${slug ? `invoice-${slug}` : 'invoice'}.${ROOT_DOMAIN}/${token}`
@@ -41,7 +40,8 @@ export function thumbOf(item: OrderItem) {
 
 export function resolveOrderEdd(order: Order): string | null {
   if (!order.estimatedDeliveryDate) return null
-  return fmtDate(order.estimatedDeliveryDate + 'T00:00:00Z', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'long', year: 'numeric' })
+  // A calendar day: its UTC midnight, read in UTC, is that day in every store.
+  return fmtDate(order.estimatedDeliveryDate + 'T00:00:00Z', { timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric' })
 }
 
 export function getEddDisplay(order: Order, edd: string): { label: string; sub: string; color: string } {
@@ -53,10 +53,10 @@ export function getEddDisplay(order: Order, edd: string): { label: string; sub: 
       color: 'text-green-600 dark:text-green-400',
     }
   if (order.status === 'out_for_delivery') return { label: tr('eta.arrivingToday'), sub: tr('eta.outForDelivery'), color: 'text-accent-600 dark:text-accent-400' }
-  const todayIST = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Kolkata' }))
-  todayIST.setHours(0, 0, 0, 0)
+  const storeToday = new Date(new Date().toLocaleString('en-US', { timeZone: currentRegion().timeZone }))
+  storeToday.setHours(0, 0, 0, 0)
   const eddDate = new Date(String(order.estimatedDeliveryDate).slice(0, 10) + 'T00:00:00Z')
-  const diffDays = Math.round((eddDate.getTime() - todayIST.getTime()) / 86400000)
+  const diffDays = Math.round((eddDate.getTime() - storeToday.getTime()) / 86400000)
   if (diffDays === 0) return { label: tr('eta.arrivingToday'), sub: edd, color: 'text-accent-600 dark:text-accent-400' }
   if (diffDays === 1) return { label: tr('eta.arrivingTomorrow'), sub: edd, color: 'text-accent-600 dark:text-accent-400' }
   if (diffDays < 0) return { label: tr('eta.expectedBy', { date: edd }), sub: tr('eta.deliveryDelayed'), color: 'text-orange-600 dark:text-orange-400' }

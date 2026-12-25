@@ -26,6 +26,8 @@ vi.mock('@/lib/region/store-region-server', async () => {
   return { getStoreRegion: async () => store.region ?? INDIA_REGION }
 })
 vi.mock('@/lib/shipping/zones-load', () => ({ loadShippingZones: async () => store.zones }))
+const taxOrder = vi.hoisted(() => vi.fn())
+vi.mock('@/lib/tax/order-tax', () => ({ taxOrder }))
 
 import {
   snapshotAddress,
@@ -204,6 +206,16 @@ describe('applyAddressChange in a store abroad', () => {
     // Switzerland's 7 days less Germany's 3.
     expect(shift()).toBe(4)
     expect(transitDays).not.toHaveBeenCalled()
+  })
+  it('works the tax in the prices out again for the new address; tax added on top stays as charged', async () => {
+    script()
+    vi.mocked(eddSettingsFromValues).mockReturnValue({ restDays: 10 } as any)
+    await applyAddressChange({ requestId: 'r1', orderId: 'o1', adminId: 'adm' })
+    expect(taxOrder).toHaveBeenCalledWith(mockClient, 'o1', true)
+    taxOrder.mockClear()
+    store.region = { ...GERMANY, country: 'US', pricesIncludeTax: false }
+    await applyAddressChange({ requestId: 'r1', orderId: 'o1', adminId: 'adm' })
+    expect(taxOrder).not.toHaveBeenCalled()
   })
   it('counts the rest-of-country days for an address no zone takes', async () => {
     script({ ...zurich, city: 'New York', state: 'NY', postal_code: '10001', country: 'United States' })

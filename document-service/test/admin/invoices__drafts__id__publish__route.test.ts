@@ -115,6 +115,9 @@ describe('POST /api/admin/invoices/drafts/[id]/publish', () => {
     expect(clientQuery).toHaveBeenNthCalledWith(5, expect.stringContaining('DELETE FROM orders WHERE id = $1'), [
       'draft-1',
     ])
+    // The tax a store abroad charges comes over from the draft, by its id.
+    expect(clientQuery.mock.calls[1][0]).toContain('(tax_lines, prices_include_tax) = (SELECT d.tax_lines, d.prices_include_tax FROM orders d WHERE d.id = $16)')
+    expect(clientQuery.mock.calls[1][1][15]).toBe('draft-1')
   })
 
   it('returns 500 with the error message when the transaction throws', async () => {

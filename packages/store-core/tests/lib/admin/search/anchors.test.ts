@@ -1,7 +1,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { describe, it, expect } from 'vitest'
-import { anchorFromHash, anchorHref, componentEntries, normalizeLabel, placeFromIndex, queryMatches, splitHref, type AnchorRow } from '@/lib/admin/search/anchors'
+import { anchorFromHash, anchorHref, componentEntries, normalizeLabel, placeFromIndex, queryMatches, rowsForCountry, splitHref, type AnchorRow } from '@/lib/admin/search/anchors'
 import type { AdminSearchEntry } from '@/lib/admin/search/types'
 import ADMIN from '@/lib/admin/search/anchors.json'
 
@@ -84,6 +84,30 @@ describe('componentEntries', () => {
   })
 })
 
+describe('rowsForCountry', () => {
+  const row = (page: string, id: string, extra: Partial<AnchorRow> = {}): AnchorRow => ({ page, id, kind: 'field', key: `k.${id}`, ...extra })
+  const english: Record<string, string> = {
+    'k.cod': 'Cash on delivery (COD)', 'k.max': 'Max Discount (₹)', 'k.hours': 'By hour of day (IST)', 'k.pin': 'Pincode',
+    'k.site-controls-same-day': 'Same-day and next-day delivery', 'k.cutoff': 'Order cut-off', 'k.store': 'Store name',
+    'k.abroad.taxId': 'Tax ID', 'k.amount': 'Amount (₹)', 'k.code': 'Discount code',
+  }
+  const rows = [
+    row('/admin/x', 'cod'), row('/admin/x', 'max'), row('/admin/x', 'hours'), row('/admin/x', 'pin'), row('/admin/x', 'gst', { key: undefined, text: 'GST' }),
+    row('/admin/x', 'site-controls-same-day', { kind: 'section' }), row('/admin/x', 'cutoff', { in: 'site-controls-same-day' }),
+    row('/admin/x', 'store'), row('/admin/x', 'code'), row('/admin/x', 'taxId', { key: 'k.abroad.taxId' }), row('/admin/wallet', 'amount'),
+    row('/admin/x', 'form-ifsc', { store: 'india' }), row('/admin/x', 'form-bic', { store: 'abroad' }), row('/admin/x', 'wh-phone', { key: 'k.warehouseAbroad.phone' }),
+  ]
+  const ids = (isIndia: boolean) => rowsForCountry(rows, isIndia, k => english[k] ?? null).map(r => r.id)
+
+  it('drops the Indian fields and sections elsewhere, except the wallet’s', () => {
+    expect(ids(false)).toEqual(['store', 'code', 'taxId', 'amount', 'form-bic', 'wh-phone'])
+  })
+
+  it('drops only the fields of stores elsewhere in India', () => {
+    expect(ids(true)).toEqual(rows.map(r => r.id).filter(id => !['taxId', 'form-bic', 'wh-phone'].includes(id)))
+  })
+})
+
 describe('the committed indexes', () => {
   const root = path.resolve(__dirname, '../../../../../..')
   const en: Record<string, unknown> = {}
@@ -91,7 +115,7 @@ describe('the committed indexes', () => {
   const walk = (o: Record<string, unknown>, p: string) => {
     for (const [k, v] of Object.entries(o)) v && typeof v === 'object' ? walk(v as Record<string, unknown>, `${p}.${k}`) : (en[`${p}.${k}`] = v)
   }
-  for (const f of fs.readdirSync(dir)) walk(JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')), f.replace(/\.json$/, ''))
+  for (const f of fs.readdirSync(dir).filter(f => f.endsWith('.json'))) walk(JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')), f.replace(/\.json$/, ''))
   const controller = JSON.parse(fs.readFileSync(path.join(root, 'controller-service/src/lib/search/anchors.json'), 'utf8'))
   const sets: [string, AnchorRow[]][] = [['admin', (ADMIN as { admin: AnchorRow[] }).admin], ['controller', controller.controller], ['ecom', controller.ecom]]
 

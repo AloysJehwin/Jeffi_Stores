@@ -4,13 +4,14 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { Card } from '@/components/admin/kit/layout'
 import { LoadingTable } from '@/components/admin/kit/skeleton'
-import { Badge, when } from '@/components/admin/kit/core'
+import { Badge } from '@/components/admin/kit/core'
 import { EmptyState } from '@/components/admin/kit/states'
 import { useActionToast } from '@/components/admin/kit/toast'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import IconButton from '@/components/ui/IconButton'
 import { ACTION_ICONS } from '@/components/admin/action-icons'
 import { useLiveRefresh } from '@/lib/client/live-refresh'
+import { useStoreKpiFormats } from '@admin/app/(admin)/admin/_insights/kpi-format'
 
 interface TokenRow {
   id: string
@@ -33,6 +34,7 @@ interface TokenRow {
 // and the service-account keys. Revoking acts on the member's own credentials (owners: anyone's).
 export default function CliTokensPanel({ owner }: { owner: boolean }) {
   const tk = useTranslations('admin.core')
+  const { when } = useStoreKpiFormats()
   const [rows, setRows] = useState<TokenRow[] | null>(null)
   const [all, setAll] = useState(owner)
   const [error, setError] = useState('')

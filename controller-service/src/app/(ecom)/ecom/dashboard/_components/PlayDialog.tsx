@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
+import { currencySymbol } from '@jeffi/i18n'
 import { motion } from 'motion/react'
 import { AlertTriangle, Check, Copy, Download, Loader2, Play, Plus, Trash2, Upload, X } from 'lucide-react'
 import { toEditorTemplate, type Channel, type EditorTemplate } from '@/components/admin/messaging-templates/TemplateEditor'
@@ -12,6 +13,7 @@ import DatePicker from '@/components/ui/DatePicker'
 import { PhoneInput, isValidPhone } from '../../_ui/phone'
 import PdfPreview from '@/components/ui/PdfPreview'
 import { fmt } from './finance'
+import { useStoreCurrency } from '@controller/components/ecom/StoreRegion'
 import { RISE, rise } from './rise'
 import { DOCUMENT_TYPES } from '../documents/columns'
 
@@ -66,6 +68,8 @@ export default function PlayDialog({ target, prices, seller, onClose }: {
 }) {
   const t = useTranslations('controller.ecom')
   const tc = useTranslations('common')
+  // A document renders in the store's currency; Jeffi's prices (fmt) stay in rupees.
+  const sign = currencySymbol(useStoreCurrency())
   const scope = target.kind === 'message' ? 'messages:send' : 'documents:render'
   const [keys, setKeys] = useState<Key[] | null>(null)
   const [keyId, setKeyId] = useState('')
@@ -282,12 +286,12 @@ export default function PlayDialog({ target, prices, seller, onClose }: {
                 <Field label={t('play.totalDiscount')} hint={t('play.totalDiscountHint')}>
                   <div className="flex gap-2">
                     <input className={`${input} min-w-0 flex-1`} type="number" min="0" placeholder="0" value={disc.value} onChange={e => setDisc({ ...disc, value: e.target.value })} />
-                    <AdminSelect className="w-24 shrink-0 [&>div]:h-full [&>div>button]:h-full" value={disc.mode} onChange={v => setDisc({ ...disc, mode: v })} options={[{ value: 'percent', label: '%' }, { value: 'amount', label: '₹' }]} />
+                    <AdminSelect className="w-24 shrink-0 [&>div]:h-full [&>div>button]:h-full" value={disc.mode} onChange={v => setDisc({ ...disc, mode: v })} options={[{ value: 'percent', label: '%' }, { value: 'amount', label: sign }]} />
                   </div>
                 </Field>
                 <Field label={t('play.discountLabel')} hint={t('play.discountLabelHint')}><input className={input} placeholder={t('play.discountExample')} value={disc.label} onChange={e => setDisc({ ...disc, label: e.target.value })} /></Field>
-                <Field label={t('play.shipping')}><input className={input} type="number" min="0" placeholder="₹0" value={shipping} onChange={e => setShipping(e.target.value)} /></Field>
-                <Field label={t('play.amountPaid')} hint={t('play.amountPaidHint')}><input className={input} type="number" min="0" placeholder="₹0" value={paid} onChange={e => setPaid(e.target.value)} /></Field>
+                <Field label={t('play.shipping')}><input className={input} type="number" min="0" placeholder={`${sign}0`} value={shipping} onChange={e => setShipping(e.target.value)} /></Field>
+                <Field label={t('play.amountPaid')} hint={t('play.amountPaidHint')}><input className={input} type="number" min="0" placeholder={`${sign}0`} value={paid} onChange={e => setPaid(e.target.value)} /></Field>
               </div>
               <label className="flex items-center gap-2 text-sm text-foreground-secondary">
                 <input type="checkbox" className="accent-accent-600" checked={roundOff} onChange={e => setRoundOff(e.target.checked)} /> {t('play.roundOff')}

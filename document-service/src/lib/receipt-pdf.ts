@@ -1,4 +1,5 @@
-import { DATE_FORMAT, INDIA_REGION, formatDate } from '@jeffi/i18n'
+import { paperTax } from '@jeffi/gst'
+import { DATE_FORMAT, INDIA_REGION, formatDate, taxLineName } from '@jeffi/i18n'
 import { fmtQty } from './number-display'
 import { addressLine, amountFormat, chargesGst, documentDay, type DocumentRegion } from './doc-region'
 import { docText, documentLocale, type LocaleFields } from './doc-text'
@@ -11,6 +12,8 @@ export interface ReceiptBusinessSettings {
   address: string
   phone: string
   gstin: string
+  /** The seller's VAT or other tax number: printed outside Indian GST. */
+  taxId?: string
   /** The store's country, currency, zone and tax regime; India's when unset. */
   region?: DocumentRegion
 }
@@ -43,6 +46,9 @@ export interface ReceiptOrder extends LocaleFields {
   total_amount: number
   /** ISO 4217 code of every amount; the store's currency when unset. */
   currency?: string | null
+  /** The sale's own columns: the tax of a store abroad that charges one. */
+  tax_lines?: unknown
+  prices_include_tax?: boolean | null
 }
 
 function toWords(n: number): string {
@@ -95,10 +101,12 @@ export async function generateReceiptPDF(
   // Outside Indian GST: no GSTIN or tax rows; amount in words only in rupees.
   const region = business.region ?? INDIA_REGION
   const gst = chargesGst(region)
+  const tax = gst ? null : paperTax(order)
   const currency = order.currency || region.currency
   const inr = currency === INDIA_REGION.currency
   const fmtAmt = amountFormat(currency)
-  const money = (n: number) => (inr ? `₹${fmtAmt(n)}` : `${currency} ${fmtAmt(n)}`)
+  // The PDF font has no ₹.
+  const money = (n: number) => `${inr ? 'Rs.' : currency} ${fmtAmt(n)}`
   // The sale's moment shows the day it fell on in the store's zone.
   const saleDay = documentDay(order.invoice_date, region.timeZone)
   const address = addressLine(business.address, region.country)
@@ -108,6 +116,8 @@ export async function generateReceiptPDF(
   const LINE_H = 9
   const FS = 7
   const FS_SM = 6.5
+  // Rate and amount hold a figure of ten lakhs with its paise on one line.
+  const colW = { item: CW - 118, qty: 30, rate: 42, amt: 46 }
   const wanted = documentLocale(order)
   const fonts = await scriptFonts(scriptsIn(wanted, [order, items, business]))
   // Without its script's font the document's own words stay English: readable, where they would print blank.
@@ -130,6 +140,7 @@ export async function generateReceiptPDF(
     { text: address, fs: 7, gap: 1 },
     ...(business.phone ? [{ text: `Ph: ${business.phone}`, fs: 7, gap: 1 }] : []),
     ...(business.gstin ? [{ text: `GSTIN: ${business.gstin}`, fs: 7, gap: 1 }] : []),
+    ...(!gst && business.taxId ? [{ text: business.taxId, fs: 7, gap: 1 }] : []),
   ]
 
   const metaLines = [
@@ -143,18 +154,17 @@ export async function generateReceiptPDF(
   // Measure each item's WRAPPED name height (long names wrap to multiple lines) so estH is an
   // upper bound. A flat per-item budget under-estimates and lets PDFKit auto-paginate mid-draw
   // (the page has a fixed height until the correction at the end), exploding a long receipt into
-  // hundreds of pages. Uses the same font/size/width as the item loop (colW.item = CW - 88).
-  const ITEM_COL_W = CW - 88
+  // hundreds of pages. Uses the same font/size/width as the item loop.
   const nameMeasureDoc = new PDFDocument({
     size: [W, 1000],
     margins: { top: MARGIN, bottom: MARGIN, left: MARGIN, right: MARGIN },
     autoFirstPage: true,
   })
-  applyScriptFonts(nameMeasureDoc, fonts)
+  applyScriptFonts(nameMeasureDoc, fonts, text.locale)
   nameMeasureDoc.font('Helvetica').fontSize(FS)
   let itemsH = 0
   for (const it of items) {
-    const nameH = nameMeasureDoc.heightOfString(it.product_name || '', { width: ITEM_COL_W })
+    const nameH = nameMeasureDoc.heightOfString(it.product_name || '', { width: colW.item })
     const discH = (it.discount_amount ?? 0) > 0 ? FS_SM + 1 : 0
     itemsH += nameH + discH + 2
   }
@@ -166,6 +176,7 @@ export async function generateReceiptPDF(
         ? 1
         : 0
       : (order.cgst_amount > 0 ? 1 : 0) + (order.sgst_amount > 0 ? 1 : 0)) +
+    (tax ? tax.lines.length : 0) +
     1
   const notesH = order.notes ? FS_SM + 6 : 0
   const footerH = 7 + 6 + 2
@@ -198,7 +209,7 @@ export async function generateReceiptPDF(
       autoFirstPage: true,
       bufferPages: true,
     })
-    applyScriptFonts(doc, fonts)
+    applyScriptFonts(doc, fonts, text.locale)
 
     const chunks: Buffer[] = []
     doc.on('data', (c: Buffer) => chunks.push(c))
@@ -244,6 +255,7 @@ export async function generateReceiptPDF(
     draw(address, { align: 'center' }, 7)
     if (business.phone) draw(`${t('receipt.phone')}: ${business.phone}`, { align: 'center' }, 7)
     if (gst && business.gstin) draw(`GSTIN: ${business.gstin}`, { align: 'center' }, 7)
+    if (!gst && business.taxId) draw(`${t('tally.taxId')}: ${business.taxId}`, { align: 'center' }, 7)
 
     ruler(false, 3)
     draw(t('receipt.title'), { align: 'center' }, 9, true)
@@ -272,8 +284,7 @@ export async function generateReceiptPDF(
 
     ruler(true, 2)
 
-    const col = { item: x, qty: x + CW - 88, rate: x + CW - 54, amt: x + CW - 30 }
-    const colW = { item: CW - 88, qty: 34, rate: 24, amt: 30 }
+    const col = { item: x, qty: x + colW.item, rate: x + CW - colW.amt - colW.rate, amt: x + CW - colW.amt }
 
     doc.font('Helvetica-Bold').fontSize(FS)
     doc.text(t('receipt.item'), col.item, y, { width: colW.item, lineGap: 0 })
@@ -299,7 +310,7 @@ export async function generateReceiptPDF(
           .font('Helvetica')
           .fontSize(FS_SM)
           .text(discountLine(money(mrpTotal), `-${money(item.discount_amount!)}`), col.item, ry + nameH, {
-            width: colW.item,
+            width: CW,
             lineGap: 0,
           })
         doc.font('Helvetica').fontSize(FS)
@@ -320,11 +331,11 @@ export async function generateReceiptPDF(
       doc
         .font(font)
         .fontSize(fs)
-        .text(label, x, ry, { width: CW - 30, lineGap: 0 })
+        .text(label, x, ry, { width: CW - 80, lineGap: 0 })
       doc
         .font(font)
         .fontSize(fs)
-        .text(val, x + CW - 30, ry, { width: 30, align: 'right', lineGap: 0 })
+        .text(val, x + CW - 80, ry, { width: 80, align: 'right', lineGap: 0 })
       doc.font('Helvetica')
       y = ry + fs * tall + 2
     }
@@ -340,9 +351,12 @@ export async function generateReceiptPDF(
       }
     }
 
+    if (tax && !tax.included) for (const l of tax.lines) sumRow(taxLineName(l, text.locale), fmtAmt(l.amount))
+
     ruler(false, 1)
-    sumRow(t('receipt.total'), `${inr ? 'Rs.' : currency} ${fmtAmt(order.total_amount)}`, true)
+    sumRow(t('receipt.total'), money(order.total_amount), true)
     ruler(false, 1)
+    if (tax?.included) for (const l of tax.lines) sumRow(t('paperTax.including', { tax: taxLineName(l, text.locale) }), fmtAmt(l.amount))
 
     y += 2
     // Amount in words is for rupees only.

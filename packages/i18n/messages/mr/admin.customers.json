@@ -360,6 +360,9 @@
       "sending": "पाठवत आहे…",
       "sendTo": "{segment}: {n} जणांना पाठवा",
       "requiredHint": "पाठवण्यासाठी विषय आणि मथळा आवश्यक."
+    },
+    "abroad": {
+      "ltv": "{amount} LTV"
     }
   },
   "tasks": {
@@ -642,7 +645,10 @@
       "done": "ग्राहक डेटा पुसला",
       "network": "नेटवर्क त्रुटी",
       "checking": "तपासत आहे…",
-      "button": "ग्राहक डेटा पुसा"
+      "button": "ग्राहक डेटा पुसा",
+      "abroad": {
+        "message": "या ग्राहकाची प्रोफाइल, पत्ते, कार्ट, विशलिस्ट, पुनरावलोकने, पॉइंट, रेफरल, नोंदी आणि लॉग हटवले जातील आणि त्यांना साइन आउट केले जाईल. {n} ऑर्डर कर नोंदींसाठी ईमेल किंवा फोनशिवाय राहतील. निश्चित करण्यासाठी {word} टाइप करा."
+      }
     },
     "engagement": {
       "close": "बंद करा",
@@ -938,6 +944,10 @@
       "apply": "लागू करा",
       "done": "{count, plural, one {{count} ग्राहक अपडेट झाला} other {{count} ग्राहक अपडेट झाले}}",
       "failed": "क्रिया अयशस्वी झाली. पुन्हा प्रयत्न करा."
+    },
+    "abroad": {
+      "amountOff": "{amount} सवलत",
+      "couponAmount": "{code} — {amount} सवलत"
     }
   },
   "campaigns": {
@@ -1277,6 +1287,9 @@
       "variables": "व्हेरिएबल:",
       "creating": "तयार होत आहे…",
       "loading": "नवी मोहीम लोड होत आहे"
+    },
+    "abroad": {
+      "amountOff": "{amount} सवलत"
     }
   },
   "senders": {
@@ -1334,10 +1347,12 @@
       "whatsapp_phone_number_id": "WhatsApp फोन नंबर ID",
       "sms_origination": "SMS ओरिजिनेशन आयडेंटिटी",
       "dlt_entity_id": "DLT एंटिटी ID",
-      "configuration_set": "कॉन्फिगरेशन सेट"
+      "configuration_set": "कॉन्फिगरेशन सेट",
+      "countries": "ज्या देशांत पाठवतो"
     },
     "fieldHint": {
-      "region": "उदा. ap-south-1"
+      "region": "उदा. ap-south-1",
+      "countries": "फक्त भारताबाहेरील सेंडरसाठी: दोन अक्षरी कोड, उदा. DE, AT. भारतीय सेंडरसाठी रिकामे ठेवा."
     },
     "buy": {
       "requestFailed": "विनंती अयशस्वी",
@@ -4222,6 +4237,7 @@
     "title": "ग्राहकांची उत्तरे",
     "toApprove": "{count, plural, one {{n} मंजुरी बाकी} other {{n} मंजुरी बाकी}}",
     "hint": "आम्ही विचारलेल्या गोष्टींची WhatsApp किंवा ईमेलवरून आलेली उत्तरे. सहाय्यक प्रत्येक उत्तर वाचतो आणि स्पष्ट, कमी जोखमीच्या उत्तरांवर कृती करतो.",
+    "hintEmail": "आम्ही विचारलेल्या गोष्टींची ईमेलवरून आलेली उत्तरे. सहाय्यक प्रत्येक उत्तर वाचतो आणि स्पष्ट, कमी जोखमीच्या उत्तरांवर कृती करतो.",
     "openConversation": "संभाषण उघडा",
     "weAsked": "आम्ही विचारले: {scenario} · {time}",
     "answered": "उत्तर मिळाले",
@@ -5081,6 +5097,10 @@
       "referrals": "रेफरल साइन-अप",
       "weekday": "आठवड्याच्या दिवसांचा कल",
       "weekly": "घडामोडी · साप्ताहिक"
+    },
+    "abroad": {
+      "amountPerPoint": "प्रति पॉइंट खर्च ({sign})",
+      "pointValue": "1 पॉइंटचे मूल्य ({sign})"
     }
   },
   "business": {
@@ -5344,6 +5364,19 @@
         "quickReplies": "झटपट उत्तरे",
         "replyPlaceholder": "उत्तर लिहा… (पाठवण्यासाठी Enter, नव्या ओळीसाठी Shift+Enter)"
       }
+    },
+    "abroad": {
+      "search": "ईमेल, कंपनी, टॅक्स आयडीने शोधा...",
+      "taxId": "टॅक्स आयडी",
+      "counterPerItem": "प्रत्येक वस्तूचा काउंटर भाव (करासह)",
+      "unitPrice": "{price}/युनिट",
+      "lineCustomerTotal": "ग्राहक भाव एकूण: <b>{amount}</b>",
+      "lineRequestedTotal": "मागणी एकूण: <b>{amount}</b>",
+      "saves": "{amount} ची बचत",
+      "total": "एकूण: <b>{amount}</b>",
+      "listPrice": "सूची किंमत",
+      "totalList": "एकूण सूची किंमत",
+      "offList": "सूची किंमतीवर {pct}% सवलत"
     }
   },
   "notes": {
@@ -5723,6 +5756,11 @@
       "note": "{admin} noted on {name}",
       "tag": "{name} tagged {tag}",
       "signup": "{name} signed up"
+    },
+    "abroad": {
+      "bandUnder": "{amount} पेक्षा कमी",
+      "bandBetween": "{from}–{to}",
+      "bandOver": "{amount} आणि त्याहून अधिक"
     }
   }
 }

@@ -1,6 +1,9 @@
 // The store's WhatsApp number and social profiles (onboarding Store step, Site Controls): what owners type, normalised.
 // Pure, so the wizard, the onboarding schema, Site Controls and the site read the same rules.
 
+import { INDIA_REGION } from '@/lib/region/store-region'
+import { isValidPhone, phoneCountry, toE164 } from '@/lib/shared/phone'
+
 export const STORE_SOCIAL_NETWORKS = ['instagram', 'facebook', 'youtube', 'x', 'linkedin', 'pinterest'] as const
 export type StoreSocialNetwork = (typeof STORE_SOCIAL_NETWORKS)[number]
 /** Profile links (absolute https URLs), only the networks set. */
@@ -90,17 +93,34 @@ export function cleanSocials(input: unknown): StoreSocials {
   return out
 }
 
+// Outside India: digits that start with the store's own code hold it already; others are a number at home, or one from
+// another country when no number at home has that length.
+function codedDigits(d: string, raw: string, country: string): string {
+  if (d.startsWith(phoneCountry(country).code) && isValidPhone(`+${d}`)) return d
+  const home = toE164(raw, country)
+  return home && isValidPhone(home) ? home.slice(1) : isValidPhone(`+${d}`) ? d : ''
+}
+
+/** The saved WhatsApp number as digits. Outside India it was saved with its country code; an old Indian one may lack it. */
+export function savedWhatsapp(value: string, country: string): string {
+  if (country === INDIA_REGION.country) return whatsappDigits(value) || ''
+  const d = value.replace(/\D/g, '')
+  return /^[1-9]\d{7,14}$/.test(d) ? d : ''
+}
+
 /**
  * A WhatsApp number as digits with the country code (`919876543210`): from `+91 98765 43210`, a 10-digit Indian
- * number, or a wa.me link. '' when the input is empty, null when it is not a number.
+ * number, or a wa.me link. '' when the input is empty, null when it is not a number. A number typed without its code is
+ * one of `country`, the store's own.
  */
-export function whatsappDigits(input: unknown): string | null {
+export function whatsappDigits(input: unknown, country: string = INDIA_REGION.country): string | null {
   const raw = String(input ?? '').trim()
   if (!raw) return ''
   const fromLink = raw.match(/wa\.me\/\+?(\d+)/i)?.[1]
   let d = (fromLink ?? raw).replace(/\D/g, '')
   if (!fromLink && !raw.startsWith('+')) {
     if (raw.startsWith('00')) d = d.slice(2)
+    else if (country !== INDIA_REGION.country) d = codedDigits(d, raw, country)
     else {
       if (d.length === 11 && d.startsWith('0')) d = d.slice(1)
       if (d.length === 10) d = `91${d}`

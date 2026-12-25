@@ -6,7 +6,7 @@ import { ShoppingCart, Zap } from 'lucide-react-native'
 import { useTranslations } from 'use-intl'
 import { Button, Text, elevationClass, useElevation, useEntering } from '../../ui'
 import { unitText, type StickyBarAction } from './pdp'
-import { inr } from '../../lib/format'
+import { money } from '../../lib/format'
 
 // Mirror of controller-service components/visitor/pdp/StickyAddToCartBar.tsx: shown once the main buttons scroll away.
 
@@ -71,7 +71,7 @@ export default function StickyAddToCartBar({
           </Text>
           <View className="flex-row items-baseline gap-x-2 overflow-hidden">
             <Text numberOfLines={1} className="text-base font-extrabold text-primary-600 dark:text-primary-400">
-              ₹{inr(price)}
+              {money(price)}
             </Text>
             {unit ? <Text className="text-xs text-foreground-secondary">/ {unit}</Text> : null}
             {quantity !== 1 ? <Text className="text-xs text-foreground-muted">{tr('quantity.short', { quantity })}</Text> : null}

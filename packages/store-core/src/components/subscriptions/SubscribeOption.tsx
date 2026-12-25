@@ -177,7 +177,7 @@ export default function SubscribeOption({
                   {/* i18n-keys: checkout.subscribeOption.interval.* */}
                   {t(`subscribeOption.interval.${iv}`)}
                   {chipPrices[iv] != null && (
-                    <span className="ml-1 opacity-80" data-testid={`interval-price-${iv}`}>
+                    <span className="ms-1 opacity-80" data-testid={`interval-price-${iv}`}>
                       · {fmt.money(Number(chipPrices[iv]!), { fractionDigits: Number.isInteger(Number(chipPrices[iv]!)) ? 0 : 2 })}
                     </span>
                   )}

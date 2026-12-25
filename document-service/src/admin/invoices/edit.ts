@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from '../../next'
 import { authenticateAdmin } from '../../auth'
 import { hasScope } from '../../lib/scopes'
 import { queryOne, withTransaction } from '@jeffi/tenancy'
+import { taxOrderRows } from '@jeffi/gst'
 import { isInterState } from '../../lib/gst'
 import { dayAtNoon, roundStoreMoney } from '../../lib/doc-region'
 import { logStockMovement } from '../../lib/inventory'
@@ -208,6 +209,8 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
         })
       }
 
+      const total = (await taxOrderRows(client, id, region, true))?.total_amount ?? totalAmount
+
       if (!moveToDraft && inventoryValidationEnabled && wasDeducted) {
         for (const item of processedItems) {
           const extra = extras.get(item)
@@ -385,7 +388,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
 
       // A draft is edited only by its lock holder; one this edit sent back to draft is the editor's.
       const lock = order.status === 'draft' ? await assertHolder(client, admin, 'invoice', id, { epoch: epochFrom(request) }) : null
-      return { moveToDraft, insufficientItems, shortfalls, savedItemIds, lock }
+      return { moveToDraft, insufficientItems, shortfalls, savedItemIds, lock, total }
     })
     await announceLock(admin, 'invoice', id, result.lock)
     if (result.moveToDraft && order.status !== 'draft') await lockNewDraft(admin, 'invoice', id)
@@ -405,7 +408,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
           customerEmail,
           customerName,
           order.invoice_number,
-          totalAmount,
+          result.total,
           undefined,
           await invoiceUrlForOrder(id),
           await invoiceReply(id)

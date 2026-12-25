@@ -3,7 +3,7 @@
 // India's PIN rule and state list stay where they already live (zIndianPin, gst.ts, the PIN lookup), so its row lists
 // fields only. Client-safe: no zod and no server imports, so forms and routes read the same table.
 
-import { COUNTRIES, countryInfo } from '@jeffi/i18n'
+import { COUNTRIES, countryInfo, formatList } from '@jeffi/i18n'
 
 export interface AddressFormat {
   country: string
@@ -176,6 +176,12 @@ export function addressCountryCode(body: unknown, fallback = 'IN'): string {
 export function countryNameFor(code: string, current?: string | null): string {
   if (current && countryCodeFor(current) === code) return current
   return countryInfo(code)?.english ?? code
+}
+
+/** "Germany and Austria" in the reader's language. Server text only: a browser may name a country differently. */
+export function countryNames(codes: readonly string[], locale: string): string {
+  const names = new Intl.DisplayNames([locale, 'en'], { type: 'region' })
+  return formatList(codes.map(c => names.of(c) ?? c), locale)
 }
 
 /** The listed region a code or name points to ('ca' or 'California' give California), or null. */

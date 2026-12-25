@@ -33,7 +33,15 @@ describe('parseStoreRegion', () => {
 
   it('takes a valid region trimmed and upper-cased', () => {
     expect(region({ country: ' de ', currency: 'eur', timeZone: ' Europe/Berlin ', taxRegime: 'simple', fyStartMonth: '1' }))
-      .toEqual({ country: 'DE', currency: 'EUR', timeZone: 'Europe/Berlin', taxRegime: 'simple', fyStartMonth: 1, isIndia: false })
+      .toEqual({ country: 'DE', currency: 'EUR', timeZone: 'Europe/Berlin', taxRegime: 'simple', fyStartMonth: 1, isIndia: false, pricesIncludeTax: true })
+  })
+
+  it('says whether prices hold the tax only for a store that charges its own', () => {
+    expect(region({ country: 'DE' })).not.toHaveProperty('pricesIncludeTax')
+    expect(INDIA_REGION).not.toHaveProperty('pricesIncludeTax')
+    const simple = (country: string, pricesIncludeTax?: string) => region({ country, taxRegime: 'simple', pricesIncludeTax }).pricesIncludeTax
+    expect([simple('DE'), simple('US'), simple('CA')]).toEqual([true, false, false])
+    expect([simple('DE', 'false'), simple('US', 'true')]).toEqual([false, true])
   })
 
   it("spells a zone as the country's table does, whatever case it was stored in", () => {

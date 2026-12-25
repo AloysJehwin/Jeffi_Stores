@@ -4,7 +4,9 @@ import { bucketFor, previousPeriod, ratio, spanDays, type Period } from '@/lib/o
 import { buildReorder } from '@/lib/purchasing/reorder'
 import { LEAVES } from '@/lib/purchasing/leaves-sql'
 import { kpi, n, nn, plural, snapshot, type OverviewKpi } from './ops-kpi'
-import { PAYABLES, STALE_DRAFT_DAYS } from './suppliers'
+import { PAYABLES, STALE_DRAFT_DAYS, abroadCurrency, payablesAbroad, rsLine } from './suppliers'
+import { countText } from './store-figures'
+import { STORE_TZ } from '@/lib/filters/entities/shared'
 
 // Purchase orders overview. Raised = PO totals by order date (not draft or cancelled); received =
 // GRN lines (qty x unit cost) by received date. Open = draft, sent or partial. Reorder suggestions
@@ -21,7 +23,7 @@ export interface AttentionItem {
 }
 
 const OPEN = `('draft', 'sent', 'partial')`
-const TODAY = `(now() AT TIME ZONE 'Asia/Kolkata')::date`
+const TODAY = `(now() AT TIME ZONE ${STORE_TZ})::date`
 export const STALLED_PARTIAL_DAYS = 14
 
 /** The list's filters on `po` and, for GRN rows, as a PO id list; both bound from `start` with the same params. */
@@ -119,9 +121,11 @@ export function poAttention(
   open: OpenPo[],
   staleDrafts: number,
   payablesOverdue: { amount: number; count: number },
-  query = ''
+  query = '',
+  currency?: string
 ): AttentionItem[] {
   const out: AttentionItem[] = []
+  const owed = currency && payablesOverdue.count ? payablesAbroad(payablesOverdue.amount, currency) : ''
   const list = (patch: Record<string, string>) => {
     const q = new URLSearchParams(query)
     for (const [k, v] of Object.entries(patch)) q.set(k, v)
@@ -171,9 +175,11 @@ export function poAttention(
     out.push({
       key: 'payables_overdue',
       severity: 'critical',
-      title: `Rs ${Math.round(payablesOverdue.amount).toLocaleString('en-IN')} of supplier bills past due`,
+      title: owed ? `${owed} of supplier bills past due` : `Rs ${countText(Math.round(payablesOverdue.amount))} of supplier bills past due`,
       sub: plural(payablesOverdue.count, 'bill'),
-      i18n: { title: 'po.payables.title', sub: 'po.payables.sub', params: { amount: Math.round(payablesOverdue.amount).toLocaleString('en-IN'), count: payablesOverdue.count } },
+      i18n: owed
+        ? { title: 'po.abroad.payables', sub: 'po.payables.sub', params: { amount: owed, count: payablesOverdue.count } }
+        : { title: 'po.payables.title', sub: 'po.payables.sub', params: { amount: countText(Math.round(payablesOverdue.amount)), count: payablesOverdue.count } },
       href: '/admin/financial?tab=payables',
     })
   if (staleDrafts)
@@ -193,8 +199,8 @@ const REORDER_SQL = `${LEAVES}
   SELECT it.product_id, it.variant_id, it.sub_variant_id, SUM(-it.quantity_change) AS sold
   FROM inventory_transactions it
   WHERE it.transaction_type IN ('sale', 'return')
-    AND it.created_at >= ($1::date)::timestamp AT TIME ZONE 'Asia/Kolkata'
-    AND it.created_at < (($2::date) + 1)::timestamp AT TIME ZONE 'Asia/Kolkata'
+    AND it.created_at >= ($1::date)::timestamp AT TIME ZONE ${STORE_TZ}
+    AND it.created_at < (($2::date) + 1)::timestamp AT TIME ZONE ${STORE_TZ}
   GROUP BY 1, 2, 3
 ),
 inbound AS (
@@ -359,6 +365,7 @@ export async function getPurchaseOrderOverview(period: Period, scope?: FilterSco
   )
 
   const statusRow = (s: string) => byStatus.find(r => r.status === s)
+  const currency = await abroadCurrency()
   const kpis: OverviewKpi[] = [
     kpi('raised', 'POs raised', current.raised_value, prev.raised_value, 'money', {
       sub: plural(current.raised_count, 'PO'),
@@ -367,10 +374,10 @@ export async function getPurchaseOrderOverview(period: Period, scope?: FilterSco
       sub: plural(current.grns, 'GRN'),
     }),
     kpi('avg', 'Avg PO value', current.avg_value, prev.avg_value, 'money'),
-    snapshot('open', 'Open POs', open.length, 'count', { sub: `Rs ${Math.round(openValue).toLocaleString('en-IN')}` }),
+    snapshot('open', 'Open POs', open.length, 'count', { sub: rsLine(openValue, currency) }),
     snapshot('overdue', 'Overdue deliveries', overdue.length, 'count', {
       invert: true,
-      sub: `Rs ${Math.round(overdue.reduce((s, p) => s + p.total_amount, 0)).toLocaleString('en-IN')}`,
+      sub: rsLine(overdue.reduce((s, p) => s + p.total_amount, 0), currency),
     }),
     snapshot('partial', 'Partially received', partial.length, 'count'),
     snapshot('on_time', 'On-time (closed)', ratio(n(onTime?.on_time), n(onTime?.with_expected)), 'pct', {
@@ -400,7 +407,7 @@ export async function getPurchaseOrderOverview(period: Period, scope?: FilterSco
       .map(p => ({ ...p, received_share: nn(p.received_share) ?? 0 })),
     reorder,
     payables: pay,
-    attention: poAttention(open, n(drafts?.n), { amount: pay.overdue_amount, count: pay.overdue_count }, query),
+    attention: poAttention(open, n(drafts?.n), { amount: pay.overdue_amount, count: pay.overdue_count }, query, currency),
     filtered: !!scope && !scope.empty,
   }
 }

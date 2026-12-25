@@ -160,7 +160,7 @@ export async function createSession(input: {
     `INSERT INTO support_sessions
        (user_id, tenant_id, channel, handler, contact_phone, contact_name, customer_lang, contact_email, wa_audience, wa_provider, last_message_at, customer_last_seen_at, ticket_number)
      VALUES ($1, $2, $3::varchar, $4, $5, $6, $7, $8, $9, $10, now(), CASE WHEN $3::varchar IN ('whatsapp', 'email') THEN NULL ELSE now() END,
-             'SUP-' || to_char(now() AT TIME ZONE 'Asia/Kolkata', 'YYMM') || '-' || lpad(nextval('support_ticket_seq')::text, 4, '0'))
+             'SUP-' || to_char(now() AT TIME ZONE (SELECT public.store_tz()), 'YYMM') || '-' || lpad(nextval('support_ticket_seq')::text, 4, '0'))
      RETURNING *`,
     [input.userId, tenantId, input.channel, input.handler ?? 'ai', input.contactPhone ?? null, input.contactName ?? null, input.customerLang ?? null, input.contactEmail ?? null, input.waAudience ?? null, input.waProvider ?? null]
   )

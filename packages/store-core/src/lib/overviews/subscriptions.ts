@@ -5,6 +5,7 @@ import { filteredHref } from '@/lib/overview/filter-scope'
 import { queryMany, queryOne } from '@/lib/shared/db'
 import { SUBSCRIPTION_INTERVAL_LABELS, isSubscriptionInterval } from '@/lib/subscriptions/intervals'
 import { BOUNDS, bucketsCte, byPeriod, inBucket, num, periodArgs, str, type Row } from './sales-documents'
+import { CURRENCY_COL, amountParam, billsInRupees, wholeMoney } from './store-figures'
 
 // Razorpay-backed subscriptions only (source <> 'legacy'), as on the list. Cycle amount and the
 // monthly normalisation are the same as getAdminSubscriptionStats (lib/queries/subscriptions.ts),
@@ -51,7 +52,8 @@ const subscriptionSql = (NEW_SUB: string) => {
                          AND COALESCE(s.current_end, s.next_renewal_at) < now() + INTERVAL '${DUE_DAYS} days') AS due,
       COALESCE(SUM(${CYCLE_PAISE}) FILTER (WHERE s.status = 'active' AND NOT s.cancel_at_cycle_end
                          AND COALESCE(s.current_end, s.next_renewal_at) >= now()
-                         AND COALESCE(s.current_end, s.next_renewal_at) < now() + INTERVAL '${DUE_DAYS} days'), 0) AS due_paise
+                         AND COALESCE(s.current_end, s.next_renewal_at) < now() + INTERVAL '${DUE_DAYS} days'), 0) AS due_paise,
+      ${CURRENCY_COL}
     FROM subscriptions s WHERE ${NEW_SUB}`,
     dueSoon: `SELECT s.id, s.status, COALESCE(s.current_end, s.next_renewal_at) AS due_at, ${CYCLE_PAISE} AS cycle_paise,
            p.name AS product, COALESCE(NULLIF(TRIM(CONCAT(u.first_name, ' ', u.last_name)), ''), u.email, 'Customer') AS customer
@@ -131,6 +133,8 @@ export function subscriptionAttention(
     dueAmount: number
     ending: number
     abandoned: number
+    /** The store's, INR when not given. */
+    currency?: string | null
   },
   query = ''
 ): AttentionItem[] {
@@ -158,8 +162,12 @@ export function subscriptionAttention(
       key: 'due',
       severity: 'info',
       title: `${s.due} renewal${s.due === 1 ? '' : 's'} due in the next ${DUE_DAYS} days`,
-      sub: `₹${Math.round(s.dueAmount).toLocaleString('en-IN')} expected; check stock for physical items`,
-      i18n: { title: 'subscriptions.due.title', sub: 'subscriptions.due.sub', params: { count: s.due, days: DUE_DAYS, amount: Math.round(s.dueAmount).toLocaleString('en-IN') } },
+      sub: `${wholeMoney(s.dueAmount, s.currency)} expected; check stock for physical items`,
+      i18n: {
+        title: 'subscriptions.due.title',
+        sub: billsInRupees(s.currency) ? 'subscriptions.due.sub' : 'subscriptions.due.subAbroad',
+        params: { count: s.due, days: DUE_DAYS, amount: amountParam(s.dueAmount, s.currency) },
+      },
       href: list('active'),
     })
   if (s.ending)
@@ -246,7 +254,7 @@ export async function loadSubscriptionOverview(
       cancelled: num(r.cancelled),
       billed: rupees(r.billed_paise),
     })),
-    attention: subscriptionAttention({ ...snapshot, halted: headline.halted }, query),
+    attention: subscriptionAttention({ ...snapshot, halted: headline.halted, currency: str(snap?.currency) }, query),
   }
 }
 

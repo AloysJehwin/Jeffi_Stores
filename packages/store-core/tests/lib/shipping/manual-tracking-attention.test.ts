@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
-// Exceptions abroad (D13): the update keeps the status and carries a mark for staff.
+// Exceptions abroad: the update keeps the status and carries a mark for staff.
 const db = vi.hoisted(() => ({ calls: [] as Array<{ sql: string; params: unknown[] }>, current: null as null | Record<string, unknown>, rows: [] as Record<string, unknown>[] }))
 vi.mock('@/lib/shared/db', () => ({
   queryOne: vi.fn(async (sql: string, params: unknown[]) => {

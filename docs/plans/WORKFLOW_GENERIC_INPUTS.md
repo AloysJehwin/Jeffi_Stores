@@ -189,6 +189,11 @@ What the person says beats what the run was started with, everywhere downstream.
   so later nodes, calls and WhatsApp template variables see them.
 - Once a person says the trade or the place is another one, the input's highlights, audience, notes and address of the
   old one are dropped, and so are the sketch's photos.
+- Another spelling of the business name ("Annapoorna", "Annapurna Hotel"), a short name one letter off ("Ravi", "Rani"),
+  a city's other name ("Trichy" for Tiruchirappalli: `city-names.ts`) or an area the listed address names is not another
+  one: everything stays. A road called after a town is not in it: "Salem Main Road, Karur" is in Karur. The word both names
+  end in is the trade, so "Selvam Medicals" is another business than "Kumar Medicals". After a really different name the
+  input's trade no longer counts until they say what they do.
 - Downstream nodes read lead facts as `{{lead.*}}`. The call's own context keeps the inputs, marked "from the lead list,
   not confirmed" until the person has said what they do and where they are.
 - On a test number a person's facts outlive the run: reset the number before testing with different inputs.
@@ -526,6 +531,9 @@ Screens covered:
     { "name": "review_count", "label": "Google reviews", "type": "number", "example": "312" },
     { "name": "years_running", "label": "Years running", "type": "number", "example": "12" },
     { "name": "city", "label": "City", "type": "text", "example": "Madurai" },
+    { "name": "address", "label": "Address", "type": "text", "example": "12 West Masi Street, Madurai" },
+    { "name": "hours", "label": "Opening hours", "type": "text", "example": "9 am to 9 pm, closed on Sundays" },
+    { "name": "google_maps_url", "label": "Google Maps link", "type": "url" },
     { "name": "owner_name", "label": "Owner name", "type": "text" },
     { "name": "language", "label": "Language", "type": "select", "options": ["en", "hi", "ta", "te", "kn", "ml", "mr", "bn", "gu"] },
     { "name": "notes", "label": "Notes for the caller", "type": "long_text" } ] }
@@ -630,7 +638,7 @@ Order and rules: run the checks one at a time; agents never build; no local `nex
    - then `API_DB=1 DATABASE_URL=postgresql://$USER@localhost:5432/jeffi_test CONTROL_PLANE_DATABASE_URL=postgresql://$USER@localhost:5432/jeffi_test npx vitest run -c vitest.db.config.ts controller-service/integration-tests/api-db/workflow-typed-inputs-e2e.test.ts controller-service/integration-tests/api-db/workflow-nodes-e2e.test.ts controller-service/integration-tests/api-db/workflow-branches.test.ts`.
 
    The typed-inputs suite must prove:
-   - (a) `/executions/inputs` lists exactly the 11 declared fields;
+   - (a) `/executions/inputs` lists exactly the 14 declared fields;
    - (b) a dry test with typed values gives `trigger.data` equal to the coerced row, and the call step's `wouldSend.context` holds the rating, reviews, years and source;
    - (c) no tenants/owners/owner_tenants SQL ran (spy);
    - (d) no `outreach_contacts` business columns changed for a pre-existing lead with the same phone (dry);
@@ -645,7 +653,7 @@ Order and rules: run the checks one at a time; agents never build; no local `nex
    - The local DB has real customer data: use only program test numbers and mask PII in any screenshot.
 5. **Browser** on `npm run dev` (controller on `controller.localhost:3000`):
    - Log in with a minted `controller_users` + `controller_sessions` row and the `controller_sid` cookie, then delete both afterwards.
-   - Create "Showcase reach on call" from the template, then open the trigger and check that the 11 inputs and the "Run is about: phone" mapping show.
+   - Create "Showcase reach on call" from the template, then open the trigger and check that the 14 inputs and the "Run is about: phone" mapping show.
    - Test: confirm there is no store/owner picker; type a new business; keep Dry run on; start. Open the run and check that the call step shows `context` with the typed values. Simulate `answered` and see the run finish.
    - Pin test data and reload: the form is prefilled.
    - Toggle a call parameter to Expression and insert `{{input.google_rating}}` from the `{ }` picker: the preview shows 4.6.

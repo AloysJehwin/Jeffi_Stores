@@ -1,3 +1,4 @@
+import type { PromptLocale } from '@/lib/ai/prompt-locale'
 import type { AgentActor } from '@/lib/admin-agent/permissions'
 
 // What runTurn needs from an assistant: its tools, who may use them, its prompt and where chats are kept.
@@ -9,6 +10,8 @@ export interface KitTool {
   inputSchema: { type: 'object'; properties: Record<string, any>; required?: string[] }
   mutating: boolean
   handler: (input: Record<string, unknown>, actor?: AgentActor) => Promise<unknown>
+  /** Outside India: the tool's words for that store (its currency and zone), or null when only an Indian store has it. */
+  abroad?: ((loc: PromptLocale, tool: KitTool) => Partial<Pick<KitTool, 'description' | 'inputSchema'>>) | null
 }
 
 export interface HistoryRow {

@@ -4,6 +4,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Box, Cylinder, FolderOpen, Mail, Package, Pencil, Plus, Search, Shirt, Trash2 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useTranslations } from 'next-intl'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { signOf } from '@/components/admin/kit/format'
 import AdminSelect from '@/components/admin/AdminSelect'
 import { ConfirmDialog, Dialog, EmptyState, FormButton, FormField, NumberInput, TabAction, TabActionsPortal, TextInput, useActionToast } from '@/components/admin/kit'
 import { Sk } from '@/components/admin/kit/skeleton'
@@ -48,6 +50,7 @@ const chip = 'inline-flex h-control items-center gap-1.5 rounded-full border px-
 /** The store's package types: boxes, poly covers, tubes, cases and envelopes that products pick from and the bench recommends. */
 export default function PackagingView() {
   const t = useTranslations('admin.packing')
+  const region = useStoreConfig().region
   const toast = useActionToast()
   const canWrite = useCanWrite('packing:write')
   const [boxes, setBoxes] = useState<PackBox[]>([])
@@ -241,7 +244,7 @@ export default function PackagingView() {
           {num('heightCm', t('packaging.height'))}
           {num('tareGrams', t('packaging.tareG'), t('packaging.tareHint'))}
           {num('maxWeightGrams', t('packaging.maxG'))}
-          {num('cost', t('packaging.costRs'))}
+          {num('cost', region?.isIndia === false ? `${t('packaging.cost')} (${signOf(region.currency).trim()})` : t('packaging.costRs'))}
           <FormField label={t('packaging.barcode')} htmlFor="pk-barcode" span={2}>
             <TextInput id="pk-barcode" value={draft.barcode} onChange={e => set('barcode')(e.target.value)} className="font-mono" />
           </FormField>

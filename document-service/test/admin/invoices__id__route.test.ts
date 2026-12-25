@@ -47,6 +47,7 @@ import { deleteBatchIfEmpty } from '@/lib/orders/inventory-deduct'
 import { getFeatureFlags, getBusinessValues } from '@/lib/catalog/site-controls'
 import { getStoreRegion } from '../../src/lib/store-region'
 import { INDIA_REGION, defaultsForCountry } from '@jeffi/i18n'
+import { TAXED_US, taxReads, taxedTotal } from './_taxed'
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -265,6 +266,15 @@ describe('PATCH /api/admin/invoices/[id]', () => {
       'https://invoice-acme.jeffistores.in/TOKEN',
       null
     )
+  })
+
+  it('works the sales tax of an American store out again, in the email too', async () => {
+    vi.mocked(getStoreRegion).mockResolvedValueOnce(TAXED_US)
+    const query = taxReads(makeClient().query)
+    vi.mocked(withTransaction).mockImplementation(async (fn: any) => fn({ query }))
+    await PATCH(patchReq(VALID_BODY), params)
+    expect(taxedTotal(query, 'orders')).toEqual({ id: ORDER_ID, total: 107.25 })
+    expect(vi.mocked(sendInvoiceFinalizedEmail).mock.calls.at(-1)![3]).toBe(107.25)
   })
 
   it('does not send email when customerEmail is absent', async () => {

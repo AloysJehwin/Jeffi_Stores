@@ -164,10 +164,12 @@ describe('CheckoutReviewPage', () => {
     fetchMock.mockImplementation(async (url: string) => {
       if (url === '/api/user/addresses') return ok({ addresses: [address] })
       if (url === '/api/shipping/rate') return ok({ serviceable: false })
+      if (url.startsWith('/api/products/edd')) return ok({ edd: '2026-03-06' })
       return ok({})
     })
     render(<CheckoutReviewPage />)
     expect((await screen.findAllByText(/Delivery is not available to this pincode/)).length).toBeGreaterThan(0)
+    expect(screen.queryByText('Expected Delivery')).toBeNull()
     expect(screen.getByRole('button', { name: /Place Order/ })).toBeDisabled()
   })
 
@@ -220,6 +222,53 @@ describe('CheckoutReviewPage', () => {
     fireEvent.click(screen.getByText('Marie Curie').closest('label')!.querySelector('input')!)
     expect(await screen.findByText('Unavailable')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Order and pay' })).toBeDisabled()
+  })
+
+  it('shows the tax the prices hold in a German store, and adds it to the total where prices leave it out', async () => {
+    flags = { codEnabled: true, razorpayEnabled: false, gstEnabled: false, upiEnabled: false }
+    const asked: any[] = []
+    let answer: (v: unknown) => void = () => {}
+    const base = fetchMock.getMockImplementation()!
+    const at = (over: object) => ({ ...address, id: 'a2', full_name: 'Lena Vogel', phone: '', ...over })
+    const serve = (home: object) =>
+      fetchMock.mockImplementation(async (url: string, init?: any) => {
+        if (url === '/api/user/addresses') return ok({ addresses: [home] })
+        if (url === '/api/shipping/rate') return ok({ charge: 4.9, serviceable: true, source: 'zone' })
+        if (url !== '/api/checkout/tax') return base(url, init)
+        asked.push(JSON.parse(init.body))
+        return new Promise(r => (answer = v => r(ok(v) as any)))
+      })
+    const total = () => screen.getByText('Total').nextElementSibling!.textContent!
+    const settle = async (tax: object) => {
+      await waitFor(() => expect(asked.at(-1)?.shipping).toBe(4.9))
+      answer({ tax })
+    }
+
+    region = { country: 'DE', isIndia: false, ...defaultsForCountry('DE'), taxRegime: 'simple', pricesIncludeTax: true }
+    serve(at({ city: 'Berlin', state: '', postal_code: '10115', country: 'Germany', country_code: 'DE' }))
+    const { unmount } = render(<CheckoutReviewPage />)
+    const place = await screen.findByRole('button', { name: 'Order and pay' })
+    // The price is what is paid whatever the tax in it, so nothing waits for the answer.
+    await waitFor(() => expect(place).toBeEnabled())
+    const before = total()
+    await settle({ lines: [{ name: 'VAT', rate: 19, taxable: 100, amount: 19 }], added: 0, included: true })
+    expect((await screen.findByText('Including VAT 19%')).nextElementSibling).toHaveTextContent('€19.00')
+    expect(total()).toBe(before)
+    expect(asked.at(-1)).toMatchObject({ country: 'DE', discount: 0, business: 0, lines: [{ amount: expect.any(Number) }] })
+    unmount()
+
+    asked.length = 0
+    region = { country: 'US', isIndia: false, ...defaultsForCountry('US'), taxRegime: 'simple', pricesIncludeTax: false }
+    serve(at({ city: 'Oakland', state: 'CA', postal_code: '94612', country: 'United States', country_code: 'US' }))
+    render(<CheckoutReviewPage />)
+    expect(await screen.findByText('Working out the tax…')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Place Order — Pay on Delivery/ })).toBeDisabled()
+    const without = Number(total().replace(/[^\d.]/g, ''))
+    await settle({ lines: [{ name: 'Sales tax', rate: 7.25, taxable: 100, amount: 7.25 }], added: 7.25, included: false })
+    expect((await screen.findByText('Sales tax 7.25%')).nextElementSibling).toHaveTextContent('$7.25')
+    expect(Number(total().replace(/[^\d.]/g, ''))).toBeCloseTo(without + 7.25, 2)
+    expect(screen.getByRole('button', { name: /Place Order — Pay on Delivery/ })).toBeEnabled()
+    expect(asked.at(-1)).toMatchObject({ country: 'US', state: 'CA' })
   })
 
   it('keeps the usual button outside Europe, and on the business portal', async () => {

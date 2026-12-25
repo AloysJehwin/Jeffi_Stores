@@ -132,6 +132,12 @@ describe('studio working pages and carousels', () => {
   const narrow = (notes: string[]) => notes.filter(n => / out about .+ on a \d+px-wide screen/.test(n))
   const sliver = (notes: string[]) => notes.filter(n => /cut the last card by a sliver/.test(n))
 
+  it('flags a typed price in any currency, with the sign on either side', () => {
+    const prices = (text: string) => lint(`<section className="mx-auto max-w-6xl px-4"><p>${text}</p></section>`, 'cart').filter(n => /^Do not type prices/.test(n)).length
+    for (const text of ['From ₹499', 'Rs. 499', '€19.99', '19,99 €', 'EUR 20', '20 £']) expect(prices(text), text).toBe(1)
+    for (const text of ['Ready in 20 minutes', '3 sizes', 'Since 1998']) expect(prices(text), text).toBe(0)
+  })
+
   it('flags working parts drawn too narrow, and leaves the 7/5 split, a sign-in card and a full-width core alone', () => {
     const steps = '<ContactForm /><AddressForm /><DeliveryOptions /><PaymentStep />'
     expect(narrow(lint(`<section className="mx-auto max-w-6xl px-4"><div className="grid gap-6 lg:grid-cols-3"><div className="flex flex-col gap-4">${steps}</div><OrderSummary /><TrustBadges /></div></section>`, 'checkout'))).toEqual([

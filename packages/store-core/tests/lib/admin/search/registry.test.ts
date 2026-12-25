@@ -114,6 +114,14 @@ describe('buildAdminSearchIndex: region', () => {
     expect(ids(build('super_admin', scopes, { region: { isIndia: false } }))).not.toContain('page:/admin/delhivery')
     expect(ids(build('super_admin', ['orders:read'], { lockedScopes: ['delhivery:read'], region: { isIndia: false } }))).not.toContain('page:/admin/delhivery')
   })
+
+  it('leaves the finance tabs of Indian payment rails out for a store elsewhere', () => {
+    const tabs = (region?: { isIndia: boolean }) => ids(build('super_admin', ['financial:read'], { region })).filter(id => id.startsWith('tab:/admin/financial:'))
+    const indian = ['cod_remittance', 'razorpay', 'marketplaces', 'disputes'].map(id => `tab:/admin/financial:${id}`)
+    expect(tabs()).toEqual(expect.arrayContaining(indian))
+    expect(tabs({ isIndia: true })).toEqual(tabs())
+    expect(tabs({ isIndia: false })).toEqual(tabs().filter(id => !indian.includes(id)))
+  })
 })
 
 describe('buildAdminSearchIndex: wallet', () => {

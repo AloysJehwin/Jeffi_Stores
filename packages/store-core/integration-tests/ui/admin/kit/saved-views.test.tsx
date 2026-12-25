@@ -14,12 +14,26 @@ const toast = { success: vi.fn(), error: vi.fn(), info: vi.fn(), warning: vi.fn(
 vi.mock('@/components/admin/kit/toast', () => ({ useActionToast: () => toast }))
 let confirmResult = true
 let promptResult: string | null = 'My view'
+let promptAsked: any
 vi.mock('@/contexts/ConfirmContext', () => ({
   useConfirm: () => () => Promise.resolve(confirmResult),
-  usePrompt: () => () => Promise.resolve(promptResult),
+  usePrompt: () => (o: any) => {
+    promptAsked = o
+    return Promise.resolve(promptResult)
+  },
 }))
 
 import { SavedViewsMenu, ShareFilterLink, viewQueryOf } from '@/components/admin/kit/saved-views'
+
+let region: Record<string, unknown> | undefined
+vi.mock('@/contexts/StoreConfigContext', async importOriginal => {
+  const actual = await importOriginal<typeof import('@/contexts/StoreConfigContext')>()
+  return { ...actual, useStoreConfig: () => ({ ...actual.useStoreConfig(), region }) }
+})
+const GERMANY = { country: 'DE', currency: 'EUR', timeZone: 'Europe/Berlin', taxRegime: 'none', fyStartMonth: 1, isIndia: false }
+beforeEach(() => {
+  region = undefined
+})
 
 const fields: any[] = [
   { name: 'status', label: 'Status', type: 'select', options: [{ value: 'paid', label: 'Paid' }] },
@@ -156,6 +170,15 @@ describe('SavedViewsMenu', () => {
     apiMock.mockResolvedValue({ ok: true, data: { views, canShare: false } })
     render(<SavedViewsMenu entity="orders" fields={fields} />)
     expect(await screen.findByRole('button', { name: /Paid orders/ })).toBeInTheDocument()
+  })
+
+  it('abroad suggests a name without cash on delivery', async () => {
+    region = GERMANY
+    search = 'status=paid'
+    apiMock.mockResolvedValue({ ok: true, data: { views: [], canShare: false } })
+    open()
+    fireEvent.click(await screen.findByRole('button', { name: /Save current filters as a view/ }))
+    await waitFor(() => expect(promptAsked?.placeholder).toBe('e.g. Paid, to ship'))
   })
 })
 

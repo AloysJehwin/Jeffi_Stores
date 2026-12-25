@@ -22,8 +22,6 @@ import {
   Table,
   api,
   change,
-  count,
-  money,
   type Col,
   type Tone,
 } from '@/components/admin/channels/ui'
@@ -46,6 +44,7 @@ import {
   type Range,
 } from './inventoryOverviewPeriod'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
+import { useStoreKpiFormats, type StoreKpiFormats } from '@admin/app/(admin)/admin/_insights/kpi-format'
 
 const CATEGORY_PALETTE = [
   'rgb(59 130 246)',
@@ -239,7 +238,8 @@ function PeriodPicker({ value, today, onChange }: { value: Range; today: string;
     '90d': t('inventory.presets.d90'),
     fy: t('inventory.presets.fy'),
   }
-  const active = matchPreset(value, today)
+  const fyStartMonth = useStoreConfig().region?.fyStartMonth
+  const active = matchPreset(value, today, fyStartMonth)
   return (
     <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:justify-between">
       <div className="flex w-fit h-control gap-0.5 p-0.5 shrink-0 bg-surface-elevated border border-border-default rounded-lg overflow-x-auto max-w-full">
@@ -247,7 +247,7 @@ function PeriodPicker({ value, today, onChange }: { value: Range; today: string;
           <button
             key={p.id}
             type="button"
-            onClick={() => onChange(presetRange(p.id, today))}
+            onClick={() => onChange(presetRange(p.id, today, fyStartMonth))}
             className={`px-2.5 text-xs font-medium rounded-md whitespace-nowrap ${
               active === p.id ? 'bg-accent-500 text-white' : 'text-foreground-muted hover:text-foreground'
             }`}
@@ -331,7 +331,7 @@ function AttentionList({ items }: { items: AttentionItem[] }) {
   )
 }
 
-function buildAttention(d: Overview, t: ReturnType<typeof useTranslations>): AttentionItem[] {
+function buildAttention(d: Overview, t: ReturnType<typeof useTranslations>, money: StoreKpiFormats['money'], india: boolean): AttentionItem[] {
   const out: AttentionItem[] = []
   if (d.sellingOut.length)
     out.push({
@@ -388,7 +388,7 @@ function buildAttention(d: Overview, t: ReturnType<typeof useTranslations>): Att
       key: 'no-cost',
       tone: 'amber',
       title: t('inventory.attention.noCost', { count: String(d.stock.noCost) }),
-      detail: t('inventory.attention.noCostDetail', { value: money(d.stock.valueEstimated) }),
+      detail: t(india ? 'inventory.attention.noCostDetail' : 'inventory.abroad.noCostDetail', { value: money(d.stock.valueEstimated) }),
       href: valuationHref(),
       external: true,
       cta: t('inventory.tabs.valuation'),
@@ -449,10 +449,13 @@ function buildAttention(d: Overview, t: ReturnType<typeof useTranslations>): Att
 }
 
 export default function InventoryOverviewTab() {
+  const { money, count } = useStoreKpiFormats()
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
   const f = useStoreFormatters()
-  const tz = useStoreConfig().region?.timeZone
+  const region = useStoreConfig().region
+  const tz = region?.timeZone
+  const india = region?.isIndia !== false
   const router = useRouter()
   const pathname = usePathname()
   const searchParams = useSearchParams()
@@ -506,7 +509,7 @@ export default function InventoryOverviewTab() {
     router.replace(`${pathname}?${params.toString()}`, { scroll: false })
   }
 
-  const attention = useMemo(() => (data ? buildAttention(data, t) : []), [data, t])
+  const attention = useMemo(() => (data ? buildAttention(data, t, money, india) : []), [data, t, money, india])
   const segments = useMemo(() => (data ? buildCategorySegments(data.byCategory, t('inventory.overview.other')) : []), [data, t])
   const topSkus: RankedItem[] = useMemo(
     () =>

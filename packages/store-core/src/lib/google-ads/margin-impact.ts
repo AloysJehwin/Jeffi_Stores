@@ -1,6 +1,7 @@
 import { queryMany, queryOne } from '@/lib/shared/db'
 import { computeReturnMetrics, googleAdsOrderStats } from './attribution'
 import { dateInZone } from './sync'
+import { accountZone } from './account-region'
 
 // Our view of a Google recommendation: what the extra conversions Google forecasts are worth in
 // profit at the store's own margin (cost_price), less the extra spend; the break-even ROAS / CPA
@@ -68,7 +69,7 @@ export function marginImpact(rec: RecImpactInput, econ: Economics, oosShare: num
 /** The store's margin and order value: Google-attributed orders first, every paid order as the fallback. */
 export async function loadEconomics(days = 90, now = new Date()): Promise<Economics> {
   const acc = await queryOne<{ time_zone: string | null }>(`SELECT time_zone FROM ads_account WHERE id = 1`).catch(() => null)
-  const tz = acc?.time_zone || 'Asia/Kolkata'
+  const tz = await accountZone(acc)
   const to = dateInZone(now, tz)
   const start = new Date(`${to}T00:00:00Z`)
   start.setUTCDate(start.getUTCDate() - (days - 1))

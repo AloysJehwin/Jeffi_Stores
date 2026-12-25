@@ -1,5 +1,6 @@
 {
   "language": "Language",
+  "languageBeta": "Beta",
   "preferredLanguage": {
     "label": "Preferred language",
     "hint": "Pages, emails and messages follow the language you choose.",
@@ -151,12 +152,21 @@
     "reportTitle": "Report a problem",
     "reportBody": "If something on this site is hard to use, write to <link>{email}</link>. Tell us the page, what you were trying to do and the assistive technology you use. We aim to reply within 5 working days.",
     "reportBodyNoEmail": "If something on this site is hard to use, tell the site owner through the contact details on this site. Describe the page, what you were trying to do and the assistive technology you use.",
-    "acr": "An Accessibility Conformance Report is available on request."
+    "acr": "An Accessibility Conformance Report is available on request.",
+    "abroad": {
+      "standardBody": "We build this site to meet WCAG 2.2 level AA. We test with a keyboard and with screen readers, and we keep improving."
+    }
   },
   "priorPrice": {
     "label": "Lowest price in the last 30 days: {price}",
     "since": "Lowest price since {date}: {price}",
     "short": "30-day low: {price}",
     "shortSince": "Low since {date}: {price}"
+  },
+  "tax": {
+    "including": "Including {tax}",
+    "included": "Tax included",
+    "atCheckout": "Tax is added at checkout",
+    "working": "Working out the tax…"
   }
 }

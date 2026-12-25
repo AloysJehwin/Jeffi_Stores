@@ -237,6 +237,14 @@ CREATE TRIGGER trg_audit_shipping_zones AFTER INSERT OR DELETE OR UPDATE ON publ
 
 
 --
+-- Name: tax_rates trg_audit_tax_rates; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER trg_audit_tax_rates AFTER INSERT OR DELETE OR UPDATE ON public.tax_rates FOR EACH ROW EXECUTE FUNCTION public.audit_row_change();
+
+
+
+--
 -- Name: suppliers trg_audit_suppliers; Type: TRIGGER; Schema: public; Owner: -
 --
 

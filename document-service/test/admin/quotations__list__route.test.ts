@@ -36,11 +36,20 @@ vi.mock('../../src/lib/brand.js', () => ({
   storeOrigin: vi.fn(async () => ({ city: 'Chennai', state: 'Tamil Nadu' })),
 }))
 
+// India unless a test names another store.
+vi.mock('../../src/lib/store-region', async importOriginal => {
+  const real = await importOriginal<typeof import('../../src/lib/store-region')>()
+  return { ...real, getStoreRegion: vi.fn(async () => INDIA_REGION) }
+})
+
 vi.mock('../../src/lib/draft-locks.js', () => ({
   lockBadges: vi.fn(async () => ({})),
   lockNewDraft: vi.fn(),
 }))
 
+import { INDIA_REGION, defaultsForCountry } from '@jeffi/i18n'
+import { TAXED_US, taxReads } from './_taxed'
+import { getStoreRegion } from '../../src/lib/store-region'
 import { GET, POST } from '../../src/admin/quotations/list.js'
 import { queryOne, queryMany, withTransaction } from '@jeffi/tenancy'
 import { lockBadges, lockNewDraft } from '../../src/lib/draft-locks.js'
@@ -135,6 +144,27 @@ describe('POST quotations/list', () => {
     expect(body.quotation.id).toBe('qt-1')
     expect(mockInsertItem).toHaveBeenCalledTimes(1)
     expect(mockLockNewDraft).toHaveBeenCalledWith(expect.anything(), 'quotation', 'qt-1')
+  })
+  it("fills a missing state from the store's own only in India", async () => {
+    mockQueryOne.mockResolvedValue({ max_seq: null } as any)
+    const state = async () => {
+      const query = vi.fn().mockResolvedValue({ rows: [{ id: 'qt-1' }] })
+      mockWithTx.mockImplementation(async (fn: any) => fn({ query }))
+      expect((await POST(makeReq('POST', { consignee_name: 'Acme', items: [{ product_name: 'Widget' }] }, '', adminClaims))).status).toBe(201)
+      return query.mock.calls[0][1][6]
+    }
+    expect(await state()).toBe('Tamil Nadu')
+    vi.mocked(getStoreRegion).mockResolvedValueOnce({ country: 'DE', isIndia: false, ...defaultsForCountry('DE') })
+    expect(await state()).toBe('')
+  })
+  it('adds the sales tax of an American store to the quoted total', async () => {
+    mockQueryOne.mockResolvedValue({ max_seq: null } as any)
+    vi.mocked(getStoreRegion).mockResolvedValueOnce(TAXED_US)
+    mockWithTx.mockImplementation(async (fn: any) => fn({ query: taxReads(() => ({ rows: [{ id: 'qt-1' }] })) }))
+    const res = await POST(makeReq('POST', { consignee_name: 'Acme', items: [{ product_name: 'Bench' }] }, '', adminClaims))
+    expect((await res.json()).quotation).toMatchObject({
+      total_amount: 107.25, prices_include_tax: false, tax_lines: [{ name: 'Sales tax', rate: 7.25, taxable: 100, amount: 7.25 }],
+    })
   })
   it('starts seq at 1 when no prior quotations', async () => {
     mockQueryOne.mockResolvedValue({ max_seq: null } as any)

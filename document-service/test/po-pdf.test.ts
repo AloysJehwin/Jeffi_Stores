@@ -1,3 +1,4 @@
+import { createRequire } from 'node:module'
 import { vi, describe, it, expect, beforeEach } from 'vitest'
 
 vi.mock('pdfkit', () => {
@@ -156,9 +157,10 @@ describe('po-pdf', () => {
       expect(abroad).toContain('EUR 25.00')
       expect(abroad).toContain('EUR 2,500.00')
       expect(abroad).toContain('EUR 5,000.00')
-      expect(has(abroad, /₹/)).toBe(false)
-      expect(india).toContain('₹25.00')
-      expect(india).toContain('₹5,000.00')
+      expect(india).toContain('Rs. 25.00')
+      expect(india).toContain('Rs. 5,000.00')
+      // Helvetica has no rupee sign.
+      expect(has([...abroad, ...india], /₹/)).toBe(false)
 
       for (const lines of [abroad, india]) {
         expect(lines).toContain('31 Dec 2026')
@@ -167,6 +169,28 @@ describe('po-pdf', () => {
 
       expect(abroad).toContain('Hauptstraße 5, 10115 Berlin, Germany')
       expect(india).toContain('Station Road, Raipur, CG 492001')
+    })
+
+    it("prints the supplier's GSTIN below an address of several lines", async () => {
+      await generatePurchaseOrderPDF({ ...mockPO, supplier_address: '12 Market Road\nChennai\nTamil Nadu 600001', supplier_gstin: '33ABCDE1234F1Z5' }, mockItems, mockBusiness)
+      const calls = (vi.mocked(PDFDocument).mock.results.at(-1)!.value as any).text.mock.calls as any[][]
+      const y = (start: string) => calls.find(([text]) => String(text).startsWith(start))![2]
+      // The stand-in measures every text 20 high.
+      expect(y('GSTIN: 33ABCDE1234F1Z5')).toBe(y('12 Market Road') + 20)
+    })
+
+    it('leaves room for a seven-digit amount on one line in either currency', async () => {
+      // The real library, past the stand-in above.
+      const ruler = new (createRequire(import.meta.url)('pdfkit'))().font('Helvetica').fontSize(9)
+      const lathe: POItem[] = [{ product_name: 'Lathe', variant_name: null, quantity: 5, unit_cost: 246900.5 }]
+      const order = { ...mockPO, total_amount: 1234502.5 }
+      await generatePurchaseOrderPDF({ ...order, currency: 'EUR' }, lathe, { ...mockBusiness, region: DE })
+      await generatePurchaseOrderPDF(order, lathe, mockBusiness)
+      const amounts = vi.mocked(PDFDocument).mock.results
+        .flatMap(r => (r.value as any).text.mock.calls as any[][])
+        .filter(([text]) => /^(EUR|Rs\.) [\d,.]+$/.test(String(text)))
+      expect(amounts.map(([text]) => text)).toEqual(expect.arrayContaining(['EUR 1,234,502.50', 'Rs. 12,34,502.50']))
+      for (const [text, , , options] of amounts) expect(ruler.widthOfString(text)).toBeLessThanOrEqual(options.width)
     })
   })
 })

@@ -13,7 +13,7 @@ export interface Box {
 }
 
 export interface PlaceOptions {
-  /** Preferred side and alignment; default bottom-start. `-end` lines up the far edges (right edge for top/bottom). */
+  /** Preferred side and alignment; default bottom-start. `-end` lines up the far edges (right edge for top/bottom, see `rtl`). */
   placement?: Placement
   /** Gap between trigger and popup, px. Default 4. */
   offset?: number
@@ -21,6 +21,8 @@ export interface PlaceOptions {
   padding?: number
   /** Open on the opposite side when it has more room than the preferred one. Default true. */
   flip?: boolean
+  /** Right-to-left text: `left` and `right` trade places, and so do `-start` and `-end` above and below the trigger. */
+  rtl?: boolean
 }
 
 export interface Placed {
@@ -49,8 +51,9 @@ const clamp = (v: number, min: number, max: number) => (max < min ? min : Math.m
 export function placeFloating(anchor: Box, floating: { width: number; height: number }, viewport: { width: number; height: number }, opts: PlaceOptions = {}): Placed {
   const { offset = POPOVER_OFFSET, padding = POPOVER_PADDING, flip = true } = opts
   const want = parsePlacement(opts.placement)
-  const align = want.align
-  let side = want.side
+  const swap = opts.rtl && isVertical(want.side)
+  const align = swap && want.align !== 'center' ? (want.align === 'start' ? 'end' : 'start') : want.align
+  let side = opts.rtl ? (isVertical(want.side) ? want.side : OPPOSITE[want.side]) : want.side
   const bottom = anchor.top + anchor.height
   const right = anchor.left + anchor.width
   const roomOf = (s: Side) =>

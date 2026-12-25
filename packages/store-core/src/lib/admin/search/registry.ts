@@ -131,7 +131,7 @@ export interface SearchIndexOptions {
   scopes: string[]
   /** Scopes the role grants but the plan doesn't sell (session.lockedScopes); those pages are listed locked. */
   lockedScopes?: string[]
-  /** The store's region: India-only pages are left out elsewhere (lib/admin/nav). None reads India. */
+  /** The store's region: India-only pages and tabs are left out elsewhere (lib/admin/nav). None reads India. */
   region?: Pick<StoreRegion, 'isIndia'>
   /** The shipping wallet is shown only to tenants on platform Delhivery (see AdminLayout). */
   showWallet?: boolean
@@ -225,6 +225,7 @@ export function buildAdminSearchIndex({ role, scopes, lockedScopes, region, show
     const page = pages.get(pageHref)
     if (!page) continue
     for (const tab of tabs) {
+      if (tab.indiaOnly && region?.isIndia === false) continue
       const raw = tab.href ?? `${pageHref}?tab=${encodeURIComponent(tab.id)}`
       if (!tabOpen(tab, raw, role, scopes)) continue
       const href = toHub(raw)

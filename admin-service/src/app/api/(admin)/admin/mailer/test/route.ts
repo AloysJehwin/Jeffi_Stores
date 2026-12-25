@@ -38,7 +38,7 @@ export async function POST(request: NextRequest) {
   const m = await mailFor('email.marketing', { kind: 'staff', email: admin.email })
   const r = renderBroadcastEmail({
     email, template, registered, baseUrl: await storeBaseUrlAsync(), fallbackSubject: String(body.subject || m.t('fallbackSubject')),
-    scenario: broadcastScenario(admin.first_name, coupon, email.vars), unsubscribeUrl: '#', words: { t: m.t, lang: m.locale },
+    scenario: broadcastScenario(admin.first_name, coupon, email.vars, m.region?.currency), unsubscribeUrl: '#', words: { t: m.t, lang: m.locale },
   })
   try {
     await sendAuditedMail({

@@ -5,6 +5,24 @@ import { saveTranslations } from './messages'
 import { updateSession, type SessionRow } from './sessions'
 import { isSupportLanguage, languageLabel } from './types'
 
+// The shop languages in Latin letters a store abroad may write in, and Arabic. Never offered for an Indian store's chats.
+const ABROAD = ['es', 'pt', 'fr', 'de', 'id', 'ar']
+const LATIN_ABROAD = new Set(['es', 'pt', 'fr', 'de', 'id'])
+const abroad = (code: string | null | undefined): code is string => !!code && ABROAD.includes(code)
+
+/** The store's default language, read only when a message's script can't settle it; null when it can't be read. */
+async function storeLanguage(): Promise<string | null> {
+  try {
+    const { getStoreLocales } = await import('@/lib/i18n/store-locales')
+    return (await getStoreLocales()).defaultLocale
+  } catch {
+    return null
+  }
+}
+
+const sameText = (a: string, b: string) => a.replace(/\s+/g, ' ').trim().toLowerCase() === b.replace(/\s+/g, ' ').trim().toLowerCase()
+const wordCount = (text: string) => (text.match(/\p{L}{2,}/gu) ?? []).length
+
 // Two-way chat translation. Each message keeps the words as written (message + lang) and caches
 // translations by language. Detection is by script where the script settles it; Devanagari and
 // Latin text are disambiguated by the model only when it matters (no session language yet).
@@ -21,18 +39,22 @@ const SCRIPTS: Array<[RegExp, string]> = [
   [/[؀-ۿ]/, 'ur'],
 ]
 
-/** Best-effort language of a message; `fallback` (the session's language) settles ambiguous text. */
-export function detectLang(text: string, fallback?: string | null): string | null {
+/** Best-effort language of a message; `fallback` (the session's language) settles ambiguous text. `source`, the store's
+ *  language: in a store abroad Latin text reads as its language when it writes in Latin letters, Arabic letters as
+ *  Arabic. Without it, as always. */
+export function detectLang(text: string, fallback?: string | null, source?: string | null): string | null {
   const t = text.replace(/https?:\/\/\S+/g, '').trim()
   if (!t) return fallback ?? null
-  for (const [re, code] of SCRIPTS) if (re.test(t)) return code
+  for (const [re, code] of SCRIPTS) if (re.test(t)) return code === 'ur' && (source === 'ar' || fallback === 'ar') ? 'ar' : code
   if (/[ऀ-ॿ]/.test(t)) return fallback === 'mr' ? 'mr' : 'hi'
-  if (/[a-z]/i.test(t)) return fallback && fallback !== 'en' && !/[ऀ-෿]/.test(t) ? fallback : 'en'
+  if (/[a-z]/i.test(t)) return fallback && fallback !== 'en' && !/[ऀ-෿]/.test(t) ? fallback : source && LATIN_ABROAD.has(source) ? source : 'en'
   return fallback ?? null
 }
 
-/** Ask the model when the script can't tell (first Devanagari or romanised message). */
-export async function detectLangAi(text: string): Promise<string | null> {
+/** Ask the model when the script can't tell (first Devanagari or romanised message). A store abroad (`source`) adds its
+ *  languages to the answers. */
+export async function detectLangAi(text: string, source?: string | null): Promise<string | null> {
+  const codes = `en, hi, ta, te, kn, ml, mr, bn, gu, pa, ur, or${abroad(source) ? `, ${ABROAD.join(', ')}` : ''}`
   try {
     const r = await aiChat({
       messages: [
@@ -40,7 +62,7 @@ export async function detectLangAi(text: string): Promise<string | null> {
           role: 'system',
           content:
             'Identify the language the customer is writing in. Romanised Hindi ("mera order kab aayega") counts as Hindi. ' +
-            'Answer with JSON {"lang":"<code>"} using one of: en, hi, ta, te, kn, ml, mr, bn, gu, pa, ur, or.',
+            `Answer with JSON {"lang":"<code>"} using one of: ${codes}.`,
         },
         { role: 'user', content: text.slice(0, 500) },
       ],
@@ -52,7 +74,7 @@ export async function detectLangAi(text: string): Promise<string | null> {
       feature: 'support_translate',
     })
     const lang = JSON.parse(r.content || '{}').lang
-    return isSupportLanguage(lang) ? lang : null
+    return isSupportLanguage(lang) || (abroad(source) && ABROAD.includes(lang)) ? lang : null
   } catch {
     return null
   }
@@ -68,7 +90,12 @@ export async function settleCustomerLang(s: SessionRow, text: string): Promise<{
   let lang = detectLang(t, s.customer_lang)
   if (!s.customer_lang) {
     const scripted = SCRIPTS.some(([re]) => re.test(t))
-    if (!scripted) lang = (await detectLangAi(t)) ?? lang
+    if (!scripted) {
+      // The first message in Latin letters: in a store abroad German or English look alike, so the store's language is
+      // the starting guess and the model may name it.
+      const source = await storeLanguage()
+      lang = (await detectLangAi(t, source)) ?? detectLang(t, null, source)
+    }
   } else if (lang === s.customer_lang || lang === 'en' || !lang) {
     return { lang, session: s }
   }
@@ -102,7 +129,9 @@ export async function translateMany(texts: string[], to: string, from?: string |
     })
     const out = JSON.parse(r.content || '{}').t
     if (!Array.isArray(out)) return texts.map(() => null)
-    return texts.map((_, i) => (typeof out[i] === 'string' && out[i].trim() ? out[i] : null))
+    // Between two languages in Latin letters a reply that repeats its source was not translated.
+    const copies = !!from && from !== to && [from, to].every(c => c === 'en' || LATIN_ABROAD.has(c))
+    return texts.map((text, i) => (typeof out[i] === 'string' && out[i].trim() && !(copies && wordCount(text) >= 3 && sameText(out[i], text)) ? out[i] : null))
   } catch {
     return texts.map(() => null)
   }

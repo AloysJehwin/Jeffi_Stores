@@ -3,7 +3,7 @@
 import { ExportButton } from '@/components/admin/export/ExportButton'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
-import { Banner, Kpi, Section, count, money, type Col } from '@/components/admin/channels/ui'
+import { Banner, Kpi, Section, type Col } from '@/components/admin/channels/ui'
 import { CardTable as Table } from '@/components/admin/kit/card-table'
 import { useOverviewData } from '@/components/admin/overview/kit'
 import { TransactionsTabSkeleton } from './FinanceSkeletons'
@@ -19,6 +19,7 @@ import {
 import { SplitRow } from '@/components/admin/kit'
 import type { T } from './shared'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
+import { useStoreKpiFormats } from '@admin/app/(admin)/admin/_insights/kpi-format'
 
 type Totals = { inflow: number; outflow: number; net: number; count: number }
 type MethodRow = { method: string; inflow: number; outflow: number; count: number }
@@ -95,6 +96,7 @@ export function TransactionsTab() {
 
 function Body({ d }: { d: TxnOverview }) {
   const t = useTranslations('admin.commerce')
+  const { money, count } = useStoreKpiFormats()
   const seriesLabels = { inflow: t('financial.kpi.inflow'), outflow: t('financial.kpi.outflow') }
   const kindLabel = kindLabels(t)
   const c = d.current

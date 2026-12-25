@@ -24,12 +24,15 @@ vi.mock('@/lib/email', () => ({
   sendOTPEmail: vi.fn(),
 }))
 
-vi.mock('@/lib/shared/sms', () => ({ sendOTPSMS: vi.fn() }))
+vi.mock('@/lib/shared/sms', () => ({ sendOTPSMS: vi.fn().mockResolvedValue(true) }))
 vi.mock('@/lib/shared/whatsapp', () => ({ sendOTPWhatsApp: vi.fn() }))
 
 vi.mock('@/lib/legals/policies', () => ({
   POLICY_VERSION: 'v1',
 }))
+
+const region = vi.hoisted(() => ({ isIndia: true, country: 'IN' }))
+vi.mock('@/lib/region/store-region-server', () => ({ getStoreRegion: vi.fn(async () => region) }))
 
 import { POST as sendOtpPOST } from '@storefront/app/api/(public)/auth/send-otp/route'
 import { POST as verifyOtpPOST } from '@storefront/app/api/(public)/auth/verify-otp/route'
@@ -119,6 +122,20 @@ describe('POST /api/auth/send-otp', () => {
       const body = await res.json()
       expect(body.message).toMatch(/sent/i)
       expect(body.email).toBe('user@example.com')
+    })
+
+    it('sends the code of a store outside India by email, whatever channel is asked for', async () => {
+      vi.mocked(otpLib.checkSendOtpRateLimit).mockResolvedValue(ALLOWED_RATE_LIMIT)
+      vi.mocked(db.queryOne).mockResolvedValue({ ...EXISTING_USER, phone: '+4915112345678', phone_verified: true })
+      vi.mocked(emailLib.sendOTPEmail).mockResolvedValue({ success: true } as any)
+      const ask = () => sendOtpPOST(sendRequest({ email: 'user@example.com', phone: '+4915112345678', channel: 'sms', isSignup: false }) as any)
+      Object.assign(region, { isIndia: false, country: 'DE' })
+      expect((await ask()).status).toBe(200)
+      expect(emailLib.sendOTPEmail).toHaveBeenCalledTimes(1)
+      expect(sendOTPSMS).not.toHaveBeenCalled()
+      Object.assign(region, { isIndia: true, country: 'IN' })
+      await ask()
+      expect(sendOTPSMS).toHaveBeenCalledTimes(1)
     })
 
     it('sets requiresPolicyAcceptance when policy version differs', async () => {

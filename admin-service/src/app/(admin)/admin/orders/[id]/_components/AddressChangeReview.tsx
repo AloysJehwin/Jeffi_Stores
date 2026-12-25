@@ -5,6 +5,8 @@ import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { townLine } from '@/lib/site/address-lines'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { useActionToast } from '@/components/admin/kit/toast'
 import { TextArea } from '@/components/admin/kit/form'
@@ -58,6 +60,7 @@ const DATE_PARTS: Intl.DateTimeFormatOptions = {
 function AddressCard({ title, address, highlight }: { title: string; address: Address | null; highlight?: boolean }) {
   const t = useTranslations('admin.commerce')
   const india = useStoreIsIndia()
+  const home = useStoreConfig().region?.country
   return (
     <div
       className={`rounded-lg border p-4 ${highlight ? 'border-accent-500/50 bg-accent-500/5' : 'border-border-default'}`}
@@ -72,7 +75,7 @@ function AddressCard({ title, address, highlight }: { title: string; address: Ad
           </p>
           {address.landmark && <p>{t('orders.addressChange.landmark', { landmark: address.landmark })}</p>}
           <p>
-            {address.city}, {address.state} {address.postal_code}
+            {townLine(address, home)}
           </p>
           {!india && address.country && <p>{address.country}</p>}
           <p>{t('orders.addressChange.phone', { phone: address.phone })}</p>
@@ -101,6 +104,7 @@ export default function AddressChangeReview({
   const tc = useTranslations('common')
   const f = useStoreFormatters()
   const india = useStoreIsIndia()
+  const home = useStoreConfig().region?.country
   const fmtDate = (iso: string) => f.date(iso, DATE_PARTS)
   const statusLabels: Record<string, string> = {
     pending: t('orders.addressChange.status.pending'),
@@ -136,7 +140,7 @@ export default function AddressChangeReview({
       if (!res.ok) throw new Error(data.error || t('orders.addressChange.failed'))
       toast.success(
         action === 'approve'
-          ? data.gstSplitChanged
+          ? india && data.gstSplitChanged
             ? t('orders.addressChange.approvedGst')
             : t('orders.addressChange.approved')
           : t('orders.addressChange.rejected')
@@ -292,7 +296,7 @@ export default function AddressChangeReview({
                     {statusLabels[r.status]}
                   </span>
                   <span>
-                    {r.newAddress.city}, {r.newAddress.state} {r.newAddress.postal_code}
+                    {townLine(r.newAddress, home)}
                   </span>
                   <span className="text-foreground-muted">{fmtDate(r.reviewedAt || r.createdAt)}</span>
                   {r.adminNotes && <span className="w-full text-foreground-muted [overflow-wrap:anywhere]">{t('orders.addressChange.note', { note: r.adminNotes })}</span>}

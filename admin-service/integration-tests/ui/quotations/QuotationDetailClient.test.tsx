@@ -78,12 +78,21 @@ describe('QuotationDetailClient', () => {
     expect(screen.getAllByText('HSN').length).toBeGreaterThan(0)
     unmount()
     region = GERMANY
+    fetchMock.mockResolvedValue(json(true, { quotation: { ...quotation, consignee_addr1: 'Musterweg 3', consignee_city: 'Hamburg', consignee_state: null, consignee_pincode: '20095' }, items }))
     render(asAdmin(<QuotationDetailClient id="q1" />))
     expect((await screen.findAllByText('Drill')).length).toBeGreaterThan(0)
+    expect(screen.getByText('Musterweg 3, 20095 Hamburg')).toBeInTheDocument()
     expect(screen.queryByText('HSN')).not.toBeInTheDocument()
     expect(screen.queryByText('GST%')).not.toBeInTheDocument()
     expect(screen.queryByText('GST 18%')).not.toBeInTheDocument()
     expect(screen.queryByText('8467')).not.toBeInTheDocument()
+  })
+
+  it('names the VAT a German quotation holds under its total', async () => {
+    region = GERMANY
+    fetchMock.mockResolvedValue(json(true, { quotation: { ...quotation, tax_lines: [{ name: 'VAT', rate: 19, taxable: 1000, amount: 190 }], prices_include_tax: true }, items }))
+    render(asAdmin(<QuotationDetailClient id="q1" />))
+    expect((await screen.findByText('Including VAT 19%')).nextSibling).toHaveTextContent('€190.00')
   })
 
   it('recomputes totals from the items when the stored subtotal is zero', async () => {

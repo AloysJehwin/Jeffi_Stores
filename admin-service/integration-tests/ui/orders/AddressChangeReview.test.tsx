@@ -46,6 +46,8 @@ describe('AddressChangeReview', () => {
     expect(screen.getByText('Delivery paid on this order: €4.90')).toBeInTheDocument()
     expect(screen.getByText('Delivery to the requested address would cost €24.90.')).toBeInTheDocument()
     expect(screen.getByText('Switzerland')).toBeInTheDocument()
+    expect(screen.getByText(/^10117 Berlin/)).toBeInTheDocument()
+    expect(screen.getByText(/^8001 Zürich/)).toBeInTheDocument()
     // No pincode or GST split note, and the request's time on the store's clock.
     expect(screen.queryByText(/Pincode changes/)).toBeNull()
     expect(screen.queryByText(/CGST/)).toBeNull()

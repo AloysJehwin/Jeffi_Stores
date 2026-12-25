@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject } from 'react'
 import { useTranslations } from 'next-intl'
-import { formatMoney } from '@jeffi/i18n'
+import { formatPlatformMoney } from '@/hooks/usePlatformMoney'
 import { DndContext, DragOverlay, KeyboardSensor, PointerSensor, closestCenter, useSensor, useSensors } from '@dnd-kit/core'
 import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
@@ -33,7 +33,7 @@ type PageState = 'waiting' | 'building' | 'done' | 'failed'
 const CHROME = new Set(['store:header', 'store:footer', 'store:announcement'])
 // Free retries per page that failed in the free generation (the server's FREE_RETRIES).
 const FREE_RETRIES = 2
-const rupees = (n: number) => formatMoney(n, { fractionDigits: Number.isInteger(n) ? 0 : 2 })
+const rupees = (n: number) => formatPlatformMoney(n, { fractionDigits: Number.isInteger(n) ? 0 : 2 })
 
 // The build's fixed messages (lib/site-studio/build.ts), translated at render; anything else is shown as written.
 const SERVER_TEXT_KEYS: Record<string, string> = {

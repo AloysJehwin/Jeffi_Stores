@@ -237,7 +237,7 @@ export default function UpiCheckoutClient({ intentId, orderHref, fallbackHref, r
     </p>
   )
   const errorNote = actionError && (
-    <p role="alert" className="ui-card rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-left text-sm text-red-700 dark:border-red-800 dark:bg-red-900/30 dark:text-red-300">
+    <p role="alert" className="ui-card rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-start text-sm text-red-700 dark:border-red-800 dark:bg-red-900/30 dark:text-red-300">
       {actionError}
     </p>
   )
@@ -459,7 +459,7 @@ export default function UpiCheckoutClient({ intentId, orderHref, fallbackHref, r
         {!canUtr ? t('upi.notThroughBody') : status === 'expired' ? t('upi.expiredBody') : t('upi.delayedBody')}
       </p>
       {canUtr && (
-        <form onSubmit={submitUtr} className="space-y-2 text-left">
+        <form onSubmit={submitUtr} className="space-y-2 text-start">
           <label htmlFor={`${uid}-utr`} className="block text-sm font-medium text-foreground-secondary">
             {t('upi.utrLabel')}
           </label>

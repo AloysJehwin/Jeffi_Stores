@@ -12,6 +12,7 @@ import { useIsMobile } from '@/hooks/useIsMobile'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { signLabel } from '@/components/admin/kit/format'
 import { signedAmount } from '@/components/visitor/prices'
 import { parseLabelUrl } from '@/lib/admin/scan-code'
 import IconButton from '@/components/ui/IconButton'
@@ -51,7 +52,7 @@ import { applyDiscount } from '@/lib/catalog/pricing'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import { useToast } from '@/contexts/ToastContext'
-import { gstMsg, msgText, paiseString, priceMsgs, productScope, publishShippingMsg, samePrices } from '@/lib/catalog/product-validation'
+import { gstMsg, msgText, paiseString, priceMsgs, productScope, publishShippingMsg, samePrices, type ProductMsg } from '@/lib/catalog/product-validation'
 import { useEditSession } from '@/hooks/useEditSession'
 import type { AutosaveStatus } from '@/hooks/useAutosaveDraft'
 import AutosaveStatusPill from '@/components/admin/AutosaveStatusPill'
@@ -67,6 +68,7 @@ import PriceHistoryPanel from './product-form/PriceHistoryPanel'
 import RibbonPanel from './product-form/RibbonPanel'
 import { isAxisKind } from '@/lib/channel-standard/axes'
 import type { FormPlace } from '@/lib/channel-standard/types'
+import { storePriceMsg } from '@/lib/catalog/store-price-msg'
 import { DEFAULT_MEDIA_LIMITS, scopeKey, type MediaLimits, type MediaScope, type StagedMedia } from '@/lib/catalog/product-media-shared'
 import type { MergeConflict } from '@/lib/admin/draft-merge'
 import { hsnMatchesPrefixes, resolveCategoryDefaults } from '@/lib/catalog/category-fields'
@@ -867,7 +869,7 @@ export default function ProductForm({
     }
     if (d.default_shipping_class) setShippingClass(d.default_shipping_class)
     if (d.default_package_type) setProductPackageType(d.default_package_type)
-    if (d.cod_allowed != null) setIsCodAllowed(!!d.cod_allowed)
+    if (isIndia && d.cod_allowed != null) setIsCodAllowed(!!d.cod_allowed)
     setPrefilledFrom(filled)
   }, [categoryId]) // eslint-disable-line react-hooks/exhaustive-deps
   // Age / Audience
@@ -2395,7 +2397,8 @@ export default function ProductForm({
   ]
     .filter(Boolean)
     .join('. ')
-  const visibleTabs: PfTab[] = ['basics', 'pricing', 'media', 'details', 'channels', 'seo']
+  // The Channels tab checks Indian marketplaces (Amazon India, Flipkart, Myntra, AJIO).
+  const visibleTabs: PfTab[] = isIndia ? ['basics', 'pricing', 'media', 'details', 'channels', 'seo'] : ['basics', 'pricing', 'media', 'details', 'seo']
   if (hasVariants) visibleTabs.push('variants')
   if (subVariantParents.length > 0) visibleTabs.push('subvariants')
   if (productId) visibleTabs.push('units')
@@ -2586,6 +2589,7 @@ export default function ProductForm({
     // Prices: always sane (non-negative, selling ≤ MRP); a price is required only to publish.
     {
       const errs: string[] = []
+      const priceMsgHere = (m: ProductMsg) => storePriceMsg(m, { isIndia, currency: storeCurrency })
       const gstErr = gstMsg(String(gstRate))
       if (gstErr) errs.push(msgText(t, gstErr))
       if (!hasVariants) {
@@ -2594,10 +2598,10 @@ export default function ProductForm({
             productScope.pricing(),
             { price: basePrice, mrp, priceExGst: salePrice, mrpExGst, cost: costPrice, discountPct },
             { requirePrice: isPublishIntent, currency: storeCurrency }
-          ).map(m => msgText(t, m))
+          ).flatMap(priceMsgHere).map(m => msgText(t, m))
         )
       } else {
-        errs.push(...priceMsgs(productScope.pricing(), { cost: costPrice, discountPct }, { currency: storeCurrency }).map(m => msgText(t, m)))
+        errs.push(...priceMsgs(productScope.pricing(), { cost: costPrice, discountPct }, { currency: storeCurrency }).flatMap(priceMsgHere).map(m => msgText(t, m)))
         for (const v of sellableVariants) {
           if (!v.variant_name?.trim()) {
             if (isPublishIntent) errs.push(hinted(t('productForm.errors.variantNames'), 'variants'))
@@ -2613,7 +2617,7 @@ export default function ProductForm({
                 skipMrpCheck: samePrices(v, loadedVariantPrices.current?.get(v.id || '')),
                 currency: storeCurrency,
               }
-            ).map(m => msgText(t, m))
+            ).flatMap(priceMsgHere).map(m => msgText(t, m))
           )
         }
         if (isPublishIntent && sellableVariants.length === 0)
@@ -3375,7 +3379,7 @@ export default function ProductForm({
           </div>
           <div>
             <label className="mb-1 block text-xs font-medium text-foreground-secondary">
-              {t('productForm.fields.extraDeliveryCharge')}
+              {signLabel(t('productForm.fields.extraDeliveryCharge'), storeCurrency)}
             </label>
             <input
               type="number"
@@ -5520,12 +5524,15 @@ export default function ProductForm({
                               <DatePicker value={discontinueDate} onChange={setDiscontinueDate} />
                             </div>
                           </div>
-                          <Toggle
-                            id="is_cod_allowed"
-                            checked={isCodAllowed}
-                            onChange={setIsCodAllowed}
-                            label={t('productForm.lifecycle.codAllowed')}
-                          />
+                          {/* Cash on delivery is India's. */}
+                          {isIndia && (
+                            <Toggle
+                              id="is_cod_allowed"
+                              checked={isCodAllowed}
+                              onChange={setIsCodAllowed}
+                              label={t('productForm.lifecycle.codAllowed')}
+                            />
+                          )}
                         </div>
                       </div>
                       {/* Shipping & Logistics */}
@@ -6313,7 +6320,7 @@ export default function ProductForm({
                                 </div>
                                 <div>
                                   <label className="mb-1 block text-xs font-medium text-foreground-secondary">
-                                    {t('productForm.fields.extraDeliveryCharge')}
+                                    {signLabel(t('productForm.fields.extraDeliveryCharge'), storeCurrency)}
                                   </label>
                                   <input
                                     type="number"

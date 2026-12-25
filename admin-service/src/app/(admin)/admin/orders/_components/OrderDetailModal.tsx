@@ -7,6 +7,8 @@ import { useTranslations } from 'next-intl'
 import type { Formatters } from '@jeffi/i18n'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { addressInOneLine } from '@/lib/site/address-lines'
 import { useHasScope } from '@/contexts/AdminScopesContext'
 import ProductWarningBadges from '@/components/shared/ProductWarningBadges'
 import { ap } from '@/lib/shared/admin-path'
@@ -38,6 +40,7 @@ export default function OrderDetailModal({ order, onClose }: Props) {
   const t = useTranslations('admin.commerce')
   const f = useStoreFormatters()
   const india = useStoreIsIndia()
+  const region = useStoreConfig().region
   const money = useOrderMoney()
   const canPackingSlips = useHasScope('packing_slips:read')
   const [detail, setDetail] = useState<{ order: any; items: any[] } | null>(null)
@@ -144,7 +147,7 @@ export default function OrderDetailModal({ order, onClose }: Props) {
             />
             <Field
               label={t('orders.detail.shippingAddress')}
-              value={addr ? [addr.address_line1, addr.address_line2, addr.city, addr.state, addr.pincode].filter(Boolean).join(', ') : null}
+              value={!addr ? null : india || !region ? [addr.address_line1, addr.address_line2, addr.city, addr.state, addr.postal_code].filter(Boolean).join(', ') : addressInOneLine({ ...addr, line1: addr.address_line1, line2: addr.address_line2 }, region.country)}
             />
           </Fields>
 

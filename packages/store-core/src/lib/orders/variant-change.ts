@@ -7,6 +7,7 @@ import { sellingUnitsFor } from '@/lib/catalog/unit-factor'
 import { getFeatureFlags } from '@/lib/catalog/site-controls'
 import { logActivity } from '@/lib/shared/activity'
 import { moneyText, orderCurrencySql, roundStoreMoney } from '@/lib/orders/store-money'
+import { taxOrder } from '@/lib/tax/order-tax'
 
 // ── Post-order variant / sub-variant change ────────────────────────────────
 // Admin swaps an ordered variant/sub-variant for another variant of the SAME
@@ -93,6 +94,8 @@ export function computeVariantChangePreview(params: {
   gstEnabled: boolean
   /** The order's currency; amounts round at its minor unit (INR when absent). */
   currency?: string | null
+  /** Percent of tax that comes on top of the line's price; none where prices include it. */
+  taxOnTop?: number | null
 }): {
   oldUnitPrice: number
   newUnitPrice: number
@@ -103,7 +106,8 @@ export function computeVariantChangePreview(params: {
   const money = (n: number) => roundStoreMoney(n, params.currency)
   const newUnitPrice = optionUnitPrice(params.newV, params.gstEnabled, params.currency)
   // Signed difference on the whole line (new − old) × qty.
-  const priceDiff = money((newUnitPrice - params.oldUnitPrice) * params.qty)
+  const goodsDiff = (newUnitPrice - params.oldUnitPrice) * params.qty
+  const priceDiff = money(params.taxOnTop ? goodsDiff * (1 + params.taxOnTop / 100) : goodsDiff)
   const settlementType = priceDiff < 0 ? 'refund' : priceDiff > 0 ? 'collect' : 'none'
   return {
     oldUnitPrice: money(params.oldUnitPrice),
@@ -307,6 +311,7 @@ export async function applyVariantChange(
         vcr.order_id,
       ]
     )
+    const taxed = await taxOrder(client, vcr.order_id, true)
 
     await client.query(
       `UPDATE variant_change_requests SET status = 'applied', applied_at = NOW(), updated_at = NOW() WHERE id = $1`,
@@ -322,7 +327,7 @@ export async function applyVariantChange(
         referenceId: vcr.order_id,
         referenceType: 'orders',
         summary: `Variant change applied on #${order.order_number} (${vcr.settlement_type}, ${moneyText(diff, order.currency, diff.toFixed(2))})`,
-        metadata: { vcrId, settlement: vcr.settlement_type, priceDiff: Number(vcr.price_diff), newTotal: total },
+        metadata: { vcrId, settlement: vcr.settlement_type, priceDiff: Number(vcr.price_diff), newTotal: taxed?.total_amount ?? total },
       }).catch(() => {})
     }
 

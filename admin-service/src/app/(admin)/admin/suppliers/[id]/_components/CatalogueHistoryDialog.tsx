@@ -4,6 +4,8 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
 import { createFormatters } from '@jeffi/i18n'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { Dialog } from '@/components/admin/kit/dialog'
 import { Badge } from '@/components/admin/kit/core'
 import { DataTable, type DataCol } from '@/components/admin/kit/data-table'
@@ -16,7 +18,10 @@ type Purchase = { po_id: string; po_number: string; order_date: string | null; s
 /** A catalogue line's prices over time with this supplier, and its last purchase orders from them. */
 export default function CatalogueHistoryDialog({ supplierId, link, onClose }: { supplierId: string; link: CatalogueLink | null; onClose: () => void }) {
   const t = useTranslations('admin.commerce')
-  const fmt = createFormatters(useLocale())
+  const fmt = useStoreFormatters()
+  const india = useStoreIsIndia()
+  // effective_date and order_date are DATE columns: India's zone keeps their day in any store.
+  const day = createFormatters(useLocale())
   const [data, setData] = useState<{ prices: Price[]; purchases: Purchase[] } | null>(null)
   const [error, setError] = useState<string | null>(null)
 
@@ -36,7 +41,7 @@ export default function CatalogueHistoryDialog({ supplierId, link, onClose }: { 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [link?.id, supplierId])
 
-  const date = (v: string | null) => (v ? fmt.date(v) || '-' : '-')
+  const date = (v: string | null) => (v ? day.date(v) || '-' : '-')
   const price = (v: string) => fmt.money(Number(v) || 0, { fractionDigits: 2 })
   const priceCols: DataCol<Price>[] = [
     { key: 'date', label: t('suppliers.catalogue.history.from'), sortType: 'date', sort: p => p.effective_date || '', render: p => <span className="whitespace-nowrap">{date(p.effective_date)}</span> },
@@ -48,7 +53,7 @@ export default function CatalogueHistoryDialog({ supplierId, link, onClose }: { 
       render: p => (
         <span className="tabular-nums">
           {price(p.unit_cost)}
-          <span className="ml-1 text-xs text-foreground-muted">{p.gst_inclusive ? t('suppliers.catalogue.inclGst') : t('suppliers.catalogue.exGst')}</span>
+          {india && <span className="ml-1 text-xs text-foreground-muted">{p.gst_inclusive ? t('suppliers.catalogue.inclGst') : t('suppliers.catalogue.exGst')}</span>}
         </span>
       ),
     },

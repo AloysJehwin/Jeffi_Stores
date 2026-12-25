@@ -1,5 +1,6 @@
 // Types and time-series helpers for the product analytics page.
 import { createFormatters } from '@jeffi/i18n'
+import { moneyText } from '@/lib/orders/store-money'
 
 export interface AnalyticsData {
   product: {
@@ -40,7 +41,8 @@ export const RANGES = [7, 14, 30, 60, 90]
 export const PREVIEW = 5
 export const GRANULARITIES: Granularity[] = ['daily', 'weekly', 'monthly']
 
-export const rupees = (n: number) => `₹${Math.round(n).toLocaleString('en-IN')}`
+/** A whole amount in `currency`: India's rupee figure as before, other currencies in their own sign. */
+export const wholeMoney = (n: number, currency?: string) => moneyText(Math.round(n), currency, { maximumFractionDigits: 0 })
 
 /** Daily rows summed into weeks (Monday start) or months. */
 export function aggregate(series: TrafficRow[], mode: Granularity): TrafficRow[] {
@@ -75,7 +77,8 @@ export function aggregate(series: TrafficRow[], mode: Granularity): TrafficRow[]
 }
 
 export function fmtLabel(date: string, mode: Granularity, locale = 'en'): string {
-  const formatters = createFormatters(locale)
+  // Day keys at UTC midnight: read in UTC, they keep their day in any store.
+  const formatters = createFormatters(locale, { timeZone: 'UTC' })
   const d = new Date(date)
   if (mode === 'monthly') {
     return formatters.date(d, { month: 'short', year: 'numeric' })

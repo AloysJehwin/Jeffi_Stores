@@ -94,7 +94,7 @@ beforeEach(() => {
     status: 'live',
     theme: {},
     business: { name: 'Apple Store', profession: 'Refurbished phone seller', city: 'Whitefield' },
-    content: { services: [{ title: 'Phone repair', ai: true }], faqs: [{ q: 'Do you fix phones?', a: 'Yes.', ai: true }], work: [], reviews: [], stats: [], pictures: [{ image: 'https://x/sketch.webp', sketch: true }] },
+    content: { services: [{ title: 'Phone repair', ai: true }], faqs: [{ q: 'Do you fix phones?', a: 'Yes.', ai: true }], work: [], reviews: [], stats: [], pictures: [{ image: 'https://x/sketch.webp', sketch: true, at: 1 }] },
   }
   h.getShowcaseById.mockImplementation(async () => structuredClone(h.site))
   h.latestRevision.mockResolvedValue(null)

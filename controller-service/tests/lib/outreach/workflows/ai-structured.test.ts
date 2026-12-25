@@ -6,6 +6,7 @@ vi.mock('@controller/lib/outreach/workflows/nodes/shared', () => ({ errText: (e:
 
 import { aiExtract, aiGenerate } from '@controller/lib/outreach/workflows/nodes/ai'
 import { askStructured, parseSchemaText, validateSchema } from '@controller/lib/outreach/workflows/nodes/ai-util'
+import { extractFields } from '@controller/lib/outreach/workflows/nodes/structured'
 import { withNodeSignal } from '@controller/lib/outreach/workflows/nodes/types'
 
 const schema = {
@@ -66,6 +67,15 @@ describe('askStructured', () => {
     h.aiChat.mockResolvedValue({ content: 'not json at all' })
     expect(await askStructured({ system: 's', user: 'u', maxTokens: 100, schema })).toEqual({ ok: false, errors: ['answer is not valid JSON'] })
     expect(h.aiChat).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('extractFields', () => {
+  it('reads each conversation itself: a near match in the cache is another one', async () => {
+    h.aiChat.mockResolvedValue({ content: '{"stop":true}' })
+    const stop = [{ name: 'stop', type: 'boolean' as const, description: '', values: [] }]
+    expect(await extractFields(stop, '', "Caller: Don't call me again.")).toEqual({ stop: true })
+    expect(h.aiChat.mock.calls[0][0]).toMatchObject({ noCache: true })
   })
 })
 

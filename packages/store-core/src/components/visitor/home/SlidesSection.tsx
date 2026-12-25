@@ -212,13 +212,13 @@ function Slide({ slide, layout, aspect, seconds, preview }: SlideProps) {
     ctaLabel: slide.ctaLabel,
     footer: price != null && (
       <>
-        <p className={`flex flex-wrap items-baseline gap-x-2 text-white ${wide ? 'mt-3' : 'mt-2 pr-10'}`}>
+        <p className={`flex flex-wrap items-baseline gap-x-2 text-white ${wide ? 'mt-3' : 'mt-2 pe-10'}`}>
           <span className={`font-black ${wide ? 'text-xl sm:text-2xl' : 'text-lg'}`}>
             {priceText}
           </span>
           {mrp != null && <span className="text-sm text-white/60 line-through">{prices.money(mrp)}</span>}
         </p>
-        {(mrp != null || (product?.mrpDiscount ?? 0) > 0) && <PriorPriceNote compact prior={product?.priorPrice} className={`mt-0.5 !text-white/70 ${wide ? '' : 'pr-10'}`} />}
+        {(mrp != null || (product?.mrpDiscount ?? 0) > 0) && <PriorPriceNote compact prior={product?.priorPrice} className={`mt-0.5 !text-white/70 ${wide ? '' : 'pe-10'}`} />}
       </>
     ),
     action: product && !preview && (

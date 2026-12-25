@@ -3,6 +3,12 @@ import { queryMany } from '@/lib/shared/db'
 import { withChannelLock, errorText, type RunResult } from '@/lib/channels/sync-run'
 import { storePublicBaseUrl } from '@/lib/merchant/store-url'
 import { MARKETPLACE_SOURCES_SQL } from '@/lib/marketplace/sources'
+import { moneyCurrency } from '@/lib/orders/store-money'
+import { isIndiaStore } from '@/lib/region/country-policy'
+import { INDIA_REGION } from '@/lib/region/store-region'
+import { getStoreRegion } from '@/lib/region/store-region-server'
+import { addressCountryCode } from '@/lib/shared/address-formats'
+import { toE164 } from '@/lib/shared/phone'
 import { MetaGraph, readMetaAdsConfig } from './client'
 
 // Conversions API: a server-side Purchase for each paid order (cash on delivery once delivered),
@@ -20,8 +26,10 @@ export function normEmail(v: string | null | undefined): string | null {
   return s.includes('@') ? s : null
 }
 
-/** E.164 digits without '+'; a bare 10-digit Indian number gets 91. */
-export function normPhone(v: string | null | undefined): string | null {
+/** E.164 digits without '+'. In India a bare 10-digit number gets 91; a store abroad reads a number without a calling
+ *  code in its own country. */
+export function normPhone(v: string | null | undefined, storeCountry: string = INDIA_REGION.country): string | null {
+  if (!isIndiaStore({ country: storeCountry })) return toE164(v, storeCountry)?.slice(1) ?? null
   const d = (v ?? '').replace(/\D/g, '')
   if (d.length === 10) return `91${d}`
   if (d.length === 12 && d.startsWith('91')) return d
@@ -39,11 +47,15 @@ export interface CapiOrder {
   ads_consent: boolean | null
   meta_click_ids: { fbp?: string; fbc?: string } | null
   items: { sku: string | null; quantity: number; price: number }[] | null
+  /** orders.currency and orders.shipping_address_snapshot. */
+  currency?: string | null
+  shipping_address?: unknown
 }
 
 export function buildPurchaseEvent(
   o: CapiOrder,
-  siteUrl: string
+  siteUrl: string,
+  storeCountry: string = INDIA_REGION.country
 ): { event: Record<string, unknown> | null; matched: string[] } {
   if (o.ads_consent === false) return { event: null, matched: [] }
   const user: Record<string, unknown> = {}
@@ -58,7 +70,7 @@ export function buildPurchaseEvent(
   }
   if (o.ads_consent === true) {
     const em = normEmail(o.customer_email)
-    const ph = normPhone(o.customer_phone)
+    const ph = normPhone(o.customer_phone, storeCountry)
     if (em) {
       user.em = [sha256(em)]
       matched.push('em')
@@ -67,7 +79,9 @@ export function buildPurchaseEvent(
       user.ph = [sha256(ph)]
       matched.push('ph')
     }
-    user.country = [sha256('in')]
+    // An Indian store sends India, as always; a store abroad the country the order ships to, its own when unknown.
+    const country = isIndiaStore({ country: storeCountry }) ? INDIA_REGION.country : addressCountryCode(o.shipping_address, storeCountry)
+    user.country = [sha256(country.toLowerCase())]
   }
   if (!matched.length) return { event: null, matched }
   const items = (o.items ?? []).filter(i => i.sku)
@@ -81,7 +95,7 @@ export function buildPurchaseEvent(
       event_source_url: siteUrl,
       user_data: user,
       custom_data: {
-        currency: 'INR',
+        currency: moneyCurrency(o.currency),
         value: Math.round(Number(o.total_amount) * 100) / 100,
         order_id: o.order_number,
         content_type: 'product',
@@ -105,8 +119,9 @@ export async function sendCapiEvents(): Promise<RunResult> {
     if (!cfg?.pixel_id) throw new Error('Set the Meta pixel id first.')
     const graph = new MetaGraph(cfg.capi_token || cfg.access_token)
     const site = await storePublicBaseUrl().catch(() => '')
+    const { country } = await getStoreRegion().catch(() => INDIA_REGION)
     const orders = await queryMany<CapiOrder>(
-      `SELECT o.id, o.order_number, o.total_amount, o.created_at,
+      `SELECT o.id, o.order_number, o.total_amount, o.currency, o.shipping_address_snapshot AS shipping_address, o.created_at,
               COALESCE(o.delivered_at, o.confirmed_at, o.created_at) AS paid_at,
               o.customer_email, o.customer_phone, o.ads_consent, o.meta_click_ids,
               (SELECT json_agg(json_build_object('sku', i.product_sku, 'quantity', i.quantity, 'price', i.unit_price)) FROM order_items i WHERE i.order_id = o.id) AS items
@@ -126,7 +141,7 @@ export async function sendCapiEvents(): Promise<RunResult> {
            matched_keys = EXCLUDED.matched_keys, error = EXCLUDED.error, fbtrace_id = EXCLUDED.fbtrace_id, sent_at = EXCLUDED.sent_at`,
         [o.id, Number(o.total_amount), status, matched, error, trace, o.paid_at ?? o.created_at, status === 'sent' ? new Date() : null]
       )
-    const built = orders.map(o => ({ o, ...buildPurchaseEvent(o, site) }))
+    const built = orders.map(o => ({ o, ...buildPurchaseEvent(o, site, country) }))
     await step('skipped', async () => {
       let s = 0
       for (const b of built.filter(b => !b.event)) {

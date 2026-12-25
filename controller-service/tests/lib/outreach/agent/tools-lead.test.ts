@@ -14,7 +14,7 @@ import { LINES } from '@controller/lib/outreach/prompt'
 import { InvalidTransitionError } from '@controller/lib/outreach/state'
 
 const NOW = new Date('2026-11-27T06:00:00Z')
-// What they said on a call, and a list's hours (an input): only what a person said is known.
+// What they said on a call, and a list's hours: known without having been said.
 const SAID = { brief: { whatTheyDo: 'sarees', hours: '9-9' }, provenance: { whatTheyDo: { source: 'call', at: '2026-11-26T05:00:00Z' } } }
 const ctx = (o: Record<string, unknown> = {}, contact: Record<string, unknown> = {}) =>
   ({
@@ -46,10 +46,26 @@ describe('getLead', () => {
     expect(r.ok).toBe(true)
     expect(r.data).toMatchObject({
       business: 'Ravi Stores', ownerFirstName: 'Ravi', city: 'Madurai', language: 'ta', status: 'interested', phone: '••••3210',
-      consent: { whatsapp: true, at: '2026-11-26T05:00:00Z' }, optedOut: false, handoff: null, attempts: 1, known: { whatTheyDo: 'sarees' },
+      consent: { whatsapp: true, at: '2026-11-26T05:00:00Z' }, optedOut: false, handoff: null, attempts: 1, known: { whatTheyDo: 'sarees' }, onFile: { hours: '9-9' },
       site: { started: false, published: false, claimed: false }, whatsappWindowOpen: true, lastCall: { outcome: 'callback', status: 'completed' },
     })
     expect(JSON.stringify(r)).not.toContain('9876543210')
+  })
+
+  it('gives no name for a lead stored under its number', async () => {
+    const r = await getLead.run(ctx({}, { business_name: '+919876543210' }), {})
+    expect(r.data).toMatchObject({ business: null, phone: '••••3210' })
+    expect(JSON.stringify(r)).not.toContain('9876543210')
+  })
+
+  it('says the site is live when it is, whatever the contact\'s status', async () => {
+    h.getShowcaseById.mockResolvedValue({ status: 'live' })
+    const r = await getLead.run(ctx({}, { status: 'new', showcase_site_id: 's1' }), {})
+    expect(r.data).toMatchObject({ site: { started: true, status: 'live', published: true, claimed: false } })
+    // A test number's site from an earlier test is not live for this one.
+    const at = '2026-11-27T05:20:00.000Z'
+    const test = await getLead.run(ctx({ unlimited: true, job: { id: 'j1', created_at: at, context: { testSince: at } } }, { status: 'new', showcase_site_id: 's1' }), {})
+    expect(test.data).toMatchObject({ site: { started: true, status: 'live', published: false } })
   })
 
   it('reports a hand-off and an opted-out contact', async () => {

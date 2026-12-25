@@ -1,9 +1,13 @@
+'use client'
+
 import { useTranslations } from 'next-intl'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { LoadingKpis, LoadingSection, LoadingSplit, LoadingTable, PageLoading } from '@/components/admin/kit/skeleton'
 import { LoadingFields } from '../../../../products/_components/loading-parts'
 
 export default function Loading() {
   const t = useTranslations('admin.commerce')
+  const india = useStoreIsIndia()
   return (
     <PageLoading back={t('financial.title')}>
       <LoadingKpis labels={[t('financial.detail.total'), t('financial.col.paid'), t('financial.detail.remaining')]} />
@@ -21,7 +25,7 @@ export default function Loading() {
         aside={
           <>
             <LoadingSection title={t('financial.detail.billDetails')}>
-              <LoadingFields cols={1} labels={[t('financial.col.supplier'), 'GSTIN', t('financial.detail.billDate'), t('financial.detail.dueDate')]} />
+              <LoadingFields cols={1} labels={[t('financial.col.supplier'), india ? 'GSTIN' : t('financial.abroad.taxId'), t('financial.detail.billDate'), t('financial.detail.dueDate')]} />
             </LoadingSection>
             <LoadingSection title={t('financial.detail.amounts')}>
               <LoadingFields cols={1} labels={[t('financial.detail.baseAmount'), t('financial.detail.tax'), t('financial.detail.total'), t('financial.col.paid')]} />

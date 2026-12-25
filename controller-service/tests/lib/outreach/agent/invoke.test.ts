@@ -23,7 +23,7 @@ vi.mock('@controller/lib/outreach/agent/catalog', () => {
     optOut: mk('optOut', { mandatory: true }),
     needs: mk('needs', { args: z.object({ text: z.string().min(1) }) }),
   }
-  return { getTool: (n: string) => tools[n] ?? null, MANDATORY_TOOLS: ['optOut', 'handOff'] }
+  return { getTool: (n: string) => tools[n] ?? null, MANDATORY_TOOLS: ['optOut', 'handOff', 'askTeam'] }
 })
 
 import { invokeTool } from '@controller/lib/outreach/agent/invoke'

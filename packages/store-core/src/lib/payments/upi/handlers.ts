@@ -14,6 +14,7 @@ import { topupAmounts, topupNotes } from '@/lib/billing/topup'
 import { lookupTenantContextBySlug } from '@/lib/tenant-registry'
 import { runWithTenantContext } from '@/lib/tenancy/tenant-context'
 import { isFlagship } from '@/lib/payments/webhook-tenant'
+import { requestOrigin } from '@/lib/payments/return-origin'
 import { PhonePeError } from './phonepe'
 import { upiAvailable, walletUpiAvailable } from './creds'
 import { getUpiIntent, listUpiIntents, platformDb, storeDb, UPI_INTENT_STATUSES, UPI_PURPOSES, type UpiDb, type UpiIntent, type UpiIntentStatus, type UpiPurpose, type UpiRefs } from './intents'
@@ -55,14 +56,6 @@ const dbFor = (auth: UpiAuth): UpiDb => (auth.kind === 'customer' ? storeDb : pl
 
 /** Only a same-site path survives; anything else falls back. */
 const safePath = (v: string | null | undefined, fallback: string) => (v && /^\/(?!\/)[^\s\\]*$/.test(v) ? v : fallback)
-
-function originOf(request: NextRequest): string {
-  const first = (v: string | null) => (v ?? '').split(',')[0].trim()
-  const host = first(request.headers.get('x-forwarded-host')) || first(request.headers.get('host')) || request.nextUrl.host
-  const local = /^(localhost|127\.|\[::1\])/.test(host)
-  const proto = first(request.headers.get('x-forwarded-proto')) || (local ? 'http' : 'https')
-  return `${proto}://${host}`
-}
 
 async function requestStore(): Promise<UpiStore> {
   const t = await resolveRequestTenant()
@@ -173,7 +166,7 @@ export async function handleUpiStart(request: NextRequest, auth: UpiAuth, opts: 
     if (!parsed.ok) return parsed.response
     const body = parsed.data
     const prefix = opts.returnPrefix ?? ''
-    const redirectBase = `${originOf(request)}${prefix}`
+    const redirectBase = `${requestOrigin(request)}${prefix}`
 
     let plan: Plan
     let tenant: UpiStore

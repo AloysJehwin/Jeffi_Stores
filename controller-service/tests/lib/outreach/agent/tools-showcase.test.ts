@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
-const h = vi.hoisted(() => ({ query: vi.fn(), transition: vi.fn(), startDraft: vi.fn(), mergeBrief: vi.fn(), send: vi.fn(), getShowcaseById: vi.fn(), publishOrQueue: vi.fn() }))
+const h = vi.hoisted(() => ({ query: vi.fn(), transition: vi.fn(), startDraft: vi.fn(), mergeBrief: vi.fn(), send: vi.fn(), getShowcaseById: vi.fn(), publishOrQueue: vi.fn(), requestChange: vi.fn() }))
 vi.mock('@controller/lib/outreach/workflows/engine', () => ({
   emitWorkflowEvent: vi.fn(async () => ({ resumed: 0 })),
   emitSiteEvent: vi.fn(async () => ({ resumed: 0 })),
@@ -12,11 +12,11 @@ vi.mock('@controller/lib/outreach/workflows/engine', () => ({
 vi.mock('@controller/lib/outreach/db', () => ({ outreachPool: () => ({ query: h.query }) }))
 vi.mock('@controller/lib/outreach/session', () => ({ knownBrief: vi.fn(), readVoiceSettings: vi.fn() }))
 vi.mock('@controller/lib/outreach/whatsapp', () => ({ sendOutreachTemplate: h.send, windowOpen: vi.fn() }))
-vi.mock('@controller/lib/outreach/build', () => ({ OutreachBuildError: class extends Error {}, startDraft: h.startDraft, mergeBrief: h.mergeBrief, requestChange: vi.fn(), publish: vi.fn(), publishOrQueue: h.publishOrQueue }))
+vi.mock('@controller/lib/outreach/build', () => ({ OutreachBuildError: class extends Error {}, startDraft: h.startDraft, mergeBrief: h.mergeBrief, requestChange: h.requestChange, publish: vi.fn(), publishOrQueue: h.publishOrQueue }))
 vi.mock('@controller/lib/outreach/state', async orig => ({ ...(await orig<typeof import('@controller/lib/outreach/state')>()), transition: h.transition }))
 vi.mock('@/lib/showcase/store', () => ({ getShowcaseById: h.getShowcaseById }))
 
-import { addDetails, getSiteStatus, previewSeed, publishSite, startPreview } from '@controller/lib/outreach/agent/tools/showcase'
+import { addDetails, getSiteStatus, previewSeed, publishSite, requestChange, startPreview } from '@controller/lib/outreach/agent/tools/showcase'
 import { HARD_LIMITS } from '@controller/lib/outreach/agent/limits'
 import { LINES } from '@controller/lib/outreach/prompt'
 
@@ -70,14 +70,85 @@ describe('startPreview off a call', () => {
   })
 })
 
+describe('requestChange', () => {
+  it('says "done" only for a change they can see; one only noted, or with something to ask, the agent words itself', async () => {
+    const ask = (instruction: string) => requestChange.run(ctx({ channel: 'voice' }), { instruction })
+    h.requestChange.mockResolvedValueOnce({ ok: true, summary: 'Done.' })
+    expect(await ask('Make the headline bigger')).toMatchObject({ ok: true, say: LINES.en.changeDone })
+    h.requestChange.mockResolvedValueOnce({ ok: true, tell: true, summary: 'Noted for the full design.' })
+    expect(await ask('Show the hours at the top')).toEqual({ ok: true, data: { changed: false, note: 'Noted for the full design.' }, detail: { summary: 'Noted for the full design.' } })
+    h.requestChange.mockResolvedValueOnce({ ok: true, tell: true, changed: true, summary: 'The address is off. The rest is noted.' })
+    expect(await ask('Remove the address and make the photos bigger')).toMatchObject({ ok: true, data: { changed: true, note: 'The address is off. The rest is noted.' } })
+    h.requestChange.mockResolvedValueOnce({ ok: false, tell: true, summary: 'Ask for the hours.' })
+    expect(await ask('Show the hours again')).toEqual({ ok: false, error: 'Ask for the hours.', detail: { summary: 'Ask for the hours.' } })
+  })
+})
+
+// The preview links already sent to them, as the messages table has them.
+const linksSent = (n: number) =>
+  h.query.mockImplementation(async (sql: string) => (sql.startsWith('SELECT status') ? { rows: [{ status }] } : { rows: sql.includes('outreach_messages') ? Array(n).fill({}) : [], rowCount: 1 }))
+const linksAskedSince = () => h.query.mock.calls.find(c => String(c[0]).includes('outreach_messages'))![1]
+/** The site was published since the time asked about. */
+const publishedSince = () =>
+  h.query.mockImplementation(async (sql: string) => (sql.startsWith('SELECT status') ? { rows: [{ status }] } : { rows: /outreach_events[\s\S]*'published'/.test(sql) ? [{}] : [], rowCount: 1 }))
+const LIVE = { status: 'live', publishedAt: '2026-11-27T04:00:00.000Z', createdAt: '2026-11-27T03:00:00.000Z' }
+/** A workflow's test number whose run began at `at`. */
+const testRun = (at: string) => ({ unlimited: true, job: { id: 'j1', created_at: at, context: { testSince: at } } })
+
 describe('startPreview twice', () => {
-  it('answers ok without a second build or link once the preview was sent or the site is live', async () => {
-    for (const st of ['preview_sent', 'published', 'claimed']) {
-      const r = await startPreview.run(ctx({}, { status: st, showcase_site_id: 's1' }), { business_name: 'Ravi Stores' })
+  // The step after a call asks again, for a workflow's contact that still has the status it came with.
+  it('answers ok without a second build or link once the link went, whatever the contact\'s status', async () => {
+    linksSent(1)
+    for (const [o, st] of [[{}, 'preview_sent'], [{ channel: 'follow_up' }, 'new'], [{ channel: 'follow_up' }, 'queued']] as const) {
+      const r = await startPreview.run(ctx(o, { status: st, showcase_site_id: 's1' }), { business_name: 'Ravi Stores' })
       expect(r).toMatchObject({ ok: true, say: LINES.en.previewSent, data: { sent: false, alreadySent: true, kind: 'preview' } })
     }
     expect(h.startDraft).not.toHaveBeenCalled()
     expect(h.send).not.toHaveBeenCalled()
+  })
+
+  it('puts a name they correct on the site behind the link that went, and sends no second one', async () => {
+    linksSent(1)
+    const voice = { channel: 'voice', call: { id: 'c1', started_at: '2026-11-27T05:58:00Z', created_at: '2026-11-27T05:58:00Z' } }
+    const again = (business_name: string, extra = {}) => startPreview.run(ctx(voice, { status: 'new', showcase_site_id: 's1', extra }), { business_name })
+    expect((await again('Ravi Stores')).detail).toMatchObject({ alreadySent: true })
+    expect(h.mergeBrief).not.toHaveBeenCalled()
+    expect((await again('Kaveri Stores')).detail).toMatchObject({ alreadySent: true })
+    expect(h.mergeBrief).toHaveBeenLastCalledWith('k1', { businessName: 'Kaveri Stores' }, undefined, { hold: true, source: 'call' })
+    // A design made with the old name is made again.
+    await again('Kaveri Stores', { build: { state: 'done', builds: 1, builtAt: '2026-11-27T05:59:00Z' } })
+    expect(h.mergeBrief).toHaveBeenLastCalledWith('k1', { businessName: 'Kaveri Stores' }, undefined, { hold: false, source: 'call' })
+    expect(h.send).not.toHaveBeenCalled()
+  })
+
+  it('sends it when the status says sent and no message did', async () => {
+    h.startDraft.mockResolvedValue({ siteId: 's1', previewUrl: 'u' })
+    h.send.mockResolvedValue({ ok: true, mode: 'captured', messageId: 'm1', providerMessageId: null })
+    expect(await startPreview.run(ctx({}, { status: 'preview_sent', showcase_site_id: 's1' }), { business_name: 'Ravi Stores' })).toMatchObject({ ok: true, detail: { messageId: 'm1' } })
+  })
+
+  it('says a live site is live, and speaks of no link it did not send', async () => {
+    const r = { ok: true, data: { sent: false, linkSent: false, alreadyLive: true }, detail: { alreadySent: true, alreadyLive: true, siteId: 's1' } }
+    for (const st of ['published', 'claimed']) expect(await startPreview.run(ctx({}, { status: st, showcase_site_id: 's1' }), { business_name: 'Ravi Stores' })).toEqual(r)
+    h.getShowcaseById.mockResolvedValue(LIVE)
+    expect(await startPreview.run(ctx({}, { status: 'new', showcase_site_id: 's1' }), { business_name: 'Ravi Stores' })).toEqual(r)
+    expect(h.startDraft).not.toHaveBeenCalled()
+    expect(h.send).not.toHaveBeenCalled()
+  })
+
+  it('goes through it all again for each test run of a test number', async () => {
+    h.startDraft.mockResolvedValue({ siteId: 's1', previewUrl: 'u' })
+    h.send.mockResolvedValue({ ok: true, mode: 'captured', messageId: 'm1', providerMessageId: null })
+    h.getShowcaseById.mockResolvedValue(LIVE)
+    const run = (st: string) => startPreview.run(ctx({ channel: 'follow_up', ...testRun('2026-11-27T05:30:00.000Z') }, { status: st, showcase_site_id: 's1' }), { business_name: 'Ravi Stores' })
+    // An earlier test put it live, and may have left the contact published.
+    for (const st of ['new', 'published']) expect(await run(st)).toMatchObject({ ok: true, detail: { messageId: 'm1' } })
+    expect(linksAskedSince()).toEqual(['k1', '2026-11-27T05:30:00.000Z'])
+    // Published again on this run: the site keeps its first date, so the event tells.
+    publishedSince()
+    for (const st of ['new', 'published']) expect((await run(st)).detail).toMatchObject({ alreadyLive: true })
+    expect(h.query.mock.calls.findLast(c => String(c[0]).includes('outreach_events'))![1]).toEqual(['k1', '2026-11-27T05:30:00.000Z'])
+    expect(h.send).toHaveBeenCalledTimes(2)
   })
 
   it('answers ok to a second call while the first is still making the draft', async () => {
@@ -88,6 +159,10 @@ describe('startPreview twice', () => {
     await new Promise(r => setTimeout(r, 0))
     const second = await startPreview.run(ctx(), { business_name: 'Ravi Stores' })
     expect(second).toMatchObject({ ok: true, data: { alreadySent: true } })
+    expect(h.mergeBrief).not.toHaveBeenCalled()
+    // "No, it is Kaveri Stores", said while it is being made.
+    expect(await startPreview.run(ctx(), { business_name: 'Kaveri Stores' })).toMatchObject({ ok: true, data: { alreadySent: true } })
+    expect(h.mergeBrief).toHaveBeenCalledWith('k1', { businessName: 'Kaveri Stores' }, undefined, { hold: true, source: 'chat' })
     release({ siteId: 's1', previewUrl: 'https://site-x/preview?t=abc' })
     await first
     expect(h.startDraft).toHaveBeenCalledTimes(1)
@@ -103,13 +178,54 @@ describe('startPreview twice', () => {
     expect(previewSeed(null)).toBeUndefined()
     expect(previewSeed({ inputs: { phone: '1' } } as any)).toBeUndefined()
   })
+
+  it('hands it the address, hours and map link a workflow call was given, unless they are another business\'s', () => {
+    const facts = { business_name: 'Ravi Stores', address: '12 Anna Salai', hours: '9-9', google_maps_url: 'https://maps.google.com/?cid=1' }
+    expect(previewSeed({ context: { facts } }, { business_name: 'Ravi Stores' })).toEqual({ address: '12 Anna Salai', hours: '9-9', mapsUrl: 'https://maps.google.com/?cid=1' })
+    expect(previewSeed({ context: { facts } }, { business_name: 'Sri Ganesh Sweets' })).toBeUndefined()
+  })
+})
+
+describe('startPreview on a later call', () => {
+  const sent = { status: 'preview_sent', showcase_site_id: 's1' }
+  const call = (started_at: string) => ({ channel: 'voice', call: { id: 'c2', started_at, created_at: started_at } })
+
+  it('sends the link again when they ask for it: only one sent on this call counts', async () => {
+    h.startDraft.mockResolvedValue({ siteId: 's1', previewUrl: 'u' })
+    h.send.mockResolvedValue({ ok: true, mode: 'captured', messageId: 'm1', providerMessageId: null })
+    linksSent(0)
+    expect(await startPreview.run(ctx(call('2026-11-27T05:40:00Z'), sent), { business_name: 'Ravi Stores' })).toMatchObject({ ok: true, say: LINES.en.previewSent, detail: { messageId: 'm1' } })
+    expect(linksAskedSince()).toEqual(['k1', '2026-11-27T05:40:00.000Z'])
+    expect(h.send).toHaveBeenCalledTimes(1)
+  })
+
+  it('sends none twice on one call, nor when the line dropped and we rang straight back', async () => {
+    linksSent(1)
+    for (const st of ['preview_sent', 'new', 'queued']) expect(await startPreview.run(ctx(call('2026-11-27T05:58:00Z'), { ...sent, status: st }), { business_name: 'Ravi Stores' })).toMatchObject({ ok: true, detail: { alreadySent: true } })
+    expect(linksAskedSince()).toEqual(['k1', '2026-11-27T05:50:00.000Z'])
+    expect(h.send).not.toHaveBeenCalled()
+  })
 })
 
 describe('publishSite twice', () => {
-  it('answers ok when the site is already live', async () => {
-    const r = await publishSite.run(ctx({}, { status: 'published' }), {})
-    expect(r).toMatchObject({ ok: true, data: { published: true, alreadyPublished: true } })
+  // No fixed line: the one for going live says the trial starts today.
+  it('answers ok when the site is already live, whatever the contact\'s status', async () => {
+    const r = { ok: true, data: { published: true, alreadyPublished: true }, detail: { alreadyPublished: true } }
+    expect(await publishSite.run(ctx({}, { status: 'published' }), {})).toEqual(r)
+    h.getShowcaseById.mockResolvedValue(LIVE)
+    expect(await publishSite.run(ctx({ channel: 'voice' }, { status: 'new', showcase_site_id: 's1' }), {})).toEqual(r)
     expect(h.publishOrQueue).not.toHaveBeenCalled()
+  })
+
+  it('publishes again for a test number whose site an earlier test left live', async () => {
+    h.getShowcaseById.mockResolvedValue(LIVE)
+    h.publishOrQueue.mockResolvedValue({ queued: true, started: false })
+    const run = (st: string) => publishSite.run(ctx(testRun('2026-11-27T05:30:00.000Z'), { status: st, showcase_site_id: 's1' }), {})
+    for (const st of ['new', 'published']) await run(st)
+    expect(h.publishOrQueue).toHaveBeenCalledTimes(2)
+    publishedSince()
+    expect(await run('new')).toMatchObject({ data: { alreadyPublished: true } })
+    expect(h.publishOrQueue).toHaveBeenCalledTimes(2)
   })
 
   it('answers ok when the publish is already queued for the end of the design', async () => {
@@ -143,8 +259,9 @@ describe('a call about another business than the lead row', () => {
     expect(h.mergeBrief).toHaveBeenLastCalledWith('k1', { businessName: 'Apple Store', whatTheyDo: 'We sell refurbished phones' }, undefined, opts)
     await addDetails.run(ctx({ channel: 'voice', job }, sweets), { business_name: 'Refone', what_they_do: 'Phones' })
     expect(h.mergeBrief).toHaveBeenLastCalledWith('k1', { businessName: 'Refone', whatTheyDo: 'Phones' }, undefined, opts)
+    // The same business as the lead row's: its listing goes with the build.
     await addDetails.run(ctx({ channel: 'voice', job }, { business_name: 'Apple Store' }), { hours: '9-9' })
-    expect(h.mergeBrief).toHaveBeenLastCalledWith('k1', { hours: '9-9' }, undefined, opts)
+    expect(h.mergeBrief).toHaveBeenLastCalledWith('k1', { hours: '9-9' }, { rating: 4.6 }, opts)
   })
 
   it('startPreview saves the confirmed name even when the link cannot go', async () => {
@@ -191,14 +308,24 @@ describe('addDetails data', () => {
     expect(r.data).toMatchObject({ design: 'sketch', designNote: expect.stringContaining('unavailable') })
   })
 
+  it('asks for the business name when the site waits for it, and speaks of no preview', async () => {
+    h.mergeBrief.mockResolvedValue({ building: false, missing: ['hours'], design: 'sketch', aiDown: false, owned: false, needsName: true })
+    const note = expect.stringMatching(/not started: it needs the name of their business/)
+    expect((await addDetails.run(ctx({ channel: 'voice' }), { what_they_do: 'Tailoring' })).data).toEqual({ designNote: note })
+    expect((await addDetails.run(ctx(), { what_they_do: 'Tailoring' })).data).toEqual({ building: false, missing: ['hours'], designNote: note })
+  })
+
   it('takes the number being called for "this number" and use_called_number', async () => {
     h.mergeBrief.mockResolvedValue({ building: false, missing: [], design: 'designing' })
     const called = { phone: '+919840012345' }
     const opts = { unlimited: undefined, source: 'chat' }
     await addDetails.run(ctx({}, called), { contact: { phone: 'this number, the one called (WhatsApp number on this call)' } })
     expect(h.mergeBrief).toHaveBeenLastCalledWith('k1', { contact: { phone: '+91 9840012345' } }, undefined, opts)
-    await addDetails.run(ctx({}, called), { contact: { use_called_number: true } })
-    expect(h.mergeBrief).toHaveBeenLastCalledWith('k1', { contact: { phone: '+91 9840012345' } }, undefined, opts)
+    for (const args of [{ contact: { use_called_number: true } }, { use_called_number: true }]) {
+      h.mergeBrief.mockClear()
+      await addDetails.run(ctx({}, called), addDetails.args.parse(args))
+      expect(h.mergeBrief).toHaveBeenLastCalledWith('k1', { contact: { phone: '+91 9840012345' } }, undefined, opts)
+    }
     await addDetails.run(ctx({}, called), { contact: { whatsapp: 'same number', email: 'a@b.in' } })
     expect(h.mergeBrief).toHaveBeenLastCalledWith('k1', { contact: { whatsapp: '+91 9840012345', email: 'a@b.in' } }, undefined, opts)
   })
@@ -229,6 +356,17 @@ describe('getSiteStatus', () => {
     })
     expect((r.data!.missing as string[]).includes('whatTheyDo')).toBe(false)
     expect(r.data!.missing).toEqual(expect.arrayContaining(['highlights', 'hours']))
+    // Hours the run came with are not missing.
+    const given = await getSiteStatus.run(ctx({ job: { context: { facts: { hours: '9-9' } } } }, { showcase_site_id: 's1', extra }), {})
+    expect(given.data!.missing).not.toContain('hours')
+  })
+
+  it('says a site is live by the site, not by the contact\'s status', async () => {
+    h.getShowcaseById.mockResolvedValue(LIVE)
+    const c = { showcase_site_id: 's1', status: 'new' }
+    expect((await getSiteStatus.run(ctx({}, c), {})).data).toMatchObject({ siteStatus: 'live', published: true, claimed: false, previewAvailable: false })
+    h.getShowcaseById.mockResolvedValue({ ...LIVE, status: 'paused' })
+    expect((await getSiteStatus.run(ctx({}, c), {})).data).toMatchObject({ siteStatus: 'paused', published: false, previewAvailable: true })
   })
 
   it('a contact without a site', async () => {

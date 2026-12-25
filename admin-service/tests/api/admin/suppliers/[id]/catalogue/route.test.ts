@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
+vi.mock('@/lib/region/store-region-server', () => ({ getStoreRegion: vi.fn() }))
 import { NextRequest, NextResponse } from 'next/server'
 
 vi.mock('@/lib/auth/jwt', () => ({ requireAdminScope: vi.fn() }))
@@ -9,6 +10,8 @@ vi.mock('@/lib/i18n/content/staff', () => ({ STAFF_PRODUCT_LINE: [], localizeFor
 import { GET, POST } from '@admin/app/api/(admin)/admin/suppliers/[id]/catalogue/route'
 import { requireAdminScope } from '@/lib/auth/jwt'
 import { queryMany, queryOne, withTransaction } from '@/lib/shared/db'
+import { getStoreRegion } from '@/lib/region/store-region-server'
+import { INDIA_REGION, defaultsForCountry } from '@/lib/region/store-region'
 
 const SUP = '22222222-2222-4222-8222-222222222222'
 const PROD = '33333333-3333-4333-8333-333333333333'
@@ -40,6 +43,7 @@ function fakeClient(live: unknown = null) {
 beforeEach(() => {
   vi.clearAllMocks()
   vi.mocked(queryOne).mockReset()
+  vi.mocked(getStoreRegion).mockResolvedValue(INDIA_REGION)
   vi.mocked(requireAdminScope).mockResolvedValue({ adminId: 'a1' } as never)
   vi.spyOn(console, 'error').mockImplementation(() => {})
 })
@@ -77,6 +81,15 @@ describe('GET /api/admin/suppliers/[id]/catalogue', () => {
     const lines = (await res.text()).split('\r\n')
     expect(lines[0]).toBe('sku,supplier_sku,product,variant,unit_cost,gst_inclusive,purchase_unit,purchase_unit_factor,moq,lead_time_days,preferred,notes')
     expect(lines[1]).toBe('DR-1,AC-9,"Drill, 18V",,100.00,no,box,10,2,7,yes,')
+  })
+
+  it('leaves the GST column out abroad', async () => {
+    vi.mocked(getStoreRegion).mockResolvedValue({ country: 'DE', isIndia: false, ...defaultsForCountry('DE') })
+    vi.mocked(queryOne).mockResolvedValue({ name: 'Acme' })
+    vi.mocked(queryMany).mockResolvedValue([row])
+    const lines = (await (await get('?format=csv')).text()).split('\r\n')
+    expect(lines[0]).toBe('sku,supplier_sku,product,variant,unit_cost,purchase_unit,purchase_unit_factor,moq,lead_time_days,preferred,notes')
+    expect(lines[1]).toBe('DR-1,AC-9,"Drill, 18V",,100.00,box,10,2,7,yes,')
   })
 
   it('returns 500 when the query fails', async () => {
@@ -132,8 +145,18 @@ describe('POST /api/admin/suppliers/[id]/catalogue', () => {
     const sqls = client.query.mock.calls.map(c => String(c[0]))
     const insert = client.query.mock.calls.find(c => String(c[0]).includes('INSERT INTO product_suppliers'))!
     expect((insert[1] as unknown[]).slice(0, 5)).toEqual([PROD, null, SUB, SUP, 1200.5])
-    expect((insert[1] as unknown[]).slice(-1)).toEqual(['AC-1'])
+    expect((insert[1] as unknown[]).slice(-2)).toEqual(['AC-1', 'INR'])
     expect(sqls.some(s => s.includes('SET is_preferred = false'))).toBe(true)
     expect(sqls.some(s => s.includes('UPDATE product_sub_variants SET supplier_id'))).toBe(true)
+  })
+
+  it("prices a new link in the store's currency abroad", async () => {
+    vi.mocked(getStoreRegion).mockResolvedValue({ country: 'DE', isIndia: false, ...defaultsForCountry('DE') })
+    vi.mocked(queryOne).mockResolvedValueOnce({ id: SUP }).mockResolvedValueOnce({ variant_id: VAR, sub_variant_id: SUB })
+    const client = fakeClient()
+    vi.mocked(withTransaction).mockImplementation(async (fn: any) => fn(client))
+    await post({ product_id: PROD, variant_id: VAR, sub_variant_id: SUB, unit_cost: '12.50' })
+    const insert = client.query.mock.calls.find(c => String(c[0]).includes('INSERT INTO product_suppliers'))!
+    expect((insert[1] as unknown[]).slice(-1)).toEqual(['EUR'])
   })
 })

@@ -11,6 +11,7 @@ import ShareMenu from '@/components/admin/share/ShareMenu'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
+import { addressInOneLine } from '@/lib/site/address-lines'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { useAgentChanges } from '@/lib/client/agent-events'
 import { fmtQty } from '@/lib/shared/number-display'
@@ -35,6 +36,7 @@ import { ChangeLog } from '@/components/admin/change-log'
 import RecordReplies from '@/components/admin/replies/RecordReplies'
 import SendOnWhatsAppButton from '@/components/admin/whatsapp/SendOnWhatsAppButton'
 import { phoneIcon } from '@/components/admin/kit/phone-icon'
+import { TaxRows, orderTax } from '@/components/shared/CheckoutTax'
 import InvoiceDetailLoading from './view/loading'
 
 const th = 'px-4 py-2.5 text-xs font-medium text-foreground-muted whitespace-nowrap'
@@ -50,7 +52,7 @@ export default function InvoiceDetailClient({ id }: { id: string }) {
   const [loading, setLoading] = useState(true)
   const [qrLoading, setQrLoading] = useState(false)
   const toast = useActionToast()
-  const storeName = useStoreConfig().identity.name
+  const { identity: { name: storeName }, region } = useStoreConfig()
   const [qrImageUrl, setQrImageUrl] = useState<string | null>(null)
   const [qrModalOpen, setQrModalOpen] = useState(false)
   const [finalizing, setFinalizing] = useState(false)
@@ -377,10 +379,12 @@ export default function InvoiceDetailClient({ id }: { id: string }) {
                       {parseFloat(o.sgst_amount || '0') > 0 && totalsRow('SGST', f.money(parseFloat(o.sgst_amount)))}
                     </>
                   )}
+                  <TaxRows tax={orderTax(o.tax_lines, o.prices_include_tax)} place="above" />
                   <div className="flex justify-between gap-8 border-t border-border-default pt-1.5">
                     <span className="font-semibold text-foreground">{t('invoices.list.total')}</span>
                     <span className="text-base font-bold tabular-nums text-foreground">{f.money(parseFloat(o.total_amount))}</span>
                   </div>
+                  <TaxRows tax={orderTax(o.tax_lines, o.prices_include_tax)} place="below" />
                 </div>
               </div>
             </Card>
@@ -425,8 +429,8 @@ export default function InvoiceDetailClient({ id }: { id: string }) {
                 <Field label={t('invoices.form.name')} value={o.customer_name} />
                 <Field label={t('invoices.cols.phone')} value={o.customer_phone} />
                 <Field label={t('invoices.detail.email')} value={o.customer_email} />
-                {o.buyer_gstin && <Field label="GSTIN" value={o.buyer_gstin} mono />}
-                {o.address_line1 && <Field label={t('invoices.detail.address')} value={[o.address_line1, o.address_line2, o.city, o.state, o.postal_code].filter(Boolean).join(', ')} />}
+                {o.buyer_gstin && <Field label={india ? 'GSTIN' : t('financial.abroad.taxId')} value={o.buyer_gstin} mono />}
+                {o.address_line1 && <Field label={t('invoices.detail.address')} value={india || !region ? [o.address_line1, o.address_line2, o.city, o.state, o.postal_code].filter(Boolean).join(', ') : addressInOneLine({ ...o, line1: o.address_line1, line2: o.address_line2 }, region.country)} />}
               </Fields>
             </Card>
             {(o.tracking_number || o.shipping_method || o.shipped_at) && (

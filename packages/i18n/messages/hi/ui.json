@@ -808,7 +808,10 @@
     "placeOrder": "ऑर्डर दें",
     "goBack": "पीछे जाएं",
     "backToCart": "कार्ट पर वापस जाएं",
-    "secureCheckout": "सुरक्षित चेकआउट"
+    "secureCheckout": "सुरक्षित चेकआउट",
+    "abroad": {
+      "dateUnavailable": "इस पते के लिए डिलीवरी तारीख उपलब्ध नहीं है"
+    }
   },
   "showcaseParts": {
     "photos": "फ़ोटो:",

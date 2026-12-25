@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { Check, ClipboardList, Download, FileText, Tag, type LucideIcon } from 'lucide-react'
 import { useTranslations } from 'next-intl'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 
 export type DocKey = 'invoice' | 'packing_slip' | 'label'
 export type LabelSize = '4x6' | 'a4'
@@ -89,6 +90,7 @@ export function DocumentSetPicker({
   canOrders: boolean
 }) {
   const t = useTranslations('admin.commerce')
+  const india = useStoreIsIndia()
   const choices = DOC_ORDER.filter(d => canOrders || d === 'packing_slip')
   const toggle = (doc: DocKey) => {
     const on = value.docs.includes(doc)
@@ -128,7 +130,7 @@ export function DocumentSetPicker({
               role="radio"
               aria-checked={value.label === size}
               onClick={() => onChange({ ...value, label: size })}
-              title={size === '4x6' ? t('packingSlips.picker.thermal') : t('packingSlips.picker.a4')}
+              title={size === '4x6' ? t('packingSlips.picker.thermal') : india ? t('packingSlips.picker.a4') : t('packingSlips.picker.abroad.a4')}
               className={`px-2.5 rounded-md text-xs font-medium transition-colors ${
                 value.label === size ? 'bg-secondary-500 text-white' : 'text-foreground-muted hover:text-foreground'
               }`}

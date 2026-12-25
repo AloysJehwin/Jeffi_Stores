@@ -10,6 +10,7 @@ import { useActionToast } from '@/components/admin/kit/toast'
 import DesktopOnlyNotice from '@/components/admin/DesktopOnlyNotice'
 import JobDetail from './JobDetail'
 import { JobBadge, type ImportJob } from './shared'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 
 const MAX_BYTES = 15 * 1024 * 1024
 const EXTENSIONS = ['.xlsx', '.xls', '.csv']
@@ -33,6 +34,7 @@ interface UploadResult {
 }
 
 export default function ImportTab({ refreshKey, onQueued }: { refreshKey: number; onQueued: () => void }) {
+  const tz = useStoreConfig().region?.timeZone
   const t = useTranslations('admin.core')
   const canWrite = useCanWrite('products')
   const inputRef = useRef<HTMLInputElement>(null)
@@ -139,7 +141,7 @@ export default function ImportTab({ refreshKey, onQueued }: { refreshKey: number
         ) : (
           lastJob && (
             <Section title={t('dataSource.import.last')} action={<JobBadge status={lastJob.status} errors={lastJob.error_count} />}>
-              <p className="text-xs text-foreground-muted mb-3">{t('dataSource.import.started', { date: when(lastJob.created_at) })}</p>
+              <p className="text-xs text-foreground-muted mb-3">{t('dataSource.import.started', { date: when(lastJob.created_at, tz) })}</p>
               <JobDetail id={lastJob.id} />
             </Section>
           )

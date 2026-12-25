@@ -1,6 +1,16 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import TrustBadges, { TRUST_ICONS, badgeColumns } from '@/components/visitor/site/code/parts/checkout/TrustBadges'
+
+let region: Record<string, unknown> | undefined
+vi.mock('@/contexts/StoreConfigContext', async importOriginal => {
+  const actual = await importOriginal<typeof import('@/contexts/StoreConfigContext')>()
+  return { ...actual, useStoreConfig: () => ({ ...actual.useStoreConfig(), region }) }
+})
+
+beforeEach(() => {
+  region = undefined
+})
 
 describe('TrustBadges', () => {
   it('shows the four built-in reassurance badges by default', () => {
@@ -11,6 +21,13 @@ describe('TrustBadges', () => {
     ]) {
       expect(screen.getByText(words)).toBeInTheDocument()
     }
+  })
+
+  it('promises 14 days to return in a European store', () => {
+    region = { country: 'DE', isIndia: false }
+    render(<TrustBadges />)
+    expect(screen.getByText('14-day return policy')).toBeInTheDocument()
+    expect(screen.queryByText('7-day return policy')).toBeNull()
   })
 
   it('shows the design\'s own badges, with the text optional', () => {

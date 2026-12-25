@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest'
+import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
 
 vi.mock('next/link', () => ({ default: ({ href, children, ...r }: any) => <a href={href} {...r}>{children}</a> }))
@@ -7,6 +7,16 @@ import {
   ChartCard, TrendLines, MixDonutCard, KeyedTrendCard, RankedBarsCard, TrendChart, DonutSplit, RankedBars, HourBars,
   FunnelBar, LinkedLegend, GRAN_HINT, num, FUNNEL_STAGES,
 } from '@/components/admin/kit/charts'
+
+let region: Record<string, unknown> | undefined
+vi.mock('@/contexts/StoreConfigContext', async importOriginal => {
+  const actual = await importOriginal<typeof import('@/contexts/StoreConfigContext')>()
+  return { ...actual, useStoreConfig: () => ({ ...actual.useStoreConfig(), region }) }
+})
+const GERMANY = { country: 'DE', currency: 'EUR', timeZone: 'Europe/Berlin', taxRegime: 'none', fyStartMonth: 1, isIndia: false }
+beforeEach(() => {
+  region = undefined
+})
 
 describe('ChartCard', () => {
   it('renders title, hint, action and body', () => {
@@ -174,6 +184,12 @@ describe('HourBars', () => {
   it('says there is nothing when all hours are empty', () => {
     render(<HourBars counts={new Array(24).fill(0)} unit="visits" />)
     expect(screen.getByText('No visits in this range.')).toBeInTheDocument()
+  })
+
+  it('leaves the Indian clock out abroad', () => {
+    region = GERMANY
+    render(<HourBars counts={Array.from({ length: 24 }, (_, h) => (h === 14 ? 9 : 1))} />)
+    expect(screen.getByText('Busiest hour 14:00 to 15:00 with 9 orders')).toBeInTheDocument()
   })
 })
 

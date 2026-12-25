@@ -73,6 +73,7 @@ describe('the sent-order guard', () => {
     const first = render(<OrderConfirmationPage />)
     await waitFor(() => expect(trackPurchase).toHaveBeenCalledTimes(1))
     expect(remember()).toBe(false)
+    expect(vi.mocked(trackPurchase).mock.calls[0][0]).toMatchObject({ currency: 'EUR' })
     first.unmount()
     saveConsent({ analytics: false, ads: true })
     render(<OrderConfirmationPage />)

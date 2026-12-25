@@ -12,6 +12,7 @@ import { recipientLocale } from '@/lib/messaging/recipient-locale'
 import { INDIA_REGION } from '@/lib/region/store-region'
 import { getStoreRegion } from '@/lib/region/store-region-server'
 import type { SenderAudience } from '@/lib/messaging/audiences'
+import { reachesAbroad } from '@/lib/messaging/abroad'
 
 const MESSAGING_URL = (process.env.MESSAGING_URL || 'http://localhost:3101').replace(/\/$/, '')
 
@@ -73,13 +74,13 @@ export async function brandFields(channel: Channel): Promise<{ brand?: string; k
   } catch { return {} }
 }
 
-// Site Controls' SMS / WhatsApp switches; messaging-service enforces them too.
-async function channelOn(channel: Channel): Promise<boolean> {
+// Site Controls' SMS / WhatsApp switches, or a store abroad's own number; messaging-service enforces them too.
+async function channelOn(channel: Channel, to: string): Promise<boolean> {
   if (channel === 'email') return true
   try {
     const { getFeatureFlags } = await import('@/lib/catalog/site-controls')
     const flags = await getFeatureFlags()
-    return channel === 'sms' ? flags.smsEnabled : flags.whatsappEnabled
+    return (channel === 'sms' ? flags.smsEnabled : flags.whatsappEnabled) || (await reachesAbroad(channel, to))
   } catch {
     return process.env[channel === 'sms' ? 'SMS_DISABLED' : 'WHATSAPP_DISABLED'] !== 'true'
   }
@@ -92,7 +93,7 @@ async function sendFormats(locale: string, asPlatform?: boolean): Promise<Format
 }
 
 export async function sendByTemplate(i: SendByTemplateInput): Promise<SendResult> {
-  if (!i.asPlatform && !(await channelOn(i.channel))) return { status: 'skipped', error: 'channel_disabled' }
+  if (!i.asPlatform && !(await channelOn(i.channel, i.to))) return { status: 'skipped', error: 'channel_disabled' }
   const tenant = i.asPlatform ? { tenantId: FLAGSHIP_TENANT_ID, slug: 'platform' } : await messagingTenant()
   const senderTenant = i.asPlatform && i.channel !== 'email' ? i.senderTenant ?? undefined : undefined
   const extra = await brandFields(i.channel)

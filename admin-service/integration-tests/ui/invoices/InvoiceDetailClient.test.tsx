@@ -101,6 +101,17 @@ describe('InvoiceDetailClient', () => {
     expect(screen.queryByText(/^GST \d/)).not.toBeInTheDocument()
   })
 
+  it('names the tax of a store abroad: under the total where the prices hold it, above it where it came on top', async () => {
+    region = GERMANY
+    setup({ tax_lines: [{ name: 'VAT', rate: 19, taxable: 1000, amount: 190 }], prices_include_tax: true })
+    const { unmount } = render(asAdmin(<InvoiceDetailClient id="i1" />))
+    expect((await screen.findByText('Including VAT 19%')).nextSibling).toHaveTextContent('€190.00')
+    unmount()
+    setup({ tax_lines: [{ name: 'Sales tax', rate: 7.25, taxable: 1000, amount: 72.5 }], prices_include_tax: false })
+    render(asAdmin(<InvoiceDetailClient id="i1" />))
+    expect((await screen.findByText('Sales tax 7.25%')).nextSibling).toHaveTextContent('€72.50')
+  })
+
   it('shows the not-found state when there is no order', async () => {
     detail = {}
     render(asAdmin(<InvoiceDetailClient id="i1" />))

@@ -356,8 +356,9 @@ function LengthRuler({ quantity, unitLabel, effectiveStock, qtyMin, qtyMax, qtyS
         )}
       </div>
 
-      {/* tape box */}
+      {/* tape box: a tape measure runs left to right in every language (its scroll maths count from the left) */}
       <div
+        dir="ltr"
         className="relative rounded-xl border border-border-secondary overflow-hidden bg-amber-50 dark:bg-amber-950/20 select-none"
         style={{ height: 80 }}
       >
@@ -392,7 +393,7 @@ function LengthRuler({ quantity, unitLabel, effectiveStock, qtyMin, qtyMax, qtyS
               {/* fill bar */}
               <div
                 ref={fillRef}
-                className="absolute top-0 bottom-0 left-0 bg-primary-100 dark:bg-primary-900/30"
+                className="absolute top-0 bottom-0 start-0 bg-primary-100 dark:bg-primary-900/30"
                 style={{ width: (quantity - qtyMin) * pxPerUnit }}
               />
               {/* ticks */}
@@ -466,7 +467,7 @@ function LengthRuler({ quantity, unitLabel, effectiveStock, qtyMin, qtyMax, qtyS
           onPointerLeave={stopLongPress}
           onPointerCancel={stopLongPress}
           disabled={quantity <= qtyMin}
-          className="absolute left-0 inset-y-0 z-20 w-11 flex items-center justify-center bg-amber-100/80 dark:bg-amber-900/40 hover:bg-amber-200/90 dark:hover:bg-amber-800/60 active:bg-amber-300/90 disabled:opacity-30 disabled:cursor-not-allowed transition-colors text-amber-900 dark:text-amber-200 text-xl font-bold"
+          className="absolute start-0 inset-y-0 z-20 w-11 flex items-center justify-center bg-amber-100/80 dark:bg-amber-900/40 hover:bg-amber-200/90 dark:hover:bg-amber-800/60 active:bg-amber-300/90 disabled:opacity-30 disabled:cursor-not-allowed transition-colors text-amber-900 dark:text-amber-200 text-xl font-bold"
           style={{ backdropFilter: 'blur(2px)', touchAction: 'none' }}
         >
           ‹
@@ -483,7 +484,7 @@ function LengthRuler({ quantity, unitLabel, effectiveStock, qtyMin, qtyMax, qtyS
           onPointerLeave={stopLongPress}
           onPointerCancel={stopLongPress}
           disabled={quantity >= max}
-          className="absolute right-0 inset-y-0 z-20 w-11 flex items-center justify-center bg-amber-100/80 dark:bg-amber-900/40 hover:bg-amber-200/90 dark:hover:bg-amber-800/60 active:bg-amber-300/90 disabled:opacity-30 disabled:cursor-not-allowed transition-colors text-amber-900 dark:text-amber-200 text-xl font-bold"
+          className="absolute end-0 inset-y-0 z-20 w-11 flex items-center justify-center bg-amber-100/80 dark:bg-amber-900/40 hover:bg-amber-200/90 dark:hover:bg-amber-800/60 active:bg-amber-300/90 disabled:opacity-30 disabled:cursor-not-allowed transition-colors text-amber-900 dark:text-amber-200 text-xl font-bold"
           style={{ backdropFilter: 'blur(2px)', touchAction: 'none' }}
         >
           ›

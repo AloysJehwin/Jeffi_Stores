@@ -607,6 +607,8 @@ jobs:
       - name: Store money and dates follow the store's region
         run: npm run check:store-money && npm run check:store-time
       - run: npm run test:store-locale
+      - name: No new class names left or right
+        run: npm run check:rtl && npm run test:rtl
 
   # docs/CODE_STYLE.md on the pull request's diff. The job succeeds without checking anything on other events, so a
   # release (which needs every job green) is not held by it.

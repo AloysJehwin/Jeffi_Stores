@@ -32,5 +32,8 @@ describe('quick actions', () => {
     expect(jumpTargets(() => true).map(x => x.id)).toEqual(QUICK_ACTIONS.slice(0, 6).map(x => x.id))
     expect(jumpTargets(scope => scope === 'settings:read' || scope === 'inventory:read').map(x => x.id)).toEqual(['inventory', 'settings'])
     expect(jumpTargets(() => false)).toEqual([])
+    // Abroad: no GST page and no Delhivery pickups.
+    const [india, abroad] = [true, false].map(india => jumpTargets(() => true, 99, india).map(x => x.id))
+    expect(india.filter(id => !abroad.includes(id))).toEqual(['gst', 'delhivery'])
   })
 })

@@ -4,6 +4,7 @@ import { cleanFacts } from './facts'
 import { askJson, newSeed, orNull, str, studioBudgetLeft } from './ai'
 import type { BriefReference, StudioAnswers, StudioBrief, StudioContact, StudioInferred } from './types'
 import { uiStyle } from './ui-styles'
+import { abroadCountry, newStoreSite, placeOf } from './place'
 
 // The brief: the owner's answers read into what the store is, who it is for, its voice and vocabulary, plus the
 // patterns and feel of the sites they like (lib/site/reference.ts; style cues only, nothing copied).
@@ -11,13 +12,13 @@ import { uiStyle } from './ui-styles'
 const TIERS = ['value', 'mid', 'premium', 'luxury'] as const
 
 /** The Store step's contacts, each kept only when usable. */
-function cleanContact(v: unknown): StudioContact | undefined {
+function cleanContact(v: unknown, country?: string): StudioContact | undefined {
   const c = v && typeof v === 'object' ? (v as Record<string, unknown>) : {}
   const t = (k: string, max: number) => (typeof c[k] === 'string' ? (c[k] as string).trim().slice(0, max) : '')
   const out: StudioContact = {}
   const phone = t('phone', 20)
   if (/^\+?\d{8,15}$/.test(phone.replace(/[\s-]/g, ''))) out.phone = phone
-  const whatsapp = whatsappDigits(c.whatsapp)
+  const whatsapp = whatsappDigits(c.whatsapp, country)
   if (whatsapp) out.whatsapp = whatsapp
   const email = t('email', 200)
   if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) out.email = email
@@ -60,6 +61,7 @@ export function cleanAnswers(a: StudioAnswers | Record<string, unknown>): Studio
   const s = (...keys: string[]) => keys.map(k => r[k]).find(v => typeof v === 'string' && v.trim()) as string | undefined
   const refs = (Array.isArray(r.references) ? r.references : Array.isArray(r.sites) ? r.sites : []).map(String).filter(u => /^https:\/\//i.test(u)).slice(0, 3)
   const socials = cleanSocials(r.socials)
+  const country = abroadCountry(r.country)
   return {
     storeName: s('storeName', 'name', 'brand')?.trim().slice(0, 80),
     sell: (s('sell', 'what', 'description', 'products') ?? '').trim().slice(0, 1200),
@@ -72,11 +74,12 @@ export function cleanAnswers(a: StudioAnswers | Record<string, unknown>): Studio
     tagline: s('tagline')?.trim().slice(0, 120),
     about: s('about')?.trim().slice(0, 600),
     ...(r.aboutFrom === 'drafted' ? { aboutFrom: 'drafted' as const } : {}),
-    contact: cleanContact(r.contact),
+    contact: cleanContact(r.contact, country),
     socials: Object.keys(socials).length ? socials : undefined,
     facts: cleanFacts(r.facts),
     inferred: cleanInferred(r.inferred),
     language: typeof r.language === 'string' && /^[a-z]{2}$/.test(r.language.trim().toLowerCase()) && r.language.trim().toLowerCase() !== 'en' ? r.language.trim().toLowerCase() : undefined,
+    ...(country ? { country } : {}),
   }
 }
 
@@ -90,9 +93,10 @@ export async function readRefs(urls: string[]): Promise<BriefReference[]> {
 
 export async function brief(input: StudioAnswers | Record<string, unknown>): Promise<StudioBrief> {
   const a = cleanAnswers(input)
+  const where = placeOf(a)
   const references = await readRefs(a.references ?? [])
   const out = await askJson(
-    `You write the creative brief for a new Indian online store's website. Read the owner's answers and return JSON:
+    `You write the creative brief for ${newStoreSite(where)}. Read the owner's answers and return JSON:
 {"storeName": the store's name (keep theirs; invent a short fitting one only if none is given), "summary": one sentence on the store, "category": what it sells in a few words, "vocabulary": [8-12 specific words its shoppers use, e.g. "Kanjivaram, zari, organza" rather than "premium products"], "audience": who buys and why, "priceTier": "value"|"mid"|"premium"|"luxury", "voice": the copy voice in a few words, "mood": the visual mood in a few words, "artDirection": one sentence on photography for every picture (light, setting, props, colours)}.
 Be specific to this store; never generic.`,
     `Store name: ${a.storeName || '(not given)'}
@@ -120,6 +124,7 @@ ${uiStyle(a.uiStyle) ? `Design style they picked: ${uiStyle(a.uiStyle)!.rules}\n
     about: a.about,
     contact: a.contact,
     socials: a.socials,
+    ...(a.country ? { country: a.country } : {}),
     seed: newSeed(),
   }
 }
@@ -134,9 +139,9 @@ const QUESTIONS: Record<string, string> = {
 /** "Help me answer": a suggested answer to one question from what the owner has said so far. */
 export async function suggestAnswer(question: keyof typeof QUESTIONS | string, so: StudioAnswers | Record<string, unknown>): Promise<string> {
   // Their contacts don't help word an answer.
-  const { contact: _contact, socials: _socials, ...a } = cleanAnswers(so)
+  const { contact: _contact, socials: _socials, country, ...a } = cleanAnswers(so)
   const out = await askJson<{ answer?: unknown }>(
-    `You help an Indian shop owner describe their new online store. Suggest a short answer (1-2 sentences, their voice, no emoji) to the question about ${QUESTIONS[question] ?? question}. Return JSON {"answer": "..."}.`,
+    `You help ${country ? `a shop owner in ${placeOf({ country }).country}` : 'an Indian shop owner'} describe their new online store. Suggest a short answer (1-2 sentences, their voice, no emoji) to the question about ${QUESTIONS[question] ?? question}. Return JSON {"answer": "..."}.`,
     `What they have said so far: ${JSON.stringify(a)}`,
     { maxTokens: 300, temperature: 0.9, modelHint: 'copy' }
   )

@@ -1,3 +1,4 @@
+import { DEFAULT_CURRENCY } from '@jeffi/i18n'
 import { controlPlanePool, RESERVED_LABELS } from './shared'
 import { PRODUCT_HOST_PREFIXES, TENANT_HOST_PREFIXES } from './host-prefixes'
 import { clearTenantCache } from './host-resolution'
@@ -37,6 +38,8 @@ export interface TenantRow {
   pending_billing_interval?: string | null
   /** Mandatory (true) or Optional (false), set at KYC approval; read it through paymentRequired() (getTenant and owner queries). */
   payment_required?: boolean
+  /** The day an Optional store closes at its owner's wish (getTenant and owner queries). */
+  closes_at?: string | null
   razorpay_subscription_id: string | null
   razorpay_checkout_url: string | null
   razorpay_linked_account_id: string | null
@@ -48,11 +51,16 @@ export interface TenantRow {
   ec2_target: string | null
   region: string | null
   created_at: string
+  /** The store's country and currency as its row keeps them (getTenant and listTenants): no country is India, no currency the country's own. */
+  country?: string | null
+  currency?: string | null
 }
 
 /** A store or workspace waiting on Jeffi: store KYC or a requested Messaging/Documents service. */
 const NEEDS_REVIEW_SQL = `(EXISTS (SELECT 1 FROM tenant_kyc k WHERE k.tenant_id = t.id AND k.status = 'pending') OR EXISTS (SELECT 1 FROM tenant_service_approvals a WHERE a.tenant_id = t.id AND a.status = 'pending'))`
 const ISO = (col: string) => `to_char(${col} AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"')`
+// tenant_transactions amounts are in the row's currency. Totals across stores add up rupee rows only.
+const RUPEES = `'${DEFAULT_CURRENCY}'`
 
 /** A listTenants row: the tenant plus what it runs, its wallet, owner, latest provisioning job and 30-day sales. */
 export interface TenantListRow extends TenantRow {
@@ -80,8 +88,11 @@ export interface TenantListRow extends TenantRow {
   /** ISO timestamp. */
   job_updated_at: string | null
   s3_usage_bytes: number | null
+  /** In rupees: a sale in another currency is in gmv_30d_other. */
   gmv_30d: number
   commission_30d: number
+  /** 30-day sales in other currencies, by currency code. */
+  gmv_30d_other: Record<string, number> | null
 }
 
 /** List tenants (control-plane admin UI). Read-only, optional filters. */
@@ -108,7 +119,7 @@ export async function listTenants(filters?: { status?: string; plan?: string; q?
   }
   const res = await pool.query(
     `SELECT t.id, t.slug, t.kind, t.cloud, (SELECT string_agg(cd.domain, ', ' ORDER BY cd.created_at) FROM tenant_custom_domains cd WHERE cd.tenant_id = t.id AND cd.status = 'verified' AND cd.showcase_site_id IS NULL) AS custom_domain, t.display_name, t.status, t.daily_payout, t.own_delhivery, t.own_shiprocket, t.own_razorpay, t.upi_mode, t.service_types, t.store_request, t.created_at,
-            t.instance_state, t.billing_interval, t.subscription_status,
+            t.instance_state, t.billing_interval, t.subscription_status, t.country, t.currency,
             p.slug AS plan, p.monthly_price_inr, COALESCE(CASE WHEN COALESCE(tc.applied, tc.desired)->'db'->>'mode' = 'dedicated' THEN p.rds_margin END, p.infra_margin)::float8 AS infra_margin,
             i.rds_endpoint, i.s3_bucket, i.ec2_target, i.ec2_instance_id, i.region, i.s3_usage_bytes::float8 AS s3_usage_bytes,
             tc.applied, tc.price_inr_month, tc.rate_inr_hour::float8 AS rate_inr_hour, ${ISO('tc.applied_at')} AS applied_at, tc.status AS compute_status,
@@ -116,14 +127,14 @@ export async function listTenants(filters?: { status?: string; plan?: string; q?
             (SELECT o.email FROM owner_tenants ot JOIN owners o ON o.id = ot.owner_id WHERE ot.tenant_id = t.id ORDER BY (ot.role = 'owner') DESC, ot.created_at LIMIT 1) AS owner_email,
             ${NEEDS_REVIEW_SQL} AS needs_review,
             pj.status AS job_status, pj.step AS job_step, pj.last_error AS job_error, ${ISO('pj.updated_at')} AS job_updated_at,
-            COALESCE(tx.gmv, 0)::float8 AS gmv_30d, COALESCE(tx.commission, 0)::float8 AS commission_30d
+            COALESCE(tx.gmv, 0)::float8 AS gmv_30d, COALESCE(tx.commission, 0)::float8 AS commission_30d, tx.gmv_other AS gmv_30d_other
      FROM tenants t
      LEFT JOIN plans p ON p.id = t.plan_id
      LEFT JOIN tenant_infra i ON i.tenant_id = t.id
      LEFT JOIN tenant_compute tc ON tc.tenant_id = t.id
      LEFT JOIN tenant_wallets w ON w.tenant_id = t.id
      LEFT JOIN LATERAL (SELECT j.status, j.step, j.last_error, j.updated_at FROM provisioning_jobs j WHERE j.tenant_id = t.id ORDER BY j.created_at DESC LIMIT 1) pj ON true
-     LEFT JOIN (SELECT x.tenant_id, SUM(x.gross_amount) AS gmv, SUM(x.platform_commission) AS commission FROM tenant_transactions x WHERE x.occurred_at > now() - interval '30 days' GROUP BY x.tenant_id) tx ON tx.tenant_id = t.id
+     LEFT JOIN (SELECT c.tenant_id, SUM(c.gross) FILTER (WHERE c.currency = ${RUPEES}) AS gmv, SUM(c.commission) FILTER (WHERE c.currency = ${RUPEES}) AS commission, jsonb_object_agg(c.currency, c.gross) FILTER (WHERE c.currency <> ${RUPEES}) AS gmv_other FROM (SELECT x.tenant_id, x.currency, SUM(x.gross_amount) AS gross, SUM(x.platform_commission) AS commission FROM tenant_transactions x WHERE x.occurred_at > now() - interval '30 days' GROUP BY 1, 2) c GROUP BY c.tenant_id) tx ON tx.tenant_id = t.id
      ${where.length ? 'WHERE ' + where.join(' AND ') : ''}
      ORDER BY t.created_at DESC`,
     args
@@ -352,8 +363,8 @@ export async function getTenant(id: string): Promise<TenantDetail | null> {
   const pool = controlPlanePool()
   const res = await pool.query(
     `SELECT t.id, t.slug, t.kind, t.cloud, (SELECT string_agg(cd.domain, ', ' ORDER BY cd.created_at) FROM tenant_custom_domains cd WHERE cd.tenant_id = t.id AND cd.status = 'verified' AND cd.showcase_site_id IS NULL) AS custom_domain, t.display_name, t.status, t.daily_payout, t.own_delhivery, t.own_shiprocket, t.own_razorpay, t.upi_mode, t.service_types, t.store_request, t.requested_addons, t.created_at, t.instance_state,
-            t.billing_interval, t.payment_required, t.razorpay_subscription_id, t.razorpay_checkout_url, t.subscription_status,
-            t.razorpay_linked_account_id,
+            t.billing_interval, t.payment_required, t.closes_at, t.razorpay_subscription_id, t.razorpay_checkout_url, t.subscription_status,
+            t.razorpay_linked_account_id, t.country, t.currency,
             p.slug AS plan, p.monthly_price_inr,
             i.rds_endpoint, i.rds_db, i.rds_port, i.rds_user, i.shared_db_host, i.iam_auth, i.s3_bucket, i.ec2_target, i.ec2_instance_id, i.region, i.cloudfront_id
      FROM tenants t
@@ -372,6 +383,8 @@ export interface TenantTransaction {
   tenant_share: string
   platform_commission: string
   gateway_fee: string
+  /** The amounts' currency: rupees but for a store's own payment abroad. */
+  currency?: string
   is_cod: boolean
   gateway: string
   gateway_txn_id: string | null
@@ -403,17 +416,26 @@ export interface TenantBilling {
   ledgerCount: number
   /** Sum of the whole ledger. */
   balance: number
-  /** Over every transaction, not just the page; codGross is the cash-on-delivery part of gross. */
+  /** Over every transaction in the store's currency, not just the page; codGross is the cash-on-delivery part of gross. */
   totals: { gross: number; tenantShare: number; commission: number; fees: number; codGross: number }
+  /** Gross of the transactions in other currencies, by currency code: never added to totals. */
+  grossOther?: Record<string, number>
 }
 
 const pageOf = (p?: BillingPage) => ({ limit: Math.max(0, Math.floor(p?.limit ?? 50)), offset: Math.max(0, Math.floor(p?.offset ?? 0)) })
 
-/** Per-tenant transactions + settlement ledger, a page of each, with totals and balance over all of them. */
-export async function getTenantBilling(tenantId: string, opts: { transactions?: BillingPage; ledger?: BillingPage } = {}): Promise<TenantBilling> {
+/**
+ * Per-tenant transactions + settlement ledger, a page of each, with totals and balance over all of them. The totals add up
+ * the transactions in `currency`, the store's (rupees when left out).
+ */
+export async function getTenantBilling(
+  tenantId: string,
+  opts: { transactions?: BillingPage; ledger?: BillingPage; currency?: string | null } = {}
+): Promise<TenantBilling> {
   const pool = controlPlanePool()
   const tp = pageOf(opts.transactions)
   const lp = pageOf(opts.ledger)
+  const currency = opts.currency?.trim().toUpperCase() || DEFAULT_CURRENCY
   const none = Promise.resolve({ rows: [] as any[] })
   const [txn, led, agg] = await Promise.all([
     tp.limit
@@ -431,13 +453,16 @@ export async function getTenantBilling(tenantId: string, opts: { transactions?: 
         )
       : none,
     pool.query(
-      `SELECT x.n AS txn_count, x.gross, x.share, x.comm, x.fees, x.cod, l.n AS ledger_count, l.balance
-         FROM (SELECT count(*)::int AS n, COALESCE(SUM(gross_amount),0) AS gross, COALESCE(SUM(tenant_share),0) AS share,
-                      COALESCE(SUM(platform_commission),0) AS comm, COALESCE(SUM(gateway_fee),0) AS fees,
-                      COALESCE(SUM(gross_amount) FILTER (WHERE is_cod),0) AS cod
+      `SELECT x.n AS txn_count, x.gross, x.share, x.comm, x.fees, x.cod, x.other, l.n AS ledger_count, l.balance
+         FROM (SELECT count(*)::int AS n, COALESCE(SUM(gross_amount) FILTER (WHERE currency = $2),0) AS gross,
+                      COALESCE(SUM(tenant_share) FILTER (WHERE currency = $2),0) AS share,
+                      COALESCE(SUM(platform_commission) FILTER (WHERE currency = $2),0) AS comm,
+                      COALESCE(SUM(gateway_fee) FILTER (WHERE currency = $2),0) AS fees,
+                      COALESCE(SUM(gross_amount) FILTER (WHERE is_cod AND currency = $2),0) AS cod,
+                      (SELECT jsonb_object_agg(o.currency, o.gross) FROM (SELECT currency, SUM(gross_amount) AS gross FROM tenant_transactions WHERE tenant_id=$1 AND currency <> $2 GROUP BY 1) o) AS other
                  FROM tenant_transactions WHERE tenant_id=$1) x,
               (SELECT count(*)::int AS n, COALESCE(SUM(amount),0) AS balance FROM settlement_ledger WHERE tenant_id=$1) l`,
-      [tenantId]
+      [tenantId, currency]
     ),
   ])
   const a = agg.rows[0] ?? {}
@@ -448,6 +473,7 @@ export async function getTenantBilling(tenantId: string, opts: { transactions?: 
     ledgerCount: Number(a.ledger_count ?? 0),
     balance: Number(a.balance ?? 0),
     totals: { gross: Number(a.gross ?? 0), tenantShare: Number(a.share ?? 0), commission: Number(a.comm ?? 0), fees: Number(a.fees ?? 0), codGross: Number(a.cod ?? 0) },
+    grossOther: Object.fromEntries(Object.entries((a.other ?? {}) as Record<string, unknown>).map(([c, v]) => [c, Number(v)])),
   }
 }
 
@@ -486,8 +512,8 @@ export async function billingSummary(): Promise<{
          LEFT JOIN tenant_compute tc ON tc.tenant_id = t.id
          WHERE t.status='active' AND t.kind='store')::numeric AS mrr,
       (SELECT COUNT(*) FROM tenants WHERE status='active' AND kind='store' AND 'store' = ANY(service_types))::int AS paying,
-      (SELECT COALESCE(SUM(platform_commission),0) FROM tenant_transactions WHERE occurred_at > now() - interval '30 days')::numeric AS comm,
-      (SELECT COALESCE(SUM(gross_amount),0) FROM tenant_transactions WHERE occurred_at > now() - interval '30 days')::numeric AS gmv
+      (SELECT COALESCE(SUM(platform_commission),0) FROM tenant_transactions WHERE occurred_at > now() - interval '30 days' AND currency = ${RUPEES})::numeric AS comm,
+      (SELECT COALESCE(SUM(gross_amount),0) FROM tenant_transactions WHERE occurred_at > now() - interval '30 days' AND currency = ${RUPEES})::numeric AS gmv
   `)
   const r = res.rows[0]
   return { mrr: Number(r.mrr), commission30d: Number(r.comm), gmv30d: Number(r.gmv), payingTenants: r.paying }

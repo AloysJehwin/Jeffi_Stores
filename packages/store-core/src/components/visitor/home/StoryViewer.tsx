@@ -11,6 +11,7 @@ import StoreMedia, { canPlayVideo } from '@/components/visitor/media/StoreMedia'
 import { SlideProgress } from '@/components/visitor/slides/SlideControls'
 import { useAutoplay } from '@/components/visitor/slides/useAutoplay'
 import { useSwipe } from '@/components/visitor/slides/useSwipe'
+import { arrowStep, isRtl } from '@/lib/shared/reading-direction'
 import type { StoryGroup } from '@/lib/catalog/homepage-sections'
 
 const CLOSE_DRAG_PX = 120
@@ -67,14 +68,15 @@ export default function StoryViewer({ groups, startIndex, onClose, onGroupOpen }
     } else setRound(r => r + 1)
   }, [si, gi])
 
-  // Tap zones: a quick tap navigates (left third back, the rest forward); holding pauses;
+  // Tap zones: a quick tap navigates (the first third back, the rest forward); holding pauses;
   // a horizontal swipe navigates; dragging down past the threshold closes.
   const swipe = useSwipe({
     onSwipe: d => (d > 0 ? next() : prev()),
     threshold: SWIPE_PX,
     onTap: e => {
       const r = e.currentTarget.getBoundingClientRect()
-      if (e.clientX - r.left < r.width / 3) prev()
+      const fromEdge = isRtl(e.currentTarget) ? r.right - e.clientX : e.clientX - r.left
+      if (fromEdge < r.width / 3) prev()
       else next()
     },
     onDragDown: onClose,
@@ -123,9 +125,10 @@ export default function StoryViewer({ groups, startIndex, onClose, onGroupOpen }
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose()
-      else if (e.key === 'ArrowRight') next()
-      else if (e.key === 'ArrowLeft') prev()
+      if (e.key === 'Escape') return onClose()
+      const step = arrowStep(e.key, document.documentElement)
+      if (step > 0) next()
+      else if (step < 0) prev()
     }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
@@ -246,11 +249,11 @@ export default function StoryViewer({ groups, startIndex, onClose, onGroupOpen }
         )}
       </motion.div>
 
-      <button type="button" onClick={prev} aria-label={t('stories.previous')} className={`${ARROW} left-4`}>
-        <ChevronLeft className="h-5 w-5" aria-hidden="true" />
+      <button type="button" onClick={prev} aria-label={t('stories.previous')} className={`${ARROW} start-4`}>
+        <ChevronLeft className="h-5 w-5 rtl:-scale-x-100" aria-hidden="true" />
       </button>
-      <button type="button" onClick={next} aria-label={t('stories.next')} className={`${ARROW} right-4`}>
-        <ChevronRight className="h-5 w-5" aria-hidden="true" />
+      <button type="button" onClick={next} aria-label={t('stories.next')} className={`${ARROW} end-4`}>
+        <ChevronRight className="h-5 w-5 rtl:-scale-x-100" aria-hidden="true" />
       </button>
     </motion.div>,
     document.body

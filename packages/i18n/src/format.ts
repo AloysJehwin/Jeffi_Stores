@@ -113,3 +113,7 @@ export function createFormatters(locale: string, defaults: FormatterDefaults = {
 }
 
 export type Formatters = ReturnType<typeof createFormatters>
+
+/** A tax line's name with its rate as the reader's language writes it: "VAT 19%". */
+export const taxLineName = (line: { name: string; rate: number }, locale = 'en'): string =>
+  `${line.name} ${new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 3 }).format(line.rate / 100)}`

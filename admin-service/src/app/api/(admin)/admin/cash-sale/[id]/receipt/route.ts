@@ -40,6 +40,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       tradeName: settings.business_trade_name || '',
       address: settings.business_address || '',
       phone: settings.business_phone || '',
+      taxId: settings.business_vat_id || '',
       region,
     }
 
@@ -61,6 +62,8 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       is_igst: sale.is_igst || false,
       total_amount: parseFloat(sale.total_amount),
       currency: sale.currency,
+      tax_lines: sale.tax_lines,
+      prices_include_tax: sale.prices_include_tax,
     }
 
     const receiptItems: ReceiptItem[] = (saleItems || []).map((it: any) => ({

@@ -62,6 +62,8 @@ export interface DashboardData {
     state: string
     postal_code: string
     phone: string
+    country?: string | null
+    country_code?: string | null
   } | null
   wishlistCount: number
 }
@@ -191,6 +193,8 @@ export interface AddressLike {
   state: string
   postal_code: string
   phone: string
+  country?: string | null
+  country_code?: string | null
 }
 
 export interface AddressChangeInfo {
@@ -218,6 +222,9 @@ export interface OrderDetails {
   totalAmount: number
   subtotal: number
   taxAmount: number
+  /** A store's own tax, one line a rate; null in India and where no tax is charged. */
+  taxLines?: { name: string; rate: number; taxable: number; amount: number }[] | null
+  pricesIncludeTax?: boolean
   discountAmount: number
   businessDiscountAmount?: number
   shippingAmount: number

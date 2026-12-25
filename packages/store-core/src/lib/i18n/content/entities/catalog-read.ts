@@ -131,11 +131,11 @@ export type ReviewText = { title?: string | null; comment?: string | null }
  */
 export async function localizeReviews<T extends Row & ReviewText>(reviews: readonly T[], locale: Locale | null): Promise<T[]> {
   if (!locale || !reviews.length) return reviews as T[]
-  const localized = await localizeRows(reviews, locale, REVIEW)
+  const [localized, content] = await Promise.all([localizeRows(reviews, locale, REVIEW), Promise.resolve().then(getContentLocales).catch(() => null)])
   return localized.map((row, i) => {
     const original = reviews[i]
     if (row === original) return row
-    const from = detectScriptLocale(`${original.title ?? ''} ${original.comment ?? ''}`)
+    const from = detectScriptLocale(`${original.title ?? ''} ${original.comment ?? ''}`, [], content?.source)
     // Written in the reader's language after all (edited since it was translated): the author's words.
     if (!from || from === locale) return original
     return { ...row, original_title: original.title ?? null, original_comment: original.comment ?? null, translated_from: from }

@@ -4,6 +4,7 @@ import { Image } from 'expo-image'
 import { useRouter } from 'expo-router'
 import { Building2, ChevronRight, FileText, MessageCircleMore, Tag } from 'lucide-react-native'
 import { useTranslations } from 'use-intl'
+import { useStoreIsIndia } from '../../stores/regionStore'
 import { absUrl, openHref } from '../../lib/links'
 import { accent, secondary, status } from '../../theme'
 import type { SectionProps } from '../../types/home'
@@ -27,6 +28,7 @@ export default function BusinessCta({ section, data }: SectionProps) {
   const { copy } = section
   const shadow = useElevation('floating')
   const { isBusiness } = useBusiness()
+  const isIndia = useStoreIsIndia()
   if (isBusiness) return null
 
   return (
@@ -57,13 +59,13 @@ export default function BusinessCta({ section, data }: SectionProps) {
               {copy.title || tr('businessCta.title')}
             </Text>
 
-            <Text className="text-xs leading-relaxed text-white/60">{copy.subtitle || tr('businessCta.subtitle')}</Text>
+            <Text className="text-xs leading-relaxed text-white/60">{copy.subtitle || (isIndia ? tr('businessCta.subtitle') : tr('businessCta.subtitleAbroad'))}</Text>
 
             <View className="gap-2 pt-1">
               {FEATURES.map(item => (
                 <View key={item.key} className="flex-row items-center gap-2.5">
                   <item.icon size={14} color={accent[400]} strokeWidth={2} />
-                  <Text className="shrink text-xs font-semibold text-white/70">{tr(`businessCta.${item.key}`)}</Text>
+                  <Text className="shrink text-xs font-semibold text-white/70">{tr(`businessCta.${!isIndia && item.key === 'gstInvoices' ? 'taxInvoices' : item.key}`)}</Text>
                 </View>
               ))}
             </View>

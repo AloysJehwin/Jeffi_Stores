@@ -27,6 +27,7 @@ vi.mock('@/lib/catalog/gst', () => ({
 
 vi.mock('@/lib/catalog/site-controls', () => ({
   getFeatureFlags: async () => ({ gstEnabled: true, inventoryValidationEnabled: true }),
+  getSiteControls: vi.fn(),
   getBusinessValues: async () => ({ businessStateCode: '33' }),
 }))
 
@@ -39,6 +40,8 @@ import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { queryOne, queryMany, withTransaction } from '@/lib/shared/db'
 import { isInterState, calculateGST } from '@/lib/catalog/gst'
+import { getSiteControls } from '@/lib/catalog/site-controls'
+import { TAXED_US, taxReads, taxedTotal } from './_taxed'
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -202,6 +205,14 @@ describe('PATCH /api/admin/invoices/drafts/[id]', () => {
     const json = await res.json()
     expect(res.status).toBe(200)
     expect(json.success).toBe(true)
+  })
+
+  it('works the sales tax of an American store out again', async () => {
+    vi.mocked(getSiteControls).mockResolvedValueOnce({ region: TAXED_US } as any)
+    const query = taxReads()
+    vi.mocked(withTransaction).mockImplementation(async (fn: any) => fn({ query }))
+    await PATCH(makeReq('PATCH', VALID_PATCH_BODY), { params: Promise.resolve({ id: DRAFT_ID }) })
+    expect(taxedTotal(query, 'orders')).toEqual({ id: DRAFT_ID, total: 107.25 })
   })
 
   it('handles empty items array (clears line items)', async () => {

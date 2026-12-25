@@ -13,8 +13,10 @@ import type { PriceHistory, PriceHistoryChange, PriceHistoryLevel } from '@/lib/
 /** The product's recorded prices and the 30-day lowest price shoppers see next to a discount (rule 4(13)). */
 export default function PriceHistoryPanel({ productId, active }: { productId: string; active: boolean }) {
   const t = useTranslations('admin.commerce.productForm.priceHistory')
+  const tk = useTranslations('admin.kit')
   const locale = useLocale()
   const region = useStoreConfig().region
+  const abroad = region?.isIndia === false
   const [data, setData] = useState<PriceHistory | null>(null)
   const [failed, setFailed] = useState(false)
   const [level, setLevel] = useState('')
@@ -86,14 +88,14 @@ export default function PriceHistoryPanel({ productId, active }: { productId: st
     { key: 'at', label: t('recordedAt'), sort: r => r.recordedAt, render: r => day(r.recordedAt) },
     ...(level ? [] : [{ key: 'item', label: t('item'), wrap: true, render: (r: PriceHistoryChange) => nameOf(r) }]),
     { key: 'price', label: t('price'), num: true, sort: r => r.price, render: r => money(r.price, 2, region?.currency) },
-    { key: 'mrp', label: t('mrp'), num: true, hideUnder: 'sm', render: r => money(r.mrp, 2, region?.currency) },
+    { key: 'mrp', label: abroad ? tk('abroad.listPrice') : t('mrp'), num: true, hideUnder: 'sm', render: r => money(r.mrp, 2, region?.currency) },
   ]
   const changes = (data?.changes ?? []).filter(c => !level || priorKey(c.variantId, c.subVariantId) === level)
 
   return (
     <section className="mt-4 rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5">
       <h3 className="text-sm font-semibold text-foreground">{t('title')}</h3>
-      <p className="mt-1 mb-4 text-xs text-foreground-muted">{t('hint')}</p>
+      <p className="mt-1 mb-4 text-xs text-foreground-muted">{abroad ? t('abroad.hint') : t('hint')}</p>
       {failed ? (
         <p className="text-sm text-red-600">{t('loadFailed')}</p>
       ) : !data ? (

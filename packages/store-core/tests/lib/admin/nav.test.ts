@@ -39,6 +39,8 @@ describe('India-only links', () => {
     expect(navLinkVisible(pickups, 'super_admin', ['delhivery:read'], { isIndia: true })).toBe(true)
     expect(navLinkVisible(pickups, 'super_admin', ['delhivery:read'])).toBe(true)
     expect(navLinkVisible(link('/admin/orders'), 'super_admin', ['orders:read'], { isIndia: false })).toBe(true)
+    expect(navLinkVisible(link('/admin/whatsapp'), 'super_admin', ['whatsapp:read'], { isIndia: false })).toBe(false)
+    expect(navLinkVisible(link('/admin/whatsapp'), 'super_admin', ['whatsapp:read'], { isIndia: true })).toBe(true)
   })
 })
 

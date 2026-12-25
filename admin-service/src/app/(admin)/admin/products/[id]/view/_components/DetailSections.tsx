@@ -1,5 +1,7 @@
 import { useLocale, useTranslations } from 'next-intl'
 import { createFormatters, type Formatters } from '@jeffi/i18n'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { Badge, Field } from '@/components/admin/kit'
 import UnitsManager from '@/components/admin/UnitsManager'
 import { CollapsibleCard, FieldGrid, Row } from './CollapsibleCard'
@@ -12,13 +14,15 @@ const day = (f: Formatters, v: unknown) => (v ? f.date(v as string, { day: 'nume
 
 function Details({ p }: { p: any }) {
   const t = useTranslations('admin.commerce')
+  const india = useStoreIsIndia()
   return (
     <CollapsibleCard title={t('products.view.sections.details')} defaultOpen>
       <FieldGrid>
         <Row label={t('products.view.fields.category')} value={p.categories?.name} />
         <Row label={t('products.view.fields.brand')} value={p.brands?.name} />
-        <Row label="GST" value={p.gst_percentage != null ? `${Number(p.gst_percentage).toFixed(2)}%` : null} />
-        <Row label={t('products.detail.hsnCode')} value={p.hsn_code} mono />
+        {/* The GST rate and HSN code are India's. */}
+        {india && <Row label="GST" value={p.gst_percentage != null ? `${Number(p.gst_percentage).toFixed(2)}%` : null} />}
+        {india && <Row label={t('products.detail.hsnCode')} value={p.hsn_code} mono />}
         <Row label="MPN" value={p.mpn} mono />
         <Row label="GTIN" value={p.gtin} mono />
         <Row label={t('products.view.fields.barcode')} value={p.barcode} mono />
@@ -91,20 +95,21 @@ function ribbonText(t: ReturnType<typeof useTranslations<'admin.commerce'>>, p: 
 
 function PricingFinance({ p }: { p: any }) {
   const t = useTranslations('admin.commerce')
-  const f = createFormatters(useLocale())
+  const india = useStoreIsIndia()
+  const f = useStoreFormatters()
   return (
     <CollapsibleCard title={t('products.view.sections.pricingFinance')}>
       <FieldGrid>
-        <Row label={t('products.view.fields.mrpInclGst')} value={money(f, p.mrp)} />
-        <Row label={t('products.view.fields.mrpExGst')} value={money(f, p.mrp_ex_gst)} />
+        <Row label={india ? t('products.view.fields.mrpInclGst') : t('products.abroad.listPrice')} value={money(f, p.mrp)} />
+        {india && <Row label={t('products.view.fields.mrpExGst')} value={money(f, p.mrp_ex_gst)} />}
         <Row label={t('products.view.fields.sellingPrice')} value={money(f, p.base_price)} />
-        <Row label={t('products.view.fields.priceExGst')} value={money(f, p.price_ex_gst)} />
+        {india && <Row label={t('products.view.fields.priceExGst')} value={money(f, p.price_ex_gst)} />}
         <Row label={t('products.view.fields.costPrice')} value={money(f, p.cost_price)} />
         <Row label={t('products.view.fields.discountPct')} value={p.discount_pct != null ? `${p.discount_pct}%` : null} />
         <Row label={t('productForm.ribbon.title')} value={ribbonText(t, p)} />
         <Row label={t('products.view.fields.taxClass')} value={p.tax_class} />
         <Row label={t('products.view.fields.inclusiveTax')} value={p.inclusive_tax ? t('products.view.yes') : t('products.view.no')} />
-        <Row label={t('products.view.fields.codAllowed')} value={p.is_cod_allowed ? t('products.view.yes') : t('products.view.no')} />
+        {india && <Row label={t('products.view.fields.codAllowed')} value={p.is_cod_allowed ? t('products.view.yes') : t('products.view.no')} />}
         {p.is_subscription && <Row label={t('products.view.sections.subscription')} value={t('products.view.yes')} />}
       </FieldGrid>
     </CollapsibleCard>
@@ -171,6 +176,7 @@ function PhysicalCompliance({ p }: { p: any }) {
 
 function Lifecycle({ p }: { p: any }) {
   const t = useTranslations('admin.commerce')
+  // launch_date and discontinue_date are DATE columns: India's zone keeps their day in any store.
   const f = createFormatters(useLocale())
   return (
     <CollapsibleCard title={t('products.view.sections.lifecycle')}>

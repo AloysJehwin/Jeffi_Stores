@@ -7,6 +7,7 @@ phrases of voicemail greetings, operator announcements and IVR menus, in English
 from __future__ import annotations
 
 import re
+import unicodedata
 from dataclasses import dataclass, field
 from enum import StrEnum
 
@@ -42,10 +43,14 @@ _SPACES = re.compile(r"\s+")
 
 
 def phrase_hit(text: str) -> str | None:
+    """The machine phrase in `text`, if any. It starts a word: "दाबा" (press) is also inside "फरीदाबाद", a town."""
     t = _SPACES.sub(" ", text.lower())
     for p in MACHINE_PHRASES:
-        if p in t:
-            return p
+        at = t.find(p)
+        while at >= 0:
+            if at == 0 or unicodedata.category(t[at - 1])[0] not in "LM":  # a letter or a vowel sign
+                return p
+            at = t.find(p, at + 1)
     return None
 
 

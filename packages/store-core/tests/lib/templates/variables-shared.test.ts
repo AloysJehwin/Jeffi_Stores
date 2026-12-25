@@ -110,4 +110,10 @@ describe('built-in registry', () => {
       expect(s[v.key]).toBeDefined()
     }
   })
+
+  it("gives a store abroad a phone sample with its own calling code, India's as it was", () => {
+    expect(sampleVariableMap(undefined, 'DE').store_phone).toBe('+49 000 0000000')
+    expect(sampleVariableMap(undefined, 'IN')).toEqual(sampleVariableMap())
+    expect(sampleVariableMap(undefined, 'XX')).toEqual(sampleVariableMap())
+  })
 })

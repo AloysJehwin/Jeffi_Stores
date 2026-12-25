@@ -24,7 +24,7 @@ const TAXONOMY_PROPS: Record<string, string[]> = {
 const lit = (v: CodeValue | undefined) => (v && v.k === 'lit' ? v.v : undefined)
 const has = (v: unknown) => v != null && v !== '' && !(Array.isArray(v) && !v.length)
 
-const PRICE = /\p{Sc}\s?\d|\bRs\.?\s?\d|\bINR\s?\d/iu
+const PRICE = /\p{Sc}\s?\d|\d\s?\p{Sc}(?![{\w])|\bRs\.?\s?\d|\b(?:INR|EUR|USD|GBP)\s?\d/iu
 // An Indian mobile, or any number written with + and a calling code; prices, order numbers and dates have no leading +.
 const PHONE = /(\+91[\s-]?)?\b[6-9]\d{4}[\s-]?\d{5}\b|\+[1-9](?:[\s.()-]*\d){6,14}\b/
 const EMAIL = /\b[\w.+-]+@[\w-]+\.[\w.]{2,}\b/

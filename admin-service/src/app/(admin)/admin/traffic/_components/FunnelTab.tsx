@@ -1,7 +1,8 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { Empty, Kpi, Section, count, money, pct, when, type Col } from '@/components/admin/channels/ui'
+import { Empty, Kpi, Section, pct, type Col } from '@/components/admin/channels/ui'
+import { useStoreKpiFormats } from '@admin/app/(admin)/admin/_insights/kpi-format'
 import { CardTable as Table } from '@/components/admin/kit/card-table'
 import type { FunnelBreakdownRow, FunnelData } from '@/lib/traffic/types'
 import { ap } from '@/lib/shared/admin-path'
@@ -14,6 +15,7 @@ type Abandoned = FunnelData['abandoned']['rows'][number]
 
 export default function FunnelTab({ data }: { data: FunnelData }) {
   const t = useTranslations('admin.marketing')
+  const { count, money, when } = useStoreKpiFormats()
   const channelLabel = useChannelLabel()
   const valueLabel = useValueLabel()
   const first = data.steps[0]

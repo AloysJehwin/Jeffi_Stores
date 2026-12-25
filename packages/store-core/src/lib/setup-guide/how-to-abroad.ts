@@ -82,6 +82,13 @@ export const HOW_TO_ABROAD: Record<string, HowTo> = {
   },
 
   // ── Catalogue ──────────────────────────────────────────────────────────
+  brands: {
+    steps: [
+      'Open Catalogue → Brands → add your brand with its logo and a short description.',
+      'If you resell other brands, add each one.',
+      'Set the brand on every product. Google Shopping needs it.',
+    ],
+  },
   products: {
     before: ['Product names and prices: the list price and the price you sell at', 'Clear photos: square, at least 1000 px, on a plain or white background'],
     steps: [

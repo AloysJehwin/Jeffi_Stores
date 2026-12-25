@@ -9,6 +9,7 @@ import MessagingAddonCard from './MessagingAddonCard'
 import { messagingAddonState } from '@controller/lib/ecom/messaging-addon-state'
 import { adFreeState } from '@controller/lib/ecom/ad-free-state'
 import { YEARLY_MULTIPLIER } from '@controller/lib/billing/lines'
+import { CLOSING_DAYS } from '@controller/lib/billing/closing'
 import { getTenantCompute } from '@controller/lib/compute/store'
 import { legacySpecFor } from '@/lib/compute/legacy'
 import { getTenantS3UsageBytes } from '@jeffi/tenancy'
@@ -57,7 +58,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
   return (
     <>
       <PageHeader eyebrow={t('billing.eyebrow')} title={t('billing.title')} description={t('billing.description')} />
-      <BillingClient tenant={tenant} plans={plans} overview={overview} isStore={isStore} priceInrMonth={priceInrMonth} storage={storage} yearlyMonths={YEARLY_MULTIPLIER}>
+      <BillingClient tenant={tenant} plans={plans} overview={overview} isStore={isStore} priceInrMonth={priceInrMonth} storage={storage} yearlyMonths={YEARLY_MULTIPLIER} closingDays={CLOSING_DAYS}>
         {adFree && <AdFreeCard initial={adFree} tenantSlug={tenant.slug} />}
         {messaging && <MessagingAddonCard initial={messaging} tenantSlug={tenant.slug} />}
         {invoices && <Invoices rows={invoices} />}

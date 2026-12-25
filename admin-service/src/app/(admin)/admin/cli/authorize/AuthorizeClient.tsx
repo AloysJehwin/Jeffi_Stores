@@ -4,8 +4,9 @@ import { useState } from 'react'
 import { useTranslations } from 'next-intl'
 import AdminSelect from '@/components/admin/AdminSelect'
 import { Card, PageBody, PageHeader } from '@/components/admin/kit/layout'
-import { btnGhost, btnPrimary, inputCls, when } from '@/components/admin/kit/core'
+import { btnGhost, btnPrimary, inputCls } from '@/components/admin/kit/core'
 import type { PendingDevice } from '@/lib/auth/api-tokens'
+import { useStoreKpiFormats } from '@admin/app/(admin)/admin/_insights/kpi-format'
 
 type Preset = 'read' | 'all' | 'custom'
 const TTL_HOURS = [1, 12, 24]
@@ -26,6 +27,7 @@ export default function AuthorizeClient({
   ttlHint: string
 }) {
   const t = useTranslations('admin.core')
+  const { when } = useStoreKpiFormats()
   const ttlOptions = [
     ...TTL_HOURS.map(count => ({ value: `${count}h`, label: t('cli.ttl.hours', { count }) })),
     { value: `${TTL_DAYS}d`, label: t('cli.ttl.days', { count: TTL_DAYS }) },

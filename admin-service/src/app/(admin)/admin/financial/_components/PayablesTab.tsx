@@ -5,6 +5,7 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { Plus } from 'lucide-react'
 import DatePicker from '@/components/ui/DatePicker'
 import { ap } from '@/lib/shared/admin-path'
@@ -324,6 +325,7 @@ function Body({ d, canWrite, onPay }: { d: Overview; canWrite: boolean; onPay: (
 // Add-bill dialog; posts to the untouched POST /api/admin/financial/payables route.
 function AddBillDialog({ onClose, onSaved }: { onClose: () => void; onSaved: () => void }) {
   const t = useTranslations('admin.commerce')
+  const india = useStoreIsIndia()
   const tc = useTranslations('common')
   const toast = useActionToast()
   const [saving, setSaving] = useState(false)
@@ -384,11 +386,11 @@ function AddBillDialog({ onClose, onSaved }: { onClose: () => void; onSaved: () 
         <FormField label={t('financial.col.supplier')} required>
           <TextInput value={form.supplier_name} onChange={e => upd('supplier_name')(e.target.value)} />
         </FormField>
-        <FormField label="GSTIN">
+        <FormField label={india ? 'GSTIN' : t('financial.abroad.taxId')}>
           <TextInput
             className="font-mono"
-            maxLength={15}
-            placeholder="00XXXXX0000X0Z0" // i18n-ignore
+            maxLength={india ? 15 : 20}
+            placeholder={india ? '00XXXXX0000X0Z0' : undefined} // i18n-ignore
             value={form.supplier_gstin}
             onChange={e => upd('supplier_gstin')(e.target.value.toUpperCase())}
           />

@@ -6,10 +6,18 @@ import {
   normalizeScenarioSpec,
   type Condition, type DateRule, type NumberRule, type ProductSpec, type TimeUnit,
 } from './scenario-spec'
+import { DEFAULT_CURRENCY, TIME_ZONE, formatMoney } from '@jeffi/i18n'
 
 export * from './scenario-spec'
 
-const TZ = `'Asia/Kolkata'`
+// Saved scenario SQL names India's zone: it runs as the scenario reader role, which can't read site_settings for
+// store_tz(). The custom runner puts a store abroad on its own clock with onStoreClock.
+const TZ = `'${TIME_ZONE}'`
+const IANA_ZONE = /^(?:UTC|[A-Za-z]+(?:\/[A-Za-z0-9_+-]+)+)$/
+/** The scenario's SQL on the store's own clock. The zone comes from the store's settings and must be an IANA name. */
+export function onStoreClock(sql: string, timeZone: string | null | undefined): string {
+  return !timeZone || timeZone === TIME_ZONE || !IANA_ZONE.test(timeZone) ? sql : sql.split(TZ).join(`'${timeZone}'`)
+}
 // Spellings seen in saved addresses, matched alongside the canonical name.
 const STATE_ALIASES: Record<string, string[]> = { Chhattisgarh: ['chattisgarh'], Odisha: ['orissa'], Puducherry: ['pondicherry'], Delhi: ['new delhi', 'nct of delhi'] }
 
@@ -189,7 +197,9 @@ export function compileProducts(p: ProductSpec): string {
 
 // ── plain-English summary (saved as the scenario's prompt; the UI shows translated rows) ──
 
-const rupees = (n: number) => `₹${Math.round(n).toLocaleString('en-IN')}`
+// India's summary keeps whole rupees; a store abroad words amounts in its own currency.
+const rupees = (n: number, currency?: string) =>
+  currency && currency !== DEFAULT_CURRENCY ? formatMoney(n, { currency }) : `₹${Math.round(n).toLocaleString('en-IN')}`
 const span = (n: number, unit: TimeUnit = 'days') => `${n} ${n === 1 ? unit.slice(0, -1) : unit}`
 const names = (ids: string[], labels?: string[]) => (labels?.length === ids.length ? labels.join(', ') : `${ids.length} selected`)
 const inWindow = (d?: number) => (d ? ` in the last ${span(d)}` : '')
@@ -210,7 +220,8 @@ function dateWords(what: string, r: DateRule): string {
   }
 }
 
-export function describeCondition(c: Condition): string {
+export function describeCondition(c: Condition, currency?: string): string {
+  const cash = (n: number) => rupees(n, currency)
   const s = ((): string => {
     switch (c.field) {
       case 'signed_up': return dateWords('signed up', c.date)
@@ -225,8 +236,8 @@ export function describeCondition(c: Condition): string {
       case 'phone_verified': return c.value ? 'have a verified phone' : 'have no verified phone'
       case 'location': return `have an address in ${[c.states?.join(' or '), c.city, c.pincodePrefix && `pincode ${c.pincodePrefix}…`].filter(Boolean).join(', ') || 'any place'}`
       case 'order_count': return `placed ${numWords(c.num)} paid orders${inWindow(c.within)}`
-      case 'total_spent': return `spent ${numWords(c.num, rupees)}${inWindow(c.within)}`
-      case 'avg_order_value': return `have an average order of ${numWords(c.num, rupees)}${inWindow(c.within)}`
+      case 'total_spent': return `spent ${numWords(c.num, cash)}${inWindow(c.within)}`
+      case 'avg_order_value': return `have an average order of ${numWords(c.num, cash)}${inWindow(c.within)}`
       case 'delivered': return `had an order delivered ${c.minDays}–${c.maxDays} days ago`
       case 'order_status': return `have an order that is ${words(c.values)}${inWindow(c.within)}`
       case 'payment_status': return `have an order with payment ${words(c.values)}${inWindow(c.within)}`
@@ -234,7 +245,7 @@ export function describeCondition(c: Condition): string {
       case 'bought_products': return `bought ${names(c.ids, c.names)}${inWindow(c.within)}`
       case 'bought_category': return `bought from ${names(c.ids, c.names)}${inWindow(c.within)}`
       case 'bought_brand': return `bought ${names(c.ids, c.names)} brand${inWindow(c.within)}`
-      case 'cart': return ['have items in the cart', c.idleHours && `untouched for ${span(c.idleHours, 'hours')}`, c.minValue && `worth at least ${rupees(c.minValue)}`, c.minItems && `with at least ${c.minItems} items`, c.categoryIds?.length && `from ${names(c.categoryIds, c.categoryNames)}`].filter(Boolean).join(', ')
+      case 'cart': return ['have items in the cart', c.idleHours && `untouched for ${span(c.idleHours, 'hours')}`, c.minValue && `worth at least ${cash(c.minValue)}`, c.minItems && `with at least ${c.minItems} items`, c.categoryIds?.length && `from ${names(c.categoryIds, c.categoryNames)}`].filter(Boolean).join(', ')
       case 'wishlist': return ['have a wishlist', c.minItems && c.minItems > 1 && `of at least ${c.minItems} items`, c.priceDropPct && `with an item ${c.priceDropPct}% cheaper than when saved`, c.backInStock && 'with an item back in stock'].filter(Boolean).join(', ')
       case 'reviews': return `wrote ${numWords(c.num)} reviews${c.minRating ? ` rated ${c.minRating}+` : ''}${c.maxRating ? ` rated ${c.maxRating} or lower` : ''}${inWindow(c.within)}`
       case 'email_activity': return `${c.action} ${c.kinds?.length ? `the ${c.kinds.join(' or ')} campaign` : 'a campaign'}${c.channel ? ` on ${c.channel}` : ''} in the last ${span(c.within)}`
@@ -249,10 +260,10 @@ const PICK_WORDS: Record<ProductSpec['pick'], string> = {
   on_sale: 'biggest discounts', top_rated: 'top-rated products', selected: 'chosen products',
 }
 
-export function describeScenarioSpec(input: unknown): string {
+export function describeScenarioSpec(input: unknown, currency?: string): string {
   const spec = normalizeScenarioSpec(input)
   const groups = spec.groups
-    .map(g => g.conditions.filter(c => conditionSql(c)).map(describeCondition))
+    .map(g => g.conditions.filter(c => conditionSql(c)).map(c => describeCondition(c, currency)))
     .filter(g => g.length)
     .map((g, i, all) => {
       const joined = g.join(spec.groups[i]?.match === 'any' ? ' or ' : ' and ')
@@ -264,8 +275,8 @@ export function describeScenarioSpec(input: unknown): string {
   const filters = [
     p.categoryIds?.length && `in ${names(p.categoryIds, p.categoryNames)}`,
     p.brandIds?.length && `from ${names(p.brandIds, p.brandNames)}`,
-    p.minPrice && `from ${rupees(p.minPrice)}`,
-    p.maxPrice && `up to ${rupees(p.maxPrice)}`,
+    p.minPrice && `from ${rupees(p.minPrice, currency)}`,
+    p.maxPrice && `up to ${rupees(p.maxPrice, currency)}`,
     p.inStockOnly && 'in stock',
   ].filter(Boolean)
   const which = p.pick === 'selected' ? names(p.ids ?? [], p.names) : `${p.limit} ${PICK_WORDS[p.pick]}${p.pick === 'bestsellers' ? ` of the last ${span(p.bestsellerDays ?? 30)}` : ''}`

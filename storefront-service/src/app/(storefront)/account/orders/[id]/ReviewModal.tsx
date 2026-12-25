@@ -233,7 +233,7 @@ export default function ReviewModal({ items, orderId, reviewMap, onClose, onSucc
                   <p className="text-sm font-medium text-foreground mb-2">
                     {t('reviewModal.rating')} <span className="text-red-600 dark:text-red-400">*</span>
                   </p>
-                  <div className="flex -ml-1.5">
+                  <div className="flex -ms-1.5">
                     {[1, 2, 3, 4, 5].map(n => (
                       <button
                         key={n}
@@ -359,7 +359,7 @@ export default function ReviewModal({ items, orderId, reviewMap, onClose, onSucc
                           }
                           aria-label={t('orderDetail.returnForm.removePhoto')}
                           title={t('orderDetail.returnForm.removePhoto')}
-                          className="hit-44 absolute top-0.5 right-0.5 w-5 h-5 rounded-full bg-black/60 text-white flex items-center justify-center text-xs leading-none"
+                          className="hit-44 absolute top-0.5 end-0.5 w-5 h-5 rounded-full bg-black/60 text-white flex items-center justify-center text-xs leading-none"
                         >
                           ×
                         </button>
@@ -376,7 +376,7 @@ export default function ReviewModal({ items, orderId, reviewMap, onClose, onSucc
                           onClick={() => update(i, { newImages: s.newImages.filter((_, idx) => idx !== j) })}
                           aria-label={t('orderDetail.returnForm.removePhoto')}
                           title={t('orderDetail.returnForm.removePhoto')}
-                          className="hit-44 absolute top-0.5 right-0.5 w-5 h-5 rounded-full bg-black/60 text-white flex items-center justify-center text-xs leading-none"
+                          className="hit-44 absolute top-0.5 end-0.5 w-5 h-5 rounded-full bg-black/60 text-white flex items-center justify-center text-xs leading-none"
                         >
                           ×
                         </button>

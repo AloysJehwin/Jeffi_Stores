@@ -1,4 +1,20 @@
 {
+  "stripe": {
+    "title": "કાર્ડ",
+    "hint": "Stripe ના સુરક્ષિત પેજ પર કાર્ડથી ચૂકવો. ચુકવણી થતાં જ તમારો ઑર્ડર કન્ફર્મ થાય છે.",
+    "processing": "તમારી ચુકવણીની પુષ્ટિ થઈ રહી છે. ઑર્ડર થોડી વારમાં અહીં દેખાશે.",
+    "errors": {
+      "unauthorized": "કૃપા કરીને ફરી સાઇન ઇન કરો.",
+      "invalid_draft": "તમારા ચેકઆઉટનો સમય પૂરો થયો. કૃપા કરીને તમારો ઑર્ડર તપાસો અને ફરી પ્રયાસ કરો.",
+      "forbidden": "આ ચેકઆઉટ બીજા ખાતાનું છે.",
+      "cart_empty": "તમારું કાર્ટ ખાલી છે.",
+      "cart_changed": "તમારું કાર્ટ બદલાયું છે. કૃપા કરીને તમારો ઑર્ડર તપાસો અને ફરી પ્રયાસ કરો.",
+      "cart_limit": "તમારું કાર્ટ મર્યાદાથી વધુ છે.",
+      "stock": "તમારા કાર્ટમાંની કોઈ વસ્તુ સ્ટોકમાં નથી.",
+      "zero_total": "ઑર્ડરની કુલ રકમ શૂન્યથી વધુ હોવી જોઈએ.",
+      "unavailable": "કાર્ડ ચુકવણી હમણાં ઉપલબ્ધ નથી. ચુકવણીની બીજી રીત પસંદ કરો."
+    }
+  },
   "couponTerms": {
     "percent": "{percent}% છૂટ",
     "percentCapped": "{percent}% છૂટ (વધુમાં વધુ {max})",
@@ -834,6 +850,12 @@
     "orderRef": "જો ચુકવણીમાં નોંધ ઉમેરી શકો, તો તેમાં {number} લખો.",
     "qrAlt": "{method} થી ચૂકવવા QR કોડ",
     "openLink": "ચુકવણી લિંક ખોલો",
+    "codeHint": "તમારી બેંકિંગ એપથી તેને સ્કેન કરો: રકમ પહેલેથી ભરેલી છે.",
+    "pixCopy": "PIX કૉપિ-પેસ્ટ કોડ",
+    "notes": {
+      "paypal": "PayPal માં માલ અને સેવાઓ માટેની ચુકવણી પસંદ કરો, Friends and Family થી ક્યારેય ન ચૂકવો.",
+      "noProtection": "આ રીતે કરેલી ચુકવણીને ચુકવણી સેવાનું ખરીદનાર રક્ષણ મળતું નથી."
+    },
     "unavailable": "ચુકવણીની આ રીત હવે ઉપલબ્ધ નથી. કૃપા કરીને સ્ટોરનો સંપર્ક કરો.",
     "recordTitle": "તમારી ચુકવણી વિશે અમને જણાવો",
     "referenceLabel": "ટ્રાન્ઝેક્શન ID",
@@ -852,6 +874,7 @@
     "errors": {
       "reference": "તમારી ચુકવણીનો ટ્રાન્ઝેક્શન ID દાખલ કરો.",
       "referenceOrFile": "ટ્રાન્ઝેક્શન ID દાખલ કરો અથવા ચુકવણીનો સ્ક્રીનશોટ ઉમેરો.",
+      "referenceFormat": "ટ્રાન્ઝેક્શન ID માં 4 થી 64 અક્ષરો હોય છે: A થી Z, અંકો, સ્પેસ અને # / . _ -",
       "notManual": "આ ઑર્ડર આ રીતે ચુકવણીની રાહ જોતો નથી.",
       "unavailable": "ચુકવણીની આ રીત અત્યારે ઉપલબ્ધ નથી. કૃપા કરીને બીજી રીત પસંદ કરો."
     },
@@ -865,7 +888,17 @@
       "interac": "Interac e-Transfer",
       "pix": "PIX",
       "mpesa": "M-Pesa",
-      "other": "અન્ય"
+      "other": "અન્ય",
+      "sepa": "SEPA બેંક ટ્રાન્સફર",
+      "uk_bank": "UK બેંક ટ્રાન્સફર",
+      "promptpay": "PromptPay",
+      "paynow": "PayNow",
+      "duitnow": "DuitNow",
+      "qrph": "QR Ph",
+      "spei": "SPEI",
+      "payid": "PayID",
+      "twint": "TWINT",
+      "swish": "Swish"
     },
     "fields": {
       "account": {
@@ -878,13 +911,24 @@
         "interac": "Interac e-Transfer ઇમેઇલ",
         "pix": "PIX કી",
         "mpesa": "M-Pesa નંબર અથવા ટિલ નંબર",
-        "other": "કોને ચૂકવવું"
+        "other": "કોને ચૂકવવું",
+        "sepa": "IBAN",
+        "uk_bank": "ખાતા નંબર",
+        "promptpay": "PromptPay ID (મોબાઇલ નંબર અથવા ID નંબર)",
+        "paynow": "PayNow UEN અથવા મોબાઇલ નંબર",
+        "duitnow": "DuitNow ID",
+        "qrph": "ખાતા અથવા મોબાઇલ નંબર",
+        "spei": "CLABE",
+        "payid": "PayID",
+        "twint": "TWINT મોબાઇલ નંબર",
+        "swish": "Swish નંબર"
       },
       "holder": "ખાતાધારક",
       "bankName": "બેંક",
       "swift": "SWIFT / BIC",
       "routing": "રાઉટિંગ નંબર / સૉર્ટ કોડ",
-      "bankAddress": "બેંકનું સરનામું"
+      "bankAddress": "બેંકનું સરનામું",
+      "sortCode": "સૉર્ટ કોડ"
     }
   },
   "reviewAmounts": {

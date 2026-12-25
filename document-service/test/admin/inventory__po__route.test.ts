@@ -36,6 +36,14 @@ vi.mock('@/lib/catalog/search', () => ({
   buildSearchClause: vi.fn(),
 }))
 
+// India unless a test names another store.
+vi.mock('../../src/lib/store-region', async importOriginal => {
+  const real = await importOriginal<typeof import('../../src/lib/store-region')>()
+  return { ...real, getStoreRegion: vi.fn(async () => INDIA_REGION) }
+})
+
+import { INDIA_REGION, defaultsForCountry } from '@jeffi/i18n'
+import { getStoreRegion } from '../../src/lib/store-region'
 import { GET as poRouteGET, POST as poRoutePOST } from '@/app/api/(admin)/admin/inventory/po/route'
 import { GET, PATCH } from '@/app/api/(admin)/admin/inventory/po/[id]/route'
 import { authenticateAdmin } from '@/lib/auth/jwt'
@@ -560,6 +568,22 @@ describe('POST /api/admin/inventory/po', () => {
       expect(inserts[0]).toContain('(SELECT public.store_currency())')
       expect(inserts[0]).not.toContain("'INR'")
     }
+  })
+
+  it('adds no tax to a purchase order abroad, whatever rate the request carries', async () => {
+    const item = { ...baseItem, unit_cost: null, line_total_incl_gst: 119, quantity: 1, tax_rate: 19, sku: null }
+    mockParseBody.mockReturnValue({ ok: true, data: { supplier_id: SUPPLIER_UUID, items: [item] } })
+    const saved = async () => {
+      const query = vi.fn().mockResolvedValue({ rows: [{ id: 'po-new' }] })
+      mockWithTransaction.mockImplementation(async cb => cb({ query } as any))
+      expect((await poRoutePOST(makePostReq({}))).status).toBe(200)
+      const row = (table: string) => query.mock.calls.find(c => String(c[0]).includes(`INSERT INTO ${table} `) || String(c[0]).includes(`INSERT INTO ${table}\n`))![1]
+      return { totals: row('purchase_orders').slice(6, 9), rate: row('purchase_order_items')[8], cost: row('purchase_order_items')[7] }
+    }
+
+    expect(await saved()).toEqual({ totals: [100, 19, 119], rate: 19, cost: 100 })
+    vi.mocked(getStoreRegion).mockResolvedValueOnce({ country: 'DE', isIndia: false, ...defaultsForCountry('DE') })
+    expect(await saved()).toEqual({ totals: [119, 0, 119], rate: 0, cost: 119 })
   })
 
   it('increments PO sequence when prior POs exist for the day', async () => {

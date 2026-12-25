@@ -5,6 +5,8 @@
 // Self-contained (no imports of the heavy send modules) so it stays usable in the client preview and
 // avoids an import cycle with email-campaigns.ts.
 
+import { currencySymbol, INDIA_REGION } from '@jeffi/i18n'
+
 // Matches ctaButton() in email-campaigns.ts so blocks and rich-text CTAs look identical.
 function ctaButton(text: string, url: string): string {
   return `<a href="${url}" style="display:inline-block;background:#e07b3f;color:#ffffff;text-decoration:none;padding:12px 28px;border-radius:6px;font-weight:600;font-size:15px;margin:16px 0;">${text}</a>`
@@ -32,6 +34,8 @@ export interface EmailProduct {
   image?: string | null
   price?: string | null
   mrp?: string | null
+  /** Picked in a store abroad: price and mrp are in this currency. India's picks never carried one. */
+  currency?: string | null
 }
 
 export const BLOCK_TYPES: EmailBlock['type'][] = [
@@ -92,8 +96,11 @@ ${b.heading ? `<div style="font-size:16px;font-weight:600;color:#333;margin:0 0 
 }
 
 function productCell(p: EmailProduct, width: number): string {
+  // India's picks carry no currency: rupees. A sign that ends in a letter (CHF) keeps a space before the amount, as the
+  // composer shows it.
+  const sign = currencySymbol(p.currency || INDIA_REGION.currency).replace(/(\p{L})$/u, '$1 ')
   const price = p.price
-    ? `<div style="margin-top:6px;">${p.mrp && p.mrp !== p.price ? `<span style="color:#999;text-decoration:line-through;font-size:13px;">₹${esc(p.mrp)}</span>&nbsp;` : ''}<strong style="color:#1a3a4a;font-size:16px;">₹${esc(p.price)}</strong></div>`
+    ? `<div style="margin-top:6px;">${p.mrp && p.mrp !== p.price ? `<span style="color:#999;text-decoration:line-through;font-size:13px;">${sign}${esc(p.mrp)}</span>&nbsp;` : ''}<strong style="color:#1a3a4a;font-size:16px;">${sign}${esc(p.price)}</strong></div>`
     : ''
   const img = p.image ? `<a href="${esc(p.url)}"><img src="${esc(p.image)}" alt="${esc(p.name)}" width="${width}" style="display:block;width:100%;max-width:${width}px;height:auto;border-radius:6px;background:#f5f5f5;margin:0 auto 10px;" /></a>` : ''
   return `${img}<a href="${esc(p.url)}" style="color:#1a3a4a;font-weight:600;font-size:15px;text-decoration:none;">${esc(p.name)}</a>${price}

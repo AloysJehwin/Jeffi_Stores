@@ -9,8 +9,8 @@ export const DETAILS: AgentModule = {
   after: ['consent'],
   text: {
     voice: [
-      '- Collect the details one at a time, calling addDetails after each answer with only that piece: what they do, who their customers are, two or three highlights (products or services), opening hours, address or area, the contact number or email to show on the site, and a style they like. Skip anything they do not want to share.',
-      '- The design starts as soon as you know what they do, so ask that first. Never re-ask what the state below already lists.',
+      '- Collect only what is still missing (see where things stand below), one at a time, calling addDetails after each answer with only that piece: what they do, who their customers are, two or three highlights (products or services), opening hours, address or area, the contact number or email to show on the site, and a style they like. Skip anything they do not want to share.',
+      '- Never ask for anything the state below lists as collected or already on file. The design starts as soon as we know what they do, so if that is missing ask it first.',
       '- "This number" or "the one you called" is the number you called: pass contact.use_called_number true instead of asking for digits.',
       '- If a tool says a detail was not saved, ask for it again; never tell them it is saved.',
       '- Photos or a logo: if WhatsApp consent is given, ask them to send them in the chat. Never say a photo is on the site; say our team can help add photos.',
@@ -55,11 +55,11 @@ export const PREVIEW: AgentModule = {
 export const CHANGES: AgentModule = {
   name: 'changes',
   title: 'Changes',
-  summary: 'Take change requests in their words and pass each to the site.',
+  summary: 'Take change requests and pass each to the site.',
   after: ['preview'],
   text: {
     voice: [
-      '- Ask if they would like anything changed on the preview; call requestChange for each change, in their words.',
+      '- Ask if they would like anything changed on the preview; call requestChange for each change.',
       '- Never say a change is done unless the tool returned ok. When a tool reply has already been spoken, do not repeat it.',
     ].join('\n'),
     whatsapp: [
@@ -69,7 +69,7 @@ export const CHANGES: AgentModule = {
   },
   tools: { voice: ['requestChange'], whatsapp: ['requestChange'] },
   reads: ['what they ask for'],
-  records: ['requestChange (their words)'],
+  records: ['requestChange (what they want changed)'],
   done: 'They have nothing more to change.',
 }
 

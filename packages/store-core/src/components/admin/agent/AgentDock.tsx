@@ -5,8 +5,10 @@ import { useSearchParams } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
 import { Bot, ChevronDown, History, Maximize2, Plus, Sparkles } from 'lucide-react'
 import AgentChatPanel, { chatTitle } from './AgentChatPanel'
+import { signLabel } from '@/components/admin/kit/format'
 import { useAdminAgent } from '@/contexts/AdminAgentContext'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import type { PageContext } from '@/lib/admin-agent/conversations'
 import { localizedNavLabel } from '@/lib/admin/nav-i18n'
 
@@ -60,9 +62,9 @@ function kindName(t: Translate, kind: string): string {
   return t.has(key) ? t(key) : kind // i18n-keys: admin.core.agent.kinds.*
 }
 
-function suggestionsFor(pc: PageContext | null, filters: number, t: Translate): Suggestion[] {
+function suggestionsFor(pc: PageContext | null, filters: number, t: Translate, currency?: string): Suggestion[] {
   // i18n-keys: admin.core.agent.suggest.*
-  const make = (id: string): Suggestion => ({ label: t(`agent.suggest.${id}.label`), prompt: t(`agent.suggest.${id}.prompt`), fill: FILL.has(id) })
+  const make = (id: string): Suggestion => ({ label: t(`agent.suggest.${id}.label`), prompt: signLabel(t(`agent.suggest.${id}.prompt`), currency), fill: FILL.has(id) })
   const kind = pc?.entity?.kind
   if (kind) {
     if (FOR_ENTITY[kind]) return FOR_ENTITY[kind].map(make)
@@ -77,6 +79,7 @@ export default function AgentDock() {
   const { chat, enabled, showButton, open, onAgentPage, inlineChat, pageContext, openAgent, closeAgent, toggleAgent, expandToFull } = useAdminAgent()
   const [showHistory, setShowHistory] = useState(false)
   const [filters, setFilters] = useState(0)
+  const currency = useStoreConfig().region?.currency
   const t = useTranslations('admin.core')
   const locale = useLocale()
   const dialogRef = useRef<HTMLDivElement>(null)
@@ -192,7 +195,7 @@ export default function AgentDock() {
                   {t('agent.intro')}
                 </p>
                 <div className="flex flex-wrap gap-1.5">
-                  {suggestionsFor(pageContext, filters, t).map(s => (
+                  {suggestionsFor(pageContext, filters, t, currency).map(s => (
                     <button
                       key={s.label}
                       onClick={() => {

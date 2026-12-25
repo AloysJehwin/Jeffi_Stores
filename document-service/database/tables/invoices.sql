@@ -64,7 +64,10 @@ CREATE TABLE public.cash_sales (
     search_vector tsvector,
     status character varying DEFAULT 'active'::character varying NOT NULL,
     razorpay_payment_id text,
-    currency character(3) DEFAULT 'INR'::bpchar NOT NULL
+    currency character(3) DEFAULT 'INR'::bpchar NOT NULL,
+    -- As orders.tax_lines and orders.prices_include_tax.
+    tax_lines jsonb,
+    prices_include_tax boolean
 );
 
 

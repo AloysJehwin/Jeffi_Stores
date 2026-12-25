@@ -9,10 +9,14 @@ const h = vi.hoisted(() => ({
   requestChange: vi.fn(),
   publish: vi.fn(),
   send: vi.fn(),
+  custom: vi.fn(),
+  notify: vi.fn(),
 }))
 vi.mock('@controller/lib/outreach/db', () => ({ outreachPool: () => ({ query: h.query }) }))
 vi.mock('@controller/lib/outreach/session', () => ({ readVoiceSettings: vi.fn(), knownBrief: vi.fn(async () => ({})) }))
 vi.mock('@controller/lib/outreach/agent/runtime', () => ({ voiceAgentContext: h.voiceAgentContext }))
+vi.mock('@controller/lib/outreach/agent/custom-tools', () => ({ runCustomTool: h.custom }))
+vi.mock('@/lib/shared/admin-notify', () => ({ createAdminNotification: h.notify }))
 vi.mock('@controller/lib/outreach/suppress', () => ({ isSuppressed: async () => false }))
 vi.mock('@controller/lib/outreach/claim', () => ({ createClaimToken: vi.fn() }))
 vi.mock('@/lib/showcase/store', () => ({ getShowcaseById: vi.fn(async () => null) }))
@@ -197,6 +201,57 @@ describe('addDetails / requestChange', () => {
     expect((await run('requestChange', { instruction: 'make it blue' })).body).toEqual({ ok: false, say: LINES.en.changeFailed })
     h.requestChange.mockResolvedValueOnce({ ok: false, summary: "I haven't started your site yet. Let me do that first." })
     expect((await run('requestChange', { instruction: 'make it blue' })).body.say).toBe("I haven't started your site yet. Let me do that first.")
+  })
+})
+
+// The agent has no prices, and its older scripts send them to handOff.
+describe('a question the agent has no answer to', () => {
+  it('goes to the team from a skill that never listed askTeam, and nothing in the reply ends the call', async () => {
+    const r = await run('askTeam', { question: 'What does it cost after the trial?' })
+    expect(r).toEqual({ status: 200, body: { ok: true, data: { recorded: true, next: expect.stringContaining('do not end the call') } } })
+    expect(events().find(e => e.kind === 'team_question')!.data).toMatchObject({ question: 'What does it cost after the trial?' })
+    expect(h.notify).toHaveBeenCalledTimes(1)
+  })
+
+  it('sent to handOff the call goes on; only a person asked for, or an upset caller, ends it, said first', async () => {
+    const q = await run('handOff', { reason: 'asks about the price', why: 'question' })
+    expect(q.body).toEqual({ ok: true, data: { recorded: true, next: expect.any(String) } })
+    expect((await run('handOff', { reason: 'asks about the price' })).body).toEqual({ ok: false, error: expect.stringContaining('why: say one of') })
+    expect(sqls().some(s => s.includes('handoff_at'))).toBe(false)
+    expect((await run('handOff', { reason: 'wants a person', why: 'asked_for_person' })).body).toEqual({ ok: true, say: LINES.en.handedOff, end: true, data: { handedOff: true } })
+    expect(sqls().some(s => s.includes('handoff_at'))).toBe(true)
+  })
+})
+
+describe('a tool built on the canvas', () => {
+  const canvas = async (spec: Record<string, unknown> = {}, contact: Record<string, unknown> = {}) => {
+    setup(contact)
+    const ctx = await h.voiceAgentContext()
+    h.voiceAgentContext.mockResolvedValue({ ...ctx, job: { context: { agent: { custom: [{ kind: 'node', name: 'startPreview', consent: true, ...spec }], tools: [], meta: {} } } } })
+  }
+  const consentSaved = () => h.query.mock.calls.find(c => String(c[0]).startsWith('UPDATE outreach_contacts SET consent_whatsapp_at'))
+
+  it('has their yes saved before it runs, so the first send goes out', async () => {
+    await canvas()
+    h.custom.mockImplementation(async () => (expect(consentSaved()).toBeTruthy(), { ok: true, text: 'sent' }))
+    const r = await run('startPreview', { whatsapp_consent: true, consent_quote: 'haan bhejo' })
+    expect(r.body).toEqual({ ok: true, data: { result: 'sent' } })
+    expect(JSON.parse(consentSaved()![1][2])).toMatchObject({ via: 'startPreview', whatsapp: true, quote: 'haan bhejo' })
+    expect(events().at(-1)!.data).toMatchObject({ tool: 'startPreview', ok: true, custom: 'node' })
+  })
+
+  it('without a yes it saves none, and the refusal says how to go on', async () => {
+    await canvas()
+    h.custom.mockResolvedValue({ ok: false, error: 'no_whatsapp_consent' })
+    expect((await run('startPreview')).body).toEqual({ ok: false, error: expect.stringContaining('call startPreview again with whatsapp_consent true') })
+    expect(consentSaved()).toBeUndefined()
+  })
+
+  it('that sends them nothing takes no consent', async () => {
+    await canvas({ name: 'lookUp', consent: undefined })
+    h.custom.mockResolvedValue({ ok: true, text: 'x' })
+    await run('lookUp', { whatsapp_consent: true })
+    expect(consentSaved()).toBeUndefined()
   })
 })
 

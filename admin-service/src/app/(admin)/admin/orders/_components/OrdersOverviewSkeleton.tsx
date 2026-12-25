@@ -1,8 +1,8 @@
 import { useTranslations } from 'next-intl'
 import { LoadingChart, LoadingKpis, LoadingSection, LoadingTable } from '@/components/admin/kit/skeleton'
 
-/** The Orders overview body while its data loads. */
-export default function OrdersOverviewSkeleton() {
+/** The Orders overview body while its data loads; abroad (`india` false) without the cash-on-delivery parts. */
+export default function OrdersOverviewSkeleton({ india = true }: { india?: boolean }) {
   const t = useTranslations('admin.commerce')
   const orders = t('orders.page.title')
   const value = t('orders.overview.value')
@@ -13,13 +13,13 @@ export default function OrdersOverviewSkeleton() {
     t('orders.overview.kpi.averageOrder'),
     t('orders.overview.kpi.paidRevenue'),
     t('orders.overview.kpi.cancelRate'),
-    t('orders.overview.kpi.codShare'),
+    ...(india ? [t('orders.overview.kpi.codShare')] : []),
     t('orders.overview.kpi.shipped'),
     t('orders.overview.kpi.timeToDispatch'),
     t('orders.overview.kpi.delivered'),
     t('orders.overview.kpi.timeInTransit'),
     t('orders.overview.kpi.onTime'),
-    t('orders.overview.kpi.rtoRate'),
+    ...(india ? [t('orders.overview.kpi.rtoRate')] : []),
   ]
   return (
     <>
@@ -29,8 +29,8 @@ export default function OrdersOverviewSkeleton() {
         <LoadingSection title={t('orders.overview.openOrdersNow')} lines={4} />
       </div>
       <LoadingChart title={t('orders.overview.ordersOverTime')} />
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-        <LoadingSection title={t('orders.overview.paymentMix')} lines={3} />
+      <div className={india ? 'grid grid-cols-1 gap-4 lg:grid-cols-3' : 'grid grid-cols-1 gap-4 lg:grid-cols-2'}>
+        {india && <LoadingSection title={t('orders.overview.paymentMix')} lines={3} />}
         <LoadingSection title={t('orders.overview.byChannel')} lines={3} />
         <LoadingSection title={t('orders.overview.cancellationsByReason')} lines={3} />
       </div>

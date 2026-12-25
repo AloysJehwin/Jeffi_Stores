@@ -6,6 +6,8 @@ const rupees = (currency?: string) => !currency || currency === DEFAULT_CURRENCY
 const tagOf = (currency?: string) => numberTagFor(currency || DEFAULT_CURRENCY, DEFAULT_LOCALE)
 /** `currency`'s sign (₹ by default); one that ends in a letter (CHF) keeps a space before the amount. */
 export const signOf = (currency?: string) => currencySymbol(currency || DEFAULT_CURRENCY).replace(/(\p{L})$/u, '$1 ')
+/** A label written with rupee signs ("Price (…)"), with `currency`'s own. */
+export const signLabel = (label: string, currency?: string) => label.split(signOf()).join(signOf(currency).trim())
 /** `n` after `currency`'s sign (₹ by default), grouped as its amounts are; up to two decimals unless `options` say. */
 export const signed = (n: number, currency?: string, options: Intl.NumberFormatOptions = { maximumFractionDigits: 2 }) =>
   `${signOf(currency)}${n.toLocaleString(tagOf(currency), options)}`
@@ -15,7 +17,7 @@ export const rs = (n: number, currency?: string) => {
   return rupees(currency) ? `Rs ${amount}` : `${signOf(currency)}${amount}`
 }
 export const rsCompact = (n: number, currency?: string) => {
-  if (!rupees(currency)) return new Intl.NumberFormat(tagOf(currency), { style: 'currency', currency, notation: 'compact', maximumFractionDigits: 1 }).format(n)
+  if (!rupees(currency)) return new Intl.NumberFormat(tagOf(currency), { style: 'currency', currency, notation: 'compact', minimumFractionDigits: 0, maximumFractionDigits: 1 }).format(n)
   const a = Math.abs(n)
   if (a >= 1e7) return `Rs ${(n / 1e7).toFixed(2)} Cr`
   if (a >= 1e5) return `Rs ${(n / 1e5).toFixed(2)} L`

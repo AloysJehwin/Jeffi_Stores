@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from '../../next'
 import { authenticateAdmin } from '../../auth'
 import { hasScope } from '../../lib/scopes'
 import { queryMany, queryOne, withTransaction } from '@jeffi/tenancy'
+import { taxPaperRows } from '@jeffi/gst'
 import { QUOTATIONS_ENTITY, QUOTE_SUBTOTAL_SQL, QUOTE_TOTAL_SQL, buildWhere, normalizeQuery, sortClause } from '@jeffi/list-filters'
 import { z } from 'zod'
 import { parseBody, zNonEmpty, zEmail } from '../../lib/validate'
@@ -105,7 +106,8 @@ export async function POST(request: NextRequest) {
     const seq = (parseInt(maxRow?.max_seq || '0') || 0) + 1
     const quoteNumber = `${prefix}${seq}`
     const { storeOrigin } = await import('../../lib/brand')
-    const storeState = (await storeOrigin()).state
+    // An Indian customer without a state is taken to be in the store's own; abroad the line stays empty.
+    const storeState = region.isIndia ? (await storeOrigin()).state : ''
 
     const { qt, savedItems } = await withTransaction(async client => {
       const qt = (
@@ -155,6 +157,8 @@ export async function POST(request: NextRequest) {
       for (let idx = 0; idx < rows.length; idx++) {
         await insertQuotationItem(client, qt.id, idx, rows[idx])
       }
+      const tax = await taxPaperRows(client, 'quotations', qt.id, region)
+      if (tax) Object.assign(qt, { total_amount: tax.total_amount, tax_lines: tax.tax_lines, prices_include_tax: tax.prices_include_tax })
       const savedItems = (
         await client.query(`SELECT * FROM quotation_items WHERE quotation_id = $1 ORDER BY position`, [qt.id])
       ).rows

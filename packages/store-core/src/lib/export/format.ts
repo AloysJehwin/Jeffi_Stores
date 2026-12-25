@@ -1,4 +1,4 @@
-import { DEFAULT_CURRENCY, TIME_ZONE, currencyDigits, currencySymbol, formatDate, numberTagFor, zonedParts } from '@jeffi/i18n'
+import { DEFAULT_CURRENCY, TIME_ZONE, currencyDigits, currencySymbol, formatDate, fromZonedWallTime, numberTagFor, zonedParts } from '@jeffi/i18n'
 import type { ColumnType, ExportColumn } from './types'
 
 // Cell values per column type. Spreadsheets get typed values (numbers, dates) and plain CSV text;
@@ -53,18 +53,13 @@ function remember(key: string, offset: number): number {
   return offset
 }
 
-/** The instant the zone's clock reads `day hm:sec`. Two passes settle the offset, daylight saving included. */
+/** The instant the zone's clock reads `day hm:sec`, daylight saving included. */
 function wallTime(tz: string, day: string, hm: string, sec: number): Date {
   const wall = Date.parse(`${day}T${hm}:00Z`)
   if (Number.isNaN(wall) || sec > 59) return new Date(NaN)
   if (tz === TIME_ZONE) return new Date(wall - INDIA_OFFSET + sec * 1000)
   const key = `w ${tz} ${day} ${hm.slice(0, 2)}`
-  let offset = offsets.get(key)
-  if (offset === undefined) {
-    let at = wall
-    for (let i = 0; i < 2; i++) at += wall - wallOf(tz, at)
-    offset = remember(key, wall - at)
-  }
+  const offset = offsets.get(key) ?? remember(key, wall - fromZonedWallTime(tz, `${day}T${hm}`).getTime())
   return new Date(wall - offset + sec * 1000)
 }
 

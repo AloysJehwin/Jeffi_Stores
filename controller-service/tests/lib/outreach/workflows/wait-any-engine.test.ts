@@ -3,7 +3,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 
 const h = vi.hoisted(() => ({ query: vi.fn(), executors: {} as Record<string, any> }))
 
-vi.mock('@controller/lib/outreach/db', () => ({ outreachPool: () => ({ query: h.query, connect: vi.fn() }) }))
+vi.mock('@controller/lib/outreach/db', () => ({ outreachPool: () => ({ query: h.query, connect: async () => ({ query: h.query, release: () => {} }) }) }))
 vi.mock('@controller/lib/outreach/events', () => ({ recordEvent: vi.fn(async () => {}) }))
 vi.mock('@controller/lib/outreach/suppress', () => ({ isSuppressed: vi.fn() }))
 vi.mock('@controller/lib/outreach/program-state', () => ({ getProgramState: vi.fn() }))
@@ -84,8 +84,25 @@ describe('a ring-back replaces the call a step waits on', () => {
     expect(ins[1].slice(0, 5)).toEqual(['call.ringback', 'contact', 'k1', JSON.stringify({ callId: 'c1', toCallId: 'c2' }), 'ringback:c1:c2'])
   })
 
-  it('does nothing when no run waits on the call', async () => {
+  it('in a parallel branch, the branch’s own wait moves to the new call', async () => {
+    const forked = { ...parked, status: 'running', wait: null }
+    h.query.mockImplementation(async (sql: string) => {
+      if (sql.startsWith('SELECT r.*, b.id AS branch_id')) return { rows: [{ ...structuredClone(forked), branch_id: 'b1', branch_wait: structuredClone(parked.wait) }] }
+      if (sql.startsWith('UPDATE workflow_runs SET lease_until = $2')) return { rows: [structuredClone(forked)] }
+      if (sql.startsWith('SELECT * FROM workflow_run_branches')) return { rows: [{ id: 'b1', run_id: 'r1', node_id: 'n', status: 'waiting', wait: structuredClone(parked.wait) }] }
+      return { rows: [], rowCount: 1 }
+    })
     await followRingBack('k1', 'c1', 'c2')
-    expect(h.query).toHaveBeenCalledTimes(1)
+    const params = (start: string) => h.query.mock.calls.find(c => String(c[0]).startsWith(start))![1] as string[]
+    const branch = params('UPDATE workflow_run_branches SET node_id')
+    expect([branch[0], JSON.parse(branch[3])]).toEqual(['b1', { ...parked.wait, match: { callId: 'c2' } }])
+    const saved = params('UPDATE workflow_runs SET status = $2')
+    expect(JSON.parse(saved[3]).nodes.n).toEqual({ callId: 'c2', jobId: 'j' })
+    expect(saved[4]).toBeNull()
+  })
+
+  it('does nothing when no run and no branch waits on the call', async () => {
+    await followRingBack('k1', 'c1', 'c2')
+    expect(h.query).toHaveBeenCalledTimes(2)
   })
 })

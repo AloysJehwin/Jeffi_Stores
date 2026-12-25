@@ -301,6 +301,20 @@ export function computeAnchors(root = rootDir) {
     return null
   }
 
+  // A title worded by the store's country (india ? t('a') : t('b')) is two labels, each marked with whose it is;
+  // lib/admin/search/anchors.ts keeps the store's. Other conditions pick between parts that may not be on the page.
+  function labelRefs(info, expr) {
+    let e = expr
+    while (e && (ts.isParenthesizedExpression(e) || ts.isJsxExpression(e))) e = e.expression
+    const country = e && ts.isConditionalExpression(e) && /^(!?)[\w.?]*\b(?:is)?india$/i.exec(e.condition.getText())
+    if (country) {
+      const sides = country[1] ? [e.whenFalse, e.whenTrue] : [e.whenTrue, e.whenFalse]
+      return sides.flatMap((side, i) => labelRefs(info, side).map(ref => ({ ...ref, store: i ? 'abroad' : 'india' })))
+    }
+    const ref = labelRef(info, e)
+    return ref ? [ref] : []
+  }
+
   const attr = (el, name) => {
     for (const p of el.attributes.properties) {
       if (ts.isJsxAttribute(p) && ts.isIdentifier(p.name) && p.name.text === name) return p.initializer ?? null
@@ -372,10 +386,10 @@ export function computeAnchors(root = rootDir) {
       } else if (ts.isJsxElement(n) && OVERLAY.test(tagOf(n.openingElement) ?? '')) {
         return null
       } else if (ts.isJsxElement(n) && section === undefined) {
-        if (handKind(n.openingElement) === 'section') section = labelRef(info, attr(n.openingElement, 'data-anchor-label')) ?? undefined
+        if (handKind(n.openingElement) === 'section') section = labelRefs(info, attr(n.openingElement, 'data-anchor-label'))[0]
         const target = !section && tagOf(n.openingElement) && targetOf(app, info, tagOf(n.openingElement))
         const m = markerOf(target)
-        if (m && m[1] === 'section') section = labelRef(info, attr(n.openingElement, m[0])) ?? undefined
+        if (m && m[1] === 'section') section = labelRefs(info, attr(n.openingElement, m[0]))[0]
       }
       if (tab) tabs.unshift(tab)
     }
@@ -396,10 +410,9 @@ export function computeAnchors(root = rootDir) {
         const hand = handKind(n)
         const handAt = hand && localContext(app, info, ts.isJsxOpeningElement(n) ? n.parent : n, decl)
         if (handAt) {
-          const ref = labelRef(info, attr(n, 'data-anchor-label'))
           const hint = labelRef(info, attr(n, 'data-anchor-hint'))
           const tabs = [...ctx.tabs, ...handAt.tabs]
-          if (ref) found.push({ app: app.name, page: ctx.page, ref, kind: hand, tabs, section: hand === 'field' ? handAt.section ?? ctx.section : undefined, hint: hint?.key })
+          for (const ref of labelRefs(info, attr(n, 'data-anchor-label'))) found.push({ app: app.name, page: ctx.page, ref, kind: hand, tabs, section: hand === 'field' ? handAt.section ?? ctx.section : undefined, hint: hint?.key })
         }
         const tag = tagOf(n)
         const target = tag && !OVERLAY.test(tag) && targetOf(app, info, tag)
@@ -409,9 +422,8 @@ export function computeAnchors(root = rootDir) {
           const section = local.section ?? ctx.section
           const m = markerOf(target)
           if (m) {
-            const ref = labelRef(info, attr(n, m[0]))
             const hint = m[2] ? labelRef(info, attr(n, m[2])) : null
-            if (ref) found.push({ app: app.name, page: ctx.page, ref, kind: m[1], tabs, section: m[1] === 'field' ? section : undefined, hint: hint?.key })
+            for (const ref of labelRefs(info, attr(n, m[0]))) found.push({ app: app.name, page: ctx.page, ref, kind: m[1], tabs, section: m[1] === 'field' ? section : undefined, hint: hint?.key })
           } else if (!(target.file === file && target.name === name)) {
             scanDecl(app, target.file, target.name, { page: ctx.page, tabs, section, depth: ctx.depth + 1 }, visited)
           }
@@ -488,6 +500,7 @@ function buildIds(found, messages, namespaces) {
         id,
         kind: a.kind,
         ...(a.ref.key ? { key: a.ref.key } : { text: a.ref.text }),
+        ...(a.ref.store ? { store: a.ref.store } : {}),
         ...(a.tabs.length ? { tabs: [...new Set(a.tabs)] } : {}),
         ...(sectionId && sectionId !== id ? { in: sectionId } : {}),
         ...(a.hint ? { hint: a.hint } : {}),
@@ -495,6 +508,7 @@ function buildIds(found, messages, namespaces) {
       // The same label twice on a page shares one id: one row, on every tab it shows on (none when one is tab-free).
       const prev = seen.get(id)
       if (prev) {
+        if (prev.store !== row.store) delete prev.store
         if (prev.tabs && row.tabs) prev.tabs = [...new Set([...prev.tabs, ...row.tabs])]
         else delete prev.tabs
         continue

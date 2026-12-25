@@ -24,6 +24,12 @@ vi.mock('@/components/payments', () => ({
   useUpiPayment: () => ({ start: upiStart, busy: false, manual: null, error: null, confirmUtr: vi.fn(), dismissManual: vi.fn() }),
 }))
 
+let region: Record<string, unknown> | undefined
+vi.mock('@/contexts/StoreConfigContext', async importOriginal => {
+  const actual = await importOriginal<typeof import('@/contexts/StoreConfigContext')>()
+  return { ...actual, useStoreConfig: () => ({ ...actual.useStoreConfig(), region, ecomOrigin: 'https://ecom.test' }) }
+})
+
 import WalletClient from '@admin/app/(admin)/admin/wallet/WalletClient'
 
 const ledger = [
@@ -38,6 +44,7 @@ const wallet = { balance: 1500, minBalance: 500, currency: 'INR' }
 
 describe('WalletClient', () => {
   beforeEach(() => {
+    region = undefined
     vi.stubGlobal('IntersectionObserver', class { observe() {} unobserve() {} disconnect() {} })
     fetchMock.mockReset()
     fetchMock.mockImplementation(async (url: string) => {
@@ -114,6 +121,15 @@ describe('WalletClient', () => {
     render(asAdmin(<WalletClient ledger={ledgerPage} initial={wallet} />))
     fireEvent.click(screen.getByRole('button', { name: 'Top up' }))
     expect(showToast).toHaveBeenCalledWith('Enter an amount greater than zero.', 'error')
+  })
+
+  it('abroad says that the owner adds balance in the Jeffi console or writes to us', () => {
+    region = { country: 'DE', currency: 'EUR', timeZone: 'Europe/Berlin', taxRegime: 'none', fyStartMonth: 1, isIndia: false }
+    render(asAdmin(<WalletClient ledger={ledgerPage} initial={wallet} upiEnabled />))
+    expect(screen.getByRole('link', { name: 'Jeffi console' })).toHaveAttribute('href', 'https://ecom.test/dashboard/wallet')
+    expect(screen.getByRole('link', { name: 'support@jeffistores.in' })).toHaveAttribute('href', 'mailto:support@jeffistores.in')
+    expect(screen.queryByRole('button', { name: 'Top up' })).toBeNull()
+    expect(screen.queryByText(/^method:/)).toBeNull()
   })
 
   it('hides the top-up card without delhivery write', () => {

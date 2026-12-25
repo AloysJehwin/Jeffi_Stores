@@ -5,7 +5,7 @@ import { dbSiteData } from './db'
 export * from './types'
 export { dbSiteData } from './db'
 export { sampleSiteData } from './sample'
-export { money, stars } from './format'
+export { money, moneyFormat, stars, type MoneyFormat } from './format'
 
 import type { SiteData } from './types'
 

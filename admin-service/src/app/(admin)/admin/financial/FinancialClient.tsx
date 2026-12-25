@@ -6,6 +6,8 @@ import { useTranslations } from 'next-intl'
 import { ap } from '@/lib/shared/admin-path'
 import { TabActionsHost, Tabs } from '@/components/admin/kit'
 import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { financialYear, istToday } from '@/lib/overview/period'
 import type { Tab } from './_components/shared'
 import { OverviewTab } from './_components/OverviewTab'
 import { ReceivablesTab } from './_components/ReceivablesTab'
@@ -66,9 +68,8 @@ export default function FinancialClient({ razorpayTab }: { razorpayTab: { route:
   const validTabs = india ? allTabs : allTabs.filter(k => !INDIA_ONLY_TABS.includes(k))
   const [tab, setTab] = useState<Tab>(tabParam && validTabs.includes(tabParam) ? tabParam : 'overview')
 
-  const now = new Date()
-  const fyStart = now.getMonth() >= 3 ? `${now.getFullYear()}-04-01` : `${now.getFullYear() - 1}-04-01`
-  const fyEnd = now.getMonth() >= 3 ? `${now.getFullYear() + 1}-03-31` : `${now.getFullYear()}-03-31`
+  const region = useStoreConfig().region
+  const { from: fyStart, to: fyEnd } = financialYear(istToday(new Date(), region?.timeZone), region?.fyStartMonth)
 
   const [allData, setAllData] = useState<Record<string, any>>({})
   const loaded = useRef(false)

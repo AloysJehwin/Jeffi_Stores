@@ -525,7 +525,7 @@
       "title": "Featured For You"
     },
     "exploreMore": "Explore more",
-    "subcategories": "{count, plural, one {{count} subcategories} other {{count} subcategories}}"
+    "subcategories": "{count, plural, one {{count} subcategory} other {{count} subcategories}}"
   },
   "siteContent": {
     "ratingOutOf": "{rating} out of 5",
@@ -1016,7 +1016,7 @@
       "eyebrow": "Trusted Names",
       "title": "Shop by Brand",
       "all": "All brands",
-      "itemCount": "{count, plural, one {{count} items} other {{count} items}}"
+      "itemCount": "{count, plural, one {{count} item} other {{count} items}}"
     },
     "deal": {
       "eyebrow": "Limited Time",
@@ -1044,7 +1044,10 @@
       "teamAlt": "{storeName} team",
       "years": "Years in Business",
       "customers": "Happy Customers",
-      "story": "{storeName} brings you a curated range of quality products, delivered across India."
+      "story": "{storeName} brings you a curated range of quality products, delivered across India.",
+      "abroad": {
+        "story": "{storeName} brings you a curated range of quality products, delivered to your door."
+      }
     },
     "businessCta": {
       "eyebrow": "For Business",

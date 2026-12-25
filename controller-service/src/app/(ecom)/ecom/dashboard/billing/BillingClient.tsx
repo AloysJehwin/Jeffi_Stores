@@ -96,6 +96,7 @@ export default function BillingClient({
   priceInrMonth = null,
   storage = null,
   yearlyMonths = 10,
+  closingDays = 7,
   children,
 }: {
   tenant: TenantRow
@@ -109,6 +110,8 @@ export default function BillingClient({
   storage?: { usedGb: number; capGb: number } | null
   /** Months a yearly subscription bills (lib/billing/lines YEARLY_MULTIPLIER, which is server-only). */
   yearlyMonths?: number
+  /** Days an Optional store stays open once its owner closes it (lib/billing/closing CLOSING_DAYS). */
+  closingDays?: number
   /** Add-on cards and invoices, shown between the subscription and the cancel section. */
   children?: ReactNode
 }) {
@@ -188,7 +191,24 @@ export default function BillingClient({
         window.location.href = data.checkoutUrl
         return
       }
-      showToast(t('billing.toast.storeCancelled'), 'success')
+      showToast(data.status === 'closing_scheduled' ? t('billing.toast.storeClosing', { date: fmtDate(new Date(data.endsAt * 1000).toISOString(), locale) }) : t('billing.toast.storeCancelled'), 'success')
+      router.refresh()
+    } catch {
+      showToast(t('billing.toast.network'), 'error')
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  async function keepStore() {
+    setBusy('cancel')
+    try {
+      const res = await fetch('/api/ecom/provisioning', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'keep', tenantId: tenant.id }),
+      })
+      showToast(res.ok ? t('billing.toast.storeKept') : t('billing.toast.keepFailed'), res.ok ? 'success' : 'error')
       router.refresh()
     } catch {
       showToast(t('billing.toast.network'), 'error')
@@ -224,8 +244,20 @@ export default function BillingClient({
       : 'billing.notice.change'
   const nextCharge = current && ['created', 'authenticated', 'active', 'pending'].includes(current.status) ? current.currentEnd ?? current.startAt : null
 
-  const canCloseStore = isStore && !!tenant.razorpay_subscription_id && !ENDED.includes(tenant.subscription_status) && storeLine?.status !== 'ending'
+  const subscribed = !!tenant.razorpay_subscription_id && !ENDED.includes(tenant.subscription_status)
+  const canCloseStore = isStore && subscribed && storeLine?.status !== 'ending'
+  // An Optional store has no paid cycle to run out: it closes some days after its owner asks.
+  const optional = isStore && tenant.kind !== 'flagship' && !paymentRequired(tenant)
+  const closesAt = optional ? tenant.closes_at ?? null : null
+  const canCloseOptional = optional && !subscribed && !closesAt && ['active', 'suspended'].includes(tenant.status)
   const canCancelAll = !isStore && !!current && !ENDED.includes(current.status) && lines.some(l => ['active', 'trial', 'awaiting_payment'].includes(l.status))
+  const closing = canCloseOptional
+    ? { title: t('billing.close.title'), text: t('billing.close.text', { days: closingDays }), sure: t('billing.close.confirm'), yes: t('billing.close.yes'), keep: t('billing.close.keep'), run: closeStore }
+    : canCloseStore
+      ? { title: t('billing.cancel.title'), text: t('billing.cancel.storeText'), sure: t('billing.cancel.confirmStore'), yes: t('billing.cancel.yes'), keep: t('billing.cancel.keep'), run: closeStore }
+      : canCancelAll
+        ? { title: t('billing.cancel.title'), text: t('billing.cancel.sitesText'), sure: t('billing.cancel.confirmSites'), yes: t('billing.cancel.yes'), keep: t('billing.cancel.keep'), run: cancelAll }
+        : null
   const heroPrice = overview && lines.length > 0 && overview.monthlyPaise > 0 ? overview.monthlyPaise / 100 : isStore && !storeLine && priceInrMonth ? priceInrMonth : null
   const period = current && ['authenticated', 'active', 'pending'].includes(current.status) && current.currentEnd ? billingPeriod(current.currentEnd, current.interval === 'yearly') : null
 
@@ -275,6 +307,14 @@ export default function BillingClient({
       </MoneyHero>
 
       <div className={`${box} empty:hidden [&>*:first-child]:mt-0`}>
+        {closesAt && (
+          <div className={`${notice} org-rose org-burgundy-text`}>
+            <p className={noticeText}>{t.rich('billing.close.notice', { date: fmtDate(closesAt, locale), strong })}</p>
+            <button onClick={keepStore} disabled={busy !== null} className={`${btn} border border-transparent org-burgundy-bg ecom-sheen ${focusRing}`}>
+              {t('billing.close.keep')}
+            </button>
+          </div>
+        )}
         {current?.status === 'created' && current.checkoutUrl && (
           <div className={`${notice} org-peach`}>
             <p className={noticeText}>{t('billing.notice.approveToStart')}</p>
@@ -389,37 +429,33 @@ export default function BillingClient({
 
       {children}
 
-      {(canCloseStore || canCancelAll) && (
+      {closing && (
         <div className="rounded-2xl border border-[var(--org-rose-deep)] bg-surface-elevated p-6">
-          <h2 className="org-burgundy-text text-sm font-semibold uppercase tracking-widest mb-2">{t('billing.cancel.title')}</h2>
-          <p className="text-sm text-foreground-muted mb-4">
-            {canCloseStore ? t('billing.cancel.storeText') : t('billing.cancel.sitesText')}
-          </p>
+          <h2 className="org-burgundy-text text-sm font-semibold uppercase tracking-widest mb-2">{closing.title}</h2>
+          <p className="text-sm text-foreground-muted mb-4">{closing.text}</p>
           {!confirmCancel ? (
             <button
               onClick={() => setConfirmCancel(true)}
               className={`org-burgundy-text px-5 py-2.5 rounded-xl border border-[var(--org-rose-deep)] hover:bg-[var(--org-rose)] text-sm font-semibold transition-colors ${focusRing}`}
             >
-              {t('billing.cancel.title')}
+              {closing.title}
             </button>
           ) : (
             <div className="flex flex-wrap items-center gap-3">
-              <span className="text-sm text-foreground">
-                {canCloseStore ? t('billing.cancel.confirmStore') : t('billing.cancel.confirmSites')}
-              </span>
+              <span className="text-sm text-foreground">{closing.sure}</span>
               <button
-                onClick={canCloseStore ? closeStore : cancelAll}
+                onClick={closing.run}
                 disabled={busy !== null}
                 className={`org-burgundy-bg border border-transparent px-4 py-2 rounded-xl hover:opacity-90 disabled:opacity-40 text-sm font-semibold transition-opacity ${focusRing}`}
               >
-                {busy === 'cancel' ? t('billing.cancel.cancelling') : t('billing.cancel.yes')}
+                {busy === 'cancel' && !canCloseOptional ? t('billing.cancel.cancelling') : closing.yes}
               </button>
               <button
                 onClick={() => setConfirmCancel(false)}
                 disabled={busy !== null}
                 className="px-4 py-2 rounded-xl border border-border-default text-foreground-muted hover:bg-surface-secondary text-sm font-medium transition-colors"
               >
-                {t('billing.cancel.keep')}
+                {closing.keep}
               </button>
             </div>
           )}

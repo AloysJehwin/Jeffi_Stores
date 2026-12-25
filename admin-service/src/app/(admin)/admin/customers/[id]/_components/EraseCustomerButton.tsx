@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl'
 import { useToast } from '@/contexts/ToastContext'
 import { usePrompt } from '@/contexts/ConfirmContext'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 
 // Erases the account on the customer's emailed request (/legal/account-deletion). Same as self-service.
 export default function EraseCustomerButton({
@@ -19,6 +20,7 @@ export default function EraseCustomerButton({
   const { showToast } = useToast()
   const prompt = usePrompt()
   const router = useRouter()
+  const india = useStoreIsIndia()
   const [busy, setBusy] = useState(false)
 
   async function erase() {
@@ -31,7 +33,7 @@ export default function EraseCustomerButton({
       }
       const typed = await prompt({
         title: t('customers.erase.title', { name: customerName }),
-        message: t('customers.erase.message', { n: String(check.retainedOrders || 0), word: 'DELETE' }),
+        message: t(india ? 'customers.erase.message' : 'customers.erase.abroad.message', { n: String(check.retainedOrders || 0), word: 'DELETE' }),
         placeholder: 'DELETE',
         confirmLabel: t('customers.erase.confirm'),
       })

@@ -7,8 +7,8 @@ vi.mock('@controller/lib/outreach/agent/limits', () => ({}))
 vi.mock('@controller/lib/outreach/agent/store/refs', () => ({}))
 vi.mock('@controller/lib/outreach/db', () => ({}))
 vi.mock('@controller/lib/outreach/prompt', () => ({}))
-const b = vi.hoisted(() => ({ mergeBrief: vi.fn(), sketchWillDo: vi.fn(), sitePictures: vi.fn(), getContact: vi.fn(), readBuild: vi.fn(), runFacts: vi.fn(), runCopy: vi.fn(), runPictures: vi.fn(), runQa: vi.fn(), recordStep: vi.fn() }))
-vi.mock('@controller/lib/outreach/build', () => ({ mergeBrief: b.mergeBrief, sketchWillDo: b.sketchWillDo, sitePictures: b.sitePictures, OutreachBuildError: class extends Error {} }))
+const b = vi.hoisted(() => ({ startDraft: vi.fn(), mergeBrief: vi.fn(), sketchWillDo: vi.fn(), sitePictures: vi.fn(), getContact: vi.fn(), readBuild: vi.fn(), runFacts: vi.fn(), runCopy: vi.fn(), runPictures: vi.fn(), runQa: vi.fn(), recordStep: vi.fn() }))
+vi.mock('@controller/lib/outreach/build', () => ({ startDraft: b.startDraft, mergeBrief: b.mergeBrief, sketchWillDo: b.sketchWillDo, sitePictures: b.sitePictures, OutreachBuildError: class extends Error {} }))
 vi.mock('@controller/lib/outreach/build/steps', () => ({ runFacts: b.runFacts, runCopy: b.runCopy, runPictures: b.runPictures, runQa: b.runQa, recordStep: b.recordStep }))
 vi.mock('@controller/lib/outreach/build/state', () => ({ readBuild: b.readBuild, isRunning: () => false }))
 vi.mock('@controller/lib/outreach/contacts', () => ({ getContact: b.getContact }))
@@ -18,7 +18,7 @@ vi.mock('@/lib/shared/ai-client', () => ({ aiChat: vi.fn() }))
 import { compare, logicSwitch, logicIf, setValues } from '@controller/lib/outreach/workflows/nodes/logic'
 import { pickLabel } from '@controller/lib/outreach/workflows/nodes/classify'
 import { waitEvent, waitReply } from '@controller/lib/outreach/workflows/nodes/wait'
-import { showcaseBuild, showcaseCompose, showcaseCopy, showcaseFacts, showcasePictures, showcaseQa } from '@controller/lib/outreach/workflows/nodes/showcase'
+import { showcaseBuild, showcaseCompose, showcaseCopy, showcaseFacts, showcasePictures, showcasePreview, showcaseQa } from '@controller/lib/outreach/workflows/nodes/showcase'
 
 const ctx = (config: Record<string, unknown>) => ({ config }) as any
 
@@ -136,9 +136,32 @@ describe('showcase step nodes', () => {
     expect(b.runFacts).toHaveBeenLastCalledWith('c', {}, expect.objectContaining({ whatTheyDo: 'refurbished phones' }))
   })
 
+  it('Business facts passes on no trade of the business they renamed', async () => {
+    b.runFacts.mockResolvedValue({ siteId: 's1', ready: false, missing: ['whatTheyDo'], brief: {} })
+    const renamed = sctx({ whatTheyDo: 'Tailor' })
+    Object.assign(renamed.contact, { business_name: 'Lakshmi Sweets', category: 'Tailor', extra: { provenance: { businessName: { source: 'call', at: 'a', was: 'Kumar Tailors' } } } })
+    expect(await showcaseFacts.execute(renamed)).toMatchObject({ port: 'failed', output: { error: 'brief_incomplete' } })
+    expect(b.runFacts).toHaveBeenLastCalledWith('c', {}, expect.not.objectContaining({ whatTheyDo: expect.anything() }))
+  })
+
+  it('Business facts takes the address, hours and map link the run was given; its own address and hours win', async () => {
+    b.runFacts.mockResolvedValue({ siteId: 's1', ready: true, missing: [], brief: {} })
+    const given = (config: Record<string, unknown> = {}) => {
+      const c = sctx({ whatTheyDo: 'Sweet shop', ...config })
+      c.run.context = { trigger: { data: { address: '12 Car Street, Madurai', opening_hours: '9 am to 9 pm', google_maps_url: 'https://maps.google.com/?cid=42' } } }
+      return c
+    }
+    await showcaseFacts.execute(given())
+    expect(b.runFacts).toHaveBeenLastCalledWith('c', expect.anything(), expect.objectContaining({ address: '12 Car Street, Madurai', hours: '9 am to 9 pm', mapsUrl: 'https://maps.google.com/?cid=42' }))
+    await showcaseFacts.execute(given({ address: '4 West Masi Street', hours: '10 to 6' }))
+    expect(b.runFacts).toHaveBeenLastCalledWith('c', expect.anything(), expect.objectContaining({ address: '4 West Masi Street', hours: '10 to 6' }))
+  })
+
   it('Business facts fails when the brief lacks what they do, and when the draft cannot start', async () => {
     b.runFacts.mockResolvedValue({ siteId: 's1', ready: false, missing: ['whatTheyDo'], brief: {} })
     expect(await showcaseFacts.execute(sctx())).toMatchObject({ port: 'failed', output: { error: 'brief_incomplete', ready: false } })
+    b.runFacts.mockResolvedValue({ siteId: null, ready: true, missing: [], brief: { whatTheyDo: 'Sweets' } })
+    expect(await showcaseFacts.execute(sctx())).toMatchObject({ port: 'failed', output: { error: 'no_business_name' } })
     b.runFacts.mockRejectedValue(new Error('db down'))
     expect(await showcaseFacts.execute(sctx())).toMatchObject({ port: 'failed', output: { error: 'db down' } })
   })
@@ -153,10 +176,21 @@ describe('showcase step nodes', () => {
     expect(b.recordStep).toHaveBeenCalledWith('c', 'copy', false, { error: 'no_site' })
   })
 
+  it('Preview starts the pictures with the draft only for a step that finds them', async () => {
+    b.startDraft.mockResolvedValue({ siteId: 's1', previewUrl: 'u' })
+    for (const [config, photos] of [[{}, false], [{ findPictures: false }, false], [{ findPictures: true }, true]] as const) {
+      expect(await showcasePreview.execute(sctx({ businessName: 'Sri Ganesh', ...config }))).toEqual({ kind: 'next', port: 'ok', output: { siteId: 's1', previewUrl: 'u' } })
+      expect(b.startDraft.mock.lastCall!.slice(2)).toEqual([undefined, { photos }])
+    }
+  })
+
   it('Find pictures exits ok with a warning when there are none, and fails only without a site', async () => {
-    b.runPictures.mockResolvedValue({ siteId: 's1', pictures: 3, searched: true })
+    b.runPictures.mockResolvedValue({ siteId: 's1', pictures: 3, searched: true, coming: 0 })
     expect(await showcasePictures.execute(sctx())).toEqual({ kind: 'next', port: 'ok', output: { siteId: 's1', pictures: 3 } })
-    b.runPictures.mockResolvedValue({ siteId: 's1', pictures: 0, searched: true })
+    // Pictures still being made land by themselves: no warning, and nothing waits for them.
+    b.runPictures.mockResolvedValue({ siteId: 's1', pictures: 0, searched: true, coming: 2 })
+    expect(await showcasePictures.execute(sctx())).toEqual({ kind: 'next', port: 'ok', output: { siteId: 's1', pictures: 0 } })
+    b.runPictures.mockResolvedValue({ siteId: 's1', pictures: 0, searched: true, coming: 0 })
     expect(await showcasePictures.execute(sctx())).toEqual({ kind: 'next', port: 'ok', output: { siteId: 's1', pictures: 0, warning: 'no_pictures' } })
     expect(b.recordStep).toHaveBeenLastCalledWith('c', 'pictures', true, { siteId: 's1', pictures: 0, warning: 'no_pictures' })
     b.runPictures.mockRejectedValue(new Error('no_site'))

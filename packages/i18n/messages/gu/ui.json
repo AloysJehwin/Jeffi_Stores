@@ -808,7 +808,10 @@
     "placeOrder": "ઑર્ડર આપો",
     "goBack": "પાછા જાઓ",
     "backToCart": "કાર્ટ પર પાછા જાઓ",
-    "secureCheckout": "સુરક્ષિત ચેકઆઉટ"
+    "secureCheckout": "સુરક્ષિત ચેકઆઉટ",
+    "abroad": {
+      "dateUnavailable": "આ સરનામા માટે ડિલિવરી તારીખ ઉપલબ્ધ નથી"
+    }
   },
   "showcaseParts": {
     "photos": "ફોટા:",

@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { NextRequest, NextResponse } from 'next/server'
 import { hasScope } from '@/lib/auth/scopes'
+import { INDIA_REGION, defaultsForCountry, type StoreRegion } from '@/lib/region/store-region'
 
 const auth = vi.hoisted(() => ({ admin: { adminId: 'a1', role: 'admin', scopes: ['dashboard:read', 'orders:read'] } }))
 const tx = vi.hoisted(() => ({ calls: [] as { text: string; values: unknown[] }[], rows: (_text: string): Record<string, unknown>[] => [] }))
@@ -24,7 +25,9 @@ vi.mock('@/lib/shared/db', () => ({
     })
   ),
 }))
+vi.mock('@/lib/region/store-region-server', () => ({ getStoreRegion: vi.fn() }))
 
+import { getStoreRegion } from '@/lib/region/store-region-server'
 import { GET as catalogGET } from '@admin/app/api/(admin)/admin/analytics/catalog/route'
 import { POST as queryPOST } from '@admin/app/api/(admin)/admin/analytics/query/route'
 import { GET as layoutsGET, PUT as layoutsPUT, DELETE as layoutsDELETE } from '@admin/app/api/(admin)/admin/analytics/layouts/route'
@@ -39,6 +42,7 @@ const base = 'http://localhost/api/admin/analytics'
 const req = (method: string, path: string, body?: unknown) =>
   new NextRequest(`${base}${path}`, { method, ...(body === undefined ? {} : { body: JSON.stringify(body), headers: { 'content-type': 'application/json' } }) })
 const ctx = { params: Promise.resolve({ id: ID }) }
+const GERMANY: StoreRegion = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
 const LAYOUT = { v: 1, widgets: [{ id: 'w1', type: 'tile', w: 1, h: 1, series: [{ measure: 'orders.placed' }] }] }
 const dashRow = (owner = 'a1', team = 'none', share: string | null = null) => ({
   id: ID,
@@ -56,6 +60,7 @@ const dashRow = (owner = 'a1', team = 'none', share: string | null = null) => ({
 
 beforeEach(() => {
   vi.clearAllMocks()
+  vi.mocked(getStoreRegion).mockResolvedValue(INDIA_REGION)
   auth.admin = { adminId: 'a1', role: 'admin', scopes: ['dashboard:read', 'orders:read'] }
   tx.calls = []
   tx.rows = () => []
@@ -72,6 +77,31 @@ describe('/api/admin/analytics/catalog', () => {
     expect(j.canPublish).toBe(false)
     const orders = j.catalog.cubes.find((c: { id: string }) => c.id === 'orders')
     expect(orders.dims.map((d: { id: string }) => d.id)).not.toContain('customer')
+  })
+
+  it('leaves out what only a store in India counts for a store abroad', async () => {
+    auth.admin.scopes = ['orders:read', 'financial:read', 'messaging:read']
+    const read = async () => (await (await catalogGET(req('GET', '/catalog'))).json()).catalog
+    const has = (c: { measures: { id: string }[] }, id: string) => c.measures.some((m) => m.id === id)
+    const orders = (c: { cubes: { id: string; dims: { id: string; values?: string[] }[] }[] }) => c.cubes.find((x) => x.id === 'orders')!.dims
+    const indian = ['orders.rto', 'orders.rto_rate', 'orders.courier_cost', 'orders.cod_outstanding', 'payments.fee_tax']
+
+    const india = await read()
+    expect(indian.filter((id) => !has(india, id))).toEqual([])
+    expect(india.groups).toEqual(expect.arrayContaining(['cod', 'settlements']))
+    expect(orders(india).map((d) => d.id)).toEqual(expect.arrayContaining(['b2b', 'interstate']))
+
+    vi.mocked(getStoreRegion).mockResolvedValue(GERMANY)
+    const abroad = await read()
+    expect(indian.filter((id) => has(abroad, id))).toEqual([])
+    expect(abroad.groups).not.toEqual(expect.arrayContaining(['cod']))
+    expect(abroad.groups).not.toEqual(expect.arrayContaining(['settlements']))
+    expect(has(abroad, 'orders.placed') && has(abroad, 'payments.collected')).toBe(true)
+    expect(orders(abroad).map((d) => d.id)).not.toEqual(expect.arrayContaining(['b2b']))
+    expect(orders(abroad).map((d) => d.id)).not.toEqual(expect.arrayContaining(['interstate']))
+    const paid = (c: Parameters<typeof orders>[0]) => orders(c).find((d) => d.id === 'payment_status')?.values ?? []
+    expect(paid(abroad).filter((v) => /cod|rto/.test(v))).toEqual([])
+    expect(paid(abroad)).toEqual(paid(india).filter((v) => !/cod|rto/.test(v)))
   })
 })
 
@@ -162,6 +192,20 @@ describe('/api/admin/analytics/dashboards', () => {
     const measures = layout.widgets.flatMap((w: { series: { measure: string }[] }) => w.series.map((s) => s.measure))
     expect(measures.length).toBeGreaterThan(0)
     expect(measures.every((m: string) => m.startsWith('orders.') || m.startsWith('lines.'))).toBe(true)
+  })
+
+  it('starts a store abroad from a template without the courier returns', async () => {
+    vi.mocked(queryOne).mockImplementation(async (text: string) => (text.includes('COUNT(*)') ? { n: '0' } : text.startsWith('INSERT') ? { id: ID } : dashRow()))
+    const measuresFor = async (region: StoreRegion) => {
+      vi.mocked(getStoreRegion).mockResolvedValue(region)
+      vi.mocked(queryOne).mockClear()
+      expect((await createPOST(req('POST', '/dashboards', { name: 'Fulfilment', template: 'fulfilment' }))).status).toBe(201)
+      const insert = vi.mocked(queryOne).mock.calls.find((c) => String(c[0]).startsWith('INSERT'))!
+      return JSON.parse(String(insert[1]?.[3])).widgets.flatMap((w: { series: { measure: string }[] }) => w.series.map((s) => s.measure)) as string[]
+    }
+    const india = await measuresFor(INDIA_REGION)
+    expect(india).toContain('orders.rto')
+    expect(await measuresFor(GERMANY)).toEqual(india.filter((m) => m !== 'orders.rto'))
   })
 
   it('stops at the dashboard limit', async () => {

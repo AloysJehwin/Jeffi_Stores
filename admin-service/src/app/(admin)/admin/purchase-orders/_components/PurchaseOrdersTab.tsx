@@ -2,8 +2,9 @@
 
 import React, { useState, useEffect, useCallback } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
-import { createFormatters } from '@jeffi/i18n'
+import { TIME_ZONE, createFormatters, zonedToday } from '@jeffi/i18n'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { productLabel as grainLabel } from '@/lib/catalog/product-label'
 import Link from 'next/link'
 import AdminSelect from '@/components/admin/AdminSelect'
@@ -27,6 +28,8 @@ import { poDaysLate, poReceivedShare } from '@/lib/purchasing/po-status'
 import { documentUrlForLocation } from '@/lib/tenancy/forms-host'
 import { Ban, CheckCircle2, ChevronLeft, Clock, Copy, FilePen, FileText, PackageCheck, RotateCcw, ScanBarcode, X } from 'lucide-react'
 import { Kpi } from '@/components/admin/kit/core'
+import { signLabel } from '@/components/admin/kit/format'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { InfiniteFooter, fetchJson, useInfiniteList } from '@/components/admin/kit/infinite'
 import { useLiveRefresh } from '@/lib/client/live-refresh'
 import { LoadingTable } from '@/components/admin/kit/skeleton'
@@ -205,7 +208,12 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
   // order_date and expected_date are DATE columns: India's zone keeps their day in any store.
   const fmt = createFormatters(useLocale())
   const sf = useStoreFormatters()
+  const currency = useStoreConfig().region?.currency
+  const storeDay = zonedToday(useStoreConfig().region?.timeZone || TIME_ZONE)
   const money0 = (n: number) => sf.money(n, { fractionDigits: 0 })
+  const india = useStoreIsIndia()
+  // India keeps its whole rupees; abroad an amount on the order keeps its cents.
+  const exact = (n: number) => (india ? money0(n) : sf.money(n))
   const formatDate = (s: string) => (s ? fmt.date(s) || '—' : '—')
   const statusMap = poStatusMap(t)
   const sortCols = poSortCols(t)
@@ -216,6 +224,8 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
   const filters = useFilterQuery(PO_FIELDS, { aliases: PO_ALIASES })
   const [summary, setSummary] = useState<{ open: number; open_value: number } | null>(null)
   const [viewPO, setViewPO] = useState<{ po: any; items: POItem[]; grns: any[] } | null>(null)
+  // Abroad, a PO shows its tax only when it has some.
+  const poTax = india || (!!viewPO && (parseFloat(viewPO.po.tax_amount || '0') > 0 || viewPO.items.some(it => parseFloat(it.tax_rate || '0') > 0)))
   const [receiveMode, setReceiveMode] = useState<{ po: any } | null>(null)
   // One receipt per PO belongs to the admin receiving it; others watch read-only.
   const receiveLock = useDraftLock({ resourceType: 'po_receive', resourceId: receiveMode?.po?.id ?? null })
@@ -226,7 +236,8 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
   const [saving, setSaving] = useState(false)
   const [receiveItems, setReceiveItems] = useState<any[]>([])
   // Phones hide three receive columns; the full-width rows must span only what shows.
-  const receiveCols = useIsMobile() ? 4 : 7
+  const receiveTax = india || receiveItems.some(it => parseFloat(it.tax_rate || '0') > 0)
+  const receiveCols = useIsMobile() ? 4 : receiveTax ? 7 : 6
   const [receiveNotes, setReceiveNotes] = useState('')
   const [receiveSaving, setReceiveSaving] = useState(false)
   const [receiveWarehouseId, setReceiveWarehouseId] = useState('')
@@ -865,13 +876,15 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
                     {t('purchaseOrders.receive.receiveNow')}
                   </th>
                   <th className="px-2 md:px-4 py-3 text-right text-xs font-semibold text-foreground-secondary uppercase tracking-wide">
-                    {t('purchaseOrders.receive.unitCost')}
+                    {signLabel(t('purchaseOrders.receive.unitCost'), currency)}
                   </th>
+                  {receiveTax && (
+                    <th className="hidden md:table-cell px-2 md:px-4 py-3 text-right text-xs font-semibold text-foreground-secondary uppercase tracking-wide">
+                      {t('purchaseOrders.detail.taxPct')}
+                    </th>
+                  )}
                   <th className="hidden md:table-cell px-2 md:px-4 py-3 text-right text-xs font-semibold text-foreground-secondary uppercase tracking-wide">
-                    {t('purchaseOrders.detail.taxPct')}
-                  </th>
-                  <th className="hidden md:table-cell px-2 md:px-4 py-3 text-right text-xs font-semibold text-foreground-secondary uppercase tracking-wide">
-                    {t('purchaseOrders.receive.lineTotal')}
+                    {signLabel(t('purchaseOrders.receive.lineTotal'), currency)}
                   </th>
                 </tr>
               </thead>
@@ -950,7 +963,7 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
                             )}
                           </div>
                         </td>
-                        <td data-label={t('purchaseOrders.receive.unitCost')} className="px-2 md:px-4 py-3 text-right align-middle">
+                        <td data-label={signLabel(t('purchaseOrders.receive.unitCost'), currency)} className="px-2 md:px-4 py-3 text-right align-middle">
                           <input
                             type="number"
                             min="0"
@@ -964,10 +977,12 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
                             }
                           />
                         </td>
-                        <td data-label={t('purchaseOrders.detail.taxPct')} className="hidden md:table-cell px-2 md:px-4 py-3 text-right tabular-nums text-foreground-secondary align-middle">
-                          {parseFloat(it.tax_rate || '0') > 0 ? `${it.tax_rate}%` : '—'}
-                        </td>
-                        <td data-label={t('purchaseOrders.receive.lineTotal')} className="hidden md:table-cell px-2 md:px-4 py-3 text-right tabular-nums text-foreground align-middle">
+                        {receiveTax && (
+                          <td data-label={t('purchaseOrders.detail.taxPct')} className="hidden md:table-cell px-2 md:px-4 py-3 text-right tabular-nums text-foreground-secondary align-middle">
+                            {parseFloat(it.tax_rate || '0') > 0 ? `${it.tax_rate}%` : '—'}
+                          </td>
+                        )}
+                        <td data-label={signLabel(t('purchaseOrders.receive.lineTotal'), currency)} className="hidden md:table-cell px-2 md:px-4 py-3 text-right tabular-nums text-foreground align-middle">
                           {(() => {
                             const qty = parseFloat(it.receive_qty) || 0
                             const cost = parseFloat(it.receive_cost) || 0
@@ -975,7 +990,7 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
                             if (!qty || !cost) return '—'
                             const baseQty = qty * factor
                             const lineTotal = baseQty * cost * (1 + tax / 100)
-                            return money0(lineTotal)
+                            return exact(lineTotal)
                           })()}
                         </td>
                       </tr>
@@ -1222,7 +1237,7 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
           status={
             <>
               <StatusBadge status={viewPO.po.status} map={statusMap} />
-              {poDaysLate(viewPO.po) > 0 && <span className={badgeCls('red')}>{t('purchaseOrders.detail.daysOverdue', { days: poDaysLate(viewPO.po) })}</span>}
+              {poDaysLate(viewPO.po, storeDay) > 0 && <span className={badgeCls('red')}>{t('purchaseOrders.detail.daysOverdue', { days: poDaysLate(viewPO.po, storeDay) })}</span>}
             </>
           }
           secondary={[{ key: 'back', label: tc('actions.back'), icon: ChevronLeft, onClick: () => setViewPO(null) }]}
@@ -1250,9 +1265,9 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
           }
         />
         <WidgetArea area="purchase_orders.list.kpis">
-          <Kpi label={t('purchaseOrders.detail.subtotal')} value={money0(parseFloat(viewPO.po.subtotal))} />
-          <Kpi label={t('purchaseOrders.detail.tax')} value={money0(parseFloat(viewPO.po.tax_amount))} />
-          <Kpi label={t('purchaseOrders.mobile.total')} value={money0(parseFloat(viewPO.po.total_amount))} highlight />
+          <Kpi label={t('purchaseOrders.detail.subtotal')} value={exact(parseFloat(viewPO.po.subtotal))} />
+          {poTax && <Kpi label={t('purchaseOrders.detail.tax')} value={exact(parseFloat(viewPO.po.tax_amount))} />}
+          <Kpi label={t('purchaseOrders.mobile.total')} value={exact(parseFloat(viewPO.po.total_amount))} highlight />
         </WidgetArea>
         <POProgress items={viewPO.items} />
         {['draft', 'sent', 'partial'].includes(viewPO.po.status) && (
@@ -1293,9 +1308,11 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
                   <th className="px-2 sm:px-4 py-3 text-right text-xs font-semibold text-foreground-secondary uppercase tracking-wide">
                     {t('purchaseOrders.detail.unitCost')}
                   </th>
-                  <th className="px-2 sm:px-4 py-3 text-right text-xs font-semibold text-foreground-secondary uppercase tracking-wide hidden sm:table-cell">
-                    {t('purchaseOrders.detail.taxPct')}
-                  </th>
+                  {poTax && (
+                    <th className="px-2 sm:px-4 py-3 text-right text-xs font-semibold text-foreground-secondary uppercase tracking-wide hidden sm:table-cell">
+                      {t('purchaseOrders.detail.taxPct')}
+                    </th>
+                  )}
                   <th className="px-2 sm:px-4 py-3 text-right text-xs font-semibold text-foreground-secondary uppercase tracking-wide">
                     {t('purchaseOrders.mobile.total')}
                   </th>
@@ -1342,12 +1359,14 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
                         {qtyInPu}
                         {puLabel && <span className="text-xs text-foreground-muted ml-1">{puLabel}</span>}
                       </td>
-                      <td data-label={t('purchaseOrders.detail.unitCost')} className="px-2 sm:px-4 py-3 text-right tabular-nums text-foreground">{money0(parseFloat(it.unit_cost))}</td>
-                      <td data-label={t('purchaseOrders.detail.taxPct')} className="px-2 sm:px-4 py-3 text-right tabular-nums text-foreground-secondary hidden sm:table-cell">
-                        {it.tax_rate}%
-                      </td>
+                      <td data-label={t('purchaseOrders.detail.unitCost')} className="px-2 sm:px-4 py-3 text-right tabular-nums text-foreground">{exact(parseFloat(it.unit_cost))}</td>
+                      {poTax && (
+                        <td data-label={t('purchaseOrders.detail.taxPct')} className="px-2 sm:px-4 py-3 text-right tabular-nums text-foreground-secondary hidden sm:table-cell">
+                          {it.tax_rate}%
+                        </td>
+                      )}
                       <td data-label={t('purchaseOrders.mobile.total')} className="px-2 sm:px-4 py-3 text-right tabular-nums font-semibold text-foreground">
-                        {money0(parseFloat(it.total_cost))}
+                        {exact(parseFloat(it.total_cost))}
                       </td>
                       <td data-label={t('purchaseOrders.status.received')} className="px-2 sm:px-4 py-3 text-right tabular-nums">
                         <span
@@ -1408,7 +1427,7 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
                               </span>
                               {costPerPu != null && (
                                 <span className="text-foreground-secondary text-xs">
-                                  @ {money0(costPerPu)}/{puLabel}
+                                  @ {exact(costPerPu)}/{puLabel}
                                 </span>
                               )}
                             </div>
@@ -1572,9 +1591,9 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
                     </td>
                     <td className="px-4 py-3 text-foreground-secondary whitespace-nowrap hidden md:table-cell">
                       {po.expected_date ? formatDate(po.expected_date) : '—'}
-                      {poDaysLate(po) > 0 && (
+                      {poDaysLate(po, storeDay) > 0 && (
                         <span className={`ml-1.5 ${badgeCls('red')}`}>
-                          {t('purchaseOrders.mobile.daysLate', { days: poDaysLate(po) })}
+                          {t('purchaseOrders.mobile.daysLate', { days: poDaysLate(po, storeDay) })}
                         </span>
                       )}
                     </td>
@@ -1582,7 +1601,7 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
                       {po.item_count}
                     </td>
                     <td className="px-4 py-3 text-right tabular-nums font-semibold text-foreground">
-                      {money0(parseFloat(po.total_amount))}
+                      {exact(parseFloat(po.total_amount))}
                     </td>
                     <td className="px-4 py-3 whitespace-nowrap">
                       <StatusBadge status={po.status} map={statusMap} />

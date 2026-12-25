@@ -26,7 +26,7 @@ const DEADLINE_GRACE_MS = 1500
  * Team hub frames (`{ kind: 'team', type, ... }`, lib/team-hub/types) come from the admin's own pub/sub channel and need team_hub:read.
  * Lock frames come from the tenant's pub/sub channel and from a draft_locks.updated_at poll on
  * the same 5 s tick (no Redis, other instances, document-service); clients treat them as idempotent.
- * Session frames: `hello` (current deadline on connect), `deadline` (another tab or browser
+ * Session frames: `hello` (current deadline and the server's release, on connect), `deadline` (another tab or browser
  * touched the session), `logout` (the session ended anywhere). The server also arms a timer at
  * the deadline and, when it fires, re-reads the row and revokes it if still idle, so the tab
  * signs out on time whether or not its own timers ran. Passive: never counts as activity.
@@ -108,7 +108,7 @@ export async function GET(request: NextRequest) {
         )
       }
 
-      send({ kind: 'session', type: 'hello', deadlineAt, expiresAt, serverNow: Date.now() })
+      send({ kind: 'session', type: 'hello', deadlineAt, expiresAt, serverNow: Date.now(), release: process.env.NEXT_PUBLIC_GIT_SHA })
       armDeadline()
 
       unsubscribe = subscribeSessionEvents(sessionId, ev => {

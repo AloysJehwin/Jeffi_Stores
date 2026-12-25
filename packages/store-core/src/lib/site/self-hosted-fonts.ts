@@ -24,7 +24,8 @@ const FILE_TTL_S = 31536000
 
 /** The theme's stylesheet on the store's own host: googleFontsHref's query, on FONT_CSS_PATH. */
 export function selfHostedFontsHref(theme: ThemeTokens): string {
-  return googleFontsHref(theme).replace(GOOGLE_CSS, FONT_CSS_PATH)
+  // Traefik drops a query part with a bare semicolon, so the weights' separators travel encoded.
+  return googleFontsHref(theme).replace(GOOGLE_CSS, FONT_CSS_PATH).replaceAll(';', '%3B')
 }
 
 // `Name:wght@w;w` exactly as googleFontsHref writes it for a FONT_CHOICES font, else null.

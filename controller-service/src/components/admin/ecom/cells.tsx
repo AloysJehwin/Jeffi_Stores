@@ -1,5 +1,5 @@
 import { useTranslations } from 'next-intl'
-import { createFormatters } from '@jeffi/i18n'
+import { DEFAULT_CURRENCY, INDIA_REGION, countryInfo, createFormatters, defaultsForCountry, formatMoney, intlTag } from '@jeffi/i18n'
 import { StatusBadge, type StatusMap } from '@/components/admin/kit/status'
 import { badgeCls } from '@/components/admin/kit/tones'
 import type { EcomRow } from '@controller/lib/ecom/rows'
@@ -16,6 +16,56 @@ export const inr = (v: unknown, digits = 0) => {
   return (x < 0 ? '−₹' : '₹') + Math.abs(x).toLocaleString('en-IN', { maximumFractionDigits: digits, minimumFractionDigits: digits })
 }
 export const inrHr = (v: unknown) => (n(v) == null ? '—' : `${inr(v, 2)}/h`)
+
+/** A store's own amount in its currency; rupees read exactly as inr(). */
+export const money = (v: unknown, currency?: string | null, digits = 0, locale = 'en') => {
+  const c = currency?.trim().toUpperCase() || DEFAULT_CURRENCY
+  if (c === DEFAULT_CURRENCY) return inr(v, digits)
+  const x = n(v)
+  if (x == null || Number.isNaN(x)) return '—'
+  return (x < 0 ? '−' : '') + formatMoney(Math.abs(x), { currency: c, fractionDigits: digits, locale })
+}
+
+/** A tenants row's country and currency as stored: no country is India, no currency the country's own. */
+export const rowRegion = (r: { country?: string | null; currency?: string | null }) => {
+  const country = r.country?.trim().toUpperCase() || INDIA_REGION.country
+  return { country, currency: r.currency?.trim().toUpperCase() || defaultsForCountry(country).currency }
+}
+
+const countryName = (code: string, locale: string) => {
+  try {
+    return new Intl.DisplayNames([intlTag(locale)], { type: 'region' }).of(code) ?? code
+  } catch {
+    return countryInfo(code)?.english ?? code
+  }
+}
+
+/** "Germany · EUR" for a store abroad; null in India, so its lists and header read as before. */
+export const abroadText = (r: { country?: string | null; currency?: string | null }, locale = 'en') => {
+  const { country, currency } = rowRegion(r)
+  return country === INDIA_REGION.country ? null : `${countryName(country, locale)} · ${currency}`
+}
+
+export interface OtherSales {
+  currency: string
+  amount: number
+  stores: number
+}
+
+/** Sales in currencies other than rupees, per currency across the rows, with how many stores made them. */
+export function otherSales(rows: { gmv_30d_other?: Record<string, number> | null }[]): OtherSales[] {
+  const by = new Map<string, OtherSales>()
+  for (const r of rows)
+    for (const [currency, v] of Object.entries(r.gmv_30d_other ?? {})) {
+      const s = by.get(currency) ?? { currency, amount: 0, stores: 0 }
+      by.set(currency, { currency, amount: s.amount + (Number(v) || 0), stores: s.stores + 1 })
+    }
+  return [...by.values()].sort((a, b) => a.currency.localeCompare(b.currency))
+}
+
+/** "€118.00 from 1 store · $40.00 from 2 stores": never converted, never added to a rupee figure. */
+export const otherSalesText = (t: Translate, others: OtherSales[] | null | undefined, locale = 'en') =>
+  (others ?? []).map(o => t('billing.otherCurrency', { amount: money(o.amount, o.currency, 2, locale), count: o.stores })).join(' · ')
 
 /** CPU cores: whole or fractional cores from 1 up, millicores below. Shared by server and client components. */
 export const cores = (v: number | null | undefined) => (v == null ? '—' : v >= 1 ? `${+v.toFixed(2)}` : `${Math.round(v * 1000)}m`)

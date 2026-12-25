@@ -5,11 +5,15 @@ import { businessBaseUrlAsync, currentBrandNameAsync, customerMailFromAsync } fr
 import { openReplyContextSafe } from '@/lib/replies/context'
 import { withReplyContext } from '@/lib/replies/scope'
 import { mailFor } from '@/lib/email/recipient'
+import { DEFAULT_CURRENCY } from '@jeffi/i18n'
+import { moneyText } from '@/lib/orders/store-money'
 
 // Our reply on a quote request (an offer or a message) reaches the customer by email; they can
 // answer in the portal or just reply to the email.
 
-const rupees = (n: number) => `&#8377;${n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+// An offered price keeps its cents: India's mail reads as it always has, a store abroad's in its own currency.
+const offerPrice = (n: number, currency?: string | null) =>
+  !currency || currency === DEFAULT_CURRENCY ? `&#8377;${n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : moneyText(n, currency)
 
 export async function notifyRfqReply(rfqId: string, messageId: string): Promise<void> {
   const r = await queryOne<any>(
@@ -28,7 +32,7 @@ export async function notifyRfqReply(rfqId: string, messageId: string): Promise<
       const it = items.find(i => i.id === c.rfq_item_id)
       return `<tr><td style="padding:6px 8px;border-bottom:1px solid #e5e7eb">${escapeHtml(it?.description ?? mail.t('item'))}</td>
         <td style="padding:6px 8px;border-bottom:1px solid #e5e7eb;text-align:right">${it?.quantity ?? ''} ${escapeHtml(it?.unit ?? '')}</td>
-        <td style="padding:6px 8px;border-bottom:1px solid #e5e7eb;text-align:right">${rupees(Number(c.offered_price))}</td></tr>`
+        <td style="padding:6px 8px;border-bottom:1px solid #e5e7eb;text-align:right">${offerPrice(Number(c.offered_price), mail.region?.currency)}</td></tr>`
     })
     .join('')
   const [brand, portal, from] = await Promise.all([currentBrandNameAsync(), businessBaseUrlAsync(), customerMailFromAsync()])

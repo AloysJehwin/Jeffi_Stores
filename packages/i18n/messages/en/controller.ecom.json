@@ -1930,7 +1930,10 @@
       "sitesCancelled": "Subscription cancelled. Your sites stay online until the end of this billing cycle.",
       "failedToCancel": "Failed to cancel",
       "approveLower": "Store cancelled. Approve the lower amount for your Showcase sites on Razorpay…",
-      "storeCancelled": "Subscription cancelled — your store stays live until the end of the current billing cycle, then closes."
+      "storeCancelled": "Subscription cancelled — your store stays live until the end of the current billing cycle, then closes.",
+      "storeClosing": "Your store closes on {date}. You can keep it until then.",
+      "storeKept": "Your store stays open.",
+      "keepFailed": "Your store could not be kept open. Reload the page and try again."
     },
     "idle": {
       "awaitingPayment": "Awaiting payment",
@@ -2080,12 +2083,21 @@
         "walletTopup": "Wallet top-up"
       },
       "view": "View"
+    },
+    "close": {
+      "title": "Close store",
+      "text": "Your store stays live for at least {days} more days, then it is closed and its data is backed up. You can change your mind until then.",
+      "confirm": "Are you sure you want to close your store?",
+      "yes": "Yes, close it",
+      "keep": "Keep my store",
+      "notice": "Your store closes on <strong>{date}</strong> and stays live until then."
     }
   },
   "wallet": {
     "title": "Wallet",
     "eyebrow": "Finance",
     "description": "One prepaid balance for messaging, documents and shipping.",
+    "descriptionAbroad": "One prepaid balance for messages, documents and AI.",
     "balance": "Balance",
     "spentToday": "Spent today",
     "lastTopUp": "Last top-up",
@@ -2099,11 +2111,16 @@
     "checkoutDescription": "Wallet top-up · {tenant}",
     "cancelled": "Payment cancelled",
     "added": "Added {amount} to your wallet. The tax invoice is on its way to your email.",
+    "addedAbroad": "Added {amount} to your wallet. The invoice is on its way to your email.",
     "usageNote": "The wallet pays for usage only: messages, documents, AI and shipping. Your plan, Showcase sites and add-ons are billed on your subscription.",
+    "usageNoteAbroad": "The wallet pays for usage only: messages, documents and AI.",
+    "ask": "Online top-ups are not open for stores outside India yet. To add balance, write to us at <mail>{email}</mail>.",
     "topUpAmount": "Top-up amount",
     "customAmount": "Custom amount",
     "minimum": "The minimum top-up is {amount}.",
     "breakdown": "{credit} credit + {gst} GST (18%) = you pay <strong>{total}</strong>. A tax invoice is emailed after payment.",
+    "breakdownAbroad": "You pay <strong>{total}</strong>, charged in Indian rupees. An invoice is emailed after payment.",
+    "breakdownUsd": "You pay <strong>{total}</strong> (about {usd}), charged in Indian rupees. An invoice is emailed after payment.",
     "emptyTitle": "No wallet activity yet",
     "browseServices": "Browse services",
     "emptyText": "Top-ups and charges for messages, documents and shipping show here.",

@@ -71,6 +71,13 @@ describe('an admin host serves the panel at the root, never under /admin', () =>
       ['/ecom/configuration?tab=messaging', '/pricing?tab=messaging'],
       ['/settings/ai-pricing', '/pricing?tab=ai'],
       ['/admin/settings/compute-pricing', '/pricing'],
+      // The controller's alerts in the admin bell, the stored ones too.
+      ['/outreach/calls/c1', '/workflows/calls/c1'],
+      ['/workflows/contacts/k1', '/workflows/contacts/k1'],
+      ['/admin/workflows/runs/r1', '/workflows/runs/r1'],
+      ['/workflows?tab=insights', '/workflows?tab=insights'],
+      ['/ecom/outreach?tab=program', '/workflows?tab=executions'],
+      ['/outreach/workflows/w1', '/workflows/w1'],
     ]) {
       const res = await middleware(req(`https://admin.jeffistores.in${from}`, 'admin.jeffistores.in', { admin: true }))
       expect(res.status, from).toBe(308)
@@ -131,11 +138,11 @@ describe('an admin host serves the panel at the root, never under /admin', () =>
     expect(res.status).not.toBe(308)
   })
 
-  it('does not touch a path merely starting with the letters admin', async () => {
-    const res = await middleware(
-      req('https://admin.jeffistores.in/administrators', 'admin.jeffistores.in', { admin: true })
-    )
-    expect(res.status).not.toBe(308)
+  it('does not touch a path merely starting with the letters admin, or workflows', async () => {
+    for (const path of ['/administrators', '/workflowsx', '/outreachers']) {
+      const res = await middleware(req(`https://admin.jeffistores.in${path}`, 'admin.jeffistores.in', { admin: true }))
+      expect(res.status, path).not.toBe(308)
+    }
   })
 })
 

@@ -8,7 +8,7 @@ import { ExportButton } from '@/components/admin/export/ExportButton'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { Banner, Kpi, Section, count, money, type Col } from '@/components/admin/channels/ui'
+import { Banner, Kpi, Section, type Col } from '@/components/admin/channels/ui'
 import { CardTable as Table } from '@/components/admin/kit/card-table'
 import { useOverviewData } from '@/components/admin/overview/kit'
 import { PLTabSkeleton } from './FinanceSkeletons'
@@ -21,6 +21,8 @@ import { SplitRow } from '@/components/admin/kit'
 import type { T } from './shared'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
+import { useStoreKpiFormats } from '@admin/app/(admin)/admin/_insights/kpi-format'
 
 type SourceRow = { key: string; label: string; revenue: number }
 // Mirrors FinanceOverviewContract<PLTotals, PLMonth>, but by_dim2 carries source rows (not PLMonth).
@@ -78,6 +80,8 @@ export function PLTab() {
 
 function Body({ d }: { d: PL }) {
   const t = useTranslations('admin.commerce')
+  const { money, count } = useStoreKpiFormats()
+  const india = useStoreIsIndia()
   const f = useStoreFormatters()
   const monthShort = (m: string) => f.date(monthStart(m), { month: 'short', year: 'numeric' })
   const c = d.current
@@ -160,12 +164,14 @@ function Body({ d }: { d: PL }) {
           value={money(c.operating_profit)}
           delta={delta(c.operating_profit, p.operating_profit)}
         />
-        <Kpi
-          label={t('financial.kpi.gstCollected')}
-          value={money(c.tax_collected)}
-          delta={delta(c.tax_collected, p.tax_collected)}
-          sub={t('financial.pl.outputOnPaid')}
-        />
+        {(india || c.tax_collected > 0) && (
+          <Kpi
+            label={india ? t('financial.kpi.gstCollected') : t('invoices.abroad.taxCollected')}
+            value={money(c.tax_collected)}
+            delta={delta(c.tax_collected, p.tax_collected)}
+            sub={t('financial.pl.outputOnPaid')}
+          />
+        )}
         <Kpi label={t('financial.kpi.orders')} value={count(c.order_count)} delta={delta(c.order_count, p.order_count)} />
       </WidgetArea>
 
@@ -212,6 +218,8 @@ function Body({ d }: { d: PL }) {
 
 function MonthDetail({ d, month }: { d: PL; month: string }) {
   const t = useTranslations('admin.commerce')
+  const { money, count } = useStoreKpiFormats()
+  const india = useStoreIsIndia()
   const f = useStoreFormatters()
   const monthShort = (v: string) => f.date(monthStart(v), { month: 'short', year: 'numeric' })
   const monthLong = (v: string) => f.date(monthStart(v), { month: 'long', year: 'numeric' })
@@ -263,7 +271,7 @@ function MonthDetail({ d, month }: { d: PL; month: string }) {
         <Kpi label={t('financial.kpi.grossProfit')} value={money(m.gross_profit)} sub={t('financial.pl.marginSub', { margin: m.gross_margin_pct })} />
         <Kpi label={t('financial.kpi.opExpenses')} value={money(m.operating_expenses)} />
         <Kpi label={t('financial.kpi.opProfit')} value={money(m.operating_profit)} />
-        <Kpi label={t('financial.kpi.gstCollected')} value={money(m.tax_collected)} />
+        {(india || m.tax_collected > 0) && <Kpi label={india ? t('financial.kpi.gstCollected') : t('invoices.abroad.taxCollected')} value={money(m.tax_collected)} />}
       </WidgetArea>
       {sources.length > 0 && (
         <MixDonutCard

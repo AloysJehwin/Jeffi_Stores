@@ -99,7 +99,11 @@ export async function routeOutreachWhatsApp(m: OutreachInbound): Promise<boolean
   // A workflow may be waiting on a reply from a number the router would not otherwise claim.
   const viaWorkflow = !contact
   if (!contact) contact = await waitingWorkflowContact(m.from)
-  if (!contact) return false
+  if (!contact) {
+    // The team number's own inbox records and answers a STOP.
+    if (m.audience !== 'team' && isOptOut(m.text)) await stopMessagedLead(m)
+    return false
+  }
   try {
     await handleOutreachInbound(contact, m, { workflowOnly: viaWorkflow })
   } catch (e) {
@@ -107,6 +111,25 @@ export async function routeOutreachWhatsApp(m: OutreachInbound): Promise<boolean
     await recordEvent(contact.id, 'whatsapp_inbound_failed', { actor: ACTOR, data: { error: e instanceof Error ? e.message : String(e) } }).catch(() => {})
   }
   return true
+}
+
+/**
+ * STOP from a lead we wrote to while no run waits for a reply (its site is being made, or the run is over): outreach stops
+ * too. The message still goes on to the usual routing, which confirms it. Never throws.
+ */
+async function stopMessagedLead(m: OutreachInbound): Promise<void> {
+  try {
+    const e164 = normalizePhone(m.from)
+    if (!e164) return
+    const r = await outreachPool().query(
+      `SELECT c.* FROM outreach_contacts c WHERE c.phone = $1 AND c.kind IS DISTINCT FROM 'shopper' AND c.kind IS DISTINCT FROM 'owner'
+          AND EXISTS (SELECT 1 FROM outreach_messages w WHERE w.contact_id = c.id AND w.direction = 'out')`,
+      [e164]
+    )
+    for (const c of r.rows as OutreachContact[]) await optOut(c, replyLanguage(c, m.text), { via: 'keyword', text: m.text, quiet: true })
+  } catch (e) {
+    console.error('[outreach] opt-out not recorded', e instanceof Error ? e.message : e)
+  }
 }
 
 /**
@@ -200,8 +223,8 @@ async function teamHasLead(contact: OutreachContact): Promise<boolean> {
   }
 }
 
-/** Status opted_out, the number on the suppression list, and one confirmation. False when it was already done. */
-export async function optOut(contact: Pick<OutreachContact, 'id' | 'phone'>, lang: OutreachLanguage, why: { via: 'keyword' | 'assistant'; text?: string }): Promise<boolean> {
+/** Status opted_out, the number on the suppression list, and one confirmation (`quiet`: someone else sends it). False when it was already done. */
+export async function optOut(contact: Pick<OutreachContact, 'id' | 'phone'>, lang: OutreachLanguage, why: { via: 'keyword' | 'assistant'; text?: string; quiet?: boolean }): Promise<boolean> {
   try {
     await transition(contact, 'opted_out', { actor: ACTOR, data: { channel: 'whatsapp', via: why.via, text: why.text?.slice(0, 200) }, set: { opted_out_at: new Date() } })
   } catch (e) {
@@ -213,6 +236,7 @@ export async function optOut(contact: Pick<OutreachContact, 'id' | 'phone'>, lan
     [contact.phone]
   )
   await recordEvent(contact.id, 'suppression_added', { actor: ACTOR, data: { phone: contact.phone, reason: 'whatsapp_stop', source: 'whatsapp' } })
+  if (why.quiet) return true
   const sent = await sendOutreachText(contact.id, OPT_OUT_CONFIRMATION[lang], { actor: ACTOR, optOutConfirmation: true })
   return sent.ok
 }

@@ -1,5 +1,6 @@
 import type { PoolClient } from 'pg'
 import { bulkInsert } from '@/lib/google-ads/sync'
+import { INDIA_REGION } from '@/lib/region/store-region'
 
 export { bulkInsert }
 
@@ -43,8 +44,8 @@ export async function replaceAll(db: Db, table: string, cols: string[], rows: un
 
 export const upsertSet = (cols: string[]) => cols.map(c => `${c}=EXCLUDED.${c}`).join(', ')
 
-/** YYYY-MM-DD in India time, `daysBack` days before `now`. */
-export function istDate(now = new Date(), daysBack = 0): string {
+/** YYYY-MM-DD in `timeZone` (India's unless given), `daysBack` days before `now`. Amazon's reports keep India's. */
+export function istDate(now = new Date(), daysBack = 0, timeZone: string = INDIA_REGION.timeZone): string {
   const d = new Date(now.getTime() - daysBack * 86_400_000)
-  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(d)
+  return new Intl.DateTimeFormat('en-CA', { timeZone }).format(d)
 }

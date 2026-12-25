@@ -1,4 +1,4 @@
-import { at, minutesOf } from './shared'
+import { at, minutesOf, stopNote } from './shared'
 import type { NodeExecutor } from './types'
 
 export interface Approval {
@@ -19,7 +19,7 @@ const prior = (ctx: Parameters<NonNullable<NodeExecutor['resume']>>[0]): Record<
 export const humanApproval: NodeExecutor = {
   async execute(ctx) {
     const title = String(ctx.config.title ?? '').trim().slice(0, 200)
-    const details = String(ctx.config.details ?? '').trim().slice(0, 2000)
+    const details = `${stopNote(ctx)}${String(ctx.config.details ?? '').trim()}`.trim().slice(0, 2000)
     const raw = Number(ctx.config.approvals)
     const needed = Number.isFinite(raw) ? Math.min(5, Math.max(1, Math.round(raw))) : 1
     await import('@/lib/shared/admin-notify').then(m => m.createAdminNotification({

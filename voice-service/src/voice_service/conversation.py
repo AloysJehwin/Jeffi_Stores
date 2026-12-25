@@ -1,5 +1,5 @@
-"""Turn-level timing as pure state machines: silence check-ins, dead-air fillers, the stuck-reply apology, and the
-provider watch (an STT or LLM that broke without pipecat calling it fatal).
+"""Turn-level timing as pure state machines: when the greeting starts, silence check-ins, dead-air fillers, the
+stuck-reply apology, and the provider watch (an STT or LLM that broke without pipecat calling it fatal).
 
 The pipeline feeds them events (bot/user started/stopped speaking, tool start/end, transcripts, LLM output) and calls
 `tick(now)` a few times a second; `TurnState.tick` returns at most one action, `ProviderWatch.tick` a failure reason.
@@ -7,6 +7,7 @@ The pipeline feeds them events (bot/user started/stopped speaking, tool start/en
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 from enum import StrEnum
 
@@ -16,6 +17,85 @@ class Action(StrEnum):
     GOODBYE = "goodbye"  # second silence: polite goodbye, then hang up
     FILLER = "filler"  # the reply is late: "one moment"
     APOLOGY_END = "apology_end"  # the reply never came: apologise and end
+
+
+WINDOW_S = 0.032  # the VAD judges this much audio at a time
+VOICE_WINDOWS = 3  # so many in a row with a voice in them: they are speaking, it isn't a click on the line
+CATCH_UP_S = 0.1  # to hear what came down the line before the pipeline ran
+
+
+@dataclass
+class GreetingCue:
+    """When the greeting starts, counted from the line opening. Nobody speaking after `delay_s`: then. Speaking: `pause_s`
+    after they stop (`quiet_s` without a voice), and never later than `max_wait_s`. Fed every window the VAD judges and not
+    its events, which can't come in a line's first 0.7 s, where the hello is (speech_services.CallVAD)."""
+
+    delay_s: float = 0.4
+    pause_s: float = 0.3
+    max_wait_s: float = 2.0
+    quiet_s: float = 0.48
+    opened_at: float = 0.0
+    listening_at: float = 0.0  # when the pipeline started to hear them
+    speaking: bool = False
+    # Their audio, counted in windows: what came in before the pipeline ran arrives in one burst.
+    _windows: int = 0
+    _began: float = math.inf  # when the first one began, going by the one that took least time to get here
+    _run: int = 0  # with a voice, in a row
+    _voice: int = 0  # the last with a voice
+    _said: int | None = None  # the last with one while they were speaking
+    _stopped: int | None = None
+    _hello: int | None = None
+
+    def on_window(self, voice: bool, now: float) -> bool:
+        """The next window of their audio, with a voice in it or not. True when they started or stopped speaking."""
+        self._windows += 1
+        self._began = min(self._began, now - self._windows * WINDOW_S)
+        was = self.speaking
+        if voice:
+            self._run += 1
+            self._voice = self._windows
+            self.speaking = was or self._run >= VOICE_WINDOWS
+            if self.speaking:
+                self._said = self._windows
+        else:
+            self._run = 0
+            if was and self._windows - self._voice >= round(self.quiet_s / WINDOW_S):
+                self.speaking, self._stopped = False, self._windows
+                if self._hello is None:
+                    self._hello = self._voice
+        return self.speaking != was
+
+    @property
+    def stopped_at(self) -> float | None:
+        """When they were last found to have stopped speaking."""
+        return self._ended(self._stopped)
+
+    @property
+    def spoke_until(self) -> float | None:
+        """The end of the last words heard so far."""
+        return self._ended(self._said)
+
+    @property
+    def hello_ended_at(self) -> float | None:
+        """The end of their first words, known `quiet_s` later."""
+        return self._ended(self._hello)
+
+    def _ended(self, window: int | None) -> float | None:
+        return None if window is None else self._began + window * WINDOW_S
+
+    def wait_s(self, now: float) -> float:
+        """Seconds still to wait (0 = speak now). They start or stop speaking: ask again."""
+        first = self.opened_at + self.delay_s
+        last = max(first, self.opened_at + self.max_wait_s)
+        first = min(max(first, self.listening_at + CATCH_UP_S), last)
+        stopped = self.stopped_at
+        if self.speaking:
+            at = last
+        elif stopped is not None and stopped > first:
+            at = min(stopped + self.pause_s, last)
+        else:
+            at = first
+        return max(0.0, at - now)
 
 
 @dataclass
@@ -116,6 +196,9 @@ class TurnState:
         return None
 
 
+UNWRITTEN_S = 3.0  # words not transcribed by then were none: a cough, noise
+
+
 @dataclass
 class ProviderWatch:
     """Notices a broken STT or LLM that pipecat treats as recoverable (a 5xx or a timeout leaves the processor usable):
@@ -134,6 +217,15 @@ class ProviderWatch:
     llm_waiting_since: float | None = None
     failure: str | None = None
     _speech_started: float | None = None
+    _unwritten: float | None = None  # when speech ended that no transcript has followed
+
+    @property
+    def speaking(self) -> bool:
+        return self._speech_started is not None
+
+    def words_owed(self, now: float) -> bool:
+        """They are speaking, or have just spoken and it isn't transcribed yet."""
+        return self.speaking or (self._unwritten is not None and now - self._unwritten < UNWRITTEN_S)
 
     def _fail(self, reason: str) -> None:
         if self.failure is None:
@@ -147,6 +239,7 @@ class ProviderWatch:
     def on_transcript(self) -> None:
         self.stt_errors = 0
         self.turn_transcripts += 1
+        self._unwritten = None
 
     def on_speech_started(self, at: float) -> None:
         """VAD speech start, back-dated to when the speech began."""
@@ -157,7 +250,7 @@ class ProviderWatch:
         """VAD speech stop, back-dated to when the speech ended."""
         if self._speech_started is not None:
             self.turn_speech_s += max(0.0, at - self._speech_started)
-            self._speech_started = None
+            self._speech_started, self._unwritten = None, at
 
     def on_user_turn_started(self) -> None:
         self.turn_speech_s = 0.0  # speech that never became a turn doesn't count against this one

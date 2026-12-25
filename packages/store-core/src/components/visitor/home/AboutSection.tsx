@@ -57,7 +57,7 @@ export default function AboutSection({
               />
             </StoreMedia>
             <div className="absolute inset-0 bg-gradient-to-t from-secondary-900/60 via-transparent to-transparent" />
-            <div className="absolute bottom-4 left-4 right-4 flex gap-3">
+            <div className="absolute bottom-4 start-4 end-4 flex gap-3">
               {stats.map((s, i) => (
                 <div
                   key={i}
@@ -93,7 +93,7 @@ export default function AboutSection({
                 className="ui-btn inline-flex items-center gap-2 bg-primary-500 hover:bg-primary-600 text-white px-6 py-3 rounded-xl font-bold transition-all text-sm shadow-lg shadow-primary-500/20"
               >
                 {ctaLabel || (flagshipCopy ? t('home.learnMore') : t('home.about.tenantCta'))}
-                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
+                <svg className="w-4 h-4 rtl:-scale-x-100" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
                   <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
                 </svg>
               </Link>

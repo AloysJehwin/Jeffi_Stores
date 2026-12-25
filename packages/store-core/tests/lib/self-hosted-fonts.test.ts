@@ -24,7 +24,10 @@ afterEach(() => vi.unstubAllGlobals())
 describe('selfHostedFontsHref', () => {
   it("is Google's stylesheet query on the store's own host", () => {
     const href = selfHostedFontsHref(DEFAULT_THEME)
-    expect(href).toBe(`/api/fonts/css?${googleFontsHref(DEFAULT_THEME).split('?')[1]}`)
+    expect(decodeURIComponent(href)).toBe(`/api/fonts/css?${googleFontsHref(DEFAULT_THEME).split('?')[1]}`)
+    // The proxy in front of the stores drops a query part with a bare semicolon.
+    expect(href).not.toContain(';')
+    expect(fontCssQuery(new URL(href, 'https://shop.example.de').searchParams)).not.toBeNull()
     expect(href).not.toMatch(/google/)
   })
 })

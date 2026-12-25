@@ -13,12 +13,13 @@ import {
   usePeriod,
   type AttentionItem,
 } from '@/components/admin/overview/kit'
-import { Banner, Kpi, count, money, pct } from '@/components/admin/channels/ui'
+import { Banner, Kpi, pct } from '@/components/admin/channels/ui'
 import { delta } from '@/lib/overview/period'
 import type { CustomerState, CustomerTotals } from '@/lib/overviews/customers'
 import { ap } from '@/lib/shared/admin-path'
 import CustomersOverviewSkeleton from './CustomersOverviewSkeleton'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
+import { useStoreKpiFormats } from '@admin/app/(admin)/admin/_insights/kpi-format'
 
 interface Data {
   current: CustomerTotals
@@ -31,6 +32,7 @@ interface Data {
 // Customers overview tab; cohorts, LTV and health are on the CRM overview.
 export default function CustomersOverview() {
   const t = useTranslations('admin.customers')
+  const { money, count } = useStoreKpiFormats()
   const [period, setPeriod] = usePeriod()
   // KPIs follow the list's filters; the PeriodBar owns from / to.
   const filters = useFilterQuery(CUSTOMER_FIELDS, { omit: ['from', 'to'] })

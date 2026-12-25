@@ -11,6 +11,7 @@ import { useToast } from '@/contexts/ToastContext'
 import type { CheckStatus } from '@controller/lib/kyb/extract'
 import { KYB_DOCS, docNumberProblem, formatDocNumber } from '@controller/lib/kyb/requirements'
 import type { KybDocView, KybView } from '@controller/lib/kyb/view'
+import { useStoreZone } from '@controller/components/ecom/StoreRegion'
 import { Badge, fieldInput, fieldLabel, ghostBtn, primaryBtn, secondaryBtn } from '../../onboard/ui'
 import { kybCall } from './api'
 
@@ -70,6 +71,7 @@ export default function DocCard({
 }) {
   const t = useTranslations('controller.ecom')
   const locale = useLocale()
+  const zone = useStoreZone()
   const confirm = useConfirm()
   const { showToast } = useToast()
   const reduce = useReducedMotion()
@@ -186,7 +188,7 @@ export default function DocCard({
           <h3 className="text-sm font-semibold text-foreground [overflow-wrap:anywhere]">{label}</h3>
           {doc ? (
             <p className="mt-0.5 text-xs text-foreground-muted [overflow-wrap:anywhere]">
-              {doc.fileName || t('business.docCard.fileOnRecord')} · {t('business.docCard.uploadedOn', { date: formatDate(doc.uploadedAt, locale, DAY) })}
+              {doc.fileName || t('business.docCard.fileOnRecord')} · {t('business.docCard.uploadedOn', { date: formatDate(doc.uploadedAt, locale, DAY, zone) })}
               {withNumber && doc.number && (
                 <>
                   {' · '}

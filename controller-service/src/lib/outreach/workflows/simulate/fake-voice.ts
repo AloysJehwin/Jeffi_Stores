@@ -240,6 +240,7 @@ export class FakeVoiceService {
     }
 
     for (const [i, turn] of (call.script.turns ?? []).entries()) {
+      if (turn.overGoodbye && !redial) closedByTool = false
       if (closedByTool || this.hungUp.has(id)) break
       clock += 900
       if (turn.caller) say('caller', turn.caller)

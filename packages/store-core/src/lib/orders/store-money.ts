@@ -4,7 +4,7 @@
 import { DEFAULT_CURRENCY, formatMoney, numberTagFor, roundMoney } from '@jeffi/i18n'
 import { round2 } from '@/lib/catalog/gst'
 
-/** Upper-case code. A missing one is the column default, INR, so rows and callers from before W02 read as before. */
+/** Upper-case code. A missing one is the column default, INR, so rows and callers without one read as before. */
 export function moneyCurrency(currency: string | null | undefined): string {
   const code = typeof currency === 'string' ? currency.trim().toUpperCase() : ''
   return code || DEFAULT_CURRENCY

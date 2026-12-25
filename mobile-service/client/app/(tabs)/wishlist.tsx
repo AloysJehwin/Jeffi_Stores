@@ -4,6 +4,7 @@ import { Image } from 'expo-image'
 import { useRouter } from 'expo-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'use-intl'
+import { useStoreIsIndia } from '../../src/stores/regionStore'
 import { Heart, ImageIcon, ShoppingCart, X } from 'lucide-react-native'
 import WarningBadges from '../../src/components/cart/WarningBadges'
 import FeaturedProducts from '../../src/components/account/FeaturedProducts'
@@ -17,6 +18,7 @@ import { status, useTokens } from '../../src/theme'
 import {
   Button, Card, Chip, ChipGroup, EmptyState, IconButton, List, Pill, Screen, Skeleton, Text, confirm, toast, useBottomInset,
 } from '../../src/ui'
+import TaxNote from '../../src/components/TaxNote'
 
 // Mirror of controller-service app/(storefront)/wishlist/page.tsx at the mobile breakpoint.
 
@@ -115,6 +117,7 @@ const WishlistCard = memo(function WishlistCard({
   const tr = useTranslations('mobile.wishlist')
   const pc = useTranslations('mobile.productCard')
   const { gstEnabled } = useStoreConfig().flags
+  const isIndia = useStoreIsIndia()
   const p = item.products
   const image = p.product_images?.find(i => i.is_primary) || p.product_images?.[0]
   const hasVariants = p.has_variants
@@ -211,7 +214,9 @@ const WishlistCard = memo(function WishlistCard({
             {tr.rich('was', { price: money(badges.priceDrop.was), s: chunks => <Text className="line-through">{chunks}</Text> })}
           </Text>
         )}
-        <Text className="mb-3 text-[11px] text-foreground-muted">{pc('inclTaxes')}</Text>
+        {/* An Indian price note; other stores show none. */}
+        {isIndia ? <Text className="mb-3 text-[11px] text-foreground-muted">{pc('inclTaxes')}</Text> : null}
+        <TaxNote className="mb-3 text-[11px] text-foreground-muted" />
 
         <View className="mb-3 flex-row items-center justify-between">
           <Text className={`text-xs font-medium ${inStock ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'}`}>

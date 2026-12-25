@@ -33,6 +33,7 @@ import { startStore } from '@controller/lib/provisioning/start-store'
 import { approveComplianceDocuments } from '@controller/lib/catalog/compliance-docs'
 import { listServiceApprovals } from '@/lib/tenant-registry'
 import { kybGate } from '@controller/lib/kyb/gate'
+import { intlBillingEnabled } from '@controller/lib/region/intl-billing'
 import { readTenantRegion } from '@controller/lib/region/tenant-region'
 import { isIndiaStore } from '@/lib/region/country-policy'
 import { controllerApi } from '@/lib/i18n/api-text'
@@ -77,10 +78,11 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   }
 
   // Outside India (lib/kyb/intl.ts): no Razorpay Route account, payouts there being manual, and payment Optional unless
-  // the administrator chose Mandatory (D5, until international cards come with W28).
+  // the administrator chose Mandatory, which needs cards from abroad to be on.
   const region = await readTenantRegion(tenantId).catch(() => null)
   const abroad = !!region && !isIndiaStore(region)
   const paymentRequired = body?.paymentRequired === undefined ? !abroad : body.paymentRequired !== false
+  if (abroad && paymentRequired && !(await intlBillingEnabled())) return NextResponse.json({ error: await controllerApi('mandatoryAbroad') }, { status: 409 })
 
   // A store needs its KYB complete; `force` approves an application sent before the wizard asked for all of it.
   const storeGate = await kybGate(tenant, kyc.owner_id, ['store'])

@@ -645,7 +645,10 @@
       "done": "Customer data erased",
       "network": "Network error",
       "checking": "Checking…",
-      "button": "Erase customer data"
+      "button": "Erase customer data",
+      "abroad": {
+        "message": "Deletes this customer's profile, addresses, cart, wishlist, reviews, points, referrals, notes and logs, and signs them out. {n} order(s) stay for your tax records without email or phone. Type {word} to confirm."
+      }
     },
     "engagement": {
       "close": "Close",
@@ -1344,10 +1347,12 @@
       "whatsapp_phone_number_id": "WhatsApp phone number ID",
       "sms_origination": "SMS origination identity",
       "dlt_entity_id": "DLT entity ID",
-      "configuration_set": "Configuration set"
+      "configuration_set": "Configuration set",
+      "countries": "Countries it sends to"
     },
     "fieldHint": {
-      "region": "e.g. ap-south-1"
+      "region": "e.g. ap-south-1",
+      "countries": "Only for a sender outside India: two-letter codes, e.g. DE, AT. Leave empty for an Indian sender."
     },
     "buy": {
       "requestFailed": "Request failed",
@@ -4232,6 +4237,7 @@
     "title": "Customer replies",
     "toApprove": "{count, plural, one {{n} to approve} other {{n} to approve}}",
     "hint": "Answers to what we asked, by WhatsApp or email. The assistant reads each one and acts on clear, low-risk answers.",
+    "hintEmail": "Answers to what we asked, by email. The assistant reads each one and acts on clear, low-risk answers.",
     "openConversation": "Open conversation",
     "weAsked": "We asked: {scenario} · {time}",
     "answered": "answered",
@@ -5790,7 +5796,10 @@
       "lineCustomerTotal": "Customer price total: <b>{amount}</b>",
       "lineRequestedTotal": "Requested total: <b>{amount}</b>",
       "saves": "Saves {amount}",
-      "total": "Total: <b>{amount}</b>"
+      "total": "Total: <b>{amount}</b>",
+      "listPrice": "List price",
+      "totalList": "Total list price",
+      "offList": "{pct}% off the list price"
     }
   },
   "notes": {

@@ -4,14 +4,16 @@ import { queryMany, queryOne } from '@/lib/shared/db'
 import { requireAdminScope } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { istDate } from '@/lib/channels/report-store'
+import { STORE_TZ } from '@/lib/filters/entities/shared'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 import { parsePeriod, previousPeriod } from '@/lib/reviews/overview-period'
 import { REVIEWS_ENTITY } from '@/lib/filters/entities/reviews'
 
-// IST day bounds: $1 previous-period start, $2 current start, $3 current end (inclusive day).
+// Day bounds on the store's clock: $1 previous-period start, $2 current start, $3 current end (inclusive day).
 const BOUNDS = `b AS (
-  SELECT ($1::date)::timestamp AT TIME ZONE 'Asia/Kolkata' AS p0,
-         ($2::date)::timestamp AT TIME ZONE 'Asia/Kolkata' AS c0,
-         ($3::date + 1)::timestamp AT TIME ZONE 'Asia/Kolkata' AS c1)`
+  SELECT ($1::date)::timestamp AT TIME ZONE ${STORE_TZ} AS p0,
+         ($2::date)::timestamp AT TIME ZONE ${STORE_TZ} AS c0,
+         ($3::date + 1)::timestamp AT TIME ZONE ${STORE_TZ} AS c1)`
 
 const MIN_PRODUCT_REVIEWS = 3
 
@@ -62,7 +64,7 @@ export async function GET(request: NextRequest) {
   if (admin instanceof NextResponse) return admin
 
   const sp = request.nextUrl.searchParams
-  const today = istDate()
+  const today = istDate(new Date(), 0, (await getStoreRegion()).timeZone)
   const period = parsePeriod(sp.get('from'), sp.get('to'), today)
   const previous = previousPeriod(period)
   const args = [previous.from, period.from, period.to]
@@ -121,7 +123,7 @@ export async function GET(request: NextRequest) {
                   ROUND(AVG(pr.rating)::numeric, 2) AS avg_rating
            FROM generate_series($2::date, $3::date, interval '1 day') d
            LEFT JOIN product_reviews pr
-             ON (pr.created_at AT TIME ZONE 'Asia/Kolkata')::date = d::date${s4.sql}
+             ON (pr.created_at AT TIME ZONE ${STORE_TZ})::date = d::date${s4.sql}
            GROUP BY d ORDER BY d`,
           a4
         ),

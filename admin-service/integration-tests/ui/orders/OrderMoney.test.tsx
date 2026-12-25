@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, renderHook, screen } from '@testing-library/react'
+import { render, renderHook, screen, fireEvent } from '@testing-library/react'
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn(), back: vi.fn() }), usePathname: () => '/admin/orders/o1' }))
 vi.mock('@/contexts/AdminScopesContext', async importOriginal => ({
@@ -14,10 +14,15 @@ vi.mock('@/contexts/StoreConfigContext', async importOriginal => {
   const actual = await importOriginal<typeof import('@/contexts/StoreConfigContext')>()
   return { ...actual, useStoreConfig: () => ({ ...actual.useStoreConfig(), region }) }
 })
+const confirm = vi.fn<(...a: any[]) => Promise<boolean>>(async () => false)
+vi.mock('@/contexts/ConfirmContext', () => ({ useConfirm: () => confirm }))
 const GERMANY = { country: 'DE', currency: 'EUR', timeZone: 'Europe/Berlin', taxRegime: 'none', fyStartMonth: 1, isIndia: false }
 
 import { useOrderMoney } from '@admin/app/(admin)/admin/orders/_components/order-money'
 import InitiateRefundButton from '@admin/app/(admin)/admin/orders/[id]/_components/InitiateRefundButton'
+import ExternalRefundForm from '@admin/app/(admin)/admin/orders/[id]/_components/ExternalRefundForm'
+import RetryRefundButton from '@admin/app/(admin)/admin/orders/[id]/_components/RetryRefundButton'
+import UpdateOrderStatus from '@admin/app/(admin)/admin/orders/[id]/_components/UpdateOrderStatus'
 
 describe('order amounts', () => {
   beforeEach(() => {
@@ -46,5 +51,48 @@ describe('order amounts', () => {
   it('a refund in India keeps the rupee figure', () => {
     render(<InitiateRefundButton orderId="o1" orderNumber="ORD-1" amount={1180} />)
     expect(screen.getAllByText(/₹1,180\.00/).length).toBeGreaterThan(0)
+  })
+
+  it('a retried refund names its amount with the store\'s sign abroad', () => {
+    const { unmount } = render(<RetryRefundButton orderId="o1" refundId="r1" amount={1180.5} />)
+    fireEvent.click(screen.getByRole('button'))
+    expect(confirm).toHaveBeenLastCalledWith(expect.objectContaining({ message: expect.stringContaining('Rs. 1180.50') }))
+    unmount()
+    region = GERMANY
+    render(<RetryRefundButton orderId="o1" refundId="r1" amount={1180.5} />)
+    fireEvent.click(screen.getByRole('button'))
+    expect(confirm).toHaveBeenLastCalledWith(expect.objectContaining({ message: expect.stringContaining('€1,180.50') }))
+  })
+
+  it('correcting an order offers the cash on delivery statuses in India only', () => {
+    const paymentChoices = () => {
+      const { unmount } = render(<UpdateOrderStatus orderId="o1" currentStatus="cancelled" currentPaymentStatus="refunded" canOverride />)
+      fireEvent.click(screen.getByRole('button', { name: 'Override status' }))
+      fireEvent.click(screen.getAllByRole('combobox')[1])
+      const choices = screen.getAllByRole('option').map(o => o.textContent)
+      unmount()
+      return choices
+    }
+    expect(paymentChoices()).toEqual(expect.arrayContaining(['Paid', 'Refunded', 'COD Pending', 'COD Collected']))
+    region = GERMANY
+    const abroad = paymentChoices()
+    expect(abroad).toEqual(expect.arrayContaining(['Paid', 'Refunded']))
+    expect(abroad.join()).not.toMatch(/COD/)
+  })
+
+  it('a refund made outside the app offers UPI in India only', () => {
+    const ways = () => {
+      fireEvent.click(screen.getByRole('combobox'))
+      return screen.getAllByRole('option').map(o => o.textContent).join(' | ')
+    }
+    const { unmount } = render(<ExternalRefundForm endpoint="/x" amount={100} razorpayPaid={false} onCancel={() => {}} />)
+    expect(ways()).toMatch(/UPI/)
+    unmount()
+    region = GERMANY
+    const { container } = render(<ExternalRefundForm endpoint="/x" amount={100} razorpayPaid={false} onCancel={() => {}} />)
+    const abroad = ways()
+    expect(abroad).toMatch(/Bank transfer/)
+    expect(abroad).not.toMatch(/UPI/)
+    expect(container.innerHTML).not.toMatch(/UTR|₹/)
   })
 })

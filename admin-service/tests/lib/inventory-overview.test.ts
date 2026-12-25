@@ -97,6 +97,9 @@ describe('overview period presets', () => {
 
   it('starts the financial year in the previous April before April', () => {
     expect(presetRange('fy', '2027-02-10')).toEqual({ from: '2026-04-01', to: '2027-02-10' })
+    // A German store's year is the calendar year.
+    expect(presetRange('fy', '2027-02-10', 1)).toEqual({ from: '2027-01-01', to: '2027-02-10' })
+    expect(matchPreset({ from: '2027-01-01', to: '2027-02-10' }, '2027-02-10', 1)).toBe('fy')
     expect(presetRange('last_month', '2027-01-05')).toEqual({ from: '2026-12-01', to: '2026-12-31' })
   })
 

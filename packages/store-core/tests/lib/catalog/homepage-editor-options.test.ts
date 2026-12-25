@@ -3,11 +3,14 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 vi.mock('@/lib/shared/db', () => ({ queryMany: vi.fn(), queryOne: vi.fn(), query: vi.fn(), withTransaction: vi.fn() }))
 vi.mock('@/lib/catalog/site-controls', () => ({ getStorefrontContent: vi.fn(), getStoreIdentity: vi.fn() }))
 vi.mock('@/lib/tenancy/tenant-context', () => ({ resolveTenantId: vi.fn(), FLAGSHIP_TENANT_ID: 'flagship-id' }))
+vi.mock('@/lib/region/store-region-server', () => ({ getStoreRegion: vi.fn() }))
 
 import { loadHeroData, loadSectionOptions } from '@/lib/catalog/homepage-editor-options'
 import { queryMany as _queryMany, queryOne as _queryOne } from '@/lib/shared/db'
 import { getStorefrontContent as _gsc, getStoreIdentity as _gsi } from '@/lib/catalog/site-controls'
 import { resolveTenantId as _resolveTenantId } from '@/lib/tenancy/tenant-context'
+import { getStoreRegion } from '@/lib/region/store-region-server'
+import { INDIA_REGION, defaultsForCountry } from '@/lib/region/store-region'
 
 const queryMany = vi.mocked(_queryMany)
 const queryOne = vi.mocked(_queryOne)
@@ -21,6 +24,7 @@ beforeEach(() => {
   getStorefrontContent.mockReset()
   getStoreIdentity.mockReset()
   resolveTenantId.mockReset()
+  vi.mocked(getStoreRegion).mockResolvedValue(INDIA_REGION)
 })
 
 describe('loadHeroData', () => {
@@ -86,6 +90,24 @@ describe('loadSectionOptions', () => {
     expect(opts.tileDefaults?.benefits?.length).toBeGreaterThan(0)
     // Non-flagship about has no built-in figures.
     expect(opts.tileDefaults?.about).toEqual([])
+  })
+
+  it('names India in the About default of an Indian store only', async () => {
+    setup(false)
+    expect((await loadSectionOptions(cats, brands)).copyDefaults?.about?.subtitle).toContain('delivered across India')
+    vi.mocked(getStoreRegion).mockResolvedValue({ country: 'DE', isIndia: false, ...defaultsForCountry('DE') })
+    expect((await loadSectionOptions(cats, brands)).copyDefaults?.about?.subtitle).toContain('delivered to your door')
+  })
+
+  it('gives a store abroad default tiles without GST, COD or UPI claims', async () => {
+    setup(false)
+    const india = await loadSectionOptions(cats, brands)
+    expect(JSON.stringify(india.tileDefaults?.trust_strip)).toContain('GST invoice on every order')
+    expect(india.copyDefaults?.business_cta?.subtitle).toContain('GST invoices')
+    vi.mocked(getStoreRegion).mockResolvedValue({ country: 'DE', isIndia: false, ...defaultsForCountry('DE') })
+    const abroad = await loadSectionOptions(cats, brands)
+    expect(JSON.stringify([abroad.tileDefaults?.trust_strip, abroad.tileDefaults?.benefits, abroad.tileDefaults?.why_us])).not.toMatch(/GST|UPI|Cash on delivery|India/)
+    expect(abroad.copyDefaults?.business_cta?.subtitle).toBe('Business prices, tax invoices and quotes for bulk orders.')
   })
 
   it('omits tenant copy/tile defaults for the flagship', async () => {

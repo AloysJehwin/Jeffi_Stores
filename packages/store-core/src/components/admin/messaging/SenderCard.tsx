@@ -48,6 +48,7 @@ const FIELDS: Record<Provider, FieldDef[]> = {
     { key: 'sms_origination', only: 'sms' },
     { key: 'dlt_entity_id', only: 'sms' },
     { key: 'configuration_set', only: 'sms' },
+    { key: 'countries', only: 'sms', hint: true },
   ],
 }
 const fieldsFor = (provider: FormProvider, channel: Channel) => (provider === 'in_dlt' ? [] : FIELDS[provider].filter(f => !f.only || f.only === channel))

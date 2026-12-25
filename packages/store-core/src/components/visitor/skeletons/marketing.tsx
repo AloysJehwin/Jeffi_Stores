@@ -114,7 +114,7 @@ function LinkList({ title, links }: { title: string; links: string[] }) {
         {links.map(l => (
           <div key={l} className="flex items-center justify-between py-2 text-sm text-foreground-secondary">
             {l}
-            <svg className="w-3.5 h-3.5 text-foreground-muted shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <svg className="w-3.5 h-3.5 text-foreground-muted shrink-0 rtl:-scale-x-100" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
             </svg>
           </div>
@@ -207,7 +207,7 @@ export function HomeSkeleton() {
 export function BusinessHomeSkeleton({ sections }: { sections?: LayoutSection[] | null }) {
   return (
     <div className="bg-surface min-h-screen">
-      <div className="bg-surface-elevated shadow-sm dark:shadow-none dark:border-b dark:border-border-default fixed top-0 left-0 right-0 z-40 w-full">
+      <div className="bg-surface-elevated shadow-sm dark:shadow-none dark:border-b dark:border-border-default fixed top-0 start-0 end-0 z-40 w-full">
         <div className="container mx-auto px-3 sm:px-4">
           <div className="flex items-center justify-between h-16 lg:h-20 gap-2">
             <Sk className="h-8 w-36 rounded-lg" />

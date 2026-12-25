@@ -1,7 +1,7 @@
 import { ap } from '@/lib/shared/admin-path'
 
 export type SessionFrame =
-  | { kind: 'session'; type: 'hello' | 'deadline'; deadlineAt: number; expiresAt: number; serverNow: number }
+  | { kind: 'session'; type: 'hello' | 'deadline'; deadlineAt: number; expiresAt: number; serverNow: number; release?: string }
   | { kind: 'session'; type: 'logout'; reason: string; serverNow: number }
 export type NotificationsFrame = { kind: 'notifications'; items: any[]; unreadCount: number }
 export type LockFrame = {

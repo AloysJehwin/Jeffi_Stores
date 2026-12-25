@@ -1,8 +1,11 @@
 'use client'
 
 import Link from 'next/link'
-import { useLocale, useTranslations } from 'next-intl'
-import { createFormatters, type Formatters } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
+import type { Formatters } from '@jeffi/i18n'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { ProductLink as PreviewLink } from '@/components/admin/product-preview/ProductPreview'
 import type { FilterField } from '@jeffi/list-filters/client'
 import { ListFilters, useFilterQuery } from '@/components/admin/kit'
@@ -94,12 +97,13 @@ export default function ProductsOverview({ fields }: { fields: FilterField[] }) 
   const t = useTranslations('admin.commerce')
   const insights = useProductsInsights()
   const query = useFilterQuery(fields)
+  const india = useStoreIsIndia()
   return (
     <OverviewFrame<ProductsOverviewData>
       endpoint="/api/admin/products/overview"
       query={query}
       actions={<PageInsights config={insights} />}
-      skeleton={<ProductsOverviewLoading />}
+      skeleton={<ProductsOverviewLoading india={india} />}
       filters={
         <ListFilters entity="products" fields={fields} search={PRODUCT_SEARCH} period noun={t('products.page.title')} tab="overview" />
       }
@@ -112,8 +116,13 @@ export default function ProductsOverview({ fields }: { fields: FilterField[] }) 
 function Body({ d }: { d: ProductsOverviewData }) {
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
-  const f = createFormatters(useLocale())
-  const issues = useIssues()
+  const f = useStoreFormatters()
+  const region = useStoreConfig().region
+  const cur = region?.currency
+  const tz = region?.timeZone
+  const india = useStoreIsIndia()
+  const issues = useIssues(india)
+  const known = (i: Issue) => issues.some(x => x.id === i)
   const canWrite = useCanWrite('products')
   const c = d.current
   const p = d.previousStats
@@ -124,38 +133,38 @@ function Body({ d }: { d: ProductsOverviewData }) {
       <WidgetArea area="products.overview.kpis">
         <Kpi
           label={t('products.overview.productSales')}
-          value={money(c.sales)}
+          value={money(c.sales, 0, cur)}
           delta={delta(c.sales, p.sales)}
-          sub={t('products.overview.paidOrders', { count: c.orders, shown: count(c.orders) })}
+          sub={t('products.overview.paidOrders', { count: c.orders, shown: count(c.orders, cur) })}
           highlight
         />
         <Kpi
           label={t('products.overview.unitsSold')}
-          value={count(c.units)}
+          value={count(c.units, cur)}
           delta={delta(c.units, p.units)}
-          sub={t('products.overview.productsSold', { count: c.productsSold, shown: count(c.productsSold) })}
+          sub={t('products.overview.productsSold', { count: c.productsSold, shown: count(c.productsSold, cur) })}
         />
         <Kpi
           label={t('products.overview.productViews')}
-          value={count(c.views)}
+          value={count(c.views, cur)}
           delta={delta(c.views, p.views)}
           sub={t('products.overview.viewsToOrders', { rate: pct(ratio(c.orders, c.views)) })}
         />
         <Kpi
           label={t('products.overview.grossMargin')}
           value={pct(c.margin)}
-          sub={c.margin == null ? t('products.overview.addCostPrices') : t('products.overview.costedLines')}
+          sub={c.margin == null ? t('products.overview.addCostPrices') : india ? t('products.overview.costedLines') : t('products.abroad.costedLines')}
         />
         <Kpi
           label={t('products.overview.catalogueComplete')}
           value={pct(complete, 0)}
-          sub={t('products.overview.completeOfActive', { complete: count(h.complete), active: count(h.active) })}
+          sub={t('products.overview.completeOfActive', { complete: count(h.complete, cur), active: count(h.active, cur) })}
         />
         <Kpi
           label={t('products.overview.repriced')}
-          value={count(c.productsRepriced)}
+          value={count(c.productsRepriced, cur)}
           delta={delta(c.productsRepriced, p.productsRepriced)}
-          sub={t('products.overview.addedCount', { shown: count(c.added) })}
+          sub={t('products.overview.addedCount', { shown: count(c.added, cur) })}
         />
       </WidgetArea>
 
@@ -167,7 +176,7 @@ function Body({ d }: { d: ProductsOverviewData }) {
               rows={d.series}
               value={s => s.sales}
               label={s => bucketLabel(f, s.bucket, d.bucket)}
-              format={v => money(v)}
+              format={v => money(v, 0, cur)}
             />
           ) : (
             <Empty msg={t('products.overview.noProductSales')} />
@@ -178,9 +187,9 @@ function Body({ d }: { d: ProductsOverviewData }) {
       <div id="health">
         <Section title={t('products.overview.catalogueHealth')}>
           <div className="flex flex-wrap gap-2 mb-4 text-xs text-foreground-muted">
-            <Badge tone="green">{t('products.overview.activeCount', { shown: count(h.active) })}</Badge>
-            <Badge>{t('products.overview.inactiveCount', { shown: count(h.inactive) })}</Badge>
-            {h.drafts > 0 && <Badge tone="blue">{t('products.overview.draftCount', { count: h.drafts, shown: count(h.drafts) })}</Badge>}
+            <Badge tone="green">{t('products.overview.activeCount', { shown: count(h.active, cur) })}</Badge>
+            <Badge>{t('products.overview.inactiveCount', { shown: count(h.inactive, cur) })}</Badge>
+            {h.drafts > 0 && <Badge tone="blue">{t('products.overview.draftCount', { count: h.drafts, shown: count(h.drafts, cur) })}</Badge>}
           </div>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
             {issues.map(i => (
@@ -190,7 +199,7 @@ function Body({ d }: { d: ProductsOverviewData }) {
                   <p
                     className={`text-lg font-bold tabular-nums ${h[i.id] ? 'text-foreground' : 'text-green-600 dark:text-green-400'}`}
                   >
-                    {count(h[i.id])}
+                    {count(h[i.id], cur)}
                   </p>
                 </div>
                 <p className="text-[11px] text-foreground-muted">{t('products.overview.ofActive', { rate: pct(ratio(h[i.id], h.active)) })}</p>
@@ -222,8 +231,8 @@ function Body({ d }: { d: ProductsOverviewData }) {
             empty={t('products.overview.noSales')}
             cols={[
               { key: 'name', label: t('products.columns.product'), wrap: true, render: r => <ProductLink id={r.id} name={r.name} /> },
-              { key: 'units', label: t('products.overview.units'), num: true, hideUnder: 'md', render: r => count(r.units), sort: r => r.units },
-              { key: 'sales', label: t('products.overview.sales'), num: true, render: r => money(r.sales), sort: r => r.sales },
+              { key: 'units', label: t('products.overview.units'), num: true, hideUnder: 'md', render: r => count(r.units, cur), sort: r => r.units },
+              { key: 'sales', label: t('products.overview.sales'), num: true, render: r => money(r.sales, 0, cur), sort: r => r.sales },
               {
                 key: 'chg',
                 label: t('products.overview.vsPrev'),
@@ -243,8 +252,8 @@ function Body({ d }: { d: ProductsOverviewData }) {
             empty={t('products.overview.noViews')}
             cols={[
               { key: 'name', label: t('products.columns.product'), wrap: true, render: r => <ProductLink id={r.id} name={r.name} /> },
-              { key: 'views', label: t('products.overview.views'), num: true, render: r => count(r.views), sort: r => r.views },
-              { key: 'orders', label: t('products.overview.orders'), num: true, hideUnder: 'md', render: r => count(r.orders), sort: r => r.orders },
+              { key: 'views', label: t('products.overview.views'), num: true, render: r => count(r.views, cur), sort: r => r.views },
+              { key: 'orders', label: t('products.overview.orders'), num: true, hideUnder: 'md', render: r => count(r.orders, cur), sort: r => r.orders },
               {
                 key: 'conv',
                 label: t('products.overview.viewToOrder'),
@@ -259,7 +268,7 @@ function Body({ d }: { d: ProductsOverviewData }) {
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <div id="never-sold">
-          <Section title={t('products.overview.neverSoldCount', { shown: count(d.neverSold.total) })}>
+          <Section title={t('products.overview.neverSoldCount', { shown: count(d.neverSold.total, cur) })}>
             <p className="text-xs text-foreground-muted mb-2">
               {t('products.overview.neverSoldHint')}
             </p>
@@ -269,8 +278,8 @@ function Body({ d }: { d: ProductsOverviewData }) {
               empty={t('products.overview.allSold')}
               cols={[
                 { key: 'name', label: t('products.columns.product'), wrap: true, render: r => <ProductLink id={r.id} name={r.name} /> },
-                { key: 'views', label: t('products.overview.views'), num: true, render: r => count(r.views) },
-                { key: 'added', label: t('products.overview.listed'), hideUnder: 'sm', render: r => when(r.createdAt) },
+                { key: 'views', label: t('products.overview.views'), num: true, render: r => count(r.views, cur) },
+                { key: 'added', label: t('products.overview.listed'), hideUnder: 'sm', render: r => when(r.createdAt, tz) },
               ]}
             />
           </Section>
@@ -288,10 +297,10 @@ function Body({ d }: { d: ProductsOverviewData }) {
                 render: r => (
                   <div className="flex flex-wrap gap-1">
                     {!r.isActive && <Badge>{tc('status.inactive')}</Badge>}
-                    {r.issues.length === 0 ? (
+                    {r.issues.filter(known).length === 0 ? (
                       <Badge tone="green">{t('products.overview.complete')}</Badge>
                     ) : (
-                      r.issues.map(i => (
+                      r.issues.filter(known).map(i => (
                         <Badge key={i} tone="amber">
                           {issues.find(x => x.id === i)?.label}
                         </Badge>
@@ -300,7 +309,7 @@ function Body({ d }: { d: ProductsOverviewData }) {
                   </div>
                 ),
               },
-              { key: 'added', label: t('products.overview.added'), hideUnder: 'sm', render: r => when(r.createdAt) },
+              { key: 'added', label: t('products.overview.added'), hideUnder: 'sm', render: r => when(r.createdAt, tz) },
             ]}
           />
         </Section>
@@ -308,11 +317,11 @@ function Body({ d }: { d: ProductsOverviewData }) {
 
       <Section title={t('products.overview.priceChanges')}>
         <div className="flex flex-wrap gap-2 mb-3 text-xs">
-          <Badge tone="blue">{t('products.overview.manualCount', { shown: count(d.priceChanges.manual) })}</Badge>
-          <Badge tone="blue">{t('products.overview.bulkCount', { shown: count(d.priceChanges.bulk) })}</Badge>
-          <Badge tone="amber">{t('products.overview.upCount', { shown: count(d.priceChanges.increases) })}</Badge>
-          <Badge tone="green">{t('products.overview.downCount', { shown: count(d.priceChanges.decreases) })}</Badge>
-          {d.priceChanges.cleared > 0 && <Badge tone="red">{t('products.overview.zeroCount', { shown: count(d.priceChanges.cleared) })}</Badge>}
+          <Badge tone="blue">{t('products.overview.manualCount', { shown: count(d.priceChanges.manual, cur) })}</Badge>
+          <Badge tone="blue">{t('products.overview.bulkCount', { shown: count(d.priceChanges.bulk, cur) })}</Badge>
+          <Badge tone="amber">{t('products.overview.upCount', { shown: count(d.priceChanges.increases, cur) })}</Badge>
+          <Badge tone="green">{t('products.overview.downCount', { shown: count(d.priceChanges.decreases, cur) })}</Badge>
+          {d.priceChanges.cleared > 0 && <Badge tone="red">{t('products.overview.zeroCount', { shown: count(d.priceChanges.cleared, cur) })}</Badge>}
           <span className="text-foreground-muted self-center">{t('products.overview.averageChange', { rate: pct(d.priceChanges.avgChange) })}</span>
         </div>
         <Table
@@ -331,8 +340,8 @@ function Body({ d }: { d: ProductsOverviewData }) {
                 </span>
               ),
             },
-            { key: 'from', label: t('products.overview.from'), num: true, render: r => money(r.from, 2) },
-            { key: 'to', label: t('products.overview.to'), num: true, render: r => money(r.to, 2) },
+            { key: 'from', label: t('products.overview.from'), num: true, render: r => money(r.from, 2, cur) },
+            { key: 'to', label: t('products.overview.to'), num: true, render: r => money(r.to, 2, cur) },
             { key: 'chg', label: t('products.overview.change'), num: true, render: r => pct(r.change) },
             {
               key: 'src',
@@ -340,7 +349,7 @@ function Body({ d }: { d: ProductsOverviewData }) {
               hideUnder: 'lg',
               render: r => <Badge tone={r.bulk ? 'blue' : 'muted'}>{r.bulk ? t('products.overview.bulkSource') : t('products.overview.manualSource')}</Badge>,
             },
-            { key: 'at', label: t('products.overview.when'), render: r => when(r.at) },
+            { key: 'at', label: t('products.overview.when'), render: r => when(r.at, tz) },
           ]}
         />
       </Section>

@@ -10,7 +10,7 @@ import { ZipArchive } from 'archiver'
 import { verifyServiceToken, bearer, type ServiceClaims } from '@jeffi/service-auth'
 import { documentPriceInr } from '@jeffi/pricing'
 import { generateInvoiceNumber } from '@jeffi/gst'
-import { isSupportedStoreCurrency, type StoreRegion } from '@jeffi/i18n'
+import { isSupportedStoreCurrency, localeDir, type StoreRegion } from '@jeffi/i18n'
 import * as wallet from '@jeffi/wallet'
 import { computeTotals } from './totals.js'
 import { withRegionDefaults } from './regime.js'
@@ -338,7 +338,7 @@ app.get<{ Params: { token: string } }>('/view/:token', async (req, reply) => {
   const text = await docText(d.payload?.locale)
   // i18n-keys: documents.view.type.*
   const title = DocumentType.safeParse(d.type).success ? text.t(`view.type.${d.type}`) : d.type
-  return `<!doctype html>${text.local ? `<html lang="${text.locale}">` : ''}<meta charset="utf-8"><title>${number}</title><style>body{margin:0;font-family:system-ui;background:#f5f0e6}header{padding:12px 20px;display:flex;justify-content:space-between;align-items:center;background:#fffdf7;border-bottom:1px solid #e3dacb}a{color:#a9552f;font-weight:600}iframe{width:100%;height:calc(100vh - 53px);border:0}</style><header><strong>${esc(title)} · ${number}</strong><a href="${pdf}" download>${esc(text.t('view.download'))}</a></header><iframe src="${pdf}"></iframe>`
+  return `<!doctype html>${text.local ? `<html lang="${text.locale}" dir="${localeDir(text.locale)}">` : ''}<meta charset="utf-8"><title>${number}</title><style>body{margin:0;font-family:system-ui;background:#f5f0e6}header{padding:12px 20px;display:flex;justify-content:space-between;align-items:center;background:#fffdf7;border-bottom:1px solid #e3dacb}a{color:#a9552f;font-weight:600}iframe{width:100%;height:calc(100vh - 53px);border:0}</style><header><strong>${esc(title)} · ${number}</strong><a href="${pdf}" download>${esc(text.t('view.download'))}</a></header><iframe src="${pdf}"></iframe>`
 })
 app.get<{ Params: { token: string } }>('/view/:token/pdf', async (req, reply) => {
   const r = await db.query<DocRow>(`SELECT s3_key, number FROM documents WHERE view_token=$1`, [req.params.token])

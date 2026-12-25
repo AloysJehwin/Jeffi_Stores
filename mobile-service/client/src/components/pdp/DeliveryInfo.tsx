@@ -5,8 +5,11 @@ import { ArrowLeftRight, Check, CircleCheck, CircleX, ExternalLink, Lock, Refres
 import { useTranslations } from 'use-intl'
 import { Badge, Button, ModalSheet, Overline, Text, TextField, TONES, type IconComponent } from '../../ui'
 import { checkDelivery } from '../../api/pdp'
+import { money } from '../../lib/format'
 import { openHref } from '../../lib/links'
 import { useUpdateChannelsLabel } from '../account/hooks'
+import { useStoreConfig } from '../../hooks/useStoreConfig'
+import { useIsEuropeanStore, useStoreIsIndia } from '../../stores/regionStore'
 import { primary, status, useTokens } from '../../theme'
 
 // Mirror of the DeliveryInfo perks grid + policy popup and the PincodeChecker in ProductDetailClient.tsx.
@@ -53,8 +56,6 @@ function PerkIcon({ item }: { item: Policy }) {
   )
 }
 
-const inrWhole = (n: number) => n.toLocaleString('en-IN')
-
 export function DeliveryInfo({
   returnAllowed,
   returnDays,
@@ -67,19 +68,25 @@ export function DeliveryInfo({
   const t = useTokens()
   const tr = useTranslations('mobile.delivery')
   const updatesVia = useUpdateChannelsLabel()
+  // UPI, net banking, wallets, cash on delivery and courier pickups are India's; in Europe goods go back without their
+  // packaging. The contact line names the store's own address, or is left out.
+  const abroad = !useStoreIsIndia()
+  const europe = useIsEuropeanStore()
+  const storeEmail = useStoreConfig().identity?.email
+  const cod = !!isCodAllowed && !abroad
   const [active, setActive] = useState<Policy | null>(null)
   // The last policy stays in the sheet while it slides away.
   const [shown, setShown] = useState<Policy | null>(null)
   if (active && active !== shown) setShown(active)
 
-  const amount = inrWhole(freeShippingThreshold)
+  const amount = money(freeShippingThreshold, 'loose')
   const items: Policy[] = [
     {
       icon: Truck,
       label: tr('free.label'),
       sub: tr('free.sub', { amount }),
       detail: tr('free.detail', { amount }),
-      bullets: [tr('free.days'), tr('free.sameDay'), tr('free.tracking', { channels: updatesVia }), tr('free.coverage')],
+      bullets: [tr('free.days'), tr('free.sameDay'), tr('free.tracking', { channels: updatesVia }), ...(abroad ? [] : [tr('free.coverage')])],
       tone: 'blue',
       href: '/legal/shipping-policy',
       hrefLabel: tr('free.link'),
@@ -90,7 +97,7 @@ export function DeliveryInfo({
       sub: returnAllowed ? tr('returns.sub', { days: returnDays }) : tr('noReturns.sub'),
       detail: returnAllowed ? tr('returns.detail', { days: returnDays }) : tr('noReturns.detail'),
       bullets: returnAllowed
-        ? [tr('returns.raise', { days: returnDays }), tr('returns.unused'), tr('returns.refund'), tr('returns.pickup')]
+        ? [tr('returns.raise', { days: returnDays }), ...(europe ? [] : [tr('returns.unused')]), ...(abroad ? [] : [tr('returns.refund'), tr('returns.pickup')])]
         : [tr('noReturns.review'), tr('noReturns.damaged'), tr('noReturns.wrong'), tr('noReturns.team')],
       tone: returnAllowed ? 'green' : 'red',
       href: '/legal/return-refund-policy',
@@ -107,7 +114,7 @@ export function DeliveryInfo({
             tr('noReplacement.damaged'),
             tr('noReplacement.incorrect'),
             tr('noReplacement.warranty'),
-            tr('noReplacement.contact', { email: 'support@jeffistores.in' }),
+            ...(storeEmail ? [tr('noReplacement.contact', { email: storeEmail })] : []),
           ],
       tone: replacementAllowed ? 'orange' : 'red',
       href: '/legal/return-refund-policy',
@@ -130,8 +137,8 @@ export function DeliveryInfo({
       detail: tr('payment.detail'),
       bullets: [
         tr('payment.ssl'),
-        tr('payment.accepted'),
-        isCodAllowed ? tr('payment.codAvailable') : tr('payment.prepaidOnly'),
+        ...(abroad ? [] : [tr('payment.accepted')]),
+        cod ? tr('payment.codAvailable') : tr('payment.prepaidOnly'),
         tr('payment.confirmation'),
       ],
       tone: 'green',
@@ -139,17 +146,21 @@ export function DeliveryInfo({
       hrefLabel: tr('payment.link'),
     },
   ]
-  const methods = [
+  const methods = abroad
+    ? []
+    : [
     { id: 'upi', label: 'UPI' },
     { id: 'cards', label: tr('payment.cards') },
     { id: 'netBanking', label: tr('payment.netBanking') },
     { id: 'wallets', label: tr('payment.wallets') },
   ]
+  // Abroad with no free-delivery threshold the "free above" tile is left out; the odd last tile takes the row.
+  const grid = abroad && freeShippingThreshold <= 0 ? items.slice(1, 4) : items.slice(0, 4)
 
   return (
     <View className="gap-3">
       <View className="flex-row flex-wrap gap-3">
-        {items.slice(0, 4).map((item, i) => (
+        {grid.map((item, i) => (
           <Pressable
             key={i}
             onPress={() => setActive(item)}
@@ -188,7 +199,7 @@ export function DeliveryInfo({
           {methods.map(m => (
             <Badge key={m.id} label={m.label} size="sm" />
           ))}
-          {isCodAllowed ? <Badge label={tr('payment.cod')} tone="warning" size="sm" /> : null}
+          {cod ? <Badge label={tr('payment.cod')} tone="warning" size="sm" /> : null}
         </View>
       </Pressable>
 
@@ -234,6 +245,8 @@ export function DeliveryInfo({
 
 export function PincodeChecker() {
   const tr = useTranslations('mobile.delivery')
+  // The check asks the courier about an Indian PIN code; stores abroad show none.
+  const abroad = !useStoreIsIndia()
   const [pincode, setPincode] = useState('')
   // `message` is the server's; `error` is ours, worded at render.
   const [result, setResult] = useState<{ ok: boolean; message?: string; error?: 'invalid' | 'failed' } | null>(null)
@@ -257,6 +270,7 @@ export function PincodeChecker() {
     }
   }
 
+  if (abroad) return null
   return (
     <View className="mt-3 rounded-field border border-border-default bg-surface-elevated p-3">
       <Overline className="mb-2 text-foreground-secondary">{tr('pincode.title')}</Overline>

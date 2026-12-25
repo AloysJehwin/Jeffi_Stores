@@ -5,6 +5,7 @@ vi.mock('@/lib/tenancy/tenant-context', () => ({
   runWithTenantContext: vi.fn((_t: unknown, fn: () => unknown) => fn()),
 }))
 vi.mock('@/lib/shared/admin-audit', () => ({ logAdminAudit: vi.fn(async () => {}) }))
+vi.mock('@/lib/shipping/aggregators/ship24-account', () => ({ withReturnLegs: async (r: unknown) => r }))
 vi.mock('@/lib/export/presets', () => ({
   listPresets: vi.fn(async () => ({ presets: [], last: null })),
   savePreset: vi.fn(async () => null),
@@ -289,6 +290,8 @@ describe('a store outside India', () => {
     ])
     expect(regionColumns(cols, GERMANY).find(c => c.label === 'Price')?.key).toBe('price')
     expect(regionLabel('Amount (INR)', GERMANY)).toBe('Amount (INR)')
+    // One that charges its own tax keeps the taxable value, in the words of its papers.
+    expect(regionColumns(cols, { ...GERMANY, taxRegime: 'simple' }).map(c => c.label).slice(0, 4)).toEqual(['Invoice no.', 'Buyer tax ID', 'Net amount €', 'Price'])
   })
 
   it('exports in euros and Berlin time, with a currency column', async () => {
@@ -316,6 +319,21 @@ describe('a store outside India', () => {
     const s = await exportSchema(taxed, admin, new URLSearchParams())
     expect(s.columns.map(c => c.key)).not.toContain('cgst')
     expect(s.columns.find(c => c.key === 'added')?.label).toBe('Added (Berlin time)')
+  })
+
+  it('leaves the payments and marketplaces of India out of the choices, ticked or not', async () => {
+    store.region = GERMANY
+    const filters = [
+      { key: 'methods', label: 'Payment methods', kind: 'multi' as const, options: [{ value: 'cash', label: 'Cash' }, { value: 'upi', label: 'UPI' }, { value: 'cod', label: 'Cash on delivery' }] },
+      { key: 'channels', label: 'Sales channels', kind: 'multi' as const, options: [{ value: 'website', label: 'Website' }, { value: 'amazon', label: 'Amazon' }], default: ['website', 'amazon'] },
+    ]
+    const sold = defineExport({ ...def, filters, columns: [...def.columns, { key: 'supplier_ifsc', label: 'IFSC' }, { key: 'order', label: 'Marketplace order ID' }] })
+    const s = await exportSchema(sold, admin, new URLSearchParams())
+    expect(s.filters.map(f => f.options?.map(o => o.value))).toEqual([['cash'], ['website']])
+    expect(s.defaults.filters).toMatchObject({ methods: ['cash'], channels: ['website'] })
+    expect(s.columns.map(c => c.key)).toEqual(def.columns.map(c => c.key))
+    store.region = INDIA_REGION
+    expect((await exportSchema(sold, admin, new URLSearchParams())).filters.map(f => f.options?.length)).toEqual([3, 2])
   })
 
   it('refuses an export only an Indian store has', async () => {

@@ -5,6 +5,7 @@ import { factsText, shownFacts } from './facts'
 import type { PlannedPage, PlannedSection, SectionRhythm, StudioBrief, StudioPlan, ThemedPage } from './types'
 import { SHOWCASE_PAGE_KEY } from '../../showcase/types'
 import { UTILITY_SPECS } from './utility'
+import { aBusiness, newStoreSite, onePage, placeOf } from './place'
 
 // The page plan (contract section 2): engaging pages get sections the AI designs, chosen for this brief; the rest take
 // the theme. Variety: a content approach is picked per brief (the model chooses among seeded candidates), the model
@@ -524,7 +525,7 @@ export async function plan(b: StudioBrief, audiences: SiteAudience[] = ['store']
   const out =
     studioBudgetLeft() > 0
       ? await askJson(
-          `You plan the pages of a new Indian online store's website, section by section. Every site you plan is different: choose sections, their mix and order for THIS store, not a standard template.
+          `You plan the pages of ${newStoreSite(placeOf(b))}, section by section. Every site you plan is different: choose sections, their mix and order for THIS store, not a standard template.
 Pick one approach from: ${candidates.map(c => `${c.id} (${c.description})`).join('; ')}.
 For each page give its sections in order. Each section: {"label": 2-4 plain words the owner reads (not a component name), "intent": what it shows and why, specific to this store, "layout": its composition (vary it: no two neighbours alike), "parts": library components it uses}.
 The category and brand pages are one design each, worn by every category or brand the shopper opens: plan them around <Category> and <Brand>, never a particular category or brand.
@@ -571,7 +572,7 @@ export async function replanPage(b: StudioBrief, current: StudioPlan, key: strin
   const out =
     studioBudgetLeft() > 0
       ? await askJson(
-          `You plan ${showcase ? "the one page of an Indian business's website" : "one page of an Indian online store's website"} again, differently from before. Return JSON {"sections": [{"label", "intent", "layout", "parts"}]} with ${spec.sections[0]}-${spec.sections[1]} sections. It must contain ${mustFor(spec).join(', ') || 'nothing in particular'}. Parts available: ${partsFor(spec.page).join(', ')}.`,
+          `You plan ${onePage(placeOf(b), showcase)} again, differently from before. Return JSON {"sections": [{"label", "intent", "layout", "parts"}]} with ${spec.sections[0]}-${spec.sections[1]} sections. It must contain ${mustFor(spec).join(', ') || 'nothing in particular'}. Parts available: ${partsFor(spec.page).join(', ')}.`,
           `${showcase ? 'Business' : 'Store'}: ${b.storeName}. ${b.summary} Approach: ${current.approach.description}
 The page was: ${page.sections.map(s => `${s.label} (${s.layout})`).join('; ')}. Make it different. ${replanIdeas(spec, r)}.`,
           { maxTokens: 2500, temperature: 1 }
@@ -659,7 +660,7 @@ export async function planShowcase(b: StudioBrief): Promise<StudioPlan> {
   const out =
     studioBudgetLeft() > 0
       ? await askJson(
-          `You plan a one-page website for an Indian business, section by section, top to bottom. Every page you plan is different: choose the sections, their mix and order for THIS business, not a standard template.
+          `You plan a one-page website for ${aBusiness(placeOf(b))}, section by section, top to bottom. Every page you plan is different: choose the sections, their mix and order for THIS business, not a standard template.
 Pick one approach from: ${candidates.map(c => `${c.id} (${c.description})`).join('; ')}.
 Each section: {"label": 2-4 plain words the owner reads (not a component name), "intent": what it shows and why, specific to this business, "layout": its composition (vary it: no two neighbours alike), "parts": library components it uses}.
 Start with the header (the name or logo, links to the sections below, a call or WhatsApp button), then the opening, which holds <BusinessPicture>, and end with the footer; one section near the end is for getting in touch and holds <LeadForm>. A section built only on services, work, reviews, numbers or questions shows only once the business has some.

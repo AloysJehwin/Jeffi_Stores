@@ -8,6 +8,9 @@ import { formatPlatformMoney } from '@/hooks/usePlatformMoney'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { topupAmounts } from '@/lib/billing/topup-amounts'
+import { JEFFI_SUPPORT_EMAIL } from '@/lib/billing/platform-pay'
+import { ecomOrigin } from '@/lib/google-ads/ecom-presets'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { aiFeatureText } from '@/lib/ai/feature-labels'
 import { walletChannelText, walletEntryLabel, walletStatusText, walletUnitsText } from '@/lib/admin/wallet-entry-text'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
@@ -103,6 +106,7 @@ export default function WalletClient({
   const formatters = useStoreFormatters()
   // Delhivery ships only in India, so abroad the platform debits the wallet for messaging and AI alone.
   const india = useStoreIsIndia()
+  const jeffiConsole = useStoreConfig().ecomOrigin ?? ecomOrigin()
   const categories = categoryLabels(t)
   const catLabel = (c: string) => categories[c] || c
   const canWrite = useCanWrite('delhivery:write')
@@ -229,7 +233,7 @@ export default function WalletClient({
   return (
     <PageBody>
       <PageHeader
-        title={t('wallet.title')}
+        title={india ? t('wallet.title') : t('wallet.abroad.title')}
         description={india ? t('wallet.description') : t('wallet.abroad.description')}
       />
 
@@ -250,10 +254,10 @@ export default function WalletClient({
             highlight
           />
           <Kpi label={filters ? t('wallet.creditsFiltered') : t('wallet.credits')} value={inr(ledger.credit)} sub={t('wallet.creditsSub')} />
-          <Kpi label={filters ? t('wallet.debitsFiltered') : t('wallet.debits')} value={inr(ledger.debit)} sub={t('wallet.debitsSub')} />
+          <Kpi label={filters ? t('wallet.debitsFiltered') : t('wallet.debits')} value={inr(ledger.debit)} sub={india ? t('wallet.debitsSub') : t('wallet.abroad.debitsSub')} />
         </WidgetArea>
 
-        {low && <Banner ok={false}>{t('wallet.lowBanner')}</Banner>}
+        {low && <Banner ok={false}>{india ? t('wallet.lowBanner') : t('wallet.abroad.lowBanner')}</Banner>}
 
         {tab === 'list' ? (
           <Card title={t('wallet.ledger')} flush>
@@ -292,7 +296,18 @@ export default function WalletClient({
           </Card>
         ) : (
           <>
-            {canWrite && !unlimited && (
+            {!india && !unlimited && (
+              <Card title={t('wallet.topUp')}>
+                <p className="text-sm text-foreground-secondary">
+                  {t.rich('wallet.abroad.topUp', {
+                    email: JEFFI_SUPPORT_EMAIL,
+                    console: chunks => <a href={`${jeffiConsole}/dashboard/wallet`} target="_blank" rel="noopener noreferrer" className="font-medium text-foreground underline">{chunks}</a>,
+                    mail: chunks => <a href={`mailto:${JEFFI_SUPPORT_EMAIL}`} className="font-medium text-foreground underline">{chunks}</a>,
+                  })}
+                </p>
+              </Card>
+            )}
+            {india && canWrite && !unlimited && (
               <Card title={t('wallet.topUp')}>
                 <div className="flex flex-wrap items-end gap-3">
                   <div className="w-40">

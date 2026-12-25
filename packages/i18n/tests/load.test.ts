@@ -1,5 +1,19 @@
+import fs from 'node:fs'
+import path from 'node:path'
 import { describe, it, expect, vi } from 'vitest'
-import { mergeTrees, mergeWithFallback, nestNamespace, pickNamespaces, translatorFor, warnOnce } from '../src'
+import {
+  mergeCatalog,
+  mergeTrees,
+  mergeWithFallback,
+  nestNamespace,
+  pickNamespaces,
+  readsOverlay,
+  translatedFromIndia,
+  translatorFor,
+  warnOnce,
+  withOverlay,
+  type Messages,
+} from '../src'
 import { getTranslator, loadMessages } from '../src/load'
 
 describe('message trees', () => {
@@ -54,9 +68,60 @@ describe('translating', () => {
   })
 
   it('has every English key in every shipped language', async () => {
-    const { LOCALES } = await import('../src')
+    const { offeredLocales } = await import('../src')
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
-    for (const locale of LOCALES) await loadMessages(locale, ['common', 'storefront.chrome'])
+    for (const locale of offeredLocales()) await loadMessages(locale, ['common', 'storefront.chrome'])
     expect(warn.mock.calls.filter(([m]) => String(m).includes('translation for'))).toEqual([])
+  })
+})
+
+describe('a store outside India', () => {
+  const germany = { isIndia: false }
+  const india = { isIndia: true }
+  const leaves = (tree: Messages, prefix = ''): [string, string][] =>
+    Object.entries(tree).flatMap(([key, value]) =>
+      typeof value === 'string' ? [[prefix + key, value] as [string, string]] : leaves(value, `${prefix}${key}.`))
+
+  it('lays the overlay over English only where the base has the key', () => {
+    const base: Messages = { a: { b: 'GST invoice', c: 'Cart' }, d: 'PIN code' }
+    expect(withOverlay(base, { a: { b: 'Tax invoice', stray: 'x' }, d: '' })).toEqual({ a: { b: 'Tax invoice', c: 'Cart' }, d: 'PIN code' })
+    expect(withOverlay(base, null)).toBe(base)
+  })
+
+  it('gives an Indian language the overlay English for an overlay key and keeps its own text elsewhere', () => {
+    const english: Messages = { tax: 'Incl. GST', cart: 'Cart' }
+    const tamil: Messages = { tax: 'GST உட்பட', cart: 'கார்ட்' }
+    expect(mergeCatalog('ta', english, tamil, { tax: 'Incl. tax' }).messages).toEqual({ tax: 'Incl. tax', cart: 'கார்ட்' })
+    expect(mergeCatalog('ta', english, tamil, null).messages).toEqual(tamil)
+    expect(mergeCatalog('en', english, null, { tax: 'Incl. tax' }).messages).toEqual({ tax: 'Incl. tax', cart: 'Cart' })
+    expect([translatedFromIndia('ta'), translatedFromIndia('en'), translatedFromIndia('xx')]).toEqual([true, false, false])
+  })
+
+  it('reads the overlay only for a region outside India', () => {
+    expect([readsOverlay(germany), readsOverlay(india), readsOverlay(null), readsOverlay(undefined)]).toEqual([true, false, false, false])
+  })
+
+  it('words a store abroad neutrally and leaves India as it is', async () => {
+    const abroad = await getTranslator('en', 'mobile.auth.business', germany)
+    expect(abroad('signInSubtitle')).toBe('Sign in to your business account for trade prices, quotes and invoices.')
+    expect((await getTranslator('hi', 'mobile.auth.business', germany))('signInSubtitle')).toBe(abroad('signInSubtitle'))
+    expect((await getTranslator('en', 'mobile.auth.business', india))('signInSubtitle')).toContain('GST invoices')
+    expect((await getTranslator('en', 'mobile.auth.business'))('signInSubtitle')).toContain('GST invoices')
+  })
+
+  it('reads every overlay text in English and each Indian language abroad, and India its own catalogs', async () => {
+    const { LOCALES } = await import('../src')
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const dir = path.resolve(__dirname, '../messages/en/intl')
+    for (const file of fs.readdirSync(dir).filter(f => f.endsWith('.json'))) {
+      const namespace = file.slice(0, -5)
+      const overlay = leaves(JSON.parse(fs.readFileSync(path.join(dir, file), 'utf8')) as Messages)
+      // A language from outside India keeps its own translation of an overlay key; these all take the overlay.
+      for (const locale of LOCALES.filter(code => code === 'en' || translatedFromIndia(code))) {
+        const abroad = new Map(leaves(await loadMessages(locale, [namespace], germany)))
+        for (const [key, text] of overlay) expect(abroad.get(`${namespace}.${key}`)).toBe(text)
+        expect(await loadMessages(locale, [namespace], india)).toEqual(await loadMessages(locale, [namespace]))
+      }
+    }
   })
 })

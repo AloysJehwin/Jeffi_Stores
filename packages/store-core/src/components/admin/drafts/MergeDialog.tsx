@@ -27,6 +27,17 @@ function show(v: unknown, t: (key: string) => string): string {
   return s.length > 240 ? `${s.slice(0, 237)}…` : s
 }
 
+/** The server names the fields as an Indian store does. */
+const ABROAD_LABELS: Record<string, string> = {
+  MRP: 'List price',
+  'MRP (ex GST)': 'List price',
+  'Price (ex GST)': 'Price',
+  'GST %': 'Tax %',
+  'HSN code': 'Customs code',
+  GSTIN: 'Tax ID',
+  IFSC: 'BIC / SWIFT',
+}
+
 const when = (at: string | null | undefined, locale: string, timeZone?: string) =>
   at ? formatDate(at, locale, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }, timeZone) : null
 
@@ -67,7 +78,9 @@ export default function MergeDialog({
   const t = useTranslations('admin.core')
   const tc = useTranslations('common')
   const locale = useLocale()
-  const timeZone = useStoreConfig().region?.timeZone
+  const region = useStoreConfig().region
+  const timeZone = region?.timeZone
+  const abroad = region?.isIndia === false
   const [conflicts, setConflicts] = useState(initial)
   const [picks, setPicks] = useState<Record<string, Pick>>({})
   const [busy, setBusy] = useState(false)
@@ -126,7 +139,7 @@ export default function MergeDialog({
       <div className="space-y-3 max-h-[60vh] overflow-y-auto">
         {conflicts.map(c => (
           <div key={c.path} className="rounded-lg border border-border-secondary p-3">
-            <p className="text-sm font-semibold text-foreground">{c.label}</p>
+            <p className="text-sm font-semibold text-foreground">{(abroad && ABROAD_LABELS[c.label]) || c.label}</p>
             <p className="text-xs text-foreground-muted mb-2">{t('drafts.merge.was', { value: show(c.base, t) })}</p>
             <div className="grid gap-2 sm:grid-cols-2">
               {(['theirs', 'mine'] as const).map(side => (

@@ -1,9 +1,13 @@
+'use client'
+
 import { useTranslations } from 'next-intl'
 import { LoadingForm, LoadingTabs } from '@/components/admin/kit/skeleton'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 
 /** ProductForm on its Basics tab while the add / edit page loads. */
 export default function ProductFormLoading({ edit }: { edit?: boolean }) {
   const t = useTranslations('admin.commerce')
+  const india = useStoreIsIndia()
   const tabs = [
     t('products.formLoading.basics'),
     t('products.formLoading.pricing'),
@@ -22,7 +26,7 @@ export default function ProductFormLoading({ edit }: { edit?: boolean }) {
             fields: [
               t('products.formLoading.productName'),
               t('products.columns.sku'),
-              t('products.formLoading.hsn'),
+              ...(india ? [t('products.formLoading.hsn')] : []),
               t('products.formLoading.mpn'),
               t('products.formLoading.gtin'),
               t('products.formLoading.category'),

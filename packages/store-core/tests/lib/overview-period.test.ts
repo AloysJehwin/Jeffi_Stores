@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { bucketFor, delta, parsePeriod, presetRange, previousPeriod, ratio, spanDays, istRangeSql, istToday, storeRangeSql } from '@/lib/overview/period'
+import { bucketFor, delta, financialYear, parsePeriod, presetRange, previousPeriod, ratio, spanDays, istRangeSql, istToday, storeRangeSql } from '@/lib/overview/period'
 
 const today = '2026-10-16'
 
@@ -10,6 +10,11 @@ describe('overview period', () => {
     expect(presetRange('30d', today)).toEqual({ from: '2026-09-17', to: today })
     expect(presetRange('last_month', today)).toEqual({ from: '2026-09-01', to: '2026-09-30' })
     expect(presetRange('fy', '2026-02-10')).toEqual({ from: '2025-04-01', to: '2026-02-10' })
+  })
+  it('names the whole financial year a day falls in, by the month it starts', () => {
+    expect(financialYear('2027-02-10')).toEqual({ from: '2026-04-01', to: '2027-03-31' })
+    expect(financialYear('2027-02-10', 1)).toEqual({ from: '2027-01-01', to: '2027-12-31' })
+    expect(financialYear('2027-02-10', 7)).toEqual({ from: '2026-07-01', to: '2027-06-30' })
   })
   it('compares with the equal span before', () => {
     expect(previousPeriod({ from: '2026-10-01', to: '2026-10-16' })).toEqual({ from: '2026-09-15', to: '2026-09-30' })

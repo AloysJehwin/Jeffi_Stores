@@ -24,6 +24,7 @@ import { wishlistBadges } from '@/components/visitor/account/wishlist-badges'
 import { startBuyNow } from '@/lib/client/buy-now'
 import { WishlistSkeleton } from '@/components/visitor/skeletons/account'
 import type { CardNodes } from '@/components/visitor/site/code/parts/utility/cards'
+import { TaxNote } from '@/components/shared/CheckoutTax'
 
 /** On an AI-designed wishlist: the server action that draws the saved products as the site's product cards. */
 type Cards = (ids: string[]) => Promise<CardNodes>
@@ -409,12 +410,12 @@ function WishlistInner({ cards }: { cards?: Cards }) {
                   )}
 
                   {mrpDiscount > 0 && (
-                    <div className="ui-badge absolute top-3 right-3 bg-accent-500 text-white px-2 py-1 rounded-full text-xs font-semibold">
+                    <div className="ui-badge absolute top-3 end-3 bg-accent-500 text-white px-2 py-1 rounded-full text-xs font-semibold">
                       {t('product.price.off', { percent: mrpDiscount })}
                     </div>
                   )}
                   {(badges.backInStock || badges.priceDrop) && (
-                    <div className="absolute top-3 left-3 flex flex-col items-start gap-1">
+                    <div className="absolute top-3 start-3 flex flex-col items-start gap-1">
                       {badges.backInStock && (
                         <span className="ui-badge bg-emerald-600 text-white px-2 py-1 rounded-full text-xs font-semibold">
                           {t('wishlist.backInStock')}
@@ -477,6 +478,7 @@ function WishlistInner({ cards }: { cards?: Cards }) {
                     )}
                     {((mrp && mrp > price) || mrpDiscount > 0 || badges.priceDrop) && <PriorPriceNote prior={priorOf(item.products)} className="mb-1" />}
                     {india && <p className="text-[11px] text-foreground-muted mb-3">{t('product.price.inclTaxes')}</p>}
+                    <TaxNote className="text-[11px] text-foreground-muted mb-3" />
 
                     <div className="flex items-center justify-between mb-3">
                       <span className={`text-xs font-medium ${isInStock ? 'text-green-600' : 'text-red-600'}`}>

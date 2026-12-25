@@ -90,6 +90,16 @@ describe('RFQDetailClient', () => {
     expect(screen.queryByText(/\+91/)).toBeNull()
   })
 
+  it('outside India compares a request with the list price as it is, in the store\'s currency', async () => {
+    cfg.region = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
+    state.items = [item({ requested_price: 600 })]
+    const { container } = draw()
+    expect(await screen.findByText('RFQ-100')).toBeInTheDocument()
+    expect((await screen.findAllByText('€1,000.00')).length).toBeGreaterThan(0)
+    expect(screen.getAllByText('List price').length).toBeGreaterThan(0)
+    expect(container.textContent).not.toMatch(/MRP|₹/)
+  })
+
   it('shows not found when the RFQ cannot be loaded', async () => {
     state.rfq = null
     draw()

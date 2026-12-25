@@ -5,6 +5,7 @@ import { ShieldOff, Trash2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import IconButton from '@/components/ui/IconButton'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import { useActionToast } from '@/components/admin/kit'
 import { Badge, Section, Table, api, btnPrimary, inputCls, when } from '@/components/admin/channels/ui'
@@ -73,6 +74,7 @@ function Add({ placeholder, cta, busy, onSubmit }: { placeholder: string; cta: s
 
 export default function Creators() {
   const t = useTranslations('admin.marketing')
+  const timeZone = useStoreConfig().region?.timeZone
   const tc = useTranslations('common')
   const canWrite = useCanWrite('social')
   const toast = useActionToast()
@@ -124,7 +126,7 @@ export default function Creators() {
           (p.caption ?? '-')
         ),
     },
-    { key: 'date', label: t('socialPosts.creators.posted'), hideUnder: 'sm' as const, render: (p: Post) => when(p.createdAt) },
+    { key: 'date', label: t('socialPosts.creators.posted'), hideUnder: 'sm' as const, render: (p: Post) => when(p.createdAt, timeZone) },
     {
       key: 'ads',
       label: t('socialPosts.creators.partnershipAds'),

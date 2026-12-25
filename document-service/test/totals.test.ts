@@ -13,6 +13,17 @@ describe('computeTotals', () => {
   })
 })
 
+describe('computeTotals for a buyer abroad', () => {
+  it('counts as inter-state: IGST, 0 on an export', () => {
+    const buyer = { name: 'B', city: 'Berlin', country: 'DE' }
+    const item = { description: 'x', quantity: 1, unit_price: 1000, discount: 0 }
+    const taxed = computeTotals({ ...base, prices_include_gst: false, buyer, items: [{ ...item, gst_rate: 18 }] })
+    expect([taxed.is_igst, taxed.igst, taxed.cgst, taxed.total]).toEqual([true, 180, 0, 1180])
+    const zero = computeTotals({ ...base, prices_include_gst: false, buyer, items: [{ ...item, gst_rate: 0 }] })
+    expect([zero.is_igst, zero.igst, zero.taxable, zero.total]).toEqual([true, 0, 1000, 1000])
+  })
+})
+
 describe('computeTotals — discounts, charges, round off, paid', () => {
   const buyer = { name: 'B', state: 'Tamil Nadu' }
   const item = (o: object = {}) => ({ description: 'x', quantity: 2, unit_price: 500, gst_rate: 18, discount: 0, ...o })

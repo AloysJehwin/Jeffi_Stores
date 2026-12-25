@@ -22,6 +22,7 @@ import { startBuyNow } from '@/lib/client/buy-now'
 import { useProductLikeShare } from '@/components/visitor/useProductLikeShare'
 import UnitLabel from '@/components/shared/UnitLabel'
 import { unitInForce, unitsInForce } from '@jeffi/api-contracts/src/selling-units'
+import { TaxNote } from '@/components/shared/CheckoutTax'
 
 interface VariantImage {
   id: string
@@ -175,7 +176,7 @@ export function QuickAddHeaderActions({
           onClose()
         }}
         aria-label={tc('actions.close')}
-        className="ui-btn flex-shrink-0 w-11 h-11 -mr-2 sm:mr-0 sm:w-7 sm:h-7 rounded-full text-xl sm:text-base text-foreground-muted hover:text-foreground flex items-center justify-center"
+        className="ui-btn flex-shrink-0 w-11 h-11 -me-2 sm:me-0 sm:w-7 sm:h-7 rounded-full text-xl sm:text-base text-foreground-muted hover:text-foreground flex items-center justify-center"
       >
         &#215;
       </button>
@@ -212,6 +213,7 @@ export default function QuickAddPicker({
   const gstEnabled = useStoreConfig().flags.gstEnabled
   // Abroad we don't know whether a store's prices include tax, so no tax note there.
   const india = useStoreConfig().region?.isIndia !== false
+  const currency = useStoreConfig().region?.currency
 
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(false)
@@ -390,7 +392,7 @@ export default function QuickAddPicker({
         price: effectivePrice,
         quantity,
         variant: selectedSubVariant?.sub_variant_name || selectedVariant?.variant_name || null,
-      })
+      }, currency)
       showToast(t('product.actions.added'), 'success')
       onClose()
     } catch (err) {
@@ -480,6 +482,7 @@ export default function QuickAddPicker({
                 {inStock ? t('product.stock.inStock') : t('product.stock.outOfStock')}
               </span>
               {india && <span className="text-foreground-muted">{t('card.inclTaxesShort')}</span>}
+              <TaxNote className="text-foreground-muted" />
             </div>
           )}
         </div>

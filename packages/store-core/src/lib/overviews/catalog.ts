@@ -1,18 +1,20 @@
 import type { Period } from '@/lib/overview/period'
+import { STORE_TZ } from '@/lib/filters/entities/shared'
 
 // Shared catalogue overview SQL and helpers (products, categories, brands, offers).
 // Sales follow the Finance overview: paid orders not cancelled/returned/draft, dated by
-// COALESCE(invoice_date, created_at) in IST. Line value is order_items.total_price (incl. GST);
+// COALESCE(invoice_date, created_at) on the store's clock. Line value is order_items.total_price (incl. GST);
 // margin is ex-GST (taxable_amount, else total / (1 + gst_rate)) minus cost, on costed lines only.
 
 export const INACTIVE_ORDER = `('cancelled', 'returned', 'draft', 'cancel_rejected')`
-const IST = `'Asia/Kolkata'`
+// inIst and istDay keep their names from before stores abroad: products.ts imports them.
+const ZONE = STORE_TZ
 
-/** IST day bounds for $a..$b (inclusive days) as a timestamptz range test on `expr`. */
+/** The store's day bounds for $a..$b (inclusive days) as a timestamptz range test on `expr`. */
 export const inIst = (expr: string, a: number, b: number) =>
-  `${expr} >= ($${a}::date::timestamp AT TIME ZONE ${IST}) AND ${expr} < (($${b}::date + 1)::timestamp AT TIME ZONE ${IST})`
+  `${expr} >= ($${a}::date::timestamp AT TIME ZONE ${ZONE}) AND ${expr} < (($${b}::date + 1)::timestamp AT TIME ZONE ${ZONE})`
 
-export const istDay = (expr: string) => `(${expr} AT TIME ZONE ${IST})::date`
+export const istDay = (expr: string) => `(${expr} AT TIME ZONE ${ZONE})::date`
 
 export const ORDER_DATE = `COALESCE(o.invoice_date, o.created_at)`
 

@@ -1,10 +1,12 @@
 import { getLocale, getTranslations } from 'next-intl/server'
+import { DEFAULT_CURRENCY } from '@jeffi/i18n'
 import { loadOwnerContext } from '@controller/lib/ecom/owner-context'
+import { readTenantRegion } from '@controller/lib/region/tenant-region'
 import { Receipt } from 'lucide-react'
 import PageHeader from '../_components/PageHeader'
 import { Card } from '../_components/Card'
 import { EmptyState } from '../_components/EmptyState'
-import { fmt, fmtDate, salesNextStep } from '../_components/finance'
+import { fmtDate, fmtIn, salesNextStep } from '../_components/finance'
 import { ListBusy } from '@/components/admin/kit/list-busy'
 import { PAGE_SIZE, pageParam } from '../_components/Pagination'
 import { PageLinks } from '../_components/Pager'
@@ -35,10 +37,12 @@ const num = 'whitespace-nowrap px-4 py-3 text-right tabular-nums'
 
 export default async function TransactionsPage({ searchParams }: { searchParams: Promise<{ page?: string; show?: string }> }) {
   const { tenant } = await loadOwnerContext()
+  // Rows and totals in the store's currency; rupees count up as before.
+  const { currency } = await readTenantRegion(tenant.id)
   const query = await searchParams
   const show = TXN_SHOW.find(s => s === query.show) ?? 'all'
   const want = pageParam(query.page, Number.MAX_SAFE_INTEGER)
-  const load = (p: number) => loadTransactions(tenant.id, show, PAGE_SIZE, (p - 1) * PAGE_SIZE)
+  const load = (p: number) => loadTransactions(tenant.id, show, PAGE_SIZE, (p - 1) * PAGE_SIZE, currency)
   let data = await load(want)
   const page = pageParam(String(want), Math.ceil(data.count / PAGE_SIZE))
   if (page !== want) data = await load(page)
@@ -46,6 +50,8 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
   const t = await getTranslations('controller.ecom')
   const locale = await getLocale()
   const { totals } = billing
+  const fmt = (n: number, c: string | null | undefined = currency) => fmtIn(n, c, locale)
+  const figure = (v: number) => (currency === DEFAULT_CURRENCY ? <Money value={v} /> : <>{v < 0 && '−'}{fmt(v)}</>)
   const split = [
     { label: t('transactions.tiles.earnings'), value: totals.tenantShare },
     { label: t('transactions.col.commission'), value: totals.commission },
@@ -62,10 +68,10 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
         <div className="space-y-6">
           <MoneyHero>
             <HeroLabel>{t('transactions.tiles.earnings')}</HeroLabel>
-            <p className={`mt-2 ${heroFigure}`}><Money value={totals.tenantShare} /></p>
+            <p className={`mt-2 ${heroFigure}`}>{figure(totals.tenantShare)}</p>
             <HeroStats>
-              <HeroStat label={t('transactions.tiles.gross')}><Money value={totals.gross} /></HeroStat>
-              <HeroStat label={t('transactions.tiles.fees')}><Money value={totals.commission + totals.fees} /></HeroStat>
+              <HeroStat label={t('transactions.tiles.gross')}>{figure(totals.gross)}</HeroStat>
+              <HeroStat label={t('transactions.tiles.fees')}>{figure(totals.commission + totals.fees)}</HeroStat>
             </HeroStats>
           </MoneyHero>
           {totals.gross > 0 && (
@@ -96,10 +102,10 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
                         </span>
                       </div>
                       <dl className="mt-2 space-y-1 text-sm">
-                        <CardFigure label={t('transactions.col.share')} className="font-semibold org-sage-text">{fmt(Number(tx.tenant_share))}</CardFigure>
-                        <CardFigure label={t('transactions.col.gross')} className="text-foreground">{fmt(Number(tx.gross_amount))}</CardFigure>
-                        <CardFigure label={t('transactions.col.commission')} className="org-burgundy-text">{fmt(Number(tx.platform_commission))}</CardFigure>
-                        <CardFigure label={t('transactions.col.gatewayFee')} className="org-burgundy-text">{fmt(Number(tx.gateway_fee))}</CardFigure>
+                        <CardFigure label={t('transactions.col.share')} className="font-semibold org-sage-text">{fmt(Number(tx.tenant_share), tx.currency)}</CardFigure>
+                        <CardFigure label={t('transactions.col.gross')} className="text-foreground">{fmt(Number(tx.gross_amount), tx.currency)}</CardFigure>
+                        <CardFigure label={t('transactions.col.commission')} className="org-burgundy-text">{fmt(Number(tx.platform_commission), tx.currency)}</CardFigure>
+                        <CardFigure label={t('transactions.col.gatewayFee')} className="org-burgundy-text">{fmt(Number(tx.gateway_fee), tx.currency)}</CardFigure>
                         {tx.payout_at && (
                           <CardFigure label={t('transactions.col.paidOut')} className="text-foreground-secondary">{fmtDate(tx.payout_at, locale)}</CardFigure>
                         )}
@@ -133,10 +139,10 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
                         <span className="block min-w-[7rem] max-w-[12rem] break-all">{tx.order_ref ?? <span className="font-mono text-xs text-foreground-secondary">{tx.id.slice(0, 8)}</span>}</span>
                       </td>
                       <td className="whitespace-nowrap px-4 py-3 text-foreground-secondary">{fmtDate(tx.occurred_at, locale)}</td>
-                      <td className={`${num} font-medium`}>{fmt(Number(tx.gross_amount))}</td>
-                      <td className={`${num} font-semibold org-sage-text`}>{fmt(Number(tx.tenant_share))}</td>
-                      <td className={`${num} org-burgundy-text`}>{fmt(Number(tx.platform_commission))}</td>
-                      <td className={`${num} org-burgundy-text`}>{fmt(Number(tx.gateway_fee))}</td>
+                      <td className={`${num} font-medium`}>{fmt(Number(tx.gross_amount), tx.currency)}</td>
+                      <td className={`${num} font-semibold org-sage-text`}>{fmt(Number(tx.tenant_share), tx.currency)}</td>
+                      <td className={`${num} org-burgundy-text`}>{fmt(Number(tx.platform_commission), tx.currency)}</td>
+                      <td className={`${num} org-burgundy-text`}>{fmt(Number(tx.gateway_fee), tx.currency)}</td>
                       <td className="px-4 py-3 text-foreground-secondary">{tx.is_cod ? 'COD' : tx.gateway ? GATEWAY[tx.gateway] ?? tx.gateway : '-'}</td>
                       <td className="px-4 py-3">
                         <span className={`whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium ${STATUS[tx.status]?.color ?? 'org-sand text-foreground-secondary'}`}>

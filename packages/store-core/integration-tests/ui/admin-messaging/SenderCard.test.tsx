@@ -91,6 +91,21 @@ describe('SenderCard', () => {
     expect(JSON.parse(fetchMock.mock.calls[0][1].body).config).toEqual({ region: 'ap-south-1', whatsapp_phone_number_id: 'phone-1' })
   })
 
+  it('takes the countries an SMS sender outside India sends to', async () => {
+    fetchMock.mockResolvedValue({ ok: true, json: async () => ({ sender: existing }) })
+    render(<SenderCard url="/api/n" channel="sms" audience="customer" initial={null} badge={badge} empty="" />)
+    fireEvent.click(screen.getByRole('button', { name: /Assign/ }))
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'aws' } })
+    expect(screen.getByText('Countries it sends to')).toBeInTheDocument()
+    const inputs = screen.getAllByRole('textbox')
+    fireEvent.change(inputs[0], { target: { value: 'WERKMEISTER' } })
+    fireEvent.change(inputs[1], { target: { value: 'eu-central-1' } })
+    fireEvent.change(inputs[inputs.length - 1], { target: { value: 'DE, AT' } })
+    fireEvent.click(screen.getByRole('button', { name: /Save number/ }))
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled())
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body).config).toEqual({ region: 'eu-central-1', countries: 'DE, AT' })
+  })
+
   it('removes the number and shows the empty state', async () => {
     fetchMock.mockResolvedValue({ ok: true, json: async () => ({ sender: null }) })
     render(<SenderCard url="/api/n" channel="sms" audience="ecom" initial={existing} badge={badge} empty="Nothing assigned" />)

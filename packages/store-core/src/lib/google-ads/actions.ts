@@ -5,6 +5,7 @@ import { ExtensionsSchema, MATCH_TYPES } from './campaign-spec'
 import { adGroupBidOps, biddingTargetOps, budgetOps, loadCampaignSettings, removeOps, statusOps, type EntityRef } from './campaigns'
 import { adGroupKeywordOps, campaignNegativeOps } from './keywords'
 import { extensionOps, hasExtensions } from './assets'
+import { accountCurrency } from './account-region'
 import { AdsMutationError, OpList, rn, runLoggedCall, runMutation, type AdsAction, type AdsEntity, type ChangeActor } from './mutate'
 import type { RefreshTarget } from './refresh'
 import { audienceAttachPlan, AudienceAttachSchema } from './audiences/attach'
@@ -204,7 +205,9 @@ async function plan(a: Exclude<ManageAction, { action: 'recommendation.apply' | 
       return audienceAttachPlan(a, ads)
     case 'assets.add': {
       if (!hasExtensions(a.extensions)) throw new AdsMutationError('Pick at least one asset to add', 'validate', [], 400)
-      const currency = (await queryOne<{ c: string }>(`SELECT currency_code AS c FROM ads_account WHERE id = 1`).catch(() => null))?.c
+      const currency = await accountCurrency(
+        await queryOne<{ currency_code: string | null }>(`SELECT currency_code FROM ads_account WHERE id = 1`).catch(() => null)
+      )
       const x = a.extensions
       const counts = [
         x.sitelinks.length && `${x.sitelinks.length} sitelinks`,
@@ -218,7 +221,7 @@ async function plan(a: Exclude<ManageAction, { action: 'recommendation.apply' | 
         entityType: 'asset',
         entityId: a.campaignId,
         summary: `Added ${counts.join(', ')} to campaign ${await campaignName(a.campaignId)}`,
-        ops: extensionOps(cid, rn.campaign(cid, a.campaignId), x, { currency: currency || 'INR' }),
+        ops: extensionOps(cid, rn.campaign(cid, a.campaignId), x, { currency }),
       }
     }
   }

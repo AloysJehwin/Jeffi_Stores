@@ -116,7 +116,7 @@ export const TOOL_FIELDS: readonly FieldSpec[] = [
       { value: 'background', label: 'Run in the background (say a filler line)' },
     ],
   },
-  { key: 'filler', label: 'Filler line', kind: 'text', toolOnly: true, help: 'What the agent says while it waits.', showIf: { key: 'runtime', in: ['background'] } },
+  { key: 'filler', label: 'Filler line', kind: 'text', toolOnly: true, help: 'What the agent says while it waits, on calls in the language it is written in.', showIf: { key: 'runtime', in: ['background'] } },
 ]
 
 /** displayOptions for "only under these operations" (and resource), the common case. */

@@ -1,4 +1,20 @@
 {
+  "stripe": {
+    "title": "Card",
+    "hint": "Pay by card on Stripe's secure page. Your order is confirmed as soon as the payment goes through.",
+    "processing": "Your payment is being confirmed. The order appears here in a moment.",
+    "errors": {
+      "unauthorized": "Please sign in again.",
+      "invalid_draft": "Your checkout expired. Please review your order and try again.",
+      "forbidden": "This checkout belongs to another account.",
+      "cart_empty": "Your cart is empty.",
+      "cart_changed": "Your cart changed. Please review your order and try again.",
+      "cart_limit": "Your cart is over the limit.",
+      "stock": "Something in your cart is out of stock.",
+      "zero_total": "The order total must be more than zero.",
+      "unavailable": "Card payment isn't available right now. Choose another way to pay."
+    }
+  },
   "addons": {
     "title": "Services & warranty",
     "lineTotal": "Services & cover on this item: {amount}",
@@ -68,7 +84,7 @@
     "couponApplied": "{code} applied",
     "couponCode": "Coupon code",
     "apply": "Apply",
-    "subtotalItems": "Subtotal ({count} items)",
+    "subtotalItems": "{count, plural, one {Subtotal ({count} item)} other {Subtotal ({count} items)}}",
     "inclGst": "Incl. GST",
     "couponLine": "Coupon ({code})",
     "total": "Total",
@@ -841,6 +857,12 @@
     "orderRef": "If you can add a note to the payment, write {number}.",
     "qrAlt": "QR code to pay with {method}",
     "openLink": "Open payment link",
+    "codeHint": "Scan it with your banking app: the amount is filled in.",
+    "pixCopy": "PIX copy and paste code",
+    "notes": {
+      "paypal": "In PayPal, pay for goods and services, never with Friends and Family.",
+      "noProtection": "A payment this way is not covered by a buyer protection of the payment service."
+    },
     "unavailable": "This payment method is not available any more. Please contact the store.",
     "recordTitle": "Tell us about your payment",
     "referenceLabel": "Transaction ID",
@@ -859,6 +881,7 @@
     "errors": {
       "reference": "Enter the transaction ID from your payment.",
       "referenceOrFile": "Enter the transaction ID or add a screenshot of the payment.",
+      "referenceFormat": "A transaction ID has 4 to 64 characters: letters A to Z, digits, spaces and # / . _ -",
       "notManual": "This order is not waiting for a payment by this method.",
       "unavailable": "This payment method is not available right now. Please choose another."
     },
@@ -872,7 +895,17 @@
       "interac": "Interac e-Transfer",
       "pix": "PIX",
       "mpesa": "M-Pesa",
-      "other": "Other"
+      "other": "Other",
+      "sepa": "SEPA bank transfer",
+      "uk_bank": "UK bank transfer",
+      "promptpay": "PromptPay",
+      "paynow": "PayNow",
+      "duitnow": "DuitNow",
+      "qrph": "QR Ph",
+      "spei": "SPEI",
+      "payid": "PayID",
+      "twint": "TWINT",
+      "swish": "Swish"
     },
     "fields": {
       "account": {
@@ -885,13 +918,24 @@
         "interac": "Interac e-Transfer email",
         "pix": "PIX key",
         "mpesa": "M-Pesa number or till",
-        "other": "Pay to"
+        "other": "Pay to",
+        "sepa": "IBAN",
+        "uk_bank": "Account number",
+        "promptpay": "PromptPay ID (mobile number or ID number)",
+        "paynow": "PayNow UEN or mobile number",
+        "duitnow": "DuitNow ID",
+        "qrph": "Account or mobile number",
+        "spei": "CLABE",
+        "payid": "PayID",
+        "twint": "TWINT mobile number",
+        "swish": "Swish number"
       },
       "holder": "Account holder",
       "bankName": "Bank",
       "swift": "SWIFT / BIC",
       "routing": "Routing number / sort code",
-      "bankAddress": "Bank address"
+      "bankAddress": "Bank address",
+      "sortCode": "Sort code"
     }
   },
   "reviewAmounts": {

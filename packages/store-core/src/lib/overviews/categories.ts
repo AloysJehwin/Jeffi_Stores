@@ -3,7 +3,7 @@ import { LEAVES, SOLD_LINES, margin, num } from './catalog'
 
 // Catalogue grouped by category or brand: products, stock value at cost (Inventory overview
 // definition), sales and margin in the period vs previous, and empty or unused groups.
-// Params: $1/$2 current IST days, $3/$4 previous.
+// Params: $1/$2 current days on the store clock, $3/$4 previous.
 
 export type GroupDim = 'category' | 'brand'
 

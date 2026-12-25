@@ -8,7 +8,7 @@ vi.mock('next/headers', () => ({ headers: m.headers }))
 vi.mock('@/app-shell/site-origin', () => ({ siteOrigin: m.siteOrigin }))
 
 import { getStoreLocales, invalidateStoreLocales, parseStoreLocales, setStoreLocales } from '@/lib/i18n/store-locales'
-import { languageAlternates, localizeSitemap, requestLocalePath, storeAlternates } from '@/lib/i18n/alternates'
+import { keptFromSearch, languageAlternates, localizeSitemap, requestLocalePath, storeAlternates, storeRobots } from '@/lib/i18n/alternates'
 
 const ORIGIN = 'https://shop.example'
 const TAMIL = { defaultLocale: 'en' as const, enabled: ['en' as const, 'ta' as const] }
@@ -107,6 +107,26 @@ describe('hreflang', () => {
     expect(await storeAlternates('/brands/acme', undefined, ['hi'])).toEqual({ canonical: `${ORIGIN}/brands/acme`, languages })
     m.headers.mockResolvedValue(new Headers({ 'x-jeffi-locale': 'hi' }))
     expect((await storeAlternates('/brands/acme', undefined, ['hi'])).canonical).toBe(`${ORIGIN}/hi/brands/acme`)
+  })
+
+  it('names a beta language in hreflang but keeps its pages out of the sitemap and the index', async () => {
+    const german = { defaultLocale: 'en' as const, enabled: ['en' as const, 'de' as const] }
+    const languages = { en: `${ORIGIN}/about`, de: `${ORIGIN}/de/about`, 'x-default': `${ORIGIN}/about` }
+    expect(languageAlternates(ORIGIN, '/about', german)).toEqual(languages)
+    expect(localizeSitemap([{ url: `${ORIGIN}/about` }], ORIGIN, german)).toEqual([{ url: `${ORIGIN}/about`, alternates: { languages } }])
+    m.queryMany.mockResolvedValue(rows('en', 'en,de'))
+    m.headers.mockResolvedValue(new Headers({ 'x-jeffi-locale': 'de' }))
+    expect(await storeRobots()).toEqual({ index: false, follow: true })
+    m.headers.mockResolvedValue(new Headers({ 'x-jeffi-locale': 'en' }))
+    expect(await storeRobots()).toBeUndefined()
+  })
+
+  it('indexes a beta language that is the store\'s own default, and never a live one', async () => {
+    expect(keptFromSearch('de', { defaultLocale: 'de', enabled: ['de', 'en'] })).toBe(false)
+    expect(keptFromSearch('ta', TAMIL)).toBe(false)
+    m.queryMany.mockResolvedValue(rows('en', 'en,ta'))
+    m.headers.mockResolvedValue(new Headers({ 'x-jeffi-locale': 'ta' }))
+    expect(await storeRobots()).toBeUndefined()
   })
 
   it('drops slug paths from a one-language sitemap', () => {

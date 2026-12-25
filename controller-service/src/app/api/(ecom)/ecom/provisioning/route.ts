@@ -5,6 +5,8 @@ import { OWNER_COOKIE, resolveOwnerSession } from '@/lib/auth/owner-session'
 import { extractSessionSignals } from '@/lib/auth/session-signals-request'
 import { controlPlanePool, getOwnerTenants, getProvisioningJob } from '@/lib/tenant-registry'
 import { loadSetupOutcome } from '@/lib/tenant-registry/provisioning'
+import { paymentRequired } from '@/lib/billing/payment-required'
+import { keepStore, scheduleClosing } from '@controller/lib/billing/closing'
 import { closeStoreLines } from '@controller/lib/billing/subscription'
 import { triggerProvisioning, resolveRestoreKey } from '@controller/lib/provisioning/trigger'
 import { describePipeline, ownerPipelineView } from '@controller/lib/provisioning/pipeline-view'
@@ -23,10 +25,14 @@ export const dynamic = 'force-dynamic'
 //  deprovision  — owner cancel: the store's lines (plan and store add-ons) leave the workspace's
 //                 subscription at cycle end (lib/billing closeStoreLines); Showcase sites stay on it.
 //                 The store is torn down when its plan line ends (billing sweep / webhook), never
-//                 while it is still paid for.
+//                 while it is still paid for. An Optional store has no plan line: it gets a closing day
+//                 (lib/billing/closing).
+//  keep         — the owner keeps an Optional store that has a closing day
+
+const ENDED = ['cancelled', 'completed', 'expired']
 
 const Schema = z.object({
-  action: z.enum(['provision', 'reprovision', 'deprovision']),
+  action: z.enum(['provision', 'reprovision', 'deprovision', 'keep']),
   tenantId: z.string().uuid(),
 })
 
@@ -77,7 +83,22 @@ export async function POST(request: NextRequest) {
   const tenant = tenants.find(t => t.id === tenantId)
   if (!tenant) return NextResponse.json({ error: await controllerApi('tenantNotFound') }, { status: 404 })
 
+  if (action === 'keep') {
+    if (await keepStore(tenantId)) return NextResponse.json({ status: 'kept' })
+    return NextResponse.json({ error: 'This store is not closing' }, { status: 409 })
+  }
+
   if (action === 'deprovision') {
+    const subscribed = !!tenant.razorpay_subscription_id && !ENDED.includes(tenant.subscription_status)
+    if (!subscribed && !paymentRequired(tenant)) {
+      try {
+        const closing = await scheduleClosing(tenantId, { email: owner.email, name: owner.name })
+        if (!closing) return NextResponse.json({ error: 'This store cannot be closed now' }, { status: 409 })
+        return NextResponse.json({ status: 'closing_scheduled', endsAt: Math.floor(Date.parse(closing.closesAt) / 1000), checkoutUrl: closing.checkoutUrl })
+      } catch (e: any) {
+        return NextResponse.json({ error: e?.message || 'Failed to close the store' }, { status: 500 })
+      }
+    }
     if (!tenant.razorpay_subscription_id) {
       return NextResponse.json({ error: 'No active subscription to cancel' }, { status: 400 })
     }

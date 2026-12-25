@@ -1,16 +1,17 @@
 // SQL fragments and helpers shared by the customer and marketing overviews (customers, coupons,
 // programs, campaigns, messaging, review forms).
 import type { Bucket, Period } from '@/lib/overview/period'
+import { STORE_TZ } from '@/lib/filters/entities/shared'
 
 /** Same rule as the CRM overview: paid or COD collected, not cancelled or returned. */
 export const realized = (a = 'o') =>
   `${a}.payment_status IN ('paid', 'cod_collected') AND ${a}.status NOT IN ('cancelled', 'returned')`
 
-/** IST bounds CTE: p0 previous start, c0 current start, c1 current end (exclusive). Params $1..$3. */
+/** Bounds CTE on the store's clock: p0 previous start, c0 current start, c1 current end (exclusive). Params $1..$3. */
 export const BOUNDS = `b AS (
-  SELECT ($1::date)::timestamp AT TIME ZONE 'Asia/Kolkata' AS p0,
-         ($2::date)::timestamp AT TIME ZONE 'Asia/Kolkata' AS c0,
-         ($3::date + 1)::timestamp AT TIME ZONE 'Asia/Kolkata' AS c1)`
+  SELECT ($1::date)::timestamp AT TIME ZONE ${STORE_TZ} AS p0,
+         ($2::date)::timestamp AT TIME ZONE ${STORE_TZ} AS c0,
+         ($3::date + 1)::timestamp AT TIME ZONE ${STORE_TZ} AS c1)`
 
 export const periodArgs = (cur: Period, prev: Period) => [prev.from, cur.from, cur.to]
 
@@ -23,13 +24,13 @@ const SERIES_START: Record<Bucket, string> = {
   month: "date_trunc('month', $2::date::timestamp)",
 }
 
-/** CTE `k(bucket)` of IST buckets covering the current period (params $2, $3). */
+/** CTE `k(bucket)` of the store's buckets covering the current period (params $2, $3). */
 export const bucketsCte = (bucket: Bucket) =>
   `k AS (SELECT generate_series(${SERIES_START[bucket]}, $3::date::timestamp, INTERVAL '1 ${bucket}') AS bucket)`
 
 /** Join condition putting a timestamptz into its bucket. */
 export const inBucket = (col: string, bucket: Bucket) =>
-  `date_trunc('${bucket}', ${col} AT TIME ZONE 'Asia/Kolkata') = k.bucket`
+  `date_trunc('${bucket}', ${col} AT TIME ZONE ${STORE_TZ}) = k.bucket`
 
 export const num = (v: unknown) => (v == null || v === '' ? 0 : Number(v) || 0)
 export const numOrNull = (v: unknown) => (v == null || v === '' ? null : Number.isFinite(Number(v)) ? Number(v) : null)

@@ -17,6 +17,7 @@ import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { ArrowLeft, FileText, ExternalLink, Plus, X } from 'lucide-react'
 import { Badge, Dialog, EmptyState, Field, Fields, InfiniteFooter, ListBusy, ListFilters, SortTh, badgeCls, fetchJson, useActionToast, useFilterQuery, useInfiniteList, useListSort, type SortCol, type StatusMap } from '@/components/admin/kit'
 import { TabAction, TabActionsPortal } from '@/components/admin/channels/ui'
+import { TaxRows, type CheckoutTax } from '@/components/shared/CheckoutTax'
 import LineItemsSection, { newLineItem, fetchSeedLineItem, isBlankLine, validateDraftLines, type LineItem } from '@/components/admin/LineItemsSection'
 import { useDraftLock } from '@/hooks/useDraftLock'
 import { useAutosaveDraft } from '@/hooks/useAutosaveDraft'
@@ -65,6 +66,7 @@ interface Receipt {
   subtotal: number
   tax: number
   total: number
+  storeTax: CheckoutTax | null
 }
 
 export type View = 'list' | 'new' | 'receipt'
@@ -185,6 +187,8 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
   // Validation and submit failures are toasts; '' clears nothing.
   const setFormError = (m: string) => m && actionToast.error(m)
   const [receipt, setReceipt] = useState<Receipt | null>(null)
+  // The tax of a store abroad on the lines being typed; none in India.
+  const [storeTax, setStoreTax] = useState<CheckoutTax | null>(null)
 
   // Batch/serial assignment for perishable and serialized products
   const [batchPickerItem, setBatchPickerItem] = useState<BatchPickerItem | null>(null)
@@ -222,7 +226,7 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
       notes: notes || null,
       items: items.filter(it => !isBlankLine(it)),
       assignments: { batches: batchAssignments, batch_labels: assignedBatchLabels, serials: serialAssignments },
-      total_estimate: calcTotals(items, takesGst).subtotal,
+      total_estimate: calcTotals(items, takesGst).subtotal + (storeTax?.added ?? 0),
     }
   }
 
@@ -650,7 +654,8 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
         notes,
         subtotal,
         tax,
-        total: subtotal,
+        total: india ? subtotal : Number(data.totalAmount ?? subtotal),
+        storeTax,
       })
       showToast(data.invoiceNumber ? t('cashSale.toast.receiptCreated', { number: String(data.invoiceNumber) }) : t('cashSale.toast.recorded'), 'success')
       resetForm()
@@ -784,10 +789,12 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
                     <span>{cur(receipt.tax)}</span>
                   </div>
                 )}
+                <TaxRows tax={receipt.storeTax} place="above" />
                 <div className="flex justify-between font-bold text-foreground text-base border-t border-border-default pt-2 mt-2">
                   <span>{t('cashSale.fields.total')}</span>
                   <span>{cur(receipt.total)}</span>
                 </div>
+                <TaxRows tax={receipt.storeTax} place="below" />
               </div>
             </div>
 
@@ -926,6 +933,7 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
                   writeScope="invoices:write"
                   items={items}
                   onChange={setItems}
+                  onStoreTax={setStoreTax}
                   onStockBadgeClick={handleStockBadgeClick}
                   assignedBatchLabels={assignedBatchLabels}
                   onSerialScanned={handleSerialScanned}
@@ -1014,10 +1022,12 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
                       <span>{cur(liveTax)}</span>
                     </div>
                   )}
+                  <TaxRows tax={storeTax} place="above" />
                   <div className="flex justify-between font-bold text-foreground text-lg border-t border-border-default pt-3 mt-2">
                     <span>{t('cashSale.fields.total')}</span>
-                    <span>{cur(liveSubtotal)}</span>
+                    <span>{storeTax?.pending ? '…' : cur(liveSubtotal + (storeTax?.added ?? 0))}</span>
                   </div>
+                  <TaxRows tax={storeTax} place="below" />
                 </div>
                 <div className="pt-2 border-t border-border-default">
                   <div className="flex items-center gap-2 mb-3">

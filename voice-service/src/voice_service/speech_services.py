@@ -1,0 +1,325 @@
+"""What the start of a call needs from Pipecat, mostly mixed into the speech services speech.py builds:
+
+- Sarvam's two services connect in the background. Pipecat's setup() waits for the handshake, and the first words with
+  it; here setup() starts it and returns, and whoever needs the socket waits for it. A refused connection is tried once
+  more: nothing later on would connect the speech-to-text again, and the agent would stay deaf. Only a second refusal
+  reaches `on_pipeline_error`: the first would count against a call that hears and speaks fine by then. (Azure's services
+  don't wait for a handshake.)
+- A line whose audio was made beforehand (greeting.py) plays from the text-to-speech service's own place, as its speech:
+  the queue, interruptions, the transcript and the recording gate can't tell it from a line spoken live.
+- A line that broke off is told from one that ended: to Pipecat's "bot stopped", and the recording gate, both are the same.
+- Azure's voice makes a line that may not be interrupted to its end: Pipecat's service stops whatever it is making.
+- ReplyHold, before the model, keeps a reply from starting ahead of the greeting, and from following a hello (or a "who is
+  this?") the greeting has answered.
+- CallVAD hears a hello right at the start, which Pipecat's voice detection can't.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import math
+import time
+from collections import deque
+from collections.abc import AsyncGenerator, Callable
+from functools import lru_cache
+from typing import Any
+
+import numpy as np
+from pipecat.audio.vad.silero import SileroVADAnalyzer
+from pipecat.audio.vad.vad_analyzer import VADState
+from pipecat.frames.frames import ErrorFrame, InterruptionFrame, LLMContextFrame, TTSAudioRawFrame, VADUserStoppedSpeakingFrame
+from pipecat.processors.frame_processor import FrameDirection, FrameProcessor
+from websockets.protocol import State
+
+from .greeting import LINE_RATE
+from .log import get_logger, mask_text
+
+log = get_logger("voice.speech_services")
+
+RETRY_S = 0.5  # between a refused connection and its second try
+
+_Service: Any = object  # stands for the Pipecat service each of these is mixed into
+
+
+class _BackgroundConnect(_Service):
+    _in_setup = False
+    _first_try = False  # in the first of setup()'s handshakes
+    _opening: asyncio.Task[None] | None = None  # setup()'s connecting, while it lasts
+
+    def _is_connected(self) -> bool:
+        raise NotImplementedError
+
+    async def _on_open(self) -> None:
+        """The connecting is over, before anyone waiting for it goes on."""
+
+    async def setup(self, setup: Any) -> None:
+        self._in_setup = True
+        try:
+            await super().setup(setup)
+        finally:
+            self._in_setup = False
+
+    async def _connect(self) -> None:
+        if self._in_setup:
+            self._opening = self.create_task(self._open())
+            return
+        if self._opening is not None:
+            await self._opened()
+            if self._is_connected():
+                return
+        await super()._connect()
+
+    async def push_error(self, error_msg: str, *args: Any, **kw: Any) -> None:
+        if self._first_try and asyncio.current_task() is self._opening:  # what another task reports isn't the connection
+            log.warning("speech connection refused, trying once more", service=type(self).__name__, error=mask_text(str(error_msg))[:200])
+            return
+        await super().push_error(error_msg, *args, **kw)
+
+    async def _open(self) -> None:
+        try:
+            self._first_try = True
+            try:
+                await super()._connect()
+            finally:
+                self._first_try = False
+            if not self._is_connected():
+                await asyncio.sleep(RETRY_S)
+                await super()._connect()
+            await self._on_open()
+        finally:
+            self._opening = None
+
+    async def _opened(self, timeout: float | None = None) -> None:
+        if self._opening is not None:
+            await asyncio.wait({self._opening}, timeout=timeout)
+
+    async def _disconnect(self) -> None:
+        task, self._opening = self._opening, None
+        if task is not None and task is not asyncio.current_task():
+            await self.cancel_task(task)
+        await super()._disconnect()
+
+
+async def wait_connected(service: Any, timeout: float) -> bool:
+    """Until a service that connects in the background has done so, or failed. False: it connects with its first line
+    (Azure's), so there is nothing to wait for yet."""
+    if not isinstance(service, _BackgroundConnect):
+        return False
+    await service._opened(timeout)
+    return True
+
+
+class _SttInBackground(_BackgroundConnect):
+    """What is heard while the socket opens is kept and sent first, with the end-of-speech flushes in their places."""
+
+    _service: Any  # the Pipecat class this is mixed into
+
+    def __init__(self, **kw: Any) -> None:
+        super().__init__(**kw)
+        self._kept: deque[bytes | None] = deque()  # None: a flush
+
+    def _is_connected(self) -> bool:
+        return self._socket_client is not None
+
+    async def run_stt(self, audio: bytes) -> AsyncGenerator[Any, None]:
+        if self._opening is not None:  # waiting here would hold the audio back from the VAD as well
+            self._kept.append(audio)
+            yield None
+            return
+        async for f in super().run_stt(audio):
+            yield f
+
+    async def process_frame(self, frame: Any, direction: FrameDirection) -> None:
+        if self._opening is None or not isinstance(frame, VADUserStoppedSpeakingFrame) or self._settings.vad_signals:
+            await super().process_frame(frame, direction)
+            return
+        # Past the service's own flush, which would overtake the speech still kept.
+        await super(self._service, self).process_frame(frame, direction)
+        if self._opening is not None:
+            self._kept.append(None)
+        elif self._socket_client is not None:
+            await self._socket_client.flush()
+
+    async def cleanup(self) -> None:
+        await self._disconnect()  # a call that ends before its pipeline started gets no stop or cancel
+        await super().cleanup()
+
+    async def _on_open(self) -> None:
+        try:
+            while self._kept:  # speech arriving meanwhile joins the end of it
+                item = self._kept.popleft()
+                if item is not None:
+                    await self.process_generator(super().run_stt(item))
+                elif self._socket_client is not None:
+                    await self._socket_client.flush()
+        except Exception as e:  # noqa: BLE001
+            self._kept.clear()
+            await self.push_error(error_msg=f"Error sending kept audio: {e}", exception=e)
+
+
+class _TtsInBackground(_BackgroundConnect):
+    def _is_connected(self) -> bool:
+        ws = self._websocket
+        return ws is not None and ws.state is State.OPEN
+
+    async def run_tts(self, text: str, context_id: str) -> AsyncGenerator[Any, None]:
+        await self._opened()  # the socket is open a moment before the voice settings have gone out on it
+        async for f in super().run_tts(text, context_id):
+            yield f
+
+
+class _CallLines(_Service):
+    """Speaks one line from audio made beforehand (greeting.ReadyAudio): no request, no connection, no characters. Tells which
+    line the provider failed in, or went quiet in before it had ended it (`on_broken_off`)."""
+
+    on_broken_off: Callable[[str], None] | None = None
+    _ready: Any = None
+    _ready_context: str | None = None
+
+    def set_ready(self, audio: Any) -> None:
+        self._ready = audio
+
+    async def run_tts(self, text: str, context_id: str) -> AsyncGenerator[Any, None]:
+        ready = self._ready
+        if ready is None or text.strip() != ready.text.strip():
+            async for f in super().run_tts(text, context_id):
+                yield f
+            return
+        self._ready, self._ready_context = None, context_id
+        yield TTSAudioRawFrame(audio=ready.pcm, sample_rate=LINE_RATE, num_channels=1, context_id=context_id)
+
+    async def flush_audio(self, context_id: str | None = None) -> None:
+        # The provider was sent nothing for this line; its answer to a flush could close the next one.
+        if context_id is None or context_id != self._ready_context:
+            await super().flush_audio(context_id)
+
+    async def _push_audio_context_item(self, context_id: str, item: Any, playback: Any) -> None:
+        if isinstance(item, ErrorFrame):  # Azure ends a line that failed like any other
+            self._broke_off(context_id)
+        await super()._push_audio_context_item(context_id, item, playback)
+
+    async def _end_audio_context(self, context_id: str, playback: Any) -> None:
+        # With no audio so far nothing has broken off: Azure's is still played when it comes, Sarvam's never does.
+        if playback.stop_frame_due and playback.received_audio:
+            self._broke_off(context_id)
+        await super()._end_audio_context(context_id, playback)
+
+    def _broke_off(self, context_id: str) -> None:
+        if self.on_broken_off is not None:
+            self.on_broken_off(context_id)
+
+
+class _MakesLinesWhole(_Service):
+    """For a service whose own part in an interruption is to stop the line it is making (Azure's), also one that may not be
+    interrupted: the greeting would lose its end, the recording notice, and pass for heard."""
+
+    _service: Any  # the Pipecat class this is mixed into
+    _making: str | None = None
+
+    async def run_tts(self, text: str, context_id: str) -> AsyncGenerator[Any, None]:
+        self._making = context_id
+        try:
+            async for f in super().run_tts(text, context_id):
+                yield f
+        finally:
+            self._making = None
+
+    async def _end_audio_context(self, context_id: str, playback: Any) -> None:
+        line = self._tts_contexts.get(context_id) if context_id == self._making else None
+        await super()._end_audio_context(context_id, playback)
+        if line is not None and not line.interruptible and not playback.received_audio:
+            self._tts_contexts[context_id] = line  # given up, but played when its audio comes: still not to be interrupted
+
+    async def _handle_interruption(self, frame: InterruptionFrame, direction: FrameDirection) -> None:
+        line = self._tts_contexts.get(self._making)
+        if line is not None and not line.interruptible:
+            await super(self._service, self)._handle_interruption(frame, direction)  # only what every service does
+        else:
+            await super()._handle_interruption(frame, direction)
+
+
+@lru_cache(maxsize=None)
+def stt_class(service: Any) -> Any:
+    """Sarvam's speech-to-text service, connecting in the background."""
+    return type(service.__name__, (_SttInBackground, service), {"_service": service})
+
+
+@lru_cache(maxsize=None)
+def tts_class(service: Any, background: bool = False) -> Any:
+    """A text-to-speech service that can play a ready line; `background` (Sarvam): it also connects in the background."""
+    mixins = (_CallLines, _TtsInBackground if background else _MakesLinesWhole)
+    return type(service.__name__, (*mixins, service), {"_service": service})
+
+
+def said_so_far(context: Any) -> str | None:
+    """All the caller's words in it when the last ones are theirs; None: the model is asked for something else (a note)."""
+    messages = [m for m in context.messages if isinstance(m, dict)]
+    if not messages or messages[-1].get("role") != "user":
+        return None
+    return " ".join(" ".join(str(m.get("content") or "") for m in messages if m.get("role") == "user").split())
+
+
+class ReplyHold(FrameProcessor):
+    """Between the user turn and the model: a reply waits until the greeting is heard (`release`), so the model never
+    speaks first. One the greeting has given already (`answered`, asked with all they have said so far) isn't made at all,
+    so the agent doesn't speak twice in a row."""
+
+    def __init__(self, answered: Callable[[str], bool] = lambda _said: False, **kw: Any) -> None:
+        super().__init__(**kw)
+        self._answered = answered
+        self._holding = True
+        self._held: LLMContextFrame | None = None
+
+    async def process_frame(self, frame: Any, direction: FrameDirection) -> None:
+        await super().process_frame(frame, direction)
+        if direction == FrameDirection.DOWNSTREAM and isinstance(frame, LLMContextFrame):
+            if self._holding:
+                self._held = frame  # they all carry the one context, so the latest stands for the ones before
+            elif self._wanted(frame):
+                await self.push_frame(frame, direction)
+            return
+        if isinstance(frame, InterruptionFrame):
+            self._held = None  # it would have cut the reply short too
+        await self.push_frame(frame, direction)
+
+    async def release(self) -> None:
+        self._holding = False
+        frame, self._held = self._held, None
+        if frame is not None and self._wanted(frame):
+            await self.push_frame(frame)
+
+    def _wanted(self, frame: LLMContextFrame) -> bool:
+        said = said_so_far(frame.context)
+        return said is None or not self._answered(said)
+
+
+class CallVAD(SileroVADAnalyzer):
+    """The call's voice detection. Its events come as before; `on_window` also gets each window as it is judged, on the same
+    two thresholds. Pipecat reads no loudness from the first 0.4 s of a line and then climbs to its threshold, so no event
+    can come in the first 0.7 s, and a short hello there gets none at all."""
+
+    on_window: Callable[[bool, float], None] | None = None
+
+    def __init__(self, **kw: Any) -> None:
+        super().__init__(**kw)
+        self._judged: list[bool] = []
+
+    def voice_confidence(self, buffer: bytes) -> float:
+        confidence = super().voice_confidence(buffer)
+        self._judged.append(bool(confidence >= self.params.confidence) and loudness(buffer) >= self.params.min_volume)
+        return confidence
+
+    async def analyze_audio(self, buffer: bytes) -> VADState:
+        state = await super().analyze_audio(buffer)
+        judged, self._judged = self._judged, []
+        if self.on_window is not None:
+            now = time.monotonic()
+            for voice in judged:
+                self.on_window(voice, now)
+        return state
+
+
+def loudness(pcm: bytes) -> float:
+    """On the scale of the VAD's `min_volume`: 0 at -110 dB, 1 at -10 dB."""
+    power = float(np.mean((np.frombuffer(pcm, np.int16) / 32768.0) ** 2))
+    return (10 * math.log10(power) + 110) / 100 if power > 0 else 0.0

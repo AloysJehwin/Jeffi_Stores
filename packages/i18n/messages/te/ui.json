@@ -808,7 +808,10 @@
     "placeOrder": "ఆర్డర్ చేయండి",
     "goBack": "వెనక్కి వెళ్లండి",
     "backToCart": "కార్ట్‌కు తిరిగి వెళ్లండి",
-    "secureCheckout": "సురక్షిత చెక్‌అవుట్"
+    "secureCheckout": "సురక్షిత చెక్‌అవుట్",
+    "abroad": {
+      "dateUnavailable": "ఈ చిరునామాకు డెలివరీ తేదీ అందుబాటులో లేదు"
+    }
   },
   "showcaseParts": {
     "photos": "ఫోటోలు:",

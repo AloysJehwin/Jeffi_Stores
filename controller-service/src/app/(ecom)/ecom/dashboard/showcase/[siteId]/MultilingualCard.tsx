@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
-import { intlTag } from '@jeffi/i18n'
+import { TIME_ZONE, intlTag } from '@jeffi/i18n'
 import { formatPlatformMoney } from '@/hooks/usePlatformMoney'
 import { useToast } from '@/contexts/ToastContext'
 import { useConfirm } from '@/contexts/ConfirmContext'
@@ -11,7 +11,8 @@ import type { MultilingualState } from '@controller/lib/ecom/multilingual-state'
 import { Card } from '../../_components/Card'
 
 const inr = (n: number) => formatPlatformMoney(n, { fractionDigits: Number.isInteger(n) ? 0 : 2 })
-const fmtDate = (iso: string, locale: string) => new Date(iso).toLocaleDateString(intlTag(locale), { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' })
+// The add-on's end is Jeffi's billing, on Indian time like the billing page.
+const fmtDate = (iso: string, locale: string) => new Date(iso).toLocaleDateString(intlTag(locale), { day: 'numeric', month: 'short', year: 'numeric', timeZone: TIME_ZONE })
 
 /** The Multilingual add-on of one site: a switch, its price and where it stands on the subscription. */
 export default function MultilingualCard({ siteId, tenantSlug, initial }: { siteId: string; tenantSlug: string; initial: MultilingualState }) {

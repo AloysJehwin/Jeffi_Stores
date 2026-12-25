@@ -4,7 +4,7 @@ import { useCallback, useState } from 'react'
 import { ArrowLeft, Bell, BellOff, ExternalLink, X } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
-import { TIME_ZONE, addZonedDays, formatDate, startOfZonedDay, zonedHour, zonedToday } from '@jeffi/i18n'
+import { TIME_ZONE, addZonedDays, formatDate, fromZonedWallTime, zonedToday } from '@jeffi/i18n'
 import { useActionToast } from '@/components/admin/kit/toast'
 import DateTimePicker from '@/components/ui/DateTimePicker'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
@@ -35,9 +35,7 @@ const fmt = (iso: string, locale: string, timeZone?: string) =>
 
 /** Tomorrow 10:00 on `timeZone`, the store's clock (India's by default), as an ISO instant. */
 export function tomorrowTen(now = new Date(), timeZone = TIME_ZONE): string {
-  const ten = +startOfZonedDay(timeZone, addZonedDays(timeZone, zonedToday(timeZone, now), 1)) + 10 * 3_600_000
-  // A clock change that night moves it off 10:00 by the hour gained or lost.
-  return new Date(ten + (10 - zonedHour(timeZone, new Date(ten))) * 3_600_000).toISOString()
+  return fromZonedWallTime(timeZone, `${addZonedDays(timeZone, zonedToday(timeZone, now), 1)}T10:00`).toISOString()
 }
 /** Tomorrow 10:00 India time. */
 export const tomorrowTenIst = (now = new Date()) => tomorrowTen(now, TIME_ZONE)

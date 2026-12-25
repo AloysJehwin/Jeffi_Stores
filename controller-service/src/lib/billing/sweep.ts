@@ -3,7 +3,7 @@ import { controlPlanePool, setSubscriptionStatus, stopProvisioningJob } from '@/
 import { pauseShowcase } from '@/lib/showcase/store'
 import { SHOWCASE_PRICE_INR } from '@/lib/showcase/types'
 import { cancelSubscription, getSubscription, listSubscriptionInvoices } from '@controller/lib/payments/razorpay-subscriptions'
-import { triggerProvisioning } from '@controller/lib/provisioning/trigger'
+import { triggerProvisioning, type ProvisioningReason } from '@controller/lib/provisioning/trigger'
 import { FLAGSHIP_TENANT_ID } from '@/lib/tenancy/tenant-context'
 import { DAY_MS, effectivePaise, lineLabels, listLines, patchLine, releaseUnstartedLines, toLine, type BillingLine } from './lines'
 import { abandonPending, currentSubscription, isPaying, toSubscription } from './subscription'
@@ -35,7 +35,7 @@ const pool = () => controlPlanePool()
 const errText = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
 /** Terminate a store and tear it down (backup first, in the engine). Never Jeffi Stores (kind 'flagship'). */
-export async function closeStore(tenantId: string, status = 'cancelled'): Promise<boolean> {
+export async function closeStore(tenantId: string, status = 'cancelled', reason: ProvisioningReason = 'missed_payment'): Promise<boolean> {
   const t = (await pool().query<{ slug: string; status: string }>(`SELECT slug, status FROM tenants WHERE id = $1 AND kind = 'store'`, [tenantId])).rows[0]
   if (!t || t.status === 'terminated') return false
   await setSubscriptionStatus(tenantId, status, 'terminated')
@@ -43,7 +43,7 @@ export async function closeStore(tenantId: string, status = 'cancelled'): Promis
   // A build still going is stopped first (it can take a minute), so the teardown never reads as a finished build.
   void (async () => {
     await stopProvisioningJob(tenantId, 'stopped: the subscription ended').catch(() => false)
-    await triggerProvisioning({ action: 'deprovision', tenantId, slug: t.slug, plan: null, ownerId: owner?.owner_id ?? null, reason: 'missed_payment' })
+    await triggerProvisioning({ action: 'deprovision', tenantId, slug: t.slug, plan: null, ownerId: owner?.owner_id ?? null, reason })
   })().catch(() => {})
   return true
 }
@@ -70,6 +70,18 @@ export async function closeEndedLines(tenantId?: string): Promise<{ ended: numbe
     if (l.kind === 'store_plan' && (await closeStore(l.tenantId))) stores++
   }
   return { ended: r.rowCount ?? 0, stores }
+}
+
+/** Optional stores on the day their owner chose to close them (tenants.closes_at). */
+export async function closeDueStores(): Promise<number> {
+  const p = pool()
+  const due = await p.query<{ id: string }>(`SELECT id FROM tenants WHERE closes_at <= now() AND kind = 'store' AND NOT payment_required`)
+  let stores = 0
+  for (const { id } of due.rows) {
+    if (await closeStore(id, 'cancelled', 'owner_cancel')) stores++
+    await p.query(`UPDATE tenants SET closes_at = NULL, updated_at = now() WHERE id = $1`, [id])
+  }
+  return stores
 }
 
 /** Published sites with a workspace but no line yet get one (trial while it lasts). The platform's own sites are free. */
@@ -279,6 +291,7 @@ export async function runBillingSweep(): Promise<SweepRun> {
     run.linesEnded = r.ended
     run.storesClosed = r.stores
   })
+  await step('closing', async () => (run.storesClosed += await closeDueStores()))
   await step('migrations', () => migrations(run))
   await step('abandoned', () => abandoned(run))
   return run

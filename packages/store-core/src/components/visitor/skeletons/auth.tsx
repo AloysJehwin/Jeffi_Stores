@@ -113,10 +113,10 @@ export function StoreAuthSkeleton({ kind }: { kind: 'login' | 'signup' }) {
                 {/* A store abroad takes a number as typed: no code box or Indian grouping. */}
                 <ByRegion abroad={<div className={INPUT}>&nbsp;</div>} india={
                 <div className="flex">
-                  <span className="ui-addon inline-flex items-center px-4 py-3 border border-r-0 border-border-secondary rounded-l-lg bg-surface-secondary text-foreground-secondary text-sm font-medium">
+                  <span className="ui-addon inline-flex items-center px-4 py-3 border border-e-0 border-border-secondary rounded-s-lg bg-surface-secondary text-foreground-secondary text-sm font-medium">
                     +91
                   </span>
-                  <div className={`${INPUT} rounded-l-none`}>00000 00000</div>
+                  <div className={`${INPUT} rounded-s-none`}>00000 00000</div>
                 </div>
                 } />
               </div>
@@ -183,7 +183,7 @@ export function BusinessAuthSkeleton({ kind }: { kind: 'signin' | 'signup' }) {
   }))
   return (
     <div className="relative grid min-h-[100dvh] grid-cols-1 bg-surface lg:grid-cols-2" role="status" aria-busy="true" aria-label={t('loadingNamed', { title: c.title })}>
-      <div className="absolute right-4 top-4 z-10 flex items-center gap-3 sm:right-6 sm:top-6">
+      <div className="absolute end-4 top-4 z-10 flex items-center gap-3 sm:end-6 sm:top-6">
         <span className="hidden sm:inline-flex items-center text-sm text-foreground-secondary bg-surface/90 px-3 py-2 rounded-lg border border-border-default">
           {c.corner[0]}
         </span>
@@ -193,9 +193,9 @@ export function BusinessAuthSkeleton({ kind }: { kind: 'signin' | 'signup' }) {
       </div>
       <aside className={`relative hidden flex-col justify-between overflow-hidden p-12 lg:flex ${theme.panel}`}>
         {/* theme-exempt: translucent white tints on the brand-filled panel */}
-        <div aria-hidden className="absolute -bottom-32 -right-32 h-[420px] w-[420px] rounded-full bg-white/10" />
+        <div aria-hidden className="absolute -bottom-32 -end-32 h-[420px] w-[420px] rounded-full bg-white/10" />
         {/* theme-exempt: same tints */}
-        <div aria-hidden className="absolute -left-16 top-24 h-40 w-40 rounded-full bg-white/10" />
+        <div aria-hidden className="absolute -start-16 top-24 h-40 w-40 rounded-full bg-white/10" />
         <div className="relative flex items-center gap-3">
           {/* theme-exempt: same tints */}
           <span aria-hidden className="sk block h-9 w-9 rounded-full bg-white/15" />

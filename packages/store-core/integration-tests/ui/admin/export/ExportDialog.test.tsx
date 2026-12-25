@@ -15,6 +15,16 @@ import { ExportDialog } from '@/components/admin/export/ExportDialog'
 import { publishExportRows } from '@/components/admin/export/export-rows'
 import { DEFAULT_BRANDING, type ExportSchema } from '@/lib/export/types'
 
+let region: Record<string, unknown> | undefined
+vi.mock('@/contexts/StoreConfigContext', async importOriginal => {
+  const actual = await importOriginal<typeof import('@/contexts/StoreConfigContext')>()
+  return { ...actual, useStoreConfig: () => ({ ...actual.useStoreConfig(), region }) }
+})
+const GERMANY = { country: 'DE', currency: 'EUR', timeZone: 'Europe/Berlin', taxRegime: 'none', fyStartMonth: 1, isIndia: false }
+beforeEach(() => {
+  region = undefined
+})
+
 const schema: ExportSchema = {
   key: 'orders',
   title: 'Orders',
@@ -103,5 +113,14 @@ describe('ExportDialog', () => {
     fetchMock.mockImplementationOnce(async () => new Response(JSON.stringify({ error: 'Insufficient permissions' }), { status: 403 }))
     render(<ExportDialog open onClose={() => {}} exportKey="orders" />)
     expect(await screen.findByText('Insufficient permissions')).toBeInTheDocument()
+  })
+
+  it('abroad speaks of the store\'s own currency and clock', async () => {
+    region = GERMANY
+    render(<ExportButton exportKey="orders" />)
+    fireEvent.click(screen.getByRole('button', { name: 'Export' }))
+    await screen.findByText('Export Orders')
+    await screen.findByRole('button', { name: /Export 42 orders/ })
+    expect(document.body.textContent).not.toMatch(/GST|₹|\bIST\b/)
   })
 })

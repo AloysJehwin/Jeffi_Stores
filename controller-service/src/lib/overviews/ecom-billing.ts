@@ -17,6 +17,7 @@ import {
   billingByKind,
   bucketSeries,
   inIst,
+  inRupees,
   istBucket,
   mrrChurnRate,
   mrrMovement,
@@ -45,7 +46,7 @@ export async function getEcomBillingOverview(pool: Pool, cur: Period, margin = 0
   const bucket = bucketFor(cur)
   const params = periodParams(cur, prev)
 
-  const [mrr, plans, subs, charges, txns, wallet, series, renewals, attention, billing, lineMrr, openLines, kindRevenue, billingRenewals] = await Promise.all([
+  const [mrr, plans, subs, charges, txns, wallet, series, renewals, attention, billing, lineMrr, openLines, kindRevenue, billingRenewals, otherTxns] = await Promise.all([
     pool.query(
       `SELECT COALESCE(SUM(${MRR_SQL}) FILTER (WHERE ${PAYING_SQL}), 0)::numeric AS mrr,
               count(*) FILTER (WHERE ${PAYING_SQL})::int AS paying,
@@ -89,10 +90,10 @@ export async function getEcomBillingOverview(pool: Pool, cur: Period, margin = 0
     ),
     pool.query(
       `SELECT ${inIst('occurred_at', 1, 2)} AS cur,
-              COALESCE(SUM(gross_amount) FILTER (WHERE status <> 'failed'), 0)::numeric AS gmv,
-              COALESCE(SUM(platform_commission) FILTER (WHERE status <> 'failed'), 0)::numeric AS commission,
-              COALESCE(SUM(gateway_fee) FILTER (WHERE status <> 'failed'), 0)::numeric AS gateway_fees,
-              COALESCE(SUM(refunded_amount), 0)::numeric AS refunds,
+              COALESCE(SUM(gross_amount) FILTER (WHERE status <> 'failed' AND ${inRupees()}), 0)::numeric AS gmv,
+              COALESCE(SUM(platform_commission) FILTER (WHERE status <> 'failed' AND ${inRupees()}), 0)::numeric AS commission,
+              COALESCE(SUM(gateway_fee) FILTER (WHERE status <> 'failed' AND ${inRupees()}), 0)::numeric AS gateway_fees,
+              COALESCE(SUM(refunded_amount) FILTER (WHERE ${inRupees()}), 0)::numeric AS refunds,
               count(*) FILTER (WHERE status <> 'failed')::int AS orders,
               count(*) FILTER (WHERE status = 'failed')::int AS failed
        FROM tenant_transactions
@@ -112,7 +113,7 @@ export async function getEcomBillingOverview(pool: Pool, cur: Period, margin = 0
     pool.query(
       `WITH b AS (${bucketSeries(bucket, 1, 2)}),
        x AS (SELECT ${istBucket('occurred_at', bucket)} AS b, SUM(gross_amount) AS gmv, SUM(platform_commission) AS commission
-             FROM tenant_transactions WHERE status <> 'failed' AND ${inIst('occurred_at', 1, 2)} GROUP BY 1),
+             FROM tenant_transactions WHERE status <> 'failed' AND ${inRupees()} AND ${inIst('occurred_at', 1, 2)} GROUP BY 1),
        s AS (SELECT ${istBucket('c.at', bucket)} AS b, SUM(c.amount) AS subs
              FROM (${SUBSCRIPTION_CHARGES_SQL}) c WHERE ${inIst('c.at', 1, 2)} GROUP BY 1),
        w AS (SELECT ${istBucket('occurred_at', bucket)} AS b, -SUM(amount) AS usage
@@ -171,6 +172,14 @@ export async function getEcomBillingOverview(pool: Pool, cur: Period, margin = 0
        WHERE b.is_current AND b.status IN ${BILLING_PAYING_SQL} AND ${NOT_PLATFORM}
          AND COALESCE(b.current_end, b.start_at) BETWEEN now() - interval '1 day' AND now() + interval '8 days'`
     ),
+    // Sales in other currencies are listed beside the rupee total, never converted into it.
+    pool.query(
+      `SELECT ${inIst('occurred_at', 1, 2)} AS cur, currency, SUM(gross_amount)::numeric AS gross, count(DISTINCT tenant_id)::int AS stores
+       FROM tenant_transactions
+       WHERE status <> 'failed' AND NOT ${inRupees()} AND (${inIst('occurred_at', 1, 2)} OR ${inIst('occurred_at', 3, 4)})
+       GROUP BY 1, 2 ORDER BY 2`,
+      params
+    ),
   ])
 
   const m = mrr.rows[0]
@@ -190,6 +199,10 @@ export async function getEcomBillingOverview(pool: Pool, cur: Period, margin = 0
       refunds: round2(num(row?.refunds)),
       orders: num(row?.orders),
       failed: num(row?.failed),
+      /** Sales in currencies other than rupees, by currency code: never in gmv. */
+      gmv_other: otherTxns.rows
+        .filter(x => x.cur === cur)
+        .map(x => ({ currency: String(x.currency), amount: round2(num(x.gross)), stores: num(x.stores) })),
     }
   }
   const walletFor = (cur: boolean) => {

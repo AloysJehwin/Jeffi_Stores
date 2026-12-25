@@ -817,7 +817,8 @@ BEGIN
   END IF;
 
   IF NEW.due_at IS NOT NULL AND (TG_OP = 'INSERT' OR NEW.due_at IS DISTINCT FROM OLD.due_at) THEN
-    NEW.due_date := (NEW.due_at AT TIME ZONE 'Asia/Kolkata')::date;
+    -- The due day on the store's clock (India's for a store that names none).
+    NEW.due_date := (NEW.due_at AT TIME ZONE public.store_tz())::date;
   ELSIF TG_OP = 'UPDATE' AND NEW.due_date IS DISTINCT FROM OLD.due_date AND NEW.due_at IS NOT DISTINCT FROM OLD.due_at THEN
     NEW.due_at := NULL;
   END IF;

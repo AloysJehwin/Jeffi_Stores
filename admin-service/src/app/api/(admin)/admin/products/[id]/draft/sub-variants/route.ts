@@ -10,7 +10,7 @@ import { productDraftIdFor } from '@/lib/catalog/product-draft-id'
 import { adminApi, adminZod } from '@/lib/i18n/api-text'
 import { getStoreRegion } from '@/lib/region/store-region-server'
 import type { StoreRegion } from '@/lib/region/store-region'
-import { storePriceMsg } from '@admin/app/(admin)/admin/products/_lib/price-msgs'
+import { storePriceMsg } from '@/lib/catalog/store-price-msg'
 
 export const dynamic = 'force-dynamic'
 

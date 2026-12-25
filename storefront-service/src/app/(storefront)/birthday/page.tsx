@@ -102,7 +102,7 @@ export default function BirthdayPage() {
           <p className="mt-2 text-sm text-foreground-secondary">
             {t('intro')}
           </p>
-          <div className="mt-5 text-left">
+          <div className="mt-5 text-start">
             <label className="block text-xs font-medium text-foreground-secondary mb-1">{t('dob')}</label>
             <DatePicker
               value={dob}

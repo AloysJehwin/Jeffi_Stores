@@ -1,11 +1,12 @@
 import Link from 'next/link'
-import { useLocale, useTranslations } from 'next-intl'
-import { createFormatters } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { ap } from '@/lib/shared/admin-path'
-import { rupees, type Buyer, type Referrer, type VariantSales } from './analytics'
+import { wholeMoney, type Buyer, type Referrer, type VariantSales } from './analytics'
 
 export function ReferrerRow({ r }: { r: Referrer }) {
-  const f = createFormatters(useLocale())
+  const f = useStoreFormatters()
   return (
     <div className="flex items-center justify-between gap-2 text-sm">
       <span className="min-w-0 flex-1 truncate font-mono text-xs text-foreground" title={r.referrer}>{r.referrer}</span>
@@ -15,6 +16,7 @@ export function ReferrerRow({ r }: { r: Referrer }) {
 }
 
 export function VariantTable({ rows }: { rows: VariantSales[] }) {
+  const cur = useStoreConfig().region?.currency
   const t = useTranslations('admin.commerce')
   return (
     <table className="min-w-full text-sm">
@@ -32,7 +34,7 @@ export function VariantTable({ rows }: { rows: VariantSales[] }) {
             <td className="py-2 text-foreground">{v.variantName || <span className="italic text-foreground-muted">{t('products.analytics.noVariant')}</span>}</td>
             <td className="py-2 pl-3 text-right tabular-nums">{v.orders}</td>
             <td className="py-2 pl-3 text-right tabular-nums">{v.quantity}</td>
-            <td className="py-2 pl-3 text-right font-semibold tabular-nums">{rupees(v.revenue)}</td>
+            <td className="py-2 pl-3 text-right font-semibold tabular-nums">{wholeMoney(v.revenue, cur)}</td>
           </tr>
         ))}
       </tbody>
@@ -41,7 +43,8 @@ export function VariantTable({ rows }: { rows: VariantSales[] }) {
 }
 
 export function BuyerRow({ b, large }: { b: Buyer; large?: boolean }) {
-  const f = createFormatters(useLocale())
+  const f = useStoreFormatters()
+  const cur = useStoreConfig().region?.currency
   return (
     <Link
       href={ap(`/admin/orders?search=${b.orderNumber}`)}
@@ -53,7 +56,7 @@ export function BuyerRow({ b, large }: { b: Buyer; large?: boolean }) {
           {f.date(b.createdAt)} · {b.quantity}× #{b.orderNumber}
         </p>
       </div>
-      <span className="ml-3 whitespace-nowrap font-semibold tabular-nums text-foreground">{rupees(b.total)}</span>
+      <span className="ml-3 whitespace-nowrap font-semibold tabular-nums text-foreground">{wholeMoney(b.total, cur)}</span>
     </Link>
   )
 }

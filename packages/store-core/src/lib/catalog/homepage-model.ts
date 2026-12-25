@@ -8,6 +8,7 @@ import {
   VARIANT_STOCK_TOTAL_SQL,
   PRIOR_PRICE_SQL,
 } from '@/lib/queries'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 import { getHost } from '@/lib/tenancy/get-host'
 import { FLAGSHIP_TENANT_ID } from '@/lib/tenancy/tenant-context'
 import { getStorefrontContent, getFeatureFlags, getStoreIdentity } from '@/lib/catalog/site-controls'
@@ -92,6 +93,8 @@ export interface SectionData {
   codEnabled?: boolean
   /** The flagship's own copy and pictures for empty fields; every other store gets neutral ones. */
   flagshipCopy?: boolean
+  /** A store abroad's defaults make no Indian claims. */
+  isIndia?: boolean
   stats: { value: string; label: string }[]
   aboutCopy: string
   storeName: string
@@ -421,8 +424,9 @@ async function builtInAbout(storefront: { statsJson: string; aboutCopy: string }
   const stats = own.length
     ? own
     : resolveAboutStats('', flagshipCopy).map(s => (t && ABOUT_STAT_KEYS[s.label] ? { ...s, label: t(ABOUT_STAT_KEYS[s.label]) } : s))
-  const aboutCopy = storefront.aboutCopy.trim() || (t ? t('story', { storeName }) : defaultAboutCopy('', storeName))
-  return { stats, aboutCopy }
+  const { isIndia } = await getStoreRegion()
+  const aboutCopy = storefront.aboutCopy.trim() || (t ? t(isIndia ? 'story' : 'abroad.story', { storeName }) : defaultAboutCopy('', storeName, isIndia))
+  return { stats, aboutCopy, isIndia }
 }
 
 /** The data the given sections need, and nothing else. */
@@ -440,7 +444,7 @@ export interface HomeBase {
   page: HomepagePage
   audience: HomepageAudience
   draft?: HomepageDraftState | null
-  shared: Pick<SectionData, 'gstEnabled' | 'codEnabled' | 'flagshipCopy' | 'stats' | 'aboutCopy' | 'storeName' | 'businessLandingUrl' | 'businessSignupUrl'>
+  shared: Pick<SectionData, 'gstEnabled' | 'codEnabled' | 'flagshipCopy' | 'isIndia' | 'stats' | 'aboutCopy' | 'storeName' | 'businessLandingUrl' | 'businessSignupUrl'>
 }
 
 async function businessLinks() {
@@ -470,14 +474,14 @@ export async function loadHomeBase(opts: Pick<PageModelOptions, 'surface' | 'pag
   ])
   // Flagship copy is withheld from tenants; an unset value means a tenant that hasn't written one.
   const flagshipCopy = !tenantId || tenantId === FLAGSHIP_TENANT_ID
-  const { stats, aboutCopy } = await builtInAbout(storefront, identity.name, flagshipCopy)
+  const { stats, aboutCopy, isIndia } = await builtInAbout(storefront, identity.name, flagshipCopy)
   return {
     locale,
     surface,
     page,
     audience,
     draft,
-    shared: { gstEnabled, codEnabled, flagshipCopy, stats, aboutCopy, storeName: identity.name, ...links },
+    shared: { gstEnabled, codEnabled, flagshipCopy, isIndia, stats, aboutCopy, storeName: identity.name, ...links },
   }
 }
 
@@ -619,7 +623,7 @@ function sectionItems(s: HomepageSection, data: SectionData): Record<string, str
       .filter(i => i.url && (s.type === 'social_strip' ? i.imageUrl : (i as Record<string, string>).title?.trim()))
     return rows.length ? rows : null
   }
-  const tiles = rows ?? tileDefaultsFor(s.type, data.flagshipCopy ?? true)
+  const tiles = rows ?? tileDefaultsFor(s.type, data.flagshipCopy ?? true, data.isIndia ?? true)
   return s.type === 'trust_strip' && tiles
     ? honestTrustTiles(tiles as { icon: string; label: string }[], { freeShippingThreshold: data.freeShippingThreshold, codEnabled: data.codEnabled ?? true })
     : tiles
@@ -688,7 +692,7 @@ export function toHomeModelJson({ audience, sections, data }: HomeModel): HomeMo
     if (business) extras[s.id] = business
   }
   const sectionsJson: HomeSectionJson[] = sections.map(s => {
-    const d = copyDefaultsFor(s.type, data.flagshipCopy ?? true)
+    const d = copyDefaultsFor(s.type, data.flagshipCopy ?? true, data.isIndia ?? true)
     const video = safeHref(typeof s.config?.video === 'string' ? s.config.video : null)
     return {
       ...s,

@@ -1,5 +1,5 @@
 import type { FieldKeys } from '../client'
-import { unionEntity } from '../clauses'
+import { STORE_TZ, unionEntity } from '../clauses'
 import { buildVectorSearchClause } from '../search'
 import type { FieldSql, FilterBranch } from '../types'
 import { INVOICE_ALIASES, INVOICE_FIELDS } from './invoices.fields'
@@ -9,11 +9,11 @@ import { INVOICE_ALIASES, INVOICE_FIELDS } from './invoices.fields'
 
 type InvoiceKey = FieldKeys<typeof INVOICE_FIELDS>
 
-const TODAY = `(now() AT TIME ZONE 'Asia/Kolkata')::date`
+const TODAY = `(now() AT TIME ZONE ${STORE_TZ})::date`
 /** Unpaid on a still-live document, invoice dated over 30 days ago (the overview's overdue receivable). */
 const overdue = (a: string) =>
   `${a}.payment_status IN ('unpaid', 'partial') AND ${a}.status NOT IN ('cancelled', 'returned', 'draft', 'cancel_rejected')
-    AND (${a}.invoice_date AT TIME ZONE 'Asia/Kolkata')::date < ${TODAY} - 30`
+    AND (${a}.invoice_date AT TIME ZONE ${STORE_TZ})::date < ${TODAY} - 30`
 
 const ORDER_SQL: Record<InvoiceKey, FieldSql> = {
   source: { kind: 'enum', expr: 'o.source' },
@@ -54,7 +54,11 @@ const CASH_SQL: Record<InvoiceKey, FieldSql> = {
   },
 }
 
-const IST_DAY = (c: string) => `to_char(${c} AT TIME ZONE 'Asia/Kolkata', 'YYYY-MM-DD')`
+const STORE_DAY = (c: string) => `to_char(${c} AT TIME ZONE ${STORE_TZ}, 'YYYY-MM-DD')`
+
+/** A sale before tax. Abroad one made while the store charged no tax has no such figure: it is the total. */
+export const netAmount = (sale: string) =>
+  `CASE WHEN ${sale}.tax_lines IS NULL AND (SELECT public.store_country()) <> 'IN' THEN ${sale}.total_amount ELSE ${sale}.taxable_amount END`
 // Keyset on milliseconds: the batch cursor comes back as a JS Date, which drops microseconds.
 const KEY_AT = (c: string) => `date_trunc('milliseconds', COALESCE(${c}, '-infinity'::timestamptz))`
 
@@ -77,14 +81,14 @@ export const INVOICE_BRANCHES: [FilterBranch<InvoiceKey>, FilterBranch<InvoiceKe
     export: {
       columns: {
         invoice_number: 'o.invoice_number',
-        invoice_date: IST_DAY('o.invoice_date'),
+        invoice_date: STORE_DAY('o.invoice_date'),
         source: 'o.source',
         document: 'o.order_number',
         customer: 'o.customer_name',
         phone: 'o.customer_phone',
         email: 'o.customer_email',
         gstin: 'o.buyer_gstin',
-        taxable: 'o.taxable_amount',
+        taxable: netAmount('o'),
         cgst: 'o.cgst_amount',
         sgst: 'o.sgst_amount',
         igst: 'o.igst_amount',
@@ -116,12 +120,12 @@ export const INVOICE_BRANCHES: [FilterBranch<InvoiceKey>, FilterBranch<InvoiceKe
     export: {
       columns: {
         invoice_number: 'cs.invoice_number',
-        invoice_date: IST_DAY('cs.invoice_date'),
+        invoice_date: STORE_DAY('cs.invoice_date'),
         source: "'cash_sale'",
         document: 'cs.sale_number',
         customer: 'cs.customer_name',
         phone: 'cs.customer_phone',
-        taxable: 'cs.taxable_amount',
+        taxable: netAmount('cs'),
         cgst: 'cs.cgst_amount',
         sgst: 'cs.sgst_amount',
         igst: 'cs.igst_amount',

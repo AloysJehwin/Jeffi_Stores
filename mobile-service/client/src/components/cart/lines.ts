@@ -1,10 +1,9 @@
 import type { CartLine } from '../../api/cart'
-import { inr } from '../../lib/format'
 import { unitSymbol } from '../../../../../packages/api-contracts/src/unit-symbol'
 
-// Cart pricing exactly as the web's CartContext (getCartTotal / getCartTax) and digital-lines.ts compute it.
+export { money } from '../../lib/format'
 
-export const money = (n: number | string | null | undefined) => `₹${inr(n)}`
+// Cart pricing exactly as the web's CartContext (getCartTotal / getCartTax) and digital-lines.ts compute it.
 
 /** ft2 → ft², "Pack of 12" as typed (unitSymbol, the web's rule). */
 export const unitText = (label: string | null | undefined): string => unitSymbol(label)

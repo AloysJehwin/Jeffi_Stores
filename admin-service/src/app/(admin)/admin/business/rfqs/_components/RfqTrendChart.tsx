@@ -75,9 +75,8 @@ export default function RfqTrendChart({ data }: { data: RfqTrendPoint[] }) {
                 rx={2}
                 className="fill-accent-500"
               >
-                <title>
-                  {shortMonth(p.month, locale)} {p.month.split('-')[0]}: {p.count}
-                </title>
+                {/* One text: React leaves a title of several pieces empty on the server. */}
+                <title>{`${shortMonth(p.month, locale)} ${p.month.split('-')[0]}: ${p.count}`}</title>
               </rect>
             ))}
 

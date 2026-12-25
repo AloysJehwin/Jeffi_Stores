@@ -85,11 +85,11 @@ export default function AddonChoices({
                       <span className="flex items-baseline justify-between gap-3">
                         <span className="min-w-0 text-sm font-medium text-foreground">
                           {o.name}
-                          {c && <span className={`ml-1 ${ADDON_NOTE_CLS}`}>{c}</span>}
+                          {c && <span className={`ms-1 ${ADDON_NOTE_CLS}`}>{c}</span>}
                         </span>
                         <span className={ADDON_PRICE_CLS}>
                           +{fmt.money(o.charged_price)}
-                          <span className={`ml-1 ${ADDON_NOTE_CLS}`}>{per(o)}</span>
+                          <span className={`ms-1 ${ADDON_NOTE_CLS}`}>{per(o)}</span>
                         </span>
                       </span>
                       {o.description && <span className="mt-0.5 block text-xs text-foreground-muted">{o.description}</span>}

@@ -1,6 +1,20 @@
 {
   "api": {
     "integrations": {
+      "stripe": {
+        "ownerOnly": "Only the owner can change the Stripe account.",
+        "notConnected": "No Stripe account is connected.",
+        "testOk": "Stripe accepted the key.",
+        "keyRefused": "Stripe refused the key: {reason}",
+        "badWebhookSecret": "The webhook signing secret starts with whsec_.",
+        "webhookSecretRequired": "Paste the webhook signing secret from Stripe.",
+        "key": {
+          "off": "Card payments through Stripe are not available.",
+          "secret_key": "That is a secret key. Create a restricted key (rk_) with only the permissions listed.",
+          "not_restricted": "Paste a restricted key: it starts with rk_.",
+          "wrong_mode": "This key is for the other Stripe mode. Use a key of the mode shown on the card."
+        }
+      },
       "phonePeOwnerOnly": "Only the owner can change the PhonePe credentials.",
       "razorpayCentralKeys": "This store collects on the central account; its Razorpay keys are not set here.",
       "razorpayOwnerOnly": "Only the store owner can change the Razorpay keys.",
@@ -645,6 +659,7 @@
       "siteBuilder": "Site builder",
       "siteControls": "Site controls",
       "shippingZones": "Shipping zones",
+      "taxes": "Taxes",
       "controls": "Controls",
       "settings": "Settings",
       "wallet": "Wallet",
@@ -2739,6 +2754,14 @@
       "cli": {
         "title": "Command-line tool (CLI)",
         "why": "Manage products, orders and more from your terminal with `jeffi login`."
+      },
+      "wallet-abroad": {
+        "title": "Wallet balance",
+        "why": "AI and messages are paid from your wallet; a low balance pauses them."
+      },
+      "brands-abroad": {
+        "title": "At least one brand",
+        "why": "Brand pages and filters, and Google listings need a brand."
       }
     }
   },
@@ -3326,7 +3349,9 @@
         "admin_sms": "Staff sign-in codes sent by SMS",
         "inbox_whatsapp": "Chats you answer under Conversations, WhatsApp. Nothing automatic goes out from it",
         "ecom_whatsapp": "Sign-in codes, support replies, campaigns and outreach messages",
-        "ecom_sms": "Sign-in codes and campaigns sent by SMS"
+        "ecom_sms": "Sign-in codes and campaigns sent by SMS",
+        "abroad_sms": "Order updates to customers in {countries} who choose SMS",
+        "abroad_whatsapp": "Order updates to customers who choose WhatsApp"
       },
       "source": {
         "own": "Own number",
@@ -3347,7 +3372,8 @@
         "phoneUse": "Invoices, quotations and packing slips only. Shoppers never see it on your website, app or emails.",
         "whatsapp": "WhatsApp chat link",
         "whatsappUse": "The WhatsApp link on your website, invoices and quotations",
-        "unlinked": "This number is not linked here, so chats to it do not show in this admin."
+        "unlinked": "This number is not linked here, so chats to it do not show in this admin.",
+        "phoneUseEu": "Invoices, quotations, packing slips and your legal pages. Shoppers see it nowhere else on your website, app or emails."
       },
       "change": "Change",
       "notSet": "Not set"
@@ -3907,6 +3933,36 @@
     }
   },
   "integrations": {
+    "stripe": {
+      "title": "Stripe (cards)",
+      "subtitle": "Shoppers pay by card on Stripe's page; the money goes to your own Stripe account.",
+      "testMode": "Test mode",
+      "connected": "Connected",
+      "notConnected": "Not connected",
+      "key": "Key",
+      "keyWrongMode": "This key doesn't match the current Stripe mode, so checkout doesn't offer Stripe.",
+      "secretMissing": "The webhook signing secret is missing: paid orders can't be recorded.",
+      "permissionsTitle": "Create a restricted key in Stripe with these permissions and nothing else:",
+      "webhookTitle": "In Stripe, add a webhook endpoint with this address:",
+      "eventsTitle": "and send it these events:",
+      "copy": "Copy",
+      "keyLabel": "Restricted key",
+      "keyHintTest": "Starts with rk_test_. A secret key (sk_) is refused.",
+      "keyHintLive": "Starts with rk_live_. A secret key (sk_) is refused.",
+      "secretLabel": "Webhook signing secret",
+      "secretHint": "Starts with whsec_, shown on the webhook endpoint in Stripe.",
+      "secretKeep": "Leave empty to keep the saved secret.",
+      "ownerOnly": "Only the store's owner can connect Stripe.",
+      "save": "Save",
+      "saved": "Stripe is connected.",
+      "saveFailed": "Could not save. Try again.",
+      "test": "Test connection",
+      "testFailed": "The test failed.",
+      "replace": "Replace key",
+      "disconnect": "Disconnect",
+      "disconnectConfirm": "Disconnect Stripe? Checkout stops offering card payments at once.",
+      "disconnected": "Stripe is disconnected."
+    },
     "ownApp": {
       "labels": {
         "google": "Google OAuth client",
@@ -5154,7 +5210,9 @@
     },
     "region": {
       "payments": "Razorpay, UPI, cash on delivery, Indian bank transfers and GST are for stores in India. Take payments with the manual methods below, such as an international bank transfer.",
-      "messaging": "Platform SMS and WhatsApp reach Indian numbers only, so they are off for stores outside India. Customers still get email."
+      "messaging": "Platform SMS and WhatsApp reach Indian numbers only, so they are off for stores outside India. Customers still get email.",
+      "smsHint": "Order updates by SMS from your own number, to customers in {countries} who choose them on their account page. Each message is paid from your wallet.",
+      "whatsappHint": "Order updates by WhatsApp from your own number, to customers who choose them on their account page. Each message is paid from your wallet."
     },
     "abroad": {
       "autoAwb": "Delhivery AWBs are for stores in India. Outside India you ship with your own carrier and add the tracking number to each order.",
@@ -5163,7 +5221,11 @@
       "registration": "Registration number",
       "registrationHint": "Optional. The register and number your business is entered under. Your legal notice shows it.",
       "phoneNeeded": "A store in the EU must show a phone number in its legal notice. Add one here; shoppers see it only on your legal pages.",
-      "emailNeeded": "Your legal notice needs an email address shoppers can write to. Until you add one, it shows a no-reply address."
+      "emailNeeded": "Your legal notice needs an email address shoppers can write to. Until you add one, it shows a no-reply address.",
+      "orderPending": "Paid orders wait for you to confirm them.",
+      "orderConfirmed": "Orders confirm once you approve the payment; you move them to processing, which checks and deducts stock.",
+      "delivery": "Default weights for products that have none of their own.",
+      "warehouse": "Orders ship from the default warehouse, and returns go back to it."
     }
   },
   "homepage": {
@@ -6158,7 +6220,20 @@
       "siteBuilder": "Site builder",
       "blockBuilder": "Block builder"
     },
-    "draftNoun": "homepage"
+    "draftNoun": "homepage",
+    "abroad": {
+      "savingHint": "Each card shows its saving against the list price.",
+      "playLimitHint": "Days roll over at midnight in the store's time zone, weeks on Monday.",
+      "amountOff": "Amount off",
+      "prizesHint": "Up to 12. Percent prizes need a value from 1 to 90, amount prizes a value above 0; a no-win segment needs only a label.",
+      "unused": "{count, plural, one {One prize is} other {{count} prizes are}} not used yet — each needs a label; percent prizes a value from 1 to 90, amount prizes a value above 0.",
+      "icons": {
+        "Receipt": "Receipt (invoice)",
+        "Banknote": "Banknote (cash)",
+        "MapPin": "Map pin (location)"
+      },
+      "bandsHint": "Amounts in {currency} with commas between them, such as 299, 499, 999. Up to {max}; clear it for the built-in ones."
+    }
   },
   "images": {
     "chooseFromGallery": "Choose from Gallery",
@@ -7292,6 +7367,10 @@
       },
       "drafts": {
         "title": "{count, plural, one {{count} draft PO} other {{count} draft POs}} not sent for over {days} days"
+      },
+      "abroad": {
+        "payables": "{amount} of supplier bills past due",
+        "payablesDue": "{amount} due to suppliers in the next {days} days"
       }
     },
     "agent": {
@@ -7467,11 +7546,14 @@
       "cancelled": {
         "title": "{count, plural, one {{count} cash sale cancelled in this period} other {{count} cash sales cancelled in this period}}",
         "sub": "₹{amount} reversed",
-        "subRate": "₹{amount} reversed, {rate}% of bills"
+        "subRate": "₹{amount} reversed, {rate}% of bills",
+        "subAbroad": "{amount} reversed",
+        "subRateAbroad": "{amount} reversed, {rate}% of bills"
       },
       "unlinked": {
         "title": "{count, plural, one {{count} line sold without a catalogue product} other {{count} lines sold without a catalogue product}}",
-        "sub": "₹{amount} not tracked against stock"
+        "sub": "₹{amount} not tracked against stock",
+        "subAbroad": "{amount} not tracked against stock"
       }
     },
     "tasks": {
@@ -7571,7 +7653,8 @@
       },
       "overdue": {
         "title": "Rs {amount} owed by B2B buyers for over {days} days",
-        "sub": "{count, plural, one {{count} unpaid order} other {{count} unpaid orders}}"
+        "sub": "{count, plural, one {{count} unpaid order} other {{count} unpaid orders}}",
+        "titleAbroad": "{amount} owed by B2B buyers for over {days} days"
       },
       "dormant": {
         "title": "{count, plural, one {{count} approved account with no order yet} other {{count} approved accounts with no order yet}}"
@@ -7665,7 +7748,9 @@
       "overdue": {
         "title": "{count, plural, one {{count} unpaid invoice older than {days} days} other {{count} unpaid invoices older than {days} days}}",
         "sub": "₹{amount} outstanding",
-        "subOld": "₹{amount} outstanding, {old} over 60 days"
+        "subOld": "₹{amount} outstanding, {old} over 60 days",
+        "subAbroad": "{amount} outstanding",
+        "subOldAbroad": "{amount} outstanding, {old} over 60 days"
       },
       "drafts": {
         "title": "{count, plural, one {{count} draft invoice not finalized} other {{count} draft invoices not finalized}}",
@@ -7736,12 +7821,16 @@
       },
       "drafts": {
         "title": "{count, plural, one {{count} draft PO not sent for over {days} days} other {{count} draft POs not sent for over {days} days}}"
+      },
+      "abroad": {
+        "payables": "{amount} of supplier bills past due"
       }
     },
     "quotations": {
       "expiring": {
         "title": "{count, plural, one {{count} open quotation expiring this week} other {{count} open quotations expiring this week}}",
-        "sub": "₹{amount} to follow up before day {days}"
+        "sub": "₹{amount} to follow up before day {days}",
+        "subAbroad": "{amount} to follow up before day {days}"
       },
       "drafts": {
         "title": "{count, plural, one {{count} draft quotation older than {days} days} other {{count} draft quotations older than {days} days}}",
@@ -7749,7 +7838,8 @@
       },
       "lapsed": {
         "title": "{count, plural, one {{count} quotation past {days} days without an order} other {{count} quotations past {days} days without an order}}",
-        "sub": "₹{amount} quoted; re-quote or close"
+        "sub": "₹{amount} quoted; re-quote or close",
+        "subAbroad": "{amount} quoted; re-quote or close"
       }
     },
     "shelving": {
@@ -7779,7 +7869,8 @@
       },
       "due": {
         "title": "{count, plural, one {{count} renewal due in the next {days} days} other {{count} renewals due in the next {days} days}}",
-        "sub": "₹{amount} expected; check stock for physical items"
+        "sub": "₹{amount} expected; check stock for physical items",
+        "subAbroad": "{amount} expected; check stock for physical items"
       },
       "ending": {
         "title": "{count, plural, one {{count} active subscription set to cancel at cycle end} other {{count} active subscriptions set to cancel at cycle end}}"
@@ -7906,7 +7997,78 @@
       "name": "Give each method that is on the name customers will see.",
       "payee": "Add where to pay (the account, a payment link or a QR code) for each method that is on.",
       "link": "The payment link must start with https://.",
-      "qr": "The QR code must be an image link that starts with https://."
+      "qr": "The QR code must be an image link that starts with https://.",
+      "details": "Correct the details marked in each method that is on."
+    },
+    "check": {
+      "missing": "Required for this method.",
+      "iban": "This does not look like a valid IBAN. Check the country code, the length and the digits.",
+      "sepaIban": "This is not a valid IBAN of a SEPA country. Check the country code, the length and the digits.",
+      "bic": "A BIC has 8 or 11 letters and digits.",
+      "sortCode": "A sort code has 6 digits.",
+      "ukAccount": "A UK account number has 6 to 10 digits.",
+      "clabe": "This is not a valid CLABE. It has 18 digits, and the last one must match the others.",
+      "bsb": "A BSB has 6 digits.",
+      "aba": "This routing number does not add up. A US routing number has 9 digits, the last one a check digit.",
+      "pix": "This does not look like a PIX key: a CPF, a CNPJ, an email, a phone number starting with +55 or a random key.",
+      "promptpay": "Enter a Thai mobile number, a 13-digit national ID or tax ID, or a 15-digit e-wallet ID.",
+      "paynow": "Enter a Singapore mobile number or a UEN."
+    },
+    "notes": {
+      "paypal": "The pay page asks customers to pay in PayPal for goods and services, never with Friends and Family.",
+      "noProtection": "The pay page tells customers that a payment this way is not covered by a buyer protection of the payment service."
+    }
+  },
+  "ship24": {
+    "status": {
+      "title": "Automatic updates",
+      "on": "On: Ship24 adds this parcel's updates to the timeline.",
+      "pending": "Registering the number with Ship24…",
+      "off": "Off for this number. Save the tracking number again to turn them on.",
+      "notConnected": "Off: Ship24 is not connected.",
+      "keyRefused": "Off: Ship24 did not accept the store's key.",
+      "refused": "Off: Ship24 refused the number. Check it and save it again.",
+      "quota": "Off: the store's Ship24 plan has no shipments left for this period.",
+      "noPlan": "Off: the store's Ship24 account has no active plan.",
+      "failed": "Off: Ship24 could not be reached. Save the tracking number again to retry."
+    },
+    "card": {
+      "subtitle": "Automatic tracking updates for parcels you send with your own carrier, on your own Ship24 account.",
+      "plans": "Ship24 has a free plan; <link>its price page</link> tells what each plan covers.",
+      "webhookUrl": "Webhook address",
+      "webhookHint": "Paste it in Ship24 under Webhooks, then copy the webhook secret shown there into the field below.",
+      "copy": "Copy the address",
+      "apiKey": "Ship24 API key",
+      "apiKeyHint": "A key is saved. Type a new one only to replace it.",
+      "webhookSecret": "Webhook secret",
+      "secretHint": "Without it, Ship24's updates are refused.",
+      "secretKept": "A secret is saved. Leave empty to keep it.",
+      "connect": "Connect",
+      "update": "Save",
+      "saving": "Saving…",
+      "saved": "Ship24 is connected.",
+      "disconnect": "Disconnect",
+      "removing": "Disconnecting…",
+      "removed": "Ship24 is disconnected.",
+      "confirmRemove": "Parcels stop getting automatic updates. The updates already on orders stay.",
+      "testing": "Testing…",
+      "failed": "That did not work. Try again.",
+      "ownerOnly": "Only the owner can connect or change Ship24.",
+      "test": {
+        "button": "Test the connection",
+        "ok": "Ship24 accepts the store's key.",
+        "keyRefused": "Ship24 did not accept the key.",
+        "quota": "Ship24 accepts the key, but the plan has no shipments left for this period.",
+        "noPlan": "Ship24 accepts the key, but the account has no active plan.",
+        "unreachable": "Ship24 could not be reached. Try again shortly.",
+        "notConnected": "Ship24 is not connected."
+      }
+    },
+    "api": {
+      "ownerOnly": "Only the owner can change the Ship24 account.",
+      "abroadOnly": "Ship24 is for stores outside India.",
+      "keyRefused": "Ship24 did not accept this key.",
+      "unreachable": "Ship24 could not be reached. Try again shortly."
     }
   }
 }

@@ -808,7 +808,10 @@
     "placeOrder": "অর্ডার দিন",
     "goBack": "ফিরে যান",
     "backToCart": "কার্টে ফিরে যান",
-    "secureCheckout": "নিরাপদ চেকআউট"
+    "secureCheckout": "নিরাপদ চেকআউট",
+    "abroad": {
+      "dateUnavailable": "এই ঠিকানার জন্য ডেলিভারির তারিখ পাওয়া যায়নি"
+    }
   },
   "showcaseParts": {
     "photos": "ছবি:",

@@ -26,6 +26,8 @@ import {
 import { query, queryOne } from '@/lib/shared/db'
 
 const mockQuery = vi.mocked(query)
+// Vitest sets BASE_URL to '/', so the store's address is always given here.
+const STORE = 'https://store.example'
 const mockQueryOne = vi.mocked(queryOne)
 
 // ---- Pure functions --------------------------------------------------------
@@ -81,7 +83,7 @@ describe('buildClickTrackingUrl', () => {
 
   it('returns a URL with encoded destination', () => {
     const dest = 'https://example.com/products?q=test&page=1'
-    const url = buildClickTrackingUrl('sent-456', dest)
+    const url = buildClickTrackingUrl('sent-456', dest, STORE)
     expect(url).toContain('id=sent-456')
     expect(url).toContain(encodeURIComponent(dest))
     expect(url).toContain('/api/email-events/click')
@@ -106,7 +108,7 @@ describe('buildClickTrackingUrl', () => {
 describe('rewriteLinksForTracking', () => {
   it('rewrites href links to tracking URLs', () => {
     const html = '<a href="https://example.com/page">Click</a>'
-    const result = rewriteLinksForTracking(html, 'sent-789')
+    const result = rewriteLinksForTracking(html, 'sent-789', STORE)
     expect(result).not.toContain('href="https://example.com/page"')
     expect(result).toContain('/api/email-events/click')
     expect(result).toContain('sent-789')
@@ -114,7 +116,7 @@ describe('rewriteLinksForTracking', () => {
 
   it('rewrites multiple links', () => {
     const html = '<a href="https://a.com">A</a> <a href="https://b.com">B</a>'
-    const result = rewriteLinksForTracking(html, 's1')
+    const result = rewriteLinksForTracking(html, 's1', STORE)
     const matches = result.match(/api\/email-events\/click/g)
     expect(matches).toHaveLength(2)
   })
@@ -147,7 +149,7 @@ describe('wrapWithTracking', () => {
 
   it('rewrites links within the html', () => {
     const html = '<a href="https://example.com">Link</a>'
-    const result = wrapWithTracking(html, 'sent-2', 'https://unsub.com')
+    const result = wrapWithTracking(html, 'sent-2', 'https://unsub.com', STORE)
     expect(result).toContain('/api/email-events/click')
   })
 })

@@ -93,13 +93,21 @@ describe('runCopy', () => {
 })
 
 describe('runPictures', () => {
-  it('searches awaited and counts every picture, sketch ones included', async () => {
+  it('counts every picture, sketch ones included, and says how many are still coming', async () => {
     h.getShowcaseById.mockResolvedValue({ id: 's1', content: {} })
-    h.findPhotos.mockResolvedValue(true)
+    h.findPhotos.mockResolvedValue({ searched: true, coming: 1 })
     h.sitePictures.mockResolvedValue(3)
-    expect(await runPictures('c1')).toEqual({ siteId: 's1', pictures: 3, searched: true })
+    expect(await runPictures('c1')).toEqual({ siteId: 's1', pictures: 3, searched: true, coming: 1 })
     expect(h.findPhotos).toHaveBeenCalledWith({ id: 's1', content: {} }, { whatTheyDo: 'Sweet shop' }, { id: 'c1', category: 'Sweets', city: 'Madurai' })
     expect(h.sitePictures).toHaveBeenCalledWith('s1', true)
+  })
+
+  it('looks for no trade the old business had once they named another', async () => {
+    h.contactOrThrow.mockResolvedValue({ ...contact, business_name: 'Refone', extra: { provenance: { businessName: { source: 'call', at: '2026-12-07T06:00:00.000Z', was: 'Sri Ganesh Sweets' } } } })
+    h.getShowcaseById.mockResolvedValue({ id: 's1', content: {} })
+    h.findPhotos.mockResolvedValue({ searched: false, coming: 0 })
+    await runPictures('c1')
+    expect(h.findPhotos).toHaveBeenCalledWith(expect.anything(), expect.anything(), { id: 'c1', category: null, city: 'Madurai' })
   })
 
   it('a search that throws is not a failure: the count says what the site has', async () => {
@@ -107,7 +115,7 @@ describe('runPictures', () => {
     h.findPhotos.mockRejectedValue(new Error('providers down'))
     h.sitePictures.mockResolvedValue(0)
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
-    expect(await runPictures('c1')).toEqual({ siteId: 's1', pictures: 0, searched: false })
+    expect(await runPictures('c1')).toEqual({ siteId: 's1', pictures: 0, searched: false, coming: 0 })
     warn.mockRestore()
   })
 

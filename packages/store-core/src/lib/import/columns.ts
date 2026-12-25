@@ -385,6 +385,9 @@ export const SUB_VARIANT_COLUMNS: ImportColumn[] = [
   { key: 'extra_delivery_charge', header: 'sub_variant.extra_delivery_charge', coerce: 'number', rowTypes: ['sub_variant'], help: 'Blank uses the variant\'s' },
 ]
 
+/** A column's note for a store outside India: tax where it says GST. Headers stay, so either sheet imports anywhere. */
+export const helpAbroad = (help: string): string => help.replace(/\bincl\. GST\b/g, 'incl. tax').replace(/\bex GST\b/g, 'before tax')
+
 // Every column, in template order. Header labels are unique across the whole set,
 // so a parsed row maps unambiguously back to (section, key).
 export const ALL_COLUMNS: ImportColumn[] = [

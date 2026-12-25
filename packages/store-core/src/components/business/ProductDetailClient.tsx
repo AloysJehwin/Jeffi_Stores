@@ -378,7 +378,7 @@ export default function ProductDetailClient({
     returnDays,
     replacementAllowed,
     replacementDays,
-    isCodAllowed: product.is_cod_allowed ?? false,
+    isCodAllowed: isIndia && (product.is_cod_allowed ?? false),
     freeShippingThreshold,
     deliveryChargesEnabled,
   }
@@ -470,7 +470,7 @@ export default function ProductDetailClient({
           // Bulk orders take the product's lead time when it is longer than normal handling.
           handlingDays={Math.max(Number(product.handling_days ?? 2), Number((product as { lead_time_days?: number | null }).lead_time_days ?? 0))}
           moq={(product as { moq?: number | null }).moq ?? null}
-          isCodAllowed={product.is_cod_allowed ?? false}
+          isCodAllowed={isIndia && (product.is_cod_allowed ?? false)}
           addons={(product as { addons?: ProductAddon[] }).addons}
           onVariantChange={handleVariantChange}
           onSelectionChange={(vId, svId) => {

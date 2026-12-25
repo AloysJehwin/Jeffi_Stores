@@ -596,7 +596,7 @@ export const SOCIAL_POSTS_EXPORT = defineExport({
 // ---- Traffic ----------------------------------------------------------------------------------
 
 async function traffic<T extends 'acquisition' | 'behaviour' | 'products' | 'search' | 'audience'>(tab: T, ctx: ExportRunContext) {
-  const period = trafficPeriod(ctx.range.from ?? null, ctx.range.to ?? null)
+  const period = trafficPeriod(ctx.range.from ?? null, ctx.range.to ?? null, new Date(), ctx.region.timeZone)
   return trafficReport(tab, period, { selfHosts: selfHostsFor(null, process.env.NEXT_PUBLIC_BASE_URL) })
 }
 
@@ -1374,7 +1374,7 @@ export const CRM_TOP_CUSTOMERS_EXPORT = defineExport({
   rangeFromQuery,
   sections: async ctx => {
     const bands = narrowed(HEALTH_BAND_FILTER, ctx.filters)
-    const period = parseCrmPeriod(ctx.range.from, ctx.range.to, crmToday())
+    const period = parseCrmPeriod(ctx.range.from, ctx.range.to, crmToday(new Date(), ctx.region.timeZone))
     const d = await getCrmOverview(period)
     const rows = d.topCustomers.filter(c => !bands || bands.includes(healthBand(c.healthScore)))
     const k = d.current

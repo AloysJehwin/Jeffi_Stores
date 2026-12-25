@@ -227,7 +227,7 @@ function UpdateDialog({ orderId, update, onClose }: { orderId: string; update: M
   const [at, setAt] = useState(initialAt)
   const [location, setLocation] = useState(update?.location ?? '')
   const [note, setNote] = useState(update?.note ?? '')
-  // Abroad an exception (a customs hold, a refused parcel) keeps the status and is marked for staff (D13).
+  // Abroad an exception (a customs hold, a refused parcel) keeps the status and is marked for staff.
   const abroad = !useStoreIsIndia()
   const [attention, setAttention] = useState(!!update?.needsAttention)
   const ready = !!status && !!at

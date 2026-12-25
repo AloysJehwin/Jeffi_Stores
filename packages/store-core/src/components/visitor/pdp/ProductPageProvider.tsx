@@ -218,6 +218,7 @@ function useProductPageState({ product, initialSkuParam, freeShippingThreshold =
   const gstEnabled = useStoreConfig().flags.gstEnabled
   const digitalMaster = useStoreConfig().flags.digitalProductsEnabled
   const storeCountry = useStoreConfig().region?.country
+  const india = useStoreConfig().region?.isIndia !== false
   const isDigital = digitalActive(digitalMaster, product.is_digital ?? false)
   const router = useLocaleRouter()
   const t = useTranslations('storefront')
@@ -311,7 +312,7 @@ function useProductPageState({ product, initialSkuParam, freeShippingThreshold =
     returnDays: returnAllowed ? resolved.return_window_days : 0,
     replacementAllowed,
     replacementDays: replacementAllowed ? resolved.replacement_window_days : 0,
-    isCodAllowed: product.is_cod_allowed ?? false,
+    isCodAllowed: india && (product.is_cod_allowed ?? false),
     freeShippingThreshold,
   }
 
@@ -364,7 +365,7 @@ function useProductPageState({ product, initialSkuParam, freeShippingThreshold =
     discountPct: product.discount_pct != null ? Number(product.discount_pct) : null,
     extraDeliveryDays: Number(product.extra_delivery_days ?? 0),
     handlingDays: Number(product.handling_days ?? 2),
-    isCodAllowed: product.is_cod_allowed ?? false,
+    isCodAllowed: india && (product.is_cod_allowed ?? false),
     onVariantChange: variant => setVariantImages(variant?.variant_images && variant.variant_images.length > 0 ? variant.variant_images : undefined),
     onSelectionChange: (variantId, subVariantId) =>
       setMediaSel(cur => (cur.variantId === variantId && cur.subVariantId === subVariantId ? cur : { variantId, subVariantId })),

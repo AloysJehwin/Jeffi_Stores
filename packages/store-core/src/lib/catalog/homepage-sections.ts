@@ -623,19 +623,45 @@ export const TENANT_TILE_DEFAULTS = {
   ],
 } satisfies Partial<Record<SectionType, Record<string, string>[]>>
 
-/** A section's empty-field copy: the flagship's own, or the neutral one for every other store. */
-export function copyDefaultsFor(type: SectionType, flagship: boolean): SectionCopy {
+// A store abroad makes no GST, COD, UPI or across-India claim; the wording matches the storefront's abroad texts.
+export const ABROAD_COPY_DEFAULTS = {
+  business_cta: { ...TENANT_COPY_DEFAULTS.business_cta, subtitle: 'Business prices, tax invoices and quotes for bulk orders.' },
+} satisfies Partial<Record<SectionType, SectionCopy>>
+
+export const ABROAD_TILE_DEFAULTS = {
+  trust_strip: [
+    { icon: 'Truck', label: 'Free delivery above {amount}' },
+    { icon: 'Receipt', label: 'Invoice with every order' },
+    { icon: 'ShieldCheck', label: 'Secure payments' },
+  ],
+  benefits: [
+    { icon: 'Receipt', title: 'Invoices for businesses', sub: 'Buy for your company and get an invoice with its name and tax ID.' },
+    SECTION_TILE_DEFAULTS.benefits[1],
+  ],
+  why_us: TENANT_TILE_DEFAULTS.why_us.map(tile =>
+    tile.icon === 'ShieldCheck' ? { ...tile, desc: 'Pay safely with one of the payment methods shown at checkout.' } : tile
+  ),
+} satisfies Partial<Record<SectionType, Record<string, string>[]>>
+
+/** A section's empty-field copy: the flagship's own, or the neutral one for every other store (abroad: no Indian claims). */
+export function copyDefaultsFor(type: SectionType, flagship: boolean, india = true): SectionCopy {
   const own = sectionCopyDefaults(type)
   if (flagship) return own
   // The flagship's pictures and About text are its own too; cleared here so a merge over its defaults drops them.
-  return { ...own, imageUrl: undefined, body: undefined, ...(TENANT_COPY_DEFAULTS as Partial<Record<SectionType, SectionCopy>>)[type] }
+  return {
+    ...own,
+    imageUrl: undefined,
+    body: undefined,
+    ...(TENANT_COPY_DEFAULTS as Partial<Record<SectionType, SectionCopy>>)[type],
+    ...(india ? {} : (ABROAD_COPY_DEFAULTS as Partial<Record<SectionType, SectionCopy>>)[type]),
+  }
 }
 
 /** A tile section's tiles when none are saved, for the flagship or any other store (whose About gets no figures). */
-export function tileDefaultsFor(type: SectionType, flagship: boolean): Record<string, string>[] | null {
+export function tileDefaultsFor(type: SectionType, flagship: boolean, india = true): Record<string, string>[] | null {
   const table: Partial<Record<SectionType, Record<string, string>[]>> = flagship
     ? SECTION_TILE_DEFAULTS
-    : { ...SECTION_TILE_DEFAULTS, about: [], ...TENANT_TILE_DEFAULTS }
+    : { ...SECTION_TILE_DEFAULTS, about: [], ...TENANT_TILE_DEFAULTS, ...(india ? {} : ABROAD_TILE_DEFAULTS) }
   return table[type] ?? null
 }
 
@@ -668,8 +694,8 @@ export function resolveAboutStats(statsJson: string, fallback = true): { value: 
 export const ABOUT_STAT_KEYS: Record<string, 'years' | 'customers'> = { 'Years in Business': 'years', 'Happy Customers': 'customers' }
 
 /** The About story when the section has none: the store's own about copy, else a line naming the store. */
-export function defaultAboutCopy(storeAboutCopy: string, storeName: string): string {
-  return storeAboutCopy.trim() || `${storeName} brings you a curated range of quality products, delivered across India.`
+export function defaultAboutCopy(storeAboutCopy: string, storeName: string, india = true): string {
+  return storeAboutCopy.trim() || `${storeName} brings you a curated range of quality products, delivered ${india ? 'across India' : 'to your door'}.`
 }
 
 const DEFAULT_LIMITS: Partial<Record<SectionType, number>> = {

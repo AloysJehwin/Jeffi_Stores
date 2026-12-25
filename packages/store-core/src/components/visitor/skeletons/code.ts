@@ -127,7 +127,7 @@ export const TABS: Record<string, { list: string; tab: string; on: string; off: 
 export const TAB_CENTER = 'justify-center'
 export const TAB_PANEL = 'pt-6'
 export const ACCORDION = 'divide-y divide-border-default border-y border-border-default'
-export const ACCORDION_ROW = 'flex min-h-[52px] w-full items-center justify-between gap-4 py-3 text-left font-medium'
+export const ACCORDION_ROW = 'flex min-h-[52px] w-full items-center justify-between gap-4 py-3 text-start font-medium'
 export const CHEVRON = `${ICON} h-5 w-5`
 
 // ── Parts ─────────────────────────────────────────────────────────────────────────────────────────

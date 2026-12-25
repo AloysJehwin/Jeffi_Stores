@@ -105,6 +105,11 @@ describe('ecom language routing', () => {
     expect(ecomHref('/tools/a/b', 'ta')).toBe('/tools/a/b')
   })
 
+  it('has no address in a beta language, which only a store offers', () => {
+    expect(ecom('/fr/pricing')).toMatchObject({ locale: null, path: '/fr/pricing' })
+    expect(ecom('/pricing', { cookie: 'fr' })!.redirectTo).toBeUndefined()
+  })
+
   it('gives the partners page a language address', () => {
     expect(ecom('/hi/partners')).toMatchObject({ locale: 'hi', path: '/partners' })
     expect(ecomHref('/partners', 'ta')).toBe('/ta/partners')

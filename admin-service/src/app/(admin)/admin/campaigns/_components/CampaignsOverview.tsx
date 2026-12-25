@@ -12,7 +12,7 @@ import {
   usePeriod,
   type AttentionItem,
 } from '@/components/admin/overview/kit'
-import { Badge, Banner, Kpi, Section, Table, count, money, pct, when } from '@/components/admin/channels/ui'
+import { Badge, Banner, Kpi, Section, Table, pct } from '@/components/admin/channels/ui'
 import { TrendChart, type SeriesDef } from '@/components/admin/dashboard/Charts'
 import { delta, type Bucket } from '@/lib/overview/period'
 import type { CampaignRowStats, CampaignStats, CampaignTotals } from '@/lib/overviews/campaigns'
@@ -21,6 +21,7 @@ import CampaignsOverviewLoading from './CampaignsOverviewLoading'
 import { SplitRow } from '@/components/admin/kit'
 import { ExportButton } from '@/components/admin/export/ExportButton'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
+import { useStoreKpiFormats } from '@admin/app/(admin)/admin/_insights/kpi-format'
 
 interface Data {
   bucket: Bucket
@@ -48,6 +49,7 @@ const CHANNEL: Record<string, string> = { whatsapp: 'WhatsApp', sms: 'SMS' }
 
 export default function CampaignsOverview() {
   const t = useTranslations('admin.customers')
+  const { money, count, when } = useStoreKpiFormats()
   const insights = useMemo(() => campaignsInsights(t), [t])
   const series = useMemo<SeriesDef[]>(() => SERIES.map(s => ({ ...s, label: t(`campaigns.overview.series.${s.key}`) })), [t])
   const channelName = (ch: string) =>

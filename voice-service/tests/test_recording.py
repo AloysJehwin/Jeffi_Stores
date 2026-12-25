@@ -1,5 +1,7 @@
 from typing import Any
 
+import pytest
+
 from voice_service.recording import CallRecorder, RecordingGate, recording_key, store_recording
 
 PCM = b"\x01\x00" * 800  # 100 ms at 8 kHz
@@ -24,6 +26,18 @@ def test_an_interrupted_notice_does_not_open_the_gate() -> None:
     assert g.on_bot_stopped(2.0, interrupted=True) is False and not g.open
     g.on_bot_started()
     assert g.on_bot_stopped(6.0) is True
+
+
+@pytest.mark.parametrize("playing", [False, True], ids=["queued", "playing"])
+def test_nothing_passes_for_a_dropped_notice(playing: bool) -> None:
+    g = RecordingGate()
+    g.queue_notice()
+    if playing:
+        g.on_bot_started()
+    g.drop_notice()
+    assert g.on_bot_stopped(2.0) is False
+    g.on_bot_started()
+    assert g.on_bot_stopped(6.0) is False and not g.open
 
 
 def test_no_audio_is_kept_before_the_gate_opens() -> None:

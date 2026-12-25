@@ -1,4 +1,4 @@
-import { at, minutesOf } from './shared'
+import { at, minutesOf, stopNote } from './shared'
 import type { NodeExecutor } from './types'
 
 const prior = (ctx: Parameters<NonNullable<NodeExecutor['resume']>>[0]): Record<string, unknown> => {
@@ -15,7 +15,7 @@ export const humanTask: NodeExecutor = {
   async execute(ctx) {
     const title = String(ctx.config.title ?? '').trim().slice(0, 200)
     if (!title) return { kind: 'fail', error: 'no_title' }
-    const details = String(ctx.config.details ?? '').trim().slice(0, 2000)
+    const details = `${stopNote(ctx)}${String(ctx.config.details ?? '').trim()}`.trim().slice(0, 2000)
     const assignee = String(ctx.config.assignee ?? '').trim().slice(0, 100)
     await import('@/lib/shared/admin-notify').then(m => m.createAdminNotification({
       type: 'workflow_task',

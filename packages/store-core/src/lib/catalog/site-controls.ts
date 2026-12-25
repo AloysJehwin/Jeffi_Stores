@@ -2,11 +2,12 @@ import { queryMany } from '@/lib/shared/db'
 import { getCurrentTenant } from '@/lib/tenancy/tenant-context'
 import type { MessagingLocks } from '@/lib/billing/messaging-locks'
 import { DEFAULT_MEDIA_LIMITS, type MediaLimits } from './product-media-shared'
-import { STORE_SOCIAL_KEYS, STORE_SOCIAL_NETWORKS, STORE_WHATSAPP_KEY, socialUrl, whatsappDigits, type StoreSocials } from './store-socials'
+import { STORE_SOCIAL_KEYS, STORE_SOCIAL_NETWORKS, STORE_WHATSAPP_KEY, socialUrl, savedWhatsapp, type StoreSocials } from './store-socials'
 import { listenForInvalidations, onInvalidate, tagDomain } from '@/lib/cache'
 import { MANUAL_METHODS_KEY, MANUAL_PAYMENTS_SWITCH, parseManualMethods, usableManualMethods, type ManualMethod } from '@/lib/payments/manual-methods/catalog'
 import { INDIA_REGION, REGION_KEYS, parseStoreRegion, type StoreRegion } from '@/lib/region/store-region'
 import { isIndiaStore, maskIndiaOnlyFlags } from '@/lib/region/country-policy'
+import { stripeMode } from '@/lib/payments/stripe/mode'
 
 // Centralized reader for all admin-controlled store settings, backed by the
 // site_settings key/value table. Mirrors the cache pattern in delivery-settings.ts:
@@ -183,6 +184,9 @@ export interface SiteControls {
   // 'number' = bought, waiting for Jeffi to assign the sender. push: 'app' = no store app build ID.
   // {} when nothing is locked.
   locks: MessagingLocks
+  // Outside India, where flags.smsEnabled and whatsappEnabled read false: the countries this store's own numbers send
+  // order updates, codes and answers to, none for a channel that is off. Not set in India.
+  reach?: Record<'sms' | 'whatsapp', readonly string[]>
   // Product media: per-kind size/duration caps and the per-scope item count.
   media: MediaLimits
   // Every saved manual payment method, on or off, in the owner's order.
@@ -596,7 +600,7 @@ export async function getSiteControls(): Promise<SiteControls> {
         logoUrl: str('business_logo_url', id.logoUrl),
         faviconUrl: str('business_favicon_url', str('business_logo_url', id.logoUrl)),
         emailAccent: str('business_email_accent', id.emailAccent),
-        whatsapp: whatsappDigits(str(STORE_WHATSAPP_KEY, id.whatsapp)) || '',
+        whatsapp: savedWhatsapp(str(STORE_WHATSAPP_KEY, id.whatsapp), region.country),
         socials: Object.fromEntries(
           STORE_SOCIAL_NETWORKS.map(n => [n, socialUrl(n, str(STORE_SOCIAL_KEYS[n], '')) || '']).filter(([, url]) => url)
         ) as StoreSocials,
@@ -780,6 +784,11 @@ export async function getSiteControls(): Promise<SiteControls> {
         result.locks.whatsapp = e.whatsapp
         result.flags.whatsappEnabled = false
       }
+      if (!isIndiaStore(region)) {
+        const { customerReach } = await import('@/lib/messaging/tenant-senders')
+        const reach = await customerReach(tenantId)
+        result.reach = { sms: result.flags.smsEnabled ? reach.sms : [], whatsapp: result.flags.whatsappEnabled ? reach.whatsapp : [] }
+      }
     } catch {
       result.locks.sms = 'addon'
       result.locks.whatsapp = 'addon'
@@ -795,8 +804,12 @@ export async function getSiteControls(): Promise<SiteControls> {
       result.flags.marketingPushEnabled = false
     }
 
-    // Last, so nothing above can turn an India-only switch back on.
-    result.flags = maskIndiaOnlyFlags(result.flags, region)
+    // Last, so nothing above can turn an India-only switch back on. Abroad, a connected Stripe account is an online payment.
+    const onlinePayment =
+      !isIndiaStore(region) &&
+      stripeMode() !== 'off' &&
+      (await import('@/lib/payments/stripe/account').then(m => m.onlinePaymentAbroad(getCurrentTenant()?.tenantId)).catch(() => false))
+    result.flags = maskIndiaOnlyFlags(result.flags, region, { onlinePayment })
 
     cache.set(key, { value: result, expiresAt: Date.now() + TTL_MS })
     return result

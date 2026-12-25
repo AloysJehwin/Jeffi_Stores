@@ -125,6 +125,18 @@ describe('grace and ends', () => {
   })
 })
 
+describe('closing an Optional store', () => {
+  it('closes it on the day its owner chose and forgets the day', async () => {
+    st.answers.push({ frag: 'WHERE closes_at <= now()', rows: [{ id: T }] }, { frag: 'SELECT slug, status FROM tenants', rows: [{ slug: 'acme', status: 'active' }] })
+    const run = await runBillingSweep()
+    expect(run).toMatchObject({ storesClosed: 1, linesEnded: 0, failed: [] })
+    expect(st.calls.find(c => c.sql.includes('WHERE closes_at <= now()'))!.sql).toContain("kind = 'store' AND NOT payment_required")
+    expect(setSubscriptionStatus).toHaveBeenCalledWith(T, 'cancelled', 'terminated')
+    await vi.waitFor(() => expect(trigger).toHaveBeenCalledWith(expect.objectContaining({ action: 'deprovision', tenantId: T, reason: 'owner_cancel' })))
+    expect(st.calls.find(c => c.sql.includes('SET closes_at = NULL'))!.params).toEqual([T])
+  })
+})
+
 describe('migration', () => {
   it('announces once, then ends what was not moved by its deadline', async () => {
     const open = line({ status: 'legacy_wallet', graceUntil: iso(Date.now() + 10 * DAY) })

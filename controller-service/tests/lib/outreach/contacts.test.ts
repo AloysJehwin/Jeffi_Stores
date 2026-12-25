@@ -87,6 +87,14 @@ describe('getContactDetail', () => {
     expect((await getContactDetail('k1'))!.agent).toEqual({ run: null, tasks: [] })
   })
 
+  it('carries what they asked and nobody answered; a store owner\'s questions are in the owner inbox', async () => {
+    const asked = { id: 7, kind: 'team_question', data: { question: 'What does it cost?' } }
+    answer({ 'FROM outreach_contacts WHERE id': [{ id: 'k1', kind: 'lead' }], 'FROM outreach_events q': [asked] })
+    expect((await getContactDetail('k1'))!.questions).toEqual([asked])
+    answer({ 'FROM outreach_contacts WHERE id': [{ id: 'k1', kind: 'owner' }], 'FROM outreach_events q': [asked] })
+    expect((await getContactDetail('k1'))!.questions).toEqual([])
+  })
+
   it('is null for an unknown contact', async () => {
     answer({})
     expect(await getContactDetail('nope')).toBeNull()

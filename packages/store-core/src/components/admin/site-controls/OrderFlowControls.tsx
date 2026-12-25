@@ -18,6 +18,9 @@ import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 
 type Status = 'pending' | 'confirmed' | 'processing'
 
+// Abroad there is no cash on delivery, so these two hints read differently.
+const ABROAD_HINT = { pending: 'siteControls.abroad.orderPending', confirmed: 'siteControls.abroad.orderConfirmed' } as const
+
 async function save(key: string, value: string): Promise<{ ok: boolean; error?: string; switched?: number }> {
   const res = await fetch('/api/admin/settings', {
     method: 'PATCH',
@@ -147,7 +150,7 @@ export default function OrderFlowControls({
         <div className="min-w-0">
           <p className={title}>{t('siteControls.orderFlow.status')}</p>
           {/* i18n-keys: admin.core.siteControls.orderFlow.hints.* */}
-          <p className={hint}>{t(`siteControls.orderFlow.hints.${status}`)}</p>
+          <p className={hint}>{isIndia || !(status in ABROAD_HINT) ? t(`siteControls.orderFlow.hints.${status}`) : t(ABROAD_HINT[status as keyof typeof ABROAD_HINT])}</p>
         </div>
         <AdminSelect className="shrink-0" value={status} options={statusOptions} onChange={onStatus} disabled={!!busy || !canWrite} sm ariaLabel={t('siteControls.orderFlow.status')} />
       </div>

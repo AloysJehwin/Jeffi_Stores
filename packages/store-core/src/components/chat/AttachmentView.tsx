@@ -16,10 +16,10 @@ function Lightbox({ src, alt, onClose }: { src: string; alt: string; onClose: ()
   }, [onClose])
   return (
     <div className="fixed inset-0 z-[80] bg-black/85 flex items-center justify-center p-4" onClick={onClose}>
-      <button type="button" aria-label={tc('actions.close')} className="absolute top-4 right-4 text-white/80 hover:text-white p-2" onClick={onClose}>
+      <button type="button" aria-label={tc('actions.close')} className="absolute top-4 end-4 text-white/80 hover:text-white p-2" onClick={onClose}>
         <X className="w-6 h-6" />
       </button>
-      <a href={src.startsWith('/api/') ? `${src}?download=1` : src} download onClick={e => e.stopPropagation()} aria-label={t('download')} className="absolute top-4 right-16 text-white/80 hover:text-white p-2">
+      <a href={src.startsWith('/api/') ? `${src}?download=1` : src} download onClick={e => e.stopPropagation()} aria-label={t('download')} className="absolute top-4 end-16 text-white/80 hover:text-white p-2">
         <Download className="w-6 h-6" />
       </a>
       {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -47,7 +47,7 @@ function FileTile({ a, mine }: { a: SupportAttachment; mine: boolean }) {
           {a.kind === 'pdf' ? 'PDF' : a.mime.split('/')[1]?.toUpperCase().slice(0, 8) || t('file')} · {fileSize(a.size)}
         </span>
       </span>
-      <Download className="w-4 h-4 shrink-0 opacity-60 ml-auto" />
+      <Download className="w-4 h-4 shrink-0 opacity-60 ms-auto" />
     </a>
   )
 }

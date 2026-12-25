@@ -4,15 +4,21 @@ import { render, screen, cleanup, fireEvent, waitFor } from '@testing-library/re
 let canWrite = true
 vi.mock('@/contexts/AdminScopesContext', () => ({ useCanWrite: () => canWrite, useCanUseAi: () => true }))
 // The rich editor and the AI helper are their own components; here they stand in as plain fields.
-const composerProps = vi.hoisted(() => ({ last: null as null | { extraVariables?: { key: string }[] } }))
+type Variable = { key: string; sample?: string; description?: string }
+const composerProps = vi.hoisted(() => ({ last: null as null | { extraVariables?: Variable[] } }))
 vi.mock('@/components/admin/email-composer/EmailComposer', () => ({
-  default: (p: { value: string; onChange: (v: string) => void; extraVariables?: { key: string }[] }) => {
+  default: (p: { value: string; onChange: (v: string) => void; extraVariables?: Variable[] }) => {
     composerProps.last = p
     return <textarea aria-label="Message" value={p.value} onChange={e => p.onChange(e.target.value)} />
   },
 }))
 vi.mock('@/components/admin/AIEnrichButton', () => ({ default: ({ children }: { children?: React.ReactNode }) => <>{children}</> }))
 vi.mock('@/components/admin/AdminSelect', () => ({ default: () => null }))
+let region: Record<string, unknown> | undefined
+vi.mock('@/contexts/StoreConfigContext', async importOriginal => {
+  const actual = await importOriginal<typeof import('@/contexts/StoreConfigContext')>()
+  return { ...actual, useStoreConfig: () => ({ ...actual.useStoreConfig(), region }) }
+})
 
 import { ConfirmProvider } from '@/contexts/ConfirmContext'
 import { ToastProvider } from '@/contexts/ToastContext'
@@ -49,6 +55,7 @@ function mount(target: MailTarget, onSent = vi.fn()) {
 
 beforeEach(() => {
   canWrite = true
+  region = undefined
   composerProps.last = null
   fetchMock.mockReset()
   vi.stubGlobal('fetch', fetchMock)
@@ -75,6 +82,23 @@ describe('OrderMailForm for a list of orders', () => {
     expect(screen.getByRole('button', { name: /Send to 3 orders/ })).toBeTruthy()
     // The order's own details are offered in the editor's Insert variable menu.
     expect(composerProps.last?.extraVariables?.map(v => v.key)).toEqual(expect.arrayContaining(['tracking_url', 'expected_delivery', 'order_date', 'total']))
+  })
+
+  it('shows a store abroad samples of its own: its currency, a carrier and an address there', async () => {
+    listApi()
+    const variable = (key: string) => composerProps.last?.extraVariables?.find(v => v.key === key)
+    mount(LIST)
+    await screen.findByText('3 orders')
+    expect(variable('total')?.description).toBe('The order total in rupees')
+    expect(variable('courier')?.sample).toBe('Delhivery')
+    cleanup()
+    region = { country: 'DE', currency: 'EUR', timeZone: 'Europe/Berlin', isIndia: false }
+    mount(LIST)
+    await screen.findByText('3 orders')
+    expect(variable('total')?.description).toBe('The order total in EUR')
+    expect(variable('courier')?.sample).toBe('DHL')
+    expect(variable('delivery_address')?.sample).toBe('12 High Street, Germany')
+    expect(variable('payment_url')).toMatchObject({ sample: 'https://…/orders/…', description: 'The order page, which shows the customer how to pay' })
   })
 
   it('sends a chosen template to the filtered orders only after the administrator confirms', async () => {

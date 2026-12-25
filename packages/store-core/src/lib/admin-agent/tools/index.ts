@@ -12,6 +12,7 @@ import { OPERATIONS_TOOLS } from './operations'
 import { GOOGLE_ADS_TOOLS } from './google-ads'
 import { ORDER_TOOLS } from './orders'
 import { dedicatedOrderTool, type AgentActor } from '../permissions'
+import type { KitTool } from '../kit'
 import { ok, err } from '../tool-envelope'
 import { readStoredAttachment } from '../files'
 import { repoRoot } from '@/lib/shared/paths'
@@ -63,6 +64,7 @@ export interface ToolDef {
   mutating: boolean
   /** `actor` is the admin chatting; tools that depend on the role (overrides) read it. */
   handler: (input: Record<string, unknown>, actor?: AgentActor) => Promise<unknown>
+  abroad?: KitTool['abroad']
 }
 
 export const TOOLS: ToolDef[] = [

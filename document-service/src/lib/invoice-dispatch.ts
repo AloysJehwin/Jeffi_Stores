@@ -16,6 +16,20 @@ export async function manualMethodName(order: { id: string; payment_mode?: strin
   return row?.name?.trim() || null
 }
 
+// A card taken on the store's own Stripe account (stores outside India); the company's name is the method's.
+const CARD_GATEWAYS: Record<string, string> = { stripe: 'Stripe' }
+
+/** The card gateway that took the order's payment, by name; null for every other order. Asked only abroad. */
+export async function gatewayMethodName(order: { id: string; payment_status?: string | null }): Promise<string | null> {
+  if (order.payment_status !== 'paid' && order.payment_status !== 'refunded') return null
+  const row = await queryOne<{ payment_gateway: string }>(
+    `SELECT payment_gateway FROM payments
+      WHERE order_id = $1 AND payment_gateway = ANY($2::text[]) AND status IN ('completed', 'refunded') ORDER BY created_at LIMIT 1`,
+    [order.id, Object.keys(CARD_GATEWAYS)]
+  )
+  return row ? (CARD_GATEWAYS[row.payment_gateway] ?? null) : null
+}
+
 /** How the online invoice names an order's payment; null leaves it to the payment's status. */
 export const paymentModeText = (order: { payment_mode?: string | null; payment_method_name?: string | null }): string | null =>
   order.payment_method_name || (order.payment_mode !== MANUAL_MODE && order.payment_mode) || null
@@ -37,7 +51,7 @@ export async function invoiceDispatch(order: any, region: Pick<DocumentRegion, '
     }
   }
   return {
-    payment_mode: (await manualMethodName(order)) ?? '',
+    payment_mode: (await manualMethodName(order)) ?? (await gatewayMethodName(order)) ?? '',
     tracking_number: order.tracking_number || order.awb_number || '',
     shipping_method: order.courier_name || order.shipping_method || '',
   }

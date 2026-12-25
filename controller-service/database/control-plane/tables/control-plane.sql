@@ -150,6 +150,9 @@ ALTER TABLE public.tenant_transactions ADD COLUMN IF NOT EXISTS refund_ids      
 ALTER TABLE public.tenant_transactions ADD COLUMN IF NOT EXISTS failure_reason          character varying(255);
 ALTER TABLE public.tenant_transactions ADD COLUMN IF NOT EXISTS transferred_at          timestamp with time zone;
 ALTER TABLE public.tenant_transactions ADD COLUMN IF NOT EXISTS settled_at              timestamp with time zone;
+-- The amounts' currency: the order's own for a store's own payment abroad, rupees for the rest. Totals across stores
+-- add up rupee rows only.
+ALTER TABLE public.tenant_transactions ADD COLUMN IF NOT EXISTS currency                text NOT NULL DEFAULT 'INR';
 -- Idempotency key per money movement (cap:<pay>, trf:<trf>, refund id, reversal id, cod:<order>).
 ALTER TABLE public.settlement_ledger   ADD COLUMN IF NOT EXISTS external_ref            character varying(128);
 
@@ -1072,6 +1075,12 @@ ALTER TABLE public.tenants ADD COLUMN IF NOT EXISTS requested_addons text[] NOT 
 -- approval starts the build with no checkout.
 --
 ALTER TABLE public.tenants ADD COLUMN IF NOT EXISTS payment_required boolean NOT NULL DEFAULT true;
+
+--
+-- The day an Optional store closes because its owner asked for it (lib/billing/closing.ts); null when it doesn't. A
+-- billed store closes when its plan line ends.
+--
+ALTER TABLE public.tenants ADD COLUMN IF NOT EXISTS closes_at timestamp with time zone;
 
 --
 -- kind 'flagship' is Jeffi Stores (the NIL id, slug 'platform'): billed like any store from an unlimited wallet,

@@ -4,7 +4,7 @@ import { contactFacts, readFacts } from '../../build/facts'
 import { readBuild, isRunning } from '../../build/state'
 import * as steps from '../../build/steps'
 import { getContact } from '../../contacts'
-import { nameOf, personSaid } from '../../lead-facts'
+import { nameOf, personSaid, tradeOf } from '../../lead-facts'
 import { InvalidTransitionError, transition } from '../../state'
 import { currentRunLog } from '../run-log'
 import { at, callTool, errText, minutesOf } from './shared'
@@ -62,16 +62,19 @@ async function pictureCheck(siteId: unknown): Promise<Record<string, unknown>> {
   return { pictures: 0, warning: 'no_pictures' }
 }
 
-/** The listing's numbers from the run's trigger data (google_rating, review_count, years_running), as the build's seed takes them. */
+/** The listing's facts from the run's trigger data (google_rating, review_count, years_running, address, hours, google_maps_url), as the build's seed takes them. */
 const triggerFacts = (data: unknown): build.BuildSeed => {
-  const r = readFacts(data && typeof data === 'object' ? data : {})
-  return { ...(r.rating !== undefined ? { rating: r.rating } : {}), ...(r.reviewCount !== undefined ? { reviewCount: r.reviewCount } : {}), ...(r.yearsRunning !== undefined ? { yearsRunning: r.yearsRunning } : {}) }
+  const src = (data && typeof data === 'object' ? data : {}) as Record<string, unknown>
+  const { notes: _notes, ...facts } = readFacts(src)
+  const hours = str(src.hours ?? src.opening_hours, 160)
+  return { ...facts, ...(hours ? { hours } : {}) }
 }
 
 /** The brief and seed a node's details make: the category, the lead's notes and what is stored as one account of the business (the planner reads it all); seed.whatTheyDo stays the short kind of business, the draft's profession line. Once they have said what they do, that account stands as it is. */
 function briefOf(ctx: Parameters<NodeExecutor['execute']>[0]): { seed: build.BuildSeed; whatTheyDo: string | undefined } {
-  const seed = { ...seedOf(ctx.config), ...triggerFacts(ctx.run.context?.trigger?.data) }
-  const kind = ctx.contact.category || seed.whatTheyDo || ''
+  const own = seedOf(ctx.config)
+  const seed: build.BuildSeed = { ...own, ...triggerFacts(ctx.run.context?.trigger?.data), ...(own.address ? { address: own.address } : {}), ...(own.hours ? { hours: own.hours } : {}) }
+  const kind = tradeOf(ctx.contact, seed.whatTheyDo) ?? ''
   const learned = readBrief(ctx.contact.extra).whatTheyDo
   const whatTheyDo = personSaid(ctx.contact, 'whatTheyDo') ? undefined : composeAbout([kind, seed.notes || contactFacts(ctx.contact).notes, learned]) || undefined
   if (kind) seed.whatTheyDo = kind.slice(0, 120)
@@ -128,9 +131,11 @@ export const showcaseFacts: NodeExecutor = {
       const { seed, whatTheyDo } = briefOf(ctx)
       const r = await steps.runFacts(ctx.contact.id, whatTheyDo ? { whatTheyDo } : {}, seed)
       const output = { siteId: r.siteId, kind: seed.whatTheyDo ?? '', whatTheyDo: r.brief.whatTheyDo ?? '', language: r.brief.language ?? seed.language ?? '', ready: r.ready, missing: r.missing }
-      if (!r.ready) {
-        await steps.recordStep(ctx.contact.id, 'facts', false, { error: 'brief_incomplete', missing: r.missing })
-        return { kind: 'next', port: 'failed', output: { ...output, error: 'brief_incomplete' } }
+      // Without a name there is no site yet (build.mergeBrief).
+      const error = !r.siteId ? 'no_business_name' : r.ready ? null : 'brief_incomplete'
+      if (error) {
+        await steps.recordStep(ctx.contact.id, 'facts', false, { error, missing: r.missing })
+        return { kind: 'next', port: 'failed', output: { ...output, error } }
       }
       await steps.recordStep(ctx.contact.id, 'facts', true, { siteId: r.siteId, missing: r.missing })
       return { kind: 'next', port: 'ok', output }
@@ -160,8 +165,9 @@ export const showcasePictures: NodeExecutor = {
   async execute(ctx) {
     try {
       const r = await steps.runPictures(ctx.contact.id)
-      const none = r.pictures === 0
+      const none = r.pictures === 0 && !r.coming
       if (none) currentRunLog()?.add({ level: 'warn', kind: 'log', message: 'The site has no pictures (no image provider gave any); it goes out without them', data: { siteId: r.siteId } })
+      else if (r.coming) currentRunLog()?.add({ level: 'info', kind: 'log', message: 'More pictures are being made; they show on the site as they are ready', data: { siteId: r.siteId, coming: r.coming } })
       const output = { siteId: r.siteId, pictures: r.pictures, ...(none ? { warning: 'no_pictures' } : {}) }
       await steps.recordStep(ctx.contact.id, 'pictures', true, output)
       return { kind: 'next', port: 'ok', output }
@@ -250,14 +256,16 @@ export const showcaseQa: NodeExecutor = {
   },
 }
 
-/** A fresh preview link of the contact's draft, started when there is none (build.startDraft is idempotent). */
+/** A fresh preview link of the contact's draft, started when there is none (build.startDraft is idempotent). Its pictures start with it only when the step finds them (`findPictures`): reading a link costs nothing. */
 export const showcasePreview: NodeExecutor = {
   async execute(ctx) {
     try {
       await engage(ctx.contact.id, ctx.contact.status, `workflow:${ctx.workflow.id}`)
       const c = ctx.contact
       const language = (personSaid(c, 'language') && c.language) || str(ctx.config.language, 20) || c.language || 'en'
-      const r = await build.startDraft(c.id, { businessName: nameOf(c) || str(ctx.config.businessName, 200) || c.business_name, language })
+      const businessName = nameOf(c) || str(ctx.config.businessName, 200)
+      if (!businessName && !c.showcase_site_id) return { kind: 'next', port: 'error', output: { error: 'no_business_name' } }
+      const r = await build.startDraft(c.id, { businessName, language }, undefined, { photos: ctx.config.findPictures === true })
       return { kind: 'next', port: 'ok', output: { siteId: r.siteId, previewUrl: r.previewUrl } }
     } catch (e) {
       return { kind: 'next', port: 'error', output: { error: e instanceof build.OutreachBuildError ? e.code : errText(e) } }
@@ -272,7 +280,7 @@ export const showcaseChange: NodeExecutor = {
     if (instruction.length < 3) return { kind: 'next', port: 'failed', output: { ok: false, error: 'no_instruction' } }
     try {
       const r = await build.requestChange(ctx.contact.id, instruction, { unlimited: !!ctx.testRecipient })
-      return { kind: 'next', port: r.ok ? 'done' : 'failed', output: { ok: r.ok, summary: r.summary } }
+      return { kind: 'next', port: r.ok ? 'done' : 'failed', output: { ok: r.ok, summary: r.summary, ...(r.error ? { error: r.error } : {}) } }
     } catch (e) {
       return { kind: 'next', port: 'failed', output: { ok: false, error: errText(e) } }
     }

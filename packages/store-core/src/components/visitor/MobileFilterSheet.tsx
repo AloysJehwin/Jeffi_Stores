@@ -80,7 +80,7 @@ function CheckboxFilterSection({
                   </svg>
                 )}
               </div>
-              <span className="flex-1 text-left">{item.label ?? item.value}</span>
+              <span className="flex-1 text-start">{item.label ?? item.value}</span>
               <span className="text-xs text-foreground-muted">({item.count})</span>
             </button>
           )
@@ -410,7 +410,7 @@ export default function MobileFilterSheet({
                   <button
                     onClick={() => setOpen(false)}
                     aria-label={tc('actions.close')}
-                    className="ui-btn w-11 h-11 -mr-2 rounded-full flex items-center justify-center hover:bg-surface transition-colors text-foreground-muted"
+                    className="ui-btn w-11 h-11 -me-2 rounded-full flex items-center justify-center hover:bg-surface transition-colors text-foreground-muted"
                   >
                     <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
                       <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
@@ -504,7 +504,7 @@ export default function MobileFilterSheet({
                         )}
                       </div>
                       {t('inStockOnly')}
-                      <span className="ml-auto text-xs text-foreground-muted">({facets.inStockCount})</span>
+                      <span className="ms-auto text-xs text-foreground-muted">({facets.inStockCount})</span>
                     </button>
                     <button
                       onClick={() => setPendingOnSale(v => !v)}
@@ -525,7 +525,7 @@ export default function MobileFilterSheet({
                         )}
                       </div>
                       {t('onSale')}
-                      <span className="ml-auto text-xs text-foreground-muted">({facets.onSaleCount})</span>
+                      <span className="ms-auto text-xs text-foreground-muted">({facets.onSaleCount})</span>
                     </button>
                   </div>
                 </div>
@@ -755,11 +755,11 @@ export default function MobileFilterSheet({
                           >
                             <button
                               onClick={() => toggleCategory(cat.id)}
-                              className={`flex-1 text-left px-4 py-3 text-sm font-medium ${isSelected ? 'text-accent-700 dark:text-accent-400' : 'text-foreground'}`}
+                              className={`flex-1 text-start px-4 py-3 text-sm font-medium ${isSelected ? 'text-accent-700 dark:text-accent-400' : 'text-foreground'}`}
                             >
                               {cat.name}
                             </button>
-                            <div className="flex items-center gap-1 pr-3">
+                            <div className="flex items-center gap-1 pe-3">
                               {isSelected && (
                                 <svg
                                   className="w-4 h-4 text-accent-500 shrink-0"
@@ -777,7 +777,7 @@ export default function MobileFilterSheet({
                                   onClick={() => toggleExpandCat(cat.id)}
                                   aria-label={isExpanded ? t('collapseCategory', { name: cat.name }) : t('expandCategory', { name: cat.name })}
                                   aria-expanded={!!isExpanded}
-                                  className="w-11 h-11 -my-2 -mr-2 flex items-center justify-center text-foreground-muted"
+                                  className="w-11 h-11 -my-2 -me-2 flex items-center justify-center text-foreground-muted"
                                 >
                                   <svg
                                     className={`w-4 h-4 transition-transform ${isExpanded ? 'rotate-180' : ''}`}
@@ -792,7 +792,7 @@ export default function MobileFilterSheet({
                             </div>
                           </div>
                           {subs.length > 0 && isExpanded && (
-                            <div className="ml-4 mt-1 space-y-1">
+                            <div className="ms-4 mt-1 space-y-1">
                               {subs.map(sub => {
                                 const isSubSelected = pendingCategories.includes(sub.id)
                                 return (

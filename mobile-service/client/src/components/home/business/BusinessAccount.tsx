@@ -6,7 +6,7 @@ import { Badge, Button, Caption, Card, ListGroup, ListRow, Overline, Text, TextB
 import { SectionHeading } from '../layout'
 import { orderStatusLabel } from '../../account/ui'
 import { useBusiness } from '../../account/hooks'
-import { dateFormat, inr } from '../../../lib/format'
+import { dateFormat, money } from '../../../lib/format'
 import { businessSettings, useBusinessHome } from './useBusinessHome'
 import type { SectionProps } from '../../../types/home'
 
@@ -47,7 +47,7 @@ export default function BusinessAccount({ section, data }: SectionProps) {
         key="payments"
         icon={Wallet}
         label={tr('paymentsDue')}
-        value={`₹${inr(due.total)}`}
+        value={money(due.total)}
         sub={tr('orders', { count: Number(due.count) })}
         onPress={() => router.push('/orders')}
       />
@@ -87,7 +87,7 @@ export default function BusinessAccount({ section, data }: SectionProps) {
                   key={o.id}
                   icon={ShoppingBag}
                   title={o.orderNumber}
-                  subtitle={`${placed(new Date(o.createdAt))} · ₹${inr(o.total)}`}
+                  subtitle={`${placed(new Date(o.createdAt))} · ${money(o.total)}`}
                   trailing={<Badge label={orderStatusLabel(o.status)} tone={statusTone(o.status)} size="sm" />}
                   onPress={() => router.push(`/orders/${o.id}`)}
                 />

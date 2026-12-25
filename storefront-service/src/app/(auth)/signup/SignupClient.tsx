@@ -546,7 +546,7 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
                   <PhoneInput id="phone" value={phone} onChange={setPhone} defaultCountry={storeCountry} required showExample countryLabel={t('phone.countryCode')} />
                 ) : (
                 <div className="flex">
-                  <span className="ui-addon inline-flex items-center px-4 py-3 border border-r-0 border-border-secondary rounded-l-lg bg-surface-secondary text-foreground-secondary text-sm font-medium">
+                  <span className="ui-addon inline-flex items-center px-4 py-3 border border-e-0 border-border-secondary rounded-s-lg bg-surface-secondary text-foreground-secondary text-sm font-medium">
                     +91
                   </span>
                   <input
@@ -558,7 +558,7 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
                     value={phone}
                     required
                     onChange={e => setPhone(e.target.value.replace(/\D/g, ''))}
-                    className="ui-input w-full px-4 py-3 border border-border-secondary rounded-r-lg bg-surface text-foreground placeholder:text-foreground-muted focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
+                    className="ui-input w-full px-4 py-3 border border-border-secondary rounded-e-lg bg-surface text-foreground placeholder:text-foreground-muted focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
                     placeholder="00000 00000"
                   />
                 </div>
@@ -593,7 +593,7 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
               >
                 {formBusy ? (
                   <>
-                    <div className="animate-spin w-5 h-5 border-2 border-current border-t-transparent rounded-full mr-2" />
+                    <div className="animate-spin w-5 h-5 border-2 border-current border-t-transparent rounded-full me-2" />
                     {t('login.sendingOtp')}
                   </>
                 ) : (
@@ -669,7 +669,7 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
                   <PhoneInput id="g-phone" value={phone} onChange={setPhone} defaultCountry={storeCountry} required showExample countryLabel={t('phone.countryCode')} />
                 ) : (
                 <div className="flex">
-                  <span className="ui-addon inline-flex items-center px-4 py-3 border border-r-0 border-border-secondary rounded-l-lg bg-surface-secondary text-foreground-secondary text-sm font-medium">
+                  <span className="ui-addon inline-flex items-center px-4 py-3 border border-e-0 border-border-secondary rounded-s-lg bg-surface-secondary text-foreground-secondary text-sm font-medium">
                     +91
                   </span>
                   <input
@@ -681,7 +681,7 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
                     value={phone}
                     required
                     onChange={e => setPhone(e.target.value.replace(/\D/g, ''))}
-                    className="ui-input w-full px-4 py-3 border border-border-secondary rounded-r-lg bg-surface text-foreground placeholder:text-foreground-muted focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
+                    className="ui-input w-full px-4 py-3 border border-border-secondary rounded-e-lg bg-surface text-foreground placeholder:text-foreground-muted focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
                     placeholder="00000 00000"
                   />
                 </div>
@@ -749,7 +749,7 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
               >
                 {formBusy ? (
                   <>
-                    <div className="animate-spin w-5 h-5 border-2 border-current border-t-transparent rounded-full mr-2" />
+                    <div className="animate-spin w-5 h-5 border-2 border-current border-t-transparent rounded-full me-2" />
                     {t('signup.creating')}
                   </>
                 ) : (
@@ -849,7 +849,7 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
               >
                 {formBusy ? (
                   <>
-                    <div className="animate-spin w-5 h-5 border-2 border-current border-t-transparent rounded-full mr-2" />
+                    <div className="animate-spin w-5 h-5 border-2 border-current border-t-transparent rounded-full me-2" />
                     {t('signup.creating')}
                   </>
                 ) : (

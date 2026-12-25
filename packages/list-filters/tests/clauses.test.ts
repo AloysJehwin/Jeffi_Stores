@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import {
-  IST_FROM,
-  IST_TO,
+  DAY_FROM,
+  DAY_TO,
   searchParamOf,
   normalizeQuery,
   rowsSql,
@@ -65,10 +65,10 @@ const ENTITY: FilterEntity<K> = {
   search: { param: 'search', build: (term, idx) => ({ clause: `t.name ILIKE $${idx}`, params: [`%${term}%`], nextIdx: idx + 1 }) },
 }
 
-describe('IST helpers', () => {
-  it('wrap a placeholder as IST day bounds', () => {
-    expect(IST_FROM('$1')).toBe("($1::date)::timestamp AT TIME ZONE 'Asia/Kolkata'")
-    expect(IST_TO('$1')).toBe("($1::date + 1)::timestamp AT TIME ZONE 'Asia/Kolkata'")
+describe('day bounds', () => {
+  it('wrap a placeholder as day bounds on the store clock', () => {
+    expect(DAY_FROM('$1')).toBe('($1::date)::timestamp AT TIME ZONE (SELECT public.store_tz())')
+    expect(DAY_TO('$1')).toBe('($1::date + 1)::timestamp AT TIME ZONE (SELECT public.store_tz())')
   })
 })
 
@@ -205,10 +205,10 @@ describe('buildClauses — field conditions', () => {
   it('range: only min', () => {
     expect(bc({ amount_min: '5' }).conditions).toEqual(['t.amt >= $1::numeric'])
   })
-  it('date: timestamp mode uses IST bounds', () => {
+  it('date: timestamp mode uses the store clock bounds', () => {
     const r = bc({ from: '2026-01-01', to: '2026-02-01' })
     expect(r.conditions[0]).toContain('t.created_at >= ')
-    expect(r.conditions[0]).toContain("AT TIME ZONE 'Asia/Kolkata'")
+    expect(r.conditions[0]).toContain('AT TIME ZONE (SELECT public.store_tz())')
     expect(r.conditions[1]).toContain('t.created_at < ')
   })
   it('date: dateOnly mode casts to date', () => {

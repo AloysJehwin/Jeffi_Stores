@@ -36,6 +36,7 @@ import { setQuotePrefill } from '../../src/components/business/quotePrefill'
 import { useStoreConfig } from '../../src/hooks/useStoreConfig'
 import { openHref } from '../../src/lib/links'
 import { status } from '../../src/theme'
+import TaxNote from '../../src/components/TaxNote'
 
 type CartSection = { key: 'cart' | 'saved'; data: CartLine[] }
 
@@ -437,6 +438,7 @@ export default function CartScreen() {
                       <Text className="mt-1 text-xs text-green-600 dark:text-green-400">{tr('summary.youSave', { amount: money(discount) })}</Text>
                     )}
                     {gstEnabled && <Text className="mt-1 text-xs text-foreground-muted">{tr('summary.taxInclusive')}</Text>}
+                    <TaxNote onTop className="mt-1 text-xs text-foreground-muted" />
                   </View>
                 </View>
 

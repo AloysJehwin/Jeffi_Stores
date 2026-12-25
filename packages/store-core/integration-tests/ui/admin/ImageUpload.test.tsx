@@ -45,6 +45,15 @@ describe('ImageUpload', () => {
     expect(screen.getByRole('button', { name: 'Choose from Gallery' })).toBeInTheDocument()
   })
 
+  it('keeps a picture just picked when a refresh brings the same saved ones again', () => {
+    const { container, rerender } = render(<ImageUpload existingImages={existing} />)
+    selectFiles(container, [file('new.png')])
+    rerender(<ImageUpload existingImages={existing.map(i => ({ ...i }))} />)
+    expect(screen.getByAltText('new.png')).toBeInTheDocument()
+    rerender(<ImageUpload existingImages={existing.slice(0, 1)} />)
+    expect(screen.queryByAltText('two.jpg')).not.toBeInTheDocument()
+  })
+
   it('seeds existing images and reports them once on mount', () => {
     const onChange = vi.fn()
     render(<ImageUpload existingImages={existing} onImagesChange={onChange} />)

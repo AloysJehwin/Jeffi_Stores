@@ -212,7 +212,7 @@ export default function AnalyticsDashboardClient({
   // i18n-keys: admin.core.dashboard.rangeNames.*
   const rangeName = RANGE_NAMES[data.range] ? t(`dashboard.rangeNames.${RANGE_NAMES[data.range]}`) : data.rangeLabel
   // i18n-keys: admin.core.dashboard.channels.*
-  const weekChannels = WEEK_CHANNELS.map(value => ({ value, label: t(`dashboard.channels.${value}`) }))
+  const weekChannels = WEEK_CHANNELS.filter(value => india || value !== 'cod').map(value => ({ value, label: t(`dashboard.channels.${value}`) }))
   const bucketWords = { locale, weekOf: (day: string) => t('dashboard.weekOf', { day }) }
   // Phones: the header is a grid (title, share, export / the chips below); md up it is the row it always was.
   const rangeBar = (
@@ -345,7 +345,8 @@ export default function AnalyticsDashboardClient({
                 metrics={[
                   { label: t('dashboard.fulfilment.timeToShip'), value: hoursStr(f.avgHoursToShip), delta: delta(f.avgHoursToShip, f.avgHoursToShipPrev), invertDelta: true },
                   { label: t('dashboard.fulfilment.onTime'), value: pctStr(f.onTimePct, 0) },
-                  { label: t('dashboard.fulfilment.rtoOrders'), value: numStr(data.returns.rtoInTransit + data.returns.rtoDelivered), hint: t('dashboard.fulfilment.inTransit', { count: numStr(data.returns.rtoInTransit) }) },
+                  // Only the Indian courier integration reports a parcel's way back.
+                  ...(india ? [{ label: t('dashboard.fulfilment.rtoOrders'), value: numStr(data.returns.rtoInTransit + data.returns.rtoDelivered), hint: t('dashboard.fulfilment.inTransit', { count: numStr(data.returns.rtoInTransit) }) }] : []),
                   { label: t('dashboard.fulfilment.returnRate'), value: pctStr(f.returnRate) },
                 ]}
               />
@@ -477,11 +478,11 @@ export default function AnalyticsDashboardClient({
             />
           </DashCard>
           {canReturns && (
-            <DashCard title={t('dashboard.returns.title')} action={<SectionLink href={ap('/admin/returns', host)} label={t('dashboard.links.returns')} />}>
+            <DashCard title={india ? t('dashboard.returns.title') : t('dashboard.links.returns')} action={<SectionLink href={ap('/admin/returns', host)} label={t('dashboard.links.returns')} />}>
               <div className="space-y-0.5">
                 <MiniStat label={t('dashboard.returns.requests')} value={String(data.returns.total)} href={ap('/admin/returns', host)} />
-                <MiniStat label={t('dashboard.returns.inTransit')} value={String(data.returns.rtoInTransit)} tone="text-amber-600 dark:text-amber-400" href={ap('/admin/returns', host)} />
-                <MiniStat label={t('dashboard.returns.deliveredBack')} value={String(data.returns.rtoDelivered)} tone="text-red-500" href={ap('/admin/returns', host)} />
+                {india && <MiniStat label={t('dashboard.returns.inTransit')} value={String(data.returns.rtoInTransit)} tone="text-amber-600 dark:text-amber-400" href={ap('/admin/returns', host)} />}
+                {india && <MiniStat label={t('dashboard.returns.deliveredBack')} value={String(data.returns.rtoDelivered)} tone="text-red-500" href={ap('/admin/returns', host)} />}
               </div>
             </DashCard>
           )}

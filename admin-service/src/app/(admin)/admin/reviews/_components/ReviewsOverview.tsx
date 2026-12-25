@@ -8,7 +8,7 @@ import { ProductLink } from '@/components/admin/product-preview/ProductPreview'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { AlertTriangle, Star } from 'lucide-react'
-import { Kpi, Section, Badge, Banner, Empty, api, count, pct, change } from '@/components/admin/channels/ui'
+import { Kpi, Section, Badge, Banner, Empty, api, pct, change } from '@/components/admin/channels/ui'
 import { TrendChart, type ChartPoint, type SeriesDef } from '@/components/admin/dashboard/Charts'
 import { ap } from '@/lib/shared/admin-path'
 import { PeriodBar } from '@/components/admin/kit/period'
@@ -18,6 +18,8 @@ import { istToday, parsePeriod, runningAverage, type Period } from '@/lib/review
 import ReviewsOverviewSkeleton from './ReviewsOverviewSkeleton'
 import { SplitRow } from '@/components/admin/kit'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
+import { useStoreKpiFormats } from '@admin/app/(admin)/admin/_insights/kpi-format'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 
 interface Stats {
   reviews: number
@@ -123,6 +125,7 @@ const BAR_TONE: Record<number, string> = {
 }
 
 function Distribution({ rows, total }: { rows: { rating: number; count: number }[]; total: number }) {
+  const { count } = useStoreKpiFormats()
   return (
     <div className="space-y-2.5">
       {[...rows].reverse().map(r => {
@@ -175,6 +178,7 @@ function ProductList({
 
 function FunnelStep({ label, value, base, sub }: { label: string; value: number; base: number; sub?: string }) {
   const t = useTranslations('admin.commerce')
+  const { count } = useStoreKpiFormats()
   const share = ratio(value, base)
   return (
     <div className="flex-1 min-w-[8rem] rounded-lg border border-border-default bg-surface p-3">
@@ -197,7 +201,7 @@ interface Attention {
   action: string
 }
 
-function buildAttention(d: ReviewsOverviewData, t: Translate): Attention[] {
+function buildAttention(d: ReviewsOverviewData, t: Translate, count: (n: number) => string): Attention[] {
   const items: Attention[] = []
   if (d.pending.count) {
     const age = ageDays(d.pending.oldest)
@@ -253,12 +257,14 @@ function buildAttention(d: ReviewsOverviewData, t: Translate): Attention[] {
 
 export default function ReviewsOverview() {
   const t = useTranslations('admin.commerce')
+  const { count } = useStoreKpiFormats()
   const insights = useReviewsInsights()
   const router = useRouter()
   const searchParams = useSearchParams()
+  const storeTz = useStoreConfig().region?.timeZone
   const period = useMemo(
-    () => parsePeriod(searchParams.get('from'), searchParams.get('to'), istToday()),
-    [searchParams]
+    () => parsePeriod(searchParams.get('from'), searchParams.get('to'), istToday(new Date(), storeTz)),
+    [searchParams, storeTz]
   )
   const [data, setData] = useState<ReviewsOverviewData | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -344,7 +350,7 @@ export default function ReviewsOverview() {
   const f = data.funnel.current
   const fp = data.funnel.previous
   const conv = ratio(f.reviewed, f.orders)
-  const attention = buildAttention(data, t)
+  const attention = buildAttention(data, t, count)
 
   return (
     <div className={`space-y-5 ${loading ? 'opacity-70 transition-opacity' : ''}`}>

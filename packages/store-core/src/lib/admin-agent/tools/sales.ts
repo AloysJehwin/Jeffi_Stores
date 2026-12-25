@@ -13,6 +13,9 @@ import { aiChat } from '@/lib/shared/ai-client'
 import type { ToolDef } from '../tools'
 import { ok, err } from '../tool-envelope'
 import { readStoredAttachment } from '../files'
+import { describeProp, storeRegion } from '../region'
+import { addZonedDays, calendarDay, formatMoney, INDIA_REGION, zonedToday, type StoreRegion } from '@jeffi/i18n'
+import { storedPhone } from '@/lib/shared/phone'
 
 function clamp(n: number, min: number, max: number) {
   return Math.max(min, Math.min(max, n))
@@ -108,6 +111,12 @@ function fmtDate(d: string | Date | null | undefined): string {
     return String(d)
   }
 }
+/** A quote's amount: India's text as before, any other currency in its own. */
+function quoteMoney(n: number | string | null | undefined, currency: string | null | undefined): string {
+  return !currency || currency === INDIA_REGION.currency ? `₹${fmtINR(n)}` : formatMoney(Number(n || 0), { currency, locale: 'en' })
+}
+/** A calendar day (YYYY-MM-DD) as '08 Jan 2027', whatever the server's zone. */
+const dayText = (ymd: string) => new Date(`${ymd}T00:00:00Z`).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' })
 
 
 const list_quotations: ToolDef = {
@@ -412,6 +421,11 @@ const unitList = (units: LineUnit[]) =>
 function phone10(v: unknown): string | null {
   const d = String(v ?? '').replace(/\D/g, '').slice(-10)
   return d.length === 10 ? d : null
+}
+
+/** An Indian store's 10 digits; elsewhere the saved number, in E.164. */
+function quotePhone(v: unknown, region: StoreRegion): string | null {
+  return region.isIndia ? phone10(v) : storedPhone(v == null ? null : String(v), region.country)
 }
 
 // One row per requested line: the grain's own price, MRP and discount, falling back sub-variant → variant → product.
@@ -905,6 +919,13 @@ const propose_create_quotation: ToolDef = {
     required: ['customerEmail', 'items'],
   },
   mutating: true,
+  abroad: (_loc, t) => {
+    const props = t.inputSchema.properties
+    let schema = describeProp(t.inputSchema, 'consigneeGstin', 'Tax ID of the consignee, such as a VAT number.')
+    schema = describeProp(schema, 'consigneePincode', 'Postal code.')
+    schema = describeProp(schema, 'items', String(props.items?.description ?? '').replace(', hsnCode?', '').replace(/incl\. GST/g, 'incl. tax'))
+    return { description: t.description.replace('phone, GSTIN and saved address', 'phone, tax ID and saved address'), inputSchema: schema }
+  },
   handler: async args => {
     const {
       customerEmail,
@@ -1027,12 +1048,13 @@ const propose_create_quotation: ToolDef = {
     // Fallback consignee state is the store's own state (site_settings), never a flagship default.
     const { storeOrigin } = await import('@/lib/catalog/brand')
     const storeState = (await storeOrigin()).state
+    const region = await storeRegion()
 
     // The same body the quotation editor posts; the executor sends it to POST /api/admin/quotations.
     const payload = {
       consignee_email: email,
       consignee_name: consigneeNameResolved,
-      consignee_phone: phone10(consigneePhone || customer?.phone || addrToUse?.phone),
+      consignee_phone: quotePhone(consigneePhone || customer?.phone || addrToUse?.phone, region),
       consignee_addr1: consigneeAddr1 || addrToUse?.address_line1 || customer?.business_address || '',
       consignee_addr2: consigneeAddr2 || addrToUse?.address_line2 || null,
       consignee_city: consigneeCity || addrToUse?.city || '',
@@ -1046,18 +1068,21 @@ const propose_create_quotation: ToolDef = {
       buyer_city: buyerCity || null,
       buyer_state: buyerState || null,
       buyer_gstin: buyerGstin ? String(buyerGstin).toUpperCase() : null,
-      buyer_phone: phone10(buyerPhone),
+      buyer_phone: quotePhone(buyerPhone, region),
       buyer_pincode: buyerPincode || null,
       buyer_email: buyerEmail || null,
       notes: notes ? String(notes).slice(0, 500) : null,
-      quote_date: quoteDate || new Date().toISOString().slice(0, 10),
+      quote_date: quoteDate || (region.isIndia ? new Date().toISOString().slice(0, 10) : zonedToday(region.timeZone)),
       items: lines,
     }
     if (!payload.buyer_same && !(payload.buyer_name && payload.buyer_addr1 && payload.buyer_city))
       return err('A separate buyer needs buyerName, buyerAddr1 and buyerCity', undefined, 'Or leave buyerSame true')
 
-    const rows = lines.map(l => quotationLineRow(quotationLineSchema.parse(l), gstEnabled))
-    const totals = quotationTotals(rows)
+    const rows = lines.map(l => quotationLineRow(quotationLineSchema.parse(l), gstEnabled, region.currency))
+    const totals = quotationTotals(rows, region.currency)
+    // An Indian store's words; elsewhere no GST, GSTIN or +91.
+    const taxId = region.isIndia ? 'GSTIN' : 'Tax ID'
+    const exTax = region.isIndia ? 'ex GST' : 'ex tax'
     // What finalising will ask for; the draft saves without them.
     const missing = [
       !payload.consignee_phone && 'phone number',
@@ -1070,7 +1095,7 @@ const propose_create_quotation: ToolDef = {
       proposed: true,
       kind: 'create_quotation',
       payload: { ...payload, total: totals.total_amount },
-      confirmation: `Create draft quotation for ${consigneeNameResolved} (${email}) with ${rows.length} line${rows.length === 1 ? '' : 's'}, total ₹${fmtINR(totals.total_amount)}?`,
+      confirmation: `Create draft quotation for ${consigneeNameResolved} (${email}) with ${rows.length} line${rows.length === 1 ? '' : 's'}, total ${quoteMoney(totals.total_amount, region.currency)}?`,
       ui_blocks: [
         {
           type: 'document',
@@ -1085,8 +1110,8 @@ const propose_create_quotation: ToolDef = {
               lines: [
                 [payload.consignee_addr1, payload.consignee_addr2].filter(Boolean).join(', '),
                 [payload.consignee_city, payload.consignee_state, payload.consignee_pincode].filter(Boolean).join(', '),
-                [payload.consignee_phone && `+91 ${payload.consignee_phone}`, email].filter(Boolean).join(' · '),
-                payload.consignee_gstin ? `GSTIN ${payload.consignee_gstin}` : '',
+                [payload.consignee_phone && (region.isIndia ? `+91 ${payload.consignee_phone}` : payload.consignee_phone), email].filter(Boolean).join(' · '),
+                payload.consignee_gstin ? `${taxId} ${payload.consignee_gstin}` : '',
               ].filter(Boolean),
             },
             ...(payload.buyer_same
@@ -1098,7 +1123,7 @@ const propose_create_quotation: ToolDef = {
                     lines: [
                       [payload.buyer_addr1, payload.buyer_addr2].filter(Boolean).join(', '),
                       [payload.buyer_city, payload.buyer_state, payload.buyer_pincode].filter(Boolean).join(', '),
-                      payload.buyer_gstin ? `GSTIN ${payload.buyer_gstin}` : '',
+                      payload.buyer_gstin ? `${taxId} ${payload.buyer_gstin}` : '',
                     ].filter(Boolean),
                   },
                 ]),
@@ -1111,16 +1136,16 @@ const propose_create_quotation: ToolDef = {
             unit: meta[n].unit ? meta[n].unit!.label : 'pcs',
             baseQty: r.base_quantity ? `= ${r.base_quantity} pcs` : null,
             rate: round2(r.rate * (1 + r.gst_rate / 100)),
-            rateNote: 'per pc incl. GST',
+            rateNote: region.isIndia ? 'per pc incl. GST' : 'per pc incl. tax',
             discountPct: r.discount_pct || null,
             taxPct: gstEnabled ? r.gst_rate : null,
             amount: round2(r.amount * (1 + r.gst_rate / 100)),
             warning: meta[n].stockStatus === 'Out of Stock' ? 'Out of Stock on the store' : null,
           })),
           totals: [
-            { key: 'Subtotal (ex GST)', value: round2(totals.subtotal) },
-            ...(discountTotal > 0 ? [{ key: 'Discount (ex GST)', value: round2(discountTotal) }] : []),
-            ...(gstEnabled ? [{ key: 'CGST + SGST', value: round2(totals.cgst_amount + totals.sgst_amount) }] : []),
+            { key: `Subtotal (${exTax})`, value: round2(totals.subtotal) },
+            ...(discountTotal > 0 ? [{ key: `Discount (${exTax})`, value: round2(discountTotal) }] : []),
+            ...(gstEnabled ? [{ key: region.isIndia ? 'CGST + SGST' : 'Tax', value: round2(totals.cgst_amount + totals.sgst_amount) }] : []),
             { key: 'Total', value: totals.total_amount, emphasis: true },
           ],
           notes: payload.notes,
@@ -1157,9 +1182,10 @@ const propose_send_quotation_email: ToolDef = {
       total_amount: string
       view_token: string
       quote_date: string
+      currency: string | null
     }>(
       `SELECT id::text, quote_number, status, consignee_email, consignee_name,
-              total_amount::text, view_token::text, quote_date
+              total_amount::text, view_token::text, quote_date, currency
          FROM quotations
         WHERE id = $1::uuid OR quote_number = $2 LIMIT 1`,
       [quotationId || '00000000-0000-0000-0000-000000000000', quoteNumber || '']
@@ -1173,6 +1199,9 @@ const propose_send_quotation_email: ToolDef = {
     }
     const validUntil = new Date(q.quote_date)
     validUntil.setDate(validUntil.getDate() + 15)
+    // A quote in another currency reads its DATE as the calendar day, so no server zone moves it.
+    const abroad = !!q.currency && q.currency !== INDIA_REGION.currency
+    const validText = abroad ? dayText(addZonedDays('UTC', calendarDay(q.quote_date), 15)) : fmtDate(validUntil)
 
     return {
       proposed: true,
@@ -1185,7 +1214,7 @@ const propose_send_quotation_email: ToolDef = {
         totalAmount: Number(q.total_amount),
         viewToken: q.view_token,
       },
-      confirmation: `Email quotation ${q.quote_number} (₹${fmtINR(q.total_amount)}) to ${recipient}?`,
+      confirmation: `Email quotation ${q.quote_number} (${quoteMoney(q.total_amount, q.currency)}) to ${recipient}?`,
       ui_blocks: [
         { type: 'heading', value: `Send quotation ${q.quote_number}`, level: 2 },
         {
@@ -1193,8 +1222,8 @@ const propose_send_quotation_email: ToolDef = {
           pairs: [
             { key: 'Recipient', value: recipient },
             { key: 'Quotation', value: q.quote_number },
-            { key: 'Total', value: `₹${fmtINR(q.total_amount)}` },
-            { key: 'Valid until', value: fmtDate(validUntil) },
+            { key: 'Total', value: quoteMoney(q.total_amount, q.currency) },
+            { key: 'Valid until', value: validText },
           ],
         },
         {

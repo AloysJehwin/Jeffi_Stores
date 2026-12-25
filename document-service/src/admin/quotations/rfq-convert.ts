@@ -2,12 +2,14 @@ import { documentUrl } from '../../lib/customer-links'
 import { NextRequest, NextResponse } from '../../next'
 import { requireAdminScope } from '../../auth'
 import { queryOne, queryMany, query } from '@jeffi/tenancy'
+import { taxPaperRows } from '@jeffi/gst'
 import { stackDiscounts, applyDiscount, lineItemExGst } from '../../lib/pricing'
 import { roundStoreLine } from '../../lib/doc-region'
 import { sendRfqConvertedToQuotationEmail } from '../../lib/mail-business'
 import { lockNewDraft } from '../../lib/draft-locks'
 import { unitDefaultOrderSql, unitScopeSql } from '@jeffi/api-contracts'
 import { chargesGst, getStoreRegion, quoteNumberPrefix } from '../../lib/store-region'
+import { splitAddress } from '../../lib/address-lines'
 import { zonedToday } from '@jeffi/i18n'
 
 function parseAddress(
@@ -112,8 +114,10 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   }
 
   const { storeOrigin } = await import('../../lib/brand')
-  const addr = parseAddress(rfq.business_address, (await storeOrigin()).state)
   const region = await getStoreRegion()
+  const addr = region.isIndia
+    ? parseAddress(rfq.business_address, (await storeOrigin()).state)
+    : splitAddress(rfq.business_address, region.country)
   // Under any regime but Indian GST a catalogue or typed price is the price: every line's rate reads 0.
   const taxed = chargesGst(region)
 
@@ -284,6 +288,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       ]
     )
   }
+
+  await taxPaperRows({ query }, 'quotations', qt!.id, region)
 
   await query(`UPDATE business_rfqs SET status='converted', converted_quotation_id=$1, updated_at=NOW() WHERE id=$2`, [
     qt!.id,

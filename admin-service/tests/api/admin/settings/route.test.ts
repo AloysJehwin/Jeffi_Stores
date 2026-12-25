@@ -14,6 +14,10 @@ vi.mock('@/lib/region/store-region-server', async () => {
   return { getStoreRegion: vi.fn(async () => region.current ?? INDIA_REGION) }
 })
 
+const numbers = vi.hoisted(() => ({ reach: { sms: [] as string[], whatsapp: [] as string[] } }))
+vi.mock('@/lib/messaging/tenant-senders', () => ({ customerReach: vi.fn(async () => numbers.reach) }))
+vi.mock('@/lib/tenancy/tenant-context', async importOriginal => ({ ...(await importOriginal<typeof import('@/lib/tenancy/tenant-context')>()), billingTenantId: vi.fn(async () => 't-de') }))
+
 import { PATCH } from '@admin/app/api/(admin)/admin/settings/route'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
@@ -250,6 +254,18 @@ describe('PATCH /api/admin/settings', () => {
       region.current = GERMANY
       expect((await (await PATCH(makeRequest({ key: 'feature_cod_enabled', value: 'true' }))).json()).error).toMatch(/for stores in India/)
       expect((await (await PATCH(makeRequest({ key: 'feature_sms_enabled', value: 'true' }))).json()).error).toMatch(/Indian numbers only/)
+    })
+
+    it('lets a store outside India switch SMS on once it has a number of its own', async () => {
+      region.current = GERMANY
+      numbers.reach = { sms: ['DE'], whatsapp: [] }
+      try {
+        expect((await PATCH(makeRequest({ key: 'feature_sms_enabled', value: 'true' }))).status).not.toBe(409)
+        const both = await PATCH(makeRequest({ updates: [{ key: 'feature_sms_enabled', value: true }, { key: 'feature_whatsapp_enabled', value: true }] }))
+        expect(await both.json()).toMatchObject({ code: 'india_only', key: 'feature_whatsapp_enabled' })
+      } finally {
+        numbers.reach = { sms: [], whatsapp: [] }
+      }
     })
 
     it('lets a store outside India switch them off', async () => {

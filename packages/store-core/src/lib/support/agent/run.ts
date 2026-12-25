@@ -3,16 +3,17 @@ import { queryOne } from '@/lib/shared/db'
 import { aiChat, type AiChatMessage, type AiToolDef } from '@/lib/shared/ai-client'
 import { getRedisClient } from '@/lib/shared/redis'
 import { storefrontAiAllowed } from '@/lib/shared/storefront-ai'
-import { currentBrandNameAsync } from '@/lib/catalog/brand'
+import { currentBrandNameAsync, storeLocaleForPrompt } from '@/lib/catalog/brand'
 import { fetchUserOrders, getBotPayload, type BotPayload } from '@/lib/shared/support-bot'
 import { getSessionRow, type SessionRow } from '../sessions'
 import { listMessages, postMessage } from '../messages'
 import { publishSupportEvent } from '../events'
 import { handOffToHuman } from '../handoff'
-import { resolveRecipientLocale, type Translate } from '@jeffi/i18n'
+import { numberTagFor, resolveRecipientLocale, type Translate } from '@jeffi/i18n'
 import { getTranslator } from '@jeffi/i18n/load'
 import { detectLang } from '../translate'
 import { languageLabel, type OrderCardPayload, type SupportMessage, type SupportPayload } from '../types'
+import type { PromptLocale } from '@/lib/ai/prompt-locale'
 import { SUPPORT_TOOLS, runSupportTool, type SupportToolCtx } from './tools'
 import { attachActionsToMessage, confirmCard, createAction } from './actions'
 
@@ -24,10 +25,12 @@ const MAX_ITERATIONS = 8
 const HISTORY = 40
 const LOCK_MS = 120_000
 
-const toolDefs: AiToolDef[] = SUPPORT_TOOLS.map(t => ({
-  type: 'function',
-  function: { name: t.name, description: t.description, parameters: t.inputSchema as unknown as Record<string, unknown> },
-}))
+// A store abroad gets its own wording of the tools whose India text names India's rules.
+const toolDefsFor = (loc: PromptLocale): AiToolDef[] =>
+  SUPPORT_TOOLS.map(t => ({ ...t, ...(!loc.isIndia && t.abroad ? t.abroad(loc) : {}) })).map(t => ({
+    type: 'function',
+    function: { name: t.name, description: t.description, parameters: t.inputSchema as unknown as Record<string, unknown> },
+  }))
 
 const running = new Set<string>()
 
@@ -81,7 +84,7 @@ async function turn(sessionId: string): Promise<void> {
   }
 }
 
-async function systemPrompt(s: SessionRow, brand: string): Promise<string> {
+async function systemPrompt(s: SessionRow, brand: string, loc: PromptLocale): Promise<string> {
   const u = s.user_id
     ? await queryOne<{ first_name: string | null; email: string | null; orders: string; business: boolean }>(
         `SELECT u.first_name, u.email, (SELECT count(*) FROM orders o WHERE o.user_id = u.id AND o.status <> 'draft') AS orders,
@@ -90,10 +93,10 @@ async function systemPrompt(s: SessionRow, brand: string): Promise<string> {
         [s.user_id]
       ).catch(() => null)
     : null
-  const today = new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Kolkata' })
+  const today = new Date().toLocaleDateString(numberTagFor(loc.currency, 'en'), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: loc.timeZone })
   const lang = s.customer_lang ? languageLabel(s.customer_lang) : null
   return [
-    `You are the customer support assistant for ${brand}, an online store in India. Today is ${today}.`,
+    `You are the customer support assistant for ${brand}, an online store in ${loc.country}. Today is ${today}.`,
     u
       ? `You are talking to ${u.first_name || 'a customer'} (signed in${u.business ? ', business account' : ''}; ${u.orders} order(s)). Their orders, returns and addresses are available through your tools.`
       : `This WhatsApp number isn't linked to an account${s.contact_name ? ` (profile name: ${s.contact_name})` : ''}. You can help with products, delivery areas and policies. For anything about an order, ask for the order number and hand off to a person.`,
@@ -157,7 +160,9 @@ function mergePayloads(list: SupportPayload[]): SupportPayload[] {
 
 async function aiTurn(s: SessionRow, rows: Array<{ m: SupportMessage; t: Record<string, string> }>, brand: string, last: SupportMessage): Promise<boolean> {
   const ctx: SupportToolCtx = { session: s, userId: s.user_id, brand }
-  const messages: AiChatMessage[] = [{ role: 'system', content: await systemPrompt(s, brand) }, ...transcript(rows, s.customer_lang)]
+  const loc = await storeLocaleForPrompt()
+  const toolDefs = toolDefsFor(loc)
+  const messages: AiChatMessage[] = [{ role: 'system', content: await systemPrompt(s, brand, loc) }, ...transcript(rows, s.customer_lang)]
   const payloads: SupportPayload[] = []
   const actionIds: string[] = []
   let handoff: { reason: string; summary: string } | null = null

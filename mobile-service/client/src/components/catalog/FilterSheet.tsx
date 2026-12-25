@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { View } from 'react-native'
 import { ArrowUpDown, ChevronDown, ChevronUp, SlidersHorizontal } from 'lucide-react-native'
 import { useTranslations } from 'use-intl'
+import { money, moneySign } from '../../lib/format'
 import { Button, Caption, Checkbox, Chip, ChipGroup, IconButton, ModalSheet, Radio, Subheading, Text, TextButton, TextField, cn, type IconComponent } from '../../ui'
 import { PRODUCT_SORTS, activeFilterCount, humanizeLabel, productSortKey, sortLabel, splitList, type ListingParams, type ProductSortId } from './listing'
 import type { ListingFacetValue as FacetValue, ListingFacets as FilterFacets } from '../../api/products'
@@ -68,12 +69,12 @@ export function SortButton({ value, onPress }: { value: ProductSortId; onPress: 
   return <Chip label={value === 'featured' ? tr('sort') : label} icon={ArrowUpDown} selected={value !== 'featured'} onPress={onPress} />
 }
 
-// A null label is "Under ₹500"; the ranges read the same in every language.
-const PRICE_PRESETS = [
+// A null label is "Under 500"; the ranges read the same in every language, after the store's currency sign.
+const PRICE_PRESETS: { label: ((sign: string) => string) | null; min: string; max: string }[] = [
   { label: null, min: '', max: '500' },
-  { label: '₹500–₹2k', min: '500', max: '2000' },
-  { label: '₹2k–₹10k', min: '2000', max: '10000' },
-  { label: '₹10k+', min: '10000', max: '' },
+  { label: c => `${c}500–${c}2k`, min: '500', max: '2000' },
+  { label: c => `${c}2k–${c}10k`, min: '2000', max: '10000' },
+  { label: c => `${c}10k+`, min: '10000', max: '' },
 ]
 
 type Pending = {
@@ -314,7 +315,7 @@ export default function FilterSheet({
                 return (
                   <Chip
                     key={`${p.min}-${p.max}`}
-                    label={p.label ?? tr('priceUnder', { price: '₹500' })}
+                    label={p.label ? p.label(moneySign()) : tr('priceUnder', { price: money(500, 'trim') })}
                     selected={on}
                     onPress={() => setS(prev => ({ ...prev, minPrice: on ? '' : p.min, maxPrice: on ? '' : p.max }))}
                   />
@@ -330,7 +331,7 @@ export default function FilterSheet({
                     onChangeText={v => set(k, v.replace(/[^0-9.]/g, ''))}
                     placeholder={i === 0 ? tr('min') : tr('max')}
                     accessibilityLabel={i === 0 ? tr('minPrice') : tr('maxPrice')}
-                    prefix="₹"
+                    prefix={moneySign()}
                     keyboardType="numeric"
                     containerClassName="min-w-0 flex-1"
                   />

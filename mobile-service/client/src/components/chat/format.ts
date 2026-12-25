@@ -1,16 +1,24 @@
+import { INDIA_REGION, zonedParts } from '@jeffi/i18n'
 import { getTranslations } from '../../i18n'
 import { calendarDate } from '../../lib/format'
+import { currentRegion } from '../../stores/regionStore'
 import type { AttachmentKind } from '../../types/support'
 
-// Chat dates in IST, shifted by hand: Hermes' Intl can't be relied on for timeZone on every device.
+// Chat dates in the store's zone. Indian time is shifted by hand, as before: Hermes' Intl can't be relied on for
+// timeZone on every device. Other zones need Intl for their daylight saving.
 
 const IST_MS = 330 * 60_000
 const DAY_MS = 86_400_000
 
-/** A Date whose UTC fields read as the IST wall clock. */
-const ist = (t: number) => new Date(t + IST_MS)
+/** A Date whose UTC fields read as the store's wall clock. */
+const ist = (t: number) => {
+  const tz = currentRegion().timeZone
+  if (tz === INDIA_REGION.timeZone) return new Date(t + IST_MS)
+  const p = zonedParts(tz, new Date(t))
+  return new Date(Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute))
+}
 const dayKey = (t: number) => ist(t).toISOString().slice(0, 10)
-/** A local Date reading as the IST wall clock, for formatting without a time zone. */
+/** A local Date reading as the store's wall clock, for formatting without a time zone. */
 const wall = (t: number) => {
   const d = ist(t)
   return new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), d.getUTCHours(), d.getUTCMinutes())

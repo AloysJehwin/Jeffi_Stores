@@ -1,99 +1,77 @@
-# Store-locale allowlist, controller (W22): files that still hold rupee or India-time literals.
+# Store-locale allowlist, controller: files that still hold rupee or India-time literals.
 # Fix a file, then delete its line or drop its check (or run the check with --prune). Never add a line.
 # <path> <money|time|money time>  # reason (scripts/lib/store-locale.mjs)
 
-controller-service/src/app/(controller)/controller/_components/overview-shell.tsx money time
-controller-service/src/app/(controller)/controller/_components/overview/ActivityCards.tsx money time
-controller-service/src/app/(controller)/controller/audit/_components/AuditTimeline.tsx money time
-controller-service/src/app/(controller)/controller/billing/_components/profitability/BillsActions.tsx money
-controller-service/src/app/(controller)/controller/billing/_components/profitability/BillsCard.tsx money time
-controller-service/src/app/(controller)/controller/billing/_components/profitability/IncomeCards.tsx money
-controller-service/src/app/(controller)/controller/billing/_components/profitability/ProfitCards.tsx money
-controller-service/src/app/(controller)/controller/billing/_components/profitability/palette.ts money
-controller-service/src/app/(controller)/controller/domains/DomainsClient.tsx money time
-controller-service/src/app/(controller)/controller/google-ads/ManagedAccountsClient.tsx money
-controller-service/src/app/(controller)/controller/instances/_components/EcomInstancesOverview.tsx money time
-controller-service/src/app/(controller)/controller/marketing/campaigns/_components/shared.tsx time
-controller-service/src/app/(controller)/controller/marketing/google-ads/_components/CampaignBuilder.tsx money
-controller-service/src/app/(controller)/controller/marketing/google-ads/_components/ConversionsView.tsx money
-controller-service/src/app/(controller)/controller/marketing/google-ads/_components/ReportViews.tsx money
-controller-service/src/app/(controller)/controller/marketing/meta-ads/EcomMetaAdsClient.tsx money
-controller-service/src/app/(controller)/controller/marketing/meta-ads/_components/CampaignBuilder.tsx time
-controller-service/src/app/(controller)/controller/marketing/meta-ads/_components/ReportViews.tsx money
-controller-service/src/app/(controller)/controller/marketing/partners/PartnersClient.tsx money
-controller-service/src/app/(controller)/controller/marketing/traffic/ReferralsClient.tsx money
-controller-service/src/app/(controller)/controller/marketing/traffic/_components/RealtimeTab.tsx time
-controller-service/src/app/(controller)/controller/pricing/LiveUsdInr.tsx money time
-controller-service/src/app/(controller)/controller/pricing/MessagePricingClient.tsx money
-controller-service/src/app/(controller)/controller/pricing/MessagingAddonPricingClient.tsx money
-controller-service/src/app/(controller)/controller/pricing/ServerPricingClient.tsx money
-controller-service/src/app/(controller)/controller/pricing/ai/AiPricingClient.tsx money
-controller-service/src/app/(controller)/controller/settings/AccountClient.tsx money time
-controller-service/src/app/(controller)/controller/store-status/_components/EcomStoreStatusOverview.tsx money time
-controller-service/src/app/(controller)/controller/team/AccessGrantsClient.tsx money time
-controller-service/src/app/(controller)/controller/team/AccessPanel.tsx money time
-controller-service/src/app/(controller)/controller/team/RolesMatrix.tsx money time
-controller-service/src/app/(controller)/controller/team/TeamActivityClient.tsx money time
-controller-service/src/app/(controller)/controller/team/TeamMembersClient.tsx money time
-controller-service/src/app/(controller)/controller/team/dev-credentials/DevCredentialsClient.tsx money time
-controller-service/src/app/(controller)/controller/workflows/AddJobs.tsx time
-controller-service/src/app/(controller)/controller/workflows/AgentJobsClient.tsx money
-controller-service/src/app/(controller)/controller/workflows/CallPanelClient.tsx money
-controller-service/src/app/(controller)/controller/workflows/shared.ts money
-controller-service/src/app/(portal)/certportal/certs/CertList.tsx money time
-controller-service/src/components/admin/ecom/cells.tsx money time
-controller-service/src/components/admin/ecom/detail/BillingTables.tsx money time
-controller-service/src/components/admin/ecom/detail/ShipmentsTable.tsx money
-controller-service/src/components/admin/ecom/detail/WalletCredit.tsx money
-controller-service/src/components/admin/ecom/pipeline/PipelineSummary.tsx money time
-controller-service/src/components/admin/ecom/pipeline/PipelineView.tsx money time
-controller-service/src/components/admin/ecom/pipeline/StepRow.tsx money time
-controller-service/src/components/admin/ecom/tabs/AccessTab.tsx money time
-controller-service/src/components/admin/ecom/tabs/CertificatesTab.tsx money time
-controller-service/src/components/admin/ecom/tabs/CommerceTab.tsx money
-controller-service/src/components/admin/ecom/tabs/DocCheck.tsx money time
-controller-service/src/components/admin/ecom/tabs/InfrastructureTab.tsx money time
-controller-service/src/components/admin/ecom/tabs/KybGate.tsx money time
-controller-service/src/components/admin/ecom/tabs/KybSection.tsx money time
-controller-service/src/components/admin/ecom/tabs/KycTab.tsx money time
-controller-service/src/components/admin/ecom/tabs/OverviewTab.tsx money time
-controller-service/src/components/admin/ecom/tabs/ServiceApprovals.tsx money time
-controller-service/src/components/controller/CentralProviders.tsx money time
-controller-service/src/components/controller/home/ControllerHome.tsx money
-controller-service/src/components/controller/infrastructure/NodesPanel.tsx money time
-controller-service/src/components/controller/infrastructure/ProvisioningPanel.tsx money time
-controller-service/src/components/controller/infrastructure/format.ts money
-controller-service/src/components/controller/registry/parts.tsx money time
-controller-service/src/components/controller/support/OwnerConversation.tsx money time
-controller-service/src/components/controller/support/TeamWaContact.tsx money time
-controller-service/src/components/controller/support/TeamWaMessageRow.tsx money time
-controller-service/src/components/controller/support/Tenant360View.tsx money time
-controller-service/src/components/ecom/KeepOnline.tsx money time
-controller-service/src/components/ecom/OwnerHelpChat.tsx time
-controller-service/src/lib/controller-agent/kit.ts money time
-controller-service/src/lib/costs/call-prices.ts money
-controller-service/src/lib/costs/manual.ts money
-controller-service/src/lib/costs/sync.ts money
-controller-service/src/lib/overviews/ecom-insights.ts time
-controller-service/src/lib/overviews/ecom-platform.ts time
-controller-service/src/lib/overviews/profitability.ts money time
-controller-service/src/lib/overviews/tenant-spend-stores.ts time
-packages/store-core/src/lib/overviews/business-customers.ts money time
-packages/store-core/src/lib/overviews/cash-sale.ts money time
-packages/store-core/src/lib/overviews/catalog-enrichment.ts money
-packages/store-core/src/lib/overviews/catalog.ts time
-packages/store-core/src/lib/overviews/customer-programs.ts money
-packages/store-core/src/lib/overviews/invoices.ts money
-packages/store-core/src/lib/overviews/labels.ts time
-packages/store-core/src/lib/overviews/marketing.ts time
-packages/store-core/src/lib/overviews/ops-kpi.ts money time
-packages/store-core/src/lib/overviews/orders.ts time
-packages/store-core/src/lib/overviews/packing-slips.ts time
-packages/store-core/src/lib/overviews/products.ts money time
-packages/store-core/src/lib/overviews/purchase-orders.ts money time
-packages/store-core/src/lib/overviews/quotations.ts money
-packages/store-core/src/lib/overviews/sales-documents.ts time
-packages/store-core/src/lib/overviews/shelving.ts money
-packages/store-core/src/lib/overviews/subscriptions.ts money
-packages/store-core/src/lib/overviews/suppliers.ts money time
-packages/store-core/src/lib/overviews/tasks.ts time
+controller-service/src/app/(controller)/controller/_components/overview-shell.tsx money time  # Jeffi's staff console: dates on Indian time, no store amounts
+controller-service/src/app/(controller)/controller/_components/overview/ActivityCards.tsx money time  # Jeffi's staff console: dates on Indian time, no store amounts
+controller-service/src/app/(controller)/controller/audit/_components/AuditTimeline.tsx money time  # Jeffi's staff console: dates on Indian time, counts grouped the Indian way
+controller-service/src/app/(controller)/controller/billing/_components/profitability/BillsActions.tsx money  # Jeffi's own accounts: rupees, days on Indian time
+controller-service/src/app/(controller)/controller/billing/_components/profitability/BillsCard.tsx money time  # Jeffi's own accounts: rupees, days on Indian time
+controller-service/src/app/(controller)/controller/billing/_components/profitability/IncomeCards.tsx money  # Jeffi's own accounts: rupees, days on Indian time
+controller-service/src/app/(controller)/controller/billing/_components/profitability/ProfitCards.tsx money  # Jeffi's own accounts: rupees, days on Indian time
+controller-service/src/app/(controller)/controller/billing/_components/profitability/palette.ts money  # Jeffi's own accounts: rupees, days on Indian time
+controller-service/src/app/(controller)/controller/domains/DomainsClient.tsx money time  # domain prices Jeffi charges, in rupees; dates for its staff on Indian time
+controller-service/src/app/(controller)/controller/google-ads/ManagedAccountsClient.tsx money  # Jeffi's own ad accounts, billed in rupees
+controller-service/src/app/(controller)/controller/instances/_components/EcomInstancesOverview.tsx money time  # Jeffi's staff console: dates on Indian time, no store amounts
+controller-service/src/app/(controller)/controller/marketing/campaigns/_components/shared.tsx time  # Jeffi's own campaigns, scheduled on Indian time
+controller-service/src/app/(controller)/controller/marketing/google-ads/_components/CampaignBuilder.tsx money  # Jeffi's own ad accounts, billed in rupees
+controller-service/src/app/(controller)/controller/marketing/google-ads/_components/ConversionsView.tsx money  # Jeffi's own ad accounts, billed in rupees
+controller-service/src/app/(controller)/controller/marketing/google-ads/_components/ReportViews.tsx money  # Jeffi's own ad accounts, billed in rupees
+controller-service/src/app/(controller)/controller/marketing/meta-ads/EcomMetaAdsClient.tsx money  # Jeffi's own ad accounts and campaigns: rupees, Indian time
+controller-service/src/app/(controller)/controller/marketing/meta-ads/_components/CampaignBuilder.tsx time  # Jeffi's own ad accounts and campaigns: rupees, Indian time
+controller-service/src/app/(controller)/controller/marketing/meta-ads/_components/ReportViews.tsx money  # Jeffi's own ad accounts and campaigns: rupees, Indian time
+controller-service/src/app/(controller)/controller/marketing/partners/PartnersClient.tsx money  # Jeffi's partner payouts, in rupees
+controller-service/src/app/(controller)/controller/marketing/traffic/ReferralsClient.tsx money  # Jeffi's referral rewards, in rupees
+controller-service/src/app/(controller)/controller/marketing/traffic/_components/RealtimeTab.tsx time  # Jeffi's own site traffic, on Indian time
+controller-service/src/app/(controller)/controller/pricing/LiveUsdInr.tsx money time  # Jeffi's own prices, in rupees
+controller-service/src/app/(controller)/controller/pricing/MessagePricingClient.tsx money  # Jeffi's own prices, in rupees
+controller-service/src/app/(controller)/controller/pricing/MessagingAddonPricingClient.tsx money  # Jeffi's own prices, in rupees
+controller-service/src/app/(controller)/controller/pricing/ServerPricingClient.tsx money  # Jeffi's own prices, in rupees
+controller-service/src/app/(controller)/controller/pricing/ai/AiPricingClient.tsx money  # Jeffi's own prices, in rupees
+controller-service/src/app/(controller)/controller/settings/AccountClient.tsx money time  # Jeffi's staff console: dates on Indian time, no store amounts
+controller-service/src/app/(controller)/controller/store-status/_components/EcomStoreStatusOverview.tsx money time  # Jeffi's staff console: dates on Indian time, no store amounts
+controller-service/src/app/(controller)/controller/team/AccessGrantsClient.tsx money time  # Jeffi's staff console: dates on Indian time, no store amounts
+controller-service/src/app/(controller)/controller/team/AccessPanel.tsx money time  # Jeffi's staff console: dates on Indian time, no store amounts
+controller-service/src/app/(controller)/controller/team/RolesMatrix.tsx money time  # Jeffi's staff console: dates on Indian time, no store amounts
+controller-service/src/app/(controller)/controller/team/TeamActivityClient.tsx money time  # Jeffi's staff console: dates on Indian time, no store amounts
+controller-service/src/app/(controller)/controller/team/TeamMembersClient.tsx money time  # Jeffi's staff console: dates on Indian time, no store amounts
+controller-service/src/app/(controller)/controller/team/dev-credentials/DevCredentialsClient.tsx money time  # Jeffi's staff console: dates on Indian time, no store amounts
+controller-service/src/app/(controller)/controller/workflows/AddJobs.tsx time  # Jeffi's outreach to Indian sellers: call costs in rupees, times on Indian time
+controller-service/src/app/(controller)/controller/workflows/AgentJobsClient.tsx money  # Jeffi's outreach to Indian sellers: call costs in rupees, times on Indian time
+controller-service/src/app/(controller)/controller/workflows/CallPanelClient.tsx money  # Jeffi's outreach to Indian sellers: call costs in rupees, times on Indian time
+controller-service/src/app/(controller)/controller/workflows/shared.ts money  # Jeffi's outreach to Indian sellers: call costs in rupees, times on Indian time
+controller-service/src/components/admin/ecom/cells.tsx money time  # the fleet table: Jeffi's charges in rupees beside each store's sales in its own currency, dates for Jeffi's staff on Indian time
+controller-service/src/components/admin/ecom/detail/BillingTables.tsx money time  # Jeffi's billing of a store, for its staff: rupees, Indian time
+controller-service/src/components/admin/ecom/detail/ShipmentsTable.tsx money  # Delhivery shipping, which runs only in India, in rupees
+controller-service/src/components/admin/ecom/detail/WalletCredit.tsx money  # the store's wallet with Jeffi, in rupees
+controller-service/src/components/admin/ecom/pipeline/PipelineSummary.tsx money time  # Jeffi's staff console: dates on Indian time, no store amounts
+controller-service/src/components/admin/ecom/pipeline/PipelineView.tsx money time  # Jeffi's staff console: dates on Indian time, no store amounts
+controller-service/src/components/admin/ecom/pipeline/StepRow.tsx money time  # Jeffi's staff console: dates on Indian time, no store amounts
+controller-service/src/components/admin/ecom/tabs/AccessTab.tsx money time  # Jeffi's staff console: dates on Indian time, no store amounts
+controller-service/src/components/admin/ecom/tabs/CertificatesTab.tsx money time  # Jeffi's staff console: dates on Indian time, no store amounts
+controller-service/src/components/admin/ecom/tabs/CommerceTab.tsx money  # a count for Jeffi's staff, grouped the Indian way
+controller-service/src/components/admin/ecom/tabs/DocCheck.tsx money time  # Jeffi's staff console: dates on Indian time, no store amounts
+controller-service/src/components/admin/ecom/tabs/InfrastructureTab.tsx money time  # Jeffi's staff console: dates on Indian time, no store amounts
+controller-service/src/components/admin/ecom/tabs/KybGate.tsx money time  # Jeffi's staff console: dates on Indian time, no store amounts
+controller-service/src/components/admin/ecom/tabs/KybSection.tsx money time  # Jeffi's staff console: dates on Indian time, no store amounts
+controller-service/src/components/admin/ecom/tabs/KycTab.tsx money time  # Jeffi's staff console: dates on Indian time, no store amounts
+controller-service/src/components/admin/ecom/tabs/OverviewTab.tsx money time  # Jeffi's staff console: dates on Indian time, no store amounts
+controller-service/src/components/admin/ecom/tabs/ServiceApprovals.tsx money time  # Jeffi's staff console: dates on Indian time, no store amounts
+controller-service/src/components/controller/CentralProviders.tsx money time  # Jeffi's staff console: dates on Indian time, counts grouped the Indian way
+controller-service/src/components/controller/home/ControllerHome.tsx money  # Jeffi's own revenue, in rupees
+controller-service/src/components/controller/infrastructure/NodesPanel.tsx money time  # Jeffi's staff console: dates on Indian time, no store amounts
+controller-service/src/components/controller/infrastructure/ProvisioningPanel.tsx money time  # Jeffi's staff console: dates on Indian time, no store amounts
+controller-service/src/components/controller/infrastructure/format.ts money  # Jeffi's own infrastructure costs, in rupees
+controller-service/src/components/controller/registry/parts.tsx money time  # Jeffi's staff console: dates on Indian time, no store amounts
+controller-service/src/components/controller/support/OwnerConversation.tsx money time  # Jeffi's staff console: dates on Indian time, no store amounts
+controller-service/src/components/controller/support/TeamWaContact.tsx money time  # Jeffi's staff console: dates on Indian time, no store amounts
+controller-service/src/components/controller/support/TeamWaMessageRow.tsx money time  # Jeffi's staff console: dates on Indian time, no store amounts
+controller-service/src/components/controller/support/Tenant360View.tsx money time  # a store's wallet with Jeffi, in rupees; dates for Jeffi's staff on Indian time
+controller-service/src/lib/controller-agent/kit.ts money time  # Jeffi's staff assistant: speaks of Jeffi's rupee figures on Indian time
+controller-service/src/lib/costs/call-prices.ts money  # Jeffi's own costs, kept in rupees and dollars
+controller-service/src/lib/costs/manual.ts money  # Jeffi's own costs, kept in rupees and dollars
+controller-service/src/lib/costs/sync.ts money  # Jeffi's own costs, kept in rupees and dollars
+controller-service/src/lib/overviews/ecom-insights.ts time  # Jeffi's view of the whole fleet: days counted on Indian time
+controller-service/src/lib/overviews/ecom-platform.ts time  # Jeffi's view of the whole fleet: days counted on Indian time
+controller-service/src/lib/overviews/profitability.ts money time  # Jeffi's own accounts: rupees, days on Indian time
+controller-service/src/lib/overviews/tenant-spend-stores.ts time  # what stores spend with Jeffi, counted by Indian days

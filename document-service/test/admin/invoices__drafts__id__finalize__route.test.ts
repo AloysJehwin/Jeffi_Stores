@@ -43,6 +43,7 @@ import { queryOne, withTransaction } from '@/lib/shared/db'
 import { sendInvoiceFinalizedEmail, sendOrderStatusUpdate } from '@/lib/email'
 import { assignInvoiceNumber, generateOrderInvoice } from '@/lib/documents/invoice'
 import { getStoreRegion } from '../../src/lib/store-region'
+import { TAXED_US, taxReads, taxedTotal } from './_taxed'
 
 const mockAuth = vi.mocked(authenticateAdmin)
 const mockHasScope = vi.mocked(hasScope)
@@ -607,6 +608,22 @@ describe('POST /api/admin/invoices/drafts/[id]/finalize', () => {
     expect(assignInvoiceNumber).toHaveBeenCalledWith(expect.anything(), 'order-123', de)
     // A read inside the transaction would hold a second pooled connection.
     expect(vi.mocked(getStoreRegion).mock.invocationCallOrder[0]).toBeLessThan(mockWithTransaction.mock.invocationCallOrder[0])
+  })
+
+  it("issues a staff draft with the day's tax; an order from the shop keeps what it charged", async () => {
+    mockAuth.mockResolvedValue(ADMIN as any)
+    mockHasScope.mockReturnValue(true)
+    const issue = async (order: any) => {
+      vi.mocked(getStoreRegion).mockResolvedValueOnce(TAXED_US)
+      mockQueryOne.mockResolvedValueOnce(order)
+      const client = makeTxClient({ itemsRows: [{ product_id: 'p1', variant_id: null, sub_variant_id: null, quantity: '1', product_name: 'Item A' }] })
+      const query = taxReads(client.query)
+      setupTx({ query } as any)
+      const { totalAmount } = await (await POST(makeRequest(), { params: Promise.resolve({ id: 'order-123' }) })).json()
+      return [totalAmount, taxedTotal(query, 'orders')?.total, mockSendEmail.mock.calls.at(-1)![3]]
+    }
+    expect(await issue({ ...draftOrder, total_amount: '100.00' })).toEqual([107.25, 107.25, 107.25])
+    expect(await issue({ ...confirmedOrder, total_amount: '107.25' })).toEqual([107.25, undefined, 107.25])
   })
 })
 

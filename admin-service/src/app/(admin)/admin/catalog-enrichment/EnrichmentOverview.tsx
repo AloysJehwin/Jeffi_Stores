@@ -1,11 +1,12 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { Kpi, Section, count, pct } from '@/components/admin/channels/ui'
+import { Kpi, Section, pct } from '@/components/admin/channels/ui'
 import { delta, ratio } from '@/lib/overview/period'
 import type { AttentionItem } from '@/components/admin/overview/kit'
 import { OverviewTab } from '../products/_components/catalog-overview'
 import EnrichmentOverviewSkeleton from './EnrichmentOverviewSkeleton'
+import { useStoreKpiFormats } from '@admin/app/(admin)/admin/_insights/kpi-format'
 
 interface Stats {
   proposed: number
@@ -32,6 +33,7 @@ interface EnrichmentOverviewData {
 }
 
 export default function EnrichmentOverview() {
+  const { count } = useStoreKpiFormats()
   const t = useTranslations('admin.commerce')
   const fieldLabel: Record<string, string> = {
     ai_description: t('enrichment.fields.description'),

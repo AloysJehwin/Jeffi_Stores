@@ -56,14 +56,14 @@ export async function generatePurchaseOrderPDF(
   const gst = chargesGst(region)
   const currency = po.currency || region.currency
   const fmt = amountFormat(currency)
-  // The rupee keeps its sign; other currencies go by their code.
-  const money = (n: number) => (currency === INDIA_REGION.currency ? `₹${fmt(n)}` : `${currency} ${fmt(n)}`)
+  // The PDF font has no ₹ (it prints as ¹), so rupees go by Rs. and other currencies by their code.
+  const money = (n: number) => `${currency === INDIA_REGION.currency ? 'Rs.' : currency} ${fmt(n)}`
   // Stacked lines sit a little further apart for the taller Indian scripts.
   const step = local ? 14 : 12
 
   return new Promise((resolve, reject) => {
     const doc = new PDFDocument({ margin: 50, size: 'A4' })
-    applyScriptFonts(doc, fonts)
+    applyScriptFonts(doc, fonts, text.locale)
     const chunks: Buffer[] = []
     doc.on('data', (c: Buffer) => chunks.push(c))
     doc.on('end', () => resolve(Buffer.concat(chunks)))
@@ -86,7 +86,13 @@ export async function generatePurchaseOrderPDF(
 
     doc.fillColor(blue).fontSize(22).font('Helvetica-Bold').text(t('po.title'), 50, 100)
 
-    doc.rect(50, 130, 240, 80).fill(light).stroke(light)
+    // A supplier's address may take several lines: the GSTIN goes below them, and both boxes grow when it no longer fits.
+    const taxId = gst && po.supplier_gstin ? `GSTIN: ${po.supplier_gstin}` : ''
+    const addressHeight = po.supplier_address ? Math.max(step, doc.fontSize(9).font('Helvetica').heightOfString(po.supplier_address, { width: 220 })) : step
+    const taxIdY = 138 + step * 3 + addressHeight
+    const grow = Math.max(0, taxIdY + (taxId ? step : 0) + 4 - 210)
+
+    doc.rect(50, 130, 240, 80 + grow).fill(light).stroke(light)
     doc.fillColor('#374151').fontSize(9).font('Helvetica-Bold').text(t('po.number'), 60, 138)
     doc.font('Helvetica').text(po.po_number, 60, 138 + step)
     doc.font('Helvetica-Bold').text(t('po.orderDate'), 60, 166)
@@ -96,23 +102,23 @@ export async function generatePurchaseOrderPDF(
       doc.font('Helvetica').text(date(po.expected_date), 160, 166 + step)
     }
 
-    doc.rect(305, 130, 240, 80).fill(light).stroke(light)
+    doc.rect(305, 130, 240, 80 + grow).fill(light).stroke(light)
     doc.fillColor('#374151').fontSize(9).font('Helvetica-Bold').text(t('po.supplier'), 315, 138)
     doc.font('Helvetica').text(po.supplier_name, 315, 138 + step)
     if (po.contact_name) doc.text(t('po.attention', { name: po.contact_name }), 315, 138 + step * 2)
     if (po.supplier_address) doc.text(po.supplier_address, 315, 138 + step * 3, { width: 220, ellipsis: true })
-    if (gst && po.supplier_gstin) doc.text(`GSTIN: ${po.supplier_gstin}`, 315, 138 + step * 4)
+    if (taxId) doc.text(taxId, 315, taxIdY)
 
-    const tableTop = 230
+    const tableTop = 230 + grow
     doc.rect(50, tableTop, 495, 20).fill(blue)
     doc
       .fillColor('white')
       .fontSize(9)
       .font('Helvetica-Bold')
       .text(t('po.product'), 60, tableTop + (local ? 4 : 6))
-      .text(t('po.qty'), 360, tableTop + (local ? 4 : 6), { width: 50, align: 'right' })
-      .text(t('po.unitCost'), 420, tableTop + (local ? 4 : 6), { width: 70, align: 'right' })
-      .text(t('po.amount'), 500, tableTop + (local ? 4 : 6), { width: 40, align: 'right' })
+      .text(t('po.qty'), 330, tableTop + (local ? 4 : 6), { width: 50, align: 'right' })
+      .text(t('po.unitCost'), 385, tableTop + (local ? 4 : 6), { width: 75, align: 'right' })
+      .text(t('po.amount'), 465, tableTop + (local ? 4 : 6), { width: 75, align: 'right' })
 
     let y = tableTop + 22
     let totalAmount = 0
@@ -123,7 +129,9 @@ export async function generatePurchaseOrderPDF(
       const label = item.variant_name ? `${item.product_name} / ${item.variant_name}` : item.product_name
       // The supplier's own code for the item, on a second line under the name.
       const code = item.supplier_sku ? t('po.supplierCode', { code: item.supplier_sku }) : ''
-      const rowH = code ? 22 + step : 22
+      // A long name takes a second line and pushes the code and the end of the row down.
+      const nameH = Math.max(step, doc.font('Helvetica').fontSize(9).heightOfString(label, { width: 265 }))
+      const rowH = 22 - step + nameH + (code ? step : 0)
 
       if (y > 720) {
         doc.addPage()
@@ -134,27 +142,27 @@ export async function generatePurchaseOrderPDF(
         .fillColor('#374151')
         .fontSize(9)
         .font('Helvetica')
-        .text(label, 60, y + 6, { width: 290 })
-        .text(fmtQty(item.quantity), 360, y + 6, { width: 50, align: 'right' })
+        .text(label, 60, y + 6, { width: 265 })
+        .text(fmtQty(item.quantity), 330, y + 6, { width: 50, align: 'right' })
         .text(
           money(item.unit_cost),
-          420,
+          385,
           y + 6,
           {
-            width: 70,
+            width: 75,
             align: 'right',
           }
         )
         .text(
           money(lineTotal),
-          500,
+          465,
           y + 6,
           {
-            width: 40,
+            width: 75,
             align: 'right',
           }
         )
-      if (code) doc.fillColor('#6b7280').fontSize(8).text(code, 60, y + 6 + step, { width: 290 })
+      if (code) doc.fillColor('#6b7280').fontSize(8).text(code, 60, y + 6 + nameH, { width: 265 })
 
       doc
         .moveTo(50, y + rowH)

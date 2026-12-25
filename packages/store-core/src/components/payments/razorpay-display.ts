@@ -30,6 +30,17 @@ export function upiAutopayDisplayConfig(): RazorpayDisplayConfig {
   }
 }
 
+/** Cards alone: a payer outside India has no UPI, net banking or Indian wallet. */
+export function cardDisplayConfig(): RazorpayDisplayConfig {
+  return {
+    display: {
+      blocks: { card: { name: 'Card', instruments: [{ method: 'card' }] } },
+      sequence: ['block.card'],
+      preferences: { show_default_blocks: false },
+    },
+  }
+}
+
 /** Cards, net banking, wallets, EMI — everything but UPI. */
 export function otherDisplayConfig(): RazorpayDisplayConfig {
   return razorpayDisplayConfig({ hideUpi: true })!

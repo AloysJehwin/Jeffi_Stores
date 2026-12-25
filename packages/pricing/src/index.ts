@@ -1,3 +1,7 @@
+import { DEFAULT_ABROAD_RATES, WHATSAPP_FEE_USD, type AbroadRate } from './abroad'
+
+export * from './abroad'
+
 export type MessagingChannel = 'sms' | 'whatsapp' | 'email'
 export type DocumentType = 'invoice' | 'quotation' | 'receipt' | 'packing_slip' | 'label' | 'purchase_order'
 
@@ -96,6 +100,8 @@ export interface MessagePricing {
   marginPct: number
   mediaInr: number
   rates: Record<string, MessageRate>
+  /** Per country outside India, in dollars. */
+  abroad: Record<string, AbroadRate>
 }
 export const RATE_ROWS: { key: string; provider: PricedProvider; channel: MessagingChannel; label: string }[] = [
   { key: 'twilio:whatsapp', provider: 'twilio', channel: 'whatsapp', label: 'Twilio · WhatsApp' },
@@ -119,6 +125,7 @@ export const DEFAULT_MESSAGE_PRICING: MessagePricing = {
     'msg91:sms': { costInr: 0.3, feeInr: 0.1, exact: false },
     'ses:email': { costInr: MESSAGING_COST_INR.email, feeInr: PROCESSING_FEE_INR.email, exact: false },
   },
+  abroad: DEFAULT_ABROAD_RATES,
 }
 
 let sheet: MessagePricing = DEFAULT_MESSAGE_PRICING
@@ -133,7 +140,11 @@ export function normalizeMessagePricing(p?: Partial<MessagePricing> | null): Mes
     const def = d.rates[r.key]
     rates[r.key] = { costInr: num((v as any).costInr, def.costInr), feeInr: num((v as any).feeInr, def.feeInr), exact: typeof (v as any).exact === 'boolean' ? (v as any).exact : def.exact }
   }
-  return { marginPct: num(p?.marginPct, d.marginPct), mediaInr: num(p?.mediaInr, d.mediaInr), rates }
+  const abroad = Object.fromEntries(Object.entries(d.abroad).map(([country, def]) => {
+    const v: Partial<AbroadRate> = p?.abroad?.[country] ?? {}
+    return [country, { smsUsd: num(v.smsUsd, def.smsUsd), whatsappUsd: num(v.whatsappUsd, def.whatsappUsd) }]
+  }))
+  return { marginPct: num(p?.marginPct, d.marginPct), mediaInr: num(p?.mediaInr, d.mediaInr), rates, abroad }
 }
 export function setMessagePricing(p?: Partial<MessagePricing> | null) {
   sheet = normalizeMessagePricing(p)
@@ -155,6 +166,12 @@ export function withMargin(costInr: number): number {
 /** What a tenant pays per message on this provider: its cost plus the margin, for every send (the platform's included). */
 export function messagePriceInr(channel: MessagingChannel, provider?: string | null): number {
   return withMargin(rateFor(channel, provider).costInr)
+}
+/** What a store outside India pays for one message to `country`; null when that country has no price. SMS counts its parts. */
+export function abroadPriceInr(channel: 'sms' | 'whatsapp', country: string, parts = 1): number | null {
+  const rate = sheet.abroad[country]
+  const usd = channel === 'sms' ? (rate?.smsUsd ?? 0) * parts : rate?.whatsappUsd ? rate.whatsappUsd + WHATSAPP_FEE_USD : 0
+  return usd > 0 ? withMargin(usdToInr(usd)) : null
 }
 /** Whether the charge follows the provider's reported price once delivered (else the fixed price stands). */
 export function followsProviderPrice(channel: MessagingChannel, provider?: string | null): boolean {

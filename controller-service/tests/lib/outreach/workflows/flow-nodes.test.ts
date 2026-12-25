@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
-const h = vi.hoisted(() => ({ startRun: vi.fn(), contract: vi.fn() }))
-vi.mock('@controller/lib/outreach/db', () => ({ outreachPool: () => ({ query: async () => ({ rows: [] }) }) }))
+const h = vi.hoisted(() => ({ startRun: vi.fn(), contract: vi.fn(), query: vi.fn(async (..._a: unknown[]) => ({ rows: [] as unknown[] })) }))
+vi.mock('@controller/lib/outreach/db', () => ({ outreachPool: () => ({ query: (...a: unknown[]) => h.query(...a) }) }))
 vi.mock('@controller/lib/outreach/workflows/runs', () => ({ startRun: (...a: unknown[]) => h.startRun(...a) }))
 vi.mock('@controller/lib/outreach/workflows/nodes/shared', () => ({
   at: (n: Date, m: number) => new Date(n.getTime() + m * 60_000),
@@ -235,6 +235,19 @@ describe('flow.for_each_run', () => {
     expect(third.subject).toMatchObject({ type: 'phone', phone: '9000000003' })
     expect(third).toMatchObject({ source: 'test', isTest: true, dry: true })
     expect(h.startRun.mock.calls[0][0].subject).toEqual({ type: 'none' })
+  })
+
+  it('in a workflow built from blank, each item and each pass has children of its own, and keeps them when it goes on', async () => {
+    h.startRun.mockResolvedValue({ run: { id: 'child' } })
+    const run = (steps: number, nodes = {}) => ({ id: 'r1', steps, source: 'manual', is_test: false, is_dry: false, subject_id: 'c1', context: { trigger: { data: {} }, vars: {}, nodes } })
+    const config = { items: ['a'], workflowId: 'w2', wait: true }
+    const second: any = await flowForEachRun.execute(ctx(config, { item: 1, run: run(3) }))
+    await flowForEachRun.execute(ctx(config, { item: 0, run: run(3) }))
+    await flowForEachRun.execute(ctx(config, { item: 0, run: run(7) }))
+    expect(h.startRun.mock.calls.map(([c]) => c.sourceRef)).toEqual(['each:r1:n#3.1:0', 'each:r1:n#3:0', 'each:r1:n#7:0'])
+    h.query.mockClear()
+    await flowForEachRun.resume!(ctx(config, { item: 1, run: run(4, { n: second.output }) }), 'timeout')
+    expect(h.query.mock.calls.map(([, p]) => p)).toContainEqual(['r1', 'each:r1:n#3.1:'])
   })
 
   it('takes the error exit for a workflow that cannot start, and for itself', async () => {

@@ -9,6 +9,7 @@ import SerialEntryModal, { SerialItem, SerialAssignment } from '@/components/adm
 import Toggle from '@/components/ui/Toggle'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { useActionToast } from '@/components/admin/kit/toast'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 
 interface UpdateOrderStatusProps {
   orderId: string
@@ -126,6 +127,7 @@ export default function UpdateOrderStatus({
   const [overrideMode, setOverrideMode] = useState(false)
   const [overrideReason, setOverrideReason] = useState('')
   const canWrite = useCanWrite('orders:write')
+  const india = useStoreIsIndia()
 
   const allowedStatuses = [currentStatus, ...(VALID_STATUS_TRANSITIONS[currentStatus] ?? [])]
   const allowedPaymentStatuses = [currentPaymentStatus, ...(VALID_PAYMENT_TRANSITIONS[currentPaymentStatus] ?? [])]
@@ -133,7 +135,10 @@ export default function UpdateOrderStatus({
   const statusOptions = (overrideMode ? [...ALL_STATUSES, ...OVERRIDE_ONLY_STATUSES] : ALL_STATUSES.filter(s => allowedStatuses.includes(s))).map(toStatusOption)
   const allowedForStatus = PAYMENT_ALLOWED_FOR_STATUS[status] ?? []
   const paymentOptions = (
-    overrideMode ? ALL_PAYMENT_STATUSES : ALL_PAYMENT_STATUSES.filter(s => allowedPaymentStatuses.includes(s) && allowedForStatus.includes(s))
+    overrideMode
+      ? // Cash on delivery exists in India only.
+        ALL_PAYMENT_STATUSES.filter(s => india || !s.startsWith('cod_') || s === currentPaymentStatus)
+      : ALL_PAYMENT_STATUSES.filter(s => allowedPaymentStatuses.includes(s) && allowedForStatus.includes(s))
   ).map(toPaymentOption)
 
   useEffect(() => {

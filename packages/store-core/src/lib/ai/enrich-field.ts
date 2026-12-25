@@ -1,5 +1,6 @@
 import { aiEnrich } from '@/lib/ai/enrich-client'
 import { parseAiJson } from '@/lib/auth/ai-scope'
+import { storeLocaleForPrompt } from '@/lib/catalog/brand'
 import { BUILTIN_TEMPLATE_VARIABLES, type TemplateVariableDef } from '@/lib/templates/variables-shared'
 import { AD_CRAFT, COPY_CRAFT } from './copy-craft'
 
@@ -22,6 +23,7 @@ export interface EnrichInput {
   builtins?: TemplateVariableDef[] // defaults to BUILTIN_TEMPLATE_VARIABLES
   broadcast?: boolean // no order context → drop order variables
   literal?: boolean // sent as written: no merge variables
+  country?: string // ad copy's audience, the country's name; the store's when not given
 }
 
 const TOKEN_RULES = `MERGE VARIABLES — the text may contain tokens like {first_name}, {{store_name}}, numbered WhatsApp slots {{1}} {{2}}, and conditional blocks {#if couponCode}…{/if}. Keep every token EXACTLY as written (same braces, same name, same number) and in a sensible place; never invent new tokens, never write a token's value out, never put a token inside a URL or a button label.`
@@ -47,7 +49,7 @@ const COPY_FORMATS = new Set<EnrichFormat>(['subject', 'label', 'sms', 'whatsapp
 // Ad copy has no merge variables: a headline never carries a customer's name.
 function buildAdMessages(i: EnrichInput, format: EnrichFormat) {
   const empty = !i.value.trim()
-  const system = `You write ad copy for ${i.store}, for an audience in India.
+  const system = `You write ad copy for ${i.store}, for an audience in ${i.country ?? 'India'}.
 ${empty ? 'Write the field from the context given.' : 'Rewrite the given text into stronger ad copy: keep its offer, facts and language; sharpen the benefit and the call to action.'}
 FORMAT — ${FORMAT_RULES[format]}${i.maxLength ? ` Hard limit: ${i.maxLength} characters, spaces included.` : ''}
 Only use prices, discounts, delivery or return terms that appear in the text or context. Never invent claims, awards or ratings.
@@ -184,7 +186,8 @@ export async function enrichField(i: EnrichInput): Promise<string> {
   const allowed = new Set([...(i.builtins ?? BUILTIN_TEMPLATE_VARIABLES).map(d => d.key), ...(i.variables ?? [])])
   // WhatsApp bodies: only the numbered slots that already exist may be used; ad copy and non-template text take none.
   if (i.format === 'whatsapp' || AD_FORMATS.has(i.format ?? 'plain') || !templated(i)) allowed.clear()
-  const messages = buildEnrichMessages(i)
+  const ad = AD_FORMATS.has(i.format ?? 'plain') && !i.country
+  const messages = buildEnrichMessages(ad ? { ...i, country: (await storeLocaleForPrompt()).country } : i)
   let strict = ''
   let lastRaw = ''
   for (let attempt = 0; attempt < 4; attempt++) {

@@ -12,6 +12,7 @@ vi.mock('@/lib/queries/catalog', () => ({
 }))
 const store = vi.hoisted(() => ({ region: null as unknown }))
 vi.mock('@/lib/region/store-region-server', () => ({ getStoreRegion: vi.fn(async () => store.region) }))
+vi.mock('@/lib/shipping/aggregators/ship24-account', () => ({ withReturnLegs: async (r: unknown) => r }))
 vi.mock('@/lib/catalog/product-attribute-filters', () => ({ getSpecFilterFields: vi.fn(async () => []) }))
 
 import { GET } from '@admin/app/api/(admin)/admin/filters/[entity]/fields/route'

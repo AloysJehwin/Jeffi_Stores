@@ -77,8 +77,8 @@ export interface SetupStep {
   ownCredentials?: OwnCredentials
   /** Names its title and why in the catalog (admin.core setup.steps) when they are not the id's. */
   textId?: string
-  /** What a store outside India sees instead (visibleSteps); its walkthrough is HOW_TO_ABROAD. */
-  abroad?: Pick<SetupStep, 'title' | 'why' | 'href' | 'optional' | 'textId' | 'scope'>
+  /** What a store outside India sees instead (visibleSteps); what it leaves out stays. Its walkthrough is HOW_TO_ABROAD. */
+  abroad?: Pick<SetupStep, 'title' | 'why' | 'textId'> & Partial<Pick<SetupStep, 'href' | 'optional' | 'scope'>>
 }
 
 const STORE_PRIVACY: RegisterItem = { label: 'Privacy policy URL', value: { kind: 'store', path: '/legal/privacy-policy' } }
@@ -288,6 +288,11 @@ export const STEPS: SetupStep[] = [
     planScope: 'orders:read',
     href: '/admin/wallet',
     tenantOnly: true,
+    abroad: {
+      textId: 'wallet-abroad',
+      title: 'Wallet balance',
+      why: 'AI and messages are paid from your wallet; a low balance pauses them.',
+    },
   },
 
   // ── Catalogue ────────────────────────────────────────────────────────────
@@ -306,6 +311,11 @@ export const STEPS: SetupStep[] = [
     why: 'Brand pages and filters, and Google and Amazon listings need a brand.',
     scope: 'brands:read',
     href: '/admin/brands',
+    abroad: {
+      textId: 'brands-abroad',
+      title: 'At least one brand',
+      why: 'Brand pages and filters, and Google listings need a brand.',
+    },
   },
   {
     id: 'products',

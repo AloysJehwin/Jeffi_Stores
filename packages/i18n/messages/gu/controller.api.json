@@ -98,5 +98,10 @@
   "teamWaSystemHandoff": "એક વર્કફ્લોએ ટીમને સોંપ્યું: {reason}",
   "teamWaSystemHandoffTo": "એક વર્કફ્લોએ {to} ને સોંપ્યું: {reason}",
   "teamWaSystemTakeover": "{name} દ્વારા વર્કફ્લો પાસેથી સંભાળવામાં આવ્યું",
-  "teamWaSystemHandback": "{name} દ્વારા વર્કફ્લોને પાછું સોંપવામાં આવ્યું"
+  "teamWaSystemHandback": "{name} દ્વારા વર્કફ્લોને પાછું સોંપવામાં આવ્યું",
+  "codesReachIndianNumbersOnly": "હાલમાં કોડ ફક્ત ભારતીય નંબર પર પહોંચે છે. તમારો ઇમેઇલ વાપરો.",
+  "topUpAbroad": "ભારત બહારના સ્ટોર માટે ઑનલાઇન ટૉપ-અપ હજી ચાલુ નથી. બૅલેન્સ ઉમેરવા support@jeffistores.in પર લખો.",
+  "upiIndiaOnly": "UPI ફક્ત ભારતના સ્ટોર માટે ચાલે છે.",
+  "payAbroad": "ભારત બહારના સ્ટોર માટે ઑનલાઇન ચુકવણી હજી ચાલુ નથી. support@jeffistores.in પર લખો, અમે તમારી સાથે મળીને તેની વ્યવસ્થા કરીશું.",
+  "mandatoryAbroad": "ભારત બહારથી કાર્ડ ચુકવણી બંધ છે, તેથી આ સ્ટોર ચુકવણી કરી શકશે નહીં. તેને વૈકલ્પિક ચુકવણી સાથે મંજૂર કરો."
 }

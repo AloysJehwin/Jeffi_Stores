@@ -1,4 +1,6 @@
+import asyncio
 import json
+import time
 from dataclasses import replace
 from typing import Any
 from urllib.parse import urlencode
@@ -99,6 +101,19 @@ async def test_twilio_incoming_says_the_controllers_line_when_no_workflow_takes_
     assert svc.registry.active_count() == 0 and ctl.events == []
 
 
+async def test_twilio_incoming_says_an_indian_languages_line_in_english(settings: Settings) -> None:
+    s = twilio_settings(settings)
+    _, client, _ = build(s, InboundController({"action": "reject", "reason": "no_workflow", "say": "அப்புறமா call பண்றோம்.", "language": "ta"}))
+    r = await client.post("/telephony/twilio/incoming", **signed(s, FORM))
+    assert f"<Say>{INBOUND_SORRY}</Say>" in r.text  # its voice reads English only
+
+
+async def test_a_taken_call_is_in_the_callers_language(settings: Settings) -> None:
+    svc, _, _ = build(settings, InboundController({"action": "connect", "callId": "in-1", "language": "ta"}))
+    answer = await svc.accept_inbound("exotel", "EX-1", CALLER, OURS)
+    assert answer.call is not None and answer.call.language == "ta"  # the apology's, should its session not come
+
+
 async def test_an_unreachable_controller_still_gets_a_polite_line(settings: Settings) -> None:
     s = twilio_settings(settings)
     _, client, _ = build(s, InboundController({"action": "reject", "reason": "controller_unreachable"}))
@@ -155,7 +170,30 @@ async def test_an_inbound_stream_has_no_voicemail_window_and_ends_when_it_closes
     assert ctl.events[-1][2]["terminal"] is True and svc.registry.active_count() == 0
 
 
-@pytest.mark.parametrize("answer", [{"action": "connect", "callId": "in-1"}, {"action": "reject", "reason": "no_workflow", "say": "Call you back."}])
+@pytest.mark.parametrize("placing", [False, True])
+async def test_a_stream_is_kept_waiting_only_while_a_call_is_being_placed(settings: Settings, placing: bool) -> None:
+    svc, _, _ = build(settings, InboundController())
+    svc.registry.bind_provider_id(svc.registry.reserve("call-1", CALLER, OURS, "en", "exotel")[0], "EX-1")
+    if placing:
+        svc.registry.reserve("call-2", CALLER, OURS, "en", "exotel")
+    began = time.monotonic()
+    assert await svc.locate_stream("EX-9", wait_s=0.3) == (None, None)
+    assert (time.monotonic() - began >= 0.3) is placing
+
+
+async def test_a_stream_that_opens_before_its_placement_is_back_is_found(settings: Settings) -> None:
+    svc, _, _ = build(settings, InboundController())
+    call, _ = svc.registry.reserve("call-1", CALLER, OURS, "en", "exotel")
+    waiting = asyncio.ensure_future(svc.locate_stream("EX-1"))
+    await asyncio.sleep(0.05)
+    svc.registry.bind_provider_id(call, "EX-1")
+    assert await asyncio.wait_for(waiting, 2) == (call, None)
+
+
+@pytest.mark.parametrize(
+    "answer",
+    [{"action": "connect", "callId": "in-1"}, {"action": "reject", "reason": "no_workflow", "say": "Call you back.", "language": "ta"}],
+)
 def test_an_exotel_stream_for_no_placed_call_is_an_incoming_one(settings: Settings, monkeypatch: pytest.MonkeyPatch, answer: dict[str, Any]) -> None:
     import pipecat.runner.utils as pu
     from fastapi.testclient import TestClient
@@ -166,7 +204,7 @@ def test_an_exotel_stream_for_no_placed_call_is_an_incoming_one(settings: Settin
     ctl = InboundController(answer)
     svc, _, _ = build(settings, ctl, FakeTransport())
     ran: list[tuple[str, str]] = []
-    said: list[str | None] = []
+    said: list[tuple[str, str | None]] = []
 
     async def parse(_ws: Any) -> tuple[str, dict[str, Any]]:
         return "exotel", {"call_id": "EX-1", "stream_id": "S-1", "from": CALLER, "to": "+911400000000"}
@@ -174,12 +212,12 @@ def test_an_exotel_stream_for_no_placed_call_is_an_incoming_one(settings: Settin
     async def no_call(_pid: str, _call_id: str | None = None, wait_s: float = 3.0) -> tuple[None, None]:
         return None, None
 
-    async def run_stream(ws: Any, call: Any, stream_id: str) -> None:
+    async def run_stream(ws: Any, call: Any, stream_id: str, _opened_at: float | None = None) -> None:
         ran.append((call.call_id, stream_id))
         await ws.close()
 
-    async def apology(_ws: Any, _serializer: Any, _cfg: Any, _s: Any, _language: str, text: str | None = None) -> None:
-        said.append(text)
+    async def apology(_ws: Any, _serializer: Any, _cfg: Any, _s: Any, language: str, text: str | None = None) -> None:
+        said.append((language, text))
 
     monkeypatch.setattr(pu, "parse_telephony_websocket", parse)
     monkeypatch.setattr(svc, "locate_stream", no_call)
@@ -194,7 +232,7 @@ def test_an_exotel_stream_for_no_placed_call_is_an_incoming_one(settings: Settin
         call = svc.registry.get("in-1")
         assert ran == [("in-1", "S-1")] and said == [] and call is not None and call.inbound
     else:
-        assert ran == [] and said == ["Call you back."]
+        assert ran == [] and said == [("ta", "Call you back.")]
 
 
 def client_with(handler: Any) -> tuple[ControllerClient, list[httpx.Request]]:

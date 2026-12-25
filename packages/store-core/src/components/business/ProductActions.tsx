@@ -27,6 +27,7 @@ import UnitLabel from '@/components/shared/UnitLabel'
 import AddonChoices from '@/components/shared/AddonChoices'
 import { addonChargedPrice, offersFor, type PricedOffer, type ProductAddon } from '@/lib/catalog/product-addons-shared'
 import { unitInForce, unitsInForce } from '@jeffi/api-contracts/src/selling-units'
+import { TaxNote } from '@/components/shared/CheckoutTax'
 
 interface VariantImage {
   id: string
@@ -793,6 +794,7 @@ export default function ProductActions({
                 {gstPercentage ? t('inclusiveTaxesGst', { percent: gstPercentage }) : t('inclusiveTaxes')}
               </p>
             )}
+            <TaxNote onTop className="text-xs text-foreground-muted" />
           </div>
 
           <div>
@@ -1035,6 +1037,7 @@ export default function ProductActions({
                 {gstPercentage ? t('inclusiveTaxesGst', { percent: gstPercentage }) : t('inclusiveTaxes')}
               </p>
             )}
+            <TaxNote onTop className="text-xs text-foreground-muted" />
           </div>
 
           <div>

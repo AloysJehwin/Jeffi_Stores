@@ -5,6 +5,7 @@ import { authenticateAdmin } from '../../auth'
 import { hasScope } from '../../lib/scopes'
 import { marketplaceRefusal } from '../../lib/marketplace-guard'
 import { queryOne, queryMany, withTransaction } from '@jeffi/tenancy'
+import { taxOrderRows } from '@jeffi/gst'
 import { deductOrderStock, InsufficientStockError } from '../../lib/inventory-deduct'
 import { getFeatureFlags } from '../../lib/site-controls'
 import { getStoreRegion } from '../../lib/store-region'
@@ -83,6 +84,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
           .sort((a, b) => +new Date(a.created_at) - +new Date(b.created_at))
           .map(i => ({ product_id: i.product_id, name: i.product_name, rate: i.unit_price }))
       )
+      // A staff draft is taxed at the rates of the day it is issued; an order from the shop keeps what it charged.
+      const total = (order.status === 'draft' ? await taxOrderRows(client, id, region) : null)?.total_amount ?? Number(order.total_amount)
 
       if (inventoryValidationEnabled && hasScope(admin.role, admin.scopes, 'inventory:read')) {
         // Store-product lines only (custom lines have no product_id). Online cart lines
@@ -115,8 +118,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         await closeLock(client, admin, 'invoice', id, 'finalized')
       }
       if (qr) await recordQrPayment(client, id, qr)
-      if (dryRun) throw new DryRun({ totalAmount: Number(order.total_amount) })
-      return { invoiceNumber, orderId: id, lock }
+      if (dryRun) throw new DryRun({ totalAmount: total })
+      return { invoiceNumber, orderId: id, lock, total }
     })
     await announceLock(admin, 'invoice', id, result.lock)
 
@@ -127,7 +130,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
             order.customer_email,
             order.customer_name,
             result.invoiceNumber,
-            Number(order.total_amount),
+            result.total,
             order.order_number,
             await invoiceUrlForOrder(id),
             await invoiceReply(id)
@@ -142,7 +145,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       invoiceUrl: result.invoiceNumber ? `/api/orders/${result.orderId}/invoice` : null,
       orderId: result.orderId,
       orderNumber: order.order_number,
-      totalAmount: Number(order.total_amount),
+      totalAmount: result.total,
     })
   } catch (err: any) {
     if (err instanceof DryRun) return NextResponse.json({ dryRun: true, ...err.result })

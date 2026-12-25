@@ -36,6 +36,7 @@ import { queryMany, withTransaction } from '@/lib/shared/db'
 import { isInterState } from '@/lib/catalog/gst'
 import { getSiteControls } from '@/lib/catalog/site-controls'
 import { defaultsForCountry } from '@jeffi/i18n'
+import { TAXED_US, taxReads, taxedTotal } from './_taxed'
 
 const mockAuth = vi.mocked(authenticateAdmin)
 const mockHasScope = vi.mocked(hasScope)
@@ -254,6 +255,16 @@ describe('POST /api/admin/invoices/drafts', () => {
     expect(await draft()).toEqual(['India', 'IN'])
     vi.mocked(getSiteControls).mockResolvedValueOnce({ region: { country: 'DE', isIndia: false, ...defaultsForCountry('DE') } } as any)
     expect(await draft()).toEqual(['Germany', 'DE'])
+  })
+
+  it('adds the sales tax of an American store to a new draft', async () => {
+    mockAuth.mockResolvedValue(admin)
+    mockHasScope.mockReturnValue(true)
+    vi.mocked(getSiteControls).mockResolvedValueOnce({ region: TAXED_US } as any)
+    const query = taxReads(sql => (sql.includes('INSERT INTO') ? { rows: [{ id: 'new-1' }] } : undefined))
+    mockWithTx.mockImplementation(async (fn: any) => fn({ query }))
+    await POST(makePostReq({ customerName: 'Anna', items: [] }))
+    expect(taxedTotal(query, 'orders')).toEqual({ id: 'new-1', total: 107.25 })
   })
 
   it('returns 500 on POST withTransaction error', async () => {

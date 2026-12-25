@@ -124,7 +124,7 @@ function ShareCard({ data, storeName }: { data: ReferralsData; storeName: string
         {t('referrals.subtitle')}
       </p>
 
-      <div className="ui-card mt-4 flex items-center gap-2 rounded-lg bg-surface-elevated border border-border-default pl-3 pr-1.5 py-1.5">
+      <div className="ui-card mt-4 flex items-center gap-2 rounded-lg bg-surface-elevated border border-border-default ps-3 pe-1.5 py-1.5">
         <span className="flex-1 min-w-0 truncate font-mono text-xs sm:text-sm text-foreground">{link || '…'}</span>
         <button
           type="button"
@@ -268,7 +268,7 @@ function HowItWorks({ program }: { program: ReferralsData['program'] }) {
           </li>
         ))}
       </ol>
-      <ul className="mt-4 space-y-1.5 border-t border-border-default pt-3 text-xs text-foreground-muted list-disc pl-5">
+      <ul className="mt-4 space-y-1.5 border-t border-border-default pt-3 text-xs text-foreground-muted list-disc ps-5">
         <li>{t('referrals.how.cap', { cap: program.yearlyCap })}</li>
         <li>{t('referrals.how.returns')}</li>
         <li>{t('referrals.how.tier')}</li>

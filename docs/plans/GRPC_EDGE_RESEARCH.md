@@ -97,7 +97,7 @@ flowchart LR
 
 ### 1.4 Notes in the repo that are no longer true
 
-- **"CloudFront reaches the apex over HTTP"** (`platform/10-traefik.yaml`, `deploy/aws/aws-infrastructure.yaml`): false. The live origin is **https-only** to `origin.jeffistores.in`. The `jeffi-stores-cloudfront-origin` IngressRoute on `web` (:80) no longer receives the site's traffic.
+- **"CloudFront reaches the apex over HTTP"** (`platform/10-traefik.yaml`, `deploy/aws/aws-infrastructure.yaml`): false. The live origin is **https-only** to `origin.jeffistores.in`. The IngressRoute it once used on `web` (:80) has been removed.
 - **"`@grpc/grpc-js` is already in the root package.json"** (this research's brief): false. It appears only in `mobile-service/client`, as a transitive dependency of Firebase Firestore, pinned by an `overrides` entry. The root lock has no gRPC package. The OpenTelemetry packages in the root have no OTLP/gRPC exporter.
 - **`mobile.jeffistores.in` behind CloudFront** (`deploy/k8s/bootstrap/mobile-cloudfront.sh`): never live. No distribution carries that alias, and DNS points straight at the core.
 

@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { readFileSync } from 'node:fs'
 import { resolveTenantFromHost, runWithTenant, runAsPlatform, appFromHost, slugFromHost, queryOne, type TenantContext } from '@jeffi/tenancy'
 import { googleTagId, gtagHeadSnippet } from '@jeffi/api-contracts'
+import { localeDir } from '@jeffi/i18n'
 import { docText, documentLocale } from '../lib/doc-text'
 import { getStoreRegion } from '../lib/store-region'
 import { loadInvoice, invoicePdf, loadQuotation, quotationPdf, loadPurchaseOrder, purchaseOrderPdf } from './loaders'
@@ -17,7 +18,9 @@ const APPS: App[] = ['invoice', 'quotation', 'purchaseorder']
 // must not depend on a CDN (tenant CSP) or on a static-file route.
 const CSS = readFileSync(new URL('./views/styles.css', import.meta.url), 'utf8')
 function page(title: string, body: string, head = '', lang = 'en') {
-  return `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title>${head}<style>${CSS}body{margin:0;background:#f3f4f6}</style></head><body>${body}</body></html>`
+  // Left to right is the default, so only an Arabic page carries dir.
+  const dir = localeDir(lang) === 'rtl' ? ' dir="rtl"' : ''
+  return `<!doctype html><html lang="${lang}"${dir}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title>${head}<style>${CSS}body{margin:0;background:#f3f4f6}</style></head><body>${body}</body></html>`
 }
 
 // The store's own Google tag (site_settings.google_tag_id), the flagship's too; none set loads nothing, as on the storefront.

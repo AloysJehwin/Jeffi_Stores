@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { Pencil } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import AdminSelect from '@/components/admin/AdminSelect'
 import IconButton from '@/components/ui/IconButton'
 import { badgeCls } from '@/components/admin/kit/tones'
@@ -31,6 +32,7 @@ export function BaseUnitRow({
   onReset,
 }: BaseUnitRowProps) {
   const t = useTranslations('admin.commerce')
+  const india = useStoreIsIndia()
   const tc = useTranslations('common')
   const f = useStoreFormatters()
   const valueTag = (chunks: ReactNode) => <span className="text-foreground">{chunks}</span>
@@ -95,13 +97,13 @@ export function BaseUnitRow({
             <span
               className="text-[11px] text-foreground-muted"
               title={
-                isVariantScope
-                  ? t('baseUnit.variantPriceTitle')
-                  : t('baseUnit.productPriceTitle')
+                india
+                  ? t(isVariantScope ? 'baseUnit.variantPriceTitle' : 'baseUnit.productPriceTitle')
+                  : t(isVariantScope ? 'baseUnit.abroad.variantPriceTitle' : 'baseUnit.abroad.productPriceTitle')
               }
             >
-              {t.rich('baseUnit.price', {
-                price: f.number(Number(basePrice), { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+              {t.rich(india ? 'baseUnit.price' : 'baseUnit.abroad.price', {
+                price: india ? f.number(Number(basePrice), { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : f.money(Number(basePrice)),
                 unit: unit.unit,
                 v: chunks => <span className="text-foreground font-medium">{chunks}</span>,
               })}

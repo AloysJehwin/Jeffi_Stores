@@ -4,6 +4,7 @@ import { isInterState, round2 } from '@/lib/catalog/gst'
 import { transitDays, eddSettingsFromValues } from '@/lib/shipping/edd'
 import { getFeatureFlags, getBusinessValues } from '@/lib/catalog/site-controls'
 import { getStoreRegion } from '@/lib/region/store-region-server'
+import { taxOrder } from '@/lib/tax/order-tax'
 import { zoneFor, type ShippingZone } from '@/lib/shipping/zones'
 import { loadShippingZones } from '@/lib/shipping/zones-load'
 import { addressCountryCode } from '@/lib/shared/address-formats'
@@ -246,6 +247,8 @@ export async function applyAddressChange(params: {
         gstSplitChanged = true
       }
     }
+    // Abroad the tax follows the new address. Where it came on top of the prices it stays as charged: nothing is settled here.
+    if (region.pricesIncludeTax !== false) await taxOrder(client, orderId, true)
 
     // A PDF already cached for this invoice still carries the old address.
     await client.query(`UPDATE invoices SET pdf_url = NULL WHERE order_id = $1`, [orderId])

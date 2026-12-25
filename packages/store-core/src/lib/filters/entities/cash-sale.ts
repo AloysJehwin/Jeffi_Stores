@@ -1,4 +1,4 @@
-import type { FieldKeys, FieldSql, FilterEntity } from '@jeffi/list-filters'
+import { netAmount, type FieldKeys, type FieldSql, type FilterEntity } from '@jeffi/list-filters'
 // The cash-sale list route's tests mock this module's search builder.
 import { buildVectorSearchClause } from '@/lib/catalog/search'
 import { CASH_SALE_ALIASES, CASH_SALE_FIELDS } from '../fields/cash-sale'
@@ -51,7 +51,7 @@ export const CASH_SALE_ENTITY: FilterEntity<CashSaleKey> = {
       { key: 'payment_mode', label: 'Payment mode', sql: 'cs.payment_mode' },
       { key: 'payment_status', label: 'Payment', sql: 'cs.payment_status' },
       { key: 'status', label: 'Status', sql: 'cs.status' },
-      { key: 'taxable', label: 'Taxable', sql: 'cs.taxable_amount' },
+      { key: 'taxable', label: 'Taxable', sql: netAmount('cs') },
       { key: 'cgst', label: 'CGST', sql: 'cs.cgst_amount' },
       { key: 'sgst', label: 'SGST', sql: 'cs.sgst_amount' },
       { key: 'igst', label: 'IGST', sql: 'cs.igst_amount' },

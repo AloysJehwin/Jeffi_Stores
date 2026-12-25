@@ -2,6 +2,10 @@ import { NextRequest, NextResponse } from 'next/server'
 import { query, queryMany } from '@/lib/shared/db'
 import { createAutoTask, type AutoTaskKind } from '@/lib/shared/auto-tasks'
 import { verifyCronRequest } from '@/lib/shared/cron-auth'
+import { DEFAULT_CURRENCY } from '@jeffi/i18n'
+import { moneyText } from '@/lib/orders/store-money'
+import { INDIA_REGION } from '@/lib/region/store-region'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 
 export const dynamic = 'force-dynamic'
 
@@ -16,8 +20,13 @@ interface SweepRule {
   priority: 'low' | 'medium' | 'high' | 'urgent'
   dueInDays: number
   description?: string
+  /** The description for a store abroad, which counts in its own currency. */
+  abroad?: (currency: string) => string
   query: string
 }
+
+// Lifetime value of a VIP, in the store's own currency.
+const VIP_LTV = 50000
 
 const RULES: SweepRule[] = [
   {
@@ -131,6 +140,7 @@ const RULES: SweepRule[] = [
     priority: 'medium',
     dueInDays: 3,
     description: "VIP customer (>₹50k LTV) hasn't ordered in 60+ days.",
+    abroad: currency => `VIP customer (lifetime value ${moneyText(VIP_LTV, currency, { maximumFractionDigits: 0 })} or more) hasn't ordered in 60+ days.`,
     query: `
       SELECT u.id AS user_id, u.id::text AS ref_id,
              'Check in with VIP customer' AS title
@@ -141,7 +151,7 @@ const RULES: SweepRule[] = [
           SELECT COALESCE(SUM(o.total_amount), 0)
           FROM orders o
           WHERE o.user_id = u.id AND o.payment_status = 'paid'
-        ) >= 50000
+        ) >= ${VIP_LTV}
         AND (
           SELECT MAX(o.created_at) FROM orders o
           WHERE o.user_id = u.id AND o.payment_status = 'paid'
@@ -248,6 +258,7 @@ export async function GET(req: NextRequest) {
   const created: Record<string, number> = {}
   const errors: string[] = []
 
+  const { currency } = await getStoreRegion().catch(() => INDIA_REGION)
   for (const rule of RULES) {
     try {
       const rows = await queryMany<SweepRow>(rule.query)
@@ -258,7 +269,7 @@ export async function GET(req: NextRequest) {
           sourceKind: rule.kind,
           sourceRefId: row.ref_id,
           title: row.title,
-          description: rule.description,
+          description: rule.abroad && currency !== DEFAULT_CURRENCY ? rule.abroad(currency) : rule.description,
           priority: rule.priority,
           dueInDays: rule.dueInDays,
         })

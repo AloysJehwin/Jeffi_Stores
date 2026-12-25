@@ -114,6 +114,11 @@ class Harness:
     def url(self, name: str) -> str:
         return f"http://127.0.0.1:{self.ports[name]}"
 
+    @property
+    def ring_s(self) -> float:
+        """As on a real call, long enough to make the greeting while it rings: Sarvam takes a second or more."""
+        return 4.0 if self.providers.tts == "real" else 0.8
+
     # ── processes ──
 
     async def _serve(self, app: Any, port: int) -> None:
@@ -296,8 +301,8 @@ class Harness:
         call_id = f"e2e-{name}-{idx}-{uuid.uuid4().hex[:6]}"
         self.stub.register(call_id, prompt.session(call_id, language, contact, **session))
         bound = {k: (lambda f=f: f(self, call_id)) for k, f in (hooks or {}).items()}
-        plan = CallPlan(call_id=call_id, turns=turns, answer=answer, max_s=max_s, post_terminal=post_terminal, hooks=bound,
-                        end_wait_s=end_wait_s)
+        plan = CallPlan(call_id=call_id, turns=turns, answer=answer, ring_s=self.ring_s, max_s=max_s,
+                        post_terminal=post_terminal, hooks=bound, end_wait_s=end_wait_s)
         rec = self.phone.plan(plan)
         res = CallResult(call_id=call_id, rec=rec)
         if before is not None:

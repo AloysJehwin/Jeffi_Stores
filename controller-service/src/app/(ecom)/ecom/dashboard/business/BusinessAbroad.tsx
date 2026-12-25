@@ -14,10 +14,12 @@ import { putKyb } from './api'
 import DocCard from './DocCard'
 import { VerificationChecklist } from './KybChecklist'
 import BusinessStats from './BusinessStats'
+import MessagingBlocks from './MessagingBlocks'
 import { Block, Field, SaveRow, TextField, errCls, useLiveKyb } from './parts'
 
-// Business verification for a store outside India: the details with the country's own address, the tax ID, and the
-// photo ID, proof of address and registration its checklist asks for. No PAN, GST, business type or state list.
+// Business verification for a store outside India: the details with the country's own address, the tax ID, the
+// photo ID, proof of address and registration its checklist asks for, and with Messaging the website and how it will
+// message people. No PAN, GST, business type or state list.
 
 type Profile = KybView['profile']
 type Person = { legalName: string; tradeName: string; authorizedName: string; authorizedDesignation: string; mobile: string }
@@ -50,9 +52,9 @@ export default function BusinessAbroad({ initial, today }: { initial: KybView; t
   const t = useTranslations('controller.ecom')
   const { showToast } = useToast()
   const { kyb, apply, stalled } = useLiveKyb(initial)
-  const country = kyb.country
+  const country = kyb.country ?? ''
   const [person, setPerson] = useState(() => personFrom(initial.profile))
-  const [address, setAddress] = useState(() => addressFrom(initial.country, initial.profile))
+  const [address, setAddress] = useState(() => addressFrom(country, initial.profile))
   const [taxId, setTaxId] = useState(str(initial.profile.pan))
   const [errs, setErrs] = useState<Record<string, string>>({})
   const [saving, setSaving] = useState<Section | null>(null)
@@ -233,6 +235,8 @@ export default function BusinessAbroad({ initial, today }: { initial: KybView; t
       <Block id="kyb-gst" order={5} title={t('business.items.registration')} item={kyb.items.registration} description={t('onboard.intl.business.registeredBody')}>
         <DocCard docType="business_reg" doc={docOf('business_reg')} blocked={nameBlock} removable {...docProps} />
       </Block>
+
+      {kyb.services.messaging?.active && <MessagingBlocks kyb={kyb} onKyb={apply} order={6} />}
     </div>
   )
 }

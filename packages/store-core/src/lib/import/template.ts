@@ -3,6 +3,7 @@ import {
   ALL_COLUMNS,
   columnByHeader,
   columnsForSheet,
+  helpAbroad,
   keyColumnsFor,
   sheetFor,
   SHEET_ORDER,
@@ -69,11 +70,11 @@ interface SheetCol {
   isKey: boolean
 }
 
-function sheetColumns(sheet: SheetName): SheetCol[] {
+function sheetColumns(sheet: SheetName, india = true): SheetCol[] {
   const keys = keyColumnsFor(sheet).map(k => ({ header: k.header, help: k.help, required: true, isKey: true }))
   const cols = columnsForSheet(sheet).map(c => ({
     header: c.header,
-    help: c.help || '',
+    help: india ? c.help || '' : helpAbroad(c.help || ''),
     required: !!c.required,
     col: c,
     isKey: false,
@@ -90,17 +91,18 @@ function headerIndex(sheet: SheetName, header: string): number {
 const PRODUCTS_SKU_RANGE = `Products!$${colRef(headerIndex('Products', 'sku'))}$3:$${colRef(headerIndex('Products', 'sku'))}$1000`
 const VARIANTS_SKU_RANGE = `Variants!$${colRef(headerIndex('Variants', 'variant.sku'))}$3:$${colRef(headerIndex('Variants', 'variant.sku'))}$1000`
 
-export async function buildTemplateWorkbook(): Promise<Buffer> {
+// india false: the notes say tax where they say GST; headers and dropdowns are the same.
+export async function buildTemplateWorkbook(india = true): Promise<Buffer> {
   const wb = new ExcelJS.Workbook()
 
-  buildGuideSheet(wb)
-  for (const sheet of SHEET_ORDER) buildDataSheet(wb, sheet)
+  buildGuideSheet(wb, india)
+  for (const sheet of SHEET_ORDER) buildDataSheet(wb, sheet, india)
 
   const buf = await wb.xlsx.writeBuffer()
   return Buffer.from(buf)
 }
 
-function buildGuideSheet(wb: ExcelJS.Workbook): void {
+function buildGuideSheet(wb: ExcelJS.Workbook, india: boolean): void {
   const ws = wb.addWorksheet('Field Guide', { views: [{ state: 'frozen', ySplit: 1 }] })
   ws.columns = [
     { header: 'Sheet', key: 'sheet', width: 26 },
@@ -127,7 +129,7 @@ function buildGuideSheet(wb: ExcelJS.Workbook): void {
   ws.insertRow(3, [])
 
   for (const sheet of SHEET_ORDER) {
-    for (const sc of sheetColumns(sheet)) {
+    for (const sc of sheetColumns(sheet, india)) {
       const accepted = sc.col
         ? dropdownValues(sc.col)?.join(', ') || ''
         : sc.isKey
@@ -148,12 +150,12 @@ function buildGuideSheet(wb: ExcelJS.Workbook): void {
   }
 }
 
-function buildDataSheet(wb: ExcelJS.Workbook, sheet: SheetName): void {
+function buildDataSheet(wb: ExcelJS.Workbook, sheet: SheetName, india: boolean): void {
   const ws = wb.addWorksheet(sheet, {
     views: [{ state: 'frozen', ySplit: 2 }],
     properties: { tabColor: { argb: TAB_COLOR[sheet] } },
   })
-  const cols = sheetColumns(sheet)
+  const cols = sheetColumns(sheet, india)
 
   ws.columns = cols.map(sc => ({
     header: sc.header,
@@ -281,9 +283,9 @@ function exampleFor(sheet: SheetName): Record<string, string>[] {
 }
 
 /** The flat single-sheet layout as CSV: the header row and a help row (skipped on upload). */
-export function buildTemplateCsv(): string {
+export function buildTemplateCsv(india = true): string {
   const esc = (v: string) => (/[",\r\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v)
-  const help = ALL_COLUMNS.map(c => c.help ?? '')
+  const help = ALL_COLUMNS.map(c => (india ? c.help ?? '' : helpAbroad(c.help ?? '')))
   return [HEADER_ROW, help].map(r => r.map(esc).join(',')).join('\r\n') + '\r\n'
 }
 

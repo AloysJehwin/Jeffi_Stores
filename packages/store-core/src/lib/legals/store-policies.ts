@@ -2,6 +2,7 @@ import 'server-only'
 import type { Policy } from '@/lib/legals/policies'
 import { policies } from '@/lib/legals/policies'
 import { buildTenantPolicies, type TenantLegalInfo } from '@/lib/legals/template'
+import { INDIA_REGION } from '@/lib/region/store-region'
 
 // The policies for whichever store the request belongs to: the flagship's static set, or on a
 // tenant host the same text templated with that store's own identity at request time, in its
@@ -23,12 +24,13 @@ async function currentSlug(): Promise<string | null> {
 
 /** `country`: the store's, which decides whether its phone number is printed. */
 async function tenantLegalInfo(slug: string, country?: string): Promise<TenantLegalInfo> {
-  const [{ getStoreIdentity }, { queryMany }, { legalPhone }] = await Promise.all([
+  const [controls, { queryMany }, { legalPhone }] = await Promise.all([
     import('@/lib/catalog/site-controls'),
     import('@/lib/shared/db'),
     import('@/lib/legals/eu-phone'),
   ])
-  const identity = await getStoreIdentity()
+  const identity = await controls.getStoreIdentity()
+  const reach = country && country !== INDIA_REGION.country ? (await controls.getSiteControls().catch(() => null))?.reach : null
   const rows = await queryMany<{ key: string; value: string }>(
     `SELECT key, value FROM site_settings WHERE key = ANY($1::text[])`,
     [['business_legal_name', 'business_address', 'business_gstin', 'business_city', 'business_state', 'business_seal_url', 'business_reg_number', 'business_vat_id']]
@@ -43,6 +45,7 @@ async function tenantLegalInfo(slug: string, country?: string): Promise<TenantLe
     email: identity.email || undefined,
     // Shoppers are never shown the store's phone number, except on the legal pages of a store in the EU.
     phone: legalPhone(identity.phone, country),
+    messages: reach ? (['sms', 'whatsapp'] as const).filter(c => reach[c].length) : undefined,
     web: identity.web || undefined,
     jurisdiction: [m.business_city, m.business_state].filter(Boolean).join(', ') || undefined,
     city: m.business_city || undefined,

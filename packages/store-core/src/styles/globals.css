@@ -755,6 +755,22 @@ body:has([data-bottom-bar='cart'], [data-bottom-bar='checkout']):has([data-botto
   }
 }
 
+/* ── Right-to-left text ─────────────────────────────────────────────
+   Use the classes that follow the text (ms-, me-, ps-, pe-, start-, end-, text-start, text-end); npm run check:rtl
+   refuses new ones that name left or right. `--forward` is 1 where "next" is to the right and -1 where it is to the
+   left: translateX(calc(var(--forward, 1) * 1rem)). */
+[dir='ltr'] { --forward: 1; }
+[dir='rtl'] { --forward: -1; }
+/* Icons that point back, forward or out turn around. `scale` adds to the transform a class or animation sets. */
+[dir='rtl'] :is(
+  .lucide-chevron-left, .lucide-chevron-right, .lucide-chevrons-left, .lucide-chevrons-right,
+  .lucide-arrow-left, .lucide-arrow-right, .lucide-arrow-up-right, .lucide-arrow-up-left, .lucide-arrow-down-left, .lucide-arrow-down-right,
+  .lucide-corner-up-left, .lucide-corner-up-right, .lucide-corner-down-left, .lucide-corner-down-right,
+  .lucide-undo-2, .lucide-redo-2, .lucide-reply, .lucide-send, .lucide-send-horizontal, .lucide-external-link, .lucide-log-in, .lucide-log-out,
+  .lucide-panel-left, .lucide-panel-left-open, .lucide-panel-left-close, .lucide-panel-right
+) { scale: -1 1; }
+[dir='rtl'] [dir='ltr'] .lucide { scale: none; }
+
 /* ListBusy (kit/list-busy.tsx) wraps a list region in two boxes. The boxes inside keep the gap a space-y parent
    gives its own children, the same rule Tailwind's space-y uses. */
 .space-y-0\.5 > [data-list-busy] > [data-list-busy-inner] > :not([hidden]) ~ :not([hidden]) { margin-top: 0.125rem; }
@@ -771,3 +787,11 @@ body:has([data-bottom-bar='cart'], [data-bottom-bar='checkout']):has([data-botto
 .space-y-8 > [data-list-busy] > [data-list-busy-inner] > :not([hidden]) ~ :not([hidden]) { margin-top: 2rem; }
 .space-y-10 > [data-list-busy] > [data-list-busy-inner] > :not([hidden]) ~ :not([hidden]) { margin-top: 2.5rem; }
 .space-y-12 > [data-list-busy] > [data-list-busy-inner] > :not([hidden]) ~ :not([hidden]) { margin-top: 3rem; }
+
+/* Arabic letters join, so tracking breaks words apart, and the script has no italic: a slanted Latin-style oblique
+   is wrong. !important (and the universal selector) reach theme tokens, tracking utilities and the inline styles of
+   AI-written sections. */
+:root[lang='ar'], :root[lang='ar'] *, :root[lang='ar'] ::before, :root[lang='ar'] ::after {
+  letter-spacing: normal !important;
+  font-style: normal !important;
+}

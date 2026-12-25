@@ -10,6 +10,7 @@ import EmailComposer from '@/components/admin/email-composer/EmailComposer'
 import Link from 'next/link'
 import { useToast } from '@/contexts/ToastContext'
 import { ap } from '@/lib/shared/admin-path'
+import { productUrl } from '@/lib/social/product-url'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
@@ -341,8 +342,6 @@ function buildQuickTemplates(ctx: CustomerContext, fmt: MailFormats = INDIA_MAIL
   return templates
 }
 
-const BASE_URL = process.env.NEXT_PUBLIC_BASE_URL || 'https://jeffistores.in'
-
 // i18n-keys: admin.customers.customers.mailer.kind.*
 // i18n-keys: admin.customers.customers.mailer.quick.*
 const EMAIL_TEMPLATES = ['promotion', 'announcement'] as const
@@ -483,10 +482,10 @@ export default function CustomerMailerPanel({
       // The send only adds the coupon line to the layout's body, so a raw body carries its own.
       const extra: string[] = []
       if (attachMode === 'product' && selectedProduct) {
-        const productUrl = selectedProduct.slug ? `${BASE_URL}/products/${selectedProduct.slug}` : null
+        const link = selectedProduct.slug ? productUrl(selectedProduct.slug) : null
         extra.push(
           // i18n-ignore: goes into the mail
-          `<p>Check out: <strong>${selectedProduct.name}</strong> — starting at ${mailFmt.money(selectedProduct.base_price)}${productUrl ? `<br><a href="${productUrl}" style="color:#e07b3f;">View Product →</a>` : ''}</p>`
+          `<p>Check out: <strong>${selectedProduct.name}</strong> — starting at ${mailFmt.money(selectedProduct.base_price)}${link ? `<br><a href="${link}" style="color:#e07b3f;">View Product →</a>` : ''}</p>`
         )
       }
       if (attachMode === 'coupon' && selectedCoupon) {
@@ -498,11 +497,11 @@ export default function CustomerMailerPanel({
     }
     const data: Record<string, string> = { headline, body }
     if (attachMode === 'product' && selectedProduct) {
-      const productUrl = selectedProduct.slug ? `${BASE_URL}/products/${selectedProduct.slug}` : null
+      const link = selectedProduct.slug ? productUrl(selectedProduct.slug) : null
       data.body = [
         body,
         // i18n-ignore: goes into the mail
-        `\nCheck out: <strong>${selectedProduct.name}</strong> — starting at ${mailFmt.money(selectedProduct.base_price)}${productUrl ? `\n<a href="${productUrl}" style="color:#e07b3f;">View Product →</a>` : ''}`,
+        `\nCheck out: <strong>${selectedProduct.name}</strong> — starting at ${mailFmt.money(selectedProduct.base_price)}${link ? `\n<a href="${link}" style="color:#e07b3f;">View Product →</a>` : ''}`,
       ]
         .filter(Boolean)
         .join('\n')

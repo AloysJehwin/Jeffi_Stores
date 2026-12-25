@@ -20,13 +20,13 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
         o.customer_name, o.customer_phone, o.customer_email,
         o.buyer_gstin, o.is_igst,
         o.subtotal, o.tax_amount, o.taxable_amount,
-        o.cgst_amount, o.sgst_amount, o.igst_amount,
+        o.cgst_amount, o.sgst_amount, o.igst_amount, o.tax_lines, o.prices_include_tax,
         o.total_amount, o.discount_amount, o.business_discount_amount, o.shipping_amount,
         o.payment_status, o.payment_mode, o.status, o.source, o.notes,
         o.tracking_number, o.shipping_method, o.shipped_at,
         o.irn, o.irn_status, o.eway_bill_no,
         o.razorpay_qr_id, o.razorpay_qr_image_url, o.needs_delivery,
-        a.full_name, a.address_line1, a.address_line2, a.city, a.state, a.postal_code, a.phone AS address_phone,
+        a.full_name, a.address_line1, a.address_line2, a.city, a.state, a.postal_code, a.country, a.country_code, a.phone AS address_phone,
         inv.pdf_url,
         ${ajioInvoiceSql('o')} AS ajio_invoice
       FROM orders o

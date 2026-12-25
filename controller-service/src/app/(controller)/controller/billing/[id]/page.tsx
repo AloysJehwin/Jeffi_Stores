@@ -9,7 +9,7 @@ import { hasOwnDelhiveryToken, hasOwnShiprocketAuth, storedPhonePeCreds, storedR
 import { DETAIL_PAGE_SIZE, loadTenantDetail, pageParam } from '@controller/lib/ecom/detail'
 import TenantObjectHeader from '@controller/components/admin/ecom/TenantObjectHeader'
 import { Field, FieldGrid, Section } from '@controller/components/admin/ecom/EcomUI'
-import { dateIN, inr, inrHr } from '@controller/components/admin/ecom/cells'
+import { dateIN, inr, inrHr, money, rowRegion } from '@controller/components/admin/ecom/cells'
 import {
   BillingChargesTable,
   BillingLinesTable,
@@ -84,11 +84,15 @@ export default async function TenantBillingPage({ params, searchParams }: { para
   const lp = pageParam(sp.lp)
   const wp = Math.min(WALLET_PAGES, pageParam(sp.wp))
   const cp = pageParam(sp.cp)
+  // A store's sales add up in its own currency; the settlement balance, wallet and plan are rupees.
+  const currency = rowRegion(t).currency
+  const sales = (v: number) => money(v, currency, 2)
 
   const [billing, wallet, spend, ownRazorpayCreds, ownDelhiveryCreds, ownShiprocketCreds, phonePeCreds, upiId, sub] = await Promise.all([
     getTenantBilling(id, {
       transactions: { limit: DETAIL_PAGE_SIZE, offset: (tp - 1) * DETAIL_PAGE_SIZE },
       ledger: { limit: DETAIL_PAGE_SIZE, offset: (lp - 1) * DETAIL_PAGE_SIZE },
+      currency,
     }),
     getTenantWallet(id, wp * DETAIL_PAGE_SIZE + 1).catch(() => null),
     walletSpend(id).catch(() => null),
@@ -121,11 +125,11 @@ export default async function TenantBillingPage({ params, searchParams }: { para
 
       <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-2 sm:gap-3">
         <Tile label={tr('billing.detail.settlementBalance')} value={inr(balance, 2)} tone={balance >= 0 ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'} />
-        <Tile label={tr('billing.detail.gmv')} value={inr(totals.gross, 2)} />
-        <Tile label={tr('billing.tables.tenantShare')} value={inr(totals.tenantShare, 2)} />
-        <Tile label={tr('billing.detail.yourCommission')} value={inr(totals.commission, 2)} tone="text-accent-600" />
-        <Tile label={tr('billing.detail.gatewayFees')} value={inr(totals.fees, 2)} />
-        <Tile label={tr('billing.tables.cod')} value={inr(totals.codGross, 2)} />
+        <Tile label={tr('billing.detail.gmv')} value={sales(totals.gross)} />
+        <Tile label={tr('billing.tables.tenantShare')} value={sales(totals.tenantShare)} />
+        <Tile label={tr('billing.detail.yourCommission')} value={sales(totals.commission)} tone="text-accent-600" />
+        <Tile label={tr('billing.detail.gatewayFees')} value={sales(totals.fees)} />
+        <Tile label={tr('billing.tables.cod')} value={sales(totals.codGross)} />
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6">

@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl'
 import Link from '@/components/i18n/LocaleLink'
 import ProductCard from '@/components/visitor/ProductCard'
 import type { CardProps } from '@/lib/catalog/product-card-props'
+import { arrowStep } from '@/lib/shared/reading-direction'
 
 export interface CategoryTabData {
   id: string
@@ -31,9 +32,10 @@ export default function CategoryTabs({ tabs, eyebrow, title, portal }: CategoryT
   const panelId = (id: string) => `category-panel-${uid}-${id}`
 
   function onKeyDown(e: React.KeyboardEvent) {
-    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return
+    const d = arrowStep(e.key, e.currentTarget)
+    if (!d) return
     e.preventDefault()
-    const next = (active + (e.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length
+    const next = (active + d + tabs.length) % tabs.length
     setActive(next)
     document.getElementById(tabId(tabs[next].id))?.focus()
   }
@@ -92,7 +94,7 @@ export default function CategoryTabs({ tabs, eyebrow, title, portal }: CategoryT
             >
               {t('viewAll', { name: current.name })}
               <svg
-                className="w-4 h-4"
+                className="w-4 h-4 rtl:-scale-x-100"
                 fill="none"
                 viewBox="0 0 24 24"
                 stroke="currentColor"

@@ -1,6 +1,9 @@
 import { describe, it, expect } from 'vitest'
 import {
   DEFAULT_SECTIONS,
+  TENANT_TILE_DEFAULTS,
+  copyDefaultsFor,
+  tileDefaultsFor,
   SECTION_META,
   SECTION_TYPES,
   forSurface,
@@ -186,5 +189,24 @@ describe('sides and per-surface layouts', () => {
     const slides = [{ id: 's1', surface: 'web' }, { id: 's2', surface: null }]
     expect(slidesForSurface(slides, 'web').map(s => s.id)).toEqual(['s1', 's2'])
     expect(slidesForSurface(slides, 'app')).toEqual([])
+  })
+})
+
+describe('default home page of a store abroad', () => {
+  const claims = /GST|UPI|net banking|Cash on delivery|India/
+
+  it('keeps the Indian store defaults as they were', () => {
+    expect(tileDefaultsFor('trust_strip', false)).toEqual(TENANT_TILE_DEFAULTS.trust_strip)
+    expect(tileDefaultsFor('why_us', false, true)).toEqual(TENANT_TILE_DEFAULTS.why_us)
+    expect(copyDefaultsFor('business_cta', false).subtitle).toBe('Business prices, GST invoices and quotes for bulk orders.')
+  })
+
+  it('makes no GST, COD, UPI or India claim abroad', () => {
+    for (const type of ['trust_strip', 'benefits', 'why_us'] as const) {
+      const tiles = tileDefaultsFor(type, false, false)
+      expect(tiles?.length).toBeGreaterThan(0)
+      expect(JSON.stringify(tiles)).not.toMatch(claims)
+    }
+    expect(copyDefaultsFor('business_cta', false, false).subtitle).toBe('Business prices, tax invoices and quotes for bulk orders.')
   })
 })

@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useCallback } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
-import { createFormatters } from '@jeffi/i18n'
+import { TIME_ZONE, formatDate } from '@jeffi/i18n'
 import CertsLoading from './CertsLoading'
 
 interface Cert {
@@ -18,6 +18,8 @@ interface Cert {
   isController?: boolean
   expiresAt: string
   downloadedAt: string | null
+  /** The store's clock; none for Jeffi's own certificates, which read on Indian time. */
+  timeZone?: string | null
   status: 'available' | 'downloaded' | 'revoked' | 'expired'
   needsMobile?: boolean
   mobileHint?: string | null
@@ -37,8 +39,8 @@ export default function CertList() {
     const key = `certportal.certs.roles.${role.replace(/_(\w)/g, (_, c: string) => c.toUpperCase())}`
     return t.has(key) ? t(key) : role.replace(/_/g, ' ')
   }
-  const f = createFormatters(useLocale())
-  const day = (v: string) => f.date(v, { day: 'numeric', month: 'short', year: 'numeric' })
+  const locale = useLocale()
+  const day = (v: string, zone?: string | null) => formatDate(v, locale, { day: 'numeric', month: 'short', year: 'numeric' }, zone || TIME_ZONE)
   const [certs, setCerts] = useState<Cert[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
@@ -129,8 +131,8 @@ export default function CertList() {
               </p>
               <p className="text-xs text-foreground-muted mt-1">
                 {c.downloadedAt
-                  ? t('certportal.certs.expiresDownloaded', { date: day(c.expiresAt), downloaded: day(c.downloadedAt) })
-                  : t('certportal.certs.expires', { date: day(c.expiresAt) })}
+                  ? t('certportal.certs.expiresDownloaded', { date: day(c.expiresAt, c.timeZone), downloaded: day(c.downloadedAt, c.timeZone) })
+                  : t('certportal.certs.expires', { date: day(c.expiresAt, c.timeZone) })}
               </p>
             </div>
             <span

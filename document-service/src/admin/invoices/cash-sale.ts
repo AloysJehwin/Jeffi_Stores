@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from '../../next'
 import { authenticateAdmin } from '../../auth'
 import { hasScope } from '../../lib/scopes'
 import { withTransaction, queryMany } from '@jeffi/tenancy'
+import { taxPaperRows } from '@jeffi/gst'
 import {
   calculateGST,
   generateInvoiceNumber,
@@ -296,6 +297,8 @@ export async function POST(request: NextRequest) {
         )
       }
 
+      const total = (await taxPaperRows(client, 'cash_sales', saleId, region))?.total_amount ?? totalAmount
+
       // Deduct stock via the shared helper. Cash sale has no order_items, so we
       // pass the in-memory processed lines directly. Each line's `id` is its
       // temp_id — the same key the batch/serial assignments reference. The
@@ -323,8 +326,8 @@ export async function POST(request: NextRequest) {
         })
       }
 
-      if (dryRun) throw new DryRun({ totalAmount })
-      return { invoiceNumber, saleId, saleNumber }
+      if (dryRun) throw new DryRun({ totalAmount: total })
+      return { invoiceNumber, saleId, saleNumber, total }
     })
     if (draftId) await announceLock(admin, 'cash_sale', draftId, lockRes)
 
@@ -333,7 +336,7 @@ export async function POST(request: NextRequest) {
       invoiceNumber: result.invoiceNumber,
       saleId: result.saleId,
       saleNumber: result.saleNumber,
-      totalAmount,
+      totalAmount: result.total,
       invoiceUrl: `/api/admin/cash-sale/${result.saleId}/receipt`,
     })
   } catch (err: any) {

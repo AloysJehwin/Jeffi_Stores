@@ -31,7 +31,7 @@ export default function OwnerAuthForm({ mode, onboardQuery = null, returnTo = nu
   const [errors, setErrors] = useState<{ name?: string; email?: string; otp?: string }>({})
   const { leaving, go } = useLeaveTo()
   const showcase = onboardQuery === 'service=showcase'
-  // Codes reach Indian numbers only for now (D11): a visitor whose clock is elsewhere isn't offered the phone.
+  // Codes reach Indian numbers only for now: a visitor whose clock is elsewhere isn't offered the phone.
   const abroad = useVisitorAbroad()
 
   const field = 'w-full rounded-xl bg-surface-elevated px-4 py-3 text-foreground ecom-field border-transparent'

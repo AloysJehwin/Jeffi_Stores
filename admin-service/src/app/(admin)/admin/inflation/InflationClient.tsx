@@ -335,7 +335,7 @@ export default function InflationClient({ categories, brands }: { categories: Ca
     <PageBody>
       <PageHeader
         title={t('inflation.title')}
-        description={t('inflation.description')}
+        description={india ? t('inflation.description') : t('inflation.abroad.description')}
       />
 
       <TabLinks
@@ -506,7 +506,7 @@ export default function InflationClient({ categories, brands }: { categories: Ca
               <div className="px-4 sm:px-5 py-4 border-b border-border-default flex flex-wrap items-center justify-between gap-2">
                 <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">{t('inflation.previewHeading', { name: selectedCategory?.name ?? '' })}</h2>
                 <span className="text-xs text-foreground-muted bg-surface px-2.5 py-1 rounded-full border border-border-default">
-                  {t('inflation.onMrp', { percentage })}
+                  {india ? t('inflation.onMrp', { percentage }) : t('inflation.abroad.onList', { percentage })}
                 </span>
               </div>
               <div className="md:overflow-x-auto">

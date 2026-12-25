@@ -360,6 +360,9 @@
       "sending": "મોકલી રહ્યું છે…",
       "sendTo": "{segment}: {n} જણને મોકલો",
       "requiredHint": "મોકલવા વિષય અને હેડલાઇન જરૂરી."
+    },
+    "abroad": {
+      "ltv": "{amount} LTV"
     }
   },
   "tasks": {
@@ -642,7 +645,10 @@
       "done": "ગ્રાહક ડેટા ભૂંસાયો",
       "network": "નેટવર્ક ભૂલ",
       "checking": "તપાસ થઈ રહી છે…",
-      "button": "ગ્રાહક ડેટા ભૂંસો"
+      "button": "ગ્રાહક ડેટા ભૂંસો",
+      "abroad": {
+        "message": "આ ગ્રાહકની પ્રોફાઇલ, સરનામાં, કાર્ટ, વિશલિસ્ટ, રિવ્યૂ, પોઇન્ટ, રેફરલ, નોંધો અને લોગ ભૂંસાશે અને તેમને સાઇન આઉટ કરાશે. {n} ઑર્ડર ટેક્સ રેકોર્ડ માટે ઇમેઇલ કે ફોન વગર રહેશે. કન્ફર્મ કરવા {word} ટાઇપ કરો."
+      }
     },
     "engagement": {
       "close": "બંધ કરો",
@@ -938,6 +944,10 @@
       "apply": "લાગુ કરો",
       "done": "{count, plural, one {{count} ગ્રાહક અપડેટ થયા} other {{count} ગ્રાહકો અપડેટ થયા}}",
       "failed": "ક્રિયા નિષ્ફળ ગઈ. ફરી પ્રયાસ કરો."
+    },
+    "abroad": {
+      "amountOff": "{amount} ડિસ્કાઉન્ટ",
+      "couponAmount": "{code} — {amount} ડિસ્કાઉન્ટ"
     }
   },
   "campaigns": {
@@ -1277,6 +1287,9 @@
       "variables": "વેરિએબલ:",
       "creating": "બને છે…",
       "loading": "નવી ઝુંબેશ લોડ થાય છે"
+    },
+    "abroad": {
+      "amountOff": "{amount} ડિસ્કાઉન્ટ"
     }
   },
   "senders": {
@@ -1334,10 +1347,12 @@
       "whatsapp_phone_number_id": "WhatsApp ફોન નંબર ID",
       "sms_origination": "SMS ઓરિજિનેશન આઇડેન્ટિટી",
       "dlt_entity_id": "DLT એન્ટિટી ID",
-      "configuration_set": "કન્ફિગરેશન સેટ"
+      "configuration_set": "કન્ફિગરેશન સેટ",
+      "countries": "જે દેશોમાં મોકલે છે"
     },
     "fieldHint": {
-      "region": "દા.ત. ap-south-1"
+      "region": "દા.ત. ap-south-1",
+      "countries": "ફક્ત ભારત બહારના સેન્ડર માટે: બે અક્ષરના કોડ, જેમ કે DE, AT. ભારતીય સેન્ડર માટે ખાલી રાખો."
     },
     "buy": {
       "requestFailed": "વિનંતી નિષ્ફળ",
@@ -4222,6 +4237,7 @@
     "title": "ગ્રાહકના જવાબો",
     "toApprove": "{count, plural, one {{n} મંજૂરી બાકી} other {{n} મંજૂરી બાકી}}",
     "hint": "આપણે પૂછેલી બાબતોના WhatsApp કે ઇમેઇલથી આવેલા જવાબો. આસિસ્ટન્ટ દરેક વાંચે છે અને સ્પષ્ટ, ઓછા જોખમવાળા જવાબો પર પગલાં લે છે.",
+    "hintEmail": "આપણે પૂછેલી બાબતોના ઇમેઇલથી આવેલા જવાબો. આસિસ્ટન્ટ દરેક વાંચે છે અને સ્પષ્ટ, ઓછા જોખમવાળા જવાબો પર પગલાં લે છે.",
     "openConversation": "વાતચીત ખોલો",
     "weAsked": "આપણે પૂછ્યું: {scenario} · {time}",
     "answered": "જવાબ મળ્યો",
@@ -5081,6 +5097,10 @@
       "referrals": "રેફરલ સાઇન-અપ",
       "weekday": "અઠવાડિયાના દિવસોનું વલણ",
       "weekly": "પ્રવૃત્તિ · સાપ્તાહિક"
+    },
+    "abroad": {
+      "amountPerPoint": "પોઇન્ટ દીઠ ખર્ચ ({sign})",
+      "pointValue": "1 પોઇન્ટનું મૂલ્ય ({sign})"
     }
   },
   "business": {
@@ -5344,6 +5364,19 @@
         "quickReplies": "ઝડપી જવાબો",
         "replyPlaceholder": "જવાબ લખો… (મોકલવા Enter, નવી લાઇન માટે Shift+Enter)"
       }
+    },
+    "abroad": {
+      "search": "ઇમેઇલ, કંપની, ટેક્સ આઈડીથી શોધો...",
+      "taxId": "ટેક્સ આઈડી",
+      "counterPerItem": "દરેક આઇટમનો કાઉન્ટર ભાવ (ટેક્સ સાથે)",
+      "unitPrice": "{price}/યુનિટ",
+      "lineCustomerTotal": "ગ્રાહક ભાવનો કુલ: <b>{amount}</b>",
+      "lineRequestedTotal": "માગનો કુલ: <b>{amount}</b>",
+      "saves": "{amount} ની બચત",
+      "total": "કુલ: <b>{amount}</b>",
+      "listPrice": "યાદી કિંમત",
+      "totalList": "કુલ યાદી કિંમત",
+      "offList": "યાદી કિંમત પર {pct}% ડિસ્કાઉન્ટ"
     }
   },
   "notes": {
@@ -5723,6 +5756,11 @@
       "note": "{admin} noted on {name}",
       "tag": "{name} tagged {tag}",
       "signup": "{name} signed up"
+    },
+    "abroad": {
+      "bandUnder": "{amount} થી ઓછું",
+      "bandBetween": "{from}–{to}",
+      "bandOver": "{amount} અને તેથી વધુ"
     }
   }
 }

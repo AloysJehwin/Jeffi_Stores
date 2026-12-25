@@ -1,4 +1,5 @@
 import type { AgentAttachment, AgentLlm, CallSpeech, CustomToolSpec, ToolMeta } from '../agent/types'
+import { announcesRecording } from '../recording-notice'
 import { attachableAs, nodeSpec } from './node-manifest'
 import { nodeToolSpec } from './node-tool-spec'
 import { AGENT_MODELS, outputFields, SPEECH_ENGINES, SYNC_ONLY_TOOLS, type OutputField } from './node-manifest/attach'
@@ -245,7 +246,7 @@ export async function compileCallAgent(graph: WorkflowGraph, callNodeId: string,
   return {
     nodeId: agent.id,
     skillId,
-    ...(greeting ? { greeting } : {}),
+    ...(greeting ? { greeting, announced: announcesRecording(text(agent.config?.greeting), greeting) } : {}),
     ...(instruction ? { instruction } : {}),
     ...(language ? { language } : {}),
     maxToolCallsPerTurn: Number.isFinite(max) && max >= 1 ? Math.min(Math.floor(max), 10) : 3,

@@ -34,6 +34,7 @@ import { PaymentNotices } from '../../src/components/orders/Payment'
 import { invoiceUrl, RETURN_STATUSES, returnEligibility, returnTitle } from '../../src/components/orders/shared'
 import { Button, EmptyState, List, Screen } from '../../src/ui'
 import { useStoreConfig } from '../../src/hooks/useStoreConfig'
+import { currentRegion } from '../../src/stores/regionStore'
 import { useCartStore } from '../../src/stores/cartStore'
 import { showToast } from '../../src/stores/toastStore'
 import { accent } from '../../src/theme'
@@ -114,8 +115,8 @@ export default function OrderDetailScreen() {
     if (!order) return
     if (order.status === 'cancelled' || order.status === 'cancel_requested') return
     if (order.paymentStatus !== 'failed' && order.paymentStatus !== 'unpaid') return
-    // Only an online-payment checkout has a pay-by deadline; COD, manual, bank transfer and UPI QR orders wait.
-    if (order.paymentMode === 'cod' || order.paymentMode === 'manual' || order.paymentMode === 'bank_transfer' || order.paymentMode === 'upi_qr') return
+    // Only an online-payment checkout has a pay-by deadline; COD, manual, bank transfer, manual method and UPI QR orders wait.
+    if (['cod', 'manual', 'bank_transfer', 'manual_method', 'upi_qr'].includes(order.paymentMode ?? '')) return
     if (order.status !== 'pending') return
     if (!isRazorpayEnabled && !isUpiEnabled) return
     const deadline = new Date(order.createdAt).getTime() + orderAutoCancelMinutes * 60 * 1000
@@ -239,7 +240,7 @@ export default function OrderDetailScreen() {
         try {
           const r = await RazorpayCheckout.open({
             description: trPay('razorpay.withLabel', { label, number: order.orderNumber }),
-            currency: data.currency || 'INR',
+            currency: data.currency || currentRegion().currency,
             key: data.key_id || '',
             amount: String(data.amount ?? 0),
             order_id: data.razorpayOrderId,
