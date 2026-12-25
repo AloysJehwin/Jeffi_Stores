@@ -48,6 +48,12 @@ describe('email provider', () => {
     expect(vi.mocked(sesSend).mock.calls[0][1]).toBe('transactional')
   })
 
+  it('keeps the style sheet and the title out of the text part', async () => {
+    sendMail.mockResolvedValue({ response: '250 Ok id1' })
+    await sendEmail({ to: 'a@b.com', from: 'f@b.com', subject: 'S', html: '<html><head><title>T</title><style>body { color: red }</style></head><body><style>p > b { margin: 0 }</style><p>Hello</p></body></html>' })
+    expect(sendMail.mock.calls[0][0].text).toBe('Hello')
+  })
+
   it('falls back to the nodemailer message id and uses the bulk share when asked', async () => {
     sendMail.mockResolvedValue({ response: 'queued', messageId: '<fallback@local>' })
     const id = await sendEmail({ to: 'a@b.com', from: 'f@b.com', subject: 'S', html: '<p>x</p>', bulk: true })

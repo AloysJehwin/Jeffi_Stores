@@ -83,11 +83,19 @@ describe('sendMessage', () => {
     const m = await sendMessage(ctx, { channel: 'email', to: 'a@b.com', template: 'system/otp', variables: { name: 'Ann', code: '1234' } } as any)
     expect(m.status).toBe('sent')
     expect(m.subject).toBe('Hi Ann')
-    expect(vi.mocked(sendEmail).mock.calls[0][0]).toMatchObject({ to: 'a@b.com', subject: 'Hi Ann', from: 'acme@jeffistores.in' })
+    expect(vi.mocked(sendEmail).mock.calls[0][0]).toMatchObject({ to: 'a@b.com', subject: 'Hi Ann', from: '"acme Store" <noreply-acme@jeffistores.in>' })
     const debit = vi.mocked(wallet.debit).mock.calls[0][0]
     expect(debit).toMatchObject({ tenantId: 't1', category: 'email', externalRef: `pub:${m.id}` })
     expect(debit.amountInr).toBeCloseTo(0.05 * 1.4, 5)
     expect(m.charged_inr).toBeCloseTo(0.07, 5)
+  })
+
+  it('sends a mail under the store\'s name, whatever stands in it, and leaves a sender the caller chose', async () => {
+    const mail = { channel: 'email', to: 'a@b.com', subject: 'S', body: '<p>x</p>' }
+    await sendMessage(ctx, { ...mail, brand: 'Müller "Holz"\r\nBcc: x' } as any)
+    await sendMessage({ ...ctx, tenantSlug: 'platform' }, { ...mail, brand: 'Jeffi Stores' } as any)
+    await sendMessage(ctx, { ...mail, brand: 'Acme', from: 'news@acme.example' } as any)
+    expect(vi.mocked(sendEmail).mock.calls.map(c => c[0].from)).toEqual(['"Müller Holz Bcc: x" <noreply-acme@jeffistores.in>', '"Jeffi Stores" <noreply@jeffistores.in>', 'news@acme.example'])
   })
 
   it('charges internal (store and platform) sends the same price, margin included', async () => {
