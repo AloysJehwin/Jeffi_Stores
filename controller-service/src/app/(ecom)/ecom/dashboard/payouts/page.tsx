@@ -3,6 +3,7 @@ import { TIME_ZONE } from '@jeffi/i18n'
 import { loadOwnerContext } from '@controller/lib/ecom/owner-context'
 import { requireIndia } from '@controller/lib/ecom/require-store'
 import { getOwnerBankWithRoute, listLinkedPayouts } from '@/lib/tenant-registry'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 import { Landmark } from 'lucide-react'
 import PageHeader from '../_components/PageHeader'
 import { Card } from '../_components/Card'
@@ -60,20 +61,22 @@ export default async function PayoutsPage() {
       <PageHeader eyebrow={t('payouts.eyebrow')} title={t('payouts.title')} description={t('payouts.description')} />
       <div className="space-y-6">
         {paid.length > 0 && (
-          <MoneyHero>
-            <HeroLabel>{t('payouts.summary.label')}</HeroLabel>
-            <p className={`mt-2 ${heroFigure}`}><Money value={sum('amount')} /></p>
-            <p className="mt-2 text-sm opacity-75">{t('payouts.summary.note', { count: paid.length })}</p>
-            <HeroStats>
-              <HeroStat label={t('payouts.col.fees')}><Money value={sum('fees')} /></HeroStat>
-              {latest?.settled_at && (
-                <HeroStat label={t('payouts.summary.latest')}>
-                  <Money value={Number(latest.amount)} />
-                  <span className="mt-1 block font-sans text-xs font-normal opacity-75">{fmtDate(latest.settled_at, locale, TIME_ZONE)}</span>
-                </HeroStat>
-              )}
-            </HeroStats>
-          </MoneyHero>
+          <WidgetArea area="portal.payouts.summary" kind="blocks" cols={1}>
+            <MoneyHero key="paid">
+              <HeroLabel>{t('payouts.summary.label')}</HeroLabel>
+              <p className={`mt-2 ${heroFigure}`}><Money value={sum('amount')} /></p>
+              <p className="mt-2 text-sm opacity-75">{t('payouts.summary.note', { count: paid.length })}</p>
+              <HeroStats>
+                <HeroStat label={t('payouts.col.fees')}><Money value={sum('fees')} /></HeroStat>
+                {latest?.settled_at && (
+                  <HeroStat label={t('payouts.summary.latest')}>
+                    <Money value={Number(latest.amount)} />
+                    <span className="mt-1 block font-sans text-xs font-normal opacity-75">{fmtDate(latest.settled_at, locale, TIME_ZONE)}</span>
+                  </HeroStat>
+                )}
+              </HeroStats>
+            </MoneyHero>
+          </WidgetArea>
         )}
         <PayoutsClient initial={initial} hasStore={hasStore} />
         <Card title={t('payouts.recent')}>

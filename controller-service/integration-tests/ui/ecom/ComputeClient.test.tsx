@@ -2,7 +2,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
 
 const refresh = vi.fn<(...a: any[]) => any>()
-vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh }) }))
+vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh }), useSearchParams: () => new URLSearchParams() }))
 
 const computeTotal = vi.hoisted(() => ({ value: null as number | null }))
 const bigger = (spec: any) => ({ ...spec, services: { ...spec.services, storefront: { ...spec.services.storefront, size: 'L' } } })
@@ -47,6 +47,8 @@ const props = (over: Record<string, unknown> = {}) =>
     comparisonRows: [{ group: 'Apps', label: 'Forms builder', scopeKey: 'forms' }, { group: 'Apps', label: 'Store', scopeKey: 'store' }],
     ...over,
   }) as any
+// The first card area in a file reads the saved layouts once: leave that call out.
+const sent = (f: any) => f.mock.calls.filter((c: any[]) => !String(c[0]).includes('/layouts'))
 
 describe('ComputeClient', () => {
   it('shows what is running now: plan, billing and the monthly cost with GST', () => {
@@ -115,7 +117,7 @@ describe('ComputeClient', () => {
     expect(screen.getByText(/Plan changes are billed on your subscription/)).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Apply change' }))
     await vi.waitFor(() => expect(refresh).toHaveBeenCalled())
-    const [url, init] = f.mock.calls[0]
+    const [url, init] = sent(f)[0]
     expect(url).toBe('/api/ecom/compute')
     expect(init.method).toBe('PUT')
     expect(JSON.parse(init.body)).toMatchObject({ tenantId: 't1', applyMode: 'window' })
@@ -137,10 +139,10 @@ describe('ComputeClient', () => {
     expect(screen.getByText('Forms builder')).toBeInTheDocument()
     expect(screen.getByText(/Plan changes apply now/)).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Apply change' }))
-    await vi.waitFor(() => expect(f).toHaveBeenCalled())
-    expect(f.mock.calls[0][0]).toBe('/api/ecom/plan')
-    expect(f.mock.calls[0][1].method).toBe('POST')
-    expect(JSON.parse(f.mock.calls[0][1].body)).toMatchObject({ planSlug: 'pro', billingInterval: 'monthly' })
+    await vi.waitFor(() => expect(sent(f)).not.toHaveLength(0))
+    expect(sent(f)[0][0]).toBe('/api/ecom/plan')
+    expect(sent(f)[0][1].method).toBe('POST')
+    expect(JSON.parse(sent(f)[0][1].body)).toMatchObject({ planSlug: 'pro', billingInterval: 'monthly' })
   })
 
   it('switching to yearly billing shows the billing arrow and goes through the plan endpoint', async () => {
@@ -151,8 +153,8 @@ describe('ComputeClient', () => {
     fireEvent.click(screen.getByRole('tab', { name: /Yearly/ }))
     expect(screen.getByText(/Billing:/)).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Apply change' }))
-    await vi.waitFor(() => expect(f).toHaveBeenCalled())
-    expect(JSON.parse(f.mock.calls[0][1].body)).toMatchObject({ billingInterval: 'yearly' })
+    await vi.waitFor(() => expect(sent(f)).not.toHaveLength(0))
+    expect(JSON.parse(sent(f)[0][1].body)).toMatchObject({ billingInterval: 'yearly' })
   })
 
   it('sends the owner to the checkout when the plan change returns one', async () => {

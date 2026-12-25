@@ -4,6 +4,7 @@ import { useState, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
 import { formatPlatformMoney } from '@/hooks/usePlatformMoney'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 import { Segmented } from '../../_ui'
 import { ComputeConfigurator, type ComputeChoice } from '../../_compute/ComputeConfigurator'
 import { specSummary as summary } from '../../_compute/labels'
@@ -128,38 +129,40 @@ export default function ComputeClient({
 
   return (
     <div className="space-y-6">
-      <MoneyHero>
-        <HeroLabel as="h2">{t('compute.running')}</HeroLabel>
-        <div className="mt-3 font-display text-3xl font-black [overflow-wrap:anywhere]">{planName(planSlug)}</div>
-        <p className="mt-1 break-words text-sm opacity-75">{summary(t, current)}</p>
-        <HeroStats>
-          <HeroStat label={t('compute.row.billing')}>
-            <span className="font-sans text-base font-semibold capitalize">{intervalWord(billingInterval)}</span>
-          </HeroStat>
-          {priceInrMonth != null && (
-            <HeroStat label={t('compute.row.cost')}>
-              <span className="font-sans text-base font-semibold">
-                {billingInterval === 'yearly'
-                  ? india
-                    ? t('compute.cost.withYearly', { price: inr(priceInrMonth), yearly: inr(priceInrMonth * yearlyMonths) })
-                    : t('compute.cost.withYearlyAbroad', { price: inr(priceInrMonth), yearly: inr(priceInrMonth * yearlyMonths) })
-                  : india
-                    ? t('compute.cost.monthly', { price: inr(priceInrMonth) })
-                    : t('billing.priceMonth', { amount: inr(priceInrMonth) })}
-              </span>
+      <WidgetArea area="portal.compute.summary" kind="blocks" cols={1}>
+        <MoneyHero key="running">
+          <HeroLabel as="h2">{t('compute.running')}</HeroLabel>
+          <div className="mt-3 font-display text-3xl font-black [overflow-wrap:anywhere]">{planName(planSlug)}</div>
+          <p className="mt-1 break-words text-sm opacity-75">{summary(t, current)}</p>
+          <HeroStats>
+            <HeroStat label={t('compute.row.billing')}>
+              <span className="font-sans text-base font-semibold capitalize">{intervalWord(billingInterval)}</span>
             </HeroStat>
+            {priceInrMonth != null && (
+              <HeroStat label={t('compute.row.cost')}>
+                <span className="font-sans text-base font-semibold">
+                  {billingInterval === 'yearly'
+                    ? india
+                      ? t('compute.cost.withYearly', { price: inr(priceInrMonth), yearly: inr(priceInrMonth * yearlyMonths) })
+                      : t('compute.cost.withYearlyAbroad', { price: inr(priceInrMonth), yearly: inr(priceInrMonth * yearlyMonths) })
+                    : india
+                      ? t('compute.cost.monthly', { price: inr(priceInrMonth) })
+                      : t('billing.priceMonth', { amount: inr(priceInrMonth) })}
+                </span>
+              </HeroStat>
+            )}
+          </HeroStats>
+          {change && (
+            <p className="mt-4 text-sm [overflow-wrap:anywhere]">
+              <span className="opacity-75">{t('compute.row.change')}: </span>
+              <span className={change.status === 'failed' ? 'org-rose org-burgundy-text rounded px-1.5' : undefined}>
+                {statusLabel(change.status)}: {summary(t, change.desired)}
+                {change.error ? ` (${change.error})` : ''}
+              </span>
+            </p>
           )}
-        </HeroStats>
-        {change && (
-          <p className="mt-4 text-sm [overflow-wrap:anywhere]">
-            <span className="opacity-75">{t('compute.row.change')}: </span>
-            <span className={change.status === 'failed' ? 'org-rose org-burgundy-text rounded px-1.5' : undefined}>
-              {statusLabel(change.status)}: {summary(t, change.desired)}
-              {change.error ? ` (${change.error})` : ''}
-            </span>
-          </p>
-        )}
-      </MoneyHero>
+        </MoneyHero>
+      </WidgetArea>
 
       <Card title={t('compute.changeTitle')}>
         {paused ? (

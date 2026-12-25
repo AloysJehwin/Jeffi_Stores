@@ -7,6 +7,7 @@ import PageHeader from '../_components/PageHeader'
 import { EmptyState } from '../_components/EmptyState'
 import { fmtDate, ledgerEntryLabel, salesNextStep } from '../_components/finance'
 import { ListBusy } from '@/components/admin/kit/list-busy'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 import { PAGE_SIZE, pageParam } from '../_components/Pagination'
 import { PageLinks } from '../_components/Pager'
 import MoneyHero, { HeroLabel, HeroStat, HeroStats, Money, heroFigure } from '../wallet/MoneyHero'
@@ -39,15 +40,17 @@ export default async function LedgerPage({ searchParams }: { searchParams: Promi
     <>
       <PageHeader eyebrow={t('ledger.eyebrow')} title={t('ledger.title')} description={t('ledger.description')} />
       <div className="space-y-6">
-        <MoneyHero>
-          <HeroLabel>{t('ledger.settlementBalance')}</HeroLabel>
-          <p className={`mt-2 ${heroFigure}`}><Money value={billing.balance} /></p>
-          <HeroStats>
-            <HeroStat label={t('transactions.tiles.gross')}><Money value={totals.gross} /></HeroStat>
-            <HeroStat label={t('transactions.tiles.earnings')}><Money value={totals.tenantShare} /></HeroStat>
-            <HeroStat label={t('transactions.tiles.fees')}><Money value={totals.commission + totals.fees} /></HeroStat>
-          </HeroStats>
-        </MoneyHero>
+        <WidgetArea area="portal.ledger.summary" kind="blocks" cols={1}>
+          <MoneyHero key="balance">
+            <HeroLabel>{t('ledger.settlementBalance')}</HeroLabel>
+            <p className={`mt-2 ${heroFigure}`}><Money value={billing.balance} /></p>
+            <HeroStats>
+              <HeroStat label={t('transactions.tiles.gross')}><Money value={totals.gross} /></HeroStat>
+              <HeroStat label={t('transactions.tiles.earnings')}><Money value={totals.tenantShare} /></HeroStat>
+              <HeroStat label={t('transactions.tiles.fees')}><Money value={totals.commission + totals.fees} /></HeroStat>
+            </HeroStats>
+          </MoneyHero>
+        </WidgetArea>
         {billing.ledgerCount === 0 ? (
           <EmptyState icon={BookOpen} title={t('ledger.emptyTitle')} action={salesNextStep(t, tenant)}>
             {t('ledger.emptyText')}

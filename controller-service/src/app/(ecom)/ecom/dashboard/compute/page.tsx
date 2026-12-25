@@ -12,6 +12,7 @@ import { comparisonRowsFor } from '@/lib/tenant-registry/owners'
 import { paymentRequired } from '@/lib/billing/payment-required'
 import { loadUsdInr } from '@/lib/billing/fx'
 import { getTenantS3UsageBytes } from '@jeffi/tenancy'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 import PageHeader from '../_components/PageHeader'
 import { Card } from '../_components/Card'
 import { EmptyState } from '../_components/EmptyState'
@@ -90,9 +91,11 @@ export default async function ComputePage({ searchParams }: { searchParams: Prom
           usdRate={usdRate}
         />
         {s3CapGb > 0 ? (
-          <Card>
-            <Meter label={t('compute.files.title')} detail={t('compute.files.used', { used: s3UsedGb.toFixed(2), cap: s3CapGb, pct: s3Pct })} pct={s3Pct} />
-          </Card>
+          <WidgetArea area="portal.compute.files" kind="blocks" cols={1}>
+            <Card key="files">
+              <Meter label={t('compute.files.title')} detail={t('compute.files.used', { used: s3UsedGb.toFixed(2), cap: s3CapGb, pct: s3Pct })} pct={s3Pct} />
+            </Card>
+          </WidgetArea>
         ) : null}
       </div>
     </>

@@ -4,6 +4,7 @@ import { Handshake, Wallet } from 'lucide-react'
 import { loadOwnerContext } from '@controller/lib/ecom/owner-context'
 import { readTenantRegion } from '@controller/lib/region/tenant-region'
 import { ecomOrigin } from '@/lib/google-ads/ecom-presets'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 import { ensureOwnerCode } from '@controller/lib/referrals/code'
 import { partnerDashboard, partnerForOwner } from '@controller/lib/partners/queries'
 import PageHeader from '../_components/PageHeader'
@@ -45,11 +46,11 @@ export default async function PartnerPage() {
         <Card title={t('partnerConsole.termsTitle')}>
           <p className="text-sm text-foreground-secondary">{t('partnerConsole.terms', { pct: partner.commissionPct, months: partner.commissionMonths })}</p>
         </Card>
-        <div className="grid grid-cols-1 gap-3 min-[480px]:grid-cols-3">
-          <StatTile label={t('partnerConsole.stats.accrued')} value={rupees(board.totals.accruedPaise)} />
-          <StatTile label={t('partnerConsole.stats.paid')} value={rupees(board.totals.paidPaise)} />
-          <StatTile label={t('partnerConsole.stats.outstanding')} value={rupees(board.totals.outstandingPaise)} accent />
-        </div>
+        <WidgetArea area="portal.partner.kpis" className="grid grid-cols-1 gap-3 min-[480px]:grid-cols-3">
+          <StatTile key="accrued" label={t('partnerConsole.stats.accrued')} value={rupees(board.totals.accruedPaise)} />
+          <StatTile key="paid" label={t('partnerConsole.stats.paid')} value={rupees(board.totals.paidPaise)} />
+          <StatTile key="outstanding" label={t('partnerConsole.stats.outstanding')} value={rupees(board.totals.outstandingPaise)} accent />
+        </WidgetArea>
         <Card title={t('partnerConsole.merchantsTitle')}>
           {board.merchants.length === 0 ? (
             <EmptyState bare icon={Handshake} title={t('partnerConsole.emptyMerchantsTitle')}>{t('partnerConsole.emptyMerchantsBody')}</EmptyState>

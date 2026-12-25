@@ -12,7 +12,8 @@ const doc = (over: Record<string, unknown> = {}) => ({
 })
 const mockDocs = (pages: Array<{ items: any[]; next_cursor?: string | null }>) => {
   let i = 0
-  const f = vi.fn<(...a: any[]) => any>(async () => ({ json: async () => pages[Math.min(i++, pages.length - 1)] }))
+  // Only the document list takes a page (the price card's area reads its layouts too).
+  const f = vi.fn<(...a: any[]) => any>(async (url: string) => ({ json: async () => (String(url).includes('/documents/documents') ? pages[Math.min(i++, pages.length - 1)] : {}) }))
   vi.stubGlobal('fetch', f)
   return f
 }
@@ -59,7 +60,7 @@ describe('DocumentsClient', () => {
     await screen.findByText('INV-0001')
     fireEvent.click(screen.getByRole('button', { name: 'Next page' }))
     expect(await screen.findByText('INV-0002')).toBeInTheDocument()
-    expect(f.mock.calls[1][0]).toContain('cursor=abc')
+    expect(f.mock.calls.filter(c => String(c[0]).includes('/documents/documents'))[1][0]).toContain('cursor=abc')
     expect(screen.getByText('Page 2')).toBeInTheDocument()
   })
 
