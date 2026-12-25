@@ -1,4 +1,7 @@
+'use client'
+
 import { useTranslations } from 'next-intl'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { LoadingChart, LoadingKpis, LoadingSection, LoadingToolbar } from '@/components/admin/kit/skeleton'
 import { LoadingAttention, LoadingTableCard } from '../../../products/_components/loading-parts'
 import { SplitRow } from '@/components/admin/kit'
@@ -6,6 +9,7 @@ import { SplitRow } from '@/components/admin/kit'
 /** MessagingOverview's body while its data loads. */
 export function MessagingOverviewLoading() {
   const t = useTranslations('admin.marketing')
+  const india = useStoreIsIndia()
   const [channel, template, sent, messages, failed, spend] = [
     t('messaging.columns.channel'),
     t('messaging.columns.template'),
@@ -18,7 +22,7 @@ export function MessagingOverviewLoading() {
   const delivered = t('messaging.columns.delivered')
   return (
     <div className="space-y-4">
-      <LoadingKpis labels={[messages, t('messaging.channels.email'), t('messaging.channels.whatsapp'), failed, t('messaging.overview.marketingCap'), spend]} />
+      <LoadingKpis labels={india ? [messages, t('messaging.channels.email'), t('messaging.channels.whatsapp'), failed, t('messaging.overview.marketingCap'), spend] : [messages, t('messaging.channels.email'), failed]} />
       <LoadingAttention />
       <SplitRow
         scroll="narrow"
@@ -29,10 +33,10 @@ export function MessagingOverviewLoading() {
           <LoadingSection title={t('messaging.overview.failureReasons')} />
         }
       />
-      <LoadingTableCard title={t('messaging.overview.byChannelStatus')} columns={[channel, total, sent, delivered, failed, spend]} numeric={[total, sent, delivered, failed, spend]} section rows={4} />
+      <LoadingTableCard title={t('messaging.overview.byChannelStatus')} columns={[channel, total, sent, delivered, failed, ...(india ? [spend] : [])]} numeric={[total, sent, delivered, failed, spend]} section rows={4} />
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <LoadingTableCard title={t('messaging.overview.broadcastsSent')} columns={[t('messaging.columns.title'), template, sent, messages, failed]} numeric={[messages, failed]} section />
-        <LoadingTableCard title={t('messaging.overview.templatesUsed')} columns={[template, channel, sent, failed, spend]} numeric={[sent, failed, spend]} section />
+        {india && <LoadingTableCard title={t('messaging.overview.templatesUsed')} columns={[template, channel, sent, failed, spend]} numeric={[sent, failed, spend]} section />}
       </div>
     </div>
   )

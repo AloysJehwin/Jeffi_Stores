@@ -1,6 +1,7 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import type { CrmInsights } from '@/lib/shared/crm-insights-shared'
 import { BoardCard, Figure, Meter, SERIES, SplitBar, accent, pctOf, type BoardT, useBoardFormats } from './ui'
 
@@ -8,10 +9,11 @@ import { BoardCard, Figure, Meter, SERIES, SplitBar, accent, pctOf, type BoardT,
 export function ReachCard({ reach }: { reach: CrmInsights['reach'] }) {
   const { num } = useBoardFormats()
   const t = useTranslations('admin.customers')
+  // A store abroad writes by email only.
+  const india = useStoreIsIndia()
   const channels = [
     { key: 'email', sent: reach.emailSent, failed: reach.emailFailed },
-    { key: 'whatsapp', sent: reach.whatsappSent, failed: reach.whatsappFailed },
-    { key: 'sms', sent: reach.smsSent, failed: reach.smsFailed },
+    ...(india ? [{ key: 'whatsapp', sent: reach.whatsappSent, failed: reach.whatsappFailed }, { key: 'sms', sent: reach.smsSent, failed: reach.smsFailed }] : []),
   ]
   const share = (n: number) => (reach.customers ? n / reach.customers : 0)
   const reachable = [

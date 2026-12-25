@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { requireAdminScope } from '@/lib/auth/jwt'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 import { queryMany, queryOne } from '@/lib/shared/db'
 import { bucketFor, parsePeriod, previousPeriod } from '@/lib/overview/period'
 import { getLoyaltyStats } from '@/lib/loyalty/queries'
@@ -87,7 +88,7 @@ export async function GET(request: NextRequest) {
         all_time: referralStats,
         top_referrers: toTopReferrers(referrers),
       },
-      attention: programAttention(facts, loyalty.current, referrals.current),
+      attention: programAttention(facts, loyalty.current, referrals.current, (await getStoreRegion()).currency),
     })
   } catch (err) {
     console.error('[customer-programs/overview]', err)
