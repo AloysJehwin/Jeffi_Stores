@@ -11,6 +11,12 @@ const files: Record<Locale, () => [Messages, Messages]> = {
   mr: () => [require('../../../../packages/i18n/messages/mr/common.json'), require('../../../../packages/i18n/messages/mr/mobile.json')],
   bn: () => [require('../../../../packages/i18n/messages/bn/common.json'), require('../../../../packages/i18n/messages/bn/mobile.json')],
   gu: () => [require('../../../../packages/i18n/messages/gu/common.json'), require('../../../../packages/i18n/messages/gu/mobile.json')],
+  es: () => [require('../../../../packages/i18n/messages/es/common.json'), require('../../../../packages/i18n/messages/es/mobile.json')],
+  pt: () => [require('../../../../packages/i18n/messages/pt/common.json'), require('../../../../packages/i18n/messages/pt/mobile.json')],
+  fr: () => [require('../../../../packages/i18n/messages/fr/common.json'), require('../../../../packages/i18n/messages/fr/mobile.json')],
+  de: () => [require('../../../../packages/i18n/messages/de/common.json'), require('../../../../packages/i18n/messages/de/mobile.json')],
+  id: () => [require('../../../../packages/i18n/messages/id/common.json'), require('../../../../packages/i18n/messages/id/mobile.json')],
+  ar: () => [require('../../../../packages/i18n/messages/ar/common.json'), require('../../../../packages/i18n/messages/ar/mobile.json')],
 }
 
 // The neutral English a store abroad reads over them (packages/i18n/messages/en/intl), in the bundle with India's.

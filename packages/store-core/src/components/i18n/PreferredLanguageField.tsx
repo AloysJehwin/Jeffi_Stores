@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl'
 import { LOCALE_INFO, isOffered, type Locale } from '@jeffi/i18n'
 import LanguagePicker from './LanguagePicker'
 import { useLocaleRouting } from './LocaleRouting'
-import { switchLanguage } from './LanguageSwitcher'
+import { languageHint, switchLanguage } from './LanguageSwitcher'
 
 /** The signed-in person's language, for account and settings screens. Lists what this app offers: on the storefront
  *  the store's own list, where a beta language is the owner's choice; elsewhere the live ones. `compact` fits a side rail. */
@@ -32,6 +32,7 @@ export default function PreferredLanguageField({ hint, className = '', compact =
         value={locale}
         disabled={busy || single}
         sm={compact}
+        hintOf={code => languageHint(code, t('languageBeta'))}
         onChange={next => void choose(next)}
       />
       {!compact && (

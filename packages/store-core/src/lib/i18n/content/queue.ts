@@ -78,6 +78,8 @@ export function planRequest(input: {
   sourceLocale?: SourceLocale
   /** Names kept as written. */
   keep?: readonly string[]
+  /** The store's content language, the source of a record with no language of its own. */
+  from?: Locale | null
 }): RequestKey[] {
   const existing = new Map(input.existing.map(r => [keyOf(r.entity_id, r.field, r.locale), r]))
   const out: RequestKey[] = []
@@ -97,7 +99,7 @@ export function planRequest(input: {
             (row.status !== 'ready' ||
               row.source_hash !== hash ||
               (input.engine === 'ai' && row.engine === 'free') ||
-              (!!row.text && !!scriptProblem(text, row.text, locale, input.keep))))
+              (!!row.text && !!scriptProblem(text, row.text, locale, input.keep, own ?? input.from))))
         if (needed) out.push({ entityId: source.id, field, locale })
       }
     }
@@ -122,8 +124,8 @@ async function currentRows(entity: ContentEntityName, ids: string[]) {
   ])
 }
 
-const rowLanguage = (entity: ContentEntityName, targets: Locale[]): SourceLocale | undefined =>
-  contentEntity(entity).perRowLanguage ? s => detectScriptLocale(Object.values(s.values).join(' '), targets) : undefined
+const rowLanguage = (entity: ContentEntityName, targets: Locale[], source?: Locale | null): SourceLocale | undefined =>
+  contentEntity(entity).perRowLanguage ? s => detectScriptLocale(Object.values(s.values).join(' '), targets, source) : undefined
 
 const unique = (ids: readonly string[]) => [...new Set(ids.map(String))].filter(Boolean)
 
@@ -134,10 +136,11 @@ const unique = (ids: readonly string[]) => [...new Set(ids.map(String))].filter(
 export async function markChanged(entity: ContentEntityName, ids: readonly string[]): Promise<number> {
   const list = unique(ids)
   if (!list.length) return 0
-  const targets = entityTargets(entity, await getContentLocales())
+  const content = await getContentLocales()
+  const targets = entityTargets(entity, content)
   if (!targets.length) return 0
   const [sources, existing] = await currentRows(entity, list)
-  const plan = planStale({ sources, existing, sourceLocale: rowLanguage(entity, targets) })
+  const plan = planStale({ sources, existing, sourceLocale: rowLanguage(entity, targets, content.source) })
   await applyStale(plan)
   await reuseTranslations(entity, sources, targets).catch(() => 0)
   return plan.stale.length
@@ -157,7 +160,8 @@ export type RequestOptions = {
 export async function requestTranslations(entity: ContentEntityName, ids: readonly string[], opts: RequestOptions): Promise<number> {
   const list = unique(ids)
   if (!list.length) return 0
-  const targets = entityTargets(entity, await getContentLocales()).filter(l => !opts.locales || opts.locales.includes(l))
+  const content = await getContentLocales()
+  const targets = entityTargets(entity, content).filter(l => !opts.locales || opts.locales.includes(l))
   if (!targets.length) return 0
   const [sources, existing] = await currentRows(entity, list)
   const selected = planRequest({
@@ -167,7 +171,8 @@ export async function requestTranslations(entity: ContentEntityName, ids: readon
     targets,
     engine: opts.engine,
     force: opts.force,
-    sourceLocale: rowLanguage(entity, targets),
+    sourceLocale: rowLanguage(entity, targets, content.source),
+    from: content.source,
   })
   if (!selected.length) return 0
   await query(

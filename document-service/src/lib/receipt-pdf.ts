@@ -160,7 +160,7 @@ export async function generateReceiptPDF(
     margins: { top: MARGIN, bottom: MARGIN, left: MARGIN, right: MARGIN },
     autoFirstPage: true,
   })
-  applyScriptFonts(nameMeasureDoc, fonts)
+  applyScriptFonts(nameMeasureDoc, fonts, text.locale)
   nameMeasureDoc.font('Helvetica').fontSize(FS)
   let itemsH = 0
   for (const it of items) {
@@ -209,7 +209,7 @@ export async function generateReceiptPDF(
       autoFirstPage: true,
       bufferPages: true,
     })
-    applyScriptFonts(doc, fonts)
+    applyScriptFonts(doc, fonts, text.locale)
 
     const chunks: Buffer[] = []
     doc.on('data', (c: Buffer) => chunks.push(c))

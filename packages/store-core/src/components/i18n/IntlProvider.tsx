@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { getLocale, getMessages, getTimeZone } from 'next-intl/server'
-import { DEFAULT_LOCALE, LOCALES, asLocale, pickNamespaces, type Messages } from '@jeffi/i18n'
+import { DEFAULT_LOCALE, asLocale, offeredLocales, pickNamespaces, type Messages } from '@jeffi/i18n'
 import { getStoreLocales } from '@/lib/i18n/store-locales'
 import { SURFACES, intlApp } from '@/lib/i18n/surfaces'
 import { LocaleRoutingProvider, type LocaleRoutingValue } from './LocaleRouting'
@@ -12,11 +12,12 @@ export default async function IntlProvider({ children, namespaces = [] }: { chil
   const app = intlApp()
   // The zone is the request config's: the store's in the store apps (lib/i18n/request-config), India's on the platform.
   const [locale, messages, timeZone] = await Promise.all([getLocale(), getMessages(), getTimeZone()])
-  // The storefront offers the store's languages in prefixed URLs; the other apps offer every language.
+  // The storefront offers the store's languages in prefixed URLs; the other apps every live language (a beta one is a
+  // store's choice).
   const offer: Pick<LocaleRoutingValue, 'defaultLocale' | 'enabled' | 'prefixed'> =
     app === 'storefront'
       ? { ...(await getStoreLocales()), prefixed: true }
-      : { defaultLocale: DEFAULT_LOCALE, enabled: LOCALES, prefixed: false }
+      : { defaultLocale: DEFAULT_LOCALE, enabled: offeredLocales(), prefixed: false }
   return (
     <StableIntlClientProvider
       locale={locale}

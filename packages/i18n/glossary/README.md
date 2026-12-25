@@ -9,3 +9,12 @@ term to its rendering. Give a term its own text to keep it in English:
 
 Each batch's prompt carries only the terms its English uses, matched as whole words in any case. People write these
 files; the script only reads them. A malformed file stops the script before it calls the gateway.
+
+A key starting with `$` is not a term. `"$style"` says how the language addresses the reader (German "Sie", French
+"vous", Spanish "tú", Brazilian Portuguese "você", Indonesian "Anda", plain Modern Standard Arabic); it goes into every
+prompt for that language. Terms are rendered "inflected as the sentence needs", so a noun keeps its case and a verb
+its form.
+
+Check what a run would send and cost, without calling anything:
+`node scripts/i18n-translate.mjs --dry-run --locales de --namespaces storefront,checkout` (characters, batches and a rough
+price per language; languages from outside India are translated from a store abroad's English, `messages/en/intl`).

@@ -130,7 +130,7 @@ async function prepare(rows: Claimed[], locales: Locale[], written: Locale): Pro
       const values = sources.get(row.entity_id)
       const text = values?.[row.field] ?? ''
       if (!text) return void drop.push(row.id)
-      const own = contentEntity(entity).perRowLanguage ? detectScriptLocale(Object.values(values!).join(' '), locales) : null
+      const own = contentEntity(entity).perRowLanguage ? detectScriptLocale(Object.values(values!).join(' '), locales, written) : null
       // A review edited into this very language needs no translation.
       if (own === row.locale) return void drop.push(row.id)
       jobs.push({ key: `k${i}`, text, kind: fieldOf(entity, row.field)!.kind, row, hash: sourceHash(text), from: own ?? written })
@@ -193,6 +193,7 @@ export async function drainTranslationQueue(opts: DrainScope & { cacheNamespace:
                   items,
                   cacheNamespace: opts.cacheNamespace,
                   noCache: items.some(j => j.row.attempts > 1),
+                  from,
                 })
           result.chargedInr += out.chargedInr
           result.translated += await writeDone(items, out.values, out.model)

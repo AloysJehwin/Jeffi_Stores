@@ -211,6 +211,11 @@ describe('a mail in another language', () => {
     expect(mailShell({ ...base, lang: 'en', replyHintText: REPLY_HINT })).toBe(mailShell(base))
   })
 
+  it('an Arabic mail runs right to left; others keep the default', () => {
+    expect(mailShell({ ...base, lang: 'ar' })).toContain('<html lang="ar" dir="rtl">')
+    expect(mailShell({ ...base, lang: 'de' })).toContain('<html lang="de">')
+  })
+
   it('carries its own reply line, built in or added at send time', () => {
     expect(mailShell({ ...options, replyHint: true })).toContain(`<p>${hint}</p>`)
     const out = applyMailTheme(mailShell(options), { replyHint: true })

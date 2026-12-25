@@ -4,7 +4,7 @@ import { useCallback, useMemo, useState } from 'react'
 import { Trash2, X } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
-import { DEFAULT_LOCALE, LOCALES, LOCALE_INFO, TIME_ZONE, type Locale } from '@jeffi/i18n'
+import { DEFAULT_LOCALE, LOCALE_INFO, TIME_ZONE, storeLocaleChoices, type Locale } from '@jeffi/i18n'
 import IconButton from '@/components/ui/IconButton'
 import Toggle from '@/components/ui/Toggle'
 import DatePicker from '@/components/ui/DatePicker'
@@ -73,7 +73,8 @@ export default function RecurringForm({
   const [weekdays, setWeekdays] = useState<number[]>(initial?.weekdays ?? [1, 3, 5])
   const [monthDay, setMonthDay] = useState(initial?.monthDay ?? 1)
   const [time, setTime] = useState(initial?.timeOfDay ?? '10:00')
-  const storeZone = useStoreConfig().region?.timeZone ?? TIME_ZONE
+  const region = useStoreConfig().region
+  const storeZone = region?.timeZone ?? TIME_ZONE
   const [zone, setZone] = useState(initial?.timeZone ?? storeZone)
   const [startDate, setStartDate] = useState(initial?.startDate ?? today())
   const [ends, setEnds] = useState<'never' | 'date' | 'count'>(initial?.endDate ? 'date' : initial?.maxRuns ? 'count' : 'never')
@@ -452,7 +453,7 @@ export default function RecurringForm({
               </div>
               <div className="sm:max-w-xs">
                 <label className={lbl}>{t('socialPosts.recurring.postLanguage')}</label>
-                <AdminSelect sm value={language} options={LOCALES.map(l => ({ value: l, label: LOCALE_INFO[l].label }))} onChange={v => setLanguage(v as Locale)} />
+                <AdminSelect sm value={language} options={[...new Set([...storeLocaleChoices(region?.country), language])].map(l => ({ value: l, label: LOCALE_INFO[l].label }))} onChange={v => setLanguage(v as Locale)} />
               </div>
               <div>
                 <label className={lbl}>{t('socialPosts.recurring.brief')}</label>

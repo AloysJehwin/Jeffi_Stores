@@ -68,9 +68,9 @@ describe('translating', () => {
   })
 
   it('has every English key in every shipped language', async () => {
-    const { LOCALES } = await import('../src')
+    const { offeredLocales } = await import('../src')
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
-    for (const locale of LOCALES) await loadMessages(locale, ['common', 'storefront.chrome'])
+    for (const locale of offeredLocales()) await loadMessages(locale, ['common', 'storefront.chrome'])
     expect(warn.mock.calls.filter(([m]) => String(m).includes('translation for'))).toEqual([])
   })
 })
