@@ -2,7 +2,8 @@
 
 import { useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { Badge, Empty, Kpi, KpiGrid, Section, Table, change, count, pct, type Col } from '@/components/admin/channels/ui'
+import { Badge, Empty, Kpi, Section, Table, change, count, pct, type Col } from '@/components/admin/channels/ui'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 import { CHART_MUTED, chartColor } from '@/components/admin/traffic/charts'
 import { Segmented } from '../../../../../_ui/choice'
 import { GrowBars } from './charts'
@@ -81,38 +82,40 @@ export default function AcquisitionTab({ data }: { data: ShowcaseAcquisition }) 
 
   return (
     <div className="space-y-5">
-      <KpiGrid>
-        <Kpi label={visits} value={count(totals.sessions)} />
-        <Kpi label={enquiries} value={count(totals.leads)} sub={t('showcase.analytics.acquisition.matched', { count: count(totals.linkedLeads) })} />
-        <Kpi label={t('showcase.analytics.acquisition.tagged')} value={count(totals.taggedSessions)} sub={t('showcase.analytics.acquisition.taggedSub', { share: pct(ratio(totals.taggedSessions, totals.sessions), 0) })} />
-        <Kpi label={t('showcase.analytics.acquisition.paidVisits')} value={count(paidSessions)} sub={t('showcase.analytics.acquisition.ofVisits', { share: pct(ratio(paidSessions, totals.sessions), 0) })} />
-        <Kpi label={t('showcase.analytics.acquisition.adEnquiries')} value={count(paidLeads)} sub={t('showcase.analytics.acquisition.ofMatched', { share: pct(ratio(paidLeads, totals.linkedLeads), 0) })} />
-        <Kpi label={t('showcase.analytics.acquisition.channels')} value={count(data.channels.length)} delta={change(data.channels.length, data.previousChannels.length)} />
-      </KpiGrid>
+      <WidgetArea area="portal.showcase.analytics.acquisition.kpis">
+        <Kpi key="visits" label={visits} value={count(totals.sessions)} />
+        <Kpi key="enquiries" label={enquiries} value={count(totals.leads)} sub={t('showcase.analytics.acquisition.matched', { count: count(totals.linkedLeads) })} />
+        <Kpi key="tagged" label={t('showcase.analytics.acquisition.tagged')} value={count(totals.taggedSessions)} sub={t('showcase.analytics.acquisition.taggedSub', { share: pct(ratio(totals.taggedSessions, totals.sessions), 0) })} />
+        <Kpi key="paid_visits" label={t('showcase.analytics.acquisition.paidVisits')} value={count(paidSessions)} sub={t('showcase.analytics.acquisition.ofVisits', { share: pct(ratio(paidSessions, totals.sessions), 0) })} />
+        <Kpi key="ad_enquiries" label={t('showcase.analytics.acquisition.adEnquiries')} value={count(paidLeads)} sub={t('showcase.analytics.acquisition.ofMatched', { share: pct(ratio(paidLeads, totals.linkedLeads), 0) })} />
+        <Kpi key="channels" label={t('showcase.analytics.acquisition.channels')} value={count(data.channels.length)} delta={change(data.channels.length, data.previousChannels.length)} />
+      </WidgetArea>
 
-      <Section title={t('showcase.analytics.byChannel')}>
-        <Table rows={data.channels} cols={channelCols} rowKey={r => r.channel} empty={t('showcase.analytics.acquisition.noChannelData')} />
-      </Section>
+      <WidgetArea area="portal.showcase.analytics.acquisition.charts" kind="blocks" cols={1} outside className="space-y-5">
+        <Section key="by_channel" title={t('showcase.analytics.byChannel')}>
+          <Table rows={data.channels} cols={channelCols} rowKey={r => r.channel} empty={t('showcase.analytics.acquisition.noChannelData')} />
+        </Section>
 
-      <Section title={data.period.bucket === 'week' ? t('showcase.analytics.acquisition.paidByWeek') : t('showcase.analytics.acquisition.paidByDay')}>
-        <GrowBars
-          stacked
-          rows={data.paidTrend}
-          label={r => bucketLabel(r.bucket, data.period.bucket)}
-          series={[
-            { key: 'organic', label: t('showcase.analytics.acquisition.organicSeries'), color: CHART_MUTED },
-            { key: 'paid', label: t('showcase.analytics.acquisition.paidSeries'), color: chartColor(4) },
-          ]}
-        />
-      </Section>
+        <Section key="paid_trend" title={data.period.bucket === 'week' ? t('showcase.analytics.acquisition.paidByWeek') : t('showcase.analytics.acquisition.paidByDay')}>
+          <GrowBars
+            stacked
+            rows={data.paidTrend}
+            label={r => bucketLabel(r.bucket, data.period.bucket)}
+            series={[
+              { key: 'organic', label: t('showcase.analytics.acquisition.organicSeries'), color: CHART_MUTED },
+              { key: 'paid', label: t('showcase.analytics.acquisition.paidSeries'), color: chartColor(4) },
+            ]}
+          />
+        </Section>
 
-      <Section title={t('showcase.analytics.acquisition.drillDown')}>
-        <div className="space-y-3">
-          <Segmented<Drill> value={drill} onChange={setDrill} options={DRILLS.map(id => ({ value: id, label: drillName(id) }))} ariaLabel={t('showcase.analytics.acquisition.drillDown')} size="sm" wrap="rows" />
-          {/* i18n-keys: controller.ecom.showcase.analytics.acquisition.drillEmpty.* */}
-          <Table key={drill} rows={rows} cols={drillCols(drillName(drill))} rowKey={r => r.key} empty={t(`showcase.analytics.acquisition.drillEmpty.${drill}`)} />
-        </div>
-      </Section>
+        <Section key="drill_down" title={t('showcase.analytics.acquisition.drillDown')}>
+          <div className="space-y-3">
+            <Segmented<Drill> value={drill} onChange={setDrill} options={DRILLS.map(id => ({ value: id, label: drillName(id) }))} ariaLabel={t('showcase.analytics.acquisition.drillDown')} size="sm" wrap="rows" />
+            {/* i18n-keys: controller.ecom.showcase.analytics.acquisition.drillEmpty.* */}
+            <Table key={drill} rows={rows} cols={drillCols(drillName(drill))} rowKey={r => r.key} empty={t(`showcase.analytics.acquisition.drillEmpty.${drill}`)} />
+          </div>
+        </Section>
+      </WidgetArea>
 
       <Note>{t('showcase.analytics.acquisition.note')}</Note>
     </div>
