@@ -215,7 +215,7 @@ export default function SupportInbox({ me, meName, initialId, onOpenCanned }: { 
             onChange={e => setQ(e.target.value)}
             aria-label={t('support.inbox.search')}
             placeholder={t('support.start.searchPlaceholder')}
-            className="h-9 w-full rounded-lg bg-surface-secondary pe-8 ps-9 text-sm text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-primary-500/40 max-md:h-11"
+            className={`h-9 w-full text-ellipsis rounded-lg bg-surface-secondary ps-9 text-sm text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-primary-500/40 max-md:h-11 ${q ? 'pe-8' : 'pe-2'}`}
           />
           {q && (
             <button type="button" aria-label={t('support.inbox.clearSearch')} onClick={() => setQ('')} className="absolute end-2 top-1/2 flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded-full text-foreground-muted hover:bg-border-default/60 max-md:hit-44">
