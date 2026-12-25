@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Shrink-only ratchet: no new Tailwind class that names left or right (ml-, right-, text-left …), so that a page also
-// reads right to left. scripts/rtl-allowlist/<area>.txt holds `<path> <count>`: the classes a file still has. More than
-// that fails, and so does a count that is too high: --prune lowers it. --init writes the lists from scratch.
+// reads right to left. scripts/rtl-allowlist/<area>.txt holds `<path> <count>`, maybe followed by `# why they stay`: the
+// classes a file still has. More than that fails, and so does a count that is too high: --prune lowers it and keeps the
+// reason. --init writes the lists from scratch.
 import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -69,11 +70,23 @@ export function physicalClasses(line) {
 
 export const countIn = src => src.split('\n').reduce((n, line) => n + physicalClasses(line).length, 0)
 
+const LINE = /^(\S+) (\d+)(?:\s+(#.*))?$/
+
 export function parseList(text) {
   const out = new Map()
   for (const line of text.split('\n')) {
-    const m = /^(\S+) (\d+)$/.exec(line.trim())
+    const m = LINE.exec(line.trim())
     if (m) out.set(m[1], Number(m[2]))
+  }
+  return out
+}
+
+/** The reasons written beside a list's lines, by path. */
+export function parseReasons(text) {
+  const out = new Map()
+  for (const line of text.split('\n')) {
+    const m = LINE.exec(line.trim())
+    if (m?.[3]) out.set(m[1], m[3])
   }
   return out
 }
@@ -87,9 +100,9 @@ export function compare(found, listed) {
   return { over, stale }
 }
 
-const write = (dir, area, counts) => {
+const write = (dir, area, counts, reasons = new Map()) => {
   const rows = [...counts].filter(([, n]) => n).sort(([a], [b]) => (a < b ? -1 : 1))
-  fs.writeFileSync(path.join(dir, `${area}.txt`), rows.map(([f, n]) => `${f} ${n}\n`).join(''))
+  fs.writeFileSync(path.join(dir, `${area}.txt`), rows.map(([f, n]) => `${f} ${n}${reasons.has(f) ? ` ${reasons.get(f)}` : ''}\n`).join(''))
 }
 
 export function main(argv = process.argv.slice(2), root = ROOT) {
@@ -112,7 +125,8 @@ export function main(argv = process.argv.slice(2), root = ROOT) {
   let total = 0
   for (const a of Object.keys(AREAS)) {
     const at = path.join(dir, `${a}.txt`)
-    const listed = parseList(fs.existsSync(at) ? fs.readFileSync(at, 'utf8') : '')
+    const text = fs.existsSync(at) ? fs.readFileSync(at, 'utf8') : ''
+    const listed = parseList(text)
     const { over, stale } = compare(found[a], listed)
     for (const o of over) {
       console.error(`${o.file}: ${o.n} classes name left or right, ${o.allowed} allowed. Use ms- me- ps- pe- start- end- text-start text-end, or add an rtl: class`)
@@ -121,7 +135,7 @@ export function main(argv = process.argv.slice(2), root = ROOT) {
     }
     if (argv.includes('--prune')) {
       for (const s of stale) s.n ? listed.set(s.file, s.n) : listed.delete(s.file)
-      if (stale.length) write(dir, a, listed)
+      if (stale.length) write(dir, a, listed, parseReasons(text))
     } else for (const s of stale) console.error(`${LIST_DIR}/${a}.txt: ${s.file} has ${s.n} left, not ${s.allowed} (run with --prune)`)
     failed += over.length + (argv.includes('--prune') ? 0 : stale.length)
     total += [...found[a].values()].reduce((x, y) => x + y, 0)

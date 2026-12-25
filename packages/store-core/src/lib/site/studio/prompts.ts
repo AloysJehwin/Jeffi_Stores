@@ -1,5 +1,5 @@
 import type { PageKey } from '@jeffi/site-blocks'
-import { HTML_TAGS, LIBRARY_MODULE } from '../code/allow'
+import { HTML_TAGS, LIBRARY_MODULE, SIDES_RULE } from '../code/allow'
 import { codeRules } from '../code/library'
 import { PRODUCT_FIELDS } from '../code/parts/common'
 import { factsText } from './facts'
@@ -207,6 +207,7 @@ export function cardSystem(d: DesignDirection, b?: Place): string {
 The card:
 - \`export default function Card({ p }) { return (…) }\`, where p is the product. Its fields: ${cardFields()}. Optionally \`import { … } from '${LIBRARY_MODULE}'\`; no other imports and no other functions; \`const NAME = <literal>\` is allowed before the return.
 - Only HTML tags (${[...HTML_TAGS].join(', ')}), <Image>, <Link>, <Icon> and the card parts below. Tailwind classes only: string literals, template literals or ternaries of literals (className={p.inStock ? '…' : '…'}). No style, event handlers, refs or spreads, and no function calls (p.price.formatted is already text).
+- ${SIDES_RULE}
 - ONE link opens the product, stretched over the whole card: <h3 …><Link href={p.url} className="… after:absolute after:inset-0 after:content-['']">{p.name}</Link></h3>, with relative on the card's root. Never wrap the card, the picture or a button in a link. <QuickAdd> and <WishlistToggle> already sit above the stretched link, so they stay tappable.
 - The picture: <Image src={p.image} hoverSrc={p.hoverImage} alt={p.name} aspect="…" sizes="(min-width: 1024px) 25vw, 50vw" /> in one fixed aspect (4:5, 1:1 or 3:4) so cards in a row line up; a product without a picture gets a tinted fill by itself.
 - Always the name (line-clamp-2), the price as <PriceTag product={p} /> (on sale it adds a small line with the lowest price of the 30 days before, which the law requires: never hide it, never strike p.mrp by hand) and the add-to-cart button <QuickAdd product={p} className="…" />, styled for this design. Add what suits the style from <DiscountBadge>, <WishlistToggle> (on a corner of the picture), <RatingStars>, <StockBadge>, p.brand or p.category as a small label, and p.badge.

@@ -126,11 +126,16 @@ export const inertCss = (css: unknown) =>
         .replace(/expression\s*\(/gi, 'invalid(')
     : ''
 
+/** Logical sides, so that a section also reads right to left (lib/site/code/logical.ts turns older ones round). */
+export const SIDES_RULE =
+  'Sides follow the reading direction (the store may read right to left): use ms- me- ps- pe- start- end- text-start text-end rounded-s rounded-e border-s border-e, never their left/right forms. A row spaced with space-x or divide-x also gets rtl:space-x-reverse or rtl:divide-x-reverse. Only a centring pair (left-1/2 -translate-x-1/2) and a layer placed by its left in % over a picture keep left.'
+
 /** The rules, for the AI prompt (the library itself comes from describeLibrary). */
 export function codeRules(): string {
   return [
     `Write ONE React component in TSX: \`export default function Section() { return (…) }\`. Optionally \`import { … } from '${LIBRARY_MODULE}'\` for library components; no other imports.`,
     'Style only with Tailwind classes in className (string literals, template literals or ternaries of literals). Make it responsive with sm:/md:/lg: prefixes; one source serves desktop and phone.',
+    SIDES_RULE,
     'Theme colours: bg-surface, bg-surface-secondary, text-foreground, text-foreground-secondary, text-foreground-muted, border-border-default, and the primary-/secondary-/accent-50…900 scales; font-display for headings.',
     `HTML tags allowed: ${[...HTML_TAGS].join(', ')}. Use <Image> rather than <img>, and <Link> for links.`,
     'Attributes: className, id, title, role, aria-*, plus href/target on <a>, alt on images, colSpan/rowSpan on cells. No style, no event handlers (onClick…), no refs, no spreads, no dangerouslySetInnerHTML.',

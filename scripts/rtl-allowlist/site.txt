@@ -1,4 +1,2 @@
-packages/store-core/src/lib/site/convert.ts 3
-packages/store-core/src/lib/site/studio/prompts.ts 2
-packages/store-core/src/lib/site/studio/slide-rules.ts 3
-packages/store-core/src/lib/site/studio/ui-styles.ts 2
+packages/store-core/src/lib/site/studio/prompts.ts 2 # the prompt's example of a free layer placed in % over a picture, which doesn't mirror
+packages/store-core/src/lib/site/studio/slide-rules.ts 3 # slide layers are placed in % over a picture, which doesn't mirror
