@@ -395,6 +395,10 @@ describe.skipIf(!API_DB_ENABLED)('workflow nodes end to end (real DB, real engin
       await engine.failTimedOutRuns(new Date())
     }
 
+    /** The step has given up. Cancelling its job tells the run as well, fire-and-forget, and either of the two may still be moving it. */
+    const gaveUp = (runId: string) =>
+      vi.waitFor(async () => expect(await runOf(runId)).toMatchObject({ status: 'completed', outcome: 'port:failed' }), { timeout: 15_000, interval: 100 })
+
     /** What the team was asked about them. */
     const asked = async (contactId: string) => (await q(`SELECT data->>'question' AS question FROM outreach_events WHERE contact_id = $1 AND kind = 'team_question'`, [contactId])).rows.map(r => r.question as string)
 
@@ -413,7 +417,7 @@ describe.skipIf(!API_DB_ENABLED)('workflow nodes end to end (real DB, real engin
       await dueNow(runId)
       expect((await runOf(runId)).status).toBe('waiting')
       await dueNow(runId)
-      expect(await runOf(runId)).toMatchObject({ status: 'completed', outcome: 'port:failed' })
+      await gaveUp(runId)
       expect(await jobStatus([jobId])).toEqual(['cancelled'])
       expect((await q(`SELECT status FROM outreach_agent_tasks WHERE contact_id = $1`, [c.id])).rows).toEqual([{ status: 'cancelled' }])
       expect(await asked(c.id)).toEqual([expect.stringContaining('They want a call back: ')])
@@ -467,7 +471,7 @@ describe.skipIf(!API_DB_ENABLED)('workflow nodes end to end (real DB, real engin
       // No step of the workflow waits for this call, so its agent may ring again by itself.
       expect(await isStepJob(job, null)).toBe(false)
       await dueNow(runId)
-      expect(await runOf(runId)).toMatchObject({ status: 'completed', outcome: 'port:failed' })
+      await gaveUp(runId)
       expect(await jobStatus([jobId])).toEqual(['cancelled'])
     }, 60_000)
 
