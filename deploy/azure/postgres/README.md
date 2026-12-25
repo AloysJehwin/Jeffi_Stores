@@ -198,7 +198,7 @@ founder tells to. Each live change waits for its typed word.
 | When | Step | Who | Takes | Shoppers |
 | --- | --- | --- | --- | --- |
 | first | the founder's yes on the price: about $192 a month with storage, against about $72 planned in November for B2s, which Central India doesn't offer ([Size](#size-what-azure-offers-not-what-validate-says)); then the other decisions below | founder | | |
-| first | Microsoft's answer to the region access request filed 25 Dec (November's asked for zonal access and was declined). The API already lists `Standard_D2ds_v5` with no restriction, so after the price yes the create may go first: a refused one leaves nothing | main session | Microsoft's pace | |
+| first | Microsoft's answer to region access request 2612250030000624 (Central India, filed 25 Dec 12:08, in review; November's 2611260030001583 asked for zonal access, was declined and is closed). The API already lists `Standard_D2ds_v5` with no restriction, so after the price yes the create may go first: a refused one leaves nothing | main session | Microsoft's pace | |
 | a week before | `PG_ALERT_EMAILS=... bash deploy/azure/postgres/apply.sh`, the what-if read, then again with `--apply` (typed `yes`) | operator | 10 min, then 10 to 20 for Azure | nothing |
 | a week before | the release that ships this folder (`azure-db-roots`, the pods' `DB_SSL_CA`), then the stores reconciled once | operator | a release | nothing |
 | a week before | the tailnet rules | founder | 5 min | nothing |
