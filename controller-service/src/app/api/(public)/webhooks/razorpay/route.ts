@@ -32,10 +32,10 @@ async function handle(request: NextRequest) {
     try {
       const event = JSON.parse(rawBody)
       const payment = event?.event === 'payment.captured' ? event?.payload?.payment?.entity : null
-      if (payment?.notes?.purpose === 'site_design') {
+      // A site design is known by its order in the studio's record, never by the payment's notes.
+      if (payment?.order_id) {
         const { onDesignPaymentCaptured } = await import('@controller/lib/site-studio/design-payment')
-        await onDesignPaymentCaptured(payment)
-        return ok()
+        if (await onDesignPaymentCaptured(payment)) return ok()
       }
       await dispatchRazorpayEvent(event, {
         source: 'platform',

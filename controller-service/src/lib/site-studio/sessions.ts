@@ -126,6 +126,17 @@ export async function getStudioSessionById(id: string): Promise<StudioSession | 
   return r.rows[0] ?? null
 }
 
+/** The store studio whose design payments include this Razorpay order: how a payment is known to be a design's. */
+export async function getStudioSessionByDesignOrder(orderId: string): Promise<StudioSession | null> {
+  if (!orderId) return null
+  const r = await pool().query<StudioSession>(
+    `SELECT ${COLS} FROM site_studio_sessions
+      WHERE product = 'store' AND design_payments @> jsonb_build_array(jsonb_build_object('order', $1::text)) LIMIT 1`,
+    [orderId]
+  )
+  return r.rows[0] ?? null
+}
+
 export const buildRunning = (s: Pick<StudioSession, 'status' | 'updated_at'>) =>
   s.status === 'building' && Date.now() - Date.parse(s.updated_at) < BUILD_STALE_MS
 

@@ -7,7 +7,7 @@ import { issuePlatformInvoiceLater } from '@/lib/billing/platform-invoice'
 import { intlBillingEnabled } from '@controller/lib/region/intl-billing'
 import { ownerDraftRegion } from '@controller/lib/region/draft-region'
 import { DESIGN_PRICES, designPaid, type DesignKind } from './allowance'
-import { addDesignOrder, getStudioSession, getStudioSessionById, markDesignPaid, type StudioSession } from './sessions'
+import { addDesignOrder, getStudioSession, getStudioSessionByDesignOrder, getStudioSessionById, markDesignPaid, type StudioSession } from './sessions'
 import { startSavedDesign } from './setup'
 
 // A store's site design is paid for in the wizard's Your site step (2026-12-25): the AI's design or a ready-made theme,
@@ -146,11 +146,16 @@ export async function confirmDesignPayment(
   return session ? { ok: true, session } : no('Start the studio first.', 404)
 }
 
-/** The platform webhook's fallback for a payment the browser never confirmed. True when it was a design payment. */
-export async function onDesignPaymentCaptured(payment: { id?: string; order_id?: string; notes?: Record<string, unknown> } | null | undefined): Promise<boolean> {
-  if (payment?.notes?.purpose !== 'site_design') return false
-  const sessionId = String(payment.notes.session_id ?? '')
-  if (payment.id && payment.order_id && sessionId) await settleDesignPayment(sessionId, payment.order_id, payment.id)
+/**
+ * The platform webhook's fallback for a payment the browser never confirmed. True when it was a design payment: its order
+ * is in a studio's own record. The payment's notes (the browser can set them) decide nothing.
+ */
+export async function onDesignPaymentCaptured(payment: { id?: string; order_id?: string } | null | undefined): Promise<boolean> {
+  const orderId = payment?.order_id ? String(payment.order_id) : ''
+  if (!orderId || !payment?.id) return false
+  const s = await getStudioSessionByDesignOrder(orderId)
+  if (!s) return false
+  await settleDesignPayment(s.id, orderId, String(payment.id))
   return true
 }
 

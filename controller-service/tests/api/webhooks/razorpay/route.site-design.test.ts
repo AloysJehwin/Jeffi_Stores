@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { NextRequest } from 'next/server'
 
 // The central webhook hands a store's site design payment (Your site) to the studio's fallback, never to the order
-// handlers; every other event goes on to them as before.
+// handlers; every other event goes on to them as before. A design is known by its order, never by the payment's notes.
 
 const m = vi.hoisted(() => ({ dispatch: vi.fn(), design: vi.fn() }))
 vi.mock('@/lib/auth/audit-context', () => ({ runWithAuditActor: (_a: string, fn: () => unknown) => fn() }))
@@ -23,7 +23,7 @@ import { POST } from '@controller/app/api/(public)/webhooks/razorpay/route'
 
 const send = (event: unknown) =>
   POST(new NextRequest('http://ecom.localhost/api/webhooks/razorpay', { method: 'POST', body: JSON.stringify(event), headers: { 'x-razorpay-signature': 'sig' } }))
-const captured = (notes: Record<string, string>) => ({ event: 'payment.captured', payload: { payment: { entity: { id: 'pay_1', order_id: 'order_1', notes } } } })
+const captured = (notes: Record<string, string> = {}) => ({ event: 'payment.captured', payload: { payment: { entity: { id: 'pay_1', order_id: 'order_1', notes } } } })
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -32,16 +32,24 @@ beforeEach(() => {
 })
 
 describe('POST /api/webhooks/razorpay (a site design)', () => {
-  it('settles a design payment in the studio, not as an order', async () => {
-    const res = await send(captured({ purpose: 'site_design', session_id: 'sess-1' }))
+  it('settles a design payment in the studio, not as an order, though its notes say nothing', async () => {
+    const res = await send(captured())
     expect(res.status).toBe(200)
-    expect(m.design).toHaveBeenCalledWith({ id: 'pay_1', order_id: 'order_1', notes: { purpose: 'site_design', session_id: 'sess-1' } })
+    expect(m.design).toHaveBeenCalledWith({ id: 'pay_1', order_id: 'order_1', notes: {} })
     expect(m.dispatch).not.toHaveBeenCalled()
   })
 
-  it('leaves every other payment to the handlers', async () => {
+  it('leaves every other payment to the handlers, also one whose notes only claim a design', async () => {
+    m.design.mockResolvedValue(false)
+    await send(captured({ purpose: 'site_design', session_id: 'sess-1' }))
     await send(captured({ purpose: 'wallet_topup' }))
-    await send({ event: 'payment.failed', payload: { payment: { entity: { id: 'pay_2', notes: { purpose: 'site_design' } } } } })
+    expect(m.design).toHaveBeenCalledTimes(2)
+    expect(m.dispatch).toHaveBeenCalledTimes(2)
+  })
+
+  it('asks the studio only about a captured payment with an order', async () => {
+    await send({ event: 'payment.failed', payload: { payment: { entity: { id: 'pay_2', order_id: 'order_2', notes: { purpose: 'site_design' } } } } })
+    await send({ event: 'payment.captured', payload: { payment: { entity: { id: 'pay_3', notes: {} } } } })
     expect(m.design).not.toHaveBeenCalled()
     expect(m.dispatch).toHaveBeenCalledTimes(2)
   })

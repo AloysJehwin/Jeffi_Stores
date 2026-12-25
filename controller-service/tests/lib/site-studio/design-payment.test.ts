@@ -18,13 +18,14 @@ const m = vi.hoisted(() => ({
   byOwner: vi.fn(),
   start: vi.fn(),
   invoice: vi.fn(),
+  byOrder: vi.fn(),
 }))
 vi.mock('@/lib/payments/razorpay', () => ({ getCentralRazorpay: async () => ({ orders: { create: m.create, fetch: m.fetch, fetchPayments: m.fetchPayments } }) }))
 vi.mock('@/lib/integrations/central', () => ({ centralRazorpay: async () => ({ key_id: 'rzp_test', key_secret: 'secret' }) }))
 vi.mock('@/lib/billing/platform-invoice', () => ({ issuePlatformInvoiceLater: m.invoice }))
 vi.mock('@controller/lib/region/intl-billing', () => ({ intlBillingEnabled: m.intl }))
 vi.mock('@controller/lib/region/draft-region', () => ({ ownerDraftRegion: m.region }))
-vi.mock('@controller/lib/site-studio/sessions', () => ({ addDesignOrder: m.addOrder, markDesignPaid: m.mark, getStudioSessionById: m.byId, getStudioSession: m.byOwner }))
+vi.mock('@controller/lib/site-studio/sessions', () => ({ addDesignOrder: m.addOrder, markDesignPaid: m.mark, getStudioSessionById: m.byId, getStudioSession: m.byOwner, getStudioSessionByDesignOrder: m.byOrder }))
 vi.mock('@controller/lib/site-studio/setup', () => ({ startSavedDesign: m.start }))
 
 import { confirmDesignPayment, createDesignOrder, designQuote, invoiceStoreDesign, onDesignPaymentCaptured, reconcileDesignOrders, themeAllowed } from '@controller/lib/site-studio/design-payment'
@@ -171,10 +172,16 @@ describe('reconcileDesignOrders', () => {
 })
 
 describe('the webhook and the invoice', () => {
-  it('the webhook settles only a design payment', async () => {
-    expect(await onDesignPaymentCaptured({ id: 'pay_1', order_id: 'order_1', notes: { purpose: 'wallet_topup' } })).toBe(false)
+  it('the webhook settles a payment by its design order; the payment\'s notes decide nothing', async () => {
+    m.byOrder.mockResolvedValue(null)
+    const forged = { id: 'pay_1', order_id: 'order_x', notes: { purpose: 'site_design', session_id: 'sess-1' } }
+    expect(await onDesignPaymentCaptured(forged)).toBe(false)
+    expect(await onDesignPaymentCaptured({ id: 'pay_1' })).toBe(false)
+    expect(m.mark).not.toHaveBeenCalled()
+    m.byOrder.mockResolvedValue(session())
     m.mark.mockResolvedValue(null)
-    expect(await onDesignPaymentCaptured({ id: 'pay_1', order_id: 'order_1', notes: { purpose: 'site_design', session_id: 'sess-1' } })).toBe(true)
+    expect(await onDesignPaymentCaptured({ id: 'pay_1', order_id: 'order_1' })).toBe(true)
+    expect(m.byOrder).toHaveBeenLastCalledWith('order_1')
     expect(m.mark).toHaveBeenCalledWith('sess-1', 'order_1', 'pay_1')
   })
 
