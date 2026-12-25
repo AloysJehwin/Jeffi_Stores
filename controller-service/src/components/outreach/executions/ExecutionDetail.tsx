@@ -123,7 +123,7 @@ export default function ExecutionDetail({ executionId, onClose, onChanged, onOpe
   const onlyRun = e.mode === 'test' && d.runs.length === 1 ? d.runs[0] : null
   const c = e.counts
   const runCols: Col<RunListRow>[] = [
-    { key: 'subject', label: te('columns.subject'), render: r => <Link href={runPath(r.id)} className="text-sm font-medium text-foreground hover:underline">{withPhone(r.subject?.label ?? r.contact?.name, r.contact?.phone) || r.id.slice(0, 8)}</Link> },
+    { key: 'subject', label: te('columns.subject'), render: r => <Link href={runPath(r.id)} className="text-sm font-medium text-foreground hover:underline max-md:relative max-md:hit-44">{withPhone(r.subject?.label ?? r.contact?.name, r.contact?.phone) || r.id.slice(0, 8)}</Link> },
     { key: 'status', label: te('columns.status'), render: r => <Badge tone={RUN_STATUS_TONE[r.status] ?? 'muted'}>{rt.status(r.status)}</Badge> },
     { key: 'started', label: te('columns.started'), render: r => rt.when(r.started_at), sort: r => r.started_at },
     { key: 'outcome', label: te('columns.outcome'), wrap: true, render: r => r.outcome ?? (r.error ? <span className="text-red-600 [overflow-wrap:anywhere] dark:text-red-400">{r.error}</span> : '-') },

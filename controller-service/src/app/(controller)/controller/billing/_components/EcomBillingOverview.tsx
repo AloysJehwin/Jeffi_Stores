@@ -40,7 +40,7 @@ const renewalCols = (t: Translate, locale: string): Col<Renewal>[] => [
     key: 'name',
     label: t('billing.overview.cols.store'),
     render: r => (
-      <Link href={`/billing/${r.id}`} className="font-medium text-foreground hover:text-accent-600">
+      <Link href={`/billing/${r.id}`} className="font-medium text-foreground hover:text-accent-600 max-md:relative max-md:hit-44">
         {r.name}
       </Link>
     ),

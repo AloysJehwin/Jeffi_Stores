@@ -72,7 +72,7 @@ export default function DomainsClient() {
       key: 'store',
       label: t('domains.columns.store'),
       render: r => (
-        <Link href={`/tenants/${r.tenantId}`} className="hover:underline">
+        <Link href={`/tenants/${r.tenantId}`} className="hover:underline max-md:relative max-md:hit-44">
           {r.storeName || r.slug}
         </Link>
       ),

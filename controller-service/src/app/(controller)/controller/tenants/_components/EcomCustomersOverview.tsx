@@ -37,7 +37,7 @@ export default function EcomCustomersOverview() {
       key: 'name',
       label: t('tenants.overview.columns.store'),
       render: r => (
-        <Link href={`/tenants/${r.id}`} className="font-medium text-foreground hover:text-accent-600">
+        <Link href={`/tenants/${r.id}`} className="font-medium text-foreground hover:text-accent-600 max-md:relative max-md:hit-44">
           {r.name}
         </Link>
       ),
@@ -125,12 +125,12 @@ export default function EcomCustomersOverview() {
                   centerLabel={t('tenants.overview.tenants')}
                   centerValue={count(d.snapshot.total)}
                 />
-                <ul className="text-sm space-y-1 w-full">
+                <ul className="text-sm space-y-1 max-md:space-y-0 w-full">
                   {Object.entries(d.by_status).map(([s, n]) => (
-                    <li key={s} className="flex justify-between gap-3">
+                    <li key={s} className="flex justify-between gap-3 max-md:items-center">
                       <Link
                         href={`/tenants?tab=list&status=${s}`}
-                        className="text-foreground-secondary hover:text-accent-600"
+                        className="text-foreground-secondary hover:text-accent-600 max-md:flex max-md:min-h-control max-md:items-center"
                       >
                         {statusText(s)}
                       </Link>

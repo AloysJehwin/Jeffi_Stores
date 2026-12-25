@@ -34,7 +34,7 @@ export default function PreviewPanel({ preview }: { preview: DatasetPreview }) {
       <Table rows={preview.rows} cols={cols} rowKey={r => String(r.row)} empty={t('campaigns.preview.empty')} pageSize={20} noun={t('campaigns.preview.noun')} />
       {preview.errors.length > 0 && (
         <details className="text-xs text-foreground-muted">
-          <summary className="cursor-pointer">{t('campaigns.preview.errors', { n: preview.errors.length })}</summary>
+          <summary className="cursor-pointer max-md:relative max-md:hit-44">{t('campaigns.preview.errors', { n: preview.errors.length })}</summary>
           <ul className="mt-1 space-y-0.5">
             {preview.errors.slice(0, 50).map(e => <li key={`${e.row}-${e.reason}`}>{t('campaigns.preview.errorRow', { row: e.row, reason: e.reason })}</li>)}
           </ul>

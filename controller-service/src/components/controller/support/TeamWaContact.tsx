@@ -96,7 +96,7 @@ export default function TeamWaContact({ conv, contact, onClose }: { conv: TeamWa
                   {call.summary && <p dir="auto" className="whitespace-pre-wrap break-words text-foreground">{call.summary}</p>}
                   {call.transcript.length > 0 && (
                     <details className="rounded-lg border border-border-default">
-                      <summary className="cursor-pointer px-2.5 py-1.5 text-foreground-secondary">{t('teamWa.contact.transcript', { count: call.transcript.length })}</summary>
+                      <summary className="cursor-pointer px-2.5 py-1.5 text-foreground-secondary max-md:py-3.5">{t('teamWa.contact.transcript', { count: call.transcript.length })}</summary>
                       <ol className="max-h-72 space-y-1 overflow-y-auto border-t border-border-default px-2.5 py-2">
                         {call.transcript.map((turn, i) => (
                           <li key={i} className="break-words">
