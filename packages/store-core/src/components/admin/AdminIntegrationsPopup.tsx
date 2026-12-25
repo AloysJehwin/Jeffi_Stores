@@ -7,6 +7,7 @@ import { useTranslations } from 'next-intl'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import MetaAppCard from './MetaAppCard'
 import OwnAppPanel from './integrations/OwnAppPanel'
+import StripeCard from './integrations/StripeCard'
 import AdminSelect from './AdminSelect'
 import { badgeCls } from '@/components/admin/kit/tones'
 import { phoneIcon } from '@/components/admin/kit/phone-icon'
@@ -153,6 +154,8 @@ export default function AdminIntegrationsPopup({
                     onDone={done}
                     setToast={setToast}
                   />
+                  {/* Card payments for a store abroad; renders nothing unless the platform offers Stripe here. */}
+                  <StripeCard />
                 </>
               ) : (
                 <MetaCard
