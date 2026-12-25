@@ -90,4 +90,12 @@ describe('servesRequest', () => {
     expect(at('/')).toBe(false)
     expect(at('/api/webhooks/razorpay/acme', 'other')).toBe(false)
   })
+
+  it("a store's pods take its own PhonePe webhook on the platform host too", () => {
+    process.env.SERVICE_TENANT_SLUG = 'acme'
+    const at = (path: string) => servesRequest('storefront', { host: 'jeffistores.in', path, tenantSlug: null })
+    expect(at('/api/webhooks/upi/acme')).toBe(true)
+    expect(at('/api/webhooks/upi/other')).toBe(false)
+    expect(at('/api/webhooks/upi')).toBe(false)
+  })
 })
