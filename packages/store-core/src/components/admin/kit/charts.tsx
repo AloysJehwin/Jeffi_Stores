@@ -675,7 +675,7 @@ function SeriesChip({
       type="button"
       onClick={onClick}
       aria-pressed={activeState}
-      className={`hit-44 relative inline-flex items-center px-3 py-1 rounded-full text-[11px] font-semibold border transition-colors max-md:min-h-8 ${
+      className={`hit-44 relative inline-flex items-center px-3 py-1 rounded-full text-[11px] font-semibold border transition-colors max-md:min-h-control ${
         activeState ? '' : 'border-transparent text-foreground-muted opacity-55 hover:opacity-100'
       }`}
       style={activeState ? { background: bg, borderColor: color, color } : undefined}
