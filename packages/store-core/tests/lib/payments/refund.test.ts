@@ -63,9 +63,9 @@ describe('computeRefundableAmount', () => {
     // A replacement's payments sit on the order it replaced.
     await computeRefundableAmount({ id: 'o2', original_order_id: 'o1', status: 'cancelled', total_amount: '10' }, null)
     expect(queryMany.mock.calls[1][1]).toEqual(['o1'])
-    // No payment row (cash, paid by hand): nothing to hold it to.
+    // No payment row (cash, paid by hand): held to the order cost all the same.
     queryMany.mockResolvedValue([])
-    expect(await computeRefundableAmount({ id: 'o1', status: 'returned', total_amount: '1889.70', currency: 'EUR' }, old)).toBe(3038)
+    expect(await computeRefundableAmount({ id: 'o1', status: 'returned', total_amount: '1889.70', currency: 'EUR' }, old)).toBe(1889.7)
   })
 })
 

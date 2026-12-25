@@ -38,8 +38,10 @@ async function askedRefund(order: RefundOrderLike, returnRequest: ReturnRequestL
 
   const charge = (await getBusinessValues()).returnStandardCharge
   const items = Array.isArray(returnRequest?.items) ? returnRequest!.items! : []
+  // Never more than the order cost, as on the request's approval: a request stored before its discount counted asks more.
+  const cost = parseFloat(String(order.total_amount))
   const returnedValue =
-    items.length > 0 ? items.reduce((sum, i) => sum + (parseFloat(String(i.refund_amount)) || 0), 0) : total
+    items.length > 0 ? Math.min(items.reduce((sum, i) => sum + (parseFloat(String(i.refund_amount)) || 0), 0), Number.isFinite(cost) ? cost : Infinity) : total
 
   return Math.max(0, roundStoreCents(returnedValue - charge, order.currency))
 }
