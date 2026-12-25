@@ -115,7 +115,7 @@ function scrollToId(id: string) {
 
 function Chip({ label, value, tone }: { label: string; value: string; tone?: 'amber' | 'default' }) {
   return (
-    <div
+    <div data-card=""
       className={`rounded-lg border px-3 py-2 ${
         tone === 'amber' ? 'border-amber-500/40 bg-amber-500/5' : 'border-border-default bg-surface'
       }`}
@@ -148,7 +148,7 @@ function SummaryStrip({ summary }: { summary: ConversationSummary }) {
         <Chip label={t('customers.conversations.openChats')} value={String(summary.openChats)} />
       )}
       <Chip label={t('customers.conversations.medianResponse')} value={median(summary.medianFirstResponseMinutes, t)} />
-      <div className="col-span-2 sm:col-span-3 rounded-lg border border-border-default bg-surface px-3 py-2">
+      <div data-card="" className="col-span-2 sm:col-span-3 rounded-lg border border-border-default bg-surface px-3 py-2">
         <p className="text-[10px] uppercase tracking-widest font-medium text-foreground-muted">{t('customers.conversations.last30')}</p>
         {counts.length ? (
           <div className="flex flex-wrap gap-2 mt-1">

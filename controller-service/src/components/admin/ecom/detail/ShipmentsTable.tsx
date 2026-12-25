@@ -51,7 +51,7 @@ export default function ShipmentsTable({ tenantId, ownDelhivery, ownShiprocket =
         paged
         empty={t('tenantDetail.shipments.empty')}
         mobileCard={s => (
-          <div className="rounded-xl border border-border-default bg-surface-elevated p-3 space-y-1.5 min-w-0">
+          <div data-list-card="" className="rounded-xl border border-border-default bg-surface-elevated p-3 space-y-1.5 min-w-0">
             <div className="flex items-start justify-between gap-2 min-w-0">
               <div className="min-w-0">
                 <p className="text-sm font-medium text-foreground break-words">{s.order_number || '—'}</p>

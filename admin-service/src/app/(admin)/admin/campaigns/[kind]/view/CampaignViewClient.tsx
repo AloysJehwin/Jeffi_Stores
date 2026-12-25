@@ -258,9 +258,9 @@ export default function CampaignViewClient({
 
         {/* Right: previews; stays in view beside the summary once the columns sit side by side (xl). */}
         <div className="min-w-0 space-y-5 max-md:space-y-4 xl:self-start admin-sticky-pane max-xl:!static max-xl:!max-h-none max-xl:!overflow-visible">
-          <div className="bg-surface-elevated rounded-xl border border-border-default p-5 max-md:p-4">
+          <div data-card="" className="bg-surface-elevated rounded-xl border border-border-default p-5 max-md:p-4">
             <h3 className="text-sm font-semibold text-foreground uppercase tracking-wide mb-3">{t('campaigns.channel.email')}</h3>
-            <div className="border border-border-default rounded-lg overflow-hidden">
+            <div data-card="" className="border border-border-default rounded-lg overflow-hidden">
               <div className="px-4 py-2 bg-surface-secondary border-b border-border-default text-xs break-words">
                 <span className="text-foreground-muted">{t('campaigns.form.subject')}</span>{' '}
                 <span className="font-semibold text-foreground">{previewSubject}</span>

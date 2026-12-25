@@ -315,7 +315,7 @@ export default function GoogleMerchantPanel() {
           rowKey={r => r.offer_id}
           empty={summary?.last_refreshed_at ? t('merchant.products.noMatch') : t('merchant.products.noData')}
           mobileCard={r => (
-            <div className="rounded-xl border border-border-default bg-surface-elevated p-3 space-y-1">
+            <div data-list-card="" className="rounded-xl border border-border-default bg-surface-elevated p-3 space-y-1">
               <div className="flex items-center justify-between gap-2">
                 <span className="min-w-0 font-mono text-xs text-foreground truncate" title={r.offer_id}>{r.offer_id}</span>
                 <StatusBadge status={(r.status || 'unknown').toLowerCase()} map={statuses} />

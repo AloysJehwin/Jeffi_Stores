@@ -304,7 +304,7 @@ export default function AmazonMerchantPanel() {
           exportKey="amazon.listings"
           empty={summary?.last_refreshed_at ? t('amazon.listings.noMatch') : t('amazon.listings.noData')}
           mobileCard={r => (
-            <div className="rounded-xl border border-border-default bg-surface-elevated p-3 space-y-1">
+            <div data-list-card="" className="rounded-xl border border-border-default bg-surface-elevated p-3 space-y-1">
               <div className="flex items-center justify-between gap-2">
                 <span className="inline-flex min-w-0 items-center gap-1 font-mono text-xs text-foreground">
                   <span className="truncate" title={r.sku}><Ltr>{r.sku}</Ltr></span>

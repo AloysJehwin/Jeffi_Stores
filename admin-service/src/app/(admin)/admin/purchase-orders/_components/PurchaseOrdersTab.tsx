@@ -1524,7 +1524,7 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
       {loading ? (
         <LoadingTable columns={[...sortCols.map(c => c.label), t('purchaseOrders.mobile.actions')]} numeric={sortCols.filter(c => c.type === 'number').map(c => c.label)} />
       ) : (
-        <div className="bg-surface-elevated rounded-xl border border-border-default overflow-hidden" data-tour="purchaseOrders.table">
+        <div data-card="" className="bg-surface-elevated rounded-xl border border-border-default overflow-hidden" data-tour="purchaseOrders.table">
           <div className="md:hidden p-4 space-y-3">
             <MobileSort cols={sortCols} />
             {pos.length === 0 ? (
