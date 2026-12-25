@@ -83,10 +83,10 @@ function lineNote(t: T, locale: string, l: OverviewLine): string | null {
 }
 
 const pill = 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium'
-const btn = 'inline-block max-md:inline-flex max-md:items-center max-md:justify-center max-w-full shrink-0 text-center px-4 py-2 max-md:min-h-control rounded-xl text-sm font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed'
+const btn = 'inline-block max-md:inline-flex max-md:items-center max-md:justify-center max-w-full shrink-0 text-center px-4 py-2 max-md:min-h-control rounded-xl max-md:rounded-full text-sm font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed'
 const primary = `${btn} border border-transparent ecom-accent-bg ecom-sheen ${focusRing}`
 const notice = 'mt-4 flex flex-wrap items-center gap-3 rounded-xl px-4 py-3 text-sm'
-const box = 'rounded-2xl border border-border-default bg-surface-elevated p-6'
+const box = 'rounded-2xl border border-border-default bg-surface-elevated p-6 max-md:p-4'
 // Wraps the action under the text rather than squeezing the text beside it.
 const noticeText = 'min-w-0 flex-1 basis-56'
 
@@ -271,8 +271,8 @@ export default function BillingClient({
   const period = current && ['authenticated', 'active', 'pending'].includes(current.status) && current.currentEnd ? billingPeriod(current.currentEnd, current.interval === 'yearly') : null
 
   return (
-    <div className="space-y-8">
-      <WidgetArea area="portal.billing.summary" kind="blocks" cols={1}>
+    <div className="space-y-8 max-md:space-y-4">
+      <WidgetArea area="portal.billing.summary" kind="blocks" cols={1} className="max-md:space-y-4">
         <MoneyHero key="plan">
           <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
             <div className="min-w-0">
@@ -424,7 +424,7 @@ export default function BillingClient({
       </div>
 
       {(period || storage) && (
-        <WidgetArea area="portal.billing.usage" kind="blocks" cols={1}>
+        <WidgetArea area="portal.billing.usage" kind="blocks" cols={1} className="max-md:space-y-4">
           <div key="usage" className={box}>
             <h2 className="mb-4 text-sm font-semibold uppercase tracking-widest text-foreground-muted">{t('billing.usage.title')}</h2>
             <div className="space-y-5 max-md:space-y-4">
@@ -444,7 +444,7 @@ export default function BillingClient({
           {!confirmCancel ? (
             <button
               onClick={() => setConfirmCancel(true)}
-              className={`org-burgundy-text px-5 py-2.5 max-md:min-h-control rounded-xl border border-[var(--org-rose-deep)] hover:bg-[var(--org-rose)] text-sm font-semibold transition-colors ${focusRing}`}
+              className={`org-burgundy-text px-5 py-2.5 max-md:min-h-control rounded-xl max-md:rounded-full border border-[var(--org-rose-deep)] hover:bg-[var(--org-rose)] text-sm font-semibold transition-colors ${focusRing}`}
             >
               {closing.title}
             </button>
@@ -454,14 +454,14 @@ export default function BillingClient({
               <button
                 onClick={closing.run}
                 disabled={busy !== null}
-                className={`org-burgundy-bg border border-transparent px-4 py-2 max-md:min-h-control rounded-xl hover:opacity-90 disabled:opacity-40 text-sm font-semibold transition-opacity ${focusRing}`}
+                className={`org-burgundy-bg border border-transparent px-4 py-2 max-md:min-h-control rounded-xl max-md:rounded-full hover:opacity-90 disabled:opacity-40 text-sm font-semibold transition-opacity ${focusRing}`}
               >
                 {busy === 'cancel' && !canCloseOptional ? t('billing.cancel.cancelling') : closing.yes}
               </button>
               <button
                 onClick={() => setConfirmCancel(false)}
                 disabled={busy !== null}
-                className="px-4 py-2 max-md:min-h-control rounded-xl border border-border-default text-foreground-muted hover:bg-surface-secondary text-sm font-medium transition-colors"
+                className="px-4 py-2 max-md:min-h-control rounded-xl max-md:rounded-full border border-border-default text-foreground-muted hover:bg-surface-secondary text-sm font-medium transition-colors"
               >
                 {closing.keep}
               </button>
