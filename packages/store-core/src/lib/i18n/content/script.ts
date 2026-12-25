@@ -46,6 +46,12 @@ function mainScript(text: string): string | null {
 }
 
 const plain = (text: string) => text.replace(KEPT, ' ')
+const normal = (text: string) => plain(text).replace(/\s+/g, ' ').trim().toLowerCase()
+
+/** The language Latin letters are taken to be: the store's own when it writes in them (German, French...), else English. */
+export function latinLocale(source?: Locale | null): Locale {
+  return source && LOCALE_SCRIPT[source] === 'Latin' ? source : 'en'
+}
 const wordsOf = (texts: readonly string[]) => new Set(texts.flatMap(t => t.match(WORD) ?? []))
 
 /** Whether the text has letters of a script that is neither the language's nor Latin, other than words to keep. */
@@ -71,10 +77,13 @@ function ordinaryWords(source: string, keep: readonly string[]): number {
     .filter(w => /^[\p{L}\p{M}]{2,}$/u.test(w) && !(w === w.toUpperCase() && w !== w.toLowerCase()) && !kept.has(w.toLowerCase())).length
 }
 
-/** Why a translation's script is wrong for the language, or null. `keep`: names that are never translated. */
-export function scriptProblem(source: string, out: string, locale: Locale, keep: readonly string[] = []): 'foreign' | 'untranslated' | null {
+/** Why a translation's script is wrong for the language, or null. `keep`: names that are never translated. `from`: the
+ *  source's language; between two languages in Latin letters (German and English) the script tells nothing, so a reply
+ *  that repeats its source is untranslated. */
+export function scriptProblem(source: string, out: string, locale: Locale, keep: readonly string[] = [], from?: Locale | null): 'foreign' | 'untranslated' | null {
   if (hasForeignScript(source, out, locale, keep)) return 'foreign'
   const script = LOCALE_SCRIPT[locale]
   if (script !== 'Latin' && !count(plain(out), script) && ordinaryWords(source, keep) >= 3) return 'untranslated'
+  if (from && from !== locale && script === 'Latin' && LOCALE_SCRIPT[from] === 'Latin' && normal(out) === normal(source) && ordinaryWords(source, keep) >= 3) return 'untranslated'
   return null
 }
