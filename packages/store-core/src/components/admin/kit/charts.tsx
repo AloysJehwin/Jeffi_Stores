@@ -9,6 +9,7 @@ import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
 import { formatDate } from '@jeffi/i18n'
 import { numStr, rs, rsCompact } from './format'
+import { PHONE_LABEL, usePhoneWidth } from './chart-size'
 import AnchorLink from '@/components/admin/anchors/AnchorLink'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
 
@@ -77,6 +78,7 @@ export function TrendLines({
   const currency = useStoreConfig().region?.currency
   const uid = useId()
   const [hover, setHover] = useState<number | null>(null)
+  const [box, phoneW] = usePhoneWidth()
   const active = lines.filter(l => l.points.some(p => p !== 0))
   if (!months.length || !active.length) {
     return <p className="text-xs text-foreground-muted py-8 text-center">{tk('charts.noData')}</p>
@@ -86,19 +88,23 @@ export function TrendLines({
   const maxY = Math.max(1, ...flat)
   const minY = Math.min(0, ...flat)
   const span = maxY - minY || 1
-  const plotW = VIEW_W - PAD.left - PAD.right
-  const plotH = VIEW_H - PAD.top - PAD.bottom
-  const x = (i: number) => PAD.left + (months.length <= 1 ? plotW / 2 : (i / (months.length - 1)) * plotW)
-  const y = (v: number) => PAD.top + plotH - ((v - minY) / span) * plotH
+  // Phones draw at the box's width with 11 px labels; from md up the fixed viewBox scales as before.
+  const W = phoneW ?? VIEW_W
+  const pad = phoneW ? { ...PAD, left: 44 } : PAD
+  const fs = phoneW ? PHONE_LABEL : 9
+  const plotW = W - pad.left - pad.right
+  const plotH = VIEW_H - pad.top - pad.bottom
+  const x = (i: number) => pad.left + (months.length <= 1 ? plotW / 2 : (i / (months.length - 1)) * plotW)
+  const y = (v: number) => pad.top + plotH - ((v - minY) / span) * plotH
   const yTicks = [maxY, minY + span / 2, minY]
   const xStep = months.length <= 8 ? 1 : Math.ceil(months.length / 7)
 
   return (
-    <div dir="ltr" className="w-full">
+    <div ref={box} dir="ltr" className="w-full">
       <div className="overflow-x-auto">
-        <div className="relative min-w-[320px]" style={{ aspectRatio: `${VIEW_W} / ${VIEW_H}` }}>
+        <div className="relative min-w-[320px] max-md:min-w-0" style={{ aspectRatio: `${W} / ${VIEW_H}` }}>
           <svg
-            viewBox={`0 0 ${VIEW_W} ${VIEW_H}`}
+            viewBox={`0 0 ${W} ${VIEW_H}`}
             className="w-full h-full"
             preserveAspectRatio="none"
             role="img"
@@ -107,8 +113,8 @@ export function TrendLines({
             {yTicks.map((t, i) => (
               <g key={`y${uid}${i}`}>
                 <line
-                  x1={PAD.left}
-                  x2={VIEW_W - PAD.right}
+                  x1={pad.left}
+                  x2={W - pad.right}
                   y1={y(t)}
                   y2={y(t)}
                   className="stroke-border-default"
@@ -116,11 +122,11 @@ export function TrendLines({
                   strokeDasharray={i === yTicks.length - 1 ? undefined : '3 3'}
                 />
                 <text
-                  x={PAD.left - 4}
-                  y={y(t) + 3}
+                  x={pad.left - 4}
+                  y={y(t) + Math.round(fs / 3)}
                   textAnchor="end"
                   className="fill-foreground-muted"
-                  fontSize={9}
+                  fontSize={fs}
                 >
                   {rsCompact(t, currency).replace(/^Rs /, '')}
                 </text>
@@ -136,7 +142,7 @@ export function TrendLines({
                     y={VIEW_H - 6}
                     textAnchor="middle"
                     className="fill-foreground-muted"
-                    fontSize={9}
+                    fontSize={fs}
                   >
                     {bucketLabel(m, granularity, false, words)}
                   </text>
@@ -147,8 +153,8 @@ export function TrendLines({
               <line
                 x1={x(hover)}
                 x2={x(hover)}
-                y1={PAD.top}
-                y2={PAD.top + plotH}
+                y1={pad.top}
+                y2={pad.top + plotH}
                 className="stroke-border-default"
                 strokeWidth={1}
               />
@@ -174,7 +180,7 @@ export function TrendLines({
               <rect
                 key={`h${uid}${m}`}
                 x={x(i) - plotW / (2 * Math.max(1, months.length - 1 || 1))}
-                y={PAD.top}
+                y={pad.top}
                 width={Math.max(8, plotW / Math.max(1, months.length))}
                 height={plotH}
                 fill="transparent"
@@ -187,7 +193,7 @@ export function TrendLines({
           {hover !== null && months[hover] && (
             <div
               className="absolute z-10 text-[11px] rounded-lg px-2.5 py-2 shadow-lg pointer-events-none bg-surface-elevated ring-1 ring-border-default"
-              style={{ left: `${(x(hover) / VIEW_W) * 100}%`, top: 0, transform: `translateX(-${(x(hover) / VIEW_W) * 100}%)` }}
+              style={{ left: `${(x(hover) / W) * 100}%`, top: 0, transform: `translateX(-${(x(hover) / W) * 100}%)` }}
             >
               <div className="font-semibold mb-1 text-foreground whitespace-nowrap">{bucketLabel(months[hover], granularity, true, words)}</div>
               {active.map(l => (
@@ -730,7 +736,7 @@ function SeriesChip({
       type="button"
       onClick={onClick}
       aria-pressed={activeState}
-      className={`inline-flex shrink-0 items-center px-3 py-1 rounded-full text-[11px] font-semibold border transition-colors ${
+      className={`inline-flex shrink-0 items-center px-3 py-1 max-md:relative max-md:min-h-8 max-md:hit-44 rounded-full text-[11px] font-semibold border transition-colors ${
         activeState ? '' : 'border-transparent text-foreground-muted opacity-55 hover:opacity-100'
       }`}
       style={activeState ? { background: bg, borderColor: color, color } : undefined}
@@ -952,6 +958,7 @@ export function FunnelBar({ counts, hrefFor }: { counts: Record<string, number>;
         })}
       </div>
       <div className="grid grid-cols-2 sm:grid-cols-6 gap-2">
+        {/* phone-controls: keep (a two-line stage tile, taller than 44) */}
         {FUNNEL_STAGES.map(st => (
           <Link key={st.key} href={hrefFor(st.key)} className="group min-w-0 rounded-lg px-2 py-1.5 hover:bg-surface-secondary transition-colors">
             <div className="flex items-center gap-1.5">

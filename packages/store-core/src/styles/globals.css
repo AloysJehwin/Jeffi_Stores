@@ -417,14 +417,24 @@ body:has([data-bottom-bar='cart'], [data-bottom-bar='checkout']):has([data-botto
 
 @media (max-width: 767px) {
   /* 16px text fields on phones in the admin, the controller, the owner portal, the shop and the business portal (portalled dialogs and
-     sheets too), so iOS Safari doesn't zoom on focus. Larger text (OTP boxes) is left alone. */
+     sheets too), so iOS Safari doesn't zoom on focus; a select of our own (role=combobox, or a listbox button) reads the
+     same. Larger text (OTP boxes) is left alone. */
   body:has(.admin-shell, [data-storefront], .ecom-scope)
     :is(
       input:not([type='checkbox'], [type='radio'], [type='range'], [type='file'], [type='color'], [type='button'], [type='submit'], [type='reset'], [type='image']),
       select,
-      textarea
+      textarea,
+      [role='combobox'],
+      [aria-haspopup='listbox']
     ):not(.text-lg, .text-xl, .text-2xl, .text-3xl, .text-4xl) {
     font-size: 16px;
+  }
+  /* No text under 11px (docs/MOBILE_UI.md) in the admin, the controller, the owner portal and the business portal: the
+     9 and 10px sizes read as 11. One with a phone size of its own keeps it, and so does a store's own site design shown
+     inside an app (data-site-design). */
+  body:has(.admin-shell, .ecom-scope, [data-business])
+    :is(.text-\[9px\], .text-\[10px\], .text-\[10\.5px\]):not([class*='max-md:text-\['], [class*='max-md:text-xs'], [class*='max-md:text-sm'], [class*='max-sm:text-'], [data-site-design] *) {
+    font-size: 11px;
   }
   /* Full-width toasts, kept above a sticky form footer. */
   body:has(.admin-shell) [data-toast] {
