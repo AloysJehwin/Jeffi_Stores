@@ -4,8 +4,8 @@ import { TabLinks } from '@/components/admin/channels/ui'
 import { StatusBadge, type StatusMap } from '@/components/admin/kit/status'
 import { MONEY_STATUS, TENANT_STATUS, statusMapIn } from './cells'
 
-// The hero, plan-mix and side cards read their area slot, so they live in a client file.
-export { EcomHero, EcomStatCard, PlanMixChart } from './EcomCards'
+// The hero, plan-mix and side cards and the box read their area slot, so they live in a client file.
+export { EcomHero, EcomSection as Section, EcomStatCard, PlanMixChart } from './EcomCards'
 
 // Status/plan/search filter bar (client, URL-param driven).
 export { default as EcomFilters } from './EcomFilters'
@@ -52,28 +52,6 @@ function NotProvisioned() {
 }
 
 export const NOT_PROVISIONED = <NotProvisioned />
-
-export function Section({
-  title,
-  action,
-  children,
-  className = '',
-}: {
-  title: string
-  action?: React.ReactNode
-  children: React.ReactNode
-  className?: string
-}) {
-  return (
-    <section className={`rounded-xl border border-border-default p-4 sm:p-5 bg-surface-elevated min-w-0 ${className}`}>
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 mb-4">
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">{title}</h2>
-        {action}
-      </div>
-      {children}
-    </section>
-  )
-}
 
 export function FieldGrid({ children }: { children: React.ReactNode }) {
   return <dl className="grid grid-cols-1 sm:grid-cols-2 gap-4 min-w-0">{children}</dl>

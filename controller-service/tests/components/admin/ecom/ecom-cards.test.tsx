@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { cleanup, render, screen } from '@testing-library/react'
 import { CardSlotContext, type CardLook } from '@/components/admin/kit/card-slot'
-import { BillingTile, DetailTile, EcomHero, EcomNoteCard, EcomStatCard, MoneyStat, PlanMixChart } from '@controller/components/admin/ecom/EcomCards'
+import { BillingTile, DetailTile, EcomHero, EcomNoteCard, EcomSection, EcomStatCard, MoneyStat, PlanMixChart } from '@controller/components/admin/ecom/EcomCards'
 
 const inSlot = (look: CardLook | undefined, node: React.ReactNode) => render(<CardSlotContext.Provider value={{ id: 'mrr', look }}>{node}</CardSlotContext.Provider>)
 
@@ -33,8 +33,9 @@ describe('console cards', () => {
       <DetailTile label="Plan" value="Growth" sub="Monthly" />
       <BillingTile label="Commission" value="₹40" tone="text-accent-600" />
       <MoneyStat label="Balance" value="-₹5" tone="bad" />
+      <EcomSection title="Database"><p>Ready</p></EcomSection>
     </>)
-    for (const name of ['Fleet', 'Plans', 'Settlements', 'Plan', 'Commission', 'Balance']) expect(screen.getByText(name).closest('[data-widget]')?.getAttribute('data-widget')).toBe('mrr')
+    for (const name of ['Fleet', 'Plans', 'Settlements', 'Plan', 'Commission', 'Balance', 'Database']) expect(screen.getByText(name).closest('[data-widget]')?.getAttribute('data-widget')).toBe('mrr')
     expect(screen.getByText('₹40').className).toContain('text-accent-600')
     expect(screen.getByText('Monthly')).toBeTruthy()
     expect(screen.getByText('-₹5').className).toContain('text-red-600')

@@ -2,9 +2,9 @@
 
 import type { ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
-import { LookIcon, LookNote, useOwnCard, valueSize, valueStyle } from '@controller/components/controller/own-card'
+import { LookIcon, LookNote, NoSlot, useOwnCard, valueSize, valueStyle } from '@controller/components/controller/own-card'
 
-// The console's own cards on its server pages (EcomUI re-exports the first three). In an area each draws the name,
+// The console's own cards on its server pages (EcomUI re-exports the hero, plan mix, side card and box). In an area each draws the name,
 // note, size, colour and tint chosen for it.
 
 // Two tiles a row on a phone; four from sm (three when there are 3, 5 or 6).
@@ -190,5 +190,24 @@ export function MoneyStat({ label, value, tone }: { label: string; value: string
       </div>
       {look?.after}
     </div>
+  )
+}
+
+/** A titled box of a store's pages (EcomUI's Section). */
+export function EcomSection({ title, action, children, className = '' }: { title: string; action?: ReactNode; children: ReactNode; className?: string }) {
+  const { look, attrs } = useOwnCard()
+  return (
+    <section {...attrs} className={`rounded-xl border border-border-default p-4 sm:p-5 bg-surface-elevated min-w-0 ${className}`}>
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 mb-4">
+        <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">
+          <LookIcon look={look} />
+          {title}
+          <LookNote look={look} />
+        </h2>
+        {action}
+      </div>
+      <NoSlot>{children}</NoSlot>
+      {look?.after}
+    </section>
   )
 }
