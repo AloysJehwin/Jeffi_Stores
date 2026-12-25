@@ -27,7 +27,7 @@ export default function AbroadPrices({
     .sort((a, b) => a.name.localeCompare(b.name, locale))
   const price = (c: { code: string; name: string }, key: keyof AbroadRate, channel: string) => (
     <input
-      className={`${inputCls} max-w-[7rem] text-right tabular-nums`}
+      className={`${inputCls} max-w-[7rem] text-end tabular-nums`}
       type="number"
       min={0}
       max={1}
