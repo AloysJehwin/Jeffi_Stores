@@ -1,14 +1,10 @@
 #!/usr/bin/env node
-// Every KPI card and chart of the store admin and the staff console stands in an adjustable area
-// (components/admin/widgets/WidgetArea), so a shop can change, hide or add to each card on its own. A small JSX scanner
-// (no parser: the conventions job installs nothing) finds the cards and follows each one up to its page: through the
-// variable or helper that holds it, and through every use of the component it is in. A card is fine when that path
-// meets a <WidgetArea> or <ListCards>. A child of an area that draws two cards or more is reported too: give it an area
-// of its own inside. scripts/adjustable-cards-allowlist.txt holds `<path> <Component> # why it stays` (`*` for a whole
-// file); --prune drops the lines that no longer match.
-//   node scripts/check-adjustable-cards.mjs           check
-//   node scripts/check-adjustable-cards.mjs --all     every finding, the allowlisted ones too
-//   node scripts/check-adjustable-cards.mjs --prune   drop allowlist lines that no longer match
+// Every KPI card and chart of the store admin and the staff console stands in an adjustable area (WidgetArea), so a
+// shop can change, hide or add to each card. A small JSX scanner (no parser: the conventions job installs nothing)
+// follows each card up to its page, through the variable or helper holding it and every use of its component, until it
+// meets a <WidgetArea> or <ListCards>. An area's child that draws two cards or more is reported too.
+// Allowlist: scripts/adjustable-cards-allowlist.txt, `<path> <Component|*> # why`.
+//   node scripts/check-adjustable-cards.mjs [--all: allowlisted findings too] [--prune: drop stale allowlist lines]
 import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
