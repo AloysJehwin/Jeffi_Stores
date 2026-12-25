@@ -314,15 +314,18 @@ export interface ReturnInfo {
   } | null
   monthlyLimitReached: boolean
   refundBreakdown: { grossRefund: number; charge: number; netRefund: number } | null
+  /** False while a refund is still owed to the customer. */
+  refundSent: boolean | null
 }
 
 export async function getReturnInfo(orderId: string): Promise<ReturnInfo> {
   const d = await api<any>(`/api/orders/${orderId}/return`).catch(() => null)
-  if (!d) return { returnRequest: null, monthlyLimitReached: false, refundBreakdown: null }
+  if (!d) return { returnRequest: null, monthlyLimitReached: false, refundBreakdown: null, refundSent: null }
   return {
     returnRequest: d.returnRequest ? { ...d.returnRequest, items: d.returnItems || [] } : null,
     monthlyLimitReached: !!d.monthlyLimitReached,
     refundBreakdown: d.refundBreakdown ?? null,
+    refundSent: d.refundSent ?? null,
   }
 }
 

@@ -216,6 +216,30 @@ describe('OrderDetailClient', () => {
     expect(screen.queryByText(/30 December 2026/)).not.toBeInTheDocument()
   })
 
+  it('a closed refund the store still owes says so, not that it was processed', async () => {
+    const request = { id: 'rr1', type: 'refund', status: 'completed', reason: 'defective', items: [{ id: 'ri1', product_name: 'Halo Speaker', quantity: 1, unit_price: 1000, refund_amount: 1000 }] }
+    const answer = (refundSent: boolean, charge: number) => ({
+      '/api/orders/o1/return': () => ({
+        ok: true,
+        json: async () => ({ returnRequest: request, returnItems: request.items, monthlyLimitReached: false, refundSent, refundBreakdown: { grossRefund: 1000, charge, netRefund: 1000 - charge } }),
+      }),
+    })
+    routes(orderBody({ status: 'returned', paymentStatus: 'cod_collected', deliveredAt: '2026-12-20T09:30:00Z' }), answer(false, 0))
+    const { unmount } = mount()
+    expect(await screen.findByText('Your return is complete. The store owes you ₹1,000 and will send it to you directly.')).toBeInTheDocument()
+    expect(screen.queryByText(/has been processed/)).not.toBeInTheDocument()
+    unmount()
+
+    routes(orderBody({ status: 'returned', paymentStatus: 'paid', deliveredAt: '2026-12-20T09:30:00Z' }), answer(false, 100))
+    const second = mount()
+    expect(await screen.findByText('Your return is complete. The store owes you ₹900 (₹1,000 less a ₹100 return charge) and will send it to you directly.')).toBeInTheDocument()
+    second.unmount()
+
+    routes(orderBody({ status: 'returned', paymentStatus: 'refunded', deliveredAt: '2026-12-20T09:30:00Z' }), answer(true, 0))
+    mount()
+    expect(await screen.findByText('Your refund has been processed. It may take 5–7 business days to reflect in your account.')).toBeInTheDocument()
+  })
+
   it('shows shipment tracking when there is an AWB', async () => {
     routes(orderBody({ status: 'shipped', awbNumber: 'AWB123' }))
     mount()

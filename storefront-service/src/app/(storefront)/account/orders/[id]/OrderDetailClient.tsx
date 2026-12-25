@@ -324,6 +324,8 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
     charge: number
     netRefund: number
   } | null>(null)
+  // False while a refund is still owed: no gateway took it and the store has not recorded sending it.
+  const [refundSent, setRefundSent] = useState<boolean | null>(null)
   const [showReturnForm, setShowReturnForm] = useState(false)
   const [returnType, setReturnType] = useState<'refund' | 'replacement'>('refund')
   const [returnReason, setReturnReason] = useState('')
@@ -384,6 +386,7 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
         setReturnRequest(retData.returnRequest ? { ...retData.returnRequest, items: retData.returnItems || [] } : null)
         setMonthlyLimitReached(!!retData.monthlyLimitReached)
         setRefundBreakdown(retData.refundBreakdown ?? null)
+        setRefundSent(retData.refundSent ?? null)
       }
     } catch (err: any) {
       setError(err.message)
@@ -1494,6 +1497,18 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                       charge: rupees(refundBreakdown.charge),
                       gross: rupees(refundBreakdown.grossRefund),
                     })}
+                  </p>
+                ) : refundSent === false ? (
+                  <p className="text-purple-700 dark:text-purple-300 text-sm mt-1">
+                    {!refundBreakdown
+                      ? t('orderDetail.returnStatus.owedLater')
+                      : refundBreakdown.charge > 0
+                        ? t('orderDetail.returnStatus.owedLess', {
+                            net: rupees(refundBreakdown.netRefund),
+                            gross: rupees(refundBreakdown.grossRefund),
+                            charge: rupees(refundBreakdown.charge),
+                          })
+                        : t('orderDetail.returnStatus.owed', { amount: rupees(refundBreakdown.netRefund) })}
                   </p>
                 ) : refundBreakdown && refundBreakdown.charge > 0 ? (
                   <p className="text-purple-700 dark:text-purple-300 text-sm mt-1">

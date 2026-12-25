@@ -15,7 +15,8 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     if (!authUser) return NextResponse.json({ error: t('errors.orders.unauthorized') }, { status: 401 })
 
     const returnRequest = await queryOne(
-      `SELECT rr.*, (SELECT total_amount FROM orders WHERE id = rr.order_id) AS order_total
+      `SELECT rr.*, (SELECT total_amount FROM orders WHERE id = rr.order_id) AS order_total,
+              (SELECT payment_status FROM orders WHERE id = rr.order_id) AS order_payment_status
          FROM return_requests rr WHERE rr.order_id = $1 AND rr.user_id = $2 ORDER BY rr.created_at DESC LIMIT 1`,
       [id, authUser.userId]
     )
@@ -57,11 +58,15 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       refundBreakdown = { grossRefund, charge, netRefund }
     }
 
+    // Whether the money went back: a gateway refund, or one the store recorded, marks the order refunded.
+    const refundSent = returnRequest?.type === 'refund' ? returnRequest.order_payment_status === 'refunded' : null
+
     return NextResponse.json({
       returnRequest: returnRequest || null,
       returnItems: returnItems || [],
       monthlyLimitReached,
       refundBreakdown,
+      refundSent,
     })
   } catch (err) {
     return NextResponse.json({ error: t('errors.orders.failed') }, { status: 500 })

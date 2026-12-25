@@ -155,7 +155,10 @@
       "replacementCreated": "Your replacement order <link>#{number}</link> has been created and confirmed.",
       "noRefund": "Your return has been accepted. A {charge} return handling charge applied to the {gross} returnable amount, so no amount was refunded for this return.",
       "netRefund": "Your refund of {net} has been processed ({gross} less a {charge} return handling charge). It may take 5–7 business days to reflect in your account.",
-      "refunded": "Your refund has been processed. It may take 5–7 business days to reflect in your account."
+      "refunded": "Your refund has been processed. It may take 5–7 business days to reflect in your account.",
+      "owed": "Your return is complete. The store owes you {amount} and will send it to you directly.",
+      "owedLess": "Your return is complete. The store owes you {net} ({gross} less a {charge} return charge) and will send it to you directly.",
+      "owedLater": "Your return is complete. The store will send your refund to you directly."
     },
     "returnedItems": {
       "replacementTitle": "Items Requested for Replacement",

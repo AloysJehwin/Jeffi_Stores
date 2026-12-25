@@ -118,6 +118,18 @@ describe('GET /api/orders/[id]/return', () => {
     expect(body.refundBreakdown.grossRefund).toBe(900)
   })
 
+  it('says whether the money of a refund went back: only once the order is marked refunded', async () => {
+    vi.mocked(jwt.authenticateAnyUser).mockResolvedValue(AUTH_USER as any)
+    const ask = async (request: Record<string, unknown>) => {
+      vi.mocked(db.queryOne).mockResolvedValueOnce({ id: 'rr-1', order_id: 'order-123', status: 'completed', ...request }).mockResolvedValueOnce({ cnt: '0' })
+      return (await (await GET(makeGetRequest() as any, PARAMS)).json()).refundSent
+    }
+    expect(await ask({ type: 'refund', order_payment_status: 'cod_collected' })).toBe(false)
+    expect(await ask({ type: 'refund', order_payment_status: 'paid' })).toBe(false)
+    expect(await ask({ type: 'refund', order_payment_status: 'refunded' })).toBe(true)
+    expect(await ask({ type: 'replacement', order_payment_status: 'paid' })).toBeNull()
+  })
+
   it('returns 500 on database error', async () => {
     vi.mocked(jwt.authenticateAnyUser).mockResolvedValue(AUTH_USER as any)
     vi.mocked(db.queryOne).mockRejectedValue(new Error('DB error'))

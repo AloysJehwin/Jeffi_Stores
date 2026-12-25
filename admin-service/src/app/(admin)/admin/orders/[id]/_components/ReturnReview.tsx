@@ -245,8 +245,8 @@ export default function ReturnReview({ orderId, returnRequest, replacementOrderN
           toast.success(
             t('orders.returnReview.chargeCovers', { charge: whole(Number(data.charge)), amount: whole(Number(data.grossRefund)) })
           )
-        } else if (!india) {
-          // No gateway abroad: the money goes back by hand, after the return is closed.
+        } else if (!india || data.refunded === false) {
+          // No gateway abroad, or none took this payment (a transfer, UPI, cash): the money goes back by hand, after the return is closed.
           toast.success(t('orders.returnReview.abroad.refundNext'))
         } else if (typeof data.netRefund === 'number' && Number(data.charge) > 0) {
           toast.success(

@@ -64,6 +64,14 @@ describe('ReturnReview', () => {
     expect(JSON.parse(post[1].body)).toMatchObject({ action: 'process', restock: true })
   })
 
+  it('in an Indian store, says to refund by hand when no gateway took the money', async () => {
+    fetchMock.mockResolvedValue({ ok: true, json: async () => ({ success: true, newStatus: 'returned', refundFailed: false, refunded: false, grossRefund: 19, charge: 0, netRefund: 19 }) })
+    render(<ReturnReview orderId="o1" returnRequest={valued} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Process Refund' }))
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Return closed. Now refund the customer directly, the way they paid, and record it on this order.'))
+    expect(toast.success).not.toHaveBeenCalledWith(expect.stringContaining('Refund processed'))
+  })
+
   it('refunds through Razorpay in an Indian store', () => {
     render(<ReturnReview orderId="o1" returnRequest={valued} />)
     expect(screen.getByRole('button', { name: 'Process Refund' })).toBeInTheDocument()
