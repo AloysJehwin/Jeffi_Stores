@@ -48,6 +48,7 @@ describe('guide-parts', () => {
     fireEvent.change(screen.getByPlaceholderText(/Reference number/), { target: { value: 'REF1' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
     expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ state: 'applied', note: 'REF1' }))
+    expect(screen.queryByPlaceholderText(/Reference number/)).toBeNull()
   })
 })
 
