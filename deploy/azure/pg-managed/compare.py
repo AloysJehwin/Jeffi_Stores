@@ -75,6 +75,32 @@ def differences(a, b, fmt):
 
 ATTRS = re.compile(r' ?\b(superuser|replication|bypassrls)=\S+')
 GRANTED = re.compile(r'\b(superuser|replication|bypassrls)=(?:t|true)\b')
+# A restore re-parses ARRAY['a'::character varying]::text[] into a cast on each element, so an expression written before
+# the first restore comes back worded otherwise: compared without those casts and the parentheses they leave.
+REWORDED = {'column', 'constraint', 'index', 'policy', 'trigger', 'type', 'view'}
+QUOTED = re.compile(r"'(?:[^']|'')*'|\"(?:[^\"]|\"\")*\"")
+CASTS = re.compile(r'::(?:character varying(?:\(\d+\))?|text)(?:\[\])?(?![\w\[])')
+BARE = re.compile(r'(?<![\w\x00])\((\x00\d+\x00|ARRAY\[[^\[\]]*\])\)')
+
+
+def canonical(expr):
+    held = []
+
+    def hold(m):
+        held.append(m.group(0))
+        return '\x00%d\x00' % (len(held) - 1)
+    s, prev = CASTS.sub('', QUOTED.sub(hold, expr)), None
+    while s != prev:
+        s, prev = BARE.sub(r'\1', s), s
+    return re.sub('\x00(\\d+)\x00', lambda m: held[int(m.group(1))], s)
+
+
+def canonical_line(l):
+    kind, _, rest = l.partition('|')
+    if kind not in REWORDED or '|' not in rest:
+        return l
+    name, _, detail = rest.partition('|')
+    return kind + '|' + name + '|' + canonical(detail)
 
 
 def check_data(d, r):
@@ -97,7 +123,7 @@ def check_catalog(d, r):
     if src is None or dst is None:
         r.fail('catalog', 'no schema fingerprints to compare (source-catalog.txt, target-catalog.txt)')
         return
-    a, b = keyed(src), keyed(dst)
+    a, b = keyed(map(canonical_line, src)), keyed(map(canonical_line, dst))
     lost = [k[1] + ' loses ' + ', '.join(GRANTED.findall(v)) for k, v in a.items() if k[0] == 'role' and GRANTED.search(v)]
     if lost:
         r.warn('attributes only a superuser may grant, left out on the target', lost)

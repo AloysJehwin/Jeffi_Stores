@@ -1,7 +1,8 @@
 -- The current database's schema and the cluster's roles, one line per object (kind|name|detail), free of OIDs and of
 -- the database's name, so the pod and the managed server can be compared line by line (compare.py; the caller sorts).
 -- Run as the pod's superuser or the managed server's admin: each side's admin and Azure's own roles are left out, and
--- so are objects that belong to extensions (the extension lines carry their versions). Read-only.
+-- so are objects that belong to extensions (the extension lines carry their versions). An ACL left NULL is shown as
+-- its default (acldefault): a restore leaves NULL where the source spelled the default out. Read-only.
 SET search_path = pg_catalog;
 SET timezone = 'UTC';
 SET datestyle = 'ISO';
@@ -10,7 +11,7 @@ SET datestyle = 'ISO';
 
 SELECT format('database|-|owner=%s encoding=%s collate=%s ctype=%s provider=%s acl=%s', pg_get_userbyid(d.datdba),
        pg_encoding_to_char(d.encoding), d.datcollate, d.datctype, d.datlocprovider,
-       coalesce((SELECT string_agg(a::text, ',' ORDER BY a::text) FROM unnest(d.datacl) a), '-'))
+       coalesce((SELECT string_agg(a::text, ',' ORDER BY a::text) FROM unnest(coalesce(d.datacl, acldefault('d', d.datdba))) a), '-'))
   FROM pg_database d WHERE d.datname = current_database();
 
 SELECT format('dbsetting|%s|%s', coalesce(nullif(s.setrole, 0)::regrole::text, '-'), array_to_string(s.setconfig, ','))
@@ -20,12 +21,13 @@ SELECT format('extension|%s|schema=%s version=%s', quote_ident(e.extname), quote
   FROM pg_extension e JOIN pg_namespace n ON n.oid = e.extnamespace;
 
 SELECT format('schema|%s|owner=%s acl=%s', quote_ident(n.nspname), pg_get_userbyid(n.nspowner),
-       coalesce((SELECT string_agg(a::text, ',' ORDER BY a::text) FROM unnest(n.nspacl) a), '-'))
+       coalesce((SELECT string_agg(a::text, ',' ORDER BY a::text) FROM unnest(coalesce(n.nspacl, acldefault('n', n.nspowner))) a), '-'))
   FROM pg_namespace n
  WHERE :user_ns AND NOT EXISTS (SELECT 1 FROM pg_depend d WHERE d.classid = 'pg_namespace'::regclass AND d.objid = n.oid AND d.deptype = 'e');
 
 SELECT format('rel|%s|kind=%s owner=%s acl=%s rls=%s/%s persistence=%s bound=%s options=%s', c.oid::regclass, c.relkind,
-       pg_get_userbyid(c.relowner), coalesce((SELECT string_agg(a::text, ',' ORDER BY a::text) FROM unnest(c.relacl) a), '-'),
+       pg_get_userbyid(c.relowner), coalesce((SELECT string_agg(a::text, ',' ORDER BY a::text)
+         FROM unnest(coalesce(c.relacl, acldefault(CASE WHEN c.relkind = 'S' THEN 's'::"char" ELSE 'r'::"char" END, c.relowner))) a), '-'),
        c.relrowsecurity, c.relforcerowsecurity, c.relpersistence, coalesce(pg_get_expr(c.relpartbound, c.oid), '-'),
        coalesce(array_to_string(c.reloptions, ','), '-'))
   FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
@@ -75,7 +77,8 @@ SELECT format('function|%s.%s(%s)|kind=%s owner=%s lang=%s secdef=%s volatility=
        quote_ident(n.nspname), quote_ident(p.proname), pg_get_function_identity_arguments(p.oid), p.prokind,
        pg_get_userbyid(p.proowner), l.lanname, p.prosecdef, p.provolatile, p.proisstrict,
        coalesce(pg_get_function_result(p.oid), '-'), coalesce(array_to_string(p.proconfig, ','), '-'),
-       coalesce((SELECT string_agg(a::text, ',' ORDER BY a::text) FROM unnest(p.proacl) a), '-'), md5(p.prosrc))
+       coalesce((SELECT string_agg(a::text, ',' ORDER BY a::text) FROM unnest(coalesce(p.proacl, acldefault('f', p.proowner))) a), '-'),
+       md5(p.prosrc))
   FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace JOIN pg_language l ON l.oid = p.prolang
  WHERE :user_ns
    AND NOT EXISTS (SELECT 1 FROM pg_depend d WHERE d.classid = 'pg_proc'::regclass AND d.objid = p.oid AND d.deptype = 'e');
@@ -84,7 +87,7 @@ SELECT format('trigger|%s.%s|%s enabled=%s', t.tgrelid::regclass, quote_ident(t.
   FROM pg_trigger t JOIN pg_class c ON c.oid = t.tgrelid JOIN pg_namespace n ON n.oid = c.relnamespace
  WHERE NOT t.tgisinternal AND :user_ns;
 
-SELECT format('view|%s|%s', c.oid::regclass, md5(pg_get_viewdef(c.oid, true)))
+SELECT format('view|%s|%s', c.oid::regclass, regexp_replace(pg_get_viewdef(c.oid, true), '\s+', ' ', 'g'))
   FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
  WHERE c.relkind IN ('v', 'm') AND :user_ns
    AND NOT EXISTS (SELECT 1 FROM pg_depend d WHERE d.classid = 'pg_class'::regclass AND d.objid = c.oid AND d.deptype = 'e');
@@ -93,7 +96,7 @@ SELECT format('type|%s|type=%s owner=%s labels=%s base=%s notnull=%s default=%s 
        pg_get_userbyid(t.typowner),
        coalesce((SELECT string_agg(quote_literal(e.enumlabel), ',' ORDER BY e.enumsortorder) FROM pg_enum e WHERE e.enumtypid = t.oid), '-'),
        CASE WHEN t.typtype = 'd' THEN format_type(t.typbasetype, t.typtypmod) ELSE '-' END, t.typnotnull, coalesce(t.typdefault, '-'),
-       coalesce((SELECT string_agg(a::text, ',' ORDER BY a::text) FROM unnest(t.typacl) a), '-'))
+       coalesce((SELECT string_agg(a::text, ',' ORDER BY a::text) FROM unnest(coalesce(t.typacl, acldefault('T', t.typowner))) a), '-'))
   FROM pg_type t JOIN pg_namespace n ON n.oid = t.typnamespace
  WHERE t.typtype IN ('e', 'd', 'r') AND :user_ns
    AND NOT EXISTS (SELECT 1 FROM pg_depend d WHERE d.classid = 'pg_type'::regclass AND d.objid = t.oid AND d.deptype IN ('e', 'i'));

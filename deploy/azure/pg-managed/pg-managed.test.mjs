@@ -131,6 +131,21 @@ test('compare: a row or schema difference fails unless allowed', () => {
   assert.match(s.stdout, /rel: 1 difference.*\n.*public\.a: only in the source/)
 })
 
+test('compare: a CHECK and a partial index as a restore rewords them are equal; a changed value is not', () => {
+  const source = `constraint|public.t.t_status_check|CHECK (status::text = ANY (ARRAY['a'::character varying, 'b'::character varying]::text[])) validated=t deferrable=f/f
+index|public.t_open|CREATE INDEX t_open ON public.t USING btree (id) WHERE ((status)::text = ANY ((ARRAY['a'::character varying, 'b'::character varying])::text[])) valid=t ready=t
+`
+  const restored = `constraint|public.t.t_status_check|CHECK (status::text = ANY (ARRAY['a'::character varying::text, 'b'::character varying::text])) validated=t deferrable=f/f
+index|public.t_open|CREATE INDEX t_open ON public.t USING btree (id) WHERE ((status)::text = ANY (ARRAY[('a'::character varying)::text, ('b'::character varying)::text])) valid=t ready=t
+`
+  const same = compare(results('reworded', { 'source-catalog.txt': source, 'target-catalog.txt': restored }))
+  assert.equal(same.status, 0, same.stdout)
+  assert.match(same.stdout, /ok {3}schema: 2 objects in 2 kinds equal/)
+  const changed = compare(results('reworded-value', { 'source-catalog.txt': source, 'target-catalog.txt': restored.replaceAll("'b'", "'c'") }))
+  assert.equal(changed.status, 1)
+  assert.match(changed.stdout, /^FAILED: constraint, index\./m)
+})
+
 test('compare: restore errors, a failed login or a failing backup dump fail', () => {
   const r = compare(results('restore', {
     'result.txt': 'restore_exit=1\nrestore_errors=1\ndst_globals=FAIL\n',
