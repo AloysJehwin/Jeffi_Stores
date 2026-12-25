@@ -66,6 +66,14 @@ test('a closed drawer is left out', () => {
   assert.deepEqual(rules(plus('rows', { y: 300, layer: 'drawer', h: [44, 20], text: ['a', 'b'], right: 0, left: 0, at: 'nav' })), [])
 })
 
+test('an exception may name the block above a gap', () => {
+  const hint = block({ top: 140, bottom: 188, pad: [12, 12, 4], radius: 12, cls: 'rounded-xl bg-surface-secondary px-3 py-1', text: 'Press and hold a card to adjust it.' })
+  const r = page({ blocks: [hint, block({ top: 200, bottom: 300 }), block({ top: 316, bottom: 500, text: 'Totals' })] })
+  assert.deepEqual(findings(r).filter(f => f.rule === 'gap').map(f => f.above), ['Press and hold a card to adjust it.'])
+  const { accepted } = parseExceptions({ accepted: [{ rule: 'gap', above: '^Press and hold a card', reason: 'the hint is not a card' }, { rule: 'pad', text: '^Press and hold a card', reason: 'a pill' }] })
+  assert.deepEqual(applyExceptions(findings(r), accepted).map(f => f.rule), [])
+})
+
 test('a segmented bar is a control, not a card', () => {
   const bar = block({ top: 140, bottom: 184, right: 95, radius: 8, pad: [3, 3, 3], cls: 'inline-flex w-fit h-control max-w-full gap-0.5 p-0.5 max-md:p-[3px] border rounded-lg', text: 'None Previous period Last year' })
   assert.deepEqual(rules(plus('blocks', bar)), [])
@@ -108,6 +116,8 @@ test('cards of one list may stand 12 apart, other blocks 16', () => {
   assert.deepEqual(rules(page({ blocks: [block(), card({ top: 312, bottom: 400 })] })), ['gap'])
   assert.deepEqual(rules(page({ blocks: [card(), card({ top: 308, bottom: 400 })] })), ['gap'])
   assert.match(findings(page({ blocks: [card(), card({ top: 308, bottom: 400 })] }))[0].detail, /12 in a list/)
+  assert.deepEqual(rules(page({ blocks: [card({ cls: 'rounded-xl border p-4 border-yellow-400 dark:border-yellow-600' }), card({ top: 312, bottom: 400 })] })), [])
+  assert.deepEqual(rules(page({ blocks: [card({ cls: 'rounded-xl border-2 p-4' }), card({ top: 312, bottom: 400 })] })), ['gap'])
 })
 
 test('a segmented option of 36 passes inside a 44 frame, not inside a smaller one', () => {
