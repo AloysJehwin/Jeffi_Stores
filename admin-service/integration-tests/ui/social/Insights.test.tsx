@@ -48,5 +48,7 @@ describe('Insights', () => {
     expect(screen.queryByText(/^Revenue:/)).not.toBeInTheDocument()
     expect(screen.queryByText('col:Orders')).not.toBeInTheDocument()
     expect(screen.queryByText('col:Revenue')).not.toBeInTheDocument()
+    // The console keeps no arrangement of the tiles.
+    expect(screen.queryByRole('button', { name: 'Customise' })).not.toBeInTheDocument()
   })
 })

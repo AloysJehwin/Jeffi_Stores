@@ -4,7 +4,7 @@ import type { Surface } from './types'
 export const admin: Surface = {
   namespaces: ['common', 'storefront.chrome', 'ui', 'storefront', 'admin.kit', 'admin.core', 'admin.commerce', 'admin.customers', 'admin.marketing', 'admin.api', 'admin.content', 'admin.warehouses', 'admin.packing', 'admin.tours', 'admin.tasks', 'admin.analytics', 'checkout', 'account'],
   client: [
-    'common', 'storefront.chrome', 'ui', 'admin.kit', 'admin.core', 'admin.tours', 'admin.commerce.shared', 'admin.customers', 'admin.content',
+    'common', 'storefront.chrome', 'ui', 'admin.kit', 'admin.core', 'admin.tours', 'admin.commerce.shared', 'admin.commerce.scan.abroad', 'admin.customers', 'admin.content',
     // Customisable KPI rows and charts are on most pages; their editor names every metric.
     'admin.analytics',
     // Create task sits beside Share on record pages: its form and the labels it shows.

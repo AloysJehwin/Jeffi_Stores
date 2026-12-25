@@ -1,12 +1,12 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { RefreshCw } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { useActionToast } from '@/components/admin/kit'
-import { Kpi, Section, Table, api, btnGhost, count, money, when } from '@/components/admin/channels/ui'
+import { Kpi, KpiGrid, Section, Table, api, btnGhost, count, money, when } from '@/components/admin/channels/ui'
 import { label } from './shared'
 import { InsightsLoading } from './loading-parts'
 import { useSocialSurface } from './surface-context'
@@ -42,6 +42,11 @@ interface TopRow {
   engagement: number
   orders: number
   revenue: number
+}
+
+/** Each member arranges the store's tiles; ecom's Social page keeps no arrangement. */
+function Tiles({ store, children }: { store: boolean; children: ReactNode }) {
+  return store ? <WidgetArea area="social.insights.kpis">{children}</WidgetArea> : <KpiGrid>{children}</KpiGrid>
 }
 
 export default function Insights({ onSynced }: { onSynced: () => void }) {
@@ -118,14 +123,14 @@ export default function Insights({ onSynced }: { onSynced: () => void }) {
         <InsightsLoading />
       ) : (
         <>
-          <WidgetArea area="social.insights.kpis">
+          <Tiles store={sales}>
             <Kpi label={t('socialPosts.insights.posts')} value={count(d.totals.posts, currency)} />
             <Kpi label={t('socialPosts.insights.impressions')} value={count(d.totals.impressions, currency)} />
             <Kpi label={t('socialPosts.insights.reach')} value={count(d.totals.reach, currency)} />
             <Kpi label={t('socialPosts.insights.engagement')} value={count(d.totals.engagement, currency)} sub={t('socialPosts.insights.engagementSub')} />
             <Kpi label={t('socialPosts.insights.clicks')} value={count(d.totals.clicks, currency)} />
             {sales && <Kpi label={t('socialPosts.insights.revenue')} value={money(d.totals.revenue, 0, currency)} sub={t('socialPosts.insights.ordersSub', { count: count(d.totals.orders, currency) })} highlight />}
-          </WidgetArea>
+          </Tiles>
           {sales && (
             <p className="text-xs text-foreground-muted">
               {t('socialPosts.insights.attribution')}

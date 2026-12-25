@@ -34,7 +34,7 @@ export default async function EcomSocialPage() {
   const scopes = canWrite ? ['social:write', 'social:approve', 'catalog_enrichment:write', 'meta_ads:read', 'meta_ads_campaigns:write', 'google_ads_campaigns:write'] : ['social:read']
 
   return (
-    <IntlProvider namespaces={['controller.console', 'controller.marketing', 'admin.marketing', 'admin.customers.ai', 'admin.core.integrations']}>
+    <IntlProvider namespaces={['controller.console', 'controller.marketing', 'admin.marketing', 'admin.customers.ai', 'admin.core.integrations', 'admin.core.shell']}>
       <AdminScopesProvider role="" scopes={scopes}>
         <PageBody>
           <PageHeader
