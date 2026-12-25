@@ -224,7 +224,7 @@ function AiMediaDialog(props: Props & { open: boolean; onClose: () => void }) {
     }
   }
 
-  function use(ids: string[]) {
+  function takeOver(ids: string[]) {
     const images = ids.flatMap(id => made.filter(m => m.id === id).map(m => m.item.image))
     if (!images.length) return
     if (props.onPickMany) {
@@ -250,7 +250,7 @@ function AiMediaDialog(props: Props & { open: boolean; onClose: () => void }) {
             !made.length
               ? { label: t('ai.generate'), onClick: generate }
               : picked.length
-                ? { label: t('ai.image.use', { count: picked.length, n: formatNumber(picked.length) }), onClick: () => use(picked) }
+                ? { label: t('ai.image.use', { count: picked.length, n: formatNumber(picked.length) }), onClick: () => takeOver(picked) }
                 : { label: t('ai.image.choose'), onClick: () => document.getElementById(stripId)?.querySelector('button')?.focus() }
           }
           closeLabel={t('ai.close')}
@@ -281,7 +281,7 @@ function AiMediaDialog(props: Props & { open: boolean; onClose: () => void }) {
               onChosen={setChosen}
               max={max}
               making={making}
-              onUse={making ? undefined : use}
+              onUse={making ? undefined : takeOver}
               words={{
                 group: t('ai.image.choices'),
                 earlier: t('ai.earlier'),

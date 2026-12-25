@@ -299,7 +299,7 @@ function VideoDialog({
     if (at.current !== 'open') showToast(t('ai.video.ready'), 'success')
   }
 
-  function use(ids: string[]) {
+  function takeOver(ids: string[]) {
     const picked = made.find(m => m.id === ids[0])
     if (!picked) return
     onPick(picked.item.video)
@@ -329,7 +329,7 @@ function VideoDialog({
             again={made.length || lost ? { label: total ? t('ai.againPrice', { price: total.toFixed(2) }) : t('ai.again'), onClick: generate } : undefined}
             main={
               made.length
-                ? { label: t('ai.video.use'), onClick: () => use(chosen) }
+                ? { label: t('ai.video.use'), onClick: () => takeOver(chosen) }
                 : lost
                   ? { label: t('ai.video.check'), onClick: () => watch(lost, 0), icon: RefreshCw }
                   : { label: t('ai.generate'), onClick: generate }
@@ -370,7 +370,7 @@ function VideoDialog({
               chosen={chosen}
               onChosen={setChosen}
               making={stage && { places: 1, ratio: ratioOf(aspect), note }}
-              onUse={stage ? undefined : use}
+              onUse={stage ? undefined : takeOver}
               words={{
                 group: t('ai.video.choices'),
                 earlier: t('ai.earlier'),
