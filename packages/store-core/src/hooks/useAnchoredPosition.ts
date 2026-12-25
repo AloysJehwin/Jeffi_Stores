@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type RefObject } from 'react'
 import { anchorClippedOut, clippingAncestors, fixedOrigin, isVertical, placeFloating, type Align, type PlaceOptions, type Side } from '@/lib/shared/anchor'
+import { isRtl } from '@/lib/shared/reading-direction'
 
 type Rectish = { top: number; left: number; width: number; height: number }
 
@@ -70,7 +71,7 @@ export function useAnchoredPosition<T extends HTMLElement = HTMLElement>(open: b
       const size = { width: el.offsetWidth, height: el.offsetHeight }
       const de = document.documentElement
       const viewport = { width: de.clientWidth || window.innerWidth, height: de.clientHeight || window.innerHeight }
-      const p = placeFloating({ top: r.top, left: r.left, width: r.width, height: r.height }, size, viewport, o)
+      const p = placeFloating({ top: r.top, left: r.left, width: r.width, height: r.height }, size, viewport, { rtl: isRtl(a instanceof Element ? a : el), ...o })
       const origin = fixedOrigin(el)
       s.top = `${Math.round(p.top - origin.y)}px`
       s.left = `${Math.round(p.left - origin.x)}px`

@@ -97,6 +97,12 @@ Store code shows money in the store's currency and times in its time zone: `getS
 
 Enforced by `npm run check:store-money` and `npm run check:store-time` (`[store-money]`, `[store-time]`; shrink-only allowlists in `scripts/store-locale-allowlist/`, CI "Test ratchets"). India-only code is listed in `india-only.txt` with its reason; `--prune` drops lines whose file no longer offends.
 
+## Reading direction
+
+Pages also read right to left. Use the classes that follow the text (`ms-`, `me-`, `ps-`, `pe-`, `start-`, `end-`, `text-start`, `text-end`, `rounded-s-`, `border-e`), or put an `rtl:` class beside one that names a side. Code that scrolls, swipes or reads arrow keys goes through `lib/shared/reading-direction.ts`; a style can multiply by `var(--forward, 1)`. Order numbers, postcodes, phone numbers and hand-built charts sit in `<Ltr>`.
+
+Enforced by `npm run check:rtl` (`[rtl]`, a shrink-only count per file in `scripts/rtl-allowlist/`; `--prune` lowers the counts of files that have fewer).
+
 ## Secrets
 
 - No keys, tokens or passwords in code, files, tests, logs, commit messages or screenshots. Env files are never committed; `*.example` files hold names, not values.

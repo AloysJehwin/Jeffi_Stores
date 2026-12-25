@@ -237,7 +237,7 @@ export default function DatePicker({
         aria-haspopup="dialog"
         aria-expanded={open}
         data-datepicker-trigger
-        className={`w-full flex items-center justify-between text-left ${size === 'md' ? 'text-sm' : ''} transition-colors ${
+        className={`w-full flex items-center justify-between text-start ${size === 'md' ? 'text-sm' : ''} transition-colors ${
           triggerClassName ? `${triggerClassName} ${open ? 'ring-2 ring-accent-400' : ''}` :
           `${size === 'xs' ? 'field-xs gap-1 rounded' : size === 'sm' ? 'field-sm gap-2 rounded-lg' : 'h-control px-4 rounded-lg'} border bg-surface focus:outline-none focus:ring-2 focus:ring-accent-500 dark:focus:ring-accent-400 ${
             open ? 'border-accent-500 ring-2 ring-accent-500 dark:ring-accent-400' : 'border-border-secondary hover:border-border-default'
@@ -247,7 +247,7 @@ export default function DatePicker({
         <span className={`whitespace-nowrap ${displayVal ? 'text-foreground' : 'text-foreground-muted'}`}>
           {displayVal || (placeholder ?? t('selectDate'))}
         </span>
-        <Calendar aria-hidden className={`${size === 'md' ? 'w-4 h-4 ml-2' : 'w-3 h-3 ml-1'} text-foreground-muted shrink-0`} />
+        <Calendar aria-hidden className={`${size === 'md' ? 'w-4 h-4 ms-2' : 'w-3 h-3 ms-1'} text-foreground-muted shrink-0`} />
       </button>
 
       <Popover

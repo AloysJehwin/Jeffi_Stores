@@ -14,8 +14,10 @@ import {
   type ReactNode,
   type RefObject,
 } from 'react'
-import { useTranslations } from 'next-intl'
-import { motion, useMotionValue, useReducedMotion, useScroll, useTransform, type MotionValue } from 'motion/react'
+import { useLocale, useTranslations } from 'next-intl'
+import { localeDir } from '@jeffi/i18n'
+import { motion, useMotionValue, useReducedMotion, useTransform, type MotionValue } from 'motion/react'
+import { arrowStep, forward, fromStart, scrolled } from '@/lib/shared/reading-direction'
 import { SlideArrows, SlideDots, SlideProgress, type ArrowsVariant, type DotsSize, type DotsTone } from './SlideControls'
 import { useAutoplay } from './useAutoplay'
 import { useSwipe } from './useSwipe'
@@ -125,13 +127,11 @@ const inert = (on: boolean) => (on ? { inert: true } : {}) as object
 function onArrowKeys(e: React.KeyboardEvent, prev: () => void, next: () => void) {
   if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return
   if ((e.target as HTMLElement).closest('input, textarea, select, [contenteditable="true"]')) return
-  if (e.key === 'ArrowLeft') {
-    e.preventDefault()
-    prev()
-  } else if (e.key === 'ArrowRight') {
-    e.preventDefault()
-    next()
-  }
+  const step = arrowStep(e.key, e.currentTarget)
+  if (!step) return
+  e.preventDefault()
+  if (step > 0) next()
+  else prev()
 }
 
 function keyOf(child: ReactNode, i: number) {
@@ -261,6 +261,9 @@ interface Metrics {
   first: number
 }
 
+/** How far to scroll to bring card k to the middle. */
+const centred = (m: Metrics, k: number) => m.first + m.item / 2 + k * m.slot - m.width / 2
+
 function Track({
   layout,
   items,
@@ -282,6 +285,7 @@ function Track({
   slideClassName = '',
 }: InnerProps) {
   const t = useTranslations('ui.showcaseParts.slides')
+  const rtl = localeDir(useLocale()) === 'rtl'
   const cards = layout === 'cards'
   const cardShape = aspectRatio ? { aspectRatio } : undefined
   const rail = layout === 'rail'
@@ -290,6 +294,7 @@ function Track({
   const trackRef = useRef<HTMLDivElement>(null)
   const metrics = useRef<Metrics>({ width: 0, item: 0, slot: 0, first: 0 })
   const version = useMotionValue(0)
+  const moved = useMotionValue(0)
 
   // Clones go in after hydration, so the server markup is the plain list with the first card centred.
   const [mounted, setMounted] = useState(false)
@@ -321,16 +326,16 @@ function Track({
       width: el.clientWidth,
       item: a?.offsetWidth ?? 0,
       slot: a && b ? Math.abs(b.offsetLeft - a.offsetLeft) : (a?.offsetWidth ?? 0),
-      first: a?.offsetLeft ?? 0,
+      first: a ? fromStart(el, a) : 0,
     }
     version.set(version.get() + 1)
   }, [slideEls, version])
 
-  // Scroll offset that shows slide k: centred for cards, flush left otherwise.
+  // How far to scroll to show slide k: centred for cards, flush with the starting edge otherwise.
   const posOf = useCallback(
     (k: number) => {
       const m = metrics.current
-      return cards ? m.first + m.item / 2 + k * m.slot - m.width / 2 : k * m.slot
+      return cards ? centred(m, k) : k * m.slot
     },
     [cards]
   )
@@ -345,7 +350,7 @@ function Track({
     (k: number, animate = true) => {
       const el = trackRef.current
       if (!el) return
-      el.scrollTo({ left: posOf(k), behavior: animate && !reduced ? 'smooth' : 'instant' })
+      el.scrollTo({ left: posOf(k) * forward(el), behavior: animate && !reduced ? 'smooth' : 'instant' })
     },
     [posOf, reduced]
   )
@@ -354,7 +359,8 @@ function Track({
     const el = trackRef.current
     if (!el) return
     const max = el.scrollWidth - el.clientWidth
-    const x = Math.abs(el.scrollLeft)
+    const x = scrolled(el)
+    moved.set(x)
     setEdges(prev => {
       const next = { overflows: max > 1, atStart: x <= 1, atEnd: x >= max - 1 }
       return prev.overflows === next.overflows && prev.atStart === next.atStart && prev.atEnd === next.atEnd
@@ -364,7 +370,7 @@ function Track({
     const m = metrics.current
     if (!m.slot || !total) return
     setCurrent(Math.min(total - 1, Math.max(0, Math.round((x - posOf(0)) / m.slot))))
-  }, [posOf, setCurrent, total])
+  }, [moved, posOf, setCurrent, total])
 
   // Loop: once scrolling stops on a copy, jump to the same card in the real run.
   const settle = useCallback(() => {
@@ -460,7 +466,7 @@ function Track({
   // A rail shows several items at once, so its arrows page by most of a screen.
   const page = (d: 1 | -1) => {
     const el = trackRef.current
-    if (el) el.scrollBy({ left: d * el.clientWidth * 0.8, behavior: reduced ? 'instant' : 'smooth' })
+    if (el) el.scrollBy({ left: d * forward(el) * el.clientWidth * 0.8, behavior: reduced ? 'instant' : 'smooth' })
   }
 
   const ms = autoplayMs(autoplay)
@@ -522,9 +528,10 @@ function Track({
             return (
               <CardSlide
                 key={s.key}
-                trackRef={trackRef}
+                at={k}
                 metrics={metrics}
                 version={version}
+                moved={moved}
                 reduced={reduced}
                 current={current}
                 label={t('position', { number: s.i + 1, total: n })}
@@ -564,8 +571,8 @@ function Track({
             onNext={() => page(1)}
             prevDisabled={edges.atStart}
             nextDisabled={edges.atEnd}
-            prevLabel={arrowOpts.prevLabel ?? t('scrollLeft', { label: ariaLabel })}
-            nextLabel={arrowOpts.nextLabel ?? t('scrollRight', { label: ariaLabel })}
+            prevLabel={arrowOpts.prevLabel ?? (rtl ? t('scrollRight', { label: ariaLabel }) : t('scrollLeft', { label: ariaLabel }))}
+            nextLabel={arrowOpts.nextLabel ?? (rtl ? t('scrollLeft', { label: ariaLabel }) : t('scrollRight', { label: ariaLabel }))}
             className={arrowOpts.className}
           />
         ) : (
@@ -596,9 +603,12 @@ function Track({
 }
 
 interface CardSlideProps {
-  trackRef: RefObject<HTMLDivElement | null>
+  /** Its place in the track, loop copies counted. */
+  at: number
   metrics: RefObject<Metrics>
   version: MotionValue<number>
+  /** How far the track has scrolled from its first card, px. */
+  moved: MotionValue<number>
   reduced: boolean
   current: boolean
   label: string
@@ -610,9 +620,10 @@ interface CardSlideProps {
 // Opacity and scale follow the card's distance from the middle of the track, reaching their
 // minimum at its edge. Until the track is measured both stay at 1, as the server renders them.
 function CardSlide({
-  trackRef,
+  at,
   metrics,
   version,
+  moved,
   reduced,
   current,
   label,
@@ -621,19 +632,16 @@ function CardSlide({
   children,
 }: CardSlideProps) {
   const t = useTranslations('ui.showcaseParts.slides')
-  const ref = useRef<HTMLDivElement>(null)
-  const { scrollXProgress } = useScroll({ container: trackRef, target: ref, axis: 'x', offset: ['start end', 'end start'] })
-  const distance = useTransform([scrollXProgress, version], ([p]: number[]) => {
+  const distance = useTransform([moved, version], ([x]: number[]) => {
     const m = metrics.current
     if (!m?.width) return 0
-    return Math.min(1, (Math.abs(p - 0.5) * (m.width + m.item)) / (m.width / 2))
+    return Math.min(1, Math.abs(centred(m, at) - x) / (m.width / 2))
   })
   const opacity = useTransform(distance, [0, 1], [1, MIN_OPACITY])
   const scale = useTransform(distance, d => (reduced ? 1 : 1 - (1 - MIN_SCALE) * d))
 
   return (
     <motion.div
-      ref={ref}
       data-slide=""
       role="group"
       aria-roledescription={t('slide')}

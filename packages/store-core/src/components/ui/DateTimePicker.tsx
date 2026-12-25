@@ -182,7 +182,7 @@ export default function DateTimePicker({
         } ${disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
       >
         <span className={`truncate ${displayVal ? 'text-foreground' : 'text-foreground-muted'}`}>{displayVal || (placeholder ?? t('selectDateTime'))}</span>
-        <Calendar aria-hidden className={`${size === 'md' ? 'w-4 h-4 ml-2' : 'w-3 h-3 ml-1'} text-foreground-muted shrink-0`} />
+        <Calendar aria-hidden className={`${size === 'md' ? 'w-4 h-4 ms-2' : 'w-3 h-3 ms-1'} text-foreground-muted shrink-0`} />
       </button>
 
       <Popover
@@ -257,7 +257,7 @@ export default function DateTimePicker({
                   })}
                 </div>
                 {value && (
-                  <div className="mt-2 pt-2 border-t border-border-default text-right">
+                  <div className="mt-2 pt-2 border-t border-border-default text-end">
                     <button
                       type="button"
                       onClick={clearValue}

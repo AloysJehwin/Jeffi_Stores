@@ -329,6 +329,43 @@ const DETAIL = {
 const detailOf = app => (app === 'admin' ? DETAIL.admin : app === 'storefront' || app === 'business' ? DETAIL.shop : {})
 const LIST_API = new RegExp(`^/api/(?:admin/|business/)?(${ENTITIES})/?$`)
 // A path without the app's own prefix (/admin/orders → /orders); string work, so --app never becomes a pattern.
+// --mirrored: the page a second time with <html dir="rtl">, set before the first paint, and what did not mirror.
+function turnAround() {
+  const turn = () => { const h = document.documentElement; if (h && h.dir !== 'rtl') h.dir = 'rtl' }
+  turn()
+  new MutationObserver(turn).observe(document, { childList: true, subtree: true, attributes: true, attributeFilter: ['dir'] })
+}
+/** In the page: [place in the tree, left, right, name] of each visible box; drawings and left-to-right islands count as one. */
+function boxesOnPage() {
+  const list = []
+  const walk = (el, key) => {
+    const s = getComputedStyle(el), r = el.getBoundingClientRect()
+    if (s.display === 'none' || s.visibility === 'hidden') return
+    const cls = typeof el.className === 'string' ? el.className.trim().split(/\s+/).filter(Boolean).slice(0, 5).join('.') : ''
+    if (r.width && r.height) list.push([key, Math.round(r.left), Math.round(r.right), `${el.tagName.toLowerCase()}${cls ? `.${cls}` : ''}`])
+    if (el.tagName === 'svg' || el.getAttribute('dir') === 'ltr') return
+    ;[...el.children].forEach((c, i) => walk(c, `${key}/${i}`))
+  }
+  walk(document.body, '')
+  return { vw: document.documentElement.clientWidth, list }
+}
+/** The outermost boxes that do not sit where the mirror image has them, 3px allowed. */
+function unmirrored(ltr, rtl) {
+  const now = new Map(rtl.list.map(([key, ...box]) => [key, box]))
+  const off = [], held = []
+  let compared = 0
+  for (const [key, left, right, name] of ltr?.list ?? []) {
+    const got = now.get(key)
+    if (!got || held.some(k => key.startsWith(`${k}/`))) continue
+    compared++
+    const want = [ltr.vw - right, ltr.vw - left]
+    if (Math.abs(got[0] - want[0]) <= 3 && Math.abs(got[1] - want[1]) <= 3) continue
+    held.push(key)
+    off.push(`${name} (${got[0]}→${got[1]}, not ${want[0]}→${want[1]})`)
+  }
+  return { compared, off: off.slice(0, 60) }
+}
+
 const unprefixed = (app, p) => (p.startsWith(`/${app}/`) ? p.slice(app.length + 1) : p)
 function linkDetail(app, href) {
   const p = unprefixed(app, href.replace(/[?#].*$/, ''))
@@ -349,7 +386,7 @@ export async function cmdShots(a) {
   const o = { widths: '375,360,412,768', dest: `x-${Date.now()}` }
   for (let i = 0; i < a.length; i++) {
     const k = a[i].replace(/^--/, '')
-    if (['full', 'no-full', 'fresh-login', 'guest', 'deployed-api', 'tour', 'abroad'].includes(k)) o[k] = true
+    if (['full', 'no-full', 'fresh-login', 'guest', 'deployed-api', 'tour', 'abroad', 'mirrored'].includes(k)) o[k] = true
     else o[k] = a[++i]
   }
   const app = o.app
@@ -442,19 +479,22 @@ export async function cmdShots(a) {
       // The admin's first-visit tour covers half a phone page: told not to start (in this browser only), unless --tour.
       if (!o.tour) await ctx.route(/\/api\/admin\/tours(\?|$)/, r => r.request().method() === 'GET'
         ? r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ progress: {}, autoStart: false }) }) : r.continue())
-      const page = await ctx.newPage()
-      watchJson(page)
+      const straight = await ctx.newPage()
+      const turned = o.mirrored ? await ctx.newPage() : null
+      await turned?.addInitScript(turnAround)
+      watchJson(straight)
       // The page's own console errors and uncaught errors, per shot: a dev overlay's "Issue" badge says only that one exists.
       let errors = []
-      page.on('console', async m => {
+      for (const page of [straight, turned].filter(Boolean)) page.on('console', async m => {
         const list = errors, at = m.location()?.url ? ` (${m.location().url.replace(base, '')})` : ''
         if (m.type() !== 'error' || list.length >= 20) return
         list.push(`${await consoleText(m)}${at}`.slice(0, 4000))
-      })
-      page.on('pageerror', e => { if (errors.length < 20) errors.push(`uncaught: ${String(e.stack || e.message || e)}`.slice(0, 4000)) })
-      for (const p of paths) {
+      }).on('pageerror', e => { if (errors.length < 20) errors.push(`uncaught: ${String(e.stack || e.message || e)}`.slice(0, 4000)) })
+      let asRead = null
+      for (const { p, rtl } of paths.flatMap(p => (turned ? [{ p }, { p, rtl: true }] : [{ p }]))) {
+        const page = rtl ? turned : straight
         errors = []
-        const name = `${app}${p === '/' ? '_home' : p.replace(/[^A-Za-z0-9]+/g, '_').replace(/_$/, '')}-${w}.png`
+        const name = `${app}${p === '/' ? '_home' : p.replace(/[^A-Za-z0-9]+/g, '_').replace(/_$/, '')}-${w}${rtl ? '-rtl' : ''}.png`
         const t = Date.now()
         let res = null
         try {
@@ -521,6 +561,14 @@ export async function cmdShots(a) {
           await sleep(Number(o.wait || 400))
           await page.screenshot({ path: `${dir}/${name}`, fullPage: !o['no-full'], timeout: 120000 })
           const r = { file: name, path: p, width: w, status: res?.status() ?? null, url: page.url(), ms: Date.now() - t, overflowX: info.scrollWidth > info.vw ? `${info.scrollWidth} > ${info.vw}` : null, wide: info.wide, unclipped: info.unclipped, height: info.height, ...(errors.length ? { console: errors } : {}) }
+          if (turned) {
+            const boxes = await page.evaluate(boxesOnPage)
+            if (!rtl) asRead = boxes
+            else {
+              Object.assign(r, { rtl: true, mirror: unmirrored(asRead, boxes) })
+              log(`     mirrored: ${r.mirror.compared - r.mirror.off.length} of ${r.mirror.compared}${r.mirror.off.length ? `; not: ${r.mirror.off.slice(0, 4).join(', ')}` : ''}`)
+            }
+          }
           results.push(r)
           for (const l of info.links) { (links[p] ??= new Set()).add(l); const d = linkDetail(app, l); if (d) addDetail(...d) }
           log(`${String(r.status).padEnd(4)} ${name.padEnd(46)} ${mins(r.ms).padStart(6)}${r.overflowX ? `  overflow-x ${r.overflowX}: ${info.wide.slice(0, 3).join(', ')}` : ''}${r.url !== base + p ? `  → ${r.url}` : ''}${errors.length ? `  ${errors.length} console error${errors.length > 1 ? 's' : ''}` : ''}`)

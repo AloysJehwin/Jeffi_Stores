@@ -50,7 +50,7 @@ const PLACEHOLDER =
   'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="1440" height="640"%3E%3Crect width="100%25" height="100%25" fill="%230d0d0d"/%3E%3C/svg%3E'
 const AUTO_ADVANCE_MS = 5000
 const EDGE_MASK =
-  '[-webkit-mask-image:linear-gradient(to_right,transparent_0%,#000_35%)] [mask-image:linear-gradient(to_right,transparent_0%,#000_35%)]'
+  '[-webkit-mask-image:linear-gradient(to_right,transparent_0%,#000_35%)] [mask-image:linear-gradient(to_right,transparent_0%,#000_35%)] rtl:[-webkit-mask-image:linear-gradient(to_left,transparent_0%,#000_35%)] rtl:[mask-image:linear-gradient(to_left,transparent_0%,#000_35%)]'
 
 interface Props {
   slides: HeroSlide[]
@@ -96,9 +96,9 @@ function resolveSlide(s: HeroSlide, i: number, t: ReturnType<typeof useTranslati
   }
 }
 
-const MEDIA = `absolute right-0 top-0 bottom-0 h-full w-[62%] sm:w-[60%] ${EDGE_MASK}`
+const MEDIA = `absolute end-0 top-0 bottom-0 h-full w-[62%] sm:w-[60%] ${EDGE_MASK}`
 
-// Fade a slide's left edge into the base instead of cutting it off; only the current slide's clip plays.
+// Fade a slide's inner edge into the base instead of cutting it off; only the current slide's clip plays.
 function Backdrop({ s }: { s: Resolved }) {
   const { current } = useSlide()
   return (
@@ -142,7 +142,7 @@ export default function HeroCarousel({ slides }: Props) {
                   boundary where that met the image read as a faint vertical line. */}
               <div className="absolute inset-0 bg-[#0d0d0d]">
                 <Backdrop s={s} />
-                <div className="absolute inset-0 bg-gradient-to-r from-[#0d0d0d] from-35% via-[#0d0d0d]/80 via-60% to-transparent" />
+                <div className="absolute inset-0 bg-gradient-to-r rtl:bg-gradient-to-l from-[#0d0d0d] from-35% via-[#0d0d0d]/80 via-60% to-transparent" />
                 <div className="absolute inset-0 bg-gradient-to-b from-black/20 via-transparent to-black/30" />
               </div>
 

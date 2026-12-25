@@ -19,6 +19,16 @@ describe('placeFloating', () => {
     expect(p.left + menu.width).toBe(btn.left + btn.width)
   })
 
+  it('lines up the other edges and opens to the other side in right-to-left text', () => {
+    const wide = { top: 300, left: 400, width: 100, height: 24 }
+    const p = placeFloating(wide, menu, vp, { placement: 'bottom-start', rtl: true })
+    expect(p.left + menu.width).toBe(wide.left + wide.width)
+    expect(placeFloating(wide, menu, vp, { placement: 'bottom-end', rtl: true }).left).toBe(wide.left)
+    expect(placeFloating(wide, menu, vp, { placement: 'right', rtl: true })).toMatchObject({ side: 'left', left: 400 - 4 - 200 })
+    expect(placeFloating(wide, menu, vp, { placement: 'right-end', rtl: true })).toMatchObject({ side: 'left', align: 'end' })
+    expect(placeFloating(wide, menu, vp, { placement: 'bottom', rtl: true }).left).toBe(350)
+  })
+
   it('flips above when there is no room below', () => {
     const p = placeFloating({ ...btn, top: 700 }, menu, vp, { placement: 'bottom-end' })
     expect(p.side).toBe('top')
