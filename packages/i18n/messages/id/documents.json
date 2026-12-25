@@ -353,13 +353,6 @@
       "thanks": "Terima kasih atas pasokan Anda.",
       "subject": "Konfirmasi Penerimaan Barang — PO {number} ({status})"
     },
-    "rfq": {
-      "kicker": "Portal Bisnis",
-      "title": "Penawaran Harga {number} siap",
-      "intro": "RFQ {rfq} Anda telah ditinjau dan penawaran harga telah disiapkan untuk Anda.",
-      "review": "Silakan tinjau penawaran harga ini. Jika ada pertanyaan, cukup balas email ini.",
-      "subject": "Penawaran Harga {number} siap — {brand}"
-    },
     "supplierCode": "Kode pemasok: {code}"
   },
   "platform": {
