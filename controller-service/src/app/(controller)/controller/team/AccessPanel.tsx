@@ -18,6 +18,7 @@ import type { AccessMode, ModeSystem } from '@controller/lib/team-access/provisi
 import type { CertPlan } from '@controller/lib/team-access/provisioning/certificates'
 import { roleName, targetName, type Translate } from './team-text'
 import { useLiveRefresh } from '@/lib/client/live-refresh'
+import Ltr from '@/components/ui/Ltr'
 
 type Data = AccessOverview & { canWrite: boolean; canSetMode: boolean; me?: string }
 type Member = Data['members'][number]
@@ -276,7 +277,7 @@ export default function AccessPanel() {
         <div className="overflow-x-auto rounded-xl border border-border-default bg-surface-elevated">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b border-border-default text-left text-xs text-foreground-muted">
+              <tr className="border-b border-border-default text-start text-xs text-foreground-muted">
                 <th className="w-8 px-2 py-2" />
                 <th className="px-3 py-2">{t('team.memberColumn')}</th>
                 <th className="px-3 py-2">{t('team.roleColumn')}</th>
@@ -299,7 +300,7 @@ export default function AccessPanel() {
                       </td>
                       <td className="px-3 py-2">
                         <div className="font-medium text-foreground">{m.name || m.email}</div>
-                        {m.name && <div className="text-xs text-foreground-muted">{m.email}</div>}
+                        {m.name && <div className="text-xs text-foreground-muted"><Ltr>{m.email}</Ltr></div>}
                       </td>
                       <td className="px-3 py-2">
                         <div className="capitalize">{t.has(`team.access.memberRole.${m.role}`) ? t(`team.access.memberRole.${m.role}`) : m.role.replace(/_/g, ' ')}</div>
@@ -392,7 +393,7 @@ export default function AccessPanel() {
       )}
 
       <div className="rounded-xl border border-border-default bg-surface-elevated">
-        <button type="button" className="flex w-full items-center justify-between px-3 py-2 text-left text-sm font-medium text-foreground" aria-expanded={roles} onClick={() => setRoles(v => !v)}>
+        <button type="button" className="flex w-full items-center justify-between px-3 py-2 text-start text-sm font-medium text-foreground" aria-expanded={roles} onClick={() => setRoles(v => !v)}>
           {t('team.access.whatRolesGet')}
           {roles ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
         </button>
@@ -400,7 +401,7 @@ export default function AccessPanel() {
           <div className="overflow-x-auto border-t border-border-default">
             <table className="w-full text-sm">
               <thead>
-                <tr className="text-left text-xs text-foreground-muted">
+                <tr className="text-start text-xs text-foreground-muted">
                   <th className="px-3 py-2">{t('team.roleColumn')}</th>
                   {SYSTEMS.map(s => (
                     <th key={s.id} className="px-3 py-2">{s.label}</th>

@@ -74,7 +74,7 @@ function Card({ href, title, sub, badges, left, right, action }: { href: string;
   return (
     <div className="relative rounded-xl border border-border-default bg-surface-elevated">
       <Link href={href} className="block p-3 space-y-2 rounded-xl active:bg-surface-secondary">
-        <div className={`flex items-start justify-between gap-2 ${action ? 'pr-9' : ''}`}>
+        <div className={`flex items-start justify-between gap-2 ${action ? 'pe-9' : ''}`}>
           <div className="min-w-0">
             <p className="text-sm font-medium text-foreground truncate" title={title}>{title}</p>
             <p className="text-xs text-foreground-muted truncate" title={sub}>{sub}</p>
@@ -88,7 +88,7 @@ function Card({ href, title, sub, badges, left, right, action }: { href: string;
           </div>
         )}
       </Link>
-      {action && <div className="absolute right-1.5 top-1.5">{action}</div>}
+      {action && <div className="absolute end-1.5 top-1.5">{action}</div>}
     </div>
   )
 }

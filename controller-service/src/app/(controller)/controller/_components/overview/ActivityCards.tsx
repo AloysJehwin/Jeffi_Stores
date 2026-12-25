@@ -14,7 +14,7 @@ import { attentionItems } from '../console-text'
 // Snapshot cards show the state right now, whatever period is picked.
 export function NowTag() {
   const t = useTranslations('controller.console')
-  return <span className="ml-1.5 rounded-full border border-border-default px-1.5 py-px align-middle text-[10px] font-normal text-foreground-muted">{t('overview.now')}</span>
+  return <span className="ms-1.5 rounded-full border border-border-default px-1.5 py-px align-middle text-[10px] font-normal text-foreground-muted">{t('overview.now')}</span>
 }
 
 const SEV: Record<AttentionItem['severity'], { Icon: LucideIcon; cls: string }> = {
@@ -123,7 +123,7 @@ export function ActivityCard({ rows }: { rows: ActivityRow[] }) {
   )
 }
 
-const th = 'pb-2 text-left text-[11px] font-medium text-foreground-muted'
+const th = 'pb-2 text-start text-[11px] font-medium text-foreground-muted'
 const td = 'py-2 text-xs tabular-nums text-foreground'
 
 /** The period's top stores by what the platform billed them and by messages and AI calls. */
@@ -141,18 +141,18 @@ export function TopStoresCard({ top }: { top: HomeTopStores }) {
               <thead>
                 <tr>
                   <th className={th}>{t('overview.top.store')}</th>
-                  <th className={`${th} w-28 text-right`}>{t('overview.top.billed')}</th>
+                  <th className={`${th} w-28 text-end`}>{t('overview.top.billed')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border-default">
                 {top.by_revenue.map(r => (
                   <tr key={r.id}>
-                    <td className={`${td} truncate pr-2`} title={r.name}>
+                    <td className={`${td} truncate pe-2`} title={r.name}>
                       <Link href={`/billing/${r.id}`} className="hover:text-accent-600">
                         {r.name}
                       </Link>
                     </td>
-                    <td className={`${td} text-right`}>
+                    <td className={`${td} text-end`}>
                       <span className="block font-semibold">{rs(r.cur)}</span>
                       <DeltaChip value={asPct(r.delta)} className="mt-0.5" />
                     </td>
@@ -171,20 +171,20 @@ export function TopStoresCard({ top }: { top: HomeTopStores }) {
               <thead>
                 <tr>
                   <th className={th}>{t('overview.top.store')}</th>
-                  <th className={`${th} w-16 text-right`}>{t('overview.top.messages')}</th>
-                  <th className={`${th} w-14 text-right`}>{t('overview.top.ai')}</th>
+                  <th className={`${th} w-16 text-end`}>{t('overview.top.messages')}</th>
+                  <th className={`${th} w-14 text-end`}>{t('overview.top.ai')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border-default">
                 {top.by_usage.map(r => (
                   <tr key={r.id}>
-                    <td className={`${td} truncate pr-2`} title={r.name}>
+                    <td className={`${td} truncate pe-2`} title={r.name}>
                       <Link href={`/tenants/${r.id}`} className="hover:text-accent-600">
                         {r.name}
                       </Link>
                     </td>
-                    <td className={`${td} text-right`}>{numStr(r.messages)}</td>
-                    <td className={`${td} text-right`}>{numStr(r.ai)}</td>
+                    <td className={`${td} text-end`}>{numStr(r.messages)}</td>
+                    <td className={`${td} text-end`}>{numStr(r.ai)}</td>
                   </tr>
                 ))}
               </tbody>

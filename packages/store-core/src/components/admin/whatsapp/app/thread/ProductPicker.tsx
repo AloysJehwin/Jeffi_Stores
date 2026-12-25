@@ -58,7 +58,7 @@ export function ProductRow({ m, selected, onToggle, disabled }: { m: PickerMatch
         aria-selected={!!selected}
         disabled={disabled && !selected}
         onClick={onToggle}
-        className={`w-full flex items-center gap-2.5 px-2 py-1.5 rounded-lg text-left hover:bg-surface-secondary disabled:opacity-50 ${selected ? 'bg-primary-50 dark:bg-primary-900/20' : ''}`}
+        className={`w-full flex items-center gap-2.5 px-2 py-1.5 rounded-lg text-start hover:bg-surface-secondary disabled:opacity-50 ${selected ? 'bg-primary-50 dark:bg-primary-900/20' : ''}`}
       >
         <span className="shrink-0 h-10 w-10 rounded-md bg-surface-secondary overflow-hidden flex items-center justify-center">
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -87,7 +87,7 @@ export function ProductSearchBox({ onPick, placeholder, autoFocus }: { onPick: (
   const box = useRef<HTMLDivElement>(null)
   return (
     <div ref={box} className="relative">
-      <Search className="w-4 h-4 absolute left-2.5 top-1/2 -translate-y-1/2 text-foreground-muted" />
+      <Search className="w-4 h-4 absolute start-2.5 top-1/2 -translate-y-1/2 text-foreground-muted" />
       <input
         value={q}
         autoFocus={autoFocus}
@@ -101,9 +101,9 @@ export function ProductSearchBox({ onPick, placeholder, autoFocus }: { onPick: (
         role="combobox"
         aria-controls="wa-product-results"
         aria-expanded={open}
-        className="w-full h-9 pl-8 pr-8 rounded-lg border border-border-default bg-surface-elevated text-sm text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-primary-400"
+        className="w-full h-9 ps-8 pe-8 rounded-lg border border-border-default bg-surface-elevated text-sm text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-primary-400"
       />
-      {busy && <Loader2 className="w-4 h-4 absolute right-2.5 top-1/2 -translate-y-1/2 animate-spin text-foreground-muted" />}
+      {busy && <Loader2 className="w-4 h-4 absolute end-2.5 top-1/2 -translate-y-1/2 animate-spin text-foreground-muted" />}
       {open && q.trim().length >= 2 && (
         <Popover as="ul" open anchor={box} placement="bottom-start" sameWidth onDismiss={() => setOpen(false)} id="wa-product-results" role="listbox" className="max-h-64 overflow-y-auto rounded-xl border border-border-default bg-surface-elevated shadow-xl p-1">
           {!busy && results.length === 0 && <li className="px-3 py-2 text-xs text-foreground-muted">{t('waThread.picker.noMatch')}</li>}
@@ -248,14 +248,14 @@ export default function ProductPicker({ chatId, windowOpen, suggested = [], onCl
       ) : (
         <>
           <div className="relative">
-            <Search className="w-4 h-4 absolute left-2.5 top-1/2 -translate-y-1/2 text-foreground-muted" />
-            <input value={q} onChange={e => setQ(e.target.value)} placeholder={t('waThread.picker.searchProducts')} aria-label={t('waThread.picker.searchProducts')} className="w-full h-9 pl-8 pr-8 rounded-lg border border-border-default bg-surface-elevated text-sm text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-primary-400" />
-            {busy && <Loader2 className="w-4 h-4 absolute right-2.5 top-1/2 -translate-y-1/2 animate-spin text-foreground-muted" />}
+            <Search className="w-4 h-4 absolute start-2.5 top-1/2 -translate-y-1/2 text-foreground-muted" />
+            <input value={q} onChange={e => setQ(e.target.value)} placeholder={t('waThread.picker.searchProducts')} aria-label={t('waThread.picker.searchProducts')} className="w-full h-9 ps-8 pe-8 rounded-lg border border-border-default bg-surface-elevated text-sm text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-primary-400" />
+            {busy && <Loader2 className="w-4 h-4 absolute end-2.5 top-1/2 -translate-y-1/2 animate-spin text-foreground-muted" />}
           </div>
           {picked.length > 0 && (
             <div className="flex flex-wrap gap-1.5" aria-label={t('waThread.picker.selected')}>
               {picked.map(m => (
-                <span key={matchKey(m)} className="inline-flex items-center gap-1 rounded-full bg-primary-100 dark:bg-primary-900/40 text-primary-800 dark:text-primary-200 pl-2.5 pr-1 py-0.5 text-[11px] font-medium max-w-full">
+                <span key={matchKey(m)} className="inline-flex items-center gap-1 rounded-full bg-primary-100 dark:bg-primary-900/40 text-primary-800 dark:text-primary-200 ps-2.5 pe-1 py-0.5 text-[11px] font-medium max-w-full">
                   <span className="truncate">{m.name}</span>
                   <button type="button" onClick={() => toggle(m)} aria-label={t('waThread.picker.remove', { name: m.name })} className="h-4 w-4 rounded-full flex items-center justify-center hover:bg-primary-200 dark:hover:bg-primary-800">
                     <X className="w-3 h-3" />

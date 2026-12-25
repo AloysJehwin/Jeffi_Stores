@@ -15,6 +15,7 @@ import SkillEditor from './SkillEditor'
 import SkillPreview from './SkillPreview'
 import AgentPanels from './AgentPanels'
 import AgentJobsClient from './AgentJobsClient'
+import Ltr from '@/components/ui/Ltr'
 
 type Detail = { skill: SkillSummary; versions: SkillVersionRow[]; lists: { id: string; name: string; pinned_version_id: string | null }[] }
 
@@ -106,7 +107,7 @@ export default function SkillDetail({ id, existingSlugs, onBack, onChanged }: { 
     <div className="space-y-5">
       <Card
         title={skill.title}
-        hint={<span className="font-mono">{skill.slug}</span>}
+        hint={<span className="font-mono"><Ltr>{skill.slug}</Ltr></span>}
         action={
           <div className="flex flex-wrap items-center gap-2">
             <Badge tone={AGENT_STATUS_TONE[skill.status]}>{text.agentStatus(skill.status)}</Badge>
@@ -189,13 +190,13 @@ export default function SkillDetail({ id, existingSlugs, onBack, onChanged }: { 
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="text-left text-xs text-foreground-muted border-b border-border-default [&>th]:font-medium">
+              <tr className="text-start text-xs text-foreground-muted border-b border-border-default [&>th]:font-medium">
                 <th className="px-4 sm:px-5 py-1.5">{t('outreach.detail.version')}</th>
-                <th className="py-1.5 pr-3">{t('outreach.detail.source')}</th>
-                <th className="py-1.5 pr-3">{t('outreach.detail.created')}</th>
-                <th className="py-1.5 pr-3">{t('outreach.detail.check')}</th>
-                <th className="py-1.5 pr-3">{t('outreach.detail.sha256')}</th>
-                <th className="py-1.5 pr-4 sm:pr-5 text-right">{t('outreach.detail.actions')}</th>
+                <th className="py-1.5 pe-3">{t('outreach.detail.source')}</th>
+                <th className="py-1.5 pe-3">{t('outreach.detail.created')}</th>
+                <th className="py-1.5 pe-3">{t('outreach.detail.check')}</th>
+                <th className="py-1.5 pe-3">{t('outreach.detail.sha256')}</th>
+                <th className="py-1.5 pe-4 sm:pe-5 text-end">{t('outreach.detail.actions')}</th>
               </tr>
             </thead>
             <tbody>
@@ -207,14 +208,14 @@ export default function SkillDetail({ id, existingSlugs, onBack, onChanged }: { 
                     <td className="px-4 sm:px-5 py-2 whitespace-nowrap">
                       <span className="tabular-nums font-medium">{versionRef(v)}</span> {current && <Badge tone="green">{t('outreach.detail.current')}</Badge>}
                     </td>
-                    <td className="py-2 pr-3">{text.versionSource(v.source)}</td>
-                    <td className="py-2 pr-3 whitespace-nowrap">{text.when(v.created_at)}</td>
-                    <td className="py-2 pr-3 whitespace-nowrap">
+                    <td className="py-2 pe-3">{text.versionSource(v.source)}</td>
+                    <td className="py-2 pe-3 whitespace-nowrap">{text.when(v.created_at)}</td>
+                    <td className="py-2 pe-3 whitespace-nowrap">
                       <Badge tone={c.ok ? 'green' : 'red'}>{c.ok ? t('outreach.validation.valid') : t('outreach.detail.invalid')}</Badge>
-                      {(c.errors > 0 || c.warnings > 0) && <span className="ml-1.5 text-xs text-foreground-muted">{t('outreach.detail.issueCounts', { errors: String(c.errors), warnings: String(c.warnings) })}</span>}
+                      {(c.errors > 0 || c.warnings > 0) && <span className="ms-1.5 text-xs text-foreground-muted">{t('outreach.detail.issueCounts', { errors: String(c.errors), warnings: String(c.warnings) })}</span>}
                     </td>
-                    <td className="py-2 pr-3 font-mono text-xs">{v.sha256.slice(0, 8)}</td>
-                    <td className="py-2 pr-4 sm:pr-5">
+                    <td className="py-2 pe-3 font-mono text-xs">{v.sha256.slice(0, 8)}</td>
+                    <td className="py-2 pe-4 sm:pe-5">
                       <div className="flex justify-end gap-1">
                         <IconButton icon={viewId === v.id ? EyeOff : Eye} label={viewId === v.id ? t('outreach.detail.hideVersion', { version: versionRef(v) }) : t('outreach.detail.view', { version: versionRef(v) })} onClick={() => setViewId(viewId === v.id ? null : v.id)} />
                         {canWrite && !current && !archived && (

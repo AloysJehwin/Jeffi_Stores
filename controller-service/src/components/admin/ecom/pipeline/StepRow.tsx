@@ -56,7 +56,7 @@ export function StepRow({ step, index, certificatesHref }: { step: StepView; ind
         disabled={!hasLog}
         aria-expanded={hasLog ? open : undefined}
         onClick={() => setOpen(v => !v)}
-        className="flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left hover:bg-surface-secondary disabled:cursor-default disabled:hover:bg-transparent"
+        className="flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-start hover:bg-surface-secondary disabled:cursor-default disabled:hover:bg-transparent"
       >
         <Icon className={`w-4 h-4 shrink-0 ${cls}`} />
         <span className="text-[10px] tabular-nums text-foreground-muted w-4 shrink-0">{index + 1}</span>
@@ -69,12 +69,12 @@ export function StepRow({ step, index, certificatesHref }: { step: StepView; ind
         {hasLog && <ChevronRight className={`w-3.5 h-3.5 shrink-0 text-foreground-muted transition-transform ${open ? 'rotate-90' : ''}`} />}
       </button>
       {step.status === 'warning' && step.id === 'issue_owner_certificate' && certificatesHref && (
-        <p className="ml-[38px] text-[11px] text-amber-700 dark:text-amber-400">
+        <p className="ms-[38px] text-[11px] text-amber-700 dark:text-amber-400">
           {t.rich('pipeline.noOwnerCert', { link: c => <Link href={certificatesHref} className="underline">{c}</Link> })}
         </p>
       )}
       {open && hasLog && (
-        <div className="ml-[38px] mt-1 mb-2 space-y-2 border-l border-border-default pl-3 max-h-64 overflow-y-auto">
+        <div className="ms-[38px] mt-1 mb-2 space-y-2 border-s border-border-default ps-3 max-h-64 overflow-y-auto">
           <p className="font-mono text-[10px] text-foreground-muted break-all">{step.id}</p>
           {step.events.map((e, i) => (
             <StepLog key={i} e={e} />

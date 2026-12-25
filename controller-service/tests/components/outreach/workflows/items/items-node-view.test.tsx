@@ -94,6 +94,26 @@ describe('NodeView', () => {
     view({ node: node('w', 'core.webhook', { path: 'hook' }), graph: { engine: 'items', nodes: [node('w', 'core.webhook', { path: 'hook' })], edges: [] }, runData: null })
     expect(screen.getByTestId('trigger-panel')).toBeTruthy()
   })
+
+  it('resizes the input pane from its own side when the page reads right to left', () => {
+    view()
+    const bar = screen.getByRole('separator', { name: 'Resize input' })
+    const grid = bar.parentElement as HTMLElement
+    fireEvent.keyDown(bar, { key: 'ArrowRight' })
+    expect(grid.style.gridTemplateColumns.startsWith('356px')).toBe(true)
+    const real = window.getComputedStyle.bind(window)
+    const spy = vi.spyOn(window, 'getComputedStyle').mockImplementation((el, pseudo) =>
+      new Proxy(real(el, pseudo), {
+        get: (s, k) => {
+          if (k === 'direction') return 'rtl'
+          const v = Reflect.get(s, k)
+          return typeof v === 'function' ? v.bind(s) : v
+        },
+      }))
+    fireEvent.keyDown(bar, { key: 'ArrowRight' })
+    spy.mockRestore()
+    expect(grid.style.gridTemplateColumns.startsWith('340px')).toBe(true)
+  })
 })
 
 describe('SettingsTab', () => {

@@ -17,7 +17,7 @@ function Expiry({ at }: { at: string }) {
   return (
     <span className={cls}>
       {dateIN(at, locale)}
-      <span className="text-xs ml-1.5">{d < 0 ? t('tenantDetail.certs.expiredAgo', { days: -d }) : t('tenantDetail.certs.daysLeft', { days: d })}</span>
+      <span className="text-xs ms-1.5">{d < 0 ? t('tenantDetail.certs.expiredAgo', { days: -d }) : t('tenantDetail.certs.daysLeft', { days: d })}</span>
     </span>
   )
 }
@@ -28,7 +28,7 @@ function State({ c }: { c: AdminCertRow }) {
     return (
       <span className="min-w-0 [overflow-wrap:anywhere]">
         <Badge tone="red">{t('tenantDetail.certs.revoked')}</Badge>
-        {c.revoked_by && <span className="ml-1.5 text-xs text-foreground-muted">{t('tenantDetail.certs.revokedBy', { name: c.revoked_by })}</span>}
+        {c.revoked_by && <span className="ms-1.5 text-xs text-foreground-muted">{t('tenantDetail.certs.revokedBy', { name: c.revoked_by })}</span>}
       </span>
     )
   }

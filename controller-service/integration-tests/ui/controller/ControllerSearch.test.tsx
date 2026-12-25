@@ -97,6 +97,26 @@ describe('ControllerSearch in the top bar', () => {
     expect(field().value).toBe('Pricing')
   })
 
+  it('accepts the inline prediction with the arrow that points forward in right-to-left text', () => {
+    const real = window.getComputedStyle.bind(window)
+    vi.spyOn(window, 'getComputedStyle').mockImplementation((el, pseudo) =>
+      new Proxy(real(el, pseudo), {
+        get: (s, k) => {
+          if (k === 'direction') return 'rtl'
+          const v = Reflect.get(s, k)
+          return typeof v === 'function' ? v.bind(s) : v
+        },
+      }))
+    renderIt()
+    focusField()
+    type('Pric')
+    key('ArrowRight')
+    expect(field().value).toBe('Pric')
+    key('ArrowLeft')
+    expect(field().value).toBe('Pricing')
+    vi.restoreAllMocks()
+  })
+
   it('searches records after a pause and opens a hit', async () => {
     renderIt()
     focusField()

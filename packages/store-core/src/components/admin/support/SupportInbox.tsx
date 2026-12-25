@@ -252,16 +252,16 @@ export default function SupportInbox({ initialId, initialFilter, me }: { initial
       <div className="flex min-h-0 flex-1 flex-col bg-surface">
         <div className="space-y-2 px-3 pb-2 pt-2.5">
           <div data-tour="support.search" className="relative">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-foreground-muted" />
+            <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-foreground-muted" />
             <input
               value={q}
               onChange={e => setQ(e.target.value)}
               placeholder={t('support.inbox.searchPlaceholder')}
               aria-label={t('support.inbox.search')}
-              className="h-9 w-full rounded-lg bg-surface-secondary pl-9 pr-8 text-sm text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-primary-400"
+              className="h-9 w-full rounded-lg bg-surface-secondary ps-9 pe-8 text-sm text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-primary-400"
             />
             {q && (
-              <button type="button" aria-label={t('support.inbox.clearSearch')} onClick={() => setQ('')} className="hit-44 absolute right-2 top-1/2 flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded-full text-foreground-muted hover:bg-border-default/60">
+              <button type="button" aria-label={t('support.inbox.clearSearch')} onClick={() => setQ('')} className="hit-44 absolute end-2 top-1/2 flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded-full text-foreground-muted hover:bg-border-default/60">
                 <X className="h-3.5 w-3.5" />
               </button>
             )}
@@ -271,7 +271,7 @@ export default function SupportInbox({ initialId, initialFilter, me }: { initial
               <button key={key} type="button" aria-pressed={filter === key} onClick={() => setFilter(key)} className={`${chip(filter === key)} inline-flex items-center`}>
                 {t(`support.filter.${key}`)}
                 {key !== 'closed' && (counts[key] ?? 0) > 0 && (
-                  <span className={`ml-1.5 rounded-full px-1.5 text-[10px] font-bold tabular-nums ${key === 'needs_human' || key === 'approval' ? 'bg-red-500 text-white' : filter === key ? 'bg-primary-500/20' : 'bg-surface text-foreground-muted'}`}>{counts[key]}</span>
+                  <span className={`ms-1.5 rounded-full px-1.5 text-[10px] font-bold tabular-nums ${key === 'needs_human' || key === 'approval' ? 'bg-red-500 text-white' : filter === key ? 'bg-primary-500/20' : 'bg-surface text-foreground-muted'}`}>{counts[key]}</span>
                 )}
               </button>
             ))}
@@ -317,10 +317,10 @@ export default function SupportInbox({ initialId, initialFilter, me }: { initial
             const present = !isWa && !!(s.customer.id || s.customerLastSeenAt)
             return (
               <li key={s.id} className={`border-b border-border-default/40 ${selected === s.id ? 'bg-surface-secondary' : 'hover:bg-surface-secondary'}`}>
-                <button type="button" onClick={() => pick(s.id)} aria-current={selected === s.id ? 'true' : undefined} className="flex w-full items-center gap-3 px-3 py-2.5 text-left">
+                <button type="button" onClick={() => pick(s.id)} aria-current={selected === s.id ? 'true' : undefined} className="flex w-full items-center gap-3 px-3 py-2.5 text-start">
                   <span className="relative shrink-0">
                     <WaAvatar name={s.customer.name} colorKey={s.customer.phone ?? s.customer.id ?? s.id} size="md" />
-                    <span className="absolute -bottom-0.5 -right-0.5">
+                    <span className="absolute -bottom-0.5 -end-0.5">
                       {isWa && <WaActiveDot expiresAt={s.waWindowExpiresAt} />}
                       {present && <PresenceBadge compact lastSeenAt={s.customerLastSeenAt} />}
                     </span>
@@ -329,7 +329,7 @@ export default function SupportInbox({ initialId, initialFilter, me }: { initial
                     <span className="flex items-baseline gap-2">
                       <span title={s.customer.name} className={`min-w-0 truncate text-[15px] ${s.unread ? 'font-semibold text-foreground' : 'font-medium text-foreground'}`}>{s.customer.name}</span>
                       <Icon className="h-3 w-3 shrink-0 self-center text-foreground-muted" aria-label={t(`support.channel.${s.channel}`)} />
-                      <span className={`ml-auto shrink-0 whitespace-nowrap text-xs ${s.unread ? 'font-medium text-primary-600 dark:text-primary-400' : 'text-foreground-muted'}`}>{rowTime(at, timeZone)}</span>
+                      <span className={`ms-auto shrink-0 whitespace-nowrap text-xs ${s.unread ? 'font-medium text-primary-600 dark:text-primary-400' : 'text-foreground-muted'}`}>{rowTime(at, timeZone)}</span>
                     </span>
                     <span className="mt-0.5 flex items-center gap-1.5">
                       <span title={last ?? undefined} className={`min-w-0 flex-1 truncate text-[13px] ${s.unread ? 'text-foreground-secondary' : 'text-foreground-muted'}`}>{last ?? t('support.noMessages')}</span>

@@ -13,6 +13,7 @@ import type { AdminEntityGroup, AdminSearchEntry } from '@/lib/admin/search/type
 import { CONTROLLER_ENTITY_PAGES } from '@controller/lib/search/page-tabs'
 import { useAnchors } from '@/components/admin/anchors/AnchorProvider'
 import { ANCHOR_GO } from '@/lib/admin/search/anchors'
+import { arrowStep } from '@/lib/shared/reading-direction'
 
 /** Other UI can focus the search with `window.dispatchEvent(new Event(CONTROLLER_SEARCH_OPEN))`. */
 export const CONTROLLER_SEARCH_OPEN = 'controller-search:open'
@@ -312,7 +313,7 @@ export default function ControllerSearch({ entries, userId, onToggleSidebar }: P
     }
     const input = e.currentTarget
     const atEnd = input.selectionStart === input.value.length && input.selectionEnd === input.value.length
-    if (ghost && (e.key === 'Tab' || (e.key === 'ArrowRight' && atEnd)) && !e.shiftKey) {
+    if (ghost && (e.key === 'Tab' || (arrowStep(e.key, input) === 1 && atEnd)) && !e.shiftKey) {
       e.preventDefault()
       setQuery(activeLabel || query + ghost)
       return
@@ -380,7 +381,7 @@ export default function ControllerSearch({ entries, userId, onToggleSidebar }: P
       role: 'option' as const,
       'aria-selected': isActive,
       'data-index': i,
-      className: `flex w-full items-center gap-3 rounded-lg px-2.5 text-left outline-none h-12 sm:h-10 ${isActive ? 'bg-accent-500/10' : ''}`,
+      className: `flex w-full items-center gap-3 rounded-lg px-2.5 text-start outline-none h-12 sm:h-10 ${isActive ? 'bg-accent-500/10' : ''}`,
       tabIndex: -1,
       // Keep focus (and the caret) in the search field while clicking a result.
       onMouseDown: (e: React.MouseEvent) => e.preventDefault(),
@@ -451,7 +452,7 @@ export default function ControllerSearch({ entries, userId, onToggleSidebar }: P
           <span className="inline-flex items-center gap-1.5"><Keys keys={['Tab']} /> {t('search.keys.complete')}</span>
           <span className="inline-flex items-center gap-1.5"><Keys keys={['↵']} /> {t('search.keys.open')}</span>
           <span className="inline-flex items-center gap-1.5"><Keys keys={formatCombo('mod+enter', mac).map(k => (k === 'ENTER' ? '↵' : k))} /> {t('search.keys.newTab')}</span>
-          <span className="ml-auto inline-flex items-center gap-1.5"><Keys keys={['Esc']} /> {tc('actions.close')}</span>
+          <span className="ms-auto inline-flex items-center gap-1.5"><Keys keys={['Esc']} /> {tc('actions.close')}</span>
         </div>
       )}
     </>
@@ -463,9 +464,9 @@ export default function ControllerSearch({ entries, userId, onToggleSidebar }: P
     <div className="flex flex-1 justify-end lg:min-w-0 lg:justify-center lg:px-6">
       <div ref={box} className="relative hidden w-full max-w-xl lg:block">
         <div className={`relative flex h-8 items-center rounded-lg transition-colors duration-100 ${openDesktop ? 'bg-surface-elevated ring-2 ring-accent-500' : 'bg-white/10 ring-1 ring-inset ring-white/10 hover:bg-white/15'}`}>
-          <Search className={`pointer-events-none absolute left-2.5 h-4 w-4 ${openDesktop ? 'text-foreground-muted' : 'text-white/60'}`} aria-hidden />
+          <Search className={`pointer-events-none absolute start-2.5 h-4 w-4 ${openDesktop ? 'text-foreground-muted' : 'text-white/60'}`} aria-hidden />
           {openDesktop && ghost && (
-            <div className="pointer-events-none absolute inset-y-0 left-0 right-20 flex items-center overflow-hidden whitespace-pre pl-9 text-sm" aria-hidden>
+            <div className="pointer-events-none absolute inset-y-0 start-0 end-20 flex items-center overflow-hidden whitespace-pre ps-9 text-sm" aria-hidden>
               <span className="invisible">{query}</span>
               <span className="text-foreground-muted">{ghost}</span>
             </div>
@@ -478,15 +479,15 @@ export default function ControllerSearch({ entries, userId, onToggleSidebar }: P
               if (!box.current?.contains(e.relatedTarget as Node)) setSurface(null)
             }}
             placeholder={t('search.placeholder')}
-            className={`relative h-full w-full min-w-0 bg-transparent pl-9 pr-20 text-sm focus:outline-none ${openDesktop ? 'text-foreground placeholder:text-foreground-muted' : 'cursor-pointer text-white placeholder:text-white/60'}`}
+            className={`relative h-full w-full min-w-0 bg-transparent ps-9 pe-20 text-sm focus:outline-none ${openDesktop ? 'text-foreground placeholder:text-foreground-muted' : 'cursor-pointer text-white placeholder:text-white/60'}`}
           />
-          <span className="pointer-events-none absolute right-2 flex items-center gap-1.5">
+          <span className="pointer-events-none absolute end-2 flex items-center gap-1.5">
             {openDesktop && loading && <Loader2 className="h-3.5 w-3.5 animate-spin text-foreground-muted" aria-label={t('search.searchingRecords')} />}
             {!openDesktop && mac !== null && <Keys keys={[mac ? '⌘' : 'Ctrl', 'K']} dark />}
           </span>
         </div>
         {openDesktop && (
-          <div onMouseDown={e => e.preventDefault()} className="absolute left-0 right-0 top-full z-[1100] mt-1.5 flex max-h-[min(560px,calc(100vh-5rem))] flex-col overflow-hidden rounded-xl border border-border-default bg-surface-elevated shadow-2xl">
+          <div onMouseDown={e => e.preventDefault()} className="absolute start-0 end-0 top-full z-[1100] mt-1.5 flex max-h-[min(560px,calc(100vh-5rem))] flex-col overflow-hidden rounded-xl border border-border-default bg-surface-elevated shadow-2xl">
             {results}
           </div>
         )}
@@ -508,12 +509,12 @@ export default function ControllerSearch({ entries, userId, onToggleSidebar }: P
             </button>
             <div className="relative flex h-9 min-w-0 flex-1 items-center rounded-lg bg-white/10">
               {ghost && (
-                <div className="pointer-events-none absolute inset-y-0 left-0 right-9 flex items-center overflow-hidden whitespace-pre pl-3 text-base" aria-hidden>
+                <div className="pointer-events-none absolute inset-y-0 start-0 end-9 flex items-center overflow-hidden whitespace-pre ps-3 text-base" aria-hidden>
                   <span className="invisible">{query}</span>
                   <span className="text-white/40">{ghost}</span>
                 </div>
               )}
-              <input ref={mobileInput} {...comboProps} placeholder={t('search.placeholder')} className="relative h-full w-full min-w-0 bg-transparent pl-3 pr-9 text-base text-white placeholder:text-white/50 focus:outline-none" />
+              <input ref={mobileInput} {...comboProps} placeholder={t('search.placeholder')} className="relative h-full w-full min-w-0 bg-transparent ps-3 pe-9 text-base text-white placeholder:text-white/50 focus:outline-none" />
               {query && (
                 <button
                   type="button"
@@ -522,7 +523,7 @@ export default function ControllerSearch({ entries, userId, onToggleSidebar }: P
                     mobileInput.current?.focus()
                   }}
                   aria-label={t('search.clearSearch')}
-                  className="absolute right-1 flex h-7 w-7 items-center justify-center rounded-md text-white/70 hit-44"
+                  className="absolute end-1 flex h-7 w-7 items-center justify-center rounded-md text-white/70 hit-44"
                 >
                   {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <X className="h-4 w-4" />}
                 </button>

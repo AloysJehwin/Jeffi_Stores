@@ -15,6 +15,7 @@ import { metaWord, type T } from './BusinessHeader'
 import { BusinessProfileBlock, CatalogBlock } from './BusinessSections'
 import { useWaApp } from './context'
 import QuickRepliesManager from './QuickRepliesManager'
+import Ltr from '@/components/ui/Ltr'
 
 const TIME_SLOTS = Array.from({ length: 48 }, (_, i) => `${String(Math.floor(i / 2)).padStart(2, '0')}:${i % 2 ? '30' : '00'}`)
 const timeOptions = (v: string) => (v && !TIME_SLOTS.includes(v) ? [...TIME_SLOTS, v].sort() : TIME_SLOTS).map(t => ({ value: t, label: t }))
@@ -35,7 +36,7 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
   return (
     <div className="flex items-start justify-between gap-3 py-1.5 text-sm">
       <span className="text-foreground-muted">{label}</span>
-      <span className="min-w-0 break-words text-right text-foreground">{children}</span>
+      <span className="min-w-0 break-words text-end text-foreground">{children}</span>
     </div>
   )
 }
@@ -85,7 +86,7 @@ export default function SettingsDrawer({ onClose }: { onClose: () => void }) {
         {c && (
           <Block title={t('waApp.settings.linkedNumber')} hint={t('waApp.settings.linkedNumberHint')}>
             <div>
-              <Row label={t('waApp.settings.number')}>{c.number}</Row>
+              <Row label={t('waApp.settings.number')}><Ltr>{c.number}</Ltr></Row>
               <Row label={t('waApp.settings.verifiedName')}>{c.verifiedName ?? '-'}</Row>
               <Row label={t('waApp.settings.quality')}>{c.quality ? <Badge tone={qualityTone(c.quality)}>{metaWord(t, 'quality', c.quality)}</Badge> : '-'}</Row>
               <Row label={t('waApp.settings.status')}>{c.status ? metaWord(t, 'numberStatus', c.status) : '-'}</Row>

@@ -138,22 +138,22 @@ export default function CampaignEditorClient({ id }: { id?: string }) {
           <div className="grid gap-3 sm:grid-cols-2">
             <FormField label={t('campaigns.ai.goal')}>
               <AIEnrichButton fieldLabel={t('campaigns.ai.goal')} value={brief.goal} onChange={v => setBrief({ ...brief, goal: v })} scope="campaigns:write" endpoint={AI_ENDPOINT} format="plain" write context={`${BRIEF_CTX} This field is the campaign goal: what the outreach should achieve. Other brief fields: goal "${brief.goal}", audience "${brief.audience}", offer "${brief.offer}", tone "${brief.tone}".`}>
-                <TextInput className="pr-9" value={brief.goal} placeholder={t('campaigns.ai.goalPlaceholder')} onChange={e => setBrief({ ...brief, goal: e.target.value })} />
+                <TextInput className="pe-9" value={brief.goal} placeholder={t('campaigns.ai.goalPlaceholder')} onChange={e => setBrief({ ...brief, goal: e.target.value })} />
               </AIEnrichButton>
             </FormField>
             <FormField label={t('campaigns.ai.audience')}>
               <AIEnrichButton fieldLabel={t('campaigns.ai.audience')} value={brief.audience} onChange={v => setBrief({ ...brief, audience: v })} scope="campaigns:write" endpoint={AI_ENDPOINT} format="plain" write context={`${BRIEF_CTX} This field is who the campaign is aimed at. Other brief fields: goal "${brief.goal}", audience "${brief.audience}", offer "${brief.offer}", tone "${brief.tone}".`}>
-                <TextInput className="pr-9" value={brief.audience} placeholder={t('campaigns.ai.audiencePlaceholder')} onChange={e => setBrief({ ...brief, audience: e.target.value })} />
+                <TextInput className="pe-9" value={brief.audience} placeholder={t('campaigns.ai.audiencePlaceholder')} onChange={e => setBrief({ ...brief, audience: e.target.value })} />
               </AIEnrichButton>
             </FormField>
             <FormField label={t('campaigns.ai.offer')}>
               <AIEnrichButton fieldLabel={t('campaigns.ai.offer')} value={brief.offer} onChange={v => setBrief({ ...brief, offer: v })} scope="campaigns:write" endpoint={AI_ENDPOINT} format="plain" write context={`${BRIEF_CTX} This field is the offer or hook the campaign promotes. Other brief fields: goal "${brief.goal}", audience "${brief.audience}", offer "${brief.offer}", tone "${brief.tone}".`}>
-                <TextInput className="pr-9" value={brief.offer} onChange={e => setBrief({ ...brief, offer: e.target.value })} />
+                <TextInput className="pe-9" value={brief.offer} onChange={e => setBrief({ ...brief, offer: e.target.value })} />
               </AIEnrichButton>
             </FormField>
             <FormField label={t('campaigns.ai.tone')}>
               <AIEnrichButton fieldLabel={t('campaigns.ai.tone')} value={brief.tone} onChange={v => setBrief({ ...brief, tone: v })} scope="campaigns:write" endpoint={AI_ENDPOINT} format="plain" write context={`${BRIEF_CTX} This field is the voice the copy should use. Other brief fields: goal "${brief.goal}", audience "${brief.audience}", offer "${brief.offer}", tone "${brief.tone}".`}>
-                <TextInput className="pr-9" value={brief.tone} placeholder={t('campaigns.ai.tonePlaceholder')} onChange={e => setBrief({ ...brief, tone: e.target.value })} />
+                <TextInput className="pe-9" value={brief.tone} placeholder={t('campaigns.ai.tonePlaceholder')} onChange={e => setBrief({ ...brief, tone: e.target.value })} />
               </AIEnrichButton>
             </FormField>
           </div>

@@ -97,7 +97,7 @@ function QuickReplies({ onPick }: { onPick: (reply: string) => void }) {
                   onPick(r)
                   setOpen(false)
                 }}
-                className="w-full text-left text-xs text-foreground-secondary hover:text-foreground hover:bg-surface-secondary rounded-lg px-2.5 py-2 max-md:min-h-11"
+                className="w-full text-start text-xs text-foreground-secondary hover:text-foreground hover:bg-surface-secondary rounded-lg px-2.5 py-2 max-md:min-h-11"
               >
                 {r}
               </button>
@@ -252,7 +252,7 @@ export default function SupportConversation({ sessionId, onSession, onBack, onTo
       <div className="flex min-w-0 flex-1 basis-52 items-center gap-2.5 px-1">
         <span className="relative shrink-0">
           <WaAvatar name={s.customer.name} colorKey={s.customer.phone ?? s.customer.id ?? s.id} size="sm" className="h-9 w-9" />
-          <span className="absolute -bottom-0.5 -right-0.5">
+          <span className="absolute -bottom-0.5 -end-0.5">
             {isWa && <WaActiveDot expiresAt={s.waWindowExpiresAt} />}
             {present && <PresenceBadge compact lastSeenAt={s.customerLastSeenAt} />}
           </span>
@@ -403,7 +403,7 @@ export default function SupportConversation({ sessionId, onSession, onBack, onTo
             mode === 'note' ? undefined : (
               <AIEnrichButton
                 placement="in-field"
-                anchorClassName="absolute right-2 bottom-1.5"
+                anchorClassName="absolute end-2 bottom-1.5"
                 fieldLabel="Support chat reply"
                 value={text}
                 onChange={setText}

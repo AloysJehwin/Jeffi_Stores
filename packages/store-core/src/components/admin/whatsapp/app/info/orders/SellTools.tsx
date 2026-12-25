@@ -67,8 +67,8 @@ function Picker({ onPick }: { onPick: (m: CatalogMatch) => void }) {
 
   return (
     <div className="relative">
-      <Search className="pointer-events-none absolute left-2.5 top-2 h-4 w-4 text-foreground-muted" />
-      <input value={q} onChange={e => setQ(e.target.value)} aria-label={t('waApp.sell.searchLabel')} placeholder={t('waApp.sell.searchPlaceholder')} className={`${inputCls} pl-8`} />
+      <Search className="pointer-events-none absolute start-2.5 top-2 h-4 w-4 text-foreground-muted" />
+      <input value={q} onChange={e => setQ(e.target.value)} aria-label={t('waApp.sell.searchLabel')} placeholder={t('waApp.sell.searchPlaceholder')} className={`${inputCls} ps-8`} />
       {found && q.trim().length >= 2 && (
         <ul className="mt-1 max-h-56 overflow-y-auto rounded-lg border border-border-default bg-surface">
           {!found.length && <li className="px-2.5 py-2 text-xs text-foreground-muted">{busy ? t('waApp.sell.searching') : t('waApp.sell.noMatch')}</li>}
@@ -82,7 +82,7 @@ function Picker({ onPick }: { onPick: (m: CatalogMatch) => void }) {
                   setQ('')
                   setFound(null)
                 }}
-                className="flex w-full min-w-0 items-center gap-2 px-2.5 py-1.5 text-left hover:bg-surface-secondary disabled:opacity-50"
+                className="flex w-full min-w-0 items-center gap-2 px-2.5 py-1.5 text-start hover:bg-surface-secondary disabled:opacity-50"
               >
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-xs font-medium text-foreground">{m.name}</span>

@@ -176,7 +176,7 @@ export function InsightCard({ insight, sessionId, gates, onInsight, onChanged }:
             type="button"
             disabled={!gates.chat || busy === 'again'}
             onClick={() => run('again', async () => { const r = await api(`${base}/ai/analyze`, 'POST', insight.messageId ? { messageId: insight.messageId } : {}); if (r.ok && r.data.insight) onInsight(r.data.insight); else toast.error(r.error ?? t('support.insight.rereadFailed')) })}
-            className="ml-auto inline-flex items-center gap-1 text-[10px] text-foreground-muted hover:text-foreground disabled:opacity-50"
+            className="ms-auto inline-flex items-center gap-1 text-[10px] text-foreground-muted hover:text-foreground disabled:opacity-50"
           >
             <RefreshCw className={`w-3 h-3 ${busy === 'again' ? 'animate-spin' : ''}`} /> {t('support.ops.reread')}
           </button>

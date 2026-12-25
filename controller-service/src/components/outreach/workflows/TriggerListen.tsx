@@ -79,7 +79,7 @@ export default function TriggerListen({ workflowId, nodeType, disabled }: { work
       {state?.sample && (
         <details open data-testid="trigger-sample">
           <summary className="cursor-pointer select-none">{tw('triggerListen.sampleFrom', { time: fmt.date(state.sample.at, { year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit', second: '2-digit' }) })}</summary>
-          <pre className="mt-1 max-h-48 overflow-auto rounded bg-surface-secondary p-2 text-[11px] text-foreground">{JSON.stringify(state.sample.body, null, 2)}</pre>
+          <pre dir="ltr" className="mt-1 max-h-48 overflow-auto rounded bg-surface-secondary p-2 text-[11px] text-foreground">{JSON.stringify(state.sample.body, null, 2)}</pre>
         </details>
       )}
       {error && <p className="text-red-600 dark:text-red-400">{error}</p>}

@@ -42,7 +42,7 @@ const INLINE = /(\*\*[^*]+\*\*|\*[^*\s][^*]*\*|`[^`]+`|\[[^\]]+\]\(https?:\/\/[^
 function inline(text: string): ReactNode[] {
   return text.split(INLINE).map((part, i) => {
     if (part.startsWith('**') && part.endsWith('**') && part.length > 4) return <strong key={i}>{part.slice(2, -2)}</strong>
-    if (part.startsWith('`') && part.endsWith('`') && part.length > 2) return <code key={i} className="rounded bg-black/10 px-1 text-[0.9em]">{part.slice(1, -1)}</code>
+    if (part.startsWith('`') && part.endsWith('`') && part.length > 2) return <code dir="ltr" key={i} className="rounded bg-black/10 px-1 text-[0.9em]">{part.slice(1, -1)}</code>
     if (part.startsWith('*') && part.endsWith('*') && part.length > 2) return <em key={i}>{part.slice(1, -1)}</em>
     const link = /^\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)$/.exec(part)
     if (link) return <a key={i} href={link[2]} target="_blank" rel="noreferrer noopener" className="underline">{link[1]}</a>
@@ -55,7 +55,7 @@ export function renderNoteMarkdown(text: string): ReactNode {
   let list: string[] = []
   const flush = () => {
     if (!list.length) return
-    blocks.push(<ul key={`l${blocks.length}`} className="ml-4 list-disc">{list.map((t, i) => <li key={i}>{inline(t)}</li>)}</ul>)
+    blocks.push(<ul key={`l${blocks.length}`} className="ms-4 list-disc">{list.map((t, i) => <li key={i}>{inline(t)}</li>)}</ul>)
     list = []
   }
   for (const line of text.split('\n')) {
@@ -66,8 +66,8 @@ export function renderNoteMarkdown(text: string): ReactNode {
     }
     flush()
     const h = /^(#{1,3})\s+(.*)$/.exec(line)
-    if (h) blocks.push(<p key={blocks.length} className={h[1].length === 1 ? 'text-sm font-bold' : 'text-xs font-bold'}>{inline(h[2])}</p>)
-    else if (line.trim()) blocks.push(<p key={blocks.length}>{inline(line)}</p>)
+    if (h) blocks.push(<p dir="auto" key={blocks.length} className={h[1].length === 1 ? 'text-sm font-bold' : 'text-xs font-bold'}>{inline(h[2])}</p>)
+    else if (line.trim()) blocks.push(<p dir="auto" key={blocks.length}>{inline(line)}</p>)
   }
   flush()
   return blocks
@@ -102,7 +102,7 @@ export default function StickyNoteNode({ data, selected }: NodeProps) {
   return (
     <div data-testid={`wf-note-${n.id}`} style={{ width: size.width, height: size.height }} className={`relative flex flex-col rounded-md border p-2 text-xs shadow-sm ${color} ${selected ? 'ring-2 ring-accent-500' : ''}`} onDoubleClick={() => editable && setEditing(true)}>
       {editable && selected && (
-        <div className="nodrag absolute -top-8 left-0 flex items-center gap-1 rounded-md border border-border-default bg-surface-elevated px-1.5 py-1 shadow-sm">
+        <div className="nodrag absolute -top-8 start-0 flex items-center gap-1 rounded-md border border-border-default bg-surface-elevated px-1.5 py-1 shadow-sm">
           {NOTE_COLORS.map(c => (
             <button key={c} type="button" aria-label={tw('canvas.sticky.colour', { colour: tw(`canvas.sticky.colours.${c}`) })} aria-pressed={(n.color ?? 'yellow') === c} onClick={() => d.onChange?.(n.id, { color: c })} className={`h-4 w-4 rounded-full border border-black/20 ${SWATCH[c]} ${(n.color ?? 'yellow') === c ? 'ring-2 ring-accent-500' : ''}`} />
           ))}
@@ -112,13 +112,14 @@ export default function StickyNoteNode({ data, selected }: NodeProps) {
               {k}
             </button>
           ))}
-          <button type="button" aria-label={tw('canvas.sticky.delete')} onClick={() => d.onRemove?.(n.id)} className="ml-1 rounded p-0.5 text-red-600 hover:bg-surface-secondary dark:text-red-400">
+          <button type="button" aria-label={tw('canvas.sticky.delete')} onClick={() => d.onRemove?.(n.id)} className="ms-1 rounded p-0.5 text-red-600 hover:bg-surface-secondary dark:text-red-400">
             <Trash2 size={12} aria-hidden />
           </button>
         </div>
       )}
       {editable && (editing || (selected && !n.text)) ? (
         <textarea
+          dir="auto"
           aria-label={tw('canvas.sticky.textAria')}
           autoFocus
           value={n.text}
@@ -131,7 +132,7 @@ export default function StickyNoteNode({ data, selected }: NodeProps) {
       ) : (
         <div className="min-h-0 flex-1 space-y-1 overflow-hidden break-words">{n.text ? renderNoteMarkdown(n.text) : <span className="opacity-60">{tw('canvas.sticky.empty')}</span>}</div>
       )}
-      {editable && selected && <span role="presentation" onPointerDown={startResize} onPointerMove={moveResize} onPointerUp={() => (drag.current = null)} className="nodrag absolute bottom-0 right-0 h-3 w-3 cursor-nwse-resize rounded-br-md bg-black/20" />}
+      {editable && selected && <span role="presentation" onPointerDown={startResize} onPointerMove={moveResize} onPointerUp={() => (drag.current = null)} className="nodrag absolute bottom-0 end-0 h-3 w-3 cursor-nwse-resize rounded-ee-md bg-black/20" />}
     </div>
   )
 }

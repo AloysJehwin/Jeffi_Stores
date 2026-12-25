@@ -34,7 +34,7 @@ export default function MetricInfo({ label, measured, improve }: { label: string
         onDismiss={() => setOpen(false)}
         role="dialog"
         aria-label={label}
-        className="w-72 max-w-[calc(100vw-16px)] rounded-xl border border-border-default bg-surface-elevated p-3 text-left text-xs shadow-2xl"
+        className="w-72 max-w-[calc(100vw-16px)] rounded-xl border border-border-default bg-surface-elevated p-3 text-start text-xs shadow-2xl"
       >
         <p className="font-semibold text-foreground">{t('measured')}</p>
         <p className="mt-0.5 text-foreground-secondary">{measured}</p>

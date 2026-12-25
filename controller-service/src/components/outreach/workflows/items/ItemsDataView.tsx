@@ -35,7 +35,7 @@ function ItemsTable({ items, root, onPick }: { items: readonly Item[]; root: str
   const cols = [...new Set(rows.slice(0, 20).flatMap(r => Object.keys(r.json)))].slice(0, MAX_COLS)
   return (
     <div className="overflow-auto" data-testid="items-table">
-      <table className="w-full border-collapse text-left text-[11px]">
+      <table className="w-full border-collapse text-start text-[11px]">
         <thead>
           <tr>
             <th className="border-b border-border-default px-1.5 py-1 font-normal text-foreground-muted">#</th>
@@ -45,7 +45,7 @@ function ItemsTable({ items, root, onPick }: { items: readonly Item[]; root: str
                   type="button"
                   draggable
                   title={tokenFor(root, [c])}
-                  className="w-full cursor-grab px-1.5 py-1 text-left hover:bg-surface-secondary"
+                  className="w-full cursor-grab px-1.5 py-1 text-start hover:bg-surface-secondary"
                   onDragStart={e => {
                     e.dataTransfer.setData(NDV_MIME, JSON.stringify({ root, segments: [c] }))
                     e.dataTransfer.setData('text/plain', tokenFor(root, [c]))

@@ -86,7 +86,7 @@ export default function HealthSummary({ d }: { d: TenantDetailData }) {
           <Field label={tr('tenantDetail.health.workerTicks')} value={job ? job.attempts : '—'} />
         </FieldGrid>
         {job?.last_error && (
-          <pre className="mt-4 text-xs text-red-700 dark:text-red-400 whitespace-pre-wrap break-all bg-red-500/10 rounded-lg p-3 max-h-48 overflow-y-auto">{job.last_error}</pre>
+          <pre dir="ltr" className="mt-4 text-xs text-red-700 dark:text-red-400 whitespace-pre-wrap break-all bg-red-500/10 rounded-lg p-3 max-h-48 overflow-y-auto">{job.last_error}</pre>
         )}
       </Section>
     </div>

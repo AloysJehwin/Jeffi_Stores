@@ -25,11 +25,12 @@ import SettingsTab from './SettingsTab'
 import { tokenFor } from './drag'
 import TriggerPanel, { ChatUrlPanel, hasTriggerPanel, isChatTrigger } from './TriggerPanel'
 import { IT } from './text'
+import { forward } from '@/lib/shared/reading-direction'
 
 const MIN_SIDE = 220
 const MAX_SIDE = 640
 
-/** A drag bar between two columns: pointer drag or the arrow keys resize. */
+/** A drag bar between two columns: pointer drag or the arrow keys resize. dx counts from the start side. */
 function Resizer({ label, onMove }: { label: string; onMove: (dx: number) => void }) {
   return (
     <div
@@ -37,11 +38,11 @@ function Resizer({ label, onMove }: { label: string; onMove: (dx: number) => voi
       aria-orientation="vertical"
       aria-label={label}
       tabIndex={0}
-      className="w-1.5 cursor-col-resize border-l border-border-default hover:bg-surface-secondary focus-visible:bg-surface-secondary focus-visible:outline-none"
+      className="w-1.5 cursor-col-resize border-s border-border-default hover:bg-surface-secondary focus-visible:bg-surface-secondary focus-visible:outline-none"
       onKeyDown={e => {
         if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
           e.preventDefault()
-          onMove(e.key === 'ArrowLeft' ? -16 : 16)
+          onMove((e.key === 'ArrowLeft' ? -16 : 16) * forward(e.currentTarget))
         }
       }}
       onPointerDown={e => {
@@ -50,7 +51,7 @@ function Resizer({ label, onMove }: { label: string; onMove: (dx: number) => voi
         bar.setPointerCapture(e.pointerId)
         let last = e.clientX
         const move = (ev: PointerEvent) => {
-          onMove(ev.clientX - last)
+          onMove((ev.clientX - last) * forward(bar))
           last = ev.clientX
         }
         const up = () => {
@@ -173,7 +174,7 @@ export default function NodeView({ workflowId, node, graph, runData, options, ru
         <section className="flex min-h-0 min-w-0 flex-col" aria-label={words.title(node)} data-testid="ndv-center">
           <div className="flex flex-wrap items-center gap-2 border-b border-border-default px-4 py-2">
             <SegmentedControl ariaLabel="Node" value={tab} onChange={setTab} options={[{ value: 'parameters', label: IT.parameters }, { value: 'settings', label: IT.settings }]} />
-            <button type="button" className={`${btnPrimary} ml-auto`} disabled={busy} onClick={() => onExecute('step', node.id)}>
+            <button type="button" className={`${btnPrimary} ms-auto`} disabled={busy} onClick={() => onExecute('step', node.id)}>
               {isRunning ? <Loader2 size={14} className="animate-spin" aria-hidden /> : <Play size={14} aria-hidden />} {isRunning ? IT.running : IT.executeStep}
             </button>
           </div>

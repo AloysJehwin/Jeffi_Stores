@@ -14,6 +14,7 @@ import type { SupportEvent, SupportSession } from '@/lib/support/types'
 import { AcceptedQuotations, InsightCard } from './AiInsightCards'
 import { useMoneyText, useOpsApi, type SendBody } from './ops-api'
 import { Btn, Pill, Section, statusWord } from './ops-ui'
+import Ltr from '@/components/ui/Ltr'
 
 type Listener = (e: SupportEvent) => void
 
@@ -59,8 +60,8 @@ function CustomerBlock({ sessionId, ctx, canWrite, onContext }: { sessionId: str
             c.name
           )}
         </dd>
-        {c.phone && (<><dt className="text-foreground-muted">{t('support.ops.phone')}</dt><dd className="text-foreground">{c.phone}</dd></>)}
-        {c.email && (<><dt className="text-foreground-muted">{t('support.ops.email')}</dt><dd title={c.email} className="text-foreground min-w-0 truncate">{c.email}</dd></>)}
+        {c.phone && (<><dt className="text-foreground-muted">{t('support.ops.phone')}</dt><dd className="text-foreground"><Ltr>{c.phone}</Ltr></dd></>)}
+        {c.email && (<><dt className="text-foreground-muted">{t('support.ops.email')}</dt><dd title={c.email} className="text-foreground min-w-0 truncate"><Ltr>{c.email}</Ltr></dd></>)}
         {(c.business || c.gstin) && (<><dt className="text-foreground-muted">{t('support.ops.business')}</dt><dd className="text-foreground">{c.gstin ? `GSTIN ${c.gstin}` : t('support.ops.businessAccount')}</dd></>)}
         {c.since && (<><dt className="text-foreground-muted">{t('support.ops.since')}</dt><dd className="text-foreground">{dateOf(c.since, locale, timeZone)}</dd></>)}
       </dl>
@@ -151,7 +152,7 @@ function OrdersBlock({ sessionId, ctx, canWrite, windowGate, onSent }: { session
               #{o.number}
             </a>
             <Pill tone={orderTone(o.status) as any}>{statusWord(o.status, t)}</Pill>
-            <span className="ml-auto text-xs tabular-nums text-foreground">{money(o.total)}</span>
+            <span className="ms-auto text-xs tabular-nums text-foreground">{money(o.total)}</span>
           </div>
           <p className="text-[11px] text-foreground-muted mt-0.5">
             {dateOf(o.placedAt, locale, timeZone)}
@@ -199,10 +200,10 @@ function QuotationsBlock({ sessionId, ctx, canChat, canQuote, windowGate, onChan
       {ctx.quotations.slice(0, 6).map(q => (
         <li key={q.id} className="rounded-lg border border-border-default p-2">
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-xs font-semibold text-foreground">{q.number}</span>
+            <span className="text-xs font-semibold text-foreground"><Ltr>{q.number}</Ltr></span>
             <Pill>{statusWord(q.status, t)}</Pill>
             {q.customerResponse && <Pill tone={q.customerResponse === 'accepted' ? 'green' : 'red'}>{q.customerResponse === 'accepted' ? t('support.ops.accepted') : t('support.ops.declined')}</Pill>}
-            <span className="ml-auto text-xs tabular-nums text-foreground">{money(q.total)}</span>
+            <span className="ms-auto text-xs tabular-nums text-foreground">{money(q.total)}</span>
           </div>
           <p className="text-[11px] text-foreground-muted mt-0.5">{dateOf(q.date, locale, timeZone)}</p>
           <div className="flex flex-wrap gap-1 mt-1.5">
@@ -267,7 +268,7 @@ function ProductSender({ sessionId, canChat, onSent }: { sessionId: string; canC
   return (
     <div className="relative space-y-1.5">
       <div ref={box} className="relative">
-        <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-foreground-muted" />
+        <Search className="w-3.5 h-3.5 absolute start-2.5 top-1/2 -translate-y-1/2 text-foreground-muted" />
         <input
           value={q}
           disabled={!canChat}
@@ -279,9 +280,9 @@ function ProductSender({ sessionId, canChat, onSent }: { sessionId: string; canC
           }}
           placeholder={t('support.ops.productPlaceholder')}
           aria-label={t('support.ops.productSearch')}
-          className="w-full h-8 pl-8 pr-2.5 rounded-lg border border-border-default bg-surface text-xs text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-primary-400 disabled:opacity-60"
+          className="w-full h-8 ps-8 pe-2.5 rounded-lg border border-border-default bg-surface text-xs text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-primary-400 disabled:opacity-60"
         />
-        {loading && <Loader2 className="w-3.5 h-3.5 absolute right-2.5 top-1/2 -translate-y-1/2 animate-spin text-foreground-muted" />}
+        {loading && <Loader2 className="w-3.5 h-3.5 absolute end-2.5 top-1/2 -translate-y-1/2 animate-spin text-foreground-muted" />}
       </div>
       {open && q.trim().length >= 2 && !chosen && (
         <Popover as="ul" open anchor={box} placement="bottom-start" sameWidth onDismiss={() => setOpen(false)} className="max-h-56 overflow-y-auto rounded-xl border border-border-default bg-surface-elevated shadow-xl divide-y divide-border-default">
@@ -294,7 +295,7 @@ function ProductSender({ sessionId, canChat, onSent }: { sessionId: string; canC
                   setChosen(p)
                   setOpen(false)
                 }}
-                className="w-full text-left px-3 py-2 hover:bg-surface-secondary"
+                className="w-full text-start px-3 py-2 hover:bg-surface-secondary"
               >
                 <span className="block text-xs font-medium text-foreground truncate">{p.name}</span>
                 <span className="text-[11px] text-foreground-muted [overflow-wrap:anywhere]">{money(p.price)}{p.sku ? ` · ${p.sku}` : ''}</span>

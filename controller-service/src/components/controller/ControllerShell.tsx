@@ -97,7 +97,7 @@ export default function ControllerShell({
               <span className="font-bold text-white text-sm select-none">Jeffi Controller</span>
             </div>
             {searchEntries && <ControllerSearch entries={searchEntries} userId={userId ?? 'me'} onToggleSidebar={toggle} />}
-            <div className={`${searchEntries ? '' : 'ml-auto '}flex shrink-0 items-center gap-2 sm:gap-3`}>
+            <div className={`${searchEntries ? '' : 'ms-auto '}flex shrink-0 items-center gap-2 sm:gap-3`}>
               <div className="flex items-center gap-2">
                 <div className="w-7 h-7 rounded-full bg-white/20 flex items-center justify-center text-white text-xs font-bold shrink-0">{usernameInitial}</div>
                 <Link href="/settings" title={t('nav.settings')} className="hidden sm:block max-w-[12rem] leading-tight hover:opacity-90">

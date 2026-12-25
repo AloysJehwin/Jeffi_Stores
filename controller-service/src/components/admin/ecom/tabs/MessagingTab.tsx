@@ -11,6 +11,7 @@ import PhonePreview from '@/components/admin/messaging-templates/PhonePreview'
 import { useToast } from '@/contexts/ToastContext'
 import AIEnrichButton, { controllerEnrichEndpoint } from '@/components/admin/AIEnrichButton'
 import { known } from './tabs-text'
+import Ltr from '@/components/ui/Ltr'
 
 // i18n-keys: controller.console.tenantTabs.messaging.channels.*
 // i18n-keys: controller.console.tenantTabs.messaging.reviewStatus.*
@@ -89,7 +90,7 @@ function Toggle({ on, onChange, label, hint }: { on: boolean; onChange: (v: bool
     <label className="flex cursor-pointer items-start gap-3">
       <button type="button" role="switch" aria-checked={on} onClick={() => onChange(!on)}
         className={`mt-0.5 relative h-5 w-9 shrink-0 rounded-full transition-colors ${on ? 'bg-green-600' : 'bg-border-default'}`}>
-        <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white transition-all ${on ? 'left-[18px]' : 'left-0.5'}`} />
+        <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white transition-all ${on ? 'start-[18px]' : 'start-0.5'}`} />
       </button>
       <span><span className="block text-sm font-medium text-foreground">{label}</span><span className="block text-xs text-foreground-muted">{hint}</span></span>
     </label>
@@ -140,7 +141,7 @@ export default function MessagingTab({ tenantId, storeName }: { tenantId: string
     <div className="space-y-5 sm:space-y-6 min-w-0">
       <div className="inline-flex max-w-full flex-wrap rounded-lg bg-surface-secondary p-1">
         <button className={tabCls(section === 'settings')} onClick={() => setSection('settings')}>{t('tenantTabs.messaging.settings')}</button>
-        <button className={tabCls(section === 'review')} onClick={() => setSection('review')}>{t('tenantTabs.messaging.review')}{pending > 0 && <span className="ml-1.5 rounded-full bg-yellow-500 px-1.5 text-[10px] font-bold text-white">{pending}</span>}</button>
+        <button className={tabCls(section === 'review')} onClick={() => setSection('review')}>{t('tenantTabs.messaging.review')}{pending > 0 && <span className="ms-1.5 rounded-full bg-yellow-500 px-1.5 text-[10px] font-bold text-white">{pending}</span>}</button>
         <button className={tabCls(section === 'templates')} onClick={() => setSection('templates')}>{t('tenantTabs.messaging.templates')}</button>
       </div>
 
@@ -201,7 +202,7 @@ function SettingsPanel({ settings, setSettings, catalog, dirty, busy, onSave }: 
               <div className="inline-flex max-w-full flex-wrap gap-1">
                 {CHANNELS.map(c => <button key={c} className={tabCls(channel === c)} onClick={() => setChannel(c)}>{t(`tenantTabs.messaging.channels.${c}`)} <span className="text-xs text-foreground-muted">{count(c)}</span></button>)}
               </div>
-              <div className="relative w-full sm:ml-auto sm:w-52"><Search className="pointer-events-none absolute left-2.5 top-1/2 w-4 h-4 -translate-y-1/2 text-foreground-muted" /><input value={q} onChange={e => setQ(e.target.value)} placeholder={t('tenantTabs.messaging.filter')} aria-label={t('tenantTabs.messaging.filterTemplates')} className="h-control w-full rounded-lg border border-border-default bg-transparent pl-8 pr-2 text-sm outline-none" /></div>
+              <div className="relative w-full sm:ms-auto sm:w-52"><Search className="pointer-events-none absolute start-2.5 top-1/2 w-4 h-4 -translate-y-1/2 text-foreground-muted" /><input value={q} onChange={e => setQ(e.target.value)} placeholder={t('tenantTabs.messaging.filter')} aria-label={t('tenantTabs.messaging.filterTemplates')} className="h-control w-full rounded-lg border border-border-default bg-transparent ps-8 pe-2 text-sm outline-none" /></div>
               <ActionButton action={{ label: t('tenantTabs.messaging.tickAll'), icon: Check, onClick: () => setAll(true) }} />
               <ActionButton action={{ label: t('tenantTabs.messaging.clearShown'), icon: X, onClick: () => setAll(false) }} />
             </div>
@@ -210,7 +211,7 @@ function SettingsPanel({ settings, setSettings, catalog, dirty, busy, onSave }: 
                 <label key={i.slug} className="flex min-w-0 cursor-pointer items-center gap-2 border-b border-border-default py-2 text-sm">
                   <input type="checkbox" checked={isOn(i.slug)} onChange={() => toggle(i.slug)} className="h-4 w-4 shrink-0 accent-green-600" />
                   <span className="min-w-0 truncate" title={i.name || i.slug}>{i.name || i.slug}</span>
-                  <span className="ml-auto min-w-0 truncate font-mono text-[11px] text-foreground-muted" title={i.slug}>{i.slug}</span>
+                  <span className="ms-auto min-w-0 truncate font-mono text-[11px] text-foreground-muted" title={i.slug}><Ltr>{i.slug}</Ltr></span>
                 </label>
               ))}
             </div>
@@ -249,11 +250,11 @@ function ReviewCard({ row, onDecide }: { row: ReviewRow; onDecide: (r: ReviewRow
     <div className={card}>
       <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-2 min-w-0">
         <span className="min-w-0 break-words font-semibold text-foreground">{row.name}</span>
-        <span className="font-mono text-xs text-foreground-muted break-all">{row.slug}</span>
+        <span className="font-mono text-xs text-foreground-muted break-all"><Ltr>{row.slug}</Ltr></span>
         <span className={badgeCls('muted')}>{t(`tenantTabs.messaging.channels.${row.channel}`)}</span>
         <span className={`${badgeCls(row.review_status === 'pending' ? 'amber' : 'red')} min-w-0 max-w-full !whitespace-normal break-words`}>{row.review_status === 'pending' ? t('tenantTabs.messaging.waiting') : row.review_note ? t('tenantTabs.messaging.rejectedWithNote', { note: row.review_note }) : t('tenantTabs.messaging.rejected')}</span>
         {row.review_status === 'pending' && (
-          <div className="flex flex-wrap gap-2 sm:ml-auto">
+          <div className="flex flex-wrap gap-2 sm:ms-auto">
             <ActionButton variant="primary" action={{ label: t('tenantTabs.shared.approve'), icon: Check, onClick: () => onDecide(row, 'approved') }} />
             <ActionButton action={{ label: t('tenantTabs.shared.reject'), icon: X, danger: true, onClick: () => setRejecting(v => !v) }} />
           </div>
@@ -325,7 +326,7 @@ function TemplatesPanel({ base, storeName, onChanged }: { base: string; storeNam
       <div className={`${box} admin-sticky-pane lg:self-start`}>
         <div className="flex flex-wrap gap-1 border-b border-border-default p-2">{CHANNELS.map(c => <button key={c} className={tabCls(channel === c)} onClick={() => { setChannel(c); setSelected(null) }}>{tr(`tenantTabs.messaging.channels.${c}`)}</button>)}</div>
         <div className="flex items-center gap-2 border-b border-border-default p-2">
-          <Search className="ml-1 w-4 h-4 shrink-0 text-foreground-muted" /><input value={q} onChange={e => setQ(e.target.value)} placeholder={tr('tenantTabs.messaging.filter')} aria-label={tr('tenantTabs.messaging.filterTemplates')} className="h-8 min-w-0 flex-1 bg-transparent text-sm outline-none" />
+          <Search className="ms-1 w-4 h-4 shrink-0 text-foreground-muted" /><input value={q} onChange={e => setQ(e.target.value)} placeholder={tr('tenantTabs.messaging.filter')} aria-label={tr('tenantTabs.messaging.filterTemplates')} className="h-8 min-w-0 flex-1 bg-transparent text-sm outline-none" />
           <ActionButton action={{ label: tr('tenantTabs.messaging.new'), icon: Plus, onClick: () => pick({ slug: '', channel, name: '', subject: '', body: '', blocks_format: channel === 'email' ? 'tiptap' : channel === 'sms' ? 'sms-text' : 'wa-content' }) }} />
         </div>
         <div>
@@ -334,14 +335,14 @@ function TemplatesPanel({ base, storeName, onChanged }: { base: string; storeNam
               {['w-3/4', 'w-1/2', 'w-2/3', 'w-3/5', 'w-1/2', 'w-2/3'].map((w, i) => (
                 <div key={i} className="flex items-center gap-2 border-b border-border-default px-3 py-2.5">
                   <Sk className={`h-3.5 ${w}`} />
-                  <Sk className="ml-auto h-3.5 w-14 rounded-full" />
+                  <Sk className="ms-auto h-3.5 w-14 rounded-full" />
                 </div>
               ))}
             </div>
           ) : paged.shown.map(i => (
-            <button key={`${i.source}-${i.slug}`} onClick={() => open(i)} className="flex w-full min-w-0 items-center gap-2 border-b border-border-default px-3 py-2 text-left text-sm hover:bg-surface-secondary">
+            <button key={`${i.source}-${i.slug}`} onClick={() => open(i)} className="flex w-full min-w-0 items-center gap-2 border-b border-border-default px-3 py-2 text-start text-sm hover:bg-surface-secondary">
               <span className="min-w-0 truncate" title={i.name || i.slug}>{i.name || i.slug}</span>
-              <span className={`${badgeCls(i.source === 'tenant' ? 'blue' : 'muted')} ml-auto shrink-0`}>{i.source === 'tenant' ? tr('tenantTabs.messaging.customer') : tr('tenantTabs.messaging.standard')}</span>
+              <span className={`${badgeCls(i.source === 'tenant' ? 'blue' : 'muted')} ms-auto shrink-0`}>{i.source === 'tenant' ? tr('tenantTabs.messaging.customer') : tr('tenantTabs.messaging.standard')}</span>
               {i.review_status && i.review_status !== 'approved' && <span className={`${badgeCls('amber')} shrink-0`}>{known(tr, 'tenantTabs.messaging.reviewStatus', i.review_status) ?? i.review_status}</span>}
             </button>
           ))}
@@ -354,8 +355,8 @@ function TemplatesPanel({ base, storeName, onChanged }: { base: string; storeNam
             <div className="mb-4 flex flex-wrap items-center gap-3">
               {!selected.id ? (
                 <input value={selected.slug} onChange={e => setSelected({ ...selected, slug: e.target.value })} placeholder={tr('tenantTabs.messaging.slugPlaceholder')} className="h-9 w-full sm:w-72 rounded-lg border border-border-default bg-surface px-3 text-sm" />
-              ) : <span className="min-w-0 font-mono text-xs text-foreground-muted break-all">{selected.slug}</span>}
-              {selected.id && <div className="sm:ml-auto"><ActionButton action={{ label: tr('tenantTabs.messaging.archiveCopy'), icon: Archive, onClick: archive }} /></div>}
+              ) : <span className="min-w-0 font-mono text-xs text-foreground-muted break-all"><Ltr>{selected.slug}</Ltr></span>}
+              {selected.id && <div className="sm:ms-auto"><ActionButton action={{ label: tr('tenantTabs.messaging.archiveCopy'), icon: Archive, onClick: archive }} /></div>}
             </div>
             <TemplateEditor value={selected} apiBase={`${base}/v2/templates`} assetsBase="/api/admin/uploads/image" onChange={setSelected} onSave={save} saving={saving} tenantContext={{ storeName: storeName || 'This store' }} />
           </>

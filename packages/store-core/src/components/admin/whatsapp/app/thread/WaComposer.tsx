@@ -253,7 +253,7 @@ const WaComposer = forwardRef<WaComposerHandle, Props>(function WaComposer({ cha
             role="switch"
             aria-checked={inCustomer}
             onClick={() => { setInCustomer(v => !v); setPreview(null); setPreviewError(null) }}
-            className={`ml-auto inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium ${inCustomer ? 'bg-primary-50 text-primary-700 dark:bg-primary-900/20 dark:text-primary-300' : 'bg-surface-secondary text-foreground-muted'}`}
+            className={`ms-auto inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium ${inCustomer ? 'bg-primary-50 text-primary-700 dark:bg-primary-900/20 dark:text-primary-300' : 'bg-surface-secondary text-foreground-muted'}`}
           >
             <Languages className="w-3 h-3" /> {t('waThread.composer.sendInCustomerLanguage')}
           </button>
@@ -266,7 +266,7 @@ const WaComposer = forwardRef<WaComposerHandle, Props>(function WaComposer({ cha
       ) : (
         <div ref={box} className="relative px-2.5 sm:px-3 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
           {replyTo && !note && (
-            <div className="mb-1.5 flex items-center gap-2 rounded-lg border-l-4 border-primary-500 bg-surface-secondary pl-2.5 pr-1 py-1">
+            <div className="mb-1.5 flex items-center gap-2 rounded-lg border-s-4 border-primary-500 bg-surface-secondary ps-2.5 pe-1 py-1">
               <span className="min-w-0 flex-1">
                 <span className="block text-[11px] font-semibold text-primary-700 dark:text-primary-300 truncate">{replyTo.sender === 'customer' ? t('waThread.composer.replyingTo', { name: replyTo.senderName || chat.customer.name }) : t('waThread.composer.replyingToSelf')}</span>
                 <span className="block text-xs text-foreground-secondary truncate">{replyTo.text || replyTo.attachments[0]?.name || t('waThread.composer.message')}</span>
@@ -313,7 +313,7 @@ const WaComposer = forwardRef<WaComposerHandle, Props>(function WaComposer({ cha
                   </div>
                   <p className="px-1.5 py-0.5 text-[10px] truncate text-foreground" title={p.name}>{p.name}</p>
                   <p className={`px-1.5 pb-0.5 text-[10px] ${p.error ? 'text-red-500' : 'text-foreground-muted'}`}>{p.error ?? (p.ready ? fileSize(p.size) : `${p.progress}%`)}</p>
-                  <button type="button" aria-label={t('waThread.composer.remove', { name: p.name })} onClick={() => setPending(x => x.filter(y => y.key !== p.key))} className="absolute top-0.5 right-0.5 h-5 w-5 rounded-full bg-black/60 text-white flex items-center justify-center">
+                  <button type="button" aria-label={t('waThread.composer.remove', { name: p.name })} onClick={() => setPending(x => x.filter(y => y.key !== p.key))} className="absolute top-0.5 end-0.5 h-5 w-5 rounded-full bg-black/60 text-white flex items-center justify-center">
                     <X className="w-3 h-3" />
                   </button>
                 </li>

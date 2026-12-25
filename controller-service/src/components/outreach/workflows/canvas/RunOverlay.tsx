@@ -151,7 +151,7 @@ export default function RunOverlay({
   const steps = detail?.steps.length ?? 0
   const time = detail?.run.started_at ? fmt.date(detail.run.started_at, { dateStyle: 'medium', timeStyle: 'short' }) : '-'
   return (
-    <div data-testid="run-overlay" className="nodrag pointer-events-auto ml-auto flex min-w-0 max-w-full flex-wrap items-center gap-2 break-words rounded-lg border border-border-default bg-surface-elevated px-3 py-2 text-xs shadow-lg">
+    <div data-testid="run-overlay" className="nodrag pointer-events-auto ms-auto flex min-w-0 max-w-full flex-wrap items-center gap-2 break-words rounded-lg border border-border-default bg-surface-elevated px-3 py-2 text-xs shadow-lg">
       {error ? (
         <span className="min-w-0 text-red-600 dark:text-red-400">{error}</span>
       ) : !detail ? (

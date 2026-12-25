@@ -28,7 +28,7 @@ export default function TableView({ rows }: { rows: Record<string, unknown>[] })
   const cols = [...new Set(rows.slice(0, 20).flatMap(r => Object.keys(r)))].slice(0, MAX_COLS)
   return (
     <div className="overflow-auto" data-testid="table-view">
-      <table className="w-full border-collapse text-left text-[11px]">
+      <table className="w-full border-collapse text-start text-[11px]">
         <thead>
           <tr>
             {cols.map(c => (

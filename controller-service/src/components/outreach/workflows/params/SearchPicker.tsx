@@ -40,7 +40,7 @@ export function SearchPicker({ value, options, onChange, placeholder, label, dis
         role="combobox"
         aria-expanded={open}
         aria-controls={listId}
-        className={clearable && value ? 'pr-8' : ''}
+        className={clearable && value ? 'pe-8' : ''}
         placeholder={placeholder ?? t('params.search')}
         disabled={disabled}
         value={shown}
@@ -52,7 +52,7 @@ export function SearchPicker({ value, options, onChange, placeholder, label, dis
         onBlur={() => setOpen(false)}
       />
       {clearable && value && !disabled && (
-        <button type="button" aria-label={t('params.clear', { label })} className="absolute right-2 top-1/2 -translate-y-1/2 text-foreground-muted hover:text-foreground" onMouseDown={e => e.preventDefault()} onClick={() => onChange('')}>
+        <button type="button" aria-label={t('params.clear', { label })} className="absolute end-2 top-1/2 -translate-y-1/2 text-foreground-muted hover:text-foreground" onMouseDown={e => e.preventDefault()} onClick={() => onChange('')}>
           <X size={14} />
         </button>
       )}
@@ -62,7 +62,7 @@ export function SearchPicker({ value, options, onChange, placeholder, label, dis
             <li key={o.value} role="option" aria-selected={o.value === value}>
               <button
                 type="button"
-                className={`block w-full break-words px-3 py-2 text-left text-sm hover:bg-surface-secondary ${o.value === value ? 'font-medium text-foreground' : 'text-foreground-secondary'}`}
+                className={`block w-full break-words px-3 py-2 text-start text-sm hover:bg-surface-secondary ${o.value === value ? 'font-medium text-foreground' : 'text-foreground-secondary'}`}
                 onMouseDown={e => e.preventDefault()}
                 onClick={() => {
                   onChange(o.value)
@@ -70,7 +70,7 @@ export function SearchPicker({ value, options, onChange, placeholder, label, dis
                 }}
               >
                 {o.label}
-                {o.hint && <span className="ml-2 text-xs text-foreground-muted">{o.hint}</span>}
+                {o.hint && <span className="ms-2 text-xs text-foreground-muted">{o.hint}</span>}
               </button>
             </li>
           ))}

@@ -36,7 +36,7 @@ function Expiry({ at }: { at: Date }) {
   return (
     <span className={cls}>
       {f.date(at, {})}
-      <span className="text-xs ml-1.5">{d < 0 ? t('tenantTabs.shared.expiredAgo', { days: String(-d) }) : t('tenantTabs.shared.daysLeft', { days: String(d) })}</span>
+      <span className="text-xs ms-1.5">{d < 0 ? t('tenantTabs.shared.expiredAgo', { days: String(-d) }) : t('tenantTabs.shared.daysLeft', { days: String(d) })}</span>
     </span>
   )
 }

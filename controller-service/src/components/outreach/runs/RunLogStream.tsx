@@ -65,6 +65,7 @@ export default function RunLogStream({ logs, labelOf, live }: { logs: WorkflowRu
       </div>
       <div
         ref={box}
+        dir="ltr"
         role="log"
         aria-label={tr('log.aria')}
         className="max-h-[420px] space-y-1 overflow-auto"
@@ -82,12 +83,12 @@ export default function RunLogStream({ logs, labelOf, live }: { logs: WorkflowRu
               <Badge tone="muted">{rt.logKind(l.kind)}</Badge>
               {l.node_id && <span className="min-w-0 break-words text-foreground-secondary">{labelOf(l.node_id)}</span>}
               <span className="min-w-0 break-words text-foreground">{mask(l.message)}</span>
-              {l.duration_ms != null && <span className="ml-auto text-foreground-muted">{tr('log.ms', { ms: l.duration_ms })}</span>}
+              {l.duration_ms != null && <span className="ms-auto text-foreground-muted">{tr('log.ms', { ms: l.duration_ms })}</span>}
             </div>
             {l.data != null && (
               <details className="mt-1">
                 <summary className="cursor-pointer text-foreground-muted">{tr('log.data')}</summary>
-                <pre className="mt-1 max-h-48 overflow-auto rounded bg-surface-secondary p-2 text-[11px] text-foreground">{dataText(l.data)}</pre>
+                <pre dir="ltr" className="mt-1 max-h-48 overflow-auto rounded bg-surface-secondary p-2 text-[11px] text-foreground">{dataText(l.data)}</pre>
               </details>
             )}
           </div>

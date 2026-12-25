@@ -11,8 +11,8 @@ import BillsActions, { DeleteBillButton } from './BillsActions'
 import { spendGroupText } from './groups'
 import { inr } from './palette'
 
-const th = 'pb-2 pr-3 last:pr-0 text-left text-[11px] font-medium uppercase tracking-wide text-foreground-muted'
-const td = 'py-2 pr-3 last:pr-0 text-sm text-foreground'
+const th = 'pb-2 pe-3 last:pe-0 text-start text-[11px] font-medium uppercase tracking-wide text-foreground-muted'
+const td = 'py-2 pe-3 last:pe-0 text-sm text-foreground'
 
 const when = (f: Formatters, iso: string | null) => (iso ? f.date(iso, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '–')
 
@@ -69,7 +69,7 @@ export function SourceTile({ s }: { s: BillSource }) {
           {s.missing.length > 0 && (
             <p>
               <span className="font-medium">{t('profitability.bills.needs')} </span>
-              <code className="[overflow-wrap:anywhere]">{s.missing.join(', ')}</code>
+              <code dir="ltr" className="[overflow-wrap:anywhere]">{s.missing.join(', ')}</code>
             </p>
           )}
           {s.setup.map(x => (
@@ -121,7 +121,7 @@ export function BillsCard({
                 <th className={th}>{t('profitability.bills.for')}</th>
                 <th className={th}>{t('profitability.bills.period')}</th>
                 <th className={th}>{t('profitability.bills.store')}</th>
-                <th className={`${th} text-right`}>{t('profitability.bills.amount')}</th>
+                <th className={`${th} text-end`}>{t('profitability.bills.amount')}</th>
                 <th className={th}>{t('profitability.bills.by')}</th>
                 <th className={`${th} w-10`}>
                   <span className="sr-only">{t('profitability.bills.delete')}</span>
@@ -138,12 +138,12 @@ export function BillsCard({
                   <td className={td}>{billCategory(t, b.category)}</td>
                   <td className={`${td} tabular-nums`}>{b.from === b.to ? b.from : t('profitability.bills.range', { from: b.from, to: b.to })}</td>
                   <td className={td}>{storeName(b.tenant_id)}</td>
-                  <td className={`${td} text-right tabular-nums`}>
+                  <td className={`${td} text-end tabular-nums`}>
                     <span className="block font-semibold">{inr(b.amount_inr)}</span>
                     {b.currency !== 'INR' && <span className="block text-[11px] text-foreground-muted">{`${b.currency} ${b.amount.toLocaleString('en-IN', { maximumFractionDigits: 2 })}`}</span>}
                   </td>
                   <td className={`${td} text-xs text-foreground-muted`}>{b.created_by ?? '–'}</td>
-                  <td className={`${td} text-right`}>
+                  <td className={`${td} text-end`}>
                     <DeleteBillButton id={b.id} label={`${billerLabel(b.provider)} ${b.from}`} />
                   </td>
                 </tr>

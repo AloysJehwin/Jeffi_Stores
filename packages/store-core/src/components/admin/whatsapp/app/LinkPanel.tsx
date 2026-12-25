@@ -26,7 +26,7 @@ export default function LinkPanel({ connection, me, onLinked }: { connection: Wh
       onClick={() => setMode(m)}
       disabled={!manage || !!busy}
       aria-pressed={mode === m}
-      className={`min-w-0 rounded-xl border px-4 py-3 text-left text-sm transition-colors disabled:opacity-60 ${mode === m ? 'border-primary-500 bg-primary-500/5 ring-1 ring-primary-500/40' : 'border-border-default hover:bg-surface-secondary'}`}
+      className={`min-w-0 rounded-xl border px-4 py-3 text-start text-sm transition-colors disabled:opacity-60 ${mode === m ? 'border-primary-500 bg-primary-500/5 ring-1 ring-primary-500/40' : 'border-border-default hover:bg-surface-secondary'}`}
     >
       <span className="block font-medium text-foreground">{title}</span>
       <span className="mt-0.5 block text-xs text-foreground-muted">{text}</span>
@@ -69,7 +69,7 @@ export default function LinkPanel({ connection, me, onLinked }: { connection: Wh
                 <ul className="mt-1 flex min-w-0 flex-wrap gap-1.5">
                   {connection.missing.map(k => (
                     <li key={k} className="min-w-0 max-w-full">
-                      <code className="block rounded bg-surface-secondary px-1 py-0.5 font-mono [overflow-wrap:anywhere]">{k}</code>
+                      <code dir="ltr" className="block rounded bg-surface-secondary px-1 py-0.5 font-mono [overflow-wrap:anywhere]">{k}</code>
                     </li>
                   ))}
                 </ul>

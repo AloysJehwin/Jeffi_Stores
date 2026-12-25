@@ -19,7 +19,7 @@ export default function LabelEditor({ labels, suggestions = [], disabled, onChan
     <div>
       <div className="flex flex-wrap items-center gap-1.5">
         {labels.map(l => (
-          <span key={l} className="inline-flex h-6 items-center gap-1 rounded-full bg-primary-500/10 pl-2.5 pr-1 text-xs font-medium text-primary-700 dark:text-primary-300 whitespace-nowrap">
+          <span key={l} className="inline-flex h-6 items-center gap-1 rounded-full bg-primary-500/10 ps-2.5 pe-1 text-xs font-medium text-primary-700 dark:text-primary-300 whitespace-nowrap">
             {l}
             {!disabled && (
               <button type="button" aria-label={t('waApp.labels.remove', { label: l })} onClick={() => onChange(labels.filter(x => x !== l))} className="flex h-4 w-4 items-center justify-center rounded-full hover:bg-primary-500/20">
@@ -33,7 +33,7 @@ export default function LabelEditor({ labels, suggestions = [], disabled, onChan
       {!disabled && (
         <div className="mt-2">
           <div className="relative flex items-center">
-            <Plus className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-foreground-muted" />
+            <Plus className="pointer-events-none absolute start-2.5 h-3.5 w-3.5 text-foreground-muted" />
             <input
               value={draft}
               onChange={e => setDraft(e.target.value)}
@@ -46,7 +46,7 @@ export default function LabelEditor({ labels, suggestions = [], disabled, onChan
               maxLength={24}
               aria-label={t('waApp.labels.add')}
               placeholder={t('waApp.labels.add')}
-              className="h-8 w-full rounded-lg border border-border-default bg-surface pl-8 pr-2.5 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-primary-400"
+              className="h-8 w-full rounded-lg border border-border-default bg-surface ps-8 pe-2.5 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-primary-400"
             />
           </div>
           {options.length > 0 && (

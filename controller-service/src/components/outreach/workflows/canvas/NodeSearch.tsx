@@ -48,14 +48,14 @@ export default function NodeSearch({ where: picking, onPick, onClose, skip, slot
   return (
     <div ref={box} data-testid="node-search" className="nodrag absolute left-1/2 top-14 z-20 w-80 max-w-[calc(100%-1.5rem)] -translate-x-1/2 rounded-lg border border-border-default bg-surface-elevated p-2 shadow-lg">
       <div className="relative">
-        <Search size={14} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-foreground-muted" aria-hidden />
+        <Search size={14} className="pointer-events-none absolute start-2.5 top-1/2 -translate-y-1/2 text-foreground-muted" aria-hidden />
         <TextInput
           autoFocus
           aria-label={where}
           role="combobox"
           aria-expanded
           aria-controls="node-search-list"
-          className="pl-8"
+          className="ps-8"
           placeholder={tw('canvas.search.placeholder', { where })}
           value={q}
           onChange={e => setQ(e.target.value)}
@@ -79,7 +79,7 @@ export default function NodeSearch({ where: picking, onPick, onClose, skip, slot
           const Icon = iconFor(e.spec)
           return (
             <li key={e.id} role="option" aria-selected={i === at}>
-              <button type="button" onMouseEnter={() => setAt(i)} onClick={() => onPick(dropOf(e))} className={`flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs text-foreground ${i === at ? 'bg-surface-secondary' : ''}`}>
+              <button type="button" onMouseEnter={() => setAt(i)} onClick={() => onPick(dropOf(e))} className={`flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-start text-xs text-foreground ${i === at ? 'bg-surface-secondary' : ''}`}>
                 <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded ${CATEGORY_STYLE[e.category].tile}`}>
                   <Icon size={12} aria-hidden />
                 </span>

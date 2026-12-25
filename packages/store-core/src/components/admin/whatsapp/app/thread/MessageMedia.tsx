@@ -67,10 +67,10 @@ export function MediaViewer({ view, onClose, onChange, inline }: { view: MediaVi
         )}
         {many && (
           <>
-            <button type="button" onClick={() => step(-1)} aria-label={t('waThread.media.previousImage')} className="absolute left-2 top-1/2 -translate-y-1/2 h-9 w-9 rounded-full bg-surface-elevated text-foreground shadow flex items-center justify-center">
+            <button type="button" onClick={() => step(-1)} aria-label={t('waThread.media.previousImage')} className="absolute start-2 top-1/2 -translate-y-1/2 h-9 w-9 rounded-full bg-surface-elevated text-foreground shadow flex items-center justify-center">
               <ChevronLeft className="w-5 h-5" />
             </button>
-            <button type="button" onClick={() => step(1)} aria-label={t('waThread.media.nextImage')} className="absolute right-2 top-1/2 -translate-y-1/2 h-9 w-9 rounded-full bg-surface-elevated text-foreground shadow flex items-center justify-center">
+            <button type="button" onClick={() => step(1)} aria-label={t('waThread.media.nextImage')} className="absolute end-2 top-1/2 -translate-y-1/2 h-9 w-9 rounded-full bg-surface-elevated text-foreground shadow flex items-center justify-center">
               <ChevronRight className="w-5 h-5" />
             </button>
           </>
@@ -147,9 +147,10 @@ export function VoiceNote({ a }: { a: SupportAttachment }) {
     <div ref={box} className="w-full">
       <div className="flex items-center gap-2">
         <button type="button" onClick={toggle} aria-label={playing ? t('waThread.media.pauseVoice') : t('waThread.media.playVoice')} className="shrink-0 h-9 w-9 rounded-full bg-primary-500 hover:bg-primary-600 text-white flex items-center justify-center">
-          {playing ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4 ml-0.5" />}
+          {playing ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4 ms-0.5" />}
         </button>
         <div
+          dir="ltr"
           role="slider"
           tabIndex={0}
           aria-label={t('waThread.media.voicePosition')}
@@ -182,7 +183,7 @@ export function VoiceNote({ a }: { a: SupportAttachment }) {
           {rate}x
         </button>
       </div>
-      <div className="flex items-center justify-between pl-11 pr-1 mt-0.5">
+      <div className="flex items-center justify-between ps-11 pe-1 mt-0.5">
         <span className="text-[11px] text-foreground-muted tabular-nums">{dur || progress ? clockLabel(shown) : '0:00'}</span>
         {a.transcript && (
           <button type="button" onClick={() => setOpen(v => !v)} aria-expanded={open} className="inline-flex items-center gap-1 text-[11px] font-medium text-foreground-muted hover:underline">

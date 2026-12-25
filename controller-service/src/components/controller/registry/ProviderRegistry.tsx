@@ -102,7 +102,7 @@ export default function ProviderRegistry({ kind, canWrite }: { kind: ProviderKin
         />
         <button type="button" className={`${iconBtn} relative max-md:hit-44 h-control w-8`} aria-label={t('providers.registry.filters')} title={t('providers.registry.filters')} onClick={() => setFilterOpen(true)}>
           <SlidersHorizontal className="h-4 w-4" />
-          {activeFilters > 0 && <span className="absolute -right-1 -top-1 rounded-full bg-accent-500 px-1 text-[10px] text-white">{activeFilters}</span>}
+          {activeFilters > 0 && <span className="absolute -end-1 -top-1 rounded-full bg-accent-500 px-1 text-[10px] text-white">{activeFilters}</span>}
         </button>
         <div className="flex-1" />
         {canAdd && (
@@ -137,7 +137,7 @@ export default function ProviderRegistry({ kind, canWrite }: { kind: ProviderKin
                 <div className="min-w-0 flex-1 space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="text-sm font-medium text-foreground">{p.label}</span>
-                    <code className="font-mono text-xs text-foreground-muted">{p.slug}</code>
+                    <code dir="ltr" className="font-mono text-xs text-foreground-muted">{p.slug}</code>
                     <Badge tone={p.builtin ? 'blue' : 'muted'}>{p.builtin ? t('providers.registry.coded') : ADAPTER_LABEL[p.adapter] ?? p.adapter}</Badge>
                     <span className="text-xs text-foreground-muted">{t('providers.registry.priority', { n: p.priority })}</span>
                   </div>

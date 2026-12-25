@@ -212,7 +212,7 @@ export default function WaQuoteDraftPanel({ chatId: chatProp, messageIds: idsPro
                           {l.unit ? t('waApp.quote.qtyUnit', { unit: l.unit }) : t('waApp.quote.qty')}
                           <input type="number" min={0.01} step="any" value={l.qty} onChange={e => patch(l.key, { qty: Number(e.target.value) })} aria-label={t('waApp.quote.qtyFor', { name: l.picked.name })} className="mt-0.5 block w-16 h-8 px-2 rounded-lg border border-border-default bg-surface-elevated text-xs text-foreground tabular-nums" />
                         </label>
-                        <span className="shrink-0 w-16 text-right text-xs font-semibold tabular-nums text-foreground">{money(l.picked.price * (l.qty > 0 ? l.qty : 0))}</span>
+                        <span className="shrink-0 w-16 text-end text-xs font-semibold tabular-nums text-foreground">{money(l.picked.price * (l.qty > 0 ? l.qty : 0))}</span>
                       </div>
                     ) : (
                       <div className="space-y-1.5">

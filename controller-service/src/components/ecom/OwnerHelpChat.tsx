@@ -148,11 +148,11 @@ export default function OwnerHelpChat({ storeName }: { storeName: string }) {
         onClick={() => setOpen(o => !o)}
         aria-expanded={open}
         aria-controls="owner-help-panel"
-        className={`ecom-accent-bg ecom-focus fixed right-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-40 sm:right-6 sm:bottom-[max(1.5rem,env(safe-area-inset-bottom))] h-11 items-center gap-2 rounded-full px-4 text-sm font-semibold shadow-lg ${open ? 'hidden sm:flex' : 'flex'}`}
+        className={`ecom-accent-bg ecom-focus fixed end-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-40 sm:end-6 sm:bottom-[max(1.5rem,env(safe-area-inset-bottom))] h-11 items-center gap-2 rounded-full px-4 text-sm font-semibold shadow-lg ${open ? 'hidden sm:flex' : 'flex'}`}
       >
         <LifeBuoy aria-hidden className="h-4 w-4" />
         {t('helpChat.help')}
-        {unread && <span data-testid="help-unread" aria-label={t('helpChat.newReply')} className="absolute -right-0.5 -top-0.5 h-3 w-3 rounded-full border-2 border-surface-elevated bg-red-500" />}
+        {unread && <span data-testid="help-unread" aria-label={t('helpChat.newReply')} className="absolute -end-0.5 -top-0.5 h-3 w-3 rounded-full border-2 border-surface-elevated bg-red-500" />}
       </button>
 
       {open && (
@@ -160,14 +160,14 @@ export default function OwnerHelpChat({ storeName }: { storeName: string }) {
           id="owner-help-panel"
           role="dialog"
           aria-label={t('helpChat.help')}
-          className="fixed inset-x-0 bottom-0 z-50 flex h-[min(34rem,85dvh)] flex-col overflow-hidden rounded-t-2xl border border-border-default bg-surface-elevated pb-[env(safe-area-inset-bottom)] text-foreground shadow-2xl sm:inset-x-auto sm:bottom-24 sm:right-6 sm:h-[min(32rem,calc(100dvh-8rem))] sm:w-[22rem] sm:rounded-2xl sm:pb-0"
+          className="fixed inset-x-0 bottom-0 z-50 flex h-[min(34rem,85dvh)] flex-col overflow-hidden rounded-t-2xl border border-border-default bg-surface-elevated pb-[env(safe-area-inset-bottom)] text-foreground shadow-2xl sm:inset-x-auto sm:bottom-24 sm:end-6 sm:h-[min(32rem,calc(100dvh-8rem))] sm:w-[22rem] sm:rounded-2xl sm:pb-0"
         >
           <div className="flex items-start justify-between gap-3 border-b border-border-default px-4 py-3">
             <div className="min-w-0">
               <h2 className="text-base font-semibold">{t('helpChat.help')}</h2>
               <p className="text-xs text-foreground-muted">{t('helpChat.intro')}</p>
             </div>
-            <button type="button" onClick={() => setOpen(false)} aria-label={t('helpChat.close')} className="ecom-focus -mr-1 rounded-lg p-1.5 text-foreground-muted hover:bg-surface-secondary hover:text-foreground">
+            <button type="button" onClick={() => setOpen(false)} aria-label={t('helpChat.close')} className="ecom-focus -me-1 rounded-lg p-1.5 text-foreground-muted hover:bg-surface-secondary hover:text-foreground">
               <X aria-hidden className="h-4 w-4" />
             </button>
           </div>

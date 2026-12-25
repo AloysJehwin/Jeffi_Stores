@@ -7,6 +7,7 @@ import { DataTable, type DataCol } from '@/components/admin/kit'
 import RowActions, { type RowAction } from '@/components/admin/RowActions'
 import type { ShipmentRow } from '@controller/lib/orders/tenant-shipments-shared'
 import ShipmentCorrection from '../tabs/ShipmentCorrection'
+import Ltr from '@/components/ui/Ltr'
 
 const num = (v: string | null) => (v == null ? null : Number(v))
 const inr = (n: number | null) => (n == null ? '—' : `₹${n.toLocaleString('en-IN', { maximumFractionDigits: 2 })}`)
@@ -27,7 +28,7 @@ export default function ShipmentsTable({ tenantId, ownDelhivery, ownShiprocket =
   const mode = (s: ShipmentRow) => (s.payment_mode === 'cod' ? t('tenantDetail.shipments.cod') : t('tenantDetail.shipments.prepaid'))
   const cols: DataCol<ShipmentRow>[] = [
     { key: 'order', label: t('tenantDetail.shipments.order'), sort: s => s.order_number || '', render: s => <span className="font-medium text-foreground">{s.order_number || '—'}</span> },
-    { key: 'awb', label: t('tenantDetail.shipments.awb'), sort: s => s.awb_number || '', render: s => <span className="font-mono text-xs text-foreground-secondary">{s.awb_number}</span> },
+    { key: 'awb', label: t('tenantDetail.shipments.awb'), sort: s => s.awb_number || '', render: s => <span className="font-mono text-xs text-foreground-secondary"><Ltr>{s.awb_number}</Ltr></span> },
     { key: 'carrier', label: t('tenantDetail.shipments.carrier'), hideBelow: 'lg', sort: s => carrierOf(s), render: s => <span className="text-foreground-secondary">{carrierOf(s) === 'shiprocket' ? 'Shiprocket' : 'Delhivery'}{ownRow(s) ? ` · ${t('tenantDetail.shipments.own')}` : ''}</span> },
     { key: 'mode', label: t('tenantDetail.shipments.mode'), hideBelow: 'lg', sort: s => s.payment_mode || '', render: mode },
     { key: 'quoted', label: t('tenantDetail.shipments.quoted'), num: true, sort: s => num(s.shipping_amount) ?? -1, render: s => inr(num(s.shipping_amount)) },
@@ -54,7 +55,7 @@ export default function ShipmentsTable({ tenantId, ownDelhivery, ownShiprocket =
             <div className="flex items-start justify-between gap-2 min-w-0">
               <div className="min-w-0">
                 <p className="text-sm font-medium text-foreground break-words">{s.order_number || '—'}</p>
-                <p className="font-mono text-xs text-foreground-muted break-all">{s.awb_number}</p>
+                <p className="font-mono text-xs text-foreground-muted break-all"><Ltr>{s.awb_number}</Ltr></p>
               </div>
               {!ownRow(s) && <RowActions actions={actions(s)} />}
             </div>

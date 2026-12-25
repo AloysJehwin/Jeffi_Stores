@@ -117,7 +117,7 @@ export function Field({ label, value, wide }: { label: string; value: React.Reac
 }
 
 export function Mono({ children }: { children: React.ReactNode }) {
-  return <span className="font-mono text-xs break-all">{children}</span>
+  return <span dir="ltr" className="font-mono text-xs break-all">{children}</span>
 }
 
 function NotProvisioned() {
@@ -196,7 +196,7 @@ export function TenantTabNav({
         label: (
           <>
             {t.has(`tenantDetail.tabs.${key}`) ? t(`tenantDetail.tabs.${key}`) : label}
-            {badges?.[key] ? <span className="ml-0.5">{badges[key]}</span> : null}
+            {badges?.[key] ? <span className="ms-0.5">{badges[key]}</span> : null}
           </>
         ),
         href: `/tenants/${tenantId}?tab=${key}`,

@@ -19,6 +19,7 @@ import { useActionToast } from '@/components/admin/kit/toast'
 import type { ConnectorStatus } from '@controller/lib/team-access/connectors/types'
 import { targetName } from './team-text'
 import { useLiveRefresh } from '@/lib/client/live-refresh'
+import Ltr from '@/components/ui/Ltr'
 
 export type GrantState = 'requested' | 'approved' | 'active' | 'revoking' | 'revoked' | 'failed'
 export interface Grant {
@@ -147,7 +148,7 @@ export default function AccessGrantsClient({ initial, canWrite = true }: { initi
         <div className="overflow-x-auto rounded-xl border border-border-default bg-surface-elevated">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b border-border-default text-left text-xs text-foreground-muted">
+              <tr className="border-b border-border-default text-start text-xs text-foreground-muted">
                 <th className="px-3 py-2">{t('team.memberColumn')}</th>
                 <th className="px-3 py-2">{t('team.grants.connectorColumn')}</th>
                 <th className="px-3 py-2">{t('team.grants.targetColumn')}</th>
@@ -163,7 +164,7 @@ export default function AccessGrantsClient({ initial, canWrite = true }: { initi
                 <tr key={g.id} className="border-t border-border-default align-top">
                   <td className="px-3 py-2">
                     <div className="font-medium text-foreground">{g.user_name || g.user_email}</div>
-                    {g.user_name && <div className="text-xs text-foreground-muted">{g.user_email}</div>}
+                    {g.user_name && <div className="text-xs text-foreground-muted"><Ltr>{g.user_email}</Ltr></div>}
                   </td>
                   <td className="px-3 py-2 capitalize">{g.connector}</td>
                   <td className="px-3 py-2">
@@ -292,14 +293,14 @@ function RequestDialog({ connectors, onClose, onDone }: { connectors: ConnectorS
                     <li key={m.id}>
                       <button
                         type="button"
-                        className="block w-full break-words px-3 py-2 text-left text-sm hover:bg-surface-secondary"
+                        className="block w-full break-words px-3 py-2 text-start text-sm hover:bg-surface-secondary"
                         onClick={() => {
                           setMember(m)
                           setOpen(false)
                         }}
                       >
                         <span className="text-foreground">{m.name || m.email}</span>
-                        {m.name && <span className="ml-2 text-xs text-foreground-muted">{m.email}</span>}
+                        {m.name && <span className="ms-2 text-xs text-foreground-muted"><Ltr>{m.email}</Ltr></span>}
                       </button>
                     </li>
                   ))

@@ -228,7 +228,7 @@ export default function WorkflowsClient() {
         {imported && (
           <div role="status" data-testid="import-notice" className="mb-3 space-y-2 break-words rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-100">
             <p className="font-medium">{tx('imported', { name: imported.name })}</p>
-            <ul className="list-disc pl-5 text-xs">
+            <ul className="list-disc ps-5 text-xs">
               {imported.unresolved.map((u, i) => (
                 <li key={`${u.nodeId}-${u.field}-${i}`}>
                   {u.nodeId
@@ -282,7 +282,7 @@ export default function WorkflowsClient() {
                   role="radio"
                   aria-checked={pick === t.key}
                   onClick={() => setPick(t.key)}
-                  className={`rounded-lg border p-3 text-left text-sm ${pick === t.key ? 'border-accent-500 bg-surface-secondary' : 'border-border-default hover:bg-surface-secondary'}`}
+                  className={`rounded-lg border p-3 text-start text-sm ${pick === t.key ? 'border-accent-500 bg-surface-secondary' : 'border-border-default hover:bg-surface-secondary'}`}
                 >
                   <span className="flex items-center justify-between gap-2">
                     <span className="min-w-0 break-words font-medium text-foreground">{t.name}</span>
@@ -361,7 +361,7 @@ export default function WorkflowsClient() {
                       </div>
                     )}
                   </div>
-                  <div className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-2">
+                  <div className="ms-auto flex max-w-full flex-wrap items-center justify-end gap-2">
                     {(() => {
                       const st = workflowState(w.status, published)
                       return <Badge tone={st.tone}>{word(`state.${STATE_KEY[st.label]}`, st.label)}</Badge>

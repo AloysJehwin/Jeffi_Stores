@@ -152,7 +152,7 @@ export default function CallTranscript({ callId, lines, live }: { callId: string
         <span className="font-medium text-foreground">{tr('call.title')}</span>
         <Badge tone={state.tone}>{state.label}</Badge>
         {outcome && <Badge tone="muted">{outreach.callOutcome(outcome)}</Badge>}
-        <span className="ml-auto">
+        <span className="ms-auto">
           <IconButton icon={ExternalLink} label={tr('call.open')} href={`/workflows/calls/${callId}`} />
         </span>
       </div>

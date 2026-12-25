@@ -88,7 +88,7 @@ function CopyUrl({ url }: { url: string }) {
   const [copied, setCopied] = useState(false)
   return (
     <span className="flex min-w-0 items-center gap-2">
-      <code className="min-w-0 truncate font-mono text-xs" title={url}>{url}</code>
+      <code dir="ltr" className="min-w-0 truncate font-mono text-xs" title={url}>{url}</code>
       <button
         type="button"
         aria-label={t('providers.central.copyWebhookUrl')}
@@ -160,7 +160,7 @@ function Card({
               <p className="font-medium text-foreground">{t('providers.central.notSetTitle', { name: title })}</p>
               <p className="mt-0.5 text-xs text-foreground-muted">{breaks}</p>
               <p className="mt-1 text-xs text-foreground-muted [overflow-wrap:anywhere]">
-                {t.rich('providers.central.addSecret', { env, code: chunks => <code className="font-mono">{chunks}</code> })}
+                {t.rich('providers.central.addSecret', { env, code: chunks => <code dir="ltr" className="font-mono">{chunks}</code> })}
               </p>
             </div>
           </div>
@@ -172,7 +172,7 @@ function Card({
               <h4 className="text-xs font-semibold uppercase tracking-wide text-foreground-muted">{t('providers.central.account')}</h4>
               <dl className="mt-1 divide-y divide-border-default">
                 <Row label={t('providers.central.platformSecrets')}>
-                  <code className="font-mono text-xs [overflow-wrap:anywhere]">{env}</code>
+                  <code dir="ltr" className="font-mono text-xs [overflow-wrap:anywhere]">{env}</code>
                 </Row>
                 {status.hint && (
                   <Row label={provider === 'razorpay' ? t('providers.central.keyId') : t('providers.central.apiToken')}>

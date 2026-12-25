@@ -4,6 +4,7 @@ import { Settings } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import WaAvatar from './avatar'
 import { useWaApp } from './context'
+import Ltr from '@/components/ui/Ltr'
 
 export const qualityDot = (q: string | null | undefined) => (q === 'GREEN' ? 'bg-emerald-500' : q === 'YELLOW' ? 'bg-amber-500' : q === 'RED' ? 'bg-red-500' : 'bg-foreground-muted')
 
@@ -33,7 +34,7 @@ export default function BusinessHeader({ onOpenSettings, settingsOpen }: { onOpe
         <p className="truncate text-sm font-semibold text-foreground">{name}</p>
         <p className="flex items-center gap-1.5 truncate text-xs text-foreground-muted">
           <span title={c.status ? t('waApp.header.qualityStatus', { quality, status: metaWord(t, 'numberStatus', c.status) }) : t('waApp.header.quality', { quality })} className={`h-2 w-2 shrink-0 rounded-full ${qualityDot(c.quality)}`} aria-label={t('waApp.header.numberQuality', { quality })} />
-          <span className="truncate">{c.number}</span>
+          <span className="truncate"><Ltr>{c.number}</Ltr></span>
         </p>
       </div>
       <button

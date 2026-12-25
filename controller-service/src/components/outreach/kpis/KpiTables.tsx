@@ -9,8 +9,8 @@ import type { NamedRow } from '@controller/lib/outreach/kpis/report'
 import { oneDecimal, secondsToMs, useDuration } from './format'
 
 const COLS = ['calls', 'answered', 'accepted', 'nextStep', 'putOff', 'questions', 'duration'] as const
-const th = 'px-3 py-2 text-right font-medium whitespace-nowrap'
-const td = 'px-3 py-2 text-right tabular-nums text-foreground'
+const th = 'px-3 py-2 text-end font-medium whitespace-nowrap'
+const td = 'px-3 py-2 text-end tabular-nums text-foreground'
 
 // i18n-keys: controller.workflows.kpis.groups.cols.*
 /** The same KPIs per workflow, workflow version or agent version (the reference's by-version table). */
@@ -22,7 +22,7 @@ export function GroupTable({ title, rows, name }: { title: string; rows: NamedRo
       {rows.length ? (
         <div className="overflow-x-auto pb-2">
           <table className="w-full min-w-[640px] text-xs">
-            <thead className="text-left text-foreground-muted">
+            <thead className="text-start text-foreground-muted">
               <tr className="border-b border-border-default">
                 <th scope="col" className="px-4 py-2 font-medium sm:px-5">
                   {t('cols.name')}
@@ -101,7 +101,7 @@ export function ToolsCard({ tools }: { tools: ToolUse[] }) {
       {tools.length ? (
         <div className="overflow-x-auto pb-2">
           <table className="w-full min-w-[520px] text-xs">
-            <thead className="text-left text-foreground-muted">
+            <thead className="text-start text-foreground-muted">
               <tr className="border-b border-border-default">
                 <th scope="col" className="px-4 py-2 font-medium sm:px-5">
                   {t('cols.tool')}

@@ -76,7 +76,7 @@ export default function ItemsExpressionInput({ label, value, onChange, disabled,
   return (
     <div className="group relative space-y-1" data-testid="items-expression-input" onDragOver={e => hasField(e) && !disabled && e.preventDefault()} onDrop={onDrop}>
       {!disabled && (
-        <div role="group" aria-label={`${label}: ${IT.fixed} or ${IT.expression}`} className={`absolute -top-5 right-0 z-10 flex overflow-hidden rounded border border-border-default bg-surface-elevated focus-within:opacity-100 group-hover:opacity-100 ${isExpr ? '' : 'opacity-0'}`}>
+        <div role="group" aria-label={`${label}: ${IT.fixed} or ${IT.expression}`} className={`absolute -top-5 end-0 z-10 flex overflow-hidden rounded border border-border-default bg-surface-elevated focus-within:opacity-100 group-hover:opacity-100 ${isExpr ? '' : 'opacity-0'}`}>
           <button type="button" aria-pressed={!isExpr} className={`${TAB} ${!isExpr ? 'bg-accent-500 text-white' : 'text-foreground-muted hover:text-foreground'}`} onClick={() => isExpr && toFixed()}>{IT.fixed}</button>
           <button type="button" aria-pressed={isExpr} className={`${TAB} ${isExpr ? 'bg-accent-500 text-white' : 'text-foreground-muted hover:text-foreground'}`} onClick={() => !isExpr && toExpression()}>{IT.expression}</button>
         </div>
@@ -92,7 +92,7 @@ export default function ItemsExpressionInput({ label, value, onChange, disabled,
         <div onFocusCapture={claim}>{children}</div>
       ) : multiline && ai && !disabled ? (
         <AIEnrichButton fieldLabel={ai.fieldLabel} value={text} onChange={onChange} scope="settings:write" endpoint={WORKFLOW_AI_ENDPOINT} context={ai.context} multiline write>
-          <TextArea rows={4} aria-label={label} className="pr-8" value={text} placeholder={placeholder} onFocus={claim} onChange={e => onChange(e.target.value)} />
+          <TextArea rows={4} aria-label={label} className="pe-8" value={text} placeholder={placeholder} onFocus={claim} onChange={e => onChange(e.target.value)} />
         </AIEnrichButton>
       ) : multiline ? (
         <TextArea rows={4} aria-label={label} disabled={disabled} value={text} placeholder={placeholder} onFocus={claim} onChange={e => onChange(e.target.value)} />

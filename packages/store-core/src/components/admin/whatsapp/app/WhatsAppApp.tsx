@@ -107,7 +107,7 @@ function Shell() {
       }
       listOverlay={
         settingsMounted && (
-          <div className={`absolute inset-0 z-30 transition-transform duration-200 ${settingsOpen ? 'translate-x-0' : 'invisible -translate-x-full'}`} aria-hidden={!settingsOpen}>
+          <div className={`absolute inset-0 z-30 transition-transform duration-200 ${settingsOpen ? 'translate-x-0' : 'invisible -translate-x-full rtl:translate-x-full'}`} aria-hidden={!settingsOpen}>
             <SettingsDrawer onClose={() => setSettingsOpen(false)} />
           </div>
         )

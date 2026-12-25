@@ -29,6 +29,7 @@ import WaCustomerTools from './WaCustomerTools'
 import WaMediaTab from './WaMediaTab'
 import WaOrderTools from './WaOrderTools'
 import WaQuoteDraftPanel from './WaQuoteDraftPanel'
+import Ltr from '@/components/ui/Ltr'
 
 const fmt = (iso: string, locale: string, timeZone?: string) =>
   formatDate(iso, locale, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true }, timeZone)
@@ -154,7 +155,7 @@ export default function WaInfoPane({ chat, onClose, onChatChange }: { chat: Supp
           <div className="flex flex-col items-center gap-1 border-b border-border-default px-4 py-5 text-center">
             <WaAvatar name={title} colorKey={chat.customer.phone ?? chat.id} size="lg" />
             <p className="mt-2 max-w-full truncate text-lg font-semibold text-foreground">{title}</p>
-            {chat.customer.phone && chat.customer.name && <p className="text-sm text-foreground-muted">{chat.customer.phone}</p>}
+            {chat.customer.phone && chat.customer.name && <p className="text-sm text-foreground-muted"><Ltr>{chat.customer.phone}</Ltr></p>}
             {chat.customer.id && (
               <a href={ap(`/admin/customers/${chat.customer.id}`)} className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-primary-600 hover:underline dark:text-primary-400">
                 {t('waApp.info.account')} <ExternalLink className="h-3 w-3" />

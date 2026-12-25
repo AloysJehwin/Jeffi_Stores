@@ -111,7 +111,7 @@ export default function MessagingSenders({
       ))}
 
       <p className="text-xs text-foreground-muted">
-        {t.rich('tenantDetail.messaging.footer', { code: c => <code className="text-[11px]">{c}</code> })}
+        {t.rich('tenantDetail.messaging.footer', { code: c => <code dir="ltr" className="text-[11px]">{c}</code> })}
       </p>
     </div>
   )

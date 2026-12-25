@@ -571,10 +571,10 @@ export default function CampaignBuilder({ presets, initial, onClose, onCreated }
             <table className="w-full text-xs">
               <thead className="bg-surface-secondary text-foreground-secondary">
                 <tr>
-                  <th className="px-2 py-1 text-left font-medium">{t('googleAds.builder.ideasCols.keyword')}</th>
-                  <th className="px-2 py-1 text-right font-medium">{t('googleAds.builder.ideasCols.searches')}</th>
-                  <th className="px-2 py-1 text-left font-medium">{t('googleAds.builder.ideasCols.competition')}</th>
-                  <th className="px-2 py-1 text-right font-medium">{t('googleAds.builder.ideasCols.bid')}</th>
+                  <th className="px-2 py-1 text-start font-medium">{t('googleAds.builder.ideasCols.keyword')}</th>
+                  <th className="px-2 py-1 text-end font-medium">{t('googleAds.builder.ideasCols.searches')}</th>
+                  <th className="px-2 py-1 text-start font-medium">{t('googleAds.builder.ideasCols.competition')}</th>
+                  <th className="px-2 py-1 text-end font-medium">{t('googleAds.builder.ideasCols.bid')}</th>
                   <th />
                 </tr>
               </thead>
@@ -582,10 +582,10 @@ export default function CampaignBuilder({ presets, initial, onClose, onCreated }
                 {ideas.map(i => (
                   <tr key={i.text} className="border-t border-border-default">
                     <td className="px-2 py-1">{i.text}</td>
-                    <td className="px-2 py-1 text-right">{i.avgMonthlySearches ?? '-'}</td>
+                    <td className="px-2 py-1 text-end">{i.avgMonthlySearches ?? '-'}</td>
                     <td className="px-2 py-1">{i.competition ?? '-'}</td>
-                    <td className="px-2 py-1 text-right">{i.lowBid == null && i.highBid == null ? '-' : `${money(i.lowBid, 'INR', 2)} – ${money(i.highBid, 'INR', 2)}`}</td>
-                    <td className="px-2 py-1 text-right">
+                    <td className="px-2 py-1 text-end">{i.lowBid == null && i.highBid == null ? '-' : `${money(i.lowBid, 'INR', 2)} – ${money(i.highBid, 'INR', 2)}`}</td>
+                    <td className="px-2 py-1 text-end">
                       <button
                         type="button"
                         className="text-accent-700 hover:underline"
@@ -612,7 +612,7 @@ export default function CampaignBuilder({ presets, initial, onClose, onCreated }
           {problems.length > 0 ? (
             <>
               <p className="font-medium">{t('googleAds.builder.problems')}</p>
-              <ul className="list-disc pl-4">
+              <ul className="list-disc ps-4">
                 {problems.map(p => (
                   <li key={p}>{p}</li>
                 ))}

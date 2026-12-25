@@ -171,7 +171,7 @@ function NodeSettingsSection({ node, disabled, onChange }: { node: WorkflowNode;
               <button type="button" className={btnGhost} aria-expanded={showPin} onClick={() => setShowPin(v => !v)}>
                 {showPin ? tw('inspector.settings.hideOutput') : tw('inspector.settings.showOutput')}
               </button>
-              {showPin && <pre className="max-h-48 overflow-auto rounded bg-surface-secondary p-2 text-[11px] text-foreground">{JSON.stringify(node.pinned.output, null, 2)}</pre>}
+              {showPin && <pre dir="ltr" className="max-h-48 overflow-auto rounded bg-surface-secondary p-2 text-[11px] text-foreground">{JSON.stringify(node.pinned.output, null, 2)}</pre>}
               <p className="text-[11px]">{tw('inspector.settings.pinnedHelp')}</p>
             </div>
           )}
@@ -191,7 +191,7 @@ function AttachedSummary({ node, graph, onSelect }: { node: WorkflowNode; graph:
   const sub = !!nodeSpec(node.type)?.subNode || !!parent
   if (!slots.length && !sub) return null
   const link = (n: WorkflowNode) => (
-    <button key={n.id} type="button" className="min-w-0 max-w-full break-words rounded border border-border-default bg-surface px-1.5 py-0.5 text-left text-foreground hover:bg-surface-secondary" onClick={() => onSelect?.(n.id)}>
+    <button key={n.id} type="button" className="min-w-0 max-w-full break-words rounded border border-border-default bg-surface px-1.5 py-0.5 text-start text-foreground hover:bg-surface-secondary" onClick={() => onSelect?.(n.id)}>
       {subNodeTitle(n, words)}
     </button>
   )
@@ -303,7 +303,7 @@ export default function Inspector({ node, nodeIds, options, graph = EMPTY_GRAPH,
       <p className="text-xs text-foreground-muted">{words.description(node.type)}</p>
       {builder && (
         <div className={`flex items-center gap-2 rounded-lg border border-dashed px-2.5 py-1.5 text-xs text-foreground-muted ${groupStyle(builder).border}`} data-testid="inspector-builder">
-          <button type="button" className={`flex min-w-0 flex-1 items-center gap-2 rounded text-left hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 ${groupStyle(builder).text}`} onClick={onSelectBuilder}>
+          <button type="button" className={`flex min-w-0 flex-1 items-center gap-2 rounded text-start hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 ${groupStyle(builder).text}`} onClick={onSelectBuilder}>
             <Boxes size={13} className="shrink-0" aria-hidden />
             <span className="min-w-0 truncate">{tw('inspector.builder.in', { name: builder.label?.trim() || tw('canvas.builder.untitled') })}</span>
           </button>

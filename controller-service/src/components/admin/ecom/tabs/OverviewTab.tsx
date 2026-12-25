@@ -11,6 +11,7 @@ import { instanceStateLabel, isDeployed, placementLabel } from '../detail/labels
 import { ADDON_INFO, isAddonId } from '@/lib/billing/addons'
 import { dateIn, dateTimeIn, known } from './tabs-text'
 import RegionCard from './RegionCard'
+import Ltr from '@/components/ui/Ltr'
 
 // i18n-keys: controller.console.tenantTabs.overview.*
 
@@ -61,7 +62,7 @@ export default function OverviewTab({ d, owners }: { d: TenantDetailData; owners
         <Section title={tr('tenantTabs.overview.store')}>
           <FieldGrid>
             <Field label={tr('tenantTabs.overview.subdomain')} value={<Mono>{t.slug}.jeffistores.in</Mono>} />
-            <Field label={tr('tenantTabs.overview.customDomain')} value={t.custom_domain ? <span className="break-all">{t.custom_domain}</span> : '—'} />
+            <Field label={tr('tenantTabs.overview.customDomain')} value={t.custom_domain ? <span className="break-all"><Ltr>{t.custom_domain}</Ltr></span> : '—'} />
             <Field label={tr('tenantTabs.overview.plan')} value={<span className="capitalize">{t.plan || '—'}</span>} />
             <Field label={tr('tenantTabs.overview.planFee')} value={t.monthly_price_inr ? tr('tenantTabs.overview.perMonth', { amount: inr(t.monthly_price_inr) }) : '—'} />
             <Field label={tr('tenantTabs.overview.billing')} value={<span className="capitalize">{known(tr, 'tenantTabs.overview.billingInterval', t.billing_interval) ?? t.billing_interval}</span>} />
@@ -116,7 +117,7 @@ export function Surfaces({ t }: { t: TenantDetail }) {
                 {host} ↗
               </a>
             ) : (
-              <span className="font-mono text-xs text-foreground-muted break-all">{host}</span>
+              <span dir="ltr" className="font-mono text-xs text-foreground-muted break-all">{host}</span>
             )}
           </li>
         ))}
@@ -138,9 +139,9 @@ function Owners({ owners }: { owners: TenantOwner[] }) {
             <li key={o.id} className="flex items-start justify-between gap-3 min-w-0">
               <div className="min-w-0">
                 <div className="text-sm text-foreground break-all">{o.name || o.email}</div>
-                {o.name && <div className="text-xs text-foreground-muted break-all">{o.email}</div>}
+                {o.name && <div className="text-xs text-foreground-muted break-all"><Ltr>{o.email}</Ltr></div>}
               </div>
-              <div className="text-right shrink-0">
+              <div className="text-end shrink-0">
                 <div className="text-xs capitalize text-foreground-secondary">{known(tr, 'tenantTabs.overview.ownerRole', o.role) ?? o.role}</div>
                 <div className="text-xs text-foreground-muted">{tr('tenantTabs.overview.since', { date: dateIn(f, o.linked_at) })}</div>
               </div>
@@ -164,7 +165,7 @@ export function ApiOverview({ tenant: t, owners, approvals }: { tenant: TenantDe
     <div className="space-y-5 sm:space-y-6 min-w-0">
       <div className="rounded-xl border border-sky-500/40 bg-sky-500/5 p-4 sm:p-5">
         <span className="font-semibold text-foreground">{tr('tenantTabs.overview.apiWorkspace')}</span>
-        <span className="ml-2 text-sm text-foreground-muted">
+        <span className="ms-2 text-sm text-foreground-muted">
           {tr('tenantTabs.overview.apiWorkspaceNote')}
         </span>
       </div>

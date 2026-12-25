@@ -228,10 +228,10 @@ export default function WaThread({ chat, onBack, onToggleInfo, infoOpen, onChatC
         <button type="button" onClick={onBack} aria-label={t('waThread.thread.backToChats')} className="lg:hidden h-9 w-9 shrink-0 rounded-full flex items-center justify-center text-foreground-secondary hover:bg-surface-secondary">
           <ArrowLeft className="w-5 h-5" />
         </button>
-        <button type="button" onClick={onToggleInfo} aria-pressed={infoOpen} aria-label={t('waThread.thread.contactInfo')} className="min-w-0 flex-1 basis-52 flex items-center gap-2.5 text-left rounded-lg hover:bg-surface-secondary px-1 py-0.5">
+        <button type="button" onClick={onToggleInfo} aria-pressed={infoOpen} aria-label={t('waThread.thread.contactInfo')} className="min-w-0 flex-1 basis-52 flex items-center gap-2.5 text-start rounded-lg hover:bg-surface-secondary px-1 py-0.5">
           <span className="relative shrink-0">
             <span className="h-9 w-9 rounded-full bg-primary-100 dark:bg-primary-900/40 text-primary-700 dark:text-primary-300 text-sm font-semibold flex items-center justify-center">{initials(chat.customer.name)}</span>
-            <span className="absolute -bottom-0.5 -right-0.5">
+            <span className="absolute -bottom-0.5 -end-0.5">
               <WaActiveDot expiresAt={chat.waWindowExpiresAt} />
             </span>
           </span>
@@ -297,7 +297,7 @@ export default function WaThread({ chat, onBack, onToggleInfo, infoOpen, onChatC
             )
           )}
         </div>
-        <JumpToLatest show={unseen > 0 || !history.atBottom} count={unseen} onClick={() => { history.toBottom(); stick.current = true; setUnseen(0) }} className="absolute bottom-3 right-4" />
+        <JumpToLatest show={unseen > 0 || !history.atBottom} count={unseen} onClick={() => { history.toBottom(); stick.current = true; setUnseen(0) }} className="absolute bottom-3 end-4" />
         {view && <MediaViewer view={view} onClose={() => setView(null)} onChange={setView} />}
       </div>
 

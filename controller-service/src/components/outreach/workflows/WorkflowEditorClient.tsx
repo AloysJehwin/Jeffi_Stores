@@ -1014,7 +1014,7 @@ function Editor({ workflowId }: { workflowId: string }) {
           <h1 className="w-full break-words text-lg font-bold text-foreground">{name}</h1>
           <Badge tone={state.tone}>{stateLabel}</Badge>
           {publishedBadge}
-          <div className="ml-auto">{activeToggle}</div>
+          <div className="ms-auto">{activeToggle}</div>
         </div>
         <DesktopOnlyNotice title={tw('editor.mobileTitle')} message={tw('editor.mobileMessage')} />
         {runs}
@@ -1035,13 +1035,13 @@ function Editor({ workflowId }: { workflowId: string }) {
           <span className={`whitespace-nowrap text-xs ${save === 'error' ? 'text-red-600 dark:text-red-400' : 'text-foreground-muted'}`} aria-live="polite">
             {saveText}
             {save === 'error' && canWrite && (
-              <button type="button" className="ml-1.5 underline" onClick={() => void saveNow()}>
+              <button type="button" className="ms-1.5 underline" onClick={() => void saveNow()}>
                 {tw('editor.retry')}
               </button>
             )}
           </span>
         </div>
-        <div className="ml-auto flex flex-wrap items-center justify-end gap-x-3 gap-y-2">
+        <div className="ms-auto flex flex-wrap items-center justify-end gap-x-3 gap-y-2">
           <div className="flex items-center gap-2">
             {activeToggle}
             <IconButton icon={Save} label={tw('editor.saveDraft')} disabled={dis || save === 'saved' || save === 'saving'} onClick={() => void saveNow()} />
@@ -1070,7 +1070,7 @@ function Editor({ workflowId }: { workflowId: string }) {
           <span className="min-w-0 break-words">
             {tw('editor.conflict.savedElsewhere', { name: conflict.saved_by ?? tw('editor.conflict.someone'), time: fmt.date(conflict.saved_at, { hour: 'numeric', minute: '2-digit', second: '2-digit' }) })}
           </span>
-          <span className="ml-auto flex gap-2">
+          <span className="ms-auto flex gap-2">
             <button type="button" className={btnGhost} onClick={() => void reloadTheirs()}>
               {tw('editor.conflict.reload')}
             </button>
@@ -1096,7 +1096,7 @@ function Editor({ workflowId }: { workflowId: string }) {
               {([[tw('editor.webhook.url'), tw('editor.webhook.copyUrl'), hook.url], [tw('editor.webhook.secret'), tw('editor.webhook.copySecret'), hook.token]] as const).map(([k, copyLabel, v]) => (
                 <div key={k} className="flex items-center gap-2">
                   <span className="w-14 shrink-0 break-words text-xs text-foreground-muted">{k}</span>
-                  <code className="min-w-0 flex-1 truncate rounded bg-surface-secondary px-2 py-1 text-xs" title={v}>{v}</code>
+                  <code dir="ltr" className="min-w-0 flex-1 truncate rounded bg-surface-secondary px-2 py-1 text-xs" title={v}>{v}</code>
                   <IconButton icon={Copy} label={copyLabel} onClick={() => copy(v)} />
                 </div>
               ))}
@@ -1130,6 +1130,7 @@ function Editor({ workflowId }: { workflowId: string }) {
           }}
         >
           <ReactFlow
+            dir="ltr"
             nodes={rfNodes}
             edges={rfEdges}
             nodeTypes={nodeTypes}
@@ -1163,7 +1164,7 @@ function Editor({ workflowId }: { workflowId: string }) {
             <MiniMap pannable zoomable nodeColor={n => (n.type === 'note' ? '#fde047' : n.type === 'builder' ? groupStyle((n.data as BuilderGroupData).group).tint : 'var(--color-border-secondary)')} />
           </ReactFlow>
           {/* One column over the canvas: toolbar and run strip wrap, the executions list takes what height is left. */}
-          <div className="pointer-events-none absolute bottom-28 left-3 right-3 top-3 z-10 flex flex-col gap-2">
+          <div className="pointer-events-none absolute bottom-28 start-3 end-3 top-3 z-10 flex flex-col gap-2">
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div className="nodrag pointer-events-auto flex max-w-full flex-wrap items-center gap-1 rounded-lg border border-border-default bg-surface-elevated p-1 shadow-sm" role="toolbar" aria-label={tw('editor.canvasTools')}>
                 {itemsMode && (
@@ -1216,7 +1217,7 @@ function Editor({ workflowId }: { workflowId: string }) {
             {execOpen && <ExecutionsSidebar workflowId={workflowId} selectedRunId={selectedRunId} onSelect={setSelectedRunId} onClose={() => setExecOpen(false)} refreshKey={runsKey} />}
           </div>
           {chatNode && chatOpen && (
-            <div className="nodrag pointer-events-auto absolute bottom-3 right-3 z-20 h-[360px] w-[420px] max-w-[calc(100%-1.5rem)]">
+            <div className="nodrag pointer-events-auto absolute bottom-3 end-3 z-20 h-[360px] w-[420px] max-w-[calc(100%-1.5rem)]">
               <ChatPanel onSend={chat => itemsRun.execute('workflow', chatNode.id, chat)} running={!!itemsRun.running} onClose={() => setChatOpen(false)} />
             </div>
           )}
@@ -1307,7 +1308,7 @@ function Editor({ workflowId }: { workflowId: string }) {
                 <li key={n} className="flex items-start gap-2 text-sm">
                   <TriangleAlert size={14} className={`mt-0.5 shrink-0 ${i.level === 'error' ? 'text-red-600 dark:text-red-400' : 'text-amber-600 dark:text-amber-400'}`} aria-hidden />
                   {i.nodeId && node ? (
-                    <button type="button" className="min-w-0 break-words text-left text-foreground hover:underline" onClick={() => focusNode(i.nodeId!)}>
+                    <button type="button" className="min-w-0 break-words text-start text-foreground hover:underline" onClick={() => focusNode(i.nodeId!)}>
                       <span className="font-medium">{label}</span>: {i.message}
                     </button>
                   ) : (

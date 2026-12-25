@@ -81,7 +81,7 @@ export default function ServiceApprovals({
                   : a.note}
               </span>
               {a.status === 'pending' && (
-                <div className="flex flex-wrap gap-2 sm:ml-auto">
+                <div className="flex flex-wrap gap-2 sm:ms-auto">
                   <ActionButton variant="primary" action={{ label: t('tenantTabs.shared.approve'), icon: Check, onClick: () => decide(a.service, 'approved') }} />
                   <ActionButton
                     action={{

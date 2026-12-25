@@ -159,6 +159,7 @@ function LegacyExpressionInput({ label, value, onChange, disabled, multiline, pl
     disabled,
     value: text,
     className: isExpr ? 'font-mono' : '',
+    dir: isExpr ? 'ltr' : undefined,
     onFocus: () => {
       setFocused(true)
       claim()
@@ -185,9 +186,9 @@ function LegacyExpressionInput({ label, value, onChange, disabled, multiline, pl
           <Popover as="ul" open={pathsOpen} anchor={toolRow} placement="bottom-end" sameWidth onDismiss={() => setPathsOpen(false)} role="listbox" aria-label={t('ndv.insertValue')} className="max-h-52 min-w-48 overflow-auto rounded-lg border border-border-default bg-surface-elevated py-1 shadow-lg">
             {paths.map(p => (
               <li key={p.path} role="option" aria-selected={false}>
-                <button type="button" className="block w-full break-words px-3 py-2 text-left text-sm hover:bg-surface-secondary" onClick={() => pickPath(p.path)}>
+                <button type="button" className="block w-full break-words px-3 py-2 text-start text-sm hover:bg-surface-secondary" onClick={() => pickPath(p.path)}>
                   {p.label}
-                  <span className="ml-2 break-all font-mono text-xs text-foreground-muted">{p.path}</span>
+                  <span className="ms-2 break-all font-mono text-xs text-foreground-muted">{p.path}</span>
                 </button>
               </li>
             ))}
@@ -210,7 +211,7 @@ function LegacyExpressionInput({ label, value, onChange, disabled, multiline, pl
           {multiline && !isExpr ? (
             ai && !disabled ? (
               <AIEnrichButton fieldLabel={ai.fieldLabel} value={str} onChange={set} scope="settings:write" endpoint={WORKFLOW_AI_ENDPOINT} context={ai.context} multiline write>
-                <TextArea rows={4} {...common} className="pr-8" placeholder={placeholder} />
+                <TextArea rows={4} {...common} className="pe-8" placeholder={placeholder} />
               </AIEnrichButton>
             ) : (
               <TextArea rows={4} {...common} placeholder={placeholder} />
@@ -221,7 +222,7 @@ function LegacyExpressionInput({ label, value, onChange, disabled, multiline, pl
           <Popover as="ul" open={suggestions.length > 0} anchor={fieldBox} placement="bottom-start" sameWidth role="listbox" aria-label={t('ndv.suggestions')} className="max-h-40 overflow-auto rounded-lg border border-border-default bg-surface-elevated py-1 shadow-lg">
               {suggestions.map(s => (
                 <li key={s} role="option" aria-selected={false}>
-                  <button type="button" className="block w-full break-all px-3 py-1 text-left font-mono text-xs hover:bg-surface-secondary" onMouseDown={e => e.preventDefault()} onClick={() => apply(s)}>
+                  <button type="button" className="block w-full break-all px-3 py-1 text-start font-mono text-xs hover:bg-surface-secondary" onMouseDown={e => e.preventDefault()} onClick={() => apply(s)}>
                     {s}
                   </button>
                 </li>

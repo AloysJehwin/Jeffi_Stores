@@ -27,7 +27,7 @@ const ROLE_KEY: Record<string, string> = {
 /** Why the cluster can't be read, and how to connect it. */
 export function ClusterNotConnected({ reason, kubeconfig }: { reason: string; kubeconfig: string | null }) {
   const t = useTranslations('controller.console')
-  const code = (chunks: React.ReactNode) => <code className="font-mono text-xs">{chunks}</code>
+  const code = (chunks: React.ReactNode) => <code dir="ltr" className="font-mono text-xs">{chunks}</code>
   return (
     <EmptyState
       icon={<Unplug className="h-5 w-5" />}

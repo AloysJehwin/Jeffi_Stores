@@ -213,7 +213,7 @@ export default function TeamActivityClient({ members, initialMember }: { members
           {bySystem.map(([sys, s]) => (
             <li key={sys} title={s.errors.join('\n') || undefined} className="min-w-0 [overflow-wrap:anywhere]">
               {s.run ? t('team.activity.refreshed', { system: SYSTEM[sys].label, time: f.date(s.run, STAMP) }) : t('team.activity.neverRefreshed', { system: SYSTEM[sys].label })}
-              {s.errors.length > 0 && <span className="ml-1 text-red-600 dark:text-red-400">{s.errors.length === 1 ? s.errors[0] : t('team.activity.sourcesFailed', { count: s.errors.length })}</span>}
+              {s.errors.length > 0 && <span className="ms-1 text-red-600 dark:text-red-400">{s.errors.length === 1 ? s.errors[0] : t('team.activity.sourcesFailed', { count: s.errors.length })}</span>}
             </li>
           ))}
         </ul>

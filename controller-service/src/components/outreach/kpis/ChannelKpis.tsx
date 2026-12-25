@@ -32,7 +32,7 @@ export function ChannelStat({ metric: m }: { metric: ChannelMetric }) {
       <span title={label} className="min-w-0 truncate text-xs text-foreground-muted">
         {label}
       </span>
-      <span className="shrink-0 text-right">
+      <span className="shrink-0 text-end">
         <span className="text-sm font-bold tabular-nums text-foreground">{count(m.value)}</span>
         {(share != null || change != null) && (
           <span className="flex items-center justify-end gap-1.5 text-[11px] leading-tight tabular-nums text-foreground-muted">

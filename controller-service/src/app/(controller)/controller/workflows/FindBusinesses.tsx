@@ -153,7 +153,7 @@ export default function FindBusinesses({
       <FormGrid cols={3}>
         <FormField label={t('outreach.places.what')} htmlFor="places-query">
           <div ref={box} className="relative">
-            <Search aria-hidden className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-foreground-muted" />
+            <Search aria-hidden className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-foreground-muted" />
             <TextInput
               id="places-query"
               role="combobox"
@@ -161,7 +161,7 @@ export default function FindBusinesses({
               aria-controls="places-query-list"
               aria-autocomplete="list"
               autoComplete="off"
-              className="pl-9"
+              className="ps-9"
               maxLength={80}
               value={query}
               disabled={!canWrite}
@@ -187,7 +187,7 @@ export default function FindBusinesses({
                     onMouseDown={e => e.preventDefault()}
                     onClick={() => pick(o)}
                     onMouseEnter={() => setHi(i)}
-                    className={`w-full px-3 py-2 text-left text-sm ${i === hi ? 'bg-accent-50 text-accent-700 dark:bg-accent-900/20 dark:text-accent-300' : 'text-foreground-secondary'}`}
+                    className={`w-full px-3 py-2 text-start text-sm ${i === hi ? 'bg-accent-50 text-accent-700 dark:bg-accent-900/20 dark:text-accent-300' : 'text-foreground-secondary'}`}
                   >
                     {o.kind === 'recent' ? (
                       <span className="flex items-baseline justify-between gap-3">
@@ -232,13 +232,13 @@ export default function FindBusinesses({
             <div className="overflow-x-auto max-h-96 rounded-lg border border-border-default">
               <table className="w-full text-xs">
                 <thead>
-                  <tr className="text-left text-foreground-muted border-b border-border-default [&>th]:font-medium">
+                  <tr className="text-start text-foreground-muted border-b border-border-default [&>th]:font-medium">
                     <th className="px-3 py-1.5 w-8">
                       <div className="flex items-center"><Toggle size="sm" ariaLabel={t('outreach.places.tickAll')} checked={allTicked} disabled={!addable.length || !canWrite} onChange={on => setTicked(on ? new Set(addable.map(r => r.placeId)) : new Set())} /></div>
                     </th>
                     <th className="px-3 py-1.5">{t('outreach.places.business')}</th>
                     <th className="px-3 py-1.5">{t('outreach.lists.phone')}</th>
-                    <th className="px-3 py-1.5 text-right">{t('outreach.places.ratings')}</th>
+                    <th className="px-3 py-1.5 text-end">{t('outreach.places.ratings')}</th>
                     <th className="px-3 py-1.5">{t('outreach.lists.check')}</th>
                   </tr>
                 </thead>
@@ -260,7 +260,7 @@ export default function FindBusinesses({
                         {r.address && <div className="break-words text-foreground-muted">{r.address}</div>}
                       </td>
                       <td className="px-3 py-1.5 tabular-nums">{maskPhone(r.mobile ?? r.phone)}</td>
-                      <td className="px-3 py-1.5 text-right tabular-nums">{r.ratingCount ?? '-'}</td>
+                      <td className="px-3 py-1.5 text-end tabular-nums">{r.ratingCount ?? '-'}</td>
                       <td className="px-3 py-1.5">
                         {/* i18n-keys: controller.console.outreach.places.verdicts.* */}
                         <Badge tone={VERDICT_TONE[r.verdict]}>{t(`outreach.places.verdicts.${r.verdict}`)}</Badge>

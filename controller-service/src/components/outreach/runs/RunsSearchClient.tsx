@@ -213,9 +213,9 @@ export default function RunsSearchClient() {
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead>
-                    <tr className="border-b border-border-default text-left text-xs text-foreground-muted">
+                    <tr className="border-b border-border-default text-start text-xs text-foreground-muted">
                       {headers.map(h => (
-                        <th key={h.key} className={`whitespace-nowrap px-2 py-2 font-medium ${h.right ? 'text-right' : ''}`}>{h.label}</th>
+                        <th key={h.key} className={`whitespace-nowrap px-2 py-2 font-medium ${h.right ? 'text-end' : ''}`}>{h.label}</th>
                       ))}
                     </tr>
                   </thead>
@@ -240,9 +240,9 @@ export default function RunsSearchClient() {
                         </td>
                         {metaKeys.map(k => <td key={k} className="max-w-40 truncate px-2 py-2" title={r.meta?.[k]}>{r.meta?.[k] ?? '-'}</td>)}
                         <td className="whitespace-nowrap px-2 py-2">{rt.source(r.source)}</td>
-                        <td className="px-2 py-2 text-right tabular-nums">{r.steps}</td>
-                        <td className="whitespace-nowrap px-2 py-2 text-right tabular-nums">{duration(r)}</td>
-                        <td className="px-2 py-2 text-right"><IconButton icon={ExternalLink} label={tr('openRun')} href={runPath(r.id)} /></td>
+                        <td className="px-2 py-2 text-end tabular-nums">{r.steps}</td>
+                        <td className="whitespace-nowrap px-2 py-2 text-end tabular-nums">{duration(r)}</td>
+                        <td className="px-2 py-2 text-end"><IconButton icon={ExternalLink} label={tr('openRun')} href={runPath(r.id)} /></td>
                       </tr>
                     ))}
                   </tbody>
