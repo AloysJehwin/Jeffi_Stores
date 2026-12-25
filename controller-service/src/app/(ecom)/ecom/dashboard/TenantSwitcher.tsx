@@ -54,7 +54,7 @@ export default function TenantSwitcher({ items, value, disabled, onChange }: { i
         onClick={() => setOpen(o => !o)}
         onKeyDown={onKey}
         title={current.display_name}
-        className="org-square w-full flex items-center gap-3 rounded-xl border border-border-default bg-surface-elevated pl-3 pr-3 py-2.5 text-left text-sm font-semibold text-foreground transition-colors enabled:hover:border-[var(--org-gold)] disabled:opacity-100"
+        className="org-square w-full flex items-center gap-3 rounded-xl border border-border-default bg-surface-elevated ps-3 pe-3 py-2.5 text-start text-sm font-semibold text-foreground transition-colors enabled:hover:border-[var(--org-gold)] disabled:opacity-100"
       >
         <span className="inline-flex shrink-0 items-center justify-center w-7 h-7 rounded-lg org-rose org-burgundy-text text-[13px] font-display font-black uppercase">{current.display_name.slice(0, 1)}</span>
         <span className="flex-1 min-w-0">

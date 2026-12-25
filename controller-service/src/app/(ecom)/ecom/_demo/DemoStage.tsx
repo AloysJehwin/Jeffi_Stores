@@ -9,6 +9,7 @@ import { BrowserFrame } from '@controller/app/(ecom)/ecom/BrowserFrame'
 import { DemoProvider, useDemo } from './store'
 import StorefrontSurface from './StorefrontSurface'
 import AdminSurface from './AdminSurface'
+import { scrolled } from '@/lib/shared/reading-direction'
 
 function SurfaceFade({ surfaceKey, reduced, children }: { surfaceKey: string; reduced: boolean; children: ReactNode }) {
   if (reduced) {
@@ -39,11 +40,11 @@ function FlowTabs() {
   const { flow, flows, isPlaying, actions } = useDemo()
   const rowRef = useRef<HTMLDivElement>(null)
   const [more, setMore] = useState(false)
-  // Fade the right edge while chips are hidden past it, so narrow screens see the row scrolls.
+  // Fade the end edge while chips are hidden past it, so narrow screens see the row scrolls.
   useEffect(() => {
     const el = rowRef.current
     if (!el) return
-    const update = () => setMore(el.scrollLeft + el.clientWidth < el.scrollWidth - 4)
+    const update = () => setMore(scrolled(el) + el.clientWidth < el.scrollWidth - 4)
     update()
     el.addEventListener('scroll', update, { passive: true })
     const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(update)
@@ -78,8 +79,8 @@ function FlowTabs() {
         </div>
         <div
           aria-hidden
-          className={clsx('pointer-events-none absolute inset-y-0 right-0 w-12 transition-opacity', more ? 'opacity-100' : 'opacity-0')}
-          style={{ background: 'linear-gradient(to left, var(--color-surface), transparent)' }}
+          className={clsx('pointer-events-none absolute inset-y-0 end-0 w-12 transition-opacity', more ? 'opacity-100' : 'opacity-0')}
+          style={{ background: 'linear-gradient(calc(180deg + 90deg * var(--forward, 1)), var(--color-surface), transparent)' }}
         />
       </div>
       <button
@@ -88,7 +89,7 @@ function FlowTabs() {
         aria-label={isPlaying ? t('demo.controls.pause') : t('demo.controls.play')}
         className="shrink-0 flex items-center justify-center w-11 h-11 sm:w-10 sm:h-10 rounded-full org-sand org-sand-hover ecom-accent-text"
       >
-        {isPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4 ml-0.5" />}
+        {isPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4 ms-0.5" />}
       </button>
     </div>
   )
@@ -113,7 +114,7 @@ function Stepper() {
             key={c.id}
             type="button"
             onClick={() => actions.goToChapter(globalIndex)}
-            className="group text-left min-w-0 min-h-11 sm:min-h-0"
+            className="group text-start min-w-0 min-h-11 sm:min-h-0"
           >
             <div className="relative h-4 flex items-center">
               <span className="absolute inset-x-0 h-px bg-border-secondary" />
@@ -126,7 +127,7 @@ function Stepper() {
             </div>
             <div
               className={clsx(
-                'mt-2 text-xs break-words pr-1 sm:text-sm sm:truncate sm:pr-3',
+                'mt-2 text-xs break-words pe-1 sm:text-sm sm:truncate sm:pe-3',
                 active ? 'font-bold text-foreground' : 'text-foreground-muted'
               )}
             >

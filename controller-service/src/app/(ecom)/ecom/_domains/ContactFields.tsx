@@ -48,7 +48,7 @@ export default function ContactFields({ value, onChange, abroad = false }: { val
   return (
     <div className="space-y-4">
       <div role="radiogroup" aria-label={t('domains.contact.registeredTo')} className="flex flex-wrap items-center gap-2">
-        <span className="text-sm text-foreground-secondary mr-1">{t('domains.contact.registeredTo')}</span>
+        <span className="text-sm text-foreground-secondary me-1">{t('domains.contact.registeredTo')}</span>
         {pill('PERSON', t('domains.contact.me'))}
         {pill('COMPANY', t('domains.contact.business'))}
       </div>

@@ -274,7 +274,7 @@ export default function BillingClient({
             <div className="mt-1 text-sm opacity-75">{yearly ? t('billing.current.yearly') : t('billing.current.monthly')}</div>
           </div>
           {heroPrice != null && (
-            <div className="min-w-0 sm:text-right">
+            <div className="min-w-0 sm:text-end">
               <div className={heroFigure}><Money value={heroPrice} whole /></div>
               <div className="mt-1 text-xs opacity-75">{t('billing.hero.perMonth')}</div>
             </div>
@@ -383,14 +383,14 @@ export default function BillingClient({
                       {note && <div className="text-xs text-foreground-muted mt-0.5">{note}</div>}
                     </div>
                     <span className={`${pill} ${st.color}`}>{t(st.label)}</span>
-                    <div className="ml-auto min-w-[5.5rem] text-right text-sm font-semibold tabular-nums text-foreground">{t('billing.priceMo', { amount: rupees(l.amountPaise) })}</div>
+                    <div className="ms-auto min-w-[5.5rem] text-end text-sm font-semibold tabular-nums text-foreground">{t('billing.priceMo', { amount: rupees(l.amountPaise) })}</div>
                   </li>
                 )
               })}
             </ul>
             <div className="flex flex-wrap items-baseline justify-between gap-2 pt-3 text-sm">
               <span className="text-foreground-muted">{t('billing.monthlyTotal')}</span>
-              <span className="ml-auto text-right font-semibold text-foreground tabular-nums">
+              <span className="ms-auto text-end font-semibold text-foreground tabular-nums">
                 {t('billing.priceMo', { amount: rupees(overview.monthlyPaise) })}
                 {yearly && <span className="font-normal text-foreground-muted"> · {t('billing.billedYear', { amount: rupees(overview.cyclePaise) })}</span>}
               </span>

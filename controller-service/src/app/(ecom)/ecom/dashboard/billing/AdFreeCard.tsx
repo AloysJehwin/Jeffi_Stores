@@ -59,7 +59,7 @@ export default function AdFreeCard({ initial, tenantSlug }: { initial: AdFreeSta
   const price = t('billing.priceMonth', { amount: inr(s.priceInr) })
 
   const removeControl = confirming ? (
-    <div className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-3">
+    <div className="ms-auto flex max-w-full flex-wrap items-center justify-end gap-3">
       <span className="text-sm text-foreground">{t('billing.adFree.confirmRemove')}</span>
       <button onClick={() => act('remove')} disabled={busy} className={primary}>
         {busy ? t('billing.removing') : t('billing.remove')}
@@ -69,7 +69,7 @@ export default function AdFreeCard({ initial, tenantSlug }: { initial: AdFreeSta
       </button>
     </div>
   ) : (
-    <button onClick={() => setConfirming(true)} disabled={busy} className={`${ghost} ml-auto`}>
+    <button onClick={() => setConfirming(true)} disabled={busy} className={`${ghost} ms-auto`}>
       {t('billing.remove')}
     </button>
   )
@@ -99,7 +99,7 @@ export default function AdFreeCard({ initial, tenantSlug }: { initial: AdFreeSta
           <div className="text-lg font-bold text-foreground">{s.endsAt ? t('billing.adFree.until', { date: fmtDate(s.endsAt, locale) }) : t('billing.adFree.ending')}</div>
           <div className="text-sm text-foreground-muted mt-0.5">{t('billing.adFree.endingText')}</div>
         </div>
-        <button onClick={() => act('add')} disabled={busy} title={t('billing.adFree.keep', { price })} className={`${primary} ml-auto`}>
+        <button onClick={() => act('add')} disabled={busy} title={t('billing.adFree.keep', { price })} className={`${primary} ms-auto`}>
           {clip(t('billing.adFree.keep', { price }))}
         </button>
       </div>
@@ -111,7 +111,7 @@ export default function AdFreeCard({ initial, tenantSlug }: { initial: AdFreeSta
           <div className="text-lg font-bold text-foreground">{s.until ? t('billing.adFree.until', { date: fmtDate(s.until, locale) }) : t('billing.adFree.title')}</div>
           <div className="text-sm text-foreground-muted mt-0.5">{t('billing.adFree.walletText')}</div>
         </div>
-        <Link href={`/dashboard/billing/subscribe?tenant=${encodeURIComponent(tenantSlug)}`} className={`${primary} ml-auto`}>
+        <Link href={`/dashboard/billing/subscribe?tenant=${encodeURIComponent(tenantSlug)}`} className={`${primary} ms-auto`}>
           {t('billing.setUp')}
         </Link>
       </div>

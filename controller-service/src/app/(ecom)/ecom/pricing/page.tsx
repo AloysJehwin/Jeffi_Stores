@@ -133,9 +133,9 @@ export default async function PricingPage() {
       <JsonLd data={[software, faqLd(faqItems)]} />
       {/* Header */}
       <section className="relative overflow-hidden">
-        <div aria-hidden className="ecom-float-slow absolute -top-28 -right-24 -z-10 h-[300px] w-[300px] rounded-full sm:-top-36 sm:h-[460px] sm:w-[460px]" style={{ background: 'radial-gradient(circle at 30% 30%, var(--org-gold-soft), var(--org-sand) 60%, transparent 72%)' }} />
-        <div aria-hidden className="ecom-float absolute top-24 right-[18%] -z-10 hidden h-14 w-14 rounded-full sm:block" style={{ background: 'var(--org-gold)', opacity: 0.55 }} />
-        <div aria-hidden className="ecom-float absolute bottom-6 left-[44%] -z-10 hidden h-24 w-24 rotate-12 rounded-[2rem] sm:block" style={{ background: 'var(--org-rose-deep)', opacity: 0.5 }} />
+        <div aria-hidden className="ecom-float-slow absolute -top-28 -end-24 -z-10 h-[300px] w-[300px] rounded-full sm:-top-36 sm:h-[460px] sm:w-[460px]" style={{ background: 'radial-gradient(circle at 30% 30%, var(--org-gold-soft), var(--org-sand) 60%, transparent 72%)' }} />
+        <div aria-hidden className="ecom-float absolute top-24 end-[18%] -z-10 hidden h-14 w-14 rounded-full sm:block" style={{ background: 'var(--org-gold)', opacity: 0.55 }} />
+        <div aria-hidden className="ecom-float absolute bottom-6 start-[44%] -z-10 hidden h-24 w-24 rotate-12 rounded-[2rem] sm:block" style={{ background: 'var(--org-rose-deep)', opacity: 0.5 }} />
         <div className="w-full px-4 sm:px-6 lg:px-12 pt-12 pb-8 sm:pt-20 sm:pb-10">
           <Reveal>
             <Eyebrow>{t('pricing.heroEyebrow')}</Eyebrow>
@@ -238,11 +238,11 @@ export default async function PricingPage() {
           <table className="w-full text-sm">
             <thead>
               <tr>
-                <th className="sticky top-14 z-10 bg-surface-secondary rounded-tl-[2rem] text-left px-5 py-4 font-semibold text-foreground w-2/5">{t('pricing.feature')}</th>
+                <th className="sticky top-14 z-10 bg-surface-secondary rounded-ss-[2rem] text-start px-5 py-4 font-semibold text-foreground w-2/5">{t('pricing.feature')}</th>
                 {ordered.map(p => (
                   <th
                     key={p.slug}
-                    className={`sticky top-14 z-10 bg-surface-secondary px-4 py-4 text-center font-semibold last:rounded-tr-[2rem] ${p.slug === 'growth' ? 'ecom-accent-text' : 'text-foreground'}`}
+                    className={`sticky top-14 z-10 bg-surface-secondary px-4 py-4 text-center font-semibold last:rounded-se-[2rem] ${p.slug === 'growth' ? 'ecom-accent-text' : 'text-foreground'}`}
                   >
                     {p.name}
                     <div className="text-xs font-normal text-foreground-muted">

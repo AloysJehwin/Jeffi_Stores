@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import { useState } from 'react'
 import { render, screen, fireEvent } from '@testing-library/react'
 import { Segmented, ChoiceChips } from '@controller/app/(ecom)/ecom/_ui/choice'
@@ -28,6 +28,24 @@ describe('Segmented', () => {
     expect(document.activeElement).toBe(tab('Gamma'))
     fireEvent.keyDown(tab('Gamma'), { key: 'ArrowRight' })
     expect(tab('Alpha').getAttribute('aria-selected')).toBe('true')
+  })
+
+  it('takes ArrowLeft as next when the page reads right to left', () => {
+    render(<Seg />)
+    const tab = (n: string) => screen.getByRole('tab', { name: n })
+    const alpha = tab('Alpha')
+    const real = window.getComputedStyle.bind(window)
+    const spy = vi.spyOn(window, 'getComputedStyle').mockImplementation((el, pseudo) =>
+      new Proxy(real(el, pseudo), {
+        get: (s, k) => {
+          if (k === 'direction') return 'rtl'
+          const v = Reflect.get(s, k)
+          return typeof v === 'function' ? v.bind(s) : v
+        },
+      }))
+    fireEvent.keyDown(alpha, { key: 'ArrowLeft' })
+    spy.mockRestore()
+    expect(tab('Beta').getAttribute('aria-selected')).toBe('true')
   })
 })
 

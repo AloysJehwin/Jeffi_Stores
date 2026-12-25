@@ -23,7 +23,7 @@ export default function QuickscanDemo() {
               <div className="relative w-full max-w-64 rounded-2xl bg-surface-elevated p-4">
                 <p className="mb-1 text-xs font-semibold text-foreground-secondary">{t('apps.demos.quickscan.slip', { id: '#1043' })}</p>
                 <div className="relative py-2"><Laser on={beat < 2} /><Barcode className="h-16" /></div>
-                <Stamp when={beat >= 2} className="absolute -right-2 -top-3"><span className="grid h-12 w-12 place-items-center rounded-full org-burgundy-bg"><ScanLine className="h-6 w-6" /></span></Stamp>
+                <Stamp when={beat >= 2} className="absolute -end-2 -top-3"><span className="grid h-12 w-12 place-items-center rounded-full org-burgundy-bg"><ScanLine className="h-6 w-6" /></span></Stamp>
               </div>
               <p className="text-xs text-foreground-muted">{t('apps.demos.quickscan.hint')}</p>
               <Show when={beat >= 3}><Chip tone="ok">{t('apps.demos.quickscan.found')}</Chip></Show>

@@ -16,6 +16,7 @@ import { Reveal } from '../_ui/motion'
 import FadeSwap from './domains/FadeSwap'
 import StatusRail from './domains/StatusRail'
 import { DANGER, ERROR_TEXT } from './domains/tones'
+import Ltr from '@/components/ui/Ltr'
 
 interface State {
   enabled: boolean
@@ -194,12 +195,12 @@ export default function DomainPurchase({ tenantId, tenantSlug, siteId }: { tenan
               <Reveal as="li" key={o.id} delay={i * 0.07} y={12}>
                 <div className="ecom-lift rounded-2xl border border-border-default bg-surface p-4 text-sm">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="min-w-0 break-all font-mono text-base text-foreground">{o.domain}</span>
+                    <span className="min-w-0 break-all font-mono text-base text-foreground"><Ltr>{o.domain}</Ltr></span>
                     <FadeSwap id={o.status}>
                       <Badge tone={st.tone}>{st.label}</Badge>
                     </FadeSwap>
                     {o.status === 'active' && o.expires_at && (
-                      <span className="ml-auto text-xs text-foreground-muted">
+                      <span className="ms-auto text-xs text-foreground-muted">
                         {t(o.auto_renew ? 'domains.renews' : 'domains.expires', { date: fmtDate(o.expires_at, locale) })}
                         {o.auto_renew && o.renewalPriceInr ? ` · ${t('domains.perYear', { price: inr(o.renewalPriceInr) })}` : ''}
                       </span>
@@ -237,7 +238,7 @@ export default function DomainPurchase({ tenantId, tenantSlug, siteId }: { tenan
                           <li key={h.host} className="flex min-w-0 flex-col gap-0.5 sm:flex-row sm:items-center sm:gap-2">
                             <span className="shrink-0 break-words text-xs text-foreground-muted sm:w-28">{hostLabel(o, h.host)}</span>
                             <a href={`https://${h.host}`} target="_blank" rel="noopener noreferrer" className="inline-flex min-w-0 items-center gap-1 font-mono text-xs text-foreground underline-offset-2 hover:underline">
-                              <span className="min-w-0 break-all">{h.host}</span> <ExternalLink className="h-3 w-3 shrink-0" />
+                              <span className="min-w-0 break-all"><Ltr>{h.host}</Ltr></span> <ExternalLink className="h-3 w-3 shrink-0" />
                             </a>
                             {!h.live && <span className="text-[10px] text-foreground-muted">{t('domains.issuingHttps')}</span>}
                           </li>
@@ -287,7 +288,7 @@ export default function DomainPurchase({ tenantId, tenantSlug, siteId }: { tenan
                     </button>
                   )}
                   {openLog === o.id && (
-                    <ol className="mt-2 space-y-1 border-l border-border-default pl-3 text-xs text-foreground-secondary">
+                    <ol className="mt-2 space-y-1 border-s border-border-default ps-3 text-xs text-foreground-secondary">
                       {[...o.events].reverse().map((e, i) => (
                         <li key={i} className={`break-words ${e.level === 'error' ? ERROR_TEXT : ''}`}>
                           <span className="text-foreground-muted">{new Date(e.at).toLocaleString(intlTag(locale), { dateStyle: 'medium', timeStyle: 'short' })}</span> · {e.message}
@@ -315,7 +316,7 @@ export default function DomainPurchase({ tenantId, tenantSlug, siteId }: { tenan
               className="space-y-5 rounded-2xl border border-[color:var(--org-gold)] bg-surface p-4 sm:p-5"
             >
               <div>
-                <div className="font-mono text-lg text-foreground break-all">{picked.domain}</div>
+                <div className="font-mono text-lg text-foreground break-all"><Ltr>{picked.domain}</Ltr></div>
                 <ul className="mt-2 space-y-1 break-words text-sm text-foreground-secondary">
                   <li>
                     {t.rich('domains.priceFirstYear', { price: inr(picked.priceInr), balance: inr(s.walletInr), b: chunks => <span className="font-semibold text-foreground">{chunks}</span> })}

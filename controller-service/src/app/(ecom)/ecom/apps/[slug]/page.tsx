@@ -71,8 +71,8 @@ export default async function AppDetailPage({ params }: { params: Promise<{ slug
   return (
     <div className="bg-surface text-foreground">
       <section className="relative overflow-hidden">
-        <div aria-hidden className="org-gold-soft ecom-float-slow absolute -top-32 -left-32 h-80 w-80 rounded-full" />
-        <div aria-hidden className="org-rose ecom-float absolute -bottom-40 -right-32 h-96 w-96 rounded-full" />
+        <div aria-hidden className="org-gold-soft ecom-float-slow absolute -top-32 -start-32 h-80 w-80 rounded-full" />
+        <div aria-hidden className="org-rose ecom-float absolute -bottom-40 -end-32 h-96 w-96 rounded-full" />
         <div className="relative w-full px-4 sm:px-6 lg:px-12 pt-6 pb-12 sm:pt-10 sm:pb-16">
           <nav className="mb-6 sm:mb-8 text-sm text-foreground-muted">
             <Link href="/apps" className="inline-block py-3 -my-3 hover:text-foreground">{t('apps.title')}</Link>

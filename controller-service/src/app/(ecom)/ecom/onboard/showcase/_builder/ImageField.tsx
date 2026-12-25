@@ -100,12 +100,12 @@ export default function ImageField({
             type="button"
             onClick={() => onChange(null)}
             aria-label={t('showcase.upload.remove', { label })}
-            className="ecom-focus absolute -right-2 -top-2 grid h-6 w-6 place-items-center rounded-full border border-border-default bg-surface-elevated text-foreground-muted shadow-sm hover:text-foreground before:absolute before:-inset-2.5 before:content-['']"
+            className="ecom-focus absolute -end-2 -top-2 grid h-6 w-6 place-items-center rounded-full border border-border-default bg-surface-elevated text-foreground-muted shadow-sm hover:text-foreground before:absolute before:-inset-2.5 before:content-['']"
           >
             <X className="h-3.5 w-3.5" />
           </button>
         )}
-        {value && !busy && <PopCheck className="org-burgundy-bg pointer-events-none absolute -bottom-1.5 -right-1.5 h-5 w-5" />}
+        {value && !busy && <PopCheck className="org-burgundy-bg pointer-events-none absolute -bottom-1.5 -end-1.5 h-5 w-5" />}
         {value && busy && (
           <span className="absolute inset-0 grid place-items-center rounded-xl bg-white/70">
             <Loader2 className="h-5 w-5 animate-spin text-foreground-muted" />

@@ -2,6 +2,7 @@
 
 import { useRef, type ComponentType, type KeyboardEvent, type ReactNode } from 'react'
 import { Check } from 'lucide-react'
+import { arrowStep } from '@/lib/shared/reading-direction'
 
 // One selection vocabulary for the ecom portal (tokens in ecom.css): selected = ink, hover = sand, focus-visible = terracotta ring.
 
@@ -9,7 +10,7 @@ export const focusRing = 'ecom-focus'
 export const fieldCls = 'ecom-field border-border-default'
 export const currentRowCls = 'ecom-current'
 export const choiceCardCls = (on: boolean, radius = 'rounded-2xl') =>
-  `org-square relative ${radius} border text-left transition-colors ${focusRing} ${on ? 'border-[var(--sel-bg)] shadow-[0_0_0_1px_var(--sel-bg)]' : 'border-border-default hover:border-foreground-muted'}`
+  `org-square relative ${radius} border text-start transition-colors ${focusRing} ${on ? 'border-[var(--sel-bg)] shadow-[0_0_0_1px_var(--sel-bg)]' : 'border-border-default hover:border-foreground-muted'}`
 
 export function SelectedMark({ className = '' }: { className?: string }) {
   return (
@@ -44,9 +45,10 @@ function useRoving<T extends string>(options: Choice<T>[], onPick: (v: T) => voi
   const onKeyDown = (e: KeyboardEvent, i: number) => {
     const enabled = options.map((o, j) => (o.disabled ? -1 : j)).filter(j => j >= 0)
     const at = enabled.indexOf(i)
+    const step = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : arrowStep(e.key, e.currentTarget as HTMLElement)
     const next =
-      e.key === 'ArrowRight' || e.key === 'ArrowDown' ? enabled[(at + 1) % enabled.length]
-      : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? enabled[(at - 1 + enabled.length) % enabled.length]
+      step === 1 ? enabled[(at + 1) % enabled.length]
+      : step === -1 ? enabled[(at - 1 + enabled.length) % enabled.length]
       : e.key === 'Home' ? enabled[0]
       : e.key === 'End' ? enabled[enabled.length - 1]
       : undefined
@@ -142,11 +144,11 @@ export function ChoiceCards<T extends string>(props: {
             {o.content ?? (
               <>
                 {Icon && <Icon className="mb-2 h-5 w-5 text-foreground-secondary" />}
-                <div className="pr-6 text-sm font-semibold text-foreground">{o.label}</div>
+                <div className="pe-6 text-sm font-semibold text-foreground">{o.label}</div>
                 {o.description && <div className="mt-1 text-xs text-foreground-secondary">{o.description}</div>}
               </>
             )}
-            {on && <SelectedMark className="absolute right-3 top-3" />}
+            {on && <SelectedMark className="absolute end-3 top-3" />}
           </button>
         )
       })}

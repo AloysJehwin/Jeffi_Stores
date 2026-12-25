@@ -34,7 +34,7 @@ export default function CategoriesDemo() {
                   <span className="flex shrink-0 items-center gap-2">
                     {beat >= 4 && <span className="text-xs font-semibold org-sage-text">{t('apps.demos.categories.yes')}</span>}
                     <span aria-hidden className={clsx('flex h-6 w-11 rounded-full p-0.5 transition-colors duration-300', beat >= 4 ? 'org-burgundy-bg' : 'org-sand')}>
-                      <span className={clsx('h-5 w-5 rounded-full bg-surface-elevated shadow transition-transform duration-300', beat >= 4 && 'translate-x-5')} />
+                      <span className={clsx('h-5 w-5 rounded-full bg-surface-elevated shadow transition-transform duration-300', beat >= 4 && 'translate-x-5 rtl:-translate-x-5')} />
                     </span>
                   </span>
                 </div>
@@ -56,8 +56,8 @@ export default function CategoriesDemo() {
                     <Show when={i === 0 || beat >= 3 + i} className="rounded-2xl org-sand p-2.5">
                       <span className="flex min-w-0 items-center gap-2 text-sm font-semibold text-foreground"><Folder className="h-4 w-4 shrink-0 org-burgundy-text" /><span className="min-w-0 truncate">{cat(root)}</span></span>
                       {i === 0 && (
-                        <div className="relative ml-2 mt-2 pl-4">
-                          <Thread axis="y" to={Math.min(beat, 3) / 3} color="var(--org-gold)" className="absolute bottom-2 left-0 top-0 w-0.5" />
+                        <div className="relative ms-2 mt-2 ps-4">
+                          <Thread axis="y" to={Math.min(beat, 3) / 3} color="var(--org-gold)" className="absolute bottom-2 start-0 top-0 w-0.5" />
                           <ul className="space-y-1.5">
                             {SUBS.map((sub, j) => (
                               <li key={sub}>

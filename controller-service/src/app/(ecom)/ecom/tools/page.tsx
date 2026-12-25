@@ -18,7 +18,7 @@ export default async function ToolsHubPage() {
   return (
     <div className="text-foreground">
       <section className="relative overflow-hidden">
-        <div aria-hidden className="ecom-float-slow absolute -top-28 -right-24 -z-10 h-[260px] w-[260px] rounded-full sm:-top-36 sm:h-[420px] sm:w-[420px]" style={{ background: 'radial-gradient(circle at 30% 30%, var(--org-gold-soft), var(--org-sand) 60%, transparent 72%)' }} />
+        <div aria-hidden className="ecom-float-slow absolute -top-28 -end-24 -z-10 h-[260px] w-[260px] rounded-full sm:-top-36 sm:h-[420px] sm:w-[420px]" style={{ background: 'radial-gradient(circle at 30% 30%, var(--org-gold-soft), var(--org-sand) 60%, transparent 72%)' }} />
         <div className="w-full px-4 sm:px-6 lg:px-12 pt-12 pb-8 sm:pt-20 sm:pb-10">
           <Reveal>
             <Eyebrow>{t('tools.eyebrow')}</Eyebrow>

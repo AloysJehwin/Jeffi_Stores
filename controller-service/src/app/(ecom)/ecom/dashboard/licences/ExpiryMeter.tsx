@@ -15,7 +15,7 @@ export default function ExpiryMeter({ left, soon, lapsed }: { left: number; soon
     <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1">
       <div role="meter" aria-valuemin={0} aria-valuemax={365} aria-valuenow={lapsed ? 0 : days} aria-label={label} className="org-sand h-1.5 min-w-[8rem] flex-1 overflow-hidden rounded-full">
         <motion.div
-          className="h-full origin-left rounded-full"
+          className="h-full origin-left rtl:origin-right rounded-full"
           style={{ width: `${share * 100}%`, background: fill }}
           initial={reduce ? false : { scaleX: 0 }}
           animate={{ scaleX: 1 }}

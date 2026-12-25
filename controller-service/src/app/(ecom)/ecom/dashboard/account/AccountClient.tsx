@@ -10,6 +10,7 @@ import { Card } from '../_components/Card'
 import { fieldInput, primaryBtn, secondaryBtn, ghostBtn } from '../../onboard/ui'
 import { Reveal, Zari } from '../../_ui/motion'
 import { foreignNumber } from '@controller/lib/region/signup-countries'
+import Ltr from '@/components/ui/Ltr'
 
 async function post(url: string, body?: object): Promise<{ ok: boolean; data: any }> {
   const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body ?? {}) }).catch(() => null)
@@ -43,14 +44,14 @@ function Hero({ email, done }: { email: string; done: number }) {
   const reduce = useReducedMotion()
   return (
     <Reveal className="org-band-burgundy relative overflow-hidden rounded-[2rem] p-5 sm:p-6">
-      <span aria-hidden className="ecom-float-slow pointer-events-none absolute -right-6 -top-8 h-28 w-28 rounded-full" style={{ background: 'rgb(201 162 78 / 0.22)' }} />
+      <span aria-hidden className="ecom-float-slow pointer-events-none absolute -end-6 -top-8 h-28 w-28 rounded-full" style={{ background: 'rgb(201 162 78 / 0.22)' }} />
       <div className="relative flex items-center gap-4">
         <span aria-hidden className="inline-flex h-14 w-14 shrink-0 items-center justify-center rounded-full font-display text-2xl font-black" style={{ background: 'var(--org-gold)', color: 'var(--org-band)' }}>
           {email.slice(0, 1).toUpperCase()}
         </span>
         <div className="min-w-0">
           <div className="text-xs uppercase tracking-widest">{t('account.hero.signedInAs')}</div>
-          <div className="break-all font-display text-lg font-black">{email}</div>
+          <div className="break-all font-display text-lg font-black"><Ltr>{email}</Ltr></div>
         </div>
       </div>
       <Zari className="relative mt-4" />
@@ -59,7 +60,7 @@ function Hero({ email, done }: { email: string; done: number }) {
           {[0, 1].map(i => (
             <span key={i} className="h-1.5 flex-1 overflow-hidden rounded-full" style={{ background: 'rgb(243 228 204 / 0.2)' }}>
               {i < done && (
-                <motion.span className="block h-full origin-left" style={{ background: 'var(--org-gold)' }} initial={reduce ? false : { scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ duration: 0.7, delay: 0.3 + i * 0.2, ease: [0.2, 0.7, 0.2, 1] }} />
+                <motion.span className="block h-full origin-left rtl:origin-right" style={{ background: 'var(--org-gold)' }} initial={reduce ? false : { scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ duration: 0.7, delay: 0.3 + i * 0.2, ease: [0.2, 0.7, 0.2, 1] }} />
               )}
             </span>
           ))}

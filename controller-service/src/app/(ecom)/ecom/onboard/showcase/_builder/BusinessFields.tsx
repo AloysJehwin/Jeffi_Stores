@@ -13,6 +13,7 @@ import { SHOWCASE_HOST_PREFIX, type SocialNetwork } from '@/lib/showcase/types'
 import ImageField from './ImageField'
 import { hasContact, slugify, type BusinessForm, type DetailsForm } from './model'
 import type { SlugState } from './useShowcaseDetails'
+import Ltr from '@/components/ui/Ltr'
 
 // The business: name and site address, what it does, its story and logo; how people reach it; its social profiles.
 // The same fields as the store wizard's Store step (onboarding StoreStep), for a business rather than a shop.
@@ -142,7 +143,7 @@ export default function BusinessFields({
                     {t('showcase.business.tagline')} {optional}
                   </label>
                   <AIEnrichButton fieldLabel={t('showcase.business.tagline')} value={b.tagline} onChange={v => set({ tagline: v })} scope="settings:write" endpoint={ECOM_ENRICH_ENDPOINT} format="label" literal write maxLength={160} context={`Tagline on the one-page website of "${b.name}"${b.profession ? `, ${b.profession}` : ''}, in India.`}>
-                    <input id="sc-tagline" className={`${inp} pr-8`} maxLength={160} placeholder={t('showcase.business.taglinePlaceholder')} value={b.tagline} onChange={e => set({ tagline: e.target.value })} />
+                    <input id="sc-tagline" className={`${inp} pe-8`} maxLength={160} placeholder={t('showcase.business.taglinePlaceholder')} value={b.tagline} onChange={e => set({ tagline: e.target.value })} />
                   </AIEnrichButton>
                 </div>
                 <div>
@@ -152,7 +153,7 @@ export default function BusinessFields({
                   <AIEnrichButton fieldLabel={t('showcase.business.about')} value={b.about} onChange={v => set({ about: v })} scope="settings:write" endpoint={ECOM_ENRICH_ENDPOINT} format="plain" literal multiline write maxLength={2000} context={`The "About" text on the one-page website of "${b.name}"${b.profession ? `, ${b.profession}` : ''}, in India.${b.tagline ? ` Tagline: ${b.tagline}.` : ''} Written as the business, to its customers.`}>
                     <textarea
                       id="sc-about"
-                      className={`${inp} h-28 resize-y pr-8`}
+                      className={`${inp} h-28 resize-y pe-8`}
                       maxLength={2000}
                       placeholder={t('showcase.business.aboutPlaceholder')}
                       value={b.about}
@@ -283,7 +284,7 @@ export default function BusinessFields({
                   {raw.trim() && !url ? (
                     <p className={errCls}>{t('showcase.business.notProfile', { network: SOCIAL_NETWORK_LABELS[n] })}</p>
                   ) : url && url !== raw.trim() ? (
-                    <p className="mt-1 truncate text-[11px] text-foreground-muted" title={url}>{url}</p>
+                    <p className="mt-1 truncate text-[11px] text-foreground-muted" title={url}><Ltr>{url}</Ltr></p>
                   ) : null}
                 </div>
               )

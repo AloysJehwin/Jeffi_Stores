@@ -131,7 +131,7 @@ export default function StoreOverview({
                 <div key={tx.id} className={`ecom-hover flex items-center justify-between gap-3 px-6 py-3 text-sm transition-colors ${i > 0 ? 'border-t border-border-default/60' : ''}`}>
                   <div className="min-w-0 [overflow-wrap:anywhere]">
                     <span className="font-medium text-foreground">{tx.order_ref ?? tx.id.slice(0, 8)}</span>
-                    <span className="ml-2 text-xs text-foreground-secondary">{tx.is_cod ? 'COD' : tx.gateway}</span>
+                    <span className="ms-2 text-xs text-foreground-secondary">{tx.is_cod ? 'COD' : tx.gateway}</span>
                   </div>
                   <div className="flex shrink-0 flex-col items-end gap-1 sm:flex-row sm:items-center sm:gap-3">
                     <span className="font-semibold tabular-nums text-foreground">{fmt(Number(tx.tenant_share))}</span>

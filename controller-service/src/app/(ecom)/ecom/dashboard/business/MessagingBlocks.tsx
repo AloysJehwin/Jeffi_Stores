@@ -135,7 +135,7 @@ export default function MessagingBlocks({ kyb, onKyb, order }: { kyb: KybView; o
                 id="kyb-optin"
                 rows={3}
                 maxLength={1000}
-                className={`${fieldInput} pr-8`}
+                className={`${fieldInput} pe-8`}
                 value={usage.optIn}
                 onChange={e => setU('optIn', e.target.value)}
                 {...described('kyb-optin', errs['messagingUse.optIn'], true)}
@@ -148,7 +148,7 @@ export default function MessagingBlocks({ kyb, onKyb, order }: { kyb: KybView; o
                 id="kyb-sample"
                 rows={3}
                 maxLength={1000}
-                className={`${fieldInput} pr-8`}
+                className={`${fieldInput} pe-8`}
                 value={usage.sample}
                 placeholder={t('business.messaging.samplePlaceholder')}
                 onChange={e => setU('sample', e.target.value)}
@@ -169,12 +169,12 @@ export default function MessagingBlocks({ kyb, onKyb, order }: { kyb: KybView; o
                 )}
               </span>
             </label>
-            <ul id="kyb-policy" className="ml-7 mt-2 list-disc space-y-1 pl-4 text-xs text-foreground-secondary">
+            <ul id="kyb-policy" className="ms-7 mt-2 list-disc space-y-1 ps-4 text-xs text-foreground-secondary">
               {POLICY.map(line => (
                 <li key={line}>{t(`business.messaging.policy.${line}`)}</li>
               ))}
             </ul>
-            {errs['messagingUse.accept'] && <p className={`${errCls} ml-7`}>{errs['messagingUse.accept']}</p>}
+            {errs['messagingUse.accept'] && <p className={`${errCls} ms-7`}>{errs['messagingUse.accept']}</p>}
           </div>
         </div>
         <SaveRow dirty={usageDirty} busy={saving === 'messaging'} onSave={saveUsage} error={errs.messagingUse} />

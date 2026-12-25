@@ -60,13 +60,13 @@ export default function AppsGrid({ tags }: { tags: Record<string, string> }) {
                 {dark && (
                   <>
                     <Zari className="absolute inset-x-8 top-0" />
-                    <span aria-hidden className="ecom-float-slow absolute -right-12 -top-12 h-40 w-40 rounded-full border border-[var(--org-gold)] opacity-30" />
+                    <span aria-hidden className="ecom-float-slow absolute -end-12 -top-12 h-40 w-40 rounded-full border border-[var(--org-gold)] opacity-30" />
                   </>
                 )}
                 <Link href={`/apps#${group.group}`} className="group relative flex min-h-11 items-center gap-3">
                   <Medallion name={tile.icon} tone={tile.seal} />
                   <h3 className="min-w-0 flex-1 font-display font-black text-2xl break-words">{t(`apps.groups.${group.group}`)}</h3>
-                  <ArrowRight aria-hidden className="h-5 w-5 shrink-0 transition-transform group-hover:translate-x-1" />
+                  <ArrowRight aria-hidden className="h-5 w-5 shrink-0 transition-transform group-hover:translate-x-1 rtl:group-hover:translate-x-1" />
                 </Link>
                 <p className={clsx('relative mt-3 break-words text-sm sm:text-base', dark ? 'opacity-85' : 'text-foreground-secondary')}>{t(`apps.groupIntro.${group.group}`)}</p>
                 <ul className="relative mt-auto flex flex-wrap gap-2 pt-5">
@@ -99,7 +99,7 @@ export default function AppsGrid({ tags }: { tags: Record<string, string> }) {
             </span>
             <span className="inline-flex max-w-full items-center gap-2 font-display font-bold ecom-accent-text">
               {t('apps.grid.cta')}
-              <ArrowRight aria-hidden className="h-4 w-4 shrink-0 transition-transform group-hover:translate-x-1" />
+              <ArrowRight aria-hidden className="h-4 w-4 shrink-0 transition-transform group-hover:translate-x-1 rtl:group-hover:translate-x-1" />
             </span>
           </Link>
         </StaggerItem>

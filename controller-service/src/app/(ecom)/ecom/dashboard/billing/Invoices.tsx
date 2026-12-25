@@ -2,6 +2,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { intlTag } from '@jeffi/i18n'
 import { fmt } from '../_components/finance'
 import Rise from '../wallet/Rise'
+import Ltr from '@/components/ui/Ltr'
 
 export interface InvoiceRow { id: string; kind: string; number: string; view_url: string | null; total_inr: string; issued_at: Date | string }
 
@@ -24,7 +25,7 @@ export default function Invoices({ rows }: { rows: InvoiceRow[] }) {
           {rows.map((r, i) => (
             <Rise as="li" key={r.id} i={i} className="flex items-start justify-between gap-3 px-6 py-3">
               <div className="min-w-0">
-                <p className="font-mono text-xs text-foreground [overflow-wrap:anywhere]">{r.number}</p>
+                <p className="font-mono text-xs text-foreground [overflow-wrap:anywhere]"><Ltr>{r.number}</Ltr></p>
                 <p className="mt-0.5 text-xs text-foreground-muted">{day(r.issued_at)} · {KIND[r.kind] ? t(KIND[r.kind]) : r.kind}</p>
               </div>
               <div className="flex shrink-0 flex-col items-end">
@@ -38,21 +39,21 @@ export default function Invoices({ rows }: { rows: InvoiceRow[] }) {
           <table className="w-full min-w-[520px] text-sm">
             <thead className="org-sand text-foreground-secondary">
               <tr>
-                <th scope="col" className={`${th} text-left`}>{t('billing.invoices.col.number')}</th>
-                <th scope="col" className={`${th} text-left`}>{t('billing.invoices.col.date')}</th>
-                <th scope="col" className={`${th} text-left`}>{t('billing.invoices.col.for')}</th>
-                <th scope="col" className={`${th} text-right`}>{t('billing.invoices.col.total')}</th>
+                <th scope="col" className={`${th} text-start`}>{t('billing.invoices.col.number')}</th>
+                <th scope="col" className={`${th} text-start`}>{t('billing.invoices.col.date')}</th>
+                <th scope="col" className={`${th} text-start`}>{t('billing.invoices.col.for')}</th>
+                <th scope="col" className={`${th} text-end`}>{t('billing.invoices.col.total')}</th>
                 <th scope="col" className={th}><span className="sr-only">{t('billing.invoices.view')}</span></th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border-default">
               {rows.map((r, i) => (
                 <Rise as="tr" key={r.id} i={i}>
-                  <td className="whitespace-nowrap px-6 py-2.5 font-mono text-xs text-foreground">{r.number}</td>
+                  <td className="whitespace-nowrap px-6 py-2.5 font-mono text-xs text-foreground"><Ltr>{r.number}</Ltr></td>
                   <td className="whitespace-nowrap px-6 py-2.5 text-foreground-secondary">{day(r.issued_at)}</td>
                   <td className="px-6 py-2.5 text-foreground-secondary">{KIND[r.kind] ? t(KIND[r.kind]) : r.kind}</td>
-                  <td className="whitespace-nowrap px-6 py-2.5 text-right font-semibold tabular-nums text-foreground">{fmt(Number(r.total_inr))}</td>
-                  <td className="px-6 py-2.5 text-right">
+                  <td className="whitespace-nowrap px-6 py-2.5 text-end font-semibold tabular-nums text-foreground">{fmt(Number(r.total_inr))}</td>
+                  <td className="px-6 py-2.5 text-end">
                     {r.view_url && <a href={r.view_url} target="_blank" rel="noreferrer" className="ecom-focus rounded ecom-accent-text font-semibold underline">{t('billing.invoices.view')}</a>}
                   </td>
                 </Rise>

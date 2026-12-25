@@ -12,6 +12,7 @@ import { ghostBtn, noteCls, primaryBtn, secondaryBtn } from '../ui'
 import { StudioError, studioErrorText, studioPost, studioProduct, studioUrl, type StudioView } from './api'
 import StudioPreview, { DeviceToggle, usePreviewDevice } from './StudioPreview'
 import { MiniUi, fontsLink, styleBlurb, type MiniUiLook } from './StylePreview'
+import { arrowStep } from '@/lib/shared/reading-direction'
 
 // Ready-made themes: five styles, five palettes each, every one a full site ready at once with the owner's details
 // (lib/site/themes). Try one in the live preview before applying it; applying replaces the site (asked first when
@@ -87,7 +88,7 @@ function StyleCard({
   const refs = useRef<(HTMLButtonElement | null)[]>([])
   const at = palettes.indexOf(palette)
   const onKey = (e: KeyboardEvent) => {
-    const step = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0
+    const step = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : arrowStep(e.key, e.currentTarget as HTMLElement)
     if (!step) return
     e.preventDefault()
     const next = (at + step + palettes.length) % palettes.length
@@ -147,7 +148,7 @@ function StyleCard({
         <button type="button" onClick={onPreview} disabled={!ready || busy} className="ecom-focus ecom-hover org-square flex min-w-0 flex-1 items-center justify-center gap-1.5 px-2 py-3 text-center text-xs font-semibold text-foreground-secondary hover:text-foreground disabled:opacity-40">
           <Eye className="h-3.5 w-3.5" /> {t('studio.themes.preview')}
         </button>
-        <button type="button" onClick={onApply} disabled={!ready || busy || wearing} className="ecom-focus ecom-hover org-square flex min-w-0 flex-1 items-center justify-center gap-1.5 border-l border-border-default px-2 py-3 text-center text-xs font-semibold text-foreground hover:text-foreground disabled:opacity-40">
+        <button type="button" onClick={onApply} disabled={!ready || busy || wearing} className="ecom-focus ecom-hover org-square flex min-w-0 flex-1 items-center justify-center gap-1.5 border-s border-border-default px-2 py-3 text-center text-xs font-semibold text-foreground hover:text-foreground disabled:opacity-40">
           {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />} {t('studio.themes.use')}
         </button>
       </div>

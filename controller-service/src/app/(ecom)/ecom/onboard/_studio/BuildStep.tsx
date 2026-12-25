@@ -119,7 +119,7 @@ function SectionRow({
       >
         <GripVertical className="h-3.5 w-3.5" />
       </button>
-      <button type="button" data-section={section.id} onClick={onSelect} className="ecom-focus min-w-0 flex-1 rounded-lg px-1 py-1 text-left text-foreground [overflow-wrap:anywhere]">
+      <button type="button" data-section={section.id} onClick={onSelect} className="ecom-focus min-w-0 flex-1 rounded-lg px-1 py-1 text-start text-foreground [overflow-wrap:anywhere]">
         {section.label}
         {unfilled && (
           <span className="mt-0.5 block w-fit rounded-full bg-surface-secondary px-1.5 py-0.5 text-[10px] font-medium text-foreground-muted" title={t('studio.build.unfilledHint')}>
@@ -767,7 +767,7 @@ export default function BuildStep({
       {/* On desktop the page list and the preview scroll on their own, so the preview stays in view. A Showcase's one
           page needs no list: the preview takes its width. */}
       <div className={`grid grid-cols-1 gap-4 lg:h-[clamp(32rem,calc(100dvh-14rem),52rem)] ${showcase ? '' : 'lg:grid-cols-[15rem_minmax(0,1fr)]'}`}>
-        <nav hidden={showcase} aria-label={t('studio.phase.plan')} className="max-lg:-mx-1 max-lg:overflow-x-auto ecom-scroll-x lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain lg:pr-1 ecom-scroll-y">
+        <nav hidden={showcase} aria-label={t('studio.phase.plan')} className="max-lg:-mx-1 max-lg:overflow-x-auto ecom-scroll-x lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain lg:pe-1 ecom-scroll-y">
           <ul className="flex gap-1.5 px-1 lg:flex-col lg:gap-0.5 lg:px-0">
             {pages.map(p => {
               const on = p.key === current
@@ -783,7 +783,7 @@ export default function BuildStep({
                     }}
                     disabled={!viewable(p)}
                     aria-current={on ? 'page' : undefined}
-                    className={`ecom-focus flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm transition-colors disabled:cursor-default ${on ? 'ecom-current font-semibold text-foreground' : viewable(p) ? 'text-foreground-secondary ecom-hover hover:text-foreground' : 'text-foreground-muted'} max-lg:whitespace-nowrap max-lg:border max-lg:border-border-default`}
+                    className={`ecom-focus flex w-full items-center gap-2 rounded-xl px-3 py-2 text-start text-sm transition-colors disabled:cursor-default ${on ? 'ecom-current font-semibold text-foreground' : viewable(p) ? 'text-foreground-secondary ecom-hover hover:text-foreground' : 'text-foreground-muted'} max-lg:whitespace-nowrap max-lg:border max-lg:border-border-default`}
                   >
                     <span className="flex h-4 w-4 shrink-0 items-center justify-center">{icon(p)}</span>
                     <span className="min-w-0 flex-1">
@@ -809,7 +809,7 @@ export default function BuildStep({
           </ul>
         </nav>
 
-        <div className="min-w-0 lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain lg:pr-1 ecom-scroll-y">
+        <div className="min-w-0 lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain lg:pe-1 ecom-scroll-y">
           {homeReady && !building && !aiDown && (
             <div className="mb-3 flex flex-wrap items-center gap-2">
               {visualFirst && (
@@ -901,7 +901,7 @@ export default function BuildStep({
             // On wide screens it stays beside the preview and scrolls on its own, so Back is always in reach.
             <aside
               aria-label={t('studio.build.sectionsTitle')}
-              className="mt-4 xl:sticky xl:top-0 xl:-ml-1 xl:mt-0 xl:max-h-[calc(clamp(32rem,calc(100dvh-14rem),52rem)-3.5rem)] xl:overflow-y-auto xl:overflow-x-hidden xl:overscroll-contain xl:px-1 ecom-scroll-y"
+              className="mt-4 xl:sticky xl:top-0 xl:-ms-1 xl:mt-0 xl:max-h-[calc(clamp(32rem,calc(100dvh-14rem),52rem)-3.5rem)] xl:overflow-y-auto xl:overflow-x-hidden xl:overscroll-contain xl:px-1 ecom-scroll-y"
             >
               <StepSlide index={picked && openedFrom ? 1 : 0} room="-mx-1 px-1">
                 {picked && openedFrom ? (
@@ -918,7 +918,7 @@ export default function BuildStep({
                       >
                         <ArrowLeft className="h-4 w-4 shrink-0" /> {t('studio.build.allSections')}
                       </button>
-                      {editing && <Loader2 className="mr-1 h-3.5 w-3.5 shrink-0 animate-spin text-foreground-muted" aria-label={t('studio.build.saving')} />}
+                      {editing && <Loader2 className="me-1 h-3.5 w-3.5 shrink-0 animate-spin text-foreground-muted" aria-label={t('studio.build.saving')} />}
                     </div>
                     <div className="p-3">
                       <h3 className="mb-3 text-sm font-semibold text-foreground [overflow-wrap:anywhere]">{t('studio.build.wordsTitle', { section: picked.label })}</h3>

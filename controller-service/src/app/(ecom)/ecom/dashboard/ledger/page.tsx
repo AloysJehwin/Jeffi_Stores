@@ -83,7 +83,7 @@ export default async function LedgerPage({ searchParams }: { searchParams: Promi
                   footer={
                     <tr>
                       <td className="px-4 py-3 font-semibold text-foreground-secondary" colSpan={2}>{t('ledger.settlementBalance')}</td>
-                      <td className={`whitespace-nowrap px-4 py-3 text-right font-bold tabular-nums ${tone(billing.balance)}`}>{signed(billing.balance)}</td>
+                      <td className={`whitespace-nowrap px-4 py-3 text-end font-bold tabular-nums ${tone(billing.balance)}`}>{signed(billing.balance)}</td>
                       <td />
                     </tr>
                   }
@@ -94,7 +94,7 @@ export default async function LedgerPage({ searchParams }: { searchParams: Promi
                       <Rise as="tr" key={`${show}:${page}:${e.id}`} i={i} className={ROW}>
                         <td className="whitespace-nowrap px-4 py-3 text-foreground-secondary">{fmtDate(e.occurred_at, locale)}</td>
                         <td className="px-4 py-3"><span className={`whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium ${toneFill(amount)}`}>{ledgerEntryLabel(t, e.entry_type)}</span></td>
-                        <td className={`whitespace-nowrap px-4 py-3 text-right font-semibold tabular-nums ${tone(amount)}`}>{signed(amount)}</td>
+                        <td className={`whitespace-nowrap px-4 py-3 text-end font-semibold tabular-nums ${tone(amount)}`}>{signed(amount)}</td>
                         <td className="px-4 py-3 text-xs text-foreground-secondary"><span className="block min-w-[10rem] [overflow-wrap:anywhere]">{e.note ?? '—'}</span></td>
                       </Rise>
                     )

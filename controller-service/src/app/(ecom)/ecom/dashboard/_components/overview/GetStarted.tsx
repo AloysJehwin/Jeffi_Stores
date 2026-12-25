@@ -119,7 +119,7 @@ export default function GetStarted({ steps }: { steps: Step[] }) {
               </div>
               {!s.done && (
                 // A full row under the text on phones, so the button never squeezes it.
-                <div className="w-full pl-9 sm:w-auto sm:max-w-[45%] sm:shrink-0 sm:pl-0">
+                <div className="w-full ps-9 sm:w-auto sm:max-w-[45%] sm:shrink-0 sm:ps-0">
                   <Link
                     href={s.href}
                     title={s.cta}

@@ -82,7 +82,7 @@ export default async function SubscribePage({ searchParams }: { searchParams: Pr
                 {legacy.some(x => sameLine(x, l)) && (
                   <span className="org-gold-soft org-gold-text inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium">{t('billing.subscribe.moving')}</span>
                 )}
-                <span className="ml-auto min-w-[5.5rem] text-right text-sm font-semibold tabular-nums text-foreground">
+                <span className="ms-auto min-w-[5.5rem] text-end text-sm font-semibold tabular-nums text-foreground">
                   {l.amountPaise === 0 ? t('billing.subscribe.included') : t('billing.priceMo', { amount: rupees(l.amountPaise) })}
                 </span>
               </Rise>

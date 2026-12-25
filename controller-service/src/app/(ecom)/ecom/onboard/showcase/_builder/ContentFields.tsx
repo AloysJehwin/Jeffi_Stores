@@ -209,7 +209,7 @@ export default function ContentFields({ form, setForm, siteId }: { form: Details
                   {t('showcase.content.description')}
                 </label>
                 <AIEnrichButton fieldLabel={t('showcase.content.description')} value={s.description ?? ''} onChange={v => set({ description: v })} scope="settings:write" endpoint={ECOM_ENRICH_ENDPOINT} format="plain" literal multiline write={!!s.title.trim()} maxLength={600} context={`Description of the service "${s.title}"${s.price ? ` (${s.price})` : ''} on the website of ${subject}. A few sentences for customers.`}>
-                  <textarea id={`sv-desc-${i}`} className={`${inp} h-20 resize-y pr-8`} maxLength={600} value={s.description ?? ''} onChange={e => set({ description: e.target.value })} />
+                  <textarea id={`sv-desc-${i}`} className={`${inp} h-20 resize-y pe-8`} maxLength={600} value={s.description ?? ''} onChange={e => set({ description: e.target.value })} />
                 </AIEnrichButton>
               </div>
             </div>
@@ -256,7 +256,7 @@ export default function ContentFields({ form, setForm, siteId }: { form: Details
                   {t('showcase.content.description')}
                 </label>
                 <AIEnrichButton fieldLabel={t('showcase.content.description')} value={w.description ?? ''} onChange={v => set({ description: v })} scope="settings:write" endpoint={ECOM_ENRICH_ENDPOINT} format="plain" literal maxLength={600} context={`Caption of the past-work item "${w.title}" in the portfolio on the website of ${subject}. One or two short sentences.`}>
-                  <input id={`wk-desc-${i}`} className={`${inp} pr-8`} maxLength={600} value={w.description ?? ''} onChange={e => set({ description: e.target.value })} />
+                  <input id={`wk-desc-${i}`} className={`${inp} pe-8`} maxLength={600} value={w.description ?? ''} onChange={e => set({ description: e.target.value })} />
                 </AIEnrichButton>
               </div>
               {!w.image && <p className={`text-xs sm:col-span-2 ${errorCls}`}>{t('showcase.content.work.needPicture')}</p>}
@@ -380,7 +380,7 @@ export default function ContentFields({ form, setForm, siteId }: { form: Details
               </label>
               {/* Improve only: the answer's facts are the owner's. */}
               <AIEnrichButton fieldLabel={t('showcase.content.faqs.answer')} value={f.a} onChange={v => set({ a: v })} scope="settings:write" endpoint={ECOM_ENRICH_ENDPOINT} format="plain" literal multiline maxLength={1500} context={`Answer to the FAQ "${f.q}" on the website of ${subject}.`}>
-                <textarea id={`fq-a-${i}`} className={`${inp} h-20 resize-y pr-8`} maxLength={1500} value={f.a} onChange={e => set({ a: e.target.value })} />
+                <textarea id={`fq-a-${i}`} className={`${inp} h-20 resize-y pe-8`} maxLength={1500} value={f.a} onChange={e => set({ a: e.target.value })} />
               </AIEnrichButton>
             </div>
           </div>

@@ -221,7 +221,7 @@ export function HeroFilm({ film }: { film: DemoFilm }) {
         ) : (
           <>
             <PlayOverlay f={f} title={title} />
-            <div className="absolute bottom-3 right-3 flex items-center gap-2 sm:bottom-4 sm:right-4">
+            <div className="absolute bottom-3 end-3 flex items-center gap-2 sm:bottom-4 sm:end-4">
               <SoundButton f={f} title={title} big />
               <button
                 type="button"
@@ -256,7 +256,7 @@ function FilmTile({ film }: { film: DemoFilm }) {
         ) : (
           <>
             <PlayOverlay f={f} title={title} />
-            <div className="absolute bottom-2.5 right-2.5 flex gap-2">
+            <div className="absolute bottom-2.5 end-2.5 flex gap-2">
               <SoundButton f={f} title={title} />
               <button
                 type="button"

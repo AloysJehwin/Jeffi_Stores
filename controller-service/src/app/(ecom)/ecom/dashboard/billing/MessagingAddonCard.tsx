@@ -135,7 +135,7 @@ export default function MessagingAddonCard({ initial, tenantSlug }: { initial: M
               {s.checkoutUrl ? t('billing.sms.pendingApprove', { price }) : t('billing.sms.pendingWait', { price })}
             </div>
           </div>
-          <div className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-3">
+          <div className="ms-auto flex max-w-full flex-wrap items-center justify-end gap-3">
             {s.checkoutUrl && (
               <a href={s.checkoutUrl} className={primary}>
                 {t('billing.approvePayment')}
@@ -151,7 +151,7 @@ export default function MessagingAddonCard({ initial, tenantSlug }: { initial: M
               <div className="text-lg font-bold text-foreground">{headline}</div>
               <div className="text-sm text-foreground-muted mt-0.5">{sub}</div>
             </div>
-            {control && <div className="ml-auto flex max-w-full flex-wrap justify-end gap-2">{control}</div>}
+            {control && <div className="ms-auto flex max-w-full flex-wrap justify-end gap-2">{control}</div>}
           </div>
           <ul className="space-y-1.5">
             {covered.map(ch => {

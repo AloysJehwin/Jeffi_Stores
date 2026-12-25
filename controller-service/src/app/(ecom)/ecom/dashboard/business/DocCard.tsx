@@ -14,6 +14,7 @@ import type { KybDocView, KybView } from '@controller/lib/kyb/view'
 import { useStoreZone } from '@controller/components/ecom/StoreRegion'
 import { Badge, fieldInput, fieldLabel, ghostBtn, primaryBtn, secondaryBtn } from '../../onboard/ui'
 import { kybCall } from './api'
+import Ltr from '@/components/ui/Ltr'
 
 // One KYB document: the file on record and what its automatic check found, with upload, view, explain and remove.
 
@@ -192,7 +193,7 @@ export default function DocCard({
               {withNumber && doc.number && (
                 <>
                   {' · '}
-                  {numberLabel.split(',')[0]} <span className="font-mono text-foreground-secondary">{doc.number}</span>
+                  {numberLabel.split(',')[0]} <span className="font-mono text-foreground-secondary"><Ltr>{doc.number}</Ltr></span>
                 </>
               )}
               {doc.expiresOn && <> · {t('business.docCard.validUntilDate', { date: formatDate(`${doc.expiresOn}T00:00:00Z`, locale, DAY, 'UTC') })}</>}
@@ -204,7 +205,7 @@ export default function DocCard({
         <div aria-live="polite" className="flex flex-wrap items-center gap-1.5">
           {pill && (
             <Badge tone={pill.tone}>
-              {pill.busy && <Loader2 aria-hidden className="mr-1 h-3 w-3 animate-spin" />}
+              {pill.busy && <Loader2 aria-hidden className="me-1 h-3 w-3 animate-spin" />}
               {t(`business.docCard.pill.${pill.id}`)}
             </Badge>
           )}

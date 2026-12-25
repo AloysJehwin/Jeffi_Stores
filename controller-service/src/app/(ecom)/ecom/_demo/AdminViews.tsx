@@ -28,6 +28,7 @@ import {
   RFQ,
   demoDate,
 } from './data'
+import Ltr from '@/components/ui/Ltr'
 
 const PANEL = 'bg-surface-elevated rounded-xl border border-border-default'
 const BTN =
@@ -108,7 +109,7 @@ export type Col = {
   align?: 'left' | 'center' | 'right'
   cell: (row: Record<string, unknown>) => ReactNode
 }
-const AL: Record<string, string> = { left: 'text-left', center: 'text-center', right: 'text-right' }
+const AL: Record<string, string> = { left: 'text-start', center: 'text-center', right: 'text-end' }
 export function DataTable({
   cols,
   rows,
@@ -428,7 +429,7 @@ export function GstInvoiceView() {
       <div className="flex items-start justify-between gap-3 shrink-0">
         <div>
           <p className="text-xs text-foreground-muted uppercase tracking-wider">{t('demo.gst.taxInvoice')}</p>
-          <p className="text-sm font-semibold text-foreground mt-0.5">{inv.number}</p>
+          <p className="text-sm font-semibold text-foreground mt-0.5"><Ltr>{inv.number}</Ltr></p>
         </div>
         <ReceiptText className="w-5 h-5 ecom-accent-text" />
       </div>

@@ -8,6 +8,7 @@ import type { ShowcaseLead } from '@/lib/showcase/store'
 import { phoneLinks } from '@/lib/showcase/phone'
 import Truncate from '../../Truncate'
 import { useStoreZone } from '@controller/components/ecom/StoreRegion'
+import Ltr from '@/components/ui/Ltr'
 
 // formatDate takes the store's zone on the server render and in the browser alike (a server in UTC would otherwise disagree).
 const WHEN: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' }
@@ -35,7 +36,7 @@ export default function LeadCard({ lead: l, index, open, busy, marking, onToggle
       className="relative overflow-hidden rounded-[1.5rem] border border-border-default bg-surface-elevated p-5"
       style={l.readAt ? undefined : { borderColor: 'var(--org-burgundy)' }}
     >
-      {!l.readAt && <span aria-hidden className="absolute inset-y-0 left-0 w-1.5 ecom-accent-bg" />}
+      {!l.readAt && <span aria-hidden className="absolute inset-y-0 start-0 w-1.5 ecom-accent-bg" />}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex min-w-0 items-start gap-3">
           <span aria-hidden className={`hidden h-10 w-10 shrink-0 items-center justify-center rounded-full font-display text-base font-black sm:inline-flex ${l.readAt ? 'org-sand text-foreground-secondary' : 'org-rose org-burgundy-text'}`}>
@@ -52,7 +53,7 @@ export default function LeadCard({ lead: l, index, open, busy, marking, onToggle
             </p>
           </div>
         </div>
-        <div className="ml-auto flex min-w-0 max-w-full items-center gap-2">
+        <div className="ms-auto flex min-w-0 max-w-full items-center gap-2">
           <button
             type="button"
             onClick={onMark}
@@ -97,7 +98,7 @@ export default function LeadCard({ lead: l, index, open, busy, marking, onToggle
               )}
               {l.email && (
                 <a href={`mailto:${l.email}`} className={chip}>
-                  <Mail className="h-3.5 w-3.5 shrink-0" /> <Truncate>{l.email}</Truncate>
+                  <Mail className="h-3.5 w-3.5 shrink-0" /> <Truncate><Ltr>{l.email}</Ltr></Truncate>
                 </a>
               )}
             </div>

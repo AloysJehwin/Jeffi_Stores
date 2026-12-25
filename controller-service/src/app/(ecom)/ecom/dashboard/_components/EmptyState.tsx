@@ -19,10 +19,10 @@ function Art({ icon: Icon }: { icon: LucideIcon }) {
           <Icon className="h-5 w-5" />
         </span>
       </span>
-      <span className="ecom-float-slow absolute right-1 top-3 inline-flex">
+      <span className="ecom-float-slow absolute end-1 top-3 inline-flex">
         <span className="block h-2.5 w-2.5 rounded-full bg-[var(--org-gold)]" />
       </span>
-      <span className="ecom-float absolute bottom-2 left-2 inline-flex" style={{ animationDelay: '-3s' }}>
+      <span className="ecom-float absolute bottom-2 start-2 inline-flex" style={{ animationDelay: '-3s' }}>
         <span className="block h-2 w-2 rounded-full bg-[var(--org-burgundy)]" />
       </span>
     </span>

@@ -32,7 +32,7 @@ export default function EcomLanguage({ className = '', inline = false }: { class
         <Languages className="h-4 w-4" aria-hidden />
         <span lang={current}>{LOCALE_INFO[current as Locale]?.label ?? current}</span>
       </summary>
-      <ul className={`${inline ? '' : 'absolute right-0 z-50 w-44 shadow-lg shadow-black/[0.08]'} mt-1 rounded-2xl border border-border-default bg-surface-elevated p-1`}>
+      <ul className={`${inline ? '' : 'absolute end-0 z-50 w-44 shadow-lg shadow-black/[0.08]'} mt-1 rounded-2xl border border-border-default bg-surface-elevated p-1`}>
         {codes.length >= SEARCH_FROM && (
           <li className="p-1">
             <LanguageFilter count={codes.length} value={query} onChange={setQuery} />

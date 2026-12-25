@@ -65,11 +65,11 @@ export default async function ReferPage() {
             <div className="overflow-x-auto max-sm:hidden">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="border-b border-border-default text-left text-xs uppercase tracking-widest text-foreground-muted">
+                  <tr className="border-b border-border-default text-start text-xs uppercase tracking-widest text-foreground-muted">
                     <th className="px-4 py-3 font-semibold">{t('refer.col.merchant')}</th>
                     <th className="px-4 py-3 font-semibold">{t('refer.col.signedUp')}</th>
                     <th className="px-4 py-3 font-semibold">{t('refer.col.status')}</th>
-                    <th className="px-4 py-3 text-right font-semibold">{t('refer.col.reward')}</th>
+                    <th className="px-4 py-3 text-end font-semibold">{t('refer.col.reward')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -78,7 +78,7 @@ export default async function ReferPage() {
                       <td className="px-4 py-3 font-medium break-all">{r.label}</td>
                       <td className="px-4 py-3 text-foreground-secondary whitespace-nowrap">{fmtDate(r.signedUpAt, locale)}</td>
                       <td className="px-4 py-3"><Badge tone={r.status === 'rewarded' ? 'sage' : 'muted'}>{t(`refer.status.${r.status}`)}</Badge></td>
-                      <td className="px-4 py-3 text-right font-semibold tabular-nums">{r.rewardInr != null ? fmtWhole(r.rewardInr) : '-'}</td>
+                      <td className="px-4 py-3 text-end font-semibold tabular-nums">{r.rewardInr != null ? fmtWhole(r.rewardInr) : '-'}</td>
                     </tr>
                   ))}
                 </tbody>

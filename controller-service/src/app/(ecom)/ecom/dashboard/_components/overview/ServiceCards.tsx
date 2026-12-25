@@ -163,7 +163,7 @@ export default function ServiceCards({ tenant, store, services, showcase, usage,
               {detail && <span className="mt-1 block break-words text-sm text-foreground-secondary">{detail}</span>}
               <span className="ecom-accent-text mt-auto flex items-center gap-1 pt-4 text-sm font-semibold">
                 {cta}
-                <ArrowRight className="h-4 w-4 shrink-0 transition-transform group-hover:translate-x-1 motion-reduce:transition-none" aria-hidden />
+                <ArrowRight className="h-4 w-4 shrink-0 transition-transform group-hover:translate-x-1 rtl:group-hover:translate-x-1 motion-reduce:transition-none" aria-hidden />
               </span>
             </Link>
           </StaggerItem>

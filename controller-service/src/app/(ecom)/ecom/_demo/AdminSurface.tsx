@@ -205,7 +205,7 @@ function DashboardView({ reducedMotion }: { reducedMotion: boolean }) {
               <span className="min-w-0 break-words text-xs sm:text-sm text-foreground leading-snug sm:leading-snug">
                 {/* i18n-keys: controller.ecom.demo.activity.* */}
                 {t(`demo.activity.${row.message}`, row.values)}
-                <span className="text-foreground-muted text-xs ml-1">· {ago(row.minutesAgo)}</span>
+                <span className="text-foreground-muted text-xs ms-1">· {ago(row.minutesAgo)}</span>
               </span>
             </li>
           ))}
@@ -333,14 +333,14 @@ function DocsView() {
           <table className="hidden sm:table w-full text-sm">
             <thead>
               <tr className="text-[11px] text-foreground-secondary uppercase tracking-wider border-b border-border-default">
-                <th className="text-left font-semibold py-1.5">{t('demo.cols.product')}</th>
+                <th className="text-start font-semibold py-1.5">{t('demo.cols.product')}</th>
                 {/* i18n-ignore: tax code */}
-                <th className="text-left font-semibold py-1.5">HSN/SAC</th>
+                <th className="text-start font-semibold py-1.5">HSN/SAC</th>
                 {/* i18n-ignore: tax */}
                 <th className="text-center font-semibold py-1.5">GST%</th>
                 <th className="text-center font-semibold py-1.5">{t('demo.cols.qty')}</th>
-                <th className="text-right font-semibold py-1.5">{t('demo.cols.rate')}</th>
-                <th className="text-right font-semibold py-1.5">{t('demo.cols.amount')}</th>
+                <th className="text-end font-semibold py-1.5">{t('demo.cols.rate')}</th>
+                <th className="text-end font-semibold py-1.5">{t('demo.cols.amount')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border-default">
@@ -350,8 +350,8 @@ function DocsView() {
                   <td className="py-2 font-mono text-xs text-foreground-secondary">{INVOICE.hsn}</td>
                   <td className="py-2 text-center text-foreground-secondary tabular-nums">18%</td>
                   <td className="py-2 text-center text-foreground-secondary tabular-nums">{it.qty}</td>
-                  <td className="py-2 text-right text-foreground-secondary tabular-nums">{rupees(it.price)}</td>
-                  <td className="py-2 text-right text-foreground tabular-nums">{rupees(it.price * it.qty)}</td>
+                  <td className="py-2 text-end text-foreground-secondary tabular-nums">{rupees(it.price)}</td>
+                  <td className="py-2 text-end text-foreground tabular-nums">{rupees(it.price * it.qty)}</td>
                 </tr>
               ))}
             </tbody>

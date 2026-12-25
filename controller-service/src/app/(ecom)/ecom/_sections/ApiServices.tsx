@@ -48,7 +48,7 @@ export default async function ApiServices() {
 
       <div className="mt-8 flex flex-col items-stretch gap-3 sm:mt-10 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4">
         <Pill href="/signup" className="w-full sm:w-auto px-8 py-4 text-base">{t('site.api.getKey')}</Pill>
-        <span className="text-center sm:text-left text-sm text-foreground-secondary">{t('site.api.footnote', { price: rupees(docFrom), credit: rupees(SIGNUP_CREDIT_INR) })}</span>
+        <span className="text-center sm:text-start text-sm text-foreground-secondary">{t('site.api.footnote', { price: rupees(docFrom), credit: rupees(SIGNUP_CREDIT_INR) })}</span>
       </div>
     </section>
   )

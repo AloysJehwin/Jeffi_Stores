@@ -65,9 +65,9 @@ function DirectionCard({
       className={`org-square ecom-lift relative flex min-w-0 flex-col overflow-hidden rounded-2xl border-2 bg-surface-elevated transition-colors motion-safe:animate-fade-in-up ${selected ? 'border-[var(--org-burgundy)]' : 'border-border-default'}`}
       style={{ animationDelay: `${order * 90}ms`, animationDuration: '500ms', animationFillMode: 'backwards' }}
     >
-      <button type="button" onClick={onSelect} disabled={disabled} aria-pressed={selected} className="org-square ecom-focus flex flex-1 flex-col text-left disabled:cursor-not-allowed">
+      <button type="button" onClick={onSelect} disabled={disabled} aria-pressed={selected} className="org-square ecom-focus flex flex-1 flex-col text-start disabled:cursor-not-allowed">
         <DirectionLook d={d} storeName={storeName} />
-        <div className="flex-1 p-4 pr-10">
+        <div className="flex-1 p-4 pe-10">
           {d.reference && <span className="org-sand mb-1.5 inline-block max-w-full truncate rounded-full px-2 py-0.5 text-[11px] font-semibold text-foreground-secondary" title={d.reference}>{t('studio.directions.from', { reference: d.reference })}</span>}
           <div className="break-words text-sm font-semibold text-foreground">{d.name}</div>
           <p className="mt-1 line-clamp-5 text-xs text-foreground-secondary" title={d.layoutFeel}>
@@ -78,12 +78,12 @@ function DirectionCard({
           </p>
         </div>
       </button>
-      {selected && <PopCheck className="pointer-events-none absolute right-3 top-3 h-6 w-6 bg-[var(--org-gold)] text-[var(--org-burgundy-deep)]" iconClassName="h-3.5 w-3.5" />}
+      {selected && <PopCheck className="pointer-events-none absolute end-3 top-3 h-6 w-6 bg-[var(--org-gold)] text-[var(--org-burgundy-deep)]" iconClassName="h-3.5 w-3.5" />}
       <div className="flex border-t border-border-default">
         <button type="button" onClick={onShuffle} disabled={disabled || !!busy} className="org-square ecom-focus ecom-hover flex min-w-0 flex-1 items-center justify-center gap-1.5 px-2 py-2.5 text-xs font-semibold text-foreground-secondary hover:text-foreground disabled:opacity-40">
           {busy === 'shuffle' ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Shuffle className="h-3.5 w-3.5" />} {t('studio.directions.shuffle')}
         </button>
-        <button type="button" onClick={onNew} disabled={disabled || !!busy} className="org-square ecom-focus ecom-hover flex min-w-0 flex-1 items-center justify-center gap-1.5 border-l border-border-default px-2 py-2.5 text-xs font-semibold text-foreground-secondary hover:text-foreground disabled:opacity-40">
+        <button type="button" onClick={onNew} disabled={disabled || !!busy} className="org-square ecom-focus ecom-hover flex min-w-0 flex-1 items-center justify-center gap-1.5 border-s border-border-default px-2 py-2.5 text-xs font-semibold text-foreground-secondary hover:text-foreground disabled:opacity-40">
           {busy === 'new' ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />} {t('studio.directions.newDirection')}
         </button>
       </div>

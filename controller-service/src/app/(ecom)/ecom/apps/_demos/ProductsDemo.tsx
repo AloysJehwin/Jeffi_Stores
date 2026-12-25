@@ -104,7 +104,7 @@ export default function ProductsDemo() {
           {step === 'publish' && (
             <div className="flex h-full flex-col items-center justify-center text-center">
               <h3 className="font-display text-2xl font-black text-foreground">{t('apps.demos.products.readyTitle')}</h3>
-              <div className="mt-3 w-full max-w-xs space-y-2 text-left">
+              <div className="mt-3 w-full max-w-xs space-y-2 text-start">
                 {STEPS.slice(0, 3).map((s, i) => (
                   <Show key={s.id} when={beat > i} x={-16} y={0}><Row lead={<Tick on={beat > i} />} title={s.label} /></Show>
                 ))}
@@ -120,9 +120,9 @@ export default function ProductsDemo() {
               <div className="w-full max-w-xs overflow-hidden rounded-[2rem] org-sand">
                 <div className="relative grid aspect-[16/10] place-items-center org-rose">
                   <Art kind="headphones" className="h-28 w-28" />
-                  <span className="absolute right-3 top-3 grid h-10 w-10 place-items-center rounded-full bg-surface-elevated">
+                  <span className="absolute end-3 top-3 grid h-10 w-10 place-items-center rounded-full bg-surface-elevated">
                     <ShoppingCart className="h-4 w-4 text-foreground" />
-                    <Stamp when={beat >= 3} tilt={0} className="absolute -right-1 -top-1">
+                    <Stamp when={beat >= 3} tilt={0} className="absolute -end-1 -top-1">
                       <span className="grid h-5 w-5 place-items-center rounded-full org-burgundy-bg text-[11px] font-bold">1</span>
                     </Stamp>
                   </span>
