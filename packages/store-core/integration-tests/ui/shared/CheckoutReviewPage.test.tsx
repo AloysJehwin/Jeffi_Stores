@@ -179,6 +179,13 @@ describe('CheckoutReviewPage', () => {
     expect(await screen.findByText(/unable to accept orders right now/)).toBeInTheDocument()
   })
 
+  it('says a digital product needs an online payment the store has not set up, not a technical issue', async () => {
+    cart.cartItems = [{ ...cartItem, products: { ...cartItem.products, is_digital: true } }]
+    render(<CheckoutReviewPage />)
+    expect(await screen.findByText("This store can't take an online payment yet, so digital products can't be ordered here.")).toBeInTheDocument()
+    expect(screen.queryByText(/technical issue/)).toBeNull()
+  })
+
   it('writes the GST of a Buy Now line with two decimals in an Indian store', async () => {
     search = new URLSearchParams('intent=tok1')
     const cartFetch = fetchMock.getMockImplementation()!

@@ -62,6 +62,8 @@ export default async function EditProductPage({
   const hasReturns = await hasPlanScope(session?.role ?? '', session?.scopes ?? [], 'returns:read')
   const { getFeatureFlags } = await import('@/lib/catalog/site-controls')
   const flags = await getFeatureFlags()
+  const { takesOnlinePayment } = await import('@/lib/catalog/online-payment')
+  const onlinePaymentReady = flags.digitalProductsEnabled ? await takesOnlinePayment(flags) : true
 
   // Several drafts can be open on a product: ?draft=<id> picks one, else open your own.
   const draftRow = await queryOne<{
@@ -295,6 +297,7 @@ export default async function EditProductPage({
           hasReturns={hasReturns}
           subscriptionsEnabled={flags.subscriptionsEnabled}
           digitalProductsEnabled={flags.digitalProductsEnabled}
+          onlinePaymentReady={onlinePaymentReady}
         />
       </RecordTabs>
     </FormPage>

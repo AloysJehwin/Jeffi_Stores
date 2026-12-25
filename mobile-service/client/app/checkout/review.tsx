@@ -896,7 +896,7 @@ export default function CheckoutReviewScreen() {
           ) : null}
 
           {noPaymentMethod ? (
-            <Notice tone="danger">{tr('cannotAccept')}</Notice>
+            <Notice tone="danger">{tr(hasDigital ? 'digitalNeedsOnlinePay' : 'cannotAccept')}</Notice>
           ) : (
             <Button
               {...(orderAndPay

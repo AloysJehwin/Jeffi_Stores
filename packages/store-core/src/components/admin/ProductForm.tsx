@@ -1,7 +1,8 @@
 'use client'
 
 import React, { startTransition, useState, useEffect, useRef, useCallback, useMemo } from 'react'
-import { Badge, Dialog, DraftLockBanner, FormFooter, LockedFieldset, Tabs, stickyAboveFooter } from '@/components/admin/kit'
+import { Badge, Banner, Dialog, DraftLockBanner, FormFooter, LockedFieldset, Tabs, stickyAboveFooter } from '@/components/admin/kit'
+import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
 import { DEFAULT_CURRENCY, currencySymbol } from '@jeffi/i18n'
@@ -234,6 +235,8 @@ interface ProductFormProps {
   // Site Controls master switches (effective = master && the product's own flag).
   subscriptionsEnabled?: boolean // default true
   digitalProductsEnabled?: boolean // default true
+  /** False while the store takes no online payment: shoppers can't order a digital product then. */
+  onlinePaymentReady?: boolean
   /** Draft lock state from the server (initialDraftLock), so a non-holder renders read-only. */
   initialLock?: DraftLockState | null
   /** FAQs to edit: the draft's staged list, else the live rows. */
@@ -497,6 +500,7 @@ export default function ProductForm({
   hasReturns = true,
   subscriptionsEnabled = true,
   digitalProductsEnabled = true,
+  onlinePaymentReady = true,
   initialLock,
   initialFaqs = [],
   initialMedia = null,
@@ -5619,6 +5623,17 @@ export default function ProductForm({
                           />
                         )}
                       </div>
+                      {isDigital && !onlinePaymentReady && (
+                        <Banner ok={false}>
+                          {t.rich('productForm.digital.noOnlinePayment', {
+                            link: chunks => (
+                              <Link href={ap('/admin/settings/site-controls?tab=payments')} className="font-medium underline">
+                                {chunks}
+                              </Link>
+                            ),
+                          })}
+                        </Banner>
+                      )}
                       {isDigital && (
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-border-default">
                           <div>

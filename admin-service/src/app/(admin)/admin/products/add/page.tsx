@@ -17,6 +17,8 @@ export default async function AddProductPage() {
   const hasInventory = await hasPlanScope(session?.role ?? '', session?.scopes ?? [], 'inventory:read')
   const { getFeatureFlags } = await import('@/lib/catalog/site-controls')
   const flags = await getFeatureFlags()
+  const { takesOnlinePayment } = await import('@/lib/catalog/online-payment')
+  const onlinePaymentReady = flags.digitalProductsEnabled ? await takesOnlinePayment(flags) : true
   const t = await getTranslations('admin.commerce')
 
   return (
@@ -29,6 +31,7 @@ export default async function AddProductPage() {
         hasInventory={hasInventory}
         subscriptionsEnabled={flags.subscriptionsEnabled}
         digitalProductsEnabled={flags.digitalProductsEnabled}
+        onlinePaymentReady={onlinePaymentReady}
       />
     </FormPage>
     </MobileEditBlock>

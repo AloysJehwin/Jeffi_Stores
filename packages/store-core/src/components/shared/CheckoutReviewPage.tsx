@@ -1989,7 +1989,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
 
               {noPaymentMethod ? (
                 <div className="ui-card bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 px-4 py-3 rounded-lg text-sm">
-                  {t('unableToAccept')}
+                  {hasDigital ? tpay('digitalNeedsOnlinePay') : t('unableToAccept')}
                 </div>
               ) : (
                 <form onSubmit={handleSubmitOrder}>
