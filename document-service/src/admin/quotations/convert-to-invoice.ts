@@ -34,7 +34,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
 
     const quotation = await queryOne<any>(
-      `SELECT q.*, EXISTS(SELECT 1 FROM business_rfqs WHERE converted_quotation_id = q.id) AS from_rfq
+      `SELECT q.*, EXISTS(SELECT 1 FROM business_rfqs WHERE converted_quotation_id = q.id) AS from_rfq,
+              (SELECT r.user_id FROM business_rfqs r WHERE r.converted_quotation_id = q.id LIMIT 1) AS rfq_user_id
        FROM quotations q WHERE q.id = $1`,
       [id]
     )
@@ -269,12 +270,12 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
           shipping_address_id,
           subtotal, tax_amount, taxable_amount,
           cgst_amount, sgst_amount, igst_amount, total_amount,
-          needs_delivery, notes, currency
+          needs_delivery, notes, currency, user_id
         ) VALUES (
           $1, $2, $3, $4, $5,
           $6, $7, $8, $9, $10, $11,
           $12, $13, $14, $15, $16, $17, $18,
-          $19, $20, COALESCE((SELECT q.currency FROM quotations q WHERE q.id = $21), (SELECT public.store_currency()))
+          $19, $20, COALESCE((SELECT q.currency FROM quotations q WHERE q.id = $21), (SELECT public.store_currency())), $22
         ) RETURNING id, order_number`,
         [
           (quotation.from_rfq ? 'BUS-' : 'OFF-') + Date.now(),
@@ -298,6 +299,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
           enableDelivery,
           `Converted from quotation ${quotation.quote_number}`,
           id,
+          // The buyer's account, from the request the quotation answered: the order shows in their My Orders.
+          quotation.rfq_user_id ?? null,
         ]
       )
       const newOrder = orderResult.rows[0]
