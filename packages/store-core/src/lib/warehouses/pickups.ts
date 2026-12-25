@@ -1,4 +1,5 @@
 import 'server-only'
+import { orderAddressJoinSql } from '@jeffi/gst'
 import { query, queryMany, queryOne } from '@/lib/shared/db'
 import { billingTenantId } from '@/lib/tenancy/tenant-context'
 import { walletBlocksShipment, chargeDeliveryEstimate } from '@/lib/payments/wallet'
@@ -55,7 +56,7 @@ export async function eligibleOrders(warehouseId: string, ids?: string[]): Promi
   }
   return queryMany<PickupOrder>(
     `SELECT o.id, o.order_number, o.awb_number, o.status, o.created_at, o.customer_name, sa.city, sa.state, sa.postal_code
-       FROM orders o LEFT JOIN addresses sa ON sa.id = o.shipping_address_id
+       FROM orders o ${orderAddressJoinSql('sa', 'o')}
       WHERE o.awb_number IS NOT NULL AND o.shipping_provider IS DISTINCT FROM 'manual' AND o.payment_status = 'paid' AND o.status <> ALL($3::text[])
         AND (o.warehouse_id = $1 OR ($2 AND o.warehouse_id IS NULL)) AND ${notInPickup} ${idFilter}
       ORDER BY o.created_at DESC LIMIT 200`,

@@ -22,7 +22,7 @@ export default function ScanTabs() {
   return (
     <TabActionsHost>
     <div className="flex flex-1 flex-col">
-      <div className="px-4 pt-4 sm:px-6 sm:pt-6 bg-surface space-y-5">
+      <div className="px-4 pt-4 sm:px-6 sm:pt-6 bg-surface space-y-5 max-md:space-y-4">
         <PageHeader title={t('scan.title')} description={t('scan.description')} />
         <div data-tour="scan.tabs">
           <Tabs tabs={tabs} value={tab} onChange={setTab} />

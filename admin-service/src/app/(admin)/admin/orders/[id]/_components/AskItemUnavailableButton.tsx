@@ -50,7 +50,7 @@ export default function AskItemUnavailableButton({ orderId, itemId, itemName, as
         type="button"
         onClick={ask}
         disabled={state !== 'idle'}
-        className="relative hit-44 inline-flex min-h-8 max-w-full items-center gap-1.5 rounded-md border border-border-default px-2.5 py-1 text-start text-xs font-semibold text-foreground hover:bg-surface-secondary disabled:pointer-events-none disabled:opacity-70 [&>svg]:shrink-0"
+        className="relative hit-44 inline-flex min-h-8 max-w-full items-center gap-1.5 rounded-md border border-border-default px-2.5 py-1 max-md:min-h-control text-start text-xs font-semibold text-foreground hover:bg-surface-secondary disabled:pointer-events-none disabled:opacity-70 [&>svg]:shrink-0"
       >
         {icon}
         {label}

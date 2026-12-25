@@ -19,7 +19,7 @@ export default function CampaignsListLoading() {
             ))}
           </div>
           {/* export */}
-          <Sk className="h-control w-[32px] shrink-0 rounded-lg" />
+          <Sk className="size-control shrink-0 rounded-lg" />
         </div>
       </div>
       <CampaignCardListSkeleton />

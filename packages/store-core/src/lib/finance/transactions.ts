@@ -1,6 +1,7 @@
 import 'server-only'
 import { queryMany, queryOne } from '@/lib/shared/db'
-import { bucketFor, parsePeriod, previousPeriod, type Bucket, type Period } from '@/lib/overview/period'
+import { bucketFor, previousPeriod, type Bucket, type Period } from '@/lib/overview/period'
+import { storePeriod } from '@/lib/overview/store-period'
 
 // Finance → Transactions overview. All inflows and outflows unioned from paid orders, paid cash
 // sales and expense payments, aggregated for the period (and the equal-length previous one for
@@ -161,7 +162,7 @@ async function partyBreakdown(p: Period, f?: TxnFilter) {
 
 /** `from`/`to` as the request carries them (already validated); null = the default period. */
 export async function getTransactionsOverview(from: string | null, to: string | null, f?: TxnFilter) {
-  const range = parsePeriod(from, to)
+  const range = await storePeriod(from, to)
   const previous_range = previousPeriod(range)
   const bucket = bucketFor(range)
   const [current, previous, series, by_method, by_party] = await Promise.all([

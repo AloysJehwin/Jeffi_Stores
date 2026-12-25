@@ -96,6 +96,7 @@ export function useRecordCard(ref: RecordRef | null): RecordCard | undefined {
 }
 
 export const pill = 'inline-flex h-5 items-center rounded-full bg-surface-secondary px-2 text-[10px] font-medium capitalize text-foreground-secondary'
+// phone-controls: keep (a record card, taller than 44)
 const shell = 'flex min-w-0 items-center gap-2.5 rounded-xl border border-border-default bg-surface px-2.5 py-2 text-start'
 
 /** One shared record. Denied and missing cards carry no data, only a plain sentence. */
@@ -182,7 +183,7 @@ export function RecordChip({ record, label, onRemove }: { record: RecordRef; lab
       <Icon className="h-3.5 w-3.5 shrink-0 text-violet-500" aria-hidden />
       <span className="truncate">{text}</span>
       {onRemove && (
-        <button type="button" aria-label={`Remove ${text}`} onClick={onRemove} className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-foreground-muted hover:bg-surface">
+        <button type="button" aria-label={`Remove ${text}`} onClick={onRemove} className="flex h-5 w-5 max-md:relative max-md:hit-44 shrink-0 items-center justify-center rounded-full text-foreground-muted hover:bg-surface">
           <X className="h-3 w-3" aria-hidden />
         </button>
       )}

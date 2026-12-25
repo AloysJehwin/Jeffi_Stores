@@ -47,8 +47,8 @@ const SOURCE_COLOR: Record<string, string> = {
 }
 const SOURCE_FALLBACK = 'rgb(148 163 184)'
 
-// UTC midnight, so the month reads the same once formatted in IST.
-const monthStart = (m: string) => `${m.slice(0, 7)}-01T00:00:00Z`
+// A calendar day reads the same in every time zone.
+const monthStart = (m: string) => `${m.slice(0, 7)}-01`
 
 function monthRange(m: string): { from: string; to: string } {
   const y = +m.slice(0, 4)
@@ -66,7 +66,7 @@ export function PLTab() {
   )
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <FinancePeriodBar onRefresh={reload} busy={loading} defaultPreset="fy" actions={<ExportButton exportKey="financial.pl" range={range} />} />
       {error && <Banner ok={false}>{error}</Banner>}
       {loading && !data ? (
@@ -130,7 +130,7 @@ function Body({ d }: { d: PL }) {
   ]
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <WidgetArea area="financial.pl.kpis">
         <Kpi
           label={t('financial.kpi.revenue')}
@@ -256,7 +256,7 @@ function MonthDetail({ d, month }: { d: PL; month: string }) {
   ].filter(s => s.revenue > 0)
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-sm font-semibold text-foreground uppercase tracking-wide">
           {t('financial.pl.monthTitle', { month: monthLong(month) })}

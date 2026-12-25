@@ -417,7 +417,7 @@ export default function AdminUserActions({
                 </button>
               </div>
 
-              <div className="overflow-y-auto p-6 space-y-5">
+              <div className="overflow-y-auto p-6 space-y-5 max-md:space-y-4">
                 <div>
                   <label className="block text-sm font-medium text-foreground mb-2">{t('team.actions.role')}</label>
                   <div className="flex gap-2">

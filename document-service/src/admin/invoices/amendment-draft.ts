@@ -3,6 +3,7 @@ import { authenticateAdmin } from '../../auth'
 import { hasScope } from '../../lib/scopes'
 import { marketplaceRefusal } from '../../lib/marketplace-guard'
 import { queryOne, withTransaction } from '@jeffi/tenancy'
+import { orderAddressSql } from '@jeffi/gst'
 import { acquireLock, isDraftLockError, lockNewDraft } from '../../lib/draft-locks'
 
 
@@ -15,7 +16,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
 
     const original = await queryOne<any>(
-      `SELECT * FROM orders WHERE id = $1 AND status NOT IN ('draft', 'cancelled')`,
+      `SELECT o.*, ${orderAddressSql('o')} AS placed_address, ${orderAddressSql('o', 'billing')} AS billed_address
+         FROM orders o WHERE o.id = $1 AND o.status NOT IN ('draft', 'cancelled')`,
       [id]
     )
     if (!original)
@@ -109,8 +111,9 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
           original.payment_mode,
           original.needs_delivery,
           original.business_discount_amount,
-          original.shipping_address_snapshot,
-          original.billing_address_snapshot,
+          // A copy of its own, so the original's address stays until the correction is published.
+          original.placed_address ?? null,
+          original.billed_address ?? null,
           id,
         ]
       )

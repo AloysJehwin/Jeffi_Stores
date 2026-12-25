@@ -257,7 +257,7 @@ const DeliveryInfo = ({
         href={`${legal}/faq`}
         target="_blank"
         rel="noopener noreferrer"
-        className="ui-card flex flex-wrap items-center gap-x-2.5 gap-y-1.5 px-3 py-2.5 rounded-xl border border-border-default bg-surface hover:bg-surface-secondary hover:border-accent-300 transition-colors group"
+        className="ui-card flex flex-wrap items-center gap-x-2.5 gap-y-1.5 px-3 py-2.5 max-md:min-h-control rounded-xl border border-border-default bg-surface hover:bg-surface-secondary hover:border-accent-300 transition-colors group"
       >
         <Lock className="w-4 h-4 text-green-600 shrink-0" />
         <span className="text-[11px] font-medium text-foreground-muted group-hover:text-accent-600 transition-colors leading-tight">
@@ -522,7 +522,7 @@ export default function ProductDetailClient({
                   businessDiscountPct: businessDiscountPct > 0 ? businessDiscountPct : undefined,
                 },
               ]}
-              className="ui-btn mt-3 w-full flex items-center justify-center gap-2 px-6 py-3 rounded-lg border-2 border-accent-500 text-accent-600 dark:text-accent-400 font-semibold text-sm hover:bg-accent-50 dark:hover:bg-accent-900/20 transition-colors disabled:opacity-60"
+              className="ui-btn mt-3 w-full flex items-center justify-center gap-2 px-6 py-3 max-md:min-h-control max-md:py-2 rounded-lg border-2 border-accent-500 text-accent-600 dark:text-accent-400 font-semibold text-sm hover:bg-accent-50 dark:hover:bg-accent-900/20 transition-colors disabled:opacity-60"
               unitMeta={selectedUnit}
               productUnits={product.product_units ?? []}
             />

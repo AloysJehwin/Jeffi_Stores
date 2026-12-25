@@ -13,7 +13,7 @@ export function AmazonOrdersLoading() {
   const col = (k: string) => t(`amazon.cols.${k}`)
   const stockNumbers = [col('yourStock'), col('heldForAmazon'), col('sentToAmazon'), col('amazonShows')]
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <LoadingKpis labels={[t('amazon.orders.kpiOrders'), t('amazon.orders.kpiSales'), t('amazon.orders.kpiAttention')]} />
       <LoadingSection title={t('amazon.orders.settingsTitle')} lines={4} />
       <TableSectionLoading title={t('amazon.orders.ordersTitle')} columns={[col('placed'), col('amazonOrder'), col('ourOrder'), col('amazonStatus'), col('fulfilledBy'), col('total'), col('items'), col('stock')]} numeric={[col('total')]} />
@@ -30,7 +30,7 @@ export function AmazonTabLoading({ tab }: { tab: string }) {
       const byProduct = cols('sales', 'units', 'sessions', 'unitSessionPct', 'buyboxPct')
       const payouts = cols('sales', 'fees', 'refunds', 'tcsTds', 'payout')
       return (
-        <div className="space-y-5">
+        <div className="space-y-5 max-md:space-y-4">
           <LoadingKpis labels={[t('amazon.sales.orderedSales'), ...cols('units', 'sessions'), t('amazon.sales.conversion'), t('amazon.sales.estProfit'), t('amazon.sales.linesWithoutCost')]} />
           <LoadingChart title={t('amazon.sales.byDayTitle')} />
           <TableSectionLoading title={t('amazon.sales.byProductTitle')} columns={[...cols('product'), ...byProduct]} numeric={byProduct} />
@@ -58,7 +58,7 @@ export function AmazonTabLoading({ tab }: { tab: string }) {
     }
     case 'repricer':
       return (
-        <div className="space-y-5">
+        <div className="space-y-5 max-md:space-y-4">
           <TableSectionLoading title={t('amazon.repricer.suggestedTitle')} columns={cols('product', 'now', 'suggested', 'floor', 'why', 'auto')} numeric={cols('now', 'suggested', 'floor')} />
           <TableSectionLoading title={t('amazon.repricer.rulesTitle')} columns={cols('sku', 'strategy', 'min', 'max', 'minMargin', 'applies')} numeric={cols('min', 'max', 'minMargin')} />
         </div>
@@ -69,9 +69,9 @@ export function AmazonTabLoading({ tab }: { tab: string }) {
       return <ChannelPanelLoading tab={tab} />
     default:
       return (
-        <div className="space-y-5">
+        <div className="space-y-5 max-md:space-y-4">
           <LoadingKpis labels={['listings', 'suppressed', 'buyboxWon', 'buyboxLost', 'avgMargin', 'sellingAtLoss'].map(k => t(`amazon.overview.${k}`))} />
-          <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+          <div className="grid grid-cols-1 gap-5 max-md:gap-4 md:grid-cols-2">
             <LoadingSection title={t('amazon.overview.lastPushTitle')}>
               <LoadingLines lines={1} />
             </LoadingSection>

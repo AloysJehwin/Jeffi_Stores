@@ -102,21 +102,21 @@ function ComposePanel({ apiBase, mode, me, people, onCompose, onCreated }: Pick<
       <div className="flex items-center gap-2">
         <div role="tablist" aria-label="Start" className="inline-flex flex-1 rounded-lg bg-surface-secondary p-0.5 text-xs font-medium">
           {(['dm', 'group'] as const).map(m => (
-            <button key={m} type="button" role="tab" aria-selected={mode === m} onClick={() => onCompose(m)} className={`h-7 flex-1 rounded-md ${mode === m ? 'bg-surface-elevated text-foreground shadow-sm' : 'text-foreground-muted hover:text-foreground'}`}>
+            <button key={m} type="button" role="tab" aria-selected={mode === m} onClick={() => onCompose(m)} className={`h-7 max-md:h-control flex-1 rounded-md ${mode === m ? 'bg-surface-elevated text-foreground shadow-sm' : 'text-foreground-muted hover:text-foreground'}`}>
               {m === 'dm' ? 'Direct message' : 'Group'}
             </button>
           ))}
         </div>
-        <button type="button" aria-label="Close" onClick={() => onCompose('closed')} className="flex h-7 w-7 items-center justify-center rounded-full text-foreground-muted hover:bg-surface-secondary">
+        <button type="button" aria-label="Close" onClick={() => onCompose('closed')} className="flex h-7 max-md:h-control w-7 max-md:w-control items-center justify-center rounded-full text-foreground-muted hover:bg-surface-secondary">
           <X className="h-4 w-4" />
         </button>
       </div>
       {mode === 'group' && <input aria-label="Group name" className={`${softField} bg-surface`} placeholder="Group name" value={name} onChange={e => setName(e.target.value)} />}
       {chosen.length > 0 && (
-        <ul className="flex flex-wrap gap-1.5" aria-label="In the group">
+        <ul className="flex flex-wrap gap-1.5 max-md:gap-y-2" aria-label="In the group">
           {chosen.map(c => (
             <li key={c.adminId}>
-              <button type="button" aria-label={`Remove ${c.name}`} onClick={() => setChosen(x => x.filter(y => y.adminId !== c.adminId))} className="inline-flex h-7 items-center gap-1.5 rounded-full bg-primary-500/10 ps-1 pe-2 text-xs font-medium text-primary-700 hover:bg-primary-500/20 dark:text-primary-300">
+              <button type="button" aria-label={`Remove ${c.name}`} onClick={() => setChosen(x => x.filter(y => y.adminId !== c.adminId))} className="inline-flex h-7 max-md:relative max-md:hit-44 items-center gap-1.5 rounded-full bg-primary-500/10 ps-1 pe-2 text-xs font-medium text-primary-700 hover:bg-primary-500/20 dark:text-primary-300">
                 <MemberAvatar name={c.name} id={c.adminId} size="xs" />
                 {firstName(c.name)}
                 <X className="h-3 w-3" aria-hidden />
@@ -146,7 +146,7 @@ function ComposePanel({ apiBase, mode, me, people, onCompose, onCreated }: Pick<
       <ul id="team-people" role="listbox" aria-label="Teammates" className="max-h-56 overflow-y-auto rounded-lg bg-surface">
         {matches.map((p, i) => (
           <li key={p.adminId} role="option" aria-selected={i === hi}>
-            <button type="button" disabled={busy} onClick={() => void choose(p)} onMouseEnter={() => setHi(i)} className={`flex w-full items-center gap-2.5 px-2.5 py-2 text-start ${i === hi ? 'bg-surface-secondary' : ''}`}>
+            <button type="button" disabled={busy} onClick={() => void choose(p)} onMouseEnter={() => setHi(i)} className={`flex w-full items-center gap-2.5 px-2.5 py-2 max-md:min-h-control text-start ${i === hi ? 'bg-surface-secondary' : ''}`}>
               <MemberAvatar name={p.name} id={p.adminId} online={p.online} size="sm" />
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm font-medium text-foreground">{p.name}</span>
@@ -158,7 +158,7 @@ function ComposePanel({ apiBase, mode, me, people, onCompose, onCreated }: Pick<
         {!matches.length && <li className="px-3 py-2.5 text-xs text-foreground-muted">No one to add</li>}
       </ul>
       {mode === 'group' && (
-        <button type="button" disabled={busy || !name.trim() || !chosen.length} onClick={() => void createGroup()} className="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-lg bg-primary-500 text-sm font-semibold text-white hover:bg-primary-600 disabled:opacity-50">
+        <button type="button" disabled={busy || !name.trim() || !chosen.length} onClick={() => void createGroup()} className="inline-flex h-9 max-md:h-control w-full items-center justify-center gap-1.5 rounded-lg bg-primary-500 text-sm font-semibold text-white hover:bg-primary-600 disabled:opacity-50">
           <Check className="h-4 w-4" aria-hidden /> Create group{chosen.length ? ` (${chosen.length + 1})` : ''}
         </button>
       )}
@@ -208,9 +208,9 @@ export default function ChannelList(props: ChannelListProps) {
       <div className="space-y-2 px-3 pb-2 pt-2.5">
         <div className="relative">
           <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-foreground-muted" />
-          <input value={q} onChange={e => setQ(e.target.value)} placeholder="Search conversations" aria-label="Search conversations" className={`${softField} ps-9 pe-8`} />
+          <input value={q} onChange={e => setQ(e.target.value)} placeholder="Search conversations" aria-label="Search conversations" className={`${softField} ps-9 pe-8 max-md:pe-11`} />
           {q && (
-            <button type="button" aria-label="Clear search" onClick={() => setQ('')} className="absolute end-2 top-1/2 flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded-full text-foreground-muted hover:bg-border-default/60">
+            <button type="button" aria-label="Clear search" onClick={() => setQ('')} className="absolute end-2 max-md:end-0 top-1/2 flex h-5 w-5 max-md:size-control -translate-y-1/2 items-center justify-center rounded-full text-foreground-muted hover:bg-border-default/60">
               <X className="h-3.5 w-3.5" />
             </button>
           )}
@@ -233,7 +233,7 @@ export default function ChannelList(props: ChannelListProps) {
             const at = c.lastMessage?.createdAt ?? c.lastMessageAt
             return (
               <li key={c.id} className={`border-b border-border-default/40 ${active ? 'bg-surface-secondary' : 'hover:bg-surface-secondary'}`}>
-                <button type="button" aria-current={active ? 'true' : undefined} onClick={() => onSelect(c.id)} className="flex w-full items-center gap-3 px-3 py-2.5 text-start">
+                <button type="button" aria-current={active ? 'true' : undefined} onClick={() => onSelect(c.id)} className="flex w-full items-center gap-3 px-3 py-2.5 max-md:min-h-control text-start">
                   <ChannelAvatar channel={c} me={me} online={id => online.has(id)} />
                   <span className="min-w-0 flex-1">
                     <span className="flex items-baseline gap-2">
@@ -268,7 +268,7 @@ export default function ChannelList(props: ChannelListProps) {
             <ul>
               {hits.map(h => (
                 <li key={h.message.id} className="border-b border-border-default/40 hover:bg-surface-secondary">
-                  <button type="button" onClick={() => props.onOpenMessage?.(h.channelId, h.message.id)} className="block w-full px-3 py-2 text-start">
+                  <button type="button" onClick={() => props.onOpenMessage?.(h.channelId, h.message.id)} className="block w-full px-3 py-2 max-md:min-h-control text-start">
                     <span className="flex items-baseline gap-2">
                       <span className="min-w-0 flex-1 truncate text-sm font-medium text-foreground">{h.channelName}</span>
                       <span className="shrink-0 whitespace-nowrap text-xs text-foreground-muted">{rowTime(h.message.createdAt, timeZone)}</span>

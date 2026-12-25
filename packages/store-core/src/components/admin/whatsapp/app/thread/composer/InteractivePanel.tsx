@@ -80,8 +80,9 @@ export function draftBody(d: InteractiveDraft) {
   }
 }
 
+// phone-controls: keep (also on the textarea; admin inputs get the control height from globals.css)
 const field = 'w-full min-w-0 rounded-lg border border-border-default bg-surface-elevated px-2.5 py-1.5 text-sm text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-primary-400'
-const chip = 'h-7 px-2.5 shrink-0 whitespace-nowrap rounded-full border border-border-default text-xs text-foreground-secondary hover:bg-surface-secondary'
+const chip = 'h-7 px-2.5 shrink-0 whitespace-nowrap rounded-full border border-border-default text-xs text-foreground-secondary hover:bg-surface-secondary max-md:relative max-md:hit-44'
 
 export default function InteractivePanel({ chatId, windowOpen, onClose, onSent }: { chatId: string; windowOpen: boolean; onClose: () => void; onSent: (m: SupportMessage) => void }) {
   const t = useTranslations('admin.customers')
@@ -111,21 +112,21 @@ export default function InteractivePanel({ chatId, windowOpen, onClose, onSent }
   return (
     <div role="region" aria-label={t('waThread.interactive.region')} className="shrink-0 border-t border-border-default bg-surface px-3 py-2.5 space-y-2 max-h-[55vh] overflow-y-auto">
       <div className="flex items-center gap-2">
-        <div role="tablist" aria-label={t('waThread.interactive.kind')} className="inline-flex rounded-lg bg-surface-secondary p-0.5 text-xs font-medium">
+        <div role="tablist" aria-label={t('waThread.interactive.kind')} className="inline-flex rounded-lg bg-surface-secondary p-0.5 text-xs font-medium max-md:h-control max-md:p-1">
           {(['button', 'list'] as const).map(k => (
-            <button key={k} type="button" role="tab" aria-selected={d.type === k} onClick={() => set({ type: k })} className={`px-3 h-6 whitespace-nowrap rounded-md ${d.type === k ? 'bg-surface-elevated text-foreground shadow-sm' : 'text-foreground-muted hover:text-foreground'}`}>
+            <button key={k} type="button" role="tab" aria-selected={d.type === k} onClick={() => set({ type: k })} className={`px-3 h-6 max-md:h-full whitespace-nowrap rounded-md max-md:relative max-md:hit-44 ${d.type === k ? 'bg-surface-elevated text-foreground shadow-sm' : 'text-foreground-muted hover:text-foreground'}`}>
               {k === 'button' ? t('waThread.interactive.replyButtons') : t('waThread.interactive.list')}
             </button>
           ))}
         </div>
         <span className="flex-1" />
-        <button type="button" onClick={onClose} aria-label={t('waThread.interactive.close')} className="h-7 w-7 shrink-0 rounded-full flex items-center justify-center text-foreground-muted hover:bg-surface-secondary">
+        <button type="button" onClick={onClose} aria-label={t('waThread.interactive.close')} className="h-7 max-md:h-control w-7 max-md:w-control shrink-0 rounded-full flex items-center justify-center text-foreground-muted hover:bg-surface-secondary">
           <X className="w-4 h-4" />
         </button>
       </div>
       {!windowOpen && <p className="text-xs text-amber-700 dark:text-amber-400">{t('waThread.windowClosed')}</p>}
       {d.type === 'button' && (
-        <div className="flex gap-1.5 overflow-x-auto" aria-label={t('waThread.interactive.quickFills')}>
+        <div className="flex gap-1.5 overflow-x-auto max-md:py-2" aria-label={t('waThread.interactive.quickFills')}>
           {PRESETS.map(p => (
             <button key={p.id} type="button" onClick={() => set({ body: d.body.trim() ? d.body : p.body, buttons: p.buttons })} className={chip}>
               {t(`waThread.interactive.preset.${p.id}`)}
@@ -148,7 +149,7 @@ export default function InteractivePanel({ chatId, windowOpen, onClose, onSent }
                 <AIEnrichButton placement="in-field" anchorClassName="absolute end-2 top-1/2 -translate-y-1/2" fieldLabel={t('waThread.interactive.button', { n: String(i + 1) })} value={b} onChange={v => set({ buttons: d.buttons.map((x, j) => (j === i ? v : x)) })} scope="customers:write" format="label" write maxLength={LIMITS.button} context={`${AI_CTX} A quick-reply button the customer taps. Message text: ${d.body}. Other buttons: ${d.buttons.filter((x, j) => j !== i && x).join(', ')}.`} />
               </div>
               {d.buttons.length > 1 && (
-                <button type="button" aria-label={t('waThread.interactive.removeButton', { n: String(i + 1) })} onClick={() => set({ buttons: d.buttons.filter((_, j) => j !== i) })} className="h-8 w-8 shrink-0 rounded-lg flex items-center justify-center text-foreground-muted hover:bg-surface-secondary">
+                <button type="button" aria-label={t('waThread.interactive.removeButton', { n: String(i + 1) })} onClick={() => set({ buttons: d.buttons.filter((_, j) => j !== i) })} className="h-control w-control shrink-0 rounded-lg flex items-center justify-center text-foreground-muted hover:bg-surface-secondary">
                   <X className="w-4 h-4" />
                 </button>
               )}
@@ -176,7 +177,7 @@ export default function InteractivePanel({ chatId, windowOpen, onClose, onSent }
                 </AIEnrichButton>
               </div>
               {d.rows.length > 1 && (
-                <button type="button" aria-label={t('waThread.interactive.removeRow', { n: String(i + 1) })} onClick={() => set({ rows: d.rows.filter((_, j) => j !== i) })} className="h-8 w-8 shrink-0 rounded-lg flex items-center justify-center text-foreground-muted hover:bg-surface-secondary">
+                <button type="button" aria-label={t('waThread.interactive.removeRow', { n: String(i + 1) })} onClick={() => set({ rows: d.rows.filter((_, j) => j !== i) })} className="h-control w-control shrink-0 rounded-lg flex items-center justify-center text-foreground-muted hover:bg-surface-secondary">
                   <X className="w-4 h-4" />
                 </button>
               )}
@@ -194,7 +195,7 @@ export default function InteractivePanel({ chatId, windowOpen, onClose, onSent }
       </AIEnrichButton>
       <div className="flex items-center gap-2">
         <p className="flex-1 min-w-0 text-[11px] text-foreground-muted truncate">{err ?? t('waThread.interactive.hint')}</p>
-        <button type="button" onClick={() => void send()} disabled={!!err || busy || !windowOpen} className="h-8 px-3 shrink-0 whitespace-nowrap rounded-full bg-primary-500 hover:bg-primary-600 text-white text-xs font-medium inline-flex items-center gap-1.5 disabled:opacity-40">
+        <button type="button" onClick={() => void send()} disabled={!!err || busy || !windowOpen} className="h-control px-3 shrink-0 whitespace-nowrap rounded-full bg-primary-500 hover:bg-primary-600 text-white text-xs font-medium inline-flex items-center gap-1.5 disabled:opacity-40">
           {busy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <SendHorizontal className="w-3.5 h-3.5" />} {t('waThread.interactive.send')}
         </button>
       </div>

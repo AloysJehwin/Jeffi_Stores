@@ -934,7 +934,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list', o
 
   if (view === 'list') {
     return (
-      <div className="space-y-5">
+      <div className="space-y-5 max-md:space-y-4">
         {canWrite && (
           <TabActionsPortal>
             <TabAction onClick={newQuotation} icon={<Plus className="w-4 h-4" />} label={t('quotations.newQuotation')} tour="quotations.new" />
@@ -1186,7 +1186,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list', o
             </>
           ) : convertStep === 'assign' && (convertBatchPickerItems || convertSerialPickerItems) ? (
             <>
-              <div className="space-y-6">
+              <div className="space-y-6 max-md:space-y-4">
                 {convertBatchPickerItems && (
                   <>
                     {convertBatchPickerItems && convertSerialPickerItems && (
@@ -1472,7 +1472,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list', o
             </>
           ) : (
             <>
-              <div className="space-y-5">
+              <div className="space-y-5 max-md:space-y-4">
                 <div>
                   <p className="text-xs font-semibold text-foreground-secondary uppercase tracking-wide mb-3">
                     {t('quotations.convert.paymentMode')}
@@ -1559,7 +1559,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list', o
 
   if (loadingDraft)
     return (
-      <div className="space-y-5">
+      <div className="space-y-5 max-md:space-y-4">
         <PageHeader back={{ href: ap('/admin/quotations'), label: t('quotations.noun') }} title={t('quotations.single')} />
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
           <LoadingForm footer={false} sections={[{ title: t('quotations.form.quoteDetails'), fields: [t('quotations.form.quoteNumber'), t('quotations.cols.date'), t('quotations.form.notesOptional')], cols: 1 }]} />
@@ -1571,7 +1571,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list', o
     )
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <PageHeader
         back={{ href: ap('/admin/quotations'), label: t('quotations.noun') }}
         title={editId ? quoteNumber : t('quotations.newQuotation')}
@@ -1691,7 +1691,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list', o
                   <button
                     key={c.id}
                     onClick={() => selectCustomer(c)}
-                    className="w-full text-start px-3 py-2 hover:bg-surface-secondary transition-colors"
+                    className="w-full text-start px-3 py-2 max-md:min-h-control hover:bg-surface-secondary transition-colors"
                   >
                     <p className="text-sm font-medium text-foreground">{c.company_name || c.full_name}</p>
                     <p className="text-xs text-foreground-secondary">
@@ -1818,7 +1818,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list', o
                       <button
                         key={c.id}
                         onClick={() => selectBuyer(c)}
-                        className="w-full text-start px-3 py-2 hover:bg-surface-secondary transition-colors"
+                        className="w-full text-start px-3 py-2 max-md:min-h-control hover:bg-surface-secondary transition-colors"
                       >
                         <p className="text-sm font-medium text-foreground">{c.company_name || c.full_name}</p>
                         <p className="text-xs text-foreground-secondary">
@@ -2048,7 +2048,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list', o
           </>
         ) : convertStep === 'assign' && (convertBatchPickerItems || convertSerialPickerItems) ? (
           <>
-            <div className="space-y-6">
+            <div className="space-y-6 max-md:space-y-4">
               {convertBatchPickerItems && (
                 <>
                   {convertBatchPickerItems && convertSerialPickerItems && (
@@ -2331,7 +2331,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list', o
           </>
         ) : (
           <>
-            <div className="space-y-5">
+            <div className="space-y-5 max-md:space-y-4">
               <div>
                 <p className="text-xs font-semibold text-foreground-secondary uppercase tracking-wide mb-3">
                   {t('quotations.convert.paymentMode')}
@@ -2457,7 +2457,7 @@ function QuotationDetailModal({ q: maybe, onClose }: { q: Quotation | null; onCl
         </span>
       }
     >
-        <div className="space-y-5">
+        <div className="space-y-5 max-md:space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <p className="text-xs text-foreground-muted uppercase tracking-wide mb-1.5">{t('quotations.cols.consignee')}</p>

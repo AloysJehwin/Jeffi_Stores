@@ -65,8 +65,8 @@ export default function DeliverySettingsForm({ initial }: Props) {
   }, [settings])
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between gap-3 p-4 bg-surface-secondary rounded-lg border border-border-default">
+    <div className="space-y-6 max-md:space-y-4">
+      <div data-list-card="" className="flex items-center justify-between gap-3 p-4 bg-surface-secondary rounded-lg border border-border-default">
         <div>
           <p className="text-sm font-semibold text-foreground">{t('shared.deliverySettings.title')}</p>
           <p className="text-xs text-foreground-muted mt-0.5">

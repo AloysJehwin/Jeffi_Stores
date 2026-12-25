@@ -51,7 +51,7 @@ export default function InvoicesOverview() {
   const clamped = !!sp.get('from') && sp.get('from') !== period.from
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <PeriodBar value={period} onChange={setPeriod} onRefresh={reload} busy={loading} actions={<PageInsights config={invoicesInsights(t, currency, india ? undefined : n => f.money(n, { fractionDigits: 0 }))} />} />
       <ListFilters
         entity="invoices"
@@ -127,7 +127,7 @@ function Body({ d }: { d: InvoiceOverview }) {
         <Kpi label={t('invoices.overview.kpi.voided')} value={count(c.voided, cur)} invert delta={delta(c.voided, p.voided)} />
       </WidgetArea>
 
-      <WidgetArea area="invoices.overview.attention" kind="blocks" cols={2} className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+      <WidgetArea area="invoices.overview.attention" kind="blocks" cols={2} className="grid grid-cols-1 lg:grid-cols-2 gap-5 max-md:gap-4">
         <AttentionList items={d.attention.map(a => ({ ...a, href: a.href && ap(a.href) }))} />
         <Section title={t('invoices.overview.unpaidByAge')}>
           <div className="space-y-3">
@@ -168,7 +168,7 @@ function Body({ d }: { d: InvoiceOverview }) {
       </Section>
       </WidgetArea>
 
-      <WidgetArea area="invoices.overview.charts" kind="blocks" cols={3} className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+      <WidgetArea area="invoices.overview.charts" kind="blocks" cols={3} className="grid grid-cols-1 lg:grid-cols-3 gap-5 max-md:gap-4">
         <Section title={t('invoices.overview.paidVsUnpaid')}>
           <DonutSplit
             segments={[
@@ -210,7 +210,7 @@ function Body({ d }: { d: InvoiceOverview }) {
         )}
       </WidgetArea>
 
-      <WidgetArea area="invoices.overview.lists" kind="blocks" cols={2} className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+      <WidgetArea area="invoices.overview.lists" kind="blocks" cols={2} className="grid grid-cols-1 lg:grid-cols-2 gap-5 max-md:gap-4">
         <Section title={t('invoices.overview.oldestUnpaid')}>
           <Table
             rows={d.oldestUnpaid}

@@ -43,7 +43,9 @@ Enforced by ESLint and `app-import-boundaries.test.ts`, and `npm run check:ai-ro
 - The root `database/` folder holds `extensions.sql` and a README, nothing else.
 - Apply schema only to a local database. Production changes go through the release scripts.
 
-Enforced by `[db-root]`, `[db-layout]`, `[db-migration]`, `[db-release]` and the `db-files` tests.
+- A parameter used twice in one statement gets its type where it is compared: `SET status = $2, … CASE WHEN $2::varchar = 'done'`. Without it Postgres refuses the statement, and a mocked test doesn't notice.
+
+Enforced by `[db-root]`, `[db-layout]`, `[db-migration]`, `[db-release]`, the `db-files` tests and `npm run check:sql` (every statement in the code, parsed against the schema; needs `jeffi_test`, runs in CI "API tests (real DB)").
 
 ## Admin routes and tenant data
 
@@ -103,6 +105,12 @@ Enforced by `npm run check:store-money` and `npm run check:store-time` (`[store-
 Pages also read right to left. Use the classes that follow the text (`ms-`, `me-`, `ps-`, `pe-`, `start-`, `end-`, `text-start`, `text-end`, `rounded-s-`, `border-e`), or put an `rtl:` class beside one that names a side. Code that scrolls, swipes or reads arrow keys goes through `lib/shared/reading-direction.ts`; a style can multiply by `var(--forward, 1)`. Order numbers, postcodes, phone numbers and hand-built charts sit in `<Ltr>`.
 
 Enforced by `npm run check:rtl` (`[rtl]`, a shrink-only count per file in `scripts/rtl-allowlist/`; `--prune` lowers the counts of files that have fewer).
+
+## Phones
+
+Below 768 px every button, field, select, tab and pager button is 44 px, things that aren't boxes get a 44 px tap area (`hit-44`), and pages follow one order. From 768 px up nothing changes. A control takes its height from the shared classes (`control-*`, `field-*`, `h-control`); one that sizes itself gets the phone size beside it (`h-9 max-md:h-control`). The rules, the page order and the why are in `docs/MOBILE_UI.md`.
+
+Enforced by `[control-size]` (error: a shrink-only count per file in `scripts/phone-controls-allowlist.json`; `node scripts/phone-controls.mjs` lists and fixes, `--prune` lowers the counts). Pictures are checked with `node scripts/mobile-audit.mjs`.
 
 ## Adjustable cards
 

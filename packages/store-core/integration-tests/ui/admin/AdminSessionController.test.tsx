@@ -25,11 +25,12 @@ type Session = { authenticated: boolean; deadlineAt?: number; expiresAt?: number
 let session: Session
 let calls: Array<{ url: string; method: string }>
 let heartbeatResponse: { status: number; body: any }
+let checkStatus = 200
 
 function routedFetch() {
   return vi.fn<(...a: any[]) => any>().mockImplementation(async (url: string, init?: any) => {
     calls.push({ url, method: init?.method ?? 'GET' })
-    if (url.includes('check-session')) return { ok: true, status: 200, json: async () => ({ ...session, serverNow: Date.now() }) }
+    if (url.includes('check-session')) return { ok: checkStatus < 400, status: checkStatus, json: async () => ({ ...session, serverNow: Date.now() }) }
     if (url.includes('heartbeat')) return { ok: heartbeatResponse.status < 400, status: heartbeatResponse.status, json: async () => heartbeatResponse.body }
     return { ok: true, status: 200, json: async () => ({}) }
   })
@@ -51,6 +52,7 @@ describe('AdminSessionController', () => {
     pathname = '/admin/dashboard'
     calls = []
     session = { authenticated: true, deadlineAt: T0 + 30 * 60_000, expiresAt: T0 + 8 * 3600_000 }
+    checkStatus = 200
     heartbeatResponse = { status: 200, body: { deadlineAt: T0 + 40 * 60_000, expiresAt: T0 + 8 * 3600_000 } }
     location = { host: 'shop.test', hostname: 'shop.test', href: 'http://shop.test/admin/dashboard', protocol: 'http:', origin: 'http://shop.test', pathname: '/admin/dashboard', search: '', hash: '', assign: vi.fn(), replace: vi.fn(), reload: vi.fn() }
     Object.defineProperty(window, 'location', { value: location, configurable: true, writable: true })
@@ -140,6 +142,16 @@ describe('AdminSessionController', () => {
     await flush()
     expect(hit('/api/admin/logout')).toHaveLength(1)
     expect(location.href).toBe('/admin/login')
+  })
+
+  it.each([429, 500])('stays signed in when the server answers the check with %i', async status => {
+    session = { authenticated: false }
+    checkStatus = status
+    render(<AdminSessionController />)
+    await flush()
+    expect(hit('/api/admin/check-session')).toHaveLength(1)
+    expect(hit('/api/admin/logout')).toHaveLength(0)
+    expect(location.href).toBe('http://shop.test/admin/dashboard')
   })
 
   it('a logout frame on the event stream redirects without calling the server', async () => {

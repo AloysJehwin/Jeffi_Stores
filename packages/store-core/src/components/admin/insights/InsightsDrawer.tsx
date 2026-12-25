@@ -252,7 +252,7 @@ export function InsightsDrawer<E = unknown>({
     if (s.half && last?.length === 1 && last[0].half) last.push(s)
     else rows.push([s])
   }
-  const iconBtn = 'inline-flex h-8 w-8 items-center justify-center rounded-lg text-foreground-muted transition-colors hover:bg-surface-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 disabled:pointer-events-none disabled:opacity-40'
+  const iconBtn = 'inline-flex h-control w-control items-center justify-center rounded-lg text-foreground-muted transition-colors hover:bg-surface-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 disabled:pointer-events-none disabled:opacity-40'
   const weekOptions = periods.includes(weeks) ? periods : [...periods, weeks].sort((a, b) => a - b)
   const range = series ? `${fmtShort(series.from)} – ${fmtShort(series.to)}` : t('insights.lastWeeks', { weeks })
 

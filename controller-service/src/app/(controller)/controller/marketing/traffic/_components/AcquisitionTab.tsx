@@ -82,7 +82,7 @@ export default function AcquisitionTab({ data }: { data: EcomAcquisition }) {
   const rows = { source: data.sourceMedium, campaign: data.campaigns, term: data.terms, content: data.contents, referrer: data.referrers }[drill]
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <WidgetArea area="console.marketing.traffic.acquisition.kpis">
         <Kpi key="visits" label={visits} value={count(totals.sessions)} />
         <Kpi key="signups" label={signups} value={count(totals.signups)} sub={t('traffic.acquisition.subscribersSub', { count: count(totals.subscribers) })} />
@@ -92,7 +92,7 @@ export default function AcquisitionTab({ data }: { data: EcomAcquisition }) {
         <Kpi key="channels" label={t('traffic.acquisition.channels')} value={count(data.channels.length)} delta={change(data.channels.length, data.previousChannels.length)} />
       </WidgetArea>
 
-      <WidgetArea area="console.marketing.traffic.acquisition.charts" kind="blocks" cols={1} outside className="space-y-5">
+      <WidgetArea area="console.marketing.traffic.acquisition.charts" kind="blocks" cols={1} outside className="space-y-5 max-md:space-y-4">
         <Section key="by_channel" title={t('traffic.byChannel')}>
           <Table rows={data.channels} cols={channelCols} rowKey={r => r.channel} empty={t('traffic.acquisition.noChannelData')} />
         </Section>

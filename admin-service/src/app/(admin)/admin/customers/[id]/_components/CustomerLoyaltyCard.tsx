@@ -27,7 +27,7 @@ interface LoyaltyView {
 }
 
 const inputClass =
-  'w-full px-3 py-1.5 text-sm border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500'
+  'w-full px-3 py-1.5 max-md:h-control text-sm border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500'
 
 type T = ReturnType<typeof useTranslations<'admin.customers'>>
 

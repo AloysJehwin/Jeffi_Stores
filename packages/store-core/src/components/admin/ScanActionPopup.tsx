@@ -151,7 +151,7 @@ export default function ScanActionPopup({ role, scopes, host }: { role: string; 
           <button
             type="button"
             onClick={close}
-            className="w-7 h-7 flex items-center justify-center rounded-lg text-foreground-muted hover:text-foreground hover:bg-surface-secondary transition-colors"
+            className="w-7 max-md:w-control h-7 max-md:h-control flex items-center justify-center rounded-lg text-foreground-muted hover:text-foreground hover:bg-surface-secondary transition-colors"
             aria-label={tc('actions.close')}
           >
             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>

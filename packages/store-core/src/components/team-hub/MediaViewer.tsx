@@ -14,7 +14,7 @@ export interface ViewerItem {
 }
 
 const isVideo = (i: ViewerItem) => i.kind === 'video' || i.type.startsWith('video/')
-const btn = 'flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-white hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white'
+const btn = 'flex h-10 max-md:h-control w-10 max-md:w-control items-center justify-center rounded-full bg-white/10 text-white hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white'
 
 /** Full-screen lightbox over a set of images and videos: arrows and keys to move, Esc to close, focus kept inside. */
 export default function MediaViewer({ items, index, onIndex, onClose }: { items: ViewerItem[]; index: number; onIndex: (i: number) => void; onClose: () => void }) {

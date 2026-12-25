@@ -62,7 +62,7 @@ export default function RealtimeTab({ data }: { data: EcomRealtime }) {
     { key: 'at', label: t('traffic.realtime.cols.when'), num: true, render: r => ago(t, r.at, data.at) },
   ]
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <WidgetArea area="console.marketing.traffic.realtime.kpis">
         <Kpi key="visitors_now" label={t('traffic.realtime.visitorsNow')} value={count(data.activeSessions)} sub={last30} highlight />
         <Kpi key="page_views" label={t('traffic.cols.pageViews')} value={count(data.pageviews)} sub={last30} />
@@ -75,7 +75,7 @@ export default function RealtimeTab({ data }: { data: EcomRealtime }) {
         </Section>
       </WidgetArea>
 
-      <WidgetArea area="console.marketing.traffic.realtime.charts" kind="blocks" cols={2} className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+      <WidgetArea area="console.marketing.traffic.realtime.charts" kind="blocks" cols={2} className="grid grid-cols-1 lg:grid-cols-2 gap-5 max-md:gap-4">
         <Section key="where_from" title={t('traffic.realtime.whereFrom')}>
           <HBars empty={t('traffic.realtime.nobody')} color={CHART_MUTED} rows={data.sources.map(s => ({ key: s.key, label: serverLabel(t, s.key), value: s.sessions }))} />
         </Section>

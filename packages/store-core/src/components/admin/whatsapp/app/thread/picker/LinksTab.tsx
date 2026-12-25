@@ -62,7 +62,7 @@ export default function LinksTab({ chatId, canWrite, onSent, onWindowClosed }: P
     <div className="space-y-2">
       <div className="relative">
         <Search className="w-4 h-4 absolute start-2.5 top-1/2 -translate-y-1/2 text-foreground-muted" />
-        <input value={q} onChange={e => setQ(e.target.value)} placeholder={t('waThread.links.search')} aria-label={t('waThread.links.search')} className="w-full h-9 ps-8 pe-8 rounded-lg border border-border-default bg-surface-elevated text-sm text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-primary-400" />
+        <input value={q} onChange={e => setQ(e.target.value)} placeholder={t('waThread.links.search')} aria-label={t('waThread.links.search')} className="w-full h-9 max-md:h-control ps-8 pe-8 rounded-lg border border-border-default bg-surface-elevated text-sm text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-primary-400" />
         {busy && <Loader2 className="w-4 h-4 absolute end-2.5 top-1/2 -translate-y-1/2 animate-spin text-foreground-muted" />}
       </div>
       <ul aria-label={t('waThread.links.list')} className="space-y-0.5">
@@ -77,7 +77,7 @@ export default function LinksTab({ chatId, canWrite, onSent, onWindowClosed }: P
               </span>
             </span>
             {canWrite && (
-              <button type="button" onClick={() => void send(l)} disabled={!!sending} aria-label={t('waThread.links.sendTo', { title: l.title })} className="shrink-0 h-8 px-3 rounded-lg bg-primary-500 hover:bg-primary-600 text-white text-xs font-semibold inline-flex items-center gap-1.5 disabled:opacity-40 whitespace-nowrap">
+              <button type="button" onClick={() => void send(l)} disabled={!!sending} aria-label={t('waThread.links.sendTo', { title: l.title })} className="shrink-0 h-control px-3 rounded-lg bg-primary-500 hover:bg-primary-600 text-white text-xs font-semibold inline-flex items-center gap-1.5 disabled:opacity-40 whitespace-nowrap">
                 {sending === `${l.kind}:${l.id}` ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <SendHorizontal className="w-3.5 h-3.5" />}
                 {t('waThread.links.send')}
               </button>

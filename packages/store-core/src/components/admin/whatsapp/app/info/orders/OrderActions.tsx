@@ -164,7 +164,7 @@ export default function OrderActions({ chat, ctx, reload }: { chat: SupportSessi
       {o && actions.length > 0 && (
         <div className="flex flex-wrap gap-1.5">
           {actions.map(a => (
-            <button key={a.key} type="button" aria-pressed={open === a.key} onClick={() => choose(a.key)} className={`h-7 whitespace-nowrap rounded-full border px-3 text-xs font-medium ${open === a.key ? 'border-primary-500 bg-primary-50 text-primary-700 dark:bg-primary-900/20 dark:text-primary-300' : 'border-border-default text-foreground-secondary hover:bg-surface-secondary'}`}>
+            <button key={a.key} type="button" aria-pressed={open === a.key} onClick={() => choose(a.key)} className={`h-7 whitespace-nowrap rounded-full border px-3 text-xs font-medium max-md:relative max-md:hit-44 ${open === a.key ? 'border-primary-500 bg-primary-50 text-primary-700 dark:bg-primary-900/20 dark:text-primary-300' : 'border-border-default text-foreground-secondary hover:bg-surface-secondary'}`}>
               {t(`waApp.orders.action.${a.key}`)}
             </button>
           ))}

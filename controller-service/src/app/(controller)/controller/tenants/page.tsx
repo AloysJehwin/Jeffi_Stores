@@ -25,10 +25,10 @@ export default async function EcomCustomersPage({ searchParams }: { searchParams
   const tab = ecomTab(sp)
   if (tab === 'overview')
     return (
-      <div className="p-4 sm:p-6 space-y-5">
+      <div className="p-4 sm:p-6 space-y-5 max-md:space-y-4">
         <PageHeader title={t('tenants.title')} description={t('tenants.description')} />
         <TabActionsHost>
-          <div className="space-y-5">
+          <div className="space-y-5 max-md:space-y-4">
             <EcomTabs base="/tenants" active="overview" listLabel={t('tenants.listLabel')} />
             <Suspense>
               <EcomCustomersOverview />
@@ -41,7 +41,7 @@ export default async function EcomCustomersPage({ searchParams }: { searchParams
   const [{ rows, fleet, totals }, mix, plans] = await Promise.all([loadEcomRows(filters), planMix(), planSlugs()])
 
   return (
-    <div className="p-4 sm:p-6 space-y-5">
+    <div className="p-4 sm:p-6 space-y-5 max-md:space-y-4">
       <PageHeader title={t('tenants.title')} description={t('tenants.description')} />
       <EcomTabs base="/tenants" active="list" listLabel={t('tenants.listLabel')} />
 

@@ -382,7 +382,7 @@ export default function CustomerConversations({
               key={f.key}
               type="button"
               onClick={() => setFilter(f.key)}
-              className={`text-[11px] font-medium px-2.5 py-1 rounded-full border transition-colors ${
+              className={`text-[11px] font-medium px-2.5 py-1 rounded-full border transition-colors max-md:relative max-md:hit-44 ${
                 active
                   ? 'bg-accent-500 text-white border-accent-500'
                   : 'bg-surface border-border-default text-foreground-muted hover:bg-surface-secondary'
@@ -420,7 +420,7 @@ export default function CustomerConversations({
         <p className="text-sm text-foreground-muted">{t('customers.conversations.noneFound')}</p>
       ) : (
         <>
-        <div className="space-y-5 max-h-[700px] overflow-y-auto pe-1">
+        <div className="space-y-5 max-md:space-y-4 max-h-[700px] overflow-y-auto pe-1">
           {groups.map(([group, groupItems]) => (
             <div key={group}>
               <p className="text-[10px] font-semibold text-foreground-muted uppercase tracking-widest mb-1 sticky top-0 z-10 bg-surface-elevated py-1">

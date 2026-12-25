@@ -138,7 +138,7 @@ export default function DeliveryAccount({
                   onChange={e => setToken(e.target.value)}
                   placeholder={t('delivery.tokenPlaceholder')}
                   disabled={busy}
-                  className="w-full px-3 py-2 rounded-xl border border-border-default bg-surface text-foreground text-sm ecom-field"
+                  className="w-full px-3 py-2 max-md:h-control rounded-xl border border-border-default bg-surface text-foreground text-sm ecom-field"
                 />
                 <p className="text-xs text-foreground-secondary mt-1.5">
                   {t('delivery.tokenHint')}
@@ -195,7 +195,7 @@ export default function DeliveryAccount({
               placeholder={t('delivery.shiprocket.emailPlaceholder')}
               aria-label={t('delivery.shiprocket.emailPlaceholder')}
               disabled={busy}
-              className="w-full px-3 py-2 rounded-xl border border-border-default bg-surface text-foreground text-sm ecom-field"
+              className="w-full px-3 py-2 max-md:h-control rounded-xl border border-border-default bg-surface text-foreground text-sm ecom-field"
             />
             <input
               id="shiprocket-password"
@@ -206,7 +206,7 @@ export default function DeliveryAccount({
               placeholder={t('delivery.shiprocket.passwordPlaceholder')}
               aria-label={t('delivery.shiprocket.passwordPlaceholder')}
               disabled={busy}
-              className="w-full px-3 py-2 rounded-xl border border-border-default bg-surface text-foreground text-sm ecom-field"
+              className="w-full px-3 py-2 max-md:h-control rounded-xl border border-border-default bg-surface text-foreground text-sm ecom-field"
             />
             <p className="text-xs text-foreground-secondary">{t('delivery.shiprocket.hint')}</p>
             <div className="flex flex-wrap gap-2">

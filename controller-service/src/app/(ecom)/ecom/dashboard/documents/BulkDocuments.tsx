@@ -190,7 +190,7 @@ export default function BulkDocuments({ seller, prices, balance }: { seller: Sel
             <Segmented ariaLabel={t('documents.bulk.fallbackTypeAria')} size="sm" wrap="rows" value={type} onChange={setType} options={DOCUMENT_TYPES.map(k => ({ value: k, label: t(`documents.types.${k}`) }))} />
           </div>
           <label className="block text-xs text-foreground-muted">{t('documents.bulk.jobName')}
-            <div className="mt-1 flex max-w-sm items-center gap-2"><input value={reference} onChange={e => setReference(e.target.value.slice(0, 120))} className={`block h-9 w-full min-w-0 rounded-lg bg-surface-elevated px-3 text-sm text-foreground ${fieldCls}`} />
+            <div className="mt-1 flex max-w-sm items-center gap-2"><input value={reference} onChange={e => setReference(e.target.value.slice(0, 120))} className={`block h-9 max-md:h-control w-full min-w-0 rounded-lg bg-surface-elevated px-3 text-sm text-foreground ${fieldCls}`} />
               <AIEnrichButton placement="inline" fieldLabel={t('documents.bulk.jobNameAi')} value={reference} onChange={v => setReference(v.slice(0, 120))} scope="mailer:write" endpoint={ECOM_ENRICH_ENDPOINT} format="plain" maxLength={120} write context={`A short internal name for a bulk document render job (${parsed?.docs.length ?? 0} documents of type ${type}).`} /></div>
           </label>
           {parsed!.docs.length > 0 && (

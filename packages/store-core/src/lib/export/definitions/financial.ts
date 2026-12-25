@@ -1,6 +1,6 @@
 import 'server-only'
 import { formatDate } from '@jeffi/i18n'
-import { parsePeriod, type PeriodPreset } from '@/lib/overview/period'
+import { istToday, parsePeriod, type PeriodPreset } from '@/lib/overview/period'
 import { getPLReport, type PLMonth } from '@/lib/payments/financial'
 import { getAiCosts } from '@/lib/finance/ai-costs'
 import { getCashflowOverview } from '@/lib/finance/cashflow'
@@ -33,8 +33,9 @@ function rangeFromQuery(q: URLSearchParams): DateRange | undefined {
   return from || to ? { from, to } : undefined
 }
 
-/** The tab's period: the dialog's range, else the tab's default preset (what the page itself falls back to). */
-const periodOf = (ctx: ExportRunContext, preset: PeriodPreset = '30d') => parsePeriod(ctx.range.from ?? null, ctx.range.to ?? null, undefined, preset)
+/** The tab's period: the dialog's range, else the tab's default preset (what the page itself falls back to), by the store's day and financial year. */
+const periodOf = ({ range, region }: ExportRunContext, preset: PeriodPreset = '30d') =>
+  parsePeriod(range.from ?? null, range.to ?? null, istToday(new Date(), region.timeZone), preset, region.fyStartMonth)
 const periodLine = (preset: PeriodPreset = '30d') => (ctx: ExportRunContext) => formatRange(periodOf(ctx, preset))
 
 const money = (key: string, label: string, extra: Partial<ExportColumn> = {}): ExportColumn => ({ key, label, type: 'money', total: 'sum', ...extra })
@@ -64,7 +65,7 @@ const OV_METHOD_FILTER = multi('methods', 'Payment methods', OV_METHODS, 'Untick
 
 const overviewRange = (ctx: ExportRunContext) => {
   const asked = { from: ctx.range.from ?? '', to: ctx.range.to ?? '' }
-  return asked.from && isValidRange(asked) ? asked : presetRange('30d')
+  return asked.from && isValidRange(asked) ? asked : presetRange('30d', new Date(), ctx.region)
 }
 
 export const OVERVIEW_EXPORT = defineExport({
@@ -175,7 +176,7 @@ export const PL_EXPORT = defineExport({
   period: periodLine('fy'),
   sections: async ctx => {
     const p = periodOf(ctx, 'fy')
-    const report = await getPLReport(p.from, p.to)
+    const report = await getPLReport(p.from, p.to, !ctx.region.isIndia)
     const on = narrowed(PL_SOURCE_FILTER, ctx.filters)
     const months = (report?.monthly ?? []).map(m => pickSources(m, on))
     if (!months.length) return [NO_ROWS('months', 'Monthly P&L')]
@@ -234,7 +235,7 @@ export const CASHFLOW_EXPORT = defineExport({
   rangeFromQuery,
   period: periodLine('fy'),
   sections: async ctx => {
-    const d = await getCashflowOverview(periodOf(ctx, 'fy'))
+    const d = await getCashflowOverview(periodOf(ctx, 'fy'), !ctx.region.isIndia)
     const on = narrowed(CF_SOURCE_FILTER, ctx.filters)
     let running = 0
     const months = d.monthly.map(m => {
@@ -304,7 +305,7 @@ export const RECEIVABLES_EXPORT = defineExport({
   rangeFromQuery,
   period: periodLine(),
   sections: async ctx => {
-    const d = await getReceivablesOverview(periodOf(ctx))
+    const d = await getReceivablesOverview(periodOf(ctx), !ctx.region.isIndia)
     const aging = narrowed(RCV_AGING_FILTER, ctx.filters)
     const status = narrowed(RCV_STATUS_FILTER, ctx.filters)
     const overdue = keep(keep(d.overdue, aging, r => r.aging_bucket), status, r => r.payment_status)
@@ -696,6 +697,7 @@ export const MARKETPLACE_SETTLEMENTS_EXPORT = defineExport({
   title: 'Marketplace settlements',
   noun: 'Rows',
   scope: SCOPE,
+  indiaOnly: true,
   columns: [
     { key: 'label', label: 'Marketplace', id: true },
     int('count', 'Payouts'),

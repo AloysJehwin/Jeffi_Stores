@@ -61,14 +61,14 @@ export default function IssueSearch({ value, onChange, cards, onPick, placeholde
             else onChange('')
           }
         }}
-        className="ps-9 pe-8"
+        className="ps-9 pe-8 max-md:pe-11"
       />
       {value && (
         <button
           type="button"
           aria-label={t('board.search.clear')}
           onClick={() => onChange('')}
-          className="absolute end-1 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-md text-foreground-muted hover:bg-surface-secondary hover:text-foreground"
+          className="absolute end-1 max-md:end-0 top-1/2 flex h-7 max-md:h-control w-7 max-md:w-control -translate-y-1/2 items-center justify-center rounded-md text-foreground-muted hover:bg-surface-secondary hover:text-foreground"
         >
           <X className="h-3.5 w-3.5" />
         </button>

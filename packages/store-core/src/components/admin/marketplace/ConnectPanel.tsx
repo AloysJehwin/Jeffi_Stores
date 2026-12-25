@@ -175,7 +175,7 @@ export default function ConnectPanel({
   )
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <div className="space-y-3">
         {ch === 'myntra' && (
           <p className="text-xs text-foreground-secondary">

@@ -150,7 +150,7 @@ function PinnedTab({ apiBase, events, channelId, onJump }: InfoTabsProps) {
     <ul className="space-y-1" aria-label="Pinned messages">
       {rows.map(m => (
         <li key={m.id}>
-          <button type="button" onClick={() => onJump?.(channelId, m.id)} className="flex w-full items-start gap-2 rounded-lg px-2 py-1.5 text-start hover:bg-surface-secondary">
+          <button type="button" onClick={() => onJump?.(channelId, m.id)} className="flex w-full items-start gap-2 rounded-lg px-2 py-1.5 max-md:min-h-control text-start hover:bg-surface-secondary">
             <Pin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-violet-500" aria-hidden />
             <span className="min-w-0 flex-1">
               <span className="block truncate text-[11px] font-semibold text-foreground-secondary">{`${m.authorName} · ${when(m.createdAt, timeZone)}`}</span>

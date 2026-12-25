@@ -56,7 +56,7 @@ function HeroCopy({ beside, facts, intlOpen }: { beside?: boolean; facts: string
           <Pill href={SHOWCASE_SIGNUP} tone="sand" className="w-full sm:w-auto px-6 py-4 text-base">{t('site.showcaseOffer.cta', { days: SHOWCASE_TRIAL_DAYS })}</Pill>
           <a
             href="#demo-stage"
-            className="font-display font-bold text-base ecom-accent-text hover:underline max-sm:flex max-sm:min-h-12 max-sm:items-center max-sm:justify-center max-sm:rounded-full max-sm:bg-[var(--org-sand)]"
+            className="font-display font-bold text-base ecom-accent-text hover:underline max-md:flex max-md:min-h-12 max-md:items-center max-md:justify-center max-sm:rounded-full max-sm:bg-[var(--org-sand)]"
           >
             {beside ? t('site.home.tryDemo') : t('site.home.seeDemo')}
           </a>

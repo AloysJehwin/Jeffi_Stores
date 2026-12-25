@@ -168,11 +168,12 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer(
               <p className="text-[10px] text-foreground-muted truncate mt-0.5" title={p.name}>
                 {p.name} · {fileSize(p.size)}
               </p>
+              {/* phone-controls: keep (20px face over the picture; its ::before tap area is 44 on phones) */}
               <button
                 type="button"
                 aria-label={t('removeFile', { name: p.name })}
                 onClick={() => setPending(x => x.filter(y => y.key !== p.key))}
-                className="absolute -top-1.5 -end-1.5 w-5 h-5 rounded-full bg-foreground text-surface flex items-center justify-center shadow before:absolute before:-inset-2.5 before:content-['']"
+                className="absolute -top-1.5 -end-1.5 w-5 h-5 rounded-full bg-foreground text-surface flex items-center justify-center shadow before:absolute before:-inset-2.5 max-md:before:-inset-3 before:content-['']"
               >
                 <X className="w-3 h-3" />
               </button>
@@ -212,7 +213,7 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer(
               onClick={() => picker.current?.click()}
               title={t('attachFiles')}
               aria-label={t('attachFiles')}
-              className="shrink-0 h-10 w-10 rounded-full flex items-center justify-center text-foreground-secondary hover:bg-surface-secondary disabled:opacity-50"
+              className="shrink-0 h-10 max-md:h-control w-10 max-md:w-control rounded-full flex items-center justify-center text-foreground-secondary hover:bg-surface-secondary disabled:opacity-50"
             >
               <Paperclip className="w-5 h-5" />
             </button>
@@ -225,7 +226,7 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer(
             onClick={pickDrive}
             title={t('attachFromDrive')}
             aria-label={t('attachFromDrive')}
-            className="shrink-0 h-10 w-10 rounded-full flex items-center justify-center text-foreground-secondary hover:bg-surface-secondary disabled:opacity-50"
+            className="shrink-0 h-10 max-md:h-control w-10 max-md:w-control rounded-full flex items-center justify-center text-foreground-secondary hover:bg-surface-secondary disabled:opacity-50"
           >
             <HardDrive className="w-5 h-5" />
           </button>
@@ -266,7 +267,7 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer(
             disabled={disabled || pending.length >= maxFiles}
             aria-label={t('recordVoice')}
             title={t('recordVoice')}
-            className="shrink-0 h-10 w-10 rounded-full bg-primary-500 hover:bg-primary-600 text-white flex items-center justify-center disabled:opacity-40"
+            className="shrink-0 h-10 max-md:h-control w-10 max-md:w-control rounded-full bg-primary-500 hover:bg-primary-600 text-white flex items-center justify-center disabled:opacity-40"
           >
             <Mic className="w-[18px] h-[18px]" />
           </button>
@@ -277,7 +278,7 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer(
             onClick={send}
             disabled={!canSend}
             aria-label={note ? t('saveNote') : t('send')}
-            className={`shrink-0 h-10 w-10 rounded-full text-white flex items-center justify-center disabled:opacity-40 disabled:cursor-not-allowed ${note ? 'bg-amber-500 hover:bg-amber-600' : 'bg-primary-500 hover:bg-primary-600'}`}
+            className={`shrink-0 h-10 max-md:h-control w-10 max-md:w-control rounded-full text-white flex items-center justify-center disabled:opacity-40 disabled:cursor-not-allowed ${note ? 'bg-amber-500 hover:bg-amber-600' : 'bg-primary-500 hover:bg-primary-600'}`}
           >
             <SendHorizontal className="w-[18px] h-[18px]" />
           </button>

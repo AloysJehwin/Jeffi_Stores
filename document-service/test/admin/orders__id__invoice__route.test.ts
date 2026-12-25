@@ -211,23 +211,22 @@ describe('GET /api/orders/[id]/invoice', () => {
     expect(res.status).toBe(200)
   })
 
-  it('fetches billing address when billing_address_id differs from shipping_address_id', async () => {
+  it('hands a billing address of its own to the paper', async () => {
     vi.mocked(jwt.authenticateAnyUser).mockResolvedValue(USER as any)
     vi.mocked(jwt.authenticateAdmin).mockResolvedValue(null)
     const orderWithBilling = {
       ...MOCK_ORDER,
-      billing_address_id: 'addr-2',
-      shipping_address_id: 'addr-1',
+      billing_address: {
+        full_name: 'Billing Name',
+        address_line1: '99 Billing Rd',
+        address_line2: null,
+        city: 'Pune',
+        state: 'Maharashtra',
+        postal_code: '411001',
+        phone: '8888888888',
+      },
     }
-    vi.mocked(db.queryOne).mockResolvedValueOnce(orderWithBilling).mockResolvedValueOnce(null).mockResolvedValueOnce({
-      full_name: 'Billing Name',
-      address_line1: '99 Billing Rd',
-      address_line2: null,
-      city: 'Pune',
-      state: 'Maharashtra',
-      postal_code: '411001',
-      phone: '8888888888',
-    })
+    vi.mocked(db.queryOne).mockResolvedValueOnce(orderWithBilling).mockResolvedValueOnce(null)
     vi.mocked(db.queryMany).mockResolvedValueOnce([]).mockResolvedValueOnce([])
     vi.mocked(db.query).mockResolvedValue({ rows: [] } as any)
     const res = await GET(makeRequest() as any, PARAMS)

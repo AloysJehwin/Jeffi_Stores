@@ -747,7 +747,7 @@ describe('tenant-registry — extended coverage', () => {
       queueRows({ rows: [] })
       await mod.setCustomDomainStatus('d-1', 'verified', 'arn:cert')
       const sql = String(poolQuery.mock.calls[0][0])
-      expect(sql).toMatch(/verified_at=CASE WHEN \$1='verified'/)
+      expect(sql).toMatch(/verified_at=CASE WHEN \$1::varchar='verified'/)
       expect(poolQuery.mock.calls[0][1]).toEqual(['verified', 'arn:cert', 'd-1'])
     })
 

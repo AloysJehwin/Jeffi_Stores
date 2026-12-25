@@ -24,7 +24,7 @@ export function BirthdayFormSkeleton({ className }: { className: string }) {
           </svg>
         </div>
       </div>
-      <div className="mt-5 w-full min-h-11 sm:min-h-0 px-4 py-2.5 rounded-lg bg-accent-500 text-white text-sm font-medium opacity-50">
+      <div className="mt-5 w-full min-h-11 md:min-h-0 px-4 py-2.5 rounded-lg bg-accent-500 text-white text-sm font-medium opacity-50">
         {t('save')}
       </div>
       <p className="mt-3 text-xs text-foreground-muted">{t('privacy')}</p>

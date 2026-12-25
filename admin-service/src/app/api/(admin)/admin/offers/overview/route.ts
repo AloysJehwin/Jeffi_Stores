@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { requireAdminScope } from '@/lib/auth/jwt'
 import { queryMany } from '@/lib/shared/db'
-import { parsePeriod, previousPeriod } from '@/lib/overview/period'
+import { previousPeriod } from '@/lib/overview/period'
+import { storePeriod } from '@/lib/overview/store-period'
 import { num, periodArgs } from '@/lib/overviews/catalog'
 import { OFFERS_SQL, OFFER_TOTALS_SQL, offerAttention, offerCounts, toOfferRow } from '@/lib/overviews/offers'
 
@@ -12,7 +13,7 @@ export async function GET(request: NextRequest) {
   if (admin instanceof NextResponse) return admin
 
   const sp = request.nextUrl.searchParams
-  const period = parsePeriod(sp.get('from'), sp.get('to'))
+  const period = await storePeriod(sp.get('from'), sp.get('to'))
   const previous = previousPeriod(period)
   const args = periodArgs(period, previous)
 

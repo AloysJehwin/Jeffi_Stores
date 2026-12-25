@@ -465,7 +465,7 @@ export default function RFQDetailClient({ id }: { id: string }) {
           type="button"
           disabled={sendingReply}
           onClick={() => setReplyText(prev => (prev === preset ? '' : preset))}
-          className={`w-full rounded-lg border px-3 py-1.5 text-start text-xs transition-colors ${
+          className={`w-full rounded-lg border px-3 py-1.5 max-md:min-h-control text-start text-xs transition-colors ${
             replyText === preset ? 'border-accent-500/50 bg-accent-500/10 font-medium text-foreground' : 'border-border-default bg-surface text-foreground-secondary hover:border-accent-500/30 hover:text-foreground'
           }`}
         >
@@ -482,7 +482,9 @@ export default function RFQDetailClient({ id }: { id: string }) {
       {showCounterForm ? t('business.rfqs.detail.hideCounter') : label}
     </button>
   )
-  const sendButton = (label: string) => (
+  // The server takes prices only with a message: say what is missing rather than leave Send grey.
+  const pricesWithoutReply = showCounterForm && !replyText.trim() && Object.values(counterInputs).some(v => v?.trim())
+  const sendButton = (label: string, missing: string) => (
     <div className="space-y-2">
       {(hasReplyDraft || replyDraft.status !== 'idle') && (
         <div className="flex items-center justify-between gap-2 text-xs text-foreground-muted">
@@ -494,10 +496,11 @@ export default function RFQDetailClient({ id }: { id: string }) {
           )}
         </div>
       )}
-      <button onClick={handleSendReply} disabled={sendingReply || !replyText.trim()} className="control-md w-full bg-accent-500 font-semibold text-white hover:bg-accent-600 disabled:opacity-50">
+      <button onClick={handleSendReply} disabled={sendingReply || !replyText.trim()} aria-describedby={pricesWithoutReply ? 'rfq-send-missing' : undefined} className="control-md w-full bg-accent-500 font-semibold text-white hover:bg-accent-600 disabled:opacity-50">
         {sendingReply && spinner}
         {label}
       </button>
+      {pricesWithoutReply && <p id="rfq-send-missing" className="text-xs text-foreground-muted">{missing}</p>}
     </div>
   )
 
@@ -944,7 +947,7 @@ export default function RFQDetailClient({ id }: { id: string }) {
 
           {/* Summary row */}
           {(totalMrp > 0 || totalSelling > 0 || totalRequested > 0) && (
-            <div className="bg-surface-elevated rounded-xl border border-border-default p-4 flex flex-wrap items-center gap-6 tabular-nums">
+            <div className="bg-surface-elevated rounded-xl border border-border-default p-4 flex flex-wrap items-center gap-6 max-md:gap-4 tabular-nums">
               {totalMrp > 0 && (
                 <div>
                   <p className="text-xs text-foreground-muted mb-0.5">{india ? t('business.rfqs.detail.totalMrp') : t('business.abroad.totalList')}</p>
@@ -972,7 +975,7 @@ export default function RFQDetailClient({ id }: { id: string }) {
                 </div>
               )}
               {totalSellingForDiscountedItems > 0 && totalRequested > 0 && (
-                <div className="ms-auto flex flex-wrap items-start justify-end gap-5">
+                <div className="ms-auto flex flex-wrap items-start justify-end gap-5 max-md:gap-4">
                   {totalSellingForDiscountedItems > totalBusinessPriceForRequestedItems &&
                     totalBusinessPriceForRequestedItems > 0 && (
                       <div className="text-end">
@@ -1172,7 +1175,7 @@ export default function RFQDetailClient({ id }: { id: string }) {
                       ])}
                       {counterToggle(t('business.rfqs.detail.makeOffer'))}
                       {showCounterForm && counterPrices}
-                      {sendButton(t('business.rfqs.detail.send'))}
+                      {sendButton(t('business.rfqs.detail.send'), t('business.rfqs.detail.pickReplyToSend'))}
                     </div>
                   ) : (
                     /* Full composer for negotiating state */
@@ -1210,7 +1213,7 @@ export default function RFQDetailClient({ id }: { id: string }) {
                       </AIEnrichButton>
                       {counterToggle(t('business.rfqs.detail.attachCounter'))}
                       {showCounterForm && counterPrices}
-                      {sendButton(t('business.rfqs.detail.sendReply'))}
+                      {sendButton(t('business.rfqs.detail.sendReply'), t('business.rfqs.detail.writeReplyToSend'))}
                     </div>
                   )}
                 </RequireWrite>

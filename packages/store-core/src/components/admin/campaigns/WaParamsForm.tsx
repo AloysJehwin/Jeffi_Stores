@@ -62,7 +62,7 @@ export function InsertVariable({ onInsert, compact }: { onInsert: (token: string
     <div ref={ref} className="relative shrink-0">
       <button type="button" onClick={() => setOpen(o => !o)} title={t('campaignEditors.wa.insertVariable')}
         className={compact
-          ? 'inline-flex h-6 w-6 items-center justify-center rounded text-violet-500 hover:bg-violet-100 dark:text-violet-400 dark:hover:bg-violet-800/40'
+          ? 'inline-flex h-6 w-6 items-center justify-center rounded text-violet-500 hover:bg-violet-100 dark:text-violet-400 dark:hover:bg-violet-800/40 max-md:relative max-md:hit-44'
           : 'inline-flex h-full items-center gap-1 rounded-lg border border-border-default px-2.5 text-xs font-semibold text-violet-600 hover:bg-violet-50 dark:text-violet-400 dark:hover:bg-violet-900/30'}>
         <Braces className="w-3.5 h-3.5" />{!compact && ` ${t('campaignEditors.wa.insertVariable')}`}
       </button>
@@ -99,9 +99,9 @@ export function VarInput({ value, onChange, placeholder, className, rows, ai }: 
   return (
     <div className="relative">
       {rows
-        ? <textarea ref={ref} rows={rows} value={value} onChange={e => onChange(e.target.value)} placeholder={placeholder} className={`${className} resize-none pe-16`} />
-        : <input ref={ref} value={value} onChange={e => onChange(e.target.value)} placeholder={placeholder} className={`${className} pe-16`} />}
-      <div className={`absolute end-2 flex items-center gap-0.5 ${rows ? 'bottom-2' : 'inset-y-0'}`}>
+        ? <textarea ref={ref} rows={rows} value={value} onChange={e => onChange(e.target.value)} placeholder={placeholder} className={`${className} resize-none pe-16 max-md:pe-20`} />
+        : <input ref={ref} value={value} onChange={e => onChange(e.target.value)} placeholder={placeholder} className={`${className} pe-16 max-md:pe-20`} />}
+      <div className={`absolute end-2 flex items-center gap-0.5 max-md:gap-2.5 ${rows ? 'bottom-2' : 'inset-y-0'}`}>
         <InsertVariable compact onInsert={insert} />
         {ai && <AIEnrichButton placement="inline" fieldLabel={ai.label} value={value} onChange={onChange} scope={ai.scope ?? 'mailer:write'} context={ai.context}
           format={ai.format ?? 'plain'} variables={ai.variables} endpoint={ai.endpoint} write={ai.write ?? true} maxLength={ai.maxLength} broadcast />}

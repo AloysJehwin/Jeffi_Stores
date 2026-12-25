@@ -65,7 +65,7 @@ export default function ComputePricingClient() {
   if (!view) return <PricingLoading />
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 max-md:space-y-4">
       <MarginsSection view={view} editable={canWrite} save={save} />
 
       <section className="overflow-x-auto rounded-xl border border-border-default bg-surface-elevated">

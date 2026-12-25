@@ -44,7 +44,7 @@ export async function approveApplication(id: string, reviewer: string, deps: { p
     : (
         await pool.query(
           `INSERT INTO partners (email, owner_id, application_id, partner_type, commission_pct, commission_months, approved_by)
-           VALUES ($1, (SELECT id FROM owners WHERE lower(email) = $1), $2, $3, $4, $5, $6)
+           VALUES ($1, (SELECT id FROM owners WHERE lower(email) = $1::varchar), $2, $3, $4, $5, $6)
            ON CONFLICT (email) DO NOTHING RETURNING id`,
           [app.email, app.id, app.partner_type, terms.pct, terms.months, reviewer]
         )

@@ -17,7 +17,7 @@ vi.mock('@/lib/shipping/aggregators/ship24', async importOriginal => ({
 import { autoTracking, registerShip24Tracker } from '@/lib/shipping/aggregators/tracker'
 
 const GERMANY = { country: 'DE', currency: 'EUR', timeZone: 'Europe/Berlin', taxRegime: 'none', fyStartMonth: 1, isIndia: false }
-const order = { id: 'o1', awb_number: '00340 4343', courier_name: 'DHL Paket', shipping_provider: 'manual', shipping_address_snapshot: { country_code: 'at' } }
+const order = { id: 'o1', awb_number: '00340 4343', courier_name: 'DHL Paket', shipping_provider: 'manual', shipping_address: { country_code: 'at' } }
 
 beforeEach(() => {
   vi.clearAllMocks()

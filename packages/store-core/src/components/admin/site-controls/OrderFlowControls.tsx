@@ -146,7 +146,7 @@ export default function OrderFlowControls({
 
   return (
     <div className="space-y-3">
-      <div className={row}>
+      <div data-list-card="" className={row}>
         <div className="min-w-0">
           <p className={title}>{t('siteControls.orderFlow.status')}</p>
           {/* i18n-keys: admin.core.siteControls.orderFlow.hints.* */}
@@ -155,7 +155,7 @@ export default function OrderFlowControls({
         <AdminSelect className="shrink-0" value={status} options={statusOptions} onChange={onStatus} disabled={!!busy || !canWrite} sm ariaLabel={t('siteControls.orderFlow.status')} />
       </div>
 
-      <div className={`${row} ${validationLocked ? 'opacity-60' : ''}`}>
+      <div data-list-card="" className={`${row} ${validationLocked ? 'opacity-60' : ''}`}>
         <div className="min-w-0">
           <p className={title}>{t('siteControls.orderFlow.validation')}</p>
           <p className={hint}>
@@ -168,7 +168,7 @@ export default function OrderFlowControls({
       </div>
 
       {isIndia && (
-        <div className={row}>
+        <div data-list-card="" className={row}>
           <div className="min-w-0">
             <p className={title}>{t('siteControls.orderFlow.autoAwb')}</p>
             <p className={hint}>{t('siteControls.orderFlow.autoAwbHint')}</p>

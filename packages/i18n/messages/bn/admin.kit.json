@@ -1315,5 +1315,8 @@
     "fromPrice": "{price} থেকে",
     "busiestHour": "সবচেয়ে ব্যস্ত ঘণ্টা {from}:00 থেকে {to}:00, {max} {unit}",
     "savedViewExample": "যেমন পরিশোধিত, শিপ করার"
+  },
+  "phone": {
+    "count": "<n>{count}</n>টি {noun}"
   }
 }

@@ -109,6 +109,12 @@ describe('a store outside India', () => {
     expect((await getTranslator('en', 'mobile.auth.business'))('signInSubtitle')).toContain('GST invoices')
   })
 
+  it('tells a store abroad how it takes payments without India’s methods', async () => {
+    const abroad = await getTranslator('en', 'admin.core', germany)
+    expect(abroad('siteControls.region.payments')).toBe('Take payments with the methods below, such as a bank transfer or PayPal.')
+    expect((await getTranslator('en', 'admin.core', india))('siteControls.region.payments')).toContain('Razorpay')
+  })
+
   it('reads every overlay text in English and each Indian language abroad, and India its own catalogs', async () => {
     const { LOCALES } = await import('../src')
     vi.spyOn(console, 'warn').mockImplementation(() => {})

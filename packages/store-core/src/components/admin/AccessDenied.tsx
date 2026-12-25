@@ -30,7 +30,7 @@ export default function AccessDenied({ scopeKey, scopeLabel, scopeName }: Props)
   }, [scopeKey, scopeLabel, pathname])
 
   return (
-    <div className="flex flex-col items-center justify-center min-h-[60vh] gap-6 px-4">
+    <div className="flex flex-col items-center justify-center min-h-[60vh] gap-6 max-md:gap-4 px-4">
       <div className="flex flex-col items-center gap-3 text-center max-w-md">
         <div className="w-14 h-14 rounded-full bg-red-100 dark:bg-red-900/30 flex items-center justify-center">
           <svg className="w-7 h-7 text-red-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
@@ -50,7 +50,7 @@ export default function AccessDenied({ scopeKey, scopeLabel, scopeName }: Props)
         </p>
         <a
           href={ap('/admin/home')}
-          className="mt-2 px-4 py-2 bg-primary text-white rounded-lg text-sm font-medium hover:bg-primary/90 transition-colors"
+          className="mt-2 px-4 py-2 bg-primary text-white rounded-lg text-sm font-medium hover:bg-primary/90 transition-colors max-md:inline-flex max-md:items-center max-md:min-h-control"
         >
           {t('access.backToHome')}
         </a>

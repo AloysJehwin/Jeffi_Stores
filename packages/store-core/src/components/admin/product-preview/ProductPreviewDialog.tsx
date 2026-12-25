@@ -160,7 +160,7 @@ export default function ProductPreviewDialog({ product, onClose }: Props) {
 
         {detail && (
           <>
-            <div className="p-5 grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="p-5 grid grid-cols-1 md:grid-cols-2 gap-6 max-md:gap-4">
               {/* Left — images */}
               <div>
                 <div className="aspect-square rounded-lg overflow-hidden bg-surface-secondary border border-border-default mb-2">

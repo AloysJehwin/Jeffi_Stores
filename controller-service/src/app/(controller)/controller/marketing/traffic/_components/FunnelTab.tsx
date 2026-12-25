@@ -33,7 +33,7 @@ export default function FunnelTab({ data }: { data: EcomFunnel }) {
   ]
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <WidgetArea area="console.marketing.traffic.funnel.kpis">
         <Kpi key="visits" label={visits} value={count(first.count)} delta={change(first.count, first.prevCount)} />
         <Kpi key="signed_up" label={t('traffic.funnel.signedUp')} value={pct(signup?.overallRate, 1)} sub={visitsCount(signup?.count)} delta={change(signup?.count ?? 0, signup?.prevCount ?? 0)} highlight />
@@ -82,7 +82,7 @@ export default function FunnelTab({ data }: { data: EcomFunnel }) {
         </Section>
       </WidgetArea>
 
-      <WidgetArea area="console.marketing.traffic.funnel.split" kind="blocks" cols={2} className="grid grid-cols-1 xl:grid-cols-2 gap-5">
+      <WidgetArea area="console.marketing.traffic.funnel.split" kind="blocks" cols={2} className="grid grid-cols-1 xl:grid-cols-2 gap-5 max-md:gap-4">
         <Section key="by_device" title={t('traffic.byDevice')}>
           <Table rows={data.byDevice} cols={bdCols(t('traffic.cols.device'))} rowKey={r => r.key} empty={noVisits} />
         </Section>

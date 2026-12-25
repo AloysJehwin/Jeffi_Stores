@@ -25,6 +25,7 @@ import { addonPrices, getRequestedAddons } from '@/lib/billing/requested-addons'
 import { ADDON_INFO, type AddonId } from '@/lib/billing/addons'
 import { paymentRequired } from '@/lib/billing/payment-required'
 import { installedBySetup, savedDesign } from '@controller/lib/site-studio/setup'
+import { designPaid } from '@controller/lib/site-studio/allowance'
 import { centralRazorpay } from '@/lib/integrations/central'
 import { getKybRecord, listKybDocuments, type KybDocRow } from '@controller/lib/kyb/store'
 import type { KybUpload } from './kyb'
@@ -140,6 +141,7 @@ export default async function OnboardPage({
             plan={{ slug: tenant.plan ?? 'basic', monthlyPrice: tenant.monthly_price_inr, interval: tenant.billing_interval }}
             razorpayKeyId={(await centralRazorpay().catch(() => null))?.key_id ?? process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID ?? ''}
             savedLook={look}
+            savedPaid={designPaid(design) === 'ai'}
             abroad={sub && { amountInr: sub.amountPaise / 100, yearly: sub.interval === 'yearly', usdRate: await dollarRate() }}
             upiAutopay={india && await getFeatureFlags().then(f => (f as { upiEnabled?: boolean }).upiEnabled === true, () => false)}
           />

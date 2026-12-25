@@ -11,7 +11,7 @@ import { StaggerItem } from '../../_ui/motion'
 export function Card({ title, action, children, className = '', lift = false, zari = false }: { title?: string; action?: ReactNode; children: ReactNode; className?: string; lift?: boolean; zari?: boolean }) {
   const { look, attrs } = useOwnCard()
   return (
-    <section {...attrs} data-anchor={title ? 'section' : undefined} className={`rounded-2xl border border-border-default bg-surface-elevated p-6 ${zari ? 'relative' : ''} ${lift ? 'ecom-lift' : ''} ${className}`}>
+    <section {...attrs} data-anchor={title ? 'section' : undefined} className={`rounded-2xl border border-border-default bg-surface-elevated p-6 max-md:p-4 ${zari ? 'relative' : ''} ${lift ? 'ecom-lift' : ''} ${className}`}>
       {zari && <span aria-hidden className="ecom-zari absolute inset-x-6 -top-px block" />}
       {(title || action) && (
         <div className="group/anchor mb-4 flex flex-wrap items-center justify-between gap-2">

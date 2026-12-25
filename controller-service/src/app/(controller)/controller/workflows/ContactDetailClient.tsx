@@ -114,7 +114,7 @@ export default function ContactDetailClient({ contactId }: { contactId: string }
   const callable = CALLABLE.includes(c.status) && !c.opted_out_at && c.dnd_status !== 'dnd'
 
   return (
-    <div className="mt-3 space-y-5">
+    <div className="mt-3 space-y-5 max-md:space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <h1 className="text-2xl font-bold text-foreground break-words">{c.business_name}</h1>
@@ -204,7 +204,7 @@ export default function ContactDetailClient({ contactId }: { contactId: string }
         </Card>
       )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 max-md:gap-4">
         <Card title={tx('outreach.contact.card')}>
           <Fields>
             <Field label={tx('outreach.contact.owner')} value={c.owner_name || '-'} />

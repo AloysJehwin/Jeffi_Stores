@@ -70,7 +70,7 @@ export default async function ComputePage({ searchParams }: { searchParams: Prom
   return (
     <>
       {header}
-      <div className="space-y-6">
+      <div className="space-y-6 max-md:space-y-4">
         <ComputeClient
           tenantId={tenant.id}
           planSlug={tenant.plan ?? 'basic'}

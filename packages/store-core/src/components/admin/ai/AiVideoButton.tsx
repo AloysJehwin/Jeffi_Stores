@@ -123,10 +123,11 @@ export default function AiVideoButton({
   const btnCls =
     triggerClassName ??
     (compact
-      ? 'inline-flex items-center gap-1 text-xs text-accent-600 hover:text-accent-700'
+      ? 'max-md:relative max-md:hit-44 inline-flex items-center gap-1 text-xs text-accent-600 hover:text-accent-700'
       : 'control-md inline-flex items-center gap-1.5 border border-border-default text-xs font-semibold text-foreground hover:bg-surface-secondary')
   return (
     <>
+      {/* phone-controls: keep (btnCls: control-md, or a text button with a 44 px tap area) */}
       <button type="button" onClick={() => setOpen(true)} className={btnCls}>
         <Video className="w-3.5 h-3.5" />
         {label || t('ai.video.trigger')}

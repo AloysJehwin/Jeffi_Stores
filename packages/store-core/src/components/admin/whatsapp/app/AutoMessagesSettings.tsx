@@ -63,7 +63,7 @@ export default function AutoMessagesSettings({ settings, owner: isOwner, onSaved
       <h3 className="text-sm font-semibold text-foreground">{t('waApp.auto.title')}</h3>
       <p className="mt-0.5 text-xs text-foreground-muted">{t('waApp.auto.intro')}</p>
 
-      <div className="mt-3 space-y-5">
+      <div className="mt-3 space-y-5 max-md:space-y-4">
         <div>
           <label className="flex items-start gap-3 text-sm">
             <input type="checkbox" className="mt-0.5 h-4 w-4" checked={g.enabled} disabled={!owner} onChange={e => setG(x => ({ ...x, enabled: e.target.checked }))} />

@@ -57,6 +57,7 @@ vi.mock('@/lib/orders/order-stock', () => ({
   restoreOrderStock: vi.fn().mockResolvedValue(undefined),
 }))
 
+import { orderAddressSql } from '@jeffi/gst'
 import { POST } from '@storefront/app/api/(public)/orders/[id]/return-review/route'
 import * as jwt from '@/lib/auth/jwt'
 import * as db from '@/lib/shared/db'
@@ -258,7 +259,6 @@ describe('POST /api/orders/[id]/return-review', () => {
     vi.mocked(db.queryOne)
       .mockResolvedValueOnce({ ...MOCK_ORDER, status: 'return_received' })
       .mockResolvedValueOnce(replacementReturnRequest)
-      .mockResolvedValueOnce({ ...MOCK_ORDER, shipping_address_snapshot: null })
     vi.mocked(db.withTransaction).mockImplementation(async (fn: any) => {
       const client = {
         query: vi.fn().mockResolvedValue({
@@ -609,6 +609,21 @@ describe('POST /api/orders/[id]/return-review', () => {
     expect(body.refundFailed).toBe(false)
   })
 
+  it("a replacement carries the original order's kept addresses, not just the links to the address book", async () => {
+    vi.mocked(jwt.authenticateAdmin).mockResolvedValue(ADMIN as any)
+    vi.mocked(db.queryOne)
+      .mockResolvedValueOnce({ ...MOCK_ORDER, status: 'return_received' })
+      .mockResolvedValueOnce({ ...MOCK_RETURN_REQUEST, type: 'replacement' })
+    const client = { query: vi.fn().mockResolvedValue({ rows: [{ id: 'new-order-id', order_number: 'RPL-ORD-001' }] }) }
+    vi.mocked(db.withTransaction).mockImplementation(async (fn: any) => fn(client))
+    const res = await POST(makeRequest({ action: 'process' }) as any, PARAMS)
+    expect(res.status).toBe(200)
+    const sql: string = client.query.mock.calls.find(c => /INSERT INTO orders/.test(c[0]))![0]
+    expect(sql).toMatch(/shipping_address_id, shipping_address_snapshot, billing_address_id, billing_address_snapshot,/)
+    expect(sql).toContain(`shipping_address_id, ${orderAddressSql('orders')},`)
+    expect(sql).toContain(`billing_address_id, ${orderAddressSql('orders', 'billing')},`)
+  })
+
   // --- process/replacement: restock=false skips inventory update ---
 
   it('processes replacement with restock=false — skips return-stock update', async () => {
@@ -617,7 +632,6 @@ describe('POST /api/orders/[id]/return-review', () => {
     vi.mocked(db.queryOne)
       .mockResolvedValueOnce({ ...MOCK_ORDER, status: 'return_received' })
       .mockResolvedValueOnce(replacementReturnRequest)
-      .mockResolvedValueOnce({ ...MOCK_ORDER, shipping_address_snapshot: null })
     vi.mocked(db.withTransaction).mockImplementation(async (fn: any) => {
       const client = {
         query: vi.fn().mockResolvedValue({
@@ -641,7 +655,6 @@ describe('POST /api/orders/[id]/return-review', () => {
     vi.mocked(db.queryOne)
       .mockResolvedValueOnce({ ...MOCK_ORDER, status: 'return_received', user_id: null, users: null })
       .mockResolvedValueOnce(replacementReturnRequest)
-      .mockResolvedValueOnce({ ...MOCK_ORDER, shipping_address_snapshot: null })
     vi.mocked(db.withTransaction).mockImplementation(async (fn: any) => {
       const client = {
         query: vi.fn().mockResolvedValue({
@@ -818,10 +831,6 @@ describe('POST /api/orders/[id]/return-review', () => {
     vi.mocked(db.queryOne)
       .mockResolvedValueOnce({ ...MOCK_ORDER, status: 'return_received' })
       .mockResolvedValueOnce(replacementReturnRequest)
-      .mockResolvedValueOnce({
-        ...MOCK_ORDER,
-        shipping_address_snapshot: { full_name: 'Snap User', address_line1: 'L1' },
-      })
       // v1 is still an active variant → no variant pick needed
       .mockResolvedValueOnce({ is_active: true })
     // item-level records → replacementItems = returnItems, loop executes both branches
@@ -876,7 +885,6 @@ describe('POST /api/orders/[id]/return-review', () => {
     vi.mocked(db.queryOne)
       .mockResolvedValueOnce({ ...MOCK_ORDER, status: 'return_received' })
       .mockResolvedValueOnce(replacementReturnRequest)
-      .mockResolvedValueOnce({ ...MOCK_ORDER, shipping_address_snapshot: null })
     // first queryMany (return_request_items) empty → useItemLevel false
     // second queryMany (order_items) returns legacy items → loop runs
     vi.mocked(db.queryMany)
@@ -1018,7 +1026,6 @@ describe('POST /api/orders/[id]/return-review — rejected side-effects hit .cat
     vi.mocked(db.queryOne)
       .mockResolvedValueOnce({ ...MOCK_ORDER, status: 'return_received' })
       .mockResolvedValueOnce(replacementReturnRequest)
-      .mockResolvedValueOnce({ ...MOCK_ORDER, shipping_address_snapshot: null })
     const res = await POST(makeRequest({ action: 'process' }) as any, PARAMS)
     expect(res.status).toBe(200)
     expect((await res.json()).newStatus).toBe('returned')

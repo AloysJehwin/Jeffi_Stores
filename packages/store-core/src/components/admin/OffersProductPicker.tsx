@@ -193,7 +193,7 @@ export default function OfferProductPicker({
     : members
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">{t('offersPicker.title')}</h2>
         {loading && !members.length ? (

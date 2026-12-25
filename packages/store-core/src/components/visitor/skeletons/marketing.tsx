@@ -80,7 +80,7 @@ export function AboutSkeleton() {
             ))}
           </div>
           <div className="mt-8 text-center">
-            <span className="ui-btn inline-flex items-center gap-2 bg-accent-500 text-white px-8 py-3 rounded-lg font-semibold">
+            <span className="ui-btn inline-flex items-center gap-2 bg-accent-500 text-white px-8 py-3 max-md:min-h-control max-md:py-2 rounded-lg font-semibold">
               {t('viewCategories')}
             </span>
           </div>
@@ -89,8 +89,8 @@ export function AboutSkeleton() {
           <h2 className="ui-heading text-3xl font-bold mb-4">{t('ctaTitle')}</h2>
           <p className="text-lg mb-6 text-primary-50">{t('ctaBody')}</p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <span className="ui-btn bg-accent-500 text-white px-8 py-3 rounded-lg font-semibold">{t('contact')}</span>
-            <span className="ui-btn bg-surface-elevated text-primary-700 px-8 py-3 rounded-lg font-semibold">{t('browse')}</span>
+            <span className="ui-btn bg-accent-500 text-white px-8 py-3 max-md:inline-flex max-md:items-center max-md:justify-center max-md:min-h-control max-md:py-2 rounded-lg font-semibold">{t('contact')}</span>
+            <span className="ui-btn bg-surface-elevated text-primary-700 px-8 py-3 max-md:inline-flex max-md:items-center max-md:justify-center max-md:min-h-control max-md:py-2 rounded-lg font-semibold">{t('browse')}</span>
           </div>
         </div>
       </div>
@@ -108,7 +108,7 @@ const LEGAL_LINKS = ['privacy', 'terms', 'returns', 'shipping', 'cancellation', 
 
 function LinkList({ title, links }: { title: string; links: string[] }) {
   return (
-    <div className="ui-card bg-surface-elevated rounded-xl border border-border-default p-5">
+    <div className="ui-card bg-surface-elevated rounded-xl border border-border-default p-5 max-md:p-4">
       <h2 className="ui-heading font-bold text-foreground text-sm mb-3">{title}</h2>
       <div className="divide-y divide-border-default">
         {links.map(l => (
@@ -136,7 +136,7 @@ export function SupportSkeleton({ portal = 'store' }: { portal?: Portal }) {
           <p className="text-foreground-secondary mt-1.5 text-sm">{t('subtitle')}</p>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8 md:mb-10">
-          <div className="ui-card bg-surface-elevated rounded-xl border border-border-default p-5 space-y-4">
+          <div className="ui-card bg-surface-elevated rounded-xl border border-border-default p-5 max-md:p-4 space-y-4">
             <h2 className="ui-heading font-bold text-foreground text-sm">{t('contactUs')}</h2>
             {['phone', 'email', 'address'].map(l => (
               <div key={l}>

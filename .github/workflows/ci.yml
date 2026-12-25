@@ -431,6 +431,9 @@ jobs:
             psql "$DATABASE_URL" -q -f "$f" >/dev/null 2>"$RUNNER_TEMP/psql.err" || echo "::warning::$f: $(head -c 300 "$RUNNER_TEMP/psql.err")"
           done
           psql "$DATABASE_URL" -Atc "SELECT 1 FROM products, orders, cart_items, users, auth_sessions LIMIT 1" >/dev/null
+      - name: Every SQL statement is one Postgres accepts
+        if: matrix.app == fromJSON(needs.init.outputs.apidb)[0] # the whole repo, so one leg is enough
+        run: npm run check:sql
       - name: Seed test fixtures
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -f scripts/seed-test-db.sql
       - run: npm run test:db -- --project ${{ matrix.app }} --passWithNoTests
@@ -612,6 +615,8 @@ jobs:
         run: npm run check:rtl && npm run test:rtl
       - name: Every card stands in an adjustable area
         run: npm run check:adjustable-cards && npm run test:adjustable-cards
+      - name: Phone controls keep the one size
+        run: npm run check:phone-controls && npm run test:phone-controls
       - name: The managed Postgres scripts pick the right tier, roots and target, and the move's dry runs change nothing
         run: node --test deploy/azure/postgres/apply.test.mjs deploy/k8s/db/target.test.mjs deploy/azure/pg-managed/pg-managed.test.mjs
 

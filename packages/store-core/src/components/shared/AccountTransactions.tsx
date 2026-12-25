@@ -145,7 +145,7 @@ function AccountTransactions({ isBusiness }: { isBusiness: boolean }) {
                 <button
                   key={s}
                   onClick={() => setFilterStatus(s)}
-                  className={`ui-btn relative hit-44 px-3 py-1 rounded-full text-xs font-medium transition-colors ${
+                  className={`ui-btn relative hit-44 px-3 py-1 max-md:min-h-control rounded-full text-xs font-medium transition-colors ${
                     filterStatus === s
                       ? 'bg-accent-500 text-white'
                       : 'bg-surface-elevated border border-border-default text-foreground-secondary hover:bg-surface-secondary'
@@ -159,7 +159,7 @@ function AccountTransactions({ isBusiness }: { isBusiness: boolean }) {
               <select
                 value={filterMethod}
                 onChange={e => setFilterMethod(e.target.value)}
-                className="ui-input text-xs px-3 py-2 sm:py-1 rounded-full border border-border-default bg-surface-elevated text-foreground-secondary focus:outline-none focus:ring-1 focus:ring-accent-500"
+                className="ui-input text-xs px-3 py-2 max-md:h-control sm:py-1 rounded-full border border-border-default bg-surface-elevated text-foreground-secondary focus:outline-none focus:ring-1 focus:ring-accent-500"
               >
                 <option value="all">{tt('allMethods')}</option>
                 {availableMethods.map(m => (
@@ -194,7 +194,7 @@ function AccountTransactions({ isBusiness }: { isBusiness: boolean }) {
               </p>
               <LocaleLink
                 href={browsePath}
-                className="ui-btn inline-block px-6 py-3 bg-accent-500 hover:bg-accent-600 text-white rounded-lg font-semibold transition-colors"
+                className="ui-btn inline-block px-6 py-3 max-md:inline-flex max-md:items-center max-md:justify-center max-md:min-h-control max-md:py-2 bg-accent-500 hover:bg-accent-600 text-white rounded-lg font-semibold transition-colors"
               >
                 {tt('browse')}
               </LocaleLink>

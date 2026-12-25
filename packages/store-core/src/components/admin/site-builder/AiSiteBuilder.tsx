@@ -152,7 +152,7 @@ export default function AiSiteBuilder({ onOpen }: { onOpen: (draftId: string) =>
   const built = pages.filter(p => p.status === 'done').length
   const left = pages.filter(p => p.status !== 'done')
   const finished = !!build && !running && !!draft
-  const input = 'w-full rounded-lg border border-border-secondary bg-surface px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-accent-500'
+  const input = 'w-full rounded-lg border border-border-secondary bg-surface px-3 py-2 max-md:h-control text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-accent-500'
   const primary = 'inline-flex items-center gap-1.5 px-3 h-control text-sm font-medium rounded-lg bg-accent-500 text-white disabled:opacity-50'
   const secondary = 'inline-flex items-center gap-1.5 px-3 h-control text-sm font-medium rounded-lg border border-border-secondary text-foreground disabled:opacity-50'
 

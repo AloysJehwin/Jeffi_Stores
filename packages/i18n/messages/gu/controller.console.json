@@ -1145,7 +1145,8 @@
       "paid": "<b>{name}</b> એ {amount} નો સબ્સ્ક્રિપ્શન ચાર્જ ચૂકવ્યો",
       "toppedUp": "<b>{name}</b> એ વૉલેટમાં {amount} નું ટૉપ-અપ કર્યું",
       "hint": "સાઇનઅપ, ગો-લાઇવ અને ચુકવણી",
-      "empty": "હજી કંઈ થયું નથી."
+      "empty": "હજી કંઈ થયું નથી.",
+      "paidDesign": "<b>{name}</b> એ સાઇટ ડિઝાઇન માટે {amount} ચૂકવ્યા"
     },
     "allStores": "બધા સ્ટોર",
     "thisPeriod": "આ સમયગાળો",
@@ -1197,7 +1198,8 @@
       "ai": "AI",
       "servers": "સર્વર",
       "domains": "ડોમેન",
-      "commission": "ઑર્ડર કમિશન"
+      "commission": "ઑર્ડર કમિશન",
+      "siteDesign": "સાઇટ ડિઝાઇન"
     },
     "wallet": {
       "topups": "ટૉપ-અપ",

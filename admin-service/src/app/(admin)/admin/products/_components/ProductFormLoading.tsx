@@ -17,7 +17,7 @@ export default function ProductFormLoading({ edit }: { edit?: boolean }) {
     ...(edit ? [t('products.formLoading.units')] : []),
   ]
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <LoadingTabs tabs={tabs} />
       <LoadingForm
         sections={[

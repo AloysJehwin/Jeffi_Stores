@@ -213,7 +213,7 @@ function useProductPageState({ product, initialSkuParam, freeShippingThreshold =
   const [notifyEmail, setNotifyEmail] = useState('')
   const [notifySubmitted, setNotifySubmitted] = useState(false)
   const pincodeRef = useRef<HTMLInputElement>(null)
-  const { user } = useAuth()
+  const { user, unsure } = useAuth()
   const { showToast, showConfirm } = useToast()
   const gstEnabled = useStoreConfig().flags.gstEnabled
   const digitalMaster = useStoreConfig().flags.digitalProductsEnabled
@@ -317,7 +317,7 @@ function useProductPageState({ product, initialSkuParam, freeShippingThreshold =
   }
 
   const handleWishlist = useCallback(async () => {
-    if (!user) {
+    if (!user && !unsure) {
       showConfirm({
         title: t('product.wishlist.signInTitle'),
         message: t('product.wishlist.signInMessage'),
@@ -334,7 +334,7 @@ function useProductPageState({ product, initialSkuParam, freeShippingThreshold =
     if (result === 'added') showToast(t('product.wishlist.added'), 'success')
     else if (result === 'removed') showToast(t('product.wishlist.removed'), 'success')
     else showToast(t('product.wishlist.failed'), 'error')
-  }, [user, product.id, product.slug, toggleWishlist, t])
+  }, [user, unsure, product.id, product.slug, toggleWishlist, t])
 
   const handleShare = useCallback(async () => {
     const url = window.location.href

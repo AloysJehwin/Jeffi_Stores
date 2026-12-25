@@ -90,7 +90,7 @@ export default function SuppliersTab() {
   ]
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <div data-tour="suppliers.filters">
         <ListFilters entity="suppliers" cards="suppliers.list.kpis" fields={SUPPLIER_FIELDS} search={SUPPLIER_SEARCH} noun={t('suppliers.list.noun')} tab="suppliers" exportable />
       </div>

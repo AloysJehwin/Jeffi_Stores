@@ -34,7 +34,7 @@ export default function SubscriptionsOverview() {
   )
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <PeriodBar value={period} onChange={setPeriod} onRefresh={reload} busy={loading} actions={<PageInsights config={insights} />} />
       <ListFilters
         entity="subscriptions"
@@ -98,7 +98,7 @@ function Body({ d }: { d: SubscriptionOverview }) {
       </WidgetArea>
       <p className="text-[11px] text-foreground-muted -mt-2">{t('subscriptions.overview.note')}</p>
 
-      <WidgetArea area="subscriptions.overview.attention" kind="blocks" cols={2} className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+      <WidgetArea area="subscriptions.overview.attention" kind="blocks" cols={2} className="grid grid-cols-1 lg:grid-cols-2 gap-5 max-md:gap-4">
         <AttentionList
           items={d.attention.map(a => ({ ...a, href: a.href && ap(a.href) }))}
           title={t('subscriptions.overview.needsAttention')}
@@ -138,7 +138,7 @@ function Body({ d }: { d: SubscriptionOverview }) {
       </Section>
       </WidgetArea>
 
-      <WidgetArea area="subscriptions.overview.charts" kind="blocks" cols={3} className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+      <WidgetArea area="subscriptions.overview.charts" kind="blocks" cols={3} className="grid grid-cols-1 lg:grid-cols-3 gap-5 max-md:gap-4">
         <Section title={t('subscriptions.overview.dueSoon')}>
           <Table
             rows={d.dueSoon}

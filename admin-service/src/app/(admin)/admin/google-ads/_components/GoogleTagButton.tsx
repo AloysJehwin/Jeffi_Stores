@@ -22,7 +22,7 @@ export default function GoogleTagButton({ initial }: { initial: GoogleTagValues 
         title={t('siteControls.googleTag.title')}
         description={t('siteControls.googleTag.description')}
       >
-        <div className="space-y-5">
+        <div className="space-y-5 max-md:space-y-4">
           <GoogleTagFields initial={values} onSaved={(key, value) => setValues(v => ({ ...v, [key]: value }))} />
         </div>
       </Dialog>

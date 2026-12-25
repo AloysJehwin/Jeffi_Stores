@@ -140,6 +140,20 @@ describe('/api/admin/analytics/query', () => {
     expect(tx.calls.filter((c) => c.text.startsWith('SELECT'))).toHaveLength(2)
   })
 
+  it("counts a widget's today by the store's own clock", async () => {
+    const today = { series: [{ measure: 'orders.placed' }], from: '2026-12-25', to: '2026-12-25' }
+    const rangeRun = async () => (await (await queryPOST(req('POST', '/query', today))).json()).result
+    vi.useFakeTimers({ now: new Date('2026-12-24T15:00:00Z'), toFake: ['Date'] })
+    try {
+      // Still the 24th in India, where a day to come falls back to 30 days; the 25th has begun in Sydney.
+      expect(await rangeRun()).toMatchObject({ from: '2026-11-25', to: '2026-12-24' })
+      vi.mocked(getStoreRegion).mockResolvedValue({ country: 'AU', isIndia: false, ...defaultsForCountry('AU') } as StoreRegion)
+      expect(await rangeRun()).toMatchObject({ from: '2026-12-25', to: '2026-12-25' })
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('names the provider an order starts with as its courier in India only', async () => {
     const byCourier = async () => {
       await queryPOST(req('POST', '/query', { series: [{ measure: 'orders.shipped' }], dim: 'courier', from: '2026-12-01', to: '2026-12-03' }))

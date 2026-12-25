@@ -127,10 +127,10 @@ export default function MeetingForm({ apiBase, channelId, googleConnected, invit
       <Field label="Attendees">
         {inviteHint && <p className="text-[11px] text-foreground-muted">{inviteHint}</p>}
         {chosen.length > 0 && (
-          <ul className="flex flex-wrap gap-1.5">
+          <ul className="flex flex-wrap gap-1.5 max-md:mb-2 max-md:gap-y-2">
             {chosen.map(c => (
               <li key={c.adminId || c.email}>
-                <button type="button" aria-label={`Remove ${c.name}`} onClick={() => setChosen(x => x.filter(y => y !== c))} className="inline-flex h-7 items-center gap-1.5 rounded-full bg-primary-500/10 ps-1 pe-2 text-xs font-medium text-primary-700 hover:bg-primary-500/20 dark:text-primary-300">
+                <button type="button" aria-label={`Remove ${c.name}`} onClick={() => setChosen(x => x.filter(y => y !== c))} className="inline-flex h-7 max-md:relative max-md:hit-44 items-center gap-1.5 rounded-full bg-primary-500/10 ps-1 pe-2 text-xs font-medium text-primary-700 hover:bg-primary-500/20 dark:text-primary-300">
                   <MemberAvatar name={c.name} id={c.adminId || c.email || c.name} size="xs" />
                   <span className="max-w-[10rem] truncate">{c.name}</span>
                   <X className="h-3 w-3" aria-hidden />
@@ -145,7 +145,7 @@ export default function MeetingForm({ apiBase, channelId, googleConnected, invit
             <Popover as="ul" open anchor={peopleBox} placement="bottom-start" sameWidth id="meeting-people" role="listbox" aria-label="Matching teammates" className="max-h-56 overflow-y-auto rounded-xl border border-border-default bg-surface-elevated py-1 shadow-xl">
               {matches.map((p, i) => (
                 <li key={p.adminId} role="option" aria-selected={i === hi}>
-                  <button type="button" className={`flex w-full items-center gap-2 px-3 py-1.5 text-start text-sm text-foreground ${i === hi ? 'bg-surface-secondary' : ''}`} onMouseEnter={() => setHi(i)} onClick={() => add(p)}>
+                  <button type="button" className={`flex w-full items-center gap-2 px-3 py-1.5 max-md:min-h-control text-start text-sm text-foreground ${i === hi ? 'bg-surface-secondary' : ''}`} onMouseEnter={() => setHi(i)} onClick={() => add(p)}>
                     <MemberAvatar name={p.name} id={p.adminId} online={p.online} size="xs" />
                     {p.name}
                   </button>
@@ -163,10 +163,10 @@ export default function MeetingForm({ apiBase, channelId, googleConnected, invit
         </AIEnrichButton>
       </Field>
       <div className="flex gap-2">
-        <button type="submit" disabled={busy || !title.trim() || !startsAt} className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-lg bg-primary-500 text-sm font-semibold text-white hover:bg-primary-600 disabled:opacity-50">
+        <button type="submit" disabled={busy || !title.trim() || !startsAt} className="inline-flex h-9 max-md:h-control flex-1 items-center justify-center gap-1.5 rounded-lg bg-primary-500 text-sm font-semibold text-white hover:bg-primary-600 disabled:opacity-50">
           <CalendarPlus className="h-4 w-4" aria-hidden /> Schedule
         </button>
-        <button type="button" onClick={onCancel} className="inline-flex h-9 items-center rounded-lg px-4 text-sm font-medium text-foreground-secondary hover:bg-surface-secondary">
+        <button type="button" onClick={onCancel} className="inline-flex h-9 max-md:h-control items-center rounded-lg px-4 text-sm font-medium text-foreground-secondary hover:bg-surface-secondary">
           Cancel
         </button>
       </div>

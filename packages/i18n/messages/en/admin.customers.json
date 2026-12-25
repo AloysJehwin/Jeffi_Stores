@@ -5732,6 +5732,8 @@
         "discardDraft": "Discard draft",
         "send": "Send",
         "sendReply": "Send Reply",
+        "pickReplyToSend": "Pick a reply above to send your prices.",
+        "writeReplyToSend": "Write or pick a reply to send your prices.",
         "convertTitle": "Convert to Quotation?",
         "convertBody": "A draft quotation will be created with the prices from this RFQ. You can edit the rates in the quotation before sending.",
         "convert": "Convert",

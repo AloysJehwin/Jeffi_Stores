@@ -22,9 +22,9 @@ export default function PortalSignIn({ config }: { config: PortalSurfaceConfig }
   const [error, setError] = useState('')
   const [cooldown, setCooldown] = useState(0)
 
-  const input = `w-full border border-border-secondary rounded-xl bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500 focus:border-transparent ${isMobile ? 'px-4 py-3.5 text-base' : 'px-4 py-2.5 text-sm'}`
-  const primary = `w-full rounded-xl bg-accent-500 hover:bg-accent-600 text-white font-semibold disabled:opacity-50 ${isMobile ? 'py-3.5 text-base' : 'py-2.5 text-sm'}`
-  const secondary = `w-full inline-flex items-center justify-center gap-2 rounded-xl border border-border-default bg-surface-elevated hover:bg-surface-secondary font-medium text-foreground transition-colors disabled:opacity-50 ${isMobile ? 'py-3.5 text-base' : 'py-2.5 text-sm'}`
+  const input = `w-full border border-border-secondary rounded-xl bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500 focus:border-transparent ${isMobile ? 'px-4 py-3.5 text-base' : 'px-4 py-2.5 max-md:h-control text-sm'}`
+  const primary = `w-full rounded-xl bg-accent-500 hover:bg-accent-600 text-white font-semibold disabled:opacity-50 ${isMobile ? 'py-3.5 text-base' : 'py-2.5 max-md:min-h-control text-sm'}`
+  const secondary = `w-full inline-flex items-center justify-center gap-2 rounded-xl border border-border-default bg-surface-elevated hover:bg-surface-secondary font-medium text-foreground transition-colors disabled:opacity-50 ${isMobile ? 'py-3.5 text-base' : 'py-2.5 max-md:min-h-control text-sm'}`
 
   function finish() {
     if (config.successHref) router.push(config.successHref)

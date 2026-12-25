@@ -75,6 +75,8 @@ Email always works. SMS and WhatsApp reach a store abroad's customers only with 
 
 Stores in the EU show their phone number on the legal pages, and nowhere else.
 
+Some of these countries require certified till software for cash takings, and the counter sale is not certified. A store in Europe sees a line above the sale form that asks the owner to check with a tax adviser before taking cash there.
+
 ## Signing up
 
 - `controller-service/src/lib/region/signup-countries.ts`: `SIGNUP_ALLOWLIST` may sign up, other countries join the waitlist, `SIGNUP_BLOCKLIST` is refused.

@@ -218,7 +218,7 @@ async function byCampaign(p: Period): Promise<ByCampaignRow[]> {
       `SELECT l.entity_id AS id, COALESCE(c.title, '(deleted)') AS name, 'email'::text AS channel,
          COUNT(*) AS sends, COALESCE(SUM(${EMAIL_COST}), 0) AS spent
        FROM email_logs l
-       LEFT JOIN email_campaigns c ON c.id::text = l.entity_id
+       LEFT JOIN (SELECT id, title FROM email_campaigns) c ON c.id::text = l.entity_id
        WHERE l.entity_type = 'campaign' AND l.entity_id IS NOT NULL AND ${inRange('l.sent_at')}
        GROUP BY 1, 2 ORDER BY 5 DESC, 4 DESC LIMIT 25`,
       [p.from, p.to, r.email]

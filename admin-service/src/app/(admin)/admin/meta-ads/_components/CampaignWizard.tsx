@@ -281,7 +281,7 @@ export default function CampaignWizard({ draftId: initialDraftId, onClose, onCre
             type="button"
             disabled={created}
             onClick={() => setStep(i)}
-            className={`rounded-full px-3 py-1 ${i === step ? 'bg-accent-500 text-white' : 'bg-surface-secondary text-foreground-muted hover:text-foreground'}`}
+            className={`rounded-full px-3 py-1 max-md:min-h-control ${i === step ? 'bg-accent-500 text-white' : 'bg-surface-secondary text-foreground-muted hover:text-foreground'}`}
           >
             {/* i18n-keys: admin.marketing.metaAds.wizard.steps.* */}
             {i + 1}. {t(`metaAds.wizard.steps.${s}`)}

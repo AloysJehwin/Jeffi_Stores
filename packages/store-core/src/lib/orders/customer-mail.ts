@@ -1,3 +1,4 @@
+import { orderAddressSql } from '@jeffi/gst'
 import { DEFAULT_LOCALE, createFormatters, currencyDigits } from '@jeffi/i18n'
 import { queryMany, queryOne } from '@/lib/shared/db'
 import { orderUrl } from '@/lib/shared/customer-links'
@@ -44,7 +45,7 @@ const loadOrder = (id: string) =>
     `SELECT o.id, o.order_number, o.status, o.payment_status, o.user_id::text, o.created_at, o.total_amount,
             o.customer_name, o.customer_email, u.email AS u_email, u.first_name AS u_first, u.last_name AS u_last,
             o.tracking_url, o.awb_number, o.tracking_number, o.delhivery_shipment_id::text, o.courier_name, o.shipping_provider,
-            COALESCE(o.courier_edd, o.estimated_delivery_date)::text AS edd, o.shipping_address_snapshot AS address,
+            COALESCE(o.courier_edd, o.estimated_delivery_date)::text AS edd, ${orderAddressSql('o')} AS address,
             o.payment_link_url, o.payment_link_status,
             (SELECT SUM(ri.refund_amount) FROM return_request_items ri JOIN return_requests rr ON rr.id = ri.return_request_id
               WHERE rr.order_id = o.id)::text AS refund

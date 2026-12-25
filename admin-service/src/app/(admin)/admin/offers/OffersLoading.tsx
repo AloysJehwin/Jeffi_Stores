@@ -47,7 +47,7 @@ export function OfferDetailLoading({ footer }: { footer?: boolean }) {
   const t = useTranslations('admin.commerce')
   return (
     <PageLoading back={t('offers.title')} actions={footer ? 0 : 1}>
-      <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[360px_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 items-start gap-6 max-md:gap-4 xl:grid-cols-[360px_minmax(0,1fr)]">
         <div
           className="admin-sticky-pane min-w-0 space-y-4 max-xl:!static max-xl:!max-h-none max-xl:!overflow-visible"
           style={footer ? ({ '--admin-sticky-offset': '10rem' } as React.CSSProperties) : undefined}
@@ -58,7 +58,7 @@ export function OfferDetailLoading({ footer }: { footer?: boolean }) {
           </div>
           <LoadingRecentChanges />
         </div>
-        <div className={`min-w-0 space-y-5 p-4 sm:p-5 ${card}`}>
+        <div className={`min-w-0 space-y-5 max-md:space-y-4 p-4 sm:p-5 ${card}`}>
           <div className="flex items-center justify-between gap-3">
             <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">{t('offersPicker.title')}</h2>
             <Sk className="h-3 w-20" />

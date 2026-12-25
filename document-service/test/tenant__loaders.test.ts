@@ -19,6 +19,7 @@ import {
   loadPurchaseOrder,
   purchaseOrderPdf,
 } from '../src/tenant/loaders.js'
+import { orderAddressJoinSql, orderAddressSql } from '@jeffi/gst'
 import { queryMany, queryOne } from '@jeffi/tenancy'
 import { generateInvoicePDF } from '../src/lib/invoice-pdf.js'
 import { generateReceiptPDF } from '../src/lib/receipt-pdf.js'
@@ -80,6 +81,14 @@ describe('loadInvoice', () => {
     expect(r?.items).toHaveLength(1)
     expect(r?.settings.business_gstin).toBe('G')
   })
+
+  it('reads both addresses as the order keeps them, not from the address book', async () => {
+    vi.mocked(queryOne).mockResolvedValueOnce(null as any)
+    await loadInvoice('tok')
+    const sql = vi.mocked(queryOne).mock.calls[0][0]
+    expect(sql).toContain(orderAddressJoinSql('a', 'o'))
+    expect(sql).toContain(`${orderAddressSql('o', 'billing')} AS billing_address`)
+  })
 })
 
 describe('invoicePdf', () => {
@@ -108,7 +117,7 @@ describe('invoicePdf', () => {
     expect(ro.total_amount).toBe(1000)
   })
 
-  it('standard order calls generateInvoicePDF and fetches billing when distinct', async () => {
+  it('standard order calls generateInvoicePDF and passes the billing address when distinct', async () => {
     const order = {
       source: 'online',
       order_number: 'ORD-1',
@@ -116,18 +125,16 @@ describe('invoicePdf', () => {
       created_at: '2025-06-01',
       status: 'confirmed',
       payment_status: 'paid',
-      shipping_address_id: 'addr-1',
-      billing_address_id: 'addr-2',
+      billing_address: { full_name: 'Bill To' },
       tax_amount: '180',
       cgst_amount: '90',
       sgst_amount: '90',
       igst_amount: '0',
     }
     const items = [{ product_name: 'A', quantity: 1, unit_price: '100', total_price: '100', gst_rate: '18', mrp: '120' }]
-    vi.mocked(queryOne).mockResolvedValueOnce({ full_name: 'Bill To' } as any) // billing address
     const r = await invoicePdf({ order, items, settings } as any)
     expect(generateInvoicePDF).toHaveBeenCalledOnce()
-    expect(queryOne).toHaveBeenCalledOnce()
+    expect(queryOne).not.toHaveBeenCalled()
     expect(r.filename).toBe('JS-1.pdf')
     // billing arg passed through
     const billingArg = vi.mocked(generateInvoicePDF).mock.calls[0][4]

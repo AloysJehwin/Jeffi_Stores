@@ -24,10 +24,10 @@ export default async function EcomStoreStatusPage({ searchParams }: { searchPara
   const tab = ecomTab(sp)
   if (tab === 'overview')
     return (
-      <div className="p-4 sm:p-6 space-y-5">
+      <div className="p-4 sm:p-6 space-y-5 max-md:space-y-4">
         <PageHeader title={t('storeStatus.title')} description={t('storeStatus.description')} />
         <TabActionsHost>
-          <div className="space-y-5">
+          <div className="space-y-5 max-md:space-y-4">
             <EcomTabs base="/store-status" active="overview" listLabel={t('storeStatus.listLabel')} />
             <Suspense>
               <EcomStoreStatusOverview />
@@ -45,7 +45,7 @@ export default async function EcomStoreStatusPage({ searchParams }: { searchPara
   const failed = count(r => r.job_status === 'failed')
 
   return (
-    <div className="p-4 sm:p-6 space-y-5">
+    <div className="p-4 sm:p-6 space-y-5 max-md:space-y-4">
       <PageHeader title={t('storeStatus.title')} description={t('storeStatus.description')} />
       <EcomTabs base="/store-status" active="list" listLabel={t('storeStatus.listLabel')} />
 

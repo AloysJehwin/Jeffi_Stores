@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { orderAddressSql } from '@jeffi/gst'
 import { queueAdsConversion } from '@/lib/google-ads/conversions/queue'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
@@ -49,9 +50,8 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     const order = await queryOne<any>(
       `
       SELECT o.*,
-        row_to_json(a) AS shipping_address
+        ${orderAddressSql('o')} AS shipping_address
       FROM orders o
-      LEFT JOIN addresses a ON a.id = o.shipping_address_id
       WHERE o.id = $1
     `,
       [id]

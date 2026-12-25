@@ -819,14 +819,13 @@ export default function NewPOPage() {
         setSaving(false)
         return
       }
-      // Clean up the draft + close the session as 'save' (no cancel-rollback).
+      // Clean up the draft. Publishing it closed its lock and the edit session with it: closing again answers 404.
       if (draftIdRef.current) {
         await fetch(`/api/admin/inventory/po/draft/${draftIdRef.current}`, {
           method: 'DELETE',
           credentials: 'include',
         }).catch(() => {})
       }
-      await edit.save().catch(() => false)
       router.push(ap('/admin/purchase-orders?tab=orders'))
     } catch {
       showToast(t('purchaseOrders.form.createOrderFailed'), 'error')
@@ -855,7 +854,7 @@ export default function NewPOPage() {
 
   return (
     <MobileEditBlock>
-      <div className="p-4 sm:p-6 pb-28 lg:pb-6 space-y-5">
+      <div className="p-4 sm:p-6 pb-28 lg:pb-6 space-y-5 max-md:space-y-4">
         <PageHeader
           back={{ href: listHref, label: t('purchaseOrders.tabs.orders') }}
           title={t('purchaseOrders.orderForm.title')}
@@ -864,7 +863,7 @@ export default function NewPOPage() {
         />
         <DraftLockBanner lock={lock} scope="inventory:write" />
 
-        <form onSubmit={handleSubmit} className="space-y-5">
+        <form onSubmit={handleSubmit} className="space-y-5 max-md:space-y-4">
           <LockedFieldset readOnly={lock.readOnly}>
             <FormSection title={t('purchaseOrders.orderForm.details')}>
               <FormGrid cols={3}>
@@ -1033,7 +1032,7 @@ export default function NewPOPage() {
                                       return n
                                     })
                                   }}
-                                  className={`px-3 py-1 rounded-md text-xs font-medium transition-colors ${mode === m ? 'bg-accent-500 text-white shadow-sm' : 'text-foreground-secondary hover:text-foreground'}`}
+                                  className={`px-3 py-1 max-md:min-h-control rounded-md text-xs font-medium transition-colors ${mode === m ? 'bg-accent-500 text-white shadow-sm' : 'text-foreground-secondary hover:text-foreground'}`}
                                 >
                                   {m === 'name'
                                     ? t('purchaseOrders.form.modeName')

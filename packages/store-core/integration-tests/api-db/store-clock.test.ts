@@ -2,21 +2,27 @@
 //
 // DB-backed (jeffi_test): what the database fills in on the store's clock (public.store_tz()), India's when the store
 // names none: a task's due day, set by the tasks trigger, and the zone of a device the app registers without one.
-// And the net amount the sales exports print, by public.store_country(). Each case runs in a transaction that is rolled back.
+// The day and month the finance reports of a store abroad book a sale on. And the net amount and the buyer the sales
+// exports print, by public.store_country(). Each case runs in a transaction that is rolled back.
 import { describe, it, expect, vi, beforeAll, beforeEach, afterEach, afterAll } from 'vitest'
 import type { PoolClient } from 'pg'
-import { netAmount } from '@jeffi/list-filters'
+import { buyerName, buyerTaxId, isB2b, netAmount } from '@jeffi/list-filters'
 import { API_DB_ENABLED, requireTestDb, uniqueSuffix } from '../db/harness'
 import { endPool } from '../db/helpers'
 
-// registerDevice's query runs in the case's transaction.
-const tx = vi.hoisted(() => ({ client: null as PoolClient | null }))
+// The queries of registerDevice and of the reports run in the case's transaction, one after the other: it is one client.
+const tx = vi.hoisted(() => ({ client: null as PoolClient | null, last: Promise.resolve() as Promise<unknown> }))
 vi.mock('@/lib/shared/db', async importOriginal => {
   const real = await importOriginal<typeof import('@/lib/shared/db')>()
+  const rows = (client: PoolClient, sql: string, params?: unknown[]) => {
+    const run = tx.last.then(() => client.query(sql, params))
+    tx.last = run.catch(() => null)
+    return run.then(r => r.rows)
+  }
   return {
     ...real,
-    queryOne: async (sql: string, params?: unknown[]) =>
-      tx.client ? ((await tx.client.query(sql, params)).rows[0] ?? null) : real.queryOne(sql, params),
+    queryOne: async (sql: string, params?: unknown[]) => (tx.client ? ((await rows(tx.client, sql, params))[0] ?? null) : real.queryOne(sql, params)),
+    queryMany: async (sql: string, params?: unknown[]) => (tx.client ? rows(tx.client, sql, params) : real.queryMany(sql, params)),
   }
 })
 
@@ -73,6 +79,30 @@ describe.skipIf(!API_DB_ENABLED)('the store clock in the database (real DB)', ()
     expect(await deviceZone()).toBe('Europe/Berlin')
   })
 
+  it("books a sale of New Year's night in the year the store abroad is in", async () => {
+    const { getPLReport } = await import('@/lib/payments/financial')
+    const { getCashflowOverview } = await import('@/lib/finance/cashflow')
+    const { getReceivablesOverview } = await import('@/lib/finance/receivables')
+    await c.query(`SET LOCAL TIME ZONE 'UTC'`)
+    await storeZone('Europe/Berlin')
+    // One paid, one not, at 23:30 UTC on 31 December: 00:30 on 1 January in Berlin.
+    await c.query(
+      `INSERT INTO orders (order_number, status, payment_status, source, subtotal, total_amount, created_at)
+       VALUES ($1, 'delivered', 'paid', 'online', 100, 100, '2031-12-31T23:30:00Z'),
+              ($2, 'delivered', 'unpaid', 'online', 50, 50, '2031-12-31T23:30:00Z')`,
+      [`NYE-${tag}`, `NYE-${tag}-due`]
+    )
+    expect((await getPLReport('2032-01-01', '2032-12-31', true)).monthly.map(m => [m.month, m.revenue])).toEqual([['2032-01', 100]])
+    expect((await getPLReport('2031-01-01', '2031-12-31', true)).monthly).toEqual([])
+    const cash = await getCashflowOverview({ from: '2032-01-01', to: '2032-12-31' }, true)
+    expect(cash.current.cash_in).toBe(100)
+    expect(cash.previous.cash_in).toBe(0)
+    expect(cash.series[0]).toMatchObject({ label: '2032-01-01', cash_in: 100 })
+    expect(cash.monthly.map(m => [m.month, m.cash_in])).toEqual([['2032-01', 100]])
+    const due = (await getReceivablesOverview({ from: '2032-01-01', to: '2032-12-31' }, true)).series[0]
+    expect([due.label, due.d0_30 + due.d31_60 + due.d60_plus]).toEqual(['2032-01-01', 50])
+  })
+
   it("counts an untaxed sale abroad at its total before tax, and leaves India's figure alone", async () => {
     // One sale without a tax, one with VAT of 19 inside its 119.
     const net = async () =>
@@ -86,5 +116,28 @@ describe.skipIf(!API_DB_ENABLED)('the store clock in the database (real DB)', ()
     expect(await net()).toEqual(['0', '100'])
     await setting('store_country', 'DE')
     expect(await net()).toEqual(['119', '100'])
+  })
+
+  it("names a business buyer's company and tax ID from their account abroad, and an Indian order as it is", async () => {
+    const { id } = (await c.query<{ id: string }>(`INSERT INTO users (email, user_type) VALUES ($1, 'business') RETURNING id`, [`buyer-${tag}@jeffi.test`])).rows[0]
+    await c.query(
+      `INSERT INTO business_profiles (user_id, company_name, gst_number, business_address, industry)
+       VALUES ($1, 'Vogel Handel GmbH', ' DE811234567 ', 'Torstrasse 5, Berlin', 'Retail')`,
+      [id]
+    )
+    // Their order without a tax ID, one staff typed another on, and a guest's.
+    const buyers = async () =>
+      (
+        await c.query<{ name: string; tax_id: string | null; b2b: boolean }>(
+          `SELECT ${buyerName('o')} AS name, ${buyerTaxId('o')} AS tax_id, ${isB2b('o')} AS b2b
+             FROM (VALUES (1, $1::uuid, 'Lena Vogel', NULL::text), (2, $1::uuid, 'Lena Vogel', 'DE999'), (3, NULL::uuid, 'Max Weber', NULL::text))
+               o(n, user_id, customer_name, buyer_gstin) ORDER BY n`,
+          [id]
+        )
+      ).rows.map(row => [row.name, row.tax_id, row.b2b])
+    await setting('store_country', null)
+    expect(await buyers()).toEqual([['Lena Vogel', null, false], ['Lena Vogel', 'DE999', true], ['Max Weber', null, false]])
+    await setting('store_country', 'DE')
+    expect(await buyers()).toEqual([['Vogel Handel GmbH', 'DE811234567', true], ['Vogel Handel GmbH', 'DE999', true], ['Max Weber', null, false]])
   })
 })

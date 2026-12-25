@@ -19,7 +19,7 @@ export default async function MerchantPage() {
   const merchantId = connected ? await getMerchantId().catch(() => null) : null
 
   return (
-    <div className="p-4 sm:p-6 space-y-5">
+    <div className="p-4 sm:p-6 space-y-5 max-md:space-y-4">
       <PageHeader
         // i18n-ignore
         title="Google Merchant Center"

@@ -1,15 +1,21 @@
 // No 'use client': PageHeader (server) and DetailHeader (client) share these.
-// Below md, a header with a back link puts its actions on the back link's row (the link truncates) and gives the title
-// the full width under them; without one the actions sit beside the title, capped so the title keeps room.
+// Phones (docs/MOBILE_UI.md): the back link on a line of its own, then one line of icon, title and at most two 44px
+// buttons (the main action and "…"), all centred on the title's first line (8px + a 28px line = the button's middle).
 
 export const headerRow = 'flex flex-wrap items-start justify-between gap-x-3 gap-y-1.5'
 
-export const headerBack = 'flex min-h-8 min-w-0 items-center self-center max-md:flex-1 md:basis-full'
+export const headerBack = 'flex min-h-8 min-w-0 basis-full items-center self-center'
 
-export const headerTitle = (back: boolean) =>
-  `flex min-w-0 items-start gap-3 md:items-center ${back ? 'max-md:order-last max-md:basis-full' : 'max-md:flex-1'}`
+export const headerTitle = (_back?: boolean) => 'flex min-w-0 items-start gap-3 md:items-center max-md:flex-1'
 
-export const headerH1 = 'min-w-0 break-words text-2xl font-bold text-foreground max-md:text-xl'
+/** The block beside the icon: on phones at least the control height, its first line level with the buttons. */
+export const headerText = 'min-w-0 flex-1 max-md:min-h-control max-md:py-2'
 
-export const headerActions = (back: boolean) =>
-  `ms-auto flex max-w-full shrink-0 flex-wrap items-center justify-end gap-2 empty:hidden max-md:gap-1.5 ${back ? 'max-md:max-w-[80%]' : 'max-md:max-w-[60%]'}`
+export const headerH1 = 'min-w-0 break-words text-2xl font-bold text-foreground max-md:line-clamp-2 max-md:text-xl max-md:leading-7'
+
+/** The leading icon, logo or avatar: as given from md up; on phones a 28px box (a 24px glyph) on the title's first line. */
+export const headerMedia =
+  'contents max-md:mt-2 max-md:grid max-md:size-7 max-md:shrink-0 max-md:place-items-center max-md:overflow-hidden max-md:rounded-lg max-md:empty:hidden max-md:[&>svg]:!size-6 max-md:[&>:not(svg)]:!size-7 max-md:[&>:not(svg)]:!rounded-lg'
+
+export const headerActions = (_back?: boolean) =>
+  'ms-auto flex max-w-full shrink-0 flex-wrap items-center justify-end gap-2 max-md:flex-nowrap max-md:gap-1.5'

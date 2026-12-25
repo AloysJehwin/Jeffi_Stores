@@ -205,8 +205,8 @@ export function ToolsPanel({ meta, content, setContent, canEdit }: { meta: Skill
 /** The four side panels for a parsed skill. Pass content + setContent from the editor to make Tools editable. */
 export default function AgentPanels({ meta, content, setContent, canEdit }: { meta: SkillMeta; content?: string; setContent?: (s: string) => void; canEdit: boolean }) {
   return (
-    <div className="grid grid-cols-1 xl:grid-cols-2 gap-5 items-start">
-      <div className="space-y-5 min-w-0">
+    <div className="grid grid-cols-1 xl:grid-cols-2 gap-5 max-md:gap-4 items-start">
+      <div className="space-y-5 max-md:space-y-4 min-w-0">
         <InputsPanel meta={meta} />
         <TriggerPanel meta={meta} />
         <OutcomesPanel meta={meta} />

@@ -1,3 +1,4 @@
+import { orderAddressJoinSql } from '@jeffi/gst'
 import { queryMany, queryOne } from '@/lib/shared/db'
 import { round2 } from '@/lib/catalog/gst'
 import type { ToolDef } from '../tools'
@@ -74,7 +75,7 @@ export const OPERATIONS_TOOLS: ToolDef[] = [
                 o.customer_name, o.total_amount::text,
                 sa.city, sa.state
          FROM orders o
-         LEFT JOIN addresses sa ON sa.id = o.shipping_address_id
+         ${orderAddressJoinSql('sa', 'o')}
          WHERE o.awb_number IS NOT NULL
            AND o.shipping_provider IS DISTINCT FROM 'manual'
            AND o.payment_status = 'paid'

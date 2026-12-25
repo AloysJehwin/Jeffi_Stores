@@ -95,7 +95,7 @@ export default function PurgeCustomerButton({ tenantId, slug, workspace, variant
   }
   const cls =
     variant === 'menu'
-      ? 'flex w-full items-center gap-2 px-3 py-2 text-start text-sm text-red-600 dark:text-red-400 hover:bg-red-500/10 disabled:opacity-50'
+      ? 'flex w-full items-center gap-2 px-3 py-2 max-md:min-h-control text-start text-sm text-red-600 dark:text-red-400 hover:bg-red-500/10 disabled:opacity-50'
       : 'inline-flex items-center justify-center gap-1.5 px-3 h-control-sm rounded-lg bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white text-sm font-medium whitespace-nowrap transition-colors ' + phoneIcon
   return (
     <button type="button" onClick={run} disabled={busy} className={cls} title={t(workspace ? 'tenants.purge.workspaceButtonTitle' : 'tenants.purge.buttonTitle')}>

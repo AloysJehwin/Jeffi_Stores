@@ -89,7 +89,7 @@ export default function SiteHero({ s }: { s: ShowcaseConsoleState }) {
         <Zari />
         <span aria-hidden className="ecom-float pointer-events-none absolute -end-10 -top-10 h-40 w-40 rounded-full" style={{ background: 'rgb(201 162 78 / 0.14)' }} />
         <span aria-hidden className="ecom-float-slow pointer-events-none absolute -bottom-14 start-1/3 h-48 w-48 rounded-full" style={{ background: wash }} />
-        <div className="relative grid grid-cols-1 gap-6 p-4 sm:p-8 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:items-center">
+        <div className="relative grid grid-cols-1 gap-6 max-md:gap-4 p-4 sm:p-8 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:items-center">
           <Tilt>
             <BrowserFrame caption={s.host} alt={t('showcase.preview.title', { name: s.name })}>
               <LiveFrame url={s.previewUrl} name={s.name} status={s.status} />

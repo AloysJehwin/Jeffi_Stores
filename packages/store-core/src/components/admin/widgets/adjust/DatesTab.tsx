@@ -53,7 +53,7 @@ export function DatesTab({ cfg, onChange, ctx, follow }: { cfg: WidgetConfig; on
       type="button"
       aria-pressed={on}
       onClick={() => set({ range: spec })}
-      className={`min-w-0 rounded-xl border px-3 py-2 text-start ${on ? 'border-accent-500 bg-accent-500/5' : 'border-border-default bg-surface hover:bg-surface-secondary'}`}
+      className={`min-w-0 rounded-xl border px-3 py-2 max-md:min-h-control text-start ${on ? 'border-accent-500 bg-accent-500/5' : 'border-border-default bg-surface hover:bg-surface-secondary'}`}
     >
       <span className="block text-sm font-medium text-foreground">{name}</span>
       {days && <span className="block text-xs text-foreground-muted"><bdi>{days}</bdi></span>}

@@ -63,6 +63,14 @@ describe('MySubscriptions (render + branches)', () => {
     expect(container.firstChild).toBeNull()
   })
 
+  it('keeps its skeletons, and sends nobody to sign in, while nobody can say who is signed in', () => {
+    useAuthMock.mockReturnValue({ user: null, isLoading: true, unsure: true })
+    vi.stubGlobal('fetch', vi.fn(() => new Promise(() => {})))
+    render(<MySubscriptions isBusiness={false} />)
+    expect(screen.getAllByTestId('sub-skel')).toHaveLength(2)
+    expect(push).not.toHaveBeenCalled()
+  })
+
   it('redirects a logged-out visitor to the login route', () => {
     useAuthMock.mockReturnValue({ user: null, isLoading: false })
     vi.stubGlobal('fetch', vi.fn(() => new Promise(() => {})))

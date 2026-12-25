@@ -44,7 +44,7 @@ export default function PurchaseOrdersClient() {
 
   return (
     <TabActionsHost>
-      <div className="space-y-5">
+      <div className="space-y-5 max-md:space-y-4">
         <div data-tour="purchaseOrders.tabs">
         <Tabs
           tabs={tabs}

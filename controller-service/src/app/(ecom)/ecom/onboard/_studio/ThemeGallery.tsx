@@ -6,17 +6,20 @@ import { ArrowLeft, Check, Eye, Loader2, X } from 'lucide-react'
 import { paletteFrom } from '@jeffi/site-blocks'
 import { useToast } from '@/contexts/ToastContext'
 import { useConfirm } from '@/contexts/ConfirmContext'
+import { usePlatformMoney } from '@/hooks/usePlatformMoney'
 import { SHOWCASE_PAGE_KEY } from '@/lib/showcase/types'
 import { THEME_PALETTES, THEME_STYLES, themeIdOf, themeName, themeOfDirection, themeStyle, themeTokens, type ThemeAvailable, type ThemePalette, type ThemeStyleId } from '@/lib/site/themes/catalog'
 import { ghostBtn, noteCls, primaryBtn, secondaryBtn } from '../ui'
-import { StudioError, studioErrorText, studioPost, studioProduct, studioUrl, type StudioView } from './api'
+import { StudioError, isPayFirst, studioErrorText, studioGet, studioPost, studioProduct, studioUrl, type StudioView } from './api'
+import { payForDesign, themeUnpaid } from './pay'
 import StudioPreview, { DeviceToggle, usePreviewDevice } from './StudioPreview'
 import { MiniUi, fontsLink, styleBlurb, type MiniUiLook } from './StylePreview'
 import { arrowStep } from '@/lib/shared/reading-direction'
 
 // Ready-made themes: five styles, five palettes each, every one a full site ready at once with the owner's details
 // (lib/site/themes). Try one in the live preview before applying it; applying replaces the site (asked first when
-// there is one) and uses no AI, so the free generation stays. Shared by the store's "Your site" step and the Showcase.
+// there is one) and uses no AI, so the free generation stays. Shared by the store's "Your site" step and the Showcase; a
+// store pays for its first theme here (half its worth, as a gift), unless its design is paid for or promised free.
 
 export type { ThemeAvailable }
 
@@ -65,10 +68,13 @@ function StyleCard({
   palette,
   busy,
   order,
+  useLabel,
   onPalette,
   onPreview,
   onApply,
 }: {
+  /** The apply button's words when the theme is paid for first. */
+  useLabel?: string
   /** Its place in the gallery: cards arrive one after another. */
   order: number
   style: ThemeStyleId
@@ -149,7 +155,7 @@ function StyleCard({
           <Eye className="h-3.5 w-3.5" /> {t('studio.themes.preview')}
         </button>
         <button type="button" onClick={onApply} disabled={!ready || busy || wearing} className="ecom-focus ecom-hover org-square flex min-w-0 flex-1 items-center justify-center gap-1.5 border-s border-border-default px-2 py-3 text-center text-xs font-semibold text-foreground hover:text-foreground disabled:opacity-40">
-          {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />} {t('studio.themes.use')}
+          {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />} {useLabel ?? t('studio.themes.use')}
         </button>
       </div>
     </li>
@@ -178,8 +184,15 @@ export default function ThemeGallery({
   const t = useTranslations('controller.ecom')
   const { showToast } = useToast()
   const confirm = useConfirm()
+  const money = usePlatformMoney()
   const s = view?.session ?? null
   const wearing = themeOfDirection(s?.direction)
+  // A store's first theme is paid for before it is applied; one already paid for (or the AI's design) covers any other.
+  const unpaid = themeUnpaid(view)
+  const price = view?.quote?.theme
+  const inr = (n: number) => money(Math.round(n), { fractionDigits: 0 })
+  const useLabel = unpaid && price ? t('studio.pay.themeUse', { price: inr(price.totalInr) }) : undefined
+  const store = studioProduct() !== 'showcase'
   const hasSite = !!s && Object.keys(s.pages ?? {}).length > 0
   const home = studioProduct() === 'showcase' ? SHOWCASE_PAGE_KEY : 'store:home'
   const [picked, setPicked] = useState<Record<string, ThemePalette>>(() => (wearing ? { [wearing.style]: wearing.palette } : {}))
@@ -221,13 +234,34 @@ export default function ThemeGallery({
       replace &&
       !(await confirm({
         title: t('studio.themes.confirmTitle', { theme: label }),
-        message: t('studio.themes.confirmMessage'),
+        // A store paying for its design here has no free generation left to keep.
+        message: store && ((!!view?.quote && view.quote.pay !== 'ask' && !s?.free_promised_at) || s?.free_used_at) ? t('studio.themes.confirmMessagePaid') : t('studio.themes.confirmMessage'),
         confirmLabel: t('studio.themes.use'),
         variant: 'danger',
       }))
     )
       return
     const id = themeIdOf(style, palette.id)
+    if (unpaid && view?.quote) {
+      // The session the payment is recorded on, then the checkout; closing it applies nothing.
+      if (!(await sessionId())) return
+      setBusy(id)
+      try {
+        const paid = await payForDesign('theme', { pay: view.quote.pay, description: t('studio.pay.checkoutTheme'), theme: id })
+        if (!paid) return
+        onView(paid)
+      } catch (e) {
+        // Paid already (another tab): the studio again, and the theme is applied.
+        const done = e instanceof StudioError && e.code === 'paid' ? await studioGet().catch(() => null) : null
+        if (!done) {
+          showToast(e instanceof StudioError ? studioErrorText(t, e.message) : t('studio.pay.checkoutFailed'), 'error')
+          return
+        }
+        onView(done)
+      } finally {
+        setBusy(null)
+      }
+    }
     setBusy(id)
     try {
       const v = await studioPost<StudioView>('theme', { action: 'apply', theme: id, replace })
@@ -238,6 +272,13 @@ export default function ThemeGallery({
       if (e instanceof StudioError && e.code === 'has_site' && !replace) {
         setBusy(null)
         await choose(style, palette, true)
+        return
+      }
+      // Not paid for after all (the price wasn't loaded): the studio again, so the next try pays first.
+      if (isPayFirst(e)) {
+        const fresh = await studioGet().catch(() => null)
+        if (fresh) onView(fresh)
+        showToast(t('studio.pay.first'), 'info')
         return
       }
       showToast(studioErrorText(t, (e as Error).message), 'error')
@@ -255,7 +296,13 @@ export default function ThemeGallery({
         <div className="min-w-0 max-w-2xl">
           <h3 className="font-display text-xl font-black text-foreground">{t('studio.themes.title')}</h3>
           <p className="mt-1 text-sm text-foreground-secondary">
-            {studioProduct() === 'showcase' ? t('studio.themes.introShowcase') : t('studio.themes.introStore')}
+            {!store
+              ? t('studio.themes.introShowcase')
+              : unpaid && price
+                ? `${t('studio.themes.introStoreBase')} ${t('studio.site.offerPrice', { list: inr(price.listInr), price: inr(price.priceInr) })}`
+                : view?.allowance.designPaid || s?.free_used_at
+                  ? t('studio.themes.introStoreBase')
+                  : t('studio.themes.introStore')}
           </p>
         </div>
         {onCancel && (
@@ -278,8 +325,8 @@ export default function ThemeGallery({
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <DeviceToggle value={device} onChange={setDevice} />
-              <button type="button" onClick={() => choose(preview.style, preview.palette)} disabled={!!busy || (wearing?.style === preview.style && wearing.palette.id === preview.palette.id)} className={`${primaryBtn} px-4 py-2`}>
-                {busy === previewId ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />} {t('studio.themes.use')}
+              <button type="button" onClick={() => choose(preview.style, preview.palette)} disabled={!!busy || (wearing?.style === preview.style && wearing.palette.id === preview.palette.id)} className={`${primaryBtn} px-4 py-2 max-md:min-h-control`}>
+                {busy === previewId ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />} {useLabel ?? t('studio.themes.use')}
               </button>
               <button type="button" onClick={() => setPreview(null)} aria-label={t('studio.themes.closePreview')} className="ecom-focus rounded-full p-2 text-foreground-muted ecom-hover hover:text-foreground">
                 <X className="h-4 w-4" />
@@ -288,7 +335,7 @@ export default function ThemeGallery({
           </div>
           <StudioPreview sessionId={preview.sessionId} page={page} device={device} version={0} query={{ theme: previewId }} onOpenPage={key => setPage(key)} />
           {page !== home && (
-            <button type="button" onClick={() => setPage(home)} className={`${secondaryBtn} mt-3 px-4 py-2`}>
+            <button type="button" onClick={() => setPage(home)} className={`${secondaryBtn} mt-3 px-4 py-2 max-md:min-h-control`}>
               <ArrowLeft className="h-4 w-4" /> {t('studio.themes.backHome')}
             </button>
           )}
@@ -306,6 +353,7 @@ export default function ThemeGallery({
             current={wearing?.style === style ? wearing.palette.id : null}
             palette={paletteOf(style)}
             busy={!!busy}
+            useLabel={useLabel}
             onPalette={p => {
               setPicked(x => ({ ...x, [style]: p }))
               if (preview?.style === style) setPreview({ ...preview, palette: p })

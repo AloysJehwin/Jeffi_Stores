@@ -24,6 +24,7 @@ type Draft = Omit<CustomVar, 'id'>
 
 const EMPTY: Draft = { key: '', label: '', description: '', value: '', isEnabled: true }
 
+// phone-controls: keep (also on the textarea; admin inputs get the control height from globals.css)
 const INPUT =
   'w-full min-w-0 px-3 py-2 text-sm border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500 focus:border-accent-500'
 const BTN_PRIMARY =
@@ -181,7 +182,7 @@ export default function TemplateVariablesPanel() {
       title={t('siteControls.templateVariables.title')}
       description={t('siteControls.templateVariables.description')}
     >
-      <div className="space-y-5">
+      <div className="space-y-5 max-md:space-y-4">
         <div>
           <p className="text-xs font-semibold text-foreground-muted uppercase tracking-wide mb-2">{t('siteControls.templateVariables.builtIn')}</p>
           <div className="divide-y divide-border-default border border-border-default rounded-lg">

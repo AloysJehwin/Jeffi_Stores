@@ -34,7 +34,7 @@ export function OverviewView({ d }: { d: any }) {
   if (!d) return null
   const winRate = d.buybox.priced ? d.buybox.ours / d.buybox.priced : null
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <WidgetArea area="amazon.kpis">
         <Kpi label={t('amazon.overview.listings')} value={count(d.listings.total)} sub={t('amazon.overview.buyable', { count: count(d.listings.approved) })} />
         <Kpi label={t('amazon.overview.suppressed')} value={count(d.listings.suppressed)} highlight={d.listings.suppressed > 0} />
@@ -43,7 +43,7 @@ export function OverviewView({ d }: { d: any }) {
         <Kpi label={t('amazon.overview.avgMargin')} value={money(d.margin.average)} sub={t('amazon.overview.skusWithCost', { count: count(d.margin.known) })} />
         <Kpi label={t('amazon.overview.sellingAtLoss')} value={count(d.margin.negative)} highlight={d.margin.negative > 0} />
       </WidgetArea>
-      <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5 max-md:gap-4 md:grid-cols-2">
         <Section title={t('amazon.overview.lastPushTitle')}>
           {d.lastPush ? (
             <p className="text-sm">
@@ -215,7 +215,7 @@ export function RepricerView({ d, onChanged }: { d: any; onChanged: () => void }
     else toast.error(r.data.problems?.[0] || r.data.error || t('amazon.repricer.saveFailed'))
   }
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <Section title={t('amazon.repricer.suggestedTitle')}>
         <p className="text-xs text-foreground-muted mb-3">{t('amazon.repricer.suggestedNote')}</p>
         <Table
@@ -360,7 +360,7 @@ export function OrdersStockView({ onChanged }: { onChanged: () => void }) {
   if (!d || !form) return notice ? <ErrorState body={notice} /> : <AmazonOrdersLoading />
   const s = d.orders.summary ?? {}
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <WidgetArea area="amazon.kpis_2">
         <Kpi label={t('amazon.orders.kpiOrders')} value={count(Number(s.orders_30d ?? 0))} />
         <Kpi label={t('amazon.orders.kpiSales')} value={money(Number(s.revenue_30d ?? 0))} highlight />
@@ -474,7 +474,7 @@ export function SalesView({ d }: { d: any }) {
   const units = sum('units_ordered')
   const p = d.profit
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <WidgetArea area="amazon.kpis_3">
         <Kpi label={t('amazon.sales.orderedSales')} value={money(sum('ordered_sales'))} sub={t('amazon.sales.last45')} highlight />
         <Kpi label={t('amazon.cols.units')} value={count(units)} />

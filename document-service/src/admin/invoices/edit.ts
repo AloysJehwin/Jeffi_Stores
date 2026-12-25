@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from '../../next'
 import { authenticateAdmin } from '../../auth'
 import { hasScope } from '../../lib/scopes'
 import { queryOne, withTransaction } from '@jeffi/tenancy'
-import { taxOrderRows } from '@jeffi/gst'
+import { taxOrderRows, writeOrderAddress } from '@jeffi/gst'
 import { isInterState } from '../../lib/gst'
 import { dayAtNoon, roundStoreMoney } from '../../lib/doc-region'
 import { logStockMovement } from '../../lib/inventory'
@@ -156,13 +156,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
       }
 
       if (addressLine1) {
-        await client.query(
-          `UPDATE addresses SET
-            full_name = $1, address_line1 = $2, address_line2 = $3,
-            city = $4, state = $5, postal_code = $6
-          WHERE id = (SELECT shipping_address_id FROM orders WHERE id = $7)`,
-          [customerName, addressLine1, addressLine2 || null, city || '', state || '', postalCode || '', id]
-        )
+        await writeOrderAddress(client, id, { name: customerName, line1: addressLine1, line2: addressLine2, city, state, postalCode })
       }
 
       await client.query(`DELETE FROM order_items WHERE order_id = $1`, [id])

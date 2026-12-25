@@ -28,6 +28,8 @@ import { recordDeliverySpeed, sameDayForOrder } from '@/lib/shipping/same-day'
 import { getStoreRegion } from '@/lib/region/store-region-server'
 import { roundStoreLine, roundStoreMoney } from '@/lib/orders/store-money'
 import { taxOrder } from '@/lib/tax/order-tax'
+import { recordBuyerTaxId } from '@/lib/orders/business-buyer'
+import { placedAddress } from '@/lib/orders/placed-address'
 import { addressCountryCode, countryNameFor } from '@/lib/shared/address-formats'
 import { ShippingRefused, type ShippingRefusal } from '@/lib/shipping/zones'
 
@@ -366,16 +368,17 @@ async function post(request: NextRequest) {
 
         // Abroad the same street, city and postcode can be in another country.
         const existingAddress = await client.query(
-          `SELECT * FROM addresses WHERE user_id = $1 AND address_line1 = $2 AND city = $3 AND postal_code = $4${region.isIndia ? '' : ' AND country_code = $5'} LIMIT 1`,
+          `SELECT * FROM addresses WHERE user_id = $1 AND address_line1 = $2 AND city = $3 AND postal_code = $4${region.isIndia ? '' : ' AND country_code = $5'} ORDER BY is_default DESC, created_at DESC`,
           region.isIndia
             ? [userId, shippingAddress.addressLine1, shippingAddress.city, shippingAddress.postalCode]
             : [userId, shippingAddress.addressLine1, shippingAddress.city, shippingAddress.postalCode, destinationCountry]
         )
 
-        if (existingAddress.rows[0]) {
-          shippingAddressId = existingAddress.rows[0].id
-          billingAddressId = existingAddress.rows[0].id
-          shippingAddressSnapshot = existingAddress.rows[0]
+        const placed = placedAddress(existingAddress.rows, shippingAddress)
+        if (placed) {
+          shippingAddressId = placed.id
+          billingAddressId = placed.id
+          shippingAddressSnapshot = placed.copy
         } else {
           const addressResult = await client.query(
             `INSERT INTO addresses (user_id, address_type, full_name, phone, address_line1, address_line2, landmark, city, state, postal_code, country, is_default, country_code)
@@ -511,6 +514,7 @@ async function post(request: NextRequest) {
       }
       const taxed = await taxOrder(client, createdOrder.id)
       if (taxed) Object.assign(createdOrder, taxed, { total_amount: String(taxed.total_amount) })
+      await recordBuyerTaxId(client, createdOrder.id, user, region.country)
 
       if (couponId && appliedDiscount > 0) {
         await client.query(

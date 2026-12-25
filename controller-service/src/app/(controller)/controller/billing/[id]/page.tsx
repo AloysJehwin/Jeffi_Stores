@@ -117,7 +117,7 @@ export default async function TenantBillingPage({ params, searchParams }: { para
   const interval = cur && INTERVALS.includes(cur.interval) ? tr(`billing.intervals.${cur.interval}`) : cap(cur?.interval)
 
   return (
-    <div className="p-4 sm:p-6 space-y-5 w-full max-w-full min-w-0 overflow-x-hidden">
+    <div className="p-4 sm:p-6 space-y-5 max-md:space-y-4 w-full max-w-full min-w-0 overflow-x-hidden">
       <TenantObjectHeader d={d} back={{ href: '/billing', label: tr('nav.billing') }} section="billing" />
 
       <WidgetArea area="console.billing.tenant.kpis" className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-2 sm:gap-3">
@@ -166,7 +166,7 @@ export default async function TenantBillingPage({ params, searchParams }: { para
         {!sub ? (
           <p className="text-sm text-foreground-muted">{tr('billing.detail.subscriptionUnreadable')}</p>
         ) : (
-          <div className="space-y-5 min-w-0">
+          <div className="space-y-5 max-md:space-y-4 min-w-0">
             {cur ? (
               <FieldGrid>
                 <Field label={tr('billing.tables.status')} value={<SubscriptionBadge status={cur.status} />} />

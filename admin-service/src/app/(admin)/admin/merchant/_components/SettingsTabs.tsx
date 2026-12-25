@@ -23,7 +23,7 @@ export function AccountView({ d }: { d: any }) {
   const { when } = useStoreKpiFormats()
   const t = useTranslations('admin.marketing')
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <Section title={t('merchant.account.title')}>
         {!d?.issues?.length ? (
           <Empty msg={t('merchant.account.empty')} />
@@ -264,7 +264,7 @@ export function ShippingView({ d, onChanged }: { d: any; onChanged: () => void }
     setRows(r => r.map((x, j) => (j === i ? { ...x, [k]: k === 'name' ? e.target.value : Number(e.target.value) } : x)))
   const complexRates = (d?.shipping?.services ?? []).some((s: any) => s.rateGroups?.length && !s.rateGroups[0]?.singleValue?.flatRate)
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <Section title={t('merchant.shipping.title')}>
         {complexRates && (
           <p className="text-xs text-amber-600 mb-3">{t('merchant.shipping.complexRates')}</p>

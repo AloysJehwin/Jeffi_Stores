@@ -45,8 +45,8 @@ export default function AudienceTab({ data }: { data: AudienceData }) {
   const sessions = data.devices.reduce((s, r) => s + r.sessions, 0)
   if (!sessions && !data.states.length) return <Empty msg={t('traffic.emptySessionsOrders')} />
   return (
-    <div className="space-y-5">
-      <WidgetArea area="traffic.audience.charts" kind="blocks" cols={3} className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+    <div className="space-y-5 max-md:space-y-4">
+      <WidgetArea area="traffic.audience.charts" kind="blocks" cols={3} className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5 max-md:gap-4">
         <ShareCard title={t('traffic.columns.device')} rows={data.devices} colors={DEVICE_COLORS} />
         <ShareCard title={t('traffic.columns.browser')} rows={data.browsers} />
         <ShareCard title={t('traffic.columns.operatingSystem')} rows={data.os} />
@@ -54,7 +54,7 @@ export default function AudienceTab({ data }: { data: AudienceData }) {
         <ShareCard title={t('traffic.sections.loggedIn')} rows={data.loggedIn} colors={{ 'Signed in': '#a855f7', Guest: '#94a3b8' }} />
       </WidgetArea>
 
-      <WidgetArea area="traffic.audience.places" kind="blocks" cols={2} className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+      <WidgetArea area="traffic.audience.places" kind="blocks" cols={2} className="grid grid-cols-1 lg:grid-cols-2 gap-5 max-md:gap-4">
         {states && (
           <Section title={t('traffic.sections.topStates')}>
             <HBars

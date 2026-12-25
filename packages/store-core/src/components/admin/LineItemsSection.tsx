@@ -85,10 +85,10 @@ export function isBlankLine(it: LineItem): boolean {
   return !it.product_id && !it.is_custom && !it.product_name.trim()
 }
 
-/** A new line's GST rate: 18% in India, none abroad, where the server divides a price by the rate it is sent. */
-export const startGstRate = (india = true): string => (india ? '18' : '0')
+/** A new line's GST rate: 18% in India, none abroad, where the server divides a price by the rate it is sent. No default: a forgotten flag gave a store abroad India's rate. */
+export const startGstRate = (india: boolean): string => (india ? '18' : '0')
 
-export function newCustomLineItem(india = true): LineItem {
+export function newCustomLineItem(india: boolean): LineItem {
   return { ...newLineItem(india), is_custom: true, gst_rate: startGstRate(india), unit: 'PCS' }
 }
 
@@ -248,7 +248,7 @@ interface Category {
 
 type SearchMode = 'name' | 'sku' | 'category' | 'scanner'
 
-export function newLineItem(india = true): LineItem {
+export function newLineItem(india: boolean): LineItem {
   return {
     id: Math.random().toString(36).slice(2),
     product_id: null,
@@ -294,7 +294,7 @@ export function seedLineItemFromSuggestion(s: {
   inventory_quantity?: number | null
   discount_pct?: number | null
   serialized?: boolean | null
-}, india = true): LineItem {
+}, india: boolean): LineItem {
   const mrp = Number(s.mrp) || 0
   const basePrice = Number(s.base_price) || 0
   const priceExGst = Number(s.price_ex_gst) || 0
@@ -326,7 +326,7 @@ export function seedLineItemFromSuggestion(s: {
 
 // Resolve a product/variant id to a suggestion via the shared scan resolver, then seed
 // a LineItem. Returns null if the product can't be resolved. Reused by deep-link preseed.
-export async function fetchSeedLineItem(productId: string, variantId?: string | null, india = true): Promise<LineItem | null> {
+export async function fetchSeedLineItem(productId: string, variantId: string | null | undefined, india: boolean): Promise<LineItem | null> {
   try {
     const res = await fetch('/api/admin/scan/resolve', {
       method: 'POST',
@@ -693,7 +693,7 @@ export default function LineItemsSection({
     const units = await fetchProductUnits(populated.product_id, populated.variant_id, populated.sub_variant_id)
     if (!units.length) return { ...populated, available_units: [], selected_unit_key: '', buy_unit: null }
     const defaultUnit = units[0]
-    // Normalize quantity to the unit's grid so the <input min/step> doesn't reject
+    // Normalize quantity to the unit's grid so the input's min/step doesn't reject
     // it. Grid model matches the server (selling-unit.ts): a positive multiple of
     // qty_step, with min_qty as a floor. Snap the inherited quantity onto that grid.
     const step = defaultUnit.qty_step > 0 ? defaultUnit.qty_step : 1
@@ -893,7 +893,7 @@ export default function LineItemsSection({
       // Build the line with its selling-unit defaults, then merge — increments an
       // existing matching line by ONE selling unit (respects the unit factor via
       // populated.quantity), or adds a new line. Same path manual add uses.
-      const blank = newLineItem()
+      const blank = newLineItem(india)
       const populated = buildLineItemFromSuggestion(blank, suggestion)
       const withUnits = await populateUnits(populated)
       const addQty = Number(withUnits.quantity) || 1
@@ -974,7 +974,7 @@ export default function LineItemsSection({
       const survivingLineId = dupLine ? dupLine.id : itemId
       const merged = mergeOrReplaceItem(itemId, withUnits)
       if (nextScanLine) {
-        const blank = newLineItem()
+        const blank = newLineItem(india)
         onChange([...merged, blank])
         setSearchModes(p => ({ ...p, [blank.id]: 'scanner' }))
       } else {
@@ -1130,7 +1130,7 @@ export default function LineItemsSection({
 
   // Custom line → back to store-product search.
   function customToSearch(itemId: string) {
-    onChange(items.map(it => (it.id !== itemId ? it : { ...newLineItem(), id: it.id, quantity: it.quantity || 1 })))
+    onChange(items.map(it => (it.id !== itemId ? it : { ...newLineItem(india), id: it.id, quantity: it.quantity || 1 })))
   }
 
   function clearCustom(itemId: string) {
@@ -1238,7 +1238,7 @@ export default function LineItemsSection({
           <DocumentAddonPicker items={items} gstEnabled={gstEnabled} onInsert={line => onChange([...items.filter(it => !isBlankLine(it)), line])} />
           <button
             type="button"
-            onClick={() => onChange([...items.filter(it => !isBlankLine(it)), newCustomLineItem()])}
+            onClick={() => onChange([...items.filter(it => !isBlankLine(it)), newCustomLineItem(india)])}
             title={t('lineItems.customTitle')}
             className="hit-44 relative text-xs text-foreground-secondary font-semibold hover:text-foreground transition-colors"
           >
@@ -1246,7 +1246,7 @@ export default function LineItemsSection({
           </button>
           <button
             type="button"
-            onClick={() => onChange([...items, newLineItem()])}
+            onClick={() => onChange([...items, newLineItem(india)])}
             className="hit-44 relative flex items-center gap-1 text-xs text-accent-500 font-semibold hover:text-accent-600 transition-colors"
           >
             <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -1410,7 +1410,7 @@ export default function LineItemsSection({
                               return n
                             })
                           }}
-                          className={`px-3 py-1 rounded-md text-xs font-medium transition-colors ${mode === m ? 'bg-accent-500 text-white shadow-sm' : 'text-foreground-secondary hover:text-foreground'}`}
+                          className={`px-3 py-1 max-md:min-h-control rounded-md text-xs font-medium transition-colors ${mode === m ? 'bg-accent-500 text-white shadow-sm' : 'text-foreground-secondary hover:text-foreground'}`}
                         >
                           {m === 'name' ? t('lineItems.mode.name') : m === 'sku' ? 'SKU' : m === 'category' ? t('lineItems.mode.category') : t('lineItems.mode.scanner')}
                         </button>
@@ -1419,7 +1419,7 @@ export default function LineItemsSection({
                         type="button"
                         onClick={() => makeCustom(item.id)}
                         title={t('lineItems.notInStoreTitle')}
-                        className="px-3 py-1 rounded-md text-xs font-medium text-amber-700 dark:text-amber-400 hover:text-amber-800 transition-colors"
+                        className="px-3 py-1 max-md:min-h-control rounded-md text-xs font-medium text-amber-700 dark:text-amber-400 hover:text-amber-800 transition-colors"
                       >
                         {t('lineItems.customItem')}
                       </button>
@@ -1633,7 +1633,7 @@ export default function LineItemsSection({
                     return (
                       <div>
                         {su ? (
-                          // The same 32px field box as the inputs beside it.
+                          // The same field box as the inputs beside it.
                           <div className="field-sm w-full flex items-center gap-0.5 px-0.5 border border-border-secondary bg-surface focus-within:ring-2 focus-within:ring-accent-500 focus-within:border-transparent">
                             <button
                               type="button"
@@ -1886,7 +1886,7 @@ export default function LineItemsSection({
                             return next
                           })
                         }
-                        className="w-full flex items-center justify-between gap-2 px-3 py-2 text-start"
+                        className="w-full flex items-center justify-between gap-2 px-3 py-2 max-md:min-h-control text-start"
                       >
                         <span className="min-w-0 text-xs font-medium text-foreground-secondary [overflow-wrap:anywhere]">
                           {summary?.label ?? t('lineItems.assignDefault')}
@@ -1915,7 +1915,7 @@ export default function LineItemsSection({
         <div className="mt-3 flex gap-2">
           <button
             type="button"
-            onClick={() => onChange([...items, newLineItem()])}
+            onClick={() => onChange([...items, newLineItem(india)])}
             className="flex-1 flex items-center justify-center gap-1.5 h-11 md:h-control-sm rounded-lg border border-dashed border-border-default text-xs font-semibold text-accent-500 hover:bg-surface-secondary hover:border-accent-500 transition-colors"
           >
             <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -2016,7 +2016,7 @@ export default function LineItemsSection({
                   <button
                     type="button"
                     onClick={() => setPickerFiltersOpen(o => !o)}
-                    className="flex w-full items-center justify-between px-4 py-2.5 text-xs font-semibold text-foreground-secondary md:hidden"
+                    className="flex w-full items-center justify-between px-4 py-2.5 max-md:min-h-control text-xs font-semibold text-foreground-secondary md:hidden"
                   >
                     <span>
                       {pickerFiltersOpen ? t('lineItems.hideFilters') : t('lineItems.showFilters')}

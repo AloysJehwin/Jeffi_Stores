@@ -73,7 +73,7 @@ export default function AudiencesView({ d: initial }: { d: AudiencesData }) {
   const anyOn = audiences.some(a => a.enabled)
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <Section
         title={t('googleAds.sections.audiences')}
         action={

@@ -23,6 +23,7 @@ interface CustomerNotesProps {
   returnRequestId?: string | null
 }
 
+// phone-controls: keep (also on the textarea; admin inputs get the control height from globals.css)
 const inputClass =
   'w-full px-3 py-2 border border-border-secondary rounded-lg bg-surface text-foreground text-sm placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500 focus:border-transparent'
 
@@ -191,7 +192,7 @@ export default function CustomerNotes({
                 key={tag}
                 type="button"
                 onClick={() => toggleTag(tag)}
-                className={`px-2.5 py-1 rounded-full text-xs font-medium border transition-colors ${tags.includes(tag) ? 'bg-accent-500 text-white border-accent-500' : 'bg-surface border-border-secondary text-foreground-secondary hover:bg-surface-secondary'}`}
+                className={`px-2.5 py-1 rounded-full text-xs font-medium border transition-colors max-md:relative max-md:hit-44 ${tags.includes(tag) ? 'bg-accent-500 text-white border-accent-500' : 'bg-surface border-border-secondary text-foreground-secondary hover:bg-surface-secondary'}`}
               >
                 {tagLabel(tag)}
               </button>

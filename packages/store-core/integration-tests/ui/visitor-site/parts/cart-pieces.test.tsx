@@ -357,6 +357,14 @@ describe('CheckoutCta', () => {
     expect(screen.getByRole('link', { name: 'Create an account' })).toHaveAttribute('href', '/signup')
   })
 
+  it('lets a shopper proceed while nobody can say who is signed in', () => {
+    const c = parts({ user: null, unsure: true })
+    render(<CheckoutCta c={c} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Proceed to Checkout' }))
+    expect(c.proceedToCheckout).toHaveBeenCalled()
+    expect(screen.queryByRole('link')).not.toBeInTheDocument()
+  })
+
   it('links back to the catalogue', () => {
     render(<ContinueShopping />)
     expect(screen.getByRole('link', { name: 'Continue Shopping' })).toHaveAttribute('href', '/products')
@@ -384,5 +392,7 @@ describe('CartMobileBar', () => {
     expect(screen.getByRole('button', { name: 'Checkout' })).toBeDisabled()
     rerender(<CartMobileBar c={parts({ user: null })} />)
     expect(screen.getByRole('link', { name: 'Login to checkout' })).toHaveAttribute('href', '/login?redirect=/checkout')
+    rerender(<CartMobileBar c={parts({ user: null, unsure: true })} />)
+    expect(screen.getByRole('button', { name: 'Checkout' })).toBeEnabled()
   })
 })

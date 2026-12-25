@@ -29,6 +29,7 @@ export type CartLine = CartApi['cartItems'][number]
 
 export interface CartParts extends CartApi {
   user: ReturnType<typeof useAuth>['user']
+  unsure: boolean
   gstEnabled: boolean
   hasInactiveItems: boolean
   updatingItems: Set<string>
@@ -76,7 +77,7 @@ function CartPartsRoot({ children }: { children: ReactNode }) {
   const { cartItems, isLoading, removeFromCart, updateQuantity, saveForLater, moveToCart, getCartTotal, getCartTax, getAddonsTotal, setLineAddons } = cart
   const gstEnabled = useStoreConfig().flags.gstEnabled
   const hasInactiveItems = cartItems.some((item: any) => item.products?.is_active === false)
-  const { user, isLoading: authLoading } = useAuth()
+  const { user, isLoading: authLoading, unsure } = useAuth()
   const { showToast } = useToast()
   const confirm = useConfirm()
   const [updatingItems, setUpdatingItems] = useState<Set<string>>(new Set())
@@ -180,6 +181,7 @@ function CartPartsRoot({ children }: { children: ReactNode }) {
         credentials: 'include',
         body: JSON.stringify({ mode: 'cart' }),
       })
+      if (res.status === 401) return router.push('/login?redirect=/checkout')
       const data = await res.json()
       if (!res.ok || !data.intent) {
         showToast(data?.error || t('cartScreen.checkoutFailed'), 'error')
@@ -277,6 +279,7 @@ function CartPartsRoot({ children }: { children: ReactNode }) {
   const value: CartParts = {
     ...cart,
     user,
+    unsure,
     gstEnabled,
     hasInactiveItems,
     updatingItems,

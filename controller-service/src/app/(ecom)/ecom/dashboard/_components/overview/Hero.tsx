@@ -62,13 +62,14 @@ export default function Hero({
       {actions.length > 0 && (
         <div className={`${RISE} mt-6 flex flex-wrap gap-3`} style={rise(350)}>
           {actions.map((a, i) => {
-            const cls = i === 0 ? PRIMARY : SECONDARY
+            const cls = i === 0 ? PRIMARY : SECONDARY // phone-controls: keep (BTN is min-h-11: 44 at every size)
             return a.external ? (
               <a key={a.href} href={a.href} target="_blank" rel="noreferrer" title={a.label} className={cls}>
                 <span className="min-w-0 truncate">{a.label}</span>
                 <ExternalLink className="h-4 w-4 shrink-0" aria-hidden />
               </a>
             ) : (
+              // phone-controls: keep (BTN is min-h-11: 44 at every size)
               <Link key={a.href} href={a.href} title={a.label} className={cls}>
                 <span className="min-w-0 truncate">{a.label}</span>
                 {i === 0 && <ArrowRight className="h-4 w-4 shrink-0" aria-hidden />}

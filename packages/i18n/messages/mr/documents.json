@@ -80,7 +80,13 @@
     "computerInvoice": "हे संगणकाने तयार केलेले बीजक आहे",
     "computerQuote": "हे संगणकाने तयार केलेले दरपत्रक आहे",
     "scanVerify": "स्कॅन करून पडताळा (NIC)",
-    "payNow": "आता पैसे भरा"
+    "payNow": "आता पैसे भरा",
+    "paymentMode": {
+      "cod": "कॅश ऑन डिलिव्हरी",
+      "bankTransfer": "बँक ट्रान्सफर",
+      "cheque": "चेक",
+      "credit": "उधारी"
+    }
   },
   "receipt": {
     "phone": "फोन",
@@ -101,7 +107,12 @@
     "amountInWords": "अक्षरी रक्कम: {words}",
     "notes": "टीप: {notes}",
     "thanks": "खरेदीबद्दल धन्यवाद!",
-    "computerGenerated": "ही संगणकाने तयार केलेली पावती आहे."
+    "computerGenerated": "ही संगणकाने तयार केलेली पावती आहे.",
+    "mode": {
+      "card": "कार्ड",
+      "upi": "UPI",
+      "upiQr": "UPI (QR)"
+    }
   },
   "packingSlip": {
     "title": "पॅकिंग स्लिप",
@@ -365,5 +376,8 @@
     "net": "निव्वळ रक्कम",
     "amount": "कराची रक्कम",
     "including": "{tax} समाविष्ट"
+  },
+  "correction": {
+    "correctedOn": "{date} रोजी दुरुस्त केले"
   }
 }

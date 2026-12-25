@@ -5,7 +5,7 @@ import { AttentionList, type AttentionItem } from './period'
 import { CopyValue } from './actions'
 import { CurrentPageIcon } from './page-icon'
 import { PageActionsTarget } from './core'
-import { headerActions, headerBack, headerH1, headerRow, headerTitle } from './header-layout'
+import { headerActions, headerBack, headerH1, headerMedia, headerRow, headerText, headerTitle } from './header-layout'
 import PageShare from '../share/PageShare'
 import { ownWay } from '@/components/ui/Ltr'
 import type { RecordRef } from '@/lib/team-hub/types'
@@ -45,8 +45,8 @@ export function PageHeader({ title, description, back, badges, actions, meta, me
         </div>
       )}
       <div className={headerTitle(!!back)}>
-        {media ?? <CurrentPageIcon />}
-        <div className="min-w-0 flex-1">
+        <span className={headerMedia}>{media ?? <CurrentPageIcon />}</span>
+        <div className={headerText}>
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
             <h1 className={headerH1}>{title}</h1>
             {badges}
@@ -63,10 +63,10 @@ export function PageHeader({ title, description, back, badges, actions, meta, me
   )
 }
 
-/** Standard page padding and block spacing. */
+/** Standard page padding and block spacing: on phones a 16px edge and one 16px gap (docs/MOBILE_UI.md). */
 // Bottom room for the assistant's floating button (--dock-offset), so the last row (a pager) scrolls clear of it.
 export function PageBody({ children }: { children: ReactNode }) {
-  return <div className="p-4 sm:p-6 md:pb-[calc(1.5rem+var(--dock-offset,0px))] space-y-5">{children}</div>
+  return <div className="p-4 md:p-6 md:pb-[calc(1.5rem+var(--dock-offset,0px))] space-y-5 max-md:space-y-4">{children}</div>
 }
 
 export interface EntityPageProps {
@@ -128,3 +128,9 @@ export function Field({ label, value, hint, copy, mono, span }: { label: ReactNo
 }
 
 export { SplitRow } from './split-row'
+
+/** The buttons that end a form or card, main one last. From md up a row at the end; on phones one fills the width, two
+ * share it, and with more the main one fills the first line and the others go two per line below it (globals.css). */
+export function ButtonRow({ children, className = '' }: { children: ReactNode; className?: string }) {
+  return <div className={`button-row flex flex-wrap items-center justify-end gap-2 ${className}`}>{children}</div>
+}

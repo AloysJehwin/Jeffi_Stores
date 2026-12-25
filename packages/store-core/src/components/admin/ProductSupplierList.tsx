@@ -150,7 +150,7 @@ export default function ProductSupplierList({ suppliers, value, onChange, note }
                     onChange={e => update(i, { moq: e.target.value })}
                     // i18n-ignore
                     placeholder="MOQ"
-                    className="w-24 px-2 py-1 text-xs rounded border border-border-secondary bg-surface text-foreground"
+                    className="w-24 px-2 py-1 max-md:h-control text-xs rounded border border-border-secondary bg-surface text-foreground"
                   />
                   <input
                     type="number"
@@ -159,14 +159,14 @@ export default function ProductSupplierList({ suppliers, value, onChange, note }
                     value={row.lead_time_days || ''}
                     onChange={e => update(i, { lead_time_days: e.target.value })}
                     placeholder={t('productSuppliers.leadDays')}
-                    className="w-24 px-2 py-1 text-xs rounded border border-border-secondary bg-surface text-foreground"
+                    className="w-24 px-2 py-1 max-md:h-control text-xs rounded border border-border-secondary bg-surface text-foreground"
                   />
                   <input
                     type="text"
                     value={row.notes || ''}
                     onChange={e => update(i, { notes: e.target.value })}
                     placeholder={t('productSuppliers.notes')}
-                    className="flex-1 min-w-[100px] px-2 py-1 text-xs rounded border border-border-secondary bg-surface text-foreground"
+                    className="flex-1 min-w-[100px] px-2 py-1 max-md:h-control text-xs rounded border border-border-secondary bg-surface text-foreground"
                   />
                 </div>
               </div>

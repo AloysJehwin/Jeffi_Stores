@@ -13,6 +13,19 @@ import { CORRECTIONS_WEEK_SQL } from './allowance'
 export type { StudioProduct }
 export type StudioStatus = 'brief' | 'plan' | 'direction' | 'building' | 'ready' | 'failed'
 
+/** One Razorpay order for a store's site design (./design-payment.ts); paid once `payment` is set. */
+export interface DesignPayment {
+  order: string
+  kind: 'ai' | 'theme'
+  theme?: string
+  /** What is paid, GST included, and the GST in it (India only). */
+  inr: number
+  gst: number
+  at: string
+  payment?: string
+  paidAt?: string
+}
+
 /** The page a product's site cannot do without: the store's home page, a Showcase's one page. */
 export const homeKeyOf = (product: StudioProduct | null | undefined) => (product === 'showcase' ? SHOWCASE_PAGE_KEY : 'store:home')
 
@@ -27,6 +40,9 @@ export interface StudioProgress {
   at: string
   /** The product-photo step: how many were made, and why it stopped when it made none. */
   pictures?: { made: number; error?: string; running?: boolean; at?: string }
+  /** Pages being designed now and the section each is on, for an owner following the build from elsewhere. */
+  building?: string[]
+  sections?: Record<string, { index: number; total: number; label: string }>
 }
 
 export interface StudioSession {
@@ -58,6 +74,12 @@ export interface StudioSession {
   free_blocked?: boolean
   tenant_id: string | null
   installed_at: string | null
+  /** A store's site design, paid for in Your site (./design-payment.ts). */
+  design_paid_at: string | null
+  design_kind: 'ai' | 'theme' | null
+  design_payments: DesignPayment[]
+  /** Told before 2026-12-25 that the design was free once the plan is paid (./allowance.ts). */
+  free_promised_at: string | null
   created_at: string
   updated_at: string
 }
@@ -69,7 +91,7 @@ const NEVER_PAID = '31 days'
 
 const COLS = `id, owner_id, product, site_id, status, answers, brief, plan, directions, direction, catalog, pages, theme, progress, error,
   spent_inr::float8 AS spent_inr, free_used_at, generated_at, tweaks_today, to_char(tweaks_day, 'YYYY-MM-DD') AS tweaks_day, tenant_id, installed_at,
-  created_at, updated_at,
+  design_paid_at, design_kind, design_payments, free_promised_at, created_at, updated_at,
   COALESCE((SELECT c.used FROM site_studio_corrections c WHERE c.owner_id = site_studio_sessions.owner_id
     AND c.day = ${CORRECTIONS_WEEK_SQL}), 0) AS corrections_week,
   (product = 'showcase' AND free_used_at IS NULL AND EXISTS (SELECT 1 FROM showcase_sites o
@@ -101,6 +123,17 @@ export async function getStudioSession(ownerId: string, product: StudioProduct =
 export async function getStudioSessionById(id: string): Promise<StudioSession | null> {
   if (!/^[0-9a-f-]{36}$/i.test(id)) return null
   const r = await pool().query<StudioSession>(`SELECT ${COLS} FROM site_studio_sessions WHERE id = $1`, [id])
+  return r.rows[0] ?? null
+}
+
+/** The store studio whose design payments include this Razorpay order: how a payment is known to be a design's. */
+export async function getStudioSessionByDesignOrder(orderId: string): Promise<StudioSession | null> {
+  if (!orderId) return null
+  const r = await pool().query<StudioSession>(
+    `SELECT ${COLS} FROM site_studio_sessions
+      WHERE product = 'store' AND design_payments @> jsonb_build_array(jsonb_build_object('order', $1::text)) LIMIT 1`,
+    [orderId]
+  )
   return r.rows[0] ?? null
 }
 
@@ -163,6 +196,45 @@ export async function updateStudioSession(id: string, patch: Patch): Promise<Stu
 export async function addStudioSpend(id: string, inr: number): Promise<void> {
   if (!(inr > 0)) return
   await pool().query(`UPDATE site_studio_sessions SET spent_inr = spent_inr + $2 WHERE id = $1`, [id, Math.round(inr * 10_000) / 10_000])
+}
+
+/** Records a design order before checkout opens (./design-payment.ts). */
+export async function addDesignOrder(id: string, order: DesignPayment): Promise<void> {
+  await pool().query(`UPDATE site_studio_sessions SET design_payments = design_payments || $2::jsonb WHERE id = $1`, [id, JSON.stringify([order])])
+}
+
+/**
+ * Marks a design order paid: the session's design is paid for (an AI one covers a theme too). Null when that order is
+ * not the session's or was already marked, so a callback and the webhook racing mark it once.
+ */
+export async function markDesignPaid(id: string, order: string, payment: string): Promise<StudioSession | null> {
+  const r = await pool().query<StudioSession>(
+    `UPDATE site_studio_sessions
+        SET design_paid_at = COALESCE(design_paid_at, now()),
+            design_kind = CASE WHEN design_kind = 'ai' OR o.e->>'kind' = 'ai' THEN 'ai' ELSE 'theme' END,
+            design_payments = (SELECT jsonb_agg(CASE WHEN x.e->>'order' = $2 THEN x.e || jsonb_build_object('payment', $3::text, 'paidAt', now()) ELSE x.e END ORDER BY x.i)
+                                 FROM jsonb_array_elements(design_payments) WITH ORDINALITY AS x(e, i))
+       FROM (SELECT p.e FROM site_studio_sessions w, jsonb_array_elements(w.design_payments) AS p(e)
+              WHERE w.id = $1 AND p.e->>'order' = $2 AND p.e->>'payment' IS NULL LIMIT 1) o
+      WHERE site_studio_sessions.id = $1
+      RETURNING ${COLS}`,
+    [id, order, payment]
+  )
+  return r.rows[0] ?? null
+}
+
+/** A store's design the owner was told was free once the plan is paid: built by the store's setup (./setup.ts). */
+export async function promiseFreeDesign(id: string): Promise<StudioSession | null> {
+  const r = await pool().query<StudioSession>(
+    `UPDATE site_studio_sessions SET free_promised_at = COALESCE(free_promised_at, now()) WHERE id = $1 RETURNING ${COLS}`,
+    [id]
+  )
+  return r.rows[0] ?? null
+}
+
+/** A running build's progress (the sections being written); dropped once the build has ended. */
+export async function saveBuildProgress(id: string, progress: StudioProgress): Promise<void> {
+  await pool().query(`UPDATE site_studio_sessions SET progress = $2::jsonb, updated_at = now() WHERE id = $1 AND status = 'building'`, [id, JSON.stringify(progress)])
 }
 
 /** Saves one page as it is built, so a dropped connection keeps every finished page. */

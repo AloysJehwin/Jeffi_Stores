@@ -127,7 +127,7 @@ export default function SortDropdown({ basePath = '/products' }: { basePath?: st
             }
           }}
           onKeyDown={handleKeyDown}
-          className={`ui-input px-3 py-1.5 h-9 bg-surface-elevated border rounded-lg text-sm text-start transition-all cursor-pointer flex items-center gap-2 w-44
+          className={`ui-input px-3 py-1.5 h-9 max-md:h-control bg-surface-elevated border rounded-lg text-sm text-start transition-all cursor-pointer flex items-center gap-2 w-44
             ${isPending ? 'opacity-60' : ''}
             ${isOpen ? 'border-accent-500 ring-2 ring-accent-500/20' : 'border-border-secondary hover:border-foreground-muted'}
           `}
@@ -163,7 +163,7 @@ export default function SortDropdown({ basePath = '/products' }: { basePath?: st
                     aria-selected={option.value === currentValue}
                     onClick={() => handleSelect(option.value)}
                     onMouseEnter={() => setHighlightedIndex(index)}
-                    className={`w-full text-start px-4 py-2.5 text-sm transition-colors flex items-center justify-between
+                    className={`w-full text-start px-4 py-2.5 max-md:min-h-control text-sm transition-colors flex items-center justify-between
                       ${highlightedIndex === index ? 'bg-accent-50 dark:bg-accent-900/30 text-accent-700 dark:text-accent-400' : 'text-foreground-secondary'}
                       ${option.value === currentValue ? 'font-medium text-accent-600 dark:text-accent-400' : ''}
                     `}

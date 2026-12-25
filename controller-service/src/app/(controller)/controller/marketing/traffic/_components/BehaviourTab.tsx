@@ -34,8 +34,8 @@ export default function BehaviourTab({ data }: { data: EcomBehaviour }) {
   ]
 
   return (
-    <div className="space-y-5">
-      <WidgetArea area="console.marketing.traffic.behaviour.charts" kind="blocks" cols={2} className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+    <div className="space-y-5 max-md:space-y-4">
+      <WidgetArea area="console.marketing.traffic.behaviour.charts" kind="blocks" cols={2} className="grid grid-cols-1 lg:grid-cols-2 gap-5 max-md:gap-4">
         <Section key="scroll" title={t('traffic.behaviour.scrollTitle')}>
           {/* i18n-keys: controller.marketing.traffic.behaviour.scroll.* */}
           <HBars rows={data.scroll.map(r => ({ key: r.bucket, label: SCROLL_KEYS[r.bucket] ? t(`traffic.behaviour.scroll.${SCROLL_KEYS[r.bucket]}`) : r.bucket, value: r.sessions, right: `${count(r.sessions)} · ${rateText(r.sessions, visits, 0)}` }))} />
@@ -49,7 +49,7 @@ export default function BehaviourTab({ data }: { data: EcomBehaviour }) {
         </Section>
       </WidgetArea>
 
-      <WidgetArea area="console.marketing.traffic.behaviour.pages" kind="blocks" cols={1} outside className="space-y-5">
+      <WidgetArea area="console.marketing.traffic.behaviour.pages" kind="blocks" cols={1} outside className="space-y-5 max-md:space-y-4">
         <Section key="landing_pages" title={t('traffic.behaviour.landingPages')}>
           <Table rows={data.landing} cols={landingCols} rowKey={r => r.path} empty={t('traffic.noVisitsYet')} />
         </Section>

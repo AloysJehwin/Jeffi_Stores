@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { createFormatters, formatNumber, type Formatters } from '@jeffi/i18n'
 import { DonutSplit, RankedBars } from '@/components/admin/dashboard/Charts'
 import { rsCompact } from '@/components/admin/dashboard/Primitives'
+import { PHONE_LABEL, usePhoneWidth } from '@/components/admin/kit/chart-size'
 import { InnerCards, useOwnCard } from '@/components/admin/kit/own-card'
 
 export type DonutSegment = { label: string; value: number; color: string }
@@ -74,6 +75,7 @@ function TrendLines({
   const label = labelOf ?? ((k: string, full?: boolean) => monthLabel(f, k, full))
   const uid = useId()
   const [hover, setHover] = useState<number | null>(null)
+  const [box, phoneW] = usePhoneWidth()
   const active = lines.filter(l => l.points.some(p => p !== 0))
   if (!months.length || !active.length) {
     return <p className="text-xs text-foreground-muted py-8 text-center">{t('inventory.charts.noData')}</p>
@@ -83,19 +85,23 @@ function TrendLines({
   const maxY = Math.max(1, ...flat)
   const minY = Math.min(0, ...flat)
   const span = maxY - minY || 1
-  const plotW = VIEW_W - PAD.left - PAD.right
-  const plotH = VIEW_H - PAD.top - PAD.bottom
-  const x = (i: number) => PAD.left + (months.length <= 1 ? plotW / 2 : (i / (months.length - 1)) * plotW)
-  const y = (v: number) => PAD.top + plotH - ((v - minY) / span) * plotH
+  // Phones draw at the box's width with 11 px labels; from md up the fixed viewBox scales as before.
+  const W = phoneW ?? VIEW_W
+  const pad = phoneW ? { ...PAD, left: 44 } : PAD
+  const fs = phoneW ? PHONE_LABEL : 9
+  const plotW = W - pad.left - pad.right
+  const plotH = VIEW_H - pad.top - pad.bottom
+  const x = (i: number) => pad.left + (months.length <= 1 ? plotW / 2 : (i / (months.length - 1)) * plotW)
+  const y = (v: number) => pad.top + plotH - ((v - minY) / span) * plotH
   const yTicks = [maxY, minY + span / 2, minY]
   const xStep = months.length <= 8 ? 1 : Math.ceil(months.length / 7)
 
   return (
-    <div dir="ltr" className="w-full">
+    <div ref={box} dir="ltr" className="w-full">
       <div className="overflow-x-auto">
-        <div className="relative min-w-[320px]" style={{ aspectRatio: `${VIEW_W} / ${VIEW_H}` }}>
+        <div className="relative min-w-[320px] max-md:min-w-0" style={{ aspectRatio: `${W} / ${VIEW_H}` }}>
           <svg
-            viewBox={`0 0 ${VIEW_W} ${VIEW_H}`}
+            viewBox={`0 0 ${W} ${VIEW_H}`}
             className="w-full h-full"
             preserveAspectRatio="none"
             role="img"
@@ -104,15 +110,15 @@ function TrendLines({
             {yTicks.map((tick, i) => (
               <g key={`y${uid}${i}`}>
                 <line
-                  x1={PAD.left}
-                  x2={VIEW_W - PAD.right}
+                  x1={pad.left}
+                  x2={W - pad.right}
                   y1={y(tick)}
                   y2={y(tick)}
                   className="stroke-border-default"
                   strokeWidth={1}
                   strokeDasharray={i === yTicks.length - 1 ? undefined : '3 3'}
                 />
-                <text x={PAD.left - 4} y={y(tick) + 3} textAnchor="end" className="fill-foreground-muted" fontSize={9}>
+                <text x={pad.left - 4} y={y(tick) + Math.round(fs / 3)} textAnchor="end" className="fill-foreground-muted" fontSize={fs}>
                   {fmt(tick).replace('Rs ', '')}
                 </text>
               </g>
@@ -127,7 +133,7 @@ function TrendLines({
                     y={VIEW_H - 6}
                     textAnchor="middle"
                     className="fill-foreground-muted"
-                    fontSize={9}
+                    fontSize={fs}
                   >
                     {label(m)}
                   </text>
@@ -138,8 +144,8 @@ function TrendLines({
               <line
                 x1={x(hover)}
                 x2={x(hover)}
-                y1={PAD.top}
-                y2={PAD.top + plotH}
+                y1={pad.top}
+                y2={pad.top + plotH}
                 className="stroke-border-default"
                 strokeWidth={1}
               />
@@ -165,7 +171,7 @@ function TrendLines({
               <rect
                 key={`h${uid}${m}`}
                 x={x(i) - plotW / (2 * Math.max(1, months.length - 1 || 1))}
-                y={PAD.top}
+                y={pad.top}
                 width={Math.max(8, plotW / Math.max(1, months.length))}
                 height={plotH}
                 fill="transparent"
@@ -178,7 +184,7 @@ function TrendLines({
           {hover !== null && months[hover] && (
             <div
               className="absolute z-10 text-[11px] rounded-lg px-2.5 py-2 shadow-lg pointer-events-none bg-surface-elevated ring-1 ring-border-default"
-              style={{ left: `${(x(hover) / VIEW_W) * 100}%`, top: 0, transform: `translateX(-${(x(hover) / VIEW_W) * 100}%)` }}
+              style={{ left: `${(x(hover) / W) * 100}%`, top: 0, transform: `translateX(-${(x(hover) / W) * 100}%)` }}
             >
               <div className="font-semibold mb-1 text-foreground whitespace-nowrap">{label(months[hover], true)}</div>
               {active.map(l => (

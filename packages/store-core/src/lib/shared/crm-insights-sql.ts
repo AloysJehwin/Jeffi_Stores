@@ -1,3 +1,4 @@
+import { orderAddressJoinSql } from '@jeffi/gst'
 import type { AnalyticsRange } from '@/lib/queries'
 import {
   CRM_SEGMENT_KEYS,
@@ -334,13 +335,13 @@ SELECT
     WHERE cp.credit_limit > 0 AND o.payment_status <> 'paid' AND o.status NOT IN ('cancelled', 'returned')) AS credit_used
 `
 
-const ADDR = (field: string) => `NULLIF(TRIM(COALESCE(o.shipping_address_snapshot->>'${field}', a.${field})), '')`
+const ADDR = (field: string) => `NULLIF(TRIM(a.${field}), '')`
 
 export const geographySql = (w: CrmWindow, s: CrmSegment, by: 'state' | 'city') => `
 WITH ${segCte(s)}
 SELECT ${ADDR(by)} AS name, ${by === 'city' ? `${ADDR('state')} AS state,` : ''}
        COUNT(DISTINCT o.user_id) AS customers, COALESCE(SUM(o.total_amount), 0) AS revenue
-  FROM orders o JOIN seg ON seg.id = o.user_id LEFT JOIN addresses a ON a.id = o.shipping_address_id
+  FROM orders o JOIN seg ON seg.id = o.user_id ${orderAddressJoinSql('a', 'o')}
  WHERE o.payment_status = 'paid' AND o.created_at >= ${w.startExpr} AND ${ADDR(by)} IS NOT NULL
  GROUP BY 1${by === 'city' ? ', 2' : ''} ORDER BY revenue DESC, customers DESC LIMIT 10
 `

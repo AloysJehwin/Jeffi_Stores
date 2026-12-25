@@ -8,8 +8,11 @@ import { cardIn, useCardPress } from './card-press'
 // How the cards of an area open their settings: with a mouse, a button on the card under it; on a touch screen, a card
 // held for a moment; by keyboard, a button of the area's own. A page shows none of them until then.
 
-/** `handlers` go on the area's element (data-widget-area), `ui` inside it. `onOpen` gets a card's id, or '' for the area. */
-export function useAdjustable({ root, nameOf, onOpen }: { root: RefObject<HTMLElement>; nameOf: (id: string) => string; onOpen: (id: string) => void }): { handlers: HTMLAttributes<HTMLElement>; ui: ReactNode } {
+/**
+ * `handlers` go on the area's element (data-widget-area), `hint` inside it before the cards, `ui` after them. `onOpen`
+ * gets a card's id, or '' for the area.
+ */
+export function useAdjustable({ root, nameOf, onOpen }: { root: RefObject<HTMLElement>; nameOf: (id: string) => string; onOpen: (id: string) => void }): { handlers: HTMLAttributes<HTMLElement>; ui: ReactNode; hint: ReactNode } {
   const t = useTranslations('admin.adjust')
   const spot = useRef<((card: HTMLElement | null) => void) | null>(null)
   const openAt = (id: string) => {
@@ -43,10 +46,9 @@ export function useAdjustable({ root, nameOf, onOpen }: { root: RefObject<HTMLEl
       >
         {t('customize')}
       </button>
-      <HoldHint />
     </>
   )
-  return { handlers, ui }
+  return { handlers, ui, hint: <HoldHint /> }
 }
 
 /** The round button at the corner of the card under the mouse. Its place is its own state: moving the mouse redraws no card. */
@@ -69,6 +71,7 @@ function AdjustButton({ spot, root, nameOf, onOpen }: { spot: MutableRefObject<(
   }, [spot, root])
   if (!at) return null
   const label = t('adjust', { name: nameOf(at.id) })
+  // phone-controls: keep (a 28 px badge on the card's corner; 44 px tap area on phones)
   return (
     <button
       type="button"
@@ -78,7 +81,7 @@ function AdjustButton({ spot, root, nameOf, onOpen }: { spot: MutableRefObject<(
       aria-label={label}
       title={label}
       style={{ top: at.top, insetInlineEnd: at.end }}
-      className="absolute z-10 !m-0 inline-flex h-7 w-7 items-center justify-center rounded-full border border-border-default bg-surface-elevated text-foreground-muted shadow-sm hover:text-foreground print:hidden"
+      className="absolute z-10 !m-0 inline-flex h-7 w-7 max-md:hit-44 items-center justify-center rounded-full border border-border-default bg-surface-elevated text-foreground-muted shadow-sm hover:text-foreground print:hidden"
     >
       <SlidersHorizontal className="h-3.5 w-3.5" />
     </button>
@@ -119,7 +122,7 @@ function HoldHint() {
   }, [])
   if (!on) return null
   return (
-    <p data-adjust-ui="" className="order-first col-span-full mt-3 flex basis-full items-center justify-between gap-3 rounded-xl bg-surface-secondary px-3 py-1 text-xs text-foreground-secondary print:hidden [.flex>&]:mt-0 [.grid>&]:mt-0">
+    <p data-adjust-ui="" className="col-span-full mb-3 flex basis-full items-center justify-between gap-3 rounded-xl bg-surface-secondary px-3 py-1 text-xs text-foreground-secondary print:hidden [.flex>&]:mb-0 [.grid>&]:mb-0 [.space-y-4>&]:mb-0">
       {t('holdHint')}
       <button type="button" onClick={dismissHint} aria-label={t('close')} className="-me-2 inline-flex h-11 w-11 shrink-0 items-center justify-center text-foreground-muted">
         <X className="h-4 w-4" />

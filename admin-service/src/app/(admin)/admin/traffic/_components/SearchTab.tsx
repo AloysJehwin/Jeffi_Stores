@@ -34,7 +34,7 @@ export default function SearchTab({ data }: { data: SearchData }) {
   ]
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <WidgetArea area="traffic.search.kpis">
         <Kpi label={t('traffic.columns.searches')} value={count(c.searches)} delta={change(c.searches, p.searches)} />
         <Kpi label={t('traffic.kpi.uniqueSearchers')} value={count(c.searchers)} delta={change(c.searchers, p.searchers)} />
@@ -58,7 +58,7 @@ export default function SearchTab({ data }: { data: SearchData }) {
         <Table rows={data.terms} cols={termCols} rowKey={r => r.term} />
       </Section>
 
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-5">
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-5 max-md:gap-4">
         <Section title={t('traffic.sections.zeroTerms')}>
           <Table rows={data.zeroTerms} cols={zeroCols} rowKey={r => r.term} empty={t('traffic.search.allFound')} pageSize={10} />
         </Section>

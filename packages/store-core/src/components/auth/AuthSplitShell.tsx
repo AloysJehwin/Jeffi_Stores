@@ -110,7 +110,7 @@ export default function AuthSplitShell({
           <span className="min-w-0 truncate">{brandName}</span>
         </Link>
         <div className="mx-auto w-full max-w-sm">{children}</div>
-        <div className="ui-card mx-auto mt-10 w-full max-w-sm rounded-2xl border border-border-default bg-surface-elevated p-5 lg:hidden">
+        <div className="ui-card mx-auto mt-10 w-full max-w-sm rounded-2xl border border-border-default bg-surface-elevated p-5 max-md:p-4 lg:hidden">
           <p className="ui-heading text-base font-bold leading-snug text-foreground">{headline}</p>
           <ul className="mt-3 space-y-2.5">
             {points.map(p => (

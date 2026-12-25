@@ -295,12 +295,10 @@ describe('email.ts', () => {
       expect(opts.to).toContain('db-admin@example.com')
     })
 
-    it('joins multiple DB admin emails with comma', async () => {
+    it('sends each staff address from the DB a mail of its own', async () => {
       mockQueryMany.mockResolvedValue([{ email: 'a@example.com' }, { email: 'b@example.com' }])
       await sendNewOrderNotification(mockOrder, mockOrderItems, {})
-      const opts = mockSendAuditedMail.mock.calls[0][0]
-      expect(opts.to).toContain('a@example.com')
-      expect(opts.to).toContain('b@example.com')
+      expect(mockSendAuditedMail.mock.calls.map(([opts]) => opts.to)).toEqual(['a@example.com', 'b@example.com'])
     })
 
     it('falls back to env ADMIN_EMAIL when DB returns empty', async () => {

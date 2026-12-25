@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { orderAddressSql } from '@jeffi/gst'
 import { queryOne, query, queryMany, withTransaction, resolveRequestTenant } from '@/lib/shared/db'
 import { requireAdminScope } from '@/lib/auth/jwt'
 import { sendReturnStatusEmail, sendPaymentStatusUpdate } from '@/lib/email'
@@ -436,23 +437,6 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       }
 
       if (returnRequest.type === 'replacement') {
-        const originalOrder = await queryOne(
-          `SELECT o.*,
-            COALESCE((o.shipping_address_snapshot->>'full_name'), a.full_name) AS full_name,
-            COALESCE((o.shipping_address_snapshot->>'address_line1'), a.address_line1) AS address_line1,
-            COALESCE((o.shipping_address_snapshot->>'address_line2'), a.address_line2) AS address_line2,
-            COALESCE((o.shipping_address_snapshot->>'landmark'), a.landmark) AS landmark,
-            COALESCE((o.shipping_address_snapshot->>'city'), a.city) AS city,
-            COALESCE((o.shipping_address_snapshot->>'state'), a.state) AS state,
-            COALESCE((o.shipping_address_snapshot->>'postal_code'), a.postal_code) AS postal_code,
-            COALESCE((o.shipping_address_snapshot->>'phone'), a.phone) AS phone,
-            COALESCE((o.shipping_address_snapshot->>'country'), a.country) AS country
-           FROM orders o
-           LEFT JOIN addresses a ON a.id = o.shipping_address_id
-           WHERE o.id = $1`,
-          [orderId]
-        )
-
         // Items for replacement: only the returned items (item-level), else all order items
         const replacementItems: any[] = useItemLevel
           ? returnItems
@@ -567,7 +551,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
           const newOrderResult = await client.query(
             `INSERT INTO orders (
               user_id, order_number, status, payment_status, subtotal, tax_amount,
-              shipping_amount, discount_amount, total_amount, shipping_address_id,
+              shipping_amount, discount_amount, total_amount,
+              shipping_address_id, shipping_address_snapshot, billing_address_id, billing_address_snapshot,
               customer_name, customer_email, notes, original_order_id, currency
             )
             SELECT user_id,
@@ -575,7 +560,9 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
               'confirmed',
               'paid',
               $2, 0, 0, 0, $2,
-              shipping_address_id, customer_name, customer_email,
+              shipping_address_id, ${orderAddressSql('orders')},
+              billing_address_id, ${orderAddressSql('orders', 'billing')},
+              customer_name, customer_email,
               'Replacement for order #' || order_number,
               id, currency
             FROM orders WHERE id = $1

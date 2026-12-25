@@ -256,7 +256,7 @@ export const HOW_TO: Record<string, HowTo> = {
   },
   push: {
     steps: [
-      'Open Settings → Site Controls → Notifications. Enter your Store app build ID (your store needs its own mobile app), then turn on App push notifications for order updates, and Marketing push notifications for offers.',
+      'Open Settings → Site Controls → Notifications and turn on App push notifications for order updates, and Marketing push notifications for offers. Both need your store’s own mobile app: without one the switches don’t show.',
       'Customers receive them once they allow notifications in their browser or the app.',
       'Send offers from Marketing.',
     ],

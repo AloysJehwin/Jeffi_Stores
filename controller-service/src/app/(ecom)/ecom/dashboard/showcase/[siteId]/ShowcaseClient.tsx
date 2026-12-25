@@ -26,7 +26,7 @@ import SiteHero from './SiteHero'
 
 type Action = 'publish' | 'pause' | 'resume' | 'autopay' | 'renew_off'
 
-const btn = 'inline-flex max-w-full items-center justify-center gap-1.5 rounded-full border px-5 py-2 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 max-sm:min-h-11'
+const btn = 'inline-flex max-w-full items-center justify-center gap-1.5 rounded-full border px-5 py-2 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 max-md:min-h-11'
 const primary = `${btn} border-transparent ecom-accent-bg ecom-sheen text-white`
 const secondary = `${btn} border-border-default text-foreground hover:bg-surface-secondary`
 
@@ -240,7 +240,7 @@ export default function ShowcaseClient({ initial, tenantSlug, plans, multilingua
         }
       />
 
-      <div className="space-y-6">
+      <div className="space-y-6 max-md:space-y-4">
         {keep && <KeepOnline site={s} plans={plans} tenantSlug={tenantSlug} busy={busy === 'resume' || busy === 'autopay'} onKeep={() => act(s.status === 'paused' ? 'resume' : 'autopay', t('showcase.site.onSubscription'))} />}
 
         {revision && (
@@ -311,7 +311,7 @@ export default function ShowcaseClient({ initial, tenantSlug, plans, multilingua
           </Card>
         </Reveal>
 
-        <div className={s.status === 'draft' ? '' : 'grid grid-cols-1 items-start gap-6 lg:grid-cols-2'}>
+        <div className={s.status === 'draft' ? '' : 'grid grid-cols-1 items-start gap-6 max-md:gap-4 lg:grid-cols-2'}>
           {s.status !== 'draft' && (
             <Reveal className="min-w-0">
               <Card title={t('showcase.actions.hosting')}>
@@ -325,7 +325,7 @@ export default function ShowcaseClient({ initial, tenantSlug, plans, multilingua
             </Reveal>
           )}
 
-          <div className="min-w-0 space-y-6">
+          <div className="min-w-0 space-y-6 max-md:space-y-4">
             {multilingual && (
               <Reveal delay={0.05}>
                 <MultilingualCard siteId={s.id} tenantSlug={tenantSlug} initial={multilingual} />

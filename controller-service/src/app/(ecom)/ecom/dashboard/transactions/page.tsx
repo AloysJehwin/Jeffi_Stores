@@ -67,8 +67,8 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
           {t('transactions.emptyText')}
         </EmptyState>
       ) : (
-        <div className="space-y-6">
-          <WidgetArea area="portal.transactions.summary" kind="blocks" cols={1} outside className="space-y-6">
+        <div className="space-y-6 max-md:space-y-4">
+          <WidgetArea area="portal.transactions.summary" kind="blocks" cols={1} outside className="space-y-6 max-md:space-y-4">
             <MoneyHero key="earnings">
               <HeroLabel>{t('transactions.tiles.earnings')}</HeroLabel>
               <p className={`mt-2 ${heroFigure}`}>{figure(totals.tenantShare)}</p>

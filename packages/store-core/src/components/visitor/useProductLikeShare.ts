@@ -19,7 +19,7 @@ export function useProductLikeShare({
   name: string
   href: string
 }) {
-  const { user } = useAuth()
+  const { user, unsure } = useAuth()
   const { showToast, showConfirm } = useToast()
   const router = useLocaleRouter()
   const localize = useLocalizedHref()
@@ -32,7 +32,7 @@ export function useProductLikeShare({
     async (e: React.MouseEvent) => {
       e.preventDefault()
       e.stopPropagation()
-      if (!user) {
+      if (!user && !unsure) {
         showConfirm({
           title: t('product.wishlist.signInTitle'),
           message: t('product.wishlist.signInMessage'),
@@ -50,7 +50,7 @@ export function useProductLikeShare({
       else if (result === 'removed') showToast(t('product.wishlist.removed'), 'success')
       else showToast(t('product.wishlist.failed'), 'error')
     },
-    [id, slug, user, toggle, router, showConfirm, showToast, t]
+    [id, slug, user, unsure, toggle, router, showConfirm, showToast, t]
   )
 
   const handleShare = useCallback(

@@ -2600,6 +2600,7 @@
       "held": "Held bills",
       "overview": "Overview"
     },
+    "tillNote": "Some countries require certified till software. This counter sale has none: ask your tax adviser before you take cash here.",
     "columns": {
       "receiptNo": "Receipt No",
       "date": "Date",

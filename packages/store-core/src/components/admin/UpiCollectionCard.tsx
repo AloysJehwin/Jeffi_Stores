@@ -175,7 +175,7 @@ export default function UpiCollectionCard() {
       </button>
 
       {open && (
-        <div className="space-y-5 border-t border-border-default p-4 text-sm sm:px-5">
+        <div className="space-y-5 max-md:space-y-4 border-t border-border-default p-4 text-sm sm:px-5">
           <div className="space-y-1">
             <p className={subhead}>{t('integrations.upi.inEffect')}</p>
             <p className="font-medium text-foreground">{data.killed ? t('integrations.upi.offWouldUse', { provider: prov.label }) : prov.label}</p>

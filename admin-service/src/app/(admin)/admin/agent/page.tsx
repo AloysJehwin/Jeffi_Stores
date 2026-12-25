@@ -18,7 +18,7 @@ import { badgeCls } from '@/components/admin/kit/tones'
 const SLASH_COMMANDS = [
   {
     command: '/find-customer',
-    example: '/find-customer aloys@gmail.com',
+    example: '/find-customer asha@example.com',
     id: 'findCustomer',
   },
   { command: '/products-top', example: '/products-top', id: 'productsTop' },
@@ -766,7 +766,7 @@ export default function AdminAgentPage() {
                 setTab('chat')
                 chat.sendMessage(cmd.example)
               }}
-              className="w-full text-start px-3 py-2.5 rounded-lg border border-border-default hover:border-accent-500 hover:bg-surface-secondary transition-colors"
+              className="w-full text-start px-3 py-2.5 max-md:min-h-control rounded-lg border border-border-default hover:border-accent-500 hover:bg-surface-secondary transition-colors"
             >
               <p className="text-sm font-mono text-accent-500">{cmd.example}</p>
               <p className="text-xs text-foreground-muted mt-0.5">{t(`agent.slash.${cmd.id}`)}</p>
@@ -785,7 +785,7 @@ export default function AdminAgentPage() {
       )}
 
       {tab === 'tools' && (
-        <div className="flex-1 overflow-y-auto p-4 space-y-6">
+        <div className="flex-1 overflow-y-auto p-4 space-y-6 max-md:space-y-4">
           <p className="text-xs text-foreground-muted">
             {t.rich('agent.toolsHint', { badge: c => <span className={badgeCls('amber')}>{c}</span> })}
           </p>
@@ -802,7 +802,7 @@ export default function AdminAgentPage() {
                       setTab('chat')
                       chat.sendMessage(tool.prompt)
                     }}
-                    className="text-start px-3 py-2.5 rounded-lg border border-border-default hover:border-accent-500 hover:bg-surface-secondary transition-colors group"
+                    className="text-start px-3 py-2.5 max-md:min-h-control rounded-lg border border-border-default hover:border-accent-500 hover:bg-surface-secondary transition-colors group"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <p className="text-sm font-medium text-foreground group-hover:text-accent-500 leading-snug">

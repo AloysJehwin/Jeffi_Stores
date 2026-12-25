@@ -362,7 +362,7 @@ function CallVoice({ v, data, editable, save, onSaved }: CardProps) {
 function VoiceInput({ label, value, placeholder, error, disabled, onChange }: { label: string; value: string; placeholder: string; error: string | null; disabled: boolean; onChange: (v: string) => void }) {
   return (
     <>
-      <input className={`${inputCls} min-w-[11rem] py-1.5 font-mono text-xs`} aria-label={label} aria-invalid={!!error} value={value} placeholder={placeholder} disabled={disabled} spellCheck={false} autoComplete="off" onChange={e => onChange(e.target.value)} />
+      <input className={`${inputCls} min-w-[11rem] py-1.5 font-mono text-xs max-md:h-control`} aria-label={label} aria-invalid={!!error} value={value} placeholder={placeholder} disabled={disabled} spellCheck={false} autoComplete="off" onChange={e => onChange(e.target.value)} />
       {error && <span className="mt-1 block text-xs text-red-600 dark:text-red-400 [overflow-wrap:anywhere]">{error}</span>}
     </>
   )

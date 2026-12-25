@@ -287,13 +287,13 @@ function OrderConfirmationPage() {
             <div className="flex flex-col gap-3">
               <LocaleLink
                 href="/account/orders"
-                className="ui-btn bg-accent-600 text-white px-6 py-3 rounded-lg hover:bg-accent-700 transition-colors text-center font-semibold"
+                className="ui-btn bg-accent-600 text-white px-6 py-3 max-md:inline-flex max-md:items-center max-md:justify-center max-md:min-h-control max-md:py-2 rounded-lg hover:bg-accent-700 transition-colors text-center font-semibold"
               >
                 {t('confirmation.viewAllOrders')}
               </LocaleLink>
               <LocaleLink
                 href="/"
-                className="ui-btn bg-surface-elevated text-foreground-secondary px-6 py-3 rounded-lg border-2 border-border-secondary hover:bg-surface-secondary transition-colors text-center font-semibold"
+                className="ui-btn bg-surface-elevated text-foreground-secondary px-6 py-3 max-md:inline-flex max-md:items-center max-md:justify-center max-md:min-h-control max-md:py-2 rounded-lg border-2 border-border-secondary hover:bg-surface-secondary transition-colors text-center font-semibold"
               >
                 {t('confirmation.continueShopping')}
               </LocaleLink>

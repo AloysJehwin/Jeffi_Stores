@@ -675,16 +675,16 @@ const arrow = (
   </svg>
 )
 
-/** Proceed to checkout (signed in) or sign in to check out. `label` replaces the default wording only. */
+/** Proceed to checkout (signed in, or unsure: the checkout asks) or sign in to check out. `label` replaces the default wording only. */
 export function CheckoutCta({ c, label, className }: { c: CartParts; label?: string; className?: string }) {
-  const { user, proceedingToCheckout, cartCount, hasInactiveItems } = c
+  const { user, unsure, proceedingToCheckout, cartCount, hasInactiveItems } = c
   const t = useTranslations('checkout')
   const btn =
     className ??
     'ui-btn w-full bg-accent-500 hover:bg-accent-600 disabled:opacity-60 disabled:cursor-not-allowed text-white px-6 py-3 rounded-lg font-semibold transition-colors flex items-center justify-center'
   return (
     <div id={SUMMARY_CTA_ID}>
-      {user ? (
+      {user || unsure ? (
         <button type="button" onClick={c.proceedToCheckout} disabled={proceedingToCheckout || cartCount === 0 || hasInactiveItems} className={btn}>
           {proceedingToCheckout ? t('parts.starting') : hasInactiveItems ? t('parts.removeUnavailableToCheckout') : (label ?? t('parts.proceed'))}
           {arrow}
@@ -722,7 +722,7 @@ export function ContinueShopping() {
 /** Phones: the bottom bar with the total and checkout, while the summary's own button is off screen. */
 export function CartMobileBar({ c }: { c: CartParts }) {
   const money = useMoney()
-  const { cartItems, hasInactiveItems, cartCount, finalTotal, user, proceedingToCheckout } = c
+  const { cartItems, hasInactiveItems, cartCount, finalTotal, user, unsure, proceedingToCheckout } = c
   const t = useTranslations('checkout')
   if (cartItems.length === 0) return null
   return (
@@ -737,7 +737,7 @@ export function CartMobileBar({ c }: { c: CartParts }) {
       }
       amount={money(finalTotal)}
     >
-      {user ? (
+      {user || unsure ? (
         <button
           type="button"
           onClick={c.proceedToCheckout}

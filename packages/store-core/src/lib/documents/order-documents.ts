@@ -1,6 +1,7 @@
 import 'server-only'
 import { NextResponse } from 'next/server'
 import { PDFDocument } from 'pdf-lib'
+import { orderAddressSql } from '@jeffi/gst'
 import { queryMany } from '@/lib/shared/db'
 import { hasScope } from '@/lib/auth/scopes'
 import type { AdminJWTPayload } from '@/lib/auth/jwt'
@@ -60,7 +61,7 @@ async function loadOrders(ids: string[]): Promise<DocOrder[]> {
             o.awb_number, o.shipping_provider, o.invoice_number, o.payment_mode, o.payment_status,
             (SELECT COUNT(*) FROM order_items d WHERE d.order_id = o.id AND d.is_digital)::int AS digital_item_count,
             ${localeColumns('users.id = o.user_id')},
-            row_to_json(a) AS shipping_address,
+            ${orderAddressSql('o')} AS shipping_address,
             json_agg(json_build_object(
               'product_name', COALESCE(oi.product_name, p.name, 'Product'),
               'variant_name', oi.variant_name,
@@ -82,12 +83,11 @@ async function loadOrders(ids: string[]): Promise<DocOrder[]> {
               'image_url', pi.thumbnail_url
             ) ORDER BY oi.created_at) AS items
      FROM orders o
-     LEFT JOIN addresses a ON a.id = o.shipping_address_id
      LEFT JOIN order_items oi ON oi.order_id = o.id AND oi.is_digital IS NOT TRUE
      LEFT JOIN products p ON p.id = oi.product_id
      LEFT JOIN product_images pi ON pi.product_id = p.id AND pi.is_primary = true
      WHERE o.id = ANY($1::uuid[])
-     GROUP BY o.id, a.id`,
+     GROUP BY o.id`,
     [ids]
   )
   const byId = new Map((rows || []).map(r => [r.id, { ...r, items: (r.items || []).filter(Boolean) }]))

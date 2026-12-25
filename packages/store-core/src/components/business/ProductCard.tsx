@@ -211,7 +211,7 @@ export default function ProductCard({
               <button
                 onClick={handleShare}
                 aria-label={t('share')}
-                className="ui-btn hit-44 relative w-8 h-8 rounded-full bg-surface-elevated border border-border-default shadow-sm flex items-center justify-center text-foreground-muted hover:text-accent-500 hover:border-accent-400 transition-all hover:scale-110 active:scale-95"
+                className="ui-btn hit-44 relative w-control h-control rounded-full bg-surface-elevated border border-border-default shadow-sm flex items-center justify-center text-foreground-muted hover:text-accent-500 hover:border-accent-400 transition-all hover:scale-110 active:scale-95"
               >
                 <Share2 className="w-3.5 h-3.5" />
               </button>

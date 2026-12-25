@@ -34,6 +34,14 @@ describe('AccountShell', () => {
     expect(replace).not.toHaveBeenCalled()
   })
 
+  it('lets the page show its own skeleton while nobody can say who is signed in', () => {
+    auth = { user: null, isLoading: true, unsure: true }
+    shell()
+    expect(screen.getByRole('navigation', { name: 'account' })).toBeInTheDocument()
+    expect(screen.getByText('page')).toBeInTheDocument()
+    expect(replace).not.toHaveBeenCalled()
+  })
+
   it('sends a business buyer to the same page on the portal', () => {
     auth = { user: { id: 'b1', isBusiness: true }, isLoading: false }
     shell()

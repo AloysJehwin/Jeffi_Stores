@@ -39,10 +39,10 @@ export default function BlockContact({ chat, onChatChange }: { chat: SupportSess
         <div className="rounded-lg border border-red-500/40 bg-red-500/5 px-3 py-3 text-sm">
           <p className="text-foreground">{blocked ? t('waApp.block.unblockConfirm') : t('waApp.block.blockConfirm')}</p>
           <div className="mt-3 flex flex-wrap gap-2">
-            <button type="button" disabled={busy} onClick={run} className="inline-flex h-8 items-center rounded-lg bg-red-600 px-3 text-xs font-medium text-white hover:bg-red-700 disabled:opacity-50 whitespace-nowrap">
+            <button type="button" disabled={busy} onClick={run} className="inline-flex h-control items-center rounded-lg bg-red-600 px-3 text-xs font-medium text-white hover:bg-red-700 disabled:opacity-50 whitespace-nowrap">
               {busy ? t('waApp.working') : blocked ? t('waApp.block.yesUnblock') : t('waApp.block.yesBlock')}
             </button>
-            <button type="button" disabled={busy} onClick={() => setConfirming(false)} className="h-8 rounded-lg border border-border-default px-3 text-xs font-medium text-foreground-secondary hover:bg-surface-secondary">
+            <button type="button" disabled={busy} onClick={() => setConfirming(false)} className="h-control rounded-lg border border-border-default px-3 text-xs font-medium text-foreground-secondary hover:bg-surface-secondary">
               {t('waApp.cancel')}
             </button>
           </div>

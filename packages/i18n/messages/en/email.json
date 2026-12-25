@@ -780,7 +780,8 @@
       "title": "Tax invoice",
       "subject": "Tax invoice {number} — {store}",
       "thanks": "Thanks for your payment. Your tax invoice for <strong>{store}</strong> is attached.",
-      "cta": "View invoice"
+      "cta": "View invoice",
+      "preheaderSiteDesign": "Tax invoice {number} for your site design."
     },
     "servicesRequested": {
       "subject": "We're reviewing your {services} request",

@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 
 vi.mock('@/lib/tenancy/tenant-context', () => ({
   resolveTenant: vi.fn(async () => null),
@@ -14,12 +14,17 @@ vi.mock('@/lib/export/branding', () => ({
   loadBrand: vi.fn(async () => ({ name: 'Test Store', legalName: 'Test Traders', gstin: '22AAAAA0000A1Z5', address: 'Station Road, Raipur', phone: '', email: '', logo: null })),
   adminDisplayName: vi.fn(async () => 'Asha Admin'),
 }))
+const reports = vi.hoisted(() => ({ pl: vi.fn(), cashflow: vi.fn(), receivables: vi.fn(), overview: vi.fn() }))
+vi.mock('@/lib/payments/financial', async importOriginal => ({ ...(await importOriginal<any>()), getPLReport: reports.pl }))
+vi.mock('@/lib/finance/cashflow', async importOriginal => ({ ...(await importOriginal<any>()), getCashflowOverview: reports.cashflow }))
+vi.mock('@/lib/finance/receivables', async importOriginal => ({ ...(await importOriginal<any>()), getReceivablesOverview: reports.receivables }))
+vi.mock('@/lib/finance/overview', async importOriginal => ({ ...(await importOriginal<any>()), getFinanceOverview: reports.overview }))
 const store = vi.hoisted(() => ({ region: null as unknown }))
 vi.mock('@/lib/region/store-region-server', async importOriginal => ({ ...(await importOriginal<any>()), getStoreRegion: vi.fn(async () => store.region) }))
 
-import { batches, defineExport } from '@/lib/export/define'
+import { batches, defineExport, type ExportDefinition, type ExportRunContext } from '@/lib/export/define'
 import { ExportError, countExport, exportSchema, runExport } from '@/lib/export/pipeline'
-import { DEFAULT_BRANDING, defaultColumns, describeFilterValues, narrowed, sanitizeOptions, type ExportOptions } from '@/lib/export/types'
+import { DEFAULT_BRANDING, defaultColumns, describeFilterValues, narrowed, sanitizeOptions, type ExportOptions, type FilterValues } from '@/lib/export/types'
 import { Totals, csvText, displayText, toDate, xlsxNumFmt, xlsxValue } from '@/lib/export/format'
 import { regionColumns, regionLabel } from '@/lib/export/region'
 import { INDIA_REGION, defaultsForCountry } from '@/lib/region/store-region'
@@ -367,6 +372,36 @@ describe('a store outside India', () => {
     expect((await exportSchema(sold, admin, new URLSearchParams())).filters.map(f => f.options?.length)).toEqual([3, 2])
   })
 
+  it('takes a choice with everything on offer ticked for no filter, in the file and in the count', async () => {
+    const choice = (key: string, ...values: string[]) => ({ key, label: key, kind: 'multi' as const, options: values.map(value => ({ value, label: value })) })
+    const filters = [choice('source', 'online', 'offline', 'amazon'), choice('shipment_status', 'delivered', 'rto_delivered')]
+    const placed = [
+      { id: 'o1', no: 'ORD-1', source: 'online', shipment_status: 'delivered' },
+      { id: 'o2', no: 'ORD-2', source: 'offline', shipment_status: null },
+      { id: 'o3', no: 'ORD-3', source: 'amazon', shipment_status: 'rto_delivered' },
+    ]
+    const kept = (ctx: ExportRunContext) => {
+      const [source, status] = filters.map(f => narrowed(f, ctx.filters))
+      return placed.filter(o => (!source || source.includes(o.source)) && (!status || (!!o.shipment_status && status.includes(o.shipment_status))))
+    }
+    const orders = defineExport({ ...def, key: 'test.orders', filters, count: async ctx => kept(ctx).length, sections: async ctx => [{ key: 'orders', rows: kept(ctx) }] })
+    const run = async (source: string[], shipment_status: string[]) => {
+      const options = opts({ columns: ['no'], filters: { source, shipment_status } })
+      const text = (await bytes((await runExport(orders, admin, { options })).body)).toString('utf8')
+      return { rows: text.match(/ORD-\d/g), count: await countExport(orders, admin, { options }), note: text.match(/Filters,(.*)\r/)?.[1] }
+    }
+
+    store.region = GERMANY
+    expect((await exportSchema(orders, admin, new URLSearchParams())).defaults.filters).toEqual({ source: ['online', 'offline'], shipment_status: ['delivered'] })
+    expect(await run(['online', 'offline'], ['delivered'])).toEqual({ rows: ['ORD-1', 'ORD-2', 'ORD-3'], count: 3, note: 'None' })
+    expect(await run(['offline'], ['delivered'])).toEqual({ rows: ['ORD-2'], count: 1, note: 'source: offline' })
+    expect(await run(['online', 'offline'], [])).toEqual({ rows: null, count: 0, note: 'shipment_status: none' })
+
+    store.region = INDIA_REGION
+    expect(await run(['online', 'offline', 'amazon'], ['delivered', 'rto_delivered'])).toEqual({ rows: ['ORD-1', 'ORD-2', 'ORD-3'], count: 3, note: 'None' })
+    expect(await run(['online', 'offline'], ['delivered'])).toMatchObject({ rows: ['ORD-1'], count: 1 })
+  })
+
   it('says tax for GST under a choice', async () => {
     const helped = defineExport({ ...def, filters: [{ ...CHANNELS, help: 'COGS, GST and order counts stay as on the page.' }] })
     const help = async () => (await exportSchema(helped, admin, new URLSearchParams())).filters[0].help
@@ -400,5 +435,98 @@ describe('a store outside India', () => {
     store.region = GERMANY
     const pdf = await bytes((await runExport(def, admin, { options: opts({ format: 'pdf' }) })).body)
     expect(pdf.subarray(0, 4).toString()).toBe('%PDF')
+  }, 20_000)
+})
+
+describe('the finance exports of a store abroad', () => {
+  const load = () => import('@/lib/export/definitions/financial')
+  const file = async (d: ExportDefinition, columns: string[], filters: FilterValues) =>
+    (await bytes((await runExport(d, admin, { options: opts({ columns, filters }) })).body)).toString('utf8')
+
+  // Christmas Eve in Berlin, already the 25th in India.
+  beforeEach(() => {
+    vi.useFakeTimers({ now: new Date('2026-12-24T20:00:00Z'), toFake: ['Date'] })
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it("counts the P&L by the store's own year, and every source in it until one is unticked", async () => {
+    const { PL_EXPORT } = await load()
+    // 250 came in over the marketplaces, which a store abroad is not offered as a choice.
+    const revenue = { revenue: 1000, revenue_online: 600, revenue_business: 0, revenue_cash_sale: 0, revenue_marketplace: 250, revenue_offline: 150 }
+    reports.pl.mockResolvedValue({ monthly: [{ month: '2026-11', ...revenue, refunds: 100, net_revenue: 900, cogs: 400, gross_profit: 500, gross_margin_pct: 55.56, operating_expenses: 50, operating_profit: 450, tax_collected: 0, order_count: 4 }] })
+    const pl = (...sources: string[]) => file(PL_EXPORT, ['month', 'revenue', 'net_revenue'], { sources })
+
+    store.region = GERMANY
+    const all = await pl('online', 'business', 'cash_sale', 'offline')
+    expect(all).toContain('Nov 2026,1000.00,900.00,EUR\r\n')
+    expect(all).toContain('Filters,None\r\n')
+    expect(all).toContain('Period,1 Jan 2026 – 24 Dec 2026\r\n')
+    expect(reports.pl).toHaveBeenLastCalledWith('2026-01-01', '2026-12-24', true)
+    expect(await pl('online')).toContain('Nov 2026,600.00,500.00,EUR\r\n')
+
+    store.region = INDIA_REGION
+    const india = await pl('online', 'business', 'cash_sale', 'marketplace', 'offline')
+    expect(india).toContain('Nov 2026,1000.00,900.00\r\n')
+    expect(india).toContain('Period,1 Apr 2026 – 25 Dec 2026\r\n')
+    expect(reports.pl).toHaveBeenLastCalledWith('2026-04-01', '2026-12-25', false)
+    expect(await pl('online', 'business', 'cash_sale', 'offline')).toContain('Nov 2026,750.00,650.00\r\n')
+  }, 20_000)
+
+  it("counts the cashflow by the store's own year", async () => {
+    const { CASHFLOW_EXPORT } = await load()
+    reports.cashflow.mockResolvedValue({ monthly: [], by_dim: [], by_dim2: [], current: { cash_in: 0, cash_out: 0, opening_balance: 0 } })
+    const sources = ['online', 'business', 'cash_sale', 'offline']
+    store.region = GERMANY
+    await file(CASHFLOW_EXPORT, ['month', 'net'], { sources })
+    expect(reports.cashflow).toHaveBeenLastCalledWith({ from: '2026-01-01', to: '2026-12-24' }, true)
+    store.region = INDIA_REGION
+    await file(CASHFLOW_EXPORT, ['month', 'net'], { sources })
+    expect(reports.cashflow).toHaveBeenLastCalledWith({ from: '2026-04-01', to: '2026-12-25' }, false)
+  }, 20_000)
+
+  it("counts the receivables of the store's own last 30 days, on its own clock", async () => {
+    const { RECEIVABLES_EXPORT } = await load()
+    reports.receivables.mockResolvedValue({ overdue: [], top_debtors: [], by_aging: [], current: { outstanding: 0, invoice_count: 0, avg_days: 0 } })
+    const filters = { aging: ['d0_30', 'd31_60', 'd60_plus'], status: ['unpaid', 'partial'] }
+    store.region = GERMANY
+    await file(RECEIVABLES_EXPORT, ['invoice_number', 'total_amount'], filters)
+    expect(reports.receivables).toHaveBeenLastCalledWith({ from: '2026-11-25', to: '2026-12-24' }, true)
+    store.region = INDIA_REGION
+    await file(RECEIVABLES_EXPORT, ['invoice_number', 'total_amount'], filters)
+    expect(reports.receivables).toHaveBeenLastCalledWith({ from: '2026-11-26', to: '2026-12-25' }, false)
+  }, 20_000)
+
+  it('gives the overview its last 30 days, whole with its key figures until something is unticked', async () => {
+    const { OVERVIEW_EXPORT } = await load()
+    reports.overview.mockResolvedValue({
+      current: { revenue: 500, net_sales: 480, gross_profit: 200, inflow: 500, outflow: 120, net_cash: 380, refunds_issued: 20 },
+      by_method: [{ key: 'card', amount: 500, count: 5 }],
+      by_channel: [{ key: 'website', amount: 300, count: 3 }, { key: 'amazon', amount: 200, count: 2 }],
+    })
+    const overview = (channels: string[], methods: string[]) => file(OVERVIEW_EXPORT, ['label', 'amount'], { channels, methods })
+
+    store.region = GERMANY
+    const all = await overview(['website', 'store', 'b2b'], ['online', 'credit', 'cash', 'card'])
+    expect(reports.overview).toHaveBeenLastCalledWith({ from: '2026-11-25', to: '2026-12-24' }, expect.anything())
+    expect(all).toContain('Amazon,200.00')
+    expect(all).toContain('Revenue,500.00,EUR')
+    const website = await overview(['website'], ['online', 'credit', 'cash', 'card'])
+    expect(website).toContain('Website,300.00')
+    expect(website).not.toContain('Amazon')
+    expect(website).not.toContain('Revenue,')
+
+    store.region = INDIA_REGION
+    expect(await overview(['website', 'amazon', 'myntra', 'ajio', 'flipkart', 'store', 'b2b'], ['online', 'cod', 'marketplace', 'upi', 'credit', 'cash', 'card'])).toContain('Revenue,500.00')
+    expect(reports.overview).toHaveBeenLastCalledWith({ from: '2026-11-26', to: '2026-12-25' }, expect.anything())
+    expect(await overview(['website', 'store', 'b2b'], ['online', 'credit', 'cash', 'card'])).not.toContain('Amazon')
+  }, 20_000)
+
+  it('has no payouts of the Indian marketplaces', async () => {
+    const { MARKETPLACE_SETTLEMENTS_EXPORT } = await load()
+    await expect(exportSchema(MARKETPLACE_SETTLEMENTS_EXPORT, admin, new URLSearchParams())).resolves.toMatchObject({ title: 'Marketplace settlements' })
+    store.region = GERMANY
+    await expect(exportSchema(MARKETPLACE_SETTLEMENTS_EXPORT, admin, new URLSearchParams())).rejects.toMatchObject({ status: 403 })
   }, 20_000)
 })

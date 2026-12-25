@@ -1,11 +1,15 @@
 import {
   buildVectorSearchClause,
+  buyerName,
+  buyerTaxId,
+  isB2b,
   netAmount,
   type ExportColumn,
   type FieldKeys,
   type FieldSql,
   type FilterEntity,
 } from '@jeffi/list-filters'
+import { orderAddressSql } from '@jeffi/gst'
 import { CANCEL_REASON_SQL, NEEDS_SHIP_SQL } from '@/lib/overviews/orders'
 import { BUCKET_STATUSES, QUEUE_BUCKETS } from '@/lib/marketplace/queue-buckets'
 import { ORDER_ALIASES, ORDER_FIELDS } from '../fields/orders'
@@ -15,8 +19,7 @@ type OrderKey = FieldKeys<typeof ORDER_FIELDS>
 
 const items = (cond: string) => `EXISTS (SELECT 1 FROM order_items oi WHERE oi.order_id = o.id AND ${cond})`
 const itemProducts = 'order_items oi JOIN products p ON p.id = oi.product_id'
-const shipTo = (key: string, col: string) =>
-  `COALESCE(NULLIF(btrim(o.shipping_address_snapshot->>'${key}'), ''), (SELECT a.${col} FROM addresses a WHERE a.id = o.shipping_address_id))`
+const shipTo = (key: string) => `NULLIF(btrim(${orderAddressSql('o')}->>'${key}'), '')`
 const returns = (cond = 'TRUE') => `EXISTS (SELECT 1 FROM return_requests rr WHERE rr.order_id = o.id AND ${cond})`
 const mpOrder = (cond: string) => `EXISTS (SELECT 1 FROM marketplace_orders mo WHERE mo.order_id = o.id AND ${cond})`
 const GOOGLE_CLICK = '(o.gclid IS NOT NULL OR o.gbraid IS NOT NULL OR o.wbraid IS NOT NULL)'
@@ -83,9 +86,9 @@ const SQL: Record<OrderKey, FieldSql> = {
     expr: `o.status IN ('shipped', 'out_for_delivery') AND o.estimated_delivery_date < (NOW() AT TIME ZONE ${STORE_TZ})::date`,
   },
   edd: { kind: 'date', expr: 'o.estimated_delivery_date', dateOnly: true },
-  state: { kind: 'values', expr: shipTo('state', 'state') },
-  city: { kind: 'values', expr: shipTo('city', 'city') },
-  pincode: { kind: 'values', expr: shipTo('postal_code', 'postal_code') },
+  state: { kind: 'values', expr: shipTo('state') },
+  city: { kind: 'values', expr: shipTo('city') },
+  pincode: { kind: 'values', expr: shipTo('postal_code') },
   shipping_method: { kind: 'values', expr: 'o.shipping_method' },
   // Warehouse routing
   warehouse: { kind: 'values', expr: '(SELECT w.name FROM warehouses w WHERE w.id = o.warehouse_id)' },
@@ -125,7 +128,7 @@ const SQL: Record<OrderKey, FieldSql> = {
     expr: `o.user_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM orders o2 WHERE o2.user_id = o.user_id
       AND o2.created_at < o.created_at AND o2.status NOT IN ('draft', 'cancelled'))`,
   },
-  b2b: { kind: 'bool', expr: "COALESCE(btrim(o.buyer_gstin), '') <> ''" },
+  b2b: { kind: 'bool', expr: isB2b('o') },
 
   product: { kind: 'values', lateral: { from: 'order_items oi', link: 'oi.order_id = o.id', expr: 'oi.product_name' } },
   sku: {
@@ -239,7 +242,7 @@ const EXPORT_COLUMNS: ExportColumn[] = [
   col('payment_mode', 'Payment mode', 'o.payment_mode'),
   col('shipment_status', 'Shipment status', 'o.shipment_status'),
   col('source', 'Source', 'o.source'),
-  col('customer', 'Customer', 'o.customer_name'),
+  col('customer', 'Customer', buyerName('o')),
   col('email', 'Email', 'o.customer_email'),
   col('phone', 'Phone', 'o.customer_phone'),
   col(
@@ -263,16 +266,16 @@ const EXPORT_COLUMNS: ExportColumn[] = [
     'Coupons',
     `(SELECT string_agg(DISTINCT c.code, ', ') FROM coupon_usage cu JOIN coupons c ON c.id = cu.coupon_id WHERE cu.order_id = o.id)`
   ),
-  col('state', 'State', shipTo('state', 'state')),
-  col('city', 'City', shipTo('city', 'city')),
-  col('pincode', 'Pincode', shipTo('postal_code', 'postal_code')),
+  col('state', 'State', shipTo('state')),
+  col('city', 'City', shipTo('city')),
+  col('pincode', 'Pincode', shipTo('postal_code')),
   col('awb', 'AWB', 'o.awb_number'),
   col('shipped', 'Shipped', localTime('o.shipped_at')),
   col('delivered', 'Delivered', localTime('o.delivered_at')),
   col('invoice_number', 'Invoice no', 'o.invoice_number'),
   col('invoice_date', 'Invoice date', localTime('o.invoice_date', 'day')),
   col('irn_status', 'IRN status', 'o.irn_status'),
-  col('gstin', 'Buyer GSTIN', 'o.buyer_gstin'),
+  col('gstin', 'Buyer GSTIN', buyerTaxId('o')),
   col('utm_source', 'UTM source', 'o.utm_source'),
   col('utm_medium', 'UTM medium', 'o.utm_medium'),
   col('utm_campaign', 'UTM campaign', 'o.utm_campaign'),

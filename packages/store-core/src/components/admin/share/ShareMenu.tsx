@@ -39,7 +39,7 @@ interface Person {
 }
 
 const baseBtn = 'control-md control-icon border border-border-default bg-surface-elevated text-foreground-muted hover:bg-surface-secondary hover:text-foreground'
-const round = 'inline-flex h-10 w-10 items-center justify-center rounded-full border border-border-default bg-surface-secondary text-foreground-muted transition-colors hover:bg-surface-elevated hover:text-foreground'
+const round = 'inline-flex h-10 max-md:h-control w-10 max-md:w-control items-center justify-center rounded-full border border-border-default bg-surface-secondary text-foreground-muted transition-colors hover:bg-surface-elevated hover:text-foreground'
 
 /** Share icon button for a page header: Team hub, copy link, and WhatsApp/Email/Telegram/SMS/QR/device sheet. Renders only inside a ShareProvider.
  *  On a record page (or with `task`) a Create task button sits before it. */
@@ -165,7 +165,7 @@ function Menu({ title: titleProp, record, url: urlProp, className = '', teamBase
 
   return (
     <>
-      <button ref={btn} type="button" title="Share" aria-label="Share" aria-haspopup="dialog" aria-expanded={open} onClick={toggle} className={`${baseBtn} ${className}`} data-action-low="">
+      <button ref={btn} type="button" title="Share" aria-label="Share" aria-haspopup="dialog" aria-expanded={open} onClick={toggle} className={`${baseBtn} ${className}`}>
         <Share2 className="h-4 w-4" aria-hidden />
       </button>
       <Popover open={open} anchor={btn} placement="bottom-end" fit zIndex={60} onDismiss={r => {
@@ -191,7 +191,7 @@ function Menu({ title: titleProp, record, url: urlProp, className = '', teamBase
                 </div>
               </div>
             )}
-            <button type="button" onClick={() => void copy()} className="flex w-full min-w-0 items-center gap-2 rounded-lg border border-border-default bg-surface-secondary px-3 py-2 text-start text-sm text-foreground hover:bg-surface-elevated">
+            <button type="button" onClick={() => void copy()} className="flex w-full min-w-0 items-center gap-2 rounded-lg border border-border-default bg-surface-secondary px-3 py-2 max-md:min-h-control text-start text-sm text-foreground hover:bg-surface-elevated">
               <Link2 className="h-4 w-4 shrink-0 text-foreground-muted" aria-hidden />
               <span className="shrink-0 font-medium">Copy link</span>
               <span className="min-w-0 flex-1 truncate text-xs text-foreground-muted">{what.url}</span>

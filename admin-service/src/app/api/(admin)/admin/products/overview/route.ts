@@ -4,7 +4,8 @@ import { requireAdminScope } from '@/lib/auth/jwt'
 import { queryMany, queryOne } from '@/lib/shared/db'
 import { getStoreRegion } from '@/lib/region/store-region-server'
 import { localizeListsForStaff, STAFF_PRODUCT_ROW } from '@/lib/i18n/content/staff'
-import { bucketFor, parsePeriod, previousPeriod } from '@/lib/overview/period'
+import { bucketFor, previousPeriod } from '@/lib/overview/period'
+import { storePeriod } from '@/lib/overview/store-period'
 import { margin, num, numOrNull, periodArgs, priceChange } from '@/lib/overviews/catalog'
 import { bindScope } from '@/lib/overview/filter-scope'
 import { PRODUCTS_ENTITY } from '@/lib/filters/entities/products'
@@ -51,7 +52,7 @@ export async function GET(request: NextRequest) {
   if (admin instanceof NextResponse) return admin
 
   const sp = request.nextUrl.searchParams
-  const period = parsePeriod(sp.get('from'), sp.get('to'))
+  const period = await storePeriod(sp.get('from'), sp.get('to'))
   const previous = previousPeriod(period)
   const bucket = bucketFor(period)
   const args = periodArgs(period, previous)

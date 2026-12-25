@@ -287,7 +287,7 @@ export default function ScanClient() {
   return (
     <div className="h-full bg-surface text-foreground flex flex-col">
       {stage === 'idle' && (
-        <div className="flex flex-col items-center justify-center flex-1 gap-6 p-8">
+        <div className="flex flex-col items-center justify-center flex-1 gap-6 max-md:gap-4 p-8">
           <div className="w-20 h-20 rounded-2xl bg-secondary-500/20 flex items-center justify-center">
             <ScanLine aria-hidden className="w-10 h-10 text-secondary-400" />
           </div>
@@ -353,7 +353,7 @@ export default function ScanClient() {
       )}
 
       {stage === 'not_found' && (
-        <div className="flex flex-col items-center justify-center flex-1 gap-5 p-8 text-center">
+        <div className="flex flex-col items-center justify-center flex-1 gap-5 max-md:gap-4 p-8 text-center">
           <div className="w-16 h-16 rounded-full bg-red-500/20 flex items-center justify-center">
             <TriangleAlert aria-hidden className="w-8 h-8 text-red-600 dark:text-red-400" />
           </div>
@@ -371,7 +371,7 @@ export default function ScanClient() {
       )}
 
       {stage === 'found_order' && order && (
-        <div className="flex flex-col flex-1 p-4 sm:p-6 gap-5 overflow-y-auto">
+        <div className="flex flex-col flex-1 p-4 sm:p-6 gap-5 max-md:gap-4 overflow-y-auto">
           <div className="flex items-center gap-3">
             <button onClick={reset} aria-label={tc('actions.back')} title={tc('actions.back')} className="relative hit-44 -ms-2 p-2 text-foreground-muted hover:text-foreground">
               <ChevronLeft aria-hidden className="w-6 h-6" />
@@ -424,7 +424,7 @@ export default function ScanClient() {
       )}
 
       {stage === 'found_product' && product && (
-        <div className="flex flex-col flex-1 p-4 sm:p-6 gap-5 overflow-y-auto">
+        <div className="flex flex-col flex-1 p-4 sm:p-6 gap-5 max-md:gap-4 overflow-y-auto">
           <div className="flex items-center gap-3">
             <button onClick={reset} aria-label={tc('actions.back')} title={tc('actions.back')} className="relative hit-44 -ms-2 p-2 text-foreground-muted hover:text-foreground">
               <ChevronLeft aria-hidden className="w-6 h-6" />
@@ -597,7 +597,7 @@ export default function ScanClient() {
       )}
 
       {stage === 'done' && order && (
-        <div className="flex flex-col items-center justify-center flex-1 gap-6 p-8 text-center">
+        <div className="flex flex-col items-center justify-center flex-1 gap-6 max-md:gap-4 p-8 text-center">
           <div className="w-20 h-20 rounded-full bg-green-500/20 flex items-center justify-center">
             <Check aria-hidden className="w-10 h-10 text-green-600 dark:text-green-400" />
           </div>
@@ -624,7 +624,7 @@ export default function ScanClient() {
       )}
 
       {stage === 'error' && (
-        <div className="flex flex-col items-center justify-center flex-1 gap-5 p-8 text-center">
+        <div className="flex flex-col items-center justify-center flex-1 gap-5 max-md:gap-4 p-8 text-center">
           <div className="w-16 h-16 rounded-full bg-red-500/20 flex items-center justify-center">
             <TriangleAlert aria-hidden className="w-8 h-8 text-red-600 dark:text-red-400" />
           </div>

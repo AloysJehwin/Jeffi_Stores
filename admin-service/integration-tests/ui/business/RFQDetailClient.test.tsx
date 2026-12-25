@@ -187,6 +187,18 @@ describe('RFQDetailClient', () => {
     expect(await screen.findByText('Negotiating')).toBeInTheDocument()
   })
 
+  it('says beside Send that a reply is missing when only prices are typed, as the server needs one', async () => {
+    draw()
+    await screen.findByText('Quick Replies')
+    fireEvent.click(screen.getByRole('button', { name: 'Make an offer — attach counter prices' }))
+    fireEvent.change(screen.getByPlaceholderText('700'), { target: { value: '680' } })
+    expect(screen.getByRole('button', { name: 'Send' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Send' })).toHaveAccessibleDescription('Pick a reply above to send your prices.')
+    fireEvent.click(screen.getByRole('button', { name: "We've received your request and are reviewing it." }))
+    expect(screen.getByRole('button', { name: 'Send' })).toBeEnabled()
+    expect(screen.queryByText('Pick a reply above to send your prices.')).not.toBeInTheDocument()
+  })
+
   it('negotiation: lists the thread with counter prices and sends a reply with a counter offer', async () => {
     state.rfq = rfq({ status: 'negotiating' })
     state.messages = [{ id: 'm1', sender: 'customer', message: 'Can you do 650?', counter_items: [{ rfq_item_id: 'i1', offered_price: 650 }], created_at: '2026-03-01T12:00:00Z' }]

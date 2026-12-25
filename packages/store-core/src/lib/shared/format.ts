@@ -118,5 +118,6 @@ export function numberToWords(num: number): string {
   return result
 }
 
+// phone-controls: keep (also on a textarea; admin inputs get the control height from globals.css)
 export const ADMIN_INPUT_CLASS =
   'w-full px-3 py-2 rounded-lg border border-border-default bg-surface text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-secondary-500 focus:border-transparent transition-colors placeholder:text-foreground-muted'

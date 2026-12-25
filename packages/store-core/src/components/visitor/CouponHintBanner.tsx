@@ -69,7 +69,7 @@ export default function CouponHintBanner() {
           type="button"
           onClick={() => setDismissed(true)}
           aria-label={tCommon('actions.close')}
-          className="relative hit-44 -me-2 inline-flex h-8 w-8 items-center justify-center text-amber-500 hover:text-amber-700"
+          className="relative hit-44 -me-2 inline-flex h-control w-control items-center justify-center text-amber-500 hover:text-amber-700"
         >
           <X className="w-4 h-4" aria-hidden="true" />
         </button>

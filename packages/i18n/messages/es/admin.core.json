@@ -5249,7 +5249,7 @@
       "reset": "Restablecer valores predeterminados"
     },
     "region": {
-      "payments": "Razorpay, UPI, contra reembolso, las transferencias bancarias indias y el GST son para tiendas en la India. Recibe pagos con los métodos manuales de abajo, como una transferencia bancaria internacional.",
+      "payments": "Recibe pagos con los métodos de abajo, por ejemplo una transferencia bancaria o PayPal.",
       "messaging": "Los SMS y WhatsApp de la plataforma solo llegan a números de la India, por lo que están desactivados para tiendas fuera de la India. Los clientes siguen recibiendo correos electrónicos.",
       "smsHint": "Actualizaciones de pedidos por SMS desde tu propio número, para clientes en {countries} que las elijan en la página de su cuenta. Cada mensaje se paga con tu monedero.",
       "whatsappHint": "Actualizaciones de pedidos por WhatsApp desde tu propio número, para clientes que las elijan en la página de su cuenta. Cada mensaje se paga con tu monedero."

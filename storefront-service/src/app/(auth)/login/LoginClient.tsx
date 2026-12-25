@@ -421,7 +421,7 @@ function LoginPage({ embedded = false, bare = false }: { embedded?: boolean; bar
                   autoCorrect="off"
                   spellCheck={false}
                   onChange={e => setIdentifier(e.target.value)}
-                  className="ui-input w-full px-4 py-3 border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
+                  className="ui-input w-full px-4 py-3 max-md:h-control max-md:py-0 border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
                   placeholder={abroad ? t('login.identifierPlaceholderIntl') : t('login.identifierPlaceholder')}
                 />
               </div>
@@ -436,7 +436,7 @@ function LoginPage({ embedded = false, bare = false }: { embedded?: boolean; bar
                       type="button"
                       onClick={() => setSelectedChannel(opt.id)}
                       aria-pressed={selectedChannel === opt.id}
-                      className={`flex-1 flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-lg border-2 text-sm font-medium transition-colors ${
+                      className={`flex-1 flex items-center justify-center gap-1.5 px-3 py-2.5 max-md:min-h-control rounded-lg border-2 text-sm font-medium transition-colors ${
                         selectedChannel === opt.id
                           ? 'border-accent-500 bg-accent-50 dark:bg-accent-950/20 text-accent-600 dark:text-accent-400'
                           : 'border-border-secondary bg-surface text-foreground-secondary hover:border-accent-400 hover:text-foreground'
@@ -452,7 +452,7 @@ function LoginPage({ embedded = false, bare = false }: { embedded?: boolean; bar
               <button
                 type="submit"
                 disabled={formBusy}
-                className="ui-btn w-full bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 rounded-lg font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
+                className="ui-btn w-full bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 max-md:h-control max-md:py-0 rounded-lg font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
               >
                 {formBusy ? (
                   <>
@@ -487,7 +487,7 @@ function LoginPage({ embedded = false, bare = false }: { embedded?: boolean; bar
                   value={otp}
                   ref={otpInputRef}
                   onChange={e => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                  className={`ui-input w-full px-4 py-3 border rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:ring-2 focus:ring-accent-500 focus:border-accent-500 text-center text-2xl tracking-widest transition-all ${
+                  className={`ui-input w-full px-4 py-3 max-md:h-control max-md:py-0 border rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:ring-2 focus:ring-accent-500 focus:border-accent-500 text-center text-2xl tracking-widest transition-all ${
                     otp.length === 6
                       ? 'border-green-500 ring-2 ring-green-200 dark:ring-green-900/40'
                       : 'border-border-secondary'
@@ -556,7 +556,7 @@ function LoginPage({ embedded = false, bare = false }: { embedded?: boolean; bar
               <button
                 type="submit"
                 disabled={otp.length !== 6 || formBusy || (requiresPolicy && !policyAccepted)}
-                className="ui-btn w-full bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 rounded-lg font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
+                className="ui-btn w-full bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 max-md:h-control max-md:py-0 rounded-lg font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
               >
                 {formBusy ? (
                   <>

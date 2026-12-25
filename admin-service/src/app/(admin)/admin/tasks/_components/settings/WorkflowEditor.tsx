@@ -64,7 +64,7 @@ export default function WorkflowEditor({ project, onSaved }: { project: TaskProj
 
   if (!canWrite) return null
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 max-md:space-y-4">
       <section className="space-y-2">
         <div>
           <h3 className="text-sm font-semibold text-foreground">{t('settings.workflow.statuses')}</h3>

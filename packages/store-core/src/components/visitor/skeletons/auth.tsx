@@ -46,7 +46,7 @@ function Channels() {
 }
 
 function Submit({ children }: { children: string }) {
-  return <div className="ui-btn w-full bg-accent-500 text-white px-6 py-3 rounded-lg font-semibold text-center">{children}</div>
+  return <div className="ui-btn w-full bg-accent-500 text-white px-6 py-3 max-md:inline-flex max-md:items-center max-md:justify-center max-md:min-h-control max-md:py-2 rounded-lg font-semibold text-center">{children}</div>
 }
 
 /** /login and /signup on the store: the centred card. */
@@ -250,7 +250,7 @@ export function BusinessAuthSkeleton({ kind }: { kind: 'signin' | 'signup' }) {
             {signin ? tb.rich('signin.footer', { link }) : tb.rich('signup.footer', { link })}
           </p>
         </div>
-        <div className="ui-card mx-auto mt-10 w-full max-w-sm rounded-2xl border border-border-default bg-surface-elevated p-5 lg:hidden">
+        <div className="ui-card mx-auto mt-10 w-full max-w-sm rounded-2xl border border-border-default bg-surface-elevated p-5 max-md:p-4 lg:hidden">
           <p className="text-base font-bold leading-snug text-foreground">{c.headline}</p>
           <ul className="mt-3 space-y-2.5">
             {points.map(p => (

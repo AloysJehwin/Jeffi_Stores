@@ -22,7 +22,8 @@ export default async function LanguagesPanel({ canWrite, canTranslate }: { canWr
       </div>
       {canTranslate && (
         <Card title={t('languages.content.backfillTitle')} hint={t('languages.content.backfillHint')}>
-          <ContentBackfill />
+          {/* It loads its estimate once: a save that changes the languages remounts it. */}
+          <ContentBackfill key={`${defaultLocale}:${enabled.join()}`} />
         </Card>
       )}
     </div>

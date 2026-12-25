@@ -100,6 +100,7 @@ next-env.d.ts
 !/scripts/component-owners.json
 !/scripts/component-anchors.mjs
 !/scripts/check-service-routes.mjs
+!/scripts/check-sql.mjs
 !/scripts/service-routes-allowlist.json
 # Local development credentials from the controller (docs/TEAM_DEV_CREDENTIALS.md).
 !/scripts/team-env.mjs
@@ -115,6 +116,12 @@ next-env.d.ts
 !/scripts/check-rtl-classes.mjs
 !/scripts/check-rtl-classes.test.mjs
 !/scripts/rtl-allowlist/
+!/scripts/phone-controls.mjs
+!/scripts/phone-controls-allowlist.json
+!/scripts/phone-controls.test.mjs
+!/scripts/mobile-audit.mjs
+!/scripts/mobile-audit.test.mjs
+!/scripts/mobile-audit-exceptions.json
 # Every card of the store admin and the console can be adjusted on its own (CI ratchet).
 !/scripts/check-adjustable-cards.mjs
 !/scripts/check-adjustable-cards.test.mjs

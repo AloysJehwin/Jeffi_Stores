@@ -61,7 +61,7 @@ export async function finishWebhook(q: Query, e: WebhookEvent, error?: unknown):
   try {
     await q(
       `UPDATE webhook_inbox SET status = $3, last_error = $4, locked_until = NULL,
-              processed_at = CASE WHEN $3 = 'processed' THEN now() END, updated_at = now()
+              processed_at = CASE WHEN $3::varchar = 'processed' THEN now() END, updated_at = now()
         WHERE provider = $1 AND event_id = $2`,
       [e.provider, idOf(e), status, error === undefined ? null : errorText(error)]
     )

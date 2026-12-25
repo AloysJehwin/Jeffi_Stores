@@ -97,7 +97,7 @@ export default function SkillEditor({
   const canSave = canWrite && !saving && !checking && !tooBig && !!validation && validation.ok
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
     <Card
       title={title}
       hint={hint}
@@ -114,7 +114,7 @@ export default function SkillEditor({
         </div>
       }
     >
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-5">
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-5 max-md:gap-4">
         <div className="space-y-2 min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <FileButton ref={fileRef} aria-label={tx('outreach.editor.agentFile')} label={tx('outreach.file.uploadMd')} accept=".md,.markdown,.txt,text/markdown,text/plain" disabled={!canWrite} onFile={pick} />

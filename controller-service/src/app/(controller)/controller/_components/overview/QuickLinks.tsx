@@ -23,7 +23,7 @@ export function QuickLinks() {
           <li key={href}>
             <Link
               href={href}
-              className="group flex min-h-[76px] flex-col items-center justify-center gap-1.5 rounded-lg py-2.5 text-xs font-medium text-foreground-secondary transition-colors duration-200 hover:bg-surface-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500"
+              className="group flex min-h-[76px] flex-col items-center justify-center gap-1.5 rounded-lg py-2.5 max-md:min-h-control text-xs font-medium text-foreground-secondary transition-colors duration-200 hover:bg-surface-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500"
             >
               <span
                 className={`flex h-9 w-9 items-center justify-center rounded-lg transition-colors ${primary ? 'bg-accent-500/10 text-accent-600 group-hover:bg-accent-500 group-hover:text-white' : 'bg-surface-secondary text-foreground-secondary group-hover:text-foreground'}`}

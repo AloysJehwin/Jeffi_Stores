@@ -7,7 +7,7 @@ import EnrichmentOverviewSkeleton from './EnrichmentOverviewSkeleton'
 export default function Loading() {
   const t = useTranslations('admin.commerce')
   return (
-    <div className="space-y-5 p-4 sm:p-6" role="status" aria-busy="true" aria-label={t('enrichment.loading')}>
+    <div className="space-y-5 max-md:space-y-4 p-4 sm:p-6" role="status" aria-busy="true" aria-label={t('enrichment.loading')}>
       <PageHeader
         media={<Sparkles className="w-5 h-5 text-accent-500" />}
         title={t('enrichment.title')}

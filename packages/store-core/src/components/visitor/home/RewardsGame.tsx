@@ -37,7 +37,7 @@ const WHEN_FORMAT: Intl.DateTimeFormatOptions = {
 
 export default function RewardsGame({ game, eyebrow, title, ctaLabel }: RewardsGameProps) {
   const t = useTranslations('storefront.home.rewards')
-  const { user, isLoading: authLoading } = useAuth()
+  const { user, isLoading: authLoading, unsure } = useAuth()
   const userId = user?.id ?? null
   const { showToast } = useToast()
   const reducedMotion = useReducedMotion() ?? false
@@ -76,10 +76,13 @@ export default function RewardsGame({ game, eyebrow, title, ctaLabel }: RewardsG
   }, [url])
 
   useEffect(() => {
-    if (authLoading) return
-    if (!userId) {
-      setStatus('signed-out')
-      return
+    // Nobody could say who is signed in: the game's own answer tells.
+    if (!unsure) {
+      if (authLoading) return
+      if (!userId) {
+        setStatus('signed-out')
+        return
+      }
     }
     let cancelled = false
     setStatus('loading')
@@ -96,7 +99,7 @@ export default function RewardsGame({ game, eyebrow, title, ctaLabel }: RewardsG
     return () => {
       cancelled = true
     }
-  }, [authLoading, userId, loadState])
+  }, [authLoading, unsure, userId, loadState])
 
   const reveal = useCallback(
     (result: GamePlay, isFresh: boolean) => {

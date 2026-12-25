@@ -487,7 +487,8 @@ export default function DriveBrowser({ initialFolder, initialTrash, initialGoogl
               <AdminSelect value={kind} onChange={v => setKind(v as DriveKind | '')} options={KIND_OPTIONS.map(o => ({ value: o.value, label: t(`drive.kinds.${o.value || 'all'}`) }))} />
             </div>
           )}
-          <div className="flex w-fit rounded-lg border border-border-default p-0.5" role="group" aria-label={t('drive.layout.label')}>
+          <div className="flex w-fit rounded-lg border border-border-default p-0.5 max-md:h-control max-md:p-[3px]" role="group" aria-label={t('drive.layout.label')}>
+            {/* phone-controls: keep (an option is 36 inside the 44 bar) */}
             {(['grid', 'list'] as const).map(v => (
               <button
                 key={v}
@@ -502,7 +503,7 @@ export default function DriveBrowser({ initialFolder, initialTrash, initialGoogl
                     /* private mode */
                   }
                 }}
-                className={`flex h-7 w-7 items-center justify-center rounded-md ${view === v ? 'bg-surface-secondary text-foreground' : 'text-foreground-muted hover:text-foreground'}`}
+                className={`flex h-7 max-md:h-9 w-7 max-md:w-9 items-center justify-center rounded-md ${view === v ? 'bg-surface-secondary text-foreground' : 'text-foreground-muted hover:text-foreground'}`}
               >
                 {v === 'grid' ? <LayoutGrid className="h-4 w-4" /> : <List className="h-4 w-4" />}
               </button>
@@ -514,7 +515,7 @@ export default function DriveBrowser({ initialFolder, initialTrash, initialGoogl
 
         {selected.size > 0 && (
           <div className="flex flex-wrap items-center gap-2 border-b border-border-default bg-accent-500/10 px-4 py-2 text-sm">
-            <button type="button" onClick={() => setSelected(new Set())} aria-label={t('drive.clearSelection')} className="flex h-7 w-7 items-center justify-center rounded-md hover:bg-surface-secondary">
+            <button type="button" onClick={() => setSelected(new Set())} aria-label={t('drive.clearSelection')} className="flex h-7 max-md:h-control w-7 max-md:w-control items-center justify-center rounded-md hover:bg-surface-secondary">
               <X className="h-4 w-4" />
             </button>
             <span className="font-medium text-foreground">{t('drive.selected', { count: selected.size })}</span>
@@ -701,7 +702,7 @@ function Place({ icon, active, onClick, children }: { icon: ReactNode; active: b
       type="button"
       onClick={onClick}
       aria-current={active ? 'page' : undefined}
-      className={`flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-sm ${active ? 'bg-primary-500/10 font-semibold text-primary-600 dark:text-primary-400' : 'text-foreground-secondary hover:bg-surface-secondary hover:text-foreground'}`}
+      className={`flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 max-md:min-h-control text-sm ${active ? 'bg-primary-500/10 font-semibold text-primary-600 dark:text-primary-400' : 'text-foreground-secondary hover:bg-surface-secondary hover:text-foreground'}`}
     >
       {icon}
       {children}

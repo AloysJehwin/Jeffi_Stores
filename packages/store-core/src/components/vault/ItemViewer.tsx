@@ -41,7 +41,7 @@ export default function ItemViewer({ files }: { files: ViewerFile[] }) {
                 role="tab"
                 aria-selected={on}
                 onClick={() => setActiveId(f.id)}
-                className={`inline-flex min-h-11 max-w-[16rem] shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-xs transition sm:min-h-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 ${
+                className={`inline-flex min-h-11 max-w-[16rem] shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-xs transition md:min-h-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 ${
                   on ? 'bg-white text-neutral-950' : 'bg-white/[0.05] text-neutral-300 ring-1 ring-inset ring-white/[0.08] hover:bg-white/[0.09]'
                 }`}
               >

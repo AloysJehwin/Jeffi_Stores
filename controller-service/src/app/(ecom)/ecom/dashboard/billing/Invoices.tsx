@@ -7,7 +7,7 @@ import Ltr from '@/components/ui/Ltr'
 export interface InvoiceRow { id: string; kind: string; number: string; view_url: string | null; total_inr: string; issued_at: Date | string }
 
 // i18n-keys: controller.ecom.billing.invoices.kind.*
-const KIND: Record<string, string> = { subscription: 'billing.invoices.kind.subscription', wallet_topup: 'billing.invoices.kind.walletTopup' }
+const KIND: Record<string, string> = { subscription: 'billing.invoices.kind.subscription', wallet_topup: 'billing.invoices.kind.walletTopup', site_design: 'billing.invoices.kind.siteDesign' }
 const th = 'px-6 py-2 text-xs font-semibold'
 
 /** The tax invoices Jeffi issued to this workspace (platform_invoices), newest first. */
@@ -16,7 +16,7 @@ export default function Invoices({ rows }: { rows: InvoiceRow[] }) {
   const locale = useLocale()
   const day = (d: Date | string) => new Date(d).toLocaleDateString(intlTag(locale), { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' })
   return (
-    <section className="rounded-2xl border border-border-default bg-surface-elevated p-6">
+    <section className="rounded-2xl border border-border-default bg-surface-elevated p-6 max-md:p-4">
       <h2 className="mb-1 text-sm font-semibold uppercase tracking-widest text-foreground-muted">{t('billing.invoices.title')}</h2>
       <p className="text-sm text-foreground-secondary">{rows.length === 0 ? t('billing.invoices.empty') : t('billing.invoices.note')}</p>
       {rows.length > 0 && (

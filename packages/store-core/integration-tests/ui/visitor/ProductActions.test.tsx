@@ -76,6 +76,14 @@ describe('ProductActions', () => {
     expect(trackAddToCart).toHaveBeenCalledWith(expect.objectContaining({ name: 'Halo Speaker', quantity: 2, price: 1180 }), undefined)
   })
 
+  it('a product without a selling unit totals its items, with no empty place for a unit', () => {
+    mount()
+    expect(screen.getByText('Total for 1 item')).toBeInTheDocument()
+    expect(screen.queryByText(/Total \(1\s*\):/)).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'qty+' }))
+    expect(screen.getByText('Total for 2 items')).toBeInTheDocument()
+  })
+
   it('with GST off the ex-GST price is shown', () => {
     gstEnabled = false
     mount()

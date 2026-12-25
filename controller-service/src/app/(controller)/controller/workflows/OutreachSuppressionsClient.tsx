@@ -82,7 +82,7 @@ export default function OutreachSuppressionsClient() {
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <Card title={tx('outreach.suppressions.addTitle')} hint={tx('outreach.suppressions.addHint')}>
         <div className="flex flex-col sm:flex-row gap-3">
           <input aria-label={tx('outreach.suppressions.phone')} className={`${fieldInputCls} sm:w-56 sm:shrink-0`} placeholder="+91 98765 43210" value={phone} disabled={!canWrite} onChange={e => setPhone(e.target.value)} />
@@ -97,7 +97,7 @@ export default function OutreachSuppressionsClient() {
       {error && <p className="break-words text-sm text-red-600 dark:text-red-400">{error}</p>}
       <ListBusy nav={false} busy={loading} dim={!!rows}>
         {!rows && !error && <div className="h-32 rounded-xl border border-border-default bg-surface-elevated animate-pulse" />}
-        {rows && !rows.length && <div className="rounded-xl border border-border-default bg-surface-elevated p-6 text-center text-sm text-foreground-muted">{tx('outreach.suppressions.empty')}</div>}
+        {rows && !rows.length && <div className="rounded-xl border border-border-default bg-surface-elevated p-6 max-md:p-4 text-center text-sm text-foreground-muted">{tx('outreach.suppressions.empty')}</div>}
         {rows && !!rows.length && (
           <div className="rounded-xl border border-border-default bg-surface-elevated">
             <div className="px-4 py-2 text-xs text-foreground-muted border-b border-border-default">{tx('outreach.suppressions.total', { count: total.toLocaleString('en-IN') })}</div>

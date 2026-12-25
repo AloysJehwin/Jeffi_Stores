@@ -126,7 +126,7 @@ export async function setCustomDomainStatus(id: string, status: string, certArn?
   await pool.query(
     `UPDATE tenant_custom_domains
      SET status=$1, cert_arn=COALESCE($2, cert_arn),
-         verified_at=CASE WHEN $1='verified' THEN now() ELSE verified_at END,
+         verified_at=CASE WHEN $1::varchar='verified' THEN now() ELSE verified_at END,
          updated_at=now()
      WHERE id=$3`,
     [status, certArn ?? null, id]

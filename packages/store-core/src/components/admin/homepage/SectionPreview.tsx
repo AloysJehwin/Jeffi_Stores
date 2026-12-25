@@ -218,7 +218,8 @@ export default function SectionPreview({ section }: { section: HomepageSection }
         <p className="text-[11px] uppercase tracking-wide text-foreground-muted mb-2">
           {t('homepage.sectionPreview.count.slides', { count: data.slides.slides.length })}
         </p>
-        <div className="overflow-hidden rounded-lg">
+        {/* data-site-design: the store's own slides keep their sizes on phones (globals.css) */}
+        <div data-site-design className="overflow-hidden rounded-lg">
           <SlidesSection data={data.slides} eyebrow={section.eyebrow} title={section.title} preview />
         </div>
       </div>

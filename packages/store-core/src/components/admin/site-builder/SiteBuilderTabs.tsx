@@ -21,7 +21,7 @@ export default function SiteBuilderTabs({
     <Link
       href={href}
       aria-current={active === id ? 'page' : undefined}
-      className={`inline-flex items-center gap-2 px-3 py-2 text-sm -mb-px border-b-2 whitespace-nowrap ${
+      className={`inline-flex items-center gap-2 px-3 py-2 max-md:min-h-control text-sm -mb-px border-b-2 whitespace-nowrap ${
         active === id ? 'border-accent-500 text-foreground font-medium' : 'border-transparent text-foreground-muted hover:text-foreground'
       }`}
     >

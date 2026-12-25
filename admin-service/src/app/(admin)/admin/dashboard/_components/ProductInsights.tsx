@@ -89,7 +89,7 @@ export default function ProductInsights({ data, host }: { data: DashboardAnalyti
               <Link
                 key={p.id}
                 href={ap(`/admin/products/${p.id}/edit`, host)}
-                className="flex items-center gap-3 py-2 group hover:bg-surface-secondary rounded-md px-1 -mx-1 transition-colors"
+                className="flex items-center gap-3 py-2 max-md:min-h-control group hover:bg-surface-secondary rounded-md px-1 -mx-1 transition-colors"
               >
                 <div className="flex-1 min-w-0">
                   <p title={p.name} className="text-xs font-medium text-foreground truncate group-hover:text-accent-600 transition-colors">

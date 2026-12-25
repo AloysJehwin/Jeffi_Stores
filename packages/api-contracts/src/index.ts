@@ -53,6 +53,7 @@ export const SendMessageRequest = z
     brand: z.string().max(120).optional(),
     kicker: z.string().max(120).optional(),
     footer_contact: z.string().max(200).optional(),
+    footer_address: z.string().max(500).optional(), // email: the store's postal address, the footer's first line
     accent: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(), // email: the store's button/link colour
     // email: 'none' sends the HTML as written; overrides the template's own layout setting
     layout: z.enum(['store', 'none']).optional(),

@@ -1315,5 +1315,8 @@
     "fromPrice": "From {price}",
     "busiestHour": "Busiest hour {from}:00 to {to}:00 with {max} {unit}",
     "savedViewExample": "e.g. Paid, to ship"
+  },
+  "phone": {
+    "count": "<n>{count}</n> {noun}"
   }
 }

@@ -2,7 +2,8 @@
 
 import ShareMenu from '@/components/admin/share/ShareMenu'
 import { CurrentPageIcon } from '@/components/admin/kit/page-icon'
-import { headerActions, headerH1, headerRow, headerTitle } from '@/components/admin/kit/header-layout'
+import { headerActions, headerH1, headerMedia, headerRow, headerText, headerTitle } from '@/components/admin/kit/header-layout'
+import { ActionCorner } from '@/components/admin/kit/core'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
@@ -219,11 +220,11 @@ export default function GoogleAdsClient({
     label: id === 'drafts' ? <DraftsTabLabel type="google_ads_campaign" label={t('googleAds.tabs.drafts')} /> : t(`googleAds.tabs.${id}`),
   }))
   return (
-    <div className="p-4 sm:p-6 space-y-5">
+    <div className="p-4 md:p-6 space-y-5 max-md:space-y-4">
       <div className={headerRow}>
         <div className={headerTitle(false)}>
-          <CurrentPageIcon />
-          <div className="min-w-0 flex-1">
+          <span className={headerMedia}><CurrentPageIcon /></span>
+          <div className={headerText}>
           {/* i18n-ignore: brand name */}
           <h1 className={headerH1}>Google Ads</h1>
           <p className="text-sm text-foreground-muted mt-0.5 break-words line-clamp-2 max-md:hidden" title={accountLine}>
@@ -231,7 +232,7 @@ export default function GoogleAdsClient({
           </p>
           </div>
         </div>
-        <div className={headerActions(false)}>
+        <ActionCorner className={headerActions(false)}>
           <ShareMenu title="Google Ads" />
           <GoogleTagButton initial={googleTag} />
           <div data-tour="googleAds.connect">
@@ -301,7 +302,7 @@ export default function GoogleAdsClient({
             <OwnAppPanel family="google" onChange={refreshStatus} />
           </ConnectionsGear>
           </div>
-        </div>
+        </ActionCorner>
       </div>
 
 

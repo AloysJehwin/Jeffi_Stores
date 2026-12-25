@@ -39,7 +39,7 @@ export default async function LedgerPage({ searchParams }: { searchParams: Promi
   return (
     <>
       <PageHeader eyebrow={t('ledger.eyebrow')} title={t('ledger.title')} description={t('ledger.description')} />
-      <div className="space-y-6">
+      <div className="space-y-6 max-md:space-y-4">
         <WidgetArea area="portal.ledger.summary" kind="blocks" cols={1}>
           <MoneyHero key="balance">
             <HeroLabel>{t('ledger.settlementBalance')}</HeroLabel>

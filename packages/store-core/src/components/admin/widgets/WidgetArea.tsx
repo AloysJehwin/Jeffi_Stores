@@ -5,7 +5,8 @@ import { useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { SplitRow } from '@/components/admin/kit/split-row'
 import type { AreaLayout, CardWidth, Compare, WidgetConfig } from '@/lib/dashboards/types'
-import { parsePeriod, type Period } from '@/lib/overview/period'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { istToday, parsePeriod, type Period } from '@/lib/overview/period'
 import { pageCard, type BuiltinInfo } from './adjust/edit'
 import { useAdjustable } from './Adjustable'
 import { BuiltinExtras } from './CardParts'
@@ -162,7 +163,8 @@ export function WidgetArea({ area, kind = 'kpis', fill, className = '', outside,
   const sp = useSearchParams()
   const pFrom = period?.from ?? sp?.get('from')
   const pTo = period?.to ?? sp?.get('to')
-  const ctx: WidgetContext = useMemo(() => ({ period: parsePeriod(pFrom, pTo), compare }), [pFrom, pTo, compare])
+  const today = istToday(new Date(), useStoreConfig().region?.timeZone)
+  const ctx: WidgetContext = useMemo(() => ({ period: parsePeriod(pFrom, pTo, today), compare }), [pFrom, pTo, today, compare])
 
   const defaults = items.map(pageCard)
   const widgets = layout ? currentWidgets(layout, kids, defaults) : defaults
@@ -224,7 +226,7 @@ export function WidgetArea({ area, kind = 'kpis', fill, className = '', outside,
   if (empty && layout) {
     return (
       <div className="relative">
-        <button type="button" onClick={() => setOpen('')} className="w-full rounded-xl border border-dashed border-border-default px-3 py-2 text-xs text-foreground-muted hover:text-foreground print:hidden">
+        <button type="button" onClick={() => setOpen('')} className="w-full rounded-xl border border-dashed border-border-default px-3 py-2 max-md:min-h-control text-xs text-foreground-muted hover:text-foreground print:hidden">
           {t('allHidden')}
         </button>
         {editor}
@@ -239,11 +241,12 @@ export function WidgetArea({ area, kind = 'kpis', fill, className = '', outside,
       {editor}
     </>
   )
+  const lead = quiet ? null : adjust.hint
   const attrs = quiet ? {} : { 'data-widget-area': area, ...adjust.handlers }
 
   if (!inPlace) {
     return (
-      <WidgetGrid kind={kind} widgets={widgets} builtin={builtin} lookFor={lookFor} ctx={ctx} fill={fill} root={attrs} rootRef={root}>
+      <WidgetGrid kind={kind} widgets={widgets} builtin={builtin} lookFor={lookFor} ctx={ctx} fill={fill} root={attrs} rootRef={root} lead={lead}>
         {ui}
       </WidgetGrid>
     )
@@ -257,6 +260,7 @@ export function WidgetArea({ area, kind = 'kpis', fill, className = '', outside,
   if (kind === 'kpis' && !className) {
     return (
       <div ref={root} {...attrs} className={`kpi-grid relative ${fill ? 'kpi-fill' : ''}`}>
+        {lead}
         <div ref={cards}>{page}</div>
         {ui}
       </div>
@@ -265,6 +269,7 @@ export function WidgetArea({ area, kind = 'kpis', fill, className = '', outside,
   if (outside) {
     return (
       <div ref={root} {...attrs} className="relative">
+        {lead}
         <div ref={cards} className={className || undefined} data-tour={tour}>{page}</div>
         {ui}
       </div>
@@ -280,6 +285,7 @@ export function WidgetArea({ area, kind = 'kpis', fill, className = '', outside,
       className={`relative ${className}`}
       data-tour={tour}
     >
+      {lead}
       {page}
       {ui}
     </div>

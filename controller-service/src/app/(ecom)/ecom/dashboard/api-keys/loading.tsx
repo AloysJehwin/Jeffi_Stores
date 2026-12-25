@@ -5,7 +5,7 @@ export default function Loading() {
   const t = useTranslations('controller.ecom')
   return (
     <ConsoleLoading eyebrow={t('apiKeys.eyebrow')} title={t('apiKeys.title')} description={t('apiKeys.description')}>
-      <div className="space-y-6">
+      <div className="space-y-6 max-md:space-y-4">
         <CardLoading title={t('apiKeys.createTitle')}>
           <div className="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_auto] gap-4 items-end">
             <FieldLoading label={t('apiKeys.name')} />

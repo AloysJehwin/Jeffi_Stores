@@ -195,7 +195,7 @@ function MobileStep({ serial, onVerified }: { serial: string; onVerified: () => 
     return res?.ok ? data : null
   }
 
-  const input = 'w-full px-3 py-2 rounded-lg border border-border-secondary bg-surface text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-accent-500'
+  const input = 'w-full px-3 py-2 max-md:h-control rounded-lg border border-border-secondary bg-surface text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-accent-500'
   const button = 'px-4 py-2 max-md:min-h-11 bg-accent-600 hover:bg-accent-700 text-white rounded-lg font-semibold text-sm transition-colors disabled:opacity-50 whitespace-nowrap'
   return (
     <div className="mt-3 rounded-lg border border-border-default bg-surface p-3 space-y-2">

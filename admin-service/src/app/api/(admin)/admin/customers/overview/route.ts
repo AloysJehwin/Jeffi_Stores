@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from 'next/server'
 import { canonicalQuery, filterScope, normalizeQuery } from '@jeffi/list-filters'
 import { requireAdminScope } from '@/lib/auth/jwt'
 import { queryMany, queryOne } from '@/lib/shared/db'
-import { parsePeriod, previousPeriod } from '@/lib/overview/period'
+import { previousPeriod } from '@/lib/overview/period'
+import { storePeriod } from '@/lib/overview/store-period'
 import { byPeriod, periodArgs } from '@/lib/overviews/marketing'
 import { bindScope } from '@/lib/overview/filter-scope'
 import { CUSTOMERS_ENTITY } from '@/lib/filters/entities/customers'
@@ -24,7 +25,7 @@ export async function GET(request: NextRequest) {
   if (admin instanceof NextResponse) return admin
 
   const sp = request.nextUrl.searchParams
-  const period = parsePeriod(sp.get('from'), sp.get('to'))
+  const period = await storePeriod(sp.get('from'), sp.get('to'))
   const previous = previousPeriod(period)
   const args = periodArgs(period, previous)
 

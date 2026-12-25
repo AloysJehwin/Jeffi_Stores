@@ -40,7 +40,7 @@ export function MarketplaceOverviewLoading() {
   const t = useTranslations('admin.marketing')
   const kpis = ['ordersToday', 'orders7d', 'awaitingAccept', 'breachingSla', 'rtdPending', 'returnsOpen'] as const
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       {/* i18n-keys: admin.marketing.marketplace.overview.* */}
       <LoadingKpis labels={kpis.map(k => t(`marketplace.overview.${k}`))} />
       <LoadingSection title={t('marketplace.overview.recentPushes')}>
@@ -77,7 +77,7 @@ export function InventoryLoading() {
   // i18n-keys: admin.marketing.marketplace.inventory.cols.*
   const columns = (['listing', 'ourStock', 'reserved', 'pushed', 'lastPush', 'price'] as const).map(k => t(`marketplace.inventory.cols.${k}`))
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <LoadingKpis labels={kpis} />
       <TableSectionLoading title={t('marketplace.inventory.title')} columns={columns} />
       <LoadingSection title={t('marketplace.inventory.bufferTitle')} lines={2} />
@@ -90,7 +90,7 @@ export function SettlementsLoading() {
   // i18n-keys: admin.marketing.marketplace.settlements.cols.*
   const col = (k: string) => t(`marketplace.settlements.cols.${k}`)
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <RangeLoading presets={[30, 90, 180, 365]} active={90} />
       <LoadingKpis labels={[t('marketplace.settlements.kpi.toBank'), col('charges'), col('tax'), t('marketplace.settlements.kpi.receivable')]} />
       <TableSectionLoading title={t('marketplace.settlements.payouts')} columns={['settled', 'reference', 'sales', 'charges', 'tax', 'refunds', 'matched'].map(col)} />
@@ -167,7 +167,7 @@ export function MarketplaceTabLoading({ tab, channel }: { tab: string; channel?:
       return <ChannelPanelLoading tab={tab} />
     default:
       return (
-        <div className="space-y-5">
+        <div className="space-y-5 max-md:space-y-4">
           <MarketplaceOverviewLoading />
           <ConnectionLoading channel={channel} />
         </div>
@@ -213,7 +213,7 @@ export function MarketplaceAdsTabLoading({ tab }: { tab: string }) {
       return <TableSectionLoading title={t('marketplace.adsConsole.advertised')} columns={[col('product'), col('stock'), ...kpiCols, col('profit')]} />
     default:
       return (
-        <div className="space-y-5">
+        <div className="space-y-5 max-md:space-y-4">
           <LoadingKpis labels={[col('spend'), col('adSales'), 'ACoS', 'ROAS', 'CTR', 'CPC', col('orders')]} />
           <LoadingChart title={t('marketplace.adsConsole.byDay')} />
           <LoadingLines lines={1} />

@@ -754,6 +754,7 @@ function OptionChoices({
       <div className="flex flex-wrap gap-2">
         {visible.map(o =>
           style === 'swatches' ? (
+            // phone-controls: keep (SWATCH_CLS is min-h-[44px], 44 at every size)
             <button
               key={o.id}
               type="button"
@@ -773,6 +774,7 @@ function OptionChoices({
               {!o.inStock && <span className="sr-only">{` ${t('outOfStockTag')}`}</span>}
             </button>
           ) : (
+            // phone-controls: keep (OPTION_CLS is min-h-11, 44 at every size)
             <button key={o.id} type="button" onClick={() => onSelect(o.id)} className={OPTION_CLS(selectedId === o.id, o.inStock)}>
               {o.inStock ? o.name : t('nameOutOfStock', { name: o.name })}
             </button>
@@ -783,7 +785,7 @@ function OptionChoices({
         <button
           type="button"
           onClick={() => setShowAll(s => !s)}
-          className="mt-2 inline-flex items-center gap-1 min-h-11 sm:min-h-0 text-sm font-medium text-accent-600 dark:text-accent-400 hover:text-accent-700 transition-colors"
+          className="mt-2 inline-flex items-center gap-1 min-h-11 md:min-h-0 text-sm font-medium text-accent-600 dark:text-accent-400 hover:text-accent-700 transition-colors"
         >
           {showAll ? t('showFewer') : t('showAll', { count: items.length })}
           <svg
@@ -879,6 +881,7 @@ export function PurchaseOptions({ s, style = 'buttons' }: { s: ProductPurchase; 
 /** The live price for the selection; `compact` is the price line alone, without the total and savings. */
 export function PurchasePrice({ s, compact = false }: { s: ProductPurchase; compact?: boolean }) {
   const t = useTranslations('storefront.product.price')
+  const tp = useTranslations('storefront.product')
   const prices = useShopperPrices()
   const priceText = (n: number) => prices.amount(n, amount => t('rupees', { amount }))
   const { effectivePrice, effectiveMrp, effectiveUnitLabel, unitFactor, quantity, mrpDiscount } = s
@@ -926,7 +929,10 @@ export function PurchasePrice({ s, compact = false }: { s: ProductPurchase; comp
       {/* Total = selling unit price × qty */}
       <div className="flex items-center gap-2 mb-2">
         <span className="text-sm text-foreground-secondary">
-          {t.rich('total', { quantity, unit: () => <UnitLabel label={effectiveUnitLabel} /> })}
+          {/* Without a selling unit the count is of items: the unit's place would stay empty. */}
+          {effectiveUnitLabel
+            ? t.rich('total', { quantity, unit: () => <UnitLabel label={effectiveUnitLabel} /> })
+            : tp('bundle.total', { count: quantity })}
         </span>
         <span className="text-base font-semibold text-foreground">
           {priceText(effectivePrice * unitFactor * quantity)}
@@ -1042,7 +1048,7 @@ export function PurchaseQuantity({ s, stock = true }: { s: ProductPurchase; stoc
                         key={i}
                         type="button"
                         onClick={() => s.pickAddress(a.postal_code)}
-                        className="w-full min-h-11 sm:min-h-0 text-start px-3 py-2 hover:bg-surface-secondary text-xs break-words"
+                        className="w-full min-h-11 md:min-h-0 text-start px-3 py-2 hover:bg-surface-secondary text-xs break-words"
                       >
                         <span className="font-medium block">{a.full_name}</span>
                         <span className="text-foreground-secondary">

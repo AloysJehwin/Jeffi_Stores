@@ -205,7 +205,7 @@ export default function NotificationBell() {
         ref={btnRef}
         onClick={toggle}
         aria-label={t('notifications.label')}
-        className="relative hit-44 w-9 h-9 flex shrink-0 items-center justify-center rounded-lg hover:bg-white/10 transition-colors"
+        className="relative hit-44 w-9 max-md:w-control h-9 max-md:h-control flex shrink-0 items-center justify-center rounded-lg hover:bg-white/10 transition-colors"
       >
         <Bell className="w-5 h-5 text-white" aria-hidden />
         {unread > 0 && (
@@ -306,7 +306,7 @@ export default function NotificationBell() {
             <a
               href={ap('/admin/drafts')}
               onClick={() => setOpen(false)}
-              className="block border-t border-border-default px-4 py-2.5 text-center text-xs font-medium text-blue-600 hover:bg-surface-secondary dark:text-blue-400"
+              className="block border-t border-border-default px-4 py-2.5 text-center text-xs font-medium text-blue-600 hover:bg-surface-secondary dark:text-blue-400 max-md:flex max-md:items-center max-md:justify-center max-md:min-h-control"
             >
               {t('notifications.myDrafts')}
             </a>

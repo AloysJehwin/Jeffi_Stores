@@ -1,10 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { orderAddressJoinSql } from '@jeffi/gst'
 import { canonicalQuery, filterScope, normalizeQuery } from '@jeffi/list-filters'
 import { queryMany, queryOne } from '@/lib/shared/db'
 import { requireAdminScope } from '@/lib/auth/jwt'
 import { getBusinessValues } from '@/lib/catalog/site-controls'
 import { eddSettingsFromValues } from '@/lib/shipping/edd'
-import { bucketFor, parsePeriod, previousPeriod } from '@/lib/overview/period'
+import { bucketFor, previousPeriod } from '@/lib/overview/period'
+import { storePeriod } from '@/lib/overview/store-period'
 import {
   BOUNDS,
   CANCEL_REASON_LABELS,
@@ -36,7 +38,7 @@ export async function GET(request: NextRequest) {
   if (admin instanceof NextResponse) return admin
 
   const sp = request.nextUrl.searchParams
-  const period = parsePeriod(sp.get('from'), sp.get('to'))
+  const period = await storePeriod(sp.get('from'), sp.get('to'))
   const previous = previousPeriod(period)
   const bucket = bucketFor(period)
   const args = boundArgs(period)
@@ -138,10 +140,10 @@ export async function GET(request: NextRequest) {
       ),
       queryMany<Row>(
         `WITH ${BOUNDS}
-         SELECT COALESCE(NULLIF(TRIM(o.shipping_address_snapshot->>'state'), ''), NULLIF(TRIM(a.state), ''), 'Unknown') AS state,
+         SELECT COALESCE(NULLIF(TRIM(a.state), ''), 'Unknown') AS state,
                 COUNT(*) AS orders, COALESCE(SUM(o.total_amount), 0) AS value
          FROM orders o CROSS JOIN b
-         LEFT JOIN addresses a ON a.id = o.shipping_address_id
+         ${orderAddressJoinSql('a', 'o')}
          WHERE ${inCur('o.created_at')} AND o.status NOT IN ('draft', 'cancelled')${s4.sql}
          GROUP BY 1 ORDER BY value DESC LIMIT 10`,
         [...args, ...s4.params]

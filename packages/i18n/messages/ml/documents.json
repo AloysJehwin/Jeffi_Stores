@@ -80,7 +80,13 @@
     "computerInvoice": "ഇത് കമ്പ്യൂട്ടർ തയ്യാറാക്കിയ ഇൻവോയ്സ് ആണ്",
     "computerQuote": "ഇത് കമ്പ്യൂട്ടർ തയ്യാറാക്കിയ ക്വട്ടേഷൻ ആണ്",
     "scanVerify": "സ്കാൻ ചെയ്ത് പരിശോധിക്കൂ (NIC)",
-    "payNow": "ഇപ്പോൾ അടയ്ക്കൂ"
+    "payNow": "ഇപ്പോൾ അടയ്ക്കൂ",
+    "paymentMode": {
+      "cod": "ക്യാഷ് ഓൺ ഡെലിവറി",
+      "bankTransfer": "ബാങ്ക് ട്രാൻസ്ഫർ",
+      "cheque": "ചെക്ക്",
+      "credit": "കടം"
+    }
   },
   "receipt": {
     "phone": "ഫോൺ",
@@ -101,7 +107,12 @@
     "amountInWords": "അക്ഷരത്തിൽ തുക: {words}",
     "notes": "കുറിപ്പുകൾ: {notes}",
     "thanks": "നിങ്ങളുടെ വാങ്ങലിന് നന്ദി!",
-    "computerGenerated": "ഇത് കമ്പ്യൂട്ടർ തയ്യാറാക്കിയ രസീതാണ്."
+    "computerGenerated": "ഇത് കമ്പ്യൂട്ടർ തയ്യാറാക്കിയ രസീതാണ്.",
+    "mode": {
+      "card": "കാർഡ്",
+      "upi": "UPI",
+      "upiQr": "UPI (QR)"
+    }
   },
   "packingSlip": {
     "title": "പാക്കിംഗ് സ്ലിപ്പ്",
@@ -365,5 +376,8 @@
     "net": "അറ്റ തുക",
     "amount": "നികുതി തുക",
     "including": "{tax} ഉൾപ്പെടെ"
+  },
+  "correction": {
+    "correctedOn": "{date}-ന് തിരുത്തി"
   }
 }

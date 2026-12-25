@@ -41,6 +41,7 @@ export interface EditorProps {
   half?: 'left' | 'right'
 }
 
+// phone-controls: keep (also on textareas; admin inputs get the control height from globals.css)
 export const INPUT_CLASS =
   'w-full px-3 py-2 text-sm border border-border-secondary rounded-lg bg-surface text-foreground focus:outline-none focus:ring-2 focus:ring-accent-500 disabled:opacity-60'
 

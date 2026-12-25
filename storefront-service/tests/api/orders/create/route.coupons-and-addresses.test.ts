@@ -240,6 +240,8 @@ describe('POST /api/orders/create', () => {
 
   it('uses existing shipping address when found in DB', async () => {
     const existingAddr = { id: 'addr-existing', full_name: 'Test User', city: 'Mumbai', postal_code: '400001' }
+    const neighbour = { ...existingAddr, id: 'addr-neighbour', full_name: 'Someone Else' }
+    let stored: unknown[] = []
 
     vi.mocked(db.queryOne).mockReset()
     vi.mocked(jwt.authenticateAnyUser).mockResolvedValue(AUTH_USER as any)
@@ -250,12 +252,14 @@ describe('POST /api/orders/create', () => {
       const client = {
         query: vi
           .fn()
-          .mockResolvedValueOnce({ rows: [existingAddr], rowCount: 1 }) // existing address found
+          .mockResolvedValueOnce({ rows: [neighbour, existingAddr], rowCount: 2 }) // same street, city and PIN
           .mockResolvedValueOnce({ rows: [existingAddr], rowCount: 1 }) // addr snapshot lookup
           .mockResolvedValueOnce({ rows: [], rowCount: 0 }) // existingUnpaid
           .mockResolvedValue({ rows: [CREATED_ORDER], rowCount: 1 }),
       }
-      return fn(client)
+      const order = await fn(client)
+      stored = client.query.mock.calls.find((c: any[]) => String(c[0]).includes('INSERT INTO orders'))![1]
+      return order
     })
 
     const req = makeRequest({
@@ -272,6 +276,8 @@ describe('POST /api/orders/create', () => {
     const res = await POST(req as any)
 
     expect(res.status).toBe(200)
+    expect(stored).toContain('addr-existing')
+    expect(stored.filter(v => typeof v === 'string' && v.startsWith('{')).map(v => JSON.parse(v as string).full_name)).toEqual(['Test User', 'Test User'])
   })
 
   it('inserts new shipping address when not found in DB', async () => {

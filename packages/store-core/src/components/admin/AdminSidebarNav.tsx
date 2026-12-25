@@ -822,7 +822,7 @@ export default function AdminSidebarNav({ navLinks, collapsed }: Props) {
                 key={link.href}
                 href={ap(link.href, host)}
                 title={navTitle(link, word)}
-                className={`w-9 h-9 flex items-center justify-center rounded-lg transition-colors ${
+                className={`w-9 max-md:w-control h-9 max-md:h-control flex items-center justify-center rounded-lg transition-colors ${
                   isActive ? 'bg-white/20 text-white' : 'text-gray-400 hover:bg-white/10 hover:text-white'
                 }`}
               >
@@ -843,7 +843,7 @@ export default function AdminSidebarNav({ navLinks, collapsed }: Props) {
                     key={link.href}
                     href={ap(link.href, host)}
                     title={navTitle(link, word)}
-                    className={`w-9 h-9 flex items-center justify-center rounded-lg transition-colors ${
+                    className={`w-9 max-md:w-control h-9 max-md:h-control flex items-center justify-center rounded-lg transition-colors ${
                       isActive ? 'bg-white/20 text-white' : 'text-gray-400 hover:bg-white/10 hover:text-white'
                     }`}
                   >
@@ -861,7 +861,7 @@ export default function AdminSidebarNav({ navLinks, collapsed }: Props) {
                 key={link.href}
                 href={ap(link.href, host)}
                 title={navTitle(link, word)}
-                className={`w-9 h-9 flex items-center justify-center rounded-lg transition-colors ${
+                className={`w-9 max-md:w-control h-9 max-md:h-control flex items-center justify-center rounded-lg transition-colors ${
                   isNavActive(link, pathname, host, navLinks) ? 'bg-white/20 text-white' : 'text-gray-400 hover:bg-white/10 hover:text-white'
                 }`}
               >
@@ -882,7 +882,7 @@ export default function AdminSidebarNav({ navLinks, collapsed }: Props) {
             key={link.href}
             href={ap(link.href, host)}
             title={link.locked ? navTitle(link, word) : undefined}
-            className={`flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
+            className={`flex items-center gap-2.5 px-3 py-2.5 max-md:min-h-control rounded-lg text-sm font-medium transition-colors ${
               isNavActive(link, pathname, host, navLinks)
                 ? 'bg-white/20 text-white'
                 : 'text-gray-300 hover:bg-white/10 hover:text-white'
@@ -902,7 +902,7 @@ export default function AdminSidebarNav({ navLinks, collapsed }: Props) {
               key={link.href}
               href={ap(link.href, host)}
               title={link.locked ? navTitle(link, word) : undefined}
-              className={`flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
+              className={`flex items-center gap-2.5 px-3 py-2.5 max-md:min-h-control rounded-lg text-sm font-medium transition-colors ${
                 isNavActive(link, pathname, host, navLinks) ? 'bg-white/20 text-white' : 'text-gray-300 hover:bg-white/10 hover:text-white'
               }`}
             >
@@ -942,7 +942,7 @@ function SidebarGroup({
       <button
         type="button"
         onClick={() => setIsOpen(o => !o)}
-        className="w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-medium text-gray-300 hover:bg-white/10 hover:text-white transition-colors"
+        className="w-full flex items-center justify-between px-3 py-2.5 max-md:min-h-control rounded-lg text-sm font-medium text-gray-300 hover:bg-white/10 hover:text-white transition-colors"
       >
         {/* One line, left-aligned: a long group name must not wrap (a wrapped label centres inside the button). */}
         <span className="min-w-0 truncate text-start">{links[0].groupLabel ?? groupName}</span>
@@ -963,7 +963,7 @@ function SidebarGroup({
               key={link.href}
               href={ap(link.href, host)}
               title={link.locked ? navTitle(link, word) : undefined}
-              className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
+              className={`flex items-center gap-2.5 px-3 py-2 max-md:min-h-control rounded-lg text-sm font-medium transition-colors ${
                 isNavActive(link, pathname, host, links)
                   ? 'bg-white/20 text-white'
                   : 'text-gray-400 hover:bg-white/10 hover:text-white'

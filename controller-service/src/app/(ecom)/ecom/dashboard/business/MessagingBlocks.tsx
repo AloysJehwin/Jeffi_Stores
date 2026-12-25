@@ -104,7 +104,7 @@ export default function MessagingBlocks({ kyb, onKyb, order }: { kyb: KybView; o
       </Block>
 
       <Block id="kyb-messaging" order={order + 1} title={t('business.items.messaging_use')} item={kyb.items.messaging_use} description={t('business.messaging.description')}>
-        <div className="space-y-5">
+        <div className="space-y-5 max-md:space-y-4">
           <div>
             <p className={fieldLabel}>{t('business.messaging.whatSend')}</p>
             <ChoiceChips<string>

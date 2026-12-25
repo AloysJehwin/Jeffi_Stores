@@ -85,7 +85,7 @@ export default function DashboardConfigDialog({
         </>
       }
     >
-      <div className="space-y-5">
+      <div className="space-y-5 max-md:space-y-4">
         <FormField label={t('dashboard.config.gadgets')} hint={t('dashboard.config.gadgetsHint')}>
           <ul className="divide-y divide-border-default rounded-lg border border-border-default">
             {rows.map((row, i) => (

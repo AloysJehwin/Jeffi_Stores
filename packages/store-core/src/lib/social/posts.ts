@@ -146,7 +146,7 @@ export async function decideApproval(tenantId: string | null, id: string, approv
   const s = scoped(tenantId, 4)
   const r = await controlPlanePool().query(
     `UPDATE scheduled_social_posts SET approval_status = $2, approved_by = $3, approved_at = now(),
-       status = CASE WHEN $2 = 'rejected' THEN 'cancelled' ELSE status END, updated_at = now()
+       status = CASE WHEN $2::varchar = 'rejected' THEN 'cancelled' ELSE status END, updated_at = now()
      WHERE ${s.sql} AND approval_status = 'pending'
        AND (id = $1 OR group_id = (SELECT group_id FROM scheduled_social_posts WHERE id = $1 AND group_id IS NOT NULL))`,
     [id, approve ? 'approved' : 'rejected', by, ...s.args]

@@ -5249,7 +5249,7 @@
       "reset": "Kembalikan ke default"
     },
     "region": {
-      "payments": "Razorpay, UPI, bayar di tempat, transfer bank India, dan GST hanya untuk toko di India. Terima pembayaran dengan metode manual di bawah ini, misalnya transfer bank internasional.",
+      "payments": "Terima pembayaran dengan metode di bawah ini, misalnya transfer bank atau PayPal.",
       "messaging": "SMS dan WhatsApp platform hanya menjangkau nomor India, sehingga dinonaktifkan untuk toko di luar India. Pelanggan tetap menerima email.",
       "smsHint": "Pembaruan pesanan melalui SMS dari nomor Anda sendiri, untuk pelanggan di {countries} yang memilihnya di halaman akun mereka. Setiap pesan dibayar dari dompet Anda.",
       "whatsappHint": "Pembaruan pesanan melalui WhatsApp dari nomor Anda sendiri, untuk pelanggan yang memilihnya di halaman akun mereka. Setiap pesan dibayar dari dompet Anda."

@@ -1,3 +1,4 @@
+import { orderAddressJoinSql } from '@jeffi/gst'
 import { queryMany, queryOne } from '@/lib/shared/db'
 import { INDIA_REGION } from '@/lib/region/store-region'
 import { getStoreRegion } from '@/lib/region/store-region-server'
@@ -687,20 +688,20 @@ export async function audienceReport(p: Period): Promise<AudienceData> {
       b
     ),
     queryMany(
-      `SELECT INITCAP(TRIM(COALESCE(NULLIF(o.shipping_address_snapshot->>'state', ''), a.state))) AS key,
+      `SELECT INITCAP(NULLIF(TRIM(a.state), '')) AS key,
               COUNT(*)::int AS orders, COALESCE(SUM(o.total_amount), 0)::float8 AS revenue
-       FROM orders o LEFT JOIN addresses a ON a.id = o.shipping_address_id
+       FROM orders o ${orderAddressJoinSql('a', 'o')}
        WHERE ${ORDER_RANGE} AND ${COUNTED}
-       GROUP BY 1 HAVING INITCAP(TRIM(COALESCE(NULLIF(o.shipping_address_snapshot->>'state', ''), a.state))) IS NOT NULL
+       GROUP BY 1 HAVING INITCAP(NULLIF(TRIM(a.state), '')) IS NOT NULL
        ORDER BY 2 DESC LIMIT 20`,
       b
     ),
     queryMany(
-      `SELECT INITCAP(TRIM(COALESCE(NULLIF(o.shipping_address_snapshot->>'city', ''), a.city))) AS key,
+      `SELECT INITCAP(NULLIF(TRIM(a.city), '')) AS key,
               COUNT(*)::int AS orders, COALESCE(SUM(o.total_amount), 0)::float8 AS revenue
-       FROM orders o LEFT JOIN addresses a ON a.id = o.shipping_address_id
+       FROM orders o ${orderAddressJoinSql('a', 'o')}
        WHERE ${ORDER_RANGE} AND ${COUNTED}
-       GROUP BY 1 HAVING INITCAP(TRIM(COALESCE(NULLIF(o.shipping_address_snapshot->>'city', ''), a.city))) IS NOT NULL
+       GROUP BY 1 HAVING INITCAP(NULLIF(TRIM(a.city), '')) IS NOT NULL
        ORDER BY 2 DESC LIMIT 20`,
       b
     ),

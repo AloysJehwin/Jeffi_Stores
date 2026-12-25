@@ -61,7 +61,7 @@ export default function EmojiPicker({ anchor, onPick, onClose }: { anchor: RefOb
             value={q}
             onChange={e => setQ(e.target.value)}
             placeholder={t('templates.emoji.search')}
-            className="w-full ps-8 pe-3 py-1.5 text-sm border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500 focus:border-transparent"
+            className="w-full ps-8 pe-3 py-1.5 max-md:h-control text-sm border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500 focus:border-transparent"
           />
         </div>
       </div>
@@ -73,7 +73,7 @@ export default function EmojiPicker({ anchor, onPick, onClose }: { anchor: RefOb
               type="button"
               title={t.has(`templates.emoji.group.${item.slug}`) ? t(`templates.emoji.group.${item.slug}`) : item.slug.replace(/_/g, ' ')}
               onClick={() => setTab(item.slug)}
-              className={`px-2 py-1.5 text-base border-b-2 -mb-px transition-colors ${tab === item.slug ? 'border-accent-500' : 'border-transparent opacity-60 hover:opacity-100'}`}
+              className={`px-2 py-1.5 max-md:min-h-control text-base border-b-2 -mb-px transition-colors ${tab === item.slug ? 'border-accent-500' : 'border-transparent opacity-60 hover:opacity-100'}`}
             >
               {item.icon}
             </button>
@@ -92,7 +92,7 @@ export default function EmojiPicker({ anchor, onPick, onClose }: { anchor: RefOb
         {groups && shown.length > 0 && (
           <div className="grid grid-cols-8 gap-1">
             {shown.map(e => (
-              <button key={e.emoji} type="button" title={e.name} onClick={() => pick(e.emoji)} className="h-8 text-xl rounded-md hover:bg-surface-secondary transition-colors">
+              <button key={e.emoji} type="button" title={e.name} onClick={() => pick(e.emoji)} className="h-control text-xl rounded-md hover:bg-surface-secondary transition-colors">
                 {e.emoji}
               </button>
             ))}

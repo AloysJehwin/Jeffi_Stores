@@ -3,11 +3,14 @@
 import { useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
-import { Gift, X } from 'lucide-react'
-import { studioGet } from './api'
+import { BadgePercent, Gift, X } from 'lucide-react'
+import { usePlatformMoney } from '@/hooks/usePlatformMoney'
+import { studioGet, type DesignQuote } from './api'
+import { paysHere } from './pay'
 
-// The free AI site generation, announced once when the owner starts onboarding: a card that springs in at the corner
-// with a burst of sparkles. Never blocks the page (no overlay, no focus trap) and can be dismissed.
+// The AI site generation at half price (free for owners promised it before payment moved into Your site), announced once
+// when the owner starts onboarding: a card that springs in at the corner with a burst of sparkles. Never blocks the page
+// (no overlay, no focus trap) and can be dismissed.
 
 const SEEN_KEY = 'jeffi:studio-gift-seen'
 
@@ -29,14 +32,18 @@ function seenLocally(): boolean {
 export default function GiftCard({ seen, onSeen }: { seen: boolean; onSeen: () => void }) {
   const t = useTranslations('controller.ecom')
   const reduce = useReducedMotion()
+  const money = usePlatformMoney()
   const [open, setOpen] = useState(false)
+  // What the owner pays for it, when they pay in Your site (else it is free once the plan is paid).
+  const [half, setHalf] = useState<DesignQuote['ai'] | null>(null)
 
   useEffect(() => {
     if (seen || seenLocally()) return
     let cancelled = false
     studioGet()
       .then(v => {
-        if (cancelled || v.allowance.free !== 'available') return
+        if (cancelled || v.allowance.free !== 'available' || v.allowance.designPaid) return
+        if (paysHere(v) && v.quote) setHalf(v.quote.ai)
         // A moment after the wizard settles, so it reads as a gift rather than an error.
         setTimeout(() => {
           if (cancelled) return
@@ -61,7 +68,7 @@ export default function GiftCard({ seen, onSeen }: { seen: boolean; onSeen: () =
         <motion.aside
           role="status"
           aria-live="polite"
-          aria-label={t('studio.gift.heading')}
+          aria-label={half ? t('studio.gift.offerHeading') : t('studio.gift.heading')}
           initial={reduce ? { opacity: 0 } : { opacity: 0, y: 48, scale: 0.86, rotate: -4 }}
           animate={reduce ? { opacity: 1 } : { opacity: 1, y: 0, scale: 1, rotate: 0 }}
           exit={reduce ? { opacity: 0 } : { opacity: 0, y: 24, scale: 0.94 }}
@@ -73,7 +80,7 @@ export default function GiftCard({ seen, onSeen }: { seen: boolean; onSeen: () =
               type="button"
               onClick={() => setOpen(false)}
               aria-label={t('studio.gift.dismiss')}
-              className="ecom-focus absolute end-1.5 top-1.5 inline-flex h-11 w-11 items-center justify-center rounded-full text-foreground-muted ecom-hover hover:text-foreground sm:end-3 sm:top-3 sm:h-8 sm:w-8"
+              className="ecom-focus absolute end-1.5 top-1.5 inline-flex h-11 w-11 items-center justify-center rounded-full text-foreground-muted ecom-hover hover:text-foreground sm:end-3 sm:top-3 md:h-8 md:w-8"
             >
               <X className="h-4 w-4" />
             </button>
@@ -100,10 +107,17 @@ export default function GiftCard({ seen, onSeen }: { seen: boolean; onSeen: () =
                   ))}
               </div>
               <div className="min-w-0">
-                <div className="org-brown text-[11px] font-bold uppercase tracking-[0.18em]">{t('studio.gift.heading')}</div>
-                <p className="mt-1 font-display text-lg font-black leading-snug text-foreground">{t('studio.gift.title')}</p>
+                <div className="org-brown text-[11px] font-bold uppercase tracking-[0.18em]">{half ? t('studio.gift.offerHeading') : t('studio.gift.heading')}</div>
+                <p className="mt-1 font-display text-lg font-black leading-snug text-foreground">{half ? t('studio.gift.halfTitle') : t('studio.gift.title')}</p>
                 <p className="mt-1.5 text-sm text-foreground-secondary">
-                  {t.rich('studio.gift.body', { b: chunks => <span className="font-semibold text-foreground">{chunks}</span> })}
+                  {half
+                    ? t.rich('studio.gift.halfBody', {
+                        list: money(half.listInr, { fractionDigits: 0 }),
+                        price: money(half.priceInr, { fractionDigits: 0 }),
+                        b: chunks => <span className="font-semibold text-foreground">{chunks}</span>,
+                        s: chunks => <s>{chunks}</s>,
+                      })
+                    : t.rich('studio.gift.body', { b: chunks => <span className="font-semibold text-foreground">{chunks}</span> })}
                 </p>
                 <button type="button" onClick={() => setOpen(false)} className="ecom-focus mt-3 text-sm font-semibold org-brown hover:underline">
                   {t('studio.gift.gotIt')}
@@ -117,14 +131,27 @@ export default function GiftCard({ seen, onSeen }: { seen: boolean; onSeen: () =
   )
 }
 
-/** The step's standing reminder: still free, being used, or already used. */
-export function FreeChip({ free }: { free: 'available' | 'resume' | 'used' | null }) {
+/** The step's standing reminder: still free (or half price, paid for here), being used, already used, or paid for. */
+export function FreeChip({ free, pay }: { free: 'available' | 'resume' | 'used' | null; pay?: 'here' | 'theme' | 'paid' }) {
   const t = useTranslations('controller.ecom')
   if (!free) return null
-  const label = free === 'available' ? t('studio.gift.freeAvailable') : free === 'resume' ? t('studio.gift.freeInProgress') : t('studio.gift.freeUsed')
+  const done = free === 'used'
+  const label =
+    pay === 'paid'
+      ? done
+        ? t('studio.gift.paidUsed')
+        : t('studio.gift.paidChip')
+      : (pay === 'here' || pay === 'theme') && free === 'available'
+        ? t('studio.gift.halfChip')
+        : free === 'available'
+          ? t('studio.gift.freeAvailable')
+          : free === 'resume'
+            ? t('studio.gift.freeInProgress')
+            : t('studio.gift.freeUsed')
+  const Icon = pay === 'paid' ? BadgePercent : Gift
   return (
-    <span title={label} className={`inline-flex max-w-full items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ${free === 'used' ? 'bg-surface-secondary text-foreground-muted' : 'org-peach org-brown'}`}>
-      <Gift className="h-3.5 w-3.5 shrink-0" />
+    <span title={label} className={`inline-flex max-w-full items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ${done ? 'bg-surface-secondary text-foreground-muted' : 'org-peach org-brown'}`}>
+      <Icon className="h-3.5 w-3.5 shrink-0" />
       <span className="truncate">{label}</span>
     </span>
   )
