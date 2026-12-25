@@ -18,6 +18,7 @@ import { ArrowLeft, FileText, ExternalLink, Plus, X } from 'lucide-react'
 import { Badge, Dialog, EmptyState, Field, Fields, InfiniteFooter, ListBusy, ListFilters, SortTh, badgeCls, fetchJson, useActionToast, useFilterQuery, useInfiniteList, useListSort, type SortCol, type StatusMap } from '@/components/admin/kit'
 import { TabAction, TabActionsPortal } from '@/components/admin/channels/ui'
 import { TaxRows, type CheckoutTax } from '@/components/shared/CheckoutTax'
+import { orderTax } from '@/lib/shared/order-tax'
 import LineItemsSection, { newLineItem, fetchSeedLineItem, isBlankLine, validateDraftLines, type LineItem } from '@/components/admin/LineItemsSection'
 import { useDraftLock } from '@/hooks/useDraftLock'
 import { useAutosaveDraft } from '@/hooks/useAutosaveDraft'
@@ -62,6 +63,8 @@ interface Receipt {
   saleId: string
   invoiceUrl: string | null
   items: LineItem[]
+  /** Each line after its discount as the server saved it; null from a server that does not say. */
+  lineTotals: number[] | null
   paymentMode: string
   notes: string
   subtotal: number
@@ -113,6 +116,18 @@ function calcTotals(items: LineItem[], takesGst = true) {
     totalTax += lineTax
   })
   return { subtotal: round2(subtotal), tax: round2(totalTax) }
+}
+
+// A line after its discount, tax included, as calcTotals adds it up.
+function lineAmount(it: LineItem): number {
+  const factor = it.sell_unit_dimension === 'count' && it.sell_unit_factor > 1 ? it.sell_unit_factor : 1
+  return round2(parseFloat(String(it.quantity || 0)) * factor * parseFloat(String(it.unit_price || 0)) * (1 - parseFloat(String(it.discount_pct || 0)) / 100))
+}
+
+// One rate on every line names it; a sale with several says GST alone.
+function gstLabel(items: LineItem[]): string {
+  const rates = [...new Set(items.map(it => lineRate(it.gst_rate)))]
+  return rates.length === 1 ? `GST (${rates[0]}%)` : 'GST'
 }
 
 // onViewChange lets the tabs wrapper drop the page title and tabs while a sale / receipt is open.
@@ -646,17 +661,20 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
         return
       }
       const { subtotal, tax } = calcTotals(items, takesGst)
+      // The lines and the tax as the server saved them for the paper; the preview's from a server that does not say.
+      const lineTotals = Array.isArray(data.lineTotals) && data.lineTotals.length === items.length ? data.lineTotals.map(Number) : null
       setReceipt({
         invoiceNumber: data.invoiceNumber,
         saleId: data.saleId,
         invoiceUrl: data.invoiceUrl,
         items: [...items],
+        lineTotals,
         paymentMode,
         notes,
         subtotal,
-        tax,
+        tax: data.taxAmount != null ? Number(data.taxAmount) : tax,
         total: india ? subtotal : Number(data.totalAmount ?? subtotal),
-        storeTax,
+        storeTax: 'taxLines' in data ? orderTax(data.taxLines, data.pricesIncludeTax) : storeTax,
       })
       showToast(data.invoiceNumber ? t('cashSale.toast.receiptCreated', { number: String(data.invoiceNumber) }) : t('cashSale.toast.recorded'), 'success')
       resetForm()
@@ -760,7 +778,7 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
                         </td>
                         <td data-label={t('cashSale.detail.qty')} className="px-4 py-3 text-end tabular-nums text-foreground-secondary">{qty}</td>
                         <td data-label={t('cashSale.receipt.rate')} className="px-4 py-3 text-end tabular-nums text-foreground-secondary">{cur(price)}</td>
-                        <td data-label={t('cashSale.columns.amount')} className="px-5 py-3 text-end font-semibold tabular-nums text-foreground">{cur(qty * price)}</td>
+                        <td data-label={t('cashSale.columns.amount')} className="px-5 py-3 text-end font-semibold tabular-nums text-foreground">{cur(receipt.lineTotals?.[i] ?? lineAmount(item))}</td>
                       </tr>
                     )
                   })}
@@ -785,8 +803,7 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
                 </div>
                 {india && (
                   <div className="flex justify-between text-foreground-secondary">
-                    {/* i18n-ignore */}
-                    <span>GST (18%)</span>
+                    <span>{gstLabel(receipt.items)}</span>
                     <span>{cur(receipt.tax)}</span>
                   </div>
                 )}
