@@ -9,7 +9,7 @@ import type { RevenueTrend } from '@/lib/queries'
 import AdminSelect from '@/components/admin/AdminSelect'
 import { useOwnCard } from '@/components/admin/kit/own-card'
 import { useLiveRefresh } from '@/lib/client/live-refresh'
-import { PHONE_LABEL, usePhoneWidth } from '@/components/admin/kit/chart-size'
+import { labelAt, labelStep, PHONE_LABEL, usePhoneWidth } from '@/components/admin/kit/chart-size'
 
 // Hand-rolled inline-SVG multi-line chart (no charting library — matches the house style in
 // TrafficClient.tsx). One line per order source, with a period selector, legend, and a hover
@@ -69,7 +69,8 @@ export default function RevenueTrendChart({ data: initial, query = '' }: { data:
   const y = (v: number) => PAD.top + plotH - (v / maxY) * plotH
   const yTicks = [0, maxY / 2, maxY]
   // Label every month when few, else thin them out to avoid crowding.
-  const xStep = months.length <= 8 ? 1 : Math.ceil(months.length / 7)
+  const names = months.map(shortMonth)
+  const xStep = labelStep(months.length, plotW / Math.max(1, months.length - 1), Math.max(0, ...names.map(n => n.length)), fs)
 
   async function read(p: string) {
     try {
@@ -142,16 +143,15 @@ export default function RevenueTrendChart({ data: initial, query = '' }: { data:
 
               {months.map(
                 (m, i) =>
-                  (i % xStep === 0 || i === months.length - 1) && (
+                  (months.length - 1 - i) % xStep === 0 && (
                     <text
                       key={m}
-                      x={x(i)}
+                      {...labelAt(i, months.length, x(i), W)}
                       y={H - 6}
-                      textAnchor="middle"
                       className="fill-foreground-muted"
                       fontSize={fs}
                     >
-                      {shortMonth(m)}
+                      {names[i]}
                     </text>
                   )
               )}

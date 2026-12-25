@@ -56,16 +56,16 @@ export function FlowStream({ flow, className = '' }: FlowStreamProps) {
           </span>
         ))}
       </div>
-      <div className="relative mt-2 h-4 text-[11px] text-foreground-muted">
+      <div className="relative mt-2 h-4 text-[11px] text-foreground-muted max-md:grid max-md:h-auto max-md:grid-cols-4 max-md:gap-x-2">
         {stages.map((s, i) => (
-          // The end labels hug the edges so they stay inside the card.
+          // The end labels hug the edges so they stay inside the card. Phones: a column each, the share under the name.
           <span
             key={s.key}
-            className={`absolute whitespace-nowrap ${i === 0 ? '' : i === stages.length - 1 ? '-translate-x-full' : '-translate-x-1/2'}`}
+            className={`absolute whitespace-nowrap max-md:static max-md:translate-x-0 max-md:whitespace-normal ${i === 0 ? '' : i === stages.length - 1 ? '-translate-x-full max-md:text-end' : '-translate-x-1/2 max-md:text-center'}`}
             style={{ left: `${(xs[i] / W) * 100}%` }}
           >
             {s.label}
-            <span className="ms-1 tabular-nums opacity-70">{Math.round((s.n / flow.placed) * 100)}%</span>
+            <span className="ms-1 tabular-nums opacity-70 max-md:ms-0 max-md:block">{Math.round((s.n / flow.placed) * 100)}%</span>
           </span>
         ))}
       </div>

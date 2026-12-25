@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -23,6 +23,18 @@ describe('RfqTrendChart (render)', () => {
     expect(screen.getByRole('img', { name: 'RFQs received per month' })).toBeInTheDocument()
     // One <rect> bar per month point (non-zero months draw a visible bar).
     expect(container.querySelectorAll('rect').length).toBe(twelveMonths.length)
+  })
+
+  it('draws at the width of its card, with the newest month in sight and named', () => {
+    const box = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({ width: 283 } as DOMRect)
+    const { container } = render(<RfqTrendChart data={twelveMonths} />)
+    box.mockRestore()
+    const svg = container.querySelector('svg[role="img"]')!
+    expect(svg.getAttribute('viewBox')).toBe('0 0 283 160')
+    const bars = [...svg.querySelectorAll('rect')]
+    expect(Number(bars.at(-1)!.getAttribute('x')) + Number(bars.at(-1)!.getAttribute('width'))).toBeLessThan(283)
+    const names = [...svg.querySelectorAll('text')].map(n => n.textContent ?? '').filter(n => /[a-z]/i.test(n))
+    expect(names).toEqual(['Feb', 'Apr', 'Jun', 'Aug', 'Oct', 'Dec'])
   })
 
   it('shows the empty state when every month is zero', () => {
