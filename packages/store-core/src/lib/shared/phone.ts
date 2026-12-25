@@ -138,6 +138,12 @@ export function phoneCountry(iso: string | null | undefined): PhoneCountry {
   return BY_ISO.get(String(iso ?? '').trim().toUpperCase()) ?? INDIA
 }
 
+/** A made-up mobile number of the country, for placeholders and samples: "+49 1512 3456789". */
+export function samplePhone(iso?: string | null): string {
+  const { code, example } = phoneCountry(iso)
+  return `+${code} ${example ?? '123 456 789'}`
+}
+
 /** Splits a value into its country and national digits. A '+' value goes by its calling code (a shared one reads as the
  *  fallback when that shares it, else as its main country: +1 the US); any other is national to the fallback. */
 export function splitPhone(value: string, fallback: string = INDIA_REGION.country): { country: PhoneCountry; national: string } {

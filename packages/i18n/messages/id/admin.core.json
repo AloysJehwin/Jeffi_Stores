@@ -142,7 +142,7 @@
         "app": "Tambahkan ID build aplikasi toko Anda di atas untuk mengaktifkan fitur ini."
       },
       "newOrderStatus": "Status pesanan baru harus pending, confirmed, atau processing.",
-      "whatsappNumber": "Masukkan nomor WhatsApp beserta kode negaranya, misalnya +91 98765 43210.",
+      "whatsappNumber": "Masukkan nomor WhatsApp beserta kode negaranya, misalnya {example}.",
       "profileLink": "Masukkan tautan profil atau nama pengguna {network} Anda.",
       "updateFailed": "Gagal memperbarui pengaturan",
       "numbers": {

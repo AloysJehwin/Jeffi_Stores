@@ -4,6 +4,13 @@ import { render, screen, cleanup, fireEvent, waitFor } from '@testing-library/re
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), info: vi.fn(), warning: vi.fn(), result: vi.fn() }))
 vi.mock('@/components/admin/kit/toast', () => ({ useActionToast: () => toast }))
 
+let region: Record<string, unknown> | undefined
+vi.mock('@/contexts/StoreConfigContext', async importOriginal => {
+  const actual = await importOriginal<typeof import('@/contexts/StoreConfigContext')>()
+  return { ...actual, useStoreConfig: () => ({ ...actual.useStoreConfig(), region }) }
+})
+const GERMANY = { country: 'DE', currency: 'EUR', timeZone: 'Europe/Berlin', taxRegime: 'none', fyStartMonth: 1, isIndia: false }
+
 import NewChatPanel, { normalizePhone } from '@/components/admin/support/NewChatPanel'
 import { resetTemplateCache } from '@/components/admin/support/templates'
 
@@ -11,6 +18,7 @@ const TEMPLATES = [{ slug: 'hello/intro', name: 'Intro', body: 'Hi {{1}}, welcom
 const fetchMock = vi.fn()
 
 beforeEach(() => {
+  region = undefined
   resetTemplateCache()
   fetchMock.mockImplementation((url: string, init?: RequestInit) =>
     Promise.resolve(new Response(JSON.stringify(init?.method === 'POST' ? { sessionId: 's-9' } : { provider: 'meta', templates: TEMPLATES }), { status: 200 }))
@@ -61,6 +69,16 @@ describe('NewChatPanel', () => {
     expect(post[0]).toBe('/api/admin/support/new-chat')
     expect(JSON.parse(post[1].body)).toEqual({ phone: '+919876543210', name: 'Asha Verma', slug: 'hello/intro', variables: { customer_name: 'Asha' } })
     expect(toast.success).toHaveBeenCalledWith('Template sent')
+  })
+
+  it('names +91 in India only', () => {
+    const { container, unmount } = render(<NewChatPanel onCreated={vi.fn()} onClose={vi.fn()} />)
+    expect(container.textContent).toContain('+91 by default')
+    unmount()
+    region = GERMANY
+    render(<NewChatPanel onCreated={vi.fn()} onClose={vi.fn()} />)
+    expect(document.body.textContent).not.toContain('+91')
+    expect(screen.getByLabelText('Phone number').getAttribute('placeholder')).toBe('+49')
   })
 
   it('closes from the X button', () => {

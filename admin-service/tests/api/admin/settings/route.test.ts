@@ -275,6 +275,14 @@ describe('PATCH /api/admin/settings', () => {
       expect(mockQuery.mock.calls.map(c => c[1])).toEqual([['feature_cod_enabled', 'false'], ['feature_gst_enabled', 'false']])
     })
 
+    it('shows a WhatsApp number of the store’s country when the typed one is no number', async () => {
+      const refusal = async () => (await (await PATCH(makeRequest({ key: 'business_whatsapp', value: '12' }))).json()).error
+      region.current = GERMANY
+      expect(await refusal()).toContain('+49 1512 3456789')
+      region.current = null
+      expect(await refusal()).toContain('+91 98765 43210')
+    })
+
     it('saves the tax ID and register entry a European legal notice prints', async () => {
       region.current = GERMANY
       const res = await PATCH(makeRequest({ updates: [{ key: 'business_vat_id', value: 'DE123456789' }, { key: 'business_reg_number', value: 'HRB 12345' }] }))

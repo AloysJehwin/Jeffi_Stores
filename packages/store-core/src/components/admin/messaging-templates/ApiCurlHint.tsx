@@ -4,6 +4,8 @@ import { useMemo, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { Terminal, Copy, Check } from 'lucide-react'
 import type { EditorTemplate } from './TemplateEditor'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { samplePhone } from '@/lib/shared/phone'
 import { API_BASE, curlFor, templateCallFields } from './template-call-fields'
 
 // "Send via API": a ready-to-copy curl for POST /v1/messages built from this template.
@@ -12,9 +14,12 @@ export default function ApiCurlHint({ value, note }: { value: EditorTemplate; no
   const t = useTranslations('admin.customers')
   const [copied, setCopied] = useState(false)
   const [mode, setMode] = useState<'single' | 'bulk'>('single')
+  const region = useStoreConfig().region
+  const abroad = region?.isIndia === false ? region.country : null
   const { single, bulk } = useMemo(() => {
-    const to = value.channel === 'email' ? 'customer@example.com' : '+919876543210'
-    const to2 = value.channel === 'email' ? 'another@example.com' : '+919812345678'
+    const sample = abroad ? samplePhone(abroad).replace(/\s/g, '') : null
+    const to = value.channel === 'email' ? 'customer@example.com' : (sample ?? '+919876543210')
+    const to2 = value.channel === 'email' ? 'another@example.com' : (sample?.replace(/.$/, d => String((Number(d) + 1) % 10)) ?? '+919812345678')
     const { variables, mediaSlot, buttonSlot } = templateCallFields({ channel: value.channel, subject: value.subject, body: value.body, blocks: value.blocks })
     const extra: Record<string, unknown> = {}
     if (mediaSlot) extra.media_url = 'https://dm9rri2wgl1e.cloudfront.net/products/…/photo.jpg'
@@ -33,7 +38,7 @@ export default function ApiCurlHint({ value, note }: { value: EditorTemplate; no
         `curl ${API_BASE}/v1/messages/bulk/$JOB_ID/items -H "Authorization: Bearer $JEFFI_API_KEY"`,
       ].join('\n'),
     }
-  }, [value.channel, value.slug, value.subject, value.body, value.blocks])
+  }, [abroad, value.channel, value.slug, value.subject, value.body, value.blocks])
   const curl = mode === 'single' ? single : bulk
 
   return (

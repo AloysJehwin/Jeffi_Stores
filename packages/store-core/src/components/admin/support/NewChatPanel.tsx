@@ -31,8 +31,9 @@ export default function NewChatPanel({ onCreated, onClose }: { onCreated: (sessi
   const [name, setName] = useState('')
   const country = useStoreConfig().region?.country ?? INDIA_REGION.country
   const normalized = normalizePhone(phone, country)
+  const india = isIndiaStore({ country })
   // A mobile as typed in India; abroad, the country's calling code to start from.
-  const example = isIndiaStore({ country }) ? '98765 43210' : `+${countryInfo(country)?.callingCode ?? ''}`
+  const example = india ? '98765 43210' : `+${countryInfo(country)?.callingCode ?? ''}`
 
   const send = async (slug: string, variables: Record<string, string>) => {
     if (!normalized) return false
@@ -56,7 +57,7 @@ export default function NewChatPanel({ onCreated, onClose }: { onCreated: (sessi
       </div>
       <div className="grid grid-cols-2 gap-2 px-3 pt-2">
         <label className="block min-w-0">
-          <span className="block text-[11px] text-foreground-muted">{t('support.newChat.phone')}</span>
+          <span className="block text-[11px] text-foreground-muted">{india ? t('support.newChat.phone') : t('support.newChat.phoneLabel')}</span>
           <input value={phone} onChange={e => setPhone(e.target.value)} inputMode="tel" placeholder={example} aria-label={t('support.newChat.phoneLabel')} className="mt-0.5 w-full h-8 px-2.5 rounded-lg border border-border-default bg-surface text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-primary-400" />
         </label>
         <label className="block min-w-0">

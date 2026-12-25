@@ -141,7 +141,7 @@
         "app": "इसे चालू करने के लिए ऊपर अपने स्टोर ऐप की build ID जोड़ें।"
       },
       "newOrderStatus": "नए ऑर्डर का स्टेटस pending, confirmed या processing होना चाहिए।",
-      "whatsappNumber": "WhatsApp नंबर देश के कोड के साथ दर्ज करें, जैसे +91 98765 43210।",
+      "whatsappNumber": "WhatsApp नंबर देश के कोड के साथ दर्ज करें, जैसे {example}।",
       "profileLink": "अपना {network} प्रोफ़ाइल लिंक या हैंडल दर्ज करें।",
       "updateFailed": "सेटिंग अपडेट नहीं हो सकी",
       "numbers": {

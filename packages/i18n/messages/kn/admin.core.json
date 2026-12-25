@@ -141,7 +141,7 @@
         "app": "ಇದನ್ನು ಆನ್ ಮಾಡಲು ಮೇಲೆ ನಿಮ್ಮ ಸ್ಟೋರ್ ಆ್ಯಪ್‌ನ ಬಿಲ್ಡ್ ID ಸೇರಿಸಿ."
       },
       "newOrderStatus": "ಹೊಸ ಆರ್ಡರ್‌ನ ಸ್ಥಿತಿ pending, confirmed ಅಥವಾ processing ಆಗಿರಬೇಕು.",
-      "whatsappNumber": "WhatsApp ಸಂಖ್ಯೆಯನ್ನು ದೇಶದ ಕೋಡ್ ಸಹಿತ ನಮೂದಿಸಿ, ಉದಾ. +91 98765 43210.",
+      "whatsappNumber": "WhatsApp ಸಂಖ್ಯೆಯನ್ನು ದೇಶದ ಕೋಡ್ ಸಹಿತ ನಮೂದಿಸಿ, ಉದಾ. {example}.",
       "profileLink": "ನಿಮ್ಮ {network} ಪ್ರೊಫೈಲ್ ಲಿಂಕ್ ಅಥವಾ ಹ್ಯಾಂಡಲ್ ನಮೂದಿಸಿ.",
       "updateFailed": "ಸೆಟ್ಟಿಂಗ್ ಅಪ್‌ಡೇಟ್ ಮಾಡಲಾಗಲಿಲ್ಲ",
       "numbers": {

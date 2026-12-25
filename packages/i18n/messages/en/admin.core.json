@@ -142,7 +142,7 @@
         "app": "Add your store app's build ID above to turn this on."
       },
       "newOrderStatus": "The status of a new order must be pending, confirmed or processing.",
-      "whatsappNumber": "Enter the WhatsApp number with its country code, e.g. +91 98765 43210.",
+      "whatsappNumber": "Enter the WhatsApp number with its country code, e.g. {example}.",
       "profileLink": "Enter your {network} profile link or handle.",
       "updateFailed": "Failed to update setting",
       "numbers": {

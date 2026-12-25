@@ -142,7 +142,7 @@
         "app": "Ajoutez ci-dessus l'identifiant de build de l'application de votre boutique pour activer cette fonctionnalité."
       },
       "newOrderStatus": "Le statut d'une nouvelle commande doit être « en attente », « confirmée » ou « en cours de traitement ».",
-      "whatsappNumber": "Saisissez le numéro WhatsApp avec son indicatif pays, par exemple +91 98765 43210.",
+      "whatsappNumber": "Saisissez le numéro WhatsApp avec son indicatif pays, par exemple {example}.",
       "profileLink": "Saisissez le lien ou l'identifiant de votre profil {network}.",
       "updateFailed": "Échec de la mise à jour du paramètre",
       "numbers": {

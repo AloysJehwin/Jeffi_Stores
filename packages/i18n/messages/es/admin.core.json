@@ -142,7 +142,7 @@
         "app": "Añade arriba el ID de compilación de la aplicación de tu tienda para activar esta opción."
       },
       "newOrderStatus": "El estado de un pedido nuevo debe ser pendiente, confirmado o en proceso.",
-      "whatsappNumber": "Introduce el número de WhatsApp con su código de país, p. ej., +91 98765 43210.",
+      "whatsappNumber": "Introduce el número de WhatsApp con su código de país, p. ej., {example}.",
       "profileLink": "Introduce el enlace o el nombre de usuario de tu perfil de {network}.",
       "updateFailed": "No se pudo actualizar el ajuste",
       "numbers": {

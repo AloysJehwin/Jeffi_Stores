@@ -141,7 +141,7 @@
         "app": "దీన్ని ఆన్ చేయడానికి పైన మీ స్టోర్ యాప్ బిల్డ్ ID ని జోడించండి."
       },
       "newOrderStatus": "కొత్త ఆర్డర్ స్థితి pending, confirmed లేదా processing అయి ఉండాలి.",
-      "whatsappNumber": "దేశ కోడ్‌తో WhatsApp నంబర్‌ను నమోదు చేయండి, ఉదా. +91 98765 43210.",
+      "whatsappNumber": "దేశ కోడ్‌తో WhatsApp నంబర్‌ను నమోదు చేయండి, ఉదా. {example}.",
       "profileLink": "మీ {network} ప్రొఫైల్ లింక్ లేదా హ్యాండిల్‌ను నమోదు చేయండి.",
       "updateFailed": "సెట్టింగ్‌ను అప్‌డేట్ చేయలేకపోయాం",
       "numbers": {

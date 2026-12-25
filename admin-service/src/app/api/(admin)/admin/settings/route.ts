@@ -22,6 +22,7 @@ import { MAX_MANUAL_METHODS } from '@/lib/payments/manual-methods/catalog'
 import { INDIA_ONLY_FLAGS } from '@/lib/region/country-policy'
 import { INDIA_REGION } from '@/lib/region/store-region'
 import { getStoreRegion } from '@/lib/region/store-region-server'
+import { samplePhone } from '@/lib/shared/phone'
 
 // All keys editable via this endpoint. Grouped for readability.
 const EDITABLE_KEYS = [
@@ -357,7 +358,8 @@ function normaliseStoreLinks(updates: Array<{ key: string; value: unknown }>, co
 
 async function linkRefusal({ network }: { network?: string }) {
   const t = await getTranslations('admin.core')
-  const error = network ? t('api.settings.profileLink', { network }) : t('api.settings.whatsappNumber')
+  const country = network ? undefined : (await getStoreRegion().catch(() => INDIA_REGION)).country
+  const error = network ? t('api.settings.profileLink', { network }) : t('api.settings.whatsappNumber', { example: samplePhone(country) })
   return NextResponse.json({ error }, { status: 400 })
 }
 

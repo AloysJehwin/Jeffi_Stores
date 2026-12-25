@@ -141,7 +141,7 @@
         "app": "આ ચાલુ કરવા માટે ઉપર તમારી સ્ટોર ઍપનો બિલ્ડ ID ઉમેરો."
       },
       "newOrderStatus": "નવા ઑર્ડરનું સ્ટેટસ pending, confirmed અથવા processing હોવું જોઈએ.",
-      "whatsappNumber": "દેશના કોડ સાથે WhatsApp નંબર દાખલ કરો, દા.ત. +91 98765 43210.",
+      "whatsappNumber": "દેશના કોડ સાથે WhatsApp નંબર દાખલ કરો, દા.ત. {example}.",
       "profileLink": "તમારી {network} પ્રોફાઇલ લિંક અથવા હેન્ડલ દાખલ કરો.",
       "updateFailed": "સેટિંગ અપડેટ કરી શકાયું નહીં",
       "numbers": {

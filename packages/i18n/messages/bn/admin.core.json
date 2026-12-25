@@ -141,7 +141,7 @@
         "app": "এটি চালু করতে উপরে আপনার স্টোর অ্যাপের বিল্ড ID যোগ করুন।"
       },
       "newOrderStatus": "নতুন অর্ডারের স্ট্যাটাস অবশ্যই pending, confirmed বা processing হতে হবে।",
-      "whatsappNumber": "দেশের কোড সহ WhatsApp নম্বর লিখুন, যেমন +91 98765 43210।",
+      "whatsappNumber": "দেশের কোড সহ WhatsApp নম্বর লিখুন, যেমন {example}।",
       "profileLink": "আপনার {network} প্রোফাইল লিঙ্ক বা হ্যান্ডেল লিখুন।",
       "updateFailed": "সেটিং আপডেট করা যায়নি",
       "numbers": {

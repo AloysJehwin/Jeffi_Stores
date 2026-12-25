@@ -3,6 +3,13 @@ import { render, screen, fireEvent } from '@testing-library/react'
 import ApiCurlHint from '@/components/admin/messaging-templates/ApiCurlHint'
 import type { EditorTemplate } from '@/components/admin/messaging-templates/TemplateEditor'
 
+let region: Record<string, unknown> | undefined
+vi.mock('@/contexts/StoreConfigContext', async importOriginal => {
+  const actual = await importOriginal<typeof import('@/contexts/StoreConfigContext')>()
+  return { ...actual, useStoreConfig: () => ({ ...actual.useStoreConfig(), region }) }
+})
+const GERMANY = { country: 'DE', currency: 'EUR', timeZone: 'Europe/Berlin', taxRegime: 'none', fyStartMonth: 1, isIndia: false }
+
 // "Send via API": a <details> that builds a copy-ready curl for POST /v1/messages from the template.
 // Single/Bulk tabs; the curl body reflects channel, slug and variable tokens. Copy uses navigator.clipboard.
 
@@ -16,6 +23,7 @@ const base = (over: Partial<EditorTemplate> = {}): EditorTemplate => ({
 
 describe('ApiCurlHint (render + branches)', () => {
   beforeEach(() => {
+    region = undefined
     // navigator.clipboard is a read-only getter in happy-dom; redefine it.
     Object.defineProperty(navigator, 'clipboard', {
       configurable: true,
@@ -49,6 +57,17 @@ describe('ApiCurlHint (render + branches)', () => {
     expect(screen.queryByText(/approved by Meta/)).not.toBeInTheDocument()
     rerender(<ApiCurlHint value={base({ channel: 'whatsapp', body: 'Order {{1}} update' })} />)
     expect(screen.getByText(/approved by Meta/)).toBeInTheDocument()
+  })
+
+  it('writes example numbers of the store’s country', () => {
+    const { container, unmount } = render(<ApiCurlHint value={base({ channel: 'sms' })} />)
+    expect(container.textContent).toContain('+919876543210')
+    unmount()
+    region = GERMANY
+    const abroad = render(<ApiCurlHint value={base({ channel: 'sms' })} />).container
+    fireEvent.click(screen.getByRole('tab', { name: 'Bulk' }))
+    for (const n of ['+4915123456789', '+4915123456780']) expect(abroad.textContent).toContain(n)
+    expect(abroad.textContent).not.toContain('+91')
   })
 
   it('appends a caller note when provided', () => {

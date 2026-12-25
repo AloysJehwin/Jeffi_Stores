@@ -29,6 +29,7 @@ import type {
   TenantContext as ScenarioTenantContext,
 } from '@/lib/ai/template-scenario.schema'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { samplePhone } from '@/lib/shared/phone'
 import { campaignSampleVars, emailPreviewDoc, emailBodyDoc, previewSubject } from '@/lib/templates/email-preview'
 import { campaignVariables, isCampaignKind, missingRequired } from '@/lib/campaigns/kind-variables'
 import { BRAND_VAR, rejectionHints, withBrandToken } from '@jeffi/api-contracts'
@@ -1178,7 +1179,7 @@ export default function TemplateEditor({
                         {btn.type !== 'quick_reply' && (
                           <input
                             className="field-sm border border-border-secondary rounded-lg bg-surface text-sm text-foreground flex-1 min-w-[10rem] focus:outline-none focus:ring-2 focus:ring-accent-500"
-                            placeholder={btn.type === 'url' ? t('templates.editor.urlPlaceholder', { token: '{{1}}' }) : '+911234567890'}
+                            placeholder={btn.type === 'url' ? t('templates.editor.urlPlaceholder', { token: '{{1}}' }) : place?.isIndia === false ? samplePhone(place.country).replace(/\s/g, '') : '+911234567890'}
                             value={btn.value ?? ''}
                             onChange={e => updateButton(i, { value: e.target.value })}
                           />
