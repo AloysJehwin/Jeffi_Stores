@@ -18,6 +18,8 @@ export interface RailStep {
   label: string
   desc?: string
   icon: StepIconKey
+  /** Work for this step is running in the background (the AI building the site): the rail shows a spinner. */
+  busy?: boolean
 }
 
 export type WizardStepKey = 'plan' | 'store' | 'site' | 'business' | 'gst' | 'warehouse' | 'bank' | 'branding' | 'review'

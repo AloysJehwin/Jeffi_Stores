@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { AlertCircle, Loader2 } from 'lucide-react'
 import AdminSelect from '@/components/admin/AdminSelect'
@@ -8,34 +8,62 @@ import { studioGet, type StudioView } from './api'
 import StudioPreview, { DeviceToggle, usePreviewDevice } from './StudioPreview'
 import PageAssembling from './PageAssembling'
 import { pageName } from './PlanStep'
+import { designingText, liveBuild, newestPage } from './LiveBuild'
 
 // A look at the owner's site: the preview when it is built, its progress while it builds (polled; the build runs on the
 // server), a short note otherwise. On the Review step it leads back to Your site; while the store is set up (`setup`)
-// it follows the AI design from before it starts until it is ready, and shows nothing when there is none.
+// it follows the AI design from before it starts until it is ready, and shows nothing when there is none. While it
+// builds, the preview is drawn again as each page is finished and moves to it, unless the owner picked a page.
 
 const POLL_MS = 5000
 
-export default function ReviewSitePreview({ onEdit = () => {}, setup = false, themeMode = false }: { onEdit?: () => void; setup?: boolean; /** A ready-made theme is chosen, so an unbuilt AI design doesn't count. */ themeMode?: boolean }) {
+export default function ReviewSitePreview({
+  onEdit = () => {},
+  onView,
+  setup = false,
+  themeMode = false,
+}: {
+  onEdit?: () => void
+  /** Each look at the studio, so the wizard's summary stays current. */
+  onView?: (v: StudioView) => void
+  setup?: boolean
+  /** A ready-made theme is chosen, so an unbuilt AI design doesn't count. */
+  themeMode?: boolean
+}) {
   const t = useTranslations('controller.ecom')
   const [view, setView] = useState<StudioView | null>(null)
   const [error, setError] = useState(false)
   const [page, setPage] = useState('store:home')
+  const picked = useRef(false)
   const [device, setDevice] = usePreviewDevice()
   const [version, setVersion] = useState(0)
+  const report = useRef(onView)
+  report.current = onView
   const s = view?.session ?? null
   const building = s?.status === 'building'
 
   useEffect(() => {
     let alive = true
     let timer: ReturnType<typeof setTimeout> | undefined
+    // The pages already drawn (none before the first look), and whether the last look found the site building.
+    let seen: Set<string> | null = null
+    let wasBuilding = false
     const load = async () => {
       try {
         const v = await studioGet({ setup })
         if (!alive) return
         setView(v)
         setError(false)
+        report.current?.(v)
+        const keys = Object.keys(v.session?.pages ?? {})
+        const fresh = seen ? keys.filter(k => !seen!.has(k)) : []
+        seen = new Set(keys)
         const building = v.session?.status === 'building'
-        if (building) setVersion(n => n + 1)
+        // Drawn again when a page is finished, and once more when the build ends (the product photos come last).
+        if (fresh.length || (wasBuilding && !building)) setVersion(n => n + 1)
+        wasBuilding = building
+        const latest = newestPage(v.session, fresh)
+        if (latest && !picked.current) setPage(latest)
         if (building || (setup && v.session?.direction && v.session.status !== 'ready')) timer = setTimeout(load, POLL_MS)
       } catch {
         if (!alive) return
@@ -56,6 +84,9 @@ export default function ReviewSitePreview({ onEdit = () => {}, setup = false, th
   const homeReady = !!s?.pages?.['store:home']
   const failed = !!s && !building && (s.status === 'failed' || !homeReady)
   const waits = !!view?.allowance.afterPayment && !building && !built
+  const live = liveBuild(s, t)
+  const now = live && designingText(live, t)
+  const homeSec = building ? s?.progress?.sections?.['store:home'] : undefined
   const back = (chunks: React.ReactNode) => <Back onEdit={onEdit}>{chunks}</Back>
 
   if (setup && !s?.direction) return null
@@ -71,9 +102,10 @@ export default function ReviewSitePreview({ onEdit = () => {}, setup = false, th
   } else if (building && !homeReady) {
     body = (
       <div className="h-64 overflow-hidden rounded-xl border border-border-default">
-        <PageAssembling progress={total ? planned.length / total : 0}>
+        <PageAssembling progress={homeSec ? homeSec.index / Math.max(1, homeSec.total) : total ? planned.length / total : 0}>
           <Note spin>
             {total ? t('studio.review.buildingCount', { done: planned.length, total }) : t('studio.review.building')}
+            {now && <span className="mt-1 block text-xs [overflow-wrap:anywhere]">{now}</span>}
           </Note>
         </PageAssembling>
       </div>
@@ -91,12 +123,25 @@ export default function ReviewSitePreview({ onEdit = () => {}, setup = false, th
           <div className="flex min-w-0 flex-wrap items-center gap-2">
             {planned.length > 1 && (
               <div className="min-w-0 max-w-full">
-                <AdminSelect sm value={page} onChange={setPage} ariaLabel={t('studio.review.pageSelect')} options={planned.map(p => ({ value: p.key, label: pageName(t, p.label) }))} />
+                <AdminSelect
+                  sm
+                  value={page}
+                  onChange={v => {
+                    picked.current = true
+                    setPage(v)
+                  }}
+                  ariaLabel={t('studio.review.pageSelect')}
+                  options={planned.map(p => ({ value: p.key, label: pageName(t, p.label) }))}
+                />
               </div>
             )}
             {building && (
-              <span className="inline-flex items-center gap-1.5 text-xs text-foreground-secondary">
-                <Loader2 className="h-3.5 w-3.5 animate-spin" /> {t('studio.review.stillBuilding', { done: planned.length, total })}
+              <span className="flex min-w-0 items-start gap-1.5 text-xs text-foreground-secondary" role="status">
+                <Loader2 className="mt-0.5 h-3.5 w-3.5 shrink-0 animate-spin" aria-hidden />
+                <span className="min-w-0">
+                  {t('studio.review.stillBuilding', { done: planned.length, total })}
+                  {now && <span className="block [overflow-wrap:anywhere]">{now}</span>}
+                </span>
               </span>
             )}
           </div>

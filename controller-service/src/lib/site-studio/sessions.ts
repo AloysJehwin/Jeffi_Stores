@@ -27,6 +27,9 @@ export interface StudioProgress {
   at: string
   /** The product-photo step: how many were made, and why it stopped when it made none. */
   pictures?: { made: number; error?: string; running?: boolean; at?: string }
+  /** Pages being designed now and the section each is on, for an owner following the build from elsewhere. */
+  building?: string[]
+  sections?: Record<string, { index: number; total: number; label: string }>
 }
 
 export interface StudioSession {
@@ -163,6 +166,11 @@ export async function updateStudioSession(id: string, patch: Patch): Promise<Stu
 export async function addStudioSpend(id: string, inr: number): Promise<void> {
   if (!(inr > 0)) return
   await pool().query(`UPDATE site_studio_sessions SET spent_inr = spent_inr + $2 WHERE id = $1`, [id, Math.round(inr * 10_000) / 10_000])
+}
+
+/** A running build's progress (the sections being written); dropped once the build has ended. */
+export async function saveBuildProgress(id: string, progress: StudioProgress): Promise<void> {
+  await pool().query(`UPDATE site_studio_sessions SET progress = $2::jsonb, updated_at = now() WHERE id = $1 AND status = 'building'`, [id, JSON.stringify(progress)])
 }
 
 /** Saves one page as it is built, so a dropped connection keeps every finished page. */

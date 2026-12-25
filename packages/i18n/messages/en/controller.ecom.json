@@ -4053,6 +4053,10 @@
       "sooner": "Want to see your site now? Start with a ready-made theme instead.",
       "themes": "See themes",
       "save": "Save this design"
+    },
+    "live": {
+      "watch": "Watch live",
+      "carryOn": "This takes a few minutes, and it keeps building while you carry on with your registration. Come back to Your site any time to watch it being built."
     }
   },
   "showcaseMultilingual": {

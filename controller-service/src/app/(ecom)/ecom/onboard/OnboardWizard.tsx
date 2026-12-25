@@ -25,7 +25,9 @@ import { ADDON_INFO, cleanAddonIds, type AddonId, type AddonPrice } from '@/lib/
 import { merchantAgreementSlug } from '@/lib/legals/merchant-agreement'
 import ContactFields from '../_domains/ContactFields'
 import ReviewSitePreview from './_studio/ReviewSitePreview'
-import SiteStudio, { type SiteMode, type StudioSummary } from './_studio/SiteStudio'
+import SiteStudio, { studioSummary, type SiteMode, type StudioSummary } from './_studio/SiteStudio'
+import SiteBuildBanner from './_studio/SiteBuildBanner'
+import type { StudioView } from './_studio/api'
 import GiftCard, { FreeChip } from './_studio/GiftCard'
 import StoreStep, { type DomainPick } from './StoreStep'
 import { BusinessStep, GstStep } from './BusinessSteps'
@@ -506,6 +508,11 @@ export default function OnboardWizard({
   )
 
   const onStudioSummary = useCallback((x: StudioSummary) => setStudio(x), [])
+  // Read again on the other steps and at Review while the site builds in the background; without a studio session the
+  // draft's brief stands, as it does until Your site loads.
+  const onStudioView = useCallback((v: StudioView) => {
+    if (v.session) setStudio(studioSummary(v))
+  }, [])
   const onGiftSeen = useCallback(() => setGiftSeen(true), [])
 
   // A country that can't sign up yet is saved as soon as it shows (the draft route marks it waitlisted), and a new
@@ -882,7 +889,7 @@ export default function OnboardWizard({
   // At Review: earlier steps still missing something (a draft from before the Store step asked for licences, say).
   const unfinished = isLast ? WIZARD_STEPS.filter(s => s.id < REVIEW && !stepDone(s.key)) : []
 
-  const steps = localizeSteps(STEPS, t, abroad)
+  const steps = localizeSteps(STEPS, t, abroad).map(s => (s.icon === 'site' && studio.building ? { ...s, busy: true } : s))
   useEffect(() => {
     if (abroad && step === S.gst) setStep(S.gst + 1)
   }, [abroad, step])
@@ -917,6 +924,8 @@ export default function OnboardWizard({
     >
       <div className="w-full min-w-0">
         <GiftCard seen={giftSeen} onSeen={onGiftSeen} />
+        {/* Your site and Review show the build themselves. */}
+        {siteMode === 'ai' && <SiteBuildBanner hidden={key === 'site' || key === 'review'} onOpen={() => void goTo(stepIndex('site'))} onView={onStudioView} />}
         <StepSlide index={step}>
         <PageHeader
           eyebrow={t('onboard.wizard.stepOf', { step: step + 1, total: STEPS.length })}
@@ -1579,7 +1588,7 @@ export default function OnboardWizard({
                   })}
                 </div>
               )}
-              {siteMode !== 'self' && <ReviewSitePreview onEdit={() => goTo(stepIndex('site'))} themeMode={siteMode === 'theme'} />}
+              {siteMode !== 'self' && <ReviewSitePreview onEdit={() => goTo(stepIndex('site'))} onView={onStudioView} themeMode={siteMode === 'theme'} />}
               <div className="grid grid-cols-1 lg:grid-cols-[3fr_2fr] lg:items-start gap-4 [&>*]:min-w-0">
               <Card title={t('onboard.wizard.review.application')}>
               <div className="space-y-2.5">

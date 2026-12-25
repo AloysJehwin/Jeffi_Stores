@@ -35,6 +35,8 @@ export interface StudioSummary {
   themed: boolean
   /** An AI design saved, to be built once the plan is paid. */
   saved?: boolean
+  /** The AI is building the site in the background (the wizard's other steps offer a way back to watch it). */
+  building?: boolean
   /** What the store sells, for the brief-only fallback build after go-live. */
   description: string
   references: string[]
@@ -56,6 +58,24 @@ function phaseOf(v: StudioView | null): Phase {
 }
 
 const describe = (a: Partial<StudioAnswers>) => [a.sell, a.audience && `For ${a.audience}`, a.mood && `Feel: ${a.mood}`, a.notes].filter(Boolean).join('. ').slice(0, 2000)
+
+/** What the wizard keeps of the studio: the Review row, the draft, and whether a build runs while it is elsewhere. */
+export function studioSummary(view: StudioView): StudioSummary {
+  const s = view.session
+  const a = s?.answers ?? {}
+  return {
+    free: view.allowance.free ?? null,
+    ready: s?.status === 'ready' && !!s.pages?.['store:home'],
+    // As the build step counts them: the plan's pages that are built (the product card is saved beside them).
+    pages: (s?.plan?.pages ?? []).filter(p => p.enabled && s?.pages?.[p.key]).length,
+    style: s?.direction?.name ?? null,
+    themed: !!themeOfDirection(s?.direction),
+    saved: !!s?.direction && !!view.allowance.afterPayment && !Object.keys(s.pages ?? {}).length,
+    building: s?.status === 'building',
+    description: describe(a),
+    references: a.references ?? [],
+  }
+}
 
 export default function SiteStudio({
   mode,
@@ -163,20 +183,8 @@ export default function SiteStudio({
 
   useEffect(() => {
     // Until the studio has loaded, the wizard keeps what its draft said (a built site, the brief).
-    if (!view) return
-    const a = s?.answers ?? {}
-    onSummary({
-      free: view?.allowance.free ?? null,
-      ready: s?.status === 'ready' && !!s.pages?.['store:home'],
-      // As the build step counts them: the plan's pages that are built (the product card is saved beside them).
-      pages: (s?.plan?.pages ?? []).filter(p => p.enabled && s?.pages?.[p.key]).length,
-      style: s?.direction?.name ?? null,
-      themed: !!themeOfDirection(s?.direction),
-      saved: !!s?.direction && !!view.allowance.afterPayment && !Object.keys(s.pages ?? {}).length,
-      description: describe(a),
-      references: a.references ?? [],
-    })
-  }, [view, s, onSummary])
+    if (view) onSummary(studioSummary(view))
+  }, [view, onSummary])
 
   const scrollTop = () => top.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   const go = (p: Phase) => {
