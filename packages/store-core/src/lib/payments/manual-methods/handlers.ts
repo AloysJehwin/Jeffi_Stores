@@ -7,8 +7,10 @@ import { queryOne } from '@/lib/shared/db'
 import { readForm } from '@/lib/shared/form-file'
 import { BankProofError, latestProof } from '@/lib/payments/bank-transfer/proofs'
 import { MAX_PROOF_BYTES, MAX_PROOF_FILES, submitManualProof } from '@/lib/payments/bank-transfer/submit'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 import { CLASSIC_METHOD_TYPES, MANUAL_MODE, METHOD_FIELDS, payeeLabelKey, publicManualMethod, type PublicManualMethod } from './catalog'
 import { orderPayCode, payCodeKind, payReference } from './pay-codes'
+import { normalizeReference, referenceOk } from './reference'
 import { orderManualMethod, storePayee } from './settings'
 
 /** HTTP handlers for a shopper paying an order with a manual method. The route authenticates and passes who asks. */
@@ -16,7 +18,7 @@ import { orderManualMethod, storePayee } from './settings'
 const isUuid = (v: string | null | undefined): v is string => !!v && z.string().uuid().safeParse(v).success
 
 // Codes with their own message; the rest read the same as for a bank transfer.
-const OWN = new Set(['reference', 'referenceOrFile', 'notManual'])
+const OWN = new Set(['reference', 'referenceOrFile', 'referenceFormat', 'notManual'])
 
 // The app carries labels for the classic types only; the answer brings the newer types' in the shopper's language.
 async function payeeLabels(method: PublicManualMethod | null): Promise<Record<string, string> | undefined> {
@@ -67,6 +69,7 @@ export async function handleManualPayGet(orderId: string, userId: string): Promi
     const [method, proof] = await Promise.all([orderManualMethod(orderId), latestProof(orderId)])
     const open = order.payment_status !== 'paid' && order.payment_status !== 'refunded' && order.status !== 'cancelled'
     const labels = await payeeLabels(method)
+    const abroad = !(await getStoreRegion()).isIndia
     const qr = open && method ? await payCode(method, { number: order.order_number, total: Number(order.total_amount), currency: order.currency }) : undefined
     // The order number as the method's format takes it, when that cuts or drops characters.
     const reference = open && method ? payReference(method.type, order.order_number) : null
@@ -90,6 +93,8 @@ export async function handleManualPayGet(orderId: string, userId: string): Promi
         ...(labels ? { labels } : {}),
         ...(qr ? { qr } : {}),
         ...(reference && reference !== order.order_number ? { reference } : {}),
+        // Abroad the app checks a reference by the same rule and says so in these words.
+        ...(abroad ? { referenceFormat: (await getTranslations('checkout'))('manualPay.errors.referenceFormat') } : {}),
       },
       { headers: { 'Cache-Control': 'private, no-store' } }
     )
@@ -114,6 +119,9 @@ export async function handleManualPayPost(request: NextRequest, orderId: string,
       files.push({ bytes: Buffer.from(await part.arrayBuffer()), name: part.name || '' })
     }
     const text = (k: string) => String(form.get(k) ?? '').trim()
+    // A store abroad has one rule for a reference; an Indian store takes what it always took.
+    const reference = normalizeReference(text('reference'))
+    if (reference && !referenceOk(reference) && !(await getStoreRegion()).isIndia) throw new BankProofError('referenceFormat', 400)
     const proof = await submitManualProof({
       orderId,
       userId,

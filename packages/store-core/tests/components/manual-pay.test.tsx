@@ -2,6 +2,12 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 
 vi.mock('@/components/i18n/LocaleLink', () => ({ default: ({ href, children, ...r }: any) => <a href={href} {...r}>{children}</a> }))
+// The store's region: India (no region yet) unless a test sets one.
+const store = vi.hoisted(() => ({ region: undefined as Record<string, unknown> | undefined }))
+vi.mock('@/contexts/StoreConfigContext', async importOriginal => {
+  const actual = await importOriginal<typeof import('@/contexts/StoreConfigContext')>()
+  return { ...actual, useStoreConfig: () => ({ ...actual.useStoreConfig(), region: store.region as never }) }
+})
 
 import ManualPayCard from '@/components/payments/ManualPayCard'
 import ManualPayClient from '@/components/payments/ManualPayClient'
@@ -35,6 +41,7 @@ describe('ManualPayClient', () => {
   beforeEach(() => {
     fetchMock.mockReset()
     vi.stubGlobal('fetch', fetchMock)
+    store.region = undefined
   })
 
   it('shows where to pay, then sends the transaction ID without a file', async () => {
@@ -93,6 +100,24 @@ describe('ManualPayClient', () => {
     expect(posts()).toHaveLength(0)
   })
 
+  it('holds a reference abroad to one rule, and an Indian store to nothing new', async () => {
+    fetchMock.mockImplementation(async (_url: string, init?: RequestInit) => (init?.method === 'POST' ? json(true, { success: true }) : json(true, view)))
+    store.region = { country: 'DE', currency: 'EUR', timeZone: 'Europe/Berlin', taxRegime: 'vat', fyStartMonth: 1, isIndia: false }
+    const { unmount } = render(screenFor())
+    fireEvent.change(await screen.findByLabelText('Transaction ID'), { target: { value: 'ref;1' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Send payment details' }))
+    expect((await screen.findByRole('alert')).textContent).toContain('A transaction ID has 4 to 64 characters')
+    expect(posts()).toHaveLength(0)
+    unmount()
+
+    store.region = undefined
+    render(screenFor())
+    fireEvent.change(await screen.findByLabelText('Transaction ID'), { target: { value: 'ref;1' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Send payment details' }))
+    await waitFor(() => expect(posts()).toHaveLength(1))
+    expect((posts()[0][1].body as FormData).get('reference')).toBe('ref;1')
+  })
+
   it('shows a payment that is being checked instead of the form', async () => {
     fetchMock.mockResolvedValue(json(true, { ...view, canSubmit: false, proof: sent }))
     render(screenFor())
@@ -112,6 +137,7 @@ describe('ManualPayCard', () => {
   beforeEach(() => {
     fetchMock.mockReset()
     vi.stubGlobal('fetch', fetchMock)
+    store.region = undefined
   })
 
   it('names the method and links to the pay screen while the payment is owed', async () => {

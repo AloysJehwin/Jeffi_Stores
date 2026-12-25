@@ -4,9 +4,11 @@ import { useCallback, useEffect, useId, useState } from 'react'
 import { Check, CheckCircle2, Clock, Copy, ExternalLink, Loader2, Paperclip, Wallet, X, XCircle } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { useShopperPrices } from '@/components/visitor/useShopperPrices'
 import LocaleLink from '@/components/i18n/LocaleLink'
 import { METHOD_FIELDS, payeeLabelKey, type PayeeField, type PublicManualMethod } from '@/lib/payments/manual-methods/catalog'
+import { normalizeReference, REFERENCE_MAX, referenceOk } from '@/lib/payments/manual-methods/reference'
 import { BankTransferLoading } from './BankTransferClient'
 
 /** GET /api/orders/[id]/manual-payment. */
@@ -141,6 +143,7 @@ export default function ManualPayClient({ orderId, orderHref, headers }: { order
   const t = useTranslations('checkout')
   const tc = useTranslations('common')
   const f = useStoreFormatters()
+  const isIndia = useStoreIsIndia()
   const { view, error, reload, url } = useManualPay(orderId, headers)
   const uid = useId()
   const [files, setFiles] = useState<File[]>([])
@@ -210,11 +213,13 @@ export default function ManualPayClient({ orderId, orderHref, headers }: { order
     setFiles(next)
   }
 
-  const ref = reference.trim()
+  // Abroad one rule for a reference (reference.ts); an Indian store takes what it always took.
+  const ref = isIndia ? reference.trim() : normalizeReference(reference)
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (busy) return
     if (method.requireReference && !ref) return setFormError(t('manualPay.errors.reference'))
+    if (ref && !isIndia && !referenceOk(ref)) return setFormError(t('manualPay.errors.referenceFormat'))
     if (!ref && !files.length) return setFormError(t('manualPay.errors.referenceOrFile'))
     if (method.requireScreenshot && !files.length) return setFormError(t('bankTransfer.errors.files'))
     if (!(Number(amount ?? order.total) > 0)) return setFormError(t('bankTransfer.errors.amount'))
@@ -270,7 +275,7 @@ export default function ManualPayClient({ orderId, orderHref, headers }: { order
             <label htmlFor={`${uid}-ref`} className={label}>
               {method.requireReference ? t('manualPay.referenceLabel') : t('manualPay.referenceOptional')}
             </label>
-            <input id={`${uid}-ref`} value={reference} onChange={e => setReference(e.target.value)} maxLength={100} autoComplete="off" spellCheck={false} aria-describedby={`${uid}-ref-hint`} className={`ui-input ${field} font-mono`} />
+            <input id={`${uid}-ref`} value={reference} onChange={e => setReference(e.target.value)} maxLength={isIndia ? 100 : REFERENCE_MAX} autoComplete="off" spellCheck={false} aria-describedby={`${uid}-ref-hint`} className={`ui-input ${field} font-mono`} />
             <p id={`${uid}-ref-hint`} className="mt-1 text-xs text-foreground-muted">{t('manualPay.referenceHint', { method: method.name })}</p>
           </div>
           <div className="grid grid-cols-2 items-end gap-3">

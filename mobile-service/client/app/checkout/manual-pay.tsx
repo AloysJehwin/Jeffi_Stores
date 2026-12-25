@@ -13,7 +13,18 @@ import {
   formatDate, toast,
 } from '../../src/ui'
 import type { ProofFile } from '../../src/api/bankTransfer'
-import { CLASSIC_TYPES, getManualPay, NEWER_FIELDS, sendManualProof, type ManualMethod, type ManualPayInfo, type PayeeField } from '../../src/api/manualPay'
+import {
+  CLASSIC_TYPES,
+  getManualPay,
+  NEWER_FIELDS,
+  normalizeReference,
+  REFERENCE_MAX,
+  referenceOk,
+  sendManualProof,
+  type ManualMethod,
+  type ManualPayInfo,
+  type PayeeField,
+} from '../../src/api/manualPay'
 import { useRequireAuth } from '../../src/components/account/hooks'
 import { moneyIn } from '../../src/lib/format'
 import { absUrl } from '../../src/lib/links'
@@ -162,6 +173,8 @@ function RecordForm({ data, method }: { data: ManualPayInfo; method: ManualMetho
   const qc = useQueryClient()
   const t = useTokens()
   const { order, limits } = data
+  // Abroad one rule for a reference, in the server's words; an Indian store takes what it always took.
+  const strict = !useStoreIsIndia() && !!data.referenceFormat
   const [files, setFiles] = useState<ProofFile[]>([])
   const [reference, setReference] = useState('')
   const [amount, setAmount] = useState(order.total.toFixed(2))
@@ -207,8 +220,9 @@ function RecordForm({ data, method }: { data: ManualPayInfo; method: ManualMetho
 
   const submit = async () => {
     if (busy) return
-    const ref = reference.trim()
+    const ref = strict ? normalizeReference(reference) : reference.trim()
     if (method.requireReference && !ref) return setError(tr('errors.reference'))
+    if (strict && ref && !referenceOk(ref)) return setError(data.referenceFormat ?? '')
     if (!ref && !files.length) return setError(tr('errors.referenceOrFile'))
     if (method.requireScreenshot && !files.length) return setError(bt('errors.files'))
     if (!(Number(amount.trim().replace(/,/g, '')) > 0)) return setError(bt('errors.amount'))
@@ -241,7 +255,7 @@ function RecordForm({ data, method }: { data: ManualPayInfo; method: ManualMetho
         onChangeText={setReference}
         autoCapitalize="none"
         autoCorrect={false}
-        maxLength={100}
+        maxLength={strict ? REFERENCE_MAX : 100}
       />
       <TextField label={tr('amountField')} value={amount} onChangeText={setAmount} keyboardType="decimal-pad" />
       <View>

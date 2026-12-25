@@ -861,6 +861,7 @@
     "errors": {
       "reference": "Enter the transaction ID from your payment.",
       "referenceOrFile": "Enter the transaction ID or add a screenshot of the payment.",
+    "referenceFormat": "A transaction ID has 4 to 64 characters: letters, digits, spaces and # / . _ -",
       "notManual": "This order is not waiting for a payment by this method.",
       "unavailable": "This payment method is not available right now. Please choose another."
     },

@@ -23,6 +23,12 @@ export const NEWER_FIELDS: Partial<Record<string, PayeeField[]>> = {
   swish: ['account', 'holder'],
 }
 
+/** The web's manual-methods/reference.ts, which Metro can't reach: a store abroad takes a reference of 4 to 64
+ *  letters, digits, spaces and # / . _ -, trimmed, inner spaces made one. A test keeps the two equal. */
+export const REFERENCE_MAX = 64
+export const normalizeReference = (v: string) => v.trim().replace(/\s+/g, ' ')
+export const referenceOk = (v: string) => /^[A-Za-z0-9 #/._-]{4,64}$/.test(normalizeReference(v))
+
 /** A way to pay the store directly (PayPal, Wise, a bank abroad…), as /api/store-config lists it. */
 export interface ManualMethod {
   id: string
@@ -55,6 +61,8 @@ export interface ManualPayInfo {
   qr?: { kind: string; image: string; hint: string; copy?: { label: string; text: string } }
   /** The order number as the method's format takes it, when that differs. */
   reference?: string
+  /** Abroad: what to say when a reference breaks the rule above. */
+  referenceFormat?: string
 }
 
 export function getManualPay(orderId: string): Promise<ManualPayInfo> {
