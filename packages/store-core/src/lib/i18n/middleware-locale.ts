@@ -61,6 +61,21 @@ function keepPrefix(response: NextResponse, target: URL, hostname: string, local
   return response
 }
 
+// A page opened by a prefixed link (/ar/login) sets no cookie, but its API calls name it in the Referer. This host's only.
+function refererLocale(request: NextRequest, hostname: string): Locale | null {
+  const referer = request.headers.get('referer')
+  if (!referer) return null
+  let from: URL
+  try {
+    from = new URL(referer)
+  } catch {
+    return null
+  }
+  if (from.hostname.toLowerCase() !== hostname.split(':')[0].toLowerCase()) return null
+  const split = splitLocalePrefix(from.pathname)
+  return split.locale && isLocalizablePath(split.pathname) ? split.locale : null
+}
+
 export async function storefrontLocale(request: NextRequest, hostname: string): Promise<StorefrontLocale | null> {
   if (!isStorefront(hostname)) return null
   const { pathname, search, searchParams } = request.nextUrl
@@ -69,11 +84,13 @@ export async function storefrontLocale(request: NextRequest, hostname: string): 
   const path = prefix ? split.pathname : pathname
   const plain: StorefrontLocale = { request, locale: null, path, finish: response => response }
   const cookie = matchLocale(request.cookies.get(LOCALE_COOKIE)?.value)
-  if (!prefix && !cookie) return plain
+  const navigation = request.method === 'GET' || request.method === 'HEAD'
+  // Never for a GET: the CDN may keep its answer under a key that holds the language cookie, not the Referer.
+  const referred = !prefix && !cookie && !navigation && !isLocalizablePath(path) ? refererLocale(request, hostname) : null
+  if (!prefix && !cookie && !referred) return plain
   const locales = await localesFor(hostname)
   if (!locales) return plain
   const { defaultLocale, enabled } = locales
-  const navigation = request.method === 'GET' || request.method === 'HEAD'
 
   if (prefix) {
     const offered = prefix !== defaultLocale && enabled.includes(prefix)
@@ -90,9 +107,10 @@ export async function storefrontLocale(request: NextRequest, hostname: string): 
     }
   }
 
-  const chosen = cookie && enabled.includes(cookie) ? cookie : null
+  const wanted = cookie ?? referred
+  const chosen = wanted && enabled.includes(wanted) ? wanted : null
   if (!chosen) return plain
-  // API calls have no prefix: they answer in the language the visitor picked.
+  // API calls have no prefix: they answer in the language the visitor picked, else in that of the page that called.
   if (!isLocalizablePath(path)) return { ...plain, locale: chosen }
   // Their own choice (never Accept-Language) sends an unprefixed page to its prefixed address.
   if (chosen !== defaultLocale && navigation && !searchParams.has('preview')) {
