@@ -129,6 +129,8 @@ function baseConfig({ app, headers = [] }) {
     ...(process.env.NEXT_DIST_DIR ? { distDir: process.env.NEXT_DIST_DIR } : {}),
     reactStrictMode: true,
     devIndicators: false,
+    // The test store's box builds in 14 GB, so lint and types are left to the pipeline there (deploy/test-store).
+    ...(process.env.NEXT_BUILD_CHECKS === 'off' ? { eslint: { ignoreDuringBuilds: true }, typescript: { ignoreBuildErrors: true } } : {}),
     experimental: {
       // Shared code is TS in packages/store-core, outside the app directory.
       externalDir: true,

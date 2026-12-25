@@ -94,8 +94,10 @@ do_build() {
   cmp -s $SRC/deploy/test-store/test-store.sh $SELF || echo "note: test-store.sh differs from the installed one; run setup.sh again to take it"
 
   say "Images"
+  # A builder up for days holds 1.7 GB of the ceiling itself; it starts again with its cache at the next build.
+  docker buildx stop jeffi-test >/dev/null 2>&1 || true
   named() { sed -n "s/^$1=//p" $ETC/cloud.env; }
-  local next=(-f "$SRC/deploy/next-app.Dockerfile" --build-arg NEXT_BUILD_HEAP_MB=8192 --build-arg SKIP_DB_CHECK=true --build-arg JWT_SECRET=build-only
+  local next=(-f "$SRC/deploy/next-app.Dockerfile" --build-arg NEXT_BUILD_HEAP_MB=8192 --build-arg NEXT_BUILD_CHECKS=off --build-arg SKIP_DB_CHECK=true --build-arg JWT_SECRET=build-only
     --build-arg DATABASE_URL=postgresql://build:build@localhost:5432/build --build-arg "NEXT_PUBLIC_GIT_SHA=$SHA"
     --build-arg "NEXT_PUBLIC_APP_VERSION=$(jq -r .version $SRC/package.json)" --build-arg NEXT_PUBLIC_ENABLE_RAZORPAY=true --build-arg NEXT_PUBLIC_ENABLE_GST=true
     --build-arg "NEXT_PUBLIC_BASE_URL=$SCHEME://$SLUG.$ROOT_DOMAIN" --build-arg "NEXT_PUBLIC_APP_URL=$SCHEME://$SLUG.$ROOT_DOMAIN"
