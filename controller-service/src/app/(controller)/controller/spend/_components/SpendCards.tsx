@@ -7,6 +7,7 @@ import { SPEND_CATEGORIES, SPEND_GAP_CATEGORIES, type SpendCategory, type SpendI
 import type { TenantSpend } from '@controller/lib/overviews/tenant-spend'
 import type { TenantSpendView, spendTotals } from '@controller/lib/overviews/tenant-spend-view'
 import { EcomHero } from '@controller/components/admin/ecom/EcomUI'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 import { KpiCard } from '../../_components/overview/KpiCard'
 import { SERIES_COLORS, asPct } from '../../_components/overview/palette'
 import { BasisBadge } from '../../billing/_components/profitability/SpendCards'
@@ -120,22 +121,15 @@ export function StoreKpis({ v }: { v: TenantSpendView }) {
   const spark = v.series.map(p => Number(p.total))
   const top = v.byService[0]
   return (
-    <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-      <KpiCard label={v.category ? categoryText(t, v.category) : t('spend.kpi.total')} value={inr(v.total.cur)} delta={v.total.delta} invert spark={spark} />
-      {v.category ? (
-        <>
-          <KpiCard label={t('spend.kpi.share')} value={pctOf(v.all.cur ? v.total.cur / v.all.cur : null)} sub={t('spend.kpi.ofStore', { total: inr(v.all.cur) })} />
-          <KpiCard label={t('spend.kpi.units')} value={numStr(v.total.units)} sub={t('spend.kpi.unitsSub')} />
-          <KpiCard label={t('spend.kpi.top')} value={top && top.cur > 0 ? serviceText(t, top.key, v.items) : '–'} sub={top && top.cur > 0 ? inr(top.cur) : t('spend.kpi.none')} />
-        </>
-      ) : (
-        <>
-          <KpiCard label={t('profitability.expenses.billed')} value={inr(v.basis.billed)} sub={t('spend.kpi.billedSub')} />
-          <KpiCard label={t('profitability.expenses.recorded')} value={inr(v.basis.recorded)} sub={t('spend.kpi.recordedSub')} />
-          <KpiCard label={t('profitability.expenses.estimated')} value={inr(v.basis.estimated)} sub={t('spend.kpi.estimatedSub')} />
-        </>
-      )}
-    </div>
+    <WidgetArea area="console.spend.store.kpis" className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+      <KpiCard key="total" label={v.category ? categoryText(t, v.category) : t('spend.kpi.total')} value={inr(v.total.cur)} delta={v.total.delta} invert spark={spark} />
+      {v.category && <KpiCard key="share" label={t('spend.kpi.share')} value={pctOf(v.all.cur ? v.total.cur / v.all.cur : null)} sub={t('spend.kpi.ofStore', { total: inr(v.all.cur) })} />}
+      {v.category && <KpiCard key="units" label={t('spend.kpi.units')} value={numStr(v.total.units)} sub={t('spend.kpi.unitsSub')} />}
+      {v.category && <KpiCard key="top" label={t('spend.kpi.top')} value={top && top.cur > 0 ? serviceText(t, top.key, v.items) : '–'} sub={top && top.cur > 0 ? inr(top.cur) : t('spend.kpi.none')} />}
+      {!v.category && <KpiCard key="billed" label={t('profitability.expenses.billed')} value={inr(v.basis.billed)} sub={t('spend.kpi.billedSub')} />}
+      {!v.category && <KpiCard key="recorded" label={t('profitability.expenses.recorded')} value={inr(v.basis.recorded)} sub={t('spend.kpi.recordedSub')} />}
+      {!v.category && <KpiCard key="estimated" label={t('profitability.expenses.estimated')} value={inr(v.basis.estimated)} sub={t('spend.kpi.estimatedSub')} />}
+    </WidgetArea>
   )
 }
 
