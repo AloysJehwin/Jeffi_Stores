@@ -1,5 +1,15 @@
-import { describe, it, expect } from 'vitest'
-import { mergeRunState, planRequest, planStale, type ExistingRow, type JobState } from '@/lib/i18n/content/queue'
+import { describe, it, expect, vi } from 'vitest'
+
+const db = vi.hoisted(() => ({ query: vi.fn(), queryMany: vi.fn(), queryOne: vi.fn() }))
+vi.mock('@/lib/shared/db', () => db)
+vi.mock('@/lib/i18n/content/memory', () => ({ reuseTranslations: vi.fn(async () => 0) }))
+vi.mock('@/lib/i18n/content/source', async importOriginal => ({
+  ...(await importOriginal<typeof import('@/lib/i18n/content/source')>()),
+  getContentLocales: async () => ({ source: 'en', targets: ['hi', 'es'] }),
+  loadSources: async () => [{ id: 'p1', values: { name: 'Black Decker Power Tools' } }],
+}))
+
+import { mergeRunState, planRequest, planStale, requestTranslations, type ExistingRow, type JobState } from '@/lib/i18n/content/queue'
 import { sourceHash } from '@/lib/i18n/content/source'
 
 const HAMMER = sourceHash('Hammer')
@@ -81,6 +91,20 @@ describe('planRequest', () => {
   it('never translates a record into its own language, nor empty text', () => {
     expect(ask([], { targets: ['en', 'ta'], sourceLocale: () => 'ta' }).map(r => r.locale)).toEqual(['en'])
     expect(ask([], { sources: [{ id: 'p1', values: { name: '' } }] })).toEqual([])
+  })
+})
+
+describe('requestTranslations', () => {
+  it("does not ask again for a text that is the store's brand name", async () => {
+    const name = 'Black Decker Power Tools'
+    const done = (['hi', 'es'] as const).map(locale => row({ locale, text: name, source_hash: sourceHash(name) }))
+    const ask = async (brands: string[]) => {
+      db.queryMany.mockImplementation(async (sql: string) => (sql.includes('FROM brands') ? brands.map(b => ({ name: b })) : done))
+      db.query.mockImplementation(async (_sql: string, p: unknown[]) => ({ rowCount: (p[1] as string[]).length }))
+      return requestTranslations('product', ['p1'], { engine: 'free', fields: ['name'] })
+    }
+    expect(await ask([name])).toBe(0)
+    expect(await ask([])).toBe(2)
   })
 })
 

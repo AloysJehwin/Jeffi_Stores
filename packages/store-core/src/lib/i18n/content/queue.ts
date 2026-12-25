@@ -4,7 +4,7 @@ import type { Locale } from '@jeffi/i18n'
 import { query, queryMany, queryOne } from '@/lib/shared/db'
 import { CONTENT_ENTITY_NAMES, contentEntity, fieldOf, idColumnOf, type ContentEntityName } from './registry'
 import { detectScriptLocale } from './language'
-import { entityTargets, getContentLocales, loadSources, sourceHash, type SourceRow } from './source'
+import { brandGlossary, entityTargets, getContentLocales, loadSources, sourceHash, type SourceRow } from './source'
 import { reuseTranslations } from './memory'
 import { scriptProblem } from './script'
 
@@ -163,7 +163,7 @@ export async function requestTranslations(entity: ContentEntityName, ids: readon
   const content = await getContentLocales()
   const targets = entityTargets(entity, content).filter(l => !opts.locales || opts.locales.includes(l))
   if (!targets.length) return 0
-  const [sources, existing] = await currentRows(entity, list)
+  const [[sources, existing], keep] = await Promise.all([currentRows(entity, list), brandGlossary()])
   const selected = planRequest({
     sources,
     existing,
@@ -172,6 +172,7 @@ export async function requestTranslations(entity: ContentEntityName, ids: readon
     engine: opts.engine,
     force: opts.force,
     sourceLocale: rowLanguage(entity, targets, content.source),
+    keep,
     from: content.source,
   })
   if (!selected.length) return 0

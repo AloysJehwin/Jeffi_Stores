@@ -77,3 +77,13 @@ export async function loadSources(entity: ContentEntityName, ids: readonly strin
     values: Object.fromEntries(fields.map(f => [f, normalizeSource(r[f])])),
   }))
 }
+
+const GLOSSARY_LIMIT = 200
+
+/** The store's brand names, which stay as written in every language. */
+export async function brandGlossary(): Promise<string[]> {
+  const rows = await queryMany<{ name: string }>(
+    `SELECT name FROM brands WHERE name IS NOT NULL AND name <> '' ORDER BY name LIMIT ${GLOSSARY_LIMIT}`
+  ).catch(() => [])
+  return rows.map(r => r.name)
+}

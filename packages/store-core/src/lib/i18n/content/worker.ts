@@ -4,7 +4,7 @@ import type { Locale } from '@jeffi/i18n'
 import { query, queryMany } from '@/lib/shared/db'
 import { contentEntity, fieldOf, isContentEntity, type ContentEntityName, type FieldPolicy } from './registry'
 import { detectScriptLocale } from './language'
-import { getContentLocales, loadSources, sourceHash } from './source'
+import { brandGlossary, getContentLocales, loadSources, sourceHash } from './source'
 import { CHARS_PER_CALL, translateFree } from './mt'
 import type { TranslationEngine } from './queue'
 import { batchItems, translateBatch, type TranslateItem } from './translate'
@@ -12,7 +12,6 @@ import { batchItems, translateBatch, type TranslateItem } from './translate'
 const CLAIM_LIMIT = 400
 const MAX_ATTEMPTS = 5
 const LOCK_MINUTES = 10
-const GLOSSARY_LIMIT = 200
 
 type Claimed = { id: string; entity: string; entity_id: string; field: string; locale: Locale; engine: TranslationEngine; queued_us: string; attempts: number }
 
@@ -59,13 +58,6 @@ async function claim(targets: Locale[], engines: TranslationEngine[], scope: Dra
                 (extract(epoch from ct.queued_at) * 1000000)::bigint::text AS queued_us`,
     params
   )
-}
-
-async function brandGlossary(): Promise<string[]> {
-  const rows = await queryMany<{ name: string }>(
-    `SELECT name FROM brands WHERE name IS NOT NULL AND name <> '' ORDER BY name LIMIT ${GLOSSARY_LIMIT}`
-  ).catch(() => [])
-  return rows.map(r => r.name)
 }
 
 async function writeDone(jobs: Job[], values: Record<string, string>, model: string): Promise<number> {
