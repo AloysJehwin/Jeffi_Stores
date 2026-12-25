@@ -1,7 +1,7 @@
 import { headers } from 'next/headers'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
-import { getTranslations } from 'next-intl/server'
+import { getLocale, getTranslations } from 'next-intl/server'
 import { queryOne, queryMany } from '@/lib/shared/db'
 import { getSiteControls } from '@/lib/catalog/site-controls'
 import { getDeliverySettings } from '@/lib/shipping/delivery-settings'
@@ -20,6 +20,7 @@ import {
   ToggleControl,
   FullSpan,
 } from '@/components/admin/site-controls/controls'
+import AbroadChannels from '@/components/admin/site-controls/AbroadChannels'
 import LogoUploader from '@/components/admin/site-controls/LogoUploader'
 import OrderFlowControls from '@/components/admin/site-controls/OrderFlowControls'
 import { countProductsWithoutStockSync } from '@/lib/orders/inventory'
@@ -43,14 +44,15 @@ import { Suspense, type ReactNode } from 'react'
 import LanguagesPanel from '../_components/LanguagesPanel'
 import { contentScopes } from '@/lib/i18n/content/settings'
 import SiteTranslationsCard from '@/components/admin/translations/SiteTranslationsCard'
-import { resolveTenant } from '@/lib/tenancy/tenant-context'
+import { billingTenantId, resolveTenant } from '@/lib/tenancy/tenant-context'
+import { customerReach } from '@/lib/messaging/tenant-senders'
 import { getLoyaltySettings } from '@/lib/loyalty/settings'
 import { getProviderPolicy } from '@/lib/providers/policy'
 import { getReferralSettings } from '@/lib/referrals/settings'
 import { PageHeader } from '@/components/admin/kit/layout'
 import { getStoreRegion } from '@/lib/region/store-region-server'
 import { currencySymbol } from '@jeffi/i18n'
-import { addressFormat, postcodeLabel } from '@/lib/shared/address-formats'
+import { addressFormat, countryNames, postcodeLabel } from '@/lib/shared/address-formats'
 import { isEuMember, isEuropeanStore } from '@/lib/legals/europe'
 import { legalPhone } from '@/lib/legals/eu-phone'
 import { phoneCountry } from '@/lib/shared/phone'
@@ -125,6 +127,8 @@ export default async function SiteControlsPage({
   const phoneExample = phoneCountry(region.country)
   const emailNeeded = europe && !c.identity.email.trim()
   const phoneNeeded = euMember && !legalPhone(c.identity.phone, region.country)
+  // Outside India SMS and WhatsApp go out only from a number the store has of its own, to the countries it serves.
+  const numbers = india ? null : await billingTenantId().then(customerReach).catch(() => null)
   const inv = await loadInvoiceKeys()
   const [signInMethods, signInUris] = await Promise.all([
     listSignInMethodsAdmin(await credentialOwnerId()).catch(() => []),
@@ -709,9 +713,12 @@ export default async function SiteControlsPage({
                             </FullSpan>
                             </>
                             ) : (
-                              <FullSpan>
-                                <p className="text-xs text-foreground-muted">{t('siteControls.region.messaging')}</p>
-                              </FullSpan>
+                              <AbroadChannels
+                                smsTo={numbers?.sms.length ? countryNames(numbers.sms, await getLocale()) : null}
+                                whatsapp={!!numbers?.whatsapp.length}
+                                on={{ sms: !!c.reach?.sms.length, whatsapp: !!c.reach?.whatsapp.length }}
+                                locks={c.locks}
+                              />
                             )}
                             {!isTenant && (
                               <FullSpan>

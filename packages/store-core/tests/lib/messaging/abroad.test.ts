@@ -22,7 +22,7 @@ vi.mock('@/lib/email', () => ({ sendPhoneOTPEmail: m.email }))
 vi.mock('@/lib/tenancy/tenant-context', () => ({ getCurrentTenant: () => ({ tenantId: 't-de', country: 'DE' }) }))
 
 import { deliverPhoneOtp } from '@/lib/auth/phone-otp-delivery'
-import { reachesAbroad } from '@/lib/messaging/abroad'
+import { orderUpdates, reachesAbroad } from '@/lib/messaging/abroad'
 import { INDIA_REGION, parseStoreRegion } from '@/lib/region/store-region'
 import { sendCampaignSMS, sendOrderConfirmedSMS } from '@/lib/shared/sms'
 import { sendOrderConfirmedWhatsApp, sendWhatsAppDirect } from '@/lib/shared/whatsapp'
@@ -40,6 +40,25 @@ beforeEach(() => {
   m.post.mockResolvedValue({ ok: true, json: async () => ({ id: 'm1', status: 'sent' }) })
   m.sendText.mockResolvedValue('wamid-1')
   m.email.mockResolvedValue({ success: true })
+})
+
+describe('the channel a shopper chooses for order updates', () => {
+  const shopper = { phone: BERLIN, phone_verified: true, notification_channel: 'sms' }
+
+  it('is one the store has a number for and that reaches their verified phone', async () => {
+    expect(await orderUpdates(shopper)).toEqual({ channel: 'sms', offered: ['sms', 'whatsapp'], reachable: ['sms', 'whatsapp'] })
+    expect(await orderUpdates({ ...shopper, phone: '+33612345678' })).toEqual({ channel: 'email', offered: ['sms', 'whatsapp'], reachable: ['whatsapp'] })
+    for (const none of [{ ...shopper, phone_verified: false }, { ...shopper, phone: null }]) {
+      expect(await orderUpdates(none)).toEqual({ channel: 'email', offered: ['sms', 'whatsapp'], reachable: [] })
+    }
+  })
+
+  it('is not asked for where the store has no number, nor in India', async () => {
+    m.controls.mockResolvedValue({ flags, reach: { sms: [], whatsapp: [] } })
+    expect(await orderUpdates(shopper)).toBeNull()
+    m.controls.mockResolvedValue({ flags: { smsEnabled: true, whatsappEnabled: true } })
+    expect(await orderUpdates(shopper)).toBeNull()
+  })
 })
 
 describe('order updates of a store abroad', () => {

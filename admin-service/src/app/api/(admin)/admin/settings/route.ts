@@ -12,7 +12,8 @@ import { stockFollowsInventory } from '@/lib/orders/placement'
 import { enableStockSyncForAllProducts } from '@/lib/orders/inventory'
 import { isGoogleTagSettingKey, validateGoogleTagSetting } from '@/lib/analytics/google-tag'
 import { storeHasApp } from '@/lib/site/app-surface'
-import { resolveTenantId } from '@/lib/tenancy/tenant-context'
+import { billingTenantId, resolveTenantId } from '@/lib/tenancy/tenant-context'
+import { customerReach } from '@/lib/messaging/tenant-senders'
 import { OPS_EMAIL_KEY, parseOpsEmailInput } from '@/lib/shared/ops-email-config'
 import { STORE_SOCIAL_KEYS, STORE_SOCIAL_LABELS, STORE_SOCIAL_NETWORKS, STORE_WHATSAPP_KEY, socialUrl, whatsappDigits } from '@/lib/catalog/store-socials'
 import { bankSettingsRefusal, type BankSettingsRefusal } from '@/lib/payments/bank-transfer/settings'
@@ -232,11 +233,15 @@ const INDIA_ONLY_KEYS: ReadonlySet<string> = new Set(INDIA_ONLY_FLAGS.map(f => `
 const MESSAGING_KEYS = new Set(['feature_sms_enabled', 'feature_whatsapp_enabled', 'feature_agent_whatsapp_enabled'])
 const PAYMENT_KEYS = new Set(['feature_razorpay_enabled', 'feature_upi_enabled', 'feature_cod_enabled', 'feature_bank_transfer_enabled', 'feature_razorpay_bank_transfer_enabled', 'feature_gst_enabled'])
 
-// The India-only switch this request turns on in a store outside India, or null. The region is read only then.
+const CHANNEL_OF: Record<string, 'sms' | 'whatsapp'> = { feature_sms_enabled: 'sms', feature_whatsapp_enabled: 'whatsapp' }
+
+// The India-only switch this request turns on in a store outside India, or null. The region is read only then. SMS and
+// WhatsApp may be turned on there once the store has a number of its own for them.
 async function indiaOnlyKey(updates: Array<{ key: string; value: unknown }>): Promise<string | null> {
-  const on = updates.find(u => INDIA_ONLY_KEYS.has(u.key) && String(u.value) === 'true')
-  if (!on) return null
-  return (await getStoreRegion().catch(() => INDIA_REGION)).isIndia ? null : on.key
+  const on = updates.filter(u => INDIA_ONLY_KEYS.has(u.key) && String(u.value) === 'true').map(u => u.key)
+  if (!on.length || (await getStoreRegion().catch(() => INDIA_REGION)).isIndia) return null
+  const reach = on.some(k => CHANNEL_OF[k]) ? await billingTenantId().then(customerReach).catch(() => null) : null
+  return on.find(k => !reach?.[CHANNEL_OF[k]]?.length) ?? null
 }
 
 async function indiaOnlyRefusal(key: string) {

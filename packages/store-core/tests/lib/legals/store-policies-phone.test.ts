@@ -6,11 +6,12 @@ import type { Policy } from '@/lib/legals/policies'
 
 const resolveCurrentTenant = vi.hoisted(() => vi.fn())
 const getStoreIdentity = vi.hoisted(() => vi.fn())
+const getSiteControls = vi.hoisted(() => vi.fn())
 const queryMany = vi.hoisted(() => vi.fn())
 const getStoreRegion = vi.hoisted(() => vi.fn())
 
 vi.mock('@/lib/catalog/brand', () => ({ resolveCurrentTenant, tenantNoReplyAddress: (slug: string) => `noreply@${slug}.example` }))
-vi.mock('@/lib/catalog/site-controls', () => ({ getStoreIdentity }))
+vi.mock('@/lib/catalog/site-controls', () => ({ getSiteControls, getStoreIdentity }))
 vi.mock('@/lib/shared/db', () => ({ queryMany }))
 vi.mock('@/lib/region/store-region-server', () => ({ getStoreRegion }))
 
@@ -25,6 +26,7 @@ beforeEach(() => {
   invalidateStorePolicies()
   resolveCurrentTenant.mockResolvedValue({ slug: 'brezel' })
   getStoreIdentity.mockResolvedValue(identity('089 1234567'))
+  getSiteControls.mockResolvedValue({ reach: { sms: [], whatsapp: [] } })
   queryMany.mockResolvedValue([
     { key: 'business_legal_name', value: 'Brezel Haus GmbH' },
     { key: 'business_address', value: 'Leopoldstraße 1, 80802 München' },
@@ -47,6 +49,14 @@ describe('the store policies loader', () => {
     getStoreRegion.mockResolvedValue(region)
     expect(text(await getStorePolicies())).not.toContain('1234567')
     expect((await getStoreLegalContext()).info?.phone).toBeUndefined()
+  })
+
+  it('names who carries SMS once a store abroad has a number for it', async () => {
+    getStoreRegion.mockResolvedValue(abroad('DE'))
+    expect(text(await getStorePolicies())).not.toMatch(/SMS/)
+    invalidateStorePolicies()
+    getSiteControls.mockResolvedValue({ reach: { sms: ['DE'], whatsapp: [] } })
+    expect(text(await getStorePolicies())).toContain('Message providers (Amazon Web Services for SMS): your phone number')
   })
 
   it('leaves the line out when a German store saved no number, or something that is not one', async () => {

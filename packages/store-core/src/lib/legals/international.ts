@@ -2,6 +2,7 @@ import { countryInfo } from '@jeffi/i18n'
 import { LEGAL_NOTICE, isEuMember, isEuropeanStore } from '@/lib/legals/europe'
 import type { Policy, Section } from '@/lib/legals/policies'
 import { MERCHANT_AGREEMENT_INTL } from '@/lib/legals/merchant-agreement'
+import type { MessagingChannel } from '@/lib/messaging/audiences'
 
 // The policies of a store outside India: the same pages, slugs and section numbers, with India's law, tax, payment,
 // carrier and grievance-officer clauses replaced. Written in the flagship's name like the Indian text, so the tenant
@@ -23,7 +24,11 @@ export interface LegalTerms {
   europe: boolean
   /** The store's phone number in international form, for a store in an EU member state only: its legal pages name it. */
   phone?: string
+  /** The channels besides email the store can send order updates on. */
+  messages?: MessagingChannel[]
 }
+
+const CARRIED_BY: Record<MessagingChannel, string> = { sms: 'Amazon Web Services for SMS', whatsapp: 'Meta for WhatsApp' }
 
 // Names read with "the": the United Kingdom, the Netherlands, the Cayman Islands.
 const ARTICLE = /\b(?:United|Republic|Islands|Netherlands|Philippines|Bahamas|Maldives|Gambia|Comoros|Isle)\b/
@@ -37,7 +42,7 @@ function currencyLabel(code: string): string {
   }
 }
 
-export function legalTerms(region: { country: string; currency: string }, city?: string, phone?: string): LegalTerms {
+export function legalTerms(region: { country: string; currency: string }, city?: string, phone?: string, messages?: MessagingChannel[]): LegalTerms {
   const code = region.country.trim().toUpperCase()
   const info = countryInfo(code)
   const name = info?.english ?? code
@@ -51,6 +56,7 @@ export function legalTerms(region: { country: string; currency: string }, city?:
     europe: isEuropeanStore(code),
     // Shoppers are never shown the store's phone number, except on the legal pages of a store in the EU.
     ...(isEuMember(code) && phone?.trim() ? { phone: phone.trim() } : {}),
+    ...(messages?.length ? { messages } : {}),
   }
 }
 
@@ -165,6 +171,10 @@ function privacy(p: Policy, t: LegalTerms): Policy {
       'AI providers (Anthropic and Azure OpenAI, through our own AI gateway): the prompt you type, or the message text our team asks the assistant to work from. We do not send your account email or phone to the model, and these providers do not train their models on it.',
       'Tax authorities: invoice data when the law requires us to report or file it.',
       'Law enforcement: only when compelled by valid legal process. We will tell you if we are required to share and the law lets us.',
+      // Last, so the other lines keep their place: a page's translation is found by it.
+      ...(t.messages?.length
+        ? [`Message providers (${t.messages.map(c => CARRIED_BY[c]).join(', ')}): your phone number and the order update itself, only if you choose in your account to get updates that way.`]
+        : []),
     ],
     '8. Where it is stored': `Your data is held by our hosting providers and may be processed outside ${t.country}, including in ${t.code === 'US' ? 'India' : 'India and the United States'}. ${
       t.europe

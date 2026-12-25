@@ -3349,7 +3349,9 @@
         "admin_sms": "Staff sign-in codes sent by SMS",
         "inbox_whatsapp": "Chats you answer under Conversations, WhatsApp. Nothing automatic goes out from it",
         "ecom_whatsapp": "Sign-in codes, support replies, campaigns and outreach messages",
-        "ecom_sms": "Sign-in codes and campaigns sent by SMS"
+        "ecom_sms": "Sign-in codes and campaigns sent by SMS",
+        "abroad_sms": "Order updates to customers in {countries} who choose SMS",
+        "abroad_whatsapp": "Order updates to customers who choose WhatsApp"
       },
       "source": {
         "own": "Own number",
@@ -3370,7 +3372,8 @@
         "phoneUse": "Invoices, quotations and packing slips only. Shoppers never see it on your website, app or emails.",
         "whatsapp": "WhatsApp chat link",
         "whatsappUse": "The WhatsApp link on your website, invoices and quotations",
-        "unlinked": "This number is not linked here, so chats to it do not show in this admin."
+        "unlinked": "This number is not linked here, so chats to it do not show in this admin.",
+        "phoneUseEu": "Invoices, quotations, packing slips and your legal pages. Shoppers see it nowhere else on your website, app or emails."
       },
       "change": "Change",
       "notSet": "Not set"
@@ -5207,7 +5210,9 @@
     },
     "region": {
       "payments": "Razorpay, UPI, cash on delivery, Indian bank transfers and GST are for stores in India. Take payments with the manual methods below, such as an international bank transfer.",
-      "messaging": "Platform SMS and WhatsApp reach Indian numbers only, so they are off for stores outside India. Customers still get email."
+      "messaging": "Platform SMS and WhatsApp reach Indian numbers only, so they are off for stores outside India. Customers still get email.",
+      "smsHint": "Order updates by SMS from your own number, to customers in {countries} who choose them on their account page. Each message is paid from your wallet.",
+      "whatsappHint": "Order updates by WhatsApp from your own number, to customers who choose them on their account page. Each message is paid from your wallet."
     },
     "abroad": {
       "autoAwb": "Delhivery AWBs are for stores in India. Outside India you ship with your own carrier and add the tracking number to each order.",

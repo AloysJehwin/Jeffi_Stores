@@ -5,7 +5,7 @@ import { INDIA_REGION, defaultsForCountry } from '@/lib/region/store-region'
 // A store abroad links "Your data & privacy" and edits the phone with a country picker; India's page stays as it was.
 const store = vi.hoisted(() => ({ region: undefined as any }))
 vi.mock('@/contexts/StoreConfigContext', () => ({ useStoreConfig: () => ({ flags: {}, region: store.region }) }))
-const auth = { user: { id: 'u1', firstName: 'Asha', lastName: 'Rao', email: 'asha@example.test', phone: '+919876543210', avatarUrl: null, dateOfBirth: null, createdAt: '2025-01-10T10:00:00Z' }, isLoading: false, logout: vi.fn() }
+const auth = { user: { id: 'u1', firstName: 'Asha', lastName: 'Rao', email: 'asha@example.test', phone: '+919876543210', avatarUrl: null, dateOfBirth: null, createdAt: '2025-01-10T10:00:00Z' }, isLoading: false, logout: vi.fn(), refreshUser: vi.fn() }
 const router = { push: vi.fn(), replace: vi.fn() }
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => auth }))
 vi.mock('@/contexts/ToastContext', () => ({ useToast: () => ({ showToast: vi.fn() }) }))

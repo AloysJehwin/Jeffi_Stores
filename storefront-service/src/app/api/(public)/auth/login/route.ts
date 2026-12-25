@@ -9,6 +9,7 @@ import { cookieDomainOption } from '@/lib/auth/cookie-domain'
 import { POLICY_VERSION } from '@/lib/legals/policies'
 import { authMessage } from '@storefront/lib/auth-messages'
 import { withApiErrors } from '@storefront/lib/api-messages'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 
 if (!process.env.JWT_SECRET) {
   throw new Error('JWT_SECRET environment variable is not set')
@@ -78,7 +79,8 @@ async function post(request: NextRequest) {
 
     await query('UPDATE users SET last_login = NOW() WHERE id = $1', [user.id])
 
-    if (channel && channel !== user.notification_channel) {
+    // In India the sign-in channel carries the order updates too; abroad the shopper chooses it on the account page.
+    if (channel && channel !== user.notification_channel && (await getStoreRegion()).isIndia) {
       await query('UPDATE users SET notification_channel = $1 WHERE id = $2', [channel, user.id])
     }
 

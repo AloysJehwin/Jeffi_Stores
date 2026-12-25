@@ -250,11 +250,13 @@ export async function listTenantSenders(tenantId: string): Promise<TenantSenderM
 }
 
 /** A store outside India: the countries its shoppers' SMS and WhatsApp numbers reach. None without a number of its own. */
-export async function customerReach(tenantId: string): Promise<Record<MessagingChannel, readonly string[]>> {
-  const own = (await listTenantSenders(tenantId)).filter(s => s.audience === 'customer' && s.status === 'active')
+export function reachOf(senders: TenantSenderMeta[]): Record<MessagingChannel, readonly string[]> {
+  const own = senders.filter(s => s.audience === 'customer' && s.status === 'active')
   const of = (channel: MessagingChannel) => own.filter(s => s.channel === channel).flatMap(s => senderCountries({ ...s, countries: s.meta.countries }))
   return { sms: of('sms'), whatsapp: of('whatsapp') }
 }
+
+export const customerReach = async (tenantId: string) => reachOf(await listTenantSenders(tenantId))
 
 /** Create or replace the tenant's sender for a channel and audience. Throws on invalid input or a missing cipher key. */
 export async function saveTenantSender(i: {

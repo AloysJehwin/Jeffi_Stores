@@ -64,7 +64,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
   const gstEnabled = useStoreConfig().flags.gstEnabled
   const upiEnabled = upiFlag(useStoreConfig().flags)
   const channels = useMessagingChannels()
-  const updatesVia = channels.whatsapp ? (channels.sms ? 'whatsappSms' : 'whatsapp') : channels.sms ? 'sms' : 'email'
+  const updatesVia = user?.orderUpdates?.channel ?? (channels.whatsapp ? (channels.sms ? 'whatsappSms' : 'whatsapp') : channels.sms ? 'sms' : 'email')
   const t = useTranslations('ui.checkoutReview')
   const ta = useTranslations('ui.address')
   const tc = useTranslations('common')

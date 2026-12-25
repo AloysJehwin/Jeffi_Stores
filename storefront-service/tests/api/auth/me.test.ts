@@ -42,6 +42,9 @@ vi.mock('next/headers', () => ({
   cookies: vi.fn().mockResolvedValue(mockCookieStore),
 }))
 
+vi.mock('@/lib/messaging/abroad', () => ({ orderUpdates: vi.fn() }))
+
+import { orderUpdates } from '@/lib/messaging/abroad'
 import { GET } from '@storefront/app/api/(public)/auth/me/route'
 import { POST as logoutPOST } from '@storefront/app/api/(public)/auth/logout/route'
 import * as jwtLib from '@/lib/auth/jwt'
@@ -103,6 +106,19 @@ describe('GET /api/auth/me', () => {
     expect(res.status).toBe(200)
     const body = await res.json()
     expect(body.user).toBeNull()
+  })
+
+  it('tells a shopper of a store abroad how order updates reach them, and says nothing of it in India', async () => {
+    vi.mocked(jwtLib.authenticateAnyUser).mockResolvedValue(USER_PAYLOAD)
+    vi.mocked(db.queryOne).mockResolvedValue({ ...USER_ROW, notification_channel: 'sms' })
+    invalidateStoreRegionCache()
+    expect((await (await GET(meRequest('valid-token') as any)).json()).user).not.toHaveProperty('orderUpdates')
+    const updates = { channel: 'sms', offered: ['sms'], reachable: ['sms'] }
+    vi.mocked(orderUpdates).mockResolvedValue(updates as any)
+    vi.mocked(db.queryMany).mockResolvedValueOnce([{ key: 'store_country', value: 'DE' }] as any)
+    invalidateStoreRegionCache()
+    expect((await (await GET(meRequest('valid-token') as any)).json()).user.orderUpdates).toEqual(updates)
+    invalidateStoreRegionCache()
   })
 
   it('returns 200 with full user object for valid token', async () => {

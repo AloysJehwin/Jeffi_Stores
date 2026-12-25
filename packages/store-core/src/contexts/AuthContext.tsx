@@ -5,6 +5,7 @@ import { ensureFingerprintCookie } from '@/lib/client/fp-beacon'
 import { bp } from '@/lib/shared/business-path'
 import { isEuropeanStore } from '@/lib/legals/europe'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import type { OrderUpdates } from '@/lib/messaging/abroad'
 
 interface User {
   id: string
@@ -24,6 +25,8 @@ interface User {
   requiresPolicyAcceptance?: boolean
   requiresDob?: boolean
   policyVersion?: string
+  /** Only in a store outside India that has an SMS or WhatsApp number of its own. */
+  orderUpdates?: OrderUpdates | null
 }
 
 export interface GoogleProfile {

@@ -266,8 +266,8 @@ function LoginPage({ embedded = false, bare = false }: { embedded?: boolean; bar
     try {
       await login(email, otpValue, requiresPolicy ? policyAccepted : undefined)
       await refreshCart()
-      // Save channel preference + phone (for SMS/WhatsApp) asynchronously — non-blocking
-      fetch('/api/user/update', {
+      // Save channel preference + phone (for SMS/WhatsApp) asynchronously — non-blocking. Abroad the account page sets it.
+      if (!abroad) fetch('/api/user/update', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',

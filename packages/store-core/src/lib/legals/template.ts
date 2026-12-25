@@ -2,6 +2,7 @@ import type { Policy, Section } from '@/lib/legals/policies'
 import { policies } from '@/lib/legals/policies'
 import { tenantNoReplyAddress } from '@/lib/catalog/brand'
 import type { StoreRegion } from '@/lib/region/store-region'
+import type { MessagingChannel } from '@/lib/messaging/audiences'
 import { internationalPolicies, legalNotice, legalTerms } from '@/lib/legals/international'
 import { MERCHANT_AGREEMENT, MERCHANT_AGREEMENT_INTL } from '@/lib/legals/merchant-agreement'
 
@@ -19,6 +20,8 @@ export interface TenantLegalInfo {
   email?: string
   /** International form. Set only for a store in the EU, whose legal pages print it. */
   phone?: string
+  /** Set only for a store abroad with an SMS or WhatsApp number of its own: its privacy policy names who carries them. */
+  messages?: MessagingChannel[]
   /** The store's host, e.g. acme.jeffistores.in or its own domain. */
   web?: string
   /** "City, State" for the jurisdiction clause; the address when unknown. */
@@ -111,7 +114,7 @@ function templateSection(section: Section, info: TenantLegalInfo): Section {
 /** `region`: the store's. Outside India the pages are their versions abroad (international.ts), and a store in Europe
  *  adds its legal notice; India's text otherwise. */
 export function buildTenantPolicies(info: TenantLegalInfo, region?: Pick<StoreRegion, 'country' | 'currency' | 'isIndia'> | null): Policy[] {
-  const terms = region?.isIndia === false ? legalTerms(region, info.city, info.phone) : null
+  const terms = region?.isIndia === false ? legalTerms(region, info.city, info.phone, info.messages) : null
   const list = terms ? internationalPolicies(policies, terms) : policies
   const source = terms?.europe
     ? [...list, legalNotice({ registration: info.registrationNumber, vatId: info.vatId, phone: terms.phone })]

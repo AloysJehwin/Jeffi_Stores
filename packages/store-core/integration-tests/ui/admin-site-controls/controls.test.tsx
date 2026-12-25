@@ -28,6 +28,7 @@ import {
   ToggleControl,
   SelectControl,
 } from '@/components/admin/site-controls/controls'
+import AbroadChannels from '@/components/admin/site-controls/AbroadChannels'
 
 function okFetch(ok = true) {
   return vi.fn<(...a: any[]) => any>().mockResolvedValue({ ok, json: async () => ({}) })
@@ -207,5 +208,27 @@ describe('SelectControl', () => {
     expect(screen.getByText('Who sends SMS')).toBeInTheDocument()
     // AdminSelect shows the selected option's label on its trigger.
     expect(screen.getByText('Twilio')).toBeInTheDocument()
+  })
+})
+
+describe('AbroadChannels', () => {
+  const off = { sms: false, whatsapp: false }
+
+  it('a store abroad without a number of its own reads why there is no switch', () => {
+    render(<AbroadChannels smsTo={null} whatsapp={false} on={off} locks={{}} />)
+    expect(screen.getByText(/reach Indian numbers only/)).toBeInTheDocument()
+    expect(screen.queryByRole('switch')).not.toBeInTheDocument()
+  })
+
+  it('shows a switch for each channel it has a number on, locked while the add-on is missing', async () => {
+    vi.stubGlobal('fetch', okFetch())
+    const { rerender } = render(<AbroadChannels smsTo="Germany and Austria" whatsapp={false} on={off} locks={{}} />)
+    expect(screen.getAllByRole('switch')).toHaveLength(1)
+    expect(screen.getByText(/customers in Germany and Austria who choose them/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('switch'))
+    await waitFor(() => expect(JSON.parse(vi.mocked(fetch).mock.calls[0][1]!.body as string)).toEqual({ key: 'feature_sms_enabled', value: 'true' }))
+    rerender(<AbroadChannels smsTo="Germany and Austria" whatsapp on={off} locks={{ whatsapp: 'addon' }} />)
+    expect(screen.getAllByRole('switch')[1]).toBeDisabled()
+    expect(screen.getByText(/Add SMS & WhatsApp in the ecom portal/)).toBeInTheDocument()
   })
 })

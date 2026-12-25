@@ -13,6 +13,7 @@ import { useLocaleRouter } from '@/components/i18n/LocaleRouting'
 import { useOrderStatusLabel } from '../orders/_lib/useOrderStatusLabel'
 import { AccountMobileTabBar } from '@/components/visitor/AccountMobileHeader'
 import BuyAgainRow from '@/components/visitor/account/BuyAgainRow'
+import OrderUpdatesField from './OrderUpdatesField'
 import PhoneVerifyModal from '@/components/visitor/PhoneVerifyModal'
 import PhoneInput, { type PhonePickerProps } from '@/components/shared/PhoneInput'
 import DatePicker from '@/components/ui/DatePicker'
@@ -68,7 +69,7 @@ function getStatusColor(s: string) {
 }
 
 export default function AccountClient() {
-  const { user, isLoading, logout } = useAuth()
+  const { user, isLoading, logout, refreshUser } = useAuth()
   const { showToast } = useToast()
   const router = useLocaleRouter()
   const t = useTranslations('account')
@@ -153,6 +154,13 @@ export default function AccountClient() {
         .finally(() => setDashLoaded(true))
     }
   }, [user, isLoading, router])
+
+  // A sign-in answers without them: /api/auth/me says whether the store has a number for order updates.
+  const askUpdates = !!abroadCountry && !!user && user.orderUpdates === undefined
+  useEffect(() => {
+    if (askUpdates) void refreshUser()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [askUpdates])
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -751,6 +759,7 @@ export default function AccountClient() {
               )}
 
               <PreferredLanguageField className="mt-3 pt-3 border-t border-border-default" />
+              {user.orderUpdates && <OrderUpdatesField updates={user.orderUpdates} verified={!!user.phone && !!user.phoneVerified} className="mt-3" />}
               {abroadCountry && (
                 <LocaleLink
                   href="/account/privacy"

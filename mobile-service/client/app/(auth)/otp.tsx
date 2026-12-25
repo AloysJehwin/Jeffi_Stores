@@ -6,6 +6,7 @@ import { loginWithOtp, requestOtp, type OtpChannel } from '../../src/api/auth'
 import { updateProfile } from '../../src/api/account'
 import { businessLogin } from '../../src/api/business'
 import { showToast } from '../../src/stores/toastStore'
+import { useStoreIsIndia } from '../../src/stores/regionStore'
 import { AuthScreen } from '../../src/components/account/AuthScreen'
 import { Button, FieldError, OtpField, Text, TextButton, type FieldRef } from '../../src/ui'
 import { PolicyConsent } from '../../src/components/account/ui'
@@ -18,6 +19,7 @@ export default function OtpScreen() {
   const router = useRouter()
   const tr = useTranslations('mobile.auth')
   const done = useLeaveAuth()
+  const india = useStoreIsIndia()
   const params = useLocalSearchParams<{
     email: string
     channel?: string
@@ -66,8 +68,8 @@ export default function OtpScreen() {
       }
       if (!result.user) throw new Error(tr('errors.loginFailed'))
       await finishSignIn(result.user, result.token)
-      // Channel preference (+ phone for SMS/WhatsApp), non-blocking like the web.
-      updateProfile({
+      // Channel preference (+ phone for SMS/WhatsApp), non-blocking like the web. Abroad the shop's account page sets it.
+      if (india) updateProfile({
         notificationChannel: channel,
         ...(channel !== 'email' && loginPhone.length === 10 ? { phone: loginPhone } : {}),
       }).catch(() => {})

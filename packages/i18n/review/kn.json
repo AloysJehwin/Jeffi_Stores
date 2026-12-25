@@ -43108,5 +43108,16 @@
   "controller.console.pricing.message.abroad.sms": "claude (session translation)",
   "controller.console.pricing.message.abroad.whatsapp": "claude (session translation)",
   "admin.customers.senders.field.countries": "claude (session translation)",
-  "admin.customers.senders.fieldHint.countries": "claude (session translation)"
+  "admin.customers.senders.fieldHint.countries": "claude (session translation)",
+  "account.home.updates.label": "claude (session translation)",
+  "account.home.updates.email": "claude (session translation)",
+  "account.home.updates.sms": "claude (session translation)",
+  "account.home.updates.whatsapp": "claude (session translation)",
+  "account.home.updates.verify": "claude (session translation)",
+  "account.home.updates.unreachable": "claude (session translation)",
+  "admin.core.siteControls.region.smsHint": "claude (session translation)",
+  "admin.core.siteControls.region.whatsappHint": "claude (session translation)",
+  "admin.core.settings.numbers.use.abroad_sms": "claude (session translation)",
+  "admin.core.settings.numbers.use.abroad_whatsapp": "claude (session translation)",
+  "admin.core.settings.numbers.shown.phoneUseEu": "claude (session translation)"
 }
