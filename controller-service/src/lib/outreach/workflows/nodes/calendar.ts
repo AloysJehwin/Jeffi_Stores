@@ -150,9 +150,9 @@ async function createBody(g: GoogleSession, ctx: NodeContext): Promise<NodeResul
   }
   const out = await createEvent(g, {
     calendarId: calendarId(ctx.config.calendarId),
-    // Booking from a tool may happen more than once in a run, so a checked booking is told apart by its start too; a step that
-    // works through a list makes one event per item.
-    id: eventIdFor(ctx.run.id, ctx.node.id, ...(checkFree ? [String(start)] : ctx.item !== undefined ? [stepKey(ctx)] : [])),
+    // Booking from a tool may happen more than once in a run, so a checked booking is told apart by its start; a step that
+    // works through a list makes one event per item, two at the same time included.
+    id: eventIdFor(ctx.run.id, ctx.node.id, ...(checkFree ? [String(start)] : []), ...(ctx.item !== undefined ? [stepKey(ctx)] : [])),
     title,
     description: String(ctx.config.description ?? '').slice(0, 8000),
     location: str(ctx.config.location, 500),
