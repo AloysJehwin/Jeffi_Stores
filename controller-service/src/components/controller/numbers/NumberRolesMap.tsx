@@ -52,7 +52,7 @@ export default function NumberRolesMap({ map }: { map: NumberMap }) {
                 {n.providers.map(p => (
                   <Badge key={p}>{PROVIDER_NAME[p] ?? p}</Badge>
                 ))}
-                <span className="ml-auto inline-flex items-center gap-1.5 text-foreground-muted">
+                <span className="ms-auto inline-flex items-center gap-1.5 text-foreground-muted">
                   {n.channels.map(c => {
                     const Icon = CHANNEL_ICON[c]
                     return <Icon key={c} aria-label={t(`numbers.map.channels.${c}`)} className="h-3.5 w-3.5" />
@@ -98,12 +98,12 @@ export default function NumberRolesMap({ map }: { map: NumberMap }) {
               <span className="min-w-0 break-words text-foreground-muted">{t(`numbers.map.uses.${u.role}`)}</span>
               {BIND_HREF[u.holder] ? (
                 BIND_HREF[u.holder]!.startsWith('#') ? (
-                  <a href={BIND_HREF[u.holder]} className={`ml-auto ${linkCls}`}>{t('numbers.map.bind')}</a>
+                  <a href={BIND_HREF[u.holder]} className={`ms-auto ${linkCls}`}>{t('numbers.map.bind')}</a>
                 ) : (
-                  <Link href={BIND_HREF[u.holder]!} className={`ml-auto ${linkCls}`}>{t('numbers.map.setInProviders')}</Link>
+                  <Link href={BIND_HREF[u.holder]!} className={`ms-auto ${linkCls}`}>{t('numbers.map.setInProviders')}</Link>
                 )
               ) : (
-                <span className="ml-auto text-foreground-muted">{t(`numbers.map.setElsewhere.${u.holder}`)}</span>
+                <span className="ms-auto text-foreground-muted">{t(`numbers.map.setElsewhere.${u.holder}`)}</span>
               )}
             </li>
           ))}

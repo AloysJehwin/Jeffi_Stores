@@ -8,6 +8,7 @@ import Popover from '@/components/ui/Popover'
 import { useListNav } from '@/components/admin/kit/list-busy'
 import type { StoreOption } from '@controller/lib/overviews/profitability'
 import { profitHref } from './palette'
+import Ltr from '@/components/ui/Ltr'
 
 /** The store this page is about, at the right of the tab line: the field with an attached dropdown, "All stores" first,
  *  then stores as you type. */
@@ -95,7 +96,7 @@ export default function StorePicker({ stores, selected }: { stores: StoreOption[
               >
                 <span className="min-w-0">
                   <span className="block truncate font-medium text-foreground" title={s.name}>{s.name}</span>
-                  <span className="block truncate text-[11px] text-foreground-muted" title={s.slug}>{s.slug}</span>
+                  <span className="block truncate text-[11px] text-foreground-muted" title={s.slug}><Ltr>{s.slug}</Ltr></span>
                 </span>
                 {s.status && s.status !== 'active' && (
                   <span className="shrink-0 text-[11px] capitalize text-foreground-muted">{t.has(`profitability.storeStatus.${s.status}`) ? t(`profitability.storeStatus.${s.status}`) : s.status}</span>

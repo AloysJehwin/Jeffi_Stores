@@ -85,8 +85,8 @@ export default function PermissionsDialog({
         </div>
         <table className="w-full text-sm">
           <thead>
-            <tr className="text-left text-xs text-foreground-muted">
-              <th className="py-1 pr-2">{t('team.areaColumn')}</th>
+            <tr className="text-start text-xs text-foreground-muted">
+              <th className="py-1 pe-2">{t('team.areaColumn')}</th>
               <th className="px-2 py-1">{t('team.permissions.read')}</th>
               <th className="px-2 py-1">{t('team.permissions.write')}</th>
             </tr>
@@ -94,16 +94,16 @@ export default function PermissionsDialog({
           <tbody>
             {CONTROLLER_AREAS.map(a => (
               <tr key={a} className="border-t border-border-default">
-                <td className="py-1.5 pr-2 text-foreground">
+                <td className="py-1.5 pe-2 text-foreground">
                   {t(`areas.${a}`)}
-                  {!sameScopes(sel.filter(x => x.startsWith(`${a}:`)), preset.filter(x => x.startsWith(`${a}:`))) && <span className="ml-1 text-xs text-foreground-muted">{t('team.permissions.changed')}</span>}
+                  {!sameScopes(sel.filter(x => x.startsWith(`${a}:`)), preset.filter(x => x.startsWith(`${a}:`))) && <span className="ms-1 text-xs text-foreground-muted">{t('team.permissions.changed')}</span>}
                 </td>
                 <td className="px-2 py-1.5">{box(`${a}:read` as ControllerScope, t('team.permissions.areaRead', { area: t(`areas.${a}`) }))}</td>
                 <td className="px-2 py-1.5">{box(`${a}:write` as ControllerScope, t('team.permissions.areaWrite', { area: t(`areas.${a}`) }))}</td>
               </tr>
             ))}
             <tr className="border-t border-border-default">
-              <td className="py-1.5 pr-2 text-foreground">{t('team.approveCloudAccess')}</td>
+              <td className="py-1.5 pe-2 text-foreground">{t('team.approveCloudAccess')}</td>
               <td className="px-2 py-1.5" />
               <td className="px-2 py-1.5">{box('access:approve', t('team.approveCloudAccess'))}</td>
             </tr>

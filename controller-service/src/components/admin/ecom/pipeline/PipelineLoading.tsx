@@ -27,14 +27,14 @@ export function PipelineLoading() {
         <section className="min-w-0 rounded-xl border border-border-default bg-surface-elevated overflow-hidden">
           <div className="flex items-center gap-3 px-5 py-3.5 border-b border-border-default">
             <Sk className="h-4 w-40" />
-            <Sk className="ml-auto h-5 w-20 rounded-full" />
+            <Sk className="ms-auto h-5 w-20 rounded-full" />
           </div>
           <div className="space-y-0.5 p-3">
             {JOBS.map((w, i) => (
               <div key={i} className="flex items-center gap-3 px-2 py-2.5">
                 <Sk className="h-4 w-4 shrink-0 rounded-full" />
                 <Sk className={`h-3.5 ${w}`} />
-                <Sk className="ml-auto h-3 w-10 shrink-0" />
+                <Sk className="ms-auto h-3 w-10 shrink-0" />
               </div>
             ))}
           </div>

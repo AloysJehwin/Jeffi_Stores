@@ -94,7 +94,7 @@ describe('Profitability loading', () => {
 
   it('shimmers the store picker on the tab line', () => {
     const { container } = render(<Loading />)
-    expect(container.querySelector('.absolute.right-0 .h-control')).not.toBeNull()
+    expect(container.querySelector('.absolute.end-0 .h-control')).not.toBeNull()
   })
 
   it('shows the body skeleton including the per-store card', () => {

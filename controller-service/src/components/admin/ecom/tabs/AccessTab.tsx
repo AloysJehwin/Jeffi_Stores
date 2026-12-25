@@ -26,7 +26,7 @@ function Expiry({ at }: { at: string | Date | null }) {
   return (
     <span className={cls}>
       {f.date(at!, {})}
-      <span className="text-xs ml-1.5">{d < 0 ? t('tenantTabs.shared.expiredAgo', { days: String(-d) }) : t('tenantTabs.shared.daysLeft', { days: String(d) })}</span>
+      <span className="text-xs ms-1.5">{d < 0 ? t('tenantTabs.shared.expiredAgo', { days: String(-d) }) : t('tenantTabs.shared.daysLeft', { days: String(d) })}</span>
     </span>
   )
 }
@@ -62,7 +62,7 @@ export default function AccessTab({ social, integrations }: { social: TenantSoci
                       {s.page_name || s.page_id || s.ig_user_id || '—'}
                     </div>
                   </div>
-                  <div className="text-right shrink-0">
+                  <div className="text-end shrink-0">
                     <StatusBadge status={s.status} map={LINK_STATUS} label={known(t, 'tenantTabs.access.linkStatus', s.status)} />
                     <div className="text-xs">
                       <Expiry at={s.token_expiry} />
@@ -85,7 +85,7 @@ export default function AccessTab({ social, integrations }: { social: TenantSoci
                     <div className="break-words text-sm text-foreground">{i.label || i.provider}</div>
                     <div className="text-xs text-foreground-muted break-all">{i.provider}</div>
                   </div>
-                  <div className="text-right shrink-0">
+                  <div className="text-end shrink-0">
                     <StatusBadge status={i.status} map={LINK_STATUS} label={known(t, 'tenantTabs.access.linkStatus', i.status)} />
                     <div className="text-xs">
                       <Expiry at={i.expires_at} />

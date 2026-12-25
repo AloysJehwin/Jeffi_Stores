@@ -16,21 +16,21 @@ export default function CostBreakdown({ infra }: { infra: InfraDetail }) {
         <div className="space-y-3 min-w-0">
           <div className="grid grid-cols-[minmax(0,1fr)_auto_auto] gap-x-3 sm:gap-x-6 text-sm">
             <span className="text-xs text-foreground-muted">{t('billing.cost.part')}</span>
-            <span className="text-xs text-foreground-muted text-right">{t('billing.cost.awsMo')}</span>
-            <span className="text-xs text-foreground-muted text-right">{t('billing.cost.priceMo')}</span>
+            <span className="text-xs text-foreground-muted text-end">{t('billing.cost.awsMo')}</span>
+            <span className="text-xs text-foreground-muted text-end">{t('billing.cost.priceMo')}</span>
             {b.quote.lines.map(l => (
               <div key={l.key} className="contents">
                 <div className="min-w-0 border-t border-border-default py-2">
                   <p className="text-foreground">{l.label}</p>
                   <p className="text-xs text-foreground-muted break-words">{l.detail}</p>
                 </div>
-                <span className="border-t border-border-default py-2 text-right tabular-nums text-foreground-secondary">{inr(l.awsUsdMonth * b.usdInr)}</span>
-                <span className="border-t border-border-default py-2 text-right tabular-nums text-foreground">{inr(l.inrMonth)}</span>
+                <span className="border-t border-border-default py-2 text-end tabular-nums text-foreground-secondary">{inr(l.awsUsdMonth * b.usdInr)}</span>
+                <span className="border-t border-border-default py-2 text-end tabular-nums text-foreground">{inr(l.inrMonth)}</span>
               </div>
             ))}
             <span className="border-t border-border-default pt-2 font-semibold text-foreground">{t('billing.cost.infrastructure')}</span>
-            <span className="border-t border-border-default pt-2 text-right font-semibold tabular-nums text-foreground-secondary">{inr(b.quote.awsInrMonth)}</span>
-            <span className="border-t border-border-default pt-2 text-right font-semibold tabular-nums text-foreground">{inr(b.quote.inrMonth)}</span>
+            <span className="border-t border-border-default pt-2 text-end font-semibold tabular-nums text-foreground-secondary">{inr(b.quote.awsInrMonth)}</span>
+            <span className="border-t border-border-default pt-2 text-end font-semibold tabular-nums text-foreground">{inr(b.quote.inrMonth)}</span>
           </div>
           <dl className="grid grid-cols-2 sm:grid-cols-4 gap-3 rounded-lg bg-surface-secondary p-3 text-sm">
             <div className="min-w-0">
@@ -91,14 +91,14 @@ export function ActualCost({ cost }: { cost: StoreCost }) {
           </dl>
           <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 sm:gap-x-6 text-sm">
             <span className="text-xs text-foreground-muted">{t('billing.cost.service')}</span>
-            <span className="text-xs text-foreground-muted text-right">{t('billing.cost.monthToDate')}</span>
+            <span className="text-xs text-foreground-muted text-end">{t('billing.cost.monthToDate')}</span>
             {rows.map(r => (
               <div key={`${r.provider}/${r.service}`} className="contents">
                 <div className="min-w-0 border-t border-border-default py-2">
                   <p className="text-foreground break-words">{r.service}</p>
                   <p className="text-xs text-foreground-muted capitalize">{r.provider}</p>
                 </div>
-                <span className="border-t border-border-default py-2 text-right tabular-nums text-foreground">{inr(r.inr)}</span>
+                <span className="border-t border-border-default py-2 text-end tabular-nums text-foreground">{inr(r.inr)}</span>
               </div>
             ))}
           </div>

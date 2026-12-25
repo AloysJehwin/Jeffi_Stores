@@ -152,13 +152,13 @@ export default function DatasetClient({ id }: { id: string }) {
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="border-b border-border-default text-left text-xs text-foreground-muted">
-                    <th className="py-2 pr-3 font-medium">{t('campaigns.fields.name')}</th>
-                    <th className="py-2 pr-3 font-medium">{t('campaigns.fields.email')}</th>
-                    <th className="py-2 pr-3 font-medium">{t('campaigns.fields.phone')}</th>
-                    <th className="hidden py-2 pr-3 font-medium md:table-cell">{t('campaigns.fields.company')}</th>
-                    <th className="hidden py-2 pr-3 font-medium lg:table-cell">{t('campaigns.fields.tags')}</th>
-                    <th className="py-2 pr-3 font-medium">{t('campaigns.fields.consent')}</th>
+                  <tr className="border-b border-border-default text-start text-xs text-foreground-muted">
+                    <th className="py-2 pe-3 font-medium">{t('campaigns.fields.name')}</th>
+                    <th className="py-2 pe-3 font-medium">{t('campaigns.fields.email')}</th>
+                    <th className="py-2 pe-3 font-medium">{t('campaigns.fields.phone')}</th>
+                    <th className="hidden py-2 pe-3 font-medium md:table-cell">{t('campaigns.fields.company')}</th>
+                    <th className="hidden py-2 pe-3 font-medium lg:table-cell">{t('campaigns.fields.tags')}</th>
+                    <th className="py-2 pe-3 font-medium">{t('campaigns.fields.consent')}</th>
                     <th className="py-2" />
                   </tr>
                 </thead>
@@ -166,13 +166,13 @@ export default function DatasetClient({ id }: { id: string }) {
                   {rows.map(c => (
                     <Fragment key={c.id}>
                       <tr className="border-b border-border-default/60">
-                        <td className="py-2 pr-3 text-foreground">{c.name || '-'}{c.manual && <span className="ml-1 text-xs text-foreground-muted">({t('campaigns.rows.manual')})</span>}</td>
-                        <td className="py-2 pr-3"><Valid value={c.email} ok={c.email_valid} /></td>
-                        <td className="py-2 pr-3"><Valid value={c.phone} ok={c.phone_valid} /></td>
-                        <td className="hidden py-2 pr-3 md:table-cell">{c.company || '-'}</td>
-                        <td className="hidden py-2 pr-3 text-xs lg:table-cell">{c.tags.join(', ') || '-'}</td>
-                        <td className="py-2 pr-3 text-xs">{t(`campaigns.consent.${c.consent}`)}</td>
-                        <td className="py-2 text-right">
+                        <td className="py-2 pe-3 text-foreground">{c.name || '-'}{c.manual && <span className="ms-1 text-xs text-foreground-muted">({t('campaigns.rows.manual')})</span>}</td>
+                        <td className="py-2 pe-3"><Valid value={c.email} ok={c.email_valid} /></td>
+                        <td className="py-2 pe-3"><Valid value={c.phone} ok={c.phone_valid} /></td>
+                        <td className="hidden py-2 pe-3 md:table-cell">{c.company || '-'}</td>
+                        <td className="hidden py-2 pe-3 text-xs lg:table-cell">{c.tags.join(', ') || '-'}</td>
+                        <td className="py-2 pe-3 text-xs">{t(`campaigns.consent.${c.consent}`)}</td>
+                        <td className="py-2 text-end">
                           {canWrite && (
                             <span className="inline-flex gap-2 max-md:gap-0">
                               <button type="button" onClick={() => setEditing(editing === c.id ? null : c.id)} aria-label={t('campaigns.rows.edit')} title={t('campaigns.rows.edit')} className="inline-flex items-center justify-center max-md:h-11 max-md:w-11 text-foreground-muted hover:text-foreground"><Pencil className="h-4 w-4" /></button>

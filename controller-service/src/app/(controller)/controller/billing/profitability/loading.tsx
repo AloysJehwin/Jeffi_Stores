@@ -10,7 +10,7 @@ export default function Loading() {
       <PageHeader title={t('nav.billing')} description={t('profitability.description')} />
       <div className="relative">
         <LoadingTabs tabs={[t('overview.tab'), t('billing.allStores'), t('profitability.tab')]} active={2} />
-        <div className="absolute bottom-1 right-0">
+        <div className="absolute bottom-1 end-0">
           <StorePickerLoading />
         </div>
       </div>

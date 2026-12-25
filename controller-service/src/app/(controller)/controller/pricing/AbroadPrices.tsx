@@ -3,6 +3,7 @@
 import { useLocale, useTranslations } from 'next-intl'
 import { WHATSAPP_FEE_USD, type AbroadRate } from '@jeffi/pricing'
 import { inputCls } from '@/components/admin/kit/core'
+import Ltr from '@/components/ui/Ltr'
 
 const num = (v: string) => (v === '' ? 0 : Number(v))
 
@@ -60,7 +61,7 @@ export default function AbroadPrices({
             {countries.map(c => (
               <tr key={c.code} className="border-b border-border-default last:border-0">
                 <td className="py-2 ps-4 sm:ps-0 pe-3">
-                  <span className="font-medium text-foreground">{c.name}</span> <span className="text-xs text-foreground-muted">{c.code}</span>
+                  <span className="font-medium text-foreground">{c.name}</span> <span className="text-xs text-foreground-muted"><Ltr>{c.code}</Ltr></span>
                 </td>
                 <td className="py-2 pe-3 text-end">{price(c, 'smsUsd', 'SMS')}</td>
                 <td className="py-2 pe-3 text-end tabular-nums whitespace-nowrap">{pays(rates[c.code].smsUsd)}</td>

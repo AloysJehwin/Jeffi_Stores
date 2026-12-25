@@ -5,6 +5,7 @@ import { badgeCls } from '@/components/admin/kit/tones'
 import type { EcomRow } from '@controller/lib/ecom/rows'
 import type { TenantFleet } from '@controller/lib/ecom/fleet'
 import type { Translate } from '@controller/components/controller/infrastructure/format'
+import Ltr from '@/components/ui/Ltr'
 
 // Formatters and cells shared by every Ecom Store list and detail page (server or client).
 
@@ -158,7 +159,7 @@ export function StoreCell({ t }: { t: Pick<EcomRow, 'display_name' | 'slug' | 'c
       <p className="text-xs text-foreground-muted truncate" title={host}>
         {host}
       </p>
-      {t.owner_email && <p className="text-xs text-foreground-muted truncate" title={t.owner_email}>{t.owner_email}</p>}
+      {t.owner_email && <p className="text-xs text-foreground-muted truncate" title={t.owner_email}><Ltr>{t.owner_email}</Ltr></p>}
     </div>
   )
 }

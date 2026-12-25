@@ -78,12 +78,12 @@ export default function MessagePricingClient() {
       <div className="overflow-x-auto -mx-4 sm:mx-0">
         <table className="w-full min-w-[720px] text-sm">
           <thead>
-            <tr className="text-left text-xs uppercase tracking-wide text-foreground-muted border-b border-border-default">
-              <th className="py-2 pl-4 sm:pl-0 pr-3 font-medium">{t('pricing.message.providerChannel')}</th>
-              <th className="py-2 pr-3 font-medium text-right">{t('pricing.message.cost')}</th>
-              <th className="py-2 pr-3 font-medium text-right">{t('pricing.message.processingFee')}</th>
-              <th className="py-2 pr-3 font-medium">{t('pricing.message.charge')}</th>
-              <th className="py-2 pr-4 sm:pr-0 font-medium text-right">{t('pricing.message.storePays')}</th>
+            <tr className="text-start text-xs uppercase tracking-wide text-foreground-muted border-b border-border-default">
+              <th className="py-2 ps-4 sm:ps-0 pe-3 font-medium">{t('pricing.message.providerChannel')}</th>
+              <th className="py-2 pe-3 font-medium text-end">{t('pricing.message.cost')}</th>
+              <th className="py-2 pe-3 font-medium text-end">{t('pricing.message.processingFee')}</th>
+              <th className="py-2 pe-3 font-medium">{t('pricing.message.charge')}</th>
+              <th className="py-2 pe-4 sm:pe-0 font-medium text-end">{t('pricing.message.storePays')}</th>
             </tr>
           </thead>
           <tbody>
@@ -92,23 +92,23 @@ export default function MessagePricingClient() {
               const live = view.active[r.channel] === r.provider
               return (
                 <tr key={r.key} className="border-b border-border-default last:border-0">
-                  <td className="py-2.5 pl-4 sm:pl-0 pr-3 whitespace-nowrap">
+                  <td className="py-2.5 ps-4 sm:ps-0 pe-3 whitespace-nowrap">
                     <span className="font-medium text-foreground">{r.label}</span>
-                    {live && <span className={`${badgeCls('green')} ml-2`}>{t('pricing.message.inUse')}</span>}
+                    {live && <span className={`${badgeCls('green')} ms-2`}>{t('pricing.message.inUse')}</span>}
                   </td>
-                  <td className="py-2.5 pr-3 text-right">
-                    <input className={`${inputCls} max-w-[7rem] text-right tabular-nums`} type="number" min={0} step="0.01" value={rate.costInr} disabled={!canWrite} onChange={e => setRate(r.key, { costInr: num(e.target.value) })} />
+                  <td className="py-2.5 pe-3 text-end">
+                    <input className={`${inputCls} max-w-[7rem] text-end tabular-nums`} type="number" min={0} step="0.01" value={rate.costInr} disabled={!canWrite} onChange={e => setRate(r.key, { costInr: num(e.target.value) })} />
                   </td>
-                  <td className="py-2.5 pr-3 text-right">
-                    <input className={`${inputCls} max-w-[7rem] text-right tabular-nums`} type="number" min={0} step="0.01" value={rate.feeInr} disabled={!canWrite} onChange={e => setRate(r.key, { feeInr: num(e.target.value) })} />
+                  <td className="py-2.5 pe-3 text-end">
+                    <input className={`${inputCls} max-w-[7rem] text-end tabular-nums`} type="number" min={0} step="0.01" value={rate.feeInr} disabled={!canWrite} onChange={e => setRate(r.key, { feeInr: num(e.target.value) })} />
                   </td>
-                  <td className="py-2.5 pr-3">
+                  <td className="py-2.5 pe-3">
                     <label className={`inline-flex items-center gap-2 text-xs ${r.provider === 'twilio' ? '' : 'opacity-50'}`} title={r.provider === 'twilio' ? '' : t('pricing.message.onlyTwilio')}>
                       <input type="checkbox" checked={rate.exact} disabled={!canWrite || r.provider !== 'twilio'} onChange={e => setRate(r.key, { exact: e.target.checked })} />
                       {t('pricing.message.providerPrice')}
                     </label>
                   </td>
-                  <td className="py-2.5 pr-4 sm:pr-0 text-right font-medium text-foreground tabular-nums whitespace-nowrap">
+                  <td className="py-2.5 pe-4 sm:pe-0 text-end font-medium text-foreground tabular-nums whitespace-nowrap">
                     {inr(storePays(rate.costInr))}
                     {rate.exact && r.provider === 'twilio' && <span className="block text-[11px] font-normal text-foreground-muted">{t('pricing.message.estimate')}</span>}
                   </td>

@@ -90,7 +90,7 @@ export default function CampaignViewClient({ id }: { id: string }) {
       {problems.length > 0 && (
         <Banner ok={false}>
           <p className="font-medium">{t('campaigns.view.notReady')}</p>
-          <ul className="mt-1 list-disc pl-5">{problems.map(p => <li key={p}>{p}</li>)}</ul>
+          <ul className="mt-1 list-disc ps-5">{problems.map(p => <li key={p}>{p}</li>)}</ul>
         </Banner>
       )}
       {Object.values(blocked).map(b => <Banner key={b} ok={false}>{b}</Banner>)}

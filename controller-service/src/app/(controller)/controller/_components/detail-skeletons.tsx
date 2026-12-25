@@ -247,18 +247,18 @@ export function InfrastructureLoading() {
       <LoadingSection title={t('skeletons.detail.sections.costBreakdown')}>
         <div className="grid grid-cols-[minmax(0,1fr)_auto_auto] gap-x-3 sm:gap-x-6 text-sm">
           <span className="text-xs text-foreground-muted">{t('skeletons.detail.fields.part')}</span>
-          <span className="text-xs text-foreground-muted text-right">{t('skeletons.detail.fields.awsPerMo')}</span>
-          <span className="text-xs text-foreground-muted text-right">{t('skeletons.detail.fields.pricePerMo')}</span>
+          <span className="text-xs text-foreground-muted text-end">{t('skeletons.detail.fields.awsPerMo')}</span>
+          <span className="text-xs text-foreground-muted text-end">{t('skeletons.detail.fields.pricePerMo')}</span>
           {['w-32', 'w-24', 'w-28', 'w-20'].map(w => (
             <div key={w} className="contents">
               <div className="border-t border-border-default py-2.5">
                 <Sk className={`h-3.5 ${w}`} />
               </div>
               <div className="border-t border-border-default py-2.5">
-                <Sk className="ml-auto h-3.5 w-16" />
+                <Sk className="ms-auto h-3.5 w-16" />
               </div>
               <div className="border-t border-border-default py-2.5">
-                <Sk className="ml-auto h-3.5 w-16" />
+                <Sk className="ms-auto h-3.5 w-16" />
               </div>
             </div>
           ))}

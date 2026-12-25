@@ -11,6 +11,7 @@ import type { Translate } from '@controller/components/controller/infrastructure
 import type { Catalog, ComputeSpec, PresetKey, PriceRow, PricingSettings } from '@/lib/compute/spec'
 import { PricingLoading, SETTINGS } from './PricingLoading'
 import LiveUsdInr, { type FxRate } from './LiveUsdInr'
+import Ltr from '@/components/ui/Ltr'
 
 type PlanRow = {
   slug: string
@@ -71,10 +72,10 @@ export default function ComputePricingClient() {
         <table className="w-full min-w-[40rem] text-sm">
           <thead className="bg-surface-secondary text-foreground-muted">
             <tr>
-              <th className="px-4 py-3 text-left font-medium">{t('pricing.server.size')}</th>
-              <th className="px-4 py-3 text-right font-medium">{t('pricing.server.awsCostMonth')}</th>
+              <th className="px-4 py-3 text-start font-medium">{t('pricing.server.size')}</th>
+              <th className="px-4 py-3 text-end font-medium">{t('pricing.server.awsCostMonth')}</th>
               {view.plans.map(pl => (
-                <th key={pl.slug} className="px-4 py-3 text-right font-medium">{t('pricing.server.planPerMonth', { plan: pl.name })}</th>
+                <th key={pl.slug} className="px-4 py-3 text-end font-medium">{t('pricing.server.planPerMonth', { plan: pl.name })}</th>
               ))}
             </tr>
           </thead>
@@ -82,11 +83,11 @@ export default function ComputePricingClient() {
             {view.presets.map(p => (
               <tr key={p.key}>
                 <td className="px-4 py-2.5 text-foreground">{sizeText(t, p.key, p.label)}</td>
-                <td className="px-4 py-2.5 text-right tabular-nums">{p.awsInrMonth == null ? '—' : inr(p.awsInrMonth)}</td>
+                <td className="px-4 py-2.5 text-end tabular-nums">{p.awsInrMonth == null ? '—' : inr(p.awsInrMonth)}</td>
                 {view.plans.map(pl => {
                   const price = p.plans[pl.slug]
                   return (
-                    <td key={pl.slug} className="px-4 py-2.5 text-right tabular-nums">
+                    <td key={pl.slug} className="px-4 py-2.5 text-end tabular-nums">
                       {price ? (
                         <>
                           <span className="text-foreground">{inr(price.totalInrMonth)}</span>
@@ -108,9 +109,9 @@ export default function ComputePricingClient() {
         <table className="w-full text-sm">
           <thead className="bg-surface-secondary text-foreground-muted">
             <tr>
-              <th className="px-4 py-3 text-left font-medium">{t('pricing.server.plan')}</th>
-              <th className="px-4 py-3 text-left font-medium">{t('pricing.server.minimumSize')}</th>
-              <th className="px-4 py-3 text-right font-medium">{t('pricing.server.planFeeMonth')}</th>
+              <th className="px-4 py-3 text-start font-medium">{t('pricing.server.plan')}</th>
+              <th className="px-4 py-3 text-start font-medium">{t('pricing.server.minimumSize')}</th>
+              <th className="px-4 py-3 text-end font-medium">{t('pricing.server.planFeeMonth')}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-border-default">
@@ -118,10 +119,10 @@ export default function ComputePricingClient() {
               <tr key={p.slug}>
                 <td className="px-4 py-2.5 text-foreground">
                   {p.name}
-                  <span className="block font-mono text-xs text-foreground-muted">{p.slug}</span>
+                  <span className="block font-mono text-xs text-foreground-muted"><Ltr>{p.slug}</Ltr></span>
                 </td>
                 <td className="px-4 py-2.5 text-foreground-muted">{p.minPreset ? (t.has(`pricing.server.sizeKeys.${p.minPreset}`) ? t(`pricing.server.sizeKeys.${p.minPreset}`) : p.minPreset) : '—'}</td>
-                <td className="px-4 py-2.5 text-right">
+                <td className="px-4 py-2.5 text-end">
                   <FeeCell value={p.monthlyPriceInr} editable={canWrite} onSave={v => save({ plan: p.slug, monthlyPriceInr: v })} />
                 </td>
               </tr>
@@ -162,11 +163,11 @@ export default function ComputePricingClient() {
         <table className="w-full text-sm">
           <thead className="bg-surface-secondary text-foreground-muted">
             <tr>
-              <th className="px-4 py-3 text-left font-medium">{t('pricing.server.resource')}</th>
-              <th className="px-4 py-3 text-right font-medium">{t('pricing.server.usdHour')}</th>
-              <th className="px-4 py-3 text-right font-medium">{t('pricing.server.multiAzHour')}</th>
-              <th className="px-4 py-3 text-right font-medium">{t('pricing.server.usdGbMonth')}</th>
-              <th className="px-4 py-3 text-right font-medium">{t('pricing.server.multiAzGbMonth')}</th>
+              <th className="px-4 py-3 text-start font-medium">{t('pricing.server.resource')}</th>
+              <th className="px-4 py-3 text-end font-medium">{t('pricing.server.usdHour')}</th>
+              <th className="px-4 py-3 text-end font-medium">{t('pricing.server.multiAzHour')}</th>
+              <th className="px-4 py-3 text-end font-medium">{t('pricing.server.usdGbMonth')}</th>
+              <th className="px-4 py-3 text-end font-medium">{t('pricing.server.multiAzGbMonth')}</th>
               <th className="px-4 py-3 text-center font-medium">{t('pricing.server.offered')}</th>
             </tr>
           </thead>
@@ -175,10 +176,10 @@ export default function ComputePricingClient() {
               <tr key={p.code} className={p.sellable ? '' : 'opacity-60'}>
                 <td className="px-4 py-2.5 text-foreground">
                   {p.label}
-                  <span className="block font-mono text-xs text-foreground-muted">{p.code}</span>
+                  <span className="block font-mono text-xs text-foreground-muted"><Ltr>{p.code}</Ltr></span>
                 </td>
                 {(['usdHourly', 'usdHourlyMultiAz', 'usdGbMonth', 'usdGbMonthMultiAz'] as const).map(f => (
-                  <td key={f} className="px-4 py-2.5 text-right">
+                  <td key={f} className="px-4 py-2.5 text-end">
                     {p[f] == null ? (
                       <span className="text-foreground-muted">—</span>
                     ) : (
@@ -217,7 +218,7 @@ function UsdCell({ value, editable, onSave }: { value: number; editable: boolean
   }
   return (
     <input
-      className={`${ctl} !w-28 text-right tabular-nums`}
+      className={`${ctl} !w-28 text-end tabular-nums`}
       type="number"
       min="0"
       step="0.0001"
@@ -245,7 +246,7 @@ function FeeCell({ value, editable, onSave }: { value: number; editable: boolean
   }
   return (
     <input
-      className={`${ctl} !w-28 text-right tabular-nums`}
+      className={`${ctl} !w-28 text-end tabular-nums`}
       type="number"
       min="0"
       step="1"
@@ -331,7 +332,7 @@ function MarginsSection({ view, editable, save }: { view: View; editable: boolea
             <div key={p.slug} className="grid grid-cols-1 gap-3 py-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)]">
               <div className="min-w-0">
                 <div className="text-sm text-foreground">{p.name}</div>
-                <div className="font-mono text-xs text-foreground-muted">{p.slug}</div>
+                <div className="font-mono text-xs text-foreground-muted"><Ltr>{p.slug}</Ltr></div>
               </div>
               <MarginField
                 label={t('pricing.server.ownServer')}
@@ -384,7 +385,7 @@ function MarginField(props: {
       <span className="flex items-center gap-2">
         {props.editable ? (
           <input
-            className={`${ctl} !w-24 text-right tabular-nums ${props.invalid ? 'border-red-400' : ''}`}
+            className={`${ctl} !w-24 text-end tabular-nums ${props.invalid ? 'border-red-400' : ''}`}
             type="number"
             min="0"
             max="300"

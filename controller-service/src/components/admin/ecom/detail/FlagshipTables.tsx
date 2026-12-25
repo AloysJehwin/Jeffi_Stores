@@ -173,7 +173,7 @@ function Expiry({ at }: { at: string | null }) {
   return (
     <span className={cls}>
       {dateIN(at, locale)}
-      <span className="text-xs ml-1.5">{d < 0 ? t('tenantDetail.flagshipTables.expiredAgo', { days: -d }) : t('tenantDetail.flagshipTables.daysLeft', { days: d })}</span>
+      <span className="text-xs ms-1.5">{d < 0 ? t('tenantDetail.flagshipTables.expiredAgo', { days: -d }) : t('tenantDetail.flagshipTables.daysLeft', { days: d })}</span>
     </span>
   )
 }

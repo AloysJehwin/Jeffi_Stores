@@ -11,6 +11,7 @@ import { Card, ErrorState, FormButton, FormField, FormSkeleton, Kpi, KpiGrid, St
 import type { ReminderCounts, ReminderRecipient } from '@controller/lib/onboarding-reminders/stats'
 import { REMINDERS_API } from '../../_components/AutomaticList'
 import { rate, useLoad } from '../../_components/shared'
+import Ltr from '@/components/ui/Ltr'
 
 export interface Schedule {
   first: number
@@ -81,7 +82,7 @@ export default function OnboardingRemindersClient({ schedule }: { schedule: Sche
           <CountsCard title={p('last30')} c={data.last30} />
           <CountsCard title={p('total')} c={data.total} />
           <Card title={p('schedule.title')}>
-            <ul className="list-disc space-y-1.5 pl-5 text-sm text-foreground">
+            <ul className="list-disc space-y-1.5 ps-5 text-sm text-foreground">
               <li>{p('schedule.who')}</li>
               <li>{p('schedule.first', { hours: schedule.first })}</li>
               <li>{p('schedule.second', { hours: schedule.second })}</li>
@@ -157,7 +158,7 @@ function Recipients({ refresh }: { refresh: number }) {
   const cols: Col<ReminderRecipient>[] = [
     { key: 'owner', label: r('owner'), render: x => (
       <span>
-        <span className="block font-mono text-xs text-foreground">{x.email}</span>
+        <span className="block font-mono text-xs text-foreground"><Ltr>{x.email}</Ltr></span>
         {x.name && <span className="block text-xs text-foreground-muted">{x.name}</span>}
       </span>
     ) },

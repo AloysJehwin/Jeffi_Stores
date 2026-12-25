@@ -121,7 +121,7 @@ export default function DevCredentialsClient({ userId, initial }: { userId: stri
       <div className="space-y-1 text-sm text-foreground-muted">
         <p>
           {t.rich('devCredentials.intro', {
-            code: chunks => <code className="rounded bg-surface-secondary px-1 py-0.5 text-xs">{chunks}</code>,
+            code: chunks => <code dir="ltr" className="rounded bg-surface-secondary px-1 py-0.5 text-xs">{chunks}</code>,
             command: 'node scripts/team-env.mjs run -- <command>',
           })}
         </p>
@@ -163,7 +163,7 @@ export default function DevCredentialsClient({ userId, initial }: { userId: stri
             <div className="overflow-x-auto rounded-xl border border-border-default bg-surface-elevated">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="border-b border-border-default text-left text-xs text-foreground-muted">
+                  <tr className="border-b border-border-default text-start text-xs text-foreground-muted">
                     <th className="px-3 py-2">{t('devCredentials.name')}</th>
                     <th className="px-3 py-2">{t('devCredentials.source')}</th>
                     <th className="hidden px-3 py-2 md:table-cell">{t('devCredentials.whoGetsIt')}</th>

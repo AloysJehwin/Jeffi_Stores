@@ -12,6 +12,7 @@ import { instanceStateLabel, isDeployed, notDeployedNote } from '../detail/label
 import K8sWorkloadSection from './K8sWorkloadSection'
 import FlagshipInfrastructure from '../detail/FlagshipInfrastructure'
 import { dateIn, dateTimeIn, known } from './tabs-text'
+import Ltr from '@/components/ui/Ltr'
 
 // i18n-keys: controller.console.tenantTabs.infrastructure.dbMode.*
 // i18n-keys: controller.console.tenantTabs.infrastructure.migrationStatus.*
@@ -105,7 +106,7 @@ export default function InfrastructureTab({ d, infra }: { d: TenantDetailData; i
           <ul className="space-y-1.5">
             {hosts.map(host => (
               <li key={host} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 text-sm min-w-0">
-                <span className="min-w-0 font-mono text-xs text-foreground break-all">{host}</span>
+                <span dir="ltr" className="min-w-0 font-mono text-xs text-foreground break-all">{host}</span>
                 <span className="min-w-0 text-xs text-foreground-muted break-all">→ {t.ec2_target || tr('tenantTabs.infrastructure.pool')}</span>
               </li>
             ))}
@@ -157,7 +158,7 @@ export default function InfrastructureTab({ d, infra }: { d: TenantDetailData; i
             {domains.map(dm => (
               <li key={dm.id} className="flex items-start justify-between gap-3 min-w-0">
                 <div className="min-w-0">
-                  <div className="text-sm text-foreground break-all">{dm.domain}</div>
+                  <div className="text-sm text-foreground break-all"><Ltr>{dm.domain}</Ltr></div>
                   {dm.status !== 'verified' && dm.verification_token && (
                     <div className="text-xs text-foreground-muted break-all mt-0.5">
                       {tr.rich('tenantTabs.infrastructure.token', { token: dm.verification_token, m: c => <span className="font-mono">{c}</span> })}
@@ -165,7 +166,7 @@ export default function InfrastructureTab({ d, infra }: { d: TenantDetailData; i
                   )}
                   {dm.cert_arn && <div className="text-xs text-foreground-muted break-all mt-0.5">{tr('tenantTabs.infrastructure.cert', { id: dm.cert_arn.split('/').pop() ?? '' })}</div>}
                 </div>
-                <div className="text-right shrink-0">
+                <div className="text-end shrink-0">
                   <StatusPill status={dm.status} />
                   {dm.verified_at && <div className="text-xs text-foreground-muted mt-1">{dateIn(f, dm.verified_at)}</div>}
                 </div>

@@ -30,7 +30,7 @@ export function StoresCard({ stores }: { stores: HomeStores }) {
   const name = (g: (typeof SEGMENTS)[number]) => t(`overview.segments.${g.label}`)
   return (
     <DashCard className="h-full" title={t('overview.cards.stores')} hint={t('overview.stores.total', { total: numStr(s.total) })} action={<SectionLink href="/tenants?tab=list" label={t('overview.allStores')} />}>
-      <div className="flex h-2.5 overflow-hidden rounded-full bg-surface-secondary" role="img" aria-label={SEGMENTS.map(g => t('overview.segments.count', { label: name(g), count: s[g.key] })).join(', ')}>
+      <div dir="ltr" className="flex h-2.5 overflow-hidden rounded-full bg-surface-secondary" role="img" aria-label={SEGMENTS.map(g => t('overview.segments.count', { label: name(g), count: s[g.key] })).join(', ')}>
         {total > 0 && SEGMENTS.map(g => (s[g.key] > 0 ? <span key={g.key} className={g.cls} style={{ width: `${(s[g.key] / total) * 100}%` }} /> : null))}
       </div>
       <ul className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1">

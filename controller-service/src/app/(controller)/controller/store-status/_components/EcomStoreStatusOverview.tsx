@@ -24,6 +24,7 @@ import { StoreStatusOverviewLoading } from '../../_components/skeletons'
 import { attentionItems, whenIn } from '../../_components/console-text'
 import type { Translate } from '@controller/components/controller/infrastructure/format'
 import { FlagshipBadge } from '@controller/components/admin/ecom/cells'
+import Ltr from '@/components/ui/Ltr'
 
 const HEALTH_TONE: Record<string, Tone> = {
   up: 'green',
@@ -91,7 +92,7 @@ const storeCols = (t: Translate): Col<Store>[] => [
       </span>
     ),
   },
-  { key: 'host', label: t('storeStatus.columns.host'), render: r => <span className="text-xs text-foreground-muted">{r.slug}</span> },
+  { key: 'host', label: t('storeStatus.columns.host'), render: r => <span className="text-xs text-foreground-muted"><Ltr>{r.slug}</Ltr></span> },
   { key: 'plan', label: t('storeStatus.columns.plan'), render: r => <span className="capitalize">{r.plan || '-'}</span> },
   { key: 'health', label: t('storeStatus.columns.state'), render: r => <Badge tone={HEALTH_TONE[r.health]}>{healthText(t, r.health)}</Badge> },
 ]

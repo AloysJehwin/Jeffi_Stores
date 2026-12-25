@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl'
 import { PasskeyCancelled, createPasskey, defaultPasskeyName, getPasskeyAssertion, passkeysSupported, postJson } from '@/lib/client/webauthn'
 import { consumeGoogleRedirect, openGoogleOAuthPopup } from '@/lib/client/google-oauth-popup'
 import { clientError } from '@controller/components/controller/client-errors'
+import Ltr from '@/components/ui/Ltr'
 
 type Method = 'passkey' | 'totp' | 'recovery_code'
 type Step = 'name' | 'passkey' | 'totp' | 'recovery' | 'terms'
@@ -309,7 +310,7 @@ export default function ControllerLoginClient({ next, invite }: { next: string; 
           {view === 'onboarding' && ob && (
             <>
               <h1 className="text-2xl font-bold text-foreground mb-1">{t('login.setupTitle')}</h1>
-              <p className="text-sm text-foreground-muted mb-4">{ob.email}</p>
+              <p className="text-sm text-foreground-muted mb-4"><Ltr>{ob.email}</Ltr></p>
               <ol aria-label={t('login.stepsLabel')} className="mb-6 flex flex-wrap gap-x-3 gap-y-1 text-xs">
                 {STEPS.map((s, i) => (
                   <li
@@ -535,7 +536,7 @@ export default function ControllerLoginClient({ next, invite }: { next: string; 
                 <div className="space-y-4">
                   <div className="rounded-lg border border-border-default bg-surface-elevated p-4 text-sm text-foreground-muted space-y-2">
                     <p className="font-semibold text-foreground">{t('login.terms.title')}</p>
-                    <ul className="list-disc pl-5 space-y-1">
+                    <ul className="list-disc ps-5 space-y-1">
                       {TERMS.map(k => <li key={k}>{t(`login.terms.${k}`)}</li>)}
                     </ul>
                     <p className="text-xs">{t('login.terms.version', { version: ob.termsVersion })}</p>

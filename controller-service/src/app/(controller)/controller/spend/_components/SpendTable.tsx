@@ -11,6 +11,7 @@ import { SPEND_CATEGORIES, type SpendCategory, type TenantSpendRow } from '@cont
 import { asPct } from '../../_components/overview/palette'
 import { inr } from '../../billing/_components/profitability/palette'
 import { categoryText, spendHref } from './palette'
+import Ltr from '@/components/ui/Ltr'
 
 const HIDE: Partial<Record<SpendCategory, 'lg' | 'xl'>> = { sms: 'lg', email: 'lg', push: 'xl', apis: 'xl', delivery: 'lg', other: 'xl' }
 
@@ -29,7 +30,7 @@ export default function SpendTable({ rows, category }: { rows: TenantSpendRow[];
         <span className="truncate" title={r.name}>{r.name}</span>
         {r.flagship && <Badge tone="blue">{t('spend.flagship')}</Badge>}
       </p>
-      <p className="truncate text-xs text-foreground-muted" title={r.slug}>{r.slug}</p>
+      <p className="truncate text-xs text-foreground-muted" title={r.slug}><Ltr>{r.slug}</Ltr></p>
     </div>
   )
   const cols: DataCol<TenantSpendRow>[] = [

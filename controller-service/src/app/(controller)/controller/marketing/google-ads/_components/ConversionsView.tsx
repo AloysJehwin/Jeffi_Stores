@@ -88,7 +88,7 @@ export default function ConversionsView({ canWrite }: { canWrite: boolean }) {
               <li key={a.action} className="flex items-center justify-between gap-3 py-2 text-sm">
                 <span>
                   {name(a.action)} <span className="text-xs text-foreground-muted">{a.action}</span>
-                  {a.primary && <span className="ml-2 text-xs text-foreground-muted">{t('googleAds.conversions.primary')}</span>}
+                  {a.primary && <span className="ms-2 text-xs text-foreground-muted">{t('googleAds.conversions.primary')}</span>}
                 </span>
                 <Badge tone={a.present ? 'green' : 'amber'}>{a.present ? t('googleAds.conversions.present') : t('googleAds.conversions.missing')}</Badge>
               </li>

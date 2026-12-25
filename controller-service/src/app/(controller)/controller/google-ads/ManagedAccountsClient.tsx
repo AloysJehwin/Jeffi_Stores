@@ -127,13 +127,13 @@ export default function ManagedAccountsClient({ managerId, configured }: { manag
         <div className="hidden md:block overflow-x-auto rounded-xl border border-border-default bg-surface-elevated">
           <table className="w-full text-sm">
             <thead>
-              <tr className="text-left text-xs text-foreground-muted border-b border-border-default">
+              <tr className="text-start text-xs text-foreground-muted border-b border-border-default">
                 <th className="px-3 py-2">{t('googleAds.columns.account')}</th>
                 <th className="px-3 py-2">{t('googleAds.columns.store')}</th>
                 <th className="px-3 py-2">{t('googleAds.columns.status')}</th>
-                <th className="px-3 py-2 text-right">{t('googleAds.columns.spend')}</th>
-                <th className="px-3 py-2 text-right">{t('googleAds.columns.clicks')}</th>
-                <th className="px-3 py-2 text-right">{t('googleAds.columns.conversions')}</th>
+                <th className="px-3 py-2 text-end">{t('googleAds.columns.spend')}</th>
+                <th className="px-3 py-2 text-end">{t('googleAds.columns.clicks')}</th>
+                <th className="px-3 py-2 text-end">{t('googleAds.columns.conversions')}</th>
                 <th className="px-3 py-2" />
               </tr>
             </thead>
@@ -149,19 +149,19 @@ export default function ManagedAccountsClient({ managerId, configured }: { manag
                 <tr key={a.customerId} className="border-t border-border-default/60">
                   <td className="px-3 py-2">
                     <span className="font-medium">{a.name || t('googleAds.unnamed')}</span> <span className="text-foreground-muted">{formatCid(a.customerId)}</span>
-                    {a.testAccount && <span className="ml-1 text-xs text-foreground-muted">{t('googleAds.test')}</span>}
+                    {a.testAccount && <span className="ms-1 text-xs text-foreground-muted">{t('googleAds.test')}</span>}
                   </td>
                   <td className="px-3 py-2">{a.stores.length ? a.stores.map(s => s.name).join(', ') : <span className="text-foreground-muted">{t('googleAds.notConnected')}</span>}</td>
                   <td className="px-3 py-2 capitalize">
                     {statusText(a.status)}
                     {a.linkStatus && a.linkStatus !== 'ACTIVE' ? t('googleAds.linkStatus', { status: statusText(a.linkStatus) }) : ''}
                   </td>
-                  <td className="px-3 py-2 text-right tabular-nums" title={a.spendError ?? undefined}>
+                  <td className="px-3 py-2 text-end tabular-nums" title={a.spendError ?? undefined}>
                     {a.spend30d == null ? (a.spendError ? t('googleAds.error') : '-') : money(a.spend30d, a.currency || 'INR')}
                   </td>
-                  <td className="px-3 py-2 text-right tabular-nums">{a.clicks30d ?? '-'}</td>
-                  <td className="px-3 py-2 text-right tabular-nums">{a.conversions30d == null ? '-' : Math.round(a.conversions30d * 10) / 10}</td>
-                  <td className="px-3 py-2 text-right">
+                  <td className="px-3 py-2 text-end tabular-nums">{a.clicks30d ?? '-'}</td>
+                  <td className="px-3 py-2 text-end tabular-nums">{a.conversions30d == null ? '-' : Math.round(a.conversions30d * 10) / 10}</td>
+                  <td className="px-3 py-2 text-end">
                     {confirm === a.customerId ? (
                       <span className="inline-flex items-center gap-2 text-xs">
                         {t(a.stores.length ? 'googleAds.confirmUnlinkStore' : 'googleAds.confirmUnlink')}

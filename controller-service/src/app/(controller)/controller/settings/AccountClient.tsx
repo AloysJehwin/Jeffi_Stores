@@ -12,6 +12,7 @@ import { ErrorState } from '@/components/admin/kit/states'
 import { useActionToast } from '@/components/admin/kit/toast'
 import { AREA_LABELS, CONTROLLER_AREAS, ROLE_LABELS, type ControllerRole } from '@/lib/controller-auth/roles'
 import { clientError } from '@controller/components/controller/client-errors'
+import Ltr from '@/components/ui/Ltr'
 
 interface Passkey { id: string; name: string; created_at: string; last_used_at: string | null; backed_up: boolean; usableHere: boolean }
 interface Session { id: string; created_at: string; last_seen_at: string | null; expires_at: string; user_agent: string | null; ip_address: string | null; methods: string[]; current: boolean }
@@ -283,7 +284,7 @@ export default function AccountClient({ section }: { section?: AccountSection })
           </div>
           <div className="min-w-0">
             <dt className="text-xs text-foreground-muted">{t('account.profile.email')}</dt>
-            <dd className="mt-1 font-medium text-foreground break-all">{user.email}</dd>
+            <dd className="mt-1 font-medium text-foreground break-all"><Ltr>{user.email}</Ltr></dd>
             <dd className="mt-0.5 text-xs text-foreground-muted">{t('account.profile.emailHint')}</dd>
           </div>
           <div className="min-w-0">

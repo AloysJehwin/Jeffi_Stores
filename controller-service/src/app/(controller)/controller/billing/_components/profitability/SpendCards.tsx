@@ -10,7 +10,7 @@ import { SERIES_COLORS, asPct } from '../../../_components/overview/palette'
 import { spendGroupText } from './groups'
 import { inr } from './palette'
 
-const th = 'pb-2 text-left text-[11px] font-medium uppercase tracking-wide text-foreground-muted'
+const th = 'pb-2 text-start text-[11px] font-medium uppercase tracking-wide text-foreground-muted'
 const td = 'py-2 text-sm tabular-nums text-foreground'
 
 /** A spend line's name in the reader's language; provider and service names stay as sent. */
@@ -50,9 +50,9 @@ export function SpendLinesCard({ spend, className = '' }: { spend: Spend; classN
               <tr>
                 <th className={th}>{t('profitability.expenses.expense')}</th>
                 <th className={`${th} w-28`}>{t('profitability.expenses.basis')}</th>
-                <th className={`${th} w-28 text-right`}>{t('profitability.expenses.thisPeriod')}</th>
-                <th className={`${th} w-28 text-right`}>{t('profitability.expenses.previous')}</th>
-                <th className={`${th} w-20 text-right`}>{t('profitability.expenses.change')}</th>
+                <th className={`${th} w-28 text-end`}>{t('profitability.expenses.thisPeriod')}</th>
+                <th className={`${th} w-28 text-end`}>{t('profitability.expenses.previous')}</th>
+                <th className={`${th} w-20 text-end`}>{t('profitability.expenses.change')}</th>
               </tr>
             </thead>
             {SPEND_GROUPS.map(g => {
@@ -61,27 +61,27 @@ export function SpendLinesCard({ spend, className = '' }: { spend: Spend; classN
               return (
                 <tbody key={g} className="divide-y divide-border-default">
                   <tr>
-                    <th colSpan={2} scope="rowgroup" className="pt-3 pb-1 text-left text-xs font-semibold text-foreground">
+                    <th colSpan={2} scope="rowgroup" className="pt-3 pb-1 text-start text-xs font-semibold text-foreground">
                       {spendGroupText(t, g)}
                     </th>
-                    <td className="pt-3 pb-1 text-right text-xs font-semibold tabular-nums text-foreground">{inr(spend.groups[g].cur)}</td>
-                    <td className="pt-3 pb-1 text-right text-xs tabular-nums text-foreground-muted">{inr(spend.groups[g].prev)}</td>
-                    <td className="pt-3 pb-1 text-right">
+                    <td className="pt-3 pb-1 text-end text-xs font-semibold tabular-nums text-foreground">{inr(spend.groups[g].cur)}</td>
+                    <td className="pt-3 pb-1 text-end text-xs tabular-nums text-foreground-muted">{inr(spend.groups[g].prev)}</td>
+                    <td className="pt-3 pb-1 text-end">
                       <DeltaChip value={asPct(spend.groups[g].delta)} invert />
                     </td>
                   </tr>
                   {rows.map(l => (
                     <tr key={l.key}>
-                      <td className={`${td} pr-2`}>
+                      <td className={`${td} pe-2`}>
                         <span className="block">{lineLabel(t, l)}</span>
                         {l.hint && <span className="block text-[11px] text-foreground-muted">{l.hint}</span>}
                       </td>
                       <td className={td}>
                         <BasisBadge basis={l.basis} />
                       </td>
-                      <td className={`${td} text-right font-semibold`}>{inr(l.cur)}</td>
-                      <td className={`${td} text-right text-foreground-muted`}>{inr(l.prev)}</td>
-                      <td className={`${td} text-right`}>
+                      <td className={`${td} text-end font-semibold`}>{inr(l.cur)}</td>
+                      <td className={`${td} text-end text-foreground-muted`}>{inr(l.prev)}</td>
+                      <td className={`${td} text-end`}>
                         <DeltaChip value={asPct(l.delta)} invert />
                       </td>
                     </tr>
@@ -130,27 +130,27 @@ export function AiProvidersCard({ spend }: { spend: Spend }) {
             <thead>
               <tr>
                 <th className={th}>{t('profitability.ai.provider')}</th>
-                <th className={`${th} w-20 text-right`}>{t('profitability.ai.calls')}</th>
-                <th className={`${th} w-24 text-right`}>{t('profitability.ai.perCall')}</th>
-                <th className={`${th} w-24 text-right`}>{t('profitability.ai.bill')}</th>
-                <th className={`${th} w-24 text-right`}>{t('profitability.ai.stores')}</th>
-                <th className={`${th} w-24 text-right`}>{t('profitability.ai.platform')}</th>
+                <th className={`${th} w-20 text-end`}>{t('profitability.ai.calls')}</th>
+                <th className={`${th} w-24 text-end`}>{t('profitability.ai.perCall')}</th>
+                <th className={`${th} w-24 text-end`}>{t('profitability.ai.bill')}</th>
+                <th className={`${th} w-24 text-end`}>{t('profitability.ai.stores')}</th>
+                <th className={`${th} w-24 text-end`}>{t('profitability.ai.platform')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border-default">
               {providers.map(p => (
                 <tr key={p.provider} className={p.self_hosted ? 'text-foreground-muted' : ''}>
-                  <td className={`${td} pr-2`}>
+                  <td className={`${td} pe-2`}>
                     <span className={`block ${p.self_hosted ? 'text-foreground-muted' : ''}`}>{p.label}</span>
                     <span className="block text-[11px] text-foreground-muted">
                       {p.self_hosted ? t('profitability.ai.selfHosted') : <DeltaChip value={asPct((p.billed ?? p.cost).delta)} invert />}
                     </span>
                   </td>
-                  <td className={`${td} text-right`}>{numStr(p.calls)}</td>
-                  <td className={`${td} text-right ${p.billed ? 'text-foreground-muted' : 'font-semibold'}`}>{inr(p.cost.cur)}</td>
-                  <td className={`${td} text-right ${p.billed ? 'font-semibold' : 'text-foreground-muted'}`}>{p.billed ? inr(p.billed.cur) : '–'}</td>
-                  <td className={`${td} text-right`}>{inr(p.for_stores)}</td>
-                  <td className={`${td} text-right`}>{inr(p.for_platform)}</td>
+                  <td className={`${td} text-end`}>{numStr(p.calls)}</td>
+                  <td className={`${td} text-end ${p.billed ? 'text-foreground-muted' : 'font-semibold'}`}>{inr(p.cost.cur)}</td>
+                  <td className={`${td} text-end ${p.billed ? 'font-semibold' : 'text-foreground-muted'}`}>{p.billed ? inr(p.billed.cur) : '–'}</td>
+                  <td className={`${td} text-end`}>{inr(p.for_stores)}</td>
+                  <td className={`${td} text-end`}>{inr(p.for_platform)}</td>
                 </tr>
               ))}
             </tbody>
@@ -197,19 +197,19 @@ export function AiFeaturesCard({ spend, limit = 12 }: { spend: Spend; limit?: nu
           <thead>
             <tr>
               <th className={th}>{t('profitability.ai.feature')}</th>
-              <th className={`${th} w-16 text-right`}>{t('profitability.ai.calls')}</th>
-              <th className={`${th} w-24 text-right`}>{t('profitability.ai.cost')}</th>
+              <th className={`${th} w-16 text-end`}>{t('profitability.ai.calls')}</th>
+              <th className={`${th} w-24 text-end`}>{t('profitability.ai.cost')}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-border-default">
             {rows.map(f => (
               <tr key={f.feature}>
-                <td className={`${td} truncate pr-2`}>
+                <td className={`${td} truncate pe-2`}>
                   <span className="block truncate" title={codeLabel(t, 'aiFeatures', f.feature, f.label)}>{codeLabel(t, 'aiFeatures', f.feature, f.label)}</span>
                   <span className="block truncate text-[11px] text-foreground-muted" title={f.providers.join(', ')}>{f.providers.join(', ')}</span>
                 </td>
-                <td className={`${td} text-right`}>{numStr(f.calls)}</td>
-                <td className={`${td} text-right font-semibold`}>{inr(f.cost)}</td>
+                <td className={`${td} text-end`}>{numStr(f.calls)}</td>
+                <td className={`${td} text-end font-semibold`}>{inr(f.cost)}</td>
               </tr>
             ))}
           </tbody>

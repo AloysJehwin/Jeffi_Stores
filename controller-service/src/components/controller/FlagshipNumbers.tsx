@@ -36,7 +36,7 @@ export default function FlagshipNumbers({ senders, storeName, dltHeaders = [] }:
       <p className="text-sm text-foreground-muted">
         {t.rich('numbers.intro', {
           url: 'https://jeffistores.in/api/webhooks/twilio',
-          code: chunks => <code className="font-mono text-xs">{chunks}</code>,
+          code: chunks => <code dir="ltr" className="font-mono text-xs">{chunks}</code>,
         })}
       </p>
       {GROUPS.map(g => (
