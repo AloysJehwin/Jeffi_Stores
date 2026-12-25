@@ -227,7 +227,7 @@ function ReviewsList({ canWrite: canWriteProp = false }: { canWrite?: boolean })
 
       <div data-tour="reviews.filters" className="mb-4">
         <ListFilters
-          entity="reviews"
+          entity="reviews" cards="reviews.list.kpis"
           fields={REVIEW_FIELDS}
           aliases={REVIEW_ALIASES}
           search={REVIEW_SEARCH}

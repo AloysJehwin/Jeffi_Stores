@@ -877,7 +877,7 @@ function StockTab({ view }: { view: StockView }) {
         <div className="space-y-4">
           <div data-tour="inventory.filters">
           <ListFilters
-            entity="inventory.ledger"
+            entity="inventory.ledger" cards="inventory.ledger.kpis"
             fields={LEDGER_FIELDS}
             aliases={LEDGER_ALIASES}
             search={PRODUCT_SEARCH}

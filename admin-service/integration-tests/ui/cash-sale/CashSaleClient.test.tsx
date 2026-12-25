@@ -68,6 +68,8 @@ const sale = (over: Record<string, unknown> = {}) => ({
 })
 const sales = [sale(), sale({ id: 's2', order_number: 'ORD-2', invoice_number: null, total_amount: '500', taxable_amount: '0', cgst_amount: '0', sgst_amount: '0', payment_status: 'refunded', status: 'cancelled', notes: null })]
 const fetchMock = vi.fn()
+// The page's own requests, without the saved card layouts its list's KPI cards ask for.
+const listCalls = () => fetchMock.mock.calls.map(c => String(c[0])).filter(u => !u.includes('/analytics/layouts'))
 const json = (ok: boolean, body: unknown = {}, status = ok ? 200 : 400) => ({ ok, status, json: async () => body })
 const views: string[] = []
 
@@ -102,7 +104,7 @@ describe('CashSaleClient', () => {
   it('lists cash sales with receipt links, amounts, payment and cancelled badges', async () => {
     draw()
     expect(await screen.findByRole('link', { name: 'RC-1' })).toHaveAttribute('href', expect.stringContaining('/admin/cash-sale/s1/view'))
-    expect(String(fetchMock.mock.calls[0][0])).toContain('/api/admin/cash-sale?page=1')
+    expect(listCalls()[0]).toContain('/api/admin/cash-sale?page=1')
     expect(screen.getByText('₹1,180.00')).toBeInTheDocument()
     expect(screen.getByText(/Taxable ₹/)).toBeInTheDocument()
     expect(screen.getByText('paid')).toBeInTheDocument()

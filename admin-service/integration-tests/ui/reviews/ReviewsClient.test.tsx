@@ -35,6 +35,8 @@ const review = (over: Record<string, unknown> = {}) => ({
 })
 const json = (ok: boolean, body: unknown = {}) => ({ ok, json: async () => body })
 const fetchMock = vi.fn()
+// The page's own requests, without the saved card layouts its list's KPI cards ask for.
+const listCalls = () => fetchMock.mock.calls.map(c => String(c[0])).filter(u => !u.includes('/analytics/layouts'))
 
 describe('ReviewsClient', () => {
   beforeEach(() => {
@@ -67,8 +69,8 @@ describe('ReviewsClient', () => {
   it('lists reviews with author, stars, badges and product link', async () => {
     render(asAdmin(<ReviewsClient canWrite />))
     expect((await screen.findAllByText('Asha Rao')).length).toBeGreaterThan(0)
-    expect(String(fetchMock.mock.calls[0][0])).toContain('/api/admin/reviews?')
-    expect(String(fetchMock.mock.calls[0][0])).toContain('filter=all')
+    expect(listCalls()[0]).toContain('/api/admin/reviews?')
+    expect(listCalls()[0]).toContain('filter=all')
     expect(screen.getByText('Solid drill')).toBeInTheDocument()
     expect(screen.getAllByText('Verified').length).toBeGreaterThan(0)
     expect(screen.getByText('Pending')).toBeInTheDocument()
