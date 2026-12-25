@@ -52,6 +52,7 @@ export function filterTemplates<T extends { name: string; description: string; c
 /** The Workflows tab: a card per workflow with its trigger, status, run counts and an Activate/Pause switch. */
 export default function WorkflowsClient() {
   const tx = useTranslations('controller.workflows.list')
+  const tk = useTranslations('admin.kit')
   const fmt = createFormatters(useLocale())
   const canWrite = useCanWrite('ecom_outreach:write')
   const toast = useActionToast()
@@ -304,7 +305,13 @@ export default function WorkflowsClient() {
             </div>
           </div>
         ) : (
-          !rows.length && view === 'live' && !q && !tagFilter.length && !folderFilter && <p className="text-sm text-foreground-muted">{tx('empty')}</p>
+          !rows.length && view === 'live' && !q && !tagFilter.length && !folderFilter && (
+            <p className="text-sm text-foreground-muted">
+              {tx('empty')}
+              {/* Creating and importing are desktop-only (the builder needs a larger screen). */}
+              {canWrite && <span className="md:hidden"> {tk('layout.desktopMessage')}</span>}
+            </p>
+          )
         )}
       </Card>
 
