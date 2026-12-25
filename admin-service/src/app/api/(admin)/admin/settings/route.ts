@@ -18,7 +18,7 @@ import { STORE_SOCIAL_KEYS, STORE_SOCIAL_LABELS, STORE_SOCIAL_NETWORKS, STORE_WH
 import { bankSettingsRefusal, type BankSettingsRefusal } from '@/lib/payments/bank-transfer/settings'
 import { manualMethodsRefusal, type ManualMethodsRefusal } from '@/lib/payments/manual-methods/settings'
 import { MAX_MANUAL_METHODS } from '@/lib/payments/manual-methods/catalog'
-import { INDIA_ONLY_FLAGS } from '@/lib/region/country-policy'
+import { INDIA_ONLY_FLAGS, ONLINE_PAYMENT_FLAGS } from '@/lib/region/country-policy'
 import { INDIA_REGION } from '@/lib/region/store-region'
 import { getStoreRegion } from '@/lib/region/store-region-server'
 
@@ -228,15 +228,20 @@ async function lockedChannel(updates: Array<{ key: string; value: unknown }>): P
 
 // Outside India these switches read off whatever is saved (maskIndiaOnlyFlags), so turning one on there is refused.
 // Turning one off is always allowed. razorpayEnabled is saved as feature_razorpay_enabled.
-const INDIA_ONLY_KEYS: ReadonlySet<string> = new Set(INDIA_ONLY_FLAGS.map(f => `feature_${f.replace(/[A-Z]/g, c => `_${c.toLowerCase()}`)}`))
+const flagKey = (f: string) => `feature_${f.replace(/[A-Z]/g, c => `_${c.toLowerCase()}`)}`
+const INDIA_ONLY_KEYS: ReadonlySet<string> = new Set(INDIA_ONLY_FLAGS.map(flagKey))
+// Digital products: allowed abroad once the store's own Stripe account takes payments.
+const ONLINE_PAYMENT_KEYS: ReadonlySet<string> = new Set(ONLINE_PAYMENT_FLAGS.map(flagKey))
 const MESSAGING_KEYS = new Set(['feature_sms_enabled', 'feature_whatsapp_enabled', 'feature_agent_whatsapp_enabled'])
 const PAYMENT_KEYS = new Set(['feature_razorpay_enabled', 'feature_upi_enabled', 'feature_cod_enabled', 'feature_bank_transfer_enabled', 'feature_razorpay_bank_transfer_enabled', 'feature_gst_enabled'])
 
 // The India-only switch this request turns on in a store outside India, or null. The region is read only then.
 async function indiaOnlyKey(updates: Array<{ key: string; value: unknown }>): Promise<string | null> {
-  const on = updates.find(u => INDIA_ONLY_KEYS.has(u.key) && String(u.value) === 'true')
-  if (!on) return null
-  return (await getStoreRegion().catch(() => INDIA_REGION)).isIndia ? null : on.key
+  const on = updates.filter(u => INDIA_ONLY_KEYS.has(u.key) && String(u.value) === 'true')
+  if (!on.length) return null
+  if ((await getStoreRegion().catch(() => INDIA_REGION)).isIndia) return null
+  const online = on.some(u => ONLINE_PAYMENT_KEYS.has(u.key)) && (await import('@/lib/payments/stripe/account').then(m => m.onlinePaymentAbroad()).catch(() => false))
+  return on.find(u => !(online && ONLINE_PAYMENT_KEYS.has(u.key)))?.key ?? null
 }
 
 async function indiaOnlyRefusal(key: string) {

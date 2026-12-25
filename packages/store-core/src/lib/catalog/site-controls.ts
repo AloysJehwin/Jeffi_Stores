@@ -7,6 +7,7 @@ import { listenForInvalidations, onInvalidate, tagDomain } from '@/lib/cache'
 import { MANUAL_METHODS_KEY, MANUAL_PAYMENTS_SWITCH, parseManualMethods, usableManualMethods, type ManualMethod } from '@/lib/payments/manual-methods/catalog'
 import { INDIA_REGION, REGION_KEYS, parseStoreRegion, type StoreRegion } from '@/lib/region/store-region'
 import { isIndiaStore, maskIndiaOnlyFlags } from '@/lib/region/country-policy'
+import { stripeMode } from '@/lib/payments/stripe/mode'
 
 // Centralized reader for all admin-controlled store settings, backed by the
 // site_settings key/value table. Mirrors the cache pattern in delivery-settings.ts:
@@ -795,8 +796,12 @@ export async function getSiteControls(): Promise<SiteControls> {
       result.flags.marketingPushEnabled = false
     }
 
-    // Last, so nothing above can turn an India-only switch back on.
-    result.flags = maskIndiaOnlyFlags(result.flags, region)
+    // Last, so nothing above can turn an India-only switch back on. Abroad, a connected Stripe account is an online payment.
+    const onlinePayment =
+      !isIndiaStore(region) &&
+      stripeMode() !== 'off' &&
+      (await import('@/lib/payments/stripe/account').then(m => m.onlinePaymentAbroad(getCurrentTenant()?.tenantId)).catch(() => false))
+    result.flags = maskIndiaOnlyFlags(result.flags, region, { onlinePayment })
 
     cache.set(key, { value: result, expiresAt: Date.now() + TTL_MS })
     return result
