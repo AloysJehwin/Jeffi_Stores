@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { cloudMediaKind } from '@jeffi/api-contracts'
 import { getTenantSender, PLATFORM_TENANT_ID } from '@/lib/messaging/tenant-senders'
 import { sendSupportReplyWhatsApp, sendWhatsAppDirect } from '@/lib/shared/whatsapp'
+import { sendByTemplate } from '@/lib/shared/send-by-template'
 import { getImportFile, presignObjectGet, putObjectBuffer } from '@/lib/shared/s3'
 import { getWhatsAppProvider } from '@/lib/shared/messaging'
 import { outreachPool } from '@controller/lib/outreach/db'
@@ -100,6 +101,45 @@ export async function sendText(conversationId: string, author: Author, body: str
   } catch (e) {
     const error = ((e as Error)?.message || 'send_failed').slice(0, 300)
     return { ok: true, message: (await settleMessage(queued.id, { status: 'failed', provider, error })) ?? queued }
+  }
+}
+
+export interface TemplateSend {
+  slug: string
+  variables: Record<string, string>
+  /** The text with its variables in, as the thread shows it. */
+  text: string
+}
+
+/** An approved template from Support: how to write first, or again after the 24-hour window. */
+export async function sendTemplate(conversationId: string, author: Author, t: TemplateSend): Promise<SendResult> {
+  const s = await sendable(conversationId)
+  if ('code' in s) return { ok: false, code: s.code }
+  const queued = await insertMessage({
+    conversationId,
+    direction: 'out',
+    kind: 'template',
+    templateSlug: t.slug,
+    body: t.text,
+    status: 'queued',
+    authorId: author.id,
+    authorName: author.name,
+  })
+  if (!queued) throw new Error('team whatsapp message not stored')
+  if (captureMode()) return { ok: true, message: (await toOutreach(s.row, await settleMessage(queued.id, { status: 'captured', provider: 'capture' }))) ?? queued }
+  try {
+    const r = await sendByTemplate({ channel: 'whatsapp', slug: t.slug, to: s.row.phone, variables: t.variables, audience: 'team' })
+    const sent = r.status !== 'failed' && r.status !== 'skipped'
+    const settled = await settleMessage(
+      queued.id,
+      sent
+        ? { status: 'sent', provider: 'whatsapp-template', providerMessageId: r.providerSid ?? null }
+        : { status: 'failed', provider: 'whatsapp-template', error: (r.code || r.error || 'template_failed').slice(0, 300) }
+    )
+    return { ok: true, message: (await toOutreach(s.row, settled, sent ? (r.providerSid ?? null) : null)) ?? queued }
+  } catch (e) {
+    const error = ((e as Error)?.message || 'send_failed').slice(0, 300)
+    return { ok: true, message: (await settleMessage(queued.id, { status: 'failed', provider: 'whatsapp-template', error })) ?? queued }
   }
 }
 
