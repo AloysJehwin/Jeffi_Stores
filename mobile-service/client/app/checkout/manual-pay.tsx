@@ -162,6 +162,11 @@ function Payee({ data, method }: { data: ManualPayInfo; method: ManualMethod }) 
       {!method.qrUrl && data.qr ? <Text className="mt-2 text-center text-xs text-foreground-muted">{data.qr.hint}</Text> : null}
       {link ? <Button label={tr('openLink')} icon={ExternalLink} variant="outline" size="md" className="mt-3" onPress={() => Linking.openURL(link)} /> : null}
       {method.instructions ? <Text className="mt-2 text-sm text-foreground-secondary">{method.instructions}</Text> : null}
+      {data.notes?.map(n => (
+        <Text key={n} className="mt-2 text-sm text-foreground-secondary">
+          {n}
+        </Text>
+      ))}
     </Card>
   )
 }

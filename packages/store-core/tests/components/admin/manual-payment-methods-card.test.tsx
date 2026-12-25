@@ -99,6 +99,18 @@ describe('ManualPaymentMethodsCard', () => {
     expect(screen.getByText(hint)).toBeTruthy()
   })
 
+  it('tells an owner abroad what customers read about paying by PayPal', () => {
+    const note = 'The pay page asks customers to pay in PayPal for goods and services, never with Friends and Family.'
+    renderCard(owner, [saved])
+    fireEvent.click(screen.getByRole('button', { name: /^PayPal \(USD\)/ }))
+    expect(screen.queryByText(note)).toBeNull()
+    cleanup()
+    store.region = { country: 'US', isIndia: false }
+    renderCard(owner, [saved])
+    fireEvent.click(screen.getByRole('button', { name: /^PayPal \(USD\)/ }))
+    expect(screen.getByText(note)).toBeTruthy()
+  })
+
   it("keeps a saved method's type in an Indian store's list", () => {
     renderCard(owner, [{ ...saved, id: 'se1', type: 'sepa', name: 'SEPA', payee: { holder: 'Shop GmbH', account: 'DE89370400440532013000' } }])
     fireEvent.click(screen.getByRole('button', { name: /^SEPA/ }))

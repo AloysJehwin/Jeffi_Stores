@@ -843,6 +843,10 @@
     "openLink": "Open payment link",
     "codeHint": "Scan it with your banking app: the amount is filled in.",
     "pixCopy": "Pix copy and paste code",
+    "notes": {
+      "paypal": "In PayPal, pay for goods and services, never with Friends and Family.",
+      "noProtection": "A payment this way is not covered by a buyer protection of the payment service."
+    },
     "unavailable": "This payment method is not available any more. Please contact the store.",
     "recordTitle": "Tell us about your payment",
     "referenceLabel": "Transaction ID",

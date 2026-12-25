@@ -7,7 +7,7 @@ import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { useShopperPrices } from '@/components/visitor/useShopperPrices'
 import LocaleLink from '@/components/i18n/LocaleLink'
-import { METHOD_FIELDS, payeeLabelKey, type PayeeField, type PublicManualMethod } from '@/lib/payments/manual-methods/catalog'
+import { METHOD_FIELDS, methodNotes, payeeLabelKey, type PayeeField, type PublicManualMethod } from '@/lib/payments/manual-methods/catalog'
 import { normalizeReference, REFERENCE_MAX, referenceOk } from '@/lib/payments/manual-methods/reference'
 import { BankTransferLoading } from './BankTransferClient'
 
@@ -79,6 +79,7 @@ export function useManualPay(orderId: string, headers?: Record<string, string>) 
 export function ManualMethodDetails({ method, amount, orderNumber, code }: { method: PublicManualMethod; amount?: { text: string; raw: string }; orderNumber?: string; code?: PayCode }) {
   const t = useTranslations('checkout')
   const prices = useShopperPrices()
+  const notes = useStoreIsIndia() ? [] : methodNotes(method.type)
   const [copied, setCopied] = useState<string | null>(null)
   const copy = async (key: string, value: string) => {
     try {
@@ -134,6 +135,10 @@ export function ManualMethodDetails({ method, amount, orderNumber, code }: { met
         </div>
       )}
       {method.instructions && <p className="whitespace-pre-line break-words text-sm text-foreground-secondary">{method.instructions}</p>}
+      {notes.map(n => (
+        // i18n-keys: checkout.manualPay.notes.*
+        <p key={n} className="text-sm text-foreground-secondary">{t(`manualPay.notes.${n}`)}</p>
+      ))}
     </div>
   )
 }

@@ -63,6 +63,8 @@ export interface ManualPayInfo {
   reference?: string
   /** Abroad: what to say when a reference breaks the rule above. */
   referenceFormat?: string
+  /** Abroad: notes on paying this way (PayPal's goods and services, no buyer protection). */
+  notes?: string[]
 }
 
 export function getManualPay(orderId: string): Promise<ManualPayInfo> {

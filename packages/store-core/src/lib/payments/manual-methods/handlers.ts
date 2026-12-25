@@ -8,7 +8,7 @@ import { readForm } from '@/lib/shared/form-file'
 import { BankProofError, latestProof } from '@/lib/payments/bank-transfer/proofs'
 import { MAX_PROOF_BYTES, MAX_PROOF_FILES, submitManualProof } from '@/lib/payments/bank-transfer/submit'
 import { getStoreRegion } from '@/lib/region/store-region-server'
-import { CLASSIC_METHOD_TYPES, MANUAL_MODE, METHOD_FIELDS, payeeLabelKey, publicManualMethod, type PublicManualMethod } from './catalog'
+import { CLASSIC_METHOD_TYPES, MANUAL_MODE, METHOD_FIELDS, methodNotes, payeeLabelKey, publicManualMethod, type PublicManualMethod } from './catalog'
 import { orderPayCode, payCodeKind, payReference } from './pay-codes'
 import { normalizeReference, referenceOk } from './reference'
 import { orderManualMethod, storePayee } from './settings'
@@ -69,7 +69,10 @@ export async function handleManualPayGet(orderId: string, userId: string): Promi
     const [method, proof] = await Promise.all([orderManualMethod(orderId), latestProof(orderId)])
     const open = order.payment_status !== 'paid' && order.payment_status !== 'refunded' && order.status !== 'cancelled'
     const labels = await payeeLabels(method)
-    const abroad = !(await getStoreRegion()).isIndia
+    // Abroad the answer brings the app, in the shopper's language, the reference rule's words and the method's notes.
+    const tc = (await getStoreRegion()).isIndia ? null : await getTranslations('checkout')
+    // i18n-keys: checkout.manualPay.notes.*
+    const notes = tc && method ? methodNotes(method.type).map(n => tc(`manualPay.notes.${n}`)) : []
     const qr = open && method ? await payCode(method, { number: order.order_number, total: Number(order.total_amount), currency: order.currency }) : undefined
     // The order number as the method's format takes it, when that cuts or drops characters.
     const reference = open && method ? payReference(method.type, order.order_number) : null
@@ -93,8 +96,8 @@ export async function handleManualPayGet(orderId: string, userId: string): Promi
         ...(labels ? { labels } : {}),
         ...(qr ? { qr } : {}),
         ...(reference && reference !== order.order_number ? { reference } : {}),
-        // Abroad the app checks a reference by the same rule and says so in these words.
-        ...(abroad ? { referenceFormat: (await getTranslations('checkout'))('manualPay.errors.referenceFormat') } : {}),
+        ...(tc ? { referenceFormat: tc('manualPay.errors.referenceFormat') } : {}),
+        ...(notes.length ? { notes } : {}),
       },
       { headers: { 'Cache-Control': 'private, no-store' } }
     )

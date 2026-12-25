@@ -118,6 +118,25 @@ describe('ManualPayClient', () => {
     expect((posts()[0][1].body as FormData).get('reference')).toBe('ref;1')
   })
 
+  it('tells a shopper abroad how to pay by PayPal and that Zelle has no buyer protection; India reads nothing new', async () => {
+    const paypal = 'In PayPal, pay for goods and services, never with Friends and Family.'
+    const zelle = 'A payment this way is not covered by a buyer protection of the payment service.'
+    fetchMock.mockResolvedValue(json(true, view))
+    const india = render(screenFor())
+    await screen.findByText('pay@shop.example')
+    expect(screen.queryByText(paypal)).toBeNull()
+    india.unmount()
+
+    store.region = { country: 'US', currency: 'USD', timeZone: 'America/New_York', taxRegime: 'sales_tax', fyStartMonth: 1, isIndia: false }
+    const us = render(screenFor())
+    expect(await screen.findByText(paypal)).toBeTruthy()
+    us.unmount()
+    fetchMock.mockResolvedValue(json(true, { ...view, method: { ...method, type: 'zelle', name: 'Zelle', link: '' } }))
+    render(screenFor())
+    expect(await screen.findByText(zelle)).toBeTruthy()
+    expect(screen.queryByText(paypal)).toBeNull()
+  })
+
   it('shows a payment that is being checked instead of the form', async () => {
     fetchMock.mockResolvedValue(json(true, { ...view, canSubmit: false, proof: sent }))
     render(screenFor())

@@ -17,6 +17,7 @@ import {
   MANUAL_PAYMENTS_SWITCH,
   MAX_MANUAL_METHODS,
   METHOD_FIELDS,
+  methodNotes,
   methodProblem,
   missingFields,
   newMethodId,
@@ -179,6 +180,10 @@ export default function ManualPaymentMethodsCard({ initial, switchOn }: { initia
                     <FormField label={t('manualPay.name')} htmlFor={`${fid}-name`} hint={t('manualPay.nameHint')}>
                       <TextInput id={`${fid}-name`} value={m.name} maxLength={MANUAL_LIMITS.name} placeholder={typeLabel(m.type)} onChange={e => set(m.id, { name: e.target.value })} disabled={!canWrite} />
                     </FormField>
+                    {region && !region.isIndia && methodNotes(m.type).map(n => (
+                      // i18n-keys: admin.core.manualPay.notes.*
+                      <p key={n} className="text-xs text-foreground-muted md:col-span-2">{t(`manualPay.notes.${n}`)}</p>
+                    ))}
                     {METHOD_FIELDS[m.type].map(f => (
                       // i18n-keys: admin.core.manualPay.check.*
                       <FormField

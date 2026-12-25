@@ -87,6 +87,14 @@ export const TYPE_COUNTRIES: Partial<Record<ManualMethodType, readonly string[]>
  * their order. A store abroad: its own country's first (a national scheme before SEPA), then the rest, 'other' last.
  * `keep` (a saved method's type, the one picked now) always stays in the list.
  */
+export type MethodNote = 'paypal' | 'noProtection'
+
+// Payments these ways have no buyer protection of the payment service.
+const NO_PROTECTION: readonly ManualMethodType[] = ['intl_bank', 'sepa', 'uk_bank', 'spei', 'payid', 'zelle', 'wise', 'cash_app', 'venmo']
+
+/** The notes shoppers and owners abroad read with a method: PayPal's goods and services, no buyer protection. */
+export const methodNotes = (type: ManualMethodType): MethodNote[] => (type === 'paypal' ? ['paypal'] : NO_PROTECTION.includes(type) ? ['noProtection'] : [])
+
 export function offeredMethodTypes(region: { country: string; isIndia: boolean } | null | undefined, keep: readonly ManualMethodType[] = []): ManualMethodType[] {
   let list: ManualMethodType[]
   if (!region || region.isIndia) list = [...CLASSIC_METHOD_TYPES]
