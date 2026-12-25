@@ -1,7 +1,7 @@
 import { Children, type ReactNode } from 'react'
 import { Pressable, View, type ViewProps } from 'react-native'
 import Animated from 'react-native-reanimated'
-import { ChevronRight } from 'lucide-react-native'
+import { ChevronRight } from './dir-icons'
 import { status, useTokens } from '../theme'
 import { Text } from './Text'
 import { cn } from './cn'

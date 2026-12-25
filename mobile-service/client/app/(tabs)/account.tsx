@@ -5,9 +5,10 @@ import { useColorScheme } from 'nativewind'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'use-intl'
 import {
-  Bell, Building2, FileText, Gift, Heart, ImageOff, LogIn, LogOut, MapPin, MonitorSmartphone, Package, Receipt, Repeat, Search, Trash2, User,
+  Bell, Building2, FileText, Gift, Heart, ImageOff, MapPin, MonitorSmartphone, Package, Receipt, Repeat, Search, Trash2, User,
   UserPlus,
 } from 'lucide-react-native'
+import { LogIn, LogOut } from '../../src/ui/dir-icons'
 import { clearSearchHistory, getDashboard, getSearchHistory } from '../../src/api/account'
 import { useStoreConfig } from '../../src/hooks/useStoreConfig'
 import { openHref } from '../../src/lib/links'

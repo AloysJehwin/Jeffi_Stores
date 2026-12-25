@@ -8,3 +8,26 @@ export function mirrorGradient<D extends string>(dir: D, rtl: boolean): D {
   if (!rtl) return dir
   return (dir === 'l' ? 'r' : dir === 'r' ? 'l' : dir) as D
 }
+
+/**
+ * A horizontal scroller's offset counted from its first item, or back. In a right-to-left layout RN 0.88 starts the
+ * scroller at its right end on both systems (Android: ReactHorizontalScrollView adjustPositionForContentChangeRTL;
+ * iOS: the scroll view is mirrored by a transform), but contentOffset.x and scrollTo({ x }) still count from the left
+ * edge, as VirtualizedList assumes (_offsetFromScrollEvent). `max` is content width minus viewport width.
+ */
+export const mirrorOffset = (x: number, max: number, rtl: boolean) => (rtl ? Math.max(0, max - x) : x)
+
+/** A finger's sideways move: 1 for the next item, -1 for the previous. Left to right a swipe left is next. */
+export const swipeStep = (dx: number, rtl: boolean): 1 | -1 => ((dx < 0) !== rtl ? 1 : -1)
+
+/** A sideways transform that means "towards the end" (a parallax drift, a switch's knob) turns in a right-to-left layout. */
+export function towardsEnd(tx: number, rtl: boolean) {
+  'worklet' // runs inside animated styles too
+  return rtl ? -tx : tx
+}
+
+/** A tap on a story: -1 (previous) in the `zone` share of the width where the line starts, else 1. `x` is from the left. */
+export function tapStep(x: number, width: number, zone: number, rtl: boolean): 1 | -1 {
+  'worklet'
+  return (rtl ? width - x : x) < width * zone ? -1 : 1
+}

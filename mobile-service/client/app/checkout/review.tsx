@@ -3,7 +3,8 @@ import { View } from 'react-native'
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router'
 import { taxLineName } from '@jeffi/i18n'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft, Banknote, Check, Copy, LogIn, MapPin, ShieldCheck, Truck } from 'lucide-react-native'
+import { Banknote, Check, Copy, MapPin, ShieldCheck, Truck } from 'lucide-react-native'
+import { ArrowLeft, LogIn } from '../../src/ui/dir-icons'
 import { useLocale, useTranslations } from 'use-intl'
 import {
   Badge, Button, Card, EmptyState, Label, Notice, Radio, Screen, ScreenHeader, Skeleton, SummarySkeleton, Text, TextButton, TextField,

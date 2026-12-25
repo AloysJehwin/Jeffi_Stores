@@ -1,6 +1,6 @@
 import { Children, type ReactNode } from 'react'
 import { View, useWindowDimensions } from 'react-native'
-import { ArrowRight } from 'lucide-react-native'
+import { ArrowRight } from '../../ui/dir-icons'
 import { GUTTER, Overline, Text } from '../../ui'
 import { badgeBg } from '../../lib/badge'
 import { status } from '../../theme'

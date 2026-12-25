@@ -19,6 +19,8 @@ import { PagerDots, type PagerDotsProps } from './PagerDots'
 import { GUTTER } from './Screen'
 import { useMotion } from './motion'
 import { useAutoplay, useSwipe } from './paging'
+import { mirrorOffset, towardsEnd } from '../lib/rtl'
+import { RTL } from './rtl'
 
 // React Native 0.88 moved onAccessibilityAction out of AccessibilityProps; the pages still pass it through.
 type A11yProps = AccessibilityProps & { onAccessibilityAction?: (e: AccessibilityActionEvent) => void }
@@ -119,9 +121,10 @@ const pageRange = (i: number, page: number) => [(i - 1) * page, i * page, (i + 1
 export function usePageParallax({ index, x, page }: PageInfo, drift: number, scale = 1) {
   const still = useMotion().reduced
   const range = pageRange(index, page)
+  const rtl = RTL
   return useAnimatedStyle(() => {
     if (still) return {}
-    const tx = interpolate(x.value, range, [-page * drift, 0, page * drift], Extrapolation.CLAMP)
+    const tx = towardsEnd(interpolate(x.value, range, [-page * drift, 0, page * drift], Extrapolation.CLAMP), rtl)
     return { transform: [{ scale }, { translateX: tx }] }
   })
 }
@@ -219,7 +222,9 @@ function Track<T>({
   const x = useSharedValue(0)
   const active = useRef(0)
 
-  const go = useCallback((i: number, animated: boolean) => ref.current?.scrollTo({ x: i * page, animated }), [ref, page])
+  // x counts from the first page in both directions (lib/rtl mirrorOffset).
+  const rtl = RTL
+  const go = useCallback((i: number, animated: boolean) => ref.current?.scrollTo({ x: mirrorOffset(i * page, (count - 1) * page, rtl), animated }), [ref, page, count, rtl])
   const auto = useAutoplay(() => go((active.current + 1) % count, true), { enabled: autoplay && count > 1, intervalMs })
 
   const indexChange = useRef(onIndexChange)
@@ -233,7 +238,7 @@ function Track<T>({
     [auto]
   )
   const onScroll = useAnimatedScrollHandler(e => {
-    x.value = e.contentOffset.x
+    x.value = rtl ? Math.max(0, e.contentSize.width - e.layoutMeasurement.width - e.contentOffset.x) : e.contentOffset.x
   })
   useAnimatedReaction(
     () => Math.min(count - 1, Math.max(0, Math.round(x.value / page))),

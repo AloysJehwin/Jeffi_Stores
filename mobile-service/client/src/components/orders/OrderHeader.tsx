@@ -1,6 +1,7 @@
 import { Linking, View } from 'react-native'
 import { useRouter } from 'expo-router'
-import { Clock, Eye, KeyRound, Undo2, X } from 'lucide-react-native'
+import { Clock, Eye, KeyRound, X } from 'lucide-react-native'
+import { Undo2 } from '../../ui/dir-icons'
 import { useTranslations } from 'use-intl'
 import { fmtDate } from '../../lib/format'
 import { orderStatusLabel } from '../account/ui'

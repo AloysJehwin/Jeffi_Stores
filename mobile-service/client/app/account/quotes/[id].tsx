@@ -4,7 +4,8 @@ import { Image } from 'expo-image'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useInfiniteQuery, useQuery, useQueryClient, type InfiniteData } from '@tanstack/react-query'
 import { useTranslations } from 'use-intl'
-import { Check, CheckCircle2, ClipboardCheck, CreditCard, ExternalLink, FileText, ImageOff, MessageSquare, Pencil, Send } from 'lucide-react-native'
+import { Check, CheckCircle2, ClipboardCheck, CreditCard, ExternalLink, FileText, ImageOff, MessageSquare, Pencil } from 'lucide-react-native'
+import { Send } from '../../../src/ui/dir-icons'
 import {
   getRfq,
   getRfqMessages,
