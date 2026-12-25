@@ -65,6 +65,83 @@ describe('TemplatePicker', () => {
   })
 })
 
+describe('TemplatePicker in a support inbox', () => {
+  const answer = (templates: unknown[]) =>
+    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(new Response(JSON.stringify({ provider: 'meta', templates }), { status: 200 }))))
+  const REPLY = { slug: 'support/reply', name: 'Reply template', body: 'Message from Support: {{1}}', variables: ['message'], category: 'UTILITY', header: null, approved: true }
+  const SALE = { slug: 'promo/sale', name: 'Sale offer', body: 'Big sale this week.', variables: [], category: 'MARKETING', header: null, approved: true }
+
+  it('loads its own source and leaves out templates still waiting for approval', async () => {
+    const source = '/api/admin/ecom/support/templates?number=team'
+    render(<TemplatePicker onSend={vi.fn()} source={source} approvedOnly />)
+    await open()
+    expect(await screen.findByText('Order update')).toBeTruthy()
+    expect(fetch).toHaveBeenCalledWith(source)
+    expect(screen.queryByText('New arrivals')).toBeNull()
+    expect(screen.queryByText('waiting for Meta approval')).toBeNull()
+  })
+
+  it("says why an approved template can't be sent here and keeps it from being picked", async () => {
+    answer([...TEMPLATES, SALE])
+    render(<TemplatePicker onSend={vi.fn()} unavailable={tpl => (tpl.category === 'MARKETING' ? 'Needs their agreement to marketing' : null)} />)
+    await open()
+    expect(await screen.findByText('Needs their agreement to marketing')).toBeTruthy()
+    expect(screen.getByText('Sale offer').closest('[role="option"]')?.getAttribute('aria-disabled')).toBe('true')
+    expect((screen.getByText('Sale offer').closest('button') as HTMLButtonElement).disabled).toBe(true)
+    expect(screen.getByText('Order update').closest('[role="option"]')?.getAttribute('aria-disabled')).toBe('false')
+    fireEvent.click(screen.getByText('Sale offer'))
+    expect(screen.queryByTestId('template-preview')).toBeNull()
+  })
+
+  it('lists the free-text entry first and selected, and sends the words through it', async () => {
+    answer([REPLY, ...TEMPLATES])
+    const onSend = vi.fn()
+    const leadSend = vi.fn().mockResolvedValue(true)
+    const lead = (value: string) => ({ name: 'Your words', hint: 'Sent in the reply template', value, field: <textarea aria-label="Words" readOnly value={value} />, previewSlug: 'support/reply', onSend: leadSend })
+    const { rerender } = render(<TemplatePicker onSend={onSend} lead={lead('')} />)
+    const input = (await screen.findByLabelText('Search templates')) as HTMLInputElement
+    expect(input.value).toBe('Your words')
+    expect(screen.getByLabelText('Words')).toBeTruthy()
+    const send = screen.getByText('Send template').closest('button') as HTMLButtonElement
+    expect(send.disabled).toBe(true)
+    rerender(<TemplatePicker onSend={onSend} lead={lead('The store is back up')} />)
+    await waitFor(() => expect(screen.getByTestId('template-preview').textContent).toBe('Message from Support: The store is back up'))
+    fireEvent.click(send)
+    await waitFor(() => expect(leadSend).toHaveBeenCalledWith('The store is back up'))
+    expect(onSend).not.toHaveBeenCalled()
+    fireEvent.focus(input)
+    const options = screen.getAllByRole('option')
+    expect(options[0].textContent).toContain('Your words')
+    expect(options[0].getAttribute('aria-selected')).toBe('true')
+    // The template the words go out in is not listed again.
+    expect(screen.queryByText('Reply template')).toBeNull()
+    fireEvent.click(screen.getByText('Order update'))
+    expect(screen.queryByLabelText('Words')).toBeNull()
+    fireEvent.focus(input)
+    fireEvent.click(screen.getByText('Your words'))
+    expect(screen.getByLabelText('Words')).toBeTruthy()
+    expect(input.value).toBe('Your words')
+  })
+
+  it('closes its list on Escape without closing what holds it', async () => {
+    const outer = vi.fn()
+    render(
+      <div onKeyDown={outer}>
+        <TemplatePicker onSend={vi.fn()} />
+      </div>
+    )
+    await open()
+    const input = screen.getByLabelText('Search templates')
+    expect(screen.getByRole('listbox')).toBeTruthy()
+    fireEvent.keyDown(input, { key: 'Escape' })
+    expect(screen.queryByRole('listbox')).toBeNull()
+    expect(outer).not.toHaveBeenCalled()
+    // Closed: the next Escape is the holder's.
+    fireEvent.keyDown(input, { key: 'Escape' })
+    expect(outer).toHaveBeenCalledTimes(1)
+  })
+})
+
 describe('template helpers', () => {
   it('falls back to placeholder tokens when names do not line up', () => {
     expect(variableKeys({ body: 'a {{1}} b {{2}}', variables: [] })).toEqual(['1', '2'])
