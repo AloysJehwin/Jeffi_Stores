@@ -6,6 +6,7 @@ import { billingOverview } from '@controller/lib/billing/overview'
 import { currentSubscription, pendingReplacement, type BillingSubscription } from '@controller/lib/billing/subscription'
 import { getTenantBillingCharges } from '@controller/lib/overviews/ecom-billing'
 import { hasOwnDelhiveryToken, hasOwnShiprocketAuth, storedPhonePeCreds, storedRazorpayKeys } from '@/lib/integrations/resolve'
+import { isIndiaStore } from '@/lib/region/country-policy'
 import { DETAIL_PAGE_SIZE, loadTenantDetail, pageParam } from '@controller/lib/ecom/detail'
 import TenantObjectHeader from '@controller/components/admin/ecom/TenantObjectHeader'
 import { Field, FieldGrid, Section } from '@controller/components/admin/ecom/EcomUI'
@@ -85,8 +86,11 @@ export default async function TenantBillingPage({ params, searchParams }: { para
   const wp = Math.min(WALLET_PAGES, pageParam(sp.wp))
   const cp = pageParam(sp.cp)
   // A store's sales add up in its own currency; the settlement balance, wallet and plan are rupees.
-  const currency = rowRegion(t).currency
+  const region = rowRegion(t)
+  const currency = region.currency
   const sales = (v: number) => money(v, currency, 2)
+  // Abroad: no Razorpay, UPI, Delhivery or Shiprocket account to switch, and no payouts through the platform.
+  const india = isIndiaStore(region)
 
   const [billing, wallet, spend, ownRazorpayCreds, ownDelhiveryCreds, ownShiprocketCreds, phonePeCreds, upiId, sub] = await Promise.all([
     getTenantBilling(id, {
@@ -132,18 +136,20 @@ export default async function TenantBillingPage({ params, searchParams }: { para
         <Tile label={tr('billing.tables.cod')} value={sales(totals.codGross)} />
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6">
-        <Section title={tr('billing.detail.accounts')}>
-          <div className="divide-y divide-border-default">
-            <AccountModeToggle tenantId={id} initial={t.own_razorpay === true} hasOwnCreds={ownRazorpayCreds} />
-            {d.isStore && <UpiModeToggle tenantId={id} initial={t.upi_mode ?? 'auto'} hasPhonePe={phonePeCreds} upiId={upiId} />}
-            {d.isStore && <DeliveryModeToggle tenantId={id} initial={t.own_delhivery === true} hasOwnCreds={ownDelhiveryCreds} />}
-            {d.isStore && <DeliveryModeToggle tenantId={id} carrier="shiprocket" initial={t.own_shiprocket === true} hasOwnCreds={ownShiprocketCreds} />}
-            <SettingRow title={tr('billing.detail.settlements')} value={tr('billing.detail.reconcileCaptured')} hint={tr('billing.detail.reconcileHint')}>
-              <ReconcileButton tenantId={id} />
-            </SettingRow>
-          </div>
-        </Section>
+      <div className={`grid grid-cols-1 gap-5 sm:gap-6 ${india ? 'lg:grid-cols-2' : ''}`}>
+        {india && (
+          <Section title={tr('billing.detail.accounts')}>
+            <div className="divide-y divide-border-default">
+              <AccountModeToggle tenantId={id} initial={t.own_razorpay === true} hasOwnCreds={ownRazorpayCreds} />
+              {d.isStore && <UpiModeToggle tenantId={id} initial={t.upi_mode ?? 'auto'} hasPhonePe={phonePeCreds} upiId={upiId} />}
+              {d.isStore && <DeliveryModeToggle tenantId={id} initial={t.own_delhivery === true} hasOwnCreds={ownDelhiveryCreds} />}
+              {d.isStore && <DeliveryModeToggle tenantId={id} carrier="shiprocket" initial={t.own_shiprocket === true} hasOwnCreds={ownShiprocketCreds} />}
+              <SettingRow title={tr('billing.detail.settlements')} value={tr('billing.detail.reconcileCaptured')} hint={tr('billing.detail.reconcileHint')}>
+                <ReconcileButton tenantId={id} />
+              </SettingRow>
+            </div>
+          </Section>
+        )}
 
         {d.isStore && (
           <Section title={tr('billing.detail.storePlan')}>
@@ -155,8 +161,8 @@ export default async function TenantBillingPage({ params, searchParams }: { para
               <Field label={tr('billing.cost.planFee')} value={<span className="tabular-nums">{t.monthly_price_inr ? inr(t.monthly_price_inr) : '—'}</span>} />
               <Field label={tr('billing.cost.infraRate')} value={<span className="tabular-nums">{inrHr(cost.priceHour)}</span>} />
               <Field label={tr('billing.detail.infraThisMonth')} value={<span className="tabular-nums">{cost.mtdEstimate == null ? '—' : tr('billing.cost.estimate', { amount: inr(cost.mtdEstimate) })}</span>} />
-              <Field label={tr('billing.detail.payout')} value={t.daily_payout ? tr('billing.detail.daily') : tr('billing.detail.weekly')} />
-              <Field wide label={tr('billing.detail.linkedAccount')} value={<Copyable value={t.razorpay_linked_account_id} />} />
+              {india && <Field label={tr('billing.detail.payout')} value={t.daily_payout ? tr('billing.detail.daily') : tr('billing.detail.weekly')} />}
+              {india && <Field wide label={tr('billing.detail.linkedAccount')} value={<Copyable value={t.razorpay_linked_account_id} />} />}
             </FieldGrid>
             <p className="mt-3 text-xs text-foreground-muted">{tr('billing.detail.planNote')}</p>
           </Section>
@@ -238,7 +244,7 @@ export default async function TenantBillingPage({ params, searchParams }: { para
         )}
       </Section>
 
-      <Section title={tr('billing.detail.shippingWallet')} action={<WalletCredit tenantId={id} />}>
+      <Section title={india ? tr('billing.detail.shippingWallet') : tr('tenantDetail.kpi.wallet')} action={<WalletCredit tenantId={id} />}>
         {!wallet ? (
           <p className="text-sm text-foreground-muted">{tr('billing.detail.walletUnreadable')}</p>
         ) : (
@@ -252,10 +258,10 @@ export default async function TenantBillingPage({ params, searchParams }: { para
               {wallet.unlimited ? <Tile label={tr('billing.detail.netBalance')} value={inr(wallet.balance, 2)} /> : <Tile label={tr('billing.detail.minimum')} value={inr(wallet.minBalance, 2)} />}
               <Tile label={tr('billing.detail.spent30')} value={spend ? inr(spend.month, 2) : '—'} />
               <Tile label={tr('billing.detail.spentAll')} value={spend ? inr(spend.total, 2) : '—'} />
-              <Tile label={tr('billing.detail.shipsOn')} value={`Delhivery: ${t.own_delhivery ? tr('billing.detail.own') : tr('billing.detail.platform')} · Shiprocket: ${t.own_shiprocket ? tr('billing.detail.own') : tr('billing.detail.platform')}`} />
+              {india && <Tile label={tr('billing.detail.shipsOn')} value={`Delhivery: ${t.own_delhivery ? tr('billing.detail.own') : tr('billing.detail.platform')} · Shiprocket: ${t.own_shiprocket ? tr('billing.detail.own') : tr('billing.detail.platform')}`} />}
             </div>
             <UnlimitedWalletToggle tenantId={id} initial={wallet.unlimited} locked={t.kind === 'flagship'} />
-            <p className="text-xs text-foreground-muted">{tr('billing.detail.walletNote')}</p>
+            {india && <p className="text-xs text-foreground-muted">{tr('billing.detail.walletNote')}</p>}
             <WalletTable rows={walletRows} hasNext={walletNext} paging={{ page: wp, pageSize: DETAIL_PAGE_SIZE, param: 'wp' }} />
           </div>
         )}
