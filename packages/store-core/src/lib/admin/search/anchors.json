@@ -489,6 +489,8 @@
     {"page":"/admin/settings/site-controls","id":"payments-surcharge-flat","kind":"field","key":"admin.core.siteControls.payments.surchargeFlat","tabs":["payments"],"in":"site-controls-payments"},
     {"page":"/admin/settings/site-controls","id":"payments-surcharge-pct","kind":"field","key":"admin.core.siteControls.payments.surchargePct","tabs":["payments"],"in":"site-controls-payments"},
     {"page":"/admin/settings/site-controls","id":"payments-upi","kind":"field","key":"admin.core.siteControls.payments.upi","tabs":["payments"],"in":"site-controls-payments","hint":"admin.core.siteControls.payments.upiHint"},
+    {"page":"/admin/settings/site-controls","id":"paypal-client-id-label","kind":"field","key":"admin.core.integrations.paypal.clientIdLabel","tabs":["payments"]},
+    {"page":"/admin/settings/site-controls","id":"paypal-secret-label","kind":"field","key":"admin.core.integrations.paypal.secretLabel","tabs":["payments"]},
     {"page":"/admin/settings/site-controls","id":"pinterest","kind":"field","text":"Pinterest","tabs":["store"],"in":"site-controls-social"},
     {"page":"/admin/settings/site-controls","id":"same-day-cutoff","kind":"field","key":"admin.core.siteControls.sameDay.cutoff","tabs":["orders"],"in":"site-controls-same-day","hint":"admin.core.siteControls.sameDay.cutoffHint"},
     {"page":"/admin/settings/site-controls","id":"same-day-deliver-by","kind":"field","key":"admin.core.siteControls.sameDay.deliverBy","tabs":["orders"],"in":"site-controls-same-day","hint":"admin.core.siteControls.sameDay.deliverByHint"},
