@@ -249,7 +249,7 @@ export default function ProductCard({
             )}
 
             {((ribbon === undefined ? bizDiscountPct > 0 || shownMrpDiscount > 0 || discountPct > 0 : !!ribbon) || badge || digital) && (
-              <div className="absolute top-2 left-2 max-[389px]:left-1 flex flex-col items-start gap-1">
+              <div className="absolute top-2 start-2 max-[389px]:left-1 flex flex-col items-start gap-1">
                 {/* The owner's ribbon replaces the offer label. A business offer is the only automatic one; SALE only when no % pill says it already. */}
                 {ribbon !== undefined ? (
                   ribbon && <div className={`${ribbonPillCls(ribbon)} ${BADGE}`}>{ribbon.text}</div>
@@ -279,11 +279,11 @@ export default function ProductCard({
               </div>
             )}
 
-            <div className="absolute bottom-2 left-2 flex flex-col gap-0.5">
+            <div className="absolute bottom-2 start-2 flex flex-col gap-0.5">
               <ProductWarningBadges fragile={fragile} hazardous={hazardous} flammable={flammable} size="xs" />
             </div>
           </div>
-          <div className="absolute top-2 right-2 z-10 flex items-center gap-3">
+          <div className="absolute top-2 end-2 z-10 flex items-center gap-3">
             {!isBusiness && (
               <button
                 onClick={handleWishlist}
@@ -308,7 +308,7 @@ export default function ProductCard({
               </svg>
             </button>
           </div>
-          <div className="absolute bottom-2 right-2 z-10">
+          <div className="absolute bottom-2 end-2 z-10">
             <QuickAddButton
               productId={id}
               productName={name}
@@ -381,7 +381,7 @@ export default function ProductCard({
               <span className={`text-xs font-medium whitespace-nowrap ${inStock ? 'text-green-700 dark:text-green-400' : 'text-red-600'}`}>
                 {digital ? t('card.instantAccess') : inStock ? t('product.stock.inStock') : t('product.stock.outOfStock')}
               </span>
-              <span className="text-accent-500 group-hover:text-accent-600 font-semibold text-xs sm:text-sm whitespace-nowrap transition-all group-hover:translate-x-1">
+              <span className="text-accent-500 group-hover:text-accent-600 font-semibold text-xs sm:text-sm whitespace-nowrap transition-all group-hover:translate-x-1 rtl:group-hover:-translate-x-1">
                 {t('card.viewDetails')} &#x2192;
               </span>
             </div>

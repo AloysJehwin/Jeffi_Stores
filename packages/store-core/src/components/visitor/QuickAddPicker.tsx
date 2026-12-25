@@ -176,7 +176,7 @@ export function QuickAddHeaderActions({
           onClose()
         }}
         aria-label={tc('actions.close')}
-        className="ui-btn flex-shrink-0 w-11 h-11 -mr-2 sm:mr-0 sm:w-7 sm:h-7 rounded-full text-xl sm:text-base text-foreground-muted hover:text-foreground flex items-center justify-center"
+        className="ui-btn flex-shrink-0 w-11 h-11 -me-2 sm:me-0 sm:w-7 sm:h-7 rounded-full text-xl sm:text-base text-foreground-muted hover:text-foreground flex items-center justify-center"
       >
         &#215;
       </button>

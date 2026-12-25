@@ -36,7 +36,7 @@ export function AccordionItem({ title, first = false, className, children }: { t
         aria-expanded={isOpen}
         aria-controls={`${id}-panel`}
         onClick={() => (ctx ? ctx.toggle(key) : setSolo(o => !o))}
-        className="flex min-h-[52px] w-full items-center justify-between gap-4 py-3 text-left font-medium text-foreground"
+        className="flex min-h-[52px] w-full items-center justify-between gap-4 py-3 text-start font-medium text-foreground"
       >
         {title}
         <ChevronDown aria-hidden className={`h-5 w-5 shrink-0 text-foreground-muted transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`} />

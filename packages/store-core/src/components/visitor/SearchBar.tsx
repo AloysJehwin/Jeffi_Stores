@@ -289,7 +289,7 @@ export default function SearchBar({ isOpen, onOpen, onClose, basePath = '/produc
         <form onSubmit={handleSubmit} role="search">
           <div className="relative">
             <svg
-              className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-foreground-muted"
+              className="absolute start-4 top-1/2 -translate-y-1/2 w-5 h-5 text-foreground-muted"
               fill="none"
               viewBox="0 0 24 24"
               stroke="currentColor" aria-hidden="true">
@@ -311,9 +311,9 @@ export default function SearchBar({ isOpen, onOpen, onClose, basePath = '/produc
               placeholder={t('placeholderAll')}
               autoComplete="off"
               tabIndex={isOpen ? 0 : -1}
-              className="ui-input w-full pl-11 pr-28 sm:pr-24 py-3 rounded-full border border-border-secondary bg-surface-elevated text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500 text-base sm:text-sm shadow-lg [&::-webkit-search-cancel-button]:appearance-none"
+              className="ui-input w-full ps-11 pe-28 sm:pe-24 py-3 rounded-full border border-border-secondary bg-surface-elevated text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500 text-base sm:text-sm shadow-lg [&::-webkit-search-cancel-button]:appearance-none"
             />
-            <div className="absolute right-1 sm:right-2 top-1/2 -translate-y-1/2 flex items-center gap-0 sm:gap-1">
+            <div className="absolute end-1 sm:end-2 top-1/2 -translate-y-1/2 flex items-center gap-0 sm:gap-1">
               {query && (
                 <button
                   type="button"
@@ -534,7 +534,7 @@ export default function SearchBar({ isOpen, onOpen, onClose, basePath = '/produc
                               </p>
                             </div>
                             <svg
-                              className="w-4 h-4 text-foreground-muted flex-shrink-0"
+                              className="w-4 h-4 text-foreground-muted flex-shrink-0 rtl:-scale-x-100"
                               fill="none"
                               viewBox="0 0 24 24"
                               stroke="currentColor" aria-hidden="true">

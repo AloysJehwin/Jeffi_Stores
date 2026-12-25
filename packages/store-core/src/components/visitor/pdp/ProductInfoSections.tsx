@@ -52,7 +52,7 @@ export default function ProductInfoSections({ product, faqs = [] }: { product: R
         <section className="grid grid-cols-1 gap-6 md:grid-cols-2">
           {box.length > 0 && (
             <Block title={t('inBox')}>
-              <ul className="list-disc space-y-1 pl-5 text-sm text-foreground-secondary">
+              <ul className="list-disc space-y-1 ps-5 text-sm text-foreground-secondary">
                 {box.map((b, i) => (
                   <li key={i}>{b}</li>
                 ))}

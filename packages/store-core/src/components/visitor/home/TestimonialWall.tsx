@@ -30,7 +30,7 @@ function TestimonialCard({ t }: { t: Testimonial }) {
       </blockquote>
       <figcaption className="pt-3 border-t border-border-default text-xs">
         <span className="font-semibold text-foreground">{t.author}</span>
-        {t.verified && <span className="ml-2 text-accent-600 dark:text-accent-400">{tr('verified')}</span>}
+        {t.verified && <span className="ms-2 text-accent-600 dark:text-accent-400">{tr('verified')}</span>}
         <Link
           href={`/products/${t.productSlug}`}
           className="block mt-1 text-foreground-muted hover:text-accent-600 truncate"

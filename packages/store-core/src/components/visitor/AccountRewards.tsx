@@ -250,7 +250,7 @@ function HowItWorks({ program }: { program: RewardsData['program'] }) {
   return (
     <div className={CARD}>
       <h2 className="ui-heading font-semibold text-foreground">{t('rewards.how.title')}</h2>
-      <ul className="mt-3 space-y-1.5 text-sm text-foreground-secondary list-disc pl-5">
+      <ul className="mt-3 space-y-1.5 text-sm text-foreground-secondary list-disc ps-5">
         <li>{t('rewards.how.earn', { amount: money(fmt, program.rupeesPerPoint) })}</li>
         <li>
           {program.creditDelayDays > 0
@@ -263,21 +263,21 @@ function HowItWorks({ program }: { program: RewardsData['program'] }) {
       <div className="mt-4 overflow-x-auto">
         <table className="w-full text-sm">
           <thead>
-            <tr className="text-left text-xs uppercase tracking-wide text-foreground-muted">
-              <th className="py-2 pr-4 font-medium">{t('rewards.how.tier')}</th>
-              <th className="py-2 pr-4 font-medium">{t('rewards.how.pointsNeeded')}</th>
+            <tr className="text-start text-xs uppercase tracking-wide text-foreground-muted">
+              <th className="py-2 pe-4 font-medium">{t('rewards.how.tier')}</th>
+              <th className="py-2 pe-4 font-medium">{t('rewards.how.pointsNeeded')}</th>
               <th className="py-2 font-medium">{t('rewards.how.rate')}</th>
             </tr>
           </thead>
           <tbody>
             {program.tiers.map(tier => (
               <tr key={tier.key} className="border-t border-border-default text-foreground-secondary">
-                <td className="py-2 pr-4">
+                <td className="py-2 pe-4">
                   <span className={`ui-badge inline-block px-2 py-0.5 rounded-full text-xs font-medium ${TIER_BADGE[tier.key] ?? TIER_BADGE.bronze}`}>
                     {tierLabel(tier, t)}
                   </span>
                 </td>
-                <td className="py-2 pr-4">{fmt.number(tier.minPoints)}</td>
+                <td className="py-2 pe-4">{fmt.number(tier.minPoints)}</td>
                 <td className="py-2">{tier.multiplier}x</td>
               </tr>
             ))}

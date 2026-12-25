@@ -62,20 +62,20 @@ export default function CountdownDealBanner({
               )}
               {product.ribbon !== undefined ? (
                 product.ribbon && (
-                  <span className={`${ribbonPillCls(product.ribbon)} absolute top-3 left-3 px-2.5 py-1 rounded-full text-sm font-bold`}>
+                  <span className={`${ribbonPillCls(product.ribbon)} absolute top-3 start-3 px-2.5 py-1 rounded-full text-sm font-bold`}>
                     {product.ribbon.text}
                   </span>
                 )
               ) : (
                 product.mrpDiscount > 0 && (
-                  <span className="ui-badge absolute top-3 left-3 bg-accent-500 dark:bg-accent-600 text-white px-2.5 py-1 rounded-full text-sm font-bold">
+                  <span className="ui-badge absolute top-3 start-3 bg-accent-500 dark:bg-accent-600 text-white px-2.5 py-1 rounded-full text-sm font-bold">
                     {t('product.price.off', { percent: product.mrpDiscount })}
                   </span>
                 )
               )}
             </Link>
 
-            <div className="flex flex-col items-center md:items-start text-center md:text-left gap-3">
+            <div className="flex flex-col items-center md:items-start text-center md:text-start gap-3">
               <p className="text-primary-500 text-[10px] font-black uppercase tracking-[0.2em]">
                 {eyebrow ?? t('home.countdownDeal.eyebrow')}
               </p>

@@ -13,14 +13,14 @@ const ARROW: Record<ArrowsVariant, { base: string; prev: string; next: string; i
     base: 'ui-btn absolute top-1/2 z-30 hidden -translate-y-1/2 rounded-full border border-white/25 bg-black/30 p-3 text-white backdrop-blur-sm transition-colors hover:bg-black/50 disabled:pointer-events-none disabled:opacity-0 md:inline-flex',
     prev: 'start-4',
     next: 'end-4',
-    icon: 'h-5 w-5',
+    icon: 'h-5 w-5 rtl:-scale-x-100',
   },
   // Partly outside a row of cards on the page surface, sm and up; 16px out stays inside the page gutter.
   rail: {
     base: 'ui-btn hidden sm:flex absolute top-1/2 -translate-y-1/2 z-10 w-11 h-11 items-center justify-center rounded-full bg-surface-elevated border border-border-default shadow-sm text-foreground disabled:opacity-0 transition-opacity',
     prev: 'start-0 -translate-x-4 rtl:translate-x-4',
     next: 'end-0 translate-x-4 rtl:-translate-x-4',
-    icon: 'w-4 h-4',
+    icon: 'w-4 h-4 rtl:-scale-x-100',
   },
 }
 

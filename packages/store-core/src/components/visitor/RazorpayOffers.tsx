@@ -74,7 +74,7 @@ export default function RazorpayOffers() {
         autoplay={AUTO_MS}
         className="ui-card relative rounded-lg overflow-hidden h-11 sm:h-10"
         slideClassName="duration-500"
-        dots={{ size: 'sm', label: i => t('offers.dot', { number: i + 1 }), className: 'absolute right-2 bottom-1.5 z-20' }}
+        dots={{ size: 'sm', label: i => t('offers.dot', { number: i + 1 }), className: 'absolute end-2 bottom-1.5 z-20' }}
       >
         {offers.map((offer, i) => (
           <LocaleLink
@@ -97,7 +97,7 @@ export default function RazorpayOffers() {
             </svg>
             <span className="text-[11px] text-white/90 truncate">{offer.title}</span>
             {subtitle(offer) && (
-              <span className="text-[10px] text-white/60 shrink-0 ml-auto hidden sm:block">{subtitle(offer)}</span>
+              <span className="text-[10px] text-white/60 shrink-0 ms-auto hidden sm:block">{subtitle(offer)}</span>
             )}
           </LocaleLink>
         ))}

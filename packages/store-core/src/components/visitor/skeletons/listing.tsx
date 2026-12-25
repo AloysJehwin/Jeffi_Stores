@@ -120,9 +120,9 @@ export function ListingToolbarSkeleton() {
       </span>
       <span className="shrink-0 flex items-center h-11 lg:h-9 w-[5.5rem] lg:w-[4.5rem] border border-border-default rounded-lg overflow-hidden">
         <span className="flex-1 h-full bg-accent-50 dark:bg-accent-900/20" />
-        <span className="flex-1 h-full border-l border-border-default" />
+        <span className="flex-1 h-full border-s border-border-default" />
       </span>
-      <div className="hidden lg:flex ml-auto">
+      <div className="hidden lg:flex ms-auto">
         <SortDropdownSkeleton />
       </div>
     </div>
@@ -274,7 +274,7 @@ export function TaxonomyIndexSkeleton({ title, subtitle, kind }: { title: string
               )}
               <div className="mt-4 flex items-center text-accent-500 font-semibold text-sm">
                 {t('listing.browseProducts')}
-                <svg className="w-4 h-4 ml-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <svg className="w-4 h-4 ms-1 rtl:-scale-x-100" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
                 </svg>
               </div>

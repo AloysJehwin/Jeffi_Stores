@@ -185,7 +185,7 @@ export default function RewardsGame({ game, eyebrow, title, ctaLabel }: RewardsG
     <section className="py-12 md:py-20 bg-surface-secondary overflow-x-clip">
       <div className="container mx-auto px-4">
         <div className="grid items-center gap-8 md:grid-cols-2 md:gap-12">
-          <div className="flex flex-col items-center gap-3 text-center md:items-start md:text-left">
+          <div className="flex flex-col items-center gap-3 text-center md:items-start md:text-start">
             <p className="text-primary-500 text-[10px] font-black uppercase tracking-[0.2em]">
               {eyebrow ?? t('eyebrow')}
             </p>
@@ -317,7 +317,7 @@ function ResultCard({
           ? t('againTomorrow')
           : t('againWeek')
   return (
-    <div className="ui-card mt-2 w-full rounded-2xl border border-border-default bg-surface-elevated p-5 text-left shadow-sm">
+    <div className="ui-card mt-2 w-full rounded-2xl border border-border-default bg-surface-elevated p-5 text-start shadow-sm">
       <p className="text-primary-500 text-[10px] font-black uppercase tracking-[0.2em]">
         {fresh ? (coupon ? t('won') : t('thisTime')) : t('lastPlay')}
       </p>

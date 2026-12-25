@@ -52,7 +52,7 @@ export default function UserMenu() {
             </div>
           )}
         </div>
-        <div className="hidden lg:block text-left">
+        <div className="hidden lg:block text-start">
           <div className="text-sm font-medium text-foreground">{user.firstName}</div>
         </div>
         <svg

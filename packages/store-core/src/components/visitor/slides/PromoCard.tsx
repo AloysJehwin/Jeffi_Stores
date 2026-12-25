@@ -104,7 +104,7 @@ const CtaPill = ({ label, className }: { label: string; className: string }) => 
     className={`ui-btn inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-xs font-bold text-gray-900 shadow-sm sm:text-sm ${className}`}
   >
     {label}
-    <ArrowRight className="h-4 w-4 transition-transform motion-safe:group-hover:translate-x-0.5" aria-hidden="true" />
+    <ArrowRight className="h-4 w-4 transition-transform rtl:-scale-x-100 motion-safe:group-hover:translate-x-0.5 rtl:motion-safe:group-hover:-translate-x-0.5" aria-hidden="true" />
   </span>
 )
 
@@ -142,7 +142,7 @@ export function PromoCard({ surface = 'bg-[#0d0d0d]', ...p }: PromoFaceProps) {
         {p.footer}
         {p.ctaLabel && <CtaPill label={p.ctaLabel} className="shape-shorter-hide mt-4" />}
       </div>
-      {p.action && <div className="absolute bottom-5 right-5 z-20 md:bottom-6 md:right-6">{p.action}</div>}
+      {p.action && <div className="absolute bottom-5 end-5 z-20 md:bottom-6 md:end-6">{p.action}</div>}
     </Face>
   )
 }
@@ -190,7 +190,7 @@ export function PromoBanner({
           {p.ctaLabel && <CtaPill label={p.ctaLabel} className="shape-shorter-hide mt-4 sm:px-5 sm:py-2.5" />}
         </div>
         {p.action && (
-          <div className="absolute bottom-6 right-6 z-20 sm:bottom-10 sm:right-10 lg:bottom-14 lg:right-14">
+          <div className="absolute bottom-6 end-6 z-20 sm:bottom-10 sm:end-10 lg:bottom-14 lg:end-14">
             {p.action}
           </div>
         )}

@@ -585,7 +585,7 @@ export function CouponInput({ c }: { c: CartParts }) {
         <p className="text-sm font-semibold text-green-700 dark:text-green-400">{t('parts.couponApplied', { code: appliedCoupon.code })}</p>
         {appliedCoupon.description && <p className="text-xs text-green-600 dark:text-green-500">{appliedCoupon.description}</p>}
       </div>
-      <button type="button" onClick={c.handleRemoveCoupon} className="relative hit-44 shrink-0 text-xs text-red-600 dark:text-red-400 hover:text-red-700 font-medium ml-3">
+      <button type="button" onClick={c.handleRemoveCoupon} className="relative hit-44 shrink-0 text-xs text-red-600 dark:text-red-400 hover:text-red-700 font-medium ms-3">
         {tCommon('actions.remove')}
       </button>
     </div>
@@ -670,7 +670,7 @@ export function SummaryTotals({ c }: { c: CartParts }) {
 }
 
 const arrow = (
-  <svg aria-hidden="true" className="w-5 h-5 ml-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+  <svg aria-hidden="true" className="w-5 h-5 ms-2 rtl:-scale-x-100" fill="none" viewBox="0 0 24 24" stroke="currentColor">
     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
   </svg>
 )

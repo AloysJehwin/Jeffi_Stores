@@ -701,7 +701,7 @@ const OPTION_CLS = (selected: boolean, inStock: boolean) =>
   }`
 
 const SWATCH_CLS = (selected: boolean, inStock: boolean) =>
-  `ui-btn inline-flex items-center gap-2 min-h-[44px] pl-1 pr-3 py-1 rounded-full text-sm font-medium border-2 transition-colors ${
+  `ui-btn inline-flex items-center gap-2 min-h-[44px] ps-1 pe-3 py-1 rounded-full text-sm font-medium border-2 transition-colors ${
     selected ? 'border-accent-500 text-foreground' : 'border-border-default text-foreground-secondary hover:border-accent-400'
   } ${inStock ? '' : 'opacity-60'}`
 
@@ -916,7 +916,7 @@ export function PurchasePrice({ s, compact = false }: { s: ProductPurchase; comp
             {priceText(effectivePrice * unitFactor)}{' '}
             / <UnitLabel label={effectiveUnitLabel} />
           </span>
-          <span className="text-xs text-foreground-muted ml-2">
+          <span className="text-xs text-foreground-muted ms-2">
             (1 <UnitLabel label={effectiveUnitLabel} /> = {unitFactor}{' '}
             <UnitLabel label={s.baseUnitLabel ?? effectiveUnitLabel} /> × {priceText(effectivePrice)})
           </span>
@@ -973,7 +973,7 @@ export function PurchaseQuantity({ s, stock = true }: { s: ProductPurchase; stoc
           )}
         </label>
         {stock && (
-          <div className="ml-auto min-w-0 max-w-full text-right">
+          <div className="ms-auto min-w-0 max-w-full text-end">
             {effectiveStock > 0 ? (
               <div className="flex items-center justify-end gap-2 flex-wrap">
                 <div className="flex items-center gap-1.5">
@@ -1022,7 +1022,7 @@ export function PurchaseQuantity({ s, stock = true }: { s: ProductPurchase; stoc
                           ref={s.addressPickerRef}
                           type="button"
                           onClick={() => s.setShowAddressPicker(v => !v)}
-                          className="ml-1 text-primary-600 dark:text-primary-400 underline underline-offset-2 hover:no-underline"
+                          className="ms-1 text-primary-600 dark:text-primary-400 underline underline-offset-2 hover:no-underline"
                         >
                           {t('delivery.change')}
                         </button>
@@ -1042,7 +1042,7 @@ export function PurchaseQuantity({ s, stock = true }: { s: ProductPurchase; stoc
                         key={i}
                         type="button"
                         onClick={() => s.pickAddress(a.postal_code)}
-                        className="w-full min-h-11 sm:min-h-0 text-left px-3 py-2 hover:bg-surface-secondary text-xs break-words"
+                        className="w-full min-h-11 sm:min-h-0 text-start px-3 py-2 hover:bg-surface-secondary text-xs break-words"
                       >
                         <span className="font-medium block">{a.full_name}</span>
                         <span className="text-foreground-secondary">
@@ -1056,7 +1056,7 @@ export function PurchaseQuantity({ s, stock = true }: { s: ProductPurchase; stoc
           </div>
         )}
       </div>
-      {stock && effectiveStock > 0 && !s.digital && <OptionDeliveryNote days={s.optionExtra.extraDays} charge={s.optionExtra.extraCharge} className="-mt-1 mb-2 space-y-0.5 text-right text-xs text-foreground-secondary" />}
+      {stock && effectiveStock > 0 && !s.digital && <OptionDeliveryNote days={s.optionExtra.extraDays} charge={s.optionExtra.extraCharge} className="-mt-1 mb-2 space-y-0.5 text-end text-xs text-foreground-secondary" />}
       {!s.subscribing && !s.digital && (
         <QuantityInput
           dimension={s.sellUnit?.dimension ?? 'count'}
