@@ -72,6 +72,7 @@ import { MANUAL_SHIPPABLE, hasManualTracking, listTrackingUpdates } from '@/lib/
 import { getStoreRegion } from '@/lib/region/store-region-server'
 import { townLine } from '@/lib/site/address-lines'
 import { isEuropeanStore } from '@/lib/legals/europe'
+import { TaxRows, orderTax } from '@/components/shared/CheckoutTax'
 
 const pill = 'control-md border border-border-default bg-surface-elevated text-foreground hover:bg-surface-secondary'
 const pillIcon = 'control-md control-icon border border-border-default bg-surface-elevated text-foreground-muted hover:bg-surface-secondary hover:text-foreground'
@@ -579,7 +580,7 @@ export default async function OrderDetailsPage({
                   </span>
                 </div>
                 )}
-                {!india && Number(order.tax_amount) > 0 && (
+                {!india && !order.tax_lines && Number(order.tax_amount) > 0 && (
                   <div className="flex justify-between text-sm">
                     <span className="text-foreground-secondary">{t('orders.view.abroad.taxIncluded')}</span>
                     <span className="text-foreground tabular-nums">{rs(order.tax_amount)}</span>
@@ -607,12 +608,17 @@ export default async function OrderDetailsPage({
                     </span>
                   </div>
                 )}
+                <div className="space-y-2 text-sm empty:hidden">
+                  <TaxRows tax={orderTax(order.tax_lines, order.prices_include_tax)} place="above" />
+                </div>
                 <div className="flex justify-between text-lg font-bold pt-2 border-t border-border-default">
                   <span className="text-foreground">{t('orders.view.total')}</span>
                   <span className="text-foreground tabular-nums">
                     {rs(order.total_amount)}
                   </span>
                 </div>
+                <TaxRows tax={orderTax(order.tax_lines, order.prices_include_tax)} place="below" />
+                {order.tax_lines?.length === 0 && <p className="text-xs text-foreground-muted">{t('orders.view.abroad.noTaxRate')}</p>}
               </div>
 
               {/* COD remittance — shown once a COD order is delivered & cash collected */}

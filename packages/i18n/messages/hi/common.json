@@ -161,5 +161,11 @@
     "since": "{date} से सबसे कम कीमत: {price}",
     "short": "30 दिनों में न्यूनतम: {price}",
     "shortSince": "{date} से न्यूनतम: {price}"
+  },
+  "tax": {
+    "including": "{tax} शामिल",
+    "included": "टैक्स शामिल",
+    "atCheckout": "चेकआउट पर टैक्स जोड़ा जाता है",
+    "working": "टैक्स जोड़ा जा रहा है…"
   }
 }

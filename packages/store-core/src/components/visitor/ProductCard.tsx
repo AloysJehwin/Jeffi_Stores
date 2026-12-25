@@ -21,6 +21,7 @@ import { bp } from '@/lib/shared/business-path'
 import { ribbonPillCls } from '@/components/shared/ribbon-styles'
 import type { Ribbon } from '@/lib/catalog/ribbon'
 import { useShopperPrices } from './useShopperPrices'
+import { TaxNote } from '@/components/shared/CheckoutTax'
 
 interface ProductCardProps {
   id: string
@@ -374,6 +375,7 @@ export default function ProductCard({
             {gstEnabled && (
               <p className="text-[11px] sm:text-[10px] text-foreground-muted mb-2 sm:mb-3">{t('product.price.inclTaxes')}</p>
             )}
+            <TaxNote className="text-[11px] sm:text-[10px] text-foreground-muted mb-2 sm:mb-3" />
             {/* Wraps: "Instant access" (digital) plus View Details overflow a narrow card on one line. */}
             <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 mt-1 sm:mt-0">
               <span className={`text-xs font-medium whitespace-nowrap ${inStock ? 'text-green-700 dark:text-green-400' : 'text-red-600'}`}>

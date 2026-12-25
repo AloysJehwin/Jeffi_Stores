@@ -18,6 +18,7 @@ import { status, useTokens } from '../../src/theme'
 import {
   Button, Card, Chip, ChipGroup, EmptyState, IconButton, List, Pill, Screen, Skeleton, Text, confirm, toast, useBottomInset,
 } from '../../src/ui'
+import TaxNote from '../../src/components/TaxNote'
 
 // Mirror of controller-service app/(storefront)/wishlist/page.tsx at the mobile breakpoint.
 
@@ -215,6 +216,7 @@ const WishlistCard = memo(function WishlistCard({
         )}
         {/* An Indian price note; other stores show none. */}
         {isIndia ? <Text className="mb-3 text-[11px] text-foreground-muted">{pc('inclTaxes')}</Text> : null}
+        <TaxNote className="mb-3 text-[11px] text-foreground-muted" />
 
         <View className="mb-3 flex-row items-center justify-between">
           <Text className={`text-xs font-medium ${inStock ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'}`}>

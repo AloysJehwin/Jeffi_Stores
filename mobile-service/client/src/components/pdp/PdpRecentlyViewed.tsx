@@ -11,6 +11,7 @@ import { absUrl } from '../../lib/links'
 import { money } from '../../lib/format'
 import { useRecentlyViewedStore, type RecentProduct } from '../../stores/recentlyViewedStore'
 import { useTokens } from '../../theme'
+import TaxNote from '../TaxNote'
 
 // Mirror of controller-service components/visitor/RecentlyViewed.tsx as the PDP renders it (excludeId, minItems 2).
 
@@ -123,6 +124,7 @@ export default function PdpRecentlyViewed({ excludeId, limit = 6, minItems = 2 }
               ) : null}
             </View>
             {isIndia ? <Text className="text-xs text-foreground-muted">{tr('price.inclTaxesShort')}</Text> : null}
+            <TaxNote className="text-xs text-foreground-muted" />
           </View>
         ) : null}
       </ModalSheet>

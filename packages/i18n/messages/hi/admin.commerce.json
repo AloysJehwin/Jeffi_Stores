@@ -3932,7 +3932,8 @@
         "quantityLine": "मात्रा: {qty} × {price}",
         "taxIncluded": "टैक्स (शामिल)",
         "codFee": "कैश ऑन डिलीवरी शुल्क",
-        "paymentFee": "भुगतान शुल्क"
+        "paymentFee": "भुगतान शुल्क",
+        "noTaxRate": "कोई टैक्स नहीं लिया गया: आपकी कोई दर इस पते से मेल नहीं खाती।"
       }
     },
     "bankProof": {

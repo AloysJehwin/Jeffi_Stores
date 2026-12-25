@@ -22,6 +22,7 @@ import { startBuyNow } from '@/lib/client/buy-now'
 import { useProductLikeShare } from '@/components/visitor/useProductLikeShare'
 import UnitLabel from '@/components/shared/UnitLabel'
 import { unitInForce, unitsInForce } from '@jeffi/api-contracts/src/selling-units'
+import { TaxNote } from '@/components/shared/CheckoutTax'
 
 interface VariantImage {
   id: string
@@ -481,6 +482,7 @@ export default function QuickAddPicker({
                 {inStock ? t('product.stock.inStock') : t('product.stock.outOfStock')}
               </span>
               {india && <span className="text-foreground-muted">{t('card.inclTaxesShort')}</span>}
+              <TaxNote className="text-foreground-muted" />
             </div>
           )}
         </div>

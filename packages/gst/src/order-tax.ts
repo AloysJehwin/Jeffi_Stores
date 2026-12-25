@@ -1,7 +1,7 @@
 // Works out an order's tax from its own rows and writes it onto them: the store apps and the document service both change
 // orders, and call this last. What was worked out stays on the order, so its papers don't depend on the rates of the day.
 import { roundMoney, type StoreRegion } from '@jeffi/i18n'
-import { TAX_RATES_SQL, spread, taxRateFromRow, workOutTax, type TaxLine } from './simple-tax'
+import { TAX_RATES_SQL, lessBusiness, taxRateFromRow, workOutTax, type TaxLine } from './simple-tax'
 
 export type TaxDb = { query(sql: string, params?: any[]): Promise<{ rows: any[] }> }
 
@@ -51,12 +51,10 @@ export async function taxOrderRows(
   const included = region.pricesIncludeTax !== false
 
   // The business discount falls on the categories it is agreed for, the coupon on every line.
-  const amounts = items.map(i => n(i.total_price))
-  const agreed = items.map((i, k) => amounts[k] * n(i.business_pct))
-  const business = spread(n(o.business_discount_amount), agreed.some(w => w > 0) ? agreed : amounts, o.currency)
+  const amounts = lessBusiness(items.map(i => n(i.total_price)), items.map(i => n(i.business_pct)), n(o.business_discount_amount), o.currency)
   const tax = workOutTax({
     parts: [
-      ...items.map((i, k) => ({ amount: money(amounts[k] - business[k]), taxClass: i.tax_class })),
+      ...items.map((i, k) => ({ amount: amounts[k], taxClass: i.tax_class })),
       ...extras.map(e => ({ amount: n(e.total_price), taxClass: 'standard' })),
     ],
     discount: n(o.discount_amount),

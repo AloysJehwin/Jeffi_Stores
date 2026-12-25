@@ -161,5 +161,11 @@
     "since": "{date} पासूनची सर्वात कमी किंमत: {price}",
     "short": "30 दिवसांतील नीचांकी: {price}",
     "shortSince": "{date} पासून नीचांकी: {price}"
+  },
+  "tax": {
+    "including": "{tax} समाविष्ट",
+    "included": "कर समाविष्ट",
+    "atCheckout": "चेकआउटवर कर जोडला जातो",
+    "working": "कर मोजत आहोत…"
   }
 }

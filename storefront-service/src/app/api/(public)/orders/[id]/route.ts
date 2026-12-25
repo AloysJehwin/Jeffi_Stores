@@ -245,6 +245,9 @@ async function handleGet(request: NextRequest, { params }: { params: Promise<{ i
       totalAmount: parseFloat(order.total_amount),
       subtotal: parseFloat(order.subtotal || order.total_amount),
       taxAmount: parseFloat(order.tax_amount || '0'),
+      // The tax a store abroad charged, line by line; null for an Indian order, whose tax is GST.
+      taxLines: order.tax_lines ?? null,
+      pricesIncludeTax: order.prices_include_tax !== false,
       discountAmount: parseFloat(order.discount_amount || '0'),
       businessDiscountAmount: parseFloat(order.business_discount_amount || '0'),
       shippingAmount: parseFloat(order.shipping_amount || '0'),

@@ -43092,5 +43092,10 @@
   "admin.commerce.taxes.errors.ratesRequired": "claude (session translation)",
   "admin.commerce.taxes.errors.rateRepeats": "claude (session translation)",
   "admin.commerce.taxes.errors.saveFailed": "claude (session translation)",
-  "admin.commerce.taxes.errors.changed": "claude (session translation)"
+  "admin.commerce.taxes.errors.changed": "claude (session translation)",
+  "common.tax.including": "claude (session translation)",
+  "common.tax.included": "claude (session translation)",
+  "common.tax.atCheckout": "claude (session translation)",
+  "common.tax.working": "claude (session translation)",
+  "admin.commerce.orders.view.abroad.noTaxRate": "claude (session translation)"
 }

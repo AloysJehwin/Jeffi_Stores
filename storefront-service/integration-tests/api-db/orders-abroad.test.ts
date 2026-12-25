@@ -68,7 +68,7 @@ describe.skipIf(!API_DB_ENABLED)('orders of stores outside India (real DB)', () 
   let before: { key: string; value: string | null }[] = []
   let db: typeof import('@/lib/shared/db')
   let runWithTenantContext: typeof import('@/lib/tenancy/tenant-context').runWithTenantContext
-  let routes: Record<'rate' | 'intent' | 'cartOrder' | 'buyNowOrder' | 'pay' | 'withdraw', (req: any, ctx?: any) => Promise<Response>>
+  let routes: Record<'rate' | 'tax' | 'intent' | 'cartOrder' | 'buyNowOrder' | 'pay' | 'withdraw', (req: any, ctx?: any) => Promise<Response>>
 
   const rows = async (sql: string, params: unknown[]) => (await db.query(sql, params as any[])).rows as any[]
 
@@ -144,6 +144,7 @@ describe.skipIf(!API_DB_ENABLED)('orders of stores outside India (real DB)', () 
     ;({ runWithTenantContext } = await import('@/lib/tenancy/tenant-context'))
     routes = {
       rate: (await import('@storefront/app/api/(public)/shipping/rate/route')).POST,
+      tax: (await import('@storefront/app/api/(public)/checkout/tax/route')).POST,
       intent: (await import('@storefront/app/api/(public)/checkout/intents/route')).POST,
       cartOrder: (await import('@storefront/app/api/(public)/orders/create/route')).POST,
       buyNowOrder: (await import('@storefront/app/api/(public)/orders/create-direct/route')).POST,
@@ -311,17 +312,21 @@ describe.skipIf(!API_DB_ENABLED)('orders of stores outside India (real DB)', () 
         `INSERT INTO tax_rates (name, country, region, region_name, tax_class, rate, on_shipping) VALUES ($1, $2, $3, $4, $5, $6, $7)`,
         [name, country, more.region?.[0] ?? null, more.region?.[1] ?? null, more.taxClass ?? 'standard', rate, more.onShipping ?? true]
       )
-    const buy = async (store: TenantContext, shippingAddress: typeof BERLIN) => {
+    /** Asks the checkout's tax for these lines, places the order from the cart and answers it as saved. */
+    const buy = async (store: TenantContext, shippingAddress: typeof BERLIN, shipping: number, lines: { productId: string; amount: number }[]) => {
+      const asked = await post(store, 'tax', { lines, shipping, country: shippingAddress.country, state: shippingAddress.state })
       const placed = await post(store, 'cartOrder', { paymentMethod: 'manual_method', manualMethodId: PAYPAL.id, shippingAddress })
       expect(placed.status, JSON.stringify(placed.body)).toBe(200)
       const [order] = await rows(
-        `SELECT o.prices_include_tax, o.tax_lines, o.tax_amount::float8 AS tax, o.taxable_amount::float8 AS taxable, o.total_amount::float8 AS total,
+        `SELECT o.id, o.prices_include_tax, o.tax_lines, o.tax_amount::float8 AS tax, o.taxable_amount::float8 AS taxable, o.total_amount::float8 AS total,
                 (SELECT p.amount::float8 FROM payments p WHERE p.order_id = o.id) AS due,
                 (SELECT jsonb_agg(jsonb_build_array(i.gst_rate, i.taxable_amount, i.tax_amount) ORDER BY i.gst_rate DESC) FROM order_items i WHERE i.order_id = o.id) AS items
            FROM orders o WHERE o.id = $1`,
         [placed.body.order.id]
       )
       expect(Number(placed.body.order.total)).toBe(order.total)
+      // The checkout showed what the order took.
+      expect(asked.body.tax).toEqual({ lines: order.tax_lines, added: order.prices_include_tax ? 0 : order.tax, included: order.prices_include_tax })
       return order
     }
 
@@ -333,10 +338,11 @@ describe.skipIf(!API_DB_ENABLED)('orders of stores outside India (real DB)', () 
       await db.query(`UPDATE shipping_zones SET base_rate = 11.9, weight_bands = '[]' WHERE id = ANY($1::uuid[]) AND name = 'Germany'`, [zoneIds])
       const book = await addProduct(10.7, 300)
       await db.query(`UPDATE products SET tax_class = 'reduced' WHERE id = $1`, [book])
-      await putInCart(await addProduct(119, 500), 1)
+      const mug = await addProduct(119, 500)
+      await putInCart(mug, 1)
       await putInCart(book, 1)
-      expect(await buy(store, BERLIN)).toEqual({
-        prices_include_tax: true, total: 141.6, due: 141.6, tax: 21.5, taxable: 120.1,
+      expect(await buy(store, BERLIN, 11.9, [{ productId: mug, amount: 119 }, { productId: book, amount: 10.7 }])).toEqual({
+        id: expect.any(String), prices_include_tax: true, total: 141.6, due: 141.6, tax: 21.5, taxable: 120.1,
         tax_lines: [
           { name: TAX_NAMES[0], rate: 19, taxable: 109.18, amount: 20.74 },
           { name: TAX_NAMES[0], rate: 7, taxable: 10.92, amount: 0.76 },
@@ -350,12 +356,25 @@ describe.skipIf(!API_DB_ENABLED)('orders of stores outside India (real DB)', () 
       await db.query(`DELETE FROM cart_items WHERE user_id = $1`, [userId])
       await addRate(TAX_NAMES[1], 'US', 7.25, { region: ['CA', 'California'], onShipping: false })
       await addZone('America', ['US'], 9)
-      await putInCart(await addProduct(100, 500), 1)
-      expect(await buy(store, LOS_ANGELES)).toEqual({
-        prices_include_tax: false, total: 116.25, due: 116.25, tax: 7.25, taxable: 109,
+      const mug = await addProduct(100, 500)
+      await putInCart(mug, 1)
+      const order = await buy(store, LOS_ANGELES, 9, [{ productId: mug, amount: 100 }])
+      expect(order).toEqual({
+        id: expect.any(String), prices_include_tax: false, total: 116.25, due: 116.25, tax: 7.25, taxable: 109,
         tax_lines: [{ name: TAX_NAMES[1], rate: 7.25, taxable: 100, amount: 7.25 }],
         items: [[7.25, 100, 7.25]],
       })
+
+      // A second mug: staff see the new total with its tax before the order takes it.
+      const { createAdjustment, applyAdjustment } = await import('@/lib/orders/adjustments')
+      const [line] = await rows(`SELECT id FROM order_items WHERE order_id = $1`, [order.id])
+      await runWithTenantContext({ ...store }, async () => {
+        const { id, preview } = await createAdjustment({ orderId: order.id, lines: [{ orderItemId: line.id, action: 'quantity', quantity: 2 }], settlePayment: true })
+        expect(preview).toMatchObject({ oldTotal: 116.25, newTotal: 223.5, netDiff: 107.25, settlementType: 'collect' })
+        expect(await applyAdjustment(id)).toMatchObject({ applied: true })
+      })
+      const [changed] = await rows(`SELECT total_amount::float8 AS total, tax_amount::float8 AS tax, tax_lines->0->>'amount' AS line FROM orders WHERE id = $1`, [order.id])
+      expect(changed).toEqual({ total: 223.5, tax: 14.5, line: '14.5' })
     }, 30_000)
   })
 })

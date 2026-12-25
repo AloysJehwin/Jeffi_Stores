@@ -17,6 +17,7 @@ import { badgeColumns } from './TrustBadges'
 import UnitLabel from '@/components/shared/UnitLabel'
 import { AddonLineList } from '@/components/shared/CartLineAddons'
 import PriorPriceNote from '@/components/shared/PriorPrice'
+import { TaxRows } from '@/components/shared/CheckoutTax'
 import { shownPrior } from '@/lib/catalog/prior-price-shared'
 import { LineDeliveryNote, OptionChargeNote } from '@/components/shared/DeliverySpeed'
 
@@ -533,6 +534,7 @@ export function SummaryLines({ c }: P) {
           <p className="mt-0.5">{t('zones.dutyBody')}</p>
         </div>
       )}
+      <TaxRows tax={c.storeTax ?? null} place="above" />
       <div className="border-t border-border-default pt-3">
         <div className="flex justify-between text-lg font-bold text-foreground">
           <span>{t('parts.total')}</span>
@@ -540,6 +542,7 @@ export function SummaryLines({ c }: P) {
             {fmt.money(finalTotal)}
           </span>
         </div>
+        <TaxRows tax={c.storeTax ?? null} place="below" />
         {!abroad && <p className="text-xs text-foreground-muted mt-1">{t('parts.allTaxes')}</p>}
       </div>
     </div>

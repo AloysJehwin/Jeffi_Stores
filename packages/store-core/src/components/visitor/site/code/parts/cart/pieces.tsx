@@ -17,6 +17,7 @@ import PriorPriceNote from '@/components/shared/PriorPrice'
 import { shownPrior } from '@/lib/catalog/prior-price-shared'
 import { cartLineMrp, cartLineTotal, cartLineUnitPrice } from '@/lib/orders/cart-line-price'
 import { LineDeliveryNote } from '@/components/shared/DeliverySpeed'
+import { TaxNote } from '@/components/shared/CheckoutTax'
 
 // The cart's markup, cut from the old CartClient into pieces the built-in cart and the AI parts both place.
 
@@ -662,6 +663,7 @@ export function SummaryTotals({ c }: { c: CartParts }) {
           </p>
         )}
         {gstEnabled && <p className="text-xs text-foreground-muted mt-1">{t('parts.allTaxes')}</p>}
+        <TaxNote onTop className="text-xs text-foreground-muted mt-1" />
       </div>
     </div>
   )

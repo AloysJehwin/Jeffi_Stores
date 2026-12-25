@@ -17,7 +17,7 @@ import CouponHintBanner from '@/components/visitor/CouponHintBanner'
 import ImgWithSkeleton from '@/components/ui/ImgWithSkeleton'
 import { mrpDiscountPct } from '@/lib/catalog/pricing'
 import { round2 } from '@/lib/catalog/gst'
-import { cartLineUnitPrice } from '@/lib/orders/cart-line-price'
+import { cartLineTotal, cartLineUnitPrice } from '@/lib/orders/cart-line-price'
 import { roundStoreLine, roundStoreMoney } from '@/lib/orders/store-money'
 import { bp } from '@/lib/shared/business-path'
 import { addressCountry, countryLine, localityLine } from '@/lib/site/address-lines'
@@ -36,6 +36,7 @@ import { AddonLineList } from '@/components/shared/CartLineAddons'
 import { DeliverySpeedPicker, LineDeliveryNote, OptionChargeNote, useFastDelivery, type FastQuoteItem } from '@/components/shared/DeliverySpeed'
 import type { ResolvedAddon } from '@/lib/catalog/product-addons-shared'
 import PriorPriceNote from '@/components/shared/PriorPrice'
+import { TaxRows, useCheckoutTax } from '@/components/shared/CheckoutTax'
 import { shownPrior, type ShownPrior } from '@/lib/catalog/prior-price-shared'
 import { useShopperPrices } from '@/components/visitor/useShopperPrices'
 
@@ -699,7 +700,22 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
 
   // Services and warranty are charged on top: coupons and free-delivery thresholds count goods only.
   const addonsTotal = isBuyNow ? roundStoreMoney(buyNowAddons.reduce((s, a) => s + Number(a.total || 0), 0), prices.currency) : getAddonsTotal()
-  const finalTotal = Math.max(0, cartSubtotal - discountAmount - businessDiscountAmount + (deliveryCharge ?? 0)) + addonsTotal
+  const addonLine = (a: ResolvedAddon) => ({ amount: Number(a.total || 0) })
+  const storeTax = useCheckoutTax(
+    rateCountry && (allDigital || deliveryCharge != null)
+      ? {
+          lines: isBuyNow
+            ? [{ productId: buyNowItem?.productId, amount: cartSubtotal }, ...buyNowAddons.map(addonLine)]
+            : cartItems.flatMap(i => [{ productId: i.product_id, amount: cartLineTotal(i, gstEnabled, prices.currency) }, ...(i.addons ?? []).map(addonLine)]),
+          discount: discountAmount,
+          business: businessDiscountAmount,
+          shipping: deliveryCharge ?? 0,
+          country: rateCountry,
+          state: selectedAddress?.state,
+        }
+      : null
+  )
+  const finalTotal = Math.max(0, cartSubtotal - discountAmount - businessDiscountAmount + (deliveryCharge ?? 0)) + addonsTotal + storeTax.added
 
   // COD shows only when enabled at BOTH the site level AND for every item; never for B2B.
   const codAvailable =
@@ -1773,6 +1789,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                     <p className="mt-0.5">{tzone('dutyBody')}</p>
                   </div>
                 )}
+                <TaxRows tax={storeTax} place="above" />
                 <div className="border-t border-border-default pt-3">
                   <div className="flex justify-between text-xl font-bold text-foreground">
                     <span>{t('total')}</span>
@@ -1780,6 +1797,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                       {prices.money(finalTotal)}
                     </span>
                   </div>
+                  <TaxRows tax={storeTax} place="below" />
                   {gstEnabled && <p className="text-xs text-foreground-muted mt-1">{t('inclusiveTaxes')}</p>}
                 </div>
               </div>
@@ -1938,6 +1956,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                       (shippingCharge === null && !shippingError) ||
                       // Abroad the order is stored at the zone price: never without one for this address.
                       (abroad && !allDigital && shippingCharge === null) ||
+                      storeTax.pending ||
                       isSubmitting ||
                       (paymentMethod === 'razorpay' && isRazorpayEnabled && !razorpayLoaded)
                     }

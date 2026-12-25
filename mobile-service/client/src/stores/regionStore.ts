@@ -22,11 +22,12 @@ export function regionFrom(raw: unknown): StoreRegion | null {
     [REGION_KEYS.timeZone]: text(r.timeZone),
     [REGION_KEYS.taxRegime]: text(r.taxRegime),
     [REGION_KEYS.fyStartMonth]: text(r.fyStartMonth),
+    [REGION_KEYS.pricesIncludeTax]: typeof r.pricesIncludeTax === 'boolean' ? String(r.pricesIncludeTax) : null,
   })
 }
 
 const same = (a: StoreRegion, b: StoreRegion) =>
-  a.country === b.country && a.currency === b.currency && a.timeZone === b.timeZone && a.taxRegime === b.taxRegime && a.fyStartMonth === b.fyStartMonth
+  a.country === b.country && a.currency === b.currency && a.timeZone === b.timeZone && a.taxRegime === b.taxRegime && a.fyStartMonth === b.fyStartMonth && a.pricesIncludeTax === b.pricesIncludeTax
 
 interface RegionState {
   region: StoreRegion

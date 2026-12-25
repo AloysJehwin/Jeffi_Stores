@@ -2,7 +2,8 @@ import { Linking, View } from 'react-native'
 import { Image } from 'expo-image'
 import { useRouter } from 'expo-router'
 import { ImageOff } from 'lucide-react-native'
-import { useTranslations } from 'use-intl'
+import { taxLineName } from '@jeffi/i18n'
+import { useLocale, useTranslations } from 'use-intl'
 import WarningBadges from '../cart/WarningBadges'
 import { useTokens } from '../../theme'
 import { Badge, Caption, CardSegment, cn, Divider, Heading, Text } from '../../ui'
@@ -102,21 +103,27 @@ export function OrderItemRow({ item, index }: { item: OrderItem; index: number }
 
 export function OrderTotals({ order }: { order: Order }) {
   const tr = useTranslations('mobile.orders')
+  const taxTr = useTranslations('common.tax')
+  const locale = useLocale()
   const isIndia = useStoreIsIndia()
+  const taxLines = order.taxLines ?? []
   return (
     <CardSegment position="bottom" className="px-4 pb-4">
       <Divider className="mb-4 mt-5" />
       <View className="gap-2">
         <Line label={tr('items.subtotal')} value={money(order.subtotal, 'currency')} />
-        {order.taxAmount > 0 && <Line label={isIndia ? tr('items.inclGst') : tr('items.inclTax')} value={money(order.taxAmount, 'currency')} tone="muted" />}
+        {order.taxAmount > 0 && !order.taxLines && <Line label={isIndia ? tr('items.inclGst') : tr('items.inclTax')} value={money(order.taxAmount, 'currency')} tone="muted" />}
         {order.discountAmount > 0 && <Line label={tr('items.discount')} value={`−${money(order.discountAmount, 'currency')}`} tone="success" />}
         {(order.businessDiscountAmount ?? 0) > 0 && <Line label={tr('items.businessDiscount')} value={`−${money(order.businessDiscountAmount ?? 0, 'currency')}`} tone="success" />}
         {order.shippingAmount > 0 && <Line label={tr('items.delivery')} value={money(order.shippingAmount, 'currency')} />}
         {(order.codFeeAmount ?? 0) > 0 && <Line label={tr('items.codFee')} value={money(order.codFeeAmount ?? 0, 'currency')} />}
+        {order.pricesIncludeTax === false && taxLines.map(l => <Line key={`${l.name} ${l.rate}`} label={taxLineName(l, locale)} value={money(l.amount, 'currency')} />)}
         <View className="flex-row items-center justify-between pt-2">
           <Text className="text-lg font-bold text-foreground">{tr('items.total')}</Text>
           <Text className="font-display text-2xl font-extrabold text-primary-600 dark:text-primary-400">{money(order.totalAmount, 'currency')}</Text>
         </View>
+        {order.pricesIncludeTax !== false &&
+          taxLines.map(l => <Line key={`${l.name} ${l.rate}`} label={taxTr('including', { tax: taxLineName(l, locale) })} value={money(l.amount, 'currency')} tone="muted" />)}
         {order.taxAmount > 0 && isIndia && <Caption>{tr('items.taxInclusive')}</Caption>}
       </View>
     </CardSegment>

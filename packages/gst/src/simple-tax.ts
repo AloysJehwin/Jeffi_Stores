@@ -88,6 +88,13 @@ export function spread(total: number, weights: number[], currency: string): numb
   return share.map(s => s / unit)
 }
 
+/** Takes a business discount off the lines it is agreed for (a percentage each); off all of them when none has one. */
+export function lessBusiness(amounts: number[], percents: number[], discount: number, currency: string): number[] {
+  const agreed = amounts.map((a, i) => a * (percents[i] || 0))
+  const off = spread(discount, agreed.some(w => w > 0) ? agreed : amounts, currency)
+  return amounts.map((a, i) => roundMoney(a - off[i], currency))
+}
+
 export function workOutTax({ parts, discount = 0, shipping = 0, rates, to, home, pricesIncludeTax, currency }: TaxInput): OrderTax {
   const money = (n: number) => roundMoney(n, currency)
   const off = spread(discount, parts.map(p => p.amount), currency)

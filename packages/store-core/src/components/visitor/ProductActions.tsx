@@ -32,6 +32,7 @@ import type { AddonLayout, AddonShow } from '@/components/shared/addon-choice-st
 import { unitInForce, unitsInForce } from '@jeffi/api-contracts/src/selling-units'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { useShopperPrices } from './useShopperPrices'
+import { TaxNote } from '@/components/shared/CheckoutTax'
 
 interface VariantImage {
   id: string
@@ -947,6 +948,7 @@ export function PurchasePrice({ s, compact = false }: { s: ProductPurchase; comp
           {s.gstPercentage ? t('inclTaxesRate', { rate: s.gstPercentage }) : t('inclTaxes')}
         </p>
       )}
+      <TaxNote onTop className="text-xs text-foreground-muted" />
     </div>
   )
 }

@@ -21,6 +21,8 @@ import { crossesCustoms, type ShippingRefusal } from '@/lib/shipping/zones'
 import { addressCountry } from '@/lib/site/address-lines'
 import type { ShownPrior } from '@/lib/catalog/prior-price-shared'
 import { roundStoreCents, roundStoreLine } from '@/lib/orders/store-money'
+import { cartLineTotal } from '@/lib/orders/cart-line-price'
+import { useCheckoutTax, type CheckoutTax } from '@/components/shared/CheckoutTax'
 
 // The checkout page's state and the whole payment flow, shared by the built-in checkout and the AI-placed checkout
 // parts. Moved unchanged from the old CheckoutClient: intent and buy-now loading, address and shipping rates, coupon,
@@ -104,6 +106,8 @@ export interface CheckoutParts {
   effectiveCodFee: number
   /** Services and warranty, on top of the goods. */
   addonsTotal: number
+  /** The tax a store abroad charges; nothing for an Indian store. */
+  storeTax?: CheckoutTax
   finalTotal: number
   codAvailable: boolean
   bankAvailable: boolean
@@ -973,7 +977,21 @@ function CheckoutRoot({ children, builtInPayment }: { children: ReactNode; built
   const addonsTotal = isBuyNow
     ? roundStoreCents((buyNowItem?.addons ?? []).reduce((s, a) => s + Number(a.total || 0), 0), currency)
     : getAddonsTotal()
-  const finalTotal = Math.max(0, subtotal - discountAmount + (deliveryCharge ?? 0) + effectiveCodFee) + addonsTotal
+  const addonLine = (a: { total?: number | string | null }) => ({ amount: Number(a.total || 0) })
+  const storeTax = useCheckoutTax(
+    abroad && address && (allDigital || deliveryCharge != null)
+      ? {
+          lines: isBuyNow
+            ? [{ productId: buyNowItem?.productId, amount: subtotal }, ...(buyNowItem?.addons ?? []).map(addonLine)]
+            : cartItems.flatMap(i => [{ productId: i.product_id, amount: cartLineTotal(i, gstEnabled, currency) }, ...(i.addons ?? []).map(addonLine)]),
+          discount: discountAmount,
+          shipping: deliveryCharge ?? 0,
+          country: addressCountry(address),
+          state: address.state,
+        }
+      : null
+  )
+  const finalTotal = Math.max(0, subtotal - discountAmount + (deliveryCharge ?? 0) + effectiveCodFee) + addonsTotal + storeTax.added
 
   // COD is available only when enabled at BOTH the site level AND for every item in the order.
   const codAvailable =
@@ -992,6 +1010,7 @@ function CheckoutRoot({ children, builtInPayment }: { children: ReactNode; built
   const submitDisabled =
     isSubmitting ||
     !serviceable ||
+    storeTax.pending ||
     (paymentMethod === 'upi' && !upiEnabled) ||
     (paymentMethod === 'razorpay' && (!isRazorpayEnabled || !razorpayLoaded)) ||
     (paymentMethod === 'cod' && !codAvailable) ||
@@ -1058,6 +1077,7 @@ function CheckoutRoot({ children, builtInPayment }: { children: ReactNode; built
     tax,
     effectiveCodFee,
     addonsTotal,
+    storeTax,
     finalTotal,
     codAvailable,
     bankAvailable,

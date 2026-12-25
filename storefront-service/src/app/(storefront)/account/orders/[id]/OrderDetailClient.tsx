@@ -28,6 +28,8 @@ import UnitLabel from '@/components/shared/UnitLabel'
 import { AddonLineList } from '@/components/shared/CartLineAddons'
 import { addressCountry, countryLine, localityLine } from '@/lib/site/address-lines'
 import { ChevronLeft, Clock, FileText, FolderLock, Undo2, X } from 'lucide-react'
+import type { TaxLine } from '@jeffi/gst'
+import { TaxRows, orderTax } from '@/components/shared/CheckoutTax'
 
 const CANCELLABLE_STATUSES = ['pending', 'confirmed', 'processing']
 const RETURN_STATUSES = ['return_requested', 'return_approved', 'return_received', 'return_rejected', 'returned']
@@ -87,6 +89,8 @@ interface OrderDetails {
   totalAmount: number
   subtotal: number
   taxAmount: number
+  taxLines?: TaxLine[] | null
+  pricesIncludeTax?: boolean
   discountAmount: number
   shippingAmount: number
   codFeeAmount?: number
@@ -1984,7 +1988,7 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                   <span>{t('orderDetail.totals.subtotal')}</span>
                   <span>{f.money(order.subtotal)}</span>
                 </div>
-                {order.taxAmount > 0 && (
+                {order.taxAmount > 0 && !order.taxLines && (
                   <div className="flex justify-between text-sm text-foreground-muted">
                     <span>{t(region?.isIndia === false ? 'orderDetail.totals.inclTax' : 'orderDetail.totals.inclGst')}</span>
                     <span>{f.money(order.taxAmount)}</span>
@@ -2014,13 +2018,17 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                     <span>{f.money(order.addonsAmount ?? 0)}</span>
                   </div>
                 )}
+                <div className="space-y-2 text-sm empty:hidden">
+                  <TaxRows tax={orderTax(order.taxLines, order.pricesIncludeTax)} place="above" />
+                </div>
                 <div className="flex justify-between items-center pt-2">
                   <span className="text-lg font-bold text-foreground">{t('orderDetail.totals.total')}</span>
                   <span className="text-2xl font-bold text-primary-600 dark:text-primary-400">
                     {f.money(order.totalAmount)}
                   </span>
                 </div>
-                {order.taxAmount > 0 && <p className="text-xs text-foreground-muted">{t('orderDetail.totals.allTaxes')}</p>}
+                <TaxRows tax={orderTax(order.taxLines, order.pricesIncludeTax)} place="below" />
+                {order.taxAmount > 0 && !order.taxLines && <p className="text-xs text-foreground-muted">{t('orderDetail.totals.allTaxes')}</p>}
               </div>
             </div>
 

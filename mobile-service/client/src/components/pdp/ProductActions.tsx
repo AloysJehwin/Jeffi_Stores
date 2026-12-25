@@ -21,6 +21,7 @@ import { SITE_URL } from '../../lib/links'
 import { useAuthStore } from '../../stores/authStore'
 import { status, useTokens } from '../../theme'
 import type { Address } from '../../types'
+import TaxNote from '../TaxNote'
 
 // Mirror of controller-service components/visitor/ProductActions.tsx at the mobile breakpoint.
 
@@ -212,6 +213,7 @@ export default function ProductActions({
             {p.gstPercentage ? tr('price.inclTaxesGst', { rate: p.gstPercentage }) : tr('price.inclTaxes')}
           </Text>
         ) : null}
+        <TaxNote onTop className="text-xs text-foreground-muted" />
       </View>
 
       <View>

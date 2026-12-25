@@ -263,6 +263,17 @@ describe('SummaryLines by store region', () => {
     expect(screen.getByText('Total')).toBeInTheDocument()
     expect(screen.queryByText('Price inclusive of all taxes')).toBeNull()
   })
+
+  it('writes the tax above the total when it comes on top, below it when the prices hold it', () => {
+    store.region = { country: 'CA', isIndia: false, ...defaultsForCountry('CA') }
+    const lines = [{ name: 'QST', rate: 9.975, taxable: 100, amount: 9.98 }, { name: 'GST', rate: 5, taxable: 100, amount: 5 }]
+    const follows = (a: string, b: string) => !!(screen.getByText(a).compareDocumentPosition(screen.getByText(b)) & Node.DOCUMENT_POSITION_FOLLOWING)
+    const { rerender } = render(<SummaryLines c={parts({ gstEnabled: false, storeTax: { lines, added: 14.98, included: false, pending: false } })} />)
+    expect(follows('QST 9.975%', 'Total')).toBe(true)
+    expect(follows('GST 5%', 'Total')).toBe(true)
+    rerender(<SummaryLines c={parts({ gstEnabled: false, storeTax: { lines, added: 0, included: true, pending: false } })} />)
+    expect(follows('Total', 'Including GST 5%')).toBe(true)
+  })
 })
 
 describe('StoreContact', () => {

@@ -161,5 +161,11 @@
     "since": "{date} ರಿಂದ ಕಡಿಮೆ ಬೆಲೆ: {price}",
     "short": "30 ದಿನಗಳ ಕನಿಷ್ಠ: {price}",
     "shortSince": "{date} ರಿಂದ ಕನಿಷ್ಠ: {price}"
+  },
+  "tax": {
+    "including": "{tax} ಸೇರಿ",
+    "included": "ತೆರಿಗೆ ಸೇರಿ",
+    "atCheckout": "ಚೆಕ್‌ಔಟ್‌ನಲ್ಲಿ ತೆರಿಗೆ ಸೇರುತ್ತದೆ",
+    "working": "ತೆರಿಗೆ ಲೆಕ್ಕ ಹಾಕಲಾಗುತ್ತಿದೆ…"
   }
 }

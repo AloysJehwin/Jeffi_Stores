@@ -4118,7 +4118,8 @@
         "quantityLine": "Quantity: {qty} × {price}",
         "taxIncluded": "Tax (incl.)",
         "codFee": "Cash on delivery fee",
-        "paymentFee": "Payment fee"
+        "paymentFee": "Payment fee",
+        "noTaxRate": "No tax charged: none of your rates matches this address."
       }
     },
     "bankProof": {

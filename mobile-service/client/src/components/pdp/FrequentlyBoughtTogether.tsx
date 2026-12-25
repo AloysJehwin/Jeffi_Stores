@@ -16,6 +16,7 @@ import { showToast } from '../../stores/toastStore'
 import { useStoreRegion } from '../../stores/regionStore'
 import { useTokens } from '../../theme'
 import type { CardProduct } from '../../types/home'
+import TaxNote from '../TaxNote'
 
 // Mirror of controller-service components/visitor/pdp/FrequentlyBoughtTogether.tsx at the mobile breakpoint.
 
@@ -180,6 +181,7 @@ export default function FrequentlyBoughtTogether({
             <Text className="text-sm text-foreground-secondary">{tr('bought.totalFor', { count: picked.length })}</Text>
             <Text className="text-2xl font-bold text-primary-600 dark:text-primary-400">{money(total)}</Text>
             {gstEnabled ? <Text className="text-[11px] text-foreground-muted">{tr('price.inclTaxes')}</Text> : null}
+            <TaxNote className="text-[11px] text-foreground-muted" />
             <Button
               label={tr('bought.addSelected')}
               loading={adding}

@@ -1,7 +1,7 @@
 // The tax of a store abroad that charges one (regime `simple`), as its apps use it: worked out for an order once its rows
 // are written, and beforehand for a checkout or a change. The rule is in @jeffi/gst.
 import 'server-only'
-import { TAX_RATES_SQL, taxOrderRows, taxRateFromRow, workOutTax, type OrderTaxColumns, type TaxDb, type TaxLine } from '@jeffi/gst'
+import { TAX_RATES_SQL, lessBusiness, taxOrderRows, taxRateFromRow, workOutTax, type OrderTaxColumns, type TaxDb, type TaxLine } from '@jeffi/gst'
 import { queryMany } from '@/lib/shared/db'
 import { getStoreRegion } from '@/lib/region/store-region-server'
 import type { StoredTaxRate } from './rates'
@@ -24,6 +24,8 @@ export interface TaxPreview {
 export async function taxPreview(input: {
   lines: { productId?: string | null; amount: number }[]
   discount?: number
+  /** A business buyer's own discount: it falls on the categories agreed with them. */
+  business?: { userId: string; amount: number } | null
   shipping?: number
   country?: string | null
   state?: string | null
@@ -33,14 +35,24 @@ export async function taxPreview(input: {
   const region = await getStoreRegion()
   if (region.isIndia || (region.taxRegime !== 'simple' && !input.taxed)) return null
   const ids = [...new Set(input.lines.flatMap(l => (l.productId ? [l.productId] : [])))]
-  const [rates, classes] = await Promise.all([
+  const [rates, products] = await Promise.all([
     loadTaxRates(),
-    ids.length ? queryMany<{ id: string; tax_class: string | null }>(`SELECT id::text AS id, tax_class FROM products WHERE id = ANY($1::uuid[])`, [ids]) : [],
+    ids.length
+      ? queryMany<{ id: string; tax_class: string | null; pct: string }>(
+          `SELECT p.id::text AS id, p.tax_class, COALESCE(d.discount_pct, 0) AS pct FROM products p
+             LEFT JOIN business_discounts d ON d.user_id = $2::uuid AND d.category_id = p.category_id WHERE p.id = ANY($1::uuid[])`,
+          [ids, input.business?.userId ?? null]
+        )
+      : [],
   ])
-  const classOf = new Map(classes.map(r => [r.id, r.tax_class]))
+  const productOf = new Map(products.map(r => [r.id, r]))
+  const own = input.lines.map(l => (l.productId ? productOf.get(l.productId) : undefined))
+  const goods = input.lines.flatMap((l, i) => (l.productId ? [i] : []))
+  const left = lessBusiness(goods.map(i => input.lines[i].amount), goods.map(i => Number(own[i]?.pct) || 0), input.business?.amount ?? 0, region.currency)
+  const amounts = input.lines.map((l, i) => (goods.includes(i) ? left[goods.indexOf(i)] : l.amount))
   const included = region.pricesIncludeTax !== false
   const { lines, added } = workOutTax({
-    parts: input.lines.map(l => ({ amount: l.amount, taxClass: l.productId ? classOf.get(l.productId) : null })),
+    parts: amounts.map((amount, i) => ({ amount, taxClass: own[i]?.tax_class })),
     discount: input.discount,
     shipping: input.shipping,
     rates,

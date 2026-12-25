@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { View } from 'react-native'
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router'
+import { taxLineName } from '@jeffi/i18n'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft, Banknote, Check, Copy, LogIn, MapPin, ShieldCheck, Truck } from 'lucide-react-native'
-import { useTranslations } from 'use-intl'
+import { useLocale, useTranslations } from 'use-intl'
 import {
   Badge, Button, Card, EmptyState, Label, Notice, Radio, Screen, ScreenHeader, Skeleton, SummarySkeleton, Text, TextButton, TextField,
   toast,
@@ -14,7 +15,7 @@ import CouponHintBanner from '../../src/components/checkout/CouponHintBanner'
 import { BuyNowReviewRow, CartReviewRow } from '../../src/components/checkout/CheckoutItemRow'
 import { PaymentSections } from '../../src/components/checkout/PaymentSections'
 import { useCheckoutStore, type PayMethod } from '../../src/components/checkout/checkoutStore'
-import { cartTax, cartTotal, digitalLinesSubtotal, isDigitalLine, money } from '../../src/components/cart/lines'
+import { cartTax, cartTotal, digitalLinesSubtotal, isDigitalLine, linePrice, money } from '../../src/components/cart/lines'
 import {
   applyCoupon,
   getCart,
@@ -56,6 +57,14 @@ interface ShippingQuote {
   optionCharge?: number
   /** Abroad: why the store's zones can't take the address. */
   refusal?: 'country' | 'area' | 'weight'
+}
+
+/** POST /api/checkout/tax: null for a store that charges no tax of its own. */
+interface StoreTax {
+  lines: { name: string; rate: number; amount: number }[]
+  /** What the total rises by where prices leave the tax out. */
+  added: number
+  included: boolean
 }
 
 const HEADING = 'font-display text-xl font-extrabold text-foreground'
@@ -125,6 +134,8 @@ export default function CheckoutReviewScreen() {
   const router = useRouter()
   const tr = useTranslations('mobile.checkout')
   const cartTr = useTranslations('mobile.cart')
+  const taxTr = useTranslations('common.tax')
+  const locale = useLocale()
   const coupons = useTranslations('mobile.coupons')
   const deliveryTr = useTranslations('mobile.delivery')
   const common = useTranslations('common')
@@ -357,7 +368,30 @@ export default function CheckoutReviewScreen() {
   })
 
   const discountAmount = appliedCoupon?.discountAmount ?? 0
-  const finalTotal = Math.max(0, cartSubtotal - discountAmount - businessDiscountAmount + (shippingCharge ?? 0) + codFee)
+  // The tax of a store abroad, as the order will be charged it. Where prices leave it out the total waits for it.
+  const taxOf =
+    region.taxRegime === 'simple' && rateCountry && (allDigital || shippingCharge != null)
+      ? JSON.stringify({
+          lines: isBuyNow
+            ? [{ productId: buyNow!.productId, amount: cartSubtotal }]
+            : cartItems.map(i => ({ productId: i.product_id, amount: linePrice(i, gstEnabled) * Number(i.quantity) })),
+          discount: discountAmount,
+          business: businessDiscountAmount,
+          shipping: shippingCharge ?? 0,
+          country: rateCountry,
+          state: selectedAddress?.state,
+        })
+      : ''
+  const taxQ = useQuery({
+    queryKey: ['checkout-tax', taxOf],
+    queryFn: () => api<{ tax: StoreTax | null }>('/api/checkout/tax', { method: 'POST', body: taxOf }),
+    enabled: !!taxOf,
+    retry: true,
+    retryDelay: 3000,
+  })
+  const storeTax = taxOf ? (taxQ.data?.tax ?? null) : null
+  const taxPending = !!taxOf && !taxQ.data && region.pricesIncludeTax === false
+  const finalTotal = Math.max(0, cartSubtotal - discountAmount - businessDiscountAmount + (shippingCharge ?? 0) + codFee) + (storeTax?.added ?? 0)
   const belowMinimum = minOrderAmount > 0 && cartSubtotal > 0 && cartSubtotal < minOrderAmount
   const tax = isBuyNow ? 0 : cartTax(cartItems, gstEnabled)
 
@@ -501,6 +535,7 @@ export default function CheckoutReviewScreen() {
     isLoadingShipping ||
     !serviceable ||
     methodUnavailable ||
+    taxPending ||
     (shippingCharge === null && !shippingError)
 
   const recapItems = isBuyNow
@@ -718,11 +753,28 @@ export default function CheckoutReviewScreen() {
                 <Text className="text-sm text-foreground-secondary">{money(codFee)}</Text>
               </View>
             )}
+            {taxPending ? <Text className="text-sm text-foreground-muted">{taxTr('working')}</Text> : null}
+            {storeTax && !storeTax.included
+              ? storeTax.lines.map(l => (
+                  <View key={`${l.name} ${l.rate}`} className="flex-row justify-between">
+                    <Text className="text-foreground-secondary">{taxLineName(l, locale)}</Text>
+                    <Text className="text-foreground-secondary">{money(l.amount)}</Text>
+                  </View>
+                ))
+              : null}
             <View className="border-t border-border-default pt-3">
               <View className="flex-row justify-between">
                 <Text className="text-xl font-bold text-foreground">{cartTr('summary.total')}</Text>
                 <Text className="text-xl font-bold text-foreground">{money(finalTotal)}</Text>
               </View>
+              {storeTax?.included
+                ? storeTax.lines.map(l => (
+                    <View key={`${l.name} ${l.rate}`} className="mt-1 flex-row justify-between">
+                      <Text className="text-xs text-foreground-muted">{taxTr('including', { tax: taxLineName(l, locale) })}</Text>
+                      <Text className="text-xs text-foreground-muted">{money(l.amount)}</Text>
+                    </View>
+                  ))
+                : null}
               {gstEnabled && <Text className="mt-1 text-xs text-foreground-muted">{cartTr('summary.taxInclusive')}</Text>}
             </View>
           </View>

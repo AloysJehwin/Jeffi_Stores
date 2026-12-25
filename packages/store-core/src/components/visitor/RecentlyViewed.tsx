@@ -13,6 +13,7 @@ import PriorPriceNote from '@/components/shared/PriorPrice'
 import type { ShownPrior } from '@/lib/catalog/prior-price-shared'
 import { ribbonPillCls } from '@/components/shared/ribbon-styles'
 import type { Ribbon } from '@/lib/catalog/ribbon'
+import { TaxNote } from '@/components/shared/CheckoutTax'
 
 interface RecentProduct {
   id: string
@@ -276,6 +277,7 @@ export default function RecentlyViewed({
             {!!quickView.mrp && quickView.mrp > quickView.price && <PriorPriceNote prior={quickView.prior} className="-mt-3 mb-4" />}
 
             {india && <p className="text-xs text-foreground-muted mb-5">{t('card.inclTaxesShort')}</p>}
+            <TaxNote className="text-xs text-foreground-muted mb-5" />
 
             <Link
               href={`${basePath}/${quickView.slug}`}

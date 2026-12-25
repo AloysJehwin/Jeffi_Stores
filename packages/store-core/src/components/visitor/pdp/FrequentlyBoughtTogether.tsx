@@ -17,6 +17,7 @@ import {
   type PdpCard,
 } from './pdp'
 import { useShopperPrices } from '../useShopperPrices'
+import { TaxNote } from '@/components/shared/CheckoutTax'
 
 interface FrequentlyBoughtTogetherProps {
   current: PdpCard
@@ -236,6 +237,7 @@ export default function FrequentlyBoughtTogether({
               {prices.money(total)}
             </p>
             {gstEnabled && <p className="text-[11px] text-foreground-muted">{t('price.inclTaxes')}</p>}
+            <TaxNote className="text-[11px] text-foreground-muted" />
             <button
               type="button"
               onClick={addSelected}

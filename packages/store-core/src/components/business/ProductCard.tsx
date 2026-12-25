@@ -20,6 +20,7 @@ import QuickAddButton from '@/components/visitor/QuickAddButton'
 import { QuickAddHeaderActions } from '@/components/visitor/QuickAddPicker'
 import { ribbonPillCls } from '@/components/shared/ribbon-styles'
 import type { Ribbon } from '@/lib/catalog/ribbon'
+import { TaxNote } from '@/components/shared/CheckoutTax'
 
 interface ProductCardProps {
   id: string
@@ -264,6 +265,7 @@ export default function ProductCard({
                 </p>
               )}
               {isIndia && gstEnabled && <p className="text-[10px] text-foreground-muted mb-2 sm:mb-3">{t('inclusiveTaxes')}</p>}
+              <TaxNote className="text-[10px] text-foreground-muted mb-2 sm:mb-3" />
               <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
                 <span
                   className={`text-xs font-medium whitespace-nowrap ${inStock ? 'text-green-600' : 'text-red-600'}`}
@@ -367,6 +369,7 @@ export default function ProductCard({
                 {stockText}
               </span>
               {isIndia && <span className="text-xs text-foreground-muted">{gstEnabled ? t('inclTaxes') : t('taxFree')}</span>}
+              <TaxNote className="text-xs text-foreground-muted" />
             </div>
 
             <Link

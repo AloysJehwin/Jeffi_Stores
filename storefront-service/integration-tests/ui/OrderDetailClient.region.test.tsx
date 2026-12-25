@@ -76,6 +76,20 @@ describe('OrderDetailClient shipping address by country', () => {
     expect(screen.queryByText(/Berlin,/)).not.toBeInTheDocument()
   })
 
+  it('names the tax a German order was charged, and adds it above the total where it came on top', async () => {
+    store.region = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
+    const taxed = { ...order({ address_line1: 'Invalidenstr. 1', city: 'Berlin', postal_code: '10115', country_code: 'DE' }), taxAmount: 319.33, taxLines: [{ name: 'VAT', rate: 19, taxable: 1680.67, amount: 319.33 }], pricesIncludeTax: true }
+    load(taxed)
+    const { unmount } = mount()
+    expect((await screen.findByText('Including VAT 19%')).nextElementSibling).toHaveTextContent('€319.33')
+    expect(screen.queryByText(/Incl\. (GST|tax)/)).not.toBeInTheDocument()
+    expect(screen.queryByText('Price inclusive of all taxes')).not.toBeInTheDocument()
+    unmount()
+    load({ ...taxed, pricesIncludeTax: false })
+    mount()
+    expect((await screen.findByText('VAT 19%')).nextElementSibling).toHaveTextContent('€319.33')
+  })
+
   it("prints an item's price in the return form with its cents abroad", async () => {
     const sent = { ...order({ address_line1: 'Invalidenstr. 1', city: 'Berlin', postal_code: '10115', country_code: 'DE' }), status: 'delivered', deliveredAt: new Date().toISOString() }
     sent.items[0].unitPrice = 1000.5

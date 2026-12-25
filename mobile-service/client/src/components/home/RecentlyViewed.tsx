@@ -13,6 +13,7 @@ import { money } from '../../lib/format'
 import { useTokens } from '../../theme'
 import { useRecentlyViewedStore, type RecentProduct } from '../../stores/recentlyViewedStore'
 import type { HomeSection, SectionProps } from '../../types/home'
+import TaxNote from '../TaxNote'
 
 // Mirror of controller-service components/visitor/RecentlyViewed.tsx as the homepage renders it.
 
@@ -180,6 +181,7 @@ function QuickView({ product }: { product: RecentProduct }) {
       </View>
 
       {isIndia ? <Text className="text-xs text-foreground-muted">{tr('recent.inclTaxes')}</Text> : null}
+      <TaxNote className="text-xs text-foreground-muted" />
     </View>
   )
 }
