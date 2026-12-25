@@ -240,6 +240,7 @@ export default function PersonComposer({
         context={`${mode === 'note' ? 'An internal note on' : 'A reply from the Jeffi Stores support team in'} a support conversation${target ? ` on the ${target} channel` : ''} with a store owner or lead. Their last message: ${lastInbound?.slice(0, 600) ?? '(none)'}`}
       >
         <TextArea
+          dir="auto"
           aria-label={label}
           value={text}
           maxLength={MAX_BODY}
@@ -356,7 +357,7 @@ export default function PersonComposer({
         <>
           {!windowClosed && (
             <button type="button" onClick={() => setTemplatesOn(false)} className={small}>
-              <ArrowLeft className="h-3 w-3 rtl:rotate-180" aria-hidden /> {t('support.composer.writeMessage')}
+              <ArrowLeft className="h-3 w-3" aria-hidden /> {t('support.composer.writeMessage')}
             </button>
           )}
           <TemplatePicker

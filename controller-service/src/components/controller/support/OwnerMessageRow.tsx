@@ -31,7 +31,7 @@ export default function OwnerMessageRow({ m, me, mark, retryError, onRetry }: { 
     <div data-history-key={m.id} className={`flex ${mine ? 'justify-end' : 'justify-start'}`}>
       <div className={`min-w-0 max-w-[85%] rounded-2xl px-3 py-1.5 text-sm ${bubble}`}>
         {note && <p className="mb-0.5 text-[10px] font-semibold uppercase tracking-wide text-foreground-muted">{t('support.conversation.internalNote')}</p>}
-        <p className="whitespace-pre-wrap break-words">{m.body}</p>
+        <p dir="auto" className="whitespace-pre-wrap break-words">{m.body}</p>
         {m.attachments.length > 0 && (
           <ul className="mt-1 space-y-0.5">
             {m.attachments.map((a, i) => (

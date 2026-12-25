@@ -10,6 +10,7 @@ import type { OwnerConversation, Tenant360 } from '@controller/lib/owner-support
 import { channelText, valueText } from './text'
 import Tenant360View, { tone } from './Tenant360View'
 import { TenantReloadContext } from './Tenant360Actions'
+import Ltr from '@/components/ui/Ltr'
 
 const POLL_MS = 30_000
 const linkCls = 'inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg border border-border-default px-2.5 text-xs text-foreground hover:bg-surface-secondary'
@@ -79,7 +80,7 @@ export default function TenantInfoPane({ conv, onClose }: { conv: OwnerConversat
                 <p title={tenant.name} className="min-w-0 flex-1 truncate text-sm font-semibold text-foreground">{tenant.name}</p>
                 <Badge tone={tone(tenant.status)}>{valueText(t, tenant.status)}</Badge>
               </div>
-              <p title={tenant.slug} className="truncate text-xs text-foreground-muted">{tenant.slug}</p>
+              <p title={tenant.slug} className="truncate text-xs text-foreground-muted"><Ltr>{tenant.slug}</Ltr></p>
               <div className="flex flex-wrap gap-1.5">
                 <Link href={`/support/tenants/${tenant.id}`} className={linkCls}>
                   {t('support.info.fullPage')}

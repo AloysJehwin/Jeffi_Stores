@@ -9,6 +9,7 @@ import type { Tone } from '@/components/admin/kit/tones'
 import type { Tenant360, Tenant360Step } from '@controller/lib/owner-support/types'
 import { ExtendTrial, ResendEmail, RetryProvisioning } from './Tenant360Actions'
 import { channelText, serverText, statusText, valueText, type Translate } from './text'
+import Ltr from '@/components/ui/Ltr'
 
 const GOOD = ['active', 'live', 'success', 'approved', 'sent', 'delivered', 'running', 'ready', 'paid', 'completed']
 const BAD = ['failed', 'rejected', 'suspended', 'error', 'cancelled', 'expired', 'halted', 'terminated']
@@ -76,7 +77,7 @@ function Muted({ children }: { children: ReactNode }) {
   return <p className="py-2 text-sm text-foreground-muted">{children}</p>
 }
 
-const th = 'px-2 py-2 text-left text-xs font-medium text-foreground-muted whitespace-nowrap'
+const th = 'px-2 py-2 text-start text-xs font-medium text-foreground-muted whitespace-nowrap'
 const td = 'px-2 py-2 align-top text-sm text-foreground'
 const tableWrap = 'overflow-x-auto'
 const rowCls = 'border-b border-border-default last:border-0'
@@ -88,7 +89,7 @@ function Steps({ steps }: { steps: Tenant360Step[] }) {
     <ol className="space-y-0">
       {steps.map((s, i) => (
         <li key={s.id} className="relative flex gap-3 pb-3 last:pb-0" data-status={s.status}>
-          {i < steps.length - 1 && <span aria-hidden className="absolute left-2 top-5 bottom-0 w-px bg-border-default" />}
+          {i < steps.length - 1 && <span aria-hidden className="absolute start-2 top-5 bottom-0 w-px bg-border-default" />}
           <span className="relative z-10 mt-0.5 bg-surface-elevated">
             <StepIcon status={s.status} />
           </span>
@@ -191,7 +192,7 @@ export default function Tenant360View({ data, compact = false }: { data: Tenant3
                   <tr className="border-b border-border-default">
                     <th className={th}>{t('support.tenant360.item')}</th>
                     <th className={th}>{t('support.tenant360.status')}</th>
-                    <th className={`${th} text-right`}>{t('support.tenant360.amount')}</th>
+                    <th className={`${th} text-end`}>{t('support.tenant360.amount')}</th>
                     <th className={th}>{t('support.tenant360.trialEnds')}</th>
                   </tr>
                 </thead>
@@ -202,7 +203,7 @@ export default function Tenant360View({ data, compact = false }: { data: Tenant3
                       <td className={td}>
                         <Badge tone={tone(l.status)}>{valueText(t, l.status)}</Badge>
                       </td>
-                      <td className={`${td} text-right tabular-nums`}>{paise(l.amountPaise)}</td>
+                      <td className={`${td} text-end tabular-nums`}>{paise(l.amountPaise)}</td>
                       <td className={td}>{day(l.trialEndsAt) ?? '-'}</td>
                     </tr>
                   ))}
@@ -255,7 +256,7 @@ export default function Tenant360View({ data, compact = false }: { data: Tenant3
                     <tr className="border-b border-border-default">
                       <th className={th}>{t('support.tenant360.type')}</th>
                       <th className={th}>{t('support.tenant360.category')}</th>
-                      <th className={`${th} text-right`}>{t('support.tenant360.amount')}</th>
+                      <th className={`${th} text-end`}>{t('support.tenant360.amount')}</th>
                       <th className={th}>{t('support.tenant360.note')}</th>
                       <th className={th}>{t('support.tenant360.date')}</th>
                     </tr>
@@ -265,8 +266,8 @@ export default function Tenant360View({ data, compact = false }: { data: Tenant3
                       <tr key={`${r.at}-${i}`} className={rowCls}>
                         <td className={td}>{valueText(t, r.type)}</td>
                         <td className={td}>{valueText(t, r.category)}</td>
-                        <td className={`${td} text-right tabular-nums`}>{rupees(r.amount)}</td>
-                        <td className={`${td} min-w-0 break-words`}>{r.note ?? '-'}</td>
+                        <td className={`${td} text-end tabular-nums`}>{rupees(r.amount)}</td>
+                        <td dir="auto" className={`${td} min-w-0 break-words`}>{r.note ?? '-'}</td>
                         <td className={`${td} whitespace-nowrap`}>{dayTime(r.at)}</td>
                       </tr>
                     ))}
@@ -344,8 +345,8 @@ export default function Tenant360View({ data, compact = false }: { data: Tenant3
               <li key={o.id} className="py-2 first:pt-0 last:pb-0">
                 <p className="break-words text-sm font-medium text-foreground">{o.name ?? o.email}</p>
                 <p className="break-all text-xs text-foreground-muted">
-                  {o.name ? `${o.email} · ` : ''}
-                  {o.phone ?? t('support.tenant360.noPhone')}
+                  {o.name ? <><Ltr>{o.email}</Ltr> · </> : ''}
+                  {o.phone ? <Ltr>{o.phone}</Ltr> : t('support.tenant360.noPhone')}
                 </p>
               </li>
             ))}
@@ -369,7 +370,7 @@ export default function Tenant360View({ data, compact = false }: { data: Tenant3
                     <Badge>{channelText(t, c.channel)}</Badge>
                     <Badge tone={convoTone(c.status)}>{statusText(t, c.status)}</Badge>
                   </div>
-                  {c.lastMessage && <p title={c.lastMessage.text} className="line-clamp-2 break-words text-xs text-foreground-muted">{c.lastMessage.text}</p>}
+                  {c.lastMessage && <p dir="auto" title={c.lastMessage.text} className="line-clamp-2 break-words text-xs text-foreground-muted">{c.lastMessage.text}</p>}
                 </Link>
               </li>
             ))}

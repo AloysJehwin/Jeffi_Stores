@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl'
 import { Search } from 'lucide-react'
 import type { TenantOption } from '@controller/lib/owner-support/types'
 import Popover from '@/components/ui/Popover'
+import Ltr from '@/components/ui/Ltr'
 
 // i18n-keys: controller.console.support.search.status.*
 const statusKey = (s: string) => `support.search.status.${s.replace(/_([a-z])/g, (_, c: string) => c.toUpperCase())}`
@@ -61,7 +62,7 @@ export default function TenantSearch({ onPick, placeholder, autoFocus }: { onPic
 
   return (
     <div ref={box} className="relative">
-      <Search className="w-4 h-4 absolute left-2.5 top-1/2 -translate-y-1/2 text-foreground-muted pointer-events-none" />
+      <Search className="w-4 h-4 absolute start-2.5 top-1/2 -translate-y-1/2 text-foreground-muted pointer-events-none" />
       <input
         role="combobox"
         aria-expanded={open}
@@ -76,7 +77,7 @@ export default function TenantSearch({ onPick, placeholder, autoFocus }: { onPic
         onFocus={() => setOpen(true)}
         onKeyDown={onKey}
         placeholder={placeholder ?? t('support.search.placeholder')}
-        className="w-full h-9 pl-8 pr-3 rounded-lg border border-border-default bg-surface text-sm text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500/40"
+        className="w-full h-9 ps-8 pe-3 rounded-lg border border-border-default bg-surface text-sm text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500/40"
       />
       <Popover as="ul" open={open} anchor={box} placement="bottom-start" sameWidth onDismiss={() => setOpen(false)} id={listId} role="listbox" className="max-h-72 overflow-y-auto rounded-lg border border-border-default bg-surface-elevated shadow-lg">
           {loading && items.length === 0 && <li className="px-3 py-2 text-xs text-foreground-muted">{t('support.search.searching')}</li>}
@@ -87,12 +88,12 @@ export default function TenantSearch({ onPick, placeholder, autoFocus }: { onPic
                 type="button"
                 onMouseEnter={() => setActive(i)}
                 onClick={() => choose(store)}
-                className={`w-full text-left px-3 py-2 ${i === active ? 'bg-surface-secondary' : ''}`}
+                className={`w-full text-start px-3 py-2 ${i === active ? 'bg-surface-secondary' : ''}`}
               >
                 <span className="flex items-center gap-2">
                   <span title={store.name} className="truncate text-sm font-medium text-foreground">{store.name}</span>
-                  <span title={store.slug} className="min-w-0 truncate text-[11px] text-foreground-muted">{store.slug}</span>
-                  <span className="ml-auto shrink-0 rounded bg-surface-secondary px-1.5 py-0.5 text-[10px] text-foreground-muted">{t.has(statusKey(store.status)) ? t(statusKey(store.status)) : store.status}</span>
+                  <span title={store.slug} className="min-w-0 truncate text-[11px] text-foreground-muted"><Ltr>{store.slug}</Ltr></span>
+                  <span className="ms-auto shrink-0 rounded bg-surface-secondary px-1.5 py-0.5 text-[10px] text-foreground-muted">{t.has(statusKey(store.status)) ? t(statusKey(store.status)) : store.status}</span>
                 </span>
                 {store.ownerEmail && <span title={store.ownerEmail} className="block truncate text-xs text-foreground-muted">{store.ownerEmail}</span>}
               </button>

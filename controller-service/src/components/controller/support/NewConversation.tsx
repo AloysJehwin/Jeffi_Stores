@@ -216,6 +216,7 @@ function StartForm({ onClose, onStarted }: { onClose: () => void; onStarted: (id
               </FormField>
               <FormField label={t('support.start.text')} htmlFor={bodyId}>
                 <TextArea
+                  dir="auto"
                   id={bodyId}
                   value={body}
                   rows={6}
