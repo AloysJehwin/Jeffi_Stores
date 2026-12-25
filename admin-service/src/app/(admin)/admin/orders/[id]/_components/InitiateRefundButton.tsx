@@ -9,6 +9,7 @@ import { useToast } from '@/contexts/ToastContext'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
 import { Card } from '@/components/admin/kit/layout'
 import { FormButton } from '@/components/admin/kit/form'
+import Toggle from '@/components/ui/Toggle'
 import ExternalRefundForm from './ExternalRefundForm'
 
 interface InitiateRefundButtonProps {
@@ -22,7 +23,8 @@ interface InitiateRefundButtonProps {
   description?: string
   /** A completed Razorpay payment (abroad: Stripe or PayPal) can take the refund; otherwise it can only be recorded. */
   gateway?: boolean
-  /** Order refunds: the admin sets the amount recorded and can email the customer. */
+  /** Order refunds: the admin sets the amount recorded. Every refund can email the customer (a change's refund also when
+   *  it goes through the gateway; an order's always mails then). */
   orderRefund?: boolean
 }
 
@@ -37,6 +39,7 @@ export default function InitiateRefundButton({ orderId, orderNumber, amount, isR
   const bold = (chunks: React.ReactNode) => <span className="font-semibold text-foreground">{chunks}</span>
   const [mode, setMode] = useState<'idle' | 'confirm' | 'external'>('idle')
   const [isProcessing, setIsProcessing] = useState(false)
+  const [notify, setNotify] = useState(true)
   const { showToast } = useToast()
   const router = useRouter()
   const url = endpoint ?? `/api/orders/${orderId}/refund`
@@ -46,6 +49,7 @@ export default function InitiateRefundButton({ orderId, orderNumber, amount, isR
     try {
       const response = await fetch(url, {
         method: 'POST',
+        ...(orderRefund ? {} : { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ notify }) }),
       })
       const data = await response.json()
       if (!response.ok) {
@@ -83,11 +87,16 @@ export default function InitiateRefundButton({ orderId, orderNumber, amount, isR
             amount={amount}
             razorpayPaid={india && gateway}
             amountEditable={orderRefund}
-            notifyOption={orderRefund}
+            notifyOption
             onCancel={() => setMode('idle')}
           />
         ) : mode === 'confirm' ? (
           <div className="flex flex-wrap items-center gap-2">
+            {!orderRefund && (
+              <div className="basis-full">
+                <Toggle size="sm" checked={notify} onChange={setNotify} label={t('orders.externalRefund.notify')} />
+              </div>
+            )}
             <FormButton type="button" onClick={handleRefund} pending={isProcessing} pendingLabel={t('orders.refund.processing')}>
               {t('orders.refund.confirm')}
             </FormButton>

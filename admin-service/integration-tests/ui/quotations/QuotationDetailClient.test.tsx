@@ -116,6 +116,16 @@ describe('QuotationDetailClient', () => {
     expect(screen.getAllByText('Final').length).toBeGreaterThan(0)
   })
 
+  it('says the customer was not emailed, and why, when the quotation is final but its mail did not go', async () => {
+    render(asAdmin(<QuotationDetailClient id="q1" />))
+    fetchMock.mockResolvedValueOnce(json(true, { quotation: { ...quotation, status: 'final' }, emailed: false, emailError: 'Wallet balance is below the amount needed.' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Finalize Quotation' }))
+    await waitFor(() =>
+      expect(showToast).toHaveBeenCalledWith('Quotation finalized. The email to the customer was not sent: Wallet balance is below the amount needed.', 'warning')
+    )
+    expect(screen.getAllByText('Final').length).toBeGreaterThan(0)
+  })
+
   it('toasts when finalizing fails', async () => {
     render(asAdmin(<QuotationDetailClient id="q1" />))
     fetchMock.mockResolvedValueOnce(json(false, { error: 'Customer email missing' }))

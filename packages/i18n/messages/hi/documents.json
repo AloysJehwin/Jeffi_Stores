@@ -80,7 +80,13 @@
     "computerInvoice": "यह कंप्यूटर से बना चालान है",
     "computerQuote": "यह कंप्यूटर से बना कोटेशन है",
     "scanVerify": "स्कैन कर जाँचें (NIC)",
-    "payNow": "अभी भुगतान करें"
+    "payNow": "अभी भुगतान करें",
+    "paymentMode": {
+      "cod": "कैश ऑन डिलीवरी",
+      "bankTransfer": "बैंक ट्रांसफ़र",
+      "cheque": "चेक",
+      "credit": "उधार"
+    }
   },
   "receipt": {
     "phone": "फ़ोन",
@@ -101,7 +107,12 @@
     "amountInWords": "शब्दों में राशि: {words}",
     "notes": "टिप्पणी: {notes}",
     "thanks": "खरीदारी के लिए धन्यवाद!",
-    "computerGenerated": "यह कंप्यूटर से बनी रसीद है।"
+    "computerGenerated": "यह कंप्यूटर से बनी रसीद है।",
+    "mode": {
+      "card": "कार्ड",
+      "upi": "UPI",
+      "upiQr": "UPI (QR)"
+    }
   },
   "packingSlip": {
     "title": "पैकिंग स्लिप",
@@ -365,5 +376,8 @@
     "net": "शुद्ध राशि",
     "amount": "टैक्स की राशि",
     "including": "{tax} शामिल"
+  },
+  "correction": {
+    "correctedOn": "{date} को सुधारा गया"
   }
 }

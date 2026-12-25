@@ -19,6 +19,7 @@ import { inDocumentLanguage } from '../../lib/item-names'
 import { loadAddonRows, withAddonLines } from '../../lib/invoice-addons'
 import { invoiceDispatch } from '../../lib/invoice-dispatch'
 import { businessBuyer } from '../../lib/business-buyer'
+import { correctedAt, correctedAtSql } from '../../lib/invoice-correction'
 
 const ajioHeld = (number: string) => `Invoice ${number} is AJIO's, so there is no PDF of it here. Download it from AJIO Seller Central.`
 
@@ -49,7 +50,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
         COALESCE((o.shipping_address_snapshot->>'postal_code'), a.postal_code) AS postal_code,
         COALESCE((o.shipping_address_snapshot->>'country_code'), a.country_code) AS country_code,
         COALESCE((o.shipping_address_snapshot->>'phone'), a.phone) AS address_phone,
-        ${localeColumns('users.id = o.user_id')}
+        ${localeColumns('users.id = o.user_id')}, ${correctedAtSql('o')} AS corrected_at
        FROM orders o
        LEFT JOIN addresses a ON o.shipping_address_id = a.id
        WHERE o.id = $1`,
@@ -114,6 +115,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       order_number: order.order_number,
       invoice_number: order.invoice_number,
       invoice_date: order.invoice_date || order.created_at,
+      corrected_at: correctedAt(order.corrected_at),
       customer_name: order.customer_name,
       subtotal: parseFloat(order.subtotal),
       tax_amount: parseFloat(order.tax_amount),

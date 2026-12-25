@@ -496,6 +496,29 @@ describe('POST /api/orders/[id]/return-review', () => {
     expect(refund).toHaveBeenCalledWith('pay_topup', { amount: 10000 })
   })
 
+  it('refunds an older request, stored before its discount counted, no more than the order cost', async () => {
+    const refund = vi.fn().mockResolvedValue({ id: 'rfnd_y' })
+    vi.mocked(razorpayLib.isRazorpayEnabled).mockResolvedValue(true as any)
+    vi.mocked(razorpayLib.getRazorpayInstanceFor).mockResolvedValue({ instance: { payments: { refund } } } as any)
+    vi.mocked(db.resolveRequestTenant).mockResolvedValue(null as any)
+    vi.mocked(jwt.authenticateAdmin).mockResolvedValue(ADMIN as any)
+    vi.mocked(db.queryOne)
+      .mockResolvedValueOnce({ ...MOCK_ORDER, total_amount: '500', status: 'return_received', payment_status: 'paid', original_order_id: null })
+      .mockResolvedValueOnce({ id: 'rr-1', type: 'refund', status: 'received', order_id: 'order-123' })
+    vi.mocked(db.queryMany)
+      .mockResolvedValueOnce([
+        { refund_amount: '450', quantity: '1', unit_price: '450', product_id: 'p1', variant_id: null, product_name: 'Widget' },
+        { refund_amount: '250', quantity: '1', unit_price: '250', product_id: 'p2', variant_id: null, product_name: 'Gadget' },
+      ])
+      .mockResolvedValueOnce([{ id: 'pmt-1', transaction_id: 'pay_initial', amount: '500', gateway_response: '{}' }])
+    vi.mocked(db.withTransaction).mockImplementation(async (fn: any) => fn({ query: vi.fn().mockResolvedValue({ rows: [] }) }))
+
+    const res = await POST(makeRequest({ action: 'process' }) as any, PARAMS)
+    expect(res.status).toBe(200)
+    // 700 asked, held to the order's 500, less the standard return charge of 100.
+    expect(refund).toHaveBeenCalledWith('pay_initial', { amount: 40000 })
+  })
+
   // --- process/refund: original_order_id set — fetches payment_status from parent order ---
 
   it('processes refund with original_order_id — looks up parent payment_status', async () => {

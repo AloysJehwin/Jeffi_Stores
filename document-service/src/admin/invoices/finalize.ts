@@ -10,6 +10,7 @@ import { deductOrderStock, InsufficientStockError } from '../../lib/inventory-de
 import { getFeatureFlags } from '../../lib/site-controls'
 import { getStoreRegion } from '../../lib/store-region'
 import { sendInvoiceFinalizedEmail } from '../../lib/mail'
+import { mailOutcome } from '../../lib/mail-outcome'
 import { invoiceReply } from '../../lib/reply-context'
 import { generateOrderInvoice, assignInvoiceNumber } from '../../lib/invoice'
 import { announceLock, assertHolder, closeLock, draftLockResponse, epochFrom } from '../../lib/draft-locks'
@@ -123,21 +124,21 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     })
     await announceLock(admin, 'invoice', id, result.lock)
 
-    if (result.invoiceNumber) {
-      if (order.customer_email) {
-        try {
-          await sendInvoiceFinalizedEmail(
-            order.customer_email,
-            order.customer_name,
-            result.invoiceNumber,
-            result.total,
-            order.order_number,
-            await invoiceUrlForOrder(id),
-            await invoiceReply(id)
+    // The invoice is final either way; the answer says whether its mail went.
+    const mail =
+      result.invoiceNumber && order.customer_email
+        ? await mailOutcome(async () =>
+            sendInvoiceFinalizedEmail(
+              order.customer_email,
+              order.customer_name,
+              result.invoiceNumber,
+              result.total,
+              order.order_number,
+              await invoiceUrlForOrder(id),
+              await invoiceReply(id)
+            )
           )
-        } catch (_) {}
-      }
-    }
+        : null
 
     return NextResponse.json({
       success: true,
@@ -146,6 +147,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       orderId: result.orderId,
       orderNumber: order.order_number,
       totalAmount: result.total,
+      ...mail,
     })
   } catch (err: any) {
     if (err instanceof DryRun) return NextResponse.json({ dryRun: true, ...err.result })

@@ -98,7 +98,8 @@ export async function createOfflineInvoice(
   if (digitalIds.length) throw new OfflineInvoiceError('Digital products cannot be sold through this channel')
 
   const sellerStateCode = (await getBusinessValues()).businessStateCode
-  const orderIsIgst = buyerGstin ? isInterState(state || '', sellerStateCode) : false
+  // Place of supply: the buyer's state on the invoice, GSTIN or not (IGST Act s.10(1)(ca)); none recorded, the store's own.
+  const orderIsIgst = isInterState(state || '', sellerStateCode)
   const { gstEnabled, inventoryValidationEnabled } = await getFeatureFlags()
   // The columns default to India; a counter sale is in the store's own country, tax regime and currency. Read here, not
   // in the transaction, where a read takes a second pooled connection.

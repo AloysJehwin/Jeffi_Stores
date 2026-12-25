@@ -80,7 +80,13 @@
     "computerInvoice": "આ કમ્પ્યુટરથી બનેલું ઇન્વૉઇસ છે",
     "computerQuote": "આ કમ્પ્યુટરથી બનેલું ક્વોટેશન છે",
     "scanVerify": "સ્કેન કરી ચકાસો (NIC)",
-    "payNow": "હમણાં ચૂકવો"
+    "payNow": "હમણાં ચૂકવો",
+    "paymentMode": {
+      "cod": "કૅશ ઑન ડિલિવરી",
+      "bankTransfer": "બેંક ટ્રાન્સફર",
+      "cheque": "ચેક",
+      "credit": "ઉધાર"
+    }
   },
   "receipt": {
     "phone": "ફોન",
@@ -101,7 +107,12 @@
     "amountInWords": "શબ્દોમાં રકમ: {words}",
     "notes": "નોંધ: {notes}",
     "thanks": "તમારી ખરીદી બદલ આભાર!",
-    "computerGenerated": "આ કમ્પ્યુટરથી બનેલી રસીદ છે."
+    "computerGenerated": "આ કમ્પ્યુટરથી બનેલી રસીદ છે.",
+    "mode": {
+      "card": "કાર્ડ",
+      "upi": "UPI",
+      "upiQr": "UPI (QR)"
+    }
   },
   "packingSlip": {
     "title": "પેકિંગ સ્લિપ",
@@ -365,5 +376,8 @@
     "net": "ચોખ્ખી રકમ",
     "amount": "ટેક્સની રકમ",
     "including": "{tax} સામેલ"
+  },
+  "correction": {
+    "correctedOn": "{date} ના રોજ સુધારેલું"
   }
 }

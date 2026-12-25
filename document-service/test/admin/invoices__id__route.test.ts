@@ -311,6 +311,16 @@ describe('PATCH /api/admin/invoices/[id]', () => {
     expect(upd.params[8]).toBe(0) // cgst_amount
   })
 
+  it('uses IGST for a buyer in another state without a GSTIN', async () => {
+    const client = useClient()
+    const res = await PATCH(patchReq({ ...VALID_BODY, state: 'Maharashtra' }), params)
+    expect(res.status).toBe(200)
+    const upd = sqlCalls(client, /UPDATE orders SET/)[0]
+    expect(upd.params[4]).toBe(true) // is_igst
+    expect(upd.params[10]).toBeGreaterThan(0) // igst_amount
+    expect(upd.params[8]).toBe(0) // cgst_amount
+  })
+
   // --- Error handling ---
 
   it('returns 500 on unexpected error', async () => {

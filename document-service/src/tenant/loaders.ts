@@ -13,6 +13,7 @@ import { gatewayMethodName, invoiceDispatch, manualMethodName } from '../lib/inv
 import { separateBilling } from '../lib/billing-address'
 import { businessBuyer } from '../lib/business-buyer'
 import { lineUnitJoinSql } from '../lib/selling-unit'
+import { correctedAt, correctedAtSql } from '../lib/invoice-correction'
 import { unitDefaultOrderSql, unitScopeSql } from '@jeffi/api-contracts'
 
 export async function businessSettings(): Promise<Record<string, string>> {
@@ -39,7 +40,7 @@ export async function loadInvoice(token: string) {
   const order = await queryOne<any>(
     `SELECT o.*, a.full_name, a.address_line1, a.address_line2, a.city, a.state, a.postal_code, a.country_code, a.phone AS address_phone,
        ${orderAddressSql('o', 'billing')} AS billing_address,
-       ${localeColumns('users.id = o.user_id')}
+       ${localeColumns('users.id = o.user_id')}, ${correctedAtSql('o')} AS corrected_at
      FROM orders o ${orderAddressJoinSql('a', 'o')}
      WHERE o.view_token = $1 AND o.invoice_number IS NOT NULL
        AND NOT ${ajioInvoiceSql('o')}`,
@@ -74,7 +75,7 @@ export async function invoicePdf({ order, items: sold, settings: s }: NonNullabl
     return { buffer: await generateReceiptPDF(ro, ri, { ...business, region: await getStoreRegion() }), filename }
   }
   const io: InvoiceOrder = {
-    order_number: order.order_number, invoice_number: order.invoice_number, invoice_date: order.invoice_date || order.created_at, customer_name: order.customer_name,
+    order_number: order.order_number, invoice_number: order.invoice_number, invoice_date: order.invoice_date || order.created_at, corrected_at: correctedAt(order.corrected_at), customer_name: order.customer_name,
     subtotal: num(order.subtotal), tax_amount: num(order.tax_amount), total_amount: num(order.total_amount), discount_amount: num(order.discount_amount),
     business_discount_amount: num(order.business_discount_amount), shipping_amount: num(order.shipping_amount), taxable_amount: num(order.taxable_amount),
     cgst_amount: num(order.cgst_amount), sgst_amount: num(order.sgst_amount), igst_amount: num(order.igst_amount), is_igst: order.is_igst || false,

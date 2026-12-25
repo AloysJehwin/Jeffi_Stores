@@ -47,6 +47,8 @@ const fail = (status: number, key: string, values?: Record<string, number>): Fai
 /** Order statuses an own-carrier shipment can be added to (a shipped or delivered one: tracking added afterwards). */
 export const MANUAL_SHIPPABLE = ['confirmed', 'processing', 'shipped', 'out_for_delivery', 'delivered']
 const FUTURE_SLACK_MS = 10 * 60_000
+// A return is asked for a delivered order only: its parcel stays delivered.
+const AFTER_DELIVERY = ['return_requested', 'return_approved', 'return_received', 'return_rejected', 'returned']
 
 // The codes the tracking widgets key on (a Delhivery StatusType).
 const CODE: Record<ShipmentStatus, string> = {
@@ -242,6 +244,32 @@ export async function listTrackingUpdates(orderId: string): Promise<TrackingUpda
   }))
 }
 
+/**
+ * An own-carrier order set to Delivered by hand: its timeline says so too, and shipment_status follows, so the export,
+ * the shopper's page and a later return agree. The order status is already set, so nothing is applied again (no second mail).
+ */
+export async function markManualDelivered(orderId: string, adminId?: string | null): Promise<void> {
+  const order = await queryOne<{ awb_number: string | null; shipping_provider: string | null; delivered_at: Date | string | null }>(
+    `SELECT awb_number, shipping_provider, delivered_at FROM orders WHERE id = $1`,
+    [orderId]
+  )
+  if (!hasManualTracking(order)) return
+  const latest = await latestUpdate(orderId)
+  if (latest?.status !== 'delivered') {
+    // Never before the last update, or that one would stay the latest.
+    const at = Math.max(new Date(order!.delivered_at ?? Date.now()).getTime(), latest ? new Date(latest.happened_at).getTime() : 0)
+    await query(
+      `INSERT INTO order_tracking_updates (order_id, status, happened_at, source, created_by_admin_id)
+       VALUES ($1, 'delivered', $2, 'merchant', (SELECT a.id FROM admins a WHERE a.id::text = $3))`,
+      [orderId, new Date(at).toISOString(), adminId || null]
+    )
+  }
+  await query(
+    `UPDATE orders SET shipment_status = 'delivered', updated_at = NOW() WHERE id = $1 AND shipping_provider = $2 AND shipment_status IS DISTINCT FROM 'delivered'`,
+    [orderId, MANUAL_PROVIDER_ID]
+  )
+}
+
 /** An own-carrier shipment in the shape courier tracking has (scans newest first), with its carrier and link. */
 export async function manualTracking(orderId: string): Promise<Tracking | null> {
   const [order, updates] = await Promise.all([
@@ -258,8 +286,9 @@ export async function manualTracking(orderId: string): Promise<Tracking | null> 
   if (!order?.awb_number) return null
   const latest = updates[0]
   const tracked: ShipmentStatus = latest?.status ?? (isShipmentStatus(order.shipment_status) ? order.shipment_status : 'created')
-  // An order marked delivered by its status, with no update saying so, reads delivered rather than its last update.
-  const byStatus = order.status === 'delivered' && tracked !== 'delivered'
+  // An order marked delivered by its status (or in a return since), with no update saying so, reads delivered rather
+  // than its last update.
+  const byStatus = (order.status === 'delivered' || AFTER_DELIVERY.includes(order.status ?? '')) && tracked !== 'delivered'
   const deliveredAt = byStatus && order.delivered_at ? iso(order.delivered_at) : null
   const status: ShipmentStatus = byStatus ? 'delivered' : tracked
   const pickedUp = [...updates].reverse().find(u => u.status === 'picked_up')?.happenedAt ?? (order.shipped_at ? iso(order.shipped_at) : null)

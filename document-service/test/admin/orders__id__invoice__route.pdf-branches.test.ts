@@ -285,6 +285,27 @@ describe('GET /api/orders/[id]/invoice — extra branch coverage', () => {
     const invoiceOrder = args[0] as any
     expect(invoiceOrder.payment_mode).toBe('')
   })
+
+  it("names a cash-on-delivery, bank transfer, credit or counter order's payment; a shop order paid online keeps Online Payment", async () => {
+    vi.mocked(jwt.authenticateAnyUser).mockResolvedValue(USER as any)
+    vi.mocked(jwt.authenticateAdmin).mockResolvedValue(null)
+    vi.mocked(db.query).mockResolvedValue({ rows: [] } as any)
+    const terms = async (row: object) => {
+      vi.mocked(invoicePdf.generateInvoicePDF).mockClear()
+      vi.mocked(db.queryOne).mockResolvedValueOnce({ ...BASE, ...row }).mockResolvedValueOnce(null)
+      vi.mocked(db.queryMany).mockResolvedValueOnce([]).mockResolvedValueOnce([])
+      expect((await GET(makeReq() as any, PARAMS)).status).toBe(200)
+      const order = vi.mocked(invoicePdf.generateInvoicePDF).mock.calls[0][0] as any
+      return [order.payment_terms_key, order.payment_mode]
+    }
+    expect(await terms({ source: 'online', payment_mode: 'cod', payment_status: 'pending' })).toEqual(['tally.paymentMode.cod', ''])
+    expect(await terms({ source: 'online', payment_mode: 'bank_transfer' })).toEqual(['tally.paymentMode.bankTransfer', ''])
+    expect(await terms({ source: 'offline', payment_mode: 'credit', payment_status: 'unpaid' })).toEqual(['tally.paymentMode.credit', ''])
+    expect(await terms({ source: 'offline', payment_mode: 'cash' })).toEqual(['receipt.cash', ''])
+    // An order paid online never sets the mode: the column's 'cash' stays Online Payment, as does the gateway's own.
+    expect(await terms({ source: 'online', payment_mode: 'cash' })).toEqual([undefined, 'Online Payment'])
+    expect(await terms({ source: 'online', payment_mode: 'razorpay' })).toEqual([undefined, 'Online Payment'])
+  })
 })
 
 describe('GET /api/orders/[id]/invoice — auth branches', () => {

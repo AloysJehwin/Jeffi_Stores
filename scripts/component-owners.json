@@ -2033,6 +2033,7 @@
   "packages/store-core/src/lib/orders/cart-prices.ts": ["storefront"],
   "packages/store-core/src/lib/orders/checkout-intent.ts": ["storefront"],
   "packages/store-core/src/lib/orders/customer-mail.ts": ["admin"],
+  "packages/store-core/src/lib/orders/discount-share.ts": ["controller","storefront","admin","business","showcase"],
   "packages/store-core/src/lib/orders/entitlements.ts": ["controller","storefront","admin","business","showcase"],
   "packages/store-core/src/lib/orders/fulfilled-status.ts": ["controller","storefront","admin","business","showcase"],
   "packages/store-core/src/lib/orders/inventory-deduct.ts": ["controller","storefront","admin","business","showcase"],

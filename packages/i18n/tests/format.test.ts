@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import {
   createFormatters, formatDate, formatList, formatMoney, formatNumber, formatPercent, formatRelativeTime, pluralCategory,
+  ibanIn, shownAccount,
 } from '../src'
 
 // 20:45 UTC is the next day in India.
@@ -105,5 +106,18 @@ describe('formatters', () => {
     expect(f.percent(0.18)).toBe('18%')
     expect(f.date(AT)).toBe('05 Mar 2026')
     expect(createFormatters('ta', { currency: 'INR', timeZone: 'Asia/Kolkata' }).money(1234567.5)).toBe('₹12,34,567.50')
+  })
+})
+
+describe('shownAccount', () => {
+  it('writes an IBAN in capitals in groups of four, and anything else as it was typed', () => {
+    expect(shownAccount('de89 3704 0044 0532 0130 00')).toBe('DE89 3704 0044 0532 0130 00')
+    expect(shownAccount('gb82west12345698765432')).toBe('GB82 WEST 1234 5698 7654 32')
+    expect(ibanIn('de89 3704 0044 0532 0130 00')).toBe('DE89370400440532013000')
+    // A wrong check digit, an Indian account number, an email.
+    expect(shownAccount('de88 3704 0044 0532 0130 00')).toBe('de88 3704 0044 0532 0130 00')
+    expect(shownAccount('50100123456789')).toBe('50100123456789')
+    expect(shownAccount('pay@example.com')).toBe('pay@example.com')
+    expect(ibanIn(null)).toBeNull()
   })
 })

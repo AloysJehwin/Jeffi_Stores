@@ -147,6 +147,16 @@ describe('OrdersClient', () => {
     expect(screen.getAllByText('Arriving Today').length).toBeGreaterThan(0)
   })
 
+  it('a delivered order stays delivered once a return is asked for, never delayed', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-03-10T06:00:00Z'))
+    load([order('1', { status: 'return_requested', estimated_delivery_date: '2026-03-06' })])
+    render(<OrdersClient />)
+    await screen.findAllByText('ORD-1')
+    expect(screen.getAllByText(/Delivered · 6 Mar 2026/).length).toBeGreaterThan(0)
+    expect(screen.queryByText(/Delayed/)).not.toBeInTheDocument()
+  })
+
   it('filters by the account search box across number, status and product name', async () => {
     load([order('1', { order_items: [orderItem('a', 'Halo Speaker')] }), order('2', { status: 'shipped', order_items: [orderItem('b', 'Cable')] })])
     const { rerender } = render(<OrdersClient />)

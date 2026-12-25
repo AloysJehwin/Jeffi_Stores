@@ -169,6 +169,22 @@ function cancelReinserts(parts: ChangePart[], keys: Map<ChangePart, string>): Ch
   return drop.size ? parts.filter(p => !drop.has(p)) : parts
 }
 
+/**
+ * Two updates of one field in one save, `later` read first (newest rows lead): the first "from" and the last "to". Rows of
+ * one transaction share their time, so the values say which came first (x→y, then y→z).
+ */
+function joinChange(later: FieldChange, earlier: FieldChange): void {
+  const first = norm(earlier.from) === norm(later.to) && norm(later.from) !== norm(earlier.to) ? later : earlier
+  const last = first === later ? earlier : later
+  const { from, fromLabel } = first
+  const { to, toLabel } = last
+  Object.assign(later, { from, to })
+  if (fromLabel) later.fromLabel = fromLabel
+  else delete later.fromLabel
+  if (toLabel) later.toLabel = toLabel
+  else delete later.toLabel
+}
+
 /** One save is several rows (the order + its items, the trigger row + the route's own row): one item. */
 function group(rows: Row[], kind: ChangeKind, parentTypes: Set<string>, withIp: boolean, isIndia: boolean): ChangeItem[] {
   const items: ChangeItem[] = []
@@ -204,7 +220,11 @@ function group(rows: Row[], kind: ChangeKind, parentTypes: Set<string>, withIp: 
     if (last && last.key === key && last.at - at <= GROUP_GAP_MS && last.item.parts.length < 50) {
       const same = last.item.parts.find(p => p.entityType === part.entityType && p.entityId === part.entityId && p.action === part.action)
       if (same) {
-        for (const c of changes) if (!same.changes.some(x => x.field === c.field)) same.changes.push(c)
+        for (const c of changes) {
+          const had = same.changes.find(x => x.field === c.field)
+          if (had) joinChange(had, c)
+          else same.changes.push(c)
+        }
       } else last.item.parts.push(part)
       if (!auto && r.summary) {
         last.item.summary = r.summary
@@ -228,6 +248,8 @@ function group(rows: Row[], kind: ChangeKind, parentTypes: Set<string>, withIp: 
   }
   // Explicit rows with nothing else to say are their summary; keep the part list to real changes.
   for (const item of items) {
+    // A field that ends as it began changed nothing.
+    for (const p of item.parts) p.changes = p.changes.filter(c => isRealChange(c.from, c.to))
     item.parts = cancelReinserts(item.parts, reinsertKey)
     item.parts.sort((a, b) => Number(!!a.child) - Number(!!b.child))
     item.parts = item.parts.filter(p => p.changes.length || p.action === 'create' || p.action === 'delete' || (!p.child && !!item.summary))

@@ -117,3 +117,15 @@ export type Formatters = ReturnType<typeof createFormatters>
 /** A tax line's name with its rate as the reader's language writes it: "VAT 19%". */
 export const taxLineName = (line: { name: string; rate: number }, locale = 'en'): string =>
   `${line.name} ${new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 3 }).format(line.rate / 100)}`
+
+/** The IBAN a value holds, without spaces and in capitals; null when it holds none (shape, then mod 97 = 1). */
+export function ibanIn(value: string | null | undefined): string | null {
+  const s = (value ?? '').replace(/\s/g, '').toUpperCase()
+  if (!/^[A-Z]{2}\d{2}[A-Z0-9]{11,30}$/.test(s)) return null
+  let r = 0
+  for (const ch of s.slice(4) + s.slice(0, 4)) for (const d of ch >= 'A' ? String(ch.charCodeAt(0) - 55) : ch) r = (r * 10 + Number(d)) % 97
+  return r === 1 ? s : null
+}
+
+/** An account as the payer reads it: an IBAN in capitals in groups of four, anything else as it was typed. */
+export const shownAccount = (value: string): string => ibanIn(value)?.replace(/(.{4})(?=.)/g, '$1 ') ?? value
