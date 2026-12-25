@@ -3,7 +3,7 @@ import { I18nManager } from 'react-native'
 import * as Lucide from 'lucide-react-native'
 import type { LucideIcon, LucideProps } from 'lucide-react-native'
 
-// Arrows that mean forward and back (lib/rtl TURNING_ICONS), imported from here instead of lucide. Left to right
+// Arrows that mean forward and back, imported from here instead of lucide. Left to right
 // they are lucide's own components; right to left they are drawn mirrored. A caller's transform replaces the mirror.
 const MIRROR = { transform: [{ scaleX: -1 }] }
 

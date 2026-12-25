@@ -89,7 +89,7 @@ export default async function NumbersPanel({ canOpenInbox = false }: { canOpenIn
   // Outside India only the store's own numbers send, and only the order updates a shopper asked for.
   const reach = region.isIndia ? null : reachOf(senders)
   const uses = reach ? usesAbroad(all) : all
-  const useOf = (u: NumberUse) => {
+  const wordsFor = (u: NumberUse) => {
     if (!reach) return t(`settings.numbers.use.${u.audience}_${u.channel}`)
     if (u.channel === 'whatsapp') return t('settings.numbers.use.abroad_whatsapp')
     return reach.sms.length ? t('settings.numbers.use.abroad_sms', { countries: countryNames(reach.sms, locale) }) : t('settings.numbers.notSending')
@@ -121,7 +121,7 @@ export default async function NumbersPanel({ canOpenInbox = false }: { canOpenIn
                 label={CHANNEL_LABEL[u.channel]}
                 number={u.number}
                 empty={u.source === 'none' ? t('settings.numbers.notSending') : t('settings.numbers.platformDefault')}
-                use={useOf(u)}
+                use={wordsFor(u)}
                 badge={{ tone: SOURCE_TONE[u.source], label: t(`settings.numbers.source.${u.source}`) }}
                 note={u.pending ? t('settings.numbers.pending', { number: showNumber(u.pending) }) : undefined}
                 action={a === 'inbox' && canOpenInbox ? <Link href={ap('/admin/whatsapp', host)} className={linkCls}>{t('settings.numbers.openInbox')}</Link> : undefined}

@@ -34,7 +34,7 @@ export type StalePlan = {
   remove: string[]
 }
 
-type SourceLocale = (source: SourceRow) => string | null
+type SourceLocale = (source: SourceRow) => Locale | null
 
 export function planStale(input: { sources: SourceRow[]; existing: ExistingRow[]; sourceLocale?: SourceLocale }): StalePlan {
   const plan: StalePlan = { stale: [], restore: [], remove: [] }

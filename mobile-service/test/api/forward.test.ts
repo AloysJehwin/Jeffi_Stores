@@ -43,7 +43,7 @@ describe('ALL /api/* (forwarded to the storefront)', () => {
     expect(storefrontCall()[1].headers.cookie).toBeUndefined()
 
     resetFakes(() => up(200, { products: [] }))
-    await app.inject({ method: 'GET', url: '/api/products', headers: { 'accept-language': 'fr-FR', cookie: 'jeffi_locale=ml', 'x-jeffi-image-sizing': '1' } })
+    await app.inject({ method: 'GET', url: '/api/products', headers: { 'accept-language': 'ja-JP', cookie: 'jeffi_locale=ml', 'x-jeffi-image-sizing': '1' } })
     expect(storefrontCall()[1].headers.cookie).toBe('jeffi_locale=ml')
   })
 

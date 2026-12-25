@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isolateLtr, joinsLetters, mirrorGradient, ownDirection, mirrorOffset, swipeStep, tapStep, towardsEnd, turnsInRtl, typesLtr } from '../../client/src/lib/rtl'
+import { isolateLtr, joinsLetters, mirrorGradient, ownDirection, mirrorOffset, swipeStep, tapStep, towardsEnd, typesLtr } from '../../client/src/lib/rtl'
 
 describe('gradients in a right-to-left layout', () => {
   it('turns sideways gradients and leaves the rest', () => {
@@ -41,11 +41,6 @@ describe('scrollers, fingers and arrows in a right-to-left layout', () => {
   it('turns a move towards the end', () => {
     expect(towardsEnd(12, true)).toBe(-12)
     expect(towardsEnd(12, false)).toBe(12)
-  })
-
-  it('turns only arrows that mean forward and back', () => {
-    for (const name of ['ChevronRight', 'ChevronLeft', 'ArrowLeft', 'ArrowRight', 'Send', 'SendHorizontal', 'LogIn', 'LogOut', 'Undo2']) expect(turnsInRtl(name)).toBe(true)
-    for (const name of ['ChevronUp', 'ChevronDown', 'ArrowUp', 'TrendingUp', 'RefreshCw', 'RotateCcw', 'Play', 'ExternalLink', 'ArrowLeftRight']) expect(turnsInRtl(name)).toBe(false)
   })
 })
 

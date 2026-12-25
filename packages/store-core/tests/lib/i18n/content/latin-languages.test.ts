@@ -51,8 +51,8 @@ describe('languages written in Latin letters', () => {
     // No source language, or an Indian pair: as before.
     expect(scriptProblem(ENGLISH, ENGLISH, 'de')).toBeNull()
     expect(scriptProblem('Steel Hammer Heavy Duty', 'Steel Hammer Heavy Duty', 'en', [], 'hi')).toBeNull()
-    expect(acceptTranslation(ENGLISH, 'text', ENGLISH, { locale: 'de', from: 'en' })).toBe(false)
-    expect(acceptTranslation(ENGLISH, 'text', ENGLISH, { locale: 'de' })).toBe(true)
+    expect(acceptTranslation(ENGLISH, 'short', ENGLISH, { locale: 'de', from: 'en' })).toBe(false)
+    expect(acceptTranslation(ENGLISH, 'short', ENGLISH, { locale: 'de' })).toBe(true)
   })
 })
 
