@@ -250,7 +250,9 @@ Server and storage come to about $192 a month; the pod costs only its disk today
 **Backups: two copies.** Azure keeps point-in-time restores for 14 days, on zone-redundant storage in Central India,
 plus a geo copy if chosen at creation; a restore makes a new server
 ([backup and restore](https://learn.microsoft.com/azure/postgresql/backup-restore/concepts-backup-restore)). Deleting
-the server deletes those backups, hence the delete lock. Microsoft takes no backup on demand and points to `pg_dump`
+the server deletes those backups, hence the delete lock; for five days Microsoft can sometimes revive a deleted server,
+without promise ([restore a deleted server](https://learn.microsoft.com/azure/postgresql/backup-restore/how-to-restore-deleted-server)).
+Microsoft takes no backup on demand and points to `pg_dump`
 ([limits](https://learn.microsoft.com/azure/postgresql/configure-maintain/concepts-limits)), so the 4-hourly CronJob
 `flagship-postgres-backup` stays: from the point step on it dumps the managed server (Secret `flagship-db-backup`) into
 `pg-backups` in our own storage account, keeps 30 days and outlives the server. Once a month, `rehearse.sh --apply`
