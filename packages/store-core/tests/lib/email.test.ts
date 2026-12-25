@@ -433,7 +433,15 @@ describe('email.ts', () => {
     it('shows previousStatus when provided', async () => {
       await sendOrderStatusUpdate('cust@example.com', 'Alice', 'ORD-001', 'id-1', 'confirmed', 'pending')
       const { html } = mockSendAuditedMail.mock.calls[0][0]
-      expect(html).toContain('pending')
+      expect(html).toContain('Pending')
+    })
+
+    it('names the status in words, in the badge and the previous status (a plain-text reading too)', async () => {
+      await sendOrderStatusUpdate('cust@example.com', 'Alice', 'ORD-001', 'id-1', 'out_for_delivery', 'processing')
+      const { html } = mockSendAuditedMail.mock.calls[0][0]
+      expect(html).toContain('<div class="status-badge">Out for delivery</div>')
+      expect(html).toContain('</strong> Processing</p>')
+      expect(html).not.toMatch(/out_for_delivery|> processing</)
     })
 
     it('omits previousStatus line when not provided', async () => {
@@ -495,6 +503,12 @@ describe('email.ts', () => {
       expect(mockSendAuditedMail).toHaveBeenCalledOnce()
       const { html } = mockSendAuditedMail.mock.calls[0][0]
       expect(html).toBeTruthy()
+    })
+
+    it('names the payment status in words', async () => {
+      await sendPaymentStatusUpdate('cust@example.com', 'Alice', 'ORD-001', 'id-1', 'paid', 1180)
+      const { html } = mockSendAuditedMail.mock.calls[0][0]
+      expect(html).toContain('</strong> Paid</p>')
     })
 
     it('includes Payment Confirmed block for paid status', async () => {
@@ -879,6 +893,14 @@ describe('email.ts', () => {
       const { html } = mockSendAuditedMail.mock.calls[0][0]
       expect(html).toContain('replacement')
       expect(html).toContain('Defective item')
+    })
+
+    it('names the type and the reason in words for the staff', async () => {
+      await sendReturnStatusEmail('admin@example.com', 'Admin', 'ORD-010', 'id-10', 'requested_admin', { returnType: 'refund', reason: 'wrong_item' })
+      const { html } = mockSendAuditedMail.mock.calls[0][0]
+      expect(html).toContain('</strong> Refund</p>')
+      expect(html).toContain('</strong> Wrong item sent</p>')
+      expect(html).not.toContain('wrong_item')
     })
 
     it('omits Hi greeting for requested_admin event', async () => {
