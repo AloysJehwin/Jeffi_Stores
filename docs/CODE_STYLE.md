@@ -104,6 +104,12 @@ Pages also read right to left. Use the classes that follow the text (`ms-`, `me-
 
 Enforced by `npm run check:rtl` (`[rtl]`, a shrink-only count per file in `scripts/rtl-allowlist/`; `--prune` lowers the counts of files that have fewer).
 
+## Phones
+
+Below 768 px every button, field, select, tab and pager button is 44 px, things that aren't boxes get a 44 px tap area (`hit-44`), and pages follow one order. From 768 px up nothing changes. A control takes its height from the shared classes (`control-*`, `field-*`, `h-control`); one that sizes itself gets the phone size beside it (`h-9 max-md:h-control`). The rules, the page order and the why are in `docs/MOBILE_UI.md`.
+
+Enforced by `[control-size]` (error: a shrink-only count per file in `scripts/phone-controls-allowlist.json`; `node scripts/phone-controls.mjs` lists and fixes, `--prune` lowers the counts). Pictures are checked with `node scripts/mobile-audit.mjs`.
+
 ## Secrets
 
 - No keys, tokens or passwords in code, files, tests, logs, commit messages or screenshots. Env files are never committed; `*.example` files hold names, not values.

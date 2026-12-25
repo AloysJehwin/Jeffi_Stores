@@ -1,0 +1,24 @@
+{
+  "accepted": [
+    {
+      "rule": "height",
+      "path": "^/settings/homepage$",
+      "text": "^Move ",
+      "detail": "^16×16, ",
+      "reason": "the section rows' drag handles keep a 16 px grip; hit-44 gives each a 44×44 tap area, which the tap rule still checks"
+    },
+    {
+      "rule": "height",
+      "text": "^Copy( SKU \\S+)?$",
+      "detail": "^14×14, ",
+      "reason": "the copy glyph sits in the line of the value it copies (order number, SKU, phone); at 44 px every such line would be 44 tall, so it stays 14 px and hit-44 gives it a 44×44 tap area, which the tap rule still checks"
+    },
+    {
+      "rule": "height",
+      "text": "^Copy link to ",
+      "detail": "^20×20, ",
+      "reason": "the copy-link mark beside a section title keeps its 20 px box so the title line stays as tall as the text; hit-44 gives it a 44×44 tap area on phones, which the tap rule still checks"
+    }
+  ],
+  "limits": {}
+}

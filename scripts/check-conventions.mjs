@@ -209,6 +209,29 @@ function style() {
   }
 }
 
+// Phones (docs/MOBILE_UI.md): a changed file gains no control that sizes itself on phones; the list only goes down.
+async function controls() {
+  if (mirror || !fs.existsSync(path.join(ROOT, 'scripts/phone-controls.mjs'))) return
+  const pc = await import('./phone-controls.mjs')
+  const touched = present.filter(f => f.path.endsWith('.tsx') && pc.ROOTS.some(r => f.path.startsWith(`${r}/`)) && !pc.SKIP.some(re => re.test(f.path)))
+  if (!touched.length && !changed.some(f => f.path === pc.LIST)) return
+  const now = pc.counts()
+  const list = pc.readList(read(pc.LIST) || null) ?? new Map()
+  const was = tryGit(['show', `${base}:${pc.LIST}`], cwd)
+  const before = was ? pc.readList(was) : null
+  if (before) for (const [f, n] of list) {
+    const from = changed.find(c => c.path === f)?.from
+    const old = before.get(f) ?? (from && before.get(from)) ?? 0
+    if (n > old) error('control-size', pc.LIST, `${f}: ${n} allowed, it was ${old}; the counts only go down`)
+  }
+  for (const { path: f } of touched) {
+    const n = now.get(f) ?? 0
+    const allowed = list.get(f) ?? 0
+    if (n > allowed) error('control-size', f, `${n} control(s) size themselves on phones, ${allowed} allowed: node scripts/phone-controls.mjs ${f} (docs/MOBILE_UI.md)`)
+    else if (n < allowed) warn('control-size', f, `${n} left, the list allows ${allowed}: node scripts/phone-controls.mjs --prune`)
+  }
+}
+
 function titles() {
   const title = value('title') ?? process.env.PR_TITLE
   if (title) titleProblem('pr-title', title)
@@ -286,5 +309,6 @@ adminScopes()
 style()
 titles()
 graph()
+await controls()
 existing()
 report()

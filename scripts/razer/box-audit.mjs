@@ -21,6 +21,10 @@ export function phoneFacts() {
     const sides = ['Top', 'Right', 'Bottom', 'Left'].filter(k => parseFloat(s[`border${k}Width`]) > 0 && alpha(s[`border${k}Color`]) > 0).length
     return alpha(s.backgroundColor) > 0.02 || s.backgroundImage !== 'none' || sides >= 2 || (s.boxShadow !== 'none' && /rgba?\([^)]*[1-9]/.test(s.boxShadow))
   }
+  // A store's own design (a code site's cs- blocks, a section preview) keeps the store's look: it is not audited.
+  const design = el => { for (let n = el; n && n !== document.body; n = n.parentElement) if (n.hasAttribute('data-site-design') || [...n.classList].some(c => /^cs-[0-9a-f]{8}$/.test(c))) return true; return false }
+  // A flat area (no corner, border or shadow) is a band of the page, not a card: what stands inside it counts.
+  const flat = el => { const s = css(el); return parseFloat(s.borderTopLeftRadius) < 1 && ['Top', 'Right', 'Bottom', 'Left'].filter(k => parseFloat(s[`border${k}Width`]) > 0 && alpha(s[`border${k}Color`]) > 0).length < 2 && !(s.boxShadow !== 'none' && /rgba?\([^)]*[1-9]/.test(s.boxShadow)) }
   const words = el => (el.innerText || '').trim().replace(/\s+/g, ' ')
   const label = el => (words(el) || el.getAttribute('aria-label') || el.getAttribute('placeholder') || el.getAttribute('title') || '').trim().slice(0, 40)
   const cls = el => (typeof el.className === 'string' ? el.className.trim().split(/\s+/).filter(Boolean).slice(0, 14).join(' ') : '')
@@ -58,7 +62,7 @@ export function phoneFacts() {
   const TEXTY = /^(text|search|email|url|tel|number|password|date|datetime-local|time|month|week|)$/
   const controls = []
   for (const el of document.querySelectorAll('button, a[href], input, select, textarea, summary, [role="button"], [role="combobox"], [role="tab"], [role="switch"]')) {
-    if (!seen(el) || el.parentElement?.closest('button, a[href], [role="button"]')) continue
+    if (!seen(el) || el.parentElement?.closest('button, a[href], [role="button"]') || design(el)) continue
     const tag = el.tagName.toLowerCase(), role = el.getAttribute('role') || '', type = (el.getAttribute('type') || '').toLowerCase()
     if (tag === 'textarea' || role === 'switch' || (tag === 'input' && !TEXTY.test(type) && !/^(submit|button|reset)$/.test(type))) continue
     const r = el.getBoundingClientRect(), text = words(el)
@@ -72,12 +76,14 @@ export function phoneFacts() {
     else kind = r.height < 30 && r.width < vw * 0.5 && parseFloat(css(el).borderTopLeftRadius) >= r.height / 2 - 1 ? 'chip' : 'button'
     const [tw, th] = tap(el)
     const s = css(el)
-    controls.push({ kind, h: round(r.height * 10) / 10, w: round(r.width), x: round(r.left), right: round(vw - r.right), y: round(r.top + scrollY), tap: [tw, th], font: parseFloat(s.fontSize), text: label(el), boxed: boxed(el), layer: layer(el), cls: cls(el), at: place(el), inline: s.display === 'inline', disabled: !!el.disabled || el.getAttribute('aria-disabled') === 'true' })
+    // An option of a segmented bar: the bar around it is the box that has to be 44.
+    const bar = el.parentElement?.matches('[role="group"], [role="radiogroup"], [role="tablist"]') ? el.parentElement.getBoundingClientRect() : null
+    controls.push({ kind, h: round(r.height * 10) / 10, w: round(r.width), x: round(r.left), right: round(vw - r.right), y: round(r.top + scrollY), tap: [tw, th], font: parseFloat(s.fontSize), text: label(el), boxed: boxed(el), layer: layer(el), cls: cls(el), at: place(el), inline: s.display === 'inline', disabled: !!el.disabled || el.getAttribute('aria-disabled') === 'true', ...(bar && bar.height > r.height + 1 ? { frame: round(bar.height * 10) / 10 } : {}) })
   }
 
   // Controls that stand side by side: boxed ones of different heights in one line.
   const rows = []
-  const line = controls.map((c, i) => ({ ...c, i })).filter(c => c.boxed && /^(button|icon|field)$/.test(c.kind))
+  const line = controls.map((c, i) => ({ ...c, i })).filter(c => c.boxed && c.frame == null && /^(button|icon|field)$/.test(c.kind))
   const used = new Set()
   for (const a of line) {
     if (used.has(a.i)) continue
@@ -92,11 +98,11 @@ export function phoneFacts() {
   const wide = el => el.getBoundingClientRect().width >= vw * 0.66
   const page = el => { const r = el.getBoundingClientRect(); return r.width >= vw - 1 && r.height > innerHeight * 0.9 }
   const walk = (el, depth) => {
-    if (!seen(el)) return
+    if (!seen(el) || design(el)) return
     const p = css(el).position
     if (p === 'fixed' || p === 'sticky' || el.getAttribute('role') === 'dialog') return
     const r = el.getBoundingClientRect()
-    if (wide(el) && r.height >= 24 && boxed(el) && !page(el) && !/^(button|a|input|select|textarea)$/i.test(el.tagName)) {
+    if (wide(el) && r.height >= 24 && boxed(el) && !page(el) && !flat(el) && !/^(button|a|input|select|textarea)$/i.test(el.tagName)) {
       const s = css(el)
       let inner = 0
       const deeper = (n, d) => { for (const c of n.children) { if (!seen(c)) continue; const hit = wide(c) && c.getBoundingClientRect().height >= 40 && boxed(c) && parseFloat(css(c).paddingLeft) >= 8; if (hit) inner = Math.max(inner, d + 1); if (d < 4) deeper(c, hit ? d + 1 : d) } }
@@ -112,14 +118,18 @@ export function phoneFacts() {
   }
   walk(main, 0)
 
-  const small = {}
+  // Text under 12 px: a count per size, and the first few of each with their place.
+  const small = {}, smallAt = []
   const texts = document.createTreeWalker(main, NodeFilter.SHOW_TEXT)
   for (let n = texts.nextNode(); n; n = texts.nextNode()) {
-    if (!n.textContent.trim() || !n.parentElement || !seen(n.parentElement)) continue
-    const size = parseFloat(css(n.parentElement).fontSize)
-    if (size < 12) small[size] = (small[size] || 0) + 1
+    const el = n.parentElement
+    if (!n.textContent.trim() || !el || !seen(el) || design(el)) continue
+    const size = parseFloat(css(el).fontSize)
+    if (size >= 12) continue
+    small[size] = (small[size] || 0) + 1
+    if (small[size] <= 3) smallAt.push({ size, text: n.textContent.trim().replace(/\s+/g, ' ').slice(0, 40), at: place(el), y: round(el.getBoundingClientRect().top + scrollY) })
   }
   const h1 = main.querySelector('h1')
   const bars = [...document.querySelectorAll('body *')].filter(el => css(el).position === 'fixed' && seen(el)).map(el => { const r = el.getBoundingClientRect(); return { top: round(r.top), bottom: round(innerHeight - r.bottom), h: round(r.height), w: round(r.width), cls: cls(el).split(' ').slice(0, 6).join(' ') } }).filter(b => b.w > vw * 0.5).slice(0, 6)
-  return { vw, height: document.documentElement.scrollHeight, h1: h1 && seen(h1) ? { x: round(h1.getBoundingClientRect().left), y: round(h1.getBoundingClientRect().top + scrollY), size: parseFloat(css(h1).fontSize), text: words(h1).slice(0, 60) } : null, controls: controls.slice(0, 600), rows: rows.slice(0, 80), blocks: blocks.slice(0, 120), cards: cards.slice(0, 120), bare: bare.slice(0, 80), small, bars }
+  return { vw, height: document.documentElement.scrollHeight, h1: h1 && seen(h1) ? { x: round(h1.getBoundingClientRect().left), y: round(h1.getBoundingClientRect().top + scrollY), size: parseFloat(css(h1).fontSize), text: words(h1).slice(0, 60) } : null, controls: controls.slice(0, 600), rows: rows.slice(0, 80), blocks: blocks.slice(0, 120), cards: cards.slice(0, 120), bare: bare.slice(0, 80), small, smallAt: smallAt.slice(0, 40), bars }
 }
