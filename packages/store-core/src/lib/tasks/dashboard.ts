@@ -1,7 +1,7 @@
 import { recentActivity } from './activity'
 import { defaultProjectId, getProject } from './projects'
 import { activeSprint } from './sprints'
-import { CATEGORY, IST_TODAY, NAME, OPEN, PRIORITY_ORDER, cardsSql, one, person, pool, rows, toCard } from './sql'
+import { CATEGORY, NAME, OPEN, PRIORITY_ORDER, STORE_TODAY, STORE_TZ, cardsSql, one, person, pool, rows, toCard } from './sql'
 import type { DashboardPayload, Sprint } from './types'
 
 // The dashboard gadgets. Assigned, due soon and overdue are the viewer's own; the rest cover one project, or every
@@ -13,12 +13,12 @@ const daysBetween = (a: string, b: string) => Math.round((Date.parse(`${b}T00:00
 
 /** Remaining work per day of the sprint up to today: story points if any issue has them, else issue count. */
 export async function sprintBurndown(sprint: Sprint): Promise<{ date: string; remaining: number; ideal: number }[]> {
-  const today = (await one<{ d: string }>(pool, `SELECT to_char(${IST_TODAY}, 'YYYY-MM-DD') AS d`))!.d
+  const today = (await one<{ d: string }>(pool, `SELECT to_char(${STORE_TODAY}, 'YYYY-MM-DD') AS d`))!.d
   const start = sprint.startDate ?? sprint.startedAt?.slice(0, 10) ?? today
   const end = sprint.endDate ?? addDays(start, 13)
   const issues = await rows<{ points: number | null; done_day: string | null }>(
     pool,
-    `SELECT t.story_points::float8 AS points, to_char((t.completed_at AT TIME ZONE 'Asia/Kolkata')::date, 'YYYY-MM-DD') AS done_day
+    `SELECT t.story_points::float8 AS points, to_char((t.completed_at AT TIME ZONE ${STORE_TZ})::date, 'YYYY-MM-DD') AS done_day
        FROM tasks t WHERE t.sprint_id = $1 AND t.type NOT IN ('epic', 'subtask')`,
     [sprint.id]
   )
@@ -44,14 +44,14 @@ export async function getDashboard(viewerId: string, query: { project?: string |
 
   const [assigned, dueSoon, overdue, createdResolved, workload, statusPie, activity, burndown] = await Promise.all([
     rows(pool, cardsSql(mine, `${PRIORITY_ORDER}, t.due_date NULLS LAST, t.rank`, 20), [viewerId]),
-    rows(pool, cardsSql(`${mine} AND t.due_date BETWEEN ${IST_TODAY} AND ${IST_TODAY} + 7`, 't.due_date, t.rank', 20), [viewerId]),
-    rows(pool, cardsSql(`${mine} AND t.due_date < ${IST_TODAY}`, 't.due_date, t.rank', 20), [viewerId]),
+    rows(pool, cardsSql(`${mine} AND t.due_date BETWEEN ${STORE_TODAY} AND ${STORE_TODAY} + 7`, 't.due_date, t.rank', 20), [viewerId]),
+    rows(pool, cardsSql(`${mine} AND t.due_date < ${STORE_TODAY}`, 't.due_date, t.rank', 20), [viewerId]),
     rows<{ date: string; created: number; resolved: number }>(
       pool,
-      `WITH days AS (SELECT generate_series((${IST_TODAY} - ($2::int - 1))::timestamp, ${IST_TODAY}::timestamp, interval '1 day')::date AS d),
-            c AS (SELECT (t.created_at AT TIME ZONE 'Asia/Kolkata')::date AS d, count(*)::int AS n FROM tasks t
+      `WITH days AS (SELECT generate_series((${STORE_TODAY} - ($2::int - 1))::timestamp, ${STORE_TODAY}::timestamp, interval '1 day')::date AS d),
+            c AS (SELECT (t.created_at AT TIME ZONE ${STORE_TZ})::date AS d, count(*)::int AS n FROM tasks t
                    WHERE ${scope} AND t.created_at > now() - make_interval(days => $2::int + 1) GROUP BY 1),
-            r AS (SELECT (t.completed_at AT TIME ZONE 'Asia/Kolkata')::date AS d, count(*)::int AS n FROM tasks t
+            r AS (SELECT (t.completed_at AT TIME ZONE ${STORE_TZ})::date AS d, count(*)::int AS n FROM tasks t
                    WHERE ${scope} AND t.completed_at > now() - make_interval(days => $2::int + 1) GROUP BY 1)
        SELECT to_char(days.d, 'YYYY-MM-DD') AS date, COALESCE(c.n, 0) AS created, COALESCE(r.n, 0) AS resolved
          FROM days LEFT JOIN c ON c.d = days.d LEFT JOIN r ON r.d = days.d ORDER BY days.d`,
@@ -59,7 +59,7 @@ export async function getDashboard(viewerId: string, query: { project?: string |
     ),
     rows<{ assigned_to: string | null; name: string | null; open: number; overdue: number }>(
       pool,
-      `SELECT t.assigned_to, ${NAME('u')} AS name, count(*)::int AS open, count(*) FILTER (WHERE t.due_date < ${IST_TODAY})::int AS overdue
+      `SELECT t.assigned_to, ${NAME('u')} AS name, count(*)::int AS open, count(*) FILTER (WHERE t.due_date < ${STORE_TODAY})::int AS overdue
          FROM tasks t LEFT JOIN admins a ON a.id = t.assigned_to LEFT JOIN users u ON u.id = a.user_id
         WHERE ${scope} AND ${OPEN} GROUP BY 1, 2 ORDER BY 3 DESC LIMIT 20`,
       [projectId]

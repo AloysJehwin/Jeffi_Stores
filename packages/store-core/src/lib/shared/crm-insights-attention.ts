@@ -1,4 +1,8 @@
 import { queryMany } from '@/lib/shared/db'
+import { DEFAULT_CURRENCY } from '@jeffi/i18n'
+import { moneyText } from '@/lib/orders/store-money'
+import { INDIA_REGION } from '@/lib/region/store-region'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 import {
   CUSTOMER_AGG_CTE,
   CUSTOMER_SENDERS,
@@ -83,6 +87,9 @@ SELECT ct.id, ct.title, ct.due_date, ct.user_id, u.first_name, u.last_name, u.em
 type Row = Record<string, string | null>
 
 export async function getCrmAttention(limit = 20): Promise<AttentionItem[]> {
+  // India's list keeps its 'Rs' figure; a store abroad reads its own currency.
+  const { currency } = await getStoreRegion().catch(() => INDIA_REGION)
+  const ltvText = (n: number) => (currency === DEFAULT_CURRENCY ? rsStr(n) : moneyText(Math.round(n), currency, { maximumFractionDigits: 0 }))
   const [vips, chats, messages, reviews, addresses, returns, tasks] = await Promise.all([
     queryMany<Row>(vipChurnSql),
     queryMany<Row>(unansweredChatsSql),
@@ -98,7 +105,7 @@ export async function getCrmAttention(limit = 20): Promise<AttentionItem[]> {
       kind: 'vip_churn' as const,
       severity: 'high' as const,
       label: personName(r as Person),
-      sub: `VIP at high churn risk, LTV ${rsStr(parseFloat(r.ltv || '0'))}, health ${r.score ?? 'n/a'}`,
+      sub: `VIP at high churn risk, LTV ${ltvText(parseFloat(r.ltv || '0'))}, health ${r.score ?? 'n/a'}`,
       href: `/admin/customers/${r.id}`,
     })),
     ...chats.map(r => ({

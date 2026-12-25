@@ -2,98 +2,71 @@
 # Fix a file, then delete its line or drop its check (or run the check with --prune). Never add a line.
 # <path> <money|time|money time>  # reason (scripts/lib/store-locale.mjs)
 
-admin-service/src/app/(admin)/admin/agent/logs/page.tsx time
-admin-service/src/app/(admin)/admin/agent/proposed-tools/page.tsx time
-admin-service/src/app/(admin)/admin/service-accounts/_components/ServiceAccountsMobileList.tsx time
-admin-service/src/app/(admin)/admin/service-accounts/_components/ServiceAccountsTable.tsx time
-admin-service/src/app/api/(internal)/cron/sweep-auto-tasks/route.ts money
-controller-service/src/app/(studio)/_preview/ThemedSample.tsx money time
-controller-service/src/app/api/(admin)/admin/ecom/[tenantId]/wallet/route.ts money
-controller-service/src/app/api/(admin)/admin/ecom/message-pricing/route.ts money
-controller-service/src/app/api/(ecom)/ecom/domains/orders/[orderId]/route.ts money
-controller-service/src/app/api/(internal)/cron/ai-hold-sweep/route.ts money
-controller-service/src/lib/catalog/compliance.ts time
-controller-service/src/lib/client/ecom-analytics.ts money
-controller-service/src/lib/compute/change.ts money
-controller-service/src/lib/compute/pricing.ts money
-controller-service/src/lib/domains/notify.ts money time
-controller-service/src/lib/domains/orders.ts money
-controller-service/src/lib/domains/pricing.ts money
-controller-service/src/lib/domains/renewal.ts money
-controller-service/src/lib/ecom-campaigns/ai.ts money
-controller-service/src/lib/ecom-campaigns/engine.ts time
-controller-service/src/lib/ecom-campaigns/insights.ts time
-controller-service/src/lib/ecom-campaigns/segments.ts time
-controller-service/src/lib/ecom-campaigns/sources.ts time
-controller-service/src/lib/google-ads/ecom-conversions.ts money
-controller-service/src/lib/infrastructure/load.ts time
-controller-service/src/lib/marketing/ecom-traffic/geo.ts time
-controller-service/src/lib/marketing/ecom-traffic/report.ts time
-controller-service/src/lib/onboarding-reminders/select.ts time
-controller-service/src/lib/owner-support/actions.ts money time
-controller-service/src/lib/referrals/reward.ts time
-controller-service/src/lib/shared/messaging/delivery-status.ts money
-controller-service/src/lib/showcase-builder/generate.ts money
-controller-service/src/lib/showcase/billing.ts money time
-controller-service/src/lib/showcase/hosting.ts money time
-controller-service/src/lib/site-studio/allowance.ts time
-controller-service/src/lib/site-studio/corrections.ts money
-controller-service/src/lib/site-studio/sessions.ts time
-controller-service/src/lib/social/ecom-services.ts money
-packages/api-contracts/src/whatsapp-rules.ts money
-packages/list-filters/src/clauses.ts time
-packages/list-filters/src/entities/invoices.ts money time
-packages/list-filters/src/entities/purchase-orders.ts money time
-packages/list-filters/src/entities/quotations.ts money time
-packages/store-core/src/lib/business/rfq-notify.ts money
-packages/store-core/src/lib/campaigns/default-templates.ts money
-packages/store-core/src/lib/campaigns/headlines.ts money
-packages/store-core/src/lib/campaigns/kind-variables.ts money
-packages/store-core/src/lib/campaigns/scenario-builder.ts money time
-packages/store-core/src/lib/campaigns/scenarios/price-drop.ts money
-packages/store-core/src/lib/catalog/product-attribute-filters-shared.ts money
-packages/store-core/src/lib/catalog/product-draft.ts money
-packages/store-core/src/lib/catalog/recommendations.ts money
-packages/store-core/src/lib/crm/overview-query.ts time
-packages/store-core/src/lib/crm/overview.ts money
-packages/store-core/src/lib/crm/period.ts money time
-packages/store-core/src/lib/drive/documents.ts money
-packages/store-core/src/lib/import/validate-row.ts money
-packages/store-core/src/lib/marketplace/console.ts time
-packages/store-core/src/lib/packing/logic.ts time
-packages/store-core/src/lib/platform-audit/sources.ts money
-packages/store-core/src/lib/purchasing/po-status.ts time
-packages/store-core/src/lib/purchasing/supplier-catalogue.ts money
-packages/store-core/src/lib/push/devices.ts time
-packages/store-core/src/lib/push/marketing.ts time
-packages/store-core/src/lib/reviews/overview-period.ts time
-packages/store-core/src/lib/setup-guide/how-to.ts money
-packages/store-core/src/lib/setup-guide/registry.ts money
-packages/store-core/src/lib/setup-guide/status.ts money
-packages/store-core/src/lib/shared/admin-product-analytics.ts time
-packages/store-core/src/lib/shared/automation-emails.ts money
-packages/store-core/src/lib/shared/crm-insights-attention.ts money
-packages/store-core/src/lib/shared/cron-jobs.ts time
-packages/store-core/src/lib/shared/customer-conversations-ai.ts money
-packages/store-core/src/lib/shared/customer-notes-notify.ts money
-packages/store-core/src/lib/shared/daily-briefing.ts money time
-packages/store-core/src/lib/shared/dashboard-insights.ts time
-packages/store-core/src/lib/shared/ecom-emails.ts money time
-packages/store-core/src/lib/shared/email-business.ts money
-packages/store-core/src/lib/shared/email-campaigns.ts money
-packages/store-core/src/lib/shared/format.ts money
-packages/store-core/src/lib/shared/notify.ts money time
-packages/store-core/src/lib/shared/sms.ts money
-packages/store-core/src/lib/shared/template-vars.ts money
-packages/store-core/src/lib/shared/whatsapp.ts money
-packages/store-core/src/lib/showcase/offer.ts money
-packages/store-core/src/lib/showcase/starter.ts money
-packages/store-core/src/lib/tasks/dashboard.ts time
-packages/store-core/src/lib/tasks/digest.ts time
-packages/store-core/src/lib/tasks/reminders.ts time
-packages/store-core/src/lib/tasks/sql.ts time
-packages/store-core/src/lib/team-hub/meetings.ts time
-packages/store-core/src/lib/team-hub/reminders.ts money
-public-api-service/src/server.ts money
-showcase-service/src/lib/geo.ts time
-showcase-service/src/lib/notify.ts money time
+admin-service/src/app/api/(internal)/cron/sweep-auto-tasks/route.ts money  # India's VIP task keeps its >₹50k wording; a store abroad gets the same threshold worded in its own currency (rule.abroad)
+controller-service/src/app/api/(admin)/admin/ecom/[tenantId]/wallet/route.ts money  # Jeffi's wallet: staff add a store's balance in rupees (D7)
+controller-service/src/app/api/(admin)/admin/ecom/message-pricing/route.ts money  # Jeffi's message prices, set by staff in rupees
+controller-service/src/app/api/(ecom)/ecom/domains/orders/[orderId]/route.ts money  # domains are Jeffi's charges, paid from the wallet in rupees (D7)
+controller-service/src/app/api/(internal)/cron/ai-hold-sweep/route.ts money  # staff alert about AI wallet holds, in rupees
+controller-service/src/lib/catalog/compliance.ts time  # India's selling-compliance rules: expiry dates are compared on India's day in the pages, the routes and the reminders alike
+controller-service/src/lib/client/ecom-analytics.ts money  # Jeffi's own sign-up and plan events for its analytics, in rupees
+controller-service/src/lib/compute/change.ts money  # compute plans are Jeffi's: the time the old database goes is said on the platform's clock
+controller-service/src/lib/compute/pricing.ts money  # Jeffi's compute prices, worked out from USD into rupees (D7)
+controller-service/src/lib/domains/notify.ts money time  # Jeffi's domain mails: charges in rupees, dates on Indian time
+controller-service/src/lib/domains/orders.ts money  # domains are Jeffi's charges, paid from the wallet in rupees (D7)
+controller-service/src/lib/domains/pricing.ts money  # domain prices, worked out from USD into rupees (D7)
+controller-service/src/lib/domains/renewal.ts money  # domain renewals, charged to the wallet in rupees (D7)
+controller-service/src/lib/ecom-campaigns/ai.ts money  # Jeffi's own campaigns to store owners quote its plan prices in rupees
+controller-service/src/lib/ecom-campaigns/engine.ts time  # Jeffi's own campaigns to store owners go out on Indian hours
+controller-service/src/lib/ecom-campaigns/insights.ts time  # Jeffi's own campaign figures, counted by Indian day
+controller-service/src/lib/ecom-campaigns/segments.ts time  # Jeffi's own campaign segments, counted by Indian day
+controller-service/src/lib/ecom-campaigns/sources.ts time  # Jeffi's own campaign sources, counted by Indian day
+controller-service/src/lib/google-ads/ecom-conversions.ts money  # Jeffi's own Google Ads conversions for sign-ups, in rupees
+controller-service/src/lib/infrastructure/load.ts time  # staff infrastructure view, on Indian time
+controller-service/src/lib/marketing/ecom-traffic/geo.ts time  # a table from time zone to country, not India's clock
+controller-service/src/lib/marketing/ecom-traffic/report.ts time  # traffic of Jeffi's own site, counted on Indian time
+controller-service/src/lib/onboarding-reminders/select.ts time  # Jeffi's reminders to people who haven't finished signing up, sent on Indian hours
+controller-service/src/lib/owner-support/actions.ts money time  # staff actions on Jeffi's charges (trials): dates on Indian time
+controller-service/src/lib/referrals/reward.ts time  # Jeffi's referral rewards, counted on Indian time
+controller-service/src/lib/shared/messaging/delivery-status.ts money  # Jeffi's message charges are recorded in rupees
+controller-service/src/lib/showcase-builder/generate.ts money  # Showcase is India-only in R1
+controller-service/src/lib/showcase/billing.ts money time  # Showcase is India-only in R1: rupees, Indian time
+controller-service/src/lib/showcase/hosting.ts money time  # Showcase is India-only in R1: rupees, Indian time
+controller-service/src/lib/site-studio/allowance.ts time  # the studio's free weekly change is Jeffi's allowance, counted in Indian weeks
+controller-service/src/lib/site-studio/corrections.ts money  # studio changes are Jeffi's charges, in rupees
+controller-service/src/lib/site-studio/sessions.ts time  # the studio's daily allowance is Jeffi's, counted by Indian day
+controller-service/src/lib/social/ecom-services.ts money  # Jeffi's own social posts about its plans, in rupees
+packages/api-contracts/src/whatsapp-rules.ts money  # sample values for WhatsApp templates sent to Meta; WhatsApp is India-only in R1
+packages/list-filters/src/entities/invoices.ts money  # export column labels: the export puts the store's own sign in their place and drops the GST columns abroad (lib/export/region.ts)
+packages/list-filters/src/entities/purchase-orders.ts money  # export column labels: the export puts the store's own sign in their place abroad (lib/export/region.ts)
+packages/list-filters/src/entities/quotations.ts money time  # export column labels: the export puts the store's own sign and city time in their place and drops the GST columns abroad (lib/export/region.ts)
+packages/store-core/src/lib/business/rfq-notify.ts money  # India's quote mail keeps its rupee price with paise; a store abroad words the offer in its own currency (moneyText)
+packages/store-core/src/lib/campaigns/default-templates.ts money  # India's loyalty template reads ₹{pointsWorth}; a store abroad's mail drops that sign and words the worth in its own currency (automation-emails storeTemplate, storeWorth)
+packages/store-core/src/lib/campaigns/kind-variables.ts money  # India's sample for the points value; a store abroad's editor shows it in its own currency (campaignVariables currency)
+packages/store-core/src/lib/campaigns/scenario-builder.ts money  # India's scenario summary keeps whole rupees; a store abroad words amounts in its own currency (describeScenarioSpec currency)
+packages/store-core/src/lib/catalog/product-attribute-filters-shared.ts money  # the ₹ unit marks the price ranges as money: the product list turns it into the store's sign (priceUnits, regionFields) and drops the COD filter abroad (filters/fields/products.ts)
+packages/store-core/src/lib/catalog/product-draft.ts money  # INR is only the server fallback for a supplier cost row sent without a currency; the product editor always sends one, the store's by default
+packages/store-core/src/lib/catalog/recommendations.ts money  # the ₹ price only gives the AI context while it picks related items by number; its reply is numbers and no one reads this prompt
+packages/store-core/src/lib/import/validate-row.ts money  # the subscription cap's import error keeps its rupee wording: the import runs where the store's currency is not at hand (controller product-import); abroad the cap is the same number, which the product form words in the store's money
+packages/store-core/src/lib/packing/logic.ts time  # India's proof photos keep their IST mark; a store abroad stamps its own clock and city
+packages/store-core/src/lib/platform-audit/sources.ts money  # Jeffi's wallet entries in the staff audit, in rupees
+packages/store-core/src/lib/purchasing/supplier-catalogue.ts money  # linkPatch strips a typed ₹ from a cost, harmless abroad; a new link takes the store's currency
+packages/store-core/src/lib/push/marketing.ts time  # quiet hours for a device row with no zone, which registration never leaves: push/devices.ts stores the app's zone or the store's
+packages/store-core/src/lib/setup-guide/how-to.ts money  # how-to texts of India-only steps: abroad the GSTIN step is hidden (INDIA_ONLY_SETUP_STEPS), the e-way bill and e-invoice steps need gst:read, which a store abroad never holds, and HOW_TO_ABROAD words the rest
+packages/store-core/src/lib/setup-guide/registry.ts money  # the e-way bill and e-invoice steps need gst:read, an India-only scope, so a store abroad never sees them
+packages/store-core/src/lib/setup-guide/status.ts money  # fmtDate's en-IN day month year ('5 Jan 2027') reads the same abroad; the wallet balance is written in the wallet's own currency
+packages/store-core/src/lib/shared/automation-emails.ts money  # India's mails keep their whole-rupee prices as rendered; a store abroad's are reworded per recipient in its own currency (wordPrices, storeTemplate, storeWorth)
+packages/store-core/src/lib/shared/crm-insights-attention.ts money  # India's attention list keeps its Rs figure; a store abroad reads its own currency (moneyText)
+packages/store-core/src/lib/shared/cron-jobs.ts time  # label of the platform's own onboarding-reminder job (no tenant scope), which writes to Jeffi's owners on India's clock
+packages/store-core/src/lib/shared/customer-notes-notify.ts money  # India's English note mail keeps its en-IN date; a store abroad words it on its own clock (m.f.date)
+packages/store-core/src/lib/shared/daily-briefing.ts money  # India's briefing keeps whole rupees; a store abroad words amounts in its own currency (fmtMoney with data.currency)
+packages/store-core/src/lib/shared/ecom-emails.ts money time  # Jeffi's mails to owners about plans, its invoices and the wallet: rupees, Indian time
+packages/store-core/src/lib/shared/format.ts money  # formatINR serves only the controller's home (Jeffi's own rupees); formatDate's en-IN day month year ('05 Jan 2027') reads the same abroad
+packages/store-core/src/lib/shared/sms.ts money  # SMS is India-only: smsEnabled is masked off for a store abroad (region/country-policy.ts INDIA_ONLY_FLAGS) and the DLT templates carry rupee amounts
+packages/store-core/src/lib/shared/template-vars.ts money  # buildVarMap has no caller outside its tests; the composer takes only TEMPLATE_VARS from here and fills values through lib/templates/variables
+packages/store-core/src/lib/shared/whatsapp.ts money  # WhatsApp order templates are India-only: whatsappEnabled is masked off for a store abroad (region/country-policy.ts INDIA_ONLY_FLAGS)
+packages/store-core/src/lib/showcase/offer.ts money  # Showcase is India-only in R1
+packages/store-core/src/lib/showcase/starter.ts money  # a pattern that keeps numbers and rupee claims out of Showcase copy (India-only in R1)
+packages/store-core/src/lib/team-hub/reminders.ts money  # the meeting reminder already reads the meeting's own zone and names it; only the day-month-year pattern is India's English one
+public-api-service/src/server.ts money  # the AI wallet is Jeffi's, in rupees
+showcase-service/src/lib/geo.ts time  # a table from time zone to country, not India's clock
+showcase-service/src/lib/notify.ts money time  # Showcase is India-only in R1: Indian time

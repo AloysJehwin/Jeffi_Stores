@@ -72,6 +72,10 @@ describe('helpers', () => {
   it('gives the IST date', () => {
     expect(istToday(new Date('2026-10-15T19:00:00Z'))).toBe('2026-10-16')
   })
+  it('gives the day on the clock of a store abroad', () => {
+    expect(istToday(new Date('2026-10-15T19:00:00Z'), 'Europe/Berlin')).toBe('2026-10-15')
+    expect(istToday(new Date('2026-10-15T22:30:00Z'), 'Europe/Berlin')).toBe('2026-10-16')
+  })
   it('computes a weighted running average and back-fills leading gaps', () => {
     expect(
       runningAverage([

@@ -5,6 +5,8 @@ import { aiChat, AiClientError } from '@/lib/shared/ai-client'
 import { aiDenial } from '@/lib/auth/ai-scope'
 import { adminApi } from '@/lib/i18n/api-text'
 import { describeScenarioSpec, normalizeScenarioSpec } from '@/lib/campaigns/scenario-builder'
+import { INDIA_REGION } from '@/lib/region/store-region'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 
 export const dynamic = 'force-dynamic'
 
@@ -98,7 +100,7 @@ export async function POST(req: NextRequest) {
   }
 
   const spec = normalizeScenarioSpec(parsed.spec)
-  const summary = describeScenarioSpec(spec)
+  const summary = describeScenarioSpec(spec, (await getStoreRegion().catch(() => INDIA_REGION)).currency)
   const kind = (typeof parsed.kind === 'string' ? parsed.kind : '').toLowerCase().replace(/[^a-z0-9_]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 32)
 
   await query(

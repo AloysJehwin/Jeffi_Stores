@@ -28,7 +28,7 @@ const SQL: Record<TaskKey, FieldSql> = {
     kind: 'enum',
     virtual: {
       open: OPEN,
-      overdue: `${OPEN} AND ct.due_date < CURRENT_DATE`,
+      overdue: `${OPEN} AND ct.due_date < (now() AT TIME ZONE ${STORE_TZ})::date`,
       completed: "ct.status = 'completed' AND ct.completed_at > NOW() - INTERVAL '30 days'",
     },
   },

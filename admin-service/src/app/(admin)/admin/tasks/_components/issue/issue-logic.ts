@@ -1,6 +1,5 @@
 import type { ActivityEntry, IssueLink, LinkKind, Person, TaskProject, TaskStatus } from '@/lib/tasks/types'
-import { zonedParts } from '@jeffi/i18n'
-import { zonedTime } from '@/lib/social/recurring-schedule'
+import { fromZonedWallTime, zonedWallTime } from '@jeffi/i18n'
 import { transitionAllowed } from '../board/board-logic'
 
 // Pure helpers for the issue view: workflow targets, link groups, @mention tokens, local date-times. No React.
@@ -97,16 +96,14 @@ export function fromLocalInput(value: string): string | null {
 /** An instant as the DateTimePicker's 'YYYY-MM-DDTHH:MM' on the clock of `tz` (a store's outside India). */
 export function toZonedInput(value: string | Date, tz: string): string {
   const d = new Date(value)
-  if (Number.isNaN(d.getTime())) return ''
-  const p = zonedParts(tz, d)
-  return `${p.year}-${pad(p.month)}-${pad(p.day)}T${pad(p.hour)}:${pad(p.minute)}`
+  return Number.isNaN(d.getTime()) ? '' : zonedWallTime(tz, d)
 }
 
 /** The DateTimePicker's value read on the clock of `tz`, as an ISO instant; null when empty or unreadable. */
 export function fromZonedInput(value: string, tz: string): string | null {
   const m = /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})/.exec(value)
   if (!m) return null
-  const d = zonedTime(m[1], m[2], tz)
+  const d = fromZonedWallTime(tz, `${m[1]}T${m[2]}`)
   return Number.isNaN(d.getTime()) ? null : d.toISOString()
 }
 

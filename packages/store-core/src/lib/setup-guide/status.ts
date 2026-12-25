@@ -17,6 +17,8 @@ import {
 import { listPlatformProgress, listStoreProgress, mergeStatus, type ManualProgress } from './progress'
 import { HOW_TO, type HowTo } from './how-to'
 import { HOW_TO_ABROAD } from './how-to-abroad'
+import { DEFAULT_CURRENCY } from '@jeffi/i18n'
+import { moneyText } from '@/lib/orders/store-money'
 import { MESSAGING_LOCK_HINT, type MessagingLocks } from '@/lib/billing/messaging-locks'
 import { INDIA_ONLY_SETUP_STEPS } from '@/lib/region/country-policy'
 import { legalPhone } from '@/lib/legals/eu-phone'
@@ -50,7 +52,7 @@ export interface StatusContext {
   pickupLocations(): Promise<number>
   codEnabled(): Promise<boolean>
   messagingLocks(): Promise<MessagingLocks>
-  wallet(): Promise<{ balance: number; minBalance: number } | null>
+  wallet(): Promise<{ balance: number; minBalance: number; currency?: string } | null>
   domains(): Promise<{ domain: string; status: string }[]>
   activeAdmins(): Promise<number>
   categories(): Promise<{ description: string | null }[]>
@@ -96,7 +98,12 @@ const missingList = (pairs: [string, boolean][]) => {
   return m.length ? `Missing: ${m.join(', ')}` : undefined
 }
 const fmtDate = (iso: string) => new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
-const inr = (n: number) => `₹${Math.round(n).toLocaleString('en-IN')}`
+// A wallet balance in its own currency, the minus before the sign ("-₹2", not "₹-2"); India keeps whole rupees.
+const balanceText = (n: number, currency: string = DEFAULT_CURRENCY) => {
+  const india = currency === DEFAULT_CURRENCY
+  const v = india ? Math.round(n) : n
+  return `${v < 0 ? '-' : ''}${moneyText(Math.abs(v), currency, india ? { maximumFractionDigits: 0 } : undefined)}`
+}
 
 async function criticalAlert(ctx: StatusContext, c: AlertChannel): Promise<Detected | null> {
   const a = (await ctx.alerts(c)).find(x => x.status === 'open' && x.severity === 'critical')
@@ -254,8 +261,8 @@ export const RESOLVERS: Record<string, (ctx: StatusContext) => Promise<Detected>
   async wallet(ctx) {
     const w = await ctx.wallet()
     if (!w) return todo('Top up your wallet')
-    if (w.balance <= Math.max(0, w.minBalance)) return attention(`Balance ${inr(w.balance)}. Top up to keep ${ctx.region?.isIndia === false ? 'AI' : 'shipping'} and messaging running.`)
-    return done(`Balance ${inr(w.balance)}`)
+    if (w.balance <= Math.max(0, w.minBalance)) return attention(`Balance ${balanceText(w.balance, w.currency)}. Top up to keep ${ctx.region?.isIndia === false ? 'AI' : 'shipping'} and messaging running.`)
+    return done(`Balance ${balanceText(w.balance, w.currency)}`)
   },
 
   async categories(ctx) {
@@ -454,9 +461,9 @@ export async function buildContext(tenantId: string | null, region?: StatusConte
     }),
     wallet: memo(async () => {
       if (!tenantId) return null
-      const r = await reg.controlPlanePool().query(`SELECT balance, min_balance FROM tenant_wallets WHERE tenant_id = $1`, [tenantId])
+      const r = await reg.controlPlanePool().query(`SELECT balance, min_balance, currency FROM tenant_wallets WHERE tenant_id = $1`, [tenantId])
       const row = r.rows[0]
-      return row ? { balance: num(row.balance), minBalance: num(row.min_balance) } : null
+      return row ? { balance: num(row.balance), minBalance: num(row.min_balance), currency: row.currency ? String(row.currency).trim() : undefined } : null
     }),
     domains: memo(async () => (tenantId ? await reg.listCustomDomains(tenantId) : [])),
     activeAdmins: memo(async () => {

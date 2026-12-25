@@ -4,6 +4,7 @@ import { Plus, Trash2, TriangleAlert } from 'lucide-react'
 import { FormButton, FormField, MoneyInput, NumberInput } from '@/components/admin/kit/form'
 import { SegmentedControl } from '@/components/admin/kit/segmented'
 import AdminSelect from '@/components/admin/AdminSelect'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import {
   CONDITION_FIELDS, MAX_CONDITIONS, MAX_GROUPS, PRODUCT_PICKS, compileScenarioSpec, defaultCondition, describeScenarioSpec, newRuleId,
   type Condition, type ConditionField, type ConditionGroup, type ProductSpec, type ScenarioSpec,
@@ -124,6 +125,7 @@ function ProductsSection({ value, onChange }: { value: ProductSpec | null; onCha
 }
 
 export default function ScenarioFilterBuilder({ value, onChange, readOnly }: { value: ScenarioSpec; onChange: (s: ScenarioSpec) => void; readOnly?: boolean }) {
+  const currency = useStoreConfig().region?.currency
   const b = useTb()
   const { incomplete } = compileScenarioSpec(value)
   const setGroup = (g: ConditionGroup) => onChange({ ...value, groups: value.groups.map(x => (x.id === g.id ? g : x)) })
@@ -149,7 +151,7 @@ export default function ScenarioFilterBuilder({ value, onChange, readOnly }: { v
       <ProductsSection value={value.products} onChange={products => onChange({ ...value, products })} />
       <div className="rounded-lg border-l-2 border-accent-500 bg-surface-secondary p-3">
         <p className="mb-1 text-[10px] uppercase tracking-wide text-foreground-muted">{b('summaryLabel')}</p>
-        <p className="text-sm text-foreground-secondary">{describeScenarioSpec(value)}</p>
+        <p className="text-sm text-foreground-secondary">{describeScenarioSpec(value, currency)}</p>
       </div>
       {incomplete > 0 && (
         <p className="flex items-center gap-1.5 text-xs text-amber-600 dark:text-amber-400">

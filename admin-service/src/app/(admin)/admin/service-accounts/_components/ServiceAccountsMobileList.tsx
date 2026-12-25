@@ -3,7 +3,8 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
-import { formatDate } from '@jeffi/i18n'
+import { TIME_ZONE, formatDate } from '@jeffi/i18n'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { ShieldOff } from 'lucide-react'
 import { useToast } from '@/contexts/ToastContext'
 import { badgeCls } from '@/components/admin/kit/tones'
@@ -46,6 +47,7 @@ export default function ServiceAccountsMobileList({ accounts, scopeLabels, canWr
   const { showToast, showConfirm } = useToast()
   const t = useTranslations('admin.core')
   const locale = useLocale()
+  const storeTz = useStoreConfig().region?.timeZone || TIME_ZONE
   const tc = useTranslations('common')
 
   const [selected, setSelected] = useState<ServiceAccount | null>(null)
@@ -159,7 +161,7 @@ export default function ServiceAccountsMobileList({ accounts, scopeLabels, canWr
               <div>
                 <p className="text-xs text-foreground-muted">{t('serviceAccounts.columns.created')}</p>
                 <p className="text-sm text-foreground font-medium">
-                  {formatDate(selected.created_at, locale, DMY)}
+                  {formatDate(selected.created_at, locale, DMY, storeTz)}
                 </p>
               </div>
               <div>

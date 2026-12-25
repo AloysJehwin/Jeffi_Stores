@@ -1,3 +1,5 @@
+import { TIME_ZONE } from '@jeffi/i18n'
+import { zoneWords } from '@/lib/export/region'
 import type { PackBox, PackItem, PackEventRow, PackingSettings, SealProblem, Tally, TallyLine } from './types'
 
 type TallyEvent = Pick<PackEventRow, 'kind' | 'orderItemId' | 'quantity' | 'undoneAt'>
@@ -158,16 +160,17 @@ export function looksLikeOrderCode(code: string): boolean {
   return /^\d{9,16}$/.test(c) || /^[A-Za-z]{2,8}[-/]\d[\w/-]*$/.test(c)
 }
 
-export function istStamp(d: Date): string {
-  const f = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false })
-  return `${f.format(d)} IST`
+/** The moment on the store's clock: India's photos say IST, a store abroad names its city. */
+export function istStamp(d: Date, timeZone: string = TIME_ZONE): string {
+  const f = new Intl.DateTimeFormat('en-GB', { timeZone, day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false })
+  return `${f.format(d)} ${timeZone === TIME_ZONE ? 'IST' : zoneWords(timeZone)}`
 }
 
 /** The two lines burned into the bottom of a proof photo. */
-export function photoStampLines(p: { at: Date; packer: string | null; orderNumber: string; awb?: string | null; weightGrams?: number | null }): string[] {
+export function photoStampLines(p: { at: Date; packer: string | null; orderNumber: string; awb?: string | null; weightGrams?: number | null; timeZone?: string }): string[] {
   const kg = p.weightGrams ? `${(p.weightGrams / 1000).toFixed(p.weightGrams % 1000 === 0 ? 0 : 2)} kg` : null
   return [
-    `${istStamp(p.at)}${p.packer ? `  |  ${p.packer}` : ''}`,
+    `${istStamp(p.at, p.timeZone)}${p.packer ? `  |  ${p.packer}` : ''}`,
     [`Order ${p.orderNumber}`, p.awb ? `AWB ${p.awb}` : null, kg].filter(Boolean).join('  |  '),
   ]
 }

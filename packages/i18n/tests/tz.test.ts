@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { addZonedDays, calendarDay, isValidTimeZone, startOfZonedDay, zonedHour, zonedParts, zonedToday } from '../src'
+import { addZonedDays, calendarDay, fromZonedWallTime, isValidTimeZone, startOfZonedDay, zonedHour, zonedParts, zonedToday, zonedWallTime } from '../src'
 
 const HOUR = 3_600_000
 const at = (iso: string) => new Date(iso)
@@ -101,5 +101,33 @@ describe('time zones', () => {
     expect(() => addZonedDays('Not/AZone', '2026-03-05', 1)).toThrow(RangeError)
     expect(() => startOfZonedDay('Asia/Kolkata', '2026-02-30')).toThrow(RangeError)
     expect(() => startOfZonedDay('Asia/Kolkata', '5 Mar 2026')).toThrow(RangeError)
+  })
+})
+
+describe('typed times on a zone clock', () => {
+  it('reads India and Germany at their own offsets, summer and winter', () => {
+    expect(fromZonedWallTime('Asia/Kolkata', '2026-12-28T10:00').toISOString()).toBe('2026-12-28T04:30:00.000Z')
+    expect(fromZonedWallTime('Europe/Berlin', '2026-12-28T10:00').toISOString()).toBe('2026-12-28T09:00:00.000Z')
+    expect(fromZonedWallTime('Europe/Berlin', '2026-07-01T10:00').toISOString()).toBe('2026-07-01T08:00:00.000Z')
+    expect(fromZonedWallTime('Asia/Kolkata', '2026-12-28T10:00:30').toISOString()).toBe('2026-12-28T04:30:30.000Z')
+  })
+
+  it('writes the clock back as the picker holds it', () => {
+    expect(zonedWallTime('Asia/Kolkata', new Date('2026-12-28T04:30:00Z'))).toBe('2026-12-28T10:00')
+    expect(zonedWallTime('Europe/Berlin', new Date('2026-07-01T08:00:59Z'))).toBe('2026-07-01T10:00')
+    for (const tz of ['America/New_York', 'Asia/Tokyo', 'Australia/Sydney', 'Asia/Kolkata']) {
+      expect(zonedWallTime(tz, fromZonedWallTime(tz, '2026-05-14T18:45'))).toBe('2026-05-14T18:45')
+    }
+  })
+
+  it('gives a time a clock change skips or repeats one of the offsets around it', () => {
+    expect(['2026-03-29T00:30:00.000Z', '2026-03-29T01:30:00.000Z']).toContain(fromZonedWallTime('Europe/Berlin', '2026-03-29T02:30').toISOString())
+    expect(['2026-10-25T00:30:00.000Z', '2026-10-25T01:30:00.000Z']).toContain(fromZonedWallTime('Europe/Berlin', '2026-10-25T02:30').toISOString())
+  })
+
+  it('refuses what is not a typed time', () => {
+    expect(() => fromZonedWallTime('Asia/Kolkata', '2026-12-28')).toThrow(RangeError)
+    expect(() => fromZonedWallTime('Asia/Kolkata', '10:00')).toThrow(RangeError)
+    expect(() => fromZonedWallTime('Not/AZone', '2026-12-28T10:00')).toThrow(RangeError)
   })
 })

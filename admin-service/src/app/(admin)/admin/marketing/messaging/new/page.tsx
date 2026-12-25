@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback, useRef, useMemo } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
-import { DEFAULT_CURRENCY, formatDate, zonedParts } from '@jeffi/i18n'
+import { DEFAULT_CURRENCY, formatDate, zonedWallTime } from '@jeffi/i18n'
 import { Bell, Mail, MessageSquare, MessageCircle, Sparkles, Loader2, Pencil, Paperclip, Send, X, Save } from 'lucide-react'
 import AdminSelect from '@/components/admin/AdminSelect'
 import Popover from '@/components/ui/Popover'
@@ -439,10 +439,9 @@ export default function NewMessagePage() {
       if (campaign.scheduled_at) {
         const d = new Date(campaign.scheduled_at)
         const pad = (n: number) => String(n).padStart(2, '0')
-        const w = india || !storeRegion?.timeZone
-          ? { year: d.getFullYear(), month: d.getMonth() + 1, day: d.getDate(), hour: d.getHours(), minute: d.getMinutes() }
-          : zonedParts(storeRegion.timeZone, d)
-        setScheduledAt(`${w.year}-${pad(w.month)}-${pad(w.day)}T${pad(w.hour)}:${pad(w.minute)}`)
+        setScheduledAt(india || !storeRegion?.timeZone
+          ? `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
+          : zonedWallTime(storeRegion.timeZone, d))
       }
       const savedStep = Number(campaign.wizard_step)
       setStep(Number.isFinite(savedStep) ? Math.min(3, Math.max(1, savedStep)) : 2)

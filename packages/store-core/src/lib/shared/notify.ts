@@ -1,4 +1,6 @@
 import { queryOne } from '@/lib/shared/db'
+import { moneyText } from '@/lib/orders/store-money'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 import {
   sendOrderConfirmedSMS,
   sendOrderShippedSMS,
@@ -44,23 +46,25 @@ async function getRecipient(userId: string | null): Promise<Recipient | null> {
 }
 
 // Inbox row + app push for an order event, in the buyer's language. Detached so it never delays or fails
-// the SMS/WhatsApp path. i18n-keys: messaging.push.order.*
-function pushOrder(userId: string | null, orderNumber: string, type: string, event: string, values: MessageValues = {}): void {
+// the SMS/WhatsApp path. `amount` reads in the order's own currency. i18n-keys: messaging.push.order.*
+function pushOrder(userId: string | null, orderNumber: string, type: string, event: string, values: MessageValues = {}, amount?: number): void {
   if (!userId) return
   ;(async () => {
-    const order = await queryOne<{ id: string; source: string | null; delivery_speed: string | null; delivery_promise_at: Date | string | null }>(
-      'SELECT id, source, delivery_speed, delivery_promise_at FROM orders WHERE order_number = $1',
+    const order = await queryOne<{ id: string; source: string | null; delivery_speed: string | null; delivery_promise_at: Date | string | null; currency: string | null }>(
+      'SELECT id, source, delivery_speed, delivery_promise_at, currency FROM orders WHERE order_number = $1',
       [orderNumber]
     ).catch(() => null)
     if (!mayContactBuyer(order?.source)) return
     const id = typeof order?.id === 'string' ? order.id : null
     const locale = await recipientLocale({ userId })
     const t = await getTranslator(locale, 'messaging')
-    let body = t(`push.order.${event}.body`, { orderNumber, ...values })
+    const region = await getStoreRegion()
+    const total = amount === undefined ? {} : { total: moneyText(amount, order?.currency || region.currency, { maximumFractionDigits: 2 }) }
+    let body = t(`push.order.${event}.body`, { orderNumber, ...values, ...total })
     // Same-day / next-day orders repeat their promise while it is still ahead.
     const speed = order?.delivery_speed
     if ((event === 'confirmed' || event === 'shipped') && order?.delivery_promise_at && (speed === 'same_day' || speed === 'next_day')) {
-      const when = formatDate(order.delivery_promise_at, locale, { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }, 'Asia/Kolkata')
+      const when = formatDate(order.delivery_promise_at, locale, { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }, region.timeZone)
       body = `${body} ${t('push.order.promise', { speed: speed === 'same_day' ? t('push.order.speedSameDay') : t('push.order.speedNextDay'), when })}`
     }
     await notifyPush(userId, {
@@ -76,8 +80,6 @@ function pushOrder(userId: string | null, orderNumber: string, type: string, eve
     })
   })().catch(() => {})
 }
-
-const rupees = (n: number) => `₹${Number(n || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`
 
 function dispatch(
   channel: Channel,
@@ -101,7 +103,7 @@ function dispatch(
 }
 
 export async function notifyOrderConfirmed(userId: string | null, orderNumber: string, total: number): Promise<void> {
-  pushOrder(userId, orderNumber, 'order_confirmed', 'confirmed', { total: rupees(total) })
+  pushOrder(userId, orderNumber, 'order_confirmed', 'confirmed', {}, Number(total || 0))
   const r = await getRecipient(userId)
   if (!r) return
   dispatch(

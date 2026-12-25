@@ -1,6 +1,7 @@
 import { createEvent, cancelEvent, listUpcoming, updateEvent, type CalendarEvent } from '@/lib/google/calendar'
 import { CALENDAR_SCOPE } from '@/lib/google/oauth'
 import { isEmail } from '@/lib/google/gmail'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 import { channelMemberIds, requireMember } from './channels'
 import { publishScoped } from './events'
 import { accessTokenFor } from './google-account'
@@ -48,9 +49,9 @@ async function getMeeting(id: string, s: TeamScope): Promise<TeamMeeting | null>
   return r ? toMeeting(r) : null
 }
 
-/** A tz name the runtime knows, else the store's default. */
-function zone(tz: string | undefined): string {
-  if (!tz) return 'Asia/Kolkata'
+/** A tz name the runtime knows, else the store's own zone. */
+async function zone(tz: string | undefined): Promise<string> {
+  if (!tz) return (await getStoreRegion()).timeZone
   try {
     new Intl.DateTimeFormat('en', { timeZone: tz })
     return tz
@@ -66,7 +67,7 @@ export async function createMeeting(adminId: string, input: MeetingInput, s: Tea
   const end = new Date(input.endsAt)
   if (Number.isNaN(+start) || Number.isNaN(+end) || end <= start) throw new TeamHubError(400, 'The end must be after the start')
   if (input.channelId) await requireMember(input.channelId, adminId, s)
-  const tz = zone(input.timezone)
+  const tz = await zone(input.timezone)
   const extra = [...new Set((input.extraEmails ?? []).map(e => e.trim().toLowerCase()).filter(Boolean))]
   if (extra.some(e => !isEmail(e))) throw new TeamHubError(400, 'Check the email addresses')
   const ids = [...new Set([...(input.attendeeAdminIds ?? []), ...(input.channelId && !input.attendeeAdminIds?.length ? await channelMemberIds(input.channelId, s) : [])])].filter(id => id !== adminId)

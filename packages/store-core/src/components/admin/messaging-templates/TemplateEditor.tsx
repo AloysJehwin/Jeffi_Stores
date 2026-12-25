@@ -236,7 +236,7 @@ export default function TemplateEditor({
   )
   const composerVars = useMemo(() => {
     if (kind)
-      return campaignVariables(kind, 'email').map(v => ({
+      return campaignVariables(kind, 'email', place?.currency).map(v => ({
         key: v.key,
         label: v.label,
         description: v.description,
@@ -262,7 +262,7 @@ export default function TemplateEditor({
           section: t('templates.editor.sectionTemplate'),
         }))
       : undefined
-  }, [kind, variableNames, ownVars, t])
+  }, [kind, variableNames, ownVars, t, place?.currency])
   // Everything the AI may use as a merge variable in this template.
   const aiVars = useMemo(
     () => [

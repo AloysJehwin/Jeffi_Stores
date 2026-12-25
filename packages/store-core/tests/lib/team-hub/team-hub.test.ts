@@ -7,6 +7,7 @@ vi.mock('@/lib/shared/redis', () => ({ getRedisClient: vi.fn() }))
 vi.mock('@/lib/shared/admin-notify', () => ({ createAdminNotification: vi.fn() }))
 vi.mock('@/lib/shared/mail-audit', () => ({ sendAuditedMail: vi.fn() }))
 vi.mock('@/lib/team-hub/google-account', () => ({ accessTokenFor: vi.fn() }))
+vi.mock('@/lib/region/store-region-server', () => ({ getStoreRegion: vi.fn() }))
 vi.mock('@/lib/google/gmail', async orig => ({ ...(await orig<any>()), sendGmail: vi.fn() }))
 
 import { query, queryOne, queryMany } from '@/lib/shared/db'
@@ -24,6 +25,8 @@ import { isOnline, touchMember, lastSeen } from '@/lib/team-hub/presence'
 import { sendMeetingReminders } from '@/lib/team-hub/reminders'
 import { sendTeamEmail } from '@/lib/team-hub/email'
 import { createMeeting } from '@/lib/team-hub/meetings'
+import { getStoreRegion } from '@/lib/region/store-region-server'
+import { INDIA_REGION, defaultsForCountry } from '@/lib/region/store-region'
 import { TeamHubError } from '@/lib/team-hub/types'
 
 const q1 = vi.mocked(queryOne)
@@ -32,6 +35,7 @@ const qm = vi.mocked(queryMany)
 beforeEach(() => {
   vi.resetAllMocks()
   vi.mocked(getRedisClient).mockReturnValue({ set: vi.fn(), get: vi.fn(async () => new Date().toISOString()) } as any)
+  vi.mocked(getStoreRegion).mockResolvedValue(INDIA_REGION)
 })
 
 describe('mentions', () => {
@@ -226,6 +230,15 @@ describe('meetings', () => {
     const m = await createMeeting('a1', { ...input, extraEmails: ['x@y.co'] })
     expect(m.synced).toBe(false)
     expect(vi.mocked(query).mock.calls[0][1]).toEqual(['m1', null, 'x@y.co'])
+    expect(q1.mock.calls[0][1]?.[5]).toBe('Asia/Kolkata')
+  })
+
+  it('books a meeting without a zone on the clock of a store abroad', async () => {
+    vi.mocked(getStoreRegion).mockResolvedValue({ ...defaultsForCountry('DE'), country: 'DE', isIndia: false })
+    vi.mocked(accessTokenFor).mockResolvedValue(null)
+    q1.mockResolvedValueOnce({ id: 'm1' } as any).mockResolvedValueOnce({ id: 'm1', title: 'Sync', status: 'scheduled', attendees: [] } as any)
+    await createMeeting('a1', input)
+    expect(q1.mock.calls[0][1]?.[5]).toBe('Europe/Berlin')
   })
 })
 

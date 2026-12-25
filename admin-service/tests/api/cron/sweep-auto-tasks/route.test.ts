@@ -7,10 +7,13 @@ vi.mock('@/lib/shared/db', () => ({
   withTransaction: vi.fn(),
 }))
 vi.mock('@/lib/shared/auto-tasks', () => ({ createAutoTask: vi.fn() }))
+vi.mock('@/lib/region/store-region-server', () => ({ getStoreRegion: vi.fn() }))
 
 import { GET } from '@admin/app/api/(internal)/cron/sweep-auto-tasks/route'
 import { queryMany } from '@/lib/shared/db'
 import { createAutoTask } from '@/lib/shared/auto-tasks'
+import { getStoreRegion } from '@/lib/region/store-region-server'
+import { INDIA_REGION, defaultsForCountry } from '@/lib/region/store-region'
 
 const mockQueryMany = vi.mocked(queryMany)
 const mockCreateAutoTask = vi.mocked(createAutoTask)
@@ -25,6 +28,7 @@ describe('GET /api/cron/sweep-auto-tasks', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     process.env.CRON_SECRET = 'test-cron-secret'
+    vi.mocked(getStoreRegion).mockResolvedValue(INDIA_REGION)
   })
 
   it('returns 401 without auth', async () => {
@@ -85,5 +89,30 @@ describe('GET /api/cron/sweep-auto-tasks', () => {
     const res = await GET(makeRequest('Bearer test-cron-secret') as any)
     const json = await res.json()
     expect(json.errors).toBeUndefined()
+  })
+})
+
+describe('VIP check-in wording', () => {
+  const vipOnly = async (sql: string) =>
+    (String(sql).includes('Check in with VIP customer') ? [{ user_id: 'u1', ref_id: 'u1', title: 'Check in with VIP customer' }] : []) as any
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    process.env.CRON_SECRET = 'test-cron-secret'
+    mockQueryMany.mockImplementation(vipOnly as any)
+    mockCreateAutoTask.mockResolvedValue('t1' as any)
+  })
+
+  it('keeps the rupee wording for an Indian store', async () => {
+    vi.mocked(getStoreRegion).mockResolvedValue(INDIA_REGION)
+    await GET(makeRequest('Bearer test-cron-secret') as any)
+    expect(mockCreateAutoTask).toHaveBeenCalledWith(expect.objectContaining({ sourceKind: 'vip_check_in', description: "VIP customer (>₹50k LTV) hasn't ordered in 60+ days." }))
+  })
+
+  it('words the threshold in the currency of a store abroad', async () => {
+    vi.mocked(getStoreRegion).mockResolvedValue({ ...defaultsForCountry('DE'), country: 'DE', isIndia: false })
+    await GET(makeRequest('Bearer test-cron-secret') as any)
+    expect(mockCreateAutoTask).toHaveBeenCalledWith(expect.objectContaining({ sourceKind: 'vip_check_in', description: expect.stringContaining('€50,000') }))
+    mockQueryMany.mockReset()
   })
 })

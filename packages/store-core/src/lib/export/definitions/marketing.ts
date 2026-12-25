@@ -1374,7 +1374,7 @@ export const CRM_TOP_CUSTOMERS_EXPORT = defineExport({
   rangeFromQuery,
   sections: async ctx => {
     const bands = narrowed(HEALTH_BAND_FILTER, ctx.filters)
-    const period = parseCrmPeriod(ctx.range.from, ctx.range.to, crmToday())
+    const period = parseCrmPeriod(ctx.range.from, ctx.range.to, crmToday(new Date(), ctx.region.timeZone))
     const d = await getCrmOverview(period)
     const rows = d.topCustomers.filter(c => !bands || bands.includes(healthBand(c.healthScore)))
     const k = d.current

@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useCallback } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
-import { createFormatters } from '@jeffi/i18n'
+import { TIME_ZONE, createFormatters, zonedToday } from '@jeffi/i18n'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { productLabel as grainLabel } from '@/lib/catalog/product-label'
@@ -209,6 +209,7 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
   const fmt = createFormatters(useLocale())
   const sf = useStoreFormatters()
   const currency = useStoreConfig().region?.currency
+  const storeDay = zonedToday(useStoreConfig().region?.timeZone || TIME_ZONE)
   const money0 = (n: number) => sf.money(n, { fractionDigits: 0 })
   const india = useStoreIsIndia()
   // India keeps its whole rupees; abroad an amount on the order keeps its cents.
@@ -1236,7 +1237,7 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
           status={
             <>
               <StatusBadge status={viewPO.po.status} map={statusMap} />
-              {poDaysLate(viewPO.po) > 0 && <span className={badgeCls('red')}>{t('purchaseOrders.detail.daysOverdue', { days: poDaysLate(viewPO.po) })}</span>}
+              {poDaysLate(viewPO.po, storeDay) > 0 && <span className={badgeCls('red')}>{t('purchaseOrders.detail.daysOverdue', { days: poDaysLate(viewPO.po, storeDay) })}</span>}
             </>
           }
           secondary={[{ key: 'back', label: tc('actions.back'), icon: ChevronLeft, onClick: () => setViewPO(null) }]}
@@ -1590,9 +1591,9 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
                     </td>
                     <td className="px-4 py-3 text-foreground-secondary whitespace-nowrap hidden md:table-cell">
                       {po.expected_date ? formatDate(po.expected_date) : '—'}
-                      {poDaysLate(po) > 0 && (
+                      {poDaysLate(po, storeDay) > 0 && (
                         <span className={`ml-1.5 ${badgeCls('red')}`}>
-                          {t('purchaseOrders.mobile.daysLate', { days: poDaysLate(po) })}
+                          {t('purchaseOrders.mobile.daysLate', { days: poDaysLate(po, storeDay) })}
                         </span>
                       )}
                     </td>
