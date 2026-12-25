@@ -39,7 +39,7 @@ async function endedSince(ctx: NodeContext, since: string): Promise<string | nul
       `SELECT data->>'callId' AS id FROM workflow_events
         WHERE kind = 'call.ended' AND subject_type = 'contact' AND subject_id = $1::text AND data->>'runId' = $2::text AND created_at >= $3
           AND NOT EXISTS (SELECT 1 FROM outreach_calls o WHERE o.workflow_run_id = $2::uuid AND o.contact_id::text = $1::text AND o.ended_at IS NULL)
-        ORDER BY id DESC LIMIT 1`,
+        ORDER BY workflow_events.id DESC LIMIT 1`,
       [ctx.contact.id, ctx.run.id, since]
     )
     return r?.rows?.[0]?.id ? String(r.rows[0].id) : null
