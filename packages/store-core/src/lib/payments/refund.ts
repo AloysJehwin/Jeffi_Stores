@@ -2,6 +2,7 @@ import { randomUUID } from 'crypto'
 import { getBusinessValues } from '@/lib/catalog/site-controls'
 import { RAZORPAY_ONLY_METHODS, type ExternalRefund, type ExternalRefundEntry } from '@/lib/payments/external-refund'
 import { moneyCurrency, moneyText, orderCurrencySql, roundStoreCents } from '@/lib/orders/store-money'
+import { ORDER_CHANGE, moneyBack } from '@/lib/finance/money-back'
 import { DEFAULT_CURRENCY, toMinorUnits } from '@jeffi/i18n'
 
 interface RefundOrderLike {
@@ -16,16 +17,53 @@ interface RefundOrderLike {
 interface ReturnRequestLike {
   type?: string | null
   items?: Array<{ refund_amount: number | string }> | null
+  created_at?: string | Date | null
 }
 
+/** What is still owed on a returned or cancelled order (what already went back for it comes off), else its total. */
 export async function computeRefundableAmount(
   order: RefundOrderLike,
   returnRequest: ReturnRequestLike | null
 ): Promise<number> {
-  const asked = await askedRefund(order, returnRequest)
+  const asked = Math.max(0, roundStoreCents((await askedRefund(order, returnRequest)) - (await refundedFor(order, returnRequest)), order.currency))
   // A return stored before its discount was counted asks for more than was paid: never more than the payments hold.
   const ceiling = order.id ? await externalRefundCeiling(order.original_order_id || order.id) : null
   return ceiling == null ? asked : Math.min(asked, ceiling)
+}
+
+/** What already went back for this return (since it was asked for) or this cancellation, order changes left out. */
+export async function refundedFor(order: RefundOrderLike, returnRequest: ReturnRequestLike | null): Promise<number> {
+  if (!order.id || (order.status !== 'returned' && order.status !== 'cancelled')) return 0
+  const { queryMany } = await import('@/lib/shared/db')
+  const since = order.status === 'returned' && returnRequest?.created_at ? new Date(returnRequest.created_at).toISOString() : null
+  const rows = await queryMany<{ back: string | null }>(
+    `SELECT SUM(mb.amount) AS back FROM (${moneyBack('$1')}) mb WHERE mb.purpose NOT IN ${ORDER_CHANGE} AND ($2::timestamptz IS NULL OR mb.at >= $2::timestamptz)`,
+    [order.original_order_id || order.id, since]
+  )
+  return Number(rows?.[0]?.back) || 0
+}
+
+/** Said when another refund of the order is under way. */
+export const REFUND_BUSY = 'Another refund of this order is being sent right now. Wait a minute, reload the page and look at what went back before trying again.'
+
+/**
+ * Claims the order a refund is paid from (`payingOrderId`) before the first gateway call, so two clicks never send it
+ * twice: taken when free or older than five minutes. Null: another refund holds it. Else the state `orderId` is in now,
+ * to look at again before anything is sent. releaseRefund lets it go, at the end and on every error.
+ */
+export async function claimRefund(payingOrderId: string, orderId = payingOrderId): Promise<{ status: string; payment_status: string } | null> {
+  const { queryOne } = await import('@/lib/shared/db')
+  const claimed = await queryOne(
+    `UPDATE orders SET refund_started_at = NOW() WHERE id = $1 AND (refund_started_at IS NULL OR refund_started_at < NOW() - INTERVAL '5 minutes') RETURNING id`,
+    [payingOrderId]
+  )
+  if (!claimed) return null
+  return (await queryOne<{ status: string; payment_status: string }>(`SELECT status, payment_status FROM orders WHERE id = $1`, [orderId])) ?? { status: '', payment_status: '' }
+}
+
+export async function releaseRefund(orderId: string): Promise<void> {
+  const { query } = await import('@/lib/shared/db')
+  await query(`UPDATE orders SET refund_started_at = NULL WHERE id = $1`, [orderId]).catch(() => {})
 }
 
 async function askedRefund(order: RefundOrderLike, returnRequest: ReturnRequestLike | null): Promise<number> {

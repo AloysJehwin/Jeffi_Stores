@@ -21,6 +21,8 @@ vi.mock('@/lib/payments/paypal/account', () => ({ paypalRefundsOn: vi.fn(async (
 vi.mock('@/lib/payments/refund', async orig => ({
   ...(await orig<typeof import('@/lib/payments/refund')>()),
   externalRefundCeiling: vi.fn(async () => 112.1),
+  claimRefund: vi.fn(async () => ({ status: 'cancelled', payment_status: 'paid' })),
+  releaseRefund: vi.fn(async () => {}),
   refundAcrossPayments: vi.fn(async () => ({ refunded: 112.1, refunds: [{ id: 'RF1', amount: 112.1, paymentId: 'CAP1' }] })),
 }))
 

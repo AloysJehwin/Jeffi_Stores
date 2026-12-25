@@ -59,13 +59,32 @@ describe('computeRefundableAmount', () => {
     queryMany.mockResolvedValue([{ amount: '2442.90', gateway_response: { partial_refunds: [{ amount: 553.2 }] }, currency: 'EUR' }])
     const old = { items: [{ refund_amount: '1519.00' }, { refund_amount: '1519.00' }] }
     expect(await computeRefundableAmount({ id: 'o1', status: 'returned', total_amount: '1889.70', currency: 'EUR' }, old)).toBe(1889.7)
-    expect(queryMany.mock.calls[0][1]).toEqual(['o1'])
+    const ceilingCalls = () => queryMany.mock.calls.filter(c => /FROM payments WHERE order_id = \$1 AND status = 'completed'/.test(c[0]))
+    expect(ceilingCalls()[0][1]).toEqual(['o1'])
     // A replacement's payments sit on the order it replaced.
     await computeRefundableAmount({ id: 'o2', original_order_id: 'o1', status: 'cancelled', total_amount: '10' }, null)
-    expect(queryMany.mock.calls[1][1]).toEqual(['o1'])
+    expect(ceilingCalls()[1][1]).toEqual(['o1'])
     // No payment row (cash, paid by hand): held to the order cost all the same.
     queryMany.mockResolvedValue([])
     expect(await computeRefundableAmount({ id: 'o1', status: 'returned', total_amount: '1889.70', currency: 'EUR' }, old)).toBe(1889.7)
+  })
+
+  it('takes off what already went back for this return, so only the rest is owed', async () => {
+    // 1,000 paid by hand and 200 through the gateway, all of it returned, charge 100: the gateway gave back its 200.
+    getBusinessValues.mockResolvedValue({ returnStandardCharge: 100 })
+    queryMany.mockImplementation(async (sql: string) => (/SUM\(mb\.amount\)/.test(sql) ? [{ back: '200' }] : [{ amount: '1000', gateway_response: {} }]))
+    const request = { created_at: '2026-12-20T10:00:00Z', items: [{ refund_amount: '1200' }] }
+    expect(await computeRefundableAmount({ id: 'o1', status: 'returned', total_amount: '1200' }, request)).toBe(900)
+    const back = queryMany.mock.calls.find(c => /SUM\(mb\.amount\)/.test(c[0]))!
+    expect(back[0]).toMatch(/NOT IN \('order_adjustment', 'variant_change'\)/)
+    expect(back[1]).toEqual(['o1', '2026-12-20T10:00:00.000Z'])
+    // A cancellation counts all that went back on the order; an order still live looks nothing up.
+    queryMany.mockClear()
+    expect(await computeRefundableAmount({ id: 'o1', status: 'cancelled', total_amount: '1200' }, null)).toBe(1000)
+    expect(queryMany.mock.calls.find(c => /SUM\(mb\.amount\)/.test(c[0]))![1]).toEqual(['o1', null])
+    queryMany.mockClear()
+    await computeRefundableAmount({ id: 'o1', status: 'delivered', total_amount: '1200' }, null)
+    expect(queryMany.mock.calls.some(c => /SUM\(mb\.amount\)/.test(c[0]))).toBe(false)
   })
 })
 
