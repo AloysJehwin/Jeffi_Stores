@@ -1,4 +1,6 @@
 import 'server-only'
+import { taxLineName } from '@jeffi/i18n'
+import { getTranslator } from '@jeffi/i18n/load'
 import {
   sendAuditedMail,
   mailShell,
@@ -12,7 +14,7 @@ import {
   storeAddressLine,
 } from './shared'
 import { orderUrlById } from '@/lib/shared/customer-links'
-import { mailFor, sendStaffMail } from './recipient'
+import { mailFor, sendStaffMail, type Mail } from './recipient'
 import { forRecipient } from '@/lib/messaging/content'
 import { LINE_NAME } from '@/lib/i18n/content/entities/messaging'
 import { poweredByEmailLine } from '@/lib/branding/powered-by-server'
@@ -44,8 +46,8 @@ function paymentModeKey(order: any): string {
 }
 
 /** What the total is made of, in both order mails; a discount is negative. */
-function charges(order: any, t: (k: string) => string): [label: string, amount: number][] {
-  const all: [string, number][] = [
+function charges(order: any, t: (k: string) => string): Row[] {
+  const all: Row[] = [
     [t('newOrder.subtotal'), Number(order.subtotal)],
     [t('newOrder.discount'), -(Number(order.discount_amount || 0) + Number(order.business_discount_amount || 0))],
     [t('newOrder.shipping'), Number(order.shipping_amount)],
@@ -53,6 +55,17 @@ function charges(order: any, t: (k: string) => string): [label: string, amount: 
     [t('newOrder.codFee'), Number(order.cod_fee_amount)],
   ]
   return all.filter(([, amount]) => amount)
+}
+
+type Row = [label: string, amount: number]
+
+/** The tax a store abroad charged on the order: rows that come on top of the prices, else what the total holds. */
+async function ownTax(order: any, m: Mail): Promise<{ onTop: Row[]; held: Row[] }> {
+  const lines = (order.tax_lines ?? []) as { name: string; rate: number; amount: number }[]
+  const rows = lines.map((l): Row => [taxLineName(l, m.locale), l.amount])
+  if (!rows.length || order.prices_include_tax === false) return { onTop: rows, held: [] }
+  const taxWords = await getTranslator(m.locale, 'common.tax')
+  return { onTop: [], held: rows.map(([tax, amount]) => [taxWords('including', { tax }), amount]) }
 }
 
 function addonName(a: OrderAddonRow, t: (k: string, v?: any) => string): string {
@@ -67,13 +80,16 @@ export async function sendOrderConfirmationEmail(email: string, order: any, orde
   const from = await customerMailFromAsync()
   const brand = await currentBrandNameAsync()
   const address = await storeAddressLine()
-  const gstin = order.taxable_amount > 0 ? await storeGstin() : ''
+  const gst = order.taxable_amount > 0 && !order.tax_lines
+  const gstin = gst ? await storeGstin() : ''
   const m = await mailFor('email', { kind: 'customer', userId: order?.user_id, email })
   const { t, f } = m
+  const tax = await ownTax(order, m)
   const lines = await forRecipient(orderItems, m.locale, LINE_NAME)
   const addons = await addonsFor(order)
   const orderLink = orderPage ? await m.url(orderPage) : null
   const money = (n: unknown) => f.money(Number(n || 0))
+  const small = ([label, n]: Row) => `<p style="margin: 3px 0; font-size: 14px;">${label}: ${n < 0 ? `− ${money(-n)}` : money(n)}</p>`
   const subject = t('orderConfirmation.subject', { number: order.order_number })
   // Digital lines are delivered to the vault, not dispatched.
   const allDigital = order.status === 'granted' || (orderItems.length > 0 && orderItems.every((i: any) => i.is_digital))
@@ -141,7 +157,7 @@ export async function sendOrderConfirmationEmail(email: string, order: any, orde
 
       <div class="total">
         ${
-          order.taxable_amount > 0
+          gst
             ? `
         <p style="margin: 3px 0; font-size: 14px;">${t('orderConfirmation.taxable', { amount: money(order.taxable_amount) })}</p>
         ${
@@ -154,8 +170,9 @@ export async function sendOrderConfirmationEmail(email: string, order: any, orde
         `
             : ''
         }
-        ${contract ? charges(order, t).map(([label, n]) => `<p style="margin: 3px 0; font-size: 14px;">${label}: ${n < 0 ? `− ${money(-n)}` : money(n)}</p>`).join('') : ''}
+        ${[...(contract || tax.onTop.length ? charges(order, t) : []), ...tax.onTop].map(small).join('')}
         <h3 style="margin: 0;">${t('orderConfirmation.total', { amount: money(order.total_amount) })}</h3>
+        ${tax.held.map(small).join('')}
       </div>
 
       <div class="success">
@@ -231,6 +248,7 @@ export async function sendNewOrderNotification(order: any, orderItems: any[], _u
       const lines = await forRecipient(orderItems, m.locale, LINE_NAME)
       const addons = await addonsFor(order)
       const inr = (n: unknown) => f.money(Number(n || 0))
+      const tax = await ownTax(order, m)
       const statusText = t.has(`newOrder.statusBadge.${status}`) ? t(`newOrder.statusBadge.${status}`) : status.replace(/_/g, ' ').toUpperCase()
       const paymentText = t('newOrder.paymentLine', {
         mode: manualMethod ? t('manualPay.mode', { method: manualMethod }) : t(`newOrder.mode.${mode}`),
@@ -290,11 +308,12 @@ export async function sendNewOrderNotification(order: any, orderItems: any[], _u
           `
             )
             .join('')}
-          ${charges(order, t).map(([label, n]) => sumRow(label, n < 0 ? `− ${inr(-n)}` : inr(n))).join('')}
+          ${[...charges(order, t), ...tax.onTop].map(([label, n]) => sumRow(label, n < 0 ? `− ${inr(-n)}` : inr(n))).join('')}
           <tr style="background-color: #fff3cd; font-weight: bold;">
             <td style="text-align: right;">${t('newOrder.total')}</td>
             <td style="text-align: right; white-space: nowrap;">${inr(order.total_amount)}</td>
           </tr>
+          ${tax.held.map(([label, n]) => sumRow(label, inr(n))).join('')}
         </tbody>
       </table>
 

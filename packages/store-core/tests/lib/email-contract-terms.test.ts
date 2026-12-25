@@ -17,7 +17,7 @@ vi.mock('@/lib/i18n/content/site-content', () => ({ localizePolicies: h.localize
 vi.mock('@/lib/legals/store-policies', () => ({ getStoreLegalContext: h.legal }))
 vi.mock('@/lib/shared/customer-links', () => ({ orderUrlById: async (id: string) => `https://brezel.example/account/orders/${id}` }))
 
-import { sendOrderConfirmationEmail } from '@/lib/email/order-confirmation'
+import { sendNewOrderNotification, sendOrderConfirmationEmail } from '@/lib/email/order-confirmation'
 import { INDIA_REGION, defaultsForCountry, type StoreRegion } from '@/lib/region/store-region'
 
 const abroad = (country: string): StoreRegion => ({ country, isIndia: false, ...defaultsForCountry(country) })
@@ -33,10 +33,10 @@ const buyer = (user_type: string) =>
   h.queryOne.mockImplementation(async (sql: string) => (sql.includes('estimated_delivery_date') ? { due: '2027-01-02', user_type } : null))
 const askedForOrder = () => h.queryOne.mock.calls.some(([sql]) => String(sql).includes('estimated_delivery_date'))
 
-async function html(region: StoreRegion): Promise<string> {
+async function html(region: StoreRegion, more: object = {}): Promise<string> {
   h.region = region
   h.legal.mockResolvedValue({ slug: store.slug, info: store })
-  expect(await sendOrderConfirmationEmail('lena@example.com', order, items)).toMatchObject({ success: true })
+  expect(await sendOrderConfirmationEmail('lena@example.com', { ...order, ...more }, items)).toMatchObject({ success: true })
   return h.send.mock.calls.at(-1)![0].html
 }
 
@@ -130,5 +130,37 @@ describe('order confirmation outside Europe', () => {
     for (const added of ['Your contract', 'Payment:</strong>', 'Expected delivery:', 'Shipping:', 'Subtotal:']) expect(mail).not.toContain(added)
     expect(h.legal).not.toHaveBeenCalled()
     expect(askedForOrder()).toBe(false)
+  })
+})
+
+describe('the tax in the order mails', () => {
+  const GST = /Taxable Amount|[CSI]GST/
+  const vat = { taxable_amount: '33.53', tax_lines: [{ name: 'VAT', rate: 19, taxable: 33.53, amount: 6.37 }], prices_include_tax: true }
+  const salesTax = { taxable_amount: '39.90', total_amount: '43.19', tax_lines: [{ name: 'Sales tax', rate: 8.25, taxable: 39.9, amount: 3.29 }], prices_include_tax: false }
+
+  it('names the tax the prices hold, under the total, without GST rows', async () => {
+    const mail = await html(abroad('DE'), vat)
+    expect(mail).toMatch(/€39\.90<\/h3>\s*<p[^>]*>Including VAT 19%: €6\.37<\/p>/)
+    expect(mail).not.toMatch(GST)
+    buyer('business')
+    expect(await html(abroad('DE'), vat)).toContain('Including VAT 19%: €6.37')
+  })
+
+  it('adds a tax that comes on top to the rows above the total', async () => {
+    const mail = await html(abroad('US'), salesTax)
+    expect(mail).toMatch(/Subtotal: \$40\.00[\s\S]*Shipping: \$4\.90[\s\S]*Sales tax 8\.25%: \$3\.29[\s\S]*\$43\.19<\/h3>/)
+    expect(mail).not.toMatch(GST)
+  })
+
+  it('tells the staff too', async () => {
+    h.region = abroad('DE')
+    await sendNewOrderNotification({ ...order, ...vat }, items, null)
+    expect(h.send.mock.calls.at(-1)![0].html).toMatch(/Including VAT 19%<\/td><td[^>]*>€6\.37/)
+  })
+
+  it('keeps an Indian order’s GST rows', async () => {
+    const mail = await html(INDIA_REGION, { taxable_amount: '33.81', cgst_amount: '3.04', sgst_amount: '3.05' })
+    expect(mail).toMatch(/Taxable Amount: ₹33\.81[\s\S]*CGST: ₹3\.04[\s\S]*SGST: ₹3\.05/)
+    expect(mail).not.toContain('Including')
   })
 })

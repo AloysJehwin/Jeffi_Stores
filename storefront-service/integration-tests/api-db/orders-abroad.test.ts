@@ -327,6 +327,10 @@ describe.skipIf(!API_DB_ENABLED)('orders of stores outside India (real DB)', () 
       expect(Number(placed.body.order.total)).toBe(order.total)
       // The checkout showed what the order took.
       expect(asked.body.tax).toEqual({ lines: order.tax_lines, added: order.prices_include_tax ? 0 : order.tax, included: order.prices_include_tax })
+      // And so does the mail, without India's rows.
+      const mail = await mailed('order_confirmation', placed.body.order.orderNumber)
+      for (const { name, rate } of order.tax_lines) expect(mail).toContain(`${order.prices_include_tax ? 'Including ' : ''}${name} ${rate}%: `)
+      expect(mail).not.toMatch(/GST|Taxable/)
       return order
     }
 
