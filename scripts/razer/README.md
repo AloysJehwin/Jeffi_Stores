@@ -51,7 +51,9 @@ touch), `--base <url>` (default: the deployed test store's host for the app), `-
 controller or business, default `runner@example.com`; the storefront stays signed out unless `--as` names a shopper),
 `--guest` (no sign-in), `--abroad` (the German store, while `sudo test-store abroad up` has it running), `--fresh-login`,
 `--no-full` (viewport only), `--wait <ms>` before each shot, `--mirrored` (each page again with `<html dir="rtl">` as
-`…-rtl.png`; `mirror.off` in `shots.json` lists the outermost boxes that do not sit where the mirror image has them). `shots.json` gives each page's status, final URL, and, when the page scrolls sideways, `wide`: the outermost elements that stick out (up to 12, each with
+`…-rtl.png`; `mirror.off` in `shots.json` lists the outermost boxes that do not sit where the mirror image has them),
+`--audit` (each page measured: `audit` in `shots.json` holds its buttons, fields and tabs with height, tap area and place, the
+lines they share, the edges and gaps of its blocks, and small text; about 2 s a page), `--no-pictures` (measure only). `shots.json` gives each page's status, final URL, and, when the page scrolls sideways, `wide`: the outermost elements that stick out (up to 12, each with
 two ancestors and its left→right edges), found after the unclip, so what only the admin's `<main>` held in is listed too. A
 scroller holds in only what is laid out inside it: an absolute element placed against a box further out (an `sr-only`
 label in a scrolling table) escapes it and is listed. A page that scrolls inside an element

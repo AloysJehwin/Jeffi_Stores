@@ -1,0 +1,125 @@
+// The phone audit (docs/MOBILE_UI.md): what one page looks like at phone width, measured in the page. shots --audit
+// keeps it per page; scripts/mobile-audit.mjs reads it and says what breaks the guide.
+
+/** Runs inside the page, so it uses nothing from outside. Facts only: the rules are the reader's. */
+export function phoneFacts() {
+  const vw = document.documentElement.clientWidth
+  const round = Math.round
+  const styleOf = new Map()
+  const css = el => { let s = styleOf.get(el); if (!s) styleOf.set(el, (s = getComputedStyle(el))); return s }
+  const seen = el => {
+    if (el.closest('[aria-hidden="true"], script, style, template, noscript, nextjs-portal')) return false
+    if (el.checkVisibility && !el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) return false
+    const r = el.getBoundingClientRect()
+    // A closed drawer waits beside the screen.
+    return r.width > 1 && r.height > 1 && r.right > 0 && r.left < vw
+  }
+  const alpha = c => { const m = /rgba?\(([^)]+)\)/.exec(c); if (!m) return c === 'transparent' ? 0 : 1; const p = m[1].split(/[,/ ]+/).filter(Boolean); return p.length > 3 ? parseFloat(p[3]) : 1 }
+  // Something that draws its own edge: a fill, a border on two sides or more, or a shadow.
+  const boxed = el => {
+    const s = css(el)
+    const sides = ['Top', 'Right', 'Bottom', 'Left'].filter(k => parseFloat(s[`border${k}Width`]) > 0 && alpha(s[`border${k}Color`]) > 0).length
+    return alpha(s.backgroundColor) > 0.02 || s.backgroundImage !== 'none' || sides >= 2 || (s.boxShadow !== 'none' && /rgba?\([^)]*[1-9]/.test(s.boxShadow))
+  }
+  const words = el => (el.innerText || '').trim().replace(/\s+/g, ' ')
+  const label = el => (words(el) || el.getAttribute('aria-label') || el.getAttribute('placeholder') || el.getAttribute('title') || '').trim().slice(0, 40)
+  const cls = el => (typeof el.className === 'string' ? el.className.trim().split(/\s+/).filter(Boolean).slice(0, 14).join(' ') : '')
+  // Where it stands: the nearest parents that say something.
+  const place = el => {
+    const up = []
+    for (let n = el.parentElement; n && n !== document.body && up.length < 3; n = n.parentElement) {
+      const c = cls(n).split(' ').filter(x => !/^(flex|grid|block|relative|min-w-0|w-full)$/.test(x)).slice(0, 3).join('.')
+      if (n.id || c) up.unshift(`${n.tagName.toLowerCase()}${n.id ? `#${n.id}` : ''}${c ? `.${c}` : ''}`)
+    }
+    return up.join(' > ').slice(0, 160)
+  }
+  const layer = el => {
+    for (let n = el; n && n !== document.body; n = n.parentElement) {
+      const p = css(n).position
+      if (n.getAttribute('role') === 'dialog') return 'dialog'
+      if (p === 'fixed' || p === 'sticky') { const r = n.getBoundingClientRect(); if (r.width >= vw - 1 && r.height >= innerHeight - 1) continue; return r.top > innerHeight * 0.5 ? 'bottom' : r.height > innerHeight * 0.6 ? 'drawer' : 'top' }
+    }
+    return 'page'
+  }
+  // The area a finger can hit: a ::before or ::after of the control that reaches past it counts (.hit-44).
+  const tap = el => {
+    const r = el.getBoundingClientRect()
+    let w = r.width, h = r.height
+    if (css(el).position !== 'static') {
+      for (const pseudo of ['::before', '::after']) {
+        const s = getComputedStyle(el, pseudo)
+        if (s.content === 'none' || s.content === 'normal' || s.position !== 'absolute') continue
+        w = Math.max(w, parseFloat(s.width) || 0); h = Math.max(h, parseFloat(s.height) || 0)
+      }
+    }
+    return [round(w), round(h)]
+  }
+
+  const TEXTY = /^(text|search|email|url|tel|number|password|date|datetime-local|time|month|week|)$/
+  const controls = []
+  for (const el of document.querySelectorAll('button, a[href], input, select, textarea, summary, [role="button"], [role="combobox"], [role="tab"], [role="switch"]')) {
+    if (!seen(el) || el.parentElement?.closest('button, a[href], [role="button"]')) continue
+    const tag = el.tagName.toLowerCase(), role = el.getAttribute('role') || '', type = (el.getAttribute('type') || '').toLowerCase()
+    if (tag === 'textarea' || role === 'switch' || (tag === 'input' && !TEXTY.test(type) && !/^(submit|button|reset)$/.test(type))) continue
+    const r = el.getBoundingClientRect(), text = words(el)
+    let kind
+    if ((tag === 'input' && TEXTY.test(type)) || tag === 'select' || role === 'combobox' || el.getAttribute('aria-haspopup') === 'listbox') kind = 'field'
+    else if (role === 'tab' || el.closest('[role="tablist"], [role="radiogroup"]')) kind = 'tab'
+    else if (!text && el.querySelector('svg, img')) kind = 'icon'
+    else if (!boxed(el)) kind = 'link'
+    // A card or a list row that is one big link, not a button.
+    else if (r.height > 72 || el.querySelector('h1, h2, h3, h4, p, img, table, ul') || text.length > 60) kind = 'card'
+    else kind = r.height < 30 && r.width < vw * 0.5 && parseFloat(css(el).borderTopLeftRadius) >= r.height / 2 - 1 ? 'chip' : 'button'
+    const [tw, th] = tap(el)
+    const s = css(el)
+    controls.push({ kind, h: round(r.height * 10) / 10, w: round(r.width), x: round(r.left), right: round(vw - r.right), y: round(r.top + scrollY), tap: [tw, th], font: parseFloat(s.fontSize), text: label(el), boxed: boxed(el), layer: layer(el), cls: cls(el), at: place(el), inline: s.display === 'inline', disabled: !!el.disabled || el.getAttribute('aria-disabled') === 'true' })
+  }
+
+  // Controls that stand side by side: boxed ones of different heights in one line.
+  const rows = []
+  const line = controls.map((c, i) => ({ ...c, i })).filter(c => c.boxed && /^(button|icon|field)$/.test(c.kind))
+  const used = new Set()
+  for (const a of line) {
+    if (used.has(a.i)) continue
+    const mates = line.filter(b => !used.has(b.i) && b.layer === a.layer && Math.abs((b.y + b.h / 2) - (a.y + a.h / 2)) < 10)
+    mates.forEach(m => used.add(m.i))
+    if (mates.length > 1) rows.push({ y: a.y, layer: a.layer, h: mates.map(m => m.h), text: mates.map(m => m.text || m.kind).slice(0, 6), right: Math.min(...mates.map(m => m.right)), left: Math.min(...mates.map(m => m.x)), at: a.at })
+  }
+
+  // The page's own blocks: the outermost drawn boxes at least two thirds of the screen wide, and what stands outside them.
+  const main = document.querySelector('main') || document.querySelector('#main-content') || document.body
+  const blocks = [], bare = [], cards = []
+  const wide = el => el.getBoundingClientRect().width >= vw * 0.66
+  const page = el => { const r = el.getBoundingClientRect(); return r.width >= vw - 1 && r.height > innerHeight * 0.9 }
+  const walk = (el, depth) => {
+    if (!seen(el)) return
+    const p = css(el).position
+    if (p === 'fixed' || p === 'sticky' || el.getAttribute('role') === 'dialog') return
+    const r = el.getBoundingClientRect()
+    if (wide(el) && r.height >= 24 && boxed(el) && !page(el) && !/^(button|a|input|select|textarea)$/i.test(el.tagName)) {
+      const s = css(el)
+      let inner = 0
+      const deeper = (n, d) => { for (const c of n.children) { if (!seen(c)) continue; const hit = wide(c) && c.getBoundingClientRect().height >= 40 && boxed(c) && parseFloat(css(c).paddingLeft) >= 8; if (hit) inner = Math.max(inner, d + 1); if (d < 4) deeper(c, hit ? d + 1 : d) } }
+      deeper(el, 0)
+      blocks.push({ x: round(r.left), right: round(vw - r.right), top: round(r.top + scrollY), bottom: round(r.bottom + scrollY), pad: [round(parseFloat(s.paddingLeft)), round(parseFloat(s.paddingRight)), round(parseFloat(s.paddingTop))], radius: round(parseFloat(s.borderTopLeftRadius)), nested: inner, cls: cls(el), text: words(el).slice(0, 40) })
+      return
+    }
+    // Boxes that share a line (KPI cards): their outer edges are the page's too.
+    if (r.width >= vw * 0.28 && r.height >= 48 && boxed(el) && !/^(button|input|select|textarea)$/i.test(el.tagName) && parseFloat(css(el).borderTopLeftRadius) >= 4) { cards.push({ x: round(r.left), right: round(vw - r.right), top: round(r.top + scrollY), h: round(r.height), pad: round(parseFloat(css(el).paddingLeft)), radius: round(parseFloat(css(el).borderTopLeftRadius)), cls: cls(el).slice(0, 80) }); return }
+    // Headings and running text standing on the page itself: their own left edge.
+    if (/^(H1|H2|H3|P)$/.test(el.tagName) && words(el)) { bare.push({ tag: el.tagName.toLowerCase(), x: round(r.left), right: round(vw - r.right), top: round(r.top + scrollY), bottom: round(r.bottom + scrollY), align: css(el).textAlign, size: parseFloat(css(el).fontSize), text: words(el).slice(0, 50) }); return }
+    if (depth < 24) for (const c of el.children) walk(c, depth + 1)
+  }
+  walk(main, 0)
+
+  const small = {}
+  const texts = document.createTreeWalker(main, NodeFilter.SHOW_TEXT)
+  for (let n = texts.nextNode(); n; n = texts.nextNode()) {
+    if (!n.textContent.trim() || !n.parentElement || !seen(n.parentElement)) continue
+    const size = parseFloat(css(n.parentElement).fontSize)
+    if (size < 12) small[size] = (small[size] || 0) + 1
+  }
+  const h1 = main.querySelector('h1')
+  const bars = [...document.querySelectorAll('body *')].filter(el => css(el).position === 'fixed' && seen(el)).map(el => { const r = el.getBoundingClientRect(); return { top: round(r.top), bottom: round(innerHeight - r.bottom), h: round(r.height), w: round(r.width), cls: cls(el).split(' ').slice(0, 6).join(' ') } }).filter(b => b.w > vw * 0.5).slice(0, 6)
+  return { vw, height: document.documentElement.scrollHeight, h1: h1 && seen(h1) ? { x: round(h1.getBoundingClientRect().left), y: round(h1.getBoundingClientRect().top + scrollY), size: parseFloat(css(h1).fontSize), text: words(h1).slice(0, 60) } : null, controls: controls.slice(0, 600), rows: rows.slice(0, 80), blocks: blocks.slice(0, 120), cards: cards.slice(0, 120), bare: bare.slice(0, 80), small, bars }
+}
