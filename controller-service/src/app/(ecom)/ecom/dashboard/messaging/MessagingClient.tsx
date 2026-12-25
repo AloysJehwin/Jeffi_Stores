@@ -207,7 +207,7 @@ export default function MessagingClient({ storeName, ...props }: { prices: Recor
         </Card>
         <Pager page={logPage} hasNext={logNext} onPage={logGo} />
         </div>
-        <WidgetArea area="portal.messaging.log.summary" kind="blocks" cols={1} outside className="space-y-6">
+        <WidgetArea area="portal.messaging.log.summary" kind="blocks" cols={1} outside className="space-y-6 max-md:space-y-4">
           <DeliveryTimeline key="delivery_timeline" rows={msgs} />
           <LivePrices
             key="prices"

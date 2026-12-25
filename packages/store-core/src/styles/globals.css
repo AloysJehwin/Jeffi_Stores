@@ -760,6 +760,10 @@ body:has([data-bottom-bar='cart'], [data-bottom-bar='checkout']):has([data-botto
     background-color: transparent;
     box-shadow: none;
   }
+  /* A held adjustable card keeps its ring (widgets/WidgetArea). */
+  [data-card] [data-card][data-held] {
+    box-shadow: 0 0 0 2px rgb(var(--c-accent-500) / 0.5);
+  }
   [data-card] [data-card]:not(:has(> [data-card-pad])) {
     padding: 0;
   }
@@ -788,6 +792,7 @@ body:has([data-bottom-bar='cart'], [data-bottom-bar='checkout']):has([data-botto
     width: 100%;
     min-width: 0;
     max-width: none;
+    min-height: var(--control-h);
     justify-content: center;
   }
   .button-row > :only-child,

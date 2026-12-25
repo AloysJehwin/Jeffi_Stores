@@ -226,7 +226,7 @@ export function WidgetArea({ area, kind = 'kpis', fill, className = '', outside,
   if (empty && layout) {
     return (
       <div className="relative">
-        <button type="button" onClick={() => setOpen('')} className="w-full rounded-xl border border-dashed border-border-default px-3 py-2 text-xs text-foreground-muted hover:text-foreground print:hidden">
+        <button type="button" onClick={() => setOpen('')} className="w-full rounded-xl border border-dashed border-border-default px-3 py-2 max-md:min-h-control text-xs text-foreground-muted hover:text-foreground print:hidden">
           {t('allHidden')}
         </button>
         {editor}

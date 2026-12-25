@@ -5,6 +5,7 @@
   "controller-service/src/components/outreach/workflows/items/ExpressionModal.tsx": 1,
   "packages/store-core/src/components/admin/BaseUnitForm.tsx": 8,
   "packages/store-core/src/components/admin/campaigns/WaParamsForm.tsx": 1,
+  "packages/store-core/src/components/admin/kit/charts.tsx": 1,
   "packages/store-core/src/components/admin/messaging-templates/ResetToPlatformDialog.tsx": 2,
   "packages/store-core/src/components/admin/product-preview/ProductPreview.tsx": 1,
   "packages/store-core/src/components/admin/site-builder/CodeContentFields.tsx": 1,

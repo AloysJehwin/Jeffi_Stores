@@ -24,7 +24,7 @@ export default async function StoreStatusDetailPage({ params }: { params: Promis
 
       {d.isStore ? (
         <>
-          <WidgetArea area="console.store_status.store" kind="blocks" cols={1} outside className="space-y-5">
+          <WidgetArea area="console.store_status.store" kind="blocks" cols={1} outside className="space-y-5 max-md:space-y-4">
             <HealthSummary key="health" d={d} />
             <RunningNow key="running" d={d} />
             <Surfaces key="surfaces" t={d.t} />

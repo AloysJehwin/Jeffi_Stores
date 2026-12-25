@@ -16,7 +16,6 @@ export const ROOTS = ['admin-service/src', 'business-service/src', 'controller-s
 export const SKIP = [
   /\.(test|spec|stories)\.tsx?$/, /\/(__tests__|integration-tests|ui-tests)\//,
   // Other sessions' files, and the store's own site design, which keeps its look.
-  /^packages\/store-core\/src\/components\/admin\/(widgets|ai)\//,
   /^packages\/store-core\/src\/components\/admin\/kit\/card-slot\.tsx?$/,
   /\/lib\/dashboards\//,
   /^controller-service\/src\/app\/\(ecom\)\/ecom\/onboard\/showcase\/_builder\/PictureDialog\.tsx$/,
