@@ -98,7 +98,7 @@ received the request. Never on POST, auth, webhooks, payments or APIs.
 
 | Entry | Believes `X-Forwarded-*` from | Limits key on |
 |---|---|---|
-| core `web` (:80) | CloudFront ranges and the pod range `10.42.0.0/16` | CloudFront routes: last XFF entry |
+| core `web` (:80) | CloudFront ranges and the pod range `10.42.0.0/16` | none: it only redirects to HTTPS |
 | core `websecure` | CloudFront ranges | apex, www, forms (CloudFront routes, `-cf` chains): last XFF entry; every other host: the connection's address |
 | AWS edge | nobody (nothing proxies it) | the connection's address |
 
@@ -116,8 +116,7 @@ If it is `10.42.x.x`:
   above is a ceiling **per route for everybody**. At today's traffic that is still ample (auth: 600 a minute), but
   one abuser can use up a route's budget for the rest. The apps' own per-address limits are already blind the same
   way, with or without this change.
-- CloudFront traffic on `web` is still keyed right, which is why the pod range is trusted there. The same trust
-  lets a caller who skips CloudFront on :80 forge the header (before, `web` believed anyone).
+- `web` only redirects to HTTPS, so nothing there needs the address, or the pod range it still trusts.
 - Store hosts are unaffected: the AWS edge uses `hostPort`, which keeps the address.
 - **Fix** (separate change, needs a maintenance window): publish the core Traefik on `hostPort` like the edge, then
   drop `10.42.0.0/16`.
@@ -127,6 +126,8 @@ If it is `10.42.x.x`:
 k3s enforces them with its built-in kube-router controller (`core.sh` does not pass `--disable-network-policy`).
 Not verified on the live cluster. Kubelet probes from the pod's own node are always let through.
 Egress is open everywhere: DNS, the internet and calls out are unchanged.
+A new pod is admitted only a few seconds after it starts, and until then its connections hang. A one-off job
+therefore waits for what it calls (the tenant fan-out, the backup) or retries (`deploy/k8s-cron.mjs`).
 
 **This is the riskiest part to release.** Before, any pod in `jeffi` or `kube-system` reached every `jeffi` pod on
 every port; now only the paths below work. The matrix comes from the manifests and the code, not from observed
