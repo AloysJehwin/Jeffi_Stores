@@ -7,6 +7,7 @@ vi.mock('@/lib/shared/ai-client', () => ({
   aiChat: vi.fn(),
   AiClientError: class AiClientError extends Error {},
 }))
+vi.mock('@/lib/region/store-region-server', () => ({ getStoreRegion: vi.fn() }))
 vi.mock('@/lib/shared/validate', async importOriginal => {
   const actual = await importOriginal<typeof import('@/lib/shared/validate')>()
   return { ...actual }
@@ -14,6 +15,8 @@ vi.mock('@/lib/shared/validate', async importOriginal => {
 
 import { POST } from '@storefront/app/api/(public)/reviews/generate/route'
 import { aiChat } from '@/lib/shared/ai-client'
+import { getStoreRegion } from '@/lib/region/store-region-server'
+import { defaultsForCountry, INDIA_REGION } from '@jeffi/i18n'
 
 const mockAiChat = vi.mocked(aiChat)
 
@@ -28,6 +31,7 @@ function makeRequest(body: object) {
 describe('POST /api/reviews/generate', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    vi.mocked(getStoreRegion).mockResolvedValue(INDIA_REGION)
   })
 
   it('returns 400 when productName is missing', async () => {
@@ -75,6 +79,24 @@ describe('POST /api/reviews/generate', () => {
         ]),
       })
     )
+  })
+
+  it("writes in the way the store's country speaks", async () => {
+    const promptFor = async () => {
+      mockAiChat.mockResolvedValueOnce({ content: 'Fine', provider: 'openai', model: 'gpt-4o-mini' } as any)
+      await POST(makeRequest({ productName: 'Bolt', rating: 4, tags: [] }) as any)
+      return mockAiChat.mock.lastCall![0].messages[0].content as string
+    }
+    const india = await promptFor()
+    expect(india).toContain('helping an Indian online shopper')
+    expect(india).toContain('Write like a real Indian person')
+    expect(india).toContain('"na"')
+
+    vi.mocked(getStoreRegion).mockResolvedValue({ country: 'GB', isIndia: false, ...defaultsForCountry('GB') })
+    const british = await promptFor()
+    expect(british).not.toMatch(/Indian|"na"/)
+    expect(british).toContain('helping an online shopper write')
+    expect(british).toContain('Write it in British English, the casual way')
   })
 
   it('includes tag line in prompt when tags provided', async () => {

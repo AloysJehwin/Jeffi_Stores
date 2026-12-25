@@ -726,7 +726,9 @@ async function patch(request: NextRequest, { params }: { params: Promise<{ id: s
             const awb = await queryOne<{ awb_number: string | null; courier_name?: string | null }>('SELECT awb_number, courier_name FROM orders WHERE id = $1', [
               orderId,
             ])
-            notifyOrderShipped(uid, on, awb?.courier_name || 'Delhivery', awb?.awb_number || null).catch(() => {})
+            // India's default courier; abroad only a carrier staff named, else the notice says none.
+            const courier = awb?.courier_name || ((await getStoreRegion()).isIndia ? 'Delhivery' : null)
+            notifyOrderShipped(uid, on, courier, awb?.awb_number || null).catch(() => {})
           } else if (status === 'out_for_delivery') {
             notifyOutForDelivery(uid, on).catch(() => {})
           } else if (status === 'delivered') {

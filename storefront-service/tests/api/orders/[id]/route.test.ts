@@ -48,6 +48,7 @@ vi.mock('@/lib/orders/inventory-deduct', () => ({
 vi.mock('@/lib/orders/order-stock', () => ({
   restoreOrderStock: vi.fn().mockResolvedValue(undefined),
 }))
+vi.mock('@/lib/shared/notify', async importOriginal => ({ ...(await importOriginal<object>()), notifyOrderShipped: vi.fn(async () => {}) }))
 vi.mock('@/lib/shared/activity', () => ({
   logActivity: vi.fn().mockResolvedValue(undefined),
 }))
@@ -75,6 +76,7 @@ import * as db from '@/lib/shared/db'
 import * as jwt from '@/lib/auth/jwt'
 import * as inventoryDeduct from '@/lib/orders/inventory-deduct'
 import { invalidateStoreRegionCache } from '@/lib/region/store-region-server'
+import { notifyOrderShipped } from '@/lib/shared/notify'
 
 const PARAMS = { params: Promise.resolve({ id: 'order-1' }) }
 const USER = { userId: 'user-1', isBusiness: false }
@@ -408,6 +410,23 @@ describe('PATCH /api/orders/[id]', () => {
     expect(res.status).toBe(200)
     const called = (vi.mocked(db.query).mock.calls[0]?.[0] || '') as string
     expect(called).toMatch(/shipped_at/i)
+  })
+
+  it('names Delhivery in the shipped notice in India only, when staff named no courier', async () => {
+    const courierIn = async (country: string) => {
+      invalidateStoreRegionCache()
+      vi.mocked(notifyOrderShipped).mockClear()
+      vi.mocked(jwt.authenticateAdmin).mockResolvedValue(ADMIN as any)
+      vi.mocked(db.queryOne).mockResolvedValueOnce({ ...BASE_ORDER, status: 'processing', users: { email: 'a@b.com', first_name: 'A', last_name: 'B' } })
+      vi.mocked(db.queryMany).mockImplementation(async (sql: string) => (/site_settings/.test(sql) ? [{ key: 'store_country', value: country }] : []) as any)
+      vi.mocked(db.query).mockResolvedValue({ rows: [], rowCount: 0 } as any)
+      await PATCH(makeReq('PATCH', { status: 'shipped' }) as any, PARAMS)
+      await vi.waitFor(() => expect(notifyOrderShipped).toHaveBeenCalled())
+      invalidateStoreRegionCache()
+      vi.mocked(db.queryMany).mockReset()
+      return vi.mocked(notifyOrderShipped).mock.calls[0][2]
+    }
+    expect([await courierIn('IN'), await courierIn('DE')]).toEqual(['Delhivery', null])
   })
 
   it('processes delivered status (sets delivered_at)', async () => {
