@@ -169,3 +169,26 @@ export function BillingTile({ label, value, tone = 'text-foreground' }: { label:
     </div>
   )
 }
+
+/** A money figure on a store's Commerce tab; `tone` marks the balance good or bad. */
+export function MoneyStat({ label, value, tone }: { label: string; value: string; tone?: 'good' | 'bad' }) {
+  const { look, attrs } = useOwnCard()
+  return (
+    <div {...attrs} className="rounded-lg border border-border-default bg-surface-secondary px-3 py-2.5 sm:px-4 sm:py-3 min-w-0">
+      <div className="text-[11px] sm:text-xs uppercase tracking-wide text-foreground-muted truncate" title={label}>
+        <LookIcon look={look} />
+        {label}
+        <LookNote look={look} />
+      </div>
+      <div
+        className={`${valueSize(look, 'text-base sm:text-lg', 'text-sm', 'text-xl sm:text-2xl')} font-semibold mt-0.5 tabular-nums break-words ${
+          tone === 'good' ? 'text-green-600 dark:text-green-400' : tone === 'bad' ? 'text-red-600 dark:text-red-400' : 'text-foreground'
+        }`}
+        style={valueStyle(look)}
+      >
+        {value}
+      </div>
+      {look?.after}
+    </div>
+  )
+}
