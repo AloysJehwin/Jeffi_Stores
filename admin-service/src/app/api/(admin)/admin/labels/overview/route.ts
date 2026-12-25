@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { requireAdminScope } from '@/lib/auth/jwt'
-import { parsePeriod } from '@/lib/overview/period'
+import { storePeriod } from '@/lib/overview/store-period'
 import { loadLabelsStrip } from '@/lib/overviews/labels'
 
 export const dynamic = 'force-dynamic'
@@ -11,7 +11,7 @@ export async function GET(request: NextRequest) {
 
   const sp = request.nextUrl.searchParams
   try {
-    return NextResponse.json(await loadLabelsStrip(parsePeriod(sp.get('from'), sp.get('to'))))
+    return NextResponse.json(await loadLabelsStrip(await storePeriod(sp.get('from'), sp.get('to'))))
   } catch (err) {
     console.error('[labels/overview]', err)
     return NextResponse.json({ error: 'Failed to load labels overview' }, { status: 500 })

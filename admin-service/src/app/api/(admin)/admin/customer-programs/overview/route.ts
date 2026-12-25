@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from 'next/server'
 import { requireAdminScope } from '@/lib/auth/jwt'
 import { getStoreRegion } from '@/lib/region/store-region-server'
 import { queryMany, queryOne } from '@/lib/shared/db'
-import { bucketFor, parsePeriod, previousPeriod } from '@/lib/overview/period'
+import { bucketFor, previousPeriod } from '@/lib/overview/period'
+import { storePeriod } from '@/lib/overview/store-period'
 import { getLoyaltyStats } from '@/lib/loyalty/queries'
 import { getLoyaltySettings } from '@/lib/loyalty/settings'
 import { getReferralStats } from '@/lib/referrals/queries'
@@ -30,7 +31,7 @@ export async function GET(request: NextRequest) {
   if (admin instanceof NextResponse) return admin
 
   const sp = request.nextUrl.searchParams
-  const period = parsePeriod(sp.get('from'), sp.get('to'))
+  const period = await storePeriod(sp.get('from'), sp.get('to'))
   const previous = previousPeriod(period)
   const bucket = bucketFor(period)
   const args = periodArgs(period, previous)

@@ -35,14 +35,50 @@ export interface SeriesSpec {
   filters?: FilterSpec[]
 }
 
+/** The value takes the colour of the first rule that holds. */
+export interface AlertRule {
+  op: 'lt' | 'gt'
+  value: number
+  tone: AlertTone
+}
+export type AlertTone = 'red' | 'amber' | 'green'
+export const ALERT_TONES: AlertTone[] = ['red', 'amber', 'green']
+
+/** How a card writes its numbers; absent: whole numbers in full, as the page does. */
+export interface NumberLook {
+  short?: true
+  decimals?: 0 | 1 | 2
+}
+
+/** Parts of a card switched off (or, for the small line, on). */
+export interface ShowParts {
+  delta?: false
+  sub?: false
+  icon?: false
+  spark?: true
+}
+
+/** The change as an amount, or the earlier value itself; absent: per cent. */
+export type DeltaAs = 'abs' | 'value'
+
+/** Icons a card may carry (widgets/card-icons draws them). */
+export const CARD_ICONS = [
+  'cart', 'bag', 'box', 'boxes', 'truck', 'returns', 'users', 'user', 'wallet', 'card', 'receipt', 'percent', 'tag', 'gift',
+  'trend', 'bars', 'pie', 'target', 'star', 'heart', 'clock', 'calendar', 'bell', 'alert', 'check', 'eye', 'pointer', 'megaphone',
+  'mail', 'message', 'phone', 'globe', 'pin', 'store', 'bolt', 'spark',
+] as const
+export type CardIcon = (typeof CARD_ICONS)[number]
+
+/** Quarters of a wide screen (1-4), or thirds (the two sides of a SplitRow); phones reflow. */
+export type CardWidth = 1 | 2 | 3 | 4 | 't1' | 't2'
+
 export interface WidgetConfig {
   /** Unique in its layout. */
   id: string
   /** A page default this widget shows (WidgetArea items); its own config fields below are then overrides. */
   builtin?: string
   type: WidgetType
-  /** Quarter widths on a wide screen (1-4); phones reflow. */
-  w: 1 | 2 | 3 | 4
+  w: CardWidth
   /** Height steps for charts and tables (1-3). */
   h: 1 | 2 | 3
   title?: string
@@ -58,11 +94,28 @@ export interface WidgetConfig {
   limit?: number
   /** Stacked series per dimension value on a time chart. */
   split?: boolean
+  /** A page default's further values from the catalog, under the page's own. */
+  extras?: SeriesSpec[]
+  alerts?: AlertRule[]
+  num?: NumberLook
+  /** Size of the value; absent: medium. */
+  size?: 's' | 'l'
+  show?: ShowParts
+  deltaAs?: DeltaAs
+  /** The card's background takes its colour, softly. */
+  tint?: true
+  icon?: CardIcon
+  /** Shown on an info mark. */
+  note?: string
+  /** An admin page a click on the card opens ('/admin/orders?tab=list'). */
+  link?: string
 }
 
 export interface AreaLayout {
   v: 1
   widgets: WidgetConfig[]
+  /** The page's own cards when this was saved: one a release adds later is in neither list, so it still shows. */
+  seen?: string[]
 }
 
 export interface DashboardSettings {
@@ -161,6 +214,10 @@ export interface CatalogMeta {
 
 export const MAX_WIDGETS = 40
 export const MAX_SERIES = 6
+/** A KPI card: its main value and up to three more under it. */
+export const MAX_TILE_SERIES = 4
+export const MAX_EXTRAS = 3
+export const MAX_ALERTS = 3
 export const MAX_FILTERS = 8
 export const MAX_LIMIT = 50
 export const DEFAULT_LIMIT = 10

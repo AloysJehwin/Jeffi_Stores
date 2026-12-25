@@ -2,7 +2,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
 
 const refresh = vi.fn<(...a: any[]) => any>()
-vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh }) }))
+vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh }), useSearchParams: () => new URLSearchParams() }))
 const upiStart = vi.fn<(...a: any[]) => any>()
 vi.mock('@/components/payments', () => ({
   PaymentSections: ({ value, onChange }: any) => (
@@ -34,6 +34,8 @@ const ledger = [
 ]
 const view = (props: Partial<React.ComponentProps<typeof WalletClient>> = {}) =>
   render(<WalletClient initial={{ balance: 1250.5, ledger }} keyId="rzp_test_x" tenantName="Acme" {...props} />)
+// The first card area in a file reads the saved layouts once: leave that call out.
+const sent = (f: any) => f.mock.calls.filter((c: any[]) => !String(c[0]).includes('/layouts'))
 
 afterEach(() => {
   vi.useRealTimers()
@@ -128,9 +130,9 @@ describe('WalletClient', () => {
     view()
     fireEvent.click(screen.getByRole('button', { name: 'Pay ₹1,180' }))
     expect(await screen.findByText(/Added ₹1,000 to your wallet/)).toBeInTheDocument()
-    expect(JSON.parse(f.mock.calls[0][1].body)).toEqual({ amountInr: 1000 })
+    expect(JSON.parse(sent(f)[0][1].body)).toEqual({ amountInr: 1000 })
     expect(opened[0]).toMatchObject({ key: 'rzp_test_y', amount: 118000, order_id: 'order_1', description: 'Wallet top-up · Acme' })
-    expect(f.mock.calls[1][0]).toBe('/api/ecom/wallet/topup/verify')
+    expect(sent(f)[1][0]).toBe('/api/ecom/wallet/topup/verify')
     expect(refresh).toHaveBeenCalled()
   })
 
@@ -184,6 +186,6 @@ describe('WalletClient', () => {
     expect(screen.getByRole('button', { name: /UPI \(selected\)/ })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: /^Pay ₹/ }))
     expect(upiStart).toHaveBeenCalledWith({ purpose: 'ecom_wallet_topup', amountInr: 1000 })
-    expect(f).not.toHaveBeenCalled()
+    expect(sent(f)).toHaveLength(0)
   })
 })

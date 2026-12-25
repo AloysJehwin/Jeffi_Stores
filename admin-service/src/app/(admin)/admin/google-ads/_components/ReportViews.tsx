@@ -103,6 +103,7 @@ export function OverviewView({ d, currency }: { d: OverviewData; currency: strin
         />
       </WidgetArea>
 
+      <WidgetArea area="google_ads.reports.attention" kind="blocks" cols={1} className="space-y-5 max-md:space-y-4" outside>
       <AlertsPanel />
 
       <Section title={t('googleAds.sections.ordersFromAds')}>
@@ -122,6 +123,7 @@ export function OverviewView({ d, currency }: { d: OverviewData; currency: strin
           </div>
         )}
       </Section>
+      </WidgetArea>
 
       <WidgetArea area="google_ads.reports.trend" kind="blocks" cols={1}>
       <Section title={t('googleAds.sections.trend')}>
@@ -359,11 +361,11 @@ export function ProductsView({ d, currency, range }: { d: { items: ProductRow[];
   const flagged = d.items.filter(i => i.flags.some(f => f !== 'unmatched'))
   return (
     <div className="space-y-5 max-md:space-y-4">
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+      <WidgetArea area="google_ads.reports.products.kpis" className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <Kpi label={t('googleAds.kpi.outOfStockSpend')} value={money(d.items.filter(i => i.flags.includes('out_of_stock')).reduce((s, i) => s + i.cost, 0), currency)} />
         <Kpi label={t('googleAds.kpi.lossSpend')} value={money(d.items.filter(i => i.flags.includes('negative_margin') || i.flags.includes('unprofitable')).reduce((s, i) => s + i.cost, 0), currency)} />
         <Kpi label={t('googleAds.kpi.flaggedItems')} value={count(flagged.length)} />
-      </div>
+      </WidgetArea>
       <Section title={t('googleAds.reports.itemsCount', { count: d.items.length })} action={<ExportButton exportKey="google-ads.products" range={range} />}>
         <Table
           rows={d.items}
@@ -395,6 +397,7 @@ export function ProductsView({ d, currency, range }: { d: { items: ProductRow[];
         />
         <p className="text-xs text-foreground-muted mt-2">{t('googleAds.reports.priceNote')}</p>
       </Section>
+      <WidgetArea area="google_ads.reports.products.missing" kind="blocks" cols={1}>
       <Section title={t('googleAds.sections.bestSellersMissing')}>
         {d.bestsellersWithoutImpressions.length === 0 ? (
           <Empty msg={t('googleAds.reports.allGotImpressions')} />
@@ -405,6 +408,7 @@ export function ProductsView({ d, currency, range }: { d: { items: ProductRow[];
           />
         )}
       </Section>
+      </WidgetArea>
     </div>
   )
 }

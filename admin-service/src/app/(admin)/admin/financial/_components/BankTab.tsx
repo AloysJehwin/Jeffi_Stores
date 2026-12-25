@@ -4,7 +4,8 @@ import { useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { Upload } from 'lucide-react'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
-import { Banner, Kpi, KpiGrid, Section, TabAction, TableSkeleton, count } from '@/components/admin/kit'
+import { Banner, Kpi, Section, TabAction, TableSkeleton, count } from '@/components/admin/kit'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 import { Pager } from '@/components/admin/kit/pager'
 import { useOverviewData } from '@/components/admin/overview/kit'
 import type { SupportedBank } from '@/lib/finance/bank-statements/types'
@@ -77,13 +78,13 @@ export function BankTab() {
         <BankEmpty banks={banks} onUpload={canWrite ? () => setUploading(true) : undefined} />
       ) : (
         <>
-          <KpiGrid>
+          <WidgetArea area="financial.bank.kpis">
             <Kpi label={t('kpi.matched')} value={s ? `${s.matchedPct}%` : '-'} sub={s ? t('kpi.matchedSub', { done: count(s.reconciledLines), total: count(s.lines) }) : undefined} highlight />
             <Kpi label={t('kpi.unmatchedIn')} value={rupees(s?.unmatchedIn.paise ?? 0)} sub={t('kpi.lines', { count: s?.unmatchedIn.count ?? 0 })} />
             <Kpi label={t('kpi.unmatchedOut')} value={rupees(s?.unmatchedOut.paise ?? 0)} sub={t('kpi.lines', { count: s?.unmatchedOut.count ?? 0 })} />
             <Kpi label={t('kpi.toReview')} value={count(s?.suggested ?? 0)} sub={t('kpi.toReviewSub')} />
             <Kpi label={t('kpi.lastStatement')} value={day(s?.lastStatementDate)} sub={s?.balancePaise != null ? t('kpi.balanceSub', { amount: rupees(s.balancePaise) }) : undefined} />
-          </KpiGrid>
+          </WidgetArea>
 
           <AccountsStrip
             accounts={list}

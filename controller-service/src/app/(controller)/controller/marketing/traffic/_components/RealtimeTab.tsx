@@ -1,8 +1,9 @@
 'use client'
 
 import { useLocale, useTranslations } from 'next-intl'
-import { Badge, Kpi, KpiGrid, Section, Table, count, type Col } from '@/components/admin/channels/ui'
+import { Badge, Kpi, Section, Table, count, type Col } from '@/components/admin/channels/ui'
 import { BarSeries, CHART_MUTED, HBars, chartColor } from '@/components/admin/traffic/charts'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 import { formatDate } from '@jeffi/i18n'
 import type { EcomRealtime } from '@controller/lib/marketing/ecom-traffic/types'
 import { Note, countryName, serverLabel, type T } from './shared'
@@ -62,24 +63,26 @@ export default function RealtimeTab({ data }: { data: EcomRealtime }) {
   ]
   return (
     <div className="space-y-5 max-md:space-y-4">
-      <KpiGrid>
-        <Kpi label={t('traffic.realtime.visitorsNow')} value={count(data.activeSessions)} sub={last30} highlight />
-        <Kpi label={t('traffic.cols.pageViews')} value={count(data.pageviews)} sub={last30} />
-        <Kpi label={t('traffic.cols.signups')} value={count(data.sessions.filter(s => s.signedUp).length)} sub={last30} />
-      </KpiGrid>
+      <WidgetArea area="console.marketing.traffic.realtime.kpis">
+        <Kpi key="visitors_now" label={t('traffic.realtime.visitorsNow')} value={count(data.activeSessions)} sub={last30} highlight />
+        <Kpi key="page_views" label={t('traffic.cols.pageViews')} value={count(data.pageviews)} sub={last30} />
+        <Kpi key="signups" label={t('traffic.cols.signups')} value={count(data.sessions.filter(s => s.signedUp).length)} sub={last30} />
+      </WidgetArea>
 
-      <Section title={t('traffic.realtime.perMinute')}>
-        <BarSeries rows={data.perMinute} label={r => r.minute} series={[{ key: 'views', label: t('traffic.cols.views'), color: chartColor(2) }]} height={100} />
-      </Section>
+      <WidgetArea area="console.marketing.traffic.realtime.trend" kind="blocks" cols={1}>
+        <Section key="per_minute" title={t('traffic.realtime.perMinute')}>
+          <BarSeries rows={data.perMinute} label={r => r.minute} series={[{ key: 'views', label: t('traffic.cols.views'), color: chartColor(2) }]} height={100} />
+        </Section>
+      </WidgetArea>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 max-md:gap-4">
-        <Section title={t('traffic.realtime.whereFrom')}>
+      <WidgetArea area="console.marketing.traffic.realtime.charts" kind="blocks" cols={2} className="grid grid-cols-1 lg:grid-cols-2 gap-5 max-md:gap-4">
+        <Section key="where_from" title={t('traffic.realtime.whereFrom')}>
           <HBars empty={t('traffic.realtime.nobody')} color={CHART_MUTED} rows={data.sources.map(s => ({ key: s.key, label: serverLabel(t, s.key), value: s.sessions }))} />
         </Section>
-        <Section title={t('traffic.realtime.whatDid')}>
+        <Section key="what_did" title={t('traffic.realtime.whatDid')}>
           <Table rows={data.events} cols={evCols} rowKey={r => `${r.at}|${r.type}|${r.path}`} empty={t('traffic.realtime.noActivity')} />
         </Section>
-      </div>
+      </WidgetArea>
 
       <Section title={t('traffic.realtime.visitors30')}>
         <Table rows={data.sessions} cols={sessCols} rowKey={r => r.sessionId} empty={t('traffic.realtime.noVisits30')} />

@@ -37,6 +37,7 @@ export default function BehaviourTab({ data }: { data: BehaviourData }) {
 
   return (
     <div className="space-y-5 max-md:space-y-4">
+      <WidgetArea area="traffic.behaviour.pages" kind="blocks" cols={1} className="space-y-5 max-md:space-y-4" outside>
       <Section title={t('traffic.sections.topPages')}>
         <Table rows={data.pages} cols={pageCols} rowKey={r => r.path} />
       </Section>
@@ -44,6 +45,7 @@ export default function BehaviourTab({ data }: { data: BehaviourData }) {
       <Section title={t('traffic.sections.landingPages')}>
         <Table rows={data.landing} cols={landingCols} rowKey={r => r.path} empty={t('traffic.noSessionsYet')} />
       </Section>
+      </WidgetArea>
 
       <WidgetArea area="traffic.behaviour.charts" kind="blocks" cols={2} className="grid grid-cols-1 lg:grid-cols-2 gap-5 max-md:gap-4">
         <Section title={t('traffic.sections.viewsByPageType')}>
@@ -65,9 +67,11 @@ export default function BehaviourTab({ data }: { data: BehaviourData }) {
         </Section>
       </WidgetArea>
 
+      <WidgetArea area="traffic.behaviour.heatmap" kind="blocks" cols={1}>
       <Section title={india ? t('traffic.sections.heatmap') : t('traffic.abroad.heatmap')}>
         <Heatmap cells={data.heatmap} />
       </Section>
+      </WidgetArea>
 
       <Note>
         {t('traffic.behaviour.note')}

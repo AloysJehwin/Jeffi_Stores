@@ -25,6 +25,7 @@ import { INDIA_REGION } from '@/lib/region/store-region'
 import { moneyCurrency, roundStoreLine, roundStoreMoney } from '@/lib/orders/store-money'
 import { currencyDigits, fromMinorUnits } from '@jeffi/i18n'
 import { taxOrder } from '@/lib/tax/order-tax'
+import { recordBuyerTaxId } from '@/lib/orders/business-buyer'
 import { ShippingRefused } from '@/lib/shipping/zones'
 import { cartLineTotal, cartLineUnitPrice } from '@/lib/orders/cart-line-price'
 import { addressCountryCode } from '@/lib/shared/address-formats'
@@ -490,7 +491,7 @@ export const DIGITAL_REQUIRES_ONLINE_PAYMENT = 'Digital items must be paid onlin
 
 export interface CommitInput {
   userId: string
-  user: { email: string; phone: string | null; first_name: string | null; last_name: string | null }
+  user: { email: string; phone: string | null; first_name: string | null; last_name: string | null; user_type?: string | null }
   addressId: string
   notes: string | null
   couponId: string | null
@@ -896,6 +897,7 @@ export async function commitOrder(input: CartCommitInput | BuyNowCommitInput, ho
     if (added.amount > 0) created.total_amount = String(roundStoreMoney(Number(created.total_amount) + added.amount, currency))
     const taxed = await taxOrder(client, created.id)
     if (taxed) Object.assign(created, taxed, { total_amount: String(taxed.total_amount) })
+    await recordBuyerTaxId(client, created.id, input.user, storeCountry)
 
     if (input.mode === 'cart') {
       await client.query(`DELETE FROM cart_items WHERE user_id = $1 AND COALESCE(saved_for_later, FALSE) = FALSE`, [

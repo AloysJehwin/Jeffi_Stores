@@ -166,7 +166,7 @@ function Body({ d }: { d: ReturnsData }) {
         <Kpi label={t('returns.overview.openNow')} value={count(s.open)} sub={t('returns.overview.rejectedSub', { count: c.rejected, shown: count(c.rejected) })} />
       </WidgetArea>
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+      <WidgetArea area="returns.overview.attention" kind="blocks" cols={2} className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <AttentionList items={withAp(d.attention)} title={t('returns.overview.needsAttention')} empty={t('returns.overview.nothingNeedsAttention')} />
         <Section title={t('returns.overview.openByStage')}>
           <ul className="divide-y divide-border-default text-sm">
@@ -180,7 +180,7 @@ function Body({ d }: { d: ReturnsData }) {
             ))}
           </ul>
         </Section>
-      </div>
+      </WidgetArea>
 
       <WidgetArea area="returns.overview.trend" kind="blocks" cols={1}>
       <Section title={t('returns.overview.overTime')}>
@@ -215,7 +215,7 @@ function Body({ d }: { d: ReturnsData }) {
         </Section>
       </WidgetArea>
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+      <WidgetArea area="returns.overview.lists" kind="blocks" cols={2} className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Section title={t('returns.overview.mostReturned')}>
           <Table
             rows={d.topProducts}
@@ -242,7 +242,7 @@ function Body({ d }: { d: ReturnsData }) {
           />
         </Section>
         <OldestOpen rows={d.oldestOpen} />
-      </div>
+      </WidgetArea>
     </>
   )
 }

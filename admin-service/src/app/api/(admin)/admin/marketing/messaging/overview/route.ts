@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from 'next/server'
 import { filterScope, normalizeQuery } from '@jeffi/list-filters'
 import { requireAdminScope } from '@/lib/auth/jwt'
 import { queryMany, queryOne } from '@/lib/shared/db'
-import { bucketFor, parsePeriod, previousPeriod } from '@/lib/overview/period'
+import { bucketFor, previousPeriod } from '@/lib/overview/period'
+import { storePeriod } from '@/lib/overview/store-period'
 import { byPeriod, groupFailures, num, periodArgs, str } from '@/lib/overviews/marketing'
 import {
   channelMatrix,
@@ -21,7 +22,7 @@ export async function GET(request: NextRequest) {
   if (admin instanceof NextResponse) return admin
 
   const sp = request.nextUrl.searchParams
-  const period = parsePeriod(sp.get('from'), sp.get('to'))
+  const period = await storePeriod(sp.get('from'), sp.get('to'))
   const previous = previousPeriod(period)
   const bucket = bucketFor(period)
   // The broadcast list's filters, except its date (the period owns from / to); with any on, only

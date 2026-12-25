@@ -84,7 +84,9 @@ export default function SuppliersOverview() {
               />
             ))}
           </WidgetArea>
+          <WidgetArea area="suppliers.overview.attention" kind="blocks" cols={1}>
           <AttentionList items={data.attention.map(a => ({ ...a, href: a.href && ap(a.href) }))} />
+          </WidgetArea>
           <WidgetArea area="suppliers.overview.trend" kind="blocks" cols={1}>
           <Section title={t('suppliers.overview.purchasing')}>
             <TrendChart
@@ -95,7 +97,7 @@ export default function SuppliersOverview() {
             />
           </Section>
           </WidgetArea>
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+          <WidgetArea area="suppliers.overview.lists" kind="blocks" cols={3} className="grid grid-cols-1 gap-4 md:grid-cols-3">
             <div className="md:col-span-2">
               <Section title={t('suppliers.overview.topSuppliers')}>
                 <Table
@@ -173,7 +175,7 @@ export default function SuppliersOverview() {
                 </ul>
               )}
             </Section>
-          </div>
+          </WidgetArea>
         </>
       )}
     </div>

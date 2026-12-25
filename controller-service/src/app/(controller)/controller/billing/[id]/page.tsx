@@ -10,6 +10,8 @@ import { isIndiaStore } from '@/lib/region/country-policy'
 import { DETAIL_PAGE_SIZE, loadTenantDetail, pageParam } from '@controller/lib/ecom/detail'
 import TenantObjectHeader from '@controller/components/admin/ecom/TenantObjectHeader'
 import { Field, FieldGrid, Section } from '@controller/components/admin/ecom/EcomUI'
+import { BillingTile } from '@controller/components/admin/ecom/EcomCards'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 import { dateIN, inr, inrHr, money, rowRegion } from '@controller/components/admin/ecom/cells'
 import {
   BillingChargesTable,
@@ -34,15 +36,6 @@ type Search = { tp?: string; lp?: string; wp?: string; cp?: string }
 
 // The wallet ledger has no count or offset, so a page reads every row up to it (capped like before at 1,000).
 const WALLET_PAGES = 100
-
-function Tile({ label, value, tone = 'text-foreground' }: { label: string; value: string; tone?: string }) {
-  return (
-    <div className="rounded-xl border border-border-default bg-surface-elevated px-3 py-2.5 sm:p-4 min-w-0">
-      <div className="text-[11px] sm:text-xs text-foreground-muted uppercase tracking-wide font-medium truncate" title={label}>{label}</div>
-      <div className={`text-base sm:text-xl font-bold tabular-nums break-words ${tone}`}>{value}</div>
-    </div>
-  )
-}
 
 const cap = (s: string | null | undefined) => (s ? s.charAt(0).toUpperCase() + s.slice(1).replace(/_/g, ' ') : '—')
 
@@ -127,14 +120,14 @@ export default async function TenantBillingPage({ params, searchParams }: { para
     <div className="p-4 sm:p-6 space-y-5 max-md:space-y-4 w-full max-w-full min-w-0 overflow-x-hidden">
       <TenantObjectHeader d={d} back={{ href: '/billing', label: tr('nav.billing') }} section="billing" />
 
-      <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-2 sm:gap-3">
-        <Tile label={tr('billing.detail.settlementBalance')} value={inr(balance, 2)} tone={balance >= 0 ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'} />
-        <Tile label={tr('billing.detail.gmv')} value={sales(totals.gross)} />
-        <Tile label={tr('billing.tables.tenantShare')} value={sales(totals.tenantShare)} />
-        <Tile label={tr('billing.detail.yourCommission')} value={sales(totals.commission)} tone="text-accent-600" />
-        <Tile label={tr('billing.detail.gatewayFees')} value={sales(totals.fees)} />
-        <Tile label={tr('billing.tables.cod')} value={sales(totals.codGross)} />
-      </div>
+      <WidgetArea area="console.billing.tenant.kpis" className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-2 sm:gap-3">
+        <BillingTile key="settlement_balance" label={tr('billing.detail.settlementBalance')} value={inr(balance, 2)} tone={balance >= 0 ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'} />
+        <BillingTile key="gmv" label={tr('billing.detail.gmv')} value={sales(totals.gross)} />
+        <BillingTile key="tenant_share" label={tr('billing.tables.tenantShare')} value={sales(totals.tenantShare)} />
+        <BillingTile key="commission" label={tr('billing.detail.yourCommission')} value={sales(totals.commission)} tone="text-accent-600" />
+        <BillingTile key="gateway_fees" label={tr('billing.detail.gatewayFees')} value={sales(totals.fees)} />
+        <BillingTile key="cod" label={tr('billing.tables.cod')} value={sales(totals.codGross)} />
+      </WidgetArea>
 
       <div className={`grid grid-cols-1 gap-5 sm:gap-6 ${india ? 'lg:grid-cols-2' : ''}`}>
         {india && (
@@ -249,17 +242,18 @@ export default async function TenantBillingPage({ params, searchParams }: { para
           <p className="text-sm text-foreground-muted">{tr('billing.detail.walletUnreadable')}</p>
         ) : (
           <div className="space-y-4 min-w-0">
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-3">
-              <Tile
+            <WidgetArea area="console.billing.tenant.wallet" className="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-3">
+              <BillingTile
+                key="balance"
                 label={tr('billing.tables.balance')}
                 value={wallet.unlimited ? tr('billing.detail.unlimited') : inr(wallet.balance, 2)}
                 tone={wallet.unlimited || wallet.balance >= wallet.minBalance ? 'text-foreground' : 'text-red-600 dark:text-red-400'}
               />
-              {wallet.unlimited ? <Tile label={tr('billing.detail.netBalance')} value={inr(wallet.balance, 2)} /> : <Tile label={tr('billing.detail.minimum')} value={inr(wallet.minBalance, 2)} />}
-              <Tile label={tr('billing.detail.spent30')} value={spend ? inr(spend.month, 2) : '—'} />
-              <Tile label={tr('billing.detail.spentAll')} value={spend ? inr(spend.total, 2) : '—'} />
-              {india && <Tile label={tr('billing.detail.shipsOn')} value={`Delhivery: ${t.own_delhivery ? tr('billing.detail.own') : tr('billing.detail.platform')} · Shiprocket: ${t.own_shiprocket ? tr('billing.detail.own') : tr('billing.detail.platform')}`} />}
-            </div>
+              {wallet.unlimited ? <BillingTile key="net_balance" label={tr('billing.detail.netBalance')} value={inr(wallet.balance, 2)} /> : <BillingTile key="minimum" label={tr('billing.detail.minimum')} value={inr(wallet.minBalance, 2)} />}
+              <BillingTile key="spent_30d" label={tr('billing.detail.spent30')} value={spend ? inr(spend.month, 2) : '—'} />
+              <BillingTile key="spent_all" label={tr('billing.detail.spentAll')} value={spend ? inr(spend.total, 2) : '—'} />
+              {india && <BillingTile key="ships_on" label={tr('billing.detail.shipsOn')} value={`Delhivery: ${t.own_delhivery ? tr('billing.detail.own') : tr('billing.detail.platform')} · Shiprocket: ${t.own_shiprocket ? tr('billing.detail.own') : tr('billing.detail.platform')}`} />}
+            </WidgetArea>
             <UnlimitedWalletToggle tenantId={id} initial={wallet.unlimited} locked={t.kind === 'flagship'} />
             {india && <p className="text-xs text-foreground-muted">{tr('billing.detail.walletNote')}</p>}
             <WalletTable rows={walletRows} hasNext={walletNext} paging={{ page: wp, pageSize: DETAIL_PAGE_SIZE, param: 'wp' }} />

@@ -242,12 +242,8 @@ export default function ImageUpload({
                 sizes={[AI_SIZE_PRESETS.square, AI_SIZE_PRESETS.portrait]}
                 defaultPrompt={ai.defaultPrompt}
                 saveToGallery
-                onPick={img => {
-                  if (img.galleryId)
-                    handleUseGalleryImages([
-                      { id: img.galleryId, image_url: img.url, thumbnail_url: null, file_name: 'ai-image.png' },
-                    ])
-                }}
+                max={maxImages - images.length}
+                onPickMany={imgs => handleUseGalleryImages(imgs.flatMap(i => (i.galleryId ? [{ id: i.galleryId, image_url: i.url, thumbnail_url: null, file_name: 'ai-image.png' }] : [])))}
               />
             )}
             <button

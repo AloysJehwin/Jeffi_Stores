@@ -202,6 +202,7 @@ function Body({ d }: { d: Payload }) {
             keys={[...CHANNEL_KEYS]}
             labels={channels}
             granularity={d.bucket}
+            unit="charge"
           />
         }
         narrow={

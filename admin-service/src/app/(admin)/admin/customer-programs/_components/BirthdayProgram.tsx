@@ -5,7 +5,9 @@ import { getBirthdayProgramStats, type BirthdayProgramStats } from '@/lib/campai
 import { getFeatureFlags } from '@/lib/catalog/site-controls'
 import { ap } from '@/lib/shared/admin-path'
 import { queryMany } from '@/lib/shared/db'
-import ProgramSection, { Stat } from './ProgramSection'
+import ProgramSection from './ProgramSection'
+import { Stat } from './ProgramStat'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
 const NO_STATS: BirthdayProgramStats = { customers: 0, withBirthday: 0, next30Days: 0, upcoming: [] }
 
@@ -43,7 +45,7 @@ export default async function BirthdayProgram({ host }: { host: string }) {
       offNote={t('programs.birthday.offNote')}
       siteControlsHref={ap('/admin/settings/site-controls', host)}
     >
-      <div className="grid grid-cols-2 lg:grid-cols-3 gap-4 [&>*:last-child:nth-child(odd)]:col-span-2 sm:[&>*:last-child:nth-child(odd)]:col-span-1">
+      <WidgetArea area="customer_programs.birthday.kpis" className="grid grid-cols-2 lg:grid-cols-3 gap-4 [&>*:last-child:nth-child(odd)]:col-span-2 sm:[&>*:last-child:nth-child(odd)]:col-span-1" outside>
         <Stat
           label={t('programs.birthday.onFile')}
           value={number(stats.withBirthday)}
@@ -51,7 +53,7 @@ export default async function BirthdayProgram({ host }: { host: string }) {
         />
         <Stat label={t('programs.birthday.next30Days')} value={number(stats.next30Days)} />
         <Stat label={t('programs.birthday.toCollect')} value={number(stats.customers - stats.withBirthday)} />
-      </div>
+      </WidgetArea>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <div className="bg-surface-elevated rounded-xl border border-border-default p-4 sm:p-5 min-w-0">

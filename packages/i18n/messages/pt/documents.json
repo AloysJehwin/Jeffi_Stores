@@ -353,13 +353,6 @@
       "thanks": "Agradecemos pelo seu fornecimento.",
       "subject": "Confirmação de recebimento de mercadorias — Pedido de compra {number} ({status})"
     },
-    "rfq": {
-      "kicker": "Portal Empresarial",
-      "title": "Cotação {number} pronta",
-      "intro": "Sua solicitação de cotação {rfq} foi analisada e uma cotação foi preparada para você.",
-      "review": "Analise a cotação. Se tiver alguma dúvida, basta responder a este e-mail.",
-      "subject": "Cotação {number} pronta — {brand}"
-    },
     "supplierCode": "Código do fornecedor: {code}"
   },
   "platform": {

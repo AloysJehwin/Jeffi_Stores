@@ -75,6 +75,7 @@ describe('controller roles', () => {
     expect(apiArea('/api/controller/marketing/google-ads/campaigns')).toBe('marketing')
     expect(apiArea('/api/controller/profile/passkeys')).toBeNull()
     expect(apiArea('/api/controller/search')).toBeNull()
+    expect(apiArea('/api/controller/widget-layouts')).toBeNull()
     expect(apiArea('/api/admin/anything-else')).toBe('platform')
     expect(apiRefusal('finance', '/api/admin/ecom/billing/x', 'GET')).toBeNull()
     expect(apiRefusal('viewer', '/api/admin/ecom/billing/x', 'POST')).toBe('billing:write')

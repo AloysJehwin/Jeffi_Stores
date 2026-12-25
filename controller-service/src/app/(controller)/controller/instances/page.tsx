@@ -5,6 +5,7 @@ import { PageHeader } from '@/components/admin/kit/layout'
 import { TabActionsHost } from '@/components/admin/channels/ui'
 import { planSlugs } from '@/lib/tenant-registry'
 import { loadEcomRows } from '@controller/lib/ecom/rows'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 import { EcomHero, EcomStatCard, EcomFilters } from '@controller/components/admin/ecom/EcomUI'
 import { inr } from '@controller/components/admin/ecom/cells'
 import EcomTabs, { ecomTab } from '../_components/EcomTabs'
@@ -46,8 +47,9 @@ export default async function EcomInstancesPage({ searchParams }: { searchParams
       <PageHeader title={t('nav.instances')} description={t('instances.description')} />
       <EcomTabs base="/instances" active="list" listLabel={t('instances.listLabel')} />
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <WidgetArea area="console.instances.list.hero" kind="blocks" cols={2} className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <EcomHero
+          key="servers"
           label={t('instances.serversRunning')}
           value={String(totals.serversRunning ?? '—')}
           note={fleet ? t('instances.dedicatedNote') : t('overview.fleetUnknown')}
@@ -59,6 +61,7 @@ export default async function EcomInstancesPage({ searchParams }: { searchParams
           ]}
         />
         <EcomStatCard
+          key="fleet"
           title={t('instances.sharedPool')}
           note={pool ? undefined : t('overview.fleetUnknown')}
           rows={[
@@ -67,7 +70,7 @@ export default async function EcomInstancesPage({ searchParams }: { searchParams
             { label: t('instances.corePoolServers'), value: pool ? pool.servers.length : '—' },
           ]}
         />
-      </div>
+      </WidgetArea>
 
       <EcomFilters plans={plans} />
 

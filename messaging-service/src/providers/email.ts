@@ -28,7 +28,8 @@ export const emailConfigured = () => !!(process.env.SES_SMTP_USER && process.env
 /** Returns SES's own message id (a reply's In-Reply-To is <id>@email.amazonses.com), else nodemailer's. */
 // Paced to the SES account rate and retried when throttled; bulk jobs use the bulk share.
 export async function sendEmail(o: { to: string; from: string; subject: string; html: string; replyTo?: string; inReplyTo?: string; bulk?: boolean }): Promise<string> {
-  const text = o.html.replace(/<[^<>]+>/g, ' ').replace(/\s+/g, ' ').trim()
+  // What a text reader and some inbox previews show: the mail's words, not its style sheet or title.
+  const text = o.html.replace(/<(style|title|head)\b[\s\S]*?<\/\1>/gi, ' ').replace(/<[^<>]+>/g, ' ').replace(/\s+/g, ' ').trim()
   // The breaker sits inside the pacing: only connection failures open it, never a refusal or a throttle.
   const send = () => execute('ses', () => t().sendMail({ to: o.to, from: o.from, subject: o.subject, html: o.html, text, replyTo: o.replyTo, inReplyTo: o.inReplyTo, references: o.inReplyTo }))
   const info = await sesSend(send, o.bulk ? 'bulk' : 'transactional')

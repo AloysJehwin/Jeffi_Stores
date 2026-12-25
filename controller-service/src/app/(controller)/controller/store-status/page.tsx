@@ -5,6 +5,7 @@ import { PageHeader } from '@/components/admin/kit/layout'
 import { TabActionsHost } from '@/components/admin/channels/ui'
 import { planSlugs } from '@/lib/tenant-registry'
 import { loadEcomRows } from '@controller/lib/ecom/rows'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 import { EcomHero, EcomStatCard, EcomFilters } from '@controller/components/admin/ecom/EcomUI'
 import EcomTabs, { ecomTab } from '../_components/EcomTabs'
 import { EcomStoreStatusTable } from '../_components/EcomTables'
@@ -48,8 +49,9 @@ export default async function EcomStoreStatusPage({ searchParams }: { searchPara
       <PageHeader title={t('storeStatus.title')} description={t('storeStatus.description')} />
       <EcomTabs base="/store-status" active="list" listLabel={t('storeStatus.listLabel')} />
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <WidgetArea area="console.store_status.list.hero" kind="blocks" cols={2} className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <EcomHero
+          key="stores"
           label={t('storeStatus.fleetHealth')}
           value={t('storeStatus.activeOfTotal', { active: totals.active, total: totals.total })}
           tiles={[
@@ -60,6 +62,7 @@ export default async function EcomStoreStatusPage({ searchParams }: { searchPara
           ]}
         />
         <EcomStatCard
+          key="states"
           title={t('storeStatus.serving')}
           note={fleet ? undefined : t('overview.fleetUnknown')}
           rows={[
@@ -69,7 +72,7 @@ export default async function EcomStoreStatusPage({ searchParams }: { searchPara
             { label: t('storeStatus.customDomainsLive'), value: count(r => !!r.custom_domain) },
           ]}
         />
-      </div>
+      </WidgetArea>
 
       <EcomFilters plans={plans} />
 

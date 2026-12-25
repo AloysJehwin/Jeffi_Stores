@@ -133,12 +133,14 @@ export function ServiceCard({ service, lowReviews }: { service: CrmInsights['ser
   )
 }
 
+/** Whether there are trade customers' figures to show. */
+export const hasB2b = (b2b: CrmInsights['b2b']) => b2b.pendingApprovals + b2b.openRfqs + b2b.openQuotes + b2b.creditCustomers + b2b.rfqsInRange > 0
+
 /** Trade customers: approvals, quotes and credit. Shown only when there is any. */
 export function B2bCard({ b2b }: { b2b: CrmInsights['b2b'] }) {
   const { inrShort, num } = useBoardFormats()
   const t = useTranslations('admin.customers')
-  const active = b2b.pendingApprovals + b2b.openRfqs + b2b.openQuotes + b2b.creditCustomers + b2b.rfqsInRange > 0
-  if (!active) return null
+  if (!hasB2b(b2b)) return null
   return (
     <BoardCard title={t('crmBoard.b2b.title')} hint={t('crmBoard.b2b.hint')}>
       <div className="grid grid-cols-2 gap-x-4 gap-y-4 sm:grid-cols-4">

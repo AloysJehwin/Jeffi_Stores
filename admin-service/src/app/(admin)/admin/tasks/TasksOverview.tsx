@@ -64,7 +64,7 @@ export default function TasksOverview() {
               />
             ))}
           </WidgetArea>
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+          <WidgetArea area="tasks.overview.attention" kind="blocks" cols={2} className="grid grid-cols-1 gap-3 md:grid-cols-2">
             <AttentionList items={data.attention.map(a => ({ ...a, href: a.href && ap(a.href) }))} />
             <Section title={t('tasks.overview.byAssignee')}>
               <Table
@@ -87,7 +87,7 @@ export default function TasksOverview() {
                 ]}
               />
             </Section>
-          </div>
+          </WidgetArea>
         </>
       )}
     </div>

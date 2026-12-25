@@ -290,6 +290,18 @@ describe('PATCH /api/admin/settings', () => {
       expect(mockQuery.mock.calls.map(c => c[1])).toEqual([['business_vat_id', 'DE123456789'], ['business_reg_number', 'HRB 12345']])
     })
 
+    it('keeps an IBAN and a BIC in capitals, and an Indian account as it was typed', async () => {
+      const saved = async (account: string, code: string) => {
+        mockQuery.mockClear()
+        expect((await PATCH(makeRequest({ updates: [{ key: 'bank_account', value: account }, { key: 'bank_ifsc', value: code }] }))).status).toBe(200)
+        return mockQuery.mock.calls.map(c => (c[1] as string[])[1]).filter(Boolean)
+      }
+      region.current = GERMANY
+      expect(await saved('de89 3704 0044 0532 0130 00', 'cobadeffxxx')).toEqual(['DE89 3704 0044 0532 0130 00', 'COBADEFFXXX'])
+      region.current = null
+      expect(await saved('5010 0234 567', 'sbin0001234')).toEqual(['5010 0234 567', 'sbin0001234'])
+    })
+
     it('saves them in India as before, and reads the region only when one is switched on', async () => {
       expect((await PATCH(makeRequest({ key: 'min_order_amount', value: 100 }))).status).toBe(200)
       expect(getStoreRegion).not.toHaveBeenCalled()

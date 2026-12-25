@@ -7,6 +7,7 @@ import { Banner, Kpi, when } from '@/components/admin/kit/core'
 import { duration, jobState, sheetUrl, sourceLabel, type GsheetStatus, type ImportJob } from './shared'
 import DataSourceOverviewSkeleton from './DataSourceOverviewSkeleton'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
+import { useOwnCard } from '@/components/admin/kit/own-card'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
 
@@ -114,9 +115,11 @@ export default function OverviewTab({ refreshKey, onGoto }: { refreshKey: number
         />
       </WidgetArea>
 
+      <WidgetArea area="data_source.overview.attention" kind="blocks" cols={1}>
       <AttentionList items={items} empty={needsNudge ?? t('dataSource.overview.allGood')} />
+      </WidgetArea>
 
-      <div className="grid gap-4 md:grid-cols-2">
+      <WidgetArea area="data_source.overview.shortcuts" kind="blocks" cols={2} className="grid gap-4 md:grid-cols-2">
         <QuickCard title={t('dataSource.overview.upload.title')} text={t('dataSource.overview.upload.text')} cta={t('dataSource.overview.upload.cta')} onClick={() => onGoto('import')} />
         <QuickCard
           title={t('dataSource.overview.sheet.title')}
@@ -126,15 +129,20 @@ export default function OverviewTab({ refreshKey, onGoto }: { refreshKey: number
           external={!!gsheet.spreadsheetId}
           onClick={() => onGoto('google_sheet')}
         />
-      </div>
+      </WidgetArea>
     </div>
   )
 }
 
 function QuickCard({ title, text, cta, onClick, href, external }: { title: string; text: string; cta: string; onClick?: () => void; href?: string; external?: boolean }) {
+  const { attrs, note, titleIcon } = useOwnCard()
   return (
-    <div className="bg-surface-elevated border border-border-default rounded-xl p-4 flex flex-col gap-2">
-      <p className="text-sm font-semibold text-foreground">{title}</p>
+    <div {...attrs} className="bg-surface-elevated border border-border-default rounded-xl p-4 flex flex-col gap-2">
+      <p className="text-sm font-semibold text-foreground">
+        {titleIcon}
+        {title}
+        {note}
+      </p>
       <p className="text-sm text-foreground-muted flex-1">{text}</p>
       <div className="flex gap-2">
         {href && external ? (

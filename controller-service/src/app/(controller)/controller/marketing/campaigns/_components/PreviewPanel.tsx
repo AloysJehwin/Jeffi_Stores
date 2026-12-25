@@ -2,7 +2,8 @@
 
 import { useTranslations } from 'next-intl'
 import { Check, X } from 'lucide-react'
-import { Kpi, KpiGrid, Table, count, type Col } from '@/components/admin/kit'
+import { Kpi, Table, count, type Col } from '@/components/admin/kit'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 import type { DatasetPreview } from '@controller/lib/ecom-campaigns/datasets'
 
 type Row = DatasetPreview['rows'][number]
@@ -23,13 +24,13 @@ export default function PreviewPanel({ preview }: { preview: DatasetPreview }) {
   ]
   return (
     <div className="space-y-3">
-      <KpiGrid>
-        <Kpi label={t('campaigns.preview.total')} value={count(preview.total)} />
-        <Kpi label={t('campaigns.preview.valid')} value={count(preview.valid)} />
-        <Kpi label={t('campaigns.preview.invalid')} value={count(preview.invalid)} />
-        <Kpi label={t('campaigns.preview.duplicates')} value={count(preview.duplicates)} />
-        <Kpi label={t('campaigns.preview.suppressed')} value={count(preview.suppressed)} />
-      </KpiGrid>
+      <WidgetArea area="console.marketing.campaigns.preview.kpis">
+        <Kpi key="total" label={t('campaigns.preview.total')} value={count(preview.total)} />
+        <Kpi key="valid" label={t('campaigns.preview.valid')} value={count(preview.valid)} />
+        <Kpi key="invalid" label={t('campaigns.preview.invalid')} value={count(preview.invalid)} />
+        <Kpi key="duplicates" label={t('campaigns.preview.duplicates')} value={count(preview.duplicates)} />
+        <Kpi key="suppressed" label={t('campaigns.preview.suppressed')} value={count(preview.suppressed)} />
+      </WidgetArea>
       <Table rows={preview.rows} cols={cols} rowKey={r => String(r.row)} empty={t('campaigns.preview.empty')} pageSize={20} noun={t('campaigns.preview.noun')} />
       {preview.errors.length > 0 && (
         <details className="text-xs text-foreground-muted">

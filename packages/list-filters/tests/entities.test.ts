@@ -45,6 +45,19 @@ describe('INVOICES_ENTITY (union)', () => {
     expect(r!.sql).toContain('NULL AS "email"')
   })
 
+  it("reads a business buyer's company and tax ID from their account abroad, and an Indian order's from itself", () => {
+    const { sql } = exportQuery(INVOICES_ENTITY, { b2b: 'true' })!
+    const account = (col: string) => `(SELECT NULLIF(btrim(bp.${col}), '') FROM business_profiles bp WHERE bp.user_id = o.user_id)`
+    const taxId = `CASE WHEN COALESCE(btrim(o.buyer_gstin), '') = '' AND (SELECT public.store_country()) <> 'IN' THEN ${account('gst_number')} ELSE o.buyer_gstin END`
+    expect(sql).toContain(`${taxId} AS "gstin"`)
+    expect(sql).toContain(
+      `CASE WHEN (SELECT public.store_country()) <> 'IN' THEN COALESCE(${account('company_name')}, o.customer_name) ELSE o.customer_name END AS "customer"`
+    )
+    // The filter finds what the column shows.
+    expect(sql).toContain(`COALESCE(btrim(${taxId}), '') <> ''`)
+    expect(sql).toContain('cs.customer_name AS "customer"')
+  })
+
   it('valuesQuery for irn_status over the union', () => {
     const r = valuesQuery(INVOICES_ENTITY, 'irn_status', {})
     expect(r).not.toBeNull()

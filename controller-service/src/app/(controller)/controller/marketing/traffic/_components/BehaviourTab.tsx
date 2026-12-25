@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl'
 import { Empty, Section, Table, count, type Col } from '@/components/admin/channels/ui'
 import { HBars, Heatmap, chartColor } from '@/components/admin/traffic/charts'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 import type { EcomBehaviour } from '@controller/lib/marketing/ecom-traffic/types'
 import { Note, rateText, ratio } from './shared'
 
@@ -34,31 +35,33 @@ export default function BehaviourTab({ data }: { data: EcomBehaviour }) {
 
   return (
     <div className="space-y-5 max-md:space-y-4">
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 max-md:gap-4">
-        <Section title={t('traffic.behaviour.scrollTitle')}>
+      <WidgetArea area="console.marketing.traffic.behaviour.charts" kind="blocks" cols={2} className="grid grid-cols-1 lg:grid-cols-2 gap-5 max-md:gap-4">
+        <Section key="scroll" title={t('traffic.behaviour.scrollTitle')}>
           {/* i18n-keys: controller.marketing.traffic.behaviour.scroll.* */}
           <HBars rows={data.scroll.map(r => ({ key: r.bucket, label: SCROLL_KEYS[r.bucket] ? t(`traffic.behaviour.scroll.${SCROLL_KEYS[r.bucket]}`) : r.bucket, value: r.sessions, right: `${count(r.sessions)} · ${rateText(r.sessions, visits, 0)}` }))} />
         </Section>
-        <Section title={t('traffic.behaviour.timeTitle')}>
+        <Section key="time" title={t('traffic.behaviour.timeTitle')}>
           {/* i18n-keys: controller.marketing.traffic.behaviour.time.* */}
           <HBars
             color={chartColor(1)}
             rows={data.engagement.map(r => ({ key: r.bucket, label: ENGAGE_KEYS[r.bucket] ? t(`traffic.behaviour.time.${ENGAGE_KEYS[r.bucket]}`) : r.bucket, value: r.sessions, right: `${count(r.sessions)} · ${rateText(r.sessions, visits, 0)}` }))}
           />
         </Section>
-      </div>
+      </WidgetArea>
 
-      <Section title={t('traffic.behaviour.landingPages')}>
-        <Table rows={data.landing} cols={landingCols} rowKey={r => r.path} empty={t('traffic.noVisitsYet')} />
-      </Section>
+      <WidgetArea area="console.marketing.traffic.behaviour.pages" kind="blocks" cols={1} outside className="space-y-5 max-md:space-y-4">
+        <Section key="landing_pages" title={t('traffic.behaviour.landingPages')}>
+          <Table rows={data.landing} cols={landingCols} rowKey={r => r.path} empty={t('traffic.noVisitsYet')} />
+        </Section>
 
-      <Section title={t('traffic.behaviour.pagesViewed')}>
-        <Table rows={data.pages} cols={pageCols} rowKey={r => r.path} empty={t('traffic.overview.noPageViews')} />
-      </Section>
+        <Section key="pages_viewed" title={t('traffic.behaviour.pagesViewed')}>
+          <Table rows={data.pages} cols={pageCols} rowKey={r => r.path} empty={t('traffic.overview.noPageViews')} />
+        </Section>
 
-      <Section title={t('traffic.behaviour.heatmap')}>
-        <Heatmap cells={data.heatmap} />
-      </Section>
+        <Section key="heatmap" title={t('traffic.behaviour.heatmap')}>
+          <Heatmap cells={data.heatmap} />
+        </Section>
+      </WidgetArea>
 
       <Note>{t('traffic.behaviour.note')}</Note>
     </div>

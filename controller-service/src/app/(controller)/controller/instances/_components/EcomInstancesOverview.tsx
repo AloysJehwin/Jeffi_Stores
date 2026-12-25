@@ -5,11 +5,12 @@ import { useLocale, useTranslations } from 'next-intl'
 import { codeLabel } from '@/lib/i18n/code-label'
 import { createFormatters, type Formatters } from '@jeffi/i18n'
 import { AttentionList } from '@/components/admin/overview/kit'
-import { Kpi, KpiGrid, Section, Table, Badge, count, pct, type Col } from '@/components/admin/channels/ui'
+import { Kpi, Section, Table, Badge, count, pct, type Col } from '@/components/admin/channels/ui'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 import { RankedBars } from '@/components/admin/dashboard/Charts'
 import type { EcomInstancesOverview as Data } from '@controller/lib/overviews/ecom-instances'
 import { ECOM_INSTANCES_INSIGHTS } from '../../_components/ecom-insights'
-import { OverviewShell, Grid2, bytes, useEcomOverview } from '../../_components/overview-shell'
+import { OverviewShell, bytes, useEcomOverview } from '../../_components/overview-shell'
 import { InstancesOverviewLoading } from '../../_components/skeletons'
 import { attentionItems, whenIn } from '../../_components/console-text'
 import type { Translate } from '@controller/components/controller/infrastructure/format'
@@ -76,26 +77,30 @@ export default function EcomInstancesOverview() {
     <OverviewShell {...o} skeleton={<InstancesOverviewLoading />} insights={ECOM_INSTANCES_INSIGHTS}>
       {d => (
         <>
-          <KpiGrid>
+          <WidgetArea area="console.instances.overview.kpis">
             <Kpi
+              key="provisioned"
               label={t('instances.kpi.provisioned')}
               value={`${count(d.snapshot.provisioned)} / ${count(d.snapshot.stores)}`}
               sub={t('instances.sub.ownDatabase')}
               highlight
             />
-            <Kpi label={t('instances.kpi.running')} value={count(d.snapshot.running)} sub={t('instances.sub.stopped', { count: count(d.snapshot.stopped) })} />
+            <Kpi key="running" label={t('instances.kpi.running')} value={count(d.snapshot.running)} sub={t('instances.sub.stopped', { count: count(d.snapshot.stopped) })} />
             <Kpi
+              key="pooled_dedicated"
               label={t('instances.kpi.pooledDedicated')}
               value={`${count(d.snapshot.pooled)} / ${count(d.snapshot.dedicated)}`}
               sub={t('instances.sub.compute')}
             />
             <Kpi
+              key="provisioning_runs"
               label={t('instances.kpi.provisioningRuns')}
               value={count(d.current.started)}
               delta={d.deltas.started}
               sub={t('instances.sub.done', { count: count(d.current.done) })}
             />
             <Kpi
+              key="failed_runs"
               label={t('instances.kpi.failedRuns')}
               value={count(d.current.failed)}
               delta={d.deltas.failed}
@@ -103,58 +108,67 @@ export default function EcomInstancesOverview() {
               sub={d.current.success_rate == null ? undefined : t('instances.sub.success', { rate: pct(d.current.success_rate) })}
             />
             <Kpi
+              key="time_to_provision"
               label={t('instances.kpi.timeToProvision')}
               value={d.current.avg_minutes == null ? '-' : t('instances.minutes', { n: d.current.avg_minutes.toFixed(1) })}
               delta={d.deltas.avg_minutes}
               invert
             />
             <Kpi
+              key="open_jobs"
               label={t('instances.kpi.openJobs')}
               value={count(d.snapshot.open_jobs)}
               sub={t('instances.sub.stuck', { count: count(d.snapshot.stuck_jobs) })}
             />
             <Kpi
+              key="release_drift"
               label={t('instances.kpi.releaseDrift')}
               value={count(d.releases.behind)}
               sub={d.releases.head ? t('instances.sub.behind', { sha: d.releases.head.slice(0, 7) }) : t('instances.sub.noReleases')}
             />
             <Kpi
+              key="release_failures"
               label={t('instances.kpi.releaseFailures')}
               value={count(d.current.migration_failures)}
               invert
               sub={t('instances.sub.runs', { count: count(d.releases.runs) })}
             />
             <Kpi
+              key="storage_used"
               label={t('instances.kpi.storageUsed')}
               value={bytes(d.storage.used_bytes)}
               sub={t('instances.sub.ofQuota', { share: pct(d.storage.share), quota: bytes(d.storage.quota_bytes) })}
             />
-            <Kpi label={t('instances.kpi.nearQuota')} value={count(d.storage.near_quota)} sub={t('instances.sub.nearQuota')} />
-            <Kpi label={t('instances.kpi.liveWithoutDb')} value={count(d.snapshot.live_without_db)} sub={t('instances.sub.noRds')} />
-          </KpiGrid>
+            <Kpi key="near_quota" label={t('instances.kpi.nearQuota')} value={count(d.storage.near_quota)} sub={t('instances.sub.nearQuota')} />
+            <Kpi key="live_without_db" label={t('instances.kpi.liveWithoutDb')} value={count(d.snapshot.live_without_db)} sub={t('instances.sub.noRds')} />
+          </WidgetArea>
 
-          <AttentionList items={attentionItems(t, d.attention)} title={t('overview.needsAttention')} empty={t('overview.nothingNeedsAttention')} />
+          <WidgetArea area="console.instances.overview.jobs" kind="blocks" cols={1} outside className="space-y-4">
+          <AttentionList key="attention" items={attentionItems(t, d.attention)} title={t('overview.needsAttention')} empty={t('overview.nothingNeedsAttention')} />
 
-          <Section title={t('instances.unfinishedJobs')}>
+          <Section key="unfinished_jobs" title={t('instances.unfinishedJobs')}>
             <Table rows={d.open_jobs} cols={jobCols(t, fmt)} rowKey={r => r.id} empty={t('instances.allJobsDone')} />
           </Section>
+          </WidgetArea>
 
-          <Grid2>
-            <Section title={t('instances.failingSteps')}>
+          <WidgetArea area="console.instances.overview.split" kind="blocks" cols={2} className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <Section key="failing_steps" title={t('instances.failingSteps')}>
               <RankedBars
                 items={d.step_errors.map(s => ({ name: codeLabel(t, 'provisioningSteps', s.step), value: s.errors }))}
                 unit={t('instances.errorsUnit')}
                 barClass="bg-red-500"
               />
             </Section>
-            <Section title={t('instances.byRegion')}>
+            <Section key="by_region" title={t('instances.byRegion')}>
               <RankedBars items={d.regions.map(r => ({ name: r.region === 'none' ? t('instances.noRegion') : r.region, value: r.stores }))} unit={t('instances.storesUnit')} />
             </Section>
-          </Grid2>
+          </WidgetArea>
 
-          <Section title={t('instances.storageVsQuota')}>
+          <WidgetArea area="console.instances.overview.storage" kind="blocks" cols={1}>
+          <Section key="storage_vs_quota" title={t('instances.storageVsQuota')}>
             <Table rows={d.storage.top} cols={storageCols(t)} rowKey={r => r.id} empty={t('instances.noStorage')} />
           </Section>
+          </WidgetArea>
         </>
       )}
     </OverviewShell>

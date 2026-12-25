@@ -115,7 +115,9 @@ export default function CouponsOverview() {
             />
           </WidgetArea>
 
+          <WidgetArea area="coupons.overview.attention" kind="blocks" cols={1}>
           <AttentionList items={data.attention.map(a => ({ ...a, href: a.href && ap(a.href) }))} />
+          </WidgetArea>
 
           <WidgetArea area="coupons.overview.charts" kind="blocks" cols={1}>
           <SplitRow
@@ -150,6 +152,7 @@ export default function CouponsOverview() {
           />
           </WidgetArea>
 
+          <WidgetArea area="coupons.overview.top" kind="blocks" cols={1}>
           <Section
             title={t('coupons.overview.topCoupons')}
             action={
@@ -184,8 +187,9 @@ export default function CouponsOverview() {
               ]}
             />
           </Section>
+          </WidgetArea>
 
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <WidgetArea area="coupons.overview.lists" kind="blocks" cols={2} className="grid grid-cols-1 gap-4 lg:grid-cols-2">
             <Section title={t('coupons.overview.expiringSoon')}>
               <Table
                 rows={data.expiring}
@@ -230,7 +234,7 @@ export default function CouponsOverview() {
                 ]}
               />
             </Section>
-          </div>
+          </WidgetArea>
         </>
       )}
     </div>

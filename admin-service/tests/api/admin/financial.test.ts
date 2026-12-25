@@ -27,6 +27,12 @@ vi.mock('@admin/app/api/(admin)/admin/financial/receivables/summary', () => ({
   getReceivablesOverview: vi.fn(),
 }))
 
+const store = vi.hoisted(() => ({ region: undefined as unknown }))
+vi.mock('@/lib/region/store-region-server', async () => {
+  const { INDIA_REGION } = await import('@/lib/region/store-region')
+  return { getStoreRegion: async () => store.region ?? INDIA_REGION }
+})
+
 // ---------------------------------------------------------------------------
 // Imports after mocks
 // ---------------------------------------------------------------------------
@@ -37,6 +43,7 @@ import { authenticateAdmin, requireAdminScope } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { getPLReport } from '@/lib/payments/financial'
 import { getReceivablesOverview } from '@admin/app/api/(admin)/admin/financial/receivables/summary'
+import { defaultsForCountry } from '@/lib/region/store-region'
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -142,6 +149,7 @@ describe('GET /api/admin/financial/receivables', () => {
   }
 
   beforeEach(() => {
+    store.region = undefined
     vi.mocked(requireAdminScope).mockResolvedValue(ADMIN as any)
     vi.mocked(getReceivablesOverview).mockResolvedValue(OVERVIEW as any)
   })
@@ -165,6 +173,20 @@ describe('GET /api/admin/financial/receivables', () => {
     )
 
     expect(getReceivablesOverview).toHaveBeenCalledWith({ from: '2024-09-01', to: '2024-09-30' })
+  })
+
+  it("opens on 30 days up to the store's own today, on its own clock abroad", async () => {
+    const open = () => receivablesGET(makeReq('http://localhost/api/admin/financial/receivables'))
+    vi.useFakeTimers({ now: new Date('2026-12-24T20:00:00Z'), toFake: ['Date'] })
+    try {
+      await open()
+      expect(getReceivablesOverview).toHaveBeenLastCalledWith({ from: '2026-11-26', to: '2026-12-25' })
+      store.region = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
+      await open()
+      expect(getReceivablesOverview).toHaveBeenLastCalledWith({ from: '2026-11-25', to: '2026-12-24' }, true)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('rejects malformed from/to with 400', async () => {

@@ -483,6 +483,7 @@ jobs:
       - name: Next.js build
         run: npm run build:${{ matrix.app }}
         env:
+          NEXT_BUILD_CHECKS: 'off' # lint and typecheck ran above; doing them again here took the admin build past the runner's 16 GB
           NEXT_PUBLIC_GOOGLE_CLIENT_ID: ${{ secrets.NEXT_PUBLIC_GOOGLE_CLIENT_ID }}
           NEXT_PUBLIC_RAZORPAY_KEY_ID: ${{ secrets.NEXT_PUBLIC_RAZORPAY_KEY_ID }}
           NEXT_PUBLIC_ENABLE_RAZORPAY: ${{ secrets.NEXT_PUBLIC_ENABLE_RAZORPAY }}
@@ -609,6 +610,8 @@ jobs:
       - run: npm run test:store-locale
       - name: No new class names left or right
         run: npm run check:rtl && npm run test:rtl
+      - name: Every card stands in an adjustable area
+        run: npm run check:adjustable-cards && npm run test:adjustable-cards
       - name: The managed Postgres scripts pick the right tier, roots and target, and the move's dry runs change nothing
         run: node --test deploy/azure/postgres/apply.test.mjs deploy/k8s/db/target.test.mjs deploy/azure/pg-managed/pg-managed.test.mjs
 
@@ -727,6 +730,7 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - name: Build storefront and business
         run: npm run build:storefront && npm run build:business
+        env: { NEXT_BUILD_CHECKS: 'off' }
       - name: Start the apps behind the dev router
         run: |
           npx next start storefront-service -p 3010 > storefront.log 2>&1 &
@@ -803,6 +807,7 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - name: Build storefront and admin
         run: npm run build:storefront && npm run build:admin
+        env: { NEXT_BUILD_CHECKS: 'off' } # with them the admin build runs out of memory
       - name: Start the apps behind the dev router
         run: |
           npx next start storefront-service -p 3010 > storefront.log 2>&1 &

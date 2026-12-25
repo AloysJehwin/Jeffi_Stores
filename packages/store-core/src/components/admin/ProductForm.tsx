@@ -3458,6 +3458,7 @@ export default function ProductForm({
                 extraActions={
                   productId && !variantPopupId.startsWith('temp-') ? (
                     <AiMediaButton
+                      key={variantPopupId}
                       feature="product_image"
                       label={t('productForm.media.aiImage')}
                       sizes={[AI_SIZE_PRESETS.square, AI_SIZE_PRESETS.portrait]}
@@ -3479,9 +3480,8 @@ export default function ProductForm({
                       })()}
                       usageRef={productId}
                       saveToGallery
-                      onPick={img => {
-                        if (img.galleryId) void addVariantImagesFromGallery([{ id: img.galleryId }], variantPopupId)
-                      }}
+                      max={5 - (variantImagesMap[variantPopupId]?.length || 0) - (variantImagePendingAdds[variantPopupId] || 0)}
+                      onPickMany={imgs => void addVariantImagesFromGallery(imgs.flatMap(i => (i.galleryId ? [{ id: i.galleryId }] : [])), variantPopupId)}
                     />
                   ) : undefined
                 }
@@ -4633,9 +4633,8 @@ export default function ProductForm({
                             })()}
                             usageRef={productId || undefined}
                             saveToGallery
-                            onPick={img => {
-                              if (img.galleryId) void addProductImagesFromGallery([{ id: img.galleryId }])
-                            }}
+                            max={5 - productImages.length - productImagePendingAdds}
+                            onPickMany={imgs => void addProductImagesFromGallery(imgs.flatMap(i => (i.galleryId ? [{ id: i.galleryId }] : [])))}
                           />
                         )}
                       </div>

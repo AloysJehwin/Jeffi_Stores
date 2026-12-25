@@ -9,6 +9,7 @@ import { getHost } from '@/lib/tenancy/get-host'
 import StepUpGuard from '@/components/admin/security/StepUpGuard'
 import ControllerShell from './ControllerShell'
 import GithubNotice from './GithubNotice'
+import CardHost from './CardHost'
 import { githubNotice } from '@controller/lib/team-access/github-notice'
 import { CONTROLLER_NAV, managedAdsReady } from '@controller/lib/controller-nav'
 import { buildControllerSearchIndex } from '@controller/lib/search/registry'
@@ -60,7 +61,7 @@ export default async function ControllerLayout({ children }: { children: React.R
       initialCollapsed={jar.get('controller_sidebar_collapsed')?.value === 'true'}
     >
       <GithubNotice notice={notice} />
-      {children}
+      <CardHost app="console">{children}</CardHost>
       <StepUpGuard endpoint="/api/controller/auth/step-up" setupHint={t('shell.stepUpHint')} />
     </ControllerShell>
     </IntlProvider>

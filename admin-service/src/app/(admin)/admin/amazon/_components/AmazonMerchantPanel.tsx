@@ -14,6 +14,7 @@ import { groupAmazonSyncErrors } from '@/lib/amazon/sync-errors'
 import { DataTable, ListFilters, fetchJson, useFilterQuery, useInfiniteList, useListSort, Kpi, LoadingKpis, StatusBadge, btnGhost, btnPrimary, count, type DataCol, type StatusMap } from '@/components/admin/kit'
 import { AMAZON_LISTING_FIELDS, AMAZON_LISTING_SEARCH } from '@/lib/filters/fields/amazon-listings'
 import Ltr from '@/components/ui/Ltr'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
 interface Summary {
   last_refreshed_at: string | null
@@ -278,12 +279,12 @@ export default function AmazonMerchantPanel() {
         {list.loading && !summary ? (
           <LoadingKpis labels={[t('amazon.listings.totalListings'), t('amazon.listings.approved'), t('amazon.listings.pending'), t('amazon.listings.blocked')]} />
         ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <WidgetArea area="amazon.listings.kpis" className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <Kpi label={t('amazon.listings.totalListings')} value={count(summary?.total ?? 0)} />
             <Kpi label={t('amazon.listings.approved')} value={count(summary?.approved ?? 0)} />
             <Kpi label={t('amazon.listings.pending')} value={count(summary?.pending ?? 0)} />
             <Kpi label={t('amazon.listings.blocked')} value={count(summary?.disapproved ?? 0)} />
-          </div>
+          </WidgetArea>
         )}
 
         <ListFilters

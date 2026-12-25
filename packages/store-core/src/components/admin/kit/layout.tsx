@@ -1,7 +1,6 @@
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { ChevronLeft } from 'lucide-react'
-import AnchorLink from '@/components/admin/anchors/AnchorLink'
 import { AttentionList, type AttentionItem } from './period'
 import { CopyValue } from './actions'
 import { CurrentPageIcon } from './page-icon'
@@ -103,29 +102,7 @@ export function EntityPage({ header, tabs, notices, kpis, attention, main, aside
   )
 }
 
-/** A card with an uppercase title; the server-safe twin of Section with an optional hint. Inside another card it drops its
- * own frame on phones (no card in a card, globals.css). */
-export function Card({ title, hint, action, children, flush }: { title?: ReactNode; hint?: ReactNode; action?: ReactNode; children: ReactNode; flush?: boolean }) {
-  return (
-    <section data-anchor={title ? 'section' : undefined} data-card="" className="min-w-0 rounded-xl border border-border-default bg-surface-elevated">
-      {(title || action) && (
-        <div data-card-pad="" className={`group/anchor flex flex-wrap items-center justify-between gap-3 ${flush ? 'px-4 pt-4 pb-3 md:px-5' : 'px-4 pt-4 pb-3 md:px-5 md:pt-5'}`}>
-          <div className="min-w-0">
-            {title && (
-              <h2 className="break-words text-sm font-semibold uppercase tracking-wide text-foreground">
-                {title}
-                <AnchorLink label={typeof title === 'string' ? title : undefined} />
-              </h2>
-            )}
-            {hint && <p className="mt-0.5 break-words text-xs text-foreground-muted">{hint}</p>}
-          </div>
-          {action}
-        </div>
-      )}
-      <div data-card-pad="" className={flush ? '' : `px-4 pb-4 md:px-5 md:pb-5 ${title || action ? '' : 'pt-4 md:pt-5'}`}>{children}</div>
-    </section>
-  )
-}
+export { Card } from './card'
 
 const GRID = { 1: 'grid-cols-1', 2: 'grid-cols-1 sm:grid-cols-2', 3: 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3' }
 
@@ -150,54 +127,7 @@ export function Field({ label, value, hint, copy, mono, span }: { label: ReactNo
   )
 }
 
-const SPLIT = {
-  lg: {
-    grid: 'grid grid-cols-1 gap-4 lg:grid-cols-3',
-    wide: 'lg:col-span-2',
-    side: 'lg:flex lg:flex-col lg:[&>*]:flex-1',
-    scroll: 'lg:relative lg:min-h-48 lg:[&>*]:absolute lg:[&>*]:inset-0 lg:[&>*]:overflow-y-auto',
-  },
-  xl: {
-    grid: 'grid grid-cols-1 gap-4 xl:grid-cols-3',
-    wide: 'xl:col-span-2',
-    side: 'xl:flex xl:flex-col xl:[&>*]:flex-1',
-    scroll: 'xl:relative xl:min-h-48 xl:[&>*]:absolute xl:[&>*]:inset-0 xl:[&>*]:overflow-y-auto',
-  },
-} as const
-
-/**
- * Two blocks side by side at one height: wide (two thirds) and narrow (one third). The side named in
- * `scroll` (a list) takes the other side's height and scrolls; the other side (a chart, KPIs) sets the
- * height and its content stretches to it. Each side should be a single block (Section, KpiGrid fill, chart).
- */
-export function SplitRow({
-  wide,
-  narrow,
-  narrowFirst,
-  scroll = 'none',
-  at = 'lg',
-  className = '',
-}: {
-  wide: ReactNode
-  narrow: ReactNode
-  /** Put the narrow block on the left. */
-  narrowFirst?: boolean
-  scroll?: 'wide' | 'narrow' | 'none'
-  at?: 'lg' | 'xl'
-  className?: string
-}) {
-  const c = SPLIT[at]
-  const box = (which: 'wide' | 'narrow') =>
-    `min-w-0 ${which === 'wide' ? c.wide : ''} ${scroll === which ? c.scroll : c.side}`
-  const w = <div className={box('wide')}>{wide}</div>
-  const n = <div className={box('narrow')}>{narrow}</div>
-  return (
-    <div className={`${c.grid} ${className}`}>
-      {narrowFirst ? n : w}
-      {narrowFirst ? w : n}
-    </div>
-  )
-}
+export { SplitRow } from './split-row'
 
 /** The buttons that end a form or card, main one last. From md up a row at the end; on phones one fills the width, two
  * share it, and with more the main one fills the first line and the others go two per line below it (globals.css). */

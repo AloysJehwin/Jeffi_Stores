@@ -7,6 +7,7 @@ import {
   offeredMethodTypes,
   parseManualMethods,
   payeeLabelKey,
+  publicManualMethod,
   shopperManualMethods,
   type ManualMethod,
 } from '@/lib/payments/manual-methods/catalog'
@@ -72,6 +73,16 @@ describe('manual method types', () => {
     expect(methodProblem(method({ type: 'qrph', qrUrl: 'https://cdn.example/qr.png' }))).toBeNull()
     expect(methodProblem(method({ type: 'twint', link: 'https://pay.example' }))).toBeNull()
     expect(methodProblem(method({ type: 'paypal', link: 'https://paypal.me/shop' }))).toBeNull()
+  })
+})
+
+describe('publicManualMethod', () => {
+  const payee = (type: string, given: Record<string, string>) => publicManualMethod(normalizeMethod({ type, name: 'x', payee: given })!).payee
+
+  it('shows an IBAN and a BIC in capitals, and any other account as it was typed', () => {
+    expect(payee('sepa', { holder: 'Muster', account: 'de89 3704 0044 0532 0130 00', swift: 'cobadeffxxx' })).toEqual({ holder: 'Muster', account: 'DE89 3704 0044 0532 0130 00', swift: 'COBADEFFXXX' })
+    expect(payee('intl_bank', { holder: 'Muster', account: 'acc-12 x' })).toEqual({ holder: 'Muster', account: 'acc-12 x' })
+    expect(payee('paypal', { account: 'shop@example.com' })).toEqual({ account: 'shop@example.com' })
   })
 })
 

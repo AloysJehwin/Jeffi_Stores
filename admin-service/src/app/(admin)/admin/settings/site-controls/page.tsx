@@ -154,6 +154,7 @@ export default async function SiteControlsPage({
   // i18n-keys: admin.tours.ui.*
   const tt = await getTranslations('admin.tours')
   const tz = await getTranslations('admin.commerce.shippingZones')
+  const tp = await getTranslations('checkout.manualPay.fields')
 
   return (
     <div className="p-4 sm:p-6 space-y-5 max-md:space-y-4">
@@ -378,9 +379,21 @@ export default async function SiteControlsPage({
                       <FullSpan>
                         <div className="pt-2 border-t border-border-default" />
                       </FullSpan>
-                      <FullSpan>
-                        <p className="text-xs text-foreground-muted">{t('siteControls.legal.bankInPayments')}</p>
-                      </FullSpan>
+                      {india ? (
+                        <FullSpan>
+                          <p className="text-xs text-foreground-muted">{t('siteControls.legal.bankInPayments')}</p>
+                        </FullSpan>
+                      ) : (
+                        <>
+                          <FullSpan>
+                            <p className="text-xs text-foreground-muted">{t('siteControls.abroad.bankOnPapers')}</p>
+                          </FullSpan>
+                          <TextControl settingKey="bank_holder_name" label={t('siteControls.legal.accountHolder')} initial={inv.bank_holder_name || ''} />
+                          <TextControl settingKey="bank_name" label={t('siteControls.legal.bankName')} initial={inv.bank_name || ''} />
+                          <TextControl settingKey="bank_account" label={tp('account.intl_bank')} initial={inv.bank_account || ''} />
+                          <TextControl settingKey="bank_ifsc" label={tp('swift')} initial={inv.bank_ifsc || ''} />
+                        </>
+                      )}
                     </SectionCard>
                   </div>
                   <div>

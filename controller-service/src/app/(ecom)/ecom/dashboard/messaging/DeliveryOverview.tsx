@@ -1,7 +1,10 @@
 'use client'
 
+import type { ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import { CheckCheck, Clock, Send, TriangleAlert } from 'lucide-react'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
+import { LookNote, useOwnCard } from '@controller/components/controller/own-card'
 import { StatTile } from '../_components/Card'
 import { CountUp, Stagger, StaggerItem } from '../../_ui/motion'
 
@@ -19,18 +22,27 @@ export function MessagingStats({ rows, balance }: { rows: Row[] | null; balance:
   ]
   return (
     <div>
-      <Stagger className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {stats.map(s => (
-          <StaggerItem key={s.key} className="min-w-0">
-            <div className="ecom-lift h-full rounded-2xl [&>div]:h-full">
-              <StatTile label={s.label} accent={s.key === 'balance'}
-                value={<CountUp value={s.value} format={s.money ? 'inr' : 'number'} decimals={s.money ? 2 : 0} />} />
-            </div>
-          </StaggerItem>
-        ))}
+      <Stagger>
+        <WidgetArea area="portal.messaging.kpis" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          {stats.map(s => (
+            <LiftStat key={s.key} label={s.label} accent={s.key === 'balance'}
+              value={<CountUp value={s.value} format={s.money ? 'inr' : 'number'} decimals={s.money ? 2 : 0} />} />
+          ))}
+        </WidgetArea>
       </Stagger>
       {rows && <p className="mt-2 text-xs text-foreground-muted">{t('messaging.stats.basis', { count: rows.length })}</p>}
     </div>
+  )
+}
+
+/** One staggered tile that rises under the pointer; `label` names it in its area. */
+function LiftStat({ label, value, accent, sub }: { label: string; value: ReactNode; accent?: boolean; sub?: ReactNode }) {
+  return (
+    <StaggerItem className="min-w-0">
+      <div className="ecom-lift h-full rounded-2xl [&>div]:h-full">
+        <StatTile label={label} accent={accent} sub={sub} value={value} />
+      </div>
+    </StaggerItem>
   )
 }
 
@@ -44,9 +56,13 @@ const STEPS = [
 // i18n-keys: controller.ecom.messaging.timeline.*
 export function DeliveryTimeline({ rows }: { rows: Row[] | null }) {
   const t = useTranslations('controller.ecom')
+  const { look, attrs } = useOwnCard()
   return (
-    <section className="rounded-2xl border border-border-default bg-surface-elevated p-5 sm:p-6">
-      <h2 className="text-xs font-semibold uppercase tracking-widest text-foreground-muted">{t('messaging.timeline.title')}</h2>
+    <section {...attrs} className="rounded-2xl border border-border-default bg-surface-elevated p-5 sm:p-6">
+      <h2 className="text-xs font-semibold uppercase tracking-widest text-foreground-muted">
+        {t('messaging.timeline.title')}
+        <LookNote look={look} />
+      </h2>
       <Stagger as="ol" className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-4">
         {STEPS.map(({ key, icon: Icon, match, tone }) => (
           <StaggerItem key={key} as="li" className="relative min-w-0">

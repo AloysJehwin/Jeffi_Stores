@@ -9,6 +9,8 @@ import { DEFAULT_CURRENCY, DEFAULT_LOCALE, TIME_ZONE, intlTag, numberTagFor } fr
 import { AlertCircle, CheckCircle2, MoreHorizontal, TrendingDown, TrendingUp } from 'lucide-react'
 import AdminSelect from '@/components/admin/AdminSelect'
 import AnchorLink from '@/components/admin/anchors/AnchorLink'
+import { CardSlotContext, cardProps, tintOf, useCardSlot } from './card-slot'
+import { NoteMark, TitleIcon } from './own-card'
 import { badgeCls, type Tone } from './tones'
 import { Pager, usePagedRows, EMBEDDED_PAGE_SIZE } from './pager'
 import { useListLinkPending } from './list-busy'
@@ -28,16 +30,19 @@ export const btnGhost =
   'inline-flex h-control items-center justify-center gap-2 rounded-lg border border-border-default px-3 text-sm text-foreground hover:bg-surface-secondary disabled:opacity-50 whitespace-nowrap'
 
 export function Section({ title, children, action }: { title: string; children: React.ReactNode; action?: React.ReactNode }) {
+  const slot = useCardSlot()
   return (
-    <div data-anchor="section" data-card="" className="min-w-0 bg-surface-elevated border border-border-default rounded-xl p-4 md:p-5">
+    <div data-anchor="section" data-card="" {...cardProps(slot)} className="min-w-0 bg-surface-elevated border border-border-default rounded-xl p-4 md:p-5" style={tintOf(slot?.look)}>
       <div className="group/anchor flex items-center justify-between mb-4 gap-3 flex-wrap">
         <h2 className="min-w-0 break-words text-sm font-semibold text-foreground uppercase tracking-wide">
+          <TitleIcon look={slot?.look} />
           {title}
+          {slot?.look?.note && <NoteMark text={slot.look.note} />}
           <AnchorLink label={title} />
         </h2>
         {action}
       </div>
-      {children}
+      <CardSlotContext.Provider value={null}>{children}</CardSlotContext.Provider>
     </div>
   )
 }
@@ -51,6 +56,7 @@ export function Kpi({
   label,
   value,
   delta,
+  deltaText,
   invert,
   sub,
   highlight,
@@ -60,6 +66,8 @@ export function Kpi({
   label: string
   value: string
   delta?: number | null
+  /** Beside the arrow instead of the percentage. */
+  deltaText?: string
   invert?: boolean
   sub?: string
   highlight?: boolean
@@ -69,21 +77,31 @@ export function Kpi({
   icon?: React.ReactNode
 }) {
   const t = useTranslations('admin.kit')
+  const slot = useCardSlot()
+  const look = slot?.look
+  if (look?.hideDelta) delta = null
+  if (look?.hideSub) sub = undefined
+  if (look) icon = look.hideIcon ? null : (look.icon ?? icon)
+  href = look?.href ?? href
   const good = delta == null ? null : invert ? delta < 0 : delta > 0
   const cls = `kpi-card min-w-0 bg-surface-elevated border rounded-xl px-3 py-2.5 sm:px-4 flex flex-col gap-0.5 ${highlight ? 'border-accent-500/50' : 'border-border-default'} ${href ? 'hover:border-accent-400 transition-colors' : ''}`
+  const [text, lead] = look?.size === 'l' ? ['text-2xl', 'leading-8'] : look?.size === 's' ? ['text-base', 'leading-6'] : ['text-lg', 'leading-7']
   const inner = (
     <>
       <div className="flex items-center justify-between gap-2">
-        <p className="min-w-0 text-xs text-foreground-muted uppercase tracking-wide font-medium leading-tight break-words">{label}</p>
+        <p className="min-w-0 text-xs text-foreground-muted uppercase tracking-wide font-medium leading-tight break-words">
+          {label}
+          {look?.note && <NoteMark text={look.note} />}
+        </p>
         {icon && <span className="shrink-0 text-foreground-muted [&_svg]:w-4 [&_svg]:h-4">{icon}</span>}
       </div>
-      <p className={`text-lg font-bold leading-7 tabular-nums [overflow-wrap:anywhere] ${highlight ? 'text-accent-500' : 'text-foreground'}`}>{value}</p>
+      <p className={`${text} font-bold ${lead} tabular-nums [overflow-wrap:anywhere] ${highlight ? 'text-accent-500' : 'text-foreground'}`} style={look?.color ? { color: look.color } : undefined}>{value}</p>
       {(delta != null || sub) && (
         <p className="kpi-extra flex min-w-0 flex-wrap items-start gap-x-1.5 gap-y-0.5 text-xs leading-4 text-foreground-muted">
           {delta != null && (
             <span className={`flex shrink-0 items-center gap-1 ${good ? 'text-green-600 dark:text-green-400' : 'text-red-500'}`}>
               {delta >= 0 ? <TrendingUp className="w-3 h-3" /> : <TrendingDown className="w-3 h-3" />}
-              {(delta * 100).toFixed(1)}%
+              {deltaText ?? <>{(delta * 100).toFixed(1)}%</>}
             </span>
           )}
           {/* Shortened in a narrow card rather than spilling out of it. */}
@@ -93,14 +111,15 @@ export function Kpi({
           {sub && <span className="min-w-0 grow basis-24 line-clamp-2 break-words" title={sub}>{sub}</span>}
         </p>
       )}
+      {look?.after}
     </>
   )
   return href ? (
-    <Link href={href} className={cls}>
+    <Link href={href} {...cardProps(slot)} className={cls} style={tintOf(look)}>
       {inner}
     </Link>
   ) : (
-    <div className={cls}>{inner}</div>
+    <div {...cardProps(slot)} className={cls} style={tintOf(look)}>{inner}</div>
   )
 }
 

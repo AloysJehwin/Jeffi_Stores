@@ -1,12 +1,15 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
 import { intlTag } from '@jeffi/i18n'
 import { BadgeCheck, ExternalLink } from 'lucide-react'
 import { motion, useReducedMotion } from 'motion/react'
 import { useToast } from '@/contexts/ToastContext'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
+import { LookIcon, LookNote, useOwnCard, valueSize, valueStyle } from '@controller/components/controller/own-card'
 import { useStoreZone } from '@controller/components/ecom/StoreRegion'
 import { ChoiceChips } from '../../_ui'
 import { CountUp, Reveal, Stagger, StaggerItem } from '../../_ui/motion'
@@ -226,24 +229,53 @@ function Summary({ documents, today }: { documents: LicenceDoc[]; today: string 
   const t = useTranslations('controller.ecom')
   const ranks = documents.map(d => standing(d, today).rank)
   const tiles = [
-    { id: 'cleared', n: ranks.filter(r => r === 4).length, fill: 'org-sage' },
-    { id: 'waiting', n: ranks.filter(r => r === 3).length, fill: 'org-gold-soft' },
-    { id: 'needsYou', n: ranks.filter(r => r < 3).length, fill: 'org-rose' },
+    { id: 'cleared', key: 'cleared', n: ranks.filter(r => r === 4).length, fill: 'org-sage' },
+    { id: 'waiting', key: 'waiting', n: ranks.filter(r => r === 3).length, fill: 'org-gold-soft' },
+    { id: 'needsYou', key: 'needs_you', n: ranks.filter(r => r < 3).length, fill: 'org-rose' },
   ]
   return (
     <div>
-      <Stagger as="ul" className="grid grid-cols-3 gap-2 sm:gap-3">
-        {tiles.map(tile => (
-          <StaggerItem as="li" key={tile.id} className="flex min-w-0">
-            <div className={`ecom-lift w-full min-w-0 rounded-2xl p-3 sm:p-4 ${tile.fill}`}>
-              <CountUp value={tile.n} className="block font-display text-2xl font-black text-foreground sm:text-3xl" />
-              <div className="mt-0.5 break-words text-xs text-foreground-secondary">{t(`licences.summary.${tile.id}`)}</div>
-            </div>
-          </StaggerItem>
-        ))}
+      <Stagger>
+        <WidgetArea area="portal.licences.kpis" className="grid grid-cols-3 gap-2 sm:gap-3">
+          {tiles.map(tile => (
+            <SummaryTile key={tile.key} label={t(`licences.summary.${tile.id}`)} n={tile.n} fill={tile.fill} />
+          ))}
+        </WidgetArea>
       </Stagger>
       <p className="mt-2 text-xs text-foreground-muted">{t('licences.reminders', { far: String(EXPIRY_REMINDER_DAYS[0]), near: String(EXPIRY_REMINDER_DAYS[1]) })}</p>
     </div>
+  )
+}
+
+/** One count of the summary; `label` names it in its area. */
+function SummaryTile({ label, n, fill, sub }: { label: string; n: number; fill: string; sub?: ReactNode }) {
+  const { look, attrs } = useOwnCard()
+  const count = <CountUp value={n} className={`block font-display ${valueSize(look, 'text-2xl', 'text-xl', 'text-3xl')} font-black ${look?.color ? '' : 'text-foreground'} ${valueSize(look, 'sm:text-3xl', 'sm:text-2xl', 'sm:text-4xl')}`} />
+  const cls = `ecom-lift w-full min-w-0 rounded-2xl p-3 sm:p-4 ${fill}`
+  const inner = (
+    <>
+      {look?.color ? <div style={valueStyle(look)}>{count}</div> : count}
+      <div className="mt-0.5 break-words text-xs text-foreground-secondary">
+        <LookIcon look={look} />
+        {label}
+        <LookNote look={look} />
+      </div>
+      {sub && !look?.hideSub && <div className="mt-0.5 break-words text-xs text-foreground-muted">{sub}</div>}
+      {look?.after}
+    </>
+  )
+  return (
+    <StaggerItem className="flex min-w-0">
+      {look?.href ? (
+        <Link href={look.href} {...attrs} className={`block ${cls}`}>
+          {inner}
+        </Link>
+      ) : (
+        <div {...attrs} className={cls}>
+          {inner}
+        </div>
+      )}
+    </StaggerItem>
   )
 }
 

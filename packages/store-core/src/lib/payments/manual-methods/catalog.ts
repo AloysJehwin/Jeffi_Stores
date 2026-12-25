@@ -1,6 +1,6 @@
 // Manual payment methods (PayPal, Wise, Zelle…): the owner's payee details shown to shoppers, paid outside any
 // gateway and confirmed by a proof an admin approves. Stored as one JSON array in site_settings. Client-safe.
-import { payeeErrors, SEPA_COUNTRIES } from './payee-checks'
+import { isBic, isIban, payeeErrors, SEPA_COUNTRIES } from './payee-checks'
 
 export const MANUAL_PAYMENTS_SWITCH = 'feature_manual_payments_enabled'
 export const MANUAL_METHODS_KEY = 'manual_payment_methods'
@@ -218,13 +218,20 @@ export function parseManualMethods(raw: string | null | undefined): ManualMethod
   return out
 }
 
+/** An IBAN and a BIC are written in capitals, however the owner typed them. */
+const inCapitals = (p: ManualPayee): ManualPayee => ({
+  ...p,
+  ...(p.account && isIban(p.account) && { account: p.account.toUpperCase() }),
+  ...(p.swift && isBic(p.swift) && { swift: p.swift.toUpperCase() }),
+})
+
 /** The shopper's copy: no on/off, and a link or QR that is not https never reaches a page. */
 export function publicManualMethod(m: ManualMethod | PublicManualMethod): PublicManualMethod {
   return {
     id: m.id,
     type: m.type,
     name: m.name,
-    payee: { ...m.payee },
+    payee: inCapitals(m.payee),
     link: isHttpsUrl(m.link) ? m.link : '',
     qrUrl: isHttpsUrl(m.qrUrl) ? m.qrUrl : '',
     instructions: m.instructions,

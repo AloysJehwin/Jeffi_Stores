@@ -46,17 +46,17 @@ function swap(label: string, re: RegExp, opening: string, inner = opening.toLowe
   return label.replace(re, (_m: string, at: number) => (at === 0 ? opening : inner))
 }
 
-/** A column, section or summary label in the store's words. */
+/** A column, section or summary label in the store's words; a filter's hint too, which has its label in lower case ("Any pincode"). */
 export function regionLabel(label: string, region: StoreRegion): string {
   if (region.isIndia) return label
   if (WAY_BACK[label]) return WAY_BACK[label]
   let out = unqualified(label).split(INDIA_SIGN).join(currencySymbol(region.currency))
-  out = swap(out, /\bGSTIN\b/g, 'Tax ID', 'tax ID')
-  out = swap(out, /\bMRP\b/g, 'List price')
+  out = swap(out, /\bGSTIN\b/gi, 'Tax ID', 'tax ID')
+  out = swap(out, /\bMRP\b/gi, 'List price')
   out = swap(out, TAXABLE, 'Net amount')
-  out = swap(out, /\bAWB numbers\b/g, 'Tracking numbers')
-  out = swap(out, /\bAWB(?: no\.| number)?(?!\w)/g, 'Tracking number')
-  out = swap(out, /\bPincode\b|\bPin ?code\b|\bPIN(?: code)?\b/g, ...POSTCODE[postcodeLabel(region.country)])
+  out = swap(out, /\bAWB numbers\b/gi, 'Tracking numbers')
+  out = swap(out, /\bAWB(?: no\.| number| \/ tracking no\.)?(?!\w)/gi, 'Tracking number')
+  out = swap(out, /\b[Pp]in ?code\b|\bPIN(?: code)?\b/g, ...POSTCODE[postcodeLabel(region.country)])
   return out.replace(/\bIST\b/g, zoneWords(region.timeZone))
 }
 

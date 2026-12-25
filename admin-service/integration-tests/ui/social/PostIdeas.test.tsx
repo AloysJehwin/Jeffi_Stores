@@ -4,8 +4,8 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 const apiMock = vi.fn()
 vi.mock('@/components/admin/channels/ui', () => ({
   api: (...a: any[]) => apiMock(...a),
-  btnGhost: '',
-  btnPrimary: '',
+  btnGhost: 'ghost',
+  btnPrimary: 'primary',
   inputCls: '',
 }))
 
@@ -34,8 +34,13 @@ describe('PostIdeas', () => {
     renderIt(['social:write', 'catalog_enrichment:write'], onUse)
     fireEvent.click(screen.getByRole('button', { name: /Ideas/ }))
     fireEvent.change(screen.getByLabelText('Angle for the ideas'), { target: { value: 'festive' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Get ideas' }))
+    const get = screen.getByRole('button', { name: 'Get ideas' })
+    expect(get).toHaveClass('primary')
+    fireEvent.click(get)
     expect(await screen.findByText('Sell more')).toBeInTheDocument()
+    // Asking for more stands back behind using one.
+    expect(get).toHaveClass('ghost')
+    expect(screen.getByRole('button', { name: 'Use' })).toHaveClass('primary')
     expect(apiMock).toHaveBeenCalledWith('/api/admin/social/ideas', { method: 'POST', json: { subject: 'Pro plan', brief: 'festive', count: 3 } })
     fireEvent.click(screen.getByRole('button', { name: 'Use' }))
     expect(onUse).toHaveBeenCalledWith({ caption: 'Sell more', hashtags: ['#a', '#b'] })

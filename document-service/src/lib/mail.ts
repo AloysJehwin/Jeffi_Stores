@@ -157,19 +157,3 @@ export async function sendPOReceiveNotificationEmail(
     <p style="margin-top:20px">${t('mail.poReceive.thanks')}</p>`, { phone: true })
   return send(toEmail, t('mail.poReceive.subject', { number: poNumber, status: statusLabel }), html, 'po_receive', { poNumber, grnNumber, newStatus, supplierName, locale })
 }
-
-export async function sendRfqConvertedToQuotationEmail(toEmail: string, name: string, rfqNumber: string, quoteNumber: string, totalAmount: number, viewUrl: string): Promise<Result> {
-  const brand = await currentBrandNameAsync()
-  const contact = await storeContactLine()
-  const { t, locale, lang, money } = await recipient(toEmail)
-  const html = mailShell({ brand, ...lang, kicker: t('mail.rfq.kicker'), title: t('mail.rfq.title', { number: quoteNumber }), content: `
-    <p>${t('mail.dear', { name: esc(name) })}</p>
-    <p>${t('mail.rfq.intro', { rfq: `<strong>${rfqNumber}</strong>` })}</p>
-    <div class="info">
-      <p style="margin:0 0 6px"><strong>${t('mail.quotationNo')}</strong> ${quoteNumber}</p>
-      <p style="margin:0"><strong>${t('mail.totalAmount')}</strong> ${money(totalAmount)}</p>
-    </div>
-    <div class="cta"><a href="${viewUrl}" class="button" style="color:#ffffff;">${t('mail.viewQuotation')}</a></div>
-    <p>${t('mail.rfq.review')}</p>`, footerLines: [contact] })
-  return send(toEmail, t('mail.rfq.subject', { number: quoteNumber, brand }), html, 'rfq_converted_to_quotation', { rfqNumber, quoteNumber, totalAmount, locale })
-}

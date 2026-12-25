@@ -473,7 +473,7 @@ export default function AdminReplacementsClient() {
         )}
       </div>
 
-      <div data-tour="replacements.filters"><ListFilters entity="replacements" fields={REPLACEMENT_FIELDS} search={REQUEST_SEARCH} noun={t('replacements.title')} tab="list" exportable /></div>
+      <div data-tour="replacements.filters"><ListFilters entity="replacements" cards="replacements.list.kpis" fields={REPLACEMENT_FIELDS} search={REQUEST_SEARCH} noun={t('replacements.title')} tab="list" exportable /></div>
 
       <ListBusy busy={list.loading} dim={!list.loading}>
       {list.loading ? (

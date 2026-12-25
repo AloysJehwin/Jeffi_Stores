@@ -42,6 +42,8 @@ const orders = [
 ]
 const json = (ok: boolean, body: unknown = {}) => ({ ok, json: async () => body })
 const fetchMock = vi.fn()
+// The page's own requests, without the saved card layouts its list's KPI cards ask for.
+const listCalls = () => fetchMock.mock.calls.map(c => String(c[0])).filter(u => !u.includes('/analytics/layouts'))
 
 describe('PackingSlipsClient', () => {
   beforeEach(() => {
@@ -58,7 +60,7 @@ describe('PackingSlipsClient', () => {
     render(asAdmin(<PackingSlipsClient header={<h1>Packing</h1>} />, ['orders:read']))
     expect(screen.getByText('Packing')).toBeInTheDocument()
     expect(await screen.findByRole('link', { name: '#ORD-1' })).toHaveAttribute('href', expect.stringContaining('/admin/orders/o1/view'))
-    expect(String(fetchMock.mock.calls[0][0])).toContain('/api/admin/packing-slips/list?')
+    expect(listCalls()[0]).toContain('/api/admin/packing-slips/list?')
     expect(screen.getByText('Asha Rao')).toBeInTheDocument()
     expect(screen.getByText('Shipped')).toBeInTheDocument()
     expect(screen.getByText('₹1,999.50')).toBeInTheDocument()

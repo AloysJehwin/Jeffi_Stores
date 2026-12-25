@@ -1,8 +1,11 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
+import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { Check } from 'lucide-react'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
+import { LookIcon, LookNote, useOwnCard, valueSize, valueStyle } from '@controller/components/controller/own-card'
 import type { ShowcaseConsoleState } from '@controller/lib/showcase/state'
 import { BrowserFrame } from '../../../BrowserFrame'
 import { CountUp, Reveal, Zari } from '../../../_ui/motion'
@@ -14,13 +17,33 @@ const STEPS = ['tell', 'design', 'publish'] as const
 const edge = 'rgb(201 162 78 / 0.35)'
 const wash = 'rgb(255 255 255 / 0.07)'
 
-function Stat({ label, value, format }: { label: string; value: number; format?: 'inr' }) {
-  return (
-    <div className="flex min-w-0 flex-col-reverse justify-end rounded-2xl border p-4" style={{ borderColor: edge, background: wash }}>
-      <dt className="mt-1 break-words text-xs">{label}</dt>
-      <dd className="font-display text-2xl font-black leading-none [overflow-wrap:anywhere] sm:text-3xl" style={{ color: 'var(--org-gold)' }}>
+/** A figure on the band. Drawn bottom up: what comes first in the markup sits lowest. */
+function Stat({ label, value, format, sub }: { label: string; value: number; format?: 'inr'; sub?: ReactNode }) {
+  const { look, attrs } = useOwnCard()
+  // On the dark band a tint is a deeper wash of the colour, not the light card tint.
+  const box: CSSProperties = look?.tint && look.color ? { borderColor: look.color, background: `color-mix(in srgb, ${look.color} 25%, transparent)` } : { borderColor: edge, background: wash }
+  const cls = 'flex min-w-0 flex-col-reverse justify-end rounded-2xl border p-4'
+  const inner = (
+    <>
+      {look?.after}
+      {sub && !look?.hideSub && <p className="mt-0.5 break-words text-xs opacity-80">{sub}</p>}
+      <p className="mt-1 break-words text-xs">
+        <LookIcon look={look} />
+        {label}
+        <LookNote look={look} />
+      </p>
+      <p className={`font-display ${valueSize(look, 'text-2xl', 'text-xl', 'text-3xl')} font-black leading-none [overflow-wrap:anywhere] ${valueSize(look, 'sm:text-3xl', 'sm:text-2xl', 'sm:text-4xl')}`} style={{ color: 'var(--org-gold)', ...valueStyle(look) }}>
         <CountUp value={value} format={format} />
-      </dd>
+      </p>
+    </>
+  )
+  return look?.href ? (
+    <Link href={look.href} data-widget={attrs['data-widget']} className={cls} style={box}>
+      {inner}
+    </Link>
+  ) : (
+    <div data-widget={attrs['data-widget']} className={cls} style={box}>
+      {inner}
     </div>
   )
 }
@@ -79,12 +102,12 @@ export default function SiteHero({ s }: { s: ShowcaseConsoleState }) {
             {draft ? (
               <DraftSteps current={s.hasPage ? 2 : 0} />
             ) : (
-              <dl className="grid grid-cols-2 gap-3">
-                <Stat label={t('showcase.site.stats.newEnquiries')} value={s.unreadLeads} />
-                {sincePublish !== null && <Stat label={t('showcase.site.stats.daysPublished')} value={sincePublish} />}
-                {freeLeft !== null && <Stat label={t('showcase.site.stats.freeDaysLeft')} value={freeLeft} />}
-                <Stat label={t('showcase.site.stats.perMonth')} value={s.priceInr} format="inr" />
-              </dl>
+              <WidgetArea area="portal.showcase.site.kpis" className="grid grid-cols-2 gap-3">
+                <Stat key="new_enquiries" label={t('showcase.site.stats.newEnquiries')} value={s.unreadLeads} />
+                {sincePublish !== null && <Stat key="days_published" label={t('showcase.site.stats.daysPublished')} value={sincePublish} />}
+                {freeLeft !== null && <Stat key="free_days_left" label={t('showcase.site.stats.freeDaysLeft')} value={freeLeft} />}
+                <Stat key="per_month" label={t('showcase.site.stats.perMonth')} value={s.priceInr} format="inr" />
+              </WidgetArea>
             )}
           </div>
         </div>

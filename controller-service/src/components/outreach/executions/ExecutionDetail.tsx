@@ -8,7 +8,9 @@ import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { api, Badge, btnGhost, Table, type Col } from '@/components/admin/kit/core'
 import { Card } from '@/components/admin/kit/layout'
 import { useActionToast } from '@/components/admin/kit/toast'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 import IconButton from '@/components/ui/IconButton'
+import { LookIcon, LookNote, useOwnCard, valueSize, valueStyle } from '@controller/components/controller/own-card'
 import { withPhone } from '@controller/app/(controller)/controller/workflows/shared'
 import { RUN_STATUS_TONE, runPath, type RunListRow } from '../workflows/types'
 import { useRunText } from '../runs/run-text'
@@ -30,6 +32,22 @@ const SKIP_REASON: Record<string, string> = {
   node_missing: 'The start step is not in the published version',
 }
 export const skipReason = (r: string) => SKIP_REASON[r] ?? r
+
+/** One progress figure; in an area it draws the name, size, colour and tint chosen for it. */
+function ExecStat({ label, value }: { label: string; value: React.ReactNode }) {
+  const { look, attrs } = useOwnCard()
+  return (
+    <dl {...attrs} className="min-w-0 break-words rounded-lg bg-surface-secondary px-2 py-1.5">
+      <dd className={`${valueSize(look, 'text-sm', 'text-xs', 'text-base')} font-semibold text-foreground`} style={valueStyle(look)}>{value}</dd>
+      <dt className="text-[11px] text-foreground-muted">
+        <LookIcon look={look} />
+        {label}
+        <LookNote look={look} />
+      </dt>
+      {look?.after}
+    </dl>
+  )
+}
 
 /** One execution: its progress, its runs (open one for the graph and step log), Cancel and Delete. */
 export default function ExecutionDetail({ executionId, onClose, onChanged, onOpen }: { executionId: string; onClose: () => void; onChanged?: () => void; onOpen?: (id: string) => void }) {
@@ -162,14 +180,11 @@ export default function ExecutionDetail({ executionId, onClose, onChanged, onOpe
           </div>
         }
       >
-        <dl className="grid grid-cols-2 gap-2 text-center sm:grid-cols-3 lg:grid-cols-6">
+        <WidgetArea area="console.workflows.execution.kpis" className="grid grid-cols-2 gap-2 text-center sm:grid-cols-3 lg:grid-cols-6">
           {stats.map(([k, label, v]) => (
-            <div key={k} className="min-w-0 break-words rounded-lg bg-surface-secondary px-2 py-1.5">
-              <dd className="text-sm font-semibold text-foreground">{v}</dd>
-              <dt className="text-[11px] text-foreground-muted">{label}</dt>
-            </div>
+            <ExecStat key={k} label={label} value={v} />
           ))}
-        </dl>
+        </WidgetArea>
         <p className="mt-3 break-words text-xs text-foreground-muted">
           {[e.source.kind === 'list' ? te('detail.listSource', { name: e.source.listName ?? e.source.listId ?? '' }) : te('rows', { count: e.total }), e.scheduledAt ? te('detail.scheduled', { when: rt.when(e.scheduledAt) }) : null, e.repeat && e.repeat !== 'none' ? words.repeat(e.repeat) : null, e.createdBy ? te('detail.by', { name: e.createdBy }) : null].filter(Boolean).join(' · ')}
         </p>

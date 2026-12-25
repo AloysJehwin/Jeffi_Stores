@@ -46,6 +46,8 @@ for k,v in json.load(sys.stdin).items():
   done
   ARGS+=(--build-arg "NEXT_PUBLIC_APP_VERSION=$(node -p "require('$CTX/package.json').version")" --build-arg "NEXT_PUBLIC_GIT_SHA=${TAG#local-}")
   ARGS+=(--build-arg "DATABASE_URL=postgresql://build:build@localhost:5432/build" --build-arg "JWT_SECRET=build-only" --build-arg "SKIP_DB_CHECK=true")
+  # The pipeline has linted and type-checked before it builds; the admin image with both took 14.6 of the runner's 16 GB.
+  [ -z "${CI:-}" ] || ARGS+=(--build-arg "NEXT_BUILD_CHECKS=off")
 fi
 
 aws ecr get-login-password --region $REGION | docker login --username AWS --password-stdin "$REGISTRY" >/dev/null

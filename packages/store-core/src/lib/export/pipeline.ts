@@ -22,6 +22,7 @@ import {
   defaultOptions,
   describeFilterValues,
   exportFilename,
+  ownValues,
   sanitizeOptions,
   type ExportContext,
   type ExportFilter,
@@ -46,9 +47,10 @@ export class ExportError extends Error {
 
 type Run = <T>(fn: () => Promise<T>) => Promise<T>
 
-async function filtersOf(def: ExportDefinition, region: StoreRegion): Promise<ExportFilter[]> {
-  if (!def.filters) return []
-  return regionFilters(typeof def.filters === 'function' ? await def.filters() : def.filters, region)
+/** The definition's own choices, and those this store is offered (a store abroad: the same without India's). */
+async function filtersOf(def: ExportDefinition, region: StoreRegion): Promise<{ own: ExportFilter[]; filters: ExportFilter[] }> {
+  const own = (typeof def.filters === 'function' ? await def.filters() : def.filters) ?? []
+  return { own, filters: regionFilters(own, region) }
 }
 
 /** The store's region, after refusing an export its country doesn't have. */
@@ -74,7 +76,7 @@ function base(def: ExportDefinition, filters: ExportFilter[], query: URLSearchPa
 
 export async function exportSchema(def: ExportDefinition, admin: AdminJWTPayload, query: URLSearchParams): Promise<ExportSchema> {
   const region = await regionFor(def)
-  const filters = await filtersOf(def, region)
+  const { filters } = await filtersOf(def, region)
   const b = base(def, filters, query, region)
   const range = def.rangeFromQuery?.(query)
   const saved = await listPresets(admin.adminId, def.key).catch(() => ({ presets: [], last: null }))
@@ -110,7 +112,7 @@ export async function runContext(
   body: ExportRequestBody
 ): Promise<{ ctx: ExportRunContext; filters: ExportFilter[]; columns: ExportDefinition['columns'] }> {
   const region = await regionFor(def)
-  const filters = await filtersOf(def, region)
+  const { own, filters } = await filtersOf(def, region)
   const context: ExportContext = body.context ?? {}
   const query = new URLSearchParams(typeof context.query === 'string' ? context.query.slice(0, 8000) : '')
   const b = base(def, filters, query, region)
@@ -131,7 +133,7 @@ export async function runContext(
       query,
       ids,
       range: options.range ?? {},
-      filters: options.filters,
+      filters: region.isIndia ? options.filters : ownValues(own, filters, options.filters),
       cap: FORMAT_ROW_CAPS[options.format],
       rows: def.clientRows ? cleanRows(context.rows) : null,
       region,

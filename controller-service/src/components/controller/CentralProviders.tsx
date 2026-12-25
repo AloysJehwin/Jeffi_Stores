@@ -7,6 +7,8 @@ import { Check, CircleAlert, Copy, KeyRound, Loader2, Zap } from 'lucide-react'
 import { api, btnGhost } from '@/components/admin/kit/core'
 import { Panel } from '@/components/admin/providers/parts'
 import { CENTRAL_ENV, CENTRAL_URL, type CentralProvidersPayload, type CentralStatus } from '@controller/lib/providers/central-model'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
+import { LookIcon, LookNote, useOwnCard, valueSize, valueStyle } from './own-card'
 
 // The platform's own Razorpay, Delhivery and Shiprocket accounts. Jeffi Stores collects and ships on them; stores without their own
 // account use them too. Their keys live in the platform secrets: the page shows their state, what runs on them and
@@ -47,20 +49,26 @@ function usedBy(t: Translate, provider: Provider, s: CentralStatus): string {
     : t('providers.central.usedByPlatform', counted(s.usage.storesOnPlatform))
 }
 
-function Tile({ name, s, provider }: { name: string; s: CentralStatus; provider: Provider }) {
+function Tile({ label, s, provider }: { label: string; s: CentralStatus; provider: Provider }) {
   const t = useTranslations('controller.console')
+  const { look, attrs } = useOwnCard()
   const h = health(t, s)
   return (
-    <a href={`#central-${provider}`} className="block min-w-0 rounded-xl border border-border-default bg-surface-elevated px-4 py-3 transition-colors hover:border-accent-400">
+    <a {...attrs} href={`#central-${provider}`} className="block min-w-0 rounded-xl border border-border-default bg-surface-elevated px-4 py-3 transition-colors hover:border-accent-400">
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-        <p className="text-xs font-medium uppercase tracking-wide text-foreground-muted">{name}</p>
+        <p className="text-xs font-medium uppercase tracking-wide text-foreground-muted">
+          <LookIcon look={look} />
+          {label}
+          <LookNote look={look} />
+        </p>
         <span className={`inline-flex items-center gap-1.5 whitespace-nowrap text-xs font-medium ${h.text}`}>
           <span aria-hidden className={`h-2 w-2 rounded-full ${h.dot}`} />
           {h.label}
         </span>
       </div>
-      <p className="mt-1.5 truncate font-mono text-sm text-foreground" title={s.hint ?? undefined}>{s.hint ?? t('providers.central.noKey')}</p>
-      <p className="mt-0.5 text-xs text-foreground-muted">{s.configured ? usedBy(t, provider, s) : t('providers.central.usedByNothing')}</p>
+      <p className={`mt-1.5 truncate font-mono ${valueSize(look, 'text-sm', 'text-xs', 'text-base')} text-foreground`} style={valueStyle(look)} title={s.hint ?? undefined}>{s.hint ?? t('providers.central.noKey')}</p>
+      {!look?.hideSub && <p className="mt-0.5 text-xs text-foreground-muted">{s.configured ? usedBy(t, provider, s) : t('providers.central.usedByNothing')}</p>}
+      {look?.after}
     </a>
   )
 }
@@ -268,11 +276,11 @@ export default function CentralProviders({ canWrite }: { canWrite: boolean }) {
   const sr = data.shiprocket
   return (
     <div className="space-y-5">
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <Tile name="Razorpay" s={rz} provider="razorpay" />
-        <Tile name="Delhivery" s={dl} provider="delhivery" />
-        {sr && <Tile name="Shiprocket" s={sr} provider="shiprocket" />}
-      </div>
+      <WidgetArea area="console.providers.central.status" className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <Tile key="razorpay" label="Razorpay" s={rz} provider="razorpay" />
+        <Tile key="delhivery" label="Delhivery" s={dl} provider="delhivery" />
+        {sr && <Tile key="shiprocket" label="Shiprocket" s={sr} provider="shiprocket" />}
+      </WidgetArea>
       <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-2">
         <Card
           provider="razorpay"

@@ -498,6 +498,13 @@ export async function sendMessage(ctx: Ctx, req: SendMessageRequest): Promise<Me
   }
 }
 
+/** Who a mail is from when the caller doesn't say: the store by name, at the noreply- address its order mails use. */
+function mailSender(slug: string | null | undefined, brand: unknown): string {
+  const name = String(brand ?? '').replace(/["\\\s]+/g, ' ').trim().slice(0, 100) || (slug ? `${slug} Store` : '')
+  const address = `${slug && slug !== 'platform' ? `noreply-${slug}` : 'noreply'}@${PLATFORM_DOMAIN}`
+  return name ? `"${name}" <${address}>` : address
+}
+
 async function chargeAndSend(ctx: Ctx, req: SendMessageRequest, id: string, claim: Claim | null, retry: boolean): Promise<MessageRow> {
   await assertChannelOn(ctx.tenantId, req.channel, ctx.space, req.audience)
   await ensurePricing()
@@ -521,7 +528,7 @@ async function chargeAndSend(ctx: Ctx, req: SendMessageRequest, id: string, clai
   if (fromAbroad && !abroad) throw new SendError(422, 'country_not_served', `This store's ${labelOf(req.channel)} number does not send to that country`)
   const priceInr = abroad?.priceInr ?? messagePriceInr(req.channel, priceProvider)
   const from =
-    req.from ?? (req.channel === 'email' ? `${ctx.tenantSlug ?? 'noreply'}@${PLATFORM_DOMAIN}` : sender?.sender ?? null)
+    req.from ?? (req.channel === 'email' ? mailSender(ctx.tenantSlug, req.brand ?? vars.brand_name) : sender?.sender ?? null)
 
   await db.query(
     `INSERT INTO messages (id, tenant_id, api_key_id, batch_id, channel, to_address, from_address, template_slug, subject, body, price_inr, reference, metadata)

@@ -19,7 +19,7 @@ const KIT = `${CORE}/components/admin/kit`
 // file -> export -> [label prop, kind, hint prop]. Each of these marks itself with data-anchor (components/admin/anchors).
 export const MARKERS = {
   [`${KIT}/form.tsx`]: { FormSection: ['title', 'section', 'description'], FormField: ['label', 'field', 'hint'] },
-  [`${KIT}/layout.tsx`]: { Card: ['title', 'section', 'hint'] },
+  [`${KIT}/card.tsx`]: { Card: ['title', 'section', 'hint'] },
   [`${KIT}/core.tsx`]: { Section: ['title', 'section'] },
   [`${KIT}/charts.tsx`]: { ChartCard: ['title', 'section', 'hint'] },
   [`${CORE}/components/admin/CollapsibleSection.tsx`]: { default: ['title', 'section'] },

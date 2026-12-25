@@ -12,6 +12,7 @@ import { LoadingLines } from '@/components/admin/kit/skeleton'
 import { DATE_TIME } from './skeletons'
 import { useLiveRefresh } from '@/lib/client/live-refresh'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useOwnCard } from '@/components/admin/kit/own-card'
 
 // Overview > Alerts: what the rules after each sync found, with the per-store thresholds.
 
@@ -50,6 +51,7 @@ export default function AlertsPanel() {
   const [busy, setBusy] = useState<string | null>(null)
   const [editing, setEditing] = useState(false)
   const toast = useActionToast()
+  const { attrs, note } = useOwnCard()
 
   const load = useCallback(async (quiet = false) => {
     const r = await fetch('/api/admin/google-ads/alerts', { credentials: 'include' }).catch(() => null)
@@ -79,10 +81,11 @@ export default function AlertsPanel() {
   const dismissed = d?.alerts.filter(a => a.status === 'dismissed').length ?? 0
 
   return (
-    <div className="min-w-0 bg-surface-elevated border border-border-default rounded-xl p-4 sm:p-5">
+    <div {...attrs} className="min-w-0 bg-surface-elevated border border-border-default rounded-xl p-4 sm:p-5">
       <div className="flex flex-wrap items-center justify-between mb-3 gap-3">
         <h2 className="min-w-0 text-sm font-semibold text-foreground uppercase tracking-wide flex items-center gap-2">
           <BellRing className="w-4 h-4" /> {t('googleAds.sections.alerts')} {open.length > 0 && <span className="text-accent-500">({open.length})</span>}
+          {note}
         </h2>
         {canWrite && (
           <div className="flex items-center gap-1">

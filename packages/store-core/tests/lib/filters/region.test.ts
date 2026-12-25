@@ -3,6 +3,10 @@ import type { FilterField } from '@jeffi/list-filters/client'
 import { INVOICE_FIELDS, PO_FIELDS, QUOTATION_FIELDS } from '@jeffi/list-filters/fields'
 import { INDIA_REGION, defaultsForCountry, type StoreRegion } from '@/lib/region/store-region'
 import { MONEY_UNIT, priceUnits, regionFields, regionPlaceholder } from '@/lib/filters/region'
+import { AGENT_LOG_FIELDS } from '@/lib/filters/fields/agent'
+import { AUDIT_FIELDS } from '@/lib/filters/fields/audit'
+import { LEDGER_FIELDS } from '@/lib/filters/fields/inventory'
+import { ORDER_FIELDS } from '@/lib/filters/fields/orders'
 import type { ReturnsRegion } from '@/lib/export/region'
 
 const DE = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') } as StoreRegion
@@ -80,6 +84,32 @@ describe('regionFields', () => {
     const labels = (region: ReturnsRegion) => regionFields([field], region)[0].options?.map(o => o.label)
     expect(labels({ ...DE, returnLegs: true })).toEqual(['Return initiated', 'Returning to origin', 'Out for return', 'Returned to origin'])
     expect(labels(INDIA_REGION)).toEqual(['RTO initiated', 'RTO in transit', 'RTO out for return', 'RTO delivered'])
+  })
+
+  it('puts a hint made of its label in the store words too', () => {
+    const US = { country: 'US', isIndia: false, ...defaultsForCountry('US') } as StoreRegion
+    const postcode = (region: StoreRegion) => byName(regionFields(ORDER_FIELDS, region), 'pincode')
+    expect(postcode(DE)).toMatchObject({ label: 'Postal code', placeholder: 'Any postal code' })
+    expect(postcode(US)).toMatchObject({ label: 'ZIP code', placeholder: 'Any ZIP code' })
+    expect(postcode(INDIA_REGION)).toMatchObject({ label: 'Pincode', placeholder: 'Any pincode' })
+    expect(byName(regionFields(ORDER_FIELDS, DE), 'awb')!.label).toBe('Tracking number')
+
+    // Every list with such hints: none keeps an Indian word abroad, and India's stay as written.
+    const lists: FilterField[][] = [ORDER_FIELDS, LEDGER_FIELDS, AUDIT_FIELDS, AGENT_LOG_FIELDS, QUOTATION_FIELDS]
+    const hints = (region: StoreRegion) => lists.flatMap(fields => regionFields(fields, region).map(f => f.placeholder ?? ''))
+    expect(hints(DE).filter(h => /pin ?code|gstin|\bmrp\b|\bawb\b/i.test(h))).toEqual([])
+    expect(hints(INDIA_REGION)).toEqual(lists.flatMap(fields => fields.map(f => f.placeholder ?? '')))
+  })
+
+  it('knows the words of a label inside a hint, whatever their case', () => {
+    expect(['Any gstin', 'Any mrp', 'Any awb', 'Any awb number', 'Any pin code'].map(h => regionPlaceholder(h, DE))).toEqual([
+      'Any tax ID',
+      'Any list price',
+      'Any tracking number',
+      'Any tracking number',
+      'Any postal code',
+    ])
+    expect(regionPlaceholder('Pin a note, or enter a PIN', DE)).toBe('Pin a note, or enter a postal code')
   })
 
   it('gives the same result when run twice', () => {

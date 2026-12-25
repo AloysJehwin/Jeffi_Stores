@@ -94,7 +94,9 @@ export default function RfqsOverview() {
               />
             ))}
           </WidgetArea>
+          <WidgetArea area="business.rfqs.overview.attention" kind="blocks" cols={1}>
           <AttentionList items={data.attention.map(a => ({ ...a, href: a.href && ap(a.href) }))} />
+          </WidgetArea>
           <WidgetArea area="business.rfqs.overview.charts" kind="blocks" cols={1}>
           <SplitRow
             scroll="narrow"
@@ -131,7 +133,7 @@ export default function RfqsOverview() {
             }
           />
           </WidgetArea>
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <WidgetArea area="business.rfqs.overview.lists" kind="blocks" cols={2} className="grid grid-cols-1 gap-4 lg:grid-cols-2">
             <Section title={t('business.topCustomers')}>
               <Table
                 rows={data.top_customers}
@@ -194,7 +196,7 @@ export default function RfqsOverview() {
                 ]}
               />
             </Section>
-          </div>
+          </WidgetArea>
         </>
       )}
     </div>

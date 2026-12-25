@@ -3,8 +3,9 @@
 import Link from 'next/link'
 import { Download, Inbox } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
-import { Badge, Kpi, KpiGrid, Section, Table, btnGhost, change, count, type Col } from '@/components/admin/channels/ui'
+import { Badge, Kpi, Section, Table, btnGhost, change, count, type Col } from '@/components/admin/channels/ui'
 import { chartColor } from '@/components/admin/traffic/charts'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 import { GrowBars, GrowHBars } from './charts'
 import type { LeadRow, ShowcaseLeads } from '@/lib/traffic/showcase-types'
 import { Note, bucketLabel, countryName, rateText, serverLabel, whenText } from './shared'
@@ -69,28 +70,32 @@ export default function LeadsTab({ data, csvHref, inboxHref }: { data: ShowcaseL
 
   return (
     <div className="space-y-5 max-md:space-y-4">
-      <KpiGrid>
-        <Kpi label={enquiries} value={count(totals.leads)} delta={change(totals.leads, totals.previous)} highlight />
-        <Kpi label={t('showcase.analytics.leads.waiting')} value={count(totals.unread)} sub={t('showcase.analytics.leads.waitingSub')} href={inboxHref} />
-        <Kpi label={t('showcase.analytics.leads.formRate')} value={rateText(totals.linked, totals.sessions, 1)} sub={t('showcase.analytics.leads.ofVisits', { count: count(totals.linked), total: count(totals.sessions) })} />
-        <Kpi label={t('showcase.analytics.cols.contactTaps')} value={count(totals.contactSessions)} sub={t('showcase.analytics.leads.contactTapsSub')} />
-        <Kpi label={t('showcase.analytics.leads.matched')} value={rateText(totals.linked, totals.leads, 0)} sub={t('showcase.analytics.leads.ofEnquiries', { count: count(totals.linked), total: count(totals.leads) })} />
-      </KpiGrid>
+      <WidgetArea area="portal.showcase.analytics.leads.kpis">
+        <Kpi key="enquiries" label={enquiries} value={count(totals.leads)} delta={change(totals.leads, totals.previous)} highlight />
+        <Kpi key="waiting" label={t('showcase.analytics.leads.waiting')} value={count(totals.unread)} sub={t('showcase.analytics.leads.waitingSub')} href={inboxHref} />
+        <Kpi key="form_rate" label={t('showcase.analytics.leads.formRate')} value={rateText(totals.linked, totals.sessions, 1)} sub={t('showcase.analytics.leads.ofVisits', { count: count(totals.linked), total: count(totals.sessions) })} />
+        <Kpi key="contact_taps" label={t('showcase.analytics.cols.contactTaps')} value={count(totals.contactSessions)} sub={t('showcase.analytics.leads.contactTapsSub')} />
+        <Kpi key="matched" label={t('showcase.analytics.leads.matched')} value={rateText(totals.linked, totals.leads, 0)} sub={t('showcase.analytics.leads.ofEnquiries', { count: count(totals.linked), total: count(totals.leads) })} />
+      </WidgetArea>
 
-      <Section title={data.period.bucket === 'week' ? t('showcase.analytics.leads.byWeek') : t('showcase.analytics.leads.byDay')}>
-        <GrowBars rows={data.trend} label={r => bucketLabel(r.bucket, data.period.bucket)} series={[{ key: 'leads', label: enquiries, color: chartColor(2) }]} />
-      </Section>
+      <WidgetArea area="portal.showcase.analytics.leads.trend" kind="blocks" cols={1}>
+        <Section key="by_day" title={data.period.bucket === 'week' ? t('showcase.analytics.leads.byWeek') : t('showcase.analytics.leads.byDay')}>
+          <GrowBars rows={data.trend} label={r => bucketLabel(r.bucket, data.period.bucket)} series={[{ key: 'leads', label: enquiries, color: chartColor(2) }]} />
+        </Section>
+      </WidgetArea>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-5 max-md:gap-4">
-        <Breakdown title={t('showcase.analytics.byChannel')} rows={data.byChannel} empty={noneInPeriod} />
-        <Breakdown title={t('showcase.analytics.leads.bySource')} rows={data.bySource} color={chartColor(1)} empty={noneInPeriod} />
-        <Breakdown title={t('showcase.analytics.leads.byCampaign')} rows={data.byCampaign} color={chartColor(4)} empty={t('showcase.analytics.leads.emptyCampaign')} asIs />
-        <Breakdown title={t('showcase.analytics.byDevice')} rows={data.byDevice} color={chartColor(3)} empty={noneInPeriod} />
-      </div>
+      <WidgetArea area="portal.showcase.analytics.leads.breakdown" kind="blocks" cols={2} className="grid grid-cols-1 md:grid-cols-2 gap-5 max-md:gap-4">
+        <Breakdown key="by_channel" title={t('showcase.analytics.byChannel')} rows={data.byChannel} empty={noneInPeriod} />
+        <Breakdown key="by_source" title={t('showcase.analytics.leads.bySource')} rows={data.bySource} color={chartColor(1)} empty={noneInPeriod} />
+        <Breakdown key="by_campaign" title={t('showcase.analytics.leads.byCampaign')} rows={data.byCampaign} color={chartColor(4)} empty={t('showcase.analytics.leads.emptyCampaign')} asIs />
+        <Breakdown key="by_device" title={t('showcase.analytics.byDevice')} rows={data.byDevice} color={chartColor(3)} empty={noneInPeriod} />
+      </WidgetArea>
 
-      <Section title={t('showcase.analytics.leads.byHour')}>
-        <GrowBars rows={data.byHour.map(h => ({ ...h, label: `${h.hour}:00` }))} label={r => r.label} series={[{ key: 'leads', label: enquiries, color: chartColor(1) }]} height={110} />
-      </Section>
+      <WidgetArea area="portal.showcase.analytics.leads.hours" kind="blocks" cols={1}>
+        <Section key="by_hour" title={t('showcase.analytics.leads.byHour')}>
+          <GrowBars rows={data.byHour.map(h => ({ ...h, label: `${h.hour}:00` }))} label={r => r.label} series={[{ key: 'leads', label: enquiries, color: chartColor(1) }]} height={110} />
+        </Section>
+      </WidgetArea>
 
       <Section
         title={t('showcase.analytics.leads.inPeriod')}

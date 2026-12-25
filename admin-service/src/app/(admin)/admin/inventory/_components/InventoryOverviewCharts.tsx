@@ -6,6 +6,7 @@ import { createFormatters, formatNumber, type Formatters } from '@jeffi/i18n'
 import { DonutSplit, RankedBars } from '@/components/admin/dashboard/Charts'
 import { rsCompact } from '@/components/admin/dashboard/Primitives'
 import { PHONE_LABEL, usePhoneWidth } from '@/components/admin/kit/chart-size'
+import { InnerCards, useOwnCard } from '@/components/admin/kit/own-card'
 
 export type DonutSegment = { label: string; value: number; color: string }
 export type RankedItem = { name: string; value: number; sub?: string }
@@ -33,13 +34,18 @@ function dayLabel(f: Formatters, d: string, full = false): string {
 const unitsFmt = (v: number) => formatNumber(Math.round(v))
 
 function ChartCard({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) {
+  const { attrs, note, titleIcon } = useOwnCard()
   return (
-    <div className="bg-surface-elevated rounded-xl border border-border-default p-4 sm:p-5">
+    <div {...attrs} className="bg-surface-elevated rounded-xl border border-border-default p-4 sm:p-5">
       <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1 mb-3">
-        <h3 className="text-sm font-semibold uppercase tracking-wide text-foreground">{title}</h3>
+        <h3 className="text-sm font-semibold uppercase tracking-wide text-foreground">
+          {titleIcon}
+          {title}
+          {note}
+        </h3>
         {hint && <span className="text-xs text-foreground-muted">{hint}</span>}
       </div>
-      {children}
+      <InnerCards>{children}</InnerCards>
     </div>
   )
 }

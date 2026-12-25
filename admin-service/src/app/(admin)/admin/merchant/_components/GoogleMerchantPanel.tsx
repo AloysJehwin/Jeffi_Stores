@@ -13,6 +13,7 @@ import { groupSyncErrors, countSyncErrorItems, type MerchantSyncError } from '@/
 import { DataTable, fetchJson, useInfiniteList, useListSort, Kpi, LoadingKpis, StatusBadge, btnGhost, btnPrimary, fieldInputCls, type DataCol, type StatusMap } from '@/components/admin/kit'
 import { useStoreKpiFormats } from '@admin/app/(admin)/admin/_insights/kpi-format'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
 interface Summary {
   last_refreshed_at: string | null
@@ -269,12 +270,12 @@ export default function GoogleMerchantPanel() {
         {list.loading && !summary ? (
           <LoadingKpis labels={[t('merchant.products.totalInFeed'), t('merchant.products.approved'), tc('status.pending'), t('merchant.products.disapproved')]} />
         ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <WidgetArea area="merchant.products.kpis" className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <Kpi label={t('merchant.products.totalInFeed')} value={count(summary?.total ?? 0)} />
             <Kpi label={t('merchant.products.approved')} value={count(summary?.approved ?? 0)} />
             <Kpi label={tc('status.pending')} value={count(summary?.pending ?? 0)} />
             <Kpi label={t('merchant.products.disapproved')} value={count(summary?.disapproved ?? 0)} />
-          </div>
+          </WidgetArea>
         )}
 
         {/* Filters */}

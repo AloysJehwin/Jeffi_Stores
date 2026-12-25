@@ -353,13 +353,6 @@
       "thanks": "Gracias por tu suministro.",
       "subject": "Confirmación de recepción de mercancía — OC {number} ({status})"
     },
-    "rfq": {
-      "kicker": "Portal para empresas",
-      "title": "Cotización {number} lista",
-      "intro": "Hemos revisado tu solicitud de cotización {rfq} y hemos preparado una cotización para ti.",
-      "review": "Revisa la cotización. Si tienes alguna pregunta, simplemente responde a este correo.",
-      "subject": "Cotización {number} lista — {brand}"
-    },
     "supplierCode": "Código de proveedor: {code}"
   },
   "platform": {

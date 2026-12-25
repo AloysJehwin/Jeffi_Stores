@@ -33,6 +33,7 @@ import {
 } from '@/lib/filters/fields/inventory'
 import InventoryOverviewTab from './_components/InventoryOverviewTab'
 import { STOCK_PAGE_SIZE, VALUATION_PAGE_SIZE, SummaryCard, TYPE_BADGE } from '@/components/admin/purchasing/shared'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 import { useExportRows } from '@/components/admin/export/export-rows'
 import { useLiveHold, useLiveRefresh } from '@/lib/client/live-refresh'
 import { ChevronDown, ChevronRight, ExternalLink, Loader2, SquarePen, X } from 'lucide-react'
@@ -876,7 +877,7 @@ function StockTab({ view }: { view: StockView }) {
         <div className="space-y-4">
           <div data-tour="inventory.filters">
           <ListFilters
-            entity="inventory.ledger"
+            entity="inventory.ledger" cards="inventory.ledger.kpis"
             fields={LEDGER_FIELDS}
             aliases={LEDGER_ALIASES}
             search={PRODUCT_SEARCH}
@@ -1449,7 +1450,7 @@ function StockTab({ view }: { view: StockView }) {
             </>
           ) : valuation ? (
             <>
-              <div className={india ? 'grid grid-cols-2 sm:grid-cols-4 gap-3' : 'grid grid-cols-2 sm:grid-cols-3 gap-3'}>
+              <WidgetArea area="inventory.valuation.kpis" className={india ? 'grid grid-cols-2 sm:grid-cols-4 gap-3' : 'grid grid-cols-2 sm:grid-cols-3 gap-3'}>
                 <SummaryCard
                   label={india ? t('inventory.valuation.stockValueEx') : t('inventory.abroad.stockValue')}
                   value={money0(valuation.totalValue || 0)}
@@ -1472,7 +1473,7 @@ function StockTab({ view }: { view: StockView }) {
                   )}
                   sub={valFilters ? t('inventory.valuation.matching') : t('inventory.valuation.acrossAll')}
                 />
-              </div>
+              </WidgetArea>
               <div className="bg-surface-elevated rounded-xl border border-border-default overflow-hidden" data-tour="inventory.table">
                 <div className="overflow-x-auto">
                   {/* Below md: price, GST % and incl.-GST value (abroad: price) are hidden so quantity, value and Adjust fit on a phone. */}

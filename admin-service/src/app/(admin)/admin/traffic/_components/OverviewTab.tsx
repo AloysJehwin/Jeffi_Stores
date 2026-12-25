@@ -44,7 +44,9 @@ export default function OverviewTab({ data }: { data: OverviewData }) {
         <Kpi label={t('traffic.kpi.revenuePerSession')} value={money(rps, 2)} delta={d(rps, prevRps)} />
       </WidgetArea>
 
+      <WidgetArea area="traffic.overview.attention" kind="blocks" cols={1}>
       <AttentionList items={toAttention(data.attention)} />
+      </WidgetArea>
 
       <WidgetArea area="traffic.overview.trend" kind="blocks" cols={1}>
       <Section title={t(data.period.bucket === 'week' ? 'traffic.sections.sessionsOrdersByWeek' : 'traffic.sections.sessionsOrdersByDay')}>

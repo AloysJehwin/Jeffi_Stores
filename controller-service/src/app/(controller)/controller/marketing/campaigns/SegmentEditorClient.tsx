@@ -6,7 +6,8 @@ import { useTranslations } from 'next-intl'
 import { Sparkles, Trash2 } from 'lucide-react'
 import { useToast } from '@/contexts/ToastContext'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
-import { Card, ErrorState, FormButton, FormField, FormSkeleton, Kpi, KpiGrid, TextArea, TextInput, api, count } from '@/components/admin/kit'
+import { Card, ErrorState, FormButton, FormField, FormSkeleton, Kpi, TextArea, TextInput, api, count } from '@/components/admin/kit'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 import type { AudienceStats, FieldCatalog } from '@controller/lib/ecom-campaigns/segments'
 import type { Rules, Segment } from '@controller/lib/ecom-campaigns/types'
 import RuleEditor from './_components/RuleEditor'
@@ -142,13 +143,13 @@ export default function SegmentEditorClient({ id }: { id?: string }) {
           <p className="text-sm text-amber-600">{statsError}</p>
         ) : stats ? (
           <div className="space-y-3">
-            <KpiGrid>
-              <Kpi label={t('campaigns.segments.contacts')} value={count(stats.total)} />
-              <Kpi label={t('campaigns.segments.withEmail')} value={count(stats.email)} />
-              <Kpi label={t('campaigns.segments.withPhone')} value={count(stats.phone)} />
-              <Kpi label={t('campaigns.consent.opted_in')} value={count(stats.opted_in)} />
-              <Kpi label={t('campaigns.segments.excluded')} value={count(stats.opted_out + stats.suppressed)} sub={t('campaigns.segments.excludedSub', { out: stats.opted_out, suppressed: stats.suppressed })} />
-            </KpiGrid>
+            <WidgetArea area="console.marketing.campaigns.segment.kpis">
+              <Kpi key="contacts" label={t('campaigns.segments.contacts')} value={count(stats.total)} />
+              <Kpi key="with_email" label={t('campaigns.segments.withEmail')} value={count(stats.email)} />
+              <Kpi key="with_phone" label={t('campaigns.segments.withPhone')} value={count(stats.phone)} />
+              <Kpi key="opted_in" label={t('campaigns.consent.opted_in')} value={count(stats.opted_in)} />
+              <Kpi key="excluded" label={t('campaigns.segments.excluded')} value={count(stats.opted_out + stats.suppressed)} sub={t('campaigns.segments.excludedSub', { out: stats.opted_out, suppressed: stats.suppressed })} />
+            </WidgetArea>
             {stats.sample.length > 0 && (
               <ul className="divide-y divide-border-default/60 text-sm">
                 {stats.sample.slice(0, 8).map(c => (

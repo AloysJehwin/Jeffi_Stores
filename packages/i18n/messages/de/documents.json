@@ -353,13 +353,6 @@
       "thanks": "Vielen Dank für Ihre Lieferung.",
       "subject": "Wareneingangsbestätigung – Bestellung {number} ({status})"
     },
-    "rfq": {
-      "kicker": "Geschäftskundenportal",
-      "title": "Angebot {number} liegt vor",
-      "intro": "Ihre Angebotsanfrage {rfq} wurde geprüft und ein Angebot für Sie erstellt.",
-      "review": "Bitte prüfen Sie das Angebot. Wenn Sie Fragen haben, antworten Sie einfach auf diese E-Mail.",
-      "subject": "Angebot {number} liegt vor – {brand}"
-    },
     "supplierCode": "Lieferantencode: {code}"
   },
   "platform": {

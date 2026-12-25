@@ -87,24 +87,27 @@ export default function GroupOverview({ dim }: { dim: 'category' | 'brand' }) {
       kpis={d => (
         <>
           <Kpi
+            key="active_groups"
             label={activeLabel}
             value={count(d.totals.active)}
             sub={t('categories.overview.inTotal', { count: count(d.totals.groups) })}
           />
           <Kpi
+            key="active_products"
             label={t('categories.overview.activeProducts')}
             value={count(d.totals.products)}
             sub={d.totals.unassigned ? (dim === 'category' ? t('categories.overview.unassigned', { count: count(d.totals.unassigned) }) : t('brands.overview.unassigned', { count: count(d.totals.unassigned) })) : undefined}
           />
-          <Kpi label={t('categories.overview.stockValue')} value={money(d.totals.stockValue)} sub={t('categories.overview.atCost')} />
+          <Kpi key="stock_value" label={t('categories.overview.stockValue')} value={money(d.totals.stockValue)} sub={t('categories.overview.atCost')} />
           <Kpi
+            key="sales"
             label={t('categories.overview.sales')}
             value={money(d.totals.sales)}
             delta={delta(d.totals.sales, d.totals.prevSales)}
             highlight
           />
-          <Kpi label={t('categories.overview.empty')} value={count(d.totals.empty)} sub={t('categories.overview.noProducts')} />
-          <Kpi label={t('categories.overview.unused')} value={count(d.totals.unused)} sub={t('categories.overview.noSale')} />
+          <Kpi key="empty" label={t('categories.overview.empty')} value={count(d.totals.empty)} sub={t('categories.overview.noProducts')} />
+          <Kpi key="unused" label={t('categories.overview.unused')} value={count(d.totals.unused)} sub={t('categories.overview.noSale')} />
         </>
       )}
       extra={d => (

@@ -20,6 +20,7 @@ import LivePrices from '../messaging/LivePrices'
 import CopyButton from '../api-keys/CopyButton'
 import PdfLink from './PdfLink'
 import { useIsMobile } from '@/hooks/useIsMobile'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 import Ltr from '@/components/ui/Ltr'
 
 interface Doc { id: string; type: string; number: string; template: string; totals: { total: number }; pdf_url: string; view_url: string; price_inr: number; created_at: string }
@@ -117,12 +118,18 @@ function DocumentList({ prices }: { prices: Record<string, number> }) {
     </Card>
     <Pager page={page} hasNext={hasNext} onPage={go} />
     </div>
-    <LivePrices
-      title={t('documents.pricesTitle')}
-      columns="grid-cols-2 sm:grid-cols-3 xl:grid-cols-6"
-      items={DOCUMENT_TYPES.map(type => ({ key: type, label: t(`documents.typeNames.${type}`), price: prices[type], icon: TYPE_ICON[type] }))}
-      notes={[t('site.api.perDocumentNote')]}
-    />
+    {/* LivePrices draws nothing without a price: no area then. */}
+    {DOCUMENT_TYPES.some(type => typeof prices[type] === 'number') && (
+      <WidgetArea area="portal.documents.prices" kind="blocks" cols={1}>
+        <LivePrices
+          key="prices"
+          title={t('documents.pricesTitle')}
+          columns="grid-cols-2 sm:grid-cols-3 xl:grid-cols-6"
+          items={DOCUMENT_TYPES.map(type => ({ key: type, label: t(`documents.typeNames.${type}`), price: prices[type], icon: TYPE_ICON[type] }))}
+          notes={[t('site.api.perDocumentNote')]}
+        />
+      </WidgetArea>
+    )}
     </>
   )
 }

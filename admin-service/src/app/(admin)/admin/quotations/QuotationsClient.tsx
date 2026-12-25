@@ -939,7 +939,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list', o
         {section === 'list' && (
           <div data-tour="quotations.filters">
             <ListFilters
-              entity="quotations"
+              entity="quotations" cards="quotations.list.kpis"
               fields={QUOTATION_FIELDS}
               aliases={QUOTATION_ALIASES}
               search={QUOTATION_SEARCH}

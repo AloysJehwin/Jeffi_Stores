@@ -24,22 +24,28 @@ vi.mock('@/lib/export/branding', () => ({
   loadBrand: vi.fn(async () => ({ name: 'Store', legalName: '', gstin: '', address: '', phone: '', email: '', logo: null })),
   adminDisplayName: vi.fn(async () => 'Admin'),
 }))
+const store = vi.hoisted(() => ({ region: null as unknown }))
 vi.mock('@/lib/region/store-region-server', async importOriginal => {
   const { INDIA_REGION } = await import('@/lib/region/store-region')
-  return { ...(await importOriginal<any>()), getStoreRegion: vi.fn(async () => INDIA_REGION) }
+  return { ...(await importOriginal<any>()), getStoreRegion: vi.fn(async () => store.region ?? INDIA_REGION) }
 })
+vi.mock('@/lib/shipping/aggregators/ship24-account', async importOriginal => ({ ...(await importOriginal<any>()), withReturnLegs: async (r: unknown) => r }))
 
 import { GET, POST, PUT, DELETE } from '@admin/app/api/(admin)/admin/export/[key]/route'
 import { savePreset } from '@/lib/export/presets'
+import { defaultsForCountry } from '@/lib/region/store-region'
+import { queryMany } from '@/lib/shared/db'
 
 const params = (key: string) => ({ params: Promise.resolve({ key }) })
 const req = (method: string, key: string, body?: unknown, qs = '') =>
   new NextRequest(`http://localhost/api/admin/export/${key}${qs}`, { method, body: body ? JSON.stringify(body) : undefined, headers: { 'content-type': 'application/json' } })
 
+const GERMANY = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
 const options = { format: 'csv', scope: 'filtered', columns: ['order_number', 'date', 'total'], filters: {}, branding: { header: false } }
 
 beforeEach(() => {
   vi.clearAllMocks()
+  store.region = null
   auth.admin = { adminId: 'a1', role: 'manager', scopes: ['orders:read'] }
   client.query.mockImplementation(async (sql: string) => {
     if (sql.includes('statement_timeout')) return { rows: [] }
@@ -77,6 +83,50 @@ describe('/api/admin/export/[key]', () => {
     expect(text).toContain('Total,,150.00')
     const sql = client.query.mock.calls.map(c => c[0]).find((s: string) => s.includes('o.order_number AS'))
     expect(sql).toContain("o.status")
+  })
+
+  it('counts and writes every order while nothing on offer is unticked, in India and abroad', async () => {
+    const choices = async () => (await (await GET(req('GET', 'orders'), params('orders'))).json()).defaults.filters as Record<string, string[]>
+    // The count's and the file's query, by what they narrow the orders to.
+    const narrowedTo = async (filters: Record<string, string[]>) => {
+      client.query.mockClear()
+      const body = { options: { ...options, filters } }
+      await POST(req('POST', 'orders', { ...body, action: 'count' }), params('orders'))
+      await (await POST(req('POST', 'orders', body), params('orders'))).text()
+      return client.query.mock.calls
+        .filter(([sql]) => sql.includes('FROM orders'))
+        .map(([sql, args]) => ({ by: [...sql.matchAll(/o\.(source|status|payment_status|payment_mode|shipment_status) IN \(/g)].map(m => m[1]), args }))
+    }
+
+    const india = await choices()
+    expect(india.shipment_status).toContain('rto_delivered')
+    expect(await narrowedTo(india)).toEqual([{ by: [], args: [] }, { by: [], args: [] }])
+
+    store.region = GERMANY
+    const germany = await choices()
+    expect(germany.shipment_status).not.toContain('rto_delivered')
+    expect(germany.source).not.toContain('amazon')
+    expect(await narrowedTo(germany)).toEqual([{ by: [], args: [] }, { by: [], args: [] }])
+    const delivered = { by: ['shipment_status'], args: ['delivered'] }
+    expect(await narrowedTo({ ...germany, shipment_status: ['delivered'] })).toEqual([delivered, delivered])
+  })
+
+  it("lists an overview's last 30 days up to the store's own today", async () => {
+    auth.admin = { adminId: 'a1', role: 'manager', scopes: ['campaigns:read'] }
+    const key = 'loyalty.top-earners'
+    const days = async () => {
+      vi.mocked(queryMany).mockClear()
+      await (await POST(req('POST', key, { options: { ...options, columns: ['name', 'earned'] } }), params(key))).text()
+      return vi.mocked(queryMany).mock.calls.map(c => c[1])
+    }
+    vi.useFakeTimers({ now: new Date('2026-12-24T20:00:00Z'), toFake: ['Date'] })
+    try {
+      expect(await days()).toEqual([['2026-10-27', '2026-11-26', '2026-12-25']])
+      store.region = GERMANY
+      expect(await days()).toEqual([['2026-10-26', '2026-11-25', '2026-12-24']])
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('rejects a bad body and an empty selection', async () => {

@@ -90,7 +90,7 @@ export default async function MailerPage({ searchParams }: { searchParams: Promi
       ) : (
         <>
           <div data-tour="messaging.filters">
-          <ListFilters entity="messaging" fields={MESSAGING_FIELDS} search={{ ...MESSAGING_SEARCH, placeholder: t('messaging.searchPlaceholder') }} noun={t('messaging.noun')} tab="list" exportable />
+          <ListFilters entity="messaging" cards="marketing.messaging.list.kpis" fields={MESSAGING_FIELDS} search={{ ...MESSAGING_SEARCH, placeholder: t('messaging.searchPlaceholder') }} noun={t('messaging.noun')} tab="list" exportable />
           </div>
           <div data-tour="messaging.table">
           <Suspense

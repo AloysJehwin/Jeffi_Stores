@@ -7,6 +7,7 @@ import { ApiOverview, Surfaces } from '@controller/components/admin/ecom/tabs/Ov
 import HealthSummary from '@controller/components/admin/ecom/detail/HealthSummary'
 import RunningNow from '@controller/components/admin/ecom/detail/RunningNow'
 import ProvisioningLogsClient from '@controller/components/admin/ecom/ProvisioningLogsClient'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
 export const dynamic = 'force-dynamic'
 
@@ -23,9 +24,11 @@ export default async function StoreStatusDetailPage({ params }: { params: Promis
 
       {d.isStore ? (
         <>
-          <HealthSummary d={d} />
-          <RunningNow d={d} />
-          <Surfaces t={d.t} />
+          <WidgetArea area="console.store_status.store" kind="blocks" cols={1} outside className="space-y-5">
+            <HealthSummary key="health" d={d} />
+            <RunningNow key="running" d={d} />
+            <Surfaces key="surfaces" t={d.t} />
+          </WidgetArea>
           <section className="space-y-3 min-w-0">
             <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">{t('storeStatus.timeline')}</h2>
             <ProvisioningLogsClient tenantId={d.t.id} />

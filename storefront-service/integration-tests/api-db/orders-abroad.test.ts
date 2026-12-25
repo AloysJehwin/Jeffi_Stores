@@ -254,6 +254,27 @@ describe.skipIf(!API_DB_ENABLED)('orders of stores outside India (real DB)', () 
       expect(await saved(placed.body.order.id)).toMatchObject({ currency: 'EUR', subtotal: 39.95, shipping: 12.9, tax: 0, total: 52.85, country: 'FR', paid_in: 'EUR', due: 52.85 })
     })
 
+    it("keeps a business buyer's tax ID on the order, and the person as its customer", async () => {
+      const type = (user_type: string) => db.query(`UPDATE users SET user_type = $2 WHERE id = $1`, [userId, user_type])
+      await type('business')
+      await db.query(
+        `INSERT INTO business_profiles (user_id, company_name, gst_number, business_address, industry)
+         VALUES ($1, 'Vogel Handel GmbH', ' DE811234567 ', 'Torstrasse 5, Berlin', 'Retail')`,
+        [userId]
+      )
+      try {
+        const { body: signed } = await post(store, 'intent', { productId: mug, qty: 1 })
+        const placed = await post(store, 'buyNowOrder', { paymentMethod: 'manual_method', manualMethodId: PAYPAL.id, intent: signed.intent, shippingAddress: BERLIN })
+        expect(placed.status).toBe(200)
+        expect(await rows(`SELECT buyer_gstin, customer_name FROM orders WHERE id = $1`, [placed.body.order.id])).toEqual([
+          { buyer_gstin: 'DE811234567', customer_name: 'Lena Vogel' },
+        ])
+      } finally {
+        await db.query(`DELETE FROM business_profiles WHERE user_id = $1`, [userId])
+        await type('customer')
+      }
+    })
+
     it('refuses what it does not offer and saves nothing', async () => {
       await putInCart(mug, 1)
       const count = async () => (await rows(`SELECT count(*)::int AS n FROM orders WHERE user_id = $1`, [userId]))[0].n

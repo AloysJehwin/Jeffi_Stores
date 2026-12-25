@@ -166,7 +166,9 @@ function Body({ d }: { d: Overview }) {
         {india && <Kpi label={t('financial.kpi.codAwaiting')} value={money(d.cod.awaiting_remittance)} sub={t('financial.overview.deliveredCount', { count: count(d.cod.awaiting_remittance_count) })} href={ap('/admin/financial?tab=cod_remittance')} />}
       </WidgetArea>
 
+      <WidgetArea area="financial.overview.attention" kind="blocks" cols={1}>
       <NeedsAttention d={d} />
+      </WidgetArea>
 
       <WidgetArea area="financial.overview.trend" kind="blocks" cols={1}>
       <SplitRow
@@ -202,7 +204,9 @@ function Body({ d }: { d: Overview }) {
       </WidgetArea>
 
       {d.payables.top_suppliers.length > 0 && (
+        <WidgetArea area="financial.overview.top_payables" kind="blocks" cols={1}>
         <TopPayablesCard items={d.payables.top_suppliers.map(s => ({ name: s.name || t('financial.overview.unknownSupplier'), value: s.amount, sub: money(s.amount) }))} />
+        </WidgetArea>
       )}
     </div>
   )

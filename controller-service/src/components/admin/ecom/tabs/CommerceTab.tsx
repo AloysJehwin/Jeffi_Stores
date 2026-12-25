@@ -3,25 +3,12 @@ import type { TenantDetail, BankAccount, TenantBilling } from '@/lib/tenant-regi
 import { Field, FieldGrid, Mono, Section, StatusPill } from '../EcomUI'
 import { inr, money, rowRegion } from '../cells'
 import { LedgerTable, TransactionsTable, type TablePage } from '../detail/BillingTables'
+import { MoneyStat as Stat } from '../EcomCards'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
 function maskAccount(n: string | null): string {
   if (!n) return '—'
   return n.length <= 4 ? n : `••••${n.slice(-4)}`
-}
-
-function Stat({ label, value, tone }: { label: string; value: string; tone?: 'good' | 'bad' }) {
-  return (
-    <div className="rounded-lg border border-border-default bg-surface-secondary px-3 py-2.5 sm:px-4 sm:py-3 min-w-0">
-      <div className="text-[11px] sm:text-xs uppercase tracking-wide text-foreground-muted truncate" title={label}>{label}</div>
-      <div
-        className={`text-base sm:text-lg font-semibold mt-0.5 tabular-nums break-words ${
-          tone === 'good' ? 'text-green-600 dark:text-green-400' : tone === 'bad' ? 'text-red-600 dark:text-red-400' : 'text-foreground'
-        }`}
-      >
-        {value}
-      </div>
-    </div>
-  )
 }
 
 export default function CommerceTab({
@@ -49,16 +36,16 @@ export default function CommerceTab({
         {!billing || billing.transactionCount === 0 ? (
           <p className="text-sm text-foreground-muted">{tr('tenantTabs.commerce.noTransactions')}</p>
         ) : (
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3">
-            <Stat label={tr('tenantTabs.commerce.gmv')} value={cur(totals!.gross)} />
-            <Stat label={tr('tenantTabs.commerce.commission')} value={cur(totals!.commission)} />
-            <Stat label={tr('tenantTabs.commerce.gatewayFees')} value={cur(totals!.fees)} />
-            <Stat label={tr('tenantTabs.commerce.storeShare')} value={cur(totals!.tenantShare)} />
-            <Stat label={tr('tenantTabs.commerce.settlementBalance')} value={inr(billing.balance, 2)} tone={billing.balance >= 0 ? 'good' : 'bad'} />
-            <Stat label={tr('tenantTabs.commerce.transactions')} value={billing.transactionCount.toLocaleString('en-IN')} />
-            <Stat label={tr('tenantTabs.commerce.prepaid')} value={cur(prepaidGross)} />
-            <Stat label={tr('tenantTabs.commerce.cod')} value={cur(totals!.codGross)} />
-          </div>
+          <WidgetArea area="console.tenant.commerce.money" className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3">
+            <Stat key="gmv" label={tr('tenantTabs.commerce.gmv')} value={cur(totals!.gross)} />
+            <Stat key="commission" label={tr('tenantTabs.commerce.commission')} value={cur(totals!.commission)} />
+            <Stat key="gateway_fees" label={tr('tenantTabs.commerce.gatewayFees')} value={cur(totals!.fees)} />
+            <Stat key="store_share" label={tr('tenantTabs.commerce.storeShare')} value={cur(totals!.tenantShare)} />
+            <Stat key="settlement_balance" label={tr('tenantTabs.commerce.settlementBalance')} value={inr(billing.balance, 2)} tone={billing.balance >= 0 ? 'good' : 'bad'} />
+            <Stat key="transactions" label={tr('tenantTabs.commerce.transactions')} value={billing.transactionCount.toLocaleString('en-IN')} />
+            <Stat key="prepaid" label={tr('tenantTabs.commerce.prepaid')} value={cur(prepaidGross)} />
+            <Stat key="cod" label={tr('tenantTabs.commerce.cod')} value={cur(totals!.codGross)} />
+          </WidgetArea>
         )}
       </Section>
 

@@ -6,6 +6,8 @@ import { TabActionsHost } from '@/components/admin/channels/ui'
 import { planSlugs } from '@/lib/tenant-registry'
 import { loadEcomRows } from '@controller/lib/ecom/rows'
 import { EcomHero, EcomFilters } from '@controller/components/admin/ecom/EcomUI'
+import { EcomNoteCard } from '@controller/components/admin/ecom/EcomCards'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 import { inr, otherSales, otherSalesText } from '@controller/components/admin/ecom/cells'
 import EcomTabs, { ecomTab } from '../_components/EcomTabs'
 import { EcomBillingTable } from '../_components/EcomTables'
@@ -47,8 +49,9 @@ export default async function EcomBillingPage({ searchParams }: { searchParams: 
       <PageHeader title={t('nav.billing')} description={t('billing.description')} />
       <EcomTabs base="/billing" active="list" listLabel={t('billing.allStores')} extra={[profitability]} />
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <WidgetArea area="console.billing.list.hero" kind="blocks" cols={2} className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <EcomHero
+          key="mrr"
           label={t('billing.list.mrr')}
           value={inr(totals.mrr)}
           tiles={[
@@ -58,13 +61,12 @@ export default async function EcomBillingPage({ searchParams }: { searchParams: 
             { value: inr(totals.gmv30), label: t('billing.list.gmv30'), hint: others.length ? otherSalesText(t, others, locale) : undefined },
           ]}
         />
-        <div className="bg-surface-elevated rounded-xl border border-border-default p-4 sm:p-5 lg:min-h-[14rem] flex flex-col justify-center min-w-0">
-          <p className="text-sm font-semibold uppercase tracking-wide text-foreground mb-2">{t('billing.list.settlementTitle')}</p>
+        <EcomNoteCard key="settlement" title={t('billing.list.settlementTitle')}>
           <p className="text-sm text-foreground-muted">
             {t('billing.list.settlementBody')}
           </p>
-        </div>
-      </div>
+        </EcomNoteCard>
+      </WidgetArea>
 
       <EcomFilters plans={plans} />
 

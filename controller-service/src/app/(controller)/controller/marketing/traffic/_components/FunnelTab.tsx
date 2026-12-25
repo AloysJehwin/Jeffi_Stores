@@ -1,8 +1,9 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { Empty, Kpi, KpiGrid, Section, Table, change, count, pct, type Col } from '@/components/admin/channels/ui'
+import { Empty, Kpi, Section, Table, change, count, pct, type Col } from '@/components/admin/channels/ui'
 import { chartColor } from '@/components/admin/traffic/charts'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 import type { EcomFunnel, EcomFunnelRow } from '@controller/lib/marketing/ecom-traffic/types'
 import { Note, PointChange, rateText, ratio, serverLabel } from './shared'
 
@@ -33,60 +34,62 @@ export default function FunnelTab({ data }: { data: EcomFunnel }) {
 
   return (
     <div className="space-y-5 max-md:space-y-4">
-      <KpiGrid>
-        <Kpi label={visits} value={count(first.count)} delta={change(first.count, first.prevCount)} />
-        <Kpi label={t('traffic.funnel.signedUp')} value={pct(signup?.overallRate, 1)} sub={visitsCount(signup?.count)} delta={change(signup?.count ?? 0, signup?.prevCount ?? 0)} highlight />
-        <Kpi label={t('traffic.funnel.startedCheckout')} value={pct(checkout?.overallRate, 1)} sub={visitsCount(checkout?.count)} />
-        <Kpi label={t('traffic.funnel.paid')} value={pct(paid?.overallRate, 1)} sub={visitsCount(paid?.count)} delta={change(paid?.count ?? 0, paid?.prevCount ?? 0)} />
-        <Kpi label={t('traffic.funnel.leftCheckout')} value={count(data.abandoned)} sub={checkout?.count ? t('traffic.funnel.ofStarted', { share: rateText(data.abandoned, checkout.count, 0) }) : t('traffic.funnel.startedNotPaid')} />
-      </KpiGrid>
+      <WidgetArea area="console.marketing.traffic.funnel.kpis">
+        <Kpi key="visits" label={visits} value={count(first.count)} delta={change(first.count, first.prevCount)} />
+        <Kpi key="signed_up" label={t('traffic.funnel.signedUp')} value={pct(signup?.overallRate, 1)} sub={visitsCount(signup?.count)} delta={change(signup?.count ?? 0, signup?.prevCount ?? 0)} highlight />
+        <Kpi key="started_checkout" label={t('traffic.funnel.startedCheckout')} value={pct(checkout?.overallRate, 1)} sub={visitsCount(checkout?.count)} />
+        <Kpi key="paid" label={t('traffic.funnel.paid')} value={pct(paid?.overallRate, 1)} sub={visitsCount(paid?.count)} delta={change(paid?.count ?? 0, paid?.prevCount ?? 0)} />
+        <Kpi key="left_checkout" label={t('traffic.funnel.leftCheckout')} value={count(data.abandoned)} sub={checkout?.count ? t('traffic.funnel.ofStarted', { share: rateText(data.abandoned, checkout.count, 0) }) : t('traffic.funnel.startedNotPaid')} />
+      </WidgetArea>
 
-      <Section title={t('traffic.funnel.signupFunnel')}>
-        <div className="space-y-1">
-          {data.steps.map((s, i) => (
-            <div key={s.key}>
-              {i > 0 && (
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 py-1.5 ps-5 text-xs">
-                  {s.dropOff > 0 ? (
-                    <span className="font-medium text-red-500">{t('traffic.funnel.dropped', { count: count(s.dropOff), share: pct(s.stepRate == null ? null : 1 - s.stepRate, 0) })}</span>
-                  ) : (
-                    <span className="font-medium text-green-600 dark:text-green-400">{t('traffic.funnel.noDrop')}</span>
-                  )}
-                  <span className="text-foreground-muted">{t('traffic.funnel.stepBefore', { step: pct(s.stepRate, 1), before: pct(s.prevStepRate, 1) })}</span>
-                  <PointChange cur={s.stepRate} prev={s.prevStepRate} />
-                </div>
-              )}
-              <div className="rounded-lg border border-border-default overflow-hidden">
-                <div className="flex flex-wrap items-center gap-3 px-4 py-3 bg-surface-secondary">
-                  <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: COLORS[i] }} />
-                  {/* i18n-keys: controller.marketing.traffic.funnel.steps.* */}
-                  <span className="text-sm font-semibold text-foreground flex-1 min-w-[140px]">{STEPS.includes(s.key) ? t(`traffic.funnel.steps.${s.key}`) : s.label}</span>
-                  <span className="text-sm text-foreground-secondary tabular-nums">{count(s.count)}</span>
-                  <span className="text-xs text-foreground-muted tabular-nums">{t('traffic.funnel.before', { count: count(s.prevCount) })}</span>
-                  <span className="font-bold text-foreground w-16 text-end tabular-nums">{pct(s.overallRate, 1)}</span>
-                </div>
-                <div className="px-4 py-2">
-                  <div className="h-2.5 rounded-full bg-surface-secondary">
-                    <div className="h-full rounded-full" style={{ width: `${(s.overallRate ?? 0) * 100}%`, backgroundColor: COLORS[i] }} />
+      <WidgetArea area="console.marketing.traffic.funnel.chart" kind="blocks" cols={1}>
+        <Section key="signup_funnel" title={t('traffic.funnel.signupFunnel')}>
+          <div className="space-y-1">
+            {data.steps.map((s, i) => (
+              <div key={s.key}>
+                {i > 0 && (
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 py-1.5 ps-5 text-xs">
+                    {s.dropOff > 0 ? (
+                      <span className="font-medium text-red-500">{t('traffic.funnel.dropped', { count: count(s.dropOff), share: pct(s.stepRate == null ? null : 1 - s.stepRate, 0) })}</span>
+                    ) : (
+                      <span className="font-medium text-green-600 dark:text-green-400">{t('traffic.funnel.noDrop')}</span>
+                    )}
+                    <span className="text-foreground-muted">{t('traffic.funnel.stepBefore', { step: pct(s.stepRate, 1), before: pct(s.prevStepRate, 1) })}</span>
+                    <PointChange cur={s.stepRate} prev={s.prevStepRate} />
+                  </div>
+                )}
+                <div className="rounded-lg border border-border-default overflow-hidden">
+                  <div className="flex flex-wrap items-center gap-3 px-4 py-3 bg-surface-secondary">
+                    <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: COLORS[i] }} />
+                    {/* i18n-keys: controller.marketing.traffic.funnel.steps.* */}
+                    <span className="text-sm font-semibold text-foreground flex-1 min-w-[140px]">{STEPS.includes(s.key) ? t(`traffic.funnel.steps.${s.key}`) : s.label}</span>
+                    <span className="text-sm text-foreground-secondary tabular-nums">{count(s.count)}</span>
+                    <span className="text-xs text-foreground-muted tabular-nums">{t('traffic.funnel.before', { count: count(s.prevCount) })}</span>
+                    <span className="font-bold text-foreground w-16 text-end tabular-nums">{pct(s.overallRate, 1)}</span>
+                  </div>
+                  <div className="px-4 py-2">
+                    <div className="h-2.5 rounded-full bg-surface-secondary">
+                      <div className="h-full rounded-full" style={{ width: `${(s.overallRate ?? 0) * 100}%`, backgroundColor: COLORS[i] }} />
+                    </div>
                   </div>
                 </div>
               </div>
-            </div>
-          ))}
-        </div>
-        <div className="mt-3">
-          <Note>{t('traffic.funnel.note')}</Note>
-        </div>
-      </Section>
+            ))}
+          </div>
+          <div className="mt-3">
+            <Note>{t('traffic.funnel.note')}</Note>
+          </div>
+        </Section>
+      </WidgetArea>
 
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-5 max-md:gap-4">
-        <Section title={t('traffic.byDevice')}>
+      <WidgetArea area="console.marketing.traffic.funnel.split" kind="blocks" cols={2} className="grid grid-cols-1 xl:grid-cols-2 gap-5 max-md:gap-4">
+        <Section key="by_device" title={t('traffic.byDevice')}>
           <Table rows={data.byDevice} cols={bdCols(t('traffic.cols.device'))} rowKey={r => r.key} empty={noVisits} />
         </Section>
-        <Section title={t('traffic.byChannel')}>
+        <Section key="by_channel" title={t('traffic.byChannel')}>
           <Table rows={data.byChannel} cols={bdCols(t('traffic.cols.channel'))} rowKey={r => r.key} empty={noVisits} />
         </Section>
-      </div>
+      </WidgetArea>
     </div>
   )
 }

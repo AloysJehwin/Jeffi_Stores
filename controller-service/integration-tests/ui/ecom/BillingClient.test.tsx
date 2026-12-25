@@ -3,7 +3,7 @@ import { render, screen, fireEvent } from '@testing-library/react'
 import { ToastProvider } from '@/contexts/ToastContext'
 
 const refresh = vi.fn<(...a: any[]) => any>()
-vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh }) }))
+vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh }), useSearchParams: () => new URLSearchParams() }))
 
 import { StoreRegionProvider } from '@controller/components/ecom/StoreRegion'
 import BillingClient from '@controller/app/(ecom)/ecom/dashboard/billing/BillingClient'
@@ -41,6 +41,8 @@ const mockFetch = (ok: boolean, body: any) => {
   vi.stubGlobal('fetch', f)
   return f
 }
+// The first card area in a file reads the saved layouts once: leave that call out.
+const sent = (f: any) => f.mock.calls.filter((c: any[]) => !String(c[0]).includes('/layouts'))
 
 describe('BillingClient', () => {
   it('shows the plan, status, next charge, payment method and the line total incl. GST', () => {
@@ -117,8 +119,8 @@ describe('BillingClient', () => {
     expect(screen.getByText(/switch off on 10 Dec 2026/)).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Pay now' }))
     expect(await screen.findByText('Opening Razorpay to complete the payment…')).toBeInTheDocument()
-    expect(f.mock.calls[0][0]).toBe('/api/ecom/billing/subscription?tenant=acme')
-    expect(JSON.parse(f.mock.calls[0][1].body)).toEqual({ action: 'pay_now' })
+    expect(sent(f)[0][0]).toBe('/api/ecom/billing/subscription?tenant=acme')
+    expect(JSON.parse(sent(f)[0][1].body)).toEqual({ action: 'pay_now' })
     expect(loc.href).toBe('https://rzp.io/pay')
   })
 
@@ -149,8 +151,8 @@ describe('BillingClient', () => {
     expect(screen.getByText(/closes your store at cycle end/)).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Yes, cancel' }))
     expect(await screen.findByText(/your store stays live until the end of the current billing cycle/)).toBeInTheDocument()
-    expect(f.mock.calls[0][0]).toBe('/api/ecom/provisioning')
-    expect(JSON.parse(f.mock.calls[0][1].body)).toEqual({ action: 'deprovision', tenantId: 't1' })
+    expect(sent(f)[0][0]).toBe('/api/ecom/provisioning')
+    expect(JSON.parse(sent(f)[0][1].body)).toEqual({ action: 'deprovision', tenantId: 't1' })
     expect(refresh).toHaveBeenCalled()
   })
 
@@ -168,7 +170,7 @@ describe('BillingClient', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Close store' }))
       fireEvent.click(screen.getByRole('button', { name: 'Yes, close it' }))
       expect(await screen.findByText(/Your store closes on 1 Jan 2027\. You can keep it/)).toBeInTheDocument()
-      expect(JSON.parse(f.mock.calls[0][1].body)).toEqual({ action: 'deprovision', tenantId: 't1' })
+      expect(JSON.parse(sent(f)[0][1].body)).toEqual({ action: 'deprovision', tenantId: 't1' })
       expect(refresh).toHaveBeenCalled()
     })
 
@@ -179,7 +181,7 @@ describe('BillingClient', () => {
       expect(screen.queryByRole('button', { name: 'Close store' })).toBeNull()
       fireEvent.click(screen.getByRole('button', { name: 'Keep my store' }))
       expect(await screen.findByText('Your store stays open.')).toBeInTheDocument()
-      expect(JSON.parse(f.mock.calls[0][1].body)).toEqual({ action: 'keep', tenantId: 't1' })
+      expect(JSON.parse(sent(f)[0][1].body)).toEqual({ action: 'keep', tenantId: 't1' })
     })
 
     it('offers it neither to our own shop nor to a store that is not built yet', () => {
@@ -206,7 +208,7 @@ describe('BillingClient', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Cancel subscription' }))
     fireEvent.click(screen.getByRole('button', { name: 'Yes, cancel' }))
     expect(await screen.findByText(/Your sites stay online until the end of this billing cycle/)).toBeInTheDocument()
-    expect(JSON.parse(f.mock.calls[0][1].body)).toEqual({ action: 'cancel' })
+    expect(JSON.parse(sent(f)[0][1].body)).toEqual({ action: 'cancel' })
   })
 
   it('hides the cancel section for an already ended subscription', () => {

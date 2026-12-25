@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
@@ -14,6 +14,7 @@ import { DataTable, DraftLockBadge, StatusBadge, useListSort, type DataCol } fro
 import type { DraftLockChip } from '@/lib/client/draft-lock-client'
 import { OffersListLoading } from './OffersLoading'
 import { ExportButton } from '@/components/admin/export/ExportButton'
+import { AddListCards, ListCards } from '@/components/admin/widgets/ListCards'
 
 interface OfferListRow {
   id: string
@@ -33,6 +34,7 @@ export default function OffersListClient({ canWrite: canWriteProp }: { canWrite:
   const tc = useTranslations('common')
   const hasWriteScope = useCanWrite('coupons:write')
   const canWrite = canWriteProp && hasWriteScope
+  const cardsOpener = useRef<(() => void) | null>(null)
   const [offers, setOffers] = useState<OfferListRow[]>([])
   const [loading, setLoading] = useState(true)
   const [loaded, setLoaded] = useState(false)
@@ -132,6 +134,8 @@ export default function OffersListClient({ canWrite: canWriteProp }: { canWrite:
         </p>
       </div>
 
+      <ListCards area="offers.list.kpis" opener={cardsOpener} className="" />
+
       {!loaded ? (
         <OffersListLoading />
       ) : (
@@ -143,6 +147,7 @@ export default function OffersListClient({ canWrite: canWriteProp }: { canWrite:
         search={{ placeholder: t('offers.list.search'), match: o => `${o.title} ${o.slug}` }}
         toolbar={
           <>
+            <AddListCards opener={cardsOpener} />
             <ExportButton exportKey="offers.list" />
             <RequireWrite scope="coupons:write">
               <button type="button" data-tour="offers.add" onClick={addOffer} disabled={creating} className="control-md bg-accent-500 font-semibold text-white hover:bg-accent-600 disabled:opacity-50">

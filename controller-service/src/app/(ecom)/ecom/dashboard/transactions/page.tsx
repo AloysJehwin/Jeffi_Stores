@@ -8,6 +8,7 @@ import { Card } from '../_components/Card'
 import { EmptyState } from '../_components/EmptyState'
 import { fmtDate, fmtIn, paidWith, salesNextStep } from '../_components/finance'
 import { ListBusy } from '@/components/admin/kit/list-busy'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 import { PAGE_SIZE, pageParam } from '../_components/Pagination'
 import { PageLinks } from '../_components/Pager'
 import MoneyHero, { HeroLabel, HeroStat, HeroStats, Money, heroFigure } from '../wallet/MoneyHero'
@@ -67,21 +68,23 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
         </EmptyState>
       ) : (
         <div className="space-y-6 max-md:space-y-4">
-          <MoneyHero>
-            <HeroLabel>{t('transactions.tiles.earnings')}</HeroLabel>
-            <p className={`mt-2 ${heroFigure}`}>{figure(totals.tenantShare)}</p>
-            <HeroStats>
-              <HeroStat label={t('transactions.tiles.gross')}>{figure(totals.gross)}</HeroStat>
-              <HeroStat label={t('transactions.tiles.fees')}>{figure(totals.commission + totals.fees)}</HeroStat>
-            </HeroStats>
-          </MoneyHero>
-          {totals.gross > 0 && (
-            <Card title={t('transactions.split.title')}>
-              <div className="space-y-4">
-                {split.map(s => <Meter key={s.label} label={s.label} detail={`${fmt(s.value)} · ${((s.value / totals.gross) * 100).toFixed(1)}%`} pct={(s.value / totals.gross) * 100} />)}
-              </div>
-            </Card>
-          )}
+          <WidgetArea area="portal.transactions.summary" kind="blocks" cols={1} outside className="space-y-6 max-md:space-y-4">
+            <MoneyHero key="earnings">
+              <HeroLabel>{t('transactions.tiles.earnings')}</HeroLabel>
+              <p className={`mt-2 ${heroFigure}`}>{figure(totals.tenantShare)}</p>
+              <HeroStats>
+                <HeroStat label={t('transactions.tiles.gross')}>{figure(totals.gross)}</HeroStat>
+                <HeroStat label={t('transactions.tiles.fees')}>{figure(totals.commission + totals.fees)}</HeroStat>
+              </HeroStats>
+            </MoneyHero>
+            {totals.gross > 0 && (
+              <Card key="split" title={t('transactions.split.title')}>
+                <div className="space-y-4">
+                  {split.map(s => <Meter key={s.label} label={s.label} detail={`${fmt(s.value)} · ${((s.value / totals.gross) * 100).toFixed(1)}%`} pct={(s.value / totals.gross) * 100} />)}
+                </div>
+              </Card>
+            )}
+          </WidgetArea>
           <div className="space-y-3">
             {/* i18n-keys: controller.ecom.transactions.filter.* */}
             <FilterChips label={t('transactions.filter.label')} base="/dashboard/transactions" active={show} options={filters.map(value => ({ value, label: t(`transactions.filter.${value}`) }))} />

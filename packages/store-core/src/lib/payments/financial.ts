@@ -304,15 +304,22 @@ export async function getPayables(filters: {
   return { rows: rows || [], summary, total }
 }
 
-export async function getPLReport(from: string, to: string): Promise<{ monthly: PLMonth[]; totals: PLTotals }> {
+/**
+ * How the P&L, the cashflow and the receivables read a timestamp to cut it into days and months: on the database's
+ * clock, as an Indian store's reports always have, or on the store's own (`onStoreClock`, a store abroad).
+ */
+export const reportClock = (onStoreClock: boolean) => (col: string) => (onStoreClock ? `(${col} AT TIME ZONE (SELECT public.store_tz()))` : col)
+
+export async function getPLReport(from: string, to: string, onStoreClock = false): Promise<{ monthly: PLMonth[]; totals: PLTotals }> {
   const toTs = to + ' 23:59:59'
+  const at = reportClock(onStoreClock)
 
   const [revenueRows, refundRows, opexRows] = await Promise.all([
     // Revenue: paid active orders, grouped by month + source
     queryMany<any>(
       `
       SELECT
-        TO_CHAR(DATE_TRUNC('month', COALESCE(o.invoice_date, o.created_at)), 'YYYY-MM') AS month,
+        TO_CHAR(DATE_TRUNC('month', ${at('COALESCE(o.invoice_date, o.created_at)')}), 'YYYY-MM') AS month,
         o.source,
         COALESCE(SUM(o.total_amount), 0)  AS revenue,
         COALESCE(SUM(o.tax_amount), 0)    AS tax_collected,
@@ -328,14 +335,14 @@ export async function getPLReport(from: string, to: string): Promise<{ monthly: 
       ) cogs ON TRUE
       WHERE o.payment_status = 'paid'
         AND o.status NOT IN ('cancelled', 'returned', 'draft', 'cancel_rejected')
-        AND COALESCE(o.invoice_date, o.created_at) >= $1
-        AND COALESCE(o.invoice_date, o.created_at) <= $2
+        AND ${at('COALESCE(o.invoice_date, o.created_at)')} >= $1
+        AND ${at('COALESCE(o.invoice_date, o.created_at)')} <= $2
       GROUP BY 1, 2
 
       UNION ALL
 
       SELECT
-        TO_CHAR(DATE_TRUNC('month', cs.created_at), 'YYYY-MM') AS month,
+        TO_CHAR(DATE_TRUNC('month', ${at('cs.created_at')}), 'YYYY-MM') AS month,
         'cash_sale' AS source,
         COALESCE(SUM(cs.total_amount), 0),
         COALESCE(SUM(cs.tax_amount), 0),
@@ -343,8 +350,8 @@ export async function getPLReport(from: string, to: string): Promise<{ monthly: 
         0
       FROM cash_sales cs
       WHERE cs.payment_status = 'paid'
-        AND cs.created_at >= $1
-        AND cs.created_at <= $2
+        AND ${at('cs.created_at')} >= $1
+        AND ${at('cs.created_at')} <= $2
       GROUP BY 1, 2
     `,
       [from, toTs]
@@ -354,13 +361,13 @@ export async function getPLReport(from: string, to: string): Promise<{ monthly: 
     queryMany<any>(
       `
       SELECT
-        TO_CHAR(DATE_TRUNC('month', COALESCE(o.invoice_date, o.created_at)), 'YYYY-MM') AS month,
+        TO_CHAR(DATE_TRUNC('month', ${at('COALESCE(o.invoice_date, o.created_at)')}), 'YYYY-MM') AS month,
         COALESCE(SUM(o.total_amount), 0) AS refunds
       FROM orders o
       WHERE o.status IN ('cancelled', 'returned')
         AND o.payment_status = 'paid'
-        AND COALESCE(o.invoice_date, o.created_at) >= $1
-        AND COALESCE(o.invoice_date, o.created_at) <= $2
+        AND ${at('COALESCE(o.invoice_date, o.created_at)')} >= $1
+        AND ${at('COALESCE(o.invoice_date, o.created_at)')} <= $2
       GROUP BY 1
     `,
       [from, toTs]
@@ -484,33 +491,34 @@ export async function getPLReport(from: string, to: string): Promise<{ monthly: 
   return { monthly, totals }
 }
 
-export async function getCashflow(from: string, to: string): Promise<{ monthly: CashflowMonth[] }> {
+export async function getCashflow(from: string, to: string, onStoreClock = false): Promise<{ monthly: CashflowMonth[] }> {
   const toTs = to + ' 23:59:59'
+  const at = reportClock(onStoreClock)
 
   const [inRows, poRows, refundRows] = await Promise.all([
     // Cash in: paid active orders + cash sales, by source
     queryMany<any>(
       `
       SELECT
-        TO_CHAR(DATE_TRUNC('month', COALESCE(o.invoice_date, o.created_at)), 'YYYY-MM') AS month,
+        TO_CHAR(DATE_TRUNC('month', ${at('COALESCE(o.invoice_date, o.created_at)')}), 'YYYY-MM') AS month,
         o.source,
         COALESCE(SUM(o.total_amount), 0) AS amount
       FROM orders o
       WHERE o.payment_status = 'paid'
         AND o.status NOT IN ('cancelled', 'returned', 'draft', 'cancel_rejected')
-        AND COALESCE(o.invoice_date, o.created_at) >= $1
-        AND COALESCE(o.invoice_date, o.created_at) <= $2
+        AND ${at('COALESCE(o.invoice_date, o.created_at)')} >= $1
+        AND ${at('COALESCE(o.invoice_date, o.created_at)')} <= $2
       GROUP BY 1, 2
 
       UNION ALL
 
       SELECT
-        TO_CHAR(DATE_TRUNC('month', cs.created_at), 'YYYY-MM') AS month,
+        TO_CHAR(DATE_TRUNC('month', ${at('cs.created_at')}), 'YYYY-MM') AS month,
         'cash_sale' AS source,
         COALESCE(SUM(cs.total_amount), 0)
       FROM cash_sales cs
       WHERE cs.payment_status = 'paid'
-        AND cs.created_at >= $1 AND cs.created_at <= $2
+        AND ${at('cs.created_at')} >= $1 AND ${at('cs.created_at')} <= $2
       GROUP BY 1, 2
     `,
       [from, toTs]
@@ -533,12 +541,12 @@ export async function getCashflow(from: string, to: string): Promise<{ monthly: 
     queryMany<any>(
       `
       SELECT
-        TO_CHAR(DATE_TRUNC('month', o.updated_at), 'YYYY-MM') AS month,
+        TO_CHAR(DATE_TRUNC('month', ${at('o.updated_at')}), 'YYYY-MM') AS month,
         COALESCE(SUM(o.total_amount), 0) AS refunds_out
       FROM orders o
       WHERE o.status IN ('cancelled', 'returned')
         AND o.payment_status = 'paid'
-        AND o.updated_at >= $1 AND o.updated_at <= $2
+        AND ${at('o.updated_at')} >= $1 AND ${at('o.updated_at')} <= $2
       GROUP BY 1
     `,
       [from, toTs]

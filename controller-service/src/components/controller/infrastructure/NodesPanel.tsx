@@ -4,6 +4,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { createFormatters } from '@jeffi/i18n'
 import { Unplug } from 'lucide-react'
 import { Table, type Col } from '@/components/admin/kit/core'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 import { Card, Field, Fields } from '@/components/admin/kit/layout'
 import { EmptyState } from '@/components/admin/kit/states'
 import { badgeCls } from '@/components/admin/kit/tones'
@@ -134,7 +135,8 @@ export default function NodesPanel({ cluster, flagship = null }: { cluster: Clus
   const ready = cluster.nodes.filter(n => n.ready).length
   return (
     <div className="space-y-4">
-      <Card title={t('infrastructure.nodes.clusterName', { name: cluster.name })} hint={cluster.metrics ? undefined : t('infrastructure.nodes.noMetrics')}>
+      <WidgetArea area="console.infrastructure.cluster" kind="blocks" cols={1}>
+      <Card key="cluster" title={t('infrastructure.nodes.clusterName', { name: cluster.name })} hint={cluster.metrics ? undefined : t('infrastructure.nodes.noMetrics')}>
         <Fields cols={3}>
           <Field label={t('infrastructure.nodes.apiServer')} value={cluster.server} mono />
           <Field label={t('infrastructure.nodes.version')} value={cluster.version ?? '—'} />
@@ -144,6 +146,7 @@ export default function NodesPanel({ cluster, flagship = null }: { cluster: Clus
           <Field label={t('infrastructure.nodes.readAt')} value={f.date(cluster.at, { hour: 'numeric', minute: 'numeric', second: 'numeric' })} />
         </Fields>
       </Card>
+      </WidgetArea>
       <Card title={t('infrastructure.nodes.title')} flush>
         <div className="px-2 pb-3 sm:px-3">
           <Table rows={cluster.nodes} cols={nodeCols(t, flagship)} rowKey={n => n.name} empty={t('infrastructure.nodes.empty')} noun={t('infrastructure.nodes.noun')} pageSize={25} />

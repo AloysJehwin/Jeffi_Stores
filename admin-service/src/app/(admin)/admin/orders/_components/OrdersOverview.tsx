@@ -173,7 +173,7 @@ function Body({ d, filters }: { d: Data; filters: string }) {
         )}
       </WidgetArea>
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+      <WidgetArea area="orders.overview.attention" kind="blocks" cols={2} className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <AttentionList items={withAp(d.attention)} />
         <Section title={t('orders.overview.openOrdersNow')}>
           <div className="grid grid-cols-3 gap-2 mb-4 text-center">
@@ -212,7 +212,7 @@ function Body({ d, filters }: { d: Data; filters: string }) {
               ))}
           </ul>
         </Section>
-      </div>
+      </WidgetArea>
 
       <WidgetArea area="orders.overview.trend" kind="blocks" cols={1}>
       <Section title={t('orders.overview.ordersOverTime')}>
@@ -255,6 +255,7 @@ function Body({ d, filters }: { d: Data; filters: string }) {
         </Section>
       </WidgetArea>
 
+      <WidgetArea area="orders.overview.states" kind="blocks" cols={1}>
       <Section title={t('orders.overview.topStates')}>
         <Table
           rows={d.byState}
@@ -273,6 +274,7 @@ function Body({ d, filters }: { d: Data; filters: string }) {
           ]}
         />
       </Section>
+      </WidgetArea>
     </>
   )
 }

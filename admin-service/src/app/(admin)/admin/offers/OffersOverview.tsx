@@ -44,21 +44,23 @@ export default function OffersOverview() {
       skeleton={<OffersOverviewLoading />}
       kpis={d => (
         <>
-          <Kpi label={t('offers.overview.kpi.live')} value={count(d.counts.live, cur)} sub={t('offers.overview.scheduled', { count: d.counts.scheduled, shown: count(d.counts.scheduled, cur) })} />
-          <Kpi label={t('offers.overview.kpi.endingSoon')} value={count(d.counts.expiring, cur)} />
-          <Kpi label={t('offers.overview.kpi.onOffer')} value={count(d.counts.productsOnOffer, cur)} />
+          <Kpi key="live" label={t('offers.overview.kpi.live')} value={count(d.counts.live, cur)} sub={t('offers.overview.scheduled', { count: d.counts.scheduled, shown: count(d.counts.scheduled, cur) })} />
+          <Kpi key="ending_soon" label={t('offers.overview.kpi.endingSoon')} value={count(d.counts.expiring, cur)} />
+          <Kpi key="on_offer" label={t('offers.overview.kpi.onOffer')} value={count(d.counts.productsOnOffer, cur)} />
           <Kpi
+            key="sales"
             label={t('offers.overview.kpi.sales')}
             value={money(d.current.offerSales, 0, cur)}
             delta={delta(d.current.offerSales, d.previousStats.offerSales)}
             highlight
           />
           <Kpi
+            key="orders"
             label={t('offers.overview.kpi.orders')}
             value={count(d.current.offerOrders, cur)}
             delta={delta(d.current.offerOrders, d.previousStats.offerOrders)}
           />
-          <Kpi label={t('offers.overview.kpi.share')} value={pct(ratio(d.current.offerSales, d.current.sales))} />
+          <Kpi key="share" label={t('offers.overview.kpi.share')} value={pct(ratio(d.current.offerSales, d.current.sales))} />
         </>
       )}
       extra={d => (

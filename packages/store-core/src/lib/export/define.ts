@@ -36,6 +36,7 @@ export interface ExportRunContext {
   /** Row ids for the page / selected scopes; null for filtered / all. */
   ids: string[] | null
   range: DateRange
+  /** The choices in the terms of the definition's own lists (see `ownValues`), so `narrowed` reads them in every country. */
   filters: FilterValues
   /** Hard row cap for the format. */
   cap: number
