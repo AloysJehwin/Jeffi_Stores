@@ -444,7 +444,7 @@ export async function commitDraftFromCapture(
   rzpOrderId: string,
   payment: any,
   store: Store,
-  opts: { via?: string; gw?: CaptureGateway; paid?: boolean; inTransaction?: CommitHooks['inTransaction'] } = {}
+  opts: { via?: string; gw?: CaptureGateway; paid?: boolean; inTransaction?: CommitHooks['inTransaction']; ignoreDraftExpiry?: boolean } = {}
 ): Promise<DraftCommit> {
   const paymentId = payment.id
   const paid = opts.paid !== false
@@ -472,8 +472,9 @@ export async function commitDraftFromCapture(
     return { status: 'needs_action', reason: title }
   }
 
-  // A bank transfer can arrive long after the checkout's 30 minutes.
-  const draft = payment.method === 'bank_transfer' ? await verifyDraftToken(intent.draft_token, { ignoreExpiry: true }) : await verifyDraftToken(intent.draft_token)
+  // A bank transfer can arrive long after the checkout's 30 minutes; a gateway whose own session held the checkout open
+  // (Stripe) says so with ignoreDraftExpiry. The amount and the cart are still checked below.
+  const draft = payment.method === 'bank_transfer' || opts.ignoreDraftExpiry ? await verifyDraftToken(intent.draft_token, { ignoreExpiry: true }) : await verifyDraftToken(intent.draft_token)
   if (!draft) return manual('Payment captured but draft expired', `${label} captured ${minorText(intent.amount_paise, intent.currency)} but the checkout session expired.`)
 
   const capturedPaise = payment.amount
