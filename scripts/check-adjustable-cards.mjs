@@ -79,9 +79,14 @@ export function scan(src) {
     let h = null
     // A top-level declaration is no holder: its uses are followed across files.
     if (frames.length) {
-      const from = Math.max(0, pos - 400)
-      const pre = out.slice(from, pos).join('')
-      for (const re of HOLDER_RES) {
+      const win = Math.max(0, pos - 400)
+      const all = out.slice(win, pos).join('')
+      // Without semicolons a statement ends at a line break: only the last declaration can hold the bracket, and only if
+      // no other statement starts after it.
+      const last = [...all.matchAll(/(?:^|[^\w$.])(?:const|let|var|function)\s/g)].pop()
+      const from = win + (last?.index ?? 0)
+      const pre = last ? all.slice(last.index) : ''
+      for (const re of /\n\s*(?:return|if|for|while|switch|throw|case|default|break|continue|try|export)\b/.test(pre) ? [] : HOLDER_RES) {
         const m = re.exec(pre)
         if (!m) continue
         const kw = m[0].search(/(?:const|let|var|function)\s/)

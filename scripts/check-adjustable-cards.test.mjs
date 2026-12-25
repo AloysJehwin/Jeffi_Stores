@@ -48,6 +48,29 @@ test('a card in an area, or held by a variable rendered in one, is fine', () => 
   assert.deepEqual(findings, ['outside Page.tsx Page Kpi'])
 })
 
+test('without semicolons a bracket is held by the last declaration, unless a statement starts after it', () => {
+  const findings = run({
+    [`${A}/x/Board.tsx`]: [
+      "import { WidgetArea } from '@/components/admin/widgets/WidgetArea'",
+      'export default function Board({ ids }) {',
+      "  const label = ids.length ? 'some' : 'none'",
+      '  const tile = id => {',
+      '    switch (id) {',
+      "      case 'a':",
+      '        return <Kpi key={id} label={label} value="1" />',
+      '    }',
+      '  }',
+      '  const extra = ids.length',
+      '  if (extra) {',
+      '    return <ChartCard title="b">x</ChartCard>',
+      '  }',
+      '  return <WidgetArea area="x.board.kpis">{ids.map(tile)}{extra}</WidgetArea>',
+      '}',
+    ].join('\n'),
+  })
+  assert.deepEqual(findings, ['outside Board.tsx Board ChartCard'])
+})
+
 test('a component counts as in an area when every use of it is', () => {
   const files = {
     [`${A}/y/Tiles.tsx`]: "export function Tiles() {\n  return <><Kpi label='a' value='1' /><ChartCard title='t'>x</ChartCard></>\n}\n",
