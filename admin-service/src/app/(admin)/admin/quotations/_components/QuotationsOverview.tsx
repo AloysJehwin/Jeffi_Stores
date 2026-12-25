@@ -128,7 +128,7 @@ function Body({ d }: { d: QuotationOverview }) {
         {t('quotations.overview.note', { days: d.validDays })}
       </p>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+      <WidgetArea area="quotations.overview.attention" kind="blocks" cols={2} className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         <AttentionList items={d.attention.map(a => ({ ...a, href: a.href && ap(a.href) }))} />
         <Section title={t('quotations.overview.expiringSoon')}>
           <Table
@@ -156,7 +156,7 @@ function Body({ d }: { d: QuotationOverview }) {
             ]}
           />
         </Section>
-      </div>
+      </WidgetArea>
 
       <WidgetArea area="quotations.overview.trend" kind="blocks" cols={1}>
       <Section title={t('quotations.overview.overTime')}>
@@ -169,6 +169,7 @@ function Body({ d }: { d: QuotationOverview }) {
       </Section>
       </WidgetArea>
 
+      <WidgetArea area="quotations.overview.top_customers" kind="blocks" cols={1}>
       <Section title={t('quotations.overview.topCustomers')}>
         <Table
           rows={d.topCustomers}
@@ -190,6 +191,7 @@ function Body({ d }: { d: QuotationOverview }) {
           ]}
         />
       </Section>
+      </WidgetArea>
     </>
   )
 }

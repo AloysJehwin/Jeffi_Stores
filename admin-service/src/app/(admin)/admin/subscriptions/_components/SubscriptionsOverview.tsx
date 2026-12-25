@@ -98,7 +98,7 @@ function Body({ d }: { d: SubscriptionOverview }) {
       </WidgetArea>
       <p className="text-[11px] text-foreground-muted -mt-2">{t('subscriptions.overview.note')}</p>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+      <WidgetArea area="subscriptions.overview.attention" kind="blocks" cols={2} className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         <AttentionList
           items={d.attention.map(a => ({ ...a, href: a.href && ap(a.href) }))}
           title={t('subscriptions.overview.needsAttention')}
@@ -125,7 +125,7 @@ function Body({ d }: { d: SubscriptionOverview }) {
             ]}
           />
         </Section>
-      </div>
+      </WidgetArea>
 
       <WidgetArea area="subscriptions.overview.trend" kind="blocks" cols={1}>
       <Section title={t('subscriptions.overview.overTime')}>
