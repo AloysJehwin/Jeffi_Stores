@@ -101,8 +101,9 @@ const MONEY_MARK = /<!--m:(-?\d+(?:\.\d+)?)-->[\s\S]*?<!--\/m-->/g
 const priceMark = (n: number, india: string) => `<!--m:${n}-->${india}<!--/m-->`
 const rupees = (n: number) => `₹${Math.round(n).toLocaleString('en-IN')}`
 
-/** Words the marked prices of rendered mail HTML for its recipient's store. */
 const abroad = (m: Pick<Mail, 'region'>) => !!m.region && 'isIndia' in m.region && m.region.isIndia === false
+
+/** Words the marked prices of rendered mail HTML for its recipient's store. */
 export function wordPrices(html: string, m: Pick<Mail, 'region' | 'f'>): string {
   const out = abroad(m)
   return html.replace(MONEY_MARK, (whole: string, n: string) => (out ? m.f.money(Number(n)) : whole.replace(/<!--m:[^>]*-->|<!--\/m-->/g, '')))
