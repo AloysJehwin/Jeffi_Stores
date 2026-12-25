@@ -25,6 +25,12 @@ export const valueStyle = (look: CardLook | undefined): CSSProperties | undefine
 /** The icon a KPI shows: the chosen one, its own, or none. */
 export const iconOf = (look: CardLook | undefined, own?: ReactNode) => (look?.hideIcon ? null : (look?.icon ?? own))
 
+/** The icon before a KPI's name: the chosen one, its own, or none. */
+export function LookIcon({ look, own }: { look: CardLook | undefined; own?: ReactNode }) {
+  const icon = iconOf(look, own)
+  return icon ? <span className="me-1 inline-flex align-middle [&_svg]:h-3.5 [&_svg]:w-3.5">{icon}</span> : null
+}
+
 /** The info mark beside the name. */
 export function LookNote({ look }: { look: CardLook | undefined }) {
   return look?.note ? <NoteMark text={look.note} /> : null

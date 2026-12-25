@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { cleanup, render, screen } from '@testing-library/react'
 import { CardSlotContext, type CardLook } from '@/components/admin/kit/card-slot'
-import { LookNote, NoSlot, iconOf, useOwnCard, valueSize, valueStyle } from '@controller/components/controller/own-card'
+import { LookIcon, LookNote, NoSlot, iconOf, useOwnCard, valueSize, valueStyle } from '@controller/components/controller/own-card'
 
 function Probe({ label = 'Revenue' }: { label?: string }) {
   const { look, attrs } = useOwnCard()
@@ -46,5 +46,9 @@ describe('own cards', () => {
     expect(iconOf(undefined, 'own')).toBe('own')
     expect(iconOf({ icon: 'chosen' }, 'own')).toBe('chosen')
     expect(iconOf({ hideIcon: true, icon: 'chosen' }, 'own')).toBeNull()
+    const { container } = render(<LookIcon look={{ hideIcon: true }} own="own" />)
+    expect(container.innerHTML).toBe('')
+    render(<LookIcon look={{ icon: 'chosen' }} />)
+    expect(screen.getByText('chosen')).toBeTruthy()
   })
 })
