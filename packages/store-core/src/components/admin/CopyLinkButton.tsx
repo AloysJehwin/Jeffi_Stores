@@ -22,6 +22,7 @@ export default function CopyLinkButton({ url }: { url: string }) {
         type="button"
         onClick={handleCopy}
         title={t('shell.copyLink')}
+        aria-label={t('shell.copyLink')}
         className="shrink-0 text-foreground-muted hover:text-foreground transition-colors"
       >
         {copied ? (

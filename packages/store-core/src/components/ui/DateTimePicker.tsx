@@ -202,6 +202,7 @@ export default function DateTimePicker({
                   <button
                     type="button"
                     onClick={prevMonth}
+                    aria-label={t('previousMonth')}
                     className="p-1 max-md:relative max-md:hit-44 rounded-lg hover:bg-surface-secondary text-foreground-secondary hover:text-foreground transition-colors"
                   >
                     <ChevronLeft aria-hidden className="w-4 h-4" />
@@ -216,6 +217,7 @@ export default function DateTimePicker({
                   <button
                     type="button"
                     onClick={nextMonth}
+                    aria-label={t('nextMonth')}
                     className="p-1 max-md:relative max-md:hit-44 rounded-lg hover:bg-surface-secondary text-foreground-secondary hover:text-foreground transition-colors"
                   >
                     <ChevronRight aria-hidden className="w-4 h-4" />
@@ -276,6 +278,7 @@ export default function DateTimePicker({
                   <button
                     type="button"
                     onClick={() => setViewYear(y => y - 1)}
+                    aria-label={t('previousYear')}
                     className="p-1 max-md:relative max-md:hit-44 rounded-lg hover:bg-surface-secondary text-foreground-secondary hover:text-foreground transition-colors"
                   >
                     <ChevronLeft aria-hidden className="w-4 h-4" />
@@ -290,6 +293,7 @@ export default function DateTimePicker({
                   <button
                     type="button"
                     onClick={() => setViewYear(y => y + 1)}
+                    aria-label={t('nextYear')}
                     className="p-1 max-md:relative max-md:hit-44 rounded-lg hover:bg-surface-secondary text-foreground-secondary hover:text-foreground transition-colors"
                   >
                     <ChevronRight aria-hidden className="w-4 h-4" />
@@ -321,6 +325,7 @@ export default function DateTimePicker({
                   <button
                     type="button"
                     onClick={() => setViewYear(y => y - 12)}
+                    aria-label={t('earlierYears')}
                     className="p-1 max-md:relative max-md:hit-44 rounded-lg hover:bg-surface-secondary text-foreground-secondary hover:text-foreground transition-colors"
                   >
                     <ChevronLeft aria-hidden className="w-4 h-4" />
@@ -331,6 +336,7 @@ export default function DateTimePicker({
                   <button
                     type="button"
                     onClick={() => setViewYear(y => y + 12)}
+                    aria-label={t('laterYears')}
                     className="p-1 max-md:relative max-md:hit-44 rounded-lg hover:bg-surface-secondary text-foreground-secondary hover:text-foreground transition-colors"
                   >
                     <ChevronRight aria-hidden className="w-4 h-4" />

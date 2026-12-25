@@ -467,6 +467,7 @@ function LengthRuler({ quantity, unitLabel, effectiveStock, qtyMin, qtyMax, qtyS
           onPointerLeave={stopLongPress}
           onPointerCancel={stopLongPress}
           disabled={quantity <= qtyMin}
+          aria-label={t('decrease')}
           className="absolute start-0 inset-y-0 z-20 w-11 flex items-center justify-center bg-amber-100/80 dark:bg-amber-900/40 hover:bg-amber-200/90 dark:hover:bg-amber-800/60 active:bg-amber-300/90 disabled:opacity-30 disabled:cursor-not-allowed transition-colors text-amber-900 dark:text-amber-200 text-xl font-bold"
           style={{ backdropFilter: 'blur(2px)', touchAction: 'none' }}
         >
@@ -484,6 +485,7 @@ function LengthRuler({ quantity, unitLabel, effectiveStock, qtyMin, qtyMax, qtyS
           onPointerLeave={stopLongPress}
           onPointerCancel={stopLongPress}
           disabled={quantity >= max}
+          aria-label={t('increase')}
           className="absolute end-0 inset-y-0 z-20 w-11 flex items-center justify-center bg-amber-100/80 dark:bg-amber-900/40 hover:bg-amber-200/90 dark:hover:bg-amber-800/60 active:bg-amber-300/90 disabled:opacity-30 disabled:cursor-not-allowed transition-colors text-amber-900 dark:text-amber-200 text-xl font-bold"
           style={{ backdropFilter: 'blur(2px)', touchAction: 'none' }}
         >
@@ -586,6 +588,7 @@ function DimStepper({
   max: number
   onChange: (v: number) => void
 }) {
+  const t = useTranslations('ui.quantity')
   const [raw, setRaw] = useState(fmtQty(value))
 
   useEffect(() => {
@@ -616,6 +619,7 @@ function DimStepper({
           type="button"
           onClick={() => onChange(snap(value - step))}
           disabled={value <= min}
+          aria-label={t('decrease')}
           className="min-w-[44px] min-h-[44px] flex items-center justify-center text-foreground-muted hover:text-foreground hover:bg-surface-elevated disabled:opacity-30 text-lg select-none"
         >
           −
@@ -635,6 +639,7 @@ function DimStepper({
           type="button"
           onClick={() => onChange(snap(value + step))}
           disabled={value >= max}
+          aria-label={t('increase')}
           className="min-w-[44px] min-h-[44px] flex items-center justify-center text-foreground-muted hover:text-foreground hover:bg-surface-elevated disabled:opacity-30 text-lg select-none"
         >
           +

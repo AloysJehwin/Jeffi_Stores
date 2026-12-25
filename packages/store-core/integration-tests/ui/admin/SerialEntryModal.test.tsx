@@ -118,7 +118,7 @@ describe('SerialEntryModal', () => {
   it('cancels from the X and Cancel buttons', () => {
     const onCancel = vi.fn<(...a: any[]) => any>()
     render(<SerialEntryModal items={[line()]} onConfirm={() => {}} onCancel={onCancel} />)
-    fireEvent.click(screen.getByRole('button', { name: '×' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
     expect(onCancel).toHaveBeenCalledTimes(2)
   })

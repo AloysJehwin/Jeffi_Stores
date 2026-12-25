@@ -173,6 +173,8 @@ export default function CustomerTagDefinitionsCard({ isSuperAdmin }: { isSuperAd
                   key={c}
                   type="button"
                   title={t(`notes.tagDefs.colors.${c}`)}
+                  aria-label={t(`notes.tagDefs.colors.${c}`)}
+                  aria-pressed={color === c}
                   onClick={() => setColor(c)}
                   className={`w-5 h-5 rounded-full transition-all max-md:relative max-md:hit-44 ${COLOR_PREVIEW[c]} ${color === c ? 'ring-2 ring-offset-2 ring-offset-surface-elevated ring-foreground scale-110' : 'opacity-70 hover:opacity-100 hover:scale-110'}`}
                 />

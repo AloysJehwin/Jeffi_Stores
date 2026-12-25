@@ -380,6 +380,7 @@ export default function BrochureModal({ open, mode, onClose }: Props) {
           </div>
           <button
             onClick={onClose}
+            aria-label={tc('actions.close')}
             className="p-1.5 rounded-lg hover:bg-surface-secondary text-foreground-muted hover:text-foreground transition-colors shrink-0"
           >
             <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">

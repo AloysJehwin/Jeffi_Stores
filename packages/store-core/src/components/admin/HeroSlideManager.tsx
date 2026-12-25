@@ -108,6 +108,7 @@ function SlideCard({
   onDelete: () => void
 }) {
   const t = useTranslations('admin.core')
+  const tc = useTranslations('common')
   const { showToast } = useToast()
   const homepage = useHomepageLock()
   const [saving, setSaving] = useState(false)
@@ -287,6 +288,8 @@ function SlideCard({
         <button
           type="button"
           onClick={() => setExpanded(v => !v)}
+          aria-label={tc('actions.edit')}
+          aria-expanded={expanded}
           className="relative hit-44 p-1.5 rounded-lg hover:bg-surface-secondary text-foreground-muted shrink-0"
         >
           <svg
@@ -475,6 +478,8 @@ function SlideCard({
                     type="button"
                     // i18n-keys: admin.core.homepage.colors.*
                     title={t(`homepage.colors.${c.color}`)}
+                    aria-label={t(`homepage.colors.${c.color}`)}
+                    aria-pressed={slide.badge_color === c.value}
                     onClick={() => field({ badge_color: c.value }, { badgeColor: c.value })}
                     disabled={!canWrite}
                     className={`w-6 h-6 max-md:w-control max-md:h-control rounded-full border-2 transition-all disabled:opacity-60 ${slide.badge_color === c.value ? 'border-foreground scale-110' : 'border-transparent'}`}
@@ -722,6 +727,7 @@ export default function HeroSlideManager({
                 disabled={i === 0}
                 className="p-0.5 max-md:p-2 rounded text-foreground-muted hover:text-foreground disabled:opacity-30"
                 title={t('homepage.hero.moveUp')}
+                aria-label={t('homepage.hero.moveUp')}
               >
                 <svg viewBox="0 0 16 16" className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth={2}>
                   <path d="M4 10l4-4 4 4" strokeLinecap="round" strokeLinejoin="round" />
@@ -733,6 +739,7 @@ export default function HeroSlideManager({
                 disabled={i === slides.length - 1}
                 className="p-0.5 max-md:p-2 rounded text-foreground-muted hover:text-foreground disabled:opacity-30"
                 title={t('homepage.hero.moveDown')}
+                aria-label={t('homepage.hero.moveDown')}
               >
                 <svg viewBox="0 0 16 16" className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth={2}>
                   <path d="M4 6l4 4 4-4" strokeLinecap="round" strokeLinejoin="round" />

@@ -56,7 +56,7 @@ describe('CouponUserSelector', () => {
     fireEvent.click(screen.getByRole('button', { name: 'All Users' }))
     await screen.findByText('Added 2 users from all users')
     expect(hidden(container)).toEqual(['u1', 'u2'])
-    fireEvent.click(screen.getAllByRole('button', { name: '×' })[0])
+    fireEvent.click(screen.getAllByRole('button', { name: /^Remove / })[0])
     expect(hidden(container)).toEqual(['u2'])
     fireEvent.click(screen.getByRole('button', { name: 'Clear all' }))
     expect(hidden(container)).toEqual([])

@@ -78,6 +78,7 @@ export default function ProductPreviewDialog({ product, onClose }: Props) {
   const tc = useTranslations('common')
   const f = useStoreFormatters()
   const tk = useTranslations('admin.kit')
+  const tu = useTranslations('ui')
   const region = useStoreConfig().region
   // India's preview has always read "Rs. 1,234.00"; a store abroad gets its currency's sign.
   const abroad = region?.isIndia === false
@@ -183,6 +184,8 @@ export default function ProductPreviewDialog({ product, onClose }: Props) {
                       <button
                         key={img.id ?? idx}
                         onClick={() => setImgIdx(idx)}
+                        aria-label={tu('showcaseParts.slides.goTo', { kind: 'image', number: idx + 1 })}
+                        aria-current={idx === imgIdx ? 'true' : undefined}
                         className={`w-12 h-12 rounded border-2 overflow-hidden flex-shrink-0 transition-colors ${idx === imgIdx ? 'border-accent-500' : 'border-border-default'}`}
                       >
                         <ImgWithSkeleton

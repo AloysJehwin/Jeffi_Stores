@@ -979,6 +979,7 @@ export default function CustomerMailerPanel({
                       setSelectedProduct(null)
                       setProductQuery('')
                     }}
+                    aria-label={t('composer.products.remove')}
                     className="text-foreground-muted hover:text-foreground ms-2 shrink-0"
                   >
                     <X className="w-3.5 h-3.5" />

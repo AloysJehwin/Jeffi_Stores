@@ -753,6 +753,7 @@ export default function DelhiveryPageClient({
                                 onClick={() => handleRefresh(req)}
                                 disabled={refreshingId === req.id}
                                 title={t('delhivery.history.pollTitle')}
+                                aria-label={t('delhivery.history.pollTitle')}
                                 className="h-control w-8 shrink-0 flex items-center justify-center rounded-lg border border-border-default text-foreground-secondary hover:text-foreground hover:border-accent-500 disabled:opacity-50 transition-colors"
                               >
                                 <svg

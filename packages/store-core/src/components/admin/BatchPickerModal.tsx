@@ -258,7 +258,8 @@ export default function BatchPickerModal({ items, onConfirm, onCancel }: Props) 
             )}
             <button
               onClick={onCancel}
-              className="text-foreground-muted hover:text-foreground transition-colors text-xl leading-none"
+              aria-label={tc('actions.close')}
+              className="text-foreground-muted hover:text-foreground transition-colors text-xl leading-none max-md:relative max-md:hit-44"
             >
               ×
             </button>
@@ -383,6 +384,7 @@ export default function BatchPickerModal({ items, onConfirm, onCancel }: Props) 
                                       setQty(item.order_item_id, batch.id, qty - 1, batch.quantity_remaining)
                                     }
                                     disabled={qty <= 1}
+                                    aria-label={t('lineItems.decrease')}
                                     className="w-[26px] max-md:w-control h-[26px] max-md:h-control flex items-center justify-center rounded border border-border-default bg-surface text-foreground hover:bg-surface-elevated disabled:opacity-30 text-xs font-bold transition-colors"
                                   >
                                     ‹
@@ -404,6 +406,7 @@ export default function BatchPickerModal({ items, onConfirm, onCancel }: Props) 
                                       setQty(item.order_item_id, batch.id, qty + 1, batch.quantity_remaining)
                                     }
                                     disabled={qty >= batch.quantity_remaining}
+                                    aria-label={t('lineItems.increase')}
                                     className="w-[26px] max-md:w-control h-[26px] max-md:h-control flex items-center justify-center rounded border border-border-default bg-surface text-foreground hover:bg-surface-elevated disabled:opacity-30 text-xs font-bold transition-colors"
                                   >
                                     ›

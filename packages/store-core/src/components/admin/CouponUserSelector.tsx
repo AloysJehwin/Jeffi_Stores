@@ -57,6 +57,7 @@ type BulkSource = { kind: 'all' } | { kind: 'segment'; segment: string } | { kin
 export default function CouponUserSelector({ name = 'eligible_user_ids' }: Props) {
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
+  const ts = useTranslations('ui.select')
   const [mode, setMode] = useState<BulkMode>('search')
   const [q, setQ] = useState('')
   const [results, setResults] = useState<UserResult[]>([])
@@ -165,7 +166,8 @@ export default function CouponUserSelector({ name = 'eligible_user_ids' }: Props
               <button
                 type="button"
                 onClick={() => removeUser(u.id)}
-                className="shrink-0 hover:text-red-500 transition-colors leading-none"
+                aria-label={ts('removeOption', { label: u.full_name?.trim() || u.email })}
+                className="shrink-0 hover:text-red-500 transition-colors leading-none max-md:relative max-md:hit-44"
               >
                 ×
               </button>

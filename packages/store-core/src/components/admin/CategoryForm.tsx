@@ -456,6 +456,7 @@ export default function CategoryForm({
                         key={name}
                         type="button"
                         title={name}
+                        aria-label={name}
                         onClick={() => {
                           setSelectedIcon(name)
                           setShowPicker(false)

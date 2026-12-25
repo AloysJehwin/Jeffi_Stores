@@ -665,6 +665,7 @@ export default function ShelvingClient() {
                             setShowWarehouseForm(false)
                           }}
                           title={t('shelving.stock.editLocation')}
+                          aria-label={t('shelving.stock.editLocation')}
                           className={btnSecondary + ' !px-2 !py-1'}
                         >
                           <SquarePen aria-hidden className="w-3.5 h-3.5" />
@@ -672,6 +673,7 @@ export default function ShelvingClient() {
                         <button
                           onClick={() => deleteLocation(selectedLocation)}
                           title={t('shelving.stock.deleteLocation')}
+                          aria-label={t('shelving.stock.deleteLocation')}
                           className="px-2 h-control-sm rounded-lg text-sm border border-border-default bg-surface hover:bg-red-500/10 text-foreground-muted hover:text-red-500 transition-colors"
                         >
                           <Trash2 aria-hidden className="w-3.5 h-3.5" />
@@ -1165,8 +1167,9 @@ function LabelsTab({
                 >
                   <button
                     onClick={() => toggleSelection(loc.id)}
-                    className="absolute top-1 end-1 md:opacity-0 md:group-hover/card:opacity-100 w-4 h-4 flex items-center justify-center rounded-full bg-red-500/10 text-red-500 hover:bg-red-500/20 transition-all text-[10px] leading-none"
+                    className="absolute top-1 end-1 md:opacity-0 md:group-hover/card:opacity-100 w-4 h-4 max-md:size-control flex items-center justify-center rounded-full bg-red-500/10 text-red-500 hover:bg-red-500/20 transition-all text-[10px] max-md:text-base leading-none"
                     title={tc('actions.remove')}
+                    aria-label={tc('actions.remove')}
                   >
                     ×
                   </button>

@@ -585,6 +585,7 @@ export default function BatchSerialLabelPicker({
                           <button
                             type="button"
                             onClick={() => updateBatchCount(b.id, cnt - 1)}
+                            aria-label={t('lineItems.decrease')}
                             className="w-[26px] max-md:w-control h-[26px] max-md:h-control rounded border border-border-default text-foreground-secondary hover:bg-surface-secondary"
                           >
                             −
@@ -599,6 +600,7 @@ export default function BatchSerialLabelPicker({
                           <button
                             type="button"
                             onClick={() => updateBatchCount(b.id, cnt + 1)}
+                            aria-label={t('lineItems.increase')}
                             className="w-[26px] max-md:w-control h-[26px] max-md:h-control rounded border border-border-default text-foreground-secondary hover:bg-surface-secondary"
                           >
                             +

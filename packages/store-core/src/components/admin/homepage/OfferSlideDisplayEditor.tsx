@@ -242,6 +242,8 @@ export default function OfferSlideDisplayEditor({
                 type="button"
                 // i18n-keys: admin.core.homepage.colors.*
                 title={t(`homepage.colors.${c.color}`)}
+                aria-label={t(`homepage.colors.${c.color}`)}
+                aria-pressed={offer.badge_color === c.value}
                 onClick={() => {
                   onChange({ badge_color: c.value })
                   save({ badgeColor: c.value })

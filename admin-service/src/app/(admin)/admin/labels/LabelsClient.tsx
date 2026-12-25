@@ -78,6 +78,7 @@ interface Props {
 
 export default function LabelsClient({ labelSizes, categories }: Props) {
   const t = useTranslations('admin.commerce')
+  const tc = useTranslations('common')
   const currency = useStoreConfig().region?.currency
   const searchParams = useSearchParams()
   const router = useRouter()
@@ -612,6 +613,7 @@ export default function LabelsClient({ labelSizes, categories }: Props) {
                             e.stopPropagation()
                             updateProductCopies(p.id, p.copies - 1)
                           }}
+                          aria-label={t('lineItems.decrease')}
                           className="w-6 max-md:w-control h-6 max-md:h-control flex items-center justify-center rounded border border-border-default bg-surface text-foreground-secondary hover:bg-surface-secondary transition-colors text-sm font-medium"
                         >
                           −
@@ -624,6 +626,7 @@ export default function LabelsClient({ labelSizes, categories }: Props) {
                             e.stopPropagation()
                             updateProductCopies(p.id, p.copies + 1)
                           }}
+                          aria-label={t('lineItems.increase')}
                           className="w-6 max-md:w-control h-6 max-md:h-control flex items-center justify-center rounded border border-border-default bg-surface text-foreground-secondary hover:bg-surface-secondary transition-colors text-sm font-medium"
                         >
                           +
@@ -634,7 +637,8 @@ export default function LabelsClient({ labelSizes, categories }: Props) {
                           e.stopPropagation()
                           toggleProduct(p)
                         }}
-                        className="text-foreground-muted hover:text-red-500 transition-colors flex-shrink-0"
+                        aria-label={tc('actions.remove')}
+                        className="text-foreground-muted hover:text-red-500 transition-colors flex-shrink-0 max-md:relative max-md:hit-44"
                       >
                         <X aria-hidden className="w-4 h-4" />
                       </button>

@@ -253,6 +253,7 @@ export default function GalleryPicker({
               type="button"
               onClick={fromDrive}
               disabled={publishing}
+              aria-label={t('gallery.fromDrive')}
               className="control-md inline-flex shrink-0 items-center gap-1.5 border border-border-default text-foreground-secondary hover:bg-surface-secondary disabled:opacity-50"
             >
               {publishing ? <Loader2 className="h-4 w-4 animate-spin" /> : <HardDrive className="h-4 w-4" />}

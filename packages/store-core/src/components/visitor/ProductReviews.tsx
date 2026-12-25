@@ -187,6 +187,7 @@ export default function ProductReviews({ productId, productName }: ProductReview
   const t = useTranslations('storefront.reviews')
   const tCommon = useTranslations('common.actions')
   const tProduct = useTranslations('storefront.product.reviews')
+  const tGallery = useTranslations('storefront.product.gallery')
   const locale = useLocale()
   const fmt = useStoreFormatters()
   const { user, isLoading: authLoading } = useAuth()
@@ -890,6 +891,7 @@ export default function ProductReviews({ productId, productName }: ProductReview
                                 key={idx}
                                 type="button"
                                 onClick={() => setLightboxUrl(url)}
+                                aria-label={tGallery('showImage', { number: idx + 1 })}
                                 className="ui-media w-16 h-16 sm:w-20 sm:h-20 rounded-lg overflow-hidden border border-border-secondary hover:border-accent-500 transition-colors"
                               >
                                 <ImgWithSkeleton
@@ -1297,6 +1299,7 @@ export default function ProductReviews({ productId, productName }: ProductReview
                         setExpandedReview(null)
                         setLightboxUrl(url)
                       }}
+                      aria-label={tGallery('showImage', { number: idx + 1 })}
                       className="ui-media w-20 h-20 rounded-lg overflow-hidden border border-border-secondary hover:border-accent-500 transition-colors"
                     >
                       <ImgWithSkeleton

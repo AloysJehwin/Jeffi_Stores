@@ -82,6 +82,7 @@ export default function AdminIntegrationsPopup({
 }) {
   const router = useRouter()
   const t = useTranslations('admin.core')
+  const tc = useTranslations('common')
   const canWrite = useCanWrite(scope === 'merchant' ? 'merchant_sync' : 'social')
   const [open, setOpen] = useState(false)
   const [toast, setToast] = useState<Toast>(null)
@@ -130,6 +131,7 @@ export default function AdminIntegrationsPopup({
               <button
                 type="button"
                 onClick={() => setOpen(false)}
+                aria-label={tc('actions.close')}
                 className="shrink-0 p-1 rounded-lg text-foreground-muted hover:bg-surface-secondary"
               >
                 <X className="w-5 h-5" />
