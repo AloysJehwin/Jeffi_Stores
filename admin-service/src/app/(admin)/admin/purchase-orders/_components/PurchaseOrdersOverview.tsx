@@ -115,7 +115,9 @@ export default function PurchaseOrdersOverview() {
               />
             ))}
           </WidgetArea>
+          <WidgetArea area="purchase_orders.overview.attention" kind="blocks" cols={1}>
           <AttentionList items={data.attention.map(a => ({ ...a, href: a.href && ap(a.href) }))} />
+          </WidgetArea>
           <WidgetArea area="purchase_orders.overview.trend" kind="blocks" cols={1}>
           <Section title={t('purchaseOrders.overview.raisedVsReceived')}>
             <TrendChart
@@ -156,7 +158,7 @@ export default function PurchaseOrdersOverview() {
               />
             </Section>
           </WidgetArea>
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <WidgetArea area="purchase_orders.overview.lists" kind="blocks" cols={2} className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <Section title={t('purchaseOrders.overview.overdueTitle')}>
               {data.overdue.length === 0 ? (
                 <p className="text-sm text-foreground-muted">{t('purchaseOrders.overview.noOverdue')}</p>
@@ -210,7 +212,8 @@ export default function PurchaseOrdersOverview() {
                 </ul>
               )}
             </Section>
-          </div>
+          </WidgetArea>
+          <WidgetArea area="purchase_orders.overview.reorder" kind="blocks" cols={1}>
           <Section title={t('purchaseOrders.overview.reorderTitle')}>
             {data.reorder.length === 0 ? (
               <p className="text-sm text-foreground-muted">
@@ -279,6 +282,7 @@ export default function PurchaseOrdersOverview() {
               </div>
             )}
           </Section>
+          </WidgetArea>
         </>
       )}
     </div>
