@@ -447,6 +447,7 @@ export default async function OrderDetailsPage({
             upi={upiPending}
             bankOrderId={order.payment_mode === 'bank_transfer' || order.payment_mode === 'manual_method' ? order.id : null}
             paymentStatus={order.payment_status}
+            orderStatus={order.status}
             manual={order.payment_mode === 'manual_method'}
           />
           <div data-tour="orderDetail.items"><Card title={t('orders.view.orderItems')}>
