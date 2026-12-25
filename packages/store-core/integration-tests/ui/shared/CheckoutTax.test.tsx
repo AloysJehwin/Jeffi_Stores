@@ -10,8 +10,8 @@ import { INDIA_REGION, defaultsForCountry } from '@/lib/region/store-region'
 const abroad = (country: string, over: object = {}) => ({ country, isIndia: false, ...defaultsForCountry(country), ...over })
 const order = (amount: number): TaxedOrder => ({ lines: [{ productId: 'p1', amount }], country: 'US' })
 
-function Total({ order }: { order: TaxedOrder | null }) {
-  const tax = useCheckoutTax(order)
+function Total({ order, options }: { order: TaxedOrder | null; options?: Parameters<typeof useCheckoutTax>[1] }) {
+  const tax = useCheckoutTax(order, options)
   return (
     <div>
       <TaxRows tax={tax} place="above" />
@@ -62,6 +62,17 @@ describe('useCheckoutTax', () => {
     rerender(<Total order={order(200)} />)
     expect(shown()).toBe('open')
     await waitFor(() => expect(shown()).toBe('14.5'))
+  })
+
+  it('waits while a form is typed into: one question for the last amount, at the address it is given', async () => {
+    region = abroad('US', { taxRegime: 'simple', pricesIncludeTax: false })
+    fetchMock.mockResolvedValue(tax(9))
+    const options = { url: '/api/admin/taxes/preview', wait: 40 }
+    const { rerender } = render(<Total order={order(1)} options={options} />)
+    rerender(<Total order={order(12)} options={options} />)
+    rerender(<Total order={order(124)} options={options} />)
+    await waitFor(() => expect(shown()).toBe('9'))
+    expect(fetchMock.mock.calls.map(c => [c[0], JSON.parse(c[1].body).lines[0].amount])).toEqual([['/api/admin/taxes/preview', 124]])
   })
 })
 

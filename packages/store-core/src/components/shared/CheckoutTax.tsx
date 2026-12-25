@@ -31,8 +31,11 @@ export interface TaxedOrder {
 
 const NONE: CheckoutTax = { lines: [], added: 0, included: true, pending: false }
 
-/** The tax of this order, asked again on every change; `null` while there is nothing to ask for (no address yet). */
-export function useCheckoutTax(order: TaxedOrder | null): CheckoutTax {
+/**
+ * The tax of this order, asked again on every change; `null` while there is nothing to ask for (no address yet). A form
+ * someone types into waits a moment (`wait`, in ms) before it asks.
+ */
+export function useCheckoutTax(order: TaxedOrder | null, { url = '/api/checkout/tax', wait = 0 } = {}): CheckoutTax {
   const region = useStoreConfig().region
   const asked = region?.isIndia === false && region.taxRegime === 'simple' && order?.lines.length ? JSON.stringify(order) : ''
   const [answer, setAnswer] = useState<{ asked: string; tax: Omit<CheckoutTax, 'pending'> | null } | null>(null)
@@ -40,18 +43,21 @@ export function useCheckoutTax(order: TaxedOrder | null): CheckoutTax {
   useEffect(() => {
     if (!asked) return
     const request = new AbortController()
-    let again: ReturnType<typeof setTimeout> | undefined
-    fetch('/api/checkout/tax', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: asked, signal: request.signal })
-      .then(r => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
-      .then(d => setAnswer({ asked, tax: d.tax ?? null }))
-      .catch(() => {
-        if (!request.signal.aborted) again = setTimeout(() => setAttempt(n => n + 1), 3000)
-      })
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const ask = () =>
+      fetch(url, { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: asked, signal: request.signal })
+        .then(r => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+        .then(d => setAnswer({ asked, tax: d.tax ?? null }))
+        .catch(() => {
+          if (!request.signal.aborted) timer = setTimeout(() => setAttempt(n => n + 1), 3000)
+        })
+    if (wait) timer = setTimeout(ask, wait)
+    else ask()
     return () => {
       request.abort()
-      clearTimeout(again)
+      clearTimeout(timer)
     }
-  }, [asked, attempt])
+  }, [asked, attempt, url, wait])
   if (!asked) return NONE
   if (answer?.asked !== asked) return { ...NONE, included: region?.pricesIncludeTax !== false, pending: region?.pricesIncludeTax === false }
   return answer.tax ? { ...answer.tax, pending: false } : NONE

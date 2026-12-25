@@ -98,6 +98,14 @@ describe('CashSaleDetailClient', () => {
     expect(screen.queryAllByText(/₹/)).toHaveLength(0)
   })
 
+  it('names the VAT a German sale holds under its total', async () => {
+    region = GERMANY
+    const taxed = { ...sale, currency: 'EUR', total_amount: '1190', cgst_amount: '0', sgst_amount: '0', tax_lines: [{ name: 'VAT', rate: 19, taxable: 1000, amount: 190 }], prices_include_tax: true }
+    fetchMock.mockResolvedValue({ json: async () => ({ sale: taxed, items }) })
+    render(<CashSaleDetailClient id="s1" />)
+    expect((await screen.findByText('Including VAT 19%')).nextSibling).toHaveTextContent('€190.00')
+  })
+
   it('shows not found with a link back to invoices', async () => {
     fetchMock.mockResolvedValue({ json: async () => ({}) })
     render(<CashSaleDetailClient id="x" />)

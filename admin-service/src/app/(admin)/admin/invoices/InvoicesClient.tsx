@@ -673,7 +673,8 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
               sub_variant_id: it.sub_variant_id || null,
               variant_name: it.variant_name || '',
               hsn_code: it.hsn_code || '',
-              gst_rate: String(Math.round(parseFloat(it.gst_rate ?? startGstRate(india))) || 0),
+              // Abroad a saved line holds the rate of the store's own tax, which the typed price is not split by.
+              gst_rate: india ? String(Math.round(parseFloat(it.gst_rate ?? startGstRate(india))) || 0) : startGstRate(false),
               quantity: String(it.quantity ?? '1'),
               unit: !it.product_id ? it.buy_unit || 'PCS' : it.unit || 'pcs',
               buy_unit: it.product_id ? it.buy_unit || null : null,
@@ -1732,6 +1733,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
             <LockedFieldset readOnly={lock.readOnly} className="bg-surface-elevated border border-border-default rounded-xl p-4 sm:p-5">
               <LineItemsSection
                 writeScope="invoices:write"
+                taxState={state}
                 items={items}
                 onChange={setItems}
                 onStockBadgeClick={handleStockBadgeClick}

@@ -289,6 +289,8 @@ describe('a store outside India', () => {
     ])
     expect(regionColumns(cols, GERMANY).find(c => c.label === 'Price')?.key).toBe('price')
     expect(regionLabel('Amount (INR)', GERMANY)).toBe('Amount (INR)')
+    // One that charges its own tax keeps the taxable value, in the words of its papers.
+    expect(regionColumns(cols, { ...GERMANY, taxRegime: 'simple' }).map(c => c.label).slice(0, 4)).toEqual(['Invoice no.', 'Buyer tax ID', 'Net amount €', 'Price'])
   })
 
   it('exports in euros and Berlin time, with a currency column', async () => {

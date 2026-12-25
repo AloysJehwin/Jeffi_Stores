@@ -17,6 +17,7 @@ import { ChangeLog } from '@/components/admin/change-log'
 import RecordReplies from '@/components/admin/replies/RecordReplies'
 import SendOnWhatsAppButton from '@/components/admin/whatsapp/SendOnWhatsAppButton'
 import { phoneIcon } from '@/components/admin/kit/phone-icon'
+import { TaxRows, orderTax } from '@/components/shared/CheckoutTax'
 import QuotationDetailLoading from './view/loading'
 import TranslatableText from '@/components/shared/TranslatableText'
 
@@ -215,10 +216,12 @@ export default function QuotationDetailClient({ id }: { id: string }) {
                 {totalsRow(t('quotations.subtotal'), f.money(subtotal))}
                 {cgstAmount > 0 && totalsRow('CGST', f.money(cgstAmount))}
                 {sgstAmount > 0 && totalsRow('SGST', f.money(sgstAmount))}
+                <TaxRows tax={orderTax(q.tax_lines, q.prices_include_tax)} place="above" />
                 <div className="flex justify-between gap-8 border-t border-border-default pt-1.5">
                   <span className="font-semibold text-foreground">{t('quotations.cols.total')}</span>
                   <span className="text-base font-bold tabular-nums text-foreground">{f.money(totalAmount)}</span>
                 </div>
+                <TaxRows tax={orderTax(q.tax_lines, q.prices_include_tax)} place="below" />
               </div>
             </div>
           </Card>

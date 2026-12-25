@@ -1912,7 +1912,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list', o
       </LockedFieldset>
 
       <LockedFieldset readOnly={lock.readOnly} className="rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5">
-        <LineItemsSection writeScope="quotations:write" items={isFinal ? items : items} onChange={isFinal ? () => {} : setItems} />
+        <LineItemsSection writeScope="quotations:write" taxState={cState} items={isFinal ? items : items} onChange={isFinal ? () => {} : setItems} />
       </LockedFieldset>
 
       <FormFooter

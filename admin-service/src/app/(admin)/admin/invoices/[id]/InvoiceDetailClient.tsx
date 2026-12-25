@@ -36,6 +36,7 @@ import { ChangeLog } from '@/components/admin/change-log'
 import RecordReplies from '@/components/admin/replies/RecordReplies'
 import SendOnWhatsAppButton from '@/components/admin/whatsapp/SendOnWhatsAppButton'
 import { phoneIcon } from '@/components/admin/kit/phone-icon'
+import { TaxRows, orderTax } from '@/components/shared/CheckoutTax'
 import InvoiceDetailLoading from './view/loading'
 
 const th = 'px-4 py-2.5 text-xs font-medium text-foreground-muted whitespace-nowrap'
@@ -378,10 +379,12 @@ export default function InvoiceDetailClient({ id }: { id: string }) {
                       {parseFloat(o.sgst_amount || '0') > 0 && totalsRow('SGST', f.money(parseFloat(o.sgst_amount)))}
                     </>
                   )}
+                  <TaxRows tax={orderTax(o.tax_lines, o.prices_include_tax)} place="above" />
                   <div className="flex justify-between gap-8 border-t border-border-default pt-1.5">
                     <span className="font-semibold text-foreground">{t('invoices.list.total')}</span>
                     <span className="text-base font-bold tabular-nums text-foreground">{f.money(parseFloat(o.total_amount))}</span>
                   </div>
+                  <TaxRows tax={orderTax(o.tax_lines, o.prices_include_tax)} place="below" />
                 </div>
               </div>
             </Card>

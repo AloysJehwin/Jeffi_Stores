@@ -3,7 +3,7 @@
 import { Fragment, useState, useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslations } from 'next-intl'
-import { DEFAULT_CURRENCY, DEFAULT_LOCALE, numberTagFor } from '@jeffi/i18n'
+import { DEFAULT_CURRENCY, DEFAULT_LOCALE, numberTagFor, roundMoney } from '@jeffi/i18n'
 import { ScanBarcode, SlidersHorizontal } from 'lucide-react'
 import { CameraScanDialog } from '@/components/admin/scan/CameraScanner'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
@@ -26,6 +26,7 @@ import CopySku from '@/components/ui/CopySku'
 import { badgeCls } from '@/components/admin/kit/tones'
 import LineAddonOffers from '@/components/admin/line-items/LineAddonOffers'
 import DocumentAddonPicker from '@/components/admin/line-items/DocumentAddonPicker'
+import { TaxRows, useCheckoutTax } from '@/components/shared/CheckoutTax'
 
 export interface SellUnit {
   unit: string
@@ -457,6 +458,8 @@ interface LineItemsSectionProps {
   lineAssignmentSummary?: (item: LineItem) => { label: string; complete: boolean } | null
   /** The editor's own write scope: its holders get the camera without the QuickScan permission. */
   writeScope?: string
+  /** Where the goods go, for the tax of a store abroad; left out, the store's own state counts. */
+  taxState?: string
 }
 
 export default function LineItemsSection({
@@ -469,6 +472,7 @@ export default function LineItemsSection({
   renderLineAssignment,
   lineAssignmentSummary,
   writeScope = 'quick_scan:write',
+  taxState,
 }: LineItemsSectionProps) {
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
@@ -1184,6 +1188,11 @@ export default function LineItemsSection({
   const sgst = cgst
   const total = round2(rawTotal)
   const roundOff = round2(total - rawTotal)
+  // A store abroad that charges its own tax: what the document will carry once saved.
+  const storeTax = useCheckoutTax(
+    { lines: items.filter(it => !isBlankLine(it)).map(it => ({ productId: it.product_id || null, amount: roundMoney(calcLine(it, false), currency) })), state: taxState },
+    { url: '/api/admin/taxes/preview', wait: 300 }
+  )
 
   return (
     <div className="bg-surface-elevated border border-border-default rounded-xl p-4 sm:p-5">
@@ -1949,12 +1958,16 @@ export default function LineItemsSection({
               </span>
             </div>
           )}
+          <div className="text-xs">
+            <TaxRows tax={storeTax} place="above" />
+          </div>
           <div className="flex justify-between gap-8 border-t border-border-default pt-1 mt-1">
             <span className="text-xs text-foreground-secondary font-medium">
               {gstEnabled ? t('lineItems.totalInclGst') : t('lineItems.total')}
             </span>
-            <span className="text-xl font-bold text-foreground">{money(total)}</span>
+            <span className="text-xl font-bold text-foreground">{storeTax.pending ? '…' : money(total + storeTax.added)}</span>
           </div>
+          <TaxRows tax={storeTax} place="below" />
         </div>
       </div>
 

@@ -4,7 +4,8 @@ import { useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { signed } from '@/components/admin/kit/format'
-import { newCustomLineItem, type LineItem } from '@/components/admin/LineItemsSection'
+import { newCustomLineItem, startGstRate, type LineItem } from '@/components/admin/LineItemsSection'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { productLabel } from '@/lib/catalog/product-label'
 import { addonQuantity, coverText, offersFor, type AddonOffer, type ProductAddon } from '@/lib/catalog/product-addons-shared'
 
@@ -38,6 +39,7 @@ export default function LineAddonOffers({ line, items, onInsert }: Props) {
   const t = useTranslations('admin.commerce')
   const tp = useTranslations('admin.commerce.productAddons')
   const currency = useStoreConfig().region?.currency
+  const india = useStoreIsIndia()
   const [addons, setAddons] = useState<ProductAddon[]>([])
   const productId = line.product_id
 
@@ -71,10 +73,10 @@ export default function LineAddonOffers({ line, items, onInsert }: Props) {
     const c = cover(o)
     const perUnit = o.per_unit && (!line.buy_mode || line.buy_mode === 'unit')
     onInsert({
-      ...newCustomLineItem(),
+      ...newCustomLineItem(india),
       product_name: `${o.name}${c ? ` (${c})` : ''} - ${label}`,
       hsn_code: o.hsn_code ?? '',
-      gst_rate: String(o.gst_rate),
+      gst_rate: india ? String(o.gst_rate) : startGstRate(false),
       quantity: o.per_unit ? addonQuantity(true, Number(line.quantity), line.buy_mode) : 1,
       unit: 'NOS',
       unit_price: o.price,

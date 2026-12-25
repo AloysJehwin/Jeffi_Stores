@@ -14,6 +14,7 @@ import { Badge, Card, DetailHeader, EmptyState, EntityPage, Field, Fields, badge
 import { phoneIcon } from '@/components/admin/kit/phone-icon'
 import { ChangeLog } from '@/components/admin/change-log'
 import { useLiveRefresh } from '@/lib/client/live-refresh'
+import { TaxRows, orderTax } from '@/components/shared/CheckoutTax'
 import CashSaleDetailLoading from './view/loading'
 
 export default function CashSaleDetailClient({ id }: { id: string }) {
@@ -168,10 +169,12 @@ export default function CashSaleDetailClient({ id }: { id: string }) {
                     )}
                   </>
                 )}
+                <TaxRows tax={orderTax(s.tax_lines, s.prices_include_tax)} place="above" />
                 <div className="flex justify-between gap-8 border-t border-border-default pt-1.5">
                   <span className="font-semibold text-foreground">{t('cashSale.detail.total')}</span>
                   <span className="text-base font-bold text-foreground">{f.money(parseFloat(s.total_amount))}</span>
                 </div>
+                <TaxRows tax={orderTax(s.tax_lines, s.prices_include_tax)} place="below" />
               </div>
             </div>
           </Card>
