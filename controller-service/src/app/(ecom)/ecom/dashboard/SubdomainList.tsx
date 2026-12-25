@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl'
 import { motion, useReducedMotion } from 'motion/react'
 import { Stagger, StaggerItem } from '../_ui/motion'
 import Ltr from '@/components/ui/Ltr'
+import { useIndiaStore } from '@controller/components/ecom/StoreRegion'
 
 interface SubdomainEntry {
   label: string
@@ -43,6 +44,7 @@ const PRO = ['pro', 'enterprise']
 export default function SubdomainList({ slug, plan, rdsReady }: { slug: string; plan: string | null; rdsReady: boolean }) {
   const t = useTranslations('controller.ecom')
   const reduce = useReducedMotion()
+  const india = useIndiaStore()
   const p = plan ?? 'basic'
   // The store's own hosts (storefront, admin, its invoice portal) come up with the store.
   const store = (label: string, url: string): SubdomainEntry => ({ label, url, available: rdsReady, note: rdsReady ? undefined : t('console.subdomains.availableAfterSetup') })
@@ -52,7 +54,7 @@ export default function SubdomainList({ slug, plan, rdsReady }: { slug: string; 
   const subdomains: SubdomainEntry[] = [
     store(t('console.subdomains.storefront'), `${slug}.jeffistores.in`),
     store(t('console.subdomains.adminPanel'), `admin-${slug}.jeffistores.in`),
-    store(t('console.subdomains.gstInvoices'), `invoice-${slug}.jeffistores.in`),
+    store(india ? t('console.subdomains.gstInvoices') : t('domains.hosts.invoices'), `invoice-${slug}.jeffistores.in`),
     tier(t('console.subdomains.purchaseOrders'), `purchaseorder-${slug}.jeffistores.in`, GROW, t('console.subdomains.growAndAbove')),
     tier(t('console.subdomains.quotations'), `quotation-${slug}.jeffistores.in`, GROW, t('console.subdomains.growAndAbove')),
     tier(t('console.subdomains.reviewForms'), `forms-${slug}.jeffistores.in`, GROW, t('console.subdomains.growAndAbove')),

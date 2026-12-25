@@ -43,15 +43,16 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
   const { owner, tenants, tenant } = await loadOwnerContext({ tenantSlug })
   const isLive = tenant.status === 'active' && tenant.store_request !== 'provisioning'
   const isStore = hasService(tenant, 'store')
+  // The greeting and the date follow the store's clock, its sales are in its currency.
+  const storeRegion = readTenantRegion(tenant.id).catch(() => INDIA_REGION)
 
   const [services, wallet, data, showcase, region] = await Promise.all([
     serviceStates(tenant),
     // The prepaid wallet, as the Wallet page reads it (the settlement ledger's balance is a different figure).
     getTenantWallet(tenant.id, 0).catch(() => null),
-    isStore ? loadStore(tenant, owner.id, tenants, isLive) : loadWorkspace(tenant, owner.id),
+    isStore ? loadStore(tenant, owner.id, tenants, isLive, storeRegion) : loadWorkspace(tenant, owner.id),
     loadShowcase(owner.id),
-    // The greeting and the date follow the store's clock.
-    readTenantRegion(tenant.id).catch(() => INDIA_REGION),
+    storeRegion,
   ])
   // A store reads its API use only once an API service is on.
   const usage = data.kind === 'workspace' ? data.usage : API_SERVICES.some(s => services[s].status === 'live') ? await loadUsage(tenant.id) : null
@@ -72,11 +73,12 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
     showcase,
     usage,
     wallet: wallet && { balance, minBalance, unlimited: wallet.unlimited },
+    india: region.isIndia,
   }
 
   // A Showcase-only workspace's next step is its site, not the API.
   const showcaseOnly = !isStore && hasService(tenant, 'showcase') && !API_SERVICES.some(s => hasService(tenant, s))
-  const steps = data.kind === 'workspace' && !showcaseOnly ? workspaceSteps(t, locale, services, data.kyb, balance, minBalance, data.usage?.keys ?? 0) : []
+  const steps = data.kind === 'workspace' && !showcaseOnly ? workspaceSteps(t, locale, services, data.kyb, balance, minBalance, data.usage?.keys ?? 0, region.isIndia) : []
   const next = steps.find(s => !s.done)
 
   let line: string
@@ -138,7 +140,7 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
 
       <div className="space-y-8">
         {data.kind === 'store' ? (
-          <StoreOverview tenant={tenant} isLive={isLive} building={building} data={data} planName={planName} balance={balance} cards={cards} addOns={addOns} locale={locale} />
+          <StoreOverview tenant={tenant} region={region} isLive={isLive} building={building} data={data} planName={planName} balance={balance} cards={cards} addOns={addOns} locale={locale} />
         ) : (
           <WorkspaceOverview tenant={tenant} services={services} data={data} steps={steps} showcaseOnly={showcaseOnly} balance={balance} cards={cards} addOns={addOns} locale={locale} />
         )}

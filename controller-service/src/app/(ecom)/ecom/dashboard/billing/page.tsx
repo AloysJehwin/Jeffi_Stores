@@ -6,7 +6,8 @@ import PageHeader from '../_components/PageHeader'
 import BillingClient from './BillingClient'
 import AdFreeCard from './AdFreeCard'
 import MessagingAddonCard from './MessagingAddonCard'
-import { messagingAddonState } from '@controller/lib/ecom/messaging-addon-state'
+import { messagingAddonOffer } from '@controller/lib/ecom/messaging-addon-state'
+import { readTenantRegion } from '@controller/lib/region/tenant-region'
 import { adFreeState } from '@controller/lib/ecom/ad-free-state'
 import { YEARLY_MULTIPLIER } from '@controller/lib/billing/lines'
 import { CLOSING_DAYS } from '@controller/lib/billing/closing'
@@ -41,7 +42,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
       .catch(() => ({ rows: [] as { price: string | null }[] })),
     billingOverview(tenant.id).catch(() => null),
     addons ? adFreeState(tenant.id).catch(() => null) : null,
-    addons ? messagingAddonState(tenant.id).catch(() => null) : null,
+    addons ? readTenantRegion(tenant.id).then(r => messagingAddonOffer(tenant.id, r.isIndia)).catch(() => null) : null,
     addons ? storageUse(tenant.id, tenant.plan).catch(() => null) : null,
     controlPlanePool()
       .query<InvoiceRow>(

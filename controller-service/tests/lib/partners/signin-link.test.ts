@@ -29,3 +29,13 @@ describe('the Partner menu item', () => {
     expect(hrefs(['partner'])).toContain('/dashboard/partner')
   })
 })
+
+describe('the menu of a store abroad', () => {
+  const INDIA_ONLY = ['/dashboard/delivery', '/dashboard/ledger', '/dashboard/payouts', '/dashboard/licences']
+  const hrefs = (india?: boolean) => navFor(['store'], [], india).flatMap(g => g.items.map(i => i.href))
+  it('has no page that only an Indian store can use, and is the same for the rest', () => {
+    expect(hrefs()).toEqual(expect.arrayContaining(INDIA_ONLY))
+    expect(hrefs(true)).toEqual(hrefs())
+    expect(hrefs(false)).toEqual(hrefs().filter(h => !INDIA_ONLY.includes(h)))
+  })
+})

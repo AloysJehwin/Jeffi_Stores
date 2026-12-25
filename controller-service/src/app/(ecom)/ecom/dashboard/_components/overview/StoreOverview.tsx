@@ -2,14 +2,14 @@ import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { Globe, KeyRound, Landmark, Receipt, Truck, Wallet } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { intlTag } from '@jeffi/i18n'
+import { intlTag, type StoreRegion } from '@jeffi/i18n'
 import { formatPlatformMoney } from '@/hooks/usePlatformMoney'
 import type { TenantRow } from '@/lib/tenant-registry'
 import { Card, Row } from '../Card'
 import HostText from '../HostText'
 import SetupProgress from '../SetupProgress'
 import StoreClosed from '../StoreClosed'
-import { MoneyTiles, STATUS_PILL, fmt } from '../finance'
+import { MoneyTiles, STATUS_PILL, fmtIn } from '../finance'
 import { Reveal } from '../../../_ui/motion'
 import ReviewSitePreview from '../../../onboard/_studio/ReviewSitePreview'
 import QuickActions, { type QuickAction } from './QuickActions'
@@ -30,6 +30,7 @@ const sentence = (s: string) => (s ? s[0].toUpperCase() + s.slice(1).replace(/_/
 
 export default function StoreOverview({
   tenant,
+  region,
   isLive,
   building,
   data,
@@ -40,6 +41,7 @@ export default function StoreOverview({
   locale,
 }: {
   tenant: TenantRow
+  region: StoreRegion
   isLive: boolean
   building: boolean
   data: StoreData
@@ -61,11 +63,17 @@ export default function StoreOverview({
     ? t('overview.billingStartsLater')
     : SUB_STATUSES.includes(tenant.subscription_status) ? t(`overview.subStatus.${tenant.subscription_status}`) : sentence(tenant.subscription_status)
   const ownRazorpay = tenant.own_razorpay === true
+  // Abroad: no Delhivery account, no Razorpay Route and no payouts through Jeffi.
+  const india = region.isIndia
 
   const actions: QuickAction[] = [
     { href: '/dashboard/domains', label: t('overview.links.domains'), hint: t('overview.actions.hint.domains'), icon: Globe },
-    { href: '/dashboard/delivery', label: t('overview.links.delivery'), hint: t('overview.actions.hint.delivery'), icon: Truck },
-    { href: '/dashboard/payouts', label: t('overview.links.payoutBank'), hint: t('overview.actions.hint.payoutBank'), icon: Landmark },
+    ...(india
+      ? [
+          { href: '/dashboard/delivery', label: t('overview.links.delivery'), hint: t('overview.actions.hint.delivery'), icon: Truck },
+          { href: '/dashboard/payouts', label: t('overview.links.payoutBank'), hint: t('overview.actions.hint.payoutBank'), icon: Landmark },
+        ]
+      : []),
     { href: '/dashboard/api-keys', label: t('overview.links.apiKeys'), hint: t('overview.actions.hint.apiKeys'), icon: KeyRound },
     { href: '/dashboard/wallet', label: t('overview.links.walletTopUp'), hint: t('overview.actions.hint.walletTopUp'), icon: Wallet },
     { href: '/dashboard/transactions', label: t('overview.links.transactions'), hint: t('overview.actions.hint.transactions'), icon: Receipt },
@@ -89,11 +97,13 @@ export default function StoreOverview({
         )
       )}
 
-      <div className={`w-fit max-w-full break-words rounded-2xl px-3.5 py-1.5 text-xs font-medium ${ownRazorpay ? 'org-sage org-sage-text' : 'org-rose ecom-accent-text'}`}>
-        {ownRazorpay ? t('overview.ownRazorpay') : t('overview.platformRazorpay')}
-      </div>
+      {india && (
+        <div className={`w-fit max-w-full break-words rounded-2xl px-3.5 py-1.5 text-xs font-medium ${ownRazorpay ? 'org-sage org-sage-text' : 'org-rose ecom-accent-text'}`}>
+          {ownRazorpay ? t('overview.ownRazorpay') : t('overview.platformRazorpay')}
+        </div>
+      )}
 
-      <MoneyTiles balance={{ label: t('overview.walletBalance'), value: balance }} totals={billing.totals} />
+      <MoneyTiles balance={{ label: t('overview.walletBalance'), value: balance }} totals={billing.totals} currency={region.currency} />
 
       <QuickActions title={t('overview.quickLinks')} items={actions} />
 
@@ -134,7 +144,7 @@ export default function StoreOverview({
                     <span className="ms-2 text-xs text-foreground-secondary">{tx.is_cod ? 'COD' : tx.gateway}</span>
                   </div>
                   <div className="flex shrink-0 flex-col items-end gap-1 sm:flex-row sm:items-center sm:gap-3">
-                    <span className="font-semibold tabular-nums text-foreground">{fmt(Number(tx.tenant_share))}</span>
+                    <span className="font-semibold tabular-nums text-foreground">{fmtIn(Number(tx.tenant_share), tx.currency, locale)}</span>
                     <span className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${STATUS_PILL[tx.status] ?? 'bg-surface-secondary text-foreground-muted'}`}>
                       {TX_STATUS[tx.status] ? t(`overview.txStatus.${TX_STATUS[tx.status]}`) : tx.status}
                     </span>

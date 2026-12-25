@@ -12,6 +12,7 @@ import type { BillingOverview, OverviewLine } from '@controller/lib/billing/over
 import { focusRing } from '../../_ui'
 import MoneyHero, { HeroLabel, HeroStat, HeroStats, Money, heroFigure } from '../wallet/MoneyHero'
 import Meter from './Meter'
+import { useIndiaStore } from '@controller/components/ecom/StoreRegion'
 
 interface Plan {
   slug: string
@@ -117,6 +118,7 @@ export default function BillingClient({
 }) {
   const t = useTranslations('controller.ecom')
   const locale = useLocale()
+  const india = useIndiaStore()
   const router = useRouter()
   const { showToast } = useToast()
   const [overview, setOverview] = useState(initialOverview)
@@ -235,6 +237,12 @@ export default function BillingClient({
   const interval = tenant.pending_billing_interval
   const intervalWord = interval === 'yearly' ? t('billing.intervalWord.yearly') : interval === 'monthly' ? t('billing.intervalWord.monthly') : interval
   const strong = (chunks: ReactNode) => <strong>{chunks}</strong>
+  const breakdown = (month: number) => ({
+    plan: inr(fee),
+    servers: inr(Math.max(0, month - fee)),
+    total: t('billing.priceMo', { amount: inr(month) }),
+    b: (chunks: ReactNode) => <span className="font-semibold text-foreground">{chunks}</span>,
+  })
   const pendingKey = pending?.startAt
     ? pending.upfrontPaise > 0
       ? 'billing.notice.changeFromUpfront'
@@ -276,7 +284,7 @@ export default function BillingClient({
           {heroPrice != null && (
             <div className="min-w-0 sm:text-end">
               <div className={heroFigure}><Money value={heroPrice} whole /></div>
-              <div className="mt-1 text-xs opacity-75">{t('billing.hero.perMonth')}</div>
+              <div className="mt-1 text-xs opacity-75">{india ? t('billing.hero.perMonth') : t('billing.hero.perMonthAbroad')}</div>
             </div>
           )}
         </div>
@@ -389,7 +397,7 @@ export default function BillingClient({
               })}
             </ul>
             <div className="flex flex-wrap items-baseline justify-between gap-2 pt-3 text-sm">
-              <span className="text-foreground-muted">{t('billing.monthlyTotal')}</span>
+              <span className="text-foreground-muted">{india ? t('billing.monthlyTotal') : t('billing.monthlyTotalAbroad')}</span>
               <span className="ms-auto text-end font-semibold text-foreground tabular-nums">
                 {t('billing.priceMo', { amount: rupees(overview.monthlyPaise) })}
                 {yearly && <span className="font-normal text-foreground-muted"> · {t('billing.billedYear', { amount: rupees(overview.cyclePaise) })}</span>}
@@ -400,12 +408,7 @@ export default function BillingClient({
 
         {isStore && !storeLine && priceInrMonth != null && priceInrMonth > 0 && (
           <div className="mt-4 text-sm text-foreground-secondary">
-            {t.rich('billing.breakdown', {
-              plan: inr(fee),
-              servers: inr(Math.max(0, priceInrMonth - fee)),
-              total: t('billing.priceMo', { amount: inr(priceInrMonth) }),
-              b: chunks => <span className="font-semibold text-foreground">{chunks}</span>,
-            })}
+            {india ? t.rich('billing.breakdown', breakdown(priceInrMonth)) : t.rich('billing.breakdownAbroad', breakdown(priceInrMonth))}
             {yearly && <> · {t('billing.billedYear', { amount: inr(priceInrMonth * yearlyMonths) })}</>}
             {!current && !mandatory && <span className="text-foreground-muted"> {t('billing.startsLater')}</span>}
           </div>

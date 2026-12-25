@@ -1,9 +1,14 @@
+'use client'
+
 import { useTranslations } from 'next-intl'
 import { CardLoading, ConsoleLoading, FieldLoading, LinesLoading, Sk } from '../_components/Skeleton'
+import { useIndiaStore } from '@controller/components/ecom/StoreRegion'
 
 // i18n-keys: controller.ecom.business.fields.*
+// i18n-keys: controller.ecom.business.items.*
 export default function Loading() {
   const t = useTranslations('controller.ecom')
+  const india = useIndiaStore()
   return (
     <ConsoleLoading
       eyebrow={t('business.eyebrow')}
@@ -25,14 +30,20 @@ export default function Loading() {
             <FieldLoading label={t('business.fields.address')} className="sm:col-span-2" />
           </div>
         </CardLoading>
-        <CardLoading title={t('business.items.pan')}>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <FieldLoading label={t('business.items.pan')} />
-          </div>
-        </CardLoading>
-        <CardLoading title={t('business.items.gst')} />
-        <CardLoading title={t('business.items.website')} />
-        <CardLoading title={t('business.items.messaging_use')} />
+        {india ? (
+          <>
+            <CardLoading title={t('business.items.pan')}>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <FieldLoading label={t('business.items.pan')} />
+              </div>
+            </CardLoading>
+            <CardLoading title={t('business.items.gst')} />
+            <CardLoading title={t('business.items.website')} />
+            <CardLoading title={t('business.items.messaging_use')} />
+          </>
+        ) : (
+          (['tax_id', 'photo_id', 'address_proof', 'registration'] as const).map(k => <CardLoading key={k} title={t(`business.items.${k}`)} />)
+        )}
       </div>
     </ConsoleLoading>
   )

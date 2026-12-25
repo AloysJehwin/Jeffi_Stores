@@ -11,9 +11,10 @@ import { primaryBtn, secondaryBtn } from '../../onboard/ui'
 import { Stagger, StaggerItem, Zari } from '../../_ui/motion'
 import FadeSwap from '../domains/FadeSwap'
 import { DANGER, ERROR_TEXT } from '../domains/tones'
-import { DOCUMENT_POINT_KEYS, InvoicePreview, MESSAGING_POINT_KEYS, WhatsAppPreview, rupees } from '../../_ui/service-previews'
+import { DOCUMENT_POINT_KEYS, DOCUMENT_POINT_KEYS_ABROAD, InvoicePreview, MESSAGING_POINT_KEYS, WhatsAppPreview, rupees } from '../../_ui/service-previews'
 import { kybCall } from '../business/api'
 import { TodoList, owedCount, todoRows, type KybGate, type TodoRow } from '../business/KybChecklist'
+import { useIndiaStore, useStoreCurrency } from '@controller/components/ecom/StoreRegion'
 
 type Prices = { messages: Record<string, number>; documents: Record<string, number>; media: number }
 
@@ -67,6 +68,9 @@ function ServiceCard({ service, state, prices, compact, kyb }: { service: ApiSer
   const [missing, setMissing] = useState<TodoRow[] | null>(null)
   const info = INFO[service]
   const Icon = info.icon
+  const india = useIndiaStore()
+  const currency = useStoreCurrency()
+  const docsAbroad = service === 'documents' && !india
   const short = t(`shared.serviceName.${service}`)
   const priceRows: [string, number][] = service === 'messaging'
     ? [['WhatsApp', prices.messages.whatsapp], ['SMS', prices.messages.sms], [t('services.price.email'), prices.messages.email], [t('services.price.imageHosting'), prices.media]]
@@ -103,7 +107,7 @@ function ServiceCard({ service, state, prices, compact, kyb }: { service: ApiSer
           <span className="org-burgundy-bg inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full ring-2 ring-[color:var(--org-gold)]"><Icon className="h-5 w-5" /></span>
           <div className="min-w-0">
             <h2 className="font-display text-lg font-black text-foreground">{t(`services.cards.${service}.title`)}</h2>
-            <p className="text-sm text-foreground-secondary">{t(`services.cards.${service}.blurb`)}</p>
+            <p className="text-sm text-foreground-secondary">{docsAbroad ? t('services.cards.documents.blurbAbroad') : t(`services.cards.${service}.blurb`)}</p>
           </div>
         </div>
         <FadeSwap id={state.status} className="shrink-0">
@@ -114,9 +118,9 @@ function ServiceCard({ service, state, prices, compact, kyb }: { service: ApiSer
       {!compact && (
         <>
           <ul className="mt-5 space-y-2 text-sm text-foreground-secondary">
-            {info.points.map(key => <li key={key} className="flex gap-2"><Check className="org-gold-text mt-0.5 h-4 w-4 shrink-0" />{t(key)}</li>)}
+            {(docsAbroad ? DOCUMENT_POINT_KEYS_ABROAD : info.points).map(key => <li key={key} className="flex gap-2"><Check className="org-gold-text mt-0.5 h-4 w-4 shrink-0" />{t(key)}</li>)}
           </ul>
-          <div className="mt-5 rounded-2xl org-sand p-4">{service === 'messaging' ? <WhatsAppPreview /> : <InvoicePreview />}</div>
+          <div className="mt-5 rounded-2xl org-sand p-4">{service === 'messaging' ? <WhatsAppPreview /> : <InvoicePreview currency={india ? undefined : currency} />}</div>
         </>
       )}
 

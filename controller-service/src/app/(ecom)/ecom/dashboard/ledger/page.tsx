@@ -1,5 +1,6 @@
 import { getLocale, getTranslations } from 'next-intl/server'
 import { loadOwnerContext } from '@controller/lib/ecom/owner-context'
+import { requireIndia } from '@controller/lib/ecom/require-store'
 import { BookOpen } from 'lucide-react'
 import PageHeader from '../_components/PageHeader'
 import { EmptyState } from '../_components/EmptyState'
@@ -21,6 +22,7 @@ export async function generateMetadata() {
 
 export default async function LedgerPage({ searchParams }: { searchParams: Promise<{ page?: string; show?: string }> }) {
   const { tenant } = await loadOwnerContext()
+  await requireIndia(tenant)
   const query = await searchParams
   const show = LEDGER_SHOW.find(s => s === query.show) ?? 'all'
   const want = pageParam(query.page, Number.MAX_SAFE_INTEGER)

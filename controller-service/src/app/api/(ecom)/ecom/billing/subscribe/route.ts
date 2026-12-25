@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server'
 import { ownerApi } from '@controller/lib/ecom/owner-api'
 import { lineLabels } from '@controller/lib/billing/lines'
 import { migrationQuote, startMigration } from '@controller/lib/billing/migrate'
+import { billingFailure } from '@controller/lib/billing/failure'
+import { PaymentAbroadOff } from '@controller/lib/region/intl-billing'
 import { controllerApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
@@ -33,6 +35,7 @@ export async function POST(request: NextRequest) {
     if (r.status !== 'checkout') return NextResponse.json({ error: await controllerApi('nothingToSubscribeTo') }, { status: 409 })
     return NextResponse.json({ checkoutUrl: r.checkoutUrl })
   } catch (e: any) {
+    if (e instanceof PaymentAbroadOff) return billingFailure(e, '[billing:subscribe]')
     console.error('[billing:subscribe]', e?.message || e)
     return NextResponse.json({ error: await controllerApi('couldNotStartTheSubscriptionPleaseTry') }, { status: 502 })
   }

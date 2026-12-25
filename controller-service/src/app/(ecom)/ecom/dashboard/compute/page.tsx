@@ -1,11 +1,14 @@
 import { getTranslations } from 'next-intl/server'
+import { INDIA_REGION } from '@jeffi/i18n'
 import { loadOwnerContext } from '@controller/lib/ecom/owner-context'
 import { requireStore } from '@controller/lib/ecom/require-store'
+import { readTenantRegion } from '@controller/lib/region/tenant-region'
 import { computeSpecEnabled, computePlans } from '@controller/lib/compute/catalog'
 import { legacySpecFor } from '@/lib/compute/legacy'
 import { getTenantCompute } from '@controller/lib/compute/store'
 import { priceInrMonthForPlan } from '@controller/lib/compute/pricing-month'
-import { planFeatureMatrix, COMPARISON_ROWS } from '@/lib/tenant-registry'
+import { planFeatureMatrix } from '@/lib/tenant-registry'
+import { comparisonRowsFor } from '@/lib/tenant-registry/owners'
 import { paymentRequired } from '@/lib/billing/payment-required'
 import { getTenantS3UsageBytes } from '@jeffi/tenancy'
 import PageHeader from '../_components/PageHeader'
@@ -48,11 +51,12 @@ export default async function ComputePage({ searchParams }: { searchParams: Prom
       </>
     )
   }
-  const [row, plans, matrix, s3Bytes] = await Promise.all([
+  const [row, plans, matrix, s3Bytes, region] = await Promise.all([
     getTenantCompute(tenant.id),
     computePlans(),
     planFeatureMatrix(),
     getTenantS3UsageBytes(tenant.id).catch(() => 0),
+    readTenantRegion(tenant.id).catch(() => INDIA_REGION),
   ])
   const current = row?.applied ?? legacySpecFor(tenant.plan)
   const priceInrMonth = await priceInrMonthForPlan(tenant.plan ?? 'basic', current).catch(() => null)
@@ -79,7 +83,7 @@ export default async function ComputePage({ searchParams }: { searchParams: Prom
           paused={row?.status === 'paused'}
           plans={plans.map(p => ({ slug: p.slug, name: p.name }))}
           featureMatrix={featureMatrix}
-          comparisonRows={COMPARISON_ROWS}
+          comparisonRows={comparisonRowsFor(region)}
           yearlyMonths={YEARLY_MULTIPLIER}
         />
         {s3CapGb > 0 ? (

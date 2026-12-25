@@ -2,23 +2,32 @@
 
 import { useState } from 'react'
 import { useTranslations } from 'next-intl'
+import { isIndiaStore } from '@/lib/region/country-policy'
+import { samplePhone } from '@/lib/shared/phone'
+import { useStoreCountry } from '@controller/components/ecom/StoreRegion'
 import { Card } from '../_components/Card'
 import { Segmented } from '../../_ui'
 import CopyButton from './CopyButton'
 
-export const SAMPLE_BODY = {
+const SAMPLE_BODY = {
   messages: '{"channel":"sms","to":"+91<your mobile number>","template":"otp/login","variables":{"code":"4821","ttl_minutes":"10"}}',
   documents: '{"seller":{"name":"Your Store","state":"Karnataka"},"buyer":{"name":"Priya Sharma","state":"Tamil Nadu"},"items":[{"description":"Cordless drill","quantity":1,"unit_price":6499}]}',
 }
+
+/** The sample calls' bodies; a store abroad gets a number of its own country, and no Indian state. */
+export const sampleBody = (country: string): typeof SAMPLE_BODY => (isIndiaStore({ country }) ? SAMPLE_BODY : {
+  messages: `{"channel":"sms","to":"${samplePhone(country).replace(/\s/g, '')}","template":"otp/login","variables":{"code":"4821","ttl_minutes":"10"}}`,
+  documents: '{"seller":{"name":"Your Store"},"buyer":{"name":"Alex Morgan"},"items":[{"description":"Cordless drill","quantity":1,"unit_price":120}]}',
+})
 
 type Endpoint = '/v1/messages' | '/v1/documents/invoice' | '/v1/wallet'
 type Lang = 'curl' | 'node' | 'python'
 const LANGS: { value: Lang; label: string }[] = [{ value: 'curl', label: 'curl' }, { value: 'node', label: 'Node' }, { value: 'python', label: 'Python' }]
 
 // Always reads the key from JEFFI_API_KEY: this panel never holds a real one.
-function snippets(base: string, endpoint: Endpoint): Record<Lang, string> {
+function snippets(base: string, endpoint: Endpoint, sample: typeof SAMPLE_BODY): Record<Lang, string> {
   const url = `${base}${endpoint}`
-  const body = endpoint === '/v1/messages' ? SAMPLE_BODY.messages : endpoint === '/v1/documents/invoice' ? SAMPLE_BODY.documents : null
+  const body = endpoint === '/v1/messages' ? sample.messages : endpoint === '/v1/documents/invoice' ? sample.documents : null
   const pretty = body ? JSON.stringify(JSON.parse(body), null, 2) : ''
   const curl = [
     `curl -X ${body ? 'POST' : 'GET'} ${url}`,
@@ -55,10 +64,11 @@ print(res.status_code, res.json())`
 /** The same call in three languages, for the endpoints this workspace's services open. */
 export default function CodeSamples({ base, services }: { base: string; services: { messaging: boolean; documents: boolean } }) {
   const t = useTranslations('controller.ecom')
+  const sample = sampleBody(useStoreCountry())
   const endpoints: Endpoint[] = [...(services.messaging ? ['/v1/messages' as const] : []), ...(services.documents ? ['/v1/documents/invoice' as const] : []), '/v1/wallet']
   const [endpoint, setEndpoint] = useState<Endpoint>(endpoints[0])
   const [lang, setLang] = useState<Lang>('curl')
-  const code = snippets(base, endpoint)
+  const code = snippets(base, endpoint, sample)
   return (
     <Card title={t('apiKeys.code.title')}>
       <p className="text-sm text-foreground-secondary [overflow-wrap:anywhere]">{t('apiKeys.code.hint')}</p>

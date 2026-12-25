@@ -35,7 +35,7 @@ export interface Step {
 }
 
 /** An API workspace's way to its first send: verified, a service on, money in the wallet, a key. */
-export function workspaceSteps(t: T, locale: string, services: Record<ApiService, ServiceState>, kyb: KybGate | null, balance: number, minBalance: number, keys: number): Step[] {
+export function workspaceSteps(t: T, locale: string, services: Record<ApiService, ServiceState>, kyb: KybGate | null, balance: number, minBalance: number, keys: number, india = true): Step[] {
   const added = API_SERVICES.filter(s => services[s].status !== 'off')
   const gates = kyb ? added.map(s => kyb.services[s]) : []
   // Nothing added yet: verified enough for at least one service.
@@ -59,7 +59,9 @@ export function workspaceSteps(t: T, locale: string, services: Record<ApiService
       title: t('overview.steps.service.title'),
       detail: added.length
         ? added.map(s => t(`overview.serviceSentence.${services[s].status}`, { service: t(`shared.serviceName.${s}`) })).join(' ')
-        : t('overview.steps.service.none'),
+        : india
+          ? t('overview.steps.service.none')
+          : t('overview.steps.service.noneAbroad'),
       done: requested,
       href: '/dashboard/services',
       cta: added.length && !requested ? t('overview.steps.service.requestAgain') : t('overview.steps.service.choose'),

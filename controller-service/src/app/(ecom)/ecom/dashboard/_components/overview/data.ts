@@ -1,4 +1,5 @@
 // The Overview page's reads. Server only.
+import type { StoreRegion } from '@jeffi/i18n'
 import { getTenantBilling, listPlans, controlPlanePool, type TenantRow } from '@/lib/tenant-registry'
 import { loadSetupOutcome } from '@/lib/tenant-registry/provisioning'
 import { countUnreadShowcaseLeads } from '@/lib/showcase/store'
@@ -7,9 +8,9 @@ import { consoleShowcases } from '@controller/lib/showcase/state'
 import { loadKybView } from '@controller/lib/kyb/view'
 import type { KybGate } from '../../business/KybChecklist'
 
-export async function loadStore(tenant: TenantRow, ownerId: string, tenants: TenantRow[], isLive: boolean) {
+export async function loadStore(tenant: TenantRow, ownerId: string, tenants: TenantRow[], isLive: boolean, region: Promise<StoreRegion>) {
   const [billing, rzpSub, plans, priceRow, outcome] = await Promise.all([
-    getTenantBilling(tenant.id, { transactions: { limit: 5 }, ledger: { limit: 0 } }),
+    region.then(({ currency }) => getTenantBilling(tenant.id, { transactions: { limit: 5 }, ledger: { limit: 0 }, currency })),
     tenant.razorpay_subscription_id && tenant.subscription_status === 'active'
       ? getSubscription(tenant.razorpay_subscription_id).catch(() => null)
       : Promise.resolve(null),

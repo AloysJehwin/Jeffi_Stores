@@ -13,6 +13,12 @@ describe('AddStoreClient', () => {
     expect(screen.getByRole('link', { name: /Set up my store/ })).toHaveAttribute('href', '/onboard?mode=add-store')
   })
 
+  it('asks a store abroad for no GST or bank details', () => {
+    const { container } = render(<AddStoreClient tenant={tenant()} india={false} />)
+    expect(screen.getByText(/give us your store, business, warehouse and branding details/)).toBeInTheDocument()
+    expect(container.textContent).not.toMatch(/GST|bank/)
+  })
+
   it('shows the review state while the application is pending', () => {
     render(<AddStoreClient tenant={tenant({ store_request: 'pending_approval' })} />)
     expect(screen.getByText('Store under review')).toBeInTheDocument()

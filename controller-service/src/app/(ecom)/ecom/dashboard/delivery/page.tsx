@@ -1,7 +1,7 @@
 import { getTranslations } from 'next-intl/server'
 import { ExternalLink } from 'lucide-react'
 import { loadOwnerContext } from '@controller/lib/ecom/owner-context'
-import { requireStore } from '@controller/lib/ecom/require-store'
+import { requireIndia, requireStore } from '@controller/lib/ecom/require-store'
 import { hasOwnDelhiveryToken, hasOwnShiprocketAuth } from '@/lib/integrations/resolve'
 import { controlPlanePool } from '@/lib/tenant-registry'
 import PageHeader from '../_components/PageHeader'
@@ -23,6 +23,7 @@ const HOW = ['create', 'pickup', 'track'] as const
 export default async function DeliveryPage() {
   const { tenant } = await loadOwnerContext()
   requireStore(tenant)
+  await requireIndia(tenant)
   const ownDelhivery = tenant.own_delhivery === true
   const tokenConnected = ownDelhivery ? await hasOwnDelhiveryToken(tenant.id) : false
   const ownShiprocket = await controlPlanePool()

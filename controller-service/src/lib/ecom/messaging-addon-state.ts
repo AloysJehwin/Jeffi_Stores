@@ -7,6 +7,7 @@ import {
   type MessagingEntitlement,
 } from '@/lib/billing/messaging-addon'
 import { getRequestedAddons } from '@/lib/billing/requested-addons'
+import { customerReach } from '@/lib/messaging/tenant-senders'
 import type { AddonId } from '@/lib/billing/addons'
 import { lineBillingState, type LineBillingState } from '@controller/lib/billing/subscription'
 
@@ -29,4 +30,15 @@ export async function messagingAddonState(tenantId: string): Promise<MessagingAd
     getRequestedAddons(tenantId).catch(() => [] as AddonId[]),
   ])
   return { ...status, ...line, priceInr: pricing.priceInr, entitlement, requested: requested.includes('messaging') }
+}
+
+/**
+ * The Billing page's card. Abroad only a number of the store's own reaches its shoppers (messaging-service/src/abroad.ts),
+ * so the add-on is offered once staff have bound one; a store that has it already keeps the card.
+ */
+export async function messagingAddonOffer(tenantId: string, india: boolean): Promise<MessagingAddonState | null> {
+  const state = await messagingAddonState(tenantId)
+  if (india || state.active || state.lineStatus) return state
+  const reach = await customerReach(tenantId)
+  return reach.sms.length || reach.whatsapp.length ? state : null
 }

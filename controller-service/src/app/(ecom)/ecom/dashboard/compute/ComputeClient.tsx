@@ -11,6 +11,7 @@ import { describeChange } from '@controller/lib/compute/changes'
 import { specKey } from '@/lib/compute/presets'
 import { LIMITS } from '@/lib/compute/validate'
 import type { ComputeSpec } from '@/lib/compute/spec'
+import { useIndiaStore } from '@controller/components/ecom/StoreRegion'
 import { Card } from '../_components/Card'
 import { primaryBtn } from '../../onboard/ui'
 import { CountUp } from '../../_ui/motion'
@@ -74,6 +75,7 @@ export default function ComputeClient({
 }) {
   const router = useRouter()
   const t = useTranslations('controller.ecom')
+  const india = useIndiaStore()
   const [choice, setChoice] = useState<ComputeChoice | null>(null)
   const [nextPlan, setNextPlan] = useState<string>(planSlug)
   const [interval, setInterval] = useState<Interval>(billingInterval)
@@ -133,8 +135,12 @@ export default function ComputeClient({
             <HeroStat label={t('compute.row.cost')}>
               <span className="font-sans text-base font-semibold">
                 {billingInterval === 'yearly'
-                  ? t('compute.cost.withYearly', { price: inr(priceInrMonth), yearly: inr(priceInrMonth * yearlyMonths) })
-                  : t('compute.cost.monthly', { price: inr(priceInrMonth) })}
+                  ? india
+                    ? t('compute.cost.withYearly', { price: inr(priceInrMonth), yearly: inr(priceInrMonth * yearlyMonths) })
+                    : t('compute.cost.withYearlyAbroad', { price: inr(priceInrMonth), yearly: inr(priceInrMonth * yearlyMonths) })
+                  : india
+                    ? t('compute.cost.monthly', { price: inr(priceInrMonth) })
+                    : t('billing.priceMonth', { amount: inr(priceInrMonth) })}
               </span>
             </HeroStat>
           )}
@@ -171,7 +177,7 @@ export default function ComputeClient({
                     <p className={label}>{t('compute.live.title')}</p>
                     <p className="org-burgundy-text mt-2 font-display text-3xl font-black tabular-nums [overflow-wrap:anywhere] min-[400px]:text-4xl"><CountUp value={total} format="inr" duration={0.6} /></p>
                     <p className="text-xs text-foreground-muted">
-                      {t('compute.live.perMonth')}
+                      {india ? t('compute.live.perMonth') : t('compute.live.perMonthAbroad')}
                       {interval === 'yearly' && ` · ${t('compute.live.yearly', { price: inr(total * yearlyMonths) })}`}
                     </p>
                     {dearer != null && (

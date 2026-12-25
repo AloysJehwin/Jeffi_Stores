@@ -22,6 +22,7 @@ vi.mock('@controller/app/(ecom)/ecom/_compute/ComputeConfigurator', () => ({
 }))
 
 import { presetSpec } from '@/lib/compute/presets'
+import { StoreRegionProvider } from '@controller/components/ecom/StoreRegion'
 import ComputeClient from '@controller/app/(ecom)/ecom/dashboard/compute/ComputeClient'
 
 const original = window.location
@@ -57,6 +58,20 @@ describe('ComputeClient', () => {
   it('adds the yearly cost for yearly billing', () => {
     render(<ComputeClient {...props({ billingInterval: 'yearly' })} />)
     expect(screen.getByText('₹1,180/month incl. GST (₹11,800/year)')).toBeInTheDocument()
+  })
+
+  it('shows a store abroad the same cost without a word on GST', () => {
+    const abroad = (over = {}) => (
+      <StoreRegionProvider country="DE" currency="EUR">
+        <ComputeClient {...props(over)} />
+      </StoreRegionProvider>
+    )
+    const { container, unmount } = render(abroad())
+    expect(screen.getByText('₹1,180/month')).toBeInTheDocument()
+    expect(container.textContent).not.toMatch(/GST/)
+    unmount()
+    render(abroad({ billingInterval: 'yearly' }))
+    expect(screen.getByText('₹1,180/month (₹11,800/year)')).toBeInTheDocument()
   })
 
   it('shows a failed change with its error', () => {

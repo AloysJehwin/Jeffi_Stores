@@ -1,11 +1,15 @@
+'use client'
+
 import { useTranslations } from 'next-intl'
 import { CardLoading, ConsoleLoading, SkeletonRows, Sk } from '../_components/Skeleton'
+import { useIndiaStore } from '@controller/components/ecom/StoreRegion'
 
 // i18n-keys: controller.ecom.domains.subdomains.*
 const SUBDOMAINS = ['storefront', 'adminPanel', 'invoices', 'purchaseOrders', 'quotations', 'reviewForms', 'b2b']
 
 export default function Loading() {
   const t = useTranslations('controller.ecom')
+  const india = useIndiaStore()
   return (
     <ConsoleLoading
       eyebrow={t('domains.eyebrow')}
@@ -30,7 +34,7 @@ export default function Loading() {
               <div key={l} className="flex items-start gap-3 px-4 py-2.5 rounded-xl border border-border-default bg-surface text-sm sm:items-center">
                 <span className="org-sand mt-1.5 w-2 h-2 rounded-full flex-shrink-0 sm:mt-0" />
                 <div className="flex min-w-0 flex-1 flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-3">
-                  <span className="text-foreground-secondary text-xs font-medium sm:w-28 sm:flex-shrink-0">{t(`domains.subdomains.${l}`)}</span>
+                  <span className="text-foreground-secondary text-xs font-medium sm:w-28 sm:flex-shrink-0">{l === 'invoices' && !india ? t('domains.hosts.invoices') : t(`domains.subdomains.${l}`)}</span>
                   <Sk className={`h-3 ${i % 2 ? 'w-40' : 'w-52'} max-w-full`} />
                 </div>
               </div>

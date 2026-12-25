@@ -13,8 +13,11 @@ import { storeTrack, type Stage } from './steps'
 // i18n-keys: controller.ecom.addStore.steps.*
 export default function AddStoreClient({
   tenant,
+  india = true,
 }: {
   tenant: Pick<TenantRow, 'slug' | 'store_request' | 'razorpay_checkout_url' | 'payment_required'>
+  /** False abroad, where no GSTIN or bank account is asked for. */
+  india?: boolean
 }) {
   const t = useTranslations('controller.ecom')
   const r = tenant.store_request
@@ -72,12 +75,12 @@ export default function AddStoreClient({
   }
   const host = `${tenant.slug}.jeffistores.in`
   const bodies = {
-    details: t('addStore.setup.details'),
+    details: india ? t('addStore.setup.details') : t('addStore.setup.detailsAbroad'),
     review: t('addStore.setup.review', { reviewTime: t('shared.reviewTime') }),
     pay: t('addStore.setup.pay'),
     live: t.rich('addStore.setup.live', { b: chunks => <strong>{chunks}</strong> }),
   }
-  const more = { details: t('addStore.more.details'), review: t('addStore.more.review'), pay: t('addStore.more.pay'), live: t('addStore.more.live', { host }) }
+  const more = { details: india ? t('addStore.more.details') : t('addStore.more.detailsAbroad'), review: t('addStore.more.review'), pay: t('addStore.more.pay'), live: t('addStore.more.live', { host }) }
   const explainer = track('details', true)
   return (
     <Card title={t('addStore.setup.title')}>

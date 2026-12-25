@@ -64,7 +64,7 @@ export default function WorkspaceOverview({
     <>
       {!ready && <GetStarted steps={steps} />}
       {/* A store application in progress: where it stands. */}
-      {tenant.store_request && <AddStoreClient tenant={tenant} />}
+      {tenant.store_request && <AddStoreClient tenant={tenant} india={cards.india} />}
       {!ready && addOns}
 
       {!showcaseOnly && (

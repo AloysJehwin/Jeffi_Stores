@@ -3,7 +3,8 @@ import fs from 'fs'
 import path from 'path'
 import { EVERY_PLAN_SCOPE_KEYS, TENANT_SCOPE_KEYS } from '@/lib/auth/scopes'
 import { AI_STOREFRONT_SCOPE } from '@/lib/auth/ai-scope'
-import { COMPARISON_ROWS } from '@/lib/tenant-registry/owners'
+import { COMPARISON_ROWS, comparisonRowsFor } from '@/lib/tenant-registry/owners'
+import { INDIA_REGION } from '@/lib/region/store-region'
 import { APP_GROUPS } from '@controller/app/(ecom)/ecom/apps'
 
 // Static audit of what the plans sell (controller-service/database/seeds/seed-plans.sql) against the scope registry,
@@ -61,5 +62,27 @@ describe('ecom portal against the plans', () => {
 
   it('compares plans only on scopes some plan sells', () => {
     expect(COMPARISON_ROWS.filter(r => r.scopeKey && !sold.has(r.scopeKey)).map(r => r.label)).toEqual([])
+  })
+
+  it('compares every row in India, and leaves out abroad what only an Indian store gets', () => {
+    expect(comparisonRowsFor(INDIA_REGION)).toBe(COMPARISON_ROWS)
+    const abroad = comparisonRowsFor({ country: 'DE' })
+    expect(COMPARISON_ROWS.filter(r => !abroad.includes(r)).map(r => r.label)).toEqual([
+      'Cash on delivery',
+      'Google/Amazon channel sync',
+      'Selling on Amazon, Flipkart, Myntra & AJIO',
+      'Marketplace field maps & brand approvals',
+      'Barcodes & GTIN sync from Amazon',
+      'Subscriptions',
+      'Delhivery pickup scheduling',
+      'Shiprocket as a second carrier',
+      'GST compliance & filing',
+      'WhatsApp & support inbox',
+      'Google Ads reporting',
+      'Google Ads campaign management',
+      'Meta Ads',
+      'Meta Ads campaign management',
+      'Marketplace ads',
+    ])
   })
 })

@@ -11,6 +11,7 @@ import TenantSwitcher from './TenantSwitcher'
 import ConsoleFrame, { ConsoleBrand, ConsoleOwner } from './_components/ConsoleFrame'
 import { ConsolePath } from './_components/Crumbs'
 import AnchorProvider from '@/components/admin/anchors/AnchorProvider'
+import { useIndiaStore } from '@controller/components/ecom/StoreRegion'
 
 interface TenantLite {
   slug: string
@@ -150,7 +151,8 @@ export default function ConsoleShell({ owner, tenants, current, flags = [], chil
   const router = useRouter()
   const [switching, setSwitching] = useState(false)
   const storeUrl = `https://${current.slug}.jeffistores.in`
-  const groups = navFor(current.service_types, flags)
+  const india = useIndiaStore()
+  const groups = navFor(current.service_types, flags, india)
   const hasStore = current.service_types.includes('store')
   const isActive = (item: NavItem) => (item.exact ? pathname === item.href : pathname.startsWith(item.href))
   const { folded, toggle } = useFolded(groups.find(g => g.items.some(isActive))?.title)

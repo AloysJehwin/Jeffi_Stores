@@ -32,15 +32,17 @@ const STATUS: Record<string, { key: string; color: string }> = {
   refunded: { key: 'transactions.status.refunded', color: 'org-rose org-burgundy-text' },
   failed: { key: 'transactions.status.failed', color: 'org-rose org-burgundy-text' },
 }
-const GATEWAY: Record<string, string> = { razorpay: 'Razorpay', phonepe: 'PhonePe', upi: 'UPI', cashfree: 'Cashfree' }
+const GATEWAY: Record<string, string> = { razorpay: 'Razorpay', phonepe: 'PhonePe', upi: 'UPI', cashfree: 'Cashfree', stripe_own: 'Stripe', paypal_own: 'PayPal' }
 const num = 'whitespace-nowrap px-4 py-3 text-end tabular-nums'
 
 export default async function TransactionsPage({ searchParams }: { searchParams: Promise<{ page?: string; show?: string }> }) {
   const { tenant } = await loadOwnerContext()
   // Rows and totals in the store's currency; rupees count up as before.
-  const { currency } = await readTenantRegion(tenant.id)
+  const { currency, isIndia } = await readTenantRegion(tenant.id)
   const query = await searchParams
-  const show = TXN_SHOW.find(s => s === query.show) ?? 'all'
+  // Abroad every payment here is an online one: no cash on delivery.
+  const filters = TXN_SHOW.filter(s => isIndia || (s !== 'online' && s !== 'cod'))
+  const show = filters.find(s => s === query.show) ?? 'all'
   const want = pageParam(query.page, Number.MAX_SAFE_INTEGER)
   const load = (p: number) => loadTransactions(tenant.id, show, PAGE_SIZE, (p - 1) * PAGE_SIZE, currency)
   let data = await load(want)
@@ -83,7 +85,7 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
           )}
           <div className="space-y-3">
             {/* i18n-keys: controller.ecom.transactions.filter.* */}
-            <FilterChips label={t('transactions.filter.label')} base="/dashboard/transactions" active={show} options={TXN_SHOW.map(value => ({ value, label: t(`transactions.filter.${value}`) }))} />
+            <FilterChips label={t('transactions.filter.label')} base="/dashboard/transactions" active={show} options={filters.map(value => ({ value, label: t(`transactions.filter.${value}`) }))} />
             <ListBusy>
               {rows.length === 0 ? (
                 <EmptyState icon={Receipt} title={t('transactions.filter.none')} />

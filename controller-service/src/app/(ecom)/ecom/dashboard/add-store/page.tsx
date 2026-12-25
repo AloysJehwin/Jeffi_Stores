@@ -1,8 +1,10 @@
 import { getTranslations } from 'next-intl/server'
+import { INDIA_REGION } from '@jeffi/i18n'
 import { ExternalLink } from 'lucide-react'
 import { loadOwnerContext } from '@controller/lib/ecom/owner-context'
 import { hasService } from '@/lib/tenant-registry'
 import { paymentRequired } from '@/lib/billing/payment-required'
+import { readTenantRegion } from '@controller/lib/region/tenant-region'
 import { StatusPill } from '@controller/components/admin/ecom/EcomUI'
 import PageHeader from '../_components/PageHeader'
 import { Card } from '../_components/Card'
@@ -86,12 +88,13 @@ export default async function AddStorePage() {
       </>
     )
   }
+  const { isIndia } = await readTenantRegion(tenant.id).catch(() => INDIA_REGION)
   return (
     <>
       <div className="break-words">
         <PageHeader eyebrow={t('addStore.eyebrow')} title={t('addStore.addOnline')} description={t('addStore.willLive', { host: `${tenant.slug}.jeffistores.in` })} />
       </div>
-      <AddStoreClient tenant={tenant} />
+      <AddStoreClient tenant={tenant} india={isIndia} />
     </>
   )
 }

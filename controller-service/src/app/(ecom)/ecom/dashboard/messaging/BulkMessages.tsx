@@ -9,6 +9,8 @@ import BulkJobs, { Pill, type BulkItem } from '../_components/BulkJobs'
 import { fmt } from '../_components/finance'
 import { useToast } from '@/contexts/ToastContext'
 import AIEnrichButton, { ECOM_ENRICH_ENDPOINT } from '@/components/admin/AIEnrichButton'
+import { samplePhone } from '@/lib/shared/phone'
+import { useStoreCountry } from '@controller/components/ecom/StoreRegion'
 import { Segmented, fieldCls, focusRing } from '../../_ui'
 import { primaryBtn } from '../../onboard/ui'
 import { Sk } from '../_components/Skeleton'
@@ -32,6 +34,7 @@ const BAD = 'org-rose org-burgundy-text'
 export default function BulkMessages({ prices, balance }: { prices: Record<string, number>; balance: number }) {
   const t = useTranslations('controller.ecom')
   const { showToast } = useToast()
+  const country = useStoreCountry()
   const [channel, setChannel] = useState<Channel>('email')
   const [templates, setTemplates] = useState<Tpl[] | null>(null)
   const [query, setQuery] = useState('')
@@ -88,7 +91,7 @@ export default function BulkMessages({ prices, balance }: { prices: Record<strin
 
   function sample() {
     const cols = ['to', ...(tpl?.tokens ?? ['first_name']), 'reference']
-    const to = channel === 'email' ? 'customer@example.com' : '+919876543210'
+    const to = channel === 'email' ? 'customer@example.com' : samplePhone(country).replace(/\s/g, '')
     const csv = [cols.join(','), cols.map(c => (c === 'to' ? to : c === 'reference' ? 'cust-1' : `<${c}>`)).join(',')].join('\n')
     const a = document.createElement('a')
     a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }))

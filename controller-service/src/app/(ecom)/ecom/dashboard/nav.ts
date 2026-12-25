@@ -11,6 +11,7 @@ export interface NavItem {
   requires?: ServiceType      // shown only when the tenant has this service ('store' pages also call requireStore())
   hideWhen?: ServiceType      // shown only when the tenant does NOT have this service
   flag?: string               // shown only when the console is given this flag (the layout passes 'partner' to partners)
+  indiaOnly?: boolean         // gone for a store abroad (its page also calls requireIndia())
 }
 export interface NavGroup {
   title?: string
@@ -26,7 +27,7 @@ export const NAV_GROUPS: NavGroup[] = [
     title: 'console.navGroups.store',
     items: [
       { href: '/dashboard/domains', label: 'console.nav.domains', icon: Globe, requires: 'store' },
-      { href: '/dashboard/delivery', label: 'console.nav.delivery', icon: Truck, requires: 'store' },
+      { href: '/dashboard/delivery', label: 'console.nav.delivery', icon: Truck, requires: 'store', indiaOnly: true },
       { href: '/dashboard/compute', label: 'console.nav.planServers', icon: Server, requires: 'store' },
       { href: '/dashboard/add-store', label: 'console.nav.addStore', icon: Store, hideWhen: 'store' },
     ],
@@ -53,8 +54,8 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       { href: '/dashboard/wallet', label: 'console.nav.wallet', icon: Wallet },
       { href: '/dashboard/transactions', label: 'console.nav.transactions', icon: Receipt, requires: 'store' },
-      { href: '/dashboard/ledger', label: 'console.nav.ledger', icon: BookOpen, requires: 'store' },
-      { href: '/dashboard/payouts', label: 'console.nav.payouts', icon: Landmark },
+      { href: '/dashboard/ledger', label: 'console.nav.ledger', icon: BookOpen, requires: 'store', indiaOnly: true },
+      { href: '/dashboard/payouts', label: 'console.nav.payouts', icon: Landmark, indiaOnly: true },
       { href: '/dashboard/refer', label: 'console.nav.refer', icon: Gift },
       { href: '/dashboard/partner', label: 'console.nav.partner', icon: Handshake, flag: 'partner' },
     ],
@@ -65,12 +66,12 @@ export const NAV_GROUPS: NavGroup[] = [
       { href: '/dashboard/account', label: 'console.nav.signInDetails', icon: User },
       { href: '/dashboard/billing', label: 'console.nav.billing', icon: CreditCard, requires: 'store' },
       { href: '/dashboard/business', label: 'console.nav.verification', icon: Building2 },
-      { href: '/dashboard/licences', label: 'console.nav.licences', icon: BadgeCheck, requires: 'store' },
+      { href: '/dashboard/licences', label: 'console.nav.licences', icon: BadgeCheck, requires: 'store', indiaOnly: true },
     ],
   },
 ]
 
-export function navFor(serviceTypes: string[], flags: string[] = []): NavGroup[] {
+export function navFor(serviceTypes: string[], flags: string[] = [], india = true): NavGroup[] {
   const has = (s?: ServiceType) => !s || serviceTypes.includes(s)
-  return NAV_GROUPS.map(g => ({ ...g, items: g.items.filter(i => has(i.requires) && !(i.hideWhen && serviceTypes.includes(i.hideWhen)) && (!i.flag || flags.includes(i.flag))) })).filter(g => g.items.length)
+  return NAV_GROUPS.map(g => ({ ...g, items: g.items.filter(i => has(i.requires) && !(i.hideWhen && serviceTypes.includes(i.hideWhen)) && (!i.flag || flags.includes(i.flag)) && (india || !i.indiaOnly)) })).filter(g => g.items.length)
 }

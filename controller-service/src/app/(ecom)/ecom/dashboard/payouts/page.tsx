@@ -1,5 +1,6 @@
 import { getLocale, getTranslations } from 'next-intl/server'
 import { loadOwnerContext } from '@controller/lib/ecom/owner-context'
+import { requireIndia } from '@controller/lib/ecom/require-store'
 import { getOwnerBankWithRoute, listLinkedPayouts } from '@/lib/tenant-registry'
 import { Landmark } from 'lucide-react'
 import PageHeader from '../_components/PageHeader'
@@ -27,6 +28,7 @@ const STEPS = ['sale', 'split', 'bank'] as const
 
 export default async function PayoutsPage() {
   const { owner, tenant } = await loadOwnerContext()
+  await requireIndia(tenant)
   const hasStore = (tenant.service_types ?? ['store']).includes('store')
   const [bank, payouts] = await Promise.all([
     getOwnerBankWithRoute(owner.id).catch(() => null),

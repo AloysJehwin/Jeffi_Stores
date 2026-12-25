@@ -7,6 +7,7 @@ import { motion, useReducedMotion } from 'motion/react'
 import { ExternalLink, KeyRound } from 'lucide-react'
 import { useToast } from '@/contexts/ToastContext'
 import { useConfirm } from '@/contexts/ConfirmContext'
+import { useStoreCountry } from '@controller/components/ecom/StoreRegion'
 import { Sk } from '../_components/Skeleton'
 import { Card, StatTile } from '../_components/Card'
 import { EmptyState } from '../_components/EmptyState'
@@ -14,7 +15,7 @@ import { ChoiceChips, fieldCls } from '../../_ui'
 import { fieldRow, primaryBtn } from '../../onboard/ui'
 import { CountUp, Zari } from '../../_ui/motion'
 import KeyCard, { Sweep, type Key } from './KeyCard'
-import CodeSamples, { SAMPLE_BODY } from './CodeSamples'
+import CodeSamples, { sampleBody } from './CodeSamples'
 import CopyButton from './CopyButton'
 
 // Scope, its label key, the service it needs.
@@ -29,6 +30,7 @@ const SCOPES: [string, string, 'messaging' | 'documents' | null][] = [
 // the Services page only, where the business verification is checked first.
 export default function ApiKeysClient({ services, approved, docsUrl }: { services: { messaging: boolean; documents: boolean }; approved: boolean; docsUrl: string }) {
   const t = useTranslations('controller.ecom')
+  const sample = sampleBody(useStoreCountry())
   const reduce = useReducedMotion()
   const { showToast } = useToast()
   const confirm = useConfirm()
@@ -65,7 +67,7 @@ export default function ApiKeysClient({ services, approved, docsUrl }: { service
   const newCurl = created && `curl ${docsUrl}${services.messaging ? '/v1/messages' : '/v1/documents/invoice'} \\
   -H "Authorization: Bearer ${created}" \\
   -H "Content-Type: application/json" \\
-  -d '${services.messaging ? SAMPLE_BODY.messages : SAMPLE_BODY.documents}'`
+  -d '${services.messaging ? sample.messages : sample.documents}'`
   return (
     <div className="space-y-6">
       {!noService && (!services.messaging || !services.documents) && (

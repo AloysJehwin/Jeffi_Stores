@@ -48,8 +48,8 @@ export function ecomPlace(items: { href: string; label: string }[], label: (key:
   }
 }
 
-export async function ecomComponentEntries(serviceTypes: string[], flags: string[]): Promise<AdminSearchEntry[]> {
+export async function ecomComponentEntries(serviceTypes: string[], flags: string[], india = true): Promise<AdminSearchEntry[]> {
   const [t, { text, english }] = await Promise.all([getTranslations('controller.ecom'), anchorText('controller')])
-  const items = navFor(serviceTypes, flags).flatMap(g => g.items)
+  const items = navFor(serviceTypes, flags, india).flatMap(g => g.items)
   return componentEntries(ROWS.ecom, ecomPlace(items, key => t(key)), text, english)
 }

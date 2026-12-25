@@ -41,10 +41,12 @@ export interface ServiceCardsProps {
   showcase: ShowcaseSummary
   usage: Usage
   wallet: { balance: number; minBalance: number; unlimited?: boolean } | null
+  /** False for a store abroad, whose documents carry no GST. */
+  india?: boolean
 }
 
 /** Every service of the workspace: where it stands now and the way to its pages. */
-export default function ServiceCards({ tenant, store, services, showcase, usage, wallet }: ServiceCardsProps) {
+export default function ServiceCards({ tenant, store, services, showcase, usage, wallet, india = true }: ServiceCardsProps) {
   const t = useTranslations('controller.ecom')
   const open = t('overview.service.open')
   const subdomain = `${tenant.slug}.jeffistores.in`
@@ -119,7 +121,9 @@ export default function ServiceCards({ tenant, store, services, showcase, usage,
       value: count === null ? undefined : <CountUp value={count} />,
       detail:
         count === null
-          ? t(s === 'messaging' ? 'overview.service.messagingLine' : 'overview.service.documentsLine')
+          ? s === 'documents' && !india
+            ? t('overview.service.documentsLineAbroad')
+            : t(s === 'messaging' ? 'overview.service.messagingLine' : 'overview.service.documentsLine')
           : t(s === 'messaging' ? 'overview.service.messagesIn30' : 'overview.service.documentsIn30', { count }),
       href: added ? `/dashboard/${s}` : '/dashboard/services',
       cta: added || status !== 'off' ? open : t('overview.service.add'),

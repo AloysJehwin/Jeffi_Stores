@@ -5,6 +5,7 @@ import { ToastProvider } from '@/contexts/ToastContext'
 const refresh = vi.fn<(...a: any[]) => any>()
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh }) }))
 
+import { StoreRegionProvider } from '@controller/components/ecom/StoreRegion'
 import BillingClient from '@controller/app/(ecom)/ecom/dashboard/billing/BillingClient'
 
 const original = window.location
@@ -58,6 +59,24 @@ describe('BillingClient', () => {
   it('breaks the plan price down as plan + servers incl. GST when there is no store line', () => {
     view({ overview: overview({ lines: [] }), priceInrMonth: 1500 })
     expect(screen.getByText(/Plan ₹999 \+ servers ₹501 \(incl\. GST\)/)).toHaveTextContent('₹1,500/mo')
+  })
+
+  it('shows a store abroad the same amounts without a word on GST', () => {
+    const abroad = (over: Record<string, unknown> = {}, priceInrMonth?: number) => (
+      <StoreRegionProvider country="DE" currency="EUR">
+        <ToastProvider>
+          <BillingClient tenant={tenant()} plans={plans} overview={overview({ current: { ...overview().current, paymentMethod: 'card' }, ...over })} isStore priceInrMonth={priceInrMonth} />
+        </ToastProvider>
+      </StoreRegionProvider>
+    )
+    const { container, unmount } = render(abroad())
+    expect(screen.getByText('Monthly total')).toBeInTheDocument()
+    expect(screen.getAllByText('₹1,178.82/mo').length).toBeGreaterThan(0)
+    expect(container.textContent).not.toMatch(/GST/)
+    unmount()
+    const { container: noLines } = render(abroad({ lines: [] }, 1500))
+    expect(screen.getByText(/Plan ₹999 \+ servers ₹501 =/)).toHaveTextContent('₹1,500/mo')
+    expect(noLines.textContent).not.toMatch(/GST/)
   })
 
   it('shows yearly totals and the yearly price for yearly billing', () => {
