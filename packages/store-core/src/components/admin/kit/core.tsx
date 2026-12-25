@@ -33,7 +33,7 @@ export function Section({ title, children, action }: { title: string; children: 
   const slot = useCardSlot()
   return (
     <div data-anchor="section" data-card="" {...cardProps(slot)} className="min-w-0 bg-surface-elevated border border-border-default rounded-xl p-4 md:p-5" style={tintOf(slot?.look)}>
-      <div className="group/anchor flex items-center justify-between mb-4 gap-3 flex-wrap">
+      <div className="group/anchor flex items-center justify-between mb-4 gap-3 flex-wrap max-md:[&>a]:relative max-md:[&>a]:hit-44 max-md:[&>div>a]:relative max-md:[&>div>a]:hit-44">
         <h2 className="min-w-0 break-words text-sm font-semibold text-foreground uppercase tracking-wide">
           <TitleIcon look={slot?.look} />
           {title}

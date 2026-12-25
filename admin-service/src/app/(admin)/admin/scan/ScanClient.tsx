@@ -301,7 +301,7 @@ export default function ScanClient() {
           <button
             onClick={() => setStage('unsupported')}
             data-tour="scan.manual"
-            className="text-sm text-foreground-muted hover:text-foreground transition-colors"
+            className="text-sm text-foreground-muted hover:text-foreground transition-colors max-md:relative max-md:hit-44"
           >
             {t('scan.enterManually')}
           </button>

@@ -23,7 +23,7 @@ import { badgeCls, type Tone } from '@/components/admin/kit/tones'
 const GROUP_ICON: Record<SenderAudience, typeof Store> = { customer: ShoppingBag, admin: Headset, inbox: MessagesSquare, ecom: Store, api: Webhook, team: Users }
 const CHANNEL_ICON: Record<MessagingChannel, typeof Store> = { whatsapp: MessageCircle, sms: MessageSquareText }
 const SOURCE_TONE: Record<NumberSource, Tone> = { own: 'green', platform: 'green', customer: 'blue', none: 'muted' }
-const linkCls = 'text-xs font-medium text-primary-600 hover:underline dark:text-primary-400'
+const linkCls = 'text-xs font-medium text-primary-600 hover:underline dark:text-primary-400 max-md:relative max-md:hit-44'
 
 function Group({ icon: Icon, title, hint, children }: { icon: typeof Store; title: string; hint: string; children: ReactNode }) {
   return (

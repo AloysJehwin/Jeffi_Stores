@@ -34,7 +34,7 @@ export default function ProgramSection({
       {!on && (
         <div className="flex flex-col sm:flex-row sm:items-center gap-2 rounded-lg border border-dashed border-border-secondary bg-surface-secondary px-4 py-3 text-sm text-foreground-secondary">
           <span className="flex-1">{offNote || t('programs.section.off', { title })}</span>
-          <Link href={siteControlsHref} className="font-medium text-accent-500 hover:text-accent-600">
+          <Link href={siteControlsHref} className="font-medium text-accent-500 hover:text-accent-600 max-md:relative max-md:hit-44">
             {t('programs.section.turnOn')}
           </Link>
         </div>

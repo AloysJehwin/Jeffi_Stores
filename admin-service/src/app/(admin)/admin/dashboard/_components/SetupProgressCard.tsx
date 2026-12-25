@@ -32,7 +32,7 @@ export default function SetupProgressCard({ guide, host }: { guide: SetupGuideRe
     <div data-tour="dashboard.setup" className="rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5 space-y-3">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <p className="text-xs font-medium uppercase tracking-wide text-foreground-muted">{t('dashboard.setupCard.title')}</p>
-        <Link href={ap('/admin/setup', host)} className="text-xs font-medium text-accent-600 hover:underline">
+        <Link href={ap('/admin/setup', host)} className="text-xs font-medium text-accent-600 hover:underline max-md:relative max-md:hit-44">
           {t('dashboard.setupCard.progress', { done: guide.counts.done, total: base })}
         </Link>
       </div>
