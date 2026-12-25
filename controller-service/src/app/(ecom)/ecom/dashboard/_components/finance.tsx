@@ -3,8 +3,9 @@ import { DEFAULT_CURRENCY, formatMoney, intlTag } from '@jeffi/i18n'
 import { formatPlatformMoney } from '@/hooks/usePlatformMoney'
 import { aiFeatureText } from '@/lib/ai/feature-labels'
 import type { CodeTranslator } from '@/lib/i18n/code-label'
-import { StatTile } from './Card'
-import { CountUp, Stagger, StaggerItem } from '../../_ui/motion'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
+import { StaggerStat } from './Card'
+import { CountUp, Stagger } from '../../_ui/motion'
 
 type T = ReturnType<typeof useTranslations>
 
@@ -136,10 +137,13 @@ export function Money({ value, currency, locale }: { value: number; currency?: s
  * as the Wallet page does); the settlement ledger shows its settlement balance.
  */
 export function MoneyTiles({
+  area,
   balance,
   totals,
   currency,
 }: {
+  /** The adjustable area the tiles stand in (widgets/WidgetArea). */
+  area: string
   balance: { label: string; value: number }
   totals: { gross: number; tenantShare: number; commission: number; fees: number }
   /** The totals' currency, the store's; the balance stays in rupees. */
@@ -148,18 +152,18 @@ export function MoneyTiles({
   const t = useTranslations('controller.ecom')
   const locale = useLocale()
   const tiles = [
-    { label: balance.label, value: balance.value, accent: true },
-    { label: t('transactions.tiles.gross'), value: totals.gross, currency },
-    { label: t('transactions.tiles.earnings'), value: totals.tenantShare, currency },
-    { label: t('transactions.tiles.fees'), value: totals.commission + totals.fees, currency },
+    { key: 'balance', label: balance.label, value: balance.value, accent: true },
+    { key: 'gross', label: t('transactions.tiles.gross'), value: totals.gross, currency },
+    { key: 'earnings', label: t('transactions.tiles.earnings'), value: totals.tenantShare, currency },
+    { key: 'fees', label: t('transactions.tiles.fees'), value: totals.commission + totals.fees, currency },
   ]
   return (
-    <Stagger className="grid grid-cols-2 xl:grid-cols-4 gap-4">
-      {tiles.map(tile => (
-        <StaggerItem key={tile.label} className="min-w-0">
-          <StatTile className="h-full" label={tile.label} value={<Money value={tile.value} currency={tile.currency} locale={locale} />} accent={tile.accent} />
-        </StaggerItem>
-      ))}
+    <Stagger>
+      <WidgetArea area={area} className="grid grid-cols-2 xl:grid-cols-4 gap-4">
+        {tiles.map(tile => (
+          <StaggerStat key={tile.key} label={tile.label} value={<Money value={tile.value} currency={tile.currency} locale={locale} />} accent={tile.accent} />
+        ))}
+      </WidgetArea>
     </Stagger>
   )
 }
