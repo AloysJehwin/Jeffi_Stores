@@ -28,7 +28,8 @@ import { useStoreCurrency } from '@/components/business/store-money'
 import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { addressCountry, countryLine, localityLine } from '@/lib/site/address-lines'
 import type { TaxLine } from '@jeffi/gst'
-import { TaxRows, orderTax } from '@/components/shared/CheckoutTax'
+import { TaxRows } from '@/components/shared/CheckoutTax'
+import { orderTax } from '@/lib/shared/order-tax'
 
 const CANCELLABLE_STATUSES = ['pending', 'confirmed', 'processing']
 const PH = { 'X-Auth-Portal': 'business' }

@@ -2,22 +2,15 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
-import type { TaxLine } from '@jeffi/gst'
 import { taxLineName } from '@jeffi/i18n'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import type { CheckoutTax } from '@/lib/shared/order-tax'
 
 // The tax of a store abroad that charges its own (Settings > Taxes), before an order exists. An Indian store and one
 // that charges none ask nothing and show nothing.
 
-export interface CheckoutTax {
-  lines: TaxLine[]
-  /** What the total rises by: 0 when the prices hold the tax. */
-  added: number
-  included: boolean
-  /** Prices leave the tax out and it isn't known yet: the total is not final. */
-  pending: boolean
-}
+export type { CheckoutTax }
 
 export interface TaxedOrder {
   /** Goods with their product, services without one. */
@@ -65,10 +58,6 @@ export function useCheckoutTax(order: TaxedOrder | null, { url = '/api/checkout/
     return answer.tax ? { ...answer.tax, pending: false } : NONE
   }, [answer, asked, included])
 }
-
-/** The tax an order was charged, for TaxRows; null for an Indian order, whose tax is GST. */
-export const orderTax = (lines: TaxLine[] | null | undefined, included: boolean | null | undefined): CheckoutTax | null =>
-  lines ? { lines, added: 0, included: included !== false, pending: false } : null
 
 /** Rows of an order summary: above the total the tax that comes on top, below it the tax the prices hold. */
 export function TaxRows({ tax, place }: { tax: CheckoutTax | null; place: 'above' | 'below' }) {

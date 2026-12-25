@@ -6,6 +6,7 @@ import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { formatDate } from '@jeffi/i18n'
 import { Badge, type Tone } from '@/components/admin/kit/core'
 import { CHANNEL_LABEL, type Logistics, type OrderChannel } from '@/lib/marketplace/types'
+import { MARKET_STATUS, RETURN_STATUS } from './status'
 
 // Shared bits of the marketplace Orders / Returns / Overview tabs (client-safe: no server imports).
 
@@ -16,27 +17,7 @@ export const CHANNEL_NAME: Record<OrderChannel, string> = CHANNEL_LABEL
 
 export const LOGISTICS_LABEL: Record<Logistics, string> = { marketplace: 'Marketplace courier', self: 'Self-ship', fba: 'Fulfilled by Amazon' }
 
-export const MARKET_STATUS: Record<string, { label: string; tone: Tone }> = {
-  created: { label: 'New', tone: 'amber' },
-  accepted: { label: 'Accepted', tone: 'blue' },
-  packed: { label: 'Packed', tone: 'blue' },
-  ready_to_dispatch: { label: 'Ready to dispatch', tone: 'blue' },
-  shipped: { label: 'Shipped', tone: 'green' },
-  delivered: { label: 'Delivered', tone: 'green' },
-  cancelled: { label: 'Cancelled', tone: 'muted' },
-  rejected: { label: 'Rejected', tone: 'red' },
-  returned: { label: 'Returned', tone: 'amber' },
-}
-
-export const RETURN_STATUS: Record<string, { label: string; tone: Tone }> = {
-  initiated: { label: 'Initiated', tone: 'amber' },
-  in_transit: { label: 'In transit', tone: 'blue' },
-  received: { label: 'Received', tone: 'blue' },
-  qc_passed: { label: 'QC passed', tone: 'green' },
-  qc_failed: { label: 'QC failed', tone: 'red' },
-  closed: { label: 'Closed', tone: 'muted' },
-  cancelled: { label: 'Cancelled', tone: 'muted' },
-}
+export { MARKET_STATUS, RETURN_STATUS }
 
 export function StatusPill({ status, map = MARKET_STATUS }: { status: string; map?: Record<string, { label: string; tone: Tone }> }) {
   const t = useTranslations('admin.marketing')

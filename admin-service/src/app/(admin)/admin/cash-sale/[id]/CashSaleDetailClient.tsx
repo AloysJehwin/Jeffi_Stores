@@ -14,7 +14,8 @@ import { Badge, Card, DetailHeader, EmptyState, EntityPage, Field, Fields, badge
 import { phoneIcon } from '@/components/admin/kit/phone-icon'
 import { ChangeLog } from '@/components/admin/change-log'
 import { useLiveRefresh } from '@/lib/client/live-refresh'
-import { TaxRows, orderTax } from '@/components/shared/CheckoutTax'
+import { TaxRows } from '@/components/shared/CheckoutTax'
+import { orderTax } from '@/lib/shared/order-tax'
 import CashSaleDetailLoading from './view/loading'
 
 export default function CashSaleDetailClient({ id }: { id: string }) {

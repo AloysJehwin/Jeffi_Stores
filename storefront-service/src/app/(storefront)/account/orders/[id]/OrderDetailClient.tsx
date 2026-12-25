@@ -29,7 +29,8 @@ import { AddonLineList } from '@/components/shared/CartLineAddons'
 import { addressCountry, countryLine, localityLine } from '@/lib/site/address-lines'
 import { ChevronLeft, Clock, FileText, FolderLock, Undo2, X } from 'lucide-react'
 import type { TaxLine } from '@jeffi/gst'
-import { TaxRows, orderTax } from '@/components/shared/CheckoutTax'
+import { TaxRows } from '@/components/shared/CheckoutTax'
+import { orderTax } from '@/lib/shared/order-tax'
 
 const CANCELLABLE_STATUSES = ['pending', 'confirmed', 'processing']
 const RETURN_STATUSES = ['return_requested', 'return_approved', 'return_received', 'return_rejected', 'returned']
