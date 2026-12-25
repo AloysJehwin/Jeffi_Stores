@@ -167,7 +167,7 @@ function ProductSearchPicker({ onPick }: { onPick: (p: ManualPickResult) => void
   return (
     <div className="mt-2">
       <div className="relative">
-        <Search className="absolute left-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-foreground-muted pointer-events-none" />
+        <Search className="absolute start-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-foreground-muted pointer-events-none" />
         <input
           type="text"
           value={query}
@@ -176,7 +176,7 @@ function ProductSearchPicker({ onPick }: { onPick: (p: ManualPickResult) => void
             setQuery(e.target.value)
             search(e.target.value)
           }}
-          className="w-full rounded-md border border-border-default bg-surface pl-7 pr-2 h-control-sm text-sm text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-1 focus:ring-accent-500"
+          className="w-full rounded-md border border-border-default bg-surface ps-7 pe-2 h-control-sm text-sm text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-1 focus:ring-accent-500"
         />
       </div>
       {loading && <p className="text-[10px] text-foreground-muted mt-1">{t('agent.quotation.searching')}</p>}
@@ -191,7 +191,7 @@ function ProductSearchPicker({ onPick }: { onPick: (p: ManualPickResult) => void
                 setQuery('')
                 setResults([])
               }}
-              className="w-full flex items-center gap-2 px-2 py-1.5 hover:bg-surface-secondary text-left"
+              className="w-full flex items-center gap-2 px-2 py-1.5 hover:bg-surface-secondary text-start"
             >
               <Thumb src={p.imageUrl} size="w-8 h-8" icon="w-3.5 h-3.5" />
               <div className="min-w-0 flex-1">
@@ -443,7 +443,7 @@ export default function QuotationResolver({
         <p className="min-w-0 font-semibold text-foreground text-xs">
           {t('agent.quotation.summary', { matched: counts.matched, review: needsReviewCount, unmatched: counts.unmatched })}
           {needsReviewCount > 0 && (
-            <span className="ml-2 text-foreground-muted font-normal">
+            <span className="ms-2 text-foreground-muted font-normal">
               {t('agent.quotation.resolved', { done: resolvedCount, total: needsReviewCount })}
             </span>
           )}

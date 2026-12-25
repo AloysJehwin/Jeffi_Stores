@@ -55,7 +55,7 @@ export default function ConnectionsGear({
       >
         <Settings className="w-4 h-4" />
         <span
-          className={`absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full ring-2 ring-surface ${DOT[state]}`}
+          className={`absolute -top-1 -end-1 w-2.5 h-2.5 rounded-full ring-2 ring-surface ${DOT[state]}`}
           aria-hidden
         />
       </button>

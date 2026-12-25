@@ -111,7 +111,7 @@ export default function LeadsClient({ initial, pageSize, siteId, tenantSlug }: {
           ))}
         </div>
         {page.unread > 0 && (
-          <button type="button" onClick={() => mark('all', true)} disabled={!!busy} className="ml-auto inline-flex max-w-full items-center text-sm font-semibold ecom-accent-text hover:underline disabled:opacity-50 max-sm:min-h-11">
+          <button type="button" onClick={() => mark('all', true)} disabled={!!busy} className="ms-auto inline-flex max-w-full items-center text-sm font-semibold ecom-accent-text hover:underline disabled:opacity-50 max-sm:min-h-11">
             <Truncate>{busy === 'all' ? t('showcase.leads.marking') : t('showcase.leads.markAll')}</Truncate>
           </button>
         )}

@@ -16,7 +16,7 @@ export const TONES: Record<CardTone, string> = {
 }
 
 export const CARD =
-  'rounded-2xl border border-border-default bg-surface-elevated p-3 text-left transition hover:-translate-y-px hover:border-fuchsia-300 dark:hover:border-fuchsia-500/50 hover:shadow-sm motion-reduce:transform-none'
+  'rounded-2xl border border-border-default bg-surface-elevated p-3 text-start transition hover:-translate-y-px hover:border-fuchsia-300 dark:hover:border-fuchsia-500/50 hover:shadow-sm motion-reduce:transform-none'
 
 export function ToneTile({ tone, children }: { tone: CardTone; children: React.ReactNode }) {
   return <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ${TONES[tone]}`}>{children}</span>

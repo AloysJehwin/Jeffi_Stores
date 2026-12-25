@@ -8,6 +8,7 @@ import { alertCls, noteCls, primaryBtn } from '../../ui'
 import { SHOWCASE_HOST_PREFIX, SHOWCASE_TRIAL_DAYS } from '@/lib/showcase/types'
 import { showcasePrice } from '../../../dashboard/showcase/hosting-text'
 import type { ClientSite } from '@controller/lib/showcase-builder/site'
+import Ltr from '@/components/ui/Ltr'
 
 // Publishing: a draft goes live (its trial starts), a live site takes the studio's design changes. Details and
 // content are live as soon as they are saved; the design waits for this.
@@ -87,7 +88,7 @@ export default function PublishPanel({
           </button>
           {(live || paused) && host && (
             <a href={siteUrl ?? `https://${host}`} target="_blank" rel="noopener noreferrer" className="ecom-focus inline-flex max-w-full items-center gap-1 text-xs font-medium text-foreground-secondary hover:text-foreground">
-              <span className="min-w-0 break-all">{host}</span> <ExternalLink className="h-3 w-3 shrink-0" />
+              <span className="min-w-0 break-all"><Ltr>{host}</Ltr></span> <ExternalLink className="h-3 w-3 shrink-0" />
             </a>
           )}
         </div>

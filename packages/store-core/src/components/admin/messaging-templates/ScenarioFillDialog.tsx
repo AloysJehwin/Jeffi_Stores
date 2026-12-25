@@ -228,7 +228,7 @@ export default function ScenarioFillDialog({
             <div>
               <label htmlFor="scenario-text" className="mb-1.5 block text-xs font-medium text-foreground-secondary">
                 {t('templates.scenario.label')}
-                <span className="ml-0.5 text-red-500">*</span>
+                <span className="ms-0.5 text-red-500">*</span>
               </label>
               <textarea
                 id="scenario-text"
@@ -341,7 +341,7 @@ export function ScenarioFillUndoBar({ handle, onDismiss, windowMs = UNDO_WINDOW_
     <div
       role="status"
       aria-live="polite"
-      className="animate-fade-in-up fixed bottom-4 right-4 z-[9999] flex items-center gap-3 rounded-lg border border-border-default bg-surface-elevated px-4 py-2.5 shadow-lg"
+      className="animate-fade-in-up fixed bottom-4 end-4 z-[9999] flex items-center gap-3 rounded-lg border border-border-default bg-surface-elevated px-4 py-2.5 shadow-lg"
     >
       <span className="text-sm font-medium text-foreground">{t('templates.scenario.applied')}</span>
       <button
@@ -356,7 +356,7 @@ export function ScenarioFillUndoBar({ handle, onDismiss, windowMs = UNDO_WINDOW_
         type="button"
         onClick={onDismiss}
         aria-label={t('templates.scenario.dismiss')}
-        className="control-sm control-icon -mr-1 text-foreground-muted hover:bg-surface-secondary hover:text-foreground"
+        className="control-sm control-icon -me-1 text-foreground-muted hover:bg-surface-secondary hover:text-foreground"
       >
         <X className="h-4 w-4" />
       </button>

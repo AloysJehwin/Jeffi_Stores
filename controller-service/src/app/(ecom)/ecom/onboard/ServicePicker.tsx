@@ -51,19 +51,19 @@ export default function ServicePicker({ initial = [], onContinue }: { initial?: 
                   type="button"
                   aria-pressed={on}
                   onClick={() => setPicked(on ? picked.filter(x => x !== o.id) : [...picked, o.id])}
-                  className={`ecom-lift ecom-focus relative flex min-w-0 flex-1 flex-col justify-start rounded-[2rem] border-2 bg-surface-elevated p-5 text-left sm:p-6 ${on ? 'border-[var(--org-burgundy)]' : 'border-border-default'}`}
+                  className={`ecom-lift ecom-focus relative flex min-w-0 flex-1 flex-col justify-start rounded-[2rem] border-2 bg-surface-elevated p-5 text-start sm:p-6 ${on ? 'border-[var(--org-burgundy)]' : 'border-border-default'}`}
                 >
                   <div className="flex w-full items-start gap-4 md:block">
                     <span className={`grid shrink-0 place-items-center w-10 h-10 rounded-full transition-colors ${on ? 'org-burgundy-bg' : 'org-sage org-sage-text'}`}>
                       <Icon className="w-5 h-5" />
                     </span>
-                    <div className="min-w-0 pr-6 md:pr-0">
+                    <div className="min-w-0 pe-6 md:pe-0">
                       <h3 className="font-display font-black text-lg break-words sm:text-xl md:mt-4">{t(`onboard.picker.options.${o.id}.title`)}</h3>
                       <p className="mt-1.5 text-sm text-foreground-secondary leading-relaxed">{t(`onboard.picker.options.${o.id}.copy`)}</p>
                       <span className="inline-flex max-w-full items-center mt-3 px-2.5 py-0.5 rounded-xl org-sand text-xs font-medium text-foreground-secondary">{tagOf(o)}</span>
                     </div>
                   </div>
-                  {on && <PopCheck className="absolute right-3 top-3 h-6 w-6 bg-[var(--org-gold)] text-[var(--org-band)]" iconClassName="h-3.5 w-3.5" />}
+                  {on && <PopCheck className="absolute end-3 top-3 h-6 w-6 bg-[var(--org-gold)] text-[var(--org-band)]" iconClassName="h-3.5 w-3.5" />}
                 </button>
               </StaggerItem>
             )

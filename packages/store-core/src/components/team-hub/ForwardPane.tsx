@@ -57,20 +57,20 @@ export default function ForwardPane({ apiBase, message, channels, people, me, on
       <PaneHeader title="Forward message" subtitle={`Choose up to ${MAX}`} onBack={onBack} onClose={onClose} />
       <div className="min-h-0 flex-1 overflow-y-auto">
         <div className="space-y-3 p-4">
-          <blockquote className="rounded-lg border-l-2 border-violet-400 bg-surface-secondary px-3 py-2">
+          <blockquote className="rounded-lg border-s-2 border-violet-400 bg-surface-secondary px-3 py-2">
             <p className="text-[11px] font-semibold text-foreground-secondary">{message.authorName}</p>
             <p className="line-clamp-3 break-words text-sm text-foreground">{preview}</p>
           </blockquote>
           <div className="relative">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-foreground-muted" aria-hidden />
-            <input aria-label="Search chats and people" placeholder="Search chats and people" value={q} onChange={e => setQ(e.target.value)} className={`${softField} pl-9`} />
+            <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-foreground-muted" aria-hidden />
+            <input aria-label="Search chats and people" placeholder="Search chats and people" value={q} onChange={e => setQ(e.target.value)} className={`${softField} ps-9`} />
           </div>
           <ul aria-label="Send to" className="max-h-72 overflow-y-auto rounded-lg border border-border-default">
             {shown.map(t => {
               const on = chosen.includes(t.key)
               return (
                 <li key={t.key} className="border-b border-border-default/50 last:border-0">
-                  <button type="button" role="checkbox" aria-checked={on} aria-label={t.label} disabled={!on && full} onClick={() => toggle(t.key)} className="flex w-full items-center gap-2.5 px-2.5 py-2 text-left hover:bg-surface-secondary disabled:opacity-50">
+                  <button type="button" role="checkbox" aria-checked={on} aria-label={t.label} disabled={!on && full} onClick={() => toggle(t.key)} className="flex w-full items-center gap-2.5 px-2.5 py-2 text-start hover:bg-surface-secondary disabled:opacity-50">
                     {t.channel ? <ChannelAvatar channel={t.channel} me={me} size="sm" /> : <MemberAvatar name={t.label} id={t.adminId!} size="sm" />}
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-medium text-foreground">{t.label}</span>

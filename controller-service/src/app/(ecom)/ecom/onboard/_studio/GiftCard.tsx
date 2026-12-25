@@ -66,14 +66,14 @@ export default function GiftCard({ seen, onSeen }: { seen: boolean; onSeen: () =
           animate={reduce ? { opacity: 1 } : { opacity: 1, y: 0, scale: 1, rotate: 0 }}
           exit={reduce ? { opacity: 0 } : { opacity: 0, y: 24, scale: 0.94 }}
           transition={reduce ? { duration: 0.2 } : { type: 'spring', stiffness: 260, damping: 18 }}
-          className="fixed z-50 bottom-4 right-4 left-4 sm:left-auto sm:bottom-6 sm:right-6 sm:w-[22rem] pb-[env(safe-area-inset-bottom)]"
+          className="fixed z-50 bottom-4 end-4 start-4 sm:start-auto sm:bottom-6 sm:end-6 sm:w-[22rem] pb-[env(safe-area-inset-bottom)]"
         >
-          <div className="relative overflow-visible rounded-3xl border border-[var(--org-apricot)] bg-surface-elevated p-5 pr-11 shadow-[0_18px_50px_-12px_rgb(42_16_22/0.35)]">
+          <div className="relative overflow-visible rounded-3xl border border-[var(--org-apricot)] bg-surface-elevated p-5 pe-11 shadow-[0_18px_50px_-12px_rgb(42_16_22/0.35)]">
             <button
               type="button"
               onClick={() => setOpen(false)}
               aria-label={t('studio.gift.dismiss')}
-              className="ecom-focus absolute right-1.5 top-1.5 inline-flex h-11 w-11 items-center justify-center rounded-full text-foreground-muted ecom-hover hover:text-foreground sm:right-3 sm:top-3 sm:h-8 sm:w-8"
+              className="ecom-focus absolute end-1.5 top-1.5 inline-flex h-11 w-11 items-center justify-center rounded-full text-foreground-muted ecom-hover hover:text-foreground sm:end-3 sm:top-3 sm:h-8 sm:w-8"
             >
               <X className="h-4 w-4" />
             </button>

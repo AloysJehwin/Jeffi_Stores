@@ -33,7 +33,7 @@ const STATUS: Record<string, { key: string; color: string }> = {
   failed: { key: 'transactions.status.failed', color: 'org-rose org-burgundy-text' },
 }
 const GATEWAY: Record<string, string> = { razorpay: 'Razorpay', phonepe: 'PhonePe', upi: 'UPI', cashfree: 'Cashfree' }
-const num = 'whitespace-nowrap px-4 py-3 text-right tabular-nums'
+const num = 'whitespace-nowrap px-4 py-3 text-end tabular-nums'
 
 export default async function TransactionsPage({ searchParams }: { searchParams: Promise<{ page?: string; show?: string }> }) {
   const { tenant } = await loadOwnerContext()

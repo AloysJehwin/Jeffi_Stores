@@ -14,7 +14,7 @@ export function Sweep() {
   const reduce = useReducedMotion()
   if (reduce) return null
   return (
-    <motion.span aria-hidden className="pointer-events-none absolute inset-y-0 left-0 -z-10 w-1/3 -skew-x-12 bg-[linear-gradient(90deg,transparent,var(--org-gold-soft),transparent)]"
+    <motion.span aria-hidden className="pointer-events-none absolute inset-y-0 start-0 -z-10 w-1/3 -skew-x-12 bg-[linear-gradient(90deg,transparent,var(--org-gold-soft),transparent)]"
       initial={{ x: '-130%' }} animate={{ x: '430%' }} transition={{ duration: 1.2, delay: 0.3, ease: 'easeInOut' }} />
   )
 }
@@ -41,13 +41,13 @@ export default function KeyCard({ k, index, totalRequests, onRevoke }: { k: Key;
             <p className="text-xs text-foreground-muted">{t('apiKeys.scopeCount', { count: k.scopes.length })}</p>
           </div>
           {active
-            ? <button type="button" onClick={onRevoke} className="-mr-2 -mt-2 min-h-11 shrink-0 rounded-full px-3 text-xs font-semibold org-burgundy-text hover:underline ecom-focus">{t('apiKeys.revoke')}</button>
+            ? <button type="button" onClick={onRevoke} className="-me-2 -mt-2 min-h-11 shrink-0 rounded-full px-3 text-xs font-semibold org-burgundy-text hover:underline ecom-focus">{t('apiKeys.revoke')}</button>
             : <span className="shrink-0 rounded-full org-sand px-2.5 py-0.5 text-xs font-semibold">{t('apiKeys.revoked')}</span>}
         </div>
 
         <div className="mt-3">
           <div className={label}>{t('apiKeys.columns.key')}</div>
-          <div className="relative isolate mt-1 flex items-center gap-1 overflow-hidden rounded-xl org-sand pl-3 pr-1">
+          <div className="relative isolate mt-1 flex items-center gap-1 overflow-hidden rounded-xl org-sand ps-3 pe-1">
             <Sweep />
             <span className="flex min-w-0 flex-1 items-baseline gap-1 py-2 font-mono text-xs">
               <code className="truncate">{k.key_prefix}…</code>

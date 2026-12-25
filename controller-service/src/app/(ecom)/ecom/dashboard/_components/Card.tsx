@@ -27,7 +27,7 @@ export function Row({ label, value, mono = false }: { label: string; value: Reac
   return (
     <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 text-sm">
       <span className="min-w-0 break-words text-foreground-secondary">{label}</span>
-      <span className={`ml-auto min-w-0 max-w-full break-words text-foreground text-right ${mono ? 'font-mono text-xs' : 'font-medium'}`}>{value}</span>
+      <span className={`ms-auto min-w-0 max-w-full break-words text-foreground text-end ${mono ? 'font-mono text-xs' : 'font-medium'}`}>{value}</span>
     </div>
   )
 }

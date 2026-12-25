@@ -42,7 +42,7 @@ export function MediaThumb({ m, className = 'h-full w-full' }: { m: ProductMedia
         <Icon className="h-6 w-6 text-foreground-muted" />
       )}
       {m.kind !== 'image' && poster && (
-        <span className="absolute bottom-1 right-1 rounded bg-black/60 p-0.5 text-white">
+        <span className="absolute bottom-1 end-1 rounded bg-black/60 p-0.5 text-white">
           <Icon className="h-3 w-3" />
         </span>
       )}

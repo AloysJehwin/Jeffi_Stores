@@ -90,7 +90,7 @@ export default function RibbonPanel({ product, onEdit }: { product?: RibbonField
               </figure>
               <figure className="min-w-0">
                 <div className="relative aspect-[5/3] overflow-hidden rounded-lg border border-border-default bg-surface">
-                  <div className={`${ribbonPillCls(ribbon)} absolute left-2 top-2 px-2 py-0.5 rounded-full text-xs font-semibold`}>{ribbon.text}</div>
+                  <div className={`${ribbonPillCls(ribbon)} absolute start-2 top-2 px-2 py-0.5 rounded-full text-xs font-semibold`}>{ribbon.text}</div>
                 </div>
                 <figcaption className="mt-1 text-xs text-foreground-muted">{t('previewCard')}</figcaption>
               </figure>

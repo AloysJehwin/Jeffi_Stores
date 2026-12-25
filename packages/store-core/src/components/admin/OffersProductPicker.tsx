@@ -230,7 +230,7 @@ export default function OfferProductPicker({
                         type="button"
                         onClick={() => add(item)}
                         disabled={already}
-                        className="w-full text-left px-3 py-2 max-md:min-h-11 text-sm hover:bg-surface-secondary disabled:opacity-40 flex items-center justify-between gap-2"
+                        className="w-full text-start px-3 py-2 max-md:min-h-11 text-sm hover:bg-surface-secondary disabled:opacity-40 flex items-center justify-between gap-2"
                       >
                         <span className="min-w-0">
                           <span className="block truncate text-foreground" title={item.label}>{item.label}</span>
@@ -293,7 +293,7 @@ export default function OfferProductPicker({
           {visible.map(m => (
             <span
               key={m.id}
-              className="inline-flex min-w-0 max-w-full items-center gap-1.5 pl-2.5 pr-1 py-1 rounded-full bg-surface-secondary border border-border-default text-xs text-foreground"
+              className="inline-flex min-w-0 max-w-full items-center gap-1.5 ps-2.5 pe-1 py-1 rounded-full bg-surface-secondary border border-border-default text-xs text-foreground"
             >
               <span className="min-w-0 max-w-[16rem] truncate" title={m.sku ? `${m.name} · ${m.sku}` : m.name}>
                 {m.name}

@@ -330,7 +330,7 @@ function CallVoice({ v, data, editable, save, onSaved }: CardProps) {
         <div className="overflow-x-auto border-t border-border-default">
           <table className="w-full text-sm">
             <thead>
-              <tr className="text-left text-xs text-foreground-muted">
+              <tr className="text-start text-xs text-foreground-muted">
                 <th className="px-3 py-2 font-medium">{t('providers.voice.language')}</th>
                 <th className="px-3 py-2 font-medium">{t('providers.voice.sarvamVoice')}</th>
                 <th className="px-3 py-2 font-medium">{t('providers.voice.azureVoice')}</th>
@@ -476,7 +476,7 @@ function ListEditor({
       {values.length > 0 && (
         <ul className="mb-2 flex flex-wrap gap-1.5" aria-label={label}>
           {values.map(x => (
-            <li key={x} className="inline-flex items-center gap-1 rounded-md bg-surface-secondary py-0.5 pl-2 pr-1 font-mono text-xs text-foreground">
+            <li key={x} className="inline-flex items-center gap-1 rounded-md bg-surface-secondary py-0.5 ps-2 pe-1 font-mono text-xs text-foreground">
               {x}
               {!disabled && (
                 <button type="button" className="rounded p-0.5 text-foreground-muted hover:text-foreground" onClick={() => onChange(values.filter(y => y !== x))} aria-label={t('providers.list.remove', { value: x })}>

@@ -42,7 +42,7 @@ function AiTextarea({ f, initial, context }: { f: ExtraField; initial: string; c
         rows={f.key === 'short_description' ? 2 : 3}
         maxLength={f.max}
         onInput={e => setValue(e.currentTarget.value)}
-        className={`${inputCls} resize-y pr-8`}
+        className={`${inputCls} resize-y pe-8`}
       />
     </AIEnrichButton>
   )
@@ -367,7 +367,7 @@ export function FaqEditor({
                 maxLength={2000}
                 onChange={e => update(rs => rs.map((x, j) => (j === i ? { ...x, answer: e.target.value } : x)))}
                 placeholder={t('productExtras.answer')}
-                className={`${inputCls} resize-y pr-8`}
+                className={`${inputCls} resize-y pe-8`}
               />
             </AIEnrichButton>
             <label className="flex items-center gap-2 text-xs text-foreground-secondary">
@@ -394,7 +394,7 @@ export function FaqEditor({
             type="button"
             disabled={disabled || generating || !aiContext}
             onClick={generate}
-            className="ml-4 inline-flex items-center gap-1 text-xs font-medium text-violet-600 hover:text-violet-700 disabled:opacity-40 dark:text-violet-400"
+            className="ms-4 inline-flex items-center gap-1 text-xs font-medium text-violet-600 hover:text-violet-700 disabled:opacity-40 dark:text-violet-400"
           >
             {generating ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
             {generating ? t('productExtras.writing') : rows.length ? t('productExtras.suggestMore') : t('productExtras.generate')}

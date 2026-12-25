@@ -45,9 +45,9 @@ export default function BusinessLanding({ host, authState, isIndia = true }: { h
               <img
                 src="/images/business-hero.webp"
                 alt=""
-                className="absolute right-0 top-0 h-full w-[70%] sm:w-[65%] object-cover object-center"
+                className="absolute end-0 top-0 h-full w-[70%] sm:w-[65%] object-cover object-center"
               />
-              <div className="absolute inset-0 bg-gradient-to-r from-[#0d0d0d] from-35% via-[#0d0d0d]/80 via-60% to-transparent" />
+              <div className="absolute inset-0 bg-gradient-to-r rtl:bg-gradient-to-l from-[#0d0d0d] from-35% via-[#0d0d0d]/80 via-60% to-transparent" />
               <div className="absolute inset-0 bg-gradient-to-b from-black/20 via-transparent to-black/30" />
               <div className="absolute inset-0 bg-black/55 sm:hidden" />
             </div>
@@ -112,7 +112,7 @@ export default function BusinessLanding({ host, authState, isIndia = true }: { h
                   className="inline-flex items-center gap-2 min-h-11 bg-accent-500 hover:bg-accent-400 text-white font-black text-sm px-5 py-2.5 rounded-xl transition-all shadow-lg shadow-accent-500/25"
                 >
                   {t('registerBusiness')}
-                  <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                  <svg className="w-3.5 h-3.5 rtl:-scale-x-100" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                     <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
                   </svg>
                 </Link>
@@ -258,9 +258,9 @@ export default function BusinessLanding({ host, authState, isIndia = true }: { h
               <img
                 src="/images/business-hero.webp"
                 alt=""
-                className="absolute right-0 top-0 h-full w-[70%] sm:w-[65%] object-cover object-center opacity-40"
+                className="absolute end-0 top-0 h-full w-[70%] sm:w-[65%] object-cover object-center opacity-40"
               />
-              <div className="absolute inset-0 bg-gradient-to-r from-[#0d0d0d] via-[#0d0d0d]/90 to-[#0d0d0d]/60" />
+              <div className="absolute inset-0 bg-gradient-to-r rtl:bg-gradient-to-l from-[#0d0d0d] via-[#0d0d0d]/90 to-[#0d0d0d]/60" />
             </div>
             <div className="relative z-10 container mx-auto px-4 sm:px-6">
               <h2 className="text-3xl sm:text-4xl font-black text-white mb-3">{t('cta.title')}</h2>
@@ -273,7 +273,7 @@ export default function BusinessLanding({ host, authState, isIndia = true }: { h
                   className="inline-flex items-center gap-2 px-7 py-3.5 bg-accent-500 hover:bg-accent-400 text-white font-black rounded-xl shadow-lg shadow-accent-500/25 transition-all text-sm"
                 >
                   {t('registerBusiness')}
-                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                  <svg className="w-4 h-4 rtl:-scale-x-100" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                     <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
                   </svg>
                 </Link>

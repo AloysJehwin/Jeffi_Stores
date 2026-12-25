@@ -120,12 +120,10 @@ export function CodeLink({ href, target, className, children, edit }: { href?: u
 }
 
 const ICON_SIZE: Record<string, string> = { xs: 'h-3.5 w-3.5', sm: 'h-4 w-4', md: 'h-6 w-6', lg: 'h-8 w-8', xl: 'h-12 w-12' }
-// Arrows that point along the line turn round in right-to-left text.
-const SIDEWAYS = new Set(['arrow-left', 'arrow-right', 'chevron-left', 'chevron-right'])
 export function CodeIcon({ name, size = 'md', strokeWidth = 1.75, className = '', edit }: { name: string; size?: string; strokeWidth?: number; className?: string; edit?: Record<string, string> | null }) {
   const Icon = CODE_ICONS[name]
   if (!Icon) return null
-  return <Icon {...edit} aria-hidden strokeWidth={strokeWidth} className={`${ICON_SIZE[size] ?? ICON_SIZE.md} shrink-0 ${SIDEWAYS.has(name) ? 'rtl:-scale-x-100 ' : ''}${className}`} />
+  return <Icon {...edit} aria-hidden strokeWidth={strokeWidth} className={`${ICON_SIZE[size] ?? ICON_SIZE.md} shrink-0 ${className}`} />
 }
 
 /** ProductCard (cart, wishlist, quick add) for a ProductView, with this app's links and prices (business portal or store). */

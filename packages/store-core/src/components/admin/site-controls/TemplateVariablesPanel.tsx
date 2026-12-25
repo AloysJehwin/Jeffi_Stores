@@ -248,8 +248,8 @@ export default function TemplateVariablesPanel() {
                     <span className="text-xs text-foreground-muted flex-1 min-w-[12rem] truncate" title={v.value}>
                       {v.value || <em>{t('siteControls.templateVariables.empty')}</em>}
                     </span>
-                    <div className="ml-auto flex shrink-0 items-center gap-1">
-                      <label className="mr-1 inline-flex items-center gap-1.5 text-xs text-foreground-muted max-md:min-h-11">
+                    <div className="ms-auto flex shrink-0 items-center gap-1">
+                      <label className="me-1 inline-flex items-center gap-1.5 text-xs text-foreground-muted max-md:min-h-11">
                         <input
                           type="checkbox"
                           checked={v.isEnabled}

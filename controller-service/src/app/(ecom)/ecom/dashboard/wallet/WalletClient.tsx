@@ -135,7 +135,7 @@ export default function WalletClient({ initial, keyId, tenantName, upiEnabled = 
                       : t.rich('wallet.breakdownAbroad', { total: fmtWhole(due.total), strong })}
                 </p>
               )}
-              <button onClick={topUp} disabled={busy || upi.busy || !valid} title={payLabel} className={`${primaryBtn} w-full max-w-full shrink-0 sm:ml-auto sm:w-auto`}>
+              <button onClick={topUp} disabled={busy || upi.busy || !valid} title={payLabel} className={`${primaryBtn} w-full max-w-full shrink-0 sm:ms-auto sm:w-auto`}>
                 <span className="min-w-0 truncate">{payLabel}</span>
               </button>
             </div>
@@ -178,7 +178,7 @@ export default function WalletClient({ initial, keyId, tenantName, upiEnabled = 
               <table className="w-full text-sm min-w-[560px]">
                 <thead className="org-sand text-foreground-secondary">
                   {/* i18n-keys: controller.ecom.wallet.col.* */}
-                  <tr>{['date', 'type', 'note', 'amount'].map(h => <th key={h} className={`px-6 py-2 text-xs font-semibold ${h === 'amount' ? 'text-right' : 'text-left'}`}>{t(`wallet.col.${h}`)}</th>)}</tr>
+                  <tr>{['date', 'type', 'note', 'amount'].map(h => <th key={h} className={`px-6 py-2 text-xs font-semibold ${h === 'amount' ? 'text-end' : 'text-start'}`}>{t(`wallet.col.${h}`)}</th>)}</tr>
                 </thead>
                 <tbody className="divide-y divide-border-default">
                   {rows.map((e, i) => (
@@ -186,7 +186,7 @@ export default function WalletClient({ initial, keyId, tenantName, upiEnabled = 
                       <td className="px-6 py-2.5 whitespace-nowrap text-foreground-secondary">{fmtDate(e.occurred_at, locale)}</td>
                       <td className="px-6 py-2.5"><span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-semibold ${toneFill(e.amount)}`}>{walletEntryLabel(t, e)}</span></td>
                       <td className="px-6 py-2.5 text-xs text-foreground-secondary"><span className="block min-w-[10rem] [overflow-wrap:anywhere]">{walletEntryNote(t, e) ?? '—'}</span></td>
-                      <td className={`px-6 py-2.5 text-right font-semibold tabular-nums whitespace-nowrap ${tone(e.amount)}`}>{signed(e.amount)}</td>
+                      <td className={`px-6 py-2.5 text-end font-semibold tabular-nums whitespace-nowrap ${tone(e.amount)}`}>{signed(e.amount)}</td>
                     </Rise>
                   ))}
                 </tbody>

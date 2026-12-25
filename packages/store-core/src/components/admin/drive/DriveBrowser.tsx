@@ -425,9 +425,9 @@ export default function DriveBrowser({ initialFolder, initialTrash, initialGoogl
                 ))}
               </>
             )}
-            {inDocs && !trash && <span className="ml-1 hidden truncate text-xs text-foreground-muted md:inline">{t('drive.fromRecords')}</span>}
+            {inDocs && !trash && <span className="ms-1 hidden truncate text-xs text-foreground-muted md:inline">{t('drive.fromRecords')}</span>}
             {here && !trash && !inGallery && !inDocs && (
-              <span className="ml-1 hidden truncate text-xs text-foreground-muted md:inline" title={t(`drive.visibilityHint.${here.visibility}`)}>
+              <span className="ms-1 hidden truncate text-xs text-foreground-muted md:inline" title={t(`drive.visibilityHint.${here.visibility}`)}>
                 · {t(`drive.visibilityHint.${here.visibility}`)}
               </span>
             )}
@@ -471,12 +471,12 @@ export default function DriveBrowser({ initialFolder, initialTrash, initialGoogl
 
         <div data-tour="drive.search" className="flex flex-wrap items-center gap-2 border-b border-border-default px-4 py-2.5">
           <div className="relative min-w-[12rem] flex-1">
-            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-foreground-muted" />
+            <Search className="pointer-events-none absolute start-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-foreground-muted" />
             <input
               value={search}
               onChange={e => setSearch(e.target.value)}
               placeholder={searchPlaceholder()}
-              className={`${fieldInputCls} w-full pl-8`}
+              className={`${fieldInputCls} w-full ps-8`}
             />
           </div>
           {!inDocs && (
@@ -515,7 +515,7 @@ export default function DriveBrowser({ initialFolder, initialTrash, initialGoogl
               <X className="h-4 w-4" />
             </button>
             <span className="font-medium text-foreground">{t('drive.selected', { count: selected.size })}</span>
-            <span className="ml-auto flex flex-wrap gap-2">
+            <span className="ms-auto flex flex-wrap gap-2">
               {trash ? (
                 canWrite && editablePicked.length > 0 && (
                   <button type="button" onClick={() => restore(editablePicked.map(f => f.id))} className="control-sm inline-flex items-center gap-1.5 border border-border-default bg-surface-elevated hover:bg-surface-secondary">

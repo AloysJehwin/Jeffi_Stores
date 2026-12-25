@@ -58,7 +58,7 @@ export default function PricingCards({ plans, fromInr, gstRate }: { plans: Plan[
                 className={`ecom-lift relative min-w-0 flex-1 rounded-3xl sm:rounded-[2rem] p-6 sm:p-7 flex flex-col ${featured ? 'org-burgundy-bg' : 'org-sand'}`}
               >
                 {featured && (
-                  <span className="org-gold-soft absolute -top-3 left-6 sm:left-7 px-3 py-1 rounded-full text-xs font-bold text-foreground shadow-sm">
+                  <span className="org-gold-soft absolute -top-3 start-6 sm:start-7 px-3 py-1 rounded-full text-xs font-bold text-foreground shadow-sm">
                     {t('pricing.mostPopular')}
                   </span>
                 )}

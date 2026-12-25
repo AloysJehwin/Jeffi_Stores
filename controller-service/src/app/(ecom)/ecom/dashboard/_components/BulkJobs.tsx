@@ -113,7 +113,7 @@ export default function BulkJobs({ base, form, columns, row, refreshKey = 0 }: {
           <ul className="-m-6 divide-y divide-border-default overflow-hidden rounded-2xl">
             {jobs.map((j, i) => (
               <li key={j.id} className={RISE} style={rise(Math.min(i, 10) * 40)}>
-                <button type="button" onClick={() => setOpen(j)} className="block w-full px-6 py-3 text-left ecom-hover ecom-focus">
+                <button type="button" onClick={() => setOpen(j)} className="block w-full px-6 py-3 text-start ecom-hover ecom-focus">
                   <span className="flex items-start justify-between gap-3">
                     <span className="min-w-0">
                       <span className="block text-sm [overflow-wrap:anywhere]">{j.reference ?? <span className="font-mono text-foreground-muted">{j.id.slice(0, 8)}</span>}</span>
@@ -130,7 +130,7 @@ export default function BulkJobs({ base, form, columns, row, refreshKey = 0 }: {
           ) : (
           <div className="-m-6 overflow-x-auto rounded-2xl">
             <table className="w-full min-w-[720px] text-sm">
-              <thead className="org-sand text-foreground-secondary"><tr>{headers.map(h => <th key={h} className="px-6 py-2 text-left text-xs font-semibold">{h}</th>)}</tr></thead>
+              <thead className="org-sand text-foreground-secondary"><tr>{headers.map(h => <th key={h} className="px-6 py-2 text-start text-xs font-semibold">{h}</th>)}</tr></thead>
               <tbody className="divide-y divide-border-default">
                 {jobs.map((j, i) => (
                   <tr key={j.id} onClick={() => setOpen(j)} className={`cursor-pointer ecom-hover transition-colors ${RISE}`} style={rise(Math.min(i, 10) * 40)}>
@@ -142,7 +142,7 @@ export default function BulkJobs({ base, form, columns, row, refreshKey = 0 }: {
                       <div className="mt-1 text-[11px] tabular-nums text-foreground-muted">{progress(j)}</div>
                     </td>
                     <td className="px-6 py-2.5 tabular-nums">{fmt(j.spent_inr)}</td>
-                    <td className="px-6 py-2.5 text-right text-xs font-semibold org-brown">{t('bulkJobs.open')}</td>
+                    <td className="px-6 py-2.5 text-end text-xs font-semibold org-brown">{t('bulkJobs.open')}</td>
                   </tr>
                 ))}
               </tbody>
@@ -197,7 +197,7 @@ function JobDetail({ base, job, columns, row, onBack, onAct }: {
         <Pill s={job.status} />
         {LIVE.has(job.status) && <Loader2 className="w-4 h-4 animate-spin text-foreground-muted" />}
         <span className="min-w-0 text-sm text-foreground-secondary [overflow-wrap:anywhere]">{job.reference ?? job.id}</span>
-        <div className="ml-auto flex flex-wrap gap-2">
+        <div className="ms-auto flex flex-wrap gap-2">
           {job.zip_url && job.succeeded > 0 && <a href={`${base}/${job.id}/zip`} className={btn}><Download className="w-3.5 h-3.5" /> {t('bulkJobs.downloadZip')}</a>}
           {['partial', 'failed', 'cancelled'].includes(job.status) && job.failed + job.skipped > 0 && <button type="button" onClick={() => onAct(job, 'retry')} className={btn}><RotateCcw className="w-3.5 h-3.5" /> {t('bulkJobs.retryCount', { count: job.failed + job.skipped })}</button>}
           {LIVE.has(job.status) && <button type="button" onClick={() => onAct(job, 'cancel')} className={btn}><Ban className="w-3.5 h-3.5" /> {tc('actions.cancel')}</button>}
@@ -230,7 +230,7 @@ function JobDetail({ base, job, columns, row, onBack, onAct }: {
                   {row(it).map((c, i) => (
                     <div key={i} className="flex min-w-0 items-baseline justify-between gap-3">
                       <dt className="shrink-0 text-xs text-foreground-muted">{columns[i]}</dt>
-                      <dd className="min-w-0 text-right [overflow-wrap:anywhere]">{c}</dd>
+                      <dd className="min-w-0 text-end [overflow-wrap:anywhere]">{c}</dd>
                     </div>
                   ))}
                 </dl>
@@ -241,7 +241,7 @@ function JobDetail({ base, job, columns, row, onBack, onAct }: {
           ) : (
           <div className="-m-6 overflow-x-auto">
             <table className="w-full min-w-[720px] text-sm">
-              <thead className="org-sand text-foreground-secondary"><tr>{['#', ...columns, t('bulkJobs.columns.status')].map(h => <th key={h} className="px-6 py-2 text-left text-xs font-semibold">{h}</th>)}</tr></thead>
+              <thead className="org-sand text-foreground-secondary"><tr>{['#', ...columns, t('bulkJobs.columns.status')].map(h => <th key={h} className="px-6 py-2 text-start text-xs font-semibold">{h}</th>)}</tr></thead>
               <tbody className="divide-y divide-border-default">
                 {data.items.map(it => (
                   <tr key={it.seq}>

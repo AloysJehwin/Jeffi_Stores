@@ -209,7 +209,7 @@ export default function NotificationBell() {
       >
         <Bell className="w-5 h-5 text-white" aria-hidden />
         {unread > 0 && (
-          <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 bg-red-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center">
+          <span className="absolute -top-0.5 -end-0.5 min-w-[16px] h-4 px-1 bg-red-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center">
             {unread > 99 ? '99+' : unread}
           </span>
         )}
@@ -271,7 +271,7 @@ export default function NotificationBell() {
                         <a href={n.link ? ap(n.link) : undefined} onClick={() => setOpen(false)} className="flex w-full items-start gap-3">
                           {inner}
                         </a>
-                        <div className="flex w-full items-center justify-end gap-2 pl-5 text-xs">
+                        <div className="flex w-full items-center justify-end gap-2 ps-5 text-xs">
                           {done ? (
                             <span className={`min-w-0 [overflow-wrap:anywhere] ${done.ok ? 'text-foreground-muted' : 'text-red-600 dark:text-red-400'}`}>{done.text}</span>
                           ) : (
@@ -296,7 +296,7 @@ export default function NotificationBell() {
                       {inner}
                     </a>
                   ) : (
-                    <button key={n.id} onClick={() => onRowClick(n)} className={`${cls} w-full text-left`}>
+                    <button key={n.id} onClick={() => onRowClick(n)} className={`${cls} w-full text-start`}>
                       {inner}
                     </button>
                   )

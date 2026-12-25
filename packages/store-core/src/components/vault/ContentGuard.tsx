@@ -228,7 +228,7 @@ export default function ContentGuard({
           onClick={toggleFullscreen}
           aria-label={fs ? t('vault.guard.exitFullscreen') : t('vault.guard.fullscreen')}
           title={fs ? t('vault.guard.exitFullscreen') : t('vault.guard.fullscreen')}
-          className="hit-44 absolute right-2 top-2 z-[60] inline-flex h-8 w-8 items-center justify-center rounded-lg bg-black/55 text-white/80 ring-1 ring-white/10 backdrop-blur transition hover:bg-black/75 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
+          className="hit-44 absolute end-2 top-2 z-[60] inline-flex h-8 w-8 items-center justify-center rounded-lg bg-black/55 text-white/80 ring-1 ring-white/10 backdrop-blur transition hover:bg-black/75 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
           style={pseudoFs ? { top: 'max(0.5rem, env(safe-area-inset-top))', right: 'max(0.5rem, env(safe-area-inset-right))' } : undefined}
         >
           {fs ? <Minimize2 className="h-4 w-4" aria-hidden /> : <Maximize2 className="h-4 w-4" aria-hidden />}

@@ -178,7 +178,7 @@ export default function Insights({ onSynced }: { onSynced: () => void }) {
                             href={r.permalink}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="ml-1 text-accent-500 hover:underline"
+                            className="ms-1 text-accent-500 hover:underline"
                           >
                             {t('socialPosts.insights.view')}
                           </a>

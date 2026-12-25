@@ -72,14 +72,14 @@ export default function CodeSamples({ base, services }: { base: string; services
         <div className="grid grid-cols-[minmax(0,1fr)]">
           {LANGS.map(l => (
             <pre key={l.value} aria-hidden={l.value !== lang}
-              className={`col-start-1 row-start-1 overflow-x-auto p-4 pr-14 text-xs leading-relaxed transition-[opacity,visibility] duration-500 motion-reduce:transition-none ${l.value === lang ? 'visible opacity-100' : 'invisible opacity-0'}`}>
+              className={`col-start-1 row-start-1 overflow-x-auto p-4 pe-14 text-xs leading-relaxed transition-[opacity,visibility] duration-500 motion-reduce:transition-none ${l.value === lang ? 'visible opacity-100' : 'invisible opacity-0'}`}>
               <code>{code[l.value]}</code>
             </pre>
           ))}
         </div>
-        <CopyButton iconOnly value={code[lang]} label={t('apiKeys.copyCode')} copiedLabel={t('apiKeys.copied')} className="absolute right-1 top-1 text-[var(--org-band-text)]" />
+        <CopyButton iconOnly value={code[lang]} label={t('apiKeys.copyCode')} copiedLabel={t('apiKeys.copied')} className="absolute end-1 top-1 text-[var(--org-band-text)]" />
       </div>
-      <ul className="mt-3 list-disc space-y-1 pl-5 text-xs text-foreground-secondary">
+      <ul className="mt-3 list-disc space-y-1 ps-5 text-xs text-foreground-secondary">
         <li>{t('apiKeys.code.rate')}</li>
         <li>{t('apiKeys.code.idempotency')}</li>
         <li>{t('apiKeys.code.wallet')}</li>

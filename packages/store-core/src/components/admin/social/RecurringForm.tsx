@@ -316,7 +316,7 @@ export default function RecurringForm({
                   context={`A post repeated on a schedule. Networks: ${platforms.map(p => PLATFORM_LABEL[p]).join(', ') || 'social media'}.`}
                   multiline
                 >
-                  <textarea rows={4} className={`${inputCls} resize-y pr-8`} value={caption} onChange={e => setCaption(e.target.value)} />
+                  <textarea rows={4} className={`${inputCls} resize-y pe-8`} value={caption} onChange={e => setCaption(e.target.value)} />
                 </AIEnrichButton>
               </div>
               <div>
@@ -467,7 +467,7 @@ export default function RecurringForm({
                   write
                   context={`Instructions for an AI that writes a fresh post on each run of the recurring post "${name}": what to talk about, tone, what to avoid.${subject.label ? ` Subject: ${subject.label}.` : ''} Networks: ${platforms.map(p => PLATFORM_LABEL[p]).join(', ') || 'social media'}. Posts are written in ${LOCALE_INFO[language].label}.`}
                 >
-                  <textarea rows={3} className={`${inputCls} resize-y pr-8`} value={brief} maxLength={1000} onChange={e => setBrief(e.target.value)} placeholder={t('socialPosts.recurring.briefPlaceholder')} />
+                  <textarea rows={3} className={`${inputCls} resize-y pe-8`} value={brief} maxLength={1000} onChange={e => setBrief(e.target.value)} placeholder={t('socialPosts.recurring.briefPlaceholder')} />
                 </AIEnrichButton>
               </div>
             </div>

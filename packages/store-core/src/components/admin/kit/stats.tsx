@@ -34,7 +34,7 @@ export function MiniStat({ label, value, tone, href, sub }: { label: string; val
   const inner = (
     <>
       <span title={label} className="text-xs text-foreground-muted min-w-0 truncate">{label}</span>
-      <span className="text-right shrink-0">
+      <span className="text-end shrink-0">
         <span className={`text-sm font-bold tabular-nums ${tone || 'text-foreground'}`}>{value}</span>
         {sub && <span className="block text-[11px] leading-tight text-foreground-muted tabular-nums">{sub}</span>}
       </span>
@@ -101,7 +101,7 @@ export function ListRows({ rows }: { rows: { key: string; primary: string; secon
             <p title={r.primary} className="text-xs font-medium text-foreground truncate group-hover:text-accent-600 transition-colors">{r.primary}</p>
             {r.secondary && <p title={r.secondary} className="text-xs text-foreground-muted truncate mt-0.5">{r.secondary}</p>}
           </div>
-          <div className="text-right shrink-0 flex flex-col items-end gap-1">
+          <div className="text-end shrink-0 flex flex-col items-end gap-1">
             {r.badge}
             {r.value && <span className="text-xs font-semibold text-foreground tabular-nums">{r.value}</span>}
           </div>

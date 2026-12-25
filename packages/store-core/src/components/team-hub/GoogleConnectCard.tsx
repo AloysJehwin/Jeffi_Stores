@@ -4,6 +4,7 @@ import { useEffect } from 'react'
 import { AlertTriangle, Check, Link2 } from 'lucide-react'
 import { api, useActionToast } from '@/components/admin/kit'
 import type { GoogleStatus } from './hooks'
+import Ltr from '@/components/ui/Ltr'
 
 export type { GoogleStatus } from './hooks'
 
@@ -60,7 +61,7 @@ export default function GoogleConnectCard({ apiBase, status, configured, onChang
         </span>
         <div className="min-w-0 flex-1">
           <p className="text-xs font-semibold text-foreground">Google</p>
-          <p className="truncate text-[11px] text-foreground-muted">{status.connected ? <span>{status.email}</span> : 'Calendar invites with Meet links, and Email this'}</p>
+          <p className="truncate text-[11px] text-foreground-muted">{status.connected ? <span><Ltr>{status.email}</Ltr></span> : 'Calendar invites with Meet links, and Email this'}</p>
         </div>
         {status.connected ? (
           <div className="flex shrink-0 items-center gap-2">

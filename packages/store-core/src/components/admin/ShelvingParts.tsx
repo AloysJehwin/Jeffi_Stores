@@ -249,7 +249,7 @@ export function LocationForm({
               <div className="flex flex-col gap-1">
                 <span className="text-[10px] font-semibold text-foreground-muted uppercase tracking-wide">
                   {lvl.label}
-                  {!lvl.required && <span className="normal-case font-normal ml-0.5">{t('shelvingParts.locationForm.optional')}</span>}
+                  {!lvl.required && <span className="normal-case font-normal ms-0.5">{t('shelvingParts.locationForm.optional')}</span>}
                 </span>
                 {locked ? (
                   <div className="w-16 h-control flex items-center justify-center px-2 rounded-lg border border-border-default bg-surface-secondary text-sm font-mono select-none text-foreground-muted">
@@ -514,11 +514,11 @@ export function StockRow({
           ) : (row.perishable || row.serialized) && batches.length > 0 ? (
             <button
               onClick={() => setBatchesOpen(o => !o)}
-              className="flex items-center gap-1 text-sm font-bold tabular-nums text-foreground hover:text-accent-500 transition-colors min-w-[2rem] text-right"
+              className="flex items-center gap-1 text-sm font-bold tabular-nums text-foreground hover:text-accent-500 transition-colors min-w-[2rem] text-end"
             >
               {displayQty} <span className="text-xs font-normal text-foreground-muted">{unitLabel}</span>
               <svg
-                className={`w-3 h-3 ml-0.5 transition-transform text-foreground-muted ${batchesOpen ? 'rotate-180' : ''}`}
+                className={`w-3 h-3 ms-0.5 transition-transform text-foreground-muted ${batchesOpen ? 'rotate-180' : ''}`}
                 fill="none"
                 stroke="currentColor"
                 viewBox="0 0 24 24"
@@ -533,7 +533,7 @@ export function StockRow({
                 setEditing(true)
               }}
               disabled={!canWrite}
-              className="text-sm font-bold tabular-nums text-foreground enabled:hover:text-accent-500 transition-colors min-w-[2rem] text-right disabled:cursor-default"
+              className="text-sm font-bold tabular-nums text-foreground enabled:hover:text-accent-500 transition-colors min-w-[2rem] text-end disabled:cursor-default"
             >
               {displayQty} <span className="text-xs font-normal text-foreground-muted">{unitLabel}</span>
             </button>
@@ -557,10 +557,10 @@ export function StockRow({
           <table className="w-full text-xs">
             <thead className="bg-surface border-b border-border-default">
               <tr>
-                <th className="px-3 py-1.5 text-left font-medium text-foreground-muted">{t('shelvingParts.stock.lot')}</th>
-                <th className="px-3 py-1.5 text-left font-medium text-foreground-muted">{t('shelvingParts.stock.mfg')}</th>
-                <th className="px-3 py-1.5 text-left font-medium text-foreground-muted">{t('shelvingParts.stock.expiry')}</th>
-                <th className="px-3 py-1.5 text-right font-medium text-foreground-muted">{t('shelvingParts.stock.qty')}</th>
+                <th className="px-3 py-1.5 text-start font-medium text-foreground-muted">{t('shelvingParts.stock.lot')}</th>
+                <th className="px-3 py-1.5 text-start font-medium text-foreground-muted">{t('shelvingParts.stock.mfg')}</th>
+                <th className="px-3 py-1.5 text-start font-medium text-foreground-muted">{t('shelvingParts.stock.expiry')}</th>
+                <th className="px-3 py-1.5 text-end font-medium text-foreground-muted">{t('shelvingParts.stock.qty')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border-default">
@@ -572,7 +572,7 @@ export function StockRow({
                       <td className="px-3 py-2 font-mono text-foreground">
                         {b.lot_number || <span className="text-foreground-muted">—</span>}
                         {idx === 0 && (
-                          <span className="ml-1.5 text-[10px] bg-accent-500/10 text-accent-500 px-1 py-0.5 rounded font-medium" /* i18n-ignore */>
+                          <span className="ms-1.5 text-[10px] bg-accent-500/10 text-accent-500 px-1 py-0.5 rounded font-medium" /* i18n-ignore */>
                             FIFO
                           </span>
                         )}
@@ -599,7 +599,7 @@ export function StockRow({
                           <span className="text-foreground-muted">—</span>
                         )}
                       </td>
-                      <td className="px-3 py-2 text-right font-medium text-foreground tabular-nums">
+                      <td className="px-3 py-2 text-end font-medium text-foreground tabular-nums">
                         {toSell(b.quantity_remaining)}{' '}
                         <span className="font-normal text-foreground-muted">{unitLabel}</span>
                       </td>
@@ -688,10 +688,10 @@ export function StockRow({
                 <thead className="bg-surface border-b border-border-default">
                   <tr>
                     <th className="px-3 py-1.5 w-7"></th>
-                    <th className="px-3 py-1.5 text-left font-medium text-foreground-muted">{t('shelvingParts.stock.lot')}</th>
-                    <th className="px-3 py-1.5 text-left font-medium text-foreground-muted">{t('shelvingParts.stock.expiry')}</th>
-                    <th className="px-3 py-1.5 text-right font-medium text-foreground-muted">{t('shelvingParts.stock.avail')}</th>
-                    <th className="px-3 py-1.5 text-left font-medium text-foreground-muted">{t('shelvingParts.stock.moveQty')}</th>
+                    <th className="px-3 py-1.5 text-start font-medium text-foreground-muted">{t('shelvingParts.stock.lot')}</th>
+                    <th className="px-3 py-1.5 text-start font-medium text-foreground-muted">{t('shelvingParts.stock.expiry')}</th>
+                    <th className="px-3 py-1.5 text-end font-medium text-foreground-muted">{t('shelvingParts.stock.avail')}</th>
+                    <th className="px-3 py-1.5 text-start font-medium text-foreground-muted">{t('shelvingParts.stock.moveQty')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border-default">
@@ -741,7 +741,7 @@ export function StockRow({
                         <td data-label={t('shelvingParts.stock.lot')} className="px-3 py-2 font-mono text-foreground">
                           {b.lot_number || <span className="text-foreground-muted">—</span>}
                           {idx === 0 && (
-                            <span className="ml-1.5 text-[10px] bg-accent-500/10 text-accent-500 px-1 py-0.5 rounded font-medium" /* i18n-ignore */>
+                            <span className="ms-1.5 text-[10px] bg-accent-500/10 text-accent-500 px-1 py-0.5 rounded font-medium" /* i18n-ignore */>
                               FIFO
                             </span>
                           )}
@@ -757,7 +757,7 @@ export function StockRow({
                             <span className="text-foreground-muted">—</span>
                           )}
                         </td>
-                        <td data-label={t('shelvingParts.stock.avail')} className="px-3 py-2 text-right tabular-nums text-foreground">{toSell(b.quantity_remaining)}</td>
+                        <td data-label={t('shelvingParts.stock.avail')} className="px-3 py-2 text-end tabular-nums text-foreground">{toSell(b.quantity_remaining)}</td>
                         <td data-label={t('shelvingParts.stock.moveQty')} className="px-3 py-2" onClick={e => e.stopPropagation()}>
                           {checked ? (
                             <div className="flex items-center gap-1">
@@ -808,7 +808,7 @@ export function StockRow({
                 </tbody>
               </table>
               {totalBatchMoveQty > 0 && (
-                <div className="px-3 py-2 bg-surface border-t border-border-default text-xs text-foreground-muted text-right">
+                <div className="px-3 py-2 bg-surface border-t border-border-default text-xs text-foreground-muted text-end">
                   {t.rich('shelvingParts.stock.totalToMove', {
                     amount: toSell(totalBatchMoveQty),
                     unit: unitLabel,
@@ -1087,7 +1087,7 @@ export function AssignStockForm({
               </div>
               <div className="relative h-2 rounded-full bg-surface-secondary overflow-hidden">
                 <div
-                  className="absolute inset-y-0 left-0 rounded-full bg-accent-500 transition-all"
+                  className="absolute inset-y-0 start-0 rounded-full bg-accent-500 transition-all"
                   style={{ width: `${fillPct}%` }}
                 />
               </div>

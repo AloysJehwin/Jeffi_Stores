@@ -273,7 +273,7 @@ export function InsightsDrawer<E = unknown>({
       <div
         ref={panel}
         tabIndex={-1}
-        className="absolute inset-y-0 right-0 flex w-full flex-col bg-surface outline-none md:max-w-[560px] md:rounded-l-2xl md:shadow-2xl"
+        className="absolute inset-y-0 end-0 flex w-full flex-col bg-surface outline-none md:max-w-[560px] md:rounded-s-2xl md:shadow-2xl"
         style={{ transform: entered ? 'translateX(0)' : 'translateX(100%)', transition: reduced ? undefined : `transform ${entered ? '280ms cubic-bezier(0.23,1,0.32,1)' : '200ms ease-in'}` }}
       >
         <header className="px-5 pb-3 pt-4">
@@ -310,7 +310,7 @@ export function InsightsDrawer<E = unknown>({
               onChange={setMode}
             />
             <AdminSelect sm ariaLabel={t('insights.period')} className="w-36" value={String(weeks)} options={weekOptions.map(p => ({ value: String(p), label: t('insights.lastWeeks', { weeks: p }) }))} onChange={v => setWeeks(Number(v))} />
-            {filter && <AdminSelect sm ariaLabel={filter.label} className="w-36 sm:ml-auto" value={filterValue ?? ''} options={filter.options} onChange={setFilterValue} />}
+            {filter && <AdminSelect sm ariaLabel={filter.label} className="w-36 sm:ms-auto" value={filterValue ?? ''} options={filter.options} onChange={setFilterValue} />}
           </div>
         </header>
         <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))]" aria-busy={loading}>

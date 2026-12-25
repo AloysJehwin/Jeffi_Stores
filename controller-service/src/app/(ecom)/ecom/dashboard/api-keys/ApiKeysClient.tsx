@@ -82,14 +82,14 @@ export default function ApiKeysClient({ services, approved, docsUrl }: { service
           <div className="p-5 sm:p-6">
             <p className="font-display font-black text-xl">{t('apiKeys.newKey.title')}</p>
             <p className="text-sm text-foreground-secondary mt-1">{t('apiKeys.newKey.copyNow')}</p>
-            <div className="relative isolate mt-3 flex flex-wrap items-center gap-2 overflow-hidden rounded-xl bg-surface-elevated py-1 pl-4 pr-1">
+            <div className="relative isolate mt-3 flex flex-wrap items-center gap-2 overflow-hidden rounded-xl bg-surface-elevated py-1 ps-4 pe-1">
               <Sweep />
               <code className="min-w-0 flex-1 basis-60 py-2 text-sm break-all select-all">{created}</code>
               <CopyButton value={created} label={t('apiKeys.copyKey')} copiedLabel={t('apiKeys.copied')} className="ecom-accent-bg" />
             </div>
             <div className="org-band relative mt-4 overflow-hidden rounded-xl">
-              <pre className="overflow-x-auto p-4 pr-14 text-xs">{newCurl}</pre>
-              <CopyButton iconOnly value={newCurl} label={t('documents.designs.copyCurl')} copiedLabel={t('apiKeys.copied')} className="absolute right-1 top-1 text-[var(--org-band-text)]" />
+              <pre dir="ltr" className="overflow-x-auto p-4 pe-14 rtl:ps-14 text-xs">{newCurl}</pre>
+              <CopyButton iconOnly value={newCurl} label={t('documents.designs.copyCurl')} copiedLabel={t('apiKeys.copied')} className="absolute end-1 top-1 text-[var(--org-band-text)]" />
             </div>
             <p className="mt-2 text-xs text-foreground-secondary">{t('apiKeys.newKey.replaceNumber')}</p>
             <button type="button" onClick={() => setCreated(null)} className="mt-2 min-h-11 rounded-full text-sm org-brown font-semibold hover:underline ecom-focus">{t('apiKeys.newKey.done')}</button>

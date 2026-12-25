@@ -96,10 +96,10 @@ export default function OwnerAuthForm({ mode, onboardQuery = null, returnTo = nu
   return (
     <div className="w-full max-w-sm mx-auto">
       <div>
-        <h1 className="font-display font-black text-3xl sm:text-4xl text-foreground text-center sm:text-left">
+        <h1 className="font-display font-black text-3xl sm:text-4xl text-foreground text-center sm:text-start">
           {mode === 'signin' ? t('auth.welcomeBack') : showcase ? t('auth.showcaseTitle') : t('auth.createTitle')}
         </h1>
-        <p className="text-sm text-foreground-muted mt-2 text-center sm:text-left">
+        <p className="text-sm text-foreground-muted mt-2 text-center sm:text-start">
           {mode === 'signin' ? t('auth.signinSubtitle') : showcase ? t('auth.showcaseSubtitle', { days: SHOWCASE_TRIAL_DAYS }) : t('auth.signupSubtitle')}
         </p>
 

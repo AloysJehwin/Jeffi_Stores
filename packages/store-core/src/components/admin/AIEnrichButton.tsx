@@ -41,7 +41,7 @@ interface Props {
    *  renders ONLY the sparkle, absolute-positioned inside a relative parent the caller owns.
    *  'inline' renders as a sibling (for rows that already have buttons). */
   placement?: Placement
-  /** 'in-field' positioning override. Default: 'absolute right-2 top-2'. */
+  /** 'in-field' positioning override. Default: 'absolute end-2 top-2'. */
   anchorClassName?: string
   /** External busy flag; shows the spinner alongside internal loading. */
   aiBusy?: boolean
@@ -171,7 +171,7 @@ export default function AIEnrichButton({
   )
 
   if (placement === 'in-field') {
-    const pos = anchorClassName ?? 'absolute right-2 top-2'
+    const pos = anchorClassName ?? 'absolute end-2 top-2'
     return gate(<div className={`${pos} flex items-center gap-1`}>{buttons}</div>)
   }
 
@@ -189,7 +189,7 @@ export default function AIEnrichButton({
     <div className="space-y-1">
       <div className={`relative ${multiline ? '' : 'flex items-center'}`}>
         {children}
-        {gate(<div className={`${multiline ? 'absolute bottom-2 right-2' : 'absolute right-2'} flex items-center gap-1`}>{buttons}</div>)}
+        {gate(<div className={`${multiline ? 'absolute bottom-2 end-2' : 'absolute end-2'} flex items-center gap-1`}>{buttons}</div>)}
       </div>
       {error && <p className="text-[11px] text-red-500 dark:text-red-400 [overflow-wrap:anywhere]">{error}</p>}
     </div>

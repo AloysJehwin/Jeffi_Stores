@@ -56,7 +56,7 @@ function Row({ kind, title, subtitle, image, status, amount, stock, date, checke
           <span className="block truncate text-sm font-semibold text-foreground">{title}</span>
           {subtitle && <span className="block truncate text-xs text-foreground-secondary">{subtitle}</span>}
         </span>
-        <span className="flex shrink-0 flex-col items-end gap-1 text-right">
+        <span className="flex shrink-0 flex-col items-end gap-1 text-end">
           <span className="flex items-center gap-1.5">
             {added && (
               <span className="inline-flex items-center gap-0.5 text-[10px] font-semibold text-violet-600 dark:text-violet-300">
@@ -109,8 +109,8 @@ function AllPane({ apiBase, picked, addedKeys, blocked, onToggle }: PaneProps) {
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="border-b border-border-default p-3">
         <div className="relative">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-foreground-muted" aria-hidden />
-          <input autoFocus aria-label="Search records" placeholder="Order number, customer, product" value={q} onChange={e => setQ(e.target.value)} className={`${softField} pl-9`} />
+          <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-foreground-muted" aria-hidden />
+          <input autoFocus aria-label="Search records" placeholder="Order number, customer, product" value={q} onChange={e => setQ(e.target.value)} className={`${softField} ps-9`} />
         </div>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto p-3">
@@ -224,8 +224,8 @@ function KindPane({ kind, query, onQuery, apiBase, filtersBase, picked, addedKey
       <div className="space-y-2 border-b border-border-default p-3">
         <div className="flex items-center gap-2">
           <div className="relative min-w-0 flex-1">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-foreground-muted" aria-hidden />
-            <input autoFocus aria-label={`Search ${plural}`} placeholder={placeholder} value={term} onChange={e => setTerm(e.target.value)} className={`${softField} pl-9`} />
+            <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-foreground-muted" aria-hidden />
+            <input autoFocus aria-label={`Search ${plural}`} placeholder={placeholder} value={term} onChange={e => setTerm(e.target.value)} className={`${softField} ps-9`} />
           </div>
           <button
             type="button"
@@ -338,7 +338,7 @@ export default function RecordBrowser({ open, onClose, apiBase, limit, attached,
       title="Share a record"
       footer={
         <>
-          <div className="mr-auto flex min-w-0 flex-1 flex-col gap-1 max-md:basis-full">
+          <div className="me-auto flex min-w-0 flex-1 flex-col gap-1 max-md:basis-full">
             {picked.size > 0 && (
               <div className="flex gap-1.5 overflow-x-auto pb-0.5" aria-label="Selected records">
                 {[...picked.values()].map(p => (
@@ -358,7 +358,7 @@ export default function RecordBrowser({ open, onClose, apiBase, limit, attached,
       }
     >
       <div className="flex min-h-0 flex-1 flex-col md:flex-row">
-        <nav aria-label="Record type" className="flex shrink-0 gap-1.5 overflow-x-auto border-b border-border-default p-2 md:w-56 md:flex-col md:gap-0.5 md:overflow-y-auto md:overflow-x-visible md:border-b-0 md:border-r md:p-2.5">
+        <nav aria-label="Record type" className="flex shrink-0 gap-1.5 overflow-x-auto border-b border-border-default p-2 md:w-56 md:flex-col md:gap-0.5 md:overflow-y-auto md:overflow-x-visible md:border-b-0 md:border-e md:p-2.5">
           <button type="button" aria-pressed={active === 'all'} onClick={() => setTab('all')} className={railBtn(active === 'all')}>
             <Search className="hidden h-4 w-4 md:block" aria-hidden />
             All

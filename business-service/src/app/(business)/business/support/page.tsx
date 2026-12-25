@@ -8,6 +8,7 @@ import { verifyBusinessToken } from '@/lib/auth/jwt'
 import { bp } from '@/lib/shared/business-path'
 import { getStoreIdentity } from '@/lib/catalog/site-controls'
 import { storeAddressLine, storeBaseUrlAsync } from '@/lib/catalog/brand'
+import Ltr from '@/components/ui/Ltr'
 
 export async function generateMetadata() {
   const storeName = (await getStoreIdentity()).name
@@ -66,7 +67,7 @@ export default async function BusinessSupportPage({ searchParams }: { searchPara
                 href={`mailto:${storeIdentity.email}`}
                 className="text-sm font-medium text-foreground hover:text-accent-500 transition-colors break-all"
               >
-                {storeIdentity.email}
+                <Ltr>{storeIdentity.email}</Ltr>
               </a>
             </div>
 
@@ -115,7 +116,7 @@ export default async function BusinessSupportPage({ searchParams }: { searchPara
                 >
                   {link.label}
                   <svg
-                    className="w-3.5 h-3.5 text-foreground-muted group-hover:text-accent-500 transition-colors shrink-0"
+                    className="w-3.5 h-3.5 text-foreground-muted group-hover:text-accent-500 transition-colors shrink-0 rtl:-scale-x-100"
                     fill="none"
                     viewBox="0 0 24 24"
                     stroke="currentColor"
@@ -148,7 +149,7 @@ export default async function BusinessSupportPage({ searchParams }: { searchPara
                 >
                   {link.label}
                   <svg
-                    className="w-3.5 h-3.5 text-foreground-muted group-hover:text-accent-500 transition-colors shrink-0"
+                    className="w-3.5 h-3.5 text-foreground-muted group-hover:text-accent-500 transition-colors shrink-0 rtl:-scale-x-100"
                     fill="none"
                     viewBox="0 0 24 24"
                     stroke="currentColor"

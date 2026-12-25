@@ -421,7 +421,7 @@ function Chip({
               {...listeners}
               tabIndex={-1}
               aria-hidden
-              className="-ml-1 flex h-7 w-5 cursor-grab items-center justify-center text-foreground-muted active:cursor-grabbing"
+              className="-ms-1 flex h-7 w-5 cursor-grab items-center justify-center text-foreground-muted active:cursor-grabbing"
             >
               <GripVertical className="h-3.5 w-3.5" />
             </button>
@@ -434,7 +434,7 @@ function Chip({
           </span>
           <span className={`min-w-0 flex-1 truncate text-sm font-medium ${reason ? 'text-foreground-muted' : 'text-foreground'}`}>{name}</span>
           {editable && (
-            <span className="-mr-1 flex shrink-0 items-center">
+            <span className="-me-1 flex shrink-0 items-center">
               <button type="button" className={iconBtn} disabled={index === 0} onClick={() => onMove(-1)} aria-label={t('providers.routing.moveUp', { provider: name, capability: label })} title={t('providers.routing.earlier')}>
                 <ArrowUp className="h-3.5 w-3.5" />
               </button>

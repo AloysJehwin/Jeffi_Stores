@@ -163,7 +163,7 @@ export default function AdminSelect({
           disabled={disabled}
           onClick={() => (isOpen ? setIsOpen(false) : openDropdown())}
           onKeyDown={handleKeyDown}
-          className={`w-full bg-surface border text-left transition-all cursor-pointer flex items-center justify-between
+          className={`w-full bg-surface border text-start transition-all cursor-pointer flex items-center justify-between
             ${compact || xs ? 'rounded' : 'rounded-lg'}
             ${compact ? 'px-2 py-0.5 text-xs gap-1 leading-none' : xs ? 'field-xs gap-1' : sm ? 'field-sm gap-2' : 'field-md gap-2'}
             ${isOpen ? 'border-accent-500 ring-2 ring-accent-500' : 'border-border-secondary hover:border-border-default'}
@@ -213,9 +213,9 @@ export default function AdminSelect({
                         onClick={() => !option.disabled && handleSelect(option.value)}
                         onMouseEnter={() => setHighlightedIndex(index)}
                         onMouseLeave={() => setHighlightedIndex(-1)}
-                        className={`w-full text-left transition-colors flex items-center justify-between max-md:min-h-11
+                        className={`w-full text-start transition-colors flex items-center justify-between max-md:min-h-11
                         ${compact || xs ? 'px-2.5 py-1 text-xs' : sm ? 'px-3 py-1.5 max-md:py-2.5 text-sm' : 'px-4 py-2 max-md:py-2.5 text-sm'}
-                        ${option.indent ? (compact || xs ? 'pl-5' : sm ? 'pl-6' : 'pl-8') : ''}
+                        ${option.indent ? (compact || xs ? 'ps-5' : sm ? 'ps-6' : 'ps-8') : ''}
                         ${highlightedIndex === index ? 'bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-300' : 'text-foreground-secondary'}
                         ${option.value === currentValue ? 'font-semibold text-accent-600 dark:text-accent-400' : ''}
                         ${option.disabled ? 'opacity-50 cursor-not-allowed' : ''}

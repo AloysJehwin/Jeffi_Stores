@@ -421,7 +421,7 @@ function BusinessSignInPage() {
             <div className="mb-8">
               <Link
                 href="/"
-                className="text-sm text-foreground-muted hover:text-foreground mb-4 -ml-1 px-1 min-h-11 inline-flex items-center gap-1"
+                className="text-sm text-foreground-muted hover:text-foreground mb-4 -ms-1 px-1 min-h-11 inline-flex items-center gap-1"
               >
                 {t('backToStore')}
               </Link>
@@ -488,7 +488,7 @@ function BusinessSignInPage() {
                 >
                   {formBusy ? (
                     <>
-                      <div className="animate-spin w-5 h-5 border-2 border-white border-t-transparent rounded-full mr-2" />
+                      <div className="animate-spin w-5 h-5 border-2 border-white border-t-transparent rounded-full me-2" />
                       {t('email.sending')}
                     </>
                   ) : (
@@ -566,7 +566,7 @@ function BusinessSignInPage() {
                 >
                   {formBusy ? (
                     <>
-                      <div className="animate-spin w-5 h-5 border-2 border-white border-t-transparent rounded-full mr-2" />
+                      <div className="animate-spin w-5 h-5 border-2 border-white border-t-transparent rounded-full me-2" />
                       {t('otp.signingIn')}
                     </>
                   ) : (
@@ -648,7 +648,7 @@ function BusinessSignInPage() {
               >
                 {phoneSaving ? (
                   <>
-                    <div className="animate-spin w-4 h-4 border-2 border-white border-t-transparent rounded-full mr-2" />
+                    <div className="animate-spin w-4 h-4 border-2 border-white border-t-transparent rounded-full me-2" />
                     {t('phoneModal.saving')}
                   </>
                 ) : (

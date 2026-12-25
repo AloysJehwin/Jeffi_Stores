@@ -189,12 +189,12 @@ function HorizontalTimeline({ tracking }: { tracking: TrackingData }) {
             <div key={step.key} className="flex-1 flex flex-col items-center relative">
               {i > 0 && (
                 <div
-                  className={`absolute left-0 top-3.5 h-0.5 w-1/2 ${done || current ? 'bg-accent-500' : 'bg-border-default'}`}
+                  className={`absolute start-0 top-3.5 h-0.5 w-1/2 ${done || current ? 'bg-accent-500' : 'bg-border-default'}`}
                 />
               )}
               {i < steps.length - 1 && (
                 <div
-                  className={`absolute right-0 top-3.5 h-0.5 w-1/2 ${done ? 'bg-accent-500' : 'bg-border-default'}`}
+                  className={`absolute end-0 top-3.5 h-0.5 w-1/2 ${done ? 'bg-accent-500' : 'bg-border-default'}`}
                 />
               )}
               <div
@@ -269,11 +269,11 @@ function ScanHistoryModal({ scans, onClose }: { scans: Scan[]; onClose: () => vo
           </button>
         </div>
         <div className="overflow-y-auto p-5">
-          <div className="border-l-2 border-border-default ml-2 space-y-0">
+          <div className="border-s-2 border-border-default ms-2 space-y-0">
             {scans.map((scan, i) => (
-              <div key={i} className="relative pl-4 pb-4">
+              <div key={i} className="relative ps-4 pb-4">
                 <div
-                  className={`absolute -left-[5px] top-1.5 w-2 h-2 rounded-full ${i === 0 ? 'bg-accent-500' : 'bg-border-default'}`}
+                  className={`absolute -start-[5px] top-1.5 w-2 h-2 rounded-full ${i === 0 ? 'bg-accent-500' : 'bg-border-default'}`}
                 />
                 <p className="text-xs text-foreground-muted">
                   {scan.date ? fmt.date(scan.date, DATE_TIME) : '—'}
@@ -484,7 +484,7 @@ export default function DelhiveryTracking({
           <button
             onClick={() => loadTracking(true)}
             disabled={refreshing}
-            className="ml-auto flex items-center gap-1.5 text-xs text-foreground-secondary hover:text-foreground disabled:opacity-50 transition-colors"
+            className="ms-auto flex items-center gap-1.5 text-xs text-foreground-secondary hover:text-foreground disabled:opacity-50 transition-colors"
           >
             <svg
               className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`}
@@ -515,7 +515,7 @@ export default function DelhiveryTracking({
               className="text-sm text-accent-500 hover:text-accent-600 flex items-center gap-1 shrink-0"
             >
               {t('tracking.viewHistory', { count: tracking.scans.length })}
-              <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <svg className="w-3.5 h-3.5 rtl:-scale-x-100" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
               </svg>
             </button>
@@ -592,7 +592,7 @@ export default function DelhiveryTracking({
                     )}
                   </div>
                   <div className="flex items-center text-foreground-muted">
-                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                    <svg className="w-4 h-4 rtl:-scale-x-100" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                       <path strokeLinecap="round" strokeLinejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
                     </svg>
                   </div>
@@ -777,7 +777,7 @@ export default function DelhiveryTracking({
                 className="text-sm text-accent-500 hover:text-accent-600 flex items-center gap-1 shrink-0"
               >
                 {t('tracking.viewHistory', { count: tracking.scans.length })}
-                <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <svg className="w-3.5 h-3.5 rtl:-scale-x-100" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
                 </svg>
               </button>
@@ -881,7 +881,7 @@ function RepriceCharge({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="block mb-3 text-xs font-medium text-accent-600 dark:text-accent-400 hover:underline text-left"
+        className="block mb-3 text-xs font-medium text-accent-600 dark:text-accent-400 hover:underline text-start"
       >
         {currentKg != null || currentAmount != null ? t('tracking.admin.updateCharge') : t('tracking.admin.enterCharge')}
       </button>

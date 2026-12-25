@@ -265,7 +265,7 @@ export default function WhatsAppEngagement({ customerId, phone, marketingOptOut,
               value={templateVars[field] || ''}
               onChange={e => setTemplateVars(v => ({ ...v, [field]: e.target.value }))}
               placeholder={field}
-              className="w-full px-3 pr-9 h-control rounded-xl border border-border-default bg-surface text-foreground placeholder:text-foreground-muted text-sm focus:outline-none focus:ring-2 focus:ring-accent-400"
+              className="w-full px-3 pe-9 h-control rounded-xl border border-border-default bg-surface text-foreground placeholder:text-foreground-muted text-sm focus:outline-none focus:ring-2 focus:ring-accent-400"
             />
           </AIEnrichButton>
         ))}
@@ -321,7 +321,7 @@ export default function WhatsAppEngagement({ customerId, phone, marketingOptOut,
             inField={
               <AIEnrichButton
                 placement="in-field"
-                anchorClassName="absolute right-2 bottom-1.5"
+                anchorClassName="absolute end-2 bottom-1.5"
                 fieldLabel="WhatsApp message"
                 value={freeText}
                 onChange={setFreeText}

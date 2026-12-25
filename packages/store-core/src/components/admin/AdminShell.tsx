@@ -153,7 +153,7 @@ export default function AdminShell({
           {searchEntries && <AdminSearch entries={searchEntries} adminId={adminId} onToggleSidebar={toggle} />}
 
           {/* Right side: avatar + name + role + theme + logout (phones: notifications and assistant only) */}
-          <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-3">
+          <div className="ms-auto flex shrink-0 items-center gap-2 sm:gap-3">
             <div className="hidden md:flex items-center gap-2">
               <div className="w-7 h-7 rounded-full bg-white/20 flex items-center justify-center text-white text-xs font-bold shrink-0">
                 {usernameInitial}

@@ -133,11 +133,11 @@ export default function ImageGalleryEditor({
                 className="w-full h-full object-cover pointer-events-none"
               />
 
-              <span className="absolute top-1 right-1 min-w-[16px] text-center text-[10px] bg-black/65 text-white rounded px-1 leading-4 font-semibold pointer-events-none">
+              <span className="absolute top-1 end-1 min-w-[16px] text-center text-[10px] bg-black/65 text-white rounded px-1 leading-4 font-semibold pointer-events-none">
                 {idx + 1}
               </span>
               {img.is_primary && (
-                <span className="absolute top-1 left-1 flex items-center gap-0.5 bg-accent-500 text-white rounded px-1 py-0.5 text-[9px] font-semibold uppercase tracking-wide leading-none pointer-events-none">
+                <span className="absolute top-1 start-1 flex items-center gap-0.5 bg-accent-500 text-white rounded px-1 py-0.5 text-[9px] font-semibold uppercase tracking-wide leading-none pointer-events-none">
                   <Star className="w-2.5 h-2.5 fill-current" /> {t('images.gallery.main')}
                 </span>
               )}

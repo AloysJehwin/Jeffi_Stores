@@ -458,7 +458,7 @@ export default function AdminUserActions({
                   <div className="flex items-center justify-between mb-2">
                     <label className="text-sm font-medium text-foreground">
                       {t('team.actions.scopes')}
-                      <span className="ml-2 text-xs font-normal text-foreground-muted">
+                      <span className="ms-2 text-xs font-normal text-foreground-muted">
                         {t('team.actions.selected', { selected: grantable.filter(k => scopes.includes(k)).length, total: grantable.length })}
                       </span>
                     </label>

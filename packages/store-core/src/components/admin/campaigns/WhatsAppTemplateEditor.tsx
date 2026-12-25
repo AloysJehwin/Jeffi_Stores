@@ -72,7 +72,7 @@ export default function WhatsAppTemplateEditor({
             scope="mailer:write" format="plain" maxLength={120} write broadcast
             context={`A short value for the slot in this approved WhatsApp message: "${(tpl?.body ?? '').slice(0, 400)}"${samples[n] ? ` (example: ${samples[n]})` : ''}. A few words, no line breaks.`}>
             <input
-              className={`${inputCls} pr-9`}
+              className={`${inputCls} pe-9`}
               value={value.variables[n] ?? ''}
               onChange={e => onChange({ ...value, variables: { ...value.variables, [n]: e.target.value } })}
               placeholder={defaults[n] ?? (samples[n] ? t('campaignEditors.wa.example', { sample: samples[n] }) : t('campaignEditors.waTemplate.variableOrFixed'))}
@@ -88,7 +88,7 @@ export default function WhatsAppTemplateEditor({
       ))}
       {tpl && slots.length > 0 && (
         <p className="text-[10px] text-foreground-muted">
-          {t('campaignEditors.waTemplate.fills')} {campaignVariables(kind, 'whatsapp').map(v => <code key={v.key} title={v.label} className="px-1 mr-1 bg-surface-secondary rounded">{`{${v.key}}`}</code>)}
+          {t('campaignEditors.waTemplate.fills')} {campaignVariables(kind, 'whatsapp').map(v => <code key={v.key} title={v.label} className="px-1 me-1 bg-surface-secondary rounded">{`{${v.key}}`}</code>)}
           {t('campaignEditors.waTemplate.tracked')}
         </p>
       )}

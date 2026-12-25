@@ -12,4 +12,4 @@ export const headerTitle = (back: boolean) =>
 export const headerH1 = 'min-w-0 break-words text-2xl font-bold text-foreground max-md:text-xl'
 
 export const headerActions = (back: boolean) =>
-  `ml-auto flex max-w-full shrink-0 flex-wrap items-center justify-end gap-2 empty:hidden max-md:gap-1.5 ${back ? 'max-md:max-w-[80%]' : 'max-md:max-w-[60%]'}`
+  `ms-auto flex max-w-full shrink-0 flex-wrap items-center justify-end gap-2 empty:hidden max-md:gap-1.5 ${back ? 'max-md:max-w-[80%]' : 'max-md:max-w-[60%]'}`

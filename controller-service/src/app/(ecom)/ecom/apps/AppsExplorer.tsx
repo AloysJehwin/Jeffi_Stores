@@ -101,7 +101,7 @@ export default function AppsExplorer({ tags }: { tags: Record<string, string> })
                       <span className="mt-1.5 break-words text-sm text-foreground-secondary">{t(`apps.items.${appKey(a.slug)}.blurb`)}</span>
                       <span className="mt-auto inline-flex items-center gap-1.5 pt-4 text-sm font-semibold ecom-accent-text">
                         {t('apps.index.openWalkthrough')}
-                        <ArrowRight aria-hidden className="h-4 w-4 shrink-0 transition-transform group-hover:translate-x-1" />
+                        <ArrowRight aria-hidden className="h-4 w-4 shrink-0 transition-transform group-hover:translate-x-1 rtl:group-hover:translate-x-1" />
                       </span>
                     </Link>
                   </StaggerItem>

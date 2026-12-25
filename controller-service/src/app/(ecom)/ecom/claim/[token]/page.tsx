@@ -19,8 +19,8 @@ export async function generateMetadata(): Promise<Metadata> {
 function Card({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div className="relative isolate overflow-hidden">
-      <div aria-hidden className="ecom-float-slow org-sand absolute -top-24 -right-24 -z-10 h-72 w-72 rounded-[58%_42%_52%_48%/46%_56%_44%_54%]" />
-      <div aria-hidden className="ecom-float absolute bottom-12 -left-10 -z-10 h-28 w-28 rounded-full border-2 border-[var(--org-gold)]" />
+      <div aria-hidden className="ecom-float-slow org-sand absolute -top-24 -end-24 -z-10 h-72 w-72 rounded-[58%_42%_52%_48%/46%_56%_44%_54%]" />
+      <div aria-hidden className="ecom-float absolute bottom-12 -start-10 -z-10 h-28 w-28 rounded-full border-2 border-[var(--org-gold)]" />
       <div className="mx-auto flex min-h-[70vh] w-full max-w-md min-w-0 flex-col justify-center px-4 py-12">
         <h1 className="font-display text-3xl font-black text-foreground break-words sm:text-4xl">{title}</h1>
         <div aria-hidden className="ecom-zari mt-4" />

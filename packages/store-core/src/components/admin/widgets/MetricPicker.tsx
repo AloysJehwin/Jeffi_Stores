@@ -56,7 +56,7 @@ export function MetricPicker({
   return (
     <div ref={box} className="relative min-w-0">
       <div className="relative">
-        <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-foreground-muted" />
+        <Search className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 w-4 h-4 text-foreground-muted" />
         <input
           type="text"
           role="combobox"
@@ -90,9 +90,9 @@ export function MetricPicker({
               setOpen(false)
             }
           }}
-          className="w-full h-control rounded-lg border border-border-default bg-surface pl-9 pr-8 text-sm text-foreground placeholder:text-foreground-muted focus:outline-none focus:border-accent-500"
+          className="w-full h-control rounded-lg border border-border-default bg-surface ps-9 pe-8 text-sm text-foreground placeholder:text-foreground-muted focus:outline-none focus:border-accent-500"
         />
-        <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-foreground-muted" />
+        <ChevronDown className="pointer-events-none absolute end-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-foreground-muted" />
       </div>
       {open && (
         <ul id={listId} role="listbox" className="absolute z-20 mt-1 w-full max-h-72 overflow-y-auto rounded-lg border border-border-default bg-surface-elevated shadow-lg py-1">
@@ -108,7 +108,7 @@ export function MetricPicker({
                   aria-selected={x.m.id === value}
                   onMouseEnter={() => setHi(i)}
                   onClick={() => pick(x.m)}
-                  className={`w-full text-left px-3 py-1.5 text-sm flex items-center justify-between gap-2 ${i === hi ? 'bg-surface-secondary' : ''} ${x.m.id === value ? 'text-accent-500 font-medium' : 'text-foreground'}`}
+                  className={`w-full text-start px-3 py-1.5 text-sm flex items-center justify-between gap-2 ${i === hi ? 'bg-surface-secondary' : ''} ${x.m.id === value ? 'text-accent-500 font-medium' : 'text-foreground'}`}
                 >
                   <span className="min-w-0 truncate">{x.name}</span>
                   {x.m.snapshot && <span className="shrink-0 text-[11px] text-foreground-muted">{text.t('now')}</span>}

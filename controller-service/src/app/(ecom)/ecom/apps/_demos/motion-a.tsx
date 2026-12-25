@@ -152,7 +152,7 @@ export function Thread({ to, axis = 'x', color = 'var(--org-burgundy)', delay = 
   return (
     <motion.span
       aria-hidden
-      className={clsx('block', axis === 'x' ? 'origin-left' : 'origin-top', className)}
+      className={clsx('block', axis === 'x' ? 'origin-left rtl:origin-right' : 'origin-top', className)}
       style={{ background: color }}
       initial={reduce ? false : scale(0)}
       animate={scale(to)}
@@ -352,7 +352,7 @@ export function Timeline({ items, done }: { items: { label: string; meta?: strin
       {items.map((it, i) => (
         <li key={it.label} className="relative flex gap-3 pb-2.5 last:pb-0">
           {i < items.length - 1 && (
-            <span aria-hidden className="absolute bottom-0 left-[11px] top-6 w-0.5 overflow-hidden org-sand">
+            <span aria-hidden className="absolute bottom-0 start-[11px] top-6 w-0.5 overflow-hidden org-sand">
               <Thread axis="y" to={i < done - 1 ? 1 : 0} className="h-full w-full" />
             </span>
           )}

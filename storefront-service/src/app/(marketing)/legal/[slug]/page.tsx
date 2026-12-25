@@ -43,7 +43,7 @@ export default async function PolicyPage({ params, searchParams }: { params: Pro
             href="/legal"
             className="relative hit-44 text-xs text-accent-500 hover:text-accent-600 font-semibold inline-flex items-center gap-1 mb-3"
           >
-            <ChevronLeft className="w-3 h-3 rtl:-scale-x-100" aria-hidden="true" />
+            <ChevronLeft className="w-3 h-3" aria-hidden="true" />
             {t('back')}
           </Link>
           <div className="flex items-start justify-between gap-4 flex-wrap">

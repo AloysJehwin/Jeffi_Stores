@@ -122,9 +122,9 @@ export default function DraftRowActions({
         {subtitle && <p className="text-xs text-amber-600 dark:text-amber-400">{subtitle}</p>}
         {error && <p className="text-xs text-red-500 mt-0.5 [overflow-wrap:anywhere]">{error}</p>}
       </Link>
-      <div className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-2 shrink-0">
+      <div className="ms-auto flex max-w-full flex-wrap items-center justify-end gap-2 shrink-0">
         <DraftLockBadge lock={lock} mine={lock?.mine} />
-        <p className="text-xs text-amber-600 dark:text-amber-400 mr-2">
+        <p className="text-xs text-amber-600 dark:text-amber-400 me-2">
           {formatDate(updatedAt, locale, { day: 'numeric', month: 'short' }, timeZone)}
         </p>
         <RequireWrite scope={writeScope}>

@@ -217,7 +217,7 @@ export default function ComputeClient({
                 {delta.gained.length > 0 && (
                   <div>
                     <p className="text-xs font-semibold uppercase tracking-widest text-foreground-muted">{t('compute.diff.gained')}</p>
-                    <ul className="mt-1 list-disc space-y-0.5 pl-5 text-sm text-foreground-secondary">
+                    <ul className="mt-1 list-disc space-y-0.5 ps-5 text-sm text-foreground-secondary">
                       {delta.gained.map(f => <li key={`g:${f}`}>{f}</li>)}
                     </ul>
                   </div>
@@ -225,13 +225,13 @@ export default function ComputeClient({
                 {delta.lost.length > 0 && (
                   <div>
                     <p className="text-xs font-semibold uppercase tracking-widest text-foreground-muted">{t('compute.diff.lost')}</p>
-                    <ul className="mt-1 list-disc space-y-0.5 pl-5 text-sm text-foreground-secondary">
+                    <ul className="mt-1 list-disc space-y-0.5 ps-5 text-sm text-foreground-secondary">
                       {delta.lost.map(f => <li key={`l:${f}`}>{f}</li>)}
                     </ul>
                   </div>
                 )}
                 {what?.notes.length ? (
-                  <ul className="list-disc space-y-1 pl-5 text-sm text-foreground-secondary">
+                  <ul className="list-disc space-y-1 ps-5 text-sm text-foreground-secondary">
                     {what.notes.map(n => <li key={n}>{n}</li>)}
                   </ul>
                 ) : null}

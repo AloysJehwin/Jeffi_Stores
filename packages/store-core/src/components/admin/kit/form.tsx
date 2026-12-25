@@ -129,7 +129,7 @@ export function FormField({ label, htmlFor, hint, error, required, span, childre
     <div data-anchor="field" className={`min-w-0 ${spanCls}`}>
       <label htmlFor={htmlFor} className="mb-1.5 block text-xs font-medium text-foreground-secondary">
         {label}
-        {required && <span className="ml-0.5 text-red-500">*</span>}
+        {required && <span className="ms-0.5 text-red-500">*</span>}
       </label>
       {children}
       {hint && <p className="mt-1 break-words text-xs text-foreground-muted">{hint}</p>}
@@ -152,8 +152,8 @@ export const NumberInput = forwardRef<HTMLInputElement, InputProps>(function Num
 export const MoneyInput = forwardRef<HTMLInputElement, InputProps>(function MoneyInput({ className = '', ...rest }, ref) {
   return (
     <div className="relative">
-      <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-foreground-muted">Rs</span>
-      <input ref={ref} type="number" inputMode="decimal" step="0.01" {...rest} className={`${fieldInputCls} pl-9 tabular-nums ${className}`} />
+      <span className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-sm text-foreground-muted">Rs</span>
+      <input ref={ref} type="number" inputMode="decimal" step="0.01" {...rest} className={`${fieldInputCls} ps-9 tabular-nums ${className}`} />
     </div>
   )
 })
@@ -341,7 +341,7 @@ export function FormFooter({
   const discardCls = `${ghostCls} ${phoneIcon} max-md:border-red-500/40 max-md:text-red-600`
   const cancelProps = { 'aria-label': cancelLabel, title: cancelLabel, className: `${ghostCls} ${phoneIcon}` }
 
-  const shell = `${sticky ? 'sticky bottom-0 z-10 !mt-3 mr-[var(--dock-offset,0px)]' : ''} col-span-full flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border-default bg-surface-elevated/95 px-4 py-3 pb-[max(env(safe-area-inset-bottom),0.75rem)] backdrop-blur supports-[backdrop-filter]:bg-surface-elevated/80`
+  const shell = `${sticky ? 'sticky bottom-0 z-10 !mt-3 me-[var(--dock-offset,0px)]' : ''} col-span-full flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border-default bg-surface-elevated/95 px-4 py-3 pb-[max(env(safe-area-inset-bottom),0.75rem)] backdrop-blur supports-[backdrop-filter]:bg-surface-elevated/80`
 
   if (readOnly && lock) {
     return (

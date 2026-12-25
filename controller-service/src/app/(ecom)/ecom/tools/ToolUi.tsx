@@ -41,7 +41,7 @@ export function Row({ label, value, strong = false }: { label: ReactNode; value:
   return (
     <div className={`flex items-baseline justify-between gap-4 py-2 ${strong ? 'border-t border-border-default pt-3 font-display text-lg font-black' : 'text-sm'}`}>
       <dt className={strong ? '' : 'text-foreground-secondary'}>{label}</dt>
-      <dd className="text-right tabular-nums">{value}</dd>
+      <dd className="text-end tabular-nums">{value}</dd>
     </div>
   )
 }

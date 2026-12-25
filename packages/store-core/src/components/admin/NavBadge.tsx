@@ -35,7 +35,7 @@ export default function NavBadge({ kind, dot = false, className = '' }: { kind: 
   }, [kind])
   if (count <= 0) return null
   const unread = word('nav.unread', `${count} unread`, { count })
-  if (dot) return <span aria-label={unread} className={`absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full bg-emerald-400 ring-2 ring-secondary-500 dark:ring-secondary-700 ${className}`} />
+  if (dot) return <span aria-label={unread} className={`absolute -end-1 -top-1 h-2.5 w-2.5 rounded-full bg-emerald-400 ring-2 ring-secondary-500 dark:ring-secondary-700 ${className}`} />
   return (
     <span aria-label={unread} className={`inline-flex min-w-5 shrink-0 items-center justify-center rounded-full bg-emerald-500 px-1.5 text-[11px] font-semibold leading-5 text-white ${className}`}>
       {count > 99 ? '99+' : count}

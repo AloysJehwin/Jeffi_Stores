@@ -1039,7 +1039,7 @@ export default function LineItemsSection({
         {filterCount > 0 && (
           <span
             title={t('lineItems.filtersActive', { count: filterCount })}
-            className="absolute -right-1.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-accent-500 px-1 text-[10px] font-bold leading-none text-white"
+            className="absolute -end-1.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-accent-500 px-1 text-[10px] font-bold leading-none text-white"
           >
             {filterCount}
           </span>
@@ -1341,7 +1341,7 @@ export default function LineItemsSection({
                           <button
                             type="button"
                             onClick={() => onStockBadgeClick?.(item)}
-                            className={`${badgeCls('blue')} !whitespace-normal text-left cursor-pointer hover:opacity-80 transition-opacity`}
+                            className={`${badgeCls('blue')} !whitespace-normal text-start cursor-pointer hover:opacity-80 transition-opacity`}
                           >
                             {t('lineItems.batch', { label: assignedBatchLabels[item.id] })}
                           </button>
@@ -1638,7 +1638,7 @@ export default function LineItemsSection({
                               className="h-full px-1.5 text-foreground-secondary hover:text-foreground disabled:opacity-30 transition-colors"
                             >
                               <svg
-                                className="w-3 h-3"
+                                className="w-3 h-3 rtl:-scale-x-100"
                                 fill="none"
                                 viewBox="0 0 24 24"
                                 stroke="currentColor"
@@ -1669,7 +1669,7 @@ export default function LineItemsSection({
                               className="h-full px-1.5 text-foreground-secondary hover:text-foreground disabled:opacity-30 transition-colors"
                             >
                               <svg
-                                className="w-3 h-3"
+                                className="w-3 h-3 rtl:-scale-x-100"
                                 fill="none"
                                 viewBox="0 0 24 24"
                                 stroke="currentColor"
@@ -1842,7 +1842,7 @@ export default function LineItemsSection({
                   ) : (
                     <span />
                   )}
-                  <span className="ml-auto">
+                  <span className="ms-auto">
                     {t('lineItems.lineTotal')}{' '}
                     <span className="font-semibold text-foreground">{money(calcLine(item, gstEnabled))}</span>
                   </span>
@@ -1881,7 +1881,7 @@ export default function LineItemsSection({
                             return next
                           })
                         }
-                        className="w-full flex items-center justify-between gap-2 px-3 py-2 text-left"
+                        className="w-full flex items-center justify-between gap-2 px-3 py-2 text-start"
                       >
                         <span className="min-w-0 text-xs font-medium text-foreground-secondary [overflow-wrap:anywhere]">
                           {summary?.label ?? t('lineItems.assignDefault')}
@@ -1935,7 +1935,7 @@ export default function LineItemsSection({
       <CameraScanDialog open={!!camera} onClose={() => setCamera(null)} onCode={addFromCamera} title={t('lineItems.cameraTitle')} />
 
       <div className="flex justify-end border-t border-border-default pt-3 mt-1">
-        <div className="text-right space-y-1 min-w-[220px] tabular-nums">
+        <div className="text-end space-y-1 min-w-[220px] tabular-nums">
           <div className="flex justify-between gap-8 text-xs text-foreground-secondary">
             <span>{gstEnabled ? t('lineItems.taxableValue') : t('lineItems.subtotal')}</span>
             <span>{money(taxableValue)}</span>
@@ -2000,7 +2000,7 @@ export default function LineItemsSection({
               </div>
 
               <div className="flex min-h-0 flex-1 flex-col md:flex-row">
-                <div className="shrink-0 border-b border-border-default md:w-[300px] md:border-b-0 md:border-r md:flex md:flex-col md:min-h-0">
+                <div className="shrink-0 border-b border-border-default md:w-[300px] md:border-b-0 md:border-e md:flex md:flex-col md:min-h-0">
                   <button
                     type="button"
                     onClick={() => setPickerFiltersOpen(o => !o)}
@@ -2077,12 +2077,12 @@ export default function LineItemsSection({
                       <table className="w-full text-sm">
                         <thead className="sticky top-0 bg-surface-secondary">
                           <tr>
-                            <th className="px-4 py-2 text-left text-xs font-semibold text-foreground-secondary">
+                            <th className="px-4 py-2 text-start text-xs font-semibold text-foreground-secondary">
                               {t('lineItems.productVariant')}
                             </th>
                             {/* i18n-ignore */}
-                            <th className="px-4 py-2 text-left text-xs font-semibold text-foreground-secondary">SKU</th>
-                            <th className="px-4 py-2 text-right text-xs font-semibold text-foreground-secondary tabular-nums">
+                            <th className="px-4 py-2 text-start text-xs font-semibold text-foreground-secondary">SKU</th>
+                            <th className="px-4 py-2 text-end text-xs font-semibold text-foreground-secondary tabular-nums">
                               {t('lineItems.price')}
                             </th>
                           </tr>
@@ -2108,7 +2108,7 @@ export default function LineItemsSection({
                                 >
                                   <td className="px-4 py-2.5">
                                     {g.items.length > 1 ? (
-                                      <span className="text-foreground pl-2">{s.variant_name || s.name}</span>
+                                      <span className="text-foreground ps-2">{s.variant_name || s.name}</span>
                                     ) : (
                                       <span className="font-medium text-foreground">{s.name}</span>
                                     )}
@@ -2119,7 +2119,7 @@ export default function LineItemsSection({
                                       {s.sku && <CopySku sku={s.sku} />}
                                     </span>
                                   </td>
-                                  <td className="px-4 py-2.5 text-right tabular-nums text-foreground font-medium">
+                                  <td className="px-4 py-2.5 text-end tabular-nums text-foreground font-medium">
                                     {s.base_price != null ? `${sign}${s.base_price}` : '—'}
                                   </td>
                                 </tr>

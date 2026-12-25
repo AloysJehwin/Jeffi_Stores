@@ -16,7 +16,7 @@ import EcomLanguage from './EcomLanguage'
 // on in-app navigation, not just on hard reload).
 const HIDE_ON = ['/signin', '/signup']
 
-const menuRow = 'flex min-h-12 w-full items-center rounded-2xl px-4 text-left text-base font-semibold text-foreground ecom-hover'
+const menuRow = 'flex min-h-12 w-full items-center rounded-2xl px-4 text-start text-base font-semibold text-foreground ecom-hover'
 
 export default function EcomNav({ owner }: { owner: { email: string; name: string | null } | null }) {
   const t = useTranslations('controller.ecom')
@@ -133,7 +133,7 @@ export default function EcomNav({ owner }: { owner: { email: string; name: strin
             aria-expanded={menuOpen}
             aria-controls="ecom-mobile-menu"
             aria-label={menuOpen ? t('site.nav.closeMenu') : t('site.nav.openMenu')}
-            className="sm:hidden -mr-2 inline-flex h-11 w-11 items-center justify-center rounded-full text-foreground ecom-hover"
+            className="sm:hidden -me-2 inline-flex h-11 w-11 items-center justify-center rounded-full text-foreground ecom-hover"
           >
             {menuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>

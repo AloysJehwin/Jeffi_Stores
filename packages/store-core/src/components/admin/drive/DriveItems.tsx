@@ -49,8 +49,8 @@ export function FolderGlyph({ f, className = 'w-5 h-5' }: { f: DriveFolder; clas
   return (
     <span className="relative inline-flex">
       <Folder className={`${className} text-primary-500`} fill="currentColor" fillOpacity={0.15} />
-      {f.visibility === 'private' && <Lock className="absolute -bottom-0.5 -right-1 h-2.5 w-2.5 text-foreground-muted" />}
-      {f.visibility === 'team' && <Users className="absolute -bottom-0.5 -right-1 h-2.5 w-2.5 text-foreground-muted" />}
+      {f.visibility === 'private' && <Lock className="absolute -bottom-0.5 -end-1 h-2.5 w-2.5 text-foreground-muted" />}
+      {f.visibility === 'team' && <Users className="absolute -bottom-0.5 -end-1 h-2.5 w-2.5 text-foreground-muted" />}
     </span>
   )
 }
@@ -93,7 +93,7 @@ export function ItemMenu({ items, className = '' }: { items: Array<MenuItem | fa
                 setOpen(false)
                 it.onClick()
               }}
-              className={`flex w-full items-center gap-2 px-3 py-1.5 max-md:min-h-11 text-left text-sm hover:bg-surface-secondary ${it.danger ? 'text-red-600' : 'text-foreground'}`}
+              className={`flex w-full items-center gap-2 px-3 py-1.5 max-md:min-h-11 text-start text-sm hover:bg-surface-secondary ${it.danger ? 'text-red-600' : 'text-foreground'}`}
             >
               <it.icon className="h-4 w-4 shrink-0" />
               {it.label}
@@ -147,7 +147,7 @@ export function DriveGrid({ folders, files, view = 'grid', selected, onFolder, o
                 tabIndex={0}
                 onClick={() => onFolder(f)}
                 onKeyDown={e => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), onFolder(f))}
-                className="group flex items-center gap-2.5 rounded-lg border border-border-default bg-surface-elevated px-3 py-2.5 text-left hover:border-primary-400 hover:bg-surface-secondary focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500"
+                className="group flex items-center gap-2.5 rounded-lg border border-border-default bg-surface-elevated px-3 py-2.5 text-start hover:border-primary-400 hover:bg-surface-secondary focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500"
               >
                 <FolderGlyph f={f} />
                 <div className="min-w-0 flex-1">
@@ -181,7 +181,7 @@ export function DriveGrid({ folders, files, view = 'grid', selected, onFolder, o
                     onClick={e => !reason && onFile(f, e)}
                     onDoubleClick={() => !reason && onFileOpen?.(f)}
                     onKeyDown={e => !reason && (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), onFile(f, e as unknown as React.MouseEvent))}
-                    className={`group relative rounded-lg border-2 bg-surface-elevated text-left transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 ${
+                    className={`group relative rounded-lg border-2 bg-surface-elevated text-start transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 ${
                       on ? 'border-accent-500 ring-2 ring-accent-500/40' : 'border-border-default hover:border-accent-400'
                     } ${reason ? 'cursor-not-allowed opacity-45' : 'cursor-pointer'}`}
                   >
@@ -199,12 +199,12 @@ export function DriveGrid({ folders, files, view = 'grid', selected, onFolder, o
                               }
                             : undefined
                         }
-                        className={`absolute left-1.5 top-1.5 flex h-5 w-5 items-center justify-center rounded-full border-2 max-md:hit-44 ${on || anySelected ? 'opacity-100' : 'opacity-0 group-hover:opacity-100 [@media(hover:none)]:opacity-100'} ${on ? 'border-accent-500 bg-accent-500 text-white' : 'border-white/90 bg-black/25 text-transparent'}`}
+                        className={`absolute start-1.5 top-1.5 flex h-5 w-5 items-center justify-center rounded-full border-2 max-md:hit-44 ${on || anySelected ? 'opacity-100' : 'opacity-0 group-hover:opacity-100 [@media(hover:none)]:opacity-100'} ${on ? 'border-accent-500 bg-accent-500 text-white' : 'border-white/90 bg-black/25 text-transparent'}`}
                       >
                         <Check className="h-3 w-3" />
                       </span>
                     )}
-                    {fileMenu && <div className="absolute right-1 top-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-within:opacity-100">{fileMenu(f)}</div>}
+                    {fileMenu && <div className="absolute end-1 top-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-within:opacity-100">{fileMenu(f)}</div>}
                     <div className="px-2 py-1.5">
                       <p title={f.name} className="truncate text-xs font-medium text-foreground">{f.name}</p>
                       <p className="truncate text-[11px] text-foreground-muted">
@@ -218,7 +218,7 @@ export function DriveGrid({ folders, files, view = 'grid', selected, onFolder, o
           ) : (
             <div className="overflow-x-auto rounded-lg border border-border-default">
               <table className="w-full text-sm">
-                <thead className="bg-surface-secondary text-left text-xs text-foreground-muted">
+                <thead className="bg-surface-secondary text-start text-xs text-foreground-muted">
                   <tr>
                     <th className="px-3 py-2 font-medium">{t('drive.columns.name')}</th>
                     {showOwner && <th className="hidden px-3 py-2 font-medium md:table-cell">{ownerLabel}</th>}

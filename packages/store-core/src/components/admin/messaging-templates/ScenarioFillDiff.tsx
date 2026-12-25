@@ -89,7 +89,7 @@ function DiffRow({ row }: { row: Row }) {
         type="button"
         onClick={() => setOpen(v => !v)}
         aria-expanded={open}
-        className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-xs font-medium text-foreground-secondary hover:bg-surface-secondary"
+        className="flex w-full items-center justify-between gap-2 px-3 py-2 text-start text-xs font-medium text-foreground-secondary hover:bg-surface-secondary"
       >
         <span className="flex min-w-0 items-center gap-1.5 [overflow-wrap:anywhere]">
           <ChevronRight className={`h-3.5 w-3.5 shrink-0 transition-transform ${open ? 'rotate-90' : ''}`} />

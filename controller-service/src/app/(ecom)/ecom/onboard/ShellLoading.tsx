@@ -10,7 +10,7 @@ export default function ShellLoading({ heading, steps, done = 0, groupTitle, chi
   const t = useTranslations('controller.ecom')
   return (
     <div className="ecom-console min-h-screen lg:grid lg:grid-cols-[264px_1fr]" aria-busy="true" aria-label={t('onboard.shell.loading')}>
-      <aside className="hidden lg:block sticky top-0 h-screen border-r border-border-default bg-surface p-5">
+      <aside className="hidden lg:block sticky top-0 h-screen border-e border-border-default bg-surface p-5">
         <div className="flex flex-col h-full">
           <ConsoleBrand />
           <div className="mb-6 flex items-center gap-3 rounded-xl border border-border-default bg-surface-elevated px-3 py-2.5">

@@ -92,13 +92,13 @@ export function YouTubeVideoPicker({ endpoint, value, onChange }: { endpoint: st
                   title={v.title}
                   disabled={priv || (!on && full)}
                   onClick={() => toggle(v.id)}
-                  className={`relative overflow-hidden rounded-lg border text-left disabled:opacity-40 ${on ? 'border-accent-500 ring-2 ring-accent-500/50' : 'border-border-default'}`}
+                  className={`relative overflow-hidden rounded-lg border text-start disabled:opacity-40 ${on ? 'border-accent-500 ring-2 ring-accent-500/50' : 'border-border-default'}`}
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={v.thumbnail || youtubeThumb(v.id)} alt="" className="aspect-video w-full object-cover" loading="lazy" />
                   <span className="block truncate px-2 py-1 text-xs text-foreground">{v.title || v.id}</span>
-                  {priv && <span className="absolute left-1 top-1 rounded bg-black/70 px-1 text-[10px] text-white">{t('googleAds.video.private')}</span>}
-                  {on && <Check className="absolute right-1 top-1 h-4 w-4 rounded-full bg-accent-500 p-0.5 text-white" />}
+                  {priv && <span className="absolute start-1 top-1 rounded bg-black/70 px-1 text-[10px] text-white">{t('googleAds.video.private')}</span>}
+                  {on && <Check className="absolute end-1 top-1 h-4 w-4 rounded-full bg-accent-500 p-0.5 text-white" />}
                 </button>
               )
             })}

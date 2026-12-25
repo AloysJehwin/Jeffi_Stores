@@ -13,10 +13,10 @@ export default function AuthSplitLoading({ mode }: { mode: 'signup' | 'signin' }
       <AuthArt link={false} title={t('auth.split.title')} points={POINTS.map(p => t(`auth.split.${p}`))} footnote={t('auth.split.footnote')} />
       <div className="flex flex-col justify-center px-4 py-10 sm:px-12 sm:py-12 bg-surface">
         <div className="w-full max-w-sm mx-auto">
-          <h1 className="font-display font-black text-3xl sm:text-4xl text-foreground text-center sm:text-left">
+          <h1 className="font-display font-black text-3xl sm:text-4xl text-foreground text-center sm:text-start">
             {mode === 'signup' ? t('auth.createTitle') : t('auth.welcomeBack')}
           </h1>
-          <p className="text-sm text-foreground-muted mt-2 text-center sm:text-left">
+          <p className="text-sm text-foreground-muted mt-2 text-center sm:text-start">
             {mode === 'signup' ? t('auth.signupSubtitle') : t('auth.signinSubtitle')}
           </p>
           <div className="mt-6 space-y-4">

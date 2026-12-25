@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl'
 import { createContext, useCallback, useContext, useRef, useState } from 'react'
 import { ArrowLeft, Library, LogOut, Package, Search, X } from 'lucide-react'
 import Popover from '@/components/ui/Popover'
+import Ltr from '@/components/ui/Ltr'
 
 // Vault chrome: sticky top bar (store identity, Library, search, account menu). The search query is
 // shared via context so the library grid filters client-side as the buyer types.
@@ -74,7 +75,7 @@ function TopBar({ storeName, logoUrl, storeUrl, buyer }: Omit<VaultShellProps, '
           </Link>
         </nav>
 
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ms-auto flex items-center gap-2">
           <div className="hidden w-64 md:block lg:w-80">
             <SearchBox />
           </div>
@@ -134,7 +135,7 @@ export function SearchBox({ autoFocus }: { autoFocus?: boolean }) {
 
   return (
     <form role="search" onSubmit={onSubmit} className="relative">
-      <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-500" aria-hidden />
+      <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-500" aria-hidden />
       <input
         type="search"
         value={query}
@@ -142,7 +143,7 @@ export function SearchBox({ autoFocus }: { autoFocus?: boolean }) {
         autoFocus={autoFocus}
         placeholder={t('vault.shell.searchPlaceholder')}
         aria-label={t('vault.shell.searchPlaceholder')}
-        className="h-11 w-full rounded-lg border border-white/[0.08] bg-white/[0.04] pl-9 pr-3 text-[16px] text-neutral-100 md:h-9 md:text-sm placeholder:text-neutral-500 focus:border-indigo-400/60 focus:bg-white/[0.06] focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
+        className="h-11 w-full rounded-lg border border-white/[0.08] bg-white/[0.04] ps-9 pe-3 text-[16px] text-neutral-100 md:h-9 md:text-sm placeholder:text-neutral-500 focus:border-indigo-400/60 focus:bg-white/[0.06] focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
       />
     </form>
   )
@@ -176,7 +177,7 @@ function AccountMenu({ buyer, storeUrl }: { buyer: VaultShellProps['buyer']; sto
     <>
       <div className="border-b border-white/[0.06] px-4 py-3">
         {buyer?.name ? <p className="truncate text-sm font-medium text-white">{buyer.name}</p> : null}
-        {buyer?.email ? <p className="truncate text-xs text-neutral-400">{buyer.email}</p> : null}
+        {buyer?.email ? <p className="truncate text-xs text-neutral-400"><Ltr>{buyer.email}</Ltr></p> : null}
         {!buyer ? <p className="text-sm text-neutral-400">{t('vault.shell.notSignedIn')}</p> : null}
       </div>
       <div className="p-1.5">
@@ -188,7 +189,7 @@ function AccountMenu({ buyer, storeUrl }: { buyer: VaultShellProps['buyer']; sto
             role="menuitem"
             onClick={signOut}
             disabled={busy}
-            className="flex min-h-11 w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm text-rose-300 hover:bg-rose-500/10 focus:bg-rose-500/10 focus:outline-none disabled:opacity-50"
+            className="flex min-h-11 w-full items-center gap-3 rounded-lg px-3 py-2.5 text-start text-sm text-rose-300 hover:bg-rose-500/10 focus:bg-rose-500/10 focus:outline-none disabled:opacity-50"
           >
             <LogOut className="h-4 w-4" aria-hidden />
             {busy ? t('vault.shell.signingOut') : t('vault.shell.signOut')}

@@ -275,7 +275,7 @@ export default function GalleryPicker({
         {showVideos ? (
           <VideoGrid list={videoList} search={search} onPick={v => onPickVideo?.(v)} />
         ) : (
-          <div className="p-4 pr-3">
+          <div className="p-4 pe-3">
             {loading && (
               <div className="flex items-center justify-center py-16">
                 <div className="w-8 h-8 border-4 border-accent-500 border-t-transparent rounded-full animate-spin" />
@@ -296,10 +296,10 @@ export default function GalleryPicker({
                       key={gimg.id}
                       type="button"
                       onClick={() => toggle(gimg.id)}
-                      className={`relative rounded-lg overflow-hidden border-2 transition-colors text-left ${isSelected ? 'border-accent-500 ring-2 ring-accent-500' : 'border-border-default hover:border-accent-400'}`}
+                      className={`relative rounded-lg overflow-hidden border-2 transition-colors text-start ${isSelected ? 'border-accent-500 ring-2 ring-accent-500' : 'border-border-default hover:border-accent-400'}`}
                     >
                       {isSelected && (
-                        <div className="absolute top-1 right-1 bg-accent-500 text-white text-xs w-5 h-5 rounded-full flex items-center justify-center font-bold z-10">
+                        <div className="absolute top-1 end-1 bg-accent-500 text-white text-xs w-5 h-5 rounded-full flex items-center justify-center font-bold z-10">
                           {selIdx + 1}
                         </div>
                       )}
@@ -333,7 +333,7 @@ function VideoGrid({ list, search, onPick }: { list: InfiniteList<GalleryVideo>;
   const videos = list.rows
   const t = useTranslations('admin.kit')
   return (
-    <div className="p-4 pr-3">
+    <div className="p-4 pe-3">
       {list.loading && (
         <div className="flex items-center justify-center py-16">
           <div className="w-8 h-8 border-4 border-accent-500 border-t-transparent rounded-full animate-spin" />
@@ -349,7 +349,7 @@ function VideoGrid({ list, search, onPick }: { list: InfiniteList<GalleryVideo>;
               key={v.id}
               type="button"
               onClick={() => onPick(v)}
-              className="relative rounded-lg overflow-hidden border-2 border-border-default hover:border-accent-400 transition-colors text-left"
+              className="relative rounded-lg overflow-hidden border-2 border-border-default hover:border-accent-400 transition-colors text-start"
             >
               <div className="relative aspect-square bg-black">
                 {v.thumbnail_url ? (
@@ -363,7 +363,7 @@ function VideoGrid({ list, search, onPick }: { list: InfiniteList<GalleryVideo>;
                   </span>
                 </span>
                 {v.duration_seconds != null && (
-                  <span className="absolute bottom-1 right-1 rounded bg-black/65 px-1 text-[10px] font-medium text-white tabular-nums">
+                  <span className="absolute bottom-1 end-1 rounded bg-black/65 px-1 text-[10px] font-medium text-white tabular-nums">
                     {Math.round(v.duration_seconds)}s
                   </span>
                 )}

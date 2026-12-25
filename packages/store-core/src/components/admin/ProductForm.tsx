@@ -72,6 +72,7 @@ import { storePriceMsg } from '@/lib/catalog/store-price-msg'
 import { DEFAULT_MEDIA_LIMITS, scopeKey, type MediaLimits, type MediaScope, type StagedMedia } from '@/lib/catalog/product-media-shared'
 import type { MergeConflict } from '@/lib/admin/draft-merge'
 import { hsnMatchesPrefixes, resolveCategoryDefaults } from '@/lib/catalog/category-fields'
+import Ltr from '@/components/ui/Ltr'
 
 interface Category {
   id: string
@@ -465,7 +466,7 @@ function UnlockBtn({ onClick, title = 'Unlock to edit this side' }: { onClick: (
       type="button"
       onClick={onClick}
       title={title}
-      className="absolute right-1 top-1/2 -translate-y-1/2 p-0.5 text-foreground-muted hover:text-accent-600 transition-colors"
+      className="absolute end-1 top-1/2 -translate-y-1/2 p-0.5 text-foreground-muted hover:text-accent-600 transition-colors"
       tabIndex={-1}
     >
       <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -2453,14 +2454,14 @@ export default function ProductForm({
     label: errorCounts[id] ? (
       <>
         {tabLabel(id)}
-        <span className="ml-1 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-semibold tabular-nums text-white">
+        <span className="ms-1 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-semibold tabular-nums text-white">
           {errorCounts[id]}
         </span>
       </>
     ) : id === 'details' && showBootstrap ? (
       <>
         {tabLabel(id)}
-        <span className="ml-1 h-1.5 w-1.5 rounded-full bg-amber-500" title={t('productForm.existingStockDot')} />
+        <span className="ms-1 h-1.5 w-1.5 rounded-full bg-amber-500" title={t('productForm.existingStockDot')} />
       </>
     ) : (
       tabLabel(id)
@@ -3001,7 +3002,7 @@ export default function ProductForm({
                 {t('productForm.variantDetail.variantOverride')}
               </span>
             )}
-            <span className="ml-auto text-[10px] text-foreground-muted italic">
+            <span className="ms-auto text-[10px] text-foreground-muted italic">
               {popupUnitInfo.inherited
                 ? t('productForm.variantDetail.inheritedHint')
                 : t('productForm.variantDetail.overrideHint')}
@@ -3253,13 +3254,13 @@ export default function ProductForm({
               aria-checked={popupVariant.sub_variant_type_on}
             >
               <span
-                className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${popupVariant.sub_variant_type_on ? 'translate-x-4' : 'translate-x-0'}`}
+                className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${popupVariant.sub_variant_type_on ? 'translate-x-4 rtl:-translate-x-4' : 'translate-x-0'}`}
               />
             </button>
             <span className="text-xs font-medium text-foreground-secondary">{t('productForm.fields.hasSubVariants')}</span>
           </div>
           {popupVariant.sub_variant_type_on && (
-            <div className="flex items-center gap-2 pl-11">
+            <div className="flex items-center gap-2 ps-11">
               <span className="text-xs text-foreground-muted">{t('productForm.fields.label')}</span>
               <input
                 type="text"
@@ -3434,7 +3435,7 @@ export default function ProductForm({
                 aria-checked={popupVariant.use_own_images}
               >
                 <span
-                  className={`pointer-events-none inline-block h-4 w-4 rounded-full bg-white shadow-lg ring-0 transition-transform ${popupVariant.use_own_images ? 'translate-x-4' : 'translate-x-0'}`}
+                  className={`pointer-events-none inline-block h-4 w-4 rounded-full bg-white shadow-lg ring-0 transition-transform ${popupVariant.use_own_images ? 'translate-x-4 rtl:-translate-x-4' : 'translate-x-0'}`}
                 />
               </button>
             </div>
@@ -3620,7 +3621,7 @@ export default function ProductForm({
                       <span className="min-w-0 font-mono text-xs text-foreground-muted [overflow-wrap:anywhere]">{sv.sku}</span>
                     )}
                     <Badge tone={stockTone}>{stockText(stockLabel)}</Badge>
-                    <span className="ml-auto text-xs tabular-nums text-foreground-muted">
+                    <span className="ms-auto text-xs tabular-nums text-foreground-muted">
                       {t('productForm.subVariantList.position', { position: svIdx + 1, total: svs.length })}
                     </span>
                     <div className="flex items-center gap-0.5">
@@ -3942,7 +3943,7 @@ export default function ProductForm({
             >
               <p className="font-medium [overflow-wrap:anywhere]">{error}</p>
               {errorDetails.length > 1 && (
-                <ul className="mt-2 list-disc pl-5 text-sm space-y-0.5">
+                <ul className="mt-2 list-disc ps-5 text-sm space-y-0.5">
                   {errorDetails.map(d => (
                     <li key={d}>{d}</li>
                   ))}
@@ -4164,7 +4165,7 @@ export default function ProductForm({
                       rows={4}
                       value={description}
                       onChange={e => setDescription(e.target.value)}
-                      className="w-full field-normal pr-8 border border-border-secondary bg-surface text-foreground placeholder:text-foreground-muted focus:ring-2 focus:ring-accent-500 focus:border-transparent"
+                      className="w-full field-normal pe-8 border border-border-secondary bg-surface text-foreground placeholder:text-foreground-muted focus:ring-2 focus:ring-accent-500 focus:border-transparent"
                       placeholder={t('productForm.basics.descriptionPlaceholder')}
                     />
                   </AIEnrichButton>
@@ -4696,7 +4697,7 @@ export default function ProductForm({
                     type="button"
                     aria-current={detailsTab === d ? 'true' : undefined}
                     onClick={() => setDetailsTab(d)}
-                    className={`flex shrink-0 items-center justify-between gap-2 whitespace-nowrap rounded-lg px-3 py-2 text-left text-sm transition-colors ${
+                    className={`flex shrink-0 items-center justify-between gap-2 whitespace-nowrap rounded-lg px-3 py-2 text-start text-sm transition-colors ${
                       detailsTab === d
                         ? 'bg-accent-50 font-medium text-accent-700 dark:bg-accent-500/15 dark:text-accent-300'
                         : 'text-foreground-secondary hover:bg-surface-secondary hover:text-foreground'
@@ -5009,7 +5010,7 @@ export default function ProductForm({
                                               disabled={!isSelected}
                                               value={assignQty}
                                               onChange={e => setAssignQty(g, Number(e.target.value))}
-                                              className="field-compact w-16 border border-border-default bg-surface text-foreground text-xs text-right disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-secondary-500 focus:border-transparent"
+                                              className="field-compact w-16 border border-border-default bg-surface text-foreground text-xs text-end disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-secondary-500 focus:border-transparent"
                                             />
                                             <span className="text-xs text-foreground-muted">/ {g.qty}</span>
                                           </div>
@@ -5140,7 +5141,7 @@ export default function ProductForm({
                                                 )}
                                               </div>
                                             </div>
-                                            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 max-h-64 overflow-y-auto pr-1">
+                                            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 max-h-64 overflow-y-auto pe-1">
                                               {Array.from({ length: serialCount }, (_, n) => (
                                                 <div key={n} className="flex gap-1">
                                                   <input
@@ -5747,10 +5748,10 @@ export default function ProductForm({
                                 <table className="w-full text-xs" data-testid="subscription-prices">
                                   <thead className="bg-surface-secondary text-foreground-muted">
                                     <tr>
-                                      <th className="text-left font-medium px-3 py-2">{t('productForm.subscription.item')}</th>
-                                      <th className="text-right font-medium px-3 py-2">{t('productForm.subscription.oneTime')}</th>
+                                      <th className="text-start font-medium px-3 py-2">{t('productForm.subscription.item')}</th>
+                                      <th className="text-end font-medium px-3 py-2">{t('productForm.subscription.oneTime')}</th>
                                       {offeredIntervals.map(o => (
-                                        <th key={o.value} className="text-left font-medium px-3 py-2 whitespace-nowrap">
+                                        <th key={o.value} className="text-start font-medium px-3 py-2 whitespace-nowrap">
                                           {t('productForm.subscription.perCycle', { interval: o.label })}
                                         </th>
                                       ))}
@@ -5763,7 +5764,7 @@ export default function ProductForm({
                                           <div className="text-foreground">{item.name}</div>
                                           {item.sku && <div className="text-foreground-muted">{item.sku}</div>}
                                         </td>
-                                        <td className="px-3 py-2 text-right tabular-nums text-foreground-secondary whitespace-nowrap">
+                                        <td className="px-3 py-2 text-end tabular-nums text-foreground-secondary whitespace-nowrap">
                                           {item.oneTimePrice != null ? signedAmount(item.oneTimePrice, storeCurrency, 2) : '—'}
                                         </td>
                                         {offeredIntervals.map(o => {
@@ -5795,7 +5796,7 @@ export default function ProductForm({
                                               />
                                               {err && <div className="text-red-600 dark:text-red-400 mt-0.5 [overflow-wrap:anywhere]">{err}</div>}
                                               {(hint || perMonth) && (
-                                                <div className="mt-0.5 space-x-1 whitespace-nowrap">
+                                                <div className="mt-0.5 space-x-1 rtl:space-x-reverse whitespace-nowrap">
                                                   {perMonth && <span className="text-foreground-muted">{perMonth}</span>}
                                                   {hint && (
                                                     <span
@@ -5928,7 +5929,7 @@ export default function ProductForm({
                         value={metaTitle}
                         onChange={e => setMetaTitle(e.target.value)}
                         placeholder={t('productForm.seo.metaTitlePlaceholder')}
-                        className={`${inputCls} pr-8`}
+                        className={`${inputCls} pe-8`}
                       />
                     </AIEnrichButton>
                   </div>
@@ -5955,7 +5956,7 @@ export default function ProductForm({
                         value={metaDescription}
                         onChange={e => setMetaDescription(e.target.value)}
                         placeholder={t('productForm.seo.metaDescriptionPlaceholder')}
-                        className={`${inputCls} resize-none pr-8`}
+                        className={`${inputCls} resize-none pe-8`}
                       />
                     </AIEnrichButton>
                   </div>
@@ -6000,7 +6001,7 @@ export default function ProductForm({
                   )}
                   {activeVariants.length > 1 && (
                     <>
-                      <span className="ml-2 mr-0.5 text-xs text-foreground-muted">{t('productForm.variantList.jumpTo')}</span>
+                      <span className="ms-2 me-0.5 text-xs text-foreground-muted">{t('productForm.variantList.jumpTo')}</span>
                       {activeVariants.map(v => (
                         <button
                           key={v.id}
@@ -6019,7 +6020,7 @@ export default function ProductForm({
                       ))}
                     </>
                   )}
-                  <div className="ml-auto">
+                  <div className="ms-auto">
                     <button
                       type="button"
                       onClick={() => {
@@ -6058,7 +6059,7 @@ export default function ProductForm({
                                 <div className="flex items-center justify-between gap-2">
                                   <span className="text-xs font-medium text-foreground-muted uppercase">{t('productForm.variantList.variant')}</span>
                                   {variant.is_active === false && <Badge tone="muted">{tc('status.inactive')}</Badge>}
-                                  <span className="ml-auto">
+                                  <span className="ms-auto">
                                     <Toggle
                                       size="sm"
                                       checked={variant.is_active !== false}
@@ -6422,7 +6423,7 @@ export default function ProductForm({
                                       aria-checked={variant.sub_variant_type_on}
                                     >
                                       <span
-                                        className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${variant.sub_variant_type_on ? 'translate-x-4' : 'translate-x-0'}`}
+                                        className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${variant.sub_variant_type_on ? 'translate-x-4 rtl:-translate-x-4' : 'translate-x-0'}`}
                                       />
                                     </button>
                                     <span className="text-xs font-medium text-foreground-secondary">
@@ -6430,7 +6431,7 @@ export default function ProductForm({
                                     </span>
                                   </div>
                                   {variant.sub_variant_type_on && (
-                                    <div className="flex items-center gap-2 pl-11">
+                                    <div className="flex items-center gap-2 ps-11">
                                       <span className="text-xs text-foreground-muted">{t('productForm.fields.label')}</span>
                                       <input
                                         type="text"
@@ -6444,7 +6445,7 @@ export default function ProductForm({
                                 </div>
                                 {product?.sku && variant.variant_name && (
                                   <div className="text-xs font-mono text-foreground-muted">
-                                    SKU: {product.sku}-{variant.variant_name.toUpperCase().replace(/[^A-Z0-9]/g, '')}
+                                    SKU: <Ltr>{product.sku}-{variant.variant_name.toUpperCase().replace(/[^A-Z0-9]/g, '')}</Ltr>
                                   </div>
                                 )}
                               </div>
@@ -6479,7 +6480,7 @@ export default function ProductForm({
                                     {stockText(stockLabel)}
                                   </Badge>
                                   {variant.is_active === false && <Badge tone="muted">{tc('status.inactive')}</Badge>}
-                                  <span className="ml-auto text-xs tabular-nums text-foreground-muted">
+                                  <span className="ms-auto text-xs tabular-nums text-foreground-muted">
                                     {t('productForm.variantList.position', { position: pos + 1, total: activeVariants.length })}
                                   </span>
                                   <Toggle
@@ -6687,14 +6688,14 @@ export default function ProductForm({
                         }`}
                       >
                         <span className="truncate">{v.variant_name || v.sku || t('productForm.variantList.untitled')}</span>
-                        <span className="ml-1 shrink-0 tabular-nums text-foreground-muted">
+                        <span className="ms-1 shrink-0 tabular-nums text-foreground-muted">
                           ({(subVariantsMap[v.id || ''] || []).length})
                         </span>
                       </button>
                     ))}
                     {svList.length > 1 && (
                       <>
-                        <span className="ml-2 mr-0.5 text-xs text-foreground-muted">{t('productForm.variantList.jumpTo')}</span>
+                        <span className="ms-2 me-0.5 text-xs text-foreground-muted">{t('productForm.variantList.jumpTo')}</span>
                         {svList.map((sv: any) => (
                           <button
                             key={sv.id}
@@ -6712,7 +6713,7 @@ export default function ProductForm({
                         ))}
                       </>
                     )}
-                    <div className="ml-auto">
+                    <div className="ms-auto">
                       <button
                         type="button"
                         onClick={() => {

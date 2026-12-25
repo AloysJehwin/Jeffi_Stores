@@ -130,7 +130,7 @@ export default function DocumentAddonPicker({ items, onInsert, gstEnabled }: { i
                     onMouseDown={e => e.preventDefault()}
                     onClick={() => pick(a)}
                     onMouseEnter={() => setHi(i)}
-                    className={`w-full px-3 py-2 text-left text-sm ${i === hi ? 'bg-accent-50 text-accent-700 dark:bg-accent-900/20 dark:text-accent-300' : 'text-foreground-secondary'}`}
+                    className={`w-full px-3 py-2 text-start text-sm ${i === hi ? 'bg-accent-50 text-accent-700 dark:bg-accent-900/20 dark:text-accent-300' : 'text-foreground-secondary'}`}
                   >
                     <span className="flex items-baseline justify-between gap-3">
                       <span className="font-semibold">{a.name}</span>

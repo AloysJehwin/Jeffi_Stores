@@ -12,7 +12,7 @@ const AGREED = 2700
 
 function Dots({ mine }: { mine: boolean }) {
   return (
-    <div aria-hidden className={clsx('flex w-14 justify-center gap-1 rounded-2xl py-3', mine ? 'ml-auto org-rose' : 'org-sand')}>
+    <div aria-hidden className={clsx('flex w-14 justify-center gap-1 rounded-2xl py-3', mine ? 'ms-auto org-rose' : 'org-sand')}>
       {[0, 1, 2].map(i => <span key={i} className="h-1.5 w-1.5 animate-pulse rounded-full" style={{ background: 'var(--org-burgundy)', animationDelay: `${i * 160}ms` }} />)}
     </div>
   )
@@ -67,7 +67,7 @@ export default function RfqsDemo() {
                 if (beat === m.at - 1 && i > 0) return <Dots key={m.at} mine={m.mine} />
                 return (
                   <Show key={m.at} when={beat >= m.at} x={m.mine ? 24 : -24} y={0}>
-                    <div className={clsx('rounded-2xl px-4 py-3 text-foreground', m.mine ? 'ml-8 rounded-br-md org-rose' : 'mr-8 rounded-bl-md org-sand')}>
+                    <div className={clsx('rounded-2xl px-4 py-3 text-foreground', m.mine ? 'ms-8 rounded-ee-md org-rose' : 'me-8 rounded-es-md org-sand')}>
                       <p className="text-[11px] text-foreground-muted">{m.mine ? t('apps.words.you') : 'Blue Door Studio'}</p>
                       {m.text}
                     </div>

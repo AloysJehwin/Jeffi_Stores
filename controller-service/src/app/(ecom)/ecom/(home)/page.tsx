@@ -86,8 +86,8 @@ function PricingTeaser({ fromInr, plans }: { fromInr: number | null; plans: numb
   ]
   return (
     <section className="org-band-burgundy relative isolate w-full overflow-hidden px-4 sm:px-6 lg:px-12 py-14 sm:py-24">
-      <div aria-hidden className="ecom-float-slow absolute -top-16 -right-16 -z-10 h-64 w-64 rounded-full border border-[var(--org-gold)] opacity-40" />
-      <div aria-hidden className="ecom-float absolute -bottom-20 left-1/3 -z-10 h-48 w-48 rounded-full bg-[var(--org-burgundy-bright)] opacity-20" />
+      <div aria-hidden className="ecom-float-slow absolute -top-16 -end-16 -z-10 h-64 w-64 rounded-full border border-[var(--org-gold)] opacity-40" />
+      <div aria-hidden className="ecom-float absolute -bottom-20 start-1/3 -z-10 h-48 w-48 rounded-full bg-[var(--org-burgundy-bright)] opacity-20" />
       <Reveal>
         <p className="text-xs font-bold uppercase tracking-[0.18em] text-[var(--org-gold)]">{t('site.home.v2.bandEyebrow')}</p>
         <h2 className="mt-3 max-w-3xl font-display font-black text-3xl sm:text-4xl lg:text-5xl leading-[1.05] tracking-tight">{t('site.home.v2.bandTitle')}</h2>

@@ -263,7 +263,7 @@ export default function Composer({ apiBase, channelId, members, threadRootId, pl
         <Popover as="ul" open anchor={box} placement="top-start" role="listbox" aria-label="Mention a teammate" className="max-h-56 w-64 overflow-auto rounded-xl border border-border-default bg-surface-elevated py-1 shadow-xl">
           {options.map((m, i) => (
             <li key={m.adminId} role="option" aria-selected={i === hi}>
-              <button type="button" onMouseDown={e => e.preventDefault()} onClick={() => insert(m)} className={`flex w-full items-center gap-2 px-3 py-1.5 text-left text-sm ${i === hi ? 'bg-surface-secondary' : ''}`}>
+              <button type="button" onMouseDown={e => e.preventDefault()} onClick={() => insert(m)} className={`flex w-full items-center gap-2 px-3 py-1.5 text-start text-sm ${i === hi ? 'bg-surface-secondary' : ''}`}>
                 <MemberAvatar name={m.name} id={m.adminId} online={m.online} size="xs" />
                 <span className="truncate text-foreground">{m.name}</span>
               </button>

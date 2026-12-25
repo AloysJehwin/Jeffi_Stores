@@ -13,6 +13,7 @@ import { Reveal } from '../_ui/motion'
 import FadeSwap from './domains/FadeSwap'
 import StatusRail from './domains/StatusRail'
 import { DANGER } from './domains/tones'
+import Ltr from '@/components/ui/Ltr'
 
 interface Domain {
   id: string
@@ -205,11 +206,11 @@ export default function CustomDomains({
                   <div className="flex min-w-0 flex-wrap items-center gap-2">
                     {d.status === 'verified' ? (
                       <a href={`https://${d.domain}`} target="_blank" rel="noopener noreferrer" className="inline-flex min-w-0 items-center gap-1.5 font-mono text-base text-foreground underline-offset-2 hover:underline">
-                        <span className="min-w-0 break-all">{d.domain}</span>
+                        <span className="min-w-0 break-all"><Ltr>{d.domain}</Ltr></span>
                         <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden />
                       </a>
                     ) : (
-                      <span className="min-w-0 break-all font-mono text-base text-foreground">{d.domain}</span>
+                      <span className="min-w-0 break-all font-mono text-base text-foreground"><Ltr>{d.domain}</Ltr></span>
                     )}
                     <FadeSwap id={d.status}>
                       <span className={`inline-flex max-w-full items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${STATUS_COLOR[d.status] ?? ''}`}>
@@ -271,7 +272,7 @@ export default function CustomDomains({
           <p className="text-xs text-foreground-secondary">
             {t('domains.connect.afterAdding')}
           </p>
-          <ol className="text-xs text-foreground-secondary list-decimal pl-4 space-y-1">
+          <ol className="text-xs text-foreground-secondary list-decimal ps-4 space-y-1">
             <li>{t.rich('domains.connect.txtStep', { host: '_jeffi.<domain>', mono, wrap })}</li>
             <li>
               {aRecord

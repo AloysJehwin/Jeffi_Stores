@@ -40,7 +40,7 @@ export default function ApiCurlHint({ value, note }: { value: EditorTemplate; no
     <details className="group rounded-lg border border-border-default bg-surface-secondary/40">
       <summary className="flex cursor-pointer select-none items-center gap-2 px-4 py-2.5 text-sm font-semibold text-foreground-secondary">
         <Terminal className="w-4 h-4" /> {t('templates.curl.title')}
-        <span className="ml-auto text-[11px] font-normal text-foreground-muted group-open:hidden">{t('templates.curl.show')}</span>
+        <span className="ms-auto text-[11px] font-normal text-foreground-muted group-open:hidden">{t('templates.curl.show')}</span>
       </summary>
       <div className="space-y-2 px-4 pb-4">
         <div role="tablist" className="inline-flex rounded-full bg-surface-secondary p-0.5">
@@ -52,12 +52,12 @@ export default function ApiCurlHint({ value, note }: { value: EditorTemplate; no
           ))}
         </div>
         <div className="relative">
-          <pre className="overflow-x-auto rounded-md bg-zinc-900 p-3 pr-10 text-[11.5px] leading-relaxed text-zinc-100"><code>{curl}</code></pre>
+          <pre className="overflow-x-auto rounded-md bg-zinc-900 p-3 pe-10 text-[11.5px] leading-relaxed text-zinc-100"><code>{curl}</code></pre>
           <button
             type="button"
             aria-label={t('templates.curl.copy')}
             onClick={() => navigator.clipboard?.writeText(curl).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500) })}
-            className="absolute right-2 top-2 rounded-md bg-white/10 p-1.5 text-zinc-200 hover:bg-white/20"
+            className="absolute end-2 top-2 rounded-md bg-white/10 p-1.5 text-zinc-200 hover:bg-white/20"
           >
             {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
           </button>

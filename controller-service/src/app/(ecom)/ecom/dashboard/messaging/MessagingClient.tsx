@@ -22,6 +22,7 @@ import LivePrices from './LivePrices'
 import MessagingHero from './MessagingHero'
 import { DeliveryTimeline, MessagingStats } from './DeliveryOverview'
 import { useIsMobile } from '@/hooks/useIsMobile'
+import Ltr from '@/components/ui/Ltr'
 
 interface ListItem { id: string; slug: string; channel: Channel; name: string; category?: string | null; approval_status?: string | null; aws_approval_status?: string | null; source?: 'tenant' | 'platform'; review_status?: string | null }
 interface Msg { id: string; channel: string; to: string; template: string | null; status: string; price_inr: number; charged_inr: number; error: string | null; created_at: string }
@@ -196,7 +197,7 @@ export default function MessagingClient({ storeName, ...props }: { prices: Recor
               ))}
             </ul>
             ) : (
-            <div className="-m-6 overflow-x-auto rounded-2xl"><table className="w-full text-sm min-w-[720px]"><thead className="org-sand text-foreground-secondary"><tr>{MESSAGE_COLUMNS.map(c => <th key={c} className="px-6 py-2 text-left text-xs font-semibold">{t(`messaging.columns.${c}`)}</th>)}</tr></thead>
+            <div className="-m-6 overflow-x-auto rounded-2xl"><table className="w-full text-sm min-w-[720px]"><thead className="org-sand text-foreground-secondary"><tr>{MESSAGE_COLUMNS.map(c => <th key={c} className="px-6 py-2 text-start text-xs font-semibold">{t(`messaging.columns.${c}`)}</th>)}</tr></thead>
               <tbody className="divide-y divide-border-default">{msgs.map(m => <tr key={m.id} className="ecom-hover"><td className="px-6 py-2.5 whitespace-nowrap text-foreground-secondary">{fmtDate(m.created_at, locale)}</td><td className="px-6 py-2.5 capitalize">{m.channel === 'email' ? t('messaging.emailCell') : m.channel}</td><td className="px-6 py-2.5 font-mono text-xs"><span className="block max-w-[16rem] truncate" title={m.to}>{m.to}</span></td><td className="px-6 py-2.5 text-xs"><span className="block max-w-[14rem] truncate" title={m.template ?? undefined}>{m.template ?? '—'}</span></td><td className="px-6 py-2.5"><span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-semibold ${TONE[m.status] ?? 'org-sand'}`} title={m.error ?? ''}>{m.status in TONE ? t(`messaging.status.${m.status}`) : m.status}</span></td><td className="px-6 py-2.5 tabular-nums">{fmt(m.charged_inr)}</td></tr>)}</tbody></table></div>
             )
           )}
@@ -224,8 +225,8 @@ export default function MessagingClient({ storeName, ...props }: { prices: Recor
             <aside className="rounded-2xl border border-border-default bg-surface-elevated overflow-hidden md:sticky md:top-6">
               <div className="flex items-center gap-2 p-3 border-b border-border-default">
                 <div className="relative min-w-0 flex-1">
-                  <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-foreground-muted" />
-                  <input value={query} onChange={e => setQuery(e.target.value)} placeholder={t('messaging.filterPlaceholder')} className={`w-full bg-surface pl-9 pr-3 py-2 text-sm text-foreground ${fieldCls}`} />
+                  <Search className="w-4 h-4 absolute start-3 top-1/2 -translate-y-1/2 text-foreground-muted" />
+                  <input value={query} onChange={e => setQuery(e.target.value)} placeholder={t('messaging.filterPlaceholder')} className={`w-full bg-surface ps-9 pe-3 py-2 text-sm text-foreground ${fieldCls}`} />
                 </div>
                 {canEdit && <button onClick={createNew} title={t('messaging.newTemplate')} aria-label={t('messaging.newTemplate')} className={`ecom-accent-bg ecom-control inline-flex aspect-square shrink-0 items-center justify-center rounded-full text-white ${focusRing}`}><Plus className="w-4 h-4" /></button>}
               </div>
@@ -259,7 +260,7 @@ export default function MessagingClient({ storeName, ...props }: { prices: Recor
                             <button
                               onClick={() => open(it)}
                               aria-current={active || undefined}
-                              className={`w-full rounded-xl border border-border-default px-3 py-3 text-left ${focusRing} ${active ? currentRowCls : 'ecom-lift ecom-hover bg-surface'}`}
+                              className={`w-full rounded-xl border border-border-default px-3 py-3 text-start ${focusRing} ${active ? currentRowCls : 'ecom-lift ecom-hover bg-surface'}`}
                             >
                               <div className="flex items-center justify-between gap-2">
                                 <span className="min-w-0 text-sm font-medium truncate">{it.name || it.slug}</span>
@@ -271,7 +272,7 @@ export default function MessagingClient({ storeName, ...props }: { prices: Recor
                                 </span>
                               </div>
                               <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-foreground-muted">
-                                <code className="min-w-0 max-w-full truncate">{it.slug}</code>
+                                <code className="min-w-0 max-w-full truncate"><Ltr>{it.slug}</Ltr></code>
                                 {it.source === 'tenant' && it.review_status && it.review_status !== 'approved' && (
                                   <span className={`rounded-full px-1.5 text-[10px] font-medium ${it.review_status === 'rejected' ? BAD : 'org-peach org-brown'}`}>{it.review_status === 'pending' ? t('messaging.inReview') : t('messaging.changesRejected')}</span>
                                 )}

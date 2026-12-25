@@ -67,8 +67,8 @@ export default function ChatHome({ before, name, after, brief, cards, extras, fa
 
   const glows = (
     <>
-      <div aria-hidden="true" className="pointer-events-none absolute -left-32 -top-32 -z-10 h-[28rem] w-[28rem] rounded-full bg-violet-400/20 blur-3xl dark:bg-violet-500/15" />
-      <div aria-hidden="true" className="pointer-events-none absolute -bottom-32 -right-32 -z-10 h-[28rem] w-[28rem] rounded-full bg-orange-300/20 blur-3xl dark:bg-fuchsia-500/10" />
+      <div aria-hidden="true" className="pointer-events-none absolute -start-32 -top-32 -z-10 h-[28rem] w-[28rem] rounded-full bg-violet-400/20 blur-3xl dark:bg-violet-500/15" />
+      <div aria-hidden="true" className="pointer-events-none absolute -bottom-32 -end-32 -z-10 h-[28rem] w-[28rem] rounded-full bg-orange-300/20 blur-3xl dark:bg-fuchsia-500/10" />
     </>
   )
   const root = 'relative isolate h-[calc(100dvh-3rem-env(safe-area-inset-top,0px)-env(safe-area-inset-bottom,0px))] overflow-hidden'

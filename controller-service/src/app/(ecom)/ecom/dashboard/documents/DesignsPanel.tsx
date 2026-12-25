@@ -133,10 +133,10 @@ export default function DesignsPanel({ seller, prices }: { seller: Seller | null
                   <div className="relative aspect-[3/4] overflow-hidden bg-white">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={`${API}/designs/${d.key}/thumbnail.png`} alt="" loading="lazy" className="h-full w-full object-cover object-top" />
-                    <PlayButton className="absolute left-1.5 top-1.5 bg-surface-elevated shadow-sm" onClick={() => setPlay({ kind: 'document', design: d.key, name: d.name })} />
+                    <PlayButton className="absolute start-1.5 top-1.5 bg-surface-elevated shadow-sm" onClick={() => setPlay({ kind: 'document', design: d.key, name: d.name })} />
                   </div>
                   <div className="px-2.5 py-2">
-                    <div className="text-xs font-semibold text-foreground [overflow-wrap:anywhere]">{d.name}{saved?.design === d.key && <span className="ml-1.5 text-[10px] font-medium text-foreground-muted">{t('documents.designs.current')}</span>}</div>
+                    <div className="text-xs font-semibold text-foreground [overflow-wrap:anywhere]">{d.name}{saved?.design === d.key && <span className="ms-1.5 text-[10px] font-medium text-foreground-muted">{t('documents.designs.current')}</span>}</div>
                   </div>
                 </>
               ),
@@ -175,7 +175,7 @@ export default function DesignsPanel({ seller, prices }: { seller: Seller | null
                     value: f.key, label: name,
                     content: (
                       <>
-                        <div className="pr-6 text-lg font-semibold leading-tight text-foreground" style={{ fontFamily: FONT_STACK[f.key] }}>{name}</div>
+                        <div className="pe-6 text-lg font-semibold leading-tight text-foreground" style={{ fontFamily: FONT_STACK[f.key] }}>{name}</div>
                         {faces && <div className="mt-0.5 text-xs text-foreground-muted">{faces}</div>}
                       </>
                     ),
@@ -214,12 +214,12 @@ export default function DesignsPanel({ seller, prices }: { seller: Seller | null
         <details className="group rounded-2xl border border-border-default bg-surface-elevated">
           <summary className="flex min-h-11 cursor-pointer select-none flex-wrap items-center gap-2 px-5 py-3 text-sm font-semibold text-foreground-secondary">
             <Terminal className="w-4 h-4" /> {t('documents.designs.renderApi')}
-            <span className="ml-auto text-[11px] font-normal text-foreground-muted group-open:hidden">{t('documents.designs.showCurl')}</span>
+            <span className="ms-auto text-[11px] font-normal text-foreground-muted group-open:hidden">{t('documents.designs.showCurl')}</span>
           </summary>
           <div className="space-y-2 px-5 pb-5">
             <div className="relative">
-              <pre className="org-band overflow-x-auto rounded-xl p-3 pr-14 text-[11.5px] leading-relaxed"><code>{curl}</code></pre>
-              <CopyButton iconOnly value={curl} label={t('documents.designs.copyCurl')} copiedLabel={t('apiKeys.copied')} className="absolute right-1 top-1 text-[var(--org-band-text)]" />
+              <pre dir="ltr" className="org-band overflow-x-auto rounded-xl p-3 pe-14 rtl:ps-14 text-[11.5px] leading-relaxed"><code>{curl}</code></pre>
+              <CopyButton iconOnly value={curl} label={t('documents.designs.copyCurl')} copiedLabel={t('apiKeys.copied')} className="absolute end-1 top-1 text-[var(--org-band-text)]" />
             </div>
             <p className="text-xs text-foreground-muted">{t.rich('documents.designs.apiHint', { code: chunks => <code className="[overflow-wrap:anywhere]">{chunks}</code> })}</p>
           </div>

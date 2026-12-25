@@ -12,11 +12,11 @@ export default function AuthArt({ title, points, footnote, link = true }: { titl
   )
   return (
     <div className="org-band-burgundy relative hidden lg:flex flex-col justify-between overflow-hidden p-12">
-      <div aria-hidden className="ecom-float-slow absolute -bottom-32 -right-32 h-[420px] w-[420px] rounded-full border border-[var(--org-gold)] opacity-50" />
-      <div aria-hidden className="ecom-float absolute -bottom-10 -right-10 h-[240px] w-[240px] rounded-full border border-[var(--org-gold)] opacity-30" />
-      <div aria-hidden className="ecom-float-slow absolute top-24 -left-16 h-44 w-44 rounded-[46%_54%_60%_40%/55%_45%_55%_45%] bg-[var(--org-burgundy-bright)] opacity-40" />
-      <div aria-hidden className="ecom-float org-rose absolute top-1/2 right-16 h-16 w-40 rounded-full opacity-20" />
-      <div aria-hidden className="ecom-float-slow absolute top-16 right-24 h-5 w-5 rounded-full bg-[var(--org-gold)] opacity-70" />
+      <div aria-hidden className="ecom-float-slow absolute -bottom-32 -end-32 h-[420px] w-[420px] rounded-full border border-[var(--org-gold)] opacity-50" />
+      <div aria-hidden className="ecom-float absolute -bottom-10 -end-10 h-[240px] w-[240px] rounded-full border border-[var(--org-gold)] opacity-30" />
+      <div aria-hidden className="ecom-float-slow absolute top-24 -start-16 h-44 w-44 rounded-[46%_54%_60%_40%/55%_45%_55%_45%] bg-[var(--org-burgundy-bright)] opacity-40" />
+      <div aria-hidden className="ecom-float org-rose absolute top-1/2 end-16 h-16 w-40 rounded-full opacity-20" />
+      <div aria-hidden className="ecom-float-slow absolute top-16 end-24 h-5 w-5 rounded-full bg-[var(--org-gold)] opacity-70" />
       {link ? (
         <Link href="/" className="relative flex items-center gap-2 font-display font-black text-xl">{brand}</Link>
       ) : (

@@ -658,7 +658,7 @@ export default function MediaManager({
                     <button type="button" onClick={() => setOpenId(m.id)} className="block aspect-square w-full" title={KIND_LABEL[m.kind]}>
                       <MediaThumb m={m} />
                     </button>
-                    <span className="absolute left-1 top-1 inline-flex items-center gap-0.5 rounded bg-black/60 px-1 py-0.5 text-[10px] text-white">
+                    <span className="absolute start-1 top-1 inline-flex items-center gap-0.5 rounded bg-black/60 px-1 py-0.5 text-[10px] text-white">
                       <Icon className="h-3 w-3" />
                       {KIND_LABEL[m.kind]}
                     </span>
@@ -674,7 +674,7 @@ export default function MediaManager({
                           return n
                         })
                       }
-                      className="absolute right-1 top-1"
+                      className="absolute end-1 top-1"
                     />
                     <div className="absolute inset-x-0 bottom-0 flex items-center justify-between bg-black/50 px-1 py-0.5 text-white opacity-0 max-md:opacity-100 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
                       <button type="button" title={t('productMedia.moveEarlier')} disabled={readOnly || idx === 0} onClick={() => reorder(m.id, idx - 1)}>
@@ -690,7 +690,7 @@ export default function MediaManager({
                         <ArrowRight className="h-3.5 w-3.5" />
                       </button>
                     </div>
-                    {m.is_primary && <Star className="absolute bottom-1 left-1 h-3.5 w-3.5 fill-yellow-400 text-yellow-400 group-hover:hidden" />}
+                    {m.is_primary && <Star className="absolute bottom-1 start-1 h-3.5 w-3.5 fill-yellow-400 text-yellow-400 group-hover:hidden" />}
                   </div>
                 )
               })}
@@ -765,7 +765,7 @@ function ScopeButton({
       type="button"
       onClick={onClick}
       aria-current={active ? 'true' : undefined}
-      className={`flex w-full items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-left ${nested ? 'pl-6 text-xs' : ''} ${active ? 'bg-accent-500/10 text-accent-700 dark:text-accent-400 font-medium' : 'text-foreground hover:bg-surface-secondary'}`}
+      className={`flex w-full items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-start ${nested ? 'ps-6 text-xs' : ''} ${active ? 'bg-accent-500/10 text-accent-700 dark:text-accent-400 font-medium' : 'text-foreground hover:bg-surface-secondary'}`}
     >
       <span className="min-w-0 truncate" title={label}>{label}</span>
       <span className="shrink-0 text-[11px] text-foreground-muted">{own ? count : t('productMedia.inherits')}</span>
@@ -827,7 +827,7 @@ function CopyDialog({
             ) : null
           })}
           {all.map(x => (
-            <label key={x.key} className={`flex items-center gap-2 py-0.5 max-md:min-h-11 text-sm ${x.nested ? 'pl-5' : ''}`}>
+            <label key={x.key} className={`flex items-center gap-2 py-0.5 max-md:min-h-11 text-sm ${x.nested ? 'ps-5' : ''}`}>
               <input type="checkbox" className="shrink-0" checked={picked.has(x.key)} onChange={e => toggle(x.key, e.target.checked)} />
               <span className="min-w-0 [overflow-wrap:anywhere]">{x.label}</span>
             </label>
@@ -918,7 +918,7 @@ function ItemEditor({
               disabled={readOnly}
               value={m.alt ?? ''}
               onChange={e => onPatch({ alt: e.target.value || null })}
-              className={`${inputCls} pr-8`}
+              className={`${inputCls} pe-8`}
               placeholder={t('productMedia.altPlaceholder')}
             />
           </AIEnrichButton>
@@ -955,7 +955,7 @@ function ItemEditor({
           </div>
         )}
         {(m.kind === 'model_3d' || m.kind === 'video' || m.kind === 'audio') && (
-          <label className={`${btn} mr-2`}>
+          <label className={`${btn} me-2`}>
             {m.thumbnail_url ? t('productMedia.replacePoster') : t('productMedia.addPoster')}
             <input
               type="file"

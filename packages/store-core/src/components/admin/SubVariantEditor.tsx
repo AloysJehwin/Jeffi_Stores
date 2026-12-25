@@ -126,7 +126,7 @@ export default function SubVariantEditor({
   const needsDims = DIMS_REQUIRED_TYPES.includes(effectivePackage)
   const packageLabel = (v: string) => packageTypes.find(p => p.value === v)?.label || v
   const inheritedPackageLabel = inherited.package_type ? packageLabel(inherited.package_type) : ''
-  const per = unitKey ? <span className="ml-1 text-[10px] font-normal text-foreground-muted">/ {unitKey}</span> : null
+  const per = unitKey ? <span className="ms-1 text-[10px] font-normal text-foreground-muted">/ {unitKey}</span> : null
   const dimPlaceholder = (axis: string, inheritedValue?: string) =>
     inheritedValue ? `${axis} (${inheritedValue})` : axis
 

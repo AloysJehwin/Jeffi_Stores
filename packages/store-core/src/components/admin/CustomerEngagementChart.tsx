@@ -44,17 +44,17 @@ export default function CustomerEngagementChart({
       {rows.length === 0 ? (
         <div className="flex-1 flex items-center justify-center text-sm text-foreground-muted">{t('engagement.chart.empty')}</div>
       ) : (
-        <div className="flex-1 min-h-0 overflow-y-auto pr-1 space-y-2">
+        <div className="flex-1 min-h-0 overflow-y-auto pe-1 space-y-2">
           {rows.map(row => {
             const pct = Math.round((row.value / max) * 100)
             const share = total > 0 ? Math.round((row.value / total) * 100) : 0
             return (
               <div key={row.label} className="group">
                 <div className="flex items-center justify-between text-xs mb-0.5">
-                  <span title={sliceLabel(row.label)} className="text-foreground-secondary truncate mr-2">{sliceLabel(row.label)}</span>
+                  <span title={sliceLabel(row.label)} className="text-foreground-secondary truncate me-2">{sliceLabel(row.label)}</span>
                   <span className="text-foreground-muted flex-shrink-0">
                     {formatNumber(row.value)}
-                    <span className="ml-1 text-[10px]">({share}%)</span>
+                    <span className="ms-1 text-[10px]">({share}%)</span>
                   </span>
                 </div>
                 <div className="h-2.5 rounded-full bg-surface-secondary overflow-hidden">

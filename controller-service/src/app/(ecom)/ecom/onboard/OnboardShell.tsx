@@ -97,7 +97,7 @@ export default function OnboardShell({
         <div className="relative">
           {/* The thread behind the dots fills as steps are finished; it runs from the first dot's middle to the last's. */}
           {total > 1 && (
-            <span aria-hidden className="pointer-events-none absolute bottom-5 left-[25px] top-5 w-0.5 rounded-full bg-[var(--org-sand-deep)]">
+            <span aria-hidden className="pointer-events-none absolute bottom-5 start-[25px] top-5 w-0.5 rounded-full bg-[var(--org-sand-deep)]">
               <motion.span className="absolute inset-0 origin-top rounded-full" style={FILL} initial={{ scaleY: 0 }} animate={{ scaleY: at / (total - 1) }} transition={grow} />
             </span>
           )}
@@ -107,7 +107,7 @@ export default function OnboardShell({
               const linked = !!onSelect && i !== current && (done || i <= (reachable ?? -1))
               const active = i === current
               const Icon = ICONS[s.icon]
-              const cls = `ecom-focus flex min-h-10 max-lg:min-h-11 w-full items-center gap-3 px-3 py-1.5 rounded-xl text-left text-sm transition-colors ${
+              const cls = `ecom-focus flex min-h-10 max-lg:min-h-11 w-full items-center gap-3 px-3 py-1.5 rounded-xl text-start text-sm transition-colors ${
                 active
                   ? 'ecom-current font-semibold'
                   : done || linked
@@ -165,15 +165,15 @@ export default function OnboardShell({
       rail={rail}
       title={current >= total ? heading : steps[at].label}
       trailing={
-        <span className="w-9 text-right text-xs font-medium tabular-nums text-foreground-muted" aria-live="polite">
+        <span className="w-9 text-end text-xs font-medium tabular-nums text-foreground-muted" aria-live="polite">
           {saving ? '…' : `${Math.min(current + 1, total)}/${total}`}
         </span>
       }
       topBarExtra={
         <div aria-hidden className="absolute inset-x-0 bottom-0 h-[3px] bg-[var(--org-sand-deep)]">
           <motion.div
-            className="h-full origin-left"
-            style={{ backgroundImage: 'linear-gradient(90deg, var(--org-burgundy), var(--org-gold))' }}
+            className="h-full origin-left rtl:origin-right"
+            style={{ backgroundImage: 'linear-gradient(calc(90deg * var(--forward, 1)), var(--org-burgundy), var(--org-gold))' }}
             initial={{ scaleX: 0 }}
             animate={{ scaleX: Math.min(current + 1, total) / total }}
             transition={grow}

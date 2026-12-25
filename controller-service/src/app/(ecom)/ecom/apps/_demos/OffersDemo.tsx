@@ -84,7 +84,7 @@ export default function OffersDemo() {
               {ITEMS.map((i, n) => (
                 <Show key={i.item} when={beat > n} y={20} className="relative min-w-0 rounded-2xl org-sand p-2 sm:p-3">
                   <div className="grid aspect-square place-items-center rounded-xl org-rose"><Art kind={i.item} className="h-3/4 w-3/4" /></div>
-                  <Stamp when={beat > n + 1} className="absolute -top-1 left-0">
+                  <Stamp when={beat > n + 1} className="absolute -top-1 start-0">
                     <span className="block rounded-full org-burgundy-bg px-2 py-0.5 text-[10px] font-bold leading-tight sm:text-xs">−20%</span>
                   </Stamp>
                   <p className="mt-2 line-clamp-2 min-h-8 break-words text-xs font-medium leading-snug text-foreground">{item(i.item)}</p>

@@ -183,7 +183,7 @@ export default function ProductCard({
               )}
               {/* The corners on the right are the buttons'; offer and digital labels stack on the left. */}
               {((ribbon === undefined ? discountPct > 0 || shownDiscount > 0 : !!ribbon) || digital) && (
-                <div className="absolute top-2 left-2 flex flex-col items-start gap-1">
+                <div className="absolute top-2 start-2 flex flex-col items-start gap-1">
                   {ribbon !== undefined ? (
                     ribbon && <div className={`${ribbonPillCls(ribbon)} px-2 py-0.5 rounded-full text-xs font-semibold`}>{ribbon.text}</div>
                   ) : discountPct > 0 ? (
@@ -203,11 +203,11 @@ export default function ProductCard({
                 </div>
               )}
 
-              <div className="absolute bottom-2 left-2 flex flex-col gap-0.5">
+              <div className="absolute bottom-2 start-2 flex flex-col gap-0.5">
                 <ProductWarningBadges fragile={fragile} hazardous={hazardous} flammable={flammable} size="xs" />
               </div>
             </div>
-            <div className="absolute top-2 right-2 max-sm:hidden">
+            <div className="absolute top-2 end-2 max-sm:hidden">
               <button
                 onClick={handleShare}
                 aria-label={t('share')}
@@ -216,7 +216,7 @@ export default function ProductCard({
                 <Share2 className="w-3.5 h-3.5" />
               </button>
             </div>
-            <div className="absolute bottom-2 right-2">
+            <div className="absolute bottom-2 end-2">
               <QuickAddButton
                 productId={id}
                 productName={name}
@@ -273,7 +273,7 @@ export default function ProductCard({
                   {stockText}
                 </span>
                 <div className="flex items-center gap-2">
-                  <span className="text-accent-500 group-hover:text-accent-600 font-semibold text-xs sm:text-sm whitespace-nowrap transition-all group-hover:translate-x-1">
+                  <span className="text-accent-500 group-hover:text-accent-600 font-semibold text-xs sm:text-sm whitespace-nowrap transition-all group-hover:translate-x-1 rtl:group-hover:-translate-x-1">
                     {t('viewDetails')} &#x2192;
                   </span>
                 </div>

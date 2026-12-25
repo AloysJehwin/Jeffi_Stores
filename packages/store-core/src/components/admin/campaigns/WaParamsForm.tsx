@@ -72,7 +72,7 @@ export function InsertVariable({ onInsert, compact }: { onInsert: (token: string
               <p className="px-2 pt-2 pb-1 text-[10px] font-semibold uppercase tracking-wider text-foreground-muted">{named(`campaignEditors.wa.group.${g}`, g[0].toUpperCase() + g.slice(1))}</p>
               {VARS.filter(v => v.group === g).map(v => (
                 <button key={v.token} type="button" onClick={() => { onInsert(v.token); setOpen(false) }}
-                  className="flex w-full items-center justify-between gap-2 rounded px-2 py-1.5 max-md:min-h-11 text-left text-sm hover:bg-surface-secondary">
+                  className="flex w-full items-center justify-between gap-2 rounded px-2 py-1.5 max-md:min-h-11 text-start text-sm hover:bg-surface-secondary">
                   <span>{named(`campaignEditors.wa.var.${v.key}`, v.label ?? v.key)}</span><code className="text-[10px] text-foreground-muted">{v.token}</code>
                 </button>
               ))}
@@ -99,9 +99,9 @@ export function VarInput({ value, onChange, placeholder, className, rows, ai }: 
   return (
     <div className="relative">
       {rows
-        ? <textarea ref={ref} rows={rows} value={value} onChange={e => onChange(e.target.value)} placeholder={placeholder} className={`${className} resize-none pr-16`} />
-        : <input ref={ref} value={value} onChange={e => onChange(e.target.value)} placeholder={placeholder} className={`${className} pr-16`} />}
-      <div className={`absolute right-2 flex items-center gap-0.5 ${rows ? 'bottom-2' : 'inset-y-0'}`}>
+        ? <textarea ref={ref} rows={rows} value={value} onChange={e => onChange(e.target.value)} placeholder={placeholder} className={`${className} resize-none pe-16`} />
+        : <input ref={ref} value={value} onChange={e => onChange(e.target.value)} placeholder={placeholder} className={`${className} pe-16`} />}
+      <div className={`absolute end-2 flex items-center gap-0.5 ${rows ? 'bottom-2' : 'inset-y-0'}`}>
         <InsertVariable compact onInsert={insert} />
         {ai && <AIEnrichButton placement="inline" fieldLabel={ai.label} value={value} onChange={onChange} scope={ai.scope ?? 'mailer:write'} context={ai.context}
           format={ai.format ?? 'plain'} variables={ai.variables} endpoint={ai.endpoint} write={ai.write ?? true} maxLength={ai.maxLength} broadcast />}
@@ -128,7 +128,7 @@ export default function WaParamsForm({ params, vars, setVars, mediaUrl, setMedia
       <p className="text-xs font-semibold text-foreground-secondary flex items-center gap-1.5"><MessageCircle className="w-3.5 h-3.5" /> {t('campaignEditors.wa.fillTitle')}</p>
       {params.body.map((s, i) => (
         <div key={s.n}>
-          <label className="block text-sm font-medium text-foreground">{t('campaignEditors.wa.textSlot', { n: i + 1 })} <code className="ml-1 text-[11px] font-normal text-foreground-muted">{`{{${s.n}}}`}</code></label>
+          <label className="block text-sm font-medium text-foreground">{t('campaignEditors.wa.textSlot', { n: i + 1 })} <code className="ms-1 text-[11px] font-normal text-foreground-muted">{`{{${s.n}}}`}</code></label>
           <p className="mb-1.5 text-[11px] text-foreground-muted">{t('campaignEditors.wa.goesHere', { context: s.context })}</p>
           <VarInput className={inputClass} value={vars[s.n] ?? ''} onChange={v => setVars(p => ({ ...p, [s.n]: v }))}
             placeholder={s.sample ? t('campaignEditors.wa.example', { sample: s.sample }) : t('campaignEditors.wa.fixedOrInsert')}

@@ -255,7 +255,7 @@ export default function ShowcaseClient({ initial, tenantSlug, plans, multilingua
           <Card title={t('showcase.yourSite')}>
             <div className="flex flex-wrap items-center gap-3">
               <HostText host={s.host} className="min-w-0 font-mono text-sm text-foreground" />
-              <div className="ml-auto flex min-w-0 max-w-full flex-wrap gap-2">
+              <div className="ms-auto flex min-w-0 max-w-full flex-wrap gap-2">
                 <CopyButton text={`https://${s.host}`} />
                 <a href={s.previewUrl} target="_blank" rel="noopener noreferrer" className={secondary}>
                   <Truncate>{t('showcase.actions.open')}</Truncate> <ExternalLink className="h-3.5 w-3.5 shrink-0" />

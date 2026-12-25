@@ -15,6 +15,7 @@ import { Segmented, fieldCls } from '../../_ui'
 import { primaryBtn } from '../../onboard/ui'
 import { DOCUMENT_TYPES, isDocumentType } from './columns'
 import PdfLink from './PdfLink'
+import Ltr from '@/components/ui/Ltr'
 
 export interface Seller { name: string; gstin?: string; address?: string; phone?: string }
 type Row = Record<string, string>
@@ -171,7 +172,7 @@ export default function BulkDocuments({ seller, prices, balance }: { seller: Sel
           <div className="flex flex-wrap items-center gap-3">
             <span className="min-w-0 text-sm font-semibold [overflow-wrap:anywhere]">{file.name}</span>
             <span className="text-xs text-foreground-muted">{t('documents.bulk.summary', { rows: file.rows.length, docs: parsed!.docs.length })}</span>
-            <button type="button" aria-label={t('documents.bulk.removeFile')} onClick={() => { setFile(null); setServerErrors([]) }} className="ml-auto inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-foreground-muted ecom-hover ecom-focus"><X className="w-4 h-4" /></button>
+            <button type="button" aria-label={t('documents.bulk.removeFile')} onClick={() => { setFile(null); setServerErrors([]) }} className="ms-auto inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-foreground-muted ecom-hover ecom-focus"><X className="w-4 h-4" /></button>
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <span className="text-xs text-foreground-muted">{t('documents.bulk.fallbackType')}</span>
@@ -184,10 +185,10 @@ export default function BulkDocuments({ seller, prices, balance }: { seller: Sel
           {parsed!.docs.length > 0 && (
             <div className="overflow-x-auto rounded-lg border border-border-default">
               <table className="w-full text-xs">
-                <thead className="org-sand text-foreground-secondary"><tr>{(['reference', 'type', 'buyer', 'items', 'total'] as const).map(h => <th key={h} className="px-3 py-1.5 text-left font-semibold">{t(`documents.bulk.headers.${h}`)}</th>)}</tr></thead>
+                <thead className="org-sand text-foreground-secondary"><tr>{(['reference', 'type', 'buyer', 'items', 'total'] as const).map(h => <th key={h} className="px-3 py-1.5 text-start font-semibold">{t(`documents.bulk.headers.${h}`)}</th>)}</tr></thead>
                 <tbody className="divide-y divide-border-default">
                   {parsed!.docs.slice(0, 5).map(d => (
-                    <tr key={d.reference}><td className="px-3 py-1.5"><span className="block max-w-[6rem] truncate sm:max-w-[10rem]" title={d.reference}>{d.reference}</span></td><td className="px-3 py-1.5 capitalize">{typeName(d.type)}</td><td className="px-3 py-1.5"><span className="block max-w-[6rem] truncate sm:max-w-[10rem]" title={d.buyer?.name}>{d.buyer?.name ?? '—'}</span></td><td className="px-3 py-1.5">{d.items.length}</td>
+                    <tr key={d.reference}><td className="px-3 py-1.5"><span className="block max-w-[6rem] truncate sm:max-w-[10rem]" title={d.reference}><Ltr>{d.reference}</Ltr></span></td><td className="px-3 py-1.5 capitalize">{typeName(d.type)}</td><td className="px-3 py-1.5"><span className="block max-w-[6rem] truncate sm:max-w-[10rem]" title={d.buyer?.name}>{d.buyer?.name ?? '—'}</span></td><td className="px-3 py-1.5">{d.items.length}</td>
                       <td className="px-3 py-1.5 tabular-nums">{fmtIn(approxTotal(d), currency)}</td></tr>
                   ))}
                 </tbody>
@@ -198,7 +199,7 @@ export default function BulkDocuments({ seller, prices, balance }: { seller: Sel
           {errors.length > 0 && (
             <div className="rounded-lg org-rose p-3 text-xs org-burgundy-text [overflow-wrap:anywhere]">
               <div className="mb-1 font-semibold">{t('documents.bulk.problems', { count: errors.length })}</div>
-              <ul className="list-disc space-y-0.5 pl-4">{errors.slice(0, 8).map(e => <li key={e}>{e}</li>)}</ul>
+              <ul className="list-disc space-y-0.5 ps-4">{errors.slice(0, 8).map(e => <li key={e}>{e}</li>)}</ul>
             </div>
           )}
           <div className="flex flex-wrap items-center justify-end gap-3">
@@ -223,7 +224,7 @@ export default function BulkDocuments({ seller, prices, balance }: { seller: Sel
       columns={[t('documents.bulk.headers.reference'), t('documents.bulk.document'), t('documents.columns.total'), '']}
       row={(it: BulkItem) => [
         <span key="r" className="block max-w-[14rem] truncate text-xs" title={it.reference ?? undefined}>{it.reference ?? '—'}</span>,
-        it.result ? <span key="n" className="font-mono text-xs">{it.result.number}<span className="ml-1.5 font-sans capitalize text-foreground-muted">{typeName(it.result.type)}</span></span> : '—',
+        it.result ? <span key="n" className="font-mono text-xs"><Ltr>{it.result.number}</Ltr><span className="ms-1.5 font-sans capitalize text-foreground-muted">{typeName(it.result.type)}</span></span> : '—',
         it.result ? <span key="t" className="tabular-nums">{fmtIn(it.result.totals.total, currency)}</span> : '—',
         it.result ? <span key="l" className="inline-flex items-center gap-3 text-xs"><a href={it.result.view_url} target="_blank" rel="noreferrer" className="font-semibold org-brown hover:underline">{t('documents.view')}</a><PdfLink href={it.result.pdf_url} className="inline-flex items-center gap-1 font-semibold org-brown hover:underline" /></span> : null,
       ]}

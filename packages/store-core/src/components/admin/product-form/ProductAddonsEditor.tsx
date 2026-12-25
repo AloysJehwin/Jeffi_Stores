@@ -319,10 +319,10 @@ function AddonCard({
             <table className="w-full text-sm">
               <thead className="bg-surface-secondary/50 text-xs text-foreground-muted">
                 <tr>
-                  <th className="px-3 py-2 text-left font-medium">{t('productAddons.variant')}</th>
-                  <th className="px-3 py-2 text-left font-medium">{t('productAddons.sku')}</th>
-                  <th className="px-3 py-2 text-left font-medium">{t('productAddons.offered')}</th>
-                  <th className="px-3 py-2 text-left font-medium">{signLabel(t('productAddons.priceOverride'), currency)}</th>
+                  <th className="px-3 py-2 text-start font-medium">{t('productAddons.variant')}</th>
+                  <th className="px-3 py-2 text-start font-medium">{t('productAddons.sku')}</th>
+                  <th className="px-3 py-2 text-start font-medium">{t('productAddons.offered')}</th>
+                  <th className="px-3 py-2 text-start font-medium">{signLabel(t('productAddons.priceOverride'), currency)}</th>
                 </tr>
               </thead>
               <tbody>

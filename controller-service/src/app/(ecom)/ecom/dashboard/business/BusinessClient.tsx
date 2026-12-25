@@ -522,7 +522,7 @@ export default function BusinessClient({ initial, focus, slug, hasStore, today }
         {suggested && !website.trim() && (
           <button
             type="button"
-            className="mt-2 min-h-11 max-w-full rounded-full text-left text-sm font-semibold ecom-accent-text [overflow-wrap:anywhere] hover:underline ecom-focus"
+            className="mt-2 min-h-11 max-w-full rounded-full text-start text-sm font-semibold ecom-accent-text [overflow-wrap:anywhere] hover:underline ecom-focus"
             onClick={() => {
               setWebsite(suggested)
               clear('website')
@@ -566,7 +566,7 @@ export default function BusinessClient({ initial, focus, slug, hasStore, today }
                 id="kyb-optin"
                 rows={3}
                 maxLength={1000}
-                className={`${fieldInput} pr-8`}
+                className={`${fieldInput} pe-8`}
                 value={usage.optIn}
                 onChange={e => setU('optIn', e.target.value)}
                 {...described('kyb-optin', errs['messagingUse.optIn'], true)}
@@ -579,7 +579,7 @@ export default function BusinessClient({ initial, focus, slug, hasStore, today }
                 id="kyb-sample"
                 rows={3}
                 maxLength={1000}
-                className={`${fieldInput} pr-8`}
+                className={`${fieldInput} pe-8`}
                 value={usage.sample}
                 placeholder={t('business.messaging.samplePlaceholder')}
                 onChange={e => setU('sample', e.target.value)}
@@ -600,12 +600,12 @@ export default function BusinessClient({ initial, focus, slug, hasStore, today }
                 )}
               </span>
             </label>
-            <ul id="kyb-policy" className="ml-7 mt-2 list-disc space-y-1 pl-4 text-xs text-foreground-secondary">
+            <ul id="kyb-policy" className="ms-7 mt-2 list-disc space-y-1 ps-4 text-xs text-foreground-secondary">
               {POLICY.map(line => (
                 <li key={line}>{t(`business.messaging.policy.${line}`)}</li>
               ))}
             </ul>
-            {errs['messagingUse.accept'] && <p className={`${errCls} ml-7`}>{errs['messagingUse.accept']}</p>}
+            {errs['messagingUse.accept'] && <p className={`${errCls} ms-7`}>{errs['messagingUse.accept']}</p>}
           </div>
         </div>
         <SaveRow dirty={usageDirty} busy={saving === 'messaging'} onSave={saveUsage} error={errs.messagingUse} />

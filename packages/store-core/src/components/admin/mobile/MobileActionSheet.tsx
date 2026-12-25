@@ -67,7 +67,7 @@ export default function MobileActionSheet({ open, onClose, title, actions }: Mob
               )}
               <div className="min-h-0 overflow-y-auto overscroll-contain divide-y divide-border-default">
                 {actions.map(action => {
-                  const cls = `w-full flex items-center gap-3 px-4 py-3.5 text-left text-sm font-medium transition-colors disabled:opacity-40 ${
+                  const cls = `w-full flex items-center gap-3 px-4 py-3.5 text-start text-sm font-medium transition-colors disabled:opacity-40 ${
                     action.danger
                       ? 'text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20'
                       : 'text-foreground hover:bg-surface-secondary'

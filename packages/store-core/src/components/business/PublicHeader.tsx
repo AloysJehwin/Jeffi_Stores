@@ -36,7 +36,7 @@ export default function BusinessPublicHeader({ authState = 'guest' }: { authStat
           className="ui-btn inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-accent-500 hover:bg-accent-600 text-white text-sm font-semibold transition-colors"
         >
           {t('continueToPortal')}
-          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <svg className="w-4 h-4 rtl:-scale-x-100" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14 5l7 7m0 0l-7 7m7-7H3" />
           </svg>
         </Link>
@@ -80,7 +80,7 @@ export default function BusinessPublicHeader({ authState = 'guest' }: { authStat
           className="ui-btn flex items-center justify-center gap-1.5 w-full px-4 py-3 rounded-lg bg-accent-500 hover:bg-accent-600 text-white text-base font-semibold transition-colors"
         >
           {t('continueToPortal')}
-          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <svg className="w-4 h-4 rtl:-scale-x-100" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14 5l7 7m0 0l-7 7m7-7H3" />
           </svg>
         </Link>
@@ -118,7 +118,7 @@ export default function BusinessPublicHeader({ authState = 'guest' }: { authStat
   }
 
   return (
-    <header className="bg-surface-elevated shadow-sm dark:shadow-none dark:border-b dark:border-border-default fixed top-0 left-0 right-0 z-40 w-full">
+    <header className="bg-surface-elevated shadow-sm dark:shadow-none dark:border-b dark:border-border-default fixed top-0 start-0 end-0 z-40 w-full">
       <div className="container mx-auto px-3 sm:px-4">
         <div className="flex items-center justify-between h-16 sm:h-16 lg:h-20 gap-2">
           <Link
@@ -169,7 +169,7 @@ export default function BusinessPublicHeader({ authState = 'guest' }: { authStat
           <button
             type="button"
             onClick={() => setMobileOpen(o => !o)}
-            className="ui-btn lg:hidden -mr-1 w-11 h-11 shrink-0 flex items-center justify-center rounded-lg text-foreground-secondary hover:bg-surface-secondary active:scale-95 transition-all"
+            className="ui-btn lg:hidden -me-1 w-11 h-11 shrink-0 flex items-center justify-center rounded-lg text-foreground-secondary hover:bg-surface-secondary active:scale-95 transition-all"
             aria-label={t('menu')}
             aria-expanded={mobileOpen}
           >
@@ -185,7 +185,7 @@ export default function BusinessPublicHeader({ authState = 'guest' }: { authStat
             onClick={() => setMobileOpen(false)}
             aria-hidden="true"
           />
-          <div role="dialog" aria-modal="true" aria-label={t('menu')} className="ui-raised lg:hidden fixed top-0 left-0 bottom-0 z-50 w-4/5 max-w-xs bg-surface-elevated shadow-xl flex flex-col overflow-y-auto transition-transform duration-300 ease-in-out translate-x-0">
+          <div role="dialog" aria-modal="true" aria-label={t('menu')} className="ui-raised lg:hidden fixed top-0 start-0 bottom-0 z-50 w-4/5 max-w-xs bg-surface-elevated shadow-xl flex flex-col overflow-y-auto transition-transform duration-300 ease-in-out translate-x-0">
             <div className="flex items-center justify-between p-4 border-b border-border-default">
               <Link href={bp('/business')} className="flex items-center gap-2 min-w-0" onClick={() => setMobileOpen(false)}>
                 {identity.logoUrl && (

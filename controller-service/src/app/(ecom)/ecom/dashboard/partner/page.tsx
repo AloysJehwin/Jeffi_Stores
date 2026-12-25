@@ -11,6 +11,7 @@ import { EmptyState } from '../_components/EmptyState'
 import { fmt, fmtDate } from '../_components/finance'
 import ReferClient from '../refer/ReferClient'
 import { CardFigure } from '../ledger/MoneyTable'
+import Ltr from '@/components/ui/Ltr'
 
 export const dynamic = 'force-dynamic'
 export async function generateMetadata() {
@@ -68,11 +69,11 @@ export default async function PartnerPage() {
             <div className="overflow-x-auto max-sm:hidden">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="border-b border-border-default text-left text-xs uppercase tracking-widest text-foreground-muted">
+                  <tr className="border-b border-border-default text-start text-xs uppercase tracking-widest text-foreground-muted">
                     <th className={th}>{t('partnerConsole.col.merchant')}</th>
                     <th className={th}>{t('partnerConsole.col.signedUp')}</th>
                     <th className={th}>{t('partnerConsole.col.firstPaid')}</th>
-                    <th className={`${th} text-right`}>{t('partnerConsole.col.monthsLeft')}</th>
+                    <th className={`${th} text-end`}>{t('partnerConsole.col.monthsLeft')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -81,7 +82,7 @@ export default async function PartnerPage() {
                       <td className="px-4 py-3 font-medium break-all">{m.label}</td>
                       <td className="px-4 py-3 text-foreground-secondary whitespace-nowrap">{fmtDate(m.signedUpAt, locale)}</td>
                       <td className="px-4 py-3 text-foreground-secondary whitespace-nowrap">{m.firstPaidAt ? fmtDate(m.firstPaidAt, locale) : t('partnerConsole.notPaidYet')}</td>
-                      <td className="px-4 py-3 text-right font-semibold tabular-nums">{m.monthsLeft == null ? '-' : m.monthsLeft === 0 ? t('partnerConsole.ended') : m.monthsLeft}</td>
+                      <td className="px-4 py-3 text-end font-semibold tabular-nums">{m.monthsLeft == null ? '-' : m.monthsLeft === 0 ? t('partnerConsole.ended') : m.monthsLeft}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -100,7 +101,7 @@ export default async function PartnerPage() {
                 <li key={p.id} className="flex items-start justify-between gap-3 py-3 first:pt-0 last:pb-0">
                   <div className="min-w-0">
                     <p className="text-sm text-foreground-secondary">{fmtDate(p.paidAt, locale)}</p>
-                    <p className="mt-0.5 break-all text-xs text-foreground-muted">{p.reference}</p>
+                    <p className="mt-0.5 break-all text-xs text-foreground-muted"><Ltr>{p.reference}</Ltr></p>
                   </div>
                   <span className="shrink-0 text-sm font-semibold tabular-nums">{rupees(p.amountPaise)}</span>
                 </li>
@@ -109,18 +110,18 @@ export default async function PartnerPage() {
             <div className="overflow-x-auto max-sm:hidden">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="border-b border-border-default text-left text-xs uppercase tracking-widest text-foreground-muted">
+                  <tr className="border-b border-border-default text-start text-xs uppercase tracking-widest text-foreground-muted">
                     <th className={th}>{t('partnerConsole.col.paidOn')}</th>
                     <th className={th}>{t('partnerConsole.col.reference')}</th>
-                    <th className={`${th} text-right`}>{t('partnerConsole.col.amount')}</th>
+                    <th className={`${th} text-end`}>{t('partnerConsole.col.amount')}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {board.payouts.map(p => (
                     <tr key={p.id} className="border-b border-border-default/60 last:border-0">
                       <td className="px-4 py-3 text-foreground-secondary whitespace-nowrap">{fmtDate(p.paidAt, locale)}</td>
-                      <td className="px-4 py-3 break-all">{p.reference}</td>
-                      <td className="px-4 py-3 text-right font-semibold tabular-nums">{rupees(p.amountPaise)}</td>
+                      <td className="px-4 py-3 break-all"><Ltr>{p.reference}</Ltr></td>
+                      <td className="px-4 py-3 text-end font-semibold tabular-nums">{rupees(p.amountPaise)}</td>
                     </tr>
                   ))}
                 </tbody>

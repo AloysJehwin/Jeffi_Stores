@@ -30,6 +30,7 @@ import {
   type ComplianceUpload,
   type DocStatus,
 } from '@controller/lib/catalog/compliance'
+import Ltr from '@/components/ui/Ltr'
 
 // The console's Licences & certificates: the store's documents on file with their review, a renewed or corrected copy
 // sent for one (uploaded the onboarding way, checked the same), and the documents a category it starts selling asks for.
@@ -168,7 +169,7 @@ function OnFileRow({ d, today, index, open, onOpen, onClose, onSave }: { d: Lice
                 {d.number && (
                   <>
                     {' · '}
-                    {doc?.numberLabel ?? t('licences.number')} <span className="break-all font-mono text-foreground-secondary">{d.number}</span>
+                    {doc?.numberLabel ?? t('licences.number')} <span className="break-all font-mono text-foreground-secondary"><Ltr>{d.number}</Ltr></span>
                   </>
                 )}
                 {d.expiresOn && (
@@ -261,7 +262,7 @@ function AddLicence({ selling, onFile, today, onSave }: { selling: string[]; onF
       </p>
       <ChoiceChips
         ariaLabel={t('licences.categoryAria')}
-        className="mt-4 [&>button]:max-w-full [&>button]:whitespace-normal [&>button]:text-left"
+        className="mt-4 [&>button]:max-w-full [&>button]:whitespace-normal [&>button]:text-start"
         value={category}
         onChange={c => {
           setCategory(c)

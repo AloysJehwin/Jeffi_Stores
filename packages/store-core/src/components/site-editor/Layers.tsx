@@ -60,7 +60,7 @@ const LayersCtx = createContext<Ctx | null>(null)
 const useLayers = () => useContext(LayersCtx)!
 
 const rowCls = (on: boolean) =>
-  `group flex min-w-0 items-center gap-1 rounded-md py-1 pr-1.5 text-left text-[13px] ${on ? 'bg-accent-50 text-accent-700' : 'text-foreground hover:bg-surface-secondary'}`
+  `group flex min-w-0 items-center gap-1 rounded-md py-1 pe-1.5 text-start text-[13px] ${on ? 'bg-accent-50 text-accent-700' : 'text-foreground hover:bg-surface-secondary'}`
 
 function Chevron({ open, hidden, onClick }: { open: boolean; hidden: boolean; onClick: () => void }) {
   const t = useTranslations('ui.siteEditor')
@@ -104,7 +104,7 @@ function NodeRow({ block, node, depth, sortable }: { block: string; node: CodeNo
     <div ref={s.setNodeRef} style={{ transform: CSS.Translate.toString(s.transform), transition: s.transition, opacity: s.isDragging ? 0.5 : 1 }}>
       <div className={rowCls(picked)} style={{ paddingLeft: 6 + depth * 12 }}>
         <Chevron open={open} hidden={empty} onClick={() => c.toggle(k)} />
-        <button type="button" aria-label={name} onClick={e => c.onSelect(block, id, e.shiftKey)} className="flex min-w-0 flex-1 items-center gap-1.5 truncate text-left">
+        <button type="button" aria-label={name} onClick={e => c.onSelect(block, id, e.shiftKey)} className="flex min-w-0 flex-1 items-center gap-1.5 truncate text-start">
           <span className="shrink-0 font-medium">{shownName}</span>
           {words && <span className="truncate text-xs text-foreground-muted">{words}</span>}
         </button>
@@ -171,7 +171,7 @@ function SectionRow({ id, label, locked }: { id: string; label: string; locked: 
     <div ref={s.setNodeRef} data-layer={id} style={{ transform: CSS.Translate.toString(s.transform), transition: s.transition, opacity: s.isDragging ? 0.5 : 1 }}>
       <div className={rowCls(c.sel?.block === id && (!c.sel.id || c.sel.id === tree?.id))} style={{ paddingLeft: 4 }}>
         <Chevron open={open} hidden={!tree} onClick={() => c.toggle(k)} />
-        <button type="button" onClick={() => c.onSelect(id, tree?.id ?? null)} className="min-w-0 flex-1 truncate text-left font-semibold">
+        <button type="button" onClick={() => c.onSelect(id, tree?.id ?? null)} className="min-w-0 flex-1 truncate text-start font-semibold">
           {label}
         </button>
         {/* A classic block is one unit: it moves and goes as a whole, and its fields open on the right. */}

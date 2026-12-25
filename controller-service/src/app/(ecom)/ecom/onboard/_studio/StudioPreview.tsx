@@ -137,7 +137,7 @@ export default function StudioPreview({
               <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[var(--org-burgundy)]" />
               <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[var(--org-gold)]" />
               <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[var(--org-sage-deep)]" />
-              <span className="ml-2 h-4 min-w-0 max-w-[16rem] flex-1 rounded-full bg-surface-elevated" />
+              <span className="ms-2 h-4 min-w-0 max-w-[16rem] flex-1 rounded-full bg-surface-elevated" />
             </div>
             <Zari />
           </>
@@ -149,7 +149,7 @@ export default function StudioPreview({
               key={src}
               src={src}
               title={t('studio.preview.frameTitle')}
-              className="absolute left-0 top-0 max-w-none origin-top-left border-0 bg-white"
+              className="absolute start-0 top-0 max-w-none origin-top-left rtl:origin-top-right border-0 bg-white"
               style={{ width: w, height: frameH, transform: `scale(${scale})` }}
             />
           )}

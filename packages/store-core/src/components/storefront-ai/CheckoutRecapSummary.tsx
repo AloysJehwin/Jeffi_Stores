@@ -26,7 +26,7 @@ export default function CheckoutRecapSummary({ items, total }: { items: CartLine
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
         </svg>
         <span className="text-xs font-semibold text-foreground-secondary uppercase tracking-wide">{t('title')}</span>
-        <span className="text-[10px] font-medium text-foreground-muted ml-auto">{t('badge')}</span>
+        <span className="text-[10px] font-medium text-foreground-muted ms-auto">{t('badge')}</span>
       </div>
 
       <p className="text-sm text-foreground leading-relaxed">{text}</p>

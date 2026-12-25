@@ -200,7 +200,7 @@ export function TransactionsTable({
     <div className={WRAP}>
       <table className="w-full text-sm min-w-[700px]">
         <thead>
-          <tr className="bg-surface-secondary text-left">
+          <tr className="bg-surface-secondary text-start">
             {columns.map(h => (
               <th key={h} className={TH}>{t(`transactions.col.${h}`)}</th>
             ))}
@@ -261,7 +261,7 @@ export function LedgerTable({ ledger, balance, empty }: { ledger: LedgerEntry[];
     <div className={WRAP}>
       <table className="w-full text-sm min-w-[500px]">
         <thead>
-          <tr className="bg-surface-secondary text-left">
+          <tr className="bg-surface-secondary text-start">
             {columns.map(h => (
               <th key={h} className={TH}>{t(`ledger.col.${h}`)}</th>
             ))}
@@ -313,7 +313,7 @@ export function PayoutsTable({ payouts, empty }: { payouts: LinkedPayout[]; empt
         <thead className="org-sand text-foreground-secondary">
           <tr>
             {columns.map(h => (
-              <th key={h} className="px-6 py-2 text-left text-xs font-semibold">{t(`payouts.col.${h}`)}</th>
+              <th key={h} className="px-6 py-2 text-start text-xs font-semibold">{t(`payouts.col.${h}`)}</th>
             ))}
           </tr>
         </thead>

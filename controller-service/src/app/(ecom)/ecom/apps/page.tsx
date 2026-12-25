@@ -27,8 +27,8 @@ export default async function AppsIndexPage() {
   return (
     <div className="bg-surface text-foreground">
       <section className="relative overflow-hidden">
-        <div aria-hidden className="org-gold-soft ecom-float-slow absolute -top-24 -right-24 w-72 h-72 sm:-top-40 sm:w-[30rem] sm:h-[30rem] rounded-full" />
-        <div aria-hidden className="org-rose ecom-float absolute -bottom-40 -left-32 w-72 h-72 rounded-full" />
+        <div aria-hidden className="org-gold-soft ecom-float-slow absolute -top-24 -end-24 w-72 h-72 sm:-top-40 sm:w-[30rem] sm:h-[30rem] rounded-full" />
+        <div aria-hidden className="org-rose ecom-float absolute -bottom-40 -start-32 w-72 h-72 rounded-full" />
         <div className="relative grid grid-cols-1 lg:grid-cols-[1.15fr_1fr] items-center gap-10 px-4 sm:px-6 lg:px-12 pt-10 pb-10 sm:pt-20 sm:pb-16">
           <Reveal className="min-w-0">
             <Eyebrow>{t('apps.index.eyebrow')}</Eyebrow>

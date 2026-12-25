@@ -40,7 +40,7 @@ export function RecordResults({ hits, hi, loading, query, onPick, onHover, label
         const Icon = KIND_META[h.kind].icon
         return (
           <li key={recordKey(h)} role="option" aria-selected={i === hi}>
-            <button type="button" onMouseDown={e => e.preventDefault()} onMouseEnter={() => onHover?.(i)} onClick={() => onPick(h)} className={`flex w-full items-center gap-2.5 px-3 py-1.5 text-left ${i === hi ? 'bg-surface-secondary' : ''}`}>
+            <button type="button" onMouseDown={e => e.preventDefault()} onMouseEnter={() => onHover?.(i)} onClick={() => onPick(h)} className={`flex w-full items-center gap-2.5 px-3 py-1.5 text-start ${i === hi ? 'bg-surface-secondary' : ''}`}>
               <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-violet-500/10 text-violet-600 dark:text-violet-300">
                 <Icon className="h-3.5 w-3.5" aria-hidden />
               </span>

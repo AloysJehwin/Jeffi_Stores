@@ -703,7 +703,7 @@ export default function BusinessOrderDetailPage({ params }: { params: Promise<{ 
                     >
                       {isPayingNow ? (
                         <>
-                          <div className="animate-spin w-4 h-4 border-2 border-white border-t-transparent rounded-full mr-2" />
+                          <div className="animate-spin w-4 h-4 border-2 border-white border-t-transparent rounded-full me-2" />
                           {t('order.pay.processing')}
                         </>
                       ) : (
@@ -791,7 +791,7 @@ export default function BusinessOrderDetailPage({ params }: { params: Promise<{ 
                     >
                       {isPayingNow ? (
                         <>
-                          <div className="animate-spin w-4 h-4 border-2 border-white border-t-transparent rounded-full mr-2" />
+                          <div className="animate-spin w-4 h-4 border-2 border-white border-t-transparent rounded-full me-2" />
                           {t('order.pay.processing')}
                         </>
                       ) : (
@@ -928,7 +928,7 @@ export default function BusinessOrderDetailPage({ params }: { params: Promise<{ 
                         </span>
                       )}
                       {item.subVariantName && (
-                        <span className="ui-badge inline-flex items-center mt-1 ml-1 px-2 py-0.5 rounded-full text-xs font-medium bg-surface-secondary text-foreground-secondary border border-border-default">
+                        <span className="ui-badge inline-flex items-center mt-1 ms-1 px-2 py-0.5 rounded-full text-xs font-medium bg-surface-secondary text-foreground-secondary border border-border-default">
                           {item.subVariantName}
                         </span>
                       )}

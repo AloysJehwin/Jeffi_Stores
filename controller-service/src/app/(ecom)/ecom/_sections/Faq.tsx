@@ -30,7 +30,7 @@ export default function Faq({ domainAnswer, pricingNote }: { domainAnswer: strin
                   type="button"
                   aria-expanded={isOpen}
                   onClick={() => setOpen(isOpen ? null : i)}
-                  className="org-square flex w-full items-center justify-between gap-4 px-5 py-4 sm:px-8 sm:py-5 text-left"
+                  className="org-square flex w-full items-center justify-between gap-4 px-5 py-4 sm:px-8 sm:py-5 text-start"
                 >
                   <span className="min-w-0 font-display font-black text-lg text-foreground">{item.q}</span>
                   <ChevronDown aria-hidden className={clsx('h-5 w-5 shrink-0 org-burgundy-text transition-transform duration-300', isOpen && 'rotate-180')} />

@@ -24,7 +24,7 @@ export default function FilePreview({ f, onClose }: { f: DriveFile; onClose: () 
       footer={
         <>
           {f.href && (
-            <a href={ap(f.href)} className="control-md mr-auto inline-flex items-center gap-1.5 border border-border-default text-foreground-secondary hover:bg-surface-secondary">
+            <a href={ap(f.href)} className="control-md me-auto inline-flex items-center gap-1.5 border border-border-default text-foreground-secondary hover:bg-surface-secondary">
               <FileSearch className="h-4 w-4" /> {t('drive.openRecord')}
             </a>
           )}

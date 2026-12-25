@@ -881,7 +881,7 @@ export default function SiteEditor({ host }: { host: SiteEditorHost }) {
         <span role="status" className={`text-xs ${status.kind === 'error' ? 'text-red-600' : 'text-foreground-muted'}`}>
           {statusText}
         </span>
-        <div className="ml-auto flex gap-2">
+        <div className="ms-auto flex gap-2">
           {host.onClose && (
             <button
               type="button"

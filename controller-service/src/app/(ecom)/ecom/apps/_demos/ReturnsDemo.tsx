@@ -17,7 +17,7 @@ function Lane({ from, at, warehouse, customer }: { from: number; at: number; war
     <div className="mb-3 rounded-3xl org-sand px-3 py-3">
       <div aria-hidden className="relative mx-5 h-10">
         <span className="absolute inset-x-0 top-1/2 border-t-2 border-dashed border-border-secondary" />
-        <motion.span className="absolute top-0 -ml-5 block h-10 w-10" initial={reduce ? false : place(from)} animate={place(at)} transition={{ duration: reduce ? 0 : 0.8, ease: EASE }}>
+        <motion.span className="absolute top-0 -ms-5 block h-10 w-10" initial={reduce ? false : place(from)} animate={place(at)} transition={{ duration: reduce ? 0 : 0.8, ease: EASE }}>
           <Art kind="parcel" className="h-full w-full" />
         </motion.span>
       </div>

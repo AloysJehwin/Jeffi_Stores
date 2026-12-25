@@ -487,7 +487,7 @@ export default function HomepageSectionManager({
                     type="button"
                     disabled={!!blocked}
                     onClick={() => addSection(type)}
-                    className="text-left p-3 rounded-lg border border-border-default hover:border-accent-400 disabled:opacity-40 disabled:cursor-not-allowed"
+                    className="text-start p-3 rounded-lg border border-border-default hover:border-accent-400 disabled:opacity-40 disabled:cursor-not-allowed"
                   >
                     <span className="flex items-center gap-1.5 text-sm font-medium text-foreground">
                       {sectionLabel(type)}
@@ -635,10 +635,10 @@ function SectionRow({
             {badges}
           </div>
         ) : (
-          <button type="button" onClick={() => setExpanded(e => !e)} aria-expanded={expanded} className="flex-1 flex items-center gap-2 text-left min-w-0 max-sm:flex-wrap max-sm:gap-y-1 max-md:min-h-11">
+          <button type="button" onClick={() => setExpanded(e => !e)} aria-expanded={expanded} className="flex-1 flex items-center gap-2 text-start min-w-0 max-sm:flex-wrap max-sm:gap-y-1 max-md:min-h-11">
             <span className="text-sm font-medium text-foreground truncate" title={section.title || label}>{section.title || label}</span>
             {badges}
-            <ChevronDown className={`w-4 h-4 ml-auto shrink-0 text-foreground-muted transition-transform ${expanded ? 'rotate-180' : ''}`} />
+            <ChevronDown className={`w-4 h-4 ms-auto shrink-0 text-foreground-muted transition-transform ${expanded ? 'rotate-180' : ''}`} />
           </button>
         )}
 

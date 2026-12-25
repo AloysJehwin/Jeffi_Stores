@@ -43,6 +43,7 @@ import type { LocalizedSearchEntry } from '@/lib/admin/nav-i18n'
 import { Highlight, Keys, formatCombo, isEditable } from './parts'
 import { useAnchors } from '@/components/admin/anchors/AnchorProvider'
 import { ANCHOR_GO } from '@/lib/admin/search/anchors'
+import { arrowStep } from '@/lib/shared/reading-direction'
 
 export { formatCombo }
 
@@ -388,7 +389,7 @@ export default function AdminSearch({ entries, adminId, onToggleSidebar }: Props
     }
     const input = e.currentTarget
     const atEnd = input.selectionStart === input.value.length && input.selectionEnd === input.value.length
-    if (ghost && (e.key === 'Tab' || (e.key === 'ArrowRight' && atEnd)) && !e.shiftKey) {
+    if (ghost && (e.key === 'Tab' || (arrowStep(e.key, input) === 1 && atEnd)) && !e.shiftKey) {
       e.preventDefault()
       setQuery(activeLabel || query + ghost)
       return
@@ -460,7 +461,7 @@ export default function AdminSearch({ entries, adminId, onToggleSidebar }: Props
     }
     const href = hrefOf(item)
     const name = item.kind === 'nav' ? item.entry.label : item.kind === 'recent' ? item.recent.label : item.label
-    const cls = `flex w-full items-center gap-3 rounded-lg px-2.5 text-left outline-none h-12 sm:h-10 ${isActive ? 'bg-accent-500/10' : ''}`
+    const cls = `flex w-full items-center gap-3 rounded-lg px-2.5 text-start outline-none h-12 sm:h-10 ${isActive ? 'bg-accent-500/10' : ''}`
     const body = (
       <>
         <span
@@ -529,7 +530,7 @@ export default function AdminSearch({ entries, adminId, onToggleSidebar }: Props
                   type="button"
                   onMouseDown={e => e.preventDefault()}
                   onClick={s.action.run}
-                  className="text-[11px] font-medium text-foreground-muted hover:text-foreground max-md:-my-2 max-md:-mr-2 max-md:px-2 max-md:py-2"
+                  className="text-[11px] font-medium text-foreground-muted hover:text-foreground max-md:-my-2 max-md:-me-2 max-md:px-2 max-md:py-2"
                 >
                   {s.action.label}
                 </button>
@@ -559,7 +560,7 @@ export default function AdminSearch({ entries, adminId, onToggleSidebar }: Props
           <span className="inline-flex items-center gap-1.5">
             <Keys keys={[mac ? '⌘' : 'Ctrl', '↵']} /> {t('search.newTab')}
           </span>
-          <span className="ml-auto inline-flex items-center gap-1.5">
+          <span className="ms-auto inline-flex items-center gap-1.5">
             <Keys keys={['Esc']} /> {tc('actions.close')}
           </span>
         </div>
@@ -578,10 +579,10 @@ export default function AdminSearch({ entries, adminId, onToggleSidebar }: Props
             openDesktop ? 'bg-surface-elevated ring-2 ring-accent-500' : 'bg-white/10 ring-1 ring-inset ring-white/10 hover:bg-white/15'
           }`}
         >
-          <Search className={`pointer-events-none absolute left-2.5 h-4 w-4 ${openDesktop ? 'text-foreground-muted' : 'text-white/60'}`} aria-hidden />
+          <Search className={`pointer-events-none absolute start-2.5 h-4 w-4 ${openDesktop ? 'text-foreground-muted' : 'text-white/60'}`} aria-hidden />
           {/* Ghost completion sits under the transparent input, aligned to the typed text. */}
           {openDesktop && ghost && (
-            <div className="pointer-events-none absolute inset-y-0 left-0 right-20 flex items-center overflow-hidden whitespace-pre pl-9 text-sm" aria-hidden>
+            <div className="pointer-events-none absolute inset-y-0 start-0 end-20 flex items-center overflow-hidden whitespace-pre ps-9 text-sm" aria-hidden>
               <span className="invisible">{query}</span>
               <span className="text-foreground-muted">{ghost}</span>
             </div>
@@ -594,11 +595,11 @@ export default function AdminSearch({ entries, adminId, onToggleSidebar }: Props
               if (!desktopBox.current?.contains(e.relatedTarget as Node)) setSurface(null)
             }}
             placeholder={t('search.placeholder')}
-            className={`relative h-full w-full min-w-0 bg-transparent pl-9 pr-20 text-sm focus:outline-none ${
+            className={`relative h-full w-full min-w-0 bg-transparent ps-9 pe-20 text-sm focus:outline-none ${
               openDesktop ? 'text-foreground placeholder:text-foreground-muted' : 'cursor-pointer text-white placeholder:text-white/60'
             }`}
           />
-          <span className="pointer-events-none absolute right-2 flex items-center gap-1.5">
+          <span className="pointer-events-none absolute end-2 flex items-center gap-1.5">
             {openDesktop && loading && <Loader2 className="h-3.5 w-3.5 animate-spin text-foreground-muted" aria-label={t('search.searchingRecords')} />}
             {!openDesktop && mac !== null && <Keys keys={[mac ? '⌘' : 'Ctrl', 'K']} dark />}
           </span>
@@ -606,7 +607,7 @@ export default function AdminSearch({ entries, adminId, onToggleSidebar }: Props
         {openDesktop && (
           <div
             onMouseDown={e => e.preventDefault()}
-            className="absolute left-0 right-0 top-full z-[1100] mt-1.5 flex max-h-[min(560px,calc(100vh-5rem))] flex-col overflow-hidden rounded-xl border border-border-default bg-surface-elevated shadow-2xl"
+            className="absolute start-0 end-0 top-full z-[1100] mt-1.5 flex max-h-[min(560px,calc(100vh-5rem))] flex-col overflow-hidden rounded-xl border border-border-default bg-surface-elevated shadow-2xl"
           >
             {results}
           </div>
@@ -630,7 +631,7 @@ export default function AdminSearch({ entries, adminId, onToggleSidebar }: Props
             </button>
             <div className="relative flex h-9 min-w-0 flex-1 items-center rounded-lg bg-white/10">
               {ghost && (
-                <div className="pointer-events-none absolute inset-y-0 left-0 right-9 flex items-center overflow-hidden whitespace-pre pl-3 text-base" aria-hidden>
+                <div className="pointer-events-none absolute inset-y-0 start-0 end-9 flex items-center overflow-hidden whitespace-pre ps-3 text-base" aria-hidden>
                   <span className="invisible">{query}</span>
                   <span className="text-white/40">{ghost}</span>
                 </div>
@@ -639,7 +640,7 @@ export default function AdminSearch({ entries, adminId, onToggleSidebar }: Props
                 ref={mobileInput}
                 {...comboProps}
                 placeholder={t('search.placeholder')}
-                className="relative h-full w-full min-w-0 bg-transparent pl-3 pr-9 text-base text-white placeholder:text-white/50 focus:outline-none"
+                className="relative h-full w-full min-w-0 bg-transparent ps-3 pe-9 text-base text-white placeholder:text-white/50 focus:outline-none"
               />
               {query && (
                 <button
@@ -649,7 +650,7 @@ export default function AdminSearch({ entries, adminId, onToggleSidebar }: Props
                     mobileInput.current?.focus()
                   }}
                   aria-label={t('search.clear')}
-                  className="hit-44 absolute right-1 flex h-7 w-7 items-center justify-center rounded-md text-white/70"
+                  className="hit-44 absolute end-1 flex h-7 w-7 items-center justify-center rounded-md text-white/70"
                 >
                   {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <X className="h-4 w-4" />}
                 </button>

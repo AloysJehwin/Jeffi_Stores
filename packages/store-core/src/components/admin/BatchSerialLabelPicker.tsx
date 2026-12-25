@@ -503,7 +503,7 @@ export default function BatchSerialLabelPicker({
             type="button"
             onClick={download}
             disabled={downloading || selectedCount === 0}
-            className="w-full sm:w-auto sm:ml-auto px-4 h-control whitespace-nowrap rounded-lg bg-orange-500 hover:bg-orange-600 text-white text-sm font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            className="w-full sm:w-auto sm:ms-auto px-4 h-control whitespace-nowrap rounded-lg bg-orange-500 hover:bg-orange-600 text-white text-sm font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {downloading ? t('labelPreview.generating') : t('labelPreview.downloadCount', { count: totalLabels })}
           </button>
@@ -525,7 +525,7 @@ export default function BatchSerialLabelPicker({
                     setQuery(parts[3] || parts[1] || '')
                   }}
                   placeholder={t('batchLabels.batchSearchPlaceholder')}
-                  inputClassName="w-full px-3 py-1.5 pl-9 rounded-lg border border-border-default bg-surface-secondary text-foreground text-sm placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-orange-400"
+                  inputClassName="w-full px-3 py-1.5 ps-9 rounded-lg border border-border-default bg-surface-secondary text-foreground text-sm placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-orange-400"
                 />
               </div>
             )}
@@ -546,7 +546,7 @@ export default function BatchSerialLabelPicker({
                       <button
                         type="button"
                         onClick={() => toggleBatch(b)}
-                        className="flex items-center gap-3 flex-1 min-w-0 text-left"
+                        className="flex items-center gap-3 flex-1 min-w-0 text-start"
                       >
                         <div
                           className={`w-4 h-4 rounded border-2 flex items-center justify-center shrink-0 ${sel ? 'border-orange-500 bg-orange-500' : 'border-border-strong'}`}
@@ -647,7 +647,7 @@ export default function BatchSerialLabelPicker({
                         })
                     }}
                     placeholder={t('batchLabels.serialSearchPlaceholder')}
-                    inputClassName="w-full px-3 py-1.5 pl-9 rounded-lg border border-border-default bg-surface-secondary text-foreground text-sm placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-orange-400"
+                    inputClassName="w-full px-3 py-1.5 ps-9 rounded-lg border border-border-default bg-surface-secondary text-foreground text-sm placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-orange-400"
                   />
                 </div>
                 {serialProductsLoading ? (
@@ -663,7 +663,7 @@ export default function BatchSerialLabelPicker({
                         key={`${p.product_id}:${p.variant_id || ''}`}
                         type="button"
                         onClick={() => chooseSerialProduct(p)}
-                        className="w-full flex items-center gap-3 px-3 py-2 rounded-lg border border-border-default hover:bg-surface-secondary text-left transition-colors"
+                        className="w-full flex items-center gap-3 px-3 py-2 rounded-lg border border-border-default hover:bg-surface-secondary text-start transition-colors"
                       >
                         <div className="flex-1 min-w-0">
                           <p
@@ -682,7 +682,7 @@ export default function BatchSerialLabelPicker({
                         </div>
                         <span className="text-[11px] text-foreground-muted shrink-0">{t('batchLabels.inStock', { count: String(p.in_stock_count) })}</span>
                         <svg
-                          className="w-4 h-4 text-foreground-muted shrink-0"
+                          className="w-4 h-4 text-foreground-muted shrink-0 rtl:-scale-x-100"
                           fill="none"
                           viewBox="0 0 24 24"
                           stroke="currentColor"
@@ -749,7 +749,7 @@ export default function BatchSerialLabelPicker({
                         key={s.serial_number}
                         type="button"
                         onClick={() => toggleSerial(s.serial_number)}
-                        className={`w-full flex items-center gap-3 px-3 py-1.5 rounded-lg border text-left transition-colors ${sel ? 'border-orange-500 bg-orange-50 dark:bg-orange-900/20' : 'border-border-default hover:bg-surface-secondary'}`}
+                        className={`w-full flex items-center gap-3 px-3 py-1.5 rounded-lg border text-start transition-colors ${sel ? 'border-orange-500 bg-orange-50 dark:bg-orange-900/20' : 'border-border-default hover:bg-surface-secondary'}`}
                       >
                         <div
                           className={`w-4 h-4 rounded border-2 flex items-center justify-center shrink-0 ${sel ? 'border-orange-500 bg-orange-500' : 'border-border-strong'}`}
@@ -768,7 +768,7 @@ export default function BatchSerialLabelPicker({
                         </div>
                         <span className="text-sm font-mono text-foreground truncate" title={s.serial_number}>{s.serial_number}</span>
                         {s.lot_number && (
-                          <span className="text-[10px] text-foreground-muted ml-auto max-w-[40%] shrink-0 truncate" title={s.lot_number}>{t('batchLabels.lot', { lot: s.lot_number })}</span>
+                          <span className="text-[10px] text-foreground-muted ms-auto max-w-[40%] shrink-0 truncate" title={s.lot_number}>{t('batchLabels.lot', { lot: s.lot_number })}</span>
                         )}
                       </button>
                     )

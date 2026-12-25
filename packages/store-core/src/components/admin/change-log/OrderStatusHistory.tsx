@@ -57,7 +57,7 @@ export default function OrderStatusHistory({ orderId, placedAt, version }: { ord
             const last = i === steps.length - 1
             return (
               <li key={s.key} className="relative flex gap-3 pb-3.5 last:pb-0">
-                {!last && <span className="absolute left-[5px] top-3.5 bottom-0 w-px bg-border-default" aria-hidden />}
+                {!last && <span className="absolute start-[5px] top-3.5 bottom-0 w-px bg-border-default" aria-hidden />}
                 <span
                   className={`mt-1 w-[11px] h-[11px] shrink-0 rounded-full border-2 ${
                     last ? 'border-accent-500 bg-accent-500' : 'border-border-strong bg-surface-elevated'

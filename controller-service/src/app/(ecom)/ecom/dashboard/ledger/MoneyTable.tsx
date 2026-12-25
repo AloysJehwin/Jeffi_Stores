@@ -30,7 +30,7 @@ export default function MoneyTable({ columns, footer, minWidth = 'min-w-[700px]'
         <thead>
           <tr>
             {columns.map(c => (
-              <th key={c.label} scope="col" className={`org-sand sticky top-0 z-10 px-4 py-3 text-xs font-semibold uppercase tracking-widest text-foreground-secondary ${c.right ? 'text-right' : 'text-left'}`}>{c.label}</th>
+              <th key={c.label} scope="col" className={`org-sand sticky top-0 z-10 px-4 py-3 text-xs font-semibold uppercase tracking-widest text-foreground-secondary ${c.right ? 'text-end' : 'text-start'}`}>{c.label}</th>
             ))}
           </tr>
         </thead>

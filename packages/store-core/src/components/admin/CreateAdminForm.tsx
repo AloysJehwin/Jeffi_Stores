@@ -8,6 +8,7 @@ import { assignableScopes, roleMayHold } from '@/lib/auth/scopes'
 import ScopeGrid from '@/components/admin/ScopeGrid'
 import ScopePresets from '@/components/admin/ScopePresets'
 import { FormFooter } from '@/components/admin/kit/form'
+import Ltr from '@/components/ui/Ltr'
 
 export default function CreateAdminForm({
   onCreated,
@@ -135,7 +136,7 @@ export default function CreateAdminForm({
             <p className="font-mono font-bold text-green-900 dark:text-green-200 [overflow-wrap:anywhere]">
               {certInfo.fullName || certInfo.email}
             </p>
-            <p className="text-xs text-green-700 dark:text-green-400 [overflow-wrap:anywhere]">{certInfo.email}</p>
+            <p className="text-xs text-green-700 dark:text-green-400 [overflow-wrap:anywhere]"><Ltr>{certInfo.email}</Ltr></p>
           </div>
           {certInfo.p12Password && (
             <div>

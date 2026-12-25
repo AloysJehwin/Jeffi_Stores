@@ -29,6 +29,7 @@ import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { useStoreCurrency } from '@/components/business/store-money'
 import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { addressCountry, countryLine, localityLine } from '@/lib/site/address-lines'
+import Ltr from '@/components/ui/Ltr'
 
 const UPI_HEADERS = { 'X-Auth-Portal': 'business' }
 const SUMMARY_CTA_ID = 'biz-checkout-summary-cta'
@@ -1035,7 +1036,7 @@ function CheckoutPage() {
                                   </>
                                 )}
                               </p>
-                              <p className="ml-auto shrink-0 text-sm font-semibold text-foreground tabular-nums">
+                              <p className="ms-auto shrink-0 text-sm font-semibold text-foreground tabular-nums">
                                 {fmt.money(buyNowTotal)}
                               </p>
                             </div>
@@ -1191,7 +1192,7 @@ function CheckoutPage() {
                   <h2 className="min-w-0 text-xl font-bold text-foreground">{t('address.title')}</h2>
                   <Link
                     href={bp('/business/checkout/review')}
-                    className="shrink-0 inline-flex min-h-11 items-center px-2 -mr-2 text-accent-600 dark:text-accent-400 hover:text-accent-700 text-sm font-medium"
+                    className="shrink-0 inline-flex min-h-11 items-center px-2 -me-2 text-accent-600 dark:text-accent-400 hover:text-accent-700 text-sm font-medium"
                   >
                     {t('address.change')}
                   </Link>
@@ -1395,7 +1396,7 @@ function CheckoutPage() {
                       className="flex min-h-11 items-center gap-3 text-foreground-secondary hover:text-accent-600 dark:hover:text-accent-400 transition-colors"
                     >
                       <Mail className="w-5 h-5 shrink-0 text-accent-500" />
-                      <span className="min-w-0 [overflow-wrap:anywhere]">{storeIdentity.email}</span>
+                      <span className="min-w-0 [overflow-wrap:anywhere]"><Ltr>{storeIdentity.email}</Ltr></span>
                     </a>
                   </div>
                 </div>
@@ -1408,12 +1409,12 @@ function CheckoutPage() {
                 >
                   {isSubmitting ? (
                     <>
-                      <div className="animate-spin w-5 h-5 border-2 border-white border-t-transparent rounded-full mr-2"></div>
+                      <div className="animate-spin w-5 h-5 border-2 border-white border-t-transparent rounded-full me-2"></div>
                       {offlinePay ? t('summary.placing') : t('summary.processing')}
                     </>
                   ) : !offlinePay ? (
                     <>
-                      <Lock className="w-5 h-5 mr-2 shrink-0" />
+                      <Lock className="w-5 h-5 me-2 shrink-0" />
                       {t('summary.pay', {
                         amount: fmt.money(finalTotal),
                       })}
@@ -1421,7 +1422,7 @@ function CheckoutPage() {
                   ) : (
                     <>
                       {t('summary.placeOrder')}
-                      <Check className="w-5 h-5 ml-2 shrink-0" />
+                      <Check className="w-5 h-5 ms-2 shrink-0" />
                     </>
                   )}
                 </button>

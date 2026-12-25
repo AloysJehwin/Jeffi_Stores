@@ -186,7 +186,7 @@ function HeroSlidesField({ block, canWrite, onChange }: { block: Block; canWrite
                 <button type="button" className="p-1.5 rounded border border-border-default disabled:opacity-40" disabled={i === slides.length - 1} onClick={() => move(i, 1)} aria-label={t('siteBuilder.row.moveDown')}>
                   <ArrowDown className="w-3.5 h-3.5" />
                 </button>
-                <button type="button" className="ml-auto inline-flex items-center gap-1 text-xs text-red-600" onClick={() => set(slides.filter(x => x.id !== s.id))}>
+                <button type="button" className="ms-auto inline-flex items-center gap-1 text-xs text-red-600" onClick={() => set(slides.filter(x => x.id !== s.id))}>
                   <Trash2 className="w-3.5 h-3.5" /> {tc('actions.remove')}
                 </button>
               </div>

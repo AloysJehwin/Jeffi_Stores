@@ -67,7 +67,7 @@ export function SearchPick({ options, remote, onPick, placeholder, className = '
                 setQ('')
                 setOpen(false)
               }}
-              className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-sm hover:bg-surface-secondary max-md:min-h-11"
+              className="flex w-full items-center gap-2 px-3 py-1.5 text-start text-sm hover:bg-surface-secondary max-md:min-h-11"
             >
               <span className="min-w-0 flex-1 truncate text-foreground" title={o.label}>{o.label}</span>
               {o.hint && <span className="shrink-0 truncate font-mono text-xs text-foreground-muted">{o.hint}</span>}
@@ -141,7 +141,7 @@ export default function FieldMapEditor({ channel, channelCategory, categoryId, f
         <p className="text-xs text-foreground-muted">{t('channels.fieldMap.sourcesHint')}</p>
         <ol className="flex flex-wrap items-center gap-1.5">
           {sources.map((k, i) => (
-            <li key={k} className="inline-flex items-center gap-1 rounded-full border border-border-default bg-surface-elevated py-0.5 pl-2.5 pr-1 text-xs text-foreground">
+            <li key={k} className="inline-flex items-center gap-1 rounded-full border border-border-default bg-surface-elevated py-0.5 ps-2.5 pe-1 text-xs text-foreground">
               <button type="button" className="hover:text-accent-500" title={t('channels.fieldMap.moveFirst')} onClick={() => move(i, -1)} disabled={!canWrite || i === 0}>
                 {i + 1}. {labelOf(ours, k)}
               </button>

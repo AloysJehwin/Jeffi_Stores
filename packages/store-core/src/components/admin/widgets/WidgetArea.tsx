@@ -86,7 +86,7 @@ export function WidgetArea({ area, kind = 'kpis', fill, className = '', outside,
       onClick={() => setOpen(true)}
       aria-label={t('customize')}
       title={t('customize')}
-      className="absolute -top-2.5 -right-2.5 z-10 !m-0 inline-flex h-7 w-7 items-center justify-center rounded-full border border-border-default bg-surface-elevated text-foreground-muted shadow-sm transition-opacity hover:text-foreground opacity-0 group-hover/wa:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 print:hidden"
+      className="absolute -top-2.5 -end-2.5 z-10 !m-0 inline-flex h-7 w-7 items-center justify-center rounded-full border border-border-default bg-surface-elevated text-foreground-muted shadow-sm transition-opacity hover:text-foreground opacity-0 group-hover/wa:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 print:hidden"
     >
       <SlidersHorizontal className="h-3.5 w-3.5" />
     </button>

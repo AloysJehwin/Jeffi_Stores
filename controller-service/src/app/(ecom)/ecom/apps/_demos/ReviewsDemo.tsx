@@ -26,7 +26,7 @@ export default function ReviewsDemo() {
           {step === 'request' && (
             <div className="flex h-full flex-col items-center justify-center text-center">
               <h3 className="font-display text-xl font-black text-foreground">{t('apps.demos.reviews.deliveredTitle', { id: '#1043', count: 3 })}</h3>
-              <Show when={beat >= 1} x={-40} y={0} className="mt-4 w-full max-w-xs rounded-3xl rounded-bl-md org-sand p-4 text-left">
+              <Show when={beat >= 1} x={-40} y={0} className="mt-4 w-full max-w-xs rounded-3xl rounded-es-md org-sand p-4 text-start">
                 <p className="text-xs font-semibold org-burgundy-text">Nova Shop</p>
                 <p className="mt-1 text-sm text-foreground">{t('apps.demos.reviews.requestCopy')}</p>
                 <div className="mt-3 flex items-center gap-3"><Tile kind="headphones" /><Stars n={0} className="h-5 w-5" /></div>
@@ -86,7 +86,7 @@ export default function ReviewsDemo() {
                     <div key={i} className="flex items-center gap-2 text-[11px] tabular-nums text-foreground-muted">
                       <span className="w-5 shrink-0">{5 - i}★</span>
                       <Bar pct={beat >= 2 ? (n / COUNT) * 100 : 0} color="var(--org-gold)" className="flex-1" />
-                      <span className="w-4 shrink-0 text-right">{n}</span>
+                      <span className="w-4 shrink-0 text-end">{n}</span>
                     </div>
                   ))}
                 </div>

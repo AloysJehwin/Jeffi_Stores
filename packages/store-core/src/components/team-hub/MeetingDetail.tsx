@@ -10,6 +10,7 @@ import PaneHeader from './PaneHeader'
 import { MemberAvatar } from './TeamAvatar'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { meetingWhen, type DirectoryMember } from './shared'
+import Ltr from '@/components/ui/Ltr'
 
 export interface MeetingDetailProps {
   apiBase: string
@@ -113,7 +114,7 @@ export default function MeetingDetail({ apiBase, meeting: m, me, members, gmail 
                     <MemberAvatar name={who?.name ?? a.email} id={who?.adminId ?? a.email} online={who?.online} size="sm" />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm text-foreground">{who?.name ?? a.email}</span>
-                      {who && <span className="block truncate text-[11px] text-foreground-muted">{a.email}</span>}
+                      {who && <span className="block truncate text-[11px] text-foreground-muted"><Ltr>{a.email}</Ltr></span>}
                     </span>
                     <span className={`shrink-0 text-xs font-medium ${r.cls}`}>{r.label}</span>
                   </li>

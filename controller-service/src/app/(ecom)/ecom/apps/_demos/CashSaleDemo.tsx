@@ -48,7 +48,7 @@ export default function CashSaleDemo() {
               <div className="relative mx-auto grid h-28 max-w-sm place-items-center rounded-[2rem] org-band-burgundy sm:h-40">
                 <Laser on={beat < 3} />
                 <Barcode className="h-14 sm:h-20" color="var(--org-band-text)" />
-                <span className="absolute -top-1 right-0 grid h-10 w-10 place-items-center rounded-full bg-surface-elevated font-display text-lg font-black text-foreground shadow">
+                <span className="absolute -top-1 end-0 grid h-10 w-10 place-items-center rounded-full bg-surface-elevated font-display text-lg font-black text-foreground shadow">
                   {Math.min(beat, 3)}
                 </span>
               </div>

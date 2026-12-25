@@ -190,7 +190,7 @@ function Menu({ title: titleProp, record, url: urlProp, className = '', teamBase
                 </div>
               </div>
             )}
-            <button type="button" onClick={() => void copy()} className="flex w-full min-w-0 items-center gap-2 rounded-lg border border-border-default bg-surface-secondary px-3 py-2 text-left text-sm text-foreground hover:bg-surface-elevated">
+            <button type="button" onClick={() => void copy()} className="flex w-full min-w-0 items-center gap-2 rounded-lg border border-border-default bg-surface-secondary px-3 py-2 text-start text-sm text-foreground hover:bg-surface-elevated">
               <Link2 className="h-4 w-4 shrink-0 text-foreground-muted" aria-hidden />
               <span className="shrink-0 font-medium">Copy link</span>
               <span className="min-w-0 flex-1 truncate text-xs text-foreground-muted">{what.url}</span>

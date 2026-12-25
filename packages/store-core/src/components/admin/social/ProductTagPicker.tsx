@@ -105,8 +105,8 @@ export default function ProductTagPicker({
           onChange={setCatalogId}
         />
         <div className="relative">
-          <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-foreground-muted" />
-          <input className={`${inputCls} pl-8`} value={q} onChange={e => setQ(e.target.value)} placeholder={t('socialPosts.productTags.searchPlaceholder')} aria-label={t('socialPosts.productTags.searchLabel')} />
+          <Search className="absolute start-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-foreground-muted" />
+          <input className={`${inputCls} ps-8`} value={q} onChange={e => setQ(e.target.value)} placeholder={t('socialPosts.productTags.searchPlaceholder')} aria-label={t('socialPosts.productTags.searchLabel')} />
         </div>
       </div>
       {error && <p className="text-xs text-red-500 [overflow-wrap:anywhere]">{error}</p>}
@@ -122,7 +122,7 @@ export default function ProductTagPicker({
                 type="button"
                 disabled={on || tags.length >= MAX}
                 onClick={() => add(p)}
-                className="flex w-full items-center gap-2 px-2.5 py-1.5 max-md:min-h-11 text-left text-sm hover:bg-surface-secondary disabled:opacity-50"
+                className="flex w-full items-center gap-2 px-2.5 py-1.5 max-md:min-h-11 text-start text-sm hover:bg-surface-secondary disabled:opacity-50"
               >
                 {p.imageUrl && (
                   // eslint-disable-next-line @next/next/no-img-element

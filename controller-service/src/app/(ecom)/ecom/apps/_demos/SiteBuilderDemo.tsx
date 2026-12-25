@@ -9,7 +9,7 @@ import { CARD, Chip, Film, Press, Rise, Seal, Typed, useFilm } from './motion-b'
 function Toggle({ on }: { on: boolean }) {
   return (
     <span aria-hidden className={clsx('relative h-5 w-9 shrink-0 rounded-full transition-colors duration-500', on ? 'org-burgundy-bg' : 'org-sand')}>
-      <span className={clsx('absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-all duration-500', on ? 'left-[1.1rem]' : 'left-0.5')} />
+      <span className={clsx('absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-all duration-500', on ? 'start-[1.1rem]' : 'start-0.5')} />
     </span>
   )
 }

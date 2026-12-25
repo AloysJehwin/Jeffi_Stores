@@ -86,7 +86,7 @@ function RailNav({ groups, isActive, folded, onToggle, close, drawer }: {
                 onClick={() => onToggle(g.title!)}
                 className="org-square ecom-focus mb-0.5 flex w-full items-center justify-between gap-2 rounded-lg px-3 py-1 max-lg:min-h-11 text-[11px] font-semibold uppercase tracking-widest text-foreground-muted transition-colors hover:text-foreground"
               >
-                <span className="min-w-0 break-words text-left">{t(g.title)}</span>
+                <span className="min-w-0 break-words text-start">{t(g.title)}</span>
                 <ChevronDown className={`h-3.5 w-3.5 shrink-0 transition-transform duration-300 motion-reduce:transition-none ${shut ? '-rotate-90' : ''}`} aria-hidden />
               </button>
             )}
@@ -126,10 +126,10 @@ function RailNav({ groups, isActive, folded, onToggle, close, drawer }: {
                             style={{ borderRadius: 12 }}
                             transition={{ duration: reduce ? 0 : 0.45, ease: EASE }}
                           >
-                            <span className="org-burgundy-bg absolute inset-y-2 left-0 w-[3px] rounded-full" />
+                            <span className="org-burgundy-bg absolute inset-y-2 start-0 w-[3px] rounded-full" />
                           </motion.span>
                         )}
-                        <Icon className={`relative z-10 w-4 h-4 flex-shrink-0 transition-transform duration-200 motion-reduce:transform-none ${active ? 'org-burgundy-text' : 'group-hover:translate-x-0.5'}`} />
+                        <Icon className={`relative z-10 w-4 h-4 flex-shrink-0 transition-transform duration-200 motion-reduce:transform-none ${active ? 'org-burgundy-text' : 'group-hover:translate-x-0.5 rtl:group-hover:-translate-x-0.5'}`} />
                         <span className="relative z-10 min-w-0 break-words">{t(item.label)}</span>
                       </Link>
                     </motion.li>

@@ -190,7 +190,7 @@ export default function DraftConfirmModal({
           {productSku && (
             <p className="text-xs text-foreground-muted mt-1 [overflow-wrap:anywhere]">
               {t('drafts.confirm.sku', { sku: productSku })}
-              {productSku && <CopySku sku={productSku} className="ml-1" />}
+              {productSku && <CopySku sku={productSku} className="ms-1" />}
             </p>
           )}
           <div className="flex items-center gap-1.5 mt-2">

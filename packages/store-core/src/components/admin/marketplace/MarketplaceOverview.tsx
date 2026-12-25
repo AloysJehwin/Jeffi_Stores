@@ -54,7 +54,7 @@ export default function MarketplaceOverview({ channel }: { channel: Channel }) {
       render: e => (
         <span title={e.last_error ?? ''}>
           <Badge tone={EVENT_TONE[e.status] ?? 'muted'}>{word('eventStatus', e.status)}</Badge>
-          {e.source !== 'push' && <span className="ml-1 text-xs text-foreground-muted">{word('eventSource', e.source)}</span>}
+          {e.source !== 'push' && <span className="ms-1 text-xs text-foreground-muted">{word('eventSource', e.source)}</span>}
         </span>
       ),
     },

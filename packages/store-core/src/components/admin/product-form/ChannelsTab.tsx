@@ -194,7 +194,7 @@ export default function ChannelsTab(p: ChannelsTabProps) {
         <div className="flex flex-wrap items-center gap-2">
           <h3 className="text-sm font-semibold uppercase tracking-wide text-foreground">{t('productForm.channels.title')}</h3>
           {p.productId && (
-            <div className="ml-auto">
+            <div className="ms-auto">
               <IconButton icon={RefreshCw} label={t('productForm.channels.checkAgain')} busy={loading} onClick={() => setReload(n => n + 1)} />
             </div>
           )}

@@ -259,7 +259,7 @@ function Slide({ slide, index, count, active, reduced, progress, fgX, fgY }: Sli
               className="ui-btn shape-short-cta inline-flex items-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-bold text-gray-900 shadow-lg transition-colors hover:bg-white/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-black"
             >
               {slide.ctaLabel ?? t('shopNow')}
-              <ArrowRight className="h-4 w-4 rtl:-scale-x-100" aria-hidden="true" />
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
           </motion.div>
         )}

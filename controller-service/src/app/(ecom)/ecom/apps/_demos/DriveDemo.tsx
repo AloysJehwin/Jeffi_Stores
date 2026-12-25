@@ -67,7 +67,7 @@ export default function DriveDemo() {
 
           {step === 'gallery' && (
             <div className="flex h-full flex-col items-center justify-center gap-3 text-center">
-              <div className="w-full max-w-sm text-left"><Row lead={<FileText className="h-5 w-5 shrink-0 ecom-accent-text" aria-hidden />} title="festive-banner.png" sub={t('apps.demos.drive.private')} right={<Status tone={beat >= 3 ? 'ok' : 'neutral'} label={beat >= 3 ? t('apps.demos.drive.public') : t('apps.demos.drive.private')} />} /></div>
+              <div className="w-full max-w-sm text-start"><Row lead={<FileText className="h-5 w-5 shrink-0 ecom-accent-text" aria-hidden />} title="festive-banner.png" sub={t('apps.demos.drive.private')} right={<Status tone={beat >= 3 ? 'ok' : 'neutral'} label={beat >= 3 ? t('apps.demos.drive.public') : t('apps.demos.drive.private')} />} /></div>
               <Show when={beat >= 1}><Press icon={Images} label={t('apps.demos.drive.addGallery')} done={beat >= 3} doneLabel={t('apps.demos.drive.addedGallery')} /></Show>
               <Show when={beat >= 4} className="max-w-xs"><p className="text-sm text-foreground-secondary">{t('apps.demos.drive.copyNote')}</p></Show>
             </div>

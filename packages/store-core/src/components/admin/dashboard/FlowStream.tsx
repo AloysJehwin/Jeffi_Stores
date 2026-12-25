@@ -33,7 +33,7 @@ export function FlowStream({ flow, className = '' }: FlowStreamProps) {
   const hs = stages.map(s => (s.n > 0 ? Math.max(5, (s.n / flow.placed) * MAXH) : 0))
   const cy = H / 2
   return (
-    <div className={className}>
+    <div dir="ltr" className={className}>
       <div className="relative">
         <svg viewBox={`0 0 ${W} ${H}`} className="block h-auto w-full" aria-hidden="true">
           <g style={{ transformOrigin: '0 50%', transformBox: 'fill-box', transform: mounted ? 'scaleX(1)' : 'scaleX(0)', transition: reduced ? undefined : 'transform 600ms cubic-bezier(0.23,1,0.32,1)' }}>
@@ -65,7 +65,7 @@ export function FlowStream({ flow, className = '' }: FlowStreamProps) {
             style={{ left: `${(xs[i] / W) * 100}%` }}
           >
             {s.label}
-            <span className="ml-1 tabular-nums opacity-70">{Math.round((s.n / flow.placed) * 100)}%</span>
+            <span className="ms-1 tabular-nums opacity-70">{Math.round((s.n / flow.placed) * 100)}%</span>
           </span>
         ))}
       </div>

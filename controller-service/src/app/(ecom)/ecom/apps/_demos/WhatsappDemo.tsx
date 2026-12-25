@@ -64,8 +64,8 @@ export default function WhatsappDemo() {
             <p className="min-w-0 flex-1 truncate text-sm font-semibold">Ananya Iyer</p>
             <Chip side tone="ok">{t('apps.demos.whatsapp.windowOpen', { time: '18:40' })}</Chip>
           </div>
-          <Rise show={b >= 1} x={-24} y={0} className="max-w-[85%] self-start rounded-2xl rounded-bl-sm p-3 text-sm bg-surface-elevated">{t('apps.demos.whatsapp.askPay')}</Rise>
-          <div className="max-w-[85%] self-end rounded-2xl rounded-br-sm p-3 text-sm org-sage org-sage-text">
+          <Rise show={b >= 1} x={-24} y={0} className="max-w-[85%] self-start rounded-2xl rounded-es-sm p-3 text-sm bg-surface-elevated">{t('apps.demos.whatsapp.askPay')}</Rise>
+          <div className="max-w-[85%] self-end rounded-2xl rounded-ee-sm p-3 text-sm org-sage org-sage-text">
             <Typed text={t('apps.demos.whatsapp.replyText')} on={b >= 2} />
           </div>
           <Rise show={b >= 3} className="flex flex-wrap gap-1.5">

@@ -21,6 +21,7 @@ import { FileText } from 'lucide-react'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { useStoreCurrency } from '@/components/business/store-money'
 import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
+import Ltr from '@/components/ui/Ltr'
 
 // Quote/invoice pages live on this store's own document host (quotation-{slug}. on a tenant).
 // Only rendered after the client has loaded the data, so reading the host here is hydration-safe.
@@ -417,7 +418,7 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
             {t('quote.myQuotes')}
           </Link>
           <span>/</span>
-          <span className="text-foreground font-mono">{rfq.rfq_number}</span>
+          <span className="text-foreground font-mono"><Ltr>{rfq.rfq_number}</Ltr></span>
         </div>
 
         {/* Header card — full width */}
@@ -765,7 +766,7 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
                           </span>
                           <p className="min-w-0 font-medium text-foreground text-sm break-words">{orig.description}</p>
                         </div>
-                        <div className="sm:pl-7 grid grid-cols-2 gap-3 sm:grid-cols-3">
+                        <div className="sm:ps-7 grid grid-cols-2 gap-3 sm:grid-cols-3">
                           <div>
                             <label className="block text-xs font-medium text-foreground-muted mb-1">
                               {t.rich('quote.edit.quantity', {
@@ -859,7 +860,7 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
 
                           <div className={`flex-1 min-w-0 max-w-[80%] space-y-1.5 ${isAdmin ? '' : 'items-end flex flex-col'}`}>
                             <div
-                              className={`rounded-2xl px-4 py-2.5 text-sm ${isAdmin ? 'bg-surface rounded-tl-none border border-border-default' : 'bg-accent-500 text-white rounded-tr-none'}`}
+                              className={`rounded-2xl px-4 py-2.5 text-sm ${isAdmin ? 'bg-surface rounded-ss-none border border-border-default' : 'bg-accent-500 text-white rounded-se-none'}`}
                             >
                               <p className="whitespace-pre-wrap leading-relaxed [overflow-wrap:anywhere]">
                                 {isAdmin ? <TranslatableText text={msg.message} kind="rfq_message" id={msg.id} endpoint="/api/business/translate" /> : msg.message}
@@ -1072,7 +1073,7 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
                                         onChange={e =>
                                           setCounterPrices(p => ({ ...p, [ci.rfq_item_id]: e.target.value }))
                                         }
-                                        className="w-28 min-h-11 px-2 py-1 border border-border-secondary rounded-md bg-surface text-foreground text-sm text-right focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
+                                        className="w-28 min-h-11 px-2 py-1 border border-border-secondary rounded-md bg-surface text-foreground text-sm text-end focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
                                       />
                                     </div>
                                   </div>
@@ -1216,7 +1217,7 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
             {/* Status timeline */}
             <div className="bg-surface-elevated border border-border-default rounded-xl p-4 sm:p-5">
               <h2 className="text-xs font-semibold text-foreground-muted uppercase tracking-wide mb-4">{t('quote.statusHeading')}</h2>
-              <ol className="relative border-l border-border-default space-y-4 ml-2">
+              <ol className="relative border-s border-border-default space-y-4 ms-2">
                 {(['pending', 'reviewed', 'negotiating', 'offer_accepted', 'converted'] as const).map(s => {
                   const statuses = ['pending', 'reviewed', 'negotiating', 'offer_accepted', 'converted', 'rejected']
                   const currentIdx = statuses.indexOf(rfq.status)
@@ -1224,9 +1225,9 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
                   const done = rfq.status === 'rejected' ? false : currentIdx >= stepIdx
                   const active = rfq.status === s
                   return (
-                    <li key={s} className="ml-4">
+                    <li key={s} className="ms-4">
                       <span
-                        className={`absolute -left-1.5 w-3 h-3 rounded-full border-2 ${active ? 'border-accent-500 bg-accent-500' : done ? 'border-green-500 bg-green-500' : 'border-border-secondary bg-surface'}`}
+                        className={`absolute -start-1.5 w-3 h-3 rounded-full border-2 ${active ? 'border-accent-500 bg-accent-500' : done ? 'border-green-500 bg-green-500' : 'border-border-secondary bg-surface'}`}
                       />
                       <p
                         className={`text-xs font-medium ${active ? 'text-accent-500' : done ? 'text-green-600 dark:text-green-400' : 'text-foreground-muted'}`}
@@ -1237,8 +1238,8 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
                   )
                 })}
                 {rfq.status === 'rejected' && (
-                  <li className="ml-4">
-                    <span className="absolute -left-1.5 w-3 h-3 rounded-full border-2 border-red-500 bg-red-500" />
+                  <li className="ms-4">
+                    <span className="absolute -start-1.5 w-3 h-3 rounded-full border-2 border-red-500 bg-red-500" />
                     <p className="text-xs font-medium text-red-600 dark:text-red-400">{t('quote.status.rejected')}</p>
                   </li>
                 )}
@@ -1249,7 +1250,7 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
 
         {/* Sticky save/cancel bar */}
         {editing && (
-          <div className="fixed bottom-0 left-0 right-0 z-30 bg-surface-elevated border-t border-border-default px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] flex items-center gap-3 shadow-lg">
+          <div className="fixed bottom-0 start-0 end-0 z-30 bg-surface-elevated border-t border-border-default px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] flex items-center gap-3 shadow-lg">
             {saveError && <p className="min-w-0 text-xs text-red-600 dark:text-red-400 flex-1">{saveError}</p>}
             {!saveError && (
               <span className="min-w-0 flex-1 text-xs text-foreground-muted">{t('quote.saveBar.review')}</span>

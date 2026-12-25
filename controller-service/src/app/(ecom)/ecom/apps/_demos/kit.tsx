@@ -185,7 +185,7 @@ export function Field({ label, value, hint }: { label: string; value: ReactNode;
       <span className="text-xs font-medium text-foreground-muted">{label}</span>
       <div className="mt-1 flex items-center justify-between rounded-xl bg-surface-elevated px-3 py-2 text-sm text-foreground">
         <span className="min-w-0 break-words sm:truncate" title={typeof value === 'string' ? value : undefined}>{value}</span>
-        {hint && <span className="ml-2 shrink-0 text-[11px] text-foreground-muted">{hint}</span>}
+        {hint && <span className="ms-2 shrink-0 text-[11px] text-foreground-muted">{hint}</span>}
       </div>
     </label>
   )
@@ -242,7 +242,7 @@ export function Table({ cols, rows }: { cols: string[]; rows: ReactNode[][] }) {
                   r[j + 1] === '' || r[j + 1] == null ? null : (
                     <Fragment key={j}>
                       <dt className="min-w-0 break-words text-foreground-muted">{h}</dt>
-                      <dd className="min-w-0 break-words text-right text-foreground-secondary">{r[j + 1]}</dd>
+                      <dd className="min-w-0 break-words text-end text-foreground-secondary">{r[j + 1]}</dd>
                     </Fragment>
                   )
                 )}
@@ -256,7 +256,7 @@ export function Table({ cols, rows }: { cols: string[]; rows: ReactNode[][] }) {
           <thead className="org-sand text-foreground-secondary">
             <tr>
               {cols.map(h => (
-                <th key={h} className="px-3 py-2 text-left text-xs font-semibold whitespace-nowrap">{h}</th>
+                <th key={h} className="px-3 py-2 text-start text-xs font-semibold whitespace-nowrap">{h}</th>
               ))}
             </tr>
           </thead>

@@ -76,7 +76,7 @@ export function MiniUi({ look, title, className = '' }: { look: MiniUiLook; titl
         <span className="h-1 w-6 rounded-full" style={{ background: `${look.ink}40` }} />
         <span className="h-1 w-5 rounded-full" style={{ background: `${look.ink}40` }} />
         <span className="h-1 w-4 rounded-full" style={{ background: `${look.ink}40` }} />
-        <span className="ml-auto h-2.5 w-2.5 rounded-full" style={{ background: look.accent }} />
+        <span className="ms-auto h-2.5 w-2.5 rounded-full" style={{ background: look.accent }} />
       </div>
       <div className="grid grid-cols-[1fr_auto] items-end gap-3 px-3 pb-3 pt-2.5">
         <div className="min-w-0">
@@ -115,22 +115,22 @@ export function StylePicker({ value, onChange, storeName }: { value: string | nu
     <div>
       {href && <link rel="stylesheet" href={href} />}
       <div role="radiogroup" aria-label={t('studio.stylePicker.label')} className="grid grid-cols-2 gap-3 md:grid-cols-3">
-        <button type="button" role="radio" aria-checked={value === null} onClick={() => onChange(null)} className={`${choiceCardCls(value === null)} ecom-lift relative flex min-h-[9.5rem] min-w-0 flex-col items-start justify-between p-4 text-left`}>
+        <button type="button" role="radio" aria-checked={value === null} onClick={() => onChange(null)} className={`${choiceCardCls(value === null)} ecom-lift relative flex min-h-[9.5rem] min-w-0 flex-col items-start justify-between p-4 text-start`}>
           <Sparkles className="h-5 w-5 org-brown" />
           <span>
             <span className="block text-sm font-semibold text-foreground">{t('studio.stylePicker.aiChoose')}</span>
             <span className="mt-0.5 block text-xs text-foreground-secondary">{t('studio.stylePicker.aiChooseHint')}</span>
           </span>
-          {value === null && <SelectedMark className="absolute right-3 top-3" />}
+          {value === null && <SelectedMark className="absolute end-3 top-3" />}
         </button>
         {UI_STYLES.map((s, n) => (
-          <button key={s.id} type="button" role="radio" aria-checked={value === s.id} onClick={() => onChange(s.id)} className={`${choiceCardCls(value === s.id)} ecom-lift relative flex min-w-0 flex-col overflow-hidden text-left motion-safe:animate-fade-in-up`} style={{ animationDelay: `${Math.min(n, 8) * 70}ms`, animationDuration: '450ms', animationFillMode: 'backwards' }}>
+          <button key={s.id} type="button" role="radio" aria-checked={value === s.id} onClick={() => onChange(s.id)} className={`${choiceCardCls(value === s.id)} ecom-lift relative flex min-w-0 flex-col overflow-hidden text-start motion-safe:animate-fade-in-up`} style={{ animationDelay: `${Math.min(n, 8) * 70}ms`, animationDuration: '450ms', animationFillMode: 'backwards' }}>
             <MiniUi look={styleLook(s)} title={storeName} />
             <span className="block break-words px-3 py-2">
               <span className="block text-sm font-semibold text-foreground">{s.name}</span>
               <span className="block text-xs text-foreground-secondary">{styleBlurb(t, s)}</span>
             </span>
-            {value === s.id && <SelectedMark className="absolute right-2 top-2" />}
+            {value === s.id && <SelectedMark className="absolute end-2 top-2" />}
           </button>
         ))}
       </div>
@@ -163,7 +163,7 @@ export function ReferenceStrip({ references }: { references: BriefReference[] })
             {r.colors.length > 0 ? (
               <span className="flex" aria-label={t('studio.references.colours', { colours: r.colors.slice(0, 5).join(', ') })}>
                 {r.colors.slice(0, 5).map(c => (
-                  <span key={c} className="-ml-1 h-6 w-6 rounded-full border-2 border-surface-elevated first:ml-0" style={{ background: c }} title={c} />
+                  <span key={c} className="-ms-1 h-6 w-6 rounded-full border-2 border-surface-elevated first:ms-0" style={{ background: c }} title={c} />
                 ))}
               </span>
             ) : (

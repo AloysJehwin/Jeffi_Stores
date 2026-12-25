@@ -384,7 +384,7 @@ export function ComputeConfigurator({
             label: p.name,
             content: (
               <>
-                <div className="pr-6 font-semibold text-foreground">{p.name}</div>
+                <div className="pe-6 font-semibold text-foreground">{p.name}</div>
                 <div className="mt-1 text-lg font-bold text-foreground">{t.rich('compute.card.from', { price: inr(planFloorPrice(p)), small })}</div>
                 <div className="mt-1 text-xs text-foreground-secondary">{t('compute.card.included')}</div>
               </>
@@ -470,9 +470,9 @@ export function ComputeConfigurator({
                 label: presetLabel(t, k),
                 content: (
                   <>
-                    <div className="flex items-center justify-between pr-6">
+                    <div className="flex items-center justify-between pe-6">
                       <div className="font-semibold text-foreground">{presetLabel(t, k)}</div>
-                      {recKey === k && <span className="ml-1 shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold org-sage org-sage-text">{t('compute.recommended')}</span>}
+                      {recKey === k && <span className="ms-1 shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold org-sage org-sage-text">{t('compute.recommended')}</span>}
                     </div>
                     <div className="mt-2 space-y-0.5 text-sm">
                       {onServer != null && (

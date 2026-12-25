@@ -104,7 +104,7 @@ const CtaPill = ({ label, className }: { label: string; className: string }) => 
     className={`ui-btn inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-xs font-bold text-gray-900 shadow-sm sm:text-sm ${className}`}
   >
     {label}
-    <ArrowRight className="h-4 w-4 transition-transform rtl:-scale-x-100 motion-safe:group-hover:translate-x-0.5 rtl:motion-safe:group-hover:-translate-x-0.5" aria-hidden="true" />
+    <ArrowRight className="h-4 w-4 transition-transform motion-safe:group-hover:translate-x-0.5 rtl:motion-safe:group-hover:translate-x-0.5" aria-hidden="true" />
   </span>
 )
 

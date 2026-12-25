@@ -39,12 +39,12 @@ const TONES = {
   site: {
     label: 'text-foreground-secondary',
     trigger:
-      'w-full h-9 flex items-center justify-between border border-primary-300 bg-surface px-3 text-left text-sm text-foreground transition-colors hover:border-primary-500 focus:outline-none focus:ring-2 focus:ring-accent-500 disabled:opacity-60 cursor-pointer [border-radius:var(--radius-button)] [font-family:var(--font-body)]',
+      'w-full h-9 flex items-center justify-between border border-primary-300 bg-surface px-3 text-start text-sm text-foreground transition-colors hover:border-primary-500 focus:outline-none focus:ring-2 focus:ring-accent-500 disabled:opacity-60 cursor-pointer [border-radius:var(--radius-button)] [font-family:var(--font-body)]',
   },
   bar: {
     label: 'text-white/80',
     trigger:
-      'w-full h-8 flex items-center justify-between rounded-lg border border-white/20 bg-transparent px-2.5 text-left text-xs sm:text-sm text-white transition-colors hover:border-white/40 focus:outline-none focus:ring-2 focus:ring-accent-400 disabled:opacity-60 cursor-pointer',
+      'w-full h-8 flex items-center justify-between rounded-lg border border-white/20 bg-transparent px-2.5 text-start text-xs sm:text-sm text-white transition-colors hover:border-white/40 focus:outline-none focus:ring-2 focus:ring-accent-400 disabled:opacity-60 cursor-pointer',
   },
 }
 

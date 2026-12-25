@@ -26,7 +26,7 @@ export default function LabelsDemo() {
     <hr key="b" className="border-foreground" />,
     <p key="to" className="font-sans text-xs font-semibold">{to}</p>,
     <p key="from" className="font-sans text-xs text-foreground-secondary">{from}</p>,
-    <p key="sort" className="text-right text-lg font-black">MAA / 01</p>,
+    <p key="sort" className="text-end text-lg font-black">MAA / 01</p>,
   ]
   return (
     <Film steps={STEPS} beats={[3, 5, label.length, 4]} caption={t('apps.demos.labels.caption')}>
@@ -51,7 +51,7 @@ export default function LabelsDemo() {
             <div className="mx-auto max-w-xs text-center">
               <h3 className="font-display text-xl font-black text-foreground">{t('apps.demos.labels.shippingTitle')}</h3>
               <p className="mt-1 text-xs text-foreground-secondary">{t('apps.demos.labels.shippingCopy')}</p>
-              <div className="mt-3 space-y-2 rounded-2xl border-2 border-dashed border-border-secondary p-3 text-left text-xs">
+              <div className="mt-3 space-y-2 rounded-2xl border-2 border-dashed border-border-secondary p-3 text-start text-xs">
                 <Show when={beat >= 1} y={6}><p className="font-bold text-foreground">{courier}</p></Show>
                 <Show when={beat >= 2} x={-30} y={0}><Barcode className="h-12" /><p className="mt-1 text-center font-mono text-foreground">{AWB}</p></Show>
                 <Show when={beat >= 3} y={6}><p className="text-foreground">{to}</p><p className="text-foreground-muted">{from}</p></Show>
@@ -75,7 +75,7 @@ export default function LabelsDemo() {
                 </div>
                 <p className="text-center font-mono text-sm text-foreground">{AWB}</p>
                 <p className="text-xs text-foreground-secondary">{to}</p>
-                <Stamp when={beat >= 2} className="absolute -top-3 right-0">
+                <Stamp when={beat >= 2} className="absolute -top-3 end-0">
                   <span className="grid h-14 w-14 place-items-center rounded-full org-burgundy-bg"><ScanLine className="h-7 w-7" /></span>
                 </Stamp>
               </div>

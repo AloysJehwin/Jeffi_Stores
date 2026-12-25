@@ -96,7 +96,7 @@ export function useRecordCard(ref: RecordRef | null): RecordCard | undefined {
 }
 
 export const pill = 'inline-flex h-5 items-center rounded-full bg-surface-secondary px-2 text-[10px] font-medium capitalize text-foreground-secondary'
-const shell = 'flex min-w-0 items-center gap-2.5 rounded-xl border border-border-default bg-surface px-2.5 py-2 text-left'
+const shell = 'flex min-w-0 items-center gap-2.5 rounded-xl border border-border-default bg-surface px-2.5 py-2 text-start'
 
 /** One shared record. Denied and missing cards carry no data, only a plain sentence. */
 export function RecordCardView({ record, className = '' }: { record: RecordRef; className?: string }) {
@@ -178,7 +178,7 @@ export function RecordChip({ record, label, onRemove }: { record: RecordRef; lab
   const Icon = meta.icon
   const text = label ?? (card?.access === 'ok' ? card.title : meta.label)
   return (
-    <span className="inline-flex h-7 max-w-[16rem] shrink-0 items-center gap-1.5 rounded-full border border-border-default bg-surface-secondary pl-2 pr-1 text-xs text-foreground">
+    <span className="inline-flex h-7 max-w-[16rem] shrink-0 items-center gap-1.5 rounded-full border border-border-default bg-surface-secondary ps-2 pe-1 text-xs text-foreground">
       <Icon className="h-3.5 w-3.5 shrink-0 text-violet-500" aria-hidden />
       <span className="truncate">{text}</span>
       {onRemove && (

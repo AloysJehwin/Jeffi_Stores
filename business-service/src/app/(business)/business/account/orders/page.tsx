@@ -16,6 +16,7 @@ import { useInfiniteList, InfiniteFooter } from '@/components/admin/kit/infinite
 import { PaymentOnItsWay } from '@/components/shared/StripePayRow'
 import { OrdersListSkeleton, OrderCardsSkeleton } from '@/components/visitor/skeletons/account'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import Ltr from '@/components/ui/Ltr'
 
 interface OrderItem {
   id: string
@@ -252,7 +253,7 @@ export default function OrdersPage() {
                             href={bp(`/business/account/orders/${order.id}`)}
                             className="font-mono text-sm font-semibold text-foreground hover:text-accent-500 hover:underline transition-colors truncate"
                           >
-                            {order.order_number}
+                            <Ltr>{order.order_number}</Ltr>
                           </Link>
                           <span
                             className={`ui-badge flex-shrink-0 inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${getStatusColor(order.status)}`}
@@ -304,7 +305,7 @@ export default function OrdersPage() {
                                       : Math.round(Number(firstItem.quantity)),
                                 })}
                                 {extraItems > 0 && (
-                                  <span className="ml-1.5 text-foreground-muted">
+                                  <span className="ms-1.5 text-foreground-muted">
                                     {t('orders.list.moreItems', { count: extraItems })}
                                   </span>
                                 )}
@@ -318,7 +319,7 @@ export default function OrdersPage() {
                             className="inline-flex items-center min-h-11 text-accent-600 hover:text-accent-700 dark:text-accent-400 dark:hover:text-accent-300 font-medium text-sm"
                           >
                             {t('orders.list.viewDetails')}
-                            <svg className="w-4 h-4 ml-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <svg className="w-4 h-4 ms-1 rtl:-scale-x-100" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
                             </svg>
                           </Link>
@@ -327,7 +328,7 @@ export default function OrdersPage() {
                               type="button"
                               onClick={() => handleCancelOrder(order.id)}
                               disabled={cancellingOrderId === order.id}
-                              className="min-h-11 -mr-2 px-2 text-right text-red-600 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300 text-xs font-medium disabled:opacity-50"
+                              className="min-h-11 -me-2 px-2 text-end text-red-600 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300 text-xs font-medium disabled:opacity-50"
                             >
                               {cancellingOrderId === order.id ? t('order.submitting') : t('order.requestCancellation')}
                             </button>
@@ -347,7 +348,7 @@ export default function OrdersPage() {
                                 href={bp(`/business/account/orders/${order.id}`)}
                                 className="font-mono text-sm font-medium text-foreground hover:text-accent-500 hover:underline transition-colors"
                               >
-                                {order.order_number}
+                                <Ltr>{order.order_number}</Ltr>
                               </Link>
                             </div>
                             <div>
@@ -451,7 +452,7 @@ export default function OrdersPage() {
                             className="inline-flex items-center min-h-11 lg:min-h-0 text-accent-600 hover:text-accent-700 dark:text-accent-400 dark:hover:text-accent-300 font-medium text-sm"
                           >
                             {t('orders.list.viewOrderDetails')}
-                            <svg className="w-4 h-4 ml-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <svg className="w-4 h-4 ms-1 rtl:-scale-x-100" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
                             </svg>
                           </Link>

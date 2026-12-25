@@ -89,7 +89,7 @@ export default function GoogleTaxonomyPicker({
       <input type="hidden" name={name} value={value} />
       <div ref={row} className="flex gap-2">
         <div className="relative min-w-0 flex-1">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-foreground-muted" />
+          <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-foreground-muted" />
           <input
             type="text"
             id={name}
@@ -99,7 +99,7 @@ export default function GoogleTaxonomyPicker({
               setOpen(true)
             }}
             onFocus={() => setOpen(true)}
-            className={`${fieldInputCls} pl-9 pr-8`}
+            className={`${fieldInputCls} ps-9 pe-8`}
             placeholder={t('taxonomy.placeholder')}
             autoComplete="off"
           />
@@ -108,7 +108,7 @@ export default function GoogleTaxonomyPicker({
               type="button"
               aria-label={t('taxonomy.clear')}
               onClick={() => setValue('')}
-              className="absolute right-2 top-1/2 -translate-y-1/2 text-foreground-muted hover:text-foreground"
+              className="absolute end-2 top-1/2 -translate-y-1/2 text-foreground-muted hover:text-foreground"
             >
               <X className="h-4 w-4" />
             </button>
@@ -133,7 +133,7 @@ export default function GoogleTaxonomyPicker({
               <button
                 type="button"
                 onClick={() => pick(r)}
-                className="block w-full px-3 py-2 text-left text-sm hover:bg-surface-secondary"
+                className="block w-full px-3 py-2 text-start text-sm hover:bg-surface-secondary"
               >
                 <span className="text-foreground">{r.path.split(' > ').pop()}</span>
                 <span className="block text-xs text-foreground-muted">

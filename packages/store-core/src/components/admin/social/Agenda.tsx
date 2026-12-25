@@ -71,7 +71,7 @@ export default function Agenda({
                           type="button"
                           aria-expanded={isOpen}
                           onClick={() => setOpen(isOpen ? null : id)}
-                          className="flex min-h-11 w-full items-center gap-2 rounded-lg border border-border-default px-3 py-2 text-left hover:bg-surface-secondary"
+                          className="flex min-h-11 w-full items-center gap-2 rounded-lg border border-border-default px-3 py-2 text-start hover:bg-surface-secondary"
                         >
                           <span className="min-w-0 flex-1">
                             <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-foreground-muted">

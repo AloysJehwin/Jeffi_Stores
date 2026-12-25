@@ -65,7 +65,7 @@ const COPY_FIELDS = [
 ]
 
 const INPUT_CLASS =
-  'w-full pl-3 pr-9 h-control rounded-lg border border-border-default bg-surface text-sm focus:outline-none focus:ring-2 focus:ring-accent-400 disabled:opacity-60'
+  'w-full ps-3 pe-9 h-control rounded-lg border border-border-default bg-surface text-sm focus:outline-none focus:ring-2 focus:ring-accent-400 disabled:opacity-60'
 
 const BADGE_COLORS = [
   { value: 'bg-primary-500', color: 'primary', swatch: '#7c3aed' },

@@ -50,8 +50,8 @@ export default function SupportDemo() {
 
       {film.step === 'assistant' && (
         <>
-          <Rise show={b >= 1} x={-24} y={0} className="max-w-[85%] self-start rounded-2xl rounded-bl-sm p-3 text-sm bg-surface-elevated">{t('apps.demos.support.askWhere', { id: '#1043' })}</Rise>
-          <Rise show={b >= 2} x={24} y={0} className="max-w-[85%] self-end rounded-2xl rounded-br-sm p-3 text-sm org-rose">
+          <Rise show={b >= 1} x={-24} y={0} className="max-w-[85%] self-start rounded-2xl rounded-es-sm p-3 text-sm bg-surface-elevated">{t('apps.demos.support.askWhere', { id: '#1043' })}</Rise>
+          <Rise show={b >= 2} x={24} y={0} className="max-w-[85%] self-end rounded-2xl rounded-ee-sm p-3 text-sm org-rose">
             <p className="mb-0.5 text-[11px] font-semibold ecom-accent-text">{t('apps.demos.support.assistantAuto')}</p>
             {t('apps.demos.support.assistantAnswer')}
           </Rise>

@@ -23,15 +23,15 @@ export function CalendarGridLoading() {
         <CardsLoading />
       </div>
       <div className="overflow-x-auto max-md:hidden">
-        <div className="grid grid-cols-7 border-l border-t border-border-default sm:min-w-[700px]">
+        <div className="grid grid-cols-7 border-s border-t border-border-default sm:min-w-[700px]">
           {WEEKDAYS.map(w => (
-            <div key={w} className="min-w-0 border-b border-r border-border-default bg-surface-secondary px-1 py-1 text-center text-xs text-foreground-muted sm:px-2 sm:text-left">
+            <div key={w} className="min-w-0 border-b border-e border-border-default bg-surface-secondary px-1 py-1 text-center text-xs text-foreground-muted sm:px-2 sm:text-start">
               {/* i18n-keys: admin.marketing.socialPosts.weekdays.* */}
               {t(`socialPosts.weekdays.${w}`)}
             </div>
           ))}
           {Array.from({ length: 35 }).map((_, i) => (
-            <div key={i} className="min-h-[52px] border-b border-r border-border-default p-1 sm:min-h-[92px]">
+            <div key={i} className="min-h-[52px] border-b border-e border-border-default p-1 sm:min-h-[92px]">
               <Sk className="h-3 w-4" />
             </div>
           ))}

@@ -516,7 +516,7 @@ function BusinessSignUpPage() {
             <div className="mb-8">
               <Link
                 href="/"
-                className="text-sm text-foreground-muted hover:text-foreground mb-4 -ml-1 px-1 min-h-11 inline-flex items-center gap-1"
+                className="text-sm text-foreground-muted hover:text-foreground mb-4 -ms-1 px-1 min-h-11 inline-flex items-center gap-1"
               >
                 {ts('backToStore')}
               </Link>
@@ -573,7 +573,7 @@ function BusinessSignUpPage() {
                   >
                     {formBusy ? (
                       <>
-                        <div className="animate-spin w-5 h-5 border-2 border-white border-t-transparent rounded-full mr-2" />
+                        <div className="animate-spin w-5 h-5 border-2 border-white border-t-transparent rounded-full me-2" />
                         {ts('email.sending')}
                       </>
                     ) : (
@@ -676,7 +676,7 @@ function BusinessSignUpPage() {
                 >
                   {formBusy ? (
                     <>
-                      <div className="animate-spin w-5 h-5 border-2 border-white border-t-transparent rounded-full mr-2" />
+                      <div className="animate-spin w-5 h-5 border-2 border-white border-t-transparent rounded-full me-2" />
                       {t('verifying')}
                     </>
                   ) : (
@@ -809,16 +809,16 @@ function BusinessSignUpPage() {
                       maxLength={6}
                       value={pinCode}
                       onChange={e => handlePinChange(e.target.value)}
-                      className={`${inputCls} pr-8`}
+                      className={`${inputCls} pe-8`}
                       placeholder={t('details.pinPlaceholder')}
                     />
                     {pinLookupState === 'loading' && (
-                      <div className="absolute right-2.5 top-1/2 -translate-y-1/2">
+                      <div className="absolute end-2.5 top-1/2 -translate-y-1/2">
                         <div className="w-4 h-4 border-2 border-accent-500 border-t-transparent rounded-full animate-spin" />
                       </div>
                     )}
                     {pinLookupState === 'found' && (
-                      <div className="absolute right-2.5 top-1/2 -translate-y-1/2 text-green-500">
+                      <div className="absolute end-2.5 top-1/2 -translate-y-1/2 text-green-500">
                         <svg
                           className="w-4 h-4"
                           fill="none"
@@ -831,7 +831,7 @@ function BusinessSignUpPage() {
                       </div>
                     )}
                     {pinLookupState === 'error' && (
-                      <div className="absolute right-2.5 top-1/2 -translate-y-1/2 text-red-400">
+                      <div className="absolute end-2.5 top-1/2 -translate-y-1/2 text-red-400">
                         <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                           <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
                         </svg>
@@ -958,7 +958,7 @@ function BusinessSignUpPage() {
                 >
                   {formBusy ? (
                     <>
-                      <div className="animate-spin w-5 h-5 border-2 border-white border-t-transparent rounded-full mr-2" />
+                      <div className="animate-spin w-5 h-5 border-2 border-white border-t-transparent rounded-full me-2" />
                       {t('details.submitting')}
                     </>
                   ) : (

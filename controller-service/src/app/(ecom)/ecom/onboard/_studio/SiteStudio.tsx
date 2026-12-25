@@ -487,7 +487,7 @@ function BuildButton({ free, chosen, built, waits, onBuild }: { free: 'available
       </button>
     )
   if (free === 'used')
-    return <p className="max-w-sm text-right text-xs text-foreground-muted">{t('studio.freeUsed')}</p>
+    return <p className="max-w-sm text-end text-xs text-foreground-muted">{t('studio.freeUsed')}</p>
   return (
     <button type="button" onClick={onBuild} disabled={!chosen} className={primaryBtn} title={chosen ? undefined : t('studio.site.pickFirst')}>
       {waits ? <Check className="h-4 w-4" /> : <Sparkles className="h-4 w-4" />}

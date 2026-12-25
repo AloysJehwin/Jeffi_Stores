@@ -109,7 +109,7 @@ function FilterSection({
         onClick={() => setOpen(o => !o)}
         className={`w-full flex items-center justify-between px-3 py-2 max-md:py-3.5 bg-surface-secondary hover:bg-surface-secondary/80 transition-colors rounded-t-lg ${!isOpen ? 'rounded-b-lg' : ''}`}
       >
-        <div className="flex min-w-0 items-center gap-2 text-left">
+        <div className="flex min-w-0 items-center gap-2 text-start">
           <span className="min-w-0 break-words text-[11px] font-semibold uppercase tracking-wide text-foreground-muted">{title}</span>
           {activeCount > 0 && (
             <span className="px-1.5 py-0.5 text-[10px] font-bold bg-accent-500 text-white rounded-full leading-none">
@@ -173,7 +173,7 @@ function MultiSelectField({
         data-msf-btn={name}
         onClick={open}
         onKeyDown={onKey}
-        className={`w-full bg-surface border text-left transition-all cursor-pointer flex items-center justify-between rounded-lg px-2 h-control max-md:h-11 text-sm gap-2
+        className={`w-full bg-surface border text-start transition-all cursor-pointer flex items-center justify-between rounded-lg px-2 h-control max-md:h-11 text-sm gap-2
           ${isOpen ? 'border-accent-500 ring-2 ring-accent-500' : 'border-border-secondary hover:border-border-default'}
           ${selected.length > 0 ? 'text-foreground' : 'text-foreground-muted'}`}
       >
@@ -205,7 +205,7 @@ function MultiSelectField({
                   key={o.value}
                   type="button"
                   onClick={() => toggle(o.value)}
-                  className={`w-full flex items-center gap-2 px-3 py-1.5 max-md:py-3 text-sm text-left hover:bg-surface-secondary transition-colors ${isSel ? 'text-accent-600 dark:text-accent-400 font-medium' : 'text-foreground-secondary'}`}
+                  className={`w-full flex items-center gap-2 px-3 py-1.5 max-md:py-3 text-sm text-start hover:bg-surface-secondary transition-colors ${isSel ? 'text-accent-600 dark:text-accent-400 font-medium' : 'text-foreground-secondary'}`}
                 >
                   <span
                     className={`w-4 h-4 rounded border flex-shrink-0 flex items-center justify-center ${isSel ? 'bg-accent-500 border-accent-500' : 'border-border-secondary'}`}
@@ -381,7 +381,7 @@ export default function AdvancedFilterPanel({
 
   // Scrolls on its own: the filter card is sticky, and the spec sections can outgrow the screen.
   const sectionList = (inSheet = false) => (
-    <div className={inSheet ? 'space-y-1.5' : 'max-h-[50vh] overflow-y-auto overscroll-contain space-y-1.5 pr-1'}>
+    <div className={inSheet ? 'space-y-1.5' : 'max-h-[50vh] overflow-y-auto overscroll-contain space-y-1.5 pe-1'}>
       {sections.map(section => {
         const sectionFields = fields.filter(f => (f.section || 'General') === section)
         const sectionActive = sectionFields.filter(f => fieldIsActive(f, searchParams)).length
@@ -416,7 +416,7 @@ export default function AdvancedFilterPanel({
             className={`relative inline-flex h-5 w-9 flex-shrink-0 rounded-full border-2 transition-colors ${isOn ? 'bg-accent-500 border-accent-500' : 'bg-border-secondary border-border-secondary'}`}
           >
             <span
-              className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${isOn ? 'translate-x-4' : 'translate-x-0'}`}
+              className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${isOn ? 'translate-x-4 rtl:-translate-x-4' : 'translate-x-0'}`}
             />
           </span>
           <span
@@ -481,24 +481,24 @@ export default function AdvancedFilterPanel({
       return (
         <div className="col-span-2 flex items-center gap-2">
           <div className="relative min-w-0 flex-1">
-            {u && <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs text-foreground-muted">{u}</span>}
+            {u && <span className="absolute start-2.5 top-1/2 -translate-y-1/2 text-xs text-foreground-muted">{u}</span>}
             <input
               type="number"
               min={0}
               placeholder={t('filters.min')}
-              className={`${inputCls} ${u ? 'pl-6' : ''}`}
+              className={`${inputCls} ${u ? 'ps-6' : ''}`}
               value={local[minName] || ''}
               onChange={e => setLocalVal(minName, e.target.value)}
             />
           </div>
           <span className="text-foreground-muted flex-shrink-0">–</span>
           <div className="relative min-w-0 flex-1">
-            {u && <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs text-foreground-muted">{u}</span>}
+            {u && <span className="absolute start-2.5 top-1/2 -translate-y-1/2 text-xs text-foreground-muted">{u}</span>}
             <input
               type="number"
               min={0}
               placeholder={t('filters.max')}
-              className={`${inputCls} ${u ? 'pl-6' : ''}`}
+              className={`${inputCls} ${u ? 'ps-6' : ''}`}
               value={local[maxName] || ''}
               onChange={e => setLocalVal(maxName, e.target.value)}
             />

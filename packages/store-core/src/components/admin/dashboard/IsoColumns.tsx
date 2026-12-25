@@ -220,7 +220,7 @@ export function IsoColumns({ days, mode, today, subject: subjectProp, unit: unit
   if (empty) return <p className="py-10 text-center text-xs text-foreground-muted">{emptyText}</p>
 
   return (
-    <div className={className}>
+    <div dir="ltr" className={className}>
       <div
         ref={root}
         className="relative select-none overflow-hidden rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-accent-500"

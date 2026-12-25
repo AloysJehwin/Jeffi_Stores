@@ -68,7 +68,7 @@ export default function ShelvingDemo() {
               <div className="relative w-full max-w-60 rounded-2xl bg-surface-elevated p-4 text-center shadow-lg">
                 <b className="font-display text-2xl font-black">A-02-3-B</b>
                 <Barcode className="mt-2 h-12" />
-                <Stamp when={beat >= 3} className="absolute -right-2 -top-3"><span className="rounded-full org-burgundy-bg px-3 py-1 text-xs font-bold">QR</span></Stamp>
+                <Stamp when={beat >= 3} className="absolute -end-2 -top-3"><span className="rounded-full org-burgundy-bg px-3 py-1 text-xs font-bold">QR</span></Stamp>
               </div>
               <Show when={beat >= 1}><Chip>{t('apps.demos.shelving.labelCount', { count: 4 })}</Chip></Show>
               <Show when={beat >= 2}><Press icon={Printer} label={t('apps.demos.shelving.download')} done={beat >= 4} doneLabel={t('apps.demos.shelving.downloaded')} /></Show>

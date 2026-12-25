@@ -8,6 +8,7 @@ import { useTranslations } from 'next-intl'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import PreferredLanguageField from '@/components/i18n/PreferredLanguageField'
 import { Zari } from '../../_ui/motion'
+import Ltr from '@/components/ui/Ltr'
 
 export function ConsoleBrand() {
   return (
@@ -40,7 +41,7 @@ export function ConsoleOwner({ owner, language = false }: { owner: { email: stri
       <div className="flex items-center justify-between gap-2 px-1 pt-1">
         <div className="min-w-0">
           <div className="text-sm font-medium text-foreground truncate" title={owner.name || owner.email}>{owner.name || owner.email}</div>
-          {owner.name && <div className="text-xs text-foreground-muted truncate" title={owner.email}>{owner.email}</div>}
+          {owner.name && <div className="text-xs text-foreground-muted truncate" title={owner.email}><Ltr>{owner.email}</Ltr></div>}
         </div>
         <button
           onClick={signOut}
@@ -86,11 +87,11 @@ export default function ConsoleFrame({
 
   return (
     <div className="ecom-console min-h-screen lg:grid lg:grid-cols-[264px_1fr]">
-      <aside className="hidden lg:block sticky top-0 h-screen overflow-y-auto border-r border-border-default bg-surface p-5">{rail(close)}</aside>
+      <aside className="hidden lg:block sticky top-0 h-screen overflow-y-auto border-e border-border-default bg-surface p-5">{rail(close)}</aside>
 
       {/* Mobile top bar + drawer */}
       <div className="lg:hidden sticky top-0 z-30 flex items-center justify-between gap-2 h-14 px-4 border-b border-border-default bg-surface">
-        <button onClick={() => setOpen(true)} className="shrink-0 p-3 -ml-3 rounded-full ecom-hover" aria-label={t('console.openMenu')} aria-expanded={open}>
+        <button onClick={() => setOpen(true)} className="shrink-0 p-3 -ms-3 rounded-full ecom-hover" aria-label={t('console.openMenu')} aria-expanded={open}>
           <Menu className="w-5 h-5" />
         </button>
         <span className="min-w-0 flex-1 truncate text-center font-display font-black text-foreground" title={typeof title === 'string' ? title : undefined}>{title}</span>
@@ -101,10 +102,10 @@ export default function ConsoleFrame({
         {open && (
           <motion.div key="drawer" className="lg:hidden fixed inset-0 z-40" role="dialog" aria-modal="true" aria-label={t('console.menuLabel')} exit={{ opacity: 1, transition: slide }}>
             <motion.div className="absolute inset-0" style={{ background: 'rgb(36 20 24 / 0.4)' }} onClick={close} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={slide} />
-            <motion.aside className="absolute inset-y-0 left-0 w-[280px] max-w-[85vw] bg-surface p-5 shadow-2xl overflow-y-auto" initial={{ x: '-100%' }} animate={{ x: 0 }} exit={{ x: '-100%' }} transition={slide}>
+            <motion.aside className="absolute inset-y-0 start-0 w-[280px] max-w-[85vw] bg-surface p-5 shadow-2xl overflow-y-auto" initial={{ x: '-100%' }} animate={{ x: 0 }} exit={{ x: '-100%' }} transition={slide}>
               <button
                 onClick={close}
-                className="absolute top-3 right-2 p-3 rounded-full ecom-hover"
+                className="absolute top-3 end-2 p-3 rounded-full ecom-hover"
                 aria-label={t('console.closeMenu')}
               >
                 <X className="w-5 h-5" />

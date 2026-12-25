@@ -147,7 +147,7 @@ export function SortTh({
   return (
     <th
       aria-sort={s === 'asc' ? 'ascending' : s === 'desc' ? 'descending' : undefined}
-      className={`cursor-pointer select-none whitespace-nowrap hover:text-foreground ${align === 'right' ? 'text-right' : align === 'center' ? 'text-center' : 'text-left'} ${className}`}
+      className={`cursor-pointer select-none whitespace-nowrap hover:text-foreground ${align === 'right' ? 'text-end' : align === 'center' ? 'text-center' : 'text-start'} ${className}`}
       onClick={() => cycle(col.key, col.type)}
     >
       <span className={`inline-flex items-center gap-1 ${align === 'right' ? 'flex-row-reverse' : ''}`}>

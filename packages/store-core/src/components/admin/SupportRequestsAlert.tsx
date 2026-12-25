@@ -34,9 +34,9 @@ export default function SupportRequestsAlert() {
         </span>
         <h2 className="min-w-0 text-sm font-semibold uppercase tracking-wide text-foreground">
           {t('shell.supportRequests.title')}
-          <span className="ml-2 bg-red-500 text-white text-xs font-bold px-2 py-0.5 rounded-full">{sessions.length}</span>
+          <span className="ms-2 bg-red-500 text-white text-xs font-bold px-2 py-0.5 rounded-full">{sessions.length}</span>
         </h2>
-        <a href={ap('/admin/support')} className="ml-auto shrink-0 whitespace-nowrap text-xs font-medium text-primary-600 hover:underline">
+        <a href={ap('/admin/support')} className="ms-auto shrink-0 whitespace-nowrap text-xs font-medium text-primary-600 hover:underline">
           {t('shell.supportRequests.openInbox')}
         </a>
       </div>
@@ -56,7 +56,7 @@ export default function SupportRequestsAlert() {
                 <p title={s.handoffReason || s.lastMessage?.text || s.customer.email || s.customer.phone || undefined} className="text-xs text-foreground-muted truncate">{s.handoffReason || s.lastMessage?.text || s.customer.email || s.customer.phone}</p>
               </div>
             </div>
-            <div className="flex items-center gap-3 shrink-0 ml-3">
+            <div className="flex items-center gap-3 shrink-0 ms-3">
               <span className="text-xs text-red-600 dark:text-red-400 font-semibold">{t('shell.supportRequests.waiting', { time: ago(s.handoffAt ?? s.createdAt) })}</span>
               <ChevronRight className="w-4 h-4 text-foreground-muted group-hover:text-red-500 transition-colors" />
             </div>

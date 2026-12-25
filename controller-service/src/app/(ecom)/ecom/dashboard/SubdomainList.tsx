@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { motion, useReducedMotion } from 'motion/react'
 import { Stagger, StaggerItem } from '../_ui/motion'
+import Ltr from '@/components/ui/Ltr'
 
 interface SubdomainEntry {
   label: string
@@ -65,8 +66,8 @@ export default function SubdomainList({ slug, plan, rdsReady }: { slug: string; 
         <span className="shrink-0">{t('domains.liveCount', { live: String(live), total: String(subdomains.length) })}</span>
         <span aria-hidden className="org-sand h-1.5 min-w-0 flex-1 overflow-hidden rounded-full">
           <motion.span
-            className="block h-full origin-left rounded-full"
-            style={{ background: 'linear-gradient(90deg, var(--org-burgundy), var(--org-gold))', width: `${(live / subdomains.length) * 100}%` }}
+            className="block h-full origin-left rtl:origin-right rounded-full"
+            style={{ background: 'linear-gradient(calc(90deg * var(--forward, 1)), var(--org-burgundy), var(--org-gold))', width: `${(live / subdomains.length) * 100}%` }}
             initial={reduce ? false : { scaleX: 0 }}
             animate={{ scaleX: 1 }}
             transition={{ duration: 0.8, ease: [0.2, 0.7, 0.2, 1] }}
@@ -85,13 +86,13 @@ export default function SubdomainList({ slug, plan, rdsReady }: { slug: string; 
               <div className="flex min-w-0 flex-col gap-0.5 sm:flex-row sm:items-center sm:gap-3">
                 <span className="text-foreground-secondary text-xs font-medium break-words sm:w-28 sm:flex-shrink-0">{s.label}</span>
                 {s.available ? (
-                  <a href={`https://${s.url}`} target="_blank" rel="noopener noreferrer" className="min-w-0 break-all font-mono text-xs text-foreground underline-offset-2 hover:underline max-sm:inline-flex max-sm:min-h-11 max-sm:items-center">{s.url}</a>
+                  <a href={`https://${s.url}`} target="_blank" rel="noopener noreferrer" className="min-w-0 break-all font-mono text-xs text-foreground underline-offset-2 hover:underline max-sm:inline-flex max-sm:min-h-11 max-sm:items-center"><Ltr>{s.url}</Ltr></a>
                 ) : (
-                  <span className="min-w-0 break-all font-mono text-xs text-foreground-secondary">{s.url}</span>
+                  <span className="min-w-0 break-all font-mono text-xs text-foreground-secondary"><Ltr>{s.url}</Ltr></span>
                 )}
               </div>
             </div>
-            <div className="flex flex-wrap items-center gap-2 pl-5 sm:pl-0 sm:flex-shrink-0 sm:justify-end">
+            <div className="flex flex-wrap items-center gap-2 ps-5 sm:ps-0 sm:flex-shrink-0 sm:justify-end">
               {s.note &&
                 (s.upgrade ? (
                   <Link href="/dashboard/compute" className="max-sm:inline-flex max-sm:min-h-11 max-sm:items-center text-xs text-foreground-secondary underline underline-offset-2 hover:text-foreground">

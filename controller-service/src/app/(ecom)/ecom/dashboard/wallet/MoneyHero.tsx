@@ -10,8 +10,8 @@ export default function MoneyHero({ children, className = '' }: { children: Reac
   return (
     <section className={`org-band-burgundy relative isolate overflow-hidden rounded-[2rem] p-6 sm:p-8 ${className}`}>
       <Zari className="absolute inset-x-0 top-0 !h-0.5" />
-      <span aria-hidden className="ecom-float-slow pointer-events-none absolute -right-12 -top-16 -z-10 h-48 w-48 rounded-full border-2" style={{ borderColor: RULE }} />
-      <span aria-hidden className="ecom-float pointer-events-none absolute -bottom-20 right-20 -z-10 h-36 w-36 rounded-full" style={{ background: 'rgb(201 162 78 / 0.09)' }} />
+      <span aria-hidden className="ecom-float-slow pointer-events-none absolute -end-12 -top-16 -z-10 h-48 w-48 rounded-full border-2" style={{ borderColor: RULE }} />
+      <span aria-hidden className="ecom-float pointer-events-none absolute -bottom-20 end-20 -z-10 h-36 w-36 rounded-full" style={{ background: 'rgb(201 162 78 / 0.09)' }} />
       {children}
     </section>
   )

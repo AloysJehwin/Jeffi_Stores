@@ -15,6 +15,7 @@ import BuildStep from '../../_studio/BuildStep'
 import { SHOWCASE_PAGE_KEY } from '@/lib/showcase/types'
 import { showcasePrice } from '../../../dashboard/showcase/hosting-text'
 import type { PictureDesk } from './usePictureDesk'
+import { forward, fromStart } from '@/lib/shared/reading-direction'
 
 // The AI Site Studio for a Showcase (product 'showcase'): the store's studio steps (brief, plan, look, build with
 // preview, drag-and-drop arranging, content editing and AI changes) worded for a business's one page. The first design
@@ -111,7 +112,7 @@ export default function ShowcaseStudio({
   useEffect(() => {
     const ol = stepper.current
     const on = ol?.querySelector<HTMLElement>('[aria-current="step"]')
-    if (ol && on) ol.scrollLeft = Math.max(0, on.offsetLeft + on.offsetWidth + 4 - ol.clientWidth)
+    if (ol && on) ol.scrollLeft = forward(ol) * Math.max(0, fromStart(ol, on) + on.offsetWidth + 4 - ol.clientWidth)
   }, [phase])
 
   const go = (p: Phase) => {

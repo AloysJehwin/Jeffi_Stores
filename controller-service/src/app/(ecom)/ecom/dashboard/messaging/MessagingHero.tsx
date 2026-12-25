@@ -52,7 +52,7 @@ export default function MessagingHero({ storeName }: { storeName?: string }) {
             <div aria-hidden className="mx-auto mb-2.5 h-1.5 w-16 rounded-full org-sand" />
             <div className="flex min-h-[19.5rem] flex-col justify-end overflow-hidden rounded-[1.75rem] org-sand p-2" aria-hidden>
               {!arrived ? (
-                <div className="flex w-fit items-center gap-1 rounded-2xl rounded-bl-sm bg-surface-elevated px-3.5 py-3">
+                <div className="flex w-fit items-center gap-1 rounded-2xl rounded-es-sm bg-surface-elevated px-3.5 py-3">
                   {[0, 1, 2].map(i => (
                     <motion.span key={i} className="h-1.5 w-1.5 rounded-full bg-[var(--org-burgundy)]"
                       animate={{ y: [0, -4, 0] }} transition={{ duration: 0.6, delay: i * 0.12, repeat: Infinity }} />
@@ -62,7 +62,7 @@ export default function MessagingHero({ storeName }: { storeName?: string }) {
                 <motion.div key={channel} initial={reduce ? false : { opacity: 0, y: 16, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }}
                   transition={{ duration: 0.5, ease: EASE }}>
                   {channel === 'whatsapp' ? <WhatsAppPreview /> : (
-                    <div className="max-w-[15rem] rounded-2xl rounded-bl-sm bg-surface-elevated px-3.5 py-3 text-[13px] leading-snug shadow-sm [overflow-wrap:anywhere]">
+                    <div className="max-w-[15rem] rounded-2xl rounded-es-sm bg-surface-elevated px-3.5 py-3 text-[13px] leading-snug shadow-sm [overflow-wrap:anywhere]">
                       {t('messaging.hero.smsText', { code: '4821', store: storeName || t('messaging.thisStore') })}
                     </div>
                   )}
