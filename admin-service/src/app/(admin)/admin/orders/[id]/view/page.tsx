@@ -69,6 +69,8 @@ import OrderWarehouseCard from '@admin/app/(admin)/admin/orders/[id]/_components
 import PackingProofCard from '@admin/app/(admin)/admin/orders/[id]/_components/PackingProofCard'
 import { ManualTrackingActions, ManualTrackingUpdates } from '@admin/app/(admin)/admin/orders/[id]/_components/ManualTracking'
 import { MANUAL_SHIPPABLE, hasManualTracking, listTrackingUpdates } from '@/lib/shipping/manual-tracking'
+import { autoTracking } from '@/lib/shipping/aggregators/tracker'
+import Ship24Status from '@/components/admin/integrations/Ship24Status'
 import { getStoreRegion } from '@/lib/region/store-region-server'
 import { townLine } from '@/lib/site/address-lines'
 import { isEuropeanStore } from '@/lib/legals/europe'
@@ -224,6 +226,8 @@ export default async function OrderDetailsPage({
   // Delhivery and Shiprocket ship from India only: abroad staff add the carrier's tracking by hand.
   const region = await getStoreRegion()
   const india = region.isIndia
+  // Stores abroad: whether Ship24 sends this own-carrier parcel's updates.
+  const autoTrack = manualShipment && !india ? await autoTracking(order.id).catch(() => null) : null
   // India keeps its "Rs." figures; abroad amounts read in the order's currency.
   const orderCurrency = order.currency || region.currency
   const rs = (n: unknown) =>
@@ -924,6 +928,7 @@ export default async function OrderDetailsPage({
                     <Badge tone="red">{t('orders.tracking.needsAttention')}</Badge>
                   </p>
                 )}
+                {autoTrack && <Ship24Status tracking={autoTrack} />}
                 <DelhiveryTracking key={manualKey} orderId={order.id} apiBase="/api/admin/orders" variant="admin" />
                 {manualShipment && <ManualTrackingUpdates orderId={order.id} updates={manualUpdates} canWrite={canWrite && !marketplace} />}
               </Card>

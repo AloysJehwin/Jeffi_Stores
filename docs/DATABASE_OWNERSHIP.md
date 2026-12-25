@@ -127,6 +127,7 @@ A file under `platform-only/` is a platform-only table: the flagship DB only, ne
 | `gtin_sync_runs` | `tables/barcodes.sql` | new 2026-12-14: GTIN sync runs |
 | `order_packages` | `tables/packing.sql` | new 2026-12-12: warehouses section and packing station |
 | `order_tracking_updates` | `tables/shipment-tracking.sql` | new 2026-12-23: tracking of orders shipped outside our couriers (manual carrier) |
+| `order_trackers` | `tables/shipment-tracking.sql` | new 2026-12-25: the Ship24 tracker of an own-carrier shipment and whether automatic updates are on |
 | `pack_events` | `tables/packing.sql` | new 2026-12-12: warehouses section and packing station |
 | `pack_photos` | `tables/packing.sql` | new 2026-12-12: warehouses section and packing station |
 | `pack_sessions` | `tables/packing.sql` | new 2026-12-12: warehouses section and packing station |

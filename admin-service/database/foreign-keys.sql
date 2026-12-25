@@ -25,6 +25,10 @@ ALTER TABLE ONLY public.order_tracking_updates
     ADD CONSTRAINT order_tracking_updates_created_by_admin_id_fkey
     FOREIGN KEY (created_by_admin_id) REFERENCES public.admins(id) ON DELETE SET NULL;
 
+ALTER TABLE ONLY public.order_trackers
+    ADD CONSTRAINT order_trackers_order_id_fkey
+    FOREIGN KEY (order_id) REFERENCES public.orders(id) ON DELETE CASCADE;
+
 ALTER TABLE ONLY public.order_adjustments
     ADD CONSTRAINT order_adjustments_order_id_fkey
     FOREIGN KEY (order_id) REFERENCES public.orders(id) ON DELETE CASCADE;

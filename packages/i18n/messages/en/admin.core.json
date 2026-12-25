@@ -7969,5 +7969,19 @@
       "paypal": "The pay page asks customers to pay in PayPal for goods and services, never with Friends and Family.",
       "noProtection": "The pay page tells customers that a payment this way is not covered by a buyer protection of the payment service."
     }
+  },
+  "ship24": {
+    "status": {
+      "title": "Automatic updates",
+      "on": "On: Ship24 adds this parcel's updates to the timeline.",
+      "pending": "Registering the number with Ship24…",
+      "off": "Off for this number. Save the tracking number again to turn them on.",
+      "notConnected": "Off: Ship24 is not connected.",
+      "keyRefused": "Off: Ship24 did not accept the store's key.",
+      "refused": "Off: Ship24 refused the number. Check it and save it again.",
+      "quota": "Off: the store's Ship24 plan has no shipments left for this period.",
+      "noPlan": "Off: the store's Ship24 account has no active plan.",
+      "failed": "Off: Ship24 could not be reached. Save the tracking number again to retry."
+    }
   }
 }

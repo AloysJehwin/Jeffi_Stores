@@ -20,3 +20,18 @@ CREATE TABLE public.order_tracking_updates (
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
     needs_attention boolean DEFAULT false NOT NULL
 );
+
+--
+-- A tracking aggregator's tracker (Ship24, on the store's own key) for an own-carrier shipment: one per order, for its
+-- current number. state says whether automatic updates are on and, when not, why (reason: the aggregator's code).
+--
+
+CREATE TABLE public.order_trackers (
+    order_id uuid NOT NULL,
+    provider text DEFAULT 'ship24'::text NOT NULL,
+    tracking_number text NOT NULL,
+    tracker_id text,
+    state text NOT NULL,
+    reason text,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL
+);

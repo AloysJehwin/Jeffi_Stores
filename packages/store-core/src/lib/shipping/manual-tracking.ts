@@ -169,6 +169,12 @@ export async function deleteTrackingUpdate(orderId: string, updateId: string): P
   return { ok: true }
 }
 
+// After a save, a store abroad with Ship24 connected registers the number for automatic updates, in the background: a
+// failure never undoes the save (lib/shipping/aggregators/tracker.ts keeps its state). Loaded only when needed.
+function trackLater(orderId: string): void {
+  void import('@/lib/shipping/aggregators/tracker').then(m => m.registerShip24TrackerLater(orderId)).catch(() => {})
+}
+
 /**
  * Marks an order shipped with the merchant's own carrier, or corrects the carrier, number and link of one that is.
  * The first time it also records the hand-over (picked up at shippedAt), which moves the order to shipped.
@@ -185,6 +191,7 @@ export async function setManualTracking(orderId: string, input: ManualTrackingIn
 
   if (hasManualTracking(order)) {
     await query(`UPDATE orders SET awb_number = $2, courier_name = $3, tracking_url = $4, updated_at = NOW() WHERE id = $1`, [orderId, number, carrier, url])
+    trackLater(orderId)
     return { ok: true, created: false }
   }
   if (order.awb_number) return fail(409, 'ownCarrier.hasCourier')
@@ -203,7 +210,9 @@ export async function setManualTracking(orderId: string, input: ManualTrackingIn
   const first = await recordTrackingUpdate(orderId, {
     status: 'picked_up', happenedAt: shippedAt.toISOString(), source: 'merchant', createdByAdminId: input.createdByAdminId,
   })
-  return first.ok ? { ok: true, created: true } : first
+  if (!first.ok) return first
+  trackLater(orderId)
+  return { ok: true, created: true }
 }
 
 /** Takes the own-carrier tracking off an order, updates included. The order status stays as it is. */
