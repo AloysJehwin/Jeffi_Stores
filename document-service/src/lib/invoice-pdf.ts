@@ -1047,10 +1047,10 @@ export async function generateInvoicePDF(
     const bottomH = 70
     const declW = pw * 0.48
     const bankW = pw - declW
-    // Abroad: no bank block without an account (the declaration takes the row), the code is a BIC, and no lone '&'.
-    const showBank = india || Boolean(business.bankAccount)
+    // No bank block without an account (the declaration takes the row) and no lone '&'; abroad the code is a BIC.
+    const showBank = Boolean(business.bankAccount)
     const declTextW = (showBank ? declW : pw) - 6
-    const branchCode = india ? `${business.bankBranch} & ${business.bankIfsc}` : [business.bankBranch, business.bankIfsc].filter(Boolean).join(' & ')
+    const branchCode = [business.bankBranch, business.bankIfsc].filter(Boolean).join(' & ')
 
     doc
       .font(FB)

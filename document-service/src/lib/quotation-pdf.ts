@@ -830,9 +830,9 @@ export async function generateQuotationPDF(
     const declW = Math.round(pw * 0.5)
     const bankX = LM + declW
     const bankW = pw - declW
-    // Abroad: no bank block without an account (the declaration takes the row), the code is a BIC, and no lone '&'.
-    const showBank = india || Boolean(business.bankAccount)
-    const branchCode = india ? `${business.bankBranch} & ${business.bankIfsc}` : [business.bankBranch, business.bankIfsc].filter(Boolean).join(' & ')
+    // No bank block without an account (the declaration takes the row) and no lone '&'; abroad the code is a BIC.
+    const showBank = Boolean(business.bankAccount)
+    const branchCode = [business.bankBranch, business.bankIfsc].filter(Boolean).join(' & ')
 
     doc
       .font(FB)

@@ -712,6 +712,16 @@ describe('invoice-pdf', () => {
       expect(india).toContain('Branch & IFS Code  :')
       expect(india).toContain('Raipur Main & HDFC0001234')
     })
+
+    it('an Indian invoice without bank details leaves the block out too, and a missing IFSC leaves no lone &', async () => {
+      await generateInvoicePDF(mockOrder, mockItems, { ...mockBusiness, bankName: '', bankAccount: '', bankIfsc: '', bankBranch: '' }, mockBuyer)
+      const none = printed()
+      for (const label of ["Company's Bank Details", 'Bank Name  :', 'A/c No.  :', 'Branch & IFS Code  :']) expect(none).not.toContain(label)
+      expect(none.some(l => l.trim() === '&')).toBe(false)
+      vi.mocked(PDFDocument).mockClear()
+      await generateInvoicePDF(mockOrder, mockItems, { ...mockBusiness, bankIfsc: '' }, mockBuyer)
+      expect(printed()).toContain('Raipur Main')
+    })
   })
 
   describe('an order changed after its invoice was made', () => {

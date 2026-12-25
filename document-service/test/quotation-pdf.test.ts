@@ -369,5 +369,15 @@ describe('quotation-pdf', () => {
       expect(india).toContain('Branch & IFS Code  :')
       expect(india).toContain('Raipur Main & HDFC0001234')
     })
+
+    it('an Indian quotation without bank details leaves the block out too, and a missing IFSC leaves no lone &', async () => {
+      await generateQuotationPDF(mockData, mockItems, { ...mockBusiness, bankName: '', bankAccount: '', bankIfsc: '', bankBranch: '' })
+      const none = printed()
+      for (const label of ["Company's Bank Details", 'Bank Name  :', 'A/c No.  :', 'Branch & IFS Code  :']) expect(none).not.toContain(label)
+      expect(none.some(l => l.trim() === '&')).toBe(false)
+      vi.mocked(PDFDocument).mockClear()
+      await generateQuotationPDF(mockData, mockItems, { ...mockBusiness, bankIfsc: '' })
+      expect(printed()).toContain('Raipur Main')
+    })
   })
 })
