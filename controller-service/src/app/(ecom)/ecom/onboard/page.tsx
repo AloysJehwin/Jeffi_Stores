@@ -2,6 +2,7 @@ import { cookies, headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { getTranslations } from 'next-intl/server'
+import { INDIA_REGION } from '@jeffi/i18n'
 import { formatPlatformMoney } from '@/hooks/usePlatformMoney'
 import { listPlans, getOwnerTenants, getDraft, hasService, reopenDraft, restartDraft, getOwnerBankAccount, controlPlanePool } from '@/lib/tenant-registry'
 import { OWNER_COOKIE, resolveOwnerSession } from '@/lib/auth/owner-session'
@@ -29,6 +30,7 @@ import { getKybRecord, listKybDocuments, type KybDocRow } from '@controller/lib/
 import type { KybUpload } from './kyb'
 import { currentSubscription } from '@controller/lib/billing/subscription'
 import { platformPay } from '@controller/lib/region/intl-billing'
+import { readTenantRegion } from '@controller/lib/region/tenant-region'
 import { loadUsdInr } from '@/lib/billing/fx'
 
 export const dynamic = 'force-dynamic'
@@ -55,13 +57,15 @@ function StatusLayout({
   tenant,
   currentStep,
   payment = true,
+  abroad = false,
   children,
 }: {
   owner: { email: string; name: string | null }
   tenant: { slug: string; display_name: string }
   currentStep: number
-  /** The last step: checkout (Mandatory, and assumed before approval) or the build (Optional). */
+  /** The last step: checkout (Mandatory, and assumed before approval) or the build (Optional, where a store abroad starts). */
   payment?: boolean
+  abroad?: boolean
   children: React.ReactNode
 }) {
   const t = useTranslations('controller.ecom')
@@ -70,7 +74,7 @@ function StatusLayout({
       owner={owner}
       heading={tenant.display_name}
       subheading={`${tenant.slug}.jeffistores.in`}
-      steps={localizeSteps(statusSteps(payment), t)}
+      steps={localizeSteps(statusSteps(payment), t, abroad)}
       current={currentStep}
     >
       <Rise className="w-full">{children}</Rise>
@@ -107,6 +111,8 @@ export default async function OnboardPage({
       return <UpgradeWizard ownerId={owner.id} owner={who} tenant={tenant} query={q} />
     }
     if (tenant.status === 'active') redirect('/dashboard')
+    const region = await readTenantRegion(tenant.id).catch(() => INDIA_REGION)
+    const abroad = !region.isIndia
 
     // Subscription just went active (first charge landed via webhook before the engine kicked off).
     if (tenant.status === 'awaiting_payment' && tenant.subscription_status === 'active') {
@@ -120,7 +126,7 @@ export default async function OnboardPage({
       const india = (await platformPay(tenant.id)) === 'india'
       const sub = india ? null : await currentSubscription(tenant.id).catch(() => null)
       return (
-        <StatusLayout owner={who} tenant={tenant} currentStep={FINAL_STEP}>
+        <StatusLayout owner={who} tenant={tenant} currentStep={FINAL_STEP} abroad={abroad}>
           <PaymentTrigger
             subscriptionId={tenant.razorpay_subscription_id}
             checkoutUrl={tenant.razorpay_checkout_url}
@@ -142,7 +148,7 @@ export default async function OnboardPage({
     // Approved but the Razorpay subscription/checkout link isn't ready yet.
     if (tenant.status === 'awaiting_payment') {
       return (
-        <StatusLayout owner={who} tenant={tenant} currentStep={FINAL_STEP} payment={paymentRequired(tenant)}>
+        <StatusLayout owner={who} tenant={tenant} currentStep={FINAL_STEP} payment={paymentRequired(tenant)} abroad={abroad}>
           <PageHeader eyebrow={t('onboard.page.eyebrow')} title={t('onboard.page.approved')} actions={<Badge tone="sage">{t('onboard.page.approved')}</Badge>} />
           <Card>
             <p className="text-sm text-foreground-secondary">
@@ -159,7 +165,7 @@ export default async function OnboardPage({
     // Paid (Mandatory) or approved (Optional) → the engine is building infra. Show a setting-up state (no payment link).
     if (tenant.status === 'provisioning') {
       return (
-        <StatusLayout owner={who} tenant={tenant} currentStep={FINAL_STEP} payment={paymentRequired(tenant)}>
+        <StatusLayout owner={who} tenant={tenant} currentStep={FINAL_STEP} payment={paymentRequired(tenant)} abroad={abroad}>
           <PageHeader eyebrow={t('onboard.page.eyebrow')} title={t('onboard.page.settingUpTitle')} actions={<Badge tone="peach">{t('onboard.page.settingUpBadge')}</Badge>} />
           <Card>
             <div className="flex items-start gap-3 text-sm text-foreground-secondary">
@@ -187,11 +193,11 @@ export default async function OnboardPage({
 
     if (tenant.status === 'rejected') {
       return (
-        <StatusLayout owner={who} tenant={tenant} currentStep={REVIEW_STEP}>
+        <StatusLayout owner={who} tenant={tenant} currentStep={REVIEW_STEP} payment={!abroad} abroad={abroad}>
           <PageHeader eyebrow={t('onboard.page.eyebrow')} title={t('onboard.page.rejectedTitle')} actions={<Badge tone="red">{t('onboard.page.rejected')}</Badge>} />
           <Card>
             <p className="text-sm text-foreground-secondary">
-              {t('onboard.page.rejectedBody')}
+              {abroad ? t('onboard.intl.page.rejectedBody') : t('onboard.page.rejectedBody')}
             </p>
             <a href="mailto:support@jeffistores.in" className={`${primaryBtn} mt-5 w-full sm:w-auto`}>
               {t('onboard.page.contactSupport')}
@@ -214,7 +220,7 @@ export default async function OnboardPage({
     const priceMonth = priceRow.rows[0]?.price == null ? null : Number(priceRow.rows[0].price)
     const yearly = tenant.billing_interval === 'yearly'
     return (
-      <StatusLayout owner={who} tenant={tenant} currentStep={REVIEW_STEP}>
+      <StatusLayout owner={who} tenant={tenant} currentStep={REVIEW_STEP} payment={!abroad} abroad={abroad}>
         <PageHeader
           eyebrow={t('onboard.page.eyebrow')}
           title={t('onboard.page.underReview')}
@@ -230,7 +236,11 @@ export default async function OnboardPage({
               {planName && priceMonth != null && (
                 <Row
                   label={t('onboard.page.price')}
-                  value={yearly ? t('onboard.price.perYearInclGst', { amount: inr(priceMonth * 10) }) : t('onboard.price.perMonthInclGst', { amount: inr(priceMonth) })}
+                  value={
+                    !abroad
+                      ? yearly ? t('onboard.price.perYearInclGst', { amount: inr(priceMonth * 10) }) : t('onboard.price.perMonthInclGst', { amount: inr(priceMonth) })
+                      : yearly ? t('billing.priceYr', { amount: inr(priceMonth * 10) }) : t('billing.priceMo', { amount: inr(priceMonth) })
+                  }
                 />
               )}
               {requested.length > 0 && (
@@ -250,7 +260,8 @@ export default async function OnboardPage({
           </Card>
           <Card title={t('onboard.page.nextCard')}>
             <p className="text-sm text-foreground-secondary break-words">
-              {t.rich('onboard.page.nextBody', { name: tenant.display_name, b: chunks => <span className="font-semibold text-foreground">{chunks}</span> })}
+              {/* i18n-keys: controller.ecom.onboard.page.nextBody, controller.ecom.onboard.intl.page.nextBody */}
+              {t.rich(abroad ? 'onboard.intl.page.nextBody' : 'onboard.page.nextBody', { name: tenant.display_name, b: chunks => <span className="font-semibold text-foreground">{chunks}</span> })}
             </p>
           </Card>
         </div>
@@ -268,9 +279,10 @@ export default async function OnboardPage({
   if (last && draft?.status === 'submitted' && query.again !== '1') {
     const outcome = await loadSetupOutcome(last, owner.id, all).catch(() => null)
     if (outcome) {
+      const { isIndia } = await readTenantRegion(last.id).catch(() => INDIA_REGION)
       const h = outcomeHeading(t, outcome)
       return (
-        <StatusLayout owner={who} tenant={last} currentStep={FINAL_STEP} payment={paymentRequired(last)}>
+        <StatusLayout owner={who} tenant={last} currentStep={FINAL_STEP} payment={paymentRequired(last)} abroad={!isIndia}>
           <PageHeader eyebrow={t('onboard.page.eyebrow')} title={h.title} actions={<Badge tone={h.tone}>{h.badge}</Badge>} />
           <Card>
             <StoreClosed outcome={outcome} slug={last.slug} heading={false} />

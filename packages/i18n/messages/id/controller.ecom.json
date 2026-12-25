@@ -400,6 +400,7 @@
     "setup": {
       "title": "Siapkan toko Anda",
       "details": "Pilih paket, lalu berikan detail toko, bisnis, GST, gudang, bank, dan branding Anda — data yang sudah kami miliki telah terisi.",
+      "detailsAbroad": "Pilih paket, lalu berikan detail toko, bisnis, gudang, dan branding Anda. Data yang sudah kami miliki telah terisi.",
       "review": "Kami meninjau pengajuan Anda (biasanya {reviewTime}).",
       "pay": "Bayar tagihan langganan pertama; penyiapan memerlukan beberapa menit.",
       "live": "Toko Anda akan aktif di <b>ruang kerja ini</b> — dompet yang sama, kunci yang sama.",
@@ -414,6 +415,7 @@
     "progress": "Progres menuju toko aktif",
     "more": {
       "details": "Siapkan GSTIN, alamat gudang, dan detail rekening bank Anda.",
+      "detailsAbroad": "Siapkan nomor pajak dan alamat gudang Anda.",
       "review": "Kami akan mengirim email kepada Anda setelah disetujui.",
       "pay": "Anda baru membayar setelah toko Anda disetujui.",
       "live": "Toko akan aktif di {host}."
@@ -614,7 +616,8 @@
         "types": "Faktur, penawaran harga, bukti pembayaran, slip pengemasan, label, dan pesanan pembelian",
         "gst": "GST dihitung per baris (CGST/SGST atau IGST), diskon, biaya, dan pembulatan",
         "designs": "Sepuluh desain dengan logo, warna, dan font Anda; berupa PDF serta tautan yang dapat dibagikan",
-        "bulk": "Pembuatan massal dari CSV, diunduh sebagai satu file ZIP"
+        "bulk": "Pembuatan massal dari CSV, diunduh sebagai satu file ZIP",
+        "sumsAbroad": "Diskon, biaya, dan pembulatan dihitung otomatis"
       }
     },
     "preview": {
@@ -629,7 +632,8 @@
       "gloves": "Sarung tangan keselamatan",
       "festiveOffer": "Penawaran hari raya (5%)",
       "total": "Total",
-      "pdfLink": "PDF + tautan yang dapat dibagikan"
+      "pdfLink": "PDF + tautan yang dapat dibagikan",
+      "offerAbroad": "Diskon (5%)"
     },
     "home": {
       "heroLine1": "Jual apa saja.",
@@ -1474,7 +1478,8 @@
       },
       "documents": {
         "title": "API Dokumen",
-        "blurb": "Faktur GST dan dokumen bisnis dalam bentuk PDF dan tautan yang dapat dibagikan."
+        "blurb": "Faktur GST dan dokumen bisnis dalam bentuk PDF dan tautan yang dapat dibagikan.",
+        "blurbAbroad": "Faktur dan dokumen bisnis dalam bentuk PDF dan tautan yang dapat dibagikan."
       }
     },
     "notOn": {
@@ -1768,6 +1773,7 @@
       "service": {
         "title": "Tambahkan layanan",
         "none": "Messaging untuk WhatsApp, SMS, dan email, atau Documents untuk faktur GST dan PDF.",
+        "noneAbroad": "Messaging untuk WhatsApp, SMS, dan email, atau Documents untuk faktur dan PDF.",
         "requestAgain": "Ajukan lagi",
         "choose": "Pilih layanan"
       },
@@ -1873,6 +1879,7 @@
       "websiteLine": "Situs web untuk bisnis Anda.",
       "messagingLine": "WhatsApp, SMS, dan email melalui API.",
       "documentsLine": "Faktur GST dan PDF melalui API.",
+      "documentsLineAbroad": "Faktur dan PDF melalui API.",
       "messagesIn30": "{count, plural, other {pesan dalam 30 hari terakhir}}",
       "documentsIn30": "{count, plural, other {dokumen dalam 30 hari terakhir}}",
       "wallet": "Dompet",
@@ -1971,8 +1978,10 @@
     "approve": "Setujui",
     "setUp": "Atur langganan",
     "monthlyTotal": "Total bulanan (termasuk GST)",
+    "monthlyTotalAbroad": "Total bulanan",
     "billedYear": "ditagih {amount}/thn",
     "breakdown": "Paket {plan} + server {servers} (termasuk GST) = <b>{total}</b>",
+    "breakdownAbroad": "Paket {plan} + server {servers} = <b>{total}</b>",
     "startsLater": "(penagihan dimulai nanti)",
     "changePlan": "Ubah paket atau ukuran server Anda di <link>Paket & server</link>.",
     "cancel": {
@@ -2051,6 +2060,7 @@
       "youPay": "<b>Anda membayar:</b> {due}",
       "credit": "<b>Kredit dompet:</b> {amount} dikembalikan ke dompet Anda untuk masa yang dibayar dari dompet tetapi belum Anda gunakan, setelah pembayaran langganan pertama Anda berhasil.",
       "payment": "<b>Pembayaran:</b> UPI Autopay, kartu, atau eMandate. Anda akan menerima pengingat sehari sebelum setiap tagihan.",
+      "paymentAbroad": "<b>Pembayaran:</b> kartu kredit atau debit, ditagih dalam rupee India.",
       "paymentAbove": "<b>Pembayaran:</b> UPI Autopay, kartu, atau eMandate. Untuk tagihan di atas {limit}, UPI akan meminta Anda menyetujui setiap pembayaran. Anda akan menerima pengingat sehari sebelum setiap tagihan.",
       "walletUsage": "<b>Dompet Anda</b> hanya digunakan untuk membayar pemakaian: pesan, dokumen, AI, dan pengiriman.",
       "failed": "Tidak dapat memulai langganan. Silakan coba lagi.",
@@ -2059,7 +2069,8 @@
       "continue": "Lanjutkan ke Razorpay"
     },
     "hero": {
-      "perMonth": "per bulan, termasuk GST"
+      "perMonth": "per bulan, termasuk GST",
+      "perMonthAbroad": "per bulan"
     },
     "usage": {
       "title": "Pemakaian",
@@ -2397,7 +2408,8 @@
     },
     "cost": {
       "monthly": "{price}/bulan termasuk GST",
-      "withYearly": "{price}/bulan termasuk GST ({yearly}/tahun)"
+      "withYearly": "{price}/bulan termasuk GST ({yearly}/tahun)",
+      "withYearlyAbroad": "{price}/bulan ({yearly}/tahun)"
     },
     "paused": "Toko Anda sedang dijeda. Anda dapat mengubahnya setelah toko berjalan kembali.",
     "busy": "Perubahan sedang diterapkan. Anda dapat melakukan perubahan lain setelah proses ini selesai.",
@@ -2450,8 +2462,10 @@
     "card": {
       "from": "mulai {price}<small>/bln</small>",
       "included": "Termasuk GST · server & paket dalam satu langganan",
+      "includedAbroad": "Server & paket dalam satu langganan",
       "price": "{price}<small>/bln</small>",
-      "inclPlan": "Termasuk GST dan biaya paket {plan}"
+      "inclPlan": "Termasuk GST dan biaya paket {plan}",
+      "inclPlanAbroad": "Termasuk biaya paket {plan}"
     },
     "basic": {
       "dedicated": "Server Anda sendiri, dengan database pada server terkelola terpisah.",
@@ -2520,6 +2534,7 @@
     "quote": {
       "gst": "GST (18%)",
       "planFee": "Biaya paket {plan} (termasuk GST)",
+      "planFeeAbroad": "Biaya paket {plan}",
       "total": "Total per bulan",
       "footBasic": "Satu langganan mencakup paket dan server Anda. Paket Basic memiliki ukuran tetap; database-nya dapat dipindahkan ke server terpisah.",
       "foot": "Satu langganan mencakup paket dan server Anda. Ubah ukuran kapan saja melalui Paket & server."
@@ -2581,6 +2596,7 @@
     "live": {
       "title": "Konfigurasi ini",
       "perMonth": "per bulan, termasuk GST",
+      "perMonthAbroad": "per bulan",
       "yearly": "{price} per tahun",
       "more": "{amount} lebih mahal per bulan dari sekarang",
       "less": "{amount} lebih murah per bulan dari sekarang",
@@ -3384,7 +3400,7 @@
         },
         "gst": {
           "title": "Pajak",
-          "description": "Tidak ada yang perlu ditambahkan di sini: pendaftaran GST hanya berlaku untuk toko di India."
+          "description": "Tidak ada yang perlu ditambahkan di sini. Nomor pajak Anda, jika ada, tercantum dalam detail bisnis Anda."
         },
         "warehouse": {
           "title": "Alamat ambil di toko",
@@ -3473,13 +3489,28 @@
       },
       "review": {
         "taxId": "Nomor pokok wajib pajak",
-        "manualPayments": "Dibayar langsung kepada Anda (transfer bank, PayPal, Wise)"
+        "manualPayments": "Dibayar langsung kepada Anda (transfer bank, PayPal, Wise)",
+        "afterSubmit": "Setelah Anda mengirim, tim kami akan memeriksa detail dan dokumen bisnis Anda ({time}). Anda akan menerima email setelah disetujui, lalu toko Anda akan aktif."
       },
       "postcodeLabel": {
         "zip": "Kode ZIP",
         "postal": "Kode pos",
         "postcode": "Kode pos",
         "eircode": "Eircode"
+      },
+      "agree": "Saya menyetujui <agreement>Perjanjian Merchant</agreement>, <terms>Ketentuan</terms>, dan <privacy>Kebijakan Privasi</privacy>, termasuk aturan untuk produk yang saya jual di negara saya, serta mengizinkan pembuatan halaman legal toko saya berdasarkan data ini.",
+      "licencesIntro": "Anda harus mengikuti aturan negara Anda untuk produk yang Anda jual dan memiliki izin yang diwajibkan. Lihat bagian 6 dari <a>Perjanjian Merchant</a>.",
+      "plan": {
+        "billedYearly": "Ditagih tahunan: <b>{price}/thn</b>, bayar harga 10 bulan untuk 12 bulan.",
+        "priceYearly": "{year}/thn ({month}/bln)"
+      },
+      "reachBody": "Email Anda ditampilkan di situs Anda. Nomor telepon Anda dicetak pada faktur; di negara Uni Eropa nomor itu juga tampil di halaman legal.",
+      "page": {
+        "nextBody": "Kami sedang memeriksa detail dan dokumen bisnis Anda untuk <b>{name}</b>. Anda akan menerima email setelah disetujui, lalu toko Anda akan aktif.",
+        "rejectedBody": "Detail atau dokumen bisnis Anda tidak dapat diverifikasi. Silakan hubungi tim dukungan."
+      },
+      "payment": {
+        "body": "Detail dan dokumen bisnis Anda telah diverifikasi. Selesaikan pembayaran langganan Anda untuk meluncurkan <b>{name}</b> ({host})."
       }
     }
   },
@@ -3568,6 +3599,7 @@
     "addItem": "Tambah item",
     "totalDiscount": "Diskon dari total (opsional)",
     "totalDiscountHint": "Diterapkan sebelum GST, untuk semua item",
+    "totalDiscountHintAbroad": "Diterapkan untuk semua item",
     "discountLabel": "Label diskon (opsional)",
     "discountLabelHint": "Ditampilkan pada dokumen",
     "discountExample": "mis. Penawaran musim perayaan",
@@ -3575,6 +3607,7 @@
     "amountPaid": "Jumlah yang dibayar (opsional)",
     "amountPaidHint": "Dokumen menampilkan sisa tagihan",
     "roundOff": "Bulatkan total ke rupee terdekat",
+    "roundOffAbroad": "Bulatkan total ke angka bulat",
     "number": "Nomor (opsional)",
     "numberHint": "Jika dikosongkan, nomor berikutnya dalam seri Anda akan digunakan",
     "date": "Tanggal (opsional)",
@@ -3589,7 +3622,8 @@
     "requestFailed": "Permintaan gagal ({status})",
     "rendered": "Selesai dibuat",
     "openPdf": "Buka PDF",
-    "run": "Jalankan"
+    "run": "Jalankan",
+    "sellerTaxId": "Nomor pajak penjual"
   },
   "studio": {
     "errors": {

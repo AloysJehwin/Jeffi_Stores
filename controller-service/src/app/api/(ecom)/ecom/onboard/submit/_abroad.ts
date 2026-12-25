@@ -68,7 +68,8 @@ export async function submitAbroad(owner: { id: string; email: string }, upgrade
   if (!upgrade && d.extraServices.length) await requestServiceApproval(result.tenantId, d.extraServices)
   await saveSignupRegion(result.tenantId, d.region)
   await saveDesiredCompute(result.tenantId, compute)
-  await setRequestedAddons(result.tenantId, d.addons).catch(e => console.warn('[onboard] add-ons not saved', e?.message || e))
+  // SMS and WhatsApp wait for a number of the store's own: Billing offers the add-on once staff have bound one.
+  await setRequestedAddons(result.tenantId, d.addons.filter(a => a !== 'messaging')).catch(e => console.warn('[onboard] add-ons not saved', e?.message || e))
   await updateOwnerName(owner.id, d.ownerName)
 
   // The tax ID sits where an Indian store keeps its PAN (our invoice reads it for the reverse charge); no business type or GST.

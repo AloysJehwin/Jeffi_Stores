@@ -134,6 +134,16 @@ export function monthlyTotal(quote: Quote, planFeeInr: number, gstRate: number) 
   return { planFee: round2(planFeeInr), infra: quote.inrMonth, gstOnInfra: gst, total: round2(planFeeInr + quote.inrMonth + gst) }
 }
 
+/** The server rows for a store abroad, which is shown no GST row: each carries its share, in whole rupees that add up to the total. */
+export function linesInclGst(quote: Quote, sum: ReturnType<typeof monthlyTotal>): QuoteLine[] {
+  const share = sum.infra > 0 ? (sum.infra + sum.gstOnInfra) / sum.infra : 1
+  const lines = quote.lines.map(l => ({ ...l, inrMonth: Math.round(l.inrMonth * share) }))
+  if (!lines.length) return lines
+  const rounding = Math.round(sum.total) - Math.round(sum.planFee) - lines.reduce((n, l) => n + l.inrMonth, 0)
+  lines.reduce((a, b) => (b.inrMonth > a.inrMonth ? b : a)).inrMonth += rounding
+  return lines
+}
+
 // What stays billed while a store's servers are stopped.
 const KEPT_WHILE_PAUSED = new Set(['storage', 'db:disk', 'db:snapshot', 's3', 'platform'])
 

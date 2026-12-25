@@ -117,7 +117,8 @@ export default function PaymentTrigger({
       <Card className="relative">
         <Zari className="absolute inset-x-6 top-0" />
         <p className="text-sm text-foreground-secondary break-words">
-          {t.rich('onboard.payment.body', {
+          {/* i18n-keys: controller.ecom.onboard.payment.body, controller.ecom.onboard.intl.payment.body */}
+          {t.rich(abroad ? 'onboard.intl.payment.body' : 'onboard.payment.body', {
             name: displayName,
             host: `${slug}.jeffistores.in`,
             b: chunks => <span className="font-semibold text-foreground">{chunks}</span>,

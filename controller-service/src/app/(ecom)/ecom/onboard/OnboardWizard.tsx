@@ -17,7 +17,7 @@ import { ComputeConfigurator, type ComputeChoice } from '../_compute/ComputeConf
 import PageHeader from '../dashboard/_components/PageHeader'
 import { Card, Row } from '../dashboard/_components/Card'
 import OnboardShell from './OnboardShell'
-import { WIZARD_STEPS, localizeSteps, resumeStep, stepIndex, type WizardStepKey } from './steps'
+import { INTL_STEPS, WIZARD_STEPS, localizeSteps, resumeStep, stepIndex, type WizardStepKey } from './steps'
 import { PopCheck, StepSlide } from './fx'
 import { errorCls, fieldInput, fieldLabel, ghostBtn, noteCls, primaryBtn } from './ui'
 import { ADDON_INFO, cleanAddonIds, type AddonId, type AddonPrice } from '@/lib/billing/addons'
@@ -91,8 +91,6 @@ const lbl = fieldLabel
 // Same shape check as the bank endpoint (lib/payments/bank-verify.ts).
 const UPI_ID_RE = /^[\w.\-]{2,}@[a-zA-Z]{2,}$/
 const IN_MOBILE = /^\+91[6-9]\d{9}$/
-/** The steps that read differently outside India (onboard.intl.steps, onboard.intl.head). */
-const INTL_STEPS: string[] = ['business', 'gst', 'warehouse', 'bank']
 const NUMERIC_DATE: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'numeric', year: 'numeric' }
 
 // The Review step shows these partly hidden: AB•••••34F, ••••6741, 94••••99@ybl.
@@ -232,7 +230,10 @@ export default function OnboardWizard({
       ...rest.filter(o => o.group === other).sort(byName),
     ]
   }, [countryName, intlOpen, locale, t])
-  const addonsMonth = addons.filter(a => addonIds.includes(a.id)).reduce((sum, a) => sum + a.priceInr, 0)
+  // Abroad SMS and WhatsApp need a number of the store's own, which staff bind later: Billing offers the add-on then.
+  const offered = useMemo(() => (abroad ? addons.filter(a => a.id !== 'messaging') : addons), [abroad, addons])
+  const pickedIds = useMemo(() => addonIds.filter(id => offered.some(a => a.id === id)), [addonIds, offered])
+  const addonsMonth = offered.filter(a => pickedIds.includes(a.id)).reduce((sum, a) => sum + a.priceInr, 0)
 
   // Store: what the site shows, what it sells and the licences that needs (StoreStep).
   const [displayName, setDisplayName] = useState(init.displayName ?? '')
@@ -388,8 +389,12 @@ export default function OnboardWizard({
     totalMonth == null
       ? null
       : interval === 'yearly'
-        ? t('onboard.wizard.priceYearly', { year: inr(totalMonth * 10), month: inr((totalMonth * 10) / 12) })
-        : t('onboard.wizard.priceMonthly', { price: inr(totalMonth) })
+        ? abroad
+          ? t('onboard.intl.plan.priceYearly', { year: inr(totalMonth * 10), month: inr((totalMonth * 10) / 12) })
+          : t('onboard.wizard.priceYearly', { year: inr(totalMonth * 10), month: inr((totalMonth * 10) / 12) })
+        : abroad
+          ? t('compute.perMonth', { price: inr(totalMonth) })
+          : t('onboard.wizard.priceMonthly', { price: inr(totalMonth) })
 
   // ── Auto-save draft ──────────────────────────────────────────────────────────
   const autosave = useCallback(
@@ -403,7 +408,7 @@ export default function OnboardWizard({
         interval,
         computeSpec: chosenSpec,
         priceInrMonth: totalMonth,
-        addons: addonIds,
+        addons: pickedIds,
         displayName,
         slug: effectiveSlug,
         productCats,
@@ -462,7 +467,7 @@ export default function OnboardWizard({
       interval,
       chosenSpec,
       totalMonth,
-      addonIds,
+      pickedIds,
       displayName,
       effectiveSlug,
       productCats,
@@ -692,7 +697,7 @@ export default function OnboardWizard({
           billingInterval: interval,
           ...(computeEnabled && chosenSpec ? { compute: chosenSpec } : {}),
           extraServices,
-          addons: addonIds,
+          addons: pickedIds,
           displayName,
           slug: effectiveSlug,
           productCategories: productCats.join(', '),
@@ -872,10 +877,7 @@ export default function OnboardWizard({
   // At Review: earlier steps still missing something (a draft from before the Store step asked for licences, say).
   const unfinished = isLast ? WIZARD_STEPS.filter(s => s.id < REVIEW && !stepDone(s.key)) : []
 
-  // i18n-keys: controller.ecom.onboard.intl.steps.*
-  const steps = localizeSteps(STEPS, t).map(s =>
-    abroad && INTL_STEPS.includes(s.icon) ? { ...s, label: t(`onboard.intl.steps.${s.icon}.label`), desc: t(`onboard.intl.steps.${s.icon}.desc`) } : s
-  )
+  const steps = localizeSteps(STEPS, t, abroad)
   useEffect(() => {
     if (abroad && step === S.gst) setStep(S.gst + 1)
   }, [abroad, step])
@@ -888,6 +890,11 @@ export default function OnboardWizard({
         {chunks}
       </a>
     )
+  }
+  const legals = {
+    agreement: legalLink(`/legal/${merchantAgreementSlug(country)}`),
+    terms: legalLink('/legal/terms-and-conditions'),
+    privacy: legalLink('/legal/privacy-policy'),
   }
 
   const headKey = abroad && INTL_STEPS.includes(key) ? `onboard.intl.head.${key}` : `onboard.wizard.head.${key}`
@@ -1000,10 +1007,11 @@ export default function OnboardWizard({
                 onPlanChange={setPlanSlug}
                 value={compute?.spec ?? init.computeSpec ?? null}
                 onChange={setCompute}
+                india={!abroad}
               />
               </div>
               </Card>
-              {(totalMonth != null || addonIds.length > 0) && (
+              {(totalMonth != null || pickedIds.length > 0) && (
                 <Reveal className="relative mt-4 overflow-hidden rounded-[2rem] org-burgundy-bg p-6 sm:p-7">
                   <Zari className="absolute inset-x-0 top-0" />
                   <div className="text-xs font-bold uppercase tracking-[0.18em]" style={{ color: 'var(--org-gold-soft)' }}>{t('compute.row.plan')}</div>
@@ -1016,20 +1024,22 @@ export default function OnboardWizard({
                   )}
                   {interval === 'yearly' && totalMonth != null && (
                     <p className="mt-3 text-sm" style={SOFT_WHITE}>
-                      {t.rich('onboard.wizard.plan.billedYearly', { price: inr(totalMonth * 10), b: chunks => <span className="font-semibold text-white">{chunks}</span> })}
+                      {abroad
+                        ? t.rich('onboard.intl.plan.billedYearly', { price: inr(totalMonth * 10), b: chunks => <span className="font-semibold text-white">{chunks}</span> })
+                        : t.rich('onboard.wizard.plan.billedYearly', { price: inr(totalMonth * 10), b: chunks => <span className="font-semibold text-white">{chunks}</span> })}
                     </p>
                   )}
-                  {addonIds.length > 0 && (
+                  {pickedIds.length > 0 && (
                     <p className="mt-2 text-sm" style={SOFT_WHITE}>
                       {t.rich('onboard.wizard.plan.addonsFromWallet', { price: inr(addonsMonth), b: chunks => <span className="font-semibold text-white">{chunks}</span> })}
                     </p>
                   )}
                 </Reveal>
               )}
-              {addons.length > 0 && (
+              {offered.length > 0 && (
                 <Card title={t('onboard.wizard.plan.addons')} className="mt-4">
                   <div role="group" aria-label={t('onboard.wizard.plan.addons')} className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                    {addons.map(a => {
+                    {offered.map(a => {
                       const on = addonIds.includes(a.id)
                       return (
                         <button
@@ -1052,7 +1062,7 @@ export default function OnboardWizard({
                   </div>
                   <p className="mt-4 text-xs text-foreground-muted">
                     {t('onboard.wizard.plan.addonsNote')}
-                    {addonIds.includes('messaging') && ` ${t('onboard.wizard.plan.messagingNote')}`}
+                    {pickedIds.includes('messaging') && ` ${t('onboard.wizard.plan.messagingNote')}`}
                   </p>
                 </Card>
               )}
@@ -1524,11 +1534,7 @@ export default function OnboardWizard({
                   onChange={e => setLegalsAccepted(e.target.checked)}
                 />
                 <span className="min-w-0 text-sm text-foreground-secondary">
-                  {t.rich('onboard.wizard.branding.agree', {
-                    agreement: legalLink(`/legal/${merchantAgreementSlug(country)}`),
-                    terms: legalLink('/legal/terms-and-conditions'),
-                    privacy: legalLink('/legal/privacy-policy'),
-                  })}
+                  {abroad ? t.rich('onboard.intl.agree', legals) : t.rich('onboard.wizard.branding.agree', legals)}
                 </span>
               </label>
             </Card>
@@ -1577,11 +1583,11 @@ export default function OnboardWizard({
                     t('onboard.wizard.review.subscription'),
                     [selectedPlan?.name, interval === 'yearly' ? t('onboard.wizard.value.yearly') : t('onboard.wizard.value.monthly'), priceLabel].filter(Boolean).join(' · '),
                   ],
-                  ...(addonIds.length
+                  ...(pickedIds.length
                     ? [
                         [
                           t('onboard.wizard.plan.addons'),
-                          t('onboard.wizard.value.addons', { names: addonIds.map(id => ADDON_INFO[id].name).join(', '), price: inr(addonsMonth) }),
+                          t('onboard.wizard.value.addons', { names: pickedIds.map(id => ADDON_INFO[id].name).join(', '), price: inr(addonsMonth) }),
                         ] as [string, string],
                       ]
                     : []),
@@ -1731,7 +1737,7 @@ export default function OnboardWizard({
               )}
               <div className={`${noteCls} org-peach`}>
                 {/* Assumes payment: the administrator picks Mandatory or Optional at approval. */}
-                {t('onboard.wizard.review.afterSubmit', { time: t('shared.reviewTime') })}
+                {abroad ? t('onboard.intl.review.afterSubmit', { time: t('shared.reviewTime') }) : t('onboard.wizard.review.afterSubmit', { time: t('shared.reviewTime') })}
               </div>
             </div>
           )}

@@ -63,7 +63,13 @@ export const ENTRY_STEPS: RailStep[] = [
   { label: 'Details', icon: 'workspace', desc: 'Your business' },
 ]
 
-/** A step list in the owner's language; `t` is a controller.ecom translator. */
-// i18n-keys: controller.ecom.onboard.steps.*
-export const localizeSteps = (steps: readonly RailStep[], t: (key: string) => string): RailStep[] =>
-  steps.map(s => ({ icon: s.icon, label: t(`onboard.steps.${s.icon}.label`), desc: t(`onboard.steps.${s.icon}.desc`) }))
+/** The steps that read differently outside India (onboard.intl.steps, onboard.intl.head). */
+export const INTL_STEPS: readonly string[] = ['business', 'gst', 'warehouse', 'bank']
+
+/** A step list in the owner's language; `t` is a controller.ecom translator, `abroad` a business outside India. */
+// i18n-keys: controller.ecom.onboard.steps.*, controller.ecom.onboard.intl.steps.*
+export const localizeSteps = (steps: readonly RailStep[], t: (key: string) => string, abroad = false): RailStep[] =>
+  steps.map(s => {
+    const at = abroad && INTL_STEPS.includes(s.icon) ? `onboard.intl.steps.${s.icon}` : `onboard.steps.${s.icon}`
+    return { icon: s.icon, label: t(`${at}.label`), desc: t(`${at}.desc`) }
+  })

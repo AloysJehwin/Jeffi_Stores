@@ -400,6 +400,7 @@
     "setup": {
       "title": "Set up your store",
       "details": "Choose a plan, and give us your store, business, GST, warehouse, bank and branding details — what we already have is filled in.",
+      "detailsAbroad": "Choose a plan, and give us your store, business, warehouse and branding details. What we already have is filled in.",
       "review": "We review your application (usually {reviewTime}).",
       "pay": "Pay the first subscription charge; provisioning takes a few minutes.",
       "live": "Your store goes live on <b>this workspace</b> — same wallet, same keys.",
@@ -414,6 +415,7 @@
     "progress": "Progress to a live store",
     "more": {
       "details": "Keep your GSTIN, warehouse address and bank account details at hand.",
+      "detailsAbroad": "Keep your tax ID and warehouse address at hand.",
       "review": "We email you when it is approved.",
       "pay": "You pay only after your store is approved.",
       "live": "It goes live at {host}."
@@ -614,7 +616,8 @@
         "types": "Invoices, quotations, receipts, packing slips, labels and purchase orders",
         "gst": "GST worked out per line (CGST/SGST or IGST), discounts, charges and round-off",
         "designs": "Ten designs with your logo, colour and font; a PDF plus a shareable link",
-        "bulk": "Bulk rendering from a CSV, downloaded as one ZIP"
+        "bulk": "Bulk rendering from a CSV, downloaded as one ZIP",
+        "sumsAbroad": "Discounts, charges and rounding worked out for you"
       }
     },
     "preview": {
@@ -629,7 +632,8 @@
       "gloves": "Safety gloves",
       "festiveOffer": "Festive offer (5%)",
       "total": "Total",
-      "pdfLink": "PDF + shareable link"
+      "pdfLink": "PDF + shareable link",
+      "offerAbroad": "Discount (5%)"
     },
     "home": {
       "heroLine1": "Sell anything.",
@@ -1474,7 +1478,8 @@
       },
       "documents": {
         "title": "Documents API",
-        "blurb": "GST invoices and business documents as a PDF and a shareable link."
+        "blurb": "GST invoices and business documents as a PDF and a shareable link.",
+        "blurbAbroad": "Invoices and business documents as a PDF and a shareable link."
       }
     },
     "notOn": {
@@ -1768,6 +1773,7 @@
       "service": {
         "title": "Add a service",
         "none": "Messaging for WhatsApp, SMS and email, or Documents for GST invoices and PDFs.",
+        "noneAbroad": "Messaging for WhatsApp, SMS and email, or Documents for invoices and PDFs.",
         "requestAgain": "Request again",
         "choose": "Choose a service"
       },
@@ -1873,6 +1879,7 @@
       "websiteLine": "A website for your business.",
       "messagingLine": "WhatsApp, SMS and email by API.",
       "documentsLine": "GST invoices and PDFs by API.",
+      "documentsLineAbroad": "Invoices and PDFs by API.",
       "messagesIn30": "{count, plural, one {message in the last 30 days} other {messages in the last 30 days}}",
       "documentsIn30": "{count, plural, one {document in the last 30 days} other {documents in the last 30 days}}",
       "wallet": "Wallet",
@@ -1971,8 +1978,10 @@
     "approve": "Approve",
     "setUp": "Set up subscription",
     "monthlyTotal": "Monthly total (incl. GST)",
+    "monthlyTotalAbroad": "Monthly total",
     "billedYear": "billed {amount}/yr",
     "breakdown": "Plan {plan} + servers {servers} (incl. GST) = <b>{total}</b>",
+    "breakdownAbroad": "Plan {plan} + servers {servers} = <b>{total}</b>",
     "startsLater": "(billing starts later)",
     "changePlan": "Change your plan or server size on <link>Plan & servers</link>.",
     "cancel": {
@@ -2051,6 +2060,7 @@
       "youPay": "<b>You pay:</b> {due}",
       "credit": "<b>Wallet credit:</b> {amount} back to your wallet for wallet-paid time you haven't used yet, once your first subscription payment goes through.",
       "payment": "<b>Payment:</b> UPI Autopay, a card or eMandate. You get a reminder a day before each charge.",
+      "paymentAbroad": "<b>Payment:</b> a credit or debit card, charged in Indian rupees.",
       "paymentAbove": "<b>Payment:</b> UPI Autopay, a card or eMandate. Above {limit} a charge, UPI asks you to approve each payment. You get a reminder a day before each charge.",
       "walletUsage": "<b>Your wallet</b> keeps paying for usage only: messages, documents, AI and shipping.",
       "failed": "Could not start the subscription. Please try again.",
@@ -2059,7 +2069,8 @@
       "continue": "Continue to Razorpay"
     },
     "hero": {
-      "perMonth": "per month, GST included"
+      "perMonth": "per month, GST included",
+      "perMonthAbroad": "per month"
     },
     "usage": {
       "title": "Usage",
@@ -2397,7 +2408,8 @@
     },
     "cost": {
       "monthly": "{price}/month incl. GST",
-      "withYearly": "{price}/month incl. GST ({yearly}/year)"
+      "withYearly": "{price}/month incl. GST ({yearly}/year)",
+      "withYearlyAbroad": "{price}/month ({yearly}/year)"
     },
     "paused": "Your store is paused. You can change it once it runs again.",
     "busy": "A change is being applied. You can make another once it has finished.",
@@ -2450,8 +2462,10 @@
     "card": {
       "from": "from {price}<small>/mo</small>",
       "included": "Incl. GST · servers & plan in one subscription",
+      "includedAbroad": "Servers & plan in one subscription",
       "price": "{price}<small>/mo</small>",
-      "inclPlan": "Incl. GST and the {plan} plan fee"
+      "inclPlan": "Incl. GST and the {plan} plan fee",
+      "inclPlanAbroad": "Includes the {plan} plan fee"
     },
     "basic": {
       "dedicated": "Your own server, with the database on a separate managed server.",
@@ -2520,6 +2534,7 @@
     "quote": {
       "gst": "GST (18%)",
       "planFee": "{plan} plan fee (GST included)",
+      "planFeeAbroad": "{plan} plan fee",
       "total": "Total per month",
       "footBasic": "One subscription covers your plan and servers. Basic is a fixed size; its database can move to a separate server.",
       "foot": "One subscription covers your plan and servers. Change size any time from Plan & servers."
@@ -2581,6 +2596,7 @@
     "live": {
       "title": "This setup",
       "perMonth": "per month, GST included",
+      "perMonthAbroad": "per month",
       "yearly": "{price} a year",
       "more": "{amount} more a month than now",
       "less": "{amount} less a month than now",
@@ -3384,7 +3400,7 @@
         },
         "gst": {
           "title": "Tax",
-          "description": "Nothing to add here: GST registration applies only to stores in India."
+          "description": "Nothing to add here. Your tax ID, if you have one, is with your business details."
         },
         "warehouse": {
           "title": "Pickup address",
@@ -3473,13 +3489,28 @@
       },
       "review": {
         "taxId": "Tax ID",
-        "manualPayments": "Paid directly to you (bank transfer, PayPal, Wise)"
+        "manualPayments": "Paid directly to you (bank transfer, PayPal, Wise)",
+        "afterSubmit": "After you submit, our team checks your business details and documents ({time}). You'll get an email once they're approved, and then your store goes live."
       },
       "postcodeLabel": {
         "zip": "ZIP code",
         "postal": "Postal code",
         "postcode": "Postcode",
         "eircode": "Eircode"
+      },
+      "agree": "I agree to the <agreement>Merchant Agreement</agreement>, <terms>Terms</terms> and <privacy>Privacy Policy</privacy>, including the rules for the products I sell in my country, and authorize generation of my store's legal pages from these details.",
+      "licencesIntro": "You need to follow your country's rules for the products you sell, and hold any licence they ask for. See section 6 of the <a>Merchant Agreement</a>.",
+      "plan": {
+        "billedYearly": "Billed yearly: <b>{price}/yr</b>, 10 months' price for 12.",
+        "priceYearly": "{year}/yr ({month}/mo)"
+      },
+      "reachBody": "Your email is shown on your site. Your phone number is printed on your invoices; in EU countries your legal pages show it too.",
+      "page": {
+        "nextBody": "We're checking your business details and documents for <b>{name}</b>. You'll get an email once they're approved, and then your store goes live.",
+        "rejectedBody": "We couldn't verify your business details or documents. Please contact support."
+      },
+      "payment": {
+        "body": "Your business details and documents have been verified. Complete your subscription payment to launch <b>{name}</b> ({host})."
       }
     }
   },
@@ -3568,6 +3599,7 @@
     "addItem": "Add item",
     "totalDiscount": "Discount on the total (optional)",
     "totalDiscountHint": "Applied before GST, across all items",
+    "totalDiscountHintAbroad": "Applied across all items",
     "discountLabel": "Discount label (optional)",
     "discountLabelHint": "Shown on the document",
     "discountExample": "e.g. Festive offer",
@@ -3575,6 +3607,7 @@
     "amountPaid": "Amount paid (optional)",
     "amountPaidHint": "The document shows the balance due",
     "roundOff": "Round the total to the nearest rupee",
+    "roundOffAbroad": "Round the total to a whole amount",
     "number": "Number (optional)",
     "numberHint": "Left blank, the next number in your series is used",
     "date": "Date (optional)",
@@ -3589,7 +3622,8 @@
     "requestFailed": "Request failed ({status})",
     "rendered": "Rendered",
     "openPdf": "Open PDF",
-    "run": "Run"
+    "run": "Run",
+    "sellerTaxId": "Seller tax ID"
   },
   "studio": {
     "errors": {

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { quoteSpec, monthlyTotal, chargeFor, marginFor, pausedInrHour } from '@controller/lib/compute/pricing'
+import { quoteSpec, monthlyTotal, linesInclGst, chargeFor, marginFor, pausedInrHour } from '@controller/lib/compute/pricing'
 import { PRESETS, presetOf, presetSpec, withDedicatedDb, withHighAvailability } from '@/lib/compute/presets'
 import { validateSpec, smallestFittingNode, planCompatibilityError, fitOf, fittingServers } from '@/lib/compute/validate'
 import type { Catalog, PlanCompute, PriceRow } from '@/lib/compute/spec'
@@ -75,6 +75,20 @@ describe('quoteSpec', () => {
     const q = quoteSpec(presetSpec('small'), catalog)
     expect(monthlyTotal(q, 2999, 0.18)).toEqual({ planFee: 2999, infra: q.inrMonth, gstOnInfra: Math.round(q.inrMonth * 18) / 100, total: Math.round((2999 + q.inrMonth * 1.18) * 100) / 100 })
     expect(chargeFor(q.inrHour, 10)).toBeCloseTo((q.inrMonth / 730) * 10, 1)
+  })
+
+  it('folds the GST into the server rows for a store abroad, which still add up to the same total', () => {
+    for (const k of Object.keys(PRESETS) as (keyof typeof PRESETS)[]) {
+      const q = quoteSpec(presetSpec(k), catalog)
+      const sum = monthlyTotal(q, 2999, 0.18)
+      const lines = linesInclGst(q, sum)
+      expect(lines.map(l => l.key)).toEqual(q.lines.map(l => l.key))
+      expect(lines.reduce((n, l) => n + l.inrMonth, sum.planFee), k).toBe(Math.round(sum.total))
+      // Rounding never moves a row by more than a few rupees.
+      lines.forEach((l, i) => expect(Math.abs(l.inrMonth - q.lines[i].inrMonth * 1.18)).toBeLessThan(4))
+    }
+    const none = { ...quoteSpec(presetSpec('small'), catalog), inrMonth: 0, lines: [] }
+    expect(linesInclGst(none, monthlyTotal(none, 2999, 0.18))).toEqual([])
   })
 
   it("prices with the plan's RDS margin when the database is on RDS, else its server margin", () => {

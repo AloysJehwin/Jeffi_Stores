@@ -400,6 +400,7 @@
     "setup": {
       "title": "Configurer votre boutique",
       "details": "Choisissez une offre et renseignez les informations de votre boutique, de votre entreprise, votre GST, votre entrepôt, vos coordonnées bancaires et votre identité visuelle — les informations dont nous disposons déjà sont préremplies.",
+      "detailsAbroad": "Choisissez une offre et renseignez les informations de votre boutique, de votre entreprise, de votre entrepôt et de votre identité visuelle. Les informations dont nous disposons déjà sont préremplies.",
       "review": "Nous examinons votre demande (généralement sous {reviewTime}).",
       "pay": "Réglez le premier paiement de l'abonnement ; la mise en service prend quelques minutes.",
       "live": "Votre boutique sera mise en ligne sur <b>cet espace de travail</b> — même portefeuille, mêmes clés.",
@@ -414,6 +415,7 @@
     "progress": "Progression vers une boutique en ligne",
     "more": {
       "details": "Gardez à portée de main votre GSTIN, l'adresse de votre entrepôt et vos coordonnées bancaires.",
+      "detailsAbroad": "Gardez à portée de main votre numéro d'identification fiscale et l'adresse de votre entrepôt.",
       "review": "Nous vous enverrons un e-mail dès son approbation.",
       "pay": "Vous ne payez qu'après l'approbation de votre boutique.",
       "live": "Elle sera mise en ligne à l'adresse {host}."
@@ -614,7 +616,8 @@
         "types": "Factures, devis, reçus, bordereaux d'emballage, étiquettes et bons de commande",
         "gst": "TVA (GST) calculée par ligne (CGST/SGST ou IGST), remises, frais et arrondi",
         "designs": "Dix modèles avec votre logo, votre couleur et votre police ; un PDF et un lien partageable",
-        "bulk": "Génération en masse à partir d'un fichier CSV, téléchargée dans un seul fichier ZIP"
+        "bulk": "Génération en masse à partir d'un fichier CSV, téléchargée dans un seul fichier ZIP",
+        "sumsAbroad": "Remises, frais et arrondi calculés automatiquement"
       }
     },
     "preview": {
@@ -629,7 +632,8 @@
       "gloves": "Gants de protection",
       "festiveOffer": "Offre festive (5 %)",
       "total": "Total",
-      "pdfLink": "PDF + lien partageable"
+      "pdfLink": "PDF + lien partageable",
+      "offerAbroad": "Remise (5 %)"
     },
     "home": {
       "heroLine1": "Vendez de tout.",
@@ -1474,7 +1478,8 @@
       },
       "documents": {
         "title": "API de documents",
-        "blurb": "Factures GST et documents professionnels au format PDF, avec un lien partageable."
+        "blurb": "Factures GST et documents professionnels au format PDF, avec un lien partageable.",
+        "blurbAbroad": "Factures et documents professionnels au format PDF, avec un lien partageable."
       }
     },
     "notOn": {
@@ -1768,6 +1773,7 @@
       "service": {
         "title": "Ajouter un service",
         "none": "Messagerie pour WhatsApp, SMS et e-mail, ou Documents pour les factures GST et les PDF.",
+        "noneAbroad": "Messagerie pour WhatsApp, SMS et e-mail, ou Documents pour les factures et les PDF.",
         "requestAgain": "Renouveler la demande",
         "choose": "Choisir un service"
       },
@@ -1873,6 +1879,7 @@
       "websiteLine": "Un site web pour votre entreprise.",
       "messagingLine": "WhatsApp, SMS et e-mail par API.",
       "documentsLine": "Factures GST et PDF par API.",
+      "documentsLineAbroad": "Factures et PDF par API.",
       "messagesIn30": "{count, plural, one {message au cours des 30 derniers jours} many {messages au cours des 30 derniers jours} other {messages au cours des 30 derniers jours}}",
       "documentsIn30": "{count, plural, one {document au cours des 30 derniers jours} many {documents au cours des 30 derniers jours} other {documents au cours des 30 derniers jours}}",
       "wallet": "Portefeuille",
@@ -1971,8 +1978,10 @@
     "approve": "Approuver",
     "setUp": "Configurer l'abonnement",
     "monthlyTotal": "Total mensuel (GST incluse)",
+    "monthlyTotalAbroad": "Total mensuel",
     "billedYear": "facturé {amount}/an",
     "breakdown": "Formule {plan} + serveurs {servers} (GST incluse) = <b>{total}</b>",
+    "breakdownAbroad": "Formule {plan} + serveurs {servers} = <b>{total}</b>",
     "startsLater": "(la facturation commence plus tard)",
     "changePlan": "Modifiez votre formule ou la taille de votre serveur dans <link>Formule et serveurs</link>.",
     "cancel": {
@@ -2051,6 +2060,7 @@
       "youPay": "<b>Vous payez :</b> {due}",
       "credit": "<b>Crédit sur le portefeuille :</b> {amount} reversés sur votre portefeuille pour la période payée par portefeuille que vous n'avez pas encore utilisée, dès que votre premier paiement d'abonnement aura abouti.",
       "payment": "<b>Paiement :</b> UPI Autopay, carte bancaire ou eMandate. Vous recevez un rappel la veille de chaque prélèvement.",
+      "paymentAbroad": "<b>Paiement :</b> carte de crédit ou de débit, débitée en roupies indiennes.",
       "paymentAbove": "<b>Paiement :</b> UPI Autopay, carte bancaire ou eMandate. Au-delà de {limit} par prélèvement, UPI vous demande d'approuver chaque paiement. Vous recevez un rappel la veille de chaque prélèvement.",
       "walletUsage": "<b>Votre portefeuille</b> ne sert plus qu'à payer la consommation : messages, documents, IA et livraison.",
       "failed": "Impossible de démarrer l'abonnement. Veuillez réessayer.",
@@ -2059,7 +2069,8 @@
       "continue": "Continuer vers Razorpay"
     },
     "hero": {
-      "perMonth": "par mois, GST incluse"
+      "perMonth": "par mois, GST incluse",
+      "perMonthAbroad": "par mois"
     },
     "usage": {
       "title": "Consommation",
@@ -2397,7 +2408,8 @@
     },
     "cost": {
       "monthly": "{price}/mois TTC (GST incluse)",
-      "withYearly": "{price}/mois TTC (GST incluse) ({yearly}/an)"
+      "withYearly": "{price}/mois TTC (GST incluse) ({yearly}/an)",
+      "withYearlyAbroad": "{price}/mois ({yearly}/an)"
     },
     "paused": "Votre boutique est en pause. Vous pourrez la modifier dès qu'elle fonctionnera à nouveau.",
     "busy": "Une modification est en cours d'application. Vous pourrez en effectuer une autre une fois celle-ci terminée.",
@@ -2450,8 +2462,10 @@
     "card": {
       "from": "à partir de {price}<small>/mois</small>",
       "included": "TPS incluse · serveurs et forfait dans un seul abonnement",
+      "includedAbroad": "Serveurs et forfait dans un seul abonnement",
       "price": "{price}<small>/mois</small>",
-      "inclPlan": "TPS et frais du forfait {plan} inclus"
+      "inclPlan": "TPS et frais du forfait {plan} inclus",
+      "inclPlanAbroad": "Frais du forfait {plan} inclus"
     },
     "basic": {
       "dedicated": "Votre propre serveur, avec la base de données sur un serveur géré distinct.",
@@ -2520,6 +2534,7 @@
     "quote": {
       "gst": "GST (18 %)",
       "planFee": "Frais du forfait {plan} (GST incluse)",
+      "planFeeAbroad": "Frais du forfait {plan}",
       "total": "Total par mois",
       "footBasic": "Un seul abonnement couvre votre forfait et vos serveurs. Le forfait Basic a une taille fixe ; sa base de données peut être déplacée vers un serveur séparé.",
       "foot": "Un seul abonnement couvre votre forfait et vos serveurs. Vous pouvez modifier la taille à tout moment depuis Forfait et serveurs."
@@ -2581,6 +2596,7 @@
     "live": {
       "title": "Cette configuration",
       "perMonth": "par mois, GST incluse",
+      "perMonthAbroad": "par mois",
       "yearly": "{price} par an",
       "more": "{amount} de plus par mois qu'actuellement",
       "less": "{amount} de moins par mois qu'actuellement",
@@ -3384,7 +3400,7 @@
         },
         "gst": {
           "title": "Taxe",
-          "description": "Rien à ajouter ici : l’enregistrement à la GST ne concerne que les boutiques situées en Inde."
+          "description": "Rien à ajouter ici. Votre numéro d’identification fiscale, si vous en avez un, figure dans les informations de votre entreprise."
         },
         "warehouse": {
           "title": "Adresse de retrait",
@@ -3473,13 +3489,28 @@
       },
       "review": {
         "taxId": "Numéro d'identification fiscale",
-        "manualPayments": "Payé directement à vous (virement bancaire, PayPal, Wise)"
+        "manualPayments": "Payé directement à vous (virement bancaire, PayPal, Wise)",
+        "afterSubmit": "Après la soumission, notre équipe vérifiera les informations et les documents de votre entreprise ({time}). Vous recevrez un e-mail une fois qu’ils seront approuvés, puis votre boutique sera mise en ligne."
       },
       "postcodeLabel": {
         "zip": "Code ZIP",
         "postal": "Code postal",
         "postcode": "Code postal",
         "eircode": "Eircode"
+      },
+      "agree": "J'accepte le <agreement>Contrat marchand</agreement>, les <terms>Conditions</terms> et la <privacy>Politique de confidentialité</privacy>, y compris les règles applicables aux produits que je vends dans mon pays, et j'autorise la génération des pages légales de ma boutique à partir de ces informations.",
+      "licencesIntro": "Vous devez respecter les règles de votre pays pour les produits que vous vendez et détenir les licences qu'elles exigent. Consultez la section 6 du <a>Contrat marchand</a>.",
+      "plan": {
+        "billedYearly": "Facturation annuelle : <b>{price}/an</b>, 12 mois pour le prix de 10.",
+        "priceYearly": "{year}/an ({month}/mois)"
+      },
+      "reachBody": "Votre adresse e-mail est affichée sur votre site. Votre numéro de téléphone est imprimé sur les factures ; dans les pays de l'UE, il figure aussi sur les pages légales.",
+      "page": {
+        "nextBody": "Nous vérifions les informations et les documents de votre entreprise pour <b>{name}</b>. Vous recevrez un e-mail une fois qu’ils seront approuvés, puis votre boutique sera mise en ligne.",
+        "rejectedBody": "Les informations ou les documents de votre entreprise n’ont pas pu être vérifiés. Veuillez contacter l’assistance."
+      },
+      "payment": {
+        "body": "Les informations et les documents de votre entreprise ont été vérifiés. Effectuez le paiement de votre abonnement pour lancer <b>{name}</b> ({host})."
       }
     }
   },
@@ -3568,6 +3599,7 @@
     "addItem": "Ajouter un article",
     "totalDiscount": "Remise sur le total (facultatif)",
     "totalDiscountHint": "Appliquée avant la GST, sur l'ensemble des articles",
+    "totalDiscountHintAbroad": "Appliquée à l'ensemble des articles",
     "discountLabel": "Libellé de la remise (facultatif)",
     "discountLabelHint": "Affiché sur le document",
     "discountExample": "ex. Offre festive",
@@ -3575,6 +3607,7 @@
     "amountPaid": "Montant payé (facultatif)",
     "amountPaidHint": "Le document indique le solde restant dû",
     "roundOff": "Arrondir le total à la roupie la plus proche",
+    "roundOffAbroad": "Arrondir le total à l'unité",
     "number": "Numéro (facultatif)",
     "numberHint": "Si ce champ est vide, le numéro suivant de votre série est utilisé",
     "date": "Date (facultatif)",
@@ -3589,7 +3622,8 @@
     "requestFailed": "Échec de la requête ({status})",
     "rendered": "Généré",
     "openPdf": "Ouvrir le PDF",
-    "run": "Lancer"
+    "run": "Lancer",
+    "sellerTaxId": "Numéro d'identification fiscale du vendeur"
   },
   "studio": {
     "errors": {

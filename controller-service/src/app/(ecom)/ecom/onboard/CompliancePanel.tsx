@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, type Dispatch, type SetStateAction } from 'react'
+import { useState, type Dispatch, type ReactNode, type SetStateAction } from 'react'
 import { Loader2, Upload } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import DatePicker from '@/components/ui/DatePicker'
@@ -294,19 +294,18 @@ export default function CompliancePanel({
   const card = (d: string) => <DocCard key={d} docId={d} value={value.docs?.[d]} onPatch={patchDoc(d)} />
 
   const quiet = plan.sections.filter(s => !s.required.length && !s.questions.length && !s.notes.length).map(s => s.category)
+  const agreementLink = (chunks: ReactNode) => (
+    <a href={`/legal/${restrictedOnly ? MERCHANT_AGREEMENT_INTL : MERCHANT_AGREEMENT}#6-restricted-categories-licences-certificates-required`} target="_blank" rel="noopener noreferrer" className="underline">
+      {chunks}
+    </a>
+  )
 
   return (
     <div className="space-y-4">
       <div>
         <h3 className="text-sm font-semibold text-foreground">{t('onboard.compliance.title')}</h3>
         <p className="mt-1 text-xs text-foreground-muted">
-          {t.rich('onboard.compliance.intro', {
-            a: chunks => (
-              <a href={`/legal/${restrictedOnly ? MERCHANT_AGREEMENT_INTL : MERCHANT_AGREEMENT}#6-restricted-categories-licences-certificates-required`} target="_blank" rel="noopener noreferrer" className="underline">
-                {chunks}
-              </a>
-            ),
-          })}
+          {restrictedOnly ? t.rich('onboard.intl.licencesIntro', { a: agreementLink }) : t.rich('onboard.compliance.intro', { a: agreementLink })}
         </p>
       </div>
 

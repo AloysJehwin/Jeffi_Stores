@@ -56,7 +56,8 @@ vi.mock('@controller/lib/kyb/store', () => ({
   setGstCertKey: vi.fn(),
 }))
 vi.mock('@controller/lib/kyb/analyze', () => ({ queueRecheck: vi.fn().mockResolvedValue({ count: 0, run: vi.fn() }) }))
-const r = vi.hoisted(() => ({ intl: vi.fn(), save: vi.fn() }))
+const r = vi.hoisted(() => ({ intl: vi.fn(), save: vi.fn(), addons: vi.fn(async () => {}) }))
+vi.mock('@/lib/billing/requested-addons', () => ({ setRequestedAddons: r.addons }))
 vi.mock('@controller/lib/region/intl-signups', () => ({ intlSignupsEnabled: r.intl }))
 vi.mock('@controller/lib/region/tenant-region', () => ({ saveSignupRegion: r.save }))
 
@@ -270,6 +271,11 @@ describe('onboard submit — a store outside India', () => {
     expect(m.kybProfile).toHaveBeenCalledWith('t-1', 'o-1', expect.objectContaining({ legalName: 'Fischer Handel GmbH', city: 'Berlin', state: '', pincode: '10115', pan: 'DE123456789' }))
     expect(m.kybDoc).toHaveBeenCalledWith('t-1', 'o-1', expect.objectContaining({ docType: 'photo_id', s3Key: 'kyc/o-1/photo_id/id.pdf' }))
     expect(m.kybDoc).toHaveBeenCalledWith('t-1', 'o-1', expect.objectContaining({ docType: 'address_proof', s3Key: 'kyc/o-1/address_proof/bill.pdf' }))
+  })
+
+  it('leaves SMS & WhatsApp for later: a store abroad needs a number of its own first', async () => {
+    expect((await POST(req({ ...GERMANY, addons: ['messaging', 'ad_free'] }))).status).toBe(200)
+    expect(r.addons).toHaveBeenCalledWith('t-1', ['ad_free'])
   })
 
   it('opens a new store with its pickup address and no Indian accounts', async () => {

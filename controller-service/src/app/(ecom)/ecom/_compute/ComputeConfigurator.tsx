@@ -8,9 +8,10 @@ import { formatPlatformMoney } from '@/hooks/usePlatformMoney'
 import { ChoiceCards, Segmented, fieldCls } from '../_ui'
 import { fieldRow } from '../onboard/ui'
 import { BASIC_DB_CLASSES, DEDICATED_PRESETS, PRESET_DB_CLASS, TRAFFIC_BANDS, presetOf, presetSpec, recommendedPresetKey, specKey, withDedicatedDb, withHighAvailability } from '@/lib/compute/presets'
-import { monthlyTotal, quoteSpec, type Quote } from '@controller/lib/compute/pricing'
+import { linesInclGst, monthlyTotal, quoteSpec, type Quote } from '@controller/lib/compute/pricing'
 import { LIMITS, PRESET_RANK, fitOf, fittingServers, nodeTier, planCompatibilityError, serverFitErrors, validateSpec, type Fit, type Validation } from '@/lib/compute/validate'
 import { activeServices, cloneSpec, type Catalog, type ComputeSpec, type PodSize, type PresetKey, type ServiceName } from '@/lib/compute/spec'
+import { useIndiaStore } from '@controller/components/ecom/StoreRegion'
 import { ConfiguratorLoading } from './ConfiguratorLoading'
 import { dbSize, plainQuoteLine, presetLabel } from './labels'
 import { EmptyState } from '../dashboard/_components/EmptyState'
@@ -114,6 +115,7 @@ export function ComputeConfigurator({
   current,
   planFeeInr,
   onPlanChange,
+  india: indiaGiven,
 }: {
   planSlug: string
   value: ComputeSpec | null
@@ -124,8 +126,12 @@ export function ComputeConfigurator({
   planFeeInr?: number
   /** Caller controls planSlug (onboard switches the plan here instead of a separate step). */
   onPlanChange?: (slug: string) => void
+  /** False for a store abroad: the same prices without a word on GST. Unset: as the console's store. */
+  india?: boolean
 }) {
   const t = useTranslations('controller.ecom')
+  const indiaConsole = useIndiaStore()
+  const india = indiaGiven ?? indiaConsole
   // i18n-keys: controller.ecom.compute.service.*
   const serviceLabel = (k: ServiceName) => t(`compute.service.${k}`)
   // i18n-keys: controller.ecom.compute.podSize.*
@@ -386,7 +392,7 @@ export function ComputeConfigurator({
               <>
                 <div className="pe-6 font-semibold text-foreground">{p.name}</div>
                 <div className="mt-1 text-lg font-bold text-foreground">{t.rich('compute.card.from', { price: inr(planFloorPrice(p)), small })}</div>
-                <div className="mt-1 text-xs text-foreground-secondary">{t('compute.card.included')}</div>
+                <div className="mt-1 text-xs text-foreground-secondary">{india ? t('compute.card.included') : t('compute.card.includedAbroad')}</div>
               </>
             ),
           }))}
@@ -400,7 +406,7 @@ export function ComputeConfigurator({
           <p className="mt-1 text-sm text-foreground-secondary">
             {dbMode === 'dedicated' ? t('compute.basic.dedicated') : t('compute.basic.node')}
           </p>
-          {basicTotal != null && <p className="mt-2 text-sm text-foreground">{t('compute.basic.total', { price: inr(basicTotal) })}</p>}
+          {basicTotal != null && <p className="mt-2 text-sm text-foreground">{india ? t('compute.basic.total', { price: inr(basicTotal) }) : perMonth(basicTotal)}</p>}
           <div className="mt-3">
             <div className="mb-1 text-sm font-medium text-foreground">{t('compute.database')}</div>
             <Segmented<DbMode>
@@ -425,7 +431,7 @@ export function ComputeConfigurator({
         <div className="rounded-2xl border border-border-default bg-surface-elevated p-4">
           <div className="font-semibold text-foreground">{presetLabel(t, 'shared')}</div>
           <p className="mt-1 text-sm text-foreground-secondary">{presetBlurb('shared')}</p>
-          <p className="mt-2 text-sm text-foreground">{t('compute.pool.price', { price: inr(priceFor('shared', plan)) })}</p>
+          <p className="mt-2 text-sm text-foreground">{t('compute.pool.price', { price: inr(priceFor('shared', plan) * (india ? 1 : 1 + catalog.settings.gstRate)) })}</p>
         </div>
       ) : (
         <>
@@ -486,7 +492,7 @@ export function ComputeConfigurator({
                         </div>
                       )}
                     </div>
-                    <div className="mt-1 text-[10px] text-foreground-muted">{t('compute.card.inclPlan', { plan: plan.name })}</div>
+                    <div className="mt-1 text-[10px] text-foreground-muted">{india ? t('compute.card.inclPlan', { plan: plan.name }) : t('compute.card.inclPlanAbroad', { plan: plan.name })}</div>
                     <div className="mt-1 text-xs text-foreground-secondary">{presetBlurb(k)}</div>
                   </>
                 ),
@@ -658,7 +664,7 @@ export function ComputeConfigurator({
 
       {choice?.quote && choice.total && (
         <div className="rounded-2xl border border-border-default bg-surface p-4 text-sm">
-          {choice.quote.lines.map(l => {
+          {(india ? choice.quote.lines : linesInclGst(choice.quote, choice.total)).map(l => {
             const { label, detail } = plainQuoteLine(t, l)
             return (
               <div key={l.key} className="flex justify-between gap-3 py-0.5">
@@ -667,12 +673,14 @@ export function ComputeConfigurator({
               </div>
             )
           })}
-          <div className="mt-2 flex justify-between border-t border-border-default/60 pt-2 text-foreground-secondary">
-            <span>{t('compute.quote.gst')}</span>
-            <span>{inr(choice.total.gstOnInfra)}</span>
-          </div>
+          {india && (
+            <div className="mt-2 flex justify-between border-t border-border-default/60 pt-2 text-foreground-secondary">
+              <span>{t('compute.quote.gst')}</span>
+              <span>{inr(choice.total.gstOnInfra)}</span>
+            </div>
+          )}
           {choice.total.planFee > 0 && (
-            <div className="flex justify-between text-foreground-secondary"><span>{t('compute.quote.planFee', { plan: plan.name })}</span><span>{inr(choice.total.planFee)}</span></div>
+            <div className={`flex justify-between text-foreground-secondary${india ? '' : ' mt-2 border-t border-border-default/60 pt-2'}`}><span>{india ? t('compute.quote.planFee', { plan: plan.name }) : t('compute.quote.planFeeAbroad', { plan: plan.name })}</span><span>{inr(choice.total.planFee)}</span></div>
           )}
           <div className="mt-2 flex justify-between border-t border-border-default/60 pt-2 text-base font-bold">
             <span>{t('compute.quote.total')}</span>

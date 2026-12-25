@@ -19,6 +19,7 @@ import { isE164 } from '@controller/lib/kyb/intl'
 import { SELLING_CATEGORIES, type ComplianceState } from '@controller/lib/catalog/compliance'
 import { STORE_SOCIAL_LABELS, STORE_SOCIAL_NETWORKS, socialUrl, type StoreSocialNetwork } from '@/lib/catalog/store-socials'
 import { stateFromPincode } from '@/lib/shipping/india-pincode-state'
+import { countryLocale } from '@/lib/ai/prompt-locale'
 import { signupTimeZones } from '@controller/lib/region/signup-countries'
 import Ltr from '@/components/ui/Ltr'
 
@@ -95,7 +96,8 @@ export default function StoreStep({
 }) {
   const t = useTranslations('controller.ecom')
   const tc = useTranslations('common')
-  // What the store sells, for the AI writing its tagline and about text.
+  // Where the store sells, and what, for the AI writing its tagline and about text.
+  const soldIn = countryLocale(region?.country).country
   const storeAbout = categories.length ? ` It sells: ${categories.map(x => categoryLabel(x, t)).join(', ')}.` : ''
   const optional = <span className="text-foreground-muted font-normal">{t('onboard.field.optional')}</span>
   const [logoBusy, setLogoBusy] = useState(false)
@@ -191,7 +193,7 @@ export default function StoreStep({
                   <label htmlFor="store-tagline" className={lbl}>
                     {t('onboard.store.tagline')} {optional}
                   </label>
-                  <AIEnrichButton fieldLabel={t('onboard.store.tagline')} value={details.tagline} onChange={v => onDetails(d => ({ ...d, tagline: v }))} scope="settings:write" endpoint={ECOM_ENRICH_ENDPOINT} format="label" literal write maxLength={TAGLINE_MAX} context={`Tagline of the online store "${displayName}" in India, shown under its name.${storeAbout}`}>
+                  <AIEnrichButton fieldLabel={t('onboard.store.tagline')} value={details.tagline} onChange={v => onDetails(d => ({ ...d, tagline: v }))} scope="settings:write" endpoint={ECOM_ENRICH_ENDPOINT} format="label" literal write maxLength={TAGLINE_MAX} context={`Tagline of the online store "${displayName}" in ${soldIn}, shown under its name.${storeAbout}`}>
                     <input
                       id="store-tagline"
                       className={`${inp} pe-8`}
@@ -206,7 +208,7 @@ export default function StoreStep({
                   <label htmlFor="store-about" className={lbl}>
                     {t('onboard.store.about')} {optional}
                   </label>
-                  <AIEnrichButton fieldLabel={t('onboard.store.about')} value={details.about} onChange={v => onDetails(d => ({ ...d, about: v }))} scope="settings:write" endpoint={ECOM_ENRICH_ENDPOINT} format="plain" literal multiline write maxLength={ABOUT_MAX} context={`The "About us" text of the online store "${displayName}" in India.${storeAbout}${details.tagline ? ` Tagline: ${details.tagline}.` : ''}`}>
+                  <AIEnrichButton fieldLabel={t('onboard.store.about')} value={details.about} onChange={v => onDetails(d => ({ ...d, about: v }))} scope="settings:write" endpoint={ECOM_ENRICH_ENDPOINT} format="plain" literal multiline write maxLength={ABOUT_MAX} context={`The "About us" text of the online store "${displayName}" in ${soldIn}.${storeAbout}${details.tagline ? ` Tagline: ${details.tagline}.` : ''}`}>
                     <textarea
                       id="store-about"
                       className={`${inp} h-24 resize-none pe-8`}
@@ -250,7 +252,7 @@ export default function StoreStep({
 
       <Rise i={2}>
         <Card title={t('onboard.store.reach')}>
-          <p className="-mt-2 mb-4 text-xs text-foreground-muted">{t('onboard.store.reachBody')}</p>
+          <p className="-mt-2 mb-4 text-xs text-foreground-muted">{region ? t('onboard.intl.reachBody') : t('onboard.store.reachBody')}</p>
           <div className="space-y-4">
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
               <div>
