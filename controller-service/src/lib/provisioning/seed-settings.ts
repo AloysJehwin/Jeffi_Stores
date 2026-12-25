@@ -201,7 +201,7 @@ export async function buildSeedSettings(tenantId: string, ownerIdIn?: string | n
     business_name: businessName,
     business_email: t(p.email) || owner?.email || '',
     business_phone: t(p.phone) || businessPhone,
-    business_whatsapp: whatsappDigits(p.whatsapp) || '',
+    business_whatsapp: whatsappDigits(p.whatsapp, region.country) || '',
     ...Object.fromEntries(STORE_SOCIAL_NETWORKS.map(n => [STORE_SOCIAL_KEYS[n], socials[n] ?? ''])),
     meta_tagline: t(p.tagline),
     storefront_about_copy: t(p.about),

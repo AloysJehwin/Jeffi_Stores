@@ -2,7 +2,7 @@ import { queryMany } from '@/lib/shared/db'
 import { getCurrentTenant } from '@/lib/tenancy/tenant-context'
 import type { MessagingLocks } from '@/lib/billing/messaging-locks'
 import { DEFAULT_MEDIA_LIMITS, type MediaLimits } from './product-media-shared'
-import { STORE_SOCIAL_KEYS, STORE_SOCIAL_NETWORKS, STORE_WHATSAPP_KEY, socialUrl, whatsappDigits, type StoreSocials } from './store-socials'
+import { STORE_SOCIAL_KEYS, STORE_SOCIAL_NETWORKS, STORE_WHATSAPP_KEY, socialUrl, savedWhatsapp, type StoreSocials } from './store-socials'
 import { listenForInvalidations, onInvalidate, tagDomain } from '@/lib/cache'
 import { MANUAL_METHODS_KEY, MANUAL_PAYMENTS_SWITCH, parseManualMethods, usableManualMethods, type ManualMethod } from '@/lib/payments/manual-methods/catalog'
 import { INDIA_REGION, REGION_KEYS, parseStoreRegion, type StoreRegion } from '@/lib/region/store-region'
@@ -596,7 +596,7 @@ export async function getSiteControls(): Promise<SiteControls> {
         logoUrl: str('business_logo_url', id.logoUrl),
         faviconUrl: str('business_favicon_url', str('business_logo_url', id.logoUrl)),
         emailAccent: str('business_email_accent', id.emailAccent),
-        whatsapp: whatsappDigits(str(STORE_WHATSAPP_KEY, id.whatsapp)) || '',
+        whatsapp: savedWhatsapp(str(STORE_WHATSAPP_KEY, id.whatsapp), region.country),
         socials: Object.fromEntries(
           STORE_SOCIAL_NETWORKS.map(n => [n, socialUrl(n, str(STORE_SOCIAL_KEYS[n], '')) || '']).filter(([, url]) => url)
         ) as StoreSocials,

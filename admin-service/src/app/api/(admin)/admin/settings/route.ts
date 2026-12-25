@@ -330,10 +330,13 @@ function normaliseTagSettings(updates: Array<{ key: string; value: unknown }>): 
 // Normalises the WhatsApp number (digits with the country code) and social links (absolute https URLs) in place;
 // returns the first bad one (no network: the WhatsApp number). Empty clears the setting.
 const SOCIAL_BY_KEY = new Map(STORE_SOCIAL_NETWORKS.map(n => [STORE_SOCIAL_KEYS[n], n]))
-function normaliseStoreLinks(updates: Array<{ key: string; value: unknown }>): { network?: string } | null {
+// Only a WhatsApp number needs the store's country: one typed without its code is a number there.
+const linksCountry = async (updates: Array<{ key: string }>) =>
+  updates.some(u => u.key === STORE_WHATSAPP_KEY) ? (await getStoreRegion().catch(() => INDIA_REGION)).country : undefined
+function normaliseStoreLinks(updates: Array<{ key: string; value: unknown }>, country?: string): { network?: string } | null {
   for (const u of updates) {
     if (u.key === STORE_WHATSAPP_KEY) {
-      const d = whatsappDigits(u.value)
+      const d = whatsappDigits(u.value, country)
       if (d === null) return {}
       u.value = d
       continue
@@ -430,7 +433,7 @@ export async function PATCH(request: NextRequest) {
       if (batchLock) return lockRefusal(batchLock)
       const tagError = normaliseTagSettings(updates) ?? normaliseJsonSettings(updates, admin.adminId)
       if (tagError) return NextResponse.json({ error: tagError }, { status: 400 })
-      const badLink = normaliseStoreLinks(updates)
+      const badLink = normaliseStoreLinks(updates, await linksCountry(updates))
       if (badLink) return linkRefusal(badLink)
       const badStatus = updates.find(u => u.key === 'order_default_status' && !(DEFAULT_ORDER_STATUSES as string[]).includes(String(u.value)))
       if (badStatus) return orderStatusRefusal()
@@ -481,7 +484,7 @@ export async function PATCH(request: NextRequest) {
     }
     if (key === STORE_WHATSAPP_KEY || SOCIAL_BY_KEY.has(key)) {
       const single = [{ key, value }]
-      const badLink = normaliseStoreLinks(single)
+      const badLink = normaliseStoreLinks(single, await linksCountry(single))
       if (badLink) return linkRefusal(badLink)
       value = single[0].value
     }

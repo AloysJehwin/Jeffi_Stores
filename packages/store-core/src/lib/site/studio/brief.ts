@@ -12,13 +12,13 @@ import { abroadCountry, newStoreSite, placeOf } from './place'
 const TIERS = ['value', 'mid', 'premium', 'luxury'] as const
 
 /** The Store step's contacts, each kept only when usable. */
-function cleanContact(v: unknown): StudioContact | undefined {
+function cleanContact(v: unknown, country?: string): StudioContact | undefined {
   const c = v && typeof v === 'object' ? (v as Record<string, unknown>) : {}
   const t = (k: string, max: number) => (typeof c[k] === 'string' ? (c[k] as string).trim().slice(0, max) : '')
   const out: StudioContact = {}
   const phone = t('phone', 20)
   if (/^\+?\d{8,15}$/.test(phone.replace(/[\s-]/g, ''))) out.phone = phone
-  const whatsapp = whatsappDigits(c.whatsapp)
+  const whatsapp = whatsappDigits(c.whatsapp, country)
   if (whatsapp) out.whatsapp = whatsapp
   const email = t('email', 200)
   if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) out.email = email
@@ -74,7 +74,7 @@ export function cleanAnswers(a: StudioAnswers | Record<string, unknown>): Studio
     tagline: s('tagline')?.trim().slice(0, 120),
     about: s('about')?.trim().slice(0, 600),
     ...(r.aboutFrom === 'drafted' ? { aboutFrom: 'drafted' as const } : {}),
-    contact: cleanContact(r.contact),
+    contact: cleanContact(r.contact, country),
     socials: Object.keys(socials).length ? socials : undefined,
     facts: cleanFacts(r.facts),
     inferred: cleanInferred(r.inferred),

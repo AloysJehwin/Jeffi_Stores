@@ -37,9 +37,9 @@ export function studioStoreContextFrom(data: Record<string, any>): StudioStoreCo
   const phone = text(c.phone, 20)
   const email = text(c.email, 200)
   const line = text(c.address, 300)
-  const whatsapp = whatsappDigits(c.whatsappSame ? c.phone : c.whatsapp) || ''
-  const contact: StudioContact = {}
   const region = signupRegion(data.region)
+  const whatsapp = whatsappDigits(c.whatsappSame ? c.phone : c.whatsapp, region.country) || ''
+  const contact: StudioContact = {}
   if (/^\+?\d{8,15}$/.test(phone.replace(/[\s-]/g, ''))) contact.phone = phone
   if (whatsapp) contact.whatsapp = whatsapp
   if (EMAIL.test(email)) contact.email = email

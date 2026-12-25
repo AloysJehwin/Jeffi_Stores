@@ -274,6 +274,11 @@ describe('outside India', () => {
     for (const k of INDIA_ONLY_FLAGS) expect(f[k as keyof typeof f], k).toBe(false)
   })
 
+  it("shows a Singapore store's WhatsApp number as saved, not as an Indian one", async () => {
+    vi.mocked(queryMany).mockResolvedValue(rows({ business_whatsapp: '6581234567', store_country: 'SG' }) as any)
+    expect((await getStoreIdentity()).whatsapp).toBe('6581234567')
+  })
+
   it('leaves an Indian store, or one with no country, as saved', async () => {
     for (const country of ['IN', '']) {
       invalidateSiteControlsCache()
