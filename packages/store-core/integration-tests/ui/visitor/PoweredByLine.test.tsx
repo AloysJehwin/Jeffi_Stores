@@ -21,7 +21,7 @@ vi.mock('@/components/visitor/AnnouncementBar', () => ({ default: () => null }))
 vi.mock('@/components/PolicyConsentGate', () => ({ default: () => null }))
 vi.mock('@/components/NumberInputWheelGuard', () => ({ default: () => null }))
 vi.mock('@/components/i18n/PreferredLocaleSync', () => ({ default: () => null }))
-vi.mock('@/components/i18n/LanguageSwitcher', () => ({ default: () => null }))
+vi.mock('@/components/i18n/LanguageSwitcher', () => ({ default: () => <div data-testid="language-switcher" /> }))
 vi.mock('@/components/visitor/CookieConsentBanner', () => ({ default: () => null, CookieSettingsLink: () => <button>Cookie settings</button> }))
 
 import ConditionalLayout from '@/components/ConditionalLayout'
@@ -120,5 +120,31 @@ describe('ConditionalLayout with the powered-by line', () => {
     )
     expect(screen.getByText('admin')).toBeInTheDocument()
     expect(links()).toHaveLength(0)
+  })
+})
+
+describe('ConditionalLayout with the language choice', () => {
+  it('stands once under a designed footer, after it', () => {
+    render(
+      <ConditionalLayout codeChrome={themed}>
+        <p>page</p>
+      </ConditionalLayout>
+    )
+    const switchers = screen.getAllByTestId('language-switcher')
+    expect(switchers).toHaveLength(1)
+    const footer = screen.getByTestId('theme-footer')
+    expect(footer.contains(switchers[0])).toBe(false)
+    expect(footer.compareDocumentPosition(switchers[0]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('stands once with the built-in footer, inside its strip', () => {
+    render(
+      <ConditionalLayout>
+        <p>page</p>
+      </ConditionalLayout>
+    )
+    const switchers = screen.getAllByTestId('language-switcher')
+    expect(switchers).toHaveLength(1)
+    expect(switchers[0].closest('[data-footer-strip]')).not.toBeNull()
   })
 })
