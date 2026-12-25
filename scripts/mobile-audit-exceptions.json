@@ -37,6 +37,12 @@
       "at": "relative ps-5 overflow-hidden",
       "detail": "^pad (20 / 16|16 / 20),",
       "reason": "the customer card has a 4 px health stripe on its start edge; ps-5 keeps the text 16 px clear of it"
+    },
+    {
+      "rule": "nested",
+      "path": "^/business/customers/[^/]+/view",
+      "text": "^APPROVAL ",
+      "reason": "the inner box is the coloured approval status note (pending, approved, rejected), not a card; its tint carries the state"
     }
   ],
   "limits": {}
