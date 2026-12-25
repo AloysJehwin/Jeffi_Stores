@@ -135,9 +135,11 @@ export async function mailFor(namespace: string, recipient: MailRecipient): Prom
   return writeMail(namespace, await recipientLocale(recipient))
 }
 
-/** A comma separated staff list as one send per language, in the list's order. */
+/** A comma separated staff list as one send per address, each in its holder's language, in the list's order: the
+ *  message service takes a single address, so a joined `to` was refused for a store with two or more staff. */
 export async function staffByLocale(list: string): Promise<{ to: string; lang: MailLocale }[]> {
-  const addresses = list.split(',').map(a => a.trim()).filter(Boolean)
+  const listed = list.split(',').map(a => a.trim()).filter(Boolean)
+  const addresses = listed.filter((a, i) => listed.findIndex(b => b.toLowerCase() === a.toLowerCase()) === i)
   const saved = new Map<string, string | null>()
   try {
     const rows = await queryMany<{ email: string; preferred_locale: string | null }>(
@@ -150,16 +152,14 @@ export async function staffByLocale(list: string): Promise<{ to: string; lang: M
     // Everyone gets the store's default.
   }
   const defaultLocale = await storeDefaultLocale()
-  const groups = new Map<Locale, string[]>()
-  for (const address of addresses) {
-    const locale = resolveRecipientLocale({ preferred: saved.get(address.toLowerCase()), storeDefault: defaultLocale })
-    groups.set(locale, [...(groups.get(locale) ?? []), address])
-  }
-  if (!groups.size) return [{ to: list, lang: { locale: defaultLocale, defaultLocale } }]
-  return [...groups].map(([locale, to]) => ({ to: to.join(', '), lang: { locale, defaultLocale } }))
+  if (!addresses.length) return [{ to: list, lang: { locale: defaultLocale, defaultLocale } }]
+  return addresses.map(to => ({
+    to,
+    lang: { locale: resolveRecipientLocale({ preferred: saved.get(to.toLowerCase()), storeDefault: defaultLocale }), defaultLocale },
+  }))
 }
 
-/** One send per language of a staff list. Every group is tried; the first failure is thrown after. */
+/** One send per address of a staff list, in its holder's language. Every address is tried; the first failure is thrown after. */
 export async function sendStaffMail(
   list: string,
   namespace: string,
