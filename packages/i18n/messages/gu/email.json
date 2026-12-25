@@ -765,7 +765,8 @@
       "title": "ટેક્સ ઇન્વૉઇસ",
       "subject": "ટેક્સ ઇન્વૉઇસ {number} — {store}",
       "thanks": "પેમેન્ટ બદલ આભાર. <strong>{store}</strong> નું તમારું ટેક્સ ઇન્વૉઇસ સાથે જોડ્યું છે.",
-      "cta": "ઇન્વૉઇસ જુઓ"
+      "cta": "ઇન્વૉઇસ જુઓ",
+      "preheaderSiteDesign": "તમારી સાઇટ ડિઝાઇનનું ટેક્સ ઇન્વૉઇસ {number}."
     },
     "servicesRequested": {
       "subject": "અમે તમારી {services} વિનંતીની સમીક્ષા કરી રહ્યા છીએ",

@@ -765,7 +765,8 @@
       "title": "ট্যাক্স ইনভয়েস",
       "subject": "ট্যাক্স ইনভয়েস {number} — {store}",
       "thanks": "পেমেন্টের জন্য ধন্যবাদ। <strong>{store}</strong>-এর ট্যাক্স ইনভয়েস সংযুক্ত করা হল।",
-      "cta": "ইনভয়েস দেখুন"
+      "cta": "ইনভয়েস দেখুন",
+      "preheaderSiteDesign": "আপনার সাইট ডিজাইনের ট্যাক্স ইনভয়েস {number}।"
     },
     "servicesRequested": {
       "subject": "আমরা আপনার {services} অনুরোধ পর্যালোচনা করছি",

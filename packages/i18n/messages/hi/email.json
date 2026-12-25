@@ -765,7 +765,8 @@
       "title": "टैक्स इनवॉइस",
       "subject": "टैक्स इनवॉइस {number} — {store}",
       "thanks": "भुगतान के लिए धन्यवाद। <strong>{store}</strong> का आपका टैक्स इनवॉइस साथ में लगा है।",
-      "cta": "इनवॉइस देखें"
+      "cta": "इनवॉइस देखें",
+      "preheaderSiteDesign": "आपके साइट डिज़ाइन का टैक्स इनवॉइस {number}।"
     },
     "servicesRequested": {
       "subject": "हम आपके {services} अनुरोध की जाँच कर रहे हैं",
