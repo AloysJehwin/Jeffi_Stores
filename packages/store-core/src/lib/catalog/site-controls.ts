@@ -528,7 +528,7 @@ async function identityDefaults(): Promise<StoreIdentity> {
   // The ALS context is established lazily by the first DB query, so on a page that has not
   // queried yet (the login screen) it is empty and only the header slug is known. Resolving
   // the tenant by slug recovers its real name — otherwise the store is shown its own URL
-  // slug, "aloys-jehwin Store", instead of the business name it registered.
+  // slug, "asha-rao Store", instead of the business name it registered.
   let displayName = t?.displayName?.trim()
   if (!displayName) {
     const { lookupTenantContextBySlug } = await import('@/lib/tenant-registry')
