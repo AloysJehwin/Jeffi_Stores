@@ -397,7 +397,7 @@ export default function AddressFormModal({
                 />
               ) : (
               <div className="flex">
-                <span className="ui-addon inline-flex items-center px-4 py-2 border border-r-0 border-border-secondary rounded-l-lg bg-surface text-foreground-secondary text-sm font-medium">
+                <span className="ui-addon inline-flex items-center px-4 py-2 border border-e-0 border-border-secondary rounded-s-lg bg-surface text-foreground-secondary text-sm font-medium">
                   +91
                 </span>
                 <input
@@ -410,7 +410,7 @@ export default function AddressFormModal({
                   maxLength={10}
                   value={formData.phone}
                   onChange={e => setFormData({ ...formData, phone: e.target.value.replace(/\D/g, '') })}
-                  className="ui-input w-full px-4 py-2 border border-border-secondary rounded-r-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500"
+                  className="ui-input w-full px-4 py-2 border border-border-secondary rounded-e-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500"
                   placeholder="00000 00000"
                   required
                 />
@@ -459,11 +459,11 @@ export default function AddressFormModal({
                   maxLength={6}
                   value={formData.postal_code}
                   onChange={e => handlePincodeChange(e.target.value)}
-                  className="ui-input w-full px-4 py-2 pr-10 border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500"
+                  className="ui-input w-full px-4 py-2 pe-10 border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500"
                   placeholder={t('address.pincodePlaceholder')}
                   required
                 />
-                <div className="absolute right-3 top-1/2 -translate-y-1/2">
+                <div className="absolute end-3 top-1/2 -translate-y-1/2">
                   {pinLookupState === 'loading' && (
                     <div role="status" aria-label={tCommon('status.loading')} className="animate-spin w-4 h-4 border-2 border-accent-500 border-t-transparent rounded-full" />
                   )}
@@ -615,7 +615,7 @@ export default function AddressFormModal({
               >
                 {isSaving ? (
                   <>
-                    <div className="animate-spin w-4 h-4 border-2 border-current border-t-transparent rounded-full mr-2"></div>
+                    <div className="animate-spin w-4 h-4 border-2 border-current border-t-transparent rounded-full me-2"></div>
                     {tCommon('status.saving')}
                   </>
                 ) : editAddress ? (

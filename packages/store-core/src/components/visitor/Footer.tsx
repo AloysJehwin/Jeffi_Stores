@@ -75,7 +75,7 @@ export default function Footer({ cookieConsent = false, photoCredits }: { cookie
                   ))}
                   {gi === groups.length - 1 && cookieConsent && (
                     <li>
-                      <CookieSettingsLink className={`${link} text-left`} />
+                      <CookieSettingsLink className={`${link} text-start`} />
                     </li>
                   )}
                 </ul>
@@ -85,19 +85,19 @@ export default function Footer({ cookieConsent = false, photoCredits }: { cookie
         </div>
 
         <div className="border-t border-secondary-500 mt-2 pt-2 sm:mt-3">
-          <p title={note} className="truncate text-secondary-400 text-[10px] sm:text-xs text-center lg:text-left">
+          <p title={note} className="truncate text-secondary-400 text-[10px] sm:text-xs text-center lg:text-start">
             {note}
           </p>
-          <p className="mt-1 text-[10px] sm:text-xs text-center lg:text-left">
+          <p className="mt-1 text-[10px] sm:text-xs text-center lg:text-start">
             <LocaleLink href="/accessibility" className="inline-flex items-center min-h-[24px] text-secondary-300 underline underline-offset-2 hover:text-accent-400">
               {t('footer.accessibility')}
             </LocaleLink>
             <WithdrawalLinks linkClassName="inline-flex items-center min-h-[24px] ms-3 text-secondary-300 underline underline-offset-2 hover:text-accent-400" />
           </p>
-          <PhotoCredits credits={photoCredits} className="mt-1 text-secondary-400 text-[10px] sm:text-xs text-center lg:text-left" linkClassName="underline underline-offset-2 hover:text-accent-400" />
+          <PhotoCredits credits={photoCredits} className="mt-1 text-secondary-400 text-[10px] sm:text-xs text-center lg:text-start" linkClassName="underline underline-offset-2 hover:text-accent-400" />
           {/* Inside the strip, so it keeps the room the strip makes for a fixed bottom bar. */}
           <PoweredByLine
-            className="mt-1 text-secondary-400 text-[10px] sm:text-xs text-center lg:text-left"
+            className="mt-1 text-secondary-400 text-[10px] sm:text-xs text-center lg:text-start"
             linkClassName="opacity-80 hover:opacity-100 hover:text-accent-400 transition-colors"
           />
         </div>

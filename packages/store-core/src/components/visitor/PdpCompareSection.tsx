@@ -132,7 +132,7 @@ export default function PdpCompareSection({ currentProduct, relatedProducts, ful
         >
           {t('compare.fullComparison')}
           <svg
-            className="w-4 h-4 group-hover:translate-x-0.5 transition-transform"
+            className="w-4 h-4 group-hover:translate-x-0.5 rtl:-scale-x-100 rtl:group-hover:-translate-x-0.5 transition-transform"
             fill="none"
             viewBox="0 0 24 24"
             stroke="currentColor"
@@ -201,7 +201,7 @@ export default function PdpCompareSection({ currentProduct, relatedProducts, ful
                         {prices.money(p.price)}
                       </span>
                       {discount > 0 && (
-                        <span className="ml-1 text-[10px] text-green-700 dark:text-green-400 font-semibold">{t('listing.percentOff', { percent: discount })}</span>
+                        <span className="ms-1 text-[10px] text-green-700 dark:text-green-400 font-semibold">{t('listing.percentOff', { percent: discount })}</span>
                       )}
                       {discount > 0 && <PriorPriceNote compact prior={p.prior} />}
                     </div>
@@ -226,7 +226,7 @@ export default function PdpCompareSection({ currentProduct, relatedProducts, ful
           <tbody>
             {/* Brand row always shown */}
             <tr className="border-t border-border-default">
-              <td className="py-2.5 pr-3 text-xs font-semibold text-foreground-muted uppercase tracking-wide whitespace-nowrap">
+              <td className="py-2.5 pe-3 text-xs font-semibold text-foreground-muted uppercase tracking-wide whitespace-nowrap">
                 {t('product.specs.labels.brand')}
               </td>
               {slots.map((p, i) => {
@@ -247,7 +247,7 @@ export default function PdpCompareSection({ currentProduct, relatedProducts, ful
               const base = values[0]
               return (
                 <tr key={row.id} className="border-t border-border-default">
-                  <td className="py-2.5 pr-3 text-xs font-semibold text-foreground-muted uppercase tracking-wide whitespace-nowrap">
+                  <td className="py-2.5 pe-3 text-xs font-semibold text-foreground-muted uppercase tracking-wide whitespace-nowrap">
                     {row.label}
                   </td>
                   {slots.map((p, i) => {
@@ -320,7 +320,7 @@ function SwapSelect({
                 onSwap(o)
                 setOpen(false)
               }}
-              className={`w-full flex items-center gap-2.5 px-3 py-2 hover:bg-surface-secondary transition-colors text-left ${o.id === current.id ? 'bg-accent-50 dark:bg-accent-900/20' : ''}`}
+              className={`w-full flex items-center gap-2.5 px-3 py-2 hover:bg-surface-secondary transition-colors text-start ${o.id === current.id ? 'bg-accent-50 dark:bg-accent-900/20' : ''}`}
             >
               {o.image ? (
                 <img

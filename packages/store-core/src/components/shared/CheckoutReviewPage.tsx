@@ -1838,7 +1838,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                     </div>
                     <button
                       onClick={handleRemoveCoupon}
-                      className="relative hit-44 shrink-0 text-xs text-red-500 hover:text-red-600 font-medium ml-3"
+                      className="relative hit-44 shrink-0 text-xs text-red-500 hover:text-red-600 font-medium ms-3"
                     >
                       {tc('actions.remove')}
                     </button>
@@ -1997,19 +1997,19 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                   >
                     {isSubmitting ? (
                       <>
-                        <div className="animate-spin w-5 h-5 border-2 border-current border-t-transparent rounded-full mr-2" />
+                        <div className="animate-spin w-5 h-5 border-2 border-current border-t-transparent rounded-full me-2" />
                         {isOnlinePay ? t('processing') : t('placingOrder')}
                       </>
                     ) : isLoadingShipping ? (
                       <>
-                        <div className="animate-spin w-5 h-5 border-2 border-current border-t-transparent rounded-full mr-2" />
+                        <div className="animate-spin w-5 h-5 border-2 border-current border-t-transparent rounded-full me-2" />
                         {t('calculatingDelivery')}
                       </>
                     ) : orderAndPay ? (
                       tpay('orderAndPay')
                     ) : (paymentMethod === 'razorpay' && isRazorpayEnabled) || (paymentMethod === 'upi' && upiEnabled) || (paymentMethod === 'stripe' && stripeOn) ? (
                       <>
-                        <svg className="w-5 h-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <svg className="w-5 h-5 me-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                           <path
                             strokeLinecap="round"
                             strokeLinejoin="round"
@@ -2022,7 +2022,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                     ) : paymentMethod === 'cod' ? (
                       <>
                         {t('placeCod')}
-                        <svg className="w-5 h-5 ml-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <svg className="w-5 h-5 ms-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                           <path
                             strokeLinecap="round"
                             strokeLinejoin="round"
@@ -2034,14 +2034,14 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                     ) : paymentMethod === 'manual' ? (
                       <>
                         {t('placeManual')}
-                        <svg className="w-5 h-5 ml-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <svg className="w-5 h-5 ms-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
                         </svg>
                       </>
                     ) : (
                       <>
                         {t('placeOrder')}
-                        <svg className="w-5 h-5 ml-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <svg className="w-5 h-5 ms-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
                         </svg>
                       </>

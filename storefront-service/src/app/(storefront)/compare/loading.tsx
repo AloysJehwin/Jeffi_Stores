@@ -2,7 +2,7 @@ import { useTranslations } from 'next-intl'
 import { Sk } from '@/components/admin/kit/skeleton'
 import { studioSkeleton } from '@/components/visitor/skeletons/studio'
 
-const LABEL = 'sticky left-0 z-[1] p-3 sm:p-4 text-xs font-semibold text-foreground-muted uppercase tracking-wide bg-surface-secondary align-top max-sm:break-words sm:whitespace-nowrap'
+const LABEL = 'sticky start-0 z-[1] p-3 sm:p-4 text-xs font-semibold text-foreground-muted uppercase tracking-wide bg-surface-secondary align-top max-sm:break-words sm:whitespace-nowrap'
 const COLS = [0, 1, 2]
 
 export default async function Loading() {
@@ -41,9 +41,9 @@ function CompareSkeleton() {
           <table className="w-full min-w-[640px]">
             <thead>
               <tr className="border-b border-border-default">
-                <th className="sticky left-0 z-[1] w-28 sm:w-44 p-3 sm:p-4 bg-surface-secondary" />
+                <th className="sticky start-0 z-[1] w-28 sm:w-44 p-3 sm:p-4 bg-surface-secondary" />
                 {COLS.map(i => (
-                  <th key={i} className="p-4 text-left align-top">
+                  <th key={i} className="p-4 text-start align-top">
                     <div className="space-y-2">
                       <Sk className="w-full aspect-square max-w-[120px] mx-auto rounded-lg" />
                       <Sk className="h-4 w-full" />

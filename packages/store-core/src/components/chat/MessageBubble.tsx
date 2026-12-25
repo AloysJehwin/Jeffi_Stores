@@ -55,7 +55,7 @@ function MessageBubble({ m, mine, label, showTicks, onRetry, onDecide, onChip, o
         {/* max-w-full: this column sizes the bubble to its content, so a no-wrap card line would push it off-screen. */}
         <div
           className={`relative max-w-full rounded-2xl px-3 pt-2 pb-1.5 text-sm shadow-sm min-w-[84px] ${
-            mine ? 'bg-primary-500 text-white rounded-br-md' : 'bg-surface-elevated border border-border-default text-foreground rounded-bl-md'
+            mine ? 'bg-primary-500 text-white rounded-ee-md' : 'bg-surface-elevated border border-border-default text-foreground rounded-es-md'
           } ${onlyMedia ? 'p-1' : ''}`}
         >
           {label && <p className={`text-[11px] font-semibold mb-0.5 ${mine ? 'text-white/85' : 'text-primary-500'}`}>{label}</p>}
@@ -68,7 +68,7 @@ function MessageBubble({ m, mine, label, showTicks, onRetry, onDecide, onChip, o
           <PayloadView payloads={m.payloads} onDecide={onDecide} onChip={onChip} orderHref={orderHref} />
           <div className={`flex items-center justify-end gap-1 mt-0.5 text-[10px] ${mine ? 'text-white/75' : 'text-foreground-muted'} ${onlyMedia ? 'px-1.5' : ''}`}>
             {m.original && (
-              <button type="button" onClick={() => setShowOriginal(v => !v)} className="underline-offset-2 hover:underline mr-auto pr-2 text-left">
+              <button type="button" onClick={() => setShowOriginal(v => !v)} className="underline-offset-2 hover:underline me-auto pe-2 text-start">
                 {showOriginal ? t('showTranslation') : t('translatedFrom', { language: languageName(m.original.lang, locale) })}
               </button>
             )}

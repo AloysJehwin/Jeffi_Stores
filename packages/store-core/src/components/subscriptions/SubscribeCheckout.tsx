@@ -15,6 +15,7 @@ import { SubscribeAddressesSkeleton, SubscribeQuoteSkeleton, SubscribeSkeleton }
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { PaymentSections, otherDisplayConfig, upiFlag, type PaymentChoice } from '@/components/payments'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import Ltr from '@/components/ui/Ltr'
 
 const CHECKOUT_JS = 'https://checkout.razorpay.com/v1/checkout.js'
 
@@ -321,7 +322,7 @@ export function SubscribeCheckout({ isBusiness }: { isBusiness: boolean }) {
                     <span className="font-semibold text-foreground block">{a.full_name}</span>
                     <span className="text-foreground-secondary">
                       {a.address_line1}
-                      {a.address_line2 ? `, ${a.address_line2}` : ''}, {a.city}, {a.state} {a.postal_code}
+                      {a.address_line2 ? `, ${a.address_line2}` : ''}, {a.city}, {a.state} <Ltr>{a.postal_code}</Ltr>
                     </span>
                   </span>
                 </label>

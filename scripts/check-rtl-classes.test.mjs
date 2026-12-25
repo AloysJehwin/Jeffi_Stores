@@ -1,7 +1,7 @@
 // node --test scripts/check-rtl-classes.test.mjs
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { areaOf, compare, countIn, parseList, physicalClasses } from './check-rtl-classes.mjs'
+import { areaOf, compare, countIn, parseList, parseReasons, physicalClasses } from './check-rtl-classes.mjs'
 
 test('finds the classes that name a side', () => {
   assert.deepEqual(physicalClasses(`className="ml-2 md:pr-4 -left-1 text-right rounded-tl-lg border-l hover:translate-x-1 space-x-4"`), [
@@ -42,4 +42,10 @@ test('a file may lose classes but not gain any', () => {
   assert.equal(countIn('<i className="ml-1" />\n<i className="mr-1" />\n'), 2)
   assert.deepEqual(compare(new Map([['a.tsx', 3]]), listed), { over: [{ file: 'a.tsx', n: 3, allowed: 2 }], stale: [{ file: 'b.tsx', n: 0, allowed: 1 }] })
   assert.deepEqual(compare(new Map([['a.tsx', 2], ['b.tsx', 1]]), listed), { over: [], stale: [] })
+})
+
+test('a line may say why its classes stay', () => {
+  const text = 'a.tsx 2 # a layer placed in % over a picture\nb.tsx 1\n'
+  assert.deepEqual([...parseList(text)], [['a.tsx', 2], ['b.tsx', 1]])
+  assert.deepEqual([...parseReasons(text)], [['a.tsx', '# a layer placed in % over a picture']])
 })

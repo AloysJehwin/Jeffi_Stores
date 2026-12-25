@@ -81,13 +81,13 @@ export default function ProductSpotlight({ product, headline, callouts, eyebrow,
                 )}
                 {product.ribbon !== undefined ? (
                   product.ribbon && (
-                    <span className={`${ribbonPillCls(product.ribbon)} absolute left-4 top-4 rounded-full px-3 py-1 text-sm font-bold`}>
+                    <span className={`${ribbonPillCls(product.ribbon)} absolute start-4 top-4 rounded-full px-3 py-1 text-sm font-bold`}>
                       {product.ribbon.text}
                     </span>
                   )
                 ) : (
                   product.mrpDiscount > 0 && (
-                    <span className="ui-badge absolute left-4 top-4 rounded-full bg-accent-500 px-3 py-1 text-sm font-bold text-white dark:bg-accent-600">
+                    <span className="ui-badge absolute start-4 top-4 rounded-full bg-accent-500 px-3 py-1 text-sm font-bold text-white dark:bg-accent-600">
                       {off}
                     </span>
                   )
@@ -153,7 +153,7 @@ export default function ProductSpotlight({ product, headline, callouts, eyebrow,
                 reduced={reduced}
                 className="mt-2 flex flex-wrap items-center gap-3"
               >
-                <div className="ui-btn inline-flex items-center gap-2 rounded-full border border-border-default bg-surface-elevated py-1.5 pl-1.5 pr-4 shadow-sm">
+                <div className="ui-btn inline-flex items-center gap-2 rounded-full border border-border-default bg-surface-elevated py-1.5 ps-1.5 pe-4 shadow-sm">
                   <QuickAddButton
                     productId={product.id}
                     productName={product.name}
@@ -184,7 +184,7 @@ export default function ProductSpotlight({ product, headline, callouts, eyebrow,
                   className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-accent-600 underline-offset-4 hover:underline dark:text-accent-400"
                 >
                   {t('home.spotlight.viewProduct')}
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  <ArrowRight className="h-4 w-4 rtl:-scale-x-100" aria-hidden="true" />
                 </Link>
               </ScrollIn>
             </div>

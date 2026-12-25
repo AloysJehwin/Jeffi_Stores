@@ -174,7 +174,7 @@ function CategoryBannerRow({
             className="flex items-center gap-1 text-sm text-accent-500 hover:text-accent-400 font-semibold transition-colors"
           >
             {t('allCategoriesLink')}
-            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
+            <svg className="w-4 h-4 rtl:-scale-x-100" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
               <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
             </svg>
           </Link>
@@ -194,7 +194,7 @@ function CategoryBannerRow({
                 </Link>
                 <Link
                   href={`${categoryBase}/${cat.slug}`}
-                  className="relative hit-44 text-xs text-accent-500 hover:text-accent-400 font-semibold whitespace-nowrap ml-2 shrink-0"
+                  className="relative hit-44 text-xs text-accent-500 hover:text-accent-400 font-semibold whitespace-nowrap ms-2 shrink-0"
                 >
                   {t('seeAll')}
                 </Link>
@@ -304,7 +304,7 @@ function TableRow({
           ))}
         </div>
       </div>
-      <div className="shrink-0 text-right min-w-[80px]">
+      <div className="shrink-0 text-end min-w-[80px]">
         <span className="text-sm font-bold text-foreground">
           {prices.money(displayPrice)}
         </span>
@@ -324,7 +324,7 @@ function TableRow({
         <StockBadge effectiveStock={effectiveStock} stockStatus={product.stock_status} />
       </div>
       <svg
-        className="w-3.5 h-3.5 text-foreground-muted shrink-0 group-hover:text-accent-500 transition-colors"
+        className="w-3.5 h-3.5 text-foreground-muted shrink-0 group-hover:text-accent-500 transition-colors rtl:-scale-x-100"
         fill="none"
         viewBox="0 0 24 24"
         stroke="currentColor"
@@ -473,7 +473,7 @@ export default function ProductGrid({
             title={t('tableView')}
             aria-label={t('tableView')}
             aria-pressed={viewMode === 'table'}
-            className={`px-3 lg:px-2.5 h-full border-l border-border-default transition-colors ${viewMode === 'table' ? 'bg-accent-50 dark:bg-accent-900/20' : 'hover:bg-surface-secondary'}`}
+            className={`px-3 lg:px-2.5 h-full border-s border-border-default transition-colors ${viewMode === 'table' ? 'bg-accent-50 dark:bg-accent-900/20' : 'hover:bg-surface-secondary'}`}
           >
             <svg
               viewBox="0 0 16 16"
@@ -486,7 +486,7 @@ export default function ProductGrid({
           </button>
         </div>
         {viewMode === 'grid' && (
-          <div className="hidden lg:flex ml-auto">
+          <div className="hidden lg:flex ms-auto">
             <SortDropdown basePath={basePath} />
           </div>
         )}
@@ -599,7 +599,7 @@ export default function ProductGrid({
                           ribbon={ownerRibbon(product)}
                         />
                         {specs.length > 0 && (
-                          <div className="absolute bottom-0 left-0 right-0 pointer-events-none overflow-hidden rounded-b-lg">
+                          <div className="absolute bottom-0 start-0 end-0 pointer-events-none overflow-hidden rounded-b-lg">
                             <div className="translate-y-full group-hover:translate-y-0 transition-transform duration-200 bg-foreground dark:bg-surface-elevated px-3 py-2.5">
                               <div className="flex flex-wrap gap-x-3 gap-y-1">
                                 {specs.map(s => (

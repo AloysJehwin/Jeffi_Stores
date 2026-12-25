@@ -207,7 +207,7 @@ export const DeliveryInfo = ({
             key={i}
             type="button"
             onClick={() => setActivePolicy(item)}
-            className={`ui-btn flex flex-col sm:flex-row items-start gap-2.5 p-3 rounded-xl border border-border-default bg-surface hover:bg-surface-secondary hover:border-accent-300 transition-colors group h-full overflow-hidden text-left w-full${grid.length % 2 && i === grid.length - 1 ? ' col-span-2' : ''}`}
+            className={`ui-btn flex flex-col sm:flex-row items-start gap-2.5 p-3 rounded-xl border border-border-default bg-surface hover:bg-surface-secondary hover:border-accent-300 transition-colors group h-full overflow-hidden text-start w-full${grid.length % 2 && i === grid.length - 1 ? ' col-span-2' : ''}`}
           >
             <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 mt-0.5 ${item.color}`}>
               {item.icon}
@@ -292,7 +292,7 @@ export const DeliveryInfo = ({
       <button
         type="button"
         onClick={() => setActivePolicy(items[4])}
-        className="ui-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl border border-border-default bg-surface hover:bg-surface-secondary hover:border-accent-300 transition-colors group text-left"
+        className="ui-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl border border-border-default bg-surface hover:bg-surface-secondary hover:border-accent-300 transition-colors group text-start"
       >
         <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${items[4].color}`}>
           {items[4].icon}
@@ -300,7 +300,7 @@ export const DeliveryInfo = ({
         <span className="text-[11px] font-medium text-foreground-muted group-hover:text-accent-600 transition-colors w-10 leading-tight shrink-0">
           {t('payment.label')}
         </span>
-        <div className="flex items-center gap-1 flex-wrap ml-2">
+        <div className="flex items-center gap-1 flex-wrap ms-2">
           {!abroad && ['UPI', t('payment.cards'), t('payment.netBanking'), t('payment.wallets')].map(m => (
             <span
               key={m}

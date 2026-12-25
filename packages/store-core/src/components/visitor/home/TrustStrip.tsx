@@ -63,9 +63,9 @@ function TrustTiles({ tiles, amount }: { tiles: TrustStripItem[]; amount: number
             <div
               key={i}
               className={`flex items-center gap-2 sm:gap-3 px-3 sm:px-4 py-3 sm:justify-center min-w-0 border-border-default ${
-                i % 2 ? 'max-sm:border-l' : ''
+                i % 2 ? 'max-sm:border-s' : ''
               } ${i >= 2 ? 'max-sm:border-t' : ''} ${n % 2 && i === n - 1 ? 'max-sm:col-span-2' : ''} ${
-                i % cols ? 'sm:border-l' : ''
+                i % cols ? 'sm:border-s' : ''
               } ${i >= cols ? 'sm:border-t' : ''}`}
             >
               <IconByName name={item.icon} className="w-5 h-5 text-accent-500 flex-shrink-0" />

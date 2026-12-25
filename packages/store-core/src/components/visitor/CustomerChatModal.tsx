@@ -138,7 +138,7 @@ function parseContent(text: string, onClose: () => void, t: ReturnType<typeof us
                 {price && <p className="text-xs text-foreground-muted">{prices.withSign(price)}</p>}
               </div>
               <svg
-                className="w-3.5 h-3.5 text-foreground-muted shrink-0"
+                className="w-3.5 h-3.5 text-foreground-muted shrink-0 rtl:-scale-x-100"
                 fill="none"
                 viewBox="0 0 24 24"
                 stroke="currentColor"
@@ -389,7 +389,7 @@ export default function CustomerChatModal({ isOpen, onClose }: Props) {
                     key={p}
                     type="button"
                     onClick={() => submit(t(`prompts.${p}`))}
-                    className="ui-btn w-full text-left text-sm px-3 py-2.5 rounded-lg border border-border-default hover:border-accent-500 hover:bg-surface-secondary text-foreground-secondary transition-colors"
+                    className="ui-btn w-full text-start text-sm px-3 py-2.5 rounded-lg border border-border-default hover:border-accent-500 hover:bg-surface-secondary text-foreground-secondary transition-colors"
                   >
                     {t(`prompts.${p}`)}
                   </button>
@@ -419,8 +419,8 @@ export default function CustomerChatModal({ isOpen, onClose }: Props) {
                   <div
                     className={`rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed whitespace-pre-wrap break-words overflow-hidden ${
                       msg.role === 'user'
-                        ? 'bg-accent-500 text-white rounded-tr-sm'
-                        : 'bg-surface-secondary text-foreground rounded-tl-sm w-full'
+                        ? 'bg-accent-500 text-white rounded-se-sm'
+                        : 'bg-surface-secondary text-foreground rounded-ss-sm w-full'
                     }`}
                   >
                     {msg.role === 'assistant' ? parseContent(msg.content, onClose, t, prices) : msg.content}
@@ -464,7 +464,7 @@ export default function CustomerChatModal({ isOpen, onClose }: Props) {
                 <div className="w-7 h-7 rounded-full bg-gradient-to-br from-purple-500 to-blue-500 flex items-center justify-center shrink-0">
                   <Bot className="w-3.5 h-3.5 text-white" />
                 </div>
-                <div className="bg-surface-secondary rounded-2xl rounded-tl-sm px-3.5 py-3 flex items-center gap-1">
+                <div className="bg-surface-secondary rounded-2xl rounded-ss-sm px-3.5 py-3 flex items-center gap-1">
                   {[0, 1, 2].map(i => (
                     <span
                       key={i}

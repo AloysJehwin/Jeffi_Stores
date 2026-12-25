@@ -239,7 +239,7 @@ function AccountTransactions({ isBusiness }: { isBusiness: boolean }) {
                     </div>
 
                     {/* Right side */}
-                    <div className="text-sm text-foreground-muted sm:text-right flex-shrink-0">
+                    <div className="text-sm text-foreground-muted sm:text-end flex-shrink-0">
                       <p>{fmt.date(txn.createdAt, { day: 'numeric', month: 'short', year: 'numeric' })}</p>
                       <p className="text-xs">{fmt.date(txn.createdAt, { hour: '2-digit', minute: '2-digit' })}</p>
                     </div>

@@ -128,7 +128,7 @@ export default function CompareChangeButton({ productId, currentIds, categoryId 
                 <button
                   key={r.id}
                   onMouseDown={() => handleSelect(r)}
-                  className="w-full flex items-center gap-3 px-3 py-2.5 hover:bg-surface-secondary transition-colors text-left"
+                  className="w-full flex items-center gap-3 px-3 py-2.5 hover:bg-surface-secondary transition-colors text-start"
                 >
                   <div className="w-9 h-9 rounded border border-border-default bg-surface-secondary flex-shrink-0 overflow-hidden">
                     {r.thumbnail_url || r.image_url ? (

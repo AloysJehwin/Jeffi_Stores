@@ -78,7 +78,7 @@ function DemoLines({ lines, variant, columns }: { lines: DemoLine[]; variant: 'l
             {l.brand && <p className="text-xs text-foreground-muted mt-0.5">{l.brand}</p>}
             <p className="mt-2 text-lg font-bold text-primary-600 dark:text-primary-400">
               {money(l.price)}
-              {l.mrp && l.mrp > l.price && <span className="ml-2 text-sm font-normal text-foreground-muted line-through">{money(l.mrp)}</span>}
+              {l.mrp && l.mrp > l.price && <span className="ms-2 text-sm font-normal text-foreground-muted line-through">{money(l.mrp)}</span>}
             </p>
             {l.mrp && l.mrp > l.price && <PriorPriceNote prior={l.prior} />}
             <div className="mt-3 flex items-center gap-3 flex-wrap">

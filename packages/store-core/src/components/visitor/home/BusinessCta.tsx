@@ -36,7 +36,7 @@ export default function BusinessCta({
           <img
             src="/images/business-hero.webp"
             alt=""
-            className="absolute right-0 top-0 h-full w-[70%] sm:w-[65%] object-cover object-center"
+            className="absolute end-0 top-0 h-full w-[70%] sm:w-[65%] object-cover object-center"
           />
           <div className="absolute inset-0 bg-gradient-to-r from-[#0d0d0d] from-35% via-[#0d0d0d]/80 via-60% to-transparent" />
           <div className="absolute inset-0 bg-gradient-to-b from-black/20 via-transparent to-black/30" />
@@ -100,7 +100,7 @@ export default function BusinessCta({
               className="ui-btn inline-flex items-center gap-2 bg-accent-500 hover:bg-accent-400 text-white font-black text-xs sm:text-sm px-5 py-2.5 rounded-xl transition-all shadow-lg shadow-accent-500/25"
             >
               {ctaLabel || (flagshipCopy ? t('businessCta.cta') : t('businessCta.tenantCta'))}
-              <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
+              <svg className="w-3.5 h-3.5 rtl:-scale-x-100" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
               </svg>
             </Cta>

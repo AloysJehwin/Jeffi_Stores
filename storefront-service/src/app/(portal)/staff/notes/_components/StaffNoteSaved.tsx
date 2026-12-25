@@ -14,7 +14,7 @@ export default function StaffNoteSaved({ d, wide = false }: { d: StaffNoteDraft;
         {d.shared ? t('savedProfileShared', { name }) : t('savedProfile', { name })}
       </p>
       {d.done && d.done.warnings.length > 0 && (
-        <ul className="mt-3 text-xs text-amber-700 dark:text-amber-300 list-disc pl-4 space-y-1">
+        <ul className="mt-3 text-xs text-amber-700 dark:text-amber-300 list-disc ps-4 space-y-1">
           {d.done.warnings.map((w, i) => (
             <li key={i}>{w}</li>
           ))}

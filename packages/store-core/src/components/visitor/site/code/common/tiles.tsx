@@ -46,8 +46,8 @@ export function ImagePlaceholder({ label, className = '', edit }: { label?: stri
       data-picture-fallback=""
       className={`relative isolate overflow-hidden bg-gradient-to-br from-primary-100 via-surface-secondary to-accent-100 ${className}`}
     >
-      <span aria-hidden className="absolute -left-1/4 -top-1/4 h-3/4 w-3/4 rounded-full bg-primary-200/60 blur-3xl" />
-      <span aria-hidden className="absolute -bottom-1/4 -right-1/4 h-3/4 w-3/4 rounded-full bg-accent-200/60 blur-3xl" />
+      <span aria-hidden className="absolute -start-1/4 -top-1/4 h-3/4 w-3/4 rounded-full bg-primary-200/60 blur-3xl" />
+      <span aria-hidden className="absolute -bottom-1/4 -end-1/4 h-3/4 w-3/4 rounded-full bg-accent-200/60 blur-3xl" />
       {initial ? (
         <svg aria-hidden viewBox="0 0 100 100" className="absolute inset-0 h-full w-full text-primary-700/20">
           <text x="50" y="50" textAnchor="middle" dominantBaseline="central" fill="currentColor" className="font-display" fontSize="52" fontWeight="600">
@@ -120,10 +120,12 @@ export function CodeLink({ href, target, className, children, edit }: { href?: u
 }
 
 const ICON_SIZE: Record<string, string> = { xs: 'h-3.5 w-3.5', sm: 'h-4 w-4', md: 'h-6 w-6', lg: 'h-8 w-8', xl: 'h-12 w-12' }
+// Arrows that point along the line turn round in right-to-left text.
+const SIDEWAYS = new Set(['arrow-left', 'arrow-right', 'chevron-left', 'chevron-right'])
 export function CodeIcon({ name, size = 'md', strokeWidth = 1.75, className = '', edit }: { name: string; size?: string; strokeWidth?: number; className?: string; edit?: Record<string, string> | null }) {
   const Icon = CODE_ICONS[name]
   if (!Icon) return null
-  return <Icon {...edit} aria-hidden strokeWidth={strokeWidth} className={`${ICON_SIZE[size] ?? ICON_SIZE.md} shrink-0 ${className}`} />
+  return <Icon {...edit} aria-hidden strokeWidth={strokeWidth} className={`${ICON_SIZE[size] ?? ICON_SIZE.md} shrink-0 ${SIDEWAYS.has(name) ? 'rtl:-scale-x-100 ' : ''}${className}`} />
 }
 
 /** ProductCard (cart, wishlist, quick add) for a ProductView, with this app's links and prices (business portal or store). */

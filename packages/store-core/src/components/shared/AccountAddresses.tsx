@@ -15,6 +15,7 @@ import AccountAddressForm from '@/components/shared/AccountAddressForm'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { AddressesSkeleton } from '@/components/visitor/skeletons/account'
 import { addressCountry, countryLine, localityLine } from '@/lib/site/address-lines'
+import Ltr from '@/components/ui/Ltr'
 
 interface Address {
   id: string
@@ -311,7 +312,7 @@ function AccountAddresses({ isBusiness }: { isBusiness: boolean }) {
                   className="ui-card bg-surface-elevated rounded-lg shadow-sm border border-border-default p-4 sm:p-6 relative"
                 >
                   {address.is_default && (
-                    <span className="ui-badge absolute top-4 right-4 px-3 py-1 bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-300 text-xs font-semibold rounded-full">
+                    <span className="ui-badge absolute top-4 end-4 px-3 py-1 bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-300 text-xs font-semibold rounded-full">
                       {t('defaultTag')}
                     </span>
                   )}
@@ -326,7 +327,7 @@ function AccountAddresses({ isBusiness }: { isBusiness: boolean }) {
                     <p className="text-foreground-secondary">
                       {addressCountry(address) === 'IN' ? (
                         <>
-                          {address.city}, {address.state} {address.postal_code}
+                          {address.city}, {address.state} <Ltr>{address.postal_code}</Ltr>
                         </>
                       ) : (
                         localityLine(address)

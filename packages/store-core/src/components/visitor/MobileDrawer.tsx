@@ -131,7 +131,7 @@ export default function MobileDrawer({ isOpen, onClose }: MobileDrawerProps) {
         role="dialog"
         aria-modal="true"
         aria-label={t('menu.title')}
-        className={`fixed top-0 left-0 bottom-0 z-50 w-4/5 max-w-xs ui-raised bg-surface-elevated shadow-xl transition-[transform,visibility] duration-300 ease-in-out pt-[env(safe-area-inset-top,0px)] pb-[env(safe-area-inset-bottom,0px)] pl-[env(safe-area-inset-left,0px)] ${isOpen ? 'translate-x-0 visible' : '-translate-x-full invisible'}`}
+        className={`fixed top-0 start-0 bottom-0 z-50 w-4/5 max-w-xs ui-raised bg-surface-elevated shadow-xl transition-[transform,visibility] duration-300 ease-in-out pt-[env(safe-area-inset-top,0px)] pb-[env(safe-area-inset-bottom,0px)] ps-[env(safe-area-inset-left,0px)] rtl:ps-[env(safe-area-inset-right,0px)] ${isOpen ? 'translate-x-0 visible' : '-translate-x-full rtl:translate-x-full invisible'}`}
       >
         <div className="flex flex-col h-full overflow-y-auto overscroll-contain">
           <div className="flex items-center justify-between gap-2 p-4 border-b border-border-default">
@@ -260,7 +260,7 @@ export default function MobileDrawer({ isOpen, onClose }: MobileDrawerProps) {
                     logout()
                     onClose()
                   }}
-                  className={`${row} text-left text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20`}
+                  className={`${row} text-start text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20`}
                 >
                   {t('account.logout')}
                 </button>
@@ -291,7 +291,7 @@ export default function MobileDrawer({ isOpen, onClose }: MobileDrawerProps) {
             >
               {t('nav.policies')}
             </LocaleLink>
-            <CookieSettingsLink className="flex items-center min-h-[44px] px-4 w-full text-left text-sm text-foreground-muted hover:text-accent-500 transition-colors" />
+            <CookieSettingsLink className="flex items-center min-h-[44px] px-4 w-full text-start text-sm text-foreground-muted hover:text-accent-500 transition-colors" />
             <WithdrawalLinks linkClassName="flex items-center min-h-[44px] px-4 text-sm text-foreground-muted hover:text-accent-500 transition-colors" />
           </div>
         </div>

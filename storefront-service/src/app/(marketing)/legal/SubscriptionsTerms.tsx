@@ -11,7 +11,7 @@ export default function SubscriptionsTerms() {
       className="ui-card bg-surface-elevated rounded-xl border border-border-default p-4 sm:p-6 scroll-mt-24"
     >
       <h2 className="ui-heading font-bold text-foreground text-base mb-2">{t('title')}</h2>
-      <ul className="list-disc pl-5 space-y-1.5 text-sm text-foreground-secondary">
+      <ul className="list-disc ps-5 space-y-1.5 text-sm text-foreground-secondary">
         <li>{t('renew', { amount: formatMoney(15000, { fractionDigits: 0 }) })}</li>
         <li>{t('cancel')}</li>
         <li>{t('digital')}</li>

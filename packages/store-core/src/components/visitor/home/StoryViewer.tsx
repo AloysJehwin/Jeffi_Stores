@@ -250,10 +250,10 @@ export default function StoryViewer({ groups, startIndex, onClose, onGroupOpen }
       </motion.div>
 
       <button type="button" onClick={prev} aria-label={t('stories.previous')} className={`${ARROW} start-4`}>
-        <ChevronLeft className="h-5 w-5" aria-hidden="true" />
+        <ChevronLeft className="h-5 w-5 rtl:-scale-x-100" aria-hidden="true" />
       </button>
       <button type="button" onClick={next} aria-label={t('stories.next')} className={`${ARROW} end-4`}>
-        <ChevronRight className="h-5 w-5" aria-hidden="true" />
+        <ChevronRight className="h-5 w-5 rtl:-scale-x-100" aria-hidden="true" />
       </button>
     </motion.div>,
     document.body

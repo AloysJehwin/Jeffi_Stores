@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { motion, useReducedMotion } from 'motion/react'
 import { useTranslations } from 'next-intl'
+import Ltr from '@/components/ui/Ltr'
 
 const STORAGE_PREFIX = 'order-celebration-seen:'
 
@@ -58,7 +59,7 @@ export default function OrderCelebration({ orderId, orderNumber }: OrderCelebrat
       <p className="text-foreground-secondary mb-4">{t('confirmation.thankYou')}</p>
       <div className="bg-surface-elevated rounded-lg p-4 inline-block max-w-full">
         <p className="text-sm text-foreground-secondary mb-1">{t('confirmation.orderNumber')}</p>
-        <p className="text-xl sm:text-2xl font-bold text-accent-600 dark:text-accent-400 [overflow-wrap:anywhere]">{orderNumber}</p>
+        <p className="text-xl sm:text-2xl font-bold text-accent-600 dark:text-accent-400 [overflow-wrap:anywhere]"><Ltr>{orderNumber}</Ltr></p>
       </div>
     </motion.div>
   )

@@ -168,7 +168,7 @@ function RatingBar({
       disabled={count === 0}
     >
       <span
-        className={`w-3 text-right ${isActive ? 'text-accent-600 dark:text-accent-400 font-semibold' : 'text-foreground-muted'}`}
+        className={`w-3 text-end ${isActive ? 'text-accent-600 dark:text-accent-400 font-semibold' : 'text-foreground-muted'}`}
       >
         {star}
       </span>
@@ -834,7 +834,7 @@ export default function ProductReviews({ productId, productName }: ProductReview
                                 {t('verified')}
                               </span>
                             )}
-                            <span className="text-xs text-foreground-muted ml-auto shrink-0">
+                            <span className="text-xs text-foreground-muted ms-auto shrink-0">
                               {fmt.date(review.created_at, {
                                 day: 'numeric',
                                 month: 'short',
@@ -1112,7 +1112,7 @@ export default function ProductReviews({ productId, productName }: ProductReview
                           <button
                             type="button"
                             onClick={() => removeEditExistingImage(idx)}
-                            className="ui-btn hit-44 absolute top-0.5 right-0.5 w-7 h-7 sm:w-5 sm:h-5 bg-black/60 text-white rounded-full flex items-center justify-center text-xs leading-none hover:bg-black/80"
+                            className="ui-btn hit-44 absolute top-0.5 end-0.5 w-7 h-7 sm:w-5 sm:h-5 bg-black/60 text-white rounded-full flex items-center justify-center text-xs leading-none hover:bg-black/80"
                             aria-label={tCommon('remove')}
                           >
                             ×
@@ -1128,7 +1128,7 @@ export default function ProductReviews({ productId, productName }: ProductReview
                           <button
                             type="button"
                             onClick={() => removeEditNewImage(idx)}
-                            className="ui-btn hit-44 absolute top-0.5 right-0.5 w-7 h-7 sm:w-5 sm:h-5 bg-black/60 text-white rounded-full flex items-center justify-center text-xs leading-none hover:bg-black/80"
+                            className="ui-btn hit-44 absolute top-0.5 end-0.5 w-7 h-7 sm:w-5 sm:h-5 bg-black/60 text-white rounded-full flex items-center justify-center text-xs leading-none hover:bg-black/80"
                             aria-label={tCommon('remove')}
                           >
                             ×
@@ -1190,7 +1190,7 @@ export default function ProductReviews({ productId, productName }: ProductReview
                           <button
                             type="button"
                             onClick={() => removeImage(idx)}
-                            className="ui-btn hit-44 absolute top-0.5 right-0.5 w-7 h-7 sm:w-5 sm:h-5 bg-black/60 text-white rounded-full flex items-center justify-center text-xs leading-none hover:bg-black/80"
+                            className="ui-btn hit-44 absolute top-0.5 end-0.5 w-7 h-7 sm:w-5 sm:h-5 bg-black/60 text-white rounded-full flex items-center justify-center text-xs leading-none hover:bg-black/80"
                             aria-label={tCommon('remove')}
                           >
                             ×
@@ -1266,7 +1266,7 @@ export default function ProductReviews({ productId, productName }: ProductReview
               <button
                 type="button"
                 onClick={() => setExpandedReview(null)}
-                className="ui-btn relative hit-44 p-1 text-foreground-muted hover:text-foreground rounded-lg transition-colors shrink-0 ml-3"
+                className="ui-btn relative hit-44 p-1 text-foreground-muted hover:text-foreground rounded-lg transition-colors shrink-0 ms-3"
                 aria-label={tCommon('close')}
               >
                 <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
@@ -1331,7 +1331,7 @@ export default function ProductReviews({ productId, productName }: ProductReview
           <button
             type="button"
             onClick={() => setLightboxUrl(null)}
-            className="ui-btn hit-44 absolute top-4 right-4 w-9 h-9 flex items-center justify-center bg-black/60 text-white rounded-full hover:bg-black/80 text-xl leading-none"
+            className="ui-btn hit-44 absolute top-4 end-4 w-9 h-9 flex items-center justify-center bg-black/60 text-white rounded-full hover:bg-black/80 text-xl leading-none"
             aria-label={tCommon('close')}
           >
             ×

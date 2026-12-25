@@ -158,17 +158,17 @@ export default function RecentlyViewed({
                     )}
                     {product.ribbon === undefined && discountPct > 0 && (
                       // theme-exempt: rotated corner ribbon, not a card
-                      <div className="absolute top-5 right-[-28px] w-28 rotate-45 bg-gradient-to-r from-amber-500 to-rose-500 text-white text-[9px] font-bold text-center py-0.5 shadow-md pointer-events-none select-none z-10">
+                      <div className="absolute top-5 end-[-28px] w-28 rotate-45 bg-gradient-to-r from-amber-500 to-rose-500 text-white text-[9px] font-bold text-center py-0.5 shadow-md pointer-events-none select-none z-10">
                         {t('card.businessOffer')}
                       </div>
                     )}
                     {product.ribbon === undefined && discount > 0 && discountPct <= 0 && (
-                      <div className="ui-badge absolute top-1.5 left-1.5 bg-accent-500 text-white px-1.5 py-0.5 rounded-full text-xs font-bold leading-none shadow">
+                      <div className="ui-badge absolute top-1.5 start-1.5 bg-accent-500 text-white px-1.5 py-0.5 rounded-full text-xs font-bold leading-none shadow">
                         {t('product.price.off', { percent: discount })}
                       </div>
                     )}
                     {product.ribbon && (
-                      <div className={`${ribbonPillCls(product.ribbon)} absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded-full text-xs font-bold leading-none shadow`}>
+                      <div className={`${ribbonPillCls(product.ribbon)} absolute top-1.5 start-1.5 px-1.5 py-0.5 rounded-full text-xs font-bold leading-none shadow`}>
                         {product.ribbon.text}
                       </div>
                     )}

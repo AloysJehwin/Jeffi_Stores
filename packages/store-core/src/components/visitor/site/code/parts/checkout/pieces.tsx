@@ -605,14 +605,14 @@ export function PlaceOrderButton({ c }: P) {
       >
         {isSubmitting ? (
           <>
-            <div className="animate-spin w-5 h-5 border-2 border-current border-t-transparent rounded-full mr-2"></div>
+            <div className="animate-spin w-5 h-5 border-2 border-current border-t-transparent rounded-full me-2"></div>
             {isOnlinePay ? t('checkoutScreen.processing') : t('checkoutScreen.placingOrder')}
           </>
         ) : orderAndPay ? (
           t('checkoutScreen.orderAndPay')
         ) : isOnlinePay ? (
           <>
-            <svg className="w-5 h-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <svg className="w-5 h-5 me-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path
                 strokeLinecap="round"
                 strokeLinejoin="round"
@@ -625,7 +625,7 @@ export function PlaceOrderButton({ c }: P) {
         ) : paymentMethod === 'cod' ? (
           <>
             {t('checkoutScreen.payOnDelivery')}
-            <svg className="w-5 h-5 ml-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <svg className="w-5 h-5 ms-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path
                 strokeLinecap="round"
                 strokeLinejoin="round"
@@ -637,7 +637,7 @@ export function PlaceOrderButton({ c }: P) {
         ) : (
           <>
             {t('checkoutScreen.placeOrder')}
-            <svg className="w-5 h-5 ml-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <svg className="w-5 h-5 ms-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
             </svg>
           </>

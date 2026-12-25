@@ -94,7 +94,7 @@ export function ManualMethodDetails({ method, amount, orderNumber, code }: { met
       <div key={key} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2">
         <dt className="shrink-0 text-sm text-foreground-muted">{name}</dt>
         <dd className="flex min-w-0 max-w-full items-center gap-2">
-          <span className="min-w-0 break-all text-right text-sm font-semibold text-foreground">{value}</span>
+          <span className="min-w-0 break-all text-end text-sm font-semibold text-foreground">{value}</span>
           <button
             type="button"
             onClick={() => copy(key, raw ?? value)}

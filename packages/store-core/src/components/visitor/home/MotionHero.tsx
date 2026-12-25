@@ -4,6 +4,7 @@ import { useCallback, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import Link from '@/components/i18n/LocaleLink'
 import { ArrowRight } from 'lucide-react'
+import { arrowStep } from '@/lib/shared/reading-direction'
 import { motion, useMotionValue, useMotionValueEvent, type MotionValue } from 'motion/react'
 import StoreImage from '@/components/visitor/StoreImage'
 import StoreMedia, { useCanPlayVideo } from '@/components/visitor/media/StoreMedia'
@@ -107,8 +108,8 @@ export default function MotionHero({ slides, intervalMs, aspect, sides = 'plain'
           onPointerMove={onPointerMove}
           onPointerLeave={onPointerLeave}
           onKeyDown={e => {
-            if (e.key === 'ArrowRight') go(active + 1)
-            else if (e.key === 'ArrowLeft') go(active - 1)
+            const d = arrowStep(e.key, e.currentTarget)
+            if (d) go(active + d)
           }}
         >
           {slides.map((slide, i) => (
@@ -221,7 +222,7 @@ function Slide({ slide, index, count, active, reduced, progress, fgX, fgY }: Sli
       )}
 
       <motion.div
-        className="shape-short-tight shape-above-dots absolute inset-x-0 bottom-0 z-20 flex flex-col items-start gap-3 px-5 pb-14 pt-24 sm:px-8 md:inset-y-0 md:right-auto md:w-[58%] md:max-w-3xl md:justify-center md:px-12 md:pb-0 md:pt-0 lg:px-16"
+        className="shape-short-tight shape-above-dots absolute inset-x-0 bottom-0 z-20 flex flex-col items-start gap-3 px-5 pb-14 pt-24 sm:px-8 md:inset-y-0 md:end-auto md:w-[58%] md:max-w-3xl md:justify-center md:px-12 md:pb-0 md:pt-0 lg:px-16"
         initial="hidden"
         animate={active ? 'show' : 'hidden'}
       >
@@ -258,7 +259,7 @@ function Slide({ slide, index, count, active, reduced, progress, fgX, fgY }: Sli
               className="ui-btn shape-short-cta inline-flex items-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-bold text-gray-900 shadow-lg transition-colors hover:bg-white/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-black"
             >
               {slide.ctaLabel ?? t('shopNow')}
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              <ArrowRight className="h-4 w-4 rtl:-scale-x-100" aria-hidden="true" />
             </Link>
           </motion.div>
         )}

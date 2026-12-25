@@ -12,6 +12,7 @@ import { bp } from '@/lib/shared/business-path'
 import AccountMobileHeader from '@/components/visitor/AccountMobileHeader'
 import BusinessAccountMobileHeader from '@/components/business/AccountMobileHeader'
 import { SubscriptionCardSkeleton } from '@/components/visitor/skeletons/account'
+import Ltr from '@/components/ui/Ltr'
 
 export interface SubscriptionItem {
   id: string
@@ -227,7 +228,7 @@ export function MySubscriptions({ isBusiness }: { isBusiness: boolean }) {
                     )}
                     {s.address && (
                       <p className="break-words text-xs text-foreground-muted">
-                        {s.address.name}, {s.address.line1}, {s.address.city}, {s.address.state} {s.address.pincode}
+                        {s.address.name}, {s.address.line1}, {s.address.city}, {s.address.state} <Ltr>{s.address.pincode}</Ltr>
                       </p>
                     )}
                   </div>
@@ -284,9 +285,9 @@ export function MySubscriptions({ isBusiness }: { isBusiness: boolean }) {
                           type="button"
                           disabled={busy === s.id}
                           onClick={() => changeAddress(s.id, a.id)}
-                          className="ui-btn block min-h-11 w-full break-words text-left text-sm px-3 py-2 rounded hover:bg-surface-secondary"
+                          className="ui-btn block min-h-11 w-full break-words text-start text-sm px-3 py-2 rounded hover:bg-surface-secondary"
                         >
-                          {a.full_name} — {a.city} {a.postal_code}
+                          {a.full_name} — {a.city} <Ltr>{a.postal_code}</Ltr>
                         </button>
                       ))
                     )}
