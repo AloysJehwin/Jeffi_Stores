@@ -25,7 +25,7 @@ export default function PendingTasksCard({ tasks, viewAllHref }: { tasks: Task[]
   const [open, setOpen] = useState(false)
   const { shown: paginated, pager } = usePagedRows(tasks)
   const overdueCount = tasks.filter(task => task.overdue).length
-  const { attrs, note } = useOwnCard()
+  const { attrs, note, titleIcon } = useOwnCard()
 
   return (
     <div {...attrs} className="bg-surface-elevated rounded-xl border border-border-default overflow-hidden">
@@ -40,6 +40,7 @@ export default function PendingTasksCard({ tasks, viewAllHref }: { tasks: Task[]
         />
         <div className="flex items-center gap-2">
           <p className="text-xs uppercase tracking-wide text-foreground-muted font-medium">
+            {titleIcon}
             {t('dashboard.tasks.title')}
             {note}
           </p>

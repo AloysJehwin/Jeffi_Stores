@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl'
 import { ChevronRight } from 'lucide-react'
 import type { OverviewAttention } from '@/lib/crm/overview'
 import type { AttentionItem } from '@/lib/shared/crm-insights-shared'
-import { sizeOf, useOwnCard } from '@/components/admin/kit/own-card'
+import { LabelRow, sizeOf, useOwnCard } from '@/components/admin/kit/own-card'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 import { AdminLink, BoardCard, EmptyNote, SERIES, SEVERITY_COLOR, useBoardFormats } from './ui'
 import type { CrmSnapshot } from './data'
@@ -87,15 +87,17 @@ export default function ActNow({ trends, people, tasks }: { trends: OverviewAtte
 
 function TaskTile({ label, value, href, alert }: { label: string; value: number; href: string; alert?: boolean }) {
   const { num } = useBoardFormats()
-  const { look, attrs, valueStyle, note } = useOwnCard()
+  const { look, attrs, valueStyle, note, icon } = useOwnCard()
   const hot = alert && value > 0
   return (
     <AdminLink {...attrs} href={look?.href ?? href} className="rounded-xl border border-transparent bg-surface-secondary px-3 py-2.5 transition-colors hover:border-border-default">
       <p className={`${sizeOf(look, ['text-lg', 'text-xl', 'text-2xl'])} font-semibold leading-7 tabular-nums text-foreground`} style={valueStyle ?? { color: hot ? SERIES.bad : undefined }}>{num(value)}</p>
-      <p className="truncate text-[11px] text-foreground-muted">
-        {label}
-        {note}
-      </p>
+      <LabelRow icon={icon}>
+        <p className="truncate text-[11px] text-foreground-muted">
+          {label}
+          {note}
+        </p>
+      </LabelRow>
       {look?.after}
     </AdminLink>
   )

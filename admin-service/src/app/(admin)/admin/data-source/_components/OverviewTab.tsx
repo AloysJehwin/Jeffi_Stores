@@ -135,10 +135,11 @@ export default function OverviewTab({ refreshKey, onGoto }: { refreshKey: number
 }
 
 function QuickCard({ title, text, cta, onClick, href, external }: { title: string; text: string; cta: string; onClick?: () => void; href?: string; external?: boolean }) {
-  const { attrs, note } = useOwnCard()
+  const { attrs, note, titleIcon } = useOwnCard()
   return (
     <div {...attrs} className="bg-surface-elevated border border-border-default rounded-xl p-4 flex flex-col gap-2">
       <p className="text-sm font-semibold text-foreground">
+        {titleIcon}
         {title}
         {note}
       </p>

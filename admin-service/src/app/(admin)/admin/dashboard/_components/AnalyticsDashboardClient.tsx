@@ -18,7 +18,7 @@ import ProductInsights from './ProductInsights'
 import GrowthInsights from './GrowthInsights'
 import { SectionLink } from './SectionLink'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
-import { sizeOf, useOwnCard } from '@/components/admin/kit/own-card'
+import { LabelRow, sizeOf, useOwnCard } from '@/components/admin/kit/own-card'
 import { TIME_ZONE, zonedToday } from '@jeffi/i18n'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
@@ -62,17 +62,19 @@ function NowTag() {
 function KpiCard({ label, value, pct, spark, vsLabel, href }: { label: string; value: string; pct?: number | null; spark?: number[]; vsLabel: string; href?: string }) {
   const t = useTranslations('admin.core')
   // The DashCard takes the slot; the rest of the look is drawn here.
-  const { look, valueStyle, note } = useOwnCard()
+  const { look, valueStyle, note, icon } = useOwnCard()
   href = look?.href ?? href
   const delta = pct !== undefined && !look?.hideDelta
   const vs = !look?.hideDelta && !look?.hideSub
   const body = (
     <div className="flex items-end justify-between gap-2">
       <div className="min-w-0">
-        <p className="text-xs font-medium text-foreground-muted">
-          {label}
-          {note}
-        </p>
+        <LabelRow icon={icon}>
+          <p className="text-xs font-medium text-foreground-muted">
+            {label}
+            {note}
+          </p>
+        </LabelRow>
         <p className={`mt-1 ${sizeOf(look, ['text-lg', 'text-[22px]', 'text-[28px]'])} font-semibold leading-8 tracking-tight tabular-nums text-foreground ${sizeOf(look, ['sm:text-[22px]', 'sm:text-[28px]', 'sm:text-[32px]'])} [overflow-wrap:anywhere]`} style={valueStyle}>{value}</p>
         {(delta || vs) && (
           <p className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] text-foreground-muted">
@@ -95,12 +97,13 @@ function KpiCard({ label, value, pct, spark, vsLabel, href }: { label: string; v
 }
 
 function QuietStat({ label, value, sub, href }: { label: string; value: string; sub?: string; href?: string }) {
-  const { look, attrs, valueStyle, note } = useOwnCard()
+  const { look, attrs, valueStyle, note, titleIcon } = useOwnCard()
   href = look?.href ?? href
   if (look?.hideSub) sub = undefined
   const inner = (
     <>
       <span className="text-foreground-muted">
+        {titleIcon}
         {label}
         {note}
       </span>{' '}

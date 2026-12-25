@@ -34,7 +34,7 @@ import { conversionActionColumns, statusText, uploadLogColumns } from './skeleto
 import { useListSort } from '@/components/admin/kit/list-sort'
 import type { Formatters } from '@jeffi/i18n'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
-import { sizeOf, useOwnCard } from '@/components/admin/kit/own-card'
+import { LabelRow, sizeOf, useOwnCard } from '@/components/admin/kit/own-card'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
 // Server-side purchase conversions: where they upload, Google's view of the account, and the queue.
@@ -356,15 +356,17 @@ export default function ConversionsView({ d, currency }: { d: ConversionsSummary
 }
 
 function Tile({ label, value, sub, alert }: { label: string; value: string; sub?: string; alert?: boolean }) {
-  const { look, attrs, valueStyle, note } = useOwnCard()
+  const { look, attrs, valueStyle, note, icon } = useOwnCard()
   if (look?.hideSub) sub = undefined
   const cls = `kpi-card min-w-0 flex flex-col gap-0.5 bg-surface-elevated border rounded-xl px-3 py-2.5 sm:px-4 ${alert ? 'border-red-500/40' : 'border-border-default'}`
   const body = (
     <>
-      <p className="text-xs text-foreground-muted uppercase tracking-wide font-medium leading-tight break-words">
-        {label}
-        {note}
-      </p>
+      <LabelRow icon={icon}>
+        <p className="text-xs text-foreground-muted uppercase tracking-wide font-medium leading-tight break-words">
+          {label}
+          {note}
+        </p>
+      </LabelRow>
       <p className={`${sizeOf(look, ['text-base', 'text-lg', 'text-2xl'])} font-bold ${sizeOf(look, ['leading-6', 'leading-7', 'leading-8'])} tabular-nums text-foreground [overflow-wrap:anywhere]`} style={valueStyle}>{value}</p>
       {sub && <p className="text-xs leading-4 text-foreground-muted">{sub}</p>}
       {look?.after}

@@ -8,7 +8,7 @@ import { Bell } from 'lucide-react'
 import { campaignChannels, type CampaignChannel } from '@/lib/campaigns/channels'
 import type { DraftLockChip } from '@/lib/client/draft-lock-client'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
-import { sizeOf, useOwnCard } from '@/components/admin/kit/own-card'
+import { LabelRow, sizeOf, useOwnCard } from '@/components/admin/kit/own-card'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 
@@ -104,16 +104,18 @@ function StatTile({ label, value, display, cls = 'text-foreground', sub, metric,
   onOpen?: OpenMetric
 }): ReactNode {
   const t = useTranslations('admin.customers')
-  const { look, attrs, valueStyle, note } = useOwnCard()
+  const { look, attrs, valueStyle, note, icon } = useOwnCard()
   if (look?.hideSub) sub = undefined
   const text = display ?? formatNumber(value)
   const size = sizeOf(look, ['text-base', 'text-lg', 'text-xl'])
   const body = (
     <>
-      <p className="text-[10px] uppercase tracking-wide text-foreground-muted">
-        {label}
-        {note}
-      </p>
+      <LabelRow icon={icon}>
+        <p className="text-[10px] uppercase tracking-wide text-foreground-muted">
+          {label}
+          {note}
+        </p>
+      </LabelRow>
       {/* A tile given a link is that link: no button inside it. */}
       {onOpen && value > 0 && !look?.href ? (
         <button

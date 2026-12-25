@@ -43,12 +43,13 @@ export default function ProductBreakdownChart({
   // India's chart has always read "Rs. 1,234"; abroad the store's sign.
   const fmt = (v: number) =>
     isMoney ? (currency && currency !== DEFAULT_CURRENCY ? rs(v, currency) : `Rs. ${numStr(Math.round(v))}`) : numStr(v, currency)
-  const { attrs, note } = useOwnCard()
+  const { attrs, note, titleIcon } = useOwnCard()
 
   return (
     <div {...attrs} className="bg-surface-elevated border border-border-default rounded-xl p-4 h-full flex flex-col overflow-hidden">
       <div className="flex items-center justify-between mb-2 flex-shrink-0 gap-2">
         <p className="text-sm font-semibold text-foreground">
+          {titleIcon}
           {t('breakdownChart.title')}
           {note}
         </p>

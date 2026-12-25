@@ -6,7 +6,7 @@ import type { CrmOverviewData } from '@/lib/crm/overview'
 import { AdminLink, deltaPct, pctOf, sum, useBoardFormats } from './ui'
 import { buyersOf, revenueOf } from './data'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
-import { sizeOf, useOwnCard } from '@/components/admin/kit/own-card'
+import { LabelRow, sizeOf, useOwnCard } from '@/components/admin/kit/own-card'
 
 interface Tile {
   key: string
@@ -106,16 +106,18 @@ export default function KpiBand({ data }: { data: CrmOverviewData }) {
 function KpiTile({ tile }: { tile: Tile }) {
   const t = useTranslations('admin.customers')
   // The DashCard takes the slot; the rest of the look is drawn here.
-  const { look, valueStyle, note } = useOwnCard()
+  const { look, valueStyle, note, icon } = useOwnCard()
   const href = look?.href ?? tile.href
   const sub = look?.hideSub ? undefined : tile.sub
   const body = (
     <>
       {/* Two lines kept for every tile at md–xl, where four tiles share a row, so the figures stay level. */}
-      <p className="line-clamp-2 text-xs font-medium leading-4 text-foreground-muted md:max-xl:min-h-8" title={tile.label}>
-        {tile.label}
-        {note}
-      </p>
+      <LabelRow icon={icon}>
+        <p className="line-clamp-2 text-xs font-medium leading-4 text-foreground-muted md:max-xl:min-h-8" title={tile.label}>
+          {tile.label}
+          {note}
+        </p>
+      </LabelRow>
       <p className={`mt-1 ${sizeOf(look, ['text-lg', 'text-[22px]', 'text-[28px]'])} font-semibold leading-8 tracking-tight tabular-nums text-foreground ${sizeOf(look, ['sm:text-[22px]', 'sm:text-[26px]', 'sm:text-[32px]'])} [overflow-wrap:anywhere]`} style={valueStyle}>{tile.value}</p>
       <div className="mt-1.5 flex items-center justify-between gap-2">
         {!look?.hideDelta && <DeltaChip value={tile.delta} invert={tile.invert} />}

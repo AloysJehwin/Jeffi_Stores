@@ -40,7 +40,7 @@ export default function RevenueTrendChart({ data: initial, query = '' }: { data:
   const [period, setPeriod] = useState('12m')
   const [loading, setLoading] = useState(false)
   const [hover, setHover] = useState<number | null>(null)
-  const { attrs, note } = useOwnCard()
+  const { attrs, note, titleIcon } = useOwnCard()
   // A refresh brings the server's 12 months again; another period reads again quietly on a live refresh.
   const [seen, setSeen] = useState(initial)
   if (seen !== initial) {
@@ -92,6 +92,7 @@ export default function RevenueTrendChart({ data: initial, query = '' }: { data:
     <div {...attrs} className="bg-surface-elevated border border-border-default rounded-xl p-4 sm:p-5 h-full flex flex-col overflow-hidden">
       <div className="flex items-center justify-between mb-2 flex-shrink-0 gap-2">
         <p className="text-sm font-semibold text-foreground">
+          {titleIcon}
           {t('revenueChart.title')}
           {note}
         </p>

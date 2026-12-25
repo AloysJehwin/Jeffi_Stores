@@ -15,7 +15,7 @@ import { useMessagingChannels } from '@/hooks/useStoreFlags'
 import { type CampaignRow, getChannels, ChannelChip, rate } from './campaign-presentation'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
-import { sizeOf, useOwnCard } from '@/components/admin/kit/own-card'
+import { LabelRow, sizeOf, useOwnCard } from '@/components/admin/kit/own-card'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
 const num = (n: number | string) => formatNumber(Number(n))
@@ -31,17 +31,19 @@ function StatTile({
   sub?: string
   accent?: 'green' | 'red'
 }) {
-  const { look, attrs, valueStyle, note } = useOwnCard()
+  const { look, attrs, valueStyle, note, icon } = useOwnCard()
   if (look?.hideSub) sub = undefined
   const valueColor =
     accent === 'green' ? 'text-green-600 dark:text-green-400' : accent === 'red' ? 'text-red-500' : 'text-foreground'
   const cls = 'rounded-lg border border-border-default bg-surface p-3'
   const body = (
     <>
-      <p className="text-[10px] uppercase tracking-wide text-foreground-muted">
-        {label}
-        {note}
-      </p>
+      <LabelRow icon={icon}>
+        <p className="text-[10px] uppercase tracking-wide text-foreground-muted">
+          {label}
+          {note}
+        </p>
+      </LabelRow>
       <p className={`${sizeOf(look, ['text-base', 'text-lg', 'text-xl'])} font-bold tabular-nums ${valueColor}`} style={valueStyle}>{value}</p>
       {sub && <p className="text-[10px] text-foreground-muted">{sub}</p>}
       {look?.after}

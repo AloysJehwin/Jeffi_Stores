@@ -2,7 +2,7 @@
 
 import type { ReactNode } from 'react'
 import { CardSlotContext, cardProps, tintOf, useCardSlot, type CardLook } from './card-slot'
-import { NoteMark } from './core'
+import { NoteMark, TitleIcon } from './core'
 
 // A page's own card in an area (widgets/WidgetArea) draws what its settings chose, as the kit's Kpi, Section and
 // ChartCard do. Outside an area there is no slot and nothing changes.
@@ -18,11 +18,26 @@ export function useOwnCard() {
     valueStyle: look?.color ? { color: look.color } : undefined,
     /** Beside the card's name. */
     note: look?.note ? <NoteMark text={look.note} /> : null,
+    /** Before a titled card's title, as Section draws it. */
+    titleIcon: <TitleIcon look={look} />,
+    /** A KPI tile's chosen icon, for LabelRow. */
+    icon: look?.icon && !look.hideIcon ? look.icon : null,
   }
 }
 
 /** The value's text size: `[small, as written, large]`. */
 export const sizeOf = (look: CardLook | undefined, [s, m, l]: readonly [string, string, string]) => (look?.size === 's' ? s : look?.size === 'l' ? l : m)
+
+/** A KPI tile's name line, with the chosen icon at its end as Kpi draws it; as written while none is chosen. */
+export function LabelRow({ icon, children }: { icon: ReactNode; children: ReactNode }) {
+  if (!icon) return <>{children}</>
+  return (
+    <div className="flex items-center justify-between gap-2">
+      {children}
+      <span className="shrink-0 text-foreground-muted [&_svg]:w-4 [&_svg]:h-4">{icon}</span>
+    </div>
+  )
+}
 
 /** Cards inside a card are not cards of the area. */
 export function InnerCards({ children }: { children: ReactNode }) {

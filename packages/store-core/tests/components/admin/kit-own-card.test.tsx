@@ -2,7 +2,7 @@ import { describe, it, expect, afterEach } from 'vitest'
 import type { ReactNode } from 'react'
 import { render, cleanup } from '@testing-library/react'
 import { CardSlotContext, type CardSlot } from '@/components/admin/kit/card-slot'
-import { InnerCards, sizeOf, useOwnCard } from '@/components/admin/kit/own-card'
+import { InnerCards, LabelRow, sizeOf, useOwnCard } from '@/components/admin/kit/own-card'
 
 afterEach(cleanup)
 
@@ -18,6 +18,21 @@ function Tile({ label = 'Orders' }: { label?: string }) {
         3
       </p>
     </div>
+  )
+}
+
+function Named() {
+  const { titleIcon, icon } = useOwnCard()
+  return (
+    <>
+      <h3>
+        {titleIcon}
+        Orders
+      </h3>
+      <LabelRow icon={icon}>
+        <p>Placed</p>
+      </LabelRow>
+    </>
   )
 }
 
@@ -60,6 +75,19 @@ describe('useOwnCard', () => {
       </InnerCards>
     )
     expect(container.querySelector('[data-widget]')).toBeNull()
+  })
+
+  it('draws a chosen icon before a title and at the end of a KPI name line', () => {
+    const { getAllByTestId, container } = inSlot({ id: 'orders', look: { icon: <svg data-testid="icon" /> } }, <Named />)
+    expect(getAllByTestId('icon')).toHaveLength(2)
+    expect(container.querySelector('h3 [data-testid="icon"]')).toBeTruthy()
+  })
+
+  it('draws no icon when it is hidden, nor outside an area', () => {
+    expect(inSlot({ id: 'orders', look: { icon: <svg data-testid="icon" />, hideIcon: true } }, <Named />).queryAllByTestId('icon')).toHaveLength(0)
+    cleanup()
+    const { container } = inSlot(null, <Named />)
+    expect(container.querySelector('p')!.parentElement).toBe(container)
   })
 
   it('steps the value size', () => {

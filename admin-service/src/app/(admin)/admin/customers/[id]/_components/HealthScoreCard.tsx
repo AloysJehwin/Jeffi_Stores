@@ -65,7 +65,7 @@ export default function HealthScoreCard({
   const sf = useStoreFormatters()
   const [health, setHealth] = useState<HealthBreakdown | null>(initial)
   const [busy, setBusy] = useState(false)
-  const { attrs, note } = useOwnCard()
+  const { attrs, note, titleIcon } = useOwnCard()
   // A server refresh brings a newer score.
   const [seen, setSeen] = useState(initial)
   if (seen !== initial) {
@@ -93,6 +93,7 @@ export default function HealthScoreCard({
     return (
       <div {...attrs}>
         <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground mb-3">
+          {titleIcon}
           {t('customers.health.title')}
           {note}
         </h2>
@@ -128,6 +129,7 @@ export default function HealthScoreCard({
     <div {...attrs}>
       <div className="flex items-center justify-between mb-4">
         <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">
+          {titleIcon}
           {t('customers.health.title')}
           {note}
         </h2>

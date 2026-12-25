@@ -17,7 +17,7 @@ export interface DashCardProps {
 
 /** The dashboard card shell: elevated surface, layered shadow, 16px radius. */
 export function DashCard({ title, hint, action, onClick, ariaLabel, className = '', children }: DashCardProps) {
-  const { attrs, note } = useOwnCard()
+  const { attrs, note, titleIcon } = useOwnCard()
   const interactive = !!onClick
   const onKey = (e: KeyboardEvent) => {
     if (e.target !== e.currentTarget) return
@@ -42,6 +42,7 @@ export function DashCard({ title, hint, action, onClick, ariaLabel, className = 
           <div className="min-w-0">
             {title && (
               <h3 className="text-sm font-semibold text-foreground">
+                {titleIcon}
                 {title}
                 {note}
               </h3>

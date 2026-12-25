@@ -107,11 +107,12 @@ export default function CustomersOverview() {
 function TopStates({ rows }: { rows: Data['top_states'] }) {
   const t = useTranslations('admin.customers')
   const { money, count } = useStoreKpiFormats()
-  const { attrs, note } = useOwnCard()
+  const { attrs, note, titleIcon } = useOwnCard()
   return (
     <div {...attrs} className="bg-surface-elevated border border-border-default rounded-xl p-4">
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 mb-3">
         <h3 className="text-xs font-semibold uppercase tracking-wide text-foreground-muted">
+          {titleIcon}
           {t('customers.overview.topStates')}
           {note}
         </h3>

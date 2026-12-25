@@ -34,12 +34,13 @@ export default function CustomerEngagementChart({
   const rows = data.filter(d => d.value > 0)
   const max = Math.max(1, ...rows.map(d => d.value))
   const total = rows.reduce((s, d) => s + d.value, 0)
-  const { attrs, note } = useOwnCard()
+  const { attrs, note, titleIcon } = useOwnCard()
 
   return (
     <div {...attrs} className="bg-surface-elevated border border-border-default rounded-xl p-4 sm:p-5 h-full min-h-[220px] flex flex-col overflow-hidden">
       <div className="flex items-center justify-between mb-2 flex-shrink-0 gap-2">
         <p className="text-sm font-semibold text-foreground">
+          {titleIcon}
           {t('engagement.chart.title')}
           {note}
         </p>
