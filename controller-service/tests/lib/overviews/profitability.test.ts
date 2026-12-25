@@ -818,6 +818,8 @@ describe('loadStoreProfit', () => {
     ])
     const rows = await loadStoreProfit(pool, period, { per_tenant: perTenant })
     expect(calls[0].params).toEqual([period.from, period.to])
+    // A site design paid for before its store exists has no store to show it under.
+    expect(calls[0].sql).toContain('r.tenant_id IS NOT NULL')
     expect(calls[1].params[0]).toEqual([T1, T2, T4, T3, T5])
     expect(rows).toEqual([
       { id: T1, name: 'Halo', billed: 1000, ai: 10, servers: 20, messaging: 5, domains: 0, fees: 0, overhead: 0, cost: 35, net: 965, margin: 0.965 },
