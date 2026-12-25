@@ -489,7 +489,10 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
         showToast(apiErrorMessage(res, data, t('invoices.toast.finalizeFailed'), t), 'error')
         return
       }
-      showToast(t('invoices.toast.finalized', { number: data.invoiceNumber || '' }), 'success')
+      // Final either way; say so when its mail did not go.
+      if (data.emailed === false)
+        showToast(t('invoices.toast.finalizedNotEmailed', { number: data.invoiceNumber || '', reason: String(data.emailError || '') }), 'warning')
+      else showToast(t('invoices.toast.finalized', { number: data.invoiceNumber || '' }), 'success')
       fetchDrafts()
       fetchInvoices()
       if (data.invoiceUrl) window.open(data.invoiceUrl, '_blank')
@@ -1062,6 +1065,8 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
       }
       if (data.movedToDraft) {
         showToast(insufficientMessage(t('invoices.toast.movedToDraft'), data.insufficientItems), 'error')
+      } else if (data.emailed === false) {
+        showToast(t('invoices.toast.updatedNotEmailed', { reason: String(data.emailError || '') }), 'warning')
       } else {
         showToast(t('invoices.toast.updated'), 'success')
       }
@@ -1278,7 +1283,9 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
         if (finalRes.status === 423) lock.markLocked()
         return
       }
-      showToast(t('invoices.toast.finalized', { number: finalData.invoiceNumber || '' }), 'success')
+      if (finalData.emailed === false)
+        showToast(t('invoices.toast.finalizedNotEmailed', { number: finalData.invoiceNumber || '', reason: String(finalData.emailError || '') }), 'warning')
+      else showToast(t('invoices.toast.finalized', { number: finalData.invoiceNumber || '' }), 'success')
       resetForm()
       navigateView('list')
       fetchInvoices()

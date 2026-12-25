@@ -4,6 +4,7 @@ import { authenticateAdmin } from '../../auth'
 import { hasScope } from '../../lib/scopes'
 import { queryOne, queryMany } from '@jeffi/tenancy'
 import { sendPurchaseOrderEmail } from '../../lib/mail'
+import { mailFailure } from '../../lib/mail-outcome'
 
 
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -38,7 +39,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
 
     const viewUrl = await documentUrl('purchaseorder', po.view_token)
 
-    await sendPurchaseOrderEmail(
+    const sent = await sendPurchaseOrderEmail(
       po.supplier_email,
       po.contact_name || '',
       po.supplier_name,
@@ -53,6 +54,9 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       })),
       viewUrl
     )
+    // Not sent (an empty wallet is 402): say so, in the message service's words.
+    const failed = mailFailure(sent)
+    if (failed) return NextResponse.json({ error: failed.error }, { status: failed.status })
 
     return NextResponse.json({ success: true })
   } catch (err: any) {

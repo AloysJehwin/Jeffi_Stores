@@ -8,6 +8,7 @@ import { isInterState } from '../../lib/gst'
 import { dayAtNoon, roundStoreMoney } from '../../lib/doc-region'
 import { logStockMovement } from '../../lib/inventory'
 import { sendInvoiceFinalizedEmail } from '../../lib/mail'
+import { mailOutcome } from '../../lib/mail-outcome'
 import { invoiceReply } from '../../lib/reply-context'
 import { syncPerishableStock, decrementNonPerishableShelfStock } from '../../lib/shelf'
 import { deleteBatchIfEmpty, resolveLineUnit, readAvailableStock } from '../../lib/inventory-deduct'
@@ -402,21 +403,23 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
       })
     }
 
-    if (order.invoice_number && customerEmail) {
-      try {
-        await sendInvoiceFinalizedEmail(
-          customerEmail,
-          customerName,
-          order.invoice_number,
-          result.total,
-          undefined,
-          await invoiceUrlForOrder(id),
-          await invoiceReply(id)
-        )
-      } catch (_) {}
-    }
+    // The changed invoice goes to the customer again; the answer says whether it went.
+    const mail =
+      order.invoice_number && customerEmail
+        ? await mailOutcome(async () =>
+            sendInvoiceFinalizedEmail(
+              customerEmail,
+              customerName,
+              order.invoice_number,
+              result.total,
+              undefined,
+              await invoiceUrlForOrder(id),
+              await invoiceReply(id)
+            )
+          )
+        : null
 
-    return NextResponse.json({ success: true, savedItemIds: result.savedItemIds })
+    return NextResponse.json({ success: true, savedItemIds: result.savedItemIds, ...mail })
   } catch (err: any) {
     const locked = draftLockResponse(err)
     if (locked) return locked

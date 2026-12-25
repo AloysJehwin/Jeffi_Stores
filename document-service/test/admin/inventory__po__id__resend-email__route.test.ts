@@ -120,6 +120,32 @@ describe('POST /api/admin/inventory/po/[id]/resend-email', () => {
     )
   })
 
+  it('answers 402 with the message service sentence when the wallet cannot pay for the mail', async () => {
+    mockAuth.mockResolvedValue(adminPayload)
+    mockHasScope.mockReturnValue(true)
+    mockQueryOne.mockResolvedValue(samplePO)
+    mockQueryMany.mockResolvedValue(sampleItems)
+    mockSendPOEmail.mockResolvedValue({ success: false, error: 'Wallet balance is below the amount needed. Top up the wallet.', status: 402 })
+
+    const res = await POST(makeRequest(), { params: Promise.resolve({ id: 'po-1' }) })
+    expect(res.status).toBe(402)
+    const body = await res.json()
+    expect(body.success).toBeUndefined()
+    expect(body.error).toBe('Wallet balance is below the amount needed. Top up the wallet.')
+  })
+
+  it('answers 424, never a 5xx, when the message service could not take the mail', async () => {
+    mockAuth.mockResolvedValue(adminPayload)
+    mockHasScope.mockReturnValue(true)
+    mockQueryOne.mockResolvedValue(samplePO)
+    mockQueryMany.mockResolvedValue(sampleItems)
+    mockSendPOEmail.mockResolvedValue({ success: false, error: new Error('fetch failed') })
+
+    const res = await POST(makeRequest(), { params: Promise.resolve({ id: 'po-1' }) })
+    expect(res.status).toBe(424)
+    expect((await res.json()).error).toBe('The email could not be sent.')
+  })
+
   it('returns 500 on email send error', async () => {
     mockAuth.mockResolvedValue(adminPayload)
     mockHasScope.mockReturnValue(true)

@@ -8,6 +8,7 @@ import { roundStoreMoney } from '../../lib/doc-region'
 import { logStockMovement, updateWeightedAvgCost, recomputeStockStatusForProduct } from '../../lib/inventory'
 import { adjustStock, syncPerishableStock, getOrCreateOpenShelf } from '../../lib/shelf'
 import { sendPOReceiveNotificationEmail } from '../../lib/mail'
+import { mailOutcome } from '../../lib/mail-outcome'
 import { z } from 'zod'
 import { parseBody, zUuid } from '../../lib/validate'
 import { getStoreRegion } from '../../lib/store-region'
@@ -437,8 +438,9 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         }
       }
 
-      if (po?.supplier_email) {
-        try {
+      // The goods are in either way; the answer says whether the supplier's notice went.
+      const mail = po?.supplier_email
+        ? await mailOutcome(async () => {
           const grnItemsForEmail = await queryMany<any>(
             `SELECT gi.quantity_received, gi.unit_cost,
                     COALESCE(poi.product_name, p.name) AS product_name,
@@ -450,7 +452,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
              WHERE gi.grn_id = $1`,
             [grnId]
           )
-          await sendPOReceiveNotificationEmail(
+          return sendPOReceiveNotificationEmail(
             po.supplier_email,
             po.contact_name || '',
             po.supplier_name,
@@ -464,8 +466,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
               unit_cost: parseFloat(it.unit_cost),
             }))
           )
-        } catch (_) {}
-      }
+        })
+        : null
 
       return NextResponse.json({
         success: true,
@@ -474,6 +476,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         batch_ids: createdBatchIds,
         serial_numbers: createdSerials,
         ...(shelfWarnings.length ? { warnings: shelfWarnings } : {}),
+        ...mail,
       })
     } catch (err) {
       await client.query('ROLLBACK')

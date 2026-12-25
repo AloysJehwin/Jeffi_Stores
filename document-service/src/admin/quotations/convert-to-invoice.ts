@@ -13,6 +13,7 @@ import { roundStoreLine, roundStoreMoney } from '../../lib/doc-region'
 import { deductOrderStock, checkLineStock, InsufficientStockError } from '../../lib/inventory-deduct'
 import { CUSTOM_UNIT_MAX, formatShortfall, type Shortfall } from '../../lib/invoice-line-items'
 import { sendInvoiceFinalizedEmail } from '../../lib/mail'
+import { mailOutcome } from '../../lib/mail-outcome'
 import { invoiceReply } from '../../lib/reply-context'
 import { sendBusinessInvoiceGeneratedEmail } from '../../lib/mail-business'
 import { lineItemExGst } from '../../lib/pricing'
@@ -413,44 +414,44 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     await announceLock(admin, 'quotation', id, result.quoteLock)
     if (result.invoiceDraft) await lockNewDraft(admin, 'invoice', result.id)
 
-    if (!result.saveAsDraft && result.invoice_number) {
-      if (customerEmail) {
-        // Fetch the view_token so the invoice link is correct.
-        // The store's invoice host serves /<token> (invoice-{slug}. on a tenant). Without a token,
-        // the order's own page on the customer's portal.
-        const orderRow = await queryOne<{ view_token: string }>(`SELECT view_token FROM orders WHERE id = $1`, [
-          result.id,
-        ])
-        const invoiceViewUrl = orderRow?.view_token
-          ? await documentUrl('invoice', orderRow.view_token)
-          : await orderUrlById(result.id)
+    // The invoice stands either way; the answer says whether its mail went.
+    const mail =
+      !result.saveAsDraft && result.invoice_number && customerEmail
+        ? await mailOutcome(async () => {
+            // Fetch the view_token so the invoice link is correct.
+            // The store's invoice host serves /<token> (invoice-{slug}. on a tenant). Without a token,
+            // the order's own page on the customer's portal.
+            const orderRow = await queryOne<{ view_token: string }>(`SELECT view_token FROM orders WHERE id = $1`, [
+              result.id,
+            ])
+            const invoiceViewUrl = orderRow?.view_token
+              ? await documentUrl('invoice', orderRow.view_token)
+              : await orderUrlById(result.id)
 
-        // B2B (came from an RFQ) → business-specific email; regular → standard invoice email.
-        // Never send both — the customer would receive two identical emails.
-        const reply = await invoiceReply(result.id)
-        if (quotation.from_rfq) {
-          sendBusinessInvoiceGeneratedEmail(
-            customerEmail,
-            customerName,
-            result.invoice_number,
-            result.order_number,
-            result.total,
-            invoiceViewUrl,
-            reply
-          ).catch(() => {})
-        } else {
-          sendInvoiceFinalizedEmail(
-            customerEmail,
-            customerName,
-            result.invoice_number,
-            result.total,
-            result.order_number,
-            invoiceViewUrl,
-            reply
-          ).catch(() => {})
-        }
-      }
-    }
+            // B2B (came from an RFQ) → business-specific email; regular → standard invoice email.
+            // Never send both — the customer would receive two identical emails.
+            const reply = await invoiceReply(result.id)
+            return quotation.from_rfq
+              ? sendBusinessInvoiceGeneratedEmail(
+                  customerEmail,
+                  customerName,
+                  result.invoice_number,
+                  result.order_number,
+                  result.total,
+                  invoiceViewUrl,
+                  reply
+                )
+              : sendInvoiceFinalizedEmail(
+                  customerEmail,
+                  customerName,
+                  result.invoice_number,
+                  result.total,
+                  result.order_number,
+                  invoiceViewUrl,
+                  reply
+                )
+          })
+        : null
 
     return NextResponse.json({
       success: true,
@@ -463,6 +464,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       insufficientDetails: result.shortfalls,
       totalAmount: result.total,
       needsDelivery: enableDelivery && !result.saveAsDraft,
+      ...mail,
     })
   } catch (err: any) {
     if (err instanceof DryRun) return NextResponse.json({ dryRun: true, ...err.result })

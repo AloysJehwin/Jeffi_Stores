@@ -5,6 +5,7 @@ import { authenticateAdmin } from '../../auth'
 import { hasScope } from '../../lib/scopes'
 import { queryOne, queryMany, withTransaction } from '@jeffi/tenancy'
 import { sendPurchaseOrderEmail } from '../../lib/mail'
+import { mailOutcome } from '../../lib/mail-outcome'
 import { parseBody } from '../../lib/validate'
 import { lineUnitJoinSql } from '../../lib/selling-unit'
 import { announceLock, assertHolder, canDiscard, closeLock, draftLockResponse, epochFrom } from '../../lib/draft-locks'
@@ -141,6 +142,8 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     })
     await announceLock(admin, 'purchase_order', id, lock)
 
+    // Sent stands either way (a paper can go by hand); the answer says whether the supplier's mail went.
+    let mail: Awaited<ReturnType<typeof mailOutcome>> | null = null
     if (status === 'sent') {
       try {
         const po = await queryOne<any>(
@@ -161,26 +164,30 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
           [id]
         )
         if (po?.supplier_email) {
-          await sendPurchaseOrderEmail(
-            po.supplier_email,
-            po.contact_name || '',
-            po.supplier_name,
-            po.po_number,
-            parseFloat(po.total_amount),
-            (poItems || []).map((it: any) => ({
-              product_name: it.product_name,
-              variant_name: it.variant_name,
-              quantity: parseFloat(it.quantity),
-              unit_cost: parseFloat(it.unit_cost),
-              supplier_sku: it.supplier_sku || null,
-            })),
-            po.view_token ? await documentUrl('purchaseorder', po.view_token) : undefined
+          mail = await mailOutcome(async () =>
+            sendPurchaseOrderEmail(
+              po.supplier_email,
+              po.contact_name || '',
+              po.supplier_name,
+              po.po_number,
+              parseFloat(po.total_amount),
+              (poItems || []).map((it: any) => ({
+                product_name: it.product_name,
+                variant_name: it.variant_name,
+                quantity: parseFloat(it.quantity),
+                unit_cost: parseFloat(it.unit_cost),
+                supplier_sku: it.supplier_sku || null,
+              })),
+              po.view_token ? await documentUrl('purchaseorder', po.view_token) : undefined
+            )
           )
         }
-      } catch (_) {}
+      } catch (_) {
+        mail = { emailed: false, emailError: 'The email could not be sent.' }
+      }
     }
 
-    return NextResponse.json({ success: true })
+    return NextResponse.json({ success: true, ...mail })
   } catch (err: any) {
     const locked = draftLockResponse(err)
     if (locked) return locked
