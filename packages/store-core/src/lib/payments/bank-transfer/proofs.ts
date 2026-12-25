@@ -101,6 +101,7 @@ export async function releaseProof(id: string): Promise<void> {
 
 export interface ProofRow extends BankProof {
   order_number: string
+  /** What the transfer should bring while it waits; once approved, what it brought, though the order changed since. */
   total_amount: string
   order_status: string
   payment_status: string
@@ -126,7 +127,11 @@ export async function listProofs(opts: { status: ProofStatus | null; orderId?: s
   const items = await queryMany<ProofRow>(
     `SELECT p.id, p.order_id, p.status, p.utr, p.amount, to_char(p.paid_on, 'YYYY-MM-DD') AS paid_on, p.files, p.ocr_status, p.ocr_fields, p.checks,
             p.reject_reason, p.decided_by, p.decided_at, p.created_at, p.method,
-            o.order_number, o.total_amount, o.status AS order_status, o.payment_status, o.customer_name, o.customer_email,
+            o.order_number, o.status AS order_status, o.payment_status, o.customer_name, o.customer_email,
+            CASE WHEN p.status = 'approved'
+                 THEN COALESCE((SELECT pm.amount FROM payments pm WHERE pm.order_id = p.order_id AND pm.gateway_response->>'proof_id' = p.id::text
+                                 ORDER BY pm.created_at LIMIT 1), p.amount)
+                 ELSE o.total_amount END AS total_amount,
             (SELECT string_agg(DISTINCT o2.order_number, ', ') FROM bank_transfer_proofs p2 JOIN orders o2 ON o2.id = p2.order_id
               WHERE p.utr <> '' AND upper(p2.utr) = upper(p.utr) AND p2.order_id <> p.order_id AND p2.status <> 'rejected') AS utr_also_on
        FROM bank_transfer_proofs p JOIN orders o ON o.id = p.order_id
