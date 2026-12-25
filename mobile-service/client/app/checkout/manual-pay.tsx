@@ -8,7 +8,7 @@ import * as DocumentPicker from 'expo-document-picker'
 import * as ImagePicker from 'expo-image-picker'
 import { Calendar, Camera, CircleCheck, CircleX, Clock, Copy, ExternalLink, FileText, Images, X } from 'lucide-react-native'
 import { useTranslations } from 'use-intl'
-import { currencyDigits } from '@jeffi/i18n'
+import { currencyDigits, ibanIn, shownAccount } from '@jeffi/i18n'
 import {
   Button, Card, DateField, EmptyState, ErrorState, FieldError, FieldFrame, IconButton, Label, Notice, Screen, ScreenHeader, Text, TextField,
   formatDate, toast,
@@ -128,7 +128,11 @@ function Payee({ data, method }: { data: ManualPayInfo; method: ManualMethod }) 
       ? data.labels[f]
       : f !== 'account' ? tr(`fields.${f}`) : tr.has(`fields.account.${method.type}`) ? tr(`fields.account.${method.type}`) : tr('fields.account.other')
   const fields = NEWER_FIELDS[method.type] ?? (method.type === 'intl_bank' ? BANK_FIELDS : OTHER_FIELDS)
-  const rows: [string, string, string?][] = fields.map(f => [label(f), method.payee[f] ?? ''])
+  // An IBAN in capitals in groups of four, copied without the spaces.
+  const rows: [string, string, string?][] = fields.map(f => {
+    const iban = f === 'account' ? ibanIn(method.payee[f]) : null
+    return iban ? [label(f), shownAccount(iban), iban] : [label(f), method.payee[f] ?? '']
+  })
   rows.push([tr('amountLabel'), total, plainAmount(order.total, order.currency ?? storeCurrency)])
   // Outside India the payer may hold several currencies: name the one to send.
   if (!isIndia && order.currency) rows.push([tr('currencyLabel'), order.currency])

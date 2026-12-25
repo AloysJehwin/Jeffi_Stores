@@ -75,6 +75,18 @@ describe('ManualPayClient', () => {
     expect(screen.queryByText('ORD-77#1')).toBeNull()
   })
 
+  it('shows an IBAN in capitals in groups of four, as the owner typed it or not, and copies it without the spaces', async () => {
+    const sepa = { ...method, type: 'sepa', name: 'SEPA', payee: { holder: 'Shop GmbH', account: 'de89 3704 0044 0532 0130 00' }, link: '', instructions: '' }
+    fetchMock.mockResolvedValue(json(true, { ...view, method: sepa }))
+    const writeText = vi.fn(async () => {})
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
+    render(screenFor())
+    expect(await screen.findByText('DE89 3704 0044 0532 0130 00')).toBeTruthy()
+    expect(screen.queryByText('de89 3704 0044 0532 0130 00')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Copy IBAN' }))
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith('DE89370400440532013000'))
+  })
+
   it("lets the shopper copy a Pix code's text", async () => {
     const pix = { ...method, type: 'pix', name: 'Pix', payee: { account: '52998224725' }, link: '', instructions: '' }
     const text = '00020126330014br.gov.bcb.pix0111529982247255204000053039865406123.405802BR'
