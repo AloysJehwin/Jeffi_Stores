@@ -192,3 +192,12 @@ export async function droppedCallAt(jobId: string): Promise<Date | null> {
   )
   return r.rows[0]?.due ? new Date(r.rows[0].due) : null
 }
+
+/** The time a workflow step's own call promised to ring them back, while it is still to come. Null when there is none, or they may not be rung. */
+export async function callbackOn(callId: string, now: Date): Promise<Date | null> {
+  const r = await outreachPool().query(
+    `SELECT oc.callback_at AS due FROM outreach_calls oc JOIN outreach_contacts c ON c.id = oc.contact_id WHERE oc.id = $1 AND oc.callback_at > $2 AND ${MAY_RING}`,
+    [callId, now]
+  )
+  return r.rows[0]?.due ? new Date(r.rows[0].due) : null
+}

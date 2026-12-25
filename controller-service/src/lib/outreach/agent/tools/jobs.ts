@@ -57,6 +57,14 @@ export const getJob: ToolDef<typeof getJobArgs> = {
   },
 }
 
+/** A call they were promised that nobody will make now: closing the job dropped it, or this outcome sends a step's workflow another way. None after a no. */
+async function promiseOff({ call, job, now }: ToolContext, outcome: string, closed: boolean): Promise<Date | null> {
+  if (!job || isNo(outcome)) return null
+  if (!call?.workflow_run_id) return closed ? runs.droppedCallAt(job.id) : null
+  const wouldRing = (o: string | null) => !o || isNotNow(o)
+  return wouldRing(job.outcome) && !wouldRing(outcome) ? runs.callbackOn(call.id, now) : null
+}
+
 const setOutcomeArgs = z.object({ outcome: z.string().trim().regex(/^[a-z][a-z0-9_]{0,39}$/, 'a lowercase slug such as review_link_sent'), note: z.string().trim().max(300).optional() })
 export const setOutcome: ToolDef<typeof setOutcomeArgs> = {
   name: 'setOutcome',
@@ -95,9 +103,8 @@ export const setOutcome: ToolDef<typeof setOutcomeArgs> = {
     const closed = await completeJob(job.id, a.outcome, opts)
     const done = closed ?? (voice ? await changeOutcome(job.id, a.outcome, opts) : null)
     if (!done) return { ok: false, error: 'job_closed', ...bye }
-    // Closing the job dropped the call it had promised them. Unless they said no, the team rings instead.
-    const dropped = closed && !isNo(a.outcome) ? await runs.droppedCallAt(job.id) : null
-    if (dropped) await askTheTeam(ctx, wantsCall(dropped))
+    const off = await promiseOff(ctx, a.outcome, !!closed)
+    if (off) await askTheTeam(ctx, wantsCall(off))
     if (call) await setCall(call.id, { summary: a.note ?? a.outcome })
     return { ok: true, ...bye, data }
   },

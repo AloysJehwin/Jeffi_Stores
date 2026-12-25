@@ -433,6 +433,16 @@ describe.skipIf(!API_DB_ENABLED)('workflow nodes end to end (real DB, real engin
       expect(await asked(left.c.id)).toEqual([])
     }, 60_000)
 
+    it("the time a step's call promised to ring back counts until it has passed, and never for somebody who opted out", async () => {
+      const c = await leadContact(nextPhone())
+      const at = new Date(Date.now() + DAY)
+      const { id } = (await q(`INSERT INTO outreach_calls (contact_id, language, status, callback_at) VALUES ($1, 'en', 'in_progress', $2) RETURNING id`, [c.id, at])).rows[0]
+      expect(await agentRuns.callbackOn(id, new Date())).toEqual(at)
+      expect(await agentRuns.callbackOn(id, at)).toBeNull()
+      await q(`UPDATE outreach_contacts SET opted_out_at = now() WHERE id = $1`, [c.id])
+      expect(await agentRuns.callbackOn(id, new Date())).toBeNull()
+    }, 60_000)
+
     it('its time is up while the agent is on the phone with them, a ring-back included: it waits an hour more, then gives up', async () => {
       const { c, runId, jobId } = await handedOver('on the phone')
       const { getJobById, isStepJob } = await import('@controller/lib/outreach/agent/jobs')

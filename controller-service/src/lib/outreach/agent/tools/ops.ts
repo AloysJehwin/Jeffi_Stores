@@ -110,9 +110,11 @@ export const scheduleCallback: ToolDef<typeof scheduleCallbackArgs> = {
       const at = await time()
       if (!at) return { ok: false, say: L.callbackAskTime, error: 'bad_time', detail: { reason: 'bad_time', when: a.when } }
       await setCall(call.id, { outcome: 'callback', callback_at: at })
-      // Asked for over the goodbye, after an outcome: the call back replaces it, unless the call has no exit for one.
+      // Asked for over the goodbye, after an outcome or in the same breath: the call back replaces it, unless the call has no exit for one.
       const exits = attachedOutcomes(step)
-      if (step.status === 'completed' && (!exits || exits.includes('callback') || exits.includes('later'))) await (await jobs()).changeOutcome(step.id, 'callback', { actor, now })
+      const { changeOutcome, getJobById } = await jobs()
+      const closed = ((await getJobById(step.id)) ?? step).status === 'completed'
+      if (closed && (!exits || exits.includes('callback') || exits.includes('later'))) await changeOutcome(step.id, 'callback', { actor, now })
       return { ok: true, say: L.callback(spokenTime(at)), end: true, ...nv({ channel }, { callbackAt: at.toISOString() }), detail: { callbackAt: at.toISOString(), workflow: true } }
     }
     if (!isEngaged(contact) && !job) {
@@ -140,7 +142,7 @@ export const scheduleCallback: ToolDef<typeof scheduleCallbackArgs> = {
     // "No, make it six": one call, at the time they said last.
     await runs.cancelTasks(contact.id, 'rebooked', 'call')
     await runs.scheduleTask({ runId: run.id, contactId: contact.id, kind: 'call', dueAt: at, reason: 'callback', createdBy: actor })
-    // An outcome recorded in the same breath closed the job. Whichever side drops the booking tells the team, so once.
+    // An outcome recorded in the same breath closed the job, or somebody cancelled it. Whichever side drops the booking tells the team, so once.
     if (job && (await (await jobs()).getJobById(job.id))?.ended_at) return (await runs.cancelJobTasks(job.id, 'job_closed')) ? leaveQuestion(ctx, wantsCall(at)) : teamHasIt()
     // As a step's call does: its page and the KPIs read the promise there.
     if (call && job) await setCall(call.id, { outcome: 'callback', callback_at: at })

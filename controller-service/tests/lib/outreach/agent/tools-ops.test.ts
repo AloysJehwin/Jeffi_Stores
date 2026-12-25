@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
-const h = vi.hoisted(() => ({ ticket: vi.fn(), notify: vi.fn(), query: vi.fn(), transition: vi.fn(), scheduleTask: vi.fn(), cancelTasks: vi.fn(), handOff: vi.fn(), agentCallQuota: vi.fn(), taskQuota: vi.fn(), bookedCallAt: vi.fn(), droppedCallAt: vi.fn(), cancelJobTasks: vi.fn() }))
+const h = vi.hoisted(() => ({ ticket: vi.fn(), notify: vi.fn(), query: vi.fn(), transition: vi.fn(), scheduleTask: vi.fn(), cancelTasks: vi.fn(), handOff: vi.fn(), agentCallQuota: vi.fn(), taskQuota: vi.fn(), bookedCallAt: vi.fn(), droppedCallAt: vi.fn(), callbackOn: vi.fn(), cancelJobTasks: vi.fn() }))
 vi.mock('@controller/lib/outreach/workflows/engine', () => ({
   emitWorkflowEvent: vi.fn(async () => ({ resumed: 0 })),
   emitSiteEvent: vi.fn(async () => ({ resumed: 0 })),
@@ -14,7 +14,7 @@ vi.mock('@controller/lib/outreach/session', () => ({ knownBrief: vi.fn(), readVo
 vi.mock('@controller/lib/outreach/build', () => ({ OutreachBuildError: class extends Error {} }))
 vi.mock('@controller/lib/outreach/state', async orig => ({ ...(await orig<typeof import('@controller/lib/outreach/state')>()), transition: h.transition }))
 vi.mock('@controller/lib/outreach/suppress', () => ({ isSuppressed: vi.fn() }))
-vi.mock('@controller/lib/outreach/agent/runs', () => ({ scheduleTask: h.scheduleTask, cancelTasks: h.cancelTasks, cancelJobTasks: h.cancelJobTasks, bookedCallAt: h.bookedCallAt, droppedCallAt: h.droppedCallAt, handOff: h.handOff, pendingTaskCount: vi.fn() }))
+vi.mock('@controller/lib/outreach/agent/runs', () => ({ scheduleTask: h.scheduleTask, cancelTasks: h.cancelTasks, cancelJobTasks: h.cancelJobTasks, bookedCallAt: h.bookedCallAt, droppedCallAt: h.droppedCallAt, callbackOn: h.callbackOn, handOff: h.handOff, pendingTaskCount: vi.fn() }))
 vi.mock('@controller/lib/outreach/agent/guards', async orig => ({ ...(await orig<typeof import('@controller/lib/outreach/agent/guards')>()), agentCallQuota: h.agentCallQuota, taskQuota: h.taskQuota }))
 vi.mock('@controller/lib/outreach/agent/skill/store', () => ({ getAgent: vi.fn(), loadJobSkill: vi.fn() }))
 vi.mock('@controller/lib/outreach/agent/store/refs', () => ({ resolveRefs: vi.fn() }))
@@ -48,6 +48,7 @@ beforeEach(() => {
   h.taskQuota.mockResolvedValue(null)
   h.bookedCallAt.mockResolvedValue(null)
   h.droppedCallAt.mockResolvedValue(null)
+  h.callbackOn.mockResolvedValue(null)
   h.cancelJobTasks.mockResolvedValue(0)
 })
 
@@ -240,6 +241,10 @@ describe('scheduleCallback in a workflow job and on a refused move', () => {
     // A call with no exit for a call back keeps what they settled.
     await scheduleCallback.run(stepCall({}, exits('confirmed', 'cancelled')), { when })
     expect(outcomes()).toHaveLength(2)
+    // Recorded in the same breath: the job was still open when this turn began.
+    h.query.mockImplementation(async (sql: string) => ({ rows: String(sql).startsWith('SELECT * FROM outreach_jobs') ? [{ ...wfJob, ...closed, outcome: 'interested' }] : [], rowCount: 1 }))
+    expect(await scheduleCallback.run(stepCall(), { when })).toMatchObject({ ok: true, end: true })
+    expect(outcomes().slice(2)).toEqual([['j1', 'callback']])
   })
 
   it('no workflow waits for the call of a job handed to an agent: that agent rings them again, a new lead too', async () => {
@@ -352,7 +357,7 @@ describe('setOutcome on a call that goes on after its outcome', () => {
 
 describe('setOutcome when the agent has promised them a call', () => {
   const at = new Date('2026-11-27T11:30:00Z')
-  const OUTCOMES = ['interested', 'callback', 'not_now', 'unreachable', 'not_interested']
+  const OUTCOMES = ['interested', 'link_sent', 'callback', 'not_now', 'unreachable', 'not_interested']
   const open = { id: 'j1', contact_id: 'k1', status: 'active', outcome: null, source_ref: 'workflow:r1:n:3', ended_at: null, context: { agent: { outcomes: OUTCOMES } } }
   const bye = { say: shopperBye('en'), end: true }
   const closes = () => h.query.mock.calls.filter(c => String(c[0]).startsWith('UPDATE outreach_jobs SET status')).map(c => c[1].slice(1, 3))
@@ -391,6 +396,31 @@ describe('setOutcome when the agent has promised them a call', () => {
     await setOutcome.run({ ...voice(), job: open }, { outcome: 'not_interested' })
     expect(asked()).toHaveLength(1)
     expect(closes()).toEqual([['completed', 'interested'], ['completed', 'not_interested']])
+  })
+
+  it("on a step's call too, when the outcome sends its workflow another way than ringing again: the team hears of it once", async () => {
+    h.callbackOn.mockResolvedValue(at)
+    let job: Record<string, unknown> = open
+    h.query.mockImplementation(async (sql: string, p: unknown[] = []) => {
+      const outcome = String(sql).startsWith('UPDATE outreach_jobs SET status') ? !job.ended_at && p[2] : String(sql).startsWith('UPDATE outreach_jobs SET outcome') && p[1]
+      return { rows: outcome ? [{ ...open, status: 'completed', outcome }] : [], rowCount: 1 }
+    })
+    const asked = () => events().filter(e => e.kind === 'team_question')
+    /** The agent records `outcome`; with `before`, on a call that went on after that one. */
+    const record = (outcome: string, before?: string) => {
+      job = before ? { ...open, status: 'completed', outcome: before, ended_at: NOW.toISOString() } : open
+      return setOutcome.run({ ...voice(), call: { id: 'c1', transcript: [], workflow_run_id: 'r1' }, job }, { outcome })
+    }
+    for (const outcome of ['callback', 'unreachable', 'not_interested']) await record(outcome)
+    expect(asked()).toEqual([])
+    expect(await record('interested')).toEqual({ ok: true, ...bye, data: { outcome: 'interested' } })
+    expect(asked()).toEqual([{ kind: 'team_question', callId: 'c1', data: expect.objectContaining({ question: expect.stringMatching(/^They want a call back: .*5:00/) }) }])
+    expect(h.callbackOn).toHaveBeenLastCalledWith('c1', NOW)
+    await record('link_sent', 'interested')
+    expect(asked()).toHaveLength(1)
+    await record('link_sent', 'callback')
+    expect(asked()).toHaveLength(2)
+    expect(h.droppedCallAt).not.toHaveBeenCalled()
   })
 })
 
