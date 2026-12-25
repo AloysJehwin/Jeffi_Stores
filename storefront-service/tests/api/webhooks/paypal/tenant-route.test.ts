@@ -75,6 +75,13 @@ describe('POST /api/webhooks/paypal/[tenant]', () => {
     expect(handlePaypalEvent).not.toHaveBeenCalled()
   })
 
+  it('refuses a body that is not one JSON value before PayPal is asked about it', async () => {
+    const body = `${raw(evt)},"webhook_id":"WH-OTHER"`
+    const res = await POST(new Request('http://localhost/api/webhooks/paypal/berlin', { method: 'POST', headers: sigHeaders, body }) as any, params())
+    expect(res.status).toBe(400)
+    expect(verifyPaypalWebhook).not.toHaveBeenCalled()
+  })
+
   it('asks PayPal to send again when it could not be asked, or when handling fails', async () => {
     vi.mocked(verifyPaypalWebhook).mockRejectedValueOnce(new Error('timeout'))
     expect((await POST(req(evt), params())).status).toBe(503)

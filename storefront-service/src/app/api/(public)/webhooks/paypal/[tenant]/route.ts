@@ -21,6 +21,14 @@ async function handle(request: NextRequest, { params }: { params: Promise<{ tena
   const rawBody = await request.text()
   const sig = signatureHeaders(request.headers)
   if (!sig) return NextResponse.json({ error: 'Missing signature' }, { status: 400 })
+  // Read before PayPal is asked: the body goes into that question as it is, so it has to be one JSON value.
+  let event: PaypalEvent
+  try {
+    event = JSON.parse(rawBody)
+  } catch {
+    return NextResponse.json({ error: 'Invalid payload' }, { status: 400 })
+  }
+  if (typeof event?.id !== 'string' || typeof event?.event_type !== 'string') return NextResponse.json({ error: 'Invalid payload' }, { status: 400 })
 
   let ctx
   try {
@@ -48,14 +56,6 @@ async function handle(request: NextRequest, { params }: { params: Promise<{ tena
       return NextResponse.json({ error: 'retry' }, { status: 503 })
     }
     if (!genuine) return NextResponse.json({ error: 'Invalid signature' }, { status: 400 })
-
-    let event: PaypalEvent
-    try {
-      event = JSON.parse(rawBody)
-    } catch {
-      return NextResponse.json({ error: 'Invalid payload' }, { status: 400 })
-    }
-    if (typeof event?.id !== 'string' || typeof event?.event_type !== 'string') return NextResponse.json({ error: 'Invalid payload' }, { status: 400 })
 
     startOutboxRelay()
     const ok = (): NextResponse => NextResponse.json({ received: true })

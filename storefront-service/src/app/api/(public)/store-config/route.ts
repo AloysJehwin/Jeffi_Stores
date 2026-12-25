@@ -45,8 +45,7 @@ export async function GET() {
         ondeviceFinetuneMobileEnabled: c.flags.ondeviceFinetuneMobileEnabled,
         ondeviceFinetuneDesktopEnabled: c.flags.ondeviceFinetuneDesktopEnabled,
         aiStorefrontEnabled,
-        // Abroad a digital product needs an online payment, and the app offers none (Stripe and PayPal are web only).
-        digitalProductsEnabled: region?.isIndia === false ? false : c.flags.digitalProductsEnabled,
+        digitalProductsEnabled: c.flags.digitalProductsEnabled,
         subscriptionsEnabled: c.flags.subscriptionsEnabled,
         vaultDownloadsEnabled: c.flags.vaultDownloadsEnabled,
       },

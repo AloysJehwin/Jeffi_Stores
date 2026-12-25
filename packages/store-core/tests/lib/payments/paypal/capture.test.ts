@@ -47,6 +47,12 @@ describe('taking a PayPal payment', () => {
     expect(commitDraftFromCapture).not.toHaveBeenCalled()
   })
 
+  it('money that already went back makes no order', async () => {
+    vi.mocked(capturePaypalOrder).mockResolvedValueOnce(order('REFUNDED') as any)
+    expect(await settlePaypalOrder('PPO1', store, account)).toEqual({ kind: 'ignored' })
+    expect(commitDraftFromCapture).not.toHaveBeenCalled()
+  })
+
   it('a declined payment brings the shopper back with nothing made', async () => {
     vi.mocked(capturePaypalOrder).mockRejectedValueOnce(new PaypalError('declined', 422, 'UNPROCESSABLE_ENTITY', 'INSTRUMENT_DECLINED'))
     expect(await settlePaypalOrder('PPO1', store, account)).toEqual({ kind: 'declined' })

@@ -57,7 +57,8 @@ function gatewayFor(orderId: string, cap: PaypalCapture, account: PaypalAccount)
 export async function commitPaypalCapture(orderId: string, cap: PaypalCapture, store: Store, account: PaypalAccount): Promise<PaypalSettle> {
   if (cap.status === 'PENDING') return { kind: 'pending' }
   if (cap.status === 'DECLINED' || cap.status === 'FAILED') return { kind: 'declined' }
-  if (cap.status !== 'COMPLETED' && cap.status !== 'PARTIALLY_REFUNDED' && cap.status !== 'REFUNDED') return { kind: 'ignored' }
+  // REFUNDED: the money went back before an order was made of it.
+  if (cap.status !== 'COMPLETED' && cap.status !== 'PARTIALLY_REFUNDED') return { kind: 'ignored' }
   const currency = cap.amount?.currency_code ?? null
   const r = await commitDraftFromCapture(
     orderId,

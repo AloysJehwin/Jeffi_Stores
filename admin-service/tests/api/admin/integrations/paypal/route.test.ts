@@ -20,7 +20,7 @@ vi.mock('@/lib/payments/paypal/client', async importOriginal => ({
   testPaypalKeys: vi.fn(),
   listPaypalWebhooks: vi.fn(),
   createPaypalWebhook: vi.fn(),
-  deletePaypalWebhook: vi.fn(),
+  deletePaypalWebhook: vi.fn(async () => {}),
 }))
 
 import { GET, PUT, POST, DELETE } from '@admin/app/api/(admin)/admin/integrations/paypal/route'

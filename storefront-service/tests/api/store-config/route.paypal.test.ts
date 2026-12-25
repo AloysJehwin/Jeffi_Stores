@@ -28,18 +28,12 @@ describe('GET /api/store-config with the store\'s own PayPal connected', () => {
     getStoreRegion.mockResolvedValue(GERMANY)
   })
 
-  it('gives the app no manual PayPal while the automatic one stands in for it, and no digital products abroad', async () => {
+  it('gives no manual PayPal while the automatic one stands in for it; the web keeps its digital products (the app drops them itself)', async () => {
     getSiteControls.mockResolvedValue(controls(['paypal']))
     const body = await (await GET()).json()
     expect(body.manualMethods).toEqual([])
-    expect(body.flags.digitalProductsEnabled).toBe(false)
+    expect(body.flags.digitalProductsEnabled).toBe(true)
     getSiteControls.mockResolvedValue(controls())
     expect((await (await GET()).json()).manualMethods.map((m: { id: string }) => m.id)).toEqual(['m1'])
-  })
-
-  it('leaves an Indian store\'s digital products as they are', async () => {
-    getStoreRegion.mockResolvedValue({ country: 'IN', currency: 'INR', isIndia: true })
-    getSiteControls.mockResolvedValue(controls())
-    expect((await (await GET()).json()).flags.digitalProductsEnabled).toBe(true)
   })
 })
