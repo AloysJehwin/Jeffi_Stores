@@ -159,7 +159,7 @@ describe.skipIf(!API_DB_ENABLED)('orders of stores outside India (real DB)', () 
   afterAll(async () => {
     const orders = `(SELECT id FROM orders WHERE user_id = $1)`
     for (const sql of [
-      `DELETE FROM tasks WHERE source_ref_id::text IN (SELECT id::text FROM withdrawal_requests WHERE user_id = $1)`,
+      `DELETE FROM tasks WHERE source_ref_id::text IN (SELECT id::text FROM withdrawal_requests WHERE user_id = $1 UNION SELECT id::text FROM orders WHERE user_id = $1)`,
       `DELETE FROM admin_notifications WHERE entity_id IN (SELECT id::text FROM orders WHERE user_id = $1 UNION SELECT id::text FROM withdrawal_requests WHERE user_id = $1)`,
       `DELETE FROM withdrawal_requests WHERE user_id = $1`,
       `DELETE FROM bank_transfer_proofs WHERE order_id IN ${orders}`,
@@ -313,7 +313,7 @@ describe.skipIf(!API_DB_ENABLED)('orders of stores outside India (real DB)', () 
         [name, country, more.region?.[0] ?? null, more.region?.[1] ?? null, more.taxClass ?? 'standard', rate, more.onShipping ?? true]
       )
     /** Asks the checkout's tax for these lines, places the order from the cart and answers it as saved. */
-    const buy = async (store: TenantContext, shippingAddress: typeof BERLIN, shipping: number, lines: { productId: string; amount: number }[]) => {
+    const buy = async (store: TenantContext, shippingAddress: typeof BERLIN, shipping: number, lines: { productId?: string; amount: number }[]) => {
       const asked = await post(store, 'tax', { lines, shipping, country: shippingAddress.country, state: shippingAddress.state })
       const placed = await post(store, 'cartOrder', { paymentMethod: 'manual_method', manualMethodId: PAYPAL.id, shippingAddress })
       expect(placed.status, JSON.stringify(placed.body)).toBe(200)
@@ -361,24 +361,44 @@ describe.skipIf(!API_DB_ENABLED)('orders of stores outside India (real DB)', () 
       await addRate(TAX_NAMES[1], 'US', 7.25, { region: ['CA', 'California'], onShipping: false })
       await addZone('America', ['US'], 9)
       const mug = await addProduct(100, 500)
-      await putInCart(mug, 1)
-      const order = await buy(store, LOS_ANGELES, 9, [{ productId: mug, amount: 100 }])
+      const [wrap] = await rows(`INSERT INTO product_addons (product_id, kind, name, price, per_unit) VALUES ($1, 'service', 'Gift wrap', 24, false) RETURNING id`, [mug])
+      await putInCart(mug, 2)
+      await db.query(`UPDATE cart_items SET addon_ids = $2 WHERE user_id = $1`, [userId, [wrap.id]])
+      const order = await buy(store, LOS_ANGELES, 9, [{ productId: mug, amount: 200 }, { amount: 24 }])
       expect(order).toEqual({
-        id: expect.any(String), prices_include_tax: false, total: 116.25, due: 116.25, tax: 7.25, taxable: 109,
-        tax_lines: [{ name: TAX_NAMES[1], rate: 7.25, taxable: 100, amount: 7.25 }],
-        items: [[7.25, 100, 7.25]],
+        id: expect.any(String), prices_include_tax: false, total: 249.24, due: 249.24, tax: 16.24, taxable: 233,
+        tax_lines: [{ name: TAX_NAMES[1], rate: 7.25, taxable: 224, amount: 16.24 }],
+        items: [[7.25, 200, 14.5]],
       })
 
-      // A second mug: staff see the new total with its tax before the order takes it.
-      const { createAdjustment, applyAdjustment } = await import('@/lib/orders/adjustments')
+      // One mug less: staff see the new total with its tax before the order takes it, and the gift wrap stays.
+      const { CANNOT_COLLECT, createAdjustment, applyAdjustment } = await import('@/lib/orders/adjustments')
       const [line] = await rows(`SELECT id FROM order_items WHERE order_id = $1`, [order.id])
+      const mugs = (quantity: number) => ({ orderId: order.id, lines: [{ orderItemId: line.id, action: 'quantity' as const, quantity }], settlePayment: true })
+      await db.query(`UPDATE orders SET payment_status = 'paid' WHERE id = $1`, [order.id])
       await runWithTenantContext({ ...store }, async () => {
-        const { id, preview } = await createAdjustment({ orderId: order.id, lines: [{ orderItemId: line.id, action: 'quantity', quantity: 2 }], settlePayment: true })
-        expect(preview).toMatchObject({ oldTotal: 116.25, newTotal: 223.5, netDiff: 107.25, settlementType: 'collect' })
+        await expect(createAdjustment(mugs(3))).rejects.toThrow(CANNOT_COLLECT)
+        const { id, preview } = await createAdjustment(mugs(1))
+        expect(preview).toMatchObject({ oldTotal: 249.24, newTotal: 141.99, netDiff: -107.25, settlementType: 'refund' })
         expect(await applyAdjustment(id)).toMatchObject({ applied: true })
       })
-      const [changed] = await rows(`SELECT total_amount::float8 AS total, tax_amount::float8 AS tax, tax_lines->0->>'amount' AS line FROM orders WHERE id = $1`, [order.id])
-      expect(changed).toEqual({ total: 223.5, tax: 14.5, line: '14.5' })
-    }, 30_000)
+      const [changed] = await rows(
+        `SELECT total_amount::float8 AS total, addons_amount::float8 AS addons, tax_amount::float8 AS tax, tax_lines->0->>'amount' AS line FROM orders WHERE id = $1`,
+        [order.id]
+      )
+      expect(changed).toEqual({ total: 141.99, addons: 24, tax: 8.99, line: '8.99' })
+
+      // The other one goes back: its price, the gift wrap, and the tax paid on both.
+      await db.query(`UPDATE orders SET status = 'delivered', delivered_at = NOW() WHERE id = $1`, [order.id])
+      const { createReturnRequest } = await import('@/lib/orders/returns')
+      const back = await runWithTenantContext({ ...store }, () =>
+        createReturnRequest(userId, order.id, { type: 'refund', reason: 'defective', description: '', image_urls: [], items: [{ order_item_id: line.id, quantity: 1 }] })
+      )
+      expect(back).toMatchObject({ ok: true })
+      expect(await rows(`SELECT i.refund_amount::float8 AS refund FROM return_request_items i JOIN return_requests r ON r.id = i.return_request_id WHERE r.order_id = $1`, [order.id])).toEqual([
+        { refund: 132.99 },
+      ])
+      await vi.waitFor(async () => expect(await rows(`SELECT id FROM tasks WHERE source_kind = 'review_return' AND source_ref_id = $1`, [order.id])).toHaveLength(1), { timeout: 15_000 })
+    }, 60_000)
   })
 })

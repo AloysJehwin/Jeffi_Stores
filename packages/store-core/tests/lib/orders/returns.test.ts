@@ -24,6 +24,7 @@ const notify = vi.hoisted(() => ({ createAdminNotification: vi.fn(async () => {}
 vi.mock('@/lib/shared/admin-notify', () => notify)
 
 import { createReturnRequest, RETURN_REASONS } from '@/lib/orders/returns'
+import { addonTotalsByItem } from '@/lib/catalog/product-addons'
 import { queryOne, queryMany } from '@/lib/shared/db'
 import { sendReturnStatusEmail } from '@/lib/email'
 import { checkReturnEligibility } from '@/lib/catalog/return-policy'
@@ -169,6 +170,23 @@ describe('createReturnRequest success', () => {
     const itemInsert = db.client.query.mock.calls.find(c => String(c[0]).includes('INSERT INTO return_request_items'))
     expect(itemInsert![1][4]).toBe(3)
     expect(itemInsert![1][6]).toBe(300)
+  })
+
+  it('gives back the tax that came on top of the prices with the goods', async () => {
+    const refund = async (prices_include_tax: boolean | null) => {
+      db.client.query.mockReset().mockResolvedValue({ rows: [{ id: 'rr1' }] })
+      vi.mocked(queryOne).mockResolvedValueOnce(deliveredOrder({ prices_include_tax })).mockResolvedValueOnce(null).mockResolvedValueOnce({ cnt: '0' })
+      vi.mocked(queryMany).mockResolvedValueOnce([orderItem({ tax_amount: '57' })]).mockResolvedValueOnce([])
+      vi.mocked(addonTotalsByItem).mockResolvedValueOnce(new Map([['oi1', 30]]))
+      await createReturnRequest('u1', 'o1', input({ items: [{ order_item_id: 'oi1', quantity: 2 }] }))
+      return db.client.query.mock.calls.find(c => String(c[0]).includes('INSERT INTO return_request_items'))![1][6]
+    }
+    // Two of three at 100, two thirds of the service, and of the line's tax where it was added.
+    expect(await refund(false)).toBe(258)
+    expect(addonTotalsByItem).toHaveBeenLastCalledWith(['oi1'], { withTax: true })
+    expect(await refund(true)).toBe(220)
+    expect(await refund(null)).toBe(220)
+    expect(addonTotalsByItem).toHaveBeenLastCalledWith(['oi1'], { withTax: false })
   })
 
   it('appends the ADMIN_EMAIL fallback when no admins', async () => {

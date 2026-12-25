@@ -124,7 +124,7 @@ describe('POST variant-change', () => {
     payment_mode: 'razorpay',
     awb_number: null,
     user_id: 'user-1',
-    currency: 'EUR',
+    currency: 'INR',
     customer_email: 'c@x.com',
     customer_name: 'Cust',
     user_email: 'u@x.com',
@@ -142,9 +142,10 @@ describe('POST variant-change', () => {
   }
   const NEWV = { id: 'v-2', name: 'Large', sku: 'SKU-L', mrp: 150 }
 
-  function setupHappy(previewOverride: any = {}) {
+  function setupHappy(previewOverride: any = {}, order = ORDER) {
     vi.mocked(db.queryOne)
-      .mockResolvedValueOnce(ORDER as any) // order
+      .mockReset()
+      .mockResolvedValueOnce(order as any) // order
       .mockResolvedValueOnce(null as any) // no open request
       .mockResolvedValueOnce(ITEM as any) // order item
       .mockResolvedValueOnce({ id: 'vcr-1' } as any) // insert vcr
@@ -232,8 +233,16 @@ describe('POST variant-change', () => {
     expect(db.queryOne).toHaveBeenCalledTimes(3) // nothing saved
   })
 
-  it('creates request (online collect) and sends email + notify', async () => {
-    setupHappy()
+  it('refuses a dearer variant when the difference is not in rupees', async () => {
+    setupHappy({}, { ...ORDER, currency: 'EUR' })
+    const res = await POST(makePost({ orderItemId: UUID, newVariantId: UUID2 }), PARAMS)
+    expect(res.status).toBe(400)
+    expect((await res.json()).error).toContain('Turn off "Settle payment"')
+    expect(db.queryOne).toHaveBeenCalledTimes(3) // nothing saved
+  })
+
+  it('creates request (online refund) and sends email + notify', async () => {
+    setupHappy({ newUnitPrice: 80, priceDiff: -40, settlementType: 'refund' }, { ...ORDER, currency: 'EUR' })
     // Force the .catch(() => {}) handlers on email/notify/logActivity to execute.
     vi.mocked(email.sendVariantChangeRequestedEmail).mockRejectedValueOnce(new Error('mail fail'))
     vi.mocked(notify.notifyVariantChangeRequested).mockRejectedValueOnce(new Error('notify fail'))
@@ -244,9 +253,9 @@ describe('POST variant-change', () => {
     expect(res.status).toBe(200)
     expect(body.success).toBe(true)
     expect(body.requestId).toBe('vcr-1')
-    expect(body.preview.settlementType).toBe('collect')
+    expect(body.preview.settlementType).toBe('refund')
     expect(vc.computeVariantChangePreview).toHaveBeenCalledWith(expect.objectContaining({ currency: 'EUR' }))
-    expect(activity.logActivity).toHaveBeenCalledWith(expect.objectContaining({ summary: 'Variant change requested on #ORD-1 (collect, €40.00)' }))
+    expect(activity.logActivity).toHaveBeenCalledWith(expect.objectContaining({ summary: 'Variant change requested on #ORD-1 (refund, €40.00)' }))
     expect(email.sendVariantChangeRequestedEmail).toHaveBeenCalled()
     expect(notify.notifyVariantChangeRequested).toHaveBeenCalled()
     // SMS/WhatsApp get this store's order page, never NEXT_PUBLIC_BASE_URL or localhost.
@@ -258,13 +267,15 @@ describe('POST variant-change', () => {
     setupHappy()
     vi.mocked(db.queryOne)
       .mockReset()
-      .mockResolvedValueOnce({ ...ORDER, payment_mode: 'cod' } as any)
+      .mockResolvedValueOnce({ ...ORDER, payment_mode: 'cod', total_amount: '560.00' } as any)
       .mockResolvedValueOnce(null as any)
       .mockResolvedValueOnce(ITEM as any)
       .mockResolvedValueOnce({ id: 'vcr-2' } as any)
     const res = await POST(makePost({ orderItemId: UUID, newVariantId: UUID2 }), PARAMS)
     const body = await res.json()
     expect(body.preview.settlementType).toBe('cod_adjust')
+    // What the courier will ask for: the order's total with the difference.
+    expect(vi.mocked(email.sendVariantChangeRequestedEmail).mock.calls[0]).toContainEqual(expect.objectContaining({ settlementType: 'cod_adjust', newTotal: 600 }))
   })
 
   it('settlement none stays none regardless of COD', async () => {

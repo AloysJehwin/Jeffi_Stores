@@ -8,6 +8,8 @@ import { notifyVariantChangeRequested } from '@/lib/shared/notify'
 import { sendVariantChangeRequestedEmail } from '@/lib/email'
 import { logActivity } from '@/lib/shared/activity'
 import { moneyText } from '@/lib/orders/store-money'
+import { CANNOT_COLLECT } from '@/lib/orders/adjustments'
+import { isRazorpayCurrency } from '@/lib/payments/razorpay-currency'
 import { z } from 'zod'
 import { parseBody, zUuid } from '@/lib/shared/validate'
 import { queryMany } from '@/lib/shared/db'
@@ -111,7 +113,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     const settlePayment = parsed.data.settlePayment !== false
 
     const order = await queryOne<any>(
-      `SELECT o.id, o.order_number, o.status, o.payment_status, o.payment_mode, o.awb_number, o.user_id, o.currency, o.prices_include_tax,
+      `SELECT o.id, o.order_number, o.status, o.payment_status, o.payment_mode, o.awb_number, o.user_id, o.currency, o.prices_include_tax, o.total_amount,
               o.customer_email, o.customer_name,
               u.email AS user_email, u.first_name, u.last_name
        FROM orders o LEFT JOIN users u ON u.id = o.user_id WHERE o.id = $1`,
@@ -166,6 +168,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     // Settlement type: COD orders adjust the total on delivery; online orders refund/collect.
     const isCod = order.payment_mode === 'cod' || order.payment_status?.startsWith('cod')
     const settlementType = preview.settlementType === 'none' ? 'none' : isCod ? 'cod_adjust' : preview.settlementType
+    if (settlementType === 'collect' && !isRazorpayCurrency(order.currency)) return NextResponse.json({ error: CANNOT_COLLECT }, { status: 400 })
 
     const vcr = await queryOne<{ id: string }>(
       `INSERT INTO variant_change_requests
@@ -211,7 +214,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         newVariantName: newV.name,
         priceDiff: preview.priceDiff,
         settlementType,
-        newTotal: 0,
+        newTotal: Number(order.total_amount) + preview.priceDiff,
       }).catch(() => {})
     }
     notifyVariantChangeRequested(order.user_id, order.order_number, orderUrl).catch(() => {})

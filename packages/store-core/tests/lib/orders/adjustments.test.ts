@@ -18,6 +18,7 @@ vi.mock('@/lib/catalog/site-controls', () => ({
 vi.mock('@/lib/catalog/unit-factor', () => ({
   sellingUnitsFor: vi.fn(async (lines: any[]) => lines.map(() => ({ unit: null, factor: 1 }))),
 }))
+vi.mock('@/lib/catalog/product-addons', () => ({ addonTotalsByItem: vi.fn(async () => new Map()) }))
 vi.mock('@/lib/shared/activity', () => ({ logActivity: vi.fn(async () => {}) }))
 vi.mock('@/lib/payments/route-settlement', () => ({ recordCapturedPayment: vi.fn(async () => {}) }))
 vi.mock('@/lib/integrations/resolve', () => ({ resolveRazorpayCreds: vi.fn(async () => ({ isOwn: true })) }))
@@ -29,19 +30,22 @@ vi.mock('@/lib/orders/order-commit', () => ({
 import {
   AdjustmentError,
   previewAdjustment,
+  CANNOT_COLLECT,
   createAdjustment,
-  recalcOrderTotals,
   applyAdjustment,
   settleAdjustmentPayment,
 } from '@/lib/orders/adjustments'
 import { queryOne, queryMany } from '@/lib/shared/db'
 import { getFeatureFlags } from '@/lib/catalog/site-controls'
 import { resolveBuyNowItem } from '@/lib/orders/order-commit'
+import { recalcOrderTotals } from '@/lib/orders/order-totals'
+import { addonTotalsByItem } from '@/lib/catalog/product-addons'
 import { logActivity } from '@/lib/shared/activity'
 
 beforeEach(() => {
   vi.clearAllMocks()
   mockClient.query.mockReset()
+  vi.mocked(addonTotalsByItem).mockResolvedValue(new Map())
 })
 
 const order = {
@@ -119,6 +123,22 @@ describe('previewAdjustment', () => {
     const r = await previewAdjustment('o1', [{ orderItemId: 'it1', action: 'quantity', quantity: 2 }], true)
     expect(r.settlementType).toBe('cod_adjust')
   })
+  it("keeps the services of the lines that stay, and gives back those of a line taken out", async () => {
+    vi.mocked(addonTotalsByItem).mockResolvedValue(new Map([['it1', 20], ['it2', 30]]))
+    vi.mocked(queryOne).mockResolvedValue({ ...order, discount_amount: 0, total_amount: 250 })
+    vi.mocked(queryMany).mockResolvedValue([item(), item({ id: 'it2' })] as any)
+    // Same price, other quantity split: 100 + 100 goods, 50 services.
+    expect(await previewAdjustment('o1', [{ orderItemId: 'it1', action: 'quantity', quantity: 1 }], true)).toMatchObject({ oldTotal: 250, newTotal: 250, netDiff: 0 })
+    expect(await previewAdjustment('o1', [{ orderItemId: 'it2', action: 'remove' }], true)).toMatchObject({ newTotal: 120, netDiff: -130, settlementType: 'refund' })
+  })
+  it('says at once that a difference in another currency cannot be collected', async () => {
+    vi.mocked(queryOne).mockResolvedValue({ ...order, currency: 'EUR' })
+    vi.mocked(queryMany).mockResolvedValue([item()] as any)
+    const dearer = [{ orderItemId: 'it1', action: 'quantity' as const, quantity: 2 }]
+    await expect(previewAdjustment('o1', dearer, true)).rejects.toThrow(CANNOT_COLLECT)
+    // Waived, the discount takes the difference up: they pay what they paid before.
+    expect(await previewAdjustment('o1', dearer, false)).toMatchObject({ netDiff: 0, settlementType: 'none' })
+  })
   it('switch line prices via resolveBuyNowItem + loadTarget', async () => {
     vi.mocked(queryOne)
       .mockResolvedValueOnce(order) // order
@@ -172,6 +192,17 @@ describe('recalcOrderTotals', () => {
     const upd = mockClient.query.mock.calls.find(c => /UPDATE orders SET subtotal/.test(c[0]))!
     expect(upd[1][0]).toBe(300) // subtotal
     expect(upd[1][6]).toBe(20) // coupon kept
+  })
+  it('adds the services bought with the lines', async () => {
+    mockClient.query.mockImplementation(async (sql: string) => {
+      if (/SUM\(total_price\)/.test(sql)) return { rows: [{ subtotal: 300, addons: 50, taxable: 296.61, cgst: 26.7, sgst: 26.7, igst: 0, tax: 53.39 }] }
+      if (/shipping_amount, cod_fee_amount/.test(sql)) return { rows: [{ discount_amount: 20, business_discount_amount: 0, shipping_amount: 50, cod_fee_amount: 0 }] }
+      return { rows: [] }
+    })
+    expect(await recalcOrderTotals(mockClient as any, 'o1', true)).toBe(380)
+    const [sql, values] = mockClient.query.mock.calls.find(c => /UPDATE orders SET subtotal/.test(c[0]))!
+    expect(sql).toContain('addons_amount = $9, total_amount = $10')
+    expect(values.slice(8, 10)).toEqual([50, 380])
   })
   it('replaces discounts and zeroes tax when GST off', async () => {
     mockClient.query.mockImplementation(async (sql: string) => {

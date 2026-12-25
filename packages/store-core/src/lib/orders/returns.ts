@@ -43,7 +43,7 @@ export async function createReturnRequest(
 
   const order = await queryOne(
     `SELECT o.id, o.status, o.order_number, o.delivered_at, o.updated_at, o.user_id,
-            o.customer_name, o.customer_email,
+            o.customer_name, o.customer_email, o.prices_include_tax,
             u.first_name, u.last_name, u.email AS user_email
      FROM orders o
      LEFT JOIN users u ON u.id = o.user_id
@@ -60,7 +60,7 @@ export async function createReturnRequest(
   // Validate submitted items first so we can scope eligibility check to selected products
   const orderItemIds = items.map((i: any) => i.order_item_id)
   const orderItems = await queryMany(
-    `SELECT id, product_id, variant_id, product_name, variant_name, quantity, unit_price, is_digital
+    `SELECT id, product_id, variant_id, product_name, variant_name, quantity, unit_price, tax_amount, is_digital
      FROM order_items WHERE order_id = $1 AND id = ANY($2::uuid[])`,
     [orderId, orderItemIds]
   )
@@ -108,12 +108,15 @@ export async function createReturnRequest(
   // Build validated item rows, cap quantity at ordered quantity
   const itemMap = new Map(orderItems.map((oi: any) => [oi.id, oi]))
   // Services / warranty bought with a line go back with it, pro rata.
-  const addonByItem = await addonTotalsByItem(orderItemIds)
+  // So does a tax that came on top of the prices.
+  const onTop = order.prices_include_tax === false
+  const addonByItem = await addonTotalsByItem(orderItemIds, { withTax: onTop })
   const validatedItems = items.map((i: any) => {
     const oi = itemMap.get(i.order_item_id)
     const qty = Math.min(parseFloat(i.quantity) || parseFloat(oi.quantity), parseFloat(oi.quantity))
-    const addonShare = ((addonByItem.get(String(oi.id)) ?? 0) * qty) / (parseFloat(oi.quantity) || 1)
-    const refundAmount = parseFloat((qty * parseFloat(oi.unit_price) + addonShare).toFixed(2))
+    const wholeLine = (addonByItem.get(String(oi.id)) ?? 0) + (onTop ? parseFloat(oi.tax_amount) || 0 : 0)
+    const share = (wholeLine * qty) / (parseFloat(oi.quantity) || 1)
+    const refundAmount = parseFloat((qty * parseFloat(oi.unit_price) + share).toFixed(2))
     return { ...oi, returnQty: qty, refundAmount }
   })
 

@@ -111,7 +111,7 @@ describe('applyVariantChange', () => {
       if (/FROM orders WHERE id = \$1 FOR UPDATE/.test(sql)) return { rows: over.order === null ? [] : [over.order ?? order] }
       if (/FROM order_items WHERE id = \$1 AND order_id/.test(sql)) return { rows: over.item === null ? [] : [over.item ?? item] }
       if (/SUM\(total_price\)/.test(sql)) return { rows: [{ subtotal: 472, taxable: 400, cgst: 36, sgst: 36, igst: 0, tax: 72 }] }
-      if (/discount_amount, business_discount_amount, shipping_amount, cod_fee_amount FROM orders/.test(sql)) return { rows: [{ discount_amount: 0, business_discount_amount: 0, shipping_amount: 0, cod_fee_amount: 0, ...over.charges }] }
+      if (/discount_amount, business_discount_amount, shipping_amount, cod_fee_amount, currency FROM orders/.test(sql)) return { rows: [{ discount_amount: 0, business_discount_amount: 0, shipping_amount: 0, cod_fee_amount: 0, ...over.charges }] }
       return { rows: [] }
     })
   }
@@ -145,7 +145,7 @@ describe('applyVariantChange', () => {
     // orders totals UPDATE: subtotal 472, total = 472 - 0 - 0 + 0
     const ou = mockClient.query.mock.calls.find(c => /UPDATE orders SET\s+subtotal/.test(c[0]))!
     expect(ou[1][0]).toBe(472)
-    expect(ou[1][6]).toBe(472)
+    expect(ou[1][9]).toBe(472) // total
     expect(mockClient.query.mock.calls.some(c => /SET status = 'applied'/.test(c[0]))).toBe(true)
     expect(vi.mocked(logActivity)).toHaveBeenCalled()
   })
@@ -174,7 +174,7 @@ describe('applyVariantChange', () => {
     script({ vcr: { ...vcr, settlement_type: 'cod_adjust' }, order: { ...order, payment_mode: 'cod' }, charges: { discount_amount: '20.00', shipping_amount: '50.00', cod_fee_amount: '40.00' } })
     await applyVariantChange('vc1')
     const ou = mockClient.query.mock.calls.find(c => /UPDATE orders SET\s+subtotal/.test(c[0]))!
-    expect(ou[1][6]).toBe(542) // 472 - 20 + 50 + 40
+    expect(ou[1][9]).toBe(542) // 472 - 20 + 50 + 40
   })
   it('GST off zeroes order tax columns', async () => {
     vi.mocked(getFeatureFlags).mockResolvedValueOnce({ gstEnabled: false } as any)

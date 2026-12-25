@@ -1,12 +1,15 @@
 import type { PoolClient } from 'pg'
 import { queryOne, queryMany, withTransaction } from '@/lib/shared/db'
-import { calculateGST, round2 } from '@/lib/catalog/gst'
+import { calculateGST } from '@/lib/catalog/gst'
 import { getFeatureFlags } from '@/lib/catalog/site-controls'
 import { resolveBuyNowItem } from '@/lib/orders/order-commit'
 import { sellingUnitsFor } from '@/lib/catalog/unit-factor'
+import { addonTotalsByItem } from '@/lib/catalog/product-addons'
 import { logActivity } from '@/lib/shared/activity'
 import { moneyText, orderCurrencySql, roundStoreMoney } from '@/lib/orders/store-money'
+import { isRazorpayCurrency } from '@/lib/payments/razorpay-currency'
 import { taxOrder, taxPreview } from '@/lib/tax/order-tax'
+import { recalcOrderTotals } from './order-totals'
 
 // ── Product adjustments ─────────────────────────────────────────────────────
 // On a CONFIRMED, not-yet-shipped order the admin changes several lines at once: switch a line to another
@@ -107,6 +110,10 @@ export class AdjustmentError extends Error {
     super(message)
   }
 }
+
+/** Only Razorpay and UPI collect a difference so far, and they take rupees. */
+export const CANNOT_COLLECT =
+  'The customer would owe more, which cannot be collected online in this currency. Turn off "Settle payment" to keep what they paid, or cancel the order so that they place a new one.'
 
 const eligible = (o: { status: string; awb_number: string | null }) => o.status === 'confirmed' && !o.awb_number
 
@@ -220,6 +227,11 @@ export async function previewAdjustment(
   const newCouponDiscount = money(newDiscount * couponShare)
   const newBusinessDiscount = money(newDiscount - newCouponDiscount)
   const extras = Number(order.shipping_amount || 0) + Number(order.cod_fee_amount || 0)
+  // Services and warranties stay with their line; a line taken out takes its own along.
+  const removed = new Set(input.filter(l => l.action === 'remove').map(l => l.orderItemId))
+  const addons = [...(await addonTotalsByItem(items.map(i => i.id)))]
+  const sumOf = (list: [string, number][]) => money(list.reduce((s, [, amount]) => s + amount, 0))
+  const keptAddons = addons.filter(([id]) => !removed.has(id))
   const oldTotal = money(Number(order.total_amount))
   // Prices without the tax (an American store): the tax on top changes with the lines.
   const taxed =
@@ -228,6 +240,7 @@ export async function previewAdjustment(
           lines: [
             ...items.filter(i => !changed.has(i.id)).map(i => ({ productId: i.product_id, amount: Number(i.total_price) })),
             ...[...newLines.values()].map(l => ({ productId: l.productId, amount: l.total })),
+            ...keptAddons.map(([, amount]) => ({ amount })),
           ],
           discount: newDiscount,
           shipping: extras,
@@ -237,14 +250,16 @@ export async function previewAdjustment(
         })
       : null
   const addedTax = taxed?.added ?? 0
-  const newTotal = money(Math.max(0, newSubtotal - newDiscount + extras) + addedTax)
-  const netDiff = money(newSubtotal - newDiscount - (oldSubtotal - oldDiscount) + (taxed ? addedTax - Number(order.tax_amount) : 0))
+  const newTotal = money(Math.max(0, newSubtotal - newDiscount + extras) + sumOf(keptAddons) + addedTax)
+  const goneAddons = sumOf(addons.filter(([id]) => removed.has(id)))
+  const netDiff = money(newSubtotal - newDiscount - (oldSubtotal - oldDiscount) - goneAddons + (taxed ? addedTax - Number(order.tax_amount) : 0))
 
   const isCod = order.payment_mode === 'cod' && order.payment_status !== 'paid'
   const settlementType: Settlement =
     !settlePayment || netDiff === 0 ? 'none' : isCod ? 'cod_adjust' : netDiff < 0 ? 'refund' : 'collect'
   if (settlementType === 'refund' && order.payment_status !== 'paid')
     throw new AdjustmentError('This order is not paid online, so there is nothing to refund — turn off "Settle payment".')
+  if (settlementType === 'collect' && !isRazorpayCurrency(order.currency)) throw new AdjustmentError(CANNOT_COLLECT)
 
   const newRate = newSubtotal > 0 ? newDiscount / newSubtotal : 0
   const lines: PreviewLine[] = input.map(l => {
@@ -306,46 +321,6 @@ export async function createAdjustment(params: {
     return adjId
   })
   return { id, preview }
-}
-
-/**
- * Re-sum the order's lines into its totals (same formula as checkout: subtotal − discounts + shipping + COD fee).
- * Discounts are replaced when given, else kept.
- */
-export async function recalcOrderTotals(
-  client: PoolClient,
-  orderId: string,
-  gstEnabled: boolean,
-  discounts?: { coupon: number; business: number }
-): Promise<number> {
-  const s = (
-    await client.query(
-      `SELECT COALESCE(SUM(total_price),0) AS subtotal, COALESCE(SUM(taxable_amount),0) AS taxable,
-              COALESCE(SUM(cgst_amount),0) AS cgst, COALESCE(SUM(sgst_amount),0) AS sgst,
-              COALESCE(SUM(igst_amount),0) AS igst, COALESCE(SUM(tax_amount),0) AS tax
-         FROM order_items WHERE order_id = $1`,
-      [orderId]
-    )
-  ).rows[0]
-  const cur = (
-    await client.query(
-      `SELECT discount_amount, business_discount_amount, shipping_amount, cod_fee_amount, currency FROM orders WHERE id = $1`,
-      [orderId]
-    )
-  ).rows[0]
-  const money = (n: number) => roundStoreMoney(n, cur.currency)
-  const subtotal = money(Number(s.subtotal))
-  const coupon = money(discounts ? discounts.coupon : Number(cur.discount_amount || 0))
-  const business = money(discounts ? discounts.business : Number(cur.business_discount_amount || 0))
-  const total = money(Math.max(0, subtotal - coupon - business + Number(cur.shipping_amount || 0) + Number(cur.cod_fee_amount || 0)))
-  const g = (v: unknown) => (gstEnabled ? round2(Number(v)) : 0)
-  await client.query(
-    `UPDATE orders SET subtotal = $1, taxable_amount = $2, cgst_amount = $3, sgst_amount = $4, igst_amount = $5,
-       tax_amount = $6, discount_amount = $7, business_discount_amount = $8, total_amount = $9, updated_at = NOW()
-     WHERE id = $10`,
-    [subtotal, g(s.taxable), g(s.cgst), g(s.sgst), g(s.igst), g(s.tax), coupon, business, total, orderId]
-  )
-  return total
 }
 
 /** Apply an approved adjustment to the order (idempotent; re-checks the order is still adjustable). */

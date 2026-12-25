@@ -1,13 +1,14 @@
 import type { PoolClient } from 'pg'
 import { unitScopeSql } from '@jeffi/api-contracts/src/selling-units'
 import { queryOne, withTransaction } from '@/lib/shared/db'
-import { calculateGST, round2 } from '@/lib/catalog/gst'
+import { calculateGST } from '@/lib/catalog/gst'
 import { pickUnitPrice } from '@/lib/catalog/pricing'
 import { sellingUnitsFor } from '@/lib/catalog/unit-factor'
 import { getFeatureFlags } from '@/lib/catalog/site-controls'
 import { logActivity } from '@/lib/shared/activity'
 import { moneyText, orderCurrencySql, roundStoreMoney } from '@/lib/orders/store-money'
 import { taxOrder } from '@/lib/tax/order-tax'
+import { recalcOrderTotals } from './order-totals'
 
 // ── Post-order variant / sub-variant change ────────────────────────────────
 // Admin swaps an ordered variant/sub-variant for another variant of the SAME
@@ -270,47 +271,7 @@ export async function applyVariantChange(
       ]
     )
 
-    // Re-sum ALL items → order totals (keep existing discounts, shipping and the COD fee).
-    const sumRes = await client.query(
-      `SELECT
-         COALESCE(SUM(total_price), 0) AS subtotal,
-         COALESCE(SUM(taxable_amount), 0) AS taxable,
-         COALESCE(SUM(cgst_amount), 0) AS cgst,
-         COALESCE(SUM(sgst_amount), 0) AS sgst,
-         COALESCE(SUM(igst_amount), 0) AS igst,
-         COALESCE(SUM(tax_amount), 0) AS tax
-       FROM order_items WHERE order_id = $1`,
-      [vcr.order_id]
-    )
-    const s = sumRes.rows[0]
-    const curRes = await client.query(
-      `SELECT discount_amount, business_discount_amount, shipping_amount, cod_fee_amount FROM orders WHERE id = $1`,
-      [vcr.order_id]
-    )
-    const cur = curRes.rows[0]
-    const subtotal = money(Number(s.subtotal))
-    const discount = money(Number(cur.discount_amount || 0))
-    const bizDiscount = money(Number(cur.business_discount_amount || 0))
-    const shipping = money(Number(cur.shipping_amount || 0))
-    const codFee = money(Number(cur.cod_fee_amount || 0))
-    const total = money(Math.max(0, subtotal - discount - bizDiscount + shipping + codFee))
-
-    await client.query(
-      `UPDATE orders SET
-         subtotal = $1, taxable_amount = $2, cgst_amount = $3, sgst_amount = $4, igst_amount = $5,
-         tax_amount = $6, total_amount = $7, updated_at = NOW()
-       WHERE id = $8`,
-      [
-        subtotal,
-        gstEnabled ? round2(Number(s.taxable)) : 0,
-        gstEnabled ? round2(Number(s.cgst)) : 0,
-        gstEnabled ? round2(Number(s.sgst)) : 0,
-        gstEnabled ? round2(Number(s.igst)) : 0,
-        gstEnabled ? round2(Number(s.tax)) : 0,
-        total,
-        vcr.order_id,
-      ]
-    )
+    const total = await recalcOrderTotals(client, vcr.order_id, gstEnabled)
     const taxed = await taxOrder(client, vcr.order_id, true)
 
     await client.query(
