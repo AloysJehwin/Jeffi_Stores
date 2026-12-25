@@ -1,0 +1,74 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+
+const m = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), pay: vi.fn(), toast: vi.fn() }))
+vi.mock('@/contexts/ToastContext', () => ({ useToast: () => ({ showToast: m.toast }) }))
+vi.mock('@/contexts/ConfirmContext', () => ({ useConfirm: () => async () => true }))
+vi.mock('@controller/app/(ecom)/ecom/onboard/_studio/api', async orig => ({ ...(await orig<any>()), studioGet: m.get, studioPost: m.post }))
+vi.mock('@controller/app/(ecom)/ecom/onboard/_studio/pay', async orig => ({ ...(await orig<any>()), payForDesign: m.pay }))
+vi.mock('@controller/app/(ecom)/ecom/onboard/_studio/ThemeGallery', () => ({ default: () => null, fetchThemes: async () => ({ classic: {} }) }))
+vi.mock('@controller/app/(ecom)/ecom/onboard/_studio/BuildStep', () => ({ default: () => <p>The build</p> }))
+
+import SiteStudio from '@controller/app/(ecom)/ecom/onboard/_studio/SiteStudio'
+import { StudioError } from '@controller/app/(ecom)/ecom/onboard/_studio/api'
+
+const theme = { primary: '#1f3a5f', accent: '#d08c2e', neutral: '#57534e', fontDisplay: 'Fraunces', fontBody: 'Inter', radius: 'lg', buttonShape: 'pill' }
+const direction = { id: 'd1', name: 'Ink and paper', theme, feel: 'editorial', layoutFeel: 'Wide rows', rationale: 'Paper colours', fontsHref: '' }
+const line = (listInr: number, priceInr: number, gstInr: number) => ({ listInr, priceInr, gstInr, creditInr: 0, totalInr: priceInr })
+const quote = { pay: 'india', ai: line(2000, 1000, 152.54), theme: line(1000, 500, 76.27) }
+const session = {
+  id: 's1', product: 'store', status: 'direction', answers: {}, brief: { storeName: 'Asha Silks', references: [] }, directions: [direction], direction, pages: {},
+  plan: { pages: [{ key: 'store:home', label: 'Home', enabled: true, sections: [] }], themed: [] }, design_paid_at: null, free_promised_at: null, free_used_at: null,
+}
+const allowance = { free: 'available', payFirst: true, helpLeft: 30, correctionsLeft: 1, correctionsPerWeek: 1, correctionPriceInr: 20, correctionUnits: { tweak: 1, page: 5 } }
+const unpaid = { ai: { available: true }, quote, session, allowance } as any
+const building = {
+  ...unpaid, session: { ...session, status: 'building', design_paid_at: '2026-12-26T00:00:00Z', pages: { 'store:home': { sections: [] } } }, allowance: { ...allowance, free: 'resume', payFirst: false, designPaid: 'ai' },
+}
+
+const draw = () => render(<SiteStudio mode="ai" onModeChange={() => {}} storeName="Asha Silks" logoUrl={null} categories={['Sarees']} onSummary={() => {}} />)
+const scrolled = vi.fn()
+
+beforeEach(() => {
+  for (const f of Object.values(m)) f.mockReset()
+  scrolled.mockReset()
+  Element.prototype.scrollIntoView = scrolled
+})
+
+describe('Your site', () => {
+  it('names both prices on the choices, and takes the payment for the chosen look right there', async () => {
+    m.get.mockResolvedValue(unpaid)
+    draw()
+    expect(await screen.findByText(/Worth ₹2,000, yours for ₹1,000/)).toBeInTheDocument()
+    expect(screen.getByText(/Worth ₹1,000, yours for ₹500/)).toBeInTheDocument()
+    expect(screen.queryByText(/generation is free/)).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: /Build my site with this look/ }))
+    expect(screen.getByText(/including ₹152\.54 GST/)).toBeInTheDocument()
+    m.pay.mockRejectedValueOnce(new StudioError('Payment could not be started. Try again.', 502, 'order_failed'))
+    fireEvent.click(screen.getByRole('button', { name: 'Pay ₹1,000 and build' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Payment could not be started. Try again.')
+
+    m.pay.mockResolvedValueOnce(building)
+    fireEvent.click(screen.getByRole('button', { name: 'Pay ₹1,000 and build' }))
+    expect(await screen.findByText('The build')).toBeInTheDocument()
+    expect(m.pay).toHaveBeenLastCalledWith('ai', expect.objectContaining({ pay: 'india' }))
+  })
+
+  it('goes straight to a running build, and does not call a generation free beside one paid for', async () => {
+    m.get.mockResolvedValue(building)
+    draw()
+    expect(await screen.findByText('The build')).toBeInTheDocument()
+    await waitFor(() => expect(scrolled).toHaveBeenCalled())
+    expect(scrolled.mock.contexts[0]).toContainElement(screen.getByText('The build'))
+    expect(screen.queryByText(/generation is free/)).toBeNull()
+  })
+
+  it('stays where it is while nothing is being built', async () => {
+    m.get.mockResolvedValue(unpaid)
+    draw()
+    await screen.findByText(/Worth ₹2,000/)
+    await new Promise(r => setTimeout(r, 30))
+    expect(scrolled).not.toHaveBeenCalled()
+  })
+})

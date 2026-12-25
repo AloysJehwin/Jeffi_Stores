@@ -290,7 +290,7 @@ export default function ThemeGallery({
   const previewId = preview ? themeIdOf(preview.style, preview.palette.id) : null
 
   return (
-    <div ref={top} className="space-y-4">
+    <div ref={top} className="scroll-mt-20 space-y-4">
       {FONTS && <link rel="stylesheet" href={FONTS} />}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 max-w-2xl">
