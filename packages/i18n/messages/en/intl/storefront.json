@@ -9,7 +9,8 @@
         "title": "Invoices for businesses",
         "sub": "Buy for your company and get an invoice with its name and tax ID."
       }
-    }
+    },
+    "trust": { "gstInvoice": "Invoice with every order" }
   },
   "siteProduct": { "preview": { "enterPincode": "Enter postcode" } }
 }

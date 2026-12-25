@@ -253,6 +253,12 @@ describe('loadSectionData in the visitor language', () => {
     expect((await loadSectionData([section({ type: 'about' })])).aboutCopy).toBe('storefront.home.about.abroad.story(My Store)')
   })
 
+  it('carries whether the store is in India, for the default tiles', async () => {
+    expect((await loadSectionData([section({ type: 'about' })])).isIndia).toBe(true)
+    vi.mocked(getStoreRegion).mockResolvedValueOnce({ country: 'DE', isIndia: false, ...defaultsForCountry('DE') })
+    expect((await loadSectionData([section({ type: 'about' })])).isIndia).toBe(false)
+  })
+
   it("keeps a store's own figures and story, and gives a tenant without any no flagship figures", async () => {
     const { getStorefrontContent } = await import('@/lib/catalog/site-controls')
     vi.mocked(getStorefrontContent).mockResolvedValueOnce({ aboutCopy: 'We bake.', statsJson: '[{"value":"5","label":"Ovens"}]' } as never)

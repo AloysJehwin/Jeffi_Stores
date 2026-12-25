@@ -79,6 +79,7 @@ export async function loadSectionOptions(
     `SELECT id, name FROM categories WHERE parent_category_id IS NULL AND is_active = true ORDER BY display_order ASC, name ASC`
   ).catch(() => [] as { id: string; name: string }[])
 
+  const india = (await getStoreRegion()).isIndia
   return {
     categories,
     brands,
@@ -93,17 +94,17 @@ export async function loadSectionOptions(
     },
     // What the storefront shows for empty fields: the flagship's copy, or the neutral one for every other store.
     copyDefaults: {
-      ...(flagship ? {} : { why_us: copyDefaultsFor('why_us', false), business_cta: copyDefaultsFor('business_cta', false) }),
-      about: { ...(flagship ? {} : copyDefaultsFor('about', false)), subtitle: defaultAboutCopy(storefront.aboutCopy, identity.name, (await getStoreRegion()).isIndia) },
+      ...(flagship ? {} : { why_us: copyDefaultsFor('why_us', false, india), business_cta: copyDefaultsFor('business_cta', false, india) }),
+      about: { ...(flagship ? {} : copyDefaultsFor('about', false, india)), subtitle: defaultAboutCopy(storefront.aboutCopy, identity.name, india) },
     },
     tileDefaults: {
       about: resolveAboutStats(storefront.statsJson, flagship),
       ...(flagship
         ? {}
         : {
-            trust_strip: tileDefaultsFor('trust_strip', false) ?? [],
-            why_us: tileDefaultsFor('why_us', false) ?? [],
-            benefits: tileDefaultsFor('benefits', false) ?? [],
+            trust_strip: tileDefaultsFor('trust_strip', false, india) ?? [],
+            why_us: tileDefaultsFor('why_us', false, india) ?? [],
+            benefits: tileDefaultsFor('benefits', false, india) ?? [],
           }),
     },
     homeFeed: storefront.homeFeedEnabled,
