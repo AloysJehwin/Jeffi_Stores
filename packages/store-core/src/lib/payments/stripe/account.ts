@@ -35,12 +35,15 @@ export async function stripeRefundsOn(): Promise<boolean> {
   return !!(await stripeAccountFor(await credentialOwnerId()))
 }
 
-/** Abroad, a connected Stripe account is an online payment, so digital products may be offered (the switch first). */
-export async function onlinePaymentAbroad(tenantId?: string | null): Promise<boolean> {
+/** A Stripe account is connected for this store, with its webhook secret (the switch first). */
+export async function stripeConnected(tenantId?: string | null): Promise<boolean> {
   if (stripeMode() === 'off') return false
   const account = await stripeAccountFor(tenantId ?? (await credentialOwnerId())).catch(() => null)
   return !!account?.webhookSecret
 }
+
+/** Abroad, any connected online payment method (Stripe or PayPal) lets digital products be offered. */
+export { onlinePaymentAbroad } from '../online-abroad'
 
 /** This request's store takes Stripe payments now: offered, connected with a usable key and a webhook secret. */
 export async function currentStripeAccount(): Promise<StripeAccount | null> {

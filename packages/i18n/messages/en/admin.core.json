@@ -48,7 +48,16 @@
       "metaRejected": "Meta did not accept this app: {reason}",
       "unknownAppType": "Unknown app type",
       "pasteClientSecret": "Paste the client secret",
-      "pasteAppId": "Paste the app id (amzn1.sp.solution…) from Seller Central › Develop apps"
+      "pasteAppId": "Paste the app id (amzn1.sp.solution…) from Seller Central › Develop apps",
+      "paypal": {
+        "ownerOnly": "Only the owner can change the PayPal account.",
+        "notConnected": "No PayPal account is connected.",
+        "testOk": "PayPal accepted the keys.",
+        "keysRefused": "PayPal refused the keys: {reason}",
+        "secretRequired": "Paste the secret of the PayPal app.",
+        "webhookFailed": "PayPal accepted the keys but would not register the webhook: {reason}",
+        "wrongMode": "These keys were saved for the other PayPal mode. Save the keys of the mode shown on the card."
+      }
     },
     "media": {
       "invalidBody": "Invalid body",
@@ -4277,6 +4286,35 @@
         "igIdHint": "Read from the Page when blank.",
         "saveAndVerify": "Save and verify"
       }
+    },
+    "paypal": {
+      "title": "PayPal",
+      "subtitle": "Shoppers pay on PayPal's page; the money goes to your own PayPal account.",
+      "sandbox": "Sandbox",
+      "connected": "Connected",
+      "notConnected": "Not connected",
+      "currencyUnsupported": "PayPal doesn't take {currency}, your store's currency, so checkout doesn't offer it.",
+      "clientId": "Client ID",
+      "wrongMode": "These keys don't match the current PayPal mode, so checkout doesn't offer PayPal.",
+      "webhookMissing": "The webhook isn't registered: save the keys again.",
+      "howTo": "In PayPal's developer dashboard, create a REST app for your business account and copy its client ID and secret. Saving registers the webhook for you.",
+      "webhookTitle": "PayPal reports payments to this address:",
+      "clientIdLabel": "Client ID",
+      "clientIdHintSandbox": "From a sandbox app. Live keys are refused.",
+      "clientIdHintLive": "From a live app. Sandbox keys are refused.",
+      "secretLabel": "Secret",
+      "secretHint": "Shown under the client ID in PayPal.",
+      "secretKeep": "Leave empty to keep the saved secret of the same app.",
+      "ownerOnly": "Only the store's owner can connect PayPal.",
+      "save": "Save",
+      "saved": "PayPal is connected.",
+      "saveFailed": "Could not save. Try again.",
+      "test": "Test connection",
+      "testFailed": "The test failed.",
+      "replace": "Replace keys",
+      "disconnect": "Disconnect",
+      "disconnectConfirm": "Disconnect PayPal? Checkout stops offering it at once, and the manual PayPal method shows again.",
+      "disconnected": "PayPal is disconnected."
     }
   },
   "controls": {
