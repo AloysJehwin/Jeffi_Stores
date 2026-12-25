@@ -82,7 +82,7 @@ export default function ApiKeysClient({ services, approved, docsUrl }: { service
         <motion.div initial={reduce ? false : { opacity: 0, y: 20, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }}
           transition={{ duration: 0.5, ease: [0.2, 0.7, 0.2, 1] }} className="overflow-hidden rounded-[2rem] org-peach">
           <Zari />
-          <div className="p-5 sm:p-6">
+          <div className="p-5 max-md:p-4 sm:p-6">
             <p className="font-display font-black text-xl">{t('apiKeys.newKey.title')}</p>
             <p className="text-sm text-foreground-secondary mt-1">{t('apiKeys.newKey.copyNow')}</p>
             <div className="relative isolate mt-3 flex flex-wrap items-center gap-2 overflow-hidden rounded-xl bg-surface-elevated py-1 ps-4 pe-1">
@@ -112,7 +112,7 @@ export default function ApiKeysClient({ services, approved, docsUrl }: { service
       )}
 
       {keys?.length !== 0 && (
-        <WidgetArea area="portal.api_keys.kpis" className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <WidgetArea area="portal.api_keys.kpis" className="grid grid-cols-1 gap-3 max-md:gap-4 sm:grid-cols-3">
           {stats.map(st => (
             <LiftStat key={st.key} label={st.label} value={<CountUp value={st.value} format={st.money ? 'inr' : 'number'} decimals={st.money ? 2 : 0} />} />
           ))}

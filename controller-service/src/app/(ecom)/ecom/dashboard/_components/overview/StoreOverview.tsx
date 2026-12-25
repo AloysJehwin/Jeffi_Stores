@@ -100,7 +100,7 @@ export default function StoreOverview({
       )}
 
       {india && (
-        <div className={`w-fit max-w-full break-words rounded-2xl px-3.5 py-1.5 text-xs font-medium ${ownRazorpay ? 'org-sage org-sage-text' : 'org-rose ecom-accent-text'}`}>
+        <div className={`w-fit max-w-full break-words rounded-2xl px-3.5 max-md:px-4 py-1.5 text-xs font-medium ${ownRazorpay ? 'org-sage org-sage-text' : 'org-rose ecom-accent-text'}`}>
           {ownRazorpay ? t('overview.ownRazorpay') : t('overview.platformRazorpay')}
         </div>
       )}
@@ -139,11 +139,11 @@ export default function StoreOverview({
 
       {billing.transactions.length > 0 && (
         <Reveal>
-          <WidgetArea area="portal.overview.store.recent" kind="blocks" cols={1}>
+          <WidgetArea area="portal.overview.store.recent" kind="blocks" cols={1} className="max-md:space-y-4">
             <Card key="recent_transactions" title={t('overview.recent.title')}>
-              <div className="-mx-6 -mb-6 border-t border-border-default">
+              <div className="-mx-6 -mb-6 max-md:-mx-4 max-md:-mb-4 border-t border-border-default">
                 {billing.transactions.slice(0, 5).map((tx, i) => (
-                  <div key={tx.id} className={`ecom-hover flex items-center justify-between gap-3 px-6 py-3 text-sm transition-colors ${i > 0 ? 'border-t border-border-default/60' : ''}`}>
+                  <div key={tx.id} className={`ecom-hover flex items-center justify-between gap-3 px-6 max-md:px-4 py-3 text-sm transition-colors ${i > 0 ? 'border-t border-border-default/60' : ''}`}>
                     <div className="min-w-0 [overflow-wrap:anywhere]">
                       <span className="font-medium text-foreground">{tx.order_ref ?? tx.id.slice(0, 8)}</span>
                       <span className="ms-2 text-xs text-foreground-secondary">{paidWith(t, tx)}</span>

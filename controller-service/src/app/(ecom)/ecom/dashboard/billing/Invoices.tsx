@@ -21,9 +21,9 @@ export default function Invoices({ rows }: { rows: InvoiceRow[] }) {
       <p className="text-sm text-foreground-secondary">{rows.length === 0 ? t('billing.invoices.empty') : t('billing.invoices.note')}</p>
       {rows.length > 0 && (
         <>
-        <ul className="-mx-6 -mb-6 mt-4 divide-y divide-border-default border-t border-border-default sm:hidden">
+        <ul className="-mx-6 -mb-6 max-md:-mx-4 max-md:-mb-4 mt-4 divide-y divide-border-default border-t border-border-default sm:hidden">
           {rows.map((r, i) => (
-            <Rise as="li" key={r.id} i={i} className="flex items-start justify-between gap-3 px-6 py-3">
+            <Rise as="li" key={r.id} i={i} className="flex items-start justify-between gap-3 px-6 max-md:px-4 py-3">
               <div className="min-w-0">
                 <p className="font-mono text-xs text-foreground [overflow-wrap:anywhere]"><Ltr>{r.number}</Ltr></p>
                 <p className="mt-0.5 text-xs text-foreground-muted">{day(r.issued_at)} · {KIND[r.kind] ? t(KIND[r.kind]) : r.kind}</p>
@@ -35,7 +35,7 @@ export default function Invoices({ rows }: { rows: InvoiceRow[] }) {
             </Rise>
           ))}
         </ul>
-        <div className="-mx-6 -mb-6 mt-4 overflow-x-auto max-sm:hidden">
+        <div className="-mx-6 -mb-6 max-md:-mx-4 max-md:-mb-4 mt-4 overflow-x-auto max-sm:hidden">
           <table className="w-full min-w-[520px] text-sm">
             <thead className="org-sand text-foreground-secondary">
               <tr>

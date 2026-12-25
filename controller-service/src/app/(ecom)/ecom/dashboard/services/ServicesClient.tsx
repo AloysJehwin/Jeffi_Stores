@@ -100,7 +100,7 @@ function ServiceCard({ service, state, prices, compact, kyb }: { service: ApiSer
   }
 
   return (
-    <section className="ecom-lift relative flex w-full min-w-0 flex-col overflow-hidden rounded-[2rem] border border-border-default bg-surface-elevated p-5 sm:p-6">
+    <section className="ecom-lift relative flex w-full min-w-0 flex-col overflow-hidden rounded-[2rem] border border-border-default bg-surface-elevated p-5 max-md:p-4 sm:p-6">
       <Zari className="absolute inset-x-8 top-0" />
       <div className="flex flex-wrap items-start justify-between gap-3 sm:flex-nowrap">
         <div className="flex min-w-0 items-center gap-3">

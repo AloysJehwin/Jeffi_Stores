@@ -129,7 +129,7 @@ export default function ComputeClient({
 
   return (
     <div className="space-y-6 max-md:space-y-4">
-      <WidgetArea area="portal.compute.summary" kind="blocks" cols={1}>
+      <WidgetArea area="portal.compute.summary" kind="blocks" cols={1} className="max-md:space-y-4">
         <MoneyHero key="running">
           <HeroLabel as="h2">{t('compute.running')}</HeroLabel>
           <div className="mt-3 font-display text-3xl font-black [overflow-wrap:anywhere]">{planName(planSlug)}</div>

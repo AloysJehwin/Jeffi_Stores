@@ -176,15 +176,15 @@ export default function MessagingClient({ storeName, ...props }: { prices: Recor
         <MessagingStats rows={msgs} balance={props.balance} />
         <div>
         <Card>
-          {msgs === null ? <SandTableLoading columns={MESSAGE_COLUMNS.map(c => t(`messaging.columns.${c}`))} rows={6} edge="-m-6" minWidth="min-w-[720px]" /> : msgs.length === 0 ? (
+          {msgs === null ? <SandTableLoading columns={MESSAGE_COLUMNS.map(c => t(`messaging.columns.${c}`))} rows={6} edge="-m-6 max-md:-m-4" minWidth="min-w-[720px]" /> : msgs.length === 0 ? (
             <EmptyState bare icon={MessageSquare} title={t('messaging.emptyTitle')} action={{ href: '/dashboard/api-keys', label: t('messaging.createKey') }}>
               {t('messaging.emptyBody')}
             </EmptyState>
           ) : (
             phone ? (
-            <ul className="-m-6 divide-y divide-border-default">
+            <ul className="-m-6 max-md:-m-4 divide-y divide-border-default">
               {msgs.map(m => (
-                <li key={m.id} className="px-6 py-3">
+                <li key={m.id} className="px-6 max-md:px-4 py-3">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <p className="font-mono text-xs [overflow-wrap:anywhere]">{m.to}</p>
@@ -200,7 +200,7 @@ export default function MessagingClient({ storeName, ...props }: { prices: Recor
               ))}
             </ul>
             ) : (
-            <div className="-m-6 overflow-x-auto rounded-2xl"><table className="w-full text-sm min-w-[720px]"><thead className="org-sand text-foreground-secondary"><tr>{MESSAGE_COLUMNS.map(c => <th key={c} className="px-6 py-2 text-start text-xs font-semibold">{t(`messaging.columns.${c}`)}</th>)}</tr></thead>
+            <div className="-m-6 max-md:-m-4 overflow-x-auto rounded-2xl"><table className="w-full text-sm min-w-[720px]"><thead className="org-sand text-foreground-secondary"><tr>{MESSAGE_COLUMNS.map(c => <th key={c} className="px-6 py-2 text-start text-xs font-semibold">{t(`messaging.columns.${c}`)}</th>)}</tr></thead>
               <tbody className="divide-y divide-border-default">{msgs.map(m => <tr key={m.id} className="ecom-hover"><td className="px-6 py-2.5 whitespace-nowrap text-foreground-secondary">{fmtDate(m.created_at, locale, zone)}</td><td className="px-6 py-2.5 capitalize">{m.channel === 'email' ? t('messaging.emailCell') : m.channel}</td><td className="px-6 py-2.5 font-mono text-xs"><span className="block max-w-[16rem] truncate" title={m.to}>{m.to}</span></td><td className="px-6 py-2.5 text-xs"><span className="block max-w-[14rem] truncate" title={m.template ?? undefined}>{m.template ?? '—'}</span></td><td className="px-6 py-2.5"><span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-semibold ${TONE[m.status] ?? 'org-sand'}`} title={m.error ?? ''}>{m.status in TONE ? t(`messaging.status.${m.status}`) : m.status}</span></td><td className="px-6 py-2.5 tabular-nums">{fmt(m.charged_inr)}</td></tr>)}</tbody></table></div>
             )
           )}

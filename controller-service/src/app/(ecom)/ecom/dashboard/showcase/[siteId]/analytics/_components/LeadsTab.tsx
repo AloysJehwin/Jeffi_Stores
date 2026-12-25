@@ -78,7 +78,7 @@ export default function LeadsTab({ data, csvHref, inboxHref }: { data: ShowcaseL
         <Kpi key="matched" label={t('showcase.analytics.leads.matched')} value={rateText(totals.linked, totals.leads, 0)} sub={t('showcase.analytics.leads.ofEnquiries', { count: count(totals.linked), total: count(totals.leads) })} />
       </WidgetArea>
 
-      <WidgetArea area="portal.showcase.analytics.leads.trend" kind="blocks" cols={1}>
+      <WidgetArea area="portal.showcase.analytics.leads.trend" kind="blocks" cols={1} className="max-md:space-y-4">
         <Section key="by_day" title={data.period.bucket === 'week' ? t('showcase.analytics.leads.byWeek') : t('showcase.analytics.leads.byDay')}>
           <GrowBars rows={data.trend} label={r => bucketLabel(r.bucket, data.period.bucket)} series={[{ key: 'leads', label: enquiries, color: chartColor(2) }]} />
         </Section>
@@ -91,7 +91,7 @@ export default function LeadsTab({ data, csvHref, inboxHref }: { data: ShowcaseL
         <Breakdown key="by_device" title={t('showcase.analytics.byDevice')} rows={data.byDevice} color={chartColor(3)} empty={noneInPeriod} />
       </WidgetArea>
 
-      <WidgetArea area="portal.showcase.analytics.leads.hours" kind="blocks" cols={1}>
+      <WidgetArea area="portal.showcase.analytics.leads.hours" kind="blocks" cols={1} className="max-md:space-y-4">
         <Section key="by_hour" title={t('showcase.analytics.leads.byHour')}>
           <GrowBars rows={data.byHour.map(h => ({ ...h, label: `${h.hour}:00` }))} label={r => r.label} series={[{ key: 'leads', label: enquiries, color: chartColor(1) }]} height={110} />
         </Section>

@@ -37,9 +37,9 @@ export default function Loading() {
           </div>
         </CardLoading>
         <CardLoading title={t('wallet.activity')}>
-          <div className="-mx-6 -mb-6 divide-y divide-border-default border-t border-border-default sm:hidden">
+          <div className="-mx-6 -mb-6 max-md:-mx-4 max-md:-mb-4 divide-y divide-border-default border-t border-border-default sm:hidden">
             {Array.from({ length: 6 }).map((_, i) => (
-              <div key={i} className="flex items-start justify-between gap-3 px-6 py-3">
+              <div key={i} className="flex items-start justify-between gap-3 px-6 max-md:px-4 py-3">
                 <div className="min-w-0 flex-1 space-y-1.5">
                   <Sk className="h-3.5 w-32" />
                   <Sk className="h-3 w-44 max-w-full" />
@@ -48,7 +48,7 @@ export default function Loading() {
               </div>
             ))}
           </div>
-          <SandTableLoading columns={[t('wallet.col.date'), t('wallet.col.type'), t('wallet.col.note'), t('wallet.col.amount')]} rows={8} minWidth="min-w-[560px]" edge="-mx-6 -mb-6 hidden sm:block" />
+          <SandTableLoading columns={[t('wallet.col.date'), t('wallet.col.type'), t('wallet.col.note'), t('wallet.col.amount')]} rows={8} minWidth="min-w-[560px]" edge="-mx-6 -mb-6 max-md:-mx-4 max-md:-mb-4 hidden sm:block" />
         </CardLoading>
       </div>
     </ConsoleLoading>

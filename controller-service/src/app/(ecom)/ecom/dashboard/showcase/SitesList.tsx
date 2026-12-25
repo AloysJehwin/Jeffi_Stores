@@ -74,7 +74,7 @@ export default function SitesList({ sites, tenantSlug, revisions = {} }: { sites
 
               <div className="flex min-w-0 flex-1 flex-col">
                 <Zari />
-                <div className="flex flex-1 flex-col p-5 sm:p-6">
+                <div className="flex flex-1 flex-col p-5 max-md:p-4 sm:p-6">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="min-w-0">
                       <h2 className="break-words font-display text-2xl font-black text-foreground">

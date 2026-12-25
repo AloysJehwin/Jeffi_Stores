@@ -84,7 +84,7 @@ export default function RealtimeTab({ data }: { data: ShowcaseRealtime }) {
         <Kpi key="enquiries" label={enquiries} value={count(data.leads.length)} sub={t('showcase.analytics.realtime.last24')} />
       </WidgetArea>
 
-      <WidgetArea area="portal.showcase.analytics.realtime.trend" kind="blocks" cols={1}>
+      <WidgetArea area="portal.showcase.analytics.realtime.trend" kind="blocks" cols={1} className="max-md:space-y-4">
         <Section key="per_minute" title={t('showcase.analytics.realtime.perMinute')}>
           <GrowBars rows={data.perMinute} label={r => r.minute} series={[{ key: 'views', label: t('showcase.analytics.cols.views'), color: chartColor(2) }]} height={100} />
         </Section>

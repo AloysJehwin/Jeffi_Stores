@@ -61,7 +61,7 @@ export default async function PayoutsPage() {
       <PageHeader eyebrow={t('payouts.eyebrow')} title={t('payouts.title')} description={t('payouts.description')} />
       <div className="space-y-6 max-md:space-y-4">
         {paid.length > 0 && (
-          <WidgetArea area="portal.payouts.summary" kind="blocks" cols={1}>
+          <WidgetArea area="portal.payouts.summary" kind="blocks" cols={1} className="max-md:space-y-4">
             <MoneyHero key="paid">
               <HeroLabel>{t('payouts.summary.label')}</HeroLabel>
               <p className={`mt-2 ${heroFigure}`}><Money value={sum('amount')} /></p>

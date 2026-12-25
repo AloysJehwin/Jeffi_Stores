@@ -40,7 +40,7 @@ export default async function ReferPage() {
         <Card title={t('refer.howTitle')}>
           <p className="text-sm text-foreground-secondary">{t('refer.how', { referrer: referrerInr, referee: refereeInr, cap: MAX_REWARDED_PER_MONTH })}</p>
         </Card>
-        <WidgetArea area="portal.refer.kpis" className="grid grid-cols-1 gap-3 min-[480px]:grid-cols-3">
+        <WidgetArea area="portal.refer.kpis" className="grid grid-cols-1 gap-3 max-md:gap-4 min-[480px]:grid-cols-3">
           <StatTile key="referrals" label={t('refer.stats.referrals')} value={rows.length} />
           <StatTile key="rewarded" label={t('refer.stats.rewarded')} value={referrals?.rewarded ?? 0} />
           <StatTile key="earned" label={t('refer.stats.earned')} value={fmtWhole(referrals?.earnedInr ?? 0)} accent />

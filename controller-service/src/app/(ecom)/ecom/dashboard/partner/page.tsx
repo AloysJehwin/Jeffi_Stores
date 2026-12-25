@@ -46,7 +46,7 @@ export default async function PartnerPage() {
         <Card title={t('partnerConsole.termsTitle')}>
           <p className="text-sm text-foreground-secondary">{t('partnerConsole.terms', { pct: partner.commissionPct, months: partner.commissionMonths })}</p>
         </Card>
-        <WidgetArea area="portal.partner.kpis" className="grid grid-cols-1 gap-3 min-[480px]:grid-cols-3">
+        <WidgetArea area="portal.partner.kpis" className="grid grid-cols-1 gap-3 max-md:gap-4 min-[480px]:grid-cols-3">
           <StatTile key="accrued" label={t('partnerConsole.stats.accrued')} value={rupees(board.totals.accruedPaise)} />
           <StatTile key="paid" label={t('partnerConsole.stats.paid')} value={rupees(board.totals.paidPaise)} />
           <StatTile key="outstanding" label={t('partnerConsole.stats.outstanding')} value={rupees(board.totals.outstandingPaise)} accent />

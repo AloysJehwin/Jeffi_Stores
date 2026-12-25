@@ -23,7 +23,7 @@ export default function Loading() {
       </div>
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         {CARDS.map(c => (
-          <section key={c.id} className="flex min-w-0 flex-col rounded-[2rem] border border-border-default bg-surface-elevated p-5 sm:p-6">
+          <section key={c.id} className="flex min-w-0 flex-col rounded-[2rem] border border-border-default bg-surface-elevated p-5 max-md:p-4 sm:p-6">
             <div className="flex flex-wrap items-start justify-between gap-3 sm:flex-nowrap">
               <div className="flex min-w-0 items-center gap-3">
                 <span className="org-burgundy-bg inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full"><c.icon className="h-5 w-5" /></span>

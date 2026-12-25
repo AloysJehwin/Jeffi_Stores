@@ -206,8 +206,8 @@ function ServiceRow({ service, kyb, order }: { service: KybService; kyb: KybGate
 export function VerificationChecklist({ kyb, services, showcase = false }: { kyb: KybGate; services: KybService[]; showcase?: boolean }) {
   const t = useTranslations('controller.ecom')
   return (
-    <section aria-labelledby="kyb-checklist-title" className="overflow-hidden rounded-2xl border border-border-default bg-surface-elevated p-5 sm:p-6">
-      <Zari className="-mx-5 -mt-5 mb-5 sm:-mx-6 sm:-mt-6" />
+    <section aria-labelledby="kyb-checklist-title" className="overflow-hidden rounded-2xl border border-border-default bg-surface-elevated p-5 max-md:p-4 sm:p-6">
+      <Zari className="-mx-5 -mt-5 mb-5 max-md:-mx-4 max-md:-mt-4 sm:-mx-6 sm:-mt-6" />
       <h2 id="kyb-checklist-title" className="text-xs font-semibold uppercase tracking-widest text-foreground-muted">
         {t('business.checklist.title')}
       </h2>

@@ -61,7 +61,7 @@ export default function DomainClient({
 
       <div className="space-y-6 max-md:space-y-4">
         <Reveal>
-          <section className="rounded-[2rem] border border-border-default bg-surface-elevated p-5 sm:p-8">
+          <section className="rounded-[2rem] border border-border-default bg-surface-elevated p-5 max-md:p-4 sm:p-8">
             <DomainSteps published={status !== 'draft'} connected={!!customDomain} live={status === 'live'} />
           </section>
         </Reveal>
@@ -69,7 +69,7 @@ export default function DomainClient({
         <Reveal delay={0.07}>
           <section className="overflow-hidden rounded-[2rem] border border-border-default bg-surface-elevated text-sm">
             <Zari />
-            <div className="p-5 sm:p-8">
+            <div className="p-5 max-md:p-4 sm:p-8">
               <h2 className="mb-3 text-xs font-semibold uppercase tracking-widest text-foreground-muted">{t('domains.contact.address')}</h2>
               {customDomain ? (
                 <div className="space-y-2">
@@ -102,7 +102,7 @@ export default function DomainClient({
             <CustomDomains tenantId={workspace.id} slug={`${SHOWCASE_HOST_PREFIX}${slug}`} maxDomains={1} siteId={siteId} />
           </>
         ) : (
-          <section className="rounded-[2rem] border border-dashed border-border-default bg-surface-elevated p-6 text-sm text-foreground-secondary sm:p-8">
+          <section className="rounded-[2rem] border border-dashed border-border-default bg-surface-elevated p-6 max-md:p-4 text-sm text-foreground-secondary sm:p-8">
             {t('showcase.domain.publishFirst')}
           </section>
         )}

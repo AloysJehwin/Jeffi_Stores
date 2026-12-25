@@ -14,7 +14,7 @@ export default function LivePrices({ title, items, notes, columns = 'grid-cols-2
   const priced = items.filter((i): i is PriceTile & { price: number } => typeof i.price === 'number')
   if (!priced.length) return null
   return (
-    <section {...attrs} className="rounded-2xl border border-border-default bg-surface-elevated p-5 sm:p-6">
+    <section {...attrs} className="rounded-2xl border border-border-default bg-surface-elevated p-5 max-md:p-4 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-xs font-semibold uppercase tracking-widest text-foreground-muted">
           {title}

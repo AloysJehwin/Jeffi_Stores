@@ -16,7 +16,7 @@ export default function Loading() {
       <div className="space-y-6 max-md:space-y-4">
         <Sk className="h-80 w-full rounded-[2rem]" />
         <CardLoading>
-          <SandTableLoading columns={DOCUMENT_COLUMNS.map(c => (c ? t(`documents.columns.${c}`) : ''))} edge="-m-6" minWidth="min-w-[760px]" />
+          <SandTableLoading columns={DOCUMENT_COLUMNS.map(c => (c ? t(`documents.columns.${c}`) : ''))} edge="-m-6 max-md:-m-4" minWidth="min-w-[760px]" />
         </CardLoading>
       </div>
     </ConsoleLoading>

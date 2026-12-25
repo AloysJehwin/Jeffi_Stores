@@ -18,7 +18,7 @@ export default function Loading() {
           {Array.from({ length: 4 }, (_, i) => <Sk key={i} className="h-24 w-full rounded-2xl" />)}
         </div>
         <CardLoading>
-          <SandTableLoading columns={MESSAGE_COLUMNS.map(c => t(`messaging.columns.${c}`))} rows={6} edge="-m-6" minWidth="min-w-[720px]" />
+          <SandTableLoading columns={MESSAGE_COLUMNS.map(c => t(`messaging.columns.${c}`))} rows={6} edge="-m-6 max-md:-m-4" minWidth="min-w-[720px]" />
         </CardLoading>
       </div>
     </ConsoleLoading>
