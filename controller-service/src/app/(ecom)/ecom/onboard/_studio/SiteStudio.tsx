@@ -85,6 +85,13 @@ export function studioSummary(view: StudioView): StudioSummary {
   }
 }
 
+/** The summary after the studio was read again on another step: without a session yet the draft's brief stands, as it
+ *  does until Your site loads, and only what is still to be paid for is taken over. */
+export function summaryAfter(s: StudioSummary, v: StudioView): StudioSummary {
+  const x = studioSummary(v)
+  return v.session ? x : { ...s, free: x.free, pay: x.pay }
+}
+
 export default function SiteStudio({
   mode,
   onModeChange,

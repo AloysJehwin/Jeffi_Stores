@@ -25,7 +25,7 @@ import { ADDON_INFO, cleanAddonIds, type AddonId, type AddonPrice } from '@/lib/
 import { merchantAgreementSlug } from '@/lib/legals/merchant-agreement'
 import ContactFields from '../_domains/ContactFields'
 import ReviewSitePreview from './_studio/ReviewSitePreview'
-import SiteStudio, { studioSummary, type SiteMode, type StudioSummary } from './_studio/SiteStudio'
+import SiteStudio, { summaryAfter, type SiteMode, type StudioSummary } from './_studio/SiteStudio'
 import SiteBuildBanner, { buildBannerHidden } from './_studio/SiteBuildBanner'
 import type { StudioView } from './_studio/api'
 import GiftCard, { FreeChip } from './_studio/GiftCard'
@@ -508,11 +508,8 @@ export default function OnboardWizard({
   )
 
   const onStudioSummary = useCallback((x: StudioSummary) => setStudio(x), [])
-  // Read again on the other steps and at Review while the site builds in the background; without a studio session the
-  // draft's brief stands, as it does until Your site loads.
-  const onStudioView = useCallback((v: StudioView) => {
-    if (v.session) setStudio(studioSummary(v))
-  }, [])
+  // Read again on the other steps and at Review while the site builds in the background.
+  const onStudioView = useCallback((v: StudioView) => setStudio(s => summaryAfter(s, v)), [])
   const onGiftSeen = useCallback(() => setGiftSeen(true), [])
 
   // A country that can't sign up yet is saved as soon as it shows (the draft route marks it waitlisted), and a new

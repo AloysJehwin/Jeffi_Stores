@@ -9,7 +9,7 @@ vi.mock('@controller/app/(ecom)/ecom/onboard/_studio/pay', async orig => ({ ...(
 vi.mock('@controller/app/(ecom)/ecom/onboard/_studio/ThemeGallery', () => ({ default: () => null, fetchThemes: async () => ({ classic: {} }) }))
 vi.mock('@controller/app/(ecom)/ecom/onboard/_studio/BuildStep', () => ({ default: () => <p>The build</p> }))
 
-import SiteStudio from '@controller/app/(ecom)/ecom/onboard/_studio/SiteStudio'
+import SiteStudio, { studioSummary, summaryAfter } from '@controller/app/(ecom)/ecom/onboard/_studio/SiteStudio'
 import { StudioError } from '@controller/app/(ecom)/ecom/onboard/_studio/api'
 
 const theme = { primary: '#1f3a5f', accent: '#d08c2e', neutral: '#57534e', fontDisplay: 'Fraunces', fontBody: 'Inter', radius: 'lg', buttonShape: 'pill' }
@@ -33,6 +33,14 @@ beforeEach(() => {
   for (const f of Object.values(m)) f.mockReset()
   scrolled.mockReset()
   Element.prototype.scrollIntoView = scrolled
+})
+
+describe('what the wizard keeps on its other steps', () => {
+  it('a design still to be paid for before the studio is started, beside the brief the draft holds', () => {
+    const draft = { ...studioSummary(unpaid), pay: undefined, free: null, description: 'Handloom sarees' }
+    expect(summaryAfter(draft, { ...unpaid, session: null, allowance: { free: 'available' } })).toEqual({ ...draft, pay: 'here', free: 'available' })
+    expect(summaryAfter(draft, building)).toMatchObject({ building: true, description: '' })
+  })
 })
 
 describe('Your site', () => {
