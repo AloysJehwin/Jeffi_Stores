@@ -380,6 +380,8 @@ export default function InvoiceDetailClient({ id }: { id: string }) {
                   {parseFloat(o.discount_amount || '0') > 0 && totalsRow(t('invoices.detail.couponDiscount'), `−${f.money(parseFloat(o.discount_amount))}`, 'text-green-700 dark:text-green-400')}
                   {parseFloat(o.business_discount_amount || '0') > 0 && totalsRow(t('invoices.detail.businessDiscount'), `−${f.money(parseFloat(o.business_discount_amount))}`, 'text-green-700 dark:text-green-400')}
                   {parseFloat(o.shipping_amount || '0') > 0 && totalsRow(t('invoices.detail.shipping'), f.money(parseFloat(o.shipping_amount)))}
+                  {parseFloat(o.cod_fee_amount || '0') > 0 && totalsRow(india ? t('orders.view.codFee') : t('orders.view.abroad.codFee'), f.money(parseFloat(o.cod_fee_amount)))}
+                  {parseFloat(o.addons_amount || '0') > 0 && totalsRow(t('productForm.tabs.services'), f.money(parseFloat(o.addons_amount)))}
                   {o.is_igst ? (
                     totalsRow('IGST', f.money(parseFloat(o.igst_amount || '0')))
                   ) : (
