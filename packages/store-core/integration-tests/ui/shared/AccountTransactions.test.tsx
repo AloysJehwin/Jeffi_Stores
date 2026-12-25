@@ -61,6 +61,16 @@ describe('AccountTransactions', () => {
     expect(vi.mocked(fetch).mock.calls[0][0]).toBe('/api/transactions?page=1')
   })
 
+  it('names a store abroad\'s ways to pay: PayPal and the card', async () => {
+    respond([
+      txn({ paymentMethod: 'paypal', paymentGateway: 'paypal' }),
+      txn({ id: 't2', paymentMethod: 'card', paymentGateway: 'stripe', orderNumber: 'JS-1002' }),
+    ])
+    render(<AccountTransactionsVisitor />)
+    expect(await screen.findByText('PayPal', { selector: 'span.ui-badge' })).toBeInTheDocument()
+    expect(screen.getByText('Card', { selector: 'span.ui-badge' })).toBeInTheDocument()
+  })
+
   it('filters by status and by payment method', async () => {
     respond([
       txn(),

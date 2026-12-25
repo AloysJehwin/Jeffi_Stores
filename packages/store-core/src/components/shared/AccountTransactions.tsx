@@ -43,6 +43,7 @@ function getStatusColor(status: string) {
 
 function getMethodLabel(method: string, gateway: string) {
   if (gateway === 'razorpay') return 'Razorpay'
+  if (gateway === 'paypal') return 'PayPal'
   if (method === 'cod') return 'Cash on Delivery'
   if (method === 'bank_transfer') return 'Bank Transfer'
   if (method === 'manual_method') return 'Manual payment'
