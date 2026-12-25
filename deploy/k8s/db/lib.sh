@@ -283,8 +283,8 @@ pg_master_env() {
 psql_app() { local db=$1; shift; (pg_env; psql -d "$db" -v ON_ERROR_STOP=1 "$@"); }
 psql_master() { local db=$1; shift; (pg_master_env; psql -d "$db" -v ON_ERROR_STOP=1 "$@"); }
 # role_password ROLE FILE: ROLE's password from a 0600 FILE, sent as a SCRAM-SHA-256 verifier made here, so the
-# password itself reaches neither argv, the environment nor the server. As superuser (the pod) statement logging is
-# off for that session too; the managed server's admin may not change log_statement, so its DDL log keeps the verifier.
+# password itself reaches neither argv, the environment nor the server. The ALTER ROLE runs inside a DO block, which
+# log_statement = ddl does not log; as superuser (the pod) statement and error logging are off for the session too.
 role_password() {
   local v
   v=$(scram_verifier "$2") || return 1
@@ -294,7 +294,7 @@ role_password() {
     echo "SET log_statement = 'none';"
     echo "SET log_min_error_statement = 'panic';"
     echo "\\endif"
-    printf "SELECT format('ALTER ROLE %%I PASSWORD %%L', '%s', '%s') \\\\gexec\n" "$1" "$v"
+    printf "SELECT format('DO \$pgm\$ BEGIN EXECUTE %%L; END \$pgm\$', format('ALTER ROLE %%I PASSWORD %%L', '%s', '%s')) \\\\gexec\n" "$1" "$v"
   } | psql_master postgres -q
 }
 # A SCRAM-SHA-256 verifier for the password in FILE, as PostgreSQL stores one (4096 iterations, 16-byte salt); a trailing
