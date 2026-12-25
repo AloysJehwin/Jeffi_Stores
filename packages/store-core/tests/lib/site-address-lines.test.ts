@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { addressCountry, addressInOneLine, countryLine, localityLine, townLine } from '@/lib/site/address-lines'
+import { addressCountry, addressInOneLine, countryLine, localityLine, townLine, withLocality } from '@/lib/site/address-lines'
 
 describe('checkout address lines', () => {
   it('orders city, region and postcode the way the country writes them', () => {
@@ -29,5 +29,20 @@ describe('checkout address lines', () => {
     expect(addressCountry({ country: 'Germany' })).toBe('DE')
     expect(addressCountry({})).toBe('IN')
     expect(countryLine({ country_code: 'DE' })).toBe('Germany')
+  })
+})
+
+describe('withLocality', () => {
+  const berlin = { city: 'Berlin', postal_code: '10115', country_code: 'DE' }
+
+  it('leaves a line that names its town and postcode alone', () => {
+    expect(withLocality('Hauptstrasse 1, 10115 Berlin, Germany', berlin)).toBe('Hauptstrasse 1, 10115 Berlin, Germany')
+  })
+
+  it("adds what the line lacks, in the country's order", () => {
+    expect(withLocality('Hauptstrasse 1', berlin)).toBe('Hauptstrasse 1, 10115 Berlin')
+    expect(withLocality('Berliner Allee 5', berlin)).toBe('Berliner Allee 5, 10115 Berlin')
+    expect(withLocality('500 Main St, Austin', { city: 'Austin', state: 'Texas', postal_code: '78701', country_code: 'US' })).toBe('500 Main St, Austin, Texas 78701')
+    expect(withLocality('', berlin)).toBe('10115 Berlin')
   })
 })
