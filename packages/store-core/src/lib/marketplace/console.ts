@@ -1,4 +1,5 @@
 import { queryMany, queryOne } from '@/lib/shared/db'
+import { STORE_TZ } from '@/lib/filters/entities/shared'
 import type { ReturnDecision } from './adapter'
 import { returnDecisions } from './returns'
 import type { Logistics, MarketplaceMode, MarketStatus, OrderChannel, ReturnStatus } from './types'
@@ -68,7 +69,7 @@ export async function marketplaceOverview(channel: OrderChannel): Promise<Market
   const [k, returns, events, recentEvents, counts] = await Promise.all([
     queryOne<Record<string, string>>(
       `SELECT
-         count(*) FILTER (WHERE COALESCE(placed_at, created_at) >= (date_trunc('day', now() AT TIME ZONE 'Asia/Kolkata') AT TIME ZONE 'Asia/Kolkata')) AS today,
+         count(*) FILTER (WHERE COALESCE(placed_at, created_at) >= (date_trunc('day', now() AT TIME ZONE ${STORE_TZ}) AT TIME ZONE ${STORE_TZ})) AS today,
          count(*) FILTER (WHERE COALESCE(placed_at, created_at) >= now() - interval '7 days') AS week,
          COALESCE(sum(order_total) FILTER (WHERE COALESCE(placed_at, created_at) >= now() - interval '7 days' AND status NOT IN ('cancelled', 'rejected')), 0) AS sales,
          count(*) FILTER (WHERE status = 'created') AS awaiting,

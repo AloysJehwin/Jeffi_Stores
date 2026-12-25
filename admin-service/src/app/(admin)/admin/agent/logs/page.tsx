@@ -2,7 +2,8 @@
 
 import { useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
-import { formatDate, formatNumber } from '@jeffi/i18n'
+import { TIME_ZONE, formatDate, formatNumber } from '@jeffi/i18n'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { Bot, RefreshCw, CheckCircle2, XCircle, ChevronDown } from 'lucide-react'
 import { PageHeader } from '@/components/admin/kit/layout'
 import { phoneIcon } from '@/components/admin/kit/phone-icon'
@@ -28,18 +29,19 @@ interface ToolLogMessage {
 
 type T = ReturnType<typeof useTranslations<'admin.customers'>>
 
-function relTime(t: T, locale: string, iso: string) {
+function relTime(t: T, locale: string, iso: string, timeZone: string) {
   const sec = Math.round((Date.now() - new Date(iso).getTime()) / 1000)
   if (sec < 60) return t('agent.time.justNow')
   if (sec < 3600) return t('agent.time.minutes', { n: Math.round(sec / 60) })
   if (sec < 86400) return t('agent.time.hours', { n: Math.round(sec / 3600) })
   if (sec < 86400 * 30) return t('agent.time.days', { n: Math.round(sec / 86400) })
-  return formatDate(iso, locale, { day: '2-digit', month: 'short', year: 'numeric' })
+  return formatDate(iso, locale, { day: '2-digit', month: 'short', year: 'numeric' }, timeZone)
 }
 
 export default function AgentLogsPage() {
   const t = useTranslations('admin.customers')
   const locale = useLocale()
+  const storeTz = useStoreConfig().region?.timeZone || TIME_ZONE
   const [expandedId, setExpandedId] = useState<string | null>(null)
   const canExport = useCanWrite('agent')
   // The filters live in the URL; without dates the log shows its last 30 days.
@@ -138,7 +140,7 @@ export default function AgentLogsPage() {
                             <XCircle className="w-3 h-3" /> {t('agent.logs.errors', { count: errorCount, n: formatNumber(errorCount) })}
                           </span>
                         )}
-                        <span className="text-[10px] text-foreground-muted">{relTime(t, locale, msg.created_at)}</span>
+                        <span className="text-[10px] text-foreground-muted">{relTime(t, locale, msg.created_at, storeTz)}</span>
                         <span className="text-[10px] text-foreground-muted">{t('agent.logs.by', { name: adminName })}</span>
                       </div>
                       <p

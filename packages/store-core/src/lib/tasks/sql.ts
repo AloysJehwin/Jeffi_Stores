@@ -30,7 +30,9 @@ export const ADMIN_NAME = (col: string) => `(SELECT ${NAME('xu')} FROM admins xa
 export const CATEGORY = `COALESCE(s.category, CASE t.status WHEN 'pending' THEN 'todo' WHEN 'in_progress' THEN 'in_progress' ELSE 'done' END)`
 export const OPEN = `t.status IN ('pending', 'in_progress')`
 export const PRIORITY_ORDER = `CASE t.priority WHEN 'urgent' THEN 0 WHEN 'high' THEN 1 WHEN 'medium' THEN 2 ELSE 3 END`
-export const IST_TODAY = `(now() AT TIME ZONE 'Asia/Kolkata')::date`
+// The store's zone, read once per query; India's for a store that names none.
+export const STORE_TZ = '(SELECT public.store_tz())'
+export const STORE_TODAY = `(now() AT TIME ZONE ${STORE_TZ})::date`
 
 const CARD_COLS = `t.id, p.key || '-' || t.number AS key, t.project_id, t.number, t.type, t.title, t.status_id, ${CATEGORY} AS status_category,
   t.priority, t.assigned_to, ${NAME('au')} AS assignee_name, t.parent_id,

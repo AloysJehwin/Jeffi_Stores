@@ -135,6 +135,7 @@ describe('looksLikeOrderCode', () => {
 describe('photo stamp', () => {
   it('formats the time in IST', () => {
     expect(istStamp(new Date('2026-12-12T05:00:00Z'))).toMatch(/12 Dec 2026.*10:30 IST/)
+    expect(istStamp(new Date('2026-12-12T05:00:00Z'), 'Europe/Berlin')).toBe('12 Dec 2026, 06:00 Berlin time')
   })
 
   it('writes the packer, order, AWB and weight into two lines', () => {

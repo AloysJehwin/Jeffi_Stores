@@ -1,4 +1,5 @@
 import type { FieldKeys } from '../client'
+import { STORE_TZ } from '../clauses'
 import { buildVectorSearchClause } from '../search'
 import type { FieldSql, FilterEntity } from '../types'
 import { QUOTATION_ALIASES, QUOTATION_FIELDS, QUOTE_STALE_DRAFT_DAYS, QUOTE_VALID_DAYS } from './quotations.fields'
@@ -14,7 +15,7 @@ export const QUOTE_SUBTOTAL_SQL = `(CASE WHEN COALESCE(q.subtotal, 0) = 0
   ELSE q.subtotal END)`
 const BUYER = (col: string) => `(CASE WHEN q.buyer_same THEN q.consignee_${col} ELSE q.buyer_${col} END)`
 const ADMIN_NAME = "COALESCE(NULLIF(btrim(concat_ws(' ', u.first_name, u.last_name)), ''), u.email)"
-const AGE = `((now() AT TIME ZONE 'Asia/Kolkata')::date - q.quote_date)`
+const AGE = `((now() AT TIME ZONE ${STORE_TZ})::date - q.quote_date)`
 const OPEN = `q.status = 'final' AND q.converted_order_id IS NULL`
 
 const SQL: Record<QuotationKey, FieldSql> = {
@@ -94,7 +95,7 @@ export const QUOTATIONS_ENTITY: FilterEntity<QuotationKey> = {
       {
         key: 'created_at',
         label: 'Created (IST)',
-        sql: "to_char(q.created_at AT TIME ZONE 'Asia/Kolkata', 'YYYY-MM-DD HH24:MI')",
+        sql: `to_char(q.created_at AT TIME ZONE ${STORE_TZ}, 'YYYY-MM-DD HH24:MI')`,
       },
     ],
     keyset: ['q.quote_date', 'q.id'],

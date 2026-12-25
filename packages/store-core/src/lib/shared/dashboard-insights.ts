@@ -1,4 +1,5 @@
 import { queryOne, queryMany } from '@/lib/shared/db'
+import { STORE_TZ } from '@/lib/filters/entities/shared'
 import type { AnalyticsRange } from '@/lib/queries'
 
 export interface RangeWindow {
@@ -379,11 +380,11 @@ export async function getDashboardInsights(
        GROUP BY p.id, p.name ORDER BY revenue DESC LIMIT 6
     `),
     queryMany<Record<string, string>>(`
-      SELECT EXTRACT(HOUR FROM created_at AT TIME ZONE 'Asia/Kolkata')::int AS h, COUNT(*) AS n
+      SELECT EXTRACT(HOUR FROM created_at AT TIME ZONE ${STORE_TZ})::int AS h, COUNT(*) AS n
         FROM orders WHERE created_at >= ${startExpr} GROUP BY 1
     `),
     queryMany<Record<string, string>>(`
-      SELECT EXTRACT(HOUR FROM created_at AT TIME ZONE 'Asia/Kolkata')::int AS h, COUNT(*) AS n
+      SELECT EXTRACT(HOUR FROM created_at AT TIME ZONE ${STORE_TZ})::int AS h, COUNT(*) AS n
         FROM page_events WHERE created_at >= ${startExpr} GROUP BY 1
     `),
     queryMany<Record<string, string>>(`

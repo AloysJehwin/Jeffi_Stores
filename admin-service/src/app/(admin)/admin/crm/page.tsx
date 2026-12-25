@@ -1,6 +1,7 @@
 import { cookies } from 'next/headers'
 import { getTranslations } from 'next-intl/server'
 import { verifyToken } from '@/lib/auth/jwt'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 import { getCrmDashboardData } from '@/lib/shared/admin-crm'
 import { getCrmInsights } from '@/lib/shared/crm-insights'
 import { getCrmOverview } from '@admin/app/api/(admin)/admin/crm/overview/summary'
@@ -15,7 +16,7 @@ export const dynamic = 'force-dynamic'
 export default async function CrmDashboardPage({ searchParams }: { searchParams: Promise<{ from?: string; to?: string }> }) {
   const t = await getTranslations('admin.customers')
   const sp = await searchParams
-  const today = istToday()
+  const today = istToday(new Date(), (await getStoreRegion()).timeZone)
   const period = parsePeriod(sp.from, sp.to, today)
   const cookieStore = await cookies()
   const token = cookieStore.get(await adminCookieName())?.value

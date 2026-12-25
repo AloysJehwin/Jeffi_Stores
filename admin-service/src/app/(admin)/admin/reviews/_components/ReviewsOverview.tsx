@@ -19,6 +19,7 @@ import ReviewsOverviewSkeleton from './ReviewsOverviewSkeleton'
 import { SplitRow } from '@/components/admin/kit'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 import { useStoreKpiFormats } from '@admin/app/(admin)/admin/_insights/kpi-format'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 
 interface Stats {
   reviews: number
@@ -260,9 +261,10 @@ export default function ReviewsOverview() {
   const insights = useReviewsInsights()
   const router = useRouter()
   const searchParams = useSearchParams()
+  const storeTz = useStoreConfig().region?.timeZone
   const period = useMemo(
-    () => parsePeriod(searchParams.get('from'), searchParams.get('to'), istToday()),
-    [searchParams]
+    () => parsePeriod(searchParams.get('from'), searchParams.get('to'), istToday(new Date(), storeTz)),
+    [searchParams, storeTz]
   )
   const [data, setData] = useState<ReviewsOverviewData | null>(null)
   const [error, setError] = useState<string | null>(null)
