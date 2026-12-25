@@ -6,6 +6,7 @@ import { createReturnRequest, monthlyLimitApplies } from '@/lib/orders/returns'
 import { presignStoredUrl } from '@/lib/shared/s3'
 import { getTranslations } from 'next-intl/server'
 import { orderErrorText } from '../../_lib/order-error-text'
+import { returnableLineSums } from '../../_lib/return-lines'
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const t = await getTranslations('account')
@@ -44,15 +45,26 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     const monthlyLimitReached =
       parseInt(monthlyCount?.cnt || '0', 10) >= parseInt(process.env.MONTHLY_RETURN_LIMIT || '1', 10) && (await monthlyLimitApplies())
 
+    // The return form's sums: what each line of a delivered order gives back when all of it is sent back.
+    const order = await queryOne(
+      `SELECT id, status, currency, prices_include_tax, discount_amount, business_discount_amount FROM orders WHERE id = $1 AND user_id = $2`,
+      [id, authUser.userId]
+    )
+    const returnableLines = order?.status === 'delivered' ? await returnableLineSums(order).catch(() => null) : null
+
+    // The return charge comes off a refund once per return, when it is closed: the form names it before the request.
+    const refundAsked = returnRequest?.type === 'refund' && Array.isArray(returnItems) && returnItems.length > 0
+    const returnStandardCharge =
+      returnableLines || refundAsked ? Math.max(0, (await getBusinessValues().catch(() => null))?.returnStandardCharge ?? 0) : 0
+
     // Refund breakdown so the customer sees the actual amount and, when the return charge covers
     // it, an explanation instead of a bare "refund processed".
     let refundBreakdown: { grossRefund: number; charge: number; netRefund: number } | null = null
-    if (returnRequest?.type === 'refund' && Array.isArray(returnItems) && returnItems.length > 0) {
+    if (refundAsked) {
       // A request stored before its discount counted can ask for more than the order cost.
-      const asked = returnItems.reduce((s: number, i: any) => s + (parseFloat(i.refund_amount) || 0), 0)
+      const asked = returnItems!.reduce((s: number, i: any) => s + (parseFloat(i.refund_amount) || 0), 0)
       const cost = parseFloat(returnRequest.order_total)
       const grossRefund = Number.isFinite(cost) ? Math.min(asked, cost) : asked
-      const returnStandardCharge = (await getBusinessValues().catch(() => null))?.returnStandardCharge ?? 0
       const charge = Math.min(returnStandardCharge, grossRefund)
       const netRefund = Math.max(0, Math.round((grossRefund - returnStandardCharge) * 100) / 100)
       refundBreakdown = { grossRefund, charge, netRefund }
@@ -67,6 +79,8 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       monthlyLimitReached,
       refundBreakdown,
       refundSent,
+      returnableLines,
+      returnCharge: returnableLines ? returnStandardCharge : null,
     })
   } catch (err) {
     return NextResponse.json({ error: t('errors.orders.failed') }, { status: 500 })

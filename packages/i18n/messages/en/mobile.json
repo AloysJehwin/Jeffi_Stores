@@ -1862,6 +1862,7 @@
     "itemsReplacement": "Items Requested for Replacement",
     "itemsReturned": "Items Being Returned",
     "totalRefund": "{amount} refund",
+    "totalRefundLessCharge": "Refund: {gross} less a return charge of {charge}: {net}",
     "totalValue": "{amount} value",
     "line": "Qty {qty} × {price}",
     "form": {
@@ -1870,6 +1871,8 @@
       "replacement": "Replacement",
       "selectItems": "Select items to return",
       "itemMeta": "Qty: {qty} · {price}",
+      "refundTotal": "Refund: {amount}",
+      "refundLessCharge": "Refund: {gross} less a return charge of {charge}: {net}",
       "reason": "Reason",
       "reasonPlaceholder": "Select a reason…",
       "description": "Description (optional)",

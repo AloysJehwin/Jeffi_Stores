@@ -316,16 +316,22 @@ export interface ReturnInfo {
   refundBreakdown: { grossRefund: number; charge: number; netRefund: number } | null
   /** False while a refund is still owed to the customer. */
   refundSent: boolean | null
+  /** What each line of a delivered order gives back when all of it is returned, by line id. */
+  returnableLines: Record<string, number> | null
+  /** Kept back from a refund once per return, when it is closed; named in the form. */
+  returnCharge: number
 }
 
 export async function getReturnInfo(orderId: string): Promise<ReturnInfo> {
   const d = await api<any>(`/api/orders/${orderId}/return`).catch(() => null)
-  if (!d) return { returnRequest: null, monthlyLimitReached: false, refundBreakdown: null, refundSent: null }
+  if (!d) return { returnRequest: null, monthlyLimitReached: false, refundBreakdown: null, refundSent: null, returnableLines: null, returnCharge: 0 }
   return {
     returnRequest: d.returnRequest ? { ...d.returnRequest, items: d.returnItems || [] } : null,
     monthlyLimitReached: !!d.monthlyLimitReached,
     refundBreakdown: d.refundBreakdown ?? null,
     refundSent: d.refundSent ?? null,
+    returnableLines: d.returnableLines ?? null,
+    returnCharge: Number(d.returnCharge) || 0,
   }
 }
 

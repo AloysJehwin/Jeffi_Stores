@@ -85,6 +85,8 @@ export default function OrderDetailScreen() {
   const [isSubmittingReturn, setIsSubmittingReturn] = useState(false)
   const [returnError, setReturnError] = useState('')
   const [returnSelectedItems, setReturnSelectedItems] = useState<Record<string, boolean>>({})
+  // How many of a line go back; a line not in here goes back whole.
+  const [returnQuantities, setReturnQuantities] = useState<Record<string, number>>({})
   const [showReviewModal, setShowReviewModal] = useState(false)
 
   const fetchOrder = useCallback(async () => {
@@ -171,11 +173,12 @@ export default function OrderDetailScreen() {
         reason: returnReason,
         description: returnDescription || undefined,
         image_urls: [],
-        items: selectedItemIds.map(itemId => ({ order_item_id: itemId, quantity: order.items.find(i => i.id === itemId)!.quantity })),
+        items: selectedItemIds.map(itemId => ({ order_item_id: itemId, quantity: returnQuantities[itemId] ?? order.items.find(i => i.id === itemId)!.quantity })),
       })
       showToast(trReturns('submitted'), 'success')
       setShowReturnForm(false)
       setReturnSelectedItems({})
+      setReturnQuantities({})
       await fetchOrder()
     } catch (err: any) {
       showToast(err?.message || trReturns('errors.submit'), 'error')
@@ -350,7 +353,7 @@ export default function OrderDetailScreen() {
                 />
               )}
 
-              {returnRequest && !!returnRequest.items?.length && RETURN_STATUSES.includes(order.status) && <ReturnItems returnRequest={returnRequest} />}
+              {returnRequest && !!returnRequest.items?.length && RETURN_STATUSES.includes(order.status) && <ReturnItems returnRequest={returnRequest} refundBreakdown={refundBreakdown} />}
 
               {showReturnForm && (
                 <ReturnForm
@@ -363,9 +366,14 @@ export default function OrderDetailScreen() {
                   onType={rt => {
                     setReturnType(rt)
                     setReturnSelectedItems({})
+                    setReturnQuantities({})
                   }}
                   selected={returnSelectedItems}
                   onToggle={(itemId, on) => setReturnSelectedItems(prev => ({ ...prev, [itemId]: on }))}
+                  quantities={returnQuantities}
+                  onQuantity={(itemId, n) => setReturnQuantities(prev => ({ ...prev, [itemId]: n }))}
+                  lineSums={returnQ.data?.returnableLines ?? null}
+                  charge={returnQ.data?.returnCharge ?? 0}
                   reason={returnReason}
                   onReason={setReturnReason}
                   description={returnDescription}
@@ -377,6 +385,7 @@ export default function OrderDetailScreen() {
                     setShowReturnForm(false)
                     setReturnError('')
                     setReturnSelectedItems({})
+                    setReturnQuantities({})
                   }}
                 />
               )}

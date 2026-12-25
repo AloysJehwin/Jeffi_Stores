@@ -164,6 +164,7 @@
       "replacementTitle": "Items Requested for Replacement",
       "returnTitle": "Items Being Returned",
       "refundTotal": "· {amount} refund",
+      "refundLessCharge": "· Refund: {gross} less a return charge of {charge}: {net}",
       "valueTotal": "· {amount} value",
       "line": "Qty {quantity} × {price}"
     },
@@ -173,6 +174,8 @@
       "replacement": "replacement",
       "selectItems": "Select items to return",
       "itemLine": "Qty: {quantity} · {price}",
+      "refundTotal": "Refund: {amount}",
+      "refundLessCharge": "Refund: {gross} less a return charge of {charge}: {net}",
       "reason": "Reason",
       "reasonPlaceholder": "Select a reason…",
       "reasons": {
