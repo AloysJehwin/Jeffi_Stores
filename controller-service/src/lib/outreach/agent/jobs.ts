@@ -9,6 +9,7 @@ import * as runs from './runs'
 import { coerceInputs } from './skill/inputs'
 import { getAgent } from './skill/store'
 import { resolveRefs } from './store/refs'
+import { askTheTeam, wantsCall } from './tools/team'
 import { PROGRAM_OF, REF_TYPES, type AgentAudience, type AgentRunRow, type JobContext, type JobRow, type JobSource, type JobStatus } from './types'
 
 // Jobs (docs/plans/OUTREACH_AGENTS.md §1): one task for one person. This file creates them, lists them and moves them
@@ -345,7 +346,21 @@ export const failJob = (id: string, outcome: string, reason: string, now: Date =
 export async function cancelJob(id: string, actor: string, reason = 'cancelled', now: Date = new Date()): Promise<JobRow | null> {
   const job = await finish(id, 'cancelled', null, { reason }, actor, now)
   if (!job && !(await getJobById(id))) throw new JobError('Job not found', 404)
+  // A new test on the same phone answers for the one it stops.
+  if (job && actor !== 'workflow:test') await leaveDroppedCall(job, actor)
   return job
+}
+
+/** The call its agent had promised them went with the job: the team rings instead. The job stays cancelled whatever happens here. */
+async function leaveDroppedCall(job: JobRow, actor: string): Promise<void> {
+  try {
+    const at = await runs.droppedCallAt(job.id)
+    if (!at) return
+    const c = await outreachPool().query(`SELECT * FROM outreach_contacts WHERE id = $1`, [job.contact_id])
+    if (c.rows[0]) await askTheTeam({ contact: c.rows[0] as OutreachContact, actor }, wantsCall(at))
+  } catch (e) {
+    console.error(`[outreach] telling the team about the call job ${job.id} had promised failed:`, (e as Error)?.message)
+  }
 }
 
 /** A failed or cancelled job goes back in the queue, due now, with its attempts reset. */

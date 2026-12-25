@@ -41,10 +41,9 @@ export async function tellTeam({ contact, call }: Pick<ToolContext, 'contact' | 
 }
 
 /** Keeps something for the team to answer on the contact, and shows it to them. */
-export async function askTheTeam(ctx: ToolContext, question: string): Promise<void> {
-  const { contact, call, run, channel, actor } = ctx
-  await recordEvent(contact.id, 'team_question', { callId: call?.id ?? null, actor, data: { question, channel, runId: run?.id ?? null } })
-  await tellTeam(ctx, 'question', question)
+export async function askTheTeam({ contact, actor, call = null, run, channel }: Pick<ToolContext, 'contact' | 'actor'> & Partial<Pick<ToolContext, 'call' | 'run' | 'channel'>>, question: string): Promise<void> {
+  await recordEvent(contact.id, 'team_question', { callId: call?.id ?? null, actor, data: { question, channel: channel ?? null, runId: run?.id ?? null } })
+  await tellTeam({ contact, call }, 'question', question)
 }
 
 const CARRY_ON = 'The team has the question. If you have not said so yet, tell them in a few words that our team will check and get back to them. Then carry on where you were; do not end the call.'

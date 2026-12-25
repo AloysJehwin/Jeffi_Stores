@@ -176,11 +176,18 @@ export async function onCallNow(jobIds: string[]): Promise<boolean> {
   return !!r.rows[0]
 }
 
-/** The call a job's agent had still booked when its outcome closed the job, and the booking with it. Null when there was none. */
+/** The contact `c` has not asked to be left alone: nobody rings one who has, the team included. */
+const MAY_RING = `c.opted_out_at IS NULL AND c.status NOT IN ('opted_out', 'suppressed') AND NOT EXISTS (SELECT 1 FROM outreach_suppressions s WHERE s.phone = c.phone)`
+
+/**
+ * The call a job's agent had still booked when the job was closed just now, by its outcome or by a cancel, and the booking with it.
+ * Null when there was none, or they may not be rung.
+ */
 export async function droppedCallAt(jobId: string): Promise<Date | null> {
   const r = await outreachPool().query(
-    `SELECT max(t.due_at) AS due FROM outreach_agent_tasks t JOIN outreach_agent_runs r ON r.id = t.run_id
-      WHERE r.job_id = $1 AND t.kind = 'call' AND t.status = 'cancelled' AND t.result->>'reason' = 'job_completed'`,
+    `SELECT max(t.due_at) AS due FROM outreach_agent_tasks t JOIN outreach_agent_runs r ON r.id = t.run_id JOIN outreach_contacts c ON c.id = t.contact_id
+      WHERE r.job_id = $1 AND t.kind = 'call' AND t.status = 'cancelled' AND t.result->>'reason' IN ('job_completed', 'job_cancelled')
+        AND t.done_at > now() - interval '1 minute' AND ${MAY_RING}`,
     [jobId]
   )
   return r.rows[0]?.due ? new Date(r.rows[0].due) : null
