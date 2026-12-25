@@ -1,0 +1,104 @@
+# Stores outside India
+
+Status: built, December 2026. Sign-ups from abroad stay closed until `INTL_SIGNUPS_ENABLED` is on. Indian stores work as before.
+
+A store abroad is an ordinary tenant with another **region**. Code asks the region; it never assumes India.
+
+## A store's region
+
+Country, currency, time zone, tax regime, the month its financial year starts and, when it charges a tax of its own, whether its prices include it.
+
+- The control plane keeps the region on the `tenants` row. Provisioning copies it to the store's `site_settings`: `store_country`, `store_currency`, `store_time_zone`, `tax_regime`, `store_fy_start_month`, `prices_include_tax`.
+- The contract is `packages/i18n/src/store-region.ts`. A missing or invalid value reads India's, so a store that never set a region sees no change.
+- Staff change it on the controller's store page (`RegionCard.tsx`, `controller-service/src/lib/region/set-store-region.ts`). The first order, invoice or payment locks country and currency.
+
+| Where | How to read it |
+|---|---|
+| Server | `getStoreRegion()` from `@/lib/region/store-region-server` (cached for 30 s), `getStoreFormatters()` |
+| Browser | `useStoreConfig().region`, `useStoreIsIndia()`, `useStoreFormatters()` |
+| SQL | `(SELECT public.store_country())`, `(SELECT public.store_currency())`, `(SELECT public.store_tz())`; always inside a `SELECT`, so it runs once per query |
+| document-service | `document-service/src/lib/store-region.ts` |
+| Phone app | `mobile-service/client/src/stores/regionStore.ts` |
+
+## What only an Indian store gets
+
+`packages/store-core/src/lib/region/country-policy.ts` holds the lists: scopes, Site Controls switches, carriers and setup steps. Plan scopes, site controls, the setup guide and the admin menu read them, so a screen doesn't test the country itself for what a store may do.
+
+- GST, Delhivery, Shiprocket, the Indian marketplaces and their ads, Razorpay, UPI, cash on delivery and subscriptions are India's.
+- `NOT_YET_INTL_SCOPES`: Google Ads, Meta ads and Merchant Center. Take a scope out once its screens have been checked on a store abroad.
+- Digital products come back once the store takes an online payment (`ONLINE_PAYMENT_FLAGS`).
+- Menu entries carry `indiaOnly` or `abroadOnly` (`packages/store-core/src/lib/admin/nav.ts`).
+
+## Money, days and words
+
+- Money is shown through the formatters above and rounded with `roundStoreMoney` (`packages/store-core/src/lib/orders/store-money.ts`). Amounts for a payment provider go through `toMinorUnits`. `npm run check:store-money` refuses a new `₹`, `INR` or `en-IN`.
+- A day is the store's own day: `store_tz()` in SQL, the helpers in `packages/i18n/src/tz.ts` in code. `npm run check:store-time` refuses a new Indian time zone.
+- What a file may still keep, with the reason, stands in `scripts/store-locale-allowlist/`. The lists only shrink.
+- The platform's own prices stay in rupees everywhere: `formatPlatformMoney()`.
+- English that reads differently abroad ("postal code", "tax ID") lives in `packages/i18n/messages/en/intl/<namespace>.json`, those keys alone.
+
+## Languages
+
+- `packages/i18n/src/config.ts` gives each language a status. `live`: offered everywhere and indexed. `beta`: offered to stores abroad only, with `noindex` and outside the sitemap. `hidden`: nowhere.
+- `storeLocaleChoices(country)` is what an owner may choose from. An Indian store sees English and India's languages.
+- To make a beta language live: a person reads its texts (`packages/i18n/review/<code>.json` lists the machine's), then its status changes.
+- Interface texts: `scripts/i18n-translate.mjs` and `packages/i18n/glossary/README.md`. Product texts are translated from the store's own language (`content_locale`).
+- **Right to left.** Use the logical classes (`ps-`, `me-`, `text-start`, `start-0`); `npm run check:rtl` refuses the others. Wrap numbers, codes, phones and emails in `<Ltr>`. Arrow keys and scrolling go through `packages/store-core/src/lib/shared/reading-direction.ts`. Mails: `packages/mail-shell/src/rtl.ts`. Papers: `packages/i18n/src/pdf-rtl.ts`.
+- Papers in another script need its Noto Sans files (`DOCUMENT_FONTS_DIR` or `DOCUMENT_FONTS_URL`). Without them they are printed in English.
+
+## Paying the store
+
+- **By hand:** PayPal, SEPA, bank transfer, PromptPay, Pix and others (`packages/store-core/src/lib/payments/manual-methods/`). Payee details are checked per method, and a QR code is drawn where the country has one. The shopper sends a reference and a screenshot; staff confirm on the order.
+- **By card or PayPal, through the store's own account:** `lib/payments/stripe/` and `lib/payments/paypal/`, off until their switches are on. The owner enters the keys in Site Controls → Payments; saving tests them and registers the webhook.
+- A store abroad is never paid through the platform's accounts. The Razorpay, UPI and cash on delivery routes refuse it.
+
+## Shipping and tax
+
+- **Zones** (`shipping_zones`, `packages/store-core/src/lib/shipping/zones.ts`): countries or postcodes, a price or weight bands, days. The first zone that takes an address prices it; an address no zone takes isn't delivered to.
+- **Tracking:** links for foreign carriers in `manual-carriers.ts`; automatic updates with the store's own Ship24 key (`lib/shipping/aggregators/`).
+- **Tax:** `tax_regime` is `none` or `simple`. With `simple` the owner keeps rates per country and state (`tax_rates`, Settings → Taxes). We suggest usual rates (`lib/tax/rates.ts`); the owner confirms them. Orders, counter sales and quotations keep what they charged in `tax_lines`.
+
+## Messages
+
+Email always works. SMS and WhatsApp reach a store abroad's customers only with a number that staff bound to it, and only in the countries that sender lists. Prices per country are in `packages/pricing/src/abroad.ts`. See [MESSAGING_NUMBERS.md](MESSAGING_NUMBERS.md).
+
+## Law
+
+`packages/store-core/src/lib/legals/` writes a store's legal pages from its country. `isEuropeanStore()` (EU, EEA, UK) adds what those countries ask for:
+
+- the withdrawal button and form (`withdrawal_requests`), and at least 14 days to return;
+- "Order and pay" on the button, and the contract's details in the order email;
+- nothing stored in the browser and nothing fetched from Google before the visitor agrees;
+- an optional birth date.
+
+Stores in the EU show their phone number on the legal pages, and nowhere else.
+
+## Signing up
+
+- `controller-service/src/lib/region/signup-countries.ts`: `SIGNUP_ALLOWLIST` may sign up, other countries join the waitlist, `SIGNUP_BLOCKLIST` is refused.
+- Identity papers and tax IDs per country: `controller-service/src/lib/kyb/intl.ts`. Staff approve. Payment starts optional.
+
+## Switches
+
+| Switch | Values | Where | What it opens |
+|---|---|---|---|
+| `INTL_SIGNUPS_ENABLED` | `true` | The controller's environment, or `platform_infra` row `intl_signups_enabled` | Sign-ups from the allowlist |
+| `INTL_BILLING_ENABLED` | `true` | The controller's environment, or `platform_infra` row `intl_billing_enabled` | Owners abroad pay the platform by card |
+| `STRIPE_PAYMENTS` | `off`, `test`, `live` | The stores' vault entry | Card payments through a store's own Stripe account |
+| `PAYPAL_PAYMENTS` | `off`, `sandbox`, `live` | The stores' vault entry | PayPal payments through a store's own account |
+
+All are off by default. A `platform_infra` row wins over the environment and needs no release. The vault entry is read when a pod starts, so roll the stores out after changing it.
+
+## Adding a country
+
+1. It stands in `packages/i18n/src/countries.ts`, with a currency the stores support (two decimals or none).
+2. Address lines: `packages/store-core/src/lib/shared/address-formats.ts`. Phones: `packages/store-core/src/lib/shared/phone.ts`.
+3. Identity papers and tax ID: `lib/kyb/intl.ts`.
+4. The law its legal pages name: `lib/legals/international.ts`.
+5. Optional: usual tax rates, message prices, a QR code for its bank transfers.
+6. Add it to `SIGNUP_ALLOWLIST`.
+
+## Trying it
+
+- The test box has a German store: `test-store abroad up` ([deploy/test-store/README.md](../deploy/test-store/README.md)). Pictures of it: `node scripts/razer/run.mjs shots … --abroad`; of any page from right to left: `--mirrored`.
+- In a test, mock `getStoreRegion()` or `useStoreConfig()` with a German region. `storeAbroad()` from `packages/store-core/tests/helpers/next-intl.ts` switches the texts.

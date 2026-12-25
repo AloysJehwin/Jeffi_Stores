@@ -32,15 +32,16 @@ export const NOT_YET_INTL_SCOPES: readonly string[] = Object.freeze([
 ])
 
 // Site Controls switches that read false outside India: Indian payment rails, GST, Delhivery AWBs, Razorpay
-// subscriptions, and platform SMS and WhatsApp (the admin assistant's included), which reach Indian numbers only. Digital
-// products are unlocked by an online payment: abroad, the store's own Stripe account (ONLINE_PAYMENT_FLAGS).
+// subscriptions, and platform SMS and WhatsApp (the admin assistant's included), which reach Indian numbers only (a
+// number bound to a store abroad shows in `reach` instead). Digital products are unlocked by an online payment: abroad,
+// the store's own Stripe or PayPal account (ONLINE_PAYMENT_FLAGS).
 export const INDIA_ONLY_FLAGS: readonly string[] = Object.freeze([
   'razorpayEnabled', 'upiEnabled', 'codEnabled', 'bankTransferEnabled', 'razorpayBankTransferEnabled',
   'gstEnabled', 'autoAwbEnabled', 'subscriptionsEnabled', 'smsEnabled', 'whatsappEnabled', 'agentWhatsappEnabled',
   'digitalProductsEnabled',
 ] satisfies BooleanFlag[])
 
-/** India-only switches a store abroad gets back once it takes an online payment (its connected Stripe account). */
+/** India-only switches a store abroad gets back once it takes an online payment (its connected Stripe or PayPal account). */
 export const ONLINE_PAYMENT_FLAGS: readonly string[] = Object.freeze(['digitalProductsEnabled'] satisfies BooleanFlag[])
 
 export const INDIA_ONLY_CARRIERS: readonly string[] = Object.freeze(['delhivery', 'shiprocket'])

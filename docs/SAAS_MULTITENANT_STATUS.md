@@ -1,5 +1,5 @@
 # SaaS Multi-Tenant Foundation — Status Summary
-_Last updated: 2026-11-13_
+_Last updated: 2026-12-25_
 
 Branch: `feat/multitenant-foundation` → **PR #425** (open, do NOT merge until instructed)
 
@@ -27,6 +27,17 @@ Branch: `feat/multitenant-foundation` → **PR #425** (open, do NOT merge until 
 - Production DB: the control plane merges into `jeffi_stores` at go-live (`CONTROL_PLANE_RDS_DB=jeffi_stores`); `jeffi_control_plane` stays a week as the fallback.
 - Releases without CI: `release.sh --build-only`, `deploy/k8s/db/release-db.sh` (flagship and every store's database), `release.sh --rollout-only` ([`deploy/k8s/README.md`](../deploy/k8s/README.md), Releasing). Go-live steps: [`GO_LIVE_RUNBOOK.md`](GO_LIVE_RUNBOOK.md).
 - **Live state:** not deployed yet; production runs `5c4ffbf4`.
+
+## Stores outside India (2026-12-25, built, sign-ups closed)
+
+A store has a country, currency, time zone and tax regime; code asks for them and no longer assumes India. How it works, what only Indian stores get, and how to add a country: [`STORES_ABROAD.md`](STORES_ABROAD.md).
+
+- **Sign-up:** fourteen countries besides India, each with its own papers, tax ID, address and phone formats. Staff approve; payment starts optional. Closed until `INTL_SIGNUPS_ENABLED` is on (the test box has it on).
+- **Provisioning** copies the region to the store's `site_settings` and leaves out Razorpay Route and Delhivery. Nothing else in the steps differs.
+- **Off until switched on:** cards and PayPal through a store's own account (`STRIPE_PAYMENTS`, `PAYPAL_PAYMENTS`), and owners abroad paying us by card (`INTL_BILLING_ENABLED`).
+- **Not for stores abroad yet:** Google Ads, Meta ads and Merchant Center screens; Showcase and the calling agent stay Indian.
+- **Database:** new tables `tax_rates`, `order_trackers`, `withdrawal_requests`; new columns on orders, quotations, counter sales, shipping zones, payments and `tenants`, all with defaults. An existing store reads India's region until staff change it.
+- **Test store:** `teststore-de` on the box (`test-store abroad up`).
 
 ## Tenant schema set and per-service release (2026-11-13, not deployed)
 
