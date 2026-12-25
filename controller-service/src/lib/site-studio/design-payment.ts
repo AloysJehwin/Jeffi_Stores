@@ -4,17 +4,30 @@ import { getCentralRazorpay } from '@/lib/payments/razorpay'
 import { centralRazorpay } from '@/lib/integrations/central'
 import { PLATFORM_ORDER_CURRENCY, createPlatformOrder } from '@controller/lib/payments/platform-order'
 import { issuePlatformInvoiceLater } from '@/lib/billing/platform-invoice'
+import { createAdminNotification } from '@/lib/shared/admin-notify'
+import { formatPlatformMoney } from '@/hooks/usePlatformMoney'
 import { intlBillingEnabled } from '@controller/lib/region/intl-billing'
 import { ownerDraftRegion } from '@controller/lib/region/draft-region'
-import { DESIGN_PRICES, designPaid, type DesignKind } from './allowance'
-import { addDesignOrder, getStudioSession, getStudioSessionByDesignOrder, getStudioSessionById, markDesignPaid, type StudioSession } from './sessions'
+import { DESIGN_PRICES, allowanceOf, designPaid, type DesignKind } from './allowance'
+import {
+  addDesignOrder,
+  getStudioSession,
+  getStudioSessionByDesignOrder,
+  getStudioSessionById,
+  markDesignPaid,
+  promiseFreeDesign,
+  storeOfStudio,
+  studiosWithOpenPayments,
+  type StudioSession,
+} from './sessions'
 import { startSavedDesign } from './setup'
 
 // A store's site design is paid for in the wizard's Your site step (2026-12-25): the AI's design or a ready-made theme,
 // at half its regular price (DESIGN_PRICES) for new stores, GST included as in the plan's price. The browser's callback
-// confirms the payment, the platform webhook and a look back on the studio's next load are the fallbacks; each starts
-// the AI's build at once. The tax invoice waits for the store (the wizard has no tenant yet): submission issues it, one
-// per payment (platform_invoices kind site_design).
+// confirms the payment; the platform webhook, a look back on the studio's next load and the daily billing_sweep are the
+// fallbacks. Each gives the owner what they paid for at once: the AI's build started, or the theme applied. The tax
+// invoice waits for the store (the wizard has no tenant yet): submission issues it, one per payment (platform_invoices
+// kind site_design), and the sweep any that did not go out.
 
 /** India pays in rupees with GST, abroad by card; 'ask' while international billing is off (built after approval). */
 export type DesignPay = 'india' | 'card' | 'ask'
@@ -72,6 +85,13 @@ export async function themeAllowed(ownerId: string, s: StudioSession): Promise<b
   return (await designPay(ownerId)) === 'ask'
 }
 
+/** What was taken beyond the design's price: a theme and the AI's design both paid in full, from two tabs. */
+function overpaidInr(s: StudioSession): number {
+  const paid = (s.design_payments ?? []).filter(p => p.payment)
+  const owed = DESIGN_PRICES[paid.some(p => p.kind === 'ai') ? 'ai' : 'theme'].priceInr
+  return r2(paid.reduce((n, p) => n + Number(p.inr || 0), 0) - owed)
+}
+
 /** A Razorpay order for the design, recorded on the session before checkout opens. */
 export async function createDesignOrder(
   ownerId: string,
@@ -117,7 +137,8 @@ async function settleIfPaid(sessionId: string, orderId: string): Promise<StudioS
 
 /**
  * The studio loaded again after a payment the browser never confirmed (the tab closed): an open order Razorpay holds a
- * payment for is settled now, so the build starts without waiting for the webhook. The last day's two newest orders.
+ * payment for is settled now, so the owner has what they paid for without waiting for the webhook. The last day's two
+ * newest orders.
  */
 export async function reconcileDesignOrders(s: StudioSession): Promise<StudioSession | null> {
   if (s.product !== 'store' || designPaid(s) === 'ai') return null
@@ -159,18 +180,44 @@ export async function onDesignPaymentCaptured(payment: { id?: string; order_id?:
   return true
 }
 
-/** Marks the order paid (once, whoever comes first) and starts what it bought: the AI's build, the invoice if the store exists. */
+/**
+ * Marks the order paid (once, whoever comes first) and hands over what it bought: the AI's build started, or the theme
+ * applied where no site stands yet. The invoice goes out when the owner has applied for the store already, and staff
+ * hear of a payment beyond the price.
+ */
 async function settleDesignPayment(sessionId: string, orderId: string, paymentId: string): Promise<StudioSession | null> {
   const marked = await markDesignPaid(sessionId, orderId, paymentId)
   if (!marked) return getStudioSessionById(sessionId)
-  if (marked.tenant_id) invoiceDesignPayments(marked, marked.tenant_id)
+  const store = await storeOfStudio(marked).catch(() => null)
+  if (store) invoiceDesignPayments(marked, store)
+  const over = overpaidInr(marked)
+  if (over > 0) await reportOverpaid(paymentId, over)
   const bought = marked.design_payments.find(x => x.order === orderId)
   if (bought?.kind === 'ai' && !marked.free_used_at) {
     const started = await startSavedDesign(marked).catch(err => (console.error('[studio] the paid design did not start:', (err as Error).message), false))
     if (started) return getStudioSessionById(sessionId)
   }
+  if (bought?.kind === 'theme' && bought.theme && !Object.keys(marked.pages ?? {}).length) {
+    const { applyTheme } = await import('./themes')
+    const applied = await applyTheme(marked, bought.theme).catch(err => ({ ok: false as const, error: (err as Error).message }))
+    if (applied.ok) return applied.session
+    console.error('[studio] the paid theme was not applied:', applied.error)
+  }
   return marked
 }
+
+const reportOverpaid = (paymentId: string, inr: number) =>
+  createAdminNotification({
+    type: 'site_design_overpaid',
+    category: 'finance',
+    title: `Refund ${formatPlatformMoney(inr)}: a site design was paid for twice`,
+    message: 'The owner paid for a ready-made theme and for the AI’s design in full. Refund the difference on this payment from the Razorpay dashboard.',
+    link: `https://dashboard.razorpay.com/app/payments/${paymentId}`,
+    entityType: 'razorpay_payment',
+    entityId: paymentId,
+    severity: 'warning',
+    scope: 'financial:read',
+  }).catch(() => {})
 
 /** Jeffi's tax invoice for each design payment; idempotent per payment (platform_invoices kind, external_ref). */
 export function invoiceDesignPayments(s: StudioSession, tenantId: string): void {
@@ -189,8 +236,27 @@ export function invoiceDesignPayments(s: StudioSession, tenantId: string): void 
   }
 }
 
-/** At submission: the store now exists, so the design paid for in Your site gets its invoice. */
-export async function invoiceStoreDesign(ownerId: string, tenantId: string): Promise<void> {
-  const s = await getStudioSession(ownerId).catch(() => null)
-  if (s) invoiceDesignPayments(s, tenantId)
+/**
+ * The application is in and its buyer's details are saved: the design paid for in Your site gets its tax invoice. From
+ * abroad while online payment there is off, the design stays free for this store even if that opens before its setup;
+ * before the application it follows the country (designPay), which the owner may still change.
+ */
+export async function designSubmitted(ownerId: string, tenantId: string): Promise<void> {
+  const s = await getStudioSession(ownerId)
+  if (!s) return
+  invoiceDesignPayments(s, tenantId)
+  if (allowanceOf(s).payFirst && (await designPay(ownerId)) === 'ask') await promiseFreeDesign(s.id)
+}
+
+/** The daily billing_sweep: open design orders Razorpay took money for, and tax invoices that never went out. Returns how
+ *  many payments were settled. */
+export async function sweepDesignPayments(): Promise<number> {
+  let settled = 0
+  for (const s of await studiosWithOpenPayments()) {
+    const store = await storeOfStudio(s).catch(() => null)
+    if (store) invoiceDesignPayments(s, store)
+    for (const o of (s.design_payments ?? []).filter(p => !p.payment && Date.now() - Date.parse(p.at) < 7 * OPEN_MS))
+      if (await settleIfPaid(s.id, o.order)) settled++
+  }
+  return settled
 }

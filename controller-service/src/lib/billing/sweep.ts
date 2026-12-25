@@ -11,7 +11,8 @@ import { extendEntitlements } from './entitlements'
 import { notifyBilling } from './notify'
 
 // The daily billing_sweep cron: trial reminders and trial-end pauses, grace-end pauses, lines reaching their end,
-// migration notices and deadlines, abandoned checkouts, and a subscriptions.fetch catch-up for missed webhooks.
+// migration notices and deadlines, abandoned checkouts, a subscriptions.fetch catch-up for missed webhooks, and the same
+// for site designs paid for in the wizard, with their tax invoices.
 
 export const TRIAL_REMIND_DAYS = 2 // day 5 of the 7-day trial
 export const ABANDON_AFTER_DAYS = 3
@@ -28,6 +29,7 @@ export interface SweepRun {
   migrationsLapsed: number
   abandoned: number
   reconciled: number
+  designsSettled: number
   failed: { what: string; error: string }[]
 }
 
@@ -274,7 +276,7 @@ async function reconcile(run: SweepRun): Promise<void> {
 }
 
 export async function runBillingSweep(): Promise<SweepRun> {
-  const run: SweepRun = { synced: 0, trialReminders: 0, trialsEnded: 0, gracePaused: 0, linesEnded: 0, storesClosed: 0, migrationNotices: 0, migrationsLapsed: 0, abandoned: 0, reconciled: 0, failed: [] }
+  const run: SweepRun = { synced: 0, trialReminders: 0, trialsEnded: 0, gracePaused: 0, linesEnded: 0, storesClosed: 0, migrationNotices: 0, migrationsLapsed: 0, abandoned: 0, reconciled: 0, designsSettled: 0, failed: [] }
   const step = async (what: string, fn: () => Promise<unknown>) => {
     try {
       await fn()
@@ -294,5 +296,9 @@ export async function runBillingSweep(): Promise<SweepRun> {
   await step('closing', async () => (run.storesClosed += await closeDueStores()))
   await step('migrations', () => migrations(run))
   await step('abandoned', () => abandoned(run))
+  await step('designs', async () => {
+    const { sweepDesignPayments } = await import('@controller/lib/site-studio/design-payment')
+    run.designsSettled = await sweepDesignPayments()
+  })
   return run
 }

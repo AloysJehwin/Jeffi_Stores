@@ -24,6 +24,8 @@ export interface DesignPayment {
   at: string
   payment?: string
   paidAt?: string
+  /** The studio's AI spend when it was paid (₹): a paid design's budget counts from there (./allowance.ts). */
+  spent?: number
 }
 
 /** The page a product's site cannot do without: the store's home page, a Showcase's one page. */
@@ -212,7 +214,7 @@ export async function markDesignPaid(id: string, order: string, payment: string)
     `UPDATE site_studio_sessions
         SET design_paid_at = COALESCE(design_paid_at, now()),
             design_kind = CASE WHEN design_kind = 'ai' OR o.e->>'kind' = 'ai' THEN 'ai' ELSE 'theme' END,
-            design_payments = (SELECT jsonb_agg(CASE WHEN x.e->>'order' = $2 THEN x.e || jsonb_build_object('payment', $3::text, 'paidAt', now()) ELSE x.e END ORDER BY x.i)
+            design_payments = (SELECT jsonb_agg(CASE WHEN x.e->>'order' = $2 THEN x.e || jsonb_build_object('payment', $3::text, 'paidAt', now(), 'spent', spent_inr) ELSE x.e END ORDER BY x.i)
                                  FROM jsonb_array_elements(design_payments) WITH ORDINALITY AS x(e, i))
        FROM (SELECT p.e FROM site_studio_sessions w, jsonb_array_elements(w.design_payments) AS p(e)
               WHERE w.id = $1 AND p.e->>'order' = $2 AND p.e->>'payment' IS NULL LIMIT 1) o
@@ -221,6 +223,34 @@ export async function markDesignPaid(id: string, order: string, payment: string)
     [id, order, payment]
   )
   return r.rows[0] ?? null
+}
+
+/** The store a studio's design is for: the one it was installed into, else the one its owner applied for last; null
+ *  while they are still in the wizard. */
+export async function storeOfStudio(s: Pick<StudioSession, 'tenant_id' | 'owner_id'>): Promise<string | null> {
+  if (s.tenant_id) return s.tenant_id
+  const r = await pool().query<{ id: string }>(
+    `SELECT t.id FROM owner_tenants ot JOIN tenants t ON t.id = ot.tenant_id
+      WHERE ot.owner_id = $1 AND t.kind = 'store' AND ('store' = ANY(t.service_types) OR t.store_request IS NOT NULL) AND t.status <> 'terminated'
+        AND EXISTS (SELECT 1 FROM onboarding_drafts d WHERE d.owner_id = $1 AND d.status = 'submitted')
+      ORDER BY (t.store_request IS NOT NULL) DESC, t.created_at DESC LIMIT 1`,
+    [s.owner_id]
+  )
+  return r.rows[0]?.id ?? null
+}
+
+/** Store studios with a design order of the last week still open, or a payment whose tax invoice never went out. */
+export async function studiosWithOpenPayments(): Promise<StudioSession[]> {
+  const r = await pool().query<StudioSession>(
+    `SELECT ${COLS} FROM site_studio_sessions
+      WHERE product = 'store' AND design_payments <> '[]'::jsonb AND EXISTS (
+        SELECT 1 FROM jsonb_array_elements(design_payments) AS p(e)
+         WHERE (p.e->>'payment' IS NULL AND (p.e->>'at')::timestamptz > now() - interval '7 days')
+            OR (p.e->>'payment' IS NOT NULL AND NOT EXISTS (SELECT 1 FROM platform_invoices i
+                  WHERE i.kind = 'site_design' AND i.external_ref = p.e->>'payment' AND i.sent_at IS NOT NULL)))
+      ORDER BY updated_at DESC LIMIT 200`
+  )
+  return r.rows
 }
 
 /** A store's design the owner was told was free once the plan is paid: built by the store's setup (./setup.ts). */

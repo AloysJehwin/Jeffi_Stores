@@ -39,6 +39,12 @@ describe('POST /api/webhooks/razorpay (a site design)', () => {
     expect(m.dispatch).not.toHaveBeenCalled()
   })
 
+  it('asks Razorpay to send again when the studio could not be read, so no store payment is lost', async () => {
+    m.design.mockRejectedValue(new Error('connection terminated'))
+    expect((await send(captured())).status).toBe(503)
+    expect(m.dispatch).not.toHaveBeenCalled()
+  })
+
   it('leaves every other payment to the handlers, also one whose notes only claim a design', async () => {
     m.design.mockResolvedValue(false)
     await send(captured({ purpose: 'site_design', session_id: 'sess-1' }))

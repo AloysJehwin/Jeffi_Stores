@@ -14,7 +14,6 @@ import { queueRecheck } from '@controller/lib/kyb/analyze'
 import { HOME_COUNTRY, normalCountry, signupAccess } from '@controller/lib/region/signup-countries'
 import { intlSignupsEnabled } from '@controller/lib/region/intl-signups'
 import { saveSignupRegion } from '@controller/lib/region/tenant-region'
-import { invoiceStoreDesign } from '@controller/lib/site-studio/design-payment'
 import { controllerApi } from '@/lib/i18n/api-text'
 import { chooseCompute, finishApplication, storeProfile } from './_shared'
 
@@ -66,8 +65,6 @@ export async function submitAbroad(owner: { id: string; email: string }, upgrade
   if (!result.ok) return NextResponse.json({ error: result.error }, { status: 400 })
 
   if (!upgrade) await linkOwnerTenant(owner.id, result.tenantId)
-  // The site design paid for in Your site gets its invoice (an export) now that the store exists.
-  await invoiceStoreDesign(owner.id, result.tenantId).catch(() => {})
   if (!upgrade && d.extraServices.length) await requestServiceApproval(result.tenantId, d.extraServices)
   await saveSignupRegion(result.tenantId, d.region)
   await saveDesiredCompute(result.tenantId, compute)

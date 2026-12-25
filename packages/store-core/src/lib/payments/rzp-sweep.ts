@@ -45,7 +45,7 @@ async function sweepPayments(instance: any, account: RazorpayAccount): Promise<n
   for (let skip = 0; skip < 2000; skip += 100) {
     const page = await instance.payments.all({ from: now - WINDOW_SEC, to: now - SETTLE_SEC, count: 100, skip })
     const items: any[] = Array.isArray(page?.items) ? page.items : []
-    const elsewhere = account.kind === 'central' ? await recordedForStores(items.map(p => p.id)) : new Set<string>()
+    const elsewhere = account.kind === 'central' ? await recordedOnPlatform(items) : new Set<string>()
     for (const id of await intentPaymentIds(items.map(p => p.id))) elsewhere.add(id)
     for (const p of items) {
       if (p.status === 'authorized') {
@@ -67,13 +67,26 @@ async function sweepPayments(instance: any, account: RazorpayAccount): Promise<n
   return recovered
 }
 
-/** Payments the control plane already booked for a store (the flagship's account collects for Route stores). */
-async function recordedForStores(ids: string[]): Promise<Set<string>> {
-  if (!ids.length) return new Set()
-  const r = await controlPlanePool()
-    .query<{ payment_id: string }>(`SELECT payment_id FROM tenant_transactions WHERE payment_id = ANY($1)`, [ids])
-    .catch(() => null)
-  return new Set((r?.rows ?? []).map(x => x.payment_id))
+/**
+ * Payments the control plane knows: booked for a store (the flagship's account collects for Route stores), or for a
+ * store's site design, whose order is in its owner's studio (the controller settles those).
+ */
+async function recordedOnPlatform(items: { id: string; order_id?: string | null }[]): Promise<Set<string>> {
+  if (!items.length) return new Set()
+  const [stores, designs] = await Promise.all([
+    controlPlanePool()
+      .query<{ payment_id: string }>(`SELECT payment_id FROM tenant_transactions WHERE payment_id = ANY($1)`, [items.map(p => p.id)])
+      .catch(() => null),
+    controlPlanePool()
+      .query<{ order_id: string }>(
+        `SELECT p.e->>'order' AS order_id FROM site_studio_sessions s CROSS JOIN LATERAL jsonb_array_elements(s.design_payments) AS p(e)
+          WHERE s.design_payments <> '[]'::jsonb AND p.e->>'order' = ANY($1)`,
+        [items.map(p => p.order_id).filter(Boolean)]
+      )
+      .catch(() => null),
+  ])
+  const orders = new Set((designs?.rows ?? []).map(x => x.order_id))
+  return new Set([...(stores?.rows ?? []).map(x => x.payment_id), ...items.filter(p => p.order_id && orders.has(p.order_id)).map(p => p.id)])
 }
 
 const rs = (paise: unknown) => (Number(paise) / 100).toLocaleString('en-IN', { minimumFractionDigits: 2 })

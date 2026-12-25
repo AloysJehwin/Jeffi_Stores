@@ -10,6 +10,7 @@ import { presetSpec } from '@/lib/compute/presets'
 import { quoteForPlan } from '@controller/lib/compute/quote'
 import type { ComputeSpec } from '@/lib/compute/spec'
 import { requestDomain } from '@controller/lib/domains/orders'
+import { designSubmitted } from '@controller/lib/site-studio/design-payment'
 import { cleanSocials, whatsappDigits } from '@/lib/catalog/store-socials'
 import { REVIEW_STEP } from '@controller/app/(ecom)/ecom/onboard/steps'
 import { controllerApi } from '@/lib/i18n/api-text'
@@ -95,6 +96,9 @@ export async function finishApplication(
     })
   }
   await markDraftSubmitted(owner.id)
+
+  // 4a. The site design paid for in Your site gets its tax invoice, now that its buyer's details are saved.
+  await designSubmitted(owner.id, result.tenantId).catch(e => console.warn('[onboard] site design not settled', (e as Error)?.message || e))
 
   // 5. Notify owner + platform admin.
   sendKycSubmittedEmail({ email: owner.email, name: d.ownerName }, abroad).catch(() => {})

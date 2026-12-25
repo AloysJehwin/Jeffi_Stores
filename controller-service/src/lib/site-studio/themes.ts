@@ -1,7 +1,7 @@
 import 'server-only'
 import { cleanAnswers } from '@/lib/site/studio'
 import type { SampleCatalog } from '@/lib/site/data/types'
-import { parseThemeId, themeDirection, themeTokens } from '@/lib/site/themes/catalog'
+import { parseThemeId, themeDirection, themeOfDirection, themeTokens } from '@/lib/site/themes/catalog'
 import { themeSite } from '@/lib/site/themes/apply'
 import { SHOWCASE_HOME, templateFile, themePages, type ThemeProduct } from '@/lib/site/themes/pages'
 import { themeSample } from '@/lib/site/themes/sample'
@@ -101,7 +101,11 @@ async function themeOwner(session: StudioSession) {
  * the session ready, so the owner lands in the build step. A site already there is replaced only with `replace`.
  */
 export async function applyTheme(session: StudioSession, themeId: unknown, opts: { replace?: boolean } = {}): Promise<ThemeStudioResult> {
-  if (!parseThemeId(themeId)) return { ok: false, status: 400, error: 'Pick a theme.' }
+  const picked = parseThemeId(themeId)
+  if (!picked) return { ok: false, status: 400, error: 'Pick a theme.' }
+  // There already (the payment's confirmation applies the theme it bought): kept as it is.
+  const worn = themeOfDirection(session.direction)
+  if (!opts.replace && worn?.style === picked.style && worn.palette.id === picked.palette.id && Object.keys(session.pages ?? {}).length) return { ok: true, session }
   if (buildRunning(session)) return { ok: false, status: 409, error: 'Your site is being built. Wait for it to finish first.', code: 'running' }
   if (Object.keys(session.pages ?? {}).length && !opts.replace) return { ok: false, status: 409, error: 'You already have a site here. Applying a theme replaces it.', code: 'has_site' }
   const product: ThemeProduct = session.product === 'showcase' ? 'showcase' : 'store'
