@@ -208,6 +208,14 @@ describe('OrderDetailClient', () => {
     expect(await screen.findByText('Monthly return limit reached')).toBeInTheDocument()
   })
 
+  it('a delivered order stays delivered once a return is asked for, with no estimated day', async () => {
+    routes(orderBody({ status: 'return_requested', deliveredAt: '2026-12-23T09:30:00Z', estimatedDeliveryDate: '2026-12-30' }))
+    mount()
+    expect(await screen.findByText('Delivered')).toBeInTheDocument()
+    expect(screen.queryByText('Estimated Delivery')).not.toBeInTheDocument()
+    expect(screen.queryByText(/30 December 2026/)).not.toBeInTheDocument()
+  })
+
   it('shows shipment tracking when there is an AWB', async () => {
     routes(orderBody({ status: 'shipped', awbNumber: 'AWB123' }))
     mount()

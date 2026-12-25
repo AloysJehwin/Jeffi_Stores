@@ -70,13 +70,15 @@ function resolveOrderEdd(order: Order, locale: string): string | null {
     year: 'numeric',
   }, 'UTC')
 }
+const AFTER_DELIVERY = ['return_requested', 'return_approved', 'return_received', 'return_rejected']
 function getEddDisplay(
   order: Order,
   edd: string,
   t: ReturnType<typeof useTranslations>,
   zone: string
 ): { label: string; color: string } {
-  if (order.status === 'delivered')
+  // A return is asked for a delivered order only: it stays delivered.
+  if (order.status === 'delivered' || AFTER_DELIVERY.includes(order.status))
     return {
       label: edd ? t('orders.edd.deliveredOn', { date: edd }) : t('orders.edd.delivered'),
       color: 'text-green-600 dark:text-green-400',

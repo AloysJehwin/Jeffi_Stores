@@ -173,7 +173,8 @@ function getEddDisplay(
   locale: string,
   zone: string
 ): { label: string; sub: string; color: string } {
-  if (order.status === 'delivered') {
+  // A return is asked for a delivered order only: it stays delivered.
+  if (order.status === 'delivered' || RETURN_STATUSES.includes(order.status)) {
     return {
       label: t('orderDetail.edd.delivered'),
       sub: order.deliveredAt ? formatDate(order.deliveredAt, locale, LONG_DATE, zone) : edd,
@@ -1785,7 +1786,7 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                     <div>
                       <p className={`text-sm font-semibold ${color}`}>{label}</p>
                       <p className="text-xs text-foreground-muted">{sub}</p>
-                      {order.status !== 'delivered' && (
+                      {order.status !== 'delivered' && !RETURN_STATUSES.includes(order.status) && (
                         <DeliveryPromise speed={order.deliverySpeed} promiseAt={order.deliveryPromiseAt} className="text-xs font-medium text-accent-600 dark:text-accent-400 mt-0.5" />
                       )}
                     </div>

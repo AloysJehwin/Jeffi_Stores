@@ -13,6 +13,7 @@ import { Badge, Card, confirm, Divider, EmptyState, Screen, Skeleton, statusTone
 import { useTokens } from '../../src/theme'
 import { dateFormat, money } from '../../src/lib/format'
 import { currentRegion } from '../../src/stores/regionStore'
+import { RETURN_STATUSES } from '../../src/components/orders/shared'
 
 // Mirror of controller-service app/(storefront)/account/orders/page.tsx (the sm:hidden mobile card).
 
@@ -29,7 +30,9 @@ function resolveOrderEdd(order: ListOrder): string | null {
 
 function getEddDisplay(order: ListOrder, edd: string): { label: string; color: string } {
   const tr = getTranslations('mobile.orders')
-  if (order.status === 'delivered') return { label: edd ? tr('eta.deliveredOn', { date: edd }) : tr('eta.delivered'), color: 'text-green-600 dark:text-green-400' }
+  // A return is asked for a delivered order only: it stays delivered.
+  if (order.status === 'delivered' || RETURN_STATUSES.includes(order.status))
+    return { label: edd ? tr('eta.deliveredOn', { date: edd }) : tr('eta.delivered'), color: 'text-green-600 dark:text-green-400' }
   if (order.status === 'out_for_delivery') return { label: tr('eta.arrivingToday'), color: 'text-accent-600 dark:text-accent-400' }
   const storeToday = new Date(new Date().toLocaleString('en-US', { timeZone: currentRegion().timeZone }))
   storeToday.setHours(0, 0, 0, 0)
