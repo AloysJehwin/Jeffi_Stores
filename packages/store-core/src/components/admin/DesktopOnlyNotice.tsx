@@ -19,7 +19,7 @@ export default function DesktopOnlyNotice({ title, message, back = false, childr
   const t = useTranslations('admin.kit')
   const Heading = back ? 'h1' : 'h2'
   return (
-    <div role="note" className="mx-auto w-full max-w-sm rounded-2xl border border-border-default bg-surface-elevated p-6 text-center shadow-sm">
+    <div role="note" className="mx-auto w-full max-w-sm rounded-2xl max-md:rounded-xl border border-border-default bg-surface-elevated p-6 max-md:p-4 text-center shadow-sm">
       <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-surface-secondary text-foreground-muted">
         <Monitor className="h-6 w-6" aria-hidden />
       </div>
