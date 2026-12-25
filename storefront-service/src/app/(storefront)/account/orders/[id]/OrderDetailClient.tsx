@@ -874,7 +874,8 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
       : canRefund
         ? t('orderDetail.returnActions.refund')
         : t('orderDetail.returnActions.replacement')
-  const returnedTotal = rupees((returnRequest?.items ?? []).reduce((s, i) => s + parseFloat(String(i.refund_amount)), 0))
+  // A request stored before its discount counted can ask for more than the order cost.
+  const returnedTotal = rupees(Math.min((returnRequest?.items ?? []).reduce((s, i) => s + parseFloat(String(i.refund_amount)), 0), order.totalAmount))
   const canViewInvoice =
     !!order.invoiceNumber &&
     !order.originalOrderId &&

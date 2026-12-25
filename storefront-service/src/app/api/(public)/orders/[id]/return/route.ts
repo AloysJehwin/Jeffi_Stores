@@ -15,7 +15,8 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     if (!authUser) return NextResponse.json({ error: t('errors.orders.unauthorized') }, { status: 401 })
 
     const returnRequest = await queryOne(
-      `SELECT * FROM return_requests WHERE order_id = $1 AND user_id = $2 ORDER BY created_at DESC LIMIT 1`,
+      `SELECT rr.*, (SELECT total_amount FROM orders WHERE id = rr.order_id) AS order_total
+         FROM return_requests rr WHERE rr.order_id = $1 AND rr.user_id = $2 ORDER BY rr.created_at DESC LIMIT 1`,
       [id, authUser.userId]
     )
 
@@ -46,7 +47,10 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     // it, an explanation instead of a bare "refund processed".
     let refundBreakdown: { grossRefund: number; charge: number; netRefund: number } | null = null
     if (returnRequest?.type === 'refund' && Array.isArray(returnItems) && returnItems.length > 0) {
-      const grossRefund = returnItems.reduce((s: number, i: any) => s + (parseFloat(i.refund_amount) || 0), 0)
+      // A request stored before its discount counted can ask for more than the order cost.
+      const asked = returnItems.reduce((s: number, i: any) => s + (parseFloat(i.refund_amount) || 0), 0)
+      const cost = parseFloat(returnRequest.order_total)
+      const grossRefund = Number.isFinite(cost) ? Math.min(asked, cost) : asked
       const returnStandardCharge = (await getBusinessValues().catch(() => null))?.returnStandardCharge ?? 0
       const charge = Math.min(returnStandardCharge, grossRefund)
       const netRefund = Math.max(0, Math.round((grossRefund - returnStandardCharge) * 100) / 100)

@@ -221,9 +221,11 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       // Fall back to all order items if no item-level records (legacy requests)
       const useItemLevel = returnItems.length > 0
 
+      // A request stored before its discount counted can ask for more than the order cost.
+      const cost = parseFloat(order.total_amount)
       const refundAmount = useItemLevel
-        ? returnItems.reduce((sum: number, i: any) => sum + parseFloat(i.refund_amount), 0)
-        : parseFloat(order.total_amount)
+        ? Math.min(returnItems.reduce((sum: number, i: any) => sum + parseFloat(i.refund_amount), 0), Number.isFinite(cost) ? cost : Infinity)
+        : cost
 
       const returnStandardCharge = (await getBusinessValues()).returnStandardCharge
       // The charge can only eat what was returnable, never more.

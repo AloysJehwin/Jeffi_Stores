@@ -789,6 +789,7 @@ export default async function OrderDetailsPage({
                     returnRequest={returnRequest}
                     replacementOrderNumber={returnRequest.replacement_order_number || null}
                     currency={orderCurrency}
+                    orderTotal={Number(order.total_amount)}
                   />
                 ) : (
                   <p className="text-sm text-foreground-muted">{t('orders.view.readOnlyReview')}</p>
