@@ -3,6 +3,7 @@ import { authenticateAdmin } from '../../auth'
 import { hasScope } from '../../lib/scopes'
 import { ajioInvoiceSql } from '../../lib/marketplace-guard'
 import { queryOne, queryMany, presignStoredUrl } from '@jeffi/tenancy'
+import { orderAddressJoinSql } from '@jeffi/gst'
 import { buyerTaxId } from '@jeffi/list-filters'
 import { lineUnitJoinSql } from '../../lib/selling-unit'
 
@@ -32,7 +33,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
         inv.pdf_url,
         ${ajioInvoiceSql('o')} AS ajio_invoice
       FROM orders o
-      LEFT JOIN addresses a ON o.shipping_address_id = a.id
+      ${orderAddressJoinSql('a', 'o')}
       LEFT JOIN invoices inv ON inv.order_id = o.id
       WHERE o.id = $1`,
       [id]

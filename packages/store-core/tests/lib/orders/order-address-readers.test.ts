@@ -19,9 +19,7 @@ const LIVE_ROW = [
 const KNOWN: Record<string, string> = {
   'storefront-service/src/app/api/(public)/user/data-export/route.ts': 'the copy first, and only a row of the shopper asking',
   'packages/store-core/src/lib/catalog/homepage-extras.ts': 'counts the towns delivered to',
-  'document-service/src/admin/invoices/detail.ts': 'to be changed, together with the correction of an invoice',
-  'document-service/src/admin/invoices/draft.ts': 'to be changed, together with the correction of an invoice',
-  'document-service/src/admin/invoices/order-invoice.ts': 'the copy first, field by field',
+  'packages/gst/src/order-address.ts': 'the shared reading and writing itself',
 }
 
 function walk(dir: string): string[] {

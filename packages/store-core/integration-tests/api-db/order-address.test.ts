@@ -3,7 +3,7 @@
 // DB-backed (jeffi_test): whatever speaks about an order shows the address it was placed with, also after the shopper
 // edited or deleted that address in their account. An order without a copy of its own has only the row.
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest'
-import { orderAddressJoinSql, orderAddressSql } from '@jeffi/gst'
+import { orderAddressJoinSql, orderAddressSql, writeOrderAddress } from '@jeffi/gst'
 import { API_DB_ENABLED, FIXTURES, requireTestDb, uniqueSuffix } from '../db/harness'
 import { cleanupRows, endPool } from '../db/helpers'
 
@@ -131,6 +131,36 @@ describe.skipIf(!API_DB_ENABLED)('the address an order was placed with (real DB)
     const id = await order({ shipping_address_snapshot: OLD, billing_address_id: await address(NEW) })
     expect((await read(id)).columns).toEqual(OLD)
     expect((await read(id, 'billing')).columns).toEqual(NEW)
+  })
+
+  describe('typed anew by staff', () => {
+    const TYPED = { name: 'Asha R. Rao', line1: '14 Old Road', city: 'Kottayam', state: 'Kerala', postalCode: '686001' }
+    const WRITTEN = { full_name: 'Asha R. Rao', address_line1: '14 Old Road', address_line2: null, city: 'Kottayam', state: 'Kerala', postal_code: '686001' }
+    const write = (id: string) => db.withTransaction(client => writeOrderAddress(client, id, TYPED))
+    const row = async (id: string) => (await db.queryOne<Address>(`SELECT * FROM addresses WHERE id = $1`, [id]))!
+
+    it("goes into the order's copy, the billing copy with it while both say the same, and never into a shopper's row", async () => {
+      const own = await insert('addresses', { ...OLD, user_id: FIXTURES.customerId })
+      const links = { shipping_address_id: own, billing_address_id: own }
+      const same = await order({ ...links, shipping_address_snapshot: OLD, billing_address_snapshot: OLD })
+      const apart = await order({ ...links, shipping_address_snapshot: OLD, billing_address_snapshot: NEW })
+      const without = await order(links)
+      for (const id of [same, apart, without]) {
+        await write(id)
+        expect((await read(id)).columns).toEqual({ ...OLD, ...WRITTEN })
+      }
+      expect((await read(same, 'billing')).columns).toEqual({ ...OLD, ...WRITTEN })
+      expect((await read(apart, 'billing')).columns).toEqual(NEW)
+      expect(await row(own)).toMatchObject(OLD)
+    })
+
+    it("goes into an offline invoice's own row, which is all it has", async () => {
+      const typed = await address(OLD)
+      const id = await order({ shipping_address_id: typed, source: 'offline' })
+      await write(id)
+      expect(await row(typed)).toMatchObject({ ...OLD, ...WRITTEN })
+      expect(await db.queryOne(`SELECT shipping_address_snapshot AS copy FROM orders WHERE id = $1`, [id])).toEqual({ copy: null })
+    })
   })
 
   it.each(CHANGES)('shows in the lists and on the papers of the order after the row was %s', async (what, change) => {

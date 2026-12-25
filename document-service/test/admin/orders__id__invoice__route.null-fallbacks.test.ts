@@ -183,18 +183,12 @@ describe('GET /api/orders/[id]/invoice — fallback branch coverage', () => {
     vi.mocked(jwt.authenticateAnyUser).mockResolvedValue(USER as any)
     vi.mocked(jwt.authenticateAdmin).mockResolvedValue(null)
     vi.mocked(db.queryOne)
-      .mockResolvedValueOnce({ ...BASE, billing_address_id: 'addr-2' })
-      .mockResolvedValueOnce(null) // no cached pdf
       .mockResolvedValueOnce({
-        // billing address with null fields
-        full_name: null,
-        address_line1: null,
-        address_line2: null,
-        city: null,
-        state: null,
-        postal_code: null,
-        phone: null,
+        ...BASE,
+        full_name: 'Someone',
+        billing_address: { full_name: null, address_line1: null, address_line2: null, city: null, state: null, postal_code: null, phone: null },
       })
+      .mockResolvedValueOnce(null) // no cached pdf
     vi.mocked(db.queryMany).mockResolvedValueOnce([]).mockResolvedValueOnce([])
     vi.mocked(db.query).mockResolvedValue({ rows: [] } as any)
 

@@ -118,6 +118,8 @@ describe('POST /api/admin/invoices/drafts/[id]/publish', () => {
     // The tax a store abroad charges comes over from the draft, by its id.
     expect(clientQuery.mock.calls[1][0]).toContain('(tax_lines, prices_include_tax) = (SELECT d.tax_lines, d.prices_include_tax FROM orders d WHERE d.id = $16)')
     expect(clientQuery.mock.calls[1][1][15]).toBe('draft-1')
+    // So does its address, unless the original's was changed meanwhile.
+    expect(clientQuery.mock.calls[1][0]).toMatch(/CASE WHEN moved THEN orders\.shipping_address_snapshot ELSE d\.shipping_address_snapshot END/)
   })
 
   it('returns 500 with the error message when the transaction throws', async () => {
