@@ -101,7 +101,12 @@
     "amountInWords": "Amount in words: {words}",
     "notes": "Notes: {notes}",
     "thanks": "Thank you for your purchase!",
-    "computerGenerated": "This is a computer-generated receipt."
+    "computerGenerated": "This is a computer-generated receipt.",
+    "mode": {
+      "card": "Card",
+      "upi": "UPI",
+      "upiQr": "UPI (QR)"
+    }
   },
   "packingSlip": {
     "title": "PACKING SLIP",
@@ -365,5 +370,8 @@
     "net": "Net amount",
     "amount": "Tax amount",
     "including": "Including {tax}"
+  },
+  "correction": {
+    "correctedOn": "Corrected on {date}"
   }
 }

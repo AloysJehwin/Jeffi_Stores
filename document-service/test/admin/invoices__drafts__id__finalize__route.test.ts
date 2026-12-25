@@ -496,6 +496,28 @@ describe('POST /api/admin/invoices/drafts/[id]/finalize', () => {
     expect((await res.json()).success).toBe(true)
   })
 
+  it('finalises all the same and says its mail did not go, in the message service words', async () => {
+    process.env.ENABLE_GST = 'true'
+    mockAuth.mockResolvedValue(ADMIN as any)
+    mockHasScope.mockReturnValue(true)
+    mockQueryOne.mockResolvedValueOnce(draftOrder)
+    setupTx(makeTxClient({ itemsRows: [{ product_id: 'p1', variant_id: null, sub_variant_id: null, quantity: '1', product_name: 'Item A' }], stockQty: 50 }))
+    mockSendEmail.mockResolvedValueOnce({ success: false, error: 'Wallet balance is below the amount needed. Top up the wallet.', status: 402 })
+    const res = await POST(makeRequest(), { params: Promise.resolve({ id: 'order-123' }) })
+    expect(res.status).toBe(200)
+    expect(await res.json()).toMatchObject({
+      success: true,
+      invoiceNumber: 'JS/2024-25/0001',
+      emailed: false,
+      emailError: 'Wallet balance is below the amount needed. Top up the wallet.',
+    })
+
+    mockQueryOne.mockResolvedValueOnce(draftOrder)
+    setupTx(makeTxClient({ itemsRows: [{ product_id: 'p1', variant_id: null, sub_variant_id: null, quantity: '1', product_name: 'Item A' }], stockQty: 50 }))
+    mockSendEmail.mockResolvedValueOnce({ success: true, messageId: 'm-1' })
+    expect(await (await POST(makeRequest(), { params: Promise.resolve({ id: 'order-123' }) })).json()).toMatchObject({ emailed: true })
+  })
+
   // ── GST enabled: confirmed (online) order ─────────────────────────────────
 
   it('generates PDF invoice for confirmed online order (GST)', async () => {

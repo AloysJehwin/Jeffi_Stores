@@ -6,6 +6,7 @@ import { countryName, localityLine } from '../../lib/address-lines'
 import { paymentModeText } from '../../lib/invoice-dispatch'
 import { addressLine, chargesGst, documentDay, pageDay, pageMoney, quantityFormat, type DocumentRegion } from '../../lib/doc-region'
 import TaxLines from './TaxLines'
+import { lineRateLabels } from '../../lib/tax-table'
 
 interface Props {
   order: any
@@ -31,6 +32,7 @@ export default function InvoiceView({ order, items, settings, token, text = ENGL
 
   const gst = chargesGst(region)
   const tax = gst ? null : paperTax(order)
+  const rateLabels = lineRateLabels(tax, items.map(it => it.gst_rate), text.locale)
   const india = region.country === INDIA_REGION.country
   const currency = order.currency || region.currency
   const money = pageMoney(currency)
@@ -85,6 +87,7 @@ export default function InvoiceView({ order, items, settings, token, text = ENGL
               <div className="text-gray-300">
                 {text.t('page.dateLabel')} <span className="text-white font-medium">{fmtDate(order.invoice_date || order.created_at)}</span>
               </div>
+              {order.corrected_at && <div className="text-gray-400 text-xs">{text.t('correction.correctedOn', { date: fmtDate(order.corrected_at) })}</div>}
               {isCancelled && (
                 <span className="inline-block mt-1 px-2 py-0.5 bg-red-500/30 text-red-300 text-xs font-semibold rounded uppercase">
                   {order.status === 'returned' ? text.t('page.returned') : text.t('page.cancelled')}
@@ -222,7 +225,10 @@ export default function InvoiceView({ order, items, settings, token, text = ENGL
                   return (
                     <tr key={i} className="hover:bg-gray-50">
                       <td className="px-4 py-3 text-gray-400 text-xs">{i + 1}</td>
-                      <td className="px-4 py-3 text-gray-800 font-medium leading-snug">{item.product_name}</td>
+                      <td className="px-4 py-3 text-gray-800 font-medium leading-snug">
+                        {item.product_name}
+                        {rateLabels[i] && <span className="font-normal text-gray-500">{` (${rateLabels[i]})`}</span>}
+                      </td>
                       {gst && <td className="px-4 py-3 text-end text-gray-500 text-xs">{item.hsn_code || '—'}</td>}
                       <td className="px-4 py-3 text-end text-gray-600">
                         {showQty(item.quantity)} {item.unit || ''}

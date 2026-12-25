@@ -93,6 +93,15 @@ function toWords(n: number): string {
   return result + ' Only'
 }
 
+// i18n-keys: documents.receipt.mode.*
+const MODE_KEYS: Record<string, string> = { card: 'card', upi: 'upi', upi_qr: 'upiQr' }
+
+/** A counter sale's payment kind in the paper's words; any other method as it was stored. */
+export function receiptPaymentWord(mode: string, t: (key: string) => string): string {
+  const m = mode.toLowerCase()
+  return m === 'cash' ? t('receipt.cash') : MODE_KEYS[m] ? t(`receipt.mode.${MODE_KEYS[m]}`) : mode
+}
+
 export async function generateReceiptPDF(
   order: ReceiptOrder,
   items: ReceiptItem[],
@@ -276,8 +285,7 @@ export async function generateReceiptPDF(
 
     metaRow(t('receipt.number'), order.invoice_number)
     metaRow(t('receipt.date'), text.date(saleDay, () => formatDate(saleDay, 'en', DATE_FORMAT, region.timeZone)))
-    const mode = order.payment_mode || 'Cash'
-    metaRow(t('receipt.payment'), mode === 'Cash' ? t('receipt.cash') : mode)
+    metaRow(t('receipt.payment'), receiptPaymentWord(order.payment_mode || 'Cash', t))
     if (order.customer_name && order.customer_name.toLowerCase() !== 'walk-in customer') {
       metaRow(t('receipt.customer'), order.customer_name)
     }

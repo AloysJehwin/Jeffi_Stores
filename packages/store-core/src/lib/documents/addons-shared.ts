@@ -39,7 +39,10 @@ const num = (v: unknown, d = 0) => {
   return Number.isFinite(n) ? n : d
 }
 
-export function blankDocumentAddon(): DocumentAddonInput {
+/** The unit of a paid service that names none: India's trade word, elsewhere the one goods carry. */
+export const blankAddonUnit = (india: boolean) => (india ? 'NOS' : 'UNIT')
+
+export function blankDocumentAddon(india = true): DocumentAddonInput {
   return {
     name: '',
     description: null,
@@ -48,14 +51,14 @@ export function blankDocumentAddon(): DocumentAddonInput {
     tax_mode: 'items',
     price: 0,
     price_includes_gst: true,
-    unit: 'NOS',
+    unit: blankAddonUnit(india),
     is_active: true,
     sort_order: 0,
   }
 }
 
 /** A row or request body as a DocumentAddonInput; unknown fields dropped, types coerced. */
-export function normaliseDocumentAddon(raw: unknown): DocumentAddonInput {
+export function normaliseDocumentAddon(raw: unknown, india = true): DocumentAddonInput {
   const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>
   const str = (v: unknown) => (typeof v === 'string' ? v.trim() : '')
   return {
@@ -66,7 +69,7 @@ export function normaliseDocumentAddon(raw: unknown): DocumentAddonInput {
     tax_mode: r.tax_mode === 'own' ? 'own' : 'items',
     price: num(r.price),
     price_includes_gst: r.price_includes_gst !== false,
-    unit: str(r.unit).toUpperCase() || 'NOS',
+    unit: str(r.unit).toUpperCase() || blankAddonUnit(india),
     is_active: r.is_active !== false,
     sort_order: Math.trunc(num(r.sort_order)),
   }

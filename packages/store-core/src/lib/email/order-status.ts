@@ -181,8 +181,9 @@ export async function sendPaymentStatusUpdate(
   orderTotal: number,
   /** Why a transfer proof was not accepted. */
   note?: string,
-  /** A manual-method payment (PayPal, Wise…): its name replaces "bank transfer" in the proof messages. */
-  opts?: { method?: string }
+  /** A manual-method payment (PayPal, Wise…): its name replaces "bank transfer" in the proof messages. Partial: a
+   *  refund of part of the payment (an order change's), `orderTotal` being what went back. */
+  opts?: { method?: string; partial?: boolean }
 ) {
   const orderPage = await orderUrlById(orderId)
   const contactLine = await storeContactLine()
@@ -197,12 +198,17 @@ export async function sendPaymentStatusUpdate(
     opts?.method && (newPaymentStatus === 'proof_received' || newPaymentStatus === 'proof_rejected')
       ? t(newPaymentStatus === 'proof_received' ? 'manualPay.proofReceived' : 'manualPay.proofRejected', { method: opts.method })
       : null
+  const partial = !!opts?.partial && newPaymentStatus === 'refunded'
   const paymentInfo = {
-    title: known ? t(`paymentStatus.states.${newPaymentStatus}.title`) : t('paymentStatus.kicker'),
-    message: manualMessage ?? (known ? t(`paymentStatus.states.${newPaymentStatus}.message`) : t('paymentStatus.updatedTo', { status: newPaymentStatus })),
+    title: partial ? t('paymentStatus.partialRefund.title') : known ? t(`paymentStatus.states.${newPaymentStatus}.title`) : t('paymentStatus.kicker'),
+    message: partial
+      ? t('paymentStatus.partialRefund.message')
+      : manualMessage ?? (known ? t(`paymentStatus.states.${newPaymentStatus}.message`) : t('paymentStatus.updatedTo', { status: newPaymentStatus })),
     color: known ? colors[newPaymentStatus] : '#6b7280',
   }
   const statusWord = known ? t(`paymentStatus.badge.${newPaymentStatus}`) : newPaymentStatus
+  // A refund mail's sum is what went back, in part or in full.
+  const amountLabel = t(newPaymentStatus === 'refunded' ? 'paymentStatus.partialRefund.amount' : 'paymentStatus.orderAmount')
 
   const from = await customerMailFromAsync()
   const subject = t('orderStatus.subject', { title: paymentInfo.title, number: orderNumber })
@@ -234,7 +240,7 @@ export async function sendPaymentStatusUpdate(
       }
 
       <div class="amount-box">
-        <p style="margin: 0; color: #666;">${t(newPaymentStatus === 'refunded' ? 'paymentStatus.refundedAmount' : 'paymentStatus.orderAmount')}</p>
+        <p style="margin: 0; color: #666;">${amountLabel}</p>
         <div class="amount">${f.money(Number(orderTotal || 0))}</div>
       </div>
 

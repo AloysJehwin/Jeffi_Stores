@@ -245,6 +245,13 @@ describe('PATCH /api/admin/invoices/drafts/[id]', () => {
     expect(res.status).toBe(200)
   })
 
+  it("splits GST by the buyer's state without a GSTIN too", async () => {
+    vi.mocked(isInterState).mockClear()
+    const res = await PATCH(makeReq('PATCH', { ...VALID_PATCH_BODY, state: 'Maharashtra' }), { params: Promise.resolve({ id: DRAFT_ID }) })
+    expect(res.status).toBe(200)
+    expect(isInterState).toHaveBeenCalledWith('Maharashtra', '33')
+  })
+
   it('returns 500 on transaction failure', async () => {
     vi.mocked(withTransaction).mockRejectedValue(new Error('TX error'))
     const res = await PATCH(makeReq('PATCH', VALID_PATCH_BODY), { params: Promise.resolve({ id: DRAFT_ID }) })

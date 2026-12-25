@@ -53,6 +53,20 @@ describe('computeRefundableAmount', () => {
     const r = await computeRefundableAmount({ status: 'returned', total_amount: '100' }, null)
     expect(r).toBe(0)
   })
+  it('never asks for more than the payments still hold, a request stored at full price included', async () => {
+    getBusinessValues.mockResolvedValue({ returnStandardCharge: 0 })
+    // Paid 2,442.90; an order change gave 553.20 back. The old request asked for both stands at full price.
+    queryMany.mockResolvedValue([{ amount: '2442.90', gateway_response: { partial_refunds: [{ amount: 553.2 }] }, currency: 'EUR' }])
+    const old = { items: [{ refund_amount: '1519.00' }, { refund_amount: '1519.00' }] }
+    expect(await computeRefundableAmount({ id: 'o1', status: 'returned', total_amount: '1889.70', currency: 'EUR' }, old)).toBe(1889.7)
+    expect(queryMany.mock.calls[0][1]).toEqual(['o1'])
+    // A replacement's payments sit on the order it replaced.
+    await computeRefundableAmount({ id: 'o2', original_order_id: 'o1', status: 'cancelled', total_amount: '10' }, null)
+    expect(queryMany.mock.calls[1][1]).toEqual(['o1'])
+    // No payment row (cash, paid by hand): held to the order cost all the same.
+    queryMany.mockResolvedValue([])
+    expect(await computeRefundableAmount({ id: 'o1', status: 'returned', total_amount: '1889.70', currency: 'EUR' }, old)).toBe(1889.7)
+  })
 })
 
 describe('refundCapacity', () => {

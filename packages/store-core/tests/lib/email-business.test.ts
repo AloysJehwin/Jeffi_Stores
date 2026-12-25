@@ -56,6 +56,14 @@ describe('email-business', () => {
       expect(mockSend.mock.calls.every(c => c[0].variables?.rfq_number === 'RFQ-999')).toBe(true)
     })
 
+    it('mails every staff address on its own: the message service takes one address a message', async () => {
+      const { getAdminNotificationEmails } = await import('@/lib/email/shared')
+      vi.mocked(getAdminNotificationEmails).mockResolvedValueOnce('owner@example.com, staff@example.com')
+      await sendRfqSubmittedEmail('buyer@example.com', 'Alice', 'RFQ-004')
+      const admin = mockSend.mock.calls.map(c => c[0]).filter(c => c.slug === 'b2b/rfq-submitted-admin')
+      expect(admin.map(c => c.to)).toEqual(['owner@example.com', 'staff@example.com'])
+    })
+
     it('does not throw even if one email fails (allSettled)', async () => {
       mockSend.mockResolvedValueOnce({ id: 'ok', status: 'sent' }).mockRejectedValueOnce(new Error('Admin mail failed'))
       await expect(sendRfqSubmittedEmail('buyer@example.com', 'Dave', 'RFQ-003')).resolves.toBeUndefined()

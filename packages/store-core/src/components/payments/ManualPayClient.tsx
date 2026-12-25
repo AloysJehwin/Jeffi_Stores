@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useId, useState } from 'react'
 import { Check, CheckCircle2, Clock, Copy, ExternalLink, Loader2, Paperclip, Wallet, X, XCircle } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { currencyDigits } from '@jeffi/i18n'
+import { currencyDigits, ibanIn, shownAccount } from '@jeffi/i18n'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { useShopperPrices } from '@/components/visitor/useShopperPrices'
@@ -108,7 +108,11 @@ export function ManualMethodDetails({ method, amount, orderNumber, code }: { met
     ) : null
   // i18n-keys: checkout.manualPay.fields.*
   const fieldLabel = (f: PayeeField) => t(`manualPay.fields.${payeeLabelKey(method.type, f)}`)
-  const rows = METHOD_FIELDS[method.type].map(f => row(f, fieldLabel(f), method.payee[f]))
+  // An IBAN in capitals in groups of four, copied without the spaces.
+  const rows = METHOD_FIELDS[method.type].map(f => {
+    const iban = f === 'account' ? ibanIn(method.payee[f]) : null
+    return iban ? row(f, fieldLabel(f), shownAccount(iban), iban) : row(f, fieldLabel(f), method.payee[f])
+  })
   if (amount) rows.push(row('amount', t('manualPay.amountLabel'), amount.text, amount.raw))
   // Outside India the payer may hold several currencies: name the one to send.
   if (amount && !prices.rupees) rows.push(row('currency', t('manualPay.currencyLabel'), prices.currency))

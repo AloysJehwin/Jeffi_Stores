@@ -5,6 +5,7 @@ import { hasScope } from '../../lib/scopes'
 import { query, queryMany, queryOne, withTransaction } from '@jeffi/tenancy'
 import { taxPaperRows } from '@jeffi/gst'
 import { sendQuotationFinalizedEmail } from '../../lib/mail'
+import { mailOutcome } from '../../lib/mail-outcome'
 import { quotationReply } from '../../lib/reply-context'
 import { getFeatureFlags } from '../../lib/site-controls'
 import { z } from 'zod'
@@ -230,23 +231,23 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
       [id]
     )
 
-    if (fields.status === 'final' && qt?.consignee_email) {
-      try {
-        const viewUrl = await documentUrl('quotation', qt.view_token)
-        await sendQuotationFinalizedEmail(
-          qt.consignee_email,
-          qt.consignee_name || 'Customer',
-          qt.quote_number,
-          Number(qt.total_amount),
-          viewUrl,
-          await quotationReply(qt)
-        )
-      } catch (emailErr) {
-        console.error(`[admin/quotations/${id}] finalised email failed`, emailErr)
-      }
-    }
+    // Final stands either way; the answer says whether the customer's mail went.
+    const mail =
+      fields.status === 'final' && qt?.consignee_email
+        ? await mailOutcome(async () =>
+            sendQuotationFinalizedEmail(
+              qt.consignee_email,
+              qt.consignee_name || 'Customer',
+              qt.quote_number,
+              Number(qt.total_amount),
+              await documentUrl('quotation', qt.view_token),
+              await quotationReply(qt)
+            )
+          )
+        : null
+    if (mail && !mail.emailed) console.error(`[admin/quotations/${id}] finalised email failed`, mail.emailError)
 
-    return NextResponse.json({ quotation: qt, items: savedItems })
+    return NextResponse.json({ quotation: qt, items: savedItems, ...mail })
   } catch (e: any) {
     const locked = draftLockResponse(e)
     if (locked) return locked

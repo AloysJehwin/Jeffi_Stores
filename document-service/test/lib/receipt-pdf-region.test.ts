@@ -80,6 +80,17 @@ const printed = () =>
 
 beforeEach(() => vi.clearAllMocks())
 
+describe('generateReceiptPDF payment kind', () => {
+  it('names a counter sale payment kind in words, abroad and in India; any other method as it was stored', async () => {
+    for (const [mode, word, region] of [['card', 'Card', DE], ['cash', 'Cash', DE], ['upi', 'UPI', undefined], ['upi_qr', 'UPI (QR)', undefined], ['Cash', 'Cash', undefined], ['PayPal', 'PayPal', DE]] as const) {
+      vi.clearAllMocks()
+      await generateReceiptPDF({ ...order, payment_mode: mode }, [item], { ...business, region })
+      expect(printed()).toContain(word)
+      if (mode !== word) expect(printed()).not.toContain(mode)
+    }
+  })
+})
+
 describe('generateReceiptPDF abroad, next to the same receipt in India', () => {
   it('prints euros abroad with no GSTIN, tax rows or amount in words, on the store day', async () => {
     const untaxed = { taxable_amount: 1000, cgst_amount: 0, sgst_amount: 0 }

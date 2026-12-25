@@ -225,6 +225,17 @@ describe('InvoiceView outside India', () => {
     expect(render({ ...charged, tax_lines: [{ name: 'VAT', rate: 19, taxable: 1, amount: 1 }] }, oneItem)).not.toContain('Net amount')
   })
 
+  it('names the rate behind each line when the lines carry more than one, and only then', () => {
+    const charged = { ...order, discount_amount: 0, business_discount_amount: 0, shipping_amount: 0, total_amount: 150, prices_include_tax: true,
+      tax_lines: [{ name: 'VAT', rate: 19, taxable: 42.02, amount: 7.98 }, { name: 'VAT', rate: 7, taxable: 93.46, amount: 6.54 }] }
+    const mixed = renderIn(DE, charged, [{ ...items[0], gst_rate: '7.00' }, { ...items[1], gst_rate: '19.00' }])
+    expect(mixed).toMatch(/>Lamp<span class="font-normal text-gray-500"> \(VAT 7%\)<\/span><\/td>/)
+    expect(mixed).toMatch(/>Shade<span class="font-normal text-gray-500"> \(VAT 19%\)<\/span><\/td>/)
+    const single = renderIn(DE, { ...charged, tax_lines: [charged.tax_lines[0]] }, items.map(i => ({ ...i, gst_rate: '19.00' })))
+    expect(single).toContain('>Lamp</td>')
+    expect(single).not.toContain('(VAT')
+  })
+
   it('a German store: euros, no Indian word, the town line and country, BIC', () => {
     const html = renderIn(DE, order, items)
     for (const word of INDIAN) expect(html).not.toContain(word)

@@ -192,6 +192,10 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
       values
     )
     if (d.status !== undefined && updated) await queueAdsConversion(id, updated)
+    // A parcel of the store's own carrier is delivered with its order.
+    if (d.status === 'delivered' && updated) {
+      await (await import('@/lib/shipping/manual-tracking')).markManualDelivered(id, admin.adminId).catch(() => {})
+    }
 
     if (d.status === 'returned' || d.status === 'return_received') {
       // Only restore stock if the tenant's plan includes inventory management AND the

@@ -144,6 +144,14 @@ export default async function OrderDetailsPage({
         [order.id]
       ).catch(() => [])
     : []
+  // An invoice registered for e-invoicing keeps its sums: a change applied after it asks for a credit note.
+  const changedAfterIrn = order?.irn && !order.irn_cancelled_at
+    ? ((await queryMany<{ at: string | null }>(
+        `SELECT MAX(applied_at) AS at FROM order_adjustments WHERE order_id = $1 AND status = 'applied'
+            AND applied_at > COALESCE($2::timestamptz, $3::timestamptz)`,
+        [order.id, order.irn_ack_dt ?? null, order.invoice_date ?? order.created_at]
+      ).catch(() => []))[0]?.at ?? null)
+    : null
   const ownRazorpay = tenant?.tenantId
     ? await controlPlanePool()
         .query(`SELECT own_razorpay FROM tenants WHERE id=$1`, [tenant.tenantId])
@@ -443,6 +451,11 @@ export default async function OrderDetailsPage({
 
   const main = (
     <>
+          {changedAfterIrn && (
+            <div role="status" className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-200">
+              {t('orders.adjust.einvoiceMismatch', { date: f.date(changedAfterIrn, { day: 'numeric', month: 'short', year: 'numeric' }) })}
+            </div>
+          )}
           <PaymentConfirmationCard
             upi={upiPending}
             bankOrderId={order.payment_mode === 'bank_transfer' || order.payment_mode === 'manual_method' ? order.id : null}
@@ -791,6 +804,7 @@ export default async function OrderDetailsPage({
                     returnRequest={returnRequest}
                     replacementOrderNumber={returnRequest.replacement_order_number || null}
                     currency={orderCurrency}
+                    orderTotal={Number(order.total_amount)}
                   />
                 ) : (
                   <p className="text-sm text-foreground-muted">{t('orders.view.readOnlyReview')}</p>

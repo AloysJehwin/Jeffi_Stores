@@ -154,6 +154,9 @@ export default function InvoiceDetailClient({ id }: { id: string }) {
         toast.error(json.error || t('invoices.toast.finalizeFailed'))
         return
       }
+      // Final either way; say so when its mail did not go.
+      if (json.emailed === false)
+        toast.warning(t('invoices.toast.finalizedNotEmailed', { number: json.invoiceNumber || '', reason: String(json.emailError || '') }))
       await loadData()
     } catch {
       toast.error(t('invoices.detail.finalizeInvoiceFailed'))

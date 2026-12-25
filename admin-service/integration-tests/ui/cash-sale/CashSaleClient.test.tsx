@@ -32,6 +32,8 @@ vi.mock('@/components/admin/LineItemsSection', async orig => ({
       <button type="button" onClick={() => onChange([{ ...items[0], product_name: 'Drill', unit_price: '1180', quantity: 2, gst_rate: 18, inventory_quantity: null }])}>fill-line</button>
       <button type="button" onClick={() => onChange([{ ...items[0], product_name: 'Saw', unit_price: '500', quantity: 20, gst_rate: 18, inventory_quantity: 5 }])}>fill-overstock</button>
       <button type="button" onClick={() => onChange([{ ...items[0], product_name: 'Book', unit_price: '1180', quantity: 2, gst_rate: 0, inventory_quantity: null }])}>fill-zero</button>
+      <button type="button" onClick={() => onChange([{ ...items[0], product_name: 'Drill', unit_price: '1180', quantity: 2, gst_rate: 18, discount_pct: 10, inventory_quantity: null }])}>fill-discount</button>
+      <button type="button" onClick={() => onChange([{ ...items[0], product_name: 'Drill', unit_price: '1180', quantity: 2, gst_rate: 18, inventory_quantity: null }, { ...items[0], id: 'line-2', product_name: 'Bag', unit_price: '105', quantity: 1, gst_rate: 5, inventory_quantity: null }])}>fill-mixed</button>
     </div>
   ),
 }))
@@ -256,6 +258,57 @@ describe('CashSaleClient', () => {
     expect(await screen.findByRole('heading', { name: 'Receipt' })).toBeInTheDocument()
     expect(screen.getByText('$188.80')).toBeInTheDocument()
     expect(screen.getByText('$2,548.80')).toBeInTheDocument()
+  })
+
+  // The server answers each line after its discount and the tax it saved, as the receipt PDF prints them.
+  const answering = (answer: Record<string, unknown>) => {
+    const plain = fetchMock.getMockImplementation()!
+    fetchMock.mockImplementation(async (url: string, init?: any) =>
+      url === '/api/admin/invoices/cash-sale' && init?.method === 'POST' ? json(true, { invoiceNumber: 'RC-9', saleId: 's9', ...answer }) : plain(url, init))
+  }
+
+  it('the receipt shows a discounted line at its reduced amount and the GST the server worked out', async () => {
+    answering({ totalAmount: 2124, lineTotals: [2124], taxAmount: 324.02, taxLines: null, pricesIncludeTax: null })
+    draw()
+    await openNew()
+    fireEvent.click(screen.getByText('fill-discount'))
+    fireEvent.click(screen.getByRole('button', { name: 'Complete Sale' }))
+    expect(await screen.findByRole('heading', { name: 'Receipt' })).toBeInTheDocument()
+    expect(screen.queryByText('₹2,360.00')).not.toBeInTheDocument()
+    expect(screen.getAllByText('₹2,124.00').length).toBeGreaterThan(1)
+    expect(screen.getByText('GST (18%)').nextSibling).toHaveTextContent('₹324.02')
+  })
+
+  it("names one rate in the receipt's GST line, and none when the lines carry two", async () => {
+    draw()
+    await openNew()
+    fireEvent.click(screen.getByText('fill-mixed'))
+    fireEvent.click(screen.getByRole('button', { name: 'Complete Sale' }))
+    expect(await screen.findByRole('heading', { name: 'Receipt' })).toBeInTheDocument()
+    expect(screen.queryByText('GST (18%)')).not.toBeInTheDocument()
+    expect(screen.getByText('GST')).toBeInTheDocument()
+  })
+
+  it("the receipt of a store abroad lists the tax the server saved, not the bill's estimate", async () => {
+    region = { country: 'US', currency: 'USD', timeZone: 'America/New_York', taxRegime: 'simple', pricesIncludeTax: false, fyStartMonth: 1, isIndia: false }
+    answering({
+      totalAmount: 2293.92,
+      lineTotals: [2124],
+      taxAmount: 169.92,
+      taxLines: [{ name: 'State tax', rate: 6, taxable: 2124, amount: 127.44 }, { name: 'City tax', rate: 2, taxable: 2124, amount: 42.48 }],
+      pricesIncludeTax: false,
+    })
+    draw()
+    await openNew()
+    fireEvent.click(screen.getByText('fill-discount'))
+    fireEvent.click(screen.getByText('tax-on-top'))
+    fireEvent.click(screen.getByRole('button', { name: 'Complete Sale' }))
+    expect(await screen.findByRole('heading', { name: 'Receipt' })).toBeInTheDocument()
+    expect(screen.queryByText('Sales tax 8%')).not.toBeInTheDocument()
+    expect(screen.getByText('State tax 6%').nextSibling).toHaveTextContent('$127.44')
+    expect(screen.getByText('City tax 2%').nextSibling).toHaveTextContent('$42.48')
+    expect(screen.queryByText('$2,360.00')).not.toBeInTheDocument()
+    expect(screen.getByText('$2,293.92')).toBeInTheDocument()
   })
 
   it('UPI QR shows the payment QR first and creates no sale until paid', async () => {

@@ -62,7 +62,7 @@ function AddonCard({ card, canWrite, onChange, onSaved, onRemoved }: { card: Car
     : t('documentAddons.inclGstHint', { amount: money(a.price * (1 + a.gst_rate / 100)) })
 
   async function save() {
-    const body = normaliseDocumentAddon(a)
+    const body = normaliseDocumentAddon(a, india)
     const bad = documentAddonError(body)
     if (bad) return setError(errText(bad))
     setBusy(true)
@@ -197,6 +197,7 @@ export default function DocumentAddonsManager({ canWrite: allowed = true }: { ca
   const invoices = useCanWrite('invoices')
   const quotations = useCanWrite('quotations')
   const canWrite = allowed && (invoices || quotations)
+  const india = useStoreIsIndia()
   const [cards, setCards] = useState<Card[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [seq, setSeq] = useState(0)
@@ -248,7 +249,7 @@ export default function DocumentAddonsManager({ canWrite: allowed = true }: { ca
           icon={Plus}
           onClick={() => {
             setSeq(seq + 1)
-            setCards(all => [...(all ?? []), { key: `new-${seq}`, id: null, data: blankDocumentAddon(), saved: '' }])
+            setCards(all => [...(all ?? []), { key: `new-${seq}`, id: null, data: blankDocumentAddon(india), saved: '' }])
           }}
         >
           {t('documentAddons.add')}

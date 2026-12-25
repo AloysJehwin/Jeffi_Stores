@@ -545,6 +545,10 @@ export default function QuotationsClient({ canWrite = false, section = 'list', o
           t('quotations.toast.savedDraftNoStock', { count: (data.insufficientItems || []).length, shown: (data.insufficientItems || []).length }),
           'error'
         )
+      } else if (data.emailed === false) {
+        // The invoice stands but its mail did not go: stay, so the notice is read (opening the invoice reloads the page).
+        setShowConvertModal(false)
+        showToast(t('quotations.toast.invoiceCreatedNotEmailed', { number: String(data.invoiceNumber), reason: String(data.emailError || '') }), 'warning')
       } else {
         setShowConvertModal(false)
         showToast(t('quotations.toast.invoiceCreated', { number: String(data.invoiceNumber) }), 'success')
@@ -717,6 +721,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list', o
       if (newStatus === 'final') {
         setIsFinal(true)
         navigateView('list')
+        if (data.emailed === false) showToast(t('quotations.toast.finalNotEmailed', { reason: String(data.emailError || '') }), 'warning')
       } else if (newStatus === 'draft') {
         showToast(t('quotations.toast.draftSaved'), 'success')
         setViewState('list')

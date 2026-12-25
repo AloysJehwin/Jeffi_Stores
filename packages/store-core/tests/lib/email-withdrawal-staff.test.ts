@@ -39,9 +39,9 @@ beforeEach(() => {
 describe('withdrawal mail to staff', () => {
   it('sends the admins what the task holds, with a link to the matched order', async () => {
     await sendWithdrawalStaffMail(MAIL)
-    expect(sent()).toHaveLength(1)
+    // One mail per address: the message service takes a single one.
+    expect(sent().map(s => s.to)).toEqual(['owner@brezel.example', 'lena@brezel.example'])
     const [mail] = sent()
-    expect(mail.to).toBe('owner@brezel.example, lena@brezel.example')
     expect(mail.subject).toBe('Withdrawal received for order #1042')
     expect(mail.text).toContain('It arrived on 24 December 2026, 21:30 CET (en).')
     for (const line of ['Name: Asha <Rao>', 'Email: asha@example.com', 'Order number: #1042', 'Items: The blue mug', 'Received: 24 December 2026, 21:30 CET (en)'])
