@@ -1,4 +1,5 @@
 import { getTranslations } from 'next-intl/server'
+import { ADMIN_NAV, navLinkInCountry } from '@/lib/admin/nav'
 import { localizeSearchEntries } from '@/lib/admin/nav-i18n'
 import { getScopeForPath, hasScope } from '@/lib/auth/scopes'
 import ANCHORS from './anchors.json'
@@ -16,8 +17,10 @@ export const ADMIN_ANCHORS: AnchorRow[] = (ANCHORS as { admin: AnchorRow[] }).ad
 export async function adminComponentEntries(opts: SearchIndexOptions): Promise<AdminSearchEntry[]> {
   const [core, { text, english: en }] = await Promise.all([getTranslations('admin.core'), anchorText('admin')])
   const index = localizeSearchEntries(buildAdminSearchIndex(opts), core)
-  // Pages outside the index (add forms) follow their route's scope, as the middleware does.
+  // Pages outside the index (add forms) follow their route's scope, as the middleware does; a page the store's country
+  // doesn't have stays out.
   const open = (page: string) => {
+    if (ADMIN_NAV.some(l => l.href === page && !navLinkInCountry(l, opts.region))) return false
     const scope = getScopeForPath(page)
     return !scope || (hasScope(opts.role, opts.scopes, scope) && !opts.lockedScopes?.includes(scope))
   }

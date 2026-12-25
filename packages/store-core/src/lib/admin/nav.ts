@@ -129,10 +129,13 @@ export const ADMIN_NAV: AdminNavLink[] = [
   { href: '/admin/settings', label: 'Settings', scope: 'settings:read', group: 'Team & settings', exactMatch: true },
 ]
 
+/** Whether stores of this country have the page at all. No region reads India. */
+export const navLinkInCountry = (link: AdminNavLink, region?: Pick<StoreRegion, 'isIndia'>): boolean =>
+  region?.isIndia === false ? !link.indiaOnly : !link.abroadOnly
+
 /** The sidebar's gate: plan + role scopes (a scope above the role is refused by hasScope). No region reads India. */
 export function navLinkVisible(link: AdminNavLink, role: string, scopes: string[], region?: Pick<StoreRegion, 'isIndia'>): boolean {
-  if (link.indiaOnly && region?.isIndia === false) return false
-  if (link.abroadOnly && region?.isIndia !== false) return false
+  if (!navLinkInCountry(link, region)) return false
   // Shown when any hub tab is reachable; points at the first one.
   if (link.href === '/admin/settings') return visibleSettingsHubTabs(role, scopes).length > 0
   if (link.unlessScope && hasScope(role, scopes, link.unlessScope)) return false
@@ -149,8 +152,7 @@ export function navLinkLocked(
 ): boolean {
   if (link.href === '/admin/settings') return false
   // Not offered in the store's country: never advertised as an upgrade.
-  if (link.indiaOnly && region?.isIndia === false) return false
-  if (link.abroadOnly && region?.isIndia !== false) return false
+  if (!navLinkInCountry(link, region)) return false
   // Above the role: never advertised as an upgrade.
   if (!roleMayHold(role, link.scope)) return false
   // A conditional link is only a way in for people who can already use it; never advertised as locked.
