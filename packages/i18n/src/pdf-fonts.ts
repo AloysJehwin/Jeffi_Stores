@@ -5,6 +5,7 @@ import { existsSync } from 'node:fs'
 import { mkdir, rename, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
+import { LOCALE_INFO, isIndianLocale, isLocale } from './config'
 
 // The danda (U+0964/5) is left out of Devanagari: Bengali and Gujarati text uses it too.
 const SCRIPTS = {
@@ -43,9 +44,40 @@ export function scriptsIn(locale: string, data: unknown): Script[] {
 
 /** The language a document can be drawn in: its own once its script's font is loaded, else English. */
 export function drawableLocale(locale: string, fonts: ScriptFont[]): string {
+  // Neither pdfkit nor react-pdf joins Arabic letters or runs a line right to left: Arabic documents stay English for now.
+  if (isLocale(locale) && LOCALE_INFO[locale].dir === 'rtl') return 'en'
   const script = LOCALE_SCRIPT[locale]
   return !script || fonts.some(f => f.script === script) ? locale : 'en'
 }
+
+// pdfkit's built-in fonts (Helvetica, Times) draw Latin-1 and these WinAnsi extras, which covers German, French,
+// Spanish, Portuguese and Indonesian letters. French grouping and some dates bring spaces and dashes outside it,
+// which print as junk: those get the nearest drawable one, and a letter outside it that decomposes loses its accent.
+const WIN_ANSI_EXTRA = new Set([...'ƒ–—‘’‚“”„†‡•…€‰‹›ˆ˜™ŒœŠšŸŽž'].map(c => c.codePointAt(0)))
+const STAND_INS: Record<string, string> = {
+  '\u2002': ' ', '\u2003': ' ', '\u2009': ' ', '\u200a': ' ', '\u2007': '\u00a0', '\u202f': '\u00a0',
+  '\u2010': '-', '\u2011': '-', '\u2212': '-', '\u200b': '', '\u200e': '', '\u200f': '', '\u2060': '',
+}
+const winAnsi = (c: string) => c.codePointAt(0)! <= 0xff || WIN_ANSI_EXTRA.has(c.codePointAt(0))
+
+/** Text a built-in PDF font can draw: what it can't is swapped as above, anything else (₹, Indian scripts) is kept. */
+export function winAnsiText(text: string): string {
+  if (!/[^\u0000-\u00ff]/.test(text)) return text
+  let out = ''
+  for (const c of text) {
+    if (winAnsi(c)) out += c
+    else if (c in STAND_INS) out += STAND_INS[c]
+    else {
+      const base = c.normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      out += base && [...base].every(winAnsi) ? base : c
+    }
+  }
+  return out
+}
+
+/** A world language in Latin letters (German, French…): its dates and numbers need winAnsiText. */
+const worldLatin = (locale?: string) =>
+  !!locale && isLocale(locale) && locale !== 'en' && !isIndianLocale(locale) && LOCALE_INFO[locale].dir === 'ltr'
 
 // Relative to the working directory: a service's own folder locally, the repository root in some images.
 const FONT_DIRS = [
@@ -105,10 +137,12 @@ export async function scriptFonts(scripts: Script[]): Promise<ScriptFont[]> {
 
 /**
  * pdfkit has no font fallback: a string holding an Indian script is measured and drawn in that script's font,
- * then the font the renderer chose is put back. With no script fonts the document is left alone.
+ * then the font the renderer chose is put back. In a world Latin `locale` other strings go through winAnsiText.
+ * With neither the document is left alone.
  */
-export function applyScriptFonts(doc: object, fonts: ScriptFont[]): void {
-  if (!fonts.length) return
+export function applyScriptFonts(doc: object, fonts: ScriptFont[], locale?: string): void {
+  const latin = worldLatin(locale)
+  if (!fonts.length && !latin) return
   const target = doc as Record<string, (...args: unknown[]) => unknown>
   const setFont = target.font.bind(doc)
   let chosen: unknown = 'Helvetica'
@@ -122,7 +156,7 @@ export function applyScriptFonts(doc: object, fonts: ScriptFont[]): void {
     target[method] = (value, ...rest) => {
       const script = busy ? null : scriptOf(String(value ?? ''))
       const font = script && fonts.find(f => f.script === script)
-      if (!font) return original(value, ...rest)
+      if (!font) return original(latin && typeof value === 'string' ? winAnsiText(value) : value, ...rest)
       busy = true
       setFont(/bold[^/]*$/i.test(String(chosen)) ? font.bold : font.regular)
       try {

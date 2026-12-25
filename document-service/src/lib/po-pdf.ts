@@ -63,7 +63,7 @@ export async function generatePurchaseOrderPDF(
 
   return new Promise((resolve, reject) => {
     const doc = new PDFDocument({ margin: 50, size: 'A4' })
-    applyScriptFonts(doc, fonts)
+    applyScriptFonts(doc, fonts, text.locale)
     const chunks: Buffer[] = []
     doc.on('data', (c: Buffer) => chunks.push(c))
     doc.on('end', () => resolve(Buffer.concat(chunks)))

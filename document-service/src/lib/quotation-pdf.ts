@@ -166,7 +166,7 @@ export async function generateQuotationPDF(
     const FBI = path.join(fontsDir, 'NotoSans-BoldItalic.ttf')
 
     const doc = new PDFDocument({ size: 'A4', margin: 28 })
-    applyScriptFonts(doc, fonts)
+    applyScriptFonts(doc, fonts, text.locale)
     const chunks: Buffer[] = []
     doc.on('data', (c: Buffer) => chunks.push(c))
     doc.on('end', () => resolve(Buffer.concat(chunks)))

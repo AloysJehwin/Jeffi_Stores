@@ -63,4 +63,11 @@ describe('inDocumentLanguage', () => {
     expect(out).toEqual([{ description: 'Brass Hook' }])
     expect(vi.mocked(queryMany).mock.calls[0]?.[1]?.[0]).toBe('en')
   })
+
+  it('Arabic names stay as sold (a PDF cannot join the letters); German ones need no font', async () => {
+    vi.mocked(queryMany).mockResolvedValue([] as any)
+    await inDocumentLanguage([{ description: 'Brass Hook' }], { recipient_locale: 'ar' }, 'description', 'replace')
+    await inDocumentLanguage([{ description: 'Brass Hook' }], { recipient_locale: 'de' }, 'description', 'replace')
+    expect(vi.mocked(queryMany).mock.calls.map(c => c[1]?.[0])).toEqual(['en', 'de'])
+  })
 })
