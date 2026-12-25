@@ -80,15 +80,16 @@ export function mirrorMail(html: string): string {
 }
 
 // Values that read left to right: web and mail addresses, and runs of Latin letters, digits and signs holding a
-// digit (amounts, order and tracking numbers, phone numbers, IBANs, dates). Not a run inside an entity (&#39;).
+// digit (amounts with any currency sign, order and tracking numbers, phone numbers, IBANs, dates). Not a run inside an
+// entity (&#39;).
 const LTR_VALUE = new RegExp(
   [
     String.raw`https?:\/\/[^\s<>"]+`,
     String.raw`www\.[^\s<>"]+`,
     String.raw`[\w.+-]+@[\w-]+(?:\.[\w-]+)+`,
-    String.raw`(?<![&#\w])[A-Za-z0-9+\-\/.,:#()€$£¥₹%_'\u00a0\u202f ]*\d[A-Za-z0-9+\-\/.,:#()€$£¥₹%_'\u00a0\u202f ]*`,
+    String.raw`(?<![&#\w])[A-Za-z0-9+\-\/.,:#()\p{Sc}%_'\u00a0\u202f ]*\d[A-Za-z0-9+\-\/.,:#()\p{Sc}%_'\u00a0\u202f ]*`,
   ].join('|'),
-  'g',
+  'gu',
 )
 const EDGE = /^[\s.,:;()]+|[\s.,:;()]+$/g
 
