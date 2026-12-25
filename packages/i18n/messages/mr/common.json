@@ -1,5 +1,6 @@
 {
   "language": "भाषा",
+  "languageBeta": "बीटा",
   "preferredLanguage": {
     "label": "पसंतीची भाषा",
     "hint": "पेज, ईमेल आणि मेसेज तुम्ही निवडलेल्या भाषेत येतील.",

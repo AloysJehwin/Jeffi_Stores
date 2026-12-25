@@ -1,5 +1,6 @@
 {
   "language": "ভাষা",
+  "languageBeta": "বিটা",
   "preferredLanguage": {
     "label": "পছন্দের ভাষা",
     "hint": "পেজ, ইমেল ও মেসেজ আপনার বেছে নেওয়া ভাষায় আসবে।",
