@@ -78,6 +78,13 @@ export async function resume(contactId: string, actor: string, now: Date): Promi
   return did
 }
 
+/** A fresh test of a test number: an earlier hand-off no longer holds the agent back, and the runs it stopped end. */
+export async function endHandoff(contactId: string, now: Date): Promise<void> {
+  const pool = outreachPool()
+  await pool.query(`UPDATE outreach_contacts SET handoff_at = NULL, handoff_reason = NULL, updated_at = now() WHERE id = $1`, [contactId])
+  await pool.query(`UPDATE outreach_agent_runs SET status = 'stopped', ended_at = $2, updated_at = $2 WHERE contact_id = $1 AND status = 'handed_off'`, [contactId, now])
+}
+
 export async function scheduleTask(input: {
   runId: string
   contactId: string
@@ -143,4 +150,54 @@ export async function listTasks(contactId: string, limit = 20): Promise<AgentTas
 export async function pendingTaskCount(contactId: string): Promise<number> {
   const r = await outreachPool().query(`SELECT count(*)::int AS n FROM outreach_agent_tasks WHERE contact_id = $1 AND status = 'pending'`, [contactId])
   return Number(r.rows[0]?.n ?? 0)
+}
+
+/** When the agents of these jobs ring next: the latest call they have booked (since `since`, if given). Null when none is. */
+export async function bookedCallAt(jobIds: string[], since: string | null = null): Promise<Date | null> {
+  const r = await outreachPool().query(
+    `SELECT max(t.due_at) AS due FROM outreach_agent_tasks t JOIN outreach_agent_runs r ON r.id = t.run_id
+      WHERE r.job_id = ANY($1::uuid[]) AND t.kind = 'call' AND t.status IN ('pending', 'running') AND ($2::timestamptz IS NULL OR t.created_at >= $2)`,
+    [jobIds, since]
+  )
+  return r.rows[0]?.due ? new Date(r.rows[0].due) : null
+}
+
+/** One of these jobs' agents is on a call with them now, a ring-back included (as `jobOfCall` finds a call's job). */
+export async function onCallNow(jobIds: string[]): Promise<boolean> {
+  const r = await outreachPool().query(
+    `WITH RECURSIVE line(id) AS (
+       SELECT c.id FROM outreach_calls c WHERE c.ended_at IS NULL AND c.contact_id IN (SELECT contact_id FROM outreach_jobs WHERE id = ANY($1::uuid[]))
+       UNION SELECT (e.data->>'fromCallId')::uuid FROM line l JOIN outreach_events e ON e.call_id = l.id AND e.kind = 'redial'
+     )
+     SELECT 1 FROM line l
+       JOIN outreach_events e ON e.call_id = l.id AND e.kind IN ('job_call', 'agent_call', 'inbound_call_answered') AND e.data->>'jobId' = ANY($1::text[]) LIMIT 1`,
+    [jobIds]
+  )
+  return !!r.rows[0]
+}
+
+/** The contact `c` has not asked to be left alone: nobody rings one who has, the team included. */
+const MAY_RING = `c.opted_out_at IS NULL AND c.status NOT IN ('opted_out', 'suppressed') AND NOT EXISTS (SELECT 1 FROM outreach_suppressions s WHERE s.phone = c.phone)`
+
+/**
+ * The call a job's agent had still booked when the job was closed just now, by its outcome or by a cancel, and the booking with it.
+ * Null when there was none, or they may not be rung.
+ */
+export async function droppedCallAt(jobId: string): Promise<Date | null> {
+  const r = await outreachPool().query(
+    `SELECT max(t.due_at) AS due FROM outreach_agent_tasks t JOIN outreach_agent_runs r ON r.id = t.run_id JOIN outreach_contacts c ON c.id = t.contact_id
+      WHERE r.job_id = $1 AND t.kind = 'call' AND t.status = 'cancelled' AND t.result->>'reason' IN ('job_completed', 'job_cancelled')
+        AND t.done_at > now() - interval '1 minute' AND ${MAY_RING}`,
+    [jobId]
+  )
+  return r.rows[0]?.due ? new Date(r.rows[0].due) : null
+}
+
+/** The time a workflow step's own call promised to ring them back, while it is still to come. Null when there is none, or they may not be rung. */
+export async function callbackOn(callId: string, now: Date): Promise<Date | null> {
+  const r = await outreachPool().query(
+    `SELECT oc.callback_at AS due FROM outreach_calls oc JOIN outreach_contacts c ON c.id = oc.contact_id WHERE oc.id = $1 AND oc.callback_at > $2 AND ${MAY_RING}`,
+    [callId, now]
+  )
+  return r.rows[0]?.due ? new Date(r.rows[0].due) : null
 }

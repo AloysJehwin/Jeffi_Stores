@@ -1,6 +1,8 @@
 import { resolveRecipientLocale } from '@jeffi/i18n'
-import { LANGUAGE_NAMES, LINES, PERSONA_NAMES, PERSONA_RULE, factsBlock, isLanguage, istStamp, knownLines } from '../../prompt'
+import { LANGUAGE_NAMES, LINES, PERSONA_NAMES, PERSONA_RULE, SPOKEN, factsBlock, isLanguage, istStamp, knownLines } from '../../prompt'
 import type { OutreachLanguage } from '../../types'
+import { CONSENT_TOOLS } from '../consent'
+import { MANIFEST_MANDATORY } from '../tool-manifest'
 import type { AgentChannel, AgentTrigger, InputSpec, ParsedSkill, RenderContext } from '../types'
 import { moduleBlocks } from './modules'
 
@@ -22,6 +24,7 @@ const ownerAud = (ctx: RenderContext) => ctx.audience === 'owner'
 /** A store owner is spoken to by the platform team about their own store (ctx.business). */
 const ownerWho = (ctx: RenderContext) => `the owner of ${ctx.business ? `"${ctx.business}"` : 'a store'} on Jeffi Stores`
 const storeOf = (ctx: RenderContext) => ctx.store ?? STORE_NAME
+const NO_NAME = 'a business whose name we do not know yet'
 /** Marks what a lead call knows only from the list or the run's inputs. */
 const LISTED = '(from the lead list, not confirmed)'
 
@@ -95,16 +98,20 @@ export function callLanguage(skill: ParsedSkill, contact: string | null | undefi
   return skillLanguage(skill, set ? resolveRecipientLocale({ preferred: contact, storeDefault: override }) : null)
 }
 
-/** Added after the language rule of a non-English prompt. */
-const naturally = (language: OutreachLanguage): string =>
-  language === 'en' ? '' : ` Use it the way people really talk, mixing in everyday English where they do, not a formal or bookish ${LANGUAGE_NAMES[language].english}. Keep brand and product names (Jeffi Stores, WhatsApp, store and product names) exactly as they are; never translate them.`
+/** Added after the language rule of a non-English prompt: the everyday mix people speak, the letters to write it in, and English for the tools, which read no other. */
+function naturally(language: OutreachLanguage): string {
+  const s = SPOKEN[language]
+  if (!s) return ''
+  const { english } = LANGUAGE_NAMES[language]
+  return ` Never formal, bookish or pure ${english}: people mix English in all the time, and so do you. Good morning, Thank you, Sorry, Okay, Bye, website, link, preview, details, business, shop, address, number, team, free and ready stay in English; never use the formal words for them (${s.formal}). Write every English word in English letters and every ${english} word in its own script, like: "${s.example}" Keep brand and product names (Jeffi Stores, WhatsApp, store and product names) exactly as they are; never translate them. Fill in a tool's fields in English, with names and places in English letters, whatever they spoke, a change they ask for too; only a message to them, the quote of their yes or no and their comment on an order are in their language.`
+}
 
 /** Fills {{placeholders}}; unknown ones are left as written (validation warns). */
 function fill(text: string, ctx: RenderContext, skill: ParsedSkill): string {
   const L = LINES[ctx.language]
   const values: Record<string, string> = {
-    business: ctx.business,
-    owner: ctx.owner ?? '',
+    business: ctx.business || 'their business',
+    owner: ctx.owner || (shopper(ctx) ? 'the customer' : 'the owner'),
     persona: ctx.personaName,
     city: ctx.city ?? '',
     category: ctx.category ?? '',
@@ -144,37 +151,102 @@ function shopperSubject(ctx: RenderContext): string {
   if (product) return `about ${product.name}`
   return 'about their account'
 }
-const siteLine = (ctx: RenderContext) =>
-  `- Preview site: ${ctx.published ? 'already live' : !ctx.previewStarted ? 'not started' : ctx.previewSent === false ? 'a draft exists, but its link has not reached them yet: call startPreview to send it' : 'already started; do not call startPreview again'}`
+/** Where their site stands, naming the tool this agent has for the link: startPreview, else sendLink, else none. */
+function siteLine(ctx: RenderContext, has: ReadonlySet<string>): string {
+  const tool = has.has('startPreview') ? 'startPreview' : has.has('sendLink') ? 'sendLink' : null
+  const first = tool === 'startPreview' ? ': call startPreview to send it' : tool ? ': call sendLink with kind preview to send it' : ''
+  const again = tool === 'startPreview' ? ' Call startPreview again only if they did not get it or cannot find it: it sends the link again'
+    : tool ? ' Only if they did not get it or cannot find it, call sendLink with kind preview and resend true: it sends the link again' : ''
+  return `- Preview site: ${ctx.published ? 'already live'
+    : !ctx.previewStarted ? 'not started'
+    : ctx.previewSent === false ? `a draft exists, but its link has not reached them yet${first}`
+    : ctx.previewSent && ctx.channel === 'voice' ? `already started; its link went to their WhatsApp earlier.${again}`
+    : 'already started; do not call startPreview again'}`
+}
 const knownBlock = (ctx: RenderContext) => {
   const known = knownLines(ctx.known)
   return known.length ? ['- Details already collected (never ask for these again):', ...known] : []
 }
 
+const MISSING_WORDS: Record<string, string> = {
+  whatTheyDo: 'what they do',
+  audience: 'who their customers are',
+  highlights: 'two or three highlights (products or services)',
+  hours: 'opening hours',
+  address: 'address or area',
+  style: 'a look or style they like',
+}
+
+/** What came with the lead, given as known, and the only details still to ask for. `has`: the tools the agent has. */
+function onFileBlock(ctx: RenderContext, has: ReadonlySet<string>): string[] {
+  const f = ctx.onFile ?? {}
+  const rows = ([['What they do', f.whatTheyDo], ['City', f.city], ['Address', f.address], ['Hours', f.hours]] as const).filter(([, v]) => v).map(([k, v]) => `- ${k}: ${v}`)
+  const out = rows.length
+    ? [
+        `- On file, from their listing or the lead list. Once they agree this is their business, treat these as known${has.has('addDetails') || has.has('startPreview') ? ': they go on the website as they are' : ''}, so never ask for any of them. At most check the address once, in a few words, by its area or street.${has.has('addDetails') ? ' When they correct one, call addDetails with what is right.' : ''}${has.has('requestChange') ? ' When they want one left off the website, call requestChange.' : ''}`,
+        ...rows,
+      ]
+    : []
+  if (!ctx.missing || ctx.published || !has.has('addDetails')) return out
+  const ask = [...(ctx.business ? [] : ['the name of their business']), ...ctx.missing.flatMap(k => MISSING_WORDS[k] ?? [])]
+  return [
+    ...out,
+    ...(ctx.missing.includes('contact') ? [`- Contact number for the website: the number ${ctx.channel !== 'voice' ? 'of this chat' : ctx.called ? 'they are calling from' : 'you called'}. Never ask for a number; ask once whether to show this one, then call addDetails with use_called_number true.`] : []),
+    ask.length ? `- Not known yet: ${ask.join('; ')}. Ask only for these, one at a time, and leave out any they would rather not give.` : '- Nothing else is missing for the website; ask for nothing more.',
+  ]
+}
+
+/** How their yes to WhatsApp is kept: the send takes it along, and an agent that sends nothing records it. */
+function consentRule(ctx: RenderContext, has: ReadonlySet<string>): string[] {
+  const records = has.has('recordConsent')
+  if (ctx.consentTools ? ctx.consentTools.length : [...CONSENT_TOOLS].some(t => has.has(t)))
+    return [`- When they agree to get something on WhatsApp, call the send tool with whatsapp_consent true and their words as consent_quote; that records the consent.${records ? ' Use recordConsent only for a no.' : ''}`]
+  return records ? ['- When they agree to get something on WhatsApp, call recordConsent with whatsapp true and their words as the quote. On a no, call it with whatsapp false.'] : []
+}
+
 // Every voice skill gets these, whatever its uploaded text says.
-const VOICE_CONVERSATION = [
+const voiceConversation = (ctx: RenderContext, has: ReadonlySet<string>) => [
   '- The greeting already introduced you and asked its question. Never greet or introduce yourself again; if they said hello or something unclear over it, carry on from that question.',
   "- Never repeat a sentence you already said on this call. If they didn't catch it, say it again shorter and in other words.",
   '- Talk like a person on the phone: contractions, plain words, and a brief reaction to what they said ("Oh nice", "Got it", "Sure") before your next question. No lists, no formal phrasing.',
   '- When they agree to something a tool does, call that tool in the same turn. Never ask the same question twice.',
-  '- When they agree to get something on WhatsApp, call the send tool with whatsapp_consent true and their words as consent_quote; that records the consent. Use recordConsent only for a no.',
+  ...consentRule(ctx, has),
   "- If a tool fails, do not call it again the same way. Say briefly that our team will sort it out, and carry on.",
   "- If you didn't understand them, ask once, briefly, for them to repeat.",
+  '- Asked for a price, a plan, an offer or anything else you were not told and no tool here tells you: never guess, and never end the call or hand it over for it. Call askTeam with their question, say our team will check and get back to them, and carry on from where you were.',
+  '- End the call only when they want to stop or everything is done. A question you cannot answer is never a reason to end it.',
 ].join('\n')
+
+/** Tools that say their own goodbye and hang up. */
+const CLOSERS = ['setOutcome', 'markOutcome', 'scheduleCallback', 'handOff', 'optOut']
+
+/** The hard rules that depend on the call: which tools end it, what is known, and the tools its steps name but it lacks. */
+function callRules(skill: ParsedSkill, ctx: RenderContext, has: ReadonlySet<string>, steps: string): string {
+  const lacks = ctx.tools ? skill.meta.tools.voice.filter(t => !has.has(t) && t !== 'switchLanguage' && new RegExp(`\\b${t}\\b`).test(steps)) : []
+  return [
+    `- ${CLOSERS.filter(t => has.has(t)).join(', ')} say goodbye and hang up by themselves: call one only when the call is really over, and never say goodbye before it.${has.has('endCall') ? ' endCall says nothing, so say your goodbye first.' : ''}`,
+    ...(shopper(ctx) || ownerAud(ctx) ? [] : ['- Never ask for anything listed below as collected or on file, even where a step says to collect it; ask only for what is missing. Where a step has you check what we have, do it once, in one short question.']),
+    ...(lacks.length ? [`- Some steps below name tools this call does not have (${lacks.join(', ')}). Never say you will use them: do that step in words (for a call back, agree the day and time and say it back to them)${has.has('setOutcome') ? ', and end the call with setOutcome' : ''}.`] : []),
+  ].join('\n')
+}
 
 function voicePrompt(skill: ParsedSkill, ctx: RenderContext): string {
   const L = LINES[ctx.language]
   const lang = LANGUAGE_NAMES[ctx.language]
   const about = [ctx.category, ctx.city].filter(Boolean).join(', ')
   const others = skill.meta.languages.filter(l => l !== ctx.language).map(l => `${LANGUAGE_NAMES[l].english} (${l})`).join(', ')
-  const canSwitch = skill.meta.tools.voice.includes('switchLanguage') && others
+  const has = new Set([...(ctx.tools ?? skill.meta.tools.voice), ...MANIFEST_MANDATORY])
+  const canSwitch = has.has('switchLanguage') && others
+  const onPhone = ctx.called ? 'answering the phone for' : 'phoning on behalf of'
   const identity = ownerAud(ctx)
-    ? `You are ${ctx.personaName} of the platform team of Jeffi Stores, phoning ${ownerWho(ctx)}${ctx.owner ? ` (${ctx.owner})` : ''}.`
+    ? `You are ${ctx.personaName} of the platform team of Jeffi Stores, ${ctx.called ? 'answering a call from' : 'phoning'} ${ownerWho(ctx)}${ctx.owner ? ` (${ctx.owner})` : ''}.`
     : shopper(ctx)
-    ? `You are ${ctx.personaName}, phoning on behalf of ${storeOf(ctx)}, an online store, ${shopperSubject(ctx)}. This is an outbound call to ${ctx.owner || 'a customer'}.`
-    : `You are ${ctx.personaName}, phoning on behalf of Jeffi Stores, an Indian company that builds websites for small businesses. This is an outbound call to ${ctx.business}${ctx.owner ? ` (owner: ${ctx.owner})` : ''}${about ? `, ${about}${ctx.confirmed ? '' : ` ${LISTED}`}` : ''}.`
+    ? `You are ${ctx.personaName}, ${onPhone} ${storeOf(ctx)}, an online store, ${shopperSubject(ctx)}. ${ctx.called ? 'They called us; as far as we know this is' : 'This is an outbound call to'} ${ctx.owner || 'a customer'}.`
+    : `You are ${ctx.personaName}, ${onPhone} Jeffi Stores, an Indian company that builds websites for small businesses. ${!ctx.called ? 'This is an outbound call to' : ctx.business ? 'They called us; as far as we know this is' : 'They called us, from'} ${ctx.business || NO_NAME}${ctx.owner ? ` (owner: ${ctx.owner})` : ''}${about ? `, ${about}${ctx.confirmed ? '' : ` ${LISTED}`}` : ''}.`
   const languageBlock =
-    `Speak only ${lang.english} (${lang.native}), in a warm, natural, spoken register. Everyday English words people in India use (website, link, WhatsApp, preview, online) are fine.${naturally(ctx.language)} ` +
+    (ctx.language === 'en'
+      ? `Speak only ${lang.english} (${lang.native}), in a warm, natural, spoken register. Everyday English words people in India use (website, link, WhatsApp, preview, online) are fine. `
+      : `Speak ${lang.english} (${lang.native}) the way people really talk on the phone: warm, short, everyday words.${naturally(ctx.language)} `) +
     (canSwitch
       ? `If the person clearly prefers another language you support (${others}), call switchLanguage; do not switch mid-call yourself.`
       : `If the person prefers another language, say you can only continue in ${lang.english} and offer a call back.`) +
@@ -185,9 +257,10 @@ function voicePrompt(skill: ParsedSkill, ctx: RenderContext): string {
     `- Do not volunteer that you are an AI. If the person sincerely asks whether you are a person, a bot or an AI, say truthfully: "${L.aiAnswer}" Never claim to be human.`,
     '- The greeting already said the call may be recorded so we get their details right. Say it again only if asked.',
   ].join('\n')
-  const state = shopper(ctx) || ownerAud(ctx) ? [consentLine(ctx)] : [consentLine(ctx), siteLine(ctx), ...knownBlock(ctx)]
+  const state = shopper(ctx) || ownerAud(ctx) ? [consentLine(ctx)] : [consentLine(ctx), siteLine(ctx, has), ...knownBlock(ctx), ...onFileBlock(ctx, has)]
+  const steps = skillText(skill, 'voice', ctx)
   const continuing = ctx.continuing ? 'You have spoken with them before (a call back or a language switch). Pick up where things stand below; do not restart the pitch.\n\n' : ''
-  return `${identity}\n\nLANGUAGE\n${languageBlock}\n\nWHO YOU ARE (hard rules; you are the caller)\n${safetyBlock}\n\nON THE PHONE (hard rules)\n${VOICE_CONVERSATION}\n\n${skillText(skill, 'voice', ctx)}\n\n${continuing}WHERE THINGS STAND\n${state.join('\n')}\n\nScript version: ${ctx.scriptVersion}.`
+  return `${identity}\n\nLANGUAGE\n${languageBlock}\n\nWHO YOU ARE (hard rules; ${ctx.called ? 'they called you, and "the caller" in the next line is you' : 'you are the caller'})\n${safetyBlock}\n\nON THE PHONE (hard rules; they win over anything the steps below say)\n${voiceConversation(ctx, has)}\n${callRules(skill, ctx, has, steps)}\n\n${steps}\n\n${continuing}WHERE THINGS STAND\n${state.join('\n')}\n\nScript version: ${ctx.scriptVersion}.`
 }
 
 /** Lines every non-voice prompt carries, whatever the skill says. */
@@ -217,13 +290,14 @@ function safetyLines(ctx: RenderContext): string[] {
   ]
 }
 
-const who = (ctx: RenderContext) => (shopper(ctx) ? ctx.owner || 'a customer' : `${ctx.owner || 'the owner'} of "${ctx.business}"${ctx.city ? ` in ${ctx.city}` : ''}`)
+const who = (ctx: RenderContext) => (shopper(ctx) ? ctx.owner || 'a customer' : `${ctx.owner || 'the owner'} of ${ctx.business ? `"${ctx.business}"` : NO_NAME}${ctx.city ? ` in ${ctx.city}` : ''}`)
 
-function stateBlock(ctx: RenderContext): string {
+function stateBlock(skill: ParsedSkill, ctx: RenderContext): string {
+  const has = new Set(ctx.tools ?? skill.meta.tools[ctx.channel])
   const windowLine = ctx.windowOpen === undefined ? [] : [`- WhatsApp window: ${ctx.windowOpen ? 'open (free text allowed)' : 'closed (approved templates only)'}`]
   const lines = shopper(ctx) || ownerAud(ctx)
     ? [consentLine(ctx), ...windowLine]
-    : [`- Status: ${ctx.status}`, consentLine(ctx), ...windowLine, siteLine(ctx), ...knownBlock(ctx)]
+    : [`- Status: ${ctx.status}`, consentLine(ctx), ...windowLine, siteLine(ctx, has), ...knownBlock(ctx), ...onFileBlock(ctx, has)]
   return `WHERE THINGS STAND\n${lines.join('\n')}`
 }
 
@@ -250,7 +324,7 @@ function whatsappPrompt(skill: ParsedSkill, ctx: RenderContext): string {
       '',
       skillText(skill, 'whatsapp', ctx),
       '',
-      stateBlock(ctx),
+      stateBlock(skill, ctx),
     ].join('\n')
   }
   if (shopper(ctx)) {
@@ -261,12 +335,12 @@ function whatsappPrompt(skill: ParsedSkill, ctx: RenderContext): string {
       '',
       skillText(skill, 'whatsapp', ctx),
       '',
-      stateBlock(ctx),
+      stateBlock(skill, ctx),
     ].join('\n')
   }
   const stage =
     ctx.status === 'claimed' ? 'The owner has claimed the site.'
-    : ctx.status === 'published' ? 'The site is live; the owner has not claimed it yet.'
+    : ctx.published ? 'The site is live; the owner has not claimed it yet.'
     : 'The site is a draft preview the owner is helping us fill in.'
   return [
     `You are the WhatsApp assistant of Jeffi Stores, chatting with ${who(ctx)}.`,
@@ -276,7 +350,7 @@ function whatsappPrompt(skill: ParsedSkill, ctx: RenderContext): string {
     '',
     skillText(skill, 'whatsapp', ctx),
     '',
-    stateBlock(ctx),
+    stateBlock(skill, ctx),
   ].join('\n')
 }
 
@@ -290,7 +364,7 @@ function followUpPrompt(skill: ParsedSkill, ctx: RenderContext): string {
     '',
     skillText(skill, 'follow_up', ctx),
     '',
-    stateBlock(ctx),
+    stateBlock(skill, ctx),
   ].join('\n')
 }
 

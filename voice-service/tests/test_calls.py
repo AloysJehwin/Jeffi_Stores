@@ -18,6 +18,17 @@ def test_unanswered_outcomes_map_from_the_provider() -> None:
     assert terminal_event(call(), 50) is None  # still ringing
 
 
+def test_what_was_spent_while_it_rang_is_reported_when_nobody_answers() -> None:
+    usage = {"tts": {"provider": "sarvam", "model": "bulbul:v3", "chars": 42}}
+    for status, kind, reason in (
+        (CallStatus.NO_ANSWER, "no_answer", "no_answer"),
+        (CallStatus.BUSY, "busy", "busy"),
+        (CallStatus.FAILED, "error", "failed"),
+        (CallStatus.COMPLETED, "no_answer", "completed_unanswered"),
+    ):
+        assert terminal_event(call(provider_status=status, usage=usage), 50) == (kind, {"reason": reason, "usage": usage})
+
+
 def test_answered_call_waits_for_both_provider_and_pipeline() -> None:
     c = call(answered_at=10, stream_started_at=10.5)
     assert terminal_event(c, 20) is None

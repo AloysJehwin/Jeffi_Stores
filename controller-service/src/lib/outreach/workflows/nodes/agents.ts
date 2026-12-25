@@ -6,8 +6,8 @@ import { agentRefs, resolveAgent, type PickedAgent } from './agent-pick'
 import { ask, asData, clip, DATA_RULE, gatewayChat, metered, parseJsonObject } from './ai-util'
 import { buildInputs, childContract } from './callable'
 import { appendTurns, keepOf, loadMemory, memorySubject, memoryText, type Memory } from './memory'
-import { actorOf, agentInputs, at, callContext, errText, minutesOf } from './shared'
-import type { NodeContext, NodeExecutor } from './types'
+import { actorOf, agentInputs, at, callContext, errText, minutesOf, untilBookedCall } from './shared'
+import { stepKey, type NodeContext, type NodeExecutor } from './types'
 
 /**
  * Supervisor: the gateway model reads the text and names the agent whose title and description fit best. The exit is the
@@ -89,7 +89,7 @@ export const agentTeam: NodeExecutor = {
           context: callContext(ctx),
           inputs: agentInputs(agent.inputs, ctx),
           source: jobSource(ctx),
-          sourceRef: `workflow:${ctx.run.id}:${ctx.node.id}:${ctx.run.steps}:${agent.id}`,
+          sourceRef: `workflow:${ctx.run.id}:${ctx.node.id}:${stepKey(ctx)}:${agent.id}`,
           actor: { id: null, label: actorOf(ctx) },
         })
       } catch (e) {
@@ -110,6 +110,8 @@ export const agentTeam: NodeExecutor = {
   async resume(ctx, event) {
     const results = priorResults(ctx).map(r => ({ ...r }))
     if (event === 'timeout') {
+      const booked = await untilBookedCall(ctx, results.filter(running).map(r => r.jobId as string))
+      if (booked) return booked
       for (const r of results.filter(running)) {
         if (r.jobId) await cancelJob(r.jobId, actorOf(ctx), 'workflow_timeout').catch(() => {})
         r.status = 'timeout'
@@ -200,7 +202,7 @@ export async function runWorkflowTool(ctx: NodeContext, tool: WorkflowTool, args
   const built = buildInputs(tool.inputs, args)
   if ('error' in built) return { status: 'failed', error: built.error }
   const { startRun } = await import('../runs')
-  const sourceRef = `call:${ctx.run.id}:${ctx.node.id}:${ctx.run.steps}:${n}`
+  const sourceRef = `call:${ctx.run.id}:${ctx.node.id}:${stepKey(ctx)}:${n}`
   const contactId = ctx.run.subject_type === 'contact' ? ctx.run.subject_id : null
   const r = await startRun({
     workflowId: tool.workflowId,

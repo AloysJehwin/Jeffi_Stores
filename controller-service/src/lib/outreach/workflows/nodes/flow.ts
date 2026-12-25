@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto'
 import { buildInputs, childContract } from './callable'
 import { at, errText, minutesOf } from './shared'
 import { nextTimeOfDay, parseWhen } from './time'
-import type { NodeExecutor } from './types'
+import { stepKey, type NodeExecutor } from './types'
 
 const MAX_DEPTH = 3
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -38,7 +38,7 @@ export const flowSubworkflow: NodeExecutor = {
         childData = built.data
       }
       const { startRun } = await import('../runs')
-      const sourceRef = `sub:${ctx.run.id}:${ctx.node.id}:${ctx.run.steps}`
+      const sourceRef = `sub:${ctx.run.id}:${ctx.node.id}:${stepKey(ctx)}`
       const r = await startRun({
         workflowId,
         subject: ctx.config.subject === 'none' || !ctx.run.subject_id ? { type: 'none' } : { type: 'contact', id: ctx.run.subject_id },

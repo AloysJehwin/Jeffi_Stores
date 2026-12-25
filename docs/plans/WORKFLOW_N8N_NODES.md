@@ -85,7 +85,8 @@ tool).
   `{{= $fromAI('city', 'The city the caller named', 'string') }}`. The model fills those values when it calls the tool;
   every other field stays fixed or an expression.
 - **What the model sees.** The tool's name is the node name and its description is the node's "Tool description"
-  (default: the operation's). Its arguments are the `$fromAI` keys.
+  (default: the operation's). Its arguments are the `$fromAI` keys; one the model puts inside an object of its own
+  (`contact.phone`) counts as that key, and everything else it sends is dropped.
 - **Running it.** The engine runs the node's own executor with those arguments, so a tool gets the node's guards
   (consent, opt-out, DLT, quiet hours, wallet) and nothing else.
 - **On a live call.** The call's tool request (`/internal/outreach/calls/[callId]/tools/[tool]`, `runTool`) runs the node

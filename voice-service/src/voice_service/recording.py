@@ -27,6 +27,10 @@ class RecordingGate:
     def queue_notice(self) -> None:
         self.notice_queued = True
 
+    def drop_notice(self) -> None:
+        """It won't be heard to its end: nothing said from here on may pass for it."""
+        self.notice_queued = self._notice_playing = False
+
     def on_bot_started(self) -> None:
         if self.notice_queued and not self.open:
             self._notice_playing = True

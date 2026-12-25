@@ -101,7 +101,7 @@ BODY = {"callId": "call-1", "to": "+919876543210", "from": "+911400000000", "lan
 def echo_stream(pod: Pod):  # type: ignore[no-untyped-def]
     """Stands in for the pipeline: says who served the stream, echoes one message, hangs up."""
 
-    async def run_stream(websocket: Any, call: Any, stream_id: str) -> None:
+    async def run_stream(websocket: Any, call: Any, stream_id: str, _opened_at: float | None = None) -> None:
         pod.served.append((call.call_id, stream_id))
         await websocket.send_text(json.dumps({"servedBy": pod.addr, "callId": call.call_id}))
         msg = await websocket.receive_text()
@@ -192,7 +192,7 @@ async def test_a_provider_hangup_reaches_the_owner(settings: Settings, tmp_path:
     async with cluster(settings, tmp_path) as ([a, b], _):
         ended = asyncio.Event()
 
-        async def run_stream(websocket: Any, call: Any, stream_id: str) -> None:
+        async def run_stream(websocket: Any, call: Any, stream_id: str, _opened_at: float | None = None) -> None:
             from starlette.websockets import WebSocketDisconnect
 
             await websocket.send_text("hi")

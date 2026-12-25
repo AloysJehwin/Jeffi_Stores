@@ -54,7 +54,7 @@ async def serve(controller_url: str, port: int, live: bool, script: str, out: Pa
         if why:
             log(why)
             return 2
-        h.phone.default_plan = lambda call_id: CallPlan(call_id=call_id, turns=[t for t in turns], max_s=sc.max_s)
+        h.phone.default_plan = lambda call_id: CallPlan(call_id=call_id, turns=[t for t in turns], ring_s=h.ring_s, max_s=sc.max_s)
         print(json.dumps({"ready": True, "voiceUrl": h.url("voice"), "phoneUrl": h.url("phone"),
                           "providers": providers.label(), "claude": note if live else "mocked", "script": script}), flush=True)
         await stop.wait()

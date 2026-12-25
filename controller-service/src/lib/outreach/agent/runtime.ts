@@ -2,11 +2,11 @@ import { randomUUID } from 'crypto'
 import { resolveRecipientLocale } from '@jeffi/i18n'
 import { outreachPool } from '../db'
 import { recordEvent } from '../events'
-import { corrections, jobName, nameOf, otherBusinessThan, otherName, personSaid, saidBrief, type FactKey } from '../lead-facts'
+import { nameOf, saidBrief } from '../lead-facts'
 import { getProgramState } from '../program-state'
 import { isTestNumber, mayReach } from '../reach'
 import { getProgram } from '../programs/_registry'
-import { asLanguage, greeting, LINES, LISTING_FACTS, PLACE_FACTS, shopperGreeting } from '../prompt'
+import { asLanguage, greeting, LINES, shopperGreeting, withRecordingNotice } from '../prompt'
 import { hadAnsweredCall, loadCallContext, MAX_DURATION_S, previewLinkSent, readVoiceSettings, SILENCE_S, type CallSession } from '../session'
 import { InvalidTransitionError, transition } from '../state'
 import { isSuppressed } from '../suppress'
@@ -16,17 +16,19 @@ import { appendCallLog, dialFailureLine, dialingLine, linkCallToStep, type CallL
 import { sendOutreachText, windowOpen } from '../whatsapp'
 import { callCounts, inCallingWindow, nextWindowTime, place } from '../worker'
 import { allowedTools, llmSchemas } from './catalog'
-import { withConsentArgs } from './consent'
+import { CONSENT_REFUSALS, nodeTakesConsent, takesConsent, withConsent, withConsentArgs } from './consent'
 import { agentCallQuota, deniesBeingAi, istDayStart, turnBudget } from './guards'
 import { invokeTool } from './invoke'
-import { cancelJob, completeJob, failJob, jobOfRun, liveJobOf, phoneBusy, setJobStatus, SHOWCASE_PROGRAM, toJob } from './jobs'
+import { cancelJob, completeJob, failJob, jobOfCall, jobOfRun, liveJobOf, phoneBusy, setJobStatus, SHOWCASE_PROGRAM, toJob } from './jobs'
 import { effectiveLimits, UNLIMITED_LIMITS } from './limits'
 import { getAgentModel } from './model'
 import * as runs from './runs'
+import { isPublished, siteLinkSent, siteLive, siteOf, testSince } from './site-state'
 import { callLanguage, personaNameFor, renderSystemPrompt, STORE_NAME } from './skill/render'
 import { loadJobSkill, loadRunSkill, resolveSkillForContact } from './skill/store'
+import { callSlots } from './slots'
 import { shopperConsent } from './store/consent'
-import type { AgentAttachment, AgentLimits, AgentModelRequest, AgentRunRow, AgentTaskRow, AgentTrigger, JobContext, JobRow, LlmToolSchema, RenderContext, ResolvedSkill, ToolMeta } from './types'
+import type { AgentAttachment, AgentLimits, AgentModelRequest, AgentRunRow, AgentTaskRow, AgentTrigger, JobContext, JobRow, LlmToolSchema, RenderContext, ResolvedSkill, ToolContext, ToolMeta } from './types'
 import { fallbackLine, OPT_OUT_CONFIRMATION, transcript } from './wa-lines'
 
 // The outreach agent's runtime (docs/plans/OUTREACH_AGENT_SKILLS.md §3): which skill a contact runs, the voice session
@@ -102,10 +104,17 @@ export interface VoiceAgentContext {
   language: OutreachLanguage
 }
 
+/** A call keeps its job's run once the outcome has closed both: it goes on when they speak over the goodbye. */
+async function runOfCall(callId: string): Promise<{ run: AgentRunRow; skill: ResolvedSkill; job: JobRow } | null> {
+  const job = await jobOfCall(callId)
+  const run = job ? await runs.getJobRun(job.id) : null
+  return job && run ? { run, skill: await loadRunSkill(run), job } : null
+}
+
 export async function voiceAgentContext(callId: string, now: Date = new Date()): Promise<VoiceAgentContext | null> {
   const ctx = await loadCallContext(callId)
   if (!ctx) return null
-  const { run, skill, job } = await ensureRun(ctx.contact, now)
+  const { run, skill, job } = (await runOfCall(callId)) ?? (await ensureRun(ctx.contact, now))
   const unlimited = isTestJob(job)
   return {
     call: ctx.call,
@@ -126,51 +135,29 @@ const isTestJob = (job: Pick<JobRow, 'context'> | null | undefined): boolean => 
 const taskContext = (skill: ResolvedSkill, job: JobRow | null): Pick<RenderContext, 'audience' | 'inputs' | 'refs'> =>
   job ? { audience: skill.skill.meta.audience, inputs: job.inputs, refs: job.refs } : {}
 
-/**
- * The prompt slots a workflow call's facts fill (else the contact's columns), and the facts left for the facts block.
- * What they said themselves beats the call's facts. A business or trade they corrected, or a call about another business
- * than the lead row's that nobody has confirmed yet, drops the listing's numbers: they may be the other business's.
- */
-export function callSlots(job: JobRow | null, contact: OutreachContact) {
-  const jc = (job?.context ?? {}) as Partial<JobContext>
-  const f = jc.facts ?? {}
-  const left = { ...f }
-  const stale = corrections(contact)
-  const unsure = otherBusinessThan(contact, jobName(f))
-  if (stale.name || stale.trade || unsure) for (const k of LISTING_FACTS) delete left[k]
-  if (stale.name || stale.place || unsure) for (const k of PLACE_FACTS) delete left[k]
-  const pick = (keys: string[], key: FactKey, own: string | null): string | null => {
-    let found: string | null = null
-    for (const k of keys) {
-      if (f[k] !== undefined && f[k] !== null && String(f[k]) !== '') {
-        delete left[k]
-        found = String(f[k])
-        break
-      }
-    }
-    return personSaid(contact, key) && own ? own : (found ?? own)
-  }
-  const business = pick(['business_name', 'store_name', 'business'], 'businessName', contact.business_name) ?? ''
-  const owner = pick(['owner_name', 'name'], 'ownerName', contact.owner_name)
-  const category = pick(['category', 'business_type'], 'whatTheyDo', contact.category)
-  const city = pick(['city'], 'city', contact.city)
-  const confirmed = personSaid(contact, 'whatTheyDo') && personSaid(contact, 'city')
-  // The listing is theirs once they gave the business name themselves and the call is about that same business.
-  const named = jobName(f)
-  const listingConfirmed = personSaid(contact, 'businessName') && !stale.name && !(named && otherName(nameOf(contact), named))
-  return { business, owner, category, city, confirmed, listingConfirmed, facts: left, instruction: jc.instruction }
-}
+/** The place facts the prompt lists on their own (on file, or as they said them), out of a lead's other facts. */
+const withoutPlace = (facts: Record<string, string | number | boolean>) => Object.fromEntries(Object.entries(facts).filter(([k]) => !['address', 'hours', 'opening_hours'].includes(k)))
 
 const LINK_STATES: ReadonlySet<string> = new Set(['preview_sent', 'published', 'claimed'])
-/** A draft whose link never reached them (the send failed) is not "started": the agent may send it again. */
-const previewSent = async (c: OutreachContact): Promise<boolean> => !!c.showcase_site_id && (LINK_STATES.has(c.status) || (await previewLinkSent(c.id)))
+/** Where their site stands, for the prompt. A draft whose link never reached them (the send failed) is told as such: the agent may send it again. */
+async function siteState(ctx: Pick<ToolContext, 'contact' | 'job' | 'unlimited'>): Promise<Pick<RenderContext, 'previewStarted' | 'previewSent' | 'published'>> {
+  const c = ctx.contact
+  if (!c.showcase_site_id) return { previewStarted: false, previewSent: false, published: isPublished(c) }
+  const site = await siteOf(c)
+  const [sent, published] = await Promise.all([testSince(ctx) ? siteLinkSent(ctx, site) : LINK_STATES.has(c.status) || previewLinkSent(c.id), siteLive(ctx, site)])
+  return { previewStarted: true, previewSent: sent, published }
+}
 
 const asSchema = (t: LlmToolSchema, m?: ToolMeta): LlmToolSchema => ({ ...t, ...(m?.timeoutS ? { timeoutS: m.timeoutS } : {}), ...(m?.filler ? { filler: m.filler } : {}), ...(typeof m?.cancelOnInterrupt === 'boolean' ? { cancelOnInterrupt: m.cancelOnInterrupt } : {}), ...(m?.background ? { background: true } : {}) })
 
 /** The attached tools of a workflow call: the always-on tools, the attached catalog tools (and setOutcome when exits are outcomes), then the canvas-built ones. */
 export function attachmentTools(a: AgentAttachment): LlmToolSchema[] {
-  const builtin = withConsentArgs(llmSchemas(allowedTools('voice', [...a.tools, ...(a.outcomes?.length ? ['setOutcome'] : [])]))).map(t => asSchema(t, a.meta[t.name]))
-  return [...builtin, ...a.custom.map(c => asSchema({ name: c.name, description: c.description, input_schema: c.inputSchema }, a.meta[c.name]))]
+  const builtin = withConsentArgs(llmSchemas(allowedTools('voice', [...a.tools, ...(a.outcomes?.length ? ['setOutcome'] : [])]), 'voice')).map(t => asSchema(t, a.meta[t.name]))
+  const custom = a.custom.map(c => {
+    const schema: LlmToolSchema = { name: c.name, description: c.description, input_schema: c.inputSchema }
+    return asSchema(nodeTakesConsent(c) ? withConsent(schema) : schema, a.meta[c.name])
+  })
+  return [...builtin, ...custom]
 }
 
 /** Tells the model which outcome codes it may record. */
@@ -189,15 +176,17 @@ export async function buildVoiceSession(callId: string, now: Date = new Date()):
   const shopper = (skill.skill.meta.audience === 'shopper' || skill.skill.meta.audience === 'owner') && !!job
   // An AI Agent with memory "none" starts every call fresh: no brief of earlier calls, no "continuing".
   const fresh = attached?.memory === 'none'
-  const [{ settings }, testNumbers, known, continuing, sent] = await Promise.all([
+  const [{ settings }, testNumbers, known, continuing, site] = await Promise.all([
     readVoiceSettings(),
     getProgramState(settingsProgram(contact)).then(s => s.test_numbers ?? [], () => [] as string[]),
     shopper || fresh ? {} : saidBrief(contact),
     fresh ? Promise.resolve(false) : hadAnsweredCall(contact.id, call.id),
-    shopper ? Promise.resolve(false) : previewSent(contact),
+    siteState(ctx),
   ])
   const personaName = personaNameFor(skill.skill, language)
   const consentWhatsApp = !!contact.consent_whatsapp_at
+  const called = call.direction === 'inbound'
+  const tools = attached ? attachmentTools(attached) : withConsentArgs(llmSchemas(allowedTools('voice', skill.skill.meta.tools.voice), 'voice'))
   return {
     language,
     persona: { name: personaName, voiceId: speech?.tts?.voice || (settings.sarvam.voices[language] ?? '') },
@@ -214,20 +203,23 @@ export async function buildVoiceSession(callId: string, now: Date = new Date()):
       status: contact.status,
       now,
       continuing,
+      called,
       consentWhatsApp,
-      previewStarted: !!contact.showcase_site_id,
-      previewSent: sent,
-      published: contact.status === 'published' || contact.status === 'claimed',
+      ...site,
       known,
+      ...(shopper ? {} : { onFile: slots.onFile, missing: slots.missing }),
+      tools: tools.map(t => t.name),
+      consentTools: tools.filter(takesConsent).map(t => t.name),
       scriptVersion: skill.ref,
       ...taskContext(skill, job),
-      facts: slots.facts,
+      facts: shopper ? slots.facts : withoutPlace(slots.facts),
       instruction: attached?.outcomes?.length ? [slots.instruction, outcomesLine(attached.outcomes)].filter(Boolean).join('\n') : slots.instruction,
     }),
-    greeting: attached?.greeting ? attached.greeting : shopper
-      ? shopperGreeting({ language, personaName, store: STORE_NAME, name: slots.owner?.trim().split(/\s+/)[0] ?? null, continuing })
-      : greeting({ language, personaName, business: slots.business, owner: slots.owner, continuing }),
-    tools: attached ? attachmentTools(attached) : withConsentArgs(llmSchemas(allowedTools('voice', skill.skill.meta.tools.voice))),
+    // Nothing is recorded before the greeting, so an agent's own one announces the recording too.
+    greeting: attached?.greeting ? withRecordingNotice(attached.greeting, language, attached.announced) : shopper
+      ? shopperGreeting({ language, personaName, store: STORE_NAME, name: slots.owner?.trim().split(/\s+/)[0] ?? null, continuing, now })
+      : greeting({ language, personaName, business: slots.business, owner: slots.owner, continuing, now, called }),
+    tools,
     ...(attached ? { maxToolCallsPerTurn: attached.maxToolCallsPerTurn } : {}),
     ...(speech ? { speech } : {}),
     ...(attached?.llm ? { llm: attached.llm } : {}),
@@ -236,6 +228,7 @@ export async function buildVoiceSession(callId: string, now: Date = new Date()):
     silenceS: SILENCE_S,
     // voice-service's default apology promises a WhatsApp message; only make that promise with consent.
     apology: consentWhatsApp ? LINES[language].apologyWhatsApp : LINES[language].apologyCallBack,
+    consentWhatsApp,
     testNumbers,
     scriptVersion: skill.ref,
     skillRef: skill.ref,
@@ -293,12 +286,13 @@ export async function runAgentTurn(input: { contact: OutreachContact; channel: '
   const meta = skill.skill.meta
   const personaName = personaNameFor(skill.skill, lang)
   const known = job ? {} : saidBrief(contact)
-  const [continuing, sent] = await Promise.all([hadAnsweredCall(contact.id), job ? Promise.resolve(false) : previewSent(contact)])
+  const { onFile, missing } = job ? { onFile: undefined, missing: undefined } : callSlots(null, contact)
+  const [continuing, site] = await Promise.all([hadAnsweredCall(contact.id), siteState({ contact, job, unlimited: isTestJob(job) })])
   const system = renderSystemPrompt(skill.skill, {
     channel,
     language: lang,
     personaName,
-    business: contact.business_name ?? '',
+    business: nameOf(contact),
     owner: contact.owner_name,
     category: contact.category,
     city: contact.city,
@@ -306,10 +300,10 @@ export async function runAgentTurn(input: { contact: OutreachContact; channel: '
     now,
     continuing,
     consentWhatsApp: !!contact.consent_whatsapp_at,
-    previewStarted: !!contact.showcase_site_id,
-    previewSent: sent,
-    published: contact.status === 'published' || contact.status === 'claimed',
+    ...site,
     known,
+    onFile,
+    missing,
     scriptVersion: skill.ref,
     trigger,
     windowOpen: windowOpen(contact, now),
@@ -324,7 +318,7 @@ export async function runAgentTurn(input: { contact: OutreachContact; channel: '
     else messages.push({ role: 'user', content: note })
   }
 
-  const schemas = llmSchemas(allowedTools(channel, meta.tools[channel]))
+  const schemas = llmSchemas(allowedTools(channel, meta.tools[channel]), channel)
   const model = getAgentModel()
   const used: string[] = []
   let text = ''
@@ -393,16 +387,20 @@ export async function runAgentTurn(input: { contact: OutreachContact; channel: '
 // ---- after a call ----
 
 /**
- * The call's last startPreview sent no link (no consent, the send refused or failed, the tool failed) and none reached
- * them since: logged as preview_pending with the reason, for the workflow's link step, the follow-up turn and the team.
+ * The call's last startPreview sent no link (no consent, the send refused or failed, the tool failed) and none reached them
+ * on this call: logged as preview_pending with the reason, for the workflow's link step, the follow-up turn and the team.
  */
 export async function notePendingPreview(callId: string, contactId: string): Promise<boolean> {
+  // A canvas tool leaves a row of its own behind the tool's, without what came of it.
   const r = await outreachPool().query(
-    `SELECT data FROM outreach_events WHERE contact_id = $1 AND call_id = $2 AND kind = 'tool_call' AND data->>'tool' = 'startPreview' ORDER BY created_at DESC LIMIT 1`,
+    `SELECT data FROM outreach_events WHERE contact_id = $1 AND call_id = $2 AND kind = 'tool_call' AND data->>'tool' = 'startPreview'
+      ORDER BY data->'detail' IS NULL, created_at DESC LIMIT 1`,
     [contactId, callId]
   )
   const last = r.rows[0]?.data as { ok?: boolean; error?: string; detail?: { messageId?: string; alreadySent?: boolean; whatsapp?: string; error?: string; siteId?: string } } | undefined
-  if (!last || (last.ok && (last.detail?.messageId || last.detail?.alreadySent)) || (await previewLinkSent(contactId))) return false
+  // To someone who said no to WhatsApp on this call nothing is owed when they have an earlier link.
+  const since = CONSENT_REFUSALS.has(last?.error ?? '') ? null : callId
+  if (!last || (last.ok && (last.detail?.messageId || last.detail?.alreadySent)) || (await previewLinkSent(contactId, since))) return false
   const d = last.detail
   await recordEvent(contactId, 'preview_pending', { callId, actor: AGENT_ACTOR, data: { reason: last.error ?? d?.whatsapp ?? 'not_sent', ...(d?.error ? { error: d.error } : {}), siteId: d?.siteId ?? null } })
   return true
@@ -418,10 +416,12 @@ export async function onCallEnded(callId: string, type: string, now: Date = new 
     if (call.answered_at) await notePendingPreview(call.id, call.contact_id).catch(e => log('pending preview not noted', e))
     const contact = await freshContact(call.contact_id)
     if (contact) {
-      const open = await runs.getOpenRun(contact.id)
+      const [open, own] = await Promise.all([runs.getOpenRun(contact.id), jobOfCall(call.id)])
       // A workflow's call: its node closes the job and the workflow decides what follows (retry, call-back, WhatsApp), so no
-      // second retry, follow-up task or queued job starts here.
-      if (open?.job_id && (await jobOfRun(open))?.source_ref?.startsWith('workflow:')) return
+      // second retry, follow-up task or queued job starts here. By the call, since its outcome has already closed the run.
+      if ((own ?? (await jobOfRun(open)))?.source_ref?.startsWith('workflow:')) return
+      // Its job is closed and the next one has the contact: this call's end is not about that one.
+      if (own && open?.job_id && open.job_id !== own.id) return
       if (isTaskContact(contact) && open?.job_id) return await onJobCallEnded(call, type, contact, open, now)
     }
     if (!contact || !ENGAGED.has(contact.status) || contact.handoff_at || (await stopped(contact))) return
@@ -536,7 +536,7 @@ async function dialFor(contact: OutreachContact, what: DialFor, now: Date, link?
   await pool.query(`INSERT INTO outreach_calls (id, contact_id, provider, language, status) VALUES ($1, $2, $3, $4, 'queued')`, [callId, contact.id, provider, language])
   await pool.query(`UPDATE outreach_contacts SET last_call_id = $2, updated_at = now() WHERE id = $1`, [contact.id, callId])
   // A task call is an 'agent_call' (counted by the quota); a job's call is a 'job_call'.
-  await recordEvent(contact.id, what.kind === 'task' ? 'agent_call' : 'job_call', { callId, actor: AGENT_ACTOR, data: what.kind === 'task' ? { taskId: what.task.id, language } : { jobId: what.job.id, language } })
+  await recordEvent(contact.id, what.kind === 'task' ? 'agent_call' : 'job_call', { callId, actor: AGENT_ACTOR, data: what.kind === 'task' ? { taskId: what.task.id, language, ...(job ? { jobId: job.id } : {}) } : { jobId: what.job.id, language } })
   // Linked before dialling, so the first events already reach the run's log.
   if (link) {
     await linkCallToStep(callId, link)
@@ -558,7 +558,7 @@ async function dialFor(contact: OutreachContact, what: DialFor, now: Date, link?
 }
 
 /** Rings an engaged contact for a task: no status move, no attempt, like the language redial. */
-export const dialAgentCall = (contact: OutreachContact, task: AgentTaskRow, now: Date): Promise<DialAgentResult> => dialFor(contact, { kind: 'task', task }, now)
+export const dialAgentCall = (contact: OutreachContact, task: AgentTaskRow, now: Date, opts?: { unlimited?: boolean }): Promise<DialAgentResult> => dialFor(contact, { kind: 'task', task }, now, undefined, opts)
 
 /** Rings a contact for a task-agent job that already has its run (a workflow's call node): the same gates as the job runner's first call. */
 export const dialJobCall = (contact: OutreachContact, job: JobRow, now: Date, link?: CallLink, opts?: { unlimited?: boolean }): Promise<DialAgentResult> => dialFor(contact, { kind: 'job', job }, now, link, opts)
@@ -590,7 +590,8 @@ export async function runDueAgentTasks(now: Date = new Date(), limit = 10): Prom
         continue
       }
       if (task.kind === 'call') {
-        const r = await dialAgentCall(contact, task, now)
+        // A workflow's test number booked it without a limit, so it is dialled without one.
+        const r = await dialAgentCall(contact, task, now, { unlimited: isTestJob(await jobOfRun(run)) })
         if ('callId' in r) {
           await runs.finishTask(task.id, 'done', { callId: r.callId })
           sum.ran++

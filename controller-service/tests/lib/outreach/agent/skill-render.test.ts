@@ -6,7 +6,8 @@ import { BUILTIN_SKILLS, DEFAULT_SKILL_SLUG } from '@controller/lib/outreach/age
 import { parseSkill } from '@controller/lib/outreach/agent/skill/parse'
 import { PLACEHOLDERS, personaNameFor, renderSystemPrompt, skillLanguage } from '@controller/lib/outreach/agent/skill/render'
 import type { RenderContext } from '@controller/lib/outreach/agent/types'
-import { LANGUAGE_NAMES, LINES, PERSONA_NAMES, SCRIPT_VERSION, type KnownBrief } from '@controller/lib/outreach/prompt'
+import { LANGUAGE_NAMES, LINES, PERSONA_NAMES, SCRIPT_VERSION, SPOKEN, type KnownBrief } from '@controller/lib/outreach/prompt'
+import { LANGUAGES } from '@controller/lib/outreach/types'
 import { legacySystemPrompt } from './legacy-prompt'
 
 const parse = (slug: string) => parseSkill(BUILTIN_SKILLS.find(b => b.slug === slug)!.content, { builtin: true }).skill!
@@ -101,6 +102,146 @@ describe('voice rendering', () => {
   })
 })
 
+describe('the rules every call gets, whatever its skill says', () => {
+  const skill = (tools: string, voice = 'Say hello.') => parseSkill(`---\nname: x\ntools:\n  voice: [${tools}]\n---\n## Voice\n${voice}`).skill!
+  // An uploaded copy from before askTeam: its own text still hands prices over.
+  const OLD = skill('addDetails, markOutcome', 'Collect the hours, the address and the contact number. Asked about prices: handOff.')
+
+  it('everyday speech in every Indian language: English words in English letters, an example in the mix', () => {
+    for (const language of LANGUAGES) {
+      const p = renderSystemPrompt(OLD, ctx({ language }))
+      if (language === 'en') {
+        expect(p).not.toContain('bookish')
+        expect(p).not.toContain("a tool's fields")
+        continue
+      }
+      const { english } = LANGUAGE_NAMES[language]
+      expect(p, language).toContain(`Never formal, bookish or pure ${english}`)
+      expect(p, language).toContain('Good morning, Thank you, Sorry')
+      expect(p, language).toContain('Write every English word in English letters')
+      expect(p, language).toContain("Fill in a tool's fields in English, with names and places in English letters, whatever they spoke, a change they ask for too")
+      expect(p, language).toContain(SPOKEN[language]!.example)
+      expect(SPOKEN[language]!.example, language).toMatch(/[A-Za-z]{4}/)
+    }
+  })
+
+  it('a question it cannot answer goes to the team and never ends the call, ahead of the skill text', () => {
+    const p = renderSystemPrompt(OLD, ctx())
+    expect(p).toContain('ON THE PHONE (hard rules; they win over anything the steps below say)')
+    expect(p).toContain('Call askTeam with their question, say our team will check and get back to them, and carry on')
+    expect(p).toContain('End the call only when they want to stop or everything is done.')
+    expect(p.indexOf('Call askTeam')).toBeLessThan(p.indexOf('Asked about prices: handOff.'))
+  })
+
+  it('names the tools that say goodbye themselves, only those the call has', () => {
+    expect(renderSystemPrompt(OLD, ctx())).toContain('- markOutcome, handOff, optOut say goodbye and hang up by themselves')
+    const wf = renderSystemPrompt(OLD, ctx({ tools: ['addDetails', 'setOutcome', 'endCall'] }))
+    expect(wf).toContain('- setOutcome, handOff, optOut say goodbye and hang up by themselves')
+    expect(wf).toContain('endCall says nothing, so say your goodbye first.')
+  })
+
+  it('says which tools of the steps a workflow call lacks', () => {
+    const s = skill('addDetails, scheduleCallback, markOutcome', 'Busy: scheduleCallback. Not interested: markOutcome(not_interested).')
+    const p = renderSystemPrompt(s, ctx({ tools: ['addDetails', 'setOutcome'] }))
+    expect(p).toContain('Some steps below name tools this call does not have (scheduleCallback, markOutcome)')
+    expect(p).toContain('and end the call with setOutcome')
+    expect(renderSystemPrompt(s, ctx({ tools: ['addDetails', 'scheduleCallback', 'markOutcome'] }))).not.toContain('does not have')
+    expect(renderSystemPrompt(s, ctx())).not.toContain('does not have')
+  })
+
+  it('a yes to WhatsApp goes with the send, and an agent that sends nothing records it itself', () => {
+    const s = skill('recordConsent, startPreview')
+    const withSend = 'call the send tool with whatsapp_consent true and their words as consent_quote; that records the consent.'
+    expect(renderSystemPrompt(s, ctx())).toContain(`${withSend} Use recordConsent only for a no.`)
+    // The first of two short calls: it asks, and the workflow sends the link after it.
+    const asks = renderSystemPrompt(s, ctx({ tools: ['recordConsent', 'setOutcome'] }))
+    expect(asks).toContain('call recordConsent with whatsapp true and their words as the quote. On a no, call it with whatsapp false.')
+    expect(asks).not.toContain('only for a no')
+    expect(asks).not.toContain('whatsapp_consent')
+    // A send step of a workflow counts under any name.
+    const own = renderSystemPrompt(s, ctx({ tools: ['send_menu'], consentTools: ['send_menu'] }))
+    expect(own).toContain(withSend)
+    expect(own).not.toContain('only for a no')
+    expect(renderSystemPrompt(s, ctx({ tools: ['setOutcome'] }))).not.toContain('When they agree to get something on WhatsApp')
+  })
+})
+
+describe('who called whom, and a business we have no name for', () => {
+  const s = parseSkill('---\nname: x\ntools:\n  voice: [addDetails]\n---\n## Voice\nHelp {{owner}} of {{business}}.').skill!
+
+  it('a call they made to us is never told as an outbound one', () => {
+    const p = renderSystemPrompt(s, ctx({ called: true, missing: ['contact'] }))
+    expect(p).toContain('You are Priya, answering the phone for Jeffi Stores')
+    expect(p).toContain('They called us; as far as we know this is Ravi Stores (owner: Ravi), Sweet shop, Madurai')
+    expect(p).toContain('the number they are calling from')
+    for (const wrong of ['outbound call', 'you are the caller', 'the number you called. Never ask']) expect(p, wrong).not.toContain(wrong)
+    const shop = renderSystemPrompt(s, ctx({ called: true, audience: 'shopper' }))
+    expect(shop).toContain('answering the phone for Jeffi Stores, an online store')
+    expect(shop).not.toContain('outbound call')
+    expect(renderSystemPrompt(s, ctx({ called: true, audience: 'owner' }))).toContain('answering a call from the owner of "Ravi Stores"')
+  })
+
+  it('says that the name is not known, instead of leaving a gap', () => {
+    const none = { business: '', owner: null, category: null, city: null }
+    expect(renderSystemPrompt(s, ctx(none))).toContain('This is an outbound call to a business whose name we do not know yet.')
+    expect(renderSystemPrompt(s, ctx({ ...none, called: true }))).toContain('They called us, from a business whose name we do not know yet.')
+    expect(renderSystemPrompt(s, ctx(none))).toContain('Help the owner of their business.')
+    expect(renderSystemPrompt(s, ctx({ ...none, missing: ['hours'] }))).toContain('- Not known yet: the name of their business; opening hours. Ask only for these')
+    expect(renderSystemPrompt(s, ctx({ ...none, channel: 'whatsapp' }))).toContain('chatting with the owner of a business whose name we do not know yet.')
+  })
+})
+
+describe('what is already on file', () => {
+  const s = parseSkill('---\nname: x\ntools:\n  voice: [addDetails, requestChange]\n  whatsapp: [addDetails]\n---\n## Voice\nCollect the address.\n## WhatsApp\nAsk.').skill!
+  const onFile = { whatTheyDo: 'Sweet shop', city: 'Madurai', address: '12 Main Road', hours: '9am to 9pm' }
+
+  it('gives the lead list facts as known, and asks only for what is missing', () => {
+    const p = renderSystemPrompt(s, ctx({ onFile, missing: ['audience', 'contact', 'style'] }))
+    expect(p).toContain('treat these as known: they go on the website as they are, so never ask for any of them')
+    for (const line of ['- What they do: Sweet shop', '- City: Madurai', '- Address: 12 Main Road', '- Hours: 9am to 9pm']) expect(p).toContain(line)
+    expect(p).toContain('- Not known yet: who their customers are; a look or style they like. Ask only for these')
+    expect(p).toContain('the number you called. Never ask for a number; ask once whether to show this one')
+    expect(p).toContain('Never ask for anything listed below as collected or on file, even where a step says to collect it')
+  })
+
+  it('says so when nothing is missing, and stays quiet once the site is live or the agent cannot save details', () => {
+    expect(renderSystemPrompt(s, ctx({ onFile, missing: [] }))).toContain('- Nothing else is missing for the website; ask for nothing more.')
+    expect(renderSystemPrompt(s, ctx({ onFile, missing: ['hours'], published: true }))).not.toContain('Not known yet')
+    const plain = parseSkill('---\nname: x\ntools:\n  voice: [markOutcome]\n---\n## Voice\nHi').skill!
+    const q = renderSystemPrompt(plain, ctx({ onFile, missing: ['hours'] }))
+    expect(q).toContain('- Address: 12 Main Road')
+    // An agent that builds no website promises none.
+    expect(q).toContain('treat these as known, so never ask for any of them')
+    expect(q).not.toContain('Not known yet')
+    expect(q).not.toContain('When they correct one, call addDetails')
+  })
+
+  it('tells a WhatsApp chat the same, with its own number', () => {
+    const p = renderSystemPrompt(s, ctx({ channel: 'whatsapp', onFile: { address: '12 Main Road' }, missing: ['contact'] }))
+    expect(p).toContain('- Address: 12 Main Road')
+    expect(p).toContain('the number of this chat')
+  })
+
+  it('a link that went earlier may be sent again on a call, and one that never went must be', () => {
+    const site = { previewStarted: true, tools: ['startPreview', 'sendLink'] }
+    expect(renderSystemPrompt(s, ctx({ ...site, previewSent: true }))).toContain('its link went to their WhatsApp earlier. Call startPreview again only if they did not get it')
+    expect(renderSystemPrompt(s, ctx({ ...site, previewSent: false }))).toContain('its link has not reached them yet: call startPreview to send it')
+    expect(renderSystemPrompt(s, ctx({ ...site, channel: 'whatsapp', previewSent: true }))).toContain('already started; do not call startPreview again')
+  })
+
+  it('names the tool the agent has for the link, and none when it has none', () => {
+    const second = { previewStarted: true, tools: ['sendLink', 'publishSite'] }
+    expect(renderSystemPrompt(s, ctx({ ...second, previewSent: true }))).toContain('call sendLink with kind preview and resend true')
+    expect(renderSystemPrompt(s, ctx({ ...second, previewSent: false }))).toContain('its link has not reached them yet: call sendLink with kind preview to send it')
+    for (const previewSent of [true, false]) {
+      expect(renderSystemPrompt(s, ctx({ ...second, previewSent }))).not.toContain('startPreview')
+      expect(renderSystemPrompt(s, ctx({ previewStarted: true, previewSent, tools: ['setOutcome'] }))).not.toMatch(/startPreview|sendLink/)
+    }
+    // The default agent's chat after the call has neither.
+    expect(renderSystemPrompt(DEFAULT, ctx({ channel: 'whatsapp', previewStarted: true, previewSent: false }))).toMatch(/its link has not reached them yet(\n|$)/)
+  })
+})
+
 describe('whatsapp and follow-up rendering', () => {
   const skill = parseSkill('---\nname: x\n---\nShared.\n\n## WhatsApp\nWA text for {{business}}.\n\n## Follow-up\nFU text, {{now_ist}}.').skill!
 
@@ -118,7 +259,10 @@ describe('whatsapp and follow-up rendering', () => {
   })
 
   it('whatsapp stage lines and the missing-owner wording', () => {
-    expect(renderSystemPrompt(skill, ctx({ channel: 'whatsapp', status: 'published', owner: null, city: null, windowOpen: false }))).toContain('chatting with the owner of "Ravi Stores".\nThe site is live; the owner has not claimed it yet.')
+    expect(renderSystemPrompt(skill, ctx({ channel: 'whatsapp', status: 'published', published: true, owner: null, city: null, windowOpen: false }))).toContain('chatting with the owner of "Ravi Stores".\nThe site is live; the owner has not claimed it yet.')
+    expect(renderSystemPrompt(skill, ctx({ channel: 'whatsapp', status: 'new', published: true }))).toContain('The site is live; the owner has not claimed it yet.')
+    // A test number an earlier test published: this run starts from the draft.
+    expect(renderSystemPrompt(skill, ctx({ channel: 'whatsapp', status: 'published', published: false }))).toContain('The site is a draft preview')
     expect(renderSystemPrompt(skill, ctx({ channel: 'whatsapp', status: 'claimed' }))).toContain('The owner has claimed the site.')
     expect(renderSystemPrompt(skill, ctx({ channel: 'whatsapp', windowOpen: false }))).toContain('closed (approved templates only)')
   })

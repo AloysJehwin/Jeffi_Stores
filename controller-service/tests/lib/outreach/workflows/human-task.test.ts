@@ -4,6 +4,7 @@ const h = vi.hoisted(() => ({ bell: vi.fn() }))
 vi.mock('@controller/lib/outreach/workflows/nodes/shared', () => ({
   at: (n: Date, m: number) => new Date(n.getTime() + m * 60_000),
   minutesOf: (v: unknown, f: number) => (Number.isFinite(Number(v)) && v !== '' && v != null ? Number(v) : f),
+  stopNote: (c: any) => (c.contact?.opted_out_at ? 'They asked not to be contacted again. ' : ''),
 }))
 vi.mock('@/lib/shared/admin-notify', () => ({ createAdminNotification: (...a: unknown[]) => h.bell(...a) }))
 
@@ -26,6 +27,13 @@ describe('human.task', () => {
       output: pending,
     })
     expect(h.bell).toHaveBeenCalledWith(expect.objectContaining({ type: 'workflow_task', title: 'Task for Support: Call Ravi', message: 'Parcel late', link: '/workflows/runs/r1', entityType: 'workflow_run', entityId: 'r1:task' }))
+  })
+
+  it('says first when they asked to be left alone', async () => {
+    const c = ctx({ title: 'Call Ravi', details: 'Parcel late' })
+    c.contact.opted_out_at = NOW.toISOString()
+    expect(await humanTask.execute(c)).toMatchObject({ output: { details: 'They asked not to be contacted again. Parcel late' } })
+    expect(h.bell).toHaveBeenCalledWith(expect.objectContaining({ message: 'They asked not to be contacted again. Parcel late' }))
   })
 
   it('works without an assignee or details, and times out after two days by default', async () => {

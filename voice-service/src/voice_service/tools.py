@@ -2,9 +2,9 @@
 
 Rules (plan §2, §8):
 - `say` from the controller is spoken verbatim and the LLM is not run again for that turn;
-- a filler plays if the controller takes longer than `filler_after_s`;
-- `end` hangs up after the speech; `redialLanguage` ends the call too and is reported in the terminal event so the
-  controller rings back in that language;
+- a filler plays if the controller takes longer than `filler_after_s`: the tool's own when it is in the call's language;
+- `end` hangs up after the speech, unless the caller goes on talking (pipeline.went_on; the LLM is told so);
+  `redialLanguage` ends the call too and is reported in the terminal event so the controller rings back in that language;
 - no false success: when the controller fails, the LLM sees ok=false and is told not to claim success;
 - a tool that times out may still finish on the controller: the LLM is told it is in progress and must not call it
   again, and that does not count toward the repeated-failure block;
@@ -50,6 +50,7 @@ STARTED_RESULT = {
     "status": "started",
     "note": "It runs in the background and you will be told when it finishes. Tell the caller briefly it is being done and carry on; do not call it again for the same thing.",
 }
+ENDS_NOTE = "The call ends now, unless they say something more. Then it goes on: answer them, and end it again when they are done."
 BACKGROUND_ACK_S = 5.0
 TURN_LIMIT_RESULT = {
     "ok": False,
@@ -213,7 +214,8 @@ class ToolDispatcher:
             log.warning("tool failed", callId=self.call_id, tool=name, error=type(e).__name__)
             self._failed(name, type(e).__name__)
             return None
-        line = meta.filler if meta and meta.filler else phrases.filler(self.language, self._fillers_played, self.filler_override)
+        own = meta.filler if meta and meta.filler and phrases.fits(meta.filler, self.language) else None
+        line = own or phrases.filler(self.language, self._fillers_played, self.filler_override)
         await (self.filler(line) if self.filler else self.speak(line, False))
         self._fillers_played += 1
         try:
@@ -257,6 +259,8 @@ def to_outcome(res: ToolResult | None) -> ToolOutcome:
         result["error"] = FAILED_RESULT["error"]
     redial = (res.redialLanguage or "").strip() or None
     ends = bool(res.end) or redial is not None
+    if res.end and redial is None:
+        result["note"] = ENDS_NOTE
     return ToolOutcome(result=result, say=say, end=bool(res.end), redial_language=redial, run_llm=not say and not ends)
 
 

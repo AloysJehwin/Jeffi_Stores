@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
-const h = vi.hoisted(() => ({ getAgent: vi.fn(), query: vi.fn(), aiChat: vi.fn(), createJob: vi.fn(), cancelJob: vi.fn() }))
+const h = vi.hoisted(() => ({ getAgent: vi.fn(), query: vi.fn(), aiChat: vi.fn(), createJob: vi.fn(), cancelJob: vi.fn(), untilBookedCall: vi.fn() }))
 vi.mock('@/lib/shared/ai-client', () => ({ aiChat: (...a: unknown[]) => h.aiChat(...a) }))
 vi.mock('@controller/lib/outreach/agent/skill/store', () => ({ getAgent: (...a: unknown[]) => h.getAgent(...a) }))
 vi.mock('@controller/lib/outreach/db', () => ({ outreachPool: () => ({ query: (...a: unknown[]) => h.query(...a) }) }))
@@ -12,6 +12,7 @@ vi.mock('@controller/lib/outreach/workflows/nodes/shared', () => ({
   at: (n: Date, m: number) => new Date(n.getTime() + m * 60_000),
   errText: (e: any) => String(e?.message || 'error'),
   minutesOf: (v: unknown, f: number) => (Number.isFinite(Number(v)) && v !== '' && v != null ? Number(v) : f),
+  untilBookedCall: (...a: unknown[]) => h.untilBookedCall(...a),
 }))
 
 import { agentRouter, agentTeam, teamPort } from '@controller/lib/outreach/workflows/nodes/agents'
@@ -24,6 +25,7 @@ const agent = (title: string, description = '', status = 'active') => ({ archive
 
 beforeEach(() => {
   vi.clearAllMocks()
+  h.untilBookedCall.mockResolvedValue(null)
   // A slug maps to an id of its own; the id maps to its agent.
   h.query.mockImplementation(async (_sql: string, [slug]: [string]) => ({ rows: slug === 'gone' ? [] : [{ id: `id-${slug}` }] }))
   h.getAgent.mockImplementation(async (id: string) => (id === 'id-support' ? agent('Support', 'Orders, refunds and delivery') : id === 'id-sales' ? agent('Sales', 'Prices and offers') : id === 'id-paused' ? agent('Paused', '', 'paused') : null))
@@ -152,6 +154,15 @@ describe('agent.team', () => {
     expect(r).toMatchObject({ port: 'partial', output: { timedOut: true } })
     expect(r.output.results[1].status).toBe('timeout')
     expect(await agentTeam.resume!(ctx({}, { n: { results: running } }), 'timeout')).toMatchObject({ port: 'failed' })
+  })
+
+  it('on timeout waits on for a call one of its running agents has booked, and cancels nobody', async () => {
+    const on = { kind: 'wait', wait: { event: 'agent.finished', match: { jobId: ['job-2'] }, timeoutAt: '2026-12-08T11:30:00.000Z' } }
+    h.untilBookedCall.mockResolvedValue(on)
+    const c = ctx({}, { n: { results: [{ ...running[0], status: 'completed' }, running[1]] } })
+    expect(await agentTeam.resume!(c, 'timeout')).toBe(on)
+    expect(h.untilBookedCall).toHaveBeenCalledWith(c, ['job-2'])
+    expect(h.cancelJob).not.toHaveBeenCalled()
   })
 
   it('teamPort', () => {

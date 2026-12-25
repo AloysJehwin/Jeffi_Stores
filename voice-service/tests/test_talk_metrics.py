@@ -19,8 +19,8 @@ def fed(bot: tuple[tuple[float, float], ...] = (), caller: tuple[tuple[float, fl
     return m
 
 
-def report(m: TalkMetrics, end: float | None = None) -> dict[str, Any]:
-    r = m.report(end)
+def report(m: TalkMetrics, end: float | None = None, hello_end: float | None = None) -> dict[str, Any]:
+    r = m.report(end, hello_end)
     assert r is not None
     return r
 
@@ -74,6 +74,31 @@ def test_the_agent_starting_over_the_caller_is_an_overtalk_from_300_ms() -> None
     m.caller_stopped(6.0)
     m.bot_stopped(7.0)
     assert report(m)["overTalks"] == 1
+
+
+def test_the_greeting_is_timed_from_the_pick_up_and_from_their_hello() -> None:
+    m = fed(bot=((11.7, 15.0), (16.0, 17.0)))
+    m.picked_up_at = 10.0
+    m.greeting_started(11.7)
+    m.greeting_started(16.0)  # the bot speaks again: not the greeting
+    r = report(m, hello_end=10.9)
+    assert (r["greetingDelayMs"], r["helloReplyMs"]) == (1700, 800)
+
+
+@pytest.mark.parametrize("hello_end", [None, 12.5], ids=["silent", "talked over"])
+def test_no_hello_before_the_greeting_means_no_reply_time(hello_end: float | None) -> None:
+    m = fed(bot=((11.7, 15.0),))
+    m.picked_up_at = 11.0
+    m.greeting_started(11.7)
+    r = report(m, hello_end=hello_end)
+    assert (r["greetingDelayMs"], r["helloReplyMs"]) == (700, None)
+
+
+def test_a_call_that_never_got_its_greeting_has_neither_time() -> None:
+    m = fed(caller=((10.2, 10.9),))
+    m.picked_up_at = 10.0
+    r = report(m, hello_end=10.9)
+    assert (r["greetingDelayMs"], r["helloReplyMs"]) == (None, None)
 
 
 def test_percentiles_interpolate_like_numpy() -> None:

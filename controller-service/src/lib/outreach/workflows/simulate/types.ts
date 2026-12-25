@@ -12,6 +12,8 @@ export interface SimToolCall {
 /** One exchange: the caller speaks, then the scripted model calls its tools in order and says its line. */
 export interface SimTurn {
   caller?: string
+  /** Said over the agent's goodbye: the end is off and the call goes on, as with voice-service. */
+  overGoodbye?: boolean
   tools?: SimToolCall[]
   /** What the model says after its tools; a tool's own spoken line (`say`) replaces it, as on a live call. */
   say?: string

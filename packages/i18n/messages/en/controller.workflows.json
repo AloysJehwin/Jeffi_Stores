@@ -4508,6 +4508,11 @@
         "measured": "The agent's longest stretch without the caller speaking, median over measured calls.",
         "improve": "Keep agent turns under about 20 seconds and break long explanations with a question."
       },
+      "greetingDelay": {
+        "label": "Greeting wait",
+        "measured": "How long the caller waits for the agent's first words: from the end of their hello, or from the pick-up when they say nothing. Median over calls.",
+        "improve": "About 1 second feels natural. The greeting is made ready while the phone rings, so a longer wait points to a slow voice service or phone line."
+      },
       "replyDelay": {
         "label": "Reply wait (p90)",
         "measured": "How long the caller waits for the agent to start replying once they stop: each call's 90th percentile, median over calls.",

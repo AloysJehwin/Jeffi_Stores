@@ -33,6 +33,7 @@ describe('validateSkill', () => {
       { name: 'addDetails', known: true, mandatory: false, channels: ['voice', 'whatsapp'] },
       { name: 'optOut', known: true, mandatory: true, channels: ['voice', 'whatsapp', 'follow_up'] },
       { name: 'handOff', known: true, mandatory: true, channels: ['voice', 'whatsapp', 'follow_up'] },
+      { name: 'askTeam', known: true, mandatory: true, channels: ['voice'] },
     ])
   })
 

@@ -1,52 +1,62 @@
 {
   "call": {
     "greeting": {
-      "owner": "নমস্কার! আমি Jeffi Stores থেকে {name} বলছি। আপনার তথ্য ঠিক রাখতে এই কলটি রেকর্ড হতে পারে। আমি কি {business}-এর {owner}-এর সাথে কথা বলছি?",
-      "business": "নমস্কার! আমি Jeffi Stores থেকে {name} বলছি। আপনার তথ্য ঠিক রাখতে এই কলটি রেকর্ড হতে পারে। আমি কি {business}-এর কারও সাথে কথা বলছি?",
-      "again": "আবার নমস্কার! আমি Jeffi Stores থেকে {name} বলছি। আপনার তথ্য ঠিক রাখতে এই কলটি রেকর্ড হতে পারে। এখন কি আবার শুরু করা যায়?"
+      "owner": "{hello}! আমি Jeffi Stores থেকে {name} বলছি। আপনার details ঠিক রাখতে এই call record হতে পারে। আমি কি {business}-এর {owner}-এর সাথে কথা বলছি?",
+      "business": "{hello}! আমি Jeffi Stores থেকে {name} বলছি। আপনার details ঠিক রাখতে এই call record হতে পারে। আমি কি {business}-এর কারও সাথে কথা বলছি?",
+      "again": "{hello}! আমি Jeffi Stores থেকে {name}, আবার call করছি। আপনার details ঠিক রাখতে এই call record হতে পারে। এখন কি কথা বলা যাবে?",
+      "called": "{hello}! Call করার জন্য thank you. আমি Jeffi Stores থেকে {name} বলছি। আপনার details ঠিক রাখতে এই call record হতে পারে। বলুন, কী help লাগবে?"
     },
-    "pitch": "আমরা লোকাল ব্যবসার জন্য ফ্রি ওয়েবসাইট বানিয়ে দিই। কথা বলতে বলতেই আমি {business}-এর জন্য একটা ওয়েবসাইট বানিয়ে দেখার লিঙ্ক পাঠাতে পারি। চাইবেন?",
-    "callback": "অবশ্যই, {when} আপনাকে আবার কল করব। ধন্যবাদ!",
-    "consentAsk": "এই নম্বরে WhatsApp-এ লিঙ্কটা পাঠাব?",
-    "aiAnswer": "আমি Jeffi Stores-এর AI অ্যাসিস্ট্যান্ট।",
-    "previewSent": "হয়ে গেছে! প্রিভিউ লিঙ্কটা আপনার WhatsApp-এ পাঠিয়েছি। আমরা যত কথা বলব, ততই সেটা ভরে উঠবে।",
-    "previewLater": "আপনার প্রিভিউ তৈরি। লিঙ্কটা একটু পরেই আপনার WhatsApp-এ চলে আসবে।",
-    "consentNeeded": "আপনার ওয়েবসাইট দেখাতে WhatsApp-এ লিঙ্ক পাঠাতে হবে। এই নম্বরে পাঠাব?",
-    "failedSoft": "দুঃখিত, এখন আমার দিক থেকে সেটা হল না। চলুন এগোই।",
-    "changeDone": "হয়ে গেছে, পরিবর্তনটা আপনার প্রিভিউতে আসছে। আর কিছু বদলাতে চান?",
-    "changeFailed": "দুঃখিত, এখন পরিবর্তনটা করতে পারলাম না। আমাদের টিম সেটা ঠিক করে দেবে।",
-    "publishNeedsConsent": "ওয়েবসাইট লাইভ করতে লিঙ্কগুলো WhatsApp-এ পাঠাতে হবে। এই নম্বরে পাঠাব?",
-    "published": "আপনার ওয়েবসাইট লাইভ হয়ে গেছে! লাইভ লিঙ্ক আর সেটা নিজের নামে নেওয়ার লিঙ্ক WhatsApp-এ পাঠিয়েছি। আপনার সাত দিনের ফ্রি ট্রায়াল আজ থেকে শুরু।",
-    "publishedNoLinks": "আপনার ওয়েবসাইট লাইভ হয়ে গেছে! আমাদের টিম লিঙ্কগুলো WhatsApp-এ পাঠিয়ে দেবে। আপনার সাত দিনের ফ্রি ট্রায়াল আজ থেকে শুরু।",
-    "publishFailed": "দুঃখিত, এখন লাইভ করতে পারলাম না। আমাদের টিম সেটা শেষ করে আপনাকে মেসেজ করবে।",
-    "buildBusy": "আপনার ওয়েবসাইট এখনও ডিজাইন হচ্ছে। এক-দুই মিনিটে তৈরি হয়ে যাবে।",
-    "publishLater": "তৈরি হওয়ামাত্র আমি এটা লাইভ করে লাইভ লিংক WhatsApp-এ পাঠিয়ে দেব।",
-    "buildNeedsMore": "আগে আপনার ব্যবসা কী করে সেটা একটু বলুন।",
-    "needContact": "লাইভ করার আগে ওয়েবসাইটের জন্য একটা ফোন নম্বর, WhatsApp নম্বর বা ইমেল লাগবে।",
-    "numberAgain": "দুঃখিত, নম্বরটা আমি ঠিকমতো পাইনি, তাই এখনও সেভ হয়নি। আপনি কি আবার বলবেন?",
-    "callbackCapped": "দুঃখিত, আর কোনো কল বুক করতে পারছি না। যখন খুশি আমাদের WhatsApp-এ মেসেজ করতে পারেন। ধন্যবাদ!",
-    "callbackAskTime": "কখন আবার কল করলে সুবিধা হবে?",
-    "notInterested": "কোনো অসুবিধা নেই। সময় দেওয়ার জন্য ধন্যবাদ, দিনটা ভালো কাটুক!",
-    "wrongNumber": "বিরক্ত করার জন্য দুঃখিত। দিনটা ভালো কাটুক!",
-    "optedOut": "বুঝেছি, আমরা আর আপনাকে কল করব না। বিরক্ত করার জন্য দুঃখিত। নমস্কার।",
-    "switching": "অবশ্যই, এখনই বাংলায় আবার কল করছি।"
+    "hello": {
+      "morning": "Good morning",
+      "afternoon": "Good afternoon",
+      "evening": "Good evening"
+    },
+    "recordingNotice": "আপনার details ঠিক রাখতে এই call record হতে পারে।",
+    "pitch": "আমরা local business-এর জন্য free website বানিয়ে দিই। কথা বলতে বলতেই আমি {business}-এর একটা website বানিয়ে, দেখার জন্য link পাঠিয়ে দিতে পারি। বানাব?",
+    "yourBusiness": "আপনার business",
+    "callback": "Okay, {when}-এ আপনাকে call করব। Thank you, bye!",
+    "consentAsk": "এই number-এ WhatsApp-এ link-টা পাঠাব?",
+    "aiAnswer": "আমি Jeffi Stores-এর AI assistant।",
+    "previewSent": "Done! Preview link আপনার WhatsApp-এ পাঠিয়ে দিয়েছি। আমরা যত কথা বলব, তাতে details আসতে থাকবে।",
+    "previewLater": "আপনার preview ready। Link একটু পরেই আপনার WhatsApp-এ চলে আসবে।",
+    "consentNeeded": "আপনার website দেখাতে WhatsApp-এ link পাঠাতে হবে। এই number-এ পাঠাব?",
+    "failedSoft": "Sorry, এখন আমার side থেকে ওটা হল না। চলুন, আমরা এগোই।",
+    "changeDone": "Done, change-টা আপনার preview-তে আসছে। আর কিছু change করতে চান?",
+    "changeFailed": "Sorry, এখন change-টা করতে পারলাম না। আমাদের team ওটা ঠিক করে দেবে।",
+    "publishNeedsConsent": "Website live করতে links WhatsApp-এ পাঠাতে হবে। এই number-এ পাঠাব?",
+    "published": "আপনার website live হয়ে গেছে! Live link, আর ওটা নিজের নামে নেওয়ার link, WhatsApp-এ পাঠিয়ে দিয়েছি। আপনার সাত দিনের free trial আজ থেকে শুরু।",
+    "publishedNoLinks": "আপনার website live হয়ে গেছে! আমাদের team links WhatsApp-এ পাঠিয়ে দেবে। আপনার সাত দিনের free trial আজ থেকে শুরু।",
+    "publishFailed": "Sorry, এখন live করতে পারলাম না। আমাদের team ওটা শেষ করে আপনাকে message করবে।",
+    "buildBusy": "আপনার website এখনও design হচ্ছে। এক-দুই মিনিটে ready হয়ে যাবে।",
+    "publishLater": "Ready হলেই আমি ওটা live করে, live link WhatsApp-এ পাঠিয়ে দেব।",
+    "buildNeedsMore": "আগে একটু বলুন, আপনার business-টা কীসের?",
+    "needContact": "Live করার আগে website-এর জন্য একটা phone number, WhatsApp number বা email লাগবে।",
+    "numberAgain": "Sorry, number-টা আমি ঠিকমতো শুনতে পাইনি, তাই এখনও save হয়নি। আর একবার বলবেন?",
+    "callbackCapped": "Sorry, আর call book করতে পারছি না। যখন খুশি আমাদের WhatsApp-এ message করতে পারেন। Thank you, bye!",
+    "callbackAskTime": "কোন time-এ call করলে সুবিধা হবে?",
+    "notInterested": "কোনো অসুবিধা নেই। আপনার time-এর জন্য thank you। Have a nice day!",
+    "wrongNumber": "Sorry, আপনাকে বিরক্ত করলাম। Have a nice day!",
+    "optedOut": "Okay, আমরা আর আপনাকে call করব না। বিরক্ত করার জন্য sorry। Bye।",
+    "switching": "Okay, এখনই বাংলায় আবার call করছি।",
+    "handedOff": "Okay, আমি এটা আমাদের team-কে বলে দিচ্ছি, ওরা আপনাকে call করবে। Thank you!",
+    "missed": "Call করার জন্য thank you. এখন আপনার call ধরতে পারছি না। আমরা তাড়াতাড়ি আপনাকে call করব।"
   },
   "apology": {
-    "whatsapp": "দুঃখিত, লাইনটা কেটে যাচ্ছে। আমি আপনাকে WhatsApp-এ মেসেজ করছি।",
-    "callBack": "দুঃখিত, লাইনটা কেটে যাচ্ছে। আমরা পরে আবার কল করব।"
+    "whatsapp": "Sorry, line-টা কেটে যাচ্ছে। আমি আপনাকে WhatsApp-এ message করছি।",
+    "callBack": "Sorry, line-টা কেটে যাচ্ছে। আমরা পরে আপনাকে call করব।"
   },
   "filler": {
     "first": "এক মিনিট।",
-    "second": "এক সেকেন্ড।",
+    "second": "এক second।",
     "third": "আচ্ছা, এক মিনিট।"
   },
   "shopper": {
     "greeting": {
-      "named": "নমস্কার! আমি {store} থেকে {persona} বলছি। সবকিছু ঠিক রাখতে এই কলটি রেকর্ড হতে পারে। আমি কি {name}-এর সাথে কথা বলছি?",
-      "anonymous": "নমস্কার! আমি {store} থেকে {persona} বলছি। সবকিছু ঠিক রাখতে এই কলটি রেকর্ড হতে পারে। এখন কি এক মিনিট কথা বলা যায়?",
-      "again": "আবার নমস্কার! আমি {store} থেকে {persona} বলছি। সবকিছু ঠিক রাখতে এই কলটি রেকর্ড হতে পারে। এখন কি আবার শুরু করা যায়?"
+      "named": "{hello}! আমি {store} থেকে {persona} বলছি। সবকিছু ঠিক রাখতে এই call record হতে পারে। আমি কি {name}-এর সাথে কথা বলছি?",
+      "anonymous": "{hello}! আমি {store} থেকে {persona} বলছি। সবকিছু ঠিক রাখতে এই call record হতে পারে। এখন কি এক মিনিট কথা বলা যাবে?",
+      "again": "{hello}! আমি {store} থেকে {persona}, আবার call করছি। সবকিছু ঠিক রাখতে এই call record হতে পারে। এখন কি কথা বলা যাবে?"
     },
-    "bye": "সময় দেওয়ার জন্য ধন্যবাদ। নমস্কার!"
+    "bye": "আপনার time-এর জন্য thank you। Bye!"
   },
   "whatsapp": {
     "optedOut": "ঠিক আছে। আমরা আর আপনাকে WhatsApp-এ কোনো বার্তা পাঠাব না। অসুবিধার জন্য দুঃখিত।",

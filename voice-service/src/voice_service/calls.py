@@ -75,6 +75,8 @@ class Call:
     end_reason: str | None = None
     # What the call spent on AI, reported with the terminal event: llm tokens, stt seconds, tts characters.
     usage: dict[str, Any] = field(default_factory=dict)
+    # Its Gemini Live sessions' own totals, which `usage` adds up: the one dropped while the phone rang (True), the call's.
+    live_spent: dict[bool, dict[str, Any]] = field(default_factory=dict)
     # Conversation timing (talk_metrics.py), reported with the terminal event as `metrics`.
     metrics: dict[str, Any] | None = None
 
@@ -126,6 +128,9 @@ def terminal_event(call: Call, now: float, grace_s: float = 30.0) -> tuple[str, 
     provider_done = status in PROVIDER_TERMINAL
     if not call.answered:
         why = end_detail(call)
+        spent = usage_report(call, 0)  # a greeting made while it rang
+        if spent:
+            why["usage"] = spent
         if status == CallStatus.NO_ANSWER:
             return "no_answer", {"reason": "no_answer", **why}
         if status == CallStatus.BUSY:

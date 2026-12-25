@@ -1,3 +1,4 @@
+import { saysRecorded } from './recording-notice'
 import { LANGUAGES, type OutreachLanguage } from './types'
 import { perLanguage, voiceText } from './voice-catalog'
 
@@ -5,7 +6,7 @@ import { perLanguage, voiceText } from './voice-catalog'
 // itself (tool replies are spoken verbatim by voice-service, so success is only ever claimed from here, after ok).
 // The lines' words are in the `voice` catalog. Bump SCRIPT_VERSION on any wording change, here or there: consent
 // evidence cites it.
-export const SCRIPT_VERSION = 'showcase-offer/2026-12-09.1'
+export const SCRIPT_VERSION = 'showcase-offer/2026-12-24.1'
 
 /** The persona rule, word for word from the Outreach contract. */
 export const PERSONA_RULE =
@@ -29,6 +30,21 @@ export const LANGUAGE_NAMES: Record<OutreachLanguage, { english: string; native:
   gu: { english: 'Gujarati', native: 'ગુજરાતી' },
 }
 
+/**
+ * How each language is really spoken on the phone: the formal words to leave out and a line in the everyday mix. English
+ * words are in English letters: Sarvam's voice asks for each language in its own script.
+ */
+export const SPOKEN: Partial<Record<OutreachLanguage, { formal: string; example: string }>> = {
+  hi: { formal: 'नमस्कार, धन्यवाद, क्षमा कीजिए', example: 'Okay, great! सब details correct हैं ना? एक मिनट, मैं check करके बताती हूँ।' },
+  ta: { formal: 'வணக்கம், நன்றி, மன்னிக்கவும்', example: 'Okay, super! Details எல்லாம் correct-ஆ இருக்கா? ஒரு நிமிஷம், check பண்ணிட்டு சொல்றேன்.' },
+  te: { formal: 'నమస్కారం, ధన్యవాదాలు, క్షమించండి', example: 'Okay, super! Details అన్నీ correct గా ఉన్నాయా? ఒక్క నిమిషం, check చేసి చెప్తాను.' },
+  kn: { formal: 'ನಮಸ್ಕಾರ, ಧನ್ಯವಾದ, ಕ್ಷಮಿಸಿ', example: 'Okay, super! Details ಎಲ್ಲಾ correct ಇದೆಯಾ? ಒಂದು ನಿಮಿಷ, check ಮಾಡಿ ಹೇಳ್ತೀನಿ.' },
+  ml: { formal: 'നമസ്കാരം, നന്ദി, ക്ഷമിക്കണം', example: 'Okay, super! Details എല്ലാം correct ആണോ? ഒരു മിനിറ്റ്, check ചെയ്തിട്ട് പറയാം.' },
+  mr: { formal: 'नमस्कार, धन्यवाद, क्षमस्व', example: 'Okay, छान! सगळे details correct आहेत ना? एक मिनिट, check करून सांगते.' },
+  bn: { formal: 'নমস্কার, ধন্যবাদ, দুঃখিত', example: 'Okay, দারুণ! Details সব correct আছে তো? এক মিনিট, check করে বলছি।' },
+  gu: { formal: 'નમસ્કાર, આભાર, માફ કરશો', example: 'Okay, સરસ! બધી details correct છે ને? એક મિનિટ, check કરીને કહું છું.' },
+}
+
 // A human name per language; the default Bulbul speakers are female voices, and the lines below use feminine forms.
 export const PERSONA_NAMES: Record<OutreachLanguage, string> = {
   en: 'Priya',
@@ -43,13 +59,17 @@ export const PERSONA_NAMES: Record<OutreachLanguage, string> = {
 }
 
 export interface Who {
+  /** '' when we have no name for it. */
   business: string
   owner?: string | null
 }
 
 export interface Lines {
-  greeting: (name: string, who: Who) => string
-  greetingAgain: (name: string) => string
+  /** `at`: when the call is answered, for its hello; now when not given. */
+  greeting: (name: string, who: Who, at?: Date) => string
+  greetingAgain: (name: string, at?: Date) => string
+  /** They called us. */
+  greetingCalled: (name: string, at?: Date) => string
   pitch: (business: string) => string
   consentAsk: string
   aiAnswer: string
@@ -77,14 +97,30 @@ export interface Lines {
   wrongNumber: string
   optedOut: string
   switching: string
+  /** Said when the team takes over a call, before it hangs up. */
+  handedOff: string
+  /** An incoming call nobody took. */
+  missed: string
   apologyWhatsApp: string
   apologyCallBack: string
 }
 
-export const LINES: Record<OutreachLanguage, Lines> = perLanguage<Lines>(t => ({
-  greeting: (name, w) => (w.owner ? t('call.greeting.owner', { name, owner: w.owner, business: w.business }) : t('call.greeting.business', { name, business: w.business })),
-  greetingAgain: name => t('call.greeting.again', { name }),
-  pitch: business => t('call.pitch', { business }),
+/** "Good morning", "Good afternoon" or "Good evening", by the time in India. */
+export function helloAt(language: OutreachLanguage, at: Date = new Date()): string {
+  const hour = new Date(at.getTime() + 330 * 60_000).getUTCHours()
+  return voiceText(language)(`call.hello.${hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : 'evening'}`)
+}
+
+export const LINES: Record<OutreachLanguage, Lines> = perLanguage<Lines>((t, l) => ({
+  greeting: (name, w, at) => {
+    const hello = helloAt(l, at)
+    const us = { hello, persona: name, store: 'Jeffi Stores' }
+    if (!w.business) return w.owner ? t('shopper.greeting.named', { ...us, name: w.owner }) : t('shopper.greeting.anonymous', us)
+    return w.owner ? t('call.greeting.owner', { hello, name, owner: w.owner, business: w.business }) : t('call.greeting.business', { hello, name, business: w.business })
+  },
+  greetingAgain: (name, at) => t('call.greeting.again', { hello: helloAt(l, at), name }),
+  greetingCalled: (name, at) => t('call.greeting.called', { hello: helloAt(l, at), name }),
+  pitch: business => t('call.pitch', { business: business || t('call.yourBusiness') }),
   consentAsk: t('call.consentAsk'),
   aiAnswer: t('call.aiAnswer'),
   previewSent: t('call.previewSent'),
@@ -109,21 +145,17 @@ export const LINES: Record<OutreachLanguage, Lines> = perLanguage<Lines>(t => ({
   wrongNumber: t('call.wrongNumber'),
   optedOut: t('call.optedOut'),
   switching: t('call.switching'),
+  handedOff: t('call.handedOff'),
+  missed: t('call.missed'),
   apologyWhatsApp: t('apology.whatsapp'),
   apologyCallBack: t('apology.callBack'),
 }))
 
 export const lines = (language: unknown): Lines => LINES[asLanguage(language)]
 
-/** "Tuesday, 5:00 pm" in the call's language, IST. */
-export function spokenTime(at: Date, language: unknown): string {
-  return new Intl.DateTimeFormat(`${asLanguage(language)}-IN`, {
-    weekday: 'long',
-    hour: 'numeric',
-    minute: '2-digit',
-    timeZone: 'Asia/Kolkata',
-  }).format(at)
-}
+/** "Tuesday, 5 pm" in IST, for speech: English in every language, as people say a day and time on the phone. */
+export const spokenTime = (at: Date): string =>
+  new Intl.DateTimeFormat('en-IN', { weekday: 'long', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' }).format(at).replace(':00', '')
 
 export const istStamp = (d: Date) =>
   new Intl.DateTimeFormat('en-IN', { dateStyle: 'full', timeStyle: 'short', timeZone: 'Asia/Kolkata' }).format(d)
@@ -165,7 +197,7 @@ export const humanizeKey = (k: string): string => {
 
 // A listing's facts that describe one business, trade and place.
 export const LISTING_FACTS = ['google_rating', 'rating', 'review_count', 'reviews', 'reviewCount', 'years_running', 'yearsRunning', 'notes']
-export const PLACE_FACTS = ['address', 'google_maps_url', 'maps_url', 'mapsUrl']
+export const PLACE_FACTS = ['address', 'hours', 'opening_hours', 'google_maps_url', 'maps_url', 'mapsUrl']
 const LISTING_KEYS = new Set([...LISTING_FACTS, ...PLACE_FACTS])
 
 const LISTING_RULE =
@@ -200,14 +232,26 @@ export const knownLines = (k: KnownBrief): string[] => {
   return out
 }
 
-export const greeting = (p: Pick<PromptContext, 'language' | 'personaName' | 'business' | 'owner' | 'continuing'>): string =>
-  p.continuing ? LINES[p.language].greetingAgain(p.personaName) : LINES[p.language].greeting(p.personaName, { business: p.business, owner: p.owner })
+export function greeting(p: Pick<PromptContext, 'language' | 'personaName' | 'business' | 'owner' | 'continuing'> & { now?: Date; called?: boolean }): string {
+  const L = LINES[p.language]
+  if (p.called) return L.greetingCalled(p.personaName, p.now)
+  return p.continuing ? L.greetingAgain(p.personaName, p.now) : L.greeting(p.personaName, { business: p.business, owner: p.owner }, p.now)
+}
+
+/** An agent's own greeting, with the recording notice added (before its closing question) when it has none. */
+export function withRecordingNotice(text: string, language: OutreachLanguage, announced = saysRecorded(text)): string {
+  const said = text.trim()
+  if (!said || announced) return said
+  const notice = voiceText(language)('call.recordingNotice')
+  const parts = said.split(/(?<=[.!?।])\s+/)
+  return (/\?$/.test(said) ? [...parts.slice(0, -1), notice, parts[parts.length - 1]] : [...parts, notice]).join(' ')
+}
 
 // Task agents calling a store's customers: the greeting and the closing line stay in code too (the recording notice
 // comes first).
-export const shopperGreeting = (p: { language: OutreachLanguage; personaName: string; store: string; name: string | null; continuing: boolean }): string => {
+export const shopperGreeting = (p: { language: OutreachLanguage; personaName: string; store: string; name: string | null; continuing: boolean; now?: Date }): string => {
   const t = voiceText(p.language)
-  const values = { persona: p.personaName, store: p.store }
+  const values = { hello: helloAt(p.language, p.now), persona: p.personaName, store: p.store }
   if (p.continuing) return t('shopper.greeting.again', values)
   return p.name ? t('shopper.greeting.named', { ...values, name: p.name }) : t('shopper.greeting.anonymous', values)
 }

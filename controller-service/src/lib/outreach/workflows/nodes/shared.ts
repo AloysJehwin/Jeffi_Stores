@@ -1,6 +1,7 @@
 import { getTool, MANDATORY_TOOLS } from '../../agent/catalog'
 import { invokeTool, type InvokeOutcome } from '../../agent/invoke'
 import { effectiveLimits, UNLIMITED_LIMITS } from '../../agent/limits'
+import { bookedCallAt, onCallNow } from '../../agent/runs'
 import { outreachPool } from '../../db'
 import { sameBusinessFacts } from '../../lead-facts'
 import { asLanguage } from '../../prompt'
@@ -12,7 +13,7 @@ import { currentRunLog } from '../run-log'
 import type { AgentChannel, InputSpec, JobContext, JobRow, ToolContext } from '../../agent/types'
 import { EVENT_INPUTS, REF_KEYS } from '../trigger-inputs'
 import type { NodeResult } from '../types'
-import type { NodeContext } from './types'
+import type { NodeContext, ReWait } from './types'
 
 export type { JobContext }
 
@@ -29,6 +30,27 @@ export const at = (now: Date, minutes: number): Date => new Date(now.getTime() +
 export const errText = (e: unknown): string => ((e as Error)?.message || 'error').slice(0, 300)
 
 export const actorOf = (ctx: Pick<NodeContext, 'workflow'>): string => `workflow:${ctx.workflow.id}`
+
+/**
+ * The time a step gives its agents is up, but one of them has promised a call ("ring me on Monday"): the wait that goes on until
+ * a day after it. Once per booking, so a call that never gets through does not hold the run. While that call is on, an hour more.
+ * Null when there is neither.
+ */
+export async function untilBookedCall(ctx: Pick<NodeContext, 'run' | 'now'>, jobIds: string[]): Promise<ReWait | null> {
+  if (!jobIds.length) return null
+  const until = (t: Date): ReWait => ({ kind: 'wait', wait: { event: 'agent.finished', match: { jobId: jobIds }, timeoutAt: t.toISOString() } })
+  const due = await bookedCallAt(jobIds, ctx.run.wait?.since ?? null).catch(() => null)
+  if (due) return until(at(due > ctx.now ? due : ctx.now, 1440))
+  return (await onCallNow(jobIds).catch(() => false)) ? until(at(ctx.now, 60)) : null
+}
+
+export const ASKED_TO_STOP = 'They asked not to be contacted again. '
+
+/** Goes before what a step tells the team: somebody who asked, during this run, not to be contacted again is not to be rung by hand either. */
+export const stopNote = (ctx: Pick<NodeContext, 'run' | 'contact'>): string => {
+  const asked = ctx.contact.opted_out_at ? new Date(ctx.contact.opted_out_at).getTime() : NaN
+  return asked >= new Date(ctx.run.started_at).getTime() ? ASKED_TO_STOP : ''
+}
 
 /**
  * A store tool reads the order, checkout, product and customer from the job's references. A workflow has no job, so a
@@ -62,6 +84,13 @@ async function standInJob(ctx: NodeContext): Promise<JobRow | null> {
     updated_at: now,
     ended_at: null,
   }
+}
+
+/** A canvas tool answers a live call through the model, not straight to speech: the line a tool has for the caller goes along for it to use. */
+function forModel(r: InvokeOutcome): InvokeOutcome {
+  const { say, end: _end, redialLanguage: _redial, ...rest } = r
+  if (!say) return r
+  return r.ok ? { ...rest, data: { ...rest.data, note: say } } : { ...rest, error: `${r.error ?? 'failed'} (${say})` }
 }
 
 /** One tool through invokeTool: the same args check, contact gate, quotas and audit as the agent's own calls. */
@@ -102,7 +131,7 @@ export async function callTool(ctx: NodeContext, name: string, args: unknown, ch
     }
     const out = await invokeTool({ ...toolCtx, name, args, allowed: [...ctx.allowedTools, ...MANDATORY_TOOLS] })
     note(out, false)
-    return out
+    return live ? forModel(out) : out
   } catch (e) {
     // A store lookup or the contact gate failing is the tool failing: the node takes its error exit, it does not throw.
     console.error(`[workflow] tool ${name} could not run:`, errText(e))
@@ -176,5 +205,5 @@ export function callContext(ctx: NodeContext): JobContext {
   const instruction = String(ctx.config.instruction ?? '').trim().slice(0, INSTRUCTION_CAP)
   const language = (LANGUAGES as readonly string[]).includes(ctx.config.language) ? (ctx.config.language as string) : undefined
   // A call named for another business than the lead row takes no listing numbers or place: they may be the row's.
-  return { facts: sameBusinessFacts(ctx.contact, facts), ...(instruction ? { instruction } : {}), ...(language ? { language } : {}), ...(ctx.testRecipient ? { testRecipient: true } : {}) }
+  return { facts: sameBusinessFacts(ctx.contact, facts), ...(instruction ? { instruction } : {}), ...(language ? { language } : {}), ...(ctx.testRecipient ? { testRecipient: true, testSince: ctx.run.started_at } : {}) }
 }

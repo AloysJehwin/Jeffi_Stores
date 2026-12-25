@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest'
 import {
   DEFAULT_AZURE_VOICES,
   DEFAULT_VOICE_SETTINGS,
+  SARVAM_TTS_MODELS,
   VOICE_LANGS,
   mergeVoiceSettings,
   normalizeVoiceConfig,
@@ -49,6 +50,12 @@ describe('voice settings: speech engines and Azure Speech', () => {
     const m = mergeVoiceSettings({ azureSpeech: { voices: { hi: 'hi-IN-MadhurNeural' } }, speech: { sttProvider: 'azure' } })
     expect(m.azureSpeech.voices).toEqual({ ...DEFAULT_AZURE_VOICES, hi: 'hi-IN-MadhurNeural' })
     expect(m.speech).toEqual({ sttProvider: 'azure', ttsProvider: 'sarvam' })
+  })
+
+  it('no longer offers bulbul:v2, and still loads and saves one chosen earlier', () => {
+    expect(SARVAM_TTS_MODELS).not.toContain('bulbul:v2')
+    expect(mergeVoiceSettings({ sarvam: { ttsModel: 'bulbul:v2' } }).sarvam.ttsModel).toBe('bulbul:v2')
+    expect(normalizeVoiceConfig({ sarvam: { ttsModel: 'bulbul:v2' } })).toEqual({ sarvam: { ttsModel: 'bulbul:v2' } })
   })
 
   it('treats an invalid stored value as unset', () => {

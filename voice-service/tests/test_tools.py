@@ -2,9 +2,11 @@ import asyncio
 from typing import Any
 
 import httpx
+import pytest
 
+from voice_service import phrases
 from voice_service.controller import ControllerError, ToolResult
-from voice_service.tools import ToolDispatcher, max_tool_calls, tool_meta, tool_schemas
+from voice_service.tools import ENDS_NOTE, ToolDispatcher, max_tool_calls, tool_meta, tool_schemas
 
 
 class Backend:
@@ -85,6 +87,31 @@ async def test_a_filler_hook_speaks_the_filler() -> None:
     assert fillers == ["One moment."] and rec.spoken == [("Done.", True)]
 
 
+EN_LINE, TA_LINE = "One moment, I am setting up your preview.", "ஒரு நிமிஷம், preview ready பண்றேன்."
+
+
+@pytest.mark.parametrize(
+    ("language", "own", "said"),
+    [("en", EN_LINE, EN_LINE), ("ta", TA_LINE, TA_LINE), ("ta-IN", TA_LINE, TA_LINE),
+     ("ta", EN_LINE, phrases.FILLERS["ta"][0]), ("hi", TA_LINE, phrases.FILLERS["hi"][0]), ("en", TA_LINE, phrases.FILLERS["en"][0])],
+)
+async def test_a_tools_own_filler_is_said_only_on_a_call_in_its_language(language: str, own: str, said: str) -> None:
+    rec = Recorder()
+    d = dispatcher(Backend(ToolResult(ok=True), delay_s=0.1), rec, filler_after_s=0.02, language=language)
+    d.meta = tool_meta([{"name": "startPreview", "filler": own}])
+    await d.dispatch("startPreview", {})
+    assert rec.spoken == [(said, False)]
+
+
+def test_a_sessions_own_fillers_count_the_same_way() -> None:
+    assert phrases.filler("ta", 1, [EN_LINE, TA_LINE]) == TA_LINE
+    assert phrases.filler("ta", 1, [EN_LINE]) == phrases.FILLERS["ta"][1]
+    for lang, lines in phrases.FILLERS.items():
+        others = set(phrases.LANGUAGES) - ({"hi", "mr"} if lang in ("hi", "mr") else {lang})  # those two share a script
+        assert all(phrases.fits(line, lang) for line in lines)
+        assert not any(phrases.fits(line, other) for line in lines for other in others)
+
+
 async def test_no_filler_when_the_tool_is_fast() -> None:
     rec = Recorder()
     await dispatcher(Backend(ToolResult(ok=True), delay_s=0.0), rec, filler_after_s=0.2).dispatch("optOut", {})
@@ -96,6 +123,7 @@ async def test_end_hangs_up_after_the_say() -> None:
     out = await dispatcher(Backend(ToolResult(ok=True, say="Okay, I won't call again.", end=True)), rec).dispatch("optOut", {})
     assert rec.spoken == [("Okay, I won't call again.", True)]
     assert rec.ended == [(None, True)] and out.end and out.run_llm is False
+    assert out.result["note"] == ENDS_NOTE  # read when they go on talking
 
 
 async def test_end_without_say_hangs_up_promptly() -> None:
@@ -111,6 +139,7 @@ async def test_redial_language_ends_and_reports_it() -> None:
     ).dispatch("switchLanguage", {"language": "ta"})
     assert rec.ended == [("ta", True)]
     assert out.redial_language == "ta" and out.run_llm is False
+    assert "note" not in out.result  # this end stands
 
 
 async def test_failure_is_never_success() -> None:

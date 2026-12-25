@@ -4,7 +4,7 @@ import type { NodeResult, WorkflowRunSource } from '../types'
 import type { RunSubjectInput } from '../runs'
 import { toList } from './lists'
 import { at, errText, minutesOf } from './shared'
-import type { KeepWaiting, NodeContext, NodeExecutor, ResumeResult, ReWait } from './types'
+import { stepKey, type KeepWaiting, type NodeContext, type NodeExecutor, type ResumeResult, type ReWait } from './types'
 
 const MAX_DEPTH = 3
 const DEFAULT_PER_MINUTE = 20
@@ -33,6 +33,8 @@ interface EachState {
   deadline: string
   /** What finished children returned, by child run id (from their workflow.finished events). */
   res?: Record<string, unknown>
+  /** In a workflow built from blank: the item and pass these children belong to. */
+  key?: string
 }
 
 const stateOf = (ctx: NodeContext): EachState | null => {
@@ -45,7 +47,7 @@ const perMinuteOf = (config: Record<string, any>): number => {
   return Number.isFinite(n) && n >= 1 ? Math.min(n, MAX_PER_MINUTE) : DEFAULT_PER_MINUTE
 }
 
-const prefixOf = (ctx: NodeContext) => `each:${ctx.run.id}:${ctx.node.id}:`
+const prefixOf = (ctx: NodeContext, st: EachState) => `each:${ctx.run.id}:${ctx.node.id}${st.key ? `#${st.key}` : ''}:`
 
 /** Starts the next `perMinute` items. Stops early with `fatal` when the workflow itself cannot be started. */
 async function startBatch(ctx: NodeContext, items: unknown[], st: EachState): Promise<{ state: EachState; fatal?: string }> {
@@ -76,7 +78,7 @@ async function startBatch(ctx: NodeContext, items: unknown[], st: EachState): Pr
       source: ctx.run.source as WorkflowRunSource,
       isTest: ctx.run.is_test,
       dry: !!ctx.run.is_dry,
-      sourceRef: `${prefixOf(ctx)}${i}`,
+      sourceRef: `${prefixOf(ctx, st)}${i}`,
       parentRunId: ctx.run.id,
       triggerData: { ...(isObj(item) ? item : {}), item, index: i, parentRunId: ctx.run.id, _depth: depth + 1 },
       advance: false, // the worker takes it up after this run has parked
@@ -97,10 +99,10 @@ interface Child {
   result: unknown
 }
 
-async function children(ctx: NodeContext): Promise<Child[]> {
+async function children(ctx: NodeContext, st: EachState): Promise<Child[]> {
   const r = await outreachPool().query(
     `SELECT id, status, source_ref, context->'result' AS result FROM workflow_runs WHERE parent_run_id = $1 AND starts_with(source_ref, $2)`,
-    [ctx.run.id, prefixOf(ctx)]
+    [ctx.run.id, prefixOf(ctx, st)]
   )
   return ((r.rows ?? []) as any[])
     .map(row => ({ id: String(row.id), index: Number(String(row.source_ref).split(':').pop()), status: String(row.status), result: row.result ?? null }))
@@ -110,7 +112,7 @@ async function children(ctx: NodeContext): Promise<Child[]> {
 const DONE = new Set(['completed', 'failed', 'cancelled'])
 
 async function tally(ctx: NodeContext, st: EachState) {
-  const kids = await children(ctx)
+  const kids = await children(ctx, st)
   const done = kids.filter(k => DONE.has(k.status))
   const results = done.map(k => st.res?.[k.id] ?? k.result).filter(v => v !== null && v !== undefined)
   return {
@@ -144,7 +146,7 @@ export const flowForEachRun: NodeExecutor = {
     if ((Number(ctx.run.context.trigger.data?._depth ?? 0) || 0) >= MAX_DEPTH) return failed('too_deep')
     const l = toList(ctx.config.items)
     if ('error' in l) return failed(l.error)
-    const st: EachState = { total: l.items.length, nextIndex: 0, started: 0, skipped: 0, skippedBy: {}, nextAt: null, deadline: at(ctx.now, minutesOf(ctx.config.timeoutMinutes, 1440)).toISOString() }
+    const st: EachState = { total: l.items.length, nextIndex: 0, started: 0, skipped: 0, skippedBy: {}, nextAt: null, deadline: at(ctx.now, minutesOf(ctx.config.timeoutMinutes, 1440)).toISOString(), ...(ctx.item === undefined ? {} : { key: stepKey(ctx) }) }
     if (!st.total) return { kind: 'next', port: 'out', output: { ...base(st), completed: 0, failed: 0, results: [] } }
     try {
       const b = await startBatch(ctx, l.items, st)
@@ -164,7 +166,7 @@ export const flowForEachRun: NodeExecutor = {
     try {
       if (event !== 'timeout') {
         // Another fan-out of the same run may have children too: only this node's count.
-        const kids = await children(ctx)
+        const kids = await children(ctx, st)
         const mine = kids.find(k => k.id === String(event.data.runId ?? ''))
         let next = st
         if (mine && event.data.result != null) {

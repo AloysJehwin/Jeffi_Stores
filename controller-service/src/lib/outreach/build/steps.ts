@@ -1,5 +1,6 @@
 import * as build from '../build'
 import { getContact } from '../contacts'
+import { tradeOf } from '../lead-facts'
 import { readBrief, readyToBuild, type OutreachBrief, type StoredBrief } from './brief'
 import { readBuild, withContact, writeExtra } from './state'
 
@@ -62,17 +63,17 @@ export async function runCopy(contactId: string, seed: build.BuildSeed): Promise
   return { siteId, tagline: site?.business.tagline ?? '', about: site?.business.about ?? '', services: site?.content.services?.length ?? 0 }
 }
 
-/** Find pictures: stock photos, then made ones for the gaps, awaited. Never throws for a search that came back empty; the count says. */
-export async function runPictures(contactId: string): Promise<{ siteId: string; pictures: number; searched: boolean }> {
+/** Find pictures: waits for the stock photos; the places those left empty (`coming`) are filled in the background. Never throws for a search that came back empty; the count says. */
+export async function runPictures(contactId: string): Promise<{ siteId: string; pictures: number; searched: boolean; coming: number }> {
   const { contact, siteId } = await siteOf(contactId)
   const [{ getShowcaseById }, { findPhotos }] = await Promise.all([import('@/lib/showcase/store'), import('./sketch-content')])
   const site = await getShowcaseById(siteId)
   if (!site) throw new build.OutreachBuildError('no_site', 'The site could not be found.')
-  const searched = await findPhotos(site, readBrief(contact.extra), { id: contact.id, category: contact.category, city: contact.city }).catch(err => {
+  const found = await findPhotos(site, readBrief(contact.extra), { id: contact.id, category: tradeOf(contact), city: contact.city }).catch(err => {
     console.warn(`[outreach-build] pictures not found for ${contactId}: ${errText(err)}`)
-    return false
+    return { searched: false, coming: 0 }
   })
-  return { siteId, pictures: (await build.sitePictures(siteId, true)) ?? 0, searched }
+  return { siteId, pictures: (await build.sitePictures(siteId, true)) ?? 0, ...found }
 }
 
 export interface QaOutcome {

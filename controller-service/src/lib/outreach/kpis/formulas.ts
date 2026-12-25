@@ -119,10 +119,12 @@ export interface CallKpis {
   earlyHangups: number
   objections: number
   objectionRecovery: number | null
-  /** Answered calls with voice timing (call-metrics.ts); the four below come from them only. */
+  /** Answered calls with voice timing (call-metrics.ts); the five below come from them only. */
   measured: number
   talkShare: number | null
   medianMonologueS: number | null
+  /** The wait for the agent's first words: after their hello, else after the pick-up. */
+  medianGreetingMs: number | null
   medianP90ReplyMs: number | null
   overTalkShare: number | null
   costPaise: number
@@ -180,6 +182,7 @@ export function callKpis(facts: CallFact[]): CallKpis {
     measured: measured.length,
     talkShare: mean(shares),
     medianMonologueS: monologue == null ? null : monologue / 1000,
+    medianGreetingMs: median(measured.flatMap(m => m.helloReplyMs ?? m.greetingDelayMs ?? [])),
     medianP90ReplyMs: median(measured.flatMap(m => (m.replyP90Ms == null ? [] : [m.replyP90Ms]))),
     overTalkShare: ratio(measured.filter(m => m.overTalks > 0).length, measured.length),
     costPaise: cost,

@@ -26,6 +26,9 @@ const TENANTS = [A, B, C]
 const ML_ID = P(0x31)
 const AI_ID = P(0x32)
 const REGION = 'ovtest-region-1'
+const ASKED = P(0x41) // asked on a call, nobody answered
+const ANSWERED = P(0x42)
+const LEADS = [ASKED, ANSWERED, P(0x43), P(0x44)] // the last two are a store owner (answered in the owner inbox) and a shopper (in the bell)
 
 describe.skipIf(!API_DB_ENABLED)('controller Overview loaders (real DB)', () => {
   let pool: Pool
@@ -52,6 +55,8 @@ describe.skipIf(!API_DB_ENABLED)('controller Overview loaders (real DB)', () => 
     await q(`DELETE FROM owners WHERE id = $1`, [OWNER])
     await q(`DELETE FROM message_logs WHERE id = $1`, [ML_ID])
     await q(`DELETE FROM ai_usage WHERE id = $1`, [AI_ID])
+    await q(`DELETE FROM outreach_events WHERE contact_id = ANY($1::uuid[])`, [LEADS])
+    await q(`DELETE FROM outreach_contacts WHERE id = ANY($1::uuid[])`, [LEADS])
   }
 
   beforeAll(async () => {
@@ -124,6 +129,17 @@ describe.skipIf(!API_DB_ENABLED)('controller Overview loaders (real DB)', () => 
     await pool.query(
       `INSERT INTO ai_usage (id, feature, capability, provider, cost_inr, created_at) VALUES ($1, 'ovtest', 'text', 'test', 1.5, '2020-03-11 12:00+05:30')`,
       [AI_ID]
+    )
+    await pool.query(
+      `INSERT INTO outreach_contacts (id, program, phone, business_name, kind, source) VALUES
+         ($1, 'showcase-offer', '+919800000041', 'Ovtest Asked', 'lead', 'ovtest'), ($2, 'showcase-offer', '+919800000042', 'Ovtest Answered', 'lead', 'ovtest'),
+         ($3, 'showcase-offer', '+919800000043', 'Ovtest Owner', 'owner', 'ovtest'), ($4, 'store', '+919800000044', NULL, 'shopper', 'ovtest')`,
+      LEADS
+    )
+    await pool.query(
+      `INSERT INTO outreach_events (contact_id, kind, data) VALUES
+         ($1, 'team_question', '{"question": "Price?"}'), ($2, 'team_question', '{"question": "Price?"}'), ($2, 'question_answered', '{}'), ($3, 'team_question', '{"question": "Price?"}'), ($4, 'team_question', '{"question": "Where is it?"}')`,
+      LEADS
     )
   })
 
@@ -205,6 +221,14 @@ describe.skipIf(!API_DB_ENABLED)('controller Overview loaders (real DB)', () => 
       if (!before) expect(item!.sub).toContain(name)
       else expect((item!.sub ?? '').includes(name) || item!.title !== before.title).toBe(true)
     }
+  })
+
+  it('loadAttention: one question asked on a call waits; an answered one, an owner\'s and a shopper\'s do not', async () => {
+    const waiting = (items: typeof base.attention) => items.find(i => i.key === 'open_question')
+    const item = waiting(await loadAttention(pool))
+    const before = waiting(base.attention)
+    expect(item!.count! - (before?.count ?? 0)).toBe(1)
+    if (!before) expect(item).toMatchObject({ sub: '', href: `/workflows/contacts/${ASKED}` })
   })
 
   it('loadInfra: region row and provisioning queue', async () => {

@@ -4,16 +4,34 @@ frames captured. No network beyond 127.0.0.1, no keys."""
 import asyncio
 import json
 import time
+from collections.abc import Callable
 from dataclasses import replace
+from types import SimpleNamespace
 from typing import Any
+from unittest.mock import MagicMock
 
 import numpy as np
 import pytest
 from conftest import FakeController, make_session
-from pipecat.frames.frames import TTSAudioRawFrame, TTSSpeakFrame, TTSStartedFrame, TTSStoppedFrame
+from pipecat.frames.frames import (
+    BotStartedSpeakingFrame,
+    BotStoppedSpeakingFrame,
+    TTSAudioRawFrame,
+    TTSSpeakFrame,
+    TTSStartedFrame,
+    TTSStoppedFrame,
+)
+from pipecat.serializers.exotel import ExotelFrameSerializer
+from test_greeting import Provider, prepare, until
+from test_greeting_call import COMPLETED, next_audio, service, serving
+from test_inbound import CALLER
+from test_pipeline import seen
+from test_routing import EXOTEL_HANDSHAKE
+from websockets.asyncio.client import connect
 from websockets.asyncio.server import serve
 
 from voice_service import gateway_live as gl
+from voice_service import greeting
 from voice_service import live_engine as le
 from voice_service import phrases
 from voice_service import pipeline as pl
@@ -221,7 +239,7 @@ async def test_start_carries_the_session_and_ready_comes_back(settings: Settings
     rt = runtime(settings, tools=tools, language="ta")
     async with FakeGateway() as gw:
         client = gl.LiveClient(gl.live_url(gw.url, "google", "gemini-live-1"), "tok")
-        ready = await client.connect(le.start_message(rt, {"kind": "gemini_live", "voice": "Kore"}))
+        ready = await client.connect(le.start_message(settings, rt.session, {"kind": "gemini_live", "voice": "Kore"}))
         await client.close()
     start = gw.json[0]
     assert (ready.session_id, ready.input_rate, ready.output_rate) == ("ls-1", 16000, 24000)
@@ -292,6 +310,80 @@ async def test_the_greeting_plays_in_full_before_the_caller_is_heard(settings: S
     b.on_bot_stopped(time.monotonic())
     await b.on_input_audio(tone(16000, 0.2), 16000)
     assert b.greeting == "done" and b.audio_q.qsize() == 5  # 200 ms in 40 ms messages
+
+
+async def being_greeted(settings: Settings) -> tuple[pl.CallRuntime, le.LiveBridge, Out, Any]:
+    """A call that is hearing the first of its greeting."""
+    rt = runtime(settings)
+    b, out, client = bridge(rt)
+    rt.gate.queue_notice()
+    await b.greet(rt.session.greeting)
+    await b.on_audio(tone(24000, 0.2))
+    await seen(rt, BotStartedSpeakingFrame())
+    return rt, b, out, client
+
+
+async def quiet(rt: pl.CallRuntime, b: le.LiveBridge, bridge_first: bool = True) -> None:
+    """The line has played what it had, or has had nothing for 3 s: the bridge and the call's observer hear of it, in
+    either order."""
+    if bridge_first:
+        b.on_bot_stopped(time.monotonic())
+    await seen(rt, BotStoppedSpeakingFrame())
+    if not bridge_first:
+        b.on_bot_stopped(time.monotonic())
+
+
+@pytest.mark.parametrize("bridge_first", [True, False])
+async def test_the_recording_opens_once_the_model_has_said_all_of_the_greeting(settings: Settings, bridge_first: bool) -> None:
+    rt, b, _, client = await being_greeted(settings)
+    await pl.tick(rt, time.monotonic())  # all of it is played, but only the model can say so, a moment later
+    assert rt.greeting.finished_at is None and not b.listening
+    await b.on_event({"type": "turn_complete"})
+    assert not rt.gate.open
+    await quiet(rt, b, bridge_first)
+    await pl.tick(rt, time.monotonic())
+    assert rt.gate.open and b.listening
+    await pl.tick(rt, time.monotonic() + 1)
+    assert len(client.texts) == 1 and rt.end is None  # nobody is introduced
+
+
+@pytest.mark.parametrize("bridge_first", [True, False])
+async def test_a_greeting_the_model_stopped_in_is_not_recorded_and_it_says_who_is_calling(settings: Settings, bridge_first: bool) -> None:
+    rt, b, out, client = await being_greeted(settings)
+    await quiet(rt, b, bridge_first)
+    now = time.monotonic()
+    for later in (0, pl.INTRODUCE_AFTER_S + 0.1, 5):
+        await pl.tick(rt, now + later)
+    assert client.texts[1:] == [pl.BROKEN_NOTE] and rt.end is None
+    assert b.listening and not rt.gate.open
+    # Its end, after all; then an ordinary line.
+    await b.on_event({"type": "turn_complete"})
+    out.frames.clear()
+    await b.on_audio(tone(24000, 0.2))
+    await seen(rt, BotStartedSpeakingFrame())
+    await b.on_event({"type": "turn_complete"})
+    await quiet(rt, b, bridge_first)
+    assert all(f.interruptible for f in out.frames if isinstance(f, TTSAudioRawFrame)) and not rt.gate.open
+
+
+@pytest.mark.parametrize("live", ["never said it", "was lost in it", "was closed in it"])
+async def test_what_follows_a_greeting_live_did_not_finish_opens_no_recording(settings: Settings, live: str) -> None:
+    rt = runtime(settings)
+    b, _, client = bridge(rt)
+    rt.tts = FakeTTS()
+    rt.gate.queue_notice()
+    await b.greet(rt.session.greeting)
+    if live == "never said it":
+        await b.tick(b.asked_at + settings.live_greeting_timeout_s + 0.01)
+    else:
+        await b.on_audio(tone(24000, 0.2))
+        await seen(rt, BotStartedSpeakingFrame())
+        client.close_code = 4502 if live == "was lost in it" else 1000
+        await b.on_closed()
+        await seen(rt, BotStoppedSpeakingFrame())
+    assert [f.text for f in rt.tts.frames] == ([] if live == "was closed in it" else [phrases.apology("hi")])
+    await seen(rt, BotStartedSpeakingFrame(), BotStoppedSpeakingFrame())
+    assert rt.end is not None and not rt.gate.open
 
 
 async def test_no_greeting_from_live_fails_the_call(settings: Settings) -> None:
@@ -378,6 +470,21 @@ async def test_an_end_without_a_say_is_silent_and_hangs_up_promptly(settings: Se
     assert rt.end is not None and rt.end.expect_speech_s == 0.5
 
 
+async def test_words_over_the_goodbye_call_the_end_off(settings: Settings) -> None:
+    rt = runtime(settings, ToolController(ToolResult(ok=True, end=True)))
+    b, _, _ = bridge(rt)
+    b.greeting = "done"
+    await tool_call(b, "endCall")
+    await b.on_event({"type": "transcript", "role": "user", "text": "Bye."})
+    assert rt.end is not None  # said before it
+    rt.end.talked_over = True
+    for piece in (" Thank you.", " சரி", "ங்க."):  # the answer to it, whose last word comes in two
+        await b.on_event({"type": "transcript", "role": "user", "text": piece})
+        assert rt.end is not None
+    await b.on_event({"type": "transcript", "role": "user", "text": " One more thing."})
+    assert rt.end is None and not rt.turn.ending
+
+
 async def test_a_failed_tool_is_not_reported_as_done(settings: Settings) -> None:
     rt = runtime(settings, ToolController(ToolResult(ok=False, error="That slot is taken.")))
     b, _, client = bridge(rt)
@@ -432,6 +539,17 @@ async def test_live_usage_lands_in_the_terminal_report(settings: Settings) -> No
     assert live["tokens"]["audioOut"] == 900 and live["audioSeconds"]["in"] == 12.5
 
 
+@pytest.mark.parametrize("order", [[True, False], [False, True]], ids=["dropped first", "dropped last"])
+def test_a_session_dropped_while_it_rang_is_counted_beside_the_calls_own(settings: Settings, order: list[bool]) -> None:
+    call = runtime(settings).call
+    for dropped in order:
+        le.count_live(call, {**USAGE, "costInr": 0.25}, dropped)
+        le.count_live(call, USAGE, dropped)  # running totals: the latest stands
+    live = call.usage["live"]
+    assert (live["costInr"], live["tokens"]["audioOut"], live["audioSeconds"]["in"]) == (2.5, 1800, 25.0)
+    assert live["units"] == USAGE["units"] * 2
+
+
 @pytest.mark.parametrize(
     ("code", "reason"),
     [(4502, "live_upstream_error"), (4409, "live_provider_inactive"), (4402, "live_budget_exhausted"),
@@ -481,7 +599,7 @@ async def test_a_session_end_to_end_against_the_gateway_socket(settings: Setting
     rt = runtime(settings)
     async with FakeGateway(script=script) as gw:
         client = gl.LiveClient(gl.live_url(gw.url, "google", "gemini-live-1"), "tok")
-        ready = await client.connect(le.start_message(rt, LIVE))
+        ready = await client.connect(le.start_message(settings, rt.session, LIVE))
         b, out, _ = bridge(rt, client, ready)
         b.greeting = "done"
         b.start()
@@ -498,7 +616,7 @@ async def test_ending_the_call_closes_the_session_and_keeps_its_final_usage(sett
     rt = runtime(settings)
     async with FakeGateway() as gw:
         client = gl.LiveClient(gl.live_url(gw.url, "google", "gemini-live-1"), "tok")
-        ready = await client.connect(le.start_message(rt, LIVE))
+        ready = await client.connect(le.start_message(settings, rt.session, LIVE))
         b, _, _ = bridge(rt, client, ready)
         b.start()
         await b.stop()
@@ -557,11 +675,201 @@ async def test_live_refused_with_no_pipeline_ends_in_one_error_after_the_apology
 
 async def test_a_live_call_wires_up_without_network(settings: Settings) -> None:
     """Builds the Live pipeline against the pinned pipecat (nothing connects until a StartFrame)."""
-    from unittest.mock import MagicMock
-
-    from pipecat.serializers.exotel import ExotelFrameSerializer
-
     rt = runtime(settings, voiceEngine=LIVE)
+    vad = rt.greeting.models["live"] = le.live_vad(settings)
     built, b = le.build_live(MagicMock(), rt, ExotelFrameSerializer(stream_sid="s1", call_sid="c1"), FakeClient(), None)
+    assert vad.on_window == rt.greeting.heard  # the greeting waits for their hello
     assert built.worker is rt.worker and rt.live is b and rt.dispatcher is not None and rt.audiobuffer is built.audiobuffer
     assert set(rt.call.usage) == {"live"} and rt.tts is not None  # Sarvam is set up: the apology has a voice
+
+
+async def test_the_apologys_voice_is_given_up_only_when_it_cannot_connect_again(settings: Settings) -> None:
+    rt = runtime(settings, voiceEngine=LIVE)
+    built, _ = le.build_live(MagicMock(), rt, ExotelFrameSerializer(stream_sid="s1", call_sid="c1"), FakeClient(), None)
+    voice = rt.tts
+    on_error = built.worker._event_handlers["on_pipeline_error"].handlers[-1]
+    await on_error(built.worker, SimpleNamespace(error="refused", fatal=False, processor=voice))
+    assert rt.tts is voice
+    await voice.set_usable(False)
+    await on_error(built.worker, SimpleNamespace(error="the key is not valid", fatal=False, processor=voice))
+    assert rt.tts is None and rt.end is None and rt.call.outcome is None  # the call goes on without it
+
+
+async def test_a_session_whose_call_cannot_be_built_is_closed(settings: Settings, monkeypatch: pytest.MonkeyPatch) -> None:
+    closed: list[bool] = []
+
+    class Client(FakeClient):
+        async def close(self) -> None:
+            closed.append(True)
+
+    def broken(*_a: Any) -> None:
+        raise ValueError("no serializer")
+
+    monkeypatch.setattr(le, "build_live", broken)
+    with pytest.raises(ValueError, match="no serializer"):
+        await le.run_live(object(), runtime(settings, voiceEngine=LIVE), None, Client(), None)
+    assert closed == [True]
+
+
+# ── while the phone rings ──
+
+
+async def greets(ws: Any, gw: FakeGateway) -> None:
+    """The model: takes what it is asked to say, and says it."""
+    gw.json.append(json.loads(await ws.recv()))
+    await ws.send(tone(24000, 0.2))
+    await ws.send(json.dumps({"type": "transcript", "role": "assistant", "text": "Namaste!"}))
+    await ws.send(json.dumps({"type": "turn_complete"}))
+
+
+async def lost(ws: Any, _gw: FakeGateway) -> None:
+    await ws.recv()
+    await ws.send(json.dumps({"type": "usage", "usage": USAGE}))
+    await ws.close(4502, "upstream_error")
+
+
+async def mute(ws: Any, _gw: FakeGateway) -> None:
+    """A model that takes what it is asked to say, and says nothing."""
+    await ws.recv()
+
+
+@pytest.fixture
+def ring(settings: Settings, monkeypatch: pytest.MonkeyPatch) -> Callable[[FakeGateway], pl.CallRuntime]:
+    """Rings with a Live call: its greeting is being made."""
+    monkeypatch.setattr(le, "live_vad", lambda _s: "vad")
+
+    def start(gw: FakeGateway) -> pl.CallRuntime:
+        s = replace(settings, ai_gateway_url=gw.url, ai_gateway_token="tok")
+        rt = runtime(s, voiceEngine=LIVE)
+        session = asyncio.get_running_loop().create_future()
+        session.set_result(rt.session)
+        rt.greeting = prepare(rt.call, rt.cfg, s, session, Provider().http)  # type: ignore[arg-type]
+        return rt
+
+    return start
+
+
+async def test_live_says_the_greeting_while_it_rings_and_the_call_keeps_it_for_its_turn(ring: Any) -> None:
+    async with FakeGateway(script=greets) as gw:
+        rt = ring(gw)
+        client, why = await rt.greeting.take_live()
+        assert why is None and client.audio_ms is not None  # it has begun to say it
+        b, out, _ = bridge(rt, client, client.ready)
+        b.start()
+        await asyncio.sleep(0.05)
+        assert out.frames == []
+        await b.greet(rt.session.greeting)
+        await until(lambda: b.greeting == "said")
+        await b.stop()
+    assert [m["type"] for m in gw.json] == ["start", "text", "close"]  # asked for once
+    assert gw.json[0]["maxSeconds"] == 995 and rt.session.greeting in gw.json[1]["text"]
+    assert isinstance(out.frames[0], TTSStartedFrame) and isinstance(out.frames[-1], TTSStoppedFrame)
+    assert any(isinstance(f, TTSAudioRawFrame) for f in out.frames) and not any(f.interruptible for f in out.frames)
+    assert rt.bot_text == ["Namaste!"] and rt.call.usage["live"]["costInr"] == 1.25
+
+
+async def test_a_live_session_nobody_answers_is_closed_and_what_it_spent_is_counted(ring: Any) -> None:
+    async with FakeGateway(script=greets) as gw:
+        rt = ring(gw)
+        await until(lambda: rt.greeting.live is not None)
+        await rt.greeting.close()
+    assert gw.json[-1] == {"type": "close"} and rt.greeting.live is None
+    assert rt.call.usage["live"]["costInr"] == 1.25
+
+
+async def test_a_ringing_session_is_kept_from_idling_out_but_not_for_ever(ring: Any, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(gl, "STAY_S", 0.01)
+    monkeypatch.setattr(gl, "STAY_TIMES", 2)
+    async with FakeGateway(script=greets) as gw:
+        rt = ring(gw)
+        await until(lambda: len(gw.json) == 4)
+        await asyncio.sleep(0.05)
+        await rt.greeting.close()
+    assert [m["type"] for m in gw.json] == ["start", "text", "audio_end", "audio_end", "close"]
+
+
+@pytest.mark.parametrize(
+    ("gateway", "spent"),
+    [
+        ({"refuse": (409, json.dumps({"error": "off", "code": "provider_inactive"}))}, {"tts"}),
+        ({"script": lost}, {"tts", "live"}),
+        ({"script": mute}, {"tts", "live"}),
+    ],
+    ids=["refused", "lost", "silent"],
+)
+async def test_a_live_session_gone_while_it_rings_leaves_the_pipeline_a_greeting_made_ahead(
+    ring: Any, pipeline_runs: list[Any], monkeypatch: pytest.MonkeyPatch, gateway: dict[str, Any], spent: set[str]
+) -> None:
+    monkeypatch.setattr(greeting, "LIVE_SILENT_S", 0.3)
+    async with FakeGateway(**gateway) as gw:
+        rt = ring(gw)
+        await until(lambda: rt.greeting._voice.done())
+        await le.run_call(object(), rt, None)
+        assert pipeline_runs == [rt] and rt.greeting.live is None and len(gw.requests) == 1  # not tried again
+        assert await rt.greeting.take_audio("sarvam", 0) is not None
+        await rt.greeting.close()  # with the session that is still being ended
+    assert set(rt.call.usage) == spent
+    assert gateway.get("script") is not mute or gw.json[-1] == {"type": "close"}
+
+
+@pytest.mark.parametrize("script", [lost, mute])
+async def test_a_live_session_that_never_speaks_gives_way_however_soon_they_pick_up(
+    ring: Any, pipeline_runs: list[Any], monkeypatch: pytest.MonkeyPatch, script: Any
+) -> None:
+    monkeypatch.setattr(greeting, "LIVE_SILENT_S", 0.3)
+    async with FakeGateway(script=script) as gw:
+        rt = ring(gw)
+        await le.run_call(object(), rt, None)  # it isn't even open yet
+        assert pipeline_runs == [rt] and rt.greeting.live is None and len(gw.requests) == 1
+        await rt.greeting.close()
+    assert "live" in rt.call.usage
+
+
+async def test_with_no_pipeline_a_session_refused_while_it_rang_is_tried_once_more(
+    settings: Settings, ring: Any, pipeline_runs: list[Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    ran: list[Any] = []
+
+    async def run_live(_ws: Any, rt: Any, _serializer: Any, client: Any, _ready: Any) -> None:
+        ran.append(rt)
+        await client.close()
+
+    monkeypatch.setattr(le, "run_live", run_live)
+    async with FakeGateway(refuse=(503, json.dumps({"error": "too many sessions", "code": "session_limit"}))) as gw:
+        rt = ring(gw)
+        rt.cfg = merge(None, replace(settings, anthropic_api_key=""))
+        assert rt.cfg.missing()
+        await until(lambda: rt.greeting._voice.done())
+        gw.refuse = None
+        await le.run_call(object(), rt, None)
+    assert ran == [rt] and pipeline_runs == [] and len(gw.requests) == 2 and rt.call.outcome is None
+
+
+async def test_a_live_call_opens_with_the_greeting_said_while_it_rang(settings: Settings, monkeypatch: pytest.MonkeyPatch) -> None:
+    from pipecat.services.sarvam.tts import SarvamTTSService
+
+    async def never(_service: Any) -> None:
+        await asyncio.Event().wait()
+
+    monkeypatch.setattr(SarvamTTSService, "_connect", never)  # the voice for the apology
+    monkeypatch.setattr(greeting, "prepare", prepare)
+    ctl = FakeController(make_session(voiceEngine=LIVE))
+    async with asyncio.timeout(60), FakeGateway(script=greets) as gw:
+        s = replace(settings, ws_key="wk", greeting_delay_s=0.05, ai_gateway_url=gw.url, ai_gateway_token="tok")
+        svc = service(s, Provider(), ctl)
+        async with serving(s, svc) as url:
+            await svc.place("call-1", CALLER, s.exotel_caller_id, "hi")
+            call, rt = svc.registry.get("call-1"), svc.runtimes["call-1"]
+            await until(lambda: rt.greeting.live is not None and rt.greeting.live.audio_ms is not None)
+            async with connect(f"{url}/ws/exotel?k=wk") as phone:
+                for m in EXOTEL_HANDSHAKE:
+                    await phone.send(json.dumps(m))
+                await next_audio(phone)
+                assert not rt.pipeline_rt.gate.open  # nothing is recorded yet
+                await until(lambda: rt.pipeline_rt.gate.open)
+            await until(lambda: call.pipeline_done)  # type: ignore[union-attr]
+            await svc.on_status("call-1", COMPLETED)
+    assert [m["type"] for m in gw.json] == ["start", "text", "close"]
+    data = ctl.events[-1][2]
+    assert [t["text"] for t in data["transcript"]] == ["Namaste!"] and data["usage"]["live"]["costInr"] == 1.25
+    assert data["metrics"]["greetingDelayMs"] >= 50 and data["metrics"]["helloReplyMs"] is None

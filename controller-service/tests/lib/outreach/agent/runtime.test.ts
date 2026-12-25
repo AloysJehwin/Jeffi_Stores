@@ -15,6 +15,7 @@ const h = vi.hoisted(() => ({
   callCounts: vi.fn(),
   place: vi.fn(),
   getOpenRun: vi.fn(),
+  getJobRun: vi.fn(),
   createRun: vi.fn(),
   recordTurn: vi.fn(),
   handOff: vi.fn(),
@@ -27,6 +28,7 @@ const h = vi.hoisted(() => ({
   resolveSkill: vi.fn(),
   loadRunSkill: vi.fn(),
   previewLinkSent: vi.fn(),
+  getShowcaseById: vi.fn(),
   startPreviews: [] as unknown[],
 }))
 vi.mock('@controller/lib/outreach/workflows/engine', () => ({
@@ -55,9 +57,10 @@ vi.mock('@controller/lib/outreach/whatsapp', () => ({ sendOutreachText: h.sendTe
 vi.mock('@controller/lib/outreach/worker', async orig => ({ ...(await orig<typeof import('@controller/lib/outreach/worker')>()), callCounts: h.callCounts, place: h.place }))
 vi.mock('@controller/lib/outreach/build', () => ({ OutreachBuildError: class extends Error {} }))
 vi.mock('@controller/lib/outreach/claim', () => ({ createClaimToken: vi.fn() }))
-vi.mock('@/lib/showcase/store', () => ({ getShowcaseById: vi.fn() }))
+vi.mock('@/lib/showcase/store', () => ({ getShowcaseById: h.getShowcaseById }))
 vi.mock('@controller/lib/outreach/agent/runs', () => ({
   getOpenRun: h.getOpenRun,
+  getJobRun: h.getJobRun,
   createRun: h.createRun,
   recordTurn: h.recordTurn,
   handOff: h.handOff,
@@ -75,8 +78,8 @@ vi.mock('@controller/lib/outreach/agent/skill/store', async orig => ({
 }))
 
 import {
+  attachmentTools,
   buildVoiceSession,
-  callSlots,
   dialAgentCall,
   dialJobCall,
   ensureRun,
@@ -89,6 +92,7 @@ import {
 } from '@controller/lib/outreach/agent/runtime'
 import { setAgentModel } from '@controller/lib/outreach/agent/model'
 import { builtinSkill } from '@controller/lib/outreach/agent/skill/store'
+import { callSlots } from '@controller/lib/outreach/agent/slots'
 import { OPT_OUT_CONFIRMATION } from '@controller/lib/outreach/agent/wa-lines'
 import { HARD_LIMITS } from '@controller/lib/outreach/agent/limits'
 import { InvalidTransitionError } from '@controller/lib/outreach/state'
@@ -103,6 +107,7 @@ const TWO_CALL = builtinSkill('showcase-two-call')
 const WA_ONLY = builtinSkill('showcase-whatsapp-only')
 
 const runRow = (o: Record<string, unknown> = {}) => ({ id: 'r1', contact_id: 'k1', skill_version_id: null, skill_ref: DEFAULT.ref, status: 'active', turns: 0, spend_paise: 0, ...o })
+const jobRow = (o: Record<string, unknown> = {}) => ({ id: 'j1', contact_id: 'k1', skill_id: 's1', status: 'completed', outcome: 'interested', source_ref: null, inputs: {}, refs: {}, context: {}, due_at: NOW, created_at: NOW, updated_at: NOW, ended_at: NOW, ...o })
 const contactRow = (o: Record<string, unknown> = {}) => ({
   id: 'k1', list_id: null, program: 'showcase-offer', phone: '+919876543210', business_name: 'Ravi Silks', owner_name: 'Ravi', category: 'Sarees', city: 'Chennai',
   language: 'en', status: 'preview_sent', attempts: 1, dnd_status: 'clear', consent_whatsapp_at: '2026-11-26T05:00:00Z', showcase_site_id: 's1', opted_out_at: null,
@@ -117,6 +122,8 @@ let callRow: Record<string, unknown> | null
 let agentCallEvent: boolean
 let liveCall: boolean
 let openRun: Record<string, unknown> | null
+/** The job the call was placed for. */
+let callJob: Record<string, unknown> | null
 let skill = DEFAULT
 
 const reply = (content: string, toolCalls: AgentModelReply['toolCalls'] = [], costPaise = 3): AgentModelReply => ({ content, toolCalls, costPaise })
@@ -141,6 +148,7 @@ beforeEach(() => {
   agentCallEvent = false
   liveCall = false
   openRun = runRow()
+  callJob = null
   skill = DEFAULT
   h.query.mockImplementation(async (sql: string, p: unknown[] = []) => {
     if (sql.startsWith('SELECT * FROM outreach_contacts WHERE id')) return { rows: contacts[p[0] as string] ? [contacts[p[0] as string]] : [] }
@@ -148,6 +156,7 @@ beforeEach(() => {
     if (sql.startsWith('SELECT id, contact_id, answered_at FROM outreach_calls') || sql.startsWith('SELECT id, status, outcome, summary')) return { rows: callRow ? [callRow] : [] }
     if (sql.includes("kind = 'agent_call'")) return { rows: agentCallEvent ? [{}] : [] }
     if (sql.startsWith('SELECT 1 FROM outreach_calls WHERE contact_id')) return { rows: liveCall ? [{}] : [] }
+    if (sql.startsWith('WITH RECURSIVE line')) return { rows: callJob && p[0] === CALL ? [callJob] : [] }
     if (sql.includes("data->>'tool' = 'startPreview'")) return { rows: h.startPreviews.slice(-1).map(data => ({ data })) }
     return { rows: [], rowCount: 1 }
   })
@@ -174,6 +183,7 @@ beforeEach(() => {
   h.recordTurn.mockResolvedValue(undefined)
   h.handOff.mockResolvedValue(undefined)
   h.previewLinkSent.mockResolvedValue(true)
+  h.getShowcaseById.mockResolvedValue(null)
   h.startPreviews.length = 0
   setAgentModel(null)
 })
@@ -204,19 +214,21 @@ describe('ensureRun', () => {
 describe('buildVoiceSession', () => {
   const callRowFor = (o: Record<string, unknown> = {}) => ({ id: CALL, contact_id: 'k1', language: 'ta', ended_at: null, ...o })
 
-  it('for the builtin default gives today\'s nine tools plus handOff, the skill ref and the old session fields', async () => {
+  it('for the builtin default gives its own tools plus the always-on ones, the skill ref and the session fields', async () => {
     openRun = null
     h.loadCallContext.mockResolvedValue({ call: callRowFor(), contact: contactRow({ language: 'ta', status: 'calling', consent_whatsapp_at: null, showcase_site_id: null }) })
     h.getProgramState.mockResolvedValue(state({ test_numbers: ['+919876543210'] }))
     const s = (await buildVoiceSession(CALL, NOW))!
     expect(s.skillRef).toBe(SCRIPT_VERSION)
     expect(s.scriptVersion).toBe(SCRIPT_VERSION)
-    expect(s.tools.map(t => t.name).sort()).toEqual(['addDetails', 'handOff', 'markOutcome', 'optOut', 'publishSite', 'recordConsent', 'requestChange', 'scheduleCallback', 'setAccountEmail', 'startPreview', 'switchLanguage'])
+    expect(s.tools.map(t => t.name).sort()).toEqual(['addDetails', 'askTeam', 'handOff', 'markOutcome', 'optOut', 'publishSite', 'recordConsent', 'requestChange', 'scheduleCallback', 'setAccountEmail', 'startPreview', 'switchLanguage'])
     expect(s.tools.find(t => t.name === 'startPreview')!.input_schema).toBeTruthy()
     expect(s.language).toBe('ta')
     expect(s.persona).toEqual({ name: 'Kavya', voiceId: 'kavya' })
-    expect(s.greeting).toBe(LINES.ta.greeting('Kavya', { business: 'Ravi Silks', owner: 'Ravi' }))
+    expect(s.greeting).toBe(LINES.ta.greeting('Kavya', { business: 'Ravi Silks', owner: 'Ravi' }, NOW))
+    expect(s.greeting).toContain('Good morning')
     expect(s.apology).toBe(LINES.ta.apologyCallBack)
+    expect(s.consentWhatsApp).toBe(false)
     expect(s.maxDurationS).toBe(720)
     expect(s.silenceS).toBe(14)
     expect(s.testNumbers).toEqual(['+919876543210'])
@@ -243,10 +255,48 @@ describe('buildVoiceSession', () => {
     h.loadCallContext.mockResolvedValue({ call: callRowFor(), contact: contactRow({ language: 'ta', consent_whatsapp_at: '2026-11-26T05:00:00Z', extra: said }) })
     h.hadAnsweredCall.mockResolvedValue(true)
     const s = (await buildVoiceSession(CALL, NOW))!
-    expect(s.greeting).toBe(LINES.ta.greetingAgain('Kavya'))
+    expect(s.greeting).toBe(LINES.ta.greetingAgain('Kavya', NOW))
     expect(s.apology).toBe(LINES.ta.apologyWhatsApp)
+    expect(s.consentWhatsApp).toBe(true)
     expect(s.systemPrompt).toContain('What they do: silk sarees')
     expect(h.hadAnsweredCall).toHaveBeenCalledWith('k1', CALL)
+  })
+
+  it('tells the agent the site is live by the site, not by the contact\'s status', async () => {
+    h.loadCallContext.mockResolvedValue({ call: callRowFor({ language: 'en' }), contact: contactRow({ language: 'en', status: 'new' }) })
+    expect((await buildVoiceSession(CALL, NOW))!.systemPrompt).toContain('- Preview site: already started; its link went to their WhatsApp earlier')
+    h.getShowcaseById.mockResolvedValue({ status: 'live' })
+    expect((await buildVoiceSession(CALL, NOW))!.systemPrompt).toContain('- Preview site: already live')
+  })
+
+  it('answers a call they made to us without asking for them by name', async () => {
+    h.loadCallContext.mockResolvedValue({ call: callRowFor({ direction: 'inbound' }), contact: contactRow({ language: 'ta' }) })
+    const s = (await buildVoiceSession(CALL, NOW))!
+    expect(s.greeting).toBe(LINES.ta.greetingCalled('Kavya', NOW))
+    expect(s.greeting).not.toContain('Ravi')
+    expect(s.systemPrompt).toContain('They called us; as far as we know this is')
+    expect(s.systemPrompt).not.toContain('outbound call')
+  })
+
+  it('a lead stored under its number has no name: neither the greeting nor the agent takes the number for one', async () => {
+    const phone = '+919876543210'
+    h.loadCallContext.mockResolvedValue({ call: callRowFor({ language: 'en' }), contact: contactRow({ language: 'en', phone, business_name: phone, owner_name: null }) })
+    const s = (await buildVoiceSession(CALL, NOW))!
+    expect(s.greeting).toBe(LINES.en.greeting('Priya', { business: '', owner: null }, NOW))
+    expect(s.greeting).not.toContain('98765')
+    expect(s.systemPrompt).toContain('a business whose name we do not know yet')
+    expect(s.systemPrompt).not.toContain(phone)
+  })
+
+  it('tells the agent which of the site\'s details came with the lead, and asks only for the rest', async () => {
+    const listed = contactRow({ language: 'en', address: '12 Car Street, Chennai', extra: { hours: '9 am to 9 pm' } })
+    h.loadCallContext.mockResolvedValue({ call: callRowFor({ language: 'en' }), contact: listed })
+    const s = (await buildVoiceSession(CALL, NOW))!
+    expect(s.systemPrompt).toContain('12 Car Street, Chennai')
+    expect(s.systemPrompt).toContain('9 am to 9 pm')
+    const slots = callSlots(null, listed as any)
+    expect(slots.onFile).toEqual({ whatTheyDo: 'Sarees', city: 'Chennai', address: '12 Car Street, Chennai', hours: '9 am to 9 pm' })
+    expect(slots.missing).toEqual(['audience', 'highlights', 'contact', 'style'])
   })
 
   it('falls back to English and no test numbers; null for an unknown call', async () => {
@@ -257,6 +307,22 @@ describe('buildVoiceSession', () => {
     expect([s.language, s.testNumbers, s.persona.voiceId]).toEqual(['en', [], ''])
     h.loadCallContext.mockResolvedValue(null)
     expect(await buildVoiceSession(CALL, NOW)).toBeNull()
+  })
+})
+
+describe('attachmentTools', () => {
+  const tool = (o: Record<string, unknown> = {}) => ({ name: 'startPreview', description: 'Sends the preview.', inputSchema: { type: 'object', properties: { note: { type: 'string' } } }, kind: 'node', ...o })
+  const attached = (o: Record<string, unknown> = {}) => ({ tools: [], meta: {}, custom: [], ...o }) as any
+
+  it('always has the ways to stop, to reach the team and to pass a question on', () => {
+    expect(attachmentTools(attached()).map(t => t.name).sort()).toEqual(['askTeam', 'handOff', 'optOut'])
+    expect(attachmentTools(attached({ outcomes: ['interested'] })).map(t => t.name)).toContain('setOutcome')
+  })
+
+  it('a canvas step that sends them a link takes their yes with it; another step does not', () => {
+    const [send, own, plain] = attachmentTools(attached({ custom: [tool(), tool({ name: 'mail_link', consent: true }), tool({ name: 'lookup' })] })).slice(-3)
+    for (const t of [send, own]) expect(Object.keys(t.input_schema.properties as object)).toEqual(['note', 'whatsapp_consent', 'consent_quote'])
+    expect(Object.keys(plain.input_schema.properties as object)).toEqual(['note'])
   })
 })
 
@@ -272,6 +338,20 @@ describe('voiceAgentContext', () => {
     expect(c.language).toBe('hi')
     h.loadCallContext.mockResolvedValue(null)
     expect(await voiceAgentContext(CALL, NOW)).toBeNull()
+  })
+
+  // They speak over the goodbye, and the call goes on after setOutcome has closed its job and run.
+  it('keeps the job and run the call was placed for once they are closed, whatever run the contact has open by then', async () => {
+    callJob = jobRow({ context: { testRecipient: true } })
+    h.getJobRun.mockResolvedValue(runRow({ id: 'r9', job_id: 'j1', status: 'completed' }))
+    h.loadCallContext.mockResolvedValue({ call: { id: CALL, contact_id: 'k1', language: 'en' }, contact: contactRow() })
+    for (const other of [null, runRow({ id: 'r2', job_id: 'j2' })]) {
+      openRun = other
+      const c = (await voiceAgentContext(CALL, NOW))!
+      expect([c.run.id, c.job?.id, c.unlimited]).toEqual(['r9', 'j1', true])
+    }
+    expect(h.getJobRun).toHaveBeenCalledWith('j1')
+    expect(h.createRun).not.toHaveBeenCalled()
   })
 })
 
@@ -478,6 +558,16 @@ describe('a call about another business than the lead row', () => {
     expect(callSlots(job({ ...listing, business_name: 'Sri Ganesh Sweets' }), sweets as any).facts).toMatchObject({ google_rating: 4.6, review_count: 312 })
   })
 
+  it('counts the call\'s address and hours as known only for the business the row is about', () => {
+    const same = callSlots(job({ business_name: 'Sri Ganesh Sweets', address: '12 MG Road', hours: '9 to 9' }), sweets as any)
+    expect(same.onFile).toEqual({ whatTheyDo: 'Sweet shop', city: 'Bengaluru', address: '12 MG Road', hours: '9 to 9' })
+    expect(same.missing).not.toContain('address')
+    expect(same.missing).not.toContain('hours')
+    const other = callSlots(job(listing), sweets as any)
+    expect(other.onFile).not.toHaveProperty('address')
+    expect(other.missing).toContain('address')
+  })
+
   it('once they confirm the call\'s name, the old row\'s listing is another business\'s', () => {
     const said = contactRow({ business_name: 'Apple Store', category: 'Sweet shop', extra: { provenance: { businessName: { source: 'call', at: '2026-12-07T10:00:00Z', was: 'Sri Ganesh Sweets' } } } })
     expect(callSlots(job({ ...listing, business_name: 'Sri Ganesh Sweets' }), said as any)).toMatchObject({ business: 'Apple Store', facts: {} })
@@ -495,11 +585,15 @@ describe('a call about another business than the lead row', () => {
     h.previewLinkSent.mockResolvedValue(false)
     expect(await notePendingPreview(CALL, 'k1')).toBe(true)
     expect(h.event).toHaveBeenCalledWith('k1', 'preview_pending', expect.objectContaining({ callId: CALL, data: expect.objectContaining({ reason: 'no_whatsapp_consent' }) }))
-    h.startPreviews.push({ ok: true, detail: { siteId: 's1', messageId: 'm1' } })
-    expect(await notePendingPreview(CALL, 'k1')).toBe(false)
+    expect(h.previewLinkSent).toHaveBeenLastCalledWith('k1', null) // they said no: a link from an earlier call will do
+    for (const detail of [{ siteId: 's1', messageId: 'm1' }, { alreadySent: true, alreadyLive: true, siteId: 's1' }]) {
+      h.startPreviews.push({ ok: true, detail })
+      expect(await notePendingPreview(CALL, 'k1')).toBe(false)
+    }
     h.startPreviews.push({ ok: true, detail: { previewReady: true, linkSent: false, whatsapp: 'failed' } })
     h.previewLinkSent.mockResolvedValue(true)
     expect(await notePendingPreview(CALL, 'k1')).toBe(false)
+    expect(h.previewLinkSent).toHaveBeenLastCalledWith('k1', CALL) // they were told it is coming: only one from this call will do
   })
 })
 
@@ -563,6 +657,19 @@ describe('onCallEnded', () => {
     expect(h.scheduleTask).not.toHaveBeenCalled()
   })
 
+  it("leaves a workflow's call to its workflow, also when the outcome has closed its run and another is open", async () => {
+    callJob = jobRow({ source_ref: 'workflow:w1:n:3' })
+    await onCallEnded(CALL, 'ended', NOW)
+    expect(h.scheduleTask).not.toHaveBeenCalled()
+  })
+
+  it("is not counted for the next job, when that one has the contact by the time the call ends", async () => {
+    callJob = jobRow()
+    openRun = runRow({ id: 'r2', job_id: 'j2', skill_ref: TWO_CALL.ref })
+    await onCallEnded(CALL, 'ended', NOW)
+    expect(h.scheduleTask).not.toHaveBeenCalled()
+  })
+
   it('never throws into the events route', async () => {
     h.query.mockRejectedValue(new Error('db down'))
     await expect(onCallEnded(CALL, 'ended', NOW)).resolves.toBeUndefined()
@@ -583,6 +690,14 @@ describe('dialAgentCall', () => {
     expect(h.place).toHaveBeenCalledWith(expect.objectContaining({ id: 'k1' }), id, { language: 'en', actor: 'outreach:agent', from: '+911400000000', provider: 'exotel', test: false }, false)
     expect(h.transition).not.toHaveBeenCalled()
     expect(h.query.mock.calls.some(c => /attempts/.test(String(c[0])))).toBe(false)
+  })
+
+  it('names the job it is about, so it keeps that job once the outcome has closed it', async () => {
+    openRun = runRow({ job_id: 'j1' })
+    const rest = h.query.getMockImplementation()!
+    h.query.mockImplementation(async (sql: string, p: unknown[] = []) => (sql.startsWith('SELECT * FROM outreach_jobs WHERE id') ? { rows: [jobRow({ status: 'waiting' })] } : rest(sql, p)))
+    await dial()
+    expect(eventOf('agent_call').data).toEqual({ taskId: 't9', language: 'en', jobId: 'j1' })
   })
 
   it('waits for the next window when it is outside calling hours', async () => {
@@ -731,6 +846,18 @@ describe('runDueAgentTasks', () => {
     expect(sum).toMatchObject({ rescheduled: 1, failed: 1 })
     expect(h.finishTask).toHaveBeenCalledWith('x', 'pending', { reason: 'call_in_progress' }, new Date(NOW.getTime() + 10 * 60_000))
     expect(h.finishTask).toHaveBeenCalledWith('y', 'failed', { reason: 'call_limit' })
+  })
+
+  it('rings back a test number of a workflow at the hour its call was booked for; anyone else in calling hours', async () => {
+    let context = {}
+    const rest = h.query.getMockImplementation()!
+    h.query.mockImplementation(async (sql: string, p: unknown[] = []) => (sql.startsWith('SELECT * FROM outreach_jobs WHERE id') ? { rows: [jobRow({ status: 'waiting', context })] } : rest(sql, p)))
+    openRun = runRow({ job_id: 'j1' })
+    h.claimDueTasks.mockResolvedValue([task({ id: 'x', kind: 'call' })])
+    const late = new Date('2026-11-27T16:30:00Z') // 22:00 IST
+    expect(await runDueAgentTasks(late)).toMatchObject({ rescheduled: 1, ran: 0 })
+    context = { testRecipient: true }
+    expect(await runDueAgentTasks(late)).toMatchObject({ rescheduled: 0, ran: 1 })
   })
 
   it('a thrown task is retried in 10 minutes until its third attempt, then failed', async () => {

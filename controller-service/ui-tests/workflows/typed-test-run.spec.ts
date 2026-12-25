@@ -9,7 +9,7 @@ test.use({ storageState: storageStatePath('controller') })
 
 const CONTROLLER = (process.env.UI_BASE_URL || 'http://localhost:3013').replace('://localhost', '://controller.localhost')
 const API = `${CONTROLLER}/api/admin/ecom/outreach/workflows`
-const LABELS = ['Business name', 'Phone', 'What the business does', 'Where the lead came from', 'Google rating', 'Google reviews', 'Years running', 'City', 'Owner name', 'Language', 'Notes for the caller']
+const LABELS = ['Business name', 'Phone', 'What the business does', 'Where the lead came from', 'Google rating', 'Google reviews', 'Years running', 'City', 'Address', 'Opening hours', 'Google Maps link', 'Owner name', 'Language', 'Notes for the caller']
 const CONTROL = 'input:not([type=checkbox]):not([type=hidden]), select, [role=combobox], button.h-control'
 
 let workflowId = ''
@@ -42,7 +42,7 @@ test.describe('typed test run (UI)', () => {
     )
   }
 
-  test('asks for exactly the 11 declared fields, no store and no by-ID lookup', async ({ page }) => {
+  test('asks for exactly the 14 declared fields, no store and no by-ID lookup', async ({ page }) => {
     const errors = watchPageErrors(page)
     await openTest(page)
     const form = page.getByTestId('test-row').first()

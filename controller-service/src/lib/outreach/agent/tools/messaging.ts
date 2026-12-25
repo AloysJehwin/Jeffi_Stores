@@ -1,27 +1,21 @@
 import { z } from 'zod'
 import * as build from '../../build'
-import { missingOf, readBrief } from '../../build/brief'
+import { missingOf } from '../../build/brief'
+import { heldBrief } from '../../build/facts'
 import { createClaimToken } from '../../claim'
 import { outreachPool } from '../../db'
+import { nameOf } from '../../lead-facts'
 import { LINES } from '../../prompt'
 import { sendOutreachTemplate, sendOutreachText } from '../../whatsapp'
 import { isShopperTemplate, SHOPPER_SMS_TEMPLATES, SHOPPER_TEMPLATES } from '../store/template-slugs'
 import { deniesBeingAi, sendQuota } from '../guards'
+import { isPublished, isUp, siteLinkSent, siteLive, siteOf } from '../site-state'
 import type { ToolDef, ToolResult } from '../types'
-import { advance, ALL, isPublished, lastMessages, linkFor, liveUrlOf, refusal, siteOf, str } from './common'
+import { advance, ALL, jobFacts, lastMessages, linkFor, liveUrlOf, refusal, str } from './common'
 
 // Contacts of the flagship-store program (kind shopper) get the store's templates; leads keep the outreach ones.
 const isShopperContact = (c: { program?: string; kind?: string }) => c.program === 'store' || c.kind === 'shopper'
 const LEAD_TEMPLATES = ['details_needed', 'callback', 'trial_ending'] as const
-
-/** True when a preview_ready message to this contact was sent (not failed) since the site was made. */
-async function previewSent(contactId: string, since?: string): Promise<boolean> {
-  const r = await outreachPool().query(
-    `SELECT 1 FROM outreach_messages WHERE contact_id = $1 AND direction = 'out' AND template_slug = 'outreach/preview_ready' AND COALESCE(status, '') <> 'failed'${since ? ' AND created_at >= $2' : ''} LIMIT 1`,
-    since ? [contactId, since] : [contactId]
-  )
-  return (r?.rows?.length ?? 0) > 0
-}
 
 const sendLinkArgs = z.object({ kind: z.enum(['preview', 'live', 'claim']), resend: z.boolean().optional() })
 export const sendLink: ToolDef<typeof sendLinkArgs> = {
@@ -45,28 +39,26 @@ export const sendLink: ToolDef<typeof sendLinkArgs> = {
     const L = LINES[language]
     const q = await sendQuota(contact.id, 'template', limits, now)
     if (q) return refusal(q, ctx, L.failedSoft)
-    const published = isPublished(contact)
+    const site = await siteOf(contact)
+    const live = isUp(contact, site)
     let template: 'preview_ready' | 'site_live' | 'claim'
     let url: string | null
     if (a.kind === 'preview') {
       if (!contact.showcase_site_id) return refusal('no_draft', ctx)
-      if (published) return refusal('already_published', ctx)
-      // The preview link of this site already went to this contact: no second message (it is the same site), unless asked to resend.
-      // A test number: only a link sent during this job (this run's step or call) counts, so every test run gets one.
-      const siteAt = (await siteOf(contact))?.createdAt
-      const jobAt = ctx.unlimited && ctx.job?.created_at ? new Date(ctx.job.created_at).toISOString() : null
-      const since = jobAt && (!siteAt || Date.parse(jobAt) > Date.parse(siteAt)) ? jobAt : siteAt
-      if (!a.resend && (await previewSent(contact.id, since)))
+      // Not by the site alone: a workflow's step may still ask for the preview of a site that went live meanwhile, and that is no failure.
+      if (isPublished(contact) && (await siteLive(ctx, site))) return refusal('already_published', ctx)
+      // No second message for the same site, unless asked to resend.
+      if (!a.resend && (await siteLinkSent(ctx, site)))
         return { ok: true, data: { sent: false, alreadySent: true, kind: 'preview' }, detail: { alreadySent: true } }
       template = 'preview_ready'
       // build.startDraft is idempotent and mints a fresh preview link each time.
       url = (await build.startDraft(contact.id, { businessName: contact.business_name, language })).previewUrl
     } else if (a.kind === 'live') {
-      if (!published) return refusal('not_published', ctx)
+      if (!live) return refusal('not_published', ctx)
       template = 'site_live'
-      url = await liveUrlOf(contact)
+      url = liveUrlOf(site)
     } else {
-      if (!published) return refusal('not_published', ctx)
+      if (!live) return refusal('not_published', ctx)
       if (contact.status === 'claimed') return refusal('already_claimed', ctx)
       template = 'claim'
       // The claim link is a bearer credential: straight into the template, never into data, detail or the audit row.
@@ -124,14 +116,14 @@ export const sendWhatsAppTemplate: ToolDef<typeof sendTemplateArgs> = {
     let url = await linkFor(contact, language)
     let draftError: string | null = null
     // details_needed is often the first message to a new lead: start their draft (as the call does) so the button has a link.
-    if (!url && a.template === 'details_needed' && !contact.showcase_site_id && contact.business_name) {
-      url = await build.startDraft(contact.id, { businessName: contact.business_name, language }).then(
+    if (!url && a.template === 'details_needed' && !contact.showcase_site_id && nameOf(contact)) {
+      url = await build.startDraft(contact.id, { businessName: nameOf(contact), language }).then(
         d => d.previewUrl,
         e => ((draftError = String((e as Error)?.message ?? e).slice(0, 300)), null)
       )
     }
     if (!url) return { ...refusal('no_site', ctx), ...(draftError ? { detail: { draft: draftError } } : {}) }
-    const missing = a.template === 'details_needed' ? (a.missing?.length ? a.missing : (missingOf(readBrief(contact.extra)) as string[])) : undefined
+    const missing = a.template === 'details_needed' ? (a.missing?.length ? a.missing : (missingOf(heldBrief(contact, jobFacts(ctx.job))) as string[])) : undefined
     const sent = await sendOutreachTemplate(contact.id, { template: a.template, url, missing, callbackAt, trialEndsAt, language, actor, callId: call?.id ?? null }, now)
     if (!sent.ok) return { ...refusal(sent.reason, ctx, LINES[language].failedSoft), detail: { whatsapp: sent.reason } }
     return { ok: true, data: { sent: true, template: a.template, mode: sent.mode }, detail: { messageId: sent.messageId } }

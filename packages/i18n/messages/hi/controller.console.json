@@ -1033,6 +1033,7 @@
       "certExpiring": "{count, plural, one {{count} स्टोर सर्टिफ़िकेट 14 दिनों के भीतर समाप्त होगा} other {{count} स्टोर सर्टिफ़िकेट 14 दिनों के भीतर समाप्त होंगे}}",
       "billingHalted": "{count, plural, one {{count} वर्कस्पेस का सब्सक्रिप्शन भुगतान विफल (रुका हुआ)} other {{count} वर्कस्पेस के सब्सक्रिप्शन भुगतान विफल (रुके हुए)}}",
       "dltUnverified": "{count, plural, one {{count} SMS सेंडर को DLT सत्यापन का इंतज़ार} other {{count} SMS सेंडर को DLT सत्यापन का इंतज़ार}}",
+      "openQuestion": "{count, plural, one {{count} व्यक्ति ने कॉल पर कुछ पूछा है और हमारे जवाब का इंतज़ार है} other {{count} लोगों ने कॉल पर कुछ पूछा है और हमारे जवाब का इंतज़ार है}}",
       "andMore": "{names} और {count} अन्य"
     },
     "insights": {
@@ -5269,7 +5270,7 @@
       "runsOn": "{channels} पर चलता है",
       "unknownTool": "{name} (अज्ञात)",
       "noneListed": "कोई सूचीबद्ध नहीं",
-      "mandatory": "अनिवार्य टूल (optOut, handOff) हमेशा जोड़े जाते हैं।",
+      "mandatory": "अनिवार्य टूल (optOut, handOff, askTeam) हमेशा जोड़े जाते हैं।",
       "checking": "जाँच हो रही है…",
       "paste": "जाँचने के लिए कोई एजेंट फ़ाइल पेस्ट या अपलोड करें।",
       "valid": "मान्य",
@@ -5437,6 +5438,9 @@
       "loadFailed": "संपर्क लोड नहीं हो सका",
       "updateFailed": "संपर्क अपडेट नहीं हो सका",
       "handedOff": "टीम को सौंपा गया",
+      "openQuestions": "हमारे जवाब का इंतज़ार",
+      "markAnswered": "जवाब दिया गया मार्क करें",
+      "markedAnswered": "जवाब दिया गया मार्क हुआ",
       "resumed": "एजेंट फिर शुरू हुआ",
       "restoredQueued": "रीस्टोर करके कतार में डाला गया",
       "callingNow": "अभी कॉल की जा रही है",

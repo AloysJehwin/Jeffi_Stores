@@ -4,7 +4,7 @@
 import { createHash, createHmac } from 'node:crypto'
 import { outreachPool } from '../../db'
 import { nodePorts, nodeSpec } from '../node-manifest'
-import type { WorkflowEvent, WorkflowGraph, WorkflowNode, WorkflowRunRow } from '../types'
+import type { WaitSpec, WorkflowEvent, WorkflowGraph, WorkflowNode, WorkflowRunRow } from '../types'
 import { currentRunLog } from '../run-log'
 import { resolveSecrets } from '../secrets'
 import { newResumeToken, resumeFormUrl, resumeUrl as tokenUrl } from '../webhooks'
@@ -36,6 +36,8 @@ export interface RunEnv {
   onLog?: (node: WorkflowNode, level: string, message: string, data?: unknown) => void
   /** Renews the run's lease on long advances. */
   heartbeat?: () => Promise<void>
+  /** On a resume: the wait it ends, as it stood on the run. */
+  waited?: WaitSpec | null
 }
 
 /** Ports and input slots of a node in the items engine. */

@@ -7,6 +7,16 @@ import { OUTREACH_CONTACTS_ENTITY } from '@/lib/filters/entities/outreach-contac
 
 const where = (qs: string) => buildWhere(OUTREACH_CONTACTS_ENTITY, normalizeQuery(OUTREACH_CONTACTS_ENTITY, new URLSearchParams(qs)), 1)
 
+describe('outreach contacts: waiting for our answer', () => {
+  it('finds a question asked on a call that nobody marked as answered since, never a store owner\'s', () => {
+    const [yes] = where('open_question=true').conditions
+    expect(yes).toContain("q.kind = 'team_question'")
+    expect(yes).toContain("a.kind = 'question_answered' AND a.id > q.id")
+    expect(yes).toContain("c.kind IS DISTINCT FROM 'owner'")
+    expect(where('open_question=false').conditions).toEqual([`NOT ${yes}`])
+  })
+})
+
 describe('outreach contacts: flag filters', () => {
   it('match a ready-made flag on its latest value, and drop a value it does not have', () => {
     const w = where('flag_interest=interested|partially_interested|bogus&flag_mood=angry')

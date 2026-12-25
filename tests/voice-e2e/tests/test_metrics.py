@@ -45,7 +45,7 @@ def test_barge_in_stop_time() -> None:
 
 def test_cost_uses_rates() -> None:
     c = metrics.cost(120.0, 1000, {"requests": 3, "input_tokens": 1_000_000, "output_tokens": 0})
-    assert c["minutes"] == 2.0 and c["stt_inr"] == 1.0 and c["tts_inr"] == 1.5
+    assert c["minutes"] == 2.0 and c["stt_inr"] == 1.0 and c["tts_inr"] == 3.0
     assert c["llm_inr"] == round(0.10 * 88.0, 4)
     assert metrics.cost(60.0, 0, None)["llm_inr"] is None
 

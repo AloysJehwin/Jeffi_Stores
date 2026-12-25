@@ -12,6 +12,8 @@ import { endPool } from '../../../packages/store-core/integration-tests/db/helpe
 
 const startRun = vi.hoisted(() => vi.fn())
 vi.mock('@controller/lib/outreach/build/run', async orig => ({ ...(await orig<typeof import('@controller/lib/outreach/build/run')>()), startRun }))
+// The draft looks for its own pictures: none are found or made here.
+vi.mock('@/lib/ai/stock', async orig => ({ ...(await orig<typeof import('@/lib/ai/stock')>()), stockPicture: async () => null, pictureFor: async () => null }))
 
 describe.skipIf(!API_DB_ENABLED)('outreach build pipeline (real DB)', () => {
   let cp: any
@@ -24,6 +26,7 @@ describe.skipIf(!API_DB_ENABLED)('outreach build pipeline (real DB)', () => {
   const name = `Apitest Bakery ${suffix}`
   let systemOwnerExisted = true
   let systemOwnerId = ''
+  let ownerId = ''
   let siteId = ''
 
   beforeAll(async () => {
@@ -54,6 +57,7 @@ describe.skipIf(!API_DB_ENABLED)('outreach build pipeline (real DB)', () => {
     if (siteId) await cp.query(`DELETE FROM showcase_sites WHERE id = $1`, [siteId]).catch(() => {})
     await cp.query(`DELETE FROM tenants WHERE id = $1`, [tenantId]).catch(() => {})
     if (!systemOwnerExisted && systemOwnerId) await cp.query(`DELETE FROM owners WHERE id = $1`, [systemOwnerId]).catch(() => {})
+    if (ownerId) await cp.query(`DELETE FROM owners WHERE id = $1`, [ownerId]).catch(() => {})
     await endPool()
   })
 
@@ -90,6 +94,93 @@ describe.skipIf(!API_DB_ENABLED)('outreach build pipeline (real DB)', () => {
     expect(again.siteId).toBe(siteId)
     expect((await cp.query(`SELECT count(*)::int AS n FROM showcase_sites WHERE owner_id = $1 AND business->>'name' = $2`, [s.owner_id, name])).rows[0].n).toBe(1)
   }, 60_000)
+
+  it('still owes a link asked for again on a later call when that send failed, until the next one goes', async () => {
+    const { siteLinkSent } = await import('@controller/lib/outreach/agent/site-state')
+    const { notePendingPreview } = await import('@controller/lib/outreach/agent/runtime')
+    const { recordEvent } = await import('@controller/lib/outreach/events')
+    const went = () => siteLinkSent({ contact: { id: contactId } } as never, null)
+    const linkAt = async (ago: string) => {
+      await cp.query(`INSERT INTO outreach_messages (contact_id, direction, template_slug, body, status, created_at) VALUES ($1, 'out', 'outreach/preview_ready', 'link', 'sent', now() - $2::interval)`, [contactId, ago])
+      await cp.query(`INSERT INTO outreach_events (contact_id, kind, data, created_at) VALUES ($1, 'whatsapp_out', '{"template": "preview_ready", "status": "sent"}'::jsonb, now() - $2::interval)`, [contactId, ago])
+    }
+    const call = async () => (await cp.query(`INSERT INTO outreach_calls (contact_id, language, status) VALUES ($1, 'hi', 'in_progress') RETURNING id`, [contactId])).rows[0].id as string
+    // The rows a workflow's own step leaves: the tool's, with what came of it, then the step's.
+    const asked = async (callId: string, row: { ok: boolean; error?: string; detail: object }) => {
+      await recordEvent(contactId, 'tool_call', { callId, data: { tool: 'startPreview', ...row } })
+      await recordEvent(contactId, 'tool_call', { callId, data: { tool: 'startPreview', ok: row.ok, custom: 'node' } })
+    }
+    const notSent = { ok: true, detail: { previewReady: true, linkSent: false, whatsapp: 'failed' } }
+    expect(await went()).toBe(false)
+    await linkAt('2 hours')
+    expect(await went()).toBe(true)
+
+    // Nothing is owed for a site that is live, nor to someone who now says no to WhatsApp.
+    for (const row of [{ ok: true, detail: { alreadySent: true, alreadyLive: true } }, { ok: false, error: 'no_whatsapp_consent', detail: { reason: 'no_whatsapp_consent' } }]) {
+      const callId = await call()
+      await asked(callId, row)
+      expect(await notePendingPreview(callId, contactId), JSON.stringify(row)).toBe(false)
+    }
+    expect(await went()).toBe(true)
+
+    const failed = await call()
+    await asked(failed, notSent)
+    expect(await notePendingPreview(failed, contactId)).toBe(true)
+    expect((await kinds()).filter((e: any) => e.kind === 'preview_pending').map((e: any) => e.data.reason)).toEqual(['failed'])
+    expect(await went()).toBe(false)
+    await linkAt('0 seconds')
+    expect(await went()).toBe(true)
+
+    // The send failed first, then the link went on the same call.
+    const recovered = await call()
+    await asked(recovered, notSent)
+    await linkAt('0 seconds')
+    expect(await notePendingPreview(recovered, contactId)).toBe(false)
+    expect(await went()).toBe(true)
+    await cp.query(`DELETE FROM outreach_messages WHERE contact_id = $1`, [contactId])
+    await cp.query(`DELETE FROM outreach_calls WHERE contact_id = $1`, [contactId])
+    await cp.query(`DELETE FROM outreach_events WHERE contact_id = $1 AND kind IN ('whatsapp_out', 'tool_call', 'preview_pending')`, [contactId])
+  }, 30_000)
+
+  it("takes the listing's address and map off the lead and its draft once Google's cache limit has passed", async () => {
+    const { sweepPlacesCache } = await import('@controller/lib/outreach/places/leads')
+    const mapsUrl = 'https://maps.google.com/?cid=1'
+    const said = (await contact()).extra.provenance ?? {}
+    const stale = (address: string, extra: object) =>
+      cp.query(
+        `UPDATE outreach_contacts SET address = $2, place_id = $3, place_fetched_at = now() - interval '31 days', extra = COALESCE(extra, '{}'::jsonb) || $4::jsonb WHERE id = $1`,
+        [contactId, address, `apitest-${suffix}`, JSON.stringify({ google_maps_url: mapsUrl, facts: { address, mapsUrl }, ...extra })]
+      )
+    const onSite = (address: string) => cp.query(`UPDATE showcase_sites SET business = business || $2::jsonb WHERE id = $1`, [siteId, JSON.stringify({ address, mapUrl: mapsUrl })])
+
+    // An address a person gave is not Google's: only the map link goes.
+    await stale('9 MG Road, Pune', { provenance: { ...said, address: { source: 'call' } } })
+    await onSite('9 MG Road, Pune')
+    await sweepPlacesCache()
+    let c = await contact()
+    expect([c.address, c.place_fetched_at, c.extra.google_maps_url, c.extra.facts]).toEqual(['9 MG Road, Pune', null, undefined, { address: '9 MG Road, Pune' }])
+    expect((await site()).business).toMatchObject({ address: '9 MG Road, Pune', mapUrl: '' })
+
+    await stale('4 FC Road, Pune', { provenance: said })
+    await onSite('4 FC Road, Pune')
+    await sweepPlacesCache()
+    c = await contact()
+    expect([c.address, c.place_fetched_at, c.extra.google_maps_url, c.extra.facts]).toEqual([null, null, undefined, {}])
+    expect((await site()).business).toMatchObject({ name, city: 'Pune', address: '', mapUrl: '' })
+
+    // Handed to its owner and still a draft: what they changed stays, what is still the listing's goes.
+    ownerId = (await cp.query(`INSERT INTO owners (email) VALUES ($1) RETURNING id`, [`apitest-owner-${suffix}@example.test`])).rows[0].id
+    const holder = (id: string) => cp.query(`UPDATE showcase_sites SET owner_id = $2 WHERE id = $1`, [siteId, id])
+    await holder(ownerId)
+    for (const [onIt, after] of [['Shop 2, FC Road, Pune', 'Shop 2, FC Road, Pune'], ['4 FC Road, Pune', '']]) {
+      await stale('4 FC Road, Pune', { provenance: said })
+      await onSite(onIt)
+      await sweepPlacesCache()
+      expect((await contact()).address, onIt).toBeNull()
+      expect((await site()).business, onIt).toMatchObject({ address: after, mapUrl: '' })
+    }
+    await holder(systemOwnerId)
+  }, 30_000)
 
   it('fills the site from the brief at once and starts one generation as soon as it knows what they do', async () => {
     const first = await build.mergeBrief(contactId, { whatTheyDo: 'Eggless cakes and fresh breads, baked every morning.', hours: 'Tue-Sun 8am-9pm', contact: { phone: '9822012345' } })
@@ -130,4 +221,16 @@ describe.skipIf(!API_DB_ENABLED)('outreach build pipeline (real DB)', () => {
     expect(published.data).toMatchObject({ liveUrl: r.liveUrl, first: true })
     expect(JSON.stringify(published.data)).not.toContain(r.claimUrl!.split('/claim/')[1])
   }, 60_000)
+
+  it("counts a workflow's lead whose site went live as converted, though its status stays new", async () => {
+    const { loadChannelCounts } = await import('@controller/lib/outreach/kpis/load')
+    const program = `apitest-${suffix}`
+    await cp.query(`UPDATE outreach_contacts SET status = 'new', program = $2 WHERE id = $1`, [contactId, program])
+    await cp.query(`INSERT INTO outreach_messages (contact_id, direction, body, status) VALUES ($1, 'out', 'Your preview', 'sent')`, [contactId])
+    const day = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' })
+    const whatsapp = async () => (await loadChannelCounts({ program }, { from: day, to: day })).whatsapp
+    expect(await whatsapp()).toMatchObject({ sent: 1, reached: 1, converted: 1 })
+    await cp.query(`DELETE FROM outreach_events WHERE contact_id = $1 AND kind = 'published'`, [contactId])
+    expect(await whatsapp()).toMatchObject({ sent: 1, reached: 1, converted: 0 })
+  }, 30_000)
 })

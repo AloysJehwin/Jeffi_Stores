@@ -113,8 +113,16 @@ describe('the Showcase site builder in the templates', () => {
 
   it('the first step takes the leads the old build took, and the last one feeds what followed it', () => {
     const g = getWorkflowTemplate('showcase-call')!.build({ showcaseAgentId: 'agent-1' })
-    expect(g.edges).toContainEqual(expect.objectContaining({ from: 'call_result', fromPort: 'interested', to: 'site_facts' }))
+    // An interested lead gets the link first: nothing that takes time stands before it.
+    expect(g.edges).toContainEqual(expect.objectContaining({ from: 'call_result', fromPort: 'interested', to: 'link_now' }))
+    expect(g.nodes.find(n => n.id === 'link_now')!.config.options).toMatchObject({ sendPreviewLink: true, writeCopy: false, findPictures: false, startDesign: false })
+    for (const fromPort of ['out', 'error']) expect(g.edges).toContainEqual(expect.objectContaining({ from: 'link_now', fromPort, to: 'site_facts' }))
     expect(g.edges).toContainEqual(expect.objectContaining({ from: 'site_qa', fromPort: 'out', to: 'went_live' }))
+    // A site made live when they rang back needs no preview either.
+    expect(g.nodes.find(n => n.id === 'went_live')!.config).toMatchObject({
+      conditions: ['call', 'back'].map(n => ({ left: `{{nodes.${n}.outcome}}`, op: 'equals', right: 'published' })),
+      combinator: 'or',
+    })
     expect(g.nodes.find(n => n.id === 'site_compose')!.config).toMatchObject({ timeoutMinutes: 45 })
   })
 })
@@ -295,12 +303,12 @@ describe('templates on the generic input model', () => {
     }
   })
 
-  it('Showcase reach on call: the 11-field schema, both calls carry the context, the site facts are seeded', () => {
+  it('Showcase reach on call: the 14-field schema, both calls carry the context, the site facts are seeded', () => {
     const t = getWorkflowTemplate('showcase-call')!
     expect(t.name).toBe('Showcase reach on call')
     const g = t.build(ids)
     const inputs = workflowInputs(g)
-    expect(inputs.map(i => i.name)).toEqual(['business_name', 'phone', 'category', 'source', 'google_rating', 'review_count', 'years_running', 'city', 'owner_name', 'language', 'notes'])
+    expect(inputs.map(i => i.name)).toEqual(['business_name', 'phone', 'category', 'source', 'google_rating', 'review_count', 'years_running', 'city', 'address', 'hours', 'google_maps_url', 'owner_name', 'language', 'notes'])
     expect(inputs.find(i => i.name === 'language')!.options).toEqual([...LANGUAGES])
     expect(inputs.find(i => i.name === 'source')).toMatchObject({ type: 'select', required: true })
     expect(inputs.find(i => i.name === 'notes')!.type).toBe('long_text')
@@ -325,7 +333,7 @@ describe('templates on the generic input model', () => {
     }
     expect(t.file.workflow.settings).toMatchObject({ alertOnFailure: true })
     // After the call, steps read what is known about the lead (what they said beats the run's inputs).
-    expect(g.nodes.find(n => n.id === 'site_facts')!.config).toMatchObject({ businessName: '{{lead.business_name}}', whatTheyDo: '{{lead.category}}', city: '{{lead.city}}' })
+    expect(g.nodes.find(n => n.id === 'site_facts')!.config).toMatchObject({ businessName: '{{lead.business_name}}', whatTheyDo: '{{lead.category}}', city: '{{lead.city}}', address: '{{lead.address}}', hours: '{{lead.hours}}' })
   })
 
   it('every Showcase call asks for the ready-made flags after the outcome and the call-back time', () => {
@@ -338,7 +346,7 @@ describe('templates on the generic input model', () => {
 
   it('Showcase on WhatsApp: the same schema without the call-only fields, plus the email its intro goes to', () => {
     const names = workflowInputs(getWorkflowTemplate('showcase-whatsapp')!.build(ids)).map(i => i.name)
-    expect(names).toEqual(['business_name', 'phone', 'category', 'source', 'city', 'owner_name', 'language', 'email'])
+    expect(names).toEqual(['business_name', 'phone', 'category', 'source', 'city', 'address', 'hours', 'google_maps_url', 'owner_name', 'language', 'email'])
   })
 
   it('owner templates send as the platform', () => {

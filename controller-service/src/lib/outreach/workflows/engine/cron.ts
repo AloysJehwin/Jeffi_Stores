@@ -4,7 +4,7 @@ import { isKeepWaiting, isReWait } from '../nodes/types'
 import { logRunEvent } from '../run-log'
 import { subjectInput } from '../inputs'
 import { upsertRecipient } from '../recipient'
-import { startRun, toRun } from '../runs'
+import { jobsAwaited, startRun, toRun } from '../runs'
 import { toWorkflow } from '../store'
 import { EVENT_INPUTS, EVENT_POLL } from '../trigger-inputs'
 import type { WorkflowGraph, WorkflowNode, WorkflowRowFull } from '../types'
@@ -178,7 +178,8 @@ export async function runDueWorkflows(now: Date = new Date()): Promise<DueWorkfl
 
 /**
  * Fails open runs older than their workflow's run time limit (settings.runTimeoutMinutes) with run_timeout, and stops the
- * agent job one waits on. The workflow worker calls it each call. Never throws.
+ * agent jobs one waits on. One with a call on (its own, or its person's) is left until that has ended, so what the call settles
+ * still counts. The workflow worker calls it each call. Never throws.
  */
 export async function failTimedOutRuns(now: Date = new Date()): Promise<{ failed: number }> {
   let failed = 0
@@ -188,18 +189,19 @@ export async function failTimedOutRuns(now: Date = new Date()): Promise<{ failed
         WHERE r.status IN ('running', 'waiting') AND (r.lease_until IS NULL OR r.lease_until < $1)
           AND jsonb_typeof(w.settings->'runTimeoutMinutes') = 'number'
           AND r.started_at < $1::timestamptz - make_interval(mins => (w.settings->>'runTimeoutMinutes')::int)
+          AND NOT EXISTS (SELECT 1 FROM outreach_calls c WHERE c.ended_at IS NULL AND (c.workflow_run_id = r.id OR c.contact_id::text = r.subject_id))
         ORDER BY r.started_at LIMIT ${TIMEOUT_BATCH}`,
       [now]
     )
     for (const { id } of (r.rows ?? []) as { id: string }[]) {
       const run = await claim(id, now)
       if (!run) continue
-      const jobId = (run.wait as { match?: { jobId?: unknown } } | null)?.match?.jobId
+      const jobs = await jobsAwaited(run, run.wait, { calls: true })
       await finish(run, 'failed', { error: 'run_timeout' })
       failed++
-      if (typeof jobId === 'string') {
+      if (jobs.length) {
         const { cancelJob } = await import('../../agent/jobs')
-        await cancelJob(jobId, 'workflow', 'run_timeout').catch(() => {})
+        for (const jobId of jobs) await cancelJob(jobId, 'workflow', 'run_timeout').catch(() => {})
       }
     }
   } catch (e) {

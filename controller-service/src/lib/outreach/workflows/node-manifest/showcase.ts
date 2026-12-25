@@ -22,6 +22,7 @@ const OPERATIONS: OperationSpec[] = [
       { key: 'ready', help: 'True when the facts say what the business does.', type: 'boolean' },
       { key: 'previewUrl', help: 'A fresh preview link to the draft.' },
       { key: 'sent', help: 'True when the preview link went out on WhatsApp (when asked for).', type: 'boolean' },
+      { key: 'alreadyLive', help: 'True when the site was live already, so no preview went out.', type: 'boolean' },
       { key: 'tagline', help: 'The site tagline, when the copy was written.' },
       { key: 'pictures', help: 'How many pictures the site has, when they were found.', type: 'number' },
       { key: 'design', help: 'designing while the full design is still being made, design or sketch once it ended.' },
@@ -173,7 +174,7 @@ export const SHOWCASE_NODES: Record<string, NodeSpec> = needContact({
         help: 'What Create does beyond saving the facts.',
         fields: [
           { key: 'writeCopy', label: 'Write the copy', kind: 'boolean', default: true },
-          { key: 'findPictures', label: 'Find pictures', kind: 'boolean', default: true },
+          { key: 'findPictures', label: 'Find pictures', kind: 'boolean', default: true, help: 'A preview that is sent gets its first pictures either way: they may open it at once.' },
           { key: 'startDesign', label: 'Start the design', kind: 'boolean', default: true },
           { key: 'sendPreviewLink', label: 'Send the preview link on WhatsApp', kind: 'boolean', default: false, help: 'Sends the owner the preview link. Needs their WhatsApp consent; without it the step fails with no_whatsapp_consent.' },
           { key: 'waitForDesign', label: 'Wait for the design to finish', kind: 'boolean', default: false, help: 'Off: the run goes on while the design is made; use Get to see where it stands. On a tool call it never waits.' },

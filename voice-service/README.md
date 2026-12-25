@@ -43,7 +43,7 @@ come from `packages/i18n/messages/<locale>/voice.json`, shared with the controll
 | controller → voice | `POST /calls {callId, to, from, language}` → `{providerCallId}` | service token. Same `callId` again returns the same call (`duplicate: true`), whichever pod it reaches. `429` at `MAX_CONCURRENT_CALLS` (per pod, once no peer has a free slot), `503` with `missing: [...]` when not configured, `403` for a non-test number on Twilio, `502` when the provider refuses. |
 | controller → voice | `POST /calls/{callId}/hangup` | ends a live call now, or stops a ringing one. |
 | voice → controller | `GET /api/internal/outreach/voice-config` | provider settings (below). |
-| voice → controller | `GET /api/internal/outreach/calls/{callId}/session` | fetched while the phone rings. Optional extras read: `testNumbers`, `fillers`, `apology`, `consentWhatsApp`. |
+| voice → controller | `GET /api/internal/outreach/calls/{callId}/session` | fetched while the phone rings, and the greeting is made from it then (How a call behaves). Optional extras read: `testNumbers`, `fillers`, `apology`, `consentWhatsApp`. |
 | voice → controller | `POST .../calls/{callId}/tools/{tool} {args}` → `{ok, say, end?, redialLanguage?}` | |
 | voice → controller | `POST .../calls/{callId}/events {type, at, data}` | below. |
 | k8s → voice | `GET /healthz`, `GET /readyz` | liveness (always 200, with `ready` and `draining`); readiness: 503 until the call path and the Silero VAD and Smart Turn models are preloaded at startup, so the first call after a deploy doesn't greet late, and again while draining. |
@@ -51,10 +51,12 @@ come from `packages/i18n/messages/<locale>/voice.json`, shared with the controll
 Auth both ways is the repo's service token (`packages/service-auth`, HMAC with `SERVICE_AUTH_SECRET`); outbound
 tokens carry `{service: "voice", tenantId: <platform>, internal: true, callId}`.
 
-**Events.** `ringing` (the provider took the call), `answered`, `transcript` (`{turns: [{role, text, at,
-interrupted?}]}`, sent as each turn finishes), `activity` (`{items: [{kind, at, ...}]}` for the controller's call
-log: `silence`, `dead_air`, `llm_error`, `llm_timeout`, `stt_error`, `tts_error`, `pipeline_error`, `tool_failed`,
-`failure`, `voicemail`, `max_duration`, `redial`), then exactly **one terminal event**, with `data.terminal: true`.
+**Events.** `ringing` (the provider took the call), `answered` (the call doesn't wait for it to arrive, the events after
+it do), `transcript` (`{turns: [{role, text, at, interrupted?, fixed?}]}`, sent as each turn finishes; `fixed`: a filler or
+the failure apology, no reply to them), `activity` (`{items:
+[{kind, at, ...}]}` for the controller's call log: `silence`, `dead_air`, `llm_error`, `llm_timeout`, `stt_error`,
+`tts_error`, `pipeline_error`, `tool_failed`, `failure`, `voicemail`, `max_duration`, `redial`), then exactly **one
+terminal event**, with `data.terminal: true`.
 Every terminal event also carries what is known of `providerStatus`, `providerCode`, `providerReason`, `hangupBy`
 (`caller` | `agent` | `system` | `operator`) and `endReason`:
 
@@ -71,25 +73,64 @@ callback (its duration wins) *and* for the pipeline (transcript, recording). If 
 event goes out 30 s later with what is known (`durationSource: "local"`, `providerStatus: "missing"`).
 `redialLanguage` on `ended` asks the controller to ring back in that language (the `switchLanguage` tool).
 
+A terminal event also carries `usage`, what the call spent on AI (`llm` tokens, `stt` seconds, `tts` characters, or
+`live`); a call nobody answered has it once a provider was asked for its greeting. An answered call's `metrics`
+(`talk_metrics.py`) time the conversation in ms: `agentTalkMs`, `callerTalkMs`, `longestMonologueMs`, `replyCount`,
+`replyP50Ms`, `replyP90Ms`, `overTalks`, and for its start `greetingDelayMs` (from the pick-up to the greeting's first
+audio) and `helloReplyMs` (from the end of their hello to the same, null when they said nothing before it).
+
 ## How a call behaves
 
-- **Greeting first.** 0.4 s after the media stream opens, the session `greeting` plays. It is not interruptible,
-  because it carries the recording notice.
+- **Greeting first.** The session `greeting` is made while the phone rings (`greeting.py`): its audio, in the voice, model
+  and settings the call will speak with, and the call's own VAD and Smart Turn models. On pick-up it waits for no model, no
+  speech provider and no controller: Sarvam's connections open in the background (`speech_services.py`).
+  - *When it starts.* 0.4 s after the media stream opens if the person is silent; 0.3 s after their hello is over (0.48 s
+    of quiet) if they are speaking by then; at once if it was over long before; never later than 2 s
+    (`conversation.GreetingCue`; the `VOICE_GREETING_*` knobs below). It listens to each window the VAD judges, not to the
+    VAD's events, which can't come in the first 0.7 s of a line.
+  - *Not ready.* Audio that isn't there at that moment gets 0.3 s more, then the greeting is spoken live, as soon as
+    Sarvam's connection is open; the same when making it failed. It is always exactly one of the two.
+  - *Their hello.* A greeting that asks them something is itself the reply to a hello, before it or over it, and to the other
+    ways people pick up ("yes", "tell me", "who is this", in all nine languages) before it: the model makes none of its own,
+    which would play right behind it. Any other words reach the model, and its answer waits behind the greeting. Someone who
+    says "don't call me again" and hangs up before that is taken at their word all the same (*Last words* below).
+  - *No sound.* When no audio has come for it 3.5 s after its turn, or 6 s when the voice's connection isn't open yet
+    (Azure's opens with the line itself), the call ends (`tts_error`): whatever played next would open the recording without
+    the notice.
+  - *Broken off.* Spoken live, it counts as heard only when the voice itself finished it. When that fails or goes quiet in the
+    middle, Claude says in a few words who is calling and carries on, and the call isn't recorded.
+  - It is not interruptible, because it carries the recording notice, and nothing is said before it is heard: a reply to
+    something they said before it waits.
 - **Recording consent.** Nothing is recorded until the greeting has played to the end (`recording.py`,
-  `RecordingGate`); then both sides are recorded, mixed to mono, encoded to MP3 and stored at
-  `[S3_KEY_PREFIX/]outreach/recordings/{callId}.mp3`.
+  `RecordingGate`), so nothing at all on a call that fails before that or whose greeting broke off; then both sides are
+  recorded, mixed to mono, encoded to MP3 and stored at `[S3_KEY_PREFIX/]outreach/recordings/{callId}.mp3`.
+- **Incoming calls.** A media stream for no call placed here is someone calling one of our numbers, and the controller
+  says whether a workflow answers. If none does, they hear its line in their own language and the call ends. The stream
+  waits (up to 3 s) only while a call is being placed, whose answer may not be back yet. No phone rings here, so only the
+  turn-taking models are loaded ahead and the greeting is spoken live.
 - **Barge-in.** The user turn starts on Silero VAD speech after `VOICE_VAD_START_S` (0.2 s) and interrupts the bot.
 - **Turn-taking.** End of turn is semantic (Smart Turn v3): after `VOICE_TURN_SILENCE_S` (0.48 s) of silence the model
   judges whether the sentence is finished; "my shop is called… um" is held for up to `VOICE_TURN_MAX_WAIT_S` (2 s).
-- **Fillers.** A tool call that takes longer than 1.8 s plays a filler ("one moment" in the call's language). If the
-  reply to a turn hasn't started 3 s after the person stopped, a filler plays too. Fillers and the failure apology go
-  straight to TTS, so an LLM that is stuck can't hold them up, and a filler never counts as the reply. A turn in which
-  nothing was transcribed (a cough, noise) owes no reply.
-- **Tools.** The controller's `say` is spoken verbatim and the LLM isn't asked again. `end` hangs up after the speech.
-  `redialLanguage` ends the call and is reported in `ended`. **No false success:** when the controller errors or times
-  out, Claude sees `ok: false` with an instruction not to claim it worked.
+- **Last words.** When they hang up on something not transcribed yet, the call closes up to 1.8 s later: a moment of silence
+  ends the sentence for the speech-to-text, so it is in the transcript. A reply that hadn't begun to sound isn't in it. The
+  controller reads what the agent never answered (a `fixed` line is no answer) for a "don't call me again" and opts them out
+  (its `last-words.ts`).
+- **Going on after a goodbye.** The call never ends over what they are saying (10 s at most). When they say something over the
+  agent's goodbye, or right after it, the end is off and they get their answer; the result of the tool that ended the call has
+  told the model to end it again when they are done. For the controller the call then still has the job its outcome closed,
+  and an outcome set again replaces the first. This happens three times in a call at most. An "ok, thank you, bye"
+  (`BYES` in `greeting.py`) only answers the goodbye, so the call ends unless they go on within 0.8 s; after a goodbye for
+  silence any word counts. A call that fails, has reached its time limit or is to be rung back ends whatever they say.
+- **Fillers.** A tool call that takes longer than 1.8 s plays a filler ("one moment" in the call's language). One set on
+  the tool, or for the session (`fillers`), is said only on a call in the language it is written in, which its letters
+  show. If the reply to a turn hasn't started 3 s after the person stopped, a filler plays too. Fillers and the failure
+  apology go straight to TTS, so an LLM that is stuck can't hold them up, and a filler never counts as the reply. A turn
+  in which nothing was transcribed (a cough, noise) owes no reply.
+- **Tools.** The controller's `say` is spoken verbatim and the LLM isn't asked again. `end` hangs up after the speech, also
+  after a goodbye the model has just written. `redialLanguage` ends the call and is reported in `ended`. **No false
+  success:** when the controller errors or times out, Claude sees `ok: false` with an instruction not to claim it worked.
 - **Silence.** After `silenceS` (session, 14 s) of silence Claude checks in ("are you still there?"); after a second
-  silence it says a short goodbye and hangs up.
+  silence it says a short goodbye and hangs up. It mentions WhatsApp only to someone who agreed to messages there.
 - **Voicemail / IVR.** In the first 8 s after answer: a beep (a sustained pure tone), a monologue longer than 6.5 s,
   or voicemail/operator/IVR phrases (English and Indian languages) end the call at once with `voicemail`, leaving no
   message (`voicemail.py`). Whichever signal decides, the call ends once, even if it was already saying goodbye.
@@ -102,15 +143,18 @@ event goes out 30 s later with what is known (`durationSource: "local"`, `provid
 
   The apology is the session's `apology` if given, else "sorry, the line's breaking up, we'll call you back later";
   it promises a WhatsApp message only when the session says `consentWhatsApp: true`. If TTS is what broke, it hangs
-  up straight away.
+  up straight away (`tts_error`); two lines in a row without any audio count as that. A speech connection refused as the
+  call starts is tried once more, and only a second refusal counts as an error.
 - **Limits.** `maxDurationS` from the session (a polite goodbye), a hard `TimeLimit` at the provider
   (`VOICE_MAX_CALL_S`, 900 s), a 35 s ring timeout, and `MAX_CONCURRENT_CALLS`.
 - **Restarts.** In-flight call ids are kept in `VOICE_STATE_DIR` (an emptyDir in k8s). On SIGTERM `/readyz` turns 503
   and `POST /calls` answers 503, live calls get `VOICE_DRAIN_S` seconds (default `SHUTDOWN_GRACE_MS`, 20 s) to end, and
-  what is left is ended and reported as `error` (`reason: "restart"`). A second signal stops at once. After a crash,
-  the next process reports the ones it finds.
+  what is left is ended and reported as `error` (`reason: "restart"`), with what was said until then. A second signal
+  stops at once. After a crash, the next process reports the ones it finds.
 - **Logs.** JSON lines, phone numbers masked (`+91******3210`). Transcripts appear only at `LOG_LEVEL=DEBUG`. The
-  voice-config response is never logged.
+  voice-config response is never logged. Each answered call logs one `greeting timing`, in ms from the media stream
+  opening: `pickedUpMs`, `pipelineStartedMs`, `helloEndedMs`, `dueMs`, `greetingStartedMs`, then `audio` (`ready` or
+  `live`) and `madeMs`, how long the audio took to make.
 
 ## Engines
 
@@ -122,8 +166,16 @@ A call runs one of two engines, picked at call start from the session's `voiceEn
   (`gateway_live.py`, docs/plans/AI_GATEWAY_REALTIME.md §2), never the provider directly. Caller audio goes up at
   16 kHz, the model's 24 kHz comes down resampled to 8 kHz; Live's server VAD (`VOICE_LIVE_*`) drives turn-taking.
 
+The Live session, too, is opened while the phone rings and asked for the greeting then. What the model says is held until
+it is the greeting's turn, by the same rules. If nobody answers, the session is closed and what it spent is reported. If
+the gateway refuses it, or loses it while the phone still rings, or the model says nothing within 3 s of being asked, the
+pipeline takes the call, with a greeting made ahead in the same way (what that session spent stays in the call's `usage`);
+with no usable pipeline, Live is tried once more at the pick-up. A call picked up sooner waits until the model has begun
+to speak or those 3 s are over.
+
 What Live keeps from the pipeline: the greeting first and in full (the model is asked to say the session `greeting`
-word for word; caller audio is held until it has played, then the recording gate opens), barge-in (the gateway's
+word for word; caller audio is held until it has played, then the recording gate opens, or until the model has been quiet
+for 3 s in the middle of it, which keeps the gate shut), barge-in (the gateway's
 `interrupted` flushes queued audio and marks the agent turn cut off), the persona (`systemPrompt` as the model's
 instructions, unchanged), the session language (`hi`, `ta`… bare, English as `en-IN`), tools through the same
 dispatcher (a controller `say` goes back in the result for the model to speak verbatim; `end` and `redialLanguage` as
@@ -131,7 +183,7 @@ above; the per-turn cap), silence check-in and goodbye, the time limit, dead air
 voicemail (beep and monologue on the caller's audio; phrases once the greeting is over, since Live hears nothing before),
 background results, transcript events and the trace. A slow tool plays no filler under Live. Usage goes in the terminal
 event as `usage.live` (`provider`, `model`, `units`, `costInr`, `tokens`, `audioSeconds`, as the gateway metered it),
-with no STT, TTS or LLM parts.
+with no STT or LLM part, and `tts` only for characters another voice was asked for (the apology, a greeting made ahead).
 
 When Live is asked for but `AI_GATEWAY_URL` / `AI_GATEWAY_TOKEN` are unset, or the gateway refuses (`401`, `404`,
 `409 provider_inactive`, `503 session_limit`…) or doesn't answer `ready` within 5 s, the call runs the pipeline instead
@@ -219,7 +271,7 @@ what is missing.
 | `VOICE_STT_PROVIDER` / `VOICE_TTS_PROVIDER` | `sarvam` | fallbacks for `speech.sttProvider` / `.ttsProvider` (`sarvam` or `azure`) |
 | `SARVAM_API_KEY`, `ANTHROPIC_API_KEY` | | keys (env only; the Anthropic key only if federation isn't set up) |
 | `VOICE_LLM_MODEL` | `claude-haiku-5-5` | fallback for `llmModel` |
-| `VOICE_STT_MODEL` / `VOICE_TTS_MODEL` | `saaras:v3` / `bulbul:v3` | fallbacks for the Sarvam models |
+| `VOICE_STT_MODEL` / `VOICE_TTS_MODEL` | `saaras:v3` / `bulbul:v3` | fallbacks for the Sarvam models; a name Sarvam doesn't have (`speech.py`, `STT_MODELS`, `TTS_MODELS`), here, in the Providers setting or on a node, is passed over and logged |
 | `S3_BUCKET` (or `S3_BUCKET_NAME`), `S3_KEY_PREFIX`, `AWS_REGION` | | recordings; unset bucket = no recording |
 | `VOICE_WS_KEY` | | if set, `/ws/exotel` requires `?k=<key>` |
 | `VOICE_STATE_DIR` | `/tmp/voice-service` | in-flight call ids, for restart reporting |
@@ -236,8 +288,8 @@ what is missing.
 | `VOICE_LIVE_GREETING_TIMEOUT_S` | `8` | no greeting audio from Live by then: the call fails (`live_no_greeting`) |
 | `LOG_LEVEL` | `INFO` | `DEBUG` logs transcripts |
 
-Voice per call: the session's `persona.voiceId`, else the Providers tab's `sarvam.voices[language]`, else Bulbul's
-default.
+Voice per call: the session's `persona.voiceId`, else the Providers tab's `sarvam.voices[language]`, else the language's
+default (`speech.py`). A voice of another Bulbul model is passed over, and logged: v3 has none of v2's.
 
 ## Founder setup checklist
 
@@ -342,11 +394,12 @@ fake Live server (`ai-platform/gateway/test/fake-live.ts`) and connect to
 |---|---|---|
 | Exotel | outbound per-minute + AgentStream streaming (plan-dependent) | 0.6–1.2 |
 | Sarvam STT (saaras) | ~₹30 per audio hour, the caller's side streamed | ~0.5 |
-| Sarvam TTS (bulbul) | per character; ~350 spoken characters a minute | ~0.5 |
+| Sarvam TTS (bulbul:v3) | ₹3 per 1,000 characters; ~350 spoken characters a minute | ~1.05 |
 | Claude Haiku 5.5 | ~6 turns/min; the system prompt is cached, so mostly small uncached deltas + ~60 output tokens a turn | <0.05 |
-| **All-in** | | **~1.7–2.3** (plan target ₹1.7–2.4) |
+| **All-in** | | **~2.2–2.8** (plan target ₹1.7–2.4) |
 
-Unanswered and voicemail calls cost only the ring/answer seconds: voicemail is cut within 8 s.
+An unanswered call costs its greeting, made while the phone rings (about 150 characters, ≈ ₹0.45; on Gemini Live the
+tokens of that one line). A voicemail call adds the answer seconds: it is cut within 8 s.
 
 ## Latency tuning knobs
 
@@ -355,13 +408,19 @@ Unanswered and voicemail calls cost only the ring/answer seconds: voicemail is c
 | `VOICE_VAD_START_S` | 0.2 | speech needed to start a user turn / barge in; lower = snappier interruptions, more false barge-ins on noise |
 | `VOICE_TURN_SILENCE_S` | 0.48 | silence before the end-of-turn model runs; the main lever on response time |
 | `VOICE_TURN_MAX_WAIT_S` | 2.0 | longest wait when the sentence sounds unfinished (was 3.0; see docs/OUTREACH_E2E.md for the measurement) |
-| `VOICE_GREETING_DELAY_S` | 0.4 | pause after answer before the greeting |
+| `VOICE_GREETING_DELAY_S` | 0.4 | how long after the media stream opens the greeting starts when nobody speaks. A hello that begins later than about 0.1 s before that is talked over: raise it if people get cut off |
+| `VOICE_GREETING_PAUSE_S` | 0.3 | pause after their hello, which is over once they are quiet for `VOICE_TURN_SILENCE_S` |
+| `VOICE_GREETING_MAX_WAIT_S` | 2.0 | latest start, however long they keep speaking |
+| `VOICE_GREETING_GRACE_S` | 0.3 | how much longer to wait for greeting audio that isn't ready, before speaking it live |
 | `VOICE_FILLER_AFTER_S` | 1.8 | tool wait before "one moment" |
 | `VOICE_DEAD_AIR_S` | 3.0 | late reply before a filler |
 | `VOICE_LLM_EFFORT` | `low` | Haiku 5.5 effort (no extended thinking; `low` is the documented fastest setting for it — disabling thinking makes it narrate tool decisions aloud) |
 | `VOICE_LLM_MAX_TOKENS` | 400 | caps a runaway turn |
 | `VOICE_STT_MODE` | `transcribe` | `codemix` for heavily mixed speech |
 | `VOICE_TTS_MODEL` | `bulbul:v3` | `bulbul:v4-flash` trades voice choice for lower latency |
+
+First words, worked out from these and not yet measured on a real call: 0.4 s after the media stream opens when the person
+is silent, about 0.8 s after their hello otherwise. `greetingDelayMs` and `helloReplyMs` say what each call got.
 
 The audio path runs at 16 kHz in, 8 kHz out (telephony). Keep the pod near the providers (ap-south-1 for Sarvam and
 Exotel's Mumbai cluster) to save round trips.

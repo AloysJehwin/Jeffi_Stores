@@ -42,6 +42,12 @@ class _Side:
 class TalkMetrics:
     bot: _Side = field(default_factory=_Side)
     caller: _Side = field(default_factory=_Side)
+    picked_up_at: float | None = None  # answered or the line open, whichever came first
+    greeting_at: float | None = None  # its first audio
+
+    def greeting_started(self, t: float) -> None:
+        if self.greeting_at is None:
+            self.greeting_at = t
 
     def bot_started(self, t: float) -> None:
         self.bot.start(t)
@@ -55,8 +61,9 @@ class TalkMetrics:
     def caller_stopped(self, t: float) -> None:
         self.caller.stop(t)
 
-    def report(self, end: float | None = None) -> dict[str, Any] | None:
-        """The metrics in ms, None when neither side was heard. A span still open closes at `end`, or is left out."""
+    def report(self, end: float | None = None, hello_end: float | None = None) -> dict[str, Any] | None:
+        """The metrics in ms, None when neither side was heard. A span still open closes at `end`, or is left out.
+        `hello_end`: when their first words ended (the greeting's cue hears them earlier than the VAD's events tell)."""
         bot, caller = self.bot.closed_at(end), self.caller.closed_at(end)
         if not bot and not caller:
             return None
@@ -69,7 +76,13 @@ class TalkMetrics:
             "replyP50Ms": ms(percentile(gaps, 50)) if gaps else None,
             "replyP90Ms": ms(percentile(gaps, 90)) if gaps else None,
             "overTalks": overtalks,
+            "greetingDelayMs": self._greeting_after(self.picked_up_at),
+            "helloReplyMs": self._greeting_after(hello_end),
         }
+
+    def _greeting_after(self, t: float | None) -> int | None:
+        """How long after `t` the greeting started; None when it never did, or came first."""
+        return ms(self.greeting_at - t) if t is not None and self.greeting_at is not None and t <= self.greeting_at else None
 
 
 def replies(bot: list[Span], caller: list[Span]) -> tuple[list[float], int]:

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { outreachGuard, firstIssue, serverError } from '@controller/lib/outreach/guard'
 import { getContactDetail } from '@controller/lib/outreach/contacts'
+import { recordEvent } from '@controller/lib/outreach/events'
 import { addSuppression, restoreContact, RestoreRefusedError } from '@controller/lib/outreach/suppress'
 import { ensureRun } from '@controller/lib/outreach/agent/runtime'
 import * as runs from '@controller/lib/outreach/agent/runs'
@@ -30,13 +31,14 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
 }
 
 const Patch = z.object({
-  action: z.enum(['suppress', 'requeue', 'restore', 'call_now', 'not_interested', 'handoff', 'resume']),
+  action: z.enum(['suppress', 'requeue', 'restore', 'call_now', 'not_interested', 'handoff', 'resume', 'answered']),
   note: z.string().trim().max(500).optional(),
 })
 
 // PATCH { action } → the manual moves only: suppress (and add to the suppression list), requeue (attempts reset), restore
 // (a suppressed or opted-out contact comes back: off the suppression list and queued), mark not interested, and hand the
-// lead to the team / resume the agent, and call_now (ring the lead right away, under the dialler's compliance checks).
+// lead to the team / resume the agent, answered (we answered what they asked on a call), and call_now (ring the lead right
+// away, under the dialler's compliance checks).
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const admin = await outreachGuard(req, 'write')
   if (admin instanceof NextResponse) return admin
@@ -51,6 +53,8 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     const { contact } = detail
     if (action === 'call_now') {
       await callContactNow(id, admin.label)
+    } else if (action === 'answered') {
+      await recordEvent(id, 'question_answered', { actor: admin.label, data: { note: note ?? null } })
     } else if (action === 'suppress') {
       await addSuppression(contact.phone, { reason: note ?? 'Suppressed by an admin', source: 'admin', actor: admin.label })
     } else if (action === 'restore' || (action === 'requeue' && (contact.opted_out_at || RESTORABLE.includes(contact.status)))) {

@@ -1033,6 +1033,7 @@
       "certExpiring": "{count, plural, one {{count} સ્ટોર સર્ટિફિકેટની મુદત 14 દિવસમાં પૂરી થશે} other {{count} સ્ટોર સર્ટિફિકેટની મુદત 14 દિવસમાં પૂરી થશે}}",
       "billingHalted": "{count, plural, one {{count} વર્કસ્પેસની સબ્સ્ક્રિપ્શન ચુકવણી નિષ્ફળ ગઈ (અટકાવેલ)} other {{count} વર્કસ્પેસની સબ્સ્ક્રિપ્શન ચુકવણી નિષ્ફળ ગઈ (અટકાવેલ)}}",
       "dltUnverified": "{count, plural, one {{count} SMS સેન્ડર DLT ચકાસણીની રાહમાં છે} other {{count} SMS સેન્ડર DLT ચકાસણીની રાહમાં છે}}",
+      "openQuestion": "{count, plural, one {કૉલ પર પ્રશ્ન પૂછીને આપણા જવાબની રાહ જોતી {count} વ્યક્તિ} other {કૉલ પર પ્રશ્ન પૂછીને આપણા જવાબની રાહ જોતા {count} લોકો}}",
       "andMore": "{names} અને બીજા {count}"
     },
     "insights": {
@@ -5269,7 +5270,7 @@
       "runsOn": "{channels} પર ચાલે છે",
       "unknownTool": "{name} (અજ્ઞાત)",
       "noneListed": "કોઈ સૂચિબદ્ધ નથી",
-      "mandatory": "ફરજિયાત ટૂલ (optOut, handOff) હંમેશા ઉમેરાય છે.",
+      "mandatory": "ફરજિયાત ટૂલ (optOut, handOff, askTeam) હંમેશા ઉમેરાય છે.",
       "checking": "તપાસ થઈ રહી છે…",
       "paste": "તપાસવા માટે એજન્ટ ફાઇલ પેસ્ટ કે અપલોડ કરો.",
       "valid": "માન્ય",
@@ -5437,6 +5438,9 @@
       "loadFailed": "સંપર્ક લોડ કરી શકાયો નહીં",
       "updateFailed": "સંપર્ક અપડેટ કરી શકાયો નહીં",
       "handedOff": "ટીમને હૅન્ડ ઑફ કર્યો",
+      "openQuestions": "આપણા જવાબની રાહ જુએ છે",
+      "markAnswered": "જવાબ આપ્યો માર્ક કરો",
+      "markedAnswered": "જવાબ આપ્યો તરીકે માર્ક થયું",
       "resumed": "એજન્ટ ફરી શરૂ થયો",
       "restoredQueued": "રિસ્ટોર કરીને કતારમાં મૂક્યો",
       "callingNow": "હમણાં કૉલ થઈ રહ્યો છે",

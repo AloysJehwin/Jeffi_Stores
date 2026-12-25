@@ -108,7 +108,7 @@ class Rates:
     """Estimates only (voice-service/README.md cost model; check current price sheets). Override with env."""
 
     stt_inr_per_min: float = _rate("E2E_RATE_STT_INR_PER_MIN", 0.5)  # Sarvam saaras streaming, ~Rs 30 per audio hour
-    tts_inr_per_1k_chars: float = _rate("E2E_RATE_TTS_INR_PER_1K_CHARS", 1.5)  # Sarvam bulbul, ~350 chars/min ~ Rs 0.5
+    tts_inr_per_1k_chars: float = _rate("E2E_RATE_TTS_INR_PER_1K_CHARS", 3.0)  # Sarvam bulbul:v3, ~350 chars/min ~ Rs 1
     # Claude Haiku 5.5, USD per million tokens (prompts up to 100K tokens).
     llm_in_usd_per_mtok: float = _rate("E2E_RATE_LLM_IN_USD_PER_MTOK", 0.10)
     llm_out_usd_per_mtok: float = _rate("E2E_RATE_LLM_OUT_USD_PER_MTOK", 0.50)

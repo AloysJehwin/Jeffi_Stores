@@ -670,6 +670,30 @@ describe('parallel branches and Merge (WP2.1)', () => {
     expect(db.branches.map(b => b.status)).toEqual(['cancelled', 'cancelled'])
   })
 
+  describe('a branch that ends by itself, as at a message to somebody who opted out', () => {
+    const send = (id: string) => node(id, 'whatsapp.template', { template: 'x' })
+    const sent = (id: string) => [edge(id, 'ok', 'm'), edge(id, 'error', 'm')]
+    beforeEach(() => {
+      db.contacts.c1.opted_out_at = NOW.toISOString()
+    })
+
+    it('never arrives: the merge goes on with the branches that do', async () => {
+      start(fork('all', [send('x')], [node('we', 'wait.event', { event: 'call.ended' })], [...sent('x'), edge('we', 'event', 'm'), edge('we', 'timeout', 'm')]))
+      expect(await advanceRun('r1')).toEqual({ status: 'waiting' })
+      expect(db.branches.map(b => `${b.exit}:${b.status}`)).toEqual(['a:ended', 'b:waiting'])
+      await emitWorkflowEvent({ kind: 'call.ended', subjectType: 'contact', subjectId: 'c1', data: { callId: 'k1' } })
+      expect(db.runs.r1).toMatchObject({ status: 'completed', outcome: 'joined' })
+      expect(db.runs.r1.context.nodes.m.branches).toEqual({ b: { callId: 'k1' } })
+    })
+
+    it('ends the run when no branch arrives', async () => {
+      start(fork('all', [send('x')], [send('y')], [...sent('x'), ...sent('y')]))
+      expect(await advanceRun('r1')).toEqual({ status: 'completed' })
+      expect(db.runs.r1).toMatchObject({ status: 'completed', outcome: 'opted_out' })
+      expect(stepLog(db).filter(x => x.startsWith('m:'))).toEqual([])
+    })
+  })
+
   it('nested parallels join inside out', async () => {
     const g = line(
       [

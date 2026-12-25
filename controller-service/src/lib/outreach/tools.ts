@@ -3,8 +3,9 @@ import { getTool } from './agent/catalog'
 import { invokeTool } from './agent/invoke'
 import { appendCallLog, toolLine } from './workflows/call-log'
 import type { OutreachLanguage } from './types'
-import { CONSENT_REFUSALS } from './agent/consent'
+import { CONSENT_REFUSALS, consentArgs, consentHint, nodeTakesConsent } from './agent/consent'
 import { runCustomTool } from './agent/custom-tools'
+import { saveWhatsAppConsent } from './agent/tools/lead'
 import { BACKGROUND_TIMEOUT_S, startBackground } from './agent/background'
 import { recordEvent } from './events'
 import type { JobContext } from './agent/types'
@@ -54,7 +55,16 @@ export async function runTool(callId: string, tool: string, rawArgs: unknown, no
   const execute = async (timeoutS: number | undefined, at: Date): Promise<ToolResponse> => {
     const startedAt = Date.now()
     if (custom) {
+      // Their yes to WhatsApp rides on the send, as for a catalog tool (invoke.ts).
+      const consent = nodeTakesConsent(custom) ? consentArgs(rawArgs) : null
+      if (consent?.agreed && !ctx.contact.consent_whatsapp_at && !ctx.contact.opted_out_at)
+        await saveWhatsAppConsent(
+          { call: ctx.call, contact: ctx.contact, language: ctx.language, now: at, channel: 'voice', actor: 'voice', scriptVersion: ctx.skill.ref },
+          { whatsapp: true, recordingAck: true, quote: consent.quote, via: tool }
+        )
       const r = await runCustomTool({ spec: custom, args: rawArgs, timeoutS, contact: ctx.contact, call: ctx.call })
+      const refused = r.error?.split(':')[0] ?? ''
+      if (consent && CONSENT_REFUSALS.has(refused)) r.error = consentHint(refused, tool)
       // The same audit row a catalog tool leaves: how the call went is read from it (call-events.ts outcomeFromTools).
       await recordEvent(ctx.contact.id, 'tool_call', {
         callId,

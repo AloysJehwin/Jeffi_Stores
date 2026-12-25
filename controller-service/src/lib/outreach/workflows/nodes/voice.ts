@@ -1,6 +1,7 @@
 import { cancelJob, completeJob, createJob, failJob, getJobById, setJobStatus } from '../../agent/jobs'
 import * as runs from '../../agent/runs'
 import { dialJobCall } from '../../agent/runtime'
+import { isFact, isNo } from '../../agent/outcomes'
 import { getAgent, loadJobSkill } from '../../agent/skill/store'
 import { outreachPool } from '../../db'
 import { normalizeTurns } from '../../turns'
@@ -12,15 +13,15 @@ import { maskCallText, runWorkflowSet } from '../call-log'
 import { callOutcomes, voiceEngineOf } from '../node-manifest/voice'
 import { renderTemplateAsync } from '../template'
 import { appendTurns, keepOf, loadMemory, memorySubject, memoryText } from './memory'
-import { at, actorOf, agentInputs, callContext, errText, minutesOf } from './shared'
-import type { NodeContext, NodeExecutor } from './types'
+import { at, actorOf, agentInputs, callContext, errText, minutesOf, untilBookedCall } from './shared'
+import { stepKey, type NodeContext, type NodeExecutor } from './types'
 
 export const jobSource = (ctx: NodeContext) => (ctx.run.source === 'test' ? ('test' as const) : ('api' as const))
 // One job per execution of the node: `steps` moves on for a failed attempt, the blocked count for a held-back one (its job is
 // cancelled when released), so a retry never meets a job a past attempt left behind. A replay of the same attempt reads the same ref.
 export const jobRef = (ctx: NodeContext) => {
   const n = (ctx.run.context.nodes[ctx.node.id] as { blockedN?: unknown } | undefined)?.blockedN
-  return `workflow:${ctx.run.id}:${ctx.node.id}:${ctx.run.steps}${typeof n === 'number' && n > 0 ? `:b${n}` : ''}`
+  return `workflow:${ctx.run.id}:${ctx.node.id}:${stepKey(ctx)}${typeof n === 'number' && n > 0 ? `:b${n}` : ''}`
 }
 export const actor = (ctx: NodeContext) => ({ id: null, label: actorOf(ctx) })
 const jobIdOf = (ctx: NodeContext): string | null => {
@@ -61,6 +62,8 @@ export const aiAgent: NodeExecutor = {
   async resume(ctx, event) {
     if (event === 'timeout') {
       const id = jobIdOf(ctx)
+      const booked = await untilBookedCall(ctx, id ? [id] : [])
+      if (booked) return booked
       if (id) await cancelJob(id, actorOf(ctx), 'workflow_timeout').catch(() => {})
       return { port: 'failed', output: { error: 'timeout' } }
     }
@@ -211,22 +214,23 @@ async function callOutcomeOf(d: Record<string, unknown>): Promise<string> {
   }
 }
 
-const OUTCOME_FALLBACKS: Record<string, string[]> = { opted_out: ['no_consent', 'not_interested'], callback: ['later'] }
+/** Exits for a call's own outcome that no declared one names, nearest first. An opt-out is a no, never a reason to ring or write again. */
+const OUTCOME_FALLBACKS: Record<string, string[]> = { opted_out: ['not_interested', 'no', 'no_consent'], callback: ['later'] }
 
 /**
- * The exit of a call in outcomes mode: a failure status first, then the outcome the agent set (setOutcome), then the call's
- * own outcome (markOutcome, scheduleCallback) when it is declared, else "ended".
+ * The exit of a call in outcomes mode: a failure status first, then the outcome the agent set (setOutcome) unless an opt-out
+ * took it back, then the call's own outcome (markOutcome, scheduleCallback, optOut) when an exit fits it, else "ended".
+ * An opt-out takes back any yes or "later", whatever its name; a no stands, and so does what has happened.
  */
 async function outcomePort(ctx: NodeContext, d: Record<string, unknown>, jobId: string | null): Promise<string> {
   const status = String(d.status ?? '')
   if (status === 'failed' || status === 'busy' || status === 'no_answer' || status === 'voicemail') return status
   const declared = callOutcomes(ctx.config)
   const recorded = jobId ? ((await getJobById(jobId).catch(() => null))?.outcome ?? '') : ''
-  if (declared.includes(recorded)) return recorded
   const fromEvent = await callOutcomeOf(d)
-  if (declared.includes(fromEvent)) return fromEvent
-  // The call row's own outcomes that no declared exit names: an opt-out is a no, never a reason to ring again; a callback is a later.
-  return (OUTCOME_FALLBACKS[fromEvent] ?? []).find(o => declared.includes(o)) ?? 'ended'
+  const own = [fromEvent, ...(OUTCOME_FALLBACKS[fromEvent] ?? [])].find(o => declared.includes(o))
+  const takenBack = !!own && fromEvent === 'opted_out' && !isNo(recorded) && !isFact(recorded)
+  return declared.includes(recorded) && !takenBack ? recorded : own ?? 'ended'
 }
 
 /**

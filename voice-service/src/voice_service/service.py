@@ -11,10 +11,12 @@ from urllib.parse import quote
 
 import httpx
 
+from . import greeting
 from .auth import callback_token
-from .calls import CapacityError, Call, CallRegistry, CallStatus, Outcome, StatusUpdate, end_detail, terminal_event
+from .calls import CapacityError, Call, CallRegistry, CallStatus, Outcome, StatusUpdate, end_detail, terminal_event, usage_report
 from .config import Settings, normalize_number
 from .controller import ControllerClient, Session
+from .greeting import Greeting
 from .log import get_logger, mask_phone
 from .provider_config import ProviderConfigSource, VoiceConfig
 from .routing import ADVERTISE_EVERY_S, Directory
@@ -77,11 +79,13 @@ class Runtime:
     cfg: VoiceConfig
     placed: asyncio.Event = field(default_factory=asyncio.Event)
     session_task: asyncio.Task[Session] | None = None
+    greeting: Greeting = field(default_factory=Greeting)
     pipeline_rt: Any = None  # pipeline.CallRuntime while the media socket is up
-    answered_sent: bool = False
+    answered: asyncio.Task[None] | None = None  # the `answered` event being posted
 
 
-# Said when no workflow takes an incoming call and the controller gave no line of its own (unreachable, at capacity).
+# Said when no workflow takes an incoming call and the controller gave no line of its own (unreachable, at capacity), so
+# nobody has told us the caller's language.
 INBOUND_SORRY = "Thanks for calling. We can't take your call right now. We'll call you back soon."
 
 
@@ -92,6 +96,7 @@ class InboundAnswer:
     call: Call | None
     say: str = INBOUND_SORRY
     stream_url: str = ""
+    language: str = "en"  # of `say`
 
 
 TransportFactory = Callable[[VoiceConfig, httpx.AsyncClient], Transport]
@@ -147,6 +152,9 @@ class CallService:
             rt = self.runtimes.get(call.call_id)
             if rt and rt.pipeline_rt is not None:
                 rt.pipeline_rt.request_end("restart", grace_s=0.0)
+                rt.pipeline_rt.settle()
+            elif rt:
+                await rt.greeting.close()
             if rt and call.provider_call_id:
                 try:
                     await rt.transport.hangup(call.provider_call_id)
@@ -154,14 +162,17 @@ class CallService:
                     pass
             call.outcome, call.error_reason = Outcome.ERROR, "restart"
             call.hangup_by, call.end_reason = call.hangup_by or "system", call.end_reason or "restart"
-            await self._emit(call, "error", {"reason": "restart", "transcript": call.transcript, **end_detail(call)})
+            spent = usage_report(call, call.local_duration_s())
+            known = {k: v for k, v in (("usage", spent), ("metrics", call.metrics)) if v}
+            await self._emit(call, "error", {"reason": "restart", "transcript": call.transcript, **end_detail(call), **known})
         await self.directory.leave()
         await self.directory.close()
 
-    def _spawn(self, coro: Awaitable[Any]) -> None:
+    def _spawn(self, coro: Awaitable[Any]) -> asyncio.Task[Any]:
         t = asyncio.ensure_future(coro)
         self._bg.add(t)
         t.add_done_callback(self._bg.discard)
+        return t
 
     # ── controller -> voice-service ──
 
@@ -241,14 +252,20 @@ class CallService:
         self.registry.bind_provider_id(call, pid)
         await self.directory.bind(call_id, pid)
         rt.placed.set()
-        # Fetch the session while it rings, so the greeting isn't held up when they answer.
-        rt.session_task = asyncio.ensure_future(self.controller.get_session(call_id))
-        rt.session_task.add_done_callback(lambda t: t.cancelled() or t.exception())
+        if call.stream_started_at is None and not call.terminal_sent:  # it can be answered, or over, before this
+            self._prepare(call, rt)
         log.info("call placed", callId=call_id, provider=cfg.provider, to=mask_phone(to_n))
         if not call.ringing_sent:
             call.ringing_sent = True
             self._spawn(self.controller.post_event(call_id, "ringing", {"provider": cfg.provider, "providerCallId": pid}))
         return {"providerCallId": pid}
+
+    def _prepare(self, call: Call, rt: Runtime) -> None:
+        """While it rings: the session, and the greeting made from it, so nothing is held up when they answer. For a call that
+        came in, the session and the models alone (greeting.prepare)."""
+        rt.session_task = asyncio.ensure_future(self.controller.get_session(call.call_id))
+        rt.session_task.add_done_callback(lambda t: t.cancelled() or t.exception())
+        rt.greeting = greeting.prepare(call, rt.cfg, self.settings, rt.session_task, self.http)
 
     def _unreserve(self, call: Call, rt: Runtime) -> None:
         self.registry.release_failed_placement(call)
@@ -304,8 +321,8 @@ class CallService:
 
     async def accept_inbound(self, provider: str, provider_call_id: str, from_: str, to: str) -> InboundAnswer:
         """A call to one of our numbers. The controller decides whether a workflow answers it; a yes reserves the call
-        as answered (no ringing, no voicemail check) and prefetches its session, so the media stream then runs it like
-        a placed call. A provider's retry of the same call gets the same answer."""
+        as answered (no ringing, no voicemail check) and prepares it, so the media stream then runs it like a placed
+        call. A provider's retry of the same call gets the same answer."""
         existing = self.registry.by_provider_id(provider_call_id)
         if existing is not None:
             return self._inbound_answer(existing)
@@ -318,12 +335,13 @@ class CallService:
         cfg = replace(await self.provider_config.get(), provider=provider)
         decision = await self.controller.inbound(provider, provider_call_id, caller, normalize_number(to))
         call_id = str(decision.get("callId") or "") if decision.get("action") == "connect" else ""
+        language = str(decision.get("language") or "en")
         if not call_id:
             say = decision.get("say")
             log.info("inbound call not taken", provider=provider, reason=decision.get("reason"), from_=mask_phone(caller))
-            return InboundAnswer(None, say if isinstance(say, str) and say.strip() else INBOUND_SORRY)
+            return InboundAnswer(None, say, language=language) if isinstance(say, str) and say.strip() else InboundAnswer(None)
         try:
-            call, created = self.registry.reserve(call_id, caller, normalize_number(to), "en", provider)
+            call, created = self.registry.reserve(call_id, caller, normalize_number(to), language, provider)
         except Exception as e:  # noqa: BLE001
             # The controller bound the call to a workflow: end it there too, or the run waits out its timeout.
             log.warning("inbound call refused after routing", callId=call_id, error=str(e))
@@ -340,8 +358,7 @@ class CallService:
                 await self.directory.bind(call_id, provider_call_id)
             except Exception as e:  # noqa: BLE001
                 log.warning("inbound call routing unavailable", callId=call_id, error=type(e).__name__)
-            rt.session_task = asyncio.ensure_future(self.controller.get_session(call_id))
-            rt.session_task.add_done_callback(lambda t: t.cancelled() or t.exception())
+            self._prepare(call, rt)
             await self.mark_answered(call, self.clock())
             log.info("inbound call taken", callId=call_id, provider=provider, from_=mask_phone(caller))
         return self._inbound_answer(call)
@@ -350,14 +367,16 @@ class CallService:
         token = callback_token(self.settings.service_secret, call.call_id)
         return InboundAnswer(call, "", f"{self.settings.ws_base_url}/ws/twilio/{quote(call.call_id)}/{token}")
 
-    async def refuse_inbound_stream(self, websocket: Any, provider: str, stream_id: str, provider_call_id: str, say: str) -> None:
-        """An incoming call's media stream no workflow took: say `say` with the default voice, then close."""
+    async def refuse_inbound_stream(
+        self, websocket: Any, provider: str, stream_id: str, provider_call_id: str, say: str, language: str = "en"
+    ) -> None:
+        """An incoming call's media stream no workflow took: say `say` with the language's default voice, then close."""
         from . import pipeline as pl
 
         try:
             cfg = replace(await self.provider_config.get(), provider=provider)
             serializer = self.transport_factory(cfg, self.http).serializer(stream_id, provider_call_id)
-            await pl.run_apology_only(websocket, serializer, cfg, self.settings, "en", text=say or INBOUND_SORRY)
+            await pl.run_apology_only(websocket, serializer, cfg, self.settings, language, text=say)
         except Exception:  # noqa: BLE001
             log.exception("inbound refusal failed")
         finally:
@@ -398,27 +417,39 @@ class CallService:
             await self.maybe_finish(call)
 
     async def mark_answered(self, call: Call, now: float) -> None:
+        """Posts `answered` without holding the call up for it; the events after it wait in _post."""
         if call.answered_at is None:
             call.answered_at = now
         rt = self.runtimes.get(call.call_id)
-        if rt is not None and not rt.answered_sent:
-            rt.answered_sent = True
-            await self.controller.post_event(call.call_id, "answered", {})
+        if rt is not None and rt.answered is None:
+            rt.answered = self._spawn(self.controller.post_event(call.call_id, "answered", {}))
+            await asyncio.sleep(0)  # on its way before the call's own work starts
+
+    async def _post(self, call: Call, rt: Runtime | None, type_: str, data: dict[str, Any]) -> None:
+        """An event of an answered call, never ahead of `answered`."""
+        if rt is not None and rt.answered is not None and not rt.answered.done():
+            await asyncio.wait({rt.answered})
+        await self.controller.post_event(call.call_id, type_, data)
 
     async def maybe_finish(self, call: Call) -> bool:
         ev = terminal_event(call, self.clock())
         if ev is None:
             return False
-        await self._emit(call, *ev)
+        rt = self.runtimes.get(call.call_id)
+        if rt is not None and call.stream_started_at is None:
+            await rt.greeting.close()  # nobody heard it; what it spent goes with the event
+            ev = terminal_event(call, self.clock())
+        if ev is not None:  # else it was sent meanwhile
+            await self._emit(call, *ev)
         return True
 
     async def _emit(self, call: Call, type_: str, data: dict[str, Any]) -> None:
         if call.terminal_sent:
             return
         self.registry.mark_terminal(call)
-        self.runtimes.pop(call.call_id, None)
+        rt = self.runtimes.pop(call.call_id, None)
         log.info("call finished", callId=call.call_id, event=type_, durationS=data.get("durationS"))
-        await self.controller.post_event(call.call_id, type_, {**data, "terminal": True})
+        await self._post(call, rt, type_, {**data, "terminal": True})
 
     # ── media socket ──
 
@@ -426,17 +457,19 @@ class CallService:
         self, provider_call_id: str, call_id: str | None = None, wait_s: float = 3.0
     ) -> tuple[Call | None, str | None]:
         """A media stream's call by the provider's call id: (call, None) when it is here, (None, owner) when another
-        pod placed it, else (None, None). Waits up to `wait_s`: a fast answer can open the stream before the
-        placement response is back."""
+        pod placed it, else (None, None). Waits up to `wait_s` while a call is being placed: a fast answer can open the
+        stream before the placement response is back. With none, it is someone calling us, who isn't kept waiting."""
         end = time.monotonic() + wait_s
         while True:
+            # Read before the lookup, so a placement that comes back in between is found by it. Another pod's can't be seen.
+            placing = not self.directory.alone or any(c.provider_call_id is None for c in self.registry.active())
             call = self.registry.by_provider_id(provider_call_id)
             if call is not None:
                 return call, None
             owner = await self.elsewhere(call_id, provider_call_id)
             if owner:
                 return None, owner
-            if time.monotonic() >= end:
+            if not placing or time.monotonic() >= end:
                 return None, None
             await asyncio.sleep(0.1)
 
@@ -447,9 +480,11 @@ class CallService:
         owner = await self.directory.owner(call_id, provider_call_id)
         return owner if owner and owner != self.directory.addr else None
 
-    async def run_stream(self, websocket: Any, call: Call, stream_id: str) -> None:
+    async def run_stream(self, websocket: Any, call: Call, stream_id: str, opened_at: float | None = None) -> None:
+        """Runs a call on its media stream. `opened_at` (monotonic): when that opened, if not just now."""
         from . import pipeline as pl
         from .conversation import ProviderWatch, TurnState
+        from .talk_metrics import TalkMetrics
         from .voicemail import Verdict, VoicemailDetector
 
         rt = self.runtimes.get(call.call_id)
@@ -461,14 +496,20 @@ class CallService:
         await self.mark_answered(call, now)
         serializer = rt.transport.serializer(stream_id, call.provider_call_id or "")
         s = self.settings
+        t = time.monotonic()
+        opened = t if opened_at is None else opened_at
+        picked_up = min(opened, t - (now - call.answered_at))
+        rt.greeting.open(opened, s, picked_up)
         try:
             if call.hangup_requested:
                 await websocket.close()
                 return
             session: Session | None = None
             try:
-                task = rt.session_task or asyncio.ensure_future(self.controller.get_session(call.call_id))
-                session = await asyncio.wait_for(asyncio.shield(task), 5.0)
+                task = rt.session_task
+                if task is None or (task.done() and (task.cancelled() or task.exception() is not None)):
+                    task = asyncio.ensure_future(self.controller.get_session(call.call_id))  # it failed while the phone rang
+                session = await asyncio.wait_for(asyncio.shield(task), s.session_timeout_s)
             except Exception as e:  # noqa: BLE001
                 log.error("session unavailable", callId=call.call_id, error=type(e).__name__)
             if session is None:
@@ -480,7 +521,7 @@ class CallService:
                 controller=self.controller,
                 settings=s,
                 uploader=self.uploader,
-                post_event=lambda type_, data: self.controller.post_event(call.call_id, type_, data),
+                post_event=lambda type_, data: self._post(call, rt, type_, data),
             )
             prt = pl.CallRuntime(
                 call=call,
@@ -491,6 +532,8 @@ class CallService:
                 # They rang us: a person is on the line, so no voicemail window.
                 voicemail=VoicemailDetector(verdict=Verdict.HUMAN, reason="inbound") if call.inbound else VoicemailDetector(window_s=s.voicemail_window_s),
                 watch=ProviderWatch(stt_miss_speech_s=s.stt_miss_speech_s, llm_first_token_s=s.llm_first_token_s),
+                talk=TalkMetrics(picked_up_at=picked_up),
+                greeting=rt.greeting,
             )
             rt.pipeline_rt = prt
             from .live_engine import run_call
@@ -503,6 +546,7 @@ class CallService:
         finally:
             rt.pipeline_rt = None
             call.stream_ended_at = self.clock()
+            await rt.greeting.close()
             call.pipeline_done = True
             if call.inbound and call.provider_status is None:
                 # An incoming call has no status callback: the stream closing is the end of the call.
