@@ -33,6 +33,7 @@ import { MenuSheetHost } from '../src/components/layout/MenuSheet'
 import { useTokens } from '../src/theme'
 import { I18nProvider, useLocaleStore } from '../src/i18n'
 import { syncAccountLocale } from '../src/i18n/account'
+import { applyDirection } from '../src/i18n/direction'
 import { parseOffered } from '../src/i18n/store'
 import { renamePushChannels, syncPushDevice } from '../src/lib/push'
 
@@ -146,6 +147,10 @@ function LocaleSync() {
   useEffect(() => {
     if (hydrated && userId) void syncAccountLocale(userId)
   }, [hydrated, userId])
+  // A direction that arrives from the store, the phone or the account turns the layout at the next start.
+  useEffect(() => {
+    if (hydrated) void applyDirection(locale)
+  }, [hydrated, locale])
   const shown = useRef(locale)
   useEffect(() => {
     void renamePushChannels().catch(() => {})

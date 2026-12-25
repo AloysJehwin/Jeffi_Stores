@@ -33,7 +33,7 @@ export default function AppLanguage() {
               description={[code === 'en' ? '' : LOCALE_INFO[code].english, localeStatus(code) === 'beta' ? common('languageBeta') : ''].filter(Boolean).join(' · ') || undefined}
               onSelect={() => {
                 setOpen(false)
-                pickLanguage(code)
+                void pickLanguage(code)
               }}
             />
           ))}
