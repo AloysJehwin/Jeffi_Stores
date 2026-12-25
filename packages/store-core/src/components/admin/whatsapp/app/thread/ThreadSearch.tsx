@@ -63,7 +63,7 @@ export default function ThreadSearch({ chatId, onPick, onClose }: { chatId: stri
           {hits.length === 0 && <li className="px-3 py-2 text-xs text-foreground-muted">{t('waThread.search.empty')}</li>}
           {hits.map(h => (
             <li key={h.messageId} role="option" aria-selected={false}>
-              <button type="button" onClick={() => { setOpen(false); onPick(h.messageId) }} className="w-full text-left px-3 py-1.5 hover:bg-surface-secondary">
+              <button type="button" onClick={() => { setOpen(false); onPick(h.messageId) }} className="w-full text-start px-3 py-1.5 hover:bg-surface-secondary">
                 <span className="block text-[11px] text-foreground-muted">{dayLabel(h.at, undefined, 'en', undefined, timeZone)}</span>
                 <span className="block text-xs text-foreground break-words"><Highlight text={h.snippet} q={term} className="bg-amber-200 dark:bg-amber-700/50 text-foreground rounded-sm px-0.5" /></span>
               </button>

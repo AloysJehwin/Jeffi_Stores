@@ -61,9 +61,9 @@ export default function LinksTab({ chatId, canWrite, onSent, onWindowClosed }: P
   return (
     <div className="space-y-2">
       <div className="relative">
-        <Search className="w-4 h-4 absolute left-2.5 top-1/2 -translate-y-1/2 text-foreground-muted" />
-        <input value={q} onChange={e => setQ(e.target.value)} placeholder={t('waThread.links.search')} aria-label={t('waThread.links.search')} className="w-full h-9 pl-8 pr-8 rounded-lg border border-border-default bg-surface-elevated text-sm text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-primary-400" />
-        {busy && <Loader2 className="w-4 h-4 absolute right-2.5 top-1/2 -translate-y-1/2 animate-spin text-foreground-muted" />}
+        <Search className="w-4 h-4 absolute start-2.5 top-1/2 -translate-y-1/2 text-foreground-muted" />
+        <input value={q} onChange={e => setQ(e.target.value)} placeholder={t('waThread.links.search')} aria-label={t('waThread.links.search')} className="w-full h-9 ps-8 pe-8 rounded-lg border border-border-default bg-surface-elevated text-sm text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-primary-400" />
+        {busy && <Loader2 className="w-4 h-4 absolute end-2.5 top-1/2 -translate-y-1/2 animate-spin text-foreground-muted" />}
       </div>
       <ul aria-label={t('waThread.links.list')} className="space-y-0.5">
         {!busy && links.length === 0 && <li className="px-2 py-1.5 text-xs text-foreground-muted">{t('waThread.links.empty')}</li>}

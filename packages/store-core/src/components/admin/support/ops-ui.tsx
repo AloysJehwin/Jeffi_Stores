@@ -12,7 +12,7 @@ export function Section({ title, count, children, defaultOpen = true, action }: 
   return (
     <section className="border-b border-border-default">
       <div className="flex items-center gap-2 px-3 py-2">
-        <button type="button" onClick={() => setOpen(v => !v)} aria-expanded={open} className="flex-1 min-w-0 flex items-center gap-1.5 text-left">
+        <button type="button" onClick={() => setOpen(v => !v)} aria-expanded={open} className="flex-1 min-w-0 flex items-center gap-1.5 text-start">
           <ChevronDown className={`w-3.5 h-3.5 shrink-0 text-foreground-muted transition-transform ${open ? '' : '-rotate-90'}`} />
           <span className="min-w-0 text-xs font-semibold uppercase tracking-wide text-foreground-secondary [overflow-wrap:anywhere]">{title}</span>
           {count !== undefined && count > 0 && <span className="text-[10px] rounded-full bg-surface-secondary text-foreground-muted px-1.5">{count}</span>}

@@ -17,6 +17,7 @@ import { moneyText } from '@/components/admin/support/ops-api'
 import { firstNameOf } from '@/components/admin/support/templates'
 import OpsApiScope from '@/components/admin/whatsapp/app/thread/OpsApiScope'
 import { OPEN_TEMPLATE, type OrderChatInfo } from '@/lib/whatsapp/order-chat-types'
+import Ltr from '@/components/ui/Ltr'
 
 type T = ReturnType<typeof useTranslations<'admin.customers'>>
 
@@ -143,7 +144,7 @@ export default function TextOnWhatsAppButton({ orderId, className = DEFAULT_CLS 
               <dt className="text-foreground-muted">{t('waApp.orderChat.to')}</dt>
               <dd className="min-w-0 break-words text-foreground">
                 {info.customer.name ? `${info.customer.name} · ` : ''}
-                <span className="tabular-nums">{info.customer.phone}</span>
+                <span className="tabular-nums"><Ltr>{info.customer.phone}</Ltr></span>
               </dd>
               <dt className="text-foreground-muted">{t('waApp.orderChat.from')}</dt>
               <dd className="text-foreground">{t('waApp.orderChat.fromLinked')}</dd>

@@ -117,7 +117,7 @@ export function ContactForm({ chatId, windowOpen, onSent, onClose }: { chatId: s
             <Plus className="w-3 h-3" /> {t('waThread.share.addNumber')}
           </button>
         )}
-        <button type="button" onClick={go} disabled={!valid || busy || !windowOpen || !canWrite} className={`${send} ml-auto`}>
+        <button type="button" onClick={go} disabled={!valid || busy || !windowOpen || !canWrite} className={`${send} ms-auto`}>
           {busy && <Loader2 className="w-3.5 h-3.5 animate-spin" />} {t('waThread.share.sendContact')}
         </button>
       </div>

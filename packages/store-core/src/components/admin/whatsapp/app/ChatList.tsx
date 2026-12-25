@@ -59,12 +59,12 @@ function Preview({ c, q }: { c: SupportSession; q: string }) {
       {m.sender === 'admin' ? t('waApp.list.youPrefix') : ai ? t('waApp.list.aiPrefix') : ''}
       {isPhoneOnlyText(m.text) ? (
         <>
-          <Smartphone className="mr-0.5 inline h-3.5 w-3.5 align-[-2px]" aria-hidden />
+          <Smartphone className="me-0.5 inline h-3.5 w-3.5 align-[-2px]" aria-hidden />
           {t('waApp.list.phoneOnly')}
         </>
       ) : m.text || (
         <>
-          <Paperclip className="mr-0.5 inline h-3.5 w-3.5 align-[-2px]" />
+          <Paperclip className="me-0.5 inline h-3.5 w-3.5 align-[-2px]" />
           {t('waApp.attachment')}
         </>
       )}
@@ -98,17 +98,17 @@ function ChatRow({ c, q, selected, canWrite, me, labels, onSelect, onPatch, onRe
     setMenu(null)
     await fn()
   }
-  const item = 'flex w-full items-center gap-2 px-3 py-2 max-md:min-h-11 text-left text-sm text-foreground hover:bg-surface-secondary'
+  const item = 'flex w-full items-center gap-2 px-3 py-2 max-md:min-h-11 text-start text-sm text-foreground hover:bg-surface-secondary'
 
   return (
     <li className={`group relative border-b border-border-default/40 ${selected ? 'bg-surface-secondary' : 'hover:bg-surface-secondary'}`}>
       <button type="button" onClick={() => {
           onSelect()
           if (q && c.searchHit) focusMessage({ chatId: c.id, messageId: c.searchHit.messageId })
-        }} aria-current={selected ? 'true' : undefined} className="flex w-full items-center gap-3 px-3 py-2.5 text-left">
+        }} aria-current={selected ? 'true' : undefined} className="flex w-full items-center gap-3 px-3 py-2.5 text-start">
         <span className="relative shrink-0">
           <WaAvatar name={title} colorKey={c.customer.phone ?? c.id} />
-          <span className="absolute -bottom-0.5 -right-0.5">
+          <span className="absolute -bottom-0.5 -end-0.5">
             <WaActiveDot expiresAt={c.waWindowExpiresAt} />
           </span>
         </span>
@@ -135,7 +135,7 @@ function ChatRow({ c, q, selected, canWrite, me, labels, onSelect, onPatch, onRe
             )}
           </span>
           {/* Right padding clears the "…" button. */}
-          <span className={`mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 ${canWrite ? 'pr-7' : ''}`}>
+          <span className={`mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 ${canWrite ? 'pe-7' : ''}`}>
             <WaActivity expiresAt={c.waWindowExpiresAt} />
             <WaWindowChip short expiresAt={c.waWindowExpiresAt} />
             {c.blocked && <span className="rounded bg-red-500/10 px-1.5 py-0.5 text-[10px] font-semibold text-red-600 dark:text-red-400">{t('waApp.list.blocked')}</span>}
@@ -143,7 +143,7 @@ function ChatRow({ c, q, selected, canWrite, me, labels, onSelect, onPatch, onRe
         </span>
       </button>
       {canWrite && (
-        <div className="absolute bottom-2.5 right-2">
+        <div className="absolute bottom-2.5 end-2">
           <button
             ref={trigger}
             type="button"
@@ -404,16 +404,16 @@ export default function ChatList({ selectedId, onSelect, externalChat }: { selec
       <div className="space-y-2 px-3 pb-2 pt-2.5">
         <div className="flex items-center gap-2">
           <div className="relative min-w-0 flex-1">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-foreground-muted" />
+            <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-foreground-muted" />
             <input
               value={qInput}
               onChange={e => setQInput(e.target.value)}
               aria-label={t('waApp.list.searchChats')}
               placeholder={t('waApp.list.searchPlaceholder')}
-              className="h-9 w-full rounded-lg bg-surface-secondary pl-9 pr-8 text-sm text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-primary-400"
+              className="h-9 w-full rounded-lg bg-surface-secondary ps-9 pe-8 text-sm text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-primary-400"
             />
             {qInput && (
-              <button type="button" aria-label={t('waApp.list.clearSearch')} onClick={() => setQInput('')} className="absolute right-2 top-1/2 flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded-full text-foreground-muted hover:bg-border-default/60">
+              <button type="button" aria-label={t('waApp.list.clearSearch')} onClick={() => setQInput('')} className="absolute end-2 top-1/2 flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded-full text-foreground-muted hover:bg-border-default/60">
                 <X className="h-3.5 w-3.5" />
               </button>
             )}
@@ -437,7 +437,7 @@ export default function ChatList({ selectedId, onSelect, externalChat }: { selec
           {FILTERS.map(f => (
             <button key={f} type="button" aria-pressed={filter === f} onClick={() => setFilter(f)} className={chip(filter === f)}>
               {t(`waApp.list.filter.${f}`)}
-              {counts[f] > 0 ? <span className={`ml-1.5 tabular-nums ${f === 'unread' ? 'font-semibold' : 'opacity-70'}`}>{counts[f]}</span> : null}
+              {counts[f] > 0 ? <span className={`ms-1.5 tabular-nums ${f === 'unread' ? 'font-semibold' : 'opacity-70'}`}>{counts[f]}</span> : null}
             </button>
           ))}
         </div>

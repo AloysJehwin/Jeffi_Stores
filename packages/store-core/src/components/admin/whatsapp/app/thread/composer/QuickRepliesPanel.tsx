@@ -35,7 +35,7 @@ export default function QuickRepliesPanel({ anchor, onDismiss, name, replies, lo
       <ul className="max-h-56 overflow-y-auto p-1.5 space-y-0.5">
         {replies.map(r => (
           <li key={r.id}>
-            <button type="button" onClick={() => onPick(fillName(r.body, name))} className="w-full text-left text-xs text-foreground-secondary hover:text-foreground hover:bg-surface-secondary rounded-lg px-2.5 py-2">
+            <button type="button" onClick={() => onPick(fillName(r.body, name))} className="w-full text-start text-xs text-foreground-secondary hover:text-foreground hover:bg-surface-secondary rounded-lg px-2.5 py-2">
               <span className="block font-medium text-foreground">/{r.shortcut}</span>
               <span className="block line-clamp-2">{r.body}</span>
             </button>

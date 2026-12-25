@@ -38,14 +38,14 @@ export default function StockDetail({ m, canWrite, pending, picked, onToggle, on
     if (m.inStock !== false) return null
     const k = alertKey(m.productId)
     return (
-      <div className="flex items-center gap-2 pl-[3.25rem] pr-2 pb-1">
+      <div className="flex items-center gap-2 ps-[3.25rem] pe-2 pb-1">
         <span className="min-w-0 flex-1 text-[11px] text-foreground-muted">{t('waThread.stock.outNow')}</span>
         <Notify canWrite={canWrite} waiting={pending.has(k)} busy={busyKey === k} onClick={() => onNotify(m.productId, null)} label={t('waThread.stock.notifyName', { name: m.name })} />
       </div>
     )
   }
   return (
-    <ul aria-label={t('waThread.stock.variantsOf', { name: m.name })} className="pl-[3.25rem] pr-2 pb-1 space-y-1">
+    <ul aria-label={t('waThread.stock.variantsOf', { name: m.name })} className="ps-[3.25rem] pe-2 pb-1 space-y-1">
       {variants.map(v => {
         const k = alertKey(m.productId, v.variantId)
         const vm = variantMatch(m, v)
@@ -53,7 +53,7 @@ export default function StockDetail({ m, canWrite, pending, picked, onToggle, on
         return (
           <li key={v.variantId} className="flex items-center gap-2 min-w-0">
             {v.inStock ? (
-              <button type="button" aria-pressed={on} onClick={() => onToggle(vm)} className={`min-w-0 flex-1 text-left rounded-md border px-2 py-1 text-[11px] ${on ? 'border-primary-500 bg-primary-50 dark:bg-primary-900/20' : 'border-border-default hover:bg-surface-secondary'}`}>
+              <button type="button" aria-pressed={on} onClick={() => onToggle(vm)} className={`min-w-0 flex-1 text-start rounded-md border px-2 py-1 text-[11px] ${on ? 'border-primary-500 bg-primary-50 dark:bg-primary-900/20' : 'border-border-default hover:bg-surface-secondary'}`}>
                 <span className="block truncate font-medium text-foreground">{v.name}</span>
                 <span className="text-foreground-secondary tabular-nums">{t('waThread.stock.priceInStock', { price: money(vm.price) })}</span>
               </button>
