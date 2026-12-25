@@ -61,9 +61,10 @@ export const PAYMENT_ALLOWED_FOR_STATUS: Record<string, string[]> = {
   confirmed: ['pending', 'unpaid', 'cod_pending', 'paid', 'failed'],
   // pending: a bank transfer order can be worked on while its proof is checked.
   processing: ['paid', 'pending', 'unpaid', 'cod_pending'],
-  shipped: ['paid', 'cod_pending', 'cod_collected'],
-  out_for_delivery: ['paid', 'cod_pending', 'cod_collected'],
-  delivered: ['paid', 'cod_collected'],
+  // unpaid: an order on credit is shipped and delivered before it is paid.
+  shipped: ['paid', 'cod_pending', 'cod_collected', 'unpaid'],
+  out_for_delivery: ['paid', 'cod_pending', 'cod_collected', 'unpaid'],
+  delivered: ['paid', 'cod_collected', 'unpaid'],
   granted: ['paid', 'refunded'],
   cancel_requested: ['pending', 'unpaid', 'cod_pending', 'paid', 'failed'],
   cancel_rejected: ['pending', 'unpaid', 'cod_pending', 'paid', 'failed'],

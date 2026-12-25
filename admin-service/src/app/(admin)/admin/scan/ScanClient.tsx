@@ -212,7 +212,8 @@ export default function ScanClient() {
     }
     setStage('updating')
     try {
-      const body: Record<string, string> = { status: s, payment_status: order!.payment_status }
+      // No payment status: sent back as it was scanned, it could undo a payment that came in since.
+      const body: Record<string, string> = { status: s }
       const res = await fetch(`/api/orders/${order!.id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
@@ -241,7 +242,6 @@ export default function ScanClient() {
     try {
       const body: Record<string, string> = {
         status: 'shipped',
-        payment_status: order.payment_status,
       }
       if (trackingUrl.trim()) body.tracking_url = trackingUrl.trim()
       const res = await fetch(`/api/orders/${order.id}`, {
