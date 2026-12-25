@@ -16,7 +16,7 @@ export async function refusal(code: string): Promise<NextResponse> {
   return NextResponse.json({ error: await controllerApi('invalidBody'), code }, { status: 409 })
 }
 
-/** messaging-service didn't answer: the template list (or a send that needs it) can't go on. */
-export async function templatesDown(): Promise<NextResponse> {
-  return NextResponse.json({ error: await controllerApi('notFound'), code: 'templates_down' }, { status: 503 })
+/** messaging-service didn't answer: the template list (or a send that needs it) can't go on. Both screens say so themselves. */
+export function templatesDown(): NextResponse {
+  return NextResponse.json({ code: 'templates_down' }, { status: 503 })
 }

@@ -68,7 +68,7 @@ describe('POST /support/people/[id]/template', () => {
     tpl.sendPersonTemplate.mockRejectedValue(new tpl.TemplatesUnavailable('down'))
     const res = await post({ slug: 'support/hello' })
     expect(res.status).toBe(503)
-    expect(await res.json()).toEqual({ error: 'Not found', code: 'templates_down' })
+    expect(await res.json()).toEqual({ code: 'templates_down' })
     tpl.sendPersonTemplate.mockRejectedValue(new Error('boom'))
     await expect(post({ slug: 'support/hello' })).rejects.toThrow('boom')
     expect(audit.controllerAudit).not.toHaveBeenCalled()

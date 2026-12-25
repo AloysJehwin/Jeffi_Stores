@@ -48,7 +48,7 @@ describe('GET /support/templates', () => {
     tpl.listTemplates.mockRejectedValue(new tpl.TemplatesUnavailable('down'))
     const res = await get()
     expect(res.status).toBe(503)
-    expect(await res.json()).toEqual({ error: 'Not found', code: 'templates_down' })
+    expect(await res.json()).toEqual({ code: 'templates_down' })
     tpl.listTemplates.mockRejectedValue(new Error('boom'))
     await expect(get()).rejects.toThrow('boom')
   })

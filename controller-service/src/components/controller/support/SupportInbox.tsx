@@ -289,9 +289,10 @@ export default function SupportInbox({ me, meName, initialId, onOpenCanned }: { 
                         )
                       })}
                       {p.store && p.store !== name && <span dir="auto" title={p.store} className="min-w-0 truncate text-[11px] text-foreground-muted">{p.store}</span>}
-                      <span className="ms-auto flex min-w-0 items-center gap-1.5">
-                        {p.automated ? <Badge tone="blue">{t('support.views.automated')}</Badge> : p.takenOver ? <span className="shrink-0 text-[10px] text-foreground-muted">{t('teamWa.inbox.takenOver')}</span> : null}
-                        <Badge tone={STATUS_TONE[p.status]}>{statusText(t, p.status)}</Badge>
+                      {/* The store's name gives way first, then the assignee's; the badges stay whole. */}
+                      <span className="ms-auto flex max-w-[65%] shrink-0 items-center gap-1.5">
+                        {p.automated ? <span className="shrink-0"><Badge tone="blue">{t('support.views.automated')}</Badge></span> : p.takenOver ? <span className="shrink-0 text-[10px] text-foreground-muted">{t('teamWa.inbox.takenOver')}</span> : null}
+                        <span className="shrink-0"><Badge tone={STATUS_TONE[p.status]}>{statusText(t, p.status)}</Badge></span>
                         <span title={who} className="min-w-0 truncate text-[10px] text-foreground-muted">{who}</span>
                       </span>
                     </span>

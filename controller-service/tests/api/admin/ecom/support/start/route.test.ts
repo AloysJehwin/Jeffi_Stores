@@ -97,7 +97,7 @@ describe('POST /support/start', () => {
     start.startConversation.mockRejectedValue(new tpl.TemplatesUnavailable('down'))
     const res = await post({ to: { kind: 'owner', id: OWNER }, channel: 'whatsapp', template: TEMPLATE })
     expect(res.status).toBe(503)
-    expect(await res.json()).toEqual({ error: 'Not found', code: 'templates_down' })
+    expect(await res.json()).toEqual({ code: 'templates_down' })
     start.startConversation.mockRejectedValue(new Error('boom'))
     await expect(post({ to: { kind: 'owner', id: OWNER }, channel: 'whatsapp', template: TEMPLATE })).rejects.toThrow('boom')
   })
