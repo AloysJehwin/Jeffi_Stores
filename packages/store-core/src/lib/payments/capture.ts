@@ -6,7 +6,8 @@ import { createAutoTask } from '@/lib/shared/auto-tasks'
 import { attributeConversion } from '@/lib/shared/marketing'
 import { hashCartItems, verifyDraftToken } from '@/lib/orders/order-draft'
 import { loadActiveCart, cartItemsForHash, cartSubtotal, cartTaxAmount, validateCouponForUser, commitOrder, type CommitHooks } from '@/lib/orders/order-commit'
-import { moneyText, orderCurrencySql } from '@/lib/orders/store-money'
+import { fromMinorUnits, toMinorUnits } from '@jeffi/i18n'
+import { moneyCurrency, moneyText, orderCurrencySql } from '@/lib/orders/store-money'
 import { RAZORPAY_CURRENCY } from '@/lib/payments/razorpay-currency'
 import { notifyAccessGranted } from '@/lib/shared/notify'
 import { createDraftInvoice, generateOrderInvoice } from '@/lib/documents/invoice'
@@ -71,7 +72,8 @@ export async function routeCapturedPayment(opts: {
   })
 }
 
-const paiseToInr = (p: unknown) => (p == null || p === '' ? null : Number(p) / 100)
+// Gateways report amounts in the currency's smallest unit: paise, cents, or whole yen.
+const minorToMajor = (p: unknown, currency?: string | null) => (p == null || p === '' ? null : fromMinorUnits(Number(p), moneyCurrency(currency)))
 
 /**
  * Fills a payment row with how it was paid, as Razorpay reports it: method, card/bank/wallet/UPI,
@@ -99,8 +101,8 @@ export async function recordPaymentDetails(payment: any, opts: { account?: 'plat
       payment.bank ?? null,
       payment.wallet ?? null,
       payment.vpa ?? payment.upi?.vpa ?? null,
-      paiseToInr(payment.fee),
-      paiseToInr(payment.tax),
+      minorToMajor(payment.fee, payment.currency),
+      minorToMajor(payment.tax, payment.currency),
       opts.capturedAt ?? null,
     ]
   )
@@ -132,8 +134,24 @@ const notifyChatPaid = (orderId: string) => void import('@/lib/whatsapp/paid').t
 /** Clears the paid-for cart, as checkout does. */
 const CLEAR_CART = 'DELETE FROM cart_items WHERE user_id = $1 AND COALESCE(saved_for_later, FALSE) = FALSE'
 const ORDER_CURRENCY = orderCurrencySql('$1')
-// Razorpay amounts are paise, so staff text reads them as rupees.
-const rupees = (paise: number) => moneyText(paise / 100, RAZORPAY_CURRENCY, (paise / 100).toFixed(2))
+/** Staff text for an amount in the currency's smallest unit: rupees read exactly as before (₹12.34), yen whole. */
+export function minorText(minor: number, currency?: string | null): string {
+  const code = moneyCurrency(currency)
+  const major = fromMinorUnits(minor, code)
+  return moneyText(major, code, major.toFixed(2))
+}
+
+/** An order total in the currency's smallest unit. */
+export const totalMinor = (total: string | number, currency?: string | null): number => toMinorUnits(Number(total), moneyCurrency(currency))
+
+/**
+ * Whether a captured amount pays what was expected, both in the currency's smallest unit. One unit of slack, as before;
+ * a currency the gateway names must be the expected one (Razorpay's UPI path names none).
+ */
+export function capturedMatches(captured: { amount: unknown; currency?: string | null }, expected: { minor: number; currency?: string | null }): boolean {
+  if (captured.currency && moneyCurrency(captured.currency) !== moneyCurrency(expected.currency)) return false
+  return Math.abs(Number(captured.amount) - expected.minor) <= 1
+}
 
 export type CaptureOutcome = 'paid' | 'already_paid' | 'committed' | 'adjustment' | 'variant_change' | 'needs_action' | 'unmatched'
 
@@ -282,9 +300,9 @@ export async function applyCapturedPayment(payment: any, store: Store): Promise<
 
   // A bank transfer arrives when the customer sends it: possibly after a cancellation, or for the wrong amount.
   const transfer = payment.method === 'bank_transfer'
-  const short = transfer && amountPaise + 1 < Math.round(parseFloat(record.total_amount) * 100)
+  const short = transfer && amountPaise + 1 < totalMinor(record.total_amount, RAZORPAY_CURRENCY)
   if (transfer && (short || record.order_status === 'cancelled')) {
-    const why = short ? `${rupees(amountPaise)} of ${moneyText(record.total_amount, RAZORPAY_CURRENCY)} arrived` : 'the order was already cancelled'
+    const why = short ? `${minorText(amountPaise, RAZORPAY_CURRENCY)} of ${moneyText(record.total_amount, RAZORPAY_CURRENCY)} arrived` : 'the order was already cancelled'
     if (record.user_id) createAutoTask({
       userId: record.user_id,
       sourceKind: 'contact_failed_payment',
@@ -431,10 +449,10 @@ export async function commitDraftFromCapture(
   const paymentId = payment.id
   const paid = opts.paid !== false
   const label = opts.gw?.label ?? 'Razorpay'
-  const intent = await queryOne<{ id: string; draft_token: string; user_id: string; amount_paise: number }>(
+  const intent = await queryOne<{ id: string; draft_token: string; user_id: string; amount_paise: number; currency?: string | null }>(
     `UPDATE pending_payment_intents SET committed = true
      WHERE razorpay_order_id = $1 AND committed = false
-     RETURNING id, draft_token, user_id, amount_paise`,
+     RETURNING id, draft_token, user_id, amount_paise, currency`,
     [rzpOrderId]
   )
   if (!intent) return { status: 'not_claimed' }
@@ -456,11 +474,12 @@ export async function commitDraftFromCapture(
 
   // A bank transfer can arrive long after the checkout's 30 minutes.
   const draft = payment.method === 'bank_transfer' ? await verifyDraftToken(intent.draft_token, { ignoreExpiry: true }) : await verifyDraftToken(intent.draft_token)
-  if (!draft) return manual('Payment captured but draft expired', `${label} captured ${rupees(intent.amount_paise)} but the checkout session expired.`)
+  if (!draft) return manual('Payment captured but draft expired', `${label} captured ${minorText(intent.amount_paise, intent.currency)} but the checkout session expired.`)
 
   const capturedPaise = payment.amount
-  if (Math.abs(capturedPaise - intent.amount_paise) > 1) {
-    return manual('Payment amount mismatch', `Expected ${rupees(intent.amount_paise)}, captured ${rupees(capturedPaise)}.`)
+  if (!capturedMatches(payment, { minor: intent.amount_paise, currency: intent.currency })) {
+    const got = payment.currency ? moneyCurrency(payment.currency) : intent.currency
+    return manual('Payment amount mismatch', `Expected ${minorText(intent.amount_paise, intent.currency)}, captured ${minorText(capturedPaise, got)}.`)
   }
 
   const user = await queryOne<any>(`SELECT * FROM users WHERE id = $1`, [intent.user_id])

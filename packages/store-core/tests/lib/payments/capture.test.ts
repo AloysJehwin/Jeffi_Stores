@@ -75,6 +75,9 @@ import {
   applyLinkPayment,
   applyQrPayment,
   commitDraftFromCapture,
+  minorText,
+  totalMinor,
+  capturedMatches,
 } from '@/lib/payments/capture'
 
 const T = '11111111-1111-4111-8111-111111111111'
@@ -413,5 +416,40 @@ describe('commitDraftFromCapture', () => {
     commitOrder.mockRejectedValueOnce(new Error('out of stock'))
     const r = await commitDraftFromCapture('rzp_1', { id: 'pay_1', amount: 100000 }, store)
     expect(r).toMatchObject({ status: 'needs_action', reason: 'Payment captured but the order failed' })
+  })
+})
+
+describe('amounts in the currency\'s smallest unit', () => {
+  it('reads rupees, euros and yen from minor units', () => {
+    expect(minorText(123456, 'INR')).toBe('₹1234.56')
+    expect(minorText(123456)).toBe('₹1234.56')
+    expect(minorText(1999, 'EUR')).toContain('19.99')
+    expect(minorText(3300, 'JPY')).toContain('3,300')
+    expect(minorText(3300, 'JPY')).not.toContain('33.00')
+  })
+  it('turns an order total into minor units', () => {
+    expect(totalMinor('1234.56', 'INR')).toBe(123456)
+    expect(totalMinor('19.99', 'EUR')).toBe(1999)
+    expect(totalMinor('3300', 'JPY')).toBe(3300)
+  })
+  it('matches a capture on amount and on the currency the gateway names', () => {
+    expect(capturedMatches({ amount: 5001 }, { minor: 5000 })).toBe(true)
+    expect(capturedMatches({ amount: 5002 }, { minor: 5000 })).toBe(false)
+    expect(capturedMatches({ amount: 1999, currency: 'eur' }, { minor: 1999, currency: 'EUR' })).toBe(true)
+    expect(capturedMatches({ amount: 1999, currency: 'usd' }, { minor: 1999, currency: 'EUR' })).toBe(false)
+    expect(capturedMatches({ amount: 3300, currency: 'jpy' }, { minor: 3300, currency: 'JPY' })).toBe(true)
+  })
+  it('flags a capture in another currency, and names yen whole in the task', async () => {
+    queryOne.mockResolvedValueOnce({ id: 'intent_1', draft_token: 'd', user_id: 'u1', amount_paise: 3300, currency: 'JPY' })
+    verifyDraftToken.mockResolvedValueOnce({ mode: 'cart' })
+    const r = await commitDraftFromCapture('cs_1', { id: 'pi_1', amount: 3300, currency: 'usd' }, store, { via: 'Stripe' })
+    expect(r).toMatchObject({ status: 'needs_action', reason: 'Payment amount mismatch' })
+    expect(vi.mocked(createAutoTask).mock.calls[0][0].description).toContain('3,300')
+  })
+  it('keeps the rupee text of an Indian mismatch', async () => {
+    queryOne.mockResolvedValueOnce({ id: 'intent_1', draft_token: 'd', user_id: 'u1', amount_paise: 5000 })
+    verifyDraftToken.mockResolvedValueOnce({ mode: 'cart' })
+    await commitDraftFromCapture('rzp_1', { id: 'pay_1', amount: 9999 }, store)
+    expect(vi.mocked(createAutoTask).mock.calls[0][0].description).toContain('Expected ₹50.00, captured ₹99.99.')
   })
 })
