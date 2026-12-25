@@ -9,7 +9,11 @@ const MIRROR = { transform: [{ scaleX: -1 }] }
 
 function turned(Icon: LucideIcon): LucideIcon {
   if (!I18nManager.isRTL) return Icon
-  const T = forwardRef<unknown, LucideProps>((props, ref) => <Icon ref={ref as never} {...props} style={[MIRROR, props.style]} />)
+  const T = forwardRef<unknown, LucideProps>((props, ref) => {
+    // The icon takes a ref; its props type doesn't name it.
+    const all = { ref, ...props, style: [MIRROR, props.style] } as LucideProps
+    return <Icon {...all} />
+  })
   T.displayName = `Turned${Icon.displayName ?? ''}`
   return T as unknown as LucideIcon
 }
