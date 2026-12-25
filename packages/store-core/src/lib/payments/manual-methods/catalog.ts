@@ -7,8 +7,13 @@ export const MANUAL_METHODS_KEY = 'manual_payment_methods'
 export const MANUAL_MODE = 'manual_method'
 export const MAX_MANUAL_METHODS = 10
 
-export const MANUAL_METHOD_TYPES = ['paypal', 'wise', 'intl_bank', 'zelle', 'venmo', 'cash_app', 'interac', 'pix', 'mpesa', 'other'] as const
+export const MANUAL_METHOD_TYPES = [
+  'paypal', 'wise', 'intl_bank', 'zelle', 'venmo', 'cash_app', 'interac', 'pix', 'mpesa', 'other',
+  'sepa', 'uk_bank', 'promptpay', 'paynow', 'duitnow', 'qrph', 'spei', 'payid', 'twint', 'swish',
+] as const
 export type ManualMethodType = (typeof MANUAL_METHOD_TYPES)[number]
+/** The first ten, all a store had before: an Indian store's list offers these alone, in this order. */
+export const CLASSIC_METHOD_TYPES: readonly ManualMethodType[] = MANUAL_METHOD_TYPES.slice(0, 10)
 
 export const PAYEE_FIELDS = ['account', 'holder', 'bankName', 'swift', 'routing', 'bankAddress'] as const
 export type PayeeField = (typeof PAYEE_FIELDS)[number]
@@ -26,6 +31,77 @@ export const METHOD_FIELDS: Record<ManualMethodType, readonly PayeeField[]> = {
   pix: ['account', 'holder'],
   mpesa: ['account', 'holder'],
   other: ['account', 'holder'],
+  sepa: ['holder', 'account', 'swift'],
+  uk_bank: ['holder', 'routing', 'account'],
+  promptpay: ['account', 'holder'],
+  paynow: ['account', 'holder'],
+  duitnow: ['account', 'holder'],
+  qrph: ['account', 'holder'],
+  spei: ['holder', 'account', 'bankName'],
+  payid: ['account', 'holder'],
+  twint: ['account', 'holder'],
+  swish: ['account', 'holder'],
+}
+
+/** What a newer type can't go without. QR Ph and TWINT, like the classic types, take an account, a link or a QR. */
+export const REQUIRED_FIELDS: Partial<Record<ManualMethodType, readonly PayeeField[]>> = {
+  sepa: ['holder', 'account'],
+  uk_bank: ['holder', 'routing', 'account'],
+  promptpay: ['account'],
+  paynow: ['account'],
+  duitnow: ['account'],
+  spei: ['holder', 'account'],
+  payid: ['account'],
+  swish: ['account'],
+}
+
+// Labels that differ by type; `account` always reads fields.account.<type>, the rest fields.<field>.
+const LABEL_KEYS: Partial<Record<ManualMethodType, Partial<Record<PayeeField, string>>>> = { uk_bank: { routing: 'sortCode' } }
+
+/** The key of a payee field's label under checkout.manualPay.fields. */
+export const payeeLabelKey = (type: ManualMethodType, f: PayeeField): string => (f === 'account' ? `account.${type}` : LABEL_KEYS[type]?.[f] ?? f)
+
+// Euro payments reach every SEPA country; the newer members are left out until they are settled.
+const SEPA_COUNTRIES = [
+  'AT', 'BE', 'BG', 'CY', 'CZ', 'DE', 'DK', 'EE', 'ES', 'FI', 'FR', 'GR', 'HR', 'HU', 'IE', 'IT', 'LT', 'LU', 'LV', 'MT', 'NL', 'PL', 'PT', 'RO', 'SE', 'SI', 'SK',
+  'IS', 'LI', 'NO', 'CH', 'GB', 'MC', 'SM', 'VA', 'AD',
+]
+
+/** Where a type is at home: a store there finds it at the top of the list. */
+export const TYPE_COUNTRIES: Partial<Record<ManualMethodType, readonly string[]>> = {
+  zelle: ['US'],
+  venmo: ['US'],
+  cash_app: ['US'],
+  interac: ['CA'],
+  pix: ['BR'],
+  mpesa: ['KE', 'TZ'],
+  sepa: SEPA_COUNTRIES,
+  uk_bank: ['GB', 'GG', 'JE', 'IM'],
+  promptpay: ['TH'],
+  paynow: ['SG'],
+  duitnow: ['MY'],
+  qrph: ['PH'],
+  spei: ['MX'],
+  payid: ['AU'],
+  twint: ['CH', 'LI'],
+  swish: ['SE'],
+}
+
+/**
+ * The types the admin's list offers. An Indian store (or one whose region is not known yet): the ten classic ones in
+ * their order. A store abroad: its own country's first (a national scheme before SEPA), then the rest, 'other' last.
+ * `keep` (a saved method's type, the one picked now) always stays in the list.
+ */
+export function offeredMethodTypes(region: { country: string; isIndia: boolean } | null | undefined, keep: readonly ManualMethodType[] = []): ManualMethodType[] {
+  let list: ManualMethodType[]
+  if (!region || region.isIndia) list = [...CLASSIC_METHOD_TYPES]
+  else {
+    const wide = (t: ManualMethodType) => ((TYPE_COUNTRIES[t]?.length ?? 0) > 4 ? 1 : 0)
+    const own = MANUAL_METHOD_TYPES.filter(t => TYPE_COUNTRIES[t]?.includes(region.country)).sort((a, b) => wide(a) - wide(b))
+    list = [...own, ...MANUAL_METHOD_TYPES.filter(t => t !== 'other' && !own.includes(t)), 'other']
+  }
+  for (const t of keep) if (isManualType(t) && !list.includes(t)) list.push(t)
+  return list
 }
 
 export const MANUAL_LIMITS = { name: 60, field: 200, link: 300, qr: 500, instructions: 1000 } as const
@@ -109,6 +185,8 @@ export function methodProblem(m: ManualMethod): MethodProblem | null {
   if (m.link && !isHttpsUrl(m.link)) return 'link'
   if (m.qrUrl && !isHttpsUrl(m.qrUrl)) return 'qr'
   const p = m.payee
+  const need = REQUIRED_FIELDS[m.type]
+  if (need) return need.every(f => p[f]) ? null : 'payee'
   const ok = m.type === 'intl_bank' ? !!(p.holder && p.account) : !!(p.account || m.link || m.qrUrl || (m.type === 'other' && m.instructions))
   return ok ? null : 'payee'
 }

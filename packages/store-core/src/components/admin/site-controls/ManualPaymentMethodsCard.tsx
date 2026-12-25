@@ -10,16 +10,18 @@ import { FormButton, FormField, TextArea, TextInput, fieldInputCls } from '@/com
 import { SectionCard, ToggleControl } from '@/components/admin/site-controls/controls'
 import { useToast } from '@/contexts/ToastContext'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import {
   MANUAL_LIMITS,
   MANUAL_METHODS_KEY,
-  MANUAL_METHOD_TYPES,
   MANUAL_PAYMENTS_SWITCH,
   MAX_MANUAL_METHODS,
   METHOD_FIELDS,
   methodProblem,
   newMethodId,
   normalizeMethod,
+  offeredMethodTypes,
+  payeeLabelKey,
   type ManualMethod,
   type ManualMethodType,
   type PayeeField,
@@ -47,9 +49,12 @@ export default function ManualPaymentMethodsCard({ initial, switchOn }: { initia
   const { showToast } = useToast()
   const canWrite = useCanWrite('settings:write')
   const isOwner = useCanWrite('credentials:write')
+  const region = useStoreConfig().region
   const [methods, setMethods] = useState<ManualMethod[]>(initial)
   const [saved, setSaved] = useState(JSON.stringify(initial))
   const [savedIds, setSavedIds] = useState(() => new Set(initial.map(m => m.id)))
+  // A saved method's type stays in its list wherever the store is.
+  const [savedTypes, setSavedTypes] = useState(() => new Map(initial.map(m => [m.id, m.type])))
   const [open, setOpen] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
@@ -93,11 +98,12 @@ export default function ManualPaymentMethodsCard({ initial, switchOn }: { initia
     if (!res?.ok) return showToast(data?.error || t('manualPay.saveFailed'), 'error')
     setSaved(json)
     setSavedIds(new Set(methods.map(m => m.id)))
+    setSavedTypes(new Map(methods.map(m => [m.id, m.type])))
     showToast(t('manualPay.saved'), 'success')
   }
 
   // i18n-keys: checkout.manualPay.fields.*, checkout.manualPay.types.*
-  const fieldLabel = (type: ManualMethodType, f: PayeeField) => (f === 'account' ? tp(`fields.account.${type}`) : tp(`fields.${f}`))
+  const fieldLabel = (type: ManualMethodType, f: PayeeField) => tp(`fields.${payeeLabelKey(type, f)}`)
   const typeLabel = (type: ManualMethodType) => tp(`types.${type}`)
 
   return (
@@ -161,7 +167,7 @@ export default function ManualPaymentMethodsCard({ initial, switchOn }: { initia
                       label={t('manualPay.type')}
                       value={m.type}
                       onChange={v => set(m.id, { type: v as ManualMethodType })}
-                      options={MANUAL_METHOD_TYPES.map(v => ({ value: v, label: typeLabel(v) }))}
+                      options={offeredMethodTypes(region, [savedTypes.get(m.id) ?? m.type, m.type]).map(v => ({ value: v, label: typeLabel(v) }))}
                       disabled={!canWrite || locked}
                     />
                     <FormField label={t('manualPay.name')} htmlFor={`${fid}-name`} hint={t('manualPay.nameHint')}>

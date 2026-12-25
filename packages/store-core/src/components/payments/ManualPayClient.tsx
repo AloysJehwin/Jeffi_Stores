@@ -6,7 +6,7 @@ import { useTranslations } from 'next-intl'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { useShopperPrices } from '@/components/visitor/useShopperPrices'
 import LocaleLink from '@/components/i18n/LocaleLink'
-import { METHOD_FIELDS, type PublicManualMethod } from '@/lib/payments/manual-methods/catalog'
+import { METHOD_FIELDS, payeeLabelKey, type PayeeField, type PublicManualMethod } from '@/lib/payments/manual-methods/catalog'
 import { BankTransferLoading } from './BankTransferClient'
 
 /** GET /api/orders/[id]/manual-payment. */
@@ -91,7 +91,7 @@ export function ManualMethodDetails({ method, amount, orderNumber }: { method: P
       </div>
     ) : null
   // i18n-keys: checkout.manualPay.fields.*
-  const fieldLabel = (f: string) => (f === 'account' ? t(`manualPay.fields.account.${method.type}`) : t(`manualPay.fields.${f}`))
+  const fieldLabel = (f: PayeeField) => t(`manualPay.fields.${payeeLabelKey(method.type, f)}`)
   const rows = METHOD_FIELDS[method.type].map(f => row(f, fieldLabel(f), method.payee[f]))
   if (amount) rows.push(row('amount', t('manualPay.amountLabel'), amount.text, amount.raw))
   // Outside India the payer may hold several currencies: name the one to send.

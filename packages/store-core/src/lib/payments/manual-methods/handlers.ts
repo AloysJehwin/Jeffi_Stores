@@ -6,7 +6,7 @@ import { queryOne } from '@/lib/shared/db'
 import { readForm } from '@/lib/shared/form-file'
 import { BankProofError, latestProof } from '@/lib/payments/bank-transfer/proofs'
 import { MAX_PROOF_BYTES, MAX_PROOF_FILES, submitManualProof } from '@/lib/payments/bank-transfer/submit'
-import { MANUAL_MODE, publicManualMethod } from './catalog'
+import { CLASSIC_METHOD_TYPES, MANUAL_MODE, METHOD_FIELDS, payeeLabelKey, publicManualMethod, type PublicManualMethod } from './catalog'
 import { orderManualMethod } from './settings'
 
 /** HTTP handlers for a shopper paying an order with a manual method. The route authenticates and passes who asks. */
@@ -15,6 +15,14 @@ const isUuid = (v: string | null | undefined): v is string => !!v && z.string().
 
 // Codes with their own message; the rest read the same as for a bank transfer.
 const OWN = new Set(['reference', 'referenceOrFile', 'notManual'])
+
+// The app carries labels for the classic types only; the answer brings the newer types' in the shopper's language.
+async function payeeLabels(method: PublicManualMethod | null): Promise<Record<string, string> | undefined> {
+  if (!method || CLASSIC_METHOD_TYPES.includes(method.type)) return undefined
+  const t = await getTranslations('checkout')
+  // i18n-keys: checkout.manualPay.fields.*
+  return Object.fromEntries(METHOD_FIELDS[method.type].map(f => [f, t(`manualPay.fields.${payeeLabelKey(method.type, f)}`)]))
+}
 
 async function refused(e: unknown): Promise<NextResponse> {
   const t = await getTranslations('checkout')
@@ -37,6 +45,7 @@ export async function handleManualPayGet(orderId: string, userId: string): Promi
     if (order.payment_mode !== MANUAL_MODE) throw new BankProofError('notManual', 409)
     const [method, proof] = await Promise.all([orderManualMethod(orderId), latestProof(orderId)])
     const open = order.payment_status !== 'paid' && order.payment_status !== 'refunded' && order.status !== 'cancelled'
+    const labels = await payeeLabels(method)
     return NextResponse.json(
       {
         order: { id: orderId, number: order.order_number, total: Number(order.total_amount), currency: order.currency.trim(), status: order.status, paymentStatus: order.payment_status },
@@ -54,6 +63,7 @@ export async function handleManualPayGet(orderId: string, userId: string): Promi
           : null,
         canSubmit: !!method && open && proof?.status !== 'pending' && proof?.status !== 'approved',
         limits: { files: MAX_PROOF_FILES, bytes: MAX_PROOF_BYTES },
+        ...(labels ? { labels } : {}),
       },
       { headers: { 'Cache-Control': 'private, no-store' } }
     )

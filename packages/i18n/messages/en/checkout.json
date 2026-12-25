@@ -872,7 +872,17 @@
       "interac": "Interac e-Transfer",
       "pix": "PIX",
       "mpesa": "M-Pesa",
-      "other": "Other"
+      "other": "Other",
+      "sepa": "SEPA bank transfer",
+      "uk_bank": "UK bank transfer",
+      "promptpay": "PromptPay",
+      "paynow": "PayNow",
+      "duitnow": "DuitNow",
+      "qrph": "QR Ph",
+      "spei": "SPEI",
+      "payid": "PayID",
+      "twint": "TWINT",
+      "swish": "Swish"
     },
     "fields": {
       "account": {
@@ -885,13 +895,24 @@
         "interac": "Interac e-Transfer email",
         "pix": "PIX key",
         "mpesa": "M-Pesa number or till",
-        "other": "Pay to"
+        "other": "Pay to",
+        "sepa": "IBAN",
+        "uk_bank": "Account number",
+        "promptpay": "PromptPay ID (mobile number or ID number)",
+        "paynow": "PayNow UEN or mobile number",
+        "duitnow": "DuitNow ID",
+        "qrph": "Account or mobile number",
+        "spei": "CLABE",
+        "payid": "PayID",
+        "twint": "TWINT mobile number",
+        "swish": "Swish number"
       },
       "holder": "Account holder",
       "bankName": "Bank",
       "swift": "SWIFT / BIC",
       "routing": "Routing number / sort code",
-      "bankAddress": "Bank address"
+      "bankAddress": "Bank address",
+      "sortCode": "Sort code"
     }
   },
   "reviewAmounts": {

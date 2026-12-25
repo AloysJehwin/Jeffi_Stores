@@ -13,7 +13,7 @@ import {
   formatDate, toast,
 } from '../../src/ui'
 import type { ProofFile } from '../../src/api/bankTransfer'
-import { getManualPay, sendManualProof, type ManualMethod, type ManualPayInfo, type PayeeField } from '../../src/api/manualPay'
+import { CLASSIC_TYPES, getManualPay, NEWER_FIELDS, sendManualProof, type ManualMethod, type ManualPayInfo, type PayeeField } from '../../src/api/manualPay'
 import { useRequireAuth } from '../../src/components/account/hooks'
 import { moneyIn } from '../../src/lib/format'
 import { absUrl } from '../../src/lib/links'
@@ -105,10 +105,14 @@ function Payee({ data, method }: { data: ManualPayInfo; method: ManualMethod }) 
   const isIndia = useStoreIsIndia()
   const { order } = data
   const total = moneyIn(order.total, order.currency)
+  const newer = !CLASSIC_TYPES.includes(method.type)
   // i18n-keys: mobile.manualPay.fields.*
   const label = (f: PayeeField) =>
-    f !== 'account' ? tr(`fields.${f}`) : tr.has(`fields.account.${method.type}`) ? tr(`fields.account.${method.type}`) : tr('fields.account.other')
-  const rows: [string, string, string?][] = (method.type === 'intl_bank' ? BANK_FIELDS : OTHER_FIELDS).map(f => [label(f), method.payee[f] ?? ''])
+    newer && data.labels?.[f]
+      ? data.labels[f]
+      : f !== 'account' ? tr(`fields.${f}`) : tr.has(`fields.account.${method.type}`) ? tr(`fields.account.${method.type}`) : tr('fields.account.other')
+  const fields = NEWER_FIELDS[method.type] ?? (method.type === 'intl_bank' ? BANK_FIELDS : OTHER_FIELDS)
+  const rows: [string, string, string?][] = fields.map(f => [label(f), method.payee[f] ?? ''])
   rows.push([tr('amountLabel'), total, order.total.toFixed(2)])
   // Outside India the payer may hold several currencies: name the one to send.
   if (!isIndia && order.currency) rows.push([tr('currencyLabel'), order.currency])

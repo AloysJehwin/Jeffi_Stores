@@ -1,8 +1,27 @@
 import { api, appFetch, appHeaders, authHeaders, BASE_URL, errorText } from './client'
 import type { ProofFile } from './bankTransfer'
 
-export type ManualMethodType = 'paypal' | 'wise' | 'intl_bank' | 'zelle' | 'venmo' | 'cash_app' | 'interac' | 'pix' | 'mpesa' | 'other'
+export type ManualMethodType =
+  | 'paypal' | 'wise' | 'intl_bank' | 'zelle' | 'venmo' | 'cash_app' | 'interac' | 'pix' | 'mpesa' | 'other'
+  | 'sepa' | 'uk_bank' | 'promptpay' | 'paynow' | 'duitnow' | 'qrph' | 'spei' | 'payid' | 'twint' | 'swish'
 export type PayeeField = 'account' | 'holder' | 'bankName' | 'swift' | 'routing' | 'bankAddress'
+
+/** The web's CLASSIC_METHOD_TYPES: this app's own labels cover these; the answer brings the others' (`labels`). */
+export const CLASSIC_TYPES: readonly string[] = ['paypal', 'wise', 'intl_bank', 'zelle', 'venmo', 'cash_app', 'interac', 'pix', 'mpesa', 'other']
+
+/** The web's METHOD_FIELDS for the newer types, in its order. */
+export const NEWER_FIELDS: Partial<Record<string, PayeeField[]>> = {
+  sepa: ['holder', 'account', 'swift'],
+  uk_bank: ['holder', 'routing', 'account'],
+  promptpay: ['account', 'holder'],
+  paynow: ['account', 'holder'],
+  duitnow: ['account', 'holder'],
+  qrph: ['account', 'holder'],
+  spei: ['holder', 'account', 'bankName'],
+  payid: ['account', 'holder'],
+  twint: ['account', 'holder'],
+  swish: ['account', 'holder'],
+}
 
 /** A way to pay the store directly (PayPal, Wise, a bank abroad…), as /api/store-config lists it. */
 export interface ManualMethod {
@@ -30,6 +49,8 @@ export interface ManualPayInfo {
   proof: { status: 'pending' | 'approved' | 'rejected'; reference: string; amount: number; paidOn: string; rejectReason: string | null; files: number; submittedAt: string } | null
   canSubmit: boolean
   limits: { files: number; bytes: number }
+  /** A newer type's payee labels, in the shopper's language. */
+  labels?: Partial<Record<PayeeField, string>>
 }
 
 export function getManualPay(orderId: string): Promise<ManualPayInfo> {

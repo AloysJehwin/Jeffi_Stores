@@ -7,6 +7,12 @@ vi.mock('@/components/admin/site-controls/controls', () => ({
   SectionCard: ({ title, children }: { title: string; children: React.ReactNode }) => <section aria-label={title}>{children}</section>,
   ToggleControl: ({ label }: { label: string }) => <div>{label}</div>,
 }))
+// The store's region: India (no region yet) unless a test sets one.
+const store = vi.hoisted(() => ({ region: undefined as { country: string; isIndia: boolean } | undefined }))
+vi.mock('@/contexts/StoreConfigContext', async importOriginal => {
+  const actual = await importOriginal<typeof import('@/contexts/StoreConfigContext')>()
+  return { ...actual, useStoreConfig: () => ({ ...actual.useStoreConfig(), region: store.region as never }) }
+})
 vi.mock('@/components/admin/ImageUrlInput', () => ({
   default: ({ value, onChange }: { value: string; onChange: (v: string) => void }) => <input aria-label="QR image" value={value} onChange={e => onChange(e.target.value)} />,
 }))
@@ -44,8 +50,38 @@ describe('ManualPaymentMethodsCard', () => {
     showToast.mockReset()
     fetchMock.mockReset()
     vi.stubGlobal('fetch', fetchMock)
+    store.region = undefined
   })
   afterEach(cleanup)
+
+  const typeOptions = () => {
+    fireEvent.click(screen.getByRole('combobox'))
+    return screen.getAllByRole('option').map(o => o.textContent?.trim())
+  }
+  const CLASSIC = ['PayPal', 'Wise', 'International bank transfer', 'Zelle', 'Venmo', 'Cash App', 'Interac e-Transfer', 'PIX', 'M-Pesa', 'Other']
+
+  it('offers an Indian store the ten types it always had, in the same order', () => {
+    renderCard(owner)
+    fireEvent.click(screen.getByRole('button', { name: 'Add method' }))
+    expect(typeOptions()).toEqual(CLASSIC)
+  })
+
+  it("offers a store abroad its own country's types first and the rest after", () => {
+    store.region = { country: 'DE', isIndia: false }
+    renderCard(owner)
+    fireEvent.click(screen.getByRole('button', { name: 'Add method' }))
+    const list = typeOptions()
+    expect(list[0]).toBe('SEPA bank transfer')
+    expect(list).toHaveLength(20)
+    expect(list.at(-1)).toBe('Other')
+  })
+
+  it("keeps a saved method's type in an Indian store's list", () => {
+    renderCard(owner, [{ ...saved, id: 'se1', type: 'sepa', name: 'SEPA', payee: { holder: 'Shop GmbH', account: 'DE89370400440532013000' } }])
+    fireEvent.click(screen.getByRole('button', { name: /^SEPA/ }))
+    expect(typeOptions()).toEqual([...CLASSIC, 'SEPA bank transfer'])
+    expect((screen.getByLabelText('IBAN') as HTMLInputElement).value).toBe('DE89370400440532013000')
+  })
 
   it('lets the owner add a method and saves the list', async () => {
     fetchMock.mockResolvedValue({ ok: true, json: async () => ({ success: true }) })
