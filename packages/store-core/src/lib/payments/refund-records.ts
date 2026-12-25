@@ -26,6 +26,8 @@ export async function recordRefund(opts: {
   purpose?: string | null
   initiatedBy?: InitiatedBy
   retryOf?: string | null
+  /** The amount in the payment's currency, for a gateway whose minor unit isn't a hundredth (Stripe in yen). */
+  amount?: number
 }) {
   const r = opts.refund
   if (!r?.id) return
@@ -39,7 +41,7 @@ export async function recordRefund(opts: {
       r.payment_id,
       opts.paymentRowId ?? null,
       opts.orderId ?? null,
-      inr(r.amount),
+      opts.amount ?? inr(r.amount),
       statusOf(r),
       r.speed_requested ?? null,
       r.speed_processed ?? null,

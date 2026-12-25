@@ -6,7 +6,8 @@ import { createAutoTask } from '@/lib/shared/auto-tasks'
 import { commitDraftFromCapture, minorText, type CaptureGateway, type Store } from '@/lib/payments/capture'
 import { recordCapturedPayment } from '@/lib/payments/route-settlement'
 import type { StripeAccount } from './account'
-import type { CheckoutSession } from './client'
+import type { CheckoutSession, StripeRefund } from './client'
+import { onStripeRefund } from './refund'
 
 export type StripeOutcome = 'committed' | 'duplicate' | 'needs_action' | 'pending' | 'failed' | 'ignored'
 
@@ -95,6 +96,12 @@ export async function handleStripeEvent(event: StripeEvent, ctx: { store: Store;
       return ourSession(obj) ? settle(obj, ctx.store) : 'ignored'
     case 'checkout.session.async_payment_failed':
       return ourSession(obj) ? failed(obj) : 'ignored'
+    case 'refund.created':
+    case 'refund.updated':
+    case 'refund.failed': {
+      const r = await onStripeRefund(event.type, obj as StripeRefund, ctx.store)
+      return r === 'recorded' ? 'committed' : r === 'failed' ? 'failed' : r === 'duplicate' ? 'duplicate' : 'ignored'
+    }
     default:
       // checkout.session.expired made nothing and took nothing; every other type is not ours to act on.
       return 'ignored'

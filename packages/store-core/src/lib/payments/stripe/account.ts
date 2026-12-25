@@ -29,6 +29,12 @@ export async function stripeOffered(): Promise<boolean> {
   return stripeAllowedFor(await getStoreRegion())
 }
 
+/** This request's store can refund through its Stripe account now (the switch first, so it costs nothing while off). */
+export async function stripeRefundsOn(): Promise<boolean> {
+  if (stripeMode() === 'off') return false
+  return !!(await stripeAccountFor(await credentialOwnerId()))
+}
+
 /** This request's store takes Stripe payments now: offered, connected with a usable key and a webhook secret. */
 export async function currentStripeAccount(): Promise<StripeAccount | null> {
   if (!(await stripeOffered())) return null
