@@ -201,7 +201,7 @@ export default function CustomDomains({
         <ul className="space-y-3">
           {domains.map((d, i) => (
             <Reveal as="li" key={d.id} delay={i * 0.07} y={12}>
-              <div className="ecom-lift rounded-2xl border border-border-default bg-surface p-4 text-sm">
+              <div data-list-card="" className="ecom-lift rounded-2xl border border-border-default bg-surface p-4 text-sm">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex min-w-0 flex-wrap items-center gap-2">
                     {d.status === 'verified' ? (

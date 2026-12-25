@@ -52,7 +52,7 @@ export default async function DeliveryPage() {
           <Stagger as="ol" className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             {HOW.map((step, i) => (
               <StaggerItem as="li" key={step} className="flex min-w-0">
-                <div className="ecom-lift w-full min-w-0 rounded-2xl border border-border-default bg-surface p-4">
+                <div data-list-card="" className="ecom-lift w-full min-w-0 rounded-2xl border border-border-default bg-surface p-4">
                   <span className="org-gold-soft org-gold-text inline-flex h-8 w-8 items-center justify-center rounded-full font-display text-sm font-black">{i + 1}</span>
                   <p className="mt-3 break-words text-sm text-foreground-secondary">{t(`delivery.how.${step}`)}</p>
                 </div>

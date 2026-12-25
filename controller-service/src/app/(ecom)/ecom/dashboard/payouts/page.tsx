@@ -119,7 +119,7 @@ export default async function PayoutsPage() {
             <ol className="grid gap-3 sm:grid-cols-3">
               {/* i18n-keys: controller.ecom.payouts.how.* */}
               {STEPS.map((step, i) => (
-                <Rise as="li" key={step} i={i * 3} className="ecom-lift min-w-0 break-words rounded-2xl org-sand p-4">
+                <Rise as="li" key={step} i={i * 3} listCard className="ecom-lift min-w-0 break-words rounded-2xl org-sand p-4">
                   <span aria-hidden className="org-burgundy-bg flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold">{i + 1}</span>
                   <p className="mt-3 text-sm font-semibold text-foreground">{t(`payouts.how.${step}Title`)}</p>
                   <p className="mt-1 text-xs text-foreground-secondary">{t(`payouts.how.${step}`)}</p>

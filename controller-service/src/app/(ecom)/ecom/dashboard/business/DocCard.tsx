@@ -182,7 +182,7 @@ export default function DocCard({
 
   return (
     // Only a file on record lifts: a transform would move the date picker of a card being filled in.
-    <motion.div id={id} className={`rounded-xl border border-border-default bg-surface p-4 ${showForm || explaining ? '' : 'ecom-lift'}`}
+    <motion.div id={id} data-card="" className={`rounded-xl border border-border-default bg-surface p-4 ${showForm || explaining ? '' : 'ecom-lift'}`}
       initial={reduce ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.5 }}>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">

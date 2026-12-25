@@ -172,7 +172,7 @@ function ServiceRow({ service, kyb, order }: { service: KybService; kyb: KybGate
           ? t('business.checklist.said.inRequest')
           : t('business.checklist.said.reviewerChecking')
   return (
-    <motion.li className="ecom-lift min-w-0 rounded-2xl border border-border-default bg-surface p-4"
+    <motion.li data-list-card="" className="ecom-lift min-w-0 rounded-2xl border border-border-default bg-surface p-4"
       initial={reduce ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.5, delay: 0.1 + order * 0.12 }}>
       <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
         <div className="min-w-0">
@@ -206,7 +206,7 @@ function ServiceRow({ service, kyb, order }: { service: KybService; kyb: KybGate
 export function VerificationChecklist({ kyb, services, showcase = false }: { kyb: KybGate; services: KybService[]; showcase?: boolean }) {
   const t = useTranslations('controller.ecom')
   return (
-    <section aria-labelledby="kyb-checklist-title" className="overflow-hidden rounded-2xl border border-border-default bg-surface-elevated p-5 max-md:p-4 sm:p-6">
+    <section aria-labelledby="kyb-checklist-title" data-card="" className="overflow-hidden rounded-2xl border border-border-default bg-surface-elevated p-5 max-md:p-4 sm:p-6">
       <Zari className="-mx-5 -mt-5 mb-5 max-md:-mx-4 max-md:-mt-4 sm:-mx-6 sm:-mt-6" />
       <h2 id="kyb-checklist-title" className="text-xs font-semibold uppercase tracking-widest text-foreground-muted">
         {t('business.checklist.title')}

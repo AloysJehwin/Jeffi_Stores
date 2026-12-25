@@ -48,10 +48,11 @@ export function Stagger({ children, className, as = 'div' }: { children: ReactNo
   )
 }
 
-export function StaggerItem({ children, className, as = 'div' }: { children: ReactNode; className?: string; as?: 'div' | 'li' }) {
+/** `listCard`: a row of a list inside a card, which drops its frame on phones (`data-list-card`). */
+export function StaggerItem({ children, className, as = 'div', listCard }: { children: ReactNode; className?: string; as?: 'div' | 'li'; listCard?: boolean }) {
   const reduce = useReducedMotion()
   const Tag = motion[as] as typeof motion.div
-  return <Tag className={`${STILL} ${className ?? ''}`} variants={reduce ? itemStill : item}>{children}</Tag>
+  return <Tag data-list-card={listCard ? '' : undefined} className={`${STILL} ${className ?? ''}`} variants={reduce ? itemStill : item}>{children}</Tag>
 }
 
 // 'inr': rupees (Jeffi's prices, and the Indian sample stores in the app demos).

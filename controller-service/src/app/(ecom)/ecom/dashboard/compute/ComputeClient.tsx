@@ -179,7 +179,7 @@ export default function ComputeClient({
               current={current}
             />
             {next && storefront && (
-              <div className="grid gap-6 max-md:gap-4 rounded-2xl border border-border-default bg-surface p-5 max-md:p-4 sm:grid-cols-2">
+              <div data-card="" className="grid gap-6 max-md:gap-4 rounded-2xl border border-border-default bg-surface p-5 max-md:p-4 sm:grid-cols-2">
                 {total != null && (
                   <div aria-live="polite" className="min-w-0">
                     <p className={label}>{t('compute.live.title')}</p>

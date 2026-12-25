@@ -36,7 +36,7 @@ export default function KeyCard({ k, index, totalRequests, onRevoke }: { k: Key;
   return (
     <motion.li className="min-w-0" initial={reduce ? false : { opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.5, delay: Math.min(index, 8) * 0.07, ease: EASE }}>
-      <article className={`h-full rounded-2xl border border-border-default bg-surface p-4 ${active ? 'ecom-lift' : 'opacity-60'}`}>
+      <article data-list-card="" className={`h-full rounded-2xl border border-border-default bg-surface p-4 ${active ? 'ecom-lift' : 'opacity-60'}`}>
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <h3 className="truncate text-sm font-semibold text-foreground" title={k.name}>{k.name}</h3>
