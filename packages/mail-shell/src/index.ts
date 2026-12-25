@@ -1,7 +1,10 @@
 // The one shell every mail uses (store app, documents, message templates): the store name in bold in the
 // accent colour, optional grey kicker, title, the mail's own content, bordered footer carrying the brand.
 // Mail-specific classes go in extraCss. A mail built without an explicit theme is marked so
-// applyMailTheme can give it the store's accent colour at send time.
+// applyMailTheme can give it the store's accent colour at send time. A mail whose words are right to left is
+// mirrored here, once (rtl.ts): every mail with a language is built by mailShell.
+
+import { RTL_LANG, RTL_MARK, mirrorCss, readsRightToLeft, rightToLeftMail } from './rtl'
 
 export const MAIL_BASE_CSS = `
   body { font-family: -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px; -webkit-font-smoothing: antialiased; }
@@ -75,7 +78,10 @@ export interface MailShellOptions {
   theme?: MailTheme
   /** Footer line inviting the customer to reply (the mail carries a reply address that is read). */
   replyHint?: boolean
-  /** Language of the mail's words; set on <html> when it is not English. */
+  /**
+   * Language of the mail's words; set on <html> when it is not English. A right-to-left one mirrors the mail, but
+   * only when its words really are in that script: a mail that fell back to English stays an English mail.
+   */
   lang?: string
   /** The reply line in that language, also used when it is added at send time. */
   replyHintText?: string
@@ -93,8 +99,6 @@ export function escapeHtml(value: unknown): string {
 }
 
 const FACT = 'padding:4px 8px;vertical-align:top'
-// Languages written right to left (this package has no i18n dependency): Arabic among ours.
-const RTL = /^(ar|fa|he|ur)(-|$)/i
 
 /** Label and value rows as a small table, escaped. */
 export function factsTable(rows: [string, string][]): string {
@@ -124,8 +128,11 @@ export function mailShell(o: MailShellOptions): string {
     .info { border-left-color:${t.accent}; }
   `
   const brandHeader = `<div class="brand" style="font-size:28px;font-weight:bold;color:${t.accent};letter-spacing:0.5px;">${brand}</div>`
-  return `<!DOCTYPE html>
-<html${o.lang && o.lang !== 'en' ? ` lang="${escapeHtml(o.lang)}"${RTL.test(o.lang) ? ' dir="rtl"' : ''}` : ''}>
+  const rtlLang = !!o.lang && RTL_LANG.test(o.lang)
+  const rtl = rtlLang && readsRightToLeft(`${o.kicker ?? ''} ${o.title ?? ''} ${o.content}`)
+  const lang = o.lang && o.lang !== 'en' && (!rtlLang || rtl) ? o.lang : null
+  const html = `<!DOCTYPE html>
+<html${lang ? ` lang="${escapeHtml(lang)}"${rtl ? ' dir="rtl"' : ''}` : ''}>
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -149,6 +156,7 @@ export function mailShell(o: MailShellOptions): string {
     </div>
   </body>
 </html>`
+  return rtl ? rightToLeftMail(html) : html
 }
 
 export interface StoreMailTheme {
@@ -163,11 +171,13 @@ const HEX = /^#[0-9a-f]{6}$/i
 export function applyMailTheme(html: string, t: StoreMailTheme): string {
   if (!html.includes('<!--mail-brand-->')) return html
   let out = html
+  // Added after mirroring, so it is mirrored the same way.
+  const rtlCss = (css: string) => (html.includes(RTL_MARK) ? mirrorCss(css) : css)
   const accent = t.accent && HEX.test(t.accent) ? t.accent : null
   if (accent) {
     out = out
       .replace(/(<div class="brand" style="[^"]*?)color:#[0-9a-f]{6}/i, `$1color:${accent}`)
-      .replace('</head>', `<style>.code-box,.button{background-color:${accent} !important}.info{border-left-color:${accent} !important}a{color:${accent}}.button{color:#ffffff !important}</style></head>`)
+      .replace('</head>', `<style>${rtlCss(`.code-box,.button{background-color:${accent} !important}.info{border-left-color:${accent} !important}a{color:${accent}}.button{color:#ffffff !important}`)}</style></head>`)
   }
   // A mail in another language carries its own reply line on the footer.
   const own = /<div class="footer" data-reply-hint="([^"]*)">/.exec(out)?.[1]
@@ -176,3 +186,4 @@ export function applyMailTheme(html: string, t: StoreMailTheme): string {
   return out
 }
 export * from './ses-pace'
+export { RTL_LANG, isolateLtrValues, mirrorCss, mirrorMail, readsRightToLeft, rightToLeftMail } from './rtl'
