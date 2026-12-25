@@ -6261,7 +6261,7 @@
       "replace": "Replace credentials",
       "test": "Test"
     },
-    "unpaidNote": "{count, plural, one {# of these invoices is not paid yet. GST is due with the invoice, so it counts.} other {# of these invoices are not paid yet. GST is due with the invoice, so they count.}}",
+    "unpaidNote": "{count, plural, one {{count} of these invoices is not paid yet. GST is due with the invoice, so it counts.} other {{count} of these invoices are not paid yet. GST is due with the invoice, so they count.}}",
     "refunds": {
       "title": "Refunded in this period ({count})",
       "note": "Refunds are not taken off above. Your accountant enters a credit note for each.",
