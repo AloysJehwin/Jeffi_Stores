@@ -1,5 +1,5 @@
 import { vi, describe, it, expect, beforeAll, beforeEach } from 'vitest'
-import { defaultsForCountry, type Translate } from '@jeffi/i18n'
+import type { Translate } from '@jeffi/i18n'
 import { getTranslator } from '@jeffi/i18n/load'
 
 vi.mock('@/lib/shared/db', () => ({
@@ -670,7 +670,7 @@ describe('a question about delivery', () => {
   })
 
   it('speaks of postcodes in a store abroad, and understands the word', async () => {
-    const abroad = await getTranslator('en', 'messaging', { country: 'DE', isIndia: false, ...defaultsForCountry('DE') })
+    const abroad = await getTranslator('en', 'messaging', { isIndia: false })
     const p = getBotPayload('When will my delivery arrive?', NO_ORDERS, [], abroad, 'Halo', false) as any
     expect(JSON.stringify(p)).not.toMatch(/pincode/i)
     expect(labels(p)[1]).toEqual(['Check Postcode', 'check delivery postcode'])

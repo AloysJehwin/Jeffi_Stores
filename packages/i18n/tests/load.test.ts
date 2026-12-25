@@ -123,5 +123,6 @@ describe('a store outside India', () => {
         expect(await loadMessages(locale, [namespace], india)).toEqual(await loadMessages(locale, [namespace]))
       }
     }
-  })
+    // Every catalog with an overlay in nine languages: about 5 s on a GitHub machine.
+  }, 30_000)
 })
