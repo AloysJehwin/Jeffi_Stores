@@ -66,7 +66,7 @@ export function ProfitabilityBody({ period, tenant }: { period: Period; tenant: 
       </WidgetArea>
 
       <GroupLabel {...groupLabel(t, 'income')} />
-      <WidgetArea area="console.profitability.income" kind="blocks" cols={2} title={groupLabel(t, 'income').title} className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+      <WidgetArea area="console.profitability.income" kind="blocks" cols={2} className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Fragment key="income_streams">
           <Suspense key={`streams:${k}`} fallback={<CardLoading title={t('profitability.cards.incomeByStream')} rows={6} />}>
             <IncomeStreamsSection {...p} />
@@ -80,7 +80,7 @@ export function ProfitabilityBody({ period, tenant }: { period: Period; tenant: 
       </WidgetArea>
 
       <GroupLabel {...groupLabel(t, 'spend')} />
-      <WidgetArea area="console.profitability.spend" kind="blocks" cols={3} title={groupLabel(t, 'spend').title} className="grid grid-cols-1 gap-4 xl:grid-cols-3">
+      <WidgetArea area="console.profitability.spend" kind="blocks" cols={3} className="grid grid-cols-1 gap-4 xl:grid-cols-3">
         <Fragment key="spend_lines">
           <Suspense key={`lines:${k}`} fallback={<CardLoading title={t('profitability.cards.everyExpense')} rows={8} className="xl:col-span-2" />}>
             <SpendLinesSection {...p} className="xl:col-span-2" />

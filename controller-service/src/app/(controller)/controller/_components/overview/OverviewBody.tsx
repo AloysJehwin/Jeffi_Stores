@@ -49,7 +49,7 @@ export function OverviewBody({ period }: { period: Period }) {
       </WidgetArea>
 
       <GroupLabel title={t('overview.groups.money.title')} hint={t('overview.groups.money.hint')} />
-      <WidgetArea area="console.overview.money" kind="blocks" cols={3} title={t('overview.groups.money.title')} className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+      <WidgetArea area="console.overview.money" kind="blocks" cols={3} className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
         <Fragment key="stores">
           <Suspense key={`stores:${k}`} fallback={<CardLoading title={t('overview.cards.stores')} rows={6} />}>
             <StoresSection period={period} />
@@ -68,7 +68,7 @@ export function OverviewBody({ period }: { period: Period }) {
       </WidgetArea>
 
       <GroupLabel title={t('overview.groups.usage.title')} hint={t('overview.groups.usage.hint')} />
-      <WidgetArea area="console.overview.usage" kind="blocks" cols={3} title={t('overview.groups.usage.title')} className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+      <WidgetArea area="console.overview.usage" kind="blocks" cols={3} className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
         <Fragment key="messages">
           <Suspense key={`messages:${k}`} fallback={<CardLoading title={t('overview.cards.messagesSent')} rows={5} />}>
             <MessagingSection period={period} />
@@ -87,7 +87,7 @@ export function OverviewBody({ period }: { period: Period }) {
       </WidgetArea>
 
       <GroupLabel title={t('overview.groups.activity.title')} hint={t('overview.groups.activity.hint')} />
-      <WidgetArea area="console.overview.activity" kind="blocks" cols={2} title={t('overview.groups.activity.title')} className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+      <WidgetArea area="console.overview.activity" kind="blocks" cols={2} className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Fragment key="recent_activity">
           <Suspense key={`activity:${k}`} fallback={<CardLoading title={t('overview.cards.recentActivity')} rows={8} />}>
             <ActivitySection period={period} />

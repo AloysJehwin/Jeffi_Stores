@@ -53,7 +53,7 @@ export default function ChannelKpis({ channels }: { channels: ChannelCard[] }) {
   return (
     <section className="space-y-2">
       <GroupLabel title={t('sections.channels')} hint={t('sections.channelsHint')} />
-      <WidgetArea area="console.workflows.kpis.channels" kind="blocks" cols={3} title={t('sections.channels')} className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+      <WidgetArea area="console.workflows.kpis.channels" kind="blocks" cols={3} className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
         {channels.map(c => {
           const name = t(`channels.names.${c.channel}`)
           return (

@@ -95,7 +95,7 @@ export default function PartnersClient({ initial, terms }: { initial: AdminPartn
       </Section>
       <Section title={t('partners.partners')}>
         <div className="space-y-4">
-          <WidgetArea area="console.marketing.partners.kpis" title={t('partners.partners')}>
+          <WidgetArea area="console.marketing.partners.kpis">
             <Kpi key="partners" label={t('partners.kpi.partners')} value={count(view.partners.length)} />
             <Kpi key="accrued" label={t('partners.kpi.accrued')} value={inr(totals.accrued)} />
             <Kpi key="outstanding" label={t('partners.kpi.outstanding')} value={inr(totals.accrued - totals.paid)} />

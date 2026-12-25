@@ -107,7 +107,7 @@ function CountsCard({ area, title, c }: { area: string; title: string; c: Remind
   const p = (k: string, v?: Record<string, string | number>) => t(`campaigns.automatic.onboardingReminders.kpi.${k}`, v)
   return (
     <Card title={title}>
-      <WidgetArea area={area} title={title}>
+      <WidgetArea area={area}>
         <Kpi key="sent" label={p('sent')} value={count(c.sent)} sub={p('owners', { n: c.owners })} />
         <Kpi key="open_rate" label={p('openRate')} value={rate(c.opened, c.sent)} sub={p('opens', { n: c.opened })} />
         <Kpi key="click_rate" label={p('clickRate')} value={rate(c.clicked, c.sent)} sub={p('clicks', { n: c.clicked })} />

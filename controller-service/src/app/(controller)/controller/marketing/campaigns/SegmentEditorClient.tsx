@@ -143,7 +143,7 @@ export default function SegmentEditorClient({ id }: { id?: string }) {
           <p className="text-sm text-amber-600">{statsError}</p>
         ) : stats ? (
           <div className="space-y-3">
-            <WidgetArea area="console.marketing.campaigns.segment.kpis" title={t('campaigns.segments.audience')}>
+            <WidgetArea area="console.marketing.campaigns.segment.kpis">
               <Kpi key="contacts" label={t('campaigns.segments.contacts')} value={count(stats.total)} />
               <Kpi key="with_email" label={t('campaigns.segments.withEmail')} value={count(stats.email)} />
               <Kpi key="with_phone" label={t('campaigns.segments.withPhone')} value={count(stats.phone)} />

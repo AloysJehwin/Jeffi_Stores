@@ -150,7 +150,7 @@ export default function ServiceCards({ tenant, store, services, showcase, usage,
       <h2 className="font-display text-xl font-black text-foreground sm:text-2xl">{t('overview.sections.services')}</h2>
       <p className="mb-4 mt-1 text-sm text-foreground-secondary">{t('overview.sections.servicesHint')}</p>
       <Stagger>
-        <WidgetArea area="portal.overview.services" kind="blocks" cols={3} title={t('overview.sections.services')} className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <WidgetArea area="portal.overview.services" kind="blocks" cols={3} className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {cards.map(({ key, name, icon: Icon, state, value, detail, href, cta }) => (
             <ServiceTile
               key={key}

@@ -54,7 +54,7 @@ export default function ReferralsClient({ report }: { report: AdminReferralRepor
       <Section title={t('traffic.referrals.title')}>
         <div className="space-y-4">
           <p className="text-sm text-foreground-muted">{t('traffic.referrals.description')}</p>
-          <WidgetArea area="console.marketing.traffic.referrals.kpis" title={t('traffic.referrals.title')}>
+          <WidgetArea area="console.marketing.traffic.referrals.kpis">
             <Kpi key="total" label={t('traffic.referrals.kpi.total')} value={count(totals.referrals)} />
             <Kpi key="pending" label={t('traffic.referrals.kpi.pending')} value={count(totals.pending)} />
             <Kpi key="rewarded" label={t('traffic.referrals.kpi.rewarded')} value={count(totals.rewarded)} />
