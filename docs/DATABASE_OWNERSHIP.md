@@ -307,6 +307,7 @@ A file under `platform-only/` is a platform-only table: the flagship DB only, ne
 | `api_key_usage_daily` | `control-plane/tables/control-plane.sql` | control-plane set |
 | `api_keys` | `control-plane/tables/control-plane.sql` | control-plane set |
 | `compute_prices` | `control-plane/tables/control-plane.sql` | control-plane set |
+| `console_widget_layouts` | `platform-only/tables/widget-layouts.sql` | writes: controller (adjustable cards of the console and owner portal) |
 | `controller_audit_log` | `platform-only/tables/controller-identity.sql` | writes: controller 1 |
 | `controller_passkeys` | `platform-only/tables/controller-identity.sql` | writes: controller 1 |
 | `controller_recovery_codes` | `platform-only/tables/controller-identity.sql` | writes: controller 1 |
