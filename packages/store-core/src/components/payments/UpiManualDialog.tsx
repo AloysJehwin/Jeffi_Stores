@@ -87,7 +87,7 @@ export default function UpiManualDialog({ manual, busy, error, onConfirm, onClos
             onClick={onClose}
             disabled={busy}
             aria-label={t('upi.close')}
-            className="ui-btn relative hit-44 -mr-1 -mt-1 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-foreground-muted hover:bg-surface-secondary hover:text-foreground disabled:opacity-50"
+            className="ui-btn relative hit-44 -me-1 -mt-1 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-foreground-muted hover:bg-surface-secondary hover:text-foreground disabled:opacity-50"
           >
             <X className="h-4 w-4" />
           </button>

@@ -3,11 +3,6 @@ packages/store-core/src/components/DelhiveryTracking.tsx 8
 packages/store-core/src/components/auth/AuthSplitShell.tsx 4
 packages/store-core/src/components/i18n/LanguageSwitcher.tsx 2
 packages/store-core/src/components/media/MediaItemView.tsx 1
-packages/store-core/src/components/payments/BankTransferClient.tsx 1
-packages/store-core/src/components/payments/ManualPayClient.tsx 1
-packages/store-core/src/components/payments/UpiCheckoutClient.tsx 2
-packages/store-core/src/components/payments/UpiManualDialog.tsx 1
-packages/store-core/src/components/shared/CheckoutReviewPage.tsx 7
 packages/store-core/src/components/site-editor/Layers.tsx 3
 packages/store-core/src/components/site-editor/SiteEditor.tsx 1
 packages/store-core/src/components/storefront-ai/CheckoutRecapSummary.tsx 1

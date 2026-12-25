@@ -1,2 +1,1 @@
 packages/store-core/src/components/visitor/home/MotionHero.tsx 2 # the foreground picture is placed in % over the hero photo, which does not mirror
-packages/store-core/src/components/visitor/site/code/parts/checkout/pieces.tsx 4
