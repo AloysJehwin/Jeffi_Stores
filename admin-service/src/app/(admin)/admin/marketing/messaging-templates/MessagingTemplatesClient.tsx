@@ -308,7 +308,7 @@ export default function MessagingTemplatesClient() {
       ) : (
       /* Desktop: the list and the editor scroll separately; the offset is the page header and tabs above. */
       <div
-        className="admin-split grid grid-cols-1 lg:grid-cols-[320px_1fr] gap-5 items-start"
+        className="admin-split grid grid-cols-1 lg:grid-cols-[320px_1fr] gap-5 max-md:gap-4 items-start"
         style={{ '--admin-split-offset': '15.5rem' } as React.CSSProperties}
       >
         <aside className={`bg-surface-elevated rounded-xl border border-border-default overflow-hidden lg:flex lg:flex-col lg:max-h-full ${selected ? 'max-lg:hidden' : ''}`}>

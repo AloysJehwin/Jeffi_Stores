@@ -96,7 +96,7 @@ export default function BulkJobs({ base, form, columns, row, refreshKey = 0 }: {
     : t('bulkJobs.progress', { done: j.succeeded, failed: j.failed, total: j.total })
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 max-md:space-y-4">
       {form}
       <div className={RISE} style={rise(80)}>
       <div className="mb-3 flex flex-wrap items-center gap-3">

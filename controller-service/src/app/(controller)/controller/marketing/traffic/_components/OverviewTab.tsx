@@ -39,7 +39,7 @@ export default function OverviewTab({ data }: { data: EcomOverview }) {
   const prevConv = ratio(p.signups, p.sessions)
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <KpiGrid>
         <Kpi label={t('traffic.cols.visitors')} value={count(c.visitors)} delta={change(c.visitors, p.visitors)} sub={t('traffic.overview.visitorsSub')} />
         <Kpi label={visits} value={count(c.sessions)} delta={change(c.sessions, p.sessions)} sub={t('traffic.overview.firstTime', { count: count(c.newVisitors) })} />
@@ -65,7 +65,7 @@ export default function OverviewTab({ data }: { data: EcomOverview }) {
         />
       </Section>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 max-md:gap-4">
         <Section title={t('traffic.overview.topSources')}>
           <HBars
             empty={t('traffic.noVisitsYet')}

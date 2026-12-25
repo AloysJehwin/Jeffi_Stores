@@ -7,7 +7,7 @@ import { StoreSpendLoading } from '../_components/skeletons'
 export default function Loading() {
   const t = useTranslations('controller.console')
   return (
-    <div className="p-4 sm:p-6 space-y-5" role="status" aria-busy="true" aria-label={t('spend.loadingAria')}>
+    <div className="p-4 sm:p-6 space-y-5 max-md:space-y-4" role="status" aria-busy="true" aria-label={t('spend.loadingAria')}>
       <div className="space-y-2">
         <Sk className="h-3 w-16" />
         <Sk className="h-8 w-56" />

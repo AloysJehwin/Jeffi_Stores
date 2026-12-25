@@ -55,7 +55,7 @@ export default function MessagePricingClient() {
   const num = (v: string) => (v === '' ? 0 : Number(v))
 
   return (
-    <div className="rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5 space-y-5 min-w-0">
+    <div className="rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5 space-y-5 max-md:space-y-4 min-w-0">
       <div>
         <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">{t('pricing.message.title')}</h2>
         <p className="mt-1 text-xs text-foreground-muted">

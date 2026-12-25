@@ -695,7 +695,7 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
 
   if (view === 'receipt' && receipt) {
     return (
-      <div className="space-y-6">
+      <div className="space-y-6 max-md:space-y-4">
         <div className="flex items-center gap-3">
           <button
             onClick={() => {
@@ -714,7 +714,7 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
           </div>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 max-md:gap-4">
           <div className="lg:col-span-2 bg-surface-elevated border border-border-default rounded-xl overflow-hidden">
             <div className="px-4 sm:px-5 py-4 border-b border-border-default flex flex-wrap items-start justify-between gap-3">
               <div className="min-w-0">
@@ -1352,7 +1352,7 @@ function SaleDetailModal({
         </>
       }
     >
-      <div className="space-y-5">
+      <div className="space-y-5 max-md:space-y-4">
         <div className="flex flex-wrap gap-2">
           <span className={payCls(sale.payment_status)}>{modalStatus}</span>
           <Badge>{t('cashSale.badge')}</Badge>

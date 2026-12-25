@@ -156,7 +156,7 @@ export default async function SiteControlsPage({
   const tz = await getTranslations('admin.commerce.shippingZones')
 
   return (
-    <div className="p-4 sm:p-6 space-y-5">
+    <div className="p-4 sm:p-6 space-y-5 max-md:space-y-4">
       <PageHeader
         title={t('siteControls.title')}
         description={t('siteControls.description')}

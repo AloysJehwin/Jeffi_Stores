@@ -812,7 +812,7 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
 
   if (receiveMode) {
     return (
-      <div className="space-y-5">
+      <div className="space-y-5 max-md:space-y-4">
         <DetailHeader
           title={t('purchaseOrders.receive.title', { number: receiveMode.po.po_number })}
           subtitle={t('purchaseOrders.receive.supplier', { name: receiveMode.po.supplier_name })}
@@ -1231,7 +1231,7 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
 
   if (viewPO) {
     return (
-      <div className="space-y-5">
+      <div className="space-y-5 max-md:space-y-4">
         <DetailHeader
           title={<span className="font-mono"><Ltr>{viewPO.po.po_number}</Ltr></span>}
           subtitle={t('purchaseOrders.receive.supplier', { name: viewPO.po.supplier_name })}
@@ -1478,7 +1478,7 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       {lastReceivedSerials.length > 0 && (
         <div className="flex flex-wrap items-center gap-3 px-4 py-3 rounded-xl border border-accent-500/40 bg-accent-500/5">
           <CheckCircle2 className="w-4 h-4 text-accent-500 shrink-0" />

@@ -217,7 +217,7 @@ export default function PurchaseOrdersOverview() {
                 {t('purchaseOrders.overview.nothingLow')}
               </p>
             ) : (
-              <div className="space-y-5">
+              <div className="space-y-5 max-md:space-y-4">
                 <p className="text-xs text-foreground-muted">
                   {t('purchaseOrders.overview.reorderHint')}
                 </p>

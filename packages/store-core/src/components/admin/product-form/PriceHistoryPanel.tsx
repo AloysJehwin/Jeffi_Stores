@@ -101,7 +101,7 @@ export default function PriceHistoryPanel({ productId, active }: { productId: st
       ) : !data ? (
         <p className="text-sm text-foreground-muted">{t('loading')}</p>
       ) : (
-        <div className="space-y-5">
+        <div className="space-y-5 max-md:space-y-4">
           <Table rows={data.levels} cols={levelCols} rowKey={r => priorKey(r.variantId, r.subVariantId)} empty={t('empty')} />
           {data.changes.length > 0 && (
             <div className="space-y-3">

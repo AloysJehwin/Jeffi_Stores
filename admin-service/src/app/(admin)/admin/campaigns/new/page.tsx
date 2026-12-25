@@ -13,7 +13,7 @@ export default async function NewCampaignPage() {
   const t = await getTranslations('admin.customers')
   return (
     <MobileEditBlock>
-      <div className="p-4 sm:p-6 space-y-5">
+      <div className="p-4 sm:p-6 space-y-5 max-md:space-y-4">
         <BackLink href={ap('/admin/campaigns', host)} label={t('campaigns.page.title')} />
         <NewCampaignClient />
       </div>

@@ -230,7 +230,7 @@ export default function AnalyticsDashboardClient({
   const cal = calData
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 max-md:space-y-4">
       <header className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-start gap-x-1.5 gap-y-3 md:flex md:flex-wrap md:items-end md:justify-between md:gap-3">
         <div className="col-start-1 row-start-1 flex min-w-0 items-center gap-3 max-md:me-1.5">
           <CurrentPageIcon />

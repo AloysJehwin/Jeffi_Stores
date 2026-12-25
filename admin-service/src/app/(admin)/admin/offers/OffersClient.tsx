@@ -94,7 +94,7 @@ export default function OffersClient({ canWrite: canWriteProp }: { canWrite: boo
   const visibleCount = offers.filter(o => o.isVisible).length
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <div className="rounded-xl border border-border-default bg-surface-elevated p-4">
         <div className="flex items-start justify-between gap-3">
           <p className="text-sm text-foreground">

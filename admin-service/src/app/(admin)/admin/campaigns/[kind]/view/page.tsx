@@ -24,7 +24,7 @@ export default async function CampaignViewPage({ params }: { params: Promise<{ k
   const lockId = hasDraft ? await campaignLockId(kind) : null
   const held = lockId ? await heldDraftForView('campaign', lockId, `/admin/campaigns/${kind}/edit`) : null
   return (
-    <div className="p-4 sm:p-6 space-y-5">
+    <div className="p-4 sm:p-6 space-y-5 max-md:space-y-4">
       <BackLink href={ap('/admin/campaigns', host)} label={t('campaigns.page.title')} />
       <RecordTabs translations={<TranslationsPanel entity="campaign" id={kind} />}>
         <CampaignViewClient kind={kind} hasDraftInitial={hasDraft} heldDraft={held} />

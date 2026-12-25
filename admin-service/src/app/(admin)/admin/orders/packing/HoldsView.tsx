@@ -65,7 +65,7 @@ export default function HoldsView({ warehouseId, warehouses }: { warehouseId: st
   if (loaded && rows.length === 0) return <Card><p className="py-4 text-center text-sm text-foreground-muted">{t('holds.empty')}</p></Card>
   // The message templates split: held orders scroll on the left, the chosen one with its actions on the right.
   return (
-    <div className="grid grid-cols-1 gap-5 lg:h-full lg:min-h-[28rem] lg:grid-cols-[320px_minmax(0,1fr)]">
+    <div className="grid grid-cols-1 gap-5 max-md:gap-4 lg:h-full lg:min-h-[28rem] lg:grid-cols-[320px_minmax(0,1fr)]">
       <aside className="flex min-h-0 flex-col overflow-hidden rounded-xl border border-border-default bg-surface-elevated">
         <div className="space-y-2 border-b border-border-default p-3">
           <h2 className="text-sm font-semibold text-foreground">
@@ -109,7 +109,7 @@ export default function HoldsView({ warehouseId, warehouses }: { warehouseId: st
         {!sel ? (
           <div className="py-16 text-center text-sm text-foreground-muted">{loaded ? t('holds.empty') : null}</div>
         ) : (
-          <div className="space-y-5">
+          <div className="space-y-5 max-md:space-y-4">
             <div className="min-w-0">
               <p className="text-xs font-semibold uppercase tracking-wide text-foreground-muted">{t('holds.age', { age: ageLabel(sel.ageMinutes) })}</p>
               <p className="flex flex-wrap items-baseline gap-x-2 text-lg font-semibold text-foreground">

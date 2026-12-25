@@ -51,7 +51,7 @@ export function FormPage({ header, children, footer, onDirtyChange, guardUnload 
   const mark = () => setDirty(true)
   return (
     <div
-      className="p-4 sm:p-6 pb-28 lg:pb-6 space-y-5"
+      className="p-4 sm:p-6 pb-28 lg:pb-6 space-y-5 max-md:space-y-4"
       onInput={mark}
       onChange={mark}
       onSubmit={() => setDirty(false)}

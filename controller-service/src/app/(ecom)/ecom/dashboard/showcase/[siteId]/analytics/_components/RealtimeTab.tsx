@@ -75,7 +75,7 @@ export default function RealtimeTab({ data }: { data: ShowcaseRealtime }) {
     { key: 'at', label: t('showcase.analytics.cols.received'), render: r => whenText(r.createdAt, locale, zone) },
   ]
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <KpiGrid>
         <Kpi label={t('showcase.analytics.realtime.visitorsNow')} value={count(data.activeSessions)} sub={last30} highlight />
         <Kpi label={t('showcase.analytics.cols.pageViews')} value={count(data.pageviews)} sub={last30} />
@@ -87,7 +87,7 @@ export default function RealtimeTab({ data }: { data: ShowcaseRealtime }) {
         <GrowBars rows={data.perMinute} label={r => r.minute} series={[{ key: 'views', label: t('showcase.analytics.cols.views'), color: chartColor(2) }]} height={100} />
       </Section>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 max-md:gap-4">
         <Section title={t('showcase.analytics.realtime.whereFrom')}>
           <GrowHBars empty={t('showcase.analytics.realtime.nobody')} color={CHART_MUTED} rows={data.sources.map(s => ({ key: s.key, label: serverLabel(t, s.key), value: s.sessions }))} />
         </Section>

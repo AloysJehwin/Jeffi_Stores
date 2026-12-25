@@ -236,7 +236,7 @@ export function LoadingForm({
 }) {
   const grid = { 1: 'grid-cols-1', 2: 'grid-cols-1 md:grid-cols-2', 3: 'grid-cols-1 md:grid-cols-3' }
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       {sections.map(s => (
         <section key={s.title} className={`p-4 sm:p-5 ${card}`}>
           <div className="mb-4">

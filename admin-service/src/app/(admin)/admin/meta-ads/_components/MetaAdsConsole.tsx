@@ -172,7 +172,7 @@ export default function MetaAdsConsole() {
   const state: ConnectionState = status?.connected ? 'connected' : status?.pending ? 'pending' : 'none'
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <PageHeader
         // i18n-ignore
         title="Meta Ads"
@@ -336,7 +336,7 @@ function ConnectPanel({
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       {status.connected && (
         <div className="rounded-xl border border-border-default p-4 space-y-1">
           <p className="text-sm font-medium text-foreground">
@@ -505,7 +505,7 @@ function Body({ tab, d, status, range, onChanged }: { tab: MadsTab; d: any; stat
       const k = d.kpis
       const p = d.previous
       return (
-        <div className="space-y-5">
+        <div className="space-y-5 max-md:space-y-4">
           <WidgetArea area="meta_ads.console.kpis">
             <Kpi label={t('metaAds.cols.spend')} value={money(k.spend)} delta={change(k.spend, p.spend)} invert />
             <Kpi
@@ -643,7 +643,7 @@ function Body({ tab, d, status, range, onChanged }: { tab: MadsTab; d: any; stat
     case 'breakdowns': {
       const titles: Record<string, string> = { age_gender: t('metaAds.breakdowns.ageGender'), placement: t('metaAds.breakdowns.placement'), region: t('metaAds.breakdowns.region') }
       return (
-        <div className="space-y-5">
+        <div className="space-y-5 max-md:space-y-4">
           {Object.keys(titles).map(dim => (
             <Section key={dim} title={t('metaAds.breakdowns.title', { breakdown: titles[dim] })}>
               <Table
@@ -683,7 +683,7 @@ function CapiView({ d, status, onChanged }: { d: any; status: any; onChanged: ()
   const keys = d.matchedKeys ?? {}
   const sent = Number(c.sent ?? 0)
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <WidgetArea area="meta_ads.console.kpis_2">
         <Kpi label={t('metaAds.capi.sent30')} value={count(sent)} highlight />
         <Kpi label={t('metaAds.capi.failed')} value={count(Number(c.failed ?? 0))} />

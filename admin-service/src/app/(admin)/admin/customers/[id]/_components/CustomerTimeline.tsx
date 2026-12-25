@@ -291,7 +291,7 @@ export default function CustomerTimeline({ customerId }: { customerId: string })
       ) : (
         <>
         <ListBusy busy={loadingMore} nav={false}>
-        <div className="space-y-5 max-h-[600px] overflow-y-auto pe-1">
+        <div className="space-y-5 max-md:space-y-4 max-h-[600px] overflow-y-auto pe-1">
           {Object.entries(grouped).map(([group, items]) => (
             <div key={group}>
               <p className="text-[10px] font-semibold text-foreground-muted uppercase tracking-widest mb-2 sticky top-0 z-20 bg-surface-elevated py-1">

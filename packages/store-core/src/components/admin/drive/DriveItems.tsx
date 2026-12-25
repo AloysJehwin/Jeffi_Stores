@@ -135,7 +135,7 @@ export function DriveGrid({ folders, files, view = 'grid', selected, onFolder, o
     return `${who}${f.fileCount != null ? ` · ${t('drive.items.count', { count: f.fileCount })}` : ''}`
   }
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       {folders.length > 0 && (
         <section>
           <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-foreground-muted">{t('drive.folders')}</h3>

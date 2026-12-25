@@ -67,7 +67,7 @@ export default async function AccountPanel() {
   return (
     <>
       <SettingsHub active="account" />
-      <div className="p-4 sm:p-6 space-y-5">
+      <div className="p-4 sm:p-6 space-y-5 max-md:space-y-4">
         {/* ── Account ─────────────────────────────────────────────── */}
         <section className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <div data-tour="settings.account">

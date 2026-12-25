@@ -66,7 +66,7 @@ export function PLTab() {
   )
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <FinancePeriodBar onRefresh={reload} busy={loading} defaultPreset="fy" actions={<ExportButton exportKey="financial.pl" range={range} />} />
       {error && <Banner ok={false}>{error}</Banner>}
       {loading && !data ? (
@@ -130,7 +130,7 @@ function Body({ d }: { d: PL }) {
   ]
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <WidgetArea area="financial.pl.kpis">
         <Kpi
           label={t('financial.kpi.revenue')}
@@ -254,7 +254,7 @@ function MonthDetail({ d, month }: { d: PL; month: string }) {
   ].filter(s => s.revenue > 0)
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-sm font-semibold text-foreground uppercase tracking-wide">
           {t('financial.pl.monthTitle', { month: monthLong(month) })}

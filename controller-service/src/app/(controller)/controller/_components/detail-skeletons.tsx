@@ -18,7 +18,7 @@ const kpiLabels = (t: Translate): Record<DetailSection, string[]> => ({
 export function TenantDetailLoading({ back, section, children }: { back: string; section: DetailSection; children: ReactNode }) {
   const t = useTranslations('controller.console')
   return (
-    <div className="p-4 sm:p-6 space-y-5 w-full max-w-full min-w-0 overflow-x-hidden" role="status" aria-busy="true" aria-label={t('skeletons.detail.loading')}>
+    <div className="p-4 sm:p-6 space-y-5 max-md:space-y-4 w-full max-w-full min-w-0 overflow-x-hidden" role="status" aria-busy="true" aria-label={t('skeletons.detail.loading')}>
       <div className="space-y-4 min-w-0">
         <header className="space-y-1.5">
           <span className="inline-flex items-center gap-1 text-xs text-foreground-muted">

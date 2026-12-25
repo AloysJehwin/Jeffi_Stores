@@ -81,7 +81,7 @@ export default function AcquisitionTab({ data }: { data: EcomAcquisition }) {
   const rows = { source: data.sourceMedium, campaign: data.campaigns, term: data.terms, content: data.contents, referrer: data.referrers }[drill]
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <KpiGrid>
         <Kpi label={visits} value={count(totals.sessions)} />
         <Kpi label={signups} value={count(totals.signups)} sub={t('traffic.acquisition.subscribersSub', { count: count(totals.subscribers) })} />

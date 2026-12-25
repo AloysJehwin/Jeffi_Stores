@@ -941,7 +941,7 @@ export default function RFQDetailClient({ id }: { id: string }) {
 
           {/* Summary row */}
           {(totalMrp > 0 || totalSelling > 0 || totalRequested > 0) && (
-            <div className="bg-surface-elevated rounded-xl border border-border-default p-4 flex flex-wrap items-center gap-6 tabular-nums">
+            <div className="bg-surface-elevated rounded-xl border border-border-default p-4 flex flex-wrap items-center gap-6 max-md:gap-4 tabular-nums">
               {totalMrp > 0 && (
                 <div>
                   <p className="text-xs text-foreground-muted mb-0.5">{india ? t('business.rfqs.detail.totalMrp') : t('business.abroad.totalList')}</p>
@@ -969,7 +969,7 @@ export default function RFQDetailClient({ id }: { id: string }) {
                 </div>
               )}
               {totalSellingForDiscountedItems > 0 && totalRequested > 0 && (
-                <div className="ms-auto flex flex-wrap items-start justify-end gap-5">
+                <div className="ms-auto flex flex-wrap items-start justify-end gap-5 max-md:gap-4">
                   {totalSellingForDiscountedItems > totalBusinessPriceForRequestedItems &&
                     totalBusinessPriceForRequestedItems > 0 && (
                       <div className="text-end">

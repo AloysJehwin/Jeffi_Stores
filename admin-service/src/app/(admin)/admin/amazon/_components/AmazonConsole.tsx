@@ -122,14 +122,14 @@ function Body({ tab, data, onChanged, reloadKey }: { tab: Tab; data: any; onChan
       return <OverviewView d={data} />
     case 'sales':
       return (
-        <div className="space-y-5">
+        <div className="space-y-5 max-md:space-y-4">
           <SalesView d={data} />
           <AmazonFinanceSections d={data?.finance} />
         </div>
       )
     case 'orders':
       return (
-        <div className="space-y-5">
+        <div className="space-y-5 max-md:space-y-4">
           <OrdersStockView onChanged={onChanged} />
           <AmazonFbaInventory reloadKey={reloadKey} />
         </div>

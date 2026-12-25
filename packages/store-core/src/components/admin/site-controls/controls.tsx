@@ -56,7 +56,7 @@ export function SectionCard({
         </h2>
         {description && <p className="text-xs text-foreground-muted mt-1">{description}</p>}
       </div>
-      <div className={columns ? 'grid grid-cols-1 lg:grid-cols-2 gap-x-8 gap-y-5' : 'space-y-5'}>{children}</div>
+      <div className={columns ? 'grid grid-cols-1 lg:grid-cols-2 gap-x-8 gap-y-5 max-md:gap-y-4' : 'space-y-5 max-md:space-y-4'}>{children}</div>
     </section>
   )
 }

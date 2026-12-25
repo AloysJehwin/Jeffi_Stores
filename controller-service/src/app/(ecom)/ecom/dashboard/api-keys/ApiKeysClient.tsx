@@ -69,7 +69,7 @@ export default function ApiKeysClient({ services, approved, docsUrl }: { service
   -H "Content-Type: application/json" \\
   -d '${services.messaging ? sample.messages : sample.documents}'`
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 max-md:space-y-4">
       {!noService && (!services.messaging || !services.documents) && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl org-sand px-5 py-3 text-sm">
           <span>{t('apiKeys.alsoNeed', { service: t(`shared.serviceName.${other}`) })}</span>

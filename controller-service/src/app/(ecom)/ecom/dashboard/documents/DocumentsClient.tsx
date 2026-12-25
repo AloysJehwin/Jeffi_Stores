@@ -34,7 +34,7 @@ export default function DocumentsClient(props: { seller: Seller | null; prices: 
   useEffect(() => { const h = location.hash.slice(1); if (h === 'designs' || h === 'bulk') setTab(h) }, [])
   const pick = (next: Tab) => { setTab(next); history.replaceState(null, '', next === 'documents' ? location.pathname : `#${next}`) }
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 max-md:space-y-4">
       <PageHeader
         eyebrow={t('documents.eyebrow')}
         title={t('documents.title')}

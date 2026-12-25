@@ -67,7 +67,7 @@ function Drawer({ id, onClose, onChanged }: { id: string; onClose: () => void; o
             <X className="h-4 w-4" />
           </button>
         </header>
-        <div className="flex-1 space-y-5 overflow-y-auto px-5 py-4">
+        <div className="flex-1 space-y-5 max-md:space-y-4 overflow-y-auto px-5 py-4">
           {!line ? detail.error ? <Banner ok={false}>{t(errorKey(detail.error))}</Banner> : <TableSkeleton rows={6} cols={2} /> : <Body line={line} onChanged={applied} />}
         </div>
       </div>

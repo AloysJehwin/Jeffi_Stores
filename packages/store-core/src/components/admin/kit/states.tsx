@@ -78,7 +78,7 @@ export function TableSkeleton({ rows = 8, cols = 5 }: { rows?: number; cols?: nu
 /** Header, KPI row, toolbar and table. */
 export function ListSkeleton({ kpis = 3, rows = 8, cols = 5, header = true }: { kpis?: number; rows?: number; cols?: number; header?: boolean }) {
   return (
-    <div className="space-y-5 animate-pulse">
+    <div className="space-y-5 max-md:space-y-4 animate-pulse">
       {header && <HeaderSkeleton />}
       {kpis > 0 && (
         <div className="kpi-grid">
@@ -101,7 +101,7 @@ export function ListSkeleton({ kpis = 3, rows = 8, cols = 5, header = true }: { 
 /** Header, KPI row, then main (two columns) beside an aside. */
 export function DetailSkeleton({ kpis = 3 }: { kpis?: number }) {
   return (
-    <div className="space-y-5 animate-pulse">
+    <div className="space-y-5 max-md:space-y-4 animate-pulse">
       <HeaderSkeleton />
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
         {Array.from({ length: kpis }).map((_, i) => (
@@ -119,7 +119,7 @@ export function DetailSkeleton({ kpis = 3 }: { kpis?: number }) {
 /** Header and form sections with field rows, then the footer bar. */
 export function FormSkeleton({ sections = 2 }: { sections?: number }) {
   return (
-    <div className="space-y-5 animate-pulse">
+    <div className="space-y-5 max-md:space-y-4 animate-pulse">
       <HeaderSkeleton />
       {Array.from({ length: sections }).map((_, i) => (
         <div key={i} className={`${card} space-y-4 p-4 sm:p-5`}>

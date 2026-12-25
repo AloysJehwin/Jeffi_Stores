@@ -48,7 +48,7 @@ export default function RealtimeTab({ data }: { data: RealtimeData }) {
     { key: 'at', label: t('traffic.columns.placed'), render: r => when(r.createdAt) },
   ]
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <WidgetArea area="traffic.realtime.kpis">
         <Kpi label={t('traffic.sections.activeSessions')} value={count(data.activeSessions)} sub={t('traffic.realtime.last30')} highlight />
         <Kpi label={t('traffic.kpi.pageviews')} value={count(data.pageviews)} sub={t('traffic.realtime.last30')} />
@@ -62,7 +62,7 @@ export default function RealtimeTab({ data }: { data: RealtimeData }) {
       </Section>
       </WidgetArea>
 
-      <WidgetArea area="traffic.realtime.charts" kind="blocks" cols={2} className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+      <WidgetArea area="traffic.realtime.charts" kind="blocks" cols={2} className="grid grid-cols-1 lg:grid-cols-2 gap-5 max-md:gap-4">
         <Section title={t('traffic.sections.pagesBeingViewed')}>
           <HBars empty={t('traffic.realtime.noBrowsing')} rows={data.pages.map(p => ({ key: p.path, label: p.path, value: p.sessions }))} />
         </Section>

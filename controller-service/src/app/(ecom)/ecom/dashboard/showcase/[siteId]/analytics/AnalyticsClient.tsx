@@ -93,7 +93,7 @@ export default function AnalyticsClient({ siteId, name, host, status, tenantSlug
         />
       </div>
 
-      <div className="space-y-5">
+      <div className="space-y-5 max-md:space-y-4">
         {status !== 'live' && (
           <p className="rounded-xl org-peach px-4 py-3 text-sm text-foreground">
             {status === 'draft' ? t('showcase.analytics.draftNote') : t('showcase.analytics.pausedNote')}

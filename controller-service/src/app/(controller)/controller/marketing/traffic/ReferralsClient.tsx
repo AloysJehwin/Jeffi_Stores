@@ -49,7 +49,7 @@ export default function ReferralsClient({ report }: { report: AdminReferralRepor
   ]
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <Section title={t('traffic.referrals.title')}>
         <div className="space-y-4">
           <p className="text-sm text-foreground-muted">{t('traffic.referrals.description')}</p>

@@ -44,8 +44,8 @@ export default function BehaviourTab({ data }: { data: ShowcaseBehaviour }) {
   ]
 
   return (
-    <div className="space-y-5">
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+    <div className="space-y-5 max-md:space-y-4">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 max-md:gap-4">
         <Section title={t('showcase.analytics.behaviour.scrollTitle')}>
           {/* i18n-keys: controller.ecom.showcase.analytics.behaviour.scroll.* */}
           <GrowHBars rows={data.scroll.map(r => ({ key: r.bucket, label: SCROLL_KEYS[r.bucket] ? t(`showcase.analytics.behaviour.scroll.${SCROLL_KEYS[r.bucket]}`) : r.bucket, value: r.sessions, right: `${count(r.sessions)} · ${rateText(r.sessions, visits, 0)}` }))} />
@@ -59,7 +59,7 @@ export default function BehaviourTab({ data }: { data: ShowcaseBehaviour }) {
         </Section>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 max-md:gap-4">
         <Section title={t('showcase.analytics.behaviour.tapsByKind')}>
           <GrowHBars
             empty={noTapped}

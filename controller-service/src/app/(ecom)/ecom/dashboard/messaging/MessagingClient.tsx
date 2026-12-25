@@ -150,7 +150,7 @@ export default function MessagingClient({ storeName, ...props }: { prices: Recor
   const customised = (items ?? []).filter(i => i.source === 'tenant').length
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 max-md:space-y-4">
       <PageHeader
         eyebrow={t('messaging.eyebrow')}
         title={t('messaging.title')}
@@ -223,7 +223,7 @@ export default function MessagingClient({ storeName, ...props }: { prices: Recor
       {tab === 'templates' && (
         <>
 
-          <div className="grid grid-cols-1 md:grid-cols-[300px_minmax(0,1fr)] gap-6 items-start">
+          <div className="grid grid-cols-1 md:grid-cols-[300px_minmax(0,1fr)] gap-6 max-md:gap-4 items-start">
             <aside className="rounded-2xl border border-border-default bg-surface-elevated overflow-hidden md:sticky md:top-6">
               <div className="flex items-center gap-2 p-3 border-b border-border-default">
                 <div className="relative min-w-0 flex-1">

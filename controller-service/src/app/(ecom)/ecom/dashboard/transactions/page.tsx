@@ -66,7 +66,7 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
           {t('transactions.emptyText')}
         </EmptyState>
       ) : (
-        <div className="space-y-6">
+        <div className="space-y-6 max-md:space-y-4">
           <MoneyHero>
             <HeroLabel>{t('transactions.tiles.earnings')}</HeroLabel>
             <p className={`mt-2 ${heroFigure}`}>{figure(totals.tenantShare)}</p>

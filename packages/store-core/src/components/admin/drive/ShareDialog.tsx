@@ -89,7 +89,7 @@ export default function ShareDialog({
 
   return (
     <Dialog open onClose={onClose} size="md" zIndex="z-[1100]" title={t('drive.share.title', { name })} description={t('drive.share.description')}>
-      <div className="space-y-5">
+      <div className="space-y-5 max-md:space-y-4">
         {vis && onVisibility && (
           <div>
             <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-foreground-muted">{t('drive.share.general')}</p>

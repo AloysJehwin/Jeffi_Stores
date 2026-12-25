@@ -423,7 +423,7 @@ export default function BillingClient({
       {(period || storage) && (
         <div className={box}>
           <h2 className="mb-4 text-sm font-semibold uppercase tracking-widest text-foreground-muted">{t('billing.usage.title')}</h2>
-          <div className="space-y-5">
+          <div className="space-y-5 max-md:space-y-4">
             {period && <Meter label={t('billing.usage.cycle')} detail={t('billing.usage.daysLeft', { count: period.left })} pct={((period.days - period.left) / period.days) * 100} />}
             {storage && <Meter label={t('billing.usage.storage')} detail={t('billing.usage.storageDetail', { used: storage.usedGb.toFixed(2), cap: storage.capGb })} pct={(storage.usedGb / storage.capGb) * 100} />}
           </div>

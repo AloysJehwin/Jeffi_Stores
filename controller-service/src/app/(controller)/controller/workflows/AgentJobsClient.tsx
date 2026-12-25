@@ -84,7 +84,7 @@ export default function AgentJobsClient({
   const pages = data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <Card
         title={tx('outreach.agentJobs.title')}
         hint={tx('outreach.agentJobs.hint')}

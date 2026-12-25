@@ -204,7 +204,7 @@ export default function ConversionsView({ d, currency }: { d: ConversionsSummary
   const uploadActions = (google?.actions ?? []).filter(a => a.type === 'UPLOAD_CLICKS' && a.status === 'ENABLED')
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <Section
         title={t('googleAds.sections.serverPurchases')}
         action={

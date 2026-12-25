@@ -45,7 +45,7 @@ export default function QuotationsOverview() {
   const clamped = !!sp.get('from') && sp.get('from') !== period.from
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <PeriodBar value={period} onChange={setPeriod} onRefresh={reload} busy={loading} actions={<PageInsights config={quotationsInsights(t)} />} />
       <ListFilters
         entity="quotations"
@@ -128,7 +128,7 @@ function Body({ d }: { d: QuotationOverview }) {
         {t('quotations.overview.note', { days: d.validDays })}
       </p>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 max-md:gap-4">
         <AttentionList items={d.attention.map(a => ({ ...a, href: a.href && ap(a.href) }))} />
         <Section title={t('quotations.overview.expiringSoon')}>
           <Table

@@ -33,8 +33,8 @@ export default function BehaviourTab({ data }: { data: EcomBehaviour }) {
   ]
 
   return (
-    <div className="space-y-5">
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+    <div className="space-y-5 max-md:space-y-4">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 max-md:gap-4">
         <Section title={t('traffic.behaviour.scrollTitle')}>
           {/* i18n-keys: controller.marketing.traffic.behaviour.scroll.* */}
           <HBars rows={data.scroll.map(r => ({ key: r.bucket, label: SCROLL_KEYS[r.bucket] ? t(`traffic.behaviour.scroll.${SCROLL_KEYS[r.bucket]}`) : r.bucket, value: r.sessions, right: `${count(r.sessions)} · ${rateText(r.sessions, visits, 0)}` }))} />

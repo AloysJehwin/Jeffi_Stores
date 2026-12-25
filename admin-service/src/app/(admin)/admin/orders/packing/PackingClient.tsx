@@ -113,7 +113,7 @@ export default function PackingClient({ orderId = null }: { orderId?: string | n
   return (
     <TabActionsHost>
       <div className="h-full flex flex-col">
-        <div className="px-4 sm:px-6 pt-4 sm:pt-6 shrink-0 space-y-5">
+        <div className="px-4 sm:px-6 pt-4 sm:pt-6 shrink-0 space-y-5 max-md:space-y-4">
           <PageHeader title={t('title')} description={t('description')} actions={actions} />
           <div data-tour="packing.tabs">
             <Tabs tabs={VIEWS.map(id => ({ id, label: t(`tabs.${id}`) }))} value={view} onChange={go} />

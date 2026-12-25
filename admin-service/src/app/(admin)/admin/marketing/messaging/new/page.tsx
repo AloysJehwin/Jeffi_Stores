@@ -872,8 +872,8 @@ export default function NewMessagePage() {
 
         {/* ── Step 2: fill the templates' variables, edit them, preview ── */}
         {step === 2 && (
-          <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 xl:gap-8 items-start">
-            <LockedFieldset readOnly={lock.readOnly} className="space-y-5">
+          <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 max-md:gap-4 xl:gap-8 items-start">
+            <LockedFieldset readOnly={lock.readOnly} className="space-y-5 max-md:space-y-4">
               {canUseAi && channels.email && customEmail && (
                 <div className="bg-violet-500/5 border border-violet-500/40 rounded-lg p-4 space-y-3">
                   <div className="flex items-center gap-2">
@@ -1349,8 +1349,8 @@ export default function NewMessagePage() {
 
         {/* ── Step 3: audience + schedule ── */}
         {step === 3 && (
-          <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 xl:gap-8 items-start">
-            <LockedFieldset readOnly={lock.readOnly} className="space-y-5">
+          <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 max-md:gap-4 xl:gap-8 items-start">
+            <LockedFieldset readOnly={lock.readOnly} className="space-y-5 max-md:space-y-4">
               <AdminSelect
                 label={t('messaging.columns.audience')}
                 options={AUDIENCE_VALUES.filter(v => pushOn || !APP_AUDIENCES.has(v) || v === audienceType).map(v => ({

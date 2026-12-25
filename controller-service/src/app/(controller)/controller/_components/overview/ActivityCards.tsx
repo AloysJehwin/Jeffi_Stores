@@ -131,7 +131,7 @@ export function TopStoresCard({ top }: { top: HomeTopStores }) {
   const t = useTranslations('controller.console')
   return (
     <DashCard className="h-full" title={t('overview.cards.topStores')} hint={t('overview.thisPeriod')} action={<SectionLink href="/billing?tab=list" label={t('overview.allStores')} />}>
-      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5 max-md:gap-4 sm:grid-cols-2">
         <section>
           <h4 className="mb-1 text-xs font-semibold text-foreground">{t('overview.top.byRevenue')}</h4>
           {top.by_revenue.length === 0 ? (

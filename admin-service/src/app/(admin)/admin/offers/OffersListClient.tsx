@@ -122,7 +122,7 @@ export default function OffersListClient({ canWrite: canWriteProp }: { canWrite:
   ]
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <div data-tour="offers.intro" className="rounded-xl border border-border-default bg-surface-elevated p-4">
         <p className="text-sm text-foreground">
           {t('offers.list.intro')}

@@ -85,7 +85,7 @@ export default function PartnersClient({ initial, terms }: { initial: AdminPartn
   const totals = view.partners.reduce((s, p) => ({ accrued: s.accrued + p.accruedPaise, paid: s.paid + p.paidPaise }), { accrued: 0, paid: 0 })
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <Section title={t('partners.applications')}>
         <div className="space-y-3">
           <p className="text-sm text-foreground-muted">{t('partners.termsNote', { pct: terms.pct, months: terms.months })}</p>

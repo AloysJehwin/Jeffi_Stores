@@ -59,7 +59,7 @@ export default function DomainClient({
         />
       </div>
 
-      <div className="space-y-6">
+      <div className="space-y-6 max-md:space-y-4">
         <Reveal>
           <section className="rounded-[2rem] border border-border-default bg-surface-elevated p-5 sm:p-8">
             <DomainSteps published={status !== 'draft'} connected={!!customDomain} live={status === 'live'} />

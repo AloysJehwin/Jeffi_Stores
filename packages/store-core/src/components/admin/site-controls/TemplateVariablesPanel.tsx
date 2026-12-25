@@ -182,7 +182,7 @@ export default function TemplateVariablesPanel() {
       title={t('siteControls.templateVariables.title')}
       description={t('siteControls.templateVariables.description')}
     >
-      <div className="space-y-5">
+      <div className="space-y-5 max-md:space-y-4">
         <div>
           <p className="text-xs font-semibold text-foreground-muted uppercase tracking-wide mb-2">{t('siteControls.templateVariables.builtIn')}</p>
           <div className="divide-y divide-border-default border border-border-default rounded-lg">

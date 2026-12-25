@@ -21,7 +21,7 @@ export default function PackingOverviewSkeleton({ india = true }: { india?: bool
 /** The bench split (list card + work card) while warehouses or the route load. */
 export function PackingSplitSkeleton() {
   return (
-    <div className="grid gap-5 lg:h-full lg:grid-cols-[320px_minmax(0,1fr)]" aria-hidden>
+    <div className="grid gap-5 max-md:gap-4 lg:h-full lg:grid-cols-[320px_minmax(0,1fr)]" aria-hidden>
       <div className="space-y-2 rounded-xl border border-border-default bg-surface-elevated p-3">
         <Sk className="h-control w-full" />
         {Array.from({ length: 6 }).map((_, i) => (

@@ -119,7 +119,7 @@ export default function BulkMessages({ prices, balance }: { prices: Record<strin
 
   const form = (
     <Card title={t('messaging.bulk.newSend')}>
-      <div className="space-y-5">
+      <div className="space-y-5 max-md:space-y-4">
         <Segmented<Channel> ariaLabel={t('messaging.channelLabel')} size="sm" value={channel} onChange={k => { setChannel(k); setFile(null) }}
           options={CHANNELS.map(c => ({ value: c.key, label: c.key === 'email' ? t('messaging.email') : c.label, icon: c.icon }))} />
 

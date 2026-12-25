@@ -26,10 +26,10 @@ export default async function EcomBillingPage({ searchParams }: { searchParams: 
   const profitability = { ...PROFITABILITY_TAB, label: t('profitability.tab') }
   if (tab === 'overview')
     return (
-      <div className="p-4 sm:p-6 space-y-5">
+      <div className="p-4 sm:p-6 space-y-5 max-md:space-y-4">
         <PageHeader title={t('nav.billing')} description={t('billing.description')} />
         <TabActionsHost>
-          <div className="space-y-5">
+          <div className="space-y-5 max-md:space-y-4">
             <EcomTabs base="/billing" active="overview" listLabel={t('billing.allStores')} extra={[profitability]} />
             <Suspense>
               <EcomBillingOverview />
@@ -43,7 +43,7 @@ export default async function EcomBillingPage({ searchParams }: { searchParams: 
   const others = otherSales(rows)
 
   return (
-    <div className="p-4 sm:p-6 space-y-5">
+    <div className="p-4 sm:p-6 space-y-5 max-md:space-y-4">
       <PageHeader title={t('nav.billing')} description={t('billing.description')} />
       <EcomTabs base="/billing" active="list" listLabel={t('billing.allStores')} extra={[profitability]} />
 

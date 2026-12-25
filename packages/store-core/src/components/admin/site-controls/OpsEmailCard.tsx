@@ -140,7 +140,7 @@ export default function OpsEmailCard({
 
   const disabled = !canWrite
   return (
-    <section className="bg-surface-elevated border border-border-default rounded-xl p-4 sm:p-5 space-y-6">
+    <section className="bg-surface-elevated border border-border-default rounded-xl p-4 sm:p-5 space-y-6 max-md:space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
           <h2 className="text-sm font-semibold text-foreground uppercase tracking-wide">{t('siteControls.dailyEmail.heading')}</h2>
@@ -149,8 +149,8 @@ export default function OpsEmailCard({
         <Toggle checked={cfg.enabled} onChange={v => set({ enabled: v })} disabled={disabled} label={cfg.enabled ? t('siteControls.dailyEmail.on') : t('siteControls.dailyEmail.off')} />
       </div>
 
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
-        <div className="min-w-0 space-y-5">
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 max-md:gap-4">
+        <div className="min-w-0 space-y-5 max-md:space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <AdminSelect
               sm

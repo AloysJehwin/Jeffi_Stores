@@ -855,7 +855,7 @@ export default function NewPOPage() {
 
   return (
     <MobileEditBlock>
-      <div className="p-4 sm:p-6 pb-28 lg:pb-6 space-y-5">
+      <div className="p-4 sm:p-6 pb-28 lg:pb-6 space-y-5 max-md:space-y-4">
         <PageHeader
           back={{ href: listHref, label: t('purchaseOrders.tabs.orders') }}
           title={t('purchaseOrders.orderForm.title')}
@@ -864,7 +864,7 @@ export default function NewPOPage() {
         />
         <DraftLockBanner lock={lock} scope="inventory:write" />
 
-        <form onSubmit={handleSubmit} className="space-y-5">
+        <form onSubmit={handleSubmit} className="space-y-5 max-md:space-y-4">
           <LockedFieldset readOnly={lock.readOnly}>
             <FormSection title={t('purchaseOrders.orderForm.details')}>
               <FormGrid cols={3}>

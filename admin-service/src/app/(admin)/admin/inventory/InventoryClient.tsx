@@ -871,7 +871,7 @@ function StockTab({ view }: { view: StockView }) {
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       {view === 'ledger' ? (
         <div className="space-y-4">
           <div data-tour="inventory.filters">
@@ -1755,7 +1755,7 @@ export default function InventoryClient() {
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <div data-tour="inventory.tabs">
         <Tabs tabs={tabs} value={tab} onChange={handleTabChange} />
       </div>

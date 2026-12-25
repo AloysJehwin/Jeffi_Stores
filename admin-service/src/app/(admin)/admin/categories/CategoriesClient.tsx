@@ -97,7 +97,7 @@ function ViewModal({
         </>
       }
     >
-      <div className="space-y-5">
+      <div className="space-y-5 max-md:space-y-4">
         <Fields>
           <Field label={t('categories.labels.status')} value={<StatusBadge status={String(!!category.is_active)} map={ACTIVE_STATUS} />} />
           <Field label={t('categories.labels.displayOrder')} value={String(category.display_order)} />

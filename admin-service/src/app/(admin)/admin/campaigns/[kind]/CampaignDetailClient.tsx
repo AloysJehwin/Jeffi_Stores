@@ -477,9 +477,9 @@ export default function CampaignDetailClient({ kind }: { kind: string }) {
   })()
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <DraftLockBanner lock={lock} scope="campaigns:write" />
-      <LockedFieldset readOnly={lock.readOnly} className="space-y-5">
+      <LockedFieldset readOnly={lock.readOnly} className="space-y-5 max-md:space-y-4">
         <RequireWrite scope="campaigns:write">
           <RequireAi scope="mailer:write">
             <div className="bg-surface-elevated rounded-xl border border-border-default p-5 max-md:p-4 space-y-3">
@@ -512,7 +512,7 @@ export default function CampaignDetailClient({ kind }: { kind: string }) {
           </RequireAi>
         </RequireWrite>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 max-md:gap-4">
           <div className="min-w-0 bg-surface-elevated rounded-xl border border-border-default p-5 max-md:p-4">
             <div className="flex items-start justify-between gap-4 flex-wrap">
               <div className="min-w-0">

@@ -574,7 +574,7 @@ export default function SerialEntryModal({ items, onConfirm, onCancel }: Props) 
           </div>
         </div>
 
-        <div className="overflow-y-auto flex-1 px-4 sm:px-6 py-4 space-y-6">
+        <div className="overflow-y-auto flex-1 px-4 sm:px-6 py-4 space-y-6 max-md:space-y-4">
           {itemsNeedingEntry.map(item => (
             <SerialPicker
               key={item.order_item_id}

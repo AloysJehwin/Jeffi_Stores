@@ -54,7 +54,7 @@ options are 36 inside a 4 px frame), pager button and main action. There is no s
 4. **Tools line.** The period is at the start, the tools at the end.
 5. **Search line** (`DataToolbar`). The field fills the line, then come the filter button and "…".
 6. **KPI cards**, two columns 12 apart.
-7. **Blocks**, 16 apart, 16 inside, radius 12. A card inside a card loses its frame.
+7. **Blocks**, 16 apart, 16 inside, radius 12. A card inside a card loses its frame. A stack or grid that is wider apart on desktop adds `max-md:space-y-4` or `max-md:gap-4`; a card padded `p-5` or `p-6` adds `max-md:p-4`; `rounded-2xl` adds `max-md:rounded-xl`.
 8. **Sort** at the end of the list's first line, with the count at the start (`MobileSort`).
 9. **List cards**, 12 apart (`MobileListCard`).
 10. **Pager.**

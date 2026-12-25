@@ -196,7 +196,7 @@ export default async function HomepagePage({
   // one shared FormFooter at the bottom owns Cancel / Save as Draft / Publish / Discard.
   return (
     <HomepageLockProvider draftId={draftId} initial={initialLock}>
-      <div className="p-4 sm:p-6 pb-28 lg:pb-6 space-y-5">
+      <div className="p-4 sm:p-6 pb-28 lg:pb-6 space-y-5 max-md:space-y-4">
         <PageHeader
           title={draftId ? t('homepage.page.draftHeading', { name: editable.draft?.title || t('homepage.page.draft') }) : t('homepage.page.homepage')}
           // i18n-keys: admin.core.homepage.page.pages.*

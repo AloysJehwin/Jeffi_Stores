@@ -260,7 +260,7 @@ export default function BusinessClient({ initial, focus, slug, hasStore, today }
   const gstReasons = GST_EXEMPT_REASONS.map(r => ({ value: r.id, label: t(`business.gstExempt.${r.id}`) }))
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 max-md:space-y-4">
       {/* A rejection's note stays on file; approved, it is settled. */}
       {kyb.reviewerNote && kyb.status !== 'approved' && (
         <div className={`${noteCls} [overflow-wrap:anywhere] ${kyb.status === 'rejected' ? 'org-rose org-burgundy-text' : 'org-peach text-foreground'}`}>
@@ -536,7 +536,7 @@ export default function BusinessClient({ initial, focus, slug, hasStore, today }
       </Block>
 
       <Block id="kyb-messaging" order={5} title={t('business.items.messaging_use')} item={kyb.items.messaging_use} description={t('business.messaging.description')}>
-        <div className="space-y-5">
+        <div className="space-y-5 max-md:space-y-4">
           <div>
             <p className={fieldLabel}>{t('business.messaging.whatSend')}</p>
             <ChoiceChips<string>

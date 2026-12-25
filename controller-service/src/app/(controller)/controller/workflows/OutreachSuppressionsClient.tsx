@@ -82,7 +82,7 @@ export default function OutreachSuppressionsClient() {
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <Card title={tx('outreach.suppressions.addTitle')} hint={tx('outreach.suppressions.addHint')}>
         <div className="flex flex-col sm:flex-row gap-3">
           <input aria-label={tx('outreach.suppressions.phone')} className={`${fieldInputCls} sm:w-56 sm:shrink-0`} placeholder="+91 98765 43210" value={phone} disabled={!canWrite} onChange={e => setPhone(e.target.value)} />

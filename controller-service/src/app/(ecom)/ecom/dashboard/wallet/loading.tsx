@@ -12,10 +12,10 @@ export default function Loading() {
   const t = useTranslations('controller.ecom')
   return (
     <ConsoleLoading eyebrow={t('wallet.eyebrow')} title={t('wallet.title')} description={t('wallet.description')}>
-      <div className="space-y-6">
+      <div className="space-y-6 max-md:space-y-4">
         <HeroLoading label={t('wallet.balance')} stats={[t('wallet.spentToday'), t('wallet.lastTopUp')]} />
         <CardLoading title={t('wallet.topUp')}>
-          <div className="space-y-5">
+          <div className="space-y-5 max-md:space-y-4">
             <div>
               <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-foreground-muted">{t('wallet.amount')}</p>
               <div className="flex flex-wrap items-center gap-3">

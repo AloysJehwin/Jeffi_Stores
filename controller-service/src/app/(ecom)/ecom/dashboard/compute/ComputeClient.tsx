@@ -127,7 +127,7 @@ export default function ComputeClient({
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 max-md:space-y-4">
       <MoneyHero>
         <HeroLabel as="h2">{t('compute.running')}</HeroLabel>
         <div className="mt-3 font-display text-3xl font-black [overflow-wrap:anywhere]">{planName(planSlug)}</div>
@@ -167,7 +167,7 @@ export default function ComputeClient({
         ) : busy ? (
           <p className="text-sm text-foreground-secondary">{t('compute.busy')}</p>
         ) : (
-          <div className="space-y-6">
+          <div className="space-y-6 max-md:space-y-4">
             <ComputeConfigurator
               planSlug={nextPlan}
               onPlanChange={setNextPlan}
@@ -176,7 +176,7 @@ export default function ComputeClient({
               current={current}
             />
             {next && storefront && (
-              <div className="grid gap-6 rounded-2xl border border-border-default bg-surface p-5 max-md:p-4 sm:grid-cols-2">
+              <div className="grid gap-6 max-md:gap-4 rounded-2xl border border-border-default bg-surface p-5 max-md:p-4 sm:grid-cols-2">
                 {total != null && (
                   <div aria-live="polite" className="min-w-0">
                     <p className={label}>{t('compute.live.title')}</p>

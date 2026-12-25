@@ -65,7 +65,7 @@ export default function AgentLogsPage() {
   const loading = list.loading || list.loadingMore
 
   return (
-    <div className="p-4 sm:p-6 w-full space-y-5">
+    <div className="p-4 sm:p-6 w-full space-y-5 max-md:space-y-4">
       <PageHeader
         title={t('agent.logs.title')}
         description={t('agent.logs.description')}

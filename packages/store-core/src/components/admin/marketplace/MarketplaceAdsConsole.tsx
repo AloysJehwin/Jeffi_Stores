@@ -89,7 +89,7 @@ export default function MarketplaceAdsConsole({ channel }: { channel: AdsChannel
 
   return (
     <TabActionsHost>
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <PageHeader
         title={info.title}
         description={t('marketplace.adsConsole.description')}
@@ -178,7 +178,7 @@ function Body({ tab, d, info, channel, range, portalLink, onImport }: { tab: Tab
       const k = d.kpis
       const p = d.previous
       return (
-        <div className="space-y-5">
+        <div className="space-y-5 max-md:space-y-4">
           <WidgetArea area={`marketplace.${channel}.ads.kpis`}>
             <Kpi label={t('marketplace.adsConsole.cols.spend')} value={money(k.cost)} delta={change(k.cost, p.cost)} invert />
             <Kpi label={t('marketplace.adsConsole.cols.adSales')} value={money(k.sales)} delta={change(k.sales, p.sales)} />
@@ -367,7 +367,7 @@ function ImportTab({ channel, canWrite, onDone }: { channel: AdsChannel; canWrit
   const canCommit = !!pv && !pv.problems.length && pv.rowCount > 0 && (!pv.errorCount || allowErrors) && busy === null
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       {canWrite ? (
         <Section
           title={t('marketplace.adsConsole.importReport')}

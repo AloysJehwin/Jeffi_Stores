@@ -51,7 +51,7 @@ export default function AdminSkeleton({ variant = 'list', rows = 6, showStats = 
       )}
 
       {variant === 'detail' && (
-        <div className="space-y-5">
+        <div className="space-y-5 max-md:space-y-4">
           <div className="bg-zinc-800 dark:bg-zinc-900 rounded-2xl p-6 animate-pulse">
             <div className="flex items-start gap-4">
               <div className="w-14 h-14 rounded-xl bg-zinc-600/40 shrink-0" />
@@ -70,8 +70,8 @@ export default function AdminSkeleton({ variant = 'list', rows = 6, showStats = 
             </div>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-            <div className="space-y-5">
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 max-md:gap-4">
+            <div className="space-y-5 max-md:space-y-4">
               {Array.from({ length: 3 }).map((_, i) => (
                 <div
                   key={i}
@@ -84,7 +84,7 @@ export default function AdminSkeleton({ variant = 'list', rows = 6, showStats = 
                 </div>
               ))}
             </div>
-            <div className="lg:col-span-2 space-y-5">
+            <div className="lg:col-span-2 space-y-5 max-md:space-y-4">
               <div className="bg-surface-elevated rounded-xl border border-border-default p-5 max-md:p-4 animate-pulse">
                 <div className="h-3 w-1/4 bg-surface-secondary rounded mb-4" />
                 {Array.from({ length: 5 }).map((_, i) => (
@@ -109,7 +109,7 @@ export default function AdminSkeleton({ variant = 'list', rows = 6, showStats = 
       )}
 
       {variant === 'form' && (
-        <div className="bg-surface-elevated rounded-xl border border-border-default p-6 max-md:p-4 max-w-3xl space-y-5 animate-pulse">
+        <div className="bg-surface-elevated rounded-xl border border-border-default p-6 max-md:p-4 max-w-3xl space-y-5 max-md:space-y-4 animate-pulse">
           {Array.from({ length: 6 }).map((_, i) => (
             <div key={i} style={{ animationDelay: `${i * 60}ms` }}>
               <div className="h-3 w-32 bg-surface-secondary rounded mb-2" />
@@ -137,7 +137,7 @@ export default function AdminSkeleton({ variant = 'list', rows = 6, showStats = 
               </div>
             ))}
           </div>
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 max-md:gap-4">
             <div className="lg:col-span-2 bg-surface-elevated rounded-xl border border-border-default p-5 max-md:p-4 animate-pulse h-72" />
             <div className="bg-surface-elevated rounded-xl border border-border-default p-5 max-md:p-4 animate-pulse h-72" />
           </div>

@@ -12,7 +12,7 @@ export default function Loading() {
       description={t('messaging.description')}
       actions={<SegmentedLoading labels={[t('messaging.tabs.log'), t('messaging.tabs.templates'), t('messaging.tabs.bulk')]} />}
     >
-      <div className="space-y-6">
+      <div className="space-y-6 max-md:space-y-4">
         <Sk className="h-80 w-full rounded-[2rem]" />
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           {Array.from({ length: 4 }, (_, i) => <Sk key={i} className="h-24 w-full rounded-2xl" />)}

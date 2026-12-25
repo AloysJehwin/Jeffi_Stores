@@ -283,7 +283,7 @@ export default function LabelsClient({ labelSizes, categories }: Props) {
   const RULER_LEFT = 28 // px reserved for y-axis ruler
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       {/* Label type tabs */}
       <Tabs
         tabs={[
@@ -299,7 +299,7 @@ export default function LabelsClient({ labelSizes, categories }: Props) {
       {labelTab === 'serial' && <BatchSerialLabels mode="serial" labelSizes={labelSizes} />}
 
       {labelTab === 'product' && (
-        <div className="flex flex-col lg:flex-row gap-6 lg:items-start">
+        <div className="flex flex-col lg:flex-row gap-6 max-md:gap-4 lg:items-start">
           {/* ── Left panel ── */}
           <div className="flex-1 min-w-0 space-y-4">
             {/* Size selector */}

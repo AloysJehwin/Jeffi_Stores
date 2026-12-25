@@ -405,7 +405,7 @@ export default function NewScenarioClient({ initialDraftId }: { initialDraftId?:
   const backStep = step === 'save' || step === 'dry_run' ? 'review_sql' : step === 'review_sql' ? 'describe' : null
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <div className="flex items-center gap-2 text-sm">
         <Link
           href={ap(LIST)}
@@ -419,7 +419,7 @@ export default function NewScenarioClient({ initialDraftId }: { initialDraftId?:
       {draftId && <DraftLockBanner lock={lock} scope="campaigns:write" />}
 
       <LockedFieldset readOnly={lock.readOnly}>
-      <div className="space-y-5">
+      <div className="space-y-5 max-md:space-y-4">
 
       <div className="bg-surface-elevated rounded-xl border border-border-default p-5 max-md:p-4">
         <div className="flex flex-wrap items-center gap-2 mb-1">

@@ -191,7 +191,7 @@ export default function ProductLabelModal({ product, onClose }: Props) {
       }
     >
       <div className="-m-5">
-        <div className="overflow-y-auto flex-1 p-5 space-y-5">
+        <div className="overflow-y-auto flex-1 p-5 space-y-5 max-md:space-y-4">
           <div>
             <p className="text-xs font-semibold text-foreground-secondary uppercase tracking-wide mb-2">{t('products.label.labelSize')}</p>
             <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-6">

@@ -36,7 +36,7 @@ export default function BehaviourTab({ data }: { data: BehaviourData }) {
   const totalViews = data.pageTypes.reduce((s, r) => s + r.views, 0)
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <Section title={t('traffic.sections.topPages')}>
         <Table rows={data.pages} cols={pageCols} rowKey={r => r.path} />
       </Section>
@@ -45,7 +45,7 @@ export default function BehaviourTab({ data }: { data: BehaviourData }) {
         <Table rows={data.landing} cols={landingCols} rowKey={r => r.path} empty={t('traffic.noSessionsYet')} />
       </Section>
 
-      <WidgetArea area="traffic.behaviour.charts" kind="blocks" cols={2} className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+      <WidgetArea area="traffic.behaviour.charts" kind="blocks" cols={2} className="grid grid-cols-1 lg:grid-cols-2 gap-5 max-md:gap-4">
         <Section title={t('traffic.sections.viewsByPageType')}>
           <Donut
             segments={data.pageTypes.map((p, i) => ({

@@ -143,7 +143,7 @@ export default function ScenarioDetailClient({ kind }: { kind: string }) {
     String(v) === 'true' ? t('scenarios.detail.boolTrue') : String(v) === 'false' ? t('scenarios.detail.boolFalse') : String(v)
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <DetailHeader
         back={{ href: ap('/admin/campaigns/scenarios'), label: t('scenarios.crumb') }}
         title={scenario.name}

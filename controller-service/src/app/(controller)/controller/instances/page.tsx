@@ -24,10 +24,10 @@ export default async function EcomInstancesPage({ searchParams }: { searchParams
   const tab = ecomTab(sp)
   if (tab === 'overview')
     return (
-      <div className="p-4 sm:p-6 space-y-5">
+      <div className="p-4 sm:p-6 space-y-5 max-md:space-y-4">
         <PageHeader title={t('nav.instances')} description={t('instances.description')} />
         <TabActionsHost>
-          <div className="space-y-5">
+          <div className="space-y-5 max-md:space-y-4">
             <EcomTabs base="/instances" active="overview" listLabel={t('instances.listLabel')} />
             <Suspense>
               <EcomInstancesOverview />
@@ -42,7 +42,7 @@ export default async function EcomInstancesPage({ searchParams }: { searchParams
   const pods = totals.podsTotal == null ? '—' : `${totals.podsReady}/${totals.podsTotal}`
 
   return (
-    <div className="p-4 sm:p-6 space-y-5">
+    <div className="p-4 sm:p-6 space-y-5 max-md:space-y-4">
       <PageHeader title={t('nav.instances')} description={t('instances.description')} />
       <EcomTabs base="/instances" active="list" listLabel={t('instances.listLabel')} />
 

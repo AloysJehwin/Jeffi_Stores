@@ -103,7 +103,7 @@ export default function TaxesClient({ initialRates, charge: charges, pricesInclu
   )
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <PageHeader title={t('title')} description={t('description')} actions={actions} />
       {failed && (
         <p role="alert" className="rounded-lg border border-red-500/40 px-3 py-2 text-sm text-red-600 dark:text-red-400 [overflow-wrap:anywhere]">

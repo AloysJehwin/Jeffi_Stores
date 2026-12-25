@@ -106,7 +106,7 @@ export function DisputesTab() {
   const totals = data?.totals
   const exportFilters = filter === 'open' ? { status: ['open', 'under_review'] } : filter === 'closed' ? { status: ['won', 'lost', 'closed'] } : undefined
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <SegmentedControl value={filter} onChange={setFilter} options={filters} />
         <div className="flex items-center gap-3">

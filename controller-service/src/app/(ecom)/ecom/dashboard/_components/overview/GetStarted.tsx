@@ -93,7 +93,7 @@ export default function GetStarted({ steps }: { steps: Step[] }) {
   const done = steps.filter(s => s.done).length
   return (
     <Card zari title={t('overview.getStarted')} action={<span className="text-xs font-medium tabular-nums text-foreground-muted">{t('overview.progress', { done, total: steps.length })}</span>}>
-      <div className="flex flex-col gap-6 sm:flex-row sm:items-start">
+      <div className="flex flex-col gap-6 max-md:gap-4 sm:flex-row sm:items-start">
         <div className="shrink-0 self-center sm:self-start">
           <ProgressRing done={done} total={steps.length} label={t('overview.getStarted')} size={88} />
         </div>

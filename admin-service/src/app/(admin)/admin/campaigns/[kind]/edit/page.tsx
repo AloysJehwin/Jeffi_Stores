@@ -27,12 +27,12 @@ export default async function CampaignEditPage({ params }: { params: Promise<{ k
   }
 
   return (
-    <div className="p-4 sm:p-6 space-y-5 [&>a:first-child]:capitalize">
+    <div className="p-4 sm:p-6 space-y-5 max-md:space-y-4 [&>a:first-child]:capitalize">
       <BackLink href={ap(`/admin/campaigns/${kind}/view`, host)} label={kind.replace(/_/g, ' ')} />
 
       {/* The block builder / rich editor aren't usable on a phone — editing is desktop-only. */}
       <MobileEditBlock>
-        <div className="space-y-5">
+        <div className="space-y-5 max-md:space-y-4">
           <CampaignDetailClient kind={kind} />
           {kind === 'replenishment' && <ReorderIntervalsPanel />}
         </div>

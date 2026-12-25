@@ -68,7 +68,7 @@ export default function LeadsTab({ data, csvHref, inboxHref }: { data: ShowcaseL
   ]
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <KpiGrid>
         <Kpi label={enquiries} value={count(totals.leads)} delta={change(totals.leads, totals.previous)} highlight />
         <Kpi label={t('showcase.analytics.leads.waiting')} value={count(totals.unread)} sub={t('showcase.analytics.leads.waitingSub')} href={inboxHref} />
@@ -81,7 +81,7 @@ export default function LeadsTab({ data, csvHref, inboxHref }: { data: ShowcaseL
         <GrowBars rows={data.trend} label={r => bucketLabel(r.bucket, data.period.bucket)} series={[{ key: 'leads', label: enquiries, color: chartColor(2) }]} />
       </Section>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-5 max-md:gap-4">
         <Breakdown title={t('showcase.analytics.byChannel')} rows={data.byChannel} empty={noneInPeriod} />
         <Breakdown title={t('showcase.analytics.leads.bySource')} rows={data.bySource} color={chartColor(1)} empty={noneInPeriod} />
         <Breakdown title={t('showcase.analytics.leads.byCampaign')} rows={data.byCampaign} color={chartColor(4)} empty={t('showcase.analytics.leads.emptyCampaign')} asIs />

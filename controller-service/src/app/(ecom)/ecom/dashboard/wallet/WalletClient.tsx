@@ -92,7 +92,7 @@ export default function WalletClient({ initial, keyId, tenantName, upiEnabled = 
   const spent = [...spend.values()].reduce((a, v) => a + v, 0)
   const topSpend = [...spend].sort((a, b) => b[1] - a[1]).slice(0, 5)
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 max-md:space-y-4">
       <MoneyHero>
         <HeroLabel>{t('wallet.balance')}</HeroLabel>
         <p className={`mt-2 ${heroFigure}`}><Money value={initial.balance} /></p>
@@ -113,7 +113,7 @@ export default function WalletClient({ initial, keyId, tenantName, upiEnabled = 
             })}
           </p>
         ) : (
-          <div className="space-y-5">
+          <div className="space-y-5 max-md:space-y-4">
             <div>
               <p className={legend}>{t('wallet.amount')}</p>
               <div className={`flex flex-wrap items-center gap-3 ${lift}`}>

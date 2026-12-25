@@ -46,7 +46,7 @@ export default function SitesList({ sites, tenantSlug, revisions = {} }: { sites
   const query = `?tenant=${encodeURIComponent(tenantSlug)}`
   const solo = sites.length === 1
   return (
-    <ul className={solo ? '' : 'grid grid-cols-1 gap-6 xl:grid-cols-2'}>
+    <ul className={solo ? '' : 'grid grid-cols-1 gap-6 max-md:gap-4 xl:grid-cols-2'}>
       {sites.map((s, i) => {
         const base = `/dashboard/showcase/${s.id}`
         const hosting = hostingView(s)

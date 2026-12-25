@@ -32,7 +32,7 @@ export default function FunnelTab({ data }: { data: ShowcaseFunnel }) {
   ]
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <KpiGrid>
         <Kpi label={visits} value={count(first.count)} delta={change(first.count, first.prevCount)} />
         <Kpi label={t('showcase.analytics.funnel.sentEnquiry')} value={pct(lead?.overallRate, 1)} sub={visitsCount(lead?.count)} highlight />
@@ -89,7 +89,7 @@ export default function FunnelTab({ data }: { data: ShowcaseFunnel }) {
         />
       </Section>
 
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-5">
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-5 max-md:gap-4">
         <Section title={t('showcase.analytics.byDevice')}>
           <Table rows={data.byDevice} cols={bdCols(t('showcase.analytics.cols.device'))} rowKey={r => r.key} empty={noVisits} />
         </Section>

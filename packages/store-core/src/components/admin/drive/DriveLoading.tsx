@@ -12,7 +12,7 @@ export const DRIVE_SPLIT = { '--admin-split-offset': '12rem' } as CSSProperties
 export function DriveItemsLoading({ view = 'grid' }: { view?: 'grid' | 'list' }) {
   const t = useTranslations('admin.kit')
   return (
-    <div className="space-y-5" role="status" aria-busy="true" aria-label={t('drive.loadingFiles')}>
+    <div className="space-y-5 max-md:space-y-4" role="status" aria-busy="true" aria-label={t('drive.loadingFiles')}>
       <section>
         <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-foreground-muted">{t('drive.folders')}</h3>
         <div className="grid grid-cols-[repeat(auto-fill,minmax(13rem,1fr))] gap-2">

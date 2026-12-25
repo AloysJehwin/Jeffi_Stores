@@ -70,7 +70,7 @@ export function ShareDialog({ doc, onClose, onChange }: { doc: DashboardDoc; onC
         </div>
       }
     >
-      <div className="space-y-5">
+      <div className="space-y-5 max-md:space-y-4">
         <FormField label={t('teamAccess')} hint={t('teamAccessHint')}>
           <SegmentedControl<DashboardAccess> ariaLabel={t('teamAccess')} value={team} onChange={setTeam} options={(['none', 'view', 'edit'] as const).map((v) => ({ value: v, label: t(`access.${v}`) }))} />
         </FormField>

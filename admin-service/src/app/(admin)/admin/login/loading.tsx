@@ -62,7 +62,7 @@ export default function Loading() {
             <div className="w-5 h-5 flex-shrink-0 border-2 border-foreground-muted border-t-transparent rounded-full animate-spin" />
             <span className="font-medium">{t('login.cert.checking')}</span>
           </div>
-          <div className="space-y-5">
+          <div className="space-y-5 max-md:space-y-4">
             {GOOGLE && (
               <>
                 <div className="control-md w-full gap-3 border border-border-default bg-surface-elevated font-medium text-foreground opacity-60">{t('login.google')}</div>
@@ -73,7 +73,7 @@ export default function Loading() {
                 </div>
               </>
             )}
-            <div className="space-y-6">
+            <div className="space-y-6 max-md:space-y-4">
               <div>
                 <p className="block text-sm font-medium text-foreground mb-1.5">{t('login.email')}</p>
                 <Sk className="h-control rounded-lg" />

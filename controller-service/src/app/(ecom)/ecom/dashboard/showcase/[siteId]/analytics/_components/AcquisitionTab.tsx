@@ -80,7 +80,7 @@ export default function AcquisitionTab({ data }: { data: ShowcaseAcquisition }) 
   const rows = { source: data.sourceMedium, campaign: data.campaigns, term: data.terms, content: data.contents, referrer: data.referrers }[drill]
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <KpiGrid>
         <Kpi label={visits} value={count(totals.sessions)} />
         <Kpi label={enquiries} value={count(totals.leads)} sub={t('showcase.analytics.acquisition.matched', { count: count(totals.linkedLeads) })} />

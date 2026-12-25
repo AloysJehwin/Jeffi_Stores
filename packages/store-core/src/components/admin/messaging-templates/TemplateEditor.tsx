@@ -676,7 +676,7 @@ export default function TemplateEditor({
   return (
     <>
     {banner && <div className="mb-4">{banner}</div>}
-    <div className={embedded ? 'space-y-4' : 'grid grid-cols-1 lg:grid-cols-2 gap-6'}>
+    <div className={embedded ? 'space-y-4' : 'grid grid-cols-1 lg:grid-cols-2 gap-6 max-md:gap-4'}>
       <input ref={fileRef} type="file" accept="image/*" className="hidden" />
       {!embedded && (
         <p className="md:hidden text-sm text-foreground-secondary">

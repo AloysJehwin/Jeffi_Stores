@@ -18,7 +18,7 @@ export default function DelhiveryTabs({ carriers, defaultWarehouse }: { carriers
   const active = carriers.find(c => c.id === tab)
   return (
     <TabActionsHost>
-      <div className="space-y-5">
+      <div className="space-y-5 max-md:space-y-4">
         <div data-tour="delhivery.tabs">
           <Tabs tabs={tabs} value={tab} onChange={setTab} />
         </div>

@@ -10,7 +10,7 @@ import { CardLoading, KpisLoading } from '../_components/overview/skeletons'
 export default function Loading() {
   const t = useTranslations('controller.console')
   return (
-    <div className="space-y-5 p-4 sm:p-6" role="status" aria-busy="true" aria-label={t('overview.loading')}>
+    <div className="space-y-5 max-md:space-y-4 p-4 sm:p-6" role="status" aria-busy="true" aria-label={t('overview.loading')}>
       <PageHeader title={t('nav.overview')} media={HEADER_ICON} description={t('overview.glance')} />
       <QuickLinks />
       <PeriodBarLoading />

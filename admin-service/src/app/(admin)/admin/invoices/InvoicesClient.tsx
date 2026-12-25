@@ -1364,7 +1364,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
             onCancel={() => setSerialPickerItems(null)}
           />
         )}
-        <div className="space-y-5">
+        <div className="space-y-5 max-md:space-y-4">
           <PageHeader
             back={{ href: ap('/admin/invoices'), label: t('invoices.noun') }}
             title={isEdit ? t('invoices.form.editTitle') : t('invoices.form.newTitle')}
@@ -1849,7 +1849,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
   if (view === 'create') return renderForm(false)
   if (view === 'edit')
     return editLoading ? (
-      <div className="space-y-5">
+      <div className="space-y-5 max-md:space-y-4">
         <PageHeader back={{ href: ap('/admin/invoices'), label: t('invoices.noun') }} title={t('invoices.form.editTitle')} description={t('invoices.form.editDescription')} />
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
           <LoadingForm footer={false} sections={[{ title: t('invoices.form.detailsHeading'), fields: [t('invoices.form.invoiceDate'), t('invoices.form.paymentMode'), t('invoices.form.notes')], cols: 1 }]} />
@@ -1894,7 +1894,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
           }}
         />
       )}
-      <div className="space-y-5">
+      <div className="space-y-5 max-md:space-y-4">
         {canWrite && (
           <TabActionsPortal>
             <TabAction onClick={() => navigateView('create')} icon={<Plus className="w-4 h-4" />} label={t('invoices.form.newTitle')} tour="invoices.new" />
@@ -2222,7 +2222,7 @@ function InvoiceDetailModal({ inv, onClose }: { inv: Invoice | null; onClose: ()
       }
     >
       {inv && (
-        <div className="space-y-5">
+        <div className="space-y-5 max-md:space-y-4">
           <div className="flex flex-wrap gap-2">
             <StatusBadge status={inv.payment_status} map={PAYMENT_STATUS} />
             <StatusBadge status={inv.source} map={SOURCE_STATUS} label={t(`invoices.source.${SOURCE_KEY[inv.source] ?? 'offline'}`)} />

@@ -215,7 +215,7 @@ export default function NewCampaignClient() {
   )
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <RequireWrite scope="campaigns:write">
         <RequireAi scope="mailer:write">
           <div className="bg-surface-elevated rounded-xl border border-border-default p-5 max-md:p-4 space-y-3">
@@ -248,7 +248,7 @@ export default function NewCampaignClient() {
         </RequireAi>
       </RequireWrite>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 max-md:gap-4">
         <div className="min-w-0 bg-surface-elevated rounded-xl border border-border-default p-5 max-md:p-4 space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>

@@ -113,10 +113,10 @@ export default function BrandForm({
   }
 
   return (
-    <form ref={formRef} onSubmit={handleSubmit} className="space-y-5">
+    <form ref={formRef} onSubmit={handleSubmit} className="space-y-5 max-md:space-y-4">
       {backUrl && <input type="hidden" name="_back" value={backUrl} />}
       <DraftLockBanner lock={lock} scope="brands:write" />
-      <LockedFieldset readOnly={lock.readOnly} className="space-y-5">
+      <LockedFieldset readOnly={lock.readOnly} className="space-y-5 max-md:space-y-4">
         <FormSection title={t('brandForm.sections.brand.title')} description={t('brandForm.sections.brand.description')}>
           <AIFillForm
             fields={[

@@ -58,7 +58,7 @@ export default function InvoicesTabs({ canWrite }: { canWrite: boolean }) {
 
   return (
     <TabActionsHost>
-      <div className="space-y-5">
+      <div className="space-y-5 max-md:space-y-4">
         <PageHeader title={t('invoices.noun')} description={t('invoices.page.description')} />
         <div data-tour="invoices.tabs">
         <Tabs

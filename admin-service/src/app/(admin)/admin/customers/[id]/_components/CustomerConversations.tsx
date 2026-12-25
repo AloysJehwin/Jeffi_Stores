@@ -420,7 +420,7 @@ export default function CustomerConversations({
         <p className="text-sm text-foreground-muted">{t('customers.conversations.noneFound')}</p>
       ) : (
         <>
-        <div className="space-y-5 max-h-[700px] overflow-y-auto pe-1">
+        <div className="space-y-5 max-md:space-y-4 max-h-[700px] overflow-y-auto pe-1">
           {groups.map(([group, groupItems]) => (
             <div key={group}>
               <p className="text-[10px] font-semibold text-foreground-muted uppercase tracking-widest mb-1 sticky top-0 z-10 bg-surface-elevated py-1">

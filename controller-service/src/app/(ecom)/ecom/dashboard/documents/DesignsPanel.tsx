@@ -122,7 +122,7 @@ export default function DesignsPanel({ seller, prices }: { seller: Seller | null
 
   if (designs === null) {
     return (
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+      <div className="grid gap-6 max-md:gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">{Array.from({ length: 6 }, (_, i) => <div key={i} className="aspect-[3/4] animate-pulse rounded-xl org-sand" />)}</div>
         <div className="h-[640px] animate-pulse rounded-2xl org-sand" />
       </div>
@@ -130,8 +130,8 @@ export default function DesignsPanel({ seller, prices }: { seller: Seller | null
   }
 
   return (
-    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
-      <div className="min-w-0 space-y-6">
+    <div className="grid grid-cols-1 gap-6 max-md:gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+      <div className="min-w-0 space-y-6 max-md:space-y-4">
         <Card title={t('documents.designs.design')}>
           <ChoiceCards ariaLabel={t('documents.designs.design')} value={design} onChange={setDesign} columns="grid-cols-2 sm:grid-cols-3" cardClassName="overflow-hidden p-0"
             options={designs.map(d => ({
@@ -153,7 +153,7 @@ export default function DesignsPanel({ seller, prices }: { seller: Seller | null
         </Card>
 
         <Card title={t('documents.designs.branding')}>
-          <div className="space-y-5">
+          <div className="space-y-5 max-md:space-y-4">
             <div>
               <div className="mb-2 flex items-center justify-between gap-2 text-sm font-semibold">{t('documents.designs.accent')}
                 {accent && <button type="button" onClick={() => { setAccent(null); setHex('') }} className="-my-3 min-h-11 max-w-full rounded-full px-2 text-xs font-medium text-foreground-muted ecom-focus hover:text-foreground">{t('documents.designs.useDefault')}</button>}

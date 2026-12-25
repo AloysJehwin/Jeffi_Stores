@@ -30,7 +30,7 @@ export default function OverviewTab({ data }: { data: ShowcaseOverview }) {
   const prevConv = ratio(p.convertedSessions, p.sessions)
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <KpiGrid>
         <Kpi label={t('showcase.analytics.cols.visitors')} value={count(c.visitors)} delta={change(c.visitors, p.visitors)} sub={t('showcase.analytics.overview.visitorsSub')} />
         <Kpi label={visits} value={count(c.sessions)} delta={change(c.sessions, p.sessions)} sub={t('showcase.analytics.overview.firstTime', { count: count(c.newVisitors) })} />
@@ -57,7 +57,7 @@ export default function OverviewTab({ data }: { data: ShowcaseOverview }) {
         />
       </Section>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 max-md:gap-4">
         <Section title={t('showcase.analytics.overview.topSources')}>
           <GrowHBars
             empty={t('showcase.analytics.noVisitsYet')}

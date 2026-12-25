@@ -150,7 +150,7 @@ export default function MarketplaceFulfilmentCard({ orderId, canWrite: canWriteC
         hint={d.mode === 'live' ? undefined : d.mode === 'mock' ? t('orders.market.mockHint', { channel: name }) : t('orders.market.sandboxHint', { channel: name })}
         action={canWrite && actions.length > 0 ? <RowActions actions={actions} size="md" /> : undefined}
       >
-        <div className="space-y-5">
+        <div className="space-y-5 max-md:space-y-4">
           {d.buyerCancelRequested && (
             <div role="alert" className="flex items-start gap-2 rounded-lg border border-amber-500/40 px-4 py-3 text-sm text-foreground">
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />

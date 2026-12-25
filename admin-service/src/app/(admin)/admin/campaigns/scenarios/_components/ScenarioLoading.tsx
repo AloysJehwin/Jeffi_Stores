@@ -22,7 +22,7 @@ export function ScenarioCrumbLoading({ current }: { current?: string }) {
 export function ScenarioDetailLoading() {
   const t = useTranslations('admin.customers')
   return (
-    <div className="space-y-5" role="status" aria-busy="true" aria-label={t('scenarios.loading.scenario')}>
+    <div className="space-y-5 max-md:space-y-4" role="status" aria-busy="true" aria-label={t('scenarios.loading.scenario')}>
       <ScenarioCrumbLoading />
       <div className={`p-5 ${card}`}>
         <div className="flex items-start justify-between gap-4">
@@ -73,7 +73,7 @@ export function ScenarioDetailLoading() {
 export function NewScenarioLoading() {
   const t = useTranslations('admin.customers')
   return (
-    <div className="space-y-5" role="status" aria-busy="true" aria-label={t('scenarios.loading.newScenario')}>
+    <div className="space-y-5 max-md:space-y-4" role="status" aria-busy="true" aria-label={t('scenarios.loading.newScenario')}>
       <ScenarioCrumbLoading current={t('scenarios.newScenario')} />
       <div className={`p-5 ${card}`}>
         <div className="mb-1 flex items-center gap-2">

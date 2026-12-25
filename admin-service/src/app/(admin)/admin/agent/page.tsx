@@ -785,7 +785,7 @@ export default function AdminAgentPage() {
       )}
 
       {tab === 'tools' && (
-        <div className="flex-1 overflow-y-auto p-4 space-y-6">
+        <div className="flex-1 overflow-y-auto p-4 space-y-6 max-md:space-y-4">
           <p className="text-xs text-foreground-muted">
             {t.rich('agent.toolsHint', { badge: c => <span className={badgeCls('amber')}>{c}</span> })}
           </p>

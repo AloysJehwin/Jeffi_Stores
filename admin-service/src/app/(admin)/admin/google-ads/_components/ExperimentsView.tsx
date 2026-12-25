@@ -76,7 +76,7 @@ export default function ExperimentsView({ d, currency }: { d: Data; currency: st
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <Section
         title={t('googleAds.experiments.titleCount', { count: data.experiments.length })}
         action={<IconButton icon={RefreshCw} label={t('googleAds.experiments.refresh')} busy={busy === 'refresh'} onClick={refresh} />}
