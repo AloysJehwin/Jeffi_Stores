@@ -35,7 +35,7 @@ export default function TallyBar({ bench, busy, nextNumber, onHold, onRelease, o
   return (
     <div className="border-t border-border-default bg-surface-elevated">
       {holdOpen && open && (
-        <div className="flex flex-wrap items-center gap-2 border-b border-border-default px-4 py-2">
+        <div className="flex flex-wrap items-center gap-2 border-b border-border-default py-2 pe-[calc(1rem+var(--dock-offset,0px))] ps-4">
           {HOLD_REASONS.map(r => (
             <button key={r} type="button" onClick={() => setReason(r)} aria-pressed={reason === r} className={`h-control rounded-lg border px-3 text-sm ${reason === r ? 'border-accent-500 bg-accent-500/10 text-foreground' : 'border-border-default text-foreground-secondary hover:bg-surface-secondary'}`}>
               {t(`hold.reasons.${r}`)}
@@ -58,7 +58,8 @@ export default function TallyBar({ bench, busy, nextNumber, onHold, onRelease, o
           </button>
         </div>
       )}
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">
+      {/* Its last button ends before the assistant's floating one (--dock-offset). */}
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-2 py-3 pe-[calc(1rem+var(--dock-offset,0px))] ps-4">
         <Stat label={t('tally.packed')} value={t('tally.packedOf', { packed: tally.packed, total: tally.total })} tone={tally.complete ? 'text-green-600' : undefined} />
         <Stat label={t('tally.box')} value={box?.name ?? '-'} />
         <Stat label={t('tally.weight')} value={weight ? gramsLabel(weight) : '-'} />
