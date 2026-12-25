@@ -7,7 +7,8 @@ import { LOCALE_INFO, offeredLocales, type Locale } from '@jeffi/i18n'
 import AdminSelect from '@/components/admin/AdminSelect'
 import { useToast } from '@/contexts/ToastContext'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
-import { Card, ErrorState, FormButton, FormField, FormSkeleton, Kpi, KpiGrid, StatusBadge, Table, TableSkeleton, Tabs, TextInput, api, count, when, type Col } from '@/components/admin/kit'
+import { Card, ErrorState, FormButton, FormField, FormSkeleton, Kpi, StatusBadge, Table, TableSkeleton, Tabs, TextInput, api, count, when, type Col } from '@/components/admin/kit'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 import type { ReminderCounts, ReminderRecipient } from '@controller/lib/onboarding-reminders/stats'
 import { REMINDERS_API } from '../../_components/AutomaticList'
 import { rate, useLoad } from '../../_components/shared'
@@ -79,8 +80,8 @@ export default function OnboardingRemindersClient({ schedule }: { schedule: Sche
       />
       {tab === 'overview' && (
         <div className="space-y-4">
-          <CountsCard title={p('last30')} c={data.last30} />
-          <CountsCard title={p('total')} c={data.total} />
+          <CountsCard area="console.marketing.campaigns.reminders.last30" title={p('last30')} c={data.last30} />
+          <CountsCard area="console.marketing.campaigns.reminders.total" title={p('total')} c={data.total} />
           <Card title={p('schedule.title')}>
             <ul className="list-disc space-y-1.5 ps-5 text-sm text-foreground">
               <li>{p('schedule.who')}</li>
@@ -101,18 +102,18 @@ export default function OnboardingRemindersClient({ schedule }: { schedule: Sche
   )
 }
 
-function CountsCard({ title, c }: { title: string; c: ReminderCounts }) {
+function CountsCard({ area, title, c }: { area: string; title: string; c: ReminderCounts }) {
   const t = useTranslations('controller.marketing')
   const p = (k: string, v?: Record<string, string | number>) => t(`campaigns.automatic.onboardingReminders.kpi.${k}`, v)
   return (
     <Card title={title}>
-      <KpiGrid>
-        <Kpi label={p('sent')} value={count(c.sent)} sub={p('owners', { n: c.owners })} />
-        <Kpi label={p('openRate')} value={rate(c.opened, c.sent)} sub={p('opens', { n: c.opened })} />
-        <Kpi label={p('clickRate')} value={rate(c.clicked, c.sent)} sub={p('clicks', { n: c.clicked })} />
-        <Kpi label={p('finishedRate')} value={rate(c.finished, c.owners)} sub={p('finishedSub', { n: c.finished })} />
-        <Kpi label={p('unsubscribed')} value={count(c.unsubscribed)} sub={rate(c.unsubscribed, c.sent)} />
-      </KpiGrid>
+      <WidgetArea area={area} title={title}>
+        <Kpi key="sent" label={p('sent')} value={count(c.sent)} sub={p('owners', { n: c.owners })} />
+        <Kpi key="open_rate" label={p('openRate')} value={rate(c.opened, c.sent)} sub={p('opens', { n: c.opened })} />
+        <Kpi key="click_rate" label={p('clickRate')} value={rate(c.clicked, c.sent)} sub={p('clicks', { n: c.clicked })} />
+        <Kpi key="finished_rate" label={p('finishedRate')} value={rate(c.finished, c.owners)} sub={p('finishedSub', { n: c.finished })} />
+        <Kpi key="unsubscribed" label={p('unsubscribed')} value={count(c.unsubscribed)} sub={rate(c.unsubscribed, c.sent)} />
+      </WidgetArea>
     </Card>
   )
 }

@@ -1,7 +1,8 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { Badge, Kpi, KpiGrid, Section, Table, count, type Col } from '@/components/admin/channels/ui'
+import { Badge, Kpi, Section, Table, count, type Col } from '@/components/admin/channels/ui'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 import type { AdminReferralReport, AdminReferralRow, PoweredByRow } from '@controller/lib/referrals/queries'
 
 const day = (s: string | null) => (s ? new Date(s).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '-')
@@ -53,25 +54,28 @@ export default function ReferralsClient({ report }: { report: AdminReferralRepor
       <Section title={t('traffic.referrals.title')}>
         <div className="space-y-4">
           <p className="text-sm text-foreground-muted">{t('traffic.referrals.description')}</p>
-          <KpiGrid>
-            <Kpi label={t('traffic.referrals.kpi.total')} value={count(totals.referrals)} />
-            <Kpi label={t('traffic.referrals.kpi.pending')} value={count(totals.pending)} />
-            <Kpi label={t('traffic.referrals.kpi.rewarded')} value={count(totals.rewarded)} />
+          <WidgetArea area="console.marketing.traffic.referrals.kpis" title={t('traffic.referrals.title')}>
+            <Kpi key="total" label={t('traffic.referrals.kpi.total')} value={count(totals.referrals)} />
+            <Kpi key="pending" label={t('traffic.referrals.kpi.pending')} value={count(totals.pending)} />
+            <Kpi key="rewarded" label={t('traffic.referrals.kpi.rewarded')} value={count(totals.rewarded)} />
             <Kpi
+              key="paid_out"
               label={t('traffic.referrals.kpi.paidOut')}
               value={inr(totals.referrerInr + totals.refereeInr)}
               sub={t('traffic.referrals.kpi.paidOutSub', { referrer: inr(totals.referrerInr), referee: inr(totals.refereeInr) })}
             />
-          </KpiGrid>
+          </WidgetArea>
           <Table rows={report.rows} cols={cols} rowKey={r => r.id} empty={t('traffic.referrals.empty')} />
         </div>
       </Section>
-      <Section title={t('traffic.referrals.poweredBy.title')}>
-        <div className="space-y-3">
-          <p className="text-sm text-foreground-muted">{t('traffic.referrals.poweredBy.description')}</p>
-          <Table rows={report.poweredBy} cols={poweredCols} rowKey={r => r.source} empty={t('traffic.referrals.poweredBy.empty')} />
-        </div>
-      </Section>
+      <WidgetArea area="console.marketing.traffic.referrals.powered_by" kind="blocks" cols={1}>
+        <Section key="powered_by" title={t('traffic.referrals.poweredBy.title')}>
+          <div className="space-y-3">
+            <p className="text-sm text-foreground-muted">{t('traffic.referrals.poweredBy.description')}</p>
+            <Table rows={report.poweredBy} cols={poweredCols} rowKey={r => r.source} empty={t('traffic.referrals.poweredBy.empty')} />
+          </div>
+        </Section>
+      </WidgetArea>
     </div>
   )
 }
