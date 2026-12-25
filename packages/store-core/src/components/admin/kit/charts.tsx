@@ -11,7 +11,7 @@ import { formatDate } from '@jeffi/i18n'
 import { numStr, rs, rsCompact } from './format'
 import AnchorLink from '@/components/admin/anchors/AnchorLink'
 import { CardSlotContext, cardProps, tintOf, useCardSlot } from './card-slot'
-import { NoteMark } from './core'
+import { NoteMark, TitleIcon } from './core'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
 
 export type OutflowSegment = { label: string; value: number; color: string }
@@ -44,6 +44,7 @@ export function ChartCard({ title, hint, children, action }: { title: string; hi
     <div data-anchor="section" {...cardProps(slot)} className="min-w-0 bg-surface-elevated rounded-xl border border-border-default p-4 sm:p-5" style={tintOf(slot?.look)}>
       <div className="group/anchor flex flex-wrap items-baseline justify-between gap-2 mb-3">
         <h3 className="text-sm font-semibold text-foreground">
+          <TitleIcon look={slot?.look} />
           {title}
           {slot?.look?.note && <NoteMark text={slot.look.note} />}
           <AnchorLink label={title} />
@@ -726,9 +727,8 @@ function SeriesChip({
   activeState: boolean
   onClick: () => void
 }) {
-  // Derive translucent tints from the series' `rgb(r g b)` color.
-  const bg = color.replace(')', ' / 0.14)') // rgb(r g b / 0.14)
-  const bgHover = color.replace(')', ' / 0.22)')
+  const bg = `color-mix(in srgb, ${color} 14%, transparent)`
+  const bgHover = `color-mix(in srgb, ${color} 22%, transparent)`
   return (
     <button
       type="button"
