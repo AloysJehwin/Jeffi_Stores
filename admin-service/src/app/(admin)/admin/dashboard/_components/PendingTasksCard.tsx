@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl'
 import { Check, ChevronDown } from 'lucide-react'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { Pager, usePagedRows } from '@/components/admin/kit/pager'
+import { useOwnCard } from '@/components/admin/kit/own-card'
 
 interface Task {
   id: string
@@ -24,9 +25,10 @@ export default function PendingTasksCard({ tasks, viewAllHref }: { tasks: Task[]
   const [open, setOpen] = useState(false)
   const { shown: paginated, pager } = usePagedRows(tasks)
   const overdueCount = tasks.filter(task => task.overdue).length
+  const { attrs, note } = useOwnCard()
 
   return (
-    <div className="bg-surface-elevated rounded-xl border border-border-default overflow-hidden">
+    <div {...attrs} className="bg-surface-elevated rounded-xl border border-border-default overflow-hidden">
       {/* Header — always visible, click to collapse. The toggle lies under the content so the link is not nested in it. */}
       <div className="relative flex items-center justify-between px-4 sm:px-5 py-3 hover:bg-surface-secondary transition-colors">
         <button
@@ -37,7 +39,10 @@ export default function PendingTasksCard({ tasks, viewAllHref }: { tasks: Task[]
           className="absolute inset-0 w-full focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent-500"
         />
         <div className="flex items-center gap-2">
-          <p className="text-xs uppercase tracking-wide text-foreground-muted font-medium">{t('dashboard.tasks.title')}</p>
+          <p className="text-xs uppercase tracking-wide text-foreground-muted font-medium">
+            {t('dashboard.tasks.title')}
+            {note}
+          </p>
           <span className="rounded-full border border-border-default px-1.5 py-px text-[10px] font-normal text-foreground-muted">{t('dashboard.now')}</span>
           {tasks.length > 0 && (
             <span className="inline-flex items-center gap-1">

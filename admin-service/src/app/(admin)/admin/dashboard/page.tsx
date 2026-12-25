@@ -12,6 +12,7 @@ import SetupProgressCard from './_components/SetupProgressCard'
 import { getSetupGuide } from '@/lib/setup-guide/status'
 import { setupTenantId } from '@/lib/setup-guide/route'
 import { AttentionList, type AttentionItem } from '@/components/admin/kit'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 import { ap } from '@/lib/shared/admin-path'
 import { getHost } from '@/lib/tenancy/get-host'
 import { attentionAlerts } from '@/lib/admin/home/attention'
@@ -128,10 +129,10 @@ export default async function AdminDashboard() {
   )
 
   const footerBlock = (
-    <div key="footer" data-tour="dashboard.attention" className="space-y-4">
-      {canSeeTasks && <PendingTasksCard tasks={myTasks} viewAllHref={ap('/admin/tasks', host)} />}
-      <AttentionList items={attention} title={`${alerts.length ? t('dashboard.attention.titleCount', { count: alerts.length }) : t('dashboard.attention.title')} · ${t('dashboard.now')}`} empty={t('dashboard.attention.empty')} />
-    </div>
+    <WidgetArea key="footer" area="dashboard.attention" kind="blocks" cols={1} className="space-y-4" outside tour="dashboard.attention">
+      {canSeeTasks && <PendingTasksCard key="tasks" tasks={myTasks} viewAllHref={ap('/admin/tasks', host)} />}
+      <AttentionList key="attention" items={attention} title={`${alerts.length ? t('dashboard.attention.titleCount', { count: alerts.length }) : t('dashboard.attention.title')} · ${t('dashboard.now')}`} empty={t('dashboard.attention.empty')} />
+    </WidgetArea>
   )
 
   return (
