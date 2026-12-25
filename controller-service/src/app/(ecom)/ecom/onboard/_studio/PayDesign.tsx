@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
-import { ArrowLeft, BadgePercent, Loader2, Sparkles } from 'lucide-react'
+import { ArrowLeft, Gift, Loader2, Sparkles } from 'lucide-react'
 import { usePlatformMoney } from '@/hooks/usePlatformMoney'
 import { errorCls, ghostBtn, primaryBtn, secondaryBtn } from '../ui'
 import { DirectionLook } from './DirectionsStep'
@@ -73,7 +73,7 @@ export default function PayDesign({
         </div>
         <div className="min-w-0">
           <span className="org-peach org-brown inline-flex max-w-full items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold">
-            <BadgePercent className="h-3.5 w-3.5 shrink-0" aria-hidden /> <span className="truncate">{t('studio.pay.badge')}</span>
+            <Gift className="h-3.5 w-3.5 shrink-0" aria-hidden /> <span className="truncate">{t('studio.pay.badge')}</span>
           </span>
           <h3 className="mt-3 font-display text-xl font-black text-foreground">{t('studio.pay.title')}</h3>
           <p className="mt-1 break-words text-sm font-semibold text-foreground">{t('studio.saved.look', { style: look.name, count: pages })}</p>

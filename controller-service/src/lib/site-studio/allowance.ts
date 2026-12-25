@@ -47,7 +47,7 @@ export interface DesignPrice {
   /** What the owner pays, GST included in India, as in the plan's price (./design-payment.ts). */
   priceInr: number
 }
-/** A store's site design, paid for in Your site (2026-12-25): half its regular price, an offer to new stores. The AI's
+/** A store's site design, paid for in Your site (2026-12-25): half its regular price, a welcome gift to new stores. The AI's
  *  design costs ₹550–850 of AI; a ready-made theme uses none and is priced as a finished site. Both pairs are the
  *  founder's to confirm. */
 export const DESIGN_PRICES: Record<DesignKind, DesignPrice> = {

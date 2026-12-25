@@ -3871,11 +3871,11 @@
       "freeInProgress": "Free generation in progress",
       "freeUsed": "Free generation used",
       "halfTitle": "50% off your AI site design",
-      "halfBody": "At the <b>Your site</b> step, describe your store and pick a look. As a new store you pay <b>{price}</b> instead of the regular <s>{list}</s>, and the AI designs every page right there, on desktop and phone.",
-      "halfChip": "50% off for new stores",
+      "halfBody": "At the <b>Your site</b> step, describe your store and pick a look. As our welcome gift you pay <b>{price}</b> instead of <s>{list}</s>, and the AI designs every page right there, on desktop and phone.",
+      "halfChip": "Welcome gift · 50% off",
       "paidChip": "AI design paid for",
       "paidUsed": "AI design built",
-      "offerHeading": "New-store offer"
+      "offerHeading": "Welcome gift"
     },
     "review": {
       "loading": "Loading your site…",
@@ -4063,7 +4063,7 @@
       "introBodyPaid": "Answer a few questions and pick a look. Pay for it, and the AI designs your home, product, cart and checkout pages right here, with sample products so you see it for real.",
       "continueLaterPaid": "You can continue any time: your answers are saved, and the AI builds your site as soon as you pay for it.",
       "designAiPaidMessage": "The theme’s pages are cleared, you answer a few questions and pick a look, and the AI designs a new site as soon as you pay for it. What you paid for the theme counts toward it.",
-      "offerPrice": "Regular price {list}, {price} for new stores.",
+      "offerPrice": "Worth {list}, yours for {price} as a welcome gift.",
       "optionSelfDescBase": "Start from our standard pages and change them later in Site Builder.",
       "offlineWithThemesBase": "<b>AI site generation isn’t available right now.</b> You can carry on: pick a ready-made theme, or start from our standard pages and design them with AI later in Site Builder.",
       "offlineNoThemesBase": "<b>AI site generation isn’t available right now.</b> You can carry on: your store starts with our standard pages, and you can design them with AI later in Site Builder."
@@ -4081,9 +4081,9 @@
       "carryOn": "This takes a few minutes, and it keeps building while you carry on with your registration. Come back to Your site any time to watch it being built."
     },
     "pay": {
-      "badge": "New-store offer: 50% off",
+      "badge": "Welcome gift · 50% off",
       "title": "Have the AI build your site",
-      "worth": "Regular price <s>{list}</s>, yours for <b>{price}</b> as a new store.",
+      "worth": "Worth <s>{list}</s>, yours for <b>{price}</b> as a welcome gift.",
       "credit": "The {amount} you paid for a theme counts toward it.",
       "gst": "{total}, including {gst} GST.",
       "card": "{total}, paid by card.",

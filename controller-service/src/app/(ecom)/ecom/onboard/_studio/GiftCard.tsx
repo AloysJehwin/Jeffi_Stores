@@ -91,7 +91,7 @@ export default function GiftCard({ seen, onSeen }: { seen: boolean; onSeen: () =
                   animate={reduce ? undefined : { rotate: [0, -12, 10, -6, 0], scale: [1, 1.08, 1] }}
                   transition={reduce ? undefined : { delay: 0.35, duration: 0.8, ease: 'easeInOut' }}
                 >
-                  {half ? <BadgePercent className="h-6 w-6 org-brown" /> : <Gift className="h-6 w-6 org-brown" />}
+                  <Gift className="h-6 w-6 org-brown" />
                 </motion.span>
                 {!reduce &&
                   SPARKS.map((s, i) => (
@@ -148,7 +148,7 @@ export function FreeChip({ free, pay }: { free: 'available' | 'resume' | 'used' 
           : free === 'resume'
             ? t('studio.gift.freeInProgress')
             : t('studio.gift.freeUsed')
-  const Icon = pay ? BadgePercent : Gift
+  const Icon = pay === 'paid' ? BadgePercent : Gift
   return (
     <span title={label} className={`inline-flex max-w-full items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ${done ? 'bg-surface-secondary text-foreground-muted' : 'org-peach org-brown'}`}>
       <Icon className="h-3.5 w-3.5 shrink-0" />
