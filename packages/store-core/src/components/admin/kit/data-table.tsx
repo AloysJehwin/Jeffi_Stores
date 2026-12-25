@@ -205,7 +205,7 @@ export function DataToolbar({ search, filters = [], activeExtra = 0, clear = [],
         </div>
       ))}
       {active && (
-        <button type="button" onClick={clearAll} className="control-md shrink-0 border border-border-default text-foreground-secondary hover:bg-surface-secondary max-md:w-8 max-md:px-0">
+        <button type="button" onClick={clearAll} className="control-md shrink-0 border border-border-default text-foreground-secondary hover:bg-surface-secondary max-md:w-control max-md:px-0">
           <X className="h-4 w-4" />
           <span className="max-md:sr-only">{tc('actions.clear')}</span>
         </button>

@@ -1628,7 +1628,7 @@ export default function LineItemsSection({
                     return (
                       <div>
                         {su ? (
-                          // The same 32px field box as the inputs beside it.
+                          // The same field box as the inputs beside it.
                           <div className="field-sm w-full flex items-center gap-0.5 px-0.5 border border-border-secondary bg-surface focus-within:ring-2 focus-within:ring-accent-500 focus-within:border-transparent">
                             <button
                               type="button"

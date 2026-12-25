@@ -165,7 +165,7 @@ export default function AdminSelect({
           onKeyDown={handleKeyDown}
           className={`w-full bg-surface border text-start transition-all cursor-pointer flex items-center justify-between
             ${compact || xs ? 'rounded' : 'rounded-lg'}
-            ${compact ? 'px-2 py-0.5 text-xs gap-1 leading-none' : xs ? 'field-xs gap-1' : sm ? 'field-sm gap-2' : 'field-md gap-2'}
+            ${compact ? 'px-2 py-0.5 text-xs gap-1 leading-none max-md:h-control max-md:py-0 max-md:text-[16px]' : xs ? 'field-xs gap-1' : sm ? 'field-sm gap-2' : 'field-md gap-2'}
             ${isOpen ? 'border-accent-500 ring-2 ring-accent-500' : 'border-border-secondary hover:border-border-default'}
             focus:outline-none focus-visible:border-accent-500 focus-visible:ring-2 focus-visible:ring-accent-500/40
             ${error ? 'border-red-400 ring-red-500' : ''}

@@ -39,7 +39,7 @@ const VARIANT = {
   danger: 'border border-red-500/40 text-red-600 dark:text-red-400 hover:bg-red-500/10',
 }
 
-/** One action as a 32px (40px with size lg) button or link; disabled (not hidden) without write scope. */
+/** One action as a control-size button or link (32px, 40px with size lg; 44px on phones); disabled (not hidden) without write scope. */
 export function ActionButton({
   action,
   variant = 'secondary',

@@ -110,7 +110,7 @@ export default function FilterValueHelp({
       {/* Input with browse icon */}
       <div className="relative">
         <div
-          className={`w-full min-h-[32px] max-md:min-h-11 flex items-center flex-wrap gap-1 ps-2 pe-8 py-1 text-sm border rounded-lg bg-surface cursor-text transition-colors
+          className={`w-full min-h-control flex items-center flex-wrap gap-1 ps-2 pe-8 py-1 text-sm border rounded-lg bg-surface cursor-text transition-colors
             ${selected.length > 0 ? 'border-accent-400' : 'border-border-secondary hover:border-border-default'}`}
           onClick={() => setOpen(true)}
         >

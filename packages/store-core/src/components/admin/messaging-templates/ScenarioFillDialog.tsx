@@ -259,7 +259,7 @@ export default function ScenarioFillDialog({
               {supportsImage && (
                 <div>
                   <label className="mb-1.5 block text-xs font-medium text-foreground-secondary">{t('templates.scenario.headerImage')}</label>
-                  <div className="flex h-[32px] items-center">
+                  <div className="flex h-control items-center">
                     <Toggle
                       checked={includeImage}
                       onChange={setIncludeImage}

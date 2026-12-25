@@ -54,7 +54,7 @@ export default function TourHelpButton() {
         style={{ pointerEvents: 'auto' }}
         className="min-w-[12rem] overflow-hidden rounded-lg border border-border-default bg-surface-elevated py-1 shadow-xl"
       >
-        <button type="button" role="menuitem" onClick={restart} className="flex min-h-[32px] w-full items-center px-3 text-start text-sm text-foreground hover:bg-surface-secondary focus:bg-surface-secondary focus:outline-none">
+        <button type="button" role="menuitem" onClick={restart} className="flex min-h-control w-full items-center px-3 text-start text-sm text-foreground hover:bg-surface-secondary focus:bg-surface-secondary focus:outline-none">
           {t('ui.restartAll')}
         </button>
       </Popover>

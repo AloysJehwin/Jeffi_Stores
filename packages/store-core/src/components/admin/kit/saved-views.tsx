@@ -72,7 +72,7 @@ export const filterLink = (sp: Extract<ParamSource, { get: unknown }>, fields: F
   absolute(withTab(viewQueryOf(sp, fields, search), sp.get('tab') || tab))
 
 const btnCls = (on: boolean) =>
-  `control-md shrink-0 border px-2.5 max-md:w-8 max-md:px-0 md:px-4 ${on ? 'border-accent-500/50 bg-accent-500/5 text-accent-600' : 'border-border-default text-foreground-secondary hover:bg-surface-secondary'}`
+  `control-md shrink-0 border px-2.5 max-md:w-control max-md:px-0 md:px-4 ${on ? 'border-accent-500/50 bg-accent-500/5 text-accent-600' : 'border-border-default text-foreground-secondary hover:bg-surface-secondary'}`
 
 /** A toolbar button with a panel portalled out of the toolbar's scroll box, right-aligned under it. */
 function Popover({

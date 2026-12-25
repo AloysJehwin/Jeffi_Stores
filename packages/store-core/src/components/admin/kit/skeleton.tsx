@@ -62,7 +62,7 @@ export function PageLoading({
         {actions > 0 && (
           <div className={headerActions(!!back)}>
             {Array.from({ length: actions }).map((_, i) => (
-              <Sk key={i} className={`h-control rounded-lg max-md:w-8 ${i === actions - 1 ? 'w-32' : 'w-24'}`} />
+              <Sk key={i} className={`h-control rounded-lg max-md:w-control ${i === actions - 1 ? 'w-32' : 'w-24'}`} />
             ))}
           </div>
         )}
@@ -95,7 +95,7 @@ export function LoadingTabs({ tabs, active = 0 }: { tabs: string[]; active?: num
       {tabs.map((t, i) => (
         <span
           key={t}
-          className={`-mb-px shrink-0 whitespace-nowrap border-b-2 px-3 py-2 text-sm max-md:py-3 ${i === active ? 'border-accent-500 font-medium text-foreground' : 'border-transparent text-foreground-muted'}`}
+          className={`-mb-px inline-flex shrink-0 items-center whitespace-nowrap border-b-2 px-3 py-2 text-sm max-md:h-control max-md:py-0 ${i === active ? 'border-accent-500 font-medium text-foreground' : 'border-transparent text-foreground-muted'}`}
         >
           {t}
         </span>
@@ -110,7 +110,7 @@ export function LoadingToolbar({ filters = 1 }: { filters?: number }) {
     <div className="flex flex-wrap gap-2">
       <Sk className="h-control min-w-[12rem] flex-1 rounded-lg max-md:min-w-[8rem]" />
       {Array.from({ length: filters }).map((_, i) => (
-        <Sk key={i} className="h-control w-36 rounded-lg max-md:w-8" />
+        <Sk key={i} className="h-control w-36 rounded-lg max-md:w-control" />
       ))}
     </div>
   )
