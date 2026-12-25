@@ -1,4 +1,5 @@
 import 'server-only'
+import { Readable } from 'node:stream'
 import { formatDate } from '@jeffi/i18n'
 import type { StoreRegion } from '@/lib/region/store-region'
 import type { ExportRow, ExportSection } from '../define'
@@ -94,8 +95,7 @@ export const alignOf = (t: ColumnType | undefined): 'left' | 'right' => (t === '
 export const truncationNote = (doc: ExportDocument) =>
   doc.truncated ? `Only the first ${countText(doc.truncated.cap, cellsOf(doc.region))} rows are included. Narrow the filters or pick CSV / Excel for more.` : null
 
-/** Node Readable → web stream for the Response body. */
-export async function toWeb(node: import('node:stream').Readable): Promise<ReadableStream<Uint8Array>> {
-  const { Readable } = await import('node:stream')
+/** Node Readable → web stream for the Response body. `stream` is a function: bundled for production, `await import()` of it has no named exports. */
+export async function toWeb(node: Readable): Promise<ReadableStream<Uint8Array>> {
   return Readable.toWeb(node) as unknown as ReadableStream<Uint8Array>
 }
