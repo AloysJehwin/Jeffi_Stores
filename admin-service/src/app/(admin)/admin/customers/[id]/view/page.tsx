@@ -162,7 +162,9 @@ export default async function CustomerDetailPage({
             marketingOptOut={customer.marketing_opt_out}
             autoOpenChat={resolvedSearchParams.chat === 'true'}
           />
-          <HealthScoreCard customerId={customer.id} initial={customer.health || null} />
+          <WidgetArea area="customers.detail.health" kind="blocks" cols={1}>
+            <HealthScoreCard customerId={customer.id} initial={customer.health || null} />
+          </WidgetArea>
         </div>
       )}
 
