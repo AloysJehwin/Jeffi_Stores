@@ -145,7 +145,7 @@ export async function generateQuotationPDF(
   const wanted = documentLocale(data)
   const fonts = await scriptFonts(scriptsIn(wanted, [data, items, business]))
   // Without its script's font the document's own words stay English: readable, where they would print blank.
-  const text = await docText(drawableLocale(wanted, fonts))
+  const text = await docText(drawableLocale(wanted, fonts, { mirrored: true }))
   const { t, both, local } = text
   // Outside Indian GST: no GSTIN, state codes, HSN or CGST/SGST; amount in words only in rupees.
   const region = business.region ?? INDIA_REGION
@@ -404,7 +404,8 @@ export async function generateQuotationPDF(
       [t('tally.termsOfDelivery'), ''],
     ]
     for (const [l, r2] of metaRows) {
-      if (my >= y + addrTotalH) break
+      // No room left for a label: the frame below takes the rest.
+      if (y + addrTotalH - my < 10) break
       const rh = Math.min(metaRowH, y + addrTotalH - my)
       if (r2) {
         rect(doc, metaX, my, hw, rh)

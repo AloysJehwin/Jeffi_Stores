@@ -296,7 +296,7 @@ export async function generateInvoicePDF(
   const wanted = documentLocale(order)
   const fonts = await scriptFonts(scriptsIn(wanted, [order, items, business, buyerAddress, billingAddress]))
   // Without its script's font the document's own words stay English: readable, where they would print blank.
-  const text = await docText(drawableLocale(wanted, fonts))
+  const text = await docText(drawableLocale(wanted, fonts, { mirrored: true }))
   const { t, both, local } = text
   const region = business.region ?? INDIA_REGION
   // A moment shows the day it fell on in the store's zone; a DATE column its own day.

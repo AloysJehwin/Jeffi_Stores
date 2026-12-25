@@ -39,8 +39,8 @@ export async function nameTranslations(names: readonly (string | null | undefine
 export async function inDocumentLanguage<T extends Record<string, any>>(items: readonly T[], row: LocaleFields, key: keyof T & string, mode: 'both' | 'replace'): Promise<T[]> {
   const wanted = documentLocale(row)
   const script = localeScript(wanted)
-  // Every caller draws a PDF: without the script's font a translation would print blank, so the names stay as sold.
-  const locale = drawableLocale(wanted, script ? await scriptFonts([script]) : [])
+  // Every caller draws an invoice or a quotation: without the script's font a translation would print blank, so the names stay as sold.
+  const locale = drawableLocale(wanted, script ? await scriptFonts([script]) : [], { mirrored: true })
   const names = await nameTranslations(items.map(i => i[key]), locale)
   if (!names.size) return [...items]
   return items.map(i => {

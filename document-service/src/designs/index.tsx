@@ -47,7 +47,8 @@ export async function renderDocument(
   const { design, thermal } = r
   // Only the language asked for: the caller knows who the document is for.
   const asked = await docText(req.locale)
-  const fonts = await scriptFonts(scriptsIn(asked.locale, req))
+  // react-pdf turns Arabic words around: they stay out, and an Arabic document stays English.
+  const fonts = await scriptFonts(scriptsIn(asked.locale, req).filter(s => s !== 'Arabic'))
   // Without its script's font the document's own words stay English: readable, where they would print blank.
   const text = await docText(drawableLocale(asked.locale, fonts))
   const scripts = registerScriptFonts(fonts)

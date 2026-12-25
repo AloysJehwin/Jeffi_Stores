@@ -123,7 +123,7 @@ export async function generateReceiptPDF(
   const wanted = documentLocale(order)
   const fonts = await scriptFonts(scriptsIn(wanted, [order, items, business]))
   // Without its script's font the receipt goes in English: readable, where the language would print blank.
-  const text = await docText(drawableLocale(wanted, fonts))
+  const text = await docText(drawableLocale(wanted, fonts, { mirrored: true }))
   const { t, local } = text
   // MRP is India's printed price; elsewhere a discounted line shows its price before the discount.
   const discountLine = (price: string, discount: string) =>
@@ -162,7 +162,7 @@ export async function generateReceiptPDF(
     margins: { top: MARGIN, bottom: MARGIN, left: MARGIN, right: MARGIN },
     autoFirstPage: true,
   })
-  applyScriptFonts(nameMeasureDoc, fonts)
+  applyScriptFonts(nameMeasureDoc, fonts, text.locale)
   nameMeasureDoc.font('Helvetica').fontSize(FS)
   let itemsH = 0
   for (const it of items) {
@@ -212,7 +212,7 @@ export async function generateReceiptPDF(
       bufferPages: true,
     })
 
-    applyScriptFonts(doc, fonts)
+    applyScriptFonts(doc, fonts, text.locale)
     const chunks: Buffer[] = []
     doc.on('data', (c: Buffer) => chunks.push(c))
     doc.on('end', () => resolve(Buffer.concat(chunks)))
@@ -389,7 +389,10 @@ export async function generateReceiptPDF(
       .text(t('receipt.computerGenerated'), x, y, { width: CW, align: 'center', lineGap: 0 })
     y = doc.y
 
+    const full = doc.page.height
     doc.page.height = y + MARGIN + 2
+    // The box was fixed when the page began: cut the over-estimate off its foot.
+    if (local || fonts.length) Object.assign(doc.page.dictionary.data, { MediaBox: [0, full - doc.page.height, W, full] })
     doc.flushPages()
     doc.end()
   })
