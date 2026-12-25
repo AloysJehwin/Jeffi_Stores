@@ -68,7 +68,7 @@ const MESSAGE_OUT = [
   { key: 'labels', type: 'array', help: 'Its label ids.' },
 ] as const
 
-const FILLER: FieldSpec = { key: 'filler', label: 'Filler line', kind: 'text', help: 'Said while the tool runs' }
+const FILLER: FieldSpec = { key: 'filler', label: 'Filler line', kind: 'text', help: 'Said while the tool runs, on calls in the language it is written in' }
 const TIMEOUT: FieldSpec = { key: 'timeoutSeconds', label: 'Time limit (seconds)', kind: 'number' }
 const SLOT_FIELDS: FieldSpec[] = [
   { key: 'calendars', label: 'Calendars to check', kind: 'text', default: 'primary', help: 'Comma or line separated ids; a slot must be free in all of them.' },

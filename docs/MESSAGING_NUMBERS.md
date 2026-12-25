@@ -118,6 +118,7 @@ All numbers point at one webhook: Twilio `https://jeffistores.in/api/webhooks/tw
   - Replies go out from that number: text, attachments, and the template sent outside the 24-hour window. A store owner who wrote to the ecom number gets the answer in the same chat.
 - **team number** (flagship): only Team WhatsApp in Support (`handleTeamWhatsApp`, controller `lib/team-whatsapp`), on Twilio, AWS and Meta alike. STOP opts the person out and is confirmed from the same number.
 - **customer number**: the customer chat and the shopping assistant.
+  - A STOP from an outreach lead we wrote to also opts them out of outreach, whether or not a workflow waits for their reply (`outreach/inbound.ts`).
   - On a store **without** a separate admin number, an admin's verified mobile still reaches the assistant (the old shared-number behaviour).
   - Once the store has an admin number, the customer number never reaches the assistant.
 - **Twilio signatures**: checked against the platform's `TWILIO_AUTH_TOKEN`.

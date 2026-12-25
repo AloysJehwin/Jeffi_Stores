@@ -1,7 +1,7 @@
 // @vitest-environment node
 //
 // DB-backed (jeffi_test): a Showcase call workflow runs on freely typed data, with no store or tenant data involved.
-// The workflow is the showcase-call template (11 declared inputs). Covered (docs/plans/WORKFLOW_GENERIC_INPUTS.md section 9):
+// The workflow is the showcase-call template (14 declared inputs). Covered (docs/plans/WORKFLOW_GENERIC_INPUTS.md section 9):
 // (a) the inputs the form asks for, (b) a dry test on a typed row (trigger data, the call's context, Simulate), (c) no
 // tenant/owner SQL anywhere, (d) a dry test leaves an existing lead's business columns alone, (e) a non-dry test to a
 // non-test number is a 400 row problem, (f) a non-dry test to a test number stores the call context and the voice prompt
@@ -229,16 +229,16 @@ describe.skipIf(!API_DB_ENABLED)('typed workflow inputs end to end (real DB, rea
     let wfId = ''
     let wfDraftSchema: ReturnType<typeof workflowInputs> = []
 
-    it('(a) asks for exactly the 11 declared fields, and who the run is about', async () => {
+    it('(a) asks for exactly the 14 declared fields, and who the run is about', async () => {
       const wf = await publish('showcase', templateGraph())
       wfId = wf.id
       const { inputs, subject, sample } = await executions.executionInputs(wf.id)
       wfDraftSchema = inputs
-      expect(inputs.map(i => i.name)).toEqual(['business_name', 'phone', 'category', 'source', 'google_rating', 'review_count', 'years_running', 'city', 'owner_name', 'language', 'notes'])
+      expect(inputs.map(i => i.name)).toEqual(['business_name', 'phone', 'category', 'source', 'google_rating', 'review_count', 'years_running', 'city', 'address', 'hours', 'google_maps_url', 'owner_name', 'language', 'notes'])
       expect(inputs.filter(i => i.required).map(i => i.name)).toEqual(['business_name', 'phone', 'category', 'source'])
       expect(subject).toBe('phone')
       expect(sample).toEqual([])
-      expect((await executions.executionInputs(wf.id, true)).inputs).toHaveLength(11)
+      expect((await executions.executionInputs(wf.id, true)).inputs).toHaveLength(14)
     })
 
     it('(b) a dry test on the Sri Ganesh row: trigger data is the coerced row, the call step carries its context, Simulate answered completes it', async () => {

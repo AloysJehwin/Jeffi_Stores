@@ -188,8 +188,15 @@ describe('compileCallAgent', () => {
   it('renders every sub-node config through the callback', async () => {
     const g = attached([n('site', 'tool.getSiteStatus', { filler: '{{input.line}}' })], {}, { greeting: 'Hi {{input.name}}' })
     const out = await compileCallAgent(g, 'call', (_node, config) => JSON.parse(JSON.stringify(config).replace('{{input.name}}', 'Ravi').replace('{{input.line}}', 'Wait')))
-    expect(out!.greeting).toBe('Hi Ravi')
+    expect(out).toMatchObject({ greeting: 'Hi Ravi', announced: false })
     expect(out!.meta.getSiteStatus.filler).toBe('Wait')
+  })
+
+  it('notes whether the greeting announces the recording in its own words, not through a name filled in', async () => {
+    const fill = (_node: unknown, config: Record<string, unknown>) => ({ ...config, greeting: String(config.greeting).replace('{{input.name}}', 'Record World') })
+    const announced = async (greeting: string) => (await compileCallAgent(attached([], {}, { greeting }), 'call', fill))!.announced
+    expect(await announced('Hi, a quick call: is this {{input.name}}?')).toBe(false)
+    expect(await announced('Hi {{input.name}}, this call may be recorded.')).toBe(true)
   })
 
   it('leaves out a workflow tool whose workflow cannot be called, and a repeated name', async () => {

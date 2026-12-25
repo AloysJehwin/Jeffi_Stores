@@ -119,7 +119,7 @@ describe('KpisClient', () => {
     expect(screen.getByText('booked demo')).toBeTruthy()
     expect(screen.getByText('By workflow')).toBeTruthy()
     expect(screen.getByText('Showcase offer · v3')).toBeTruthy()
-    expect(screen.getAllByText('Not measured yet')).toHaveLength(4)
+    expect(screen.getAllByText('Not measured yet')).toHaveLength(5)
     expect(screen.getByText('WhatsApp')).toBeTruthy()
     expect(screen.getByText('Not recorded')).toBeTruthy()
     expect(screen.getByText('90.0%')).toBeTruthy()

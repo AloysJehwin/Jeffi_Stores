@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "68a11779bd3fbfd8e848fd657d6fa739976c068e26aac6c49cef23b777e51731",
+ "manifestHash": "da5062a35e6bce25c8c9cfe2878779f7300a587c674e0a2556c7483e51fe9ee9",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -70994,7 +70994,7 @@
    "guard": "delegated",
    "platform": "admin",
    "body": null,
-   "summary": "GET ?program&page&pageSize + the outreach.contacts filter params (status=a|b, language, list=<name>, city, category, source, created_from/_to, next_attempt_from/_to, consent, has_site, handed_off, dnd, attempts_min/_max, q) → contacts,…",
+   "summary": "GET ?program&page&pageSize + the outreach.contacts filter params (status=a|b, language, list=<name>, city, category, source, created_from/_to, next_attempt_from/_to, consent, has_site, handed_off, open_question, dnd, attempts_min/_max, q)…",
    "command": "platform outreach-contacts list"
   },
   {
@@ -71055,7 +71055,8 @@
        "call_now",
        "not_interested",
        "handoff",
-       "resume"
+       "resume",
+       "answered"
       ]
      },
      "note": {

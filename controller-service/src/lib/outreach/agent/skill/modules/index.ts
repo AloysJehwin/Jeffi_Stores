@@ -70,7 +70,7 @@ const TALK_VOICE = [
   '- Never invent facts about their business. Use only what they tell you and what tools return; never re-ask something they already answered.',
   '- Never say something worked (link sent, site started, change made, detail saved, site live, call booked) unless the tool you called returned ok and did not say otherwise.',
   '- Do not read out links, URLs or long numbers; links go by WhatsApp, and only with their consent.',
-  '- Quote no prices beyond the free build and the free trial; promise no discounts. If you do not know something, say our team can help with it.',
+  '- Quote no prices beyond the free build and the free trial; promise no discounts. Asked for a price or anything else you do not know: call askTeam with their question, say our team will check and get back to them, and carry on with the call.',
 ].join('\n')
 
 const TALK_WHATSAPP = [

@@ -55,7 +55,8 @@ vi.mock('@controller/lib/outreach/workflows/engine', () => ({ emitWorkflowEvent:
 vi.mock('@controller/lib/outreach/workflows/nodes/inbound', () => ({ startCallTriggeredRuns: h.startCallTriggeredRuns }))
 vi.mock('@/lib/shared/admin-notify', () => ({ createAdminNotification: h.createAdminNotification }))
 
-import { FALLBACK_SAY, claimInboundCall, handleInboundCall, inboundCallOf, lastOutboundCall, parseInboundRequest } from '@controller/lib/outreach/inbound-calls'
+import { claimInboundCall, handleInboundCall, inboundCallOf, lastOutboundCall, parseInboundRequest } from '@controller/lib/outreach/inbound-calls'
+import { LINES } from '@controller/lib/outreach/prompt'
 
 const CALLER = '+919800000001'
 const REQ = { provider: 'exotel', providerCallId: 'EX-1', from: CALLER, to: '+911400000000' }
@@ -109,7 +110,7 @@ describe('handleInboundCall', () => {
   it('connects once a workflow binds the call', async () => {
     h.s.boundAfter = 2
     const r = await handleInboundCall(REQ, NOW)
-    expect(r).toMatchObject({ action: 'connect' })
+    expect(r).toEqual({ action: 'connect', callId: expect.any(String), language: 'en' })
     const callId = (r as { callId: string }).callId
     const ins = h.s.sql.find(q => q.sql.includes('INSERT INTO outreach_calls'))!
     expect(ins.params).toEqual([callId, 'c1', 'exotel', 'EX-1', 'en', NOW])
@@ -137,9 +138,18 @@ describe('handleInboundCall', () => {
 
   it('says the fallback line, closes the call and rings staff when no workflow takes it', async () => {
     const r = await handleInboundCall(REQ, NOW)
-    expect(r).toEqual({ action: 'reject', reason: 'no_workflow', say: FALLBACK_SAY, callId: expect.any(String) })
+    expect(r).toEqual({ action: 'reject', reason: 'no_workflow', say: LINES.en.missed, language: 'en', callId: expect.any(String) })
     expect(h.recordEvent).toHaveBeenCalledWith('c1', 'inbound_call_missed', expect.objectContaining({ data: { reason: 'no_workflow' } }))
     expect(h.createAdminNotification).toHaveBeenCalledWith(expect.objectContaining({ type: 'outreach_inbound_missed', entityId: (r as { callId: string }).callId }))
+  })
+
+  it("says it in the caller's language, and tells it for a call it connects", async () => {
+    h.s.byPhone = [{ ...CONTACT, language: 'ta' }]
+    const r = await handleInboundCall(REQ, NOW)
+    expect(r).toMatchObject({ action: 'reject', say: LINES.ta.missed, language: 'ta' })
+    expect(LINES.ta.missed).not.toBe(LINES.en.missed)
+    h.s.missedRows = []
+    expect(await handleInboundCall(REQ, NOW)).toMatchObject({ action: 'connect', language: 'ta' })
   })
 
   it('connects a call a run bound just as the window closed', async () => {
@@ -149,10 +159,10 @@ describe('handleInboundCall', () => {
   })
 
   it('answers a retried webhook from the first row', async () => {
-    h.s.dup = [{ id: 'in-1', workflow_run_id: 'run-1' }]
-    expect(await handleInboundCall(REQ, NOW)).toEqual({ action: 'connect', callId: 'in-1' })
-    h.s.dup = [{ id: 'in-2', workflow_run_id: null }]
-    expect(await handleInboundCall(REQ, NOW)).toEqual({ action: 'reject', reason: 'not_answered', say: FALLBACK_SAY, callId: 'in-2' })
+    h.s.dup = [{ id: 'in-1', workflow_run_id: 'run-1', language: null }]
+    expect(await handleInboundCall(REQ, NOW)).toEqual({ action: 'connect', callId: 'in-1', language: 'en' })
+    h.s.dup = [{ id: 'in-2', workflow_run_id: null, language: 'ta' }]
+    expect(await handleInboundCall(REQ, NOW)).toEqual({ action: 'reject', reason: 'not_answered', say: LINES.ta.missed, language: 'ta', callId: 'in-2' })
     expect(h.s.sql.some(q => q.sql.includes('INSERT'))).toBe(false)
   })
 
@@ -163,7 +173,7 @@ describe('handleInboundCall', () => {
     h.getProgramState.mockRejectedValueOnce(new Error('down'))
     expect(await handleInboundCall(REQ, NOW)).toMatchObject({ action: 'reject', reason: 'program_disabled' })
     h.s.live = [{ '?column?': 1 }]
-    expect(await handleInboundCall(REQ, NOW)).toMatchObject({ action: 'reject', reason: 'call_in_progress', say: FALLBACK_SAY })
+    expect(await handleInboundCall(REQ, NOW)).toMatchObject({ action: 'reject', reason: 'call_in_progress', say: LINES.en.missed })
     expect(h.emitWorkflowEvent).not.toHaveBeenCalled()
   })
 

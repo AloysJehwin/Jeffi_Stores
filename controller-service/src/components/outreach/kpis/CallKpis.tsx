@@ -48,6 +48,7 @@ export default function CallKpis({ calls: k, previous: p }: { calls: Kpis; previ
         <KpiGrid>
           <MetricKpi id="talkShare" value={pct(k.talkShare)} delta={delta(k.talkShare, p.talkShare)} invert sub={notYet} />
           <MetricKpi id="monologue" value={dur(secondsToMs(k.medianMonologueS))} delta={delta(k.medianMonologueS, p.medianMonologueS)} invert sub={notYet} />
+          <MetricKpi id="greetingDelay" value={dur(k.medianGreetingMs)} delta={delta(k.medianGreetingMs, p.medianGreetingMs)} invert sub={k.medianGreetingMs == null ? t('sections.notMeasured') : undefined} />
           <MetricKpi id="replyDelay" value={dur(k.medianP90ReplyMs)} delta={delta(k.medianP90ReplyMs, p.medianP90ReplyMs)} invert sub={notYet} />
           <MetricKpi id="overTalk" value={pct(k.overTalkShare)} delta={delta(k.overTalkShare, p.overTalkShare)} invert sub={notYet} />
         </KpiGrid>

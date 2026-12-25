@@ -9,6 +9,7 @@ import pytest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
 
+from voice_service import greeting  # noqa: E402
 from voice_service.calls import StatusUpdate  # noqa: E402
 from voice_service.config import Settings  # noqa: E402
 from voice_service.controller import Session, ToolResult  # noqa: E402
@@ -16,6 +17,13 @@ from voice_service.transports.base import PlaceRequest  # noqa: E402
 from voice_service.transports.exotel import ExotelTransport  # noqa: E402
 
 SECRET = "test-service-auth-secret"
+
+
+@pytest.fixture(autouse=True)
+def nothing_made_ahead(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Calls here ask no speech provider for their greeting and load no models. The greeting's own tests use the real
+    `prepare`, with the provider faked."""
+    monkeypatch.setattr(greeting, "prepare", lambda call, *_: greeting.Greeting(call=call))
 
 
 @pytest.fixture

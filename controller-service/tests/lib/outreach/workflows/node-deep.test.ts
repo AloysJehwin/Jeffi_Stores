@@ -15,8 +15,11 @@ const h = vi.hoisted(() => ({
   completeJob: vi.fn(),
   failJob: vi.fn(),
   setJobStatus: vi.fn(),
+  getJobById: vi.fn(),
   loadJobSkill: vi.fn(),
   createRun: vi.fn(),
+  bookedCallAt: vi.fn(),
+  onCallNow: vi.fn(),
   dialJobCall: vi.fn(),
   sendWaMedia: vi.fn(),
   sendWaButtons: vi.fn(),
@@ -34,9 +37,9 @@ vi.mock('@controller/lib/outreach/agent/limits', () => ({ effectiveLimits: () =>
 vi.mock('@controller/lib/outreach/agent/store/refs', () => ({ resolveRefs: async () => ({ refs: {}, errors: [] }) }))
 vi.mock('@controller/lib/outreach/agent/jobs', () => ({
   createJob: (...a: unknown[]) => h.createJob(...a), cancelJob: (...a: unknown[]) => h.cancelJob(...a), completeJob: (...a: unknown[]) => h.completeJob(...a),
-  failJob: (...a: unknown[]) => h.failJob(...a), setJobStatus: (...a: unknown[]) => h.setJobStatus(...a),
+  failJob: (...a: unknown[]) => h.failJob(...a), setJobStatus: (...a: unknown[]) => h.setJobStatus(...a), getJobById: (...a: unknown[]) => h.getJobById(...a),
 }))
-vi.mock('@controller/lib/outreach/agent/runs', () => ({ createRun: (...a: unknown[]) => h.createRun(...a) }))
+vi.mock('@controller/lib/outreach/agent/runs', () => ({ createRun: (...a: unknown[]) => h.createRun(...a), bookedCallAt: (...a: unknown[]) => h.bookedCallAt(...a), onCallNow: (...a: unknown[]) => h.onCallNow(...a) }))
 vi.mock('@controller/lib/outreach/agent/runtime', () => ({ dialJobCall: (...a: unknown[]) => h.dialJobCall(...a) }))
 vi.mock('@controller/lib/outreach/agent/skill/store', () => ({ getAgent: (...a: unknown[]) => h.getAgent(...a), loadJobSkill: (...a: unknown[]) => h.loadJobSkill(...a) }))
 vi.mock('@controller/lib/outreach/agent/guards', () => ({ deniesBeingAi: (t: string) => /not an ai|i am (a )?human/i.test(t) }))
@@ -117,7 +120,8 @@ beforeEach(() => {
     h.order.push('send')
     return { status: 200, ok: true, data: {} }
   })
-  for (const f of [h.cancelJob, h.completeJob, h.failJob, h.setJobStatus]) f.mockResolvedValue(null)
+  for (const f of [h.cancelJob, h.completeJob, h.failJob, h.setJobStatus, h.getJobById, h.bookedCallAt]) f.mockResolvedValue(null)
+  h.onCallNow.mockResolvedValue(false)
   h.sendWaMedia.mockResolvedValue({ ok: true, mode: 'sent', messageId: 'm1' })
   h.sendWaButtons.mockResolvedValue({ ok: true, mode: 'sent', messageId: 'm2', via: 'meta' })
   h.sendMail.mockResolvedValue({ messageId: 'mail1' })
@@ -172,6 +176,8 @@ describe('sendOnce', () => {
     const send = vi.fn(async () => ok)
     expect(await sendOnce(ctx({}, { sends: SENDS }), { channel: 'whatsapp', replayed }, send)).toEqual(ok)
     expect(send).toHaveBeenCalledTimes(1)
+    // A message that failed did not go out either.
+    expect(String(h.query.mock.calls[0][0])).toContain("status IS DISTINCT FROM 'failed'")
   })
 
   it('a channel that leaves no trace cannot tell, so it sends nothing and says so', async () => {
@@ -185,6 +191,13 @@ describe('sendOnce', () => {
     const send = vi.fn(async () => ok)
     expect(await sendOnce(ctx({}, { sends: SENDS }), { channel: 'whatsapp', replayed, unconfirmed: { kind: 'next', port: 'timeout' } }, send)).toEqual({ kind: 'next', port: 'timeout' })
     expect(send).not.toHaveBeenCalled()
+  })
+
+  it('on a live call a tool asked again sends again: nothing is replayed there, and the step stands still', async () => {
+    const send = vi.fn(async () => ok)
+    expect(await sendOnce({ ...ctx({}, { sends: SENDS }), liveCall: { id: 'call1' } }, { channel: 'other', replayed }, send)).toEqual(ok)
+    expect(send).toHaveBeenCalledTimes(1)
+    expect(h.query).not.toHaveBeenCalled()
   })
 
   it("another step's marker does not hold this one back, and a failed marker write does not stop the send", async () => {
@@ -633,6 +646,46 @@ describe('call.place: timeout exit, call-back time, ring-back and the job key', 
     expect(await callPlace.resume!(waiting(), 'timeout')).toMatchObject({ port: 'no_answer' })
   })
 
+  describe('outcomes mode', () => {
+    /** The exit and the item's outcome, from what the agent recorded on the job and what the call row says. */
+    const exit = async (outcomes: string[], set: string | null, call: string | null) => {
+      h.getJobById.mockResolvedValue({ id: 'job1', outcome: set })
+      h.query.mockImplementation(async (sql: string) => ({ rows: String(sql).startsWith('SELECT outcome FROM outreach_calls') ? [{ outcome: call }] : [] }))
+      const r: any = await callPlace.resume!(waiting({ exits: 'outcomes', outcomes }), ended({ callId: 'call1', answered: true, status: 'completed' }))
+      return [r.port, r.output.outcome]
+    }
+    const SHOWCASE = ['interested', 'published', 'callback', 'not_interested', 'wrong_number', 'no_consent']
+
+    it('leaves by the outcome the agent set, else by "ended"', async () => {
+      expect(await exit(SHOWCASE, 'interested', 'interested')).toEqual(['interested', 'interested'])
+      expect(await exit(SHOWCASE, null, null)).toEqual(['ended', null])
+      expect(await exit(['yes', 'later'], null, 'callback')).toEqual(['later', 'later'])
+    })
+
+    it('an opt-out leaves as a no, also after a yes; a site that is live or a wrong number stands', async () => {
+      for (const set of ['interested', 'callback', 'no_consent', null]) expect(await exit(SHOWCASE, set, 'opted_out'), String(set)).toEqual(['not_interested', 'not_interested'])
+      for (const set of ['published', 'wrong_number', 'not_interested']) expect(await exit(SHOWCASE, set, 'opted_out'), set).toEqual([set, set])
+    })
+
+    it('an opt-out takes back a yes of any name, but nothing that has happened', async () => {
+      for (const set of ['wants_demo', 'link_sent', 'answered', 'call_back']) expect(await exit([set, 'not_interested'], set, 'opted_out'), set).toEqual(['not_interested', 'not_interested'])
+      for (const set of ['order_confirmed', 'complaint', 'customer_unhappy', 'item_damaged', 'refund_requested', 'ticket_opened', 'cancelled_by_customer', 'declined']) expect(await exit([set, 'not_interested'], set, 'opted_out'), set).toEqual([set, set])
+    })
+
+    it('finds the no among the outcomes the workflow declared; without one, what the agent set stands', async () => {
+      const first = ['yes', 'later', 'no', 'wrong_number', 'no_consent']
+      const second = ['published', 'happy', 'later', 'no']
+      expect(await exit(first, 'yes', 'opted_out')).toEqual(['no', 'no'])
+      expect(await exit(second, 'happy', 'opted_out')).toEqual(['no', 'no'])
+      expect(await exit(second, null, 'opted_out')).toEqual(['no', 'no'])
+      expect(await exit(second, 'published', 'opted_out')).toEqual(['published', 'published'])
+      expect(await exit(['interested', 'no_consent'], 'interested', 'opted_out')).toEqual(['no_consent', 'no_consent'])
+      expect(await exit(['interested'], 'interested', 'opted_out')).toEqual(['interested', 'interested'])
+      expect(await exit(['confirmed', 'cancelled'], 'confirmed', 'opted_out')).toEqual(['confirmed', 'confirmed'])
+      expect(await exit(['confirmed', 'cancelled'], null, 'opted_out')).toEqual(['ended', 'opted_out'])
+    })
+  })
+
   it('puts the call back time in the output: the call\'s callback_at as an ISO string, else null', async () => {
     h.query.mockImplementation(async (sql: string) => ({ rows: String(sql).startsWith('SELECT duration_s') ? [{ duration_s: 9, answered_at: null, callback_at: '2026-12-03T11:30:00+05:30', transcript: [] }] : [] }))
     const r: any = await callPlace.resume!(waiting(), ended({ callId: 'call1', answered: true }))
@@ -693,6 +746,26 @@ describe('ai.agent: timeouts and a job that cannot start', () => {
     expect(await aiAgent.resume!(waiting, finished('failed'))).toMatchObject({ port: 'failed' })
     expect(await aiAgent.resume!(waiting, finished('cancelled'))).toMatchObject({ port: 'failed' })
   })
+
+  it('on timeout with a call booked since it began to wait, it waits on until a day after that call', async () => {
+    const waiting = ctx({ skillId: AGENT_ID }, { nodes: { n: { jobId: 'job1' } } })
+    waiting.run.wait = { since: '2026-11-30T06:00:00.000Z' }
+    const until = (timeoutAt: string) => ({ kind: 'wait', wait: { event: 'agent.finished', match: { jobId: ['job1'] }, timeoutAt } })
+    h.bookedCallAt.mockResolvedValueOnce(new Date('2026-12-07T11:30:00.000Z'))
+    expect(await aiAgent.resume!(waiting, 'timeout')).toEqual(until('2026-12-08T11:30:00.000Z'))
+    expect(h.bookedCallAt).toHaveBeenCalledWith(['job1'], '2026-11-30T06:00:00.000Z')
+    // Due already, and ringing or held back: a day from now.
+    h.bookedCallAt.mockResolvedValueOnce(new Date('2026-12-02T05:00:00.000Z'))
+    expect(await aiAgent.resume!(waiting, 'timeout')).toEqual(until('2026-12-03T06:00:00.000Z'))
+    // That call is on right now: an hour more to hear how it goes.
+    h.onCallNow.mockResolvedValueOnce(true)
+    expect(await aiAgent.resume!(waiting, 'timeout')).toEqual(until('2026-12-02T07:00:00.000Z'))
+    expect(h.onCallNow).toHaveBeenCalledWith(['job1'])
+    expect(h.cancelJob).not.toHaveBeenCalled()
+    h.bookedCallAt.mockRejectedValueOnce(new Error('db down'))
+    expect(await aiAgent.resume!(waiting, 'timeout')).toMatchObject({ port: 'failed' })
+    expect(h.cancelJob).toHaveBeenCalledTimes(1)
+  })
 })
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -702,6 +775,17 @@ describe('nodes that must not throw into the engine', () => {
     h.invokeTool.mockRejectedValue(new Error('db down'))
     expect(await whatsappText.execute(ctx({ text: 'Hi' }))).toEqual({ kind: 'next', port: 'error', output: { ok: false, error: 'failed' } })
     expect(await contactHandoff.execute(ctx({ reason: 'x' }))).toEqual({ kind: 'fail', error: 'failed' })
+  })
+
+  it('a hand-off tells the team first when they asked, during this run, to be left alone', async () => {
+    const c = (optedOut: string) => {
+      const x = ctx({ reason: 'Call them back' }, { contact: { opted_out_at: optedOut } })
+      x.run.started_at = '2026-12-02T05:00:00.000Z'
+      return x
+    }
+    await contactHandoff.execute(c('2026-12-02T05:30:00.000Z'))
+    await contactHandoff.execute(c('2026-11-01T05:30:00.000Z'))
+    expect(h.invokeTool.mock.calls.map(([i]) => i.args.reason)).toEqual(['They asked not to be contacted again. Call them back', 'Call them back'])
   })
 
   it('wait.event refuses an event nothing emits instead of parking until its timeout', async () => {

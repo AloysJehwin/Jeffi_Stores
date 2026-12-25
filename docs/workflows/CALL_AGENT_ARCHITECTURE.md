@@ -42,6 +42,8 @@ How a workflow that places a phone call runs, from the trigger to the last node.
 
 `simulate/contract.ts` encodes what voice-service requires of the dial body and the session, and the fake reports violations as `call.problems`.
 
+`setOutcome` closes the job, but the call goes on when they speak over the goodbye. So a call finds its job by the call itself (`jobOfCall`; a ring-back by the call it replaces), open or closed, and opens no run beside it. An outcome set again, or a call back booked then, replaces the first one; outside a workflow that call back goes to the team.
+
 ## 5. Wait vs background tools, latency budget
 
 A wait tool must answer inside the turn: voice-service plays a filler after ~1.8 s and the whole turn should stay under ~4 s. A background tool is acknowledged at once (`data.started`), runs in the controller pod (`agent/background.ts`), then (a) records a `tool_background` event, (b) writes the contact memory key `call`, (c) injects the result into the live call. If the call is over, the result stays on the run and surfaces as `backgroundResults` on the call outputs. `SYNC_ONLY_TOOLS` (setOutcome, endCall and similar) can never be background; `tool.event` is never background.
@@ -54,14 +56,14 @@ A wait tool must answer inside the turn: voice-service plays a filler after ~1.8
 
 - A voice run for a workflow job no longer spawns a hidden second dial or follow-up tasks (`onCallEnded`).
 - `call.ended` carries the final outcome, re-read from the call row.
-- An `opted_out` call falls back to `no_consent` / `not_interested` ports instead of re-calling.
+- An `opted_out` call leaves as a no (`not_interested`, `no`, else `no_consent`) instead of re-calling, also when the agent had recorded a yes before it, whatever its name. A no, a wrong number or what has happened (a live site, an order, a reported problem) stands. A site step that meets someone who opted out ends the run.
 - `call.last` includes the agent's outcome (job outcome) before the call row's.
 - `wait.call_event` finds events delivered while the run was not parked.
 - Background results reach the run (`backgroundResults`).
 
 ## 8. Not decomposed / not wired
 
-- Showcase templates still depend on `nodes/showcase.ts`; their tool calls can re-open a closed run (`ensureRun`) if one arrives after `setOutcome`.
+- Showcase templates still depend on `nodes/showcase.ts`.
 - `showcase-short-calls`: call2's `callback` outcome falls to the `missed` default; the `apply:failed -> on_change` loop and `call1:ended -> wait_cb` re-call until the attempt cap.
 - Dry runs park `call.place` on a synthetic `dry:` id; "Simulate" takes the exit by hand. The simulator hooks test and local runs only.
 - The five call templates are not yet run end to end through the simulator; only a hand-built call workflow is.

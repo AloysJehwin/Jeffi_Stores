@@ -4,8 +4,9 @@ import { briefHash, businessWith, mergeBriefs, missingOf, readBrief, readyToBuil
 import { designOf, finishRun, isRunning, MAX_BUILDS, planRun, readBuild, RUN_STALE_MS, type BuildState } from '@controller/lib/outreach/build/state'
 import { namesColourOrLook, pickTheme, wornTheme, directionOf } from '@controller/lib/outreach/build/sketch'
 import { routeByWords } from '@controller/lib/outreach/build/change'
+import { askedBack, besides, takenOff } from '@controller/lib/outreach/build/leave-out'
 import { stylesFor } from '@controller/lib/outreach/build/sketch-copy'
-import { contactFacts, factStatsOf, mergeFacts, mergeStats, readFacts, studioFactsOf } from '@controller/lib/outreach/build/facts'
+import { contactFacts, factStatsOf, heldBrief, knownFacts, mergeFacts, mergeStats, readFacts, studioFactsOf } from '@controller/lib/outreach/build/facts'
 import { templateReady } from '@/lib/site/themes/pages'
 
 // The build's pure parts: the progressive brief, the one-run-plus-one-queued rule, the sketch's theme pick, and
@@ -126,6 +127,121 @@ describe('real data from the lead', () => {
     const own = [{ value: '10+', label: 'years of experience' }, { value: '500', label: 'weddings shot' }]
     expect(mergeStats(facts, own)).toEqual([...facts, { value: '500', label: 'weddings shot' }])
     expect(mergeStats([], own)).toEqual(own)
+  })
+})
+
+describe('what came with the lead', () => {
+  const at = '2026-12-07T18:20:00Z'
+  const lead = { business_name: 'Lens & Light', category: 'Photographer', city: 'Chennai', address: '12 Anna Salai', extra: { hours: '9-9' } }
+
+  it('is known without asking: the brief with its gaps filled, what they said first', () => {
+    expect(heldBrief(lead)).toEqual({ whatTheyDo: 'Photographer', address: '12 Anna Salai', hours: '9-9' })
+    expect(missingOf(heldBrief(lead))).toEqual(['audience', 'highlights', 'contact', 'style'])
+    const told = { business_name: 'Lens & Light', extra: { brief: { hours: '10-6' }, provenance: { hours: { source: 'call', at } } } }
+    expect(heldBrief(told, { category: 'Photographer', address: '5 Mount Road', opening_hours: '9-9' })).toEqual({ whatTheyDo: 'Photographer', address: '5 Mount Road', hours: '10-6' })
+    expect(knownFacts(told, { address: '5 Mount Road', hours: '9-9' })).toEqual({ known: { hours: '10-6' }, onFile: { address: '5 Mount Road' } })
+  })
+
+  it('is left out once they name another place or business, or the run is about another', () => {
+    const moved = { ...lead, city: 'Madurai', extra: { hours: '9-9', provenance: { city: { source: 'call', at, was: 'Chennai' } } } }
+    expect(heldBrief(moved, { address: '5 Mount Road' })).toEqual({ whatTheyDo: 'Photographer' })
+    const other = { ...lead, business_name: 'Apple Store', extra: { hours: '9-9', provenance: { businessName: { source: 'call', at, was: 'Lens & Light' } } } }
+    expect(heldBrief(other)).toEqual({})
+    expect(heldBrief(lead, { business_name: 'Sri Ganesh Sweets', hours: '8-8' })).toEqual({})
+  })
+
+  it('is neither shown nor asked for once they want it off, until they give it again', () => {
+    const off = mergeBriefs({ address: '12 Anna Salai', hours: '9-9' }, { leaveOut: ['address'] })
+    expect(off).toEqual({ hours: '9-9', leaveOut: ['address'] })
+    expect(missingOf(off)).not.toContain('address')
+    expect(heldBrief({ ...lead, extra: { brief: off } }).address).toBeUndefined()
+    expect(businessWith({ name: 'Lens & Light', address: '12 Anna Salai' }, off).address).toBeFalsy()
+    expect(mergeBriefs(off, { address: '14 Lake Road' })).toEqual({ hours: '9-9', address: '14 Lake Road' })
+  })
+
+  it('knows a request to take it off from one to change or move it', () => {
+    const asked: Record<string, [string[], string]> = {
+      "Don't show our address": [['address'], ''],
+      'The address should not be shown': [['address'], ''],
+      'No address on the site please': [['address'], ''],
+      'Take off the address and the timings': [['address', 'hours'], ''],
+      'Remove the address and make the headline bigger': [['address'], 'make the headline bigger'],
+      'Hide the hours and use a blue theme': [['hours'], 'use a blue theme'],
+      'Change the address to 5 Main Street': [[], ''],
+      'Remove the old address and put the new one': [[], ''],
+      'Remove the photo next to the address': [[], ''],
+      'Show the opening hours at the top': [[], ''],
+      'Address is not correct, it is 12 Lake Road': [[], ''],
+      'Take the address off the site': [['address'], ''],
+      'The owner wants the address removed': [['address'], ''],
+      "He doesn't want his address shown on the website": [['address'], ''],
+      'Please remove the opening hours section': [['hours'], ''],
+      'Remove the address because it is our home address': [['address'], ''],
+      'Remove the address but keep the hours': [['address'], ''],
+      'Make the headline bigger and remove the address': [['address'], 'Make the headline bigger'],
+      'I want the address off the site': [['address'], ''],
+      'Get rid of the address': [['address'], ''],
+      "Don't show the address anywhere on the site": [['address'], ''],
+      'Please remove the address as we work from home': [['address'], ''],
+      'Remove the hours, they change every week': [['hours'], ''],
+      'Remove the opening and closing times': [['hours'], ''],
+      'Can we remove the address?': [['address'], ''],
+      'Hide the address and show only the city': [['address'], 'show only the city'],
+      'The address and the hours should not be shown': [['address', 'hours'], ''],
+      'Remove the phone number and the address': [['address'], 'remove the phone number'],
+      'Remove the address, phone number and email': [['address'], 'remove the phone number, remove the email'],
+      'Remove the hours, address and phone number are fine': [['hours'], ''],
+      'Remove only the address': [['address'], ''],
+      "We work from home so please don't show the address": [['address'], ''],
+      "Don't change anything else, just remove the address": [['address'], ''],
+      "Don't change the colours. Remove the address and use a bigger logo": [['address'], 'use a bigger logo'],
+      'The photo is not nice and remove the address': [['address'], ''],
+      'Can you remove the address?': [['address'], ''],
+      "Don't show the address, only the city": [['address'], ''],
+      'Remove the hours, the address and phone number should stay': [['hours'], ''],
+      'Remove the address until we find a new shop': [['address'], ''],
+    }
+    for (const [text, [off, rest]] of Object.entries(asked)) {
+      expect(takenOff(text), text).toEqual(off)
+      if (off.length) expect(besides(text, 'off'), text).toBe(rest)
+    }
+  })
+
+  it('keeps it whenever the request is anything else', () => {
+    for (const text of [
+      "Don't hide the address", 'Do not remove the address or the hours', "I didn't ask to remove the address", 'No need to change the address', 'Change the colours without changing the opening hours',
+      'Remove Sunday from the opening hours', 'Remove the pincode from the address', 'Remove the map from the address section', 'Remove the hours on Sunday', 'Hide the address on the mobile version',
+      'The address is not visible, make it bigger', 'The address is not shown on the preview, please add it', "You don't show the address", 'There is no address on the site', 'Why did you remove the address?',
+      'Remove email and add the address', 'Hide the map but keep the address', 'Remove the address and put it in the footer', 'Remove the address and use 12 West Masi Street',
+      'Do not write the address in capital letters', 'The address should not be so small', 'Do not show old timings, we are open 9 to 9', 'the address and '.repeat(20),
+      'Remove the address and write Anna Nagar', 'Delete the address and type near the bus stand', 'Remove the address, it is wrong, it is Gandhi Road', 'Remove the hours and write open all days',
+      'No address on the site, please add', 'No timings on the website. Please add.', 'No address on the site, why?', 'Should we remove the address?', 'Nobody asked you to remove the address',
+      'Remove the photo, address and hours are right', 'Remove the address and hours on Sunday',
+      // "Don't" and "why" hold for what "and" or "or" joins to them.
+      "Don't change the colours or remove the address", "Don't touch the photo or remove the address", 'Why did you change the colour and remove the address?', 'You always hide the address', 'How do I remove the address?', 'You need the address?',
+      // It goes on with the new one, where it is, or that they want it after all.
+      'Remove the address, we have a new one', 'Remove the address and put the new one', 'Remove the address, we shifted to Anna Nagar', 'Remove the address, it is opposite the bus stand', 'Remove the address, no, put it back', 'Remove the address, sorry, I want it there',
+      'Remove the hours, we are open all days', 'Remove the hours, Sunday is a holiday',
+    ])
+      expect(takenOff(text), text).toEqual([])
+  })
+
+  it('takes off nothing they asked to keep, or told us is missing', () => {
+    const asked: Record<string, string[]> = {
+      "Don't remove the address": [], 'Never remove the address': [], 'Do not remove our location from the page': [], "Don't delete the timings": [], "Please don't leave out the address": [],
+      'The address is not visible on the site': [], "Our address isn't shown on the site, please add it": [], 'Why is the address not shown?': [], 'The hours are not listed, please put them': [],
+      'No need to change the address, only the phone number': [], 'Drop a pin at our location': [], 'Remove hours but keep the address': ['hours'], 'Hide the hours, address okay': ['hours'],
+      'Remove the address': ['address'], "Don't show our opening hours": ['hours'], "They don't want the address on the site": ['address'], 'The address should not be shown': ['address'], 'Hide the timings': ['hours'],
+    }
+    for (const [text, off] of Object.entries(asked)) expect(takenOff(text), text).toEqual(off)
+  })
+
+  it('knows when they want it shown again', () => {
+    expect(askedBack('Put the address back and make the headline bigger')).toEqual(['address'])
+    expect(besides('Put the address back and make the headline bigger', 'back')).toBe('make the headline bigger')
+    expect(askedBack('Can you show the address and the timings again?')).toEqual(['address', 'hours'])
+    expect(askedBack('Show the phone number and the address again')).toEqual(['address'])
+    for (const text of ["Don't put the address back", 'Put the phone number where the address was', 'Show the map near the address', 'Remove the address', 'I want the address off the site', 'Do you show the address?']) expect(askedBack(text), text).toEqual([])
   })
 })
 

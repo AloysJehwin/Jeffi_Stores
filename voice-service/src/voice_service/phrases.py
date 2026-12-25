@@ -1,7 +1,8 @@
 """Fixed lines spoken without the LLM: a filler while a tool runs, and the apology when a service fails mid-call.
 
 The persona and script come from the controller; these are only the fallbacks for when the LLM can't speak.
-A session may override them with `fillers: [..]` and `apology: ".."`. The default apology promises a WhatsApp
+A session may override them with `fillers: [..]` and `apology: ".."`; a filler counts only on a call in its own
+language (`fits`), since one canvas serves calls in nine. The default apology promises a WhatsApp
 message only when the session says the person consented (`consentWhatsApp: true`); otherwise it promises a call back.
 
 The words are the `voice` catalog (packages/i18n/messages/<locale>/voice.json), shared with the controller, with
@@ -71,8 +72,24 @@ APOLOGIES_WHATSAPP: dict[str, str] = {lang: catalog(lang)["apology.whatsapp"] fo
 APOLOGIES: dict[str, str] = {lang: catalog(lang)["apology.callBack"] for lang in LANGUAGES}
 
 
+# The letters each language is written in (Unicode blocks). English words among them stay in Latin letters.
+SCRIPTS = {"hi": (0x0900, 0x097F), "mr": (0x0900, 0x097F), "bn": (0x0980, 0x09FF), "gu": (0x0A80, 0x0AFF), "ta": (0x0B80, 0x0BFF),
+           "te": (0x0C00, 0x0C7F), "kn": (0x0C80, 0x0CFF), "ml": (0x0D00, 0x0D7F)}
+
+
+def fits(text: str, language: str | None) -> bool:
+    """Whether a line is in the call's language: it has that language's letters, or on an English call no Indian ones."""
+
+    def written_in(script: tuple[int, int]) -> bool:
+        return any(script[0] <= ord(c) <= script[1] for c in text if c not in "।॥")  # Hindi's full stops, used by others too
+
+    own = SCRIPTS.get(base_language(language))
+    return written_in(own) if own else not any(written_in(s) for s in SCRIPTS.values())
+
+
 def filler(language: str | None, n: int = 0, override: list[str] | None = None) -> str:
-    options = [s for s in (override or []) if isinstance(s, str) and s.strip()] or FILLERS[base_language(language)]
+    options = [s for s in (override or []) if isinstance(s, str) and s.strip() and fits(s, language)]
+    options = options or FILLERS[base_language(language)]
     return options[n % len(options)]
 
 

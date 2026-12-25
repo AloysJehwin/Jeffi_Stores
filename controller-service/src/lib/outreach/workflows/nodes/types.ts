@@ -24,7 +24,12 @@ export interface NodeContext {
   testRecipient?: boolean
   /** Run as an AI Agent's tool on this live call (node-tool.ts). */
   liveCall?: OutreachCall
+  /** Items engine: which item of its list the node works on. */
+  item?: number
 }
+
+/** The part of a key that sets one execution of a node apart: the run's step count, and the item when the node works through a list. */
+export const stepKey = (ctx: Pick<NodeContext, 'run' | 'item'>): string => (ctx.item ? `${ctx.run.steps}.${ctx.item}` : String(ctx.run.steps))
 
 const signals = new AsyncLocalStorage<AbortSignal>()
 /** Runs `fn` with the node's signal reachable from helpers that take no context (the AI gateway call). */

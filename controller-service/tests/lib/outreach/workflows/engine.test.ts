@@ -36,7 +36,7 @@ vi.mock('@controller/lib/outreach/workflows/runs', () => ({
 vi.mock('@controller/lib/outreach/workflows/recipient', async orig => ({ ...(await orig<typeof import('@controller/lib/outreach/workflows/recipient')>()), upsertRecipient: (...a: unknown[]) => h.upsert(...a) }))
 
 import { advanceRun, emitWorkflowEvent, emitSiteEvent, findWaitingContactByPhone, runDueWorkflows, startEventTriggeredRuns } from '@controller/lib/outreach/workflows/engine'
-import { retryable } from '@controller/lib/outreach/workflows/engine/execute'
+import { execute, retryable } from '@controller/lib/outreach/workflows/engine/execute'
 import { drainInbox } from '@controller/lib/outreach/workflows/inbox'
 import { MAX_STEPS_PER_ADVANCE, MAX_STEPS_PER_RUN, type WorkflowGraph } from '@controller/lib/outreach/workflows/types'
 
@@ -65,7 +65,7 @@ function makePool(d: Db) {
     d.statements.push(s)
     if (/^(BEGIN|COMMIT|ROLLBACK)/.test(s)) return { rows: [] }
     if (s.startsWith('SELECT pg_advisory_xact_lock')) return { rows: [] }
-    if (s.startsWith("SELECT 'call' AS kind,")) return { rows: d.liveCall ? [{ kind: 'call', id: 'call0', since: '2026-01-01T00:00:00.000Z' }] : [] }
+    if (s.startsWith("SELECT 'call' AS kind,")) return { rows: d.liveCall && p[1] !== 'call0' ? [{ kind: 'call', id: 'call0', since: '2026-01-01T00:00:00.000Z' }] : [] }
     if (s.startsWith('SELECT * FROM outreach_contacts WHERE id')) return { rows: d.contacts[p[0]] ? [d.contacts[p[0]]] : [] }
     if (s.startsWith('SELECT status, opted_out_at FROM outreach_contacts WHERE phone')) return { rows: Object.values(d.contacts).filter((c: any) => c.phone === p[0]).map((c: any) => ({ status: c.status, opted_out_at: c.opted_out_at ?? null })) }
     if (s.startsWith('SELECT showcase_site_id')) return { rows: [{ showcase_site_id: 'site-1' }] }
@@ -490,6 +490,23 @@ describe('the gate for channel nodes', () => {
     expect(db.runs.r1).toMatchObject({ status: 'waiting', current_node_id: 'm', wake_at: iso(min(5)) })
     expect(db.statements).toContain('ROLLBACK')
     expect(h.executors['whatsapp.template'].execute).not.toHaveBeenCalled()
+  })
+
+  it("a live call does not hold back its own agent's message, only one from elsewhere", async () => {
+    db.liveCall = true
+    const send = (callId: string) =>
+      execute({ run: { id: 'r1', context: {} }, node: node('m', 'whatsapp.template'), config: {}, contact: { ...CONTACT }, scope: {}, signal: new AbortController().signal, liveCall: { id: callId } } as any, { channel: true } as any)
+    expect(await send('call0')).toMatchObject({ kind: 'next', port: 'ok' })
+    expect(await send('call9')).toMatchObject({ kind: 'delay', blocked: true, reason: 'phone_busy' })
+    expect(h.executors['whatsapp.template'].execute).toHaveBeenCalledTimes(1)
+  })
+
+  it('an SMS is held back on every live call, also its own: nobody was asked for a yes to it', async () => {
+    db.liveCall = true
+    h.executors.sms = { execute: vi.fn(async () => ({ kind: 'next', port: 'ok' })) }
+    const ctx = { run: { id: 'r1', context: {} }, node: node('m', 'sms'), config: {}, contact: { ...CONTACT }, scope: {}, signal: new AbortController().signal, liveCall: { id: 'call0' } }
+    expect(await execute(ctx as any, { channel: true } as any)).toMatchObject({ kind: 'delay', blocked: true, reason: 'phone_busy' })
+    expect(h.executors.sms.execute).not.toHaveBeenCalled()
   })
 
   it('holds an agent node 5 minutes while a job or agent run holds the phone', async () => {

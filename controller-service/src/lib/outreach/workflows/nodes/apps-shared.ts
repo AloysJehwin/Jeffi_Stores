@@ -31,6 +31,14 @@ export const safely =
     }
   }
 
+/** They opted out on the way to this step: the run ends, as at a send, and the team is told of no failure. An agent's tool still says why. */
+export const endedByOptOut =
+  (run: (ctx: NodeContext) => Promise<NodeResult>) =>
+  async (ctx: NodeContext): Promise<NodeResult> => {
+    const r = await run(ctx)
+    return r.kind === 'fail' && ['opted_out', 'suppressed'].includes(r.error) && !inToolMode(ctx) ? { kind: 'end', outcome: 'opted_out' } : r
+  }
+
 /** What a dry run returns for a write or a send: nothing was done, and this is what would have been. */
 export const dryOut = (operation: string, wouldDo: Record<string, unknown>): NodeResult => out({ dry: true, ok: true, applied: false, operation, wouldDo })
 

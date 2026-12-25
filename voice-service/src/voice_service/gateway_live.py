@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import time
 from collections.abc import AsyncIterator
 from dataclasses import dataclass, field
 from typing import Any
@@ -24,6 +25,8 @@ log = get_logger("voice.live")
 
 OUTPUT_RATE = 24000
 TEXT_MAX = 9000  # the gateway takes up to 10 000 characters
+STAY_S = 20.0  # it ends a session that hears nothing from us for a minute
+STAY_TIMES = 6  # two minutes, longer than any phone rings: a session nobody takes or closes still ends
 # The gateway's close codes; anything else (or a lost connection) is an upstream error.
 CLOSE_REASONS = {
     1000: "normal",
@@ -130,7 +133,7 @@ class LiveClient:
                     raise LiveRefused(str(msg.get("code") or "error"), message=str(msg.get("message") or "")[:200])
                 if kind == "closed":
                     raise LiveRefused(close_reason(as_int(msg.get("code"))))
-        except LiveRefused:
+        except (LiveRefused, asyncio.CancelledError):
             await self.abort()
             raise
         except TimeoutError:
@@ -201,6 +204,80 @@ class LiveClient:
                 await self.ws.close()
             except Exception:  # noqa: BLE001
                 pass
+
+
+class LiveAhead(LiveClient):
+    """A session opened while the phone rings: what the model says is kept until `release`, then read like any other's."""
+
+    def __init__(self, url: str, token: str) -> None:
+        super().__init__(url, token)
+        self.audio_ms: int | None = None  # how long it took from connecting to its first audio
+        self._kept: asyncio.Queue[bytes | dict[str, Any] | None] = asyncio.Queue()  # None: the session is over
+        self._released = asyncio.Event()
+        self._spoke = asyncio.Event()  # its first audio is here, or the session is over
+        self._reading: asyncio.Task[None] | None = None
+        self._staying: asyncio.Task[None] | None = None
+
+    async def connect(self, start: dict[str, Any]) -> LiveReady:
+        t0 = time.monotonic()
+        ready = await super().connect(start)
+        self._reading = asyncio.ensure_future(self._read(t0))
+        self._staying = asyncio.ensure_future(self._stay())
+        return ready
+
+    async def _read(self, t0: float) -> None:
+        try:
+            async for m in super().messages():
+                if isinstance(m, bytes):
+                    if self.audio_ms is None:
+                        self.audio_ms = round((time.monotonic() - t0) * 1000)
+                        self._spoke.set()
+                elif m.get("type") == "usage" and isinstance(m.get("usage"), dict):
+                    self.final_usage = m["usage"]  # a running total: what there is if the session is lost
+                self._kept.put_nowait(m)
+        finally:
+            self._kept.put_nowait(None)
+            self._spoke.set()
+
+    async def _stay(self) -> None:
+        for _ in range(STAY_TIMES):
+            try:
+                await asyncio.wait_for(self._released.wait(), STAY_S)
+                return
+            except TimeoutError:
+                pass
+            try:
+                await self.send({"type": "audio_end"})
+            except ConnectionClosed:
+                return
+
+    def release(self) -> None:
+        self._released.set()
+
+    async def messages(self) -> AsyncIterator[bytes | dict[str, Any]]:
+        await self._released.wait()
+        while (m := await self._kept.get()) is not None:
+            yield m
+            await asyncio.sleep(0)  # what was kept comes in one burst: let its first words out
+
+    async def silent(self, limit_s: float) -> bool:
+        """True when the session is open and the model has said nothing within `limit_s`."""
+        try:
+            await asyncio.wait_for(self._spoke.wait(), limit_s)
+        except TimeoutError:
+            return True
+        return False
+
+    async def closed(self) -> None:
+        """Returns once the session is over."""
+        if self._reading is not None:
+            await asyncio.wait({self._reading})
+
+    async def close(self) -> None:
+        self.release()
+        await super().close()
+        if self._reading is not None:
+            await asyncio.wait({self._reading}, timeout=0.5)  # it takes the final usage
 
 
 def refused(status: int, body: bytes) -> LiveRefused:

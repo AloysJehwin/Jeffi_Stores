@@ -6,6 +6,8 @@ export interface TranscriptTurn {
   at?: string
   /** The caller spoke over this agent line. */
   interrupted?: boolean
+  /** A filler or the failure apology: spoken for want of a reply, so it is none. */
+  fixed?: boolean
 }
 
 const CALLER_ROLES = new Set(['user', 'caller', 'customer', 'human'])
@@ -22,7 +24,7 @@ export function normalizeTurns(raw: unknown, max = 500): TranscriptTurn[] {
     const text = typeof o.text === 'string' ? o.text : typeof o.content === 'string' ? o.content : ''
     const r = CALLER_ROLES.has(role) ? 'caller' : AGENT_ROLES.has(role) ? 'agent' : null
     if (!r || !text.trim()) continue
-    out.push({ role: r, text: text.trim().slice(0, 2000), ...(typeof o.at === 'string' ? { at: o.at.slice(0, 40) } : {}), ...(o.interrupted === true ? { interrupted: true } : {}) })
+    out.push({ role: r, text: text.trim().slice(0, 2000), ...(typeof o.at === 'string' ? { at: o.at.slice(0, 40) } : {}), ...(o.interrupted === true ? { interrupted: true } : {}), ...(o.fixed === true ? { fixed: true } : {}) })
     if (out.length >= max) break
   }
   return out

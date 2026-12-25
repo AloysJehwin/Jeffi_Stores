@@ -47,18 +47,19 @@ export async function readVoiceSettings(): Promise<{ provider: VoiceProviderName
   }
 }
 
-/** An earlier answered call with this contact (other than `exceptCallId`). */
-/** Whether a preview link reached them: a preview_ready WhatsApp (sent or captured) that did not fail. */
-export async function previewLinkSent(contactId: string): Promise<boolean> {
+/** Whether a preview link reached them: a preview_ready WhatsApp (sent or captured) that did not fail. With `callId`, since that call was placed. */
+export async function previewLinkSent(contactId: string, callId: string | null = null): Promise<boolean> {
   const r = await outreachPool().query(
     `SELECT 1 FROM outreach_events
       WHERE contact_id = $1 AND kind = 'whatsapp_out' AND data->>'template' = 'preview_ready' AND COALESCE(data->>'status', '') <> 'failed'
+        AND ($2::uuid IS NULL OR created_at >= (SELECT created_at FROM outreach_calls WHERE id = $2::uuid))
       LIMIT 1`,
-    [contactId]
+    [contactId, callId]
   )
   return r.rows.length > 0
 }
 
+/** An earlier answered call with this contact (other than `exceptCallId`). */
 export async function hadAnsweredCall(contactId: string, exceptCallId: string | null = null): Promise<boolean> {
   const r = await outreachPool().query(
     `SELECT 1 FROM outreach_calls WHERE contact_id = $1 AND id IS DISTINCT FROM $2 AND answered_at IS NOT NULL LIMIT 1`,
@@ -76,6 +77,8 @@ export interface CallSession {
   maxDurationS: number
   silenceS: number
   apology: string
+  /** They agreed to WhatsApp messages: only then may a goodbye mention one. */
+  consentWhatsApp: boolean
   testNumbers: string[]
   scriptVersion: string
   /** The skill ref the run is pinned to ("<slug>@v<n>", or the builtin's script version). */

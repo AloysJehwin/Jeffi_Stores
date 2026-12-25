@@ -49,6 +49,12 @@ describe('callContext', () => {
     expect(jc).toEqual({ facts: { store: 'Sri Ganesh', rating: 4.6, open: true }, instruction: 'Pitch', language: 'ta' })
   })
 
+  it('a test number\'s call carries when its run began', () => {
+    const c = { ...ctx({ context: { rating: 4.6 } }), testRecipient: true }
+    c.run.started_at = '2026-12-04T05:58:00.000Z'
+    expect(callContext(c)).toEqual({ facts: { rating: 4.6 }, testRecipient: true, testSince: '2026-12-04T05:58:00.000Z' })
+  })
+
   it('ignores a language it does not support', () => {
     expect(callContext(ctx({ language: 'xx' })).language).toBeUndefined()
   })

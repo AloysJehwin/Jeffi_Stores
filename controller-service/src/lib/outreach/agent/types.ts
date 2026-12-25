@@ -144,6 +144,8 @@ export interface JobContext {
   voiceEngine?: VoiceEngine
   /** Set by a workflow for one of its test numbers: no limit applies to this job's calls and tools. */
   testRecipient?: boolean
+  /** With testRecipient: when the workflow run began (site-state.ts testSince). */
+  testSince?: string
 }
 
 /** Per tool, how the voice-service runs it. */
@@ -168,6 +170,8 @@ export interface CustomToolSpec {
   /** JSON Schema of the parameters the model fills; bound values stay in `config`. */
   inputSchema: Record<string, unknown>
   config: Record<string, unknown>
+  /** It sends to them on WhatsApp, so on a call their yes can travel with it (consent.ts). */
+  consent?: boolean
 }
 
 export interface AgentAttachment {
@@ -175,6 +179,8 @@ export interface AgentAttachment {
   nodeId: string
   skillId: string
   greeting?: string
+  /** The greeting says in its own words that the call is recorded (recording-notice.ts). */
+  announced?: boolean
   instruction?: string
   language?: string
   maxToolCallsPerTurn: number
@@ -277,13 +283,15 @@ export interface ToolDef<S extends z.ZodTypeAny = z.ZodTypeAny> {
   description: string
   channels: readonly AgentChannel[]
   effect: ToolEffect
-  /** Always offered, whatever the skill lists (optOut, handOff, getLead, logOutcome). */
+  /** Always offered, whatever the skill lists (optOut, handOff, and askTeam on calls). */
   mandatory?: boolean
   /** Catalog area for the admin tool picker; defaults to 'showcase' for the original tools. */
   group?: ToolGroup
   args: S
   /** JSON Schema of the args, handed to the LLM. */
   inputSchema: Record<string, unknown>
+  /** What the LLM reads on a call instead, where a call needs other words or one more argument. */
+  voice?: { description?: string; inputSchema?: Record<string, unknown> }
   run: (ctx: ToolContext, args: z.infer<S>) => Promise<ToolResult>
 }
 
@@ -416,6 +424,7 @@ export interface RenderContext {
   channel: AgentChannel
   language: OutreachLanguage
   personaName: string
+  /** '' when we have no name for it. */
   business: string
   owner: string | null
   category: string | null
@@ -428,12 +437,22 @@ export interface RenderContext {
   now: Date
   /** A previous answered call with this contact. */
   continuing: boolean
+  /** They called us. */
+  called?: boolean
   consentWhatsApp: boolean
   previewStarted: boolean
   /** false: a draft exists but its link never reached them. */
   previewSent?: boolean
   published: boolean
   known: KnownBrief
+  /** What came with the lead (its listing or list row) and nobody has said yet: it goes on their site as it is. */
+  onFile?: { whatTheyDo?: string; city?: string; address?: string; hours?: string }
+  /** What their site still lacks, in the order to ask (build/brief.ts missingOf). */
+  missing?: readonly string[]
+  /** The tools this call has; not given: the skill's own list. */
+  tools?: readonly string[]
+  /** Which of them take their yes to WhatsApp along (agent/consent.ts); not given: told by name. */
+  consentTools?: readonly string[]
   /** Script version line (voice) / audit ref. */
   scriptVersion: string
   trigger?: AgentTrigger

@@ -628,7 +628,11 @@ const mergeOf = (env: Env, forkNodeId: string): WorkflowNode | null => {
   return (id && env.nodes.get(id)) || null
 }
 
-/** Joins every fork whose merge is satisfied (or timed out, or, with no merge, whose branches have all ended). A status when the run is over. */
+/**
+ * Joins every fork whose merge is satisfied (or timed out, or, with no merge, whose branches have all ended). A branch that ended on
+ * its own, such as at a step for somebody who opted out, never arrives: once no other is open, the merge goes on with those that did.
+ * A status when the run is over.
+ */
 async function settle(env: Env, now: Date): Promise<{ status: WorkflowRunStatus } | null> {
   for (let guard = 0; guard < 50; guard++) {
     let hit: { group: BranchRow[]; kind: 'merge' | 'timeout' | 'nomerge'; merge: WorkflowNode | null } | null = null
@@ -640,6 +644,7 @@ async function settle(env: Env, now: Date): Promise<{ status: WorkflowRunStatus 
         const o = mergeOptions(withDefaults(merge.type, merge.config))
         const dl = group[0].deadline_at
         if (mergeSatisfied(group, o)) hit = { group, kind: 'merge', merge }
+        else if (group.every(b => b.status === 'arrived' || b.status === 'ended')) hit = group.some(b => b.status === 'arrived') ? { group, kind: 'merge', merge } : { group, kind: 'nomerge', merge: null }
         else if (o.timeoutMs > 0 && dl && Date.parse(dl) <= now.getTime()) hit = { group, kind: 'timeout', merge }
       }
       if (hit) break

@@ -123,6 +123,7 @@ export async function driveItems(run: WorkflowRunRow, l: Loaded, lg: RunLogger, 
   let out: EngineOutcome | { status: 'budget' }
   if (resume && resume.port === ITEMS_RESUME) {
     const event = (resume.output as { event?: WorkflowEvent | 'timeout' } | undefined)?.event ?? 'timeout'
+    env.waited = run.wait
     run.status = 'running'
     run.wait = null
     run.wake_at = null
@@ -166,7 +167,8 @@ export async function driveItems(run: WorkflowRunRow, l: Loaded, lg: RunLogger, 
       run.status = 'waiting'
       run.current_node_id = out.node
       if (out.wait) {
-        run.wait = { ...out.wait, nodeId: out.node, since: startedAt.toISOString() } as WaitSpec
+        // A node that keeps waiting keeps its start: an event that came meanwhile still counts.
+        run.wait = { since: startedAt.toISOString(), ...out.wait, nodeId: out.node } as WaitSpec
         run.wake_at = out.wait.timeoutAt
       } else {
         run.wait = null

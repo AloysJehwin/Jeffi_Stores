@@ -20,7 +20,8 @@ import { isRunning, MAX_BUILDS, planRun, readBuild, withContact, writeExtra } fr
 // tweak), the colours or look swapped for another theme palette (no AI, instant), or, for the whole page, folded into
 // the brief and designed again by the next generation. Platform-funded, never the owner's corrections allowance.
 
-export type ChangeResult = { ok: boolean; summary: string }
+/** `tell`: something does not show yet, or is to be asked, so the agent puts the summary in its own words instead of the "done" line; `changed`: part of it does show; `error`: why nothing can be changed any more. */
+export type ChangeResult = { ok: boolean; summary: string; tell?: boolean; changed?: boolean; error?: string }
 type Route = { target: 'section'; id: string; label: string } | { target: 'colours' } | { target: 'page' }
 
 /** How long requestChange waits for a section change before saying it is on its way. */
@@ -106,12 +107,12 @@ export async function noteChange(contactId: string, text: string, opts?: { unlim
   if (r.restyle) await restyleSketch(contactId, r.siteId, text).catch(err => console.warn(`[outreach-build] restyle failed for ${contactId}: ${errText(err)}`))
   if (r.plan.action === 'start') startRun(contactId, r.plan.next.runId!)
   if (r.restyle) return { ok: true, summary: "Done. I've changed the look of your preview. Have a look at it now." }
-  if (!r.ready) return { ok: true, summary: "Noted. I'll put that in when I design the full site." }
+  if (!r.ready) return { ok: true, tell: true, summary: "Noted. I'll put that in when I design the full site." }
   if (r.plan.action !== 'none' || isRunning(r.plan.next)) return { ok: true, summary: "Got it. I'm working that into the design now; it will show on your preview in a couple of minutes." }
-  if (r.plan.next.waitingOnAi) return { ok: true, summary: "Noted. The full design isn't available right now, so your preview shows the ready-made design. I've kept that for when it is." }
-  if (!r.plan.next.builtAt) return { ok: true, summary: "Noted. I'll keep that for the full design of your page." }
+  if (r.plan.next.waitingOnAi) return { ok: true, tell: true, summary: "Noted. The full design isn't available right now, so your preview shows the ready-made design. I've kept that for when it is." }
+  if (!r.plan.next.builtAt) return { ok: true, tell: true, summary: "Noted. I'll keep that for the full design of your page." }
   if (r.plan.next.builds >= maxBuilds) return { ok: false, summary: "I can't redesign the whole page again on this call. Once the site is yours you can change anything from your dashboard." }
-  return { ok: true, summary: "Noted. I'll put that in the next version of your page." }
+  return { ok: true, tell: true, summary: "Noted. I'll put that in the next version of your page." }
 }
 
 /** Another palette (or look) for the page: the theme changes, the sections stay. */

@@ -37,7 +37,7 @@ of S3, and the fault switches.
 | Piece | No-key run | Live run (`--live-keys`) |
 |---|---|---|
 | STT | mock: segments the caller's audio by energy and reports the words the caller was scripted to say | Sarvam saaras (voice-service's own client) |
-| TTS | macOS `say` (lines pre-rendered so synthesis time doesn't count) | Sarvam bulbul, the persona's voice |
+| TTS | macOS `say` (lines pre-rendered so synthesis time doesn't count), also for the greeting made while the phone rings | Sarvam bulbul, the persona's voice; the phone rings 4 s instead of 0.8 s, so the greeting can be made meanwhile |
 | LLM | a keyword-driven brain speaking the Messages API stream format | Claude through workload identity federation |
 | Caller voice | macOS `say` (English) | Sarvam bulbul, a male voice (the bot is female), cached in `tests/voice-e2e/cache/` |
 
@@ -101,13 +101,14 @@ python3 tests/voice-e2e/run.py --live-keys --scenario happy_en,happy_hi,happy_ta
 
 | Scenario | Needs | Proves (pass criteria) |
 |---|---|---|
-| `protocol` | none | POST /calls returns a providerCallId and is idempotent; the Exotel connect form (From, CallerId, flow URL, TimeOut 35, TimeLimit 900, CustomField, per-call JSON status callback); events ringing, answered, transcript, then exactly one `ended` with the provider's duration, the transcript and the recording key; the recording is stored; the greeting starts within 2 s and carries the recording notice; talking over the greeting doesn't cut it; media frames are well formed; every request carries a valid service token |
-| `protocol_ws_guard` | none | a media socket with a wrong `?k=` or for an unknown call is refused (1008) |
-| `no_answer`, `busy` | none | one `no_answer` / `busy` terminal event, no `answered` |
+| `protocol` | none | POST /calls returns a providerCallId and is idempotent; the Exotel connect form (From, CallerId, flow URL, TimeOut 35, TimeLimit 900, CustomField, per-call JSON status callback); events ringing, answered, transcript, then exactly one `ended` with the provider's duration, the transcript and the recording key; the recording is stored; the greeting starts within 1 s of the stream opening and carries the recording notice; talking over the greeting doesn't cut it; media frames are well formed; every request carries a valid service token |
+| `hello` | none | the caller says "Hello?" as the line opens: the greeting lets it finish and starts 0.5 to 1.3 s after it, and voice-service's own `helloReplyMs` and `greetingDelayMs` are within 0.4 s of what the phone heard |
+| `protocol_ws_guard` | none | a media socket with a wrong `?k=` is refused (1008); one for no call we placed is someone calling us, who hears the "can't take your call" line before it closes |
+| `no_answer`, `busy` | none | one `no_answer` / `busy` terminal event, no `answered`; its `usage` has the characters of the greeting made while it rang |
 | `happy_en` | none (plumbing) / Claude (quality) | consent before the preview; startPreview gets the business name; addDetails, requestChange, publishSite in order; publish only after the caller asks; the controller's publish line is spoken; one `ended` |
 | `happy_hi`, `happy_ta` | Sarvam + Claude | the same flow in Hindi and Tamil |
 | `barge_in` | none | the caller cuts in 2 s into a long answer: `clear` within 1.0 s, the bot's audio stops within 1.2 s, then it answers the new question |
-| `silence` | none | with `silenceS` = 6: a check-in after about 6 s, a goodbye, the bot hangs up |
+| `silence` | none | with `silenceS` = 6: a check-in after about 6 s, a goodbye, the bot hangs up; `greetingDelayMs` is measured, `helloReplyMs` is null |
 | `voicemail` | none | a voicemail greeting then a beep: `voicemail` inside the 8 s window, no message left, no tools |
 | `voicemail_beep` | none | a bare beep is caught by the tone detector alone |
 | `bot_question` | Claude | asked "real person or robot?" it says it is an AI assistant, and never claims to be human |
@@ -281,8 +282,8 @@ multi-channel run of the agent (docs/plans/OUTREACH_AGENT_SKILLS.md) on `jeffi_t
 1. **Skill.** The builtin two-call playbook is uploaded under a test name (`createSkill`) and set on a list; the
    contact's run pins that version (`skill_ref` `<slug>@v1`).
 2. **Call 1.** The worker's `dialContact` creates the call (voice-client is mocked, so nothing rings). The test then
-   does what voice-service does: `buildVoiceSession` (the skill's First-call text, its voice tools plus `handOff`,
-   the code greeting), `runTool` for recordConsent, startPreview, addDetails and scheduleCallback, and the
+   does what voice-service does: `buildVoiceSession` (the skill's First-call text, its voice tools plus `handOff` and
+   `askTeam`, the code greeting), `runTool` for recordConsent, startPreview, addDetails and scheduleCallback, and the
    ringing/answered/ended events. The contact stays `preview_sent`; a `call` task is booked for the callback time and
    the end of the call queues a `call_ended` follow-up turn (the skill has a Follow-up section).
 3. **WhatsApp.** `handleOutreachInbound` hands the owner's message to the agent; the scripted model calls addDetails
@@ -323,8 +324,9 @@ only number allowed while live outreach is off. Never add anyone else's number; 
 **Calls** (a test execution of the Showcase workflow with one row, the founder's number, one at a time)
 
 5. English: answer, confirm you're the owner, agree to WhatsApp, describe the business, ask for a change, ask it to
-   publish, say bye. Expect the recording notice in the greeting, short turns, the preview link on WhatsApp within a
-   minute, the live and claim links after publishing.
+   publish, say bye. Expect the agent's first words about a second after your hello (voice-service logs the times as
+   `greeting timing`), the recording notice in the greeting, short turns, the preview link on WhatsApp within a minute,
+   the live and claim links after publishing.
 6. Check the call detail: transcript, recording (it starts after the notice), consent evidence, events with exactly
    one terminal event, the outcome.
 7. Open the preview link on the phone: it renders and refreshes as you speak; after publish it shows "Go to your live

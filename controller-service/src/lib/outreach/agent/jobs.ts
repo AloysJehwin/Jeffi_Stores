@@ -9,6 +9,7 @@ import * as runs from './runs'
 import { coerceInputs } from './skill/inputs'
 import { getAgent } from './skill/store'
 import { resolveRefs } from './store/refs'
+import { askTheTeam, wantsCall } from './tools/team'
 import { PROGRAM_OF, REF_TYPES, type AgentAudience, type AgentRunRow, type JobContext, type JobRow, type JobSource, type JobStatus } from './types'
 
 // Jobs (docs/plans/OUTREACH_AGENTS.md §1): one task for one person. This file creates them, lists them and moves them
@@ -322,6 +323,22 @@ async function finish(id: string, status: 'completed' | 'failed' | 'cancelled', 
 export const completeJob = (id: string, outcome: string, opts: { note?: string | null; actor?: string; now?: Date } = {}): Promise<JobRow | null> =>
   finish(id, 'completed', outcome, opts.note ? { note: opts.note } : null, opts.actor ?? 'outreach:agent', opts.now ?? new Date())
 
+/**
+ * The last word on a call that went on after its outcome, because they spoke over the goodbye: the job stays completed and
+ * takes this outcome. It was already reported as finished, so that is not said again. Null when it is not a completed job.
+ */
+export async function changeOutcome(id: string, outcome: string, opts: { note?: string | null; actor?: string; now?: Date } = {}): Promise<JobRow | null> {
+  const r = await outreachPool().query(
+    `UPDATE outreach_jobs SET outcome = $2, result = COALESCE($3::jsonb, CASE WHEN outcome = $2 THEN result END), updated_at = $4, ended_at = $4
+      WHERE id = $1 AND status = 'completed' RETURNING *`,
+    [id, outcome, opts.note ? JSON.stringify({ note: opts.note }) : null, opts.now ?? new Date()]
+  )
+  if (!r.rows[0]) return null
+  const job = toJob(r.rows[0])
+  await recordEvent(job.contact_id, 'job_outcome', { actor: opts.actor ?? 'outreach:agent', data: { jobId: job.id, outcome, ...(opts.note ? { note: opts.note } : {}) } })
+  return job
+}
+
 /** The system gave up (unreachable, no consent, stale): the job fails with an outcome and a reason. */
 export const failJob = (id: string, outcome: string, reason: string, now: Date = new Date()): Promise<JobRow | null> =>
   finish(id, 'failed', outcome, { reason }, 'outreach:scheduler', now)
@@ -329,7 +346,21 @@ export const failJob = (id: string, outcome: string, reason: string, now: Date =
 export async function cancelJob(id: string, actor: string, reason = 'cancelled', now: Date = new Date()): Promise<JobRow | null> {
   const job = await finish(id, 'cancelled', null, { reason }, actor, now)
   if (!job && !(await getJobById(id))) throw new JobError('Job not found', 404)
+  // A new test on the same phone answers for the one it stops.
+  if (job && actor !== 'workflow:test') await leaveDroppedCall(job, actor)
   return job
+}
+
+/** The call its agent had promised them went with the job: the team rings instead. The job stays cancelled whatever happens here. */
+async function leaveDroppedCall(job: JobRow, actor: string): Promise<void> {
+  try {
+    const at = await runs.droppedCallAt(job.id)
+    if (!at) return
+    const c = await outreachPool().query(`SELECT * FROM outreach_contacts WHERE id = $1`, [job.contact_id])
+    if (c.rows[0]) await askTheTeam({ contact: c.rows[0] as OutreachContact, actor }, wantsCall(at))
+  } catch (e) {
+    console.error(`[outreach] telling the team about the call job ${job.id} had promised failed:`, (e as Error)?.message)
+  }
 }
 
 /** A failed or cancelled job goes back in the queue, due now, with its attempts reset. */
@@ -361,6 +392,36 @@ export async function setJobStatus(id: string, status: 'queued' | 'active' | 'wa
 /** The job a run serves, or null (a Showcase lead run, or no run). */
 export async function jobOfRun(run: Pick<AgentRunRow, 'job_id'> | null): Promise<JobRow | null> {
   return run?.job_id ? getJobById(run.job_id) : null
+}
+
+/** The job a call was placed or answered for, open or closed; a ring-back's is that of the call it replaces. Null for a call without one. */
+export async function jobOfCall(callId: string): Promise<JobRow | null> {
+  const r = await outreachPool().query(
+    `WITH RECURSIVE line(id) AS (
+       SELECT $1::uuid
+       UNION SELECT (e.data->>'fromCallId')::uuid FROM line l JOIN outreach_events e ON e.call_id = l.id AND e.kind = 'redial'
+     )
+     SELECT j.* FROM line l
+       JOIN outreach_events e ON e.call_id = l.id AND e.kind IN ('job_call', 'agent_call', 'inbound_call_answered')
+       JOIN outreach_jobs j ON j.id = (e.data->>'jobId')::uuid LIMIT 1`,
+    [callId]
+  )
+  return r.rows[0] ? toJob(r.rows[0]) : null
+}
+
+/**
+ * A workflow step waits for this job's call to end, and rings again by itself: that call names its run. A job the workflow handed to
+ * an agent has no such call, so its agent does the ringing.
+ */
+export async function isStepJob(job: Pick<JobRow, 'id' | 'contact_id' | 'source_ref'>, call: { workflow_run_id?: string | null } | null): Promise<boolean> {
+  if (!job.source_ref?.startsWith('workflow:')) return false
+  if (call) return !!call.workflow_run_id
+  const r = await outreachPool().query(
+    `SELECT 1 FROM outreach_events e JOIN outreach_calls c ON c.id = e.call_id
+      WHERE e.contact_id = $1 AND e.kind IN ('job_call', 'agent_call', 'inbound_call_answered') AND e.data->>'jobId' = $2 AND c.workflow_run_id IS NOT NULL LIMIT 1`,
+    [job.contact_id, job.id]
+  )
+  return !!r.rows[0]
 }
 
 /** The job the contact is in the middle of (active or waiting), if any. */

@@ -264,9 +264,15 @@ export async function followRingBack(contactId: string, fromCallId: string, toCa
       `SELECT * FROM workflow_runs WHERE subject_type = 'contact' AND subject_id = $1 AND status = 'waiting' AND wait->>'event' = 'call.ended' AND wait->'match'->>'callId' = $2`,
       [contactId, fromCallId]
     )
-    for (const row of r.rows ?? []) {
-      const run = toRun(row)
-      const moved = await keepWaiting(run.id, { keepWaiting: true, match: { ...run.wait?.match, callId: toCallId }, progress: { callId: toCallId } }, run.wait?.nodeId ?? null)
+    // A run that forked waits per branch.
+    const b = await outreachPool().query(
+      `SELECT r.*, b.id AS branch_id, b.wait AS branch_wait FROM workflow_run_branches b JOIN workflow_runs r ON r.id = b.run_id
+        WHERE r.subject_type = 'contact' AND r.subject_id = $1 AND r.status IN ('running', 'waiting') AND b.status = 'waiting' AND b.wait->>'event' = 'call.ended' AND b.wait->'match'->>'callId' = $2`,
+      [contactId, fromCallId]
+    )
+    for (const row of [...(r.rows ?? []), ...(b.rows ?? [])]) {
+      const run = toRun(row.branch_id ? { ...row, wait: row.branch_wait } : row)
+      const moved = await keepWaiting(run.id, { keepWaiting: true, match: { ...run.wait?.match, callId: toCallId }, progress: { callId: toCallId } }, run.wait?.nodeId ?? null, row.branch_id ?? null)
       // The run holds its lease: the inbox keeps trying, and the call node moves its wait when the event reaches it.
       if (!moved) await emitWorkflowEvent({ kind: 'call.ringback', subjectType: 'contact', subjectId: contactId, data: { callId: fromCallId, toCallId }, dedupeKey: `ringback:${fromCallId}:${toCallId}` })
     }

@@ -10,6 +10,7 @@ vi.mock('@controller/lib/outreach/workflows/nodes/shared', () => ({
   fromTool: (o: { ok: boolean }) => ({ kind: 'next', port: o.ok ? 'ok' : 'error', output: o }),
   errText: (e: any) => String(e?.message || 'error'),
   minutesOf: (v: unknown, f: number) => (Number.isFinite(Number(v)) && v !== '' && v != null ? Number(v) : f),
+  stopNote: (c: any) => (c.contact?.opted_out_at ? 'They asked not to be contacted again. ' : ''),
 }))
 vi.mock('@controller/lib/outreach/workflows/nodes/send-once', () => ({ sendOnce: (_ctx: unknown, _o: unknown, send: () => Promise<unknown>) => send() }))
 vi.mock('@controller/lib/outreach/whatsapp', () => ({ withWaSender: (s: unknown, fn: () => unknown) => (h.sender(s), fn()), sendLibraryTemplate: (...a: unknown[]) => h.lib(...a) }))
@@ -251,6 +252,15 @@ describe('notify.staff', () => {
     expect(h.bell).toHaveBeenCalledWith(expect.objectContaining({ title: 'Batch finished', link: '/workflows/runs/r1' }))
   })
 
+  it('says first when they asked to be left alone', async () => {
+    const c = ctx({ title: 'No answer', message: 'Ring them by hand.' })
+    c.contact.opted_out_at = NOW.toISOString()
+    await notifyStaff.execute(c)
+    c.config.message = ''
+    await notifyStaff.execute(c)
+    expect(h.bell.mock.calls.map(([n]) => n.message)).toEqual(['They asked not to be contacted again. Ring them by hand.', 'They asked not to be contacted again.'])
+  })
+
   it('an unknown importance is info, an empty title is an error', async () => {
     await notifyStaff.execute(ctx({ title: 'x', severity: 'dramatic' }))
     expect(h.bell.mock.calls[0][0]).toMatchObject({ severity: 'info', message: null })
@@ -272,6 +282,14 @@ describe('human.approval', () => {
       output: { status: 'pending', title: 'Refund', details: 'order JS-1', approvalsNeeded: 1, approvals: [] },
     })
     expect(h.bell).toHaveBeenCalledWith(expect.objectContaining({ title: 'Approval needed: Refund', severity: 'warning', link: '/workflows/runs/r1' }))
+  })
+
+  it('says first when they asked to be left alone', async () => {
+    const c = ctx({ title: 'Refund', details: 'order JS-1' })
+    c.contact.opted_out_at = NOW.toISOString()
+    const details = 'They asked not to be contacted again. order JS-1'
+    expect(await humanApproval.execute(c)).toMatchObject({ output: { details } })
+    expect(h.bell).toHaveBeenCalledWith(expect.objectContaining({ message: details }))
   })
 
   it('still parks when the bell fails, and clamps the approvals needed to 1..5', async () => {

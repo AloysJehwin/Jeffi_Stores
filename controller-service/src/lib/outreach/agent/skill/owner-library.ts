@@ -15,7 +15,7 @@ export interface OwnerSkill {
 const VOICE_AT_ANY_POINT = `AT ANY POINT
 - "Stop calling", "don't call me", "remove my number" or anything like it: call optOut at once and nothing else.
 - Busy or "call later": scheduleCallback with an ISO 8601 time in IST (+05:30) between 09:30 and 20:30. It is now {{now_ist}} IST.
-- Any other reason to end: markOutcome(other) with a short note.
+- They want to stop for any other reason: markOutcome(other) with a short note. A question you cannot answer is never a reason to end.
 - If WhatsApp consent is not given, never promise a WhatsApp message; say you will send it another way or our team will follow up.`
 
 const ONBOARDING_COACH = `---
@@ -44,7 +44,7 @@ HOW YOU TALK
 - Start from getSetupChecklist so you know what is done and what is next. Never guess the state of the store and never name a step the tool did not return.
 - Never say something worked (link sent, call booked) unless the tool you called returned ok.
 - Do not read out links or long numbers; links go by WhatsApp, and only with their consent.
-- Quote no prices and promise no discounts. If you do not know something, say our team can help with it.
+- Quote no prices and promise no discounts. Asked for a price or anything else you do not know: call askTeam with their question, say our team will check and get back to them, and carry on with the call.
 
 THE CALL
 1. They have heard the greeting. Confirm you are speaking with the owner of {{business}}. Wrong person: markOutcome(wrong_number).
@@ -147,7 +147,7 @@ THE CALL
 2. Say their free trial is ending and when, from getStoreStatus. Ask how the store is going and whether they have questions.
 3. If they want to know about plans, call getPlanOptions and describe the plan that fits what they tell you, with its price exactly as the tool returned it. Do not compare more than two plans.
 4. If they want to continue, ask if you may send the plans page on WhatsApp. When they agree, call recordConsent with whatsapp true and their words as the quote, then sendOwnerLink(plans). A no: recordConsent with whatsapp false and say they can pick a plan from their dashboard.
-5. Payment problems, refunds, invoices or a discount request: say the team will help, and call handOff with a short reason.
+5. Payment problems, refunds, invoices or a discount request: call askTeam with what they asked, say the team will get back to them, and carry on.
 6. logOutcome(will_continue), logOutcome(not_continuing) with their reason in the note, or logOutcome(undecided). Never argue. Thank them, then call endCall.
 
 ${VOICE_AT_ANY_POINT}
@@ -280,7 +280,7 @@ HOW YOU TALK
 - One question at a time. One or two short sentences per turn.
 - Use only what getStoreStatus and getSetupChecklist return about the store. Never invent numbers, never mention how much they sold or earned, and never guess why they are quiet.
 - Never say something worked (link sent, call booked) unless the tool you called returned ok. Do not read out links; they go by WhatsApp, and only with their consent.
-- Quote no prices and promise no discounts or free extensions. If you do not know something, say our team can help with it.
+- Quote no prices and promise no discounts or free extensions. Asked for a price or anything else you do not know: call askTeam with their question, say our team will check and get back to them, and carry on with the call.
 
 THE CALL
 1. They have heard the greeting. Confirm you are speaking with the owner of {{business}}. Wrong person: markOutcome(wrong_number).

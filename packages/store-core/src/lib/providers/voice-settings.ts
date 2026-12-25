@@ -20,7 +20,8 @@ export const AZURE_SPEECH_REGIONS = ['centralindia', 'southindia', 'westindia', 
 export const DEFAULT_AZURE_SPEECH_REGION = 'centralindia'
 
 export const SARVAM_STT_MODELS = ['saaras:v3', 'saaras:v4'] as const
-export const SARVAM_TTS_MODELS = ['bulbul:v3', 'bulbul:v2'] as const
+/** What the settings offer. bulbul:v2 is retired: a saved one still loads, and voice-service speaks it with v3. */
+export const SARVAM_TTS_MODELS = ['bulbul:v3'] as const
 
 /** The Haiku ID the AI gateway uses (ai-platform/gateway/src/config.ts). */
 export const DEFAULT_VOICE_LLM = 'claude-haiku-5-5'

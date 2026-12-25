@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 
 // The hand-off's "Open a Team WhatsApp chat": the chat opens after a successful hand-off and never undoes it.
 const h = vi.hoisted(() => ({ callTool: vi.fn(), open: vi.fn() }))
-vi.mock('@controller/lib/outreach/workflows/nodes/shared', () => ({ callTool: (...a: unknown[]) => h.callTool(...a), fromTool: vi.fn() }))
+vi.mock('@controller/lib/outreach/workflows/nodes/shared', () => ({ callTool: (...a: unknown[]) => h.callTool(...a), fromTool: vi.fn(), stopNote: () => '' }))
 vi.mock('@controller/lib/team-whatsapp/handoff', () => ({ BIND_HREF: '/providers/numbers#team', openHandoffChat: (...a: unknown[]) => h.open(...a) }))
 
 import { contactHandoff } from '@controller/lib/outreach/workflows/nodes/contact'
@@ -20,7 +20,7 @@ beforeEach(() => {
 describe('contactHandoff with a Team WhatsApp chat', () => {
   it('off (the default): hands off as before, no chat', async () => {
     expect(await contactHandoff.execute(ctx({ reason: 'wants a person' }))).toEqual({ kind: 'next', port: 'out', output: { reason: 'wants a person' } })
-    expect(h.callTool).toHaveBeenCalledWith(expect.anything(), 'handOff', { reason: 'wants a person' })
+    expect(h.callTool).toHaveBeenCalledWith(expect.anything(), 'handOff', { reason: 'wants a person', why: 'other' })
     expect(h.open).not.toHaveBeenCalled()
   })
 

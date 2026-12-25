@@ -34,6 +34,7 @@ export const OUTREACH_CONTACTS_FIELDS = defineFields({
   consent: { label: 'WhatsApp consent', type: 'select', section: 'Progress', options: YES_NO },
   has_site: { label: 'Has site', type: 'select', section: 'Progress', options: YES_NO },
   handed_off: { label: 'Handed off', type: 'select', section: 'Progress', options: YES_NO },
+  open_question: { label: 'Waiting for our answer', type: 'select', section: 'Progress', options: YES_NO },
   dnd: { label: 'DND status', type: 'multi-select', section: 'Progress', options: options(OUTREACH_CONTACT_DND) },
   attempts: { label: 'Attempts', type: 'range', section: 'Progress' },
 })
