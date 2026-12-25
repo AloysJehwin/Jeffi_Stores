@@ -244,12 +244,17 @@ export default function SupplierProductsPanel({
                 </button>
               ) : undefined
             }
-            empty={{
-              bare: true,
-              title: t('purchaseOrders.supplierProducts.empty'),
-              body: t('purchaseOrders.supplierProducts.emptyHint'),
-              action: { label: t('purchaseOrders.supplierProducts.openCatalogue'), href: ap(`/admin/suppliers/${supplierId}?tab=products`) },
-            }}
+            // Every catalogue row stays listed, so an empty table with rows loaded is the search finding nothing.
+            empty={
+              rows.length
+                ? { bare: true, title: t('purchaseOrders.supplierProducts.noMatch') }
+                : {
+                    bare: true,
+                    title: t('purchaseOrders.supplierProducts.empty'),
+                    body: t('purchaseOrders.supplierProducts.emptyHint'),
+                    action: { label: t('purchaseOrders.supplierProducts.openCatalogue'), href: ap(`/admin/suppliers/${supplierId}?tab=products`) },
+                  }
+            }
           />
         )}
       </Card>

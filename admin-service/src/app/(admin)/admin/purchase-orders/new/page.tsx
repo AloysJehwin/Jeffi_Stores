@@ -42,7 +42,7 @@ const btnPrimary =
 const btnSecondary =
   'control-sm border border-border-default bg-surface hover:bg-surface-secondary text-foreground font-medium transition-colors'
 
-type Supplier = { id: string; name: string }
+type Supplier = { id: string; name: string; inter_state?: boolean }
 type POSearchMode = 'name' | 'sku' | 'category' | 'scanner'
 
 type POLineItem = {
@@ -838,14 +838,16 @@ export default function NewPOPage() {
     const inclGst = parseFloat(it.line_total_incl_gst) || 0
     return s + (it.gst_inclusive ? inclGst / (1 + gstRate / 100) : inclGst)
   }, 0)
-  const cgst = lineItems.reduce((s, it) => {
+  const gstTotal = lineItems.reduce((s, it) => {
     const gstRate = parseFloat(it.tax_rate) || 0
     const inclGst = parseFloat(it.line_total_incl_gst) || 0
     const exGst = it.gst_inclusive ? inclGst / (1 + gstRate / 100) : inclGst
-    return s + (exGst * gstRate) / 200
+    return s + (exGst * gstRate) / 100
   }, 0)
-  const sgst = cgst
-  const rawTotal = taxableValue + cgst + sgst
+  // A supplier in another state charges IGST; one in the store's state, CGST and SGST in halves.
+  const interState = !!suppliers.find(s => s.id === form.supplier_id)?.inter_state
+  const taxRows: Array<[string, number]> = interState ? [['IGST', gstTotal]] : [['CGST', gstTotal / 2], ['SGST', gstTotal / 2]]
+  const rawTotal = taxableValue + gstTotal
   // Orders in rupees are rounded off to the rupee; other currencies keep their cents, as the saved order does.
   const poTotal = india ? Math.round(rawTotal) : rawTotal
   const roundOff = poTotal - rawTotal
@@ -1381,16 +1383,13 @@ export default function NewPOPage() {
                     <span>{t('purchaseOrders.form.taxableValue')}</span>
                     <span>₹{fmtINR2(taxableValue)}</span>
                   </div>
-                  <div className="flex justify-between text-xs text-foreground-secondary">
-                    {/* i18n-ignore */}
-                    <span>CGST</span>
-                    <span>₹{fmtINR2(cgst)}</span>
-                  </div>
-                  <div className="flex justify-between text-xs text-foreground-secondary">
-                    {/* i18n-ignore */}
-                    <span>SGST</span>
-                    <span>₹{fmtINR2(sgst)}</span>
-                  </div>
+                  {taxRows.map(([label, amount]) => (
+                    <div key={label} className="flex justify-between text-xs text-foreground-secondary">
+                      {/* i18n-ignore */}
+                      <span>{label}</span>
+                      <span>₹{fmtINR2(amount)}</span>
+                    </div>
+                  ))}
                   </>
                   )}
                   {Math.abs(roundOff) >= 0.005 && (

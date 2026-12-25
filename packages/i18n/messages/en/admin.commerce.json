@@ -4896,6 +4896,7 @@
       "addSuggested": "Add suggested ({count})",
       "empty": "No products in this supplier's catalogue yet",
       "emptyHint": "Add the products they supply, with price, MOQ and lead time, on the supplier's page.",
+      "noMatch": "No product in this supplier's catalogue matches your search",
       "openCatalogue": "Open catalogue",
       "loadFailed": "Could not load this supplier's products.",
       "addedToast": "{count, plural, one {{count} product added} other {{count} products added}}"

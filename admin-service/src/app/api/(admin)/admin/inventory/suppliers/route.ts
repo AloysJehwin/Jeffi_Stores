@@ -27,6 +27,13 @@ const PostSchema = z.object({
 
 export const dynamic = 'force-dynamic'
 
+// A supplier registered in another state than the store: its purchase orders carry IGST. Both states come from the
+// GSTINs' first two digits (the store's state code setting when it has none); unknown on either side counts as the same.
+const STORE_STATE = `COALESCE(
+    (SELECT SUBSTRING(UPPER(TRIM(value)) FROM '^([0-9]{2})[A-Z]') FROM site_settings WHERE key = 'business_gstin' LIMIT 1),
+    (SELECT LPAD(SUBSTRING(TRIM(value) FROM '^([0-9]{1,2})$'), 2, '0') FROM site_settings WHERE key = 'business_state_code' LIMIT 1))`
+const INTER_STATE = `COALESCE(SUBSTRING(UPPER(TRIM(s.gstin)) FROM '^([0-9]{2})[A-Z]') <> ${STORE_STATE}, false)`
+
 export async function GET(request: NextRequest) {
   try {
     const admin = await authenticateAdmin(request)
@@ -48,7 +55,7 @@ export async function GET(request: NextRequest) {
     const total = countRow?.total || 0
 
     const rows = await queryMany(
-      `SELECT s.*, (SELECT COUNT(*)::int FROM purchase_orders po WHERE po.supplier_id = s.id) AS po_count
+      `SELECT s.*, (SELECT COUNT(*)::int FROM purchase_orders po WHERE po.supplier_id = s.id) AS po_count, ${INTER_STATE} AS inter_state
        FROM suppliers s
        ${w.where}
        ${sortClause(searchParams, { sorts: SUPPLIER_SORTS, defaultSql: 's.name', tiebreak: 's.id' })}
