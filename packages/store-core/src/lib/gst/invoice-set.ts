@@ -1,5 +1,5 @@
 import { ORDER_CHANGE, moneyBack } from '@/lib/finance/money-back'
-import { STORE_TZ, inStoreDays } from '@/lib/finance/store-days'
+import { STORE_TODAY, STORE_TZ, inStoreDays } from '@/lib/finance/store-days'
 
 // The invoices the GST returns count, one rule for every place that says how much GST the store charged in a period:
 // the GST page and its exports, Finance, the P&L, the dashboard and the assistant. Every numbered invoice of the period,
@@ -31,15 +31,24 @@ export const gstCashSale = (cs: string, from: string, to: string) =>
 export const ORDER_PAID = (o: string) => `${o}.payment_status IN ('paid', 'cod_collected', 'refunded', 'partially_refunded')`
 export const CASH_SALE_PAID = (cs: string) => `COALESCE(NULLIF(${cs}.payment_status, ''), 'paid') = 'paid'`
 
-/** One row per invoice the returns count: kind, id, source, at (invoice date), taxable, tax, paid. */
+/** One row per invoice the returns count: kind, id, source, at (invoice date), taxable, tax, cgst, sgst, igst, paid. */
 export const gstInvoices = (from: string, to: string) => `
     SELECT 'order' AS kind, o.id, o.source, o.invoice_date AS at, COALESCE(o.taxable_amount, 0) AS taxable,
-           COALESCE(o.cgst_amount, 0) + COALESCE(o.sgst_amount, 0) + COALESCE(o.igst_amount, 0) AS tax, ${ORDER_PAID('o')} AS paid
+           COALESCE(o.cgst_amount, 0) + COALESCE(o.sgst_amount, 0) + COALESCE(o.igst_amount, 0) AS tax,
+           COALESCE(o.cgst_amount, 0) AS cgst, COALESCE(o.sgst_amount, 0) AS sgst, COALESCE(o.igst_amount, 0) AS igst, ${ORDER_PAID('o')} AS paid
       FROM orders o WHERE ${gstOrder('o', from, to)}
     UNION ALL
     SELECT 'cash_sale', cs.id, 'cash_sale', cs.invoice_date, COALESCE(cs.taxable_amount, 0),
-           COALESCE(cs.cgst_amount, 0) + COALESCE(cs.sgst_amount, 0) + COALESCE(cs.igst_amount, 0), ${CASH_SALE_PAID('cs')}
+           COALESCE(cs.cgst_amount, 0) + COALESCE(cs.sgst_amount, 0) + COALESCE(cs.igst_amount, 0),
+           COALESCE(cs.cgst_amount, 0), COALESCE(cs.sgst_amount, 0), COALESCE(cs.igst_amount, 0), ${CASH_SALE_PAID('cs')}
       FROM cash_sales cs WHERE ${gstCashSale('cs', from, to)}`
+
+/**
+ * For a figure with no period end (a dashboard measure, the invoices overview): numbered order `o` is not one the returns
+ * count, a draft or refunded in full by the end of its month (refunds read up to today). Only a refunded order's money is read.
+ */
+export const gstLeftOut = (o: string) =>
+  `(${o}.status = 'draft' OR (${o}.payment_status IN ('refunded', 'partially_refunded') AND ${refundedInFull(o, STORE_TODAY)}))`
 
 /** The GST the store charged in [from, to]: tax, taxable, invoices (one row). */
 export const gstTotals = (from: string, to: string) =>

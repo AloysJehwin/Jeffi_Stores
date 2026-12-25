@@ -10,6 +10,7 @@ export const inStoreDays = (expr: string, from: string, to: string) =>
 export const beforeStoreDay = (expr: string, day: string) => `${expr} < (${day}::date::timestamp AT TIME ZONE ${STORE_TZ})`
 
 /** The store's day a timestamp falls on. */
+export const STORE_TODAY = `(NOW() AT TIME ZONE ${STORE_TZ})::date`
 export const storeDay = (expr: string) => `(${expr} AT TIME ZONE ${STORE_TZ})::date`
 
 /** The store's month a timestamp falls on, as YYYY-MM. */
