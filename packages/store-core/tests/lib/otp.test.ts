@@ -20,7 +20,10 @@ import {
   checkSendOtpRateLimit,
   recordSendOtp,
   resetSendOtpCounter,
+  storePhoneOTP,
+  verifyPhoneOTP,
 } from '@/lib/auth/otp'
+import { shopCodeKey } from '@/lib/auth/shop-code-key'
 import redis from '@/lib/shared/redis'
 
 const mockRedis = vi.mocked(redis)
@@ -188,5 +191,34 @@ describe('resetSendOtpCounter', () => {
     await resetSendOtpCounter('user@test.com')
     expect(mockRedis.del).toHaveBeenCalledWith('otp:lastSend:user@test.com')
     expect(mockRedis.del).toHaveBeenCalledWith('otp:sendCount:user@test.com')
+  })
+})
+
+describe('a code opens only the door it was sent for', () => {
+  beforeEach(() => {
+    const kept = new Map<string, string>()
+    mockRedis.get = vi.fn(async (k: string) => kept.get(k) ?? null) as any
+    mockRedis.set = vi.fn(async (k: string, v: string) => (kept.set(k, v), 'OK')) as any
+    mockRedis.del = vi.fn(async (k: string) => Number(kept.delete(k))) as any
+    mockRedis.incr = vi.fn().mockResolvedValue(1)
+    mockRedis.ttl = vi.fn().mockResolvedValue(600)
+  })
+
+  it('shop sign-in codes', async () => {
+    const email = 'owner@example.com'
+    await storeOTP(shopCodeKey(email, 'customer'), '123456')
+    // The owner console and admin panel, the staff page, the certificate portal and the shop's other doors.
+    for (const key of [email, `staff:${email}`, `certportal:${email}`, shopCodeKey(email, 'business'), shopCodeKey(email, 'signup')])
+      expect((await verifyOTP(key, '123456')).valid, key).toBe(false)
+    expect((await verifyOTP(shopCodeKey('Owner@Example.com', 'customer'), '123456')).valid).toBe(true)
+  })
+
+  it("the shop's number checks and the owner console's", async () => {
+    await storePhoneOTP('9876543210', '123456', 'shop')
+    await storePhoneOTP('9876543211', '654321')
+    expect((await verifyPhoneOTP('9876543210', '123456')).valid).toBe(false)
+    expect((await verifyPhoneOTP('9876543211', '654321', 'shop')).valid).toBe(false)
+    expect((await verifyPhoneOTP('9876543210', '123456', 'shop')).valid).toBe(true)
+    expect((await verifyPhoneOTP('9876543211', '654321')).valid).toBe(true)
   })
 })

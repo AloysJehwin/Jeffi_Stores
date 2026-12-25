@@ -5,7 +5,8 @@ import { routeFor } from '@/lib/service-routing'
 import { matchIngress } from '../../../../packages/store-core/tests/helpers/traefik-match'
 import { platformIngressRoutes, renderPlatformRoutes, ROUTES_PATH } from '../../../../deploy/k8s/gen-routes'
 
-const PLATFORM_DIR = join(__dirname, '../../../../deploy/k8s/platform')
+const K8S_DIR = join(__dirname, '../../../../deploy/k8s')
+const PLATFORM_DIR = join(K8S_DIR, 'platform')
 
 const PATHS = [
   '/', '/products/drill', '/api/products', '/api/admin/orders', '/api/admin/ecom/kyc', '/api/cron/cancel-stale-orders',
@@ -37,9 +38,27 @@ describe('platform routes (49-routes.yaml)', () => {
     })
   }
 
-  it('sends CloudFront (plain HTTP to the apex) where the apex goes', () => {
-    const web = platformIngressRoutes().filter(o => o.spec.entryPoints.includes('web'))
-    for (const path of PATHS) expect(matchIngress(web, 'jeffistores.in', path)?.route.services[0].name).toBe(`jeffi-stores-${routeFor('jeffistores.in', path)}-service`)
+  it('serves the apps over HTTPS only; :80 is left to the redirect', () => {
+    const others: string[] = []
+    for (const f of (readdirSync(K8S_DIR, { recursive: true }) as string[]).filter(f => f.endsWith('.yaml'))) {
+      for (const doc of readFileSync(join(K8S_DIR, f), 'utf8').split(/^---$/m)) {
+        if (!/^kind: IngressRoute$/m.test(doc) || /^ +entryPoints: \["?websecure"?\]$/m.test(doc)) continue
+        others.push(/^metadata:[\s{]*"?name"?: *"?([\w-]+)/m.exec(doc)?.[1] ?? f)
+      }
+    }
+    expect(others).toEqual(['http-to-https'])
+  })
+
+  it('clears certificate headers first, and passes a verified certificate on only where one is required', () => {
+    for (const o of platformIngressRoutes()) {
+      const admin = o.metadata.name === 'jeffi-stores-admin'
+      expect(o.spec.tls, o.metadata.name).toEqual(admin ? { options: { name: 'platform-mtls', namespace: 'jeffi-edge' } } : {})
+      for (const r of o.spec.routes) {
+        const names = (r.middlewares ?? []).map(m => m.name)
+        expect(names[0], `${o.metadata.name}: ${r.match}`).toBe('strip-client-cert')
+        expect(names.includes('pass-client-cert'), `${o.metadata.name}: ${r.match}`).toBe(admin)
+      }
+    }
   })
 
   const named = (o: any) => (o?.route.middlewares ?? []).map((m: any) => m.name).filter((n: string) => n.startsWith('class-'))
@@ -61,8 +80,6 @@ describe('platform routes (49-routes.yaml)', () => {
     expect(cls('jeffistores.in', '/storefront/v4/orders', 'POST')).toEqual(['class-webhook-cf'])
     expect(cls('admin.jeffistores.in', '/orders')).toEqual(['class-admin'])
     expect(cls('jeffistores.in', '/_next/static/chunks/a.js')).toEqual(['class-static-cf'])
-    const web = platformIngressRoutes().filter(o => o.spec.entryPoints.includes('web'))
-    expect(named(matchIngress(web, 'jeffistores.in', '/api/auth/login', 'POST'))).toEqual(['class-auth-cf'])
   })
 
   // Class splits share their rule's priority, so no two may match one request.

@@ -21,16 +21,7 @@ const FRONTED = [ROOT, `www.${ROOT}`, `forms.${ROOT}`]
 
 const INGRESS: { name: string; entryPoints: string[]; groups: HostGroup[]; middlewares?: { name: string; namespace: string }[]; band: number; cloudFront?: boolean; tls?: object }[] = [
   {
-    // CloudFront's plain-HTTP origin route. The distribution connects over HTTPS now, so this takes no traffic; it stays
-    // so that setting the origin back to HTTP is not an outage.
-    name: 'jeffi-stores-cloudfront-origin',
-    entryPoints: ['web'],
-    groups: [{ classes: ['store'], match: hostMatch([ROOT, `www.${ROOT}`]) }],
-    band: PRIORITY_BAND.named,
-    cloudFront: true,
-  },
-  {
-    // CloudFront's HTTPS origin route: the same hosts as above plus forms., on the chains keyed on the viewer address.
+    // CloudFront's origin route, on the chains keyed on the viewer address.
     name: 'jeffi-stores-cloudfront-tls',
     entryPoints: ['websecure'],
     groups: [{ classes: ['store'], match: hostMatch(FRONTED) }],

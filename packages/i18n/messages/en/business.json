@@ -390,12 +390,10 @@
     "orEmail": "or continue with email",
     "email": {
       "label": "Business Email",
-      "sendVia": "Send OTP via",
       "sending": "Sending…"
     },
     "channels": {
-      "email": "Email",
-      "whatsapp": "Business WhatsApp"
+      "email": "Email"
     },
     "mobile": {
       "label": "Mobile Number",
@@ -403,12 +401,9 @@
     },
     "otp": {
       "sentEmail": "We've sent a 6-digit code to <b>{email}</b>",
-      "sentSms": "We've sent a 6-digit code via SMS to <b>+91 ••••• {last4}</b>",
-      "sentWhatsapp": "We've sent a 6-digit code via Business WhatsApp to <b>+91 ••••• {last4}</b>",
       "code": "Verification Code",
       "resendIn": "Resend in {seconds}s",
       "resend": "Resend Code",
-      "changeChannel": "Change Channel",
       "changeEmail": "Change email",
       "signingIn": "Signing in…",
       "submit": "Sign In"

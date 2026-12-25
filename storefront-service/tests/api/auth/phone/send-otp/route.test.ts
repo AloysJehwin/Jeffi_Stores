@@ -71,9 +71,9 @@ describe('POST /api/auth/phone/send-otp', () => {
     const res = await post({ phone: '+91 98765-43210' })
     expect(res.status).toBe(200)
     expect(await res.json()).toEqual({ message: 'OTP sent', channel: 'whatsapp', nextCooldown: 60 })
-    expect(otp.storePhoneOTP).toHaveBeenCalledWith('9876543210', '123456')
+    expect(otp.storePhoneOTP).toHaveBeenCalledWith('9876543210', '123456', 'shop')
     expect(deliverPhoneOtp).toHaveBeenCalledWith({ phone: '9876543210', otp: '123456', email: 'a@b.test', name: 'Asha' })
-    expect(otp.recordSendPhoneOtp).toHaveBeenCalledWith('9876543210')
+    expect(otp.recordSendPhoneOtp).toHaveBeenCalledWith('9876543210', 'shop')
   })
 
   it('500s without recording the send when no channel delivers', async () => {
