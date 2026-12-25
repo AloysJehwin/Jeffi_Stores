@@ -2,7 +2,6 @@ import { NextRequest, NextResponse } from 'next/server'
 import { requireAdminScope } from '@/lib/auth/jwt'
 import { MAX_SPAN_DAYS, isDate, spanDays } from '@/lib/overview/period'
 import { storePeriod } from '@/lib/overview/store-period'
-import { getStoreRegion } from '@/lib/region/store-region-server'
 import { getReceivablesOverview } from './summary'
 
 export const dynamic = 'force-dynamic'
@@ -20,10 +19,8 @@ export async function GET(request: NextRequest) {
       { status: 400 }
     )
   try {
-    const period = await storePeriod(from, to)
-    // A store abroad counts an invoice's days on its own clock.
-    const { isIndia } = await getStoreRegion()
-    return NextResponse.json(await (isIndia ? getReceivablesOverview(period) : getReceivablesOverview(period, true)))
+    // An invoice's days are the store's own, in its zone.
+    return NextResponse.json(await getReceivablesOverview(await storePeriod(from, to)))
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : 'Internal server error'
     return NextResponse.json({ error: msg }, { status: 500 })

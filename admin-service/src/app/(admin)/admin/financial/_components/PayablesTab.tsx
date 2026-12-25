@@ -11,7 +11,7 @@ import DatePicker from '@/components/ui/DatePicker'
 import { ap } from '@/lib/shared/admin-path'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { Banner, Dialog, FormField, Kpi, NumberInput, Section, Table, TextInput, useActionToast, type Col, SplitRow } from '@/components/admin/kit'
-import { useOverviewData } from '@/components/admin/kit/period'
+import { useOverviewData, useStoreDay } from '@/components/admin/kit/period'
 import { CardTable } from '@/components/admin/kit/card-table'
 import { PayablesTabSkeleton } from './FinanceSkeletons'
 import { KeyedTrendCard, type TrendPoint } from '@/components/admin/kit/charts'
@@ -198,7 +198,7 @@ function Body({ d, canWrite, onPay }: { d: Overview; canWrite: boolean; onPay: (
       render: r =>
         r.due_date ? (
           <span className={r.days_overdue ? 'text-red-500 dark:text-red-400' : 'text-foreground-muted'}>
-            {r.due_date}
+            {fmt.date(r.due_date, { day: '2-digit', month: 'short', year: 'numeric' })}
             {r.days_overdue ? ` · ${t('financial.payables.daysLate', { days: r.days_overdue })}` : ''}
           </span>
         ) : (
@@ -421,9 +421,11 @@ function AddBillDialog({ onClose, onSaved }: { onClose: () => void; onSaved: () 
 function PayModalHost({ bill, onClose }: { bill: Bill; onClose: () => void }) {
   const t = useTranslations('admin.commerce')
   const toast = useActionToast()
+  // The store's today: a UTC date proposed yesterday's date before 05:30 in India.
+  const { today } = useStoreDay()
   const [payForm, setPayForm] = useState({
     amount: remaining(bill).toFixed(2),
-    payment_date: new Date().toISOString().slice(0, 10),
+    payment_date: today,
     payment_method: 'bank_transfer',
     reference: '',
   })

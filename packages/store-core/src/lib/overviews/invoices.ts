@@ -16,10 +16,12 @@ import {
   type Row,
 } from './sales-documents'
 import { CURRENCY_COL, amountParam, billsInRupees, wholeMoney } from './store-figures'
+import { gstLeftOut } from '@/lib/gst/invoice-set'
 
 // Invoices = numbered orders (not cash_sale-sourced) plus numbered cash sales, the same union the
 // invoice list shows. A cancelled order or cash sale is a voided invoice. Unpaid ages from the
-// invoice date (no credit terms are stored), like Finance receivables.
+// invoice date (no credit terms are stored), like Finance receivables. Taxable value and GST follow the GST returns
+// (lib/gst/invoice-set.ts): an order they leave out carries none here.
 
 const PAID = `('paid', 'cod_collected')`
 const UNPAID = `('unpaid', 'partial', 'cod_pending')`
@@ -38,8 +40,8 @@ const INV = (f: InvoiceScope) => `inv AS (
   SELECT 'order'::text AS kind, o.id, o.invoice_number, o.invoice_date AS at,
          COALESCE(NULLIF(o.customer_name, ''), 'Customer') AS customer,
          NULLIF(TRIM(o.buyer_gstin), '') AS gstin, o.total_amount AS amount,
-         COALESCE(o.taxable_amount, 0) AS taxable,
-         COALESCE(o.cgst_amount, 0) + COALESCE(o.sgst_amount, 0) + COALESCE(o.igst_amount, 0) AS gst,
+         CASE WHEN ${gstLeftOut('o')} THEN 0 ELSE COALESCE(o.taxable_amount, 0) END AS taxable,
+         CASE WHEN ${gstLeftOut('o')} THEN 0 ELSE COALESCE(o.cgst_amount, 0) + COALESCE(o.sgst_amount, 0) + COALESCE(o.igst_amount, 0) END AS gst,
          o.payment_status, COALESCE(o.status, '') AS status, o.status = 'cancelled' AS voided,
          o.source, o.irn_status
     FROM orders o
@@ -86,7 +88,7 @@ const invoiceSql = (a: InvoiceScope, z: InvoiceScope) => ({
       SELECT oi.gst_rate AS rate, COALESCE(oi.taxable_amount, 0) AS taxable,
              COALESCE(oi.cgst_amount, 0) + COALESCE(oi.sgst_amount, 0) + COALESCE(oi.igst_amount, 0) AS gst
         FROM order_items oi JOIN orders o ON o.id = oi.order_id, b
-       WHERE o.invoice_number IS NOT NULL AND o.source <> 'cash_sale' AND o.status <> 'cancelled'
+       WHERE o.invoice_number IS NOT NULL AND o.source <> 'cash_sale' AND o.status <> 'cancelled' AND NOT ${gstLeftOut('o')}
          AND o.invoice_date >= b.c0 AND o.invoice_date < b.c1${a.o}
       UNION ALL
       SELECT csi.gst_rate, csi.taxable_amount, csi.cgst_amount + csi.sgst_amount + csi.igst_amount

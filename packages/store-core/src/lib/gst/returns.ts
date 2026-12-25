@@ -1,12 +1,14 @@
 import 'server-only'
-import { orderAddressJoinSql } from '@jeffi/gst'
+import { orderAddressJoinSql, stateFromCode } from '@jeffi/gst'
 import { queryMany, queryOne } from '@/lib/shared/db'
 import { round2 } from '@/lib/catalog/gst'
 import { MARKETPLACE_LABELS } from '@/lib/marketplace/sources'
+import { buyerStateCode } from '@/lib/shipping/buyer-state'
+import { CASH_SALE_PAID, ORDER_PAID, STORE_STATE_CODE, gstCashSale, gstOrder, refundsInPeriod } from './invoice-set'
 
-// GSTR-1 and GSTR-3B from paid, invoiced sales: orders (every channel) and counter cash sales.
-// The GST page and its exports both call these, so an export's totals are the page's totals under
-// the same period and revenue sources.
+// GSTR-1 and GSTR-3B from the period's invoices as invoice-set.ts counts them: orders (every channel) and counter
+// cash sales, paid or not. The GST page and its exports both call these, so an export's totals are the page's
+// totals under the same period and revenue sources.
 
 export const GST_SOURCE_LABELS: Record<string, string> = {
   online: 'Online store',
@@ -46,10 +48,17 @@ export interface GstInvoice {
   igst_amount: number | string
   total_amount: number | string
   buyer_state: string | null
+  buyer_postal_code?: string | null
+  /** A counter sale's: the store's own state. */
+  store_state_code?: string | null
+  /** GSTR-1's, as placeOfSupply writes it. */
+  place_of_supply?: string | null
   irn: string | null
   irn_ack_no: string | null
   irn_ack_dt: string | Date | null
   irn_status?: string | null
+  /** False while it waits for its money; it counts all the same. */
+  paid?: boolean
   items: GstItem[]
 }
 
@@ -63,6 +72,8 @@ export interface Gstr1Summary {
   totalIgst: number
   totalTax: number
   totalInvoiceValue: number
+  /** Invoices not paid yet. */
+  unpaidCount: number
 }
 
 export interface HsnRow {
@@ -113,6 +124,7 @@ export function summarizeGstr1(rows: GstInvoice[]): Gstr1Summary {
     totalIgst: igst,
     totalTax: round2(cgst + sgst + igst),
     totalInvoiceValue: sum(rows, 'total_amount'),
+    unpaidCount: rows.filter(r => r.paid === false).length,
   }
 }
 
@@ -200,38 +212,94 @@ const ORDER_ITEMS_JSON = `(SELECT json_agg(x.j ORDER BY x.grp, x.created_at) FRO
                  FROM order_item_addons ad WHERE ad.order_id = o.id
              ) x)`
 
-/** Every paid invoice (with its lines) in the period: orders of all channels plus cash sales. */
+// A counter sale is supplied at the store: its place of supply is the store's own state.
+const STORE_STATE = `(SELECT NULLIF(TRIM(value), '') FROM site_settings WHERE key = 'business_state' LIMIT 1)`
+
+/** GSTR-1's place of supply as the portal writes it, '33-Tamil Nadu': the buyer's state by name, else by PIN; a counter
+ *  sale's is the store's own. The state as typed when neither tells. */
+export function placeOfSupply(r: Pick<GstInvoice, 'buyer_state' | 'buyer_postal_code' | 'store_state_code'>): string | null {
+  const code = r.store_state_code || buyerStateCode({ state: r.buyer_state, postal_code: r.buyer_postal_code })
+  // The portal keeps 'and' small: '01-Jammu and Kashmir'.
+  const name = code ? stateFromCode(code).replace(/ And /g, ' and ') : ''
+  return name ? `${code}-${name}` : r.buyer_state
+}
+
+/** Every invoice the returns count (with its lines) in the period: orders of all channels plus cash sales. */
 export async function loadGstInvoices(from: string, to: string): Promise<GstInvoice[]> {
-  return queryMany<GstInvoice>(
+  const rows = await queryMany<GstInvoice>(
     `
     SELECT * FROM (
       SELECT 'order' AS kind, o.source, o.invoice_number, o.invoice_date, o.order_number, o.customer_name,
              NULLIF(TRIM(o.buyer_gstin), '') AS buyer_gstin, o.is_igst, o.taxable_amount, o.cgst_amount, o.sgst_amount,
-             o.igst_amount, o.total_amount, a.state AS buyer_state, o.irn, o.irn_ack_no, o.irn_ack_dt, o.irn_status,
-             ${ORDER_ITEMS_JSON} AS items
+             o.igst_amount, o.total_amount, a.state AS buyer_state, a.postal_code AS buyer_postal_code,
+             NULL::text AS store_state_code, o.irn, o.irn_ack_no, o.irn_ack_dt, o.irn_status,
+             ${ORDER_ITEMS_JSON} AS items, ${ORDER_PAID('o')} AS paid
         FROM orders o
         ${orderAddressJoinSql('a', 'o')}
-       WHERE o.invoice_date >= $1
-         AND o.invoice_date < ($2::date + interval '1 day')
-         AND o.invoice_number IS NOT NULL
-         AND o.payment_status = 'paid'
+       WHERE ${gstOrder('o', '$1', '$2')}
       UNION ALL
       SELECT 'cash_sale', 'cash_sale', cs.invoice_number, cs.invoice_date, cs.sale_number,
              COALESCE(NULLIF(cs.customer_name, ''), 'Walk-in Customer'), NULL, cs.is_igst, cs.taxable_amount,
-             cs.cgst_amount, cs.sgst_amount, cs.igst_amount, cs.total_amount, NULL, NULL, NULL, NULL, NULL,
-             (SELECT json_agg(${ITEM_JSON('ci')}) FROM cash_sale_items ci ${CATS('ci')} WHERE ci.sale_id = cs.id)
+             cs.cgst_amount, cs.sgst_amount, cs.igst_amount, cs.total_amount, ${STORE_STATE}, NULL, ${STORE_STATE_CODE}, NULL, NULL, NULL, NULL,
+             (SELECT json_agg(${ITEM_JSON('ci')}) FROM cash_sale_items ci ${CATS('ci')} WHERE ci.sale_id = cs.id), ${CASH_SALE_PAID('cs')}
         FROM cash_sales cs
-       WHERE cs.invoice_date >= $1
-         AND cs.invoice_date < ($2::date + interval '1 day')
-         AND cs.invoice_number IS NOT NULL
-         AND cs.payment_status = 'paid'
-         AND cs.status <> 'cancelled'
+       WHERE ${gstCashSale('cs', '$1', '$2')}
     ) inv
     WHERE inv.items IS NOT NULL
     ORDER BY inv.invoice_date ASC, inv.invoice_number ASC
   `,
     [from, to]
   )
+  return rows.map(r => ({ ...r, place_of_supply: placeOfSupply(r) }))
+}
+
+export interface RefundLine {
+  rate: number
+  taxable: number
+  cgst: number
+  sgst: number
+  igst: number
+}
+
+export interface GstRefund {
+  invoice_number: string
+  invoice_date: string | Date
+  refunded_at: string | Date
+  amount: number
+  source: string
+  /** All of the invoice's money went back. */
+  full: boolean
+  /** The invoice is not in the totals: cancelled, or refunded in full within its month. */
+  left_out: boolean
+  /** The taxable value and tax the refund holds, by rate. */
+  lines: RefundLine[]
+}
+
+/** Pure: what a refund of `amount` holds, rate by rate, in proportion to the invoice's total. */
+export function splitRefund(amount: number, total: number, lines: Partial<RefundLine>[] | null): RefundLine[] {
+  const share = total > 0 ? Math.min(amount / total, 1) : 0
+  return (lines ?? []).map(l => ({
+    rate: num(l.rate),
+    taxable: round2(num(l.taxable) * share),
+    cgst: round2(num(l.cgst) * share),
+    sgst: round2(num(l.sgst) * share),
+    igst: round2(num(l.igst) * share),
+  }))
+}
+
+/** Money that went back in the period on numbered invoices: the accountant enters a credit note for each. */
+export async function loadGstRefunds(from: string, to: string): Promise<GstRefund[]> {
+  const rows = await queryMany<any>(refundsInPeriod('$1', '$2'), [from, to])
+  return rows.map(r => ({
+    invoice_number: r.invoice_number,
+    invoice_date: r.invoice_date,
+    refunded_at: r.refunded_at,
+    amount: round2(num(r.amount)),
+    source: r.source ?? 'online',
+    full: !!r.full,
+    left_out: !!r.left_out,
+    lines: splitRefund(num(r.amount), num(r.total_amount), r.lines),
+  }))
 }
 
 export interface Gstr1Report {
@@ -243,10 +311,12 @@ export interface Gstr1Report {
   b2b: GstInvoice[]
   b2c: GstInvoice[]
   hsnSummary: HsnRow[]
+  /** Refunded in this period, not taken off above. */
+  refunds: GstRefund[]
 }
 
 export async function getGstr1(from: string, to: string, sources: string[] | null = null): Promise<Gstr1Report> {
-  const all = await loadGstInvoices(from, to)
+  const [all, refunds] = await Promise.all([loadGstInvoices(from, to), loadGstRefunds(from, to)])
   const rows = filterBySource(all, sources)
   return {
     period: { from, to },
@@ -256,6 +326,7 @@ export async function getGstr1(from: string, to: string, sources: string[] | nul
     b2b: rows.filter(r => r.buyer_gstin),
     b2c: rows.filter(r => !r.buyer_gstin),
     hsnSummary: buildHsnSummary(rows),
+    refunds: filterBySource(refunds, sources),
   }
 }
 
@@ -294,16 +365,12 @@ const INVOICE_SET = `
       SELECT o.id, 'order' AS kind, o.source, NULLIF(TRIM(o.buyer_gstin), '') AS buyer_gstin, o.is_igst,
              o.taxable_amount, o.cgst_amount, o.sgst_amount, o.igst_amount
         FROM orders o
-       WHERE o.invoice_date >= $1 AND o.invoice_date < ($2::date + interval '1 day')
-         AND o.invoice_number IS NOT NULL AND o.payment_status = 'paid'
-         AND EXISTS (SELECT 1 FROM order_items oi WHERE oi.order_id = o.id)
+       WHERE ${gstOrder('o', '$1', '$2')}
       UNION ALL
       SELECT cs.id, 'cash_sale', 'cash_sale', NULL, cs.is_igst,
              cs.taxable_amount, cs.cgst_amount, cs.sgst_amount, cs.igst_amount
         FROM cash_sales cs
-       WHERE cs.invoice_date >= $1 AND cs.invoice_date < ($2::date + interval '1 day')
-         AND cs.invoice_number IS NOT NULL AND cs.payment_status = 'paid' AND cs.status <> 'cancelled'
-         AND EXISTS (SELECT 1 FROM cash_sale_items ci WHERE ci.sale_id = cs.id)`
+       WHERE ${gstCashSale('cs', '$1', '$2')}`
 
 const tax = (n: number) => ({ tax: n, interestLate: 0, other: 0, tds: 0, itcIgst: 0, itcCgst: 0, itcSgst: 0, cashPaid: n })
 
@@ -422,7 +489,7 @@ export async function getGstr3b(from: string, to: string, sources: string[] | nu
 /** Revenue sources that have ever been invoiced (the export's include/exclude choices). */
 export async function invoicedSources(): Promise<string[]> {
   const rows = await queryMany<{ source: string }>(
-    `SELECT DISTINCT o.source FROM orders o WHERE o.invoice_number IS NOT NULL AND o.payment_status = 'paid'
+    `SELECT DISTINCT o.source FROM orders o WHERE o.invoice_number IS NOT NULL AND o.status NOT IN ('cancelled', 'draft')
      UNION
      SELECT 'cash_sale' WHERE EXISTS (SELECT 1 FROM cash_sales cs WHERE cs.invoice_number IS NOT NULL)`,
     []

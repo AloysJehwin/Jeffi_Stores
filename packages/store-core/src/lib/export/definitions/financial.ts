@@ -176,7 +176,7 @@ export const PL_EXPORT = defineExport({
   period: periodLine('fy'),
   sections: async ctx => {
     const p = periodOf(ctx, 'fy')
-    const report = await getPLReport(p.from, p.to, !ctx.region.isIndia)
+    const report = await getPLReport(p.from, p.to, { gst: ctx.region.isIndia })
     const on = narrowed(PL_SOURCE_FILTER, ctx.filters)
     const months = (report?.monthly ?? []).map(m => pickSources(m, on))
     if (!months.length) return [NO_ROWS('months', 'Monthly P&L')]
@@ -235,7 +235,7 @@ export const CASHFLOW_EXPORT = defineExport({
   rangeFromQuery,
   period: periodLine('fy'),
   sections: async ctx => {
-    const d = await getCashflowOverview(periodOf(ctx, 'fy'), !ctx.region.isIndia)
+    const d = await getCashflowOverview(periodOf(ctx, 'fy'))
     const on = narrowed(CF_SOURCE_FILTER, ctx.filters)
     let running = 0
     const months = d.monthly.map(m => {
@@ -305,7 +305,7 @@ export const RECEIVABLES_EXPORT = defineExport({
   rangeFromQuery,
   period: periodLine(),
   sections: async ctx => {
-    const d = await getReceivablesOverview(periodOf(ctx), !ctx.region.isIndia)
+    const d = await getReceivablesOverview(periodOf(ctx))
     const aging = narrowed(RCV_AGING_FILTER, ctx.filters)
     const status = narrowed(RCV_STATUS_FILTER, ctx.filters)
     const overdue = keep(keep(d.overdue, aging, r => r.aging_bucket), status, r => r.payment_status)

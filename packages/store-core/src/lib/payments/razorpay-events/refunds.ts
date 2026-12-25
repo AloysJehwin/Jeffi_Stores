@@ -7,6 +7,11 @@ import { queueAdsConversion } from '@/lib/google-ads/conversions/queue'
 import { applyRefundEvent } from '@/lib/payments/refund-records'
 import { storeFor, type EventContext } from './context'
 
+// The payment's gateway_response with the refund $2 (a one-entry array) added to its partial_refunds, and whether it
+// holds it already ($3 names its id): each refund is booked once.
+const WITH_ENTRY = `jsonb_set(COALESCE(gateway_response, '{}'::jsonb), '{partial_refunds}', COALESCE(gateway_response->'partial_refunds', '[]'::jsonb) || $2::jsonb)`
+const HOLDS_ENTRY = `COALESCE(gateway_response->'partial_refunds', '[]'::jsonb) @> $3::jsonb`
+
 /**
  * A refund was issued, possibly from the Razorpay dashboard, bypassing the app. Then nothing was
  * recorded and no reversal attempted, so the store would keep its share: mark the payment refunded
@@ -30,29 +35,28 @@ export async function onRefund(type: string, refund: any, payment: any, ctx: Eve
     ).catch(() => null)
     if (!current) return null // already recorded by the in-app refund path
 
-    // A partial refund (an order-change refund, or part of a payment refunded from the dashboard) leaves
-    // the payment and order paid; it is only booked against the payment, once per refund id.
+    // Every refund is booked against the payment, once per refund id, so Finance reads what went back and when. A partial
+    // refund (an order-change refund, or part of a payment refunded from the dashboard) leaves the payment and order paid.
+    const refundId = (refund?.id ?? '').toString()
+    const entry = { id: refundId, amount: (Number(refund?.amount) || 0) / 100, purpose: refund?.notes?.purpose || 'razorpay_dashboard', at: new Date().toISOString() }
+    const booking = [paymentId, JSON.stringify([entry]), JSON.stringify([{ id: refundId }])]
     const refundedPaise = Number(payment?.amount_refunded ?? refund?.amount) || 0
     const full = payment?.refund_status ? payment.refund_status === 'full' : refundedPaise >= Math.round(Number(current.amount) * 100) - 1
     if (!full) {
-      const refundId = (refund?.id ?? '').toString()
-      const entry = { id: refundId, amount: (Number(refund?.amount) || 0) / 100, purpose: refund?.notes?.purpose || 'razorpay_dashboard', at: new Date().toISOString() }
-      await query(
-        `UPDATE payments
-            SET gateway_response = jsonb_set(COALESCE(gateway_response, '{}'::jsonb), '{partial_refunds}',
-                  COALESCE(gateway_response->'partial_refunds', '[]'::jsonb) || $2::jsonb),
-                updated_at = NOW()
-          WHERE transaction_id = $1 AND NOT (COALESCE(gateway_response->'partial_refunds', '[]'::jsonb) @> $3::jsonb)`,
-        [paymentId, JSON.stringify([entry]), JSON.stringify([{ id: refundId }])]
-      ).catch(() => {})
+      await query(`UPDATE payments SET gateway_response = ${WITH_ENTRY}, updated_at = NOW() WHERE transaction_id = $1 AND NOT (${HOLDS_ENTRY})`, booking).catch(() => {})
       return queryOne<{ order_number: string }>(`SELECT order_number FROM orders WHERE id = $1`, [current.order_id]).catch(() => null)
     }
 
+    // The refund that completes the payment is booked too: the earlier ones alone would say only part went back. A
+    // response that is no record keeps as it is, so the payment is marked refunded all the same.
     const updated = await query(
-      `UPDATE payments SET status = 'refunded', updated_at = NOW()
+      `UPDATE payments
+          SET status = 'refunded', updated_at = NOW(),
+              gateway_response = CASE WHEN jsonb_typeof(COALESCE(gateway_response, '{}'::jsonb)) = 'object' AND NOT (${HOLDS_ENTRY})
+                                      THEN ${WITH_ENTRY} ELSE gateway_response END
         WHERE transaction_id = $1 AND status <> 'refunded'
         RETURNING order_id`,
-      [paymentId]
+      booking
     ).catch(() => null)
     const orderId = updated?.rows?.[0]?.order_id
     if (!orderId) return null

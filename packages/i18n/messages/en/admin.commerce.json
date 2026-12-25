@@ -4903,6 +4903,7 @@
       "addSuggested": "Add suggested ({count})",
       "empty": "No products in this supplier's catalogue yet",
       "emptyHint": "Add the products they supply, with price, MOQ and lead time, on the supplier's page.",
+      "noMatch": "No product in this supplier's catalogue matches your search",
       "openCatalogue": "Open catalogue",
       "loadFailed": "Could not load this supplier's products.",
       "addedToast": "{count, plural, one {{count} product added} other {{count} products added}}"
@@ -6233,7 +6234,8 @@
       "product": "Product",
       "qty": "Qty",
       "unitCost": "Unit Cost",
-      "gstPct": "GST %"
+      "gstPct": "GST %",
+      "refundedOn": "Refunded on"
     },
     "supply": {
       "inter": "Inter-State",
@@ -6266,6 +6268,13 @@
       "help": "Register for API access on the NIC portal (or through your GSP) for your GSTIN, and paste the credentials it issues. Secrets are stored encrypted and never shown again.",
       "replace": "Replace credentials",
       "test": "Test"
+    },
+    "unpaidNote": "{count, plural, one {{count} of these invoices is not paid yet. GST is due with the invoice, so it counts.} other {{count} of these invoices are not paid yet. GST is due with the invoice, so they count.}}",
+    "refunds": {
+      "title": "Refunded in this period ({count})",
+      "note": "Refunds are not taken off above. Your accountant enters a credit note for each.",
+      "full": "Refunded in full",
+      "notInTotals": "The invoice is not in the totals"
     }
   },
   "wallet": {

@@ -33,6 +33,7 @@ import { resnapshotPurchaseOrderSession } from './actions'
 import { catalogueLine, exGstCost, expectedDate, lineTotal, poLeafKey, repriceLine } from '@/lib/purchasing/prefill'
 import SupplierProductsPanel, { type CataloguePick } from './_components/SupplierProductsPanel'
 import { PURCHASE_UNITS } from '@/lib/purchasing/purchase-units'
+import { ALLOWED_GST_RATES, gstRateValue } from '@/lib/catalog/gst-rates'
 import Ltr from '@/components/ui/Ltr'
 
 const inputCls = fieldInputCls
@@ -42,7 +43,7 @@ const btnPrimary =
 const btnSecondary =
   'control-sm border border-border-default bg-surface hover:bg-surface-secondary text-foreground font-medium transition-colors'
 
-type Supplier = { id: string; name: string }
+type Supplier = { id: string; name: string; inter_state?: boolean }
 type POSearchMode = 'name' | 'sku' | 'category' | 'scanner'
 
 type POLineItem = {
@@ -113,7 +114,7 @@ function decodePOLineItemId(encoded: string) {
     product_id: parts[0],
     variant_id: parts[1] || '',
     sub_variant_id: parts[7] || '',
-    tax_rate: parts[3] ? String(Math.round(parseFloat(parts[3]))) : '0',
+    tax_rate: parts[3] ? gstRateValue(parseFloat(parts[3])) : '0',
     hsn_code: parts[4] || '',
     sell_unit_label: '',
     sell_unit_dimension: '',
@@ -181,7 +182,7 @@ export default function NewPOPage() {
           sub_variant_id: it.sub_variant_id || '',
           product_name: it.variant_name ? `${it.name} — ${it.variant_name}` : it.name,
           sku: it.sku || '',
-          tax_rate: it.gst_percentage != null ? String(Math.round(Number(it.gst_percentage))) : '0',
+          tax_rate: it.gst_percentage != null ? gstRateValue(Number(it.gst_percentage)) : '0',
           hsn_code: it.hsn_code || '',
           mrp: Number(it.mrp) || 0,
           sell_unit_label: it.sell_unit_label || '',
@@ -511,7 +512,7 @@ export default function NewPOPage() {
         sku: s.sku || s.variant_sku || s.product_sku || '',
         variant_id: s.variant_id || '',
         sub_variant_id: s.sub_variant_id || '',
-        tax_rate: s.gst_percentage != null ? String(Math.round(Number(s.gst_percentage))) : target.tax_rate || '0',
+        tax_rate: s.gst_percentage != null ? gstRateValue(Number(s.gst_percentage)) : target.tax_rate || '0',
         hsn_code: s.hsn_code || target.hsn_code || '',
         mrp: Number(s.mrp) || target.mrp || 0,
         sell_unit_label: s.sell_unit_label || target.sell_unit_label || '',
@@ -581,7 +582,7 @@ export default function NewPOPage() {
         sku: s.sku || s.variant_sku || s.product_sku || '',
         variant_id: s.variant_id || '',
         sub_variant_id: s.sub_variant_id || '',
-        tax_rate: s.gst_percentage != null ? String(Math.round(Number(s.gst_percentage))) : target.tax_rate || '0',
+        tax_rate: s.gst_percentage != null ? gstRateValue(Number(s.gst_percentage)) : target.tax_rate || '0',
         hsn_code: s.hsn_code || target.hsn_code || '',
         mrp: Number(s.mrp) || target.mrp || 0,
         sell_unit_label: s.sell_unit_label || target.sell_unit_label || '',
@@ -668,7 +669,7 @@ export default function NewPOPage() {
       sku: p.sku || '',
       variant_id: p.variant_id || '',
       sub_variant_id: p.sub_variant_id || '',
-      tax_rate: p.gst_percentage != null ? String(Math.round(Number(p.gst_percentage))) : '0',
+      tax_rate: p.gst_percentage != null ? gstRateValue(Number(p.gst_percentage)) : '0',
       hsn_code: p.hsn_code || '',
       mrp: Number(p.mrp) || 0,
       sell_unit_label: p.sell_unit_label || '',
@@ -838,14 +839,16 @@ export default function NewPOPage() {
     const inclGst = parseFloat(it.line_total_incl_gst) || 0
     return s + (it.gst_inclusive ? inclGst / (1 + gstRate / 100) : inclGst)
   }, 0)
-  const cgst = lineItems.reduce((s, it) => {
+  const gstTotal = lineItems.reduce((s, it) => {
     const gstRate = parseFloat(it.tax_rate) || 0
     const inclGst = parseFloat(it.line_total_incl_gst) || 0
     const exGst = it.gst_inclusive ? inclGst / (1 + gstRate / 100) : inclGst
-    return s + (exGst * gstRate) / 200
+    return s + (exGst * gstRate) / 100
   }, 0)
-  const sgst = cgst
-  const rawTotal = taxableValue + cgst + sgst
+  // A supplier in another state charges IGST; one in the store's state, CGST and SGST in halves.
+  const interState = !!suppliers.find(s => s.id === form.supplier_id)?.inter_state
+  const taxRows: Array<[string, number]> = interState ? [['IGST', gstTotal]] : [['CGST', gstTotal / 2], ['SGST', gstTotal / 2]]
+  const rawTotal = taxableValue + gstTotal
   // Orders in rupees are rounded off to the rupee; other currencies keep their cents, as the saved order does.
   const poTotal = india ? Math.round(rawTotal) : rawTotal
   const roundOff = poTotal - rawTotal
@@ -1184,13 +1187,7 @@ export default function NewPOPage() {
                               onChange={v =>
                                 setLineItems(items => items.map(r => (r.id !== it.id ? r : repriceLine({ ...r, tax_rate: v }))))
                               }
-                              options={[
-                                { value: '0', label: '0%' },
-                                { value: '5', label: '5%' },
-                                { value: '12', label: '12%' },
-                                { value: '18', label: '18%' },
-                                { value: '28', label: '28%' },
-                              ]}
+                              options={ALLOWED_GST_RATES.map(r => ({ value: String(r), label: `${r}%` }))}
                             />
                           </div>
                           )}
@@ -1381,16 +1378,13 @@ export default function NewPOPage() {
                     <span>{t('purchaseOrders.form.taxableValue')}</span>
                     <span>₹{fmtINR2(taxableValue)}</span>
                   </div>
-                  <div className="flex justify-between text-xs text-foreground-secondary">
-                    {/* i18n-ignore */}
-                    <span>CGST</span>
-                    <span>₹{fmtINR2(cgst)}</span>
-                  </div>
-                  <div className="flex justify-between text-xs text-foreground-secondary">
-                    {/* i18n-ignore */}
-                    <span>SGST</span>
-                    <span>₹{fmtINR2(sgst)}</span>
-                  </div>
+                  {taxRows.map(([label, amount]) => (
+                    <div key={label} className="flex justify-between text-xs text-foreground-secondary">
+                      {/* i18n-ignore */}
+                      <span>{label}</span>
+                      <span>₹{fmtINR2(amount)}</span>
+                    </div>
+                  ))}
                   </>
                   )}
                   {Math.abs(roundOff) >= 0.005 && (

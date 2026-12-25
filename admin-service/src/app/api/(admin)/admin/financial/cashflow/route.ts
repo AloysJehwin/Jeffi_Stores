@@ -3,7 +3,6 @@ import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { MAX_SPAN_DAYS, isDate, spanDays } from '@/lib/overview/period'
 import { storePeriod } from '@/lib/overview/store-period'
-import { getStoreRegion } from '@/lib/region/store-region-server'
 import { getCashflowOverview } from './summary'
 
 export const dynamic = 'force-dynamic'
@@ -24,10 +23,8 @@ export async function GET(request: NextRequest) {
         { status: 400 }
       )
 
-    const period = await storePeriod(from, to, 'fy')
-    // A store abroad cuts its days and months on its own clock.
-    const { isIndia } = await getStoreRegion()
-    const result = await (isIndia ? getCashflowOverview(period) : getCashflowOverview(period, true))
+    // Days and months are the store's own, in its zone.
+    const result = await getCashflowOverview(await storePeriod(from, to, 'fy'))
     return NextResponse.json(result)
   } catch (err: any) {
     return NextResponse.json({ error: err?.message || 'Internal server error' }, { status: 500 })

@@ -1,6 +1,7 @@
 import { orderAddressJoinSql } from '@jeffi/gst'
 import { queryMany, queryOne } from '@/lib/shared/db'
 import { round2 } from '@/lib/catalog/gst'
+import { gstInvoices } from '@/lib/gst/invoice-set'
 import type { ToolDef } from '../tools'
 import { describeProp, storeRegion } from '../region'
 import { formatMoney, zonedToday, type StoreRegion } from '@jeffi/i18n'
@@ -335,7 +336,7 @@ export const OPERATIONS_TOOLS: ToolDef[] = [
   {
     name: 'get_gst_summary',
     description:
-      'GST output (sales) and input (purchase ITC) totals for a calendar month. Use as a quick sanity check before exporting GSTR-1 / GSTR-3B. Defaults to current month.',
+      'GST output (sales) and input (purchase ITC) totals for a calendar month, counted as the GST returns count them: every numbered invoice, paid or not, counter sales included. Use as a quick sanity check before exporting GSTR-1 / GSTR-3B. Defaults to current month.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -346,15 +347,14 @@ export const OPERATIONS_TOOLS: ToolDef[] = [
     abroad: null, // GST returns: an Indian store's only
     handler: async ({ month }) => {
       const { from, to, label } = monthBounds(typeof month === 'string' ? month : undefined)
-      const out = await queryOne<{ taxable: string; cgst: string; sgst: string; igst: string; invoices: number }>(
-        `SELECT COALESCE(SUM(taxable_amount),0)::text AS taxable,
-                COALESCE(SUM(cgst_amount),0)::text   AS cgst,
-                COALESCE(SUM(sgst_amount),0)::text   AS sgst,
-                COALESCE(SUM(igst_amount),0)::text   AS igst,
-                COUNT(*)::int                        AS invoices
-         FROM orders
-         WHERE invoice_date >= $1 AND invoice_date < ($2::date + interval '1 day')
-           AND invoice_number IS NOT NULL AND payment_status = 'paid'`,
+      const out = await queryOne<{ taxable: string; cgst: string; sgst: string; igst: string; invoices: number; unpaid: number }>(
+        `SELECT COALESCE(SUM(g.taxable),0)::text AS taxable,
+                COALESCE(SUM(g.cgst),0)::text    AS cgst,
+                COALESCE(SUM(g.sgst),0)::text    AS sgst,
+                COALESCE(SUM(g.igst),0)::text    AS igst,
+                COUNT(*)::int                    AS invoices,
+                COUNT(*) FILTER (WHERE NOT g.paid)::int AS unpaid
+         FROM (${gstInvoices('$1', '$2')}) g`,
         [from, to]
       )
       const itc = await queryOne<{ taxable: string; tax: string; lines: number }>(
@@ -380,6 +380,7 @@ export const OPERATIONS_TOOLS: ToolDef[] = [
           igst: round2(parseFloat(out?.igst || '0')),
           total_tax: round2(totalOutTax),
           invoice_count: out?.invoices || 0,
+          unpaid_invoice_count: out?.unpaid || 0,
         },
         input_itc: {
           taxable: round2(parseFloat(itc?.taxable || '0')),

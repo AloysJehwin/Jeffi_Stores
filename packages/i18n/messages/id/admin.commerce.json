@@ -4894,6 +4894,7 @@
       "addSuggested": "Tambahkan yang disarankan ({count})",
       "empty": "Belum ada produk dalam katalog pemasok ini",
       "emptyHint": "Tambahkan produk yang mereka pasok, beserta harga, MOQ, dan waktu tunggu, di halaman pemasok.",
+      "noMatch": "Tidak ada produk dalam katalog pemasok ini yang cocok dengan pencarian Anda",
       "openCatalogue": "Buka katalog",
       "loadFailed": "Tidak dapat memuat produk pemasok ini.",
       "addedToast": "{count, plural, other {{count} produk ditambahkan}}"

@@ -463,14 +463,14 @@ describe('the finance exports of a store abroad', () => {
     expect(all).toContain('Nov 2026,1000.00,900.00,EUR\r\n')
     expect(all).toContain('Filters,None\r\n')
     expect(all).toContain('Period,1 Jan 2026 – 24 Dec 2026\r\n')
-    expect(reports.pl).toHaveBeenLastCalledWith('2026-01-01', '2026-12-24', true)
+    expect(reports.pl).toHaveBeenLastCalledWith('2026-01-01', '2026-12-24', { gst: false })
     expect(await pl('online')).toContain('Nov 2026,600.00,500.00,EUR\r\n')
 
     store.region = INDIA_REGION
     const india = await pl('online', 'business', 'cash_sale', 'marketplace', 'offline')
     expect(india).toContain('Nov 2026,1000.00,900.00\r\n')
     expect(india).toContain('Period,1 Apr 2026 – 25 Dec 2026\r\n')
-    expect(reports.pl).toHaveBeenLastCalledWith('2026-04-01', '2026-12-25', false)
+    expect(reports.pl).toHaveBeenLastCalledWith('2026-04-01', '2026-12-25', { gst: true })
     expect(await pl('online', 'business', 'cash_sale', 'offline')).toContain('Nov 2026,750.00,650.00\r\n')
   }, 20_000)
 
@@ -480,10 +480,10 @@ describe('the finance exports of a store abroad', () => {
     const sources = ['online', 'business', 'cash_sale', 'offline']
     store.region = GERMANY
     await file(CASHFLOW_EXPORT, ['month', 'net'], { sources })
-    expect(reports.cashflow).toHaveBeenLastCalledWith({ from: '2026-01-01', to: '2026-12-24' }, true)
+    expect(reports.cashflow).toHaveBeenLastCalledWith({ from: '2026-01-01', to: '2026-12-24' })
     store.region = INDIA_REGION
     await file(CASHFLOW_EXPORT, ['month', 'net'], { sources })
-    expect(reports.cashflow).toHaveBeenLastCalledWith({ from: '2026-04-01', to: '2026-12-25' }, false)
+    expect(reports.cashflow).toHaveBeenLastCalledWith({ from: '2026-04-01', to: '2026-12-25' })
   }, 20_000)
 
   it("counts the receivables of the store's own last 30 days, on its own clock", async () => {
@@ -492,10 +492,10 @@ describe('the finance exports of a store abroad', () => {
     const filters = { aging: ['d0_30', 'd31_60', 'd60_plus'], status: ['unpaid', 'partial'] }
     store.region = GERMANY
     await file(RECEIVABLES_EXPORT, ['invoice_number', 'total_amount'], filters)
-    expect(reports.receivables).toHaveBeenLastCalledWith({ from: '2026-11-25', to: '2026-12-24' }, true)
+    expect(reports.receivables).toHaveBeenLastCalledWith({ from: '2026-11-25', to: '2026-12-24' })
     store.region = INDIA_REGION
     await file(RECEIVABLES_EXPORT, ['invoice_number', 'total_amount'], filters)
-    expect(reports.receivables).toHaveBeenLastCalledWith({ from: '2026-11-26', to: '2026-12-25' }, false)
+    expect(reports.receivables).toHaveBeenLastCalledWith({ from: '2026-11-26', to: '2026-12-25' })
   }, 20_000)
 
   it('gives the overview its last 30 days, whole with its key figures until something is unticked', async () => {

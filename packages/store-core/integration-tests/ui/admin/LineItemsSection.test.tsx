@@ -160,6 +160,8 @@ describe('line item helpers', () => {
     expect(a).toMatchObject({ product_id: 'p', product_name: 'Pipe — 2in', unit_price: 200, mrp: 200, discount_pct: 25, gst_rate: '18', hsn_code: '7306' })
     const b = seedLineItemFromSuggestion({ product_id: 'p', name: 'Pipe', sku: 'P1', base_price: 100, gst_percentage: 12 }, true)
     expect(b).toMatchObject({ unit_price: 112, mrp: 0, gst_rate: '12', discount_pct: 0 })
+    // A fractional rate stays on the line: 0.25% is not rounded to 0%.
+    expect(seedLineItemFromSuggestion({ product_id: 'p', name: 'Gem', sku: 'G1', base_price: 1000, gst_percentage: '0.25' }, true)).toMatchObject({ unit_price: 1002.5, gst_rate: '0.25' })
     const c = seedLineItemFromSuggestion({ product_id: 'p', name: 'Pipe', sku: 'P1', mrp: 100, base_price: 90, discount_pct: 5, serialized: true }, true)
     expect(c).toMatchObject({ discount_pct: 5, serialized: true })
   })

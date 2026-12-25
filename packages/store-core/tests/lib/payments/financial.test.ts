@@ -190,7 +190,7 @@ describe('getCashflow', () => {
   })
 })
 
-describe("the clock a report cuts its days by: the database's for an Indian store, the store's own abroad", () => {
+describe("the clock a report cuts its days by: the store's own, in its zone, in India and abroad", () => {
   const YEAR = { from: '2026-01-01', to: '2026-12-31' }
   const sqlOf = async (read: () => Promise<unknown>) => {
     queryMany.mockImplementation(async () => [])
@@ -201,28 +201,20 @@ describe("the clock a report cuts its days by: the database's for an Indian stor
     queryOne.mockReset()
     return sql
   }
-  const onDatabaseClock = (sql: string) => sql.replace(/\((COALESCE\([^()]*\)|[\w.]+) AT TIME ZONE \(SELECT public\.store_tz\(\)\)\)/g, '$1')
 
-  it('for the months of the P&L and the cashflow, with nothing else changed', async () => {
+  it('for the months of the P&L and the cashflow', async () => {
     for (const report of [getPLReport, getCashflow]) {
-      const india = await sqlOf(() => report(YEAR.from, YEAR.to))
-      expect(india).toContain("DATE_TRUNC('month', COALESCE(o.invoice_date, o.created_at))")
-      expect(india).not.toContain('store_tz')
-      const abroad = await sqlOf(() => report(YEAR.from, YEAR.to, true))
-      expect(abroad).toContain("DATE_TRUNC('month', (COALESCE(o.invoice_date, o.created_at) AT TIME ZONE (SELECT public.store_tz())))")
-      expect(abroad).toContain('AND (cs.created_at AT TIME ZONE (SELECT public.store_tz())) >= $1')
-      expect(onDatabaseClock(abroad)).toBe(india)
+      const sql = await sqlOf(() => report(YEAR.from, YEAR.to))
+      expect(sql).toContain("TO_CHAR((COALESCE(o.invoice_date, o.created_at) AT TIME ZONE (SELECT public.store_tz()))::date, 'YYYY-MM')")
+      expect(sql).toContain('cs.created_at >= ($1::date::timestamp AT TIME ZONE (SELECT public.store_tz()))')
+      expect(sql).not.toContain("DATE_TRUNC('month', COALESCE(o.invoice_date, o.created_at))")
     }
   })
 
-  it("for an invoice's day and age in the receivables, with nothing else changed", async () => {
-    const india = await sqlOf(() => getReceivablesOverview(YEAR))
-    expect(india).toContain('COALESCE(o.invoice_date, o.created_at)::date::text AS invoice_date')
-    expect(onDatabaseClock(india)).toBe(india)
-    const abroad = await sqlOf(() => getReceivablesOverview(YEAR, true))
-    expect(abroad).toContain('(COALESCE(o.invoice_date, o.created_at) AT TIME ZONE (SELECT public.store_tz()))::date::text AS invoice_date')
-    expect(abroad).not.toContain('created_at)::date')
-    expect(onDatabaseClock(abroad)).toBe(india)
+  it("for an invoice's day and age in the receivables", async () => {
+    const sql = await sqlOf(() => getReceivablesOverview(YEAR))
+    expect(sql).toContain('(COALESCE(o.invoice_date, o.created_at) AT TIME ZONE (SELECT public.store_tz()))::date::text AS invoice_date')
+    expect(sql).not.toContain('created_at)::date')
   })
 })
 

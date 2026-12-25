@@ -1,11 +1,14 @@
 import { orderAddressJoinSql } from '@jeffi/gst'
 import { ORDER_STATUSES, PAYMENT_STATUSES } from '@/lib/orders/status-flow'
 import { STORE_TZ, type Cube, type Measure } from './types'
+import { gstLeftOut } from '@/lib/gst/invoice-set'
 
 // Orders, order lines and marketplace orders. The order definitions follow lib/overviews/orders
 // and the Orders overview route, so a catalog tile and the page's own tile agree.
 
 const LIVE = `o.status <> 'cancelled'`
+// The invoices the GST returns count (lib/gst/invoice-set.ts), refunds read up to today.
+const GST_IN = `o.invoice_number IS NOT NULL AND ${LIVE} AND NOT ${gstLeftOut('o')}`
 const BUYER = `COALESCE(o.user_id::text, lower(o.customer_email))`
 const PRIOR = (cmp: 'NOT EXISTS' | 'EXISTS') =>
   `${cmp} (SELECT 1 FROM orders o2 WHERE o2.created_at < o.created_at AND o2.status NOT IN ('draft', 'cancelled')
@@ -132,14 +135,14 @@ export const orderMeasures: Measure[] = [
   o('orders_per_buyer', 'customers', `(COUNT(*) FILTER (WHERE ${LIVE}))::numeric / NULLIF(COUNT(DISTINCT ${BUYER}) FILTER (WHERE ${LIVE}), 0)`, 'number'),
   o('invoices', 'invoices', `COUNT(*) FILTER (WHERE o.invoice_number IS NOT NULL)`, 'count', 'invoiced', { scope: 'invoices:read' }),
   o('invoiced_value', 'invoices', `COALESCE(SUM(o.total_amount) FILTER (WHERE o.invoice_number IS NOT NULL AND ${LIVE}), 0)`, 'money', 'invoiced', { scope: 'invoices:read' }),
-  o('taxable', 'gst', `COALESCE(SUM(o.taxable_amount) FILTER (WHERE o.invoice_number IS NOT NULL AND ${LIVE}), 0)`, 'money', 'invoiced', { scope: 'gst:read' }),
-  o('cgst', 'gst', `COALESCE(SUM(o.cgst_amount) FILTER (WHERE o.invoice_number IS NOT NULL AND ${LIVE}), 0)`, 'money', 'invoiced', { scope: 'gst:read' }),
-  o('sgst', 'gst', `COALESCE(SUM(o.sgst_amount) FILTER (WHERE o.invoice_number IS NOT NULL AND ${LIVE}), 0)`, 'money', 'invoiced', { scope: 'gst:read' }),
-  o('igst', 'gst', `COALESCE(SUM(o.igst_amount) FILTER (WHERE o.invoice_number IS NOT NULL AND ${LIVE}), 0)`, 'money', 'invoiced', { scope: 'gst:read' }),
+  o('taxable', 'gst', `COALESCE(SUM(o.taxable_amount) FILTER (WHERE ${GST_IN}), 0)`, 'money', 'invoiced', { scope: 'gst:read' }),
+  o('cgst', 'gst', `COALESCE(SUM(o.cgst_amount) FILTER (WHERE ${GST_IN}), 0)`, 'money', 'invoiced', { scope: 'gst:read' }),
+  o('sgst', 'gst', `COALESCE(SUM(o.sgst_amount) FILTER (WHERE ${GST_IN}), 0)`, 'money', 'invoiced', { scope: 'gst:read' }),
+  o('igst', 'gst', `COALESCE(SUM(o.igst_amount) FILTER (WHERE ${GST_IN}), 0)`, 'money', 'invoiced', { scope: 'gst:read' }),
   o(
     'gst_total',
     'gst',
-    `COALESCE(SUM(COALESCE(o.cgst_amount, 0) + COALESCE(o.sgst_amount, 0) + COALESCE(o.igst_amount, 0)) FILTER (WHERE o.invoice_number IS NOT NULL AND ${LIVE}), 0)`,
+    `COALESCE(SUM(COALESCE(o.cgst_amount, 0) + COALESCE(o.sgst_amount, 0) + COALESCE(o.igst_amount, 0)) FILTER (WHERE ${GST_IN}), 0)`,
     'money',
     'invoiced',
     { scope: 'gst:read' }

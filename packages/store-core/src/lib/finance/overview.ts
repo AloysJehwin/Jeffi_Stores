@@ -12,10 +12,13 @@ import {
 import type { FinanceOverviewContract } from './overview-contract'
 import { aiTotals } from './ai-costs'
 import { MARKETPLACE_SOURCES_SQL } from '@/lib/marketplace/sources'
+import { OWED, RETURNED_COST, SALES_REFUNDS, SOLD } from './money-back'
+import { gstTotals } from '@/lib/gst/invoice-set'
 
 // Finance overview in SQL. Revenue, refunds and COGS follow getPLReport; cash in/out follow
 // getCashflow; receivables and payables follow getReceivablesAging / getPayables, with failed,
 // reversed or cancelled supplier payouts not counted as paid. Days are the store's business days, in its own zone.
+// A sale stays a sale when money goes back on it: the refund comes off on the day it went back (money-back.ts).
 
 export const COD_STALE_DAYS = 7
 
@@ -29,10 +32,12 @@ const istDay = (expr: string) => `(${expr} AT TIME ZONE ${STORE_TZ})::date`
 const LIVE_PAYOUT = `COALESCE(ep.payout_status, '') NOT IN ('failed', 'reversed', 'cancelled')`
 const INACTIVE = `('cancelled', 'returned', 'draft', 'cancel_rejected')`
 
-// Paid sales in the period: orders (P&L definition) plus paid cash sales.
+// Sales in the period: orders (P&L definition) plus paid cash sales. `costed`: the order's lines carry their cost, as
+// a paid order's do; a refunded one's only when its stock ledger shows what it took (else, as before, none).
 const salesCte = (a: number, b: number) => `
   sales AS (
     SELECT o.id, 'order' AS kind, o.total_amount AS amount, ${istDay('COALESCE(o.invoice_date, o.created_at)')} AS d,
+      (o.payment_status = 'paid' OR EXISTS (SELECT 1 FROM inventory_transactions t WHERE t.reference_type = 'order' AND t.reference_id = o.id AND t.transaction_type = 'sale')) AS costed,
       CASE WHEN o.source IN ${MARKETPLACE_SOURCES_SQL} THEN o.source WHEN o.source = 'business' THEN 'b2b' WHEN o.source = 'online' THEN 'website' ELSE 'store' END AS channel,
       CASE
         WHEN o.payment_mode = 'cod' THEN 'cod'
@@ -43,18 +48,22 @@ const salesCte = (a: number, b: number) => `
         ELSE 'cash'
       END AS method
     FROM orders o
-    WHERE o.payment_status = 'paid' AND o.status NOT IN ${INACTIVE}
-      AND ${inIst('COALESCE(o.invoice_date, o.created_at)', a, b)}
+    WHERE ${SOLD('o')} AND ${inIst('COALESCE(o.invoice_date, o.created_at)', a, b)}
     UNION ALL
-    SELECT cs.id, 'cash_sale', cs.total_amount, ${istDay('cs.created_at')}, 'store',
+    SELECT cs.id, 'cash_sale', cs.total_amount, ${istDay('cs.created_at')}, false, 'store',
       CASE WHEN cs.payment_mode LIKE 'upi%' THEN 'upi' WHEN cs.payment_mode = 'card' THEN 'card' ELSE 'cash' END
     FROM cash_sales cs
     WHERE cs.payment_status = 'paid' AND ${inIst('cs.created_at', a, b)}
   )`
 
+// Money that went back on sales, on the day it went back; the cost of returned lines, on the day they came back.
+const backCte = (a: number, b: number) => `
+  back AS (SELECT r.order_id, r.amount, ${istDay('r.at')} AS d FROM (${SALES_REFUNDS}) r WHERE ${inIst('r.at', a, b)}),
+  restocked AS (SELECT rc.amount, ${istDay('rc.at')} AS d FROM (${RETURNED_COST}) rc WHERE ${inIst('rc.at', a, b)})`
+
 const cogsJoin = `
   FROM sales s
-  JOIN order_items oi ON oi.order_id = s.id AND s.kind = 'order'
+  JOIN order_items oi ON oi.order_id = s.id AND s.kind = 'order' AND s.costed
   JOIN products p ON p.id = oi.product_id
   LEFT JOIN product_variants pv ON pv.id = oi.variant_id`
 const cogsExpr = `oi.quantity * COALESCE(pv.cost_price, p.cost_price, 0)`
@@ -83,26 +92,16 @@ const n = (v: unknown) => (v == null ? 0 : Number(v) || 0)
 
 export async function periodTotals(r: Range, withGst: boolean): Promise<PeriodTotals> {
   const row = await queryOne<Record<string, string | number | null>>(
-    `WITH ${salesCte(1, 2)}
+    `WITH ${salesCte(1, 2)}, ${backCte(1, 2)}
      SELECT
        (SELECT COALESCE(SUM(amount), 0) FROM sales) AS revenue,
        (SELECT COUNT(*) FROM sales) AS orders,
-       (SELECT COALESCE(SUM(${cogsExpr}), 0) ${cogsJoin}) AS cogs,
-       (SELECT COALESCE(SUM(o.total_amount), 0) FROM orders o
-         WHERE o.status IN ('cancelled', 'returned') AND o.payment_status = 'paid'
-           AND ${inIst('COALESCE(o.invoice_date, o.created_at)', 1, 2)}) AS refunds,
-       (SELECT COALESCE(SUM(o.total_amount), 0) FROM orders o
-         WHERE o.status IN ('cancelled', 'returned') AND o.payment_status = 'paid'
-           AND ${inIst('o.updated_at', 1, 2)}) AS refunds_out,
+       (SELECT COALESCE(SUM(${cogsExpr}), 0) ${cogsJoin}) - (SELECT COALESCE(SUM(amount), 0) FROM restocked) AS cogs,
+       (SELECT COALESCE(SUM(amount), 0) FROM back) AS refunds,
+       (SELECT COUNT(DISTINCT order_id) FROM back) AS refunds_count,
        (SELECT COALESCE(SUM(ep.amount), 0) FROM expense_payments ep
          WHERE ep.payment_date BETWEEN $1::date AND $2::date AND ${LIVE_PAYOUT}) AS supplier_payments,
-       (SELECT COALESCE(SUM(o.total_amount), 0) FROM orders o
-         WHERE o.payment_status = 'refunded' AND ${inIst('o.updated_at', 1, 2)}) AS refunds_issued,
-       (SELECT COUNT(*) FROM orders o
-         WHERE o.payment_status = 'refunded' AND ${inIst('o.updated_at', 1, 2)}) AS refunds_issued_count,
-       CASE WHEN $3::boolean THEN (SELECT COALESCE(SUM(o.cgst_amount + o.sgst_amount + o.igst_amount), 0) FROM orders o
-         WHERE o.invoice_number IS NOT NULL AND o.payment_status = 'paid'
-           AND ${inIst('o.invoice_date', 1, 2)}) END AS gst_output,
+       CASE WHEN $3::boolean THEN (SELECT tax FROM (${gstTotals('$1', '$2')}) g) END AS gst_output,
        CASE WHEN $3::boolean THEN (SELECT COALESCE(SUM(ROUND(poi.quantity * poi.unit_cost * COALESCE(poi.tax_rate, 0) / 100, 2)), 0)
          FROM purchase_order_items poi JOIN purchase_orders po ON po.id = poi.po_id
          WHERE po.status IN ('received', 'partial') AND po.order_date BETWEEN $1::date AND $2::date) END AS gst_itc`,
@@ -113,7 +112,8 @@ export async function periodTotals(r: Range, withGst: boolean): Promise<PeriodTo
   const netSales = revenue - refunds
   const cogs = n(row?.cogs)
   const supplier = n(row?.supplier_payments)
-  const refundsOut = n(row?.refunds_out)
+  // What left the store: refunds paid out, not returns that still wait for theirs (the attention list holds those).
+  const refundsOut = refunds
   const outflow = supplier + refundsOut
   const gstOut = withGst ? n(row?.gst_output) : null
   const itc = withGst ? n(row?.gst_itc) : null
@@ -130,8 +130,8 @@ export async function periodTotals(r: Range, withGst: boolean): Promise<PeriodTo
     refunds_out: refundsOut,
     outflow,
     net_cash: revenue - outflow,
-    refunds_issued: n(row?.refunds_issued),
-    refunds_issued_count: n(row?.refunds_issued_count),
+    refunds_issued: refunds,
+    refunds_issued_count: n(row?.refunds_count),
     gst_output: gstOut,
     gst_itc: itc,
     gst_payable: gstOut == null || itc == null ? null : gstOut - itc,
@@ -142,17 +142,17 @@ export const SERIES_KEYS = ['revenue', 'cogs', 'supplier_payments', 'refunds_out
 
 async function series(r: Range, b: Bucket) {
   const rows = await queryMany<{ b: string; k: string; v: string }>(
-    `WITH ${salesCte(1, 2)}
+    `WITH ${salesCte(1, 2)}, ${backCte(1, 2)}
      SELECT date_trunc($3::text, d)::date::text AS b, 'revenue' AS k, SUM(amount) AS v FROM sales GROUP BY 1
      UNION ALL
      SELECT date_trunc($3::text, s.d)::date::text, 'cogs', SUM(${cogsExpr}) ${cogsJoin} GROUP BY 1
      UNION ALL
+     SELECT date_trunc($3::text, d)::date::text, 'cogs', -SUM(amount) FROM restocked GROUP BY 1
+     UNION ALL
      SELECT date_trunc($3::text, ep.payment_date)::date::text, 'supplier_payments', SUM(ep.amount)
        FROM expense_payments ep WHERE ep.payment_date BETWEEN $1::date AND $2::date AND ${LIVE_PAYOUT} GROUP BY 1
      UNION ALL
-     SELECT date_trunc($3::text, ${istDay('o.updated_at')})::date::text, 'refunds_out', SUM(o.total_amount)
-       FROM orders o WHERE o.status IN ('cancelled', 'returned') AND o.payment_status = 'paid'
-         AND ${inIst('o.updated_at', 1, 2)} GROUP BY 1`,
+     SELECT date_trunc($3::text, d)::date::text, 'refunds_out', SUM(amount) FROM back GROUP BY 1`,
     [r.from, r.to, b]
   )
   return fillSeries(r, b, SERIES_KEYS, rows).map(p => ({
@@ -285,7 +285,7 @@ async function attention() {
       `SELECT id, order_number, COALESCE(customer_name, '') AS customer_name, status, total_amount::float8 AS amount,
          (${TODAY} - ${istDay('COALESCE(cancelled_at, updated_at)')})::int AS days
        FROM orders
-       WHERE status IN ('cancelled', 'returned') AND payment_status IN ('paid', 'cod_collected') AND source NOT IN ${MARKETPLACE_SOURCES_SQL}
+       WHERE ${OWED('orders')}
        ORDER BY COALESCE(cancelled_at, updated_at) ASC LIMIT 5`
     ),
     queryMany(

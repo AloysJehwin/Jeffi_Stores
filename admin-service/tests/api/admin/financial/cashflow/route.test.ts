@@ -112,7 +112,7 @@ describe('GET /api/admin/financial/cashflow', () => {
       mockGet.mockClear()
       store.region = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
       await GET(makeRequest())
-      expect(mockGet.mock.calls).toEqual([[{ from: '2026-01-01', to: '2026-12-24' }, true]])
+      expect(mockGet.mock.calls).toEqual([[{ from: '2026-01-01', to: '2026-12-24' }]])
     } finally {
       vi.useRealTimers()
     }

@@ -2,10 +2,11 @@ import 'server-only'
 import { queryMany, queryOne } from '@/lib/shared/db'
 import { bucketFor, previousPeriod, type Bucket, type Period } from '@/lib/overview/period'
 import { storePeriod } from '@/lib/overview/store-period'
+import { SALES_REFUNDS, SOLD } from './money-back'
 
-// Finance → Transactions overview. All inflows and outflows unioned from paid orders, paid cash
-// sales and expense payments, aggregated for the period (and the equal-length previous one for
-// KPI deltas). Returns the FinanceOverviewContract<Totals> shape. `filter` (export only) leaves
+// Finance → Transactions overview. All inflows and outflows unioned from sales (orders that count as sales, on their
+// day, and paid cash sales), expense payments and the refunds that went back (money-back.ts), aggregated for the period
+// (and the equal-length previous one for KPI deltas). Returns the FinanceOverviewContract<Totals> shape. `filter` (export only) leaves
 // directions or payment methods out of every figure. Days are the store's, in its own zone.
 
 
@@ -31,7 +32,7 @@ const UNION_CTE = `
 
   SELECT
     'inflow'::text AS direction,
-    (o.updated_at AT TIME ZONE (SELECT public.store_tz()))::date::text AS txn_date,
+    (COALESCE(o.invoice_date, o.created_at) AT TIME ZONE (SELECT public.store_tz()))::date::text AS txn_date,
     o.total_amount::numeric AS amount,
     COALESCE(NULLIF(TRIM(CONCAT(u.first_name, ' ', u.last_name)), ''), o.customer_name, 'Customer') AS party,
     COALESCE(NULLIF(o.payment_mode, ''), 'online') AS method,
@@ -41,7 +42,23 @@ const UNION_CTE = `
     NULL::uuid AS expense_id
   FROM orders o
   LEFT JOIN users u ON u.id = o.user_id
-  WHERE o.payment_status = 'paid'
+  WHERE ${SOLD('o')}
+
+  UNION ALL
+
+  SELECT
+    'outflow'::text AS direction,
+    (r.at AT TIME ZONE (SELECT public.store_tz()))::date::text AS txn_date,
+    r.amount::numeric AS amount,
+    COALESCE(NULLIF(TRIM(CONCAT(u.first_name, ' ', u.last_name)), ''), o.customer_name, 'Customer') AS party,
+    COALESCE(NULLIF(o.payment_mode, ''), 'online') AS method,
+    (CASE WHEN o.user_id IS NOT NULL THEN 'customer' ELSE 'order' END)::text AS party_type,
+    o.user_id,
+    NULL::uuid AS supplier_id,
+    NULL::uuid AS expense_id
+  FROM (${SALES_REFUNDS}) r
+  JOIN orders o ON o.id = r.order_id
+  LEFT JOIN users u ON u.id = o.user_id
 
   UNION ALL
 

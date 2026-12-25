@@ -1,6 +1,8 @@
 // Seed lines for the New PO form (duplicate a PO, or draft from reorder suggestions).
 // Quantities on the form are in purchase units; stored PO quantities are base units.
 
+import { gstRateValue } from '@/lib/catalog/gst-rates'
+
 export interface PrefillLine {
   product_id: string
   variant_id: string
@@ -73,7 +75,7 @@ export function duplicateLine(it: Record<string, unknown>): PrefillLine {
     product_name: str(it.product_name),
     sku: str(it.sku),
     quantity: String(r3(num(it.quantity) / factor)),
-    tax_rate: String(Math.round(tax)),
+    tax_rate: gstRateValue(tax),
     hsn_code: str(it.hsn_code),
     mrp: num(it.mrp),
     sell_unit_label: str(it.sell_unit_label),
@@ -105,7 +107,7 @@ export function reorderLine(
     product_name: names ? `${leaf.name} — ${names}` : str(leaf.name),
     sku: str(leaf.sku),
     quantity: String(qtyPu),
-    tax_rate: String(Math.round(tax)),
+    tax_rate: gstRateValue(tax),
     hsn_code: str(leaf.hsn_code),
     mrp: num(leaf.mrp),
     sell_unit_label: str(leaf.sell_unit_label),
@@ -157,7 +159,7 @@ export function catalogueLine(row: CatalogueLineSource, qtyPu?: number): Prefill
     product_name: names ? `${row.product_name} — ${names}` : row.product_name,
     sku: str(row.sku),
     quantity: String(qty),
-    tax_rate: String(Math.round(tax)),
+    tax_rate: gstRateValue(tax),
     hsn_code: str(row.hsn_code),
     mrp: num(row.mrp),
     sell_unit_label: str(row.sell_unit_label),

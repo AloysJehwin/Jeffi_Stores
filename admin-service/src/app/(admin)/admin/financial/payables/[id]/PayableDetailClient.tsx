@@ -8,7 +8,8 @@ import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 
 import { ap } from '@/lib/shared/admin-path'
-import { Card, DataTable, DetailHeader, EmptyState, EntityPage, Field, Fields, Kpi, PageBody, StatusBadge, type DataCol } from '@/components/admin/kit'
+import { Card, DataTable, DetailHeader, EmptyState, EntityPage, Field, Fields, Kpi, PageBody, StatusBadge, useStoreDay, type DataCol } from '@/components/admin/kit'
+import { istToday } from '@/lib/overview/period'
 import { paymentMethodOptions, payoutBadge, settlementStatus, useWholeMoney, type T } from '../../_components/shared'
 import { ChangeLog } from '@/components/admin/change-log'
 import { useLiveRefresh } from '@/lib/client/live-refresh'
@@ -57,6 +58,7 @@ export default function PayableDetailClient({ id }: { id: string }) {
   const india = useStoreIsIndia()
   const formatDate = useDay()
   const money = useWholeMoney()
+  const { today, timeZone } = useStoreDay()
   const [data, setData] = useState<any>(null)
   const [loading, setLoading] = useState(true)
 
@@ -92,7 +94,8 @@ export default function PayableDetailClient({ id }: { id: string }) {
   const payments: any[] = data.payments || []
   const totalPaid = payments.reduce((s: number, p: any) => s + parseFloat(p.amount), 0)
   const remaining = parseFloat(e.total_amount) - totalPaid
-  const overdue = e.due_date && new Date(e.due_date) < new Date() && e.status !== 'paid'
+  // Late from the day after the due date on the store's calendar, not from midnight UTC of the due date.
+  const overdue = e.due_date && e.status !== 'paid' && istToday(new Date(e.due_date), timeZone) < today
 
   return (
     <EntityPage

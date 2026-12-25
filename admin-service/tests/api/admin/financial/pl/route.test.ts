@@ -63,7 +63,8 @@ describe('GET /api/admin/financial/pl', () => {
       mockGetPL.mockClear()
       store.region = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
       expect((await (await GET(makeReq())).json()).range).toEqual({ from: '2026-01-01', to: '2026-12-24' })
-      expect(mockGetPL.mock.calls).toEqual([['2026-01-01', '2026-12-24', true], ['2025-01-08', '2025-12-31', true]])
+      // Every report keeps the store's days; abroad it has no GST.
+      expect(mockGetPL.mock.calls).toEqual([['2026-01-01', '2026-12-24', { gst: false }], ['2025-01-08', '2025-12-31', { gst: false }]])
     } finally {
       vi.useRealTimers()
     }

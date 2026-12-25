@@ -4894,6 +4894,7 @@
       "addSuggested": "Ajouter les suggestions ({count})",
       "empty": "Aucun produit dans le catalogue de ce fournisseur pour le moment",
       "emptyHint": "Ajoutez les produits qu'il fournit, avec le prix, la quantité minimale de commande et le délai de livraison, sur la page du fournisseur.",
+      "noMatch": "Aucun produit du catalogue de ce fournisseur ne correspond à votre recherche",
       "openCatalogue": "Ouvrir le catalogue",
       "loadFailed": "Impossible de charger les produits de ce fournisseur.",
       "addedToast": "{count, plural, one {{count} produit ajouté} many {{count} produits ajoutés} other {{count} produits ajoutés}}"

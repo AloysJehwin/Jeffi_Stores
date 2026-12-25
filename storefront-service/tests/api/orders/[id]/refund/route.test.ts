@@ -45,6 +45,11 @@ vi.mock('@/lib/shared/activity', () => ({
   logActivity: vi.fn().mockResolvedValue(undefined),
 }))
 vi.mock('@/lib/google-ads/conversions/queue', () => ({ queueAdsConversion: vi.fn(async () => ({ action: 'none', reason: 'test' })) }))
+vi.mock('@/lib/payments/refund', async orig => ({
+  ...(await orig<typeof import('@/lib/payments/refund')>()),
+  recordExternalRefund: vi.fn(async () => {}),
+  externalRefundCeiling: vi.fn(async () => null),
+}))
 
 import { POST } from '@storefront/app/api/(public)/orders/[id]/refund/route'
 import * as jwt from '@/lib/auth/jwt'
@@ -53,6 +58,7 @@ import * as razorpayLib from '@/lib/payments/razorpay'
 import * as routeSettlement from '@/lib/payments/route-settlement'
 import { revokeOrderEntitlements } from '@/lib/orders/entitlements'
 import { queueAdsConversion } from '@/lib/google-ads/conversions/queue'
+import { externalRefundCeiling, recordExternalRefund } from '@/lib/payments/refund'
 
 const ADMIN = { adminId: 'admin-1', username: 'admin', role: 'super_admin', scopes: ['orders:write'] }
 const PARAMS = { params: Promise.resolve({ id: 'order-123' }) }
@@ -269,5 +275,36 @@ describe('POST /api/orders/[id]/refund', () => {
     // The buyer is never held hostage to the tenant's balance.
     expect(res.status).toBe(200)
     expect(mockRefund).toHaveBeenCalled()
+  })
+
+  describe('a refund made another way', () => {
+    const recorded = (amount: number) =>
+      new Request('http://localhost/api/orders/order-123/refund', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ external: { method: 'bank_transfer', reference: 'UTR123' }, amount }),
+      })
+    const closesPayments = () =>
+      expect(db.query).toHaveBeenCalledWith(expect.stringMatching(/UPDATE payments SET status = 'refunded'.*WHERE order_id = \$1 AND status = 'completed'/), ['order-123'])
+
+    beforeEach(() => {
+      vi.mocked(jwt.authenticateAdmin).mockResolvedValue(ADMIN as any)
+      vi.mocked(db.queryOne).mockResolvedValueOnce(MOCK_ORDER).mockResolvedValueOnce({ id: 'order-123' })
+      vi.mocked(externalRefundCeiling).mockResolvedValue(500)
+    })
+
+    it('books part of what was paid as a partial refund, and the payments still close', async () => {
+      const res = await POST(recorded(200) as any, PARAMS)
+      expect(res.status).toBe(200)
+      expect((await res.json()).totalRefunded).toBe(200)
+      expect(recordExternalRefund).toHaveBeenCalledWith(expect.objectContaining({ orderId: 'order-123', amount: 200, full: false, purpose: 'order_refund' }))
+      closesPayments()
+    })
+
+    it('books it in full when all of it went back', async () => {
+      expect((await POST(recorded(500) as any, PARAMS)).status).toBe(200)
+      expect(recordExternalRefund).toHaveBeenCalledWith(expect.objectContaining({ amount: 500, full: true }))
+      closesPayments()
+    })
   })
 })
