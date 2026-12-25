@@ -518,6 +518,21 @@ body:has([data-bottom-bar='cart'], [data-bottom-bar='checkout']):has([data-botto
 .kpi-fill { display: flex; flex-direction: column; }
 .kpi-fill > div { flex: 1 1 auto; align-content: stretch; }
 
+/* Cards that can be adjusted (widgets/WidgetArea). On a touch screen a card is held to open its settings, so holding it
+   must not select its text or open the browser's menu; the ring grows only once the press is clearly not a tap. */
+@media (pointer: coarse) {
+  [data-widget] { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+  [data-widget] :is(input, textarea, select, [contenteditable='true']) { -webkit-user-select: auto; user-select: auto; }
+}
+[data-widget][data-held] {
+  transform: scale(0.985);
+  box-shadow: 0 0 0 2px rgb(var(--c-accent-500) / 0.5);
+  transition: transform 0.35s ease-out 0.12s, box-shadow 0.35s ease-out 0.12s;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-widget][data-held] { transform: none; }
+}
+
 /* A homepage box in the admin's chosen shape. Size containment lets the ratio alone set its height (the
    copy can't stretch it); on a short shape the copy sheds extras: -short below 15rem, -shorter below
    10rem, -tiny below 5.5rem. */

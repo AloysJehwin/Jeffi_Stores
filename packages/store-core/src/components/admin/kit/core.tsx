@@ -28,13 +28,25 @@ export const btnPrimary =
 export const btnGhost =
   'inline-flex h-control items-center justify-center gap-2 rounded-lg border border-border-default px-3 text-sm text-foreground hover:bg-surface-secondary disabled:opacity-50 whitespace-nowrap'
 
+/** An info mark that shows `text`. */
+export function NoteMark({ text }: { text: string }) {
+  return (
+    <Tooltip content={text}>
+      <span role="img" aria-label={text} tabIndex={0} className="ms-1 inline-flex align-middle text-foreground-muted">
+        <Info className="h-3 w-3" aria-hidden />
+      </span>
+    </Tooltip>
+  )
+}
+
 export function Section({ title, children, action }: { title: string; children: React.ReactNode; action?: React.ReactNode }) {
   const slot = useCardSlot()
   return (
-    <div data-anchor="section" {...cardProps(slot)} className="min-w-0 bg-surface-elevated border border-border-default rounded-xl p-4 sm:p-5">
+    <div data-anchor="section" {...cardProps(slot)} className="min-w-0 bg-surface-elevated border border-border-default rounded-xl p-4 sm:p-5" style={tintOf(slot?.look)}>
       <div className="group/anchor flex items-center justify-between mb-4 gap-3 flex-wrap">
         <h2 className="min-w-0 break-words text-sm font-semibold text-foreground uppercase tracking-wide">
           {title}
+          {slot?.look?.note && <NoteMark text={slot.look.note} />}
           <AnchorLink label={title} />
         </h2>
         {action}
@@ -88,11 +100,7 @@ export function Kpi({
       <div className="flex items-center justify-between gap-2">
         <p className="min-w-0 text-xs text-foreground-muted uppercase tracking-wide font-medium leading-tight break-words">
           {label}
-          {look?.note && (
-            <Tooltip content={look.note}>
-              <Info className="ms-1 h-3 w-3 align-middle" aria-label={look.note} />
-            </Tooltip>
-          )}
+          {look?.note && <NoteMark text={look.note} />}
         </p>
         {icon && <span className="shrink-0 text-foreground-muted [&_svg]:w-4 [&_svg]:h-4">{icon}</span>}
       </div>

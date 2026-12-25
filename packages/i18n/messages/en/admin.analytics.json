@@ -23,6 +23,7 @@
   "unpublish": "Remove team default",
   "unpublishConfirm": "The team goes back to the built-in layout, except people who customised it themselves.",
   "vsCompare": "Compared with {value}",
+  "fromValue": "from {value}",
   "ofTarget": "{pct}% of {target}",
   "noTarget": "Set a target to track progress.",
   "noData": "No data for these dates.",

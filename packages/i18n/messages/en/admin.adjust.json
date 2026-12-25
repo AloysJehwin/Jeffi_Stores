@@ -1,0 +1,9 @@
+{
+  "adjust": "Adjust {name}",
+  "customize": "Adjust the cards here",
+  "section": "Cards of this section",
+  "pageCard": "Page card",
+  "allHidden": "The cards here are hidden. Show them again",
+  "holdHint": "Press and hold a card to adjust it.",
+  "close": "Close"
+}
