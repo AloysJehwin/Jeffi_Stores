@@ -746,6 +746,7 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
       if (Array.isArray(json.warnings) && json.warnings.length) {
         showToast(json.warnings[0], 'error')
       }
+      if (json.emailed === false) showToast(t('purchaseOrders.receive.notEmailed', { reason: String(json.emailError || '') }), 'warning')
     } else showToast(json.error || t('purchaseOrders.receive.failed'), 'error')
   }
 
@@ -758,11 +759,15 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
         ? t('purchaseOrders.send.marked', { number: po.po_number })
         : t('purchaseOrders.send.markedThis')
     if (!(await confirm({ title: t('purchaseOrders.send.title'), message, confirmLabel: t('purchaseOrders.send.confirm') }))) return
-    await fetch(`/api/admin/inventory/po/${id}`, {
+    const res = await fetch(`/api/admin/inventory/po/${id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ status: 'sent' }),
     })
+    const sent = await res.json().catch(() => ({}))
+    if (!res.ok) showToast(sent.error || tc('status.failed'), 'error')
+    // Sent either way; say so when the supplier's mail did not go.
+    else if (sent.emailed === false) showToast(t('purchaseOrders.send.notEmailed', { reason: String(sent.emailError || '') }), 'warning')
     load()
     if (viewPO?.po.id === id) {
       const res = await fetch(`/api/admin/inventory/po/${id}?view=1`)

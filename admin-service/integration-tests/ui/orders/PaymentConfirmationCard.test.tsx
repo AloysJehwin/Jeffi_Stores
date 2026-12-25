@@ -1,6 +1,6 @@
 // The order page's payment card: who gets Approve and Reject follows the scope the server names.
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { asMember } from '../_support'
 
 const refresh = vi.fn()
@@ -44,5 +44,31 @@ describe('PaymentConfirmationCard', () => {
     expect(await screen.findByText('7XY12345AB678901C')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Approve' })).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Reject' })).toBeDisabled()
+  })
+
+  describe('with no proof yet', () => {
+    const waiting = 'Waiting for the customer to send proof of the transfer.'
+    const bank = (paymentStatus: string, orderStatus: string) =>
+      render(asMember(<PaymentConfirmationCard upi={null} bankOrderId="o1" paymentStatus={paymentStatus} orderStatus={orderStatus} />, ['orders:write']))
+    beforeEach(() => fetchMock.mockImplementation(async () => ({ ok: true, json: async () => ({ items: [], total: 0, bank: null, decideScope: 'orders:write' }) })))
+
+    it('waits for one while the order is open and unpaid', async () => {
+      bank('unpaid', 'pending')
+      expect(await screen.findByText(waiting)).toBeInTheDocument()
+    })
+
+    it('says nothing once the order is refunded or cancelled', async () => {
+      for (const [paymentStatus, orderStatus] of [['refunded', 'cancelled'], ['unpaid', 'cancelled'], ['refunded', 'delivered']]) {
+        fetchMock.mockClear()
+        const { unmount } = bank(paymentStatus, orderStatus)
+        await waitFor(() => expect(fetchMock).toHaveBeenCalled())
+        await act(async () => {
+          await new Promise(r => setTimeout(r, 0))
+        })
+        expect(screen.queryByText(waiting)).toBeNull()
+        expect(screen.queryByText('Bank transfer')).toBeNull()
+        unmount()
+      }
+    })
   })
 })

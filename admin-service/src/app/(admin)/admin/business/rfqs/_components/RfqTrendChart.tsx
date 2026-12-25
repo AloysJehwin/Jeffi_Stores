@@ -3,7 +3,7 @@
 import { useLocale, useTranslations } from 'next-intl'
 import { formatDate } from '@jeffi/i18n'
 import { ChartCard } from '@/components/admin/kit/charts'
-import { PHONE_LABEL, usePhoneWidth } from '@/components/admin/kit/chart-size'
+import { labelStep, PHONE_LABEL, useBoxWidth } from '@/components/admin/kit/chart-size'
 
 export interface RfqTrendPoint {
   month: string
@@ -24,15 +24,15 @@ function shortMonth(m: string, locale: string): string {
 export default function RfqTrendChart({ data }: { data: RfqTrendPoint[] }) {
   const t = useTranslations('admin.customers')
   const locale = useLocale()
-  const [box, phoneW] = usePhoneWidth()
+  const [box, boxW] = useBoxWidth()
   const points = data.filter(Boolean)
   const hasData = points.length > 0 && points.some(p => p.count > 0)
 
   const maxY = Math.max(1, ...points.map(p => p.count))
-  // Phones draw at the box's size (160 px high, h-40) with 11 px labels; from md up the fixed viewBox stretches as before.
-  const W = phoneW ?? VIEW_W
-  const H = phoneW ? 160 : VIEW_H
-  const fs = phoneW ? PHONE_LABEL : 9
+  // Drawn at the box's size (160 px high, h-40) with 11 px labels; until it is measured the fixed viewBox stretches.
+  const W = boxW ?? VIEW_W
+  const H = boxW ? 160 : VIEW_H
+  const fs = boxW ? PHONE_LABEL : 9
   const plotW = W - PAD.left - PAD.right
   const plotH = H - PAD.top - PAD.bottom
 
@@ -41,17 +41,18 @@ export default function RfqTrendChart({ data }: { data: RfqTrendPoint[] }) {
   const xCenter = (i: number) => PAD.left + slot * i + slot / 2
   const y = (v: number) => PAD.top + plotH - (v / maxY) * plotH
   const yTicks = [0, Math.ceil(maxY / 2), maxY]
-  const xStep = points.length <= 8 ? 1 : Math.ceil(points.length / 7)
+  const names = points.map(p => shortMonth(p.month, locale))
+  const xStep = labelStep(points.length, slot, Math.max(0, ...names.map(n => n.length)), fs)
 
   return (
     <ChartCard title={t('business.rfqs.trend.title')} hint={t('business.rfqs.trend.hint')}>
       {!hasData ? (
         <div className="flex h-40 items-center justify-center text-sm text-foreground-muted">{t('business.rfqs.trend.empty')}</div>
       ) : (
-        <div ref={box} dir="ltr" className="overflow-x-auto">
+        <div ref={box} dir="ltr">
           <svg
             viewBox={`0 0 ${W} ${H}`}
-            className="h-40 w-full min-w-[320px] max-md:min-w-0"
+            className="h-40 w-full"
             preserveAspectRatio="none"
             role="img"
             aria-label={t('business.rfqs.trend.aria')}
@@ -90,7 +91,7 @@ export default function RfqTrendChart({ data }: { data: RfqTrendPoint[] }) {
 
             {points.map(
               (p, i) =>
-                (i % xStep === 0 || i === points.length - 1) && (
+                (points.length - 1 - i) % xStep === 0 && (
                   <text
                     key={p.month}
                     x={xCenter(i)}
@@ -99,7 +100,7 @@ export default function RfqTrendChart({ data }: { data: RfqTrendPoint[] }) {
                     className="fill-foreground-muted"
                     fontSize={fs}
                   >
-                    {shortMonth(p.month, locale)}
+                    {names[i]}
                   </text>
                 )
             )}

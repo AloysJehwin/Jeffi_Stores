@@ -1,3 +1,4 @@
+import { recordId } from '@/lib/admin/record-id'
 import { cookies } from 'next/headers'
 import { getTranslations } from 'next-intl/server'
 import { redirect } from 'next/navigation'
@@ -15,7 +16,7 @@ import { openProductDraft } from './actions'
 export const dynamic = 'force-dynamic'
 
 export default async function ProductViewPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params
+  const id = recordId((await params).id)
   const t = await getTranslations('admin.commerce')
   const host = await getHost()
   const cookieStore = await cookies()

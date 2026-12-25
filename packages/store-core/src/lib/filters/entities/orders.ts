@@ -9,6 +9,7 @@ import {
   type FieldSql,
   type FilterEntity,
 } from '@jeffi/list-filters'
+import { orderAddressSql } from '@jeffi/gst'
 import { CANCEL_REASON_SQL, NEEDS_SHIP_SQL } from '@/lib/overviews/orders'
 import { BUCKET_STATUSES, QUEUE_BUCKETS } from '@/lib/marketplace/queue-buckets'
 import { ORDER_ALIASES, ORDER_FIELDS } from '../fields/orders'
@@ -18,8 +19,7 @@ type OrderKey = FieldKeys<typeof ORDER_FIELDS>
 
 const items = (cond: string) => `EXISTS (SELECT 1 FROM order_items oi WHERE oi.order_id = o.id AND ${cond})`
 const itemProducts = 'order_items oi JOIN products p ON p.id = oi.product_id'
-const shipTo = (key: string, col: string) =>
-  `COALESCE(NULLIF(btrim(o.shipping_address_snapshot->>'${key}'), ''), (SELECT a.${col} FROM addresses a WHERE a.id = o.shipping_address_id))`
+const shipTo = (key: string) => `NULLIF(btrim(${orderAddressSql('o')}->>'${key}'), '')`
 const returns = (cond = 'TRUE') => `EXISTS (SELECT 1 FROM return_requests rr WHERE rr.order_id = o.id AND ${cond})`
 const mpOrder = (cond: string) => `EXISTS (SELECT 1 FROM marketplace_orders mo WHERE mo.order_id = o.id AND ${cond})`
 const GOOGLE_CLICK = '(o.gclid IS NOT NULL OR o.gbraid IS NOT NULL OR o.wbraid IS NOT NULL)'
@@ -86,9 +86,9 @@ const SQL: Record<OrderKey, FieldSql> = {
     expr: `o.status IN ('shipped', 'out_for_delivery') AND o.estimated_delivery_date < (NOW() AT TIME ZONE ${STORE_TZ})::date`,
   },
   edd: { kind: 'date', expr: 'o.estimated_delivery_date', dateOnly: true },
-  state: { kind: 'values', expr: shipTo('state', 'state') },
-  city: { kind: 'values', expr: shipTo('city', 'city') },
-  pincode: { kind: 'values', expr: shipTo('postal_code', 'postal_code') },
+  state: { kind: 'values', expr: shipTo('state') },
+  city: { kind: 'values', expr: shipTo('city') },
+  pincode: { kind: 'values', expr: shipTo('postal_code') },
   shipping_method: { kind: 'values', expr: 'o.shipping_method' },
   // Warehouse routing
   warehouse: { kind: 'values', expr: '(SELECT w.name FROM warehouses w WHERE w.id = o.warehouse_id)' },
@@ -266,9 +266,9 @@ const EXPORT_COLUMNS: ExportColumn[] = [
     'Coupons',
     `(SELECT string_agg(DISTINCT c.code, ', ') FROM coupon_usage cu JOIN coupons c ON c.id = cu.coupon_id WHERE cu.order_id = o.id)`
   ),
-  col('state', 'State', shipTo('state', 'state')),
-  col('city', 'City', shipTo('city', 'city')),
-  col('pincode', 'Pincode', shipTo('postal_code', 'postal_code')),
+  col('state', 'State', shipTo('state')),
+  col('city', 'City', shipTo('city')),
+  col('pincode', 'Pincode', shipTo('postal_code')),
   col('awb', 'AWB', 'o.awb_number'),
   col('shipped', 'Shipped', localTime('o.shipped_at')),
   col('delivered', 'Delivered', localTime('o.delivered_at')),

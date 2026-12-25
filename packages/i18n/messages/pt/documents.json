@@ -101,7 +101,9 @@
     "amountInWords": "Valor por extenso: {words}",
     "notes": "Observações: {notes}",
     "thanks": "Obrigado pela sua compra!",
-    "computerGenerated": "Este é um recibo gerado por computador."
+    "computerGenerated": "Este é um recibo gerado por computador.",
+    "lineGst": "GST {rate}%",
+    "lineGstHsn": "GST {rate}%  HSN/SAC {hsn}"
   },
   "packingSlip": {
     "title": "GUIA DE REMESSA",

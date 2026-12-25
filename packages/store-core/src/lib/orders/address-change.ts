@@ -19,6 +19,7 @@ export interface AddressSnapshot {
   state: string
   postal_code: string
   country: string | null
+  country_code?: string | null
 }
 
 // Same keys order creation writes into orders.shipping_address_snapshot.
@@ -32,6 +33,7 @@ const SNAPSHOT_FIELDS = [
   'state',
   'postal_code',
   'country',
+  'country_code',
 ] as const
 
 export const ADDRESS_SNAPSHOT_COLUMNS = SNAPSHOT_FIELDS.join(', ')
@@ -49,9 +51,10 @@ const norm = (v: unknown) =>
 
 type AddressFields = Partial<Record<(typeof SNAPSHOT_FIELDS)[number], unknown>>
 
+// The country's name is compared, its code isn't: older requests and copies lack the code.
 export function sameAddress(a: AddressFields | null | undefined, b: AddressFields | null | undefined): boolean {
   if (!a || !b) return false
-  return SNAPSHOT_FIELDS.every(f => norm(a[f]) === norm(b[f]))
+  return SNAPSHOT_FIELDS.every(f => f === 'country_code' || norm(a[f]) === norm(b[f]))
 }
 
 interface EligibilityFields {

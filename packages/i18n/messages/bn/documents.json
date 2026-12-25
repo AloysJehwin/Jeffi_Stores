@@ -80,7 +80,13 @@
     "computerInvoice": "এটি কম্পিউটারে তৈরি চালান",
     "computerQuote": "এটি কম্পিউটারে তৈরি কোটেশন",
     "scanVerify": "স্ক্যান করে যাচাই (NIC)",
-    "payNow": "এখনই পেমেন্ট করুন"
+    "payNow": "এখনই পেমেন্ট করুন",
+    "paymentMode": {
+      "cod": "ক্যাশ অন ডেলিভারি",
+      "bankTransfer": "ব্যাংক ট্রান্সফার",
+      "cheque": "চেক",
+      "credit": "বাকি"
+    }
   },
   "receipt": {
     "phone": "ফোন",
@@ -101,7 +107,14 @@
     "amountInWords": "কথায় পরিমাণ: {words}",
     "notes": "নোট: {notes}",
     "thanks": "কেনাকাটার জন্য ধন্যবাদ!",
-    "computerGenerated": "এটি কম্পিউটারে তৈরি রসিদ।"
+    "computerGenerated": "এটি কম্পিউটারে তৈরি রসিদ।",
+    "mode": {
+      "card": "কার্ড",
+      "upi": "UPI",
+      "upiQr": "UPI (QR)"
+    },
+    "lineGst": "GST {rate}%",
+    "lineGstHsn": "GST {rate}%  HSN/SAC {hsn}"
   },
   "packingSlip": {
     "title": "প্যাকিং স্লিপ",
@@ -365,5 +378,8 @@
     "net": "নিট পরিমাণ",
     "amount": "ট্যাক্সের পরিমাণ",
     "including": "{tax} সহ"
+  },
+  "correction": {
+    "correctedOn": "{date} তারিখে সংশোধিত"
   }
 }

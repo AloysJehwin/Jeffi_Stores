@@ -44,6 +44,12 @@ describe('AccountDeletionPanel (render + branches + flow)', () => {
     )
   })
 
+  it('does not leave the page empty while nobody can say who is signed in', () => {
+    useAuthMock.mockReturnValue({ user: null, isLoading: true, unsure: true, logout })
+    render(<AccountDeletionPanel />)
+    expect(screen.getByRole('link', { name: 'sign in' })).toBeInTheDocument()
+  })
+
   it('shows the signed-in email and the delete button when authenticated', () => {
     useAuthMock.mockReturnValue({ user: { email: 'a@b.com' }, isLoading: false, logout })
     render(<AccountDeletionPanel />)

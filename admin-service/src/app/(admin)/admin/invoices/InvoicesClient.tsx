@@ -17,7 +17,7 @@ import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import CountryPhoneInput from '@admin/app/(admin)/admin/warehouses/CountryPhoneInput'
 import { addressFormat } from '@/lib/shared/address-formats'
 import { moneyText } from '@/lib/orders/store-money'
-import { storedPhone } from '@/lib/shared/phone'
+import { indianMobileDigits, storedPhone } from '@/lib/shared/phone'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import { useLiveRefresh } from '@/lib/client/live-refresh'
 import RowActions, { type RowAction } from '@/components/admin/RowActions'
@@ -147,7 +147,8 @@ export const PAYMENT_COLORS: Record<string, string> = Object.fromEntries(Object.
 export const SOURCE_COLORS: Record<string, string> = Object.fromEntries(Object.entries(SOURCE_STATUS).map(([k, v]) => [k, badgeCls(v.tone)]))
 
 // section 'drafts' (the Drafts tab) shows only the draft invoices awaiting finalization; 'list' the invoices.
-export default function InvoicesClient({ canWrite = false, section = 'list' }: { canWrite?: boolean; section?: 'list' | 'drafts' }) {
+// storeStateCode: the store's GST state code (Indian stores), so a buyer in another state is shown IGST.
+export default function InvoicesClient({ canWrite = false, section = 'list', storeStateCode = '' }: { canWrite?: boolean; section?: 'list' | 'drafts'; storeStateCode?: string }) {
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
   const ta = useTranslations('account')
@@ -489,7 +490,10 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
         showToast(apiErrorMessage(res, data, t('invoices.toast.finalizeFailed'), t), 'error')
         return
       }
-      showToast(t('invoices.toast.finalized', { number: data.invoiceNumber || '' }), 'success')
+      // Final either way; say so when its mail did not go.
+      if (data.emailed === false)
+        showToast(t('invoices.toast.finalizedNotEmailed', { number: data.invoiceNumber || '', reason: String(data.emailError || '') }), 'warning')
+      else showToast(t('invoices.toast.finalized', { number: data.invoiceNumber || '' }), 'success')
       fetchDrafts()
       fetchInvoices()
       if (data.invoiceUrl) window.open(data.invoiceUrl, '_blank')
@@ -1062,6 +1066,8 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
       }
       if (data.movedToDraft) {
         showToast(insufficientMessage(t('invoices.toast.movedToDraft'), data.insufficientItems), 'error')
+      } else if (data.emailed === false) {
+        showToast(t('invoices.toast.updatedNotEmailed', { reason: String(data.emailError || '') }), 'warning')
       } else {
         showToast(t('invoices.toast.updated'), 'success')
       }
@@ -1278,7 +1284,9 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
         if (finalRes.status === 423) lock.markLocked()
         return
       }
-      showToast(t('invoices.toast.finalized', { number: finalData.invoiceNumber || '' }), 'success')
+      if (finalData.emailed === false)
+        showToast(t('invoices.toast.finalizedNotEmailed', { number: finalData.invoiceNumber || '', reason: String(finalData.emailError || '') }), 'warning')
+      else showToast(t('invoices.toast.finalized', { number: finalData.invoiceNumber || '' }), 'success')
       resetForm()
       navigateView('list')
       fetchInvoices()
@@ -1491,9 +1499,8 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
                       <input
                         type="tel"
                         inputMode="numeric"
-                        maxLength={10}
                         value={customerPhone}
-                        onChange={e => setCustomerPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
+                        onChange={e => setCustomerPhone(indianMobileDigits(e.target.value))}
                         onBlur={checkCredit}
                         className={inputCls + ' rounded-s-none min-w-0'}
                         // i18n-ignore
@@ -1636,9 +1643,8 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
                           <input
                             type="tel"
                             inputMode="numeric"
-                            maxLength={10}
                             value={buyerPhone}
-                            onChange={e => setBuyerPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
+                            onChange={e => setBuyerPhone(indianMobileDigits(e.target.value))}
                             className={inputCls + ' rounded-s-none min-w-0'}
                             // i18n-ignore
                             placeholder="XXXXXXXXXX"
@@ -1735,6 +1741,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
               <LineItemsSection
                 writeScope="invoices:write"
                 taxState={state}
+                storeStateCode={storeStateCode}
                 items={items}
                 onChange={setItems}
                 onStockBadgeClick={handleStockBadgeClick}

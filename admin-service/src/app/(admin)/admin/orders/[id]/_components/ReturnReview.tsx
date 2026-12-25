@@ -50,6 +50,8 @@ interface ReturnReviewProps {
   replacementOrderNumber?: string | null
   /** The order's currency; the store's when not given. */
   currency?: string | null
+  /** A request stored before its discount counted can ask for more: the total shown stops at it. */
+  orderTotal?: number
 }
 
 // English: goes into the AI prompt. The screen shows the translated labels.
@@ -61,7 +63,7 @@ const REASON_LABELS: Record<string, string> = {
   other: 'Other',
 }
 
-export default function ReturnReview({ orderId, returnRequest, replacementOrderNumber, currency: orderCurrency }: ReturnReviewProps) {
+export default function ReturnReview({ orderId, returnRequest, replacementOrderNumber, currency: orderCurrency, orderTotal = Infinity }: ReturnReviewProps) {
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
   const f = useStoreFormatters()
@@ -243,8 +245,8 @@ export default function ReturnReview({ orderId, returnRequest, replacementOrderN
           toast.success(
             t('orders.returnReview.chargeCovers', { charge: whole(Number(data.charge)), amount: whole(Number(data.grossRefund)) })
           )
-        } else if (!india) {
-          // No gateway abroad: the money goes back by hand, after the return is closed.
+        } else if (!india || data.refunded === false) {
+          // No gateway abroad, or none took this payment (a transfer, UPI, cash): the money goes back by hand, after the return is closed.
           toast.success(t('orders.returnReview.abroad.refundNext'))
         } else if (typeof data.netRefund === 'number' && Number(data.charge) > 0) {
           toast.success(
@@ -338,7 +340,7 @@ export default function ReturnReview({ orderId, returnRequest, replacementOrderN
           <p className="text-sm text-foreground-secondary mb-2">
             {t('orders.returnReview.itemsReturned')} ·{' '}
             <span className="font-medium text-foreground">
-              {t('orders.returnReview.refundTotal', { amount: whole(returnRequest.items.reduce((s, i) => s + parseFloat(String(i.refund_amount)), 0)) })}
+              {t('orders.returnReview.refundTotal', { amount: whole(Math.min(returnRequest.items.reduce((s, i) => s + parseFloat(String(i.refund_amount)), 0), orderTotal)) })}
             </span>
           </p>
           <div className="divide-y divide-border-default border border-border-default rounded-lg overflow-hidden">

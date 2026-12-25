@@ -1,4 +1,5 @@
 import 'server-only'
+import { orderAddressJoinSql } from '@jeffi/gst'
 import { queryMany, queryOne } from '@/lib/shared/db'
 import { round2 } from '@/lib/catalog/gst'
 import { MARKETPLACE_LABELS } from '@/lib/marketplace/sources'
@@ -209,7 +210,7 @@ export async function loadGstInvoices(from: string, to: string): Promise<GstInvo
              o.igst_amount, o.total_amount, a.state AS buyer_state, o.irn, o.irn_ack_no, o.irn_ack_dt, o.irn_status,
              ${ORDER_ITEMS_JSON} AS items
         FROM orders o
-        LEFT JOIN addresses a ON a.id = o.shipping_address_id
+        ${orderAddressJoinSql('a', 'o')}
        WHERE o.invoice_date >= $1
          AND o.invoice_date < ($2::date + interval '1 day')
          AND o.invoice_number IS NOT NULL

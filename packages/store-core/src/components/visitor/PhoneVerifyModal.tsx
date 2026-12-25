@@ -10,15 +10,9 @@ import { useDialogA11y } from '@/lib/a11y/use-dialog'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import PhoneInput from '@/components/shared/PhoneInput'
 import { countryCodeFor } from '@/lib/shared/address-formats'
-import { isValidPhone, toE164 } from '@/lib/shared/phone'
+import { indianMobileDigits, isValidPhone, toE164 } from '@/lib/shared/phone'
 import { isIndiaStore } from '@/lib/region/country-policy'
 import { INDIA_REGION } from '@/lib/region/store-region'
-
-// A pasted number may carry +91, spaces or dashes: keep the ten digits.
-const tenDigits = (v: string) => {
-  const d = v.replace(/\D/g, '')
-  return d.length > 10 ? (d.length === 12 && d.startsWith('91') ? d.slice(2) : d.slice(0, 10)) : d
-}
 
 interface PhoneVerifyModalProps {
   requiresPolicy?: boolean
@@ -222,7 +216,7 @@ export default function PhoneVerifyModal({
                   value={phone}
                   required
                   autoFocus
-                  onChange={e => setPhone(tenDigits(e.target.value))}
+                  onChange={e => setPhone(indianMobileDigits(e.target.value))}
                   className="ui-input w-full px-4 py-3 border border-border-secondary rounded-e-lg bg-surface text-foreground placeholder:text-foreground-muted focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
                   placeholder="00000 00000"
                 />

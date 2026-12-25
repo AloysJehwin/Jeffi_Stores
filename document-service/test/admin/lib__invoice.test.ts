@@ -37,6 +37,7 @@ import { queryOne, queryMany, withTransaction } from '@/lib/shared/db'
 import { generateInvoicePDF } from '@/lib/documents/invoice-pdf'
 import { uploadInvoicePDF } from '@/lib/shared/s3'
 import { getFinancialYear, generateInvoiceNumber, getNextInvoiceSequence, isInterState, calculateGST } from '@/lib/catalog/gst'
+import { orderAddressJoinSql, orderAddressSql } from '@jeffi/gst'
 import { INDIA_REGION, defaultsForCountry } from '@jeffi/i18n'
 
 const mockQueryOne = vi.mocked(queryOne)
@@ -79,8 +80,7 @@ const mockOrder = {
   address_line1: '123 Main St',
   address_line2: null,
   address_phone: '9876543210',
-  billing_address_id: null,
-  shipping_address_id: 'addr-1',
+  billing_address: null,
   irn: null,
   irn_ack_no: null,
   irn_ack_dt: null,
@@ -198,21 +198,21 @@ describe('generateOrderInvoice guard conditions', () => {
 // generateOrderInvoice — success path
 // ---------------------------------------------------------------------------
 describe('generateOrderInvoice success path', () => {
-  function setupSuccessPath() {
+  // `row` is what the address book says by now. The database's answer: the shared join gives the order's kept address
+  // (mockOrder's), a join of its own would give the row.
+  function setupSuccessPath(row: Record<string, unknown> = {}) {
     // 1) no existing finalized invoice
     // 2) order with address
     // 3) order items
     // then withTransaction executes the callback
     // 4) settings rows
     // 5) updated items
-    // 6) no billing address (billing_address_id is null)
-    // 7) update pdf_url
+    // 6) update pdf_url
 
     mockQueryOne
       .mockResolvedValueOnce(null) // no finalized invoice
-      .mockResolvedValueOnce(mockOrder) // fetch order
+      .mockImplementationOnce(async (sql: string) => ({ ...mockOrder, ...(sql.includes(orderAddressJoinSql('a', 'o')) ? {} : row) }) as any) // fetch order
       .mockResolvedValueOnce(null) // paymentRecord (no razorpay txn)
-      .mockResolvedValueOnce(null) // billing address not fetched (billing_address_id null)
       .mockResolvedValueOnce({ id: 'inv-updated' }) // UPDATE pdf_url
 
     mockQueryMany
@@ -301,6 +301,18 @@ describe('generateOrderInvoice success path', () => {
     })
   })
 
+  it.each([
+    ['edited', { full_name: 'John Doe', address_line1: '9 New Road', city: 'Pune', state: 'Maharashtra', postal_code: '411001' }],
+    ['deleted', { full_name: null, address_line1: null, city: null, state: null, postal_code: null, address_phone: null }],
+  ])('prints the address the order was placed with after the shopper %s it in the address book', async (_what, row) => {
+    setupSuccessPath(row)
+    await generateOrderInvoice('order-1')
+    const [, , , buyerAddress, billingAddress] = mockGenerateInvoicePDF.mock.calls[0]
+    expect(buyerAddress).toMatchObject({ address_line1: '123 Main St', city: 'Raipur', state: 'Chhattisgarh', postal_code: '492001', phone: '9876543210' })
+    expect(billingAddress).toBeUndefined()
+    expect(mockQueryOne.mock.calls[1][0]).toContain(`${orderAddressSql('o', 'billing')} AS billing_address`)
+  })
+
   it('calculates GST when taxableAmount is 0 but tax_amount > 0', async () => {
     setupSuccessPath()
     await generateOrderInvoice('order-1')
@@ -321,19 +333,13 @@ describe('generateOrderInvoice success path', () => {
 // generateOrderInvoice — with billing address
 // ---------------------------------------------------------------------------
 describe('generateOrderInvoice with separate billing address', () => {
-  it('fetches billing address when billing_address_id differs from shipping_address_id', async () => {
+  it('prints the billing address kept on the order when it differs from the delivery address', async () => {
     const orderWithBilling = {
       ...mockOrder,
-      billing_address_id: 'addr-2',
-      shipping_address_id: 'addr-1',
-    }
-
-    mockQueryOne
-      .mockResolvedValueOnce(null) // no finalized invoice
-      .mockResolvedValueOnce(orderWithBilling) // order
-      .mockResolvedValueOnce(null) // paymentRecord (no razorpay txn)
-      .mockResolvedValueOnce({
-        // billing address
+      // Both links are gone: the shopper deleted the addresses.
+      billing_address_id: null,
+      shipping_address_id: null,
+      billing_address: {
         full_name: 'Jane Doe',
         address_line1: '456 Business Rd',
         address_line2: null,
@@ -341,7 +347,13 @@ describe('generateOrderInvoice with separate billing address', () => {
         state: 'Maharashtra',
         postal_code: '400001',
         phone: '9123456789',
-      })
+      },
+    }
+
+    mockQueryOne
+      .mockResolvedValueOnce(null) // no finalized invoice
+      .mockResolvedValueOnce(orderWithBilling) // order
+      .mockResolvedValueOnce(null) // paymentRecord (no razorpay txn)
       .mockResolvedValueOnce({ id: 'inv-up' }) // UPDATE pdf_url
 
     mockQueryMany
@@ -372,19 +384,27 @@ describe('generateOrderInvoice with separate billing address', () => {
     })
   })
 
-  it('passes undefined billingAddress when billing address row is not found', async () => {
-    // billing_address_id differs from shipping_address_id but the row doesn't exist
+  it('passes undefined billingAddress when the order bills to its delivery address', async () => {
     const orderWithBilling = {
       ...mockOrder,
-      billing_address_id: 'addr-2',
+      billing_address_id: 'addr-1',
       shipping_address_id: 'addr-1',
+      billing_address: {
+        id: 'addr-1',
+        full_name: 'John Doe',
+        address_line1: '123 Main St',
+        address_line2: null,
+        city: 'Raipur',
+        state: 'Chhattisgarh',
+        postal_code: '492001',
+        phone: '9876543210',
+      },
     }
 
     mockQueryOne
       .mockResolvedValueOnce(null) // no finalized invoice
       .mockResolvedValueOnce(orderWithBilling) // order
       .mockResolvedValueOnce(null) // paymentRecord (no razorpay txn)
-      .mockResolvedValueOnce(null) // billing address row not found
       .mockResolvedValueOnce({ id: 'inv-up' }) // UPDATE pdf_url
 
     mockQueryMany
@@ -408,27 +428,15 @@ describe('generateOrderInvoice with separate billing address', () => {
 
     const result = await generateOrderInvoice('order-1')
 
-    // Should still succeed — billingAddress stays undefined when row missing
     expect(result).toBeInstanceOf(Buffer)
     const [, , , , billingAddress] = mockGenerateInvoicePDF.mock.calls[0]
     expect(billingAddress).toBeUndefined()
   })
 
   it('falls back to empty strings when billing address fields are null', async () => {
-    // billing address row exists but all fields are null — exercises the || '' fallbacks
-    // on lines 218-219 and 221-224 (right-hand sides of each || operator)
     const orderWithBilling = {
       ...mockOrder,
-      billing_address_id: 'addr-2',
-      shipping_address_id: 'addr-1',
-    }
-
-    mockQueryOne
-      .mockResolvedValueOnce(null) // no finalized invoice
-      .mockResolvedValueOnce(orderWithBilling) // order
-      .mockResolvedValueOnce(null) // paymentRecord (no razorpay txn)
-      .mockResolvedValueOnce({
-        // billing address with all-null fields
+      billing_address: {
         full_name: null,
         address_line1: null,
         address_line2: null,
@@ -436,7 +444,13 @@ describe('generateOrderInvoice with separate billing address', () => {
         state: null,
         postal_code: null,
         phone: null,
-      })
+      },
+    }
+
+    mockQueryOne
+      .mockResolvedValueOnce(null) // no finalized invoice
+      .mockResolvedValueOnce(orderWithBilling) // order
+      .mockResolvedValueOnce(null) // paymentRecord (no razorpay txn)
       .mockResolvedValueOnce({ id: 'inv-up' }) // UPDATE pdf_url
 
     mockQueryMany

@@ -209,6 +209,24 @@ describe('POST /api/admin/invoices/drafts', () => {
     expect((await res.json()).success).toBe(true)
   })
 
+  it("splits GST by the buyer's state without a GSTIN too", async () => {
+    mockIsInterState.mockClear()
+    mockAuth.mockResolvedValue(admin)
+    mockHasScope.mockReturnValue(true)
+    const mockClient = {
+      query: vi
+        .fn()
+        .mockResolvedValueOnce({ rows: [{ id: 'addr-1' }] })
+        .mockResolvedValueOnce({ rows: [{ id: 'ord-3', order_number: 'DFT-790' }] }),
+    }
+    mockWithTx.mockImplementation(async (fn: any) => fn(mockClient))
+    const res = await POST(
+      makePostReq({ customerName: 'Walk-in', state: 'Maharashtra', items: [{ product_name: 'Item A', quantity: '1', unit_price: '200', gst_rate: '18' }] })
+    )
+    expect(res.status).toBe(200)
+    expect(mockIsInterState).toHaveBeenCalledWith('Maharashtra', '22')
+  })
+
   it('sets payment_status to unpaid when paymentMode is credit', async () => {
     mockAuth.mockResolvedValue(admin)
     mockHasScope.mockReturnValue(true)

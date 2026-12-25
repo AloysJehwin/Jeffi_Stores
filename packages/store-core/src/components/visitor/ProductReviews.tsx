@@ -190,7 +190,7 @@ export default function ProductReviews({ productId, productName }: ProductReview
   const tGallery = useTranslations('storefront.product.gallery')
   const locale = useLocale()
   const fmt = useStoreFormatters()
-  const { user, isLoading: authLoading } = useAuth()
+  const { user, isLoading: authLoading, unsure } = useAuth()
   const { showToast } = useToast()
   const router = useLocaleRouter()
   const editLinkHandled = useRef(false)
@@ -422,7 +422,7 @@ export default function ProductReviews({ productId, productName }: ProductReview
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!user) {
+    if (!user && !unsure) {
       showToast(t('toast.loginSubmit'), 'warning')
       router.push(`/login?redirect=/products/${productName.toLowerCase().replace(/\s+/g, '-')}`)
       return
@@ -600,7 +600,7 @@ export default function ProductReviews({ productId, productName }: ProductReview
               return (
                 <button
                   onClick={() => {
-                    if (!user) {
+                    if (!user && !unsure) {
                       showToast(t('toast.loginWrite'), 'warning')
                       router.push(`/login?redirect=/products/${productName.toLowerCase().replace(/\s+/g, '-')}`)
                       return

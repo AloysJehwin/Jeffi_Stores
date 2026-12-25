@@ -310,6 +310,18 @@ describe('POST /api/admin/quotations/[id]/convert-to-invoice stock checks and nu
     expect(res.status).toBe(200)
   })
 
+  it("splits GST by the buyer's state without a GSTIN too", async () => {
+    vi.mocked(isInterState).mockClear()
+    vi.mocked(queryOne).mockReset()
+    vi.mocked(queryOne)
+      .mockResolvedValueOnce({ ...FINAL_QUOTATION, consignee_gstin: null, consignee_state: 'Maharashtra' } as any)
+      .mockResolvedValueOnce(null as any)
+    vi.mocked(withTransaction).mockImplementation(async (fn: any) => fn(makeTransactionClient()))
+    const res = await POST(postReq({ paymentMode: 'cash' }), { params: Promise.resolve({ id: QUOT_ID }) })
+    expect(res.status).toBe(200)
+    expect(isInterState).toHaveBeenCalledWith('Maharashtra', '33')
+  })
+
   // --- Error handling ---
 
   it('returns 500 on transaction error', async () => {

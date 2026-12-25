@@ -13,6 +13,7 @@ import MobileEditBlock from '@/components/admin/MobileEditBlock'
 import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import CountryPhoneInput from '@admin/app/(admin)/admin/warehouses/CountryPhoneInput'
+import { indianMobileDigits } from '@/lib/shared/phone'
 
 
 const emptyForm = {
@@ -132,10 +133,9 @@ export default function NewSupplierPage() {
                     id="sup-phone"
                     type="tel"
                     inputMode="numeric"
-                    maxLength={10}
                     className="rounded-s-none"
                     value={form.phone}
-                    onChange={e => setForm(f => ({ ...f, phone: e.target.value.replace(/\D/g, '').slice(0, 10) }))}
+                    onChange={e => setForm(f => ({ ...f, phone: indianMobileDigits(e.target.value) }))}
                     // i18n-ignore
                     placeholder="XXXXXXXXXX"
                   />

@@ -1,3 +1,4 @@
+import { recordId } from '@/lib/admin/record-id'
 import Link from 'next/link'
 import { getTranslations } from 'next-intl/server'
 import { ap } from '@/lib/shared/admin-path'
@@ -10,7 +11,7 @@ import { getProductAnalyticsData } from '@/lib/shared/admin-product-analytics'
 export const dynamic = 'force-dynamic'
 
 export default async function ProductAnalyticsPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params
+  const id = recordId((await params).id)
   const host = await getHost()
   const t = await getTranslations('admin.commerce')
   const data = await getProductAnalyticsData(id, 30)

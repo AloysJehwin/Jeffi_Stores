@@ -13,7 +13,8 @@ import { getStoreRegion } from './store-region'
 const MESSAGING_URL = process.env.MESSAGING_URL || 'http://localhost:3101'
 const esc = (s: unknown) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c] as string)
 
-type Result = { success: boolean; messageId?: string; error?: unknown }
+/** `status` is the message service's when it refused (402: the store's wallet can't pay for the mail). */
+type Result = { success: boolean; messageId?: string; error?: unknown; status?: number }
 
 async function send(to: string, subject: string, html: string, templateName: string, metadata: Record<string, unknown>, reply?: ReplyTarget | null): Promise<Result> {
   // No tenant in scope is the platform's own request, except in a store's pod, where it fails closed.
@@ -30,7 +31,7 @@ async function send(to: string, subject: string, html: string, templateName: str
       body: JSON.stringify({ channel: 'email', to, subject, body: html, from: await customerMailFromAsync(), reference: templateName, metadata, reply_to: reply?.replyTo }),
     })
     const d: any = await res.json().catch(() => ({}))
-    if (!res.ok) return { success: false, error: d?.message ?? res.statusText }
+    if (!res.ok) return { success: false, error: d?.message ?? res.statusText, status: res.status }
     if (reply && d.status !== 'failed') await recordEmailSend(reply.contextId, d.provider_ref)
     return { success: d.status !== 'failed', messageId: d.id, error: d.error ?? undefined }
   } catch (error) {

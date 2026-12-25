@@ -257,3 +257,37 @@ describe('createReturnRequest edge branches', () => {
     expect(sendReturnStatusEmail).not.toHaveBeenCalled() // no admin recipients
   })
 })
+
+describe('what a returned line gives back', () => {
+  const refundOf = async (order: Record<string, any>, item: Record<string, any>, addon: number, quantity: number, lines?: any[]) => {
+    db.client.query.mockReset().mockResolvedValue({ rows: [{ id: 'rr1' }] })
+    vi.mocked(queryMany).mockReset().mockResolvedValue([])
+    vi.mocked(queryOne).mockResolvedValueOnce(deliveredOrder(order)).mockResolvedValueOnce(null).mockResolvedValueOnce({ cnt: '0' })
+    vi.mocked(queryMany).mockResolvedValueOnce([orderItem(item)])
+    if (lines) vi.mocked(queryMany).mockResolvedValueOnce(lines)
+    vi.mocked(addonTotalsByItem).mockResolvedValueOnce(new Map([['oi1', addon]]))
+    await createReturnRequest('u1', 'o1', input({ items: [{ order_item_id: 'oi1', quantity }] }))
+    return db.client.query.mock.calls.find(c => String(c[0]).includes('INSERT INTO return_request_items'))![1][6]
+  }
+
+  it("takes off the line's share of the discount: the walk's order", async () => {
+    // Two stands at 1,499 with a paid service of 40.00, a discount of 1,153.20 on the goods; the delivery of 4.90 stays.
+    const order = { prices_include_tax: true, discount_amount: '1153.20', business_discount_amount: '0.00', currency: 'EUR' }
+    const stand = { quantity: '2', unit_price: '1499.00', tax_amount: '0.00' }
+    const lines = [{ id: 'oi1', total_price: '2998.00', business_pct: '0' }]
+    expect(await refundOf(order, stand, 40, 2, lines)).toBe(1884.8)
+    expect(vi.mocked(queryMany).mock.calls[1]).toEqual([expect.stringContaining('AS business_pct FROM order_items WHERE order_id = $1'), ['o1']])
+    // One of the two: half of each.
+    expect(await refundOf(order, stand, 40, 1, lines)).toBe(942.4)
+  })
+
+  it('comes out to the cent as before on an order without a discount, in India and abroad', async () => {
+    // India: GST in the price; two of three at 1,249.50 and two thirds of a 99.00 service.
+    expect(await refundOf({ prices_include_tax: true, currency: 'INR' }, { quantity: '3', unit_price: '1249.50', tax_amount: '190.60' }, 99, 2)).toBe(2565)
+    // Abroad, the tax on top: one of three at 19.99, a third of the line's 4.95 tax and of a 5.41 service with its tax.
+    const usd = { prices_include_tax: false, discount_amount: '0.00', business_discount_amount: '0.00', currency: 'USD' }
+    expect(await refundOf(usd, { quantity: '3', unit_price: '19.99', tax_amount: '4.95' }, 5.41, 1)).toBe(23.44)
+    // Neither reads the order's other lines.
+    expect(vi.mocked(queryMany).mock.calls.some(c => String(c[0]).includes('business_pct'))).toBe(false)
+  })
+})

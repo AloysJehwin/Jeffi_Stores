@@ -156,12 +156,12 @@ describe('GET /api/admin/check-session', () => {
 
   // ── Error handling ───────────────────────────────────────────────────────
 
-  it('returns authenticated:false on unexpected error', async () => {
-    mockCookies.mockImplementation(() => {
-      throw new Error('cookie error')
-    })
+  it('answers 500, not signed out, when the session cannot be read', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    setCookieToken('valid-sid')
+    mockResolveSession.mockRejectedValue(new Error('no connection'))
     const res = await GET(makeReq())
-    expect(res.status).toBe(200)
+    expect(res.status).toBe(500)
     const body = await res.json()
     expect(body.authenticated).toBe(false)
   })

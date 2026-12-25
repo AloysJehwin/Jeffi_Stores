@@ -155,12 +155,16 @@
       "replacementCreated": "Pesanan pengganti Anda <link>#{number}</link> telah dibuat dan dikonfirmasi.",
       "noRefund": "Pengembalian barang Anda telah diterima. Biaya penanganan pengembalian barang sebesar {charge} dikenakan pada jumlah yang dapat dikembalikan sebesar {gross}, sehingga tidak ada dana yang dikembalikan untuk pengembalian barang ini.",
       "netRefund": "Pengembalian dana Anda sebesar {net} telah diproses ({gross} dikurangi biaya penanganan pengembalian barang sebesar {charge}). Dana mungkin memerlukan 5–7 hari kerja untuk masuk ke rekening Anda.",
-      "refunded": "Pengembalian dana Anda telah diproses. Dana mungkin memerlukan 5–7 hari kerja untuk masuk ke rekening Anda."
+      "refunded": "Pengembalian dana Anda telah diproses. Dana mungkin memerlukan 5–7 hari kerja untuk masuk ke rekening Anda.",
+      "owed": "Pengembalian barang Anda selesai. Toko berutang {amount} kepada Anda dan akan mengirimkannya langsung kepada Anda.",
+      "owedLess": "Pengembalian barang Anda selesai. Toko berutang {net} kepada Anda ({gross} dikurangi biaya pengembalian barang sebesar {charge}) dan akan mengirimkannya langsung kepada Anda.",
+      "owedLater": "Pengembalian barang Anda selesai. Toko akan mengirimkan pengembalian dana langsung kepada Anda."
     },
     "returnedItems": {
       "replacementTitle": "Barang yang Diminta untuk Diganti",
       "returnTitle": "Barang yang Dikembalikan",
       "refundTotal": "· pengembalian dana {amount}",
+      "refundLessCharge": "· Pengembalian dana: {gross} dikurangi biaya pengembalian barang sebesar {charge}: {net}",
       "valueTotal": "· senilai {amount}",
       "line": "Jumlah {quantity} × {price}"
     },
@@ -170,6 +174,8 @@
       "replacement": "penggantian",
       "selectItems": "Pilih barang yang akan dikembalikan",
       "itemLine": "Jumlah: {quantity} · {price}",
+      "refundTotal": "Pengembalian dana: {amount}",
+      "refundLessCharge": "Pengembalian dana: {gross} dikurangi biaya pengembalian barang sebesar {charge}: {net}",
       "reason": "Alasan",
       "reasonPlaceholder": "Pilih alasan…",
       "reasons": {

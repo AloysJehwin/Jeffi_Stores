@@ -1,4 +1,5 @@
 import 'server-only'
+import { orderAddressJoinSql } from '@jeffi/gst'
 import { queryOne, query, queryMany } from '@/lib/shared/db'
 import { round2 } from '@/lib/catalog/gst'
 import { computeShipmentDims, fallbackShippingRate, ShipmentItem } from '@/lib/shipping/shipping'
@@ -47,7 +48,7 @@ export async function createOrderShipment(
       (SELECT COUNT(*) FROM order_items oi WHERE oi.order_id = o.id AND oi.is_digital IS NOT TRUE)::int
         AS physical_item_count
     FROM orders o
-    LEFT JOIN addresses sa ON sa.id = o.shipping_address_id
+    ${orderAddressJoinSql('sa', 'o')}
     LEFT JOIN users u ON u.id = o.user_id
     WHERE o.id = $1
   `,

@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getTranslations } from 'next-intl/server'
 import { z } from 'zod'
-import { query, queryOne } from '@/lib/shared/db'
+import { orderAddressSql } from '@jeffi/gst'
+import { query, queryOne, withTransaction } from '@/lib/shared/db'
 import { authenticateAnyUser as authenticateUser } from '@/lib/auth/jwt'
 import { logActivity } from '@/lib/shared/activity'
 import { parseBody, zNonEmpty, zPhone, zPhoneFor, zIndianPin, zAddress } from '@/lib/shared/validate'
@@ -21,6 +22,21 @@ const UpdateAddressSchema = z.object({
   postal_code: zIndianPin.optional(),
   country_code: z.string().refine(isCountryCode, 'invalidOption').nullish(),
 })
+
+// Orders from before checkout kept a copy have only this row: they take their copy before it changes or goes.
+const keepOnOrders = (addressId: string, userId: string) =>
+  withTransaction(async client => {
+    // The order's address stays as it was, so its change log says nothing.
+    await client.query(`SELECT set_config('audit.skip', 'true', true)`)
+    await client.query(
+      `UPDATE orders o
+          SET shipping_address_snapshot = ${orderAddressSql('o')}, billing_address_snapshot = ${orderAddressSql('o', 'billing')}
+        WHERE o.user_id = $2
+          AND ((o.shipping_address_id = $1::uuid AND COALESCE(o.shipping_address_snapshot, '{}') = '{}')
+            OR (o.billing_address_id = $1::uuid AND COALESCE(o.billing_address_snapshot, '{}') = '{}'))`,
+      [addressId, userId]
+    )
+  })
 
 async function patch(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const t = await getTranslations('account')
@@ -72,6 +88,7 @@ async function patch(request: NextRequest, { params }: { params: Promise<{ id: s
       ])
     }
 
+    await keepOnOrders(addressId, userId)
     const address = await queryOne(
       `UPDATE addresses SET
         address_type = $1, full_name = $2, address_line1 = $3, address_line2 = $4,
@@ -145,6 +162,7 @@ async function handleDelete(request: NextRequest, { params }: { params: Promise<
     }
 
     // Null out FK references in orders — snapshot columns preserve the actual address data
+    await keepOnOrders(addressId, userId)
     await query('UPDATE orders SET shipping_address_id = NULL WHERE shipping_address_id = $1', [addressId])
     await query('UPDATE orders SET billing_address_id = NULL WHERE billing_address_id = $1', [addressId])
 

@@ -1,3 +1,4 @@
+import { recordId } from '@/lib/admin/record-id'
 import { redirect, notFound } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
 import { ap } from '@/lib/shared/admin-path'
@@ -22,7 +23,7 @@ export default async function EditProductPage({
   params: Promise<{ id: string }>
   searchParams: Promise<{ [key: string]: string | undefined }>
 }) {
-  const { id } = await params
+  const id = recordId((await params).id)
   const { back, draft } = await searchParams
   const host = await getHost()
   const t = await getTranslations('admin.commerce')
@@ -61,6 +62,8 @@ export default async function EditProductPage({
   const hasReturns = await hasPlanScope(session?.role ?? '', session?.scopes ?? [], 'returns:read')
   const { getFeatureFlags } = await import('@/lib/catalog/site-controls')
   const flags = await getFeatureFlags()
+  const { takesOnlinePayment } = await import('@/lib/catalog/online-payment')
+  const onlinePaymentReady = flags.digitalProductsEnabled ? await takesOnlinePayment(flags) : true
 
   // Several drafts can be open on a product: ?draft=<id> picks one, else open your own.
   const draftRow = await queryOne<{
@@ -294,6 +297,7 @@ export default async function EditProductPage({
           hasReturns={hasReturns}
           subscriptionsEnabled={flags.subscriptionsEnabled}
           digitalProductsEnabled={flags.digitalProductsEnabled}
+          onlinePaymentReady={onlinePaymentReady}
         />
       </RecordTabs>
     </FormPage>

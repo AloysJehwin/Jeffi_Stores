@@ -27,10 +27,11 @@ import { useOrderStatusLabel } from '../_lib/useOrderStatusLabel'
 import UnitLabel from '@/components/shared/UnitLabel'
 import { AddonLineList } from '@/components/shared/CartLineAddons'
 import { addressCountry, countryLine, localityLine } from '@/lib/site/address-lines'
-import { ChevronLeft, Clock, FileText, FolderLock, Undo2, X } from 'lucide-react'
+import { ChevronLeft, Clock, FileText, FolderLock, Minus, Plus, Undo2, X } from 'lucide-react'
 import type { TaxLine } from '@jeffi/gst'
 import { TaxRows } from '@/components/shared/CheckoutTax'
 import { orderTax } from '@/lib/shared/order-tax'
+import { lineRefund, returnRefund } from '@jeffi/api-contracts/src/return-refund'
 
 const CANCELLABLE_STATUSES = ['pending', 'confirmed', 'processing']
 const RETURN_STATUSES = ['return_requested', 'return_approved', 'return_received', 'return_rejected', 'returned']
@@ -173,7 +174,8 @@ function getEddDisplay(
   locale: string,
   zone: string
 ): { label: string; sub: string; color: string } {
-  if (order.status === 'delivered') {
+  // A return is asked for a delivered order only: it stays delivered.
+  if (order.status === 'delivered' || RETURN_STATUSES.includes(order.status)) {
     return {
       label: t('orderDetail.edd.delivered'),
       sub: order.deliveredAt ? formatDate(order.deliveredAt, locale, LONG_DATE, zone) : edd,
@@ -259,6 +261,7 @@ function getPaymentStatusColor(status: string) {
 export default function OrderDetailClient({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params)
   const t = useTranslations('account')
+  const tq = useTranslations('ui.quantity')
   const tAddons = useTranslations('checkout.addons')
   const locale = useLocale()
   const f = useStoreFormatters()
@@ -323,6 +326,8 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
     charge: number
     netRefund: number
   } | null>(null)
+  // False while a refund is still owed: no gateway took it and the store has not recorded sending it.
+  const [refundSent, setRefundSent] = useState<boolean | null>(null)
   const [showReturnForm, setShowReturnForm] = useState(false)
   const [returnType, setReturnType] = useState<'refund' | 'replacement'>('refund')
   const [returnReason, setReturnReason] = useState('')
@@ -333,6 +338,12 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
   const [returnImagePreviews, setReturnImagePreviews] = useState<string[]>([])
   const [isUploadingImages, setIsUploadingImages] = useState(false)
   const [returnSelectedItems, setReturnSelectedItems] = useState<Record<string, boolean>>({})
+  // How many of a line go back; a line not in here goes back whole.
+  const [returnQuantities, setReturnQuantities] = useState<Record<string, number>>({})
+  // What each line gives back when all of it is returned, from the server.
+  const [returnableLines, setReturnableLines] = useState<Record<string, number> | null>(null)
+  // Kept back from a refund once per return, when it is closed.
+  const [returnCharge, setReturnCharge] = useState(0)
 
   const [reviewMap, setReviewMap] = useState<
     Record<
@@ -383,6 +394,9 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
         setReturnRequest(retData.returnRequest ? { ...retData.returnRequest, items: retData.returnItems || [] } : null)
         setMonthlyLimitReached(!!retData.monthlyLimitReached)
         setRefundBreakdown(retData.refundBreakdown ?? null)
+        setRefundSent(retData.refundSent ?? null)
+        setReturnableLines(retData.returnableLines ?? null)
+        setReturnCharge(Number(retData.returnCharge) || 0)
       }
     } catch (err: any) {
       setError(err.message)
@@ -535,7 +549,7 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
           image_urls: uploadedUrls,
           items: selectedItemIds.map(itemId => ({
             order_item_id: itemId,
-            quantity: order!.items.find(i => i.id === itemId)!.quantity,
+            quantity: returnQuantities[itemId] ?? order!.items.find(i => i.id === itemId)!.quantity,
           })),
         }),
       })
@@ -544,6 +558,7 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
       showToast(t('orderDetail.returnSubmitted'), 'success')
       setShowReturnForm(false)
       setReturnSelectedItems({})
+      setReturnQuantities({})
       await fetchOrder()
     } catch (err: any) {
       showToast(err.message, 'error')
@@ -874,12 +889,21 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
       : canRefund
         ? t('orderDetail.returnActions.refund')
         : t('orderDetail.returnActions.replacement')
-  const returnedTotal = rupees((returnRequest?.items ?? []).reduce((s, i) => s + parseFloat(String(i.refund_amount)), 0))
-  const canViewInvoice =
-    !!order.invoiceNumber &&
-    !order.originalOrderId &&
-    !!order.viewToken &&
-    (order.paymentStatus === 'paid' || order.paymentStatus === 'cod_collected')
+  // A request stored before its discount counted can ask for more than the order cost.
+  const returnedTotal = rupees(Math.min((returnRequest?.items ?? []).reduce((s, i) => s + parseFloat(String(i.refund_amount)), 0), order.totalAmount))
+  // The form's refund, as the server will store it: the chosen part of each line, at most what the order cost.
+  const formLines =
+    returnType === 'refund' && returnableLines
+      ? order.items
+          .filter(i => returnSelectedItems[i.id] && returnableLines[i.id] != null)
+          .map(i => lineRefund(returnableLines[i.id], Number(i.quantity), returnQuantities[i.id] ?? Number(i.quantity)))
+      : []
+  const formRefund = formLines.length ? returnRefund(formLines, returnCharge, order.totalAmount) : null
+  // Every order with an invoice shows it: a refund, in part or in full, leaves the invoice issued.
+  const canViewInvoice = !!order.invoiceNumber && !order.originalOrderId && !!order.viewToken
+  // The return form's − and +: a 44px square on phones, as the header's actions.
+  const stepButton =
+    'flex h-11 w-11 md:h-8 md:w-8 items-center justify-center rounded-full border border-border-secondary bg-surface text-foreground hover:border-accent-400 disabled:cursor-not-allowed disabled:opacity-40'
   // Phones: a 44px icon square (the label stays for screen readers); wider: the labelled pill.
   const headerAction =
     'ui-btn relative inline-flex h-11 w-11 sm:h-auto sm:w-auto max-md:min-h-control items-center justify-center gap-1.5 sm:px-3 sm:py-1.5 rounded-lg text-xs font-semibold shadow-sm transition-colors'
@@ -1493,6 +1517,18 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                       gross: rupees(refundBreakdown.grossRefund),
                     })}
                   </p>
+                ) : refundSent === false ? (
+                  <p className="text-purple-700 dark:text-purple-300 text-sm mt-1">
+                    {!refundBreakdown
+                      ? t('orderDetail.returnStatus.owedLater')
+                      : refundBreakdown.charge > 0
+                        ? t('orderDetail.returnStatus.owedLess', {
+                            net: rupees(refundBreakdown.netRefund),
+                            gross: rupees(refundBreakdown.grossRefund),
+                            charge: rupees(refundBreakdown.charge),
+                          })
+                        : t('orderDetail.returnStatus.owed', { amount: rupees(refundBreakdown.netRefund) })}
+                  </p>
                 ) : refundBreakdown && refundBreakdown.charge > 0 ? (
                   <p className="text-purple-700 dark:text-purple-300 text-sm mt-1">
                     {t('orderDetail.returnStatus.netRefund', {
@@ -1518,9 +1554,15 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                       ? t('orderDetail.returnedItems.replacementTitle')
                       : t('orderDetail.returnedItems.returnTitle')}
                     <span className="ms-2 text-sm font-normal text-foreground-secondary">
-                      {returnRequest.type === 'refund'
-                        ? t('orderDetail.returnedItems.refundTotal', { amount: returnedTotal })
-                        : t('orderDetail.returnedItems.valueTotal', { amount: returnedTotal })}
+                      {returnRequest.type !== 'refund'
+                        ? t('orderDetail.returnedItems.valueTotal', { amount: returnedTotal })
+                        : refundBreakdown && refundBreakdown.charge > 0
+                          ? t('orderDetail.returnedItems.refundLessCharge', {
+                              gross: rupees(refundBreakdown.grossRefund),
+                              charge: rupees(refundBreakdown.charge),
+                              net: rupees(refundBreakdown.netRefund),
+                            })
+                          : t('orderDetail.returnedItems.refundTotal', { amount: returnedTotal })}
                     </span>
                   </h3>
                   <div className="divide-y divide-border-default border border-border-default rounded-lg overflow-hidden">
@@ -1578,6 +1620,7 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                                 onChange={() => {
                                   setReturnType(kind)
                                   setReturnSelectedItems({})
+                                  setReturnQuantities({})
                                 }}
                                 className="accent-accent-500"
                               />
@@ -1607,15 +1650,23 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                         const thumb =
                           item.products?.product_images?.find(img => img.is_primary)?.thumbnail_url ||
                           item.products?.product_images?.[0]?.thumbnail_url
+                        const whole = Number(item.quantity)
+                        const chosen = returnQuantities[item.id] ?? whole
+                        // Pieces can go back in part; a weighed or measured line goes back whole.
+                        const partial = Number.isInteger(whole) && whole > 1
+                        const setChosen = (n: number) => setReturnQuantities(prev => ({ ...prev, [item.id]: Math.min(whole, Math.max(1, n)) }))
+                        const lineSum =
+                          returnType === 'refund' && returnableLines?.[item.id] != null ? lineRefund(returnableLines[item.id], whole, chosen) : null
                         return (
-                          <label
+                          <div
                             key={item.id}
-                            className={`flex items-center gap-3 p-3 rounded-lg border cursor-pointer transition-colors ${
+                            className={`rounded-lg border transition-colors ${
                               checked
                                 ? 'border-accent-500 bg-accent-50 dark:bg-accent-900/20'
                                 : 'border-border-secondary bg-surface hover:border-accent-400'
                             }`}
                           >
+                          <label className="flex items-center gap-3 p-3 cursor-pointer">
                             <input
                               type="checkbox"
                               checked={checked}
@@ -1640,10 +1691,36 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                                 })}
                               </p>
                             </div>
+                            {checked && lineSum != null && <span className="shrink-0 text-sm font-medium text-foreground">{rupees(lineSum)}</span>}
                           </label>
+                          {checked && partial && (
+                            <div role="group" aria-label={item.productName} className="flex items-center gap-2 pe-3 ps-10 pb-3">
+                              <button type="button" aria-label={tq('decrease')} disabled={chosen <= 1} onClick={() => setChosen(chosen - 1)} className={stepButton}>
+                                <Minus className="w-4 h-4" aria-hidden />
+                              </button>
+                              <span aria-live="polite" className="min-w-8 text-center text-sm font-medium tabular-nums text-foreground">
+                                {fmtQty(chosen)}
+                              </span>
+                              <button type="button" aria-label={tq('increase')} disabled={chosen >= whole} onClick={() => setChosen(chosen + 1)} className={stepButton}>
+                                <Plus className="w-4 h-4" aria-hidden />
+                              </button>
+                            </div>
+                          )}
+                          </div>
                         )
                       })}
                     </div>
+                    {formRefund && (
+                      <p className="mt-3 text-sm font-medium text-foreground">
+                        {formRefund.charge > 0
+                          ? t('orderDetail.returnForm.refundLessCharge', {
+                              gross: rupees(formRefund.gross),
+                              charge: rupees(formRefund.charge),
+                              net: rupees(formRefund.net),
+                            })
+                          : t('orderDetail.returnForm.refundTotal', { amount: rupees(formRefund.net) })}
+                      </p>
+                    )}
                   </div>
                   <div>
                     <label htmlFor="return-reason" className="block text-sm font-medium text-foreground-secondary mb-1">
@@ -1748,6 +1825,7 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                         setReturnImages([])
                         setReturnImagePreviews([])
                         setReturnSelectedItems({})
+                        setReturnQuantities({})
                       }}
                       disabled={isSubmittingReturn}
                       className="ui-btn px-4 py-2.5 max-md:min-h-control bg-surface-elevated hover:bg-surface-secondary text-foreground-secondary rounded-lg font-medium text-sm border border-border-secondary transition-colors"
@@ -1784,7 +1862,7 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                     <div>
                       <p className={`text-sm font-semibold ${color}`}>{label}</p>
                       <p className="text-xs text-foreground-muted">{sub}</p>
-                      {order.status !== 'delivered' && (
+                      {order.status !== 'delivered' && !RETURN_STATUSES.includes(order.status) && (
                         <DeliveryPromise speed={order.deliverySpeed} promiseAt={order.deliveryPromiseAt} className="text-xs font-medium text-accent-600 dark:text-accent-400 mt-0.5" />
                       )}
                     </div>

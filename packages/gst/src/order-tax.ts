@@ -1,6 +1,7 @@
 // Works out an order's tax from its own rows and writes it onto them: the store apps and the document service both change
 // orders, and call this last. What was worked out stays on the order, so its papers don't depend on the rates of the day.
 import { roundMoney, type StoreRegion } from '@jeffi/i18n'
+import { orderAddressJoinSql } from './order-address'
 import { TAX_RATES_SQL, lessBusiness, taxRateFromRow, workOutTax, type TaxLine } from './simple-tax'
 
 export type TaxDb = { query(sql: string, params?: any[]): Promise<{ rows: any[] }> }
@@ -14,10 +15,8 @@ export interface OrderTaxColumns {
 }
 
 const ORDER_SQL = `SELECT o.subtotal, o.discount_amount, o.business_discount_amount, o.shipping_amount, o.cod_fee_amount, o.addons_amount,
-    o.total_amount, o.currency, o.tax_lines,
-    COALESCE(o.shipping_address_snapshot->>'country_code', a.country_code) AS country,
-    COALESCE(o.shipping_address_snapshot->>'state', a.state) AS state
-  FROM orders o LEFT JOIN addresses a ON a.id = o.shipping_address_id
+    o.total_amount, o.currency, o.tax_lines, a.country_code AS country, a.state
+  FROM orders o ${orderAddressJoinSql('a', 'o')}
  WHERE o.id = $1`
 
 const ITEMS_SQL = `SELECT oi.id, oi.total_price, p.tax_class, COALESCE(d.discount_pct, 0) AS business_pct

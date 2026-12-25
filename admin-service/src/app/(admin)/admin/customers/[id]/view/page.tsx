@@ -1,3 +1,4 @@
+import { recordId } from '@/lib/admin/record-id'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import type { useTranslations } from 'next-intl'
@@ -113,7 +114,7 @@ export default async function CustomerDetailPage({
   params: Promise<{ id: string }>
   searchParams: Promise<{ chat?: string; back?: string }>
 }) {
-  const { id } = await params
+  const id = recordId((await params).id)
   const resolvedSearchParams = await searchParams
   const t = await getTranslations('admin.customers')
   const locale = await getLocale()

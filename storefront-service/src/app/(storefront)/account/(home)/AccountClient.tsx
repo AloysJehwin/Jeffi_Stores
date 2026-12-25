@@ -6,7 +6,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { useEffect, useState, useRef, useCallback } from 'react'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
-import { storedPhone } from '@/lib/shared/phone'
+import { indianMobileDigits, storedPhone } from '@/lib/shared/phone'
 import LocaleLink from '@/components/i18n/LocaleLink'
 import PreferredLanguageField from '@/components/i18n/PreferredLanguageField'
 import { useLocaleRouter } from '@/components/i18n/LocaleRouting'
@@ -22,7 +22,7 @@ import { addressCountry, countryLine, localityLine } from '@/lib/site/address-li
 import { useStoreFlag } from '@/hooks/useStoreFlags'
 import { Sk } from '@/components/admin/kit/skeleton'
 import { Camera, LogOut, ShieldCheck } from 'lucide-react'
-import { DefaultAddressSkeleton, RecentOrderRowSkeleton } from '@/components/visitor/skeletons/account'
+import { AccountHomeSkeleton, DefaultAddressSkeleton, RecentOrderRowSkeleton } from '@/components/visitor/skeletons/account'
 import Ltr from '@/components/ui/Ltr'
 // AccountNavBar is rendered by layout.tsx for all /account/* pages
 
@@ -69,7 +69,7 @@ function getStatusColor(s: string) {
 }
 
 export default function AccountClient() {
-  const { user, isLoading, logout, refreshUser } = useAuth()
+  const { user, isLoading, unsure, logout, refreshUser } = useAuth()
   const { showToast } = useToast()
   const router = useLocaleRouter()
   const t = useTranslations('account')
@@ -336,8 +336,7 @@ export default function AccountClient() {
     }
   }, [])
 
-  if (!isLoading && !user) return null
-  if (!user) return null
+  if (!user) return unsure ? <AccountHomeSkeleton /> : null
 
   const heroSk = <span aria-hidden className="sk inline-block rounded bg-white/25 h-5 w-8 align-middle" />
   const deskSk = <Sk className="inline-block h-5 w-12" />
@@ -701,9 +700,8 @@ export default function AccountClient() {
                           type="tel"
                           inputMode="numeric"
                           autoComplete="tel-national"
-                          maxLength={10}
                           value={formData.phone}
-                          onChange={e => setFormData({ ...formData, phone: e.target.value.replace(/\D/g, '') })}
+                          onChange={e => setFormData({ ...formData, phone: indianMobileDigits(e.target.value) })}
                           className="ui-input w-full px-3 py-2 max-md:h-control border border-border-secondary rounded-e-lg bg-surface text-foreground text-xs focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
                           placeholder="00000 00000"
                         />

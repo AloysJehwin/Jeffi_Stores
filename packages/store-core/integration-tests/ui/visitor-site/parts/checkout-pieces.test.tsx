@@ -314,6 +314,12 @@ describe('PlaceOrderButton / CheckoutMobileBar', () => {
     expect(screen.getByText(/unable to accept orders right now/)).toBeInTheDocument()
   })
 
+  it('says why when the order holds a digital product and the store takes no online payment', () => {
+    render(<PlaceOrderButton c={parts({ noPaymentMethod: true, hasDigital: true })} />)
+    expect(screen.getByText("This store can't take an online payment yet, so digital products can't be ordered here.")).toBeInTheDocument()
+    expect(screen.queryByText(/technical issue/)).toBeNull()
+  })
+
   it('has a link back to review', () => {
     render(<BackToReview />)
     expect(screen.getByRole('link', { name: /Back to Review/ })).toHaveAttribute('href', '/checkout/review')

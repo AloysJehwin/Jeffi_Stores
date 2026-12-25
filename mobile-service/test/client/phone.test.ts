@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  dropTrunkPrefix, fitsCountry, formPhone, isValidPhone, phoneCountry, phoneLooksValid, splitPhone, toE164, typedNational,
+  dropTrunkPrefix, fitsCountry, formPhone, indianMobileDigits, isValidPhone, phoneCountry, phoneLooksValid, splitPhone, toE164, typedNational,
 } from '../../client/src/lib/phone'
 
 // The app's copy of store-core's phone rules: the same answers as the web.
@@ -21,6 +21,16 @@ describe('toE164 in an Indian store', () => {
   it('reads an empty or unknown country as India', () => {
     expect(toE164('9876543210', '')).toBe('+919876543210')
     expect(toE164('9876543210', 'XX')).toBe('+919876543210')
+  })
+})
+
+describe('indianMobileDigits', () => {
+  it('keeps the ten digits of a pasted number, as the web does', () => {
+    for (const pasted of ['90000 00021', '+91 90000 00021', '0091 90000 00021', '091 90000 00021', '090000 00021']) {
+      expect(indianMobileDigits(pasted)).toBe('9000000021')
+    }
+    expect(indianMobileDigits('90000000215')).toBe('9000000021')
+    expect(indianMobileDigits('91234567890')).toBe('9123456789')
   })
 })
 

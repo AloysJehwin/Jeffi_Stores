@@ -346,7 +346,7 @@ export default function CheckoutReviewScreen() {
   // Abroad the refusal names the reason, never a pincode.
   const refusal = shipQ.data?.refusal
   const notServiceableText = !rateCountry
-    ? tr('delivery.notServiceable')
+    ? tr(shipQ.data?.source === 'no_courier' ? 'delivery.noCourier' : 'delivery.notServiceable')
     : refusal === 'weight'
       ? tr('zones.tooHeavy')
       : refusal === 'area'
@@ -896,7 +896,7 @@ export default function CheckoutReviewScreen() {
           ) : null}
 
           {noPaymentMethod ? (
-            <Notice tone="danger">{tr('cannotAccept')}</Notice>
+            <Notice tone="danger">{tr(hasDigital ? 'digitalNeedsOnlinePay' : 'cannotAccept')}</Notice>
           ) : (
             <Button
               {...(orderAndPay

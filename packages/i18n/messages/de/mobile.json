@@ -1215,7 +1215,8 @@
       "selectAddress": "Wählen Sie eine Lieferadresse, um das voraussichtliche Lieferdatum zu sehen",
       "expected": "Voraussichtliche Lieferung",
       "unavailable": "Lieferdatum für diese Postleitzahl nicht verfügbar",
-      "notServiceable": "Eine Lieferung an diese Postleitzahl ist nicht möglich. Bitte verwenden Sie eine andere Lieferadresse."
+      "notServiceable": "Eine Lieferung an diese Postleitzahl ist nicht möglich. Bitte verwenden Sie eine andere Lieferadresse.",
+      "noCourier": "Dieser Shop kann noch keine Bestellungen liefern, daher funktioniert im Moment keine Adresse. Bitte wenden Sie sich an den Shop."
     },
     "promise": {
       "title": "Unser Lieferversprechen",
@@ -1255,6 +1256,7 @@
     "cancelPrevious": "Vorherige Bestellung stornieren",
     "cancelling": "Wird storniert...",
     "cannotAccept": "Aufgrund eines technischen Problems können wir derzeit keine Bestellungen annehmen. Bitte versuchen Sie es später erneut oder wenden Sie sich an den Support.",
+    "digitalNeedsOnlinePay": "Dieser Shop kann noch keine Online-Zahlungen annehmen, daher können digitale Produkte hier nicht bestellt werden.",
     "pay": "{amount} bezahlen",
     "placeCod": "Zahlungspflichtig bestellen – Zahlung bei Lieferung",
     "place": "Zahlungspflichtig bestellen",
@@ -1860,6 +1862,7 @@
     "itemsReplacement": "Artikel, für die Ersatz angefordert wurde",
     "itemsReturned": "Artikel in Rücksendung",
     "totalRefund": "Rückerstattung von {amount}",
+    "totalRefundLessCharge": "Rückerstattung: {gross} abzüglich einer Rücksendegebühr von {charge}: {net}",
     "totalValue": "Wert von {amount}",
     "line": "Menge {qty} × {price}",
     "form": {
@@ -1868,6 +1871,8 @@
       "replacement": "Ersatz",
       "selectItems": "Artikel für die Rücksendung auswählen",
       "itemMeta": "Menge: {qty} · {price}",
+      "refundTotal": "Rückerstattung: {amount}",
+      "refundLessCharge": "Rückerstattung: {gross} abzüglich einer Rücksendegebühr von {charge}: {net}",
       "reason": "Grund",
       "reasonPlaceholder": "Grund auswählen…",
       "description": "Beschreibung (optional)",
@@ -1896,7 +1901,10 @@
       "replacementCreated": "Ihre Ersatzbestellung <link>#{number}</link> wurde erstellt und bestätigt.",
       "chargeOnly": "Ihre Rücksendung wurde angenommen. Auf den erstattungsfähigen Betrag von {gross} wurde eine Bearbeitungsgebühr für Rücksendungen von {charge} angerechnet, daher wurde für diese Rücksendung kein Betrag erstattet.",
       "refundedLess": "Ihre Rückerstattung von {net} wurde veranlasst ({gross} abzüglich einer Bearbeitungsgebühr für Rücksendungen von {charge}). Es kann 5–7 Werktage dauern, bis der Betrag auf Ihrem Konto erscheint.",
-      "refunded": "Ihre Rückerstattung wurde veranlasst. Es kann 5–7 Werktage dauern, bis der Betrag auf Ihrem Konto erscheint."
+      "refunded": "Ihre Rückerstattung wurde veranlasst. Es kann 5–7 Werktage dauern, bis der Betrag auf Ihrem Konto erscheint.",
+      "owed": "Ihre Rücksendung ist abgeschlossen. Der Shop schuldet Ihnen {amount} und schickt Ihnen den Betrag direkt.",
+      "owedLess": "Ihre Rücksendung ist abgeschlossen. Der Shop schuldet Ihnen {net} ({gross} abzüglich einer Rücksendegebühr von {charge}) und schickt Ihnen den Betrag direkt.",
+      "owedLater": "Ihre Rücksendung ist abgeschlossen. Der Shop schickt Ihnen die Rückerstattung direkt."
     }
   },
   "support": {

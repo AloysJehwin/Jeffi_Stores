@@ -15,7 +15,7 @@ import LanguageSwitcher from '@/components/i18n/LanguageSwitcher'
 import { useLeaveTo } from '@/components/auth/useLeaveTo'
 import { BusinessAuthSkeleton } from '@/components/visitor/skeletons/auth'
 import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
-import { storedPhone, toE164 } from '@/lib/shared/phone'
+import { indianMobileDigits, storedPhone, toE164 } from '@/lib/shared/phone'
 import PhoneInput from '@/components/shared/PhoneInput'
 
 // AUTH_POINTS.business, translated.
@@ -615,9 +615,8 @@ function BusinessSignInPage() {
                     id="phone-modal-b"
                     type="tel"
                     inputMode="numeric"
-                    maxLength={10}
                     value={phone}
-                    onChange={e => setPhone(e.target.value.replace(/\D/g, ''))}
+                    onChange={e => setPhone(indianMobileDigits(e.target.value))}
                     placeholder={t('mobile.placeholder')}
                     autoFocus
                     className="flex-1 px-3 py-3 bg-transparent text-foreground placeholder:text-foreground-muted focus:outline-none text-sm"

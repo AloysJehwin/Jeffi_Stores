@@ -1215,7 +1215,8 @@
       "selectAddress": "Pilih alamat pengantaran untuk melihat perkiraan tanggal pengantaran",
       "expected": "Perkiraan Pengantaran",
       "unavailable": "Tanggal pengantaran tidak tersedia untuk kode pos ini",
-      "notServiceable": "Pengantaran tidak tersedia untuk kode pos ini. Silakan gunakan alamat pengantaran lain."
+      "notServiceable": "Pengantaran tidak tersedia untuk kode pos ini. Silakan gunakan alamat pengantaran lain.",
+      "noCourier": "Toko ini belum dapat mengirim pesanan, sehingga untuk saat ini tidak ada alamat yang bisa digunakan. Silakan hubungi toko."
     },
     "promise": {
       "title": "Janji Pengantaran Kami",
@@ -1255,6 +1256,7 @@
     "cancelPrevious": "Batalkan Pesanan Sebelumnya",
     "cancelling": "Membatalkan...",
     "cannotAccept": "Kami tidak dapat menerima pesanan saat ini karena kendala teknis. Silakan coba lagi nanti atau hubungi layanan pelanggan.",
+    "digitalNeedsOnlinePay": "Toko ini belum dapat menerima pembayaran online, sehingga produk digital tidak dapat dipesan di sini.",
     "pay": "Bayar {amount}",
     "placeCod": "Buat Pesanan — Bayar di Tempat",
     "place": "Buat Pesanan",
@@ -1860,6 +1862,7 @@
     "itemsReplacement": "Barang yang Diminta untuk Diganti",
     "itemsReturned": "Barang yang Dikembalikan",
     "totalRefund": "Pengembalian dana {amount}",
+    "totalRefundLessCharge": "Pengembalian dana: {gross} dikurangi biaya pengembalian barang sebesar {charge}: {net}",
     "totalValue": "Senilai {amount}",
     "line": "Jml {qty} × {price}",
     "form": {
@@ -1868,6 +1871,8 @@
       "replacement": "Penggantian",
       "selectItems": "Pilih barang yang akan dikembalikan",
       "itemMeta": "Jml: {qty} · {price}",
+      "refundTotal": "Pengembalian dana: {amount}",
+      "refundLessCharge": "Pengembalian dana: {gross} dikurangi biaya pengembalian barang sebesar {charge}: {net}",
       "reason": "Alasan",
       "reasonPlaceholder": "Pilih alasan…",
       "description": "Deskripsi (opsional)",
@@ -1896,7 +1901,10 @@
       "replacementCreated": "Pesanan pengganti Anda <link>#{number}</link> telah dibuat dan dikonfirmasi.",
       "chargeOnly": "Pengembalian barang Anda telah diterima. Biaya penanganan pengembalian barang sebesar {charge} dikenakan pada jumlah yang dapat dikembalikan sebesar {gross}, sehingga tidak ada dana yang dikembalikan untuk pengembalian barang ini.",
       "refundedLess": "Pengembalian dana Anda sebesar {net} telah diproses ({gross} dikurangi biaya penanganan pengembalian barang sebesar {charge}). Dana mungkin memerlukan 5–7 hari kerja untuk masuk ke rekening Anda.",
-      "refunded": "Pengembalian dana Anda telah diproses. Dana mungkin memerlukan 5–7 hari kerja untuk masuk ke rekening Anda."
+      "refunded": "Pengembalian dana Anda telah diproses. Dana mungkin memerlukan 5–7 hari kerja untuk masuk ke rekening Anda.",
+      "owed": "Pengembalian barang Anda selesai. Toko berutang {amount} kepada Anda dan akan mengirimkannya langsung kepada Anda.",
+      "owedLess": "Pengembalian barang Anda selesai. Toko berutang {net} kepada Anda ({gross} dikurangi biaya pengembalian barang sebesar {charge}) dan akan mengirimkannya langsung kepada Anda.",
+      "owedLater": "Pengembalian barang Anda selesai. Toko akan mengirimkan pengembalian dana langsung kepada Anda."
     }
   },
   "support": {

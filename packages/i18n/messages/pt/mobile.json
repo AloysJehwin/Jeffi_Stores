@@ -1215,7 +1215,8 @@
       "selectAddress": "Selecione um endereço de entrega para ver a data prevista de entrega",
       "expected": "Entrega prevista",
       "unavailable": "Data de entrega indisponível para este CEP",
-      "notServiceable": "A entrega não está disponível para este código postal. Use outro endereço de entrega."
+      "notServiceable": "A entrega não está disponível para este código postal. Use outro endereço de entrega.",
+      "noCourier": "Esta loja ainda não pode entregar pedidos, por isso nenhum endereço funcionará por enquanto. Entre em contato com a loja."
     },
     "promise": {
       "title": "Nossa promessa de entrega",
@@ -1255,6 +1256,7 @@
     "cancelPrevious": "Cancelar pedido anterior",
     "cancelling": "Cancelando...",
     "cannotAccept": "No momento, não podemos aceitar pedidos devido a um problema técnico. Tente novamente mais tarde ou entre em contato com o suporte.",
+    "digitalNeedsOnlinePay": "Esta loja ainda não aceita pagamentos on-line, por isso não é possível pedir produtos digitais aqui.",
     "pay": "Pagar {amount}",
     "placeCod": "Finalizar pedido — Pagar na entrega",
     "place": "Finalizar pedido",
@@ -1860,6 +1862,7 @@
     "itemsReplacement": "Itens solicitados para substituição",
     "itemsReturned": "Itens em devolução",
     "totalRefund": "Reembolso de {amount}",
+    "totalRefundLessCharge": "Reembolso: {gross} menos uma taxa de devolução de {charge}: {net}",
     "totalValue": "Valor de {amount}",
     "line": "Qtd. {qty} × {price}",
     "form": {
@@ -1868,6 +1871,8 @@
       "replacement": "Substituição",
       "selectItems": "Selecione os itens para devolução",
       "itemMeta": "Qtd.: {qty} · {price}",
+      "refundTotal": "Reembolso: {amount}",
+      "refundLessCharge": "Reembolso: {gross} menos uma taxa de devolução de {charge}: {net}",
       "reason": "Motivo",
       "reasonPlaceholder": "Selecione um motivo…",
       "description": "Descrição (opcional)",
@@ -1896,7 +1901,10 @@
       "replacementCreated": "Seu pedido de substituição <link>#{number}</link> foi criado e confirmado.",
       "chargeOnly": "Sua devolução foi aceita. Uma taxa de processamento de devolução de {charge} foi aplicada ao valor reembolsável de {gross}, portanto nenhum valor foi reembolsado nesta devolução.",
       "refundedLess": "Seu reembolso de {net} foi processado ({gross} menos uma taxa de processamento de devolução de {charge}). Pode levar de 5 a 7 dias úteis para aparecer na sua conta.",
-      "refunded": "Seu reembolso foi processado. Pode levar de 5 a 7 dias úteis para aparecer na sua conta."
+      "refunded": "Seu reembolso foi processado. Pode levar de 5 a 7 dias úteis para aparecer na sua conta.",
+      "owed": "Sua devolução foi concluída. A loja deve a você {amount} e enviará o valor diretamente a você.",
+      "owedLess": "Sua devolução foi concluída. A loja deve a você {net} ({gross} menos uma taxa de devolução de {charge}) e enviará o valor diretamente a você.",
+      "owedLater": "Sua devolução foi concluída. A loja enviará o reembolso diretamente a você."
     }
   },
   "support": {

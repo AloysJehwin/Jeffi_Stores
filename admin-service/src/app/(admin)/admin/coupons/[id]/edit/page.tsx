@@ -1,3 +1,4 @@
+import { recordId } from '@/lib/admin/record-id'
 import { notFound, redirect } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
 import { ap } from '@/lib/shared/admin-path'
@@ -56,7 +57,7 @@ export default async function EditCouponPage({
   params: Promise<{ id: string }>
   searchParams: Promise<{ [key: string]: string | undefined }>
 }) {
-  const { id } = await params
+  const id = recordId((await params).id)
   const resolvedSearchParams = await searchParams
   const coupon = await queryOne<Coupon>('SELECT * FROM coupons WHERE id = $1', [id])
   if (!coupon) notFound()

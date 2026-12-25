@@ -1,4 +1,5 @@
 import 'server-only'
+import { orderAddressSql } from '@jeffi/gst'
 import { queryMany, queryOne } from '@/lib/shared/db'
 import { checkPincodeServiceability } from '@/lib/shipping/delhivery'
 import { zoneServiceability } from '@/lib/shipping/zone-check'
@@ -21,10 +22,7 @@ export type AddressChangeSubmit =
 export const ORDER_ADDRESS_SELECT = `
   SELECT o.id, o.order_number, o.user_id, o.status, o.awb_number, o.irn, o.irn_status, o.eway_bill_no,
          o.payment_mode, o.payment_status, o.shipping_address_id, o.customer_name,
-         COALESCE(
-           o.shipping_address_snapshot,
-           (SELECT to_jsonb(a) FROM (SELECT ${ADDRESS_SNAPSHOT_COLUMNS} FROM addresses WHERE id = o.shipping_address_id) a)
-         ) AS current_address
+         ${orderAddressSql('o')} AS current_address
     FROM orders o`
 
 // Abroad, the order's parcel as checkout weighed it, for the new zone's weight bands; null when it can't be told. The
@@ -63,7 +61,7 @@ export async function submitAddressChange(order: any, addressId: string, userId:
   const blocked = addressChangeBlockReason(order)
   if (blocked) return { ok: false, status: 400, error: blocked }
 
-  const address = await queryOne<any>(`SELECT id, country_code, ${ADDRESS_SNAPSHOT_COLUMNS} FROM addresses WHERE id = $1 AND user_id = $2`, [addressId, userId])
+  const address = await queryOne<any>(`SELECT id, ${ADDRESS_SNAPSHOT_COLUMNS} FROM addresses WHERE id = $1 AND user_id = $2`, [addressId, userId])
   if (!address) return { ok: false, status: 404, error: 'Address not found' }
 
   const newAddress = snapshotAddress(address)

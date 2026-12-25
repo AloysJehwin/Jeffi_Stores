@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { orderAddressSql } from '@jeffi/gst'
 import { contentLocaleForRequest } from '@/lib/i18n/content/overlay'
 import { localizeOrderLines } from '@/lib/i18n/content/entities/catalog-read'
 import { pendingUpiConfirmation } from '@/lib/payments/upi/intents'
@@ -99,13 +100,7 @@ async function handleGet(request: NextRequest, { params }: { params: Promise<{ i
       order = await queryOne(
         `
         SELECT o.*,
-          COALESCE(
-            o.shipping_address_snapshot,
-            (SELECT to_jsonb(a) FROM (
-              SELECT full_name, address_line1, address_line2, landmark, city, state, postal_code, phone, country, country_code
-              FROM addresses WHERE id = o.shipping_address_id
-            ) a)
-          ) AS shipping_address,
+          ${orderAddressSql('o')} AS shipping_address,
           orig.order_number AS original_order_number
         FROM orders o
         LEFT JOIN orders orig ON orig.id = o.original_order_id
@@ -120,13 +115,7 @@ async function handleGet(request: NextRequest, { params }: { params: Promise<{ i
       order = await queryOne(
         `
         SELECT o.*,
-          COALESCE(
-            o.shipping_address_snapshot,
-            (SELECT to_jsonb(a) FROM (
-              SELECT full_name, address_line1, address_line2, landmark, city, state, postal_code, phone, country, country_code
-              FROM addresses WHERE id = o.shipping_address_id
-            ) a)
-          ) AS shipping_address,
+          ${orderAddressSql('o')} AS shipping_address,
           orig.order_number AS original_order_number
         FROM orders o
         LEFT JOIN orders orig ON orig.id = o.original_order_id
@@ -519,6 +508,10 @@ async function patch(request: NextRequest, { params }: { params: Promise<{ id: s
     await query(`UPDATE orders SET ${updates.join(', ')} WHERE id = $${paramIndex}`, values)
     // Paid, delivered (COD), cancelled, refunded or returned: keep the Google Ads conversion in step.
     if (statusChanged || paymentStatusChanged) await queueAdsConversion(orderId, currentOrder)
+    // A parcel of the store's own carrier is delivered with its order (status button, packing, scan page, assistant).
+    if (status === 'delivered') {
+      await (await import('@/lib/shipping/manual-tracking')).markManualDelivered(orderId, admin.adminId).catch(() => {})
+    }
 
     // An override skips the transition rules, so it must leave a trail that says who did it
     // and why — otherwise the order history shows a jump no state machine could produce.

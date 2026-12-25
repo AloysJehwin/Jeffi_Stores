@@ -19,6 +19,7 @@ import { ok, err } from '../tool-envelope'
 import { readStoredAttachment } from '../files'
 import { repoRoot } from '@/lib/shared/paths'
 import { normalizeQuery } from '@jeffi/list-filters'
+import { orderAddressSql } from '@jeffi/gst'
 import { hasScope } from '@/lib/auth/scopes'
 import { getEntity } from '@/lib/filters/registry'
 import { listRows } from '@/lib/filters/run'
@@ -381,7 +382,7 @@ export const TOOLS: ToolDef[] = [
       const order = await queryOne<any>(
         `SELECT o.id::text, o.order_number, o.status, o.payment_status, o.subtotal::text, o.discount_amount::text,
                 o.tax_amount::text, o.shipping_amount::text, o.total_amount::text, o.notes, o.created_at, o.delivered_at,
-                o.shipping_address_snapshot,
+                ${orderAddressSql('o')} AS shipping_address,
                 u.email AS customer_email, u.first_name || ' ' || u.last_name AS customer_name, u.phone
          FROM orders o LEFT JOIN users u ON u.id = o.user_id
          WHERE o.id = $1::uuid OR o.order_number = $2 LIMIT 1`,

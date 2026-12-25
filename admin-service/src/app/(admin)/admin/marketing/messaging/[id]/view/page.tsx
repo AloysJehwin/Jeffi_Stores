@@ -1,3 +1,4 @@
+import { recordId } from '@/lib/admin/record-id'
 import { notFound } from 'next/navigation'
 import ShareMenu from '@/components/admin/share/ShareMenu'
 import { getTranslations } from 'next-intl/server'
@@ -94,7 +95,7 @@ export default async function CampaignDetailPage({
   params: Promise<{ id: string }>
   searchParams: Promise<{ logPage?: string; back?: string }>
 }) {
-  const { id } = await params
+  const id = recordId((await params).id)
   const resolvedSearchParams = await searchParams
   const host = await getHost()
   const campaign = await queryOne<Campaign>('SELECT * FROM email_campaigns WHERE id = $1', [id])

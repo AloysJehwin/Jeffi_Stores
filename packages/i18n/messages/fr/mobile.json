@@ -1215,7 +1215,8 @@
       "selectAddress": "Sélectionnez une adresse de livraison pour voir la date de livraison prévue",
       "expected": "Livraison prévue",
       "unavailable": "Date de livraison indisponible pour ce code postal",
-      "notServiceable": "La livraison n'est pas disponible pour ce code postal. Veuillez utiliser une autre adresse de livraison."
+      "notServiceable": "La livraison n'est pas disponible pour ce code postal. Veuillez utiliser une autre adresse de livraison.",
+      "noCourier": "Cette boutique ne peut pas encore livrer de commandes : aucune adresse ne fonctionnera pour l'instant. Veuillez contacter la boutique."
     },
     "promise": {
       "title": "Notre engagement de livraison",
@@ -1255,6 +1256,7 @@
     "cancelPrevious": "Annuler la commande précédente",
     "cancelling": "Annulation...",
     "cannotAccept": "Nous ne pouvons pas accepter de commandes pour le moment en raison d'un problème technique. Veuillez réessayer plus tard ou contacter le service client.",
+    "digitalNeedsOnlinePay": "Cette boutique ne peut pas encore accepter de paiement en ligne : les produits numériques ne peuvent donc pas être commandés ici.",
     "pay": "Payer {amount}",
     "placeCod": "Passer la commande — Paiement à la livraison",
     "place": "Passer la commande",
@@ -1860,6 +1862,7 @@
     "itemsReplacement": "Articles à remplacer",
     "itemsReturned": "Articles retournés",
     "totalRefund": "Remboursement de {amount}",
+    "totalRefundLessCharge": "Remboursement : {gross} moins des frais de retour de {charge} : {net}",
     "totalValue": "Valeur de {amount}",
     "line": "Qté {qty} × {price}",
     "form": {
@@ -1868,6 +1871,8 @@
       "replacement": "Remplacement",
       "selectItems": "Sélectionnez les articles à retourner",
       "itemMeta": "Qté : {qty} · {price}",
+      "refundTotal": "Remboursement : {amount}",
+      "refundLessCharge": "Remboursement : {gross} moins des frais de retour de {charge} : {net}",
       "reason": "Motif",
       "reasonPlaceholder": "Sélectionnez un motif…",
       "description": "Description (facultatif)",
@@ -1896,7 +1901,10 @@
       "replacementCreated": "Votre commande de remplacement <link>#{number}</link> a été créée et confirmée.",
       "chargeOnly": "Votre retour a été accepté. Des frais de traitement du retour de {charge} ont été appliqués au montant remboursable de {gross} ; aucun montant n'a donc été remboursé pour ce retour.",
       "refundedLess": "Votre remboursement de {net} a été effectué ({gross} moins des frais de traitement du retour de {charge}). Il peut s'écouler 5 à 7 jours ouvrés avant qu'il n'apparaisse sur votre compte.",
-      "refunded": "Votre remboursement a été effectué. Il peut s'écouler 5 à 7 jours ouvrés avant qu'il n'apparaisse sur votre compte."
+      "refunded": "Votre remboursement a été effectué. Il peut s'écouler 5 à 7 jours ouvrés avant qu'il n'apparaisse sur votre compte.",
+      "owed": "Votre retour est terminé. La boutique vous doit {amount} et vous enverra cette somme directement.",
+      "owedLess": "Votre retour est terminé. La boutique vous doit {net} ({gross} moins des frais de retour de {charge}) et vous enverra cette somme directement.",
+      "owedLater": "Votre retour est terminé. La boutique vous enverra le remboursement directement."
     }
   },
   "support": {

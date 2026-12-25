@@ -33,6 +33,8 @@ vi.mock('@/lib/shared/mail-audit', () => ({
   sendAuditedMail: vi.fn().mockResolvedValue({ messageId: 'msg-1' }),
 }))
 
+vi.mock('@/lib/shipping/manual-tracking', () => ({ markManualDelivered: vi.fn(async () => {}) }))
+
 vi.mock('@/lib/payments/razorpay', () => ({
   isRazorpayEnabled: vi.fn().mockReturnValue(false),
   getCentralRazorpay: vi.fn(),
@@ -209,6 +211,19 @@ describe('PATCH /api/admin/orders/[id]', () => {
     const updateCall = mockQueryOne.mock.calls.find(c => String(c[0]).startsWith('UPDATE orders SET'))
     expect(updateCall).toBeDefined()
     expect(String(updateCall![0])).toContain('delivered_at = COALESCE(delivered_at, NOW())')
+  })
+
+  it("an order set to Delivered by hand has its own carrier's parcel delivered too", async () => {
+    const { markManualDelivered } = await import('@/lib/shipping/manual-tracking')
+    mockAuth.mockResolvedValue(adminPayload)
+    mockHasScope.mockReturnValue(true)
+    mockQueryOne.mockResolvedValue({ gclid: null, gbraid: null, wbraid: null } as any)
+    for (const status of ['shipped', 'delivered']) {
+      mockParseBody.mockReturnValue({ ok: true, data: { status } } as any)
+      await PATCH(makeRequest('PATCH', 'order-1', { status }), { params: Promise.resolve({ id: 'order-1' }) })
+    }
+    expect(markManualDelivered).toHaveBeenCalledTimes(1)
+    expect(markManualDelivered).toHaveBeenCalledWith('order-1', 'admin-1')
   })
 
   it('granted stamps both granted_at and delivered_at', async () => {

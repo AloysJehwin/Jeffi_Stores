@@ -258,6 +258,14 @@ describe('applyAdjustment', () => {
     expect(mockClient.query.mock.calls.some(c => /SET status = 'applied'/.test(c[0]))).toBe(true)
     expect(vi.mocked(logActivity)).toHaveBeenCalled()
   })
+  it("has our invoice drawn again from the changed order, never one registered for e-invoicing or a marketplace's", async () => {
+    script({ lines: [{ action: 'remove', order_item_id: 'it-rm', new_line: null }] })
+    await applyAdjustment('adj1')
+    const cleared = mockClient.query.mock.calls.filter(c => /UPDATE invoices i SET pdf_url = NULL/.test(c[0]))
+    expect(cleared).toHaveLength(1)
+    expect(cleared[0][0]).toMatch(/o\.irn IS NULL AND NOT \(COALESCE\(o\.source, ''\) = ANY\(\$2::text\[\]\)\)/)
+    expect(cleared[0][1]).toEqual(['o1', ['amazon', 'flipkart', 'myntra', 'ajio']])
+  })
 })
 
 describe('settleAdjustmentPayment', () => {

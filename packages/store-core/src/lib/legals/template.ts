@@ -33,6 +33,8 @@ export interface TenantLegalInfo {
   /** Company register number and VAT id: printed on a store in Europe's legal notice when set. */
   registrationNumber?: string
   vatId?: string
+  /** The return charge kept back from each return's refund, priced in the store's currency; set only when above zero. */
+  returnCharge?: string
 }
 
 /** Flagship-only policies never shown to a tenant's shoppers. */
@@ -111,6 +113,22 @@ function templateSection(section: Section, info: TenantLegalInfo): Section {
   return { heading: applyReplacements(section.heading, info), body }
 }
 
+// The return policy of a store that keeps a return charge back from refunds names it: the pickup's cost is no longer
+// all the store's, the refund step and the refunds section say what comes off.
+function chargedSection(section: Section, charge: string): Section {
+  const lines = (Array.isArray(section.body) ? section.body : [section.body]).map(line =>
+    line.replace(' that we bear on your behalf', '').replace('Step 5: Refund issued', `Step 5: Refund, less the return charge of ${charge}, issued`)
+  )
+  if (/^\d+\. Refunds$/.test(section.heading)) lines.push(`A return charge of ${charge} is kept back from the refund of each return.`)
+  return { ...section, body: Array.isArray(section.body) || lines.length > 1 ? lines : lines[0] }
+}
+
+/** `charge`: the return charge, priced; the list as it is without one. */
+export function withReturnCharge(list: Policy[], charge?: string): Policy[] {
+  if (!charge) return list
+  return list.map(p => (p.slug === 'return-refund-policy' ? { ...p, sections: p.sections.map(s => chargedSection(s, charge)) } : p))
+}
+
 /** `region`: the store's. Outside India the pages are their versions abroad (international.ts), and a store in Europe
  *  adds its legal notice; India's text otherwise. */
 export function buildTenantPolicies(info: TenantLegalInfo, region?: Pick<StoreRegion, 'country' | 'currency' | 'isIndia'> | null): Policy[] {
@@ -119,7 +137,7 @@ export function buildTenantPolicies(info: TenantLegalInfo, region?: Pick<StoreRe
   const source = terms?.europe
     ? [...list, legalNotice({ registration: info.registrationNumber, vatId: info.vatId, phone: terms.phone })]
     : list
-  return source
+  const built = source
     .filter(p => !TENANT_HIDDEN_POLICIES.has(p.slug))
     .map(policy => ({
       ...policy,
@@ -127,4 +145,5 @@ export function buildTenantPolicies(info: TenantLegalInfo, region?: Pick<StoreRe
       description: applyReplacements(policy.description, info),
       sections: policy.sections.map(section => templateSection(section, info)),
     }))
+  return withReturnCharge(built, info.returnCharge)
 }

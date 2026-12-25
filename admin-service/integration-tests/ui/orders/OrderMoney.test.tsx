@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, renderHook, screen, fireEvent } from '@testing-library/react'
+import { render, renderHook, screen, fireEvent, waitFor } from '@testing-library/react'
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn(), back: vi.fn() }), usePathname: () => '/admin/orders/o1' }))
 vi.mock('@/contexts/AdminScopesContext', async importOriginal => ({
@@ -80,6 +80,14 @@ describe('order amounts', () => {
     expect(abroad.join()).not.toMatch(/COD/)
   })
 
+  it('names the Override switch for a screen reader', () => {
+    render(<UpdateOrderStatus orderId="o1" currentStatus="processing" currentPaymentStatus="paid" canOverride />)
+    const override = screen.getByRole('switch', { name: 'Override' })
+    expect(override).toHaveAttribute('aria-checked', 'false')
+    fireEvent.click(override)
+    expect(override).toHaveAttribute('aria-checked', 'true')
+  })
+
   it('a refund made outside the app offers UPI in India only', () => {
     const ways = () => {
       fireEvent.click(screen.getByRole('combobox'))
@@ -108,5 +116,57 @@ describe('order amounts', () => {
     expect(ways()).toEqual(expect.arrayContaining(['Razorpay dispute / chargeback', 'Razorpay dashboard']))
     region = GERMANY
     expect(ways()).toEqual(['Bank transfer', 'Manual payment method', 'Cash', 'Cheque', 'Other'])
+  })
+})
+
+describe('the payment an order update chooses', () => {
+  const fetchMock = vi.fn(async (..._a: any[]) => ({ ok: true, json: async () => ({ success: true }) }))
+  const payment = () => screen.getAllByRole('combobox')[1].textContent
+  const pick = (field: number, name: string) => {
+    fireEvent.click(screen.getAllByRole('combobox')[field])
+    fireEvent.click(screen.getByRole('option', { name }))
+  }
+  const sent = () => JSON.parse(fetchMock.mock.calls[0][1].body)
+  beforeEach(() => {
+    region = undefined
+    fetchMock.mockClear()
+    vi.stubGlobal('fetch', fetchMock)
+  })
+
+  it('an order on credit opens unpaid when delivered, with nothing chosen for the staff', () => {
+    render(<UpdateOrderStatus orderId="o1" currentStatus="delivered" currentPaymentStatus="unpaid" />)
+    expect(payment()).toBe('Unpaid')
+    expect(screen.queryByText(/reset to/)).toBeNull()
+    expect(screen.getByRole('button', { name: 'Update Order' })).toBeDisabled()
+  })
+
+  it('shipping an order on credit keeps it unpaid and sends no payment status', async () => {
+    render(<UpdateOrderStatus orderId="o1" currentStatus="processing" currentPaymentStatus="unpaid" />)
+    pick(0, 'Shipped')
+    expect(payment()).toBe('Unpaid')
+    fireEvent.click(screen.getByRole('button', { name: 'Update Order' }))
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled())
+    expect(fetchMock.mock.calls[0][0]).toBe('/api/orders/o1')
+    expect(sent()).toEqual({ status: 'shipped' })
+  })
+
+  it('a transfer still pending stays pending when shipped and says why; paid is the staff\'s own choice', async () => {
+    render(<UpdateOrderStatus orderId="o1" currentStatus="processing" currentPaymentStatus="pending" />)
+    pick(0, 'Shipped')
+    expect(payment()).toBe('Pending')
+    expect(screen.getByText('Payment status "pending" is not valid for an order in "shipped" status.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Update Order' })).toBeDisabled()
+    pick(1, 'Paid')
+    expect(screen.queryByText(/is not valid/)).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Update Order' }))
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled())
+    expect(sent()).toEqual({ status: 'shipped', payment_status: 'paid' })
+  })
+
+  it('a cash on delivery order set to delivered is still offered as collected, with the note', () => {
+    render(<UpdateOrderStatus orderId="o1" currentStatus="shipped" currentPaymentStatus="cod_pending" />)
+    pick(0, 'Delivered')
+    expect(payment()).toBe('COD Collected')
+    expect(screen.getByText(/reset to "cod_collected"/)).toBeInTheDocument()
   })
 })

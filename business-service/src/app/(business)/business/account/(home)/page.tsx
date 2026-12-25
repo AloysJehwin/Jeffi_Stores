@@ -15,7 +15,7 @@ import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { useStoreCurrency } from '@/components/business/store-money'
 import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
-import { storedPhone, toE164 } from '@/lib/shared/phone'
+import { indianMobileDigits, storedPhone, toE164 } from '@/lib/shared/phone'
 import PhoneInput from '@/components/shared/PhoneInput'
 import { addressCountry, countryLine, localityLine } from '@/lib/site/address-lines'
 import Ltr from '@/components/ui/Ltr'
@@ -606,9 +606,8 @@ export default function AccountPage() {
                       <input
                         type="tel"
                         inputMode="numeric"
-                        maxLength={10}
                         value={formData.phone}
-                        onChange={e => setFormData({ ...formData, phone: e.target.value.replace(/\D/g, '') })}
+                        onChange={e => setFormData({ ...formData, phone: indianMobileDigits(e.target.value) })}
                         className="ui-input w-full px-3 py-2 max-md:h-control border border-border-secondary rounded-e-lg bg-surface text-foreground text-xs focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
                         placeholder="00000 00000"
                       />

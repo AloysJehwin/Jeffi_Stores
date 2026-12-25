@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { orderAddressSql } from '@jeffi/gst'
 import { queueAdsConversion } from '@/lib/google-ads/conversions/queue'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
@@ -49,9 +50,8 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     const order = await queryOne<any>(
       `
       SELECT o.*,
-        row_to_json(a) AS shipping_address
+        ${orderAddressSql('o')} AS shipping_address
       FROM orders o
-      LEFT JOIN addresses a ON a.id = o.shipping_address_id
       WHERE o.id = $1
     `,
       [id]
@@ -192,6 +192,10 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
       values
     )
     if (d.status !== undefined && updated) await queueAdsConversion(id, updated)
+    // A parcel of the store's own carrier is delivered with its order.
+    if (d.status === 'delivered' && updated) {
+      await (await import('@/lib/shipping/manual-tracking')).markManualDelivered(id, admin.adminId).catch(() => {})
+    }
 
     if (d.status === 'returned' || d.status === 'return_received') {
       // Only restore stock if the tenant's plan includes inventory management AND the

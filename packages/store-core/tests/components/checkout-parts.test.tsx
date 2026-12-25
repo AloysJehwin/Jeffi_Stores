@@ -89,7 +89,7 @@ import { defaultsForCountry } from '@/lib/region/store-region'
 
 const PUNE = { id: 'a1', full_name: 'Test Person', address_line1: '1 Road', city: 'Pune', state: 'MH', postal_code: '411001', country: 'IN', phone: '999' }
 const calls: { url: string; body: any }[] = []
-const server = { address: PUNE as Record<string, unknown>, rate: {} as Record<string, unknown>, stripe: false, paypal: false }
+const server = { address: PUNE as Record<string, unknown>, rate: {} as Record<string, unknown>, stripe: false, paypal: false, signedOut: false }
 beforeEach(() => {
   calls.length = 0
   push.mockReset()
@@ -99,11 +99,13 @@ beforeEach(() => {
   server.rate = { charge: 40, codFee: 0, serviceable: true }
   server.stripe = false
   server.paypal = false
+  server.signedOut = false
   vi.stubGlobal(
     'fetch',
     vi.fn(async (url: string, init?: RequestInit) => {
       const body = init?.body ? JSON.parse(String(init.body)) : null
       calls.push({ url, body })
+      if (server.signedOut && url === '/api/checkout/intents') return { ok: false, status: 401, json: async () => ({ error: 'Unauthorized' }) }
       const json =
         url.startsWith('/api/checkout/intents/') ? { mode: 'cart', addressId: 'a1', shippingCharge: 40 }
         : url === '/api/checkout/intents' ? { intent: 'new-intent' }
@@ -207,6 +209,13 @@ describe('cart and checkout parts', () => {
     fireEvent.click(screen.getByRole('button', { name: /proceed to checkout/i }))
     await waitFor(() => expect(push).toHaveBeenCalledWith('/checkout/review?intent=new-intent'))
   })
+
+  it('goes to sign in when the checkout finds nobody signed in', async () => {
+    server.signedOut = true
+    render(<CartView />)
+    fireEvent.click(screen.getByRole('button', { name: /proceed to checkout/i }))
+    await waitFor(() => expect(push).toHaveBeenCalledWith('/login?redirect=/checkout'))
+  })
 })
 
 describe('checkout for a store abroad', () => {
@@ -299,5 +308,12 @@ describe('checkout for a store abroad', () => {
     render(<CheckoutView />)
     expect(await screen.findByText(/We don't deliver to this country/)).toBeTruthy()
     expect(screen.queryByText(/pincode/i)).toBeNull()
+  })
+
+  it('says an Indian store with no courier cannot deliver yet, not to try another address', async () => {
+    server.rate = { serviceable: false, source: 'no_courier' }
+    render(<CheckoutView />)
+    expect(await screen.findByText(/This store can't deliver orders yet/)).toBeTruthy()
+    expect(screen.queryByText(/use a different delivery address/)).toBeNull()
   })
 })

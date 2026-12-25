@@ -1,3 +1,4 @@
+import { orderAddressJoinSql } from '@jeffi/gst'
 import { queryMany, queryOne } from '@/lib/shared/db'
 
 /** The warehouse a line ships from: its own, else the order's, else the default one. */
@@ -45,13 +46,13 @@ export async function packQueue(warehouseId: string): Promise<QueueRow[]> {
   const rows = await queryMany(
     `SELECT o.id, o.order_number, o.status, o.payment_mode, o.payment_status, o.notes, o.created_at,
             COALESCE(NULLIF(split_part(COALESCE(o.customer_name, sa.full_name, ''), ' ', 1), ''), '') AS first_name,
-            COALESCE(sa.city, o.shipping_address_snapshot->>'city') AS city,
+            sa.city,
             COUNT(*)::int AS lines, COALESCE(SUM(oi.quantity), 0)::float AS units,
             EXTRACT(EPOCH FROM (NOW() - o.created_at)) / 60 AS age_min,
             EXISTS (SELECT 1 FROM pack_sessions ps WHERE ps.order_id = o.id AND ps.warehouse_id = $1 AND ps.status = 'packing') AS draft
        FROM orders o
        JOIN order_items oi ON oi.order_id = o.id AND oi.is_digital IS NOT TRUE
-       LEFT JOIN addresses sa ON sa.id = o.shipping_address_id
+       ${orderAddressJoinSql('sa', 'o')}
       WHERE o.status = ANY($2::text[])
         AND ${LINE_WH} = $1
         AND NOT EXISTS (SELECT 1 FROM pack_sessions ps WHERE ps.order_id = o.id AND ps.warehouse_id = $1 AND ps.status NOT IN ('cancelled', 'packing'))

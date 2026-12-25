@@ -320,7 +320,9 @@ describe('quotation-pdf', () => {
       expect(abroad).toContain('Tax ID : DE123456789')
       expect(has(abroad, /invoice/i)).toBe(false)
       expect(abroad).toContain('Quotation No.')
-      expect(india).toContain('Invoice No.')
+      // An Indian quotation is a quotation too: its number, declaration and footer.
+      expect(india).toContain('Quotation No.')
+      expect(has(india, /invoice/i)).toBe(false)
       expect(india).toContain('Raipur')
     })
 
@@ -368,6 +370,16 @@ describe('quotation-pdf', () => {
       expect(india).toContain("Company's Bank Details")
       expect(india).toContain('Branch & IFS Code  :')
       expect(india).toContain('Raipur Main & HDFC0001234')
+    })
+
+    it('an Indian quotation without bank details leaves the block out too, and a missing IFSC leaves no lone &', async () => {
+      await generateQuotationPDF(mockData, mockItems, { ...mockBusiness, bankName: '', bankAccount: '', bankIfsc: '', bankBranch: '' })
+      const none = printed()
+      for (const label of ["Company's Bank Details", 'Bank Name  :', 'A/c No.  :', 'Branch & IFS Code  :']) expect(none).not.toContain(label)
+      expect(none.some(l => l.trim() === '&')).toBe(false)
+      vi.mocked(PDFDocument).mockClear()
+      await generateQuotationPDF(mockData, mockItems, { ...mockBusiness, bankIfsc: '' })
+      expect(printed()).toContain('Raipur Main')
     })
   })
 })

@@ -1215,7 +1215,8 @@
       "selectAddress": "Selecciona una dirección de entrega para ver la fecha de entrega prevista",
       "expected": "Entrega prevista",
       "unavailable": "Fecha de entrega no disponible para este código postal",
-      "notServiceable": "La entrega no está disponible para este código postal. Usa otra dirección de entrega."
+      "notServiceable": "La entrega no está disponible para este código postal. Usa otra dirección de entrega.",
+      "noCourier": "Esta tienda todavía no puede entregar pedidos, por lo que de momento ninguna dirección funcionará. Ponte en contacto con la tienda."
     },
     "promise": {
       "title": "Nuestro compromiso de entrega",
@@ -1255,6 +1256,7 @@
     "cancelPrevious": "Cancelar pedido anterior",
     "cancelling": "Cancelando...",
     "cannotAccept": "No podemos aceptar pedidos en este momento debido a un problema técnico. Inténtalo de nuevo más tarde o contacta con soporte.",
+    "digitalNeedsOnlinePay": "Esta tienda todavía no puede aceptar pagos en línea, por lo que aquí no se pueden pedir productos digitales.",
     "pay": "Pagar {amount}",
     "placeCod": "Realizar pedido — Pago contra entrega",
     "place": "Realizar pedido",
@@ -1860,6 +1862,7 @@
     "itemsReplacement": "Artículos solicitados para reemplazo",
     "itemsReturned": "Artículos en devolución",
     "totalRefund": "Reembolso de {amount}",
+    "totalRefundLessCharge": "Reembolso: {gross} menos un cargo por devolución de {charge}: {net}",
     "totalValue": "Valor de {amount}",
     "line": "Cant. {qty} × {price}",
     "form": {
@@ -1868,6 +1871,8 @@
       "replacement": "Reemplazo",
       "selectItems": "Selecciona los artículos que quieres devolver",
       "itemMeta": "Cant.: {qty} · {price}",
+      "refundTotal": "Reembolso: {amount}",
+      "refundLessCharge": "Reembolso: {gross} menos un cargo por devolución de {charge}: {net}",
       "reason": "Motivo",
       "reasonPlaceholder": "Selecciona un motivo…",
       "description": "Descripción (opcional)",
@@ -1896,7 +1901,10 @@
       "replacementCreated": "Tu pedido de reemplazo <link>#{number}</link> se ha creado y confirmado.",
       "chargeOnly": "Tu devolución ha sido aceptada. Se aplicó un cargo por gestión de devolución de {charge} al importe reembolsable de {gross}, por lo que no se reembolsó ningún importe por esta devolución.",
       "refundedLess": "Tu reembolso de {net} se ha procesado ({gross} menos un cargo por gestión de devolución de {charge}). Puede tardar entre 5 y 7 días hábiles en reflejarse en tu cuenta.",
-      "refunded": "Tu reembolso se ha procesado. Puede tardar entre 5 y 7 días hábiles en reflejarse en tu cuenta."
+      "refunded": "Tu reembolso se ha procesado. Puede tardar entre 5 y 7 días hábiles en reflejarse en tu cuenta.",
+      "owed": "Tu devolución está completa. La tienda te debe {amount} y te enviará el importe directamente.",
+      "owedLess": "Tu devolución está completa. La tienda te debe {net} ({gross} menos un cargo por devolución de {charge}) y te enviará el importe directamente.",
+      "owedLater": "Tu devolución está completa. La tienda te enviará el reembolso directamente."
     }
   },
   "support": {

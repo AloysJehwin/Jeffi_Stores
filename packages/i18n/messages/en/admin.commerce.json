@@ -505,7 +505,8 @@
       "fileFormatExample": "e.g. PDF, ZIP, EXE",
       "platforms": "Platform Compatibility <muted>(comma-separated)</muted>",
       "platformsExample": "e.g. Windows, macOS, Linux",
-      "saveFirst": "Save the product first, then upload files in the Digital Files panel. Buyers open them in the vault."
+      "saveFirst": "Save the product first, then upload files in the Digital Files panel. Buyers open them in the vault.",
+      "noOnlinePayment": "Your store can't take an online payment yet, so shoppers can't order digital products. <link>Set up an online payment</link> to sell them."
     },
     "subscription": {
       "intervalsOffered": "Billing intervals offered",
@@ -2103,7 +2104,9 @@
       "movedToDraft": "Invoice moved to draft — not enough stock",
       "updated": "Invoice updated",
       "saveFailed": "Failed to save",
-      "cannotFinalize": "Cannot finalize — not enough stock"
+      "cannotFinalize": "Cannot finalize — not enough stock",
+      "finalizedNotEmailed": "Invoice {number} finalized. The email to the customer was not sent: {reason}",
+      "updatedNotEmailed": "Invoice updated. The email to the customer was not sent: {reason}"
     },
     "validation": {
       "customerName": "Customer name is required",
@@ -2430,7 +2433,9 @@
       "downloadFailed": "Download failed",
       "deleteFailed": "Delete failed",
       "emailFailed": "Failed to send email",
-      "emailSent": "Quotation email sent"
+      "emailSent": "Quotation email sent",
+      "invoiceCreatedNotEmailed": "Invoice {number} created. The email to the customer was not sent: {reason}",
+      "finalNotEmailed": "Quotation finalized. The email to the customer was not sent: {reason}"
     },
     "validation": {
       "consigneeName": "Consignee name is required",
@@ -2592,7 +2597,6 @@
     "title": "Cash Sales",
     "description": "Walk-in sales — no customer details",
     "tabs": {
-      "newSale": "New sale",
       "held": "Held bills",
       "overview": "Overview"
     },
@@ -3811,7 +3815,8 @@
       "historyRefund": "refund {amount}",
       "historyExtra": "extra {amount}",
       "removedItem": "Removed {name}",
-      "cancelRequest": "Cancel request"
+      "cancelRequest": "Cancel request",
+      "einvoiceMismatch": "This invoice is registered for e-invoicing, so it stays as it was. The order was changed on {date} and no longer matches it: raise a credit note for the difference."
     },
     "addressChange": {
       "status": {
@@ -4731,7 +4736,8 @@
       "emailed": "{number} is marked as sent and emailed to {email}.",
       "marked": "{number} is marked as sent.",
       "markedThis": "This purchase order is marked as sent.",
-      "confirm": "Send"
+      "confirm": "Send",
+      "notEmailed": "Marked as sent. The email to the supplier was not sent: {reason}"
     },
     "cancel": {
       "title": "Cancel purchase order?",
@@ -4784,7 +4790,8 @@
       "expiryRequired": "Expiry date required for: {names}",
       "serialCount": "Serial numbers count must match received qty for: {names}",
       "failed": "Failed to receive goods",
-      "labelFailed": "Label print failed"
+      "labelFailed": "Label print failed",
+      "notEmailed": "Goods received. The notice to the supplier was not sent: {reason}"
     },
     "form": {
       "purchaseUnits": {

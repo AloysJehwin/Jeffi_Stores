@@ -7,8 +7,18 @@ import type { Order, RefundBreakdown, ReturnRequest } from './shared'
 
 const sum = (n: number | string) => money(parseFloat(String(n)), 'loose2')
 
-/** The cancellation and return status notes for the order's current status. */
-export function StatusNotices({ order, returnRequest, refundBreakdown }: { order: Order; returnRequest: ReturnRequest | null; refundBreakdown: RefundBreakdown }) {
+/** The cancellation and return status notes for the order's current status. `refundSent` false: a refund still owed. */
+export function StatusNotices({
+  order,
+  returnRequest,
+  refundBreakdown,
+  refundSent,
+}: {
+  order: Order
+  returnRequest: ReturnRequest | null
+  refundBreakdown: RefundBreakdown
+  refundSent?: boolean | null
+}) {
   const router = useRouter()
   const tr = useTranslations('mobile.returns')
   const trOrders = useTranslations('mobile.orders')
@@ -57,6 +67,14 @@ export function StatusNotices({ order, returnRequest, refundBreakdown }: { order
             </Text>
           ) : refundBreakdown && refundBreakdown.netRefund <= 0 && refundBreakdown.charge > 0 ? (
             tr('status.chargeOnly', { charge: sum(refundBreakdown.charge), gross: sum(refundBreakdown.grossRefund) })
+          ) : refundSent === false ? (
+            !refundBreakdown ? (
+              tr('status.owedLater')
+            ) : refundBreakdown.charge > 0 ? (
+              tr('status.owedLess', { net: sum(refundBreakdown.netRefund), gross: sum(refundBreakdown.grossRefund), charge: sum(refundBreakdown.charge) })
+            ) : (
+              tr('status.owed', { amount: sum(refundBreakdown.netRefund) })
+            )
           ) : refundBreakdown && refundBreakdown.charge > 0 ? (
             tr('status.refundedLess', { net: sum(refundBreakdown.netRefund), gross: sum(refundBreakdown.grossRefund), charge: sum(refundBreakdown.charge) })
           ) : (

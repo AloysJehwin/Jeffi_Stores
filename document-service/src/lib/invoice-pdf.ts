@@ -6,7 +6,7 @@ import { amountFormat, chargesGst, columnDay, documentDay, tallyDate, withCountr
 import { docText, documentLocale, type DocText, type LocaleFields } from './doc-text'
 import { applyScriptFonts, drawableLocale, scriptFonts, scriptsIn } from './doc-fonts'
 import { invoicePoweredBy } from './powered-by'
-import { TAX_ROW_H, drawTaxTable, taxTable } from './tax-table'
+import { TAX_ROW_H, drawTaxTable, lineRateLabels, taxTable } from './tax-table'
 import PDFDocument from 'pdfkit'
 import QRCode from 'qrcode'
 
@@ -89,6 +89,8 @@ export interface InvoiceOrder extends LocaleFields {
   order_number: string
   invoice_number: string
   invoice_date: string
+  /** The order was changed after the invoice was made: the paper shows it as it is now and says when. */
+  corrected_at?: string | null
   customer_name: string
   subtotal: number
   tax_amount: number
@@ -104,6 +106,8 @@ export interface InvoiceOrder extends LocaleFields {
   buyer_gstin: string | null
   order_date?: string
   payment_mode?: string
+  /** India: the documents key naming how it was paid or is to be paid (invoiceDispatch), printed over payment_mode. */
+  payment_terms_key?: string
   tracking_number?: string
   shipped_at?: string
   shipping_method?: string
@@ -388,13 +392,20 @@ export async function generateInvoicePDF(
     const metaRowH = local ? 21 : 18
     const valueDy = local ? 11 : 9
     const metaRows = [
-      { left: t('tally.invoiceNo'), leftVal: order.invoice_number, right: t('tally.dated'), rightVal: date(order.invoice_date) },
+      {
+        left: t('tally.invoiceNo'),
+        leftVal: order.invoice_number,
+        right: t('tally.dated'),
+        rightVal: date(order.invoice_date),
+        note: order.corrected_at ? t('correction.correctedOn', { date: date(order.corrected_at) }) : '',
+      },
       {
         left: t('tally.deliveryNote'),
         leftVal: order.payment_transaction_id || order.tracking_number || '',
         right: t('tally.paymentTerms'),
         rightVal: !india
           ? order.payment_mode || ''
+          : order.payment_terms_key ? t(order.payment_terms_key)
           : local && (!order.payment_mode || order.payment_mode === 'Online Payment') ? t('tally.onlinePayment') : order.payment_mode || 'Online Payment',
       },
       { left: t('tally.referenceNoDate'), leftVal: '', right: t('tally.otherReferences'), rightVal: '' },
@@ -420,15 +431,19 @@ export async function generateInvoicePDF(
 
     let my = topY
     for (const row of metaRows) {
-      drawRect(doc, metaX, my, metaHalfW, metaRowH)
-      drawRect(doc, metaX + metaHalfW, my, metaHalfW, metaRowH)
+      // A corrected invoice says so under its date, in a taller row.
+      const noteDy = local ? 10 : 8
+      const rowH = row.note ? metaRowH + noteDy : metaRowH
+      drawRect(doc, metaX, my, metaHalfW, rowH)
+      drawRect(doc, metaX + metaHalfW, my, metaHalfW, rowH)
       doc.font(F).fontSize(6)
       doc.text(row.left, metaX + 2, my + 2, { width: metaHalfW - 4 })
       doc.text(row.right, metaX + metaHalfW + 2, my + 2, { width: metaHalfW - 4 })
       doc.font(FB).fontSize(7)
       if (row.leftVal) doc.text(row.leftVal, metaX + 2, my + valueDy, { width: metaHalfW - 4 })
       if (row.rightVal) doc.text(row.rightVal, metaX + metaHalfW + 2, my + valueDy, { width: metaHalfW - 4 })
-      my += metaRowH
+      if (row.note) doc.font(F).fontSize(6).text(row.note, metaX + metaHalfW + 2, my + valueDy + noteDy, { width: metaHalfW - 4 })
+      my += rowH
     }
 
     drawRect(doc, metaX, my, metaW, metaRowH)
@@ -569,11 +584,13 @@ export async function generateInvoicePDF(
     const bizDiscount = order.business_discount_amount || 0
     const itemsSubtotal = items.reduce((s, it) => s + it.total_price, 0)
     const goodsSubtotal = items.reduce((s, it) => s + (it.is_addon ? 0 : it.total_price), 0)
+    const rateLabels = lineRateLabels(tax, items.map(it => it.gst_rate), text.locale)
 
     for (let i = 0; i < items.length; i++) {
       const item = items[i]
       const isMeasured = item.buy_mode === 'weight' || item.buy_mode === 'length'
-      const unitLabel = item.buy_unit ? item.buy_unit.toUpperCase() : 'NOS'
+      // A line with no unit of its own (a paid service): India's NOS, elsewhere the word goods carry.
+      const unitLabel = item.buy_unit ? item.buy_unit.toUpperCase() : india ? 'NOS' : 'UNIT'
       const qtyLabel = isMeasured
         ? `${Number(item.quantity).toFixed(3)} ${unitLabel}`
         : `${parseFloat(String(item.quantity))} ${unitLabel}`
@@ -604,9 +621,10 @@ export async function generateInvoicePDF(
       // no separate taxable split), so use the net selling total.
       const lineAmount = plain ? netSellingTotal : item.taxable_amount
 
+      const rateLabel = rateLabels[i]
       const rowData = [
         String(i + 1),
-        item.is_digital ? t('tally.digital', { name: item.product_name }) : item.product_name,
+        `${item.is_digital ? t('tally.digital', { name: item.product_name }) : item.product_name}${rateLabel ? ` (${rateLabel})` : ''}`,
         ...(gst ? [item.hsn_code || '', `${item.gst_rate} %`] : []),
         qtyLabel,
         fmt(rateInclTax),
@@ -617,7 +635,7 @@ export async function generateInvoicePDF(
 
       const descColW = itemCols[1].w - 4
       doc.font(FB).fontSize(7)
-      const descH = doc.heightOfString(item.product_name, { width: descColW })
+      const descH = doc.heightOfString(rateLabel ? rowData[1] : item.product_name, { width: descColW })
       const thisRowH = Math.max(rowH, descH + 4)
 
       const isLastItem = i === items.length - 1
@@ -1029,10 +1047,10 @@ export async function generateInvoicePDF(
     const bottomH = 70
     const declW = pw * 0.48
     const bankW = pw - declW
-    // Abroad: no bank block without an account (the declaration takes the row), the code is a BIC, and no lone '&'.
-    const showBank = india || Boolean(business.bankAccount)
+    // No bank block without an account (the declaration takes the row) and no lone '&'; abroad the code is a BIC.
+    const showBank = Boolean(business.bankAccount)
     const declTextW = (showBank ? declW : pw) - 6
-    const branchCode = india ? `${business.bankBranch} & ${business.bankIfsc}` : [business.bankBranch, business.bankIfsc].filter(Boolean).join(' & ')
+    const branchCode = [business.bankBranch, business.bankIfsc].filter(Boolean).join(' & ')
 
     doc
       .font(FB)

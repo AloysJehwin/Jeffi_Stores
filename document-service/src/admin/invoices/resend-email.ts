@@ -4,6 +4,7 @@ import { hasScope } from '../../lib/scopes'
 import { marketplaceRefusal } from '../../lib/marketplace-guard'
 import { queryOne } from '@jeffi/tenancy'
 import { sendInvoiceFinalizedEmail } from '../../lib/mail'
+import { mailFailure } from '../../lib/mail-outcome'
 import { invoiceReply } from '../../lib/reply-context'
 import { documentUrl } from '../../lib/customer-links'
 
@@ -28,7 +29,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
 
     const viewUrl = await documentUrl('invoice', order.view_token)
 
-    await sendInvoiceFinalizedEmail(
+    const sent = await sendInvoiceFinalizedEmail(
       order.customer_email,
       order.customer_name,
       order.invoice_number,
@@ -37,6 +38,9 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       viewUrl,
       await invoiceReply(id)
     )
+    // Not sent (an empty wallet is 402): say so, in the message service's words.
+    const failed = mailFailure(sent)
+    if (failed) return NextResponse.json({ error: failed.error }, { status: failed.status })
 
     return NextResponse.json({ success: true })
   } catch (err: any) {

@@ -192,6 +192,17 @@ describe('packing slip', () => {
     expect(fromIndia).toEqual(expect.arrayContaining(['Raipur, Chhattisgarh', 'PIN: 492001']))
     expect(fromIndia).not.toContain('India')
   })
+
+  it("prints a marketplace order's town under the customer's name, and says so when not even the town is known", async () => {
+    const market = { ...order, customer_name: 'Amazon customer', customer_phone: null }
+    const town = await printed(() => generatePackingSlipPDF({ ...market, shipping_address: { city: 'Pune', state: 'Maharashtra', postal_code: '411001', country: 'IN' } }, store))
+    const nothing = await printed(() => generatePackingSlipPDF({ ...market, shipping_address: { city: null, state: null, postal_code: null, country: 'IN' } }, store))
+
+    const at = town.indexOf('SHIP TO')
+    expect(town.slice(at + 1, at + 4)).toEqual(['Amazon customer', 'Pune, Maharashtra', 'PIN: 411001'])
+    expect(nothing).toContain('No shipping address on file')
+    expect([...town, ...nothing].filter(s => /null|undefined/.test(s))).toEqual([])
+  })
 })
 
 describe('brochure', () => {

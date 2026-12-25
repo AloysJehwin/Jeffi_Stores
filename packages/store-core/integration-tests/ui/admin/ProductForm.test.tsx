@@ -181,6 +181,16 @@ describe('ProductForm draft and lock notices', () => {
     expect(nameInput().closest('fieldset')).toBeDisabled()
     expect(nameInput()).toBeDisabled()
   })
+
+  it('tells the owner a digital product cannot be ordered while the store takes no online payment', () => {
+    const digital = { name: 'Field guide', sku: 'FG-1', base_price: 500, gst_percentage: '18', is_digital: true }
+    const notice = () => screen.queryByRole('link', { name: 'Set up an online payment', hidden: true })
+    const { rerender } = render(<ProductForm {...base} action={vi.fn()} productId="p1" product={digital} onlinePaymentReady={false} />)
+    expect(notice()).toHaveAttribute('href', expect.stringContaining('/admin/settings/site-controls?tab=payments'))
+    expect(notice()!.parentElement).toHaveTextContent("Your store can't take an online payment yet, so shoppers can't order digital products.")
+    rerender(<ProductForm {...base} action={vi.fn()} productId="p1" product={digital} />)
+    expect(notice()).toBeNull()
+  })
 })
 
 describe('ProductForm outside India', () => {

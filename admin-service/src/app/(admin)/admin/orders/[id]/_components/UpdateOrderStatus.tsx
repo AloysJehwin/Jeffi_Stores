@@ -10,6 +10,7 @@ import Toggle from '@/components/ui/Toggle'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { useActionToast } from '@/components/admin/kit/toast'
 import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
+import { PAYMENT_ALLOWED_FOR_STATUS } from '@/lib/orders/status-flow'
 
 interface UpdateOrderStatusProps {
   orderId: string
@@ -42,25 +43,13 @@ const VALID_PAYMENT_TRANSITIONS: Record<string, string[]> = {
   cod_collected: ['paid', 'refunded'],
 }
 
-const PAYMENT_ALLOWED_FOR_STATUS: Record<string, string[]> = {
-  // paid: a paid order waits here when Site Controls' status of a new order is Pending.
-  pending: ['pending', 'unpaid', 'cod_pending', 'paid', 'failed'],
-  confirmed: ['pending', 'unpaid', 'cod_pending', 'paid', 'failed'],
-  // pending: a bank transfer order can be worked on while its proof is checked.
-  processing: ['paid', 'pending', 'unpaid', 'cod_pending'],
-  shipped: ['paid', 'cod_pending', 'cod_collected'],
-  out_for_delivery: ['paid', 'cod_pending', 'cod_collected'],
-  delivered: ['paid', 'cod_collected'],
-  granted: ['paid', 'refunded'],
-  cancel_requested: ['pending', 'unpaid', 'cod_pending', 'paid', 'failed'],
-  cancel_rejected: ['pending', 'unpaid', 'cod_pending', 'paid', 'failed'],
-  cancelled: ['paid', 'pending', 'unpaid', 'failed', 'refunded'],
-}
-
 // Values only; labels are translated in the component.
 const ALL_STATUSES = ['pending', 'confirmed', 'processing', 'shipped', 'out_for_delivery', 'delivered', 'granted', 'cancel_requested', 'cancel_rejected', 'cancelled']
 
 const ALL_PAYMENT_STATUSES = ['pending', 'unpaid', 'paid', 'failed', 'refunded', 'cod_pending', 'cod_collected']
+
+// The form never picks these by itself: each says money came in or went back.
+const MONEY_MOVED = ['paid', 'cod_collected', 'refunded']
 
 // Reachable only by override — the normal flow never offers these, but a super admin
 // correcting a mis-set order needs them selectable.
@@ -138,7 +127,8 @@ export default function UpdateOrderStatus({
     overrideMode
       ? // Cash on delivery exists in India only.
         ALL_PAYMENT_STATUSES.filter(s => india || !s.startsWith('cod_') || s === currentPaymentStatus)
-      : ALL_PAYMENT_STATUSES.filter(s => allowedPaymentStatuses.includes(s) && allowedForStatus.includes(s))
+      : // A choice the order status no longer fits stays listed; the line under the fields says why.
+        ALL_PAYMENT_STATUSES.filter(s => s === paymentStatus || (allowedPaymentStatuses.includes(s) && allowedForStatus.includes(s)))
   ).map(toPaymentOption)
 
   useEffect(() => {
@@ -148,7 +138,10 @@ export default function UpdateOrderStatus({
     }
     const allowed = PAYMENT_ALLOWED_FOR_STATUS[status] ?? []
     if (!allowed.includes(paymentStatus)) {
-      const firstValid = allowedPaymentStatuses.find(ps => allowed.includes(ps))
+      // Nothing that says money moved, so one press books none; the courier takes a COD order's cash at the door.
+      const firstValid = allowedPaymentStatuses.find(
+        ps => allowed.includes(ps) && (!MONEY_MOVED.includes(ps) || (ps === 'cod_collected' && paymentStatus === 'cod_pending' && status === 'delivered'))
+      )
       if (firstValid) {
         setPaymentStatus(firstValid)
         setPaymentAutoResetNote(t('orders.update.autoReset', { payment: firstValid, order: status }))
@@ -218,7 +211,9 @@ export default function UpdateOrderStatus({
     setError(null)
 
     try {
-      const body: Record<string, any> = { status, payment_status: pendingPaymentStatus ?? paymentStatus }
+      const payment = pendingPaymentStatus ?? paymentStatus
+      // An unchanged payment isn't sent: sent back, it could undo one that came in since the page loaded.
+      const body: Record<string, any> = { status, ...(payment !== currentPaymentStatus ? { payment_status: payment } : {}) }
       if (overrideMode) {
         body.override = true
         body.override_reason = overrideReason.trim()
@@ -350,6 +345,7 @@ export default function UpdateOrderStatus({
             </div>
             <div className="shrink-0 pt-0.5">
               <Toggle
+                ariaLabel={t('orders.update.override')}
                 checked={overrideMode}
                 onChange={on => {
                   setOverrideMode(on)

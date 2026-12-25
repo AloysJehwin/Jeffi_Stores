@@ -7,7 +7,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { formatNumber } from '@jeffi/i18n'
 import { AlertCircle, Check, CheckCircle2, Download, Eye, FileCheck, FilePen, Plus, ScanBarcode } from 'lucide-react'
 import { QUOTATION_ALIASES, QUOTATION_FIELDS, QUOTATION_SEARCH } from '@jeffi/list-filters/fields'
-import { TabAction, TabActionsPortal, PageHeader, QUOTATION_STATUS, StatusBadge, badgeCls, Dialog, DraftLockBadge, DraftLockBanner, EmptyState, LockedFieldset, FormFooter, FormButton, fieldInputCls, useActionToast, InfiniteFooter, ListBusy, ListFilters, SortTh, fetchJson, useFilterQuery, useInfiniteList, useListSort, type SortCol, Pager, usePagedList, EMBEDDED_PAGE_SIZE } from '@/components/admin/kit'
+import { TabAction, TabActionsPortal, PageHeader, QUOTATION_STATUS, StatusBadge, badgeCls, Dialog, DraftLockBadge, DraftLockBanner, EmptyState, LockedFieldset, FormFooter, FormButton, fieldInputCls, useActionToast, InfiniteFooter, ListBusy, ListFilters, SortTh, fetchJson, useFilterQuery, useInfiniteList, useListSort, type SortCol, Pager, usePagedList, EMBEDDED_PAGE_SIZE, useStoreDay } from '@/components/admin/kit'
 import { LoadingForm, LoadingTable } from '@/components/admin/kit/skeleton'
 import { useDraftLock } from '@/hooks/useDraftLock'
 import { lockHeaders } from '@/lib/client/draft-lock-client'
@@ -19,7 +19,7 @@ import { addressInOneLine } from '@/lib/site/address-lines'
 import CountryPhoneInput from '@admin/app/(admin)/admin/warehouses/CountryPhoneInput'
 import { addressFormat, postcodeLabel } from '@/lib/shared/address-formats'
 import { moneyText } from '@/lib/orders/store-money'
-import { storedPhone } from '@/lib/shared/phone'
+import { indianMobileDigits, storedPhone } from '@/lib/shared/phone'
 import RowActions from '@/components/admin/RowActions'
 import AdminSelect from '@/components/admin/AdminSelect'
 import GoogleDocsActions from '@/components/admin/google-docs/GoogleDocsActions'
@@ -121,10 +121,6 @@ function fmtDate(d: string, locale: string, day: (d: string) => string) {
   return `${String(dt.getDate()).padStart(2, '0')}-${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][dt.getMonth()]}-${dt.getFullYear()}`
 }
 
-function todayISO() {
-  return new Date().toISOString().slice(0, 10)
-}
-
 // originState: the store's own state a new quotation starts in (empty abroad, or when none is saved).
 export default function QuotationsClient({ canWrite = false, section = 'list', originState = '' }: { canWrite?: boolean; section?: 'list' | 'drafts'; originState?: string }) {
   const t = useTranslations('admin.commerce')
@@ -134,6 +130,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list', o
   const f = useStoreFormatters()
   const india = useStoreIsIndia()
   const region = useStoreConfig().region
+  const { today } = useStoreDay()
   const currency = region?.currency
   // Under any regime but Indian GST a typed price is the price: no rate to take out of it, as the server reads 0.
   const takesGst = (region?.taxRegime ?? 'in_gst') === 'in_gst'
@@ -251,7 +248,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list', o
   const autoSaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   const [quoteNumber, setQuoteNumber] = useState('')
-  const [quoteDate, setQuoteDate] = useState(todayISO())
+  const [quoteDate, setQuoteDate] = useState(today)
   const [notes, setNotes] = useState('')
 
   const [cName, setCName] = useState('')
@@ -344,7 +341,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list', o
   function newQuotation() {
     setEditId(null)
     setQuoteNumber('')
-    setQuoteDate(todayISO())
+    setQuoteDate(today)
     setNotes('')
     setCName('')
     setCAddr1('')
@@ -390,7 +387,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list', o
       const q: Quotation = data.quotation
       setEditId(id)
       setQuoteNumber(q.quote_number)
-      setQuoteDate(q.quote_date?.slice(0, 10) || todayISO())
+      setQuoteDate(q.quote_date?.slice(0, 10) || today)
       setNotes(q.notes || '')
       setCName(q.consignee_name || '')
       setCAddr1(q.consignee_addr1 || '')
@@ -548,6 +545,10 @@ export default function QuotationsClient({ canWrite = false, section = 'list', o
           t('quotations.toast.savedDraftNoStock', { count: (data.insufficientItems || []).length, shown: (data.insufficientItems || []).length }),
           'error'
         )
+      } else if (data.emailed === false) {
+        // The invoice stands but its mail did not go: stay, so the notice is read (opening the invoice reloads the page).
+        setShowConvertModal(false)
+        showToast(t('quotations.toast.invoiceCreatedNotEmailed', { number: String(data.invoiceNumber), reason: String(data.emailError || '') }), 'warning')
       } else {
         setShowConvertModal(false)
         showToast(t('quotations.toast.invoiceCreated', { number: String(data.invoiceNumber) }), 'success')
@@ -720,6 +721,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list', o
       if (newStatus === 'final') {
         setIsFinal(true)
         navigateView('list')
+        if (data.emailed === false) showToast(t('quotations.toast.finalNotEmailed', { reason: String(data.emailError || '') }), 'warning')
       } else if (newStatus === 'draft') {
         showToast(t('quotations.toast.draftSaved'), 'success')
         setViewState('list')
@@ -1743,9 +1745,8 @@ export default function QuotationsClient({ canWrite = false, section = 'list', o
                 <input
                   type="tel"
                   inputMode="numeric"
-                  maxLength={10}
                   value={cPhone}
-                  onChange={e => setCPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
+                  onChange={e => setCPhone(indianMobileDigits(e.target.value))}
                   // i18n-ignore
                   placeholder="XXXXXXXXXX"
                   disabled={isFinal}
@@ -1869,9 +1870,8 @@ export default function QuotationsClient({ canWrite = false, section = 'list', o
                   <input
                     type="tel"
                     inputMode="numeric"
-                    maxLength={10}
                     value={bPhone}
-                    onChange={e => setBPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
+                    onChange={e => setBPhone(indianMobileDigits(e.target.value))}
                     // i18n-ignore
                     placeholder="XXXXXXXXXX"
                     disabled={isFinal}

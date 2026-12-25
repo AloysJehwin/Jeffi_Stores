@@ -1,3 +1,4 @@
+import { orderAddressJoinSql } from '@jeffi/gst'
 import { queryMany, queryOne } from '@/lib/shared/db'
 import { presignObjectGet } from '@/lib/shared/s3'
 import { orderItemFactorSql, orderItemUnitSql } from '@/lib/orders/unit-conversion'
@@ -204,8 +205,8 @@ export async function loadBench(sessionId: string): Promise<BenchPayload> {
   const o = await queryOne(
     `SELECT o.id, o.order_number, o.status, o.payment_mode, o.payment_status, o.total_amount, o.notes, o.invoice_number, o.awb_number, o.shipping_provider, o.user_id,
             COALESCE(NULLIF(o.customer_name, ''), sa.full_name, '') AS customer_name,
-            COALESCE(sa.city, o.shipping_address_snapshot->>'city') AS city
-       FROM orders o LEFT JOIN addresses sa ON sa.id = o.shipping_address_id WHERE o.id = $1`,
+            sa.city
+       FROM orders o ${orderAddressJoinSql('sa', 'o')} WHERE o.id = $1`,
     [session.orderId]
   )
   if (!o) throw new PackingError('Order not found', 404)

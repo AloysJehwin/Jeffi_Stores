@@ -110,6 +110,17 @@ describe('createOfflineInvoice', () => {
     expect(saved()).toEqual(['Germany', 'DE'])
   })
 
+  it("splits GST by the buyer's state, GSTIN or not; with no state recorded the store's own", async () => {
+    const { isInterState } = await import('@/lib/catalog/gst')
+    vi.mocked(isInterState).mockReturnValueOnce(true)
+    await createOfflineInvoice({ ...data, state: 'Karnataka' }, none, { dryRun: true })
+    expect(isInterState).toHaveBeenLastCalledWith('Karnataka', '33')
+    expect(vi.mocked(priceInvoiceLines).mock.calls.at(-1)?.[1]).toMatchObject({ orderIsIgst: true })
+    await createOfflineInvoice(data, none, { dryRun: true })
+    expect(isInterState).toHaveBeenLastCalledWith('', '33')
+    expect(vi.mocked(priceInvoiceLines).mock.calls.at(-1)?.[1]).toMatchObject({ orderIsIgst: false })
+  })
+
   it('prices a counter order abroad at its typed price, in the store currency; an Indian one as before', async () => {
     const actual = await vi.importActual<typeof import('@/lib/documents/invoice-line-items')>('@/lib/documents/invoice-line-items')
     vi.mocked(priceInvoiceLines).mockImplementation(actual.priceInvoiceLines)

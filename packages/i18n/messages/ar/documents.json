@@ -101,7 +101,9 @@
     "amountInWords": "المبلغ كتابةً: {words}",
     "notes": "ملاحظات: {notes}",
     "thanks": "شكرًا لك على الشراء!",
-    "computerGenerated": "هذا إيصال صادر إلكترونيًا."
+    "computerGenerated": "هذا إيصال صادر إلكترونيًا.",
+    "lineGst": "GST {rate}%",
+    "lineGstHsn": "GST {rate}%  HSN/SAC {hsn}"
   },
   "packingSlip": {
     "title": "قائمة التعبئة",

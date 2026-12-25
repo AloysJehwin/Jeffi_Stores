@@ -1,5 +1,6 @@
 'use client'
 
+import { recordId } from '@/lib/admin/record-id'
 import { use, useState, useEffect, useRef } from 'react'
 import { useTranslations } from 'next-intl'
 import Image from 'next/image'
@@ -55,7 +56,7 @@ function StarDisplay({ value }: { value: number }) {
 export default function SubmissionsPage({ params }: { params: Promise<{ id: string }> }) {
   const t = useTranslations('admin.customers')
   const sf = useStoreFormatters()
-  const { id } = use(params)
+  const id = recordId(use(params).id)
   const [submissions, setSubmissions] = useState<Submission[]>([])
   const [formMeta, setFormMeta] = useState<FormMeta | null>(null)
   const [total, setTotal] = useState(0)

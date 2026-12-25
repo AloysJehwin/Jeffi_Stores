@@ -155,12 +155,16 @@
       "replacementCreated": "Seu pedido de substituição <link>#{number}</link> foi criado e confirmado.",
       "noRefund": "Sua devolução foi aceita. Uma taxa de processamento de devolução de {charge} foi aplicada ao valor reembolsável de {gross}, portanto nenhum valor foi reembolsado nesta devolução.",
       "netRefund": "Seu reembolso de {net} foi processado ({gross} menos uma taxa de processamento de devolução de {charge}). Pode levar de 5 a 7 dias úteis para aparecer na sua conta.",
-      "refunded": "Seu reembolso foi processado. Pode levar de 5 a 7 dias úteis para aparecer na sua conta."
+      "refunded": "Seu reembolso foi processado. Pode levar de 5 a 7 dias úteis para aparecer na sua conta.",
+      "owed": "Sua devolução foi concluída. A loja deve a você {amount} e enviará o valor diretamente a você.",
+      "owedLess": "Sua devolução foi concluída. A loja deve a você {net} ({gross} menos uma taxa de devolução de {charge}) e enviará o valor diretamente a você.",
+      "owedLater": "Sua devolução foi concluída. A loja enviará o reembolso diretamente a você."
     },
     "returnedItems": {
       "replacementTitle": "Itens solicitados para substituição",
       "returnTitle": "Itens em devolução",
       "refundTotal": "· reembolso de {amount}",
+      "refundLessCharge": "· Reembolso: {gross} menos uma taxa de devolução de {charge}: {net}",
       "valueTotal": "· valor de {amount}",
       "line": "Qtd. {quantity} × {price}"
     },
@@ -170,6 +174,8 @@
       "replacement": "substituição",
       "selectItems": "Selecione os itens para devolução",
       "itemLine": "Qtd.: {quantity} · {price}",
+      "refundTotal": "Reembolso: {amount}",
+      "refundLessCharge": "Reembolso: {gross} menos uma taxa de devolução de {charge}: {net}",
       "reason": "Motivo",
       "reasonPlaceholder": "Selecione um motivo…",
       "reasons": {

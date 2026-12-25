@@ -100,8 +100,9 @@ describe('POST amendment-draft', () => {
   })
 
   it('creates amendment draft on happy path', async () => {
+    const placed = { full_name: 'Asha', city: 'Kochi' }
     mockQueryOne
-      .mockResolvedValueOnce(ORIGINAL)
+      .mockResolvedValueOnce({ ...ORIGINAL, shipping_address_snapshot: null, placed_address: placed, billed_address: placed })
       .mockResolvedValueOnce(null) // no existing draft
     const mockClient = {
       query: vi
@@ -119,6 +120,8 @@ describe('POST amendment-draft', () => {
     // It starts with the tax of the invoice it amends.
     expect(mockClient.query.mock.calls[0][0]).toContain('SELECT o.tax_lines FROM orders o WHERE o.id = $30')
     expect(mockClient.query.mock.calls[0][1][29]).toBe(ID)
+    // And with a copy of its address, so typing another one doesn't change the invoice before it is published.
+    expect(mockClient.query.mock.calls[0][1].slice(27, 29)).toEqual([placed, placed])
   })
 
   it('500 when withTransaction fails', async () => {

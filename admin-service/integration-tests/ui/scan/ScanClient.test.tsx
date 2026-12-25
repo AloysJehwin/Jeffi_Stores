@@ -106,7 +106,8 @@ describe('ScanClient', () => {
     expect(await screen.findByText('Done!')).toBeInTheDocument()
     const [url, init] = fetchMock.mock.calls.find(c => c[1]?.method === 'PATCH')!
     expect(url).toBe('/api/orders/o1')
-    expect(JSON.parse(init.body)).toEqual({ status: 'processing', payment_status: 'paid' })
+    // No payment status: the one scanned could undo a payment that came in since.
+    expect(JSON.parse(init.body)).toEqual({ status: 'processing' })
     expect(showToast).toHaveBeenCalledWith('Order #ORD-1 marked Processing.', 'success')
     fireEvent.click(screen.getByRole('button', { name: 'Scan Next' }))
     expect(screen.getByRole('button', { name: 'Start Scanning' })).toBeInTheDocument()
@@ -124,7 +125,7 @@ describe('ScanClient', () => {
     fireEvent.click(confirm)
     expect(await screen.findByText('Done!')).toBeInTheDocument()
     const [, init] = fetchMock.mock.calls.find(c => c[1]?.method === 'PATCH')!
-    expect(JSON.parse(init.body)).toEqual({ status: 'shipped', payment_status: 'paid', tracking_url: 'https://t.test/1' })
+    expect(JSON.parse(init.body)).toEqual({ status: 'shipped', tracking_url: 'https://t.test/1' })
     expect(showToast).toHaveBeenCalledWith('Order #ORD-1 marked Shipped.', 'success')
   })
 
@@ -153,7 +154,7 @@ describe('ScanClient', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Mark as Shipped' }))
     expect(await screen.findByText('Done!')).toBeInTheDocument()
     const [, init] = fetchMock.mock.calls.find(c => c[1]?.method === 'PATCH')!
-    expect(JSON.parse(init.body)).toEqual({ status: 'shipped', payment_status: 'paid' })
+    expect(JSON.parse(init.body)).toEqual({ status: 'shipped' })
   })
 
   it('cancelling the shipping sheet returns to the order', async () => {
