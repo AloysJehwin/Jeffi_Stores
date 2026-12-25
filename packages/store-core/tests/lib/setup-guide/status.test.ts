@@ -134,6 +134,14 @@ describe('setup guide: detected states', () => {
     expect(d.email.status).toBe('done')
   })
 
+  it('asks for the store’s own app before push, without pointing at a field the guide lacks', async () => {
+    const r = await run('push', seededStore({ messagingLocks: async () => ({ push: 'app' }) }))
+    expect(r.status).toBe('todo')
+    expect(r.detail).toMatch(/own mobile app/)
+    expect(r.detail).not.toMatch(/above/)
+    expect(HOW_TO.push.steps.join(' ')).not.toMatch(/build ID/)
+  })
+
   it('has a resolver and a walkthrough for every step', () => {
     expect(STEPS.filter(s => !RESOLVERS[s.id]).map(s => s.id)).toEqual([])
     expect(new Set(STEPS.map(s => s.id)).size).toBe(STEPS.length)
