@@ -1,0 +1,5 @@
+{
+  "Standard_B": "Burstable",
+  "Standard_D": "GeneralPurpose",
+  "Standard_E": "MemoryOptimized"
+}
