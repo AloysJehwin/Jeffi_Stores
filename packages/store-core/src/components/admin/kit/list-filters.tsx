@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { SlidersHorizontal, X } from 'lucide-react'
@@ -26,6 +26,7 @@ import { useListNav } from './list-busy'
 import { isDate, type Period } from '@/lib/overview/period'
 import { regionFields, regionPlaceholder } from '@/lib/filters/region'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { AddListCards, ListCards, type ListCardsOpener } from '../widgets/ListCards'
 
 // One filter bar for every registered admin list: search, quick selects, a Filters toggle over the
 // full panel (a sheet on phones) and a chip per active filter, all kept in the URL.
@@ -48,6 +49,8 @@ export interface ListFiltersProps {
   share?: boolean
   /** The standard Export (right end of the toolbar); set when the entity has export columns. */
   exportable?: boolean
+  /** Area key of the list's own KPI cards ('customers.list.kpis'): drawn above it once the shop adds some. */
+  cards?: string
   /** Extra controls at the toolbar's right end. */
   children?: ReactNode
 }
@@ -66,6 +69,7 @@ export function ListFilters({
   views = true,
   share = true,
   exportable = false,
+  cards,
   children,
 }: ListFiltersProps) {
   const sp = useSearchParams()
@@ -79,6 +83,7 @@ export function ListFilters({
   const searchBox = useMemo(() => search && { ...search, placeholder: regionPlaceholder(search.placeholder, region) }, [search, region])
   const [open, setOpen] = useState(false)
   const [sheet, setSheet] = useState(false)
+  const opener: ListCardsOpener = useRef<(() => void) | null>(null)
   // One Share per page: the header's takes this list's link; the toolbar shows its own only without one.
   const shareCfg = useShareConfig()
   const headerShare = useHasHeaderShare(!!shareCfg && autoSharePath(pathname ?? ''))
@@ -162,6 +167,7 @@ export function ListFilters({
 
   return (
     <div className="space-y-2">
+      {cards && <ListCards area={cards} opener={opener} period={listPeriod} />}
       {basis && (
         <ListPeriodBar
           value={listPeriod}
@@ -200,6 +206,7 @@ export function ListFilters({
         {views && <SavedViewsMenu entity={entity} fields={allFields} search={searchParam} tab={tab} />}
         {share && !headerShare && <ShareFilterLink fields={allFields} search={searchParam} tab={tab} />}
         {children}
+        {cards && <AddListCards opener={opener} />}
         {exportable && <ExportButton exportKey={entity} />}
       </DataToolbar>
 
