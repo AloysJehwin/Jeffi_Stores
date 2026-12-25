@@ -48,9 +48,9 @@ export async function GET(request: NextRequest) {
     const range = await storePeriod(searchParams.get('from'), searchParams.get('to'), 'fy')
     const prev = previousPeriod(range)
     const bucket = bucketFor(range)
-    // A store abroad cuts its days and months on its own clock.
+    // A store abroad has no GST: its tax collected is the tax on its sales.
     const { isIndia } = await getStoreRegion()
-    const report = (p: Period) => (isIndia ? getPLReport(p.from, p.to) : getPLReport(p.from, p.to, true))
+    const report = (p: Period) => (isIndia ? getPLReport(p.from, p.to) : getPLReport(p.from, p.to, { gst: false }))
 
     const [cur, prv] = await Promise.all([report(range), report(prev)])
 
