@@ -90,6 +90,60 @@
       "path": "^/$",
       "at": "rounded-3xl border border-border-default bg-surface-elevated p-3 shadow-sm focus-within:ring-2",
       "reason": "the console assistant's message box is a text field with its send button inside, not a card; its 12 px inset is the field's"
+    },
+    {
+      "rule": "radius",
+      "path": "^/(accessibility|apps(/[^/]+)?|partners|pricing|signin|signup|tools(/[^/]+)?)?$",
+      "at": "org-sand|org-chrome|org-burgundy-bg|ecom-zari|rounded-3xl sm:rounded-\\[2rem\\]|rounded-3xl border border-border-default|rounded-2xl bg-surface-elevated divide-y|rounded-full border border-\\[var\\(--org-gold\\)\\]",
+      "reason": "the public ecom pages (ecom.jeffistores.in) keep their own look on phones: cards, plans and tool panels with 16 to 32 px corners, a pill badge and the round plan switch"
+    },
+    {
+      "rule": "pad",
+      "path": "^/(accessibility|apps(/[^/]+)?|partners|pricing|signin|signup|tools(/[^/]+)?)?$",
+      "at": "org-sand|org-chrome|org-burgundy-bg|ecom-zari|rounded-3xl sm:rounded-\\[2rem\\]|rounded-3xl border border-border-default|rounded-2xl bg-surface-elevated divide-y|rounded-full border border-\\[var\\(--org-gold\\)\\]",
+      "reason": "the public ecom pages (ecom.jeffistores.in) keep their own look on phones: 20 to 28 px inside cards, plans and tool panels; the badge, the plan switch and the 2 px zari frame are no cards"
+    },
+    {
+      "rule": "gap",
+      "path": "^/(accessibility|apps(/[^/]+)?|partners|pricing|signin|signup|tools(/[^/]+)?)?$",
+      "at": "org-sand|org-chrome|org-burgundy-bg|ecom-zari|rounded-3xl sm:rounded-\\[2rem\\]|rounded-3xl border border-border-default|rounded-2xl bg-surface-elevated divide-y|rounded-full border border-\\[var\\(--org-gold\\)\\]",
+      "reason": "the public ecom pages (ecom.jeffistores.in) keep their own look on phones: 24 or 32 px between large cards (a tool's form and its result, the plans, the feature cards)"
+    },
+    {
+      "rule": "nested",
+      "path": "^/(apps(/[^/]+)?)?$",
+      "at": "org-chrome|ecom-zari",
+      "reason": "a picture of the product: the demo store in its browser frame (home) and the app walkthrough in its zari frame (apps pages) are one picture, the cards inside are the demo's own"
+    },
+    {
+      "rule": "nested",
+      "path": "^/tools/store-policy-generator$",
+      "at": "rounded-3xl sm:rounded-\\[2rem\\]",
+      "reason": "inside the tool panel are a tinted note ('a template, not legal advice') and the generated policy in a tinted read-only box: a note and an output field, not cards"
+    },
+    {
+      "rule": "edge",
+      "path": "^/(pricing)?$",
+      "at": "org-sand|rounded-full border border-\\[var\\(--org-gold\\)\\]",
+      "reason": "centred on purpose: the 'Razorpay and Delhivery built in' badge under the home title and the monthly/yearly switch above the plans are narrower than the page and sit in its middle"
+    },
+    {
+      "rule": "header-icon",
+      "path": "^/(accessibility|apps(/[^/]+)?|partners|signin|signup|tools(/[^/]+)?)$",
+      "reason": "the public ecom pages' titles are display headlines without a page icon (their own look)"
+    },
+    {
+      "rule": "header-icon",
+      "path": "^/$",
+      "text": "^Sell anything",
+      "reason": "the public ecom home's title is a display headline without a page icon (its own look); the console home at the same path keeps its own check"
+    },
+    {
+      "rule": "header-icon",
+      "path": "^/pricing$",
+      "text": "^Pricing$",
+      "detail": "^title at x 16,",
+      "reason": "the public ecom pricing page's title is a display headline without a page icon (its own look). The console's /pricing has the same path and title and gets its icon from the shared PageHeader, so losing it there would show on every console page"
     }
   ],
   "limits": {}
