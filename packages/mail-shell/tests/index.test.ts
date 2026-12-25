@@ -211,8 +211,9 @@ describe('a mail in another language', () => {
     expect(mailShell({ ...base, lang: 'en', replyHintText: REPLY_HINT })).toBe(mailShell(base))
   })
 
-  it('an Arabic mail runs right to left; others keep the default', () => {
-    expect(mailShell({ ...base, lang: 'ar' })).toContain('<html lang="ar" dir="rtl">')
+  it('an Arabic mail runs right to left; one that fell back to English stays English; others keep the default', () => {
+    expect(mailShell({ ...base, lang: 'ar', content: '<p>شكراً لطلبك</p>' })).toContain('<html lang="ar" dir="rtl">')
+    expect(mailShell({ ...base, lang: 'ar' })).toBe(mailShell(base))
     expect(mailShell({ ...base, lang: 'de' })).toContain('<html lang="de">')
   })
 
