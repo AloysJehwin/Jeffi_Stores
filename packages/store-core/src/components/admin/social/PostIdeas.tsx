@@ -48,7 +48,8 @@ export default function PostIdeas({ subject, onUse }: { subject: string; onUse: 
               placeholder={t('socialPosts.ideas.briefPlaceholder')}
               aria-label={t('socialPosts.ideas.brief')}
             />
-            <button type="button" className={btnPrimary} disabled={busy || (!subject.trim() && !brief.trim())} onClick={generate}>
+            {/* Quiet once there are ideas: using one is the next step. */}
+            <button type="button" className={ideas?.length ? btnGhost : btnPrimary} disabled={busy || (!subject.trim() && !brief.trim())} onClick={generate}>
               {busy ? t('socialPosts.ideas.thinking') : ideas ? t('socialPosts.ideas.again') : t('socialPosts.ideas.generate')}
             </button>
           </div>
@@ -63,7 +64,7 @@ export default function PostIdeas({ subject, onUse }: { subject: string; onUse: 
               </div>
               <button
                 type="button"
-                className={btnGhost}
+                className={btnPrimary}
                 onClick={() => {
                   onUse(idea)
                   setOpen(false)

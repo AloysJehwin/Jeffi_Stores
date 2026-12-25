@@ -488,9 +488,10 @@ export function AssetGroupEditor({ d, set, b, canAi }: { d: Draft; set: Patch; b
           <AiAssetImage
             images={[...aiImages, ...b.images]}
             selected={a.imageIds}
-            onAdd={img => {
-              setAiImages(list => [img, ...list])
-              upd({ imageIds: [...a.imageIds, img.id] })
+            max={5 - a.imageIds.length}
+            onAdd={added => {
+              setAiImages(list => [...added, ...list])
+              upd({ imageIds: [...a.imageIds, ...added.map(i => i.id)] })
             }}
           />
         )}

@@ -138,6 +138,7 @@ export default function CampaignBuilder({ presets, initial, onClose, onCreated }
     setError(null)
   }
   const ofKind = (k: Kind) => presets.filter(p => p.spec.type === k)
+  const imageRoom = 10 - imageUrls.filter(u => u.trim()).length
   const addImage = (url: string) =>
     setImageUrls(list => {
       const filled = [...list.filter(u => u.trim()), url].slice(0, 10)
@@ -446,15 +447,18 @@ export default function CampaignBuilder({ presets, initial, onClose, onCreated }
           <div className="space-y-2">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-medium text-foreground-secondary">{t('googleAds.builder.imageUrls')}</span>
-              <AiMediaButton
-                feature="ads_image"
-                compact
-                api={ECOM_AI_IMAGE_API}
-                presets={ECOM_AD_IMAGE_PRESETS}
-                defaultPrompt={ECOM_AD_IMAGE_PROMPT}
-                sizes={[AI_SIZE_PRESETS.landscape, AI_SIZE_PRESETS.square, AI_SIZE_PRESETS.portrait]}
-                onPick={img => addImage(img.url)}
-              />
+              {imageRoom > 0 && (
+                <AiMediaButton
+                  feature="ads_image"
+                  compact
+                  api={ECOM_AI_IMAGE_API}
+                  presets={ECOM_AD_IMAGE_PRESETS}
+                  defaultPrompt={ECOM_AD_IMAGE_PROMPT}
+                  sizes={[AI_SIZE_PRESETS.landscape, AI_SIZE_PRESETS.square, AI_SIZE_PRESETS.portrait]}
+                  max={imageRoom}
+                  onPickMany={imgs => imgs.forEach(i => addImage(i.url))}
+                />
+              )}
             </div>
             <p className="text-xs text-foreground-muted">{t('googleAds.builder.imageUrlsHint')}</p>
             {imageUrls.map((u, i) => (

@@ -12,7 +12,13 @@ vi.mock('@/components/admin/GalleryPicker', () => ({
     </div>
   ),
 }))
-vi.mock('@/components/admin/ai/AiMediaButton', () => ({ default: () => null }))
+vi.mock('@/components/admin/ai/AiMediaButton', () => ({
+  default: ({ onPickMany, max }: any) => (
+    <button data-max={max} onClick={() => onPickMany([{ galleryId: 'ga' }, { galleryId: 'gb' }])}>
+      ai-images
+    </button>
+  ),
+}))
 vi.mock('@/components/admin/ai/AiVideoButton', () => ({ default: () => null }))
 vi.mock('@/components/admin/AIEnrichButton', () => ({ default: ({ children }: any) => <div>{children}</div> }))
 vi.mock('@/components/admin/AdminSelect', () => ({
@@ -134,6 +140,15 @@ describe('MediaManager', () => {
     fireEvent.click(screen.getByText('gallery-pick-image'))
     await waitFor(() => expect(JSON.parse((container.querySelector('input[name=_media]') as HTMLInputElement).value).items).toHaveLength(2))
     expect(JSON.parse(vi.mocked(fetch).mock.calls[0][1]!.body as string)).toEqual({ gallery_image_id: 'g1' })
+  })
+
+  it('adds the AI pictures that were ticked, in their order', async () => {
+    vi.mocked(fetch).mockImplementation((async (_url: string, init: RequestInit) => ({ ok: true, json: async () => ({ item: { url: `https://cdn/${JSON.parse(init.body as string).gallery_image_id}.png` } }) })) as never)
+    const { container } = setup()
+    expect(screen.getByText('ai-images').dataset.max).toBe(String(DEFAULT_MEDIA_LIMITS.maxPerScope - 2))
+    fireEvent.click(screen.getByText('ai-images'))
+    const staged = () => JSON.parse((container.querySelector('input[name=_media]') as HTMLInputElement | null)?.value ?? '{"items":[]}').items
+    await waitFor(() => expect(staged().map((i: any) => i.url).slice(2)).toEqual(['https://cdn/ga.png', 'https://cdn/gb.png']))
   })
 
   it('edits alt text and caption in the item editor', () => {
