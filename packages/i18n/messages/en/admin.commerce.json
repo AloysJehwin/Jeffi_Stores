@@ -6226,7 +6226,8 @@
       "product": "Product",
       "qty": "Qty",
       "unitCost": "Unit Cost",
-      "gstPct": "GST %"
+      "gstPct": "GST %",
+      "refundedOn": "Refunded on"
     },
     "supply": {
       "inter": "Inter-State",
@@ -6259,6 +6260,13 @@
       "help": "Register for API access on the NIC portal (or through your GSP) for your GSTIN, and paste the credentials it issues. Secrets are stored encrypted and never shown again.",
       "replace": "Replace credentials",
       "test": "Test"
+    },
+    "unpaidNote": "{count, plural, one {# of these invoices is not paid yet. GST is due with the invoice, so it counts.} other {# of these invoices are not paid yet. GST is due with the invoice, so they count.}}",
+    "refunds": {
+      "title": "Refunded in this period ({count})",
+      "note": "Refunds are not taken off above. Your accountant enters a credit note for each.",
+      "full": "Refunded in full",
+      "notInTotals": "The invoice is not in the totals"
     }
   },
   "wallet": {

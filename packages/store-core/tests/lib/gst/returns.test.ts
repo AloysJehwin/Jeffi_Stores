@@ -14,8 +14,8 @@ vi.mock('@/lib/export/branding', () => ({
 }))
 
 import { queryMany, queryOne } from '@/lib/shared/db'
-import { buildHsnSummary, loadGstInvoices, bySource, computeGstr3b, filterBySource, getGstr1, getGstr3b, parseSources, summarizeGstr1, type GstInvoice } from '@/lib/gst/returns'
-import { GSTR1_EXPORT, GSTR3B_EXPORT } from '@/lib/export/definitions/gst'
+import { buildHsnSummary, loadGstInvoices, bySource, computeGstr3b, filterBySource, getGstr1, getGstr3b, parseSources, splitRefund, summarizeGstr1, type GstInvoice } from '@/lib/gst/returns'
+import { GSTR1_EXPORT, GSTR3B_EXPORT, IRN_EXPORT } from '@/lib/export/definitions/gst'
 import { runExport } from '@/lib/export/pipeline'
 import { DEFAULT_BRANDING } from '@/lib/export/types'
 
@@ -64,10 +64,17 @@ const INVOICES = [
   inv('JS/4', 'cash_sale', 300),
 ]
 
-/** queryMany by SQL: the invoiced-sources list, else the invoices. */
-function serveInvoices(rows = INVOICES) {
+// JS/2 was refunded 295 of its 590 on 20 November; JS/8, an invoice of October, all of its 1180 on the 21st.
+const REFUNDS = [
+  { invoice_number: 'JS/2', invoice_date: '2026-11-05', refunded_at: '2026-11-20T09:30:00Z', amount: '295', total_amount: '590', source: 'online', full: false, left_out: false, lines: [{ rate: 18, taxable: 500, cgst: 45, sgst: 45, igst: 0 }] },
+  { invoice_number: 'JS/8', invoice_date: '2026-10-30', refunded_at: '2026-11-21T09:30:00Z', amount: '1180', total_amount: '1180', source: 'online', full: true, left_out: false, lines: [{ rate: 12, taxable: 500, cgst: 30, sgst: 30, igst: 0 }, { rate: 18, taxable: 500, cgst: 45, sgst: 45, igst: 0 }] },
+]
+
+/** queryMany by SQL: the invoiced-sources list, the refunds of the period, else the invoices. */
+function serveInvoices(rows = INVOICES, refunds: object[] = []) {
   mockMany.mockImplementation(async (sql: string) => {
     if (sql.includes('SELECT DISTINCT o.source')) return [{ source: 'online' }, { source: 'offline' }, { source: 'cash_sale' }] as any
+    if (sql.includes('AS refunded_at')) return refunds as any
     return rows as any
   })
 }
@@ -113,7 +120,7 @@ describe('GSTR-1 export matches the page', () => {
   const run = async (sources: string[]) => {
     serveInvoices()
     const out = await runExport(GSTR1_EXPORT, admin, {
-      options: { format: 'csv', scope: 'filtered', columns: ['invoice_number', 'invoice_date', 'buyer_gstin', 'customer_name', 'taxable_amount', 'cgst_amount', 'sgst_amount', 'igst_amount', 'total_tax', 'total_amount'], filters: { sources, sections: ['b2b', 'b2c', 'hsn', 'sources'] }, range: { from: '2026-11-01', to: '2026-11-30' }, branding: { ...DEFAULT_BRANDING } },
+      options: { format: 'csv', scope: 'filtered', columns: ['invoice_number', 'invoice_date', 'buyer_gstin', 'customer_name', 'taxable_amount', 'cgst_amount', 'sgst_amount', 'igst_amount', 'total_tax', 'total_amount'], filters: { sources, sections: ['b2b', 'b2c', 'hsn', 'sources', 'refunds'] }, range: { from: '2026-11-01', to: '2026-11-30' }, branding: { ...DEFAULT_BRANDING } },
     })
     return Buffer.from(await new Response(out.body).arrayBuffer()).toString('utf8')
   }
@@ -135,6 +142,61 @@ describe('GSTR-1 export matches the page', () => {
     expect(csv).toContain('JS/4')
     expect(csv).toContain('Taxable value,2000.00')
     expect(csv).not.toContain('Filters,Revenue sources')
+  })
+})
+
+describe('every numbered invoice of the period, refunds beside it', () => {
+  it('counts invoices whatever was paid, cut at the store\'s midnight, and a counter sale is supplied in the store\'s state', async () => {
+    mockMany.mockResolvedValue([] as any)
+    await loadGstInvoices('2026-11-01', '2026-11-30')
+    const sql = mockMany.mock.calls[0][0] as string
+    expect(sql).not.toContain("payment_status = 'paid'")
+    expect(sql).toContain("o.status NOT IN ('cancelled', 'draft')")
+    expect(sql).toContain("cs.status <> 'cancelled'")
+    expect(sql).toContain('o.invoice_date >= ($1::date::timestamp AT TIME ZONE (SELECT public.store_tz()))')
+    expect(sql).toContain("key = 'business_state'")
+    // An order whose money all went back by the end of its month is out.
+    expect(sql).toContain("date_trunc('month', o.invoice_date AT TIME ZONE (SELECT public.store_tz()))")
+  })
+
+  it('says how many are not paid yet and lists the refunds of the period, split by rate', async () => {
+    serveInvoices([{ ...INVOICES[0], paid: false }, ...INVOICES.slice(1).map(r => ({ ...r, paid: true }))], REFUNDS)
+    const r = await getGstr1('2026-11-01', '2026-11-30')
+    expect(r.summary.unpaidCount).toBe(1)
+    expect(r.summary.totalTax).toBe(360)
+    expect(r.refunds.map(x => [x.invoice_number, x.amount, x.full])).toEqual([['JS/2', 295, false], ['JS/8', 1180, true]])
+    expect(r.refunds[0].lines).toEqual([{ rate: 18, taxable: 250, cgst: 22.5, sgst: 22.5, igst: 0 }])
+    expect(r.refunds[1].lines.map(l => l.rate)).toEqual([12, 18])
+    expect((await getGstr1('2026-11-01', '2026-11-30', ['offline'])).refunds).toEqual([])
+  })
+
+  it('splits a refund in proportion to the invoice and never past it', () => {
+    expect(splitRefund(59, 118, [{ rate: 18, taxable: 100, cgst: 9, sgst: 9, igst: 0 }])).toEqual([{ rate: 18, taxable: 50, cgst: 4.5, sgst: 4.5, igst: 0 }])
+    expect(splitRefund(500, 118, [{ rate: 5, taxable: 100, igst: 5 }])).toEqual([{ rate: 5, taxable: 100, cgst: 0, sgst: 0, igst: 5 }])
+    expect(splitRefund(10, 0, null)).toEqual([])
+  })
+
+  it('the export carries the refunds with the credit-note sentence, and the unpaid count', async () => {
+    serveInvoices([{ ...INVOICES[0], paid: false }, ...INVOICES.slice(1)], REFUNDS)
+    const out = await runExport(GSTR1_EXPORT, admin, {
+      options: { format: 'csv', scope: 'filtered', columns: ['invoice_number', 'total_amount'], filters: {}, range: { from: '2026-11-01', to: '2026-11-30' }, branding: { ...DEFAULT_BRANDING } },
+    })
+    const csv = Buffer.from(await new Response(out.body).arrayBuffer()).toString('utf8')
+    expect(csv).toContain('Refunded in this period (2)')
+    expect(csv).toContain('JS/2,2026-11-05,2026-11-20,295.00,18,250.00,22.50,22.50,0.00,')
+    expect(csv).toContain('JS/8,2026-10-30,2026-11-21,1180.00,12,')
+    expect(csv).toContain('Refunded in full')
+    expect(csv).toContain('Your accountant enters a credit note for each.')
+    expect(csv).toContain('Not paid yet (they count: GST is due with the invoice),1')
+  })
+
+  it('e-Invoice: only an invoice to a buyer with a GSTIN waits for an IRN', async () => {
+    serveInvoices()
+    const out = await runExport(IRN_EXPORT, admin, {
+      options: { format: 'csv', scope: 'filtered', columns: ['invoice_number', 'irn'], filters: {}, range: { from: '2026-11-01', to: '2026-11-30' }, branding: { ...DEFAULT_BRANDING } },
+    })
+    const csv = Buffer.from(await new Response(out.body).arrayBuffer()).toString('utf8')
+    expect(csv).toContain('IRN pending,1')
   })
 })
 

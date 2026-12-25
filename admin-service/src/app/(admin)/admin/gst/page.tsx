@@ -29,6 +29,23 @@ interface GSTSummary {
   b2bCount: number
   b2cCount: number
   totalInvoiceValue: number
+  unpaidCount?: number
+}
+interface RefundLine {
+  rate: number
+  taxable: number
+  cgst: number
+  sgst: number
+  igst: number
+}
+interface RefundRow {
+  invoice_number: string
+  invoice_date: string
+  refunded_at: string
+  amount: number
+  full: boolean
+  left_out: boolean
+  lines: RefundLine[]
 }
 interface HsnRow {
   hsnCode: string
@@ -170,7 +187,7 @@ const irnCols = (t: T, fmtDate: FmtDate, statuses: StatusMap, pending: string): 
     sort: r => r.irn ?? '',
     render: r => (
       <span className="block max-w-[120px] truncate font-mono text-xs text-foreground-secondary" title={r.irn || ''}>
-        {r.irn ? r.irn.slice(0, 16) + '…' : <span className="text-amber-600 dark:text-amber-400">{pending}</span>}
+        {r.irn ? r.irn.slice(0, 16) + '…' : r.buyer_gstin ? <span className="text-amber-600 dark:text-amber-400">{pending}</span> : '—'}
       </span>
     ),
   },
@@ -196,6 +213,34 @@ const itcCols = (t: T, fmtDate: FmtDate): DataCol<ITCRow & K>[] => [
   { key: 'rate', label: t('gst.col.gstPct'), num: true, sort: r => parseFloat(r.tax_rate) || 0, render: r => `${parseFloat(r.tax_rate)}%` },
   { key: 'taxable', label: t('gst.col.taxable'), num: true, sort: r => parseFloat(r.taxable_amount) || 0, render: r => money(r.taxable_amount) },
   { key: 'itc', label: 'ITC', num: true, sort: r => parseFloat(r.tax_amount) || 0, render: r => <span className="font-medium text-green-700 dark:text-green-400">{money(r.tax_amount)}</span> },
+]
+
+// One row per refund; the taxable value and tax it holds, one line per rate.
+const perRate = (r: RefundRow, f: (l: RefundLine) => React.ReactNode) => (
+  <div className="space-y-0.5">{r.lines.map((l, i) => <div key={i}>{f(l)}</div>)}</div>
+)
+const refundCols = (t: T, fmtDate: FmtDate): DataCol<RefundRow & K>[] => [
+  {
+    key: 'no',
+    label: t('gst.col.invoiceNo'),
+    sort: r => r.invoice_number,
+    render: r => (
+      <div className="space-y-0.5">
+        <span className="whitespace-nowrap font-medium text-foreground"><Ltr>{r.invoice_number}</Ltr></span>
+        {(r.full || r.left_out) && (
+          <div className="text-xs text-foreground-muted">{[r.full && t('gst.refunds.full'), r.left_out && t('gst.refunds.notInTotals')].filter(Boolean).join(' · ')}</div>
+        )}
+      </div>
+    ),
+  },
+  { key: 'date', label: t('gst.col.date'), sortType: 'date', sort: r => new Date(r.invoice_date).getTime() || 0, render: r => <span className="whitespace-nowrap text-foreground-secondary">{fmtDate(r.invoice_date)}</span> },
+  { key: 'back', label: t('gst.col.refundedOn'), sortType: 'date', sort: r => new Date(r.refunded_at).getTime() || 0, render: r => <span className="whitespace-nowrap text-foreground-secondary">{fmtDate(r.refunded_at)}</span> },
+  { key: 'amount', label: t('gst.col.amount'), num: true, sort: r => r.amount, render: r => <span className="font-medium text-foreground">{INR(r.amount)}</span> },
+  { key: 'rate', label: t('gst.col.gstRate'), num: true, render: r => perRate(r, l => `${l.rate}%`) },
+  { key: 'taxable', label: t('gst.col.taxable'), num: true, render: r => perRate(r, l => INR(l.taxable)) },
+  { key: 'cgst', label: 'CGST', num: true, render: r => perRate(r, l => INR(l.cgst)) },
+  { key: 'sgst', label: 'SGST', num: true, render: r => perRate(r, l => INR(l.sgst)) },
+  { key: 'igst', label: 'IGST', num: true, render: r => perRate(r, l => INR(l.igst)) },
 ]
 
 interface SourceRow {
@@ -238,6 +283,7 @@ export default function GSTPage() {
   const [gstr1B2B, setGstr1B2B] = useState<InvoiceRow[]>([])
   const [gstr1B2C, setGstr1B2C] = useState<InvoiceRow[]>([])
   const [hsnSummary, setHsnSummary] = useState<HsnRow[]>([])
+  const [refunds, setRefunds] = useState<RefundRow[]>([])
   const [gstr3b, setGstr3b] = useState<GSTR3BData | null>(null)
   const [itcData, setItcData] = useState<ITCData | null>(null)
   // Revenue sources the report covers (null = all) and the period it was fetched for: the export uses both.
@@ -265,6 +311,7 @@ export default function GSTPage() {
       setGstr1B2B(d1.b2b || [])
       setGstr1B2C(d1.b2c || [])
       setHsnSummary(d1.hsnSummary || [])
+      setRefunds(d1.refunds || [])
       setBySource(d1.bySource || [])
       setGstr3b(d3b)
       setApplied({ from: start, to: end })
@@ -405,6 +452,7 @@ export default function GSTPage() {
           <Kpi label="IGST" value={INR(gstr1Summary.totalIgst)} />
           <Kpi label={t('gst.kpi.totalTax')} value={INR(gstr1Summary.totalTax)} />
         </WidgetArea>
+        {!!gstr1Summary.unpaidCount && <p className="mt-2 text-xs text-foreground-muted">{t('gst.unpaidNote', { count: gstr1Summary.unpaidCount })}</p>}
         </div>
       )}
 
@@ -429,6 +477,11 @@ export default function GSTPage() {
               <Card title={t('gst.hsnSummary')} flush>
                 <DataTable bare paged autoCards sortNs="hsn" rows={keyed(hsnSummary)} cols={hsnCols(t)} rowKey={kk} empty={t('gst.noHsn')} />
               </Card>
+              {refunds.length > 0 && (
+                <Card title={t('gst.refunds.title', { count: refunds.length })} hint={t('gst.refunds.note')} flush>
+                  <DataTable bare paged autoCards sortNs="refunds" rows={keyed(refunds)} cols={refundCols(t, fmtDate)} rowKey={kk} />
+                </Card>
+              )}
             </>
           )}
         </div>
@@ -477,7 +530,7 @@ export default function GSTPage() {
       {!loading && tab === 'irn' && (
         <Card
           title={t('gst.irnStatusTitle')}
-          hint={allInvoices.length > 0 ? t('gst.irnHint', { generated: allInvoices.filter(r => r.irn).length, pending: allInvoices.filter(r => !r.irn).length }) : undefined}
+          hint={allInvoices.length > 0 ? t('gst.irnHint', { generated: allInvoices.filter(r => r.irn).length, pending: allInvoices.filter(r => !r.irn && r.buyer_gstin).length }) : undefined}
           flush
         >
           <DataTable

@@ -1,6 +1,6 @@
 import 'server-only'
 import { zonedToday } from '@jeffi/i18n'
-import { buildHsnSummary, bySource, getGstr1, getGstr3b, gstSourceLabel, invoicedSources, itcSummary, loadItcRows, summarizeGstr1, type GstInvoice } from '@/lib/gst/returns'
+import { buildHsnSummary, bySource, getGstr1, getGstr3b, gstSourceLabel, invoicedSources, itcSummary, loadItcRows, summarizeGstr1, type GstInvoice, type GstRefund } from '@/lib/gst/returns'
 import { defineExport, type ExportDefinition, type ExportRunContext, type ExportSection } from '../define'
 import { narrowed, type DateRange, type ExportColumn, type ExportFilter } from '../types'
 
@@ -92,6 +92,37 @@ const SOURCE_COLS: ExportColumn[] = [
   money('total', 'Invoice Value'),
 ]
 
+const REFUND_COLS: ExportColumn[] = [
+  { key: 'invoice_number', label: 'Invoice No', id: true, width: 1.3 },
+  { key: 'invoice_date', label: 'Invoice Date', type: 'date', id: true },
+  { key: 'refunded_at', label: 'Refunded on', type: 'date' },
+  money('amount', 'Amount refunded'),
+  { key: 'gstRate', label: 'GST Rate', type: 'percent' },
+  money('taxable', 'Taxable Value'),
+  money('cgst', 'CGST'),
+  money('sgst', 'SGST'),
+  money('igst', 'IGST'),
+  { key: 'note', label: 'Note', width: 1.6 },
+]
+
+// One row per refund and rate; the amount and the note sit on its first row, so the amount column adds up.
+const refundRows = (refunds: GstRefund[]) =>
+  refunds.flatMap(r => {
+    const note = [r.full && 'Refunded in full', r.left_out && 'Invoice not in the totals'].filter(Boolean).join('; ')
+    return (r.lines.length ? r.lines : [null]).map((l, i) => ({
+      invoice_number: r.invoice_number,
+      invoice_date: r.invoice_date,
+      refunded_at: r.refunded_at,
+      amount: i ? null : r.amount,
+      gstRate: l?.rate ?? null,
+      taxable: l?.taxable ?? null,
+      cgst: l?.cgst ?? null,
+      sgst: l?.sgst ?? null,
+      igst: l?.igst ?? null,
+      note: i ? '' : note,
+    }))
+  })
+
 const GSTR1_SECTIONS: ExportFilter = {
   key: 'sections',
   label: 'Tables',
@@ -101,6 +132,7 @@ const GSTR1_SECTIONS: ExportFilter = {
     { value: 'b2c', label: 'B2C invoices' },
     { value: 'hsn', label: 'HSN summary' },
     { value: 'sources', label: 'Revenue by source' },
+    { value: 'refunds', label: 'Refunded in this period' },
   ],
 }
 
@@ -145,7 +177,17 @@ export const GSTR1_EXPORT = defineExport({
       { label: 'IGST', value: s.totalIgst, type: 'money' },
       { label: 'Total tax', value: s.totalTax, type: 'money' },
       { label: 'Invoice value', value: s.totalInvoiceValue, type: 'money' },
+      ...(s.unpaidCount ? [{ label: 'Not paid yet (they count: GST is due with the invoice)', value: s.unpaidCount, type: 'int' as const }] : []),
     ]
+    if (r.refunds.length && wants(ctx, GSTR1_SECTIONS, 'refunds')) {
+      out.push({
+        key: 'refunds',
+        title: `Refunded in this period (${r.refunds.length})`,
+        columns: REFUND_COLS,
+        rows: refundRows(r.refunds),
+        summary: [{ label: 'Note', value: 'Refunds are not taken off the totals. Your accountant enters a credit note for each.' }],
+      })
+    }
     return out
   },
 })
@@ -257,10 +299,12 @@ export const IRN_EXPORT = defineExport({
     const p = period(ctx)
     const r = await getGstr1(p.from, p.to, await pickedSources(ctx))
     const statuses = narrowed(IRN_STATUS, ctx.filters)
+    // Only an invoice to a buyer with a GSTIN waits for an IRN.
+    const state = (x: GstInvoice) => (x.irn ? 'generated' : x.buyer_gstin ? 'pending' : null)
     const rows = [...r.b2b, ...r.b2c]
-      .filter(x => !statuses || statuses.includes(x.irn ? 'generated' : 'pending'))
+      .filter(x => !statuses || statuses.includes(state(x) ?? ''))
       .map(x => ({ ...invoiceRow(x), irn_status: x.irn_status && x.irn ? x.irn_status : x.irn ? 'generated' : 'No IRN' }))
-    return [{ key: 'irn', rows, summary: [{ label: 'IRN generated', value: rows.filter(x => x.irn).length, type: 'int' }, { label: 'IRN pending', value: rows.filter(x => !x.irn).length, type: 'int' }] }]
+    return [{ key: 'irn', rows, summary: [{ label: 'IRN generated', value: rows.filter(x => x.irn).length, type: 'int' }, { label: 'IRN pending', value: rows.filter(x => !x.irn && x.buyer_gstin).length, type: 'int' }] }]
   },
 })
 
