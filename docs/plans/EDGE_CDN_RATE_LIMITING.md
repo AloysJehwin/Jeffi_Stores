@@ -93,7 +93,7 @@ about 60 s; checkout re-prices on the server, so a stale page cannot change what
 | 1 | `AWSManagedRulesAmazonIpReputationList` | Block |
 | 2 | `AWSManagedRulesKnownBadInputsRuleSet` | Block |
 | 3 | `AWSManagedRulesCommonRuleSet` | Count for a week; `SizeRestrictions_BODY` stays Count (form uploads) |
-| 4 | `rate-auth`: per IP, 5 min window, 100 requests; `/api/auth/*`, `/api/admin/login`, `/api/forms/*` | Block → 429 JSON |
+| 4 | `rate-auth`: per IP, 5 min window, 100 requests; `/api/auth/*` except `/api/auth/me` (every page asks it, and many shoppers share one address of a phone network), `/api/admin/login`, `/api/forms/*` | Block → 429 JSON |
 | 5 | `rate-api`: per IP, 5 min, 3000; `/api/*` | Block → 429 JSON |
 | 6 | `rate-all`: per IP, 5 min, 6000; everything except `/_next/static/*` and `/images/*` | Block → 429 branded HTML |
 

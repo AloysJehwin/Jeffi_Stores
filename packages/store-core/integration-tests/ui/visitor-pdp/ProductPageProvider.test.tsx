@@ -1,15 +1,15 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 
 // ProductPageProvider wires a lot of shared state and exposes it through useProductPage(). Here we mock
 // every context + the purchase hook and assert the provider derives the right shared values and that a
 // consumer rendered outside the provider gets null. (The heavy fetch effects are no-ops here.)
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }))
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ user: null }) }))
-vi.mock('@/contexts/ToastContext', () => ({ useToast: () => ({ showToast: vi.fn(), showConfirm: vi.fn() }) }))
-vi.mock('@/contexts/WishlistContext', () => ({ useWishlist: () => ({ has: () => false, toggle: vi.fn() }) }))
-const store = vi.hoisted(() => ({ region: undefined as any }))
+const store = vi.hoisted(() => ({ region: undefined as any, auth: { user: null } as any, showConfirm: vi.fn(), toggle: vi.fn() }))
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => store.auth }))
+vi.mock('@/contexts/ToastContext', () => ({ useToast: () => ({ showToast: vi.fn(), showConfirm: store.showConfirm }) }))
+vi.mock('@/contexts/WishlistContext', () => ({ useWishlist: () => ({ has: () => false, toggle: store.toggle }) }))
 vi.mock('@/contexts/StoreConfigContext', () => ({
   useStoreConfig: () => ({ flags: { gstEnabled: false, digitalProductsEnabled: false }, region: store.region }),
 }))
@@ -36,6 +36,7 @@ function Probe() {
       <span data-testid="return-allowed">{String(state.policy.returnAllowed)}</span>
       <span data-testid="return-days">{String(state.policy.returnDays)}</span>
       <span data-testid="images">{state.images.length}</span>
+      <button onClick={state.handleWishlist}>heart</button>
     </div>
   )
 }
@@ -55,6 +56,7 @@ const product: any = {
 
 beforeEach(() => {
   purchaseInputs.length = 0
+  store.auth = { user: null }
   vi.stubGlobal('fetch', vi.fn(() => new Promise(() => {})))
   vi.stubGlobal('scrollTo', vi.fn())
 })
@@ -95,6 +97,26 @@ describe('ProductPageProvider (context contract)', () => {
     expect(screen.getByTestId('return-allowed')).toHaveTextContent('true')
     // The purchase hook received the product identity.
     expect(purchaseInputs[0]).toMatchObject({ productId: 'p1', productName: 'Camera', sku: 'CAM1' })
+  })
+
+  it('asks a signed-out visitor to sign in before saving, and nobody while it is not known who is signed in', async () => {
+    const heart = () => {
+      const { unmount } = render(
+        <ProductPageProvider product={product}>
+          <Probe />
+        </ProductPageProvider>
+      )
+      fireEvent.click(screen.getByRole('button', { name: 'heart' }))
+      return unmount
+    }
+    const unmount = heart()
+    expect(store.showConfirm).toHaveBeenCalledTimes(1)
+    expect(store.toggle).not.toHaveBeenCalled()
+    unmount()
+    store.auth = { user: null, isLoading: true, unsure: true }
+    heart()
+    await waitFor(() => expect(store.toggle).toHaveBeenCalledWith('p1'))
+    expect(store.showConfirm).toHaveBeenCalledTimes(1)
   })
 
   it('gives at least 14 days to return in a store in Europe, and the product’s own elsewhere', () => {

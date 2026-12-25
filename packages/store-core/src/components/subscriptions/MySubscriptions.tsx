@@ -55,7 +55,7 @@ export function MySubscriptions({ isBusiness }: { isBusiness: boolean }) {
   const t = useTranslations('account')
   const tCommon = useTranslations('common')
   const fmt = useStoreFormatters()
-  const { user, isLoading } = useAuth()
+  const { user, isLoading, unsure } = useAuth()
   const { showToast } = useToast()
   const confirm = useConfirm()
   const router = useLocaleRouter()
@@ -155,7 +155,8 @@ export function MySubscriptions({ isBusiness }: { isBusiness: boolean }) {
     if (ok) run(id, 'address', addressId)
   }
 
-  if (isLoading || !user) return null
+  // Unsure who it is: the list keeps its skeletons.
+  if (!user && !unsure) return null
 
   const btn =
     'ui-btn inline-flex min-h-11 items-center justify-center px-3 py-1.5 rounded-lg text-sm font-medium border border-border-secondary hover:bg-surface-secondary disabled:opacity-50 lg:min-h-0'

@@ -22,7 +22,7 @@ import { addressCountry, countryLine, localityLine } from '@/lib/site/address-li
 import { useStoreFlag } from '@/hooks/useStoreFlags'
 import { Sk } from '@/components/admin/kit/skeleton'
 import { Camera, LogOut, ShieldCheck } from 'lucide-react'
-import { DefaultAddressSkeleton, RecentOrderRowSkeleton } from '@/components/visitor/skeletons/account'
+import { AccountHomeSkeleton, DefaultAddressSkeleton, RecentOrderRowSkeleton } from '@/components/visitor/skeletons/account'
 import Ltr from '@/components/ui/Ltr'
 // AccountNavBar is rendered by layout.tsx for all /account/* pages
 
@@ -69,7 +69,7 @@ function getStatusColor(s: string) {
 }
 
 export default function AccountClient() {
-  const { user, isLoading, logout, refreshUser } = useAuth()
+  const { user, isLoading, unsure, logout, refreshUser } = useAuth()
   const { showToast } = useToast()
   const router = useLocaleRouter()
   const t = useTranslations('account')
@@ -336,8 +336,7 @@ export default function AccountClient() {
     }
   }, [])
 
-  if (!isLoading && !user) return null
-  if (!user) return null
+  if (!user) return unsure ? <AccountHomeSkeleton /> : null
 
   const heroSk = <span aria-hidden className="sk inline-block rounded bg-white/25 h-5 w-8 align-middle" />
   const deskSk = <Sk className="inline-block h-5 w-12" />

@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
 import { INDIA_REGION, defaultsForCountry } from '@/lib/region/store-region'
 
@@ -7,7 +7,8 @@ const store = vi.hoisted(() => ({ region: undefined as any }))
 vi.mock('@/contexts/StoreConfigContext', () => ({ useStoreConfig: () => ({ flags: {}, region: store.region }) }))
 const auth = { user: { id: 'u1', firstName: 'Asha', lastName: 'Rao', email: 'asha@example.test', phone: '+919876543210', avatarUrl: null, dateOfBirth: null, createdAt: '2025-01-10T10:00:00Z' }, isLoading: false, logout: vi.fn(), refreshUser: vi.fn() }
 const router = { push: vi.fn(), replace: vi.fn() }
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => auth }))
+let nobody: { user: null; isLoading: boolean; unsure: boolean } | null = null
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => nobody ?? auth }))
 vi.mock('@/contexts/ToastContext', () => ({ useToast: () => ({ showToast: vi.fn() }) }))
 vi.mock('@/components/i18n/LocaleRouting', () => ({ useLocaleRouter: () => router }))
 vi.mock('@/components/i18n/LocaleLink', () => ({ default: ({ href, children, ...r }: any) => <a href={href} {...r}>{children}</a> }))
@@ -18,7 +19,7 @@ vi.mock('@/components/visitor/PhoneVerifyModal', () => ({ default: () => null })
 vi.mock('@/components/ui/DatePicker', () => ({ default: () => null }))
 vi.mock('@/hooks/useStoreFlags', () => ({ useStoreFlag: () => false }))
 vi.mock('@/components/admin/kit/skeleton', () => ({ Sk: () => null }))
-vi.mock('@/components/visitor/skeletons/account', () => ({ DefaultAddressSkeleton: () => null, RecentOrderRowSkeleton: () => null }))
+vi.mock('@/components/visitor/skeletons/account', () => ({ AccountHomeSkeleton: () => <p>skeleton</p>, DefaultAddressSkeleton: () => null, RecentOrderRowSkeleton: () => null }))
 
 import AccountClient from '@storefront/app/(storefront)/account/(home)/AccountClient'
 
@@ -49,5 +50,29 @@ describe('account home data link and phone field by region', () => {
     expect(country.value).toBe('DE')
     expect(screen.getByDisplayValue('30123456')).toBeInTheDocument()
     expect(screen.queryByText('+91')).not.toBeInTheDocument()
+  })
+})
+
+describe('account home without a known user', () => {
+  beforeEach(() => {
+    store.region = INDIA_REGION
+    vi.stubGlobal('fetch', vi.fn(() => new Promise(() => {})))
+  })
+  afterEach(() => {
+    nobody = null
+  })
+
+  it('shows its skeleton while nobody can say who is signed in', () => {
+    nobody = { user: null, isLoading: true, unsure: true }
+    render(<AccountClient />)
+    expect(screen.getByText('skeleton')).toBeInTheDocument()
+    expect(router.push).not.toHaveBeenCalled()
+  })
+
+  it('sends a signed-out visitor to sign in', () => {
+    nobody = { user: null, isLoading: false, unsure: false }
+    const { container } = render(<AccountClient />)
+    expect(container).toBeEmptyDOMElement()
+    expect(router.push).toHaveBeenCalledWith('/login?redirect=/account')
   })
 })
