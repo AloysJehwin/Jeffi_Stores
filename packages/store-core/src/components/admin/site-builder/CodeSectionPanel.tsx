@@ -112,7 +112,7 @@ export default function CodeSectionPanel({
           <div className="flex flex-wrap gap-1.5">
             {/* i18n-keys: admin.core.siteBuilder.code.ideas.* */}
             {IDEAS.map(id => t(`siteBuilder.code.ideas.${id}`)).map(i => (
-              <button key={i} type="button" onClick={() => setAsk(i)} className="rounded-full border border-border-default px-2.5 py-1 text-[11px] text-foreground-secondary hover:border-accent-500">
+              <button key={i} type="button" onClick={() => setAsk(i)} className="rounded-full border border-border-default px-2.5 py-1 text-[11px] text-foreground-secondary hover:border-accent-500 max-md:relative max-md:hit-44">
                 {i}
               </button>
             ))}

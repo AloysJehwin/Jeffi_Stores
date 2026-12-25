@@ -9,8 +9,8 @@ import type { SupportMessage } from '@/lib/support/types'
 import { chatPath, wa } from '../api'
 import { cleanPhone, parseLocation } from './share-parse'
 
-const field = 'h-9 w-full rounded-lg border border-border-default bg-surface px-2.5 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-primary-400'
-const send = 'h-9 rounded-lg bg-primary-500 px-3 text-xs font-medium text-white hover:bg-primary-600 disabled:opacity-50 inline-flex items-center gap-1.5'
+const field = 'h-9 max-md:h-control w-full rounded-lg border border-border-default bg-surface px-2.5 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-primary-400'
+const send = 'h-9 max-md:h-control rounded-lg bg-primary-500 px-3 text-xs font-medium text-white hover:bg-primary-600 disabled:opacity-50 inline-flex items-center gap-1.5'
 
 type T = ReturnType<typeof useTranslations<'admin.customers'>>
 
@@ -19,7 +19,7 @@ function Shell({ title, closeLabel, onClose, children }: { title: string; closeL
     <div role="region" aria-label={title} className="border-t border-border-default bg-surface-secondary px-3 py-2.5 space-y-2">
       <div className="flex items-center">
         <p className="flex-1 text-xs font-semibold text-foreground-secondary">{title}</p>
-        <button type="button" onClick={onClose} aria-label={closeLabel} className="h-7 w-7 rounded-full flex items-center justify-center text-foreground-muted hover:bg-surface">
+        <button type="button" onClick={onClose} aria-label={closeLabel} className="h-7 max-md:h-control w-7 max-md:w-control rounded-full flex items-center justify-center text-foreground-muted hover:bg-surface">
           <X className="w-4 h-4" />
         </button>
       </div>
@@ -68,7 +68,7 @@ export function LocationForm({ chatId, windowOpen, onSent, onClose }: { chatId: 
     <Shell title={t('waThread.share.sendLocation')} closeLabel={t('waThread.share.closeLocation')} onClose={onClose}>
       <div className="flex gap-1.5">
         <input value={where} onChange={e => setWhere(e.target.value)} aria-label={t('waThread.share.mapsLabel')} aria-invalid={bad} placeholder={t('waThread.share.mapsPlaceholder')} className={field} />
-        <button type="button" onClick={locate} className="h-9 shrink-0 rounded-lg border border-border-default px-2.5 text-xs font-medium text-foreground-secondary hover:bg-surface inline-flex items-center gap-1.5">
+        <button type="button" onClick={locate} className="h-9 max-md:h-control shrink-0 rounded-lg border border-border-default px-2.5 text-xs font-medium text-foreground-secondary hover:bg-surface inline-flex items-center gap-1.5">
           <LocateFixed className="w-3.5 h-3.5" /> {t('waThread.share.useMine')}
         </button>
       </div>
@@ -105,7 +105,7 @@ export function ContactForm({ chatId, windowOpen, onSent, onClose }: { chatId: s
         <div key={i} className="flex gap-1.5">
           <input value={p} onChange={e => setPhones(l => l.map((x, j) => (j === i ? e.target.value : x)))} inputMode="tel" aria-label={t('waThread.share.phone', { n: String(i + 1) })} aria-invalid={!!p.trim() && !cleaned[i]} placeholder="+91 98765 43210" className={field} />
           {phones.length > 1 && (
-            <button type="button" aria-label={t('waThread.share.removePhone', { n: String(i + 1) })} onClick={() => setPhones(l => l.filter((_, j) => j !== i))} className="h-9 w-9 shrink-0 rounded-lg flex items-center justify-center text-foreground-muted hover:bg-surface">
+            <button type="button" aria-label={t('waThread.share.removePhone', { n: String(i + 1) })} onClick={() => setPhones(l => l.filter((_, j) => j !== i))} className="h-9 max-md:h-control w-9 max-md:w-control shrink-0 rounded-lg flex items-center justify-center text-foreground-muted hover:bg-surface">
               <X className="w-4 h-4" />
             </button>
           )}

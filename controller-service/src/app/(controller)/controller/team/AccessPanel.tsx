@@ -393,7 +393,7 @@ export default function AccessPanel() {
       )}
 
       <div className="rounded-xl border border-border-default bg-surface-elevated">
-        <button type="button" className="flex w-full items-center justify-between px-3 py-2 text-start text-sm font-medium text-foreground" aria-expanded={roles} onClick={() => setRoles(v => !v)}>
+        <button type="button" className="flex w-full items-center justify-between px-3 py-2 max-md:min-h-control text-start text-sm font-medium text-foreground" aria-expanded={roles} onClick={() => setRoles(v => !v)}>
           {t('team.access.whatRolesGet')}
           {roles ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
         </button>

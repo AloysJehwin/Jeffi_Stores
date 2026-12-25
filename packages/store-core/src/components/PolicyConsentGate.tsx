@@ -109,7 +109,7 @@ export default function PolicyConsentGate() {
         <button
           onClick={submit}
           disabled={!accepted || submitting}
-          className="ui-btn w-full px-4 py-2.5 bg-accent-500 hover:bg-accent-600 disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-semibold rounded-lg transition-colors flex items-center justify-center gap-2"
+          className="ui-btn w-full px-4 py-2.5 max-md:min-h-control bg-accent-500 hover:bg-accent-600 disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-semibold rounded-lg transition-colors flex items-center justify-center gap-2"
         >
           {submitting && (
             <span className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin" />

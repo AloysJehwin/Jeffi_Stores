@@ -78,7 +78,7 @@ export default function ReviewCouponPopup() {
         </div>
         <a
           href={localize(cartCouponHref(coupon.code))}
-          className="ui-btn block w-full py-2.5 bg-green-700 hover:bg-green-800 text-white rounded-xl text-sm font-bold text-center transition-colors"
+          className="ui-btn block max-md:flex max-md:items-center max-md:justify-center max-md:min-h-control w-full py-2.5 bg-green-700 hover:bg-green-800 text-white rounded-xl text-sm font-bold text-center transition-colors"
           onClick={dismiss}
         >
           {t('reviewCoupon.applyInCart')}

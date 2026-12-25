@@ -228,7 +228,7 @@ export default function MessagingClient({ storeName, ...props }: { prices: Recor
               <div className="flex items-center gap-2 p-3 border-b border-border-default">
                 <div className="relative min-w-0 flex-1">
                   <Search className="w-4 h-4 absolute start-3 top-1/2 -translate-y-1/2 text-foreground-muted" />
-                  <input value={query} onChange={e => setQuery(e.target.value)} placeholder={t('messaging.filterPlaceholder')} className={`w-full bg-surface ps-9 pe-3 py-2 text-sm text-foreground ${fieldCls}`} />
+                  <input value={query} onChange={e => setQuery(e.target.value)} placeholder={t('messaging.filterPlaceholder')} className={`w-full bg-surface ps-9 pe-3 py-2 max-md:h-control text-sm text-foreground ${fieldCls}`} />
                 </div>
                 {canEdit && <button onClick={createNew} title={t('messaging.newTemplate')} aria-label={t('messaging.newTemplate')} className={`ecom-accent-bg ecom-control inline-flex aspect-square shrink-0 items-center justify-center rounded-full text-white ${focusRing}`}><Plus className="w-4 h-4" /></button>}
               </div>
@@ -325,7 +325,7 @@ export default function MessagingClient({ storeName, ...props }: { prices: Recor
                   {!selected.id && (
                     <label className="block mb-4">
                       <span className="block text-xs text-foreground-muted">{t('messaging.slugLabel')}</span>
-                      <input className={`mt-1 w-full bg-surface px-3 py-2 text-sm ${fieldCls}`} value={selected.slug} onChange={e => setSelected({ ...selected, slug: e.target.value })} />
+                      <input className={`mt-1 w-full bg-surface px-3 py-2 max-md:h-control text-sm ${fieldCls}`} value={selected.slug} onChange={e => setSelected({ ...selected, slug: e.target.value })} />
                     </label>
                   )}
                   <TemplateEditor

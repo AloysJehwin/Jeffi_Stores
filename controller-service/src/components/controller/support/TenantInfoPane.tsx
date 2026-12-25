@@ -13,7 +13,7 @@ import { TenantReloadContext } from './Tenant360Actions'
 import Ltr from '@/components/ui/Ltr'
 
 const POLL_MS = 30_000
-const linkCls = 'inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg border border-border-default px-2.5 text-xs text-foreground hover:bg-surface-secondary'
+const linkCls = 'inline-flex h-control items-center gap-1.5 whitespace-nowrap rounded-lg border border-border-default px-2.5 text-xs text-foreground hover:bg-surface-secondary'
 
 /** The right pane: who wrote in, and the store behind them (Tenant 360 with its actions). */
 export default function TenantInfoPane({ conv, onClose }: { conv: OwnerConversation | null; onClose: () => void }) {
@@ -52,7 +52,7 @@ export default function TenantInfoPane({ conv, onClose }: { conv: OwnerConversat
   return (
     <div className="flex h-full min-h-0 w-full flex-col bg-surface">
       <div className="flex shrink-0 items-center gap-2 border-b border-border-default bg-surface-secondary px-2 py-2.5">
-        <button type="button" onClick={onClose} aria-label={t('support.info.close')} className="flex h-9 w-9 items-center justify-center rounded-full text-foreground-secondary hover:bg-surface-elevated">
+        <button type="button" onClick={onClose} aria-label={t('support.info.close')} className="flex h-9 max-md:h-control w-9 max-md:w-control items-center justify-center rounded-full text-foreground-secondary hover:bg-surface-elevated">
           <ArrowLeft className="h-5 w-5 lg:hidden" />
           <X className="hidden h-5 w-5 lg:block" />
         </button>

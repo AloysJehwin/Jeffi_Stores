@@ -243,7 +243,7 @@ export default function ShowcaseStudio({
               {t('showcase.studio.addMoney')}
             </a>
           )}
-          <button type="button" onClick={() => setWalletLow(null)} className="ecom-focus min-h-11 text-xs font-medium text-foreground-muted hover:text-foreground sm:min-h-9">
+          <button type="button" onClick={() => setWalletLow(null)} className="ecom-focus min-h-11 text-xs font-medium text-foreground-muted hover:text-foreground md:min-h-9">
             {t('showcase.studio.dismiss')}
           </button>
         </div>
@@ -287,8 +287,8 @@ export default function ShowcaseStudio({
         ) : (
           <>
             <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-              {/* One line, never wrapped (a wrap left a connector dangling): it scrolls sideways if a phone is too narrow. */}
-              <ol ref={stepper} className="ecom-scroll-x relative -m-1 flex min-w-0 items-center gap-1 overflow-x-auto p-1 sm:gap-1.5" aria-label={t('showcase.studio.stepsAria')}>
+              {/* One line, never wrapped (a wrap left a connector dangling): it scrolls sideways if a phone is too narrow. On phones its padding gives the steps' tap areas room. */}
+              <ol ref={stepper} className="ecom-scroll-x relative -m-1 flex min-w-0 items-center gap-1 overflow-x-auto p-1 sm:gap-1.5 max-md:-my-2.5 max-md:py-2.5" aria-label={t('showcase.studio.stepsAria')}>
                 {/* i18n-keys: controller.ecom.showcase.studio.phase.* */}
                 {PHASES.map((id, i) => {
                   const on = id === phase
@@ -300,7 +300,7 @@ export default function ShowcaseStudio({
                         disabled={!reachable(id) || on || !!busy}
                         onClick={() => go(id)}
                         aria-current={on ? 'step' : undefined}
-                        className={`ecom-focus inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold transition-colors sm:gap-1.5 sm:px-3 ${on ? 'ecom-sel' : done ? 'org-sand text-foreground hover:bg-[var(--org-sand-deep)]' : 'text-foreground-muted'} disabled:cursor-default`}
+                        className={`ecom-focus inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-1 max-md:relative max-md:hit-44 text-xs font-semibold transition-colors sm:gap-1.5 sm:px-3 ${on ? 'ecom-sel' : done ? 'org-sand text-foreground hover:bg-[var(--org-sand-deep)]' : 'text-foreground-muted'} disabled:cursor-default`}
                       >
                         {done && <Check className="h-3 w-3" strokeWidth={3} />}
                         {t(`showcase.studio.phase.${id}`)}

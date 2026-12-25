@@ -231,7 +231,7 @@ function Colour({
   const [hex, setHex] = useState(value?.startsWith('[#') ? value.slice(1, -1) : '')
   const commitHex = () => HEX.test(hex.trim()) && onChange(prop, `[${hex.trim().toLowerCase()}]`)
   return (
-    <div className="space-y-1.5">
+    <div className="space-y-1.5 max-md:space-y-3">
       <div className="flex items-center justify-between gap-2">
         <span className="text-xs text-foreground-secondary">{name}</span>
         <span className="flex items-center gap-1.5">
@@ -240,7 +240,7 @@ function Colour({
         </span>
       </div>
       {themeSwatches(theme).map((line, i) => (
-        <div key={i} className="flex flex-wrap gap-1">
+        <div key={i} className="flex flex-wrap gap-1 max-md:gap-3">
           {line.map(s => (
             <button
               key={s.value}
@@ -250,7 +250,7 @@ function Colour({
               aria-label={`${name}: ${swatchName(s)}`}
               aria-pressed={value === s.value}
               onClick={() => onChange(prop, s.value)}
-              className={`h-5 w-5 rounded border ${value === s.value ? 'ring-2 ring-accent-500 ring-offset-1' : 'border-border-default'}`}
+              className={`h-5 w-5 max-md:relative max-md:hit-44 rounded border ${value === s.value ? 'ring-2 ring-accent-500 ring-offset-1' : 'border-border-default'}`}
               style={{ background: s.hex === 'transparent' ? 'repeating-conic-gradient(#ddd 0 25%, #fff 0 50%) 0 0 / 8px 8px' : s.hex }}
             />
           ))}
@@ -264,7 +264,7 @@ function Colour({
         onChange={e => setHex(e.target.value)}
         onBlur={commitHex}
         onKeyDown={e => e.key === 'Enter' && commitHex()}
-        className="h-8 w-28 rounded-md border border-border-default bg-surface px-2 text-xs text-foreground disabled:opacity-60"
+        className="h-control w-28 rounded-md border border-border-default bg-surface px-2 text-xs text-foreground disabled:opacity-60"
       />
     </div>
   )

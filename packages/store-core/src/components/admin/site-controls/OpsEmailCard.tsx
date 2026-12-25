@@ -289,10 +289,10 @@ export default function OpsEmailCard({
                       )}
                     </div>
                     <div className="flex shrink-0 gap-1 max-md:flex-col">
-                      <button type="button" onClick={() => move(i, -1)} disabled={disabled || i === 0} className="h-7 w-7 max-md:h-8 max-md:w-8 inline-flex items-center justify-center rounded-md hover:bg-surface-secondary disabled:opacity-30" aria-label={t('siteControls.dailyEmail.moveUp', { section: label })}>
+                      <button type="button" onClick={() => move(i, -1)} disabled={disabled || i === 0} className="h-7 w-7 max-md:h-control max-md:w-control inline-flex items-center justify-center rounded-md hover:bg-surface-secondary disabled:opacity-30" aria-label={t('siteControls.dailyEmail.moveUp', { section: label })}>
                         <ArrowUp className="h-3.5 w-3.5 max-md:h-4 max-md:w-4" />
                       </button>
-                      <button type="button" onClick={() => move(i, 1)} disabled={disabled || i === cfg.sections.length - 1} className="h-7 w-7 max-md:h-8 max-md:w-8 inline-flex items-center justify-center rounded-md hover:bg-surface-secondary disabled:opacity-30" aria-label={t('siteControls.dailyEmail.moveDown', { section: label })}>
+                      <button type="button" onClick={() => move(i, 1)} disabled={disabled || i === cfg.sections.length - 1} className="h-7 w-7 max-md:h-control max-md:w-control inline-flex items-center justify-center rounded-md hover:bg-surface-secondary disabled:opacity-30" aria-label={t('siteControls.dailyEmail.moveDown', { section: label })}>
                         <ArrowDown className="h-3.5 w-3.5 max-md:h-4 max-md:w-4" />
                       </button>
                     </div>

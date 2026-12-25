@@ -520,7 +520,7 @@ export default function AccountPage() {
                     <button
                       onClick={() => fileInputRef.current?.click()}
                       disabled={avatarUploading}
-                      className="relative w-10 h-10 rounded-xl overflow-hidden flex-shrink-0 group"
+                      className="relative w-10 max-md:w-control h-10 max-md:h-control rounded-xl overflow-hidden flex-shrink-0 group"
                       aria-label={t('account.home.changePhoto')}
                     >
                       {avatarUrl ? (
@@ -583,7 +583,7 @@ export default function AccountPage() {
                         required
                         value={formData.firstName}
                         onChange={e => setFormData({ ...formData, firstName: e.target.value })}
-                        className="ui-input w-full px-3 py-2 border border-border-secondary rounded-lg bg-surface text-foreground text-xs focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
+                        className="ui-input w-full px-3 py-2 max-md:h-control border border-border-secondary rounded-lg bg-surface text-foreground text-xs focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
                       />
                     </div>
                     <div>
@@ -592,7 +592,7 @@ export default function AccountPage() {
                         type="text"
                         value={formData.lastName}
                         onChange={e => setFormData({ ...formData, lastName: e.target.value })}
-                        className="ui-input w-full px-3 py-2 border border-border-secondary rounded-lg bg-surface text-foreground text-xs focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
+                        className="ui-input w-full px-3 py-2 max-md:h-control border border-border-secondary rounded-lg bg-surface text-foreground text-xs focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
                       />
                     </div>
                   </div>
@@ -609,7 +609,7 @@ export default function AccountPage() {
                         maxLength={10}
                         value={formData.phone}
                         onChange={e => setFormData({ ...formData, phone: e.target.value.replace(/\D/g, '') })}
-                        className="ui-input w-full px-3 py-2 border border-border-secondary rounded-e-lg bg-surface text-foreground text-xs focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
+                        className="ui-input w-full px-3 py-2 max-md:h-control border border-border-secondary rounded-e-lg bg-surface text-foreground text-xs focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
                         placeholder="00000 00000"
                       />
                     </div>

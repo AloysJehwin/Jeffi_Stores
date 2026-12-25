@@ -19,6 +19,7 @@ import { forward, scrolled } from '@/lib/shared/reading-direction'
 // Originally the channel consoles' building blocks (channels/ui re-exports this),
 // in the Google Ads console's style.
 
+// phone-controls: keep (also on textareas; admin inputs get the control height from globals.css)
 export const inputCls =
   'w-full rounded-lg border border-border-default bg-surface px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-accent-500/40'
 export const btnPrimary =

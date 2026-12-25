@@ -162,13 +162,13 @@ export default function DesignsPanel({ seller, prices }: { seller: Seller | null
                 {SWATCHES.map(c => (
                   <button key={c} type="button" aria-label={c} onClick={() => { setAccent(c); setHex(c) }}
                     aria-pressed={shownAccent.toLowerCase() === c}
-                    className={`h-9 w-9 rounded-full border border-border-default max-sm:h-11 max-sm:w-11 ${focusRing} ${shownAccent.toLowerCase() === c ? 'ring-2 ring-offset-2 ring-foreground' : ''}`} style={{ background: c }} />
+                    className={`h-9 max-md:h-control w-9 max-md:w-control rounded-full border border-border-default max-sm:h-11 max-sm:w-11 ${focusRing} ${shownAccent.toLowerCase() === c ? 'ring-2 ring-offset-2 ring-foreground' : ''}`} style={{ background: c }} />
                 ))}
-                <label className="relative h-9 w-9 max-sm:h-11 max-sm:w-11 cursor-pointer overflow-hidden rounded-full border border-border-default focus-within:ring-2 focus-within:ring-[var(--org-terracotta)] focus-within:ring-offset-2" style={{ background: shownAccent }} title={t('documents.designs.customColour')}>
+                <label className="relative h-9 w-9 max-md:h-control max-md:w-control cursor-pointer overflow-hidden rounded-full border border-border-default focus-within:ring-2 focus-within:ring-[var(--org-terracotta)] focus-within:ring-offset-2" style={{ background: shownAccent }} title={t('documents.designs.customColour')}>
                   <input type="color" value={shownAccent} onChange={e => { setAccent(e.target.value); setHex(e.target.value) }} className="absolute inset-0 cursor-pointer opacity-0" />
                 </label>
                 <input value={hex || shownAccent} onChange={e => { setHex(e.target.value); if (HEX.test(e.target.value)) setAccent(e.target.value.toLowerCase()) }}
-                  aria-label={t('documents.designs.accentHex')} className={`h-8 w-24 rounded-lg bg-surface-elevated px-2 font-mono text-xs ${fieldCls}`} />
+                  aria-label={t('documents.designs.accentHex')} className={`h-control w-24 rounded-lg bg-surface-elevated px-2 font-mono text-xs ${fieldCls}`} />
               </div>
             </div>
 

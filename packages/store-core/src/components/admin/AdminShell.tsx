@@ -143,7 +143,7 @@ export default function AdminShell({
               onClick={toggle}
               title={collapsed ? t('shell.expandSidebar') : t('shell.collapseSidebar')}
               aria-label={collapsed ? t('shell.expandSidebar') : t('shell.collapseSidebar')}
-              className="flex items-center justify-center w-7 h-7 rounded-lg text-white/70 hover:bg-white/10 hover:text-white transition-colors"
+              className="flex items-center justify-center w-7 max-md:w-control h-7 max-md:h-control rounded-lg text-white/70 hover:bg-white/10 hover:text-white transition-colors"
             >
               {collapsed ? <PanelLeftOpen className="w-4 h-4" aria-hidden /> : <PanelLeftClose className="w-4 h-4" aria-hidden />}
             </button>
@@ -153,7 +153,7 @@ export default function AdminShell({
           {searchEntries && <AdminSearch entries={searchEntries} adminId={adminId} onToggleSidebar={toggle} />}
 
           {/* Right side: avatar + name + role + theme + logout (phones: notifications and assistant only) */}
-          <div className="ms-auto flex shrink-0 items-center gap-2 sm:gap-3">
+          <div className="ms-auto flex shrink-0 items-center gap-2 max-sm:gap-0 sm:gap-3">
             <div className="hidden md:flex items-center gap-2">
               <div className="w-7 h-7 rounded-full bg-white/20 flex items-center justify-center text-white text-xs font-bold shrink-0">
                 {usernameInitial}

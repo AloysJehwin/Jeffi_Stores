@@ -70,7 +70,7 @@ export default function AssignMenu({ session, me, canWrite, onAssigned }: { sess
         aria-haspopup="listbox"
         aria-expanded={open}
         title={t('support.assign.title')}
-        className="h-8 px-2.5 rounded-lg border border-border-default text-xs font-medium text-foreground-secondary hover:bg-surface-secondary disabled:opacity-60 inline-flex items-center gap-1.5 max-w-[11rem]"
+        className="h-control px-2.5 rounded-lg border border-border-default text-xs font-medium text-foreground-secondary hover:bg-surface-secondary disabled:opacity-60 inline-flex items-center gap-1.5 max-w-[11rem]"
       >
         {busy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <UserRound className="w-3.5 h-3.5 shrink-0" />}
         <span className="truncate">{label}</span>

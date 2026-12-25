@@ -319,7 +319,7 @@ export default function ImageUpload({
                       type="button"
                       onClick={() => moveImage(index, index - 1)}
                       disabled={index === 0}
-                      className="w-7 h-7 flex items-center justify-center rounded-full bg-black/60 text-white text-xs leading-none disabled:opacity-30"
+                      className="w-7 max-md:w-control h-7 max-md:h-control flex items-center justify-center rounded-full bg-black/60 text-white text-xs leading-none disabled:opacity-30"
                       title={t('images.moveLeft')}
                       aria-label={t('images.moveImageLeft')}
                     >
@@ -329,7 +329,7 @@ export default function ImageUpload({
                       type="button"
                       onClick={() => moveImage(index, index + 1)}
                       disabled={index === images.length - 1}
-                      className="w-7 h-7 flex items-center justify-center rounded-full bg-black/60 text-white text-xs leading-none disabled:opacity-30"
+                      className="w-7 max-md:w-control h-7 max-md:h-control flex items-center justify-center rounded-full bg-black/60 text-white text-xs leading-none disabled:opacity-30"
                       title={t('images.moveRight')}
                       aria-label={t('images.moveImageRight')}
                     >

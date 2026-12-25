@@ -46,9 +46,10 @@ export default function CompareStrip() {
                   </div>
                 )}
               </div>
+              {/* phone-controls: keep (a × on the picture keeps its face; its ::before tap area is 44 on phones) */}
               <button
                 onClick={() => removeFromCompare(p.id)}
-                className="ui-btn absolute -top-1 -end-1 w-5 h-5 rounded-full bg-red-500 text-white flex items-center justify-center opacity-100 lg:opacity-0 lg:group-hover:opacity-100 lg:focus-visible:opacity-100 transition-opacity shadow-sm before:absolute before:-inset-2.5 before:content-['']"
+                className="ui-btn absolute -top-1 -end-1 w-5 h-5 rounded-full bg-red-500 text-white flex items-center justify-center opacity-100 lg:opacity-0 lg:group-hover:opacity-100 lg:focus-visible:opacity-100 transition-opacity shadow-sm before:absolute before:-inset-2.5 max-md:before:-inset-3 before:content-['']"
                 aria-label={t('remove', { name: p.name })}
               >
                 <svg className="w-2.5 h-2.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3} aria-hidden="true">

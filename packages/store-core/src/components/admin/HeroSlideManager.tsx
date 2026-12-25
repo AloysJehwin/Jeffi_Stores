@@ -477,7 +477,7 @@ function SlideCard({
                     title={t(`homepage.colors.${c.color}`)}
                     onClick={() => field({ badge_color: c.value }, { badgeColor: c.value })}
                     disabled={!canWrite}
-                    className={`w-6 h-6 max-md:w-9 max-md:h-9 rounded-full border-2 transition-all disabled:opacity-60 ${slide.badge_color === c.value ? 'border-foreground scale-110' : 'border-transparent'}`}
+                    className={`w-6 h-6 max-md:w-control max-md:h-control rounded-full border-2 transition-all disabled:opacity-60 ${slide.badge_color === c.value ? 'border-foreground scale-110' : 'border-transparent'}`}
                     style={{ background: c.swatch }}
                   />
                 ))}
@@ -759,7 +759,7 @@ export default function HeroSlideManager({
           type="button"
           onClick={addSlide}
           disabled={creating || !canWrite}
-          className="w-full py-2.5 rounded-xl border-2 border-dashed border-border-default text-sm font-medium text-foreground-secondary hover:border-accent-400 hover:text-accent-600 dark:hover:text-accent-400 transition-colors disabled:opacity-50"
+          className="w-full py-2.5 max-md:min-h-control rounded-xl border-2 border-dashed border-border-default text-sm font-medium text-foreground-secondary hover:border-accent-400 hover:text-accent-600 dark:hover:text-accent-400 transition-colors disabled:opacity-50"
         >
           {creating ? t('homepage.hero.adding') : t('homepage.hero.addSlide')}
         </button>

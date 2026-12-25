@@ -35,7 +35,7 @@ export type PlayTarget =
   | { kind: 'message'; channel: Channel; slug: string; name?: string; template?: EditorTemplate }
   | { kind: 'document'; design: string; name?: string }
 
-const input = 'w-full rounded-lg border border-border-default bg-surface px-3 py-2 text-sm text-foreground ecom-field'
+const input = 'w-full rounded-lg border border-border-default bg-surface px-3 py-2 max-md:h-control text-sm text-foreground ecom-field'
 const MSG = '/api/ecom/svc/messaging'
 
 function Field({ label, children, hint }: { label: string; children: React.ReactNode; hint?: string }) {
@@ -344,8 +344,8 @@ export default function PlayDialog({ target, prices, seller, onClose }: {
           )}
 
           <div className="flex flex-wrap justify-end gap-3">
-            <button type="button" onClick={onClose} className="rounded-full px-4 py-2 max-sm:min-h-11 text-sm font-semibold text-foreground-secondary hover:text-foreground">{tc('actions.close')}</button>
-            <button type="button" disabled={!ready || busy} onClick={run} className="ecom-sheen inline-flex items-center gap-1.5 rounded-full ecom-accent-bg px-5 py-2 max-sm:min-h-11 text-sm font-semibold text-white disabled:opacity-40">
+            <button type="button" onClick={onClose} className="rounded-full px-4 py-2 max-md:min-h-control max-sm:min-h-11 text-sm font-semibold text-foreground-secondary hover:text-foreground">{tc('actions.close')}</button>
+            <button type="button" disabled={!ready || busy} onClick={run} className="ecom-sheen inline-flex items-center gap-1.5 rounded-full ecom-accent-bg px-5 py-2 max-md:min-h-control max-sm:min-h-11 text-sm font-semibold text-white disabled:opacity-40">
               {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Play className="w-4 h-4" />} {t('play.run')}
             </button>
           </div>

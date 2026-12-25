@@ -16,7 +16,7 @@ export default function SupportInfoPane({ session, bus, onClose }: { session: Su
   return (
     <div className="flex h-full min-h-0 w-full flex-col bg-surface">
       <div className="flex shrink-0 items-center gap-2 border-b border-border-default bg-surface-secondary px-2 py-2.5">
-        <button type="button" onClick={onClose} aria-label={t('support.info.close')} className="flex h-9 w-9 items-center justify-center rounded-full text-foreground-secondary hover:bg-surface-elevated">
+        <button type="button" onClick={onClose} aria-label={t('support.info.close')} className="flex h-9 max-md:h-control w-9 max-md:w-control items-center justify-center rounded-full text-foreground-secondary hover:bg-surface-elevated">
           <ArrowLeft className="h-5 w-5 lg:hidden" />
           <X className="hidden h-5 w-5 lg:block" />
         </button>

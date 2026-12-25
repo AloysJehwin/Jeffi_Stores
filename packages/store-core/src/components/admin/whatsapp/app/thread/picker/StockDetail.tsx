@@ -23,7 +23,7 @@ function Notify({ canWrite, waiting, busy, onClick, label }: { canWrite: boolean
   if (waiting) return <span className="text-[11px] text-emerald-700 dark:text-emerald-400 whitespace-nowrap">{t('waThread.stock.willBeTold')}</span>
   if (!canWrite) return null
   return (
-    <button type="button" onClick={onClick} disabled={busy} aria-label={label} className="shrink-0 inline-flex items-center gap-1 h-6 px-2 rounded-md border border-border-default text-[11px] font-medium text-foreground-secondary hover:bg-surface-secondary disabled:opacity-50 whitespace-nowrap">
+    <button type="button" onClick={onClick} disabled={busy} aria-label={label} className="shrink-0 inline-flex items-center gap-1 h-6 max-md:h-control px-2 rounded-md border border-border-default text-[11px] font-medium text-foreground-secondary hover:bg-surface-secondary disabled:opacity-50 whitespace-nowrap">
       <BellRing className="w-3 h-3" /> {t('waThread.stock.notify')}
     </button>
   )
@@ -53,7 +53,7 @@ export default function StockDetail({ m, canWrite, pending, picked, onToggle, on
         return (
           <li key={v.variantId} className="flex items-center gap-2 min-w-0">
             {v.inStock ? (
-              <button type="button" aria-pressed={on} onClick={() => onToggle(vm)} className={`min-w-0 flex-1 text-start rounded-md border px-2 py-1 text-[11px] ${on ? 'border-primary-500 bg-primary-50 dark:bg-primary-900/20' : 'border-border-default hover:bg-surface-secondary'}`}>
+              <button type="button" aria-pressed={on} onClick={() => onToggle(vm)} className={`min-w-0 flex-1 text-start rounded-md border px-2 py-1 max-md:min-h-control text-[11px] ${on ? 'border-primary-500 bg-primary-50 dark:bg-primary-900/20' : 'border-border-default hover:bg-surface-secondary'}`}>
                 <span className="block truncate font-medium text-foreground">{v.name}</span>
                 <span className="text-foreground-secondary tabular-nums">{t('waThread.stock.priceInStock', { price: money(vm.price) })}</span>
               </button>

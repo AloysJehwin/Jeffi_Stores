@@ -107,6 +107,7 @@ export default function OnboardShell({
               const linked = !!onSelect && i !== current && (done || i <= (reachable ?? -1))
               const active = i === current
               const Icon = ICONS[s.icon]
+              // phone-controls: keep (44 below lg already: max-lg:min-h-11)
               const cls = `ecom-focus flex min-h-10 max-lg:min-h-11 w-full items-center gap-3 px-3 py-1.5 rounded-xl text-start text-sm transition-colors ${
                 active
                   ? 'ecom-current font-semibold'

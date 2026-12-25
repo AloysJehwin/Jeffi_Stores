@@ -834,7 +834,7 @@ export default function SiteEditor({ host }: { host: SiteEditorHost }) {
     return (typeof b?.props?.label === 'string' && b.props.label) || hostRef.current.blockLabel?.(b?.type ?? '') || b?.type || t('blockFallback')
   }
   const iconBtn = 'p-1.5 rounded-md border border-border-default text-foreground-muted hover:text-foreground disabled:opacity-40'
-  const smallBtn = 'inline-flex items-center gap-1 rounded-md border border-border-default px-2 h-7 text-xs text-foreground-secondary hover:text-foreground disabled:opacity-40'
+  const smallBtn = 'inline-flex items-center gap-1 rounded-md border border-border-default px-2 h-7 max-md:h-control text-xs text-foreground-secondary hover:text-foreground disabled:opacity-40'
   const errorText = (message: string) => (ERROR_KEYS.has(message) ? t(`errors.${ERROR_KEYS.get(message)}`) : message)
   const statusText = status.kind === 'pending' ? t('status.unsaved') : status.kind === 'saving' ? t('status.saving') : status.kind === 'saved' ? t('status.saved') : status.kind === 'error' ? errorText(status.message) : ''
   const screenName = (b: Breakpoint) => t(`breakpoints.${b}`)
@@ -864,7 +864,7 @@ export default function SiteEditor({ host }: { host: SiteEditorHost }) {
               onClick={() => setBp(b)}
               aria-pressed={bp === b}
               title={t('toolbar.screenSizeHint', { screen: screenName(b), width: String(WIDTH[b]) })}
-              className={`inline-flex items-center gap-1 rounded-md px-2 h-7 text-xs font-medium ${bp === b ? 'bg-accent-500 text-white' : 'text-foreground-muted hover:text-foreground'}`}
+              className={`inline-flex items-center gap-1 rounded-md px-2 h-7 max-md:h-control text-xs font-medium ${bp === b ? 'bg-accent-500 text-white' : 'text-foreground-muted hover:text-foreground'}`}
             >
               <Icon className="h-3.5 w-3.5" /> {screenName(b)}
             </button>
@@ -874,7 +874,7 @@ export default function SiteEditor({ host }: { host: SiteEditorHost }) {
           type="button"
           onClick={() => setChecking(c => !c)}
           aria-pressed={checking}
-          className={`inline-flex items-center gap-1 rounded-lg border px-2.5 h-8 text-xs font-medium ${checking ? 'border-accent-500 text-accent-600' : 'border-border-default text-foreground-secondary hover:text-foreground'}`}
+          className={`inline-flex items-center gap-1 rounded-lg border px-2.5 h-control text-xs font-medium ${checking ? 'border-accent-500 text-accent-600' : 'border-border-default text-foreground-secondary hover:text-foreground'}`}
         >
           {t('toolbar.checkPage')}{findings.length ? ` · ${findings.length}` : ''}
         </button>
@@ -886,7 +886,7 @@ export default function SiteEditor({ host }: { host: SiteEditorHost }) {
             <button
               type="button"
               onClick={async () => (await flushNow(), hostRef.current.onClose?.())}
-              className="inline-flex items-center gap-1.5 px-3 h-9 text-sm rounded-lg border border-border-default text-foreground-secondary"
+              className="inline-flex items-center gap-1.5 px-3 h-9 max-md:h-control text-sm rounded-lg border border-border-default text-foreground-secondary"
             >
               <X className="w-4 h-4" /> {host.closeLabel ?? tc('actions.close')}
             </button>
@@ -897,7 +897,7 @@ export default function SiteEditor({ host }: { host: SiteEditorHost }) {
               disabled={busy || status.kind === 'error'}
               title={busy ? t('toolbar.savingLast') : undefined}
               onClick={async () => (await flushNow(), await hostRef.current.publish?.())}
-              className="inline-flex items-center gap-1.5 px-3 h-9 text-sm font-medium rounded-lg bg-accent-500 text-white disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 px-3 h-9 max-md:h-control text-sm font-medium rounded-lg bg-accent-500 text-white disabled:opacity-50"
             >
               <Rocket className="w-4 h-4" /> {t('toolbar.publish')}
             </button>

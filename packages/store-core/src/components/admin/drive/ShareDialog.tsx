@@ -134,7 +134,7 @@ export default function ShareDialog({
                     <Shield className="h-3 w-3" />
                     {levels.find(l => l.value === s.level)?.label}
                   </span>
-                  <button type="button" onClick={() => remove(s)} aria-label={t('drive.share.remove')} className="flex h-7 w-7 items-center justify-center rounded-md text-foreground-muted hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-900/20">
+                  <button type="button" onClick={() => remove(s)} aria-label={t('drive.share.remove')} className="flex h-7 max-md:h-control w-7 max-md:w-control items-center justify-center rounded-md text-foreground-muted hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-900/20">
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
                 </li>

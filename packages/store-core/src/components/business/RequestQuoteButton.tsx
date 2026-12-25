@@ -492,7 +492,7 @@ export default function RequestQuoteButton({
                             <button
                               key={i}
                               onClick={() => setActiveIdx(i)}
-                              className={`w-full text-start px-3 py-2.5 flex items-start gap-2.5 transition-colors border-s-2 ${
+                              className={`w-full text-start px-3 py-2.5 max-md:min-h-control flex items-start gap-2.5 transition-colors border-s-2 ${
                                 isActive
                                   ? 'bg-accent-50 dark:bg-accent-900/20 border-s-accent-500'
                                   : 'hover:bg-surface-secondary border-s-transparent'
@@ -744,7 +744,7 @@ export default function RequestQuoteButton({
                                     ? t('example', { amount: fmt.number(activeResolved.currentPrice * 0.9, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) })
                                     : t('example', { amount: '350.00' })
                                 }
-                                className={`ui-input w-full ${symbol.length > 1 ? 'ps-12' : 'ps-7'} pe-3 py-2 text-sm rounded-lg border border-border-default bg-surface focus:outline-none focus:ring-2 focus:ring-accent-500`}
+                                className={`ui-input w-full ${symbol.length > 1 ? 'ps-12' : 'ps-7'} pe-3 py-2 max-md:h-control text-sm rounded-lg border border-border-default bg-surface focus:outline-none focus:ring-2 focus:ring-accent-500`}
                               />
                             </div>
                           </div>
@@ -759,7 +759,7 @@ export default function RequestQuoteButton({
                                 value={activeField.discount_pct}
                                 onChange={e => updateField(activeIdx, 'discount_pct', e.target.value)}
                                 placeholder={t('example', { amount: '10' })}
-                                className="ui-input w-full ps-3 pe-8 py-2 text-sm rounded-lg border border-border-default bg-surface focus:outline-none focus:ring-2 focus:ring-accent-500"
+                                className="ui-input w-full ps-3 pe-8 py-2 max-md:h-control text-sm rounded-lg border border-border-default bg-surface focus:outline-none focus:ring-2 focus:ring-accent-500"
                               />
                               <span className="absolute end-3 top-1/2 -translate-y-1/2 text-foreground-muted text-sm">
                                 %
@@ -788,7 +788,7 @@ export default function RequestQuoteButton({
                           value={activeField.notes}
                           onChange={e => updateField(activeIdx, 'notes', e.target.value)}
                           placeholder={t('itemNotesPlaceholder')}
-                          className="ui-input w-full px-3 py-2 text-sm rounded-lg border border-border-default bg-surface focus:outline-none focus:ring-2 focus:ring-accent-500"
+                          className="ui-input w-full px-3 py-2 max-md:h-control text-sm rounded-lg border border-border-default bg-surface focus:outline-none focus:ring-2 focus:ring-accent-500"
                         />
                       </div>
 

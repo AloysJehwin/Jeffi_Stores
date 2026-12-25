@@ -40,7 +40,7 @@ export default function ContactFields({ value, onChange, abroad = false }: { val
       role="radio"
       aria-checked={value.contactType === type}
       onClick={() => set({ contactType: type })}
-      className={`rounded-full px-4 py-1.5 text-sm font-medium border transition-colors ${value.contactType === type ? 'ecom-accent-bg border-transparent' : 'border-border-default text-foreground-secondary hover:text-foreground'}`}
+      className={`rounded-full px-4 py-1.5 max-md:min-h-control text-sm font-medium border transition-colors ${value.contactType === type ? 'ecom-accent-bg border-transparent' : 'border-border-default text-foreground-secondary hover:text-foreground'}`}
     >
       {label}
     </button>

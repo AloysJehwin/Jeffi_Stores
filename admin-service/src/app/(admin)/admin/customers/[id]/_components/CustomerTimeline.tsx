@@ -258,7 +258,7 @@ export default function CustomerTimeline({ customerId }: { customerId: string })
                 key={f.key}
                 type="button"
                 onClick={() => setFilter(f.key)}
-                className={`text-[11px] font-medium px-2.5 py-1 rounded-full border transition-colors ${
+                className={`text-[11px] font-medium px-2.5 py-1 rounded-full border transition-colors max-md:relative max-md:hit-44 ${
                   active
                     ? 'bg-accent-500 text-white border-accent-500'
                     : 'bg-surface border-border-default text-foreground-muted hover:bg-surface-secondary'

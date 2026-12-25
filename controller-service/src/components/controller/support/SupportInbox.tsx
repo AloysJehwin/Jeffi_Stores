@@ -265,7 +265,7 @@ export default function SupportInbox({ me, meName, initialId, onOpenCanned }: { 
             const who = assigneeText(t, p, me)
             return (
               <li key={p.key} className={`border-b border-border-default/40 ${on ? 'bg-surface-secondary' : 'hover:bg-surface-secondary'}`}>
-                <button type="button" onClick={() => open(p.id, p.key)} aria-current={on ? 'true' : undefined} className="flex w-full items-center gap-3 px-3 py-2.5 text-start">
+                <button type="button" onClick={() => open(p.id, p.key)} aria-current={on ? 'true' : undefined} className="flex w-full items-center gap-3 px-3 py-2.5 max-md:min-h-control text-start">
                   <WaAvatar name={name} colorKey={p.ownerId ?? p.key} />
                   <span className="min-w-0 flex-1">
                     <span className="flex items-baseline gap-2">

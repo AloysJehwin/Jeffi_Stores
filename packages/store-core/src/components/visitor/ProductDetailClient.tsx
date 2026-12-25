@@ -279,7 +279,7 @@ export const DeliveryInfo = ({
                 <button
                   type="button"
                   onClick={() => setActivePolicy(null)}
-                  className="ui-btn text-xs text-foreground-muted hover:text-foreground transition-colors px-3 py-1.5 rounded-lg hover:bg-surface-secondary"
+                  className="ui-btn text-xs text-foreground-muted hover:text-foreground transition-colors px-3 py-1.5 max-md:min-h-control rounded-lg hover:bg-surface-secondary"
                 >
                   {tc('actions.close')}
                 </button>
@@ -292,7 +292,7 @@ export const DeliveryInfo = ({
       <button
         type="button"
         onClick={() => setActivePolicy(items[4])}
-        className="ui-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl border border-border-default bg-surface hover:bg-surface-secondary hover:border-accent-300 transition-colors group text-start"
+        className="ui-btn w-full flex items-center gap-2.5 px-3 py-2.5 max-md:min-h-control rounded-xl border border-border-default bg-surface hover:bg-surface-secondary hover:border-accent-300 transition-colors group text-start"
       >
         <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${items[4].color}`}>
           {items[4].icon}
@@ -360,7 +360,7 @@ export const PincodeChecker = ({
           placeholder={t('pincodePlaceholder')}
           autoComplete="postal-code"
           enterKeyHint="go"
-          className="ui-input flex-1 min-w-0 text-base sm:text-sm px-3 py-2.5 sm:py-2 rounded-lg border border-border-default bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+          className="ui-input flex-1 min-w-0 text-base sm:text-sm px-3 py-2.5 max-md:h-control sm:py-2 rounded-lg border border-border-default bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent"
         />
         <button
           onClick={checkPincode}
@@ -513,11 +513,11 @@ export function PdpStockNotice({ page }: { page: ProductPageState }) {
                 value={page.notifyEmail}
                 onChange={e => page.setNotifyEmail(e.target.value)}
                 placeholder={t('emailPlaceholder')}
-                className="ui-input flex-1 min-w-0 text-sm px-3 py-2 rounded-lg border border-border-default bg-surface-elevated text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                className="ui-input flex-1 min-w-0 text-sm px-3 py-2 max-md:h-control rounded-lg border border-border-default bg-surface-elevated text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent"
               />
               <button
                 onClick={page.handleNotifyMe}
-                className="ui-btn shrink-0 text-sm font-semibold px-4 py-2 rounded-lg bg-primary-500 hover:bg-primary-600 text-white transition-colors"
+                className="ui-btn shrink-0 text-sm font-semibold px-4 py-2 max-md:min-h-control rounded-lg bg-primary-500 hover:bg-primary-600 text-white transition-colors"
               >
                 {t('notifyMe')}
               </button>

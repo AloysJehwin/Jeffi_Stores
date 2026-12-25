@@ -79,7 +79,7 @@ export default function CompareAddButton({ currentIds, categoryId }: CompareAddB
     <div ref={containerRef} className="relative">
       <button
         onClick={() => setOpen(v => !v)}
-        className="ui-btn inline-flex items-center gap-1.5 min-h-11 sm:min-h-0 px-3 py-1.5 rounded-lg border border-border-default bg-surface hover:border-accent-400 hover:text-accent-500 text-sm font-medium text-foreground-muted transition-colors"
+        className="ui-btn inline-flex items-center gap-1.5 min-h-11 md:min-h-0 px-3 py-1.5 rounded-lg border border-border-default bg-surface hover:border-accent-400 hover:text-accent-500 text-sm font-medium text-foreground-muted transition-colors"
       >
         <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
           <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
@@ -124,7 +124,7 @@ export default function CompareAddButton({ currentIds, categoryId }: CompareAddB
                 <button
                   key={r.id}
                   onMouseDown={() => handleSelect(r)}
-                  className="w-full flex items-center gap-3 px-3 py-2.5 hover:bg-surface-secondary transition-colors text-start"
+                  className="w-full flex items-center gap-3 px-3 py-2.5 max-md:min-h-control hover:bg-surface-secondary transition-colors text-start"
                 >
                   <div className="w-9 h-9 rounded border border-border-default bg-surface-secondary flex-shrink-0 overflow-hidden">
                     {r.thumbnail_url || r.image_url ? (

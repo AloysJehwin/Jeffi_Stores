@@ -1058,7 +1058,7 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
                         onClick={holdBill}
                         disabled={submitting || holding}
                         title={t('cashSale.editor.holdHint')}
-                        className="mt-2 w-full rounded-xl border border-border-default py-2.5 text-sm font-semibold text-foreground transition-colors hover:bg-surface-secondary disabled:opacity-50"
+                        className="mt-2 w-full rounded-xl border border-border-default py-2.5 max-md:min-h-control text-sm font-semibold text-foreground transition-colors hover:bg-surface-secondary disabled:opacity-50"
                       >
                         {holding ? t('cashSale.editor.holding') : t('cashSale.editor.holdBill')}
                       </button>
@@ -1067,7 +1067,7 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
                           type="button"
                           onClick={discardBill}
                           disabled={submitting || holding}
-                          className="mt-2 w-full py-1.5 max-md:py-3 text-xs font-medium text-red-600 hover:underline disabled:opacity-50 dark:text-red-400"
+                          className="mt-2 w-full py-1.5 max-md:min-h-control max-md:py-3 text-xs font-medium text-red-600 hover:underline disabled:opacity-50 dark:text-red-400"
                         >
                           {t('cashSale.editor.discardBill')}
                         </button>

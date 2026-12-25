@@ -159,7 +159,7 @@ function AccountTransactions({ isBusiness }: { isBusiness: boolean }) {
               <select
                 value={filterMethod}
                 onChange={e => setFilterMethod(e.target.value)}
-                className="ui-input text-xs px-3 py-2 sm:py-1 rounded-full border border-border-default bg-surface-elevated text-foreground-secondary focus:outline-none focus:ring-1 focus:ring-accent-500"
+                className="ui-input text-xs px-3 py-2 max-md:h-control sm:py-1 rounded-full border border-border-default bg-surface-elevated text-foreground-secondary focus:outline-none focus:ring-1 focus:ring-accent-500"
               >
                 <option value="all">{tt('allMethods')}</option>
                 {availableMethods.map(m => (

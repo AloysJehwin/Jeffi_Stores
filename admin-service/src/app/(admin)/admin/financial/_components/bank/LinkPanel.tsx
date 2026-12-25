@@ -58,7 +58,7 @@ export function LinkPanel({ line, onChanged }: { line: BankTxnDetail; onChanged:
                   <p className="text-[11px] text-foreground-muted">{l.source === 'auto' ? t('drawer.auto') : t('drawer.manual')}</p>
                 </div>
                 {canWrite && (
-                  <button type="button" disabled={busy === l.id} onClick={() => unlink(l)} aria-label={t('drawer.unlink')} title={t('drawer.unlink')} className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-foreground-muted hover:bg-surface-secondary disabled:opacity-50">
+                  <button type="button" disabled={busy === l.id} onClick={() => unlink(l)} aria-label={t('drawer.unlink')} title={t('drawer.unlink')} className="inline-flex h-control w-control shrink-0 items-center justify-center rounded-lg text-foreground-muted hover:bg-surface-secondary disabled:opacity-50">
                     <Unlink className="h-4 w-4" />
                   </button>
                 )}

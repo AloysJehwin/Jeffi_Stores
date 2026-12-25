@@ -4697,7 +4697,7 @@ export default function ProductForm({
                     type="button"
                     aria-current={detailsTab === d ? 'true' : undefined}
                     onClick={() => setDetailsTab(d)}
-                    className={`flex shrink-0 items-center justify-between gap-2 whitespace-nowrap rounded-lg px-3 py-2 text-start text-sm transition-colors ${
+                    className={`flex shrink-0 items-center justify-between gap-2 whitespace-nowrap rounded-lg px-3 py-2 max-md:min-h-control text-start text-sm transition-colors ${
                       detailsTab === d
                         ? 'bg-accent-50 font-medium text-accent-700 dark:bg-accent-500/15 dark:text-accent-300'
                         : 'text-foreground-secondary hover:bg-surface-secondary hover:text-foreground'

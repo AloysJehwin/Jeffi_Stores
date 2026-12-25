@@ -462,7 +462,7 @@ export default function RFQDetailClient({ id }: { id: string }) {
           type="button"
           disabled={sendingReply}
           onClick={() => setReplyText(prev => (prev === preset ? '' : preset))}
-          className={`w-full rounded-lg border px-3 py-1.5 text-start text-xs transition-colors ${
+          className={`w-full rounded-lg border px-3 py-1.5 max-md:min-h-control text-start text-xs transition-colors ${
             replyText === preset ? 'border-accent-500/50 bg-accent-500/10 font-medium text-foreground' : 'border-border-default bg-surface text-foreground-secondary hover:border-accent-500/30 hover:text-foreground'
           }`}
         >

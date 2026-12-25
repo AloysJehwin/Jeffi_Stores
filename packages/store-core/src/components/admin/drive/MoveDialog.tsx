@@ -102,7 +102,7 @@ export default function MoveDialog({
       </div>
       <div className="max-h-72 min-h-[10rem] overflow-y-auto rounded-lg border border-border-default">
         {at !== 'root' && (
-          <button type="button" onClick={() => setAt(up)} className="flex w-full items-center gap-2 border-b border-border-default px-3 py-2 text-sm text-foreground-secondary hover:bg-surface-secondary">
+          <button type="button" onClick={() => setAt(up)} className="flex w-full items-center gap-2 border-b border-border-default px-3 py-2 max-md:min-h-control text-sm text-foreground-secondary hover:bg-surface-secondary">
             <CornerLeftUp className="h-4 w-4" /> {t('drive.move.up')}
           </button>
         )}
@@ -114,7 +114,7 @@ export default function MoveDialog({
           <p className="px-3 py-6 text-center text-sm text-foreground-muted">{t('drive.noFolders')}</p>
         ) : (
           folders.map(f => (
-            <button key={f.id} type="button" onClick={() => setAt(f.id)} className="flex w-full items-center gap-2.5 px-3 py-2 text-start text-sm text-foreground hover:bg-surface-secondary">
+            <button key={f.id} type="button" onClick={() => setAt(f.id)} className="flex w-full items-center gap-2.5 px-3 py-2 max-md:min-h-control text-start text-sm text-foreground hover:bg-surface-secondary">
               <FolderGlyph f={f} className="h-4 w-4" />
               <span className="min-w-0 flex-1 truncate">{f.name}</span>
               <ChevronRight className="h-4 w-4 text-foreground-muted" />

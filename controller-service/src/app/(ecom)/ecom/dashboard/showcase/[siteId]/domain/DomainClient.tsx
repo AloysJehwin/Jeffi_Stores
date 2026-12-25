@@ -12,7 +12,7 @@ import DomainSteps from './DomainSteps'
 import Truncate from '../../Truncate'
 
 const secondary =
-  'inline-flex max-w-full items-center justify-center gap-1.5 rounded-full border border-border-default px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:bg-surface-secondary max-sm:min-h-11'
+  'inline-flex max-w-full items-center justify-center gap-1.5 rounded-full border border-border-default px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:bg-surface-secondary max-md:min-h-11'
 
 function Address({ host }: { host: string }) {
   return (

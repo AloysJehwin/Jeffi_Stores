@@ -41,7 +41,7 @@ export default function ThreadSearch({ chatId, onPick, onClose }: { chatId: stri
 
   return (
     <div className="shrink-0 border-b border-border-default bg-surface-elevated px-2 sm:px-3 py-1.5">
-      <div ref={field} className="flex items-center gap-2 rounded-lg border border-border-default bg-surface px-2 h-9">
+      <div ref={field} className="flex items-center gap-2 rounded-lg border border-border-default bg-surface px-2 h-9 max-md:h-control">
         <Search className="w-4 h-4 shrink-0 text-foreground-muted" aria-hidden />
         <input
           autoFocus
@@ -54,7 +54,7 @@ export default function ThreadSearch({ chatId, onPick, onClose }: { chatId: stri
           className="min-w-0 flex-1 bg-transparent text-sm text-foreground placeholder:text-foreground-muted outline-none"
         />
         {busy && <Loader2 className="w-3.5 h-3.5 animate-spin text-foreground-muted" aria-hidden />}
-        <button type="button" onClick={onClose} aria-label={t('waThread.search.close')} className="h-6 w-6 shrink-0 rounded-full flex items-center justify-center text-foreground-secondary hover:bg-surface-secondary">
+        <button type="button" onClick={onClose} aria-label={t('waThread.search.close')} className="h-6 w-6 shrink-0 rounded-full flex items-center justify-center text-foreground-secondary hover:bg-surface-secondary max-md:relative max-md:hit-44">
           <X className="w-3.5 h-3.5" />
         </button>
       </div>
@@ -63,7 +63,7 @@ export default function ThreadSearch({ chatId, onPick, onClose }: { chatId: stri
           {hits.length === 0 && <li className="px-3 py-2 text-xs text-foreground-muted">{t('waThread.search.empty')}</li>}
           {hits.map(h => (
             <li key={h.messageId} role="option" aria-selected={false}>
-              <button type="button" onClick={() => { setOpen(false); onPick(h.messageId) }} className="w-full text-start px-3 py-1.5 hover:bg-surface-secondary">
+              <button type="button" onClick={() => { setOpen(false); onPick(h.messageId) }} className="w-full text-start px-3 py-1.5 max-md:min-h-control hover:bg-surface-secondary">
                 <span className="block text-[11px] text-foreground-muted">{dayLabel(h.at, undefined, 'en', undefined, timeZone)}</span>
                 <span className="block text-xs text-foreground break-words"><Highlight text={h.snippet} q={term} className="bg-amber-200 dark:bg-amber-700/50 text-foreground rounded-sm px-0.5" /></span>
               </button>

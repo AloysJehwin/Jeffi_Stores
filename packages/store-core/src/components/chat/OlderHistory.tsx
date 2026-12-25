@@ -4,7 +4,7 @@ import { ArrowDown, Loader2, RotateCcw } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import type { OlderHistory as History } from './useOlderHistory'
 
-const pill = 'inline-flex items-center gap-1.5 rounded-full border border-border-default bg-surface-elevated px-3 py-1 text-[11px] text-foreground-secondary shadow-sm hover:bg-surface-secondary'
+const pill = 'inline-flex items-center gap-1.5 rounded-full border border-border-default bg-surface-elevated px-3 py-1 max-md:relative max-md:hit-44 text-[11px] text-foreground-secondary shadow-sm hover:bg-surface-secondary'
 
 export interface OlderHistoryProps extends Pick<History, 'sentinelRef' | 'loading' | 'failed' | 'load'> {
   hasMore: boolean
@@ -51,7 +51,7 @@ export function JumpToLatest({ show, count = 0, onClick, className = 'absolute b
   const t = useTranslations('ui.chat')
   if (!show) return null
   return (
-    <button type="button" onClick={onClick} className={`z-10 inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full bg-primary-500 px-3.5 text-xs font-semibold text-white shadow-lg hover:bg-primary-600 ${className}`}>
+    <button type="button" onClick={onClick} className={`z-10 inline-flex h-9 max-md:h-control items-center gap-1.5 whitespace-nowrap rounded-full bg-primary-500 px-3.5 text-xs font-semibold text-white shadow-lg hover:bg-primary-600 ${className}`}>
       <ArrowDown className="h-3.5 w-3.5" aria-hidden />
       {count > 0 ? t('list.newMessages', { count }) : t('history.jumpToLatest')}
     </button>

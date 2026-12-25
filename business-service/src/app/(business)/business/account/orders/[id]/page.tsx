@@ -589,7 +589,7 @@ export default function BusinessOrderDetailPage({ params }: { params: Promise<{ 
                 type="button"
                 onClick={handleCancelOrder}
                 disabled={isCancelling}
-                className="mt-4 w-full sm:w-auto inline-flex items-center justify-center gap-1.5 min-h-11 sm:min-h-0 px-4 sm:px-3 sm:py-1.5 rounded-lg text-sm sm:text-xs font-semibold bg-red-500 hover:bg-red-600 text-white shadow-sm transition-colors disabled:opacity-50"
+                className="mt-4 w-full sm:w-auto inline-flex items-center justify-center gap-1.5 min-h-11 md:min-h-0 px-4 sm:px-3 sm:py-1.5 rounded-lg text-sm sm:text-xs font-semibold bg-red-500 hover:bg-red-600 text-white shadow-sm transition-colors disabled:opacity-50"
               >
                 <X className="w-4 h-4 sm:w-3.5 sm:h-3.5" aria-hidden />
                 {order.status === 'pending' && order.paymentStatus === 'unpaid'

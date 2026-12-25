@@ -345,7 +345,7 @@ export function SerialPicker({
               onClick={() => setCameraOpen(true)}
               aria-label={t('serialEntry.picker.cameraLabel')}
               title={t('serialEntry.picker.cameraLabel')}
-              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-accent-500 text-accent-500"
+              className="inline-flex h-control w-control shrink-0 items-center justify-center rounded-lg border border-accent-500 text-accent-500"
             >
               <ScanBarcode className="h-4 w-4" aria-hidden />
             </button>
@@ -436,7 +436,7 @@ export function SerialPicker({
                   <button
                     type="button"
                     onClick={() => toggleBatch(batch.lotKey)}
-                    className="w-full flex items-center justify-between gap-2 px-3 py-2 bg-surface-secondary hover:bg-surface-secondary/80 transition-colors text-start border-b border-border-default"
+                    className="w-full flex items-center justify-between gap-2 px-3 py-2 max-md:min-h-control bg-surface-secondary hover:bg-surface-secondary/80 transition-colors text-start border-b border-border-default"
                   >
                     <div className="flex min-w-0 items-center gap-2">
                       <svg
@@ -549,7 +549,7 @@ export default function SerialEntryModal({ items, onConfirm, onCancel }: Props) 
                   ? t('serialEntry.modal.scanOnTitle')
                   : t('serialEntry.modal.scanOffTitle')
               }
-              className={`inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full border transition-colors ${
+              className={`inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full border transition-colors max-md:relative max-md:hit-44 ${
                 scanEnabled
                   ? 'border-secondary-500 bg-secondary-50 dark:bg-secondary-900/20 text-secondary-700 dark:text-secondary-400'
                   : 'border-border-default text-foreground-muted hover:bg-surface-secondary'

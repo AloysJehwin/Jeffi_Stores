@@ -322,7 +322,7 @@ export default function PackingSlipsClient({ header }: { header?: React.ReactNod
                                 title={ok ? t(`packingSlips.download.${doc}`) : docMissing(order, doc, t)}
                                 // i18n-keys: admin.commerce.packingSlips.docFor.*
                                 aria-label={t(`packingSlips.docFor.${doc}`, { number: order.order_number })}
-                                className="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-border-default text-foreground-secondary hover:bg-surface-secondary hover:text-foreground transition-colors disabled:opacity-35 disabled:hover:bg-transparent disabled:cursor-not-allowed"
+                                className="inline-flex items-center justify-center w-control h-control rounded-lg border border-border-default text-foreground-secondary hover:bg-surface-secondary hover:text-foreground transition-colors disabled:opacity-35 disabled:hover:bg-transparent disabled:cursor-not-allowed"
                               >
                                 <Icon d={DOC_META[doc].icon} />
                               </button>
@@ -334,7 +334,7 @@ export default function PackingSlipsClient({ header }: { header?: React.ReactNod
                             disabled={!docSet.docs.some(d => docAvailable(order, d)) || busy === `${order.id}:set`}
                             title={t('packingSlips.setTitle', { docs: setLabel })}
                             aria-label={t('packingSlips.chosenFor', { number: order.order_number })}
-                            className="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-secondary-500 hover:bg-secondary-600 text-white transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                            className="inline-flex items-center justify-center w-control h-control rounded-lg bg-secondary-500 hover:bg-secondary-600 text-white transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                           >
                             <Icon d={DOWNLOAD_ICON} />
                           </button>

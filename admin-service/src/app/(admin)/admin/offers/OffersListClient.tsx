@@ -154,7 +154,7 @@ export default function OffersListClient({ canWrite: canWriteProp }: { canWrite:
         }
         onRowClick={o => router.push(ap(`/admin/offers/${o.id}/view`))}
         mobileCard={offer => (
-          <Link href={ap(`/admin/offers/${offer.id}/view`)} className="flex items-center gap-3 rounded-xl border border-border-default bg-surface-elevated px-3 py-2.5">
+          <Link href={ap(`/admin/offers/${offer.id}/view`)} className="flex items-center gap-3 rounded-xl border border-border-default bg-surface-elevated px-3 py-2.5 max-md:min-h-control">
             <div className="w-14 h-9 rounded-lg bg-surface-secondary border border-border-default overflow-hidden shrink-0">
               {offer.image_url ? (
                 <AdminImage src={offer.image_url} alt="" blurhash={offer.blurhash} className="w-full h-full object-cover" />

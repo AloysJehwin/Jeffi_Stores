@@ -370,7 +370,7 @@ export default function LabelsClient({ labelSizes, categories }: Props) {
                     max={100}
                     value={copies}
                     onChange={e => setCopies(Math.max(1, Math.min(100, parseInt(e.target.value) || 1)))}
-                    className="w-16 px-2 py-1 rounded-lg border border-border-default bg-surface text-sm"
+                    className="w-16 px-2 py-1 max-md:h-control rounded-lg border border-border-default bg-surface text-sm"
                   />
                 </label>
                 <button
@@ -498,7 +498,7 @@ export default function LabelsClient({ labelSizes, categories }: Props) {
                               e.preventDefault()
                               selectTaItem(item)
                             }}
-                            className={`w-full text-start px-3 py-2 text-sm flex flex-col gap-0.5 transition-colors ${
+                            className={`w-full text-start px-3 py-2 max-md:min-h-control text-sm flex max-md:items-center flex-col gap-0.5 transition-colors ${
                               idx === taIndex ? 'bg-amber-500/5' : 'hover:bg-surface-secondary'
                             } ${isSelected ? 'opacity-60' : ''}`}
                           >
@@ -612,7 +612,7 @@ export default function LabelsClient({ labelSizes, categories }: Props) {
                             e.stopPropagation()
                             updateProductCopies(p.id, p.copies - 1)
                           }}
-                          className="w-6 h-6 flex items-center justify-center rounded border border-border-default bg-surface text-foreground-secondary hover:bg-surface-secondary transition-colors text-sm font-medium"
+                          className="w-6 max-md:w-control h-6 max-md:h-control flex items-center justify-center rounded border border-border-default bg-surface text-foreground-secondary hover:bg-surface-secondary transition-colors text-sm font-medium"
                         >
                           −
                         </button>
@@ -624,7 +624,7 @@ export default function LabelsClient({ labelSizes, categories }: Props) {
                             e.stopPropagation()
                             updateProductCopies(p.id, p.copies + 1)
                           }}
-                          className="w-6 h-6 flex items-center justify-center rounded border border-border-default bg-surface text-foreground-secondary hover:bg-surface-secondary transition-colors text-sm font-medium"
+                          className="w-6 max-md:w-control h-6 max-md:h-control flex items-center justify-center rounded border border-border-default bg-surface text-foreground-secondary hover:bg-surface-secondary transition-colors text-sm font-medium"
                         >
                           +
                         </button>

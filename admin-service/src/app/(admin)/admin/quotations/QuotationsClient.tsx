@@ -1686,7 +1686,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list', o
                   <button
                     key={c.id}
                     onClick={() => selectCustomer(c)}
-                    className="w-full text-start px-3 py-2 hover:bg-surface-secondary transition-colors"
+                    className="w-full text-start px-3 py-2 max-md:min-h-control hover:bg-surface-secondary transition-colors"
                   >
                     <p className="text-sm font-medium text-foreground">{c.company_name || c.full_name}</p>
                     <p className="text-xs text-foreground-secondary">
@@ -1813,7 +1813,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list', o
                       <button
                         key={c.id}
                         onClick={() => selectBuyer(c)}
-                        className="w-full text-start px-3 py-2 hover:bg-surface-secondary transition-colors"
+                        className="w-full text-start px-3 py-2 max-md:min-h-control hover:bg-surface-secondary transition-colors"
                       >
                         <p className="text-sm font-medium text-foreground">{c.company_name || c.full_name}</p>
                         <p className="text-xs text-foreground-secondary">

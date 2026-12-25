@@ -202,7 +202,7 @@ export default function ConnectPanel({
                 </details>
               )}
               {canWrite && (
-                <button type="button" disabled={busy} className={`${btnGhost} !h-auto py-1.5 !whitespace-normal sm:!h-control sm:py-0 sm:!whitespace-nowrap`} onClick={useAnotherAccount}>
+                <button type="button" disabled={busy} className={`${btnGhost} !h-auto py-1.5 !whitespace-normal sm:!h-control sm:py-0 sm:!whitespace-nowrap max-md:min-h-control`} onClick={useAnotherAccount}>
                   <Link2 className="w-4 h-4" /> {t('googleAds.connect.differentAccount')}
                 </button>
               )}
@@ -475,7 +475,7 @@ function CreateAccount({ status, onDone }: { status: AdsConnectionStatus; onDone
           <input className={input} type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="you@gmail.com" />
         </label>
       </div>
-      <button type="submit" className={`${btnPrimary} !h-auto py-1.5 !whitespace-normal sm:!h-control sm:py-0 sm:!whitespace-nowrap`} disabled={busy || !name.trim()}>
+      <button type="submit" className={`${btnPrimary} !h-auto py-1.5 !whitespace-normal sm:!h-control sm:py-0 sm:!whitespace-nowrap max-md:min-h-control`} disabled={busy || !name.trim()}>
         {busy && <Loader2 className="w-4 h-4 animate-spin" />} {t('googleAds.connect.createButton')}
       </button>
       {error && (

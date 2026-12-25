@@ -131,7 +131,7 @@ function ShareCard({ data, storeName }: { data: ReferralsData; storeName: string
           onClick={copy}
           disabled={!link}
           aria-label={t('referrals.copyLink')}
-          className="ui-btn relative hit-44 shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-border-default text-xs sm:text-sm font-medium text-foreground-secondary hover:bg-surface-secondary disabled:opacity-50"
+          className="ui-btn relative hit-44 shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1.5 max-md:min-h-control rounded-md border border-border-default text-xs sm:text-sm font-medium text-foreground-secondary hover:bg-surface-secondary disabled:opacity-50"
         >
           <CopyIcon />
           <span>{t('referrals.copy')}</span>
@@ -143,7 +143,7 @@ function ShareCard({ data, storeName }: { data: ReferralsData; storeName: string
           href={link ? `https://wa.me/?text=${encodeURIComponent(message)}` : undefined}
           target="_blank"
           rel="noopener noreferrer"
-          className="ui-btn inline-flex items-center justify-center gap-2 px-3 py-2.5 rounded-lg bg-green-600 text-white text-sm font-medium hover:bg-green-700"
+          className="ui-btn inline-flex items-center justify-center gap-2 px-3 py-2.5 max-md:min-h-control rounded-lg bg-green-600 text-white text-sm font-medium hover:bg-green-700"
         >
           <WhatsAppIcon />
           WhatsApp
@@ -152,7 +152,7 @@ function ShareCard({ data, storeName }: { data: ReferralsData; storeName: string
           type="button"
           onClick={share}
           disabled={!link}
-          className="ui-btn inline-flex items-center justify-center gap-2 px-3 py-2.5 rounded-lg bg-accent-500 text-white text-sm font-medium hover:bg-accent-600 disabled:opacity-50"
+          className="ui-btn inline-flex items-center justify-center gap-2 px-3 py-2.5 max-md:min-h-control rounded-lg bg-accent-500 text-white text-sm font-medium hover:bg-accent-600 disabled:opacity-50"
         >
           <ShareIcon />
           {t('referrals.share')}

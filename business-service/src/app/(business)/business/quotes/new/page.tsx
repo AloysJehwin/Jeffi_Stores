@@ -95,7 +95,7 @@ export default function NewRFQPage() {
           <button
             type="button"
             onClick={addItem}
-            className="min-h-11 sm:min-h-0 -me-2 px-2 text-xs font-semibold text-accent-500 hover:text-accent-600 transition-colors"
+            className="min-h-11 md:min-h-0 -me-2 px-2 text-xs font-semibold text-accent-500 hover:text-accent-600 transition-colors"
           >
             {t('quotes.new.addItem')}
           </button>
@@ -110,7 +110,7 @@ export default function NewRFQPage() {
                   <button
                     type="button"
                     onClick={() => removeItem(i)}
-                    className="min-h-11 sm:min-h-0 -me-2 px-2 text-xs text-red-500 hover:text-red-700 font-medium transition-colors"
+                    className="min-h-11 md:min-h-0 -me-2 px-2 text-xs text-red-500 hover:text-red-700 font-medium transition-colors"
                   >
                     {tc('actions.remove')}
                   </button>

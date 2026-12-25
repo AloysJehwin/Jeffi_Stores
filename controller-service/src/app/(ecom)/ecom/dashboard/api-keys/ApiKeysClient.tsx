@@ -102,7 +102,7 @@ export default function ApiKeysClient({ services, approved, docsUrl }: { service
       {!noService && (
         <Card title={t('apiKeys.createTitle')}>
           <div className="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_auto] gap-4 items-end">
-            <label className="block"><span className="block text-xs text-foreground-muted">{t('apiKeys.name')}</span><input value={name} onChange={e => setName(e.target.value)} placeholder={t('apiKeys.namePlaceholder')} className={`mt-1 w-full rounded-xl bg-surface-elevated px-4 py-2.5 text-sm ${fieldCls}`} /></label>
+            <label className="block"><span className="block text-xs text-foreground-muted">{t('apiKeys.name')}</span><input value={name} onChange={e => setName(e.target.value)} placeholder={t('apiKeys.namePlaceholder')} className={`mt-1 w-full rounded-xl bg-surface-elevated px-4 py-2.5 max-md:h-control text-sm ${fieldCls}`} /></label>
             <button onClick={create} disabled={busy || name.length < 1 || scopes.length === 0} className={`${primaryBtn} ${fieldRow}`}>{t('apiKeys.createKey')}</button>
           </div>
           <ChoiceChips multiple ariaLabel={t('apiKeys.columns.scopes')} className="mt-4" value={scopes} onChange={setScopes}

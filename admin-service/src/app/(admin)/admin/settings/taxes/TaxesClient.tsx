@@ -26,7 +26,7 @@ type Draft = Omit<StoredTaxRate, 'id' | 'rate' | 'regionName'> & { key: string; 
 const toDraft = ({ regionName: _name, ...r }: StoredTaxRate): Draft => ({ ...r, key: r.id, rate: String(r.rate) })
 
 const iconBtn =
-  'inline-flex h-8 w-8 items-center justify-center rounded-lg text-foreground-muted hover:bg-surface-secondary hover:text-foreground disabled:opacity-40 disabled:pointer-events-none'
+  'inline-flex h-control w-control items-center justify-center rounded-lg text-foreground-muted hover:bg-surface-secondary hover:text-foreground disabled:opacity-40 disabled:pointer-events-none'
 
 interface Props {
   initialRates: StoredTaxRate[]

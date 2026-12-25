@@ -75,7 +75,7 @@ export default function PrivacyClient() {
             type="button"
             onClick={download}
             disabled={busy || !user}
-            className="ui-btn mt-4 inline-flex items-center gap-2 rounded-lg bg-accent-600 px-4 py-2 text-sm font-semibold text-white hover:bg-accent-700 disabled:opacity-60"
+            className="ui-btn mt-4 inline-flex items-center gap-2 rounded-lg bg-accent-600 px-4 py-2 max-md:min-h-control text-sm font-semibold text-white hover:bg-accent-700 disabled:opacity-60"
           >
             {busy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Download className="h-4 w-4" aria-hidden="true" />}
             {busy ? t('privacy.preparing') : t('privacy.download')}

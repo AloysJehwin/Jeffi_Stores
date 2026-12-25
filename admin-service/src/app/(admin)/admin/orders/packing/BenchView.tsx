@@ -25,7 +25,7 @@ import Ltr from '@/components/ui/Ltr'
 // i18n-keys: admin.packing.seal.problems.*
 // i18n-keys: admin.packing.status.*
 
-const headBtn = 'inline-flex h-8 min-w-8 items-center justify-center rounded-lg border border-border-default text-xs font-medium text-foreground-secondary hover:bg-surface-secondary'
+const headBtn = 'inline-flex h-control min-w-8 items-center justify-center rounded-lg border border-border-default text-xs font-medium text-foreground-secondary hover:bg-surface-secondary'
 // Status chips sit in the same row as the header buttons, so they share their height.
 const headChip = (tone: ChipTone) => `inline-flex h-8 items-center rounded-lg px-2.5 text-xs font-medium whitespace-nowrap ${TONE_CLS[tone]}`
 

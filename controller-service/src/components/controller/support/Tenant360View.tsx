@@ -361,7 +361,7 @@ export default function Tenant360View({ data, compact = false }: { data: Tenant3
           <ul className="divide-y divide-border-default">
             {conversations.map(c => (
               <li key={c.id}>
-                <Link href={`/support?c=${c.id}`} className="flex flex-col gap-0.5 rounded-lg py-2 hover:bg-surface-secondary">
+                <Link href={`/support?c=${c.id}`} className="flex max-md:items-center flex-col gap-0.5 rounded-lg py-2 max-md:min-h-control hover:bg-surface-secondary">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span title={c.ownerName ?? c.contactName ?? c.ownerEmail ?? undefined} className="min-w-0 truncate text-sm font-medium text-foreground">{c.ownerName ?? c.contactName ?? c.ownerEmail ?? t('support.unknownContact')}</span>
                     <span className="text-xs text-foreground-muted">{ago(t, c.lastMessageAt ?? c.createdAt) ?? day(c.lastMessageAt ?? c.createdAt)}</span>

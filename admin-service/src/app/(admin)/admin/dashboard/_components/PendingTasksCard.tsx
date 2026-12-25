@@ -84,7 +84,7 @@ export default function PendingTasksCard({ tasks, viewAllHref }: { tasks: Task[]
                   <li key={task.id}>
                     <Link
                       href={task.key ? `${viewAllHref}/${task.key}` : viewAllHref}
-                      className="flex items-center gap-3 px-4 sm:px-5 py-2.5 group hover:bg-surface-secondary transition-colors"
+                      className="flex items-center gap-3 px-4 sm:px-5 py-2.5 max-md:min-h-control group hover:bg-surface-secondary transition-colors"
                     >
                       <span
                         className={`w-1.5 h-1.5 rounded-full shrink-0 ${task.priority === 'urgent' ? 'bg-red-500' : task.priority === 'high' ? 'bg-amber-500' : 'bg-foreground-muted/50'}`}

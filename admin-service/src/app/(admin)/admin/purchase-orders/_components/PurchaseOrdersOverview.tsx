@@ -166,7 +166,7 @@ export default function PurchaseOrdersOverview() {
                     <li key={p.id}>
                       <Link
                         href={poHref(p.id)}
-                        className="flex items-start justify-between gap-2 py-2 text-sm hover:text-accent-500"
+                        className="flex items-start justify-between gap-2 py-2 max-md:min-h-control text-sm hover:text-accent-500"
                       >
                         <span className="min-w-0">
                           <span className="block font-mono text-xs"><Ltr>{p.po_number}</Ltr></span>
@@ -192,7 +192,7 @@ export default function PurchaseOrdersOverview() {
                     const delivery = p.last_grn ? t('purchaseOrders.overview.lastDelivery', { name: supplier, date: p.last_grn }) : supplier
                     return (
                       <li key={p.id}>
-                        <Link href={poHref(p.id)} className="block py-2 text-sm hover:text-accent-500">
+                        <Link href={poHref(p.id)} className="block py-2 max-md:min-h-control text-sm hover:text-accent-500">
                           <span className="flex items-center justify-between gap-2">
                             <span className="font-mono text-xs"><Ltr>{p.po_number}</Ltr></span>
                             <span className="text-xs text-foreground-muted">{t('purchaseOrders.overview.pctReceived', { pct })}</span>

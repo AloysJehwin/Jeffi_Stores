@@ -436,7 +436,7 @@ function LoginPage({ embedded = false, bare = false }: { embedded?: boolean; bar
                       type="button"
                       onClick={() => setSelectedChannel(opt.id)}
                       aria-pressed={selectedChannel === opt.id}
-                      className={`flex-1 flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-lg border-2 text-sm font-medium transition-colors ${
+                      className={`flex-1 flex items-center justify-center gap-1.5 px-3 py-2.5 max-md:min-h-control rounded-lg border-2 text-sm font-medium transition-colors ${
                         selectedChannel === opt.id
                           ? 'border-accent-500 bg-accent-50 dark:bg-accent-950/20 text-accent-600 dark:text-accent-400'
                           : 'border-border-secondary bg-surface text-foreground-secondary hover:border-accent-400 hover:text-foreground'

@@ -174,7 +174,7 @@ export default function CouponUserSelector({ name = 'eligible_user_ids' }: Props
           <button
             type="button"
             onClick={() => setSelected([])}
-            className="inline-flex items-center gap-1 px-2.5 py-1 text-xs text-red-500 hover:text-red-700 font-medium transition-colors"
+            className="inline-flex items-center gap-1 px-2.5 py-1 max-md:min-h-control text-xs text-red-500 hover:text-red-700 font-medium transition-colors"
           >
             {t('coupons.userPicker.clearAll')}
           </button>
@@ -227,7 +227,7 @@ export default function CouponUserSelector({ name = 'eligible_user_ids' }: Props
                   key={u.id}
                   type="button"
                   onClick={() => addUser(u)}
-                  className="w-full flex items-center gap-3 px-3 py-2.5 bg-surface hover:bg-surface-secondary text-sm text-start border-b border-border-secondary last:border-0 transition-colors"
+                  className="w-full flex items-center gap-3 px-3 py-2.5 max-md:min-h-control bg-surface hover:bg-surface-secondary text-sm text-start border-b border-border-secondary last:border-0 transition-colors"
                 >
                   <div className="min-w-0 flex-1">
                     <p className="font-medium text-foreground truncate" title={u.full_name?.trim() || undefined}>{u.full_name?.trim() || '—'}</p>
@@ -258,7 +258,7 @@ export default function CouponUserSelector({ name = 'eligible_user_ids' }: Props
               disabled={bulkLoading}
               // i18n-keys: admin.commerce.coupons.segments.*
               onClick={() => bulkFetch(`mode=segment&segment=${seg.key}`, { kind: 'segment', segment: t(`coupons.segments.${seg.labelKey}`) })}
-              className={`px-3 py-1.5 text-xs font-semibold rounded-full transition-colors disabled:opacity-40 hover:opacity-80 ${seg.color}`}
+              className={`px-3 py-1.5 text-xs font-semibold rounded-full transition-colors disabled:opacity-40 hover:opacity-80 max-md:relative max-md:hit-44 ${seg.color}`}
             >
               {/* i18n-keys: admin.commerce.coupons.segments.* */}
               {t(`coupons.segments.${seg.labelKey}`)}
@@ -278,7 +278,7 @@ export default function CouponUserSelector({ name = 'eligible_user_ids' }: Props
                 type="button"
                 disabled={bulkLoading}
                 onClick={() => bulkFetch(`mode=score&score_min=${b.min}&score_max=${b.max}`, { kind: 'score', range: b.label })}
-                className={`px-3 py-1.5 text-xs font-semibold rounded-full transition-colors disabled:opacity-40 hover:opacity-80 ${b.color}`}
+                className={`px-3 py-1.5 text-xs font-semibold rounded-full transition-colors disabled:opacity-40 hover:opacity-80 max-md:relative max-md:hit-44 ${b.color}`}
               >
                 {b.label}
               </button>

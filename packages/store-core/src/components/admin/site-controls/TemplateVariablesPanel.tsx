@@ -24,6 +24,7 @@ type Draft = Omit<CustomVar, 'id'>
 
 const EMPTY: Draft = { key: '', label: '', description: '', value: '', isEnabled: true }
 
+// phone-controls: keep (also on the textarea; admin inputs get the control height from globals.css)
 const INPUT =
   'w-full min-w-0 px-3 py-2 text-sm border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500 focus:border-accent-500'
 const BTN_PRIMARY =

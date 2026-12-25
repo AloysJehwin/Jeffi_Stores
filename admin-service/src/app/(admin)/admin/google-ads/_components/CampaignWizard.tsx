@@ -391,7 +391,7 @@ export default function CampaignWizard({
                 <button
                   type="button"
                   onClick={() => setStep(i)}
-                  className={`rounded-full px-3 py-1 ${i === step ? 'bg-accent-500 text-white' : 'bg-surface-secondary text-foreground-muted hover:text-foreground'}`}
+                  className={`rounded-full px-3 py-1 max-md:min-h-control ${i === step ? 'bg-accent-500 text-white' : 'bg-surface-secondary text-foreground-muted hover:text-foreground'}`}
                 >
                   {i + 1}. {stepLabel(i)}
                 </button>

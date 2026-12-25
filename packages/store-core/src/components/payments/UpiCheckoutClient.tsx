@@ -330,7 +330,7 @@ export default function UpiCheckoutClient({ intentId, orderHref, fallbackHref, r
                   type="button"
                   onClick={() => copyVpa(vpa)}
                   aria-label={copied ? t('upi.copied') : t('upi.copyUpiId')}
-                  className="ui-btn relative hit-44 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-border-default text-foreground-secondary hover:bg-surface-secondary"
+                  className="ui-btn relative hit-44 inline-flex h-7 max-md:h-control w-7 max-md:w-control shrink-0 items-center justify-center rounded-md border border-border-default text-foreground-secondary hover:bg-surface-secondary"
                 >
                   {copied ? <Check className="h-3.5 w-3.5 text-green-600" /> : <Copy className="h-3.5 w-3.5" />}
                 </button>

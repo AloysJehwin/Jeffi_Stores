@@ -122,7 +122,7 @@ export default function WorkspaceOverview({
               <p className="max-w-xl text-sm text-foreground-secondary">
                 {t('overview.addStore.body', { time: t('shared.reviewTime') })}
               </p>
-              <Link href="/dashboard/add-store" title={t('overview.addStore.cta')} className={`${secondaryBtn} max-w-full max-sm:min-h-11`}>
+              <Link href="/dashboard/add-store" title={t('overview.addStore.cta')} className={`${secondaryBtn} max-w-full max-md:min-h-11`}>
                 <span className="min-w-0 truncate">{t('overview.addStore.cta')}</span>
               </Link>
             </div>

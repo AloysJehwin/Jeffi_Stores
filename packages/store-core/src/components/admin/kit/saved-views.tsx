@@ -224,7 +224,7 @@ export function SavedViewsMenu({ entity, fields, search, tab }: ListRef) {
         type="button"
         onClick={save}
         disabled={!current || busy === 'new'}
-        className="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-sm font-medium text-accent-600 hover:bg-surface-secondary disabled:opacity-40 disabled:hover:bg-transparent"
+        className="flex w-full items-center gap-2 rounded-lg px-2 py-2 max-md:min-h-control text-sm font-medium text-accent-600 hover:bg-surface-secondary disabled:opacity-40 disabled:hover:bg-transparent"
       >
         <BookmarkPlus className="h-4 w-4" />
         {t('savedViews.saveCurrent')}

@@ -349,7 +349,7 @@ export default function PhoneVerifyModal({
               type="button"
               onClick={() => cooldown === 0 && sendOtp()}
               disabled={cooldown > 0 || loading}
-              className="w-full min-h-11 sm:min-h-0 text-sm text-accent-600 hover:underline disabled:text-foreground-muted disabled:no-underline disabled:cursor-not-allowed"
+              className="w-full min-h-11 md:min-h-0 text-sm text-accent-600 hover:underline disabled:text-foreground-muted disabled:no-underline disabled:cursor-not-allowed"
             >
               {cooldown > 0 ? t('phone.resendIn', { seconds: cooldown }) : t('phone.resend')}
             </button>
@@ -361,7 +361,7 @@ export default function PhoneVerifyModal({
                 setOtp('')
                 setError('')
               }}
-              className="w-full min-h-11 sm:min-h-0 text-sm text-foreground-muted hover:text-foreground"
+              className="w-full min-h-11 md:min-h-0 text-sm text-foreground-muted hover:text-foreground"
             >
               {t('phone.changeNumber')}
             </button>
@@ -372,7 +372,7 @@ export default function PhoneVerifyModal({
           type="button"
           onClick={handleCancel}
           disabled={loading}
-          className="w-full mt-4 min-h-11 sm:min-h-0 text-sm text-foreground-muted hover:text-foreground"
+          className="w-full mt-4 min-h-11 md:min-h-0 text-sm text-foreground-muted hover:text-foreground"
         >
           {t('phone.cancelSignOut')}
         </button>

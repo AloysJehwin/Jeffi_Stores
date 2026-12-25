@@ -29,7 +29,7 @@ const Row = ({ label, sub, busy, done, onSend }: { label: string; sub?: string; 
         <span className="block text-xs font-medium text-foreground truncate">{label}</span>
         {sub && <span className="block text-[11px] text-foreground-muted truncate">{sub}</span>}
       </span>
-      <button type="button" onClick={onSend} disabled={busy} aria-label={t('waThread.docs.sendLabel', { label })} className="shrink-0 h-7 px-2.5 rounded-lg border border-border-default text-[11px] font-medium text-foreground-secondary hover:bg-surface-secondary disabled:opacity-50 inline-flex items-center gap-1 whitespace-nowrap">
+      <button type="button" onClick={onSend} disabled={busy} aria-label={t('waThread.docs.sendLabel', { label })} className="shrink-0 h-7 max-md:h-control px-2.5 rounded-lg border border-border-default text-[11px] font-medium text-foreground-secondary hover:bg-surface-secondary disabled:opacity-50 inline-flex items-center gap-1 whitespace-nowrap">
         {busy ? <Loader2 className="w-3 h-3 animate-spin" /> : done ? <Check className="w-3 h-3 text-emerald-500" /> : null}
         {done ? t('waThread.docs.sent') : t('waThread.docs.send')}
       </button>
@@ -104,7 +104,7 @@ export default function DocumentsMenu({ chatId, windowOpen, onClose, onSent }: P
     <div role="region" aria-label={t('waThread.docs.region')} className="shrink-0 border-t border-border-default bg-surface px-3 py-2.5 space-y-1.5 max-h-[55vh] overflow-y-auto">
       <div className="flex items-center gap-2">
         <p className="flex-1 text-xs font-semibold uppercase tracking-wide text-foreground-secondary">{t('waThread.docs.title')}</p>
-        <button type="button" onClick={onClose} aria-label={t('waThread.docs.close')} className="h-7 w-7 rounded-full flex items-center justify-center text-foreground-muted hover:bg-surface-secondary">
+        <button type="button" onClick={onClose} aria-label={t('waThread.docs.close')} className="h-7 max-md:h-control w-7 max-md:w-control rounded-full flex items-center justify-center text-foreground-muted hover:bg-surface-secondary">
           <X className="w-4 h-4" />
         </button>
       </div>

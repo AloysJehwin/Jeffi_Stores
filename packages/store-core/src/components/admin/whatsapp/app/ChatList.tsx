@@ -105,7 +105,7 @@ function ChatRow({ c, q, selected, canWrite, me, labels, onSelect, onPatch, onRe
       <button type="button" onClick={() => {
           onSelect()
           if (q && c.searchHit) focusMessage({ chatId: c.id, messageId: c.searchHit.messageId })
-        }} aria-current={selected ? 'true' : undefined} className="flex w-full items-center gap-3 px-3 py-2.5 text-start">
+        }} aria-current={selected ? 'true' : undefined} className="flex w-full items-center gap-3 px-3 py-2.5 max-md:min-h-control text-start">
         <span className="relative shrink-0">
           <WaAvatar name={title} colorKey={c.customer.phone ?? c.id} />
           <span className="absolute -bottom-0.5 -end-0.5">
@@ -397,7 +397,7 @@ export default function ChatList({ selectedId, onSelect, externalChat }: { selec
   }
 
   const allLabels = useMemo(() => [...new Set([...labels, ...rows.flatMap(r => r.labels ?? [])])].sort((a, b) => a.localeCompare(b)), [labels, rows])
-  const chip = (on: boolean) => `h-7 shrink-0 whitespace-nowrap rounded-full px-3 text-xs font-medium transition-colors ${on ? 'bg-primary-500/15 text-primary-700 dark:text-primary-300' : 'bg-surface-secondary text-foreground-secondary hover:bg-border-default/50'}`
+  const chip = (on: boolean) => `h-7 shrink-0 whitespace-nowrap rounded-full px-3 text-xs font-medium transition-colors max-md:relative max-md:hit-44 ${on ? 'bg-primary-500/15 text-primary-700 dark:text-primary-300' : 'bg-surface-secondary text-foreground-secondary hover:bg-border-default/50'}`
 
   return (
     <div data-tour="whatsapp.chats" className="flex min-h-0 flex-1 flex-col bg-surface">
@@ -410,10 +410,10 @@ export default function ChatList({ selectedId, onSelect, externalChat }: { selec
               onChange={e => setQInput(e.target.value)}
               aria-label={t('waApp.list.searchChats')}
               placeholder={t('waApp.list.searchPlaceholder')}
-              className="h-9 w-full rounded-lg bg-surface-secondary ps-9 pe-8 text-sm text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-primary-400"
+              className="h-9 max-md:h-control w-full rounded-lg bg-surface-secondary ps-9 pe-8 max-md:pe-11 text-sm text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-primary-400"
             />
             {qInput && (
-              <button type="button" aria-label={t('waApp.list.clearSearch')} onClick={() => setQInput('')} className="absolute end-2 top-1/2 flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded-full text-foreground-muted hover:bg-border-default/60">
+              <button type="button" aria-label={t('waApp.list.clearSearch')} onClick={() => setQInput('')} className="absolute end-2 max-md:end-0 top-1/2 flex h-5 max-md:h-control w-5 max-md:w-control -translate-y-1/2 items-center justify-center rounded-full text-foreground-muted hover:bg-border-default/60">
                 <X className="h-3.5 w-3.5" />
               </button>
             )}
@@ -427,13 +427,13 @@ export default function ChatList({ selectedId, onSelect, externalChat }: { selec
               aria-label={t('waApp.list.newChat')}
               title={t('waApp.list.newChat')}
               data-tour="whatsapp.newChat"
-              className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${newChat ? 'bg-primary-500 text-white' : 'bg-primary-500/10 text-primary-700 hover:bg-primary-500/20 dark:text-primary-300'}`}
+              className={`flex h-9 max-md:h-control w-9 max-md:w-control shrink-0 items-center justify-center rounded-full ${newChat ? 'bg-primary-500 text-white' : 'bg-primary-500/10 text-primary-700 hover:bg-primary-500/20 dark:text-primary-300'}`}
             >
               <Plus className="h-5 w-5" />
             </button>
           )}
         </div>
-        <div className="-mx-3 flex gap-1.5 overflow-x-auto px-3 pb-0.5" role="group" aria-label={t('waApp.list.filterChats')}>
+        <div className="-mx-3 flex gap-1.5 overflow-x-auto px-3 pb-0.5 max-md:py-2" role="group" aria-label={t('waApp.list.filterChats')}>
           {FILTERS.map(f => (
             <button key={f} type="button" aria-pressed={filter === f} onClick={() => setFilter(f)} className={chip(filter === f)}>
               {t(`waApp.list.filter.${f}`)}
@@ -442,7 +442,7 @@ export default function ChatList({ selectedId, onSelect, externalChat }: { selec
           ))}
         </div>
         {allLabels.length > 0 && (
-          <div className="-mx-3 flex gap-1.5 overflow-x-auto px-3 pb-0.5" role="group" aria-label={t('waApp.list.filterByLabel')}>
+          <div className="-mx-3 flex gap-1.5 overflow-x-auto px-3 pb-0.5 max-md:py-2" role="group" aria-label={t('waApp.list.filterByLabel')}>
             {allLabels.map(l => (
               <button key={l} type="button" aria-pressed={label === l} onClick={() => setLabel(label === l ? null : l)} className={`${chip(label === l)} inline-flex items-center gap-1`}>
                 <Tag className="h-3 w-3" /> {l}

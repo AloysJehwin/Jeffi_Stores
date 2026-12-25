@@ -82,7 +82,7 @@ function lineNote(t: T, locale: string, l: OverviewLine): string | null {
 }
 
 const pill = 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium'
-const btn = 'inline-block max-w-full shrink-0 text-center px-4 py-2 rounded-xl text-sm font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed'
+const btn = 'inline-block max-md:inline-flex max-md:items-center max-md:justify-center max-w-full shrink-0 text-center px-4 py-2 max-md:min-h-control rounded-xl text-sm font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed'
 const primary = `${btn} border border-transparent ecom-accent-bg ecom-sheen ${focusRing}`
 const notice = 'mt-4 flex flex-wrap items-center gap-3 rounded-xl px-4 py-3 text-sm'
 const box = 'rounded-2xl border border-border-default bg-surface-elevated p-6'
@@ -439,7 +439,7 @@ export default function BillingClient({
           {!confirmCancel ? (
             <button
               onClick={() => setConfirmCancel(true)}
-              className={`org-burgundy-text px-5 py-2.5 rounded-xl border border-[var(--org-rose-deep)] hover:bg-[var(--org-rose)] text-sm font-semibold transition-colors ${focusRing}`}
+              className={`org-burgundy-text px-5 py-2.5 max-md:min-h-control rounded-xl border border-[var(--org-rose-deep)] hover:bg-[var(--org-rose)] text-sm font-semibold transition-colors ${focusRing}`}
             >
               {closing.title}
             </button>
@@ -449,14 +449,14 @@ export default function BillingClient({
               <button
                 onClick={closing.run}
                 disabled={busy !== null}
-                className={`org-burgundy-bg border border-transparent px-4 py-2 rounded-xl hover:opacity-90 disabled:opacity-40 text-sm font-semibold transition-opacity ${focusRing}`}
+                className={`org-burgundy-bg border border-transparent px-4 py-2 max-md:min-h-control rounded-xl hover:opacity-90 disabled:opacity-40 text-sm font-semibold transition-opacity ${focusRing}`}
               >
                 {busy === 'cancel' && !canCloseOptional ? t('billing.cancel.cancelling') : closing.yes}
               </button>
               <button
                 onClick={() => setConfirmCancel(false)}
                 disabled={busy !== null}
-                className="px-4 py-2 rounded-xl border border-border-default text-foreground-muted hover:bg-surface-secondary text-sm font-medium transition-colors"
+                className="px-4 py-2 max-md:min-h-control rounded-xl border border-border-default text-foreground-muted hover:bg-surface-secondary text-sm font-medium transition-colors"
               >
                 {closing.keep}
               </button>

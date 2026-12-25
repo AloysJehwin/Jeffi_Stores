@@ -52,7 +52,7 @@ const chk = 'h-4 w-4 shrink-0 accent-accent-500'
 function Section({ title, hint, open, onToggle, children }: { title: string; hint?: ReactNode; open: boolean; onToggle: () => void; children: ReactNode }) {
   return (
     <section className={box}>
-      <button type="button" onClick={onToggle} aria-expanded={open} className="flex w-full items-center justify-between gap-3 px-3 py-2.5 text-start">
+      <button type="button" onClick={onToggle} aria-expanded={open} className="flex w-full items-center justify-between gap-3 px-3 py-2.5 max-md:min-h-control text-start">
         <span className="text-sm font-medium text-foreground">{title}</span>
         <span className="flex min-w-0 items-center gap-2 text-xs text-foreground-muted">
           <span className="truncate">{hint}</span>

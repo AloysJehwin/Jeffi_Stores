@@ -23,7 +23,7 @@ function MobileTabs() {
               key={item.href}
               href={bp(item.href)}
               aria-current={isActive ? 'page' : undefined}
-              className={`flex-1 min-w-0 min-h-14 flex flex-col items-center justify-center gap-1 px-0.5 py-2 font-medium transition-colors border-b-2 ${
+              className={`flex-1 min-w-0 min-h-14 flex flex-col items-center justify-center gap-1 px-0.5 py-2 max-md:min-h-control font-medium transition-colors border-b-2 ${
                 isActive
                   ? 'text-accent-600 border-accent-500 dark:text-accent-400'
                   : 'text-foreground-muted border-transparent'

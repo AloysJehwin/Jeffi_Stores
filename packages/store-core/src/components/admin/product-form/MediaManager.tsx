@@ -39,7 +39,7 @@ export interface MediaVariant {
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const btn =
-  'inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-border-secondary bg-surface text-xs font-medium text-foreground hover:bg-surface-secondary disabled:opacity-50'
+  'inline-flex items-center gap-1.5 h-control px-3 rounded-lg border border-border-secondary bg-surface text-xs font-medium text-foreground hover:bg-surface-secondary disabled:opacity-50'
 const inputCls =
   'field-normal w-full border border-border-secondary bg-surface text-foreground placeholder:text-foreground-muted focus:ring-2 focus:ring-accent-500 focus:border-transparent'
 
@@ -630,7 +630,7 @@ export default function MediaManager({
                     key={g}
                     type="button"
                     onClick={() => setFilter(g)}
-                    className={`rounded-full px-2.5 py-1 text-xs font-medium ${filter === g ? 'bg-accent-500 text-white' : 'bg-surface-secondary text-foreground-secondary hover:bg-surface-secondary/70'}`}
+                    className={`rounded-full px-2.5 py-1 text-xs font-medium max-md:relative max-md:hit-44 ${filter === g ? 'bg-accent-500 text-white' : 'bg-surface-secondary text-foreground-secondary hover:bg-surface-secondary/70'}`}
                   >
                     {g === 'all' ? t('productMedia.allCount', { count: scoped.length }) : `${MEDIA_GROUP_LABEL[g]} ${scoped.filter(m => mediaGroup(m.kind) === g).length}`}
                   </button>
@@ -765,7 +765,7 @@ function ScopeButton({
       type="button"
       onClick={onClick}
       aria-current={active ? 'true' : undefined}
-      className={`flex w-full items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-start ${nested ? 'ps-6 text-xs' : ''} ${active ? 'bg-accent-500/10 text-accent-700 dark:text-accent-400 font-medium' : 'text-foreground hover:bg-surface-secondary'}`}
+      className={`flex w-full items-center justify-between gap-2 rounded-lg px-2 py-1.5 max-md:min-h-control text-start ${nested ? 'ps-6 text-xs' : ''} ${active ? 'bg-accent-500/10 text-accent-700 dark:text-accent-400 font-medium' : 'text-foreground hover:bg-surface-secondary'}`}
     >
       <span className="min-w-0 truncate" title={label}>{label}</span>
       <span className="shrink-0 text-[11px] text-foreground-muted">{own ? count : t('productMedia.inherits')}</span>
@@ -839,7 +839,7 @@ function CopyDialog({
           </button>
           <button
             type="button"
-            className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-accent-500 bg-accent-500 text-xs font-medium text-white hover:bg-accent-600 disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 h-control px-3 rounded-lg border border-accent-500 bg-accent-500 text-xs font-medium text-white hover:bg-accent-600 disabled:opacity-50"
             disabled={picked.size === 0}
             onClick={() => onCopy(all.filter(x => picked.has(x.key)).map(x => x.scope))}
           >

@@ -119,7 +119,7 @@ function SectionRow({
       >
         <GripVertical className="h-3.5 w-3.5" />
       </button>
-      <button type="button" data-section={section.id} onClick={onSelect} className="ecom-focus min-w-0 flex-1 rounded-lg px-1 py-1 text-start text-foreground [overflow-wrap:anywhere]">
+      <button type="button" data-section={section.id} onClick={onSelect} className="ecom-focus min-w-0 flex-1 rounded-lg px-1 py-1 max-md:min-h-control text-start text-foreground [overflow-wrap:anywhere]">
         {section.label}
         {unfilled && (
           <span className="mt-0.5 block w-fit rounded-full bg-surface-secondary px-1.5 py-0.5 text-[10px] font-medium text-foreground-muted" title={t('studio.build.unfilledHint')}>
@@ -783,7 +783,7 @@ export default function BuildStep({
                     }}
                     disabled={!viewable(p)}
                     aria-current={on ? 'page' : undefined}
-                    className={`ecom-focus flex w-full items-center gap-2 rounded-xl px-3 py-2 text-start text-sm transition-colors disabled:cursor-default ${on ? 'ecom-current font-semibold text-foreground' : viewable(p) ? 'text-foreground-secondary ecom-hover hover:text-foreground' : 'text-foreground-muted'} max-lg:whitespace-nowrap max-lg:border max-lg:border-border-default`}
+                    className={`ecom-focus flex w-full items-center gap-2 rounded-xl px-3 py-2 max-md:min-h-control text-start text-sm transition-colors disabled:cursor-default ${on ? 'ecom-current font-semibold text-foreground' : viewable(p) ? 'text-foreground-secondary ecom-hover hover:text-foreground' : 'text-foreground-muted'} max-lg:whitespace-nowrap max-lg:border max-lg:border-border-default`}
                   >
                     <span className="flex h-4 w-4 shrink-0 items-center justify-center">{icon(p)}</span>
                     <span className="min-w-0 flex-1">
@@ -813,15 +813,15 @@ export default function BuildStep({
           {homeReady && !building && !aiDown && (
             <div className="mb-3 flex flex-wrap items-center gap-2">
               {visualFirst && (
-                <button type="button" onClick={() => setVisual(true)} disabled={!!working || editing} className={`${primaryBtn} px-4 py-2`} title={t('studio.build.editOnPageHint')}>
+                <button type="button" onClick={() => setVisual(true)} disabled={!!working || editing} className={`${primaryBtn} px-4 py-2 max-md:min-h-control`} title={t('studio.build.editOnPageHint')}>
                   <WandSparkles className="h-4 w-4" /> {t('studio.build.editOnPage')}
                 </button>
               )}
-              <button type="button" onClick={() => { setPicking(p => !p); setPicked(null) }} disabled={!canTweak || !!working} aria-pressed={picking} className={picking ? `${primaryBtn} px-4 py-2` : `${secondaryBtn} px-4 py-2`}>
+              <button type="button" onClick={() => { setPicking(p => !p); setPicked(null) }} disabled={!canTweak || !!working} aria-pressed={picking} className={picking ? `${primaryBtn} px-4 py-2 max-md:min-h-control` : `${secondaryBtn} px-4 py-2 max-md:min-h-control`}>
                 <MousePointerClick className="h-4 w-4" /> {picking ? t('studio.build.clickSection') : t('studio.build.changeSection')}
               </button>
               {/* A Showcase's design is free once, then a redesign from the wallet: neither spends the day's changes. */}
-              <button type="button" onClick={rebuild} disabled={!canTweak || !!working} className={`${ghostBtn} px-3 py-2`}>
+              <button type="button" onClick={rebuild} disabled={!canTweak || !!working} className={`${ghostBtn} px-3 py-2 max-md:min-h-control`}>
                 <RefreshCw className="h-4 w-4" />{' '}
                 {paid
                   ? t('studio.build.pageAgainPrice', { price: rupees(paid.priceInr) })
@@ -832,7 +832,7 @@ export default function BuildStep({
                       : t('studio.build.pageAgain')}
               </button>
               {visualFirst && showOutline && (
-                <button type="button" onClick={() => setClassic(c => !c)} aria-pressed={classic} className={`${ghostBtn} px-3 py-2`} title={t('studio.build.classicHint')}>
+                <button type="button" onClick={() => setClassic(c => !c)} aria-pressed={classic} className={`${ghostBtn} px-3 py-2 max-md:min-h-control`} title={t('studio.build.classicHint')}>
                   <ListOrdered className="h-4 w-4" /> {t('studio.build.classic')}
                 </button>
               )}
@@ -914,7 +914,7 @@ export default function BuildStep({
                           returnTo.current = picked.blockId
                           setPicked(null)
                         }}
-                        className="ecom-focus inline-flex min-w-0 items-center gap-1.5 rounded-full px-2 py-1 text-sm font-medium text-foreground ecom-hover"
+                        className="ecom-focus inline-flex min-w-0 items-center gap-1.5 rounded-full px-2 py-1 max-md:min-h-control text-sm font-medium text-foreground ecom-hover"
                       >
                         <ArrowLeft className="h-4 w-4 shrink-0" /> {t('studio.build.allSections')}
                       </button>

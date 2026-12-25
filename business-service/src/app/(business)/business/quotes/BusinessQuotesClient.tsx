@@ -125,7 +125,7 @@ export default function BusinessQuotesClient() {
                 type="button"
                 onClick={() => setFilterStatus(s)}
                 aria-pressed={filterStatus === s}
-                className={`shrink-0 whitespace-nowrap min-h-11 sm:min-h-0 px-3 py-1 rounded-full text-xs font-medium transition-colors capitalize ${
+                className={`shrink-0 whitespace-nowrap min-h-11 md:min-h-0 px-3 py-1 rounded-full text-xs font-medium transition-colors capitalize ${
                   filterStatus === s
                     ? 'bg-accent-500 text-white'
                     : 'bg-surface-elevated border border-border-default text-foreground-secondary hover:bg-surface-secondary'
@@ -140,7 +140,7 @@ export default function BusinessQuotesClient() {
             href={bp('/business/quotes/new')}
             aria-label={t('quotes.new.crumb')}
             title={t('quotes.new.crumb')}
-            className="shrink-0 inline-flex items-center justify-center gap-1.5 min-h-11 min-w-11 sm:min-h-9 sm:px-3 rounded-lg bg-accent-500 hover:bg-accent-600 text-white text-sm font-semibold transition-colors"
+            className="shrink-0 inline-flex items-center justify-center gap-1.5 min-h-11 min-w-11 md:min-h-9 sm:px-3 rounded-lg bg-accent-500 hover:bg-accent-600 text-white text-sm font-semibold transition-colors"
           >
             <Plus className="w-5 h-5 sm:w-4 sm:h-4" aria-hidden />
             <span className="hidden sm:inline">{t('quotes.new.crumb')}</span>
@@ -266,7 +266,7 @@ export default function BusinessQuotesClient() {
                     <div className="flex flex-col sm:flex-row gap-2">
                       <Link
                         href={bp(`/business/quotes/${rfq.id}`)}
-                        className="inline-flex items-center justify-center gap-1.5 min-h-11 sm:min-h-0 px-3 py-2 rounded-lg border border-border-default text-foreground-secondary hover:bg-surface-secondary text-xs font-medium transition-colors"
+                        className="inline-flex items-center justify-center gap-1.5 min-h-11 md:min-h-0 px-3 py-2 rounded-lg border border-border-default text-foreground-secondary hover:bg-surface-secondary text-xs font-medium transition-colors"
                       >
                         {t('quotes.viewDetails')}
                       </Link>
@@ -275,7 +275,7 @@ export default function BusinessQuotesClient() {
                           href={documentLink('quotation', rfq.quotation_view_token)}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center justify-center gap-1.5 min-h-11 sm:min-h-0 px-3 py-2 rounded-lg border border-border-default text-foreground-secondary hover:bg-surface-secondary text-xs font-medium transition-colors"
+                          className="inline-flex items-center justify-center gap-1.5 min-h-11 md:min-h-0 px-3 py-2 rounded-lg border border-border-default text-foreground-secondary hover:bg-surface-secondary text-xs font-medium transition-colors"
                         >
                           {t('quotes.viewQuotation')}
                           {rfq.quote_number && (
@@ -301,7 +301,7 @@ export default function BusinessQuotesClient() {
                           href={documentLink('invoice', rfq.invoice_view_token)}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center justify-center gap-1.5 min-h-11 sm:min-h-0 px-3 py-2 rounded-lg bg-accent-500 hover:bg-accent-600 text-white text-xs font-semibold transition-colors"
+                          className="inline-flex items-center justify-center gap-1.5 min-h-11 md:min-h-0 px-3 py-2 rounded-lg bg-accent-500 hover:bg-accent-600 text-white text-xs font-semibold transition-colors"
                         >
                           {t('quotes.viewInvoice')}
                           {rfq.invoice_number && (
@@ -391,14 +391,14 @@ export default function BusinessQuotesClient() {
                 <button
                   onClick={() => setPage(p => Math.max(1, p - 1))}
                   disabled={page === 1}
-                  className="min-h-11 sm:min-h-0 px-3 py-1.5 rounded-lg border border-border-default text-sm font-medium text-foreground-secondary hover:bg-surface-secondary disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                  className="min-h-11 md:min-h-0 px-3 py-1.5 rounded-lg border border-border-default text-sm font-medium text-foreground-secondary hover:bg-surface-secondary disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                 >
                   {t('quotes.previous')}
                 </button>
                 <button
                   onClick={() => setPage(p => Math.min(totalPages, p + 1))}
                   disabled={page === totalPages}
-                  className="min-h-11 sm:min-h-0 px-3 py-1.5 rounded-lg border border-border-default text-sm font-medium text-foreground-secondary hover:bg-surface-secondary disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                  className="min-h-11 md:min-h-0 px-3 py-1.5 rounded-lg border border-border-default text-sm font-medium text-foreground-secondary hover:bg-surface-secondary disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                 >
                   {tc('actions.next')}
                 </button>

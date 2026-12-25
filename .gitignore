@@ -115,6 +115,12 @@ next-env.d.ts
 !/scripts/check-rtl-classes.mjs
 !/scripts/check-rtl-classes.test.mjs
 !/scripts/rtl-allowlist/
+!/scripts/phone-controls.mjs
+!/scripts/phone-controls-allowlist.json
+!/scripts/phone-controls.test.mjs
+!/scripts/mobile-audit.mjs
+!/scripts/mobile-audit.test.mjs
+!/scripts/mobile-audit-exceptions.json
 # Code graphs and house rules (docs/CODE_STYLE.md).
 !/scripts/graphify.mjs
 !/scripts/check-conventions.mjs

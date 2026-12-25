@@ -98,7 +98,7 @@ export function AppDemoShell({
               onClick={() => onStep(s.id)}
               aria-current={active ? 'step' : undefined}
               className={clsx(
-                'relative shrink-0 inline-flex items-center rounded-full px-4 py-2 text-sm font-semibold transition-colors',
+                'relative shrink-0 inline-flex items-center rounded-full px-4 py-2 max-md:min-h-control text-sm font-semibold transition-colors',
                 active ? 'text-white' : done ? 'ecom-accent-text hover:bg-[var(--org-sand-deep)]' : 'text-foreground-secondary hover:bg-[var(--org-sand-deep)] hover:text-foreground'
               )}
             >
@@ -134,7 +134,7 @@ export function AppDemoShell({
           type="button"
           onClick={() => onStep(steps[Math.max(0, idx - 1)].id)}
           disabled={idx === 0}
-          className="flex-1 sm:flex-initial min-h-11 sm:min-h-0 bg-surface-elevated rounded-full px-5 py-2 text-sm font-semibold text-foreground disabled:opacity-40"
+          className="flex-1 sm:flex-initial min-h-11 md:min-h-0 bg-surface-elevated rounded-full px-5 py-2 text-sm font-semibold text-foreground disabled:opacity-40"
         >
           {t('apps.kit.back')}
         </button>
@@ -142,7 +142,7 @@ export function AppDemoShell({
           type="button"
           onClick={() => onStep(steps[Math.min(steps.length - 1, idx + 1)].id)}
           disabled={idx === steps.length - 1}
-          className="flex-1 sm:flex-initial min-h-11 sm:min-h-0 ecom-accent-bg rounded-full px-5 py-2 text-sm font-semibold text-white disabled:opacity-40"
+          className="flex-1 sm:flex-initial min-h-11 md:min-h-0 ecom-accent-bg rounded-full px-5 py-2 text-sm font-semibold text-white disabled:opacity-40"
         >
           {t('apps.kit.next')}
         </button>
@@ -212,7 +212,7 @@ export function Btn({ children, onClick, disabled, tone = 'solid' }: { children:
       onClick={onClick}
       disabled={disabled}
       className={clsx(
-        'inline-flex max-w-full items-center justify-center gap-1.5 rounded-full min-h-11 sm:min-h-0 px-4 py-2 text-center text-sm font-semibold disabled:opacity-40 transition-colors [&>svg]:shrink-0',
+        'inline-flex max-w-full items-center justify-center gap-1.5 rounded-full min-h-11 md:min-h-0 px-4 py-2 text-center text-sm font-semibold disabled:opacity-40 transition-colors [&>svg]:shrink-0',
         tone === 'solid' ? 'ecom-accent-bg text-white' : 'org-sand org-sand-hover text-foreground'
       )}
     >

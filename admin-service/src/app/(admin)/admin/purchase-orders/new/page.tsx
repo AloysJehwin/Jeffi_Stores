@@ -1033,7 +1033,7 @@ export default function NewPOPage() {
                                       return n
                                     })
                                   }}
-                                  className={`px-3 py-1 rounded-md text-xs font-medium transition-colors ${mode === m ? 'bg-accent-500 text-white shadow-sm' : 'text-foreground-secondary hover:text-foreground'}`}
+                                  className={`px-3 py-1 max-md:min-h-control rounded-md text-xs font-medium transition-colors ${mode === m ? 'bg-accent-500 text-white shadow-sm' : 'text-foreground-secondary hover:text-foreground'}`}
                                 >
                                   {m === 'name'
                                     ? t('purchaseOrders.form.modeName')

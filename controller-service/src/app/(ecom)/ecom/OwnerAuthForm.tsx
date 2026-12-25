@@ -193,7 +193,7 @@ export default function OwnerAuthForm({ mode, onboardQuery = null, returnTo = nu
                 setErrors({})
                 setStep('email')
               }}
-              className="w-full min-h-11 sm:min-h-0 text-sm text-foreground-muted hover:text-foreground"
+              className="w-full min-h-11 md:min-h-0 text-sm text-foreground-muted hover:text-foreground"
             >
               {t('auth.differentEmail')}
             </button>
@@ -219,14 +219,14 @@ export default function OwnerAuthForm({ mode, onboardQuery = null, returnTo = nu
           {mode === 'signup' ? (
             <>
               {t('auth.haveAccount')}{' '}
-              <a href={localize(authHref('/signin', onboardQuery, returnTo))} className="org-burgundy-text font-semibold hover:underline inline-flex min-h-11 items-center sm:inline sm:min-h-0">
+              <a href={localize(authHref('/signin', onboardQuery, returnTo))} className="org-burgundy-text font-semibold hover:underline inline-flex min-h-11 items-center sm:inline md:min-h-0">
                 {t('auth.signIn')}
               </a>
             </>
           ) : (
             <>
               {t('auth.newHere')}{' '}
-              <a href={localize(authHref('/signup', onboardQuery, returnTo))} className="org-burgundy-text font-semibold hover:underline inline-flex min-h-11 items-center sm:inline sm:min-h-0">
+              <a href={localize(authHref('/signup', onboardQuery, returnTo))} className="org-burgundy-text font-semibold hover:underline inline-flex min-h-11 items-center sm:inline md:min-h-0">
                 {t('auth.getStarted')}
               </a>
             </>
@@ -425,7 +425,7 @@ function PhoneFlow({ mode, field, input, onDone, onBack }: { mode: 'signup' | 's
     </button>
   )
   const back = (label: string, to: () => void) => (
-    <button type="button" onClick={() => { setError(undefined); to() }} className="w-full min-h-11 sm:min-h-0 text-sm text-foreground-muted hover:text-foreground">
+    <button type="button" onClick={() => { setError(undefined); to() }} className="w-full min-h-11 md:min-h-0 text-sm text-foreground-muted hover:text-foreground">
       {label}
     </button>
   )

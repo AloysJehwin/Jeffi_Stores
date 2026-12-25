@@ -201,7 +201,7 @@ function Body({ d, filters }: { d: Data; filters: string }) {
                 <li key={s.status}>
                   <Link
                     href={listHref({ status: s.status })}
-                    className="flex items-center justify-between gap-3 py-2 hover:text-accent-500"
+                    className="flex items-center justify-between gap-3 py-2 max-md:min-h-control hover:text-accent-500"
                   >
                     <span className="text-foreground">{s.label}</span>
                     <span className="tabular-nums text-foreground-muted">

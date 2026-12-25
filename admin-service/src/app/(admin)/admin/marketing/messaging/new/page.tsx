@@ -839,7 +839,7 @@ export default function NewMessagePage() {
                           role="radio"
                           aria-checked={emailMode === m}
                           onClick={() => setEmailMode(m)}
-                          className={`flex-1 min-w-[220px] rounded-lg border px-3 py-2 text-start transition-colors ${emailMode === m ? 'border-accent-500 bg-surface-elevated' : 'border-border-default hover:bg-surface-secondary'}`}
+                          className={`flex-1 min-w-[220px] rounded-lg border px-3 py-2 max-md:min-h-control text-start transition-colors ${emailMode === m ? 'border-accent-500 bg-surface-elevated' : 'border-border-default hover:bg-surface-secondary'}`}
                         >
                           <span className="block text-sm font-medium text-foreground">{label}</span>
                           <span className="block text-[11px] text-foreground-muted">{hint}</span>
@@ -1452,7 +1452,7 @@ export default function NewMessagePage() {
                                 setSpecificUser({ id: c.id, label: `${c.full_name || c.email} · ${c.email}` })
                                 setCustomerResults([])
                               }}
-                              className="flex w-full flex-col items-start px-3 py-2 text-start hover:bg-surface-secondary"
+                              className="flex w-full flex-col items-start px-3 py-2 max-md:min-h-control text-start hover:bg-surface-secondary"
                             >
                               <span className="max-w-full truncate text-sm text-foreground">{c.full_name || c.email}</span>
                               <span className="max-w-full truncate text-xs text-foreground-muted"><Ltr>{c.email}</Ltr></span>

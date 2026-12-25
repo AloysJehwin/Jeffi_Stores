@@ -1301,7 +1301,7 @@ export default function OnboardWizard({
                         setBankMsg(null)
                         setBank({ accountNumber: '', ifsc: '', holderName: '', upiId: '' })
                       }}
-                      className="mt-3 min-h-11 sm:min-h-0 text-xs font-semibold text-foreground-secondary hover:text-foreground underline"
+                      className="mt-3 min-h-11 md:min-h-0 text-xs font-semibold text-foreground-secondary hover:text-foreground underline"
                     >
                       {t('onboard.wizard.bank.useDifferent')}
                     </button>
@@ -1393,7 +1393,7 @@ export default function OnboardWizard({
                         setBankNameConfirmed(false)
                         setBankMsg(null)
                       }}
-                      className="ms-2 min-h-11 px-2 sm:min-h-0 sm:px-0 text-xs text-foreground-muted hover:text-foreground font-normal"
+                      className="ms-2 min-h-11 px-2 md:min-h-0 sm:px-0 text-xs text-foreground-muted hover:text-foreground font-normal"
                     >
                       {t('onboard.wizard.bank.change')}
                     </button>
@@ -1564,7 +1564,7 @@ export default function OnboardWizard({
                   <div className="font-semibold text-foreground">{t('onboard.wizard.review.unfinished')}</div>
                   <div className="mt-2 flex flex-wrap gap-2">
                     {unfinished.map(s => (
-                      <button key={s.key} type="button" onClick={() => goTo(s.id)} title={steps[s.id].label} className="inline-flex min-h-11 max-w-full items-center rounded-full org-sand org-sand-hover px-3 py-1.5 text-xs font-semibold text-foreground sm:min-h-0">
+                      <button key={s.key} type="button" onClick={() => goTo(s.id)} title={steps[s.id].label} className="inline-flex min-h-11 max-w-full items-center rounded-full org-sand org-sand-hover px-3 py-1.5 text-xs font-semibold text-foreground md:min-h-0">
                         <span className="truncate">{steps[s.id].label}</span>
                       </button>
                     ))}

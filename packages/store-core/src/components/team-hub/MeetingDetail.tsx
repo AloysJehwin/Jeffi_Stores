@@ -76,22 +76,22 @@ export default function MeetingDetail({ apiBase, meeting: m, me, members, gmail 
           </header>
           <div className="flex flex-wrap gap-2">
             {m.meetUrl && !done && (
-              <a href={m.meetUrl} target="_blank" rel="noopener noreferrer" className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-primary-500 px-4 text-sm font-semibold text-white hover:bg-primary-600">
+              <a href={m.meetUrl} target="_blank" rel="noopener noreferrer" className="inline-flex h-9 max-md:h-control items-center gap-1.5 rounded-lg bg-primary-500 px-4 text-sm font-semibold text-white hover:bg-primary-600">
                 <Video className="h-4 w-4" aria-hidden /> Join
               </a>
             )}
             {m.htmlLink && (
-              <a href={m.htmlLink} target="_blank" rel="noopener noreferrer" className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border-default px-3 text-sm font-medium text-foreground hover:bg-surface-secondary">
+              <a href={m.htmlLink} target="_blank" rel="noopener noreferrer" className="inline-flex h-9 max-md:h-control items-center gap-1.5 rounded-lg border border-border-default px-3 text-sm font-medium text-foreground hover:bg-surface-secondary">
                 <CalendarCheck className="h-4 w-4" aria-hidden /> Open in Calendar <ExternalLink className="h-3 w-3 text-foreground-muted" aria-hidden />
               </a>
             )}
             {gmail && (
-              <button type="button" aria-pressed={emailing} onClick={() => setEmailing(e => !e)} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border-default px-3 text-sm font-medium text-foreground hover:bg-surface-secondary">
+              <button type="button" aria-pressed={emailing} onClick={() => setEmailing(e => !e)} className="inline-flex h-9 max-md:h-control items-center gap-1.5 rounded-lg border border-border-default px-3 text-sm font-medium text-foreground hover:bg-surface-secondary">
                 <Mail className="h-4 w-4" aria-hidden /> Email details
               </button>
             )}
             {m.channelId && (
-              <button type="button" onClick={() => onOpenChat(m.channelId!)} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border-default px-3 text-sm font-medium text-foreground hover:bg-surface-secondary">
+              <button type="button" onClick={() => onOpenChat(m.channelId!)} className="inline-flex h-9 max-md:h-control items-center gap-1.5 rounded-lg border border-border-default px-3 text-sm font-medium text-foreground hover:bg-surface-secondary">
                 <MessageSquare className="h-4 w-4" aria-hidden /> {channel ? channel.name : 'Open conversation'}
               </button>
             )}
@@ -125,7 +125,7 @@ export default function MeetingDetail({ apiBase, meeting: m, me, members, gmail 
           </div>
           {m.createdBy === me && !done && (
             <div className="border-t border-border-default pt-4">
-              <button type="button" disabled={busy} aria-label={`Cancel ${m.title}`} onClick={() => void cancel()} className="inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-sm font-medium text-red-600 hover:bg-red-500/10 disabled:opacity-50 dark:text-red-400">
+              <button type="button" disabled={busy} aria-label={`Cancel ${m.title}`} onClick={() => void cancel()} className="inline-flex h-9 max-md:h-control items-center gap-1.5 rounded-lg px-3 text-sm font-medium text-red-600 hover:bg-red-500/10 disabled:opacity-50 dark:text-red-400">
                 <CalendarX className="h-4 w-4" aria-hidden /> Cancel meeting
               </button>
             </div>

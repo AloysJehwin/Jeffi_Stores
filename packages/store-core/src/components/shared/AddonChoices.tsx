@@ -66,6 +66,7 @@ export default function AddonChoices({
               {g.items.map(o => {
                 const on = selected.includes(o.id)
                 return (
+                  // phone-controls: keep (addonChipCls is min-h-11, 44 at every size)
                   <button key={o.id} type="button" aria-pressed={on} title={o.description ?? undefined} onClick={() => onToggle(o.id)} className={addonChipCls(on)}>
                     <span>{o.name}</span>
                     <span className={on ? 'opacity-90' : 'text-foreground'}>+{fmt.money(o.charged_price)}</span>

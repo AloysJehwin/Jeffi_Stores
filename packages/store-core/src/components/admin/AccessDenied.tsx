@@ -50,7 +50,7 @@ export default function AccessDenied({ scopeKey, scopeLabel, scopeName }: Props)
         </p>
         <a
           href={ap('/admin/home')}
-          className="mt-2 px-4 py-2 bg-primary text-white rounded-lg text-sm font-medium hover:bg-primary/90 transition-colors"
+          className="mt-2 px-4 py-2 bg-primary text-white rounded-lg text-sm font-medium hover:bg-primary/90 transition-colors max-md:inline-flex max-md:items-center max-md:min-h-control"
         >
           {t('access.backToHome')}
         </a>

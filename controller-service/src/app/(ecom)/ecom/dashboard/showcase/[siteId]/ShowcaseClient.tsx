@@ -26,7 +26,7 @@ import SiteHero from './SiteHero'
 
 type Action = 'publish' | 'pause' | 'resume' | 'autopay' | 'renew_off'
 
-const btn = 'inline-flex max-w-full items-center justify-center gap-1.5 rounded-full border px-5 py-2 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 max-sm:min-h-11'
+const btn = 'inline-flex max-w-full items-center justify-center gap-1.5 rounded-full border px-5 py-2 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 max-md:min-h-11'
 const primary = `${btn} border-transparent ecom-accent-bg ecom-sheen text-white`
 const secondary = `${btn} border-border-default text-foreground hover:bg-surface-secondary`
 

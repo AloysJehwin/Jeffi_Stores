@@ -8,7 +8,7 @@ import type { ShowcaseConsoleState, StorePlanOffer } from '@controller/lib/showc
 import { hostingView } from '@controller/lib/showcase/hosting'
 import { formatPlatformMoney } from '@/hooks/usePlatformMoney'
 
-const btn = 'inline-flex items-center justify-center gap-1.5 rounded-full px-5 py-2 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50'
+const btn = 'inline-flex items-center justify-center gap-1.5 rounded-full px-5 py-2 max-md:min-h-control text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50'
 // Jeffi's prices, in rupees whatever the store's currency.
 const inr = (n: number) => formatPlatformMoney(n, { fractionDigits: 0 })
 
@@ -90,7 +90,7 @@ export default function KeepOnline({
                 <li key={p.slug}>
                   <Link
                     href={storeOnboardHref(p.slug)}
-                    className="flex items-center justify-between gap-3 rounded-lg border border-border-default px-3.5 py-2.5 text-sm transition-colors hover:bg-surface-secondary"
+                    className="flex items-center justify-between gap-3 rounded-lg border border-border-default px-3.5 py-2.5 max-md:min-h-control text-sm transition-colors hover:bg-surface-secondary"
                   >
                     <span className="min-w-0 font-semibold text-foreground">{p.name}</span>
                     <span className="flex shrink-0 items-center gap-1.5 text-foreground-secondary">

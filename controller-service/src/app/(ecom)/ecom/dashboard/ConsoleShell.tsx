@@ -85,7 +85,7 @@ function RailNav({ groups, isActive, folded, onToggle, close, drawer }: {
                 aria-expanded={!shut}
                 aria-controls={listId}
                 onClick={() => onToggle(g.title!)}
-                className="org-square ecom-focus mb-0.5 flex w-full items-center justify-between gap-2 rounded-lg px-3 py-1 max-lg:min-h-11 text-[11px] font-semibold uppercase tracking-widest text-foreground-muted transition-colors hover:text-foreground"
+                className="org-square ecom-focus mb-0.5 flex w-full items-center justify-between gap-2 rounded-lg px-3 py-1 max-md:min-h-control max-lg:min-h-11 text-[11px] font-semibold uppercase tracking-widest text-foreground-muted transition-colors hover:text-foreground"
               >
                 <span className="min-w-0 break-words text-start">{t(g.title)}</span>
                 <ChevronDown className={`h-3.5 w-3.5 shrink-0 transition-transform duration-300 motion-reduce:transition-none ${shut ? '-rotate-90' : ''}`} aria-hidden />
@@ -115,7 +115,7 @@ function RailNav({ groups, isActive, folded, onToggle, close, drawer }: {
                         href={item.href}
                         onClick={close}
                         aria-current={active ? 'page' : undefined}
-                        className={`ecom-focus group relative flex items-center gap-3 px-3 py-2 max-lg:min-h-11 rounded-xl text-sm transition-colors ${
+                        className={`ecom-focus group relative flex items-center gap-3 px-3 py-2 max-md:min-h-control max-lg:min-h-11 rounded-xl text-sm transition-colors ${
                           active ? 'text-foreground font-semibold' : 'text-foreground-secondary ecom-hover hover:text-foreground'
                         }`}
                       >
@@ -183,7 +183,7 @@ export default function ConsoleShell({ owner, tenants, current, flags = [], chil
             href={storeUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="ecom-sheen flex items-center justify-center gap-2 w-full px-3 py-2 max-lg:min-h-11 rounded-full ecom-accent-bg text-white text-sm font-semibold"
+            className="ecom-sheen flex items-center justify-center gap-2 w-full px-3 py-2 max-md:min-h-control max-lg:min-h-11 rounded-full ecom-accent-bg text-white text-sm font-semibold"
           >
             <span className="min-w-0 truncate" title={t('console.openStore')}>{t('console.openStore')}</span>
             <ExternalLink className="w-3.5 h-3.5 shrink-0" aria-hidden />

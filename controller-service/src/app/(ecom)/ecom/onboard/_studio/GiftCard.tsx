@@ -73,7 +73,7 @@ export default function GiftCard({ seen, onSeen }: { seen: boolean; onSeen: () =
               type="button"
               onClick={() => setOpen(false)}
               aria-label={t('studio.gift.dismiss')}
-              className="ecom-focus absolute end-1.5 top-1.5 inline-flex h-11 w-11 items-center justify-center rounded-full text-foreground-muted ecom-hover hover:text-foreground sm:end-3 sm:top-3 sm:h-8 sm:w-8"
+              className="ecom-focus absolute end-1.5 top-1.5 inline-flex h-11 w-11 items-center justify-center rounded-full text-foreground-muted ecom-hover hover:text-foreground sm:end-3 sm:top-3 md:h-8 md:w-8"
             >
               <X className="h-4 w-4" />
             </button>

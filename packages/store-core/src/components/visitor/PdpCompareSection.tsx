@@ -320,7 +320,7 @@ function SwapSelect({
                 onSwap(o)
                 setOpen(false)
               }}
-              className={`w-full flex items-center gap-2.5 px-3 py-2 hover:bg-surface-secondary transition-colors text-start ${o.id === current.id ? 'bg-accent-50 dark:bg-accent-900/20' : ''}`}
+              className={`w-full flex items-center gap-2.5 px-3 py-2 max-md:min-h-control hover:bg-surface-secondary transition-colors text-start ${o.id === current.id ? 'bg-accent-50 dark:bg-accent-900/20' : ''}`}
             >
               {o.image ? (
                 <img
