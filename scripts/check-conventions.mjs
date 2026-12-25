@@ -25,6 +25,9 @@ const SECRET_TEXT = /^\s*-----BEGIN [A-Z ]*PRIVATE KEY-----\s*$|PRIVATE KEY-----
 const FORMATTER_FILE = /(^|\/)(\.prettierrc[^/]*|prettier\.config\.[cm]?[jt]s|biome\.jsonc?|\.?dprint\.jsonc?)$/
 const FORMATTER_DEP = /"(prettier|prettier-plugin-[^"]+|@prettier\/[^"]+|@biomejs\/biome|dprint)"\s*:|:\s*".*\b(prettier|biome|dprint)\b.*(--write|\bfmt\b|\bformat\b)/
 const DB_LAYOUT = /^(((platform-only|control-plane)\/)*(tables\/[^/]+|(constraints|foreign-keys|indexes|functions|triggers)|(seeds|migrations)\/.+)\.sql|legacy\/.+)$/
+// What the release's schema diff never adds to the flagship (deploy/schema-diff.sh).
+const DB_BY_HAND = /^[^/]+\/database\/((platform-only|control-plane)\/)*(foreign-keys|functions|triggers)\.sql$/
+const DB_BY_HAND_NAME = /\bADD CONSTRAINT "?(\w+)|^\s*CREATE (?:OR REPLACE )?(?:FUNCTION (?:public\.)?|TRIGGER )"?(\w+)/i
 // A hand-made unit superscript (a sup tag around 2 or 3), or a regex that rewrites a label's trailing 2 or 3 ("Pack of 12" → 1²).
 const UNIT_SUPERSCRIPT = /<sup>[23]<\/sup>|[23]\$\/\s*[,)]/
 const ADMIN_ROUTE = /^(admin|controller)-service\/src\/app\/api\/.*\/?admin\/.*route\.tsx?$/
@@ -149,6 +152,18 @@ function database() {
     if (same.length > 1) error('db-migration', f, `another migration is already named ${name}`)
     if (/\b(CREATE TABLE|ADD COLUMN|CREATE( UNIQUE)? INDEX)\b/i.test(read(f))) {
       warn('db-migration', f, 'new tables, columns and indexes go in the schema files, not a migration')
+    }
+  }
+  const byHand = present.filter(f => DB_BY_HAND.test(f.path))
+  if (mirror || !byHand.length) return
+  const brought = ['deploy/k8s/db/manual.sql', ...git(['ls-files', '--cached', '--others', '--exclude-standard', '*/migrations/*.sql'], cwd).split('\n')]
+    .map(read).join('\n')
+  for (const { path: f, from } of byHand) {
+    const before = tryGit(['show', `${base}:${local(from ?? f)}`], cwd) ?? ''
+    const names = addedLines(f).map(l => l.match(DB_BY_HAND_NAME)?.slice(1).find(Boolean)).filter(Boolean)
+    for (const name of new Set(names)) {
+      const named = new RegExp(`\\b${name}\\b`)
+      if (!named.test(before) && !named.test(brought)) error('db-release', f, `${name}: the release adds no foreign keys, functions or triggers to the main database by itself; add it to deploy/k8s/db/manual.sql or a migration`)
     }
   }
 }
