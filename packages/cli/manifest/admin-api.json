@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "51a02a69ec848df44bd54571eea2b657eb33db05fcca4b795ad139dfc9b5d8a4",
+ "manifestHash": "c514b49ef2dd47dd0badf2c20654612eab4c95423bbff05402202a5bc39e5989",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -24470,6 +24470,228 @@
    "command": "integrations razorpay-create"
   },
   {
+   "id": "admin GET /api/admin/integrations/ship24",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/integrations/ship24",
+   "gatewayPath": "/v1/admin/integrations/ship24",
+   "file": "admin-service/src/app/api/(admin)/admin/integrations/ship24/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "credentials:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "credentials:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "summary": "Get ship24 (integrations)",
+   "command": "integrations ship24"
+  },
+  {
+   "id": "admin POST /api/admin/integrations/ship24",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/integrations/ship24",
+   "gatewayPath": "/v1/admin/integrations/ship24",
+   "file": "admin-service/src/app/api/(admin)/admin/integrations/ship24/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "credentials:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "credentials:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "anyOf": [
+     {
+      "type": "object",
+      "properties": {
+       "action": {
+        "const": "test",
+        "type": "string"
+       }
+      },
+      "required": [
+       "action"
+      ]
+     },
+     {
+      "type": "object",
+      "properties": {
+       "action": {
+        "const": "save",
+        "type": "string"
+       },
+       "api_key": {
+        "type": "string",
+        "minLength": 8,
+        "maxLength": 200
+       },
+       "webhook_secret": {
+        "type": "string",
+        "maxLength": 200
+       }
+      },
+      "required": [
+       "action",
+       "api_key"
+      ]
+     }
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "Submit ship24 (integrations)",
+   "command": "integrations ship24-create"
+  },
+  {
+   "id": "admin DELETE /api/admin/integrations/ship24",
+   "host": "admin",
+   "method": "DELETE",
+   "path": "/api/admin/integrations/ship24",
+   "gatewayPath": "/v1/admin/integrations/ship24",
+   "file": "admin-service/src/app/api/(admin)/admin/integrations/ship24/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "credentials:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "credentials:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "noBody": true,
+   "summary": "Delete ship24 (integrations)",
+   "command": "integrations ship24-delete"
+  },
+  {
+   "id": "admin GET /api/admin/integrations/stripe",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/integrations/stripe",
+   "gatewayPath": "/v1/admin/integrations/stripe",
+   "file": "admin-service/src/app/api/(admin)/admin/integrations/stripe/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "financial:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "financial:read"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "summary": "Get stripe (integrations)",
+   "command": "integrations stripe"
+  },
+  {
+   "id": "admin POST /api/admin/integrations/stripe",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/integrations/stripe",
+   "gatewayPath": "/v1/admin/integrations/stripe",
+   "file": "admin-service/src/app/api/(admin)/admin/integrations/stripe/route.ts",
+   "pathParams": [],
+   "query": [
+    "action"
+   ],
+   "queryParams": [
+    {
+     "name": "action",
+     "required": true,
+     "schema": {
+      "type": "string",
+      "enum": [
+       "test"
+      ]
+     }
+    }
+   ],
+   "scope": "financial:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "financial:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "noBody": true,
+   "summary": "`?action=test`: the saved key against Stripe.",
+   "command": "integrations stripe-create"
+  },
+  {
+   "id": "admin PUT /api/admin/integrations/stripe",
+   "host": "admin",
+   "method": "PUT",
+   "path": "/api/admin/integrations/stripe",
+   "gatewayPath": "/v1/admin/integrations/stripe",
+   "file": "admin-service/src/app/api/(admin)/admin/integrations/stripe/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "financial:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "credentials:write",
+    "financial:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "restricted_key": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 300
+     },
+     "webhook_secret": {
+      "type": "string",
+      "maxLength": 300
+     }
+    },
+    "required": [
+     "restricted_key"
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "Saves the key after Stripe accepts it. A blank signing secret keeps the saved one.",
+   "command": "integrations stripe-update"
+  },
+  {
+   "id": "admin DELETE /api/admin/integrations/stripe",
+   "host": "admin",
+   "method": "DELETE",
+   "path": "/api/admin/integrations/stripe",
+   "gatewayPath": "/v1/admin/integrations/stripe",
+   "file": "admin-service/src/app/api/(admin)/admin/integrations/stripe/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "financial:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "credentials:write",
+    "financial:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "noBody": true,
+   "summary": "Disconnects: checkout stops offering Stripe at once. Late webhooks are refused from then on.",
+   "command": "integrations stripe-delete"
+  },
+  {
    "id": "admin POST /api/admin/integrations/sync",
    "host": "admin",
    "method": "POST",
@@ -48356,6 +48578,10 @@
          "configuration_set": {
           "type": "string",
           "maxLength": 400
+         },
+         "countries": {
+          "type": "string",
+          "maxLength": 400
          }
         },
         "required": [
@@ -68294,6 +68520,10 @@
          "configuration_set": {
           "type": "string",
           "maxLength": 400
+         },
+         "countries": {
+          "type": "string",
+          "maxLength": 400
          }
         },
         "required": [
@@ -70997,6 +71227,28 @@
         "costInr",
         "feeInr",
         "exact"
+       ]
+      }
+     },
+     "abroad": {
+      "type": "object",
+      "additionalProperties": {
+       "type": "object",
+       "properties": {
+        "smsUsd": {
+         "type": "number",
+         "minimum": 0,
+         "maximum": 1
+        },
+        "whatsappUsd": {
+         "type": "number",
+         "minimum": 0,
+         "maximum": 1
+        }
+       },
+       "required": [
+        "smsUsd",
+        "whatsappUsd"
        ]
       }
      }
@@ -77790,7 +78042,13 @@
        "ml",
        "mr",
        "bn",
-       "gu"
+       "gu",
+       "es",
+       "pt",
+       "fr",
+       "de",
+       "id",
+       "ar"
       ]
      }
     }
