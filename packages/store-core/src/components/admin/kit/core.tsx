@@ -84,7 +84,7 @@ export function Kpi({
   if (look) icon = look.hideIcon ? null : (look.icon ?? icon)
   href = look?.href ?? href
   const good = delta == null ? null : invert ? delta < 0 : delta > 0
-  const cls = `kpi-card min-w-0 bg-surface-elevated border rounded-xl px-3 py-2.5 sm:px-4 flex flex-col gap-0.5 ${highlight ? 'border-accent-500/50' : 'border-border-default'} ${href ? 'hover:border-accent-400 transition-colors' : ''}`
+  const cls = `kpi-card min-w-0 bg-surface-elevated border rounded-xl px-3 py-2.5 sm:px-4 max-md:px-4 flex flex-col gap-0.5 ${highlight ? 'border-accent-500/50' : 'border-border-default'} ${href ? 'hover:border-accent-400 transition-colors' : ''}`
   const [text, lead] = look?.size === 'l' ? ['text-2xl', 'leading-8'] : look?.size === 's' ? ['text-base', 'leading-6'] : ['text-lg', 'leading-7']
   const inner = (
     <>
@@ -115,11 +115,11 @@ export function Kpi({
     </>
   )
   return href ? (
-    <Link href={href} {...cardProps(slot)} className={cls} style={tintOf(look)}>
+    <Link href={href} {...cardProps(slot)} data-list-card="" className={cls} style={tintOf(look)}>
       {inner}
     </Link>
   ) : (
-    <div {...cardProps(slot)} className={cls} style={tintOf(look)}>{inner}</div>
+    <div {...cardProps(slot)} data-list-card="" className={cls} style={tintOf(look)}>{inner}</div>
   )
 }
 

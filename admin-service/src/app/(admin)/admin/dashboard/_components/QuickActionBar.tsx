@@ -52,7 +52,7 @@ export default function QuickActionBar({ primary, more, host }: { primary: Actio
   const actions = expanded ? [...primary, ...more] : primary
 
   return (
-    <div data-tour="dashboard.quick" className="bg-surface-elevated rounded-xl border border-border-default p-2">
+    <div data-tour="dashboard.quick" className="bg-surface-elevated rounded-xl border border-border-default p-2 max-md:p-4">
       <div className="grid grid-cols-4 sm:grid-cols-6 lg:grid-cols-8 gap-1">
         {actions.map(a => (
           <Tile key={a.path} {...a} host={host} />

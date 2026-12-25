@@ -687,7 +687,7 @@ export default function InventoryOverviewTab() {
   const days = data.period.days
 
   return (
-    <div className={`space-y-5 ${loading ? 'opacity-70 transition-opacity' : ''}`}>
+    <div className={`space-y-5 max-md:space-y-4 ${loading ? 'opacity-70 transition-opacity' : ''}`}>
       <div className="flex items-start gap-2">
         <div className="flex-1 min-w-0">
           <PeriodPicker value={range} today={today} onChange={setRange} />

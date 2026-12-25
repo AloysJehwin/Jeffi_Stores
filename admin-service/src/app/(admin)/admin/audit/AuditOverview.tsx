@@ -74,7 +74,7 @@ export default function AuditOverview() {
               />
             ))}
           </WidgetArea>
-          <WidgetArea area="audit.overview.attention" kind="blocks" cols={3} className="grid grid-cols-1 gap-3 lg:grid-cols-3">
+          <WidgetArea area="audit.overview.attention" kind="blocks" cols={3} className="grid grid-cols-1 gap-3 max-md:gap-4 lg:grid-cols-3">
             <AttentionList items={data.attention.map(a => ({ ...a, href: a.href && href(a.href) }))} />
             <Section title={t('audit.overview.byMember')}>
               <ul className="space-y-1.5 text-sm">
