@@ -1181,8 +1181,6 @@
     "close": "Cerrar",
     "generate": "Generar",
     "generating": "Generando…",
-    "regenerate": "Volver a generar",
-    "useThis": "Usar este",
     "quality": {
       "standard": "Estándar",
       "premium": "Premium"

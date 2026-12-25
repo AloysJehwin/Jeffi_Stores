@@ -2,25 +2,22 @@
 
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { useTranslations } from 'next-intl'
-import { Images, ImageUp, Loader2, Search, Sparkles, Wallet } from 'lucide-react'
+import { Images, ImageUp, Loader2, Search, Sparkles } from 'lucide-react'
+import { intoView } from '@/components/admin/ai/useMade'
 import { Dialog } from '@/components/admin/kit/dialog'
 import { STOCK_SOURCES } from '@/lib/ai/stock-credits'
 import type { PictureShape, SpotPicture } from '@/lib/showcase/spots'
-import type { PhotoHit, PicturePrice } from '@controller/lib/showcase-builder/pictures'
-import { showcasePrice } from '../../../dashboard/showcase/hosting-text'
+import type { PhotoHit } from '@controller/lib/showcase-builder/pictures'
 import { Segmented } from '../../../_ui'
-import { errorCls, fieldInput, fieldLabel, fieldRow, noteCls, primaryBtn, secondaryBtn } from '../../ui'
+import { errorCls, fieldInput, fieldLabel, fieldRow, noteCls, primaryBtn } from '../../ui'
+import { BASE, MakeFooter, MakePane, send, useMakePicture } from './MakePicture'
 import { uploadShowcaseImage } from './useShowcaseDetails'
 
 // Choosing one picture for a Showcase: a free photo (Pexels and Pixabay), one made by AI for a flat price from the
 // wallet, or the owner's own file. `own` places (their work) take only their own file.
 
 type Tab = 'photos' | 'ai' | 'upload'
-const BASE = '/api/ecom/onboard/showcase/pictures'
 const ACCEPT = 'image/png,image/jpeg,image/webp'
-
-// Pictures made in this visit, per site: one paid for is still there after the dialog closes.
-const madeHere = new Map<string, SpotPicture[]>()
 
 interface Props {
   onClose: () => void
@@ -35,15 +32,10 @@ interface Props {
   siteId: string | null
 }
 
-async function send(url: string, body: object) {
-  const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
-  return { ok: res.ok, data: (await res.json().catch(() => ({}))) as Record<string, any> }
-}
-
 export default function PictureDialog({ onClose, onPick, subject, shape = 'landscape', own = false, uploadKind, siteId }: Props) {
   const t = useTranslations('controller.ecom')
   const [tab, setTab] = useState<Tab>(own ? 'upload' : 'photos')
-  // What is being fetched or saved: a photo's id, 'make', 'upload' or 'use'.
+  // What is being fetched or saved: a photo's id, 'upload' or 'use'.
   const [busy, setBusy] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const open = useRef(true)
@@ -70,6 +62,8 @@ export default function PictureDialog({ onClose, onPick, subject, shape = 'lands
       if (open.current) setBusy(null)
     }
   }
+  const maker = useMakePicture({ shown: tab === 'ai', subject, shape, siteId, fail: setError })
+  const use = (pic: SpotPicture) => void run('use', () => place(pic))
 
   return (
     <Dialog
@@ -79,6 +73,7 @@ export default function PictureDialog({ onClose, onPick, subject, shape = 'lands
       dismissible={!busy}
       title={t('showcase.picture.title')}
       description={subject ? t('showcase.picture.forWhat', { subject }) : undefined}
+      footer={tab === 'ai' && siteId ? <MakeFooter maker={maker} busy={busy} onUse={use} /> : undefined}
     >
       <div className="space-y-4">
         {!own && (
@@ -98,7 +93,7 @@ export default function PictureDialog({ onClose, onPick, subject, shape = 'lands
           />
         )}
         {error && (
-          <p role="alert" className={`break-words text-sm ${errorCls}`}>
+          <p role="alert" ref={intoView} className={`break-words text-sm ${errorCls}`}>
             {error}
           </p>
         )}
@@ -109,7 +104,7 @@ export default function PictureDialog({ onClose, onPick, subject, shape = 'lands
               <Photos subject={subject} shape={shape} busy={busy} run={run} place={place} fail={setError} />
             </div>
             <div hidden={tab !== 'ai'}>
-              <MakeOne shown={tab === 'ai'} subject={subject} shape={shape} siteId={siteId} busy={busy} run={run} place={place} fail={setError} />
+              {siteId ? <MakePane maker={maker} onUse={use} /> : <p className={`${noteCls} org-sand text-foreground-secondary`}>{t('showcase.picture.needDraft')}</p>}
             </div>
           </>
         )}
@@ -237,97 +232,6 @@ function Photos({ subject, shape, busy, run, place, fail }: PaneProps & { subjec
         )
       )}
       <p className="text-xs text-foreground-muted">{t.rich('showcase.picture.freeNote', { pexels: library('pexels'), pixabay: library('pixabay') })}</p>
-    </div>
-  )
-}
-
-function MakeOne({ shown, subject, shape, siteId, busy, run, place, fail }: PaneProps & { shown: boolean; subject: string; shape: PictureShape; siteId: string | null }) {
-  const t = useTranslations('controller.ecom')
-  const [words, setWords] = useState(subject)
-  const [price, setPrice] = useState<PicturePrice | null>(null)
-  const [made, setMade] = useState<SpotPicture[]>(() => (siteId ? (madeHere.get(siteId) ?? []) : []))
-
-  const load = useCallback(async () => {
-    if (!siteId) return
-    const p = await fetch(`${BASE}/generate?${new URLSearchParams({ siteId })}`, { cache: 'no-store' })
-      .then(r => (r.ok ? r.json() : null))
-      .catch(() => null)
-    if (typeof p?.priceInr === 'number') setPrice(p)
-  }, [siteId])
-  // Back from adding money in another tab, the balance is read again.
-  useEffect(() => {
-    if (!shown) return
-    void load()
-    const again = () => void load()
-    window.addEventListener('focus', again)
-    return () => window.removeEventListener('focus', again)
-  }, [shown, load])
-
-  const cost = price ? showcasePrice(price.priceInr) : ''
-  const short = price?.canPay === false
-  const make = () =>
-    run('make', async () => {
-      const { ok, data } = await send(`${BASE}/generate`, { siteId, words: words.trim(), shape, priceInr: price!.priceInr }).catch(() => ({ ok: false, data: {} as Record<string, any> }))
-      if (ok && typeof data.url === 'string') {
-        const pic = { image: data.url, alt: typeof data.alt === 'string' ? data.alt : '' }
-        madeHere.set(siteId!, [pic, ...(madeHere.get(siteId!) ?? [])])
-        setMade(madeHere.get(siteId!)!)
-        return void load()
-      }
-      if (data.code === 'price_changed' && typeof data.priceInr === 'number') {
-        setPrice(p => ({ ...p!, priceInr: data.priceInr }))
-        return fail(t('showcase.picture.priceChanged', { price: showcasePrice(data.priceInr) }))
-      }
-      if (data.code === 'wallet_low') return setPrice(p => ({ ...p!, canPay: false, ...(typeof data.balanceInr === 'number' ? { balanceInr: data.balanceInr } : {}) }))
-      fail(data.code === 'words' ? t('showcase.picture.wordsRefused') : data.code === 'wallet_unavailable' ? t('showcase.picture.walletDown') : t('showcase.picture.makeFailed'))
-    })
-
-  if (!siteId) return <p className={`${noteCls} org-sand text-foreground-secondary`}>{t('showcase.picture.needDraft')}</p>
-  return (
-    <div className="space-y-4">
-      <div>
-        <label htmlFor="picture-words" className={fieldLabel}>
-          {t('showcase.picture.wordsLabel')}
-        </label>
-        <textarea id="picture-words" className={`${fieldInput} h-24 resize-y`} maxLength={400} placeholder={t('showcase.picture.wordsPlaceholder')} value={words} onChange={e => setWords(e.target.value)} />
-      </div>
-      {short && (
-        <div role="alert" className={`${noteCls} org-peach flex flex-col gap-3 sm:flex-row sm:items-center`}>
-          <Wallet className="h-5 w-5 shrink-0 org-brown" aria-hidden />
-          <p className="min-w-0 flex-1 break-words text-foreground">{t('showcase.picture.walletLow', { price: cost })}</p>
-          <a href={price.topUpUrl} target="_blank" rel="noopener noreferrer" className={`${secondaryBtn} max-sm:w-full`}>
-            {t('showcase.studio.addMoney')}
-          </a>
-        </div>
-      )}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="min-w-0 text-xs text-foreground-muted">
-          {price && t('showcase.picture.priceNote', { price: cost })}
-          {price?.balanceInr !== undefined && ` ${t('showcase.picture.balance', { balance: showcasePrice(price.balanceInr) })}`}
-        </p>
-        <button type="button" onClick={() => void make()} disabled={!!busy || !price || short || words.trim().length < 3} className={`${primaryBtn} max-sm:w-full`}>
-          {busy === 'make' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
-          {busy === 'make' ? t('showcase.picture.making') : price ? t('showcase.picture.make', { price: cost }) : t('showcase.picture.ai')}
-        </button>
-      </div>
-      {made.length > 0 && (
-        <div>
-          <h3 className="mb-2 text-sm font-semibold text-foreground">{t('showcase.picture.made')}</h3>
-          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            {made.map(p => (
-              <li key={p.image} className="overflow-hidden rounded-xl border border-border-default bg-surface motion-safe:animate-fade-in">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={p.image} alt={p.alt ?? ''} className="aspect-[4/3] w-full bg-surface-secondary object-contain" />
-                <div className="p-3">
-                  <button type="button" disabled={!!busy} onClick={() => void run('use', () => place(p))} className={`${secondaryBtn} w-full`}>
-                    {t('showcase.picture.useMade')}
-                  </button>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
     </div>
   )
 }

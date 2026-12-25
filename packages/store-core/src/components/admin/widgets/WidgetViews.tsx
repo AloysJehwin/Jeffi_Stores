@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { TrendingDown, TrendingUp } from 'lucide-react'
 import { currencySymbol } from '@jeffi/i18n'
 import { CardSlotContext, cardProps, tintOf, useCardSlot } from '@/components/admin/kit/card-slot'
-import { Kpi, NoteMark } from '@/components/admin/kit/core'
+import { Kpi, NoteMark, TitleIcon } from '@/components/admin/kit/core'
 import { DonutSplit, RankedBars, TrendChart, type ChartPoint, type SeriesDef } from '@/components/admin/kit/charts'
 import { PLATFORM_CURRENCY } from '@/hooks/usePlatformMoney'
 import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
@@ -28,7 +28,7 @@ export function WidgetCard({ title, hint, action, children }: { title: string; h
     <div {...cardProps(slot)} className="h-full min-w-0 bg-surface-elevated rounded-xl border border-border-default p-4 sm:p-5 flex flex-col" style={tintOf(look)}>
       <div className="flex flex-wrap items-baseline justify-between gap-2 mb-3">
         <h3 className="min-w-0 break-words text-sm font-semibold text-foreground">
-          {look?.icon && !look.hideIcon && <span className="me-1.5 inline-flex align-[-0.15em] text-foreground-muted [&_svg]:h-4 [&_svg]:w-4">{look.icon}</span>}
+          <TitleIcon look={look} />
           {look?.href ? (
             <Link href={look.href} className="hover:text-accent-500">
               {title}

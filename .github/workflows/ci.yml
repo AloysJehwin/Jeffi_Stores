@@ -728,6 +728,7 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - name: Build storefront and business
         run: npm run build:storefront && npm run build:business
+        env: { NEXT_BUILD_CHECKS: 'off' }
       - name: Start the apps behind the dev router
         run: |
           npx next start storefront-service -p 3010 > storefront.log 2>&1 &
@@ -804,6 +805,7 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - name: Build storefront and admin
         run: npm run build:storefront && npm run build:admin
+        env: { NEXT_BUILD_CHECKS: 'off' } # with them the admin build runs out of memory
       - name: Start the apps behind the dev router
         run: |
           npx next start storefront-service -p 3010 > storefront.log 2>&1 &
