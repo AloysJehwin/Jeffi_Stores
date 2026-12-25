@@ -138,6 +138,7 @@ const TENANT = {
   id: TENANT_ID,
   slug: 'acme',
   display_name: 'Acme Store',
+  status: 'pending_approval',
   plan: 'basic',
   billing_interval: 'monthly',
   razorpay_linked_account_id: null,
@@ -562,6 +563,7 @@ describe('POST /api/admin/ecom/kyc/[tenantId]/approve', () => {
   it('takes the store path for a services workspace applying for a store', async () => {
     vi.mocked(getTenant).mockResolvedValue({
       ...TENANT,
+      status: 'active',
       service_types: ['messaging'],
       store_request: 'pending_approval',
     } as any)
@@ -572,6 +574,32 @@ describe('POST /api/admin/ecom/kyc/[tenantId]/approve', () => {
     expect(approveKyc).toHaveBeenCalledWith(TENANT_ID, ADMIN.email)
     expect(createLinkedAccount).toHaveBeenCalled()
     expect(reviewServiceApproval).not.toHaveBeenCalled()
+  })
+
+  // --- Only a store that is waiting ---
+
+  it.each([
+    { status: 'awaiting_payment' },
+    { status: 'rejected' },
+    { status: 'active', service_types: ['messaging'], store_request: 'awaiting_payment' },
+  ])('approves again after a failed payment link or a rejection: %j', async tenant => {
+    vi.mocked(getTenant).mockResolvedValue({ ...TENANT, ...tenant } as any)
+    expect((await POST(postReq({ paymentRequired: false }), params)).status).toBe(200)
+    expect(startStore).toHaveBeenCalledWith({ id: TENANT_ID, store_request: tenant.store_request ? 'awaiting_payment' : null })
+  })
+
+  it.each([
+    { status: 'active' },
+    { status: 'provisioning' },
+    { status: 'suspended' },
+    { status: 'terminated' },
+    { status: 'active', service_types: ['messaging', 'store'], store_request: 'provisioning' },
+  ])('leaves a store that moved on alone, even with force: %j', async tenant => {
+    vi.mocked(getTenant).mockResolvedValue({ ...TENANT, ...tenant } as any)
+    const res = await POST(postReq({ paymentRequired: false, force: true }), params)
+    expect(res.status).toBe(409)
+    expect(await res.json()).toEqual({ error: "This store isn't waiting for approval any more. Refresh the page." })
+    for (const write of [approveKyc, setPaymentRequired, createLinkedAccount, startStore, startStoreSubscription, sendKycApprovedEmail]) expect(write).not.toHaveBeenCalled()
   })
 })
 
