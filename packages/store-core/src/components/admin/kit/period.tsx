@@ -17,10 +17,10 @@ import { useLiveRefresh } from '@/lib/client/live-refresh'
 // Shared pieces for admin overview tabs: the period bar (presets + custom, kept in ?from&to), a
 // loader that only ever returns data fetched for the current URL, and the needs-attention list.
 
-/** Today and the financial year's first month on the store's clock (India's while no region is known). */
-function useStoreDay(): { today: string; fyStartMonth?: number } {
+/** Today, the financial year's first month and the zone on the store's clock (India's while no region is known). */
+export function useStoreDay(): { today: string; fyStartMonth?: number; timeZone?: string } {
   const region = useStoreConfig().region
-  return { today: istToday(new Date(), region?.timeZone), fyStartMonth: region?.fyStartMonth }
+  return { today: istToday(new Date(), region?.timeZone), fyStartMonth: region?.fyStartMonth, timeZone: region?.timeZone }
 }
 
 /** The period from ?from&to (default 30 days) and a setter that keeps other query params. */
