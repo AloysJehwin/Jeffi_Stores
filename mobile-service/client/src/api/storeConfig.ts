@@ -30,5 +30,7 @@ export interface StoreConfig {
 export async function getStoreConfig(): Promise<StoreConfig> {
   const config = await api<StoreConfig>('/api/store-config')
   useRegionStore.getState().set(config?.region)
+  // Abroad the app takes no online payment, so it sells no digital products there; the web shop may (Stripe).
+  if (config?.region && !config.region.isIndia) return { ...config, flags: { ...config.flags, digitalProductsEnabled: false } }
   return config
 }
