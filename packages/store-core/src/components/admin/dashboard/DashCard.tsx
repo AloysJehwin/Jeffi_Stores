@@ -32,7 +32,7 @@ export function DashCard({ title, hint, action, onClick, ariaLabel, className = 
       aria-label={ariaLabel}
       onClick={onClick}
       onKeyDown={interactive ? onKey : undefined}
-      className={`min-w-0 rounded-2xl bg-surface-elevated p-4 sm:p-5 ${CARD_SHADOW} ${interactive ? 'cursor-pointer text-left transition-transform duration-200 hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500' : ''} ${className}`}
+      className={`min-w-0 rounded-2xl bg-surface-elevated p-4 sm:p-5 ${CARD_SHADOW} ${interactive ? 'cursor-pointer text-start transition-transform duration-200 hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500' : ''} ${className}`}
     >
       {(title || action) && (
         <header className="mb-3 flex items-start justify-between gap-2">

@@ -94,7 +94,7 @@ export function TrendLines({
   const xStep = months.length <= 8 ? 1 : Math.ceil(months.length / 7)
 
   return (
-    <div className="w-full">
+    <div dir="ltr" className="w-full">
       <div className="overflow-x-auto">
         <div className="relative min-w-[320px]" style={{ aspectRatio: `${VIEW_W} / ${VIEW_H}` }}>
           <svg
@@ -194,7 +194,7 @@ export function TrendLines({
                 <div key={l.key} className="flex items-center gap-1.5 whitespace-nowrap">
                   <span className="inline-block w-2 h-2 rounded-full shrink-0" style={{ background: l.color }} />
                   <span className="text-foreground-muted">{l.label}</span>
-                  <span className="ml-auto font-semibold tabular-nums text-foreground">
+                  <span className="ms-auto font-semibold tabular-nums text-foreground">
                     {rsCompact(l.points[hover], currency)}
                   </span>
                 </div>
@@ -498,14 +498,14 @@ export function TrendChart({
         ))}
       </div>
 
-      <div className="overflow-x-auto -mx-4 px-4">
+      <div dir="ltr" className="overflow-x-auto -mx-4 px-4">
       <div className="relative min-w-[640px]" style={{ height }}>
         {hasMoney && (
-          <div className="absolute left-0 top-0 w-9" style={{ bottom: 20 }}>
+          <div className="absolute start-0 top-0 w-9" style={{ bottom: 20 }}>
             {Array.from({ length: GRID + 1 }, (_, t) => (
               <span
                 key={`ly${t}`}
-                className="absolute right-1 -translate-y-1/2 text-[10px] tabular-nums text-foreground-muted"
+                className="absolute end-1 -translate-y-1/2 text-[10px] tabular-nums text-foreground-muted"
                 style={{ top: `${gridPY(t)}%` }}
               >
                 {compact((leftMax * t) / GRID)}
@@ -514,11 +514,11 @@ export function TrendChart({
           </div>
         )}
         {hasCount && (
-          <div className="absolute right-0 top-0 w-9" style={{ bottom: 20 }}>
+          <div className="absolute end-0 top-0 w-9" style={{ bottom: 20 }}>
             {Array.from({ length: GRID + 1 }, (_, t) => (
               <span
                 key={`ry${t}`}
-                className="absolute left-1 -translate-y-1/2 text-[10px] tabular-nums text-foreground-muted"
+                className="absolute start-1 -translate-y-1/2 text-[10px] tabular-nums text-foreground-muted"
                 style={{ top: `${gridPY(t)}%` }}
               >
                 {compact((rightMax * t) / GRID)}
@@ -871,7 +871,7 @@ export function RankedBars({
               />
             </div>
           </div>
-          <div className="text-right shrink-0">
+          <div className="text-end shrink-0">
             <p className="text-xs font-semibold text-foreground tabular-nums">
               {it.sub || tk('charts.valueUnit', { value: numStr(it.value, currency), unit: unitWord })}
             </p>

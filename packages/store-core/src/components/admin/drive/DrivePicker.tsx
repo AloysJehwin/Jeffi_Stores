@@ -150,7 +150,7 @@ export default function DrivePicker({
       footer={
         multiple ? (
           <>
-            <span className="mr-auto text-xs text-foreground-muted">{picked.length ? t('drive.selected', { count: picked.length }) : multiple ? t('drive.picker.pickUpTo', { max }) : ''}</span>
+            <span className="me-auto text-xs text-foreground-muted">{picked.length ? t('drive.selected', { count: picked.length }) : multiple ? t('drive.picker.pickUpTo', { max }) : ''}</span>
             <button type="button" onClick={onClose} className="control-md border border-border-default text-foreground-secondary hover:bg-surface-secondary">
               {tc('actions.cancel')}
             </button>
@@ -182,8 +182,8 @@ export default function DrivePicker({
             ))}
           </nav>
           <div className="relative w-full sm:w-56">
-            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-foreground-muted" />
-            <input value={search} onChange={e => setSearch(e.target.value)} placeholder={folder === 'root' ? t('drive.picker.searchAll') : t('drive.searchFolder')} className={`${fieldInputCls} w-full pl-8`} />
+            <Search className="pointer-events-none absolute start-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-foreground-muted" />
+            <input value={search} onChange={e => setSearch(e.target.value)} placeholder={folder === 'root' ? t('drive.picker.searchAll') : t('drive.searchFolder')} className={`${fieldInputCls} w-full ps-8`} />
           </div>
           <div className="w-36">
             <AdminSelect value={kind} onChange={v => setKind(v as DriveKind | '')} options={kindOptions} />

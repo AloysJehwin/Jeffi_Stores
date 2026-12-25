@@ -246,7 +246,7 @@ export default function OpsEmailCard({
                       <p className="text-sm font-medium text-foreground">
                         {label}
                         {lock && (
-                          <span className="ml-2 inline-flex items-center gap-1 text-xs font-normal text-foreground-muted">
+                          <span className="ms-2 inline-flex items-center gap-1 text-xs font-normal text-foreground-muted">
                             <Lock className="h-3 w-3" /> {lock}
                           </span>
                         )}

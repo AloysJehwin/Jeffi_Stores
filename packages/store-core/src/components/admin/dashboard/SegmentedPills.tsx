@@ -1,6 +1,7 @@
 'use client'
 
 import { useRef, type KeyboardEvent } from 'react'
+import { arrowStep } from '@/lib/shared/reading-direction'
 
 export interface PillOption<T extends string = string> {
   value: T
@@ -21,9 +22,10 @@ export function SegmentedPills<T extends string = string>({ options, value, onCh
   const refs = useRef<(HTMLButtonElement | null)[]>([])
   const onKey = (e: KeyboardEvent, i: number) => {
     const n = options.length
+    const step = arrowStep(e.key, e.currentTarget as Element)
     let next = -1
-    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') next = (i + 1) % n
-    else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') next = (i - 1 + n) % n
+    if (step === 1 || e.key === 'ArrowDown') next = (i + 1) % n
+    else if (step === -1 || e.key === 'ArrowUp') next = (i - 1 + n) % n
     else if (e.key === 'Home') next = 0
     else if (e.key === 'End') next = n - 1
     if (next < 0) return

@@ -216,7 +216,7 @@ export default function CustomerNotes({
                 {t('notes.filesSelected', { count: files.length, n: formatNumber(files.length) })}
               </span>
             )}
-            <label className="flex items-center gap-2 text-xs text-foreground-secondary ml-auto">
+            <label className="flex items-center gap-2 text-xs text-foreground-secondary ms-auto">
               <input type="checkbox" checked={shared} onChange={e => setShared(e.target.checked)} className="rounded" />
               {t('notes.shareWithCustomer')}
             </label>

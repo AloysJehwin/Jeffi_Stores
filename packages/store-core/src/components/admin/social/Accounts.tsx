@@ -100,7 +100,7 @@ export default function Accounts({
                     .filter(Boolean)
                     .join(', ')}
                 </span>
-                <div className="ml-auto flex flex-wrap items-center gap-2">
+                <div className="ms-auto flex flex-wrap items-center gap-2">
                   {meta ? (
                     <span className="text-xs text-foreground-muted">
                       {t('socialPosts.accounts.metaNote')}

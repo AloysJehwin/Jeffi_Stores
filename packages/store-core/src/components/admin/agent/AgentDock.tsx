@@ -124,12 +124,12 @@ export default function AgentDock() {
         <button
           type="button"
           onClick={toggleAgent}
-          className="fixed z-40 right-4 bottom-[max(1rem,env(safe-area-inset-bottom))] w-12 h-12 rounded-full shadow-lg bg-gradient-to-br from-accent-500 to-secondary-500 text-white hidden md:flex items-center justify-center hover:scale-105 transition-transform focus:outline-none focus:ring-2 focus:ring-accent-500 focus:ring-offset-2"
+          className="fixed z-40 end-4 bottom-[max(1rem,env(safe-area-inset-bottom))] w-12 h-12 rounded-full shadow-lg bg-gradient-to-br from-accent-500 to-secondary-500 text-white hidden md:flex items-center justify-center hover:scale-105 transition-transform focus:outline-none focus:ring-2 focus:ring-accent-500 focus:ring-offset-2"
           title={t('agent.assistant')}
           aria-label={t('agent.open')}
         >
           <Bot className="w-5 h-5" />
-          {chat.loading && <span className="absolute top-0.5 right-0.5 w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse" />}
+          {chat.loading && <span className="absolute top-0.5 end-0.5 w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse" />}
         </button>
       )}
 
@@ -138,7 +138,7 @@ export default function AgentDock() {
           ref={dialogRef}
           role="dialog"
           aria-label={t('agent.assistant')}
-          className="fixed z-50 inset-0 sm:inset-auto sm:right-4 sm:bottom-4 sm:w-[420px] sm:h-[min(640px,calc(100dvh-5rem))] flex flex-col bg-surface-elevated sm:rounded-2xl border border-border-default shadow-2xl overflow-hidden pt-[env(safe-area-inset-top)] sm:pt-0"
+          className="fixed z-50 inset-0 sm:inset-auto sm:end-4 sm:bottom-4 sm:w-[420px] sm:h-[min(640px,calc(100dvh-5rem))] flex flex-col bg-surface-elevated sm:rounded-2xl border border-border-default shadow-2xl overflow-hidden pt-[env(safe-area-inset-top)] sm:pt-0"
         >
           <Suspense fallback={null}>
             <FilterCount onChange={setFilters} />

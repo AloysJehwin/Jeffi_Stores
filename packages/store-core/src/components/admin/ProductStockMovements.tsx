@@ -98,16 +98,16 @@ export default function ProductStockMovements({ productId }: { productId: string
               <table className="table-stack min-w-full text-sm">
                 <thead className="bg-surface-secondary border-b border-border-default">
                   <tr>
-                    <th className="px-4 py-2 text-left text-xs font-medium text-foreground-secondary">{cols.date}</th>
-                    <th className="px-4 py-2 text-left text-xs font-medium text-foreground-secondary">{cols.type}</th>
-                    <th className="px-4 py-2 text-left text-xs font-medium text-foreground-secondary">{cols.variant}</th>
-                    <th className="px-4 py-2 text-right text-xs font-medium text-foreground-secondary">{cols.qtyChange}</th>
-                    <th className="px-4 py-2 text-right text-xs font-medium text-foreground-secondary">{cols.stockAfter}</th>
-                    <th className="px-4 py-2 text-left text-xs font-medium text-foreground-secondary">{cols.reference}</th>
-                    <th className="px-4 py-2 text-left text-xs font-medium text-foreground-secondary">
+                    <th className="px-4 py-2 text-start text-xs font-medium text-foreground-secondary">{cols.date}</th>
+                    <th className="px-4 py-2 text-start text-xs font-medium text-foreground-secondary">{cols.type}</th>
+                    <th className="px-4 py-2 text-start text-xs font-medium text-foreground-secondary">{cols.variant}</th>
+                    <th className="px-4 py-2 text-end text-xs font-medium text-foreground-secondary">{cols.qtyChange}</th>
+                    <th className="px-4 py-2 text-end text-xs font-medium text-foreground-secondary">{cols.stockAfter}</th>
+                    <th className="px-4 py-2 text-start text-xs font-medium text-foreground-secondary">{cols.reference}</th>
+                    <th className="px-4 py-2 text-start text-xs font-medium text-foreground-secondary">
                       {cols.batchSerial}
                     </th>
-                    <th className="px-4 py-2 text-left text-xs font-medium text-foreground-secondary">{cols.notes}</th>
+                    <th className="px-4 py-2 text-start text-xs font-medium text-foreground-secondary">{cols.notes}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border-default">
@@ -129,12 +129,12 @@ export default function ProductStockMovements({ productId }: { productId: string
                       <td data-label={cols.variant} className="px-4 py-2 text-foreground-secondary">{tx.variant_name || '—'}</td>
                       <td
                         data-label={cols.qtyChange}
-                        className={`px-4 py-2 text-right font-mono font-medium ${tx.quantity_change > 0 ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'}`}
+                        className={`px-4 py-2 text-end font-mono font-medium ${tx.quantity_change > 0 ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'}`}
                       >
                         {tx.quantity_change > 0 ? '+' : ''}
                         {tx.quantity_change}
                       </td>
-                      <td data-label={cols.stockAfter} className="px-4 py-2 text-right font-mono text-foreground-secondary">
+                      <td data-label={cols.stockAfter} className="px-4 py-2 text-end font-mono text-foreground-secondary">
                         {tx.quantity_after ?? '—'}
                       </td>
                       <td data-label={cols.reference} className="px-4 py-2 whitespace-nowrap">

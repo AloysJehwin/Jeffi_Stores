@@ -122,11 +122,11 @@ export default function DirectMessages({ reloadKey }: { reloadKey: number }) {
         <ul className="space-y-2">
           {data.threads.map(th => (
             <li key={th.id} className="rounded-lg border border-border-default p-3 space-y-2">
-              <button type="button" className="w-full text-left space-y-1" onClick={() => (openId === th.id ? setOpenId(null) : open(th.id))}>
+              <button type="button" className="w-full text-start space-y-1" onClick={() => (openId === th.id ? setOpenId(null) : open(th.id))}>
                 <div className="flex items-center gap-2 flex-wrap text-sm">
                   <span className="min-w-0 font-medium [overflow-wrap:anywhere]">{th.withName ?? t('socialPosts.inbox.someone')}</span>
                   {!th.windowOpen && <Badge>{t('socialPosts.messages.windowClosed')}</Badge>}
-                  <span className="text-xs text-foreground-muted ml-auto">{when(th.updatedAt, timeZone)}</span>
+                  <span className="text-xs text-foreground-muted ms-auto">{when(th.updatedAt, timeZone)}</span>
                 </div>
                 {th.lastText && <p className="text-sm text-foreground-muted truncate" title={th.lastText}>{th.lastText}</p>}
               </button>
@@ -171,7 +171,7 @@ export default function DirectMessages({ reloadKey }: { reloadKey: number }) {
                             <textarea
                               rows={2}
                               maxLength={1000}
-                              className={`${inputCls} pr-9`}
+                              className={`${inputCls} pe-9`}
                               value={text}
                               onChange={e => setText(e.target.value)}
                               placeholder={t('socialPosts.messages.write')}

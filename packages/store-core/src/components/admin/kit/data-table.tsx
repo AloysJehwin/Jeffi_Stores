@@ -182,14 +182,14 @@ export function DataToolbar({ search, filters = [], activeExtra = 0, clear = [],
               set({ [param]: q.trim() || null })
             }}
           >
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-foreground-muted" />
+            <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-foreground-muted" />
             <input
               name={param}
               value={q}
               onChange={e => setQ(e.target.value)}
               placeholder={search.placeholder}
               aria-label={tc('actions.search')}
-              className="field-md w-full border border-border-default bg-surface-elevated pl-9 text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500/40"
+              className="field-md w-full border border-border-default bg-surface-elevated ps-9 text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500/40"
             />
           </form>
         ))}
@@ -210,7 +210,7 @@ export function DataToolbar({ search, filters = [], activeExtra = 0, clear = [],
           <span className="max-md:sr-only">{tc('actions.clear')}</span>
         </button>
       )}
-      {children && <div className="ml-auto flex items-center gap-2 shrink-0 max-md:max-w-full max-md:flex-wrap max-md:justify-end">{children}</div>}
+      {children && <div className="ms-auto flex items-center gap-2 shrink-0 max-md:max-w-full max-md:flex-wrap max-md:justify-end">{children}</div>}
     </div>
   )
 }
@@ -266,12 +266,12 @@ const DataRow = memo(function DataRow<T>({ r, k, cols, selectable, isSelected, o
         </td>
       )}
       {cols.map(c => (
-        <td key={c.key} className={`${c.wrap ? 'min-w-[8rem] whitespace-normal [overflow-wrap:anywhere]' : 'whitespace-nowrap'} px-3 py-2.5 align-middle ${c.num ? 'text-right tabular-nums' : ''} ${c.hideBelow ? HIDE[c.hideBelow] : ''} ${c.className ?? ''}`}>
+        <td key={c.key} className={`${c.wrap ? 'min-w-[8rem] whitespace-normal [overflow-wrap:anywhere]' : 'whitespace-nowrap'} px-3 py-2.5 align-middle ${c.num ? 'text-end tabular-nums' : ''} ${c.hideBelow ? HIDE[c.hideBelow] : ''} ${c.className ?? ''}`}>
           {c.render(r)}
         </td>
       ))}
       {rowActions && (
-        <td className="px-3 py-2.5 text-right" onClick={e => e.stopPropagation()}>
+        <td className="px-3 py-2.5 text-end" onClick={e => e.stopPropagation()}>
           <RowActions actions={rowActions(r)} size="sm" />
         </td>
       )}
@@ -386,17 +386,17 @@ export function DataTable<T>(props: DataTableProps<T>) {
       <div className="flex flex-wrap items-center gap-2">
         {search && (
           <div className="relative min-w-[200px] flex-1">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-foreground-muted" />
+            <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-foreground-muted" />
             <input
               value={q}
               onChange={e => setQ(e.target.value)}
               placeholder={search.placeholder}
               aria-label={tc('actions.search')}
-              className="field-md w-full border border-border-default bg-surface-elevated pl-9 text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500/40"
+              className="field-md w-full border border-border-default bg-surface-elevated ps-9 text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500/40"
             />
           </div>
         )}
-        {toolbar && <div className="ml-auto flex flex-wrap items-center gap-2">{toolbar}</div>}
+        {toolbar && <div className="ms-auto flex flex-wrap items-center gap-2">{toolbar}</div>}
       </div>
     )
   ) : null
@@ -454,7 +454,7 @@ export function DataTable<T>(props: DataTableProps<T>) {
                       <th
                         key={c.key}
                         aria-sort={s === 'asc' ? 'ascending' : s === 'desc' ? 'descending' : undefined}
-                        className={`whitespace-nowrap px-3 py-2.5 font-medium ${c.num ? 'text-right' : 'text-left'} ${c.hideBelow ? HIDE[c.hideBelow] : ''} ${sortable ? 'cursor-pointer select-none hover:text-foreground' : ''}`}
+                        className={`whitespace-nowrap px-3 py-2.5 font-medium ${c.num ? 'text-end' : 'text-start'} ${c.hideBelow ? HIDE[c.hideBelow] : ''} ${sortable ? 'cursor-pointer select-none hover:text-foreground' : ''}`}
                         onClick={() => sortable && onHeader(c)}
                       >
                         <span className={`inline-flex items-center gap-1 ${c.num ? 'flex-row-reverse' : ''}`}>
@@ -465,7 +465,7 @@ export function DataTable<T>(props: DataTableProps<T>) {
                     )
                   })}
                   {rowActions && (
-                    <th className="px-3 py-2.5 text-right font-medium">
+                    <th className="px-3 py-2.5 text-end font-medium">
                       <span className="sr-only">{t('table.actions')}</span>
                     </th>
                   )}
@@ -495,7 +495,7 @@ export function DataTable<T>(props: DataTableProps<T>) {
           {bulkActions.map(a => (
             <BulkButton key={a.key} a={a} rows={selectedRows} done={() => setSelected(new Set())} />
           ))}
-          <button type="button" onClick={() => setSelected(new Set())} className="ml-auto text-xs text-foreground-muted hover:text-foreground">
+          <button type="button" onClick={() => setSelected(new Set())} className="ms-auto text-xs text-foreground-muted hover:text-foreground">
             {t('table.clearSelection')}
           </button>
         </div>

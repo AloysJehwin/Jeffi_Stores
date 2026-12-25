@@ -140,7 +140,7 @@ export function Dialog({ open, onClose, title, description, size = 'md', footer,
             {description && <p className="mt-0.5 break-words text-xs text-foreground-muted">{description}</p>}
           </div>
           {(headerActions || !hideClose) && (
-            <div className="-mr-1 -mt-1 flex shrink-0 items-center gap-1">
+            <div className="-me-1 -mt-1 flex shrink-0 items-center gap-1">
               {headerActions}
               {!hideClose && (
                 <button type="button" onClick={onClose} aria-label={tc('actions.close')} className="control-sm control-icon relative hit-44 text-foreground-muted hover:bg-surface-secondary hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500">
@@ -276,7 +276,7 @@ export function Sheet({ open, onClose, title, description, footer, children }: S
             </h2>
             {description && <p className="mt-0.5 break-words text-xs text-foreground-muted">{description}</p>}
           </div>
-          <button type="button" onClick={onClose} aria-label={tc('actions.close')} className="control-sm control-icon relative hit-44 -mr-1 text-foreground-muted hover:bg-surface-secondary hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500">
+          <button type="button" onClick={onClose} aria-label={tc('actions.close')} className="control-sm control-icon relative hit-44 -me-1 text-foreground-muted hover:bg-surface-secondary hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500">
             <X className="h-4 w-4" />
           </button>
         </div>

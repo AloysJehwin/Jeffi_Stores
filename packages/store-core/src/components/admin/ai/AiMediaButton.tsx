@@ -252,7 +252,7 @@ function AiMediaDialog({
                 value={prompt}
                 onChange={e => setPrompt(e.target.value)}
                 rows={3}
-                className="w-full rounded-lg border border-border-default bg-surface-primary px-3 py-2 pr-16 text-sm"
+                className="w-full rounded-lg border border-border-default bg-surface-primary px-3 py-2 pe-16 text-sm"
                 placeholder={t('ai.image.promptPlaceholder')}
               />
             </AIEnrichButton>

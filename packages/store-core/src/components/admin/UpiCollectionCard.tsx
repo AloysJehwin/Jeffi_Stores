@@ -8,6 +8,7 @@ import { formatDate } from '@jeffi/i18n'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { ActionButton, badgeCls, fieldInputCls, useActionToast, useOverviewData } from '@/components/admin/kit'
 import AdminSelect from './AdminSelect'
+import Ltr from '@/components/ui/Ltr'
 
 // GET /api/admin/integrations/upi (docs/plans/UPI_UPG_V2.md §4). Kept here so the card doesn't pull in server types.
 export interface UpiPhonePeInfo {
@@ -150,7 +151,7 @@ export default function UpiCollectionCard() {
 
   return (
     <div className="rounded-xl border border-border-default bg-surface-elevated">
-      <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left sm:px-5">
+      <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="flex w-full items-center justify-between gap-3 px-4 py-3 text-start sm:px-5">
         <span className="flex min-w-0 items-center gap-2">
           {open ? <ChevronDown className="h-4 w-4 shrink-0" /> : <ChevronRight className="h-4 w-4 shrink-0" />}
           <span className="shrink-0 text-sm font-semibold uppercase tracking-wide text-foreground">{t('integrations.upi.title')}</span>
@@ -187,7 +188,7 @@ export default function UpiCollectionCard() {
             <p className={subhead}>{t('integrations.upi.vpa')}</p>
             {vpaEdit === null ? (
               <div className="flex flex-wrap items-center gap-2">
-                {data.vpa ? <code className="break-all font-mono text-sm text-foreground">{data.vpa}</code> : <span className="text-xs text-red-600 dark:text-red-400">{t('integrations.upi.vpaNotSet')}</span>}
+                {data.vpa ? <code className="break-all font-mono text-sm text-foreground"><Ltr>{data.vpa}</Ltr></code> : <span className="text-xs text-red-600 dark:text-red-400">{t('integrations.upi.vpaNotSet')}</span>}
                 {data.vpa && (
                   <button type="button" title={t('integrations.upi.copyVpa')} aria-label={t('integrations.upi.copyVpa')} onClick={() => copy(data.vpa!)} className="control-sm control-icon shrink-0 border border-border-default">
                     <Copy className="h-3.5 w-3.5" />
@@ -263,7 +264,7 @@ export default function UpiCollectionCard() {
                   <Copy className="h-3.5 w-3.5" />
                 </button>
               </div>
-              <ol className="list-decimal space-y-1.5 pl-5 text-xs text-foreground-secondary">
+              <ol className="list-decimal space-y-1.5 ps-5 text-xs text-foreground-secondary">
                 <li>
                   {t.rich('integrations.upi.stepForwarding', { b: chunks => <span className="font-medium">{chunks}</span> })}
                 </li>

@@ -372,7 +372,7 @@ export default function BrochureModal({ open, mode, onClose }: Props) {
         onClick={e => e.stopPropagation()}
       >
         <div className="flex items-start justify-between px-5 pt-5 pb-4 border-b border-border-default shrink-0">
-          <div className="min-w-0 pr-4">
+          <div className="min-w-0 pe-4">
             <h2 className="text-base font-bold text-foreground leading-tight">{t('brochure.generate')}</h2>
             <p className="text-sm text-foreground-muted mt-0.5">
               {mode === 'category' ? t('brochure.intro.categories') : t('brochure.intro.brands')}
@@ -410,7 +410,7 @@ export default function BrochureModal({ open, mode, onClose }: Props) {
                   </button>
                 </div>
               </div>
-              <div className="space-y-0.5 h-[28rem] overflow-y-auto pr-1 border border-border-default rounded-lg p-1.5">
+              <div className="space-y-0.5 h-[28rem] overflow-y-auto pe-1 border border-border-default rounded-lg p-1.5">
                 {loadingFilters ? (
                   <div className="text-xs text-foreground-muted py-3 text-center">{t('brochure.loading')}</div>
                 ) : filterOptions.length === 0 ? (
@@ -462,7 +462,7 @@ export default function BrochureModal({ open, mode, onClose }: Props) {
                   </div>
                 )}
               </div>
-              <div className="space-y-0.5 h-[28rem] overflow-y-auto pr-1 border border-border-default rounded-lg p-1.5">
+              <div className="space-y-0.5 h-[28rem] overflow-y-auto pe-1 border border-border-default rounded-lg p-1.5">
                 {selectedFilters.size === 0 ? (
                   <div className="text-xs text-foreground-muted py-3 text-center px-2">
                     {mode === 'category' ? t('brochure.selectCategory') : t('brochure.selectBrand')}
@@ -559,7 +559,7 @@ export default function BrochureModal({ open, mode, onClose }: Props) {
                   onChange={e => setTitle(e.target.value)}
                   maxLength={120}
                   placeholder={t('brochure.titlePlaceholder')}
-                  className="w-full px-3 pr-8 h-control rounded-lg border border-border-default bg-surface-secondary text-foreground text-sm"
+                  className="w-full px-3 pe-8 h-control rounded-lg border border-border-default bg-surface-secondary text-foreground text-sm"
                 />
               </AIEnrichButton>
             </div>
@@ -582,7 +582,7 @@ export default function BrochureModal({ open, mode, onClose }: Props) {
                   onChange={e => setPromo(e.target.value)}
                   maxLength={140}
                   placeholder={t('brochure.promoPlaceholder')}
-                  className="w-full px-3 pr-8 h-control rounded-lg border border-border-default bg-surface-secondary text-foreground text-sm"
+                  className="w-full px-3 pe-8 h-control rounded-lg border border-border-default bg-surface-secondary text-foreground text-sm"
                 />
               </AIEnrichButton>
             </div>
@@ -764,7 +764,7 @@ function PreviewPageCard({
           <div className="text-[11px] font-bold uppercase leading-tight truncate">{storeName}</div>
           <div className="text-[8px] opacity-80 truncate">{title}</div>
         </div>
-        <div className="text-[8px] opacity-90 uppercase tracking-wide shrink-0 pl-2 pt-0.5">{heading}</div>
+        <div className="text-[8px] opacity-90 uppercase tracking-wide shrink-0 ps-2 pt-0.5">{heading}</div>
       </div>
 
       {/* body */}
@@ -821,7 +821,7 @@ function PreviewPageCard({
                 )}
               </div>
               {showPrices && (
-                <div className="shrink-0 text-right leading-tight">
+                <div className="shrink-0 text-end leading-tight">
                   {discountPct(p.mrp, p.base_price) > 0 && (
                     <div className="text-[6px] text-gray-400 line-through">{rs(p.mrp, currency)}</div>
                   )}

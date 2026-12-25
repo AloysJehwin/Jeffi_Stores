@@ -206,7 +206,7 @@ function PeriodMenu({
                   pick(id)
                   setOpen(false)
                 }}
-                className={`rounded-md px-2 py-1.5 text-left text-xs font-medium ${active === id ? 'bg-accent-500 text-white' : 'text-foreground-secondary hover:bg-surface-secondary'}`}
+                className={`rounded-md px-2 py-1.5 text-start text-xs font-medium ${active === id ? 'bg-accent-500 text-white' : 'text-foreground-secondary hover:bg-surface-secondary'}`}
               >
                 {label(id)}
               </button>

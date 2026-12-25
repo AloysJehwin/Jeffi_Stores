@@ -67,7 +67,7 @@ export function AddCategory({ channel, primary, onAdded }: { channel: StandardCh
       </FormButton>
     )
   return (
-    <div className="w-full space-y-3 text-left">
+    <div className="w-full space-y-3 text-start">
       <FormField label={t('channels.fieldMap.rail.blankFile', { channel: NAME[channel] })}>
         <FileButton aria-label={t('channels.fieldMap.rail.blankFile', { channel: NAME[channel] })} accept=".xlsx" showName disabled={busy} onFile={onFile} />
       </FormField>
@@ -101,14 +101,14 @@ export default function FieldMapRail({ channel, data, selected, onPick, searchTy
   const amazon = channel === 'amazon'
 
   return (
-    <nav aria-label={t('channels.fieldMap.rail.label')} className="flex max-h-56 min-h-0 shrink-0 flex-col gap-2 border-b border-border-default p-3 md:max-h-none md:w-64 md:border-b-0 md:border-r lg:w-72">
+    <nav aria-label={t('channels.fieldMap.rail.label')} className="flex max-h-56 min-h-0 shrink-0 flex-col gap-2 border-b border-border-default p-3 md:max-h-none md:w-64 md:border-b-0 md:border-e lg:w-72">
       {amazon ? (
         <SearchPick remote={searchTypes} onPick={o => onPick(o.value)} placeholder={t('channels.fieldMap.pickProductType')} />
       ) : (
         all.length > MANY && (
           <div className="relative">
-            <Search aria-hidden className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-foreground-muted" />
-            <TextInput value={q} onChange={e => setQ(e.target.value)} placeholder={t('channels.fieldMap.rail.search')} aria-label={t('channels.fieldMap.rail.search')} className="pl-8" />
+            <Search aria-hidden className="pointer-events-none absolute start-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-foreground-muted" />
+            <TextInput value={q} onChange={e => setQ(e.target.value)} placeholder={t('channels.fieldMap.rail.search')} aria-label={t('channels.fieldMap.rail.search')} className="ps-8" />
           </div>
         )
       )}
@@ -123,7 +123,7 @@ export default function FieldMapRail({ channel, data, selected, onPick, searchTy
                 type="button"
                 aria-current={on || undefined}
                 onClick={() => onPick(c.name)}
-                className={`flex w-full items-center gap-2 rounded-lg border-l-2 px-2.5 py-1.5 text-left text-sm transition-colors max-md:min-h-11 ${on ? 'border-accent-500 bg-accent-50 font-semibold text-accent-700 dark:text-accent-300' : 'border-transparent text-foreground-secondary hover:bg-surface-secondary hover:text-foreground'}`}
+                className={`flex w-full items-center gap-2 rounded-lg border-s-2 px-2.5 py-1.5 text-start text-sm transition-colors max-md:min-h-11 ${on ? 'border-accent-500 bg-accent-50 font-semibold text-accent-700 dark:text-accent-300' : 'border-transparent text-foreground-secondary hover:bg-surface-secondary hover:text-foreground'}`}
               >
                 <span className="min-w-0 flex-1 truncate" title={c.name}>{c.name}</span>
                 {c.total != null && c.total > 0 && (

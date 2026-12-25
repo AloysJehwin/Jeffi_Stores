@@ -41,7 +41,7 @@ export function ThroughputLines({ throughput, backlog, labels: labelsProp, ariaL
   const hot = idx != null ? throughput[idx] : null
   const left = idx != null ? (x(idx) / W) * 100 : 0
   return (
-    <div className={className}>
+    <div dir="ltr" className={className}>
       <div className="mb-2 flex items-center justify-between gap-2 text-[11px] text-foreground-muted">
         <span className="flex items-center gap-3">
           <span className="flex items-center gap-1">

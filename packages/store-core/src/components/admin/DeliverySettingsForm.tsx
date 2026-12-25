@@ -147,7 +147,7 @@ function Field({ label, hint, prefix, suffix, value, max, onChange, onBlur, savi
       {hint && <p className="text-xs text-foreground-muted mb-2">{hint}</p>}
       <div className="relative max-w-xs">
         {prefix && (
-          <span className="absolute left-3 top-1/2 -translate-y-1/2 text-foreground-secondary text-sm">{prefix}</span>
+          <span className="absolute start-3 top-1/2 -translate-y-1/2 text-foreground-secondary text-sm">{prefix}</span>
         )}
         <input
           type="number"
@@ -169,10 +169,10 @@ function Field({ label, hint, prefix, suffix, value, max, onChange, onBlur, savi
             onBlur()
           }}
           disabled={saving}
-          className={`w-full ${prefix ? 'pl-7' : 'pl-3'} ${suffix ? 'pr-9' : 'pr-3'} h-control text-sm border border-border-secondary rounded-lg bg-surface text-foreground focus:outline-none focus:ring-2 focus:ring-accent-500 disabled:opacity-60`}
+          className={`w-full ${prefix ? 'ps-7' : 'ps-3'} ${suffix ? 'pe-9' : 'pe-3'} h-control text-sm border border-border-secondary rounded-lg bg-surface text-foreground focus:outline-none focus:ring-2 focus:ring-accent-500 disabled:opacity-60`}
         />
         {suffix && (
-          <span className="absolute right-3 top-1/2 -translate-y-1/2 text-foreground-secondary text-sm">{suffix}</span>
+          <span className="absolute end-3 top-1/2 -translate-y-1/2 text-foreground-secondary text-sm">{suffix}</span>
         )}
       </div>
     </div>

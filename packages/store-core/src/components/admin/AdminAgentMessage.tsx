@@ -27,7 +27,7 @@ function MessageImage({ src, alt }: { src: string; alt: string }) {
       alt={alt}
       loading="lazy"
       referrerPolicy="no-referrer"
-      className="inline-block w-12 h-12 rounded border border-border-default object-cover align-middle mr-1"
+      className="inline-block w-12 h-12 rounded border border-border-default object-cover align-middle me-1"
     />
   )
 }
@@ -293,7 +293,7 @@ export default function AdminAgentMessage({ text, cursor }: { text: string; curs
             return <hr key={k} className="border-border-default" />
           case 'quote':
             return (
-              <blockquote key={k} className="border-l-2 border-border-default pl-3 text-foreground-muted whitespace-pre-wrap">
+              <blockquote key={k} className="border-s-2 border-border-default ps-3 text-foreground-muted whitespace-pre-wrap">
                 {renderInline(b.content.join('\n'), k)}
               </blockquote>
             )
@@ -317,7 +317,7 @@ export default function AdminAgentMessage({ text, cursor }: { text: string; curs
             )
           case 'ul':
             return (
-              <ul key={k} className="list-disc pl-5 space-y-0.5">
+              <ul key={k} className="list-disc ps-5 space-y-0.5">
                 {b.content.map((c, i) => (
                   <li key={`${k}-${i}`}>{renderInline(c, `${k}-${i}`)}</li>
                 ))}
@@ -325,7 +325,7 @@ export default function AdminAgentMessage({ text, cursor }: { text: string; curs
             )
           case 'ol':
             return (
-              <ol key={k} className="list-decimal pl-5 space-y-0.5">
+              <ol key={k} className="list-decimal ps-5 space-y-0.5">
                 {b.content.map((c, i) => (
                   <li key={`${k}-${i}`}>{renderInline(c, `${k}-${i}`)}</li>
                 ))}
@@ -347,7 +347,7 @@ export default function AdminAgentMessage({ text, cursor }: { text: string; curs
                   <thead>
                     <tr className="border-b border-border-default">
                       {b.cells![0].map((c, i) => (
-                        <th key={i} className="text-left font-semibold py-1.5 px-2">
+                        <th key={i} className="text-start font-semibold py-1.5 px-2">
                           {renderInline(c, `${k}-h${i}`)}
                         </th>
                       ))}

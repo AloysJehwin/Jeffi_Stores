@@ -721,7 +721,7 @@ export default function UnitsManager({
           <div>
             <span className="text-xs text-foreground-muted italic">{t('units.noUnit')}</span>
             {(isVariantScope || isSubVariantScope) && (
-              <span className="ml-2 text-xs text-foreground-muted">
+              <span className="ms-2 text-xs text-foreground-muted">
                 {isSubVariantScope ? t('units.inheritsFrom.variant') : t('units.inheritsFrom.product')}
               </span>
             )}
@@ -738,7 +738,7 @@ export default function UnitsManager({
           <div className="flex items-center justify-between">
             <h5 className="text-[11px] font-semibold uppercase tracking-wide text-foreground-muted">
               {t('units.additional')}
-              <span className="ml-1.5 text-[10px] font-normal normal-case text-foreground-muted/70">
+              <span className="ms-1.5 text-[10px] font-normal normal-case text-foreground-muted/70">
                 {t('units.additionalExample')}
               </span>
             </h5>
@@ -786,7 +786,7 @@ export default function UnitsManager({
                     )}
                   </div>
                   {!inherited && (
-                  <div className="flex items-center gap-1 ml-2 shrink-0">
+                  <div className="flex items-center gap-1 ms-2 shrink-0">
                     {!readOnly && (isDraft || !isSubVariantScope) && (
                       <button
                         type="button"
@@ -875,7 +875,7 @@ export default function UnitsManager({
                   {extraPredefined ? (
                     <div className={lockedCls} title={t('units.predefinedTitle')}>
                       <span className="text-foreground font-mono">{extraFactor}</span>
-                      <span className="ml-2 text-[10px] text-foreground-muted">{t('units.fixed')}</span>
+                      <span className="ms-2 text-[10px] text-foreground-muted">{t('units.fixed')}</span>
                     </div>
                   ) : (
                     <input
@@ -931,7 +931,7 @@ export default function UnitsManager({
                   <label className="block text-[10px] text-foreground-muted mb-0.5">{t('units.qtyStepLocked')}</label>
                   <div className={lockedCls}>
                     <span className="text-foreground font-mono">1</span>
-                    <span className="ml-2 text-[10px] text-foreground-muted">{t('units.fixed')}</span>
+                    <span className="ms-2 text-[10px] text-foreground-muted">{t('units.fixed')}</span>
                   </div>
                 </div>
               </div>

@@ -85,7 +85,7 @@ function Value({ v, strike }: { v: ShownValue; strike?: boolean }) {
     <span className={strike ? 'text-foreground-muted line-through decoration-foreground-muted/50' : 'text-foreground'}>
       {v.full && open ? <pre className="mt-1 whitespace-pre-wrap break-all text-[11px] font-mono">{v.full}</pre> : v.text}
       {v.full && (
-        <button type="button" onClick={() => setOpen(o => !o)} className="ml-1 text-[11px] text-accent-600 hover:underline no-underline">
+        <button type="button" onClick={() => setOpen(o => !o)} className="ms-1 text-[11px] text-accent-600 hover:underline no-underline">
           {open ? t('changeLog.less') : t('changeLog.more')}
         </button>
       )}
@@ -287,7 +287,7 @@ export default function ChangeLog({ kind, id, variant = 'card', title, preset, v
           type="button"
           onClick={() => setOpen(o => !o)}
           aria-expanded={open}
-          className="w-full flex items-center justify-between gap-2 px-4 sm:px-5 py-3 text-left hover:bg-surface-secondary/40 transition-colors"
+          className="w-full flex items-center justify-between gap-2 px-4 sm:px-5 py-3 text-start hover:bg-surface-secondary/40 transition-colors"
         >
           <span className="flex flex-wrap items-center gap-x-2 text-sm font-semibold text-foreground">
             <History className="w-4 h-4 shrink-0 text-foreground-muted" />

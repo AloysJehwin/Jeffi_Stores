@@ -78,7 +78,7 @@ export default function PhonePreview({
         </div>
         <div className="min-h-[260px] space-y-1 bg-white px-3 py-4">
           <p className="pb-2 text-center text-[10px] text-zinc-400">{t('templates.phone.smsToday', { time })}</p>
-          <div className="max-w-[80%] whitespace-pre-wrap break-words rounded-[18px] rounded-bl-[4px] bg-[#e9e9eb] px-3 py-2 text-[14px] leading-snug text-black"
+          <div className="max-w-[80%] whitespace-pre-wrap break-words rounded-[18px] rounded-es-[4px] bg-[#e9e9eb] px-3 py-2 text-[14px] leading-snug text-black"
             dangerouslySetInnerHTML={{ __html: fill(body, vars, '#007aff') || '&nbsp;' }} />
         </div>
       </div>
@@ -100,7 +100,7 @@ export default function PhonePreview({
       </div>
       <div className="min-h-[300px] space-y-1.5 bg-[#efeae2] px-2.5 py-3" style={{ backgroundImage: 'radial-gradient(rgba(0,0,0,.035) 1px, transparent 1px)', backgroundSize: '14px 14px' }}>
         <div className="mx-auto mb-2 w-fit rounded-md bg-white/90 px-2 py-0.5 text-[10px] text-[#54656f] shadow-sm">{t('templates.phone.today')}</div>
-        <div className="max-w-[88%] overflow-hidden rounded-lg rounded-tl-none bg-white shadow-sm">
+        <div className="max-w-[88%] overflow-hidden rounded-lg rounded-ss-none bg-white shadow-sm">
           {headerMedia && <div className="p-1"><Media url={headerMedia} className="h-36 w-full rounded-md" /></div>}
           <div className="px-2.5 pt-1.5 pb-1">
             <div className="whitespace-pre-wrap break-words text-[14px] leading-snug text-[#111b21]"

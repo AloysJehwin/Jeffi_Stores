@@ -107,7 +107,7 @@ export default function Inbox({ reloadKey }: { reloadKey: number }) {
                 <Badge>{t.has(`socialPosts.inbox.kind.${it.kind}`) ? t(`socialPosts.inbox.kind.${it.kind}`) : it.kind}</Badge>
                 <span className="min-w-0 font-medium [overflow-wrap:anywhere]">{it.author ?? t('socialPosts.inbox.someone')}</span>
                 {it.kind === 'review' && it.rating != null && <Stars n={it.rating} />}
-                <span className="text-xs text-foreground-muted ml-auto">{when(it.created_at, timeZone)}</span>
+                <span className="text-xs text-foreground-muted ms-auto">{when(it.created_at, timeZone)}</span>
               </div>
               {it.text && <p className="text-sm whitespace-pre-line break-words">{it.text}</p>}
               {it.post_caption && (
@@ -148,7 +148,7 @@ export default function Inbox({ reloadKey }: { reloadKey: number }) {
                   >
                     <textarea
                       rows={2}
-                      className={`${inputCls} pr-8`}
+                      className={`${inputCls} pe-8`}
                       value={text}
                       onChange={e => setText(e.target.value)}
                       placeholder={t('socialPosts.inbox.writeReply')}

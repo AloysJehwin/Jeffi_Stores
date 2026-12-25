@@ -194,7 +194,7 @@ export default function BrandForm({
                   rows={3}
                   value={description}
                   onChange={e => setDescription(e.target.value)}
-                  className="pr-8"
+                  className="pe-8"
                   placeholder={t('brandForm.placeholders.description')}
                 />
               </AIEnrichButton>

@@ -39,7 +39,7 @@ export function Pager({ control, noun, className = '', dock = false }: { control
     // Lines up with the table cells (px-3). `dock`: a page-level list keeps its arrows clear of the
     // assistant's floating button (--dock-offset).
     <div
-      className={`flex flex-wrap items-center justify-between gap-2 pt-3 text-xs text-foreground-muted ${className || (dock ? 'pl-3 pr-[calc(0.75rem+var(--dock-offset,0px))]' : 'px-3')}`}
+      className={`flex flex-wrap items-center justify-between gap-2 pt-3 text-xs text-foreground-muted ${className || (dock ? 'ps-3 pe-[calc(0.75rem+var(--dock-offset,0px))]' : 'px-3')}`}
     >
       {error ? (
         <span role="alert" className="flex min-w-0 items-center gap-2 text-red-600 [overflow-wrap:anywhere] dark:text-red-400">

@@ -107,7 +107,7 @@ export default function ProductSupplierList({ suppliers, value, onChange, note }
                   </div>
                   <div className="w-28">
                     <div className="relative">
-                      <span className="absolute left-2 top-1/2 -translate-y-1/2 text-xs text-foreground-muted">{signOf(currency)}</span>
+                      <span className="absolute start-2 top-1/2 -translate-y-1/2 text-xs text-foreground-muted">{signOf(currency)}</span>
                       <input
                         type="number"
                         step="0.01"
@@ -115,7 +115,7 @@ export default function ProductSupplierList({ suppliers, value, onChange, note }
                         value={row.unit_cost}
                         onChange={e => update(i, { unit_cost: e.target.value })}
                         placeholder={t('productSuppliers.buyPrice')}
-                        className="w-full pl-5 pr-2 h-control-sm text-sm rounded border border-border-secondary bg-surface text-foreground focus:ring-2 focus:ring-accent-500 focus:border-transparent"
+                        className="w-full ps-5 pe-2 h-control-sm text-sm rounded border border-border-secondary bg-surface text-foreground focus:ring-2 focus:ring-accent-500 focus:border-transparent"
                       />
                     </div>
                   </div>
@@ -141,7 +141,7 @@ export default function ProductSupplierList({ suppliers, value, onChange, note }
                     <Trash2 className="w-4 h-4" />
                   </button>
                 </div>
-                <div className="flex flex-wrap items-center gap-2 mt-1.5 pl-0.5">
+                <div className="flex flex-wrap items-center gap-2 mt-1.5 ps-0.5">
                   <input
                     type="number"
                     step="0.01"

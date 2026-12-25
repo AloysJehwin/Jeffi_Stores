@@ -95,7 +95,7 @@ export default function CategoryFaqEditor({ categoryId, categoryName, disabled }
             <div className="min-w-0 flex-1">
               <AIEnrichButton fieldLabel="Category FAQ question" value={r.question} onChange={question => set(i, { question })} scope="categories:write" format="plain" maxLength={300} write
                 context={`A frequently asked question shown on the ${categoryName ? `"${categoryName}" ` : ''}product category page of the online store, phrased as a customer would ask it.`}>
-                <TextInput value={r.question} disabled={disabled} maxLength={300} onChange={e => set(i, { question: e.target.value })} placeholder={t('categoryForm.faq.question')} className="pr-9" />
+                <TextInput value={r.question} disabled={disabled} maxLength={300} onChange={e => set(i, { question: e.target.value })} placeholder={t('categoryForm.faq.question')} className="pe-9" />
               </AIEnrichButton>
             </div>
             <div className="flex h-control shrink-0 items-center gap-0.5">
@@ -112,7 +112,7 @@ export default function CategoryFaqEditor({ categoryId, categoryName, disabled }
           </div>
           <AIEnrichButton fieldLabel="Category FAQ answer" value={r.answer} onChange={answer => set(i, { answer })} scope="categories:write" format="plain" maxLength={2000} write multiline
             context={`The answer to a frequently asked question on the ${categoryName ? `"${categoryName}" ` : ''}product category page of the online store; helpful, accurate, plain text.${r.question ? ` Question: "${r.question}".` : ''}`}>
-            <TextArea value={r.answer} disabled={disabled} rows={2} maxLength={2000} onChange={e => set(i, { answer: e.target.value })} placeholder={t('categoryForm.faq.answer')} className="resize-y pr-9" />
+            <TextArea value={r.answer} disabled={disabled} rows={2} maxLength={2000} onChange={e => set(i, { answer: e.target.value })} placeholder={t('categoryForm.faq.answer')} className="resize-y pe-9" />
           </AIEnrichButton>
           <label className="flex items-center gap-2 text-xs text-foreground-secondary">
             <input type="checkbox" checked={r.published !== false} disabled={disabled} onChange={e => set(i, { published: e.target.checked })} />

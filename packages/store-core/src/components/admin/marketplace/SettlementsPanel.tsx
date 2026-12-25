@@ -75,7 +75,7 @@ const unsettledCols = (t: Translate): Col<UnsettledOrder>[] => [
         <span>
           {r.delivered_at ? when(r.delivered_at) : '-'}
           {d != null && d >= OVERDUE_DAYS && (
-            <span className="ml-1.5">
+            <span className="ms-1.5">
               <Badge tone="red">{t('marketplace.settlements.days', { count: d })}</Badge>
             </span>
           )}

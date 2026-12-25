@@ -115,7 +115,7 @@ export function FunnelView({ result }: { result: WidgetResult }) {
               <span className="min-w-0 truncate text-foreground-secondary">{name(s)}</span>
               <span className="shrink-0 tabular-nums font-semibold text-foreground">
                 {valueText(s.total, s.format)}
-                {step != null && <span className="ml-1.5 font-normal text-foreground-muted">{(step * 100).toFixed(0)}%</span>}
+                {step != null && <span className="ms-1.5 font-normal text-foreground-muted">{(step * 100).toFixed(0)}%</span>}
               </span>
             </div>
             <div className="mt-1 h-3 rounded bg-surface-secondary overflow-hidden">
@@ -157,10 +157,10 @@ export function TableView({ result, dimLabel, dimName }: { result: WidgetResult;
     <div className="overflow-x-auto">
       <table className="w-full text-sm">
         <thead>
-          <tr className="text-left text-xs text-foreground-muted border-b border-border-default">
-            {result.kind !== 'total' && <th className="py-2 pr-3 font-medium">{dimName}</th>}
+          <tr className="text-start text-xs text-foreground-muted border-b border-border-default">
+            {result.kind !== 'total' && <th className="py-2 pe-3 font-medium">{dimName}</th>}
             {result.series.map((s) => (
-              <th key={s.key} className="py-2 pl-3 font-medium text-right whitespace-nowrap">
+              <th key={s.key} className="py-2 ps-3 font-medium text-end whitespace-nowrap">
                 {name(s)}
               </th>
             ))}
@@ -169,9 +169,9 @@ export function TableView({ result, dimLabel, dimName }: { result: WidgetResult;
         <tbody>
           {rows.map((k, i) => (
             <tr key={k || i} className="border-b border-border-default last:border-0">
-              {result.kind !== 'total' && <td className="py-2 pr-3 text-foreground-secondary max-w-[16rem] truncate">{result.kind === 'time' ? k : keyName(k)}</td>}
+              {result.kind !== 'total' && <td className="py-2 pe-3 text-foreground-secondary max-w-[16rem] truncate">{result.kind === 'time' ? k : keyName(k)}</td>}
               {result.series.map((s) => (
-                <td key={s.key} className="py-2 pl-3 text-right tabular-nums text-foreground">
+                <td key={s.key} className="py-2 ps-3 text-end tabular-nums text-foreground">
                   {valueText(result.kind === 'total' ? s.total : s.values[i], s.format)}
                 </td>
               ))}

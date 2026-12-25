@@ -45,6 +45,7 @@ export function CompareArea({ points, format = nf, currentLabel: currentProp, pr
   const left = idx != null ? (x(idx) / W) * 100 : 0
   return (
     <div
+      dir="ltr"
       className={`relative ${className}`}
       tabIndex={0}
       role="group"
@@ -83,7 +84,7 @@ export function CompareArea({ points, format = nf, currentLabel: currentProp, pr
               <span className="opacity-70">{previousLabel}</span>
               <span className="tabular-nums">{format(hot!.previous)}</span>
             </div>
-            <div className="mt-1 text-right font-semibold tabular-nums">{change == null ? '–' : `${change > 0 ? '+' : ''}${change.toFixed(1)}%`}</div>
+            <div className="mt-1 text-end font-semibold tabular-nums">{change == null ? '–' : `${change > 0 ? '+' : ''}${change.toFixed(1)}%`}</div>
           </div>
         </>
       )}

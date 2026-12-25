@@ -61,7 +61,7 @@ const BUTTON = {
   default:
     'inline-flex min-h-8 max-md:min-h-11 items-center justify-center gap-1 rounded-lg border border-border-default bg-surface px-3 py-1 text-xs font-semibold text-foreground hover:bg-surface-secondary disabled:opacity-50',
   borderless:
-    'inline-flex min-w-0 items-center gap-1 self-start text-left text-xs text-accent-600 dark:text-accent-400 hover:underline disabled:opacity-50',
+    'inline-flex min-w-0 items-center gap-1 self-start text-start text-xs text-accent-600 dark:text-accent-400 hover:underline disabled:opacity-50',
 }
 const CARD_TONE: Record<string, string> = {
   info: 'border-blue-500/40 bg-blue-500/[0.04]',
@@ -299,7 +299,7 @@ function CardView({ props, buildChild, metadata }: ViewProps) {
 
 function DividerView({ props }: ViewProps) {
   return props.axis === 'vertical' ? (
-    <span role="separator" aria-orientation="vertical" className="w-px self-stretch border-l border-border-default" />
+    <span role="separator" aria-orientation="vertical" className="w-px self-stretch border-s border-border-default" />
   ) : (
     <hr className="w-full border-t border-border-default" />
   )

@@ -162,7 +162,7 @@ export function Heatmap({ cells }: { cells: { dow: number; hour: number; views: 
   const by = new Map(cells.map(c => [`${c.dow}-${c.hour}`, c.views]))
   const max = Math.max(1, ...cells.map(c => c.views))
   return (
-    <div className="relative">
+    <div dir="ltr" className="relative">
       <div className="overflow-x-auto">
         <div className="min-w-[560px] space-y-1">
           {days.map((d, i) => (
@@ -194,8 +194,8 @@ export function Heatmap({ cells }: { cells: { dow: number; hour: number; views: 
           </div>
         </div>
       </div>
-      <div className="md:hidden pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-surface-elevated to-transparent" />
-      <p className="md:hidden mt-2 text-[10px] text-foreground-muted text-right">{t('traffic.shared.swipe')}</p>
+      <div className="md:hidden pointer-events-none absolute inset-y-0 end-0 w-8 bg-gradient-to-l from-surface-elevated to-transparent" />
+      <p className="md:hidden mt-2 text-[10px] text-foreground-muted text-end">{t('traffic.shared.swipe')}</p>
     </div>
   )
 }

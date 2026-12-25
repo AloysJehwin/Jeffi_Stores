@@ -55,13 +55,13 @@ export default function EmojiPicker({ anchor, onPick, onClose }: { anchor: RefOb
     <Popover open anchor={anchor} placement="bottom-start" onDismiss={onClose} className="w-80 max-w-[calc(100vw-1rem)] bg-surface-elevated border border-border-default rounded-xl shadow-xl animate-fade-in">
       <div className="p-2 border-b border-border-default">
         <div className="relative">
-          <Search className="w-4 h-4 absolute left-2.5 top-1/2 -translate-y-1/2 text-foreground-muted" />
+          <Search className="w-4 h-4 absolute start-2.5 top-1/2 -translate-y-1/2 text-foreground-muted" />
           <input
             autoFocus
             value={q}
             onChange={e => setQ(e.target.value)}
             placeholder={t('templates.emoji.search')}
-            className="w-full pl-8 pr-3 py-1.5 text-sm border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500 focus:border-transparent"
+            className="w-full ps-8 pe-3 py-1.5 text-sm border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500 focus:border-transparent"
           />
         </div>
       </div>

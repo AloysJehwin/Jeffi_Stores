@@ -108,7 +108,7 @@ export default function PostGroup({ posts, onChange }: { posts: Post[]; onChange
                 <Badge tone={STATUS_TONE[p.status]}>{statusLabel(t, p.status)}</Badge>
                 {/* i18n-keys: admin.marketing.socialPosts.post.approvalBadge.* */}
                 {p.approval_status !== 'none' && <Badge tone={APPROVAL_TONE[p.approval_status]}>{t(`socialPosts.post.approvalBadge.${p.approval_status}`)}</Badge>}
-                <div className="ml-auto flex items-center gap-0.5 max-md:gap-4">
+                <div className="ms-auto flex items-center gap-0.5 max-md:gap-4">
                   {p.permalink && (
                     <IconButton icon={ExternalLink} size="sm" label={t('socialPosts.post.viewPost')} href={p.permalink} target="_blank" />
                   )}
@@ -245,7 +245,7 @@ function EditPost({ post, onDone }: { post: Post; onDone: (saved: boolean) => vo
           multiline
           context={`A ${label(post.platform)} post.`}
         >
-          <textarea rows={3} className={`${inputCls} pr-8`} value={caption} onChange={e => setCaption(e.target.value)} />
+          <textarea rows={3} className={`${inputCls} pe-8`} value={caption} onChange={e => setCaption(e.target.value)} />
         </AIEnrichButton>
       </div>
       <div>
@@ -265,7 +265,7 @@ function EditPost({ post, onDone }: { post: Post; onDone: (saved: boolean) => vo
               write
               context={`Title of a ${label(post.platform)} post.${caption ? ` Caption: ${caption.slice(0, 300)}` : ''}`}
             >
-              <input className={`${inputCls} pr-8`} value={title} onChange={e => setTitle(e.target.value)} />
+              <input className={`${inputCls} pe-8`} value={title} onChange={e => setTitle(e.target.value)} />
             </AIEnrichButton>
           </div>
         )}

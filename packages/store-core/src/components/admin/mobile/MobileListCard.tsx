@@ -21,7 +21,7 @@ interface MobileListCardProps {
 export default function MobileListCard({ children, accent, onTap, href, name, ariaLabel, className = '' }: MobileListCardProps) {
   const t = useTranslations('admin.kit')
   const prefersReduced = useReducedMotion()
-  const base = `bg-surface-elevated rounded-xl shadow-sm border p-4 w-full text-left ${accent ? 'border-yellow-400 dark:border-yellow-600' : 'border-border-default'}`
+  const base = `bg-surface-elevated rounded-xl shadow-sm border p-4 w-full text-start ${accent ? 'border-yellow-400 dark:border-yellow-600' : 'border-border-default'}`
   const press = prefersReduced ? undefined : { scale: 0.98 }
 
   if (href)
@@ -38,7 +38,7 @@ export default function MobileListCard({ children, accent, onTap, href, name, ar
           onClick={onTap}
           aria-haspopup="dialog"
           aria-label={name ? t('actions.moreFor', { name }) : t('actions.more')}
-          className="absolute right-1 top-1 z-10 flex h-11 w-11 items-center justify-center rounded-lg text-foreground-muted hover:bg-surface-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500"
+          className="absolute end-1 top-1 z-10 flex h-11 w-11 items-center justify-center rounded-lg text-foreground-muted hover:bg-surface-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500"
         >
           <MoreHorizontal className="h-5 w-5" aria-hidden="true" />
         </button>

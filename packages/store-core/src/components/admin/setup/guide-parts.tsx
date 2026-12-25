@@ -93,7 +93,7 @@ export const List = ({ items, ordered }: { items: string[]; ordered?: boolean })
   if (!items.length) return null
   const Tag = ordered ? 'ol' : 'ul'
   return (
-    <Tag className={`${ordered ? 'list-decimal' : 'list-disc'} pl-5 space-y-1 text-sm text-foreground-secondary`}>
+    <Tag className={`${ordered ? 'list-decimal' : 'list-disc'} ps-5 space-y-1 text-sm text-foreground-secondary`}>
       {items.map(i => (
         <li key={i}>{i}</li>
       ))}

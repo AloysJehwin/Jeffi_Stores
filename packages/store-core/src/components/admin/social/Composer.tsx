@@ -333,7 +333,7 @@ export default function Composer({
                   setProductName(item.label)
                 }}
                 placeholder={t('socialPosts.composer.productSearch')}
-                inputClassName={inputCls + ' pr-9'}
+                inputClassName={inputCls + ' pe-9'}
               />
             </div>
             )}
@@ -428,7 +428,7 @@ export default function Composer({
                 write
                 context={`Title of a YouTube video or Pinterest pin.${product ? ` Product: ${product.name}.` : service ? ` Service: ${service.name}.` : ''}${caption ? ` Caption: ${caption.slice(0, 300)}` : ''}`}
               >
-                <input className={`${inputCls} pr-8`} value={title} onChange={e => setTitle(e.target.value)} />
+                <input className={`${inputCls} pe-8`} value={title} onChange={e => setTitle(e.target.value)} />
               </AIEnrichButton>
             </div>
           )}
@@ -456,7 +456,7 @@ export default function Composer({
                 value={caption}
                 onChange={e => setCaption(e.target.value)}
                 rows={4}
-                className={inputCls + ' resize-y pr-8'}
+                className={inputCls + ' resize-y pe-8'}
                 placeholder={productId ? t('socialPosts.composer.captionBlank') : t('socialPosts.composer.captionWrite')}
               />
             </AIEnrichButton>

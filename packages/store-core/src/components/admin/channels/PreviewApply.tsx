@@ -93,7 +93,7 @@ export default function PreviewApply({
     >
       <div className="space-y-4">
         {shown?.problems?.length ? (
-          <ul className="rounded-lg border border-red-500/40 bg-red-500/5 px-4 py-3 text-sm list-disc pl-6 space-y-1">
+          <ul className="rounded-lg border border-red-500/40 bg-red-500/5 px-4 py-3 text-sm list-disc ps-6 space-y-1">
             {shown.problems.map(p => (
               <li key={p}>{p}</li>
             ))}

@@ -17,6 +17,7 @@ import type { ReturnDecision } from '@/lib/marketplace/adapter'
 import type { ReturnRow } from '@/lib/marketplace/console'
 import { CHANNEL_NAME, RETURN_STATUS, StatusPill, type Channel } from './queue-shared'
 import { useLiveRefresh } from '@/lib/client/live-refresh'
+import Ltr from '@/components/ui/Ltr'
 
 // Marketplace returns and RTOs. "Received / QC ok" brings the stock back (once); "QC failed"
 // records the return without restocking. Approve, reject and pickup show where the row allows them.
@@ -102,7 +103,7 @@ export default function MarketplaceReturns({ channel }: { channel: Channel | 'am
       <p className="text-foreground">{r.external_order_id ?? '-'}</p>
       {r.order_id && r.order_number && (
         <Link href={ap(`/admin/orders/${r.order_id}/view`)} className="text-xs text-accent-500 hover:underline">
-          #{r.order_number}
+          <Ltr>#{r.order_number}</Ltr>
         </Link>
       )}
     </div>

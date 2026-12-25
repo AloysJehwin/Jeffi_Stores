@@ -109,7 +109,7 @@ export default function RevenueTrendChart({ data: initial, query = '' }: { data:
         </div>
       ) : (
         <>
-          <div className={`relative flex-1 min-h-0 transition-opacity ${loading ? 'opacity-50' : ''}`}>
+          <div dir="ltr" className={`relative flex-1 min-h-0 transition-opacity ${loading ? 'opacity-50' : ''}`}>
             <svg viewBox={`0 0 ${VIEW_W} ${VIEW_H}`} className="w-full h-full" preserveAspectRatio="none">
               {yTicks.map((tick, i) => (
                 <g key={i}>
@@ -204,7 +204,7 @@ export default function RevenueTrendChart({ data: initial, query = '' }: { data:
                   <div key={s.source} className="flex items-center gap-1.5 whitespace-nowrap">
                     <span className="inline-block w-2 h-2 rounded-full" style={{ backgroundColor: s.color }} />
                     <span style={{ color: 'rgba(148,163,184,0.9)' }}>{s.label}</span>
-                    <span className="ml-auto font-medium">{`${sign}${formatters.number(Math.round(s.points[hover]))}`}</span>
+                    <span className="ms-auto font-medium">{`${sign}${formatters.number(Math.round(s.points[hover]))}`}</span>
                   </div>
                 ))}
               </div>

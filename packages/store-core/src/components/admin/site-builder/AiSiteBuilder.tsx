@@ -245,7 +245,7 @@ export default function AiSiteBuilder({ onOpen }: { onOpen: (draftId: string) =>
                   <span className="flex h-7 w-full items-center gap-1.5 rounded-md border border-border-default px-2" style={{ background: s.sample.bg }}>
                     <span className="h-2.5 w-7 rounded-sm" style={{ background: s.sample.primary }} />
                     <span className="h-2.5 w-2.5 rounded-full" style={{ background: s.sample.accent }} />
-                    <span className="ml-auto h-1.5 w-8 rounded-full" style={{ background: s.sample.ink }} />
+                    <span className="ms-auto h-1.5 w-8 rounded-full" style={{ background: s.sample.ink }} />
                   </span>
                 </Choice>
               ))}
@@ -286,12 +286,12 @@ function Choice({ on, onClick, title, blurb, inline, children }: { on: boolean; 
       role="radio"
       aria-checked={on}
       onClick={onClick}
-      className={`relative rounded-lg border text-left ${on ? 'border-accent-500 bg-surface' : 'border-border-default hover:border-accent-500/60'} ${inline ? 'inline-flex items-center gap-2 px-3 h-control' : 'flex flex-col items-start gap-1.5 p-2.5'}`}
+      className={`relative rounded-lg border text-start ${on ? 'border-accent-500 bg-surface' : 'border-border-default hover:border-accent-500/60'} ${inline ? 'inline-flex items-center gap-2 px-3 h-control' : 'flex flex-col items-start gap-1.5 p-2.5'}`}
     >
       {children}
       <span className="text-xs font-semibold text-foreground">{title}</span>
       {blurb && <span className="text-[11px] leading-snug text-foreground-muted">{blurb}</span>}
-      {on && <Check className={`w-3.5 h-3.5 text-accent-600 ${inline ? '' : 'absolute right-2 top-2'}`} aria-hidden />}
+      {on && <Check className={`w-3.5 h-3.5 text-accent-600 ${inline ? '' : 'absolute end-2 top-2'}`} aria-hidden />}
     </button>
   )
 }
@@ -300,7 +300,7 @@ function Swatches({ colours }: { colours: string[] }) {
   return (
     <span className="flex" aria-hidden>
       {colours.map((c, i) => (
-        <span key={i} className="-ml-1 h-4 w-4 rounded-full border-2 border-surface-elevated first:ml-0" style={{ background: c }} />
+        <span key={i} className="-ms-1 h-4 w-4 rounded-full border-2 border-surface-elevated first:ms-0" style={{ background: c }} />
       ))}
     </span>
   )

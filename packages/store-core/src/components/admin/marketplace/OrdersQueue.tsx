@@ -19,6 +19,7 @@ import type { QueueBucket, QueueOrderRow } from '@/lib/marketplace/console'
 import type { ChannelCounts, FulfilmentAction } from '@/lib/marketplace/fulfilment-contract'
 import type { OrderChannel } from '@/lib/marketplace/types'
 import { CHANNEL_NAME, Countdown, LOGISTICS_LABEL, StatusPill, useNow, type QueueChannel } from './queue-shared'
+import Ltr from '@/components/ui/Ltr'
 
 // The marketplace orders queue: New (accept by) -> To pack -> Ready to dispatch -> Shipped, plus
 // cancelled / returned. Actions go to the marketplace first; labels, invoices and manifests come
@@ -205,7 +206,7 @@ export default function OrdersQueue({
       <p className="font-medium text-foreground">{r.external_order_id}</p>
       {r.order_id && r.order_number && (
         <Link href={ap(`/admin/orders/${r.order_id}/view`)} className="text-xs text-accent-500 hover:underline">
-          #{r.order_number}
+          <Ltr>#{r.order_number}</Ltr>
         </Link>
       )}
     </div>
@@ -236,7 +237,7 @@ export default function OrdersQueue({
             {r.courier ? `${r.courier} ` : ''}
             {r.tracking_url ? (
               <a href={r.tracking_url} target="_blank" rel="noopener noreferrer" className="text-accent-500 hover:underline">
-                {r.tracking_number}
+                <Ltr>{r.tracking_number}</Ltr>
               </a>
             ) : (
               r.tracking_number
@@ -313,15 +314,15 @@ export default function OrdersQueue({
               >
                 {/* i18n-keys: admin.marketing.marketplace.queue.buckets.* */}
                 {t(`marketplace.queue.buckets.${id}`)}
-                {counts && <span className="ml-1.5 tabular-nums text-xs opacity-80">{counts[id]}</span>}
+                {counts && <span className="ms-1.5 tabular-nums text-xs opacity-80">{counts[id]}</span>}
               </button>
             )
           })}
         </div>
-        <div className="ml-auto flex w-full flex-wrap items-center gap-2 sm:w-auto">
+        <div className="ms-auto flex w-full flex-wrap items-center gap-2 sm:w-auto">
           <div className="relative min-w-0 flex-1 sm:w-64 sm:flex-none">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-foreground-muted" />
-            <input value={q} onChange={e => setQ(e.target.value)} placeholder={t('marketplace.queue.searchPlaceholder')} aria-label={t('marketplace.queue.searchLabel')} className={`${inputCls} pl-9`} />
+            <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-foreground-muted" />
+            <input value={q} onChange={e => setQ(e.target.value)} placeholder={t('marketplace.queue.searchPlaceholder')} aria-label={t('marketplace.queue.searchLabel')} className={`${inputCls} ps-9`} />
           </div>
           {!all && channel !== 'amazon' && <ExportButton exportKey={`${channel}.orders`} query={`q=${encodeURIComponent(search)}`} filters={{ buckets: [bucket] }} />}
           {actions}

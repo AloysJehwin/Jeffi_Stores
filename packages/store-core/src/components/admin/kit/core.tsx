@@ -13,6 +13,7 @@ import { badgeCls, type Tone } from './tones'
 import { Pager, usePagedRows, EMBEDDED_PAGE_SIZE } from './pager'
 import { useListLinkPending } from './list-busy'
 import { SortArrow, naturalDir, type SortType } from './list-sort'
+import { forward, scrolled } from '@/lib/shared/reading-direction'
 
 // Core admin kit: cards, KPIs, badges, tabs, the client table, fetch and number helpers.
 // Originally the channel consoles' building blocks (channels/ui re-exports this),
@@ -149,11 +150,11 @@ export function TabActionsPortal({ children }: { children: React.ReactNode }) {
 
 /** Tab bar with its actions (and any TabActionsPortal content, e.g. the period) on the same line. Tabs
  * scroll sideways when they overflow (no scrollbar, edge fades show there is more; a mouse wheel scrolls
- * them too); actions stay pinned on the right and only drop above the tabs when they alone fill the line.
+ * them too); actions stay pinned at the end and only drop above the tabs when they alone fill the line.
  * Phones: the tabs keep their own width, so actions that would squeeze them drop above instead. */
 export function TabStrip({ selected, actions, children }: { selected: string; actions?: React.ReactNode; children: React.ReactNode }) {
   const ref = useRef<HTMLDivElement>(null)
-  const [edges, setEdges] = useState({ left: false, right: false })
+  const [edges, setEdges] = useState({ start: false, end: false })
   const n = React.Children.count(children)
   const slot = useContext(TabSlotCtx)
   // The first bar inside a host takes the slot; nested bars keep their own actions only.
@@ -175,7 +176,7 @@ export function TabStrip({ selected, actions, children }: { selected: string; ac
   )
   const measure = () => {
     const el = ref.current
-    if (el) setEdges({ left: el.scrollLeft > 2, right: el.scrollLeft + el.clientWidth < el.scrollWidth - 2 })
+    if (el) setEdges({ start: scrolled(el) > 2, end: scrolled(el) + el.clientWidth < el.scrollWidth - 2 })
   }
   useEffect(() => {
     measure()
@@ -191,7 +192,7 @@ export function TabStrip({ selected, actions, children }: { selected: string; ac
     const onWheel = (e: WheelEvent) => {
       if (el.scrollWidth <= el.clientWidth || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return
       const before = el.scrollLeft
-      el.scrollLeft += e.deltaY
+      el.scrollLeft += e.deltaY * forward(el)
       if (el.scrollLeft !== before) e.preventDefault()
     }
     el.addEventListener('wheel', onWheel, { passive: false })
@@ -212,11 +213,11 @@ export function TabStrip({ selected, actions, children }: { selected: string; ac
         >
           {children}
         </div>
-        {edges.left && <div className="pointer-events-none absolute inset-y-0 left-0 w-8 bg-gradient-to-r from-surface-secondary to-transparent" />}
-        {edges.right && <div className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-surface-secondary to-transparent" />}
+        {edges.start && <div className="pointer-events-none absolute inset-y-0 start-0 w-8 bg-gradient-to-r rtl:bg-gradient-to-l from-surface-secondary to-transparent" />}
+        {edges.end && <div className="pointer-events-none absolute inset-y-0 end-0 w-8 bg-gradient-to-l rtl:bg-gradient-to-r from-surface-secondary to-transparent" />}
       </div>
       {(actions || slot) && (
-        <div className="ml-auto flex min-w-0 max-w-full shrink-0 flex-wrap items-center justify-end gap-1.5 pb-1.5">
+        <div className="ms-auto flex min-w-0 max-w-full shrink-0 flex-wrap items-center justify-end gap-1.5 pb-1.5">
           {actions}
           {slot && <span ref={slotRef} className="contents" />}
         </div>
@@ -554,7 +555,7 @@ export function Table<T>({ rows, cols, rowKey, empty, pageSize = EMBEDDED_PAGE_S
               {cols.map(c => (
                 <th
                   key={c.key}
-                  className={`py-2 px-2 font-medium whitespace-nowrap ${c.hideUnder ? HIDE_UNDER[c.hideUnder] : ''} ${c.num ? 'text-right' : 'text-left'} ${c.sort ? 'cursor-pointer select-none hover:text-foreground' : ''}`}
+                  className={`py-2 px-2 font-medium whitespace-nowrap ${c.hideUnder ? HIDE_UNDER[c.hideUnder] : ''} ${c.num ? 'text-end' : 'text-start'} ${c.sort ? 'cursor-pointer select-none hover:text-foreground' : ''}`}
                   onClick={() => {
                     if (!c.sort) return
                     // Same cycle as list headers: natural direction → flipped → cleared.
@@ -578,7 +579,7 @@ export function Table<T>({ rows, cols, rowKey, empty, pageSize = EMBEDDED_PAGE_S
             {shown.map(r => (
               <tr key={rowKey(r)} className="border-b border-border-default/60 last:border-0">
                 {cols.map(c => (
-                  <td key={c.key} className={`py-2 px-2 align-top ${colCls(c)} ${c.num ? 'text-right tabular-nums' : ''}`}>
+                  <td key={c.key} className={`py-2 px-2 align-top ${colCls(c)} ${c.num ? 'text-end tabular-nums' : ''}`}>
                     {c.render(r)}
                   </td>
                 ))}

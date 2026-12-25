@@ -65,7 +65,7 @@ export default function RazorpayAccountCard() {
 
   return (
     <div className="rounded-xl border border-border-default bg-surface-elevated">
-      <button type="button" onClick={() => setOpen(!open)} className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left">
+      <button type="button" onClick={() => setOpen(!open)} className="flex w-full items-center justify-between gap-3 px-4 py-3 text-start">
         <span className="flex min-w-0 items-center gap-2">
           {open ? <ChevronDown className="h-4 w-4 shrink-0" /> : <ChevronRight className="h-4 w-4 shrink-0" />}
           <span className="text-sm font-semibold text-foreground">{t('integrations.razorpay.title')}</span>

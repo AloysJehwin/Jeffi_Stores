@@ -245,8 +245,8 @@ export default function CatalogBarcodesPanel() {
               <h3 className="text-sm font-semibold text-foreground">{t('barcodes.brands.title')}</h3>
               {data.brands.length > 10 && (
                 <label className="relative block w-full sm:w-56">
-                  <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-foreground-muted" />
-                  <input value={q} onChange={e => setQ(e.target.value)} aria-label={t('barcodes.brands.search')} placeholder={t('barcodes.brands.search')} className="control-md w-full rounded-lg border border-border-default bg-surface-elevated pl-8 pr-2 text-sm" />
+                  <Search className="pointer-events-none absolute start-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-foreground-muted" />
+                  <input value={q} onChange={e => setQ(e.target.value)} aria-label={t('barcodes.brands.search')} placeholder={t('barcodes.brands.search')} className="control-md w-full rounded-lg border border-border-default bg-surface-elevated ps-8 pe-2 text-sm" />
                 </label>
               )}
             </div>
@@ -263,7 +263,7 @@ export default function CatalogBarcodesPanel() {
                       <div className="h-2 flex-1 overflow-hidden rounded-full bg-surface-secondary" role="img" aria-label={`${t('barcodes.coverage.withGtin')} ${n(b.withGtin)} / ${n(b.units)}`}>
                         <div className="h-full bg-green-500" style={{ width: `${b.units ? (b.withGtin / b.units) * 100 : 0}%` }} />
                       </div>
-                      <span className="w-20 shrink-0 text-right text-xs tabular-nums text-foreground-secondary">
+                      <span className="w-20 shrink-0 text-end text-xs tabular-nums text-foreground-secondary">
                         {n(b.withGtin)} <span className="text-foreground-muted">({pctOf(b.withGtin, b.units)})</span>
                       </span>
                     </div>

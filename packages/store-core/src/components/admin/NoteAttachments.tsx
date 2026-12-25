@@ -59,7 +59,7 @@ export default function NoteAttachments({
             className="max-w-full max-h-full rounded-lg shadow-2xl"
             onClick={e => e.stopPropagation()}
           />
-          <div className="absolute top-4 right-4 flex gap-2">
+          <div className="absolute top-4 end-4 flex gap-2">
             <a
               href={open.url}
               target="_blank"

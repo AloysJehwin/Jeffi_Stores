@@ -52,7 +52,7 @@ const chk = 'h-4 w-4 shrink-0 accent-accent-500'
 function Section({ title, hint, open, onToggle, children }: { title: string; hint?: ReactNode; open: boolean; onToggle: () => void; children: ReactNode }) {
   return (
     <section className={box}>
-      <button type="button" onClick={onToggle} aria-expanded={open} className="flex w-full items-center justify-between gap-3 px-3 py-2.5 text-left">
+      <button type="button" onClick={onToggle} aria-expanded={open} className="flex w-full items-center justify-between gap-3 px-3 py-2.5 text-start">
         <span className="text-sm font-medium text-foreground">{title}</span>
         <span className="flex min-w-0 items-center gap-2 text-xs text-foreground-muted">
           <span className="truncate">{hint}</span>
@@ -264,7 +264,7 @@ export function ExportDialog({ open, onClose, exportKey, query = '', range, filt
       description={schema ? t('shared.export.description') : undefined}
       footer={
         <>
-          {error && <p className="mr-auto min-w-0 text-sm text-red-600 dark:text-red-400 [overflow-wrap:anywhere]">{error}</p>}
+          {error && <p className="me-auto min-w-0 text-sm text-red-600 dark:text-red-400 [overflow-wrap:anywhere]">{error}</p>}
           <button type="button" onClick={close} className="control-md border border-border-default text-foreground hover:bg-surface-secondary">
             {tc('actions.cancel')}
           </button>
@@ -340,7 +340,7 @@ export function ExportDialog({ open, onClose, exportKey, query = '', range, filt
                     type="button"
                     aria-pressed={on}
                     onClick={() => set({ format: f })}
-                    className={`flex flex-col items-start gap-1 rounded-lg border p-2.5 text-left transition-colors ${on ? 'border-accent-500 bg-accent-500/5 ring-1 ring-accent-500' : 'border-border-default hover:bg-surface-secondary'}`}
+                    className={`flex flex-col items-start gap-1 rounded-lg border p-2.5 text-start transition-colors ${on ? 'border-accent-500 bg-accent-500/5 ring-1 ring-accent-500' : 'border-border-default hover:bg-surface-secondary'}`}
                   >
                     <Icon className={`h-5 w-5 ${on ? 'text-accent-600' : 'text-foreground-muted'}`} />
                     <span className="text-sm font-medium text-foreground">{FORMAT_LABELS[f]}</span>
@@ -364,7 +364,7 @@ export function ExportDialog({ open, onClose, exportKey, query = '', range, filt
                     <label key={s} className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-sm ${opts.scope === s ? 'border-accent-500 bg-accent-500/5' : 'border-border-default'} ${ok ? 'cursor-pointer' : 'cursor-not-allowed opacity-50'}`}>
                       <input type="radio" name="export-scope" checked={opts.scope === s} disabled={!ok} onChange={() => set({ scope: s })} className={chk} />
                       <span className="text-foreground">{SCOPE_LABELS[s]}</span>
-                      {k != null && <span className="ml-auto text-xs text-foreground-muted">{fmt.number(k)}</span>}
+                      {k != null && <span className="ms-auto text-xs text-foreground-muted">{fmt.number(k)}</span>}
                     </label>
                   )
                 })}
@@ -393,7 +393,7 @@ export function ExportDialog({ open, onClose, exportKey, query = '', range, filt
             ) : (
               t('shared.export.willExport', { count: fmt.number(n), noun })
             )}
-            {capped && <span className="ml-1 text-amber-600 dark:text-amber-400">{t('shared.export.capped', { format: FORMAT_LABELS[opts.format], cap: fmt.number(cap) })}</span>}
+            {capped && <span className="ms-1 text-amber-600 dark:text-amber-400">{t('shared.export.capped', { format: FORMAT_LABELS[opts.format], cap: fmt.number(cap) })}</span>}
           </p>
 
           {schema.filters.length > 0 && (
@@ -455,7 +455,7 @@ export function ExportDialog({ open, onClose, exportKey, query = '', range, filt
                 <RotateCcw className="h-3 w-3" /> {t('shared.export.resetOrder')}
               </button>
             </div>
-            <ul className="max-h-64 space-y-1 overflow-y-auto pr-1">
+            <ul className="max-h-64 space-y-1 overflow-y-auto pe-1">
               {ordered.map((k, i) => {
                 const c = byKey.get(k)!
                 const on = picked.includes(k)

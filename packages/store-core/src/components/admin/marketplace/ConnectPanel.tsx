@@ -250,7 +250,7 @@ export default function ConnectPanel({
             {modeBadge(status.mode)}
           </div>
           <p className="text-xs text-foreground-secondary">{t('marketplace.connect.ajio.intro')}</p>
-          <ol className="list-decimal space-y-1 pl-5 text-xs text-foreground-secondary">
+          <ol className="list-decimal space-y-1 ps-5 text-xs text-foreground-secondary">
             <li>{t('marketplace.connect.ajio.reports')}</li>
             <li>{t('marketplace.connect.ajio.dispatch')}</li>
             <li>{t('marketplace.connect.ajio.inventory')}</li>
@@ -306,7 +306,7 @@ export default function ConnectPanel({
           {flipkart ? (
             <p className="text-xs text-foreground-secondary">{t('marketplace.connect.flipkartPolling')}</p>
           ) : (
-          <ol className="list-decimal space-y-1 pl-5 text-xs text-foreground-secondary">
+          <ol className="list-decimal space-y-1 ps-5 text-xs text-foreground-secondary">
             <li>{t('marketplace.connect.steps.copy')}</li>
             {ch === 'myntra' ? (
               <li>{t.rich('marketplace.connect.steps.myntra', { code: chunks => <code>{chunks}</code> })}</li>

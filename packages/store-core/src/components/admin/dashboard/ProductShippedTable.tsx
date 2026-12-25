@@ -33,22 +33,22 @@ export function ProductShippedTable({ products, className = '' }: ProductShipped
     <div className={`overflow-x-auto ${className}`}>
       <table className="table-stack w-full min-w-[420px] text-xs">
         <thead>
-          <tr className="text-left text-[11px] font-medium text-foreground-muted">
-            <th scope="col" className="pb-2 pr-2 font-medium">{t('dashboard.products.product')}</th>
-            <th scope="col" className="pb-2 px-2 text-right font-medium">{head.shipped}</th>
-            <th scope="col" className="pb-2 px-2 text-right font-medium">{head.onTime}</th>
-            <th scope="col" className="pb-2 px-2 text-right font-medium">{head.avgDays}</th>
-            <th scope="col" className="pb-2 pl-2 text-right font-medium">{head.weeks}</th>
+          <tr className="text-start text-[11px] font-medium text-foreground-muted">
+            <th scope="col" className="pb-2 pe-2 font-medium">{t('dashboard.products.product')}</th>
+            <th scope="col" className="pb-2 px-2 text-end font-medium">{head.shipped}</th>
+            <th scope="col" className="pb-2 px-2 text-end font-medium">{head.onTime}</th>
+            <th scope="col" className="pb-2 px-2 text-end font-medium">{head.avgDays}</th>
+            <th scope="col" className="pb-2 ps-2 text-end font-medium">{head.weeks}</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-border-default">
           {products.map(p => (
             <tr key={p.id}>
-              <td className="max-w-[10rem] truncate py-2 pr-2 font-medium text-foreground" title={p.name}>{p.name}</td>
-              <td data-label={head.shipped} className="px-2 py-2 text-right tabular-nums text-foreground">{nf(p.shipped, currency)}</td>
-              <td data-label={head.onTime} className="px-2 py-2 text-right tabular-nums text-foreground-secondary">{p.onTimePct == null ? '–' : `${Math.round(p.onTimePct)}%`}</td>
-              <td data-label={head.avgDays} className="px-2 py-2 text-right tabular-nums text-foreground-secondary">{p.avgDays == null ? '–' : t('dashboard.daysShort', { days: dec1(p.avgDays) })}</td>
-              <td data-label={head.weeks} className="py-2 pl-2 text-right">
+              <td className="max-w-[10rem] truncate py-2 pe-2 font-medium text-foreground" title={p.name}>{p.name}</td>
+              <td data-label={head.shipped} className="px-2 py-2 text-end tabular-nums text-foreground">{nf(p.shipped, currency)}</td>
+              <td data-label={head.onTime} className="px-2 py-2 text-end tabular-nums text-foreground-secondary">{p.onTimePct == null ? '–' : `${Math.round(p.onTimePct)}%`}</td>
+              <td data-label={head.avgDays} className="px-2 py-2 text-end tabular-nums text-foreground-secondary">{p.avgDays == null ? '–' : t('dashboard.daysShort', { days: dec1(p.avgDays) })}</td>
+              <td data-label={head.weeks} className="py-2 ps-2 text-end">
                 <MiniBars values={p.weekly} />
               </td>
             </tr>

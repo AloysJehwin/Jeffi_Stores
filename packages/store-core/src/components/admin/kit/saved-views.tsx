@@ -187,8 +187,8 @@ export function SavedViewsMenu({ entity, fields, search, tab }: ListRef) {
   const row = (v: View) => {
     const on = v.id === activeView?.id
     return (
-      <li key={v.id} className={`flex items-center gap-1 rounded-lg pl-2 ${on ? 'bg-accent-500/10' : 'hover:bg-surface-secondary'}`}>
-        <button type="button" onClick={() => apply(v)} className="min-w-0 flex-1 py-1.5 max-md:min-h-11 text-left text-sm">
+      <li key={v.id} className={`flex items-center gap-1 rounded-lg ps-2 ${on ? 'bg-accent-500/10' : 'hover:bg-surface-secondary'}`}>
+        <button type="button" onClick={() => apply(v)} className="min-w-0 flex-1 py-1.5 max-md:min-h-11 text-start text-sm">
           <span className={`block truncate ${on ? 'font-semibold text-accent-600' : 'text-foreground'}`}>{v.name}</span>
           {!v.mine && v.ownerName && <span className="block truncate text-[11px] text-foreground-muted">{t('savedViews.by', { owner: v.ownerName })}</span>}
           {v.mine && v.isShared && <span className="block text-[11px] text-foreground-muted">{t('savedViews.sharedWithTeam')}</span>}

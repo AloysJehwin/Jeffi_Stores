@@ -121,7 +121,7 @@ export function TextControl({
       }}
       onBlur={save}
       disabled={saving || !canWrite}
-      className={`w-full px-3 h-control text-sm border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500 disabled:opacity-60${ai ? ' pr-8' : ''}`}
+      className={`w-full px-3 h-control text-sm border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500 disabled:opacity-60${ai ? ' pe-8' : ''}`}
     />
   )
 
@@ -199,7 +199,7 @@ export function TextAreaControl({
       }}
       onBlur={save}
       disabled={saving || !canWrite}
-      className={`w-full px-3 py-2 text-sm border border-border-secondary rounded-lg bg-surface text-foreground focus:outline-none focus:ring-2 focus:ring-accent-500 disabled:opacity-60 resize-y${ai ? ' pr-8' : ''}`}
+      className={`w-full px-3 py-2 text-sm border border-border-secondary rounded-lg bg-surface text-foreground focus:outline-none focus:ring-2 focus:ring-accent-500 disabled:opacity-60 resize-y${ai ? ' pe-8' : ''}`}
     />
   )
 
@@ -302,7 +302,7 @@ export function NumberControl({
       </label>
       <div className="relative max-w-xs">
         {prefix && (
-          <span className="absolute left-3 top-1/2 -translate-y-1/2 text-foreground-secondary text-sm">{prefix}</span>
+          <span className="absolute start-3 top-1/2 -translate-y-1/2 text-foreground-secondary text-sm">{prefix}</span>
         )}
         <input
           type="number"
@@ -317,10 +317,10 @@ export function NumberControl({
           }}
           onBlur={save}
           disabled={saving || !canWrite}
-          className={`w-full ${prefix ? 'pl-7' : 'pl-3'} ${suffix ? 'pr-12' : 'pr-3'} h-control text-sm border border-border-secondary rounded-lg bg-surface text-foreground focus:outline-none focus:ring-2 focus:ring-accent-500 disabled:opacity-60`}
+          className={`w-full ${prefix ? 'ps-7' : 'ps-3'} ${suffix ? 'pe-12' : 'pe-3'} h-control text-sm border border-border-secondary rounded-lg bg-surface text-foreground focus:outline-none focus:ring-2 focus:ring-accent-500 disabled:opacity-60`}
         />
         {suffix && (
-          <span className="absolute right-3 top-1/2 -translate-y-1/2 text-foreground-secondary text-sm">{suffix}</span>
+          <span className="absolute end-3 top-1/2 -translate-y-1/2 text-foreground-secondary text-sm">{suffix}</span>
         )}
       </div>
     </div>

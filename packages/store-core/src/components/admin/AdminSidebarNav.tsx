@@ -756,7 +756,7 @@ function NavLinkIcon({ link }: { link: NavLink }) {
       <span className="opacity-60">
         <NavIcon label={link.iconKey ?? link.label} />
       </span>
-      <Lock className="absolute -bottom-1 -right-1.5 h-2.5 w-2.5" aria-hidden />
+      <Lock className="absolute -bottom-1 -end-1.5 h-2.5 w-2.5" aria-hidden />
     </span>
   )
 }
@@ -945,7 +945,7 @@ function SidebarGroup({
         className="w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-medium text-gray-300 hover:bg-white/10 hover:text-white transition-colors"
       >
         {/* One line, left-aligned: a long group name must not wrap (a wrapped label centres inside the button). */}
-        <span className="min-w-0 truncate text-left">{links[0].groupLabel ?? groupName}</span>
+        <span className="min-w-0 truncate text-start">{links[0].groupLabel ?? groupName}</span>
         <svg
           className={`w-3.5 h-3.5 shrink-0 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`}
           fill="none"
@@ -957,7 +957,7 @@ function SidebarGroup({
         </svg>
       </button>
       {isOpen && (
-        <div className="ml-2 flex flex-col gap-0.5 mt-0.5">
+        <div className="ms-2 flex flex-col gap-0.5 mt-0.5">
           {links.map(link => (
             <a
               key={link.href}

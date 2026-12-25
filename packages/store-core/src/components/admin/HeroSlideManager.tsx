@@ -415,7 +415,7 @@ function SlideCard({
                   onChange={e => onChange({ title: e.target.value })}
                   onBlur={e => save({ title: e.target.value })}
                   disabled={!canWrite}
-                  className="w-full pr-9 px-3 h-control rounded-lg border border-border-default bg-surface text-sm focus:outline-none focus:ring-2 focus:ring-accent-400 disabled:opacity-60"
+                  className="w-full pe-9 px-3 h-control rounded-lg border border-border-default bg-surface text-sm focus:outline-none focus:ring-2 focus:ring-accent-400 disabled:opacity-60"
                 />
               </AIEnrichButton>
             </div>
@@ -436,7 +436,7 @@ function SlideCard({
                   onChange={e => onChange({ subtitle: e.target.value })}
                   onBlur={e => save({ subtitle: e.target.value })}
                   disabled={!canWrite}
-                  className="w-full pr-9 px-3 h-control rounded-lg border border-border-default bg-surface text-sm focus:outline-none focus:ring-2 focus:ring-accent-400 disabled:opacity-60"
+                  className="w-full pe-9 px-3 h-control rounded-lg border border-border-default bg-surface text-sm focus:outline-none focus:ring-2 focus:ring-accent-400 disabled:opacity-60"
                 />
               </AIEnrichButton>
             </div>
@@ -462,7 +462,7 @@ function SlideCard({
                   onBlur={e => save({ badgeText: e.target.value })}
                   placeholder={t('homepage.hero.badgePlaceholder')}
                   disabled={!canWrite}
-                  className="w-full pr-9 px-3 h-control rounded-lg border border-border-default bg-surface text-sm focus:outline-none focus:ring-2 focus:ring-accent-400 disabled:opacity-60"
+                  className="w-full pe-9 px-3 h-control rounded-lg border border-border-default bg-surface text-sm focus:outline-none focus:ring-2 focus:ring-accent-400 disabled:opacity-60"
                 />
               </AIEnrichButton>
             </div>

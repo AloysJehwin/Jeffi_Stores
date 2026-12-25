@@ -102,7 +102,7 @@ export default function MetaAppCard({ own, canWrite, onChanged }: { own?: boolea
       {open && !app && !msg && <p className="text-sm text-foreground-muted">{tc('status.loading')}</p>}
       {open && app && (
         <div className="space-y-3">
-          <ol className="list-decimal pl-4 space-y-1 text-xs text-foreground-muted">
+          <ol className="list-decimal ps-4 space-y-1 text-xs text-foreground-muted">
             <li>{t('integrations.metaApp.createStep')}</li>
             <li>{t('integrations.metaApp.redirectStep')}</li>
           </ol>

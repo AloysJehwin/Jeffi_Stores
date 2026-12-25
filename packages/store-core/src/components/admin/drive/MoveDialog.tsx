@@ -114,7 +114,7 @@ export default function MoveDialog({
           <p className="px-3 py-6 text-center text-sm text-foreground-muted">{t('drive.noFolders')}</p>
         ) : (
           folders.map(f => (
-            <button key={f.id} type="button" onClick={() => setAt(f.id)} className="flex w-full items-center gap-2.5 px-3 py-2 text-left text-sm text-foreground hover:bg-surface-secondary">
+            <button key={f.id} type="button" onClick={() => setAt(f.id)} className="flex w-full items-center gap-2.5 px-3 py-2 text-start text-sm text-foreground hover:bg-surface-secondary">
               <FolderGlyph f={f} className="h-4 w-4" />
               <span className="min-w-0 flex-1 truncate">{f.name}</span>
               <ChevronRight className="h-4 w-4 text-foreground-muted" />

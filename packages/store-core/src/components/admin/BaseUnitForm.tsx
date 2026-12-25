@@ -88,7 +88,7 @@ export function BaseUnitRow({
             </span>
           </>
         )}
-        <span className={`${badgeCls('green')} ml-1`}>
+        <span className={`${badgeCls('green')} ms-1`}>
           {t('baseUnit.badge')}
         </span>
         {basePrice != null && basePrice !== '' && !isNaN(Number(basePrice)) && Number(basePrice) > 0 && (
@@ -293,7 +293,7 @@ export default function BaseUnitForm({
             {isPredefined ? (
               <div className={lockedCls} title={t('baseUnit.predefined')}>
                 <span className="text-foreground font-mono">{draftFactor}</span>
-                <span className="ml-2 text-[10px] text-foreground-muted">{t('baseUnit.fixed')}</span>
+                <span className="ms-2 text-[10px] text-foreground-muted">{t('baseUnit.fixed')}</span>
               </div>
             ) : (
               <input
@@ -354,7 +354,7 @@ export default function BaseUnitForm({
           {draftDimension === 'count' ? (
             <div className={lockedCls}>
               <span className="text-foreground font-mono">1</span>
-              <span className="ml-2 text-[10px] text-foreground-muted">{t('baseUnit.fixed')}</span>
+              <span className="ms-2 text-[10px] text-foreground-muted">{t('baseUnit.fixed')}</span>
             </div>
           ) : (
             <input

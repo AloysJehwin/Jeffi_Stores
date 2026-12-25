@@ -140,9 +140,9 @@ export function LoadingTable({
     <div className={bare ? 'overflow-hidden' : `overflow-hidden ${card}`}>
       <table className="w-full text-sm">
         <thead>
-          <tr className="border-b border-border-default bg-surface-secondary/50 text-left text-xs text-foreground-muted">
+          <tr className="border-b border-border-default bg-surface-secondary/50 text-start text-xs text-foreground-muted">
             {columns.map((c, j) => (
-              <th key={c || j} className={`px-3 py-2.5 font-medium ${numeric?.includes(c) ? 'text-right' : ''} ${j > 1 ? 'hidden sm:table-cell' : ''}`}>
+              <th key={c || j} className={`px-3 py-2.5 font-medium ${numeric?.includes(c) ? 'text-end' : ''} ${j > 1 ? 'hidden sm:table-cell' : ''}`}>
                 {c}
               </th>
             ))}
@@ -153,7 +153,7 @@ export function LoadingTable({
             <tr key={i} className="border-b border-border-default/60 last:border-0">
               {columns.map((c, j) => (
                 <td key={c || j} className={`px-3 py-3.5 ${j > 1 ? 'hidden sm:table-cell' : ''}`}>
-                  <Sk className={`h-3.5 ${j === 0 ? widths[i % widths.length] : 'w-16'} ${numeric?.includes(c) ? 'ml-auto' : ''}`} />
+                  <Sk className={`h-3.5 ${j === 0 ? widths[i % widths.length] : 'w-16'} ${numeric?.includes(c) ? 'ms-auto' : ''}`} />
                 </td>
               ))}
             </tr>

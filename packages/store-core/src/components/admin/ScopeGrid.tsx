@@ -52,7 +52,7 @@ function ScopeButton({ scope, text, on, tone, onToggle }: { scope: ScopeDefiniti
       type="button"
       onClick={() => onToggle(scope.key)}
       aria-pressed={on}
-      className={`text-left rounded-xl border px-4 py-3 transition-all ${on ? onCls : 'border-border-default bg-surface hover:border-border-strong hover:bg-surface-secondary/50'}`}
+      className={`text-start rounded-xl border px-4 py-3 transition-all ${on ? onCls : 'border-border-default bg-surface hover:border-border-strong hover:bg-surface-secondary/50'}`}
     >
       <p className={`text-sm font-semibold leading-tight ${on ? (tone === 'read' ? 'text-secondary-400' : 'text-amber-400') : 'text-foreground'}`}>{text.label}</p>
       <p className="text-xs text-foreground-muted mt-0.5 leading-snug">{text.description}</p>
@@ -92,13 +92,13 @@ export default function ScopeGrid({ selected, onToggle, onSelectAll, onClearAll,
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
         <label className="relative flex-1 min-w-[12rem]">
-          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-foreground-muted" aria-hidden />
+          <Search className="w-4 h-4 absolute start-3 top-1/2 -translate-y-1/2 text-foreground-muted" aria-hidden />
           <input
             type="search"
             value={query}
             onChange={e => setQuery(e.target.value)}
             placeholder={t('scopes.grid.findPlaceholder')}
-            className="w-full h-control rounded-lg border border-border-default bg-surface pl-9 pr-3 text-sm text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-secondary-400/40"
+            className="w-full h-control rounded-lg border border-border-default bg-surface ps-9 pe-3 text-sm text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-secondary-400/40"
           />
         </label>
         {(onSelectAll || onClearAll) && (
@@ -131,7 +131,7 @@ export default function ScopeGrid({ selected, onToggle, onSelectAll, onClearAll,
                 type="button"
                 onClick={() => setOpen(o => ({ ...o, [name]: !o[name] }))}
                 aria-expanded={isOpen}
-                className="flex-1 min-w-0 flex items-center gap-2 text-left"
+                className="flex-1 min-w-0 flex items-center gap-2 text-start"
               >
                 <ChevronDown className={`w-4 h-4 shrink-0 text-foreground-muted transition-transform ${isOpen ? '' : '-rotate-90'}`} aria-hidden />
                 <span className="text-sm font-semibold text-foreground truncate">{word(`groups.${name.toLowerCase()}`, name)}</span>

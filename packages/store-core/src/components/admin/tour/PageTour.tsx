@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import Popover from '@/components/ui/Popover'
 import { FormButton } from '@/components/admin/kit/form'
+import { arrowStep } from '@/lib/shared/reading-direction'
 import { useHasScopes } from '@/contexts/AdminScopesContext'
 import { ALL_TOURS, TOUR_SCOPES, shouldAutoStart, tourForPath, visibleSteps, type AdminTour, type TourProgress, type TourStep } from '@/lib/admin/tours'
 import {
@@ -208,10 +209,10 @@ export default function PageTour() {
         e.preventDefault()
         e.stopPropagation()
         close('dismissed')
-      } else if (e.key === 'ArrowRight' && !e.altKey && !e.metaKey && !e.ctrlKey) {
+      } else if (arrowStep(e.key, dialog.current ?? document.documentElement) === 1 && !e.altKey && !e.metaKey && !e.ctrlKey) {
         e.preventDefault()
         if (session.index < session.steps.length - 1) go(1)
-      } else if (e.key === 'ArrowLeft' && !e.altKey && !e.metaKey && !e.ctrlKey) {
+      } else if (arrowStep(e.key, dialog.current ?? document.documentElement) === -1 && !e.altKey && !e.metaKey && !e.ctrlKey) {
         e.preventDefault()
         go(-1)
       } else if (e.key === 'Tab' && dialog.current) {
@@ -251,7 +252,7 @@ export default function PageTour() {
       aria-labelledby={titleId}
       aria-describedby={bodyId}
       tabIndex={-1}
-      className="pointer-events-auto flex w-[22rem] max-w-[calc(100vw-1rem)] flex-col gap-3 rounded-xl border border-border-default bg-surface-elevated p-4 text-left shadow-xl outline-none max-sm:w-full max-sm:max-w-none max-sm:rounded-b-none"
+      className="pointer-events-auto flex w-[22rem] max-w-[calc(100vw-1rem)] flex-col gap-3 rounded-xl border border-border-default bg-surface-elevated p-4 text-start shadow-xl outline-none max-sm:w-full max-sm:max-w-none max-sm:rounded-b-none"
     >
       <div className="space-y-1">
         <p className="text-[11px] font-medium uppercase tracking-wide text-foreground-muted">{t('ui.stepOf', { current: session.index + 1, total: count })}</p>

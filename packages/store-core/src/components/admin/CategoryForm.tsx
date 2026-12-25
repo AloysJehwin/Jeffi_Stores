@@ -596,7 +596,7 @@ export default function CategoryForm({
                   rows={3}
                   value={description}
                   onChange={e => setDescription(e.target.value)}
-                  className={`${fieldInputCls} py-2 pr-8`}
+                  className={`${fieldInputCls} py-2 pe-8`}
                   placeholder={t('categoryForm.placeholders.description')}
                 />
               </AIEnrichButton>

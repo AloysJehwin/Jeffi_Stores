@@ -30,13 +30,13 @@ export function ChatAppShell({
 }) {
   return (
     <div className="relative flex h-full min-h-0 overflow-hidden bg-surface-elevated">
-      <aside className={`relative min-h-0 w-full shrink-0 flex-col border-r border-border-default lg:w-[300px] min-[1400px]:w-[340px] ${open ? 'hidden lg:flex' : 'flex'}`}>
+      <aside className={`relative min-h-0 w-full shrink-0 flex-col border-e border-border-default lg:w-[300px] min-[1400px]:w-[340px] ${open ? 'hidden lg:flex' : 'flex'}`}>
         {list}
         {listOverlay}
       </aside>
       <section className={`min-h-0 min-w-0 flex-1 flex-col bg-surface-secondary ${open ? 'flex' : 'hidden lg:flex'}`}>{open ? thread : empty}</section>
       {open && info && (
-        <aside className={`${infoOpen ? 'flex' : 'hidden'} absolute inset-y-0 right-0 z-20 w-full min-h-0 shrink-0 flex-col border-l border-border-default shadow-2xl sm:w-[360px] min-[1400px]:static min-[1400px]:shadow-none`}>
+        <aside className={`${infoOpen ? 'flex' : 'hidden'} absolute inset-y-0 end-0 z-20 w-full min-h-0 shrink-0 flex-col border-s border-border-default shadow-2xl sm:w-[360px] min-[1400px]:static min-[1400px]:shadow-none`}>
           {info}
         </aside>
       )}

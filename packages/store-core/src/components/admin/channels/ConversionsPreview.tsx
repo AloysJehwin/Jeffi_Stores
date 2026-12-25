@@ -11,6 +11,7 @@ import { ap } from '@/lib/shared/admin-path'
 import type { ProductPreview, Readiness } from '@/lib/channel-standard/report'
 import type { StandardChannel, StandardIssue } from '@/lib/channel-standard/types'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
+import Ltr from '@/components/ui/Ltr'
 
 type T = ReturnType<typeof useTranslations<'admin.customers'>>
 export interface PickedProduct {
@@ -55,7 +56,7 @@ export function ProductSearch({ channel, onPick, placeholder }: { channel: Stand
                 setQ('')
                 setResults([])
               }}
-              className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-sm hover:bg-surface-secondary max-md:min-h-11"
+              className="flex w-full items-center gap-2 px-3 py-1.5 text-start text-sm hover:bg-surface-secondary max-md:min-h-11"
             >
               <span className="min-w-0 flex-1 truncate text-foreground" title={p.name}>{p.name}</span>
               {p.sku && <span className="shrink-0 font-mono text-xs text-foreground-muted">{p.sku}</span>}
@@ -118,7 +119,7 @@ function Preview({ channel, product, t }: { channel: StandardChannel; product: P
         {data.axes.length > 0 && ` ${t('channels.conversions.preview.axes', { axes: data.axes.map(a => a.label).join(', ') })}`}
       </p>
       {data.notes.length > 0 && (
-        <ul className="list-disc space-y-0.5 pl-5 text-xs text-foreground-muted">
+        <ul className="list-disc space-y-0.5 ps-5 text-xs text-foreground-muted">
           {data.notes.map(n => (
             <li key={n}>{n}</li>
           ))}
@@ -164,23 +165,23 @@ function ReadinessView({ r, t }: { r: Readiness; t: T }) {
         <div className="md:overflow-x-auto">
           <table className="table-stack w-full text-sm">
             <thead>
-              <tr className="text-left text-xs text-foreground-muted">
-                <th className="py-1 pr-3 font-medium">{t('channels.conversions.readiness.col.gap')}</th>
-                <th className="py-1 pr-3 font-medium">{t('channels.conversions.readiness.col.where')}</th>
-                <th className="py-1 text-right font-medium">{t('channels.conversions.readiness.col.products')}</th>
+              <tr className="text-start text-xs text-foreground-muted">
+                <th className="py-1 pe-3 font-medium">{t('channels.conversions.readiness.col.gap')}</th>
+                <th className="py-1 pe-3 font-medium">{t('channels.conversions.readiness.col.where')}</th>
+                <th className="py-1 text-end font-medium">{t('channels.conversions.readiness.col.products')}</th>
               </tr>
             </thead>
             <tbody>
               {r.gaps.map(g => (
                 <tr key={`${g.severity}-${g.code}-${g.field}`} className="border-t border-border-default align-top">
-                  <td className="py-1.5 pr-3">
-                    <span className="mr-2 inline-block">
+                  <td className="py-1.5 pe-3">
+                    <span className="me-2 inline-block">
                       <Badge tone={g.severity === 'error' ? 'red' : 'amber'}>{g.severity === 'error' ? t('channels.conversions.preview.fix') : t('channels.conversions.preview.check')}</Badge>
                     </span>
                     <span className="[overflow-wrap:anywhere] text-foreground-secondary">{g.example}</span>
                   </td>
-                  <td data-label={t('channels.conversions.readiness.col.where')} className="py-1.5 pr-3 text-xs text-foreground-muted">{placeLabel(t, g.place)}</td>
-                  <td data-label={t('channels.conversions.readiness.col.products')} className="py-1.5 text-right tabular-nums">{formatNumber(g.products)}</td>
+                  <td data-label={t('channels.conversions.readiness.col.where')} className="py-1.5 pe-3 text-xs text-foreground-muted">{placeLabel(t, g.place)}</td>
+                  <td data-label={t('channels.conversions.readiness.col.products')} className="py-1.5 text-end tabular-nums">{formatNumber(g.products)}</td>
                 </tr>
               ))}
             </tbody>
@@ -194,8 +195,8 @@ function ReadinessView({ r, t }: { r: Readiness; t: T }) {
             {r.blockedProducts.map(p => (
               <li key={p.productId} className="text-xs">
                 <a href={ap(`/admin/products/edit/${p.productId}`)} className="font-medium text-foreground hover:underline">{p.name}</a>
-                <span className="ml-2 font-mono text-foreground-muted">{p.sku}</span>
-                <span className="ml-2 [overflow-wrap:anywhere] text-foreground-secondary">{p.errors.join(' ')}</span>
+                <span className="ms-2 font-mono text-foreground-muted"><Ltr>{p.sku}</Ltr></span>
+                <span className="ms-2 [overflow-wrap:anywhere] text-foreground-secondary">{p.errors.join(' ')}</span>
               </li>
             ))}
           </ul>

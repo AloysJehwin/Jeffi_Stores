@@ -147,11 +147,11 @@ export default function UnitRulesPanel({ productId, unitId, unitVariantId, rules
       <button
         type="button"
         onClick={() => setOpen(o => !o)}
-        className="w-full flex items-center justify-between px-3 py-2 text-left"
+        className="w-full flex items-center justify-between px-3 py-2 text-start"
       >
         <span className="text-[11px] font-bold uppercase tracking-wide text-foreground-secondary">
           {t('unitRules.title')}
-          <span className="ml-2 text-[10px] font-normal normal-case text-foreground-muted">
+          <span className="ms-2 text-[10px] font-normal normal-case text-foreground-muted">
             {tieredRules.length === 0
               ? t('unitRules.noTiers')
               : t('unitRules.tierCount', { count: tieredRules.length })}
@@ -187,7 +187,7 @@ export default function UnitRulesPanel({ productId, unitId, unitVariantId, rules
                         <span className="italic text-foreground-muted">{t('unitRules.emptyConfig')}</span>
                       ) : (
                         tiers.map((tier, i) => (
-                          <span key={i} className="mr-2">
+                          <span key={i} className="me-2">
                             ≥{tier.min_qty} {unitLabel}: {sign}
                             {f.number(Number(tier.price), {
                               minimumFractionDigits: 2,

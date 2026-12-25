@@ -115,14 +115,14 @@ export default function AgentChatPanel({ chat, variant, showHistory, onConversat
     <div className="flex flex-1 min-h-0 min-w-0">
       {showHistory && (
         <aside
-          className={`${page ? 'flex w-full md:w-56 lg:w-64 md:border-r' : 'flex w-full'} border-border-default bg-surface-secondary/50 flex-col shrink-0`}
+          className={`${page ? 'flex w-full md:w-56 lg:w-64 md:border-e' : 'flex w-full'} border-border-default bg-surface-secondary/50 flex-col shrink-0`}
         >
           <div className="px-3 py-2 border-b border-border-default flex items-center justify-between">
             <p className="text-[11px] font-semibold uppercase tracking-wide text-foreground-muted">{t('agent.yourChats')}</p>
             <button
               onClick={chat.loadConversations}
               disabled={chat.loadingHistory}
-              className="text-[10px] text-foreground-muted hover:text-foreground max-md:-my-2 max-md:-mr-2 max-md:px-2 max-md:py-2"
+              className="text-[10px] text-foreground-muted hover:text-foreground max-md:-my-2 max-md:-me-2 max-md:px-2 max-md:py-2"
             >
               {chat.loadingHistory ? '...' : t('agent.chat.refresh')}
             </button>
@@ -244,7 +244,7 @@ function HistoryItem({
         onClick={async () => {
           if (await chat.loadConversation(c.id)) onPicked?.()
         }}
-        className={`w-full text-left px-2 [@media(hover:none)]:pr-20 max-md:!pr-24 ${page ? 'py-2.5 md:py-1.5 text-sm md:text-xs' : 'py-1.5 text-xs'}`}
+        className={`w-full text-start px-2 [@media(hover:none)]:pe-20 max-md:!pe-24 ${page ? 'py-2.5 md:py-1.5 text-sm md:text-xs' : 'py-1.5 text-xs'}`}
       >
         <p title={title} className="font-medium text-foreground truncate">{title}</p>
         <p className="flex items-center gap-1 text-[10px] text-foreground-muted">
@@ -253,7 +253,7 @@ function HistoryItem({
           {formatDate(c.last_message_at, locale, { dateStyle: 'medium', timeStyle: 'short' }, timeZone)} · {t('agent.chat.messageCount', { count: c.message_count })}
         </p>
       </button>
-      <div className="absolute right-1 top-1/2 -translate-y-1/2 flex items-center rounded bg-surface-elevated/95 shadow-sm opacity-0 pointer-events-none group-hover/item:opacity-100 group-hover/item:pointer-events-auto focus-within:opacity-100 focus-within:pointer-events-auto [@media(hover:none)]:opacity-100 [@media(hover:none)]:pointer-events-auto [@media(hover:none)]:bg-transparent [@media(hover:none)]:shadow-none transition-opacity">
+      <div className="absolute end-1 top-1/2 -translate-y-1/2 flex items-center rounded bg-surface-elevated/95 shadow-sm opacity-0 pointer-events-none group-hover/item:opacity-100 group-hover/item:pointer-events-auto focus-within:opacity-100 focus-within:pointer-events-auto [@media(hover:none)]:opacity-100 [@media(hover:none)]:pointer-events-auto [@media(hover:none)]:bg-transparent [@media(hover:none)]:shadow-none transition-opacity">
         <button onClick={share} className={action} aria-label={c.shared ? t('agent.chat.stopSharing') : t('agent.chat.share')} title={c.shared ? t('agent.chat.stopSharing') : t('agent.chat.share')}>
           <Link2 className={`w-3.5 h-3.5 ${c.shared ? 'text-accent-500' : ''}`} />
         </button>
@@ -543,7 +543,7 @@ function ToolTimeline({ items, live }: { items: TimelineItem[]; live: boolean })
     <div className="text-[11px] mb-1">
       <button
         onClick={() => setOpen(o => !o)}
-        className="flex max-w-full flex-wrap items-center gap-1 text-left text-foreground-muted hover:text-foreground max-md:py-2"
+        className="flex max-w-full flex-wrap items-center gap-1 text-start text-foreground-muted hover:text-foreground max-md:py-2"
       >
         <ChevronRight className={`w-3 h-3 shrink-0 transition-transform ${open ? 'rotate-90' : ''}`} />
         <Wrench className="w-3 h-3 shrink-0" />
@@ -552,7 +552,7 @@ function ToolTimeline({ items, live }: { items: TimelineItem[]; live: boolean })
         {errors > 0 && <span className="text-red-500"> · {t('agent.meta.failed', { count: errors })}</span>}
       </button>
       {open && (
-        <ol className="mt-1 ml-1 min-w-0 border-l border-border-default pl-2 space-y-1">
+        <ol className="mt-1 ms-1 min-w-0 border-s border-border-default ps-2 space-y-1">
           {items.map((item, i) =>
             item.kind === 'note' ? (
               <li key={i} className="italic text-foreground-muted whitespace-pre-wrap [overflow-wrap:anywhere]">
@@ -582,12 +582,12 @@ function StepRow({ step }: { step: ToolStep }) {
   const result = step.output !== undefined ? pretty(step.output) : step.preview
   return (
     <li className="min-w-0">
-      <button onClick={() => setOpen(o => !o)} className="w-full min-w-0 flex items-center gap-1.5 text-left hover:text-foreground max-md:py-1.5">
+      <button onClick={() => setOpen(o => !o)} className="w-full min-w-0 flex items-center gap-1.5 text-start hover:text-foreground max-md:py-1.5">
         {icon}
         <span title={step.name} className="max-w-[60%] shrink-0 truncate font-mono font-medium text-foreground">{step.name}</span>
         {args && <span title={args} className="min-w-0 flex-1 truncate font-mono text-foreground-muted">{args}</span>}
         {step.durationMs != null && (
-          <span className="ml-auto text-foreground-muted shrink-0">{(step.durationMs / 1000).toFixed(1)}s</span>
+          <span className="ms-auto text-foreground-muted shrink-0">{(step.durationMs / 1000).toFixed(1)}s</span>
         )}
       </button>
       {open && (
@@ -809,7 +809,7 @@ function QueuedMessages({ chat }: { chat: AdminAgentChat }) {
       </div>
       <ul className="flex min-w-0 flex-col gap-1.5">
         {chat.queued.map((m: QueuedMessage) => (
-          <li key={m.id} className="flex min-w-0 items-start gap-1 rounded-lg border border-dashed border-border-default bg-surface-secondary/60 py-1 pl-2.5 pr-1 text-xs">
+          <li key={m.id} className="flex min-w-0 items-start gap-1 rounded-lg border border-dashed border-border-default bg-surface-secondary/60 py-1 ps-2.5 pe-1 text-xs">
             <div className="min-w-0 flex-1 py-0.5 max-md:py-1.5">
               {m.text && <p className="line-clamp-3 whitespace-pre-wrap text-foreground [overflow-wrap:anywhere]">{m.text}</p>}
               {m.file && (

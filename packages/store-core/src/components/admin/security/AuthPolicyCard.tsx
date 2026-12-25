@@ -120,7 +120,7 @@ export default function AuthPolicyCard({
               return (
                 <div key={m}>
                   <Toggle size="sm" label={t(`authPolicy.factors.${FACTOR_KEY[m]}`)} checked={on} disabled={!canWrite || locked} onChange={() => patch({ allowedMethods: toggle(draft.allowedMethods, m) })} />
-                  {on && needed[m] && <p className={`${note} pl-11`}>{t(`authPolicy.needed.${needed[m]}`)}</p>}
+                  {on && needed[m] && <p className={`${note} ps-11`}>{t(`authPolicy.needed.${needed[m]}`)}</p>}
                 </div>
               )
             })}

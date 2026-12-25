@@ -128,12 +128,12 @@ export default function AdminMobileNav({ navLinks, username, roleLabel, footer }
         onKeyDown={e => {
           if (e.key === 'Escape') setIsOpen(false)
         }}
-        className={`lg:hidden fixed top-0 left-0 bottom-0 z-50 w-[80vw] max-w-[300px] bg-secondary-600 dark:bg-secondary-800 shadow-xl outline-none transition-transform duration-300 ease-in-out ${isOpen ? 'translate-x-0' : '-translate-x-full'}`}
+        className={`lg:hidden fixed top-0 start-0 bottom-0 z-50 w-[80vw] max-w-[300px] bg-secondary-600 dark:bg-secondary-800 shadow-xl outline-none transition-transform duration-300 ease-in-out ${isOpen ? 'translate-x-0' : '-translate-x-full rtl:translate-x-full'}`}
       >
         <div className="flex flex-col h-full">
           <div className="flex items-center justify-between gap-3 p-4 pt-[max(1rem,env(safe-area-inset-top))] border-b border-white/10">
             <h2 className="min-w-0 truncate text-lg font-bold text-white">{t('nav.adminPanel')}</h2>
-            <button type="button" onClick={() => setIsOpen(false)} aria-label={t('nav.close')} className="-mr-2 shrink-0 p-2.5 text-gray-300 hover:text-white">
+            <button type="button" onClick={() => setIsOpen(false)} aria-label={t('nav.close')} className="-me-2 shrink-0 p-2.5 text-gray-300 hover:text-white">
               <X className="h-6 w-6" aria-hidden />
             </button>
           </div>
@@ -203,11 +203,11 @@ function MobileNavGroup({
         aria-expanded={isOpen}
         className={`${ROW} w-full justify-between text-gray-300 hover:bg-white/10 hover:text-white`}
       >
-        <span className="min-w-0 break-words text-left">{links[0].groupLabel ?? groupName}</span>
+        <span className="min-w-0 break-words text-start">{links[0].groupLabel ?? groupName}</span>
         <ChevronDown className={`h-4 w-4 shrink-0 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`} aria-hidden />
       </button>
       {isOpen && (
-        <div className="ml-3 mt-0.5 flex flex-col gap-0.5">
+        <div className="ms-3 mt-0.5 flex flex-col gap-0.5">
           {links.map(link => (
             <a
               key={link.href}

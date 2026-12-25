@@ -39,7 +39,7 @@ export function ViewerAvatars({ viewers }: { viewers: DraftViewer[] }) {
   return (
     <span className="inline-flex items-center gap-1" title={viewers.map(line).join(', ')}>
       <Users className="h-3.5 w-3.5 text-foreground-muted" aria-hidden />
-      <span className="flex -space-x-1.5">
+      <span className="flex -space-x-1.5 rtl:space-x-reverse">
         {viewers.slice(0, 4).map(v => (
           <span
             key={v.adminId}

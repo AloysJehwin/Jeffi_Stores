@@ -267,7 +267,7 @@ export default function ProductPreviewDialog({ product, onClose }: Props) {
                     <p className="text-xs text-foreground-muted">{t('shared.productPreview.inventoryStock')}</p>
                     <p className="text-foreground font-medium">
                       {stock}
-                      {p.has_variants && <span className="ml-1 text-xs text-foreground-muted">{t('shared.productPreview.acrossVariants')}</span>}
+                      {p.has_variants && <span className="ms-1 text-xs text-foreground-muted">{t('shared.productPreview.acrossVariants')}</span>}
                     </p>
                   </div>
                   {!p.has_variants && (
@@ -423,17 +423,17 @@ export default function ProductPreviewDialog({ product, onClose }: Props) {
                   <table className="w-full text-sm divide-y divide-border-default sm:table-fixed">
                     <thead className="bg-surface-secondary">
                       <tr>
-                        <th className="px-3 py-2 text-left text-xs text-foreground-muted font-medium sm:w-[26%]">{t('shared.productPreview.name')}</th>
+                        <th className="px-3 py-2 text-start text-xs text-foreground-muted font-medium sm:w-[26%]">{t('shared.productPreview.name')}</th>
                         {/* i18n-ignore */}
-                        <th className="px-3 py-2 text-left text-xs text-foreground-muted font-medium sm:w-[16%]">SKU</th>
-                        <th className="px-3 py-2 text-right text-xs text-foreground-muted font-medium sm:w-[18%]">{t('shared.productPreview.price')}</th>
-                        <th className="px-3 py-2 text-right text-xs text-foreground-muted font-medium sm:w-[12%]">
+                        <th className="px-3 py-2 text-start text-xs text-foreground-muted font-medium sm:w-[16%]">SKU</th>
+                        <th className="px-3 py-2 text-end text-xs text-foreground-muted font-medium sm:w-[18%]">{t('shared.productPreview.price')}</th>
+                        <th className="px-3 py-2 text-end text-xs text-foreground-muted font-medium sm:w-[12%]">
                           {t('shared.productPreview.inventory')}
                         </th>
-                        <th className="hidden sm:table-cell px-3 py-2 text-left text-xs text-foreground-muted font-medium sm:w-[16%]">
+                        <th className="hidden sm:table-cell px-3 py-2 text-start text-xs text-foreground-muted font-medium sm:w-[16%]">
                           {t('shared.productPreview.listed')}
                         </th>
-                        <th className="hidden sm:table-cell px-3 py-2 text-left text-xs text-foreground-muted font-medium sm:w-[12%]">
+                        <th className="hidden sm:table-cell px-3 py-2 text-start text-xs text-foreground-muted font-medium sm:w-[12%]">
                           {t('shared.productPreview.status')}
                         </th>
                       </tr>
@@ -457,7 +457,7 @@ export default function ProductPreviewDialog({ product, onClose }: Props) {
                               <td className="px-3 py-2 truncate font-medium text-foreground" title={v.variant_name}>
                                 {v.variant_name}
                                 {hasSubs && (
-                                  <span className="ml-1.5 text-[10px] font-normal text-foreground-muted">
+                                  <span className="ms-1.5 text-[10px] font-normal text-foreground-muted">
                                     {t('shared.productPreview.subCount', { count: subs.length })}
                                   </span>
                                 )}
@@ -468,12 +468,12 @@ export default function ProductPreviewDialog({ product, onClose }: Props) {
                                   {v.sku && <CopySku sku={v.sku} />}
                                 </span>
                               </td>
-                              <td className="px-3 py-2 text-right tabular-nums text-foreground">
+                              <td className="px-3 py-2 text-end tabular-nums text-foreground">
                                 {hasSubs
                                   ? fromPrice(f.number(vMinPrice))
                                   : `${rs}${f.number(Number(v.price || 0))}`}
                               </td>
-                              <td className="px-3 py-2 text-right tabular-nums text-foreground font-medium">{vInventory}</td>
+                              <td className="px-3 py-2 text-end tabular-nums text-foreground font-medium">{vInventory}</td>
                               <td className="hidden sm:table-cell px-3 py-2 text-foreground-muted whitespace-nowrap">{stockText(vListed)}</td>
                               <td className="hidden sm:table-cell px-3 py-2">
                                 <span
@@ -490,7 +490,7 @@ export default function ProductPreviewDialog({ product, onClose }: Props) {
                                   className="bg-surface-secondary/30 hover:bg-surface-secondary/50 text-xs"
                                 >
                                   <td
-                                    className="px-3 py-1.5 pl-6 truncate text-foreground-secondary"
+                                    className="px-3 py-1.5 ps-6 truncate text-foreground-secondary"
                                     title={sv.sub_variant_name}
                                   >
                                     ↳ {sv.sub_variant_name}
@@ -501,10 +501,10 @@ export default function ProductPreviewDialog({ product, onClose }: Props) {
                                       {sv.sku && <CopySku sku={sv.sku} />}
                                     </span>
                                   </td>
-                                  <td className="px-3 py-1.5 text-right tabular-nums text-foreground">
+                                  <td className="px-3 py-1.5 text-end tabular-nums text-foreground">
                                     {sv.price ? `${rs}${f.number(Number(sv.price))}` : '—'}
                                   </td>
-                                  <td className="px-3 py-1.5 text-right tabular-nums text-foreground font-medium">
+                                  <td className="px-3 py-1.5 text-end tabular-nums text-foreground font-medium">
                                     {sv.inventory_quantity ?? 0}
                                   </td>
                                   <td className="hidden sm:table-cell px-3 py-1.5 text-foreground-muted whitespace-nowrap">

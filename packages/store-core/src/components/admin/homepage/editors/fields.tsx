@@ -201,7 +201,7 @@ export function Text({
             focused.current = false
             if (draft !== value) onCommit(draft)
           }}
-          className={sparkle.on ? `${INPUT_CLASS} pr-9` : INPUT_CLASS}
+          className={sparkle.on ? `${INPUT_CLASS} pe-9` : INPUT_CLASS}
         />
       </Sparkle>
       {hint && <p className="text-[11px] text-foreground-muted mt-1">{hint}</p>}
@@ -315,7 +315,7 @@ export function TextArea({
             focused.current = false
             if (draft !== value) onCommit(draft)
           }}
-          className={`${INPUT_CLASS} resize-none${sparkle.on ? ' pr-9' : ''}`}
+          className={`${INPUT_CLASS} resize-none${sparkle.on ? ' pe-9' : ''}`}
         />
       </Sparkle>
       {hint && <p className="text-[11px] text-foreground-muted mt-1">{hint}</p>}

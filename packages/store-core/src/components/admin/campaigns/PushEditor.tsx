@@ -40,7 +40,7 @@ export function PushPreview({
       </span>
       <span className="font-medium text-[#1c1b1f]">{name}</span>
       <span>{t('campaignEditors.push.preview.now')}</span>
-      <ChevronDown className={`ml-auto h-3.5 w-3.5 ${open ? 'rotate-180' : ''}`} />
+      <ChevronDown className={`ms-auto h-3.5 w-3.5 ${open ? 'rotate-180' : ''}`} />
     </div>
   )
   return (
@@ -148,15 +148,15 @@ export function PushLinkField({
       {bad && <p className="text-xs text-red-600">{t('campaignEditors.push.badLink')}</p>}
       <div ref={box} className="relative">
         <div className="relative">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-foreground-muted" />
+          <Search className="pointer-events-none absolute start-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-foreground-muted" />
           <input
             value={q}
             onChange={e => setQ(e.target.value)}
             onFocus={() => items.length && setOpen(true)}
             placeholder={t('campaignEditors.push.search')}
-            className={`${inputClass} pl-8`}
+            className={`${inputClass} ps-8`}
           />
-          {busy && <Loader2 className="absolute right-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 animate-spin text-foreground-muted" />}
+          {busy && <Loader2 className="absolute end-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 animate-spin text-foreground-muted" />}
         </div>
         <Popover open={open && items.length > 0} anchor={box} placement="bottom-start" sameWidth onDismiss={() => setOpen(false)} className="max-h-64 overflow-y-auto rounded-lg border border-border-default bg-surface-elevated shadow-lg">
             {items.map(it => (
@@ -168,7 +168,7 @@ export function PushLinkField({
                   setOpen(false)
                   setQ('')
                 }}
-                className="flex w-full items-center gap-2.5 px-3 py-2 text-left hover:bg-surface-secondary"
+                className="flex w-full items-center gap-2.5 px-3 py-2 text-start hover:bg-surface-secondary"
               >
                 {it.image_url ? (
                   // eslint-disable-next-line @next/next/no-img-element

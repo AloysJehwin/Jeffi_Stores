@@ -279,7 +279,7 @@ export default function BatchPickerModal({ items, onConfirm, onCancel }: Props) 
           {itemsWithNoBatches.length > 0 && (
             <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-4">
               <p className="text-sm font-semibold text-red-700 dark:text-red-300 mb-1">{t('batchPicker.noBatchesFor')}</p>
-              <ul className="text-sm text-red-600 dark:text-red-400 list-disc ml-4 space-y-0.5 break-words">
+              <ul className="text-sm text-red-600 dark:text-red-400 list-disc ms-4 space-y-0.5 break-words">
                 {itemsWithNoBatches.map(i => (
                   <li key={i.order_item_id}>
                     {t('batchPicker.requires', {
@@ -323,12 +323,12 @@ export default function BatchPickerModal({ items, onConfirm, onCancel }: Props) 
                   <table className="w-full text-sm">
                     <thead className="bg-surface border-b border-border-default">
                       <tr>
-                        <th className="px-3 py-2 text-left text-xs text-foreground-muted font-medium w-8"></th>
-                        <th className="px-3 py-2 text-left text-xs text-foreground-muted font-medium">{t('batchPicker.lot')}</th>
-                        <th className="px-3 py-2 text-left text-xs text-foreground-muted font-medium">{t('batchPicker.expiry')}</th>
-                        <th className="px-3 py-2 text-right text-xs text-foreground-muted font-medium">{t('batchPicker.available')}</th>
-                        <th className="px-3 py-2 text-left text-xs text-foreground-muted font-medium">{t('batchPicker.take')}</th>
-                        <th className="px-3 py-2 text-left text-xs text-foreground-muted font-medium">{t('batchPicker.location')}</th>
+                        <th className="px-3 py-2 text-start text-xs text-foreground-muted font-medium w-8"></th>
+                        <th className="px-3 py-2 text-start text-xs text-foreground-muted font-medium">{t('batchPicker.lot')}</th>
+                        <th className="px-3 py-2 text-start text-xs text-foreground-muted font-medium">{t('batchPicker.expiry')}</th>
+                        <th className="px-3 py-2 text-end text-xs text-foreground-muted font-medium">{t('batchPicker.available')}</th>
+                        <th className="px-3 py-2 text-start text-xs text-foreground-muted font-medium">{t('batchPicker.take')}</th>
+                        <th className="px-3 py-2 text-start text-xs text-foreground-muted font-medium">{t('batchPicker.location')}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-border-default">
@@ -356,7 +356,7 @@ export default function BatchPickerModal({ items, onConfirm, onCancel }: Props) 
                             <td className="px-3 py-2.5 font-mono text-xs text-foreground">
                               {batch.lot_number || <span className="text-foreground-muted">—</span>}
                               {idx === 0 && (
-                                <span className="ml-1.5 text-[10px] bg-accent-100 text-accent-700 dark:bg-accent-900/30 dark:text-accent-400 px-1.5 py-0.5 rounded font-medium">
+                                <span className="ms-1.5 text-[10px] bg-accent-100 text-accent-700 dark:bg-accent-900/30 dark:text-accent-400 px-1.5 py-0.5 rounded font-medium">
                                   FIFO
                                 </span>
                               )}
@@ -368,10 +368,10 @@ export default function BatchPickerModal({ items, onConfirm, onCancel }: Props) 
                                 <span className="text-foreground-muted">—</span>
                               )}
                             </td>
-                            <td className="px-3 py-2.5 text-right text-xs text-foreground tabular-nums">
+                            <td className="px-3 py-2.5 text-end text-xs text-foreground tabular-nums">
                               {batch.quantity_remaining}
                               {batch.quantity_remaining < item.required_qty && (
-                                <span className="ml-1 text-orange-500 text-[10px]">{t('batchPicker.low')}</span>
+                                <span className="ms-1 text-orange-500 text-[10px]">{t('batchPicker.low')}</span>
                               )}
                             </td>
                             <td className="px-3 py-2.5" onClick={e => e.stopPropagation()}>

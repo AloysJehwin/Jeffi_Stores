@@ -371,7 +371,7 @@ export function SerialPicker({
               const bad = !!trimmed && (!valid || dup)
               return (
                 <div key={`${scanFieldsKey}-${i}`} className="flex items-center gap-1.5">
-                  <span className="text-xs text-foreground-muted w-5 shrink-0 text-right">{i + 1}.</span>
+                  <span className="text-xs text-foreground-muted w-5 shrink-0 text-end">{i + 1}.</span>
                   <input
                     ref={el => {
                       fieldRefs.current[i] = el
@@ -436,7 +436,7 @@ export function SerialPicker({
                   <button
                     type="button"
                     onClick={() => toggleBatch(batch.lotKey)}
-                    className="w-full flex items-center justify-between gap-2 px-3 py-2 bg-surface-secondary hover:bg-surface-secondary/80 transition-colors text-left border-b border-border-default"
+                    className="w-full flex items-center justify-between gap-2 px-3 py-2 bg-surface-secondary hover:bg-surface-secondary/80 transition-colors text-start border-b border-border-default"
                   >
                     <div className="flex min-w-0 items-center gap-2">
                       <svg

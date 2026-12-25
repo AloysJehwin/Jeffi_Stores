@@ -110,7 +110,7 @@ export default function FilterValueHelp({
       {/* Input with browse icon */}
       <div className="relative">
         <div
-          className={`w-full min-h-[32px] max-md:min-h-11 flex items-center flex-wrap gap-1 pl-2 pr-8 py-1 text-sm border rounded-lg bg-surface cursor-text transition-colors
+          className={`w-full min-h-[32px] max-md:min-h-11 flex items-center flex-wrap gap-1 ps-2 pe-8 py-1 text-sm border rounded-lg bg-surface cursor-text transition-colors
             ${selected.length > 0 ? 'border-accent-400' : 'border-border-secondary hover:border-border-default'}`}
           onClick={() => setOpen(true)}
         >
@@ -140,7 +140,7 @@ export default function FilterValueHelp({
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="hit-44 absolute right-2 top-1/2 -translate-y-1/2 text-foreground-muted hover:text-foreground transition-colors"
+          className="hit-44 absolute end-2 top-1/2 -translate-y-1/2 text-foreground-muted hover:text-foreground transition-colors"
           title={t('filters.values.browse', { label })}
         >
           <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -186,14 +186,14 @@ export default function FilterValueHelp({
             {/* Search */}
             <div className="px-5 py-3 border-b border-border-default">
               <div className="relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-foreground-muted" />
+                <Search className="absolute start-3 top-1/2 -translate-y-1/2 w-4 h-4 text-foreground-muted" />
                 <input
                   ref={searchRef}
                   type="text"
                   value={search}
                   onChange={e => setSearch(e.target.value)}
                   placeholder={t('filters.values.search', { label })}
-                  className="w-full pl-9 pr-3 h-control text-sm border border-border-secondary rounded-lg bg-surface text-foreground focus:outline-none focus:ring-2 focus:ring-accent-500 placeholder:text-foreground-muted"
+                  className="w-full ps-9 pe-3 h-control text-sm border border-border-secondary rounded-lg bg-surface text-foreground focus:outline-none focus:ring-2 focus:ring-accent-500 placeholder:text-foreground-muted"
                 />
               </div>
             </div>
@@ -235,10 +235,10 @@ export default function FilterValueHelp({
                   <thead className="bg-surface-secondary sticky top-0">
                     <tr>
                       {multi && <th className="w-10 px-4 py-2.5" />}
-                      <th className="px-4 py-2.5 text-left text-xs font-semibold text-foreground-secondary uppercase tracking-wide">
+                      <th className="px-4 py-2.5 text-start text-xs font-semibold text-foreground-secondary uppercase tracking-wide">
                         {t('filters.values.value')}
                       </th>
-                      <th className="px-4 py-2.5 text-right text-xs font-semibold text-foreground-secondary uppercase tracking-wide">
+                      <th className="px-4 py-2.5 text-end text-xs font-semibold text-foreground-secondary uppercase tracking-wide">
                         {noun ?? t('filters.values.products')}
                       </th>
                     </tr>
@@ -277,7 +277,7 @@ export default function FilterValueHelp({
                           >
                             {r.value}
                           </td>
-                          <td className="px-4 py-2.5 text-right text-foreground-muted tabular-nums">{r.count}</td>
+                          <td className="px-4 py-2.5 text-end text-foreground-muted tabular-nums">{r.count}</td>
                         </tr>
                       )
                     })}

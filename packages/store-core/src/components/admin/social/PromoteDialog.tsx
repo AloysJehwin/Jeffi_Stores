@@ -200,7 +200,7 @@ export default function PromoteDialog({ post, onClose, onDone }: { post: Post; o
           {boot.writeMode === 'validate' && <p className="text-xs text-foreground-muted">{t('socialPosts.promote.validateOnly')}</p>}
           {checked && <p className="text-sm text-green-600 dark:text-green-400">{t('socialPosts.promote.checked')}</p>}
           {problems.length > 0 && (
-            <ul className="list-disc space-y-1 pl-5 text-sm text-red-500">
+            <ul className="list-disc space-y-1 ps-5 text-sm text-red-500">
               {problems.map(p => (
                 <li key={p}>{p}</li>
               ))}
