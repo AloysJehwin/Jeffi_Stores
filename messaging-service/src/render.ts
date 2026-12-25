@@ -27,6 +27,17 @@ export function withStoreCurrency<T extends string | null | undefined>(text: T, 
   return (text as string).replace(SIGN_BEFORE_TOKEN, () => prefix) as T
 }
 
+const RS_BEFORE_TOKEN = new RegExp(`Rs\\.\\s?(?=${TOKEN_RE.source})`, 'gi')
+const PLATFORM_SIGNATURE = / - Jeffi Stores$/
+
+/** A standard SMS as a store outside India sends it. The texts registered in India write "Rs." and end with the platform's
+ *  name; there the store's currency and its own name stand in their place. */
+export function smsAbroad(body: string, currency: string): string {
+  return withStoreCurrency(body, currency)
+    .replace(RS_BEFORE_TOKEN, () => currencyPrefix(currency))
+    .replace(PLATFORM_SIGNATURE, ' - {{store_name}}')
+}
+
 const esc = (v: string) => v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 
 export function render(input: string, vars: Vars, html = false): string {

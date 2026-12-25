@@ -4,13 +4,14 @@ import { mediaPriceInr, messagePriceInr } from '@jeffi/pricing'
 import * as wallet from '@jeffi/wallet'
 import { db, one } from './db.js'
 import { signLink } from '@jeffi/tenancy'
-import { createFormatters, pickTemplateVariant, resolveRecipientLocale, type Locale, type StoreRegion } from '@jeffi/i18n'
+import { DEFAULT_CURRENCY, createFormatters, pickTemplateVariant, resolveRecipientLocale, type Locale, type StoreRegion } from '@jeffi/i18n'
 import { getTranslator } from '@jeffi/i18n/load'
 import * as tpl from './templates-v2.js'
 import { poolsForTenant } from './pools.js'
 import * as gov from './governance.js'
-import { render, missingKeys, withStoreCurrency, type Vars } from './render.js'
+import { currencyPrefix, render, missingKeys, smsAbroad, withStoreCurrency, type Vars } from './render.js'
 import { storeRegion, storeSettings } from './store-settings.js'
+import { abroadCharge, countriesOf, isServiceMessage } from './abroad.js'
 import * as aws from './providers/aws.js'
 import { messagingProvider, type MessagingProvider } from './providers/policy.js'
 import { tenantSender, SenderError, type SenderAudience } from './providers/senders.js'
@@ -287,6 +288,8 @@ async function categoryOf(tenantId: string, slug: string, locale: string, meta: 
 }
 
 const notUtility = (what: string) => new SendError(422, 'not_utility', `${what}; this send allows utility templates only`)
+const labelOf = (channel: string) => (channel === 'sms' ? 'SMS' : 'WhatsApp')
+const noMarketingAbroad = (channel: string) => new SendError(422, 'marketing_not_allowed', `A store outside India sends order updates, codes and answers by ${labelOf(channel)}, no marketing`)
 
 /** Resolve template + variables into the final subject/body. */
 function sendVars(req: SendMessageRequest, defaults: Vars, locale: Locale): Vars {
@@ -318,8 +321,10 @@ async function compose(ctx: Ctx, req: SendMessageRequest, region: StoreRegion) {
   let waHeader: string | undefined
   let metaHeader: { url: string; filename?: string } | undefined
   const utilityOnly = req.channel === 'whatsapp' && !!req.requireUtility
+  const abroad = !region.isIndia
   // A raw reference could name any template, so its category cannot be checked.
   if (utilityOnly && req.provider_ref) throw notUtility('A raw template reference cannot be checked')
+  if (abroad && req.channel === 'whatsapp' && req.provider_ref) throw noMarketingAbroad(req.channel)
   if (req.template) {
     // The provider that will actually send picks the ref: the store's own sender's, else the tenant's policy.
     const waProvider: MessagingProvider = req.channel !== 'whatsapp' ? 'twilio'
@@ -337,12 +342,16 @@ async function compose(ctx: Ctx, req: SendMessageRequest, region: StoreRegion) {
     if (missing.length) throw new SendError(422, 'missing_variables', `Template needs: ${missing.join(', ')}`, { missing })
     // The shared standard templates write the rupee sign before an amount; a store abroad reads its own currency's.
     subject = subject ?? withStoreCurrency(t.subject, region.currency)
-    body = withStoreCurrency(t.body, region.currency)
+    body = abroad && req.channel === 'sms' ? smsAbroad(t.body, region.currency) : withStoreCurrency(t.body, region.currency)
     preheader = withStoreCurrency(t.preheader, region.currency)
     providerRef = providerRef ?? t.provider_ref ?? undefined
-    if (utilityOnly) {
+    if (abroad && req.channel === 'sms' && !isServiceMessage('sms', t.category)) throw noMarketingAbroad(req.channel)
+    if (utilityOnly || (abroad && req.channel === 'whatsapp')) {
       const category = await categoryOf(ctx.tenantId, t.metaSlug ?? req.template, t.locale, waProvider === 'meta', t.meta_category)
-      if (!isUtility(category)) throw notUtility(category ? `'${req.template}' is a ${category.toLowerCase()} template` : `'${req.template}' is not a known utility template`)
+      if (abroad && !isServiceMessage('whatsapp', category)) throw noMarketingAbroad(req.channel)
+      // WhatsApp sends the text it approved, so an amount would go out in rupees.
+      if (abroad && t.body.includes(currencyPrefix(DEFAULT_CURRENCY))) throw new SendError(422, 'template_in_rupees', `'${req.template}' is approved with amounts in rupees`)
+      if (utilityOnly && !isUtility(category)) throw notUtility(category ? `'${req.template}' is a ${category.toLowerCase()} template` : `'${req.template}' is not a known utility template`)
     }
     if (req.channel === 'whatsapp' && waProvider === 'meta') providerRef = await approvedMetaRef(ctx.tenantId, t.metaSlug ?? req.template, t.locale)
     // Twilio / AWS without an approved ref would send the body as free text, which fails outside the 24h window.
@@ -418,13 +427,15 @@ export async function channelLocks(tenantId: string): Promise<Locks> {
 }
 
 // The store's Site Controls switches (store-settings.ts) have the last word on its own SMS and WhatsApp, whichever
-// service sent them; API customers (space 'api') answer to their API settings instead. Every SMS and WhatsApp sender is
-// Indian, so a store outside India sends email only, an API workspace with its own store DB included.
+// service sent them; API customers (space 'api') answer to their API settings instead. The platform's senders are
+// Indian, so a store outside India, an API workspace with its own store DB included, needs a number of its own that
+// reaches other countries (abroad.ts).
 export async function assertChannelOn(tenantId: string, channel: string, space: tpl.Space = 'store', audience?: SenderAudience) {
   if (channel === 'email') return
-  const label = channel === 'sms' ? 'SMS' : 'WhatsApp'
+  const label = labelOf(channel)
   const { off, region } = await storeSettings(tenantId)
-  if (!region.isIndia) throw new SendError(409, 'channel_disabled', `${label} is only for stores in India: send email instead`)
+  if (!region.isIndia && !countriesOf(await tenantSender(tenantId, channel as 'sms' | 'whatsapp', audience).catch(() => null)).length)
+    throw new SendError(409, 'channel_disabled', `This store has no ${label} number that reaches other countries: send email instead`)
   if (space === 'api') return
   // The store's own inbox number pays Meta directly: its chats need no add-on. The app's messages always do.
   const lock = audience === 'inbox' ? undefined : (await channelLocks(tenantId))[channel as 'sms' | 'whatsapp']
@@ -502,14 +513,18 @@ async function chargeAndSend(ctx: Ctx, req: SendMessageRequest, id: string, clai
   const payer = staffCode ? ctx.senderTenant! : ctx.tenantId
   // Priced by provider and channel from the pricing sheet: the store's own sender's provider, else the policy's.
   const priceProvider = req.channel === 'email' ? 'ses' : sender?.provider ?? (await messagingProvider(ctx.tenantId, req.channel).catch((): MessagingProvider => 'twilio'))
-  const priceInr = messagePriceInr(req.channel, priceProvider)
+  // A store outside India pays the destination's price.
+  const fromAbroad = !region.isIndia && req.channel !== 'email'
+  const abroad = fromAbroad ? abroadCharge(sender, req.to, body, region.country) : null
+  if (fromAbroad && !abroad) throw new SendError(422, 'country_not_served', `This store's ${labelOf(req.channel)} number does not send to that country`)
+  const priceInr = abroad?.priceInr ?? messagePriceInr(req.channel, priceProvider)
   const from =
     req.from ?? (req.channel === 'email' ? `${ctx.tenantSlug ?? 'noreply'}@${PLATFORM_DOMAIN}` : sender?.sender ?? null)
 
   await db.query(
     `INSERT INTO messages (id, tenant_id, api_key_id, batch_id, channel, to_address, from_address, template_slug, subject, body, price_inr, reference, metadata)
      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)`,
-    [id, ctx.tenantId, ctx.apiKeyId ?? null, ctx.batchId ?? null, req.channel, req.to, from, req.template ?? null, subject, body, priceInr, req.reference ?? null, { ...(req.metadata ?? {}), internal: !!ctx.internal, pricing_provider: priceProvider, ...(staffCode ? { billed_to: payer } : {}), ...(locale ? { locale } : {}), ...(fallbackFrom ? { locale_fallback_from: fallbackFrom } : {}) }]
+    [id, ctx.tenantId, ctx.apiKeyId ?? null, ctx.batchId ?? null, req.channel, req.to, from, req.template ?? null, subject, body, priceInr, req.reference ?? null, { ...(req.metadata ?? {}), internal: !!ctx.internal, pricing_provider: priceProvider, ...(abroad ? { country: abroad.country, parts: abroad.parts } : {}), ...(staffCode ? { billed_to: payer } : {}), ...(locale ? { locale } : {}), ...(fallbackFrom ? { locale_fallback_from: fallbackFrom } : {}) }]
   )
 
   // Wallet gate — debit before the provider call; idempotent on the message id.

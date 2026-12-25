@@ -1,6 +1,7 @@
 import { scopeSql, type ServiceScope } from '@jeffi/tenancy'
 import { trackWork } from '@jeffi/tenancy/src/lifecycle'
-import { processingFeeInr, type MessagingChannel } from '@jeffi/pricing'
+import { processingFeeInr, usdToInr, withMargin, type MessagingChannel } from '@jeffi/pricing'
+import { eventPriceUsd } from './abroad.js'
 import { ensurePricing } from './pricing-sheet.js'
 import * as wallet from '@jeffi/wallet'
 import { db, one } from './db.js'
@@ -57,6 +58,32 @@ export async function applyStatus(id: string, status: string, o: { code?: string
   await pool.query(
     `UPDATE email_campaign_logs SET status='failed', error=$4 WHERE campaign_id=$1 AND channel=$2 AND to_address=$3 AND status='sent'`,
     [campaignId, m.channel, m.to_address, error]).catch(() => {})
+}
+
+export interface SmsEvent {
+  /** Amazon's message id. */
+  message_id: string
+  status: 'sent' | 'delivered' | 'failed'
+  price?: number | null
+  carrier_fee?: number | null
+  reason?: string | null
+}
+
+/** Amazon's delivery event for an SMS to another country: its status, and the price Amazon charged plus the margin in
+ *  place of the list price. Only those messages carry a `country`; an Indian one keeps its fixed price. */
+export async function applySmsEvent(e: SmsEvent): Promise<boolean> {
+  const m = await one<{ id: string; tenant_id: string; to_address: string; status: string }>(
+    `SELECT id, tenant_id, to_address, status FROM messages WHERE provider_ref=$1 AND provider='aws' AND channel='sms' AND metadata ? 'country' LIMIT 1`, [e.message_id])
+  if (!m) return false
+  await applyStatus(m.id, e.status, { message: e.reason ?? undefined, payload: e })
+  const usd = eventPriceUsd(e.price, e.carrier_fee)
+  // A failed message is refunded down to the processing fee, whatever event comes after.
+  if (!(usd > 0) || e.status === 'failed' || m.status === 'failed') return true
+  await ensurePricing()
+  const exact = withMargin(usdToInr(usd))
+  await wallet.trueUp({ tenantId: m.tenant_id, amountInr: exact, externalRef: `pub:${m.id}`, note: `sms → ${m.to_address} (exact)` })
+  await db.query(`UPDATE messages SET charged_inr=$2, updated_at=now() WHERE id=$1`, [m.id, exact])
+  return true
 }
 
 /** Dev has no public status callback: poll Twilio for recent sends, backing off as they age. Returns its stop. */

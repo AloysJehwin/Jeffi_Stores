@@ -22,7 +22,7 @@ import * as twContent from './providers/twilio-content.js'
 import { priceUsd, twilioSignatureValid } from './providers/twilio.js'
 import { poolsForTenant } from './pools.js'
 import * as wa from './wa-approval.js'
-import { applyStatus, startDeliverySync } from './delivery.js'
+import { applySmsEvent, applyStatus, startDeliverySync } from './delivery.js'
 import * as gov from './governance.js'
 import { render as renderVars, missingKeys } from './render.js'
 import { storeRegion } from './store-settings.js'
@@ -163,6 +163,20 @@ app.post('/push', async req => {
     ).catch(e => app.log.error({ err: e }, 'push log failed'))
   }
   return { results: results.map(r => ({ token: r.token, ok: r.ok, message_id: r.messageId ?? null, error: r.error ?? null, invalid_token: r.invalidToken })) }
+})
+
+// Amazon's SMS delivery event, passed on by the controller, whose webhook Amazon calls. The body sets the wallet charge,
+// so only the platform's own token may post it.
+const SmsEventBody = z.object({
+  message_id: z.string().min(1).max(200),
+  status: z.enum(['sent', 'delivered', 'failed']),
+  price: z.number().nonnegative().nullish(),
+  carrier_fee: z.number().nonnegative().nullish(),
+  reason: z.string().max(500).nullish(),
+})
+app.post('/messages/sms-event', async req => {
+  if (!req.claims.internal || req.claims.tenantId !== tpl.PLATFORM_TENANT_ID) throw Object.assign(new Error('platform only'), { status: 403, code: 'forbidden' })
+  return { ok: true, applied: await applySmsEvent(SmsEventBody.parse(req.body)) }
 })
 
 // ── bulk (async; worker below) ──
