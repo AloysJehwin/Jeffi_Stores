@@ -187,12 +187,12 @@ export default function OrderDetailModal({ order, onClose }: Props) {
                 <table className="table-stack w-full min-w-[540px] table-fixed text-sm sm:min-w-0">
                   <thead>
                     <tr className="border-b border-border-default bg-surface-secondary/50 text-xs text-foreground-muted">
-                      <th className="w-[45%] px-3 py-2 text-left font-medium">{t('orders.items.product')}</th>
+                      <th className="w-[45%] px-3 py-2 text-start font-medium">{t('orders.items.product')}</th>
                       {/* i18n-ignore */}
-                      <th className="w-[15%] px-3 py-2 text-left font-medium">SKU</th>
-                      <th className="w-[12%] px-3 py-2 text-right font-medium">{t('orders.items.qty')}</th>
-                      <th className="w-[14%] px-3 py-2 text-right font-medium">{t('orders.items.unit')}</th>
-                      <th className="w-[14%] px-3 py-2 text-right font-medium">{t('orders.columns.total')}</th>
+                      <th className="w-[15%] px-3 py-2 text-start font-medium">SKU</th>
+                      <th className="w-[12%] px-3 py-2 text-end font-medium">{t('orders.items.qty')}</th>
+                      <th className="w-[14%] px-3 py-2 text-end font-medium">{t('orders.items.unit')}</th>
+                      <th className="w-[14%] px-3 py-2 text-end font-medium">{t('orders.columns.total')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -216,9 +216,9 @@ export default function OrderDetailModal({ order, onClose }: Props) {
                             {item.product_sku && <CopySku sku={item.product_sku} />}
                           </span>
                         </td>
-                        <td data-label={t('orders.items.qty')} className="px-3 py-2 text-right tabular-nums text-foreground">{fmtQty(item.quantity)}</td>
-                        <td data-label={t('orders.items.unit')} className="px-3 py-2 text-right tabular-nums text-foreground">{india ? <>₹{f.number(Number(item.unit_price))}</> : money(item.unit_price, o.currency)}</td>
-                        <td data-label={t('orders.columns.total')} className="px-3 py-2 text-right font-semibold tabular-nums text-foreground">{india ? <>₹{f.number(Number(item.total_price))}</> : money(item.total_price, o.currency)}</td>
+                        <td data-label={t('orders.items.qty')} className="px-3 py-2 text-end tabular-nums text-foreground">{fmtQty(item.quantity)}</td>
+                        <td data-label={t('orders.items.unit')} className="px-3 py-2 text-end tabular-nums text-foreground">{india ? <>₹{f.number(Number(item.unit_price))}</> : money(item.unit_price, o.currency)}</td>
+                        <td data-label={t('orders.columns.total')} className="px-3 py-2 text-end font-semibold tabular-nums text-foreground">{india ? <>₹{f.number(Number(item.total_price))}</> : money(item.total_price, o.currency)}</td>
                       </tr>
                     ))}
                   </tbody>

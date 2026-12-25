@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl'
 import type { DispatchRow } from '@/lib/packing/dispatch'
+import Ltr from '@/components/ui/Ltr'
 
 /** Parcels riding toward the scan gate; the gate lights up while scanning hands parcels over. CSS only; still for reduced motion. */
 export default function Conveyor({ rows, armed = false }: { rows: DispatchRow[]; armed?: boolean }) {
@@ -21,7 +22,7 @@ export default function Conveyor({ rows, armed = false }: { rows: DispatchRow[];
             {[...parcels, ...parcels].map((p, i) => (
               <div key={`${p.sessionId}-${i}`} aria-hidden={i >= parcels.length} className="flex h-10 w-28 shrink-0 flex-col justify-center rounded-md border border-amber-900/15 bg-[#e2c497] px-1.5 shadow-sm dark:bg-[#8a6a3f]">
                 <div className="rounded-sm bg-white px-1 py-0.5">
-                  <p className="truncate font-mono text-[9px] font-semibold leading-tight text-zinc-900">{p.orderNumber}</p>
+                  <p className="truncate font-mono text-[9px] font-semibold leading-tight text-zinc-900"><Ltr>{p.orderNumber}</Ltr></p>
                   <div aria-hidden className="mt-0.5 h-1.5 w-full" style={{ background: 'repeating-linear-gradient(90deg,#18181b 0 1px,transparent 1px 3px,#18181b 3px 4px,transparent 4px 6px)' }} />
                 </div>
               </div>

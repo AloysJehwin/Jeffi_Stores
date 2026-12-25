@@ -38,6 +38,7 @@ import CashSaleMobileList from './_components/CashSaleMobileList'
 import { CASH_SALE_ALIASES, CASH_SALE_FIELDS, CASH_SALE_SEARCH } from '@/lib/filters/fields/cash-sale'
 import { LoadingTable } from '@/components/admin/kit/skeleton'
 import { useExportRows } from '@/components/admin/export/export-rows'
+import Ltr from '@/components/ui/Ltr'
 
 interface CashSale {
   id: string
@@ -722,7 +723,7 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
                   {receipt.invoiceNumber || tc('status.pending')}
                 </p>
               </div>
-              <div className="text-right">
+              <div className="text-end">
                 <p className="text-xs text-foreground-muted uppercase tracking-wide">{t('cashSale.columns.customer')}</p>
                 <p className="text-sm font-semibold text-foreground mt-0.5">{t('cashSale.walkInCustomer')}</p>
                 <div className="flex flex-wrap gap-1.5 justify-end mt-1.5">
@@ -738,10 +739,10 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
               <table className="table-stack w-full text-sm">
                 <thead>
                   <tr className="border-b border-border-default bg-surface-secondary/50 text-xs text-foreground-muted">
-                    <th className="px-5 py-2.5 text-left font-medium">{t('cashSale.detail.item')}</th>
-                    <th className="px-4 py-2.5 text-right font-medium">{t('cashSale.detail.qty')}</th>
-                    <th className="px-4 py-2.5 text-right font-medium">{t('cashSale.receipt.rate')}</th>
-                    <th className="px-5 py-2.5 text-right font-medium">{t('cashSale.columns.amount')}</th>
+                    <th className="px-5 py-2.5 text-start font-medium">{t('cashSale.detail.item')}</th>
+                    <th className="px-4 py-2.5 text-end font-medium">{t('cashSale.detail.qty')}</th>
+                    <th className="px-4 py-2.5 text-end font-medium">{t('cashSale.receipt.rate')}</th>
+                    <th className="px-5 py-2.5 text-end font-medium">{t('cashSale.columns.amount')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -757,9 +758,9 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
                           )}
                           {india && item.hsn_code && <p className="text-xs text-foreground-muted">HSN: {item.hsn_code}</p>}
                         </td>
-                        <td data-label={t('cashSale.detail.qty')} className="px-4 py-3 text-right tabular-nums text-foreground-secondary">{qty}</td>
-                        <td data-label={t('cashSale.receipt.rate')} className="px-4 py-3 text-right tabular-nums text-foreground-secondary">{cur(price)}</td>
-                        <td data-label={t('cashSale.columns.amount')} className="px-5 py-3 text-right font-semibold tabular-nums text-foreground">{cur(qty * price)}</td>
+                        <td data-label={t('cashSale.detail.qty')} className="px-4 py-3 text-end tabular-nums text-foreground-secondary">{qty}</td>
+                        <td data-label={t('cashSale.receipt.rate')} className="px-4 py-3 text-end tabular-nums text-foreground-secondary">{cur(price)}</td>
+                        <td data-label={t('cashSale.columns.amount')} className="px-5 py-3 text-end font-semibold tabular-nums text-foreground">{cur(qty * price)}</td>
                       </tr>
                     )
                   })}
@@ -1124,7 +1125,7 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
                     {sortCols.map(c => (
                       <SortTh key={c.key} col={c} align={c.type === 'number' ? 'right' : 'left'} className={`px-4 py-3 text-xs font-semibold text-foreground-secondary ${c.key === 'customer_name' ? 'hidden xl:table-cell' : ''}`} />
                     ))}
-                    <th className="px-4 py-3 text-right text-xs font-semibold text-foreground-secondary">{t('cashSale.columns.actions')}</th>
+                    <th className="px-4 py-3 text-end text-xs font-semibold text-foreground-secondary">{t('cashSale.columns.actions')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -1176,13 +1177,13 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
                             </div>
                           </div>
                         </HoverCard>
-                        <div className="text-xs text-foreground-muted mt-0.5 font-mono">{sale.order_number}</div>
+                        <div className="text-xs text-foreground-muted mt-0.5 font-mono"><Ltr>{sale.order_number}</Ltr></div>
                       </td>
                       <td className="px-4 py-3 text-foreground-secondary whitespace-nowrap text-sm">
                         {fmtDate(sale.invoice_date)}
                       </td>
                       <td className="hidden xl:table-cell px-4 py-3 text-sm text-foreground">{t('cashSale.walkInCustomer')}</td>
-                      <td className="px-4 py-3 whitespace-nowrap text-right tabular-nums">
+                      <td className="px-4 py-3 whitespace-nowrap text-end tabular-nums">
                         <div className="font-semibold text-foreground text-sm">
                           {cur(parseFloat(sale.total_amount))}
                         </div>
@@ -1194,7 +1195,7 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
                       </td>
                       <td className="px-4 py-3">
                         <span className={payCls(sale.payment_status)}>{statusWord(sale.payment_status)}</span>
-                        {sale.status === 'cancelled' && <span className={`ml-1 ${badgeCls('red')}`}>{tc('status.cancelled')}</span>}
+                        {sale.status === 'cancelled' && <span className={`ms-1 ${badgeCls('red')}`}>{tc('status.cancelled')}</span>}
                       </td>
                       <td className="px-4 py-3" onClick={e => e.stopPropagation()}>
                         <RowActions
@@ -1342,7 +1343,7 @@ function SaleDetailModal({
               type="button"
               onClick={handleCancel}
               disabled={cancelling}
-              className="control-md mr-auto border border-red-500/40 text-red-600 hover:bg-red-500/10 disabled:opacity-50 dark:text-red-400 sm:order-first"
+              className="control-md me-auto border border-red-500/40 text-red-600 hover:bg-red-500/10 disabled:opacity-50 dark:text-red-400 sm:order-first"
             >
               <X className="h-4 w-4" />
               {cancelling ? t('cashSale.cancel.cancelling') : t('cashSale.cancel.confirm')}

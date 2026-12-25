@@ -10,6 +10,7 @@ import type { HoldRow } from '@/lib/packing/holds'
 import type { PackWarehouse } from '@/lib/packing/queue'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { ageLabel, call, packingUrl } from './packing-api'
+import Ltr from '@/components/ui/Ltr'
 
 // i18n-keys: admin.packing.holds.done.*
 // i18n-keys: admin.packing.hold.reasons.*
@@ -68,7 +69,7 @@ export default function HoldsView({ warehouseId, warehouses }: { warehouseId: st
       <aside className="flex min-h-0 flex-col overflow-hidden rounded-xl border border-border-default bg-surface-elevated">
         <div className="space-y-2 border-b border-border-default p-3">
           <h2 className="text-sm font-semibold text-foreground">
-            {t('tabs.hold')} <span className="ml-1 text-xs font-normal tabular-nums text-foreground-muted">{rows.length}</span>
+            {t('tabs.hold')} <span className="ms-1 text-xs font-normal tabular-nums text-foreground-muted">{rows.length}</span>
           </h2>
           <input className={fieldInputCls} value={query} onChange={e => setQuery(e.target.value)} placeholder={t('holds.filter')} aria-label={t('holds.filter')} />
         </div>
@@ -89,10 +90,10 @@ export default function HoldsView({ warehouseId, warehouses }: { warehouseId: st
                   type="button"
                   onClick={() => select(r.sessionId)}
                   aria-current={active || undefined}
-                  className={`w-full border-b border-l-2 border-b-border-default px-4 py-3 text-left transition-colors ${active ? 'border-l-accent-500 bg-surface-secondary' : 'border-l-transparent hover:bg-surface-secondary/60'}`}
+                  className={`w-full border-b border-s-2 border-b-border-default px-4 py-3 text-start transition-colors ${active ? 'border-s-accent-500 bg-surface-secondary' : 'border-s-transparent hover:bg-surface-secondary/60'}`}
                 >
                   <span className="flex items-center justify-between gap-2">
-                    <span className="truncate font-mono text-sm font-medium text-foreground">{r.orderNumber}</span>
+                    <span className="truncate font-mono text-sm font-medium text-foreground"><Ltr>{r.orderNumber}</Ltr></span>
                     <span className="shrink-0 text-xs tabular-nums text-foreground-muted">{ageLabel(r.ageMinutes)}</span>
                   </span>
                   <span className="mt-0.5 block truncate text-xs text-foreground-secondary">{r.customerName}</span>
@@ -112,7 +113,7 @@ export default function HoldsView({ warehouseId, warehouses }: { warehouseId: st
             <div className="min-w-0">
               <p className="text-xs font-semibold uppercase tracking-wide text-foreground-muted">{t('holds.age', { age: ageLabel(sel.ageMinutes) })}</p>
               <p className="flex flex-wrap items-baseline gap-x-2 text-lg font-semibold text-foreground">
-                <span className="font-mono">{sel.orderNumber}</span>
+                <span className="font-mono"><Ltr>{sel.orderNumber}</Ltr></span>
                 <span className="truncate font-normal text-foreground-secondary">{sel.customerName}</span>
               </p>
               <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-foreground-muted">

@@ -63,7 +63,7 @@ export default function TallyBar({ bench, busy, nextNumber, onHold, onRelease, o
         <Stat label={t('tally.box')} value={box?.name ?? '-'} />
         <Stat label={t('tally.weight')} value={weight ? gramsLabel(weight) : '-'} />
         {(tally.short > 0 || tally.damaged > 0) && <Stat label={t('tally.issues')} value={String(tally.short + tally.damaged)} tone="text-amber-600" />}
-        <div className="ml-auto flex flex-wrap items-center gap-2">
+        <div className="ms-auto flex flex-wrap items-center gap-2">
           {session.status === 'on_hold' && (
             <>
               <span className="text-sm text-amber-700 dark:text-amber-400">{t('hold.banner', { reason: session.holdReason ? t(`hold.reasons.${session.holdReason}`) : '' })}</span>

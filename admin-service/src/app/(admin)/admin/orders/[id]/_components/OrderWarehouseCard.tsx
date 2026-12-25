@@ -9,6 +9,7 @@ import { api, Badge, Card, useActionToast } from '@/components/admin/kit'
 import { LoadingLines, Sk } from '@/components/admin/kit/skeleton'
 import type { OrderRouting } from '@/lib/warehouses/order-routing'
 import type { WarehouseLite } from '../../_components/use-warehouses'
+import Ltr from '@/components/ui/Ltr'
 
 const btn =
   'inline-flex h-control items-center justify-center gap-1.5 rounded-lg border border-border-default px-3 text-sm text-foreground hover:bg-surface-secondary disabled:opacity-50 whitespace-nowrap'
@@ -101,22 +102,22 @@ export default function OrderWarehouseCard({ orderId }: { orderId: string }) {
         <div className="overflow-x-auto">
           <table className="table-stack w-full text-sm">
             <thead>
-              <tr className="border-b border-border-default text-left text-foreground-secondary">
-                <th className="py-2 pr-3 font-medium">{t('card.col.item')}</th>
-                <th className="whitespace-nowrap py-2 pr-3 font-medium">{t('card.col.qty')}</th>
-                <th className="whitespace-nowrap py-2 pr-3 font-medium">{t('card.col.holders')}</th>
+              <tr className="border-b border-border-default text-start text-foreground-secondary">
+                <th className="py-2 pe-3 font-medium">{t('card.col.item')}</th>
+                <th className="whitespace-nowrap py-2 pe-3 font-medium">{t('card.col.qty')}</th>
+                <th className="whitespace-nowrap py-2 pe-3 font-medium">{t('card.col.holders')}</th>
                 <th className="whitespace-nowrap py-2 font-medium">{t('card.col.shipsFrom')}</th>
               </tr>
             </thead>
             <tbody>
               {r.items.map(i => (
                 <tr key={i.id} className="border-b border-border-default last:border-0">
-                  <td className="py-2 pr-3">
+                  <td className="py-2 pe-3">
                     <div className="text-foreground [overflow-wrap:anywhere]">{i.name}</div>
-                    {i.sku && <div className="text-xs text-foreground-muted [overflow-wrap:anywhere]">{i.sku}</div>}
+                    {i.sku && <div className="text-xs text-foreground-muted [overflow-wrap:anywhere]"><Ltr>{i.sku}</Ltr></div>}
                   </td>
-                  <td data-label={t('card.col.qty')} className="py-2 pr-3 tabular-nums">{i.quantity}</td>
-                  <td data-label={t('card.col.holders')} className="py-2 pr-3">
+                  <td data-label={t('card.col.qty')} className="py-2 pe-3 tabular-nums">{i.quantity}</td>
+                  <td data-label={t('card.col.holders')} className="py-2 pe-3">
                     {i.holders.length ? <span className="flex flex-wrap gap-1 max-md:justify-end">{i.holders.map(h => <Badge key={h.id} tone="muted">{h.code}</Badge>)}</span> : <span className="text-foreground-muted">-</span>}
                   </td>
                   <td data-label={t('card.col.shipsFrom')} className="py-2">{i.shipsFrom ? <Badge tone={r.assigned && i.shipsFrom.id !== r.assigned.id ? 'amber' : 'blue'}>{i.shipsFrom.code}</Badge> : '-'}</td>

@@ -12,6 +12,7 @@ import { NumberInput } from '@/components/admin/kit/form'
 import { ap } from '@/lib/shared/admin-path'
 import { poLeafKey } from '@/lib/purchasing/prefill'
 import type { CatalogueRow } from '@/lib/purchasing/supplier-catalogue'
+import Ltr from '@/components/ui/Ltr'
 
 export type CataloguePick = { row: CatalogueRow; qty: number }
 
@@ -87,15 +88,15 @@ export default function SupplierProductsPanel({
         <div className="min-w-0">
           <div className="font-medium text-foreground">
             {r.product_name}
-            {!r.live && <span className="ml-1.5 align-middle"><Badge tone="muted">{t('purchaseOrders.supplierProducts.inactive')}</Badge></span>}
+            {!r.live && <span className="ms-1.5 align-middle"><Badge tone="muted">{t('purchaseOrders.supplierProducts.inactive')}</Badge></span>}
           </div>
           {(r.variant_name || r.sub_variant_name) && (
             <div className="text-xs text-foreground-secondary">{[r.variant_name, r.sub_variant_name].filter(Boolean).join(' / ')}</div>
           )}
           <div className="text-xs text-foreground-muted">
-            {r.sku && <span className="font-mono">{r.sku}</span>}
+            {r.sku && <span className="font-mono"><Ltr>{r.sku}</Ltr></span>}
             {r.supplier_sku && (
-              <span className={r.sku ? 'ml-2' : ''}>{t('purchaseOrders.supplierProducts.supplierCode', { code: r.supplier_sku })}</span>
+              <span className={r.sku ? 'ms-2' : ''}>{t('purchaseOrders.supplierProducts.supplierCode', { code: r.supplier_sku })}</span>
             )}
           </div>
         </div>
@@ -110,7 +111,7 @@ export default function SupplierProductsPanel({
         <div className="tabular-nums">
           <div className="text-foreground">
             {fmt.money(r.unit_cost, { fractionDigits: 2 })}
-            <span className="ml-1 text-xs text-foreground-muted">{t('purchaseOrders.supplierProducts.perUnit', { unit: baseUnit(r) })}</span>
+            <span className="ms-1 text-xs text-foreground-muted">{t('purchaseOrders.supplierProducts.perUnit', { unit: baseUnit(r) })}</span>
           </div>
           <div className="text-xs text-foreground-muted">
             {[
@@ -172,7 +173,7 @@ export default function SupplierProductsPanel({
                   aria-label={t('purchaseOrders.supplierProducts.qtyFor', { product: r.product_name })}
                   value={qty[rowKey(r)] ?? String(defaultQty(r))}
                   onChange={e => setQty(q => ({ ...q, [rowKey(r)]: e.target.value }))}
-                  className="w-20 text-right"
+                  className="w-20 text-end"
                 />
                 <span className="w-10 truncate text-xs text-foreground-muted" title={orderUnit(r)}>{orderUnit(r)}</span>
                 <button

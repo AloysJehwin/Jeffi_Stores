@@ -98,17 +98,17 @@ export default function CashSaleDetailClient({ id }: { id: string }) {
               <table className="table-stack w-full text-sm">
                 <thead>
                   <tr className="border-y border-border-default bg-surface-secondary/50 text-foreground-muted">
-                    <th className={`${th} text-left`}>{t('cashSale.detail.item')}</th>
-                    {india && <th className={`${th} hidden text-right xl:table-cell`}>{t('cashSale.detail.gstPercent')}</th>}
-                    <th className={`${th} text-right`}>{t('cashSale.detail.qty')}</th>
-                    <th className={`${th} text-right`}>{t('cashSale.detail.unitPrice')}</th>
+                    <th className={`${th} text-start`}>{t('cashSale.detail.item')}</th>
+                    {india && <th className={`${th} hidden text-end xl:table-cell`}>{t('cashSale.detail.gstPercent')}</th>}
+                    <th className={`${th} text-end`}>{t('cashSale.detail.qty')}</th>
+                    <th className={`${th} text-end`}>{t('cashSale.detail.unitPrice')}</th>
                     {india && (
                       <>
-                        <th className={`${th} hidden text-right sm:table-cell`}>{t('cashSale.detail.taxable')}</th>
-                        <th className={`${th} hidden text-right xl:table-cell`}>{t('cashSale.detail.tax')}</th>
+                        <th className={`${th} hidden text-end sm:table-cell`}>{t('cashSale.detail.taxable')}</th>
+                        <th className={`${th} hidden text-end xl:table-cell`}>{t('cashSale.detail.tax')}</th>
                       </>
                     )}
-                    <th className={`${th} text-right`}>{t('cashSale.detail.total')}</th>
+                    <th className={`${th} text-end`}>{t('cashSale.detail.total')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -118,25 +118,25 @@ export default function CashSaleDetailClient({ id }: { id: string }) {
                         <div className="font-medium text-foreground break-words">{item.product_name}</div>
                         {variantLabel(item) && <div className="text-xs text-foreground-secondary">{variantLabel(item)}</div>}
                       </td>
-                      {india && <td data-label={t('cashSale.detail.gstPercent')} className="hidden px-4 py-3 text-right text-xs tabular-nums text-foreground-secondary xl:table-cell">{Number(item.gst_rate)}%</td>}
-                      <td data-label={t('cashSale.detail.qty')} className="px-4 py-3 text-right tabular-nums text-foreground">{fmtQty(item.quantity)}</td>
-                      <td data-label={t('cashSale.detail.unitPrice')} className="px-4 py-3 text-right tabular-nums text-foreground">{f.money(parseFloat(item.unit_price))}</td>
+                      {india && <td data-label={t('cashSale.detail.gstPercent')} className="hidden px-4 py-3 text-end text-xs tabular-nums text-foreground-secondary xl:table-cell">{Number(item.gst_rate)}%</td>}
+                      <td data-label={t('cashSale.detail.qty')} className="px-4 py-3 text-end tabular-nums text-foreground">{fmtQty(item.quantity)}</td>
+                      <td data-label={t('cashSale.detail.unitPrice')} className="px-4 py-3 text-end tabular-nums text-foreground">{f.money(parseFloat(item.unit_price))}</td>
                       {india && (
                         <>
-                          <td data-label={t('cashSale.detail.taxable')} className="hidden px-4 py-3 text-right tabular-nums text-foreground-secondary sm:table-cell">{money(item.taxable_amount)}</td>
-                          <td data-label={t('cashSale.detail.tax')} className="hidden px-4 py-3 text-right tabular-nums text-foreground-secondary xl:table-cell">
+                          <td data-label={t('cashSale.detail.taxable')} className="hidden px-4 py-3 text-end tabular-nums text-foreground-secondary sm:table-cell">{money(item.taxable_amount)}</td>
+                          <td data-label={t('cashSale.detail.tax')} className="hidden px-4 py-3 text-end tabular-nums text-foreground-secondary xl:table-cell">
                             {f.money(parseFloat(item.cgst_amount || '0') + parseFloat(item.sgst_amount || '0') + parseFloat(item.igst_amount || '0'))}
                           </td>
                         </>
                       )}
-                      <td data-label={t('cashSale.detail.total')} className="px-4 py-3 text-right font-semibold tabular-nums text-foreground">{f.money(parseFloat(item.total_price))}</td>
+                      <td data-label={t('cashSale.detail.total')} className="px-4 py-3 text-end font-semibold tabular-nums text-foreground">{f.money(parseFloat(item.total_price))}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
             <div className="border-t border-border-default px-4 py-3">
-              <div className="ml-auto max-w-xs space-y-1.5 text-sm tabular-nums">
+              <div className="ms-auto max-w-xs space-y-1.5 text-sm tabular-nums">
                 {india && (
                   <>
                     <div className="flex justify-between gap-8">

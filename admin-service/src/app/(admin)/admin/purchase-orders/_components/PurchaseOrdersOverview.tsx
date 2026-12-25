@@ -27,6 +27,7 @@ import type { OpenPo, ReorderGroup } from '@/lib/overviews/purchase-orders'
 import { ap } from '@/lib/shared/admin-path'
 import PurchaseOrdersOverviewSkeleton from './PurchaseOrdersOverviewSkeleton'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
+import Ltr from '@/components/ui/Ltr'
 
 interface Data {
   kpis: OverviewKpi[]
@@ -168,7 +169,7 @@ export default function PurchaseOrdersOverview() {
                         className="flex items-start justify-between gap-2 py-2 text-sm hover:text-accent-500"
                       >
                         <span className="min-w-0">
-                          <span className="block font-mono text-xs">{p.po_number}</span>
+                          <span className="block font-mono text-xs"><Ltr>{p.po_number}</Ltr></span>
                           <span className="block text-xs text-foreground-muted truncate" title={`${p.supplier_name || '-'} · ${money(p.total_amount)}`}>
                             {p.supplier_name || '-'} · {money(p.total_amount)}
                           </span>
@@ -193,7 +194,7 @@ export default function PurchaseOrdersOverview() {
                       <li key={p.id}>
                         <Link href={poHref(p.id)} className="block py-2 text-sm hover:text-accent-500">
                           <span className="flex items-center justify-between gap-2">
-                            <span className="font-mono text-xs">{p.po_number}</span>
+                            <span className="font-mono text-xs"><Ltr>{p.po_number}</Ltr></span>
                             <span className="text-xs text-foreground-muted">{t('purchaseOrders.overview.pctReceived', { pct })}</span>
                           </span>
                           <span className="block text-xs text-foreground-muted truncate" title={delivery}>
@@ -225,7 +226,7 @@ export default function PurchaseOrdersOverview() {
                     <div className="flex items-center justify-between gap-2 flex-wrap">
                       <p className="text-sm font-semibold text-foreground">
                         {g.supplier_name || t('purchaseOrders.overview.noSupplier')}
-                        <span className="ml-2 text-xs font-normal text-foreground-muted">
+                        <span className="ms-2 text-xs font-normal text-foreground-muted">
                           {g.value > 0
                             ? india
                               ? t('purchaseOrders.overview.itemsApprox', { count: g.lines.length, shown: count(g.lines.length), value: money(g.value) })
@@ -251,7 +252,7 @@ export default function PurchaseOrdersOverview() {
                             <span>
                               {l.name}
                               {l.leaf_name && <span className="text-foreground-muted"> / {l.leaf_name}</span>}
-                              {l.sku && <span className="block font-mono text-xs text-foreground-muted">{l.sku}</span>}
+                              {l.sku && <span className="block font-mono text-xs text-foreground-muted"><Ltr>{l.sku}</Ltr></span>}
                             </span>
                           ),
                         },

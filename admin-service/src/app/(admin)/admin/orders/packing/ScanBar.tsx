@@ -44,7 +44,7 @@ export default function ScanBar({ onScan }: { onScan: (code: string) => Promise<
     <>
       <div className="flex min-w-0 flex-1 items-center gap-2">
         <div className="relative min-w-0 flex-1">
-          <ScanLine className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-foreground-muted" />
+          <ScanLine className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-foreground-muted" />
           <input
             ref={ref}
             autoFocus
@@ -61,7 +61,7 @@ export default function ScanBar({ onScan }: { onScan: (code: string) => Promise<
             spellCheck={false}
             placeholder={placeholder}
             aria-label={placeholder}
-            className="h-control w-full rounded-lg border border-border-default bg-surface pl-9 pr-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-accent-500/40"
+            className="h-control w-full rounded-lg border border-border-default bg-surface ps-9 pe-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-accent-500/40"
           />
         </div>
         <button type="button" onClick={() => setCamera(true)} aria-label={t('scan.camera')} title={t('scan.camera')} className="inline-flex h-control aspect-square items-center justify-center rounded-lg border border-border-default text-foreground hover:bg-surface-secondary">

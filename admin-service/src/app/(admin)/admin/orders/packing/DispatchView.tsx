@@ -13,6 +13,7 @@ import { TrackingDialog } from '@admin/app/(admin)/admin/orders/[id]/_components
 import Conveyor from './Conveyor'
 import { ageLabel, call, gramsLabel, moveOrder, packingUrl, printUrl } from './packing-api'
 import type { ScanHandler } from './BenchView'
+import Ltr from '@/components/ui/Ltr'
 
 // i18n-keys: admin.packing.dispatch.columns.*
 
@@ -156,7 +157,7 @@ export default function DispatchView({ warehouseId, registerScan }: { warehouseI
             disabled={!canWrite}
             onClick={() => setScanMode(m => !m)}
             aria-pressed={scanMode}
-            className={`group inline-flex h-11 shrink-0 items-center gap-3 rounded-xl border px-3.5 text-left transition-colors disabled:opacity-50 ${scanMode ? 'border-emerald-500/50 bg-emerald-500/10' : 'border-border-default bg-surface hover:bg-surface-secondary'}`}
+            className={`group inline-flex h-11 shrink-0 items-center gap-3 rounded-xl border px-3.5 text-start transition-colors disabled:opacity-50 ${scanMode ? 'border-emerald-500/50 bg-emerald-500/10' : 'border-border-default bg-surface hover:bg-surface-secondary'}`}
           >
             <span className={`flex h-7 w-7 items-center justify-center rounded-lg ${scanMode ? 'bg-emerald-500 text-white' : 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900'}`}>
               <ScanLine className="h-4 w-4" />
@@ -178,7 +179,7 @@ export default function DispatchView({ warehouseId, registerScan }: { warehouseI
             <header className="flex items-center gap-2 border-b border-border-default px-3.5 py-2.5">
               <span aria-hidden className={`h-2 w-2 rounded-full ${DOT[s]}`} />
               <h3 id={`lane-${s}`} className="text-sm font-semibold text-foreground">
-                {t(`dispatch.columns.${s}`)} {loaded && <span className="ml-1 rounded-full bg-surface-secondary px-1.5 py-0.5 text-[11px] font-medium tabular-nums text-foreground-muted">{by[s].length}</span>}
+                {t(`dispatch.columns.${s}`)} {loaded && <span className="ms-1 rounded-full bg-surface-secondary px-1.5 py-0.5 text-[11px] font-medium tabular-nums text-foreground-muted">{by[s].length}</span>}
               </h3>
             </header>
             <div className="admin-pane min-h-[7rem] flex-1 space-y-3 p-2.5 xl:max-h-[34rem] xl:overflow-y-auto">
@@ -207,7 +208,7 @@ export default function DispatchView({ warehouseId, registerScan }: { warehouseI
                         return (
                           <li key={r.sessionId} className={`rounded-lg border bg-surface p-3 transition-shadow ${focusId === r.sessionId ? 'border-accent-500 ring-2 ring-accent-500/30' : 'border-border-default'}`}>
                             <div className="flex items-baseline justify-between gap-2">
-                              <p className={`truncate font-mono text-sm font-medium ${done ? 'text-foreground-secondary' : 'text-foreground'}`}>{r.orderNumber}</p>
+                              <p className={`truncate font-mono text-sm font-medium ${done ? 'text-foreground-secondary' : 'text-foreground'}`}><Ltr>{r.orderNumber}</Ltr></p>
                               {age != null && !done && <span className="shrink-0 text-[11px] tabular-nums text-foreground-muted" title={new Date(r.packedAt!).toLocaleString()}>{ageLabel(age)}</span>}
                               {done && <CheckCircle2 aria-hidden className="h-3.5 w-3.5 shrink-0 text-emerald-500" />}
                             </div>

@@ -19,6 +19,7 @@ import { useWarehouseBulk } from './warehouse-bulk'
 import { useWarehouseColumn } from './warehouse-column'
 import { orderStatusMap, paymentStatusMap, sourceLabel, sourceTone } from './status-maps'
 import { useOrderMoney } from './order-money'
+import Ltr from '@/components/ui/Ltr'
 
 const customerName = (o: any, guest: string) =>
   o.users ? `${o.users.first_name || ''} ${o.users.last_name || ''}`.trim() || o.customer_name || guest : o.customer_name || guest
@@ -53,7 +54,7 @@ function CustomerPopover({ order }: { order: any }) {
         {phone && (
           <div className="flex items-center gap-2 text-xs text-foreground-secondary">
             <Phone className="h-3.5 w-3.5 shrink-0" />
-            <span className="min-w-0 break-all">{phone}</span>
+            <span className="min-w-0 break-all"><Ltr>{phone}</Ltr></span>
           </div>
         )}
         {order.users?.id && (

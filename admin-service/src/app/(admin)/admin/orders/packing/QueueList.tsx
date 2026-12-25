@@ -8,6 +8,7 @@ import { Sk } from '@/components/admin/kit/skeleton'
 import { badgeCls } from '@/components/admin/kit/tones'
 import type { PickBin, QueueRow } from '@/lib/packing/queue'
 import { ageLabel } from './packing-api'
+import Ltr from '@/components/ui/Ltr'
 
 interface Props {
   queue: QueueRow[]
@@ -37,7 +38,7 @@ export default function QueueList({ queue, activeOrderId, onOpen, pick, onToggle
       <div className="space-y-2 border-b border-border-default p-3">
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-sm font-semibold text-foreground">
-            {pick ? t('pick.title') : t('queue.title')} <span className="ml-1 text-xs font-normal tabular-nums text-foreground-muted">{pick ? bins.length : queue.length}</span>
+            {pick ? t('pick.title') : t('queue.title')} <span className="ms-1 text-xs font-normal tabular-nums text-foreground-muted">{pick ? bins.length : queue.length}</span>
           </h2>
           <button type="button" onClick={onTogglePick} aria-pressed={pick} className="inline-flex h-control items-center gap-1.5 rounded-lg border border-border-default px-2.5 text-xs font-medium text-foreground hover:bg-surface-secondary">
             {pick ? <ClipboardList className="h-3.5 w-3.5" /> : <ListChecks className="h-3.5 w-3.5" />}
@@ -50,7 +51,7 @@ export default function QueueList({ queue, activeOrderId, onOpen, pick, onToggle
         {loading ? (
           <ul aria-busy="true" aria-label={t('queue.title')}>
             {Array.from({ length: 6 }).map((_, i) => (
-              <li key={i} className="space-y-1.5 border-b border-l-2 border-b-border-default border-l-transparent px-4 py-3">
+              <li key={i} className="space-y-1.5 border-b border-s-2 border-b-border-default border-s-transparent px-4 py-3">
                 <div className="flex items-center justify-between gap-2">
                   <Sk className="h-3.5 w-24" />
                   <Sk className="h-3 w-10" />
@@ -65,7 +66,7 @@ export default function QueueList({ queue, activeOrderId, onOpen, pick, onToggle
             <p className="p-4 text-sm text-foreground-muted">{bins.length ? t('queue.noMatch') : t('pick.empty')}</p>
           ) : (
             shownBins.map(b => (
-              <div key={b.bin || 'none'} className={`border-b border-l-2 border-b-border-default px-4 py-3 ${highlightBin && highlightBin === b.bin ? 'border-l-accent-500 bg-surface-secondary' : 'border-l-transparent'}`}>
+              <div key={b.bin || 'none'} className={`border-b border-s-2 border-b-border-default px-4 py-3 ${highlightBin && highlightBin === b.bin ? 'border-s-accent-500 bg-surface-secondary' : 'border-s-transparent'}`}>
                 <button type="button" onClick={() => onBin(highlightBin === b.bin ? null : b.bin)} className="text-xs font-semibold uppercase tracking-wide text-foreground">
                   {b.bin || t('pick.noBin')}
                 </button>
@@ -92,10 +93,10 @@ export default function QueueList({ queue, activeOrderId, onOpen, pick, onToggle
                     type="button"
                     onClick={() => onOpen(q.id)}
                     aria-current={active || undefined}
-                    className={`w-full border-b border-l-2 border-b-border-default px-4 py-3 text-left transition-colors ${active ? 'border-l-accent-500 bg-surface-secondary' : 'border-l-transparent hover:bg-surface-secondary/60'}`}
+                    className={`w-full border-b border-s-2 border-b-border-default px-4 py-3 text-start transition-colors ${active ? 'border-s-accent-500 bg-surface-secondary' : 'border-s-transparent hover:bg-surface-secondary/60'}`}
                   >
                     <span className="flex items-center justify-between gap-2">
-                      <span className="truncate font-mono text-sm font-medium text-foreground" title={q.orderNumber}>{q.orderNumber}</span>
+                      <span className="truncate font-mono text-sm font-medium text-foreground" title={q.orderNumber}><Ltr>{q.orderNumber}</Ltr></span>
                       <span className="shrink-0 text-xs tabular-nums text-foreground-muted">{ageLabel(q.ageMinutes)}</span>
                     </span>
                     <span className="mt-0.5 block truncate text-xs text-foreground-secondary">

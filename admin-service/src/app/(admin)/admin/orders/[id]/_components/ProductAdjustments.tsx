@@ -254,8 +254,8 @@ export default function ProductAdjustments({ orderId, items }: { orderId: string
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="font-semibold text-foreground">
                   {statusLabels[h.status] ?? h.status}{h.legacy ? ` · ${t('orders.adjust.variantChange')}` : ''}
-                  {h.refund_status === 'pending' && <span className="ml-1.5 text-amber-600">· {t('orders.adjust.refundPending', { heading: t('orders.adjust.refundHeading') })}</span>}
-                  {h.refund_status === 'refunded' && <span className="ml-1.5 text-green-600">· {t('orders.adjust.refunded')}</span>}
+                  {h.refund_status === 'pending' && <span className="ms-1.5 text-amber-600">· {t('orders.adjust.refundPending', { heading: t('orders.adjust.refundHeading') })}</span>}
+                  {h.refund_status === 'refunded' && <span className="ms-1.5 text-green-600">· {t('orders.adjust.refunded')}</span>}
                 </span>
                 <span className="text-foreground-muted">
                   {Number(h.net_diff) === 0

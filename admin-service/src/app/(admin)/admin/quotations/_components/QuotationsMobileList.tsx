@@ -15,6 +15,7 @@ import MobileActionSheet, { type MobileAction } from '@/components/admin/mobile/
 import { type Quotation, STATUS_COLORS } from '../QuotationsClient'
 import { badgeCls } from '@/components/admin/kit/tones'
 import { DraftLockBadge } from '@/components/admin/kit/draft-lock'
+import Ltr from '@/components/ui/Ltr'
 
 interface Props {
   quotations: Quotation[]
@@ -121,7 +122,7 @@ export default function QuotationsMobileList({
         <div key={q.id} className="py-3 first:pt-0 last:pb-0">
           <MobileListCard ariaLabel={t('quotations.mobile.open', { number: q.quote_number })} href={ap(`/admin/quotations/${q.id}/view`)} name={q.quote_number} onTap={() => setSelected(q)}>
             <div className="flex items-start justify-between gap-2">
-              <div className="font-mono font-semibold text-sm text-foreground truncate">{q.quote_number}</div>
+              <div className="font-mono font-semibold text-sm text-foreground truncate"><Ltr>{q.quote_number}</Ltr></div>
               <span className="font-semibold text-foreground text-sm shrink-0 tabular-nums">{cur(q.total_amount)}</span>
             </div>
             <div className="flex items-center justify-between gap-2 mt-2">

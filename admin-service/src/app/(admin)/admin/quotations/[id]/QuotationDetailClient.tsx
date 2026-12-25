@@ -20,6 +20,7 @@ import { phoneIcon } from '@/components/admin/kit/phone-icon'
 import { TaxRows, orderTax } from '@/components/shared/CheckoutTax'
 import QuotationDetailLoading from './view/loading'
 import TranslatableText from '@/components/shared/TranslatableText'
+import Ltr from '@/components/ui/Ltr'
 
 const th = 'px-4 py-2.5 text-xs font-medium text-foreground-muted whitespace-nowrap'
 
@@ -123,7 +124,7 @@ export default function QuotationDetailClient({ id }: { id: string }) {
       header={
         <DetailHeader
           back={{ href: ap('/admin/quotations'), label: t('quotations.noun') }}
-          title={<span className="font-mono [overflow-wrap:anywhere]">{q.quote_number}</span>}
+          title={<span className="font-mono [overflow-wrap:anywhere]"><Ltr>{q.quote_number}</Ltr></span>}
           status={
             <span className="inline-flex flex-wrap items-center gap-2">
               <StatusBadge status={q.status} map={QUOTATION_STATUS} />
@@ -156,7 +157,7 @@ export default function QuotationDetailClient({ id }: { id: string }) {
                       <div className="font-medium text-foreground break-words">{item.description}</div>
                       {!item.product_id && <span className={badgeCls('amber')}>{t('quotations.detail.custom')}</span>}
                     </div>
-                    <span className="shrink-0 whitespace-nowrap text-right font-semibold tabular-nums text-foreground">{f.money(parseFloat(item.amount))}</span>
+                    <span className="shrink-0 whitespace-nowrap text-end font-semibold tabular-nums text-foreground">{f.money(parseFloat(item.amount))}</span>
                   </div>
                   <div className="flex flex-wrap items-center justify-between gap-x-3 text-xs text-foreground-secondary">
                     <span className="tabular-nums">{t('quotations.detail.qtyPrice', { qty: parseFloat(item.quantity), unit: item.unit || 'PCS', price: f.money(parseFloat(item.rate)) })}</span>
@@ -169,20 +170,20 @@ export default function QuotationDetailClient({ id }: { id: string }) {
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-y border-border-default bg-surface-secondary/50">
-                    <th className={`${th} text-left`}>{t('quotations.detail.cols.item')}</th>
+                    <th className={`${th} text-start`}>{t('quotations.detail.cols.item')}</th>
                     {india && (
                       <>
                         {/* i18n-ignore */}
                         <th className={`${th} text-center`}>HSN</th>
                         {/* i18n-ignore */}
-                        <th className={`${th} text-right`}>GST%</th>
+                        <th className={`${th} text-end`}>GST%</th>
                       </>
                     )}
                     <th className={`${th} text-center`}>{t('quotations.detail.cols.unit')}</th>
-                    <th className={`${th} text-right`}>{t('quotations.detail.cols.qty')}</th>
-                    <th className={`${th} text-right`}>{t('quotations.form.rate')}</th>
-                    <th className={`${th} text-right`}>{t('quotations.detail.cols.disc')}</th>
-                    <th className={`${th} text-right`}>{t('quotations.detail.cols.amount')}</th>
+                    <th className={`${th} text-end`}>{t('quotations.detail.cols.qty')}</th>
+                    <th className={`${th} text-end`}>{t('quotations.form.rate')}</th>
+                    <th className={`${th} text-end`}>{t('quotations.detail.cols.disc')}</th>
+                    <th className={`${th} text-end`}>{t('quotations.detail.cols.amount')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -193,26 +194,26 @@ export default function QuotationDetailClient({ id }: { id: string }) {
                         {!item.product_id && <span className={badgeCls('amber')}>{t('quotations.detail.custom')}</span>}
                       </td>
                       {india && <td className="px-4 py-3 text-center font-mono text-xs text-foreground-secondary">{item.hsn_code || '—'}</td>}
-                      {india && <td className="px-4 py-3 text-right text-xs tabular-nums text-foreground-secondary">{Number(item.gst_rate)}%</td>}
+                      {india && <td className="px-4 py-3 text-end text-xs tabular-nums text-foreground-secondary">{Number(item.gst_rate)}%</td>}
                       <td className="px-4 py-3 text-center text-xs text-foreground-secondary">{item.unit || 'PCS'}</td>
-                      <td className="px-4 py-3 text-right tabular-nums text-foreground">
+                      <td className="px-4 py-3 text-end tabular-nums text-foreground">
                         {parseFloat(item.quantity)}
                         {item.sell_unit_dimension === 'count' && Number(item.sell_unit_factor) > 1 && (
-                          <span className="ml-1 text-xs text-foreground-secondary">
+                          <span className="ms-1 text-xs text-foreground-secondary">
                             × {parseFloat(item.sell_unit_factor)} = <span className="font-semibold text-foreground">{t('quotations.detail.pcs', { count: Math.round(Number(item.quantity) * Number(item.sell_unit_factor)) })}</span>
                           </span>
                         )}
                       </td>
-                      <td className="px-4 py-3 text-right tabular-nums text-foreground">{f.money(parseFloat(item.rate))}</td>
-                      <td className="px-4 py-3 text-right tabular-nums text-foreground-secondary">{Number(item.discount_pct) ? `${Number(item.discount_pct)}%` : '—'}</td>
-                      <td className="px-4 py-3 text-right font-semibold tabular-nums text-foreground">{f.money(parseFloat(item.amount))}</td>
+                      <td className="px-4 py-3 text-end tabular-nums text-foreground">{f.money(parseFloat(item.rate))}</td>
+                      <td className="px-4 py-3 text-end tabular-nums text-foreground-secondary">{Number(item.discount_pct) ? `${Number(item.discount_pct)}%` : '—'}</td>
+                      <td className="px-4 py-3 text-end font-semibold tabular-nums text-foreground">{f.money(parseFloat(item.amount))}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
             <div className="border-t border-border-default px-4 py-3">
-              <div className="ml-auto max-w-xs space-y-1.5 text-sm">
+              <div className="ms-auto max-w-xs space-y-1.5 text-sm">
                 {totalsRow(t('quotations.subtotal'), f.money(subtotal))}
                 {cgstAmount > 0 && totalsRow('CGST', f.money(cgstAmount))}
                 {sgstAmount > 0 && totalsRow('SGST', f.money(sgstAmount))}

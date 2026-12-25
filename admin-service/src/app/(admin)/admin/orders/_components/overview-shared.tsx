@@ -167,7 +167,7 @@ export function BreakdownBars({
             <span className="text-foreground truncate" title={r.label}>{r.label}</span>
             <span className="tabular-nums text-foreground shrink-0">
               {format(r.value)}
-              {r.sub && <span className="ml-1.5 text-xs text-foreground-muted">{r.sub}</span>}
+              {r.sub && <span className="ms-1.5 text-xs text-foreground-muted">{r.sub}</span>}
             </span>
           </div>
           <div className="mt-1 h-1.5 bg-surface-secondary rounded-full overflow-hidden">

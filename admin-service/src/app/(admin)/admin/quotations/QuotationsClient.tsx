@@ -55,6 +55,7 @@ import { lineItemExGst } from '@/lib/catalog/pricing'
 import QuotationsMobileList from './_components/QuotationsMobileList'
 import { MobileSort } from '@/components/admin/kit/list-sort'
 import { round2 } from '@/lib/catalog/gst'
+import Ltr from '@/components/ui/Ltr'
 
 // Sort column labels are catalog keys, translated at render.
 // i18n-keys: admin.commerce.quotations.cols.*
@@ -968,7 +969,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list', o
                       {quoteCols.map(c => (
                         <SortTh key={c.key} col={c} align={c.type === 'number' ? 'right' : 'left'} className="px-3 py-2.5 font-medium" />
                       ))}
-                      <th className="px-3 py-2.5 text-right font-medium">
+                      <th className="px-3 py-2.5 text-end font-medium">
                         <span className="sr-only">{t('quotations.cols.actions')}</span>
                       </th>
                     </tr>
@@ -988,14 +989,14 @@ export default function QuotationsClient({ canWrite = false, section = 'list', o
                             width="260px"
                           >
                             <div className="space-y-2 p-3">
-                              <p className="font-mono text-sm font-semibold text-foreground">{q.quote_number}</p>
+                              <p className="font-mono text-sm font-semibold text-foreground"><Ltr>{q.quote_number}</Ltr></p>
                               <div className="grid grid-cols-2 gap-x-3 gap-y-1.5 font-sans text-xs font-normal">
                                 <span className="text-foreground-muted">{t('quotations.cols.customer')}</span>
                                 <span className="truncate font-medium text-foreground" title={q.consignee_name || undefined}>{q.consignee_name || '—'}</span>
                                 {q.consignee_phone && (
                                   <>
                                     <span className="text-foreground-muted">{t('quotations.cols.phone')}</span>
-                                    <span className="text-foreground">{q.consignee_phone}</span>
+                                    <span className="text-foreground"><Ltr>{q.consignee_phone}</Ltr></span>
                                   </>
                                 )}
                                 {q.consignee_city && (
@@ -1021,10 +1022,10 @@ export default function QuotationsClient({ canWrite = false, section = 'list', o
                         </td>
                         <td className="whitespace-nowrap px-3 py-2.5 text-foreground-secondary">{fmtDate(q.quote_date, locale, d => f.date(d))}</td>
                         <td className="px-3 py-2.5 text-foreground">{q.consignee_name || '—'}</td>
-                        <td className="whitespace-nowrap px-3 py-2.5 text-right font-semibold tabular-nums text-foreground">{cur(q.total_amount)}</td>
+                        <td className="whitespace-nowrap px-3 py-2.5 text-end font-semibold tabular-nums text-foreground">{cur(q.total_amount)}</td>
                         <td className="px-3 py-2.5">
                           <StatusBadge status={q.status} map={QUOTATION_STATUS} />
-                          {q.lock && <span className="ml-1.5"><DraftLockBadge lock={q.lock} mine={q.lock.mine} /></span>}
+                          {q.lock && <span className="ms-1.5"><DraftLockBadge lock={q.lock} mine={q.lock.mine} /></span>}
                         </td>
                         <td className="px-3 py-2.5" onClick={e => e.stopPropagation()}>
                           <div className="flex items-center justify-end gap-1">
@@ -1194,7 +1195,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list', o
                         <p className="text-sm font-semibold text-red-600 dark:text-red-400 mb-1">
                           {t('quotations.convert.noBatches')}
                         </p>
-                        <ul className="text-sm text-red-600 dark:text-red-400 list-disc ml-4 space-y-0.5">
+                        <ul className="text-sm text-red-600 dark:text-red-400 list-disc ms-4 space-y-0.5">
                           {convertBatchPickerItems
                             .filter(i => !i.already_assigned && i.batches.length === 0)
                             .map(i => (
@@ -1256,20 +1257,20 @@ export default function QuotationsClient({ canWrite = false, section = 'list', o
                               <table className="table-stack w-full text-sm">
                                 <thead className="bg-surface border-b border-border-default">
                                   <tr>
-                                    <th className="px-1.5 py-2 sm:px-3 text-left text-xs text-foreground-muted font-medium w-8"></th>
-                                    <th className="px-1.5 py-2 sm:px-3 text-left text-xs text-foreground-muted font-medium">
+                                    <th className="px-1.5 py-2 sm:px-3 text-start text-xs text-foreground-muted font-medium w-8"></th>
+                                    <th className="px-1.5 py-2 sm:px-3 text-start text-xs text-foreground-muted font-medium">
                                       {t('quotations.convert.lot')}
                                     </th>
-                                    <th className="px-1.5 py-2 sm:px-3 text-left text-xs text-foreground-muted font-medium">
+                                    <th className="px-1.5 py-2 sm:px-3 text-start text-xs text-foreground-muted font-medium">
                                       {t('quotations.convert.expiry')}
                                     </th>
-                                    <th className="px-1.5 py-2 sm:px-3 text-right text-xs text-foreground-muted font-medium">
+                                    <th className="px-1.5 py-2 sm:px-3 text-end text-xs text-foreground-muted font-medium">
                                       {t('quotations.convert.available')}
                                     </th>
-                                    <th className="px-1.5 py-2 sm:px-3 text-left text-xs text-foreground-muted font-medium">
+                                    <th className="px-1.5 py-2 sm:px-3 text-start text-xs text-foreground-muted font-medium">
                                       {t('quotations.convert.take')}
                                     </th>
-                                    <th className="hidden sm:table-cell px-1.5 py-2 sm:px-3 text-left text-xs text-foreground-muted font-medium">
+                                    <th className="hidden sm:table-cell px-1.5 py-2 sm:px-3 text-start text-xs text-foreground-muted font-medium">
                                       {t('quotations.convert.location')}
                                     </th>
                                   </tr>
@@ -1295,7 +1296,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list', o
                                         <td data-label={t('quotations.convert.lot')} className="px-1.5 py-2.5 sm:px-3 font-mono text-xs text-foreground">
                                           {batch.lot_number || <span className="text-foreground-muted">—</span>}
                                           {idx === 0 && (
-                                            <span className="ml-1.5 text-[10px] bg-accent-500/10 text-accent-600 px-1.5 py-0.5 rounded font-medium">
+                                            <span className="ms-1.5 text-[10px] bg-accent-500/10 text-accent-600 px-1.5 py-0.5 rounded font-medium">
                                               {/* i18n-ignore */}
                                               FIFO
                                             </span>
@@ -1312,10 +1313,10 @@ export default function QuotationsClient({ canWrite = false, section = 'list', o
                                             <span className="text-foreground-muted">—</span>
                                           )}
                                         </td>
-                                        <td data-label={t('quotations.convert.available')} className="px-1.5 py-2.5 sm:px-3 text-right text-xs tabular-nums text-foreground">
+                                        <td data-label={t('quotations.convert.available')} className="px-1.5 py-2.5 sm:px-3 text-end text-xs tabular-nums text-foreground">
                                           {batch.quantity_remaining}
                                           {batch.quantity_remaining < item.required_qty && (
-                                            <span className="ml-1 text-orange-500 text-[10px]">{t('quotations.convert.low')}</span>
+                                            <span className="ms-1 text-orange-500 text-[10px]">{t('quotations.convert.low')}</span>
                                           )}
                                         </td>
                                         <td data-label={t('quotations.convert.take')} className="px-1.5 py-2.5 sm:px-3" onClick={e => e.stopPropagation()}>
@@ -1685,7 +1686,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list', o
                   <button
                     key={c.id}
                     onClick={() => selectCustomer(c)}
-                    className="w-full text-left px-3 py-2 hover:bg-surface-secondary transition-colors"
+                    className="w-full text-start px-3 py-2 hover:bg-surface-secondary transition-colors"
                   >
                     <p className="text-sm font-medium text-foreground">{c.company_name || c.full_name}</p>
                     <p className="text-xs text-foreground-secondary">
@@ -1736,7 +1737,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list', o
             <div className="flex flex-wrap gap-2">
               {india ? (
               <div className="flex min-w-[11rem] flex-1">
-                <span className="inline-flex items-center px-3 rounded-l-lg border border-r-0 border-border-secondary bg-surface-secondary text-foreground-secondary text-sm select-none shrink-0">
+                <span className="inline-flex items-center px-3 rounded-s-lg border border-e-0 border-border-secondary bg-surface-secondary text-foreground-secondary text-sm select-none shrink-0">
                   +91
                 </span>
                 <input
@@ -1748,7 +1749,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list', o
                   // i18n-ignore
                   placeholder="XXXXXXXXXX"
                   disabled={isFinal}
-                  className={inputCls + ' rounded-l-none min-w-0'}
+                  className={inputCls + ' rounded-s-none min-w-0'}
                 />
               </div>
               ) : (
@@ -1812,7 +1813,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list', o
                       <button
                         key={c.id}
                         onClick={() => selectBuyer(c)}
-                        className="w-full text-left px-3 py-2 hover:bg-surface-secondary transition-colors"
+                        className="w-full text-start px-3 py-2 hover:bg-surface-secondary transition-colors"
                       >
                         <p className="text-sm font-medium text-foreground">{c.company_name || c.full_name}</p>
                         <p className="text-xs text-foreground-secondary">
@@ -1862,7 +1863,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list', o
               <div className="flex flex-wrap gap-2">
                 {india ? (
                 <div className="flex min-w-[11rem] flex-1">
-                  <span className="inline-flex items-center px-3 rounded-l-lg border border-r-0 border-border-secondary bg-surface-secondary text-foreground-secondary text-sm select-none shrink-0">
+                  <span className="inline-flex items-center px-3 rounded-s-lg border border-e-0 border-border-secondary bg-surface-secondary text-foreground-secondary text-sm select-none shrink-0">
                     +91
                   </span>
                   <input
@@ -1874,7 +1875,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list', o
                     // i18n-ignore
                     placeholder="XXXXXXXXXX"
                     disabled={isFinal}
-                    className={inputCls + ' rounded-l-none min-w-0'}
+                    className={inputCls + ' rounded-s-none min-w-0'}
                   />
                 </div>
                 ) : (
@@ -2056,7 +2057,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list', o
                       <p className="text-sm font-semibold text-red-600 dark:text-red-400 mb-1">
                         {t('quotations.convert.noBatches')}
                       </p>
-                      <ul className="text-sm text-red-600 dark:text-red-400 list-disc ml-4 space-y-0.5">
+                      <ul className="text-sm text-red-600 dark:text-red-400 list-disc ms-4 space-y-0.5">
                         {convertBatchPickerItems
                           .filter(i => !i.already_assigned && i.batches.length === 0)
                           .map(i => (
@@ -2118,20 +2119,20 @@ export default function QuotationsClient({ canWrite = false, section = 'list', o
                             <table className="table-stack w-full text-sm">
                               <thead className="bg-surface border-b border-border-default">
                                 <tr>
-                                  <th className="px-1.5 py-2 sm:px-3 text-left text-xs text-foreground-muted font-medium w-8"></th>
-                                  <th className="px-1.5 py-2 sm:px-3 text-left text-xs text-foreground-muted font-medium">
+                                  <th className="px-1.5 py-2 sm:px-3 text-start text-xs text-foreground-muted font-medium w-8"></th>
+                                  <th className="px-1.5 py-2 sm:px-3 text-start text-xs text-foreground-muted font-medium">
                                     {t('quotations.convert.lot')}
                                   </th>
-                                  <th className="px-1.5 py-2 sm:px-3 text-left text-xs text-foreground-muted font-medium">
+                                  <th className="px-1.5 py-2 sm:px-3 text-start text-xs text-foreground-muted font-medium">
                                     {t('quotations.convert.expiry')}
                                   </th>
-                                  <th className="px-1.5 py-2 sm:px-3 text-right text-xs text-foreground-muted font-medium">
+                                  <th className="px-1.5 py-2 sm:px-3 text-end text-xs text-foreground-muted font-medium">
                                     {t('quotations.convert.available')}
                                   </th>
-                                  <th className="px-1.5 py-2 sm:px-3 text-left text-xs text-foreground-muted font-medium">
+                                  <th className="px-1.5 py-2 sm:px-3 text-start text-xs text-foreground-muted font-medium">
                                     {t('quotations.convert.take')}
                                   </th>
-                                  <th className="hidden sm:table-cell px-1.5 py-2 sm:px-3 text-left text-xs text-foreground-muted font-medium">
+                                  <th className="hidden sm:table-cell px-1.5 py-2 sm:px-3 text-start text-xs text-foreground-muted font-medium">
                                     {t('quotations.convert.location')}
                                   </th>
                                 </tr>
@@ -2157,7 +2158,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list', o
                                       <td data-label={t('quotations.convert.lot')} className="px-1.5 py-2.5 sm:px-3 font-mono text-xs text-foreground">
                                         {batch.lot_number || <span className="text-foreground-muted">—</span>}
                                         {idx === 0 && (
-                                          <span className="ml-1.5 text-[10px] bg-accent-500/10 text-accent-600 px-1.5 py-0.5 rounded font-medium">
+                                          <span className="ms-1.5 text-[10px] bg-accent-500/10 text-accent-600 px-1.5 py-0.5 rounded font-medium">
                                             {/* i18n-ignore */}
                                             FIFO
                                           </span>
@@ -2174,10 +2175,10 @@ export default function QuotationsClient({ canWrite = false, section = 'list', o
                                           <span className="text-foreground-muted">—</span>
                                         )}
                                       </td>
-                                      <td data-label={t('quotations.convert.available')} className="px-1.5 py-2.5 sm:px-3 text-right text-xs tabular-nums text-foreground">
+                                      <td data-label={t('quotations.convert.available')} className="px-1.5 py-2.5 sm:px-3 text-end text-xs tabular-nums text-foreground">
                                         {batch.quantity_remaining}
                                         {batch.quantity_remaining < item.required_qty && (
-                                          <span className="ml-1 text-orange-500 text-[10px]">{t('quotations.convert.low')}</span>
+                                          <span className="ms-1 text-orange-500 text-[10px]">{t('quotations.convert.low')}</span>
                                         )}
                                       </td>
                                       <td data-label={t('quotations.convert.take')} className="px-1.5 py-2.5 sm:px-3" onClick={e => e.stopPropagation()}>
@@ -2456,11 +2457,11 @@ function QuotationDetailModal({ q: maybe, onClose }: { q: Quotation | null; onCl
             <div>
               <p className="text-xs text-foreground-muted uppercase tracking-wide mb-1.5">{t('quotations.cols.consignee')}</p>
               <p className="text-sm font-semibold text-foreground">{q.consignee_name}</p>
-              {q.consignee_phone && <p className="text-xs text-foreground-secondary mt-0.5">{q.consignee_phone}</p>}
-              {q.consignee_email && <p className="text-xs text-foreground-secondary mt-0.5 break-words">{q.consignee_email}</p>}
+              {q.consignee_phone && <p className="text-xs text-foreground-secondary mt-0.5"><Ltr>{q.consignee_phone}</Ltr></p>}
+              {q.consignee_email && <p className="text-xs text-foreground-secondary mt-0.5 break-words"><Ltr>{q.consignee_email}</Ltr></p>}
               {shipTo && <p className="text-xs text-foreground-secondary mt-0.5">{shipTo}</p>}
               {q.consignee_gstin && (
-                <p className="text-xs text-foreground-secondary font-mono mt-0.5">{q.consignee_gstin}</p>
+                <p className="text-xs text-foreground-secondary font-mono mt-0.5"><Ltr>{q.consignee_gstin}</Ltr></p>
               )}
             </div>
             {!q.buyer_same && q.buyer_name && (
@@ -2468,7 +2469,7 @@ function QuotationDetailModal({ q: maybe, onClose }: { q: Quotation | null; onCl
                 <p className="text-xs text-foreground-muted uppercase tracking-wide mb-1.5">{t('quotations.form.buyer')}</p>
                 <p className="text-sm font-semibold text-foreground">{q.buyer_name}</p>
                 {billTo && <p className="text-xs text-foreground-secondary mt-0.5">{billTo}</p>}
-                {q.buyer_gstin && <p className="text-xs text-foreground-secondary font-mono mt-0.5">{q.buyer_gstin}</p>}
+                {q.buyer_gstin && <p className="text-xs text-foreground-secondary font-mono mt-0.5"><Ltr>{q.buyer_gstin}</Ltr></p>}
               </div>
             )}
           </div>

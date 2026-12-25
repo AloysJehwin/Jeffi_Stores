@@ -5,6 +5,7 @@ import { Check, Minus, AlertTriangle, PackageX } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { badgeCls } from '@/components/admin/kit/tones'
 import type { PackEventRow, PackItem, TallyLine } from '@/lib/packing/types'
+import Ltr from '@/components/ui/Ltr'
 
 interface Props {
   item: PackItem
@@ -53,14 +54,14 @@ export default function ItemCard({ item, line, events, locked, highlight, scanEa
         <div className="min-w-0 flex-1">
           <h3 className="text-sm font-semibold text-foreground break-words">{item.name}</h3>
           {item.variantName && <p className="text-xs text-foreground-secondary break-words">{item.variantName}</p>}
-          <p className="font-mono text-xs text-foreground-muted">{item.sku}</p>
+          <p className="font-mono text-xs text-foreground-muted"><Ltr>{item.sku}</Ltr></p>
         </div>
-        <div className="text-right">
+        <div className="text-end">
           <p className="text-lg font-semibold text-foreground">
             {line.packed}
             <span className="text-foreground-muted"> / {line.qty}</span>
           </p>
-          {line.done && <Check className="ml-auto h-4 w-4 text-green-600" aria-label={t('item.done')} />}
+          {line.done && <Check className="ms-auto h-4 w-4 text-green-600" aria-label={t('item.done')} />}
         </div>
       </div>
 

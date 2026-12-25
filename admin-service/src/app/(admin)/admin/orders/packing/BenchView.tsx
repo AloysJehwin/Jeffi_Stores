@@ -20,6 +20,7 @@ import { TONE_CLS, type Tone as ChipTone } from '@/components/admin/kit/tones'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { TrackingDialog } from '@admin/app/(admin)/admin/orders/[id]/_components/ManualTracking'
+import Ltr from '@/components/ui/Ltr'
 
 // i18n-keys: admin.packing.seal.problems.*
 // i18n-keys: admin.packing.status.*
@@ -326,7 +327,7 @@ export default function BenchView({ warehouseId, registerScan, openOrderId, onOp
                 <div className="min-w-0">
                   <p className="text-xs font-semibold uppercase tracking-wide text-foreground-muted">{[bench.order.city, bench.warehouse?.name].filter(Boolean).join(' · ')}</p>
                   <p className="flex flex-wrap items-baseline gap-x-2 text-lg font-semibold text-foreground">
-                    <span className="font-mono">{bench.order.orderNumber}</span>
+                    <span className="font-mono"><Ltr>{bench.order.orderNumber}</Ltr></span>
                     <span className="truncate font-normal text-foreground-secondary">{bench.order.customerName}</span>
                   </p>
                 </div>

@@ -9,6 +9,7 @@ import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { ap } from '@/lib/shared/admin-path'
 import RequestCardsLoading from './RequestCardsLoading'
+import Ltr from '@/components/ui/Ltr'
 
 type Status = 'open' | 'handled' | 'all'
 
@@ -106,7 +107,7 @@ export default function WithdrawalsClient() {
                   {w.email && (
                     <>
                       <dt className="text-foreground-secondary">{t('returns.withdrawals.email')}</dt>
-                      <dd className="min-w-0 text-foreground [overflow-wrap:anywhere]">{w.email}</dd>
+                      <dd className="min-w-0 text-foreground [overflow-wrap:anywhere]"><Ltr>{w.email}</Ltr></dd>
                     </>
                   )}
                 </dl>

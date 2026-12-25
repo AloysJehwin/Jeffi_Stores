@@ -14,6 +14,7 @@ import { useAp } from '@/contexts/AdminHostContext'
 import MobileListCard from '@/components/admin/mobile/MobileListCard'
 import MobileDetailSheet from '@/components/admin/mobile/MobileDetailSheet'
 import MobileActionSheet, { type MobileAction } from '@/components/admin/mobile/MobileActionSheet'
+import Ltr from '@/components/ui/Ltr'
 
 interface CashSale {
   id: string
@@ -102,7 +103,7 @@ export default function CashSaleMobileList({ sales, canWrite, cancellingId, paym
                 <span className="font-mono font-semibold text-sm text-foreground truncate block">
                   {sale.invoice_number || '-'}
                 </span>
-                <span className="text-xs text-foreground-muted font-mono">{sale.order_number}</span>
+                <span className="text-xs text-foreground-muted font-mono"><Ltr>{sale.order_number}</Ltr></span>
               </div>
               <span className="shrink-0 font-semibold text-foreground text-sm tabular-nums">
                 {cur(sale.total_amount)}
@@ -161,7 +162,7 @@ export default function CashSaleMobileList({ sales, canWrite, cancellingId, paym
             </div>
             <div className="flex justify-between">
               <span className="text-foreground-secondary">{t('cashSale.fields.order')}</span>
-              <span className="text-foreground font-mono">{active.order_number}</span>
+              <span className="text-foreground font-mono"><Ltr>{active.order_number}</Ltr></span>
             </div>
             <div className="flex justify-between">
               <span className="text-foreground-secondary">{t('cashSale.columns.customer')}</span>

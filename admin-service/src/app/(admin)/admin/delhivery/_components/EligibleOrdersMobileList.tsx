@@ -8,6 +8,7 @@ import { ap } from '@/lib/shared/admin-path'
 import MobileListCard from '@/components/admin/mobile/MobileListCard'
 import MobileDetailSheet from '@/components/admin/mobile/MobileDetailSheet'
 import MobileActionSheet, { type MobileAction } from '@/components/admin/mobile/MobileActionSheet'
+import Ltr from '@/components/ui/Ltr'
 
 interface EligibleOrder {
   id: string
@@ -82,7 +83,7 @@ export default function EligibleOrdersMobileList({ orders, selected, onToggle }:
                   {codeLabel(t, 'orders.status', order.status)}
                 </span>
               </div>
-              <div className="font-mono text-xs text-foreground">{order.awb_number}</div>
+              <div className="font-mono text-xs text-foreground"><Ltr>{order.awb_number}</Ltr></div>
               <div className="text-sm text-foreground truncate" title={order.customer_name}>{order.customer_name}</div>
               <div className="text-xs text-foreground-secondary truncate" title={destination(order)}>{destination(order)}</div>
             </div>
@@ -111,7 +112,7 @@ export default function EligibleOrdersMobileList({ orders, selected, onToggle }:
           <div className="px-5 py-4 space-y-3 text-sm">
             <div className="flex justify-between">
               <span className="text-foreground-secondary">AWB</span>
-              <span className="text-foreground font-mono">{active.awb_number}</span>
+              <span className="text-foreground font-mono"><Ltr>{active.awb_number}</Ltr></span>
             </div>
             <div className="flex justify-between">
               <span className="text-foreground-secondary">{t('delhivery.col.status')}</span>
@@ -119,7 +120,7 @@ export default function EligibleOrdersMobileList({ orders, selected, onToggle }:
             </div>
             <div className="flex justify-between gap-4">
               <span className="text-foreground-secondary shrink-0">{t('delhivery.col.destination')}</span>
-              <span className="text-foreground text-right">{destination(active)}</span>
+              <span className="text-foreground text-end">{destination(active)}</span>
             </div>
             <div className="flex justify-between">
               <span className="text-foreground-secondary">{t('delhivery.col.placed')}</span>

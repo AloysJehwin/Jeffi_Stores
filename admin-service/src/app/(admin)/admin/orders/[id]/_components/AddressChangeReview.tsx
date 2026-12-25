@@ -190,7 +190,7 @@ export default function AddressChangeReview({
             )}
 
             {india && (stateChanges || pinChanges) && (
-              <ul className="text-sm text-foreground-secondary list-disc pl-5 space-y-1">
+              <ul className="text-sm text-foreground-secondary list-disc ps-5 space-y-1">
                 {pinChanges && (
                   <li>{t('orders.addressChange.pinChange', { from: pending.oldAddress?.postal_code ?? '', to: pending.newAddress.postal_code })}</li>
                 )}
@@ -227,7 +227,7 @@ export default function AddressChangeReview({
                       rows={3}
                       maxLength={1000}
                       placeholder={t('orders.addressChange.placeholder')}
-                      className="resize-none pr-8"
+                      className="resize-none pe-8"
                       disabled={isProcessing}
                     />
                   </AIEnrichButton>

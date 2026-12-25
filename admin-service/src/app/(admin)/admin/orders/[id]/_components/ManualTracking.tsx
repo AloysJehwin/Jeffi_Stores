@@ -153,7 +153,7 @@ export function TrackingDialog({ orderId, shipment, onClose, onSaved }: { orderI
       footer={
         <>
           {shipment && (
-            <button type="button" onClick={remove} disabled={busy} className="control-md mr-auto font-medium text-red-600 hover:text-red-700 disabled:opacity-50">
+            <button type="button" onClick={remove} disabled={busy} className="control-md me-auto font-medium text-red-600 hover:text-red-700 disabled:opacity-50">
               {t('orders.tracking.remove')}
             </button>
           )}

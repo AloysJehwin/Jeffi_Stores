@@ -19,6 +19,7 @@ import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { useLiveRefresh } from '@/lib/client/live-refresh'
 import EligibleOrdersMobileList from './_components/EligibleOrdersMobileList'
 import PickupHistoryMobileList from './_components/PickupHistoryMobileList'
+import Ltr from '@/components/ui/Ltr'
 
 type DefaultWarehouse = {
   pickupLocation: string
@@ -516,7 +517,7 @@ export default function DelhiveryPageClient({
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-border-default bg-surface-secondary">
-                    <th className="px-4 py-3 text-left">
+                    <th className="px-4 py-3 text-start">
                       <input
                         type="checkbox"
                         checked={selected.size === orders.length}
@@ -551,7 +552,7 @@ export default function DelhiveryPageClient({
                           #{order.order_number || order.id.slice(0, 8)}
                         </Link>
                       </td>
-                      <td className="px-4 py-3 font-mono text-foreground">{order.awb_number}</td>
+                      <td className="px-4 py-3 font-mono text-foreground"><Ltr>{order.awb_number}</Ltr></td>
                       <td className="px-4 py-3 text-foreground">{order.customer_name}</td>
                       <td className="px-4 py-3 text-foreground-secondary">
                         {[order.city, order.state, order.postal_code].filter(Boolean).join(', ')}
@@ -665,7 +666,7 @@ export default function DelhiveryPageClient({
                   {PICKUP_COLS.map(c => (
                     <SortTh key={c.key} ns="pickups" col={c} className={`px-4 py-3 font-medium text-foreground-secondary ${c.key === 'created_at' ? 'hidden lg:table-cell' : ''}`} />
                   ))}
-                  <th className="px-4 py-3 text-right font-medium text-foreground-secondary">{t('delhivery.history.actions')}</th>
+                  <th className="px-4 py-3 text-end font-medium text-foreground-secondary">{t('delhivery.history.actions')}</th>
                 </tr>
               </thead>
               <tbody>

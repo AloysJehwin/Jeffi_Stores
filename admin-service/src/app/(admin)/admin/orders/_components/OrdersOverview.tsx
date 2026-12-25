@@ -205,7 +205,7 @@ function Body({ d, filters }: { d: Data; filters: string }) {
                   >
                     <span className="text-foreground">{s.label}</span>
                     <span className="tabular-nums text-foreground-muted">
-                      {count(s.count, cur)} <span className="ml-2">{money(s.value, 0, cur)}</span>
+                      {count(s.count, cur)} <span className="ms-2">{money(s.value, 0, cur)}</span>
                     </span>
                   </Link>
                 </li>

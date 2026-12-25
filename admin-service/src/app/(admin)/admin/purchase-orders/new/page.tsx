@@ -33,6 +33,7 @@ import { resnapshotPurchaseOrderSession } from './actions'
 import { catalogueLine, exGstCost, expectedDate, lineTotal, poLeafKey, repriceLine } from '@/lib/purchasing/prefill'
 import SupplierProductsPanel, { type CataloguePick } from './_components/SupplierProductsPanel'
 import { PURCHASE_UNITS } from '@/lib/purchasing/purchase-units'
+import Ltr from '@/components/ui/Ltr'
 
 const inputCls = fieldInputCls
 const labelCls = 'block text-xs font-medium text-foreground-secondary mb-1'
@@ -991,7 +992,7 @@ export default function NewPOPage() {
                               <p className="text-sm font-medium text-foreground truncate" title={it.product_name}>{it.product_name}</p>
                               {it.sku && (
                                 <p className="text-xs text-foreground-muted mt-0.5 font-mono inline-flex max-w-full items-center gap-1">
-                                  <span className="min-w-0 break-all">{it.sku}</span>
+                                  <span className="min-w-0 break-all"><Ltr>{it.sku}</Ltr></span>
                                   <CopySku sku={it.sku} />
                                 </p>
                               )}
@@ -1266,7 +1267,7 @@ export default function NewPOPage() {
                                     <p className="mt-1 text-xs text-foreground-muted">
                                       1 {it.purchase_unit} = {factor} {poLineBaseLabel(it, t)}
                                       {qty > 0 && (
-                                        <span className="ml-1 text-foreground-secondary">
+                                        <span className="ms-1 text-foreground-secondary">
                                           {t('purchaseOrders.form.totalQty', { qty: fmt.number(qty * factor), unit: poLineBaseLabel(it, t) })}
                                         </span>
                                       )}
@@ -1277,7 +1278,7 @@ export default function NewPOPage() {
                                   <label className={labelCls}>
                                     {india ? t('purchaseOrders.form.lineTotal') : t('purchaseOrders.abroad.lineTotal')} <span className="text-red-500">*</span>
                                     {india && (
-                                    <span className="ml-1 text-foreground-muted normal-case font-normal">
+                                    <span className="ms-1 text-foreground-muted normal-case font-normal">
                                       {it.gst_inclusive ? t('purchaseOrders.form.inclGst') : t('purchaseOrders.form.exclGst')}
                                     </span>
                                     )}
@@ -1314,7 +1315,7 @@ export default function NewPOPage() {
                                   aria-checked={it.gst_inclusive}
                                 >
                                   <span
-                                    className={`pointer-events-none inline-block h-3 w-3 rounded-full bg-white shadow ring-0 transition-transform duration-200 ${it.gst_inclusive ? 'translate-x-3' : 'translate-x-0'}`}
+                                    className={`pointer-events-none inline-block h-3 w-3 rounded-full bg-white shadow ring-0 transition-transform duration-200 ${it.gst_inclusive ? 'translate-x-3 rtl:-translate-x-3' : 'translate-x-0'}`}
                                   />
                                 </button>
                                 <span className="text-xs text-foreground-secondary">{t('purchaseOrders.form.amountInclGst')}</span>
@@ -1374,7 +1375,7 @@ export default function NewPOPage() {
 
             {lineItems.some(it => it.line_total_incl_gst) && (
               <div className="border-t border-border-default pt-3 mt-3 flex justify-end">
-                <div className="text-right tabular-nums space-y-1 w-full sm:w-auto sm:min-w-[220px]">
+                <div className="text-end tabular-nums space-y-1 w-full sm:w-auto sm:min-w-[220px]">
                   {india && (
                   <>
                   <div className="flex justify-between text-xs text-foreground-secondary">
@@ -1477,14 +1478,14 @@ export default function NewPOPage() {
                         <table className="w-full text-sm">
                           <thead className="sticky top-0 bg-surface-secondary border-b border-border-default">
                             <tr>
-                              <th className="px-4 py-2.5 text-left text-xs font-semibold text-foreground-secondary">
+                              <th className="px-4 py-2.5 text-start text-xs font-semibold text-foreground-secondary">
                                 {t('purchaseOrders.form.productVariant')}
                               </th>
-                              <th className="px-4 py-2.5 text-left text-xs font-semibold text-foreground-secondary">
+                              <th className="px-4 py-2.5 text-start text-xs font-semibold text-foreground-secondary">
                                 {/* i18n-ignore */}
                                 SKU
                               </th>
-                              <th className="px-4 py-2.5 text-right text-xs font-semibold text-foreground-secondary">
+                              <th className="px-4 py-2.5 text-end text-xs font-semibold text-foreground-secondary">
                                 {t('purchaseOrders.form.price')}
                               </th>
                             </tr>
@@ -1510,7 +1511,7 @@ export default function NewPOPage() {
                                   >
                                     <td className="px-4 py-2.5">
                                       {g.items.length > 1 ? (
-                                        <span className="text-foreground pl-2">{p.variant_name || p.name}</span>
+                                        <span className="text-foreground ps-2">{p.variant_name || p.name}</span>
                                       ) : (
                                         <span className="font-medium text-foreground">{p.name}</span>
                                       )}
@@ -1521,7 +1522,7 @@ export default function NewPOPage() {
                                         {p.sku && <CopySku sku={p.sku} />}
                                       </span>
                                     </td>
-                                    <td className="px-4 py-2.5 text-right tabular-nums font-medium text-foreground">
+                                    <td className="px-4 py-2.5 text-end tabular-nums font-medium text-foreground">
                                       {p.base_price != null ? (india ? `₹${p.base_price}` : fmt.money(Number(p.base_price))) : '—'}
                                     </td>
                                   </tr>
