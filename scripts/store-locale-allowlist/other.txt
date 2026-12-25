@@ -2,7 +2,7 @@
 # Fix a file, then delete its line or drop its check (or run the check with --prune). Never add a line.
 # <path> <money|time|money time>  # reason (scripts/lib/store-locale.mjs)
 
-admin-service/src/app/api/(internal)/cron/sweep-auto-tasks/route.ts money
+admin-service/src/app/api/(internal)/cron/sweep-auto-tasks/route.ts money  # India's VIP task keeps its >₹50k wording; a store abroad gets the same threshold worded in its own currency (rule.abroad)
 controller-service/src/app/api/(admin)/admin/ecom/[tenantId]/wallet/route.ts money  # Jeffi's wallet: staff add a store's balance in rupees (D7)
 controller-service/src/app/api/(admin)/admin/ecom/message-pricing/route.ts money  # Jeffi's message prices, set by staff in rupees
 controller-service/src/app/api/(ecom)/ecom/domains/orders/[orderId]/route.ts money  # domains are Jeffi's charges, paid from the wallet in rupees (D7)
@@ -39,12 +39,10 @@ packages/api-contracts/src/whatsapp-rules.ts money  # sample values for WhatsApp
 packages/list-filters/src/entities/invoices.ts money  # export column labels: the export puts the store's own sign in their place and drops the GST columns abroad (lib/export/region.ts)
 packages/list-filters/src/entities/purchase-orders.ts money  # export column labels: the export puts the store's own sign in their place abroad (lib/export/region.ts)
 packages/list-filters/src/entities/quotations.ts money time  # export column labels: the export puts the store's own sign and city time in their place and drops the GST columns abroad (lib/export/region.ts)
-packages/store-core/src/lib/business/rfq-notify.ts money
-packages/store-core/src/lib/campaigns/default-templates.ts money
-packages/store-core/src/lib/campaigns/headlines.ts money
-packages/store-core/src/lib/campaigns/kind-variables.ts money
-packages/store-core/src/lib/campaigns/scenario-builder.ts money time
-packages/store-core/src/lib/campaigns/scenarios/price-drop.ts money
+packages/store-core/src/lib/business/rfq-notify.ts money  # India's quote mail keeps its rupee price with paise; a store abroad words the offer in its own currency (moneyText)
+packages/store-core/src/lib/campaigns/default-templates.ts money  # India's loyalty template reads ₹{pointsWorth}; a store abroad's mail drops that sign and words the worth in its own currency (automation-emails storeTemplate, storeWorth)
+packages/store-core/src/lib/campaigns/kind-variables.ts money  # India's sample for the points value; a store abroad's editor shows it in its own currency (campaignVariables currency)
+packages/store-core/src/lib/campaigns/scenario-builder.ts money  # India's scenario summary keeps whole rupees; a store abroad words amounts in its own currency (describeScenarioSpec currency)
 packages/store-core/src/lib/catalog/product-attribute-filters-shared.ts money
 packages/store-core/src/lib/catalog/product-draft.ts money
 packages/store-core/src/lib/catalog/recommendations.ts money
@@ -58,23 +56,19 @@ packages/store-core/src/lib/push/marketing.ts time  # quiet hours for a device r
 packages/store-core/src/lib/setup-guide/how-to.ts money
 packages/store-core/src/lib/setup-guide/registry.ts money
 packages/store-core/src/lib/setup-guide/status.ts money
-packages/store-core/src/lib/shared/automation-emails.ts money
-packages/store-core/src/lib/shared/crm-insights-attention.ts money
+packages/store-core/src/lib/shared/automation-emails.ts money  # India's mails keep their whole-rupee prices as rendered; a store abroad's are reworded per recipient in its own currency (wordPrices, storeTemplate, storeWorth)
+packages/store-core/src/lib/shared/crm-insights-attention.ts money  # India's attention list keeps its Rs figure; a store abroad reads its own currency (moneyText)
 packages/store-core/src/lib/shared/cron-jobs.ts time  # label of the platform's own onboarding-reminder job (no tenant scope), which writes to Jeffi's owners on India's clock
-packages/store-core/src/lib/shared/customer-conversations-ai.ts money
-packages/store-core/src/lib/shared/customer-notes-notify.ts money
-packages/store-core/src/lib/shared/daily-briefing.ts money time
+packages/store-core/src/lib/shared/customer-notes-notify.ts money  # India's English note mail keeps its en-IN date; a store abroad words it on its own clock (m.f.date)
+packages/store-core/src/lib/shared/daily-briefing.ts money  # India's briefing keeps whole rupees; a store abroad words amounts in its own currency (fmtMoney with data.currency)
 packages/store-core/src/lib/shared/ecom-emails.ts money time  # Jeffi's mails to owners about plans, its invoices and the wallet: rupees, Indian time
-packages/store-core/src/lib/shared/email-business.ts money
-packages/store-core/src/lib/shared/email-campaigns.ts money
 packages/store-core/src/lib/shared/format.ts money
-packages/store-core/src/lib/shared/notify.ts money time
-packages/store-core/src/lib/shared/sms.ts money
-packages/store-core/src/lib/shared/template-vars.ts money
-packages/store-core/src/lib/shared/whatsapp.ts money
+packages/store-core/src/lib/shared/sms.ts money  # SMS is India-only: smsEnabled is masked off for a store abroad (region/country-policy.ts INDIA_ONLY_FLAGS) and the DLT templates carry rupee amounts
+packages/store-core/src/lib/shared/template-vars.ts money  # buildVarMap has no caller outside its tests; the composer takes only TEMPLATE_VARS from here and fills values through lib/templates/variables
+packages/store-core/src/lib/shared/whatsapp.ts money  # WhatsApp order templates are India-only: whatsappEnabled is masked off for a store abroad (region/country-policy.ts INDIA_ONLY_FLAGS)
 packages/store-core/src/lib/showcase/offer.ts money  # Showcase is India-only in R1
 packages/store-core/src/lib/showcase/starter.ts money  # a pattern that keeps numbers and rupee claims out of Showcase copy (India-only in R1)
-packages/store-core/src/lib/team-hub/reminders.ts money
+packages/store-core/src/lib/team-hub/reminders.ts money  # the meeting reminder already reads the meeting's own zone and names it; only the day-month-year pattern is India's English one
 public-api-service/src/server.ts money  # the AI wallet is Jeffi's, in rupees
 showcase-service/src/lib/geo.ts time  # a table from time zone to country, not India's clock
 showcase-service/src/lib/notify.ts money time  # Showcase is India-only in R1: Indian time

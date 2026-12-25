@@ -1,6 +1,7 @@
 // The variables each campaign kind fills at send time, and which of them its message must use.
 // Client-safe; drives the editor's variable list and the "required variable" checks.
 
+import { DEFAULT_CURRENCY, formatMoney } from '@jeffi/i18n'
 import { SINGLE_PRODUCT_KINDS, MULTI_PRODUCT_KINDS } from '@/lib/campaigns/template-validation'
 
 type Channel = 'email' | 'sms' | 'whatsapp'
@@ -80,12 +81,14 @@ export function isCampaignKind(kind: string | null | undefined): kind is string 
   return !!kind && kind in EMAIL
 }
 
-export function campaignVariables(kind: string, channel: Channel): KindVariable[] {
+export function campaignVariables(kind: string, channel: Channel, currency?: string): KindVariable[] {
   const keys = channel === 'email' ? EMAIL[kind] ?? OFFER : shortForm(kind)
   const req = new Set(requiredFor(kind, channel))
   return keys.map(key => {
     const [label, description, sample] = DEFS[key] ?? [key, '', '']
-    return { key, label, description, sample, required: req.has(key) }
+    // A store abroad sees the points value's sample in its own currency.
+    const own = key === 'pointsWorth' && currency && currency !== DEFAULT_CURRENCY ? formatMoney(120, { currency }) : sample
+    return { key, label, description, sample: own, required: req.has(key) }
   })
 }
 

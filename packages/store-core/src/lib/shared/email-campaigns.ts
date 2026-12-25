@@ -11,6 +11,9 @@ import { sesConnections } from '@jeffi/mail-shell'
 import { buyerContactSql } from '@/lib/marketplace/buyer-contact'
 import type { Translate } from '@jeffi/i18n'
 import { mailFor } from '@/lib/email/recipient'
+import { moneyText } from '@/lib/orders/store-money'
+import { getStoreRegion } from '@/lib/region/store-region-server'
+import { INDIA_REGION } from '@/lib/region/store-region'
 
 const transporter = nodemailer.createTransport({
   host: 'email-smtp.us-east-1.amazonaws.com',
@@ -540,7 +543,7 @@ export async function sendCampaign(
         const discount =
           sourceCoupon.discount_type === 'percentage'
             ? `${sourceCoupon.discount_value}%`
-            : `₹${sourceCoupon.discount_value}`
+            : moneyText(sourceCoupon.discount_value, m.region?.currency)
         const couponLine = m.t.markup('couponLine', { code: sourceCoupon.code, discount, strong: chunks => `<strong>${chunks}</strong>` })
         templateData = {
           ...templateData,
@@ -658,7 +661,7 @@ function broadcastEmailIn(campaignId: string, email: MessagingEmail | undefined,
 }
 
 // broadcastScenario's own English words ('there', '20% off') in the recipient's language.
-async function scenarioIn(vars: Record<string, string>, coupon: Coupon | null, locale: string | null | undefined): Promise<Record<string, string>> {
+async function scenarioIn(vars: Record<string, string>, coupon: Coupon | null, locale: string | null | undefined, currency?: string | null): Promise<Record<string, string>> {
   if (!locale || locale === 'en') return vars
   const { getTranslator } = await import('@jeffi/i18n/load')
   const t = await getTranslator(locale, 'messaging').catch(() => null)
@@ -669,7 +672,7 @@ async function scenarioIn(vars: Record<string, string>, coupon: Coupon | null, l
     const v = Number(coupon.discount_value)
     out.discountLabel = coupon.discount_type === 'percentage'
       ? t('campaignSms.percentOff', { percent: String(v) })
-      : t('campaignSms.amountOff', { amount: `₹${v.toLocaleString('en-IN')}` })
+      : t('campaignSms.amountOff', { amount: moneyText(v, currency, {}) })
   }
   return out
 }
@@ -719,6 +722,8 @@ async function sendLibraryMessaging(
   // Email problems that hold for every recipient are found once; a spent SES daily quota stops the rest.
   let emailProblem: string | null = !email ? null : !isCustomEmail(email) && !emailT ? 'Email template not found' : null
   const attachments = email && !emailProblem ? await loadAttachments(email.attachments).catch(e => ((emailProblem = String(e?.message ?? e)), [])) : []
+  // A fixed discount reads in the store's currency.
+  const { currency } = await getStoreRegion().catch(() => INDIA_REGION)
   const apiBase = email ? await apiBaseUrl() : ''
   const emailIn = broadcastEmailIn(campaignId, email, emailT, fallbackSubject)
 
@@ -732,7 +737,7 @@ async function sendLibraryMessaging(
     if (coupon) {
       await query(`INSERT INTO coupon_eligible_users (coupon_id, user_id) VALUES ($1, $2) ON CONFLICT DO NOTHING`, [coupon.id, r.user_id])
     }
-    const scenario = (own?: Record<string, string>) => broadcastScenario(r.first_name, coupon, own)
+    const scenario = (own?: Record<string, string>) => broadcastScenario(r.first_name, coupon, own, currency)
 
     if (email && r.email && !(await alreadySent(campaignId, 'email', r.email))) {
       try {
@@ -741,7 +746,7 @@ async function sendLibraryMessaging(
         const m = await mailFor('email.marketing', { kind: 'customer', userId: r.user_id, email: r.email, preferred: r.preferred_locale ?? null })
         const own = await emailIn(m.locale)
         const { subject, html } = renderBroadcastEmail({
-          email: own.email, template: own.template, scenario: await scenarioIn(scenario(email.vars), coupon, m.locale), registered,
+          email: own.email, template: own.template, scenario: await scenarioIn(scenario(email.vars), coupon, m.locale, currency), registered,
           baseUrl: ctx.baseUrl, fallbackSubject: own.subject, unsubscribeUrl,
           words: { t: m.t, lang: m.locale },
         })
@@ -761,7 +766,7 @@ async function sendLibraryMessaging(
 
     if (channels.sms && r.phone && !(await alreadySent(campaignId, 'sms', r.phone))) {
       const sms = smsT ? await smsTemplate(channels.sms.slug, await recipientLocale({ userId: r.user_id })) : null
-      const body = sms?.template ? renderCampaignTemplate(sms.template.body, await scenarioIn(scenario(channels.sms.vars), coupon, sms.locale), registered, false) : ''
+      const body = sms?.template ? renderCampaignTemplate(sms.template.body, await scenarioIn(scenario(channels.sms.vars), coupon, sms.locale, currency), registered, false) : ''
       const ok = !!body && (await sendCampaignSMS({ phone: r.phone, body, kind: 'messaging', userId: r.user_id, locale: sms?.locale, template: sms?.template }))
       await logSend(campaignId, 'sms', r.phone, ok, ok ? undefined : smsT ? 'SMS not delivered (channel off or provider error)' : 'SMS template not found', sms?.locale)
       tally(ok)

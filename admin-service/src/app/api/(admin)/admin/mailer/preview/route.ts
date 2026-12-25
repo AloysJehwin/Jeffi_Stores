@@ -19,7 +19,8 @@ export async function POST(request: NextRequest) {
   if (!template_key) return NextResponse.json({ error: 'template_key required' }, { status: 400 })
 
   // Real store values and custom variables; a sample customer.
-  const sample = sampleVariableMap(undefined, (await getStoreRegion()).country)
+  const region = await getStoreRegion()
+  const sample = sampleVariableMap(undefined, region.country)
   const vars = await resolveTemplateVariables({
     recipient: {
       email: sample.customer_email,
@@ -38,7 +39,7 @@ export async function POST(request: NextRequest) {
     if (missing) return NextResponse.json({ html: '' })
     const r = b.renderBroadcastEmail({
       email, template, registered: vars, baseUrl: await storeBaseUrlAsync(), fallbackSubject: subject || '',
-      scenario: broadcastScenario(vars.customer_first_name, coupon, email.vars), unsubscribeUrl: '#',
+      scenario: broadcastScenario(vars.customer_first_name, coupon, email.vars, region.currency), unsubscribeUrl: '#',
     })
     return NextResponse.json({ html: r.html, subject: r.subject, layout: r.layout })
   }

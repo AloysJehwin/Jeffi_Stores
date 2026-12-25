@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server'
 import { query, queryOne } from '@/lib/shared/db'
 import { sendAuditedMail } from '@/lib/shared/mail-audit'
 import { briefingFromAsync, istHour, istToday } from '@/lib/shared/daily-briefing'
+import { INDIA_REGION } from '@/lib/region/store-region'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 import { buildOpsEmail, loadOpsEmail, opsEmailRecipients } from '@/lib/shared/ops-email'
 import { verifyCronRequest } from '@/lib/shared/cron-auth'
 import { staffByLocale, writeMail } from '@/lib/email/recipient'
@@ -27,12 +29,14 @@ export async function GET(req: NextRequest) {
   }
 
   const force = req.nextUrl.searchParams.get('force') === '1'
-  const today = istToday()
+  // The store's own day and hour: a store abroad gets its briefing at the set hour on its clock.
+  const { timeZone } = await getStoreRegion().catch(() => INDIA_REGION)
+  const today = istToday(new Date(), timeZone)
   const ctx = await loadOpsEmail()
 
   if (!force) {
     if (!ctx.cfg.enabled) return NextResponse.json({ skipped: true, reason: 'disabled' })
-    const hour = istHour()
+    const hour = istHour(new Date(), timeZone)
     if (hour < ctx.cfg.hour || hour > ctx.cfg.hour + CATCH_UP_HOURS)
       return NextResponse.json({ skipped: true, reason: 'not_the_hour', hour: ctx.cfg.hour })
     // Claim the day: nothing sent yet, and no other run busy with it (a run that died frees it after 20 min).

@@ -12,7 +12,7 @@ const HEADLINES: Array<[string, RegExp]> = [
   ['points', /^You have (?<points>[\d,]+) points to spend$/],
   ['tier', /^You reached (?<tier>.+)!$/],
   ['referral', /^Refer a friend and earn (?<points>[\d,]+) points: (?<url>\S+)$/],
-  ['priceDrop', /^(?<product>.+) is now (?<price>₹[\d,]+)$/],
+  ['priceDrop', /^(?<product>.+) is now (?<price>[^\s\d]{1,4}\s?\d[\d,.]*)$/],
 ]
 
 /** Undefined when the headline is not one of ours (the store wrote it). `values` replace matched parts

@@ -1,4 +1,7 @@
 import { query, queryMany, queryOne } from '@/lib/shared/db'
+import { DEFAULT_CURRENCY, numberTagFor } from '@jeffi/i18n'
+import { INDIA_REGION } from '@/lib/region/store-region'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 import { aiChat } from '@/lib/shared/ai-client'
 import { listConversations } from '@/lib/shared/customer-conversations'
 import type { ConversationItem } from '@/lib/shared/customer-conversations-shared'
@@ -14,6 +17,8 @@ export interface ProfileFacts {
   memberSince: string | null
   orderCount: number
   lifetimeValue: number
+  /** The store's currency; India's rupees when absent. */
+  currency?: string
   lastOrderAt: string | null
   topProducts: { name: string; orders: number; quantity: number }[]
   reviews: { rating: number | null; product: string | null; title: string | null; comment: string | null; at: string }[]
@@ -129,7 +134,7 @@ export function buildProfilePrompt(facts: ProfileFacts): { system: string; user:
     `Customer: ${facts.firstName || 'name not recorded'}; account type: ${facts.userType || 'customer'}; member since ${day(facts.memberSince)}.`
   )
   lines.push(
-    `Orders: ${facts.orderCount}; lifetime value INR ${Math.round(facts.lifetimeValue).toLocaleString('en-IN')}; last order ${facts.lastOrderAt ? day(facts.lastOrderAt) : 'none'}.`
+    `Orders: ${facts.orderCount}; lifetime value ${facts.currency || DEFAULT_CURRENCY} ${Math.round(facts.lifetimeValue).toLocaleString(numberTagFor(facts.currency || DEFAULT_CURRENCY, 'en'))}; last order ${facts.lastOrderAt ? day(facts.lastOrderAt) : 'none'}.`
   )
   lines.push(
     facts.topProducts.length
@@ -202,7 +207,8 @@ async function saveSummary(userId: string, summary: string): Promise<string> {
 
 /** Throws AiClientError when the provider is unavailable; callers map that to 503. */
 export async function refreshAiSummary(userId: string): Promise<{ summary: string; generatedAt: string }> {
-  const facts = await collectProfileFacts(userId)
+  const { currency } = await getStoreRegion().catch(() => INDIA_REGION)
+  const facts = { ...(await collectProfileFacts(userId)), currency }
   const prompt = buildProfilePrompt(facts)
   const res = await aiChat({
     feature: 'customer_summary',

@@ -3,6 +3,7 @@ import { vi, describe, it, expect, beforeEach } from 'vitest'
 vi.mock('@/lib/shared/send-by-template', () => ({ sendByTemplate: vi.fn() }))
 vi.mock('@/lib/shared/db', () => ({ query: vi.fn(), queryOne: vi.fn(async () => null), queryMany: vi.fn(async () => []) }))
 vi.mock('@/lib/email/shared', () => ({ getAdminNotificationEmails: vi.fn(async () => 'admin@example.com') }))
+vi.mock('@/lib/region/store-region-server', () => ({ getStoreRegion: vi.fn() }))
 vi.mock('@/lib/catalog/brand', () => ({
   businessBaseUrlAsync: vi.fn(async () => 'https://business.example.com'),
   currentAdminBaseUrlAsync: vi.fn(async () => 'https://admin.example.com'),
@@ -17,6 +18,8 @@ import {
   sendBusinessInvoiceGeneratedEmail,
   sendBusinessOrderStatusEmail,
 } from '@/lib/shared/email-business'
+import { getStoreRegion } from '@/lib/region/store-region-server'
+import { INDIA_REGION, defaultsForCountry } from '@/lib/region/store-region'
 
 const mockSend = vi.mocked(sendByTemplate)
 const call = (i = 0) => mockSend.mock.calls[i][0]
@@ -25,6 +28,7 @@ describe('email-business', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     mockSend.mockResolvedValue({ id: 'msg-ok', status: 'sent' })
+    vi.mocked(getStoreRegion).mockResolvedValue(INDIA_REGION)
   })
 
   describe('sendRfqSubmittedEmail', () => {
@@ -75,6 +79,12 @@ describe('email-business', () => {
     it('formats total amount with 2 decimal places', async () => {
       await send()
       expect(call().variables?.total).toBe('12,500.00')
+    })
+
+    it('groups a store abroad\'s total like its currency, with its decimals', async () => {
+      vi.mocked(getStoreRegion).mockResolvedValue({ ...defaultsForCountry('JP'), country: 'JP', isIndia: false })
+      await send(1234567)
+      expect(call().variables?.total).toBe('1,234,567')
     })
 
     it('returns the failed result on failure', async () => {

@@ -1,6 +1,9 @@
 import { vi, describe, it, expect, beforeEach } from 'vitest'
 
 vi.mock('@/lib/shared/db', () => ({ queryMany: vi.fn(), queryOne: vi.fn() }))
+vi.mock('@/lib/region/store-region-server', () => ({
+  getStoreRegion: vi.fn(async () => (await vi.importActual<typeof import('@/lib/region/store-region')>('@/lib/region/store-region')).INDIA_REGION),
+}))
 vi.mock('@/lib/shared/ai-client', () => ({
   aiChat: vi.fn(),
   AiClientError: class AiClientError extends Error {
@@ -14,7 +17,9 @@ vi.mock('@/lib/shared/ai-client', () => ({
   },
 }))
 
-import { collectBriefingData, narrate, renderBriefingEmail, type BriefingData } from '@/lib/shared/daily-briefing'
+import { collectBriefingData, istHour, istToday, narrate, renderBriefingEmail, type BriefingData } from '@/lib/shared/daily-briefing'
+import { getStoreRegion } from '@/lib/region/store-region-server'
+import { defaultsForCountry } from '@/lib/region/store-region'
 import * as db from '@/lib/shared/db'
 import * as aiClient from '@/lib/shared/ai-client'
 
@@ -310,6 +315,12 @@ describe('renderBriefingEmail', () => {
     expect(html).toContain('₹')
   })
 
+  it('words amounts in the currency of a store abroad', () => {
+    const { html } = renderBriefingEmail({ ...sampleData, currency: 'EUR' }, '')
+    expect(html).toContain('€')
+    expect(html).not.toContain('₹')
+  })
+
   it('shows positive delta badge with green arrow', () => {
     const { html } = renderBriefingEmail(sampleData, '')
     expect(html).toContain('#16a34a')
@@ -334,5 +345,24 @@ describe('renderBriefingEmail', () => {
     const data = { ...sampleData, stuck_shipments: [] }
     const { html } = renderBriefingEmail(data, '')
     expect(html).not.toContain('Stuck shipments')
+  })
+})
+
+describe('a store abroad', () => {
+  it('reads the day and the hour on the store clock', () => {
+    const at = new Date('2026-10-15T22:30:00Z')
+    expect(istToday(at)).toBe('2026-10-16')
+    expect(istHour(at)).toBe(4)
+    expect(istToday(at, 'Europe/Berlin')).toBe('2026-10-16')
+    expect(istHour(at, 'Europe/Berlin')).toBe(0)
+    expect(istToday(at, 'America/New_York')).toBe('2026-10-15')
+  })
+
+  it('carries the store currency into the briefing', async () => {
+    vi.mocked(getStoreRegion).mockResolvedValueOnce({ ...defaultsForCountry('DE'), country: 'DE', isIndia: false })
+    mockQueryOne.mockResolvedValueOnce(makeYesterday()).mockResolvedValueOnce(makeSevenDayAvg()).mockResolvedValueOnce(null)
+    mockQueryMany.mockResolvedValue([])
+    const data = await collectBriefingData()
+    expect(data.currency).toBe('EUR')
   })
 })

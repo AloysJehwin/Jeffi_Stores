@@ -1,6 +1,10 @@
-import type { MessageValues, Translate } from '@jeffi/i18n'
+import { DEFAULT_CURRENCY, TIME_ZONE, zonedParts, zonedToday, type MessageValues, type Translate } from '@jeffi/i18n'
 import type { Mail } from '@/lib/email/recipient'
 import { queryMany, queryOne } from '@/lib/shared/db'
+import { STORE_TZ } from '@/lib/filters/entities/shared'
+import { moneyText } from '@/lib/orders/store-money'
+import { INDIA_REGION } from '@/lib/region/store-region'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 import { aiChat, AiClientError } from '@/lib/shared/ai-client'
 import { mailShell, escapeHtml } from '@/lib/shared/mail-template'
 import { NEEDS_SHIP_SQL } from '@/lib/overviews/orders'
@@ -56,6 +60,8 @@ export interface WaitingOrder {
 
 export interface BriefingData {
   briefing_date: string
+  /** The store's currency; India's rupees when absent. */
+  currency?: string
   yesterday: OrderSummary
   delta_vs_avg: { revenue_pct: number; orders_pct: number }
   top_products: TopProduct[]
@@ -70,16 +76,18 @@ export interface BriefingData {
 }
 
 const DAY_MS = 24 * 3600 * 1000
-const istDate = (d: Date) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(d)
-/** Today's date in India, YYYY-MM-DD. */
-export const istToday = (now = new Date()) => istDate(now)
-/** The hour (0-23) in India. */
-export const istHour = (now = new Date()) => Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', hour: '2-digit', hourCycle: 'h23' }).format(now))
+const istDate = (d: Date, timeZone: string = TIME_ZONE) => zonedToday(timeZone, d)
+/** Today's date on a zone's clock (India's unless the store's is given), YYYY-MM-DD. */
+export const istToday = (now = new Date(), timeZone: string = TIME_ZONE) => istDate(now, timeZone)
+/** The hour (0-23) on a zone's clock (India's unless the store's is given). */
+export const istHour = (now = new Date(), timeZone: string = TIME_ZONE) => zonedParts(timeZone, now).hour
 
 const none = <T,>(v: T) => Promise.resolve(v)
 
 /** The numbers for the sections that are on (yesterday's totals always, for the subject and headline). */
 export async function collectBriefingData(cfg: OpsEmailConfig = defaultOpsEmail(true)): Promise<BriefingData> {
+  // The store's day and currency: India's unless the store is abroad.
+  const region = await getStoreRegion().catch(() => INDIA_REGION)
   const top = sectionOn(cfg, 'top_products')
   const low = sectionOn(cfg, 'low_stock')
   const stuck = sectionOn(cfg, 'stuck')
@@ -99,8 +107,8 @@ export async function collectBriefingData(cfg: OpsEmailConfig = defaultOpsEmail(
         `
       WITH bounds AS (
         SELECT
-          (date_trunc('day', NOW() AT TIME ZONE 'Asia/Kolkata') - INTERVAL '1 day') AT TIME ZONE 'Asia/Kolkata' AS lo,
-           date_trunc('day', NOW() AT TIME ZONE 'Asia/Kolkata')                    AT TIME ZONE 'Asia/Kolkata' AS hi
+          (date_trunc('day', NOW() AT TIME ZONE ${STORE_TZ}) - INTERVAL '1 day') AT TIME ZONE ${STORE_TZ} AS lo,
+           date_trunc('day', NOW() AT TIME ZONE ${STORE_TZ})                    AT TIME ZONE ${STORE_TZ} AS hi
       )
       SELECT
         COUNT(*)::text AS count,
@@ -118,12 +126,12 @@ export async function collectBriefingData(cfg: OpsEmailConfig = defaultOpsEmail(
         `
       WITH bounds AS (
         SELECT
-          (date_trunc('day', NOW() AT TIME ZONE 'Asia/Kolkata') - INTERVAL '8 days') AT TIME ZONE 'Asia/Kolkata' AS lo,
-          (date_trunc('day', NOW() AT TIME ZONE 'Asia/Kolkata') - INTERVAL '1 day')  AT TIME ZONE 'Asia/Kolkata' AS hi
+          (date_trunc('day', NOW() AT TIME ZONE ${STORE_TZ}) - INTERVAL '8 days') AT TIME ZONE ${STORE_TZ} AS lo,
+          (date_trunc('day', NOW() AT TIME ZONE ${STORE_TZ}) - INTERVAL '1 day')  AT TIME ZONE ${STORE_TZ} AS hi
       ),
       daily AS (
         SELECT
-          ((created_at AT TIME ZONE 'Asia/Kolkata')::date) AS d,
+          ((created_at AT TIME ZONE ${STORE_TZ})::date) AS d,
           SUM(total_amount) FILTER (WHERE payment_status = 'paid') AS revenue,
           COUNT(*) AS orders
         FROM orders, bounds
@@ -153,8 +161,8 @@ export async function collectBriefingData(cfg: OpsEmailConfig = defaultOpsEmail(
             `
       WITH bounds AS (
         SELECT
-          (date_trunc('day', NOW() AT TIME ZONE 'Asia/Kolkata') - INTERVAL '1 day') AT TIME ZONE 'Asia/Kolkata' AS lo,
-           date_trunc('day', NOW() AT TIME ZONE 'Asia/Kolkata')                    AT TIME ZONE 'Asia/Kolkata' AS hi
+          (date_trunc('day', NOW() AT TIME ZONE ${STORE_TZ}) - INTERVAL '1 day') AT TIME ZONE ${STORE_TZ} AS lo,
+           date_trunc('day', NOW() AT TIME ZONE ${STORE_TZ})                    AT TIME ZONE ${STORE_TZ} AS hi
       )
       SELECT
         oi.product_id::text,
@@ -294,7 +302,8 @@ export async function collectBriefingData(cfg: OpsEmailConfig = defaultOpsEmail(
   })
 
   return {
-    briefing_date: istDate(new Date(Date.now() - DAY_MS)),
+    briefing_date: istDate(new Date(Date.now() - DAY_MS), region.timeZone),
+    currency: region.currency,
     yesterday: {
       count: yesterdayOrders,
       paid_count: parseInt(y.paid_count, 10) || 0,
@@ -389,7 +398,9 @@ const BRIEFING_CSS = `
   .green { color: #16a34a; }
 `
 
-function fmtINR(n: number): string {
+// India's briefing keeps its whole rupees; a store abroad words amounts in its own currency.
+function fmtMoney(n: number, currency?: string): string {
+  if (currency && currency !== DEFAULT_CURRENCY) return moneyText(n, currency)
   return `₹${Math.round(n).toLocaleString('en-IN')}`
 }
 
@@ -421,7 +432,7 @@ const say = (t: Translate | undefined, key: string, english: string, values?: Me
 
 /** Fills {store} {date} {orders} {revenue} in the configured subject. */
 export function briefingSubject(template: string, data: BriefingData, brand: string, t?: Translate): string {
-  const v: Record<string, string> = { store: brand, date: data.briefing_date, orders: String(data.yesterday.count), revenue: fmtINR(data.yesterday.revenue) }
+  const v: Record<string, string> = { store: brand, date: data.briefing_date, orders: String(data.yesterday.count), revenue: fmtMoney(data.yesterday.revenue, data.currency) }
   // A subject the store wrote stays as written; the built-in one is translated.
   if (t && template === DEFAULT_OPS_SUBJECT) return t('subject', v)
   return template.replace(/\{(store|date|orders|revenue)\}/g, (_, k: string) => v[k]).replace(/\s+/g, ' ').trim()
@@ -447,7 +458,7 @@ function section(s: OpsSection, data: BriefingData, narration: string, link: (pa
           <tr>
             <td style="padding:0 12px 0 0;width:50%;">
               <div class="kpi-label">${say(t, 'revenue', 'Revenue')}</div>
-              <div class="kpi-value">${fmtINR(y.revenue)}${deltaBadge(data.delta_vs_avg.revenue_pct)}</div>
+              <div class="kpi-value">${fmtMoney(y.revenue, data.currency)}${deltaBadge(data.delta_vs_avg.revenue_pct)}</div>
             </td>
             <td style="padding:0 0 0 12px;width:50%;">
               <div class="kpi-label">${say(t, 'orders', 'Orders')}</div>
@@ -461,7 +472,7 @@ function section(s: OpsSection, data: BriefingData, narration: string, link: (pa
               <span>${say(t, 'pending', `${y.pending_count} pending`, { count: y.pending_count })}</span>
             </td>
             <td class="kpi-note" style="padding:14px 0 0 12px;">
-              ${say(t, 'aov', 'AOV:')} <span style="font-weight:600;color:#111827;">${fmtINR(y.avg_order_value)}</span>
+              ${say(t, 'aov', 'AOV:')} <span style="font-weight:600;color:#111827;">${fmtMoney(y.avg_order_value, data.currency)}</span>
             </td>
           </tr>
         </table>
@@ -472,7 +483,7 @@ function section(s: OpsSection, data: BriefingData, narration: string, link: (pa
       if (!ts?.count) return ''
       const rows = ts.orders
         .slice(0, 20)
-        .map(o => `<tr><td class="mono">${e(o.order_number)}</td><td>${e(o.customer_name || '—')}</td><td class="${o.age_days >= ts.late_days ? 'red' : 'grey'}">${days(o.age_days)}</td><td class="num">${fmtINR(o.total_amount)}</td></tr>`)
+        .map(o => `<tr><td class="mono">${e(o.order_number)}</td><td>${e(o.customer_name || '—')}</td><td class="${o.age_days >= ts.late_days ? 'red' : 'grey'}">${days(o.age_days)}</td><td class="num">${fmtMoney(o.total_amount, data.currency)}</td></tr>`)
         .join('')
       const rest = ts.count - 20
       const moreText = t
@@ -488,20 +499,20 @@ function section(s: OpsSection, data: BriefingData, narration: string, link: (pa
       const count = data.stuck_shipments.length
       if (!count) return ''
       const rows = data.stuck_shipments
-        .map(x => `<tr><td class="mono">${e(x.order_number)}</td><td>${e(x.customer_name || '—')}</td><td class="red">${days(x.days_since_shipped)}</td><td class="num">${fmtINR(x.total_amount)}</td></tr>`)
+        .map(x => `<tr><td class="mono">${e(x.order_number)}</td><td>${e(x.customer_name || '—')}</td><td class="red">${days(x.days_since_shipped)}</td><td class="num">${fmtMoney(x.total_amount, data.currency)}</td></tr>`)
         .join('')
       return `${heading(say(t, 'stuckTitle', `Stuck shipments (${count})`, { count }), '#dc2626')}${table(orderHead() + th(say(t, 'stuck', 'Stuck')) + th(say(t, 'total', 'Total'), num), rows)}`
     }
     case 'pending_payments': {
       const p = data.pending_payments ?? []
       if (!p.length) return ''
-      const rows = p.map(o => `<tr><td class="mono">${e(o.order_number)}</td><td>${e(o.customer_name || '—')}</td><td class="grey">${days(o.age_days)}</td><td class="num">${fmtINR(o.total_amount)}</td></tr>`).join('')
+      const rows = p.map(o => `<tr><td class="mono">${e(o.order_number)}</td><td>${e(o.customer_name || '—')}</td><td class="grey">${days(o.age_days)}</td><td class="num">${fmtMoney(o.total_amount, data.currency)}</td></tr>`).join('')
       return `${heading(say(t, 'pendingPayments', `Pending payments (${p.length})`, { count: p.length }), '#ea580c')}${table(orderHead() + th(say(t, 'age', 'Age')) + th(say(t, 'total', 'Total'), num), rows)}`
     }
     case 'top_products': {
       if (!data.top_products.length) return ''
       const rows = data.top_products
-        .map((p, i) => `<tr><td class="grey" style="width:24px;">${i + 1}</td><td>${e(p.product_name)}</td><td class="num grey">${p.qty}</td><td class="num" style="font-weight:600;">${fmtINR(p.revenue)}</td></tr>`)
+        .map((p, i) => `<tr><td class="grey" style="width:24px;">${i + 1}</td><td>${e(p.product_name)}</td><td class="num grey">${p.qty}</td><td class="num" style="font-weight:600;">${fmtMoney(p.revenue, data.currency)}</td></tr>`)
         .join('')
       return `${heading(say(t, 'topProducts', 'Top products yesterday'))}${table(th('', ' style="width:24px;"') + product() + th(say(t, 'qty', 'Qty'), num) + th(say(t, 'revenue', 'Revenue'), num), rows)}`
     }
