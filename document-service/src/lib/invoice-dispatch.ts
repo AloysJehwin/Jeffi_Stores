@@ -38,22 +38,50 @@ export async function gatewayMethodName(order: { id: string; payment_status?: st
   return null
 }
 
+// i18n-keys: documents.tally.paymentMode.*
+// An Indian invoice's Mode/Terms of Payment by the order's mode. A gateway's payment, and a mode not listed (a hand-paid
+// method, a business order's agreed one, a marketplace's), keeps Online Payment.
+const PAYMENT_TERMS: Record<string, string> = {
+  cash: 'receipt.cash',
+  card: 'receipt.mode.card',
+  upi: 'receipt.mode.upi',
+  upi_manual: 'receipt.mode.upi',
+  upi_qr: 'receipt.mode.upiQr',
+  cod: 'tally.paymentMode.cod',
+  bank_transfer: 'tally.paymentMode.bankTransfer',
+  cheque: 'tally.paymentMode.cheque',
+  credit: 'tally.paymentMode.credit',
+}
+
+/** The documents key naming how an Indian order was paid or is to be paid; null for one paid online. A shop order's 'cash'
+ *  is only the column's default (paying online never sets the mode), so it stays online, as Finance counts it. */
+export function paymentTermsKey(order: { payment_mode?: string | null; source?: string | null }): string | null {
+  const mode = String(order.payment_mode ?? '').toLowerCase()
+  if (mode === 'cash' && (order.source ?? 'online') === 'online') return null
+  return PAYMENT_TERMS[mode] ?? null
+}
+
 /** How the online invoice names an order's payment; null leaves it to the payment's status. */
 export const paymentModeText = (order: { payment_mode?: string | null; payment_method_name?: string | null }): string | null =>
   order.payment_method_name || (order.payment_mode !== MANUAL_MODE && order.payment_mode) || null
 
 export interface InvoiceDispatch {
   payment_mode: string
+  /** India: the documents key naming the kind of payment, printed in payment_mode's place. */
+  payment_terms_key?: string
   tracking_number: string
   shipping_method: string
 }
 
-/** The PDF's payment and dispatch boxes. An Indian store's keep their words; elsewhere they name the method the buyer
- * pays with and the carrier staff typed, and stay empty when neither is known. */
+/** The PDF's payment and dispatch boxes. An Indian store's name the kind of payment (Online Payment for a gateway's) and
+ * keep their dispatch words; elsewhere they name the method the buyer pays with and the carrier staff typed, and stay
+ * empty when neither is known. */
 export async function invoiceDispatch(order: any, region: Pick<DocumentRegion, 'country'>): Promise<InvoiceDispatch> {
   if (region.country === INDIA_REGION.country) {
+    const termsKey = paymentTermsKey(order)
     return {
-      payment_mode: order.payment_status === 'paid' ? 'Online Payment' : '',
+      payment_mode: termsKey ? '' : order.payment_status === 'paid' ? 'Online Payment' : '',
+      ...(termsKey ? { payment_terms_key: termsKey } : {}),
       tracking_number: order.tracking_number || '',
       shipping_method: order.shipping_method || '',
     }

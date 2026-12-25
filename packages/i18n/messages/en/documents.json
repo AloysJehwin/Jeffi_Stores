@@ -80,7 +80,13 @@
     "computerInvoice": "This is a Computer Generated Invoice",
     "computerQuote": "This is a computer generated quotation",
     "scanVerify": "Scan & Verify (NIC)",
-    "payNow": "Pay Now"
+    "payNow": "Pay Now",
+    "paymentMode": {
+      "cod": "Cash on Delivery",
+      "bankTransfer": "Bank Transfer",
+      "cheque": "Cheque",
+      "credit": "Credit"
+    }
   },
   "receipt": {
     "phone": "Ph",

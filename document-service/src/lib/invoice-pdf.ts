@@ -106,6 +106,8 @@ export interface InvoiceOrder extends LocaleFields {
   buyer_gstin: string | null
   order_date?: string
   payment_mode?: string
+  /** India: the documents key naming how it was paid or is to be paid (invoiceDispatch), printed over payment_mode. */
+  payment_terms_key?: string
   tracking_number?: string
   shipped_at?: string
   shipping_method?: string
@@ -403,6 +405,7 @@ export async function generateInvoicePDF(
         right: t('tally.paymentTerms'),
         rightVal: !india
           ? order.payment_mode || ''
+          : order.payment_terms_key ? t(order.payment_terms_key)
           : local && (!order.payment_mode || order.payment_mode === 'Online Payment') ? t('tally.onlinePayment') : order.payment_mode || 'Online Payment',
       },
       { left: t('tally.referenceNoDate'), leftVal: '', right: t('tally.otherReferences'), rightVal: '' },

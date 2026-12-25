@@ -463,6 +463,18 @@ describe('invoice-pdf', () => {
       expect(result).toBeInstanceOf(Buffer)
     })
 
+    it("names an Indian order's kind of payment under Mode/Terms of Payment; one paid online keeps Online Payment", async () => {
+      const lines = () =>
+        vi.mocked(PDFDocument).mock.results.flatMap(r => ((r.value as any)?.text?.mock.calls ?? []).map((c: any[]) => String(c[0])))
+      vi.mocked(PDFDocument).mockClear()
+      await generateInvoicePDF({ ...mockOrder, payment_mode: '', payment_terms_key: 'tally.paymentMode.cod' }, mockItems, mockBusiness, mockBuyer)
+      expect(lines()).toContain('Cash on Delivery')
+      expect(lines()).not.toContain('Online Payment')
+      vi.mocked(PDFDocument).mockClear()
+      await generateInvoicePDF(mockOrder, mockItems, mockBusiness, mockBuyer)
+      expect(lines()).toContain('Online Payment')
+    })
+
     it('handles itemsSubtotal = 0 (bizDiscount proration guard)', async () => {
       const zeroItems: InvoiceOrderItem[] = [
         {
