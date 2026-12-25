@@ -20,6 +20,13 @@ describe('AdminSelect', () => {
     expect(screen.getByText('documents:render · active')).toBeTruthy()
   })
 
+  it('is named by its visible label, with or without an id', () => {
+    const options = [{ value: 'a', label: 'A' }]
+    render(<><AdminSelect label="Industry" options={options} /><AdminSelect id="size" label="Size" options={options} /></>)
+    expect(screen.getByRole('combobox', { name: 'Industry' }).id).toBeTruthy()
+    expect(screen.getByRole('combobox', { name: 'Size' }).id).toBe('size')
+  })
+
   it('keeps the selected option apart from the highlight', () => {
     render(<AdminSelect value="b" options={[{ value: 'a', label: 'A' }, { value: 'b', label: 'B' }]} onChange={() => {}} />)
     fireEvent.click(screen.getByRole('combobox'))

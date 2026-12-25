@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useRef, useEffect, useLayoutEffect, useCallback } from 'react'
+import { useId, useState, useRef, useEffect, useLayoutEffect, useCallback } from 'react'
 import Popover from '@/components/ui/Popover'
 import { useKitWord } from './kit/dialog'
 import { Check, ChevronDown } from 'lucide-react'
@@ -58,6 +58,9 @@ export default function AdminSelect({
   md = false,
   ariaLabel,
 }: AdminSelectProps) {
+  const ownId = useId()
+  // A visible label names the list even where the caller gives no id.
+  const buttonId = id ?? (label ? ownId : undefined)
   const [internalValue, setInternalValue] = useState(defaultValue)
   const [isOpen, setIsOpen] = useState(false)
   const [highlightedIndex, setHighlightedIndex] = useState(-1)
@@ -144,7 +147,7 @@ export default function AdminSelect({
   return (
     <div className={displayLabel.length > 24 ? `min-w-0 ${className}` : className}>
       {label && (
-        <label htmlFor={id} className="block text-sm font-medium text-foreground-secondary mb-2">
+        <label htmlFor={buttonId} className="block text-sm font-medium text-foreground-secondary mb-2">
           {label}
         </label>
       )}
@@ -155,7 +158,7 @@ export default function AdminSelect({
         <button
           ref={buttonRef}
           type="button"
-          id={id}
+          id={buttonId}
           role="combobox"
           aria-label={ariaLabel}
           aria-expanded={isOpen}
