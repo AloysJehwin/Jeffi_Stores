@@ -898,7 +898,7 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                 href="/account/orders"
                 className="lg:hidden relative hit-44 mb-2 inline-flex items-center gap-1 text-xs text-foreground-muted hover:text-foreground transition-colors"
               >
-                <ChevronLeft className="w-3.5 h-3.5 shrink-0 rtl:-scale-x-100" aria-hidden />
+                <ChevronLeft className="w-3.5 h-3.5 shrink-0" aria-hidden />
                 {t('sidebar.orders')}
               </LocaleLink>
               <div className="flex items-start justify-between gap-3">

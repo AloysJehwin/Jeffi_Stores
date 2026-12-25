@@ -146,7 +146,7 @@ export default function PayloadView({ payloads, onDecide, onChip, orderHref }: P
                   className="flex items-center gap-2 px-3 py-2 rounded-lg bg-surface border border-border-default hover:border-primary-300 dark:hover:border-primary-700 text-sm text-foreground"
                 >
                   <span className="truncate">{l.label}</span>
-                  <ChevronRight className="w-3.5 h-3.5 ms-auto text-foreground-muted shrink-0 rtl:-scale-x-100" />
+                  <ChevronRight className="w-3.5 h-3.5 ms-auto text-foreground-muted shrink-0" />
                 </a>
               ))}
             </div>

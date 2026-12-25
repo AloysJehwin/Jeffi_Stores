@@ -184,7 +184,7 @@ export default function ProductSpotlight({ product, headline, callouts, eyebrow,
                   className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-accent-600 underline-offset-4 hover:underline dark:text-accent-400"
                 >
                   {t('home.spotlight.viewProduct')}
-                  <ArrowRight className="h-4 w-4 rtl:-scale-x-100" aria-hidden="true" />
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </Link>
               </ScrollIn>
             </div>

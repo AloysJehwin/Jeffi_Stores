@@ -161,7 +161,7 @@ async function SupportBody({ bare = false }: { bare?: boolean }) {
                   className="flex items-center justify-between gap-3 min-h-11 sm:min-h-0 py-2 text-sm text-foreground-secondary hover:text-accent-500 transition-colors group"
                 >
                   {t(`links.${link.key}`)}
-                  <ChevronRight className="w-3.5 h-3.5 text-foreground-muted group-hover:text-accent-500 transition-colors shrink-0 rtl:-scale-x-100" aria-hidden="true" />
+                  <ChevronRight className="w-3.5 h-3.5 text-foreground-muted group-hover:text-accent-500 transition-colors shrink-0" aria-hidden="true" />
                 </Link>
               ))}
             </div>
@@ -188,7 +188,7 @@ async function SupportBody({ bare = false }: { bare?: boolean }) {
                   className="flex items-center justify-between gap-3 min-h-11 sm:min-h-0 py-2 text-sm text-foreground-secondary hover:text-accent-500 transition-colors group"
                 >
                   {t(`policies.${link.key}`)}
-                  <ChevronRight className="w-3.5 h-3.5 text-foreground-muted group-hover:text-accent-500 transition-colors shrink-0 rtl:-scale-x-100" aria-hidden="true" />
+                  <ChevronRight className="w-3.5 h-3.5 text-foreground-muted group-hover:text-accent-500 transition-colors shrink-0" aria-hidden="true" />
                 </Link>
               ))}
             </div>
