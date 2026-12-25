@@ -5,6 +5,8 @@ import { useTranslations } from 'next-intl'
 import { ChevronRight } from 'lucide-react'
 import type { OverviewAttention } from '@/lib/crm/overview'
 import type { AttentionItem } from '@/lib/shared/crm-insights-shared'
+import { sizeOf, useOwnCard } from '@/components/admin/kit/own-card'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 import { AdminLink, BoardCard, EmptyNote, SERIES, SEVERITY_COLOR, useBoardFormats } from './ui'
 import type { CrmSnapshot } from './data'
 
@@ -46,11 +48,11 @@ export default function ActNow({ trends, people, tasks }: { trends: OverviewAtte
   const shown = all ? rows : rows.slice(0, SHOWN)
   return (
     <BoardCard title={t('crmBoard.attention.title')} hint={t('crmBoard.attention.hint')} className="h-full">
-      <div className="grid grid-cols-3 gap-2">
-        <TaskTile label={t('crmBoard.attention.mine')} value={tasks.mine} href="/admin/tasks?scope=mine&status=open" />
-        <TaskTile label={t('crmBoard.attention.overdue')} value={tasks.overdue} href="/admin/tasks?status=overdue" alert />
-        <TaskTile label={t('crmBoard.attention.open')} value={tasks.open} href="/admin/tasks?status=open" />
-      </div>
+      <WidgetArea area="crm.board.tasks" className="grid grid-cols-3 gap-2">
+        <TaskTile key="mine" label={t('crmBoard.attention.mine')} value={tasks.mine} href="/admin/tasks?scope=mine&status=open" />
+        <TaskTile key="overdue" label={t('crmBoard.attention.overdue')} value={tasks.overdue} href="/admin/tasks?status=overdue" alert />
+        <TaskTile key="open" label={t('crmBoard.attention.open')} value={tasks.open} href="/admin/tasks?status=open" />
+      </WidgetArea>
       <div className="mt-3 flex-1">
         {rows.length === 0 ? (
           <EmptyNote>{t('crm.attention.empty')}</EmptyNote>
@@ -85,11 +87,16 @@ export default function ActNow({ trends, people, tasks }: { trends: OverviewAtte
 
 function TaskTile({ label, value, href, alert }: { label: string; value: number; href: string; alert?: boolean }) {
   const { num } = useBoardFormats()
+  const { look, attrs, valueStyle, note } = useOwnCard()
   const hot = alert && value > 0
   return (
-    <AdminLink href={href} className="rounded-xl border border-transparent bg-surface-secondary px-3 py-2.5 transition-colors hover:border-border-default">
-      <p className="text-xl font-semibold leading-7 tabular-nums text-foreground" style={{ color: hot ? SERIES.bad : undefined }}>{num(value)}</p>
-      <p className="truncate text-[11px] text-foreground-muted">{label}</p>
+    <AdminLink {...attrs} href={look?.href ?? href} className="rounded-xl border border-transparent bg-surface-secondary px-3 py-2.5 transition-colors hover:border-border-default">
+      <p className={`${sizeOf(look, ['text-lg', 'text-xl', 'text-2xl'])} font-semibold leading-7 tabular-nums text-foreground`} style={valueStyle ?? { color: hot ? SERIES.bad : undefined }}>{num(value)}</p>
+      <p className="truncate text-[11px] text-foreground-muted">
+        {label}
+        {note}
+      </p>
+      {look?.after}
     </AdminLink>
   )
 }

@@ -6,6 +6,7 @@ import type { CrmOverviewData } from '@/lib/crm/overview'
 import { AdminLink, deltaPct, pctOf, sum, useBoardFormats } from './ui'
 import { buyersOf, revenueOf } from './data'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
+import { sizeOf, useOwnCard } from '@/components/admin/kit/own-card'
 
 interface Tile {
   key: string
@@ -104,20 +105,28 @@ export default function KpiBand({ data }: { data: CrmOverviewData }) {
 
 function KpiTile({ tile }: { tile: Tile }) {
   const t = useTranslations('admin.customers')
+  // The DashCard takes the slot; the rest of the look is drawn here.
+  const { look, valueStyle, note } = useOwnCard()
+  const href = look?.href ?? tile.href
+  const sub = look?.hideSub ? undefined : tile.sub
   const body = (
     <>
       {/* Two lines kept for every tile at md–xl, where four tiles share a row, so the figures stay level. */}
-      <p className="line-clamp-2 text-xs font-medium leading-4 text-foreground-muted md:max-xl:min-h-8" title={tile.label}>{tile.label}</p>
-      <p className="mt-1 text-[22px] font-semibold leading-8 tracking-tight tabular-nums text-foreground sm:text-[26px] [overflow-wrap:anywhere]">{tile.value}</p>
+      <p className="line-clamp-2 text-xs font-medium leading-4 text-foreground-muted md:max-xl:min-h-8" title={tile.label}>
+        {tile.label}
+        {note}
+      </p>
+      <p className={`mt-1 ${sizeOf(look, ['text-lg', 'text-[22px]', 'text-[28px]'])} font-semibold leading-8 tracking-tight tabular-nums text-foreground ${sizeOf(look, ['sm:text-[22px]', 'sm:text-[26px]', 'sm:text-[32px]'])} [overflow-wrap:anywhere]`} style={valueStyle}>{tile.value}</p>
       <div className="mt-1.5 flex items-center justify-between gap-2">
-        <DeltaChip value={tile.delta} invert={tile.invert} />
-        {tile.spark && tile.spark.length > 1 && <Sparkline values={tile.spark} width={64} height={24} ariaLabel={t('crmBoard.kpi.trend', { label: tile.label })} className="hidden shrink-0 sm:block" />}
+        {!look?.hideDelta && <DeltaChip value={tile.delta} invert={tile.invert} />}
+        {tile.spark && tile.spark.length > 1 && <Sparkline values={tile.spark} width={64} height={24} ariaLabel={t('crmBoard.kpi.trend', { label: tile.label })} className={`hidden shrink-0 sm:block${look?.hideDelta ? ' ms-auto' : ''}`} />}
       </div>
-      {tile.sub && <p className="mt-1 line-clamp-2 text-[11px] text-foreground-muted" title={tile.sub}>{tile.sub}</p>}
+      {sub && <p className="mt-1 line-clamp-2 text-[11px] text-foreground-muted" title={sub}>{sub}</p>}
+      {look?.after}
     </>
   )
-  return tile.href ? (
-    <AdminLink href={tile.href} aria-label={tile.label} className="block rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500">
+  return href ? (
+    <AdminLink href={href} aria-label={tile.label} className="block rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500">
       <DashCard className="h-full transition-transform duration-200 hover:-translate-y-0.5">{body}</DashCard>
     </AdminLink>
   ) : (
