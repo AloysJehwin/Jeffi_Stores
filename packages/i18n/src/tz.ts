@@ -109,3 +109,25 @@ export function addZonedDays(tz: string, ymd: string, days: number): string {
   formatterFor(tz) // an unknown zone throws here, as in the other helpers
   return new Date(parseYmd(ymd) + Math.trunc(days) * DAY_MS).toISOString().slice(0, 10)
 }
+
+// A typed time as a date-time picker holds it: 'YYYY-MM-DDTHH:MM', seconds optional.
+const WALL_TIME = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?$/
+const pad2 = (n: number) => String(n).padStart(2, '0')
+
+/** The zone's clock at `at` as a typed time: 'YYYY-MM-DDTHH:MM'. */
+export function zonedWallTime(tz: string, at: Date): string {
+  const w = wallClock(tz, at.getTime())
+  return `${String(w.year).padStart(4, '0')}-${pad2(w.month)}-${pad2(w.day)}T${pad2(w.hour)}:${pad2(w.minute)}`
+}
+
+/**
+ * The instant the zone's clock reads `wall` ('YYYY-MM-DDTHH:MM', seconds optional), daylight saving included. A time
+ * that a clock change skips or repeats gets one of the two offsets around it. Throws a RangeError for any other value.
+ */
+export function fromZonedWallTime(tz: string, wall: string): Date {
+  const m = WALL_TIME.exec(wall)
+  if (!m) throw new RangeError(`Not a typed time: ${wall}`)
+  const read = Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], m[6] ? +m[6] : 0)
+  // The offset at the time read as UTC, then at the moment that gives: a change between the two is caught.
+  return new Date(read - offsetAt(tz, read - offsetAt(tz, read)))
+}
