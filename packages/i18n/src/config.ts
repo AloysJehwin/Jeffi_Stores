@@ -25,6 +25,13 @@ export const LOCALE_INFO = {
   mr: { label: 'मराठी', english: 'Marathi', status: 'live', dir: 'ltr', intl: 'mr-IN-u-nu-latn' },
   bn: { label: 'বাংলা', english: 'Bengali', status: 'live', dir: 'ltr', intl: 'bn-IN-u-nu-latn' },
   gu: { label: 'ગુજરાતી', english: 'Gujarati', status: 'live', dir: 'ltr', intl: 'gu-IN-u-nu-latn' },
+  es: { label: 'Español', english: 'Spanish', status: 'beta', dir: 'ltr', intl: 'es-ES' },
+  pt: { label: 'Português (Brasil)', english: 'Portuguese (Brazil)', status: 'beta', dir: 'ltr', intl: 'pt-BR' },
+  fr: { label: 'Français', english: 'French', status: 'beta', dir: 'ltr', intl: 'fr-FR' },
+  de: { label: 'Deutsch', english: 'German', status: 'beta', dir: 'ltr', intl: 'de-DE' },
+  id: { label: 'Bahasa Indonesia', english: 'Indonesian', status: 'beta', dir: 'ltr', intl: 'id-ID' },
+  // Gregorian calendar and Latin digits: plain 'ar' with a Gulf region would pick another calendar.
+  ar: { label: 'العربية', english: 'Arabic', status: 'beta', dir: 'rtl', intl: 'ar-u-ca-gregory-nu-latn' },
 } as const satisfies Record<string, LocaleInfo>
 
 export type Locale = keyof typeof LOCALE_INFO
@@ -61,7 +68,7 @@ export function intlTag(locale: string): string {
 
 /** A code's readiness; null when it is not a supported code. */
 export function localeStatus(locale: unknown): LocaleStatus | null {
-  // Read through the wide type: every entry is live today, and a literal type would hide the other states.
+  // Read through the wide type: a literal type would narrow each entry to its own state.
   return isLocale(locale) ? (LOCALE_INFO as Record<Locale, LocaleInfo>)[locale].status : null
 }
 

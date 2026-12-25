@@ -53,7 +53,8 @@ interface LocaleState {
 }
 
 export const useLocaleStore = create<LocaleState>((set, get) => ({
-  locale: deviceLocale(),
+  // Until the store has said, a beta phone language reads English (effectiveLocale).
+  locale: effectiveLocale(null, null),
   choice: null,
   offered: null,
   hydrated: false,

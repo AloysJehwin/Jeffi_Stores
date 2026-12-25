@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { checkCatalogs, checkUsage, pendingReview, scanSources } from './i18n-check.mjs'
+import { checkCatalogs, checkUsage, coverage, pendingReview, scanSources } from './i18n-check.mjs'
 import { accept, missingKeys, systemPrompt } from './i18n-translate.mjs'
 import { parseMessage } from './lib/icu.mjs'
 import { fromIndia, indianTermsIn, treeLike, withOverlay } from './lib/i18n-catalogs.mjs'
@@ -41,6 +41,18 @@ test('passes matching catalogs and warns about gaps', () => {
   assert.deepEqual(result.errors, [])
   assert.match(result.warnings[0], /1 untranslated \(bye\)/)
   assert.equal(checkCatalogs(root, { strict: true }).errors.length, 1)
+})
+
+test('a beta locale\'s gaps are one warning, a live locale\'s new gap an error', () => {
+  const config = "export const LOCALE_INFO = {\n  en: { label: 'English', english: 'English', status: 'live', dir: 'ltr' },\n  ta: { label: 'T', english: 'Tamil', status: 'live', dir: 'ltr' },\n  de: { label: 'Deutsch', english: 'German', status: 'beta', dir: 'ltr' },\n} as const\n"
+  const root = repo({ 'packages/i18n/src/config.ts': config, [EN]: { hello: 'Hi', bye: 'Bye' }, [TA]: { hello: 'வணக்கம்' }, 'packages/i18n/messages/de/common.json': {} })
+  const result = checkCatalogs(root)
+  assert.equal(result.errors.length, 1)
+  assert.match(result.errors[0], /ta\/common\.json: 1 untranslated in a live locale/)
+  assert.deepEqual(result.warnings.filter(w => /\/de/.test(w)), ['packages/i18n/messages/de: beta, 2 of 2 texts untranslated (node scripts/i18n-check.mjs --coverage)'])
+  const de = coverage(root).find(l => l.code === 'de')
+  assert.deepEqual([de.status, de.shopper, de.all], ['beta', [0, 2], [0, 2]])
+  assert.deepEqual(coverage(root).find(l => l.code === 'ta').all, [1, 2])
 })
 
 test('fails on extra keys, changed placeholders and unknown locales', () => {

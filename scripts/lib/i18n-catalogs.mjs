@@ -17,6 +17,10 @@ export function supportedLocales(root) {
     .map(m => ({ code: m[1], label: m[2], english: m[3], intl: /intl: '([^']*)'/.exec(m[5])?.[1] ?? null, status: m[4] ?? null }))
 }
 
+/** What a shopper reads: the storefront, checkout, account, mails, documents and the app. A beta language is
+ *  translated these first (scripts/i18n-check.mjs --coverage). */
+export const SHOPPER_NAMESPACES = ['storefront', 'storefront.chrome', 'checkout', 'account', 'common', 'ui', 'auth', 'email', 'documents', 'mobile']
+
 /** The baseline as Map(namespace => Set(key)); empty without the file. */
 export function readBaseline(root) {
   const file = path.join(root, BASELINE)

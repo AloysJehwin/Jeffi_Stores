@@ -1,5 +1,5 @@
 // Server-side catalog loading, the same in Next, tsx services and vitest. Not for client or Metro bundles.
-import { DEFAULT_LOCALE, asLocale, type Locale } from './config'
+import { DEFAULT_LOCALE, asLocale, localeStatus, type Locale } from './config'
 import { mergeCatalog, mergeTrees, nestNamespace, readsOverlay, type CopyRegion, type Messages } from './messages'
 import { translatorFor, warnOnce, type Translate } from './translator'
 
@@ -37,7 +37,9 @@ async function readNamespace(locale: Locale, namespace: string, abroad: boolean)
   const overlay = abroad ? await readOverlay(namespace) : null
   if (locale === DEFAULT_LOCALE) return mergeCatalog(locale, english, null, overlay).messages
   const { messages, missing } = mergeCatalog(locale, english, await readCatalog(locale, namespace), overlay)
-  for (const key of missing) warnOnce(`no ${locale} translation for ${namespace}.${key}; using English`)
+  // A beta language is still being translated: one line per file, not one per text.
+  if (missing.length && localeStatus(locale) === 'beta') warnOnce(`${missing.length} ${locale} text(s) of ${namespace} not translated yet; using English`)
+  else for (const key of missing) warnOnce(`no ${locale} translation for ${namespace}.${key}; using English`)
   return messages
 }
 

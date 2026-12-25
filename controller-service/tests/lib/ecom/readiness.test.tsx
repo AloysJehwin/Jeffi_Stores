@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { render, cleanup } from '@testing-library/react'
-import { LOCALES, LOCALE_INFO, type Locale, type LocaleStatus } from '@jeffi/i18n'
+import { LOCALE_INFO, offeredLocales, type Locale, type LocaleStatus } from '@jeffi/i18n'
 
 // A beta or hidden language stays out of the ecom switcher, the sitemap and hreflang, and its pages are noindex.
 
@@ -13,6 +13,9 @@ vi.mock('next/navigation', () => ({ usePathname: () => '/pricing' }))
 import EcomLanguage from '@controller/app/(ecom)/ecom/EcomLanguage'
 
 const ORIGIN = 'https://ecom.jeffistores.in'
+
+// The live languages as shipped; the beta ones are never on the ecom site.
+const LIVE = offeredLocales()
 
 function withStatus(code: Locale, status: LocaleStatus, check: () => void) {
   const info = LOCALE_INFO[code] as { status: LocaleStatus }
@@ -45,7 +48,7 @@ describe('ecom switcher and readiness', () => {
         const { container } = render(<EcomLanguage />)
         expect(container.querySelector('a[hreflang="ta"]')).toBeNull()
         expect(container.querySelector('a[hreflang="hi"]')?.getAttribute('href')).toBe('/hi/pricing')
-        expect(container.querySelectorAll('a[hreflang]')).toHaveLength(LOCALES.length - 1)
+        expect(container.querySelectorAll('a[hreflang]')).toHaveLength(LIVE.length - 1)
         cleanup()
       })
     }
@@ -54,7 +57,7 @@ describe('ecom switcher and readiness', () => {
 
 describe('ecom search pages and readiness', () => {
   it('index every language while all are live', async () => {
-    expect((await seoWith('ta', 'live')).INDEXED_LOCALES).toEqual(LOCALES)
+    expect((await seoWith('ta', 'live')).INDEXED_LOCALES).toEqual(LIVE)
   })
 
   it('leave a beta or hidden language out of the sitemap and hreflang', async () => {
@@ -64,7 +67,7 @@ describe('ecom search pages and readiness', () => {
       expect(seo.languageUrls(ORIGIN, '/pricing')).not.toHaveProperty('ta')
       const xml = seo.sitemapXml(ORIGIN)
       expect(xml).not.toContain('hreflang="ta"')
-      expect(xml.match(/<url>/g)).toHaveLength(seo.sitemapPaths().length * (LOCALES.length - 1))
+      expect(xml.match(/<url>/g)).toHaveLength(seo.sitemapPaths().length * (LIVE.length - 1))
     }
   })
 

@@ -7,7 +7,8 @@
 // The baseline (scripts/i18n-check-baseline.json) holds the gaps live locales had before readiness flags, so only new
 // keys must be complete. It only shrinks: --prune-baseline drops what is translated or gone; --init-baseline writes
 // it only when there is none.
-// Usage: node scripts/i18n-check.mjs [--strict | --prune-baseline | --init-baseline]
+// A beta locale's gaps are one warning per locale; --coverage prints how complete each locale is, shopper texts and all.
+// Usage: node scripts/i18n-check.mjs [--strict | --prune-baseline | --init-baseline | --coverage]
 //   (npm run i18n:check; --strict fails on every missing translation, in any locale, baseline or not)
 import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
@@ -15,7 +16,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseMessage } from './lib/icu.mjs'
 import {
-  BASELINE, MESSAGES, NAMESPACE_RE, SOURCE_LOCALE, catalogPath, flatten, indianTermsIn, namespacesOf, overlayNamespaces, overlayPath,
+  BASELINE, MESSAGES, NAMESPACE_RE, SHOPPER_NAMESPACES, SOURCE_LOCALE, catalogPath, flatten, indianTermsIn, namespacesOf, overlayNamespaces, overlayPath,
   readBaseline, readCatalog, readOverlay, shrinkBaseline, supportedLocales, writeBaseline,
 } from './lib/i18n-catalogs.mjs'
 
@@ -35,6 +36,8 @@ export function checkCatalogs(root, { strict = false } = {}) {
   const locales = supportedLocales(root)
   const known = locales.map(l => l.code)
   const live = new Set(locales.filter(l => l.status === 'live').map(l => l.code))
+  const beta = new Set(locales.filter(l => l.status === 'beta').map(l => l.code))
+  const betaGaps = new Map()
   // Once one entry names its status every entry must, or a live locale would go unchecked.
   if (locales.some(l => l.status)) {
     for (const l of locales.filter(l => !l.status)) errors.push(`packages/i18n/src/config.ts: "${l.code}" has no status; write it right after english, on the same line`)
@@ -132,6 +135,11 @@ export function checkCatalogs(root, { strict = false } = {}) {
         errors.push(`${file}: ${missing.length} untranslated (${missing.join(', ')})`)
         continue
       }
+      if (beta.has(locale)) {
+        const [n, total] = betaGaps.get(locale) ?? [0, 0]
+        betaGaps.set(locale, [n + missing.length, total + source.size])
+        continue
+      }
       if (!live.has(locale)) {
         warnings.push(`${file}: ${missing.length} untranslated (${sample(missing, 3)})`)
         continue
@@ -144,6 +152,7 @@ export function checkCatalogs(root, { strict = false } = {}) {
       if (listed.length) warnings.push(`${file}: ${listed.length} untranslated (${sample(listed, 3)})`)
     }
   }
+  for (const [locale, [n, total]] of betaGaps) warnings.push(`${MESSAGES}/${locale}: beta, ${n} of ${total} texts untranslated (node scripts/i18n-check.mjs --coverage)`)
   const stale = [...baseline].reduce((n, [namespace, listed]) => n + [...listed].filter(key => !gaps.get(namespace)?.has(key)).length, 0)
   if (stale && !strict) warnings.push(`${BASELINE}: ${stale} key(s) no live locale lacks any more: node scripts/i18n-check.mjs --prune-baseline`)
   return { errors, warnings, keys, namespaces: [...english.keys()], gaps }
@@ -252,6 +261,30 @@ export function pendingReview(root) {
   })
 }
 
+/** Per locale: its status and how many English texts it translates, the shopper namespaces and all of them. */
+export function coverage(root) {
+  const english = namespacesOf(root, SOURCE_LOCALE).map(namespace => [namespace, Object.keys(flatten(readCatalog(root, SOURCE_LOCALE, namespace) ?? {}))])
+  return supportedLocales(root).filter(l => l.code !== SOURCE_LOCALE).map(({ code, status }) => {
+    const count = { shopper: [0, 0], all: [0, 0] }
+    for (const [namespace, keys] of english) {
+      const own = flatten(readCatalog(root, code, namespace) ?? {})
+      const done = keys.filter(key => own[key]).length
+      for (const part of SHOPPER_NAMESPACES.includes(namespace) ? ['shopper', 'all'] : ['all']) {
+        count[part][0] += done
+        count[part][1] += keys.length
+      }
+    }
+    return { code, status, ...count }
+  })
+}
+
+function printCoverage() {
+  const share = ([done, total]) => `${done}/${total} (${total ? Math.floor((done / total) * 100) : 100}%)`
+  for (const { code, status, shopper, all } of coverage(ROOT)) {
+    console.log(`${code.padEnd(3)} ${(status ?? '-').padEnd(6)} shopper ${share(shopper).padEnd(20)} all ${share(all)}`)
+  }
+}
+
 /** --init-baseline writes the live gaps when there is no baseline; --prune-baseline keeps only what is still missing. */
 function updateBaseline(init, gaps) {
   const file = path.join(ROOT, BASELINE)
@@ -269,6 +302,7 @@ function main() {
   const strict = process.argv.includes('--strict')
   const init = process.argv.includes('--init-baseline')
   if (init || process.argv.includes('--prune-baseline')) return updateBaseline(init, checkCatalogs(ROOT).gaps)
+  if (process.argv.includes('--coverage')) return printCoverage()
   const catalogs = checkCatalogs(ROOT, { strict })
   const usage = checkUsage(catalogs.keys, scanSources(sourceFiles(ROOT)))
   for (const warning of [...catalogs.warnings, ...usage.warnings, ...pendingReview(ROOT)]) console.log(`warn  ${warning}`)

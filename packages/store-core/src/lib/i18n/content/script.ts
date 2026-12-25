@@ -12,6 +12,12 @@ export const LOCALE_SCRIPT: Record<Locale, string> = {
   ml: 'Malayalam',
   bn: 'Bengali',
   gu: 'Gujarati',
+  es: 'Latin',
+  pt: 'Latin',
+  fr: 'Latin',
+  de: 'Latin',
+  id: 'Latin',
+  ar: 'Arabic',
 }
 
 const SCRIPTS = [...new Set(Object.values(LOCALE_SCRIPT))]
