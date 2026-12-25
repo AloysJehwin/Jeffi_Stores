@@ -88,6 +88,8 @@ CREATE TABLE public.orders (
     signed_qr text,
     irn_status character varying(20) DEFAULT 'pending'::character varying,
     irn_cancelled_at timestamp with time zone,
+    -- When staff last corrected the numbered invoice (edited it, or published an amendment); the paper says so.
+    invoice_corrected_at timestamp with time zone,
     eway_bill_no character varying(20),
     eway_bill_date timestamp with time zone,
     eway_bill_valid_upto timestamp with time zone,

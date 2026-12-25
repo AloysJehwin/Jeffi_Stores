@@ -23,9 +23,11 @@ vi.mock('@/components/ui/DatePicker', () => ({ default: ({ value }: any) => <inp
 vi.mock('@/components/admin/kit/list-filters', async orig => ({ ...(await orig<any>()), ListFilters: ({ entity }: any) => <div>filters:{entity}</div> }))
 vi.mock('@/components/admin/LineItemsSection', async orig => ({
   ...(await orig<any>()),
-  default: ({ items, onChange, taxState }: any) => (
+  default: ({ items, onChange, taxState, extras }: any) => (
     <div>
       line-items-section<i>{`rate:${items[0]?.gst_rate} state:${taxState}`}</i>
+      <b>{items.map((i: any) => `${i.quantity} ${i.buy_unit} at ${i.unit_price}/${i.mrp} less ${i.discount_pct}%`).join(', ')}</b>
+      {extras && <u>{Object.values(extras).join(' ')}</u>}
       <button type="button" onClick={() => onChange([{ ...items[0], product_name: 'Drill', unit_price: '1180', quantity: 2, gst_rate: 18, inventory_quantity: null }])}>fill-line</button>
       {/* A catalogue line whose price was typed, its MRP moved with it as the form does, beside one nobody touched. */}
       <button type="button" onClick={() => onChange([{ ...items[0], product_id: 'p1', product_name: 'Drill', unit_price: '1500', mrp: 1500, quantity: 1, gst_rate: 18, inventory_quantity: null }, { ...items[0], id: 'line-2', product_id: 'p2', product_name: 'Saw', unit_price: 590, mrp: 590, quantity: 1, gst_rate: 18, inventory_quantity: null }])}>fill-typed</button>
@@ -117,7 +119,7 @@ describe('InvoicesClient', () => {
   it("opens a taxed draft abroad at its typed prices: the rate of the store's own tax stays out of the lines", async () => {
     const saved = { items: [{ id: 'l1', product_name: 'Bench', quantity: '1', unit_price: '119', gst_rate: '19' }], order: { customer_name: 'Anna', shipping_address: { state: 'Texas' } } }
     const lists = fetchMock.getMockImplementation()!
-    fetchMock.mockImplementation(async (url: string, init?: any) => (url === '/api/admin/orders/i1' ? json(true, saved) : lists(url, init)))
+    fetchMock.mockImplementation(async (url: string, init?: any) => (url === '/api/admin/orders/i1?names=stored' ? json(true, saved) : lists(url, init)))
     sp = new URLSearchParams('view=edit&edit=i1')
     const { unmount } = render(asAdmin(<InvoicesClient canWrite />))
     expect(await screen.findByText(/rate:19/)).toBeInTheDocument()
@@ -125,6 +127,28 @@ describe('InvoicesClient', () => {
     region = { country: 'US', currency: 'USD', timeZone: 'America/New_York', taxRegime: 'simple', pricesIncludeTax: false, fyStartMonth: 1, isIndia: false }
     render(asAdmin(<InvoicesClient canWrite />))
     expect(await screen.findByText(/rate:0 state:Texas/)).toBeInTheDocument()
+  })
+
+  it('opens a saved line at the price and discount that give its total, with what the order adds beside the lines', async () => {
+    const line = { id: 'l1', product_id: 'p1', product_name: 'Drill', quantity: '2.000', gst_rate: '18.00', buy_unit: 'box', mrp: '500.00' }
+    const saved = {
+      // A quotation's line, whose discount stands beside it, and a pack of 5 the shop sold below its MRP.
+      items: [{ ...line, unit_price: '450.00', discount_pct: '10', total_price: '900.00' }, { ...line, id: 'l2', unit_price: '2000.00', discount_pct: '0', total_price: '4000.00', sold_unit_factor: '5.000000' }],
+      order: { customer_name: 'Biz', currency: 'INR', discount_amount: '50.00', business_discount_amount: '130.00', shipping_amount: '60.00', cod_fee_amount: null, addons_amount: '236.00' },
+    }
+    const lists = fetchMock.getMockImplementation()!
+    fetchMock.mockImplementation(async (url: string, init?: any) => (url.startsWith('/api/admin/orders/i1') ? json(true, saved) : lists(url, init)))
+    sp = new URLSearchParams('view=edit&edit=i1')
+    render(asAdmin(<InvoicesClient canWrite />))
+    expect(await screen.findByText('2 box at 500/500 less 10%, 2 box at 500/500 less 20%')).toBeInTheDocument()
+    expect(screen.getByText('50 130 60 0 236')).toBeInTheDocument()
+  })
+
+  it('an offline invoice registered for e-invoicing offers no Edit', async () => {
+    invoices = [inv({ irn: 'IRN1', irn_status: 'generated' })]
+    render(asAdmin(<InvoicesClient canWrite />))
+    await screen.findByRole('link', { name: 'INV-100' })
+    expect(screen.queryByRole('button', { name: 'Edit Invoice' })).not.toBeInTheDocument()
   })
 
   it('shows the empty state when no invoice matches', async () => {

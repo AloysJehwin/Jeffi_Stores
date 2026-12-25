@@ -65,7 +65,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
              oi.sub_variant_id, oi.hsn_code, oi.gst_rate, oi.quantity, oi.unit_price, oi.mrp,
              oi.discount_pct, oi.discount_amount, oi.total_price,
              oi.taxable_amount, oi.cgst_amount, oi.sgst_amount, oi.igst_amount, oi.tax_amount,
-             oi.buy_mode, oi.buy_unit, oi.sold_unit_factor, oi.base_quantity, oi.is_digital,
+             oi.buy_mode, oi.buy_unit, oi.sold_unit, oi.sold_unit_factor, oi.base_quantity, oi.is_digital,
              CASE WHEN psv.id IS NOT NULL THEN json_build_object(
                'id', psv.id,
                'sub_variant_name', psv.sub_variant_name,
@@ -85,10 +85,13 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       LEFT JOIN product_variants pv ON pv.id = oi.variant_id
       LEFT JOIN products p ON p.id = oi.product_id
       WHERE oi.order_id = $1
+      ORDER BY oi.created_at
     `,
       [id]
     )
 
+    // An editor saves the names it is given, so it asks for the ones on the invoice.
+    if (request.nextUrl.searchParams.get('names') === 'stored') return NextResponse.json({ order, items: items || [] })
     return NextResponse.json({ order, items: await localizeForStaff(items || [], STAFF_PRODUCT_LINE) })
   } catch (err: any) {
     return NextResponse.json({ error: err?.message || 'Failed' }, { status: 500 })

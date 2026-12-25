@@ -7,6 +7,7 @@ import {
   calculateGST,
   getFinancialYear,
   generateInvoiceNumber,
+  isRegistered,
 } from '../src/index'
 
 describe('getStateCode', () => {
@@ -111,5 +112,14 @@ describe('generateInvoiceNumber', () => {
   })
   it('does not truncate a sequence longer than three digits', () => {
     expect(generateInvoiceNumber('INV', '26-27', 1234)).toBe('INV/26-27/1234')
+  })
+})
+
+describe('isRegistered', () => {
+  it('holds an invoice under its IRN until the registration is cancelled', () => {
+    expect(isRegistered({ irn: 'IRN1', irn_status: 'generated' })).toBe(true)
+    expect(isRegistered({ irn: 'IRN1' })).toBe(true)
+    expect(isRegistered({ irn: 'IRN1', irn_status: 'cancelled' })).toBe(false)
+    expect(isRegistered({ irn: null, irn_status: 'pending' })).toBe(false)
   })
 })

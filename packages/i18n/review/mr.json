@@ -43538,5 +43538,6 @@
   "admin.commerce.gst.refunds.title": "claude (session translation)",
   "admin.commerce.gst.refunds.note": "claude (session translation)",
   "admin.commerce.gst.refunds.full": "claude (session translation)",
-  "admin.commerce.gst.refunds.notInTotals": "claude (session translation)"
+  "admin.commerce.gst.refunds.notInTotals": "claude (session translation)",
+  "admin.commerce.invoices.detail.registeredNote": "claude (session translation)"
 }

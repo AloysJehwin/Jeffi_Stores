@@ -33,6 +33,9 @@ describe('POST /api/admin/taxes/preview', () => {
     expect(taxPreview).toHaveBeenLastCalledWith({ lines, state: '' })
     await post({ lines })
     expect(taxPreview).toHaveBeenLastCalledWith({ lines, state: 'Texas' })
+    // An order corrected here taxes its discount and delivery too.
+    await post({ lines, state: 'CA', discount: 10, shipping: 5 })
+    expect(taxPreview).toHaveBeenLastCalledWith({ lines, state: 'CA', discount: 10, shipping: 5 })
     expect((await post({ lines: [] })).status).toBe(400)
   })
 })

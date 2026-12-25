@@ -125,6 +125,7 @@ describe('InvoiceDetailClient', () => {
   })
 
   it('offers Amend Invoice for a finalized offline invoice and opens the new draft', async () => {
+    setup({ irn: null })
     fetchMock.mockImplementation(async (url: string, init?: any) => {
       if (url === '/api/admin/invoices/i1/detail') return json(true, detail)
       if (init?.method === 'POST') return json(true, { draftId: 'd9' })
@@ -137,6 +138,7 @@ describe('InvoiceDetailClient', () => {
   })
 
   it('reuses an existing amendment draft on 409 and toasts info for a 423 lock', async () => {
+    setup({ irn: 'IRN1', irn_status: 'cancelled' })
     fetchMock.mockImplementation(async (url: string, init?: any) => {
       if (url === '/api/admin/invoices/i1/detail') return json(true, detail)
       if (init?.method === 'POST') return json(false, { draftId: 'd7', error: 'Held by Priya' }, 423)
@@ -149,6 +151,7 @@ describe('InvoiceDetailClient', () => {
   })
 
   it('toasts when creating the amendment draft fails', async () => {
+    setup({ irn: null })
     fetchMock.mockImplementation(async (url: string, init?: any) => {
       if (url === '/api/admin/invoices/i1/detail') return json(true, detail)
       if (init?.method === 'POST') return json(false, { error: 'Not allowed' }, 400)
@@ -160,7 +163,14 @@ describe('InvoiceDetailClient', () => {
     expect(push).not.toHaveBeenCalled()
   })
 
+  it('an invoice registered for e-invoicing asks for a credit note and offers no Amend', async () => {
+    render(asAdmin(<InvoiceDetailClient id="i1" />))
+    expect(await screen.findByText(/registered for e-invoicing, so it can’t be changed/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Amend Invoice' })).not.toBeInTheDocument()
+  })
+
   it('shows a pending amendment draft notice and hides Amend Invoice', async () => {
+    setup({ irn: null })
     amendment = { draft: { id: 'd5', order_number: 'ORD-9-A' } }
     render(asAdmin(<InvoiceDetailClient id="i1" />))
     expect(await screen.findByText('An amendment draft is pending for this invoice.')).toBeInTheDocument()
@@ -181,6 +191,12 @@ describe('InvoiceDetailClient', () => {
     render(asAdmin(<InvoiceDetailClient id="i1" />))
     expect(await screen.findByText('cancelled')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Amend Invoice' })).not.toBeInTheDocument()
+  })
+
+  it("the correction of a business order's invoice can be edited", async () => {
+    setup({ status: 'draft', source: 'business', draft_of_id: 'o1', id: 'd9' })
+    render(asAdmin(<InvoiceDetailClient id="i1" />))
+    expect(await screen.findByRole('link', { name: /Edit/ })).toHaveAttribute('href', expect.stringContaining('view=edit&edit=d9'))
   })
 
   it('a draft invoice offers Edit and Finalize, and finalizing reloads', async () => {

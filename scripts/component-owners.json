@@ -1541,6 +1541,7 @@
   "packages/store-core/src/lib/documents/print-scaling.ts": ["controller","storefront","admin","business","showcase"],
   "packages/store-core/src/lib/documents/proxy.ts": ["controller","storefront","admin","business","showcase"],
   "packages/store-core/src/lib/documents/receipt-pdf.ts": ["controller","storefront","admin","business","showcase"],
+  "packages/store-core/src/lib/documents/saved-line.ts": ["admin"],
   "packages/store-core/src/lib/documents/shipping-label-pdf.ts": ["controller","storefront","admin","business","showcase"],
   "packages/store-core/src/lib/documents/store-logo.ts": ["controller","storefront","admin","business","showcase"],
   "packages/store-core/src/lib/drive/access.ts": ["controller","storefront","admin","business","showcase"],

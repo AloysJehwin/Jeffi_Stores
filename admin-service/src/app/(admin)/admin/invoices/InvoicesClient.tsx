@@ -3,7 +3,8 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { useSearchParams, useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { formatNumber } from '@jeffi/i18n'
+import { DEFAULT_CURRENCY, formatNumber } from '@jeffi/i18n'
+import { isRegistered } from '@jeffi/gst/src/e-invoice'
 import { AlertTriangle, Check, Download, FileCheck, FilePen, FilePlus, Plus, QrCode, Rocket, Save, X } from 'lucide-react'
 import { INVOICE_ALIASES, INVOICE_FIELDS, INVOICE_SEARCH } from '@jeffi/list-filters/fields'
 import { TabAction, TabActionsPortal, PageHeader, PAYMENT_STATUS, StatusBadge, badgeCls, Dialog, DraftLockBadge, DraftLockBanner, EmptyState, Field, Fields, LockedFieldset, FormFooter, FormButton, fieldInputCls, InfiniteFooter, ListBusy, ListFilters, SortTh, fetchJson, useFilterQuery, useInfiniteList, useListSort, type SortCol, type StatusMap } from '@/components/admin/kit'
@@ -23,10 +24,13 @@ import { useLiveRefresh } from '@/lib/client/live-refresh'
 import RowActions, { type RowAction } from '@/components/admin/RowActions'
 import HoverCard from '@/components/ui/HoverCard'
 import Popover from '@/components/ui/Popover'
+import { gstRateValue } from '@/lib/catalog/gst-rates'
+import { savedLinePrice } from '@/lib/documents/saved-line'
 import LineItemsSection, {
   newLineItem,
   startGstRate,
   fetchSeedLineItem,
+  type LineExtras,
   type LineItem as LILineItem,
   isBlankLine,
   validateLineItems,
@@ -287,6 +291,8 @@ export default function InvoicesClient({ canWrite = false, section = 'list', sto
   const [notes, setNotes] = useState('')
   const [creditWarning, setCreditWarning] = useState<{ outstanding: number; creditLimit: number } | null>(null)
   const [items, setItems] = useState<LineItem[]>([newLineItem(india)])
+  // The order's own discounts, delivery and services, which an amendment keeps: they count in its total.
+  const [extras, setExtras] = useState<LineExtras>()
   const [submitting, setSubmitting] = useState(false)
   const [formError, setFormError] = useState('')
   const [autoSaveStatus, setAutoSaveStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle')
@@ -597,6 +603,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list', sto
     setInvoiceDate('')
     setNotes('')
     setItems([newLineItem(india)])
+    setExtras(undefined)
     setFormError('')
     setEditId(null)
     setEditIsDraft(false)
@@ -626,7 +633,8 @@ export default function InvoicesClient({ canWrite = false, section = 'list', sto
     editIdRef.current = inv.id
     setEditLoading(true)
     try {
-      const res = await fetch(`/api/admin/orders/${inv.id}`, { credentials: 'include' })
+      // The names on the invoice, not their translation for the staff member reading: the form saves them.
+      const res = await fetch(`/api/admin/orders/${inv.id}?names=stored`, { credentials: 'include' })
       const data = await res.json()
       if (!res.ok) throw new Error('load failed')
       const order = data.order || data
@@ -666,10 +674,21 @@ export default function InvoicesClient({ canWrite = false, section = 'list', sto
         setBuyerGstinBill(order.buyer_gstin || '')
       }
 
+      const amount = (v: unknown) => Number(v) || 0
+      setExtras({
+        discount: amount(order.discount_amount),
+        businessDiscount: amount(order.business_discount_amount),
+        shipping: amount(order.shipping_amount),
+        codFee: amount(order.cod_fee_amount),
+        services: amount(order.addons_amount),
+      })
       setItems(
         orderItems.length > 0
-          ? orderItems.map((it: any) => ({
+          ? orderItems.map((it: any) => {
+            const { price, discountPct } = savedLinePrice(it, order.currency || currency || DEFAULT_CURRENCY)
+            return {
               id: it.id || Math.random().toString(36).slice(2),
+              saved: true,
               product_id: it.product_id || null,
               is_custom: !it.product_id,
               product_name: it.product_name || '',
@@ -679,21 +698,22 @@ export default function InvoicesClient({ canWrite = false, section = 'list', sto
               variant_name: it.variant_name || '',
               hsn_code: it.hsn_code || '',
               // Abroad a saved line holds the rate of the store's own tax, which the typed price is not split by.
-              gst_rate: india ? String(Math.round(parseFloat(it.gst_rate ?? startGstRate(india))) || 0) : startGstRate(false),
-              quantity: String(it.quantity ?? '1'),
+              gst_rate: india ? gstRateValue(parseFloat(it.gst_rate ?? startGstRate(india)) || 0) : startGstRate(false),
+              quantity: String(Number(it.quantity ?? 1)),
               unit: !it.product_id ? it.buy_unit || 'PCS' : it.unit || 'pcs',
-              buy_unit: it.product_id ? it.buy_unit || null : null,
+              buy_unit: it.product_id ? it.buy_unit || it.sold_unit || null : null,
               buy_mode: null,
-              sell_unit_factor: it.sold_unit_factor && it.sold_unit_factor > 1 ? it.sold_unit_factor : 1,
+              sell_unit_factor: Math.max(Number(it.sold_unit_factor) || 1, 1),
               sell_unit_dimension: null,
               available_units: [],
               selected_unit_key: '',
-              unit_price: String(it.mrp && it.mrp > 0 ? it.mrp : (it.unit_price ?? '')),
-              discount_pct: it.discount_pct ?? 0,
-              mrp: it.mrp ?? it.unit_price ?? 0,
+              unit_price: price,
+              discount_pct: discountPct,
+              mrp: price,
               inventory_quantity:
                 it.sub_variant?.inventory_quantity ?? it.variant?.inventory_quantity ?? it.inventory_quantity ?? null,
-            }))
+            }
+          })
           : [newLineItem(india)]
       )
 
@@ -1743,6 +1763,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list', sto
                 taxState={state}
                 storeStateCode={storeStateCode}
                 items={items}
+                extras={isEdit ? extras : undefined}
                 onChange={setItems}
                 onStockBadgeClick={handleStockBadgeClick}
                 assignedBatchLabels={assignedBatchLabels}
@@ -2159,7 +2180,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list', sto
                                       kind: 'edit',
                                       label: t('invoices.list.editInvoice'),
                                       scope: 'invoices:write',
-                                      hidden: inv.source !== 'offline' || inv.status === 'cancelled',
+                                      hidden: inv.source !== 'offline' || inv.status === 'cancelled' || isRegistered(inv),
                                       onSelect: () => openEdit(inv),
                                     },
                                     {

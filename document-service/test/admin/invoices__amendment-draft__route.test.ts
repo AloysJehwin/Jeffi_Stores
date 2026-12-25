@@ -63,6 +63,18 @@ describe('POST amendment-draft', () => {
     expect((await res.json()).error).toMatch(/finalized/)
   })
 
+  it('refuses an invoice registered for e-invoicing, and takes one whose registration was cancelled', async () => {
+    mockQueryOne.mockResolvedValueOnce({ ...ORIGINAL, irn: 'IRN1', irn_status: 'generated' })
+    const res = await POST(makeReq(adminClaims), { params: Promise.resolve({ id: ID }) })
+    expect(res.status).toBe(409)
+    expect((await res.json()).error).toMatch(/credit note/)
+    expect(mockWithTx).not.toHaveBeenCalled()
+
+    mockQueryOne.mockResolvedValueOnce({ ...ORIGINAL, irn: 'IRN1', irn_status: 'cancelled' }).mockResolvedValueOnce(null)
+    mockWithTx.mockImplementation(async (fn: any) => fn({ query: vi.fn(async () => ({ rows: [{ id: 'new-draft', order_number: 'AMD-1' }] })) }))
+    expect((await POST(makeReq(adminClaims), { params: Promise.resolve({ id: ID }) })).status).toBe(200)
+  })
+
   it('409 when amendment draft already exists and lock acquired', async () => {
     mockQueryOne
       .mockResolvedValueOnce(ORIGINAL) // original
@@ -102,7 +114,7 @@ describe('POST amendment-draft', () => {
   it('creates amendment draft on happy path', async () => {
     const placed = { full_name: 'Asha', city: 'Kochi' }
     mockQueryOne
-      .mockResolvedValueOnce({ ...ORIGINAL, shipping_address_snapshot: null, placed_address: placed, billed_address: placed })
+      .mockResolvedValueOnce({ ...ORIGINAL, shipping_address_snapshot: null, placed_address: placed, billed_address: placed, cod_fee_amount: '40.00', addons_amount: '236.00' })
       .mockResolvedValueOnce(null) // no existing draft
     const mockClient = {
       query: vi
@@ -122,6 +134,9 @@ describe('POST amendment-draft', () => {
     expect(mockClient.query.mock.calls[0][1][29]).toBe(ID)
     // And with a copy of its address, so typing another one doesn't change the invoice before it is published.
     expect(mockClient.query.mock.calls[0][1].slice(27, 29)).toEqual([placed, placed])
+    // The fee and the paid services its total holds come along, and the discount of each line.
+    expect(mockClient.query.mock.calls[0][1].slice(30, 32)).toEqual(['40.00', '236.00'])
+    expect(mockClient.query.mock.calls[1][0]).toContain('discount_pct')
   })
 
   it('500 when withTransaction fails', async () => {

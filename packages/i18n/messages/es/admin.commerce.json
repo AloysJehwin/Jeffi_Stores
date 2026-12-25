@@ -2255,7 +2255,8 @@
       "ewayBill": "E-Way Bill",
       "method": "Método",
       "tracking": "Seguimiento",
-      "shipped": "Enviado"
+      "shipped": "Enviado",
+      "registeredNote": "Esta factura está registrada para facturación electrónica, así que no se puede modificar. En su lugar, emite una nota de crédito por la diferencia."
     },
     "mobile": {
       "viewSale": "Ver venta",
