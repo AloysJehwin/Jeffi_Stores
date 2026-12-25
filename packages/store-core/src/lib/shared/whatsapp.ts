@@ -12,7 +12,9 @@ import type { SenderAudience } from '@/lib/messaging/tenant-senders'
 import { currentReplyScope } from '@/lib/replies/scope'
 import { toE164 } from '@/lib/shared/phone'
 import { INDIA_REGION } from '@/lib/region/store-region'
-import type { Translate } from '@jeffi/i18n'
+import { getStoreRegion } from '@/lib/region/store-region-server'
+import { chatPriceAbroad, reachesAbroad } from '@/lib/messaging/abroad'
+import { formatMoney, type Translate } from '@jeffi/i18n'
 
 // WhatsApp wrappers now dispatch via sendByTemplate (slug → messaging-service).
 // Variable numbering must match the Meta-approved Twilio Content templates (see seed/catalog.ts).
@@ -44,7 +46,7 @@ async function sendBySlug(
 ): Promise<boolean> {
   const normalized = normalizePhone(phone)
   if (!normalized) return false
-  if (!(await whatsappChannelEnabled())) return false
+  if (!(await whatsappChannelEnabled()) && !(await reachesAbroad('whatsapp', normalized))) return false
   const res = await sendByTemplate({ channel: 'whatsapp', slug, to: normalized, variables, reference, audience, localize, requireUtility: opts?.requireUtility })
   if (res.code) opts?.onRefused?.(res.code)
   const ok = res.status !== 'failed' && res.status !== 'skipped'
@@ -73,7 +75,10 @@ export async function sendOTPWhatsApp(p: { phone?: string | null; otp: string; a
 }
 
 export async function sendOrderConfirmedWhatsApp(p: { phone?: string | null; orderNumber: string; total: number }): Promise<boolean> {
-  const amount = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(p.total)
+  const region = await getStoreRegion()
+  const amount = region.isIndia
+    ? new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(p.total)
+    : formatMoney(p.total, { currency: region.currency })
   return sendBySlug(p.phone, 'order/confirmed', { '1': p.orderNumber, '2': amount })
 }
 
@@ -189,7 +194,7 @@ export async function sendWhatsAppDirect(params: {
 }): Promise<string | null> {
   const normalized = normalizePhone(params.phone)
   if (!normalized) return null
-  if (!(await whatsappChannelEnabled())) return null
+  if (!(await whatsappChannelEnabled()) && !(await reachesAbroad('whatsapp', normalized))) return null
   if (!(await messagingGateAllows('whatsapp', false))) return null
   const provider = await getWhatsAppProvider(params.audience ?? 'customer')
   if (!provider.configured) return null
@@ -203,8 +208,9 @@ export async function sendWhatsAppDirect(params: {
     const rest = params.replyTo ? [{ replyTo: params.replyTo }] as const : []
     const sid = params.cloud ? await provider.sendRaw!(normalized, params.cloud, ...rest) : params.media ? await provider.sendMedia(normalized, params.media, ...rest) : await provider.sendText(normalized, params.text || '', ...rest)
     // Every provider is billed from the pricing sheet (Meta included, as messaging-service does); no status callback trues Meta up.
-    await debitMessageEstimate({ channel: 'whatsapp', providerSid: sid, provider: provider.name })
-    logMessage({ channel: 'whatsapp', to: normalized, from: provider.from, body, kind, status: 'sent', providerSid: sid, provider: provider.name, price: estimateFor('whatsapp', provider.name), deliveryStatus: 'estimated', locale: params.locale })
+    const priceInr = await chatPriceAbroad(normalized, provider.name)
+    await debitMessageEstimate({ channel: 'whatsapp', providerSid: sid, provider: provider.name, priceInr })
+    logMessage({ channel: 'whatsapp', to: normalized, from: provider.from, body, kind, status: 'sent', providerSid: sid, provider: provider.name, price: priceInr ?? estimateFor('whatsapp', provider.name), deliveryStatus: 'estimated', locale: params.locale })
     return sid
   } catch (err: any) {
     logMessage({ channel: 'whatsapp', to: normalized, from: provider.from, body, kind, status: 'failed', error: err?.message, provider: provider.name, locale: params.locale })

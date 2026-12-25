@@ -183,6 +183,9 @@ export interface SiteControls {
   // 'number' = bought, waiting for Jeffi to assign the sender. push: 'app' = no store app build ID.
   // {} when nothing is locked.
   locks: MessagingLocks
+  // Outside India, where flags.smsEnabled and whatsappEnabled read false: the countries this store's own numbers send
+  // order updates, codes and answers to, none for a channel that is off. Not set in India.
+  reach?: Record<'sms' | 'whatsapp', readonly string[]>
   // Product media: per-kind size/duration caps and the per-scope item count.
   media: MediaLimits
   // Every saved manual payment method, on or off, in the owner's order.
@@ -779,6 +782,11 @@ export async function getSiteControls(): Promise<SiteControls> {
       if (e.whatsapp !== 'ok') {
         result.locks.whatsapp = e.whatsapp
         result.flags.whatsappEnabled = false
+      }
+      if (!isIndiaStore(region)) {
+        const { customerReach } = await import('@/lib/messaging/tenant-senders')
+        const reach = await customerReach(tenantId)
+        result.reach = { sms: result.flags.smsEnabled ? reach.sms : [], whatsapp: result.flags.whatsappEnabled ? reach.whatsapp : [] }
       }
     } catch {
       result.locks.sms = 'addon'
