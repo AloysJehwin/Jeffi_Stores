@@ -567,7 +567,8 @@ export default function SerialEntryModal({ items, onConfirm, onCancel }: Props) 
             </button>
             <button
               onClick={onCancel}
-              className="text-foreground-muted hover:text-foreground transition-colors text-xl leading-none"
+              aria-label={tc('actions.close')}
+              className="text-foreground-muted hover:text-foreground transition-colors text-xl leading-none max-md:relative max-md:hit-44"
             >
               ×
             </button>

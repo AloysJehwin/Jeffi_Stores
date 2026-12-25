@@ -186,7 +186,7 @@ export function VoiceNote({ a }: { a: SupportAttachment }) {
       <div className="flex items-center justify-between ps-11 pe-1 mt-0.5">
         <span className="text-[11px] text-foreground-muted tabular-nums">{dur || progress ? clockLabel(shown) : '0:00'}</span>
         {a.transcript && (
-          <button type="button" onClick={() => setOpen(v => !v)} aria-expanded={open} className="inline-flex items-center gap-1 text-[11px] font-medium text-foreground-muted hover:underline">
+          <button type="button" onClick={() => setOpen(v => !v)} aria-expanded={open} className="inline-flex items-center gap-1 text-[11px] font-medium text-foreground-muted hover:underline max-md:min-h-control">
             {t('waThread.media.transcript')} <ChevronDown className={`w-3 h-3 transition-transform ${open ? 'rotate-180' : ''}`} />
           </button>
         )}
@@ -289,7 +289,7 @@ export function ContactCards({ p, canWrite = true }: { p: ContactsPayload; canWr
               <li key={ph} className="flex items-center gap-2 text-xs">
                 <span className="flex-1 min-w-0 truncate text-foreground-secondary tabular-nums">{ph}</span>
                 {started[ph] ? (
-                  <a href={`${ap('/admin/whatsapp')}?c=${started[ph]}`} className="shrink-0 font-medium text-primary-600 dark:text-primary-400 hover:underline">{t('waThread.media.openChat')}</a>
+                  <a href={`${ap('/admin/whatsapp')}?c=${started[ph]}`} className="shrink-0 font-medium text-primary-600 dark:text-primary-400 hover:underline max-md:inline-flex max-md:min-h-control max-md:items-center">{t('waThread.media.openChat')}</a>
                 ) : (
                   canWrite && (
                     <button type="button" onClick={() => setTarget(cur => (cur?.phone === ph ? null : { name: c.name, phone: ph }))} aria-expanded={target?.phone === ph} className="shrink-0 h-6 max-md:h-control px-2 rounded-md border border-border-default text-[11px] font-medium text-primary-600 dark:text-primary-400 hover:bg-surface-secondary whitespace-nowrap">

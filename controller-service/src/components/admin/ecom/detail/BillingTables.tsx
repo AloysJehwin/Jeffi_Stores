@@ -124,7 +124,7 @@ export function TransactionsTable({ rows, total, paging }: { rows: TenantTransac
       empty={t('billing.tables.noTransactions')}
       bare
       mobileCard={tx => (
-        <div className="rounded-xl border border-border-default bg-surface-elevated p-3 space-y-1.5 min-w-0">
+        <div data-list-card="" className="rounded-xl border border-border-default bg-surface-elevated p-3 space-y-1.5 min-w-0">
           <div className="flex items-center justify-between gap-2 min-w-0">
             <span className="text-sm font-medium text-foreground min-w-0 break-all">{tx.order_ref || '-'}</span>
             <StatusBadge status={tx.status} map={money} />
@@ -168,7 +168,7 @@ export function LedgerTable({ rows, total, balance, paging }: { rows: LedgerEntr
         empty={t('billing.tables.noEntries')}
         bare
         mobileCard={e => (
-          <div className="rounded-xl border border-border-default bg-surface-elevated p-3 space-y-1 min-w-0">
+          <div data-list-card="" className="rounded-xl border border-border-default bg-surface-elevated p-3 space-y-1 min-w-0">
             <div className="flex items-center justify-between gap-2">
               <span className="text-sm font-medium text-foreground min-w-0 break-words">{ledgerText(t, e.entry_type)}</span>
               <span className={`shrink-0 font-semibold tabular-nums ${signTone(Number(e.amount))}`}>{signed(Number(e.amount))}</span>
@@ -213,7 +213,7 @@ export function WalletTable({ rows, paging, hasNext }: { rows: WalletLedgerEntry
       empty={t('billing.tables.noMovements')}
       bare
       mobileCard={e => (
-        <div className="rounded-xl border border-border-default bg-surface-elevated p-3 space-y-1 min-w-0">
+        <div data-list-card="" className="rounded-xl border border-border-default bg-surface-elevated p-3 space-y-1 min-w-0">
           <div className="flex items-center justify-between gap-2">
             <span className="text-sm font-medium text-foreground min-w-0 break-words">{walletText(t, e)}</span>
             <span className={`shrink-0 font-semibold tabular-nums ${signTone(Number(e.amount))}`}>{signed(Number(e.amount))}</span>
@@ -326,7 +326,7 @@ export function BillingLinesTable({ rows }: { rows: OverviewLine[] }) {
       empty={t('billing.tables.noLines')}
       bare
       mobileCard={l => (
-        <div className="rounded-xl border border-border-default bg-surface-elevated p-3 space-y-1.5 min-w-0">
+        <div data-list-card="" className="rounded-xl border border-border-default bg-surface-elevated p-3 space-y-1.5 min-w-0">
           <div className="flex items-center justify-between gap-2 min-w-0">
             <span className="text-sm font-medium text-foreground min-w-0 break-words">{l.label}</span>
             <StatusBadge status={l.status} map={status} />
@@ -376,7 +376,7 @@ export function BillingChargesTable({ rows, total, paging }: { rows: TenantBilli
       empty={t('billing.tables.noCharges')}
       bare
       mobileCard={c => (
-        <div className="rounded-xl border border-border-default bg-surface-elevated p-3 space-y-1 min-w-0">
+        <div data-list-card="" className="rounded-xl border border-border-default bg-surface-elevated p-3 space-y-1 min-w-0">
           <div className="flex items-center justify-between gap-2">
             <span className="text-sm font-medium text-foreground min-w-0 break-words">{chargeFor(t, c)}</span>
             <span className="shrink-0 font-semibold tabular-nums text-foreground">{inr(c.amountPaise / 100)}</span>

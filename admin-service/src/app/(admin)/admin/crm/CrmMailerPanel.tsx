@@ -615,6 +615,7 @@ export default function CrmMailerPanel({ segmentKey, segmentLabel, segmentName =
                       setSelectedProduct(null)
                       setProductQuery('')
                     }}
+                    aria-label={t('composer.products.remove')}
                     className="shrink-0 text-foreground-muted hover:text-foreground ms-2"
                   >
                     <X className="w-3.5 h-3.5" />

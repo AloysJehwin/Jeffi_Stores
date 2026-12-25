@@ -55,7 +55,7 @@ export default function ImageGalleryEditor({
   const [dragOver, setDragOver] = useState<number | null>(null)
   const [fileOver, setFileOver] = useState(false)
 
-  const tile = size === 'sm' ? 'w-20 h-20' : 'w-24 h-24'
+  const tile = size === 'sm' ? 'w-20 h-20 max-md:size-28' : 'w-24 h-24 max-md:size-28'
   const used = images.length + pendingAdds
   const slotsLeft = Math.max(0, maxImages - used)
   const isEmpty = used === 0
@@ -143,13 +143,13 @@ export default function ImageGalleryEditor({
               )}
 
               <div className="absolute inset-0 bg-black/55 opacity-0 max-md:opacity-100 max-md:bg-black/40 group-hover:opacity-100 focus-within:opacity-100 transition-opacity flex flex-col items-center justify-center gap-1.5 max-md:gap-3">
-                <GripVertical className="w-4 h-4 text-white/70 cursor-grab active:cursor-grabbing" aria-hidden />
-                <div className="flex items-center gap-2">
+                <GripVertical className="w-4 h-4 text-white/70 cursor-grab active:cursor-grabbing max-md:hidden" aria-hidden />
+                <div className="flex items-center gap-2 max-md:gap-0">
                   <button
                     type="button"
                     onClick={() => !img.is_primary && onSetPrimary(img.id)}
                     disabled={img.is_primary}
-                    className="text-yellow-300 hover:text-yellow-100 disabled:opacity-40 disabled:cursor-default leading-none"
+                    className="text-yellow-300 hover:text-yellow-100 disabled:opacity-40 disabled:cursor-default leading-none max-md:size-control max-md:flex max-md:items-center max-md:justify-center"
                     title={img.is_primary ? t('images.gallery.alreadyMain') : t('images.gallery.setMain')}
                     aria-label={img.is_primary ? t('images.gallery.alreadyMain') : t('images.gallery.setMain')}
                   >
@@ -159,7 +159,7 @@ export default function ImageGalleryEditor({
                     type="button"
                     onClick={() => onDelete(img.id)}
                     disabled={!!deleting[img.id]}
-                    className="text-red-300 hover:text-red-100 disabled:opacity-50 leading-none"
+                    className="text-red-300 hover:text-red-100 disabled:opacity-50 leading-none max-md:size-control max-md:flex max-md:items-center max-md:justify-center"
                     title={t('images.gallery.removeImage')}
                     aria-label={t('images.gallery.removeImage')}
                   >
@@ -167,7 +167,7 @@ export default function ImageGalleryEditor({
                   </button>
                 </div>
                 {images.length > 1 && (
-                  <div className="flex items-center gap-1 max-md:gap-3">
+                  <div className="flex items-center gap-1 max-md:gap-6">
                     <button
                       type="button"
                       onClick={() => idx > 0 && onReorder(idx, idx - 1)}

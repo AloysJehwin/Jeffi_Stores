@@ -574,7 +574,7 @@ export default function InflationClient({ categories, brands }: { categories: Ca
             <EmptyState title={t('inflation.noActiveProducts')} />
           )}
 
-          <div className="bg-surface-elevated rounded-xl border border-border-default overflow-hidden">
+          <div data-card="" className="bg-surface-elevated rounded-xl border border-border-default overflow-hidden">
             <div className="px-4 sm:px-5 py-4 border-b border-border-default flex items-center justify-between gap-3">
               <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">{t('inflation.history')}</h2>
               <ExportButton exportKey="inflation.history" />

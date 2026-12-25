@@ -242,6 +242,7 @@ function HorizontalTimeline({ tracking }: { tracking: TrackingData }) {
 
 function ScanHistoryModal({ scans, onClose }: { scans: Scan[]; onClose: () => void }) {
   const t = useTranslations('checkout')
+  const tc = useTranslations('common')
   const fmt = useStoreFormatters()
   useEffect(() => {
     document.body.style.overflow = 'hidden'
@@ -261,6 +262,7 @@ function ScanHistoryModal({ scans, onClose }: { scans: Scan[]; onClose: () => vo
           <h3 className="font-semibold text-foreground text-base">{t('tracking.history')}</h3>
           <button
             onClick={onClose}
+            aria-label={tc('actions.close')}
             className="w-control h-control rounded-full flex items-center justify-center hover:bg-surface transition-colors text-foreground-muted hover:text-foreground"
           >
             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>

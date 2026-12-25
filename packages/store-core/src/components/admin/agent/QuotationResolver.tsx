@@ -476,6 +476,8 @@ export default function QuotationResolver({
             type="button"
             onClick={() => setCardIndex(i)}
             title={`${i + 1}. ${l.requestedText}`}
+            aria-label={`${i + 1}. ${l.requestedText}`}
+            aria-current={i === cardIndex ? 'true' : undefined}
             className={`relative w-2 h-2 rounded-full shrink-0 transition-all max-md:before:absolute max-md:before:-inset-2 max-md:before:content-[''] ${lineDot(l, i)} ${
               i === cardIndex ? 'ring-2 ring-offset-1 ring-foreground-muted scale-125' : 'opacity-60 hover:opacity-100'
             }`}

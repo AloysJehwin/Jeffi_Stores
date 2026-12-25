@@ -132,6 +132,7 @@ function HomepagePreviewModal({ token, audience, surface, hasApp, onClose }: { t
         type="button"
         onClick={() => setDevice(d)}
         aria-pressed={on}
+        aria-label={label}
         title={`${label} · ${d.w}×${d.h}`}
         className={`inline-flex items-center gap-1.5 px-2.5 h-8 max-md:h-control max-md:px-3 rounded-md text-xs font-medium ${on ? 'bg-accent-500 text-white' : 'text-foreground-muted hover:text-foreground hover:bg-surface-secondary'}`}
       >
@@ -146,6 +147,7 @@ function HomepagePreviewModal({ token, audience, surface, hasApp, onClose }: { t
       type="button"
       onClick={onClick}
       aria-pressed={on}
+      aria-label={label}
       title={label}
       className={`inline-flex items-center justify-center w-control h-control rounded-md ${on ? 'bg-surface-secondary text-foreground' : 'text-foreground-muted hover:text-foreground hover:bg-surface-secondary'}`}
     >

@@ -100,6 +100,7 @@ export default function RazorpayAccountCard() {
                 <button
                   type="button"
                   title={t('integrations.shared.copy')}
+                  aria-label={t('integrations.shared.copy')}
                   onClick={() => navigator.clipboard.writeText(data.webhookUrl!).then(() => toast.success(t('integrations.shared.copied')))}
                   className="control-sm border border-border-default"
                 >

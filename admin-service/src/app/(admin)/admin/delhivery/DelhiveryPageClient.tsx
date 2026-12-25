@@ -446,7 +446,7 @@ export default function DelhiveryPageClient({
         </Link>
       </p>
 
-      <div className="rounded-xl border border-border-default bg-surface-elevated" data-tour="delhivery.eligible">
+      <div data-card="" className="rounded-xl border border-border-default bg-surface-elevated" data-tour="delhivery.eligible">
         <div className="px-4 py-4 sm:px-5 border-b border-border-default flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">{t('delhivery.eligible.title')}</h2>
@@ -617,7 +617,7 @@ export default function DelhiveryPageClient({
       </div>
 
       {pickupHistory.length > 0 && (
-        <div className="rounded-xl border border-border-default bg-surface-elevated">
+        <div data-card="" className="rounded-xl border border-border-default bg-surface-elevated">
           <div className="px-4 py-4 sm:px-5 border-b border-border-default flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0">
               <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">{t('delhivery.history.title')}</h2>
@@ -753,6 +753,7 @@ export default function DelhiveryPageClient({
                                 onClick={() => handleRefresh(req)}
                                 disabled={refreshingId === req.id}
                                 title={t('delhivery.history.pollTitle')}
+                                aria-label={t('delhivery.history.pollTitle')}
                                 className="h-control w-8 shrink-0 flex items-center justify-center rounded-lg border border-border-default text-foreground-secondary hover:text-foreground hover:border-accent-500 disabled:opacity-50 transition-colors"
                               >
                                 <svg

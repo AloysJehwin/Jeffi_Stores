@@ -382,6 +382,8 @@ const cornersChanged = () => cornerSubs.forEach(f => f())
 const useIsoLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect
 const CONTROL = 'a[href],button,[role="button"]'
 const ITEM = '[data-fold-item]'
+// A customise action (KPI cards, a dashboard's settings): on a phone it never stands as a button of its own.
+const ALWAYS = '[data-fold-always]'
 // A popup a row opened: its control expanded, or a dialog, menu or list rendered in place (not portalled).
 const POPUP = `${ITEM}[aria-expanded="true"], [role="dialog"], [aria-modal="true"], [role="menu"], [role="listbox"]`
 const popupIn = (p: HTMLElement | null) => Array.from(p?.querySelectorAll<HTMLElement>(POPUP) ?? []).some(el => el.matches(ITEM) || el.getClientRects().length > 0)
@@ -411,9 +413,10 @@ function unmarkItem(el: HTMLElement, m: Marked) {
 }
 
 /** Phones (docs/MOBILE_UI.md): two or more actions fold behind "…", a menu whose rows show each action's icon and name;
- * a single one shows as it is. The children stay mounted where they are (a Share popover keeps its button): the menu is
- * their own box, restyled by globals.css. Before the script runs, CSS folds a panel with two children, so the server's
- * first paint already has the final height. From md up nothing changes: the panel is display:contents. */
+ * a single one shows as it is, unless it is marked data-fold-always. The children stay mounted where they are (a Share
+ * popover keeps its button): the menu is their own box, restyled by globals.css. Before the script runs, CSS folds a
+ * panel with two children (or a data-fold-always one), so the server's first paint already has the final height. From md
+ * up nothing changes: the panel is display:contents. */
 function useFoldMenu(box: React.RefObject<HTMLDivElement | null>, panel: React.RefObject<HTMLDivElement | null>, more: React.RefObject<HTMLButtonElement | null>) {
   const [mode, setMode] = useState<'menu' | 'inline'>()
   const [open, setOpen] = useState(false)
@@ -425,7 +428,7 @@ function useFoldMenu(box: React.RefObject<HTMLDivElement | null>, panel: React.R
     const p = panel.current
     if (!p) return
     const boxes = foldBoxes(p)
-    const menu = isPhone() && boxes.length >= 2
+    const menu = isPhone() && (boxes.length >= 2 || boxes.some(b => b.matches(ALWAYS) || !!b.querySelector(ALWAYS)))
     setMode(menu ? 'menu' : 'inline')
     const keep = new Set<HTMLElement>()
     if (menu) {

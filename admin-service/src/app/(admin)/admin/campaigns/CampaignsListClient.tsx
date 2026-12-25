@@ -26,6 +26,7 @@ import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 
 export default function CampaignsListClient({ draftsOnly = false }: { draftsOnly?: boolean }) {
   const t = useTranslations('admin.customers')
+  const tc = useTranslations('common')
   const sf = useStoreFormatters()
   const { showToast } = useToast()
   const confirm = useConfirm()
@@ -215,7 +216,8 @@ export default function CampaignsListClient({ draftsOnly = false }: { draftsOnly
           {search && (
             <button
               onClick={() => setSearch('')}
-              className="absolute end-2.5 top-1/2 -translate-y-1/2 text-foreground-muted hover:text-foreground"
+              aria-label={tc('actions.clear')}
+              className="absolute end-2.5 top-1/2 -translate-y-1/2 text-foreground-muted hover:text-foreground max-md:hit-44"
             >
               <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5}>
                 <path d="M18 6 6 18M6 6l12 12" />

@@ -217,6 +217,7 @@ function ShortcutRow({
         <button
           type="button"
           onClick={onDelete}
+          aria-label={tc('actions.remove')}
           className="order-3 sm:order-none shrink-0 w-8 h-control-sm flex items-center justify-center rounded-lg text-foreground-muted hover:text-red-500 hover:bg-red-500/10 transition-colors"
           title={tc('actions.remove')}
         >

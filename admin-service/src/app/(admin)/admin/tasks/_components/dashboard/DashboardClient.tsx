@@ -10,6 +10,7 @@ import type { DashboardGadget, DashboardPayload, TaskPreferences, TaskProject, T
 import { useProjectName } from '../ui'
 import { dashboardUrl, periodOf, visibleGadgets, type Period } from './dashboard-logic'
 import DashboardConfigDialog, { type DashboardSettings } from './DashboardConfigDialog'
+import { onDashboardSettings } from './open-settings'
 import { AssignedGadget, DueGadget } from './IssueGadgets'
 import { BurndownGadget, CreatedResolvedGadget, StatusGadget } from './ChartGadgets'
 import { ActivityGadget, WorkloadGadget } from './TeamGadgets'
@@ -54,6 +55,8 @@ export default function DashboardClient() {
       live = false
     }
   }, [])
+  // Phones open the settings from the page header's "…" menu.
+  useEffect(() => (ready ? onDashboardSettings(() => setConfigOpen(true)) : undefined), [ready])
 
   const load = useCallback(async () => {
     const mine = ++seq.current
@@ -161,7 +164,7 @@ export default function DashboardClient() {
     <div className="space-y-3">
       <div className="flex items-center justify-between gap-3">
         <p className="min-w-0 truncate text-xs text-foreground-muted">{ready ? t('dashboard.scope.line', { project: scope, days }) : ''}</p>
-        <button type="button" onClick={() => setConfigOpen(true)} disabled={!ready} aria-label={t('dashboard.configure')} title={t('dashboard.configure')} className={iconBtn}>
+        <button type="button" onClick={() => setConfigOpen(true)} disabled={!ready} aria-label={t('dashboard.configure')} title={t('dashboard.configure')} className={`${iconBtn} max-md:hidden`}>
           <SlidersHorizontal className="h-4 w-4" aria-hidden />
         </button>
       </div>

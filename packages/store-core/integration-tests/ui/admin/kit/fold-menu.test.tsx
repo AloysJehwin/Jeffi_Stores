@@ -70,6 +70,23 @@ describe('ActionCorner on phones', () => {
     expect(screen.getByRole('button', { name: 'Export' })).not.toHaveAttribute('role')
   })
 
+  it('folds a customise action even when it stands alone, and only on phones', () => {
+    const alone = () => (
+      <ActionCorner className="flex">
+        <button type="button" data-fold-always="" aria-label="Add KPI cards">
+          <svg aria-hidden />
+        </button>
+      </ActionCorner>
+    )
+    const { container, rerender } = render(alone())
+    expect(container.querySelector('.action-corner')).toHaveAttribute('data-fold', 'menu')
+    expect(items().map(i => i.getAttribute('aria-label'))).toEqual(['Add KPI cards'])
+    phone = false
+    rerender(alone())
+    expect(container.querySelector('.action-corner')).toHaveAttribute('data-fold', 'inline')
+    expect(screen.queryAllByRole('menuitem')).toHaveLength(0)
+  })
+
   it('folds nothing from 768 px up', () => {
     phone = false
     const { container } = corner()

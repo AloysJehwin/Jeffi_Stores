@@ -206,7 +206,7 @@ export default function PackingSlipsClient({ header }: { header?: React.ReactNod
         </div>
       )}
 
-      <div className="bg-surface-elevated rounded-xl border border-border-default" data-tour="packingSlips.orders">
+      <div data-card="" className="bg-surface-elevated rounded-xl border border-border-default" data-tour="packingSlips.orders">
         <div className="px-4 py-4 sm:px-5 border-b border-border-default flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">
             {t('packingSlips.ordersHeading')}

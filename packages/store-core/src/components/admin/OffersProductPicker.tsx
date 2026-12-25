@@ -304,6 +304,7 @@ export default function OfferProductPicker({
                   type="button"
                   onClick={() => remove(m.id)}
                   title={tc('actions.remove')}
+                  aria-label={tc('actions.remove')}
                   disabled={busy}
                   className="w-4 h-4 shrink-0 rounded-full flex items-center justify-center text-foreground-muted hover:text-red-500 hover:bg-red-500/10 disabled:opacity-40"
                 >

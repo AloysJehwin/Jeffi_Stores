@@ -96,7 +96,7 @@ export default function CertsTable({ tenantId, certs }: { tenantId: string; cert
       empty={t('tenantDetail.certs.empty')}
       bare
       mobileCard={c => (
-        <div className="rounded-xl border border-border-default bg-surface-elevated p-3 space-y-1.5 min-w-0">
+        <div data-list-card="" className="rounded-xl border border-border-default bg-surface-elevated p-3 space-y-1.5 min-w-0">
           <div className="flex items-start justify-between gap-2 min-w-0">
             <div className="min-w-0 text-sm">
               <Holder c={c} />

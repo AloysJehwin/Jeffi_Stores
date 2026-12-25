@@ -260,7 +260,7 @@ export default async function CustomerDetailPage({
       <div className="rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5">
         <CustomerAiSummary customerId={customer.id} canWrite={canWrite} />
       </div>
-      <div data-tour="customerDetail.conversations" className="rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5">
+      <div data-card="" data-tour="customerDetail.conversations" className="rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5">
         <CustomerConversations
           customerId={customer.id}
           email={customer.email}

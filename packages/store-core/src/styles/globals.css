@@ -691,14 +691,15 @@ body:has([data-bottom-bar='cart'], [data-bottom-bar='checkout']):has([data-botto
 }
 
 @media (max-width: 767.98px) {
-  /* Two or more actions fold behind "…" (CSS guesses before the script counts, so the first paint has its height). */
+  /* Two or more actions fold behind "…", and so does a customise action alone (CSS guesses before the script counts, so
+     the first paint has its height). */
   .action-corner {
     position: relative;
   }
-  .action-corner:is([data-fold='menu'], :not([data-fold]):has(> [data-fold-panel] > :nth-child(2))) > [data-fold-more] {
+  .action-corner:is([data-fold='menu'], :not([data-fold]):has(> [data-fold-panel] > :nth-child(2)), :not([data-fold]):has(> [data-fold-panel] [data-fold-always])) > [data-fold-more] {
     display: inline-flex;
   }
-  .action-corner:is([data-fold='menu'], :not([data-fold]):has(> [data-fold-panel] > :nth-child(2))) > [data-fold-panel] {
+  .action-corner:is([data-fold='menu'], :not([data-fold]):has(> [data-fold-panel] > :nth-child(2)), :not([data-fold]):has(> [data-fold-panel] [data-fold-always])) > [data-fold-panel] {
     display: none;
   }
   .action-corner[data-fold='menu'][data-open] > [data-fold-panel] {

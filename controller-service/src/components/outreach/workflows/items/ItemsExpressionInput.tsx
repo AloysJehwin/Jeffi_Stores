@@ -77,7 +77,7 @@ export default function ItemsExpressionInput({ label, value, onChange, disabled,
   return (
     <div className="group relative space-y-1" data-testid="items-expression-input" onDragOver={e => hasField(e) && !disabled && e.preventDefault()} onDrop={onDrop}>
       {!disabled && (
-        <div role="group" aria-label={`${label}: ${IT.fixed} or ${IT.expression}`} className={`absolute -top-5 end-0 z-10 flex overflow-hidden rounded border border-border-default bg-surface-elevated focus-within:opacity-100 group-hover:opacity-100 ${isExpr ? '' : 'opacity-0'}`}>
+        <div role="group" aria-label={`${label}: ${IT.fixed} or ${IT.expression}`} className={`absolute -top-5 end-0 z-10 flex overflow-hidden rounded border border-border-default bg-surface-elevated focus-within:opacity-100 group-hover:opacity-100 ${isExpr ? '' : 'opacity-0 max-md:pointer-events-none max-md:group-hover:pointer-events-auto max-md:focus-within:pointer-events-auto'}`}>
           <button type="button" aria-pressed={!isExpr} className={`${TAB} ${!isExpr ? 'bg-accent-500 text-white' : 'text-foreground-muted hover:text-foreground'}`} onClick={() => isExpr && toFixed()}>{IT.fixed}</button>
           <button type="button" aria-pressed={isExpr} className={`${TAB} ${isExpr ? 'bg-accent-500 text-white' : 'text-foreground-muted hover:text-foreground'}`} onClick={() => !isExpr && toExpression()}>{IT.expression}</button>
         </div>

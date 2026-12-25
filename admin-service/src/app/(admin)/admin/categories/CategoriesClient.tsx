@@ -359,6 +359,7 @@ function SortableRow({
               suppressHydrationWarning
               className="cursor-grab active:cursor-grabbing text-foreground-muted hover:text-foreground p-1 rounded touch-none"
               title={t('categories.row.drag')}
+              aria-label={t('categories.row.drag')}
               onClick={e => e.stopPropagation()}
             >
               <GripVertical aria-hidden className="w-4 h-4" />
@@ -372,6 +373,7 @@ function SortableRow({
               }}
               className="text-foreground-muted hover:text-foreground p-0.5 rounded transition-transform"
               title={collapsed ? t('categories.row.expand') : t('categories.row.collapse')}
+              aria-label={collapsed ? t('categories.row.expand') : t('categories.row.collapse')}
             >
               <ChevronRight aria-hidden className={`w-4 h-4 transition-transform ${collapsed ? '' : 'rotate-90'}`} />
             </button>

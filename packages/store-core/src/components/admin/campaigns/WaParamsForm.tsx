@@ -60,7 +60,7 @@ export function InsertVariable({ onInsert, compact }: { onInsert: (token: string
   const groups = [...new Set(VARS.map(v => v.group))]
   return (
     <div ref={ref} className="relative shrink-0">
-      <button type="button" onClick={() => setOpen(o => !o)} title={t('campaignEditors.wa.insertVariable')}
+      <button type="button" onClick={() => setOpen(o => !o)} title={t('campaignEditors.wa.insertVariable')} aria-label={compact ? t('campaignEditors.wa.insertVariable') : undefined}
         className={compact
           ? 'inline-flex h-6 w-6 items-center justify-center rounded text-violet-500 hover:bg-violet-100 dark:text-violet-400 dark:hover:bg-violet-800/40 max-md:relative max-md:hit-44'
           : 'inline-flex h-full items-center gap-1 rounded-lg border border-border-default px-2.5 text-xs font-semibold text-violet-600 hover:bg-violet-50 dark:text-violet-400 dark:hover:bg-violet-900/30'}>

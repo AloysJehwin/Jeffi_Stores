@@ -881,7 +881,7 @@ export default function CampaignDetailClient({ kind }: { kind: string }) {
             )}
           </div>
 
-          <div className="min-w-0 bg-surface-elevated rounded-xl border border-border-default p-5 max-md:p-4 lg:self-start admin-sticky-pane" style={stickyAboveFooter}>
+          <div data-card="" className="min-w-0 bg-surface-elevated rounded-xl border border-border-default p-5 max-md:p-4 lg:self-start admin-sticky-pane" style={stickyAboveFooter}>
             <h3 className="text-sm font-semibold text-foreground uppercase tracking-wide mb-3">{t('campaigns.form.preview')}</h3>
             {tplWarning && (
               <div className="mb-3 p-2.5 rounded-lg border border-amber-500/40 bg-amber-500/5 text-amber-700 dark:text-amber-400 text-xs flex items-start gap-2">
@@ -889,7 +889,7 @@ export default function CampaignDetailClient({ kind }: { kind: string }) {
                 <span className="min-w-0 [overflow-wrap:anywhere]">{tplWarning}</span>
               </div>
             )}
-            <div className="border border-border-default rounded-lg overflow-hidden">
+            <div data-card="" className="border border-border-default rounded-lg overflow-hidden">
               <div className="px-4 py-2 bg-surface-secondary border-b border-border-default text-xs break-words">
                 <span className="text-foreground-muted">{t('campaigns.form.subject')}</span>{' '}
                 <span className="font-semibold text-foreground">{previewSubject}</span>

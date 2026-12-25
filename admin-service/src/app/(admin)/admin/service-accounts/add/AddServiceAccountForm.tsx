@@ -201,6 +201,7 @@ export default function AddServiceAccountForm({ allowedKeys, host, publicOrigin 
                     onClick={copyPassword}
                     className="shrink-0 h-control w-8 inline-flex items-center justify-center rounded-lg bg-surface-secondary hover:bg-surface text-foreground-muted hover:text-foreground border border-border-default transition-colors"
                     title={t('serviceAccounts.add.copyPassword')}
+                    aria-label={t('serviceAccounts.add.copyPassword')}
                   >
                     {copied ? (
                       <svg

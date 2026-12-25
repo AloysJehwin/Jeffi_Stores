@@ -298,7 +298,7 @@ export default function WaBubble(p: BubbleProps) {
         )}
         {!selectMode && (
           <>
-            <button ref={menuBtn} type="button" onClick={() => setMenu(v => !v)} aria-label={t('waThread.bubble.actions')} aria-haspopup="menu" aria-expanded={menu} className={`absolute top-0.5 end-0.5 h-5 w-5 rounded-full bg-surface-elevated text-foreground-secondary shadow flex items-center justify-center max-md:hit-44 ${menu ? '' : 'opacity-0 group-hover:opacity-100 focus:opacity-100'} transition-opacity`}>
+            <button ref={menuBtn} type="button" onClick={() => setMenu(v => !v)} aria-label={t('waThread.bubble.actions')} aria-haspopup="menu" aria-expanded={menu} className={`absolute top-0.5 end-0.5 h-5 w-5 rounded-full bg-surface-elevated text-foreground-secondary shadow flex items-center justify-center max-md:hit-44 ${menu ? '' : 'opacity-0 group-hover:opacity-100 focus:opacity-100 max-md:[@media(hover:none)]:opacity-60'} transition-opacity`}>
               <ChevronDown className="w-3.5 h-3.5" />
             </button>
             {menu && <BubbleMenu m={m} mine={mine} canWrite={canWrite} anchor={menuBtn} onClose={() => setMenu(false)} onReply={p.onReply} onReact={p.onReact} onQuote={p.onQuote} onSelect={p.onSelect} />}

@@ -645,12 +645,12 @@ function SectionRow({
         {half && (
           <div className="flex items-center gap-0.5 shrink-0">
             {onSwap && (
-              <button type="button" onClick={onSwap} title={t('homepage.manager.swap')} className="p-1 max-md:p-2.5 rounded text-foreground-muted hover:text-foreground">
+              <button type="button" onClick={onSwap} title={t('homepage.manager.swap')} aria-label={t('homepage.manager.swap')} className="p-1 max-md:p-2.5 rounded text-foreground-muted hover:text-foreground">
                 <ArrowLeftRight className="w-3.5 h-3.5" />
               </button>
             )}
             {onFull && (
-              <button type="button" onClick={onFull} title={t('homepage.manager.makeFull')} className="p-1 max-md:p-2.5 rounded text-foreground-muted hover:text-foreground">
+              <button type="button" onClick={onFull} title={t('homepage.manager.makeFull')} aria-label={t('homepage.manager.makeFull')} className="p-1 max-md:p-2.5 rounded text-foreground-muted hover:text-foreground">
                 <Maximize2 className="w-3.5 h-3.5" />
               </button>
             )}

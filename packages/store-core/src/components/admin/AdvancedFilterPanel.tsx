@@ -608,7 +608,7 @@ export default function AdvancedFilterPanel({
                 className="inline-flex min-w-0 max-w-full items-center gap-1 px-2 py-1 text-xs [overflow-wrap:anywhere] bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-300 border border-accent-200 dark:border-accent-700 rounded-full"
               >
                 {chipLabel(f, searchParams, chipWords)}
-                <button type="button" onClick={() => removeChip(f)} className="shrink-0 max-md:-m-1.5 max-md:p-1.5">
+                <button type="button" onClick={() => removeChip(f)} aria-label={t('filters.removeNamed', { label: f.label })} className="shrink-0 max-md:-m-1.5 max-md:p-1.5">
                   <X className="w-3 h-3" />
                 </button>
               </span>
@@ -663,7 +663,7 @@ export default function AdvancedFilterPanel({
                   className="inline-flex min-w-0 max-w-full items-center gap-1 px-2 py-1 text-xs [overflow-wrap:anywhere] bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-300 border border-accent-200 dark:border-accent-700 rounded-full"
                 >
                   {chipLabel(f, searchParams, chipWords)}
-                  <button type="button" onClick={() => removeChip(f)} className="shrink-0 max-md:-m-1.5 max-md:p-1.5">
+                  <button type="button" onClick={() => removeChip(f)} aria-label={t('filters.removeNamed', { label: f.label })} className="shrink-0 max-md:-m-1.5 max-md:p-1.5">
                     <X className="w-3 h-3" />
                   </button>
                 </span>
