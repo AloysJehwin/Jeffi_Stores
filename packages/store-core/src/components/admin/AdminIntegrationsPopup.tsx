@@ -12,6 +12,7 @@ import { badgeCls } from '@/components/admin/kit/tones'
 import { phoneIcon } from '@/components/admin/kit/phone-icon'
 import { SP_API_HOSTS } from '@/lib/amazon/sp-api-hosts'
 import { OAUTH_NETWORK_NAMES } from '@/lib/integrations/oauth-networks'
+import Ltr from '@/components/ui/Ltr'
 
 type IntegrationRow = { provider: string; label: string | null; status: string; meta: Record<string, any> }
 type SocialRow = {
@@ -223,7 +224,7 @@ function Detail({ label, value }: { label: string; value?: string | null }) {
   if (!value) return null
   return (
     <div className="text-xs text-foreground-muted">
-      {label}: <span className="text-foreground font-medium font-mono break-all">{value}</span>
+      {label}: <Ltr className="text-foreground font-medium font-mono break-all">{value}</Ltr>
     </div>
   )
 }
@@ -241,7 +242,7 @@ function OAuthUnavailable({ provider, oauth }: { provider: string; oauth?: OAuth
           {t.rich('integrations.popup.oauthRegister', {
             provider,
             redirectUri: oauth.redirectUri,
-            mono: chunks => <span className="font-mono break-all">{chunks}</span>,
+            mono: chunks => <Ltr className="font-mono break-all">{chunks}</Ltr>,
           })}
         </>
       )}
@@ -440,6 +441,7 @@ function GoogleCard({
         <>
           <Field label={t('integrations.popup.google.centerId')} hint={t('integrations.popup.google.centerIdHint')}>
             <input
+              dir="ltr"
               value={merchantId}
               onChange={e => setMerchantId(e.target.value)}
               inputMode="numeric"
@@ -493,6 +495,7 @@ function GoogleCard({
                   hint={t('integrations.popup.google.keyHint')}
                 >
                   <textarea
+                    dir="ltr"
                     value={sa}
                     onChange={e => setSa(e.target.value)}
                     rows={5}
@@ -718,7 +721,7 @@ function PagePicker({ onDone, setToast }: { onDone: () => void; setToast: SetToa
           type="button"
           disabled={!!busy}
           onClick={() => pick(p)}
-          className="flex w-full items-center justify-between gap-3 rounded-lg border border-border-default px-3 py-2 text-left text-sm hover:bg-surface-secondary disabled:opacity-40"
+          className="flex w-full items-center justify-between gap-3 rounded-lg border border-border-default px-3 py-2 text-start text-sm hover:bg-surface-secondary disabled:opacity-40"
         >
           <span className="min-w-0 truncate" title={p.name || p.id}>{busy === p.id ? t('integrations.shared.saving') : p.name || p.id}</span>
           <span className="shrink-0 text-xs text-foreground-muted">{p.instagram ? t('integrations.popup.meta.withInstagram') : t('integrations.popup.meta.noInstagram')}</span>

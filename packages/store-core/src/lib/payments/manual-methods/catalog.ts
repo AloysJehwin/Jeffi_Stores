@@ -240,3 +240,7 @@ export function readMethodCopy(raw: unknown): PublicManualMethod | null {
 }
 
 export const usableManualMethods = (methods: ManualMethod[]) => methods.filter(m => m.enabled && !methodProblem(m))
+
+/** What shoppers are offered: the usable methods, less a type an automatic one stands in for (PayPal, when connected). */
+export const shopperManualMethods = (c: { manualMethods?: ManualMethod[]; hiddenManualTypes?: readonly ManualMethodType[] }) =>
+  usableManualMethods(c.manualMethods ?? []).filter(m => !c.hiddenManualTypes?.includes(m.type))

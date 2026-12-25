@@ -953,5 +953,23 @@
     "deliversHere": "We deliver to this address.",
     "dutyTitle": "Import duties and taxes",
     "dutyBody": "This order crosses a border. Duties, taxes and customs fees aren't included in this total and may be collected from you on delivery."
+  },
+  "paypal": {
+    "title": "PayPal",
+    "hint": "Pay on PayPal's page with your PayPal account or a card.",
+    "errors": {
+      "unauthorized": "Sign in to pay with PayPal.",
+      "invalid_draft": "This checkout has expired. Go back and try again.",
+      "forbidden": "This checkout belongs to another account.",
+      "cart_empty": "Your cart is empty.",
+      "cart_changed": "Your cart changed. Check it and try again.",
+      "cart_limit": "Your cart is over the store's limit.",
+      "stock": "Something in your cart is out of stock.",
+      "zero_total": "There is nothing to pay.",
+      "not_whole": "PayPal takes this currency in whole amounts only, and this total isn't one. Choose another way to pay.",
+      "currency": "PayPal doesn't take this store's currency. Choose another way to pay.",
+      "unavailable": "PayPal can't be reached right now. Try again or choose another way to pay.",
+      "declined": "PayPal declined the payment. Your cart is still here: try again or choose another way to pay."
+    }
   }
 }

@@ -13,6 +13,8 @@ import { roundStoreLine } from '@/lib/orders/store-money'
 import { isEuropeanStore } from '@/lib/legals/europe'
 import { PaymentSections, UpiManualDialog } from '@/components/payments'
 import StripePayRow from '@/components/shared/StripePayRow'
+import PaypalPayRow, { PaypalDeclined } from '@/components/shared/PaypalPayRow'
+import { isHosted } from '@/components/shared/hosted-pay'
 import type { CheckoutParts } from './context'
 import { badgeColumns } from './TrustBadges'
 import UnitLabel from '@/components/shared/UnitLabel'
@@ -358,13 +360,15 @@ export function OrderNotes({ c }: P) {
 
 /** The payment choices (UPI, Razorpay, COD as the store and the order allow) and why none may be possible. */
 export function PaymentMethod({ c }: P) {
-  const { finalTotal, upiEnabled, isRazorpayEnabled, codAvailable, bankAvailable, manualMethods, paymentMethod, choosePayment, noPaymentMethod, serviceable, stripeOn } = c
+  const { finalTotal, upiEnabled, isRazorpayEnabled, codAvailable, bankAvailable, manualMethods, paymentMethod, choosePayment, noPaymentMethod, serviceable, stripeOn, paypalOn } = c
   const t = useTranslations('checkout')
   return (
     <>
       <h2 className="ui-heading text-xl font-bold text-foreground mb-4">{t('parts.paymentMethod')}</h2>
       <div className="space-y-3">
         {stripeOn && <StripePayRow checked={paymentMethod === 'stripe'} onSelect={() => choosePayment('stripe')} />}
+        {paypalOn && <PaypalDeclined />}
+        {paypalOn && <PaypalPayRow checked={paymentMethod === 'paypal'} onSelect={() => choosePayment('paypal')} />}
         <PaymentSections
           amountInr={finalTotal}
           upi={upiEnabled}
@@ -372,7 +376,7 @@ export function PaymentMethod({ c }: P) {
           bankTransfer={bankAvailable}
           cod={codAvailable}
           manualMethods={manualMethods}
-          value={paymentMethod === 'stripe' ? null : paymentMethod}
+          value={isHosted(paymentMethod) ? null : paymentMethod}
           onChange={choosePayment}
         />
         {noPaymentMethod && (

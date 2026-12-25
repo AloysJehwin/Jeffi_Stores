@@ -1,6 +1,5 @@
 packages/store-core/src/components/admin/AIEnrichButton.tsx 3
 packages/store-core/src/components/admin/AdminAgentMessage.tsx 6
-packages/store-core/src/components/admin/AdminIntegrationsPopup.tsx 1
 packages/store-core/src/components/admin/AdminMobileNav.tsx 5
 packages/store-core/src/components/admin/AdminSelect.tsx 5
 packages/store-core/src/components/admin/AdminShell.tsx 1
@@ -98,7 +97,6 @@ packages/store-core/src/components/admin/homepage/OfferSlideDisplayEditor.tsx 2
 packages/store-core/src/components/admin/homepage/editors/ProductPickerField.tsx 1
 packages/store-core/src/components/admin/homepage/editors/fields.tsx 2
 packages/store-core/src/components/admin/insights/InsightsDrawer.tsx 3
-packages/store-core/src/components/admin/integrations/OwnAppPanel.tsx 1
 packages/store-core/src/components/admin/kit/charts.tsx 6
 packages/store-core/src/components/admin/kit/core.tsx 6
 packages/store-core/src/components/admin/kit/data-table.tsx 12
@@ -151,7 +149,6 @@ packages/store-core/src/components/admin/site-builder/BlockList.tsx 4
 packages/store-core/src/components/admin/site-builder/SidePanels.tsx 2
 packages/store-core/src/components/admin/site-builder/SiteBuilderEditor.tsx 3
 packages/store-core/src/components/admin/site-builder/SiteBuilderLoading.tsx 4
-packages/store-core/src/components/admin/site-controls/ManualPaymentMethodsCard.tsx 1
 packages/store-core/src/components/admin/site-controls/OpsEmailCard.tsx 1
 packages/store-core/src/components/admin/site-controls/TemplateVariablesPanel.tsx 2
 packages/store-core/src/components/admin/site-controls/controls.tsx 6

@@ -11,7 +11,7 @@ import {
   parseManualMethods,
   publicManualMethod,
   readMethodCopy,
-  usableManualMethods,
+  shopperManualMethods,
   type ManualMethod,
   type MethodProblem,
   type PublicManualMethod,
@@ -21,7 +21,7 @@ import {
 export async function getPublicManualMethods(): Promise<PublicManualMethod[]> {
   const c = await getSiteControls()
   if (!c.flags.manualPaymentsEnabled) return []
-  return usableManualMethods(c.manualMethods ?? []).map(publicManualMethod)
+  return shopperManualMethods(c).map(publicManualMethod)
 }
 
 /** A method by id, on or off: an unpaid order keeps showing where to pay. */

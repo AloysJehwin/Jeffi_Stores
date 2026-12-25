@@ -7,6 +7,7 @@ import {
   offeredMethodTypes,
   parseManualMethods,
   payeeLabelKey,
+  shopperManualMethods,
   type ManualMethod,
 } from '@/lib/payments/manual-methods/catalog'
 
@@ -73,3 +74,14 @@ describe('manual method types', () => {
     expect(methodProblem(method({ type: 'paypal', link: 'https://paypal.me/shop' }))).toBeNull()
   })
 })
+
+describe('shopperManualMethods', () => {
+  const ready = method({ link: 'https://paypal.me/shop' })
+  const bank = method({ id: 'm2', type: 'wise', name: 'Wise' })
+  it('hides the manual PayPal only while the automatic one stands in for it', () => {
+    expect(shopperManualMethods({ manualMethods: [ready] }).map(m => m.id)).toEqual(['m1'])
+    expect(shopperManualMethods({ manualMethods: [ready], hiddenManualTypes: ['paypal'] })).toEqual([])
+    expect(shopperManualMethods({ manualMethods: [ready, bank], hiddenManualTypes: ['paypal'] }).every(m => m.type !== 'paypal')).toBe(true)
+  })
+})
+

@@ -38,6 +38,8 @@ import type { ResolvedAddon } from '@/lib/catalog/product-addons-shared'
 import PriorPriceNote from '@/components/shared/PriorPrice'
 import { TaxRows, useCheckoutTax } from '@/components/shared/CheckoutTax'
 import StripePayRow, { openStripeCheckout, useStripeAvailable } from '@/components/shared/StripePayRow'
+import PaypalPayRow, { PaypalDeclined, openPaypalCheckout, usePaypalAvailable } from '@/components/shared/PaypalPayRow'
+import { isHosted, type HostedChoice } from '@/components/shared/hosted-pay'
 import { shownPrior, type ShownPrior } from '@/lib/catalog/prior-price-shared'
 import { useShopperPrices } from '@/components/visitor/useShopperPrices'
 
@@ -135,8 +137,8 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState('')
   const [notes, setNotes] = useState('')
-  // 'stripe': a card on the store's own Stripe account (a store abroad, when the platform offers it).
-  const [paymentMethod, setPaymentMethod] = useState<PaymentChoice | 'stripe'>(
+  // 'stripe' / 'paypal': paid on the company's page, on the store's own account (a store abroad, when the platform offers it).
+  const [paymentMethod, setPaymentMethod] = useState<PaymentChoice | HostedChoice>(
     upiEnabled ? 'upi' : isRazorpayEnabled ? 'razorpay' : isBusiness ? 'manual' : 'cod'
   )
   // Once the customer picks a method the UPI default stops re-applying.
@@ -736,15 +738,18 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
   const chosenManualId = manualMethodIdOf(paymentMethod)
   const chosenManual = chosenManualId ? (manualMethods.find(m => m.id === chosenManualId) ?? null) : null
   const stripeOn = useStripeAvailable(abroad)
-  const noPaymentMethod = !isRazorpayEnabled && !codAvailable && !bankAvailable && !manualAvailable && !upiEnabled && manualMethods.length === 0 && !stripeOn
-  const isOnlinePay = paymentMethod === 'razorpay' || paymentMethod === 'upi' || paymentMethod === 'stripe'
+  const paypalOn = usePaypalAvailable(abroad)
+  const hostedOff = (paymentMethod === 'stripe' && !stripeOn) || (paymentMethod === 'paypal' && !paypalOn)
+  const hostedFirst: HostedChoice | null = stripeOn ? 'stripe' : paypalOn ? 'paypal' : null
+  const noPaymentMethod = !isRazorpayEnabled && !codAvailable && !bankAvailable && !manualAvailable && !upiEnabled && manualMethods.length === 0 && !hostedFirst
+  const isOnlinePay = paymentMethod === 'razorpay' || paymentMethod === 'upi' || isHosted(paymentMethod)
 
   // Reset payment method if the selected option becomes unavailable; UPI is the default while untouched.
   useEffect(() => {
     const offline = codAvailable ? 'cod' : bankAvailable ? 'bank_transfer' : manualAvailable ? 'manual' : manualMethods[0] ? manualChoice(manualMethods[0].id) : null
-    const fallback = upiEnabled ? 'upi' : isRazorpayEnabled ? 'razorpay' : stripeOn ? 'stripe' : offline
-    if (paymentMethod === 'stripe' && !stripeOn) {
-      setPaymentMethod(offline ?? 'cod')
+    const fallback = upiEnabled ? 'upi' : isRazorpayEnabled ? 'razorpay' : (hostedFirst ?? offline)
+    if (hostedOff) {
+      setPaymentMethod(hostedFirst ?? offline ?? 'cod')
     } else if (paymentMethod === 'upi' && !upiEnabled) {
       setPaymentMethod(isRazorpayEnabled ? 'razorpay' : (offline ?? 'upi'))
     } else if (paymentMethod === 'razorpay' && !isRazorpayEnabled) {
@@ -759,11 +764,11 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
       setPaymentMethod(fallback ?? paymentMethod)
     } else if (upiEnabled && paymentMethod !== 'upi' && !payTouched.current) {
       setPaymentMethod('upi')
-    } else if (stripeOn && !upiEnabled && !isRazorpayEnabled && paymentMethod !== 'stripe' && !payTouched.current) {
-      setPaymentMethod('stripe')
+    } else if (hostedFirst && !upiEnabled && !isRazorpayEnabled && !isHosted(paymentMethod) && !payTouched.current) {
+      setPaymentMethod(hostedFirst)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [codAvailable, bankAvailable, isRazorpayEnabled, manualAvailable, upiEnabled, manualKey, stripeOn])
+  }, [codAvailable, bankAvailable, isRazorpayEnabled, manualAvailable, upiEnabled, manualKey, stripeOn, paypalOn])
 
   // Start errors surface as toasts; the manual dialog shows its own confirm errors.
   useEffect(() => {
@@ -1078,9 +1083,9 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
           if (!started || started.mode === 'manual') setIsSubmitting(false)
           return
         }
-        if (paymentMethod === 'stripe') {
-          // The shopper leaves for Stripe's page; the webhook makes the order, the return only shows it.
-          const failed = await openStripeCheckout({
+        if (isHosted(paymentMethod)) {
+          // The shopper leaves for Stripe's or PayPal's page; the order is made once the company confirms the payment.
+          const failed = await (paymentMethod === 'stripe' ? openStripeCheckout : openPaypalCheckout)({
             draftToken: draftData.draftToken,
             ordersPath: localize(ordersPath),
             cancelPath: `${window.location.pathname}${window.location.search}`,
@@ -1911,6 +1916,17 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                     }}
                   />
                 )}
+                {paypalOn && <PaypalDeclined />}
+                {paypalOn && (
+                  <PaypalPayRow
+                    compact
+                    checked={paymentMethod === 'paypal'}
+                    onSelect={() => {
+                      payTouched.current = true
+                      setPaymentMethod('paypal')
+                    }}
+                  />
+                )}
                 <PaymentSections
                   compact
                   amountInr={finalTotal}
@@ -1920,7 +1936,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                   cod={codAvailable}
                   manual={manualAvailable}
                   manualMethods={manualMethods}
-                  value={paymentMethod === 'stripe' ? null : paymentMethod}
+                  value={isHosted(paymentMethod) ? null : paymentMethod}
                   onChange={v => {
                     payTouched.current = true
                     setPaymentMethod(v)
@@ -1985,7 +2001,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                       (paymentMethod === 'bank_transfer' && !bankAvailable) ||
                       (chosenManualId != null && !chosenManual) ||
                       (paymentMethod === 'upi' && !upiEnabled) ||
-                      (paymentMethod === 'stripe' && !stripeOn) ||
+                      hostedOff ||
                       (shippingCharge === null && !shippingError) ||
                       // Abroad the order is stored at the zone price: never without one for this address.
                       (abroad && !allDigital && shippingCharge === null) ||
@@ -2007,7 +2023,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                       </>
                     ) : orderAndPay ? (
                       tpay('orderAndPay')
-                    ) : (paymentMethod === 'razorpay' && isRazorpayEnabled) || (paymentMethod === 'upi' && upiEnabled) || (paymentMethod === 'stripe' && stripeOn) ? (
+                    ) : (paymentMethod === 'razorpay' && isRazorpayEnabled) || (paymentMethod === 'upi' && upiEnabled) || (isHosted(paymentMethod) && !hostedOff) ? (
                       <>
                         <svg className="w-5 h-5 me-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                           <path

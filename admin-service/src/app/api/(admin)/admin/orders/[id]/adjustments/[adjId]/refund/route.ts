@@ -4,6 +4,7 @@ import { hasScope } from '@/lib/auth/scopes'
 import { queryOne, query, resolveRequestTenant } from '@/lib/shared/db'
 import { isRazorpayEnabled } from '@/lib/payments/razorpay'
 import { stripeRefundsOn } from '@/lib/payments/stripe/account'
+import { paypalRefundsOn } from '@/lib/payments/paypal/account'
 import { externalRefundCeiling, recordExternalRefund, refundAcrossPayments } from '@/lib/payments/refund'
 import { RAZORPAY_ONLY_METHODS, externalRefundLabel, parseExternalRefund } from '@/lib/payments/external-refund'
 import { logActivity } from '@/lib/shared/activity'
@@ -25,7 +26,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   const body = await request.json().catch(() => ({}))
   const external = body?.external ? parseExternalRefund(body.external) : null
   if (typeof external === 'string') return NextResponse.json({ error: external }, { status: 400 })
-  if (!external && !(await isRazorpayEnabled()) && !(await stripeRefundsOn())) return NextResponse.json({ error: 'Payment gateway is not configured.' }, { status: 400 })
+  if (!external && !(await isRazorpayEnabled()) && !(await stripeRefundsOn()) && !(await paypalRefundsOn())) return NextResponse.json({ error: 'Payment gateway is not configured.' }, { status: 400 })
   const legacy = request.nextUrl.searchParams.get('legacy') === '1'
 
   const claimed = legacy

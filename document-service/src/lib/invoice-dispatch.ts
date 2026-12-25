@@ -16,18 +16,26 @@ export async function manualMethodName(order: { id: string; payment_mode?: strin
   return row?.name?.trim() || null
 }
 
-// A card taken on the store's own Stripe account (stores outside India); the company's name is the method's.
+// A payment taken on the store's own Stripe or PayPal account (stores outside India); the company's name is the method's.
+// Asked one company at a time, Stripe first.
 const CARD_GATEWAYS: Record<string, string> = { stripe: 'Stripe' }
+const WALLET_GATEWAYS: Record<string, string> = { paypal: 'PayPal' }
 
-/** The card gateway that took the order's payment, by name; null for every other order. Asked only abroad. */
-export async function gatewayMethodName(order: { id: string; payment_status?: string | null }): Promise<string | null> {
-  if (order.payment_status !== 'paid' && order.payment_status !== 'refunded') return null
-  const row = await queryOne<{ payment_gateway: string }>(
+const firstGateway = (orderId: string, names: Record<string, string>) =>
+  queryOne<{ payment_gateway: string }>(
     `SELECT payment_gateway FROM payments
       WHERE order_id = $1 AND payment_gateway = ANY($2::text[]) AND status IN ('completed', 'refunded') ORDER BY created_at LIMIT 1`,
-    [order.id, Object.keys(CARD_GATEWAYS)]
+    [orderId, Object.keys(names)]
   )
-  return row ? (CARD_GATEWAYS[row.payment_gateway] ?? null) : null
+
+/** The company that took the order's payment, by name; null for every other order. Asked only abroad. */
+export async function gatewayMethodName(order: { id: string; payment_status?: string | null }): Promise<string | null> {
+  if (order.payment_status !== 'paid' && order.payment_status !== 'refunded') return null
+  for (const names of [CARD_GATEWAYS, WALLET_GATEWAYS]) {
+    const row = await firstGateway(order.id, names)
+    if (row) return names[row.payment_gateway] ?? null
+  }
+  return null
 }
 
 /** How the online invoice names an order's payment; null leaves it to the payment's status. */

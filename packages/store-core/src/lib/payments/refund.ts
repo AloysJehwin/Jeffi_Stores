@@ -64,7 +64,7 @@ export async function refundAcrossPayments(opts: {
   const { applyRouteRefund } = await import('@/lib/payments/route-settlement')
   const payments = await queryMany<{ id: string; transaction_id: string | null; amount: string; gateway_response: unknown; payment_gateway?: string | null; gateway_account?: string | null; currency?: string | null }>(
     `SELECT id, transaction_id, amount, gateway_response, payment_gateway, gateway_account, currency FROM payments
-      WHERE order_id = $1 AND payment_gateway IN ('razorpay', 'phonepe', 'upi_upg', 'upi_manual', 'bank_transfer', 'manual_method', 'stripe') AND status = 'completed' AND transaction_id IS NOT NULL
+      WHERE order_id = $1 AND payment_gateway IN ('razorpay', 'phonepe', 'upi_upg', 'upi_manual', 'bank_transfer', 'manual_method', 'stripe', 'paypal') AND status = 'completed' AND transaction_id IS NOT NULL
       ORDER BY created_at`,
     [opts.orderId]
   )
@@ -91,16 +91,21 @@ export async function refundAcrossPayments(opts: {
     // The gateway refunds in the payment's own currency, at its minor unit.
     const paise = toMinorUnits(take, moneyCurrency(p.currency))
     const stripe = p.payment_gateway === 'stripe'
+    const paypal = p.payment_gateway === 'paypal'
+    // Paid on the company's page (Stripe, PayPal): recorded in the payment's own currency.
+    const hosted = stripe || paypal
     const refund = isRzp(p)
       ? await (await getRazorpayForPayment({ tenantId: opts.tenantId, paymentId: p.transaction_id, account: p.gateway_account })).payments.refund(p.transaction_id!, { amount: paise, notes: { purpose: opts.purpose } })
       : stripe
         ? await (await import('@/lib/payments/stripe/refund')).refundStripePayment(p, paise, { purpose: opts.purpose, tenantId: opts.tenantId })
-        : await refundPhonePePayment(p, paise, opts.purpose)
+        : paypal
+          ? await (await import('@/lib/payments/paypal/refund')).refundPaypalPayment(p, paise, { purpose: opts.purpose, tenantId: opts.tenantId })
+          : await refundPhonePePayment(p, paise, opts.purpose)
     await import('@/lib/payments/refund-records')
-      .then(m => m.recordRefund({ refund, paymentRowId: p.id, orderId: opts.orderId, purpose: opts.purpose, ...(stripe ? { amount: take } : {}) }))
+      .then(m => m.recordRefund({ refund, paymentRowId: p.id, orderId: opts.orderId, purpose: opts.purpose, ...(hosted ? { amount: take } : {}) }))
       .catch(() => {})
-    // The ledger reads a hundredth of refundPaise; a Stripe payment may be in yen, so it is given the amount ×100.
-    const outcome = await applyRouteRefund({ tenantId: opts.tenantId ?? undefined, paymentId: p.transaction_id!, refundId: refund.id, refundPaise: stripe ? Math.round(take * 100) : paise, orderRef: opts.orderRef })
+    // The ledger reads a hundredth of refundPaise; a Stripe or PayPal payment may be in yen, so it is given the amount ×100.
+    const outcome = await applyRouteRefund({ tenantId: opts.tenantId ?? undefined, paymentId: p.transaction_id!, refundId: refund.id, refundPaise: hosted ? Math.round(take * 100) : paise, orderRef: opts.orderRef })
     if (outcome.unrecoveredPaise > 0) console.error(`[refund] transfer reversal INCOMPLETE order=${opts.orderId} payment=${p.transaction_id} unrecoveredPaise=${outcome.unrecoveredPaise}`)
     const gw = parseGw(p.gateway_response)
     await query(`UPDATE payments SET gateway_response = $1, updated_at = NOW() WHERE id = $2`, [

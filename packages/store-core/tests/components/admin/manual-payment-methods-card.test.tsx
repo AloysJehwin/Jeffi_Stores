@@ -155,4 +155,13 @@ describe('ManualPaymentMethodsCard', () => {
     expect((screen.getByLabelText('Name shown to customers') as HTMLInputElement).disabled).toBe(false)
     expect(screen.queryByLabelText('QR image')).toBeNull()
   })
+
+  it('says why the manual PayPal is hidden while the store\'s PayPal account is connected', () => {
+    render(
+      <AdminScopesProvider role="super_admin" scopes={owner}>
+        <ManualPaymentMethodsCard initial={[saved]} switchOn hiddenTypes={['paypal']} />
+      </AdminScopesProvider>
+    )
+    expect(screen.getByTestId('manual-hidden-by-paypal').textContent).toBe('Hidden at checkout while your PayPal account is connected')
+  })
 })

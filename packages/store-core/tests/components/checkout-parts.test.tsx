@@ -89,7 +89,7 @@ import { defaultsForCountry } from '@/lib/region/store-region'
 
 const PUNE = { id: 'a1', full_name: 'Test Person', address_line1: '1 Road', city: 'Pune', state: 'MH', postal_code: '411001', country: 'IN', phone: '999' }
 const calls: { url: string; body: any }[] = []
-const server = { address: PUNE as Record<string, unknown>, rate: {} as Record<string, unknown>, stripe: false }
+const server = { address: PUNE as Record<string, unknown>, rate: {} as Record<string, unknown>, stripe: false, paypal: false }
 beforeEach(() => {
   calls.length = 0
   push.mockReset()
@@ -98,6 +98,7 @@ beforeEach(() => {
   server.address = PUNE
   server.rate = { charge: 40, codFee: 0, serviceable: true }
   server.stripe = false
+  server.paypal = false
   vi.stubGlobal(
     'fetch',
     vi.fn(async (url: string, init?: RequestInit) => {
@@ -110,6 +111,8 @@ beforeEach(() => {
         : url === '/api/shipping/rate' ? server.rate
         : url === '/api/orders/create' ? { order: { id: 'o1' } }
         : url === '/api/stripe/status' ? { available: server.stripe }
+        : url === '/api/paypal/status' ? { available: server.paypal }
+        : url === '/api/paypal/checkout' ? { url: 'https://www.sandbox.paypal.com/checkoutnow?token=PPORDER1' }
         : url === '/api/orders/draft' ? { draftToken: 'dt1' }
         : url === '/api/stripe/checkout' ? { url: 'https://checkout.stripe.com/c/pay/cs_test_1' }
         : {}
@@ -235,6 +238,32 @@ describe('checkout for a store abroad', () => {
     expect(await screen.findByText('Test Person')).toBeTruthy()
     expect(screen.queryByTestId('stripe-pay-row')).toBeNull()
     expect(calls.some(c => c.url === '/api/stripe/status')).toBe(false)
+  })
+
+  it('pays on PayPal\'s page beside the card, still saying Order and pay', async () => {
+    const assign = vi.fn()
+    vi.stubGlobal('location', { ...window.location, pathname: '/checkout', search: '', assign })
+    cfg.region = GERMANY
+    server.stripe = true
+    server.paypal = true
+    render(<CheckoutView />)
+    expect(await screen.findByTestId('stripe-pay-row')).toBeTruthy()
+    const row = await screen.findByTestId('paypal-pay-row')
+    fireEvent.click(row.querySelector('input')!)
+    const btn = await screen.findByRole('button', { name: 'Order and pay' })
+    fireEvent.submit(btn.closest('form')!)
+    await waitFor(() => expect(assign).toHaveBeenCalledWith('https://www.sandbox.paypal.com/checkoutnow?token=PPORDER1'))
+    expect(calls.find(c => c.url === '/api/paypal/checkout')!.body).toMatchObject({ draftToken: 'dt1', ordersPath: '/account/orders' })
+    expect(calls.some(c => c.url === '/api/orders/create')).toBe(false)
+    expect(calls.some(c => c.url === '/api/stripe/checkout')).toBe(false)
+  })
+
+  it('never offers PayPal to an Indian store', async () => {
+    server.paypal = true
+    render(<CheckoutView />)
+    expect(await screen.findByText('Test Person')).toBeTruthy()
+    expect(screen.queryByTestId('paypal-pay-row')).toBeNull()
+    expect(calls.some(c => c.url === '/api/paypal/status')).toBe(false)
   })
 
   it('says why the zones refuse an address, never a pincode', async () => {

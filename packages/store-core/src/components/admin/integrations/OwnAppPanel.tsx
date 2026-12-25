@@ -165,7 +165,7 @@ export default function OwnAppPanel({
 
       {open && app && (
         <div className="space-y-3">
-          <ol className="list-decimal pl-4 space-y-1 text-xs text-foreground-muted">
+          <ol className="list-decimal ps-4 space-y-1 text-xs text-foreground-muted">
             {steps.map(h => (
               <li key={h}>{h}</li>
             ))}
@@ -186,7 +186,7 @@ export default function OwnAppPanel({
             <>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <Field label={t('integrations.ownApp.clientId')}>
-                  <input className={inputCls} autoComplete="off" value={f.clientId} onChange={set('clientId')} />
+                  <input className={inputCls} dir="ltr" autoComplete="off" value={f.clientId} onChange={set('clientId')} />
                 </Field>
                 <Field label={t('integrations.ownApp.clientSecret')}>
                   <input
@@ -202,6 +202,7 @@ export default function OwnAppPanel({
                   <Field label={t('integrations.ownApp.applicationId')} hint={t('integrations.ownApp.applicationIdHint')}>
                     <input
                       className={inputCls}
+                      dir="ltr"
                       autoComplete="off"
                       placeholder="amzn1.sp.solution…"
                       value={f.applicationId}

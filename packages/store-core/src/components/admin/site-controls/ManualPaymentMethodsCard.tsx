@@ -46,9 +46,10 @@ const blank = (): ManualMethod => ({
   enabled: true,
 })
 
-export default function ManualPaymentMethodsCard({ initial, switchOn }: { initial: ManualMethod[]; switchOn: boolean }) {
+export default function ManualPaymentMethodsCard({ initial, switchOn, hiddenTypes }: { initial: ManualMethod[]; switchOn: boolean; hiddenTypes?: readonly ManualMethodType[] }) {
   const t = useTranslations('admin.core')
   const tp = useTranslations('checkout.manualPay')
+  const tpp = useTranslations('admin.core.integrations.paypal')
   const { showToast } = useToast()
   const canWrite = useCanWrite('settings:write')
   const isOwner = useCanWrite('credentials:write')
@@ -143,11 +144,14 @@ export default function ManualPaymentMethodsCard({ initial, switchOn }: { initia
                     onClick={() => setOpen(expanded ? null : m.id)}
                     aria-expanded={expanded}
                     aria-controls={fid}
-                    className="flex min-h-8 min-w-0 flex-1 items-center gap-2 text-left max-md:min-h-11"
+                    className="flex min-h-8 min-w-0 flex-1 items-center gap-2 text-start max-md:min-h-11"
                   >
                     <ChevronDown className={`h-4 w-4 shrink-0 text-foreground-muted transition-transform ${expanded ? 'rotate-180' : ''}`} aria-hidden />
                     <span className="min-w-0 truncate text-sm font-medium text-foreground" title={title}>{title}</span>
                     <span className="shrink-0 rounded-full bg-surface-secondary px-2 py-0.5 text-xs text-foreground-secondary">{typeLabel(m.type)}</span>
+                    {hiddenTypes?.includes(m.type) && (
+                      <span className="shrink-0 rounded-full bg-surface-secondary px-2 py-0.5 text-xs text-foreground-muted" data-testid="manual-hidden-by-paypal">{tpp('manualHidden')}</span>
+                    )}
                     {problem && m.enabled && <span className="shrink-0 rounded-full bg-amber-100 px-2 py-0.5 text-xs text-amber-800 dark:bg-amber-900/40 dark:text-amber-200">{t('manualPay.incomplete')}</span>}
                   </button>
                   <Toggle size="sm" checked={m.enabled} onChange={v => set(m.id, { enabled: v })} disabled={!canWrite} ariaLabel={t('manualPay.enabledLabel', { name: title })} />

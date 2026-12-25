@@ -4,7 +4,7 @@ import { contentLocaleForRequest } from '@/lib/i18n/content/overlay'
 import { localizeStorefrontContent } from '@/lib/i18n/content/site-content'
 import { storefrontAiAllowed } from '@/lib/shared/storefront-ai'
 import { resolveTenant } from '@/lib/tenancy/tenant-context'
-import { publicManualMethod, usableManualMethods } from '@/lib/payments/manual-methods/catalog'
+import { publicManualMethod, shopperManualMethods } from '@/lib/payments/manual-methods/catalog'
 import { getStoreRegion } from '@/lib/region/store-region-server'
 
 export const dynamic = 'force-dynamic'
@@ -45,7 +45,8 @@ export async function GET() {
         ondeviceFinetuneMobileEnabled: c.flags.ondeviceFinetuneMobileEnabled,
         ondeviceFinetuneDesktopEnabled: c.flags.ondeviceFinetuneDesktopEnabled,
         aiStorefrontEnabled,
-        digitalProductsEnabled: c.flags.digitalProductsEnabled,
+        // Abroad a digital product needs an online payment, and the app offers none (Stripe and PayPal are web only).
+        digitalProductsEnabled: region?.isIndia === false ? false : c.flags.digitalProductsEnabled,
         subscriptionsEnabled: c.flags.subscriptionsEnabled,
         vaultDownloadsEnabled: c.flags.vaultDownloadsEnabled,
       },
@@ -56,7 +57,7 @@ export async function GET() {
         metaTagline: storefront.metaTagline,
       },
       // Payee details the owner chose to show shoppers (manual methods); empty when off.
-      manualMethods: c.flags.manualPaymentsEnabled ? usableManualMethods(c.manualMethods ?? []).map(publicManualMethod) : [],
+      manualMethods: c.flags.manualPaymentsEnabled ? shopperManualMethods(c).map(publicManualMethod) : [],
       // Country, currency, time zone, tax regime and financial-year month, so the app formats money and dates like the store.
       region,
     },

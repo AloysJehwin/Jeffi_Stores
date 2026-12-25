@@ -38,6 +38,7 @@ import { credentialOwnerId } from '@/lib/integrations/owner'
 import UpiCollectionCard from '@/components/admin/UpiCollectionCard'
 import ManualPaymentMethodsCard from '@/components/admin/site-controls/ManualPaymentMethodsCard'
 import StripeCard from '@/components/admin/integrations/StripeCard'
+import PaypalCard from '@/components/admin/integrations/PaypalCard'
 import { MANUAL_PAYMENTS_SWITCH } from '@/lib/payments/manual-methods/catalog'
 import SiteControlsTabs from '@/components/admin/site-controls/SiteControlsTabs'
 import { Suspense, type ReactNode } from 'react'
@@ -515,13 +516,15 @@ export default async function SiteControlsPage({
                   ) : (
                     <>
                       <p className="text-sm text-foreground-muted">{t('siteControls.region.payments')}</p>
-                      {/* Shows nothing unless the platform offers Stripe. */}
+                      {/* Each shows nothing unless the platform offers it. */}
                       <StripeCard />
+                      <PaypalCard />
                     </>
                   )}
                   <div>
                     <ManualPaymentMethodsCard
                       initial={c.manualMethods ?? []}
+                      hiddenTypes={c.hiddenManualTypes}
                       switchOn={(inv[MANUAL_PAYMENTS_SWITCH] || '').toLowerCase() === 'true'}
                     />
                   </div>

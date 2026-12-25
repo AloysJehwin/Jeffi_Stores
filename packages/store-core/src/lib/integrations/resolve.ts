@@ -422,6 +422,21 @@ export async function storedStripeCreds(tenantId: string): Promise<StripeCreds |
   return { restricted_key: String(cfg.restricted_key), webhook_secret: cfg.webhook_secret ? String(cfg.webhook_secret) : undefined }
 }
 
+export interface PaypalCreds {
+  client_id: string
+  secret: string
+  /** The webhook saving registered on the store's PayPal app. */
+  webhook_id?: string
+  /** The switch's mode the keys were saved and tested under. */
+  mode?: string
+}
+
+export async function storedPaypalCreds(tenantId: string): Promise<PaypalCreds | null> {
+  const cfg = await tenantConfigFor(tenantId, 'paypal')
+  if (!cfg?.client_id || !cfg?.secret) return null
+  return { client_id: String(cfg.client_id), secret: String(cfg.secret), webhook_id: cfg.webhook_id ? String(cfg.webhook_id) : undefined, mode: cfg.mode ? String(cfg.mode) : undefined }
+}
+
 const OWN_RZP_TTL_MS = 30_000
 const ownRzp = new Map<string, { own: boolean; at: number }>()
 
