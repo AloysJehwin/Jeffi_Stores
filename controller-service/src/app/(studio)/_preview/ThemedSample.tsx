@@ -44,7 +44,8 @@ const ADDRESS_NAMES = ['home', 'office', 'parents', 'studio']
 export default function ThemedSample({ kind, label, audience, catalog, format, country }: { kind: string; label: string; audience: 'store' | 'business'; catalog: SampleCatalog | null; format: MoneyFormat; country: string | null }) {
   const t = useTranslations('controller.console')
   const locale = useLocale()
-  const f = createFormatters(locale)
+  // Sample days are stamped at midnight UTC and print as that day for any store.
+  const f = createFormatters(locale, { timeZone: 'UTC' })
   const who = country
     ? { first: 'Anna', full: 'Anna S.', email: 'anna@example.com', address: `12 High Street, ${new Intl.DisplayNames([locale], { type: 'region' }).of(country) ?? country}` }
     : { first: 'Priya', full: 'Priya S.', email: 'priya@example.com', address: '12, Gandhi Road, Chennai 600017' }
