@@ -66,6 +66,13 @@ test('a closed drawer is left out', () => {
   assert.deepEqual(rules(plus('rows', { y: 300, layer: 'drawer', h: [44, 20], text: ['a', 'b'], right: 0, left: 0, at: 'nav' })), [])
 })
 
+test('a control hidden until it has the focus is left out', () => {
+  const adjust = control({ kind: 'chip', h: 14, w: 26, tap: [26, 14], text: 'Adjust the cards here', cls: 'sr-only !m-0 px-3 py-1.5 focus:not-sr-only focus:absolute' })
+  assert.deepEqual(rules(plus('controls', adjust)), [])
+  assert.deepEqual(rules(plus('controls', { ...adjust, cls: 'sr-only focus-visible:not-sr-only' })), [])
+  assert.deepEqual(rules(plus('controls', { ...adjust, cls: 'px-3 py-1.5' })), ['tap'])
+})
+
 test('a link inside a sentence needs no tap area', () => {
   assert.deepEqual(rules(plus('controls', { ...terms, inline: true })), [])
   assert.deepEqual(rules(plus('controls', { ...terms, inline: false })), ['tap'])

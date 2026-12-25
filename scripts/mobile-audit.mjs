@@ -41,6 +41,8 @@ const bleeds = b => b.x === 0 && b.right === 0
 const alike = (p, b) => p.x === b.x && p.right === b.right && p.radius === b.radius && p.cls === b.cls
 // The option of a segmented bar whose frame is 44: the design's own 36.
 const segment = c => c.frame != null && !off(c.frame, SIZE) && !off(c.h, SEGMENT)
+// Hidden until it has the focus (a keyboard's skip or "adjust" button): a finger never meets it.
+const focusOnly = c => /(^|\s)sr-only(\s|$)/.test(c.cls ?? '') && /(^|\s)focus(-visible|-within)?:not-sr-only(\s|$)/.test(c.cls ?? '')
 
 const MATCHED = ['path', 'text', 'at', 'detail']
 // The shop and the business portal wear the store's own look: their titles have no page icon before them.
@@ -66,7 +68,7 @@ export function findings(result, accepted = [], { app = '' } = {}) {
   if (result.overflowX) add('overflow', '', result.wide?.[0] ?? '', `scrolls sideways ${result.overflowX}`)
   if (!a) return out
   // A closed side menu waits beside the screen.
-  const controls = (a.controls ?? []).filter(c => c.layer !== 'drawer')
+  const controls = (a.controls ?? []).filter(c => c.layer !== 'drawer' && !focusOnly(c))
 
   for (const c of controls) {
     if (segment(c)) continue
