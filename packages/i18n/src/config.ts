@@ -82,3 +82,36 @@ export function isOffered(locale: unknown, { beta = false }: { beta?: boolean } 
 export function offeredLocales({ beta = false }: { beta?: boolean } = {}): Locale[] {
   return LOCALES.filter(locale => isOffered(locale, { beta }))
 }
+
+/** A language translated from India's English (its Intl tag is in India). English is everyone's. */
+export function isIndianLocale(locale: Locale): boolean {
+  return locale !== DEFAULT_LOCALE && /-IN(?:-|$)/.test(LOCALE_INFO[locale].intl)
+}
+
+// A country's own languages, first among a store abroad's choices.
+const COUNTRY_LOCALES: Partial<Record<string, readonly Locale[]>> = {
+  ...Object.fromEntries(['ES', 'MX', 'AR', 'CO', 'CL', 'PE', 'VE', 'EC', 'GT', 'CU', 'BO', 'DO', 'HN', 'PY', 'SV', 'NI', 'CR', 'PA', 'UY', 'PR', 'GQ'].map(c => [c, ['es']])),
+  ...Object.fromEntries(['BR', 'PT', 'AO', 'MZ', 'CV'].map(c => [c, ['pt']])),
+  ...Object.fromEntries(['FR', 'MC', 'SN', 'CI', 'CM', 'MG', 'ML', 'BF', 'NE', 'TG', 'BJ', 'GA', 'CD', 'CG', 'HT'].map(c => [c, ['fr']])),
+  ...Object.fromEntries(['DE', 'AT', 'LI'].map(c => [c, ['de']])),
+  ...Object.fromEntries(['AE', 'SA', 'QA', 'KW', 'BH', 'OM', 'EG', 'JO', 'LB', 'MA', 'DZ', 'TN', 'IQ', 'LY', 'SD', 'YE', 'PS', 'SY', 'MR'].map(c => [c, ['ar']])),
+  ID: ['id'],
+  BE: ['fr', 'de'],
+  LU: ['fr', 'de'],
+  CH: ['de', 'fr'],
+  CA: ['fr'],
+}
+
+/**
+ * The languages a store may offer, in the order its owner sees them. An Indian store (or one with no country yet):
+ * English and India's languages, as always. A store abroad: English, its country's own, then the rest from outside
+ * India. Live ones always; beta ones unless `beta` is false. Nothing here switches a language on.
+ */
+export function storeLocaleChoices(country?: string | null, { beta = true }: { beta?: boolean } = {}): Locale[] {
+  const offered = offeredLocales({ beta })
+  const code = (country ?? '').trim().toUpperCase()
+  if (!code || code === 'IN') return offered.filter(l => l === DEFAULT_LOCALE || isIndianLocale(l))
+  const own = (COUNTRY_LOCALES[code] ?? []).filter(l => offered.includes(l))
+  const world = offered.filter(l => l !== DEFAULT_LOCALE && !isIndianLocale(l) && !own.includes(l))
+  return [...(offered.includes(DEFAULT_LOCALE) ? [DEFAULT_LOCALE] : []), ...own, ...world]
+}

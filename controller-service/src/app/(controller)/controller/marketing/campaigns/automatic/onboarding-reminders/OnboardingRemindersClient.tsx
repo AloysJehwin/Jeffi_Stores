@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { Pause, Play } from 'lucide-react'
-import { LOCALES, LOCALE_INFO, type Locale } from '@jeffi/i18n'
+import { LOCALE_INFO, offeredLocales, type Locale } from '@jeffi/i18n'
 import AdminSelect from '@/components/admin/AdminSelect'
 import { useToast } from '@/contexts/ToastContext'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
@@ -125,7 +125,7 @@ function Emails() {
     <div className="space-y-4">
       <div className="max-w-xs">
         <FormField label={e('language')} hint={e('hint')}>
-          <AdminSelect value={locale} onChange={v => setLocale(v as Locale)} options={LOCALES.map(l => ({ value: l, label: `${LOCALE_INFO[l].english} · ${LOCALE_INFO[l].label}` }))} />
+          <AdminSelect value={locale} onChange={v => setLocale(v as Locale)} options={offeredLocales().map(l => ({ value: l, label: `${LOCALE_INFO[l].english} · ${LOCALE_INFO[l].label}` }))} />
         </FormField>
       </div>
       <div className="grid gap-4 xl:grid-cols-2">

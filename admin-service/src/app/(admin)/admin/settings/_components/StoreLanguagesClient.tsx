@@ -3,7 +3,7 @@
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { LOCALE_INFO, localeStatus, offeredLocales, type Locale } from '@jeffi/i18n'
+import { LOCALE_INFO, isOffered, localeStatus, storeLocaleChoices, type Locale } from '@jeffi/i18n'
 import LanguageFilter, { matchLanguages } from '@/components/i18n/LanguageFilter'
 import LanguagePicker from '@/components/i18n/LanguagePicker'
 import { Card } from '@/components/admin/kit/layout'
@@ -11,7 +11,8 @@ import { FormButton } from '@/components/admin/kit/form'
 import { useActionToast } from '@/components/admin/kit/toast'
 import { saveStoreLanguages } from './languages-actions'
 
-export default function StoreLanguagesClient({ defaultLocale, enabled, canWrite }: { defaultLocale: Locale; enabled: Locale[]; canWrite: boolean }) {
+/** `country`: the store's, from its region; none reads as India. */
+export default function StoreLanguagesClient({ defaultLocale, enabled, canWrite, country }: { defaultLocale: Locale; enabled: Locale[]; canWrite: boolean; country?: string }) {
   const t = useTranslations('admin.core')
   const tc = useTranslations('common')
   const toast = useActionToast()
@@ -20,8 +21,10 @@ export default function StoreLanguagesClient({ defaultLocale, enabled, canWrite 
   const [offered, setOffered] = useState<Locale[]>(enabled)
   const [query, setQuery] = useState('')
   const [saving, startSaving] = useTransition()
-  // An owner may offer a beta language, never a hidden one.
-  const choices = offeredLocales({ beta: true })
+  // An owner may offer a beta language, never a hidden one: India's languages in India, the others abroad (the country's
+  // own first). One the store already offers stays listed, so it can be switched off.
+  const regional = storeLocaleChoices(country)
+  const choices = [...regional, ...enabled.filter(code => !regional.includes(code) && isOffered(code, { beta: true }))]
   const isBeta = (code: Locale) => localeStatus(code) === 'beta'
   const isChosen = (code: Locale) => code === fallback || offered.includes(code)
 

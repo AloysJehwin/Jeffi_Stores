@@ -36,7 +36,7 @@ import { schemes } from '@jeffi/design-tokens'
 import IntlProvider from '@/components/i18n/IntlProvider'
 import { requestLocale } from '@/lib/i18n/server'
 import { getAppRegion } from '@/lib/i18n/store-formatters'
-import { storeAlternates } from '@/lib/i18n/alternates'
+import { storeAlternates, storeRobots } from '@/lib/i18n/alternates'
 import { scriptFontCss } from './script-fonts'
 import { currentPoweredByVisible } from '@/lib/branding/powered-by-server'
 import { ecomOrigin } from '@/lib/google-ads/ecom-presets'
@@ -61,10 +61,12 @@ export async function generateMetadata() {
 
   // hreflang for storefront pages, only when the store offers more than one language.
   const path = (await headers()).get(PATH_HEADER)
-  const alternates = path ? await storeAlternates(path) : null
+  const [alternates, robots] = path ? await Promise.all([storeAlternates(path), storeRobots()]) : [null, undefined]
 
   return {
     ...(alternates?.languages ? { alternates } : {}),
+    // A beta language's pages are not indexed yet; child pages that set no robots keep this.
+    ...(robots ? { robots } : {}),
     title: tagline ? `${identity.name} - ${tagline}` : identity.name,
     description: description || `Shop online at ${identity.name}.`,
     icons: {

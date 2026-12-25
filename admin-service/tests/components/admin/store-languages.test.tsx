@@ -18,6 +18,7 @@ vi.mock('@admin/app/(admin)/admin/settings/_components/languages-actions', () =>
 }))
 vi.mock('@/lib/i18n/store-locales', () => ({ getStoreLocales: async () => ({ defaultLocale: 'en', enabled: ['en', 'ta'] }) }))
 vi.mock('@/lib/i18n/content/settings', () => ({ getContentLocaleSetting: async () => 'ta' }))
+vi.mock('@/lib/region/store-region-server', () => ({ getStoreRegion: async () => ({ country: 'IN', currency: 'INR', timeZone: 'Asia/Kolkata', taxRegime: 'in_gst', fyStartMonth: 4, isIndia: true }) }))
 vi.mock('@/components/admin/translations/ContentBackfill', () => ({ default: () => <div data-testid="backfill" /> }))
 vi.mock('@admin/app/(admin)/admin/settings/_components/TranslationStatusCard', () => ({ default: () => <div data-testid="status" /> }))
 
@@ -53,6 +54,31 @@ describe('store languages', () => {
     expect(screen.getByText('Writing in Tamil')).toBeTruthy()
     expect(screen.getByTestId('status')).toBeTruthy()
     expect(screen.getByTestId('backfill')).toBeTruthy()
+  })
+
+  it('offers an Indian store India\'s languages and none of the beta ones from abroad', () => {
+    render(<ToastProvider><StoreLanguagesClient defaultLocale="en" enabled={['en']} canWrite /></ToastProvider>)
+    expect(box('Hindi')).toBeTruthy()
+    for (const name of ['Deutsch', 'Español', 'Français', 'Indonesia', 'Português', 'العربية']) expect(screen.queryByRole('checkbox', { name: new RegExp(name) })).toBeNull()
+    expect(screen.queryByText('Beta')).toBeNull()
+  })
+
+  it('offers a German store English, German first, then the other languages from abroad, each labelled Beta', () => {
+    render(<ToastProvider><StoreLanguagesClient defaultLocale="en" enabled={['en']} canWrite country="DE" /></ToastProvider>)
+    const names = screen.getAllByRole('checkbox').map(b => b.closest('label')?.textContent ?? '')
+    expect(names[0]).toMatch(/English/)
+    expect(names[1]).toMatch(/Deutsch/)
+    expect(names.slice(2).join()).toMatch(/Español.*Português.*Français.*Indonesia.*العربية/)
+    expect(screen.queryByRole('checkbox', { name: /Hindi/ })).toBeNull()
+    expect(box('Deutsch').checked).toBe(false)
+    expect(screen.getAllByText('Beta').length).toBeGreaterThanOrEqual(6)
+  })
+
+  it('keeps a language a store abroad already offers, so it can be switched off', () => {
+    render(<ToastProvider><StoreLanguagesClient defaultLocale="en" enabled={['en', 'hi']} canWrite country="FR" /></ToastProvider>)
+    expect(box('Hindi').checked).toBe(true)
+    const names = screen.getAllByRole('checkbox').map(b => b.closest('label')?.textContent ?? '')
+    expect(names[1]).toMatch(/Français/)
   })
 
   it('saves the chosen languages', async () => {
