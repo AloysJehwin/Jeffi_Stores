@@ -770,6 +770,9 @@ body:has([data-bottom-bar='cart'], [data-bottom-bar='checkout']):has([data-botto
   .lucide-panel-left, .lucide-panel-left-open, .lucide-panel-left-close, .lucide-panel-right
 ) { scale: -1 1; }
 [dir='rtl'] [dir='ltr'] .lucide { scale: none; }
+/* A heading cell centres itself unless something around it sets an alignment, and `start` counts as nothing (it is the
+   initial value; `left` was not). Sections stored with .text-left are drawn with start too. */
+:where(.text-start, .text-left) :is(th, caption) { text-align: inherit; }
 
 /* ListBusy (kit/list-busy.tsx) wraps a list region in two boxes. The boxes inside keep the gap a space-y parent
    gives its own children, the same rule Tailwind's space-y uses. */

@@ -42,3 +42,12 @@ describe('an Arabic page', () => {
     expect(read('document-service/src/server.ts')).toContain('dir="${localeDir(text.locale)}"')
   })
 })
+
+// Browsers centre a <th> whose parent has the initial text-align, which `start` is and `left` was not.
+describe('a table whose row says text-start', () => {
+  it('keeps its headings over their columns, with a rule any class on a heading beats', () => {
+    const css = read('packages/store-core/src/styles/globals.css')
+    const rule = css.match(/\n(.*\bth\b.*)\{ text-align: inherit; \}/)?.[1]
+    expect(rule?.trim()).toBe(':where(.text-start, .text-left) :is(th, caption)')
+  })
+})
