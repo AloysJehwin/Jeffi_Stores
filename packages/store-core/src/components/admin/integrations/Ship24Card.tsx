@@ -7,6 +7,7 @@ import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import { FormButton, FormField, TextInput } from '@/components/admin/kit/form'
 import { badgeCls } from '@/components/admin/kit/tones'
+import Ltr from '@/components/ui/Ltr'
 
 // Ship24 for a store outside India: the store's own account tracks parcels sent with its own carrier. The owner pastes
 // the key and the webhook secret; the address to paste at Ship24 is shown to anyone who reads orders.
@@ -91,7 +92,9 @@ export default function Ship24Card() {
         <div className="space-y-3">
           <FormField label={t('ship24.card.webhookUrl')} hint={t('ship24.card.webhookHint')}>
             <div className="flex items-center gap-2">
-              <code className="min-w-0 flex-1 break-all rounded-lg border border-border-default bg-surface px-3 py-2 text-xs text-foreground">{info.webhookUrl}</code>
+              <code className="min-w-0 flex-1 break-all rounded-lg border border-border-default bg-surface px-3 py-2 text-xs text-foreground">
+                <Ltr>{info.webhookUrl}</Ltr>
+              </code>
               <button
                 type="button"
                 onClick={() => void navigator.clipboard?.writeText(info.webhookUrl)}

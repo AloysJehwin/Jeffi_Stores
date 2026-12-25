@@ -144,7 +144,7 @@ export default function ManualPaymentMethodsCard({ initial, switchOn, hiddenType
                     onClick={() => setOpen(expanded ? null : m.id)}
                     aria-expanded={expanded}
                     aria-controls={fid}
-                    className="flex min-h-8 min-w-0 flex-1 items-center gap-2 text-left max-md:min-h-11"
+                    className="flex min-h-8 min-w-0 flex-1 items-center gap-2 text-start max-md:min-h-11"
                   >
                     <ChevronDown className={`h-4 w-4 shrink-0 text-foreground-muted transition-transform ${expanded ? 'rotate-180' : ''}`} aria-hidden />
                     <span className="min-w-0 truncate text-sm font-medium text-foreground" title={title}>{title}</span>

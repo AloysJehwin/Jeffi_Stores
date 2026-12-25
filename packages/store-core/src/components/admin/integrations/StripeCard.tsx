@@ -5,6 +5,7 @@ import { Copy } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { FormButton, FormField, TextInput, badgeCls } from '@/components/admin/kit'
+import Ltr from '@/components/ui/Ltr'
 
 // Card payments through the store's own Stripe account (a store outside India, with the platform switch on). The owner
 // pastes a restricted key and the webhook signing secret; neither comes back from the server. Hidden when the route
@@ -117,7 +118,7 @@ export default function StripeCard() {
       {status.connected && (
         <div className="text-xs text-foreground-muted space-y-0.5">
           <div>
-            {t('key')}: <span dir="ltr" className="font-mono text-foreground">{status.keyHint}</span>
+            {t('key')}: <Ltr className="font-mono text-foreground">{status.keyHint}</Ltr>
           </div>
           {!status.keyUsable && <div className="text-red-600 dark:text-red-400">{t('keyWrongMode')}</div>}
           {!status.webhookSecretSet && <div className="text-red-600 dark:text-red-400">{t('secretMissing')}</div>}
@@ -138,17 +139,19 @@ export default function StripeCard() {
       <div className="text-xs text-foreground-muted space-y-1">
         <p className="font-medium text-foreground-secondary">{t('webhookTitle')}</p>
         <div className="flex items-center gap-2">
-          <code dir="ltr" className="min-w-0 flex-1 break-all rounded bg-surface-secondary px-2 py-1 font-mono text-foreground">
-            {status.webhookUrl}
+          <code className="min-w-0 flex-1 break-all rounded bg-surface-secondary px-2 py-1 font-mono text-foreground">
+            <Ltr>{status.webhookUrl}</Ltr>
           </code>
           <button type="button" onClick={() => copy(status.webhookUrl)} title={t('copy')} aria-label={t('copy')} className="shrink-0 p-1 rounded text-foreground-muted hover:bg-surface-secondary">
             <Copy className="w-4 h-4" />
           </button>
         </div>
         <p>{t('eventsTitle')}</p>
-        <ul dir="ltr" className="font-mono text-foreground ps-2">
+        <ul className="font-mono text-foreground ps-2">
           {status.events.map(e => (
-            <li key={e}>{e}</li>
+            <li key={e}>
+              <Ltr>{e}</Ltr>
+            </li>
           ))}
         </ul>
       </div>
