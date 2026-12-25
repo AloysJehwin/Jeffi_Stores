@@ -21,10 +21,13 @@ const addr = (over: Record<string, any> = {}) => ({
 const pending = (newAddress: any) => ({ id: 'r1', status: 'pending' as const, newAddress, adminNotes: null, createdAt: '', reviewedAt: null })
 const props = { orderId: 'o1', canChange: false, currentAddress: null, onChanged: vi.fn() }
 
+// The PIN keeps its own direction (Ltr), so the line is more than one text node.
+const line = (text: string) => (_: string, el: Element | null) => el?.tagName === 'P' && el.textContent === text
+
 describe('OrderAddressChange address lines by country', () => {
   it('an Indian address keeps its "City, State PIN" line and adds no country line', () => {
     render(<OrderAddressChange {...props} request={pending(addr())} />)
-    expect(screen.getByText('Chennai, TN 600001')).toBeInTheDocument()
+    expect(screen.getByText(line('Chennai, TN 600001'))).toBeInTheDocument()
     expect(screen.queryByText('India')).not.toBeInTheDocument()
   })
 

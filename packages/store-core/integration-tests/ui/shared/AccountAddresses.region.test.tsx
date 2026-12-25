@@ -30,6 +30,9 @@ const addr = (over: Record<string, any> = {}) => ({
 })
 let saved: any[] = []
 
+// The PIN keeps its own direction (Ltr), so the line is more than one text node.
+const line = (text: string) => (_: string, el: Element | null) => el?.tagName === 'P' && el.textContent === text
+
 describe('saved addresses by country', () => {
   beforeEach(() => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ addresses: saved }))))
@@ -38,7 +41,7 @@ describe('saved addresses by country', () => {
   it('an Indian address keeps "City, State PIN" and its country text', async () => {
     saved = [addr()]
     render(<AccountAddressesVisitor />)
-    expect(await screen.findByText('Chennai, TN 600001')).toBeInTheDocument()
+    expect(await screen.findByText(line('Chennai, TN 600001'))).toBeInTheDocument()
     expect(screen.getByText('India')).toBeInTheDocument()
   })
 

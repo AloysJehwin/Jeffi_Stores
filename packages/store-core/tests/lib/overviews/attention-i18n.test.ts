@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { getTranslations } from 'next-intl/server'
+import { offeredLocales } from '@jeffi/i18n'
 import { attentionText } from '@/lib/overview/attention-text'
 import type { AttentionItem } from '@/lib/overview/attention'
 import { teamAttention } from '@/lib/overviews/team'
@@ -180,7 +181,7 @@ describe('attention rows from the remaining overview builders', () => {
 describe('attention keys in the overview builders', () => {
   const root = join(__dirname, '../../../../i18n/messages/')
   const src = join(__dirname, '../../../src/lib/overviews/')
-  const locales = readdirSync(root).filter(d => !d.includes('.'))
+  const locales = offeredLocales()
   const en = JSON.parse(readFileSync(`${root}en/admin.core.json`, 'utf8'))
   const groups = new Set(Object.keys(en.attention))
   // A key can be a template over a few names: `${ns}` in returns/replacements, `${K}` in categories/brands.
