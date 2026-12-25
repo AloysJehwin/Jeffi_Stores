@@ -342,6 +342,7 @@
     },
     "company": {
       "industry": "Sector",
+      "taxId": "NIF",
       "address": "Dirección",
       "fallbackName": "Tu empresa",
       "account": "Cuenta de empresa",
@@ -1949,6 +1950,10 @@
       "received": "Recibido"
     },
     "history": "Historial del envío",
+    "manual": {
+      "carrier": "Transportista: <v>{carrier}</v>",
+      "number": "Número de seguimiento: <v>{number}</v>"
+    },
     "loadFailed": "No se pudo cargar el seguimiento",
     "notYet": "La información de seguimiento aún no está disponible.",
     "facts": {

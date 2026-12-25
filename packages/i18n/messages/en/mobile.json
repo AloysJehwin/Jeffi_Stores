@@ -342,6 +342,7 @@
     },
     "company": {
       "industry": "Industry",
+      "taxId": "Tax ID",
       "address": "Address",
       "fallbackName": "Your company",
       "account": "Business account",
@@ -1949,6 +1950,10 @@
       "received": "Received"
     },
     "history": "Shipment History",
+    "manual": {
+      "carrier": "Carrier: <v>{carrier}</v>",
+      "number": "Tracking number: <v>{number}</v>"
+    },
     "loadFailed": "Could not load tracking",
     "notYet": "Tracking information not yet available.",
     "facts": {

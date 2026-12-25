@@ -58,9 +58,10 @@ function CompanyCard() {
   const t = useTokens()
   const tr = useTranslations('mobile.accountHome')
   const { profile } = useBusiness()
+  const isIndia = useStoreIsIndia()
   if (!profile) return null
   const rows = [
-    ['GSTIN', profile.gstNumber],
+    [isIndia ? 'GSTIN' : tr('company.taxId'), profile.gstNumber],
     [tr('company.industry'), profile.industry],
     [tr('company.address'), profile.businessAddress],
   ].filter((r): r is [string, string] => !!r[1])

@@ -342,6 +342,7 @@
     },
     "company": {
       "industry": "Setor",
+      "taxId": "CNPJ/ID fiscal",
       "address": "Endereço",
       "fallbackName": "Sua empresa",
       "account": "Conta empresarial",
@@ -1949,6 +1950,10 @@
       "received": "Recebido"
     },
     "history": "Histórico do envio",
+    "manual": {
+      "carrier": "Transportadora: <v>{carrier}</v>",
+      "number": "Código de rastreamento: <v>{number}</v>"
+    },
     "loadFailed": "Não foi possível carregar o rastreamento",
     "notYet": "Informações de rastreamento ainda não disponíveis.",
     "facts": {

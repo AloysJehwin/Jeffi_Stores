@@ -342,6 +342,7 @@
     },
     "company": {
       "industry": "القطاع",
+      "taxId": "الرقم الضريبي",
       "address": "العنوان",
       "fallbackName": "شركتك",
       "account": "الحساب التجاري",
@@ -1949,6 +1950,10 @@
       "received": "تم الاستلام"
     },
     "history": "سجل الشحنة",
+    "manual": {
+      "carrier": "شركة الشحن: <v>{carrier}</v>",
+      "number": "رقم التتبع: <v>{number}</v>"
+    },
     "loadFailed": "تعذّر تحميل معلومات التتبع",
     "notYet": "معلومات التتبع غير متوفرة بعد.",
     "facts": {

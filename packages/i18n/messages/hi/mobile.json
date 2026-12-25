@@ -342,6 +342,7 @@
     },
     "company": {
       "industry": "उद्योग",
+      "taxId": "टैक्स आईडी",
       "address": "पता",
       "fallbackName": "आपकी कंपनी",
       "account": "बिज़नेस खाता",
@@ -1949,6 +1950,10 @@
       "received": "मिल गया"
     },
     "history": "शिपमेंट का इतिहास",
+    "manual": {
+      "carrier": "कूरियर: <v>{carrier}</v>",
+      "number": "ट्रैकिंग नंबर: <v>{number}</v>"
+    },
     "loadFailed": "ट्रैकिंग लोड नहीं हो सकी",
     "notYet": "ट्रैकिंग की जानकारी अभी उपलब्ध नहीं है।",
     "facts": {

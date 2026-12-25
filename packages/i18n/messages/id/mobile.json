@@ -342,6 +342,7 @@
     },
     "company": {
       "industry": "Industri",
+      "taxId": "NPWP",
       "address": "Alamat",
       "fallbackName": "Perusahaan Anda",
       "account": "Akun bisnis",
@@ -1949,6 +1950,10 @@
       "received": "Diterima"
     },
     "history": "Riwayat Pengiriman",
+    "manual": {
+      "carrier": "Kurir: <v>{carrier}</v>",
+      "number": "Nomor resi: <v>{number}</v>"
+    },
     "loadFailed": "Tidak dapat memuat pelacakan",
     "notYet": "Informasi pelacakan belum tersedia.",
     "facts": {

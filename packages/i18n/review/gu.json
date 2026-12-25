@@ -43247,6 +43247,9 @@
   "checkout.paypal.errors.currency": "claude (session translation)",
   "checkout.paypal.errors.unavailable": "claude (session translation)",
   "checkout.paypal.errors.declined": "claude (session translation)",
+  "mobile.accountHome.company.taxId": "claude (session translation)",
+  "mobile.tracking.manual.carrier": "claude (session translation)",
+  "mobile.tracking.manual.number": "claude (session translation)",
   "controller.ecom.studio.brief.abroad.sell": "claude (session translation)",
   "controller.ecom.studio.brief.abroad.audience": "claude (session translation)",
   "controller.ecom.studio.brief.abroad.notes": "claude (session translation)"

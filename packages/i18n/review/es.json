@@ -32827,6 +32827,9 @@
   "ui.warnings.flammable": "claude-opus-5-5",
   "ui.warnings.fragile": "claude-opus-5-5",
   "ui.warnings.hazardous": "claude-opus-5-5",
+  "mobile.accountHome.company.taxId": "claude (session translation)",
+  "mobile.tracking.manual.carrier": "claude (session translation)",
+  "mobile.tracking.manual.number": "claude (session translation)",
   "controller.ecom.studio.brief.abroad.sell": "claude (session translation)",
   "controller.ecom.studio.brief.abroad.audience": "claude (session translation)",
   "controller.ecom.studio.brief.abroad.notes": "claude (session translation)"

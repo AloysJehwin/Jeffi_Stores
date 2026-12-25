@@ -342,6 +342,7 @@
     },
     "company": {
       "industry": "Secteur d'activité",
+      "taxId": "Numéro d'identification fiscale",
       "address": "Adresse",
       "fallbackName": "Votre entreprise",
       "account": "Compte professionnel",
@@ -1949,6 +1950,10 @@
       "received": "Reçu"
     },
     "history": "Historique de l'expédition",
+    "manual": {
+      "carrier": "Transporteur : <v>{carrier}</v>",
+      "number": "Numéro de suivi : <v>{number}</v>"
+    },
     "loadFailed": "Impossible de charger le suivi",
     "notYet": "Les informations de suivi ne sont pas encore disponibles.",
     "facts": {

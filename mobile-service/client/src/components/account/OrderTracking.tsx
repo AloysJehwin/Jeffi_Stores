@@ -1,10 +1,11 @@
 import { useState } from 'react'
-import { ScrollView, View } from 'react-native'
+import { Linking, ScrollView, View } from 'react-native'
 import { useQuery } from '@tanstack/react-query'
 import { Check } from 'lucide-react-native'
 import { useTranslations } from 'use-intl'
 import { getTracking, type TrackingData, type TrackingScan } from '../../api/account'
 import { getTranslations } from '../../i18n'
+import { ltr } from '../../i18n/bidi'
 import { fmtDate } from '../../lib/format'
 import { status } from '../../theme'
 import { Badge, Caption, Divider, ModalSheet, Skeleton, Text, TextButton, type Tone } from '../../ui'
@@ -210,6 +211,7 @@ export default function OrderTracking({ orderId, trackPath = 'track' }: { orderI
   const dbRank = RANK[fromDb?.toUpperCase() ?? ''] ?? 0
   const displayType = dbRank > apiRank ? fromDb : (fromApi ?? fromDb)
   const latest = tracking.scans?.[0]
+  const link = tracking.manual && /^https?:\/\//i.test(tracking.trackingUrl ?? '') ? tracking.trackingUrl! : null
 
   const facts = [
     tracking.origin && { k: tr('facts.origin'), v: tracking.origin },
@@ -224,9 +226,32 @@ export default function OrderTracking({ orderId, trackPath = 'track' }: { orderI
       <Timeline tracking={tracking} />
       <View className="flex-row flex-wrap items-start gap-3">
         <Badge label={label(displayType)} tone={badge(displayType)} />
-        <Text className="text-sm text-foreground-secondary">
-          AWB: <Text className="font-mono text-foreground">{tracking.awb}</Text>
-        </Text>
+        {tracking.manual ? (
+          <View className="shrink gap-0.5">
+            {tracking.carrier ? (
+              <Text className="text-sm text-foreground-secondary">
+                {tr.rich('manual.carrier', { carrier: tracking.carrier, v: chunks => <Text className="text-sm text-foreground">{chunks}</Text> })}
+              </Text>
+            ) : null}
+            <Text className="text-sm text-foreground-secondary">
+              {tr.rich('manual.number', {
+                number: ltr(tracking.awb),
+                v: chunks =>
+                  link ? (
+                    <Text accessibilityRole="link" onPress={() => Linking.openURL(link)} className="font-mono text-sm text-accent-600 underline dark:text-accent-400">
+                      {chunks}
+                    </Text>
+                  ) : (
+                    <Text className="font-mono text-sm text-foreground">{chunks}</Text>
+                  ),
+              })}
+            </Text>
+          </View>
+        ) : (
+          <Text className="text-sm text-foreground-secondary">
+            AWB: <Text className="font-mono text-foreground">{tracking.awb}</Text>
+          </Text>
+        )}
       </View>
       {!!tracking.status && <Text className="text-sm text-foreground leading-relaxed">{tracking.status.replace(/<br\s*\/?>/gi, ' ')}</Text>}
       {facts.length > 0 && (

@@ -342,6 +342,7 @@
     },
     "company": {
       "industry": "ઉદ્યોગ",
+      "taxId": "ટેક્સ આઈડી",
       "address": "સરનામું",
       "fallbackName": "તમારી કંપની",
       "account": "બિઝનેસ એકાઉન્ટ",
@@ -1949,6 +1950,10 @@
       "received": "મળ્યું"
     },
     "history": "શિપમેન્ટ ઇતિહાસ",
+    "manual": {
+      "carrier": "કુરિયર: <v>{carrier}</v>",
+      "number": "ટ્રેકિંગ નંબર: <v>{number}</v>"
+    },
     "loadFailed": "ટ્રૅકિંગ લોડ કરી શકાયું નહીં",
     "notYet": "ટ્રૅકિંગ માહિતી હજી ઉપલબ્ધ નથી.",
     "facts": {

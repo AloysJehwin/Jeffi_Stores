@@ -7,6 +7,7 @@ import { SectionHeading } from '../layout'
 import { orderStatusLabel } from '../../account/ui'
 import { useBusiness } from '../../account/hooks'
 import { dateFormat, money } from '../../../lib/format'
+import { useStoreIsIndia } from '../../../stores/regionStore'
 import { businessSettings, useBusinessHome } from './useBusinessHome'
 import type { SectionProps } from '../../../types/home'
 import { ltr } from '../../../i18n/bidi'
@@ -32,6 +33,8 @@ export default function BusinessAccount({ section, data }: SectionProps) {
   const router = useRouter()
   const tr = useTranslations('mobile.businessHome.account')
   const common = useTranslations('common')
+  const card = useTranslations('mobile.accountHome.company')
+  const isIndia = useStoreIsIndia()
   const { profile } = useBusiness()
   const { data: home } = useBusinessHome(section, data)
   if (!home) return null
@@ -69,7 +72,7 @@ export default function BusinessAccount({ section, data }: SectionProps) {
             </View>
             <View className="flex-1">
               {company ? <Text numberOfLines={2} className="text-base font-bold text-foreground">{company}</Text> : null}
-              {gst ? <Caption className="mt-0.5 font-mono">GSTIN {gst}</Caption> : null}
+              {gst ? <Caption className="mt-0.5 font-mono">{isIndia ? 'GSTIN' : card('taxId')} {ltr(gst)}</Caption> : null}
             </View>
           </Card>
         ) : null}

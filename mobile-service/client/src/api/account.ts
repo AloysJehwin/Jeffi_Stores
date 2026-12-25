@@ -363,6 +363,10 @@ export interface TrackingData {
   origin: string | null
   destination: string | null
   scans: TrackingScan[]
+  /** The store's own carrier: who brings it, and the carrier's tracking page. */
+  manual?: boolean
+  carrier?: string | null
+  trackingUrl?: string | null
   orderType?: string | null
   reverseInTransit?: boolean
 }

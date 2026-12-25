@@ -7718,5 +7718,8 @@
   "ui.units.set": "claude-opus-5-5",
   "ui.warnings.flammable": "claude-opus-5-5",
   "ui.warnings.fragile": "claude-opus-5-5",
-  "ui.warnings.hazardous": "claude-opus-5-5"
+  "ui.warnings.hazardous": "claude-opus-5-5",
+  "mobile.accountHome.company.taxId": "claude (session translation)",
+  "mobile.tracking.manual.carrier": "claude (session translation)",
+  "mobile.tracking.manual.number": "claude (session translation)"
 }

@@ -342,6 +342,7 @@
     },
     "company": {
       "industry": "Branche",
+      "taxId": "Steuernummer",
       "address": "Adresse",
       "fallbackName": "Ihr Unternehmen",
       "account": "Geschäftskundenkonto",
@@ -1949,6 +1950,10 @@
       "received": "Erhalten"
     },
     "history": "Sendungsverlauf",
+    "manual": {
+      "carrier": "Versanddienstleister: <v>{carrier}</v>",
+      "number": "Sendungsnummer: <v>{number}</v>"
+    },
     "loadFailed": "Sendungsverfolgung konnte nicht geladen werden",
     "notYet": "Sendungsverfolgungsdaten sind noch nicht verfügbar.",
     "facts": {
