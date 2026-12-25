@@ -294,7 +294,7 @@ export default function ScanClient() {
           <button
             onClick={startCamera}
             data-tour="scan.start"
-            className="w-full max-w-xs py-4 bg-secondary-500 hover:bg-secondary-600 active:bg-secondary-700 text-white font-semibold rounded-2xl text-lg transition-colors"
+            className="w-full max-w-xs py-4 max-md:py-0 max-md:h-control bg-secondary-500 hover:bg-secondary-600 active:bg-secondary-700 text-white font-semibold rounded-2xl text-lg transition-colors"
           >
             {t('scan.start')}
           </button>
@@ -616,7 +616,7 @@ export default function ScanClient() {
           </div>
           <button
             onClick={reset}
-            className="w-full max-w-xs py-4 bg-secondary-500 hover:bg-secondary-600 text-white font-semibold rounded-2xl text-lg transition-colors"
+            className="w-full max-w-xs py-4 max-md:py-0 max-md:h-control bg-secondary-500 hover:bg-secondary-600 text-white font-semibold rounded-2xl text-lg transition-colors"
           >
             {t('scan.scanNext')}
           </button>

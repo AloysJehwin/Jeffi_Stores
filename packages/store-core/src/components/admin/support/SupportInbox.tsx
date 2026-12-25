@@ -240,7 +240,7 @@ export default function SupportInbox({ initialId, initialFilter, me }: { initial
                 aria-label={t('support.newChat.title')}
                 title={t('support.newChat.title')}
                 data-tour="support.newChat"
-                className={`flex h-control w-8 shrink-0 items-center justify-center rounded-full max-md:relative max-md:hit-44 ${newChat ? 'bg-primary-500 text-white' : 'bg-primary-500/10 text-primary-700 hover:bg-primary-500/20 dark:text-primary-300'}`}
+                className={`flex h-control w-8 max-md:w-control shrink-0 items-center justify-center rounded-full max-md:relative max-md:hit-44 ${newChat ? 'bg-primary-500 text-white' : 'bg-primary-500/10 text-primary-700 hover:bg-primary-500/20 dark:text-primary-300'}`}
               >
                 <Plus className="h-5 w-5" />
               </button>

@@ -36,7 +36,7 @@ const WIDE = '(min-width: 1400px)'
 const isWide = () => typeof window !== 'undefined' && !!window.matchMedia?.(WIDE).matches
 
 const headBtn = (on = false) =>
-  `flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${on ? 'bg-primary-500 text-white' : 'bg-primary-500/10 text-primary-700 hover:bg-primary-500/20 dark:text-primary-300'}`
+  `flex h-8 w-8 max-md:size-control shrink-0 items-center justify-center rounded-full ${on ? 'bg-primary-500 text-white' : 'bg-primary-500/10 text-primary-700 hover:bg-primary-500/20 dark:text-primary-300'}`
 
 const VIEWS: { id: TeamView; label: string; icon: typeof MessageCircle }[] = [
   { id: 'chat', label: 'Chats', icon: MessageCircle },

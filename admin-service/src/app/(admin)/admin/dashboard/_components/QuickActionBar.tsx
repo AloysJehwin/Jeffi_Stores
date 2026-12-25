@@ -67,7 +67,7 @@ export default function QuickActionBar({ primary, more, host }: { primary: Actio
             aria-expanded={expanded}
             aria-label={expanded ? t('dashboard.quickBar.fewer') : t('dashboard.quickBar.more')}
             title={expanded ? t('dashboard.quickBar.fewer') : t('dashboard.quickBar.more')}
-            className="relative hit-44 flex items-center gap-1 px-3 py-1 text-xs text-foreground-muted hover:text-foreground transition-colors rounded-full hover:bg-surface-secondary"
+            className="relative hit-44 flex items-center gap-1 px-3 py-1 max-md:size-control max-md:justify-center max-md:px-0 text-xs text-foreground-muted hover:text-foreground transition-colors rounded-full hover:bg-surface-secondary"
           >
             <ChevronDown aria-hidden className={`w-4 h-4 transition-transform ${expanded ? 'rotate-180' : ''}`} />
           </button>
