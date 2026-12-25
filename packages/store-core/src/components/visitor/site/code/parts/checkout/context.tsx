@@ -23,6 +23,7 @@ import type { ShownPrior } from '@/lib/catalog/prior-price-shared'
 import { roundStoreCents, roundStoreLine } from '@/lib/orders/store-money'
 import { cartLineTotal } from '@/lib/orders/cart-line-price'
 import { useCheckoutTax, type CheckoutTax } from '@/components/shared/CheckoutTax'
+import { openStripeCheckout, useStripeAvailable } from '@/components/shared/StripePayRow'
 
 // The checkout page's state and the whole payment flow, shared by the built-in checkout and the AI-placed checkout
 // parts. Moved unchanged from the old CheckoutClient: intent and buy-now loading, address and shipping rates, coupon,
@@ -89,8 +90,10 @@ export interface CheckoutParts {
   /** Abroad, a delivery across a customs border: duties may be collected on delivery (DAP). */
   dutyNotice?: boolean
   hasDigital: boolean
-  paymentMethod: PaymentChoice
-  choosePayment: (v: PaymentChoice) => void
+  paymentMethod: PaymentChoice | 'stripe'
+  choosePayment: (v: PaymentChoice | 'stripe') => void
+  /** Card through the store's own Stripe account (abroad only, off unless switched on). */
+  stripeOn: boolean
   isRazorpayEnabled: boolean
   upiEnabled: boolean
   upi: ReturnType<typeof useUpiPayment>
@@ -185,7 +188,7 @@ function CheckoutRoot({ children, builtInPayment }: { children: ReactNode; built
   const [address, setAddress] = useState<any>(null)
   const [isLoadingAddress, setIsLoadingAddress] = useState(true)
   const [notes, setNotes] = useState('')
-  const [paymentMethod, setPaymentMethod] = useState<PaymentChoice>(upiEnabled ? 'upi' : isRazorpayEnabled ? 'razorpay' : 'cod')
+  const [paymentMethod, setPaymentMethod] = useState<PaymentChoice | 'stripe'>(upiEnabled ? 'upi' : isRazorpayEnabled ? 'razorpay' : 'cod')
   // Once the customer picks a method the UPI default stops re-applying.
   const payTouched = useRef(false)
   const upi = useUpiPayment({ returnTo: '/account/orders' })
@@ -443,6 +446,7 @@ function CheckoutRoot({ children, builtInPayment }: { children: ReactNode; built
   // Outside India the store's shipping zones price delivery, found by the address's country.
   const storeRegion = useStoreConfig().region
   const abroad = storeRegion?.isIndia === false
+  const stripeOn = useStripeAvailable(abroad)
   const rateCountryOf = (a: any): string => (abroad && a ? addressCountry(a) : '')
 
   const fetchShipping = (postalCode: string, country = '') => {
@@ -537,15 +541,19 @@ function CheckoutRoot({ children, builtInPayment }: { children: ReactNode; built
       (isBuyNow || (cartItems.length > 0 && cartItems.every((i: any) => i.products?.is_cod_allowed !== false)))
     const methods = isManualSiteEnabled && !hasDigital ? (storeManualMethods ?? []) : []
     const offline = codOk ? 'cod' : isBankSiteEnabled && !hasDigital ? 'bank_transfer' : methods[0] ? manualChoice(methods[0].id) : null
+    const card = stripeOn ? 'stripe' : null
     const manualId = manualMethodIdOf(paymentMethod)
-    if (paymentMethod === 'upi' && !upiEnabled) setPaymentMethod(isRazorpayEnabled ? 'razorpay' : (offline ?? 'upi'))
+    if (paymentMethod === 'stripe' && !stripeOn) setPaymentMethod(upiEnabled ? 'upi' : isRazorpayEnabled ? 'razorpay' : (offline ?? 'stripe'))
+    else if (paymentMethod === 'upi' && !upiEnabled) setPaymentMethod(isRazorpayEnabled ? 'razorpay' : (offline ?? 'upi'))
     else if (paymentMethod === 'razorpay' && !isRazorpayEnabled) setPaymentMethod(upiEnabled ? 'upi' : (offline ?? 'razorpay'))
     else if (paymentMethod === 'cod' && !codOk) setPaymentMethod(upiEnabled ? 'upi' : isRazorpayEnabled ? 'razorpay' : (offline ?? 'cod'))
     else if (paymentMethod === 'bank_transfer' && !(isBankSiteEnabled && !hasDigital)) setPaymentMethod(upiEnabled ? 'upi' : isRazorpayEnabled ? 'razorpay' : (offline ?? 'bank_transfer'))
     else if (manualId && !methods.some(m => m.id === manualId)) setPaymentMethod(upiEnabled ? 'upi' : isRazorpayEnabled ? 'razorpay' : (offline ?? paymentMethod))
     // UPI is the default; adopt it when the flag arrives after first render, unless the customer already chose.
     else if (upiEnabled && paymentMethod !== 'upi' && !payTouched.current) setPaymentMethod('upi')
-  }, [paymentMethod, isRazorpayEnabled, isCodSiteEnabled, isBankSiteEnabled, isBuyNow, cartItems, hasDigital, upiEnabled, isManualSiteEnabled, storeManualMethods])
+    // Abroad with no other online method, the card is the default until the customer chooses.
+    else if (card && !upiEnabled && !isRazorpayEnabled && paymentMethod !== 'stripe' && !payTouched.current) setPaymentMethod(card)
+  }, [paymentMethod, isRazorpayEnabled, isCodSiteEnabled, isBankSiteEnabled, isBuyNow, cartItems, hasDigital, upiEnabled, isManualSiteEnabled, storeManualMethods, stripeOn])
 
   // Start errors surface as toasts; the manual dialog shows its own confirm errors.
   useEffect(() => {
@@ -834,6 +842,7 @@ function CheckoutRoot({ children, builtInPayment }: { children: ReactNode; built
 
     if (
       noPaymentMethod ||
+      (paymentMethod === 'stripe' && !stripeOn) ||
       (paymentMethod === 'upi' && !upiEnabled) ||
       (paymentMethod === 'razorpay' && !isRazorpayEnabled) ||
       (paymentMethod === 'cod' && !codAvailable) ||
@@ -846,7 +855,7 @@ function CheckoutRoot({ children, builtInPayment }: { children: ReactNode; built
     }
 
     try {
-      if (paymentMethod === 'razorpay' || paymentMethod === 'upi') {
+      if (paymentMethod === 'razorpay' || paymentMethod === 'upi' || paymentMethod === 'stripe') {
         const draftBody: any = {
           mode: isBuyNow ? 'buyNow' : 'cart',
           addressId: searchParams.get('addressId'),
@@ -890,6 +899,20 @@ function CheckoutRoot({ children, builtInPayment }: { children: ReactNode; built
         }
         if (!draftRes.ok) throw new Error(draftData.error || t('checkoutScreen.toast.startFailed'))
 
+        if (paymentMethod === 'stripe') {
+          // Leaves for Stripe's page; the webhook makes the order, the return page only shows it.
+          const failed = await openStripeCheckout({
+            draftToken: draftData.draftToken,
+            ordersPath: localizedHref('/account/orders'),
+            cancelPath: `${window.location.pathname}${window.location.search}`,
+            locale: document.documentElement.lang || undefined,
+          })
+          if (failed != null) {
+            setError(failed || t('checkoutScreen.toast.startFailed'))
+            setIsSubmitting(false)
+          }
+          return
+        }
         if (paymentMethod === 'upi') {
           // PhonePe leaves the page; manual opens the UTR dialog (the draft commits on confirm).
           const started = await upi.start({ purpose: 'order_draft', draftToken: draftData.draftToken })
@@ -1005,12 +1028,13 @@ function CheckoutRoot({ children, builtInPayment }: { children: ReactNode; built
   const manualMethods = isManualSiteEnabled && !hasDigital ? (storeManualMethods ?? []) : []
   const chosenManualId = manualMethodIdOf(paymentMethod)
   const chosenManual = chosenManualId ? (manualMethods.find(m => m.id === chosenManualId) ?? null) : null
-  const noPaymentMethod = !isRazorpayEnabled && !codAvailable && !bankAvailable && !upiEnabled && manualMethods.length === 0
-  const isOnlinePay = paymentMethod === 'razorpay' || paymentMethod === 'upi'
+  const noPaymentMethod = !isRazorpayEnabled && !codAvailable && !bankAvailable && !upiEnabled && manualMethods.length === 0 && !stripeOn
+  const isOnlinePay = paymentMethod === 'razorpay' || paymentMethod === 'upi' || paymentMethod === 'stripe'
   const submitDisabled =
     isSubmitting ||
     !serviceable ||
     storeTax.pending ||
+    (paymentMethod === 'stripe' && !stripeOn) ||
     (paymentMethod === 'upi' && !upiEnabled) ||
     (paymentMethod === 'razorpay' && (!isRazorpayEnabled || !razorpayLoaded)) ||
     (paymentMethod === 'cod' && !codAvailable) ||
@@ -1031,7 +1055,7 @@ function CheckoutRoot({ children, builtInPayment }: { children: ReactNode; built
     }).finally(() => setPendingVerify(null))
   }
 
-  const choosePayment = (v: PaymentChoice) => {
+  const choosePayment = (v: PaymentChoice | 'stripe') => {
     payTouched.current = true
     setPaymentMethod(v)
   }
@@ -1063,6 +1087,7 @@ function CheckoutRoot({ children, builtInPayment }: { children: ReactNode; built
     hasDigital,
     paymentMethod,
     choosePayment,
+    stripeOn,
     isRazorpayEnabled,
     upiEnabled,
     upi,

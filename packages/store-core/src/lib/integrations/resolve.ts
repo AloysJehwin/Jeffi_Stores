@@ -409,6 +409,19 @@ export async function storedPhonePeCreds(tenantId: string): Promise<PhonePeCreds
   }
 }
 
+/** A store's own Stripe account (tenant_integration_credentials 'stripe'): a restricted key and the webhook signing
+ * secret. There is no platform key to fall back to. Whether the key may be used now is lib/payments/stripe's call. */
+export interface StripeCreds {
+  restricted_key: string
+  webhook_secret?: string
+}
+
+export async function storedStripeCreds(tenantId: string): Promise<StripeCreds | null> {
+  const cfg = await tenantConfigFor(tenantId, 'stripe')
+  if (!cfg?.restricted_key) return null
+  return { restricted_key: String(cfg.restricted_key), webhook_secret: cfg.webhook_secret ? String(cfg.webhook_secret) : undefined }
+}
+
 const OWN_RZP_TTL_MS = 30_000
 const ownRzp = new Map<string, { own: boolean; at: number }>()
 

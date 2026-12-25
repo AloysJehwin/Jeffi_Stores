@@ -268,6 +268,8 @@ export default async function OrderDetailsPage({
   const razorpayPaid =
     !!order.original_order_id ||
     (order.payments ?? []).some((p: any) => p.payment_gateway === 'razorpay' && p.status === 'completed' && p.transaction_id)
+  // A card on the store's own Stripe account refunds through the same route (refundAcrossPayments).
+  const stripePaid = (order.payments ?? []).some((p: any) => p.payment_gateway === 'stripe' && p.status === 'completed' && p.transaction_id)
   const showRetryEmailButton =
     (order.payment_status === 'failed' || order.payment_status === 'unpaid') &&
     !upiPending &&
@@ -813,7 +815,7 @@ export default async function OrderDetailsPage({
                 orderNumber={order.order_number || order.id.slice(0, 8)}
                 amount={refundableAmount}
                 isReturn={order.status === 'returned'}
-                gateway={order.payment_status === 'paid' && razorpayPaid}
+                gateway={order.payment_status === 'paid' && (razorpayPaid || stripePaid)}
               />
             )}
 
@@ -828,7 +830,7 @@ export default async function OrderDetailsPage({
                 endpoint={`/api/admin/orders/${order.id}/adjustments/${r.id}/refund${r.legacy ? '?legacy=1' : ''}`}
                 heading={t('orders.adjust.refundHeading')}
                 description={t('orders.view.changeRefundDescription')}
-                gateway={razorpayPaid}
+                gateway={razorpayPaid || stripePaid}
               />
             ))}
 

@@ -22,7 +22,8 @@ import { cartLineAddonInput, insertOrderAddons, resolveLineAddons, type Resolved
 import { unitScopeSql } from '@jeffi/api-contracts/src/selling-units'
 import { getStoreRegion } from '@/lib/region/store-region-server'
 import { INDIA_REGION } from '@/lib/region/store-region'
-import { roundStoreLine, roundStoreMoney } from '@/lib/orders/store-money'
+import { moneyCurrency, roundStoreLine, roundStoreMoney } from '@/lib/orders/store-money'
+import { currencyDigits, fromMinorUnits } from '@jeffi/i18n'
 import { taxOrder } from '@/lib/tax/order-tax'
 import { ShippingRefused } from '@/lib/shipping/zones'
 import { cartLineTotal, cartLineUnitPrice } from '@/lib/orders/cart-line-price'
@@ -917,7 +918,8 @@ export async function commitOrder(input: CartCommitInput | BuyNowCommitInput, ho
         [
           created.id,
           input.paymentRecord.paymentId,
-          (input.paymentRecord.amountPaise / 100).toFixed(2),
+          // Smallest unit to the amount: paise read exactly as before, yen stay whole.
+          fromMinorUnits(input.paymentRecord.amountPaise, moneyCurrency(currency)).toFixed(currencyDigits(moneyCurrency(currency))),
           JSON.stringify(
             input.paymentRecord.gatewayResponse ?? {
               razorpay_order_id: input.paymentRecord.gatewayOrderId,

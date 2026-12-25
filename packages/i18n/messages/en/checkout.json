@@ -1,4 +1,20 @@
 {
+  "stripe": {
+    "title": "Card",
+    "hint": "Pay by card on Stripe's secure page. Your order is confirmed as soon as the payment goes through.",
+    "processing": "Your payment is being confirmed. The order appears here in a moment.",
+    "errors": {
+      "unauthorized": "Please sign in again.",
+      "invalid_draft": "Your checkout expired. Please review your order and try again.",
+      "forbidden": "This checkout belongs to another account.",
+      "cart_empty": "Your cart is empty.",
+      "cart_changed": "Your cart changed. Please review your order and try again.",
+      "cart_limit": "Your cart is over the limit.",
+      "stock": "Something in your cart is out of stock.",
+      "zero_total": "The order total must be more than zero.",
+      "unavailable": "Card payment isn't available right now. Choose another way to pay."
+    }
+  },
   "addons": {
     "title": "Services & warranty",
     "lineTotal": "Services & cover on this item: {amount}",

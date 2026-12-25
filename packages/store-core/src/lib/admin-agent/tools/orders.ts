@@ -15,6 +15,7 @@ import { computeRefundableAmount, externalRefundCeiling, refundCapacity } from '
 import {
   EXTERNAL_REFUND_METHODS,
   RAZORPAY_ONLY_METHODS,
+  WEBHOOK_ONLY_METHODS,
   externalRefundLabel,
   parseExternalRefund,
   type ExternalRefundMethod,
@@ -582,7 +583,7 @@ async function refundOptions(o: OrderRow): Promise<RefundOptions> {
   const suggested = o.status === 'returned' || o.status === 'cancelled' ? refundable : Number(o.total_amount)
   const razorpayPaid = !!o.original_order_id || payments.length > 0
   const methods = (Object.keys(EXTERNAL_REFUND_METHODS) as ExternalRefundMethod[]).filter(
-    m => !RAZORPAY_ONLY_METHODS.includes(m) || (razorpayPaid && ceilingPaid !== null)
+    m => (!RAZORPAY_ONLY_METHODS.includes(m) || (razorpayPaid && ceilingPaid !== null)) && !WEBHOOK_ONLY_METHODS.includes(m)
   )
 
   const changeRefunds = await queryMany<{ id: string; amount: string; legacy: boolean }>(
@@ -669,7 +670,7 @@ const propose_refund_order: ToolDef = {
     properties: {
       orderId: { type: 'string', description: 'Order UUID.' },
       orderNumber: { type: 'string', description: 'Alternative to orderId.' },
-      method: { type: 'string', description: `razorpay | ${Object.keys(EXTERNAL_REFUND_METHODS).join(' | ')}` },
+      method: { type: 'string', description: `razorpay | ${(Object.keys(EXTERNAL_REFUND_METHODS) as ExternalRefundMethod[]).filter(m => !WEBHOOK_ONLY_METHODS.includes(m)).join(' | ')}` },
       amount: { type: 'number', description: 'Optional. Defaults to the full refundable amount. Razorpay always refunds the full refundable amount.' },
       reason: { type: 'string', description: 'Required: why the refund is made (audit log; also the note on external refunds).' },
       notes: { type: 'string', description: 'Optional extra detail.' },

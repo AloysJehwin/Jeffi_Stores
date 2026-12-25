@@ -89,7 +89,7 @@ import { defaultsForCountry } from '@/lib/region/store-region'
 
 const PUNE = { id: 'a1', full_name: 'Test Person', address_line1: '1 Road', city: 'Pune', state: 'MH', postal_code: '411001', country: 'IN', phone: '999' }
 const calls: { url: string; body: any }[] = []
-const server = { address: PUNE as Record<string, unknown>, rate: {} as Record<string, unknown> }
+const server = { address: PUNE as Record<string, unknown>, rate: {} as Record<string, unknown>, stripe: false }
 beforeEach(() => {
   calls.length = 0
   push.mockReset()
@@ -97,6 +97,7 @@ beforeEach(() => {
   cfg.region = undefined
   server.address = PUNE
   server.rate = { charge: 40, codFee: 0, serviceable: true }
+  server.stripe = false
   vi.stubGlobal(
     'fetch',
     vi.fn(async (url: string, init?: RequestInit) => {
@@ -108,6 +109,9 @@ beforeEach(() => {
         : url === '/api/user/addresses' ? { addresses: [server.address] }
         : url === '/api/shipping/rate' ? server.rate
         : url === '/api/orders/create' ? { order: { id: 'o1' } }
+        : url === '/api/stripe/status' ? { available: server.stripe }
+        : url === '/api/orders/draft' ? { draftToken: 'dt1' }
+        : url === '/api/stripe/checkout' ? { url: 'https://checkout.stripe.com/c/pay/cs_test_1' }
         : {}
       return { ok: true, status: 200, json: async () => json }
     })
@@ -208,6 +212,29 @@ describe('checkout for a store abroad', () => {
     render(<CheckoutView />)
     expect(await screen.findByRole('button', { name: /place order — pay on delivery/i })).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Order and pay' })).toBeNull()
+  })
+
+  it('pays by card on Stripe\'s page when the store has it connected, still saying Order and pay', async () => {
+    const assign = vi.fn()
+    vi.stubGlobal('location', { ...window.location, pathname: '/checkout', search: '', assign })
+    cfg.region = GERMANY
+    server.stripe = true
+    render(<CheckoutView />)
+    const row = await screen.findByTestId('stripe-pay-row')
+    fireEvent.click(row.querySelector('input')!)
+    const btn = await screen.findByRole('button', { name: 'Order and pay' })
+    fireEvent.submit(btn.closest('form')!)
+    await waitFor(() => expect(assign).toHaveBeenCalledWith('https://checkout.stripe.com/c/pay/cs_test_1'))
+    expect(calls.find(c => c.url === '/api/stripe/checkout')!.body).toMatchObject({ draftToken: 'dt1', ordersPath: '/account/orders' })
+    expect(calls.some(c => c.url === '/api/orders/create')).toBe(false)
+  })
+
+  it('never offers the card to an Indian store', async () => {
+    server.stripe = true
+    render(<CheckoutView />)
+    expect(await screen.findByText('Test Person')).toBeTruthy()
+    expect(screen.queryByTestId('stripe-pay-row')).toBeNull()
+    expect(calls.some(c => c.url === '/api/stripe/status')).toBe(false)
   })
 
   it('says why the zones refuse an address, never a pincode', async () => {

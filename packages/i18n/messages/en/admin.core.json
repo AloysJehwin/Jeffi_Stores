@@ -1,6 +1,20 @@
 {
   "api": {
     "integrations": {
+      "stripe": {
+        "ownerOnly": "Only the owner can change the Stripe account.",
+        "notConnected": "No Stripe account is connected.",
+        "testOk": "Stripe accepted the key.",
+        "keyRefused": "Stripe refused the key: {reason}",
+        "badWebhookSecret": "The webhook signing secret starts with whsec_.",
+        "webhookSecretRequired": "Paste the webhook signing secret from Stripe.",
+        "key": {
+          "off": "Card payments through Stripe are not available.",
+          "secret_key": "That is a secret key. Create a restricted key (rk_) with only the permissions listed.",
+          "not_restricted": "Paste a restricted key: it starts with rk_.",
+          "wrong_mode": "This key is for the other Stripe mode. Use a key of the mode shown on the card."
+        }
+      },
       "phonePeOwnerOnly": "Only the owner can change the PhonePe credentials.",
       "razorpayCentralKeys": "This store collects on the central account; its Razorpay keys are not set here.",
       "razorpayOwnerOnly": "Only the store owner can change the Razorpay keys.",
@@ -3916,6 +3930,36 @@
     }
   },
   "integrations": {
+    "stripe": {
+      "title": "Stripe (cards)",
+      "subtitle": "Shoppers pay by card on Stripe's page; the money goes to your own Stripe account.",
+      "testMode": "Test mode",
+      "connected": "Connected",
+      "notConnected": "Not connected",
+      "key": "Key",
+      "keyWrongMode": "This key doesn't match the current Stripe mode, so checkout doesn't offer Stripe.",
+      "secretMissing": "The webhook signing secret is missing: paid orders can't be recorded.",
+      "permissionsTitle": "Create a restricted key in Stripe with these permissions and nothing else:",
+      "webhookTitle": "In Stripe, add a webhook endpoint with this address:",
+      "eventsTitle": "and send it these events:",
+      "copy": "Copy",
+      "keyLabel": "Restricted key",
+      "keyHintTest": "Starts with rk_test_. A secret key (sk_) is refused.",
+      "keyHintLive": "Starts with rk_live_. A secret key (sk_) is refused.",
+      "secretLabel": "Webhook signing secret",
+      "secretHint": "Starts with whsec_, shown on the webhook endpoint in Stripe.",
+      "secretKeep": "Leave empty to keep the saved secret.",
+      "ownerOnly": "Only the store's owner can connect Stripe.",
+      "save": "Save",
+      "saved": "Stripe is connected.",
+      "saveFailed": "Could not save. Try again.",
+      "test": "Test connection",
+      "testFailed": "The test failed.",
+      "replace": "Replace key",
+      "disconnect": "Disconnect",
+      "disconnectConfirm": "Disconnect Stripe? Checkout stops offering card payments at once.",
+      "disconnected": "Stripe is disconnected."
+    },
     "ownApp": {
       "labels": {
         "google": "Google OAuth client",

@@ -11,7 +11,7 @@ import { RequireWrite } from '@/contexts/AdminScopesContext'
 import AdminSelect from '@/components/admin/AdminSelect'
 import Toggle from '@/components/ui/Toggle'
 import { FormButton, FormField, MoneyInput, TextArea, TextInput } from '@/components/admin/kit/form'
-import { EXTERNAL_REFUND_METHODS, RAZORPAY_ONLY_METHODS, type ExternalRefundMethod } from '@/lib/payments/external-refund'
+import { EXTERNAL_REFUND_METHODS, RAZORPAY_ONLY_METHODS, WEBHOOK_ONLY_METHODS, type ExternalRefundMethod } from '@/lib/payments/external-refund'
 
 interface ExternalRefundFormProps {
   endpoint: string
@@ -38,7 +38,7 @@ export default function ExternalRefundForm({ endpoint, amount, razorpayPaid, amo
     upi: t('orders.externalRefund.hintUpi'),
     cheque: t('orders.externalRefund.hintCheque'),
   }
-  const methods = (Object.keys(EXTERNAL_REFUND_METHODS) as ExternalRefundMethod[]).filter(m => (razorpayPaid || !RAZORPAY_ONLY_METHODS.includes(m)) && (india || m !== 'upi'))
+  const methods = (Object.keys(EXTERNAL_REFUND_METHODS) as ExternalRefundMethod[]).filter(m => (razorpayPaid || !RAZORPAY_ONLY_METHODS.includes(m)) && (india || m !== 'upi') && !WEBHOOK_ONLY_METHODS.includes(m))
   const [method, setMethod] = useState<ExternalRefundMethod>(methods[0])
   const [reference, setReference] = useState('')
   const [note, setNote] = useState('')

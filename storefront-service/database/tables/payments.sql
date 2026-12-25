@@ -11,6 +11,7 @@ CREATE TABLE public.pending_payment_intents (
     user_id uuid NOT NULL,
     amount_paise integer NOT NULL,
     committed boolean DEFAULT false NOT NULL,
+    currency text DEFAULT 'INR'::text NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     CONSTRAINT pending_payment_intents_pkey PRIMARY KEY (id),
     CONSTRAINT pending_payment_intents_razorpay_order_id_key UNIQUE (razorpay_order_id)

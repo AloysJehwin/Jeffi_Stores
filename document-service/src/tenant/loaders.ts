@@ -8,7 +8,7 @@ import { localeColumns, QUOTATION_RECIPIENT } from '../lib/doc-text'
 import { getStoreRegion } from '../lib/store-region'
 import { inDocumentLanguage } from '../lib/item-names'
 import { loadAddonRows, withAddonLines } from '../lib/invoice-addons'
-import { invoiceDispatch, manualMethodName } from '../lib/invoice-dispatch'
+import { gatewayMethodName, invoiceDispatch, manualMethodName } from '../lib/invoice-dispatch'
 import { businessBuyer } from '../lib/business-buyer'
 import { lineUnitJoinSql } from '../lib/selling-unit'
 import { unitDefaultOrderSql, unitScopeSql } from '@jeffi/api-contracts'
@@ -45,8 +45,9 @@ export async function loadInvoice(token: string) {
   if (!order) return null
   const items = await queryMany<any>(`SELECT * FROM order_items WHERE order_id = $1 ORDER BY created_at`, [order.id])
   const settings = await businessSettings()
-  const payment_method_name = await manualMethodName(order)
-  const { company, taxId } = await businessBuyer(order, await getStoreRegion())
+  const region = await getStoreRegion()
+  const payment_method_name = (await manualMethodName(order)) ?? (region.isIndia ? null : await gatewayMethodName(order))
+  const { company, taxId } = await businessBuyer(order, region)
   return { order: { ...order, payment_method_name, buyer_company: company, buyer_tax_id: taxId }, items, settings }
 }
 

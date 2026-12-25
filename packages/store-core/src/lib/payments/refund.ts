@@ -48,7 +48,8 @@ export function refundCapacity(p: { amount: number | string; gateway_response: u
  * Partially refund `amount` across the order's completed gateway payments (the original charge and any
  * top-ups). Razorpay: on the account that collected each payment, with the Route clawback
  * per refund. PhonePe (UPI): its refund API on the account that collected. A manual UPI transfer has no
- * gateway to refund through: it is left for an external refund and the error says so.
+ * gateway to refund through: it is left for an external refund and the error says so. Stripe: its refund API on
+ * the store's own account, the amount in the payment's currency.
  * Payments stay 'completed'; each refund is appended to gateway_response.partial_refunds.
  */
 export async function refundAcrossPayments(opts: {
@@ -63,7 +64,7 @@ export async function refundAcrossPayments(opts: {
   const { applyRouteRefund } = await import('@/lib/payments/route-settlement')
   const payments = await queryMany<{ id: string; transaction_id: string | null; amount: string; gateway_response: unknown; payment_gateway?: string | null; gateway_account?: string | null; currency?: string | null }>(
     `SELECT id, transaction_id, amount, gateway_response, payment_gateway, gateway_account, currency FROM payments
-      WHERE order_id = $1 AND payment_gateway IN ('razorpay', 'phonepe', 'upi_upg', 'upi_manual', 'bank_transfer', 'manual_method') AND status = 'completed' AND transaction_id IS NOT NULL
+      WHERE order_id = $1 AND payment_gateway IN ('razorpay', 'phonepe', 'upi_upg', 'upi_manual', 'bank_transfer', 'manual_method', 'stripe') AND status = 'completed' AND transaction_id IS NOT NULL
       ORDER BY created_at`,
     [opts.orderId]
   )
@@ -89,13 +90,17 @@ export async function refundAcrossPayments(opts: {
     if (!(take > 0)) continue
     // The gateway refunds in the payment's own currency, at its minor unit.
     const paise = toMinorUnits(take, moneyCurrency(p.currency))
+    const stripe = p.payment_gateway === 'stripe'
     const refund = isRzp(p)
       ? await (await getRazorpayForPayment({ tenantId: opts.tenantId, paymentId: p.transaction_id, account: p.gateway_account })).payments.refund(p.transaction_id!, { amount: paise, notes: { purpose: opts.purpose } })
-      : await refundPhonePePayment(p, paise, opts.purpose)
+      : stripe
+        ? await (await import('@/lib/payments/stripe/refund')).refundStripePayment(p, paise, { purpose: opts.purpose, tenantId: opts.tenantId })
+        : await refundPhonePePayment(p, paise, opts.purpose)
     await import('@/lib/payments/refund-records')
-      .then(m => m.recordRefund({ refund, paymentRowId: p.id, orderId: opts.orderId, purpose: opts.purpose }))
+      .then(m => m.recordRefund({ refund, paymentRowId: p.id, orderId: opts.orderId, purpose: opts.purpose, ...(stripe ? { amount: take } : {}) }))
       .catch(() => {})
-    const outcome = await applyRouteRefund({ tenantId: opts.tenantId ?? undefined, paymentId: p.transaction_id!, refundId: refund.id, refundPaise: paise, orderRef: opts.orderRef })
+    // The ledger reads a hundredth of refundPaise; a Stripe payment may be in yen, so it is given the amount ×100.
+    const outcome = await applyRouteRefund({ tenantId: opts.tenantId ?? undefined, paymentId: p.transaction_id!, refundId: refund.id, refundPaise: stripe ? Math.round(take * 100) : paise, orderRef: opts.orderRef })
     if (outcome.unrecoveredPaise > 0) console.error(`[refund] transfer reversal INCOMPLETE order=${opts.orderId} payment=${p.transaction_id} unrecoveredPaise=${outcome.unrecoveredPaise}`)
     const gw = parseGw(p.gateway_response)
     await query(`UPDATE payments SET gateway_response = $1, updated_at = NOW() WHERE id = $2`, [
