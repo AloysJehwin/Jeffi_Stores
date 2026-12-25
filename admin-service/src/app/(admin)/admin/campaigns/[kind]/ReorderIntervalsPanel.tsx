@@ -121,9 +121,9 @@ export default function ReorderIntervalsPanel() {
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead className="bg-surface-elevated">
-              <tr className="text-left text-xs uppercase tracking-wide text-foreground-muted">
+              <tr className="text-start text-xs uppercase tracking-wide text-foreground-muted">
                 <th className="px-4 py-2 font-medium">{t('campaigns.reorder.category')}</th>
-                <th className="px-4 py-2 font-medium text-right">{t('campaigns.reorder.products')}</th>
+                <th className="px-4 py-2 font-medium text-end">{t('campaigns.reorder.products')}</th>
                 <th className="px-4 py-2 font-medium">{t('campaigns.reorder.every')}</th>
               </tr>
             </thead>
@@ -133,11 +133,11 @@ export default function ReorderIntervalsPanel() {
                 return (
                   <tr key={row.categoryId} className="border-t border-border-default">
                     <td
-                      className={`px-4 py-2 ${row.parentId ? 'pl-8 text-foreground-secondary' : 'font-medium text-foreground'}`}
+                      className={`px-4 py-2 ${row.parentId ? 'ps-8 text-foreground-secondary' : 'font-medium text-foreground'}`}
                     >
                       {row.name}
                     </td>
-                    <td className="px-4 py-2 text-right text-foreground-secondary tabular-nums">{row.products}</td>
+                    <td className="px-4 py-2 text-end text-foreground-secondary tabular-nums">{row.products}</td>
                     <td className="px-4 py-2">
                       <input
                         inputMode="numeric"

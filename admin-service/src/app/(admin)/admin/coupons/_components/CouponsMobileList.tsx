@@ -16,6 +16,7 @@ import MobileListCard from '@/components/admin/mobile/MobileListCard'
 import MobileDetailSheet from '@/components/admin/mobile/MobileDetailSheet'
 import MobileActionSheet, { type MobileAction } from '@/components/admin/mobile/MobileActionSheet'
 import { StatusBadge, ACTIVE_STATUS, badgeCls } from '@/components/admin/kit'
+import Ltr from '@/components/ui/Ltr'
 
 interface CouponRow {
   id: string
@@ -112,7 +113,7 @@ export default function CouponsMobileList({ coupons, backUrl }: Props) {
           <MobileListCard ariaLabel={t('coupons.mobile.open', { code: c.code })} onTap={() => setSelected(c)}>
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0 flex-1">
-                <div className="font-mono font-bold text-accent-500 truncate" title={c.code}>{c.code}</div>
+                <div className="font-mono font-bold text-accent-500 truncate" title={c.code}><Ltr>{c.code}</Ltr></div>
                 {c.generated_for_campaign && (
                   <span className={`${badgeCls('blue')} mt-1 w-fit`}>{c.generated_for_campaign}</span>
                 )}

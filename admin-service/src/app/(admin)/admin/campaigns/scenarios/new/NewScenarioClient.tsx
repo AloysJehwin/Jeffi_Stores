@@ -509,7 +509,7 @@ export default function NewScenarioClient({ initialDraftId }: { initialDraftId?:
             </p>
           </div>
 
-          <div className="p-3 bg-surface-secondary rounded-lg border-l-2 border-accent-500">
+          <div className="p-3 bg-surface-secondary rounded-lg border-s-2 border-accent-500">
             <p className="text-[10px] uppercase tracking-wide text-foreground-muted mb-1">
               {t('scenarios.new.explanation')}
             </p>

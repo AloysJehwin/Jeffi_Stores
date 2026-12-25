@@ -73,7 +73,7 @@ export default function SearchField<T>({ label, placeholder, load, keyOf, render
 
   return (
     <div className="relative w-full">
-      <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-foreground-muted" aria-hidden />
+      <Search className="pointer-events-none absolute start-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-foreground-muted" aria-hidden />
       <input
         type="text"
         role="combobox"
@@ -109,10 +109,10 @@ export default function SearchField<T>({ label, placeholder, load, keyOf, render
             else onEscape?.()
           }
         }}
-        className="field-sm w-full border border-border-default bg-surface-elevated pl-8 pr-2 text-sm text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500"
+        className="field-sm w-full border border-border-default bg-surface-elevated ps-8 pe-2 text-sm text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500"
       />
       {shown && (
-        <ul id={listId} role="listbox" aria-label={label} className={`absolute left-0 right-0 z-30 max-h-72 ${up ? 'bottom-full mb-1' : 'top-full mt-1'} overflow-y-auto rounded-xl border border-border-default bg-surface-elevated p-1 shadow-lg`}>
+        <ul id={listId} role="listbox" aria-label={label} className={`absolute start-0 end-0 z-30 max-h-72 ${up ? 'bottom-full mb-1' : 'top-full mt-1'} overflow-y-auto rounded-xl border border-border-default bg-surface-elevated p-1 shadow-lg`}>
           {options.map((o, i) => (
             <li
               key={o.key}

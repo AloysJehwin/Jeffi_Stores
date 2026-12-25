@@ -142,7 +142,7 @@ function Distribution({ rows, total }: { rows: { rating: number; count: number }
                 style={{ width: `${share ? Math.max(2, share * 100) : 0}%` }}
               />
             </div>
-            <span className="w-20 text-right shrink-0 tabular-nums text-foreground">
+            <span className="w-20 text-end shrink-0 tabular-nums text-foreground">
               {count(r.count)} <span className="text-foreground-muted">({pct(share, 0)})</span>
             </span>
           </div>

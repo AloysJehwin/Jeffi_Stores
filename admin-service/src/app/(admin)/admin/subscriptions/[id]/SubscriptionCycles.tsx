@@ -14,7 +14,7 @@ export default function SubscriptionCycles({ cycles }: { cycles: CycleRow[] }) {
   const { shown, pager } = usePagedRows(cycles)
   const t = useTranslations('admin.commerce')
   const { inr, fmtDate } = formatters(useLocale())
-  const th = 'px-4 sm:px-5 py-2.5 text-left text-xs font-medium'
+  const th = 'px-4 sm:px-5 py-2.5 text-start text-xs font-medium'
   return (
     <>
       <div className="overflow-x-auto">
@@ -23,7 +23,7 @@ export default function SubscriptionCycles({ cycles }: { cycles: CycleRow[] }) {
             <tr className="border-y border-border-default bg-surface-secondary/50 text-xs text-foreground-muted">
               <th className={th}>{t('subscriptions.cols.cycle')}</th>
               <th className={th}>{t('subscriptions.cols.charged')}</th>
-              <th className="px-4 sm:px-5 py-2.5 text-right text-xs font-medium">{t('subscriptions.cols.amount')}</th>
+              <th className="px-4 sm:px-5 py-2.5 text-end text-xs font-medium">{t('subscriptions.cols.amount')}</th>
               <th className={th}>{t('subscriptions.cols.payment')}</th>
               <th className={th}>{t('subscriptions.cols.order')}</th>
             </tr>
@@ -33,7 +33,7 @@ export default function SubscriptionCycles({ cycles }: { cycles: CycleRow[] }) {
               <tr key={c.id} className="border-b border-border-default/60 last:border-0">
                 <td className="px-4 sm:px-5 py-2.5">#{c.cycleNumber}</td>
                 <td data-label={t('subscriptions.cols.charged')} className="px-4 sm:px-5 py-2.5">{fmtDate(c.createdAt)}</td>
-                <td data-label={t('subscriptions.cols.amount')} className="px-4 sm:px-5 py-2.5 text-right tabular-nums">{inr(c.amount)}</td>
+                <td data-label={t('subscriptions.cols.amount')} className="px-4 sm:px-5 py-2.5 text-end tabular-nums">{inr(c.amount)}</td>
                 <td data-label={t('subscriptions.cols.payment')} className="px-4 sm:px-5 py-2.5 font-mono text-xs">{c.razorpayPaymentId}</td>
                 <td data-label={t('subscriptions.cols.order')} className="px-4 sm:px-5 py-2.5">
                   {c.order && c.orderHref ? (
@@ -43,7 +43,7 @@ export default function SubscriptionCycles({ cycles }: { cycles: CycleRow[] }) {
                   ) : (
                     <span className="text-foreground-muted">{codeLabel(t, 'orders.paymentStatus', c.status)}</span>
                   )}
-                  {c.order && <span className="ml-2 text-xs text-foreground-muted">{codeLabel(t, 'orders.status', c.order.status)}</span>}
+                  {c.order && <span className="ms-2 text-xs text-foreground-muted">{codeLabel(t, 'orders.status', c.order.status)}</span>}
                 </td>
               </tr>
             ))}

@@ -166,7 +166,7 @@ export default function ScenarioDetailClient({ kind }: { kind: string }) {
       />
 
       <div className="bg-surface-elevated rounded-xl border border-border-default p-4 sm:p-5">
-        <div className="p-3 bg-surface-secondary rounded-lg border-l-2 border-accent-500">
+        <div className="p-3 bg-surface-secondary rounded-lg border-s-2 border-accent-500">
           <p className="text-[10px] uppercase tracking-wide text-foreground-muted mb-1">{t('scenarios.whenFires')}</p>
           <p className="text-sm text-foreground-secondary leading-relaxed">{scenario.trigger}</p>
         </div>
@@ -274,7 +274,7 @@ export default function ScenarioDetailClient({ kind }: { kind: string }) {
                             <label className="block text-xs font-semibold text-foreground-muted mb-1">
                               {def.label}
                               {isOverridden && (
-                                <span className="ml-2 px-1.5 py-0.5 text-[9px] font-bold rounded bg-accent-100 text-accent-700 dark:bg-accent-900/30 dark:text-accent-300">
+                                <span className="ms-2 px-1.5 py-0.5 text-[9px] font-bold rounded bg-accent-100 text-accent-700 dark:bg-accent-900/30 dark:text-accent-300">
                                   {t('scenarios.detail.overridden')}
                                 </span>
                               )}

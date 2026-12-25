@@ -32,7 +32,7 @@ export function ColumnHeader({ column, shown }: { column: BoardColumn; shown: nu
         {shown}
       </span>
       {limit ? (
-        <span className="ml-auto text-xs font-medium tabular-nums" aria-label={t('board.column.wip', { count: column.total, limit })}>
+        <span className="ms-auto text-xs font-medium tabular-nums" aria-label={t('board.column.wip', { count: column.total, limit })}>
           {column.total} / {limit}
         </span>
       ) : null}
@@ -138,7 +138,7 @@ export default function BoardLanes({ columns, shown, lanes, cardsIn, cellId, col
                   type="button"
                   aria-expanded={open}
                   onClick={() => onToggleLane(lane.key)}
-                  className="sticky left-0 flex max-w-[min(32rem,90vw)] items-center gap-2 rounded-lg px-1 py-1 text-sm font-medium text-foreground hover:bg-surface-secondary focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500"
+                  className="sticky start-0 flex max-w-[min(32rem,90vw)] items-center gap-2 rounded-lg px-1 py-1 text-sm font-medium text-foreground hover:bg-surface-secondary focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500"
                 >
                   <ChevronRight className={`h-4 w-4 shrink-0 text-foreground-muted transition-transform ${open ? 'rotate-90' : ''}`} aria-hidden />
                   <LaneTitle lane={lane} />

@@ -40,7 +40,7 @@ export default function RfqTrendChart({ data }: { data: RfqTrendPoint[] }) {
       {!hasData ? (
         <div className="flex h-40 items-center justify-center text-sm text-foreground-muted">{t('business.rfqs.trend.empty')}</div>
       ) : (
-        <div className="overflow-x-auto">
+        <div dir="ltr" className="overflow-x-auto">
           <svg
             viewBox={`0 0 ${VIEW_W} ${VIEW_H}`}
             className="h-40 w-full min-w-[320px]"

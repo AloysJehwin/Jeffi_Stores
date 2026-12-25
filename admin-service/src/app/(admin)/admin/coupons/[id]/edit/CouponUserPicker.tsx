@@ -3,6 +3,7 @@
 import { useState, useRef, useEffect, useCallback } from 'react'
 import { useTranslations } from 'next-intl'
 import { useToast } from '@/contexts/ToastContext'
+import Ltr from '@/components/ui/Ltr'
 
 interface UserResult {
   id: string
@@ -160,7 +161,7 @@ export default function CouponUserPicker({ onAdd, existingIds = new Set() }: Pro
           type="button"
           disabled={bulkLoading}
           onClick={() => bulkFetch('mode=all', { kind: 'all' })}
-          className="ml-auto px-3 h-control-sm text-xs font-medium bg-surface-secondary text-foreground-secondary hover:bg-border-default rounded-md transition-colors disabled:opacity-40"
+          className="ms-auto px-3 h-control-sm text-xs font-medium bg-surface-secondary text-foreground-secondary hover:bg-border-default rounded-md transition-colors disabled:opacity-40"
         >
           {bulkLoading ? t('coupons.userPicker.loading') : t('coupons.userPicker.allUsers')}
         </button>
@@ -178,7 +179,7 @@ export default function CouponUserPicker({ onAdd, existingIds = new Set() }: Pro
               className="w-full px-3 h-control text-sm border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500"
             />
             {loading && (
-              <div className="absolute right-3 top-1/2 -translate-y-1/2">
+              <div className="absolute end-3 top-1/2 -translate-y-1/2">
                 <svg className="w-4 h-4 animate-spin text-foreground-muted" fill="none" viewBox="0 0 24 24">
                   <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                   <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
@@ -197,13 +198,13 @@ export default function CouponUserPicker({ onAdd, existingIds = new Set() }: Pro
                   >
                     <div className="min-w-0">
                       <p className="truncate font-medium text-foreground" title={u.full_name?.trim() || undefined}>{u.full_name?.trim() || '—'}</p>
-                      <p className="truncate text-xs text-foreground-muted" title={u.email}>{u.email}</p>
+                      <p className="truncate text-xs text-foreground-muted" title={u.email}><Ltr>{u.email}</Ltr></p>
                     </div>
                     <button
                       type="button"
                       disabled={already || adding === u.id}
                       onClick={() => handleAdd(u)}
-                      className={`ml-3 shrink-0 px-3 py-1 text-xs font-semibold rounded-full transition-colors ${
+                      className={`ms-3 shrink-0 px-3 py-1 text-xs font-semibold rounded-full transition-colors ${
                         already
                           ? 'bg-surface-secondary text-foreground-muted cursor-default'
                           : 'bg-accent-500 hover:bg-accent-600 text-white'

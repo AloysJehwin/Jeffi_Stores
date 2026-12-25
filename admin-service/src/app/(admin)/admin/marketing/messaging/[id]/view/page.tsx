@@ -260,7 +260,7 @@ export default async function CampaignDetailPage({
                   <thead>
                     <tr className="border-y border-border-default bg-surface-secondary/50 text-xs text-foreground-muted">
                       {[t('messaging.columns.recipient'), t('messaging.columns.status'), t('messaging.columns.sentAt'), t('messaging.columns.detail')].map(h => (
-                        <th key={h} className="px-4 sm:px-5 py-2.5 text-left font-medium">
+                        <th key={h} className="px-4 sm:px-5 py-2.5 text-start font-medium">
                           {h}
                         </th>
                       ))}
@@ -275,7 +275,7 @@ export default async function CampaignDetailPage({
                         <td className="px-4 sm:px-5 py-2.5 text-foreground-secondary [overflow-wrap:anywhere]">
                           {l.to_address || l.email || (l.channel === 'push' ? t('messaging.view.signedOutInstall') : '—')}
                           {l.channel !== 'email' && (
-                            <span className="ml-1.5 text-[10px] uppercase text-foreground-muted">{l.channel}</span>
+                            <span className="ms-1.5 text-[10px] uppercase text-foreground-muted">{l.channel}</span>
                           )}
                         </td>
                         <td data-label={t('messaging.columns.status')} className="px-4 sm:px-5 py-2.5">

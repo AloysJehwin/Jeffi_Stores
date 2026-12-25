@@ -642,7 +642,7 @@ export default function CampaignDetailClient({ kind }: { kind: string }) {
                       type="text"
                       value={form.subject_template}
                       onChange={e => setForm({ ...form, subject_template: e.target.value })}
-                      className="field-normal w-full pr-8 border border-border-secondary bg-surface text-foreground focus:outline-none focus:ring-2 focus:ring-accent-500"
+                      className="field-normal w-full pe-8 border border-border-secondary bg-surface text-foreground focus:outline-none focus:ring-2 focus:ring-accent-500"
                     />
                   </AIEnrichButton>
                 </div>
@@ -735,7 +735,7 @@ export default function CampaignDetailClient({ kind }: { kind: string }) {
                       />
                       <AIEnrichButton
                         placement="in-field"
-                        anchorClassName="absolute right-3 bottom-3 z-10"
+                        anchorClassName="absolute end-3 bottom-3 z-10"
                         fieldLabel="Email body (HTML)"
                         value={form.body_template}
                         onChange={setBody}
@@ -802,7 +802,7 @@ export default function CampaignDetailClient({ kind }: { kind: string }) {
                           rows={3}
                           maxLength={480}
                           placeholder={t('campaigns.editor.smsPlaceholder', { name: '{firstName}', code: '{couponCode}' })}
-                          className="field-normal w-full pr-8 border border-border-secondary bg-surface text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-accent-500"
+                          className="field-normal w-full pe-8 border border-border-secondary bg-surface text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-accent-500"
                         />
                       </AIEnrichButton>
                       <p className="text-[10px] text-foreground-muted mt-1">
@@ -941,7 +941,7 @@ export default function CampaignDetailClient({ kind }: { kind: string }) {
                 {currentScenario
                   ? `${currentScenario.name} — ${currentScenario.description}`
                   : form.scenario_kind || t('campaigns.editor.builtIn')}
-                <span className="ml-2 inline-block rounded border border-border-default bg-surface px-1.5 py-0.5 text-[11px] font-medium text-foreground align-middle">
+                <span className="ms-2 inline-block rounded border border-border-default bg-surface px-1.5 py-0.5 text-[11px] font-medium text-foreground align-middle">
                   {t('campaigns.editor.locked')}
                 </span>
               </div>
@@ -983,7 +983,7 @@ export default function CampaignDetailClient({ kind }: { kind: string }) {
                         <label className="block text-xs font-semibold text-foreground-muted mb-1">
                           {def.label}
                           {isOverridden && (
-                            <span className="ml-2 px-1.5 py-0.5 text-[9px] font-bold rounded bg-accent-100 text-accent-700 dark:bg-accent-900/30 dark:text-accent-300">
+                            <span className="ms-2 px-1.5 py-0.5 text-[9px] font-bold rounded bg-accent-100 text-accent-700 dark:bg-accent-900/30 dark:text-accent-300">
                               {t('campaigns.editor.overridden')}
                             </span>
                           )}

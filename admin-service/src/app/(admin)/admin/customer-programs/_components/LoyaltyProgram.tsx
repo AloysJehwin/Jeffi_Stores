@@ -15,6 +15,7 @@ import { queryOne } from '@/lib/shared/db'
 import LoyaltySettingsForm from './LoyaltySettingsForm'
 import { ExportButton } from '@/components/admin/export/ExportButton'
 import ProgramSection, { PROGRAMS_PATH, Stat, filterButtonClass, filterInputClass } from './ProgramSection'
+import Ltr from '@/components/ui/Ltr'
 
 const PAGE_SIZE = 25
 const NO_STATS: LoyaltyStats = { members: 0, outstandingPoints: 0, redeemedPoints: 0, byTier: {} }
@@ -60,7 +61,7 @@ const memberCard = (member: LoyaltyMember, host: string, t: T, f: Formatters): P
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="font-medium text-foreground truncate" title={member.name}>{member.name}</p>
-          <p className="text-xs text-foreground-muted truncate" title={member.email}>{member.email}</p>
+          <p className="text-xs text-foreground-muted truncate" title={member.email}><Ltr>{member.email}</Ltr></p>
         </div>
         <span
           className={`shrink-0 inline-block rounded px-1.5 py-0.5 text-[11px] font-medium ${TIER_BADGE[member.tier] ?? TIER_BADGE.bronze}`}
@@ -96,7 +97,7 @@ const memberRow = (member: LoyaltyMember, host: string, t: T, f: Formatters): Pa
       >
         {member.name}
       </Link>
-      <p className="max-w-[240px] truncate text-xs text-foreground-muted" title={member.email}>{member.email}</p>
+      <p className="max-w-[240px] truncate text-xs text-foreground-muted" title={member.email}><Ltr>{member.email}</Ltr></p>
     </td>
     <td className="px-4 py-3">
       <span
@@ -105,8 +106,8 @@ const memberRow = (member: LoyaltyMember, host: string, t: T, f: Formatters): Pa
         {tierLabel(t, member.tier)}
       </span>
     </td>
-    <td className="px-4 py-3 text-right tabular-nums font-medium text-foreground">{f.number(member.points)}</td>
-    <td className="px-4 py-3 text-right tabular-nums text-foreground-secondary">{f.number(member.lifetimePoints)}</td>
+    <td className="px-4 py-3 text-end tabular-nums font-medium text-foreground">{f.number(member.points)}</td>
+    <td className="px-4 py-3 text-end tabular-nums text-foreground-secondary">{f.number(member.lifetimePoints)}</td>
     <td className="px-4 py-3 text-foreground-secondary whitespace-nowrap">
       {day(member.updatedAt, f)}
     </td>
@@ -258,7 +259,7 @@ export default async function LoyaltyProgram({ host, query }: { host: string; qu
             <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="text-left text-xs uppercase tracking-wide text-foreground-muted">
+                  <tr className="text-start text-xs uppercase tracking-wide text-foreground-muted">
                     {cols.map(c => (
                       <SortTh key={c.key} col={c} align={c.type === 'number' ? 'right' : 'left'} className="px-4 py-3 font-medium" />
                     ))}

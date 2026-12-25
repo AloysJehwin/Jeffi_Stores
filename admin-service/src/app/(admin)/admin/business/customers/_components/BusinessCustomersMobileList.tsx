@@ -11,6 +11,7 @@ import { StatusBadge } from '@/components/admin/kit/status'
 import { EmptyState } from '@/components/admin/kit/states'
 import { approvalStatus, fmtDay } from '../../_status'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import Ltr from '@/components/ui/Ltr'
 
 interface BusinessCustomerItem {
   user_id: string
@@ -29,7 +30,7 @@ function Field({ label, value, mono }: { label: string; value: React.ReactNode; 
   return (
     <div className="flex items-baseline justify-between gap-3 py-2 border-b border-border-default last:border-b-0">
       <span className="text-xs text-foreground-muted flex-shrink-0">{label}</span>
-      <span className={`text-sm text-foreground text-right break-all ${mono ? 'font-mono text-xs' : ''}`}>{value}</span>
+      <span className={`text-sm text-foreground text-end break-all ${mono ? 'font-mono text-xs' : ''}`}>{value}</span>
     </div>
   )
 }
@@ -63,7 +64,7 @@ export default function BusinessCustomersMobileList({ customers }: { customers: 
             </div>
             <StatusBadge status={c.approval_status} map={approvalStatus(t)} />
           </div>
-          <div className="mt-2 text-xs text-foreground-secondary truncate">{c.email}</div>
+          <div className="mt-2 text-xs text-foreground-secondary truncate"><Ltr>{c.email}</Ltr></div>
         </MobileListCard>
       ))}
 

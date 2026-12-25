@@ -46,7 +46,7 @@ export default function BacklogSection({ sectionKey, sprint, cards, count, point
   return (
     <section ref={setNodeRef} aria-label={title} className={`overflow-hidden rounded-xl border bg-surface-elevated transition-shadow ${isOver ? 'border-accent-500 ring-2 ring-accent-500/30' : 'border-border-default'}`}>
       <header className="flex flex-wrap items-center gap-x-3 gap-y-1.5 bg-surface-secondary px-3 py-2">
-        <button type="button" aria-expanded={open} onClick={onToggle} className="flex min-w-0 items-center gap-1.5 rounded text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500">
+        <button type="button" aria-expanded={open} onClick={onToggle} className="flex min-w-0 items-center gap-1.5 rounded text-start focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500">
           <ChevronRight className={`h-4 w-4 shrink-0 text-foreground-muted transition-transform ${open ? 'rotate-90' : ''}`} aria-hidden />
           <h3 className="truncate text-sm font-semibold text-foreground">{title}</h3>
         </button>
@@ -55,7 +55,7 @@ export default function BacklogSection({ sectionKey, sprint, cards, count, point
         <span className="text-xs tabular-nums text-foreground-muted">
           {t('board.issueCount', { count })} · {t('backlog.points', { count: points })}
         </span>
-        {actions && <div className="ml-auto flex flex-wrap items-center gap-1.5">{actions}</div>}
+        {actions && <div className="ms-auto flex flex-wrap items-center gap-1.5">{actions}</div>}
       </header>
       {open && sprint?.goal && (
         <p className="flex items-start gap-1 border-b border-border-default px-3 py-1.5 text-xs text-foreground-muted">

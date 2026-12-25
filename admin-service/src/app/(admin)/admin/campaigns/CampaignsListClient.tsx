@@ -154,7 +154,7 @@ export default function CampaignsListClient({ draftsOnly = false }: { draftsOnly
               key={d.kind}
               className="flex flex-wrap items-center justify-between gap-y-2 px-4 py-2.5 hover:bg-amber-500/10 transition-colors"
             >
-              <Link href={ap(`/admin/campaigns/${d.kind}/edit`)} className="flex-1 min-w-0 mr-4">
+              <Link href={ap(`/admin/campaigns/${d.kind}/edit`)} className="flex-1 min-w-0 me-4">
                 <p className="text-sm font-medium text-amber-700 dark:text-amber-400">{d.name}</p>
               </Link>
               <div className="flex items-center gap-2 shrink-0">
@@ -196,7 +196,7 @@ export default function CampaignsListClient({ draftsOnly = false }: { draftsOnly
       <div data-tour="campaigns.filters" className="flex flex-col sm:flex-row gap-2">
         <div className="relative flex-1 min-w-0">
           <svg
-            className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-foreground-muted pointer-events-none"
+            className="absolute start-3 top-1/2 -translate-y-1/2 w-4 h-4 text-foreground-muted pointer-events-none"
             fill="none"
             viewBox="0 0 24 24"
             stroke="currentColor"
@@ -210,12 +210,12 @@ export default function CampaignsListClient({ draftsOnly = false }: { draftsOnly
             value={search}
             onChange={e => setSearch(e.target.value)}
             placeholder={t('campaigns.list.searchPlaceholder')}
-            className="field-md w-full border border-border-default bg-surface-elevated pl-9 pr-8 text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500/40"
+            className="field-md w-full border border-border-default bg-surface-elevated ps-9 pe-8 text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500/40"
           />
           {search && (
             <button
               onClick={() => setSearch('')}
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-foreground-muted hover:text-foreground"
+              className="absolute end-2.5 top-1/2 -translate-y-1/2 text-foreground-muted hover:text-foreground"
             >
               <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5}>
                 <path d="M18 6 6 18M6 6l12 12" />

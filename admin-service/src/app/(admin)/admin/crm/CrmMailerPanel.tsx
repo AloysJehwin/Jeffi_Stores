@@ -491,7 +491,7 @@ export default function CrmMailerPanel({ segmentKey, segmentLabel, segmentName =
                 value={subject}
                 onChange={e => setSubject(e.target.value)}
                 placeholder={t('crm.mailer.subjectPlaceholder', { segment: segmentName })}
-                className={`${inputCls} pr-16`}
+                className={`${inputCls} pe-16`}
               />
             </AIEnrichButton>
           </div>
@@ -513,7 +513,7 @@ export default function CrmMailerPanel({ segmentKey, segmentLabel, segmentName =
                 value={headline}
                 onChange={e => setHeadline(e.target.value)}
                 placeholder={t('crm.mailer.headlinePlaceholder')}
-                className={`${inputCls} pr-16`}
+                className={`${inputCls} pe-16`}
               />
             </AIEnrichButton>
           </div>
@@ -527,7 +527,7 @@ export default function CrmMailerPanel({ segmentKey, segmentLabel, segmentName =
               <EmailComposer value={body} onChange={setBody} placeholder={t('crm.mailer.bodyPlaceholder')} minHeight={180} />
               <AIEnrichButton
                 placement="in-field"
-                anchorClassName="absolute right-3 bottom-3 z-10"
+                anchorClassName="absolute end-3 bottom-3 z-10"
                 fieldLabel="Email message (HTML)"
                 value={body}
                 onChange={setBody}
@@ -615,7 +615,7 @@ export default function CrmMailerPanel({ segmentKey, segmentLabel, segmentName =
                       setSelectedProduct(null)
                       setProductQuery('')
                     }}
-                    className="shrink-0 text-foreground-muted hover:text-foreground ml-2"
+                    className="shrink-0 text-foreground-muted hover:text-foreground ms-2"
                   >
                     <X className="w-3.5 h-3.5" />
                   </button>
@@ -632,10 +632,10 @@ export default function CrmMailerPanel({ segmentKey, segmentLabel, segmentName =
                         key={p.id}
                         type="button"
                         onClick={() => setSelectedProduct(p)}
-                        className="w-full text-left px-3 py-2 text-xs [overflow-wrap:anywhere] hover:bg-surface-secondary transition-colors border-b border-border-default last:border-0"
+                        className="w-full text-start px-3 py-2 text-xs [overflow-wrap:anywhere] hover:bg-surface-secondary transition-colors border-b border-border-default last:border-0"
                       >
                         <span className="font-semibold text-foreground">{p.name}</span>
-                        <span className="ml-2 text-foreground-muted">
+                        <span className="ms-2 text-foreground-muted">
                           {india ? <>₹{formatNumber(Math.round(p.base_price))}</> : sf.money(Math.round(p.base_price), { fractionDigits: 0 })}
                         </span>
                       </button>

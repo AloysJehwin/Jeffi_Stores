@@ -19,6 +19,7 @@ import {
   type DataCol, type LoadPage, type StatusMap,
 } from '@/components/admin/kit'
 import ReviewFormsMobileList from './ReviewFormsMobileList'
+import Ltr from '@/components/ui/Ltr'
 
 export interface FormRow {
   id: string
@@ -130,7 +131,7 @@ export default function ReviewFormsTable({
         >
           <div className="space-y-2 p-3">
             <p className="text-sm font-semibold text-foreground">{f.title}</p>
-            <p className="font-mono text-xs text-foreground-muted">{f.slug}</p>
+            <p className="font-mono text-xs text-foreground-muted"><Ltr>{f.slug}</Ltr></p>
             <div className="space-y-1 text-xs text-foreground-secondary">
               <div className="flex justify-between gap-4">
                 <span>{t('reviewForms.table.type')}</span>
@@ -176,7 +177,7 @@ export default function ReviewFormsTable({
       sortParam: 'coupon',
       render: f =>
         f.coupon_code ? (
-          <span className="font-mono text-xs text-foreground-secondary">{f.coupon_code}</span>
+          <span className="font-mono text-xs text-foreground-secondary"><Ltr>{f.coupon_code}</Ltr></span>
         ) : (
           <span className="text-foreground-muted">{t('reviewForms.none')}</span>
         ),
@@ -238,7 +239,7 @@ export default function ReviewFormsTable({
         open={!!open}
         onClose={() => setOpen(null)}
         title={open?.title}
-        description={open && <span className="font-mono">{open.slug}</span>}
+        description={open && <span className="font-mono"><Ltr>{open.slug}</Ltr></span>}
         zIndex="z-[300]"
         footer={
           open && (

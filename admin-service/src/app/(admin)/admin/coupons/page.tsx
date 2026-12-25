@@ -173,7 +173,7 @@ async function CouponPendingDrafts() {
           <summary className="cursor-pointer list-none flex flex-wrap items-center justify-between gap-2 px-4 h-11">
             <span className="flex items-center gap-2 text-sm font-semibold text-amber-700 dark:text-amber-400">
               <svg
-                className="w-4 h-4 shrink-0 transition-transform group-open:rotate-90"
+                className="w-4 h-4 shrink-0 transition-transform rtl:-scale-x-100 group-open:rotate-90 rtl:group-open:-rotate-90"
                 fill="none"
                 viewBox="0 0 24 24"
                 stroke="currentColor"

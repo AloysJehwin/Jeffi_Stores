@@ -297,7 +297,7 @@ export default function NewCampaignClient() {
                 type="text"
                 value={form.description}
                 onChange={e => setForm(f => ({ ...f, description: e.target.value }))}
-                className="w-full px-3 pr-9 h-control text-sm border border-border-secondary rounded-lg bg-surface text-foreground focus:outline-none focus:ring-2 focus:ring-accent-500"
+                className="w-full px-3 pe-9 h-control text-sm border border-border-secondary rounded-lg bg-surface text-foreground focus:outline-none focus:ring-2 focus:ring-accent-500"
               />
             </AIEnrichButton>
           </div>
@@ -386,7 +386,7 @@ export default function NewCampaignClient() {
                 type="text"
                 value={form.subject_template}
                 onChange={e => setForm(f => ({ ...f, subject_template: e.target.value }))}
-                className="w-full px-3 pr-8 h-control text-sm border border-border-secondary rounded-lg bg-surface text-foreground focus:outline-none focus:ring-2 focus:ring-accent-500"
+                className="w-full px-3 pe-8 h-control text-sm border border-border-secondary rounded-lg bg-surface text-foreground focus:outline-none focus:ring-2 focus:ring-accent-500"
               />
             </AIEnrichButton>
           </div>
@@ -405,7 +405,7 @@ export default function NewCampaignClient() {
               />
               <AIEnrichButton
                 placement="in-field"
-                anchorClassName="absolute right-3 bottom-3 z-10"
+                anchorClassName="absolute end-3 bottom-3 z-10"
                 fieldLabel="Email body (HTML)"
                 value={form.body_template}
                 onChange={v => setForm(f => ({ ...f, body_template: v }))}

@@ -187,7 +187,7 @@ export default function LoyaltySettingsForm({ initial }: { initial: LoyaltySetti
           <p className={hintClass}>
             {t('programs.loyaltyForm.countFromHint')}
             {countFrom && (
-              <button type="button" onClick={() => setCountFrom('')} className="ml-2 text-accent-500 hover:underline">
+              <button type="button" onClick={() => setCountFrom('')} className="ms-2 text-accent-500 hover:underline">
                 {t('programs.loyaltyForm.clear')}
               </button>
             )}
@@ -203,17 +203,17 @@ export default function LoyaltySettingsForm({ initial }: { initial: LoyaltySetti
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="text-left text-xs uppercase tracking-wide text-foreground-muted">
-                <th className="py-2 pr-4 font-medium">{t('programs.tier')}</th>
-                <th className="py-2 pr-4 font-medium">{t('programs.loyaltyForm.pointsNeeded')}</th>
+              <tr className="text-start text-xs uppercase tracking-wide text-foreground-muted">
+                <th className="py-2 pe-4 font-medium">{t('programs.tier')}</th>
+                <th className="py-2 pe-4 font-medium">{t('programs.loyaltyForm.pointsNeeded')}</th>
                 <th className="py-2 font-medium">{t('programs.loyaltyForm.earningRate')}</th>
               </tr>
             </thead>
             <tbody>
               {tiers.map(row => (
                 <tr key={row.key} className="border-t border-border-default">
-                  <td className="py-3 pr-4 font-medium text-foreground">{tierLabel(row.key)}</td>
-                  <td className="py-3 pr-4">
+                  <td className="py-3 pe-4 font-medium text-foreground">{tierLabel(row.key)}</td>
+                  <td className="py-3 pe-4">
                     <input
                       type="number"
                       min="1"

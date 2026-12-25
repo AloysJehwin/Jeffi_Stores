@@ -31,9 +31,9 @@ export function TopCustomers({ rows, period, className = '' }: { rows: TopCustom
           <div className={`${cols} pb-1.5 text-[11px] text-foreground-muted`}>
             <span>#</span>
             <span>{t('crmBoard.top.customer')}</span>
-            <span className="text-right sm:text-left">{t('crmBoard.top.spent')}</span>
-            <span className="hidden text-right sm:block">{t('crmBoard.top.lifetime')}</span>
-            <span className="hidden text-right sm:block">{t('crmBoard.top.health')}</span>
+            <span className="text-end sm:text-start">{t('crmBoard.top.spent')}</span>
+            <span className="hidden text-end sm:block">{t('crmBoard.top.lifetime')}</span>
+            <span className="hidden text-end sm:block">{t('crmBoard.top.health')}</span>
           </div>
           <ol>
             {shown.map((c, i) => (
@@ -47,11 +47,11 @@ export function TopCustomers({ rows, period, className = '' }: { rows: TopCustom
                       <span className="block truncate text-[11px] text-foreground-muted">{t('crmBoard.top.orders', { count: c.orders, n: num(c.orders) })}</span>
                     </span>
                   </span>
-                  <span className="min-w-0 text-right sm:text-left">
+                  <span className="min-w-0 text-end sm:text-start">
                     <span className="block text-xs font-semibold tabular-nums text-foreground">{inrShort(c.revenue)}</span>
                     <Meter value={c.revenue / max} color={accent(500)} className="mt-1 hidden sm:block" />
                   </span>
-                  <span className="hidden text-right text-xs tabular-nums text-foreground-secondary sm:block">{inrShort(c.ltv)}</span>
+                  <span className="hidden text-end text-xs tabular-nums text-foreground-secondary sm:block">{inrShort(c.ltv)}</span>
                   <span className="hidden justify-end sm:flex">
                     <ScorePill score={c.healthScore} />
                   </span>
@@ -109,7 +109,7 @@ export function HealthCard({ health, factors, className = '' }: { health: CrmSna
               <div key={f} className="grid grid-cols-[6.5rem_minmax(0,1fr)_2rem] items-center gap-2 text-[11px]">
                 <span className="truncate text-foreground-muted">{factor(f)}</span>
                 <Meter value={(v ?? 0) / 100} color={v == null ? SERIES.muted : v < 40 ? SERIES.bad : v < 60 ? SERIES.warn : SERIES.returning} />
-                <span className="text-right font-semibold tabular-nums text-foreground">{v == null ? '-' : Math.round(v)}</span>
+                <span className="text-end font-semibold tabular-nums text-foreground">{v == null ? '-' : Math.round(v)}</span>
               </div>
             )
           })}
@@ -144,10 +144,10 @@ export function ValueSpread({ economics, className = '' }: { economics: CrmInsig
             <div key={i} className="grid grid-cols-[5.5rem_minmax(0,1fr)_2.5rem] items-center gap-2 text-[11px]">
               {/* i18n-keys: admin.customers.crmBoard.spread.band.* */}
               <span className="truncate text-foreground-muted">{india ? t(`crmBoard.spread.band.${i}`) : band(i)}</span>
-              <div className="h-3 overflow-hidden rounded-r-md">
-                <div className="h-full rounded-r-md" style={{ width: `${Math.max(b.count ? 3 : 0, (b.count / max) * 100)}%`, background: accent(400 + i * 100 > 800 ? 800 : 400 + i * 100) }} />
+              <div className="h-3 overflow-hidden rounded-e-md">
+                <div className="h-full rounded-e-md" style={{ width: `${Math.max(b.count ? 3 : 0, (b.count / max) * 100)}%`, background: accent(400 + i * 100 > 800 ? 800 : 400 + i * 100) }} />
               </div>
-              <span className="text-right font-semibold tabular-nums text-foreground">{num(b.count)}</span>
+              <span className="text-end font-semibold tabular-nums text-foreground">{num(b.count)}</span>
             </div>
           ))}
         </div>

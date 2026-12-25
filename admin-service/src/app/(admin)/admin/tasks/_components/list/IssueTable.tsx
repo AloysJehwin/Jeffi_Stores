@@ -13,7 +13,7 @@ import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 // A row click opens the side panel; writers get a checkbox per row for the bulk bar.
 
 const DUE_TONE = { overdue: 'font-semibold text-red-600 dark:text-red-400', soon: 'text-amber-600 dark:text-amber-400' }
-const th = 'px-3 py-2 text-left text-[11px] font-semibold uppercase tracking-wide text-foreground-muted whitespace-nowrap'
+const th = 'px-3 py-2 text-start text-[11px] font-semibold uppercase tracking-wide text-foreground-muted whitespace-nowrap'
 const td = 'px-3 py-2 align-middle'
 const box = 'h-4 w-4 cursor-pointer rounded border-border-default accent-accent-500'
 
@@ -167,7 +167,7 @@ export default function IssueTable({ rows, projects, sprintName, onOpen, selecti
               <div className="flex items-center gap-2" onClick={stop}>
                 <TypeIcon type={r.type} />
                 <IssueKey issueKey={r.key} done={r.category === 'done'} onOpen={() => onOpen(r.key)} />
-                <span className="ml-auto">
+                <span className="ms-auto">
                   <StatusPill status={findStatus(projects, r.statusId)} category={r.category} />
                 </span>
               </div>

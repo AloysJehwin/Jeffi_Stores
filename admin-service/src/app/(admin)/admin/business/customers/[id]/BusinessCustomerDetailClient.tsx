@@ -196,7 +196,7 @@ export default function BusinessCustomerDetailClient({ id }: { id: string }) {
         multiline
         context={`Sent to ${customer.company_name || contact} explaining why their business account application was declined. Polite, brief, factual.`}
       >
-        <TextArea value={rejectionNote} onChange={e => setRejectionNote(e.target.value)} placeholder={t('business.customers.detail.rejectionPlaceholder')} rows={3} className="resize-none pr-8" />
+        <TextArea value={rejectionNote} onChange={e => setRejectionNote(e.target.value)} placeholder={t('business.customers.detail.rejectionPlaceholder')} rows={3} className="resize-none pe-8" />
       </AIEnrichButton>
       <div className="flex gap-2">
         <button onClick={handleReject} disabled={actionLoading} className="control-md flex-1 bg-red-600 font-semibold text-white hover:bg-red-700 disabled:opacity-60">
@@ -278,7 +278,7 @@ export default function BusinessCustomerDetailClient({ id }: { id: string }) {
                           if (isNaN(val) || val === d.discount_pct) return
                           if (!(await handleDiscountChange(d.category_id, val))) field.value = String(d.discount_pct)
                         }}
-                        className={`${fieldInputCls} w-20 text-right tabular-nums`}
+                        className={`${fieldInputCls} w-20 text-end tabular-nums`}
                       />
                       <span className="text-sm text-foreground-secondary">%</span>
                       {savingDiscount === d.category_id && <span className="text-xs text-accent-500">{t('business.customers.detail.saving')}</span>}
@@ -322,7 +322,7 @@ export default function BusinessCustomerDetailClient({ id }: { id: string }) {
                         min={0}
                         max={100}
                         step={0.5}
-                        className={`${fieldInputCls} text-right tabular-nums`}
+                        className={`${fieldInputCls} text-end tabular-nums`}
                       />
                     </div>
                     <button onClick={handleAddDiscount} disabled={!newCategoryId || !newDiscountPct} className="control-md flex-1 self-end bg-accent-500 font-semibold text-white hover:bg-accent-600 disabled:opacity-50 sm:flex-none">

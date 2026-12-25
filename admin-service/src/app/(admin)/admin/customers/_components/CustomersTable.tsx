@@ -14,6 +14,7 @@ import { businessLabel, businessTone, customerStatus, fullName, healthTone, inr 
 import type { Formatters } from '@jeffi/i18n'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
+import Ltr from '@/components/ui/Ltr'
 
 // i18n-keys: admin.customers.customers.churn.*
 const joined = (d: string, sf: Formatters, long = false) =>
@@ -152,13 +153,13 @@ export default function CustomersTable({
                 {c.email && (
                   <>
                     <span className="text-foreground-muted">{t('customers.field.email')}</span>
-                    <span className="truncate text-foreground" title={c.email}>{c.email}</span>
+                    <span className="truncate text-foreground" title={c.email}><Ltr>{c.email}</Ltr></span>
                   </>
                 )}
                 {c.phone && (
                   <>
                     <span className="text-foreground-muted">{t('customers.field.phone')}</span>
-                    <span className="text-foreground">{c.phone}</span>
+                    <span className="text-foreground"><Ltr>{c.phone}</Ltr></span>
                   </>
                 )}
                 <span className="text-foreground-muted">{t('customers.field.orders')}</span>
@@ -196,7 +197,7 @@ export default function CustomersTable({
       key: 'email',
       label: t('customers.field.email'),
       sortParam: 'email',
-      render: c => <span className="block max-w-[240px] truncate text-foreground" title={c.email || undefined}>{c.email}</span>,
+      render: c => <span className="block max-w-[240px] truncate text-foreground" title={c.email || undefined}><Ltr>{c.email}</Ltr></span>,
     },
     {
       key: 'phone',
@@ -251,8 +252,8 @@ export default function CustomersTable({
           >
             <span className={`${badgeCls(healthTone(c.health_score))} cursor-default font-bold tabular-nums`}>
               {c.health_score}
-              {c.trend_delta_30d > 5 && <span className="ml-1 text-green-600">▲</span>}
-              {c.trend_delta_30d < -5 && <span className="ml-1 text-red-500">▼</span>}
+              {c.trend_delta_30d > 5 && <span className="ms-1 text-green-600">▲</span>}
+              {c.trend_delta_30d < -5 && <span className="ms-1 text-red-500">▼</span>}
             </span>
           </Tooltip>
         ),

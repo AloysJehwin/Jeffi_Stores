@@ -123,7 +123,7 @@ export default function CommentsTab({ ctl }: { ctl: IssueControl }) {
                     </time>
                     {c.editedAt && <span className="shrink-0 text-xs text-foreground-muted">{t('issue.comments.edited')}</span>}
                     {mine && editing?.id !== c.id && (
-                      <span className="ml-auto flex shrink-0 items-center">
+                      <span className="ms-auto flex shrink-0 items-center">
                         <button type="button" onClick={() => setEditing({ id: c.id, body: c.body })} aria-label={t('issue.comments.edit')} title={t('issue.comments.edit')} className={iconBtn}>
                           <Pencil className="h-3.5 w-3.5" />
                         </button>

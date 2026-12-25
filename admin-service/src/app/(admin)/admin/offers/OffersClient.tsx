@@ -206,7 +206,7 @@ export default function OffersClient({ canWrite: canWriteProp }: { canWrite: boo
                             onChange={e => setDraftTitle(e.target.value)}
                             placeholder={o.title}
                             maxLength={200}
-                            className={`${fieldInputCls} w-full pr-8`}
+                            className={`${fieldInputCls} w-full pe-8`}
                           />
                         </AIEnrichButton>
                       </div>
@@ -253,7 +253,7 @@ export default function OffersClient({ canWrite: canWriteProp }: { canWrite: boo
                           {t('offers.bank.translations')}
                         </button>
                       )}
-                      <label className="ml-auto flex items-center gap-2 text-xs text-foreground-muted">
+                      <label className="ms-auto flex items-center gap-2 text-xs text-foreground-muted">
                         {t('offers.bank.order')}
                         <input
                           type="number"

@@ -54,7 +54,7 @@ export default function QuickCreate({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="flex h-9 w-full items-center gap-1.5 rounded-lg px-2 text-left text-sm text-foreground-muted hover:bg-black/5 hover:text-foreground dark:hover:bg-white/5 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500"
+        className="flex h-9 w-full items-center gap-1.5 rounded-lg px-2 text-start text-sm text-foreground-muted hover:bg-black/5 hover:text-foreground dark:hover:bg-white/5 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500"
       >
         <Plus className="h-4 w-4 shrink-0" aria-hidden />
         {t('quickCreate.open')}
