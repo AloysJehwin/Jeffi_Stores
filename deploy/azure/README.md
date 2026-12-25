@@ -164,7 +164,7 @@ Run from the repo root on the founder's Mac with `az` logged in (subscription "A
 - sets `JEFFI_CLOUD=azure`.
 
 From there:
-- `release-db.sh --cloud=azure` reaches Postgres through `kubectl port-forward` to `svc/flagship-postgres` (local port `AZ_PG_PORT`, 15433), so it needs only the k8s API. It takes `app_user`'s password from Key Vault through a temporary `PGPASSFILE`, so no password is in argv or the environment.
+- `release-db.sh --cloud=azure` reaches Postgres through `kubectl port-forward` to `svc/flagship-postgres` (local port `AZ_PG_PORT`, 15433), so it needs only the k8s API. It takes `app_user`'s password from Key Vault through a temporary `PGPASSFILE`, so no password is in argv or the environment. Once the flagship runs on the managed server (`FLAGSHIP_DB`, [postgres/README.md](postgres/README.md)), it connects to that server straight over the tailnet instead, with TLS checked.
 - `rollout.sh` and `smoke.sh` render the overlay and talk to the core's Tailscale address.
 
 **Which lane releases** is set by two repository variables. The workflow passes `FLAGSHIP_CLOUD` on to the scripts, and Init's summary names the lanes.

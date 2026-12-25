@@ -609,8 +609,8 @@ jobs:
       - run: npm run test:store-locale
       - name: No new class names left or right
         run: npm run check:rtl && npm run test:rtl
-      - name: The managed Postgres scripts pick the right tier
-        run: node --test deploy/azure/postgres/apply.test.mjs
+      - name: The managed Postgres scripts pick the right tier, roots and target
+        run: node --test deploy/azure/postgres/apply.test.mjs deploy/k8s/db/target.test.mjs
 
   # docs/CODE_STYLE.md on the pull request's diff. The job succeeds without checking anything on other events, so a
   # release (which needs every job green) is not held by it.

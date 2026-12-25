@@ -194,6 +194,8 @@ spec:
       ports: [{ port: 5432 }]
 ---
 # Not labelled part-of=jeffi-cron: the azure-standby overlay suspends those, and backups must run on standby too.
+# It dumps the pod, or the managed server once deploy/azure/pg-managed/switch.sh has written the Secret
+# flagship-db-backup (host, username, password; back.sh deletes it): a second copy beside Azure's own backups.
 apiVersion: batch/v1
 kind: CronJob
 metadata: { name: flagship-postgres-backup, namespace: jeffi }
@@ -226,6 +228,12 @@ spec:
                 - -c
                 - |
                   set -e
+                  if [ -s /etc/flagship-db/host ]; then
+                    PGHOST=$(cat /etc/flagship-db/host) PGUSER=$(cat /etc/flagship-db/username)
+                    PGPASSWORD=$(cat /etc/flagship-db/password) PGSSLROOTCERT=/etc/azure-db-roots/ca.crt
+                    export PGHOST PGUSER PGPASSWORD PGSSLROOTCERT
+                  fi
+                  echo "dumping $PGDATABASE on $PGHOST"
                   # k3s's policy controller admits a new pod's address only after a few seconds.
                   for i in $(seq 1 30); do pg_isready -q -t 3 && break; sleep 2; done
                   STAMP=$(date -u +%Y%m%d-%H%M)
@@ -245,6 +253,8 @@ spec:
               volumeMounts:
                 - { name: backup, mountPath: /backup }
                 - { name: pg-ca, mountPath: /etc/pg-ca, readOnly: true }
+                - { name: managed-db, mountPath: /etc/flagship-db, readOnly: true }
+                - { name: azure-db-roots, mountPath: /etc/azure-db-roots, readOnly: true }
           containers:
             - name: upload
               image: mcr.microsoft.com/azure-cli:2.67.0
@@ -280,6 +290,10 @@ spec:
               emptyDir: {}
             - name: pg-ca
               secret: { secretName: flagship-postgres-tls, items: [{ key: ca.crt, path: ca.crt }] }
+            - name: managed-db
+              secret: { secretName: flagship-db-backup, optional: true }
+            - name: azure-db-roots
+              configMap: { name: azure-db-roots }
             - name: azure-identity-token
               projected:
                 sources:

@@ -1,10 +1,9 @@
 #!/bin/bash
 # The managed flagship Postgres (main.bicep beside this file) and nothing else, in resource group $AZ_RG. Without
-# --apply: read-only checks (the delegated subnet, the private DNS zone and its VNet link, the size offered in the
-# region, a server already there) and `what-if`. --apply asks for a typed yes, then creates or updates the server.
-# The admin password lives in Key Vault (pg-managed-admin-password, apart from the pod's pg-admin-password): read
-# into a 0600 file, generated and stored there first when missing (--apply only), never on argv or the terminal.
-# Re-running with the same values changes nothing; it also resets the admin password to the vault's value.
+# --apply: read-only checks (delegated subnet, private DNS zone and its VNet link, the size in the region, a server
+# already there) and `what-if`; --apply asks for a typed yes, then creates or updates the server. The admin password
+# is Key Vault's pg-managed-admin-password (apart from the pod's), read into a 0600 file, generated there first when
+# missing (--apply only), never on argv. A re-run changes nothing but resets the admin password to the vault's.
 # Usage: [PG_SIZE=Standard_D2ds_v5] [PG_STORAGE_GB=64] [PG_BACKUP_DAYS=14] [PG_GEO_BACKUP=true] [PG_ZONE=1|2|3]
 #          [PG_HA=Disabled|SameZone|ZoneRedundant] bash deploy/azure/postgres/apply.sh [--apply]
 #        bash deploy/azure/postgres/apply.sh --tier Standard_D2ds_v5   (prints the tier for a size; no Azure call)

@@ -7,7 +7,8 @@
 # With asm-exec on PATH, values are resolved through it ({{resolve:secretsmanager:...}}) instead of the AWS CLI.
 #
 #   --patch <kv-secret> <KEY>   set one key of a JSON secret in the vault from stdin (read silently). Needs --apply.
-#   --azure-db                  point the service secrets (AZ_DB_SECRETS) at the self-hosted Postgres pod: jeffi_app's URL with
+#   --azure-db                  point the service secrets (AZ_DB_SECRETS) at the flagship Postgres that FLAGSHIP_DB names
+#                               (deploy/k8s/db/target.sh: the pod, or the managed server after pg-managed/switch.sh): jeffi_app's URL with
 #                               its password from pg-jeffi-app-password when that secret exists (pg-app-role.sh), else
 #                               app_user's with pg-app-password (pg-init.sh), in DATABASE_URL, CONTROL_PLANE_DATABASE_URL
 #                               and any MESSAGING_/DOCUMENTS_DATABASE_URL, and the RDS IAM flags set to false. Both
@@ -19,7 +20,10 @@
 set -euo pipefail
 KV=${AZ_KEY_VAULT:-jeffi-prod-kv}
 REGION=${AWS_REGION:-us-east-1}
-AZ_PG_HOST=${AZ_PG_HOST:-flagship-postgres.jeffi.svc.cluster.local} # as deploy/k8s/db/lib.sh (in-cluster, so port 5432)
+# The services' host: AZ_PG_HOST when given, else the flagship target's (deploy/k8s/db/target.sh; port 5432 either way).
+AZ_PG_HOST=${AZ_PG_HOST:-}
+AZ_KEY_VAULT=$KV
+source "$(cd "$(dirname "$0")" && pwd)/../k8s/db/target.sh"
 AZ_DB_SECRETS="jeffi-production jeffi-store jeffi-messaging-production jeffi-documents-production jeffi-public-api-production jeffi-mobile-production"
 APPLY=false LOCAL=false ONLY='' PATCH=() AZDB=false
 while [ $# -gt 0 ]; do case $1 in
@@ -47,6 +51,7 @@ DBUSER=jeffi_app
 kv_read pg-jeffi-app-password "$tmp/pgpw"
 if [ ! -s "$tmp/pgpw" ]; then DBUSER=app_user; kv_read pg-app-password "$tmp/pgpw"; fi
 if [ -s "$tmp/pgpw" ]; then
+  if [ -z "$AZ_PG_HOST" ]; then target=$(flagship_db_target) || exit 1; AZ_PG_HOST=$(flagship_db_host "$target"); fi
   python3 -I -c 'import sys, urllib.parse
 pw = open(sys.argv[1]).read().strip()
 open(sys.argv[2], "w").write(f"postgresql://{sys.argv[4]}:{urllib.parse.quote(pw, safe=str())}@{sys.argv[3]}:5432/jeffi_stores?sslmode=require")' "$tmp/pgpw" "$tmp/dburl" "$AZ_PG_HOST" "$DBUSER"

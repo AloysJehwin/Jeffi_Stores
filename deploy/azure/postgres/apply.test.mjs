@@ -1,7 +1,9 @@
-// The size -> tier rule: apply.sh --tier and server.bicep both read tiers.json. Run: node --test deploy/azure/postgres/apply.test.mjs
+// The size -> tier rule: apply.sh --tier and server.bicep both read tiers.json; the Azure roots the clients trust.
+// Run: node --test deploy/azure/postgres/apply.test.mjs
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
+import crypto from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -31,4 +33,23 @@ test('the default size is not Burstable, which Central India does not offer', ()
   const size = fs.readFileSync(path.join(dir, 'main.bicep'), 'utf8').match(/^param size string = '([^']+)'/m)?.[1]
   assert.ok(size)
   assert.notEqual(tier(size), 'Burstable')
+})
+
+// Microsoft's root list for Azure TLS (learn.microsoft.com/azure/security/fundamentals/azure-ca-details), SHA-1.
+const AZURE_ROOTS = {
+  A8985D3A65E5E5C4B2D7D66D40C6DD2FB19C5436: 'DigiCert Global Root CA',
+  DF3C24F9BFD666761B268073FE06D1CC8D4F82A4: 'DigiCert Global Root G2',
+  '7E04DE896A3E666D00E687D33FFAD93BE83D349E': 'DigiCert Global Root G3',
+  '17F3DE5E9F0F19E98EF61F32266E20C407AE30EE': 'DigiCert TLS ECC P384 Root G5',
+  A78849DC5D7C758C8CDE399856B3AAD0B2A57135: 'DigiCert TLS RSA4096 Root G5',
+  '999A64C37FF47D9FAB95F14769891460EEC4C3C5': 'Microsoft ECC Root Certificate Authority 2017',
+  '73A5E64A3BFF8316FF0EDCCC618A906E4EAE4D74': 'Microsoft RSA Root Certificate Authority 2017',
+}
+
+test('the clients trust exactly Azure\'s root CAs, as self-signed CAs', () => {
+  const pem = fs.readFileSync(path.join(dir, '../../k8s/overlays/azure/azure-db-roots.crt'), 'utf8')
+  const certs = pem.match(/-----BEGIN CERTIFICATE-----[\s\S]+?-----END CERTIFICATE-----/g).map(c => new crypto.X509Certificate(c))
+  assert.deepEqual(certs.map(c => c.fingerprint.replace(/:/g, '')).sort(), Object.keys(AZURE_ROOTS).sort())
+  for (const c of certs) assert.ok(c.ca && c.checkIssued(c), c.subject)
+  assert.equal(pem.replace(/-----BEGIN CERTIFICATE-----[\s\S]+?-----END CERTIFICATE-----/g, '').trim(), '')
 })
