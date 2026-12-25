@@ -129,7 +129,7 @@ export default async function TenantBillingPage({ params, searchParams }: { para
         <BillingTile key="cod" label={tr('billing.tables.cod')} value={sales(totals.codGross)} />
       </WidgetArea>
 
-      <div className={`grid grid-cols-1 gap-5 sm:gap-6 ${india ? 'lg:grid-cols-2' : ''}`}>
+      <div className={`grid grid-cols-1 gap-5 sm:gap-6 max-md:gap-4 ${india ? 'lg:grid-cols-2' : ''}`}>
         {india && (
           <Section title={tr('billing.detail.accounts')}>
             <div className="divide-y divide-border-default">

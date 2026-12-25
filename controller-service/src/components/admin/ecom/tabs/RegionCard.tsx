@@ -154,7 +154,7 @@ export default function RegionCard({ tenantId }: { tenantId: string }) {
 
   if (!status) {
     return (
-      <section className="rounded-xl border border-border-default p-4 sm:p-5 bg-surface-elevated min-w-0">
+      <section data-card="" className="rounded-xl border border-border-default p-4 sm:p-5 bg-surface-elevated min-w-0">
         <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground mb-3">{k('title')}</h2>
         {loadFailed ? (
           <div className="flex flex-wrap items-center gap-3 text-sm text-foreground-muted">
@@ -189,7 +189,7 @@ export default function RegionCard({ tenantId }: { tenantId: string }) {
   const note = gstNote(draft, status)
 
   return (
-    <section className="rounded-xl border border-border-default p-4 sm:p-5 bg-surface-elevated min-w-0">
+    <section data-card="" className="rounded-xl border border-border-default p-4 sm:p-5 bg-surface-elevated min-w-0">
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 mb-4">
         <div className="flex flex-wrap items-center gap-2 min-w-0">
           <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">{k('title')}</h2>

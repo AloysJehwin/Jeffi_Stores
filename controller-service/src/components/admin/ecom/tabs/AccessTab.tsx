@@ -47,8 +47,8 @@ function Empty({ children }: { children: React.ReactNode }) {
 export default function AccessTab({ social, integrations }: { social: TenantSocialAccount[]; integrations: Integration[] }) {
   const t = useTranslations('controller.console')
   return (
-    <div className="space-y-5 sm:space-y-6 min-w-0">
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6">
+    <div className="space-y-5 sm:space-y-6 max-md:space-y-4 min-w-0">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6 max-md:gap-4">
         <Section title={t('tenantTabs.access.socialAccounts')}>
           {social.length === 0 ? (
             <Empty>{t('tenantTabs.access.noMeta')}</Empty>

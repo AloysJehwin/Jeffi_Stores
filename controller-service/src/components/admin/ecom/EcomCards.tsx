@@ -197,7 +197,7 @@ export function MoneyStat({ label, value, tone }: { label: string; value: string
 export function EcomSection({ title, action, children, className = '' }: { title: string; action?: ReactNode; children: ReactNode; className?: string }) {
   const { look, attrs } = useOwnCard()
   return (
-    <section {...attrs} className={`rounded-xl border border-border-default p-4 sm:p-5 bg-surface-elevated min-w-0 ${className}`}>
+    <section {...attrs} data-card="" className={`rounded-xl border border-border-default p-4 sm:p-5 bg-surface-elevated min-w-0 ${className}`}>
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 mb-4">
         <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">
           <LookIcon look={look} />

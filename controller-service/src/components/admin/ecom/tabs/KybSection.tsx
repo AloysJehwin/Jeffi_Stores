@@ -196,7 +196,7 @@ export default function KybSection({
   const docs = [...kyb.docs].sort((a, b) => docRank(a.docType) - docRank(b.docType))
 
   return (
-    <section className="rounded-xl border border-border-default p-4 sm:p-5 bg-surface-elevated min-w-0">
+    <section data-card="" className="rounded-xl border border-border-default p-4 sm:p-5 bg-surface-elevated min-w-0">
       <div className="flex flex-wrap items-center justify-between gap-3 mb-1">
         <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">{t('tenantTabs.kyc.verificationTitle')}</h2>
         <KybRecheckButton tenantId={tenantId} checking={checking} />

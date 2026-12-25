@@ -41,7 +41,7 @@ export default function HealthSummary({ d }: { d: TenantDetailData }) {
             : instanceStateLabel(t, job, tr)
 
   return (
-    <div className="space-y-5 sm:space-y-6 min-w-0">
+    <div className="space-y-5 sm:space-y-6 max-md:space-y-4 min-w-0">
       <div className={`rounded-xl border p-4 sm:p-5 ${BOX[tone]}`}>
         <div className="flex items-center gap-2.5">
           <span className={`w-2.5 h-2.5 shrink-0 rounded-full ${DOT[tone]}`} />

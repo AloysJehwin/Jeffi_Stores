@@ -63,7 +63,7 @@ export default function ServiceApprovals({
   }
 
   return (
-    <section className="rounded-xl border border-border-default p-4 sm:p-5 bg-surface-elevated min-w-0">
+    <section data-card="" className="rounded-xl border border-border-default p-4 sm:p-5 bg-surface-elevated min-w-0">
       <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground mb-1">{t('tenantTabs.approvals.title')}</h2>
       <p className="text-xs text-foreground-muted mb-4">
         {t('tenantTabs.approvals.intro')}

@@ -202,7 +202,7 @@ export default function WorkflowsClient() {
   if (!rows) return <div className="h-48 animate-pulse rounded-xl border border-border-default bg-surface-elevated" />
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <Card
         title={tx('title')}
         hint={tx('hint')}

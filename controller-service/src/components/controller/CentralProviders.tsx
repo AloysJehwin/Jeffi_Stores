@@ -275,13 +275,13 @@ export default function CentralProviders({ canWrite }: { canWrite: boolean }) {
   const dl = data.delhivery
   const sr = data.shiprocket
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <WidgetArea area="console.providers.central.status" className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <Tile key="razorpay" label="Razorpay" s={rz} provider="razorpay" />
         <Tile key="delhivery" label="Delhivery" s={dl} provider="delhivery" />
         {sr && <Tile key="shiprocket" label="Shiprocket" s={sr} provider="shiprocket" />}
       </WidgetArea>
-      <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-2">
+      <div className="grid grid-cols-1 items-start gap-5 max-md:gap-4 xl:grid-cols-2">
         <Card
           provider="razorpay"
           title="Razorpay"
