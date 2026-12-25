@@ -10,6 +10,10 @@ const CODES = new Set(Object.values(COUNTRIES).map(c => c.callingCode))
 const LONGEST_CODE = Math.max(...Array.from(CODES, c => c.length))
 // No trunk prefix: the leading 0 is part of the number.
 const KEEPS_ZERO = new Set(['IT', 'SM', 'VA'])
+const KEEPS_ZERO_CODES = new Set(Array.from(KEEPS_ZERO, c => countryInfo(c)?.callingCode))
+
+/** True where a number's leading 0 is part of it: Italy, San Marino and Vatican City. */
+export const keepsZero = (country: string) => KEEPS_ZERO.has(country)
 
 /** The calling code that a number's digits, code first, start with; null when none does. */
 function callingCodeOf(digits: string): string | null {
@@ -32,6 +36,16 @@ export function dropTrunkPrefix(digits: string, country: string): string {
   return digits.startsWith('0') ? digits.slice(1) : digits
 }
 
+/** A number's text without the '(0)' of '+44 (0)20 …', the trunk prefix written for callers at home. Italy's
+ *  '+39 (0)6 …' keeps that 0. `country` is the one a number without a calling code belongs to. */
+export function readBracketedZero(text: string, country: string): string {
+  if (!text.includes('(0)')) return text
+  const digits = text.slice(text.lastIndexOf('+') + 1).replace(/\D/g, '')
+  const abroad = text.includes('+') ? digits : digits.startsWith('00') ? digits.slice(2) : null
+  const code = abroad === null ? countryInfo(country)?.callingCode : callingCodeOf(abroad)
+  return text.replace(/\(0\)/g, code && KEEPS_ZERO_CODES.has(code) ? '0' : '')
+}
+
 // India's rule as sms.ts and whatsapp.ts had it. The first digit is not checked (that is zPhone's), and any other '+'
 // number passes through as typed.
 function indianE164(phone: string): string | null {
@@ -47,12 +61,11 @@ function indianE164(phone: string): string | null {
 export function toE164(raw: string | null | undefined, defaultCountry: string): string | null {
   if (!raw) return null
   if (isIndiaStore({ country: defaultCountry })) return indianE164(raw)
-  // The '(0)' in '+44 (0)20 …' is the trunk prefix, written for callers at home.
-  const text = raw.replace(/\(0\)/g, '').trim()
+  const country = defaultCountry.trim().toUpperCase()
+  const text = readBracketedZero(raw, country).trim()
   const digits = text.replace(/\D/g, '')
   if (/^\D*\+/.test(text)) return international(digits)
   if (digits.startsWith('00')) return international(digits.slice(2))
-  const country = defaultCountry.trim().toUpperCase()
   const code = countryInfo(country)?.callingCode
   return code && digits ? international(code + dropTrunkPrefix(digits, country)) : null
 }
