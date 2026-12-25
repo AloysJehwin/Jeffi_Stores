@@ -76,6 +76,8 @@ export interface StatusContext {
   region?: Pick<StoreRegion, 'isIndia'> & Partial<Pick<StoreRegion, 'country'>>
   /** Active zones that list a country; read only outside India. */
   activeZones?(): Promise<number>
+  /** Whether the platform holds its own Delhivery key: a store on the platform account books with it. */
+  platformDelhivery?(): Promise<boolean>
 }
 
 // Provisioning seeds a starter category (this description), products with no images and hero slides
@@ -242,6 +244,9 @@ export const RESOLVERS: Record<string, (ctx: StatusContext) => Promise<Detected>
   async delhivery(ctx) {
     const sh = await ctx.shipping()
     if (!sh.ok) return attention(sh.error ?? 'Delivery account needs attention')
+    if (sh.mode === 'platform' && ctx.platformDelhivery && !(await ctx.platformDelhivery())) {
+      return todo("Connect your own Delhivery account: the platform account can't book deliveries yet")
+    }
     const n = await ctx.pickupLocations()
     if (!n) return todo('Add a pickup location')
     return done(sh.mode === 'own' ? 'Your own Delhivery account' : sh.mode === 'platform' ? 'Platform Delhivery account' : undefined)
@@ -443,6 +448,10 @@ export async function buildContext(tenantId: string | null, region?: StatusConte
     shipping: memo(async () => {
       const { resolveShippingAccount } = await import('@/lib/shipping/delhivery-account')
       return resolveShippingAccount(tenantId)
+    }),
+    platformDelhivery: memo(async () => {
+      const { centralDelhivery } = await import('@/lib/integrations/central')
+      return !!(await centralDelhivery())
     }),
     pickupLocations: memo(async () => {
       const r = await queryOne<{ n: string }>(

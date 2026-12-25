@@ -173,6 +173,18 @@ describe('CheckoutReviewPage', () => {
     expect(screen.getByRole('button', { name: /Place Order/ })).toBeDisabled()
   })
 
+  it('says the store cannot deliver yet, not to try another address, when no courier is set up', async () => {
+    fetchMock.mockImplementation(async (url: string) => {
+      if (url === '/api/user/addresses') return ok({ addresses: [address] })
+      if (url === '/api/shipping/rate') return ok({ serviceable: false, source: 'no_courier' })
+      return ok({})
+    })
+    render(<CheckoutReviewPage />)
+    expect(await screen.findByText(/This store can't deliver orders yet/)).toBeInTheDocument()
+    expect(screen.queryByText(/use a different delivery address/)).toBeNull()
+    expect(screen.getByRole('button', { name: /Place Order/ })).toBeDisabled()
+  })
+
   it('shows the no-payment-method notice when nothing can take the order', async () => {
     flags = { codEnabled: false, razorpayEnabled: false, gstEnabled: true, upiEnabled: false }
     render(<CheckoutReviewPage />)

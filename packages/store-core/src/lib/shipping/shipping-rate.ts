@@ -182,7 +182,8 @@ async function computePhysicalShippingRate(input: RateInput): Promise<RateBreakd
   if (!region.isIndia) return computeZoneShippingRate({ ...input, cartItems }, region)
   const { destinationPin, subtotal, isCod } = input
   const provider = await defaultProvider()
-  const hasCreds = (await enabledProviders().catch(() => [])).some(p => p.id === provider.id)
+  const usable = await enabledProviders().catch(() => null)
+  const hasCreds = (usable ?? []).some(p => p.id === provider.id)
   const bv = await getBusinessValues()
   const originPin = await resolveOriginPin(provider, bv.delhiveryOriginPincode, bv.pickupLocation)
 
@@ -203,7 +204,8 @@ async function computePhysicalShippingRate(input: RateInput): Promise<RateBreakd
       codFee: 0,
       totalCharge: 0,
       zone: '',
-      source: 'unserviceable',
+      // No courier can book for the store at all: no other address would do, so checkout says the store can't deliver.
+      source: usable?.length === 0 ? 'no_courier' : 'unserviceable',
       chargedWeightGrams: 0,
       cartonCount: 0,
       serviceable: false,

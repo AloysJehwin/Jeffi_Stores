@@ -1215,7 +1215,8 @@
       "selectAddress": "Select a delivery address to see expected delivery date",
       "expected": "Expected Delivery",
       "unavailable": "Delivery date unavailable for this pincode",
-      "notServiceable": "Delivery is not available to this pincode. Please use a different delivery address."
+      "notServiceable": "Delivery is not available to this pincode. Please use a different delivery address.",
+      "noCourier": "This store can't deliver orders yet, so no address will work for now. Please contact the store."
     },
     "promise": {
       "title": "Our Delivery Promise",

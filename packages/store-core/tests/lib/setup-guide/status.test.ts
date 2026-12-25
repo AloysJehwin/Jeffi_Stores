@@ -101,6 +101,18 @@ describe('setup guide: placeholder data from provisioning does not count', () =>
     expect(d['kyc-bank'].status).toBe('todo')
     expect(d['google-ads'].status).toBe('todo')
   })
+
+  it('calls the courier step done on the platform account only while the platform holds its key', async () => {
+    const pickup = { pickupLocations: async () => 1 }
+    expect(await run('delhivery', seededStore({ ...pickup, platformDelhivery: async () => true }))).toEqual({ status: 'done', detail: 'Platform Delhivery account' })
+    expect(await run('delhivery', seededStore({ ...pickup, platformDelhivery: async () => false }))).toEqual({
+      status: 'todo',
+      detail: "Connect your own Delhivery account: the platform account can't book deliveries yet",
+    })
+    // A store on its own account doesn't need the platform's key.
+    const own = seededStore({ ...pickup, shipping: async () => ({ ok: true, mode: 'own' }), platformDelhivery: async () => false })
+    expect(await run('delhivery', own)).toEqual({ status: 'done', detail: 'Your own Delhivery account' })
+  })
 })
 
 describe('setup guide: detected states', () => {

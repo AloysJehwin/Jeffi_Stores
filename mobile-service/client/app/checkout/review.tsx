@@ -346,7 +346,7 @@ export default function CheckoutReviewScreen() {
   // Abroad the refusal names the reason, never a pincode.
   const refusal = shipQ.data?.refusal
   const notServiceableText = !rateCountry
-    ? tr('delivery.notServiceable')
+    ? tr(shipQ.data?.source === 'no_courier' ? 'delivery.noCourier' : 'delivery.notServiceable')
     : refusal === 'weight'
       ? tr('zones.tooHeavy')
       : refusal === 'area'

@@ -300,4 +300,11 @@ describe('checkout for a store abroad', () => {
     expect(await screen.findByText(/We don't deliver to this country/)).toBeTruthy()
     expect(screen.queryByText(/pincode/i)).toBeNull()
   })
+
+  it('says an Indian store with no courier cannot deliver yet, not to try another address', async () => {
+    server.rate = { serviceable: false, source: 'no_courier' }
+    render(<CheckoutView />)
+    expect(await screen.findByText(/This store can't deliver orders yet/)).toBeTruthy()
+    expect(screen.queryByText(/use a different delivery address/)).toBeNull()
+  })
 })

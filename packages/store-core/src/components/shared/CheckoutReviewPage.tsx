@@ -129,6 +129,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
   const [isLoadingShipping, setIsLoadingShipping] = useState(false)
   const [shippingError, setShippingError] = useState('')
   const [serviceable, setServiceable] = useState<boolean>(true)
+  const [noCourier, setNoCourier] = useState(false)
   // Buy-now learns digitalness from the rate quote (the intent payload doesn't carry it).
   const [rateDigital, setRateDigital] = useState<{ hasDigital: boolean; digitalOnly: boolean } | null>(null)
   const [minOrderAmount, setMinOrderAmount] = useState(0)
@@ -529,6 +530,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
         if (!latest()) return
         if (isBuyNow) setRateDigital({ hasDigital: !!data.hasDigital, digitalOnly: !!data.digitalOnly })
         setServiceable(data.serviceable !== false)
+        setNoCourier(data.serviceable === false && data.source === 'no_courier')
         if (data.serviceable === false) {
           setShippingCharge(null)
           setShippingMeta(null)
@@ -546,7 +548,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
       })
   }, [selectedAddress?.postal_code, rateCountry, cartSubtotal, physicalSubtotal, allDigital, paymentMethod])
   // Abroad the refusal names the reason, never a pincode.
-  const notServiceableText = rateCountry ? shippingError || tzone('countryNotServed') : t('notServiceable')
+  const notServiceableText = rateCountry ? shippingError || tzone('countryNotServed') : noCourier ? tpay('noCourier') : t('notServiceable')
   // DAP: a delivery across a customs border may owe import duties on arrival, not in this total.
   const dutyNotice = !!rateCountry && serviceable && !allDigital && crossesCustoms(storeRegion?.country ?? '', rateCountry)
 
