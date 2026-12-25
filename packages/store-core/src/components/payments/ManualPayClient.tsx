@@ -25,6 +25,18 @@ export interface ManualPayView {
   } | null
   canSubmit: boolean
   limits: { files: number; bytes: number }
+  /** A QR code of ours with the order's amount, when the owner put up none (SEPA, Pix, PromptPay, PayNow). */
+  qr?: PayCode
+  /** The order number as the method's format takes it, when that differs. */
+  reference?: string
+}
+
+export interface PayCode {
+  kind: string
+  /** A PNG data URL. */
+  image: string
+  /** Pix's code as text, to paste into a banking app. */
+  copy?: { label: string; text: string }
 }
 
 const ACCEPT = 'image/jpeg,image/png,image/webp,application/pdf'
@@ -62,7 +74,7 @@ export function useManualPay(orderId: string, headers?: Record<string, string>) 
 }
 
 /** Where to send the money: the payee details the owner typed, a payment link, a QR code and instructions. */
-export function ManualMethodDetails({ method, amount, orderNumber }: { method: PublicManualMethod; amount?: { text: string; raw: string }; orderNumber?: string }) {
+export function ManualMethodDetails({ method, amount, orderNumber, code }: { method: PublicManualMethod; amount?: { text: string; raw: string }; orderNumber?: string; code?: PayCode }) {
   const t = useTranslations('checkout')
   const prices = useShopperPrices()
   const [copied, setCopied] = useState<string | null>(null)
@@ -97,16 +109,20 @@ export function ManualMethodDetails({ method, amount, orderNumber }: { method: P
   // Outside India the payer may hold several currencies: name the one to send.
   if (amount && !prices.rupees) rows.push(row('currency', t('manualPay.currencyLabel'), prices.currency))
   if (orderNumber) rows.push(row('order', t('bankTransfer.remarkLabel'), orderNumber))
+  if (code?.copy) rows.push(row('pix', t('manualPay.pixCopy'), `${code.copy.text.slice(0, 24)}…`, code.copy.text))
+  // The owner's QR wins; ours carries the amount.
+  const qrSrc = method.qrUrl || code?.image
   return (
     <div className="space-y-3">
       {rows.some(Boolean) && <dl className="divide-y divide-border-default rounded-lg border border-border-default px-3">{rows}</dl>}
       {orderNumber && <p className="text-sm text-foreground-secondary">{t('manualPay.orderRef', { number: orderNumber })}</p>}
-      {(method.link || method.qrUrl) && (
+      {(method.link || qrSrc) && (
         <div className="flex flex-wrap items-center gap-4">
-          {method.qrUrl && (
+          {qrSrc && (
             // eslint-disable-next-line @next/next/no-img-element -- theme-exempt: a QR code needs a white ground to scan
-            <img src={method.qrUrl} alt={t('manualPay.qrAlt', { method: method.name })} width={176} height={176} className="ui-media h-44 w-44 shrink-0 rounded-lg border border-border-default bg-white object-contain p-2" />
+            <img src={qrSrc} alt={t('manualPay.qrAlt', { method: method.name })} width={176} height={176} className="ui-media h-44 w-44 shrink-0 rounded-lg border border-border-default bg-white object-contain p-2" />
           )}
+          {!method.qrUrl && code && <p className="min-w-0 flex-1 text-xs text-foreground-muted">{t('manualPay.codeHint')}</p>}
           {method.link && (
             <a href={method.link} target="_blank" rel="noopener noreferrer" className={`${btnGhost} sm:w-auto`}>
               <ExternalLink className="h-4 w-4" aria-hidden />
@@ -245,7 +261,7 @@ export default function ManualPayClient({ orderId, orderHref, headers }: { order
           <p className="text-3xl font-bold tabular-nums text-foreground">{total}</p>
         </div>
 
-        <ManualMethodDetails method={method} amount={{ text: total, raw: order.total.toFixed(2) }} orderNumber={order.number} />
+        <ManualMethodDetails method={method} amount={{ text: total, raw: order.total.toFixed(2) }} orderNumber={view.reference ?? order.number} code={view.qr} />
 
         <form onSubmit={submit} className="space-y-3" noValidate>
           <h2 className="ui-heading text-sm font-semibold text-foreground">{t('manualPay.recordTitle')}</h2>

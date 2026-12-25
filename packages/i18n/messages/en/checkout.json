@@ -841,6 +841,8 @@
     "orderRef": "If you can add a note to the payment, write {number}.",
     "qrAlt": "QR code to pay with {method}",
     "openLink": "Open payment link",
+    "codeHint": "Scan it with your banking app: the amount is filled in.",
+    "pixCopy": "Pix copy and paste code",
     "unavailable": "This payment method is not available any more. Please contact the store.",
     "recordTitle": "Tell us about your payment",
     "referenceLabel": "Transaction ID",

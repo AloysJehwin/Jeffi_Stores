@@ -116,12 +116,16 @@ function Payee({ data, method }: { data: ManualPayInfo; method: ManualMethod }) 
   rows.push([tr('amountLabel'), total, order.total.toFixed(2)])
   // Outside India the payer may hold several currencies: name the one to send.
   if (!isIndia && order.currency) rows.push([tr('currencyLabel'), order.currency])
-  rows.push([bt('remarkLabel'), order.number])
+  const remark = data.reference ?? order.number
+  rows.push([bt('remarkLabel'), remark])
+  if (data.qr?.copy) rows.push([data.qr.copy.label, `${data.qr.copy.text.slice(0, 24)}…`, data.qr.copy.text])
   const copy = async (value: string) => {
     await Clipboard.setStringAsync(value)
     toast.success(bt('copied'))
   }
   const link = /^https?:\/\//i.test(method.link) ? method.link : ''
+  // The owner's QR wins; the server's carries the amount.
+  const qrUri = method.qrUrl ? absUrl(method.qrUrl) ?? undefined : data.qr?.image
   return (
     <Card>
       <Text className="text-center text-xs text-foreground-muted">{tr('amountLabel')}</Text>
@@ -137,13 +141,14 @@ function Payee({ data, method }: { data: ManualPayInfo; method: ManualMethod }) 
             <IconButton icon={Copy} label={bt('copy', { label: name })} size="sm" variant="tinted" onPress={() => copy(raw ?? value)} />
           </View>
         ))}
-      <Text className="mt-2 text-sm text-foreground-secondary">{tr('orderRef', { number: order.number })}</Text>
-      {method.qrUrl ? (
+      <Text className="mt-2 text-sm text-foreground-secondary">{tr('orderRef', { number: remark })}</Text>
+      {qrUri ? (
         // A QR code needs a white ground to scan, in either theme.
         <View className="mt-3 self-center rounded-xl bg-white p-2">
-          <Image source={{ uri: absUrl(method.qrUrl) ?? undefined }} style={{ width: 176, height: 176 }} contentFit="contain" accessibilityLabel={tr('qrAlt', { method: method.name })} />
+          <Image source={{ uri: qrUri }} style={{ width: 176, height: 176 }} contentFit="contain" accessibilityLabel={tr('qrAlt', { method: method.name })} />
         </View>
       ) : null}
+      {!method.qrUrl && data.qr ? <Text className="mt-2 text-center text-xs text-foreground-muted">{data.qr.hint}</Text> : null}
       {link ? <Button label={tr('openLink')} icon={ExternalLink} variant="outline" size="md" className="mt-3" onPress={() => Linking.openURL(link)} /> : null}
       {method.instructions ? <Text className="mt-2 text-sm text-foreground-secondary">{method.instructions}</Text> : null}
     </Card>

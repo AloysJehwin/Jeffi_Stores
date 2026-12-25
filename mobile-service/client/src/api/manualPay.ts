@@ -51,6 +51,10 @@ export interface ManualPayInfo {
   limits: { files: number; bytes: number }
   /** A newer type's payee labels, in the shopper's language. */
   labels?: Partial<Record<PayeeField, string>>
+  /** A QR code with the order's amount, when the owner put up none; texts in the shopper's language. */
+  qr?: { kind: string; image: string; hint: string; copy?: { label: string; text: string } }
+  /** The order number as the method's format takes it, when that differs. */
+  reference?: string
 }
 
 export function getManualPay(orderId: string): Promise<ManualPayInfo> {

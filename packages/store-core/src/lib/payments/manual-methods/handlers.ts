@@ -1,13 +1,15 @@
 import 'server-only'
 import { NextRequest, NextResponse } from 'next/server'
 import { getTranslations } from 'next-intl/server'
+import QRCode from 'qrcode'
 import { z } from 'zod'
 import { queryOne } from '@/lib/shared/db'
 import { readForm } from '@/lib/shared/form-file'
 import { BankProofError, latestProof } from '@/lib/payments/bank-transfer/proofs'
 import { MAX_PROOF_BYTES, MAX_PROOF_FILES, submitManualProof } from '@/lib/payments/bank-transfer/submit'
 import { CLASSIC_METHOD_TYPES, MANUAL_MODE, METHOD_FIELDS, payeeLabelKey, publicManualMethod, type PublicManualMethod } from './catalog'
-import { orderManualMethod } from './settings'
+import { orderPayCode, payCodeKind, payReference } from './pay-codes'
+import { orderManualMethod, storePayee } from './settings'
 
 /** HTTP handlers for a shopper paying an order with a manual method. The route authenticates and passes who asks. */
 
@@ -22,6 +24,25 @@ async function payeeLabels(method: PublicManualMethod | null): Promise<Record<st
   const t = await getTranslations('checkout')
   // i18n-keys: checkout.manualPay.fields.*
   return Object.fromEntries(METHOD_FIELDS[method.type].map(f => [f, t(`manualPay.fields.${payeeLabelKey(method.type, f)}`)]))
+}
+
+// A code of ours with the order's amount (and number, where the format has a reference), unless the owner put up a QR.
+// Pix also gives it as text to paste into a banking app.
+async function payCode(method: PublicManualMethod, order: { number: string; total: number; currency: string }) {
+  const kind = method.qrUrl ? null : payCodeKind(method.type, order.currency)
+  if (!kind) return undefined
+  // Only Pix and PayNow codes carry the store's name or city.
+  const none = { name: '', city: '' }
+  const code = orderPayCode(method, order, kind === 'pix' || kind === 'paynow' ? await storePayee().catch(() => none) : none)
+  if (!code) return undefined
+  try {
+    const t = await getTranslations('checkout')
+    const image = await QRCode.toDataURL(code.text, { margin: 1, width: 300, errorCorrectionLevel: 'M' })
+    return { kind: code.kind, image, hint: t('manualPay.codeHint'), ...(code.kind === 'pix' ? { copy: { label: t('manualPay.pixCopy'), text: code.text } } : {}) }
+  } catch (e) {
+    console.error('[manual-pay] code', e)
+    return undefined
+  }
 }
 
 async function refused(e: unknown): Promise<NextResponse> {
@@ -46,6 +67,9 @@ export async function handleManualPayGet(orderId: string, userId: string): Promi
     const [method, proof] = await Promise.all([orderManualMethod(orderId), latestProof(orderId)])
     const open = order.payment_status !== 'paid' && order.payment_status !== 'refunded' && order.status !== 'cancelled'
     const labels = await payeeLabels(method)
+    const qr = open && method ? await payCode(method, { number: order.order_number, total: Number(order.total_amount), currency: order.currency }) : undefined
+    // The order number as the method's format takes it, when that cuts or drops characters.
+    const reference = open && method ? payReference(method.type, order.order_number) : null
     return NextResponse.json(
       {
         order: { id: orderId, number: order.order_number, total: Number(order.total_amount), currency: order.currency.trim(), status: order.status, paymentStatus: order.payment_status },
@@ -64,6 +88,8 @@ export async function handleManualPayGet(orderId: string, userId: string): Promi
         canSubmit: !!method && open && proof?.status !== 'pending' && proof?.status !== 'approved',
         limits: { files: MAX_PROOF_FILES, bytes: MAX_PROOF_BYTES },
         ...(labels ? { labels } : {}),
+        ...(qr ? { qr } : {}),
+        ...(reference && reference !== order.order_number ? { reference } : {}),
       },
       { headers: { 'Cache-Control': 'private, no-store' } }
     )

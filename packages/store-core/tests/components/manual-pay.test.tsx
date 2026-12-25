@@ -57,6 +57,26 @@ describe('ManualPayClient', () => {
     expect(body.getAll('files')).toHaveLength(0)
   })
 
+  it("shows the code made for the order and the reference the method's format takes", async () => {
+    const sepa = { ...method, type: 'sepa', name: 'SEPA', payee: { holder: 'Shop GmbH', account: 'DE89370400440532013000' }, link: '', instructions: '' }
+    const qr = { kind: 'epc', image: 'data:image/png;base64,iVBORw0KGgo=', hint: 'Scan it' }
+    fetchMock.mockResolvedValue(json(true, { ...view, order: { ...view.order, number: 'ORD-77#1' }, method: sepa, qr, reference: 'ORD-771' }))
+    render(screenFor())
+    expect((await screen.findByAltText('QR code to pay with SEPA')).getAttribute('src')).toBe(qr.image)
+    expect(screen.getByText('Scan it with your banking app: the amount is filled in.')).toBeTruthy()
+    expect(screen.getByText('ORD-771')).toBeTruthy()
+    expect(screen.queryByText('ORD-77#1')).toBeNull()
+  })
+
+  it("lets the shopper copy a Pix code's text", async () => {
+    const pix = { ...method, type: 'pix', name: 'Pix', payee: { account: '52998224725' }, link: '', instructions: '' }
+    const text = '00020126330014br.gov.bcb.pix0111529982247255204000053039865406123.405802BR'
+    fetchMock.mockResolvedValue(json(true, { ...view, method: pix, qr: { kind: 'pix', image: 'data:image/png;base64,iVBORw0KGgo=', hint: 'Scan it', copy: { label: 'Pix', text } } }))
+    render(screenFor())
+    expect(await screen.findByText('Pix copy and paste code')).toBeTruthy()
+    expect(screen.getByText(`${text.slice(0, 24)}…`)).toBeTruthy()
+  })
+
   it('asks for the transaction ID the method requires', async () => {
     fetchMock.mockResolvedValue(json(true, view))
     render(screenFor())
