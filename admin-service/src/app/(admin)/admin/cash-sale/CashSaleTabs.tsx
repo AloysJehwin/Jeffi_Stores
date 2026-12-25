@@ -7,6 +7,8 @@ import { TabActionsHost, Tabs } from '@/components/admin/channels/ui'
 import { ListBusy, PageHeader, useListNav } from '@/components/admin/kit'
 import PageDrafts, { DraftsTabLabel } from '@/components/admin/drafts/PageDrafts'
 import { ap } from '@/lib/shared/admin-path'
+import { isEuropeanStore } from '@/lib/legals/europe'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import DocumentAddonsManager from '@/components/admin/line-items/DocumentAddonsManager'
 import type { OverviewTab } from '@/lib/overviews/sales-documents'
 import CashSaleClient, { type View } from './CashSaleClient'
@@ -23,6 +25,7 @@ export default function CashSaleTabs({ canWrite = true }: { canWrite?: boolean }
   const tab: OverviewTab | 'addons' = param === 'overview' || param === 'drafts' || param === 'addons' ? param : 'list'
   const [view, setView] = useState<View>('list')
   const editing = tab === 'list' && view !== 'list'
+  const europe = isEuropeanStore(useStoreConfig().region?.country)
 
   const go = (next: OverviewTab | 'addons') => {
     const p = new URLSearchParams(sp.toString())
@@ -38,7 +41,7 @@ export default function CashSaleTabs({ canWrite = true }: { canWrite?: boolean }
             <PageHeader title={t('cashSale.title')} description={t('cashSale.description')} />
             <Tabs
               tabs={[
-                { id: 'list', label: t('cashSale.tabs.newSale') },
+                { id: 'list', label: t('cashSale.title') },
                 { id: 'drafts', label: <DraftsTabLabel type="cash_sale" label={t('cashSale.tabs.held')} /> },
                 { id: 'overview', label: t('cashSale.tabs.overview') },
                 { id: 'addons', label: t('documentAddons.tab') },
@@ -48,6 +51,8 @@ export default function CashSaleTabs({ canWrite = true }: { canWrite?: boolean }
             />
           </>
         )}
+        {/* Some European countries require certified tills, which this is not. */}
+        {europe && tab === 'list' && view === 'new' && <p className="text-xs text-foreground-muted">{t('cashSale.tillNote')}</p>}
         <ListBusy nav={false} busy={tabPending}>
         {tab === 'overview' ? (
           <CashSaleOverview />

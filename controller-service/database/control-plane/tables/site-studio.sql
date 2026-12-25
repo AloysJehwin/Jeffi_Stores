@@ -6,6 +6,8 @@
 -- the site the AI wrote (page key → PageDoc of code sections), previewed on sample products and installed into the
 -- store by the build_site provisioning step. free_used_at marks the owner's one free full-site generation, which
 -- stops once spent_inr reaches its budget; tweaks are free but capped per day (tweaks_today on tweaks_day).
+-- A store's design is paid for in Your site (design_*, lib/site-studio/design-payment.ts), except for owners told
+-- before that change that it was free once their plan was paid (free_promised_at).
 --
 CREATE TABLE IF NOT EXISTS public.site_studio_sessions (
     id            uuid DEFAULT public.uuid_generate_v4() NOT NULL,
@@ -26,6 +28,10 @@ CREATE TABLE IF NOT EXISTS public.site_studio_sessions (
     spent_inr     numeric(10,4) NOT NULL DEFAULT 0,                -- platform-funded AI spend so far (the free generation stops at its cap)
     free_used_at  timestamp with time zone,                        -- the free full-site generation was claimed
     generated_at  timestamp with time zone,                        -- ...and finished every page
+    design_paid_at timestamp with time zone,                       -- the store's site design was paid for in Your site
+    design_kind   character varying(8),                            -- ai|theme: what was paid for (ai covers a theme too)
+    design_payments jsonb NOT NULL DEFAULT '[]'::jsonb,            -- its Razorpay orders: {order, payment?, kind, theme?, inr, gst, at, paidAt?}
+    free_promised_at timestamp with time zone,                     -- told it was free once the plan is paid (2026-12-25 migration)
     tweaks_today  integer NOT NULL DEFAULT 0,
     tweaks_day    date,
     tenant_id     uuid,                                            -- the store it was installed into

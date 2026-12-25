@@ -1,0 +1,36 @@
+import { describe, it, expect } from 'vitest'
+import { allowanceOf, FREE_CAP_INR } from '@controller/lib/site-studio/allowance'
+
+// What a store's studio may do about its site design, one row per state: paid for here, promised free before payment
+// moved into Your site (or from abroad, where no online payment is taken), begun or used under the old free generation.
+
+const AGO = '2026-12-01T10:00:00Z'
+const studio = (over: Record<string, unknown> = {}) =>
+  ({ product: 'store', free_used_at: null, generated_at: null, spent_inr: 0, tweaks_today: 0, tweaks_day: null, corrections_week: 0, free_blocked: false, design_paid_at: null, design_kind: null, free_promised_at: null, ...over }) as any
+const money = (over: Record<string, unknown>) => {
+  const { free, afterPayment, payFirst, designPaid } = allowanceOf(studio(over))
+  return { free, afterPayment, payFirst, designPaid }
+}
+
+describe('allowanceOf, a store’s site design', () => {
+  const rows: { name: string; over: Record<string, unknown>; want: Record<string, unknown> }[] = [
+    { name: 'new, nothing paid: pays first', over: {}, want: { free: 'available', payFirst: true } },
+    { name: 'promised free (before payment moved here, or abroad): built once the plan is paid', over: { free_promised_at: AGO }, want: { free: 'available', afterPayment: true } },
+    { name: 'AI’s design paid for: builds at once', over: { design_paid_at: AGO, design_kind: 'ai' }, want: { free: 'available', designPaid: 'ai' } },
+    { name: 'only a theme paid for: the AI’s design still pays first', over: { design_paid_at: AGO, design_kind: 'theme' }, want: { free: 'available', payFirst: true, designPaid: 'theme' } },
+    { name: 'promised, then paid: the payment counts', over: { free_promised_at: AGO, design_paid_at: AGO, design_kind: 'ai' }, want: { free: 'available', designPaid: 'ai' } },
+    { name: 'begun under the old free generation and stopped: resumes without paying', over: { free_used_at: AGO, spent_inr: 12 }, want: { free: 'resume' } },
+    { name: 'paid build that stopped: resumes without paying again', over: { free_used_at: AGO, spent_inr: 12, design_paid_at: AGO, design_kind: 'ai' }, want: { free: 'resume', designPaid: 'ai' } },
+    { name: 'built: used', over: { free_used_at: AGO, generated_at: AGO }, want: { free: 'used' } },
+    { name: 'stopped with its budget spent: used', over: { free_used_at: AGO, spent_inr: FREE_CAP_INR() }, want: { free: 'used' } },
+  ]
+  it.each(rows)('$name', ({ over, want }) => {
+    expect(money(over)).toEqual({ afterPayment: undefined, payFirst: undefined, designPaid: undefined, ...want })
+  })
+
+  it('never asks a Showcase, or a studio not started, to pay here', () => {
+    expect(money({ product: 'showcase' })).toEqual({ free: 'available', afterPayment: undefined, payFirst: undefined, designPaid: undefined })
+    expect(allowanceOf(null)).toMatchObject({ free: 'available' })
+    expect(allowanceOf(null).payFirst).toBeUndefined()
+  })
+})

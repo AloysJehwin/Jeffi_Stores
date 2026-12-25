@@ -1,7 +1,8 @@
 import { getCentralRazorpay } from '@/lib/payments/razorpay'
+import { PAID_DESIGNS_SQL } from '@controller/lib/site-studio/paid-designs'
 import type { CostFetcher, CostRow } from './types'
 
-interface Payment { id: string; tenantId: string; day: string; service: string }
+interface Payment { id: string; tenantId: string | null; day: string; service: string }
 
 const CONCURRENCY = 4
 
@@ -13,7 +14,7 @@ const isMissing = (e: unknown) => {
 export const razorpayFetcher: CostFetcher = {
   source: 'razorpay',
   label: 'Razorpay',
-  covers: 'Gateway fees on subscription charges and wallet top-ups',
+  covers: 'Gateway fees on subscription charges, wallet top-ups and site designs',
   status() {
     // A sync with no central account set fails with a clear error.
     return {
@@ -25,7 +26,7 @@ export const razorpayFetcher: CostFetcher = {
   },
   async fetch(range, ctx) {
     const instance = await getCentralRazorpay()
-    const [charges, topups] = await Promise.all([
+    const [charges, topups, designs] = await Promise.all([
       ctx.pool.query(
         `SELECT razorpay_payment_id AS id, tenant_id, (charged_at AT TIME ZONE 'UTC')::date::text AS day FROM billing_charges
          WHERE charged_at >= ($1::date)::timestamp AT TIME ZONE 'UTC' AND charged_at < (($2::date) + 1)::timestamp AT TIME ZONE 'UTC'`,
@@ -37,10 +38,17 @@ export const razorpayFetcher: CostFetcher = {
            AND occurred_at >= ($1::date)::timestamp AT TIME ZONE 'UTC' AND occurred_at < (($2::date) + 1)::timestamp AT TIME ZONE 'UTC'`,
         [range.from, range.to],
       ),
+      // Designs paid for in Your site: the store may not exist yet.
+      ctx.pool.query(
+        `SELECT d.payment_id AS id, d.tenant_id, (d.at AT TIME ZONE 'UTC')::date::text AS day FROM (${PAID_DESIGNS_SQL}) d
+         WHERE d.at >= ($1::date)::timestamp AT TIME ZONE 'UTC' AND d.at < (($2::date) + 1)::timestamp AT TIME ZONE 'UTC'`,
+        [range.from, range.to],
+      ),
     ])
     const payments: Payment[] = [
       ...charges.rows.map(r => ({ id: String(r.id), tenantId: String(r.tenant_id), day: String(r.day), service: 'Subscription charge fee' })),
       ...topups.rows.map(r => ({ id: String(r.id), tenantId: String(r.tenant_id), day: String(r.day), service: 'Wallet top-up fee' })),
+      ...designs.rows.map(r => ({ id: String(r.id), tenantId: r.tenant_id == null ? null : String(r.tenant_id), day: String(r.day), service: 'Site design fee' })),
     ]
     const out: CostRow[] = []
     let next = 0

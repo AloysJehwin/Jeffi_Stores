@@ -529,6 +529,13 @@ export default async function SiteControlsPage({
                   ) : (
                     <>
                       <p className="text-sm text-foreground-muted">{t('siteControls.region.payments')}</p>
+                      {/* The tab's name promises tax; abroad it is set on its own page. */}
+                      <p className="text-sm text-foreground-muted">
+                        {t('siteControls.region.taxNote')}{' '}
+                        <Link href={ap('/admin/settings/taxes', host)} className="text-accent-600 dark:text-accent-400 hover:underline">
+                          {t('siteControls.region.taxLink')}
+                        </Link>
+                      </p>
                       {/* Each shows nothing unless the platform offers it. */}
                       <StripeCard />
                       <PaypalCard />

@@ -1285,7 +1285,8 @@
       "paid": "<b>{name}</b> paid a subscription charge of {amount}",
       "toppedUp": "<b>{name}</b> topped up the wallet by {amount}",
       "hint": "signups, go-lives and payments",
-      "empty": "Nothing has happened yet."
+      "empty": "Nothing has happened yet.",
+      "paidDesign": "<b>{name}</b> paid {amount} for a site design"
     },
     "allStores": "All stores",
     "thisPeriod": "this period",
@@ -1338,7 +1339,8 @@
       "ai": "AI",
       "servers": "Servers",
       "domains": "Domains",
-      "commission": "Order commission"
+      "commission": "Order commission",
+      "siteDesign": "Site designs"
     },
     "wallet": {
       "topups": "Top-ups",

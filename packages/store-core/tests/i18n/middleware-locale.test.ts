@@ -76,6 +76,34 @@ describe('storefront language routing', () => {
     expect(await run('/api/cart', { cookie: 'ta' })).toMatchObject({ locale: 'ta' })
   })
 
+  it('answers an API call without a cookie in the language of the page that made it, on this host only', async () => {
+    const api = (referer: string, cookie?: string) =>
+      storefrontLocale(
+        new NextRequest(`https://${HOST}/api/auth/otp/verify`, { method: 'POST', headers: { referer, ...(cookie ? { cookie: `jeffi_locale=${cookie}` } : {}) } }),
+        HOST,
+      )
+    const prefixed = (await api(`https://${HOST}/ta/login`))!
+    expect(prefixed).toMatchObject({ locale: 'ta' })
+    expect(prefixed.redirectTo).toBeUndefined()
+    expect(await api(`https://SHOP.example/ta/login?next=%2Fcart`)).toMatchObject({ locale: 'ta' })
+    expect(await api('https://elsewhere.example/ta/login')).toMatchObject({ locale: null })
+    expect(await api(`https://${HOST}.elsewhere.example/ta/login`)).toMatchObject({ locale: null })
+    expect(await api(`https://${HOST}/login`)).toMatchObject({ locale: null })
+    expect(await api(`https://${HOST}/hi/login`)).toMatchObject({ locale: null })
+    expect(await api(`https://${HOST}/api/ta`)).toMatchObject({ locale: null })
+    expect(await api('not a url')).toMatchObject({ locale: null })
+    expect(await api(`https://${HOST}/login`, 'ta')).toMatchObject({ locale: 'ta' })
+  })
+
+  it('reads no Referer for a page, nor for a GET the CDN may keep', async () => {
+    const page = (await storefrontLocale(new NextRequest(`https://${HOST}/products`, { headers: { referer: `https://${HOST}/ta/cart` } }), HOST))!
+    expect(page).toMatchObject({ locale: null, path: '/products' })
+    expect(page.redirectTo).toBeUndefined()
+    const get = await storefrontLocale(new NextRequest(`https://${HOST}/api/products/listing`, { headers: { referer: `https://${HOST}/ta/products` } }), HOST)
+    expect(get).toMatchObject({ locale: null })
+    expect(m.locales).not.toHaveBeenCalled()
+  })
+
   it('stays out of the way for a host with no store', async () => {
     m.slug.mockReturnValue({ slug: 'gone', isCustomDomain: false })
     expect(await run('/ta/products')).toMatchObject({ locale: null, path: '/products' })

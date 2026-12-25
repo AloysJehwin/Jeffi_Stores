@@ -18,7 +18,7 @@ The MCP server is already useful from Claude Desktop / Cursor — but it's not a
 1. A button in the admin top bar that opens a chat-style popup (mirrors the customer-facing `AiAssistantModal`).
 2. Admin can:
    - Type a free-form question → agent calls tools → answers in plain English.
-   - Use slash commands (e.g. `/find-customer aloys@gmail.com`) for fast lookups.
+   - Use slash commands (e.g. `/find-customer asha@example.com`) for fast lookups.
    - Click tool palette buttons for the most common workflows.
    - Approve or reject **proposed mutating actions** the agent generates.
 3. Mutating actions are gated behind an explicit approval click. Three actions in V1: `send_test_email`, `toggle_campaign_enabled`, `mark_order_shipped`.

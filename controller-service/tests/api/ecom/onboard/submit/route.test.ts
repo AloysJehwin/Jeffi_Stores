@@ -56,7 +56,8 @@ vi.mock('@controller/lib/kyb/store', () => ({
   setGstCertKey: vi.fn(),
 }))
 vi.mock('@controller/lib/kyb/analyze', () => ({ queueRecheck: vi.fn().mockResolvedValue({ count: 0, run: vi.fn() }) }))
-const r = vi.hoisted(() => ({ intl: vi.fn(), save: vi.fn(), addons: vi.fn(async () => {}) }))
+const r = vi.hoisted(() => ({ intl: vi.fn(), save: vi.fn(), addons: vi.fn(async () => {}), invoice: vi.fn(async () => {}) }))
+vi.mock('@controller/lib/site-studio/design-payment', () => ({ invoiceStoreDesign: r.invoice }))
 vi.mock('@/lib/billing/requested-addons', () => ({ setRequestedAddons: r.addons }))
 vi.mock('@controller/lib/region/intl-signups', () => ({ intlSignupsEnabled: r.intl }))
 vi.mock('@controller/lib/region/tenant-region', () => ({ saveSignupRegion: r.save }))
@@ -286,6 +287,7 @@ describe('onboard submit — a store outside India', () => {
       expect.objectContaining({ status: 'pending_approval', ownDelhivery: false, ownShiprocket: false, ownRazorpay: false, warehouse: GERMANY.warehouse })
     )
     expect(m.link).toHaveBeenCalledWith('o-1', 't-2')
+    expect(r.invoice).toHaveBeenCalledWith('o-1', 't-2')
     expect(r.save).toHaveBeenCalledWith('t-2', { country: 'DE', currency: 'EUR' })
   })
 

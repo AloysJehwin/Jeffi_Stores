@@ -149,7 +149,7 @@ export async function POST(request: NextRequest) {
               COALESCE(pb.quantity_remaining, 0)::numeric AS quantity_remaining
        FROM product_batches pb
        WHERE pb.lot_number = $1
-       ORDER BY pb.expiry_date ASC NULLS LAST, pb.received_at DESC
+       ORDER BY pb.expiry_date ASC NULLS LAST, pb.created_at DESC
        LIMIT 1`,
       [code]
     )

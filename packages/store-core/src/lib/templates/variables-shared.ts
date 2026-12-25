@@ -18,7 +18,7 @@ export const BUILTIN_TEMPLATE_VARIABLES: TemplateVariableDef[] = [
     label: 'First name',
     description: "Recipient's first name (falls back to 'there')",
     group: 'customer',
-    sample: 'Aloys',
+    sample: 'Asha',
     builtIn: true,
   },
   {
@@ -26,7 +26,7 @@ export const BUILTIN_TEMPLATE_VARIABLES: TemplateVariableDef[] = [
     label: 'Last name',
     description: "Recipient's last name (empty if not on file)",
     group: 'customer',
-    sample: 'Jehwin',
+    sample: 'Rao',
     builtIn: true,
   },
   {
@@ -34,7 +34,7 @@ export const BUILTIN_TEMPLATE_VARIABLES: TemplateVariableDef[] = [
     label: 'Full name',
     description: "Recipient's full name (first + last)",
     group: 'customer',
-    sample: 'Aloys Jehwin',
+    sample: 'Asha Rao',
     builtIn: true,
   },
   {
@@ -58,7 +58,7 @@ export const BUILTIN_TEMPLATE_VARIABLES: TemplateVariableDef[] = [
     label: 'Store email',
     description: 'Configured store contact email',
     group: 'store',
-    sample: 'hello@yourstore.in',
+    sample: 'hello@yourstore.com',
     builtIn: true,
   },
   {
@@ -74,7 +74,7 @@ export const BUILTIN_TEMPLATE_VARIABLES: TemplateVariableDef[] = [
     label: 'Store URL',
     description: 'Customer-facing site URL',
     group: 'store',
-    sample: 'yourstore.in',
+    sample: 'yourstore.com',
     builtIn: true,
   },
   {

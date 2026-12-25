@@ -85,10 +85,10 @@ export function isBlankLine(it: LineItem): boolean {
   return !it.product_id && !it.is_custom && !it.product_name.trim()
 }
 
-/** A new line's GST rate: 18% in India, none abroad, where the server divides a price by the rate it is sent. */
-export const startGstRate = (india = true): string => (india ? '18' : '0')
+/** A new line's GST rate: 18% in India, none abroad, where the server divides a price by the rate it is sent. No default: a forgotten flag gave a store abroad India's rate. */
+export const startGstRate = (india: boolean): string => (india ? '18' : '0')
 
-export function newCustomLineItem(india = true): LineItem {
+export function newCustomLineItem(india: boolean): LineItem {
   return { ...newLineItem(india), is_custom: true, gst_rate: startGstRate(india), unit: 'PCS' }
 }
 
@@ -248,7 +248,7 @@ interface Category {
 
 type SearchMode = 'name' | 'sku' | 'category' | 'scanner'
 
-export function newLineItem(india = true): LineItem {
+export function newLineItem(india: boolean): LineItem {
   return {
     id: Math.random().toString(36).slice(2),
     product_id: null,
@@ -294,7 +294,7 @@ export function seedLineItemFromSuggestion(s: {
   inventory_quantity?: number | null
   discount_pct?: number | null
   serialized?: boolean | null
-}, india = true): LineItem {
+}, india: boolean): LineItem {
   const mrp = Number(s.mrp) || 0
   const basePrice = Number(s.base_price) || 0
   const priceExGst = Number(s.price_ex_gst) || 0
@@ -326,7 +326,7 @@ export function seedLineItemFromSuggestion(s: {
 
 // Resolve a product/variant id to a suggestion via the shared scan resolver, then seed
 // a LineItem. Returns null if the product can't be resolved. Reused by deep-link preseed.
-export async function fetchSeedLineItem(productId: string, variantId?: string | null, india = true): Promise<LineItem | null> {
+export async function fetchSeedLineItem(productId: string, variantId: string | null | undefined, india: boolean): Promise<LineItem | null> {
   try {
     const res = await fetch('/api/admin/scan/resolve', {
       method: 'POST',
@@ -890,7 +890,7 @@ export default function LineItemsSection({
       // Build the line with its selling-unit defaults, then merge — increments an
       // existing matching line by ONE selling unit (respects the unit factor via
       // populated.quantity), or adds a new line. Same path manual add uses.
-      const blank = newLineItem()
+      const blank = newLineItem(india)
       const populated = buildLineItemFromSuggestion(blank, suggestion)
       const withUnits = await populateUnits(populated)
       const addQty = Number(withUnits.quantity) || 1
@@ -971,7 +971,7 @@ export default function LineItemsSection({
       const survivingLineId = dupLine ? dupLine.id : itemId
       const merged = mergeOrReplaceItem(itemId, withUnits)
       if (nextScanLine) {
-        const blank = newLineItem()
+        const blank = newLineItem(india)
         onChange([...merged, blank])
         setSearchModes(p => ({ ...p, [blank.id]: 'scanner' }))
       } else {
@@ -1127,7 +1127,7 @@ export default function LineItemsSection({
 
   // Custom line → back to store-product search.
   function customToSearch(itemId: string) {
-    onChange(items.map(it => (it.id !== itemId ? it : { ...newLineItem(), id: it.id, quantity: it.quantity || 1 })))
+    onChange(items.map(it => (it.id !== itemId ? it : { ...newLineItem(india), id: it.id, quantity: it.quantity || 1 })))
   }
 
   function clearCustom(itemId: string) {
@@ -1233,7 +1233,7 @@ export default function LineItemsSection({
           <DocumentAddonPicker items={items} gstEnabled={gstEnabled} onInsert={line => onChange([...items.filter(it => !isBlankLine(it)), line])} />
           <button
             type="button"
-            onClick={() => onChange([...items.filter(it => !isBlankLine(it)), newCustomLineItem()])}
+            onClick={() => onChange([...items.filter(it => !isBlankLine(it)), newCustomLineItem(india)])}
             title={t('lineItems.customTitle')}
             className="hit-44 relative text-xs text-foreground-secondary font-semibold hover:text-foreground transition-colors"
           >
@@ -1241,7 +1241,7 @@ export default function LineItemsSection({
           </button>
           <button
             type="button"
-            onClick={() => onChange([...items, newLineItem()])}
+            onClick={() => onChange([...items, newLineItem(india)])}
             className="hit-44 relative flex items-center gap-1 text-xs text-accent-500 font-semibold hover:text-accent-600 transition-colors"
           >
             <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -1910,7 +1910,7 @@ export default function LineItemsSection({
         <div className="mt-3 flex gap-2">
           <button
             type="button"
-            onClick={() => onChange([...items, newLineItem()])}
+            onClick={() => onChange([...items, newLineItem(india)])}
             className="flex-1 flex items-center justify-center gap-1.5 h-11 md:h-control-sm rounded-lg border border-dashed border-border-default text-xs font-semibold text-accent-500 hover:bg-surface-secondary hover:border-accent-500 transition-colors"
           >
             <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">

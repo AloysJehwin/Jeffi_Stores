@@ -43441,5 +43441,10 @@
   "controller.ecom.showcase.picture.earlier": "claude (session translation)",
   "controller.ecom.showcase.picture.nth": "claude (session translation)",
   "controller.ecom.showcase.picture.size": "claude (session translation)",
-  "admin.core.siteControls.abroad.bankOnPapers": "claude (session translation)"
+  "admin.core.siteControls.abroad.bankOnPapers": "claude (session translation)",
+  "admin.core.siteControls.region.taxNote": "claude (session translation)",
+  "admin.core.siteControls.region.taxLink": "claude (session translation)",
+  "admin.customers.business.rfqs.detail.pickReplyToSend": "claude (session translation)",
+  "admin.customers.business.rfqs.detail.writeReplyToSend": "claude (session translation)",
+  "admin.commerce.cashSale.tillNote": "claude (session translation)"
 }

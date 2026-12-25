@@ -1,12 +1,13 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useId, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import CopySku from '@/components/ui/CopySku'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
 import { timeAgo } from '@/lib/client/draft-lock-client'
+import { useFocusTrap } from '@/components/admin/kit/dialog'
 
 // Lock resource type for each entity route segment.
 const LOCK_TYPE: Record<string, string> = {
@@ -68,6 +69,11 @@ export default function DraftConfirmModal({
   useEffect(() => {
     setMounted(true)
   }, [])
+  // A dialog to screen readers: named by its title, focus moved in and kept there, Escape leaves like Cancel.
+  const panel = useRef<HTMLDivElement>(null)
+  const titleId = useId()
+  const subtitleId = useId()
+  useFocusTrap(mounted, panel)
 
   async function createDraft() {
     setLoading(true)
@@ -159,8 +165,19 @@ export default function DraftConfirmModal({
   if (!mounted) return null
 
   return createPortal(
-    <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
-      <div className="bg-surface-elevated rounded-2xl shadow-2xl border border-border-default w-full max-w-md max-h-full overflow-y-auto p-6 max-md:p-4">
+    <div
+      className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby={titleId}
+      aria-describedby={subtitleId}
+      onKeyDown={e => {
+        if (e.key !== 'Escape' || loading) return
+        e.stopPropagation()
+        goBack()
+      }}
+    >
+      <div ref={panel} tabIndex={-1} className="bg-surface-elevated rounded-2xl shadow-2xl border border-border-default w-full max-w-md max-h-full overflow-y-auto p-6 max-md:p-4 outline-none">
         {/* Icon */}
         <div className="flex items-center gap-3 mb-4">
           <div className="w-10 h-10 rounded-xl bg-accent-100 dark:bg-accent-900/30 flex items-center justify-center shrink-0">
@@ -179,8 +196,8 @@ export default function DraftConfirmModal({
             </svg>
           </div>
           <div>
-            <h2 className="text-base font-bold text-foreground">{t('drafts.confirm.title')}</h2>
-            <p className="text-xs text-foreground-muted">{t('drafts.confirm.subtitle')}</p>
+            <h2 id={titleId} className="text-base font-bold text-foreground">{t('drafts.confirm.title')}</h2>
+            <p id={subtitleId} className="text-xs text-foreground-muted">{t('drafts.confirm.subtitle')}</p>
           </div>
         </div>
 

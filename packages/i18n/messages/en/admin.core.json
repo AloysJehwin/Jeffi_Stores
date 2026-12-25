@@ -5252,7 +5252,9 @@
       "payments": "Razorpay, UPI, cash on delivery, Indian bank transfers and GST are for stores in India. Take payments with the manual methods below, such as an international bank transfer.",
       "messaging": "Platform SMS and WhatsApp reach Indian numbers only, so they are off for stores outside India. Customers still get email.",
       "smsHint": "Order updates by SMS from your own number, to customers in {countries} who choose them on their account page. Each message is paid from your wallet.",
-      "whatsappHint": "Order updates by WhatsApp from your own number, to customers who choose them on their account page. Each message is paid from your wallet."
+      "whatsappHint": "Order updates by WhatsApp from your own number, to customers who choose them on their account page. Each message is paid from your wallet.",
+      "taxNote": "The tax on your orders and invoices comes from your tax settings.",
+      "taxLink": "Open Taxes"
     },
     "abroad": {
       "autoAwb": "Delhivery AWBs are for stores in India. Outside India you ship with your own carrier and add the tracking number to each order.",

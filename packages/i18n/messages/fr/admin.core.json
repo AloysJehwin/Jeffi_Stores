@@ -5249,7 +5249,7 @@
       "reset": "Rétablir les valeurs par défaut"
     },
     "region": {
-      "payments": "Razorpay, UPI, le paiement à la livraison, les virements bancaires indiens et la GST sont réservés aux boutiques situées en Inde. Encaissez les paiements avec les méthodes manuelles ci-dessous, comme un virement bancaire international.",
+      "payments": "Encaissez les paiements avec les méthodes ci-dessous, par exemple un virement bancaire ou PayPal.",
       "messaging": "Les SMS et WhatsApp de la plateforme ne peuvent joindre que des numéros indiens ; ils sont donc désactivés pour les boutiques situées hors d'Inde. Les clients reçoivent toujours les e-mails.",
       "smsHint": "Mises à jour de commande par SMS depuis votre propre numéro, envoyées aux clients situés en {countries} qui les activent sur la page de leur compte. Chaque message est payé depuis votre portefeuille.",
       "whatsappHint": "Mises à jour de commande par WhatsApp depuis votre propre numéro, envoyées aux clients qui les activent sur la page de leur compte. Chaque message est payé depuis votre portefeuille."

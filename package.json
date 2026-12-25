@@ -61,6 +61,7 @@
     "dev:services": "concurrently -n msg,doc,api -c blue,green,magenta \"npm run dev:messaging\" \"npm run dev:documents\" \"npm run dev:public-api\"",
     "typecheck:services": "npm --prefix messaging-service run typecheck && npm --prefix document-service run typecheck && npm --prefix public-api-service run typecheck && npm --prefix mobile-service run typecheck",
     "check:service-routes": "node scripts/check-service-routes.mjs",
+    "check:sql": "node scripts/check-sql.mjs",
     "test:service-routes": "node --test scripts/check-service-routes.test.mjs",
     "anchors:index": "node scripts/component-anchors.mjs",
     "anchors:check": "node scripts/component-anchors.mjs --check",

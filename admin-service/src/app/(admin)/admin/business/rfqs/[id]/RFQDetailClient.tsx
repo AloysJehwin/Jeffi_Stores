@@ -482,7 +482,9 @@ export default function RFQDetailClient({ id }: { id: string }) {
       {showCounterForm ? t('business.rfqs.detail.hideCounter') : label}
     </button>
   )
-  const sendButton = (label: string) => (
+  // The server takes prices only with a message: say what is missing rather than leave Send grey.
+  const pricesWithoutReply = showCounterForm && !replyText.trim() && Object.values(counterInputs).some(v => v?.trim())
+  const sendButton = (label: string, missing: string) => (
     <div className="space-y-2">
       {(hasReplyDraft || replyDraft.status !== 'idle') && (
         <div className="flex items-center justify-between gap-2 text-xs text-foreground-muted">
@@ -494,10 +496,11 @@ export default function RFQDetailClient({ id }: { id: string }) {
           )}
         </div>
       )}
-      <button onClick={handleSendReply} disabled={sendingReply || !replyText.trim()} className="control-md w-full bg-accent-500 font-semibold text-white hover:bg-accent-600 disabled:opacity-50">
+      <button onClick={handleSendReply} disabled={sendingReply || !replyText.trim()} aria-describedby={pricesWithoutReply ? 'rfq-send-missing' : undefined} className="control-md w-full bg-accent-500 font-semibold text-white hover:bg-accent-600 disabled:opacity-50">
         {sendingReply && spinner}
         {label}
       </button>
+      {pricesWithoutReply && <p id="rfq-send-missing" className="text-xs text-foreground-muted">{missing}</p>}
     </div>
   )
 
@@ -1172,7 +1175,7 @@ export default function RFQDetailClient({ id }: { id: string }) {
                       ])}
                       {counterToggle(t('business.rfqs.detail.makeOffer'))}
                       {showCounterForm && counterPrices}
-                      {sendButton(t('business.rfqs.detail.send'))}
+                      {sendButton(t('business.rfqs.detail.send'), t('business.rfqs.detail.pickReplyToSend'))}
                     </div>
                   ) : (
                     /* Full composer for negotiating state */
@@ -1210,7 +1213,7 @@ export default function RFQDetailClient({ id }: { id: string }) {
                       </AIEnrichButton>
                       {counterToggle(t('business.rfqs.detail.attachCounter'))}
                       {showCounterForm && counterPrices}
-                      {sendButton(t('business.rfqs.detail.sendReply'))}
+                      {sendButton(t('business.rfqs.detail.sendReply'), t('business.rfqs.detail.writeReplyToSend'))}
                     </div>
                   )}
                 </RequireWrite>

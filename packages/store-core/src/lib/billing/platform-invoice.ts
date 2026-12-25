@@ -13,7 +13,7 @@ import { loadUsdInr } from './fx'
 
 export interface PlatformCharge {
   tenantId: string
-  kind: 'subscription' | 'wallet_topup'
+  kind: 'subscription' | 'wallet_topup' | 'site_design'
   externalRef: string // Razorpay payment id
   description: string
   sac: string

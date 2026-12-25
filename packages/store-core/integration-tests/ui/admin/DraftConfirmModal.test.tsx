@@ -87,6 +87,17 @@ describe('DraftConfirmModal', () => {
     expect(push).toHaveBeenCalledWith('/back')
   })
 
+  it('is a dialog named by its title that takes focus, and Escape leaves it like Cancel', async () => {
+    const onClose = vi.fn()
+    setup({ onClose })
+    const dialog = await screen.findByRole('dialog', { name: 'Create draft to edit' })
+    expect(dialog).toHaveAttribute('aria-modal', 'true')
+    expect(dialog).toHaveAccessibleDescription('Edits are staged as a draft')
+    await waitFor(() => expect(dialog.contains(document.activeElement)).toBe(true))
+    fireEvent.keyDown(document.activeElement!, { key: 'Escape' })
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
   describe('draft held by someone else (423)', () => {
     beforeEach(() => {
       fetchMock.mockImplementation((url: string, init?: any) => {

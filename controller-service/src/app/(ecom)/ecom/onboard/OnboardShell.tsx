@@ -12,6 +12,7 @@ import {
   Landmark,
   LayoutGrid,
   ListChecks,
+  Loader2,
   Rocket,
   Sparkles,
   Store,
@@ -118,7 +119,11 @@ export default function OnboardShell({
               const body = (
                 <>
                   <span className="relative flex h-7 w-7 shrink-0 items-center justify-center">
-                    {done ? (
+                    {s.busy ? (
+                      <span className="flex h-7 w-7 items-center justify-center rounded-full border border-[var(--org-gold)] bg-surface-elevated org-burgundy-text">
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
+                      </span>
+                    ) : done ? (
                       <PopCheck className="h-7 w-7 org-burgundy-bg" iconClassName="h-3.5 w-3.5" delay={i * 0.05} />
                     ) : (
                       <span className={`flex h-7 w-7 items-center justify-center rounded-full border ${active ? 'border-[var(--org-burgundy)] bg-surface-elevated org-burgundy-text' : 'border-[var(--org-sand-deep)] bg-surface'}`}>
@@ -127,6 +132,7 @@ export default function OnboardShell({
                     )}
                   </span>
                   <span className="min-w-0 flex-1 truncate">{s.label}</span>
+                  {s.busy && <span className="sr-only">{t('studio.build.working')}</span>}
                 </>
               )
               return (

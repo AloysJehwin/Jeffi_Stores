@@ -18,7 +18,7 @@ import { badgeCls } from '@/components/admin/kit/tones'
 const SLASH_COMMANDS = [
   {
     command: '/find-customer',
-    example: '/find-customer aloys@gmail.com',
+    example: '/find-customer asha@example.com',
     id: 'findCustomer',
   },
   { command: '/products-top', example: '/products-top', id: 'productsTop' },

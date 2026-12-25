@@ -37,6 +37,17 @@ describe('an Arabic page', () => {
     expect(rule).toMatch(/^[^}]*font-style: normal !important;/)
   })
 
+  it("gives a designed section's texts their own direction and keeps the page's alignment, under any class", () => {
+    const css = read('packages/store-core/src/styles/globals.css')
+    const at = css.indexOf("[dir='rtl'] [data-code-section]")
+    expect(at).toBeGreaterThan(-1)
+    const rule = css.slice(css.lastIndexOf('\n', at), css.indexOf('}', at))
+    expect(rule.trim()).toMatch(/^:where\(\[dir='rtl'\] \[data-code-section\] :is\(h1, h2, h3, h4, h5, h6, p, li, blockquote, dt, dd, figcaption\)\) \{/)
+    expect(rule).toContain('unicode-bidi: plaintext;')
+    expect(rule).toContain('text-align: match-parent;')
+    expect(rule).not.toMatch(/\b(button|th|td)\b/)
+  })
+
   it('the invoice page and the document viewer write dir next to lang', () => {
     expect(read('document-service/src/tenant/public.tsx')).toMatch(/localeDir\(lang\) === 'rtl' \? ' dir="rtl"'/)
     expect(read('document-service/src/server.ts')).toContain('dir="${localeDir(text.locale)}"')

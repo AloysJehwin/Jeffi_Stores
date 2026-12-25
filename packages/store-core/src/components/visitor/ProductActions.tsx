@@ -881,6 +881,7 @@ export function PurchaseOptions({ s, style = 'buttons' }: { s: ProductPurchase; 
 /** The live price for the selection; `compact` is the price line alone, without the total and savings. */
 export function PurchasePrice({ s, compact = false }: { s: ProductPurchase; compact?: boolean }) {
   const t = useTranslations('storefront.product.price')
+  const tp = useTranslations('storefront.product')
   const prices = useShopperPrices()
   const priceText = (n: number) => prices.amount(n, amount => t('rupees', { amount }))
   const { effectivePrice, effectiveMrp, effectiveUnitLabel, unitFactor, quantity, mrpDiscount } = s
@@ -928,7 +929,10 @@ export function PurchasePrice({ s, compact = false }: { s: ProductPurchase; comp
       {/* Total = selling unit price × qty */}
       <div className="flex items-center gap-2 mb-2">
         <span className="text-sm text-foreground-secondary">
-          {t.rich('total', { quantity, unit: () => <UnitLabel label={effectiveUnitLabel} /> })}
+          {/* Without a selling unit the count is of items: the unit's place would stay empty. */}
+          {effectiveUnitLabel
+            ? t.rich('total', { quantity, unit: () => <UnitLabel label={effectiveUnitLabel} /> })
+            : tp('bundle.total', { count: quantity })}
         </span>
         <span className="text-base font-semibold text-foreground">
           {priceText(effectivePrice * unitFactor * quantity)}
