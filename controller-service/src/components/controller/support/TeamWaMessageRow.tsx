@@ -11,11 +11,18 @@ import type { TeamWaMessage } from '@controller/lib/team-whatsapp/types'
 
 const CLOCK: Intl.DateTimeFormatOptions = { hour: 'numeric', minute: '2-digit', hour12: true }
 
+/** A message's time of day on the staff console's clock: both kinds of Support row use it. */
+export function useClock(): (iso: string) => string {
+  const f = createFormatters(useLocale())
+  return iso => f.date(iso, CLOCK)
+}
+
 // i18n-keys: controller.console.teamWa.msgStatus.*
 // i18n-keys: controller.console.teamWa.sender.*
 
-/** One entry of a lead's timeline: an AI call, a system line, or a message tagged with who sent it. */
-export default function TeamWaMessageRow({ m, me }: { m: TeamWaMessage; me: string | null }) {
+/** One entry of a lead's timeline: an AI call, a system line, or a message tagged with who sent it. `mark` (the channel
+ *  in Support's All view) goes first on its line. */
+export default function TeamWaMessageRow({ m, me, mark }: { m: TeamWaMessage; me: string | null; mark?: ReactNode }) {
   const t = useTranslations('controller.console')
   const f = createFormatters(useLocale())
 
@@ -25,6 +32,7 @@ export default function TeamWaMessageRow({ m, me }: { m: TeamWaMessage; me: stri
       <div data-history-key={m.id} className="flex justify-center">
         <div className="w-full max-w-md min-w-0 rounded-xl border border-border-default bg-surface-elevated px-3 py-2 text-xs">
           <p className="flex flex-wrap items-center gap-1.5 font-medium text-foreground">
+            {mark}
             <Phone className="h-3.5 w-3.5 shrink-0" aria-hidden /> {t('teamWa.thread.aiCall')}
             <span className="font-normal text-foreground-muted">
               {[f.date(m.createdAt, CLOCK), m.call?.durationS != null ? t('teamWa.contact.duration', { seconds: m.call.durationS }) : null, m.call?.outcome ? humanize(m.call.outcome) : null].filter(Boolean).join(' · ')}
@@ -95,6 +103,7 @@ export default function TeamWaMessageRow({ m, me }: { m: TeamWaMessage; me: stri
         ) : null}
         {m.body && <p className="whitespace-pre-wrap break-words">{m.body}</p>}
         <p className="mt-1 flex flex-wrap items-center gap-1.5 text-[10px] text-foreground-muted">
+          {mark}
           {sender}
           <span title={m.createdAt}>{f.date(m.createdAt, CLOCK)}</span>
           {m.kind === 'template' && <Badge tone="blue">{t('teamWa.thread.template')}</Badge>}

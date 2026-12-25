@@ -63,7 +63,6 @@ controller-service/src/components/controller/infrastructure/NodesPanel.tsx money
 controller-service/src/components/controller/infrastructure/ProvisioningPanel.tsx money time  # Jeffi's staff console: dates on Indian time, no store amounts
 controller-service/src/components/controller/infrastructure/format.ts money  # Jeffi's own infrastructure costs, in rupees
 controller-service/src/components/controller/registry/parts.tsx money time  # Jeffi's staff console: dates on Indian time, no store amounts
-controller-service/src/components/controller/support/OwnerConversation.tsx money time  # Jeffi's staff console: dates on Indian time, no store amounts
 controller-service/src/components/controller/support/TeamWaContact.tsx money time  # Jeffi's staff console: dates on Indian time, no store amounts
 controller-service/src/components/controller/support/TeamWaMessageRow.tsx money time  # Jeffi's staff console: dates on Indian time, no store amounts
 controller-service/src/components/controller/support/Tenant360View.tsx money time  # a store's wallet with Jeffi, in rupees; dates for Jeffi's staff on Indian time

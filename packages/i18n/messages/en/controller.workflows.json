@@ -2613,7 +2613,7 @@
       "fields": {
         "teamChat": {
           "label": "Open a Team WhatsApp chat",
-          "help": "Opens their chat in Support → Team WhatsApp for the team below. Nothing is sent to them. Needs a Team WhatsApp number bound in Providers → Numbers; without one the hand-off still happens and the output says no_team_number."
+          "help": "Opens their chat in Support for the team below. Nothing is sent to them. Needs a Team WhatsApp number bound in Providers → Numbers; without one the hand-off still happens and the output says no_team_number."
         },
         "teamRole": {
           "label": "Team",
@@ -4122,7 +4122,7 @@
       "rateLimited": "The workflow's runs-per-hour limit is reached.",
       "held": "A check in front of the node held it.",
       "other": "Reason: {reason}",
-      "takenOver": "A team member has taken this lead over in Support › Team WhatsApp. Steps that reach them wait until the lead is handed back."
+      "takenOver": "A team member has taken this lead over in Support. Steps that reach them wait until the lead is handed back."
     },
     "holder": {
       "agentRun": "Held by an earlier AI conversation ({what}), open since {since}.",

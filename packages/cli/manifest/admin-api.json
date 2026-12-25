@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "9b8031d96eb80abd93202d8e0fef37f987c44c4c08baf559c46569a287d83316",
+ "manifestHash": "fc8af58b8d1ee835e10e4ab0230720a9c9bcbdbf2017e4f0ec1770692b61aa45",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -77074,6 +77074,508 @@
    "command": "platform support-conversations-messages retry"
   },
   {
+   "id": "platform GET /api/admin/ecom/support/people",
+   "host": "platform",
+   "method": "GET",
+   "path": "/api/admin/ecom/support/people",
+   "gatewayPath": "/v1/platform/ecom/support/people",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/support/people/route.ts",
+   "pathParams": [],
+   "query": [
+    "channel",
+    "cursor",
+    "q",
+    "view"
+   ],
+   "queryParams": [
+    {
+     "name": "channel",
+     "schema": {
+      "type": "string",
+      "enum": [
+       "whatsapp",
+       "email",
+       "chat"
+      ]
+     }
+    },
+    {
+     "name": "cursor",
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "q",
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "view",
+     "schema": {
+      "type": "string",
+      "enum": [
+       "mine",
+       "unassigned",
+       "open",
+       "pending",
+       "automated",
+       "resolved",
+       "all"
+      ]
+     }
+    }
+   ],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "none",
+   "platform": null,
+   "body": null,
+   "summary": "The one Support inbox: a page of people (owners and Team WhatsApp chats joined, each person once) for a view (?view, ?channel, ?q, ?cursor), unread first, then newest, plus the counted views under the same search and channel.",
+   "command": "platform support-people list"
+  },
+  {
+   "id": "platform GET /api/admin/ecom/support/people/{id}",
+   "host": "platform",
+   "method": "GET",
+   "path": "/api/admin/ecom/support/people/{id}",
+   "gatewayPath": "/v1/platform/ecom/support/people/{id}",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/support/people/[id]/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "none",
+   "platform": null,
+   "body": null,
+   "summary": "One person by any of their conversation ids, either kind. Opening it marks their owner conversations read, as before.",
+   "command": "platform support-people get"
+  },
+  {
+   "id": "platform PATCH /api/admin/ecom/support/people/{id}",
+   "host": "platform",
+   "method": "PATCH",
+   "path": "/api/admin/ecom/support/people/{id}",
+   "gatewayPath": "/v1/platform/ecom/support/people/{id}",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/support/people/[id]/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "none",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "status": {
+      "type": "string",
+      "enum": [
+       "open",
+       "pending",
+       "resolved"
+      ]
+     },
+     "assigneeId": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "assigneeRole": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "administrator",
+         "manager",
+         "developer",
+         "finance",
+         "support",
+         "viewer"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "tenantId": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "read": {
+      "const": true,
+      "type": "boolean"
+     },
+     "takeover": {
+      "type": "boolean"
+     }
+    }
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "Status and assignment go to every open conversation of the person and their latest of each kind (a team only to Team WhatsApp chats); the store to their latest owner conversation; take over / hand back to their latest chat.",
+   "command": "platform support-people update"
+  },
+  {
+   "id": "platform GET /api/admin/ecom/support/people/{id}/messages",
+   "host": "platform",
+   "method": "GET",
+   "path": "/api/admin/ecom/support/people/{id}/messages",
+   "gatewayPath": "/v1/platform/ecom/support/people/{id}/messages",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/support/people/[id]/messages/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [
+    "before",
+    "channel",
+    "limit"
+   ],
+   "queryParams": [
+    {
+     "name": "before",
+     "schema": {
+      "type": "string",
+      "format": "uuid"
+     }
+    },
+    {
+     "name": "channel",
+     "schema": {
+      "type": "string",
+      "enum": [
+       "whatsapp",
+       "email",
+       "chat"
+      ]
+     }
+    },
+    {
+     "name": "limit",
+     "schema": {
+      "type": "number",
+      "examples": [
+       ""
+      ]
+     }
+    }
+   ],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "none",
+   "platform": null,
+   "body": null,
+   "summary": "A page of the person's messages from both tables (?limit, ?before=<oldest held id>, ?channel). Reading marks nothing.",
+   "command": "platform support-people messages"
+  },
+  {
+   "id": "platform POST /api/admin/ecom/support/people/{id}/messages",
+   "host": "platform",
+   "method": "POST",
+   "path": "/api/admin/ecom/support/people/{id}/messages",
+   "gatewayPath": "/v1/platform/ecom/support/people/{id}/messages",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/support/people/[id]/messages/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "none",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "channel": {
+      "type": "string",
+      "enum": [
+       "chat",
+       "whatsapp",
+       "email"
+      ]
+     },
+     "body": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4000
+     },
+     "kind": {
+      "type": "string",
+      "enum": [
+       "message",
+       "note"
+      ],
+      "default": "message"
+     },
+     "aiDrafted": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "channel",
+     "body"
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "A reply on the channel Support picked (refused with 409 and a code when the person can't be reached there; a failed send comes back as status failed), or an internal note.",
+   "command": "platform support-people messages-create"
+  },
+  {
+   "id": "platform POST /api/admin/ecom/support/people/{id}/template",
+   "host": "platform",
+   "method": "POST",
+   "path": "/api/admin/ecom/support/people/{id}/template",
+   "gatewayPath": "/v1/platform/ecom/support/people/{id}/template",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/support/people/[id]/template/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "none",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "slug": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+     },
+     "variables": {
+      "type": "object",
+      "additionalProperties": {
+       "type": "string",
+       "maxLength": 1000
+      }
+     }
+    },
+    "required": [
+     "slug"
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "An approved WhatsApp template to the person, from the number their WhatsApp replies leave from: inside the 24-hour window or after it. Marketing templates only with their agreement to marketing.",
+   "command": "platform support-people template"
+  },
+  {
+   "id": "platform GET /api/admin/ecom/support/start",
+   "host": "platform",
+   "method": "GET",
+   "path": "/api/admin/ecom/support/start",
+   "gatewayPath": "/v1/platform/ecom/support/start",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/support/start/route.ts",
+   "pathParams": [],
+   "query": [
+    "q"
+   ],
+   "queryParams": [
+    {
+     "name": "q",
+     "schema": {
+      "type": "string"
+     }
+    }
+   ],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "none",
+   "platform": null,
+   "body": null,
+   "summary": "New conversation: find a known owner or lead (GET ?q), then write first (POST). WhatsApp starts with an approved template, email with a subject and text; a typed number needs the member's word that the person agreed to it.",
+   "command": "platform support start"
+  },
+  {
+   "id": "platform POST /api/admin/ecom/support/start",
+   "host": "platform",
+   "method": "POST",
+   "path": "/api/admin/ecom/support/start",
+   "gatewayPath": "/v1/platform/ecom/support/start",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/support/start/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "none",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "to": {
+      "anyOf": [
+       {
+        "type": "object",
+        "properties": {
+         "kind": {
+          "const": "owner",
+          "type": "string"
+         },
+         "id": {
+          "type": "string",
+          "format": "uuid"
+         }
+        },
+        "required": [
+         "kind",
+         "id"
+        ]
+       },
+       {
+        "type": "object",
+        "properties": {
+         "kind": {
+          "const": "lead",
+          "type": "string"
+         },
+         "id": {
+          "type": "string",
+          "format": "uuid"
+         }
+        },
+        "required": [
+         "kind",
+         "id"
+        ]
+       },
+       {
+        "type": "object",
+        "properties": {
+         "kind": {
+          "const": "phone",
+          "type": "string"
+         },
+         "phone": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 32
+         },
+         "name": {
+          "anyOf": [
+           {
+            "type": "string",
+            "maxLength": 120
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
+         "consent": {
+          "const": true,
+          "type": "boolean"
+         }
+        },
+        "required": [
+         "kind",
+         "phone",
+         "consent"
+        ]
+       }
+      ]
+     },
+     "channel": {
+      "type": "string",
+      "enum": [
+       "whatsapp",
+       "email"
+      ]
+     },
+     "template": {
+      "type": "object",
+      "properties": {
+       "slug": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 200
+       },
+       "variables": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string",
+         "maxLength": 1000
+        }
+       }
+      },
+      "required": [
+       "slug"
+      ]
+     },
+     "subject": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+     },
+     "body": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4000
+     }
+    },
+    "required": [
+     "to",
+     "channel"
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "Start (support)",
+   "command": "platform support start-create"
+  },
+  {
    "id": "platform GET /api/admin/ecom/support/team-whatsapp/conversations",
    "host": "platform",
    "method": "GET",
@@ -77440,6 +77942,37 @@
    "body": null,
    "summary": "Whether a Team WhatsApp number is bound (masked), for the Support tab and the hand-off option.",
    "command": "platform support-team-whatsapp status"
+  },
+  {
+   "id": "platform GET /api/admin/ecom/support/templates",
+   "host": "platform",
+   "method": "GET",
+   "path": "/api/admin/ecom/support/templates",
+   "gatewayPath": "/v1/platform/ecom/support/templates",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/support/templates/route.ts",
+   "pathParams": [],
+   "query": [
+    "number"
+   ],
+   "queryParams": [
+    {
+     "name": "number",
+     "schema": {
+      "type": "string",
+      "examples": [
+       "team"
+      ]
+     }
+    }
+   ],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "none",
+   "platform": null,
+   "body": null,
+   "summary": "The WhatsApp templates of one platform number (?number=ecom|team, default ecom) with their approval state.",
+   "command": "platform support templates"
   },
   {
    "id": "platform GET /api/admin/ecom/support/tenants",

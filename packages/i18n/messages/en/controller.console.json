@@ -4501,6 +4501,7 @@
       "mine": "Mine",
       "open": "Open",
       "pending": "Pending",
+      "automated": "Automated",
       "resolved": "Resolved",
       "all": "All"
     },
@@ -4511,18 +4512,17 @@
       "previewTeam": "Team: {text}",
       "loadError": "Could not load conversations.",
       "loadMoreError": "Could not load more conversations.",
-      "subtitle": "{count} open · store owners",
+      "subtitle": "{count} open",
       "search": "Search conversations",
-      "searchPlaceholder": "Search owner, store, phone, email",
+      "searchPlaceholder": "Search name, store, phone, email",
       "clearSearch": "Clear search",
       "filterViews": "Filter conversations",
       "filterChannel": "Filter by channel",
       "allChannels": "All channels",
       "empty": "Nothing here right now.",
       "unread": "{count} unread",
-      "noun": "conversations",
-      "emptyTitle": "Store owner support",
-      "emptyBody": "Pick a conversation to read it, reply and see the store behind it.",
+      "noun": "people",
+      "emptyBody": "Pick a person to read all their messages, reply on the channel you choose and see their store or lead details.",
       "ago": {
         "now": "now",
         "minutes": "{count}m",
@@ -4537,10 +4537,6 @@
       "retryFailed": "Retry failed: {reason}",
       "retryOffline": "Retry failed. Check your connection.",
       "draftError": "Could not draft a reply.",
-      "waOpen": "Replies go out by WhatsApp",
-      "waClosed": "Outside WhatsApp's 24-hour window: the reply goes out as the approved support template",
-      "emailLine": "Replies go out by email",
-      "chatLine": "Replies go out in the Help chat",
       "backToInbox": "Back to inbox",
       "hideStoreInfo": "Hide store info",
       "showStoreInfo": "Show store info",
@@ -4569,6 +4565,75 @@
       "drafting": "Drafting...",
       "addNote": "Add note",
       "send": "Send"
+    },
+    "composer": {
+      "templates": "Templates",
+      "goesTo": "Reply goes to {channel}",
+      "sendBy": "Choose where the reply goes",
+      "change": "Change",
+      "noChannel": "No channel can reach them right now. You can still add a note.",
+      "writeMessage": "Write a message",
+      "templatesIntro": "Send an approved WhatsApp template. Fill in its fields and check the preview.",
+      "supportReply": "Support reply",
+      "supportReplyHint": "Your own words, sent in the approved support reply template.",
+      "fromNumber": {
+        "ecom": "From the ecom number they last wrote to",
+        "team": "From the Team WhatsApp number they last wrote to"
+      }
+    },
+    "person": {
+      "number": {
+        "ecom": "ecom number",
+        "team": "Team WhatsApp number"
+      }
+    },
+    "refusal": {
+      "noOwner": "This person isn't a store owner, so the Help chat can't reach them.",
+      "noEmail": "There's no email address for this person.",
+      "noPhone": "There's no phone number for this person.",
+      "noNumber": "No Team WhatsApp number is bound, so WhatsApp can't send. Add a note or pick another channel.",
+      "noConsent": "They haven't agreed to WhatsApp messages yet. Add a note or pick another channel.",
+      "optedOut": "They opted out of WhatsApp messages. Add a note or pick another channel.",
+      "suppressed": "This number is on the do-not-contact list. Add a note or pick another channel.",
+      "windowClosed": "WhatsApp's 24-hour window has closed: send an approved template instead.",
+      "templateUnavailable": "That template is no longer available. Pick another one.",
+      "templateNotApproved": "That template isn't approved yet.",
+      "templateHeader": "Templates with a file or picture header can't be sent from here.",
+      "templateFields": "Fill in every field of the template.",
+      "marketingConsent": "Marketing templates need their agreement to marketing messages.",
+      "templatesDown": "The templates can't be loaded right now. Try again in a moment.",
+      "badPhone": "That doesn't look like a phone number.",
+      "other": "This can't be sent right now."
+    },
+    "templates": {
+      "needsFile": "Has a file header, so it can't be sent from here.",
+      "needsMarketing": "A marketing template: they have to agree to marketing first."
+    },
+    "start": {
+      "title": "New conversation",
+      "to": "To",
+      "searchPlaceholder": "Name, store, phone or email",
+      "searching": "Searching...",
+      "noMatch": "No match. Type a phone number to write to it.",
+      "searchError": "Couldn't search just now. Try again.",
+      "writeTo": "Write to {phone}",
+      "owner": "Store owner",
+      "lead": "Lead",
+      "inSupport": "In Support",
+      "already": "They already have a conversation in Support.",
+      "openExisting": "Open conversation",
+      "channel": "Channel",
+      "consent": "They agreed to be written to",
+      "consentHint": "Saved with your name and the time.",
+      "consentFirst": "Confirm they agreed before sending.",
+      "subject": "Subject",
+      "text": "Message",
+      "whatsappIntro": "A new WhatsApp conversation starts with an approved template.",
+      "fromNumber": {
+        "ecom": "Goes out from the ecom number",
+        "team": "Goes out from the Team WhatsApp number"
+      },
+      "noEmail": "No email on file"
     },
     "search": {
       "placeholder": "Search stores by name, slug or owner email",
@@ -6244,37 +6309,10 @@
     "jump": "Shortcuts"
   },
   "teamWa": {
-    "views": {
-      "takenOver": "Taken over",
-      "automated": "With workflow",
-      "mine": "Mine",
-      "team": "My team",
-      "unassigned": "Unassigned",
-      "open": "Open",
-      "pending": "Pending",
-      "resolved": "Resolved",
-      "all": "All"
-    },
     "inbox": {
       "takenOver": "Taken over",
-      "title": "Team WhatsApp",
-      "subtitle": "{count, plural, =0 {No open chats} one {{count} open chat} other {{count} open chats}}",
-      "numberLine": "From {number}",
-      "numberPending": "{number} · waiting for WhatsApp",
-      "noNumber": "No Team WhatsApp number is bound, so these chats can't send or receive. Showcase hand-offs still open a chat here.",
-      "bindNumber": "Bind one in Providers → Numbers",
-      "search": "Search team chats",
-      "searchPlaceholder": "Search by name, business or number",
-      "clearSearch": "Clear search",
-      "filterViews": "Filter chats",
-      "empty": "No chats here",
-      "noMessages": "No messages yet",
-      "handedOff": "Handed off",
-      "noun": "chats",
-      "loadError": "Couldn't load the team chats.",
-      "loadMoreError": "Couldn't load more chats.",
-      "emptyTitle": "Team WhatsApp",
-      "emptyBody": "Chats with leads a Showcase workflow hands to your team, on the Team WhatsApp number. Pick one to reply."
+      "noNumber": "No Team WhatsApp number is bound, so Team WhatsApp chats can't send or receive. Showcase hand-offs still open a chat here.",
+      "bindNumber": "Bind one in Providers → Numbers"
     },
     "thread": {
       "withWorkflow": "A workflow runs this lead. Take over to pause its WhatsApp steps and follow-ups.",
@@ -6284,26 +6322,19 @@
       "handBack": "Hand back to workflow",
       "aiCall": "AI call",
       "transcript": "Transcript",
-      "loadError": "Couldn't load this chat.",
-      "saveError": "Couldn't save the change.",
-      "sendError": "Couldn't send. Check your connection and try again.",
       "teamName": "{team} team",
       "contactInfo": "Contact details",
       "showContact": "Show contact details",
       "hideContact": "Hide contact details",
       "handoff": "Handed off: {reason}",
-      "status": "Chat status",
       "teams": "Teams",
       "members": "Members",
-      "messages": "Messages",
-      "empty": "No messages yet.",
       "image": "Image",
       "template": "Template",
       "attach": "Attach",
       "attachClosed": "Files go out only inside WhatsApp's 24-hour window.",
       "windowOpen": "Inside WhatsApp's 24-hour window: text and files go out as written.",
-      "windowClosed": "Outside WhatsApp's 24-hour window: your text goes out in the approved support reply template.",
-      "writeReply": "Write a WhatsApp reply…"
+      "windowClosed": "Outside WhatsApp's 24-hour window: your text goes out in the approved support reply template."
     },
     "sender": {
       "workflow": "Workflow",
@@ -6311,16 +6342,6 @@
       "ai": "AI agent",
       "aiNamed": "AI agent · {name}",
       "system": "Platform"
-    },
-    "tabs": {
-      "label": "Inbox",
-      "owners": "Store owners",
-      "team": "Team WhatsApp"
-    },
-    "status": {
-      "open": "Open",
-      "pending": "Pending",
-      "resolved": "Resolved"
     },
     "msgStatus": {
       "queued": "Sending…",
@@ -6330,12 +6351,6 @@
       "failed": "Failed",
       "received": "Received",
       "captured": "Captured (not sent)"
-    },
-    "block": {
-      "no_number": "No Team WhatsApp number is bound: only notes can be added.",
-      "no_consent": "This person hasn't agreed to WhatsApp messages: only notes can be added until they write in or agree.",
-      "opted_out": "This person opted out of WhatsApp messages: only notes can be added.",
-      "suppressed": "This number is on the do-not-contact list: only notes can be added."
     },
     "contact": {
       "title": "Contact",

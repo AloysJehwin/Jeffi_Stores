@@ -3,10 +3,6 @@ controller-service/src/app/(ecom)/ecom/apps/HeroArt.tsx 8
 controller-service/src/app/(ecom)/ecom/dashboard/documents/DocumentsHero.tsx 4
 controller-service/src/app/(studio)/_preview/ThemedSample.tsx 1
 controller-service/src/components/controller/support/CannedReplies.tsx 2
-controller-service/src/components/controller/support/OwnerConversation.tsx 9
-controller-service/src/components/controller/support/OwnerInbox.tsx 6
-controller-service/src/components/controller/support/TeamWaInbox.tsx 6
 controller-service/src/components/controller/support/TeamWaMessageRow.tsx 4
-controller-service/src/components/controller/support/TeamWaThread.tsx 8
 controller-service/src/components/controller/support/Tenant360View.tsx 6
 controller-service/src/components/controller/support/TenantSearch.tsx 5
