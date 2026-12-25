@@ -331,6 +331,31 @@ describe('LineItemsSection', () => {
     expect(spy.mock.lastCall![0][0].gst_rate).toBe('5')
   })
 
+  it("a typed price moves a catalogue line's own MRP, so the papers save what was typed", () => {
+    const spy = vi.fn()
+    mount([line({ id: 'a', quantity: 1 }), line({ id: 'b', product_id: 'p2', product_name: 'Saw', quantity: 1, unit_price: 59, mrp: 59 })], { spy })
+    fireEvent.change(screen.getAllByPlaceholderText('0.00')[0], { target: { value: '150' } })
+    const [typed, untouched] = spy.mock.lastCall![0]
+    expect(typed).toMatchObject({ unit_price: '150', mrp: 150 })
+    expect(lineItemPayload(typed).unit_price).toBe(150)
+    // The line nobody typed on keeps its MRP and is saved at it.
+    expect(untouched).toMatchObject({ unit_price: 59, mrp: 59 })
+    expect(lineItemPayload(untouched).unit_price).toBe(59)
+  })
+
+  it('a typed price leaves the MRP of a custom line and of a catalogue line without one as it was', () => {
+    const spy = vi.fn()
+    // A custom line loaded from a saved invoice carries its rate as MRP.
+    const custom = { ...newCustomLineItem(true), id: 'c', product_name: 'Freight', quantity: 1, unit_price: 50, mrp: 50 }
+    mount([custom, line({ id: 'n', quantity: 1, unit_price: 112, mrp: 0 })], { spy })
+    fireEvent.change(screen.getAllByPlaceholderText('0.00')[0], { target: { value: '60' } })
+    expect(spy.mock.lastCall![0][0]).toMatchObject({ unit_price: '60', mrp: 50 })
+    expect(lineItemPayload(spy.mock.lastCall![0][0]).unit_price).toBe(60)
+    fireEvent.change(screen.getAllByPlaceholderText('0.00')[1], { target: { value: '120' } })
+    expect(spy.mock.lastCall![0][1]).toMatchObject({ unit_price: '120', mrp: 0 })
+    expect(lineItemPayload(spy.mock.lastCall![0][1]).unit_price).toBe(120)
+  })
+
   it('quantity stepper follows the unit step, floor and cap and reports reductions', () => {
     const onQuantityReduced = vi.fn()
     const spy = vi.fn()

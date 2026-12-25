@@ -21,7 +21,13 @@ vi.mock('@/components/ui/DatePicker', () => ({ default: ({ value }: any) => <inp
 vi.mock('@/components/admin/kit/list-filters', async orig => ({ ...(await orig<any>()), ListFilters: ({ entity }: any) => <div>filters:{entity}</div> }))
 vi.mock('@/components/admin/LineItemsSection', async orig => ({
   ...(await orig<any>()),
-  default: ({ items = [] }: any) => <div>line-items-section{items.map((i: any) => <span key={i.id}>price:{i.unit_price}</span>)}</div>,
+  default: ({ items = [], onChange }: any) => (
+    <div>
+      line-items-section{items.map((i: any) => <span key={i.id}>price:{i.unit_price}</span>)}
+      {/* Two catalogue lines picked: one whose price was typed, its MRP moved with it as the form does, and one nobody touched. */}
+      <button type="button" onClick={() => onChange([...items, { ...items[0], id: 'l2', product_id: 'p2', product_name: 'Saw', unit_price: '177', mrp: 177 }, { ...items[0], id: 'l3', product_id: 'p3', product_name: 'Bit', unit_price: 118, mrp: 118 }])}>pick-typed</button>
+    </div>
+  ),
 }))
 vi.mock('@/components/admin/RowActions', () => ({
   default: ({ actions }: any) => (
@@ -294,6 +300,26 @@ describe('QuotationsClient', () => {
     expect(screen.getByText('Select batches — quantities auto-filled (FIFO)')).toBeInTheDocument()
     expect(fetchMock.mock.calls.some(c => String(c[0]).endsWith('/convert-to-invoice'))).toBe(false)
     expect(fetchMock).toHaveBeenCalledWith('/api/admin/inventory/batches/available?quotation_id=q1', { credentials: 'include' })
+  })
+
+  it('saves a catalogue line at the price typed on it, and leaves the loaded and untouched lines at theirs', async () => {
+    sp = new URLSearchParams('view=editor&edit=q2')
+    const line = { id: 'l1', product_id: 'p1', description: 'Drill', gst_rate: '18', rate: '50', quantity: '1', unit: 'PCS', discount_pct: '0' }
+    fetchMock.mockImplementation(async (url: string, init?: any) => {
+      if (url.startsWith('/api/admin/quotations?')) return json(true, { quotations: quotes, total: quotes.length })
+      if (url === '/api/admin/quotations/q2' && !init?.method) return json(true, { quotation: quotes[1], items: [line] })
+      return json(true, {})
+    })
+    render(asAdmin(<QuotationsClient canWrite />))
+    expect(await screen.findByText('price:59')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'pick-typed' }))
+    await waitFor(() => {
+      fireEvent.click(screen.getByRole('button', { name: 'Save as Draft' }))
+      expect(fetchMock.mock.calls.some(c => c[0] === '/api/admin/quotations/q2' && c[1]?.method === 'PATCH')).toBe(true)
+    })
+    const patch = fetchMock.mock.calls.find(c => c[0] === '/api/admin/quotations/q2' && c[1]?.method === 'PATCH')!
+    // Ex-GST rates: the loaded line at its quoted 50, the typed 177 at 150, the untouched MRP 118 at 100.
+    expect(JSON.parse(patch[1].body).items.map((i: any) => Math.round(i.rate * 100) / 100)).toEqual([50, 150, 100])
   })
 
   describe('a German store', () => {
