@@ -12,7 +12,8 @@ import type { PersonMessage, StartTarget } from './inbox-types'
 
 // New conversation: Support writes first to a known owner or lead, or to a typed number a member confirms agreed to
 // be written to (kept on the chat with who and when). WhatsApp starts with an approved template (owners from the ecom
-// number, everyone else from the Team number), email with a subject and text. Nothing is created when it is refused.
+// number, everyone else from the Team number), email with a subject and text. The checks run before anything is
+// written; a send that fails after them stays in the chat as a failed message, to retry.
 
 const pool = () => controlPlanePool()
 type Row = Record<string, any>
