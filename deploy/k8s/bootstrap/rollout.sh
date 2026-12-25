@@ -98,7 +98,7 @@ platform_service() {
   kubectl -n jeffi delete deploy/flagship svc/flagship sa/flagship pdb/flagship hpa/flagship \
     ingressroute/flagship ingressroute/flagship-admin ingressroute/flagship-cloudfront-origin \
     ingressroute/jeffi-stores-controller-service ingressroute/jeffi-stores-controller-service-admin \
-    ingressroute/jeffi-stores-controller-service-cloudfront-origin --ignore-not-found
+    ingressroute/jeffi-stores-controller-service-cloudfront-origin ingressroute/jeffi-stores-cloudfront-origin --ignore-not-found
 }
 
 platform() {

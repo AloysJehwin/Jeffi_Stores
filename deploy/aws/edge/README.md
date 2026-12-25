@@ -106,9 +106,9 @@ chains only after the core Traefik's access log shows real CloudFront source add
 for a request through CloudFront must be a CloudFront address, not `10.42.x.x`. (The live pod ran without an access log
 when this was written.) Until then `EDGE_ORIGIN_ENFORCE` is the lock.
 
-**Traefik's rate limits on the CloudFront hosts.** apex, www and forms are on the `-cf` chains over HTTPS too
-(`gen-routes.ts`, route `jeffi-stores-cloudfront-tls`; the origin is https-only, so the older :80 route
-`jeffi-stores-cloudfront-origin` takes no traffic and stays only for a flip back). Those chains key on the last
+**Traefik's rate limits on the CloudFront hosts.** apex, www and forms are on the `-cf` chains (`gen-routes.ts`, route
+`jeffi-stores-cloudfront-tls`). The distribution's origin has to stay https-only: :80 does nothing but redirect to
+HTTPS, so an origin set back to HTTP would be a redirect loop. Those chains key on the last
 `X-Forwarded-For` entry, which is the viewer address CloudFront appended. `websecure` believes `X-Forwarded-For` only
 from CloudFront's addresses, so a caller who skips CloudFront cannot forge it. If ServiceLB masquerades, nothing from
 CloudFront is trusted, the header is dropped and the key is empty: every request shares one budget per route, which is
