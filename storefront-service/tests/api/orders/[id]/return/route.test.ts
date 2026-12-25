@@ -108,6 +108,16 @@ describe('GET /api/orders/[id]/return', () => {
     expect(body.monthlyLimitReached).toBe(true)
   })
 
+  it('shows an older refund request, stored before its discount counted, at no more than the order cost', async () => {
+    vi.mocked(jwt.authenticateAnyUser).mockResolvedValue(AUTH_USER as any)
+    vi.mocked(db.queryOne)
+      .mockResolvedValueOnce({ id: 'rr-1', order_id: 'order-123', type: 'refund', status: 'pending', order_total: '900.00' })
+      .mockResolvedValueOnce({ cnt: '0' })
+    vi.mocked(db.queryMany).mockResolvedValueOnce([{ refund_amount: '600.00' }, { refund_amount: '400.00' }] as any)
+    const body = await (await GET(makeGetRequest() as any, PARAMS)).json()
+    expect(body.refundBreakdown.grossRefund).toBe(900)
+  })
+
   it('returns 500 on database error', async () => {
     vi.mocked(jwt.authenticateAnyUser).mockResolvedValue(AUTH_USER as any)
     vi.mocked(db.queryOne).mockRejectedValue(new Error('DB error'))
