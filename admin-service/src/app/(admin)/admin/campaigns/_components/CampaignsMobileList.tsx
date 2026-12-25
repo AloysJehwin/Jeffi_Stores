@@ -15,6 +15,8 @@ import { useMessagingChannels } from '@/hooks/useStoreFlags'
 import { type CampaignRow, getChannels, ChannelChip, rate } from './campaign-presentation'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
+import { sizeOf, useOwnCard } from '@/components/admin/kit/own-card'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
 const num = (n: number | string) => formatNumber(Number(n))
 
@@ -29,13 +31,29 @@ function StatTile({
   sub?: string
   accent?: 'green' | 'red'
 }) {
+  const { look, attrs, valueStyle, note } = useOwnCard()
+  if (look?.hideSub) sub = undefined
   const valueColor =
     accent === 'green' ? 'text-green-600 dark:text-green-400' : accent === 'red' ? 'text-red-500' : 'text-foreground'
-  return (
-    <div className="rounded-lg border border-border-default bg-surface p-3">
-      <p className="text-[10px] uppercase tracking-wide text-foreground-muted">{label}</p>
-      <p className={`text-lg font-bold tabular-nums ${valueColor}`}>{value}</p>
+  const cls = 'rounded-lg border border-border-default bg-surface p-3'
+  const body = (
+    <>
+      <p className="text-[10px] uppercase tracking-wide text-foreground-muted">
+        {label}
+        {note}
+      </p>
+      <p className={`${sizeOf(look, ['text-base', 'text-lg', 'text-xl'])} font-bold tabular-nums ${valueColor}`} style={valueStyle}>{value}</p>
       {sub && <p className="text-[10px] text-foreground-muted">{sub}</p>}
+      {look?.after}
+    </>
+  )
+  return look?.href ? (
+    <Link {...attrs} href={look.href} className={`block ${cls}`}>
+      {body}
+    </Link>
+  ) : (
+    <div {...attrs} className={cls}>
+      {body}
     </div>
   )
 }
@@ -165,7 +183,7 @@ export default function CampaignsMobileList({ campaigns, busy, onToggle, onRunNo
               {t('campaigns.delayAndLastRun', { hours: selected.delay_hours, when: lastRun(selected.last_run_at) })}
             </p>
 
-            <div className="grid grid-cols-2 gap-3">
+            <WidgetArea area="campaigns.mobile.stats" className="grid grid-cols-2 gap-3">
               <StatTile label={t('campaigns.stats.sent')} value={num(selected.total_sent)} />
               <StatTile
                 label={t('campaigns.stats.opened')}
@@ -193,7 +211,7 @@ export default function CampaignsMobileList({ campaigns, busy, onToggle, onRunNo
                 sub={rate(Number(selected.total_unsubscribed), Number(selected.total_sent))}
                 accent="red"
               />
-            </div>
+            </WidgetArea>
           </div>
         )}
       </MobileDetailSheet>
