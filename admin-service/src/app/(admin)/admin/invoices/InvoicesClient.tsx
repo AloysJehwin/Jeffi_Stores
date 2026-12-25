@@ -1904,7 +1904,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
         {section === 'list' && (
           <div data-tour="invoices.filters">
             <ListFilters
-              entity="invoices"
+              entity="invoices" cards="invoices.list.kpis"
               fields={INVOICE_FIELDS}
               aliases={INVOICE_ALIASES}
               search={INVOICE_SEARCH}

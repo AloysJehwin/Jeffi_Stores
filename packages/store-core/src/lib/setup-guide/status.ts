@@ -188,7 +188,7 @@ export const RESOLVERS: Record<string, (ctx: StatusContext) => Promise<Detected>
       ['invoice prefix', has(s.invoice_prefix)],
       ['seal', has(s.business_seal_url)],
     ]
-    // Abroad the invoice carries no Indian bank account (IFSC).
+    // Abroad a bank account on the invoice is optional.
     if (ctx.region?.isIndia !== false) pairs.push(['bank account', has(s.bank_account) && has(s.bank_ifsc)])
     return pairs.every(([, ok]) => ok) ? done() : todo(missingList(pairs))
   },

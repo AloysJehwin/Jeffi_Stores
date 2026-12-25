@@ -68,3 +68,5 @@ CREATE INDEX IF NOT EXISTS idx_team_wa_messages_conversation ON public.team_wa_m
 CREATE UNIQUE INDEX IF NOT EXISTS idx_team_wa_messages_provider_id ON public.team_wa_messages (provider_message_id) WHERE provider_message_id IS NOT NULL;
 CREATE UNIQUE INDEX IF NOT EXISTS idx_team_wa_messages_outreach_message ON public.team_wa_messages (outreach_message_id) WHERE outreach_message_id IS NOT NULL;
 CREATE UNIQUE INDEX IF NOT EXISTS idx_team_wa_messages_call ON public.team_wa_messages (call_id) WHERE call_id IS NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS idx_console_widget_layouts_actor_area ON public.console_widget_layouts (actor_kind, actor_id, area_key) WHERE (actor_id IS NOT NULL);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_console_widget_layouts_default_area ON public.console_widget_layouts (actor_kind, area_key) WHERE (actor_id IS NULL);

@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl'
 import type { LucideIcon } from 'lucide-react'
+import { LookNote, useOwnCard } from '@controller/components/controller/own-card'
 import { CountUp, Stagger, StaggerItem } from '../../_ui/motion'
 
 export interface PriceTile { key: string; label: string; price: number | undefined; icon: LucideIcon }
@@ -9,12 +10,16 @@ export interface PriceTile { key: string; label: string; price: number | undefin
 /** The current price of one send or one document, as the server read them from the pricing sheet. */
 export default function LivePrices({ title, items, notes, columns = 'grid-cols-2 lg:grid-cols-4' }: { title: string; items: PriceTile[]; notes: string[]; columns?: string }) {
   const t = useTranslations('controller.ecom')
+  const { look, attrs } = useOwnCard()
   const priced = items.filter((i): i is PriceTile & { price: number } => typeof i.price === 'number')
   if (!priced.length) return null
   return (
-    <section className="rounded-2xl border border-border-default bg-surface-elevated p-5 sm:p-6">
+    <section {...attrs} className="rounded-2xl border border-border-default bg-surface-elevated p-5 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-xs font-semibold uppercase tracking-widest text-foreground-muted">{title}</h2>
+        <h2 className="text-xs font-semibold uppercase tracking-widest text-foreground-muted">
+          {title}
+          <LookNote look={look} />
+        </h2>
         <span className="inline-flex items-center gap-2 text-xs text-foreground-secondary">
           <span aria-hidden className="ecom-live-dot" />
           {t('site.api.livePrices')}

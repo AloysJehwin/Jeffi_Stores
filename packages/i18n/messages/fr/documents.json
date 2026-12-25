@@ -353,13 +353,6 @@
       "thanks": "Merci pour votre livraison.",
       "subject": "Confirmation de réception des marchandises — BC {number} ({status})"
     },
-    "rfq": {
-      "kicker": "Portail professionnel",
-      "title": "Devis {number} prêt",
-      "intro": "Votre demande de devis {rfq} a été examinée et un devis a été préparé pour vous.",
-      "review": "Veuillez examiner le devis. Pour toute question, il vous suffit de répondre à cet e-mail.",
-      "subject": "Devis {number} prêt — {brand}"
-    },
     "supplierCode": "Code fournisseur : {code}"
   },
   "platform": {

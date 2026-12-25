@@ -413,7 +413,8 @@ export default function OrderMailForm({
               type="button"
               onClick={generateFromScenario}
               disabled={scenarioLoading || scenarioPrompt.trim().length < 10}
-              className="control-sm shrink-0 bg-accent-500 font-medium text-white hover:bg-accent-600 disabled:opacity-50"
+              // Quiet once there is a message: sending it is the next step.
+              className={`control-sm shrink-0 font-medium disabled:opacity-50 ${body ? 'border border-border-default text-foreground hover:bg-surface-secondary' : 'bg-accent-500 text-white hover:bg-accent-600'}`}
             >
               {scenarioLoading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
               {scenarioLoading ? t('orders.mail.generating') : body ? t('orders.mail.regenerate') : t('orders.mail.generate')}

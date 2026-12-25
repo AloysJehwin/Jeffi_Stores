@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
 import { intlTag } from '@jeffi/i18n'
 import { useToast } from '@/contexts/ToastContext'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 import type { TenantRow } from '@/lib/tenant-registry'
 import { paymentRequired } from '@/lib/billing/payment-required'
 import type { BillingOverview, OverviewLine } from '@controller/lib/billing/overview'
@@ -271,48 +272,50 @@ export default function BillingClient({
 
   return (
     <div className="space-y-8">
-      <MoneyHero>
-        <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
-          <div className="min-w-0">
-            <HeroLabel as="h2">{t('billing.current.title')}</HeroLabel>
-            <div className="mt-3 flex flex-wrap items-center gap-3">
-              <div className="font-display text-3xl font-black [overflow-wrap:anywhere]">{isStore ? plan?.name ?? tenant.plan ?? '—' : 'Showcase'}</div>
-              <span className={`${pill} ${status?.color ?? GREY}`}>{status?.label ?? idleLabel}</span>
+      <WidgetArea area="portal.billing.summary" kind="blocks" cols={1}>
+        <MoneyHero key="plan">
+          <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
+            <div className="min-w-0">
+              <HeroLabel as="h2">{t('billing.current.title')}</HeroLabel>
+              <div className="mt-3 flex flex-wrap items-center gap-3">
+                <div className="font-display text-3xl font-black [overflow-wrap:anywhere]">{isStore ? plan?.name ?? tenant.plan ?? '—' : 'Showcase'}</div>
+                <span className={`${pill} ${status?.color ?? GREY}`}>{status?.label ?? idleLabel}</span>
+              </div>
+              <div className="mt-1 text-sm opacity-75">{yearly ? t('billing.current.yearly') : t('billing.current.monthly')}</div>
             </div>
-            <div className="mt-1 text-sm opacity-75">{yearly ? t('billing.current.yearly') : t('billing.current.monthly')}</div>
+            {heroPrice != null && (
+              <div className="min-w-0 sm:text-end">
+                <div className={heroFigure}><Money value={heroPrice} whole /></div>
+                <div className="mt-1 text-xs opacity-75">{india ? t('billing.hero.perMonth') : t('billing.hero.perMonthAbroad')}</div>
+              </div>
+            )}
           </div>
-          {heroPrice != null && (
-            <div className="min-w-0 sm:text-end">
-              <div className={heroFigure}><Money value={heroPrice} whole /></div>
-              <div className="mt-1 text-xs opacity-75">{india ? t('billing.hero.perMonth') : t('billing.hero.perMonthAbroad')}</div>
+          {tenant.pending_plan && (
+            <div className="mt-4 text-sm opacity-90">
+              {/* i18n-keys: controller.ecom.billing.current.* */}
+              {t.rich(interval ? 'billing.current.movesToInterval' : 'billing.current.movesTo', {
+                plan: planName(tenant.pending_plan),
+                interval: intervalWord ?? '',
+                b: chunks => <span className="font-bold">{chunks}</span>,
+              })}
             </div>
           )}
-        </div>
-        {tenant.pending_plan && (
-          <div className="mt-4 text-sm opacity-90">
-            {/* i18n-keys: controller.ecom.billing.current.* */}
-            {t.rich(interval ? 'billing.current.movesToInterval' : 'billing.current.movesTo', {
-              plan: planName(tenant.pending_plan),
-              interval: intervalWord ?? '',
-              b: chunks => <span className="font-bold">{chunks}</span>,
-            })}
-          </div>
-        )}
-        {(nextCharge || current?.paymentMethod) && (
-          <HeroStats>
-            {nextCharge && current && (
-              <HeroStat label={t('billing.current.nextCharge')}>
-                <span className="font-sans text-base font-semibold">{t('billing.current.amountOn', { amount: rupees(current.amountPaise), date: fmtDate(nextCharge, locale) })}</span>
-              </HeroStat>
-            )}
-            {current?.paymentMethod && (
-              <HeroStat label={t('billing.current.paymentMethod')}>
-                <span className="font-sans text-base font-semibold">{METHOD[current.paymentMethod] ? t(METHOD[current.paymentMethod]) : current.paymentMethod}</span>
-              </HeroStat>
-            )}
-          </HeroStats>
-        )}
-      </MoneyHero>
+          {(nextCharge || current?.paymentMethod) && (
+            <HeroStats>
+              {nextCharge && current && (
+                <HeroStat label={t('billing.current.nextCharge')}>
+                  <span className="font-sans text-base font-semibold">{t('billing.current.amountOn', { amount: rupees(current.amountPaise), date: fmtDate(nextCharge, locale) })}</span>
+                </HeroStat>
+              )}
+              {current?.paymentMethod && (
+                <HeroStat label={t('billing.current.paymentMethod')}>
+                  <span className="font-sans text-base font-semibold">{METHOD[current.paymentMethod] ? t(METHOD[current.paymentMethod]) : current.paymentMethod}</span>
+                </HeroStat>
+              )}
+            </HeroStats>
+          )}
+        </MoneyHero>
+      </WidgetArea>
 
       <div className={`${box} empty:hidden [&>*:first-child]:mt-0`}>
         {closesAt && (
@@ -421,13 +424,15 @@ export default function BillingClient({
       </div>
 
       {(period || storage) && (
-        <div className={box}>
-          <h2 className="mb-4 text-sm font-semibold uppercase tracking-widest text-foreground-muted">{t('billing.usage.title')}</h2>
-          <div className="space-y-5">
-            {period && <Meter label={t('billing.usage.cycle')} detail={t('billing.usage.daysLeft', { count: period.left })} pct={((period.days - period.left) / period.days) * 100} />}
-            {storage && <Meter label={t('billing.usage.storage')} detail={t('billing.usage.storageDetail', { used: storage.usedGb.toFixed(2), cap: storage.capGb })} pct={(storage.usedGb / storage.capGb) * 100} />}
+        <WidgetArea area="portal.billing.usage" kind="blocks" cols={1}>
+          <div key="usage" className={box}>
+            <h2 className="mb-4 text-sm font-semibold uppercase tracking-widest text-foreground-muted">{t('billing.usage.title')}</h2>
+            <div className="space-y-5">
+              {period && <Meter label={t('billing.usage.cycle')} detail={t('billing.usage.daysLeft', { count: period.left })} pct={((period.days - period.left) / period.days) * 100} />}
+              {storage && <Meter label={t('billing.usage.storage')} detail={t('billing.usage.storageDetail', { used: storage.usedGb.toFixed(2), cap: storage.capGb })} pct={(storage.usedGb / storage.capGb) * 100} />}
+            </div>
           </div>
-        </div>
+        </WidgetArea>
       )}
 
       {children}

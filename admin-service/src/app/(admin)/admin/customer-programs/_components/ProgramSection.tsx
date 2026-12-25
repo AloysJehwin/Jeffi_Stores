@@ -2,15 +2,6 @@ import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 
-export function Stat({ label, value, hint }: { label: string; value: string; hint?: string }) {
-  return (
-    <div className="bg-surface-elevated rounded-xl border border-border-default p-4 min-w-0">
-      <p className="text-xs font-medium text-foreground-muted uppercase tracking-wide">{label}</p>
-      <p className="mt-1 text-lg sm:text-xl font-bold tabular-nums text-foreground break-words sm:truncate" title={value}>{value}</p>
-      {hint && <p className="mt-0.5 text-xs text-foreground-secondary">{hint}</p>}
-    </div>
-  )
-}
 
 export const filterInputClass =
   'field-md border border-border-secondary bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500'

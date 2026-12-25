@@ -5,7 +5,8 @@ import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
 import { createFormatters } from '@jeffi/i18n'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
-import { api, Badge, btnPrimary, inputCls, Kpi, KpiGrid, Section, Table, type Col } from '@/components/admin/kit/core'
+import { api, Badge, btnPrimary, inputCls, Kpi, Section, Table, type Col } from '@/components/admin/kit/core'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 import type { Tone } from '@/components/admin/kit/tones'
 import { useActionToast } from '@/components/admin/kit/toast'
 import type { AdminDomainRow } from '@controller/lib/domains/admin'
@@ -121,12 +122,12 @@ export default function DomainsClient() {
   return (
     <div className="space-y-4 min-w-0">
       {!view.live && <p className="text-xs text-foreground-muted">{t('domains.fakeRegistrar')}</p>}
-      <KpiGrid>
-        <Kpi label={t('domains.kpi.live')} value={String(stats.live)} sub={stats.failed ? t('domains.kpi.failedRefunded', { count: stats.failed }) : undefined} />
-        <Kpi label={t('domains.kpi.yearlyRevenue')} value={inr(stats.yearInr)} sub={t('domains.kpi.nextRenewals')} />
-        <Kpi label={t('domains.kpi.yearlyCost')} value={inr(stats.yearCostInr)} sub={t('domains.kpi.margin', { amount: inr(stats.yearInr - stats.yearCostInr) })} />
-        <Kpi label={t('domains.kpi.atRisk')} value={String(stats.atRisk)} sub={t('domains.kpi.walletShort')} highlight={stats.atRisk > 0} />
-      </KpiGrid>
+      <WidgetArea area="console.domains.kpis">
+        <Kpi key="live" label={t('domains.kpi.live')} value={String(stats.live)} sub={stats.failed ? t('domains.kpi.failedRefunded', { count: stats.failed }) : undefined} />
+        <Kpi key="yearly_revenue" label={t('domains.kpi.yearlyRevenue')} value={inr(stats.yearInr)} sub={t('domains.kpi.nextRenewals')} />
+        <Kpi key="yearly_cost" label={t('domains.kpi.yearlyCost')} value={inr(stats.yearCostInr)} sub={t('domains.kpi.margin', { amount: inr(stats.yearInr - stats.yearCostInr) })} />
+        <Kpi key="at_risk" label={t('domains.kpi.atRisk')} value={String(stats.atRisk)} sub={t('domains.kpi.walletShort')} highlight={stats.atRisk > 0} />
+      </WidgetArea>
 
       <Section title={t('domains.bought')}>
         <Table rows={view.domains} cols={cols} rowKey={r => r.id} empty={t('domains.noneBought')} noun={t('domains.noun')} />

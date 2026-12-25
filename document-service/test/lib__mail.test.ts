@@ -26,7 +26,6 @@ import {
   sendPurchaseOrderEmail,
   sendBusinessInvoiceGeneratedEmail,
   sendPOReceiveNotificationEmail,
-  sendRfqConvertedToQuotationEmail,
 } from '../src/lib/mail.js'
 import { currentTenant } from '@jeffi/tenancy'
 import { recordEmailSend } from '../src/lib/reply-context'
@@ -167,13 +166,6 @@ describe('mail templates — per-function references & reply copy branches', () 
     expect(lastFetchBody().body.subject).toContain('Partially Received')
     expect(lastFetchBody().body.reference).toBe('po_receive')
   })
-
-  it('rfq converted to quotation reference + metadata', async () => {
-    const r = await sendRfqConvertedToQuotationEmail('c@x.test', 'Jo', 'RFQ/1', 'Q/9', 321, 'https://v')
-    expect(r.success).toBe(true)
-    expect(lastFetchBody().body.reference).toBe('rfq_converted_to_quotation')
-    expect(lastFetchBody().body.metadata).toMatchObject({ rfqNumber: 'RFQ/1', quoteNumber: 'Q/9', totalAmount: 321 })
-  })
 })
 
 describe("mails in the store's currency, with the phone for suppliers only", () => {
@@ -187,13 +179,12 @@ describe("mails in the store's currency, with the phone for suppliers only", () 
     vi.mocked(storeContactLine).mockImplementation(async (o?: { phone?: boolean }) => (o?.phone ? '99999 | a@b.test' : 'a@b.test'))
   })
 
-  it("prints a German store's amounts in euros in all six mails", async () => {
+  it("prints a German store's amounts in euros in every mail", async () => {
     vi.mocked(getStoreRegion).mockResolvedValue(DE)
     const mails: Array<[() => Promise<unknown>, string[]]> = [
       [() => sendInvoiceFinalizedEmail('c@x.test', 'Jo', 'INV/1', 1234.5, 'ORD/1', 'https://v'), ['Total Amount:</strong> €1,234.50</p>']],
       [() => sendQuotationFinalizedEmail('c@x.test', 'Jo', 'Q/1', 1234.5, 'https://v'), ['Total Amount:</strong> €1,234.50</p>']],
       [() => sendBusinessInvoiceGeneratedEmail('c@x.test', 'Jo', 'INV/B', 'ORD/B', 1234.5, 'https://v'), ['Amount Due:</strong> €1,234.50</p>']],
-      [() => sendRfqConvertedToQuotationEmail('c@x.test', 'Jo', 'RFQ/1', 'Q/9', 1234.5, 'https://v'), ['Total Amount:</strong> €1,234.50</p>']],
       [
         () => sendPurchaseOrderEmail('s@x.test', 'Sam', 'Supplier Co', 'PO/1', 1234.5, [{ product_name: 'Wire', quantity: 2, unit_cost: 50 }]),
         ['Total Amount:</strong> €1,234.50</p>', '>€50.00</td>'],
@@ -209,7 +200,7 @@ describe("mails in the store's currency, with the phone for suppliers only", () 
       for (const amount of amounts) expect(content).toContain(amount)
       expect(content).not.toContain('₹')
     }
-    expect(getStoreRegion).toHaveBeenCalledTimes(6)
+    expect(getStoreRegion).toHaveBeenCalledTimes(mails.length)
   })
 
   it('prints whole yen, without decimals', async () => {
@@ -229,8 +220,6 @@ describe("mails in the store's currency, with the phone for suppliers only", () 
     expect(shellArgs().content.endsWith('<p>a@b.test</p>')).toBe(true)
     await sendBusinessInvoiceGeneratedEmail('c@x.test', 'Jo', 'INV/B', 'ORD/B', 10, 'https://v')
     expect(shellArgs().content.endsWith('<p>a@b.test</p>')).toBe(true)
-    await sendRfqConvertedToQuotationEmail('c@x.test', 'Jo', 'RFQ/1', 'Q/9', 10, 'https://v')
-    expect(shellArgs().footerLines).toEqual(['a@b.test'])
     for (const call of vi.mocked(mailShell).mock.calls) expect(JSON.stringify(call[0])).not.toContain('99999')
 
     await sendPurchaseOrderEmail('s@x.test', 'Sam', 'Supplier Co', 'PO/1', 10, [{ product_name: 'Wire', quantity: 1, unit_cost: 10 }])
@@ -258,7 +247,7 @@ describe('names in the mail HTML', () => {
   })
 
   it('escapes the names a visitor or the store typed, and leaves the subject as typed', async () => {
-    await sendRfqConvertedToQuotationEmail('c@x.test', 'Smith & Sons <b>', 'RFQ/1', 'Q/9', 10, 'https://v')
+    await sendBusinessInvoiceGeneratedEmail('c@x.test', 'Smith & Sons <b>', 'INV/B', 'ORD/B', 10, 'https://v')
     expect(shellArgs().content).toContain('<p>Dear Smith &amp; Sons &lt;b&gt;,</p>')
 
     await sendPurchaseOrderEmail('s@x.test', '', 'A & B', 'PO/1', 10, [{ product_name: 'Nut <M6>', variant_name: 'Zinc & Steel', quantity: 1, unit_cost: 10 }])

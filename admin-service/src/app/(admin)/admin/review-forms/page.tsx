@@ -107,7 +107,7 @@ export default async function ReviewFormsPage({ searchParams }: { searchParams: 
         <>
           <div data-tour="reviewForms.filters">
           <ListFilters
-            entity="review_forms"
+            entity="review_forms" cards="review_forms.list.kpis"
             fields={REVIEW_FORM_FIELDS}
             search={REVIEW_FORM_SEARCH}
             noun={t('reviewForms.forms')}

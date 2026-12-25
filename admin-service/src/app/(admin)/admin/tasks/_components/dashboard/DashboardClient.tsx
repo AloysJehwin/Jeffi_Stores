@@ -5,6 +5,7 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { SlidersHorizontal } from 'lucide-react'
 import { EmptyState, ErrorState, FormButton, api, useActionToast } from '@/components/admin/kit'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 import type { DashboardGadget, DashboardPayload, TaskPreferences, TaskProject, TaskStatus } from '@/lib/tasks/types'
 import { useProjectName } from '../ui'
 import { dashboardUrl, periodOf, visibleGadgets, type Period } from './dashboard-logic'
@@ -167,7 +168,9 @@ export default function DashboardClient() {
       {failed && <p className="text-xs text-red-600 dark:text-red-400">{t('dashboard.errors.load')}</p>}
 
       {gadgets.length ? (
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">{gadgets.map(gadget)}</div>
+        <WidgetArea area="tasks.dashboard.gadgets" kind="blocks" cols={2} className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          {gadgets.map(gadget)}
+        </WidgetArea>
       ) : (
         <EmptyState
           title={t('dashboard.noGadgets.title')}

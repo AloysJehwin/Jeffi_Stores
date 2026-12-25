@@ -10,6 +10,7 @@ import { delta, ratio } from '@/lib/overview/period'
 import type { AttentionItem } from '@/components/admin/overview/kit'
 import { ExportButton } from '@/components/admin/export/ExportButton'
 import { OverviewTab } from '../products/_components/catalog-overview'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 import { OffersOverviewLoading } from './OffersLoading'
 
 type Status = 'live' | 'scheduled' | 'ended' | 'hidden'
@@ -43,7 +44,7 @@ export default function OffersOverview() {
       endpoint="/api/admin/offers/overview"
       skeleton={<OffersOverviewLoading />}
       kpis={d => (
-        <>
+        <WidgetArea area="offers.overview.cards">
           <Kpi label={t('offers.overview.kpi.live')} value={count(d.counts.live, cur)} sub={t('offers.overview.scheduled', { count: d.counts.scheduled, shown: count(d.counts.scheduled, cur) })} />
           <Kpi label={t('offers.overview.kpi.endingSoon')} value={count(d.counts.expiring, cur)} />
           <Kpi label={t('offers.overview.kpi.onOffer')} value={count(d.counts.productsOnOffer, cur)} />
@@ -59,7 +60,7 @@ export default function OffersOverview() {
             delta={delta(d.current.offerOrders, d.previousStats.offerOrders)}
           />
           <Kpi label={t('offers.overview.kpi.share')} value={pct(ratio(d.current.offerSales, d.current.sales))} />
-        </>
+        </WidgetArea>
       )}
       extra={d => (
         <Section title={t('offers.overview.productOffers')} action={<ExportButton exportKey="offers.ranking" />}>

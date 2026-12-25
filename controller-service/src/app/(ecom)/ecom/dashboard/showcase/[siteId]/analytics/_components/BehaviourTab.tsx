@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl'
 import { Empty, Section, Table, count, type Col } from '@/components/admin/channels/ui'
 import { Heatmap, chartColor } from '@/components/admin/traffic/charts'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 import { GrowHBars } from './charts'
 import type { ShowcaseBehaviour } from '@/lib/traffic/showcase-types'
 import { Note, rateText, ratio, targetLabel } from './shared'
@@ -45,44 +46,46 @@ export default function BehaviourTab({ data }: { data: ShowcaseBehaviour }) {
 
   return (
     <div className="space-y-5">
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        <Section title={t('showcase.analytics.behaviour.scrollTitle')}>
+      <WidgetArea area="portal.showcase.analytics.behaviour.charts" kind="blocks" cols={2} className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <Section key="scroll" title={t('showcase.analytics.behaviour.scrollTitle')}>
           {/* i18n-keys: controller.ecom.showcase.analytics.behaviour.scroll.* */}
           <GrowHBars rows={data.scroll.map(r => ({ key: r.bucket, label: SCROLL_KEYS[r.bucket] ? t(`showcase.analytics.behaviour.scroll.${SCROLL_KEYS[r.bucket]}`) : r.bucket, value: r.sessions, right: `${count(r.sessions)} · ${rateText(r.sessions, visits, 0)}` }))} />
         </Section>
-        <Section title={t('showcase.analytics.behaviour.timeTitle')}>
+        <Section key="time" title={t('showcase.analytics.behaviour.timeTitle')}>
           {/* i18n-keys: controller.ecom.showcase.analytics.behaviour.time.* */}
           <GrowHBars
             color={chartColor(1)}
             rows={data.engagement.map(r => ({ key: r.bucket, label: ENGAGE_KEYS[r.bucket] ? t(`showcase.analytics.behaviour.time.${ENGAGE_KEYS[r.bucket]}`) : r.bucket, value: r.sessions, right: `${count(r.sessions)} · ${rateText(r.sessions, visits, 0)}` }))}
           />
         </Section>
-      </div>
+      </WidgetArea>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        <Section title={t('showcase.analytics.behaviour.tapsByKind')}>
+      <WidgetArea area="portal.showcase.analytics.behaviour.taps" kind="blocks" cols={2} className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <Section key="taps_by_kind" title={t('showcase.analytics.behaviour.tapsByKind')}>
           <GrowHBars
             empty={noTapped}
             color={chartColor(3)}
             rows={data.clicks.map(k => ({ key: k.target, label: targetLabel(t, k.target), value: k.clicks, right: t('showcase.analytics.behaviour.tapsRight', { taps: count(k.clicks), share: rateText(k.sessions, visits, 1) }) }))}
           />
         </Section>
-        <Section title={t('showcase.analytics.behaviour.linksTapped')}>
+        <Section key="links_tapped" title={t('showcase.analytics.behaviour.linksTapped')}>
           <Table rows={data.links} cols={linkCols} rowKey={r => `${r.target}|${r.label}`} empty={noTapped} />
         </Section>
-      </div>
+      </WidgetArea>
 
-      <Section title={t('showcase.analytics.behaviour.landingPages')}>
-        <Table rows={data.landing} cols={landingCols} rowKey={r => r.path} empty={t('showcase.analytics.noVisitsYet')} />
-      </Section>
+      <WidgetArea area="portal.showcase.analytics.behaviour.pages" kind="blocks" cols={1} outside className="space-y-5">
+        <Section key="landing_pages" title={t('showcase.analytics.behaviour.landingPages')}>
+          <Table rows={data.landing} cols={landingCols} rowKey={r => r.path} empty={t('showcase.analytics.noVisitsYet')} />
+        </Section>
 
-      <Section title={t('showcase.analytics.behaviour.pagesViewed')}>
-        <Table rows={data.pages} cols={pageCols} rowKey={r => r.path} empty={t('showcase.analytics.behaviour.noPageViews')} />
-      </Section>
+        <Section key="pages_viewed" title={t('showcase.analytics.behaviour.pagesViewed')}>
+          <Table rows={data.pages} cols={pageCols} rowKey={r => r.path} empty={t('showcase.analytics.behaviour.noPageViews')} />
+        </Section>
 
-      <Section title={t('showcase.analytics.behaviour.heatmap')}>
-        <Heatmap cells={data.heatmap} />
-      </Section>
+        <Section key="heatmap" title={t('showcase.analytics.behaviour.heatmap')}>
+          <Heatmap cells={data.heatmap} />
+        </Section>
+      </WidgetArea>
 
       <Note>{t('showcase.analytics.behaviour.note')}</Note>
     </div>

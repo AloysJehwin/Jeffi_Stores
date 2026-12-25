@@ -1,35 +1,45 @@
 'use client'
 
 import type { ReactNode } from 'react'
+import Link from 'next/link'
 import { TrendingDown, TrendingUp } from 'lucide-react'
 import { currencySymbol } from '@jeffi/i18n'
-import { Kpi } from '@/components/admin/kit/core'
+import { CardSlotContext, cardProps, tintOf, useCardSlot } from '@/components/admin/kit/card-slot'
+import { Kpi, NoteMark, TitleIcon } from '@/components/admin/kit/core'
 import { DonutSplit, RankedBars, TrendChart, type ChartPoint, type SeriesDef } from '@/components/admin/kit/charts'
-import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { PLATFORM_CURRENCY } from '@/hooks/usePlatformMoney'
 import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
-import { chartValue, colorOf, formatValue, seriesDelta } from '@/lib/dashboards/format'
-import type { Format, ResultSeries, WidgetConfig, WidgetResult } from '@/lib/dashboards/types'
+import { chartValue, colorOf, seriesDelta } from '@/lib/dashboards/format'
+import type { ResultSeries, WidgetConfig, WidgetResult } from '@/lib/dashboards/types'
+import { alertColor } from './card-look'
+import { GoalBar, MoreValues, SmallLine } from './CardParts'
 import { useWidgetText } from './stores'
+import { useDeltaText, useSeriesName, useValueText } from './value-text'
 
 // How each widget type draws a query result. Tiles are the kit's Kpi card; the rest sit in a WidgetCard.
 
 const HEIGHT = { 1: 160, 2: 240, 3: 340 } as const
-
-/** Widget values in the store's currency, Jeffi's charges in rupees. */
-function useValueText() {
-  const currency = useStoreConfig().region?.currency
-  return (v: number | null | undefined, format: Format) => formatValue(v, format, currency)
-}
 const WEEKDAYS = ['1', '2', '3', '4', '5', '6', '7']
 
 export function WidgetCard({ title, hint, action, children }: { title: string; hint?: string; action?: ReactNode; children: ReactNode }) {
+  const slot = useCardSlot()
+  const look = slot?.look
   return (
-    <div className="h-full min-w-0 bg-surface-elevated rounded-xl border border-border-default p-4 sm:p-5 flex flex-col">
+    <div {...cardProps(slot)} className="h-full min-w-0 bg-surface-elevated rounded-xl border border-border-default p-4 sm:p-5 flex flex-col" style={tintOf(look)}>
       <div className="flex flex-wrap items-baseline justify-between gap-2 mb-3">
-        <h3 className="min-w-0 break-words text-sm font-semibold text-foreground">{title}</h3>
+        <h3 className="min-w-0 break-words text-sm font-semibold text-foreground">
+          <TitleIcon look={look} />
+          {look?.href ? (
+            <Link href={look.href} className="hover:text-accent-500">
+              {title}
+            </Link>
+          ) : (
+            title
+          )}
+          {look?.note && <NoteMark text={look.note} />}
+        </h3>
         <span className="flex items-center gap-2">
-          {hint && <span className="text-xs text-foreground-muted">{hint}</span>}
+          {hint && !look?.hideSub && <span className="text-xs text-foreground-muted">{hint}</span>}
           {action}
         </span>
       </div>
@@ -38,46 +48,72 @@ export function WidgetCard({ title, hint, action, children }: { title: string; h
   )
 }
 
-export function Delta({ s }: { s: ResultSeries }) {
+export function Delta({ s, cfg }: { s: ResultSeries; cfg?: WidgetConfig }) {
   const { t } = useWidgetText()
   const valueText = useValueText()
+  const deltaText = useDeltaText()
   const d = seriesDelta(s)
-  if (d == null) return null
+  if (d == null || cfg?.show?.delta === false) return null
   const good = s.better === 'down' ? d < 0 : d > 0
   return (
     <span className={`inline-flex items-center gap-1 text-xs ${good ? 'text-green-600 dark:text-green-400' : 'text-red-500'}`} title={t('vsCompare', { value: valueText(s.compareTotal, s.format) })}>
       {d >= 0 ? <TrendingUp className="w-3 h-3" /> : <TrendingDown className="w-3 h-3" />}
-      {(d * 100).toFixed(1)}%
+      {deltaText(s, cfg?.deltaAs, cfg?.num) ?? <>{(d * 100).toFixed(1)}%</>}
     </span>
   )
-}
-
-export function useSeriesName() {
-  const text = useWidgetText()
-  return (s: ResultSeries) => s.label || text.measure(s.measure)
 }
 
 export function TileView({ cfg, result }: { cfg: WidgetConfig; result: WidgetResult }) {
   const name = useSeriesName()
   const valueText = useValueText()
-  const s = result.series[0]
-  return <Kpi label={cfg.title ?? name(s)} value={valueText(s.total, s.format)} delta={seriesDelta(s)} invert={s.better === 'down'} sub={cfg.sub} />
+  const deltaText = useDeltaText()
+  const slot = useCardSlot()
+  const [s, ...more] = result.series
+  const color = alertColor(cfg.alerts, s.total) ?? slot?.look?.color
+  const line = cfg.show?.spark && s.values.length > 1
+  const after = (line || cfg.target !== undefined || more.length > 0) && (
+    <>
+      {line && <SmallLine values={s.values} color={color} />}
+      {cfg.target !== undefined && <GoalBar s={s} target={cfg.target} color={color} num={cfg.num} />}
+      {more.length > 0 && <MoreValues series={more} colors={cfg.series?.slice(1).map((x) => x.color)} num={cfg.num} delta={cfg.show?.delta !== false} />}
+    </>
+  )
+  return (
+    <CardSlotContext.Provider value={{ id: slot?.id ?? cfg.id, look: { ...slot?.look, color, after } }}>
+      <Kpi
+        label={cfg.title ?? name(s)}
+        value={valueText(s.total, s.format, cfg.num)}
+        delta={seriesDelta(s)}
+        deltaText={deltaText(s, cfg.deltaAs, cfg.num)}
+        invert={s.better === 'down'}
+        sub={cfg.sub}
+      />
+    </CardSlotContext.Provider>
+  )
 }
+
+const NUMBER_SIZE = { s: 'text-2xl', m: 'text-3xl', l: 'text-5xl' } as const
 
 export function NumberView({ cfg, result }: { cfg: WidgetConfig; result: WidgetResult }) {
   const name = useSeriesName()
   const valueText = useValueText()
   return (
     <div className="space-y-3">
-      {result.series.map((s) => (
-        <div key={s.key} className="min-w-0">
-          {result.series.length > 1 && <p className="text-xs text-foreground-muted truncate">{name(s)}</p>}
-          <p className="text-3xl font-bold tabular-nums text-foreground [overflow-wrap:anywhere]" style={cfg.color ? { color: colorOf(cfg.color, 0) } : undefined}>
-            {valueText(s.total, s.format)}
-          </p>
-          <Delta s={s} />
-        </div>
-      ))}
+      {result.series.map((s, i) => {
+        const own = cfg.series?.[i]?.color
+        const color = (i === 0 ? alertColor(cfg.alerts, s.total) : undefined) ?? (own ? colorOf(own, i) : cfg.color ? colorOf(cfg.color, 0) : undefined)
+        return (
+          <div key={s.key} className="min-w-0">
+            {result.series.length > 1 && <p className="text-xs text-foreground-muted break-words">{name(s)}</p>}
+            <p className={`${NUMBER_SIZE[cfg.size ?? 'm']} font-bold tabular-nums text-foreground [overflow-wrap:anywhere]`} style={color ? { color } : undefined}>
+              {valueText(s.total, s.format, cfg.num)}
+            </p>
+            <Delta s={s} cfg={cfg} />
+            {i === 0 && cfg.show?.spark && <SmallLine values={s.values} color={color} height={44} />}
+            {i === 0 && cfg.target !== undefined && <GoalBar s={s} target={cfg.target} color={color} num={cfg.num} />}
+          </div>
+        )
+      })}
     </div>
   )
 }
@@ -88,21 +124,22 @@ export function ProgressView({ cfg, result }: { cfg: WidgetConfig; result: Widge
   const s = result.series[0]
   const target = cfg.target ?? 0
   const share = target > 0 && s.total != null ? s.total / target : null
+  const alert = alertColor(cfg.alerts, s.total)
   return (
     <div>
-      <p className="text-2xl font-bold tabular-nums text-foreground">{valueText(s.total, s.format)}</p>
+      <p className="text-2xl font-bold tabular-nums text-foreground" style={alert ? { color: alert } : undefined}>{valueText(s.total, s.format, cfg.num)}</p>
       <div className="mt-3 h-2.5 rounded-full bg-surface-secondary overflow-hidden">
-        <div className="h-full rounded-full" style={{ width: `${Math.min(100, Math.max(0, (share ?? 0) * 100))}%`, background: colorOf(cfg.color, 0) }} />
+        <div className="h-full rounded-full" style={{ width: `${Math.min(100, Math.max(0, (share ?? 0) * 100))}%`, background: alert ?? colorOf(cfg.color, 0) }} />
       </div>
       <p className="mt-1.5 text-xs text-foreground-muted">
-        {target > 0 ? t('ofTarget', { pct: Math.round((share ?? 0) * 100), target: valueText(target, s.format) }) : t('noTarget')}
+        {target > 0 ? t('ofTarget', { pct: Math.round((share ?? 0) * 100), target: valueText(target, s.format, cfg.num) }) : t('noTarget')}
       </p>
     </div>
   )
 }
 
 /** Each series as a step; the first is 100%. */
-export function FunnelView({ result }: { result: WidgetResult }) {
+export function FunnelView({ cfg, result }: { cfg?: WidgetConfig; result: WidgetResult }) {
   const name = useSeriesName()
   const valueText = useValueText()
   const first = result.series[0]?.total ?? 0
@@ -115,14 +152,14 @@ export function FunnelView({ result }: { result: WidgetResult }) {
         return (
           <div key={s.key}>
             <div className="flex items-baseline justify-between gap-2 text-xs">
-              <span className="min-w-0 truncate text-foreground-secondary">{name(s)}</span>
+              <span className="min-w-0 break-words text-foreground-secondary">{name(s)}</span>
               <span className="shrink-0 tabular-nums font-semibold text-foreground">
-                {valueText(s.total, s.format)}
+                {valueText(s.total, s.format, cfg?.num)}
                 {step != null && <span className="ms-1.5 font-normal text-foreground-muted">{(step * 100).toFixed(0)}%</span>}
               </span>
             </div>
             <div className="mt-1 h-3 rounded bg-surface-secondary overflow-hidden">
-              <div className="h-full rounded" style={{ width: `${Math.max(2, share * 100)}%`, background: colorOf(undefined, i) }} />
+              <div className="h-full rounded" style={{ width: `${Math.max(2, share * 100)}%`, background: colorOf(cfg?.series?.[i]?.color, i) }} />
             </div>
           </div>
         )
@@ -144,12 +181,12 @@ export function DimView({ cfg, result, dimLabel }: { cfg: WidgetConfig; result: 
   if (!result.labels.length) return <p className="text-xs text-foreground-muted py-8 text-center">{t('noData')}</p>
   if (cfg.type === 'pie' || cfg.type === 'donut') {
     const segments = result.labels.map((k, i) => ({ label: keyName(k), value: Math.max(0, s.values[i] ?? 0), color: colorOf(undefined, i) }))
-    return <DonutSplit pie={cfg.type === 'pie'} segments={segments} centerValue={cfg.type === 'donut' ? valueText(s.total, s.format) : undefined} />
+    return <DonutSplit pie={cfg.type === 'pie'} segments={segments} centerValue={cfg.type === 'donut' ? valueText(s.total, s.format, cfg.num) : undefined} />
   }
-  return <RankedBars items={result.labels.map((k, i) => ({ name: keyName(k), value: Math.max(0, s.values[i] ?? 0), sub: valueText(s.values[i], s.format) }))} />
+  return <RankedBars items={result.labels.map((k, i) => ({ name: keyName(k), value: Math.max(0, s.values[i] ?? 0), sub: valueText(s.values[i], s.format, cfg.num) }))} />
 }
 
-export function TableView({ result, dimLabel, dimName }: { result: WidgetResult; dimLabel?: string; dimName: string }) {
+export function TableView({ cfg, result, dimLabel, dimName }: { cfg?: WidgetConfig; result: WidgetResult; dimLabel?: string; dimName: string }) {
   const name = useSeriesName()
   const valueText = useValueText()
   const keyName = useKeyName(result, dimLabel)
@@ -175,7 +212,7 @@ export function TableView({ result, dimLabel, dimName }: { result: WidgetResult;
               {result.kind !== 'total' && <td className="py-2 pe-3 text-foreground-secondary max-w-[16rem] truncate">{result.kind === 'time' ? k : keyName(k)}</td>}
               {result.series.map((s) => (
                 <td key={s.key} className="py-2 ps-3 text-end tabular-nums text-foreground">
-                  {valueText(result.kind === 'total' ? s.total : s.values[i], s.format)}
+                  {valueText(result.kind === 'total' ? s.total : s.values[i], s.format, cfg?.num)}
                 </td>
               ))}
             </tr>
@@ -196,7 +233,7 @@ export function TimeView({ cfg, result }: { cfg: WidgetConfig; result: WidgetRes
   if (result.grain === 'weekday' || result.grain === 'hour_of_day') {
     const s = result.series[0]
     const label = (k: string) => (result.grain === 'weekday' ? t(`weekdays.${WEEKDAYS.indexOf(k) + 1}`) : `${k.padStart(2, '0')}:00`)
-    return <RankedBars items={result.labels.map((k, i) => ({ name: label(k), value: Math.max(0, s.values[i] ?? 0), sub: valueText(s.values[i], s.format) }))} />
+    return <RankedBars items={result.labels.map((k, i) => ({ name: label(k), value: Math.max(0, s.values[i] ?? 0), sub: valueText(s.values[i], s.format, cfg.num) }))} />
   }
   const kind = cfg.type === 'bar' ? 'bar' : 'line'
   // The left axis is the store's own money. Abroad Jeffi's rupees go with the counts, their sign in the name.

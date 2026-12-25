@@ -33,7 +33,9 @@ export default function WarehousesOverview() {
               <Kpi key={k.key} label={k.label} value={formatKpi(k.value, k.format)} delta={k.delta} invert={k.invert} sub={k.sub} />
             ))}
           </WidgetArea>
+          <WidgetArea area="warehouses.overview.attention" kind="blocks" cols={1}>
           <AttentionList items={data.attention.map(a => ({ ...a, href: a.href && ap(a.href) }))} />
+          </WidgetArea>
         </>
       )}
     </div>

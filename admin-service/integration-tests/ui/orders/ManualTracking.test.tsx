@@ -17,9 +17,28 @@ vi.mock('@/contexts/StoreConfigContext', async importOriginal => {
 })
 const GERMANY = { country: 'DE', currency: 'EUR', timeZone: 'Europe/Berlin', taxRegime: 'none', fyStartMonth: 1, isIndia: false }
 
-import { ManualTrackingUpdates } from '@admin/app/(admin)/admin/orders/[id]/_components/ManualTracking'
+import { ManualTrackingUpdates, TrackingDialog } from '@admin/app/(admin)/admin/orders/[id]/_components/ManualTracking'
 
 const update = { id: 'u1', status: 'in_transit' as const, location: 'Leipzig', note: null, happenedAt: '2026-12-24T09:30:00.000Z', source: 'merchant' as const }
+
+describe('TrackingDialog', () => {
+  const carriers = () => {
+    const { unmount } = render(<TrackingDialog orderId="o1" shipment={null} onClose={() => {}} />)
+    fireEvent.click(screen.getByRole('combobox', { name: 'Carrier' }))
+    const names = screen.getAllByRole('option').map(o => o.textContent)
+    unmount()
+    return names
+  }
+
+  it("offers India's own carriers in an Indian store only", () => {
+    region = undefined
+    expect(carriers()).toEqual(expect.arrayContaining(['DHL Paket', 'India Post', 'DTDC']))
+    region = GERMANY
+    expect(carriers()).toContain('DHL Paket')
+    expect(carriers()).not.toEqual(expect.arrayContaining(['India Post']))
+    expect(carriers()).not.toEqual(expect.arrayContaining(['DTDC']))
+  })
+})
 
 describe('ManualTrackingUpdates', () => {
   beforeEach(() => {

@@ -1,5 +1,6 @@
 import { useTranslations } from 'next-intl'
 import { Card, Field, Fields } from '@/components/admin/kit/layout'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 import type { CapacityView } from '@controller/lib/infrastructure/load'
 import { FlagshipBadge } from '@controller/components/admin/ecom/cells'
 import UsageBar from './UsageBar'
@@ -10,7 +11,7 @@ export default function CapacityPanel({ capacity, connected }: { capacity: Capac
   const t = useTranslations('controller.console')
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+      <WidgetArea area="console.infrastructure.capacity" kind="blocks" cols={2} className="grid grid-cols-1 gap-4 xl:grid-cols-2">
         {capacity.clouds.map(c => {
           const q = c.quota
           return (
@@ -62,8 +63,9 @@ export default function CapacityPanel({ capacity, connected }: { capacity: Capac
             </Card>
           )
         })}
-      </div>
-      <Card title={t('infrastructure.capacity.sharedPool')} hint={t('infrastructure.capacity.sharedPoolHint')}>
+      </WidgetArea>
+      <WidgetArea area="console.infrastructure.pool" kind="blocks" cols={1}>
+      <Card key="shared_pool" title={t('infrastructure.capacity.sharedPool')} hint={t('infrastructure.capacity.sharedPoolHint')}>
         {capacity.pool ? (
           <Fields cols={3}>
             <Field label={t('infrastructure.capacity.poolReady')} value={t('infrastructure.capacity.readyOf', { ready: capacity.pool.ready, total: capacity.pool.nodes })} />
@@ -74,6 +76,7 @@ export default function CapacityPanel({ capacity, connected }: { capacity: Capac
           <p className="text-sm text-foreground-muted">{connected ? t('infrastructure.capacity.noPoolServers') : t('infrastructure.capacity.poolUnknown')}</p>
         )}
       </Card>
+      </WidgetArea>
     </div>
   )
 }

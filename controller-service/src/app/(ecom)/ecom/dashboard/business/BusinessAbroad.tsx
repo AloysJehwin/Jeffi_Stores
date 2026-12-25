@@ -131,7 +131,8 @@ export default function BusinessAbroad({ initial, today }: { initial: KybView; t
 
   return (
     <div className="space-y-6">
-      {kyb.reviewerNote && (
+      {/* A rejection's note stays on file; approved, it is settled. */}
+      {kyb.reviewerNote && kyb.status !== 'approved' && (
         <div className={`${noteCls} [overflow-wrap:anywhere] ${kyb.status === 'rejected' ? 'org-rose org-burgundy-text' : 'org-peach text-foreground'}`}>
           <span className="font-semibold">{t('business.reviewNote')} </span>
           <span className="whitespace-pre-line">{kyb.reviewerNote}</span>

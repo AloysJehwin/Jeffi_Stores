@@ -1,0 +1,35 @@
+{
+  "colors": {
+    "emerald": "Vert",
+    "orange": "Orange",
+    "blue": "Bleu",
+    "violet": "Violet",
+    "amber": "Ambre",
+    "pink": "Rose",
+    "teal": "Bleu canard",
+    "slate": "Ardoise",
+    "red": "Rouge",
+    "indigo": "Indigo"
+  },
+  "title": "Titre",
+  "titlePage": "Laissez vide pour conserver le nom de la page.",
+  "titleOwn": "Laissez vide pour utiliser le nom de l'indicateur.",
+  "width": "Largeur",
+  "widths": {
+    "1": "Trimestre",
+    "2": "Moitié",
+    "3": "Trois quarts",
+    "4": "Pleine largeur"
+  },
+  "height": "Hauteur",
+  "heights": {
+    "1": "Bas",
+    "2": "Moyen",
+    "3": "Haut"
+  },
+  "save": "Enregistrer",
+  "publish": "Publier pour l'équipe",
+  "publishConfirm": "Tous les membres de l'équipe qui n'ont pas personnalisé cette section verront cette disposition.",
+  "unpublish": "Supprimer la disposition par défaut de l'équipe",
+  "unpublishConfirm": "L'équipe revient à la disposition intégrée, sauf les personnes qui l'ont personnalisée elles-mêmes."
+}

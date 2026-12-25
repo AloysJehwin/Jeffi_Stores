@@ -9,6 +9,10 @@
     "update": { "payment": { "codPending": "Cash Pending", "codCollected": "Cash Collected" } }
   },
   "packingSlips": { "description": "Packing slips and invoices for each order" },
+  "productAddons": {
+    "servicesIntro": "Paid services shoppers can add to this product, such as fitting or installation. Each is charged as its own line.",
+    "price": "Price"
+  },
   "productForm": {
     "compliance": {
       "certificationsPlaceholder": "CE, RoHS, ISO 9001 (comma-separated)",

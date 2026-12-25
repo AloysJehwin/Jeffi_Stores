@@ -44,7 +44,7 @@ Country, currency, time zone, tax regime, the month its financial year starts an
 - `storeLocaleChoices(country)` is what an owner may choose from. An Indian store sees English and India's languages.
 - To make a beta language live: a person reads its texts (`packages/i18n/review/<code>.json` lists the machine's), then its status changes.
 - Interface texts: `scripts/i18n-translate.mjs` and `packages/i18n/glossary/README.md`. Product texts are translated from the store's own language (`content_locale`).
-- **Right to left.** Use the logical classes (`ps-`, `me-`, `text-start`, `start-0`); `npm run check:rtl` refuses the others. Wrap numbers, codes, phones and emails in `<Ltr>`. Arrow keys and scrolling go through `packages/store-core/src/lib/shared/reading-direction.ts`. Mails: `packages/mail-shell/src/rtl.ts`. Papers: `packages/i18n/src/pdf-rtl.ts`.
+- **Right to left.** Use the logical classes (`ps-`, `me-`, `text-start`, `start-0`); `npm run check:rtl` refuses the others. Wrap numbers, codes, phones and emails in `<Ltr>`, addresses and names in `<bdi>`; where only text goes, use `ltrText` and `ownWayText` from `@jeffi/i18n`. A cut text (`truncate`) needs nothing. Arrow keys and scrolling go through `packages/store-core/src/lib/shared/reading-direction.ts`. Mails: `packages/mail-shell/src/rtl.ts`. Papers: `packages/i18n/src/pdf-rtl.ts`.
 - Papers in another script need its Noto Sans files (`DOCUMENT_FONTS_DIR` or `DOCUMENT_FONTS_URL`). Without them they are printed in English.
 
 ## Paying the store
@@ -78,7 +78,14 @@ Stores in the EU show their phone number on the legal pages, and nowhere else.
 ## Signing up
 
 - `controller-service/src/lib/region/signup-countries.ts`: `SIGNUP_ALLOWLIST` may sign up, other countries join the waitlist, `SIGNUP_BLOCKLIST` is refused.
-- Identity papers and tax IDs per country: `controller-service/src/lib/kyb/intl.ts`. Staff approve. Payment starts optional.
+- Identity papers and tax IDs per country: `controller-service/src/lib/kyb/intl.ts`. Staff approve. Payment starts optional. A rejected application is approved again once its corrections are in.
+- Before sign-up the country is unknown: the ecom site's HTML is India's, and `useVisitorAbroad()` (`_visitor/Visitor.tsx`) swaps the words for a visitor whose clock is elsewhere.
+
+## The owner's console
+
+- Payouts, Ledger, Delivery and Licences are India's: a store abroad has no menu entry for them, and their addresses lead to the overview (`requireIndia()` in `controller-service/src/lib/ecom/require-store.ts`).
+- Dates name the store's time zone. The platform's own bills and renewal days stay on Indian time.
+- The SMS and WhatsApp add-on is offered once staff have bound a number of the store's own.
 
 ## Switches
 

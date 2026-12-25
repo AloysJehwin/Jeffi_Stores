@@ -179,7 +179,7 @@ function Body({ d }: { d: Data }) {
         />
       </WidgetArea>
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+      <WidgetArea area="delhivery.overview.attention" kind="blocks" cols={2} className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <AttentionList items={withAp(d.attention)} />
         <Section title={t('delhivery.section.pickupsNotCollected')}>
           <p className="text-xs text-foreground-muted mb-3">
@@ -204,7 +204,7 @@ function Body({ d }: { d: Data }) {
             ]}
           />
         </Section>
-      </div>
+      </WidgetArea>
 
       <WidgetArea area="delhivery.overview.trend" kind="blocks" cols={1}>
       <Section title={t('delhivery.section.shippedDelivered')}>
@@ -218,6 +218,7 @@ function Body({ d }: { d: Data }) {
       </Section>
       </WidgetArea>
 
+      <WidgetArea area="delhivery.overview.zones" kind="blocks" cols={1}>
       <Section title={t('delhivery.section.zoneTime')}>
         <Table
           rows={d.zones}
@@ -251,6 +252,7 @@ function Body({ d }: { d: Data }) {
           {t('delhivery.overview.zonesNote')}
         </p>
       </Section>
+      </WidgetArea>
     </>
   )
 }

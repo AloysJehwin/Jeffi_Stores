@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { formatNumber } from '@jeffi/i18n'
 import AdminSelect from '@/components/admin/AdminSelect'
+import { useOwnCard } from '@/components/admin/kit/own-card'
 import type { BreakdownSlice } from '@/lib/queries'
 
 // Customer engagement chart — horizontal bars (hand-rolled, no charting library; matches the
@@ -33,11 +34,16 @@ export default function CustomerEngagementChart({
   const rows = data.filter(d => d.value > 0)
   const max = Math.max(1, ...rows.map(d => d.value))
   const total = rows.reduce((s, d) => s + d.value, 0)
+  const { attrs, note, titleIcon } = useOwnCard()
 
   return (
-    <div className="bg-surface-elevated border border-border-default rounded-xl p-4 sm:p-5 h-full min-h-[220px] flex flex-col overflow-hidden">
+    <div {...attrs} className="bg-surface-elevated border border-border-default rounded-xl p-4 sm:p-5 h-full min-h-[220px] flex flex-col overflow-hidden">
       <div className="flex items-center justify-between mb-2 flex-shrink-0 gap-2">
-        <p className="text-sm font-semibold text-foreground">{t('engagement.chart.title')}</p>
+        <p className="text-sm font-semibold text-foreground">
+          {titleIcon}
+          {t('engagement.chart.title')}
+          {note}
+        </p>
         <AdminSelect xs value={view} options={VIEWS.map(v => ({ value: v, label: t(`engagement.chart.view.${v}`) }))} onChange={setView} className="w-32" />
       </div>
 

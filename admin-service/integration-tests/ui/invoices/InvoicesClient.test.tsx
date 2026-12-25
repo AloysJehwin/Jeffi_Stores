@@ -73,6 +73,8 @@ const draft = (over: Record<string, unknown> = {}) => ({
 })
 const json = (ok: boolean, body: unknown = {}, status = ok ? 200 : 500) => ({ ok, status, json: async () => body })
 const fetchMock = vi.fn()
+// The page's own requests, without the saved card layouts its list's KPI cards ask for.
+const listCalls = () => fetchMock.mock.calls.map(c => String(c[0])).filter(u => !u.includes('/analytics/layouts'))
 let invoices: any[]
 let drafts: any[]
 let batchAvail: any
@@ -101,7 +103,7 @@ describe('InvoicesClient', () => {
     render(asAdmin(<InvoicesClient canWrite />))
     expect(screen.getByText('filters:invoices')).toBeInTheDocument()
     expect(await screen.findByRole('link', { name: 'INV-100' })).toHaveAttribute('href', expect.stringContaining('/admin/invoices/i1/view'))
-    expect(String(fetchMock.mock.calls[0][0])).toContain('/api/admin/invoices?page=1')
+    expect(listCalls()[0]).toContain('/api/admin/invoices?page=1')
     expect(screen.getByText('Asha Rao')).toBeInTheDocument()
     expect(screen.getAllByText('₹1,180.00').length).toBeGreaterThan(0)
     expect(screen.getAllByText('Taxable ₹1,000.00', { exact: false }).length).toBeGreaterThan(0)

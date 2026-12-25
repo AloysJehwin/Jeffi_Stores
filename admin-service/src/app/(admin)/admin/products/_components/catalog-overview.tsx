@@ -97,10 +97,10 @@ export function OverviewTab<T extends { attention?: AttentionItem[] }>({
         {data => (
           <div className="space-y-4">
             <WidgetArea area={areaFromEndpoint(endpoint)}>{kpis(data)}</WidgetArea>
-            <div className={extra ? 'grid grid-cols-1 gap-4 lg:grid-cols-2' : ''}>
+            <WidgetArea area={areaFromEndpoint(endpoint, 'attention')} kind="blocks" cols={extra ? 2 : 1} className={extra ? 'grid grid-cols-1 gap-4 lg:grid-cols-2' : ''}>
               <AttentionList items={withAp(data.attention)} />
               {extra?.(data)}
-            </div>
+            </WidgetArea>
           </div>
         )}
       </OverviewFrame>

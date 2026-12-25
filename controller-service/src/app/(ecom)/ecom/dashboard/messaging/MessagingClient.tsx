@@ -12,6 +12,7 @@ import Pager, { useCursorPages } from '../_components/Pager'
 import { STATUS_PILL, fmt, fmtDate } from '../_components/finance'
 import { useStoreZone } from '@controller/components/ecom/StoreRegion'
 import { useToast } from '@/contexts/ToastContext'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 import BulkMessages from './BulkMessages'
 import TemplateEditor, { toEditorTemplate, type Channel, type EditorTemplate } from '@/components/admin/messaging-templates/TemplateEditor'
 import { ECOM_ENRICH_ENDPOINT, ECOM_SCENARIO_ENDPOINT } from '@/components/admin/AIEnrichButton'
@@ -206,17 +207,20 @@ export default function MessagingClient({ storeName, ...props }: { prices: Recor
         </Card>
         <Pager page={logPage} hasNext={logNext} onPage={logGo} />
         </div>
-        <DeliveryTimeline rows={msgs} />
-        <LivePrices
-          title={t('messaging.pricesTitle')}
-          items={[
-            { key: 'whatsapp', label: 'WhatsApp', price: props.prices.whatsapp, icon: MessageCircle },
-            { key: 'sms', label: 'SMS*', price: props.prices.sms, icon: MessageSquare },
-            { key: 'email', label: t('site.api.email'), price: props.prices.email, icon: Mail },
-            { key: 'media', label: t('site.api.imageHosting'), price: props.prices.media, icon: ImageIcon },
-          ]}
-          notes={[t('site.api.perSendNote'), t('site.api.smsNote')]}
-        />
+        <WidgetArea area="portal.messaging.log.summary" kind="blocks" cols={1} outside className="space-y-6">
+          <DeliveryTimeline key="delivery_timeline" rows={msgs} />
+          <LivePrices
+            key="prices"
+            title={t('messaging.pricesTitle')}
+            items={[
+              { key: 'whatsapp', label: 'WhatsApp', price: props.prices.whatsapp, icon: MessageCircle },
+              { key: 'sms', label: 'SMS*', price: props.prices.sms, icon: MessageSquare },
+              { key: 'email', label: t('site.api.email'), price: props.prices.email, icon: Mail },
+              { key: 'media', label: t('site.api.imageHosting'), price: props.prices.media, icon: ImageIcon },
+            ]}
+            notes={[t('site.api.perSendNote'), t('site.api.smsNote')]}
+          />
+        </WidgetArea>
         </>
       )}
 

@@ -8,7 +8,6 @@ import { Activity } from 'lucide-react'
 import { AttentionList } from '@/components/admin/overview/kit'
 import {
   Kpi,
-  KpiGrid,
   Section,
   Table,
   Badge,
@@ -17,9 +16,10 @@ import {
   type Col,
   type Tone,
 } from '@/components/admin/channels/ui'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 import type { EcomStoreStatusOverview as Data } from '@controller/lib/overviews/ecom-store-status'
 import { ECOM_STORE_STATUS_INSIGHTS } from '../../_components/ecom-insights'
-import { OverviewShell, Grid2, dateIn, label, useEcomOverview } from '../../_components/overview-shell'
+import { OverviewShell, dateIn, label, useEcomOverview } from '../../_components/overview-shell'
 import { StoreStatusOverviewLoading } from '../../_components/skeletons'
 import { attentionItems, whenIn } from '../../_components/console-text'
 import type { Translate } from '@controller/components/controller/infrastructure/format'
@@ -129,24 +129,27 @@ export default function EcomStoreStatusOverview() {
     <OverviewShell {...o} skeleton={<StoreStatusOverviewLoading />} insights={ECOM_STORE_STATUS_INSIGHTS}>
       {d => (
         <>
-          <KpiGrid>
-            <Kpi label={t('storeStatus.health.up')} value={count(d.health.up)} sub={t('storeStatus.liveStores', { count: count(d.live) })} highlight />
-            <Kpi label={t('storeStatus.health.degraded')} value={count(d.health.degraded)} sub={t('storeStatus.degradedSub')} />
-            <Kpi label={t('storeStatus.health.down')} value={count(d.health.down)} sub={t('storeStatus.downSub')} />
-            <Kpi label={t('storeStatus.health.suspended')} value={count(d.health.suspended)} />
-            <Kpi label={t('storeStatus.health.settingUp')} value={count(d.health.setting_up)} />
+          <WidgetArea area="console.store_status.overview.kpis">
+            <Kpi key="up" label={t('storeStatus.health.up')} value={count(d.health.up)} sub={t('storeStatus.liveStores', { count: count(d.live) })} highlight />
+            <Kpi key="degraded" label={t('storeStatus.health.degraded')} value={count(d.health.degraded)} sub={t('storeStatus.degradedSub')} />
+            <Kpi key="down" label={t('storeStatus.health.down')} value={count(d.health.down)} sub={t('storeStatus.downSub')} />
+            <Kpi key="suspended" label={t('storeStatus.health.suspended')} value={count(d.health.suspended)} />
+            <Kpi key="setting_up" label={t('storeStatus.health.settingUp')} value={count(d.health.setting_up)} />
             <Kpi
+              key="incidents"
               label={t('storeStatus.incidents')}
               value={count(d.current.incidents)}
               delta={d.deltas.incidents}
               invert
               sub={t('storeStatus.incidentsSub', { releases: count(d.current.release_failures), provisioning: count(d.current.provisioning_errors) })}
             />
-          </KpiGrid>
+          </WidgetArea>
 
-          <AttentionList items={attentionItems(t, d.attention)} title={t('overview.needsAttention')} empty={t('overview.nothingNeedsAttention')} />
+          <WidgetArea area="console.store_status.overview.live" kind="blocks" cols={1} outside className="space-y-4">
+          <AttentionList key="attention" items={attentionItems(t, d.attention)} title={t('overview.needsAttention')} empty={t('overview.nothingNeedsAttention')} />
 
           <Section
+            key="live_check"
             title={t('storeStatus.liveCheck')}
             action={
               <button
@@ -173,12 +176,13 @@ export default function EcomStoreStatusOverview() {
               </p>
             )}
           </Section>
+          </WidgetArea>
 
-          <Grid2>
-            <Section title={t('storeStatus.notUp')}>
+          <WidgetArea area="console.store_status.overview.split" kind="blocks" cols={2} className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <Section key="not_up" title={t('storeStatus.notUp')}>
               <Table rows={d.not_up} cols={storeCols(t)} rowKey={r => r.id} empty={t('storeStatus.allUp')} />
             </Section>
-            <Section title={t('storeStatus.domainsAndCerts')}>
+            <Section key="domains_certs" title={t('storeStatus.domainsAndCerts')}>
               <ul className="text-sm space-y-2">
                 {(['verified', 'pending', 'verifying', 'failed'] as const).map(s => (
                   <li key={s} className="flex justify-between gap-3">
@@ -204,9 +208,10 @@ export default function EcomStoreStatusOverview() {
                 </li>
               </ul>
             </Section>
-          </Grid2>
+          </WidgetArea>
 
-          <Section title={t('storeStatus.incidentsInPeriod')}>
+          <WidgetArea area="console.store_status.overview.incidents" kind="blocks" cols={1}>
+          <Section key="incidents" title={t('storeStatus.incidentsInPeriod')}>
             <Table
               rows={d.incidents}
               cols={incidentCols(t, fmt)}
@@ -214,6 +219,7 @@ export default function EcomStoreStatusOverview() {
               empty={t('storeStatus.noIncidents')}
             />
           </Section>
+          </WidgetArea>
         </>
       )}
     </OverviewShell>

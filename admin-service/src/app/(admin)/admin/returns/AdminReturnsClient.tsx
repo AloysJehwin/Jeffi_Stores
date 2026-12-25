@@ -441,7 +441,7 @@ export default function AdminReturnsClient() {
         )}
       </div>
 
-      <div data-tour="returns.filters"><ListFilters entity="returns" fields={RETURN_FIELDS} search={REQUEST_SEARCH} noun={t('returns.title')} tab="list" exportable /></div>
+      <div data-tour="returns.filters"><ListFilters entity="returns" cards="returns.list.kpis" fields={RETURN_FIELDS} search={REQUEST_SEARCH} noun={t('returns.title')} tab="list" exportable /></div>
 
       <ListBusy busy={list.loading} dim={!list.loading}>
       {list.loading ? (

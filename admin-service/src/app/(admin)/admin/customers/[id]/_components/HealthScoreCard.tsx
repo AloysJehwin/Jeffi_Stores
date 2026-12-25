@@ -6,6 +6,7 @@ import { ltrText } from '@jeffi/i18n'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
 import { badgeCls, type Tone } from '@/components/admin/kit/tones'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useOwnCard } from '@/components/admin/kit/own-card'
 
 interface HealthBreakdown {
   score: number
@@ -64,6 +65,7 @@ export default function HealthScoreCard({
   const sf = useStoreFormatters()
   const [health, setHealth] = useState<HealthBreakdown | null>(initial)
   const [busy, setBusy] = useState(false)
+  const { attrs, note, titleIcon } = useOwnCard()
   // A server refresh brings a newer score.
   const [seen, setSeen] = useState(initial)
   if (seen !== initial) {
@@ -89,8 +91,12 @@ export default function HealthScoreCard({
 
   if (!health) {
     return (
-      <div>
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground mb-3">{t('customers.health.title')}</h2>
+      <div {...attrs}>
+        <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground mb-3">
+          {titleIcon}
+          {t('customers.health.title')}
+          {note}
+        </h2>
         <p className="text-sm text-foreground-muted">{t('customers.health.none')}</p>
         <RequireWrite scope="customers:write">
           <button
@@ -120,9 +126,13 @@ export default function HealthScoreCard({
         : 'text-foreground-muted'
 
   return (
-    <div>
+    <div {...attrs}>
       <div className="flex items-center justify-between mb-4">
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">{t('customers.health.title')}</h2>
+        <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">
+          {titleIcon}
+          {t('customers.health.title')}
+          {note}
+        </h2>
         <RequireWrite scope="customers:write">
           <button
             type="button"

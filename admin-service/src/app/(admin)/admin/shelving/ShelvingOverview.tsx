@@ -46,7 +46,9 @@ export default function ShelvingOverview() {
               />
             ))}
           </WidgetArea>
+          <WidgetArea area="shelving.overview.attention" kind="blocks" cols={1}>
           <AttentionList items={data.attention.map(a => ({ ...a, href: a.href && ap(a.href) }))} />
+          </WidgetArea>
         </>
       )}
     </div>

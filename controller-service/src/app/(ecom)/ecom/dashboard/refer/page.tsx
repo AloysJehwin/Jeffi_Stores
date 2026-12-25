@@ -3,6 +3,7 @@ import { Gift } from 'lucide-react'
 import { loadOwnerContext } from '@controller/lib/ecom/owner-context'
 import { readTenantRegion } from '@controller/lib/region/tenant-region'
 import { ecomOrigin } from '@/lib/google-ads/ecom-presets'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 import { ensureOwnerCode } from '@controller/lib/referrals/code'
 import { MAX_REWARDED_PER_MONTH, referralRewards } from '@controller/lib/referrals/config'
 import { listOwnerReferrals } from '@controller/lib/referrals/queries'
@@ -39,11 +40,11 @@ export default async function ReferPage() {
         <Card title={t('refer.howTitle')}>
           <p className="text-sm text-foreground-secondary">{t('refer.how', { referrer: referrerInr, referee: refereeInr, cap: MAX_REWARDED_PER_MONTH })}</p>
         </Card>
-        <div className="grid grid-cols-1 gap-3 min-[480px]:grid-cols-3">
-          <StatTile label={t('refer.stats.referrals')} value={rows.length} />
-          <StatTile label={t('refer.stats.rewarded')} value={referrals?.rewarded ?? 0} />
-          <StatTile label={t('refer.stats.earned')} value={fmtWhole(referrals?.earnedInr ?? 0)} accent />
-        </div>
+        <WidgetArea area="portal.refer.kpis" className="grid grid-cols-1 gap-3 min-[480px]:grid-cols-3">
+          <StatTile key="referrals" label={t('refer.stats.referrals')} value={rows.length} />
+          <StatTile key="rewarded" label={t('refer.stats.rewarded')} value={referrals?.rewarded ?? 0} />
+          <StatTile key="earned" label={t('refer.stats.earned')} value={fmtWhole(referrals?.earnedInr ?? 0)} accent />
+        </WidgetArea>
         <Card title={t('refer.listTitle')}>
           {rows.length === 0 ? (
             <EmptyState bare icon={Gift} title={t('refer.emptyTitle')}>{t('refer.emptyBody')}</EmptyState>

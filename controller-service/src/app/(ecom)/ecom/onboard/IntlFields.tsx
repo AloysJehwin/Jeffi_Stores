@@ -4,10 +4,11 @@ import { useLocale, useTranslations } from 'next-intl'
 import { ltrText } from '@jeffi/i18n'
 import AdminSelect from '@/components/admin/AdminSelect'
 import { addressFormat, regionOf } from '@/lib/shared/address-formats'
-import { dropTrunkPrefix, phoneCountry, samplePhone } from '@/lib/shared/phone'
+import { phoneCountry, samplePhone } from '@/lib/shared/phone'
 import { postcodeIssue, type IntlAddress } from '@controller/lib/kyb/intl'
 import { errorCls, fieldInput, fieldLabel } from './ui'
 import { addressText, postcodeText, regionLabel, regionWord } from './kyb-intl'
+import { typedPhone } from './typed-phone'
 
 // The wizard's fields outside India: an address in its country's format (lib/shared/address-formats.ts) and a phone
 // number with its country code.
@@ -158,23 +159,6 @@ export function IntlPlaceFields({ id, country, value, onChange }: { id: string; 
   )
 }
 
-/** What was typed or pasted, as "+" and digits: what lib/kyb/intl.ts isE164 and the server read. The country's code
- *  stands in the field from the start, so a whole number pasted behind it counts alone, and a number as dialled at
- *  home (030 …) gets the code in place of its 0. */
-function typedPhone(text: string, country: string): string {
-  const home = phoneCountry(country)
-  const plain = text.replace(/\(0\)/g, '')
-  const plus = plain.lastIndexOf('+')
-  let digits = plain.slice(plus + 1).replace(/\D/g, '')
-  if (!digits) return plus < 0 ? '' : '+'
-  // Without a "+" at all: a national number, unless it is too long for one and starts with the code.
-  if (plus < 0 && (digits.startsWith('0') || (digits.length > 6 && (home.len?.includes(digits.length) || !digits.startsWith(home.code))))) digits = home.code + digits
-  if (!digits.startsWith(home.code)) return `+${digits.slice(0, 15)}`
-  const own = digits.slice(home.code.length)
-  if (/^00\d/.test(own)) return typedPhone(`+${own.slice(2)}`, country)
-  return `+${home.code}${/^00?$/.test(own) ? own : dropTrunkPrefix(own, home.iso)}`.slice(0, 16)
-}
-
 /** A phone number with its country code, started from the store's country's code. */
 export function IntlPhoneInput({ id, country, value, onChange }: { id: string; country: string; value: string; onChange: (v: string) => void }) {
   const start = `+${phoneCountry(country).code}`
@@ -193,7 +177,7 @@ export function IntlPhoneInput({ id, country, value, onChange }: { id: string; c
       onBlur={() => {
         if (value === start || value === '+') onChange('')
       }}
-      onChange={e => onChange(typedPhone(e.target.value, country))}
+      onChange={e => onChange(typedPhone(value, e.target.value, country))}
     />
   )
 }

@@ -1,29 +1,43 @@
-import { DEFAULT_CURRENCY, formatMoney, numberTagFor } from '@jeffi/i18n'
+import { DEFAULT_CURRENCY, currencySymbol, formatMoney, numberTagFor } from '@jeffi/i18n'
 import { formatPlatformMoney } from '@/hooks/usePlatformMoney'
-import type { Format, ResultSeries } from './types'
+import type { Format, NumberLook, ResultSeries } from './types'
 
 // Number formats of widget values, the same strings the kit's money/count/pct helpers print.
 
-/** Money in whole units of the store's currency (India's when none is given); counts group like its amounts. */
-export function formatValue(v: number | null | undefined, format: Format, currency: string = DEFAULT_CURRENCY): string {
+/** 48.1K, 1.2L and 3.4Cr with India's grouping, 48.1K and 1.2M elsewhere; `money` puts the currency's sign before it. */
+function shorten(v: number, currency: string, money: boolean, digits: number): string {
+  const tag = numberTagFor(currency, 'en')
+  if (currency !== DEFAULT_CURRENCY) {
+    return new Intl.NumberFormat(tag, { notation: 'compact', minimumFractionDigits: 0, maximumFractionDigits: digits, ...(money && { style: 'currency', currency }) }).format(v)
+  }
+  const a = Math.abs(v)
+  const [unit, by] = a >= 1e7 ? ['Cr', 1e7] : a >= 1e5 ? ['L', 1e5] : ['K', 1e3]
+  return `${v < 0 ? '-' : ''}${money ? currencySymbol(currency) : ''}${(a / by).toLocaleString(tag, { maximumFractionDigits: digits })}${unit}`
+}
+
+/** Money in whole units of the store's currency (India's when none is given); counts group like its amounts. `look`: a card's own way. */
+export function formatValue(v: number | null | undefined, format: Format, currency: string = DEFAULT_CURRENCY, look?: NumberLook): string {
   if (v == null || !Number.isFinite(v)) return '-'
   const tag = numberTagFor(currency, 'en')
+  const digits = look?.decimals
+  if (look?.short && Math.abs(v) >= 1000 && (format === 'money' || format === 'charge' || format === 'count' || format === 'number')) {
+    return shorten(v, format === 'charge' ? DEFAULT_CURRENCY : currency, format === 'money' || format === 'charge', digits ?? 1)
+  }
   switch (format) {
     case 'money':
-      return formatMoney(v, { currency, fractionDigits: 0 })
+      return formatMoney(v, { currency, fractionDigits: digits ?? 0 })
     case 'charge':
-      return formatPlatformMoney(v, { fractionDigits: 0 })
+      return formatPlatformMoney(v, { fractionDigits: digits ?? 0 })
     case 'pct':
-      return `${(v * 100).toFixed(1)}%`
+      return `${(v * 100).toFixed(digits ?? 1)}%`
     case 'count':
       return Math.round(v).toLocaleString(tag)
     case 'rating':
-      return v.toFixed(1)
     case 'days':
     case 'hours':
-      return v.toFixed(1)
+      return v.toFixed(digits ?? 1)
     default:
-      return v.toLocaleString(tag, { maximumFractionDigits: 2 })
+      return v.toLocaleString(tag, { maximumFractionDigits: digits ?? 2 })
   }
 }
 

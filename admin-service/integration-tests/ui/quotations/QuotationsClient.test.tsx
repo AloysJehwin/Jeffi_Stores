@@ -50,6 +50,8 @@ const quote = (over: Record<string, unknown> = {}) => ({
 })
 const json = (ok: boolean, body: unknown = {}, status = ok ? 200 : 500) => ({ ok, status, json: async () => body })
 const fetchMock = vi.fn()
+// The page's own requests, without the saved card layouts its list's KPI cards ask for.
+const listCalls = () => fetchMock.mock.calls.map(c => String(c[0])).filter(u => !u.includes('/analytics/layouts'))
 let quotes: any[]
 let detail: any
 let batchAvail: any
@@ -84,7 +86,7 @@ describe('QuotationsClient', () => {
     render(asAdmin(<QuotationsClient canWrite />))
     expect(screen.getByText('filters:quotations')).toBeInTheDocument()
     expect(await screen.findByRole('link', { name: 'QT-001' })).toHaveAttribute('href', expect.stringContaining('/admin/quotations/q1/view'))
-    const url = String(fetchMock.mock.calls[0][0])
+    const url = listCalls()[0]
     expect(url).toContain('/api/admin/quotations?')
     expect(url).toContain('page=1')
     expect(url).toContain('pageSize=25')
@@ -375,7 +377,7 @@ describe('QuotationsClient', () => {
       quotes = []
       render(asAdmin(<QuotationsClient canWrite section="drafts" />))
       expect(await screen.findByText('No draft quotations.')).toBeInTheDocument()
-      const url = String(fetchMock.mock.calls[0][0])
+      const url = listCalls()[0]
       expect(url).toContain('status=draft')
       expect(screen.queryByText('filters:quotations')).not.toBeInTheDocument()
     })

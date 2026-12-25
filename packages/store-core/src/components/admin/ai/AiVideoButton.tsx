@@ -1,11 +1,15 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { Loader2, Sparkles, Video } from 'lucide-react'
+import { formatNumber } from '@jeffi/i18n'
+import { Loader2, RefreshCw, Video } from 'lucide-react'
 import { Dialog } from '@/components/admin/kit'
 import GalleryPicker from '@/components/admin/GalleryPicker'
+import MediaChoices from './MediaChoices'
+import MediaFooter from './MediaFooter'
 import PresetChipRow from './PresetChipRow'
+import { intoView, useMade, useRecord } from './useMade'
 import { useCanUseAi, useCanWrite } from '@/contexts/AdminScopesContext'
 import { useToast } from '@/contexts/ToastContext'
 import AdminSelect from '@/components/admin/AdminSelect'
@@ -56,6 +60,44 @@ const ASPECT_OPTIONS: { value: AiVideoAspect; label: string }[] = [
   { value: '1:1', label: '1:1 (square)' }, // i18n-ignore
 ]
 
+const EVERY_MS = 6000
+
+const ratioOf = (aspect: AiVideoAspect) => {
+  const [w, h] = aspect.split(':').map(Number)
+  return w / h
+}
+
+/** A video being made, with what its answer leaves out. */
+interface Job {
+  jobId: string
+  usageId?: string
+  /** What it was said to cost. */
+  priceInr: number | null
+  /** The image it starts from. */
+  from: string | null
+  ratio: number
+  prompt: string
+}
+
+/**
+ * Asks for a video until it is ready or has failed; null when it can't be reached: ten minutes, or five answers missing
+ * in a row while someone is there (`alone` says no) to ask again. The server stores a video only when it is asked for it.
+ */
+async function follow(feature: AiVideoFeature, job: Job, wait: number, onStatus: (status: 'queued' | 'running') => void, alone: () => boolean) {
+  const qs = new URLSearchParams({ feature })
+  if (job.usageId) qs.set('usageId', job.usageId)
+  for (let asked = 0, missed = 0; asked < 100 && (missed < 5 || alone()); asked++) {
+    await new Promise(r => setTimeout(r, asked ? EVERY_MS : wait))
+    const j = await fetch(`/api/admin/ai/video/${encodeURIComponent(job.jobId)}?${qs}`, { credentials: 'include' })
+      .then(r => (r.ok ? r.json() : null))
+      .catch(() => null)
+    missed = j ? 0 : missed + 1
+    if (j?.status === 'done' || j?.status === 'failed') return j
+    if (j) onStatus(j.status)
+  }
+  return null
+}
+
 export default function AiVideoButton({
   feature = 'social_video',
   scope,
@@ -74,7 +116,9 @@ export default function AiVideoButton({
   const canWrite = useCanWrite(area)
   const canUseAi = useCanUseAi(area)
   const t = useTranslations('admin.customers')
-  const [open, setOpen] = useState(false)
+  // Null until it is opened once; from then on the pop-up stays mounted and keeps what it made.
+  const [open, setOpen] = useState<boolean | null>(null)
+  const record = useRecord(usageRef)
   if (!canWrite || !canUseAi) return null
   const btnCls =
     triggerClassName ??
@@ -87,8 +131,10 @@ export default function AiVideoButton({
         <Video className="w-3.5 h-3.5" />
         {label || t('ai.video.trigger')}
       </button>
-      {open && (
+      {open !== null && (
         <VideoDialog
+          key={record}
+          open={open}
           feature={feature}
           area={area}
           defaultPrompt={defaultPrompt}
@@ -105,16 +151,18 @@ export default function AiVideoButton({
 }
 
 function VideoDialog({
+  open,
   feature,
   area,
-  defaultPrompt,
+  defaultPrompt = '',
   subject,
-  defaultImageUrl,
+  defaultImageUrl = '',
   defaultAspect,
   usageRef,
   onPick,
   onClose,
 }: {
+  open: boolean
   feature: AiVideoFeature
   area: string
   defaultPrompt?: string
@@ -127,28 +175,29 @@ function VideoDialog({
 }) {
   const { showToast } = useToast()
   const t = useTranslations('admin.customers')
-  const [prompt, setPrompt] = useState(defaultPrompt ?? '')
-  const [imageUrl, setImageUrl] = useState(defaultImageUrl ?? '')
-  const [aspect, setAspect] = useState<AiVideoAspect>(defaultAspect)
+  // Null until they are changed: they follow the field they are for.
+  const [typed, setTyped] = useState<string | null>(null)
+  const [source, setImageUrl] = useState<string | null>(null)
+  const [aspectKey, setAspect] = useState<AiVideoAspect | null>(null)
+  const prompt = typed ?? defaultPrompt
+  const imageUrl = source ?? defaultImageUrl
+  const aspect = aspectKey ?? defaultAspect
   const [durationSec, setDurationSec] = useState<number>(4)
   const [uploading, setUploading] = useState(false)
   const [pickerOpen, setPickerOpen] = useState(false)
-  const [starting, setStarting] = useState(false)
-  const [progress, setProgress] = useState<'queued' | 'running' | 'done' | 'failed' | null>(null)
-  const [videoUrl, setVideoUrl] = useState<string | null>(null)
-  const [done, setDone] = useState<Omit<AiVideoPick, 'url'>>({})
+  const [stage, setStage] = useState<'starting' | 'queued' | 'running' | null>(null)
+  // A job that stopped answering: it is paid for, so it can be asked for again until another one has started.
+  const [unanswered, setUnanswered] = useState<Job | null>(null)
+  const lost = stage ? null : unanswered
   const [error, setError] = useState<string | null>(null)
   const [walletNotice, setWalletNotice] = useState<{ balanceInr: number; neededInr: number } | null>(null)
   const [price, setPrice] = useState<number | null>(null)
   const [perSecond, setPerSecond] = useState<number | null>(null)
   const [charged, setCharged] = useState<number | null>(null)
-  const pollRef = useRef<ReturnType<typeof setInterval> | null>(null)
-
-  useEffect(() => () => {
-    if (pollRef.current) clearInterval(pollRef.current)
-  }, [])
+  const { made, fresh, chosen, setChosen, add, at } = useMade<{ video: AiVideoPick; prompt: string; ratio: number }>(open)
 
   useEffect(() => {
+    if (!open) return
     let cancelled = false
     fetch(`/api/admin/ai/price?feature=${feature}`, { credentials: 'include' })
       .then(r => r.json())
@@ -157,7 +206,15 @@ function VideoDialog({
     return () => {
       cancelled = true
     }
-  }, [feature])
+  }, [feature, open])
+
+  const close = () => {
+    setPickerOpen(false)
+    setError(null)
+    setWalletNotice(null)
+    setCharged(null)
+    onClose()
+  }
 
   async function uploadToGallery() {
     const u = imageUrl.trim()
@@ -182,113 +239,154 @@ function VideoDialog({
     }
   }
 
-  async function start() {
+  const fail = (why: string) => {
+    setError(why)
+    if (at.current !== 'open') showToast(why, 'error')
+  }
+
+  async function generate() {
     if (prompt.trim().length < 3) {
       setError(t('ai.video.describe'))
       return
     }
-    setStarting(true)
+    setStage('starting')
     setError(null)
     setWalletNotice(null)
+    setPrice(null)
+    setCharged(null)
+    const from = imageUrl.trim()
+    let job: Job
     try {
       const res = await fetch('/api/admin/ai/video', {
         method: 'POST',
         credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ feature, prompt: prompt.trim(), imageUrl: imageUrl.trim() || undefined, aspect, durationSec, ref: usageRef }),
+        body: JSON.stringify({ feature, prompt: prompt.trim(), imageUrl: from || undefined, aspect, durationSec, ref: usageRef }),
       })
       const j = await res.json().catch(() => ({}))
       if (res.status === 402) {
         setWalletNotice({ balanceInr: j.balanceInr ?? 0, neededInr: j.neededInr ?? 0 })
+        setStage(null)
+        if (at.current !== 'open') showToast(t('ai.video.startFailed'), 'error')
         return
       }
-      if (!res.ok) throw new Error(j.error || t('ai.video.startFailed'))
-      setPrice(typeof j.estimatedPriceInr === 'number' ? j.estimatedPriceInr : null)
-      setProgress('queued')
-      poll(j.jobId as string, j.usageId as string | undefined)
+      if (!res.ok || typeof j.jobId !== 'string') throw new Error(j.error || t('ai.video.startFailed'))
+      job = { jobId: j.jobId, usageId: j.usageId, priceInr: typeof j.estimatedPriceInr === 'number' ? j.estimatedPriceInr : null, from: from || null, ratio: ratioOf(aspect), prompt: prompt.trim() }
     } catch (e) {
-      setError((e as Error).message || t('ai.video.startFailed'))
-    } finally {
-      setStarting(false)
+      setStage(null)
+      return fail((e as Error).message || t('ai.video.startFailed'))
     }
+    await watch(job, EVERY_MS)
   }
 
-  function poll(jobId: string, usageId?: string) {
-    if (pollRef.current) clearInterval(pollRef.current)
-    pollRef.current = setInterval(async () => {
-      try {
-        const qs = new URLSearchParams({ feature })
-        if (usageId) qs.set('usageId', usageId)
-        const url = `/api/admin/ai/video/${encodeURIComponent(jobId)}?${qs}`
-        const r = await fetch(url, { credentials: 'include' })
-        const j = await r.json().catch(() => ({}))
-        if (!r.ok) throw new Error(j.error || t('ai.video.pollFailed'))
-        setProgress(j.status)
-        if (j.status === 'done') {
-          if (pollRef.current) clearInterval(pollRef.current)
-          setVideoUrl(j.videoUrl)
-          setDone({ galleryVideoId: j.galleryVideoId ?? null, durationSec: j.durationSec ?? null, posterUrl: j.posterUrl ?? (imageUrl.trim() || null) })
-          if (typeof j.priceInr === 'number') setCharged(j.priceInr)
-        } else if (j.status === 'failed') {
-          if (pollRef.current) clearInterval(pollRef.current)
-          setError(j.error || t('ai.video.failed'))
-        }
-      } catch (e) {
-        if (pollRef.current) clearInterval(pollRef.current)
-        setError((e as Error).message || t('ai.video.pollFailed'))
-      }
-    }, 6000)
+  /** Goes on when the pop-up, or its page, is closed: the video is paid for, and asking for it is what saves it. */
+  async function watch(job: Job, wait: number) {
+    setUnanswered(null)
+    setError(null)
+    setPrice(job.priceInr)
+    setStage('queued')
+    const j = await follow(feature, job, wait, setStage, () => at.current === 'gone')
+    setStage(null)
+    if (!j) {
+      setUnanswered(job)
+      if (at.current === 'closed') showToast(t('ai.video.lost'), 'error')
+      return
+    }
+    if (j.status === 'failed' || !j.videoUrl) return fail(j.error || t('ai.video.failed'))
+    const video: AiVideoPick = { url: j.videoUrl, galleryVideoId: j.galleryVideoId ?? null, durationSec: j.durationSec ?? null, posterUrl: j.posterUrl ?? job.from }
+    add([{ video, prompt: job.prompt, ratio: job.ratio }])
+    setCharged(typeof j.priceInr === 'number' ? j.priceInr : job.priceInr)
+    if (at.current !== 'open') showToast(t('ai.video.ready'), 'success')
   }
 
-  function use() {
-    if (!videoUrl) return
-    onPick({ url: videoUrl, ...done })
+  function takeOver(ids: string[]) {
+    const picked = made.find(m => m.id === ids[0])
+    if (!picked) return
+    onPick(picked.item.video)
     showToast(t('ai.video.added'), 'success')
-    onClose()
+    close()
   }
 
-  const inProgress = !!progress && progress !== 'done' && progress !== 'failed'
-  const hasStatus = !!walletNotice || inProgress || !!error || !!videoUrl
+  const total = perSecond == null ? null : perSecond * durationSec
+  const note = stage && (
+    <>
+      {stage === 'starting' ? t('ai.video.starting') : stage === 'queued' ? t('ai.video.queued') : t('ai.video.rendering')}
+      {price != null && ` ${t('ai.video.aboutPrice', { price: price.toFixed(2) })}`}
+    </>
+  )
 
   return (
     <>
       <Dialog
-        open
-        onClose={onClose}
+        open={open}
+        onClose={close}
         size="lg"
         zIndex="z-[200]"
         title={<span className="flex items-center gap-2"><Video className="h-4 w-4 text-accent-500" />{t('ai.video.title')}</span>}
         footer={
-          <>
-            <button type="button" onClick={onClose} className="control-md border border-border-default text-xs font-semibold hover:bg-surface-secondary">
-              {t('ai.close')}
-            </button>
-            {videoUrl ? (
-              <button type="button" onClick={use} className="control-md bg-accent-500 text-xs font-semibold text-white hover:bg-accent-600">
-                {t('ai.useThis')}
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={start}
-                disabled={starting || inProgress}
-                className="control-md bg-accent-500 text-xs font-semibold text-white hover:bg-accent-600 disabled:opacity-50"
-              >
-                {starting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
-                {starting ? t('ai.video.starting') : t('ai.generate')}
-              </button>
-            )}
-          </>
+          <MediaFooter
+            running={stage && t('ai.generating')}
+            again={made.length || lost ? { label: total ? t('ai.againPrice', { price: total.toFixed(2) }) : t('ai.again'), onClick: generate } : undefined}
+            main={
+              made.length
+                ? { label: t('ai.video.use'), onClick: () => takeOver(chosen) }
+                : lost
+                  ? { label: t('ai.video.check'), onClick: () => watch(lost, 0), icon: RefreshCw }
+                  : { label: t('ai.generate'), onClick: generate }
+            }
+            closeLabel={t('ai.close')}
+            onClose={close}
+          />
         }
       >
+        <p role="status" className="sr-only">
+          {stage ? t('ai.generating') : made.length ? t('ai.video.ready') : ''}
+        </p>
         <div className="space-y-3">
-          <PresetChipRow kind="video" feature={feature} subject={subject} onPick={(next: string) => setPrompt(next)} />
+          {walletNotice && (
+            <div role="alert" ref={intoView} className="rounded-lg border border-amber-500/50 bg-amber-50 p-3 text-xs text-amber-900 dark:bg-amber-900/20 dark:text-amber-200">
+              {t.rich('ai.walletLow', {
+                balance: walletNotice.balanceInr.toFixed(2),
+                needed: walletNotice.neededInr.toFixed(2),
+                link: c => <a href={ap('/admin/wallet')} className="underline">{c}</a>,
+              })}
+            </div>
+          )}
+          {lost && (
+            <p role="alert" ref={intoView} className="text-xs text-red-600">
+              {t('ai.video.lost')}{' '}
+              {made.length > 0 && (
+                <button type="button" onClick={() => watch(lost, 0)} className="relative font-semibold underline max-md:hit-44">
+                  {t('ai.video.check')}
+                </button>
+              )}
+            </p>
+          )}
+          {error && <p role="alert" ref={intoView} className="text-xs text-red-600 [overflow-wrap:anywhere]">{error}</p>}
+          {(stage || made.length > 0) && (
+            <MediaChoices
+              items={made.map(({ id, item: { video, prompt: alt, ratio } }) => ({ id, url: video.url, alt, ratio, video: true, poster: video.posterUrl }))}
+              fresh={fresh}
+              chosen={chosen}
+              onChosen={setChosen}
+              making={stage && { places: 1, ratio: ratioOf(aspect), note }}
+              onUse={stage ? undefined : takeOver}
+              words={{
+                group: t('ai.video.choices'),
+                earlier: t('ai.earlier'),
+                nth: (n, of) => t('ai.video.nth', { n: formatNumber(n), total: formatNumber(of) }),
+                size: (width, height) => t('ai.px', { width: String(width), height: String(height) }),
+              }}
+              note={charged != null && <span data-testid="ai-charge">{charged > 0 ? t('ai.charged', { amount: charged.toFixed(2) }) : t('ai.noCharge')}</span>}
+            />
+          )}
+          <PresetChipRow kind="video" feature={feature} subject={subject} onPick={(next: string) => setTyped(next)} />
           <div>
             <label className="mb-1 block text-xs font-medium text-foreground-secondary">{t('ai.video.promptLabel')}</label>
             <AIEnrichButton
               fieldLabel="Video prompt"
               value={prompt}
-              onChange={setPrompt}
+              onChange={setTyped}
               scope={aiFieldScope(area)}
               format="video_prompt"
               context={[`Video for: ${aiFeatureLabel(feature)}`, `Aspect ${aspect}, ${durationSec} seconds`, imageUrl.trim() && 'Animates a starting image', defaultPrompt && defaultPrompt !== prompt && `Original idea: ${defaultPrompt}`].filter(Boolean).join('. ')}
@@ -298,7 +396,7 @@ function VideoDialog({
             >
               <textarea
                 value={prompt}
-                onChange={e => setPrompt(e.target.value)}
+                onChange={e => setTyped(e.target.value)}
                 rows={3}
                 className="w-full rounded-lg border border-border-default bg-surface-primary px-3 py-2 pe-16 text-sm"
               />
@@ -352,49 +450,14 @@ function VideoDialog({
               />
             </div>
           </div>
-          {perSecond != null && !progress && (
+          {total != null && (
             <p className="text-xs text-foreground-muted" data-testid="ai-price">
-              {perSecond > 0 ? t('ai.video.estimate', { price: (perSecond * durationSec).toFixed(2), seconds: String(durationSec) }) : t('ai.noCharge')}
+              {total > 0 ? t('ai.video.estimate', { price: total.toFixed(2), seconds: String(durationSec) }) : t('ai.noCharge')}
             </p>
-          )}
-          {hasStatus && (
-            <div className="space-y-3 border-t-2 border-border-default pt-3">
-              {walletNotice && (
-                <div className="rounded-lg border border-amber-500/50 bg-amber-50 p-3 text-xs text-amber-900 dark:bg-amber-900/20 dark:text-amber-200">
-                  {t.rich('ai.walletLow', {
-                    balance: walletNotice.balanceInr.toFixed(2),
-                    needed: walletNotice.neededInr.toFixed(2),
-                    link: c => <a href={ap('/admin/wallet')} className="underline">{c}</a>,
-                  })}
-                </div>
-              )}
-              {inProgress && (
-                <p className="flex items-center gap-2 text-xs text-foreground-muted">
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" /> {progress === 'queued' ? t('ai.video.queued') : t('ai.video.rendering')}
-                  {price != null ? ` ${t('ai.video.aboutPrice', { price: price.toFixed(2) })}` : ''}
-                </p>
-              )}
-              {error && <p className="text-xs text-red-600 [overflow-wrap:anywhere]">{error}</p>}
-              {videoUrl && (
-                <video
-                  key={videoUrl}
-                  src={videoUrl}
-                  controls
-                  preload="metadata"
-                  playsInline
-                  className="max-h-[60vh] w-full rounded-lg border border-border-default bg-black"
-                />
-              )}
-              {videoUrl && (charged ?? price) != null && (
-                <p className="text-xs text-foreground-muted" data-testid="ai-charge">
-                  {(charged ?? price)! > 0 ? t('ai.charged', { amount: (charged ?? price)!.toFixed(2) }) : t('ai.noCharge')}
-                </p>
-              )}
-            </div>
           )}
         </div>
       </Dialog>
-      {pickerOpen && (
+      {open && pickerOpen && (
         <GalleryPicker
           mode="single"
           onConfirm={imgs => {

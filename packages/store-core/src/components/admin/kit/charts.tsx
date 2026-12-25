@@ -3,14 +3,17 @@
 // Chart cards for every admin page (promoted from financial/_components/OverviewCharts.tsx).
 // Trend lines own their empty state, hover tooltip and IST bucket labels.
 
-import { useId, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
-import { formatDate } from '@jeffi/i18n'
+import { DEFAULT_CURRENCY, DEFAULT_LOCALE, formatDate, numberTagFor } from '@jeffi/i18n'
 import { numStr, rs, rsCompact } from './format'
 import AnchorLink from '@/components/admin/anchors/AnchorLink'
+import { CardSlotContext, cardProps, tintOf, useCardSlot } from './card-slot'
+import { NoteMark, TitleIcon } from './core'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { PLATFORM_CURRENCY } from '@/hooks/usePlatformMoney'
 
 export type OutflowSegment = { label: string; value: number; color: string }
 export type RankedItem = { name: string; value: number; sub?: string }
@@ -37,11 +40,14 @@ function bucketLabel(iso: string, g: Granularity, full = false, { locale = 'en',
 }
 
 export function ChartCard({ title, hint, children, action }: { title: string; hint?: string; children: ReactNode; action?: ReactNode }) {
+  const slot = useCardSlot()
   return (
-    <div data-anchor="section" className="min-w-0 bg-surface-elevated rounded-xl border border-border-default p-4 sm:p-5">
+    <div data-anchor="section" {...cardProps(slot)} className="min-w-0 bg-surface-elevated rounded-xl border border-border-default p-4 sm:p-5" style={tintOf(slot?.look)}>
       <div className="group/anchor flex flex-wrap items-baseline justify-between gap-2 mb-3">
         <h3 className="text-sm font-semibold text-foreground">
+          <TitleIcon look={slot?.look} />
           {title}
+          {slot?.look?.note && <NoteMark text={slot.look.note} />}
           <AnchorLink label={title} />
         </h3>
         <span className="flex items-center gap-2">
@@ -49,16 +55,67 @@ export function ChartCard({ title, hint, children, action }: { title: string; hi
           {action}
         </span>
       </div>
-      {children}
+      <CardSlotContext.Provider value={null}>{children}</CardSlotContext.Provider>
     </div>
   )
 }
 
-const VIEW_W = 560
-const VIEW_H = 150
-const PAD = { top: 10, right: 10, bottom: 20, left: 40 }
+// ── What the two line charts share: a scale of round numbers, and dates that thin out where there is little room ──
+
+/** Over the plot's 0..100 height: a little air above and below. */
+const plotY = (share: number) => 3 + (1 - share) * 94
+const plotX = (i: number, n: number) => 1 + (n <= 1 ? 49 : (i / (n - 1)) * 98)
+
+const STEPS = [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10]
+/** How far apart the grid lines stand so that `lines` of them reach `v`, each on a number that reads round. */
+function gridStep(v: number, lines: number, whole: boolean): number {
+  const raw = v / lines
+  if (!(raw > 0)) return 1
+  const pow = 10 ** Math.floor(Math.log10(raw))
+  return STEPS.map(s => s * pow).find(s => s >= raw - 1e-9 && (!whole || Number.isInteger(s))) ?? 10 * pow
+}
+
+/** The dates written under a chart; the `wide` ones only where it has room for them all. */
+function dateTicks(n: number): { i: number; wide: boolean }[] {
+  const count = n <= 8 ? n : 7
+  const at = n <= 1 ? [0] : [...new Set(Array.from({ length: count }, (_, k) => Math.round((k / (count - 1)) * (n - 1))))]
+  return at.map((i, k) => ({ i, wide: at.length > 4 && (at.length - 1 - k) % 2 === 1 }))
+}
+const WIDE_ONLY = '[@container_(max-width:28rem)]:hidden'
+
+/** The numbers beside a chart, one at each grid line. */
+function Scale({ side, marks }: { side: 'start' | 'end'; marks: { at: number; text: string }[] }) {
+  return (
+    <div className={`absolute top-0 w-9 ${side === 'start' ? 'start-0' : 'end-0'}`} style={{ bottom: 20 }}>
+      {marks.map(m => (
+        <span key={m.at} className={`absolute -translate-y-1/2 whitespace-nowrap text-[11px] tabular-nums text-foreground-muted ${side === 'start' ? 'end-1' : 'start-1'}`} style={{ top: `${m.at}%` }}>
+          {m.text}
+        </span>
+      ))}
+    </div>
+  )
+}
+
+function Dates({ n, text, style }: { n: number; text: (i: number) => string; style: React.CSSProperties }) {
+  const ticks = dateTicks(n)
+  return (
+    <div className="absolute bottom-0 h-5" style={style}>
+      {ticks.map(({ i, wide }, k) => (
+        <span
+          key={i}
+          className={`absolute whitespace-nowrap text-[11px] text-foreground-muted ${wide ? WIDE_ONLY : ''}`}
+          style={{ left: `${plotX(i, n)}%`, transform: `translateX(${k === 0 ? '0' : k === ticks.length - 1 ? '-100%' : '-50%'})` }}
+        >
+          {text(i)}
+        </span>
+      ))}
+    </div>
+  )
+}
 
 export type Line = { key: string; label: string; color: string; points: number[] }
+/** `charge`: money in the platform's currency, for what Jeffi itself charges. */
+export type LineUnit = 'money' | 'charge' | 'count' | 'percent'
 
 // Hand-rolled multi-line SVG trend (no chart library); handles negative values.
 export function TrendLines({
@@ -66,117 +123,63 @@ export function TrendLines({
   lines,
   ariaLabel,
   granularity,
+  unit = 'money',
 }: {
   months: string[]
   lines: Line[]
   ariaLabel: string
   granularity: Granularity
+  unit?: LineUnit
 }) {
   const tk = useTranslations('admin.kit')
   const words: BucketWords = { locale: useLocale(), weekOf: day => tk('charts.weekOf', { day }) }
-  const currency = useStoreConfig().region?.currency
-  const uid = useId()
+  const store = useStoreConfig().region?.currency
+  const currency = unit === 'charge' ? PLATFORM_CURRENCY : store
   const [hover, setHover] = useState<number | null>(null)
   const active = lines.filter(l => l.points.some(p => p !== 0))
   if (!months.length || !active.length) {
     return <p className="text-xs text-foreground-muted py-8 text-center">{tk('charts.noData')}</p>
   }
 
+  const n = months.length
   const flat = active.flatMap(l => l.points)
-  const maxY = Math.max(1, ...flat)
-  const minY = Math.min(0, ...flat)
-  const span = maxY - minY || 1
-  const plotW = VIEW_W - PAD.left - PAD.right
-  const plotH = VIEW_H - PAD.top - PAD.bottom
-  const x = (i: number) => PAD.left + (months.length <= 1 ? plotW / 2 : (i / (months.length - 1)) * plotW)
-  const y = (v: number) => PAD.top + plotH - ((v - minY) / span) * plotH
-  const yTicks = [maxY, minY + span / 2, minY]
-  const xStep = months.length <= 8 ? 1 : Math.ceil(months.length / 7)
+  const most = Math.max(0, ...flat)
+  const least = Math.min(0, ...flat)
+  const step = gridStep(most - least, 3, unit === 'count')
+  const low = Math.floor(least / step + 1e-9)
+  const rows = Math.max(1, Math.ceil(most / step - 1e-9) - low)
+  const x = (i: number) => plotX(i, n)
+  const y = (v: number) => plotY((v / step - low) / rows)
+  const grid = Array.from({ length: rows + 1 }, (_, k) => (low + k) * step)
+  const plot = { left: 40, right: 4 }
+  const sign = unit === 'percent' ? '%' : ''
+  const read = (v: number) => (unit === 'money' || unit === 'charge' ? rsCompact(v, currency) : numStr(v, currency) + sign)
 
   return (
-    <div dir="ltr" className="w-full">
-      <div className="overflow-x-auto">
-        <div className="relative min-w-[320px]" style={{ aspectRatio: `${VIEW_W} / ${VIEW_H}` }}>
-          <svg
-            viewBox={`0 0 ${VIEW_W} ${VIEW_H}`}
-            className="w-full h-full"
-            preserveAspectRatio="none"
-            role="img"
-            aria-label={ariaLabel}
-          >
-            {yTicks.map((t, i) => (
-              <g key={`y${uid}${i}`}>
-                <line
-                  x1={PAD.left}
-                  x2={VIEW_W - PAD.right}
-                  y1={y(t)}
-                  y2={y(t)}
-                  className="stroke-border-default"
-                  strokeWidth={1}
-                  strokeDasharray={i === yTicks.length - 1 ? undefined : '3 3'}
-                />
-                <text
-                  x={PAD.left - 4}
-                  y={y(t) + 3}
-                  textAnchor="end"
-                  className="fill-foreground-muted"
-                  fontSize={9}
-                >
-                  {rsCompact(t, currency).replace(/^Rs /, '')}
-                </text>
-              </g>
+    <div dir="ltr" className="w-full [container-type:inline-size]">
+      <div className="relative min-h-44" style={{ aspectRatio: '560 / 150' }}>
+        <Scale side="start" marks={grid.map(v => ({ at: y(v), text: compact(v, currency) + sign }))} />
+        <div className="absolute top-0" style={{ ...plot, bottom: 20 }}>
+          <svg viewBox="0 0 100 100" className="block h-full w-full" preserveAspectRatio="none" role="img" aria-label={ariaLabel}>
+            {grid.map((v, k) => (
+              <line key={k} x1={0} x2={100} y1={y(v)} y2={y(v)} className="stroke-border-default" strokeWidth={1} strokeDasharray={low + k === 0 ? undefined : '3 3'} vectorEffect="non-scaling-stroke" />
             ))}
-
-            {months.map(
-              (m, i) =>
-                (i % xStep === 0 || i === months.length - 1) && (
-                  <text
-                    key={`x${uid}${m}`}
-                    x={x(i)}
-                    y={VIEW_H - 6}
-                    textAnchor="middle"
-                    className="fill-foreground-muted"
-                    fontSize={9}
-                  >
-                    {bucketLabel(m, granularity, false, words)}
-                  </text>
-                )
-            )}
-
-            {hover !== null && (
-              <line
-                x1={x(hover)}
-                x2={x(hover)}
-                y1={PAD.top}
-                y2={PAD.top + plotH}
-                className="stroke-border-default"
-                strokeWidth={1}
-              />
-            )}
-
+            {hover !== null && <line x1={x(hover)} x2={x(hover)} y1={3} y2={97} className="stroke-border-default" strokeWidth={1} vectorEffect="non-scaling-stroke" />}
             {active.map(l => (
-              <g key={l.key}>
-                <polyline
-                  fill="none"
-                  stroke={l.color}
-                  strokeWidth={2}
-                  strokeLinejoin="round"
-                  strokeLinecap="round"
-                  points={l.points.map((v, i) => `${x(i)},${y(v)}`).join(' ')}
-                />
+              <g key={l.key} fill="none" stroke={l.color} strokeLinejoin="round" strokeLinecap="round">
+                <polyline strokeWidth={2} vectorEffect="non-scaling-stroke" points={l.points.map((v, i) => `${x(i)},${y(v)}`).join(' ')} />
                 {l.points.map((v, i) => (
-                  <circle key={i} cx={x(i)} cy={y(v)} r={hover === i ? 3.5 : 2} fill={l.color} />
+                  <path key={i} d={`M${x(i)} ${y(v)}h.01`} strokeWidth={hover === i ? 7 : 4} vectorEffect="non-scaling-stroke" />
                 ))}
               </g>
             ))}
-
             {months.map((m, i) => (
               <rect
-                key={`h${uid}${m}`}
-                x={x(i) - plotW / (2 * Math.max(1, months.length - 1 || 1))}
-                y={PAD.top}
-                width={Math.max(8, plotW / Math.max(1, months.length))}
-                height={plotH}
+                key={m}
+                x={x(i) - 49 / Math.max(1, n - 1)}
+                y={0}
+                width={98 / Math.max(1, n - 1)}
+                height={100}
                 fill="transparent"
                 onMouseEnter={() => setHover(i)}
                 onMouseLeave={() => setHover(null)}
@@ -186,22 +189,21 @@ export function TrendLines({
 
           {hover !== null && months[hover] && (
             <div
-              className="absolute z-10 text-[11px] rounded-lg px-2.5 py-2 shadow-lg pointer-events-none bg-surface-elevated ring-1 ring-border-default"
-              style={{ left: `${(x(hover) / VIEW_W) * 100}%`, top: 0, transform: `translateX(-${(x(hover) / VIEW_W) * 100}%)` }}
+              className="pointer-events-none absolute top-0 z-10 max-w-full rounded-lg bg-surface-elevated px-2.5 py-2 text-xs shadow-lg ring-1 ring-border-default"
+              style={{ left: `${x(hover)}%`, transform: `translateX(-${x(hover)}%)` }}
             >
-              <div className="font-semibold mb-1 text-foreground whitespace-nowrap">{bucketLabel(months[hover], granularity, true, words)}</div>
+              <div className="mb-1 whitespace-nowrap font-semibold text-foreground">{bucketLabel(months[hover], granularity, true, words)}</div>
               {active.map(l => (
-                <div key={l.key} className="flex items-center gap-1.5 whitespace-nowrap">
-                  <span className="inline-block w-2 h-2 rounded-full shrink-0" style={{ background: l.color }} />
+                <div key={l.key} className="flex items-center gap-1.5">
+                  <span className="inline-block h-2 w-2 shrink-0 rounded-full" style={{ background: l.color }} />
                   <span className="text-foreground-muted">{l.label}</span>
-                  <span className="ms-auto font-semibold tabular-nums text-foreground">
-                    {rsCompact(l.points[hover], currency)}
-                  </span>
+                  <span className="ms-auto whitespace-nowrap font-semibold tabular-nums text-foreground">{read(l.points[hover])}</span>
                 </div>
               ))}
             </div>
           )}
         </div>
+        <Dates n={n} text={i => bucketLabel(months[i], granularity, false, words)} style={plot} />
       </div>
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2">
@@ -254,6 +256,7 @@ export function KeyedTrendCard({
   keys,
   labels,
   granularity,
+  unit,
 }: {
   title: string
   hint?: string
@@ -261,6 +264,7 @@ export function KeyedTrendCard({
   keys: string[]
   labels?: Record<string, string>
   granularity: Granularity
+  unit?: LineUnit
 }) {
   const tk = useTranslations('admin.kit')
   const lines: Line[] = keys.map((k, i) => ({
@@ -272,7 +276,7 @@ export function KeyedTrendCard({
   // i18n-keys: admin.kit.charts.granHint.*
   return (
     <ChartCard title={title} hint={hint ?? tk(`charts.granHint.${granularity}`)}>
-      <TrendLines months={data.map(d => d.label)} lines={lines} granularity={granularity} ariaLabel={tk('charts.overPeriod', { title })} />
+      <TrendLines months={data.map(d => d.label)} lines={lines} granularity={granularity} unit={unit} ariaLabel={tk('charts.overPeriod', { title })} />
     </ChartCard>
   )
 }
@@ -323,21 +327,12 @@ const SERIES: SeriesDef[] = [
   { key: 'customers', label: 'Customers', color: 'rgb(236 72 153)', kind: 'line', axis: 'count' },
 ]
 
-// "Nice" round ceiling for an axis max so gridline labels read cleanly (1/2/5 × 10ⁿ).
-function niceMax(v: number): number {
-  if (v <= 0) return 1
-  const pow = Math.pow(10, Math.floor(Math.log10(v)))
-  const f = v / pow
-  const nice = f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10
-  return nice * pow
-}
-// Compact number: 1234 → "1.2k", 1500000 → "1.5M".
-function compact(v: number): string {
+/** Short number for a scale: 1234 → "1.2k", 1500000 → "15L"; outside India "1.2K", "1.5M". */
+function compact(v: number, currency?: string): string {
+  if (currency && currency !== DEFAULT_CURRENCY) return new Intl.NumberFormat(numberTagFor(currency, DEFAULT_LOCALE), { notation: 'compact', maximumFractionDigits: 1 }).format(v)
   const a = Math.abs(v)
-  if (a >= 1e7) return `${(v / 1e7).toFixed(1).replace(/\.0$/, '')}Cr`
-  if (a >= 1e5) return `${(v / 1e5).toFixed(1).replace(/\.0$/, '')}L`
-  if (a >= 1e3) return `${(v / 1e3).toFixed(1).replace(/\.0$/, '')}k`
-  return String(Math.round(v))
+  const [by, unit] = a >= 1e7 ? [1e7, 'Cr'] : a >= 1e5 ? [1e5, 'L'] : a >= 1e3 ? [1e3, 'k'] : [1, '']
+  return `${Number((v / by).toFixed(by === 1 && a < 10 ? 2 : 1))}${unit}`
 }
 
 export type TrendBucket = 'hour' | 'day' | 'week' | 'month'
@@ -420,26 +415,19 @@ export function TrendChart({
     const v = (p as ChartPoint)[key]
     return typeof v === 'number' && isFinite(v) ? v : 0
   }
-  const insetT = 3,
-    insetB = 3,
-    insetX = 1
-  const px = (i: number) => insetX + (n === 1 ? (100 - insetX * 2) / 2 : (i / (n - 1)) * (100 - insetX * 2))
+  const px = (i: number) => plotX(i, n)
 
   const activeSeries = SERIES_DEFS.filter(s => active[s.key])
   const hasMoney = activeSeries.some(s => s.axis === 'money')
   const hasCount = activeSeries.some(s => s.axis === 'count')
-  const axisMax = (axis: Axis) => {
+  const GRID = 4
+  const axisStep = (axis: Axis) => {
     const keys = activeSeries.filter(s => s.axis === axis).map(s => s.key)
-    const raw = Math.max(0, ...points.flatMap(p => keys.map(k => val(p, k))))
-    return niceMax(raw)
+    return gridStep(Math.max(0, ...points.flatMap(p => keys.map(k => val(p, k)))), GRID, axis === 'count')
   }
-  const leftMax = axisMax('money')
-  const rightMax = axisMax('count')
-  const pyFor = (s: SeriesDef) => {
-    const max = s.axis === 'money' ? leftMax : rightMax
-    return (v: number) => insetT + (1 - v / (max || 1)) * (100 - insetT - insetB)
-  }
-  const slot = (100 - insetX * 2) / Math.max(1, n)
+  const steps = { money: axisStep('money'), count: axisStep('count') }
+  const pyFor = (s: SeriesDef) => (v: number) => plotY(v / (steps[s.axis] * GRID))
+  const slot = 98 / Math.max(1, n)
   const barW = Math.min(2.5, Math.max(0.5, slot * 0.45))
 
   const gran = bucket ?? inferBucket(points)
@@ -448,13 +436,8 @@ export function TrendChart({
   const fmtVal = (v: number, axis: Axis) =>
     axis === 'money' ? rs(v, currency) : numStr(Math.round(v), currency)
 
-  const GRID = 4
-  const xTickCount = Math.min(n, 7)
-  const xTickIdx =
-    n <= 1
-      ? [0]
-      : Array.from(new Set(Array.from({ length: xTickCount }, (_, k) => Math.round((k / (xTickCount - 1)) * (n - 1)))))
-  const gridPY = (t: number) => insetT + (1 - t / GRID) * (100 - insetT - insetB)
+  const gridPY = (t: number) => plotY(t / GRID)
+  const marks = (axis: Axis) => Array.from({ length: GRID + 1 }, (_, t) => ({ at: gridPY(t), text: compact(t * steps[axis], currency) }))
 
   const nearestIndex = (clientX: number): number | null => {
     const el = canvasRef.current
@@ -463,7 +446,7 @@ export function TrendChart({
     if (rect.width <= 0) return null
     if (n === 1) return 0
     const xPct = ((clientX - rect.left) / rect.width) * 100
-    const t = (xPct - insetX) / (100 - insetX * 2)
+    const t = (xPct - 1) / 98
     return Math.min(n - 1, Math.max(0, Math.round(t * (n - 1))))
   }
   const onPointer = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -486,7 +469,7 @@ export function TrendChart({
 
   return (
     <div className="w-full">
-      <div className="flex items-center gap-2 overflow-x-auto -mx-4 px-4 pb-1 mb-3">
+      <div className="mb-3 flex flex-wrap items-center gap-2 max-md:gap-y-3">
         {SERIES_DEFS.map(s => (
           <SeriesChip
             key={s.key}
@@ -498,34 +481,10 @@ export function TrendChart({
         ))}
       </div>
 
-      <div dir="ltr" className="overflow-x-auto -mx-4 px-4">
-      <div className="relative min-w-[640px]" style={{ height }}>
-        {hasMoney && (
-          <div className="absolute start-0 top-0 w-9" style={{ bottom: 20 }}>
-            {Array.from({ length: GRID + 1 }, (_, t) => (
-              <span
-                key={`ly${t}`}
-                className="absolute end-1 -translate-y-1/2 text-[10px] tabular-nums text-foreground-muted"
-                style={{ top: `${gridPY(t)}%` }}
-              >
-                {compact((leftMax * t) / GRID)}
-              </span>
-            ))}
-          </div>
-        )}
-        {hasCount && (
-          <div className="absolute end-0 top-0 w-9" style={{ bottom: 20 }}>
-            {Array.from({ length: GRID + 1 }, (_, t) => (
-              <span
-                key={`ry${t}`}
-                className="absolute start-1 -translate-y-1/2 text-[10px] tabular-nums text-foreground-muted"
-                style={{ top: `${gridPY(t)}%` }}
-              >
-                {compact((rightMax * t) / GRID)}
-              </span>
-            ))}
-          </div>
-        )}
+      <div dir="ltr" className="[container-type:inline-size]">
+      <div className="relative" style={{ height }}>
+        {hasMoney && <Scale side="start" marks={marks('money')} />}
+        {hasCount && <Scale side="end" marks={marks('count')} />}
 
         {/* The stretchable chart canvas, also the hover surface: the whole plot is the hit target. */}
         <div
@@ -561,14 +520,14 @@ export function TrendChart({
                 vectorEffect="non-scaling-stroke"
               />
             ))}
-            {xTickIdx.map(i => (
+            {dateTicks(n).map(({ i, wide }) => (
               <line
                 key={`vg${i}`}
                 x1={px(i)}
-                y1={insetT}
+                y1={3}
                 x2={px(i)}
-                y2={100 - insetB}
-                className="stroke-border-default"
+                y2={97}
+                className={`stroke-border-default ${wide ? WIDE_ONLY : ''}`}
                 strokeWidth={0.5}
                 vectorEffect="non-scaling-stroke"
               />
@@ -580,7 +539,7 @@ export function TrendChart({
                 const y = pyFor(s)
                 return points.map((p, i) => {
                   const yv = y(val(p, s.key))
-                  const h = 100 - insetB - yv
+                  const h = 97 - yv
                   return (
                     <rect
                       key={`${s.key}${i}`}
@@ -603,7 +562,7 @@ export function TrendChart({
                 return (
                   <g key={s.key}>
                     <polygon
-                      points={`${px(0)},${100 - insetB} ${line} ${px(n - 1)},${100 - insetB}`}
+                      points={`${px(0)},97 ${line} ${px(n - 1)},97`}
                       fill="url(#trendFill)"
                     />
                     <polyline
@@ -640,9 +599,9 @@ export function TrendChart({
             {hover !== null && (
               <line
                 x1={hx}
-                y1={insetT}
+                y1={3}
                 x2={hx}
-                y2={100 - insetB}
+                y2={97}
                 className="stroke-foreground-muted"
                 strokeWidth={1}
                 strokeDasharray="4 3"
@@ -669,8 +628,8 @@ export function TrendChart({
 
           {hp && (
             <div
-              className="absolute top-2 z-10 pointer-events-none min-w-[9rem] rounded-lg bg-surface-elevated ring-1 ring-border-default shadow-lg px-3 py-2 text-xs"
-              style={{ left: `${hx}%`, transform: tipOnLeft ? 'translateX(calc(-100% - 10px))' : 'translateX(10px)' }}
+              className="absolute top-2 z-10 pointer-events-none min-w-[9rem] max-w-full rounded-lg bg-surface-elevated ring-1 ring-border-default shadow-lg px-3 py-2 text-xs [transform:translateX(var(--beside))] [@container_(max-width:28rem)]:[transform:translateX(var(--inside))]"
+              style={{ left: `${hx}%`, '--beside': tipOnLeft ? 'calc(-100% - 10px)' : '10px', '--inside': `-${hx}%` } as React.CSSProperties}
             >
               <p className="font-semibold text-foreground mb-1.5 whitespace-nowrap">{fmtFull(hp.label)}</p>
               {activeSeries.length === 0 ? (
@@ -678,7 +637,7 @@ export function TrendChart({
               ) : (
                 <ul className="space-y-1">
                   {activeSeries.map(s => (
-                    <li key={s.key} className="flex items-center gap-2 whitespace-nowrap">
+                    <li key={s.key} className="flex items-center gap-2 whitespace-nowrap [@container_(max-width:28rem)]:whitespace-normal">
                       <span className="w-3 h-0.5 rounded-full shrink-0" style={{ background: s.color }} />
                       <span className="font-bold tabular-nums text-foreground">{fmtVal(val(hp, s.key), s.axis)}</span>
                       <span className="text-foreground-muted">{s.label}</span>
@@ -690,21 +649,7 @@ export function TrendChart({
           )}
         </div>
 
-        <div className="absolute bottom-0 h-5" style={canvasStyle}>
-          {xTickIdx.map((i, k) => (
-            <span
-              key={`xt${i}`}
-              className="absolute text-[10px] text-foreground-muted whitespace-nowrap"
-              style={{
-                left: `${px(i)}%`,
-                transform:
-                  k === 0 ? 'translateX(0)' : k === xTickIdx.length - 1 ? 'translateX(-100%)' : 'translateX(-50%)',
-              }}
-            >
-              {fmtTick(points[i].label)}
-            </span>
-          ))}
-        </div>
+        <Dates n={n} text={i => fmtTick(points[i].label)} style={canvasStyle} />
       </div>
       </div>
     </div>
@@ -722,15 +667,14 @@ function SeriesChip({
   activeState: boolean
   onClick: () => void
 }) {
-  // Derive translucent tints from the series' `rgb(r g b)` color.
-  const bg = color.replace(')', ' / 0.14)') // rgb(r g b / 0.14)
-  const bgHover = color.replace(')', ' / 0.22)')
+  const bg = `color-mix(in srgb, ${color} 14%, transparent)`
+  const bgHover = `color-mix(in srgb, ${color} 22%, transparent)`
   return (
     <button
       type="button"
       onClick={onClick}
       aria-pressed={activeState}
-      className={`inline-flex shrink-0 items-center px-3 py-1 rounded-full text-[11px] font-semibold border transition-colors ${
+      className={`hit-44 relative inline-flex items-center px-3 py-1 rounded-full text-[11px] font-semibold border transition-colors max-md:min-h-8 ${
         activeState ? '' : 'border-transparent text-foreground-muted opacity-55 hover:opacity-100'
       }`}
       style={activeState ? { background: bg, borderColor: color, color } : undefined}

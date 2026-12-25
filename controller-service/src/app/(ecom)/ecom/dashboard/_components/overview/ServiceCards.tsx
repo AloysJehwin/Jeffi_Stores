@@ -1,13 +1,14 @@
-import Link from 'next/link'
 import type { ReactNode } from 'react'
-import { ArrowRight, FileText, Globe, MessageSquare, PanelsTopLeft, Store, Wallet, type LucideIcon } from 'lucide-react'
+import { FileText, Globe, MessageSquare, PanelsTopLeft, Store, Wallet, type LucideIcon } from 'lucide-react'
 import { useTranslations } from 'next-intl'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 import { hasService, type TenantRow } from '@/lib/tenant-registry'
 import type { ApiService, ServiceState } from '@controller/lib/ecom/service-states'
 import HostText from '../HostText'
 import { Money, fmt } from '../finance'
-import { CountUp, Stagger, StaggerItem } from '../../../_ui/motion'
+import { CountUp, Stagger } from '../../../_ui/motion'
 import type { ShowcaseSummary, Usage } from './data'
+import ServiceTile from './ServiceTile'
 
 // i18n-keys: controller.ecom.shared.serviceName.*
 // i18n-keys: controller.ecom.shared.serviceStatus.*
@@ -148,30 +149,21 @@ export default function ServiceCards({ tenant, store, services, showcase, usage,
     <section>
       <h2 className="font-display text-xl font-black text-foreground sm:text-2xl">{t('overview.sections.services')}</h2>
       <p className="mb-4 mt-1 text-sm text-foreground-secondary">{t('overview.sections.servicesHint')}</p>
-      <Stagger as="ul" className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
-        {cards.map(({ key, name, icon: Icon, state, value, detail, href, cta }) => (
-          <StaggerItem as="li" key={key} className="min-w-0">
-            <Link href={href} className="ecom-lift ecom-focus group flex h-full min-w-0 flex-col rounded-2xl border border-border-default bg-surface-elevated p-5">
-              <span className="flex flex-wrap items-center justify-between gap-2">
-                <span className="flex min-w-0 items-center gap-2.5">
-                  <Icon className="org-burgundy-text h-5 w-5 shrink-0" aria-hidden />
-                  <span className="min-w-0 break-words text-sm font-semibold text-foreground">{name}</span>
-                </span>
-                {state && (
-                  <span title={state.label} className={`inline-flex max-w-full rounded-full px-2.5 py-0.5 text-[11px] font-medium ${TONE[state.tone]}`}>
-                    <span className="truncate">{state.label}</span>
-                  </span>
-                )}
-              </span>
-              {value !== undefined && <span className="mt-3 block min-w-0 break-words font-display text-xl font-black tabular-nums text-foreground">{value}</span>}
-              {detail && <span className="mt-1 block break-words text-sm text-foreground-secondary">{detail}</span>}
-              <span className="ecom-accent-text mt-auto flex items-center gap-1 pt-4 text-sm font-semibold">
-                {cta}
-                <ArrowRight className="h-4 w-4 shrink-0 transition-transform group-hover:translate-x-1 rtl:group-hover:translate-x-1 motion-reduce:transition-none" aria-hidden />
-              </span>
-            </Link>
-          </StaggerItem>
-        ))}
+      <Stagger>
+        <WidgetArea area="portal.overview.services" kind="blocks" cols={3} className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          {cards.map(({ key, name, icon: Icon, state, value, detail, href, cta }) => (
+            <ServiceTile
+              key={key}
+              title={name}
+              icon={<Icon className="org-burgundy-text h-5 w-5 shrink-0" aria-hidden />}
+              state={state && { label: state.label, className: TONE[state.tone] }}
+              value={value}
+              detail={detail}
+              href={href}
+              cta={cta}
+            />
+          ))}
+        </WidgetArea>
       </Stagger>
     </section>
   )

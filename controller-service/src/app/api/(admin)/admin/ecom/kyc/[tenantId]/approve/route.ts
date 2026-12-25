@@ -40,6 +40,9 @@ import { controllerApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
+// Where an application can be approved: in review, or again when its payment link failed.
+const WAITING = ['pending_approval', 'awaiting_payment']
+
 export async function POST(request: NextRequest, { params }: { params: Promise<{ tenantId: string }> }) {
   const refused = await controllerHostRefusal(request)
   if (refused) return refused
@@ -76,6 +79,11 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     if (approved.length) sendServicesReviewedEmail({ email: owner.email, name: owner.name }, tenant.display_name, approved, 'approved').catch(() => {})
     return NextResponse.json({ ok: true, services: approved })
   }
+
+  // Approved from a page opened before the store moved on, a live store would go back to setup. A rejected one can
+  // still be approved once corrected.
+  const waiting = tenant.store_request ? WAITING.includes(tenant.store_request) : [...WAITING, 'rejected'].includes(tenant.status)
+  if (!waiting) return NextResponse.json({ error: "This store isn't waiting for approval any more. Refresh the page." }, { status: 409 })
 
   // Outside India (lib/kyb/intl.ts): no Razorpay Route account, payouts there being manual, and payment Optional unless
   // the administrator chose Mandatory, which needs cards from abroad to be on.

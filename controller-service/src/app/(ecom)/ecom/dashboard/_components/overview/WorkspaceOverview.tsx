@@ -2,15 +2,16 @@ import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { BadgeCheck, KeyRound, PanelsTopLeft, Wallet } from 'lucide-react'
 import { useTranslations } from 'next-intl'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 import { hasService, type TenantRow } from '@/lib/tenant-registry'
 import { SHOWCASE_FREE_DAYS, SHOWCASE_PRICE_INR } from '@/lib/showcase/types'
 import { formatPlatformMoney } from '@/hooks/usePlatformMoney'
 import type { ApiService, ServiceState } from '@controller/lib/ecom/service-states'
 import { secondaryBtn } from '../../../onboard/ui'
 import AddStoreClient from '../../add-store/AddStoreClient'
-import { Card, Row, StatTile } from '../Card'
+import { Card, Row, StaggerStat } from '../Card'
 import { Money, fmtBalance } from '../finance'
-import { CountUp, Reveal, Stagger, StaggerItem } from '../../../_ui/motion'
+import { CountUp, Reveal, Stagger } from '../../../_ui/motion'
 import GetStarted, { API_SERVICES, type Step } from './GetStarted'
 import QuickActions, { type QuickAction } from './QuickActions'
 import ServiceCards, { type ServiceCardsProps } from './ServiceCards'
@@ -51,10 +52,10 @@ export default function WorkspaceOverview({
   const ready = steps.every(s => s.done)
 
   const tiles = [
-    { label: t('overview.walletBalance'), value: <Money value={balance} />, accent: true },
-    { label: t('overview.tiles.messages'), value: usage ? <CountUp value={usage.messages} /> : '—' },
-    { label: t('overview.tiles.documents'), value: usage ? <CountUp value={usage.documents} /> : '—' },
-    { label: t('overview.tiles.spent'), value: usage ? <Money value={Number(usage.spend_paise) / 100} /> : '—' },
+    { key: 'wallet_balance', label: t('overview.walletBalance'), value: <Money value={balance} />, accent: true },
+    { key: 'messages', label: t('overview.tiles.messages'), value: usage ? <CountUp value={usage.messages} /> : '—' },
+    { key: 'documents', label: t('overview.tiles.documents'), value: usage ? <CountUp value={usage.documents} /> : '—' },
+    { key: 'spent', label: t('overview.tiles.spent'), value: usage ? <Money value={Number(usage.spend_paise) / 100} /> : '—' },
   ]
   const actions: QuickAction[] = [
     ...(hasShowcase ? [{ href: '/dashboard/showcase', label: t('overview.links.showcaseSites'), hint: t('overview.actions.hint.showcaseSites'), icon: PanelsTopLeft }] : []),
@@ -71,12 +72,12 @@ export default function WorkspaceOverview({
       {!ready && addOns}
 
       {!showcaseOnly && (
-        <Stagger className="grid grid-cols-2 gap-4 xl:grid-cols-4">
-          {tiles.map(tile => (
-            <StaggerItem key={tile.label} className="min-w-0">
-              <StatTile className="h-full" label={tile.label} value={tile.value} accent={tile.accent} />
-            </StaggerItem>
-          ))}
+        <Stagger>
+          <WidgetArea area="portal.overview.workspace.kpis" className="grid grid-cols-2 gap-4 xl:grid-cols-4">
+            {tiles.map(tile => (
+              <StaggerStat key={tile.key} label={tile.label} value={tile.value} accent={tile.accent} />
+            ))}
+          </WidgetArea>
         </Stagger>
       )}
 
@@ -86,33 +87,35 @@ export default function WorkspaceOverview({
 
       {ready && addOns}
 
-      <Reveal className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <Card title={t('overview.workspace.title')}>
-          <div className="space-y-2.5">
-            {API_SERVICES.map(s => (
-              <Row key={s} label={t(`shared.serviceName.${s}`)} value={t(`shared.serviceStatus.${services[s].status}`)} />
-            ))}
-            {hasShowcase && <Row label="Showcase" value={t('overview.workspace.added')} />}
-            <Row label={t('overview.created')} value={fmtDay(new Date(tenant.created_at), locale, zone)} />
-          </div>
-          <Link href="/dashboard/services" className={linkCls}>
-            {t('overview.workspace.manage')}
-          </Link>
-        </Card>
+      <Reveal>
+        <WidgetArea area="portal.overview.workspace.summary" kind="blocks" cols={2} className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <Card key="workspace" title={t('overview.workspace.title')}>
+            <div className="space-y-2.5">
+              {API_SERVICES.map(s => (
+                <Row key={s} label={t(`shared.serviceName.${s}`)} value={t(`shared.serviceStatus.${services[s].status}`)} />
+              ))}
+              {hasShowcase && <Row label="Showcase" value={t('overview.workspace.added')} />}
+              <Row label={t('overview.created')} value={fmtDay(new Date(tenant.created_at), locale, zone)} />
+            </div>
+            <Link href="/dashboard/services" className={linkCls}>
+              {t('overview.workspace.manage')}
+            </Link>
+          </Card>
 
-        <Card title={t('overview.billing.title')}>
-          <div className="space-y-2.5">
-            <Row label={t('overview.plan')} value={<span className="font-semibold">{t('overview.billing.payAsYouGo')}</span>} />
-            {showcaseOnly && <Row label={t('overview.walletBalance')} value={fmtBalance(balance)} />}
-            {hasShowcase && <Row label={t('overview.billing.showcaseSite')} value={t('overview.priceMonth', { amount: formatPlatformMoney(SHOWCASE_PRICE_INR, { fractionDigits: 0 }) })} />}
-          </div>
-          <p className="mt-3 text-sm text-foreground-secondary">
-            {hasShowcase ? t('overview.billing.noSubscriptionShowcase', { count: SHOWCASE_FREE_DAYS }) : t('overview.billing.noSubscription')}
-          </p>
-          <Link href="/dashboard/wallet" className={linkCls}>
-            {t('overview.billing.topUp')}
-          </Link>
-        </Card>
+          <Card key="billing" title={t('overview.billing.title')}>
+            <div className="space-y-2.5">
+              <Row label={t('overview.plan')} value={<span className="font-semibold">{t('overview.billing.payAsYouGo')}</span>} />
+              {showcaseOnly && <Row label={t('overview.walletBalance')} value={fmtBalance(balance)} />}
+              {hasShowcase && <Row label={t('overview.billing.showcaseSite')} value={t('overview.priceMonth', { amount: formatPlatformMoney(SHOWCASE_PRICE_INR, { fractionDigits: 0 }) })} />}
+            </div>
+            <p className="mt-3 text-sm text-foreground-secondary">
+              {hasShowcase ? t('overview.billing.noSubscriptionShowcase', { count: SHOWCASE_FREE_DAYS }) : t('overview.billing.noSubscription')}
+            </p>
+            <Link href="/dashboard/wallet" className={linkCls}>
+              {t('overview.billing.topUp')}
+            </Link>
+          </Card>
+        </WidgetArea>
       </Reveal>
 
       {!tenant.store_request && (

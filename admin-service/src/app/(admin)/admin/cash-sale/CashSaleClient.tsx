@@ -1101,7 +1101,7 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
       )}
 
       <ListFilters
-        entity="cash_sale"
+        entity="cash_sale" cards="cash_sale.list.kpis"
         fields={CASH_SALE_FIELDS}
         aliases={CASH_SALE_ALIASES}
         search={CASH_SALE_SEARCH}

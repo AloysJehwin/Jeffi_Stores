@@ -2,7 +2,8 @@ import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { Globe, KeyRound, Landmark, Receipt, Truck, Wallet } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { intlTag, type StoreRegion } from '@jeffi/i18n'
+import { TIME_ZONE, intlTag, type StoreRegion } from '@jeffi/i18n'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 import { formatPlatformMoney } from '@/hooks/usePlatformMoney'
 import type { TenantRow } from '@/lib/tenant-registry'
 import { Card, Row } from '../Card'
@@ -53,7 +54,8 @@ export default function StoreOverview({
 }) {
   const t = useTranslations('controller.ecom')
   const { billing, rzpSub, monthly, outcome } = data
-  const renewalDate = rzpSub?.current_end ? fmtDay(new Date(rzpSub.current_end * 1000), locale, region.timeZone) : null
+  // On Indian time, as on Billing: Razorpay's periods end at midnight in India, the evening before in Europe.
+  const renewalDate = rzpSub?.current_end ? fmtDay(new Date(rzpSub.current_end * 1000), locale, TIME_ZONE) : null
   // The subscription price: plan fee + servers + GST on servers (tenant_compute.price_inr_month). Yearly is 10× the month.
   const price = Math.round(tenant.billing_interval === 'yearly' ? monthly * 10 : monthly)
   const amount = formatPlatformMoney(price, { fractionDigits: 0 })
@@ -103,59 +105,63 @@ export default function StoreOverview({
         </div>
       )}
 
-      <MoneyTiles balance={{ label: t('overview.walletBalance'), value: balance }} totals={billing.totals} currency={region.currency} />
+      <MoneyTiles area="portal.overview.store.kpis" balance={{ label: t('overview.walletBalance'), value: balance }} totals={billing.totals} currency={region.currency} />
 
       <QuickActions title={t('overview.quickLinks')} items={actions} />
 
       <ServiceCards {...cards} />
 
-      <Reveal className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <Card title={t('overview.store.title')}>
-          <div className="space-y-2.5">
-            <Row label={t('overview.store.subdomain')} mono value={<HostText host={`${tenant.slug}.jeffistores.in`} />} />
-            {tenant.custom_domain && <Row label={t('overview.store.customDomain')} mono value={<HostText host={tenant.custom_domain} />} />}
-            <Row label={t('overview.created')} value={fmtDay(new Date(tenant.created_at), locale, region.timeZone)} />
-            {tenant.region && <Row label={t('overview.store.region')} value={tenant.region} />}
-          </div>
-        </Card>
+      <Reveal>
+        <WidgetArea area="portal.overview.store.summary" kind="blocks" cols={2} className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <Card key="store" title={t('overview.store.title')}>
+            <div className="space-y-2.5">
+              <Row label={t('overview.store.subdomain')} mono value={<HostText host={`${tenant.slug}.jeffistores.in`} />} />
+              {tenant.custom_domain && <Row label={t('overview.store.customDomain')} mono value={<HostText host={tenant.custom_domain} />} />}
+              <Row label={t('overview.created')} value={fmtDay(new Date(tenant.created_at), locale, region.timeZone)} />
+              {tenant.region && <Row label={t('overview.store.region')} value={tenant.region} />}
+            </div>
+          </Card>
 
-        <Card title={t('overview.subscription.title')}>
-          <div className="space-y-2.5">
-            <Row label={t('overview.plan')} value={<span className="font-semibold">{planName || '—'}</span>} />
-            <Row label={t('overview.subscription.billing')} value={INTERVALS.includes(tenant.billing_interval) ? t(`overview.interval.${tenant.billing_interval}`) : sentence(tenant.billing_interval)} />
-            <Row label={t('overview.subscription.price')} value={priceLabel} />
-            <Row label={t('overview.subscription.status')} value={subStatus} />
-            {renewalDate && <Row label={t('overview.subscription.renews')} value={renewalDate} />}
-          </div>
-          <Link href="/dashboard/billing" className={linkCls}>
-            {t('overview.subscription.manage')}
-          </Link>
-        </Card>
+          <Card key="subscription" title={t('overview.subscription.title')}>
+            <div className="space-y-2.5">
+              <Row label={t('overview.plan')} value={<span className="font-semibold">{planName || '—'}</span>} />
+              <Row label={t('overview.subscription.billing')} value={INTERVALS.includes(tenant.billing_interval) ? t(`overview.interval.${tenant.billing_interval}`) : sentence(tenant.billing_interval)} />
+              <Row label={t('overview.subscription.price')} value={priceLabel} />
+              <Row label={t('overview.subscription.status')} value={subStatus} />
+              {renewalDate && <Row label={t('overview.subscription.renews')} value={renewalDate} />}
+            </div>
+            <Link href="/dashboard/billing" className={linkCls}>
+              {t('overview.subscription.manage')}
+            </Link>
+          </Card>
+        </WidgetArea>
       </Reveal>
 
       {billing.transactions.length > 0 && (
         <Reveal>
-          <Card title={t('overview.recent.title')}>
-            <div className="-mx-6 -mb-6 border-t border-border-default">
-              {billing.transactions.slice(0, 5).map((tx, i) => (
-                <div key={tx.id} className={`ecom-hover flex items-center justify-between gap-3 px-6 py-3 text-sm transition-colors ${i > 0 ? 'border-t border-border-default/60' : ''}`}>
-                  <div className="min-w-0 [overflow-wrap:anywhere]">
-                    <span className="font-medium text-foreground">{tx.order_ref ?? tx.id.slice(0, 8)}</span>
-                    <span className="ms-2 text-xs text-foreground-secondary">{paidWith(t, tx)}</span>
+          <WidgetArea area="portal.overview.store.recent" kind="blocks" cols={1}>
+            <Card key="recent_transactions" title={t('overview.recent.title')}>
+              <div className="-mx-6 -mb-6 border-t border-border-default">
+                {billing.transactions.slice(0, 5).map((tx, i) => (
+                  <div key={tx.id} className={`ecom-hover flex items-center justify-between gap-3 px-6 py-3 text-sm transition-colors ${i > 0 ? 'border-t border-border-default/60' : ''}`}>
+                    <div className="min-w-0 [overflow-wrap:anywhere]">
+                      <span className="font-medium text-foreground">{tx.order_ref ?? tx.id.slice(0, 8)}</span>
+                      <span className="ms-2 text-xs text-foreground-secondary">{paidWith(t, tx)}</span>
+                    </div>
+                    <div className="flex shrink-0 flex-col items-end gap-1 sm:flex-row sm:items-center sm:gap-3">
+                      <span className="font-semibold tabular-nums text-foreground">{fmtIn(Number(tx.tenant_share), tx.currency, locale)}</span>
+                      <span className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${STATUS_PILL[tx.status] ?? 'bg-surface-secondary text-foreground-muted'}`}>
+                        {TX_STATUS[tx.status] ? t(`overview.txStatus.${TX_STATUS[tx.status]}`) : tx.status}
+                      </span>
+                    </div>
                   </div>
-                  <div className="flex shrink-0 flex-col items-end gap-1 sm:flex-row sm:items-center sm:gap-3">
-                    <span className="font-semibold tabular-nums text-foreground">{fmtIn(Number(tx.tenant_share), tx.currency, locale)}</span>
-                    <span className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${STATUS_PILL[tx.status] ?? 'bg-surface-secondary text-foreground-muted'}`}>
-                      {TX_STATUS[tx.status] ? t(`overview.txStatus.${TX_STATUS[tx.status]}`) : tx.status}
-                    </span>
-                  </div>
-                </div>
-              ))}
-              <Link href="/dashboard/transactions" className="ecom-accent-text block border-t border-border-default px-6 py-3 text-sm font-semibold hover:underline">
-                {t('overview.recent.viewAll')}
-              </Link>
-            </div>
-          </Card>
+                ))}
+                <Link href="/dashboard/transactions" className="ecom-accent-text block border-t border-border-default px-6 py-3 text-sm font-semibold hover:underline">
+                  {t('overview.recent.viewAll')}
+                </Link>
+              </div>
+            </Card>
+          </WidgetArea>
         </Reveal>
       )}
 

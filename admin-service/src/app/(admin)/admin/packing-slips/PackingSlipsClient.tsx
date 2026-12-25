@@ -192,7 +192,7 @@ export default function PackingSlipsClient({ header }: { header?: React.ReactNod
       {header}
 
       <div className="mb-5 space-y-2" data-tour="packingSlips.filters">
-        <ListFilters entity="packing_slips" fields={PACKING_FIELDS} search={PACKING_SEARCH} noun={t('packingSlips.ordersNoun')} tab="slips" exportable />
+        <ListFilters entity="packing_slips" cards="packing_slips.list.kpis" fields={PACKING_FIELDS} search={PACKING_SEARCH} noun={t('packingSlips.ordersNoun')} tab="slips" exportable />
         {windowed && (
           <p className="text-xs text-foreground-muted">
             {t('packingSlips.window', { days: PACKING_DEFAULT_DAYS })}

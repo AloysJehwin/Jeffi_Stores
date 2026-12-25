@@ -1,6 +1,7 @@
 import 'server-only'
 import { query } from '@/lib/shared/db'
 import { hasScope } from '@/lib/auth/scopes'
+import { isBic, isIban } from '@/lib/payments/manual-methods/payee-checks'
 
 /** The account customers transfer to: the same bank_* settings that print on invoices. */
 export interface BankDetails {
@@ -65,6 +66,11 @@ export async function bankSettingsRefusal(updates: Array<{ key: string; value: u
   }
   const accountChanged = ACCOUNT_KEYS.some(k => (now.get(k) ?? '') !== (next.get(k) ?? ''))
   if (accountChanged && !hasScope(admin.role, admin.scopes, 'credentials:write')) return 'owner'
+  // Abroad the same two hold an IBAN and a BIC, which papers print in capitals. An IFSC is neither.
+  for (const u of touched) {
+    const v = String(u.value ?? '').trim()
+    if ((u.key === ACCOUNT && isIban(v)) || (u.key === IFSC && isBic(v))) u.value = v.toUpperCase()
+  }
   if (next.get(BANK_TRANSFER_SWITCH) !== 'true') return null
   const changed = touched.some(u => (now.get(u.key) ?? '') !== next.get(u.key))
   if (changed) {

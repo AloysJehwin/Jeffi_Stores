@@ -168,7 +168,7 @@ function Body({ d }: { d: ProductsOverviewData }) {
         />
       </WidgetArea>
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+      <WidgetArea area="products.overview.attention" kind="blocks" cols={2} className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <AttentionList items={withAp(d.attention)} />
         <Section title={t('products.overview.productSales')}>
           {d.series.some(s => s.sales > 0) ? (
@@ -182,9 +182,10 @@ function Body({ d }: { d: ProductsOverviewData }) {
             <Empty msg={t('products.overview.noProductSales')} />
           )}
         </Section>
-      </div>
+      </WidgetArea>
 
       <div id="health">
+        <WidgetArea area="products.overview.health" kind="blocks" cols={1}>
         <Section title={t('products.overview.catalogueHealth')}>
           <div className="flex flex-wrap gap-2 mb-4 text-xs text-foreground-muted">
             <Badge tone="green">{t('products.overview.activeCount', { shown: count(h.active, cur) })}</Badge>
@@ -221,9 +222,10 @@ function Body({ d }: { d: ProductsOverviewData }) {
             ))}
           </div>
         </Section>
+        </WidgetArea>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+      <WidgetArea area="products.overview.top" kind="blocks" cols={2} className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Section title={t('products.overview.topSellers')}>
           <Table
             rows={d.topSellers}
@@ -264,9 +266,9 @@ function Body({ d }: { d: ProductsOverviewData }) {
             ]}
           />
         </Section>
-      </div>
+      </WidgetArea>
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+      <WidgetArea area="products.overview.lists" kind="blocks" cols={2} className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <div id="never-sold">
           <Section title={t('products.overview.neverSoldCount', { shown: count(d.neverSold.total, cur) })}>
             <p className="text-xs text-foreground-muted mb-2">
@@ -313,8 +315,9 @@ function Body({ d }: { d: ProductsOverviewData }) {
             ]}
           />
         </Section>
-      </div>
+      </WidgetArea>
 
+      <WidgetArea area="products.overview.prices" kind="blocks" cols={1}>
       <Section title={t('products.overview.priceChanges')}>
         <div className="flex flex-wrap gap-2 mb-3 text-xs">
           <Badge tone="blue">{t('products.overview.manualCount', { shown: count(d.priceChanges.manual, cur) })}</Badge>
@@ -353,6 +356,7 @@ function Body({ d }: { d: ProductsOverviewData }) {
           ]}
         />
       </Section>
+      </WidgetArea>
     </div>
   )
 }

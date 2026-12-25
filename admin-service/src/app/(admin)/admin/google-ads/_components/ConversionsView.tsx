@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
+import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { useActionToast } from '@/components/admin/kit/toast'
 import { Ban, KeyRound, Plus, RefreshCw, RotateCcw, ShieldCheck, Upload } from 'lucide-react'
@@ -33,6 +34,8 @@ import { conversionActionColumns, statusText, uploadLogColumns } from './skeleto
 import { useListSort } from '@/components/admin/kit/list-sort'
 import type { Formatters } from '@jeffi/i18n'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { LabelRow, sizeOf, useOwnCard } from '@/components/admin/kit/own-card'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
 // Server-side purchase conversions: where they upload, Google's view of the account, and the queue.
 
@@ -292,7 +295,7 @@ export default function ConversionsView({ d, currency }: { d: ConversionsSummary
         </div>
       </Section>
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <WidgetArea area="google_ads.conversions.kpis" className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <Tile label={t('googleAds.status.uploaded')} value={count(summary.counts.uploaded)} sub={t('googleAds.conversions.purchaseValue', { value: money(summary.uploadedValue, currency) })} />
         <Tile label={t('googleAds.status.pending')} value={count(summary.counts.pending)} sub={t('googleAds.conversions.waitingOverall', { n: count(summary.backlog.pending) })} />
         <Tile
@@ -302,7 +305,7 @@ export default function ConversionsView({ d, currency }: { d: ConversionsSummary
           alert={summary.backlog.failed > 0}
         />
         <Tile label={t('googleAds.status.skipped')} value={count(summary.counts.skipped)} sub={t('googleAds.conversions.skippedSub')} />
-      </div>
+      </WidgetArea>
 
       <Section title={t('googleAds.sections.conversionActions')}>
         {googleError ? (
@@ -353,11 +356,29 @@ export default function ConversionsView({ d, currency }: { d: ConversionsSummary
 }
 
 function Tile({ label, value, sub, alert }: { label: string; value: string; sub?: string; alert?: boolean }) {
-  return (
-    <div className={`kpi-card min-w-0 flex flex-col gap-0.5 bg-surface-elevated border rounded-xl px-3 py-2.5 sm:px-4 ${alert ? 'border-red-500/40' : 'border-border-default'}`}>
-      <p className="text-xs text-foreground-muted uppercase tracking-wide font-medium leading-tight break-words">{label}</p>
-      <p className="text-lg font-bold leading-7 tabular-nums text-foreground [overflow-wrap:anywhere]">{value}</p>
+  const { look, attrs, valueStyle, note, icon } = useOwnCard()
+  if (look?.hideSub) sub = undefined
+  const cls = `kpi-card min-w-0 flex flex-col gap-0.5 bg-surface-elevated border rounded-xl px-3 py-2.5 sm:px-4 ${alert ? 'border-red-500/40' : 'border-border-default'}`
+  const body = (
+    <>
+      <LabelRow icon={icon}>
+        <p className="text-xs text-foreground-muted uppercase tracking-wide font-medium leading-tight break-words">
+          {label}
+          {note}
+        </p>
+      </LabelRow>
+      <p className={`${sizeOf(look, ['text-base', 'text-lg', 'text-2xl'])} font-bold ${sizeOf(look, ['leading-6', 'leading-7', 'leading-8'])} tabular-nums text-foreground [overflow-wrap:anywhere]`} style={valueStyle}>{value}</p>
       {sub && <p className="text-xs leading-4 text-foreground-muted">{sub}</p>}
+      {look?.after}
+    </>
+  )
+  return look?.href ? (
+    <Link {...attrs} href={look.href} className={`${cls} hover:border-accent-400 transition-colors`}>
+      {body}
+    </Link>
+  ) : (
+    <div {...attrs} className={cls}>
+      {body}
     </div>
   )
 }

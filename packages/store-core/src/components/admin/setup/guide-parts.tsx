@@ -119,7 +119,15 @@ export function ManualControls({ state, canWrite, busy, onSave }: { state: Manua
           <span className="text-foreground-muted">{t('setupParts.noteOptional')}</span>
           <input className={inputCls} value={note} maxLength={500} onChange={e => setNote(e.target.value)} placeholder={t('setupParts.notePlaceholder')} />
         </label>
-        <button type="button" disabled={busy} className={btnPrimary} onClick={() => onSave({ state: 'applied', appliedAt: date || null, note: note || null })}>
+        <button
+          type="button"
+          disabled={busy}
+          className={btnPrimary}
+          onClick={() => {
+            onSave({ state: 'applied', appliedAt: date || null, note: note || null })
+            setApplying(false)
+          }}
+        >
           {tc('actions.save')}
         </button>
         <button type="button" className={btnGhost} onClick={() => setApplying(false)}>

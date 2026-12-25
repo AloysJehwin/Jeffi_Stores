@@ -12,6 +12,7 @@ import { useActionToast } from '@/components/admin/kit/toast'
 import { usePrompt } from '@/contexts/ConfirmContext'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { ExportButton } from '@/components/admin/export/ExportButton'
+import { AddListCards, ListCards } from '@/components/admin/widgets/ListCards'
 import { ap } from '@/lib/shared/admin-path'
 import type { ReturnDecision } from '@/lib/marketplace/adapter'
 import type { ReturnRow } from '@/lib/marketplace/console'
@@ -52,6 +53,7 @@ export default function MarketplaceReturns({ channel }: { channel: Channel | 'am
   const toast = useActionToast()
   const prompt = usePrompt()
   const canWrite = useCanWrite(`${channel}_orders`)
+  const cardsOpener = useRef<(() => void) | null>(null)
 
   // Only the latest load lands (open/all switched mid-flight).
   const seq = useRef(0)
@@ -136,6 +138,8 @@ export default function MarketplaceReturns({ channel }: { channel: Channel | 'am
   ]
 
   return (
+    <div className="space-y-4">
+    <ListCards area={`${channel}.returns.kpis`} opener={cardsOpener} className="" />
     <DataTable<ReturnRow>
       rows={rows}
       cols={cols}
@@ -159,6 +163,7 @@ export default function MarketplaceReturns({ channel }: { channel: Channel | 'am
             </button>
           ))}
           </div>
+          <AddListCards opener={cardsOpener} />
           <ExportButton exportKey={`${channel}.returns`} query={`scope=${scopeView}`} />
         </>
       }
@@ -181,5 +186,6 @@ export default function MarketplaceReturns({ channel }: { channel: Channel | 'am
       )}
       empty={{ title: scopeView === 'open' ? t('marketplace.returns.noOpen') : t('marketplace.returns.noneYet'), body: t('marketplace.returns.emptyBody', { channel: name }) }}
     />
+    </div>
   )
 }

@@ -310,7 +310,7 @@
       "perYear": "/tahun",
       "choose": "Pilih",
       "chosen": "Dipilih",
-      "placeholder": "yourbrand atau yourbrand.in",
+      "placeholder": "yourbrand atau yourbrand.com",
       "placeholderAbroad": "yourbrand atau yourbrand.com",
       "aria": "Nama domain",
       "searching": "Mencari…",
@@ -3113,7 +3113,7 @@
       },
       "notProfile": "Sepertinya itu bukan profil {network}.",
       "ownDomain": "Domain Anda sendiri",
-      "ownDomainBody": "Opsional. Dapatkan domain seperti yourbrand.in untuk toko Anda. Kami membelinya dari dompet Anda setelah toko Anda disetujui, memperpanjangnya setiap tahun, dan mengaturnya untuk Anda.",
+      "ownDomainBody": "Opsional. Dapatkan domain seperti yourbrand.com untuk toko Anda. Kami membelinya dari dompet Anda setelah toko Anda disetujui, memperpanjangnya setiap tahun, dan mengaturnya untuk Anda.",
       "pricePerYear": "{price}/tahun",
       "noWhatsapp": "Nomor ini tidak dapat menerima pesan WhatsApp, sehingga situs Anda tidak menampilkan tautan WhatsApp."
     },

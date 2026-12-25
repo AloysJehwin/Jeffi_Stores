@@ -5,6 +5,7 @@ import { PageHeader } from '@/components/admin/kit/layout'
 import { TabActionsHost } from '@/components/admin/channels/ui'
 import { planMix, planSlugs } from '@/lib/tenant-registry'
 import { loadEcomRows } from '@controller/lib/ecom/rows'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 import { EcomHero, PlanMixChart, EcomFilters } from '@controller/components/admin/ecom/EcomUI'
 import { inr } from '@controller/components/admin/ecom/cells'
 import EcomTabs, { ecomTab } from '../_components/EcomTabs'
@@ -44,8 +45,9 @@ export default async function EcomCustomersPage({ searchParams }: { searchParams
       <PageHeader title={t('tenants.title')} description={t('tenants.description')} />
       <EcomTabs base="/tenants" active="list" listLabel={t('tenants.listLabel')} />
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <WidgetArea area="console.tenants.list.hero" kind="blocks" cols={2} className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <EcomHero
+          key="customers"
           label={t('tenants.mrr')}
           value={inr(totals.mrr)}
           note={fleet ? undefined : t('overview.fleetUnknown')}
@@ -58,8 +60,8 @@ export default async function EcomCustomersPage({ searchParams }: { searchParams
             { value: inr(totals.awsMonth), label: t('tenants.tiles.awsCost') },
           ]}
         />
-        <PlanMixChart mix={mix} />
-      </div>
+        <PlanMixChart key="plan_mix" mix={mix} title={t('tenants.planMix.title')} />
+      </WidgetArea>
 
       <EcomFilters plans={plans} />
 

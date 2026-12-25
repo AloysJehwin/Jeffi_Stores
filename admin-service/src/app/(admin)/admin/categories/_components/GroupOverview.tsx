@@ -10,6 +10,7 @@ import { ListFilters, useFilterQuery } from '@/components/admin/kit'
 import { BRAND_ALIASES, BRAND_FIELDS, BRAND_SEARCH } from '@/lib/filters/fields/brands'
 import { CATEGORY_ALIASES, CATEGORY_FIELDS, CATEGORY_SEARCH } from '@/lib/filters/fields/categories'
 import { OverviewTab } from '../../products/_components/catalog-overview'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 import { LoadingOverviewBody, LoadingTableCard } from '../../products/_components/loading-parts'
 import { useStoreKpiFormats } from '@admin/app/(admin)/admin/_insights/kpi-format'
 
@@ -85,7 +86,7 @@ export default function GroupOverview({ dim }: { dim: 'category' | 'brand' }) {
         />
       }
       kpis={d => (
-        <>
+        <WidgetArea area={dim === 'category' ? 'categories.overview.cards' : 'brands.overview.cards'}>
           <Kpi
             label={activeLabel}
             value={count(d.totals.active)}
@@ -105,7 +106,7 @@ export default function GroupOverview({ dim }: { dim: 'category' | 'brand' }) {
           />
           <Kpi label={t('categories.overview.empty')} value={count(d.totals.empty)} sub={t('categories.overview.noProducts')} />
           <Kpi label={t('categories.overview.unused')} value={count(d.totals.unused)} sub={t('categories.overview.noSale')} />
-        </>
+        </WidgetArea>
       )}
       extra={d => (
         <Section title={topTitle}>

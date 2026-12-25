@@ -105,6 +105,7 @@ export default function ReviewFormsOverview() {
             />
           </WidgetArea>
 
+          <WidgetArea area="review_forms.overview.attention" kind="blocks" cols={1} className="space-y-4" outside>
           <AttentionList items={data.attention.map(a => ({ ...a, href: a.href && ap(a.href) }))} />
 
           <Section
@@ -171,6 +172,7 @@ export default function ReviewFormsOverview() {
               ]}
             />
           </Section>
+          </WidgetArea>
         </>
       )}
     </div>

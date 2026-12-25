@@ -1,11 +1,14 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
+import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { AnimatePresence } from 'motion/react'
 import { Inbox, Loader2 } from 'lucide-react'
 import { useToast } from '@/contexts/ToastContext'
 import { ListBusy } from '@/components/admin/kit/list-busy'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
+import { LookIcon, LookNote, useOwnCard, valueSize, valueStyle } from '@controller/components/controller/own-card'
 import type { ShowcaseLead } from '@/lib/showcase/store'
 import { CountUp, Reveal } from '../../../../_ui/motion'
 import LeadCard from './LeadCard'
@@ -72,9 +75,9 @@ export default function LeadsClient({ initial, pageSize, siteId, tenantSlug }: {
   const more = shown < (unreadOnly ? page.unread : page.total)
 
   const summary = [
-    { id: 'toAnswer', value: page.unread, tone: 'org-rose org-burgundy-text' },
-    { id: 'answered', value: Math.max(0, page.total - page.unread), tone: 'org-sage org-sage-text' },
-    { id: 'total', value: page.total, tone: 'org-gold-soft org-gold-text' },
+    { id: 'toAnswer', key: 'to_answer', value: page.unread, tone: 'org-rose org-burgundy-text' },
+    { id: 'answered', key: 'answered', value: Math.max(0, page.total - page.unread), tone: 'org-sage org-sage-text' },
+    { id: 'total', key: 'total', value: page.total, tone: 'org-gold-soft org-gold-text' },
   ]
 
   return (
@@ -82,16 +85,11 @@ export default function LeadsClient({ initial, pageSize, siteId, tenantSlug }: {
       {page.total > 0 && (
         <Reveal>
           {/* i18n-keys: controller.ecom.showcase.leads.summary.* */}
-          <dl className="grid grid-cols-3 gap-2 sm:gap-3">
+          <WidgetArea area="portal.showcase.leads.kpis" className="grid grid-cols-3 gap-2 sm:gap-3">
             {summary.map(x => (
-              <div key={x.id} className={`flex min-w-0 flex-col-reverse justify-end rounded-[1.5rem] p-3 sm:p-5 ${x.tone}`}>
-                <dt className="mt-1 break-words text-xs font-semibold text-foreground-secondary">{t(`showcase.leads.summary.${x.id}`)}</dt>
-                <dd className="font-display text-2xl font-black leading-none [overflow-wrap:anywhere] sm:text-4xl">
-                  <CountUp value={x.value} />
-                </dd>
-              </div>
+              <SummaryStat key={x.key} label={t(`showcase.leads.summary.${x.id}`)} value={x.value} tone={x.tone} />
             ))}
-          </dl>
+          </WidgetArea>
         </Reveal>
       )}
 
@@ -163,6 +161,35 @@ export default function LeadsClient({ initial, pageSize, siteId, tenantSlug }: {
           </button>
         </div>
       )}
+    </div>
+  )
+}
+
+/** One count above the list. Drawn bottom up: what comes first in the markup sits lowest. */
+function SummaryStat({ label, value, tone, sub }: { label: string; value: number; tone: string; sub?: ReactNode }) {
+  const { look, attrs } = useOwnCard()
+  const cls = `flex min-w-0 flex-col-reverse justify-end rounded-[1.5rem] p-3 sm:p-5 ${tone}`
+  const inner = (
+    <>
+      {look?.after}
+      {sub && !look?.hideSub && <p className="mt-0.5 break-words text-xs text-foreground-muted">{sub}</p>}
+      <p className="mt-1 break-words text-xs font-semibold text-foreground-secondary">
+        <LookIcon look={look} />
+        {label}
+        <LookNote look={look} />
+      </p>
+      <p className={`font-display ${valueSize(look, 'text-2xl', 'text-xl', 'text-3xl')} font-black leading-none [overflow-wrap:anywhere] ${valueSize(look, 'sm:text-4xl', 'sm:text-3xl', 'sm:text-5xl')}`} style={valueStyle(look)}>
+        <CountUp value={value} />
+      </p>
+    </>
+  )
+  return look?.href ? (
+    <Link href={look.href} {...attrs} className={cls}>
+      {inner}
+    </Link>
+  ) : (
+    <div {...attrs} className={cls}>
+      {inner}
     </div>
   )
 }

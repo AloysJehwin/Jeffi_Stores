@@ -73,6 +73,15 @@ describe('toE164 elsewhere', () => {
 
   it("drops the (0) written into an international number", () => {
     expect(toE164('+44 (0)7911 123456', 'GB')).toBe('+447911123456')
+    expect(toE164('0044 (0)20 7946 0000', 'IT')).toBe('+442079460000')
+    expect(toE164('(0)30 23125001', 'DE')).toBe('+493023125001')
+  })
+
+  it('keeps the 0 of an Italian (0), which belongs to the number', () => {
+    expect(toE164('+39 (0)6 12345678', 'DE')).toBe('+390612345678')
+    expect(toE164('0039 (0)6 12345678', 'IT')).toBe('+390612345678')
+    expect(toE164('(0)6 12345678', 'it')).toBe('+390612345678')
+    expect(toE164('+378 (0)549 123456', 'IT')).toBe('+3780549123456')
   })
 
   it('is null for no number', () => {

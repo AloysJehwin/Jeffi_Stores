@@ -17,7 +17,7 @@ import { MixCard, RevenueCard } from './_board/Growth'
 import { CohortHeatmap, RfmGrid } from './_board/Retention'
 import { HealthCard, TopCustomers, ValueSpread } from './_board/Value'
 import { ChannelsCard, GeographyCard, SignupsCard } from './_board/Acquisition'
-import { B2bCard, IntentCard, ReachCard, ServiceCard } from './_board/Engagement'
+import { B2bCard, IntentCard, ReachCard, ServiceCard, hasB2b } from './_board/Engagement'
 import { ActivityCard, SegmentsCard } from './_board/People'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
@@ -84,19 +84,21 @@ export default function CrmBoard({ initial, initialInsights, initialSnapshot }: 
       {error && <Banner ok={false}>{error}</Banner>}
 
       <div data-tour="crm.kpis" className={`space-y-3 ${fade}`}>
-        <Hero data={data} />
+        <WidgetArea area="crm.board.hero" kind="blocks" cols={1}>
+          <Hero data={data} />
+        </WidgetArea>
         <KpiBand data={data} />
       </div>
 
       <BoardSection title={t('crmBoard.sections.act')} hint={t('crmBoard.sections.actHint')}>
-        <div data-tour="crm.actNow" className="grid gap-3 lg:grid-cols-5">
+        <WidgetArea area="crm.board.act" kind="blocks" cols={2} tour="crm.actNow" className="grid gap-3 lg:grid-cols-5">
           <div className="min-w-0 lg:col-span-3">
             <ActNow trends={data.attention} people={insights?.attention ?? []} tasks={snapshot.tasks} />
           </div>
           <div className="min-w-0 lg:col-span-2">
             <Watchlist snapshot={snapshot} />
           </div>
-        </div>
+        </WidgetArea>
       </BoardSection>
 
       <BoardSection title={t('crmBoard.sections.growth')} hint={periodText(data.period, locale, t)}>
@@ -113,13 +115,12 @@ export default function CrmBoard({ initial, initialInsights, initialSnapshot }: 
       </BoardSection>
 
       <BoardSection title={t('crmBoard.sections.value')}>
-        <div data-tour="crm.value" className={`grid gap-3 xl:grid-cols-5 ${fade}`}>
-          <TopCustomers rows={data.topCustomers} period={period} className="h-full xl:col-span-3" />
-          <div className="grid min-w-0 gap-3 md:grid-cols-2 xl:col-span-2 xl:grid-cols-1">
-            <HealthCard health={snapshot.health} factors={insights?.health ?? null} />
-            <ValueSpread economics={insights?.economics ?? null} />
-          </div>
-        </div>
+        {/* One grid for the three cards: a rearranged area drops its own classes, so an inner column would lose its span. */}
+        <WidgetArea area="crm.board.value" kind="blocks" cols={2} tour="crm.value" className={`grid gap-3 md:grid-cols-2 xl:grid-cols-5 ${fade}`}>
+          <TopCustomers rows={data.topCustomers} period={period} className="h-full md:col-span-2 xl:col-span-3 xl:row-span-2" />
+          <HealthCard health={snapshot.health} factors={insights?.health ?? null} className="xl:col-span-2" />
+          <ValueSpread economics={insights?.economics ?? null} className="xl:col-span-2" />
+        </WidgetArea>
       </BoardSection>
 
       <BoardSection title={t('crmBoard.sections.sources')}>
@@ -133,21 +134,25 @@ export default function CrmBoard({ initial, initialInsights, initialSnapshot }: 
       {insights && (
         <BoardSection title={t('crmBoard.sections.engagement')} hint={windowHint}>
           <div className={`space-y-3 ${fade}`}>
-            <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+            <WidgetArea area="crm.board.engagement" kind="blocks" cols={3} className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
               <ReachCard reach={insights.reach} />
               <IntentCard intent={insights.intent} searches={insights.topSearches} />
               <ServiceCard service={insights.service} lowReviews={insights.lowReviews.length} />
-            </div>
-            <B2bCard b2b={insights.b2b} />
+            </WidgetArea>
+            {hasB2b(insights.b2b) && (
+              <WidgetArea area="crm.board.b2b" kind="blocks" cols={1}>
+                <B2bCard b2b={insights.b2b} />
+              </WidgetArea>
+            )}
           </div>
         </BoardSection>
       )}
 
       <BoardSection title={t('crmBoard.sections.segments')}>
-        <div data-tour="crm.segments" className="grid gap-3 lg:grid-cols-5">
+        <WidgetArea area="crm.board.segments" kind="blocks" cols={2} tour="crm.segments" className="grid gap-3 lg:grid-cols-5">
           <SegmentsCard segments={snapshot.segments} tags={snapshot.topTags} className="h-full lg:col-span-3" />
           <ActivityCard snapshot={snapshot} className="h-full lg:col-span-2" />
-        </div>
+        </WidgetArea>
       </BoardSection>
     </div>
   )

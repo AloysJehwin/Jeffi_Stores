@@ -190,8 +190,9 @@ export function SplitRow({
     `min-w-0 ${which === 'wide' ? c.wide : ''} ${scroll === which ? c.scroll : c.side}`
   const w = <div className={box('wide')}>{wide}</div>
   const n = <div className={box('narrow')}>{narrow}</div>
+  // data-split names the first side: a WidgetArea finds the two cards of a row a server page has already written out.
   return (
-    <div className={`${c.grid} ${className}`}>
+    <div data-split={narrowFirst ? 'narrow' : 'wide'} className={`${c.grid} ${className}`}>
       {narrowFirst ? n : w}
       {narrowFirst ? w : n}
     </div>

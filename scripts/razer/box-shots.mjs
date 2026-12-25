@@ -8,6 +8,7 @@ import net from 'node:net'
 import path from 'node:path'
 import { createRequire } from 'node:module'
 import { slot, ROOT, SECRET, TOOLS, EDGE, ROOT_DOMAIN, SLUG, ABROAD, HOSTS, hostsOf, MAILPIT, OWNER, RUNNER, PLAYWRIGHT, log, die, sleep, sh, ok, slugOf, readJson, writeJson, mins, checkBranch, lockOrSay, previewAlive, previewDied, tombOf, previewFile, touchPreview, previews } from './box-lib.mjs'
+import { phoneFacts } from './box-audit.mjs'
 
 // ── the local edge: https for the test store's hosts on the box, as live's edge would, cert header included ─────────
 export function edgeTls() {
@@ -393,7 +394,7 @@ export async function cmdShots(a) {
   const o = { widths: '375,360,412,768', dest: `x-${Date.now()}` }
   for (let i = 0; i < a.length; i++) {
     const k = a[i].replace(/^--/, '')
-    if (['full', 'no-full', 'fresh-login', 'guest', 'deployed-api', 'tour', 'abroad', 'mirrored'].includes(k)) o[k] = true
+    if (['full', 'no-full', 'fresh-login', 'guest', 'deployed-api', 'tour', 'abroad', 'mirrored', 'audit', 'no-pictures'].includes(k)) o[k] = true
     else o[k] = a[++i]
   }
   const app = o.app
@@ -417,7 +418,8 @@ export async function cmdShots(a) {
   } else if (o.base) base = o.base.replace(/\/$/, '')
   const dir = `${ROOT}/shots/${o.dest.replace(/[^A-Za-z0-9._-]/g, '')}`
   fs.mkdirSync(dir, { recursive: true })
-  const freeSlot = await slot(`${app} ${o.paths.slice(0, 60)}`, 'shots')
+  // Pictures of a preview start in less room: a console preview's own share leaves 1.8 GB, and a queue would outlast its idle time.
+  const freeSlot = await slot(`${app} ${o.paths.slice(0, 60)}`, 'shots', o.base?.startsWith('preview:') ? { gb: 1.5, why: '' } : undefined)
   if (o['deployed-api'] && !Object.keys(routes).length) die('--deployed-api goes with --base preview:<branch>')
   // The business app's own API is only /api/health and /ready: its sign-in and data calls are served by the store's
   // other services, which a preview doesn't run.
@@ -566,8 +568,9 @@ export async function cmdShots(a) {
             return { scrollWidth: document.documentElement.scrollWidth, height: document.documentElement.scrollHeight, vw, wide, unclipped, title: document.title, links: [...new Set(own)].slice(0, 400) }
           })
           await sleep(Number(o.wait || 400))
-          await page.screenshot({ path: `${dir}/${name}`, fullPage: !o['no-full'], timeout: 120000 })
-          const r = { file: name, path: p, width: w, status: res?.status() ?? null, url: page.url(), ms: Date.now() - t, overflowX: info.scrollWidth > info.vw ? `${info.scrollWidth} > ${info.vw}` : null, wide: info.wide, unclipped: info.unclipped, height: info.height, ...(errors.length ? { console: errors } : {}) }
+          const audit = o.audit && !rtl ? await page.evaluate(phoneFacts) : null
+          if (!o['no-pictures']) await page.screenshot({ path: `${dir}/${name}`, fullPage: !o['no-full'], timeout: 120000 })
+          const r = { file: name, path: p, width: w, status: res?.status() ?? null, url: page.url(), ms: Date.now() - t, overflowX: info.scrollWidth > info.vw ? `${info.scrollWidth} > ${info.vw}` : null, wide: info.wide, unclipped: info.unclipped, height: info.height, ...(audit ? { audit } : {}), ...(errors.length ? { console: errors } : {}) }
           if (turned) {
             const boxes = await page.evaluate(boxesOnPage)
             if (!rtl) asRead = boxes

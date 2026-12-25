@@ -143,7 +143,7 @@ export const STEPS: SetupStep[] = [
     why: 'Printed on every invoice and quotation so customers can pay by bank transfer.',
     scope: 'settings:read',
     href: '/admin/settings/site-controls?tab=store',
-    // Abroad no Indian bank account (IFSC) goes on the invoice: the prefix and seal are the whole step.
+    // Abroad the bank account on papers is optional: the prefix and seal are the whole step.
     abroad: {
       textId: 'invoice-setup-abroad',
       title: 'Invoice prefix and seal',

@@ -13,7 +13,9 @@ import { ap } from '@/lib/shared/admin-path'
 import { queryOne } from '@/lib/shared/db'
 import ReferralSettingsForm from './ReferralSettingsForm'
 import { ExportButton } from '@/components/admin/export/ExportButton'
-import ProgramSection, { PROGRAMS_PATH, Stat, filterButtonClass, filterInputClass } from './ProgramSection'
+import ProgramSection, { PROGRAMS_PATH, filterButtonClass, filterInputClass } from './ProgramSection'
+import { Stat } from './ProgramStat'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 import { getStoreFormatters } from '@/lib/i18n/store-formatters'
 import Ltr from '@/components/ui/Ltr'
 
@@ -196,7 +198,7 @@ export default async function ReferralProgram({ host, query }: { host: string; q
       }
       siteControlsHref={ap('/admin/settings/site-controls', host)}
     >
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <WidgetArea area="customer_programs.referrals.kpis" className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <Stat
           label={t('programs.referrals.friendsJoined')}
           value={number(stats.signups - stats.byStatus.rejected)}
@@ -205,7 +207,7 @@ export default async function ReferralProgram({ host, query }: { host: string; q
         <Stat label={t('programs.rewarded')} value={number(stats.byStatus.rewarded)} />
         <Stat label={t('programs.referrals.pointsPaid')} value={number(stats.pointsPaid)} hint={t('programs.referrals.pointsPaidHint')} />
         <Stat label={t('programs.referrals.rejected')} value={number(stats.byStatus.rejected)} hint={t('programs.referrals.rejectedHint')} />
-      </div>
+      </WidgetArea>
 
       <p className="text-sm text-foreground-secondary">
         {t.rich('programs.referrals.inviteState', {

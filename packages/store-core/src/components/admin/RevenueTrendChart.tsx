@@ -7,6 +7,7 @@ import { signOf } from '@/components/admin/kit/format'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import type { RevenueTrend } from '@/lib/queries'
 import AdminSelect from '@/components/admin/AdminSelect'
+import { useOwnCard } from '@/components/admin/kit/own-card'
 import { useLiveRefresh } from '@/lib/client/live-refresh'
 
 // Hand-rolled inline-SVG multi-line chart (no charting library — matches the house style in
@@ -39,6 +40,7 @@ export default function RevenueTrendChart({ data: initial, query = '' }: { data:
   const [period, setPeriod] = useState('12m')
   const [loading, setLoading] = useState(false)
   const [hover, setHover] = useState<number | null>(null)
+  const { attrs, note, titleIcon } = useOwnCard()
   // A refresh brings the server's 12 months again; another period reads again quietly on a live refresh.
   const [seen, setSeen] = useState(initial)
   if (seen !== initial) {
@@ -87,9 +89,13 @@ export default function RevenueTrendChart({ data: initial, query = '' }: { data:
   }
 
   return (
-    <div className="bg-surface-elevated border border-border-default rounded-xl p-4 sm:p-5 h-full flex flex-col overflow-hidden">
+    <div {...attrs} className="bg-surface-elevated border border-border-default rounded-xl p-4 sm:p-5 h-full flex flex-col overflow-hidden">
       <div className="flex items-center justify-between mb-2 flex-shrink-0 gap-2">
-        <p className="text-sm font-semibold text-foreground">{t('revenueChart.title')}</p>
+        <p className="text-sm font-semibold text-foreground">
+          {titleIcon}
+          {t('revenueChart.title')}
+          {note}
+        </p>
         <div className="flex items-center gap-1.5">
           <span className="text-xs text-foreground-muted hidden sm:inline">{t('revenueChart.bySource')}</span>
           <AdminSelect

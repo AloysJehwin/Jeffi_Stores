@@ -1,11 +1,9 @@
-import { documentUrl } from '../../lib/customer-links'
 import { NextRequest, NextResponse } from '../../next'
 import { requireAdminScope } from '../../auth'
 import { queryOne, queryMany, query } from '@jeffi/tenancy'
 import { taxPaperRows } from '@jeffi/gst'
 import { stackDiscounts, applyDiscount, lineItemExGst } from '../../lib/pricing'
 import { roundStoreLine } from '../../lib/doc-region'
-import { sendRfqConvertedToQuotationEmail } from '../../lib/mail-business'
 import { lockNewDraft } from '../../lib/draft-locks'
 import { unitDefaultOrderSql, unitScopeSql } from '@jeffi/api-contracts'
 import { chargesGst, getStoreRegion, quoteNumberPrefix } from '../../lib/store-region'
@@ -297,7 +295,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     )
   }
 
-  const due = (await taxPaperRows({ query }, 'quotations', qt!.id, region))?.total_amount ?? total
+  await taxPaperRows({ query }, 'quotations', qt!.id, region)
 
   await query(`UPDATE business_rfqs SET status='converted', converted_quotation_id=$1, updated_at=NOW() WHERE id=$2`, [
     qt!.id,
@@ -306,18 +304,6 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   // The draft quotation belongs to the admin who converted the RFQ.
   await lockNewDraft(admin, 'quotation', qt!.id)
 
-  // Notify business user. A quotation without a price yet waits: finalising it sends its own mail.
-  if (rfq.email && qt?.view_token && due > 0) {
-    const viewUrl = await documentUrl('quotation', qt.view_token)
-    sendRfqConvertedToQuotationEmail(
-      rfq.email,
-      rfq.company_name || `${rfq.first_name} ${rfq.last_name}`.trim() || rfq.email,
-      rfq.rfq_number,
-      qt.quote_number,
-      Number(due.toFixed(2)),
-      viewUrl
-    ).catch(() => {})
-  }
-
+  // The buyer hears of it when the draft is finalised: that sends the mail.
   return NextResponse.json({ quotationId: qt!.id, quoteNumber: qt!.quote_number })
 }

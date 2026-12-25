@@ -87,7 +87,7 @@ export const HOW_TO: Record<string, HowTo> = {
       'Access to that domain’s DNS settings',
     ],
     steps: [
-      'Decide the address. A subdomain such as www.yourbrand.in is the simplest; the bare domain (yourbrand.in) works too.',
+      'Decide the address. A subdomain such as www.yourbrand.com is the simplest; the bare domain (yourbrand.com) works too.',
       'Owner portal → Domains → add the domain.',
       'At your DNS provider, add the TXT record shown (name _jeffi.<your domain>). It proves you own the domain.',
       'Add the pointing record shown: a CNAME for a subdomain, or an A record to the IP shown for the bare domain.',

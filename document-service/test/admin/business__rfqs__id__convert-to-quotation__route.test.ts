@@ -21,10 +21,6 @@ vi.mock('@/lib/catalog/pricing', () => ({
   lineItemExGst: vi.fn(),
 }))
 
-vi.mock('@/lib/shared/email-business', () => ({
-  sendRfqConvertedToQuotationEmail: vi.fn(),
-}))
-
 // India unless a test names another store.
 vi.mock('../../src/lib/store-region', async importOriginal => {
   const real = await importOriginal<typeof import('../../src/lib/store-region')>()
@@ -41,7 +37,6 @@ import { getStoreRegion } from '../../src/lib/store-region'
 import { TAXED_US, taxReads, taxedTotal } from './_taxed'
 import { requireAdminScope } from '@/lib/auth/jwt'
 import { queryOne, queryMany, query } from '@/lib/shared/db'
-import { sendRfqConvertedToQuotationEmail } from '@/lib/shared/email-business'
 import { stackDiscounts, applyDiscount, lineItemExGst } from '@/lib/catalog/pricing'
 
 // ---------------------------------------------------------------------------
@@ -131,7 +126,6 @@ describe('POST /api/admin/business/rfqs/[id]/convert-to-quotation', () => {
     vi.mocked(stackDiscounts).mockReturnValue(10)
     vi.mocked(applyDiscount).mockImplementation((price: number, pct: number) => price * (1 - pct / 100))
     vi.mocked(lineItemExGst).mockReturnValue(180)
-    vi.mocked(sendRfqConvertedToQuotationEmail).mockResolvedValue(undefined as any)
 
     vi.mocked(queryOne)
       // rfq lookup
@@ -264,30 +258,12 @@ describe('POST /api/admin/business/rfqs/[id]/convert-to-quotation', () => {
     expect(res.status).toBe(200)
   })
 
-  // --- Email notification ---
-
-  it('sends quotation email when view_token is present', async () => {
-    await POST(postReq(), { params: Promise.resolve({ id: RFQ_ID }) })
-    expect(sendRfqConvertedToQuotationEmail).toHaveBeenCalledWith(
-      BASE_RFQ.email,
-      BASE_RFQ.company_name,
-      BASE_RFQ.rfq_number,
-      QUOTATION_ROW.quote_number,
-      expect.any(Number),
-      expect.stringContaining('tok-abc123')
-    )
-  })
-
-  it('skips email when view_token is absent', async () => {
-    vi.mocked(queryOne).mockReset()
-    vi.mocked(queryOne)
-      .mockResolvedValueOnce(BASE_RFQ as any)
-      .mockResolvedValueOnce(null as any)
-      .mockResolvedValueOnce({ max_seq: '0' } as any)
-      .mockResolvedValueOnce({ ...QUOTATION_ROW, view_token: null } as any)
-
-    await POST(postReq(), { params: Promise.resolve({ id: RFQ_ID }) })
-    expect(sendRfqConvertedToQuotationEmail).not.toHaveBeenCalled()
+  it('tells the buyer nothing of the draft: finalising it sends the mail', async () => {
+    const fetch = vi.fn()
+    vi.stubGlobal('fetch', fetch)
+    expect((await POST(postReq(), { params: Promise.resolve({ id: RFQ_ID }) })).status).toBe(200)
+    expect(fetch).not.toHaveBeenCalled()
+    vi.unstubAllGlobals()
   })
 
   // --- Address parsing edge cases ---
@@ -326,13 +302,10 @@ describe('POST /api/admin/business/rfqs/[id]/convert-to-quotation', () => {
     vi.mocked(query).mockImplementation(reads as any)
     expect((await POST(postReq(), { params: Promise.resolve({ id: RFQ_ID }) })).status).toBe(200)
     expect(taxedTotal(reads, 'quotations')).toEqual({ id: 'qt-uuid-1', total: 107.25 })
-    // The mail names what is asked, tax included.
-    expect(vi.mocked(sendRfqConvertedToQuotationEmail).mock.calls[0][4]).toBe(107.25)
   })
 
   it('without a list price or a price asked for, quotes what the shop sells it at, less their own discount', async () => {
     const quoted = async (item: object) => {
-      vi.mocked(sendRfqConvertedToQuotationEmail).mockClear()
       vi.mocked(query).mockClear()
       vi.mocked(lineItemExGst).mockImplementation((qty, rate, pct) => qty * rate * (1 - pct / 100))
       vi.mocked(queryOne).mockReset()
@@ -342,14 +315,14 @@ describe('POST /api/admin/business/rfqs/[id]/convert-to-quotation', () => {
         .mockResolvedValueOnce([{ ...RFQ_ITEMS[0], requested_price: null, product_mrp: null, product_price: null, product_discount_pct: '20', ...item }] as any)
       expect((await POST(postReq(), { params: Promise.resolve({ id: RFQ_ID }) })).status).toBe(200)
       const line = vi.mocked(query).mock.calls.find(c => String(c[0]).includes('INSERT INTO quotation_items'))![1] as unknown[]
-      return { rate: line[9], discount: line[10], mailed: vi.mocked(sendRfqConvertedToQuotationEmail).mock.calls[0]?.[4] }
+      return { rate: line[9], discount: line[10] }
     }
     // 2 × 100 before tax, less 10%, with 18% GST; the product's own 20% is in its price already.
-    expect(await quoted({ product_price: '100', product_incl: '118' })).toEqual({ rate: 100, discount: 10, mailed: 212.4 })
-    expect(await quoted({ product_incl: '118' })).toEqual({ rate: 100, discount: 10, mailed: 212.4 })
-    expect(await quoted({ product_price: '100', variant_price: '50', unit_factor: '10' })).toEqual({ rate: 500, discount: 10, mailed: 1062 })
-    // Nothing known yet: the quotation waits for its price, and so does the buyer.
-    expect(await quoted({})).toEqual({ rate: 0, discount: 10, mailed: undefined })
+    expect(await quoted({ product_price: '100', product_incl: '118' })).toEqual({ rate: 100, discount: 10 })
+    expect(await quoted({ product_incl: '118' })).toEqual({ rate: 100, discount: 10 })
+    expect(await quoted({ product_price: '100', variant_price: '50', unit_factor: '10' })).toEqual({ rate: 500, discount: 10 })
+    // Nothing known yet: the quotation waits for its price.
+    expect(await quoted({})).toEqual({ rate: 0, discount: 10 })
   })
 
   it('handles address without pincode', async () => {

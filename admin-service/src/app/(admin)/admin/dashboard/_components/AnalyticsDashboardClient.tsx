@@ -18,6 +18,7 @@ import ProductInsights from './ProductInsights'
 import GrowthInsights from './GrowthInsights'
 import { SectionLink } from './SectionLink'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
+import { LabelRow, sizeOf, useOwnCard } from '@/components/admin/kit/own-card'
 import { TIME_ZONE, zonedToday } from '@jeffi/i18n'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
@@ -60,15 +61,28 @@ function NowTag() {
 
 function KpiCard({ label, value, pct, spark, vsLabel, href }: { label: string; value: string; pct?: number | null; spark?: number[]; vsLabel: string; href?: string }) {
   const t = useTranslations('admin.core')
+  // The DashCard takes the slot; the rest of the look is drawn here.
+  const { look, valueStyle, note, icon } = useOwnCard()
+  href = look?.href ?? href
+  const delta = pct !== undefined && !look?.hideDelta
+  const vs = !look?.hideDelta && !look?.hideSub
   const body = (
     <div className="flex items-end justify-between gap-2">
       <div className="min-w-0">
-        <p className="text-xs font-medium text-foreground-muted">{label}</p>
-        <p className="mt-1 text-[22px] font-semibold leading-8 tracking-tight tabular-nums text-foreground sm:text-[28px] [overflow-wrap:anywhere]">{value}</p>
-        <p className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] text-foreground-muted">
-          {pct !== undefined && <DeltaChip value={pct} />}
-          <span>{vsLabel}</span>
-        </p>
+        <LabelRow icon={icon}>
+          <p className="text-xs font-medium text-foreground-muted">
+            {label}
+            {note}
+          </p>
+        </LabelRow>
+        <p className={`mt-1 ${sizeOf(look, ['text-lg', 'text-[22px]', 'text-[28px]'])} font-semibold leading-8 tracking-tight tabular-nums text-foreground ${sizeOf(look, ['sm:text-[22px]', 'sm:text-[28px]', 'sm:text-[32px]'])} [overflow-wrap:anywhere]`} style={valueStyle}>{value}</p>
+        {(delta || vs) && (
+          <p className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] text-foreground-muted">
+            {delta && <DeltaChip value={pct} />}
+            {vs && <span>{vsLabel}</span>}
+          </p>
+        )}
+        {look?.after}
       </div>
       {spark && spark.length > 1 && <Sparkline values={spark} width={96} height={32} ariaLabel={t('dashboard.trend', { label })} className="hidden shrink-0 sm:block" />}
     </div>
@@ -83,18 +97,31 @@ function KpiCard({ label, value, pct, spark, vsLabel, href }: { label: string; v
 }
 
 function QuietStat({ label, value, sub, href }: { label: string; value: string; sub?: string; href?: string }) {
+  const { look, attrs, valueStyle, note, titleIcon } = useOwnCard()
+  href = look?.href ?? href
+  if (look?.hideSub) sub = undefined
   const inner = (
     <>
-      <span className="text-foreground-muted">{label}</span> <span className="font-semibold tabular-nums text-foreground">{value}</span>
+      <span className="text-foreground-muted">
+        {titleIcon}
+        {label}
+        {note}
+      </span>{' '}
+      <span className={`font-semibold tabular-nums text-foreground${sizeOf(look, [' text-[11px]', '', ' text-sm'])}`} style={valueStyle}>
+        {value}
+      </span>
       {sub && <span className="text-foreground-muted"> · {sub}</span>}
+      {look?.after}
     </>
   )
   return href ? (
-    <Link href={href} className="text-xs hover:underline">
+    <Link {...attrs} href={href} className="text-xs hover:underline">
       {inner}
     </Link>
   ) : (
-    <span className="text-xs">{inner}</span>
+    <span {...attrs} className="text-xs">
+      {inner}
+    </span>
   )
 }
 
@@ -427,7 +454,7 @@ export default function AnalyticsDashboardClient({
         <GroupLabel title={t('dashboard.groups.product.title')} hint={t('dashboard.groups.product.hint')} />
         <ProductInsights data={data} host={host} />
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <WidgetArea area="dashboard.lists" kind="blocks" cols={2} className="grid grid-cols-1 md:grid-cols-2 gap-3">
           <DashCard title={t('dashboard.top.products')} action={<SectionLink href={ap('/admin/products', host)} label={t('dashboard.links.allProducts')} />}>
             <ListRows
               rows={period.topProducts.map((p, i) => ({
@@ -450,7 +477,7 @@ export default function AnalyticsDashboardClient({
               }))}
             />
           </DashCard>
-        </div>
+        </WidgetArea>
 
         <GroupLabel title={t('dashboard.groups.growth.title')} hint={t('dashboard.groups.growth.hint')} />
         <GrowthInsights data={data} host={host} />

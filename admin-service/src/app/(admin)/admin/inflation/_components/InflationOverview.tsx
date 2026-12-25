@@ -7,6 +7,7 @@ import { CardTable as Table } from '@/components/admin/kit/card-table'
 import { delta } from '@/lib/overview/period'
 import type { AttentionItem } from '@/components/admin/overview/kit'
 import { OverviewTab } from '../../products/_components/catalog-overview'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 import InflationOverviewSkeleton from './InflationOverviewSkeleton'
 import { useStoreKpiFormats } from '@admin/app/(admin)/admin/_insights/kpi-format'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
@@ -51,7 +52,7 @@ export default function InflationOverview() {
       endpoint="/api/admin/inflation/overview"
       skeleton={<InflationOverviewSkeleton />}
       kpis={d => (
-        <>
+        <WidgetArea area="inflation.overview.cards">
           <Kpi
             label={t('inflation.kpi.runs')}
             value={count(d.current.runs)}
@@ -76,7 +77,7 @@ export default function InflationOverview() {
             sub={d.lastRun ? `${d.lastRun.categoryName} ${percent(d.lastRun.percentage)}` : undefined}
           />
           <Kpi label={t('inflation.kpi.notRepriced')} value={count(d.staleCount)} sub={t('inflation.staleSub')} />
-        </>
+        </WidgetArea>
       )}
       extra={d => (
         <Section title={t('inflation.recentRuns')}>

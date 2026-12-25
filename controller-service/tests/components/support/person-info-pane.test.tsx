@@ -5,7 +5,7 @@ import PersonInfoPane from '@controller/components/controller/support/PersonInfo
 import { tenant360 } from './tenant360-fixtures'
 import { contactPane, leadPerson, personDetail, teamConv } from './support-fixtures'
 
-vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }) }))
+vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }), useSearchParams: () => new URLSearchParams() }))
 vi.mock('next/link', () => ({ default: ({ href, children, ...rest }: { href: string; children?: ReactNode }) => createElement('a', { href, ...rest }, children) }))
 
 const fetchMock = vi.fn<(...a: any[]) => any>()

@@ -353,13 +353,6 @@
       "thanks": "Thank you for your supply.",
       "subject": "Goods Receipt Confirmation — PO {number} ({status})"
     },
-    "rfq": {
-      "kicker": "Business Portal",
-      "title": "Quotation {number} ready",
-      "intro": "Your RFQ {rfq} has been reviewed and a quotation has been prepared for you.",
-      "review": "Please review the quotation. If you have any questions, just reply to this email.",
-      "subject": "Quotation {number} ready — {brand}"
-    },
     "supplierCode": "Supplier code: {code}"
   },
   "platform": {

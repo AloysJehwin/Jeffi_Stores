@@ -7793,7 +7793,7 @@
     "invalidId": "Item ini memiliki ID yang tidak valid dan tidak akan disimpan."
   },
   "productAddons": {
-    "servicesIntro": "Layanan berbayar yang dapat ditambahkan pembeli ke produk ini, seperti pemasangan atau instalasi. Setiap layanan ditagih sebagai baris tersendiri dengan GST-nya sendiri.",
+    "servicesIntro": "Layanan berbayar yang dapat ditambahkan pembeli ke produk ini, seperti pemasangan atau instalasi. Setiap layanan ditagih sebagai baris tersendiri.",
     "warrantyIntro": "Paket garansi tambahan atau jaminan yang dijual bersama produk ini, ditagih sebagai baris tersendiri.",
     "noServices": "Belum ada layanan.",
     "noWarranty": "Belum ada paket garansi atau jaminan.",
@@ -7804,7 +7804,7 @@
     "serviceNamePlaceholder": "mis. Pemasangan",
     "planNamePlaceholder": "mis. Garansi tambahan 2 tahun",
     "description": "Deskripsi (opsional)",
-    "price": "Harga termasuk GST (₹)",
+    "price": "Harga",
     "exGst": "₹{amount} belum termasuk GST",
     "gst": "GST %",
     "sac": "Kode SAC",

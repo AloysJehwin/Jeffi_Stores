@@ -1,8 +1,9 @@
 'use client'
 
 import { useLocale, useTranslations } from 'next-intl'
-import { Badge, Kpi, KpiGrid, Section, Table, count, type Col } from '@/components/admin/channels/ui'
+import { Badge, Kpi, Section, Table, count, type Col } from '@/components/admin/channels/ui'
 import { CHART_MUTED, chartColor } from '@/components/admin/traffic/charts'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 import { GrowBars, GrowHBars } from './charts'
 import type { ShowcaseRealtime } from '@/lib/traffic/showcase-types'
 import { Note, countryName, serverLabel, targetLabel, whenText, type T } from './shared'
@@ -76,25 +77,27 @@ export default function RealtimeTab({ data }: { data: ShowcaseRealtime }) {
   ]
   return (
     <div className="space-y-5">
-      <KpiGrid>
-        <Kpi label={t('showcase.analytics.realtime.visitorsNow')} value={count(data.activeSessions)} sub={last30} highlight />
-        <Kpi label={t('showcase.analytics.cols.pageViews')} value={count(data.pageviews)} sub={last30} />
-        <Kpi label={contactTaps} value={count(data.sessions.filter(s => s.contacted).length)} sub={last30} />
-        <Kpi label={enquiries} value={count(data.leads.length)} sub={t('showcase.analytics.realtime.last24')} />
-      </KpiGrid>
+      <WidgetArea area="portal.showcase.analytics.realtime.kpis">
+        <Kpi key="visitors_now" label={t('showcase.analytics.realtime.visitorsNow')} value={count(data.activeSessions)} sub={last30} highlight />
+        <Kpi key="page_views" label={t('showcase.analytics.cols.pageViews')} value={count(data.pageviews)} sub={last30} />
+        <Kpi key="contact_taps" label={contactTaps} value={count(data.sessions.filter(s => s.contacted).length)} sub={last30} />
+        <Kpi key="enquiries" label={enquiries} value={count(data.leads.length)} sub={t('showcase.analytics.realtime.last24')} />
+      </WidgetArea>
 
-      <Section title={t('showcase.analytics.realtime.perMinute')}>
-        <GrowBars rows={data.perMinute} label={r => r.minute} series={[{ key: 'views', label: t('showcase.analytics.cols.views'), color: chartColor(2) }]} height={100} />
-      </Section>
+      <WidgetArea area="portal.showcase.analytics.realtime.trend" kind="blocks" cols={1}>
+        <Section key="per_minute" title={t('showcase.analytics.realtime.perMinute')}>
+          <GrowBars rows={data.perMinute} label={r => r.minute} series={[{ key: 'views', label: t('showcase.analytics.cols.views'), color: chartColor(2) }]} height={100} />
+        </Section>
+      </WidgetArea>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        <Section title={t('showcase.analytics.realtime.whereFrom')}>
+      <WidgetArea area="portal.showcase.analytics.realtime.charts" kind="blocks" cols={2} className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <Section key="where_from" title={t('showcase.analytics.realtime.whereFrom')}>
           <GrowHBars empty={t('showcase.analytics.realtime.nobody')} color={CHART_MUTED} rows={data.sources.map(s => ({ key: s.key, label: serverLabel(t, s.key), value: s.sessions }))} />
         </Section>
-        <Section title={t('showcase.analytics.realtime.whatDid')}>
+        <Section key="what_did" title={t('showcase.analytics.realtime.whatDid')}>
           <Table rows={data.events} cols={evCols} rowKey={r => `${r.at}|${r.type}|${r.target}|${r.label}`} empty={t('showcase.analytics.realtime.noActivity')} />
         </Section>
-      </div>
+      </WidgetArea>
 
       <Section title={t('showcase.analytics.realtime.visitors30')}>
         <Table rows={data.sessions} cols={sessCols} rowKey={r => r.sessionId} empty={t('showcase.analytics.realtime.noVisits30')} />
