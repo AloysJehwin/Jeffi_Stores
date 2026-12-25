@@ -60,6 +60,8 @@ export async function uniqueProductSlug(db: Exec, name: string, excludeId?: stri
 // ── Prices ────────────────────────────────────────────────────────────────────
 
 export const ALLOWED_GST_RATES = [0, 0.25, 3, 5, 12, 18, 28, 40]
+/** A GST rate as a rate picker's value: 18.00 gives '18' and 0.25 stays '0.25' (a whole-number round made it 0). */
+export const gstRateValue = (rate: number) => String(Math.round(rate * 100) / 100)
 const MAX_AMOUNT = 9_999_999_999.99 // numeric(12,2)
 
 export type AmountInput = string | number | null | undefined

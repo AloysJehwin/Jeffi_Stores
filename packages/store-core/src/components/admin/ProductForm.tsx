@@ -52,7 +52,7 @@ import { applyDiscount } from '@/lib/catalog/pricing'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import { useToast } from '@/contexts/ToastContext'
-import { gstMsg, msgText, paiseString, priceMsgs, productScope, publishShippingMsg, samePrices, type ProductMsg } from '@/lib/catalog/product-validation'
+import { ALLOWED_GST_RATES, gstMsg, msgText, paiseString, priceMsgs, productScope, publishShippingMsg, samePrices, type ProductMsg } from '@/lib/catalog/product-validation'
 import { useEditSession } from '@/hooks/useEditSession'
 import type { AutosaveStatus } from '@/hooks/useAutosaveDraft'
 import AutosaveStatusPill from '@/components/admin/AutosaveStatusPill'
@@ -4371,13 +4371,7 @@ export default function ProductForm({
                     name="gst_percentage"
                     value={String(gstRate)}
                     onChange={v => setGstRate(parseFloat(v))}
-                    options={[
-                      { value: '0', label: '0% GST' },
-                      { value: '5', label: '5% GST' },
-                      { value: '12', label: '12% GST' },
-                      { value: '18', label: '18% GST' },
-                      { value: '28', label: '28% GST' },
-                    ]}
+                    options={ALLOWED_GST_RATES.map(r => ({ value: String(r), label: `${r}% GST` }))}
                   />
                 </div>
                 )}

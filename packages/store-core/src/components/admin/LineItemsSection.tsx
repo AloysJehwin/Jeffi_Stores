@@ -15,6 +15,7 @@ import AdvancedFilterPanel from '@/components/admin/AdvancedFilterPanel'
 import type { AdvancedFilterField } from '@/lib/catalog/product-attribute-filters-shared'
 import { applyDiscount, mrpDiscountPct, lineItemInclGst } from '@/lib/catalog/pricing'
 import { round2 } from '@/lib/catalog/gst'
+import { ALLOWED_GST_RATES, gstRateValue } from '@/lib/catalog/product-validation'
 import { round3 } from '@/lib/shared/number-display'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { signOf } from '@/components/admin/kit/format'
@@ -314,7 +315,7 @@ export function seedLineItemFromSuggestion(s: {
     variant_name: s.variant_name || '',
     sub_variant_name: s.sub_variant_name || '',
     hsn_code: s.hsn_code || '',
-    gst_rate: String(Math.round(gstRate)),
+    gst_rate: gstRateValue(gstRate),
     unit_price,
     price_ex_gst: priceExGst || undefined,
     discount_pct,
@@ -416,7 +417,7 @@ function decodeLineItemId(encoded: string) {
     unit_price,
     discount_pct,
     mrp,
-    gst_percentage: gst_raw ? String(Math.round(parseFloat(gst_raw))) : '18',
+    gst_percentage: gst_raw ? gstRateValue(parseFloat(gst_raw)) : '18',
     hsn_code: hsn_raw || '',
     inventory_quantity: inv_raw !== undefined && inv_raw !== '' ? parseFloat(inv_raw) : null,
     variant_name: variant_name_raw || '',
@@ -670,7 +671,7 @@ export default function LineItemsSection({
       variant_name: s.variant_name || '',
       sub_variant_name: s.sub_variant_name || '',
       hsn_code: s.hsn_code || '',
-      gst_rate: String(Math.round(gstRate)),
+      gst_rate: gstRateValue(gstRate),
       unit_price,
       price_ex_gst: priceExGst || undefined,
       discount_pct,
@@ -1589,13 +1590,7 @@ export default function LineItemsSection({
                       sm
                       value={item.gst_rate}
                       onChange={v => updateItem(item.id, 'gst_rate', v)}
-                      options={[
-                        { value: '0', label: '0%' },
-                        { value: '5', label: '5%' },
-                        { value: '12', label: '12%' },
-                        { value: '18', label: '18%' },
-                        { value: '28', label: '28%' },
-                      ]}
+                      options={ALLOWED_GST_RATES.map(r => ({ value: String(r), label: `${r}%` }))}
                     />
                   </div>
                 )}

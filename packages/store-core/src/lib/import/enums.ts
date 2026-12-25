@@ -1,5 +1,6 @@
 import type { PackageType } from '@/lib/shipping/shipping'
 import { EXTRA_FIELDS } from '@/lib/catalog/product-extra-fields'
+import { ALLOWED_GST_RATES } from '@/lib/catalog/product-validation'
 
 // Dropdown value sets for the import template. Only stock_status is DB-enforced
 // (CHECK in catalog.sql); the rest mirror the product form's option lists so the
@@ -26,7 +27,7 @@ export const ENUMS: Record<string, string[]> = {
   shipping_class: ['standard', 'express', 'freight', 'cold_chain'],
   tax_class: ['standard', 'reduced', 'zero', 'exempt'],
   subscription_interval: ['', 'daily', 'weekly', 'monthly', 'quarterly', 'yearly'],
-  gst_percentage: ['0', '5', '12', '18', '28'],
+  gst_percentage: ALLOWED_GST_RATES.map(String),
   unit: ['pcs', 'pair', 'set', 'box', 'pack', 'roll', 'sheet'],
   bool: ['TRUE', 'FALSE'],
 }

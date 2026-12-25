@@ -33,6 +33,7 @@ import { resnapshotPurchaseOrderSession } from './actions'
 import { catalogueLine, exGstCost, expectedDate, lineTotal, poLeafKey, repriceLine } from '@/lib/purchasing/prefill'
 import SupplierProductsPanel, { type CataloguePick } from './_components/SupplierProductsPanel'
 import { PURCHASE_UNITS } from '@/lib/purchasing/purchase-units'
+import { ALLOWED_GST_RATES, gstRateValue } from '@/lib/catalog/product-validation'
 import Ltr from '@/components/ui/Ltr'
 
 const inputCls = fieldInputCls
@@ -113,7 +114,7 @@ function decodePOLineItemId(encoded: string) {
     product_id: parts[0],
     variant_id: parts[1] || '',
     sub_variant_id: parts[7] || '',
-    tax_rate: parts[3] ? String(Math.round(parseFloat(parts[3]))) : '0',
+    tax_rate: parts[3] ? gstRateValue(parseFloat(parts[3])) : '0',
     hsn_code: parts[4] || '',
     sell_unit_label: '',
     sell_unit_dimension: '',
@@ -181,7 +182,7 @@ export default function NewPOPage() {
           sub_variant_id: it.sub_variant_id || '',
           product_name: it.variant_name ? `${it.name} — ${it.variant_name}` : it.name,
           sku: it.sku || '',
-          tax_rate: it.gst_percentage != null ? String(Math.round(Number(it.gst_percentage))) : '0',
+          tax_rate: it.gst_percentage != null ? gstRateValue(Number(it.gst_percentage)) : '0',
           hsn_code: it.hsn_code || '',
           mrp: Number(it.mrp) || 0,
           sell_unit_label: it.sell_unit_label || '',
@@ -511,7 +512,7 @@ export default function NewPOPage() {
         sku: s.sku || s.variant_sku || s.product_sku || '',
         variant_id: s.variant_id || '',
         sub_variant_id: s.sub_variant_id || '',
-        tax_rate: s.gst_percentage != null ? String(Math.round(Number(s.gst_percentage))) : target.tax_rate || '0',
+        tax_rate: s.gst_percentage != null ? gstRateValue(Number(s.gst_percentage)) : target.tax_rate || '0',
         hsn_code: s.hsn_code || target.hsn_code || '',
         mrp: Number(s.mrp) || target.mrp || 0,
         sell_unit_label: s.sell_unit_label || target.sell_unit_label || '',
@@ -581,7 +582,7 @@ export default function NewPOPage() {
         sku: s.sku || s.variant_sku || s.product_sku || '',
         variant_id: s.variant_id || '',
         sub_variant_id: s.sub_variant_id || '',
-        tax_rate: s.gst_percentage != null ? String(Math.round(Number(s.gst_percentage))) : target.tax_rate || '0',
+        tax_rate: s.gst_percentage != null ? gstRateValue(Number(s.gst_percentage)) : target.tax_rate || '0',
         hsn_code: s.hsn_code || target.hsn_code || '',
         mrp: Number(s.mrp) || target.mrp || 0,
         sell_unit_label: s.sell_unit_label || target.sell_unit_label || '',
@@ -668,7 +669,7 @@ export default function NewPOPage() {
       sku: p.sku || '',
       variant_id: p.variant_id || '',
       sub_variant_id: p.sub_variant_id || '',
-      tax_rate: p.gst_percentage != null ? String(Math.round(Number(p.gst_percentage))) : '0',
+      tax_rate: p.gst_percentage != null ? gstRateValue(Number(p.gst_percentage)) : '0',
       hsn_code: p.hsn_code || '',
       mrp: Number(p.mrp) || 0,
       sell_unit_label: p.sell_unit_label || '',
@@ -1186,13 +1187,7 @@ export default function NewPOPage() {
                               onChange={v =>
                                 setLineItems(items => items.map(r => (r.id !== it.id ? r : repriceLine({ ...r, tax_rate: v }))))
                               }
-                              options={[
-                                { value: '0', label: '0%' },
-                                { value: '5', label: '5%' },
-                                { value: '12', label: '12%' },
-                                { value: '18', label: '18%' },
-                                { value: '28', label: '28%' },
-                              ]}
+                              options={ALLOWED_GST_RATES.map(r => ({ value: String(r), label: `${r}%` }))}
                             />
                           </div>
                           )}
