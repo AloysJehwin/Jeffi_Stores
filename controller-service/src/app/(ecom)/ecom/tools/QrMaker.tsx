@@ -80,7 +80,7 @@ export default function QrMaker() {
       <Panel>
         <div aria-live="polite" className="sr-only">{image ? t('tools.qr.ready') : ''}</div>
         {payload ? (
-          <div id="print-area" className="mx-auto max-w-xs rounded-3xl border-2 border-dashed border-border-default p-6 text-center text-black bg-white">
+          <div id="print-area" className="mx-auto max-w-xs rounded-3xl border-2 border-dashed border-border-default p-6 max-md:p-4 text-center text-black bg-white">
             <div className="font-display text-xl font-black">{mode === 'upi' ? t('tools.qr.cardPay') : t('tools.qr.cardVisit')}</div>
             {/* The QR is a data: URL generated in the browser */}
             {image ? <img src={image} alt={t('tools.qr.alt')} width={240} height={240} className="mx-auto mt-3 h-60 w-60" /> : <div className="mx-auto mt-3 h-60 w-60" />}

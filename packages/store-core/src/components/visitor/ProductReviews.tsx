@@ -660,7 +660,7 @@ export default function ProductReviews({ productId, productName }: ProductReview
           {/* Left column — rating summary only (sticky) */}
           <div className="w-full lg:w-64 lg:shrink-0 lg:sticky lg:top-[160px] lg:self-start space-y-4">
             {isLoading ? (
-              <div className="ui-card bg-surface-elevated border border-border-default rounded-xl p-5 shadow-sm animate-pulse">
+              <div className="ui-card bg-surface-elevated border border-border-default rounded-xl p-5 max-md:p-4 shadow-sm animate-pulse">
                 <div className="flex items-center gap-3 mb-4">
                   <div className="w-12 h-12 bg-surface-secondary rounded" />
                   <div className="flex-1">
@@ -714,7 +714,7 @@ export default function ProductReviews({ productId, productName }: ProductReview
                 )}
               </div>
             ) : (
-              <div className="ui-card bg-surface-elevated border border-border-default rounded-xl p-5 shadow-sm flex flex-col items-center gap-3 text-center">
+              <div className="ui-card bg-surface-elevated border border-border-default rounded-xl p-5 max-md:p-4 shadow-sm flex flex-col items-center gap-3 text-center">
                 <div className="w-12 h-12 rounded-full bg-surface-secondary flex items-center justify-center">
                   <svg
                     className="w-6 h-6 text-foreground-muted"

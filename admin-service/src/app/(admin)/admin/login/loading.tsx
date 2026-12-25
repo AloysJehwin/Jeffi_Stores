@@ -82,7 +82,7 @@ export default function Loading() {
             </div>
           </div>
         </div>
-        <div className="mx-auto mt-10 w-full max-w-sm rounded-2xl border border-border-default bg-surface-elevated p-5 lg:hidden">
+        <div className="mx-auto mt-10 w-full max-w-sm rounded-2xl border border-border-default bg-surface-elevated p-5 max-md:p-4 lg:hidden">
           <Sk className="h-5 w-3/4" />
           <ul className="mt-3 space-y-2.5">
             {points.map(p => (

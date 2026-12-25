@@ -232,7 +232,7 @@ export const DeliveryInfo = ({
           >
             <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" />
             <div
-              className="ui-raised relative bg-surface rounded-2xl border border-border-default shadow-2xl w-full max-w-sm p-5 space-y-4"
+              className="ui-raised relative bg-surface rounded-2xl border border-border-default shadow-2xl w-full max-w-sm p-5 max-md:p-4 space-y-4"
               onClick={e => e.stopPropagation()}
             >
               <div className="flex items-center gap-3">

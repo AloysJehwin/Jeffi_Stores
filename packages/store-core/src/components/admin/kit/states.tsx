@@ -20,7 +20,7 @@ export interface EmptyStateProps {
 export function EmptyState({ icon, title, body, action, actionNode, bare }: EmptyStateProps) {
   const go = fitLabel(action?.label)
   return (
-    <div className={`flex flex-col items-center justify-center px-6 py-10 text-center ${bare ? '' : 'rounded-xl border border-border-default bg-surface-elevated'}`}>
+    <div className={`flex flex-col items-center justify-center px-6 max-md:px-4 py-10 text-center ${bare ? '' : 'rounded-xl border border-border-default bg-surface-elevated'}`}>
       <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-full bg-surface-secondary text-foreground-muted">{icon ?? <Inbox className="h-5 w-5" />}</div>
       <p className="text-sm font-medium text-foreground [overflow-wrap:anywhere]">{title}</p>
       {body && <p className="mt-1 max-w-sm text-xs text-foreground-muted [overflow-wrap:anywhere]">{body}</p>}

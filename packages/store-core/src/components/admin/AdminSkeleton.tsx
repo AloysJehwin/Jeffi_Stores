@@ -75,7 +75,7 @@ export default function AdminSkeleton({ variant = 'list', rows = 6, showStats = 
               {Array.from({ length: 3 }).map((_, i) => (
                 <div
                   key={i}
-                  className="bg-surface-elevated rounded-xl border border-border-default p-5 animate-pulse"
+                  className="bg-surface-elevated rounded-xl border border-border-default p-5 max-md:p-4 animate-pulse"
                   style={{ animationDelay: `${i * 80}ms` }}
                 >
                   <div className="h-3 w-1/3 bg-surface-secondary rounded mb-3" />
@@ -85,7 +85,7 @@ export default function AdminSkeleton({ variant = 'list', rows = 6, showStats = 
               ))}
             </div>
             <div className="lg:col-span-2 space-y-5">
-              <div className="bg-surface-elevated rounded-xl border border-border-default p-5 animate-pulse">
+              <div className="bg-surface-elevated rounded-xl border border-border-default p-5 max-md:p-4 animate-pulse">
                 <div className="h-3 w-1/4 bg-surface-secondary rounded mb-4" />
                 {Array.from({ length: 5 }).map((_, i) => (
                   <div key={i} className="flex gap-3 mb-3" style={{ animationDelay: `${i * 50}ms` }}>
@@ -97,7 +97,7 @@ export default function AdminSkeleton({ variant = 'list', rows = 6, showStats = 
                   </div>
                 ))}
               </div>
-              <div className="bg-surface-elevated rounded-xl border border-border-default p-5 animate-pulse">
+              <div className="bg-surface-elevated rounded-xl border border-border-default p-5 max-md:p-4 animate-pulse">
                 <div className="h-12 bg-surface-secondary rounded mb-3" />
                 {Array.from({ length: 4 }).map((_, i) => (
                   <div key={i} className="h-12 border-t border-border-default" />
@@ -109,7 +109,7 @@ export default function AdminSkeleton({ variant = 'list', rows = 6, showStats = 
       )}
 
       {variant === 'form' && (
-        <div className="bg-surface-elevated rounded-xl border border-border-default p-6 max-w-3xl space-y-5 animate-pulse">
+        <div className="bg-surface-elevated rounded-xl border border-border-default p-6 max-md:p-4 max-w-3xl space-y-5 animate-pulse">
           {Array.from({ length: 6 }).map((_, i) => (
             <div key={i} style={{ animationDelay: `${i * 60}ms` }}>
               <div className="h-3 w-32 bg-surface-secondary rounded mb-2" />
@@ -138,8 +138,8 @@ export default function AdminSkeleton({ variant = 'list', rows = 6, showStats = 
             ))}
           </div>
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-            <div className="lg:col-span-2 bg-surface-elevated rounded-xl border border-border-default p-5 animate-pulse h-72" />
-            <div className="bg-surface-elevated rounded-xl border border-border-default p-5 animate-pulse h-72" />
+            <div className="lg:col-span-2 bg-surface-elevated rounded-xl border border-border-default p-5 max-md:p-4 animate-pulse h-72" />
+            <div className="bg-surface-elevated rounded-xl border border-border-default p-5 max-md:p-4 animate-pulse h-72" />
           </div>
         </>
       )}

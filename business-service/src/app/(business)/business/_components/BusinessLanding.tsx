@@ -163,7 +163,7 @@ export default function BusinessLanding({ host, authState, isIndia = true }: { h
               ].map(f => (
                 <div
                   key={f.title}
-                  className="bg-surface-elevated rounded-2xl border border-border-default p-6 hover:border-accent-500 transition-colors"
+                  className="bg-surface-elevated rounded-2xl border border-border-default p-6 max-md:p-4 hover:border-accent-500 transition-colors"
                 >
                   <div className="w-12 h-12 rounded-xl bg-accent-500/10 flex items-center justify-center mb-4">
                     <svg className="w-6 h-6 text-accent-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -194,7 +194,7 @@ export default function BusinessLanding({ host, authState, isIndia = true }: { h
                 { n: '3', title: t('steps.browseTitle'), body: t('steps.browseBody') },
                 { n: '4', title: t('steps.orderTitle'), body: isIndia ? t('steps.orderBody') : tAbroad('orderBody') },
               ].map(step => (
-                <div key={step.n} className="bg-surface-elevated rounded-2xl border border-border-default p-6">
+                <div key={step.n} className="bg-surface-elevated rounded-2xl border border-border-default p-6 max-md:p-4">
                   <div className="w-10 h-10 rounded-full bg-accent-500 text-white font-extrabold flex items-center justify-center mb-3">
                     {step.n}
                   </div>

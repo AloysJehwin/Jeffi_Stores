@@ -80,7 +80,7 @@ export default function ManagedAccountsClient({ managerId, configured }: { manag
       )}
       {configured && !accounts && !error && <LoadingTable columns={gadsColumns(t, GADS_COLUMNS)} numeric={gadsColumns(t, GADS_NUMERIC)} rows={5} />}
       {accounts && !accounts.length && (
-        <div className="md:hidden rounded-xl border border-border-default bg-surface-elevated p-6 text-center text-sm text-foreground-muted">
+        <div className="md:hidden rounded-xl border border-border-default bg-surface-elevated p-6 max-md:p-4 text-center text-sm text-foreground-muted">
           {t('googleAds.noAccounts')}
         </div>
       )}

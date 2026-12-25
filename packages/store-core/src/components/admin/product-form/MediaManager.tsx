@@ -695,7 +695,7 @@ export default function MediaManager({
                 )
               })}
               {visible.length === 0 && (
-                <div className="col-span-full rounded-xl border border-dashed border-border-secondary p-6 text-center text-xs text-foreground-muted">
+                <div className="col-span-full rounded-xl border border-dashed border-border-secondary p-6 max-md:p-4 text-center text-xs text-foreground-muted">
                   {t('productMedia.empty')}
                 </div>
               )}

@@ -30,6 +30,13 @@
       "text": "^(Add to|Remove from) wishlist$",
       "detail": "^32×32, ",
       "reason": "the wishlist heart sits on the product picture's corner; it keeps its 32 px face so the picture stays clear, and hit-44 gives it a 44×44 tap area, which the tap rule still checks"
+    },
+    {
+      "rule": "pad",
+      "path": "^/customers",
+      "at": "relative ps-5 overflow-hidden",
+      "detail": "^pad (20 / 16|16 / 20),",
+      "reason": "the customer card has a 4 px health stripe on its start edge; ps-5 keeps the text 16 px clear of it"
     }
   ],
   "limits": {}

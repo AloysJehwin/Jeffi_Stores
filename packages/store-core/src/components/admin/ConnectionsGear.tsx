@@ -106,7 +106,7 @@ export default function ConnectionsGear({
 export function NotConnectedState({ provider, onOpen }: { provider: string; onOpen: () => void }) {
   const t = useTranslations('admin.core')
   return (
-    <div className="rounded-xl border border-dashed border-border-default bg-surface-elevated px-6 py-10 text-center space-y-3">
+    <div className="rounded-xl border border-dashed border-border-default bg-surface-elevated px-6 max-md:px-4 py-10 text-center space-y-3">
       <p className="text-sm text-foreground-secondary">
         {t('shell.connections.notConnected', { provider })}
       </p>

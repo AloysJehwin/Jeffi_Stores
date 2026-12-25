@@ -250,7 +250,7 @@ export function BusinessAuthSkeleton({ kind }: { kind: 'signin' | 'signup' }) {
             {signin ? tb.rich('signin.footer', { link }) : tb.rich('signup.footer', { link })}
           </p>
         </div>
-        <div className="ui-card mx-auto mt-10 w-full max-w-sm rounded-2xl border border-border-default bg-surface-elevated p-5 lg:hidden">
+        <div className="ui-card mx-auto mt-10 w-full max-w-sm rounded-2xl border border-border-default bg-surface-elevated p-5 max-md:p-4 lg:hidden">
           <p className="text-base font-bold leading-snug text-foreground">{c.headline}</p>
           <ul className="mt-3 space-y-2.5">
             {points.map(p => (

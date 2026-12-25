@@ -6036,7 +6036,7 @@ export default function ProductForm({
                 </div>
 
                 {groups.length === 0 && (
-                  <div className="rounded-xl border border-dashed border-border-secondary p-6 text-center">
+                  <div className="rounded-xl border border-dashed border-border-secondary p-6 max-md:p-4 text-center">
                     <p className="text-sm text-foreground-muted">{t('productForm.variantList.none')}</p>
                   </div>
                 )}

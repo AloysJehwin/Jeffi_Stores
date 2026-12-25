@@ -31,7 +31,7 @@ export function PackingSplitSkeleton() {
           </div>
         ))}
       </div>
-      <div className="min-h-[28rem] rounded-xl border border-border-default bg-surface-elevated p-5">
+      <div className="min-h-[28rem] rounded-xl border border-border-default bg-surface-elevated p-5 max-md:p-4">
         <Sk className="h-3 w-32" />
         <Sk className="mt-3 h-6 w-64" />
         <div className="mt-6 grid gap-3 sm:grid-cols-2">

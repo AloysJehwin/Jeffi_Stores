@@ -228,7 +228,7 @@ export default function SupportChat({ portalHeader }: { portalHeader?: string } 
 
       {confirmEnd && (
         <div className="absolute inset-0 bg-black/40 flex items-end justify-center pb-6 z-10" onClick={() => setConfirmEnd(false)}>
-          <div className="ui-raised bg-surface-elevated rounded-2xl shadow-2xl mx-4 p-5 w-full max-w-sm" onClick={e => e.stopPropagation()}>
+          <div className="ui-raised bg-surface-elevated rounded-2xl shadow-2xl mx-4 p-5 max-md:p-4 w-full max-w-sm" onClick={e => e.stopPropagation()}>
             <p className="font-semibold text-foreground text-sm mb-1">{t('endTitle')}</p>
             <p className="text-foreground-muted text-sm mb-4">{t('endBody')}</p>
             <div className="flex gap-3">

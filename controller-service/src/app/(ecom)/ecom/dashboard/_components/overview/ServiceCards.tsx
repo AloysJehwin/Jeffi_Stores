@@ -151,7 +151,7 @@ export default function ServiceCards({ tenant, store, services, showcase, usage,
       <Stagger as="ul" className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {cards.map(({ key, name, icon: Icon, state, value, detail, href, cta }) => (
           <StaggerItem as="li" key={key} className="min-w-0">
-            <Link href={href} className="ecom-lift ecom-focus group flex h-full min-w-0 flex-col rounded-2xl border border-border-default bg-surface-elevated p-5">
+            <Link href={href} className="ecom-lift ecom-focus group flex h-full min-w-0 flex-col rounded-2xl border border-border-default bg-surface-elevated p-5 max-md:p-4">
               <span className="flex flex-wrap items-center justify-between gap-2">
                 <span className="flex min-w-0 items-center gap-2.5">
                   <Icon className="org-burgundy-text h-5 w-5 shrink-0" aria-hidden />

@@ -433,7 +433,7 @@ export default function BillingClient({
       {children}
 
       {closing && (
-        <div className="rounded-2xl border border-[var(--org-rose-deep)] bg-surface-elevated p-6">
+        <div className="rounded-2xl border border-[var(--org-rose-deep)] bg-surface-elevated p-6 max-md:p-4">
           <h2 className="org-burgundy-text text-sm font-semibold uppercase tracking-widest mb-2">{closing.title}</h2>
           <p className="text-sm text-foreground-muted mb-4">{closing.text}</p>
           {!confirmCancel ? (

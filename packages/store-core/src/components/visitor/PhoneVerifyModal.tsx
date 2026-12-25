@@ -167,7 +167,7 @@ export default function PhoneVerifyModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4">
-      <div ref={panelRef} role="dialog" aria-modal="true" aria-labelledby="pv-title" aria-describedby="pv-desc" className="ui-raised bg-surface-elevated rounded-lg shadow-xl p-6 w-full max-w-sm max-h-[90dvh] overflow-y-auto overscroll-contain">
+      <div ref={panelRef} role="dialog" aria-modal="true" aria-labelledby="pv-title" aria-describedby="pv-desc" className="ui-raised bg-surface-elevated rounded-lg shadow-xl p-6 max-md:p-4 w-full max-w-sm max-h-[90dvh] overflow-y-auto overscroll-contain">
         <h3 id="pv-title" className="ui-heading text-lg font-semibold text-foreground mb-2">
           {title || (stage === 'otp' ? t('phone.titleVerify') : t('phone.titleAdd'))}
         </h3>
