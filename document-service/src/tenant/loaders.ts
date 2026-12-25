@@ -4,6 +4,7 @@ import { ajioInvoiceSql } from '../lib/marketplace-guard'
 import { generateInvoicePDF, type InvoiceBusinessSettings, type InvoiceOrder, type InvoiceOrderItem, type InvoiceBuyerAddress } from '../lib/invoice-pdf'
 import { generateReceiptPDF, type ReceiptBusinessSettings, type ReceiptOrder, type ReceiptItem } from '../lib/receipt-pdf'
 import { generateQuotationPDF, type QuotationBusiness } from '../lib/quotation-pdf'
+import { quotationPaperLine } from '../lib/quotation-line'
 import { generatePurchaseOrderPDF, type POItem, type POBusinessSettings } from '../lib/po-pdf'
 import { localeColumns, QUOTATION_RECIPIENT } from '../lib/doc-text'
 import { getStoreRegion } from '../lib/store-region'
@@ -117,9 +118,7 @@ export async function loadQuotation(token: string) {
 
 export async function quotationPdf({ qt, items, settings }: NonNullable<Awaited<ReturnType<typeof loadQuotation>>>) {
   const business: QuotationBusiness = invoiceBusiness(settings)
-  const pdfItems = (await inDocumentLanguage(items, qt, 'description', 'replace')).map((i: any) => ({
-    description: i.description, hsn_code: i.hsn_code, gst_rate: Number(i.gst_rate), quantity: Number(i.quantity), unit: i.unit, rate: Number(i.rate), discount_pct: Number(i.discount_pct), amount: Number(i.amount),
-  }))
+  const pdfItems = (await inDocumentLanguage(items, qt, 'description', 'replace')).map(quotationPaperLine)
   return { buffer: await generateQuotationPDF(qt, pdfItems, { ...business, region: await getStoreRegion() }), filename: `quotation-${qt.quote_number.replace(/\//g, '-')}.pdf` }
 }
 

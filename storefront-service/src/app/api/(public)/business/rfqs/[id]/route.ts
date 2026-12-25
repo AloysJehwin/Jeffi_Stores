@@ -33,7 +33,8 @@ async function get(request: NextRequest, { params }: { params: Promise<{ id: str
             (SELECT pi.image_url FROM product_images pi
              WHERE pi.product_id = p.id
              ORDER BY pi.is_primary DESC, pi.display_order ASC LIMIT 1) AS image_url,
-            qi.rate AS quoted_rate,
+            -- stored per piece; the buyer asked for a price per selling unit
+            qi.rate * COALESCE(qi.sold_unit_factor, 1) AS quoted_rate,
             qi.discount_pct AS quoted_discount_pct,
             qi.gst_rate AS quoted_gst_rate
      FROM business_rfq_items ri
