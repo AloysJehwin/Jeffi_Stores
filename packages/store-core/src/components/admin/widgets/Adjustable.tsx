@@ -71,6 +71,7 @@ function AdjustButton({ spot, root, nameOf, onOpen }: { spot: MutableRefObject<(
   }, [spot, root])
   if (!at) return null
   const label = t('adjust', { name: nameOf(at.id) })
+  // phone-controls: keep (a 28 px badge on the card's corner; 44 px tap area on phones)
   return (
     <button
       type="button"
@@ -80,7 +81,7 @@ function AdjustButton({ spot, root, nameOf, onOpen }: { spot: MutableRefObject<(
       aria-label={label}
       title={label}
       style={{ top: at.top, insetInlineEnd: at.end }}
-      className="absolute z-10 !m-0 inline-flex h-7 w-7 items-center justify-center rounded-full border border-border-default bg-surface-elevated text-foreground-muted shadow-sm hover:text-foreground print:hidden"
+      className="absolute z-10 !m-0 inline-flex h-7 w-7 max-md:hit-44 items-center justify-center rounded-full border border-border-default bg-surface-elevated text-foreground-muted shadow-sm hover:text-foreground print:hidden"
     >
       <SlidersHorizontal className="h-3.5 w-3.5" />
     </button>

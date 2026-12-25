@@ -374,10 +374,10 @@ export default function CategoryForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-5">
+    <form onSubmit={handleSubmit} className="space-y-5 max-md:space-y-4">
       {backUrl && <input type="hidden" name="_back" value={backUrl} />}
       <DraftLockBanner lock={lock} scope="categories:write" />
-      <LockedFieldset readOnly={lock.readOnly} className="space-y-5">
+      <LockedFieldset readOnly={lock.readOnly} className="space-y-5 max-md:space-y-4">
         <FormSection title={t('categoryForm.sections.category.title')} description={t('categoryForm.sections.category.description')}>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="md:col-span-2">
@@ -702,7 +702,7 @@ export default function CategoryForm({
                   {t('categoryForm.policy.reset')}
                 </button>
               )}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 max-md:gap-4">
                 <div className="space-y-3">
                   <div className="flex items-center gap-3">
                     <input type="hidden" name="return_allowed" value={returnAllowed ? 'true' : 'false'} />

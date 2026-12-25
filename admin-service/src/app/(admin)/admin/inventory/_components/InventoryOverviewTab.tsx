@@ -658,7 +658,7 @@ export default function InventoryOverviewTab() {
 
   if (loading && !data) {
     return (
-      <div className="space-y-5">
+      <div className="space-y-5 max-md:space-y-4">
         <PeriodPicker value={range} today={today} onChange={setRange} />
         {filterBar}
         <InventoryOverviewSkeleton />
@@ -668,7 +668,7 @@ export default function InventoryOverviewTab() {
 
   if (!data) {
     return (
-      <div className="space-y-5">
+      <div className="space-y-5 max-md:space-y-4">
         <PeriodPicker value={range} today={today} onChange={setRange} />
         {filterBar}
         <Banner ok={false}>

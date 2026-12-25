@@ -144,7 +144,7 @@ async function MailerListContent({ resolvedSearchParams }: { resolvedSearchParam
 
   if (migrationPending) {
     return (
-      <div className="max-w-xl rounded-xl border border-amber-500/40 bg-amber-500/5 p-5">
+      <div className="max-w-xl rounded-xl border border-amber-500/40 bg-amber-500/5 p-5 max-md:p-4">
         <h2 className="font-semibold text-amber-700 dark:text-amber-400 mb-2">{t('messaging.migration.title')}</h2>
         <p className="text-sm text-foreground mb-3">
           {t.rich('messaging.migration.body', { code: chunks => <code dir="ltr" className="font-mono bg-amber-500/10 px-1 rounded">{chunks}</code> })}

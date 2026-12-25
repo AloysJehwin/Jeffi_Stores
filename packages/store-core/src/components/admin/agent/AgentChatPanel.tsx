@@ -170,7 +170,7 @@ export default function AgentChatPanel({ chat, variant, showHistory, onConversat
         {readOnly ? (
           <ReadOnlyBar chat={chat} page={page} />
         ) : home ? (
-          <div data-tour="home.agent" className="shrink-0 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-1 md:order-1 md:px-0 md:pb-0 md:pt-0">
+          <div data-tour="home.agent" className="shrink-0 px-3 max-md:px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-1 md:order-1 md:px-0 md:pb-0 md:pt-0">
             <Composer chat={chat} inputRef={inputRef} page={false} hero={started ? 'compact' : 'full'} placeholder={placeholder} />
           </div>
         ) : (
@@ -244,7 +244,7 @@ function HistoryItem({
         onClick={async () => {
           if (await chat.loadConversation(c.id)) onPicked?.()
         }}
-        className={`w-full text-start px-2 [@media(hover:none)]:pe-20 max-md:!pe-24 ${page ? 'py-2.5 md:py-1.5 text-sm md:text-xs' : 'py-1.5 text-xs'}`}
+        className={`w-full text-start px-2 [@media(hover:none)]:pe-20 max-md:!pe-24 ${page ? 'py-2.5 max-md:min-h-control md:py-1.5 text-sm md:text-xs' : 'py-1.5 max-md:min-h-control text-xs'}`}
       >
         <p title={title} className="font-medium text-foreground truncate">{title}</p>
         <p className="flex items-center gap-1 text-[10px] text-foreground-muted">
@@ -285,7 +285,7 @@ function ReadOnlyBar({ chat, page }: { chat: AdminAgentChat; page: boolean }) {
           chat.reset()
           chat.setInput(t('agent.chat.followUp', { title: chatTitle(title, t) }))
         }}
-        className="px-2.5 py-1.5 max-md:py-3 rounded-lg bg-accent-500 hover:bg-accent-600 text-white font-semibold"
+        className="px-2.5 py-1.5 max-md:min-h-control max-md:py-3 rounded-lg bg-accent-500 hover:bg-accent-600 text-white font-semibold"
       >
         {t('agent.chat.continueNew')}
       </button>
@@ -479,14 +479,14 @@ function BatchBar({
       <button
         onClick={() => run('reject')}
         disabled={!!busy}
-        className="px-2.5 py-1 max-md:py-2.5 rounded-md border border-border-default text-foreground hover:bg-surface disabled:opacity-50"
+        className="px-2.5 py-1 max-md:min-h-control max-md:py-2.5 rounded-md border border-border-default text-foreground hover:bg-surface disabled:opacity-50"
       >
         {busy === 'reject' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : t('agent.batch.rejectAll')}
       </button>
       <button
         onClick={() => run('approve')}
         disabled={!!busy}
-        className="px-2.5 py-1 max-md:py-2.5 rounded-md border border-transparent bg-accent-500 hover:bg-accent-600 text-white font-semibold disabled:opacity-50"
+        className="px-2.5 py-1 max-md:min-h-control max-md:py-2.5 rounded-md border border-transparent bg-accent-500 hover:bg-accent-600 text-white font-semibold disabled:opacity-50"
       >
         {busy === 'approve' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : t('agent.batch.approveAll', { count: pending })}
       </button>
@@ -672,7 +672,7 @@ export function Composer({
   const fileInput = attachments && (
     <input ref={chat.fileInputRef} type="file" accept={ACCEPTED_EXTENSIONS.join(',')} onChange={chat.onPickFile} className="hidden" />
   )
-  const tool = `w-9 h-9 flex items-center justify-center text-foreground-muted hover:text-foreground hover:bg-surface-secondary ${hero ? 'rounded-full' : 'rounded-lg'} disabled:opacity-50 shrink-0`
+  const tool = `w-9 max-md:w-control h-9 max-md:h-control flex items-center justify-center text-foreground-muted hover:text-foreground hover:bg-surface-secondary ${hero ? 'rounded-full' : 'rounded-lg'} disabled:opacity-50 shrink-0`
   const attach = attachments && (
     <button
       type="button"
@@ -717,7 +717,7 @@ export function Composer({
           {loading && (
             <button
               onClick={chat.stop}
-              className="w-9 h-9 flex items-center justify-center rounded-full border border-border-default bg-surface-secondary text-foreground hover:bg-surface shrink-0"
+              className="w-9 max-md:w-control h-9 max-md:h-control flex items-center justify-center rounded-full border border-border-default bg-surface-secondary text-foreground hover:bg-surface shrink-0"
               aria-label={t('agent.composer.stop')}
               title={t('agent.composer.stop')}
             >
@@ -728,7 +728,7 @@ export function Composer({
             <button
               onClick={() => chat.sendMessage(input)}
               disabled={sendDisabled}
-              className="w-9 h-9 flex items-center justify-center rounded-full bg-gradient-to-br from-violet-500 via-fuchsia-500 to-orange-400 text-white hover:brightness-110 disabled:opacity-50 shrink-0"
+              className="w-9 max-md:w-control h-9 max-md:h-control flex items-center justify-center rounded-full bg-gradient-to-br from-violet-500 via-fuchsia-500 to-orange-400 text-white hover:brightness-110 disabled:opacity-50 shrink-0"
               aria-label={sendLabel}
               title={sendLabel}
             >
@@ -764,7 +764,7 @@ export function Composer({
         {loading && (
           <button
             onClick={chat.stop}
-            className="w-9 h-9 flex items-center justify-center bg-surface-secondary hover:bg-surface text-foreground rounded-lg border border-border-default shrink-0"
+            className="w-9 max-md:w-control h-9 max-md:h-control flex items-center justify-center bg-surface-secondary hover:bg-surface text-foreground rounded-lg border border-border-default shrink-0"
             aria-label={t('agent.composer.stop')}
             title={t('agent.composer.stop')}
           >
@@ -775,7 +775,7 @@ export function Composer({
           <button
             onClick={() => chat.sendMessage(input)}
             disabled={sendDisabled}
-            className="w-9 h-9 flex items-center justify-center bg-accent-500 hover:bg-accent-600 text-white rounded-lg disabled:opacity-50 shrink-0"
+            className="w-9 max-md:w-control h-9 max-md:h-control flex items-center justify-center bg-accent-500 hover:bg-accent-600 text-white rounded-lg disabled:opacity-50 shrink-0"
             aria-label={sendLabel}
             title={sendLabel}
           >
@@ -802,7 +802,7 @@ function QueuedMessages({ chat }: { chat: AdminAgentChat }) {
         <button
           type="button"
           onClick={chat.sendNow}
-          className="flex shrink-0 items-center gap-1 rounded-md bg-accent-500 px-2 py-1 max-md:py-2 text-xs font-semibold text-white hover:bg-accent-600"
+          className="flex shrink-0 items-center gap-1 rounded-md bg-accent-500 px-2 py-1 max-md:min-h-control max-md:py-2 text-xs font-semibold text-white hover:bg-accent-600"
         >
           <Send className="w-3 h-3" /> {t('agent.composer.sendNow')}
         </button>

@@ -1,4 +1,5 @@
 import { queryMany, queryOne } from '@jeffi/tenancy'
+import { orderAddressJoinSql, orderAddressSql } from '@jeffi/gst'
 import { ajioInvoiceSql } from '../lib/marketplace-guard'
 import { generateInvoicePDF, type InvoiceBusinessSettings, type InvoiceOrder, type InvoiceOrderItem, type InvoiceBuyerAddress } from '../lib/invoice-pdf'
 import { generateReceiptPDF, type ReceiptBusinessSettings, type ReceiptOrder, type ReceiptItem } from '../lib/receipt-pdf'
@@ -9,8 +10,10 @@ import { getStoreRegion } from '../lib/store-region'
 import { inDocumentLanguage } from '../lib/item-names'
 import { loadAddonRows, withAddonLines } from '../lib/invoice-addons'
 import { gatewayMethodName, invoiceDispatch, manualMethodName } from '../lib/invoice-dispatch'
+import { separateBilling } from '../lib/billing-address'
 import { businessBuyer } from '../lib/business-buyer'
 import { lineUnitJoinSql } from '../lib/selling-unit'
+import { correctedAt, correctedAtSql } from '../lib/invoice-correction'
 import { unitDefaultOrderSql, unitScopeSql } from '@jeffi/api-contracts'
 
 export async function businessSettings(): Promise<Record<string, string>> {
@@ -36,8 +39,9 @@ const num = (v: any) => parseFloat(v || '0')
 export async function loadInvoice(token: string) {
   const order = await queryOne<any>(
     `SELECT o.*, a.full_name, a.address_line1, a.address_line2, a.city, a.state, a.postal_code, a.country_code, a.phone AS address_phone,
-       ${localeColumns('users.id = o.user_id')}
-     FROM orders o LEFT JOIN addresses a ON o.shipping_address_id = a.id
+       ${orderAddressSql('o', 'billing')} AS billing_address,
+       ${localeColumns('users.id = o.user_id')}, ${correctedAtSql('o')} AS corrected_at
+     FROM orders o ${orderAddressJoinSql('a', 'o')}
      WHERE o.view_token = $1 AND o.invoice_number IS NOT NULL
        AND NOT ${ajioInvoiceSql('o')}`,
     [token]
@@ -67,11 +71,12 @@ export async function invoicePdf({ order, items: sold, settings: s }: NonNullabl
     const ri: ReceiptItem[] = items.map((i: any) => ({
       product_name: i.product_name, quantity: i.quantity, unit_price: num(i.unit_price), total_price: num(i.total_price), taxable_amount: num(i.taxable_amount),
       cgst_amount: num(i.cgst_amount), sgst_amount: num(i.sgst_amount), igst_amount: num(i.igst_amount), gst_rate: num(i.gst_rate),
+      hsn_code: i.hsn_code || null,
     }))
     return { buffer: await generateReceiptPDF(ro, ri, { ...business, region: await getStoreRegion() }), filename }
   }
   const io: InvoiceOrder = {
-    order_number: order.order_number, invoice_number: order.invoice_number, invoice_date: order.invoice_date || order.created_at, customer_name: order.customer_name,
+    order_number: order.order_number, invoice_number: order.invoice_number, invoice_date: order.invoice_date || order.created_at, corrected_at: correctedAt(order.corrected_at), customer_name: order.customer_name,
     subtotal: num(order.subtotal), tax_amount: num(order.tax_amount), total_amount: num(order.total_amount), discount_amount: num(order.discount_amount),
     business_discount_amount: num(order.business_discount_amount), shipping_amount: num(order.shipping_amount), taxable_amount: num(order.taxable_amount),
     cgst_amount: num(order.cgst_amount), sgst_amount: num(order.sgst_amount), igst_amount: num(order.igst_amount), is_igst: order.is_igst || false,
@@ -92,11 +97,8 @@ export async function invoicePdf({ order, items: sold, settings: s }: NonNullabl
     country_code: a.country_code || null,
   })
   const buyer = addr({ ...order, full_name: order.full_name || order.customer_name, phone: order.address_phone || order.customer_phone })
-  let billing: InvoiceBuyerAddress | undefined
-  if (order.billing_address_id && order.billing_address_id !== order.shipping_address_id) {
-    const b = await queryOne<any>(`SELECT full_name, address_line1, address_line2, city, state, postal_code, country_code, phone FROM addresses WHERE id = $1`, [order.billing_address_id])
-    if (b) billing = addr(b)
-  }
+  const billTo = separateBilling(order)
+  const billing = billTo ? addr(billTo) : undefined
   const cancelled = order.status === 'cancelled' || order.status === 'returned'
   const taxFree = num(order.tax_amount) === 0 && num(order.cgst_amount) + num(order.sgst_amount) + num(order.igst_amount) === 0
   const region = await getStoreRegion()

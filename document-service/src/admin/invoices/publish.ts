@@ -52,6 +52,11 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
           buyer_gstin           = $14,
           is_igst               = $15,
           (tax_lines, prices_include_tax) = (SELECT d.tax_lines, d.prices_include_tax FROM orders d WHERE d.id = $16),
+          -- An address change approved while the correction was open moved the original's link, and stays.
+          (shipping_address_snapshot, billing_address_snapshot) = (
+            SELECT CASE WHEN moved THEN orders.shipping_address_snapshot ELSE d.shipping_address_snapshot END,
+                   CASE WHEN moved THEN orders.billing_address_snapshot ELSE d.billing_address_snapshot END
+              FROM (SELECT x.*, x.shipping_address_id IS DISTINCT FROM orders.shipping_address_id AS moved FROM orders x WHERE x.id = $16) d),
           updated_at            = NOW()
         WHERE id = $10`,
         [

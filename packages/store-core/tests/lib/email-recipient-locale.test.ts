@@ -49,4 +49,14 @@ describe('mail in the recipient’s language', () => {
       ['b@example.com', 'hi'],
     ])
   })
+
+  it('sends staff of one language a mail each, never one joined address, and each address once', async () => {
+    m.queryMany.mockResolvedValue([])
+    const send = vi.fn(async (_to: string, _mail: Mail) => ({}))
+    await sendStaffMail('a@example.com, b@example.com, A@example.com', 'email', send)
+    expect(send.mock.calls.map(([to, mail]) => [to, mail.locale])).toEqual([
+      ['a@example.com', 'en'],
+      ['b@example.com', 'en'],
+    ])
+  })
 })

@@ -35,7 +35,7 @@ export default async function DeliveryPage() {
   return (
     <>
       <PageHeader eyebrow={t('delivery.eyebrow')} title={t('delivery.title')} description={t('delivery.description')} />
-      <div className="space-y-6">
+      <div className="space-y-6 max-md:space-y-4">
         <DeliveryAccount tenantId={tenant.id} ownDelhivery={ownDelhivery} tokenConnected={tokenConnected} ownShiprocket={ownShiprocket} shiprocketConnected={shiprocketConnected} />
         {tenant.rds_endpoint && <ShippingSettings tenantId={tenant.id} webhookUrl={`https://${tenant.slug}.jeffistores.in/api/webhooks/shiprocket`} />}
         <Card

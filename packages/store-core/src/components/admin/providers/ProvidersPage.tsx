@@ -60,7 +60,7 @@ export default function ProvidersPage({ variant = 'settings' }: { variant?: 'set
   const picking = overrides && !tenant
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
           <h2 className="text-lg font-semibold tracking-tight text-foreground">{overrides ? t('providers.page.overridesTitle') : t('providers.title')}</h2>
@@ -129,8 +129,8 @@ export default function ProvidersPage({ variant = 'settings' }: { variant?: 'set
           <AiRouting data={data} canWrite={canWrite} onSaved={reload} />
           {/* Secret status and tests: the controller only. */}
           {flagship && !store && !readOnly && (data.voice || data.secrets) && (
-            <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_20rem]">
-              <div className="min-w-0 space-y-5">
+            <div className="grid grid-cols-1 items-start gap-5 max-md:gap-4 xl:grid-cols-[minmax(0,1fr)_20rem]">
+              <div className="min-w-0 space-y-5 max-md:space-y-4">
                 <Integrations data={data} canWrite={canWrite} onSaved={reload} />
                 <StockImagesCard canWrite={canWrite} />
               </div>
@@ -151,7 +151,7 @@ export default function ProvidersPage({ variant = 'settings' }: { variant?: 'set
 function ProvidersSkeleton() {
   const t = useTranslations('admin.kit')
   return (
-    <div role="status" aria-busy="true" aria-label={t('providers.page.loading')} className="space-y-5">
+    <div role="status" aria-busy="true" aria-label={t('providers.page.loading')} className="space-y-5 max-md:space-y-4">
       <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
         {['SMS', 'WhatsApp', t('providers.channels.calling')].map(l => (
           <div key={l} className="space-y-2.5 rounded-xl border border-border-default bg-surface-elevated p-4">

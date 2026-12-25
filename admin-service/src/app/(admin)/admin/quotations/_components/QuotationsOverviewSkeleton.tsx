@@ -8,7 +8,7 @@ export default function QuotationsOverviewSkeleton() {
   return (
     <>
       <LoadingKpis labels={[t('quotations.overview.kpi.sent'), t('quotations.overview.kpi.quotedValue'), t('quotations.overview.kpi.accepted'), t('quotations.overview.kpi.conversion'), t('quotations.overview.kpi.won'), t('quotations.overview.kpi.timeToAccept'), t('quotations.overview.kpi.openPipeline'), t('quotations.overview.kpi.expiringWeek'), t('quotations.overview.kpi.averageQuote'), t('quotations.overview.kpi.lapsed')]} />
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5 max-md:gap-4 lg:grid-cols-2">
         <LoadingSection title={t('quotations.overview.needsAttention')} lines={3} />
         <LoadingSection title={t('quotations.overview.expiringSoon')}>
           <LoadingTable bare rows={4} columns={[t('quotations.overview.cols.quote'), t('quotations.cols.customer'), t('quotations.overview.cols.left'), t('quotations.overview.cols.value')]} numeric={[t('quotations.overview.cols.left'), t('quotations.overview.cols.value')]} />

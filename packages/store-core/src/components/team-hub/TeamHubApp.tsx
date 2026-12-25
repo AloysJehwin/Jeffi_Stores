@@ -164,7 +164,7 @@ export default function TeamHubApp({ apiBase, events, view, channelId, onNavigat
         const on = v.id === view
         const Icon = v.icon
         return (
-          <button key={v.id} type="button" role="tab" aria-selected={on} onClick={() => go(v.id)} className={`relative flex h-8 flex-1 items-center justify-center gap-1.5 rounded-lg text-xs font-semibold transition-colors ${on ? 'bg-surface-secondary text-foreground' : 'text-foreground-muted hover:bg-surface-secondary/60 hover:text-foreground'}`}>
+          <button key={v.id} type="button" role="tab" aria-selected={on} onClick={() => go(v.id)} className={`relative flex h-control flex-1 items-center justify-center gap-1.5 rounded-lg text-xs font-semibold transition-colors ${on ? 'bg-surface-secondary text-foreground' : 'text-foreground-muted hover:bg-surface-secondary/60 hover:text-foreground'}`}>
             <Icon className="h-3.5 w-3.5" aria-hidden />
             {v.label}
             {v.id === 'chat' && unread > 0 && <span aria-label={`${unread} unread conversations`} className="flex h-4 min-w-4 items-center justify-center rounded-full bg-primary-500 px-1 text-[10px] font-bold tabular-nums text-white">{unread}</span>}

@@ -115,7 +115,7 @@ export default function EcomDialogShell({
             type="button"
             onClick={onClose}
             aria-label={t('templates.dialog.close')}
-            className="org-square -me-1 -mt-1 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-foreground-muted hover:bg-surface-secondary hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#c46a46]/40"
+            className="org-square -me-1 -mt-1 inline-flex h-control w-control shrink-0 items-center justify-center rounded-full text-foreground-muted hover:bg-surface-secondary hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#c46a46]/40"
           >
             <X className="h-4 w-4" />
           </button>

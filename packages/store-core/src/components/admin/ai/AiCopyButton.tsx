@@ -117,7 +117,7 @@ export default function AiCopyButton({
           }
           if (e.key === 'Escape') setOpen(false)
         }}
-        className="min-w-0 flex-1 rounded-lg border border-border-secondary bg-surface px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-accent-500 disabled:opacity-60"
+        className="min-w-0 flex-1 rounded-lg border border-border-secondary bg-surface px-3 py-2 max-md:h-control text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-accent-500 disabled:opacity-60"
       />
       <button type="button" onClick={write} disabled={busy || brief.trim().length < 3} className={btn}>
         {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}

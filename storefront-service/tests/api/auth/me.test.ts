@@ -108,6 +108,15 @@ describe('GET /api/auth/me', () => {
     expect(body.user).toBeNull()
   })
 
+  it('answers 500, not signed out, when the session or the user cannot be read', async () => {
+    vi.mocked(jwtLib.authenticateAnyUser).mockRejectedValueOnce(new Error('db down'))
+    expect((await GET(meRequest('valid-token') as any)).status).toBe(500)
+
+    vi.mocked(jwtLib.authenticateAnyUser).mockResolvedValue(USER_PAYLOAD)
+    vi.mocked(db.queryOne).mockRejectedValueOnce(new Error('db down'))
+    expect((await GET(meRequest('valid-token') as any)).status).toBe(500)
+  })
+
   it('tells a shopper of a store abroad how order updates reach them, and says nothing of it in India', async () => {
     vi.mocked(jwtLib.authenticateAnyUser).mockResolvedValue(USER_PAYLOAD)
     vi.mocked(db.queryOne).mockResolvedValue({ ...USER_ROW, notification_channel: 'sms' })

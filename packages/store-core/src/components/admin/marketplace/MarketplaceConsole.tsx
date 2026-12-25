@@ -113,7 +113,7 @@ export default function MarketplaceConsole({ channel }: { channel: Channel }) {
   const panel = status && <ConnectPanel status={status} canWrite={canWrite} onChanged={onChanged} token={token} onToken={onToken} />
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <PageHeader
         title={title}
         // i18n-keys: admin.marketing.marketplace.info.*
@@ -189,7 +189,7 @@ function Body({
   if (tab === 'inventory') return <InventoryPanel channel={channel} byFile={channel === 'ajio' && status.mode !== 'mock'} />
   if (tab === 'settlements') return <SettlementsPanel channel={channel} />
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
     <MarketplaceOverview channel={channel} />
     <Section title={t('marketplace.console.connection')}>
       <dl className="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2">

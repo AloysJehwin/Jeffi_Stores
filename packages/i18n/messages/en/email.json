@@ -217,16 +217,16 @@
       }
     },
     "badge": {
-      "pending": "pending",
-      "confirmed": "confirmed",
-      "processing": "processing",
-      "shipped": "shipped",
-      "out_for_delivery": "out_for_delivery",
+      "pending": "Pending",
+      "confirmed": "Confirmed",
+      "processing": "Processing",
+      "shipped": "Shipped",
+      "out_for_delivery": "Out for delivery",
       "granted": "Access granted",
-      "delivered": "delivered",
-      "cancelled": "cancelled",
-      "cancel_requested": "cancel_requested",
-      "cancel_rejected": "cancel_rejected"
+      "delivered": "Delivered",
+      "cancelled": "Cancelled",
+      "cancel_requested": "Cancellation requested",
+      "cancel_rejected": "Cancellation rejected"
     },
     "reason": "Reason",
     "previousStatus": "Previous Status:",
@@ -268,12 +268,12 @@
       }
     },
     "badge": {
-      "paid": "paid",
-      "pending": "pending",
-      "failed": "failed",
-      "refunded": "refunded",
-      "proof_received": "under review",
-      "proof_rejected": "not accepted"
+      "paid": "Paid",
+      "pending": "Pending",
+      "failed": "Failed",
+      "refunded": "Refunded",
+      "proof_received": "Under review",
+      "proof_rejected": "Not accepted"
     },
     "orderAmount": "Order Amount",
     "statusLabel": "Payment Status:",
@@ -285,7 +285,12 @@
     "failedTitle": "Action Required &mdash; 10 Minute Window",
     "failedText": "You have <strong>10 minutes</strong> from when the order was placed to complete payment. After that, the order will be automatically cancelled and items returned to your cart.",
     "retry": "Click the button below to retry payment now.",
-    "questions": "If you have any questions about this payment update, please contact us."
+    "questions": "If you have any questions about this payment update, please contact us.",
+    "partialRefund": {
+      "title": "Part of your payment refunded",
+      "message": "We have refunded part of your payment for the changes to your order.",
+      "amount": "Amount refunded"
+    }
   },
   "certificate": {
     "subject": "Access your admin certificate for {store}",
@@ -541,8 +546,8 @@
     "greeting": "Hi {name},",
     "viewOrder": "View Order",
     "types": {
-      "refund": "refund",
-      "replacement": "replacement"
+      "refund": "Refund",
+      "replacement": "Replacement"
     },
     "requested": {
       "subject": "Return/Replacement Request — Order #{number}",
@@ -581,6 +586,13 @@
       "viewReplacement": "View Replacement Order",
       "originalLink": "View the original order",
       "viewOriginal": "View Original Order"
+    },
+    "reasons": {
+      "defective": "Defective product",
+      "wrong_item": "Wrong item sent",
+      "not_as_described": "Not as described",
+      "damaged": "Damaged in transit",
+      "other": "Other"
     }
   },
   "paymentRetry": {

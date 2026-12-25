@@ -177,7 +177,7 @@ export default function TemplatePicker({ onSend, customerName, blocked, intro, m
             aria-label={t('support.templates.search')}
             role="combobox"
             aria-expanded={open}
-            className="w-full h-9 ps-8 pe-8 rounded-lg border border-border-default bg-surface-elevated text-sm text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-primary-400"
+            className="w-full h-9 max-md:h-control ps-8 pe-8 rounded-lg border border-border-default bg-surface-elevated text-sm text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-primary-400"
           />
           <ChevronDown className="w-4 h-4 absolute end-2.5 top-1/2 -translate-y-1/2 text-foreground-muted pointer-events-none" />
         </div>
@@ -185,7 +185,7 @@ export default function TemplatePicker({ onSend, customerName, blocked, intro, m
           <Popover as="ul" open anchor={box} placement={menu === 'up' ? 'top-start' : 'bottom-start'} sameWidth onDismiss={() => setOpen(false)} role="listbox" className="max-h-64 overflow-y-auto rounded-xl border border-border-default bg-surface-elevated shadow-xl divide-y divide-border-default">
             {leadShown && lead && (
               <li role="option" aria-selected={leadOn}>
-                <button type="button" onClick={pickLead} className="w-full px-3 py-2 text-start hover:bg-surface-secondary">
+                <button type="button" onClick={pickLead} className="w-full px-3 py-2 max-md:min-h-control text-start hover:bg-surface-secondary">
                   <span className="block truncate text-sm font-medium text-foreground">{lead.name}</span>
                   <span className="mt-0.5 block text-xs text-foreground-muted [overflow-wrap:anywhere]">{lead.hint}</span>
                 </button>
@@ -199,7 +199,7 @@ export default function TemplatePicker({ onSend, customerName, blocked, intro, m
                   type="button"
                   disabled={!!whyNot(tpl)}
                   onClick={() => pick(tpl)}
-                  className="w-full text-start px-3 py-2 hover:bg-surface-secondary disabled:opacity-60 disabled:cursor-not-allowed disabled:hover:bg-transparent"
+                  className="w-full text-start px-3 py-2 max-md:min-h-control hover:bg-surface-secondary disabled:opacity-60 disabled:cursor-not-allowed disabled:hover:bg-transparent"
                 >
                   <span className="flex items-center gap-2">
                     <span className="text-sm font-medium text-foreground truncate">{tpl.name}</span>
@@ -237,7 +237,7 @@ export default function TemplatePicker({ onSend, customerName, blocked, intro, m
                     value={values[tok] ?? ''}
                     onChange={e => setValues(v => ({ ...v, [tok]: e.target.value }))}
                     aria-label={t('support.templates.variable', { name: tok })}
-                    className="mt-0.5 w-full h-9 px-2.5 rounded-lg border border-border-default bg-surface-elevated text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary-400"
+                    className="mt-0.5 w-full h-9 max-md:h-control px-2.5 rounded-lg border border-border-default bg-surface-elevated text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary-400"
                   />
                 </label>
               ))}
@@ -251,7 +251,7 @@ export default function TemplatePicker({ onSend, customerName, blocked, intro, m
           type="button"
           onClick={send}
           disabled={!canSend}
-          className="shrink-0 h-9 whitespace-nowrap px-4 rounded-lg bg-primary-500 hover:bg-primary-600 text-white text-sm font-semibold inline-flex items-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed"
+          className="shrink-0 h-9 max-md:h-control whitespace-nowrap px-4 rounded-lg bg-primary-500 hover:bg-primary-600 text-white text-sm font-semibold inline-flex items-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed"
         >
           {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : <SendHorizontal className="w-4 h-4" />}
           {t('support.templates.send')}

@@ -39,12 +39,12 @@ export interface DirectoryMember {
 export type TeamView = 'chat' | 'meetings' | 'members'
 
 export const fieldCls = `${inputCls} h-control`
-/** The rounded search/text field of the chat apps. */
-export const softField = 'h-9 w-full rounded-lg bg-surface-secondary px-3 text-sm text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-primary-400'
-export const iconBtn = 'flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-foreground-secondary hover:bg-surface-secondary disabled:opacity-40'
+/** The rounded search/text field of the chat apps. phone-controls: keep (textareas share it: [&:not(textarea)] makes only the fields 44 on phones) */
+export const softField = 'h-9 max-md:[&:not(textarea)]:h-control w-full rounded-lg bg-surface-secondary px-3 text-sm text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-primary-400'
+export const iconBtn = 'flex h-9 max-md:h-control w-9 max-md:w-control shrink-0 items-center justify-center rounded-full text-foreground-secondary hover:bg-surface-secondary disabled:opacity-40'
 export const pillBtn = 'inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg px-3 text-xs font-semibold disabled:opacity-50'
 export const chipCls = (on: boolean) =>
-  `inline-flex h-7 shrink-0 items-center whitespace-nowrap rounded-full px-3 text-xs font-medium transition-colors ${on ? 'bg-primary-500/15 text-primary-700 dark:text-primary-300' : 'bg-surface-secondary text-foreground-secondary hover:bg-border-default/50'}`
+  `inline-flex h-7 max-md:h-control shrink-0 items-center whitespace-nowrap rounded-full px-3 text-xs font-medium transition-colors ${on ? 'bg-primary-500/15 text-primary-700 dark:text-primary-300' : 'bg-surface-secondary text-foreground-secondary hover:bg-border-default/50'}`
 
 export const initials = (name: string) =>
   name

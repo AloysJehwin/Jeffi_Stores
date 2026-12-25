@@ -55,7 +55,7 @@ export default function PendingTray({ items, records, onCancel, onRemoveRecord }
                     </span>
                   )}
                 </span>
-                <button type="button" aria-label={uploading ? `Cancel upload of ${p.file.name}` : `Remove ${p.file.name}`} onClick={() => onCancel(p.id)} className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-foreground-muted hover:bg-surface">
+                <button type="button" aria-label={uploading ? `Cancel upload of ${p.file.name}` : `Remove ${p.file.name}`} onClick={() => onCancel(p.id)} className="flex h-6 w-6 max-md:size-control shrink-0 items-center justify-center rounded-full text-foreground-muted hover:bg-surface">
                   <X className="h-3.5 w-3.5" aria-hidden />
                 </button>
               </li>

@@ -40,6 +40,14 @@ describe('manualTracking', () => {
     expect(done?.scans).toHaveLength(2)
   })
 
+  it('stays delivered, with no estimated day, once a return is asked for', async () => {
+    for (const status of ['return_requested', 'return_approved', 'returned']) {
+      db.order = { ...ORDER, status, delivered_at: '2026-12-23T09:30:00.000Z' }
+      const t = await manualTracking('o1')
+      expect(t).toMatchObject({ status: 'Delivered', shipmentStatus: 'delivered', statusDateTime: '2026-12-23T09:30:00.000Z', expectedDelivery: null })
+    }
+  })
+
   it("keeps the staff-only attention mark out of the shopper's tracking", async () => {
     db.order = { ...ORDER, status: 'shipped', delivered_at: null }
     db.updates = [{ ...PICKED, id: 'u3', status: 'in_transit', note: 'Held at customs', needs_attention: true, happened_at: '2026-12-21T08:00:00.000Z' }, PICKED]

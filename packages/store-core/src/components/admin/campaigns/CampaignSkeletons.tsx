@@ -23,7 +23,7 @@ function Rows({ n, h = 'h-10' }: { n: number; h?: string }) {
 export function CampaignDetailSkeleton() {
   const t = useTranslations('admin.customers')
   return (
-    <div className="space-y-5 animate-fade-in" aria-busy="true" aria-label={t('campaignEditors.skeleton.campaign')}>
+    <div className="space-y-5 max-md:space-y-4 animate-fade-in" aria-busy="true" aria-label={t('campaignEditors.skeleton.campaign')}>
       <div className={`${card} p-5 space-y-3`}>
         <div className={`h-3 w-48 ${bar}`} />
         <div className="flex gap-2">
@@ -31,7 +31,7 @@ export function CampaignDetailSkeleton() {
           <div className={`h-9 w-24 ${bar}`} />
         </div>
       </div>
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-5">
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-5 max-md:gap-4">
         <div className={`${card} p-5 space-y-4`}>
           <div className="flex items-start justify-between gap-4">
             <div className="flex-1 min-w-0 space-y-2">
@@ -97,7 +97,7 @@ export function CampaignCardListSkeleton({ count = 4 }: { count?: number }) {
 export function ScenarioDetailSkeleton() {
   const t = useTranslations('admin.customers')
   return (
-    <div className="space-y-5 animate-fade-in" aria-busy="true" aria-label={t('campaignEditors.skeleton.scenario')}>
+    <div className="space-y-5 max-md:space-y-4 animate-fade-in" aria-busy="true" aria-label={t('campaignEditors.skeleton.scenario')}>
       <div className={`h-4 w-48 ${bar} animate-pulse`} />
       <div className={`${card} p-5 space-y-3`}>
         <div className={`h-7 w-56 ${bar}`} />
@@ -117,7 +117,7 @@ export function ScenarioDetailSkeleton() {
 // Route-level shell: breadcrumb/title placeholder + page body, padded like the real pages.
 export function CampaignPageSkeleton({ children, title = false }: { children: ReactNode; title?: boolean }) {
   return (
-    <div className="p-4 sm:p-6 space-y-5">
+    <div className="p-4 sm:p-6 space-y-5 max-md:space-y-4">
       {title ? (
         <div className="space-y-2 animate-pulse">
           <div className={`h-8 w-48 ${bar}`} />

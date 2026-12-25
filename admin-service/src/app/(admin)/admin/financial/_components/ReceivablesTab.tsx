@@ -85,7 +85,7 @@ export function ReceivablesTab() {
   )
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <FinancePeriodBar onRefresh={reload} busy={loading} actions={<ExportButton exportKey="financial.receivables" range={{ from, to }} />} />
       {error && <Banner ok={false}>{error}</Banner>}
       {loading && !data ? <ReceivablesTabSkeleton /> : data && <Body d={data} onChanged={reload} />}
@@ -191,7 +191,7 @@ function Body({ d, onChanged }: { d: Receivables; onChanged: () => void }) {
   ]
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <WidgetArea area="financial.receivables.kpis">
         <Kpi
           label={t('financial.kpi.outstanding')}

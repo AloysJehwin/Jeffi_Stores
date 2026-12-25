@@ -212,4 +212,31 @@ describe('DataTable server mode and DataToolbar', () => {
     fireEvent.click(screen.getByRole('button', { name: /Clear/ }))
     expect(push).toHaveBeenLastCalledWith('/admin/things')
   })
+
+  it('DataToolbar keeps the phone search line to the field, the filter button and "…"', () => {
+    search = 'search=x'
+    render(
+      <DataToolbar search={{ placeholder: 'Search' }} filterButton={<button type="button">Filters</button>}>
+        <button type="button">Export</button>
+        <button type="button">Columns</button>
+      </DataToolbar>
+    )
+    expect(screen.getByRole('button', { name: 'More actions' })).toHaveAttribute('aria-haspopup', 'menu')
+    expect(screen.getAllByRole('menuitem').map(b => b.textContent)).toEqual(['Export', 'Columns'])
+    expect(screen.getByRole('button', { name: 'Filters' })).not.toHaveAttribute('role')
+    // The filter sheet clears on phones, so Clear leaves the line there.
+    expect(screen.getByRole('button', { name: /Clear/ })).toHaveClass('max-md:hidden')
+  })
+
+  it('DataToolbar folds nothing from 768 px up', () => {
+    media(false)
+    render(
+      <DataToolbar search={{ placeholder: 'Search' }}>
+        <button type="button">Export</button>
+        <button type="button">Columns</button>
+      </DataToolbar>
+    )
+    expect(screen.queryByRole('menu')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Export' })).not.toHaveAttribute('role')
+  })
 })

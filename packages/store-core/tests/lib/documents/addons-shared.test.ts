@@ -65,6 +65,14 @@ describe('normaliseDocumentAddon', () => {
     expect(normaliseDocumentAddon(null)).toEqual({ ...blankDocumentAddon(), sac_code: null })
     expect(normaliseDocumentAddon({ tax_mode: 'weird' }).tax_mode).toBe('items')
   })
+
+  it('gives a service without a unit NOS in India and UNIT elsewhere', () => {
+    expect(blankDocumentAddon().unit).toBe('NOS')
+    expect(blankDocumentAddon(false).unit).toBe('UNIT')
+    expect(normaliseDocumentAddon({ name: 'Montage' }).unit).toBe('NOS')
+    expect(normaliseDocumentAddon({ name: 'Montage' }, false).unit).toBe('UNIT')
+    expect(normaliseDocumentAddon({ name: 'Montage', unit: 'hr' }, false).unit).toBe('HR')
+  })
 })
 
 describe('documentAddonError', () => {

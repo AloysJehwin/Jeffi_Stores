@@ -61,7 +61,7 @@ function CopyAnchor({ label }: { label?: string }) {
       onClick={copy}
       aria-label={t('anchors.copyLink', { label: entry.label })}
       title={t('anchors.copyLink', { label: entry.label })}
-      className="ms-1.5 inline-flex h-5 w-5 items-center justify-center rounded align-middle normal-case text-foreground-muted opacity-0 transition-opacity hover:text-foreground focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 group-hover/anchor:opacity-100 group-focus-within/anchor:opacity-100 motion-reduce:transition-none [@media(hover:none)]:opacity-100"
+      className="ms-1.5 inline-flex h-5 w-5 items-center justify-center rounded align-middle max-md:relative max-md:hit-44 normal-case text-foreground-muted opacity-0 transition-opacity hover:text-foreground focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 group-hover/anchor:opacity-100 group-focus-within/anchor:opacity-100 motion-reduce:transition-none [@media(hover:none)]:opacity-100"
     >
       {copied ? <Check aria-hidden className="h-3.5 w-3.5 text-green-600" /> : <Link2 aria-hidden className="h-3.5 w-3.5" />}
     </a>

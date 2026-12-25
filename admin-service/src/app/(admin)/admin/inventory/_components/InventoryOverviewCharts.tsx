@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { createFormatters, formatNumber, type Formatters } from '@jeffi/i18n'
 import { DonutSplit, RankedBars } from '@/components/admin/dashboard/Charts'
 import { rsCompact } from '@/components/admin/dashboard/Primitives'
+import { labelAt, labelStep, PHONE_LABEL, usePhoneWidth } from '@/components/admin/kit/chart-size'
 import { InnerCards, useOwnCard } from '@/components/admin/kit/own-card'
 
 export type DonutSegment = { label: string; value: number; color: string }
@@ -74,6 +75,7 @@ function TrendLines({
   const label = labelOf ?? ((k: string, full?: boolean) => monthLabel(f, k, full))
   const uid = useId()
   const [hover, setHover] = useState<number | null>(null)
+  const [box, phoneW] = usePhoneWidth()
   const active = lines.filter(l => l.points.some(p => p !== 0))
   if (!months.length || !active.length) {
     return <p className="text-xs text-foreground-muted py-8 text-center">{t('inventory.charts.noData')}</p>
@@ -83,114 +85,116 @@ function TrendLines({
   const maxY = Math.max(1, ...flat)
   const minY = Math.min(0, ...flat)
   const span = maxY - minY || 1
-  const plotW = VIEW_W - PAD.left - PAD.right
-  const plotH = VIEW_H - PAD.top - PAD.bottom
-  const x = (i: number) => PAD.left + (months.length <= 1 ? plotW / 2 : (i / (months.length - 1)) * plotW)
-  const y = (v: number) => PAD.top + plotH - ((v - minY) / span) * plotH
+  // Phones draw at the box's width with 11 px labels; from md up the fixed viewBox scales as before.
+  const W = phoneW ?? VIEW_W
+  const pad = phoneW ? { ...PAD, left: 44 } : PAD
+  const fs = phoneW ? PHONE_LABEL : 9
+  const plotW = W - pad.left - pad.right
+  const plotH = VIEW_H - pad.top - pad.bottom
+  const x = (i: number) => pad.left + (months.length <= 1 ? plotW / 2 : (i / (months.length - 1)) * plotW)
+  const y = (v: number) => pad.top + plotH - ((v - minY) / span) * plotH
   const yTicks = [maxY, minY + span / 2, minY]
-  const xStep = months.length <= 8 ? 1 : Math.ceil(months.length / 7)
+  const names = months.map(m => label(m))
+  const xStep = labelStep(months.length, plotW / Math.max(1, months.length - 1), Math.max(0, ...names.map(n => n.length)), fs)
 
   return (
-    <div dir="ltr" className="w-full">
-      <div className="overflow-x-auto">
-        <div className="relative min-w-[320px]" style={{ aspectRatio: `${VIEW_W} / ${VIEW_H}` }}>
-          <svg
-            viewBox={`0 0 ${VIEW_W} ${VIEW_H}`}
-            className="w-full h-full"
-            preserveAspectRatio="none"
-            role="img"
-            aria-label={ariaLabel}
-          >
-            {yTicks.map((tick, i) => (
-              <g key={`y${uid}${i}`}>
-                <line
-                  x1={PAD.left}
-                  x2={VIEW_W - PAD.right}
-                  y1={y(tick)}
-                  y2={y(tick)}
-                  className="stroke-border-default"
-                  strokeWidth={1}
-                  strokeDasharray={i === yTicks.length - 1 ? undefined : '3 3'}
-                />
-                <text x={PAD.left - 4} y={y(tick) + 3} textAnchor="end" className="fill-foreground-muted" fontSize={9}>
-                  {fmt(tick).replace('Rs ', '')}
-                </text>
-              </g>
-            ))}
-
-            {months.map(
-              (m, i) =>
-                (i % xStep === 0 || i === months.length - 1) && (
-                  <text
-                    key={`x${uid}${m}`}
-                    x={x(i)}
-                    y={VIEW_H - 6}
-                    textAnchor="middle"
-                    className="fill-foreground-muted"
-                    fontSize={9}
-                  >
-                    {label(m)}
-                  </text>
-                )
-            )}
-
-            {hover !== null && (
+    <div ref={box} dir="ltr" className="w-full">
+      <div className="relative" style={{ aspectRatio: `${W} / ${VIEW_H}` }}>
+        <svg
+          viewBox={`0 0 ${W} ${VIEW_H}`}
+          className="w-full h-full"
+          preserveAspectRatio="none"
+          role="img"
+          aria-label={ariaLabel}
+        >
+          {yTicks.map((tick, i) => (
+            <g key={`y${uid}${i}`}>
               <line
-                x1={x(hover)}
-                x2={x(hover)}
-                y1={PAD.top}
-                y2={PAD.top + plotH}
+                x1={pad.left}
+                x2={W - pad.right}
+                y1={y(tick)}
+                y2={y(tick)}
                 className="stroke-border-default"
                 strokeWidth={1}
+                strokeDasharray={i === yTicks.length - 1 ? undefined : '3 3'}
               />
-            )}
+              <text x={pad.left - 4} y={y(tick) + Math.round(fs / 3)} textAnchor="end" className="fill-foreground-muted" fontSize={fs}>
+                {fmt(tick).replace('Rs ', '')}
+              </text>
+            </g>
+          ))}
 
-            {active.map(l => (
-              <g key={l.key}>
-                <polyline
-                  fill="none"
-                  stroke={l.color}
-                  strokeWidth={2}
-                  strokeLinejoin="round"
-                  strokeLinecap="round"
-                  points={l.points.map((v, i) => `${x(i)},${y(v)}`).join(' ')}
-                />
-                {l.points.map((v, i) => (
-                  <circle key={i} cx={x(i)} cy={y(v)} r={hover === i ? 3.5 : 2} fill={l.color} />
-                ))}
-              </g>
-            ))}
-
-            {months.map((m, i) => (
-              <rect
-                key={`h${uid}${m}`}
-                x={x(i) - plotW / (2 * Math.max(1, months.length - 1 || 1))}
-                y={PAD.top}
-                width={Math.max(8, plotW / Math.max(1, months.length))}
-                height={plotH}
-                fill="transparent"
-                onMouseEnter={() => setHover(i)}
-                onMouseLeave={() => setHover(null)}
-              />
-            ))}
-          </svg>
-
-          {hover !== null && months[hover] && (
-            <div
-              className="absolute z-10 text-[11px] rounded-lg px-2.5 py-2 shadow-lg pointer-events-none bg-surface-elevated ring-1 ring-border-default"
-              style={{ left: `${(x(hover) / VIEW_W) * 100}%`, top: 0, transform: `translateX(-${(x(hover) / VIEW_W) * 100}%)` }}
-            >
-              <div className="font-semibold mb-1 text-foreground whitespace-nowrap">{label(months[hover], true)}</div>
-              {active.map(l => (
-                <div key={l.key} className="flex items-center gap-1.5 whitespace-nowrap">
-                  <span className="inline-block w-2 h-2 rounded-full shrink-0" style={{ background: l.color }} />
-                  <span className="text-foreground-muted">{l.label}</span>
-                  <span className="ms-auto font-semibold tabular-nums text-foreground">{fmt(l.points[hover])}</span>
-                </div>
-              ))}
-            </div>
+          {months.map(
+            (m, i) =>
+              (months.length - 1 - i) % xStep === 0 && (
+                <text
+                  key={`x${uid}${m}`}
+                  {...labelAt(i, months.length, x(i), W)}
+                  y={VIEW_H - 6}
+                  className="fill-foreground-muted"
+                  fontSize={fs}
+                >
+                  {names[i]}
+                </text>
+              )
           )}
-        </div>
+
+          {hover !== null && (
+            <line
+              x1={x(hover)}
+              x2={x(hover)}
+              y1={pad.top}
+              y2={pad.top + plotH}
+              className="stroke-border-default"
+              strokeWidth={1}
+            />
+          )}
+
+          {active.map(l => (
+            <g key={l.key}>
+              <polyline
+                fill="none"
+                stroke={l.color}
+                strokeWidth={2}
+                strokeLinejoin="round"
+                strokeLinecap="round"
+                points={l.points.map((v, i) => `${x(i)},${y(v)}`).join(' ')}
+              />
+              {l.points.map((v, i) => (
+                <circle key={i} cx={x(i)} cy={y(v)} r={hover === i ? 3.5 : 2} fill={l.color} />
+              ))}
+            </g>
+          ))}
+
+          {months.map((m, i) => (
+            <rect
+              key={`h${uid}${m}`}
+              x={x(i) - plotW / (2 * Math.max(1, months.length - 1 || 1))}
+              y={pad.top}
+              width={Math.max(8, plotW / Math.max(1, months.length))}
+              height={plotH}
+              fill="transparent"
+              onMouseEnter={() => setHover(i)}
+              onMouseLeave={() => setHover(null)}
+            />
+          ))}
+        </svg>
+
+        {hover !== null && months[hover] && (
+          <div
+            className="absolute z-10 text-[11px] rounded-lg px-2.5 py-2 shadow-lg pointer-events-none bg-surface-elevated ring-1 ring-border-default"
+            style={{ left: `${(x(hover) / W) * 100}%`, top: 0, transform: `translateX(-${(x(hover) / W) * 100}%)` }}
+          >
+            <div className="font-semibold mb-1 text-foreground whitespace-nowrap">{label(months[hover], true)}</div>
+            {active.map(l => (
+              <div key={l.key} className="flex items-center gap-1.5 whitespace-nowrap">
+                <span className="inline-block w-2 h-2 rounded-full shrink-0" style={{ background: l.color }} />
+                <span className="text-foreground-muted">{l.label}</span>
+                <span className="ms-auto font-semibold tabular-nums text-foreground">{fmt(l.points[hover])}</span>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2">

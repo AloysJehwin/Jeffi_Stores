@@ -102,21 +102,15 @@ describe('GET /api/orders/[id]/invoice — extra branch coverage', () => {
     expect(s3.uploadInvoicePDF).not.toHaveBeenCalled()
   })
 
-  it('fetches billing address when billing_address_id differs from shipping', async () => {
+  it('prints a billing address of its own when it says something else than the delivery address', async () => {
     vi.mocked(jwt.authenticateAnyUser).mockResolvedValue(USER as any)
     vi.mocked(jwt.authenticateAdmin).mockResolvedValue(null)
     vi.mocked(db.queryOne)
-      .mockResolvedValueOnce({ ...BASE, billing_address_id: 'addr-2' })
-      .mockResolvedValueOnce(null) // no cached pdf
       .mockResolvedValueOnce({
-        // billing address lookup
-        full_name: 'Billing',
-        address_line1: '2 Bill Rd',
-        city: 'Delhi',
-        state: 'DL',
-        postal_code: '110001',
-        phone: '9111111111',
+        ...BASE,
+        billing_address: { full_name: 'Billing', address_line1: '2 Bill Rd', city: 'Delhi', state: 'DL', postal_code: '110001', phone: '9111111111' },
       })
+      .mockResolvedValueOnce(null) // no cached pdf
     vi.mocked(db.queryMany).mockResolvedValueOnce([]).mockResolvedValueOnce([])
     vi.mocked(db.query).mockResolvedValue({ rows: [] } as any)
 
@@ -129,11 +123,15 @@ describe('GET /api/orders/[id]/invoice — extra branch coverage', () => {
     expect((args[4] as any).full_name).toBe('Billing')
   })
 
-  it('does not fetch billing when billing_address_id equals shipping_address_id', async () => {
+  it('prints no billing address when it is the delivery address again, whatever the links say', async () => {
     vi.mocked(jwt.authenticateAnyUser).mockResolvedValue(USER as any)
     vi.mocked(jwt.authenticateAdmin).mockResolvedValue(null)
     vi.mocked(db.queryOne)
-      .mockResolvedValueOnce({ ...BASE, billing_address_id: 'addr-1', shipping_address_id: 'addr-1' })
+      .mockResolvedValueOnce({
+        ...BASE,
+        billing_address_id: 'addr-2',
+        billing_address: { full_name: BASE.full_name, address_line1: BASE.address_line1, address_line2: BASE.address_line2, city: BASE.city, state: BASE.state, postal_code: BASE.postal_code, phone: BASE.address_phone },
+      })
       .mockResolvedValueOnce(null)
     vi.mocked(db.queryMany).mockResolvedValueOnce([]).mockResolvedValueOnce([])
     vi.mocked(db.query).mockResolvedValue({ rows: [] } as any)
@@ -145,13 +143,12 @@ describe('GET /api/orders/[id]/invoice — extra branch coverage', () => {
     expect(args[4]).toBeUndefined()
   })
 
-  it('handles null billing lookup gracefully (no throw)', async () => {
+  it('draws an order without any billing address', async () => {
     vi.mocked(jwt.authenticateAnyUser).mockResolvedValue(USER as any)
     vi.mocked(jwt.authenticateAdmin).mockResolvedValue(null)
     vi.mocked(db.queryOne)
-      .mockResolvedValueOnce({ ...BASE, billing_address_id: 'addr-2' })
+      .mockResolvedValueOnce({ ...BASE, billing_address_id: 'addr-2', billing_address: null })
       .mockResolvedValueOnce(null)
-      .mockResolvedValueOnce(null) // billing lookup returned nothing
     vi.mocked(db.queryMany).mockResolvedValueOnce([]).mockResolvedValueOnce([])
     vi.mocked(db.query).mockResolvedValue({ rows: [] } as any)
 
@@ -284,6 +281,27 @@ describe('GET /api/orders/[id]/invoice — extra branch coverage', () => {
     const args = vi.mocked(invoicePdf.generateInvoicePDF).mock.calls[0]
     const invoiceOrder = args[0] as any
     expect(invoiceOrder.payment_mode).toBe('')
+  })
+
+  it("names a cash-on-delivery, bank transfer, credit or counter order's payment; a shop order paid online keeps Online Payment", async () => {
+    vi.mocked(jwt.authenticateAnyUser).mockResolvedValue(USER as any)
+    vi.mocked(jwt.authenticateAdmin).mockResolvedValue(null)
+    vi.mocked(db.query).mockResolvedValue({ rows: [] } as any)
+    const terms = async (row: object) => {
+      vi.mocked(invoicePdf.generateInvoicePDF).mockClear()
+      vi.mocked(db.queryOne).mockResolvedValueOnce({ ...BASE, ...row }).mockResolvedValueOnce(null)
+      vi.mocked(db.queryMany).mockResolvedValueOnce([]).mockResolvedValueOnce([])
+      expect((await GET(makeReq() as any, PARAMS)).status).toBe(200)
+      const order = vi.mocked(invoicePdf.generateInvoicePDF).mock.calls[0][0] as any
+      return [order.payment_terms_key, order.payment_mode]
+    }
+    expect(await terms({ source: 'online', payment_mode: 'cod', payment_status: 'pending' })).toEqual(['tally.paymentMode.cod', ''])
+    expect(await terms({ source: 'online', payment_mode: 'bank_transfer' })).toEqual(['tally.paymentMode.bankTransfer', ''])
+    expect(await terms({ source: 'offline', payment_mode: 'credit', payment_status: 'unpaid' })).toEqual(['tally.paymentMode.credit', ''])
+    expect(await terms({ source: 'offline', payment_mode: 'cash' })).toEqual(['receipt.cash', ''])
+    // An order paid online never sets the mode: the column's 'cash' stays Online Payment, as does the gateway's own.
+    expect(await terms({ source: 'online', payment_mode: 'cash' })).toEqual([undefined, 'Online Payment'])
+    expect(await terms({ source: 'online', payment_mode: 'razorpay' })).toEqual([undefined, 'Online Payment'])
   })
 })
 

@@ -125,7 +125,7 @@ export default function OutreachSkillsClient() {
 
   if (openId && !creating)
     return (
-      <div className="space-y-5">
+      <div className="space-y-5 max-md:space-y-4">
         <SkillDetail key={openId} id={openId} existingSlugs={slugs} onBack={() => open(null)} onChanged={load} />
       </div>
     )
@@ -135,7 +135,7 @@ export default function OutreachSkillsClient() {
   const rows = showArchived ? data.skills : active
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       {creating ? (
         <SkillEditor
           title={t('outreach.skills.newAgent')}

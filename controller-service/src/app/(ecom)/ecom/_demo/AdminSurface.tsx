@@ -50,7 +50,7 @@ import {
 
 const PANEL = 'bg-surface-elevated rounded-xl border border-border-default'
 const BTN =
-  'inline-flex items-center justify-center gap-1.5 px-3 py-2 min-h-11 sm:min-h-0 rounded-xl text-sm font-semibold text-white ecom-accent-bg disabled:opacity-40 disabled:cursor-not-allowed'
+  'inline-flex items-center justify-center gap-1.5 px-3 py-2 min-h-11 md:min-h-0 rounded-xl text-sm font-semibold text-white ecom-accent-bg disabled:opacity-40 disabled:cursor-not-allowed'
 const statusPill = (s: string) => STATUS_CLASSES[s] ?? 'org-rose org-burgundy-text'
 const resolveOrder = (world: World): Order | null => world.order ?? world.orders[0] ?? null
 

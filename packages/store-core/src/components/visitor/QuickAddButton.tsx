@@ -46,6 +46,7 @@ interface QuickAddButtonProps {
 }
 
 const MAX_QTY = 10
+// A 28px face over the card's picture with a 44px hit area (phone-controls: keep).
 const TRIGGER = 'ui-btn hit-44 relative w-7 h-7 rounded-full bg-accent-500 hover:bg-accent-600 text-white flex items-center justify-center transition-all hover:scale-110 active:scale-95 shadow-sm'
 const TRIGGER_OFF = 'ui-btn hit-44 relative w-7 h-7 rounded-full bg-surface-secondary border border-border-default flex items-center justify-center text-foreground-muted opacity-60 cursor-not-allowed'
 
@@ -372,7 +373,7 @@ function SimpleQtyPicker({
           onAdd()
         }}
         disabled={adding || inStock === false}
-        className="ui-btn w-full min-h-[44px] sm:min-h-0 bg-accent-500 hover:bg-accent-600 disabled:opacity-60 text-white text-sm font-semibold py-2.5 rounded-lg transition-colors"
+        className="ui-btn w-full min-h-[44px] md:min-h-0 bg-accent-500 hover:bg-accent-600 disabled:opacity-60 text-white text-sm font-semibold py-2.5 rounded-lg transition-colors"
       >
         {isDigital
           ? adding
@@ -429,7 +430,7 @@ function StepButton({
       onClick={onClick}
       disabled={disabled}
       aria-label={label}
-      className="ui-btn w-11 h-11 sm:w-7 sm:h-7 rounded-full border border-border-default bg-surface-secondary text-foreground flex items-center justify-center text-lg sm:text-base leading-none disabled:opacity-40 hover:border-accent-400 transition-colors"
+      className="ui-btn w-11 h-11 md:w-7 md:h-7 rounded-full border border-border-default bg-surface-secondary text-foreground flex items-center justify-center text-lg sm:text-base leading-none disabled:opacity-40 hover:border-accent-400 transition-colors"
     >
       {children}
     </button>

@@ -71,7 +71,7 @@ export default function BusinessHeader() {
         <div className="container mx-auto px-3 sm:px-4 relative">
           <div className="flex items-center justify-between h-16 sm:h-16 lg:h-20 gap-3">
             {/* Logo */}
-            <Link href={bp('/business')} className="flex items-center min-w-0 lg:shrink-0">
+            <Link href={bp('/business')} className="flex items-center min-w-0 max-md:min-h-control lg:shrink-0">
               <div className="flex items-center gap-2 sm:gap-3 min-w-0">
                 {identity.logoUrl && (
                   <img src={identity.logoUrl} alt={t('logoAlt', { name: identity.name })} className="h-8 sm:h-10 lg:h-12 w-auto shrink-0" />

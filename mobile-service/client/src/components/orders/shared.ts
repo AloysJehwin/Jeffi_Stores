@@ -46,7 +46,8 @@ export function resolveOrderEdd(order: Order): string | null {
 
 export function getEddDisplay(order: Order, edd: string): { label: string; sub: string; color: string } {
   const tr = getTranslations('mobile.orders')
-  if (order.status === 'delivered')
+  // A return is asked for a delivered order only: it stays delivered.
+  if (order.status === 'delivered' || RETURN_STATUSES.includes(order.status))
     return {
       label: tr('eta.delivered'),
       sub: order.deliveredAt ? fmtDate(order.deliveredAt, { day: 'numeric', month: 'long', year: 'numeric' }) : edd,

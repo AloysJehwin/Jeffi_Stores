@@ -31,6 +31,7 @@ import { logActivity } from '@/lib/shared/activity'
 import { createAdminNotification } from '@/lib/shared/admin-notify'
 import { defaultsForCountry } from '@/lib/region/store-region'
 import { zoneFromRow } from '@/lib/shipping/zones'
+import { orderAddressSql } from '@jeffi/gst'
 
 const addr = (over: Record<string, any> = {}) => ({
   id: 'addr-new',
@@ -68,7 +69,7 @@ beforeEach(() => {
 
 describe('ORDER_ADDRESS_SELECT', () => {
   it('selects the order with its resolved current address', () => {
-    expect(ORDER_ADDRESS_SELECT).toContain('current_address')
+    expect(ORDER_ADDRESS_SELECT).toContain(`${orderAddressSql('o')} AS current_address`)
     expect(ORDER_ADDRESS_SELECT).toContain('FROM orders o')
   })
 })
@@ -233,6 +234,13 @@ describe('submitAddressChange in a store abroad', () => {
     const r = await submitAddressChange({ ...deOrder(), payment_mode: 'cod' }, 'addr-new', 'u1')
     expect(r.ok).toBe(true)
     expect(checkPincodeServiceability).not.toHaveBeenCalled()
+  })
+
+  it('saves the country code with the requested address', async () => {
+    store.region = GERMANY
+    vi.mocked(queryOne).mockResolvedValueOnce(deAddr()).mockResolvedValueOnce(INSERTED)
+    expect((await submitAddressChange(deOrder(), 'addr-new', 'u1')).ok).toBe(true)
+    expect(JSON.parse((vi.mocked(queryOne).mock.calls.at(-1)![1] as any[])[5])).toMatchObject({ city: 'Munich', country_code: 'DE' })
   })
 
   it('checks a new country even when the postcode is the same, where India skips an unchanged pincode', async () => {

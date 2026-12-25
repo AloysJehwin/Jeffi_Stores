@@ -70,13 +70,15 @@ function resolveOrderEdd(order: Order, locale: string): string | null {
     year: 'numeric',
   }, 'UTC')
 }
+const AFTER_DELIVERY = ['return_requested', 'return_approved', 'return_received', 'return_rejected']
 function getEddDisplay(
   order: Order,
   edd: string,
   t: ReturnType<typeof useTranslations>,
   zone: string
 ): { label: string; color: string } {
-  if (order.status === 'delivered')
+  // A return is asked for a delivered order only: it stays delivered.
+  if (order.status === 'delivered' || AFTER_DELIVERY.includes(order.status))
     return {
       label: edd ? t('orders.edd.deliveredOn', { date: edd }) : t('orders.edd.delivered'),
       color: 'text-green-600 dark:text-green-400',
@@ -237,7 +239,7 @@ export default function OrdersPage() {
               <p className="text-foreground-secondary mb-6">{t('orders.empty.body')}</p>
               <LocaleLink
                 href="/products"
-                className="ui-btn inline-block px-6 py-3 bg-accent-500 hover:bg-accent-600 text-white rounded-lg font-semibold transition-colors"
+                className="ui-btn inline-block px-6 py-3 max-md:inline-flex max-md:items-center max-md:justify-center max-md:min-h-control max-md:py-2 bg-accent-500 hover:bg-accent-600 text-white rounded-lg font-semibold transition-colors"
               >
                 {t('orders.empty.cta')}
               </LocaleLink>
@@ -269,7 +271,7 @@ export default function OrdersPage() {
                         <div className="flex items-center justify-between gap-2 mb-1.5">
                           <LocaleLink
                             href={`/account/orders/${order.id}`}
-                            className="font-mono text-sm font-semibold text-foreground hover:text-accent-500 hover:underline transition-colors truncate"
+                            className="font-mono text-sm font-semibold text-foreground hover:text-accent-500 hover:underline transition-colors truncate max-md:relative max-md:z-[1] max-md:py-3 max-md:-my-3"
                           >
                             <Ltr>{order.order_number}</Ltr>
                           </LocaleLink>

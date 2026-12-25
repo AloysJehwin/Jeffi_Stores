@@ -7,7 +7,7 @@ import { TickSwap, useFlash } from '../api-keys/CopyButton'
 export default function PdfLink({ href, className }: { href: string; className: string }) {
   const [done, flash] = useFlash()
   return (
-    <a href={href} target="_blank" rel="noreferrer" onClick={flash} className={className}>
+    <a href={href} target="_blank" rel="noreferrer" onClick={flash} className={`${className} max-md:relative max-md:hit-44`}>
       <TickSwap done={done} icon={Download} />PDF
     </a>
   )

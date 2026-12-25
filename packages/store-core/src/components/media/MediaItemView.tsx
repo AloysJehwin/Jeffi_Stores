@@ -134,7 +134,7 @@ export function DocumentList({ items, title }: { items: ProductMediaItem[]; titl
       <ul className="divide-y divide-border-default rounded-lg border border-border-default">
         {docs.map(d => (
           <li key={d.id}>
-            <a href={d.url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 px-3 py-2.5 hover:bg-surface-secondary/60">
+            <a href={d.url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 px-3 py-2.5 max-md:min-h-control hover:bg-surface-secondary/60">
               <FileText className="h-5 w-5 shrink-0 text-red-500" />
               <span className="min-w-0 flex-1 truncate text-sm text-foreground">{d.caption || d.file_name || t('kind.document')}</span>
               <span className="text-xs text-foreground-muted">{formatBytes(d.size_bytes)}</span>

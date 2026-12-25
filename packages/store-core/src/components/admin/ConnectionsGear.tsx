@@ -51,7 +51,7 @@ export default function ConnectionsGear({
         onClick={() => onOpenChange(true)}
         title={t('shell.connections.tooltip', { title, state: stateText })}
         aria-label={t('shell.connections.label', { title, state: stateText })}
-        className="relative inline-flex items-center justify-center w-8 h-control-sm rounded-lg border border-border-default text-foreground-secondary hover:bg-surface-secondary transition-colors"
+        className="relative inline-flex items-center justify-center w-control h-control-sm rounded-lg border border-border-default text-foreground-secondary hover:bg-surface-secondary transition-colors"
       >
         <Settings className="w-4 h-4" />
         <span
@@ -106,7 +106,7 @@ export default function ConnectionsGear({
 export function NotConnectedState({ provider, onOpen }: { provider: string; onOpen: () => void }) {
   const t = useTranslations('admin.core')
   return (
-    <div className="rounded-xl border border-dashed border-border-default bg-surface-elevated px-6 py-10 text-center space-y-3">
+    <div className="rounded-xl border border-dashed border-border-default bg-surface-elevated px-6 max-md:px-4 py-10 text-center space-y-3">
       <p className="text-sm text-foreground-secondary">
         {t('shell.connections.notConnected', { provider })}
       </p>

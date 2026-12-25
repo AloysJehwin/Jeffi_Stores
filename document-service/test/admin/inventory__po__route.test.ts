@@ -720,4 +720,21 @@ describe('PATCH /api/admin/inventory/po/[id]', () => {
     const body = await res.json()
     expect(body.success).toBe(true)
   })
+
+  it("marks it sent all the same and says the supplier's mail did not go, in the message service words", async () => {
+    const { sendPurchaseOrderEmail } = await import('@/lib/email')
+    mockAuth.mockResolvedValue(admin)
+    mockHasScope.mockReturnValue(true)
+    mockParseBody.mockReturnValue({ ok: true, data: { status: 'sent', expected_date: null, notes: null } })
+    mockQuery.mockResolvedValue({ rows: [], rowCount: 1 } as any)
+    mockQueryOne.mockResolvedValue({ id: 'po-1', po_number: 'PO-001', total_amount: '940.20', supplier_name: 'Supplier Co', contact_name: '', supplier_email: 'supplier@example.com', view_token: null })
+    mockQueryMany.mockResolvedValue([])
+    vi.mocked(sendPurchaseOrderEmail).mockResolvedValueOnce({ success: false, error: 'Wallet balance is below the amount needed. Top up the wallet.', status: 402 })
+    const res = await PATCH(makePatchReq('po-1', { status: 'sent' }), { params: Promise.resolve({ id: 'po-1' }) })
+    expect(res.status).toBe(200)
+    expect(await res.json()).toEqual({ success: true, emailed: false, emailError: 'Wallet balance is below the amount needed. Top up the wallet.' })
+
+    vi.mocked(sendPurchaseOrderEmail).mockResolvedValueOnce({ success: true, messageId: 'm-1' })
+    expect(await (await PATCH(makePatchReq('po-1', { status: 'sent' }), { params: Promise.resolve({ id: 'po-1' }) })).json()).toEqual({ success: true, emailed: true })
+  })
 })

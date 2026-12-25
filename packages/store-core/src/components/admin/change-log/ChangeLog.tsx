@@ -222,7 +222,7 @@ function ChangeList({ log, noun, preset, step = 10 }: { log: ChangeLogState; nou
                 setChip(i)
                 setVisible(step)
               }}
-              className={`px-2.5 py-1 rounded-full text-xs border transition-colors ${
+              className={`px-2.5 py-1 rounded-full text-xs border transition-colors max-md:relative max-md:hit-44 ${
                 i === chip ? 'border-accent-500 bg-accent-500/10 text-accent-700 dark:text-accent-300' : 'border-border-default text-foreground-muted hover:text-foreground'
               }`}
             >

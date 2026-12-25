@@ -80,7 +80,13 @@
     "computerInvoice": "இது கணினியில் உருவாக்கப்பட்ட விலைப்பட்டியல்",
     "computerQuote": "இது கணினியில் உருவாக்கப்பட்ட விலைப்புள்ளி",
     "scanVerify": "ஸ்கேன் செய்து சரிபார் (NIC)",
-    "payNow": "இப்போது செலுத்துங்கள்"
+    "payNow": "இப்போது செலுத்துங்கள்",
+    "paymentMode": {
+      "cod": "கேஷ் ஆன் டெலிவரி",
+      "bankTransfer": "வங்கிப் பரிமாற்றம்",
+      "cheque": "காசோலை",
+      "credit": "கடன்"
+    }
   },
   "receipt": {
     "phone": "தொ.பே",
@@ -101,7 +107,14 @@
     "amountInWords": "சொற்களில் தொகை: {words}",
     "notes": "குறிப்புகள்: {notes}",
     "thanks": "உங்கள் கொள்முதலுக்கு நன்றி!",
-    "computerGenerated": "இது கணினியில் உருவாக்கப்பட்ட ரசீது."
+    "computerGenerated": "இது கணினியில் உருவாக்கப்பட்ட ரசீது.",
+    "mode": {
+      "card": "கார்டு",
+      "upi": "UPI",
+      "upiQr": "UPI (QR)"
+    },
+    "lineGst": "GST {rate}%",
+    "lineGstHsn": "GST {rate}%  HSN/SAC {hsn}"
   },
   "packingSlip": {
     "title": "பேக்கிங் சீட்டு",
@@ -365,5 +378,8 @@
     "net": "நிகரத் தொகை",
     "amount": "வரித் தொகை",
     "including": "{tax} உட்பட"
+  },
+  "correction": {
+    "correctedOn": "{date} அன்று திருத்தப்பட்டது"
   }
 }

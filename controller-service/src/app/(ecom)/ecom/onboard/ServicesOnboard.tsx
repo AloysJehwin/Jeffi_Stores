@@ -125,7 +125,7 @@ export default function ServicesOnboard({ services, ownerName, onBack, onStore }
 
   return (
     <div className="w-full">
-      <button onClick={onBack} className="org-square min-h-11 sm:min-h-0 text-sm org-brown hover:underline mb-4">{t('onboard.services.back')}</button>
+      <button onClick={onBack} className="org-square min-h-11 md:min-h-0 text-sm org-brown hover:underline mb-4">{t('onboard.services.back')}</button>
       <PageHeader
         eyebrow={services.map(s => (s === 'messaging' ? t('onboard.picker.options.messaging.title') : t('onboard.picker.options.documents.title'))).join(' + ')}
         title={t('onboard.services.title')}

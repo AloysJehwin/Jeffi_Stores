@@ -142,7 +142,7 @@ export default function SubscribeOption({
       role="tab"
       aria-selected={mode === m}
       onClick={() => onModeChange(m)}
-      className={`ui-btn relative hit-44 flex-1 px-3 py-2 rounded-md text-sm font-semibold transition-colors ${
+      className={`ui-btn relative hit-44 flex-1 px-3 py-2 max-md:min-h-control rounded-md text-sm font-semibold transition-colors ${
         mode === m ? 'bg-primary-600 text-white' : 'text-foreground-secondary hover:bg-surface-secondary'
       }`}
     >
@@ -168,7 +168,7 @@ export default function SubscribeOption({
                   type="button"
                   aria-pressed={interval === iv}
                   onClick={() => setCycle(iv)}
-                  className={`ui-btn relative hit-44 px-3 py-1.5 rounded-full text-sm border transition-colors ${
+                  className={`ui-btn relative hit-44 px-3 py-1.5 max-md:min-h-control rounded-full text-sm border transition-colors ${
                     interval === iv
                       ? 'bg-primary-600 text-white border-primary-600'
                       : 'bg-surface-elevated text-foreground-secondary border-border-secondary hover:border-primary-400'

@@ -46,13 +46,13 @@ export default function LabelEditor({ labels, suggestions = [], disabled, onChan
               maxLength={24}
               aria-label={t('waApp.labels.add')}
               placeholder={t('waApp.labels.add')}
-              className="h-8 w-full rounded-lg border border-border-default bg-surface ps-8 pe-2.5 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-primary-400"
+              className="h-control w-full rounded-lg border border-border-default bg-surface ps-8 pe-2.5 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-primary-400"
             />
           </div>
           {options.length > 0 && (
             <div className="mt-1.5 flex flex-wrap gap-1.5">
               {options.map(o => (
-                <button key={o} type="button" onClick={() => add(o)} className="h-6 rounded-full border border-border-default px-2.5 text-xs text-foreground-secondary hover:bg-surface-secondary whitespace-nowrap">
+                <button key={o} type="button" onClick={() => add(o)} className="h-6 rounded-full border border-border-default px-2.5 text-xs text-foreground-secondary hover:bg-surface-secondary whitespace-nowrap max-md:relative max-md:hit-44">
                   {o}
                 </button>
               ))}

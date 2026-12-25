@@ -102,14 +102,14 @@ export default function LeadsClient({ initial, pageSize, siteId, tenantSlug }: {
               onClick={() => filter(u)}
               disabled={busy === 'load' || busy === 'filter'}
               aria-pressed={unreadOnly === u}
-              className={`inline-flex min-w-0 items-center rounded-full px-4 py-1.5 text-sm font-semibold transition-colors max-sm:min-h-11 ${unreadOnly === u ? 'ecom-sel' : 'text-foreground-secondary hover:text-foreground'}`}
+              className={`inline-flex min-w-0 items-center rounded-full px-4 py-1.5 max-md:min-h-control text-sm font-semibold transition-colors max-sm:min-h-11 ${unreadOnly === u ? 'ecom-sel' : 'text-foreground-secondary hover:text-foreground'}`}
             >
               <Truncate>{u ? t('showcase.leads.open', { count: page.unread }) : t('showcase.leads.all', { count: page.total })}</Truncate>
             </button>
           ))}
         </div>
         {page.unread > 0 && (
-          <button type="button" onClick={() => mark('all', true)} disabled={!!busy} className="ms-auto inline-flex max-w-full items-center text-sm font-semibold ecom-accent-text hover:underline disabled:opacity-50 max-sm:min-h-11">
+          <button type="button" onClick={() => mark('all', true)} disabled={!!busy} className="ms-auto inline-flex max-w-full items-center text-sm font-semibold ecom-accent-text hover:underline disabled:opacity-50 max-md:min-h-11">
             <Truncate>{busy === 'all' ? t('showcase.leads.marking') : t('showcase.leads.markAll')}</Truncate>
           </button>
         )}
@@ -155,7 +155,7 @@ export default function LeadsClient({ initial, pageSize, siteId, tenantSlug }: {
             type="button"
             onClick={() => load({ unread: unreadOnly, offset: shown })}
             disabled={busy === 'load' || busy === 'filter'}
-            className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-border-default px-5 py-2 text-sm font-semibold text-foreground hover:bg-surface-secondary disabled:opacity-50 max-sm:min-h-11"
+            className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-border-default px-5 py-2 max-md:min-h-control text-sm font-semibold text-foreground hover:bg-surface-secondary disabled:opacity-50 max-sm:min-h-11"
           >
             {busy === 'load' && <Loader2 className="h-4 w-4 shrink-0 animate-spin" />} <Truncate>{t('showcase.leads.showMore', { count: Math.min(pageSize, (unreadOnly ? page.unread : page.total) - shown) })}</Truncate>
           </button>

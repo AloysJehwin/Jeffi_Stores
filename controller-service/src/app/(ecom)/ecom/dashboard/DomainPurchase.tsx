@@ -170,7 +170,7 @@ export default function DomainPurchase({ tenantId, tenantSlug, siteId }: { tenan
   }
 
   return (
-    <section className="rounded-2xl border border-border-default bg-surface-elevated p-6">
+    <section className="rounded-2xl border border-border-default bg-surface-elevated p-6 max-md:p-4">
       <h2 className="mb-1 text-xs font-semibold uppercase tracking-widest text-foreground-muted">{t('domains.buy.title')}</h2>
       {siteId ? (
         <p className="mb-4 text-sm text-foreground-secondary">
@@ -306,7 +306,7 @@ export default function DomainPurchase({ tenantId, tenantSlug, siteId }: { tenan
       )}
 
       {s?.enabled && (
-        <div className="space-y-5">
+        <div className="space-y-5 max-md:space-y-4">
           <div className={STAGGER_RESULTS}>
             <DomainSearch key={searchKey} abroad={!!s.country} onPick={setPicked} picked={picked?.domain} pickLabel={t('domains.pickBuy')} />
           </div>
@@ -315,7 +315,7 @@ export default function DomainPurchase({ tenantId, tenantSlug, siteId }: { tenan
               initial={reduce ? false : { opacity: 0, y: 16 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.45, ease: [0.2, 0.7, 0.2, 1] }}
-              className="space-y-5 rounded-2xl border border-[color:var(--org-gold)] bg-surface p-4 sm:p-5"
+              className="space-y-5 max-md:space-y-4 rounded-2xl border border-[color:var(--org-gold)] bg-surface p-4 sm:p-5"
             >
               <div>
                 <div className="font-mono text-lg text-foreground break-all"><Ltr>{picked.domain}</Ltr></div>

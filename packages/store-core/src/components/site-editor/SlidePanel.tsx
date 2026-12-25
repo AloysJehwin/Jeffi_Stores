@@ -26,7 +26,7 @@ export interface SlidePanelProps {
 
 export default function SlidePanel({ tree, bp, canWrite, onAspect, onFlow, onMake }: SlidePanelProps) {
   const t = useTranslations('ui.siteEditor')
-  const btn = 'inline-flex items-center gap-1 rounded-md border border-border-default px-2 h-7 text-xs text-foreground-secondary hover:text-foreground disabled:opacity-40'
+  const btn = 'inline-flex items-center gap-1 rounded-md border border-border-default px-2 h-7 max-md:h-control text-xs text-foreground-secondary hover:text-foreground disabled:opacity-40'
   if (!isSlide(tree)) {
     return (
       <section className="space-y-2">

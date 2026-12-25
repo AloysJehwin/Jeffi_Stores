@@ -12,14 +12,14 @@ import { usePrompt } from '@/contexts/ConfirmContext'
 // /legal/account-deletion, an unlisted page, so it isn't a click away on My Account. lib/account/delete-account.ts.
 export default function AccountDeletionPanel() {
   const t = useTranslations('account')
-  const { user, isLoading, logout } = useAuth()
+  const { user, isLoading, unsure, logout } = useAuth()
   const { showToast } = useToast()
   const prompt = usePrompt()
   const router = useLocaleRouter()
   const [busy, setBusy] = useState(false)
   const [blocked, setBlocked] = useState<string[]>([])
 
-  if (isLoading) return null
+  if (isLoading && !unsure) return null
 
   if (!user) {
     return (

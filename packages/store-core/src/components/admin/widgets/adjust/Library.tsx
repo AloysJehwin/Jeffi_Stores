@@ -53,7 +53,7 @@ export function Library({ catalog, groups, ctx, onAdd }: { catalog: CatalogMeta;
       <ul className="grid grid-cols-2 gap-2">
         {shown.map(({ m, name, group: of }) => (
           <li key={m.id} className="list-none">
-            <button type="button" onClick={() => onAdd(m.id)} className="group flex h-full w-full flex-col items-start gap-1 rounded-xl border border-border-default bg-surface px-3 py-2.5 text-start hover:border-accent-500">
+            <button type="button" onClick={() => onAdd(m.id)} className="group flex h-full w-full flex-col items-start gap-1 rounded-xl border border-border-default bg-surface px-3 py-2.5 max-md:min-h-control text-start hover:border-accent-500">
               <span className="flex w-full items-start justify-between gap-2 text-xs text-foreground-muted">
                 <span className="min-w-0 break-words">{q.trim() ? `${of} · ${name}` : name}</span>
                 <Plus className="h-4 w-4 shrink-0 group-hover:text-accent-500" aria-hidden />

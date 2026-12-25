@@ -45,7 +45,7 @@ function ItemsTable({ items, root, onPick }: { items: readonly Item[]; root: str
                   type="button"
                   draggable
                   title={tokenFor(root, [c])}
-                  className="w-full cursor-grab px-1.5 py-1 text-start hover:bg-surface-secondary"
+                  className="w-full cursor-grab px-1.5 py-1 max-md:min-h-control text-start hover:bg-surface-secondary"
                   onDragStart={e => {
                     e.dataTransfer.setData(NDV_MIME, JSON.stringify({ root, segments: [c] }))
                     e.dataTransfer.setData('text/plain', tokenFor(root, [c]))

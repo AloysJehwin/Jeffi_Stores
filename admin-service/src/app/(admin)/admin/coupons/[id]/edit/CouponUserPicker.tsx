@@ -204,7 +204,7 @@ export default function CouponUserPicker({ onAdd, existingIds = new Set() }: Pro
                       type="button"
                       disabled={already || adding === u.id}
                       onClick={() => handleAdd(u)}
-                      className={`ms-3 shrink-0 px-3 py-1 text-xs font-semibold rounded-full transition-colors ${
+                      className={`ms-3 shrink-0 px-3 py-1 text-xs font-semibold rounded-full transition-colors max-md:relative max-md:hit-44 ${
                         already
                           ? 'bg-surface-secondary text-foreground-muted cursor-default'
                           : 'bg-accent-500 hover:bg-accent-600 text-white'
@@ -230,7 +230,7 @@ export default function CouponUserPicker({ onAdd, existingIds = new Set() }: Pro
               disabled={bulkLoading}
               // i18n-keys: admin.commerce.coupons.segments.*
               onClick={() => bulkFetch(`mode=segment&segment=${seg.key}`, { kind: 'segment', segment: t(`coupons.segments.${seg.labelKey}`) })}
-              className={`px-3 py-1.5 text-xs font-semibold rounded-full transition-colors disabled:opacity-40 hover:opacity-80 ${seg.color}`}
+              className={`px-3 py-1.5 text-xs font-semibold rounded-full transition-colors disabled:opacity-40 hover:opacity-80 max-md:relative max-md:hit-44 ${seg.color}`}
             >
               {/* i18n-keys: admin.commerce.coupons.segments.* */}
               {t(`coupons.segments.${seg.labelKey}`)}
@@ -250,7 +250,7 @@ export default function CouponUserPicker({ onAdd, existingIds = new Set() }: Pro
                 type="button"
                 disabled={bulkLoading}
                 onClick={() => bulkFetch(`mode=score&score_min=${b.min}&score_max=${b.max}`, { kind: 'score', range: b.label })}
-                className={`px-3 py-1.5 text-xs font-semibold rounded-full transition-colors disabled:opacity-40 hover:opacity-80 ${b.color}`}
+                className={`px-3 py-1.5 text-xs font-semibold rounded-full transition-colors disabled:opacity-40 hover:opacity-80 max-md:relative max-md:hit-44 ${b.color}`}
               >
                 {b.label}
               </button>

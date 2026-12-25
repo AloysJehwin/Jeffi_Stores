@@ -35,7 +35,7 @@ export default function QuickRepliesPanel({ anchor, onDismiss, name, replies, lo
       <ul className="max-h-56 overflow-y-auto p-1.5 space-y-0.5">
         {replies.map(r => (
           <li key={r.id}>
-            <button type="button" onClick={() => onPick(fillName(r.body, name))} className="w-full text-start text-xs text-foreground-secondary hover:text-foreground hover:bg-surface-secondary rounded-lg px-2.5 py-2">
+            <button type="button" onClick={() => onPick(fillName(r.body, name))} className="w-full text-start text-xs text-foreground-secondary hover:text-foreground hover:bg-surface-secondary rounded-lg px-2.5 py-2 max-md:min-h-control">
               <span className="block font-medium text-foreground">/{r.shortcut}</span>
               <span className="block line-clamp-2">{r.body}</span>
             </button>
@@ -46,7 +46,7 @@ export default function QuickRepliesPanel({ anchor, onDismiss, name, replies, lo
       </ul>
       {local.length > 0 && canWrite && (
         <div className="p-2 border-t border-border-default">
-          <button type="button" onClick={run} disabled={busy} className="w-full inline-flex items-center justify-center gap-1.5 h-8 rounded-lg border border-border-default text-xs font-medium text-foreground hover:bg-surface-secondary disabled:opacity-50">
+          <button type="button" onClick={run} disabled={busy} className="w-full inline-flex items-center justify-center gap-1.5 h-control rounded-lg border border-border-default text-xs font-medium text-foreground hover:bg-surface-secondary disabled:opacity-50">
             <Download className="w-3.5 h-3.5" /> {busy ? t('waThread.quick.adding') : t('waThread.quick.importMine', { count: local.length, n: formatNumber(local.length) })}
           </button>
         </div>

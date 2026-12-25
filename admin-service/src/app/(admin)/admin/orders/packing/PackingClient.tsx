@@ -97,7 +97,7 @@ export default function PackingClient({ orderId = null }: { orderId?: string | n
         <Popover as="ul" open={pickerOpen} anchor={pickerBtn} placement="bottom-end" sameWidth="min" onDismiss={() => setPickerOpen(false)} role="listbox" className="min-w-48 rounded-lg border border-border-default bg-surface-elevated py-1 shadow-lg">
             {warehouses.map(w => (
               <li key={w.id} role="option" aria-selected={w.id === whId}>
-                <button type="button" onClick={() => chooseWarehouse(w.id)} className="flex w-full items-center justify-between gap-3 px-3 py-2 text-start text-sm text-foreground hover:bg-surface-secondary">
+                <button type="button" onClick={() => chooseWarehouse(w.id)} className="flex w-full items-center justify-between gap-3 px-3 py-2 max-md:min-h-control text-start text-sm text-foreground hover:bg-surface-secondary">
                   {w.name}
                   <span className="font-mono text-xs text-foreground-muted">{w.code}</span>
                 </button>
@@ -113,7 +113,7 @@ export default function PackingClient({ orderId = null }: { orderId?: string | n
   return (
     <TabActionsHost>
       <div className="h-full flex flex-col">
-        <div className="px-4 sm:px-6 pt-4 sm:pt-6 shrink-0 space-y-5">
+        <div className="px-4 sm:px-6 pt-4 sm:pt-6 shrink-0 space-y-5 max-md:space-y-4">
           <PageHeader title={t('title')} description={t('description')} actions={actions} />
           <div data-tour="packing.tabs">
             <Tabs tabs={VIEWS.map(id => ({ id, label: t(`tabs.${id}`) }))} value={view} onChange={go} />

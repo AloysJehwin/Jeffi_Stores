@@ -28,7 +28,7 @@ export default function ReturnsTabs() {
   })
   return (
     <TabActionsHost>
-      <div className="space-y-5">
+      <div className="space-y-5 max-md:space-y-4">
         <div data-tour="returns.tabs">
           <Tabs tabs={tabs} value={tab} onChange={setTab} />
         </div>

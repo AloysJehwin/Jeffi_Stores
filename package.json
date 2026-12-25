@@ -49,6 +49,8 @@
     "test:rtl": "node --test scripts/check-rtl-classes.test.mjs",
     "check:adjustable-cards": "node scripts/check-adjustable-cards.mjs",
     "test:adjustable-cards": "node --test scripts/check-adjustable-cards.test.mjs",
+    "check:phone-controls": "node scripts/phone-controls.mjs --check",
+    "test:phone-controls": "node --test scripts/phone-controls.test.mjs scripts/mobile-audit.test.mjs",
     "i18n:check": "node scripts/i18n-check.mjs",
     "i18n:translate": "node scripts/i18n-translate.mjs",
     "test:i18n": "node --test scripts/i18n-check.test.mjs",

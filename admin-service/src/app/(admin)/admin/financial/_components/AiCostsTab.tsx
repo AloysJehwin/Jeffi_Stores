@@ -51,7 +51,7 @@ export function AiCostsTab() {
   const { data, error, loading, reload } = useOverviewData<AiCosts>(`/api/admin/financial/ai-costs?from=${period.from}&to=${period.to}`)
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <PeriodBar value={period} onChange={setPeriod} onRefresh={reload} busy={loading} actions={<><PageInsights config={insights} /><ExportButton exportKey="financial.ai-costs" range={period} /></>} />
       {error && <Banner ok={false}>{error}</Banner>}
       {loading && !data ? <AiCostsTabSkeleton /> : data && <Body d={data} />}
@@ -82,7 +82,7 @@ function Body({ d }: { d: AiCosts }) {
   ]
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <WidgetArea area="financial.ai_costs.kpis">
         <Kpi label={label} value={money(amt(c), 2)} delta={delta(amt(c), amt(p))} invert highlight />
         <Kpi label={t('financial.kpi.calls')} value={count(c.calls)} delta={delta(c.calls, p.calls)} />

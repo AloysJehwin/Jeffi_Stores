@@ -1315,5 +1315,8 @@
     "fromPrice": "{price} पासून",
     "busiestHour": "सर्वाधिक गर्दीची वेळ {from}:00 ते {to}:00, {max} {unit} सह",
     "savedViewExample": "उदा. पैसे भरलेल्या, पाठवायच्या ऑर्डर"
+  },
+  "phone": {
+    "count": "<n>{count}</n> {noun}"
   }
 }

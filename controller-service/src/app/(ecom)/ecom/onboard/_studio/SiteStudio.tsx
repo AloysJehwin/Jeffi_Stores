@@ -380,7 +380,7 @@ export default function SiteStudio({
                     })}
                   </p>
                 ) : (
-                <ol className="flex flex-wrap items-center gap-1.5" aria-label={t('studio.site.stepsLabel')}>
+                <ol className="flex flex-wrap items-center gap-1.5 max-md:gap-y-2.5" aria-label={t('studio.site.stepsLabel')}>
                   {PHASES.map((id, i) => {
                     const on = id === phase
                     const done = i < at
@@ -391,7 +391,7 @@ export default function SiteStudio({
                           disabled={!reachable(id) || on || !!busy}
                           onClick={() => go(id)}
                           aria-current={on ? 'step' : undefined}
-                          className={`ecom-focus inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold transition-colors ${on ? 'ecom-sel' : done ? 'org-sand text-foreground hover:bg-[var(--org-sand-deep)]' : 'text-foreground-muted'} disabled:cursor-default`}
+                          className={`ecom-focus inline-flex items-center gap-1.5 rounded-full px-3 py-1 max-md:relative max-md:hit-44 text-xs font-semibold transition-colors ${on ? 'ecom-sel' : done ? 'org-sand text-foreground hover:bg-[var(--org-sand-deep)]' : 'text-foreground-muted'} disabled:cursor-default`}
                         >
                           {done && <Check className="h-3 w-3" strokeWidth={3} />}
                           {t(`studio.phase.${id === 'build' && waits ? 'saved' : id}`)}

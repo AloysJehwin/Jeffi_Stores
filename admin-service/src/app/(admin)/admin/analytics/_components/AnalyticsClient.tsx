@@ -89,7 +89,7 @@ export default function AnalyticsClient() {
       aria-label={label}
       title={label}
       onClick={onClick}
-      className={`h-9 w-9 inline-flex items-center justify-center rounded-lg border border-border-default bg-surface-elevated hover:bg-surface-secondary ${danger ? 'text-red-600 dark:text-red-400' : 'text-foreground-secondary hover:text-foreground'}`}
+      className={`h-9 max-md:h-control w-9 max-md:w-control inline-flex items-center justify-center rounded-lg border border-border-default bg-surface-elevated hover:bg-surface-secondary ${danger ? 'text-red-600 dark:text-red-400' : 'text-foreground-secondary hover:text-foreground'}`}
     >
       <Icon className="w-4 h-4" />
     </button>

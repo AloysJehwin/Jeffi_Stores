@@ -69,7 +69,7 @@ export default function LeadsTab({ data, csvHref, inboxHref }: { data: ShowcaseL
   ]
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <WidgetArea area="portal.showcase.analytics.leads.kpis">
         <Kpi key="enquiries" label={enquiries} value={count(totals.leads)} delta={change(totals.leads, totals.previous)} highlight />
         <Kpi key="waiting" label={t('showcase.analytics.leads.waiting')} value={count(totals.unread)} sub={t('showcase.analytics.leads.waitingSub')} href={inboxHref} />
@@ -84,7 +84,7 @@ export default function LeadsTab({ data, csvHref, inboxHref }: { data: ShowcaseL
         </Section>
       </WidgetArea>
 
-      <WidgetArea area="portal.showcase.analytics.leads.breakdown" kind="blocks" cols={2} className="grid grid-cols-1 md:grid-cols-2 gap-5">
+      <WidgetArea area="portal.showcase.analytics.leads.breakdown" kind="blocks" cols={2} className="grid grid-cols-1 md:grid-cols-2 gap-5 max-md:gap-4">
         <Breakdown key="by_channel" title={t('showcase.analytics.byChannel')} rows={data.byChannel} empty={noneInPeriod} />
         <Breakdown key="by_source" title={t('showcase.analytics.leads.bySource')} rows={data.bySource} color={chartColor(1)} empty={noneInPeriod} />
         <Breakdown key="by_campaign" title={t('showcase.analytics.leads.byCampaign')} rows={data.byCampaign} color={chartColor(4)} empty={t('showcase.analytics.leads.emptyCampaign')} asIs />

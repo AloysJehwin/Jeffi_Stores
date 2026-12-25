@@ -80,7 +80,13 @@
     "computerInvoice": "ఇది కంప్యూటర్ రూపొందించిన ఇన్వాయిస్",
     "computerQuote": "ఇది కంప్యూటర్ రూపొందించిన కొటేషన్",
     "scanVerify": "స్కాన్ చేసి చూడండి (NIC)",
-    "payNow": "ఇప్పుడే చెల్లించండి"
+    "payNow": "ఇప్పుడే చెల్లించండి",
+    "paymentMode": {
+      "cod": "క్యాష్ ఆన్ డెలివరీ",
+      "bankTransfer": "బ్యాంక్ బదిలీ",
+      "cheque": "చెక్",
+      "credit": "అరువు"
+    }
   },
   "receipt": {
     "phone": "ఫోన్",
@@ -101,7 +107,14 @@
     "amountInWords": "అక్షరాలలో మొత్తం: {words}",
     "notes": "గమనికలు: {notes}",
     "thanks": "మీ కొనుగోలుకు ధన్యవాదాలు!",
-    "computerGenerated": "ఇది కంప్యూటర్ రూపొందించిన రసీదు."
+    "computerGenerated": "ఇది కంప్యూటర్ రూపొందించిన రసీదు.",
+    "mode": {
+      "card": "కార్డ్",
+      "upi": "UPI",
+      "upiQr": "UPI (QR)"
+    },
+    "lineGst": "GST {rate}%",
+    "lineGstHsn": "GST {rate}%  HSN/SAC {hsn}"
   },
   "packingSlip": {
     "title": "ప్యాకింగ్ స్లిప్",
@@ -365,5 +378,8 @@
     "net": "నికర మొత్తం",
     "amount": "పన్ను మొత్తం",
     "including": "{tax} కలిపి"
+  },
+  "correction": {
+    "correctedOn": "{date}న సవరించబడింది"
   }
 }

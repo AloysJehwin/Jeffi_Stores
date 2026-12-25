@@ -27,7 +27,8 @@ const LIST_KEYS = [
   ...listParamNames(INVOICE_FIELDS, { aliases: INVOICE_ALIASES }),
 ].filter(k => k !== 'from' && k !== 'to')
 
-export default function InvoicesTabs({ canWrite }: { canWrite: boolean }) {
+// storeStateCode: the store's GST state code (Indian stores), for the form's IGST to another state.
+export default function InvoicesTabs({ canWrite, storeStateCode = '' }: { canWrite: boolean; storeStateCode?: string }) {
   const t = useTranslations('admin.commerce')
   const sp = useSearchParams()
   const { replace: tabReplace, pending: tabPending } = useListNav()
@@ -52,13 +53,13 @@ export default function InvoicesTabs({ canWrite }: { canWrite: boolean }) {
   if (editing)
     return (
       <TabActionsHost>
-        <InvoicesClient canWrite={canWrite} />
+        <InvoicesClient canWrite={canWrite} storeStateCode={storeStateCode} />
       </TabActionsHost>
     )
 
   return (
     <TabActionsHost>
-      <div className="space-y-5">
+      <div className="space-y-5 max-md:space-y-4">
         <PageHeader title={t('invoices.noun')} description={t('invoices.page.description')} />
         <div data-tour="invoices.tabs">
         <Tabs
@@ -79,10 +80,10 @@ export default function InvoicesTabs({ canWrite }: { canWrite: boolean }) {
           <DocumentAddonsManager canWrite={canWrite} />
         ) : tab === 'drafts' ? (
           <PageDrafts type="invoice">
-            <InvoicesClient canWrite={canWrite} section="drafts" />
+            <InvoicesClient canWrite={canWrite} section="drafts" storeStateCode={storeStateCode} />
           </PageDrafts>
         ) : (
-          <InvoicesClient canWrite={canWrite} />
+          <InvoicesClient canWrite={canWrite} storeStateCode={storeStateCode} />
         )}
         </ListBusy>
       </div>

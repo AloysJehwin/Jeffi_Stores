@@ -1,0 +1,95 @@
+# Phones
+
+Below 768 px every page of the admin, the staff console, the owner portal, the business portal and the shop's own
+components has one control size and one page order. From 768 px up nothing changes: tablets and desktops keep the sizes
+shops use every day. A store's own site design (`components/visitor/{site,home,slides,brand}`, `lib/site`) keeps its look.
+
+Why: 44 px is the smallest target a thumb hits without a second try (Apple's 44 pt, WCAG 2.5.5). One size and one order
+mean a person who knows one page knows them all. iOS zooms into a field whose text is under 16 px. Text under 11 px is
+not read.
+
+## Sizes
+
+**One height: 44 px** for every button, icon button (44 × 44), field, select, tab, segmented bar (the outer box; its
+options are 36 inside a 4 px frame), pager button and main action. There is no small or large size on phones.
+
+- Use the shared classes. They read `--control-h`, which is 32 px from md up and 44 below:
+  - buttons: `control-md`, `control-sm`, `control-xs`, `control-lg`, with `control-icon` for a square;
+  - inputs and selects: `field-md`, `field-sm`, `field-xs`;
+  - anything else: `h-control`, `w-control`, `size-control`, `min-h-control`.
+  
+  The kit's controls already use them (`AdminSelect`, `FormButton`, `SegmentedControl`, `Tabs`, `ActionButton`,
+  `Dialog`…).
+- A control that sizes itself gets the phone size beside its own: `h-9 max-md:h-control`,
+  `py-2 max-md:min-h-control max-md:items-center`, `size-7 max-md:size-control`. `h-8`, `w-8` and `size-8` are the
+  32 px control size, so write `h-control`, `w-control` and `size-control` instead.
+- Only `max-md:` classes change phones. A control takes no `sm:` height, because between 640 and 767 px it beats
+  `max-md:`. A phone size that holds only under 640 (`max-sm:h-11`, or `min-h-11 sm:min-h-0`) moves to md:
+  `max-md:h-11`, `min-h-11 md:min-h-0`.
+- Things that are not boxes keep their look and get a 44 px tap area: `hit-44`, or `max-md:hit-44`. It needs a
+  position (`relative`, or `max-md:relative`) and room around it. This covers:
+  - copy marks, links on a line of their own, switches, checkboxes;
+  - chips (legend chips are 32 high), drag handles;
+  - buttons laid over a picture.
+- Exceptions:
+  - text links inside a sentence;
+  - calendar days, colour swatches and keypad keys, which may be 40 at the least.
+- Fields hold 16 px text on phones, selects of our own (`role="combobox"`) too. A rule in `globals.css` does this for
+  every app.
+- No text is under 11 px. In the admin, the console, the owner portal and the business portal a rule in `globals.css`
+  turns `text-[9px]`, `text-[10px]` and `text-[10.5px]` into 11 px on phones; a class with its own phone size keeps it.
+  Write 11 px or more in new code. A store's own design shown inside an app (a section preview) sits in a
+  `data-site-design` box and keeps its sizes.
+- Charts draw at the width they have. One with a fixed `viewBox` scales its labels with it, down to 5 px on a phone, so
+  on phones it takes its box's width from `usePhoneWidth()` (`kit/chart-size.ts`), one unit to a pixel, with
+  `PHONE_LABEL` (11) for its labels and no `min-w` that pushes it out of the card. From md up it keeps its `viewBox`.
+
+## Page order
+
+1. **Top bar.** Its icon buttons are 44.
+2. **Header line**, at least 44: icon, title, and at most two buttons, the main action (icon-only when it has an icon)
+   and "…". `PageHeader` and `DetailHeader` fold their other actions behind "…" (`ActionCorner`), a menu that works by
+   keyboard.
+3. **Tabs** (`TabStrip`, `Tabs`, `TabLinks`). A tab's tools (`TabActionsPortal`) go on the line under them.
+4. **Tools line.** The period is at the start, the tools at the end.
+5. **Search line** (`DataToolbar`). The field fills the line, then come the filter button and "…".
+6. **KPI cards**, two columns 12 apart.
+7. **Blocks**, 16 apart, 16 inside, radius 12. A card inside a card loses its frame. A stack or grid that is wider apart on desktop adds `max-md:space-y-4` or `max-md:gap-4`; a card padded `p-5` or `p-6` adds `max-md:p-4`; `rounded-2xl` adds `max-md:rounded-xl`.
+8. **Sort** at the end of the list's first line, with the count at the start (`MobileSort`).
+9. **List cards**, 12 apart (`MobileListCard`).
+10. **Pager.**
+
+Buttons that end a form or a card (`ButtonRow`, dialog footers):
+- one button fills the width;
+- two share it;
+- with more, the main one is full width and the others go two per line.
+
+Dialogs (`Dialog`, `ConfirmDialog`, `Sheet`) are bottom sheets, with the main button on the last line.
+
+## Checks
+
+- `node scripts/phone-controls.mjs [--write] [<file or folder>…]` finds buttons, links styled as buttons and fields
+  that size themselves.
+  - It gives them the phone size where it can decide (`--write`).
+  - It lists the rest for a person: marks, positioned buttons, and class helpers it can't read.
+  - A control whose size is right as it is takes `phone-controls: keep (why)` on its line or the line above.
+  - It is idempotent. Run it again on a merged tree.
+- `npm run check:conventions` fails a change that gives a control its own height on phones (`[control-size]`).
+  - `scripts/phone-controls-allowlist.json` holds what each file still has, and the count only goes down.
+  - After fixing some, run `node scripts/phone-controls.mjs --prune`.
+- Pictures: `node scripts/razer/run.mjs shots --app <app> … --widths 375 --audit --out <dir>`.
+  - Then `node scripts/mobile-audit.mjs <dir>/shots.json…` prints, per page, what breaks which rule, with the
+    control's text and place, plus totals per rule (`--json`, `--rule`).
+  - `--compare <before> <after>` shows what moved between two runs. At 1280 the answer must be nothing.
+  - `scripts/mobile-audit-exceptions.json` holds the accepted exceptions, each with its reason.
+  - In the shop and the business portal the store's theme sets the corners and the shop's container the edge (16 or
+    more, the same both sides), and titles have no page icon. A store's own design (`cs-` blocks, `data-site-design`)
+    is not audited. A flat area with no corner, border or shadow is a band of the page, not a card.
+
+## For coding agents
+
+- Build with kit controls or the shared classes. When something must size itself, add the `max-md:` phone size and
+  leave its own classes as they are.
+- After a UI change, run `node scripts/phone-controls.mjs <your files>`. It should print nothing for them.
+- Never change anything from 768 px up. Use logical classes only (`ms-`, `pe-`, `start-`: `npm run check:rtl`).
+- Every icon button keeps its name (`aria-label`). Menus and tabs keep their roles. Focus stays visible.

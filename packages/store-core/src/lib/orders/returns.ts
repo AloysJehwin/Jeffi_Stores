@@ -8,6 +8,7 @@ import { createAdminNotification } from '@/lib/shared/admin-notify'
 import { addonTotalsByItem } from '@/lib/catalog/product-addons'
 import { getStoreRegion } from '@/lib/region/store-region-server'
 import { isEuropeanStore } from '@/lib/legals/europe'
+import { LINE_BUSINESS_PCT, lineDiscounts } from '@/lib/orders/discount-share'
 
 // A customer's return/replacement request on a delivered order (storefront route and the support
 // assistant). Same checks either way: delivered, items belong to the order, policy window, one open
@@ -43,7 +44,7 @@ export async function createReturnRequest(
 
   const order = await queryOne(
     `SELECT o.id, o.status, o.order_number, o.delivered_at, o.updated_at, o.user_id,
-            o.customer_name, o.customer_email, o.prices_include_tax,
+            o.customer_name, o.customer_email, o.prices_include_tax, o.discount_amount, o.business_discount_amount, o.currency,
             u.first_name, u.last_name, u.email AS user_email
      FROM orders o
      LEFT JOIN users u ON u.id = o.user_id
@@ -111,12 +112,18 @@ export async function createReturnRequest(
   // So does a tax that came on top of the prices.
   const onTop = order.prices_include_tax === false
   const addonByItem = await addonTotalsByItem(orderItemIds, { withTax: onTop })
+  // Less the line's part of the order's coupon and business discount: what was paid for it.
+  const discounted = (Number(order.discount_amount) || 0) + (Number(order.business_discount_amount) || 0) > 0
+  const offByItem = discounted
+    ? lineDiscounts(order, await queryMany(`SELECT id, total_price, ${LINE_BUSINESS_PCT} AS business_pct FROM order_items WHERE order_id = $1`, [orderId]))
+    : new Map<string, number>()
   const validatedItems = items.map((i: any) => {
     const oi = itemMap.get(i.order_item_id)
     const qty = Math.min(parseFloat(i.quantity) || parseFloat(oi.quantity), parseFloat(oi.quantity))
     const wholeLine = (addonByItem.get(String(oi.id)) ?? 0) + (onTop ? parseFloat(oi.tax_amount) || 0 : 0)
     const share = (wholeLine * qty) / (parseFloat(oi.quantity) || 1)
-    const refundAmount = parseFloat((qty * parseFloat(oi.unit_price) + share).toFixed(2))
+    const off = ((offByItem.get(String(oi.id)) ?? 0) * qty) / (parseFloat(oi.quantity) || 1)
+    const refundAmount = parseFloat((qty * parseFloat(oi.unit_price) + share - off).toFixed(2))
     return { ...oi, returnQty: qty, refundAmount }
   })
 

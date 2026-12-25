@@ -13,6 +13,7 @@ import ExpressionModal from './ExpressionModal'
 import ResultLine, { useExpressionPreview } from './ExpressionPreview'
 import { IT } from './text'
 
+// phone-controls: keep (a hover switch above the field: a 44 box or tap area would cover the field)
 const TAB = 'h-5 px-1.5 text-[10px] font-medium'
 
 /**

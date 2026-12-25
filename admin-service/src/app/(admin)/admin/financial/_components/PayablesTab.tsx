@@ -98,7 +98,7 @@ export function PayablesTab({ initialData: _initialData }: { initialData?: unkno
   const canWrite = useCanWrite('financial:write')
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <FinancePeriodBar
         onRefresh={reload}
         busy={loading}
@@ -255,7 +255,7 @@ function Body({ d, canWrite, onPay }: { d: Overview; canWrite: boolean; onPay: (
   ]
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <WidgetArea area="financial.payables.kpis">
         <Kpi
           label={t('financial.kpi.outstanding')}

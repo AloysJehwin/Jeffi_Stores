@@ -23,6 +23,8 @@ const TIERS: Array<{ pattern: RegExp; config: RateLimitConfig }> = [
   // Session re-binding runs for every signed-in browser, many of which share one carrier IP.
   // It does nothing without a valid key signature, so the login-grade limit below is not needed.
   { pattern: /^\/api\/auth\/rt$/, config: { windowSecs: 10, max: 60 } },
+  // Every page load asks who is signed in, from the same shared addresses, and there is nothing to guess.
+  { pattern: /^\/api\/auth\/me$/, config: { windowSecs: 10, max: 60 } },
   { pattern: /^\/api\/auth\//, config: { windowSecs: 60, max: 20 } },
   { pattern: /^\/api\/search/, config: { windowSecs: 10, max: 20 } },
   { pattern: /^\/api\/products/, config: { windowSecs: 10, max: 30 } },

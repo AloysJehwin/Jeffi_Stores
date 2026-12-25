@@ -4,13 +4,14 @@ import type { ReactNode } from 'react'
 import AnchorLink from '@/components/admin/anchors/AnchorLink'
 import { InnerCards, useOwnCard } from './own-card'
 
-/** A card with an uppercase title and an optional hint. A client component, so an area on a server page can name and tint it. */
+/** A card with an uppercase title and an optional hint. A client component, so an area on a server page can name and tint it.
+ * Inside another card it drops its own frame on phones (no card in a card, globals.css). */
 export function Card({ title, hint, action, children, flush }: { title?: ReactNode; hint?: ReactNode; action?: ReactNode; children: ReactNode; flush?: boolean }) {
   const { attrs, note, titleIcon } = useOwnCard()
   return (
-    <section data-anchor={title ? 'section' : undefined} {...attrs} className="min-w-0 rounded-xl border border-border-default bg-surface-elevated">
+    <section data-anchor={title ? 'section' : undefined} data-card="" {...attrs} className="min-w-0 rounded-xl border border-border-default bg-surface-elevated">
       {(title || action) && (
-        <div className={`group/anchor flex flex-wrap items-center justify-between gap-3 ${flush ? 'px-4 pt-4 pb-3 sm:px-5' : 'px-4 pt-4 pb-3 sm:px-5 sm:pt-5'}`}>
+        <div data-card-pad="" className={`group/anchor flex flex-wrap items-center justify-between gap-3 ${flush ? 'px-4 pt-4 pb-3 md:px-5' : 'px-4 pt-4 pb-3 md:px-5 md:pt-5'}`}>
           <div className="min-w-0">
             {title && (
               <h2 className="break-words text-sm font-semibold uppercase tracking-wide text-foreground">
@@ -25,7 +26,7 @@ export function Card({ title, hint, action, children, flush }: { title?: ReactNo
           {action}
         </div>
       )}
-      <div className={flush ? '' : `px-4 pb-4 sm:px-5 sm:pb-5 ${title || action ? '' : 'pt-4 sm:pt-5'}`}>
+      <div data-card-pad="" className={flush ? '' : `px-4 pb-4 md:px-5 md:pb-5 ${title || action ? '' : 'pt-4 md:pt-5'}`}>
         <InnerCards>{children}</InnerCards>
       </div>
     </section>

@@ -86,7 +86,7 @@ export function TransactionsTab() {
     `/api/admin/financial/transactions?from=${range.from}&to=${range.to}`
   )
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <FinancePeriodBar onRefresh={reload} busy={loading} actions={<ExportButton exportKey="financial.transactions" range={range} />} />
       {error && <Banner ok={false}>{error}</Banner>}
       {loading && !data ? <TransactionsTabSkeleton /> : data && <Body d={data} />}
@@ -149,7 +149,7 @@ function Body({ d }: { d: TxnOverview }) {
     `${r.party_type}:${r.user_id ?? r.supplier_id ?? r.expense_id ?? r.party}`
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <WidgetArea area="financial.transactions.kpis">
         <Kpi
           label={t('financial.kpi.inflow')}

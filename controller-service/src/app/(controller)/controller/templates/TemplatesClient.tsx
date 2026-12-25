@@ -224,7 +224,7 @@ export default function TemplatesClient() {
   }, [paged.shown])
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <Tabs
         tabs={CHANNELS.map(c => ({
           id: c,
@@ -263,7 +263,7 @@ export default function TemplatesClient() {
           note={t('messageTemplates.libraryNote')}
         />
       ) : (
-      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[320px_1fr]">
+      <div className="grid grid-cols-1 items-start gap-5 max-md:gap-4 lg:grid-cols-[320px_1fr]">
         <aside className="overflow-hidden rounded-xl border border-border-default bg-surface-elevated">
           <div className="space-y-2 border-b border-border-default p-3">
             <div className="flex items-center gap-2">

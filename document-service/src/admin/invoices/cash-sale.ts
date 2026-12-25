@@ -297,7 +297,8 @@ export async function POST(request: NextRequest) {
         )
       }
 
-      const total = (await taxPaperRows(client, 'cash_sales', saleId, region))?.total_amount ?? totalAmount
+      const taxed = await taxPaperRows(client, 'cash_sales', saleId, region)
+      const total = taxed?.total_amount ?? totalAmount
 
       // Deduct stock via the shared helper. Cash sale has no order_items, so we
       // pass the in-memory processed lines directly. Each line's `id` is its
@@ -327,7 +328,7 @@ export async function POST(request: NextRequest) {
       }
 
       if (dryRun) throw new DryRun({ totalAmount: total })
-      return { invoiceNumber, saleId, saleNumber, total }
+      return { invoiceNumber, saleId, saleNumber, total, taxed }
     })
     if (draftId) await announceLock(admin, 'cash_sale', draftId, lockRes)
 
@@ -337,6 +338,11 @@ export async function POST(request: NextRequest) {
       saleId: result.saleId,
       saleNumber: result.saleNumber,
       totalAmount: result.total,
+      // As saved for the paper: each line after its discount, and the tax (GST in India, the store's rates elsewhere).
+      lineTotals: processedItems.map((it: any) => it.total_price),
+      taxAmount: result.taxed?.tax_amount ?? taxAmount,
+      taxLines: result.taxed?.tax_lines ?? null,
+      pricesIncludeTax: result.taxed?.prices_include_tax ?? null,
       invoiceUrl: `/api/admin/cash-sale/${result.saleId}/receipt`,
     })
   } catch (err: any) {

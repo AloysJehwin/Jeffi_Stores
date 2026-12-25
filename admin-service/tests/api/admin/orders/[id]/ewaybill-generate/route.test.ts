@@ -57,7 +57,6 @@ const BASE_ORDER = {
   city: 'Chennai',
   state: 'Tamil Nadu',
   postal_code: '600001',
-  state_code: '33',
   awb_number: null,
 }
 
@@ -191,6 +190,19 @@ describe('POST /api/admin/orders/[id]/ewaybill-generate', () => {
     expect(payload.items[0].igstRate).toBe(18)
     expect(payload.items[0].cgstRate).toBe(0)
     expect(payload.items[0].sgstRate).toBe(0)
+  })
+
+  it("names the buyer's state, not the store's", async () => {
+    vi.mocked(authenticateAdmin).mockResolvedValue(ADMIN as any)
+    vi.mocked(hasScope).mockReturnValue(true)
+    vi.mocked(queryOne)
+      .mockResolvedValueOnce({ ...BASE_ORDER, city: 'Bengaluru', state: 'Karnataka', postal_code: '560001' } as any)
+      .mockResolvedValueOnce(undefined as any)
+    vi.mocked(queryMany).mockResolvedValueOnce(ORDER_ITEMS as any).mockResolvedValueOnce(SETTINGS_ROWS as any)
+    vi.mocked(parseBody).mockReturnValue({ ok: true, data: {} } as any)
+    vi.mocked(generateEWayBill).mockResolvedValue(EWB_RESULT as any)
+    expect((await POST(makePost(), PARAMS)).status).toBe(200)
+    expect(vi.mocked(generateEWayBill).mock.calls[0][0]).toMatchObject({ fromStateCode: 33, toStateCode: 29 })
   })
 
   it('returns 500 on unexpected error', async () => {

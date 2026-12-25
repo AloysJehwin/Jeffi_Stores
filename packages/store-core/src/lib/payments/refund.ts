@@ -5,6 +5,9 @@ import { moneyCurrency, moneyText, orderCurrencySql, roundStoreCents } from '@/l
 import { DEFAULT_CURRENCY, toMinorUnits } from '@jeffi/i18n'
 
 interface RefundOrderLike {
+  /** With it, the amount is held to what the order's completed payments still hold. */
+  id?: string
+  original_order_id?: string | null
   status: string
   total_amount: number | string
   currency?: string | null
@@ -19,6 +22,13 @@ export async function computeRefundableAmount(
   order: RefundOrderLike,
   returnRequest: ReturnRequestLike | null
 ): Promise<number> {
+  const asked = await askedRefund(order, returnRequest)
+  // A return stored before its discount was counted asks for more than was paid: never more than the payments hold.
+  const ceiling = order.id ? await externalRefundCeiling(order.original_order_id || order.id) : null
+  return ceiling == null ? asked : Math.min(asked, ceiling)
+}
+
+async function askedRefund(order: RefundOrderLike, returnRequest: ReturnRequestLike | null): Promise<number> {
   const total = parseFloat(String(order.total_amount)) || 0
   const isReturn = order.status === 'returned'
 
@@ -28,8 +38,10 @@ export async function computeRefundableAmount(
 
   const charge = (await getBusinessValues()).returnStandardCharge
   const items = Array.isArray(returnRequest?.items) ? returnRequest!.items! : []
+  // Never more than the order cost, as on the request's approval: a request stored before its discount counted asks more.
+  const cost = parseFloat(String(order.total_amount))
   const returnedValue =
-    items.length > 0 ? items.reduce((sum, i) => sum + (parseFloat(String(i.refund_amount)) || 0), 0) : total
+    items.length > 0 ? Math.min(items.reduce((sum, i) => sum + (parseFloat(String(i.refund_amount)) || 0), 0), Number.isFinite(cost) ? cost : Infinity) : total
 
   return Math.max(0, roundStoreCents(returnedValue - charge, order.currency))
 }

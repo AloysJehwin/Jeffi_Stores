@@ -43,7 +43,7 @@ function ConfirmCard({ p, onDecide }: { p: ConfirmPayload; onDecide?: (actionId:
             type="button"
             disabled={!!busy}
             onClick={() => decide('confirm')}
-            className="flex-1 py-1.5 rounded-lg text-xs font-semibold bg-primary-500 hover:bg-primary-600 text-white disabled:opacity-60"
+            className="flex-1 py-1.5 max-md:min-h-control rounded-lg text-xs font-semibold bg-primary-500 hover:bg-primary-600 text-white disabled:opacity-60"
           >
             {busy === 'confirm' ? t('working') : p.confirmLabel || tc('actions.confirm')}
           </button>
@@ -51,7 +51,7 @@ function ConfirmCard({ p, onDecide }: { p: ConfirmPayload; onDecide?: (actionId:
             type="button"
             disabled={!!busy}
             onClick={() => decide('decline')}
-            className="flex-1 py-1.5 rounded-lg text-xs font-semibold border border-border-default hover:bg-surface-secondary disabled:opacity-60"
+            className="flex-1 py-1.5 max-md:min-h-control rounded-lg text-xs font-semibold border border-border-default hover:bg-surface-secondary disabled:opacity-60"
           >
             {busy === 'decline' ? '…' : t('decline')}
           </button>
@@ -106,6 +106,7 @@ export default function PayloadView({ payloads, onDecide, onChip, orderHref }: P
                     </div>
                   </>
                 )
+                // phone-controls: keep (an order card, taller than 44)
                 const cls = 'block w-full text-start px-3 py-2 rounded-xl border border-border-default bg-surface text-foreground'
                 return orderHref ? (
                   <a key={o.id} href={orderHref(o.id)} className={`${cls} hover:border-primary-300 dark:hover:border-primary-700`}>
@@ -121,14 +122,14 @@ export default function PayloadView({ payloads, onDecide, onChip, orderHref }: P
           )
         if (p.type === 'chips')
           return (
-            <div key={i} className="flex flex-wrap gap-1.5">
+            <div key={i} className="flex flex-wrap gap-1.5 max-md:gap-y-2">
               {p.chips.map(c => (
                 <button
                   key={c.label}
                   type="button"
                   disabled={!onChip}
                   onClick={() => onChip?.(c.text)}
-                  className="px-3 py-1.5 text-xs font-medium rounded-full border border-primary-300 dark:border-primary-700 text-primary-600 dark:text-primary-400 bg-primary-50 dark:bg-primary-900/20 enabled:hover:bg-primary-100 dark:enabled:hover:bg-primary-900/40 disabled:opacity-70"
+                  className="px-3 py-1.5 max-md:relative max-md:hit-44 text-xs font-medium rounded-full border border-primary-300 dark:border-primary-700 text-primary-600 dark:text-primary-400 bg-primary-50 dark:bg-primary-900/20 enabled:hover:bg-primary-100 dark:enabled:hover:bg-primary-900/40 disabled:opacity-70"
                 >
                   {c.label}
                 </button>
@@ -144,7 +145,7 @@ export default function PayloadView({ payloads, onDecide, onChip, orderHref }: P
                   href={l.href}
                   target={/^https?:/.test(l.href) ? '_blank' : undefined}
                   rel="noopener noreferrer"
-                  className="flex items-center gap-2 px-3 py-2 rounded-lg bg-surface border border-border-default hover:border-primary-300 dark:hover:border-primary-700 text-sm text-foreground"
+                  className="flex items-center gap-2 px-3 py-2 max-md:min-h-control rounded-lg bg-surface border border-border-default hover:border-primary-300 dark:hover:border-primary-700 text-sm text-foreground"
                 >
                   <span className="truncate">{l.label}</span>
                   <ChevronRight className="w-3.5 h-3.5 ms-auto text-foreground-muted shrink-0" />

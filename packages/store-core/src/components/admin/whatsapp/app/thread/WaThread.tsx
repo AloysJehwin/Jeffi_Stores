@@ -225,7 +225,7 @@ export default function WaThread({ chat, onBack, onToggleInfo, infoOpen, onChatC
   return (
     <div className="relative h-full min-h-0 flex flex-col bg-surface-secondary">
       <header className="relative shrink-0 flex flex-wrap items-center gap-x-2 gap-y-1.5 px-2 sm:px-3 py-2 border-b border-border-default bg-surface-elevated">
-        <button type="button" onClick={onBack} aria-label={t('waThread.thread.backToChats')} className="lg:hidden h-9 w-9 shrink-0 rounded-full flex items-center justify-center text-foreground-secondary hover:bg-surface-secondary">
+        <button type="button" onClick={onBack} aria-label={t('waThread.thread.backToChats')} className="lg:hidden h-9 max-md:h-control w-9 max-md:w-control shrink-0 rounded-full flex items-center justify-center text-foreground-secondary hover:bg-surface-secondary">
           <ArrowLeft className="w-5 h-5" />
         </button>
         <button type="button" onClick={onToggleInfo} aria-pressed={infoOpen} aria-label={t('waThread.thread.contactInfo')} className="min-w-0 flex-1 basis-52 flex items-center gap-2.5 text-start rounded-lg hover:bg-surface-secondary px-1 py-0.5">
@@ -244,7 +244,7 @@ export default function WaThread({ chat, onBack, onToggleInfo, infoOpen, onChatC
           </span>
         </button>
         <div className="flex max-w-full flex-wrap items-center gap-1.5 shrink-0">
-          <button type="button" onClick={() => setSearching(v => !v)} aria-pressed={searching} aria-label={t('waThread.thread.searchInChat')} className="h-8 w-8 rounded-full flex items-center justify-center text-foreground-secondary hover:bg-surface-secondary">
+          <button type="button" onClick={() => setSearching(v => !v)} aria-pressed={searching} aria-label={t('waThread.thread.searchInChat')} className="h-control w-control rounded-full flex items-center justify-center text-foreground-secondary hover:bg-surface-secondary">
             <Search className="w-4 h-4" />
           </button>
           <button type="button" onClick={onToggleInfo} aria-pressed={infoOpen} aria-label={infoOpen ? t('waThread.thread.hideInfo') : t('waThread.thread.showInfo')} className="hidden sm:flex h-8 w-8 rounded-full items-center justify-center text-foreground-secondary hover:bg-surface-secondary">
@@ -303,14 +303,14 @@ export default function WaThread({ chat, onBack, onToggleInfo, infoOpen, onChatC
 
       {selecting ? (
         <div role="toolbar" aria-label={t('waThread.thread.selectedMessages')} className="shrink-0 border-t border-border-default bg-surface px-3 py-2 flex items-center gap-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
-          <button type="button" onClick={exitSelect} aria-label={t('waThread.thread.cancelSelection')} className="h-8 w-8 rounded-full flex items-center justify-center text-foreground-secondary hover:bg-surface-secondary">
+          <button type="button" onClick={exitSelect} aria-label={t('waThread.thread.cancelSelection')} className="h-control w-control rounded-full flex items-center justify-center text-foreground-secondary hover:bg-surface-secondary">
             <X className="w-4 h-4" />
           </button>
           <span className="flex-1 text-sm text-foreground">{t('waThread.thread.selectedCount', { count: selected.size, n: formatNumber(selected.size) })}</span>
-          <button type="button" onClick={copySelected} disabled={!selected.size} className="h-8 px-3 rounded-lg border border-border-default text-xs font-medium text-foreground-secondary hover:bg-surface-secondary disabled:opacity-40 inline-flex items-center gap-1.5 whitespace-nowrap">
+          <button type="button" onClick={copySelected} disabled={!selected.size} className="h-control px-3 rounded-lg border border-border-default text-xs font-medium text-foreground-secondary hover:bg-surface-secondary disabled:opacity-40 inline-flex items-center gap-1.5 whitespace-nowrap">
             <Copy className="w-3.5 h-3.5" /> {t('waThread.thread.copy')}
           </button>
-          <button type="button" onClick={() => { askQuote([...selected]); exitSelect() }} disabled={!selected.size} className="h-8 px-3 rounded-lg bg-primary-500 hover:bg-primary-600 text-white text-xs font-semibold disabled:opacity-40 inline-flex items-center gap-1.5 whitespace-nowrap">
+          <button type="button" onClick={() => { askQuote([...selected]); exitSelect() }} disabled={!selected.size} className="h-control px-3 rounded-lg bg-primary-500 hover:bg-primary-600 text-white text-xs font-semibold disabled:opacity-40 inline-flex items-center gap-1.5 whitespace-nowrap">
             <Sparkles className="w-3.5 h-3.5" /> {t('waThread.thread.aiQuote')}
           </button>
         </div>

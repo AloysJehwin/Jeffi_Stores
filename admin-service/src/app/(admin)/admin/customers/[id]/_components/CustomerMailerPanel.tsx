@@ -347,7 +347,7 @@ function buildQuickTemplates(ctx: CustomerContext, fmt: MailFormats = INDIA_MAIL
 const EMAIL_TEMPLATES = ['promotion', 'announcement'] as const
 
 const inputCls =
-  'w-full px-3 py-2 text-sm border border-border-secondary rounded-lg bg-surface text-foreground focus:outline-none focus:ring-2 focus:ring-accent-500'
+  'w-full px-3 py-2 max-md:h-control text-sm border border-border-secondary rounded-lg bg-surface text-foreground focus:outline-none focus:ring-2 focus:ring-accent-500'
 
 export default function CustomerMailerPanel({
   customerId,
@@ -699,7 +699,7 @@ export default function CustomerMailerPanel({
             key={view}
             type="button"
             onClick={() => setTab(view)}
-            className={`px-3 py-1 rounded-md text-xs font-medium transition-colors ${
+            className={`px-3 py-1 max-md:min-h-control rounded-md text-xs font-medium transition-colors ${
               tab === view ? 'bg-surface-elevated shadow text-foreground' : 'text-foreground-muted hover:text-foreground'
             }`}
           >
@@ -998,7 +998,7 @@ export default function CustomerMailerPanel({
                         key={p.id}
                         type="button"
                         onClick={() => setSelectedProduct(p)}
-                        className="w-full text-start px-3 py-2 text-xs hover:bg-surface-secondary transition-colors border-b border-border-default last:border-0"
+                        className="w-full text-start px-3 py-2 max-md:min-h-control text-xs hover:bg-surface-secondary transition-colors border-b border-border-default last:border-0"
                       >
                         <span className="font-semibold text-foreground">{p.name}</span>
                         <span className="ms-2 text-foreground-muted">

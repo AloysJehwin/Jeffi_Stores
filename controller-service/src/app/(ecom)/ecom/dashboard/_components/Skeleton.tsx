@@ -41,7 +41,7 @@ export function ConsoleHeaderLoading({ eyebrow, title, description, actions }: {
 /** A Card with its real title; placeholder lines unless you pass your own. */
 export function CardLoading({ title, className = '', children }: { title?: string; className?: string; children?: ReactNode }) {
   return (
-    <section className={`rounded-2xl border border-border-default bg-surface-elevated p-6 ${className}`}>
+    <section className={`rounded-2xl border border-border-default bg-surface-elevated p-6 max-md:p-4 ${className}`}>
       {title && <h2 className="text-xs font-semibold text-foreground-muted uppercase tracking-widest mb-4">{title}</h2>}
       {children ?? <LinesLoading />}
     </section>

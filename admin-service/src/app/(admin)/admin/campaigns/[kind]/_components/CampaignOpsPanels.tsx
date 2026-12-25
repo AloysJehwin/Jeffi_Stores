@@ -184,7 +184,7 @@ export function EligibleRecipientsPanel({ kind }: { kind: string }) {
   const suppressedPage = usePagedRows(suppressed ?? [], EMBEDDED_PAGE_SIZE, suppressed)
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <CollapsibleCard
         title={t('campaigns.ops.eligible')}
         count={eligible !== null ? eligibleTotal : undefined}

@@ -147,7 +147,8 @@ export const PAYMENT_COLORS: Record<string, string> = Object.fromEntries(Object.
 export const SOURCE_COLORS: Record<string, string> = Object.fromEntries(Object.entries(SOURCE_STATUS).map(([k, v]) => [k, badgeCls(v.tone)]))
 
 // section 'drafts' (the Drafts tab) shows only the draft invoices awaiting finalization; 'list' the invoices.
-export default function InvoicesClient({ canWrite = false, section = 'list' }: { canWrite?: boolean; section?: 'list' | 'drafts' }) {
+// storeStateCode: the store's GST state code (Indian stores), so a buyer in another state is shown IGST.
+export default function InvoicesClient({ canWrite = false, section = 'list', storeStateCode = '' }: { canWrite?: boolean; section?: 'list' | 'drafts'; storeStateCode?: string }) {
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
   const ta = useTranslations('account')
@@ -489,7 +490,10 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
         showToast(apiErrorMessage(res, data, t('invoices.toast.finalizeFailed'), t), 'error')
         return
       }
-      showToast(t('invoices.toast.finalized', { number: data.invoiceNumber || '' }), 'success')
+      // Final either way; say so when its mail did not go.
+      if (data.emailed === false)
+        showToast(t('invoices.toast.finalizedNotEmailed', { number: data.invoiceNumber || '', reason: String(data.emailError || '') }), 'warning')
+      else showToast(t('invoices.toast.finalized', { number: data.invoiceNumber || '' }), 'success')
       fetchDrafts()
       fetchInvoices()
       if (data.invoiceUrl) window.open(data.invoiceUrl, '_blank')
@@ -1062,6 +1066,8 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
       }
       if (data.movedToDraft) {
         showToast(insufficientMessage(t('invoices.toast.movedToDraft'), data.insufficientItems), 'error')
+      } else if (data.emailed === false) {
+        showToast(t('invoices.toast.updatedNotEmailed', { reason: String(data.emailError || '') }), 'warning')
       } else {
         showToast(t('invoices.toast.updated'), 'success')
       }
@@ -1278,7 +1284,9 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
         if (finalRes.status === 423) lock.markLocked()
         return
       }
-      showToast(t('invoices.toast.finalized', { number: finalData.invoiceNumber || '' }), 'success')
+      if (finalData.emailed === false)
+        showToast(t('invoices.toast.finalizedNotEmailed', { number: finalData.invoiceNumber || '', reason: String(finalData.emailError || '') }), 'warning')
+      else showToast(t('invoices.toast.finalized', { number: finalData.invoiceNumber || '' }), 'success')
       resetForm()
       navigateView('list')
       fetchInvoices()
@@ -1364,7 +1372,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
             onCancel={() => setSerialPickerItems(null)}
           />
         )}
-        <div className="space-y-5">
+        <div className="space-y-5 max-md:space-y-4">
           <PageHeader
             back={{ href: ap('/admin/invoices'), label: t('invoices.noun') }}
             title={isEdit ? t('invoices.form.editTitle') : t('invoices.form.newTitle')}
@@ -1457,7 +1465,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
                           key={c.id}
                           type="button"
                           onClick={() => selectCustomer(c)}
-                          className="w-full text-start px-3 py-2 hover:bg-surface-secondary transition-colors"
+                          className="w-full text-start px-3 py-2 max-md:min-h-control hover:bg-surface-secondary transition-colors"
                         >
                           <p className="text-sm font-medium text-foreground">{c.company_name || c.full_name}</p>
                           <p className="text-xs text-foreground-secondary">
@@ -1605,7 +1613,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
                               key={c.id}
                               type="button"
                               onClick={() => selectBuyer(c)}
-                              className="w-full text-start px-3 py-2 hover:bg-surface-secondary transition-colors"
+                              className="w-full text-start px-3 py-2 max-md:min-h-control hover:bg-surface-secondary transition-colors"
                             >
                               <p className="text-sm font-medium text-foreground">{c.company_name || c.full_name}</p>
                               <p className="text-xs text-foreground-secondary">
@@ -1735,6 +1743,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
               <LineItemsSection
                 writeScope="invoices:write"
                 taxState={state}
+                storeStateCode={storeStateCode}
                 items={items}
                 onChange={setItems}
                 onStockBadgeClick={handleStockBadgeClick}
@@ -1849,7 +1858,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
   if (view === 'create') return renderForm(false)
   if (view === 'edit')
     return editLoading ? (
-      <div className="space-y-5">
+      <div className="space-y-5 max-md:space-y-4">
         <PageHeader back={{ href: ap('/admin/invoices'), label: t('invoices.noun') }} title={t('invoices.form.editTitle')} description={t('invoices.form.editDescription')} />
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
           <LoadingForm footer={false} sections={[{ title: t('invoices.form.detailsHeading'), fields: [t('invoices.form.invoiceDate'), t('invoices.form.paymentMode'), t('invoices.form.notes')], cols: 1 }]} />
@@ -1894,7 +1903,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
           }}
         />
       )}
-      <div className="space-y-5">
+      <div className="space-y-5 max-md:space-y-4">
         {canWrite && (
           <TabActionsPortal>
             <TabAction onClick={() => navigateView('create')} icon={<Plus className="w-4 h-4" />} label={t('invoices.form.newTitle')} tour="invoices.new" />
@@ -2222,7 +2231,7 @@ function InvoiceDetailModal({ inv, onClose }: { inv: Invoice | null; onClose: ()
       }
     >
       {inv && (
-        <div className="space-y-5">
+        <div className="space-y-5 max-md:space-y-4">
           <div className="flex flex-wrap gap-2">
             <StatusBadge status={inv.payment_status} map={PAYMENT_STATUS} />
             <StatusBadge status={inv.source} map={SOURCE_STATUS} label={t(`invoices.source.${SOURCE_KEY[inv.source] ?? 'offline'}`)} />

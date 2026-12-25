@@ -248,7 +248,7 @@ export default function BrandsTable({
         }
       >
         {open && (
-          <div className="space-y-5">
+          <div className="space-y-5 max-md:space-y-4">
             <Fields>
               <Field label={t('brands.labels.status')} value={<StatusBadge status={String(open.is_active)} map={ACTIVE_STATUS} />} />
               {open.website && (

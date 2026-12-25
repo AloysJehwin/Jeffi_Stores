@@ -1,4 +1,5 @@
 import { queryOne, queryMany, withTransaction } from '@jeffi/tenancy'
+import { orderAddressJoinSql, orderAddressSql } from '@jeffi/gst'
 import type { StoreRegion } from '@jeffi/i18n'
 import {
   generateInvoiceNumber,
@@ -21,6 +22,7 @@ import { inDocumentLanguage } from './item-names'
 import { loadAddonRows, withAddonLines } from './invoice-addons'
 import { invoiceDispatch } from './invoice-dispatch'
 import { businessBuyer } from './business-buyer'
+import { separateBilling } from './billing-address'
 import { documentFinancialYear, getStoreRegion, lineGstRate } from './store-region'
 
 // A row that belongs to an order is in the order's currency; the store's when the order has none.
@@ -111,9 +113,10 @@ export async function generateOrderInvoice(orderId: string): Promise<Buffer | nu
   const order = await queryOne(
     `
     SELECT o.*, a.full_name, a.address_line1, a.address_line2, a.city, a.state, a.postal_code, a.country_code, a.phone AS address_phone,
+      ${orderAddressSql('o', 'billing')} AS billing_address,
       ${localeColumns('users.id = o.user_id')}
     FROM orders o
-    LEFT JOIN addresses a ON o.shipping_address_id = a.id
+    ${orderAddressJoinSql('a', 'o')}
     WHERE o.id = $1
   `,
     [orderId]
@@ -341,22 +344,17 @@ export async function generateOrderInvoice(orderId: string): Promise<Buffer | nu
   }
 
   let billingAddress: InvoiceBuyerAddress | undefined
-  if (order.billing_address_id && order.billing_address_id !== order.shipping_address_id) {
-    const billAddr = await queryOne(
-      'SELECT full_name, address_line1, address_line2, city, state, postal_code, country_code, phone FROM addresses WHERE id = $1',
-      [order.billing_address_id]
-    )
-    if (billAddr) {
-      billingAddress = {
-        full_name: billAddr.full_name || '',
-        address_line1: billAddr.address_line1 || '',
-        address_line2: billAddr.address_line2 || null,
-        city: billAddr.city || '',
-        state: billAddr.state || '',
-        postal_code: billAddr.postal_code || '',
-        phone: billAddr.phone || '',
-        country_code: billAddr.country_code || null,
-      }
+  const billAddr = separateBilling(order)
+  if (billAddr) {
+    billingAddress = {
+      full_name: billAddr.full_name || '',
+      address_line1: billAddr.address_line1 || '',
+      address_line2: billAddr.address_line2 || null,
+      city: billAddr.city || '',
+      state: billAddr.state || '',
+      postal_code: billAddr.postal_code || '',
+      phone: billAddr.phone || '',
+      country_code: billAddr.country_code || null,
     }
   }
 

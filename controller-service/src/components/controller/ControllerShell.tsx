@@ -86,7 +86,7 @@ export default function ControllerShell({
                 onClick={toggle}
                 title={collapsed ? t('shell.expandSidebar') : t('shell.collapseSidebar')}
                 aria-label={collapsed ? t('shell.expandSidebar') : t('shell.collapseSidebar')}
-                className="flex items-center justify-center w-7 h-7 rounded-lg text-white/70 hover:bg-white/10 hover:text-white transition-colors"
+                className="flex items-center justify-center w-7 max-md:w-control h-7 max-md:h-control rounded-lg text-white/70 hover:bg-white/10 hover:text-white transition-colors"
               >
                 <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                   <rect x="3" y="4" width="18" height="16" rx="2" strokeLinecap="round" strokeLinejoin="round" />
@@ -97,8 +97,9 @@ export default function ControllerShell({
               <span className="font-bold text-white text-sm select-none">Jeffi Controller</span>
             </div>
             {searchEntries && <ControllerSearch entries={searchEntries} userId={userId ?? 'me'} onToggleSidebar={toggle} />}
-            <div className={`${searchEntries ? '' : 'ms-auto '}flex shrink-0 items-center gap-2 sm:gap-3`}>
-              <div className="flex items-center gap-2">
+            {/* Phones, as in the admin: the 44 px buttons sit side by side and the initial waits for md */}
+            <div className={`${searchEntries ? '' : 'ms-auto '}flex shrink-0 items-center gap-2 max-sm:gap-0 sm:gap-3`}>
+              <div className="hidden md:flex items-center gap-2">
                 <div className="w-7 h-7 rounded-full bg-white/20 flex items-center justify-center text-white text-xs font-bold shrink-0">{usernameInitial}</div>
                 <Link href="/settings" title={t('nav.settings')} className="hidden sm:block max-w-[12rem] leading-tight hover:opacity-90">
                   <p className="truncate text-xs font-semibold text-white leading-none" title={displayName}>{displayName}</p>

@@ -168,7 +168,7 @@ export function PushLinkField({
                   setOpen(false)
                   setQ('')
                 }}
-                className="flex w-full items-center gap-2.5 px-3 py-2 text-start hover:bg-surface-secondary"
+                className="flex w-full items-center gap-2.5 px-3 py-2 max-md:min-h-control text-start hover:bg-surface-secondary"
               >
                 {it.image_url ? (
                   // eslint-disable-next-line @next/next/no-img-element

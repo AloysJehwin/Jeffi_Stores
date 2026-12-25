@@ -1,8 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { orderAddressJoinSql } from '@jeffi/gst'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { queryOne, queryMany } from '@/lib/shared/db'
 import { generateIRN, cancelIRN, EInvoicePayload, EInvoiceItem } from '@/lib/shipping/einvoice'
+import { buyerStateCode } from '@/lib/shipping/buyer-state'
 import { GstApiNotConnectedError } from '@/lib/shipping/gst-api-creds'
 import { marketplaceRefusalFor } from '@/lib/marketplace/order-guard'
 import { adminApi } from '@/lib/i18n/api-text'
@@ -38,7 +40,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         a.full_name, a.address_line1, a.city, a.state, a.postal_code,
         i.invoice_number
       FROM orders o
-      LEFT JOIN addresses a ON a.id = COALESCE(o.shipping_address_id, o.billing_address_id)
+      ${orderAddressJoinSql('a', 'o')}
       LEFT JOIN invoices i ON i.order_id = o.id
       WHERE o.id = $1
     `,
@@ -86,6 +88,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       }
     })
 
+    const buyerState = buyerStateCode(order)
     const payload: EInvoicePayload = {
       invoiceNumber: order.invoice_number,
       invoiceDate: `${dd}/${mm}/${yyyy}`,
@@ -100,9 +103,9 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       buyerLegalName: order.full_name || order.customer_name,
       buyerAddress1: order.address_line1 || '',
       buyerCity: order.city || '',
-      buyerStateCode: order.state_code || '33',
+      buyerStateCode: buyerState || '33',
       buyerPincode: parseInt(order.postal_code || '600001'),
-      buyerPos: order.state_code || s.business_state_code || '33',
+      buyerPos: buyerState || s.business_state_code || '33',
       items: einvoiceItems,
       assVal: parseFloat(order.taxable_amount || '0'),
       cgstVal: parseFloat(order.cgst_amount || '0'),

@@ -72,6 +72,8 @@ export default function QuotationDetailClient({ id }: { id: string }) {
       const json = await res.json()
       if (!res.ok) throw new Error(json.error || t('quotations.detail.finalizeFailed'))
       setData((prev: any) => ({ ...prev, quotation: json.quotation }))
+      // Final either way; say so when its mail did not go.
+      if (json.emailed === false) toast.warning(t('quotations.toast.finalNotEmailed', { reason: String(json.emailError || '') }))
     } catch (e: any) {
       toast.error(e.message || t('quotations.detail.finalizeFailed'))
     } finally {

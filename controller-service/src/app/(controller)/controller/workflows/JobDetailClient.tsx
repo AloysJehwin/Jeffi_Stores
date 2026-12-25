@@ -73,7 +73,7 @@ export default function JobDetailClient({ jobId, onBack }: { jobId: string; onBa
   const name = c.owner_name || c.business_name || '-'
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <Card
         title={tx('outreach.jobDetail.title')}
         hint={tx('outreach.jobDetail.hint', { source: text.source(job.source), date: text.when(job.created_at) })}
@@ -121,7 +121,7 @@ export default function JobDetailClient({ jobId, onBack }: { jobId: string; onBa
         )}
       </Card>
 
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-5 items-start">
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-5 max-md:gap-4 items-start">
         <Card title={tx('outreach.jobDetail.contact')}>
           <Fields cols={2}>
             <Field label={tx('outreach.jobDetail.name')} value={name} />

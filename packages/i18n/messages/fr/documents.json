@@ -101,7 +101,9 @@
     "amountInWords": "Montant en toutes lettres : {words}",
     "notes": "Remarques : {notes}",
     "thanks": "Merci pour votre achat !",
-    "computerGenerated": "Ce reçu a été généré par ordinateur."
+    "computerGenerated": "Ce reçu a été généré par ordinateur.",
+    "lineGst": "GST {rate}%",
+    "lineGstHsn": "GST {rate}%  HSN/SAC {hsn}"
   },
   "packingSlip": {
     "title": "BORDEREAU D'EXPÉDITION",

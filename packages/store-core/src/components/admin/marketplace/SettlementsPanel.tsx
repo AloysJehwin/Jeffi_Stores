@@ -133,7 +133,7 @@ export default function SettlementsPanel({ channel }: { channel: Channel }) {
   const rec = data.receivable
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <RangePresets value={range} onChange={setRange} presets={[30, 90, 180, 365]} />
         <div className="flex items-center gap-1">
@@ -157,7 +157,7 @@ export default function SettlementsPanel({ channel }: { channel: Channel }) {
       {error && <Banner ok={false}>{error}</Banner>}
 
       <ListBusy nav={false} busy={loading}>
-      <div className="space-y-5">
+      <div className="space-y-5 max-md:space-y-4">
       <WidgetArea area={`marketplace.${channel}.settlements.kpis`}>
         <Kpi label={t('marketplace.settlements.kpi.toBank')} value={money(totals.net)} sub={t('marketplace.settlements.kpi.payouts', { count: count(totals.count) })} highlight />
         <Kpi
@@ -347,7 +347,7 @@ function ImportDialog({ channel, file, onClose, onDone }: { channel: Channel; fi
           </div>
         )
       ) : (
-        <div className="space-y-5">
+        <div className="space-y-5 max-md:space-y-4">
           <div>
             <p className="mb-2 text-xs text-foreground-muted">{t('marketplace.settlements.matchHint')}</p>
             <ColumnMapper fields={fields} headers={p.headers} value={first} onChange={onFirst} samples={p.samples} disabled={busy} />

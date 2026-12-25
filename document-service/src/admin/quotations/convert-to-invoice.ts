@@ -13,6 +13,7 @@ import { roundStoreLine, roundStoreMoney } from '../../lib/doc-region'
 import { deductOrderStock, checkLineStock, InsufficientStockError } from '../../lib/inventory-deduct'
 import { CUSTOM_UNIT_MAX, formatShortfall, type Shortfall } from '../../lib/invoice-line-items'
 import { sendInvoiceFinalizedEmail } from '../../lib/mail'
+import { mailOutcome } from '../../lib/mail-outcome'
 import { invoiceReply } from '../../lib/reply-context'
 import { sendBusinessInvoiceGeneratedEmail } from '../../lib/mail-business'
 import { lineItemExGst } from '../../lib/pricing'
@@ -33,7 +34,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
 
     const quotation = await queryOne<any>(
-      `SELECT q.*, EXISTS(SELECT 1 FROM business_rfqs WHERE converted_quotation_id = q.id) AS from_rfq
+      `SELECT q.*, EXISTS(SELECT 1 FROM business_rfqs WHERE converted_quotation_id = q.id) AS from_rfq,
+              (SELECT r.user_id FROM business_rfqs r WHERE r.converted_quotation_id = q.id LIMIT 1) AS rfq_user_id
        FROM quotations q WHERE q.id = $1`,
       [id]
     )
@@ -95,7 +97,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     // stock validation + deduction so the conversion is never blocked by unmanaged stock.
     const { inventoryValidationEnabled } = await getFeatureFlags()
     const sellerStateCode = (await getBusinessValues()).businessStateCode
-    const orderIsIgst = gstEnabled && buyerGstin ? isInterState(buyerState || '', sellerStateCode) : false
+    // Place of supply: the buyer's state on the invoice, GSTIN or not (IGST Act s.10(1)(ca)); none recorded, the store's own.
+    const orderIsIgst = gstEnabled ? isInterState(buyerState || '', sellerStateCode) : false
 
     // When buyer_same=false the invoice is billed to the buyer, so use buyer contact details
     const customerName = isBuyerSame
@@ -196,7 +199,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         unit_factor: isCountWithFactor ? factor : null,
         buy_unit: isCustom ? sellUnit : item.buy_unit || null,
         buy_mode: 'unit',
-        mrp: rate,
+        // The invoice prints it as the rate including tax, so it carries the tax as unit_price does.
+        mrp: gstEnabled ? money(rate * (1 + gstRate / 100)) : rate,
         unit_price: gstEnabled ? money(discountedRate * (1 + gstRate / 100)) : money(discountedRate),
         total_price: money(incGstLineTotal),
         taxable_amount: money(exGstLineTotal),
@@ -266,12 +270,12 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
           shipping_address_id,
           subtotal, tax_amount, taxable_amount,
           cgst_amount, sgst_amount, igst_amount, total_amount,
-          needs_delivery, notes, currency
+          needs_delivery, notes, currency, user_id
         ) VALUES (
           $1, $2, $3, $4, $5,
           $6, $7, $8, $9, $10, $11,
           $12, $13, $14, $15, $16, $17, $18,
-          $19, $20, COALESCE((SELECT q.currency FROM quotations q WHERE q.id = $21), (SELECT public.store_currency()))
+          $19, $20, COALESCE((SELECT q.currency FROM quotations q WHERE q.id = $21), (SELECT public.store_currency())), $22
         ) RETURNING id, order_number`,
         [
           (quotation.from_rfq ? 'BUS-' : 'OFF-') + Date.now(),
@@ -295,6 +299,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
           enableDelivery,
           `Converted from quotation ${quotation.quote_number}`,
           id,
+          // The buyer's account, from the request the quotation answered: the order shows in their My Orders.
+          quotation.rfq_user_id ?? null,
         ]
       )
       const newOrder = orderResult.rows[0]
@@ -413,44 +419,45 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     await announceLock(admin, 'quotation', id, result.quoteLock)
     if (result.invoiceDraft) await lockNewDraft(admin, 'invoice', result.id)
 
-    if (!result.saveAsDraft && result.invoice_number) {
-      if (customerEmail) {
-        // Fetch the view_token so the invoice link is correct.
-        // The store's invoice host serves /<token> (invoice-{slug}. on a tenant). Without a token,
-        // the order's own page on the customer's portal.
-        const orderRow = await queryOne<{ view_token: string }>(`SELECT view_token FROM orders WHERE id = $1`, [
-          result.id,
-        ])
-        const invoiceViewUrl = orderRow?.view_token
-          ? await documentUrl('invoice', orderRow.view_token)
-          : await orderUrlById(result.id)
+    // The invoice stands either way; the answer says whether its mail went.
+    const issued = result.invoice_number
+    const mail =
+      !result.saveAsDraft && issued && customerEmail
+        ? await mailOutcome(async () => {
+            // Fetch the view_token so the invoice link is correct.
+            // The store's invoice host serves /<token> (invoice-{slug}. on a tenant). Without a token,
+            // the order's own page on the customer's portal.
+            const orderRow = await queryOne<{ view_token: string }>(`SELECT view_token FROM orders WHERE id = $1`, [
+              result.id,
+            ])
+            const invoiceViewUrl = orderRow?.view_token
+              ? await documentUrl('invoice', orderRow.view_token)
+              : await orderUrlById(result.id)
 
-        // B2B (came from an RFQ) → business-specific email; regular → standard invoice email.
-        // Never send both — the customer would receive two identical emails.
-        const reply = await invoiceReply(result.id)
-        if (quotation.from_rfq) {
-          sendBusinessInvoiceGeneratedEmail(
-            customerEmail,
-            customerName,
-            result.invoice_number,
-            result.order_number,
-            result.total,
-            invoiceViewUrl,
-            reply
-          ).catch(() => {})
-        } else {
-          sendInvoiceFinalizedEmail(
-            customerEmail,
-            customerName,
-            result.invoice_number,
-            result.total,
-            result.order_number,
-            invoiceViewUrl,
-            reply
-          ).catch(() => {})
-        }
-      }
-    }
+            // B2B (came from an RFQ) → business-specific email; regular → standard invoice email.
+            // Never send both — the customer would receive two identical emails.
+            const reply = await invoiceReply(result.id)
+            return quotation.from_rfq
+              ? sendBusinessInvoiceGeneratedEmail(
+                  customerEmail,
+                  customerName,
+                  issued,
+                  result.order_number,
+                  result.total,
+                  invoiceViewUrl,
+                  reply
+                )
+              : sendInvoiceFinalizedEmail(
+                  customerEmail,
+                  customerName,
+                  issued,
+                  result.total,
+                  result.order_number,
+                  invoiceViewUrl,
+                  reply
+                )
+          })
+        : null
 
     return NextResponse.json({
       success: true,
@@ -463,6 +470,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       insufficientDetails: result.shortfalls,
       totalAmount: result.total,
       needsDelivery: enableDelivery && !result.saveAsDraft,
+      ...mail,
     })
   } catch (err: any) {
     if (err instanceof DryRun) return NextResponse.json({ dryRun: true, ...err.result })

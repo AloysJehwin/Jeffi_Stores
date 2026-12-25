@@ -1,7 +1,7 @@
 // @vitest-environment node
 //
 // DB-backed (jeffi_test): a replacement order takes its stock when it is created, like any other order, and moving it
-// to processing doesn't ask for that stock again.
+// to processing doesn't ask for that stock again. It goes to the address the first order was placed with.
 import { describe, it, expect, beforeAll, beforeEach, afterAll, vi } from 'vitest'
 import { API_DB_ENABLED, requireTestDb, FIXTURES, uniqueSuffix } from '../../../packages/store-core/integration-tests/db/harness'
 import { makeAdminSession, apiRequest, endPool } from '../../../packages/store-core/integration-tests/db/helpers'
@@ -148,5 +148,15 @@ describe.skipIf(!API_DB_ENABLED)('stock of a replacement order (real DB)', () =>
     expect(r.status).toBe(200)
     expect(await stock(p)).toBe(5)
     expect(await db.queryMany(`SELECT id FROM inventory_transactions WHERE reference_id = $1`, [r.id])).toEqual([])
+  })
+
+  it('carries the address of the order it replaces', async () => {
+    flags.inventoryValidationEnabled = false
+    const o = await returned(await product(5))
+    const copy = { full_name: 'Asha Rao', city: 'Kochi', postal_code: '682001' }
+    await db.query(`UPDATE orders SET shipping_address_snapshot = $2, billing_address_snapshot = $2 WHERE id = $1`, [o, copy])
+    const r = await replace(o)
+    const kept = await db.queryOne(`SELECT shipping_address_snapshot AS shipping, billing_address_snapshot AS billing FROM orders WHERE id = $1`, [r.id])
+    expect(kept).toEqual({ shipping: copy, billing: copy })
   })
 })

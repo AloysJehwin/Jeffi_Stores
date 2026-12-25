@@ -499,14 +499,14 @@ export function StockRow({
                 onClick={saveQty}
                 disabled={saving}
                 aria-label={tc('actions.save')}
-                className="w-8 h-8 flex items-center justify-center rounded-lg bg-green-500 hover:bg-green-600 text-white transition-colors disabled:opacity-50"
+                className="w-control h-control flex items-center justify-center rounded-lg bg-green-500 hover:bg-green-600 text-white transition-colors disabled:opacity-50"
               >
                 <Check className="w-3.5 h-3.5" />
               </button>
               <button
                 onClick={() => setEditing(false)}
                 aria-label={tc('actions.cancel')}
-                className="w-8 h-8 flex items-center justify-center rounded-lg border border-border-default hover:bg-surface-secondary text-foreground-secondary transition-colors"
+                className="w-control h-control flex items-center justify-center rounded-lg border border-border-default hover:bg-surface-secondary text-foreground-secondary transition-colors"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -765,7 +765,7 @@ export function StockRow({
                                 type="button"
                                 onClick={() => setBatchMoveQtys(s => ({ ...s, [b.id]: Math.max(1, bQty - 1) }))}
                                 disabled={bQty <= 1}
-                                className="w-[26px] h-[26px] shrink-0 flex items-center justify-center rounded border border-border-default bg-surface text-foreground hover:bg-surface-elevated disabled:opacity-30 text-xs font-bold transition-colors"
+                                className="w-[26px] max-md:w-control h-[26px] max-md:h-control shrink-0 flex items-center justify-center rounded border border-border-default bg-surface text-foreground hover:bg-surface-elevated disabled:opacity-30 text-xs font-bold transition-colors"
                               >
                                 ‹
                               </button>
@@ -793,7 +793,7 @@ export function StockRow({
                                   setBatchMoveQtys(s => ({ ...s, [b.id]: Math.min(b.quantity_remaining, bQty + 1) }))
                                 }
                                 disabled={bQty >= b.quantity_remaining}
-                                className="w-[26px] h-[26px] shrink-0 flex items-center justify-center rounded border border-border-default bg-surface text-foreground hover:bg-surface-elevated disabled:opacity-30 text-xs font-bold transition-colors"
+                                className="w-[26px] max-md:w-control h-[26px] max-md:h-control shrink-0 flex items-center justify-center rounded border border-border-default bg-surface text-foreground hover:bg-surface-elevated disabled:opacity-30 text-xs font-bold transition-colors"
                               >
                                 ›
                               </button>

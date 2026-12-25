@@ -466,7 +466,7 @@ export default function MobileFilterSheet({
                       placeholder={t('minPrice', { currency: prices.sign })}
                       value={pendingMinPrice}
                       onChange={e => setPendingMinPrice(e.target.value)}
-                      className="ui-input flex-1 min-w-0 px-3 py-2.5 rounded-xl border border-border-default bg-surface text-foreground text-base focus:outline-none focus:ring-2 focus:ring-accent-400"
+                      className="ui-input flex-1 min-w-0 px-3 py-2.5 max-md:h-control rounded-xl border border-border-default bg-surface text-foreground text-base focus:outline-none focus:ring-2 focus:ring-accent-400"
                     />
                     <span className="text-foreground-muted text-sm shrink-0">–</span>
                     <input
@@ -476,7 +476,7 @@ export default function MobileFilterSheet({
                       placeholder={t('maxPrice', { currency: prices.sign })}
                       value={pendingMaxPrice}
                       onChange={e => setPendingMaxPrice(e.target.value)}
-                      className="ui-input flex-1 min-w-0 px-3 py-2.5 rounded-xl border border-border-default bg-surface text-foreground text-base focus:outline-none focus:ring-2 focus:ring-accent-400"
+                      className="ui-input flex-1 min-w-0 px-3 py-2.5 max-md:h-control rounded-xl border border-border-default bg-surface text-foreground text-base focus:outline-none focus:ring-2 focus:ring-accent-400"
                     />
                   </div>
                 </div>
@@ -799,7 +799,7 @@ export default function MobileFilterSheet({
                                   <button
                                     key={sub.id}
                                     onClick={() => toggleCategory(sub.id)}
-                                    className={`ui-btn w-full flex items-center justify-between px-4 py-2.5 rounded-xl border text-sm transition-colors ${isSubSelected ? 'border-accent-500 bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-400 font-medium' : 'border-border-default bg-surface text-foreground-secondary hover:bg-surface-secondary'}`}
+                                    className={`ui-btn w-full flex items-center justify-between px-4 py-2.5 max-md:min-h-control rounded-xl border text-sm transition-colors ${isSubSelected ? 'border-accent-500 bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-400 font-medium' : 'border-border-default bg-surface text-foreground-secondary hover:bg-surface-secondary'}`}
                                   >
                                     {sub.name}
                                     {isSubSelected && (

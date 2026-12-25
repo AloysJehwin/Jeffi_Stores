@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { orderAddressJoinSql } from '@jeffi/gst'
 import { z } from 'zod'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
@@ -73,11 +74,11 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     delhivery_charged_weight_kg: string | null
     delhivery_billed_at: string | null
   }>(
-    `SELECT awb_number, order_number, payment_mode, shipping_amount,
-            shipping_address_snapshot->>'postal_code' AS dest_pin,
-            delhivery_charged_weight_kg,
-            delhivery_billed_at
-       FROM orders WHERE id = $1`,
+    `SELECT o.awb_number, o.order_number, o.payment_mode, o.shipping_amount,
+            sa.postal_code AS dest_pin,
+            o.delhivery_charged_weight_kg,
+            o.delhivery_billed_at
+       FROM orders o ${orderAddressJoinSql('sa', 'o')} WHERE o.id = $1`,
     [id]
   )
 

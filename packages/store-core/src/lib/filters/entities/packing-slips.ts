@@ -1,4 +1,5 @@
 import { buildVectorSearchClause, type FieldKeys, type FieldSql, type FilterEntity } from '@jeffi/list-filters'
+import { orderAddressSql } from '@jeffi/gst'
 import { NEEDS_SHIP_SQL } from '@/lib/overviews/orders'
 import { PACKING_DEFAULT_DAYS, PACKING_FIELDS } from '../fields/packing-slips'
 import { localTime } from './shared'
@@ -7,8 +8,7 @@ import { localTime } from './shared'
 
 type PackingKey = FieldKeys<typeof PACKING_FIELDS>
 
-const shipTo = (key: string, col: string) =>
-  `COALESCE(NULLIF(btrim(o.shipping_address_snapshot->>'${key}'), ''), (SELECT a.${col} FROM addresses a WHERE a.id = o.shipping_address_id))`
+const shipTo = (key: string) => `NULLIF(btrim(${orderAddressSql('o')}->>'${key}'), '')`
 
 export const PHYSICAL_ITEMS_SQL =
   'EXISTS (SELECT 1 FROM order_items oi WHERE oi.order_id = o.id AND oi.is_digital IS NOT TRUE)'
@@ -26,7 +26,7 @@ const SQL: Record<PackingKey, FieldSql> = {
     expr: (ctx, bind) => `o.status IN ('confirmed', 'processing') AND o.shipped_at IS NULL AND ${NEEDS_SHIP_SQL}
       AND COALESCE(o.confirmed_at, o.created_at) < NOW() - make_interval(days => ${bind(Number(ctx.handlingDays ?? 3))}::int)`,
   },
-  state: { kind: 'values', expr: shipTo('state', 'state') },
+  state: { kind: 'values', expr: shipTo('state') },
 }
 
 export const PACKING_ENTITY: FilterEntity<PackingKey> = {
@@ -61,9 +61,9 @@ export const PACKING_ENTITY: FilterEntity<PackingKey> = {
       { key: 'source', label: 'Source', sql: 'o.source' },
       { key: 'customer', label: 'Customer', sql: 'o.customer_name' },
       { key: 'phone', label: 'Phone', sql: 'o.customer_phone' },
-      { key: 'city', label: 'City', sql: shipTo('city', 'city') },
-      { key: 'state', label: 'State', sql: shipTo('state', 'state') },
-      { key: 'pincode', label: 'Pincode', sql: shipTo('postal_code', 'postal_code') },
+      { key: 'city', label: 'City', sql: shipTo('city') },
+      { key: 'state', label: 'State', sql: shipTo('state') },
+      { key: 'pincode', label: 'Pincode', sql: shipTo('postal_code') },
       {
         key: 'units',
         label: 'Units',

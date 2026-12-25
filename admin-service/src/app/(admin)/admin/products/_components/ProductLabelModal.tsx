@@ -138,14 +138,14 @@ export default function ProductLabelModal({ product, onClose }: Props) {
   const totalLabels = selected.size * copies
 
   const sizeToggle = (
-    <div className="flex border border-border-default rounded-lg overflow-hidden">
+    <div className="flex border border-border-default max-md:border-0 rounded-lg overflow-hidden">
       {(['sm', 'md', 'lg'] as const).map((s, i) => (
         <button
           key={s}
           type="button"
           onClick={() => setModalSize(s)}
           title={s === 'sm' ? t('products.label.compact') : s === 'md' ? t('products.label.normal') : t('products.label.wide')}
-          className={`px-2 h-6 text-[10px] font-medium transition-colors ${i > 0 ? 'border-s border-border-default' : ''} ${
+          className={`px-2 h-6 max-md:h-control max-md:min-w-control text-[10px] font-medium transition-colors ${i > 0 ? 'border-s border-border-default' : ''} ${
             modalSize === s ? 'bg-accent-500 text-white' : 'text-foreground-muted hover:bg-surface-secondary'
           }`}
         >
@@ -191,7 +191,7 @@ export default function ProductLabelModal({ product, onClose }: Props) {
       }
     >
       <div className="-m-5">
-        <div className="overflow-y-auto flex-1 p-5 space-y-5">
+        <div className="overflow-y-auto flex-1 p-5 space-y-5 max-md:space-y-4">
           <div>
             <p className="text-xs font-semibold text-foreground-secondary uppercase tracking-wide mb-2">{t('products.label.labelSize')}</p>
             <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-6">
@@ -199,7 +199,7 @@ export default function ProductLabelModal({ product, onClose }: Props) {
                 <button
                   key={s.size}
                   onClick={() => setSize(s.size)}
-                  className={`flex flex-col items-center gap-1.5 py-2 px-1 rounded-lg border-2 transition-all text-center ${
+                  className={`flex flex-col items-center gap-1.5 py-2 max-md:min-h-control px-1 rounded-lg border-2 transition-all text-center ${
                     size === s.size
                       ? 'border-accent-500 bg-accent-500/5'
                       : 'border-border-default hover:border-accent-300 bg-surface-secondary'

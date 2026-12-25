@@ -1,18 +1,25 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { orderAddressJoinSql } from '@jeffi/gst'
 import { defaultsForCountry } from '@/lib/region/store-region'
 
 // A store abroad books from its default warehouse with the order's own products and no six-digit PIN rule; India keeps
 // its rules and text.
 const store = vi.hoisted(() => ({ region: null as null | Record<string, unknown> }))
-const db = vi.hoisted(() => ({ order: {} as Record<string, unknown> }))
+// `row`: what the address book says by now. The shared join gives the order's kept address, a join of its own would give this.
+const db = vi.hoisted(() => ({ order: {} as Record<string, unknown>, row: {} as Record<string, unknown> }))
 const createShipment = vi.hoisted(() => vi.fn())
+const consignee = vi.hoisted(() => vi.fn((_input: unknown) => ({ ok: true, name: 'Lena Vogel', phone: '+4915123456789', address: 'Invalidenstr. 1', city: 'Berlin', state: '' })))
 
 vi.mock('@/lib/region/store-region-server', async () => {
   const { INDIA_REGION } = await import('@/lib/region/store-region')
   return { getStoreRegion: async () => store.region ?? INDIA_REGION }
 })
 vi.mock('@/lib/shared/db', () => ({
-  queryOne: vi.fn(async (sql: string) => (sql.includes('FROM warehouses') ? WAREHOUSE : sql.includes('FROM orders o') ? db.order : null)),
+  queryOne: vi.fn(async (sql: string) => {
+    if (sql.includes('FROM warehouses')) return WAREHOUSE
+    if (!sql.includes('FROM orders o')) return null
+    return { ...db.order, ...(sql.includes(orderAddressJoinSql('sa', 'o')) ? {} : db.row) }
+  }),
   queryMany: vi.fn(async () => ITEMS),
   query: vi.fn(async () => ({ rows: [], rowCount: 1 })),
 }))
@@ -27,9 +34,7 @@ vi.mock('@/lib/catalog/site-controls', () => ({
 }))
 vi.mock('@/lib/catalog/brand', () => ({ storeOrigin: async () => ({ city: 'Raipur', state: 'CG' }) }))
 vi.mock('@/lib/tenancy/tenant-context', () => ({ billingTenantId: vi.fn(async () => 't1'), getCurrentTenant: vi.fn(() => null) }))
-vi.mock('@/lib/shipping/delhivery', () => ({
-  courierConsignee: () => ({ ok: true, name: 'Lena Vogel', phone: '+4915123456789', address: 'Invalidenstr. 1', city: 'Berlin', state: '' }),
-}))
+vi.mock('@/lib/shipping/delhivery', () => ({ courierConsignee: consignee }))
 vi.mock('@/lib/shipping/providers', () => ({
   carrierForBooking: vi.fn(async () => ({
     ok: true,
@@ -68,6 +73,7 @@ describe('contentsOf', () => {
 describe('createOrderShipment for a store abroad', () => {
   beforeEach(() => {
     store.region = null
+    db.row = {}
     createShipment.mockReset()
     createShipment.mockResolvedValue({ ok: true, awb: 'AWB1', estimatedDeliveryDate: null })
   })
@@ -93,5 +99,22 @@ describe('createOrderShipment for a store abroad', () => {
     const india = createShipment.mock.calls[0][0]
     expect(india.productDesc).toBe('Hardware / Fasteners')
     expect(india.origin).toEqual({ pin: '492001', address: 'Raipur', phone: '9999999999', sellerName: 'Seller', city: 'Raipur', state: 'CG' })
+  })
+
+  it.each([
+    ['edited', { full_name: 'Someone else', address_line1: '9 New Road', city: 'Pune', state: 'Maharashtra', postal_code: '411001', consignee_phone: '9000000002' }],
+    ['deleted', { full_name: null, address_line1: null, city: null, state: null, postal_code: null, consignee_phone: null }],
+  ])('sends the parcel to the address the order was placed with after the shopper %s it in the address book', async (_what, row) => {
+    db.order = { ...order('682001'), full_name: 'Asha Rao', address_line1: '12 Old Road', city: 'Kochi', state: 'Kerala', consignee_phone: '9000000001' }
+    db.row = row
+    expect((await createOrderShipment('o1')).ok).toBe(true)
+    expect(createShipment.mock.calls[0][0].consignee.pin).toBe('682001')
+    expect(consignee.mock.calls.at(-1)![0]).toMatchObject({
+      name: 'Asha Rao',
+      phones: ['9000000001', undefined],
+      addressParts: ['12 Old Road', undefined, undefined],
+      city: 'Kochi',
+      state: 'Kerala',
+    })
   })
 })

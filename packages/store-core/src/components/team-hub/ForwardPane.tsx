@@ -70,7 +70,7 @@ export default function ForwardPane({ apiBase, message, channels, people, me, on
               const on = chosen.includes(t.key)
               return (
                 <li key={t.key} className="border-b border-border-default/50 last:border-0">
-                  <button type="button" role="checkbox" aria-checked={on} aria-label={t.label} disabled={!on && full} onClick={() => toggle(t.key)} className="flex w-full items-center gap-2.5 px-2.5 py-2 text-start hover:bg-surface-secondary disabled:opacity-50">
+                  <button type="button" role="checkbox" aria-checked={on} aria-label={t.label} disabled={!on && full} onClick={() => toggle(t.key)} className="flex w-full items-center gap-2.5 px-2.5 py-2 max-md:min-h-control text-start hover:bg-surface-secondary disabled:opacity-50">
                     {t.channel ? <ChannelAvatar channel={t.channel} me={me} size="sm" /> : <MemberAvatar name={t.label} id={t.adminId!} size="sm" />}
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-medium text-foreground">{t.label}</span>

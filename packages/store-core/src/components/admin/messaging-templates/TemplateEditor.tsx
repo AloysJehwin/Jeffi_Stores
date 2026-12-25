@@ -676,7 +676,7 @@ export default function TemplateEditor({
   return (
     <>
     {banner && <div className="mb-4">{banner}</div>}
-    <div className={embedded ? 'space-y-4' : 'grid grid-cols-1 lg:grid-cols-2 gap-6'}>
+    <div className={embedded ? 'space-y-4' : 'grid grid-cols-1 lg:grid-cols-2 gap-6 max-md:gap-4'}>
       <input ref={fileRef} type="file" accept="image/*" className="hidden" />
       {!embedded && (
         <p className="md:hidden text-sm text-foreground-secondary">
@@ -711,7 +711,7 @@ export default function TemplateEditor({
             context: `A short human name for a ${value.channel} template with slug "${value.slug}". Body starts: "${(value.body ?? '').replace(/<[^>]+>/g, ' ').slice(0, 160)}"`,
             children: (
               <input
-                className="w-full px-4 py-2 pe-10 border border-border-default border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500 focus:border-transparent text-sm"
+                className="w-full px-4 py-2 max-md:h-control pe-10 border border-border-default border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500 focus:border-transparent text-sm"
                 value={value.name}
                 onChange={e => onChange({ ...value, name: e.target.value })}
               />
@@ -734,7 +734,7 @@ export default function TemplateEditor({
                   .slice(0, 400)}"`,
                 children: (
                   <input
-                    className="w-full px-4 py-2 pe-10 border border-border-default border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500 focus:border-transparent text-sm"
+                    className="w-full px-4 py-2 max-md:h-control pe-10 border border-border-default border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500 focus:border-transparent text-sm"
                     value={value.subject ?? ''}
                     onChange={e => onChange({ ...value, subject: e.target.value })}
                     placeholder={t('templates.editor.subjectPlaceholder', { token: '{{order_number}}' })}
@@ -753,7 +753,7 @@ export default function TemplateEditor({
                 context: `${aiCtx} The short preview text shown after the subject in the inbox list. Subject: "${value.subject ?? ''}".`,
                 children: (
                   <input
-                    className="w-full px-4 py-2 pe-10 border border-border-default border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500 focus:border-transparent text-sm"
+                    className="w-full px-4 py-2 max-md:h-control pe-10 border border-border-default border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500 focus:border-transparent text-sm"
                     value={value.preheader ?? ''}
                     maxLength={200}
                     onChange={e => onChange({ ...value, preheader: e.target.value })}
@@ -864,7 +864,7 @@ export default function TemplateEditor({
               </label>
               <input
                 id="dlt-template-id"
-                className="w-full px-4 py-2 border border-border-default rounded-lg bg-surface text-foreground text-sm font-mono"
+                className="w-full px-4 py-2 max-md:h-control border border-border-default rounded-lg bg-surface text-foreground text-sm font-mono"
                 placeholder={t('templates.editor.dltPlaceholder')}
                 maxLength={40}
                 value={value.dlt_template_id ?? ''}
@@ -1130,7 +1130,7 @@ export default function TemplateEditor({
                     <button
                       type="button"
                       disabled={buttons.length >= 3}
-                      className="px-2 py-1 text-xs border border-border-default rounded-lg hover:bg-surface-secondary disabled:opacity-50"
+                      className="px-2 py-1 max-md:min-h-control text-xs border border-border-default rounded-lg hover:bg-surface-secondary disabled:opacity-50"
                       onClick={addButton}
                     >
                       {t('templates.editor.addButton')}
@@ -1202,7 +1202,7 @@ export default function TemplateEditor({
                     <button
                       type="button"
                       disabled={cards.length >= 10}
-                      className="px-2 py-1 text-xs border border-border-default rounded-lg hover:bg-surface-secondary disabled:opacity-50"
+                      className="px-2 py-1 max-md:min-h-control text-xs border border-border-default rounded-lg hover:bg-surface-secondary disabled:opacity-50"
                       onClick={addCard}
                     >
                       {t('templates.editor.addCard')}
@@ -1229,7 +1229,7 @@ export default function TemplateEditor({
                         <div className="text-xs text-foreground-secondary mb-1">{t('templates.editor.card', { n: i + 1 })}</div>
                         <div className="relative mb-1">
                           <input
-                            className="w-full pe-9 border border-border-default rounded-lg px-2 py-1 text-sm"
+                            className="w-full pe-9 border border-border-default rounded-lg px-2 py-1 max-md:h-control text-sm"
                             placeholder={t('templates.editor.cardTitle')}
                             value={card.title ?? ''}
                             onChange={e => updateCard(i, { title: e.target.value })}
@@ -1310,7 +1310,7 @@ export default function TemplateEditor({
                         <label key={v} className="flex items-center gap-2 text-xs">
                           <code className="shrink-0 text-foreground-secondary">{`{{${v}}}`}</code>
                           <input
-                            className="w-full px-3 py-1.5 border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500 focus:border-transparent text-xs"
+                            className="w-full px-3 py-1.5 max-md:h-control border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500 focus:border-transparent text-xs"
                             placeholder={t('templates.editor.autoFilled')}
                             value={samples[v] ?? ''}
                             onChange={e => setBlocks({ variables: { ...samples, [v]: e.target.value } })}
@@ -1462,7 +1462,7 @@ export default function TemplateEditor({
                 type="button"
                 onClick={runPreview}
                 disabled={previewing || !value.slug}
-                className="text-xs px-3 py-1.5 bg-surface border border-border-default border-border-secondary hover:bg-surface-secondary text-foreground rounded-lg font-medium transition-colors disabled:opacity-60"
+                className="text-xs px-3 py-1.5 max-md:min-h-control bg-surface border border-border-default border-border-secondary hover:bg-surface-secondary text-foreground rounded-lg font-medium transition-colors disabled:opacity-60"
               >
                 {previewing ? t('templates.editor.rendering') : t('templates.editor.renderSample')}
               </button>

@@ -117,7 +117,7 @@ export default function AccountClient(props: { email: string; emailVerified: boo
   )
 
   return (
-    <div className="space-y-6 max-w-xl">
+    <div className="space-y-6 max-md:space-y-4 max-w-xl">
       <Hero email={props.email} done={Number(emailVerified) + Number(!!phone && phoneVerified)} />
 
       <Reveal delay={0.08}>

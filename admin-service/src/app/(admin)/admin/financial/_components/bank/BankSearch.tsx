@@ -96,10 +96,10 @@ export function BankSearch({ value, onChange, accountId }: { value: string; onCh
         }}
         onBlur={() => setTimeout(() => setOpen(false), 150)}
         onKeyDown={onKey}
-        className="field-md w-full border border-border-default bg-surface-elevated ps-9 pe-9 text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500/40"
+        className="field-md w-full border border-border-default bg-surface-elevated ps-9 pe-9 max-md:pe-11 text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500/40"
       />
       {q && (
-        <button type="button" onClick={() => commit('')} aria-label={t('filters.clearSearch')} title={t('filters.clearSearch')} className="absolute end-2 top-1/2 inline-flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded text-foreground-muted hover:bg-surface-secondary">
+        <button type="button" onClick={() => commit('')} aria-label={t('filters.clearSearch')} title={t('filters.clearSearch')} className="absolute end-2 max-md:end-0 top-1/2 inline-flex h-6 max-md:h-control w-6 max-md:w-control -translate-y-1/2 items-center justify-center rounded text-foreground-muted hover:bg-surface-secondary">
           <X className="h-3.5 w-3.5" />
         </button>
       )}
@@ -139,7 +139,7 @@ export function BankSearch({ value, onChange, accountId }: { value: string; onCh
                 aria-selected={i === active}
                 onMouseDown={e => e.preventDefault()}
                 onClick={() => commit(it.text)}
-                className={`flex w-full items-center gap-2 px-3 py-2 text-start text-sm ${i === active ? 'bg-surface-secondary' : 'hover:bg-surface-secondary'}`}
+                className={`flex w-full items-center gap-2 px-3 py-2 max-md:min-h-control text-start text-sm ${i === active ? 'bg-surface-secondary' : 'hover:bg-surface-secondary'}`}
               >
                 {it.kind === 'recent' ? <Clock aria-hidden className="h-3.5 w-3.5 shrink-0 text-foreground-muted" /> : <Search aria-hidden className="h-3.5 w-3.5 shrink-0 text-foreground-muted" />}
                 <span className="min-w-0 flex-1 truncate text-foreground">{it.text}</span>

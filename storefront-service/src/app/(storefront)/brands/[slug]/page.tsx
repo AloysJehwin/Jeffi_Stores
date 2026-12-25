@@ -295,7 +295,7 @@ export default async function BrandDetailPage({
                 </p>
                 <Link
                   href="/products"
-                  className="inline-block bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 rounded-lg font-semibold transition-colors"
+                  className="inline-block bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 max-md:inline-flex max-md:items-center max-md:justify-center max-md:min-h-control max-md:py-2 rounded-lg font-semibold transition-colors"
                 >
                   {tl('browseAllProducts')}
                 </Link>

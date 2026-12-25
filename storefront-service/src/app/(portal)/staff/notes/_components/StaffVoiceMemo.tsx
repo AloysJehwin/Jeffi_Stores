@@ -151,7 +151,7 @@ export default function StaffVoiceMemo({ onRecorded, onTranscript }: Props) {
             value={language}
             onChange={e => setLanguage(e.target.value)}
             disabled={recording}
-            className="min-h-11 text-[16px] rounded-lg border border-border-secondary bg-surface-secondary px-2 py-1.5 sm:min-h-0 sm:text-xs"
+            className="min-h-11 text-[16px] rounded-lg border border-border-secondary bg-surface-secondary px-2 py-1.5 md:min-h-0 sm:text-xs"
           >
             {/* i18n-keys: portal.staffNotes.voice.languages.* */}
             {LANGUAGES.map(([code, key]) => (

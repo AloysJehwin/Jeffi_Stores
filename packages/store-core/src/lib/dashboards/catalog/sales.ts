@@ -1,3 +1,4 @@
+import { orderAddressJoinSql } from '@jeffi/gst'
 import { ORDER_STATUSES, PAYMENT_STATUSES } from '@/lib/orders/status-flow'
 import { STORE_TZ, type Cube, type Measure } from './types'
 import { gstLeftOut } from '@/lib/gst/invoice-set'
@@ -12,8 +13,8 @@ const BUYER = `COALESCE(o.user_id::text, lower(o.customer_email))`
 const PRIOR = (cmp: 'NOT EXISTS' | 'EXISTS') =>
   `${cmp} (SELECT 1 FROM orders o2 WHERE o2.created_at < o.created_at AND o2.status NOT IN ('draft', 'cancelled')
      AND (o2.user_id = o.user_id OR (o.user_id IS NULL AND lower(o2.customer_email) = lower(o.customer_email))))`
-const STATE = `COALESCE(NULLIF(TRIM(o.shipping_address_snapshot->>'state'), ''), NULLIF(TRIM(a.state), ''), 'Unknown')`
-const CITY = `COALESCE(NULLIF(TRIM(o.shipping_address_snapshot->>'city'), ''), NULLIF(TRIM(a.city), ''), 'Unknown')`
+const STATE = `COALESCE(NULLIF(TRIM(a.state), ''), 'Unknown')`
+const CITY = `COALESCE(NULLIF(TRIM(a.city), ''), 'Unknown')`
 export const SOURCES = ['online', 'offline', 'business', 'cash_sale', 'amazon', 'myntra', 'ajio', 'flipkart']
 
 export const ordersCube: Cube = {
@@ -31,7 +32,7 @@ export const ordersCube: Cube = {
     remitted: { sql: 'o.cod_remitted_at', type: 'ts' },
   },
   joins: {
-    a: 'LEFT JOIN addresses a ON a.id = o.shipping_address_id',
+    a: orderAddressJoinSql('a', 'o'),
     w: 'LEFT JOIN warehouses w ON w.id = o.warehouse_id',
   },
   dims: {

@@ -80,7 +80,13 @@
     "computerInvoice": "ಇದು ಕಂಪ್ಯೂಟರ್ ರಚಿತ ಇನ್‌ವಾಯ್ಸ್",
     "computerQuote": "ಇದು ಕಂಪ್ಯೂಟರ್ ರಚಿತ ಕೊಟೇಶನ್",
     "scanVerify": "ಸ್ಕ್ಯಾನ್ ಮಾಡಿ ಪರಿಶೀಲಿಸಿ (NIC)",
-    "payNow": "ಈಗ ಪಾವತಿಸಿ"
+    "payNow": "ಈಗ ಪಾವತಿಸಿ",
+    "paymentMode": {
+      "cod": "ಕ್ಯಾಶ್ ಆನ್ ಡೆಲಿವರಿ",
+      "bankTransfer": "ಬ್ಯಾಂಕ್ ವರ್ಗಾವಣೆ",
+      "cheque": "ಚೆಕ್",
+      "credit": "ಸಾಲ"
+    }
   },
   "receipt": {
     "phone": "ಫೋನ್",
@@ -101,7 +107,14 @@
     "amountInWords": "ಅಕ್ಷರಗಳಲ್ಲಿ ಮೊತ್ತ: {words}",
     "notes": "ಟಿಪ್ಪಣಿಗಳು: {notes}",
     "thanks": "ನಿಮ್ಮ ಖರೀದಿಗೆ ಧನ್ಯವಾದಗಳು!",
-    "computerGenerated": "ಇದು ಕಂಪ್ಯೂಟರ್ ರಚಿತ ರಸೀದಿ."
+    "computerGenerated": "ಇದು ಕಂಪ್ಯೂಟರ್ ರಚಿತ ರಸೀದಿ.",
+    "mode": {
+      "card": "ಕಾರ್ಡ್",
+      "upi": "UPI",
+      "upiQr": "UPI (QR)"
+    },
+    "lineGst": "GST {rate}%",
+    "lineGstHsn": "GST {rate}%  HSN/SAC {hsn}"
   },
   "packingSlip": {
     "title": "ಪ್ಯಾಕಿಂಗ್ ಸ್ಲಿಪ್",
@@ -365,5 +378,8 @@
     "net": "ನಿವ್ವಳ ಮೊತ್ತ",
     "amount": "ತೆರಿಗೆ ಮೊತ್ತ",
     "including": "{tax} ಸೇರಿ"
+  },
+  "correction": {
+    "correctedOn": "{date} ರಂದು ಸರಿಪಡಿಸಲಾಗಿದೆ"
   }
 }

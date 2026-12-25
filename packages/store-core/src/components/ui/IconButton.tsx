@@ -54,9 +54,8 @@ const IconButton = forwardRef<HTMLElement, IconButtonProps>(function IconButton(
   } = props
   const isDisabled = disabled || busy
   const iconSize = size === 'sm' ? 'w-4 h-4' : 'w-5 h-5 max-md:w-4 max-md:h-4'
-  // 32px at every width, so it lines up with control-* buttons (phones: 16px glyph in a 32px box, both sizes);
-  // the tap area grows to 44px instead (the Tooltip wrapper is the positioned box hit-44 needs).
-  const classes = `inline-flex items-center justify-center p-1.5 max-md:p-2 max-md:hit-44 rounded-lg transition-colors disabled:opacity-40 disabled:pointer-events-none ${VARIANT_CLASSES[variant]} ${className}`
+  // 32px from md up; on phones the control square (44px), like every control-* button beside it.
+  const classes = `inline-flex items-center justify-center p-1.5 max-md:size-control max-md:p-0 rounded-lg transition-colors disabled:opacity-40 disabled:pointer-events-none ${VARIANT_CLASSES[variant]} ${className}`
 
   const inner = busy ? <Loader2 className={`${iconSize} animate-spin`} /> : <Icon className={iconSize} />
 

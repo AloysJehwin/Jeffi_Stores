@@ -31746,5 +31746,7 @@
   "controller.ecom.auth.split.deliveryAbroad": "claude (session translation)",
   "controller.ecom.onboard.picker.options.store.copyAbroad": "claude (session translation)",
   "controller.ecom.onboard.picker.options.documents.copyAbroad": "claude (session translation)",
-  "admin.core.siteControls.abroad.bankOnPapers": "claude (session translation)"
+  "admin.core.siteControls.abroad.bankOnPapers": "claude (session translation)",
+  "documents.receipt.lineGst": "claude (session translation)",
+  "documents.receipt.lineGstHsn": "claude (session translation)"
 }

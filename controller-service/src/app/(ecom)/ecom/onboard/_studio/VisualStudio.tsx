@@ -111,7 +111,7 @@ export default function VisualStudio({ session, allowance: initial, pictures, on
           <div className="flex flex-wrap items-center gap-3">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             {at.image && <img src={at.image} alt="" className="h-16 w-20 rounded-lg border border-border-default object-cover" />}
-            <button type="button" onClick={() => setSpot({ id, ratio: 0 })} className={`${secondaryBtn} px-4 py-2`}>
+            <button type="button" onClick={() => setSpot({ id, ratio: 0 })} className={`${secondaryBtn} px-4 py-2 max-md:min-h-control`}>
               <ImagePlus className="h-4 w-4" /> {at.image ? t('showcase.picture.change') : t('showcase.picture.add')}
             </button>
           </div>

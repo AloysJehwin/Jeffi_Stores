@@ -43,7 +43,7 @@ function fits(s: SupportSession, f: Filter, me: string | null) {
 
 const rowTime = (iso: string, timeZone?: string) =>
   sameDay(iso, new Date().toISOString(), timeZone) ? timeLabel(iso, 'en', timeZone) : dayLabel(iso, undefined, 'en', undefined, timeZone)
-const chip = (on: boolean) => `h-7 shrink-0 whitespace-nowrap rounded-full px-3 text-xs font-medium transition-colors ${on ? 'bg-primary-500/15 text-primary-700 dark:text-primary-300' : 'bg-surface-secondary text-foreground-secondary hover:bg-border-default/50'}`
+const chip = (on: boolean) => `h-7 shrink-0 whitespace-nowrap rounded-full px-3 text-xs font-medium transition-colors max-md:relative max-md:hit-44 ${on ? 'bg-primary-500/15 text-primary-700 dark:text-primary-300' : 'bg-surface-secondary text-foreground-secondary hover:bg-border-default/50'}`
 
 const WIDE = '(min-width: 1400px)'
 const isWide = () => typeof window !== 'undefined' && !!window.matchMedia?.(WIDE).matches
@@ -258,7 +258,7 @@ export default function SupportInbox({ initialId, initialFilter, me }: { initial
               onChange={e => setQ(e.target.value)}
               placeholder={t('support.inbox.searchPlaceholder')}
               aria-label={t('support.inbox.search')}
-              className="h-9 w-full rounded-lg bg-surface-secondary ps-9 pe-8 text-sm text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-primary-400"
+              className="h-9 max-md:h-control w-full rounded-lg bg-surface-secondary ps-9 pe-8 text-sm text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-primary-400"
             />
             {q && (
               <button type="button" aria-label={t('support.inbox.clearSearch')} onClick={() => setQ('')} className="hit-44 absolute end-2 top-1/2 flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded-full text-foreground-muted hover:bg-border-default/60">
@@ -266,7 +266,7 @@ export default function SupportInbox({ initialId, initialFilter, me }: { initial
               </button>
             )}
           </div>
-          <div data-tour="support.filters" className="-mx-3 flex gap-1.5 overflow-x-auto px-3 pb-0.5" role="group" aria-label={t('support.inbox.filterConversations')}>
+          <div data-tour="support.filters" className="-mx-3 flex gap-1.5 overflow-x-auto px-3 pb-0.5 max-md:py-2" role="group" aria-label={t('support.inbox.filterConversations')}>
             {TABS.map(key => (
               <button key={key} type="button" aria-pressed={filter === key} onClick={() => setFilter(key)} className={`${chip(filter === key)} inline-flex items-center`}>
                 {t(`support.filter.${key}`)}
@@ -276,7 +276,7 @@ export default function SupportInbox({ initialId, initialFilter, me }: { initial
               </button>
             ))}
           </div>
-          <div className="-mx-3 flex gap-1.5 overflow-x-auto px-3 pb-0.5" role="group" aria-label={t('support.inbox.filterByChannel')}>
+          <div className="-mx-3 flex gap-1.5 overflow-x-auto px-3 pb-0.5 max-md:py-2" role="group" aria-label={t('support.inbox.filterByChannel')}>
             {(isIndia ? CHANNELS : CHANNELS.filter(c => c !== 'whatsapp')).map(c => (
               <button key={c || 'all'} type="button" aria-pressed={channel === c} onClick={() => setChannel(c)} className={chip(channel === c)}>
                 {t(`support.channel.${c || 'all'}`)}
@@ -317,7 +317,7 @@ export default function SupportInbox({ initialId, initialFilter, me }: { initial
             const present = !isWa && !!(s.customer.id || s.customerLastSeenAt)
             return (
               <li key={s.id} className={`border-b border-border-default/40 ${selected === s.id ? 'bg-surface-secondary' : 'hover:bg-surface-secondary'}`}>
-                <button type="button" onClick={() => pick(s.id)} aria-current={selected === s.id ? 'true' : undefined} className="flex w-full items-center gap-3 px-3 py-2.5 text-start">
+                <button type="button" onClick={() => pick(s.id)} aria-current={selected === s.id ? 'true' : undefined} className="flex w-full items-center gap-3 px-3 py-2.5 max-md:min-h-control text-start">
                   <span className="relative shrink-0">
                     <WaAvatar name={s.customer.name} colorKey={s.customer.phone ?? s.customer.id ?? s.id} size="md" />
                     <span className="absolute -bottom-0.5 -end-0.5">

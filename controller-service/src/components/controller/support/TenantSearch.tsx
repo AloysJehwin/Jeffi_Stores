@@ -77,7 +77,7 @@ export default function TenantSearch({ onPick, placeholder, autoFocus }: { onPic
         onFocus={() => setOpen(true)}
         onKeyDown={onKey}
         placeholder={placeholder ?? t('support.search.placeholder')}
-        className="w-full h-9 ps-8 pe-3 rounded-lg border border-border-default bg-surface text-sm text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500/40"
+        className="w-full h-9 max-md:h-control ps-8 pe-3 rounded-lg border border-border-default bg-surface text-sm text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500/40"
       />
       <Popover as="ul" open={open} anchor={box} placement="bottom-start" sameWidth onDismiss={() => setOpen(false)} id={listId} role="listbox" className="max-h-72 overflow-y-auto rounded-lg border border-border-default bg-surface-elevated shadow-lg">
           {loading && items.length === 0 && <li className="px-3 py-2 text-xs text-foreground-muted">{t('support.search.searching')}</li>}
@@ -88,7 +88,7 @@ export default function TenantSearch({ onPick, placeholder, autoFocus }: { onPic
                 type="button"
                 onMouseEnter={() => setActive(i)}
                 onClick={() => choose(store)}
-                className={`w-full text-start px-3 py-2 ${i === active ? 'bg-surface-secondary' : ''}`}
+                className={`w-full text-start px-3 py-2 max-md:min-h-control ${i === active ? 'bg-surface-secondary' : ''}`}
               >
                 <span className="flex items-center gap-2">
                   <span title={store.name} className="truncate text-sm font-medium text-foreground">{store.name}</span>

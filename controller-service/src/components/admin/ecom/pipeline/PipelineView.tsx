@@ -131,7 +131,7 @@ export function PipelineView({ tenantId }: { tenantId: string }) {
                     type="button"
                     aria-current={on ? 'true' : undefined}
                     onClick={() => setSelected(j.id)}
-                    className={`flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-start text-sm ${on ? 'bg-surface-secondary text-foreground font-medium' : 'text-foreground hover:bg-surface-secondary'}`}
+                    className={`flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 max-md:min-h-control text-start text-sm ${on ? 'bg-surface-secondary text-foreground font-medium' : 'text-foreground hover:bg-surface-secondary'}`}
                   >
                     <Icon className={`w-4 h-4 shrink-0 ${cls}`} />
                     <span className="min-w-0 flex-1 truncate" title={pipelineName(t, j.label)}>{pipelineName(t, j.label)}</span>

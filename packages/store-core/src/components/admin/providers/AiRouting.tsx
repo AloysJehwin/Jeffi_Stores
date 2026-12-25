@@ -301,7 +301,7 @@ function OrderRow({
                   title={reason ?? undefined}
                   onClick={() => onOrder([...order, p])}
                   aria-label={t('providers.routing.addTo', { provider: providerLabel(p), capability: label })}
-                  className="inline-flex h-7 items-center gap-1 rounded-full border border-dashed border-border-secondary px-2.5 text-xs text-foreground hover:border-accent-500 hover:text-accent-600 disabled:cursor-not-allowed disabled:text-foreground-muted disabled:hover:border-border-secondary"
+                  className="inline-flex h-7 items-center gap-1 rounded-full border border-dashed border-border-secondary px-2.5 text-xs text-foreground hover:border-accent-500 hover:text-accent-600 disabled:cursor-not-allowed disabled:text-foreground-muted disabled:hover:border-border-secondary max-md:relative max-md:hit-44"
                 >
                   <Plus aria-hidden className="h-3 w-3" />
                   {providerLabel(p)}
@@ -421,7 +421,7 @@ function Chip({
               {...listeners}
               tabIndex={-1}
               aria-hidden
-              className="-ms-1 flex h-7 w-5 cursor-grab items-center justify-center text-foreground-muted active:cursor-grabbing"
+              className="-ms-1 flex h-7 max-md:h-control w-5 cursor-grab items-center justify-center text-foreground-muted active:cursor-grabbing"
             >
               <GripVertical className="h-3.5 w-3.5" />
             </button>

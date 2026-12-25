@@ -19,7 +19,7 @@ const STRATEGIES: { id: RoutingSettings['strategy']; icon: typeof Boxes; label: 
   { id: 'majority', icon: Boxes, label: 'routing.strategyMajority', hint: 'routing.strategyMajorityHint' },
   { id: 'default', icon: Warehouse, label: 'routing.strategyDefault', hint: 'routing.strategyDefaultHint' },
 ]
-const iconBtn = 'inline-flex h-8 w-8 items-center justify-center rounded-md text-foreground-muted hover:bg-surface-secondary hover:text-foreground disabled:opacity-30 disabled:hover:bg-transparent'
+const iconBtn = 'inline-flex h-control w-control items-center justify-center rounded-md text-foreground-muted hover:bg-surface-secondary hover:text-foreground disabled:opacity-30 disabled:hover:bg-transparent'
 
 /** Auto-assign settings, tie-breaker order, a recompute action and orders to reconcile. */
 export default function RoutingClient() {
@@ -134,7 +134,7 @@ export default function RoutingClient() {
               {canWrite && RULES.some(r => !s.tieBreakers.includes(r)) && (
                 <div className="mt-2 flex flex-wrap gap-2">
                   {RULES.filter(r => !s.tieBreakers.includes(r)).map(r => (
-                    <button key={r} type="button" onClick={() => toggleRule(r)} className="inline-flex h-8 items-center gap-1.5 rounded-full border border-dashed border-border-default px-3 text-xs font-medium text-foreground-secondary hover:border-accent-500 hover:text-accent-600">
+                    <button key={r} type="button" onClick={() => toggleRule(r)} className="inline-flex h-control items-center gap-1.5 rounded-full border border-dashed border-border-default px-3 text-xs font-medium text-foreground-secondary hover:border-accent-500 hover:text-accent-600">
                       <Plus className="h-3.5 w-3.5" />
                       {t('routing.addRule', { rule: t(`routing.rule.${r}`) })}
                     </button>

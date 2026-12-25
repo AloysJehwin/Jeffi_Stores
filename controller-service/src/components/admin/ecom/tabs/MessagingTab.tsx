@@ -27,7 +27,8 @@ const CHANNELS: Channel[] = ['email', 'sms', 'whatsapp']
 const box = 'rounded-xl border border-border-default bg-surface-elevated min-w-0'
 const card = `${box} p-4 sm:p-5`
 const title = 'text-sm font-semibold uppercase tracking-wide text-foreground'
-const tabCls = (on: boolean) => `shrink-0 rounded-md px-3 py-1.5 text-sm font-medium ${on ? 'bg-surface-elevated text-foreground shadow-sm' : 'text-foreground-secondary hover:text-foreground'}`
+// phone-controls: keep (36 inside the 44 bar; rows without a bar add max-md:h-control)
+const tabCls = (on: boolean) => `shrink-0 rounded-md px-3 py-1.5 max-md:min-h-9 text-sm font-medium ${on ? 'bg-surface-elevated text-foreground shadow-sm' : 'text-foreground-secondary hover:text-foreground'}`
 
 // The two switches under Customer access, in this order.
 function useAccess() {
@@ -200,7 +201,7 @@ function SettingsPanel({ settings, setSettings, catalog, dirty, busy, onSave }: 
             <p className="mb-3 text-sm text-foreground-muted">{t('tenantTabs.messaging.selectedDescription')}</p>
             <div className="mb-3 flex flex-wrap items-center gap-2">
               <div className="inline-flex max-w-full flex-wrap gap-1">
-                {CHANNELS.map(c => <button key={c} className={tabCls(channel === c)} onClick={() => setChannel(c)}>{t(`tenantTabs.messaging.channels.${c}`)} <span className="text-xs text-foreground-muted">{count(c)}</span></button>)}
+                {CHANNELS.map(c => <button key={c} className={`${tabCls(channel === c)} max-md:h-control`} onClick={() => setChannel(c)}>{t(`tenantTabs.messaging.channels.${c}`)} <span className="text-xs text-foreground-muted">{count(c)}</span></button>)}
               </div>
               <div className="relative w-full sm:ms-auto sm:w-52"><Search className="pointer-events-none absolute start-2.5 top-1/2 w-4 h-4 -translate-y-1/2 text-foreground-muted" /><input value={q} onChange={e => setQ(e.target.value)} placeholder={t('tenantTabs.messaging.filter')} aria-label={t('tenantTabs.messaging.filterTemplates')} className="h-control w-full rounded-lg border border-border-default bg-transparent ps-8 pe-2 text-sm outline-none" /></div>
               <ActionButton action={{ label: t('tenantTabs.messaging.tickAll'), icon: Check, onClick: () => setAll(true) }} />
@@ -324,9 +325,9 @@ function TemplatesPanel({ base, storeName, onChanged }: { base: string; storeNam
     <div className="grid grid-cols-1 gap-5 sm:gap-6 lg:grid-cols-[320px_minmax(0,1fr)]">
       {/* From lg the list stays in view while the editor scrolls with the page (the tenant header above is tall). */}
       <div className={`${box} admin-sticky-pane lg:self-start`}>
-        <div className="flex flex-wrap gap-1 border-b border-border-default p-2">{CHANNELS.map(c => <button key={c} className={tabCls(channel === c)} onClick={() => { setChannel(c); setSelected(null) }}>{tr(`tenantTabs.messaging.channels.${c}`)}</button>)}</div>
+        <div className="flex flex-wrap gap-1 border-b border-border-default p-2">{CHANNELS.map(c => <button key={c} className={`${tabCls(channel === c)} max-md:h-control`} onClick={() => { setChannel(c); setSelected(null) }}>{tr(`tenantTabs.messaging.channels.${c}`)}</button>)}</div>
         <div className="flex items-center gap-2 border-b border-border-default p-2">
-          <Search className="ms-1 w-4 h-4 shrink-0 text-foreground-muted" /><input value={q} onChange={e => setQ(e.target.value)} placeholder={tr('tenantTabs.messaging.filter')} aria-label={tr('tenantTabs.messaging.filterTemplates')} className="h-8 min-w-0 flex-1 bg-transparent text-sm outline-none" />
+          <Search className="ms-1 w-4 h-4 shrink-0 text-foreground-muted" /><input value={q} onChange={e => setQ(e.target.value)} placeholder={tr('tenantTabs.messaging.filter')} aria-label={tr('tenantTabs.messaging.filterTemplates')} className="h-control min-w-0 flex-1 bg-transparent text-sm outline-none" />
           <ActionButton action={{ label: tr('tenantTabs.messaging.new'), icon: Plus, onClick: () => pick({ slug: '', channel, name: '', subject: '', body: '', blocks_format: channel === 'email' ? 'tiptap' : channel === 'sms' ? 'sms-text' : 'wa-content' }) }} />
         </div>
         <div>
@@ -340,7 +341,7 @@ function TemplatesPanel({ base, storeName, onChanged }: { base: string; storeNam
               ))}
             </div>
           ) : paged.shown.map(i => (
-            <button key={`${i.source}-${i.slug}`} onClick={() => open(i)} className="flex w-full min-w-0 items-center gap-2 border-b border-border-default px-3 py-2 text-start text-sm hover:bg-surface-secondary">
+            <button key={`${i.source}-${i.slug}`} onClick={() => open(i)} className="flex w-full min-w-0 items-center gap-2 border-b border-border-default px-3 py-2 max-md:min-h-control text-start text-sm hover:bg-surface-secondary">
               <span className="min-w-0 truncate" title={i.name || i.slug}>{i.name || i.slug}</span>
               <span className={`${badgeCls(i.source === 'tenant' ? 'blue' : 'muted')} ms-auto shrink-0`}>{i.source === 'tenant' ? tr('tenantTabs.messaging.customer') : tr('tenantTabs.messaging.standard')}</span>
               {i.review_status && i.review_status !== 'approved' && <span className={`${badgeCls('amber')} shrink-0`}>{known(tr, 'tenantTabs.messaging.reviewStatus', i.review_status) ?? i.review_status}</span>}
@@ -354,7 +355,7 @@ function TemplatesPanel({ base, storeName, onChanged }: { base: string; storeNam
           <>
             <div className="mb-4 flex flex-wrap items-center gap-3">
               {!selected.id ? (
-                <input value={selected.slug} onChange={e => setSelected({ ...selected, slug: e.target.value })} placeholder={tr('tenantTabs.messaging.slugPlaceholder')} className="h-9 w-full sm:w-72 rounded-lg border border-border-default bg-surface px-3 text-sm" />
+                <input value={selected.slug} onChange={e => setSelected({ ...selected, slug: e.target.value })} placeholder={tr('tenantTabs.messaging.slugPlaceholder')} className="h-9 max-md:h-control w-full sm:w-72 rounded-lg border border-border-default bg-surface px-3 text-sm" />
               ) : <span className="min-w-0 font-mono text-xs text-foreground-muted break-all"><Ltr>{selected.slug}</Ltr></span>}
               {selected.id && <div className="sm:ms-auto"><ActionButton action={{ label: tr('tenantTabs.messaging.archiveCopy'), icon: Archive, onClick: archive }} /></div>}
             </div>

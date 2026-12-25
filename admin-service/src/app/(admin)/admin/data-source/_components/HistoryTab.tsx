@@ -222,7 +222,7 @@ function Filter<T extends string>({ options, value, onChange, label }: { options
             key={o.id}
             type="button"
             onClick={() => onChange(o.id)}
-            className={`px-2.5 py-1 text-xs font-medium rounded-md ${value === o.id ? 'bg-accent-500 text-white' : 'text-foreground-muted hover:text-foreground'}`}
+            className={`px-2.5 py-1 max-md:min-h-control text-xs font-medium rounded-md ${value === o.id ? 'bg-accent-500 text-white' : 'text-foreground-muted hover:text-foreground'}`}
           >
             {o.label}
           </button>

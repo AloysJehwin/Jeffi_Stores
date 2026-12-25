@@ -69,7 +69,7 @@ export default function GoogleConnectCard({ apiBase, status, configured, onChang
             <button type="button" className={`${link} text-foreground-secondary`} onClick={() => void disconnect()}>Disconnect</button>
           </div>
         ) : (
-          configured && <a className="inline-flex h-7 shrink-0 items-center rounded-lg bg-primary-500 px-2.5 text-xs font-semibold text-white hover:bg-primary-600" href={`${apiBase}/google/connect`}>Connect Google</a>
+          configured && <a className="inline-flex h-7 max-md:h-control shrink-0 items-center rounded-lg bg-primary-500 px-2.5 text-xs font-semibold text-white hover:bg-primary-600" href={`${apiBase}/google/connect`}>Connect Google</a>
         )}
       </div>
       {status.connected && (

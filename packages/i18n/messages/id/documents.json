@@ -101,7 +101,9 @@
     "amountInWords": "Terbilang: {words}",
     "notes": "Catatan: {notes}",
     "thanks": "Terima kasih atas pembelian Anda!",
-    "computerGenerated": "Bukti pembayaran ini dibuat oleh komputer."
+    "computerGenerated": "Bukti pembayaran ini dibuat oleh komputer.",
+    "lineGst": "GST {rate}%",
+    "lineGstHsn": "GST {rate}%  HSN/SAC {hsn}"
   },
   "packingSlip": {
     "title": "SLIP PENGEMASAN",

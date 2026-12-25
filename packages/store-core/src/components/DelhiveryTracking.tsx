@@ -261,7 +261,7 @@ function ScanHistoryModal({ scans, onClose }: { scans: Scan[]; onClose: () => vo
           <h3 className="font-semibold text-foreground text-base">{t('tracking.history')}</h3>
           <button
             onClick={onClose}
-            className="w-8 h-8 rounded-full flex items-center justify-center hover:bg-surface transition-colors text-foreground-muted hover:text-foreground"
+            className="w-control h-control rounded-full flex items-center justify-center hover:bg-surface transition-colors text-foreground-muted hover:text-foreground"
           >
             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
@@ -906,7 +906,7 @@ function RepriceCharge({
               setError(null)
             }}
             placeholder="2.78"
-            className="w-28 px-2 py-1.5 text-sm rounded border border-border-default bg-surface text-foreground"
+            className="w-28 px-2 py-1.5 max-md:h-control text-sm rounded border border-border-default bg-surface text-foreground"
           />
         </label>
         <label className="flex flex-col gap-1">
@@ -921,14 +921,14 @@ function RepriceCharge({
               setError(null)
             }}
             placeholder="162.70"
-            className="w-32 px-2 py-1.5 text-sm rounded border border-border-default bg-surface text-foreground"
+            className="w-32 px-2 py-1.5 max-md:h-control text-sm rounded border border-border-default bg-surface text-foreground"
           />
         </label>
         <button
           type="button"
           onClick={save}
           disabled={busy}
-          className="px-3 py-1.5 text-sm rounded-lg bg-accent-500 hover:bg-accent-600 disabled:opacity-50 text-white font-medium"
+          className="px-3 py-1.5 max-md:min-h-control text-sm rounded-lg bg-accent-500 hover:bg-accent-600 disabled:opacity-50 text-white font-medium"
         >
           {busy ? t('tracking.admin.pricing') : tCommon('actions.save')}
         </button>
@@ -938,7 +938,7 @@ function RepriceCharge({
             setOpen(false)
             setError(null)
           }}
-          className="px-3 py-1.5 text-sm rounded-lg border border-border-default text-foreground hover:bg-surface"
+          className="px-3 py-1.5 max-md:min-h-control text-sm rounded-lg border border-border-default text-foreground hover:bg-surface"
         >
           {tCommon('actions.cancel')}
         </button>

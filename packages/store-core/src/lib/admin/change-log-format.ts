@@ -117,10 +117,11 @@ export type ShownValue =
 /** The store's currency, clock and column names for shown values; India's when not given. */
 export type ShowFormat = { currency?: string; timeZone?: string; isIndia?: boolean }
 
-/** The sign, then the amount with up to the currency's decimals; a sign that ends in a letter gets a space. */
+/** The sign, then the amount with the currency's decimals; a sign that ends in a letter gets a space. */
 function money(n: number, currency: string = DEFAULT_CURRENCY): string {
   const sign = currencySymbol(currency)
-  const amount = n.toLocaleString(numberTagFor(currency, DEFAULT_LOCALE), { maximumFractionDigits: currencyDigits(currency) })
+  const digits = currencyDigits(currency)
+  const amount = n.toLocaleString(numberTagFor(currency, DEFAULT_LOCALE), { minimumFractionDigits: digits, maximumFractionDigits: digits })
   return /\p{L}$/u.test(sign) ? `${sign} ${amount}` : sign + amount
 }
 const MONEY = /(^|_)(amount|price|mrp|total|subtotal|rate|fee|cost|credit_limit|value)$/

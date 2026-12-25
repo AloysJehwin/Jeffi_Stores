@@ -46,7 +46,7 @@ export default function QuotationsTabs({ canWrite, originState = '' }: { canWrit
 
   return (
     <TabActionsHost>
-      <div className="space-y-5">
+      <div className="space-y-5 max-md:space-y-4">
         <PageHeader title={t('quotations.noun')} description={t('quotations.page.description')} />
         <div data-tour="quotations.tabs">
         <Tabs

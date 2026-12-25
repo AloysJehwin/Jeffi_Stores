@@ -55,7 +55,7 @@ export function EmptyState({
       {action && (
         <div className={`mt-5 max-w-full ${RISE}`} style={rise(180)}>
           {link ? (
-            <Link href={link.href} title={link.label} className={`${primaryBtn} ecom-sheen max-w-full max-sm:min-h-11`}>
+            <Link href={link.href} title={link.label} className={`${primaryBtn} ecom-sheen max-w-full max-md:min-h-11`}>
               <span className="min-w-0 truncate">{link.label}</span>
             </Link>
           ) : (

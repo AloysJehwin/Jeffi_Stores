@@ -25,7 +25,7 @@ export function Section({ title, count, children, defaultOpen = true, action }: 
 }
 
 export function Btn({ children, onClick, disabled, busy, primary, title, href }: { children: ReactNode; onClick?: () => void; disabled?: boolean; busy?: boolean; primary?: boolean; title?: string; href?: string }) {
-  const cls = `inline-flex items-center gap-1 h-7 px-2.5 whitespace-nowrap rounded-lg text-[11px] font-medium disabled:opacity-50 disabled:cursor-not-allowed ${
+  const cls = `inline-flex items-center gap-1 h-7 max-md:h-control px-2.5 whitespace-nowrap rounded-lg text-[11px] font-medium disabled:opacity-50 disabled:cursor-not-allowed ${
     primary ? 'bg-primary-500 hover:bg-primary-600 text-white' : 'border border-border-default text-foreground-secondary hover:bg-surface-secondary'
   }`
   if (href && !disabled) {

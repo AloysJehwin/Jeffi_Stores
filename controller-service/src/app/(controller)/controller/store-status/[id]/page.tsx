@@ -19,12 +19,12 @@ export default async function StoreStatusDetailPage({ params }: { params: Promis
   const t = await getTranslations('controller.console')
 
   return (
-    <div className="p-4 sm:p-6 space-y-5 w-full max-w-full min-w-0 overflow-x-clip">
+    <div className="p-4 sm:p-6 space-y-5 max-md:space-y-4 w-full max-w-full min-w-0 overflow-x-clip">
       <TenantObjectHeader d={d} back={{ href: '/store-status', label: t('storeStatus.title') }} section="status" />
 
       {d.isStore ? (
         <>
-          <WidgetArea area="console.store_status.store" kind="blocks" cols={1} outside className="space-y-5">
+          <WidgetArea area="console.store_status.store" kind="blocks" cols={1} outside className="space-y-5 max-md:space-y-4">
             <HealthSummary key="health" d={d} />
             <RunningNow key="running" d={d} />
             <Surfaces key="surfaces" t={d.t} />

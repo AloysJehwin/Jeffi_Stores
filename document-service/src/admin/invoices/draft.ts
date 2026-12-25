@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from '../../next'
 import { authenticateAdmin } from '../../auth'
 import { hasScope } from '../../lib/scopes'
 import { queryOne, queryMany, withTransaction } from '@jeffi/tenancy'
-import { taxOrderRows } from '@jeffi/gst'
+import { orderAddressJoinSql, taxOrderRows, writeOrderAddress } from '@jeffi/gst'
 import { isInterState } from '../../lib/gst'
 import { roundStoreMoney } from '../../lib/doc-region'
 import { getBusinessValues, getFeatureFlags } from '../../lib/site-controls'
@@ -23,7 +23,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     const order = await queryOne<any>(
       `SELECT o.*, a.address_line1, a.address_line2, a.city, a.state, a.postal_code
        FROM orders o
-       LEFT JOIN addresses a ON a.id = o.shipping_address_id
+       ${orderAddressJoinSql('a', 'o')}
        WHERE o.id = $1 AND o.status = 'draft'`,
       [id]
     )
@@ -80,7 +80,8 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     } = parsed.data
 
     const sellerStateCode = (await getBusinessValues()).businessStateCode
-    const orderIsIgst = buyerGstin ? isInterState(state || '', sellerStateCode) : false
+    // Place of supply: the buyer's state on the invoice, GSTIN or not (IGST Act s.10(1)(ca)); none recorded, the store's own.
+    const orderIsIgst = isInterState(state || '', sellerStateCode)
     const { gstEnabled } = await getFeatureFlags()
     const region = await getStoreRegion()
     // Same pricing as create: keeps the selling unit / factor / discount on save, in the draft's own currency.
@@ -117,13 +118,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
         ]
       )
 
-      await client.query(
-        `UPDATE addresses SET
-          full_name = $1, address_line1 = $2, address_line2 = $3,
-          city = $4, state = $5, postal_code = $6
-        WHERE id = (SELECT shipping_address_id FROM orders WHERE id = $7)`,
-        [customerName, addressLine1 || '', addressLine2 || null, city || '', state || '', postalCode || '', id]
-      )
+      await writeOrderAddress(client, id, { name: customerName, line1: addressLine1, line2: addressLine2, city, state, postalCode })
 
       await client.query(`DELETE FROM order_items WHERE order_id = $1`, [id])
 

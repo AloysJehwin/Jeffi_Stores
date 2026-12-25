@@ -144,7 +144,7 @@ export default function SupportChat({ portalHeader }: { portalHeader?: string } 
       {sessionId && !closed && <LanguagePicker tone="onPrimary" value={s?.customerLang ?? browserLang() ?? 'en'} onChange={chat.setLanguage} />}
       {sessionId && !closed && (
         // theme-exempt: white hover tint over the primary header
-        <button type="button" onClick={() => setConfirmEnd(true)} title={t('endChat')} aria-label={t('endChat')} className="ui-btn relative hit-44 h-8 w-8 rounded-lg flex items-center justify-center text-white/85 hover:bg-white/15">
+        <button type="button" onClick={() => setConfirmEnd(true)} title={t('endChat')} aria-label={t('endChat')} className="ui-btn relative hit-44 h-control w-control rounded-lg flex items-center justify-center text-white/85 hover:bg-white/15">
           <LogOut className="w-4 h-4" />
         </button>
       )}
@@ -169,7 +169,7 @@ export default function SupportChat({ portalHeader }: { portalHeader?: string } 
             type="button"
             disabled={starting}
             onClick={() => say(t(`starters.${c}.text`))}
-            className="ui-btn px-3 py-1.5 min-h-11 sm:min-h-0 text-xs font-medium rounded-full border border-primary-300 dark:border-primary-700 text-primary-600 dark:text-primary-400 bg-primary-50 dark:bg-primary-900/20 hover:bg-primary-100 dark:hover:bg-primary-900/40 disabled:opacity-60"
+            className="ui-btn px-3 py-1.5 min-h-11 md:min-h-0 text-xs font-medium rounded-full border border-primary-300 dark:border-primary-700 text-primary-600 dark:text-primary-400 bg-primary-50 dark:bg-primary-900/20 hover:bg-primary-100 dark:hover:bg-primary-900/40 disabled:opacity-60"
           >
             {t(`starters.${c}.label`)}
           </button>
@@ -228,7 +228,7 @@ export default function SupportChat({ portalHeader }: { portalHeader?: string } 
 
       {confirmEnd && (
         <div className="absolute inset-0 bg-black/40 flex items-end justify-center pb-6 z-10" onClick={() => setConfirmEnd(false)}>
-          <div className="ui-raised bg-surface-elevated rounded-2xl shadow-2xl mx-4 p-5 w-full max-w-sm" onClick={e => e.stopPropagation()}>
+          <div className="ui-raised bg-surface-elevated rounded-2xl shadow-2xl mx-4 p-5 max-md:p-4 w-full max-w-sm" onClick={e => e.stopPropagation()}>
             <p className="font-semibold text-foreground text-sm mb-1">{t('endTitle')}</p>
             <p className="text-foreground-muted text-sm mb-4">{t('endBody')}</p>
             <div className="flex gap-3">

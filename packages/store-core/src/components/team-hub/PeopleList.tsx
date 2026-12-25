@@ -32,9 +32,9 @@ export default function PeopleList({ members, me, loaded, activeId, onSelect, on
       <div className="space-y-2 px-3 pb-2 pt-2.5">
         <div className="relative">
           <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-foreground-muted" />
-          <input value={q} onChange={e => setQ(e.target.value)} placeholder="Search members" aria-label="Search members" className={`${softField} ps-9 pe-8`} />
+          <input value={q} onChange={e => setQ(e.target.value)} placeholder="Search members" aria-label="Search members" className={`${softField} ps-9 pe-8 max-md:pe-11`} />
           {q && (
-            <button type="button" aria-label="Clear search" onClick={() => setQ('')} className="absolute end-2 top-1/2 flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded-full text-foreground-muted hover:bg-border-default/60">
+            <button type="button" aria-label="Clear search" onClick={() => setQ('')} className="absolute end-2 max-md:end-0 top-1/2 flex h-5 w-5 max-md:size-control -translate-y-1/2 items-center justify-center rounded-full text-foreground-muted hover:bg-border-default/60">
               <X className="h-3.5 w-3.5" />
             </button>
           )}
@@ -57,7 +57,7 @@ export default function PeopleList({ members, me, loaded, activeId, onSelect, on
             const active = m.adminId === activeId
             return (
               <li key={m.adminId} className={`group flex items-center border-b border-border-default/40 pe-2 ${active ? 'bg-surface-secondary' : 'hover:bg-surface-secondary'}`}>
-                <button type="button" aria-current={active ? 'true' : undefined} onClick={() => onSelect(m.adminId)} className="flex min-w-0 flex-1 items-center gap-3 px-3 py-2.5 text-start">
+                <button type="button" aria-current={active ? 'true' : undefined} onClick={() => onSelect(m.adminId)} className="flex min-w-0 flex-1 items-center gap-3 px-3 py-2.5 max-md:min-h-control text-start">
                   <MemberAvatar name={m.name} id={m.adminId} online={m.online} />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[15px] font-medium text-foreground">
@@ -68,7 +68,7 @@ export default function PeopleList({ members, me, loaded, activeId, onSelect, on
                   </span>
                 </button>
                 {!self && (
-                  <button type="button" aria-label={`Message ${m.name}`} title="Message" onClick={() => onMessage(m.adminId)} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-primary-600 opacity-70 hover:bg-primary-500/10 group-hover:opacity-100 dark:text-primary-400">
+                  <button type="button" aria-label={`Message ${m.name}`} title="Message" onClick={() => onMessage(m.adminId)} className="flex h-9 max-md:h-control w-9 max-md:w-control shrink-0 items-center justify-center rounded-full text-primary-600 opacity-70 hover:bg-primary-500/10 group-hover:opacity-100 dark:text-primary-400">
                     <MessageCircle className="h-[18px] w-[18px]" />
                   </button>
                 )}

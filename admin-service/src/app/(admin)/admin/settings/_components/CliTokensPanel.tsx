@@ -83,7 +83,7 @@ export default function CliTokensPanel({ owner }: { owner: boolean }) {
   const past = rows?.filter(r => !r.live) ?? []
 
   return (
-    <div className="p-4 sm:p-6 space-y-5">
+    <div className="p-4 sm:p-6 space-y-5 max-md:space-y-4">
       <Card
         title={tk('settings.tabs.cli')}
         hint={

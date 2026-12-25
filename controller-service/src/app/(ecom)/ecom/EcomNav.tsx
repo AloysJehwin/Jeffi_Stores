@@ -86,7 +86,7 @@ export default function EcomNav({ owner }: { owner: { email: string; name: strin
                 onFocus={() => setHover(l.href)}
                 onBlur={() => setHover(null)}
                 aria-current={l.active ? 'page' : undefined}
-                className={`relative px-3 py-2 ${l.lgOnly ? 'max-lg:hidden' : ''} ${l.active || hover === l.href ? 'text-foreground' : 'text-foreground-secondary'}`}
+                className={`relative px-3 py-2 max-md:hit-44 ${l.lgOnly ? 'max-lg:hidden' : ''} ${l.active || hover === l.href ? 'text-foreground' : 'text-foreground-secondary'}`}
               >
                 {l.label}
                 {underlineOn === l.href && (
@@ -103,7 +103,7 @@ export default function EcomNav({ owner }: { owner: { email: string; name: strin
           <EcomLanguage className="hidden sm:block" />
           {owner ? (
             <>
-              <Link href="/dashboard" className="text-foreground-secondary hover:text-foreground px-2 max-sm:inline-flex max-sm:h-11 max-sm:items-center">
+              <Link href="/dashboard" className="text-foreground-secondary hover:text-foreground px-2 max-md:inline-flex max-md:h-11 max-md:items-center">
                 {t('site.nav.dashboard')}
               </Link>
               <span className="hidden sm:inline text-foreground-muted text-xs">{owner.name || owner.email}</span>
@@ -121,7 +121,7 @@ export default function EcomNav({ owner }: { owner: { email: string; name: strin
               </Link>
               <Link
                 href="/signup"
-                className="ecom-accent-bg ecom-sheen px-5 py-2 rounded-full text-white font-display font-bold transition-colors max-sm:inline-flex max-sm:h-11 max-sm:items-center max-sm:px-4 max-sm:py-0"
+                className="ecom-accent-bg ecom-sheen px-5 py-2 rounded-full text-white font-display font-bold transition-colors max-sm:inline-flex max-sm:h-11 max-sm:items-center max-sm:px-4 max-sm:py-0 max-md:inline-flex max-md:h-control max-md:items-center max-md:py-0"
               >
                 {t('site.nav.getStarted')}
               </Link>

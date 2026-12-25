@@ -117,7 +117,7 @@ export default function DevCredentialsClient({ userId, initial }: { userId: stri
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <div className="space-y-1 text-sm text-foreground-muted">
         <p>
           {t.rich('devCredentials.intro', {

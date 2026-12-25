@@ -15,7 +15,7 @@ export default function CouponFormLoading({ footer = true }: { footer?: boolean 
   const maxDiscount = india ? t('coupons.form.maxDiscount') : t('coupons.form.maxDiscountCurrency', { currency })
   const minPurchase = india ? t('coupons.form.minPurchase') : t('coupons.form.minPurchaseCurrency', { currency })
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <div className="lg:col-span-2">
           <LoadingForm

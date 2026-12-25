@@ -78,42 +78,49 @@ export function SortArrow({ state }: { state: SortDir | null }) {
   return <ArrowUpDown className="h-3 w-3 opacity-30" />
 }
 
-/** A card list has no column titles to click: the same sort as a dropdown plus a direction button, below md. */
+/** A card list has no column titles to click: the same sort as a dropdown plus a direction button, below md. With
+ * `count` it is the list's first line: the row count at the start, the sort at the end (docs/MOBILE_UI.md). */
 export function SortBar({
   cols,
   sort,
   dir,
   onChange,
+  count,
   className = '',
 }: {
   cols: SortCol[]
   sort: string | null
   dir: SortDir
   onChange: (key: string | null, dir?: SortDir) => void
+  count?: ReactNode
   className?: string
 }) {
   const t = useTranslations('admin.kit')
-  if (!cols.length) return null
+  if (!cols.length && count == null) return null
   const col = cols.find(c => c.key === sort)
+  // i18n-keys: admin.kit.list.sortDir.*
+  const dirText = col ? t(`list.sortDir.${col.type ?? 'text'}.${dir}`) : ''
   return (
-    <div className={`flex items-center gap-2 md:hidden ${className}`}>
-      <AdminSelect
-        className="min-w-0 flex-1"
-        ariaLabel={t('list.sortBy')}
-        value={col?.key ?? ''}
-        options={[{ value: '', label: t('list.sortDefault') }, ...cols.map(c => ({ value: c.key, label: t('list.sortNamed', { label: c.label }) }))]}
-        onChange={key => onChange(key || null, naturalDir(cols.find(c => c.key === key)?.type))}
-      />
+    <div className={`flex min-h-control items-center gap-2 md:hidden ${className}`}>
+      {count != null && <p className="min-w-0 flex-1 truncate text-sm text-foreground-muted">{count}</p>}
+      {cols.length > 0 && (
+        <AdminSelect
+          className={count != null ? 'ms-auto min-w-0 max-w-[60%] shrink' : 'min-w-0 flex-1'}
+          ariaLabel={t('list.sortBy')}
+          value={col?.key ?? ''}
+          options={[{ value: '', label: t('list.sortDefault') }, ...cols.map(c => ({ value: c.key, label: t('list.sortNamed', { label: c.label }) }))]}
+          onChange={key => onChange(key || null, naturalDir(cols.find(c => c.key === key)?.type))}
+        />
+      )}
       {col && (
         <button
           type="button"
-          title={t('list.sortReverse')}
+          aria-label={`${t('list.sortReverse')}: ${dirText}`}
+          title={dirText}
           onClick={() => onChange(col.key, dir === 'asc' ? 'desc' : 'asc')}
-          className="control-md hit-44 relative shrink-0 whitespace-nowrap border border-border-default text-foreground-secondary hover:bg-surface-secondary"
+          className="control-md control-icon shrink-0 border border-border-default text-foreground-secondary hover:bg-surface-secondary"
         >
           <SortArrow state={dir} />
-          {/* i18n-keys: admin.kit.list.sortDir.* */}
-          {t(`list.sortDir.${col.type ?? 'text'}.${dir}`)}
         </button>
       )}
     </div>

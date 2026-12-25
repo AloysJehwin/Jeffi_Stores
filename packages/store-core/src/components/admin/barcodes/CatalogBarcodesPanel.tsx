@@ -70,7 +70,7 @@ function SegBar({ segs, total, legend = true }: { segs: Seg[]; total: number; le
 
 function Loading() {
   return (
-    <div className="space-y-5" aria-busy>
+    <div className="space-y-5 max-md:space-y-4" aria-busy>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {[0, 1, 2, 3].map(i => (
           <Sk key={i} className="h-20 rounded-xl" />
@@ -178,7 +178,7 @@ export default function CatalogBarcodesPanel() {
   ]
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <SegmentedControl options={tabs} value={tab} onChange={setTab} ariaLabel={t('barcodes.title')} />
 
       {tab === 'overview' && (

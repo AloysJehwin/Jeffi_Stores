@@ -4,7 +4,7 @@ vi.mock('@/lib/marketplace/order-guard', async orig => ({ ...(await orig<typeof 
 vi.mock('@/lib/auth/jwt', () => ({ requireAdminScope: vi.fn(async () => ({ adminId: 'admin-1', role: 'super_admin', scopes: ['orders:write'] })) }))
 vi.mock('@/lib/shared/db', () => ({
   queryOne: vi.fn(),
-  queryMany: vi.fn(),
+  queryMany: vi.fn(async () => []),
   query: vi.fn(async () => ({ rows: [], rowCount: 0 })),
   withTransaction: vi.fn(async (fn: any) => fn({ query: vi.fn().mockResolvedValue({ rows: [], rowCount: 0 }) })),
   resolveRequestTenant: vi.fn().mockResolvedValue({ tenantId: 't1', slug: 'berlin' }),

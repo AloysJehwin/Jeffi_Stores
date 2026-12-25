@@ -36,7 +36,7 @@ export function StoresCard({ stores }: { stores: HomeStores }) {
       <ul className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1">
         {SEGMENTS.filter(g => g.key !== 'rejected' || s.rejected > 0).map(g => (
           <li key={g.key}>
-            <Link href={g.href} className="-mx-1 flex items-center justify-between gap-2 rounded-md px-1 py-1 text-xs hover:bg-surface-secondary">
+            <Link href={g.href} className="-mx-1 flex items-center justify-between gap-2 rounded-md px-1 py-1 max-md:min-h-control text-xs hover:bg-surface-secondary">
               <span className="flex min-w-0 items-center gap-1.5 text-foreground-muted">
                 <span className={`h-2 w-2 shrink-0 rounded-full ${g.cls}`} />
                 <span className="truncate" title={name(g)}>{name(g)}</span>

@@ -59,7 +59,7 @@ export default async function PayoutsPage() {
   return (
     <>
       <PageHeader eyebrow={t('payouts.eyebrow')} title={t('payouts.title')} description={t('payouts.description')} />
-      <div className="space-y-6">
+      <div className="space-y-6 max-md:space-y-4">
         {paid.length > 0 && (
           <WidgetArea area="portal.payouts.summary" kind="blocks" cols={1}>
             <MoneyHero key="paid">

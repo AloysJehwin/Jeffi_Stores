@@ -119,7 +119,7 @@ export default function BulkMessages({ prices, balance }: { prices: Record<strin
 
   const form = (
     <Card title={t('messaging.bulk.newSend')}>
-      <div className="space-y-5">
+      <div className="space-y-5 max-md:space-y-4">
         <Segmented<Channel> ariaLabel={t('messaging.channelLabel')} size="sm" value={channel} onChange={k => { setChannel(k); setFile(null) }}
           options={CHANNELS.map(c => ({ value: c.key, label: c.key === 'email' ? t('messaging.email') : c.label, icon: c.icon }))} />
 
@@ -133,7 +133,7 @@ export default function BulkMessages({ prices, balance }: { prices: Record<strin
           ) : (
             <div className={`overflow-hidden rounded-lg ${fieldCls}`}>
               <div className="flex items-center gap-2 border-b border-border-default px-3"><Search className="w-4 h-4 shrink-0 text-foreground-muted" />
-                <input value={query} onChange={e => setQuery(e.target.value)} placeholder={t('messaging.bulk.search')} aria-label={t('messaging.bulk.search')} className="h-9 w-full min-w-0 bg-transparent text-sm outline-none focus:shadow-none" />
+                <input value={query} onChange={e => setQuery(e.target.value)} placeholder={t('messaging.bulk.search')} aria-label={t('messaging.bulk.search')} className="h-9 max-md:h-control w-full min-w-0 bg-transparent text-sm outline-none focus:shadow-none" />
               </div>
               <div className="max-h-56 overflow-y-auto">
                 {templates === null ? Array.from({ length: 4 }).map((_, i) => <div key={i} className="flex items-center gap-3 px-3 py-2.5"><Sk className="h-3.5 w-40" /><Sk className="ms-auto h-3 w-24" /></div>) : shown.length === 0 ? (
@@ -181,7 +181,7 @@ export default function BulkMessages({ prices, balance }: { prices: Record<strin
               {parsed!.missing.map(c => <span key={c} className={`max-w-full rounded-full px-2 py-0.5 [overflow-wrap:anywhere] ${BAD}`}>{t('messaging.bulk.missingColumn', { column: c })}</span>)}
             </div>
             <label className="block text-xs text-foreground-muted">{t('messaging.bulk.jobName')}
-              <div className="mt-1 flex max-w-sm items-center gap-2"><input value={reference} onChange={e => setReference(e.target.value.slice(0, 120))} className={`block h-9 w-full min-w-0 rounded-lg bg-surface-elevated px-3 text-sm text-foreground ${fieldCls}`} />
+              <div className="mt-1 flex max-w-sm items-center gap-2"><input value={reference} onChange={e => setReference(e.target.value.slice(0, 120))} className={`block h-9 max-md:h-control w-full min-w-0 rounded-lg bg-surface-elevated px-3 text-sm text-foreground ${fieldCls}`} />
                 <AIEnrichButton placement="inline" fieldLabel={t('messaging.bulk.nameField')} value={reference} onChange={v => setReference(v.slice(0, 120))} scope="mailer:write" endpoint={ECOM_ENRICH_ENDPOINT} format="plain" maxLength={120} write context={`A short internal name for a bulk message job (channel ${channel}, template ${tpl?.name ?? ''}).`} /></div>
             </label>
             {parsed!.errors.length > 0 && (

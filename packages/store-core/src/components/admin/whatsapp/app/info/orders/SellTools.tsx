@@ -82,7 +82,7 @@ function Picker({ onPick }: { onPick: (m: CatalogMatch) => void }) {
                   setQ('')
                   setFound(null)
                 }}
-                className="flex w-full min-w-0 items-center gap-2 px-2.5 py-1.5 text-start hover:bg-surface-secondary disabled:opacity-50"
+                className="flex w-full min-w-0 items-center gap-2 px-2.5 py-1.5 max-md:min-h-control text-start hover:bg-surface-secondary disabled:opacity-50"
               >
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-xs font-medium text-foreground">{m.name}</span>
@@ -112,10 +112,10 @@ function CartEditor({ lines, onChange }: { lines: Line[]; onChange: (l: Line[]) 
             <span className="block truncate text-xs font-medium text-foreground">{l.name}</span>
             <span className="block text-[11px] text-foreground-muted">{t('waApp.sell.each', { price: money(l.price) })}</span>
           </span>
-          <button type="button" aria-label={t('waApp.sell.fewer', { name: l.name })} onClick={() => set(i, l.qty - 1)} className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-border-default text-foreground-secondary"><Minus className="h-3 w-3" /></button>
-          <input type="number" min={1} value={l.qty} aria-label={t('waApp.sell.quantity', { name: l.name })} onChange={e => set(i, Math.floor(Number(e.target.value)) || 1)} className="h-7 w-12 shrink-0 rounded-lg border border-border-default bg-surface px-1 text-center text-xs" />
-          <button type="button" aria-label={t('waApp.sell.more', { name: l.name })} onClick={() => set(i, l.qty + 1)} className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-border-default text-foreground-secondary"><Plus className="h-3 w-3" /></button>
-          <button type="button" aria-label={t('waApp.sell.remove', { name: l.name })} onClick={() => onChange(lines.filter((_, j) => j !== i))} className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-foreground-muted hover:bg-surface-elevated"><X className="h-3.5 w-3.5" /></button>
+          <button type="button" aria-label={t('waApp.sell.fewer', { name: l.name })} onClick={() => set(i, l.qty - 1)} className="flex h-6 max-md:h-control w-6 max-md:w-control shrink-0 items-center justify-center rounded-full border border-border-default text-foreground-secondary"><Minus className="h-3 w-3" /></button>
+          <input type="number" min={1} value={l.qty} aria-label={t('waApp.sell.quantity', { name: l.name })} onChange={e => set(i, Math.floor(Number(e.target.value)) || 1)} className="h-7 max-md:h-control w-12 shrink-0 rounded-lg border border-border-default bg-surface px-1 text-center text-xs" />
+          <button type="button" aria-label={t('waApp.sell.more', { name: l.name })} onClick={() => set(i, l.qty + 1)} className="flex h-6 max-md:h-control w-6 max-md:w-control shrink-0 items-center justify-center rounded-full border border-border-default text-foreground-secondary"><Plus className="h-3 w-3" /></button>
+          <button type="button" aria-label={t('waApp.sell.remove', { name: l.name })} onClick={() => onChange(lines.filter((_, j) => j !== i))} className="flex h-6 max-md:h-control w-6 max-md:w-control shrink-0 items-center justify-center rounded-full text-foreground-muted hover:bg-surface-elevated"><X className="h-3.5 w-3.5" /></button>
         </li>
       ))}
     </ul>
@@ -207,7 +207,7 @@ export default function SellTools({ chat, ctx, reload }: { chat: SupportSession;
     <div className="space-y-2">
       <div className="flex flex-wrap gap-1.5">
         {MODES.map(m => (
-          <button key={m} type="button" aria-pressed={mode === m} disabled={busy || !ctx} onClick={() => open(m)} className={`h-7 whitespace-nowrap rounded-full border px-3 text-xs font-medium disabled:opacity-50 ${mode === m ? 'border-primary-500 bg-primary-50 text-primary-700 dark:bg-primary-900/20 dark:text-primary-300' : 'border-border-default text-foreground-secondary hover:bg-surface-secondary'}`}>
+          <button key={m} type="button" aria-pressed={mode === m} disabled={busy || !ctx} onClick={() => open(m)} className={`h-7 whitespace-nowrap rounded-full border px-3 text-xs font-medium disabled:opacity-50 max-md:relative max-md:hit-44 ${mode === m ? 'border-primary-500 bg-primary-50 text-primary-700 dark:bg-primary-900/20 dark:text-primary-300' : 'border-border-default text-foreground-secondary hover:bg-surface-secondary'}`}>
             {t(`waApp.sell.mode.${m}`)}
           </button>
         ))}

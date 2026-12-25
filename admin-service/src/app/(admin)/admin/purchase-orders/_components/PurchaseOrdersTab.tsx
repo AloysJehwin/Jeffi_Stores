@@ -746,6 +746,7 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
       if (Array.isArray(json.warnings) && json.warnings.length) {
         showToast(json.warnings[0], 'error')
       }
+      if (json.emailed === false) showToast(t('purchaseOrders.receive.notEmailed', { reason: String(json.emailError || '') }), 'warning')
     } else showToast(json.error || t('purchaseOrders.receive.failed'), 'error')
   }
 
@@ -758,11 +759,15 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
         ? t('purchaseOrders.send.marked', { number: po.po_number })
         : t('purchaseOrders.send.markedThis')
     if (!(await confirm({ title: t('purchaseOrders.send.title'), message, confirmLabel: t('purchaseOrders.send.confirm') }))) return
-    await fetch(`/api/admin/inventory/po/${id}`, {
+    const res = await fetch(`/api/admin/inventory/po/${id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ status: 'sent' }),
     })
+    const sent = await res.json().catch(() => ({}))
+    if (!res.ok) showToast(sent.error || tc('status.failed'), 'error')
+    // Sent either way; say so when the supplier's mail did not go.
+    else if (sent.emailed === false) showToast(t('purchaseOrders.send.notEmailed', { reason: String(sent.emailError || '') }), 'warning')
     load()
     if (viewPO?.po.id === id) {
       const res = await fetch(`/api/admin/inventory/po/${id}?view=1`)
@@ -812,7 +817,7 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
 
   if (receiveMode) {
     return (
-      <div className="space-y-5">
+      <div className="space-y-5 max-md:space-y-4">
         <DetailHeader
           title={t('purchaseOrders.receive.title', { number: receiveMode.po.po_number })}
           subtitle={t('purchaseOrders.receive.supplier', { name: receiveMode.po.supplier_name })}
@@ -1231,7 +1236,7 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
 
   if (viewPO) {
     return (
-      <div className="space-y-5">
+      <div className="space-y-5 max-md:space-y-4">
         <DetailHeader
           title={<span className="font-mono"><Ltr>{viewPO.po.po_number}</Ltr></span>}
           subtitle={t('purchaseOrders.receive.supplier', { name: viewPO.po.supplier_name })}
@@ -1478,7 +1483,7 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       {lastReceivedSerials.length > 0 && (
         <div className="flex flex-wrap items-center gap-3 px-4 py-3 rounded-xl border border-accent-500/40 bg-accent-500/5">
           <CheckCircle2 className="w-4 h-4 text-accent-500 shrink-0" />

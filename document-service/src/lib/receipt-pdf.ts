@@ -30,6 +30,8 @@ export interface ReceiptItem {
   igst_amount: number
   gst_rate: number
   buy_unit?: string | null
+  /** HSN or SAC code, printed with the line's rate when the receipt holds more than one GST rate. */
+  hsn_code?: string | null
 }
 
 export interface ReceiptOrder extends LocaleFields {
@@ -91,6 +93,15 @@ function toWords(n: number): string {
   let result = convert(rupees).trim() + ' Rupees'
   if (paise > 0) result += ' and ' + convert(paise).trim() + ' Paise'
   return result + ' Only'
+}
+
+// i18n-keys: documents.receipt.mode.*
+const MODE_KEYS: Record<string, string> = { card: 'card', upi: 'upi', upi_qr: 'upiQr' }
+
+/** A counter sale's payment kind in the paper's words; any other method as it was stored. */
+export function receiptPaymentWord(mode: string, t: (key: string) => string): string {
+  const m = mode.toLowerCase()
+  return m === 'cash' ? t('receipt.cash') : MODE_KEYS[m] ? t(`receipt.mode.${MODE_KEYS[m]}`) : mode
 }
 
 export async function generateReceiptPDF(
@@ -162,11 +173,14 @@ export async function generateReceiptPDF(
   })
   applyScriptFonts(nameMeasureDoc, fonts, text.locale)
   nameMeasureDoc.font('Helvetica').fontSize(FS)
+  // More than one GST rate: each line says its rate, and its HSN code, under its name, as a tax invoice's lines do.
+  const lineRates = gst && new Set(items.map(it => Number(it.gst_rate) || 0)).size > 1
+  const rateH = lineRates ? FS_SM * tall + 1 : 0
   let itemsH = 0
   for (const it of items) {
     const nameH = nameMeasureDoc.heightOfString(it.product_name || '', { width: colW.item })
     const discH = (it.discount_amount ?? 0) > 0 ? FS_SM + 1 : 0
-    itemsH += nameH + discH + 2
+    itemsH += nameH + discH + rateH + 2
   }
   nameMeasureDoc.end()
   const summaryLines =
@@ -276,8 +290,7 @@ export async function generateReceiptPDF(
 
     metaRow(t('receipt.number'), order.invoice_number)
     metaRow(t('receipt.date'), text.date(saleDay, () => formatDate(saleDay, 'en', DATE_FORMAT, region.timeZone)))
-    const mode = order.payment_mode || 'Cash'
-    metaRow(t('receipt.payment'), mode === 'Cash' ? t('receipt.cash') : mode)
+    metaRow(t('receipt.payment'), receiptPaymentWord(order.payment_mode || 'Cash', t))
     if (order.customer_name && order.customer_name.toLowerCase() !== 'walk-in customer') {
       metaRow(t('receipt.customer'), order.customer_name)
     }
@@ -315,11 +328,22 @@ export async function generateReceiptPDF(
           })
         doc.font('Helvetica').fontSize(FS)
       }
+      if (lineRates) {
+        const rate = String(Number(item.gst_rate) || 0)
+        doc
+          .font('Helvetica')
+          .fontSize(FS_SM)
+          .text(item.hsn_code ? t('receipt.lineGstHsn', { rate, hsn: item.hsn_code }) : t('receipt.lineGst', { rate }), col.item, ry + nameH + discH, {
+            width: CW,
+            lineGap: 0,
+          })
+        doc.font('Helvetica').fontSize(FS)
+      }
       const ny = ry + Math.max(0, (nameH - FS) / 2)
       doc.text(qtyStr, col.qty, ny, { width: colW.qty, align: 'right', lineGap: 0 })
       doc.text(fmtAmt(item.unit_price), col.rate, ny, { width: colW.rate, align: 'right', lineGap: 0 })
       doc.text(fmtAmt(item.total_price), col.amt, ny, { width: colW.amt, align: 'right', lineGap: 0 })
-      y = ry + nameH + discH + 2
+      y = ry + nameH + discH + rateH + 2
     }
 
     ruler(true, 1)

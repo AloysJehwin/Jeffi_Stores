@@ -33,7 +33,7 @@ export default async function ReferPage() {
   return (
     <>
       <PageHeader eyebrow={t('refer.eyebrow')} title={t('refer.title')} description={t('refer.description')} />
-      <div className="space-y-6">
+      <div className="space-y-6 max-md:space-y-4">
         <Card zari>
           <ReferClient link={link} waHref={waHref} />
         </Card>

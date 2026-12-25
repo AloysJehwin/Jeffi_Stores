@@ -325,7 +325,7 @@ export default function ThemeGallery({
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <DeviceToggle value={device} onChange={setDevice} />
-              <button type="button" onClick={() => choose(preview.style, preview.palette)} disabled={!!busy || (wearing?.style === preview.style && wearing.palette.id === preview.palette.id)} className={`${primaryBtn} px-4 py-2`}>
+              <button type="button" onClick={() => choose(preview.style, preview.palette)} disabled={!!busy || (wearing?.style === preview.style && wearing.palette.id === preview.palette.id)} className={`${primaryBtn} px-4 py-2 max-md:min-h-control`}>
                 {busy === previewId ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />} {useLabel ?? t('studio.themes.use')}
               </button>
               <button type="button" onClick={() => setPreview(null)} aria-label={t('studio.themes.closePreview')} className="ecom-focus rounded-full p-2 text-foreground-muted ecom-hover hover:text-foreground">
@@ -335,7 +335,7 @@ export default function ThemeGallery({
           </div>
           <StudioPreview sessionId={preview.sessionId} page={page} device={device} version={0} query={{ theme: previewId }} onOpenPage={key => setPage(key)} />
           {page !== home && (
-            <button type="button" onClick={() => setPage(home)} className={`${secondaryBtn} mt-3 px-4 py-2`}>
+            <button type="button" onClick={() => setPage(home)} className={`${secondaryBtn} mt-3 px-4 py-2 max-md:min-h-control`}>
               <ArrowLeft className="h-4 w-4" /> {t('studio.themes.backHome')}
             </button>
           )}

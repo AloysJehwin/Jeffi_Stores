@@ -206,7 +206,7 @@ export default function RecurringForm({
                     type="button"
                     aria-pressed={on}
                     onClick={() => setWeekdays(w => (on ? w.filter(x => x !== d) : [...w, d]))}
-                    className={`h-8 min-w-11 rounded-lg border px-2 text-xs font-medium ${on ? 'border-accent-500 bg-accent-500/10 text-foreground' : 'border-border-default text-foreground-muted hover:bg-surface-secondary'}`}
+                    className={`h-control min-w-11 rounded-lg border px-2 text-xs font-medium ${on ? 'border-accent-500 bg-accent-500/10 text-foreground' : 'border-border-default text-foreground-muted hover:bg-surface-secondary'}`}
                   >
                     {t(`socialPosts.weekdays.${DAY_KEY[d]}`)}
                   </button>

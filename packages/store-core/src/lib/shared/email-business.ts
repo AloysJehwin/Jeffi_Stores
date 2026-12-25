@@ -39,7 +39,7 @@ export async function sendRfqSubmittedEmail(toEmail: string, name: string, rfqNu
         locale: m.locale,
       })
     ),
-    // One send per language of the admin list.
+    // One send per address of the admin list, each in its holder's language.
     ...adminGroups.map(group =>
       sendByTemplate({
         channel: 'email',

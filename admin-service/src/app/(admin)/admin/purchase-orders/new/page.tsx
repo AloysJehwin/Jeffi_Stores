@@ -857,7 +857,7 @@ export default function NewPOPage() {
 
   return (
     <MobileEditBlock>
-      <div className="p-4 sm:p-6 pb-28 lg:pb-6 space-y-5">
+      <div className="p-4 sm:p-6 pb-28 lg:pb-6 space-y-5 max-md:space-y-4">
         <PageHeader
           back={{ href: listHref, label: t('purchaseOrders.tabs.orders') }}
           title={t('purchaseOrders.orderForm.title')}
@@ -866,7 +866,7 @@ export default function NewPOPage() {
         />
         <DraftLockBanner lock={lock} scope="inventory:write" />
 
-        <form onSubmit={handleSubmit} className="space-y-5">
+        <form onSubmit={handleSubmit} className="space-y-5 max-md:space-y-4">
           <LockedFieldset readOnly={lock.readOnly}>
             <FormSection title={t('purchaseOrders.orderForm.details')}>
               <FormGrid cols={3}>
@@ -1035,7 +1035,7 @@ export default function NewPOPage() {
                                       return n
                                     })
                                   }}
-                                  className={`px-3 py-1 rounded-md text-xs font-medium transition-colors ${mode === m ? 'bg-accent-500 text-white shadow-sm' : 'text-foreground-secondary hover:text-foreground'}`}
+                                  className={`px-3 py-1 max-md:min-h-control rounded-md text-xs font-medium transition-colors ${mode === m ? 'bg-accent-500 text-white shadow-sm' : 'text-foreground-secondary hover:text-foreground'}`}
                                 >
                                   {m === 'name'
                                     ? t('purchaseOrders.form.modeName')

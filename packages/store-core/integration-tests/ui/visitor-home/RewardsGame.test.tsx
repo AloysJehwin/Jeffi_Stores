@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 
 const ctx = vi.hoisted(() => ({
-  auth: { user: { id: 'u1' } as any, isLoading: false },
+  auth: { user: { id: 'u1' }, isLoading: false } as { user: any; isLoading: boolean; unsure?: boolean },
   cart: { cartCount: 0 },
   toast: vi.fn(),
   reduced: false,
@@ -96,6 +96,17 @@ describe('RewardsGame', () => {
   })
 
   it('treats a 401 from the state call as signed out', async () => {
+    api({ state: res(401) })
+    render(<RewardsGame game={wheel} />)
+    expect(await screen.findByText(/Sign in to play — any coupon you win/)).toBeInTheDocument()
+  })
+
+  it('goes by its own answer while nobody can say who is signed in', async () => {
+    ctx.auth = { user: null, isLoading: true, unsure: true }
+    api({})
+    const { unmount } = render(<RewardsGame game={wheel} />)
+    expect(await screen.findByRole('button', { name: 'Play now' })).toBeInTheDocument()
+    unmount()
     api({ state: res(401) })
     render(<RewardsGame game={wheel} />)
     expect(await screen.findByText(/Sign in to play — any coupon you win/)).toBeInTheDocument()

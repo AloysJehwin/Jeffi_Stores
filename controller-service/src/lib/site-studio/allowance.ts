@@ -82,7 +82,7 @@ export interface StudioAllowance {
 const today = () => new Date(Date.now() + 5.5 * 3600_000).toISOString().slice(0, 10)
 
 /** What a store's studio was paid for, if anything. */
-export const designPaid = (s: Pick<StudioSession, 'design_paid_at' | 'design_kind'> | null | undefined): DesignKind | undefined =>
+export const designPaid = (s: Partial<Pick<StudioSession, 'design_paid_at' | 'design_kind'>> | null | undefined): DesignKind | undefined =>
   s?.design_paid_at ? (s.design_kind === 'theme' ? 'theme' : 'ai') : undefined
 
 export function allowanceOf(

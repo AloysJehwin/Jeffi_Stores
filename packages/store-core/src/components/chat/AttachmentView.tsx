@@ -36,7 +36,7 @@ function FileTile({ a, mine }: { a: SupportAttachment; mine: boolean }) {
       href={a.url}
       target="_blank"
       rel="noopener noreferrer"
-      className={`flex items-center gap-2.5 px-3 py-2 rounded-lg border min-w-0 max-w-[260px] ${
+      className={`flex items-center gap-2.5 px-3 py-2 max-md:min-h-control rounded-lg border min-w-0 max-w-[260px] ${
         mine ? 'border-white/25 bg-white/10 hover:bg-white/20' : 'border-border-default bg-surface hover:bg-surface-secondary'
       }`}
     >

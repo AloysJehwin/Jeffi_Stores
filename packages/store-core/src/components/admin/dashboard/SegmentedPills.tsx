@@ -17,7 +17,10 @@ export interface SegmentedPillsProps<T extends string = string> {
   className?: string
 }
 
-/** Neutral pill segmented control: the selected segment is a white pill with a shadow. Arrow keys move and select. */
+/**
+ * Neutral pill segmented control: the selected segment is a white pill with a shadow. Arrow keys move and select.
+ * On phones the bar is 44 px and its options 36 inside a 4 px frame, like every segmented bar.
+ */
 export function SegmentedPills<T extends string = string>({ options, value, onChange, ariaLabel, size = 'md', className = '' }: SegmentedPillsProps<T>) {
   const refs = useRef<(HTMLButtonElement | null)[]>([])
   const onKey = (e: KeyboardEvent, i: number) => {
@@ -35,9 +38,10 @@ export function SegmentedPills<T extends string = string>({ options, value, onCh
   }
   const pad = size === 'sm' ? 'px-2.5 py-1 text-[11px]' : 'px-3 py-1.5 text-xs'
   return (
-    <div role="radiogroup" aria-label={ariaLabel} className={`inline-flex items-center gap-0.5 rounded-full bg-surface-secondary p-0.5 ${className}`}>
+    <div role="radiogroup" aria-label={ariaLabel} className={`inline-flex items-center gap-0.5 rounded-full bg-surface-secondary p-0.5 max-md:h-control max-md:p-1 ${className}`}>
       {options.map((o, i) => {
         const on = o.value === value
+        // phone-controls: keep (an option is 36 inside the 44 bar)
         return (
           <button
             key={o.value}
@@ -50,7 +54,7 @@ export function SegmentedPills<T extends string = string>({ options, value, onCh
             tabIndex={on ? 0 : -1}
             onClick={() => onChange(o.value)}
             onKeyDown={e => onKey(e, i)}
-            className={`rounded-full font-medium transition-[background-color,color,box-shadow] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 ${pad} ${
+            className={`rounded-full font-medium transition-[background-color,color,box-shadow] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 ${pad} max-md:inline-flex max-md:h-9 max-md:items-center max-md:py-0 ${
               on ? 'bg-surface-elevated text-foreground shadow-[0_1px_2px_rgba(0,0,0,.12),0_0_0_1px_rgba(0,0,0,.04)] dark:shadow-[0_0_0_1px_rgba(255,255,255,.12)]' : 'text-foreground-muted hover:text-foreground'
             }`}
           >

@@ -183,6 +183,18 @@ export function ListFilters({
         activeExtra={nAdvanced}
         clear={listParamNames(fields, { search: searchParam, aliases })}
         hideFiltersBelow="md"
+        filterButton={
+          <button
+            type="button"
+            onClick={() => setSheet(true)}
+            aria-label={active.length ? t('filters.titleCount', { count: active.length }) : t('filters.title')}
+            title={t('filters.title')}
+            className={`control-md shrink-0 border md:hidden ${active.length ? 'gap-1 px-2 border-accent-500/50 bg-accent-500/5 text-accent-600' : 'control-icon border-border-default text-foreground-secondary'}`}
+          >
+            <SlidersHorizontal className="h-4 w-4" />
+            {active.length > 0 && <span className="text-xs font-semibold tabular-nums">{active.length}</span>}
+          </button>
+        }
       >
         <button
           type="button"
@@ -192,16 +204,6 @@ export function ListFilters({
         >
           <SlidersHorizontal className="h-4 w-4" />
           {nAdvanced ? t('filters.titleDot', { count: nAdvanced }) : t('filters.title')}
-        </button>
-        <button
-          type="button"
-          onClick={() => setSheet(true)}
-          aria-label={active.length ? t('filters.titleCount', { count: active.length }) : t('filters.title')}
-          title={t('filters.title')}
-          className={`control-md border md:hidden ${active.length ? 'gap-1 px-2 border-accent-500/50 bg-accent-500/5 text-accent-600' : 'control-icon border-border-default text-foreground-secondary'}`}
-        >
-          <SlidersHorizontal className="h-4 w-4" />
-          {active.length > 0 && <span className="text-xs font-semibold tabular-nums">{active.length}</span>}
         </button>
         {views && <SavedViewsMenu entity={entity} fields={allFields} search={searchParam} tab={tab} />}
         {share && !headerShare && <ShareFilterLink fields={allFields} search={searchParam} tab={tab} />}

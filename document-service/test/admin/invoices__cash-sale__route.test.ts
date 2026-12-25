@@ -307,6 +307,22 @@ describe('POST /api/admin/invoices/cash-sale', () => {
     expect(taxedTotal(query, 'cash_sales')).toEqual({ id: 'sale-uuid-1', total: 107.25 })
   })
 
+  it('answers each line after its discount and the tax it saved, for the receipt screen', async () => {
+    vi.mocked(lineItemFromMrpIncl).mockImplementation((qty: number, unit: number, disc: number) => qty * unit * (1 - disc / 100))
+    vi.mocked(withTransaction).mockImplementation(async (fn: any) => fn(makeDefaultClient()))
+    const india = await (await POST(postReq({ ...VALID_BODY, items: [{ ...VALID_BODY.items[0], discount_pct: 10 }] }))).json()
+    expect(india).toMatchObject({ totalAmount: 180, lineTotals: [180], taxAmount: 15.26, taxLines: null, pricesIncludeTax: null })
+
+    vi.mocked(lineItemExGst).mockImplementation((qty: number, unit: number) => qty * unit)
+    vi.mocked(getFeatureFlags).mockResolvedValue({ gstEnabled: false } as any)
+    vi.mocked(getSiteControls).mockResolvedValue({ region: TAXED_US } as any)
+    const query = taxReads(makeDefaultClient().query as any)
+    vi.mocked(withTransaction).mockImplementation(async (fn: any) => fn({ query }))
+    const us = await (await POST(postReq({ ...VALID_BODY, items: [{ product_id: null, product_name: 'Bench', unit: 'PCS', unit_price: 100, quantity: 1 }] }))).json()
+    expect(us).toMatchObject({ totalAmount: 107.25, lineTotals: [100], taxAmount: 7.25, pricesIncludeTax: false })
+    expect(us.taxLines).toEqual([expect.objectContaining({ name: 'Sales tax', rate: 7.25, amount: 7.25 })])
+  })
+
   // --- Stock deduction paths ---
 
   it('deducts stock at product level when no variant', async () => {

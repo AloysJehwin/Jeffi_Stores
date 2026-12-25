@@ -26,7 +26,7 @@ export default function MobileListCard({ children, accent, onTap, href, name, ar
 
   if (href)
     return (
-      <motion.div whileTap={press} transition={{ duration: 0.12 }} className={`relative ${base} ${className}`}>
+      <motion.div whileTap={press} transition={{ duration: 0.12 }} data-list-card="" className={`relative ${base} ${className}`}>
         <div className="flex items-start gap-2">
           <div className="min-w-0 flex-1">{children}</div>
           <span className="w-7 flex-shrink-0" aria-hidden="true" />
@@ -53,6 +53,7 @@ export default function MobileListCard({ children, accent, onTap, href, name, ar
       aria-haspopup="dialog"
       whileTap={press}
       transition={{ duration: 0.12 }}
+      data-list-card=""
       className={`${base} ${className}`}
     >
       <div className="flex items-start gap-2">

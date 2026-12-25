@@ -48,7 +48,7 @@ export function BuyerRow({ b, large }: { b: Buyer; large?: boolean }) {
   return (
     <Link
       href={ap(`/admin/orders?search=${b.orderNumber}`)}
-      className={`flex items-center justify-between text-sm ${large ? 'py-2.5' : 'py-1.5'} -mx-2 rounded px-2 transition-colors hover:bg-surface-secondary/50`}
+      className={`flex items-center justify-between text-sm ${large ? 'py-2.5 max-md:min-h-control' : 'py-1.5 max-md:min-h-control'} -mx-2 rounded px-2 transition-colors hover:bg-surface-secondary/50`}
     >
       <div className="min-w-0 flex-1">
         <p className="truncate text-foreground" title={b.customerName}>{b.customerName}</p>

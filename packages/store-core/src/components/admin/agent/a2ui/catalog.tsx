@@ -53,7 +53,7 @@ const flexOf = (weight: unknown): CSSProperties | undefined =>
   typeof weight === 'number' && weight > 0 ? { flex: `${weight} ${weight} 0%`, minWidth: '6rem' } : undefined
 
 const FIELD =
-  'w-full rounded-lg border border-border-secondary bg-surface px-2 py-1.5 text-base sm:text-xs text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500'
+  'w-full rounded-lg border border-border-secondary bg-surface px-2 py-1.5 max-md:h-control text-base sm:text-xs text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500'
 const LABEL = 'text-[11px] font-medium text-foreground-secondary [overflow-wrap:anywhere]'
 const BUTTON = {
   primary:

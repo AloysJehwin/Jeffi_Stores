@@ -34,7 +34,7 @@ export function AccountMobileTabBar() {
       : baseItems
   // i18n-keys: account.sidebar.*
   return (
-    <div className="lg:hidden mx-3 mt-3 mb-4">
+    <div className="lg:hidden mx-3 max-md:mx-4 mt-3 mb-4">
       <div className="ui-card bg-surface-elevated rounded-xl shadow-md border border-border-default overflow-hidden">
         <div className="flex">
           {items.map(item => {
@@ -45,7 +45,7 @@ export function AccountMobileTabBar() {
                 href={item.href}
                 aria-label={t(item.labelKey)}
                 title={t(item.labelKey)}
-                className={`flex-1 flex items-center justify-center py-3.5 transition-colors border-b-2 [&_svg]:w-5 [&_svg]:h-5 ${
+                className={`flex-1 flex items-center justify-center py-3.5 max-md:h-control max-md:py-0 transition-colors border-b-2 [&_svg]:w-5 [&_svg]:h-5 ${
                   isActive
                     ? 'text-accent-600 border-accent-500 dark:text-accent-400'
                     : 'text-foreground-muted border-transparent'
@@ -106,7 +106,7 @@ export default function AccountMobileHeader() {
                   href={item.href}
                   aria-label={t(item.labelKey)}
                   title={t(item.labelKey)}
-                  className={`flex-1 flex items-center justify-center py-3.5 transition-colors border-b-2 [&_svg]:w-5 [&_svg]:h-5 ${
+                  className={`flex-1 flex items-center justify-center py-3.5 max-md:h-control max-md:py-0 transition-colors border-b-2 [&_svg]:w-5 [&_svg]:h-5 ${
                     isActive
                       ? 'text-accent-600 border-accent-500 dark:text-accent-400'
                       : 'text-foreground-muted border-transparent'

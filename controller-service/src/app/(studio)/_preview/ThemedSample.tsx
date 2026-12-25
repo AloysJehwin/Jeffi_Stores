@@ -10,9 +10,9 @@ type Product = SampleCatalog['products'][number]
 
 const heading = 'ui-heading font-display text-3xl font-bold text-foreground sm:text-4xl'
 const card = 'ui-card rounded-xl border border-border-default bg-surface-elevated p-5 shadow-sm'
-const btn = 'ui-btn inline-flex items-center justify-center rounded-lg bg-primary-600 px-5 py-2.5 text-sm font-semibold text-white'
-const ghost = 'ui-btn inline-flex items-center justify-center rounded-lg border border-border-default px-5 py-2.5 text-sm font-semibold text-foreground'
-const input = 'ui-input block w-full rounded-lg border border-border-secondary bg-surface px-3.5 py-2.5 text-sm text-foreground'
+const btn = 'ui-btn inline-flex items-center justify-center rounded-lg bg-primary-600 px-5 py-2.5 max-md:min-h-control text-sm font-semibold text-white'
+const ghost = 'ui-btn inline-flex items-center justify-center rounded-lg border border-border-default px-5 py-2.5 max-md:min-h-control text-sm font-semibold text-foreground'
+const input = 'ui-input block w-full rounded-lg border border-border-secondary bg-surface px-3.5 py-2.5 max-md:h-control text-sm text-foreground'
 const badge = 'ui-badge inline-flex rounded-full bg-primary-50 px-2.5 py-0.5 text-xs font-medium text-primary-700'
 
 function Thumb({ p }: { p: Product }) {
@@ -113,7 +113,7 @@ export default function ThemedSample({ kind, label, audience, catalog, format, c
               <Thumb p={p} />
               <div className="mt-3 line-clamp-2 text-sm font-medium text-foreground">{p.name}</div>
               <div className="mt-1 text-sm font-semibold text-foreground">{format(p.price)}</div>
-              <button className={`${btn} mt-3 w-full px-3 py-2`}>{kind === 'compare' ? t('studioPreview.sample.view') : t('studioPreview.sample.addToCart')}</button>
+              <button className={`${btn} mt-3 w-full px-3 py-2 max-md:min-h-control`}>{kind === 'compare' ? t('studioPreview.sample.view') : t('studioPreview.sample.addToCart')}</button>
             </div>
           ))}
         </div>

@@ -133,7 +133,7 @@ export default function GoogleTaxonomyPicker({
               <button
                 type="button"
                 onClick={() => pick(r)}
-                className="block w-full px-3 py-2 text-start text-sm hover:bg-surface-secondary"
+                className="block w-full px-3 py-2 max-md:min-h-control text-start text-sm hover:bg-surface-secondary"
               >
                 <span className="text-foreground">{r.path.split(' > ').pop()}</span>
                 <span className="block text-xs text-foreground-muted">

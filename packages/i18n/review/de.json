@@ -7717,5 +7717,7 @@
   "mobile.accountHome.company.taxId": "claude (session translation)",
   "mobile.tracking.manual.carrier": "claude (session translation)",
   "mobile.tracking.manual.number": "claude (session translation)",
-  "email.owner.kycSubmitted.timingAbroad": "claude (session translation)"
+  "email.owner.kycSubmitted.timingAbroad": "claude (session translation)",
+  "documents.receipt.lineGst": "claude (session translation)",
+  "documents.receipt.lineGstHsn": "claude (session translation)"
 }

@@ -54,6 +54,7 @@ vi.mock('@/lib/catalog/site-controls', () => ({
   getFeatureFlags: vi.fn().mockResolvedValue({ inventoryValidationEnabled: true }),
 }))
 vi.mock('@/lib/google-ads/conversions/queue', () => ({ queueAdsConversion: vi.fn(async () => ({ action: 'none', reason: 'test' })) }))
+vi.mock('@/lib/shipping/manual-tracking', () => ({ markManualDelivered: vi.fn(async () => {}) }))
 vi.mock('@/lib/shared/validate', async importOriginal => {
   const actual = await importOriginal<typeof import('@/lib/shared/validate')>()
   return { ...actual }
@@ -383,6 +384,20 @@ describe('PATCH /api/orders/[id] async side-effects', () => {
     expect(
       vi.mocked(autoTasks.createAutoTask).mock.calls.some(c => (c[0] as any)?.sourceKind === 'confirm_cod_payment')
     ).toBe(true)
+  })
+
+  it("marks the store's own parcel delivered with the order, from the status button, packing, scan page or assistant", async () => {
+    const manual = await import('@/lib/shipping/manual-tracking')
+    vi.mocked(jwt.authenticateAdmin).mockResolvedValue(ADMIN as any)
+    vi.mocked(db.queryOne).mockResolvedValueOnce({ ...BASE_ORDER, status: 'shipped', payment_status: 'paid', users: null })
+    vi.mocked(db.query).mockResolvedValue({ rows: [], rowCount: 0 } as any)
+    expect((await PATCH(makeReq('PATCH', { status: 'delivered' }) as any, PARAMS)).status).toBe(200)
+    expect(manual.markManualDelivered).toHaveBeenCalledWith('order-1', 'admin-1')
+
+    vi.mocked(manual.markManualDelivered).mockClear()
+    vi.mocked(db.queryOne).mockResolvedValueOnce({ ...BASE_ORDER, status: 'processing', payment_status: 'paid', users: null })
+    await PATCH(makeReq('PATCH', { status: 'shipped' }) as any, PARAMS)
+    expect(manual.markManualDelivered).not.toHaveBeenCalled()
   })
 
   it('does not email when the order has no user and no customer contact', async () => {

@@ -404,7 +404,7 @@ export default function ReviewFormForm({
             context="Customer review form for this store"
           />
         </div>
-        <div className="space-y-5">
+        <div className="space-y-5 max-md:space-y-4">
           <div>
             <label className={labelClass}>{t('reviewForms.form.templateRequired')}</label>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">

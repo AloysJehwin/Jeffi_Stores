@@ -34,7 +34,7 @@ export function Pager({ control, noun, className = '', dock = false }: { control
   const from = (page - 1) * pageSize + 1
   const to = total != null ? Math.min(page * pageSize, total) : page * pageSize
   const btn =
-    'inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border-default text-foreground-secondary transition-colors hover:bg-surface-secondary disabled:cursor-not-allowed disabled:opacity-40'
+    'inline-flex h-8 w-8 max-md:size-control items-center justify-center rounded-lg border border-border-default text-foreground-secondary transition-colors hover:bg-surface-secondary disabled:cursor-not-allowed disabled:opacity-40'
   return (
     // Lines up with the table cells (px-3). `dock`: a page-level list keeps its arrows clear of the
     // assistant's floating button (--dock-offset).

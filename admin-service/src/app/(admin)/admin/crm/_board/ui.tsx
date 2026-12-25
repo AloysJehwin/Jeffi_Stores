@@ -227,9 +227,10 @@ export function LegendRow({ color, label, value, sub, onClick }: { color: string
       {sub && <span className="w-10 text-end tabular-nums text-foreground-muted">{sub}</span>}
     </>
   )
+  // phone-controls: keep (also on the div; the button adds max-md:min-h-control)
   const cls = 'flex w-full items-center gap-2 rounded-md px-1.5 py-1 text-xs'
   return onClick ? (
-    <button type="button" onClick={onClick} className={`${cls} hover:bg-surface-secondary transition-colors`}>
+    <button type="button" onClick={onClick} className={`${cls} hover:bg-surface-secondary transition-colors max-md:min-h-control`}>
       {inner}
     </button>
   ) : (

@@ -62,7 +62,7 @@ export function SearchPicker({ value, options, onChange, placeholder, label, dis
             <li key={o.value} role="option" aria-selected={o.value === value}>
               <button
                 type="button"
-                className={`block w-full break-words px-3 py-2 text-start text-sm hover:bg-surface-secondary ${o.value === value ? 'font-medium text-foreground' : 'text-foreground-secondary'}`}
+                className={`block w-full break-words px-3 py-2 max-md:min-h-control text-start text-sm hover:bg-surface-secondary ${o.value === value ? 'font-medium text-foreground' : 'text-foreground-secondary'}`}
                 onMouseDown={e => e.preventDefault()}
                 onClick={() => {
                   onChange(o.value)

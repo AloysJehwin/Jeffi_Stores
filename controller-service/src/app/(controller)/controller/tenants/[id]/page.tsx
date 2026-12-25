@@ -62,7 +62,7 @@ export default async function TenantObjectPage({ params, searchParams }: { param
   if (hiddenTabs.includes(tab)) redirect(`/tenants/${id}?tab=overview`)
 
   return (
-    <div className="p-4 sm:p-6 space-y-5 w-full max-w-full min-w-0">
+    <div className="p-4 sm:p-6 space-y-5 max-md:space-y-4 w-full max-w-full min-w-0">
       <TenantObjectHeader d={d} back={{ href: '/tenants', label: tr('tenantDetail.back') }} section="store" />
 
       <TenantTabNav
