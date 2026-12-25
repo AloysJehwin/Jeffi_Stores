@@ -52,6 +52,7 @@ Country, currency, time zone, tax regime, the month its financial year starts an
 - **By hand:** PayPal, SEPA, bank transfer, PromptPay, Pix and others (`packages/store-core/src/lib/payments/manual-methods/`). Payee details are checked per method, and a QR code is drawn where the country has one. The shopper sends a reference and a screenshot; staff confirm on the order.
 - **By card or PayPal, through the store's own account:** `lib/payments/stripe/` and `lib/payments/paypal/`, off until their switches are on. The owner enters the keys in Site Controls → Payments; saving tests them and registers the webhook.
 - A store abroad is never paid through the platform's accounts. The Razorpay, UPI and cash on delivery routes refuse it.
+- **Giving money back and asking for more:** staff refund a payment made by hand themselves. When a changed order becomes dearer, nothing collects the difference outside rupees yet (`CANNOT_COLLECT` in `lib/orders/adjustments.ts`): staff turn off "Settle payment" or ask for a new order.
 
 ## Shipping and tax
 
