@@ -60,7 +60,8 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     } = parsed.data
 
     const sellerStateCode = (await getBusinessValues()).businessStateCode
-    const orderIsIgst = buyerGstin ? isInterState(state || '', sellerStateCode) : false
+    // Place of supply: the buyer's state on the invoice, GSTIN or not (IGST Act s.10(1)(ca)); none recorded, the store's own.
+    const orderIsIgst = isInterState(state || '', sellerStateCode)
 
     // GST off ⇒ lines carry no tax and are charged at the ex-GST equivalent.
     const { gstEnabled, inventoryValidationEnabled } = await getFeatureFlags()

@@ -147,7 +147,8 @@ export const PAYMENT_COLORS: Record<string, string> = Object.fromEntries(Object.
 export const SOURCE_COLORS: Record<string, string> = Object.fromEntries(Object.entries(SOURCE_STATUS).map(([k, v]) => [k, badgeCls(v.tone)]))
 
 // section 'drafts' (the Drafts tab) shows only the draft invoices awaiting finalization; 'list' the invoices.
-export default function InvoicesClient({ canWrite = false, section = 'list' }: { canWrite?: boolean; section?: 'list' | 'drafts' }) {
+// storeStateCode: the store's GST state code (Indian stores), so a buyer in another state is shown IGST.
+export default function InvoicesClient({ canWrite = false, section = 'list', storeStateCode = '' }: { canWrite?: boolean; section?: 'list' | 'drafts'; storeStateCode?: string }) {
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
   const ta = useTranslations('account')
@@ -1742,6 +1743,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
               <LineItemsSection
                 writeScope="invoices:write"
                 taxState={state}
+                storeStateCode={storeStateCode}
                 items={items}
                 onChange={setItems}
                 onStockBadgeClick={handleStockBadgeClick}

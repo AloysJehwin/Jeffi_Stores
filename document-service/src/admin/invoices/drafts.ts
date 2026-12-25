@@ -129,7 +129,8 @@ export async function POST(request: NextRequest) {
     } = parsed.data
 
     const sellerStateCode = (await getBusinessValues()).businessStateCode
-    const orderIsIgst = buyerGstin ? isInterState(state || '', sellerStateCode) : false
+    // Place of supply: the buyer's state on the invoice, GSTIN or not (IGST Act s.10(1)(ca)); none recorded, the store's own.
+    const orderIsIgst = isInterState(state || '', sellerStateCode)
     const { gstEnabled } = await getFeatureFlags()
     const region = await getStoreRegion()
     const priced = priceInvoiceLines(items, { gstEnabled, orderIsIgst, taxRegime: region.taxRegime, currency: region.currency })

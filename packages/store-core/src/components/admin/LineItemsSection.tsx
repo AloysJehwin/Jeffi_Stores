@@ -14,7 +14,7 @@ import AdminTypeahead from '@/components/admin/AdminTypeahead'
 import AdvancedFilterPanel from '@/components/admin/AdvancedFilterPanel'
 import type { AdvancedFilterField } from '@/lib/catalog/product-attribute-filters-shared'
 import { applyDiscount, mrpDiscountPct, lineItemInclGst } from '@/lib/catalog/pricing'
-import { round2 } from '@/lib/catalog/gst'
+import { isInterState, round2 } from '@/lib/catalog/gst'
 import { round3 } from '@/lib/shared/number-display'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { signOf } from '@/components/admin/kit/format'
@@ -460,6 +460,8 @@ interface LineItemsSectionProps {
   writeScope?: string
   /** Where the goods go, for the tax of a store abroad; left out, the store's own state counts. */
   taxState?: string
+  /** The store's GST state code, Indian stores only: goods to another `taxState` carry IGST, as the saved invoice will. */
+  storeStateCode?: string
   /** Hears the tax of a store abroad, for a total the page shows outside this section. */
   onStoreTax?: (tax: CheckoutTax) => void
 }
@@ -475,6 +477,7 @@ export default function LineItemsSection({
   lineAssignmentSummary,
   writeScope = 'quick_scan:write',
   taxState,
+  storeStateCode,
   onStoreTax,
 }: LineItemsSectionProps) {
   const t = useTranslations('admin.commerce')
@@ -1189,6 +1192,8 @@ export default function LineItemsSection({
       }, 0)
     : 0
   const sgst = cgst
+  // Another Indian state is charged IGST at the whole rate (IGST Act s.10(1)(ca)), GSTIN or not.
+  const interState = gstEnabled && !!storeStateCode && isInterState(taxState || '', storeStateCode)
   const total = round2(rawTotal)
   const roundOff = round2(total - rawTotal)
   // A store abroad that charges its own tax: what the document will carry once saved.
@@ -1940,18 +1945,25 @@ export default function LineItemsSection({
             <span>{gstEnabled ? t('lineItems.taxableValue') : t('lineItems.subtotal')}</span>
             <span>{money(taxableValue)}</span>
           </div>
-          {gstEnabled && (
+          {gstEnabled && !interState && (
             <div className="flex justify-between gap-8 text-xs text-foreground-secondary">
               {/* i18n-ignore */}
               <span>CGST</span>
               <span>{money(cgst)}</span>
             </div>
           )}
-          {gstEnabled && (
+          {gstEnabled && !interState && (
             <div className="flex justify-between gap-8 text-xs text-foreground-secondary">
               {/* i18n-ignore */}
               <span>SGST</span>
               <span>{money(sgst)}</span>
+            </div>
+          )}
+          {interState && (
+            <div className="flex justify-between gap-8 text-xs text-foreground-secondary">
+              {/* i18n-ignore */}
+              <span>IGST</span>
+              <span>{money(cgst + sgst)}</span>
             </div>
           )}
           {Math.abs(roundOff) >= 0.005 && (

@@ -27,7 +27,8 @@ const LIST_KEYS = [
   ...listParamNames(INVOICE_FIELDS, { aliases: INVOICE_ALIASES }),
 ].filter(k => k !== 'from' && k !== 'to')
 
-export default function InvoicesTabs({ canWrite }: { canWrite: boolean }) {
+// storeStateCode: the store's GST state code (Indian stores), for the form's IGST to another state.
+export default function InvoicesTabs({ canWrite, storeStateCode = '' }: { canWrite: boolean; storeStateCode?: string }) {
   const t = useTranslations('admin.commerce')
   const sp = useSearchParams()
   const { replace: tabReplace, pending: tabPending } = useListNav()
@@ -52,7 +53,7 @@ export default function InvoicesTabs({ canWrite }: { canWrite: boolean }) {
   if (editing)
     return (
       <TabActionsHost>
-        <InvoicesClient canWrite={canWrite} />
+        <InvoicesClient canWrite={canWrite} storeStateCode={storeStateCode} />
       </TabActionsHost>
     )
 
@@ -79,10 +80,10 @@ export default function InvoicesTabs({ canWrite }: { canWrite: boolean }) {
           <DocumentAddonsManager canWrite={canWrite} />
         ) : tab === 'drafts' ? (
           <PageDrafts type="invoice">
-            <InvoicesClient canWrite={canWrite} section="drafts" />
+            <InvoicesClient canWrite={canWrite} section="drafts" storeStateCode={storeStateCode} />
           </PageDrafts>
         ) : (
-          <InvoicesClient canWrite={canWrite} />
+          <InvoicesClient canWrite={canWrite} storeStateCode={storeStateCode} />
         )}
         </ListBusy>
       </div>

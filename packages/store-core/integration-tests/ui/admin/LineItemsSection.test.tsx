@@ -271,6 +271,17 @@ describe('LineItemsSection', () => {
     expect(screen.getByText('Line total:').parentElement).toHaveTextContent('₹236.00')
   })
 
+  it('shows IGST for goods to another state, GSTIN or not, and CGST/SGST within the store state', () => {
+    const { unmount } = mount([line({ quantity: 2 })], { taxState: 'Karnataka', storeStateCode: '33' })
+    expect(screen.getByText('IGST').nextSibling).toHaveTextContent('₹36.00')
+    expect(screen.queryByText('CGST')).toBeNull()
+    expect(screen.getByText('Total (incl. GST)').nextSibling).toHaveTextContent('₹236.00')
+    unmount()
+    mount([line({ quantity: 2 })], { taxState: 'Tamil Nadu', storeStateCode: '33' })
+    expect(screen.getByText('CGST').nextSibling).toHaveTextContent('₹18.00')
+    expect(screen.queryByText('IGST')).toBeNull()
+  })
+
   it('abroad it adds the sales tax to the total once the server has worked it out', async () => {
     gstEnabled = false
     region = { country: 'US', currency: 'USD', timeZone: 'America/New_York', taxRegime: 'simple', pricesIncludeTax: false, fyStartMonth: 1, isIndia: false }

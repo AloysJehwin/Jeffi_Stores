@@ -80,7 +80,8 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     } = parsed.data
 
     const sellerStateCode = (await getBusinessValues()).businessStateCode
-    const orderIsIgst = buyerGstin ? isInterState(state || '', sellerStateCode) : false
+    // Place of supply: the buyer's state on the invoice, GSTIN or not (IGST Act s.10(1)(ca)); none recorded, the store's own.
+    const orderIsIgst = isInterState(state || '', sellerStateCode)
     const { gstEnabled } = await getFeatureFlags()
     const region = await getStoreRegion()
     // Same pricing as create: keeps the selling unit / factor / discount on save, in the draft's own currency.
