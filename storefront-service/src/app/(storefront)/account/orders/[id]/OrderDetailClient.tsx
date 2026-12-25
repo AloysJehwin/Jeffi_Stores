@@ -899,11 +899,8 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
           .map(i => lineRefund(returnableLines[i.id], Number(i.quantity), returnQuantities[i.id] ?? Number(i.quantity)))
       : []
   const formRefund = formLines.length ? returnRefund(formLines, returnCharge, order.totalAmount) : null
-  const canViewInvoice =
-    !!order.invoiceNumber &&
-    !order.originalOrderId &&
-    !!order.viewToken &&
-    (order.paymentStatus === 'paid' || order.paymentStatus === 'cod_collected')
+  // Every order with an invoice shows it: a refund, in part or in full, leaves the invoice issued.
+  const canViewInvoice = !!order.invoiceNumber && !order.originalOrderId && !!order.viewToken
   // The return form's − and +: a 44px square on phones, as the header's actions.
   const stepButton =
     'flex h-11 w-11 sm:h-8 sm:w-8 items-center justify-center rounded-full border border-border-secondary bg-surface text-foreground hover:border-accent-400 disabled:cursor-not-allowed disabled:opacity-40'

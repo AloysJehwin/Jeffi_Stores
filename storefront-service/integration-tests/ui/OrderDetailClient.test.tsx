@@ -117,6 +117,13 @@ describe('OrderDetailClient', () => {
     expect(screen.queryByRole('button', { name: /Cancel/ })).not.toBeInTheDocument()
   })
 
+  it('keeps the invoice link after a return refunded part of the order', async () => {
+    routes(orderBody({ status: 'returned', paymentStatus: 'refunded', deliveredAt: '2026-12-20T09:30:00Z' }))
+    mount()
+    await screen.findByRole('heading', { name: 'Order #ORD-1001' })
+    expect(screen.getByRole('link', { name: 'View Invoice' })).toHaveAttribute('href', 'https://docs.test/invoice/tok')
+  })
+
   it('a replacement order points back to the original', async () => {
     routes(orderBody({ originalOrderId: 'o0', originalOrderNumber: 'ORD-0999' }))
     mount()

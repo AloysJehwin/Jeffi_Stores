@@ -299,7 +299,8 @@ export default function OrderDetailScreen() {
 
   const { deliveryTs, canRefund, canReplace, canReturn, returnWindowExpired } = returnEligibility(order, returnRequest, monthlyLimitReached)
   const unpaidPending = order.status === 'pending' && order.paymentStatus === 'unpaid'
-  const showInvoice = !!order.invoiceNumber && !order.originalOrderId && !!order.viewToken && (order.paymentStatus === 'paid' || order.paymentStatus === 'cod_collected')
+  // Every order with an invoice shows it: a refund, in part or in full, leaves the invoice issued.
+  const showInvoice = !!order.invoiceNumber && !order.originalOrderId && !!order.viewToken
   const countdown = timeLeft !== null && timeLeft > 0 ? `${Math.floor(timeLeft / 60000)}:${String(Math.floor((timeLeft % 60000) / 1000)).padStart(2, '0')}` : null
 
   const a = order.pendingAdjustment
