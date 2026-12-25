@@ -25,7 +25,7 @@ import { isValidDob } from '@/lib/shared/format'
 import { birthDateOptional } from '@/lib/auth/signup-dob'
 import { StoreAuthSkeleton } from '@/components/visitor/skeletons/auth'
 import { countryCodeFor } from '@/lib/shared/address-formats'
-import { toE164 } from '@/lib/shared/phone'
+import { indianMobileDigits, toE164 } from '@/lib/shared/phone'
 import PhoneInput from '@/components/shared/PhoneInput'
 import { isIndiaStore } from '@/lib/region/country-policy'
 import { INDIA_REGION } from '@/lib/region/store-region'
@@ -554,10 +554,9 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
                     type="tel"
                     autoComplete="tel-national"
                     inputMode="numeric"
-                    maxLength={10}
                     value={phone}
                     required
-                    onChange={e => setPhone(e.target.value.replace(/\D/g, ''))}
+                    onChange={e => setPhone(indianMobileDigits(e.target.value))}
                     className="ui-input w-full px-4 py-3 border border-border-secondary rounded-e-lg bg-surface text-foreground placeholder:text-foreground-muted focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
                     placeholder="00000 00000"
                   />
@@ -677,10 +676,9 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
                     type="tel"
                     autoComplete="tel-national"
                     inputMode="numeric"
-                    maxLength={10}
                     value={phone}
                     required
-                    onChange={e => setPhone(e.target.value.replace(/\D/g, ''))}
+                    onChange={e => setPhone(indianMobileDigits(e.target.value))}
                     className="ui-input w-full px-4 py-3 border border-border-secondary rounded-e-lg bg-surface text-foreground placeholder:text-foreground-muted focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
                     placeholder="00000 00000"
                   />

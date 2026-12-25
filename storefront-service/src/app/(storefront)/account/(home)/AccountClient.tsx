@@ -6,7 +6,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { useEffect, useState, useRef, useCallback } from 'react'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
-import { storedPhone } from '@/lib/shared/phone'
+import { indianMobileDigits, storedPhone } from '@/lib/shared/phone'
 import LocaleLink from '@/components/i18n/LocaleLink'
 import PreferredLanguageField from '@/components/i18n/PreferredLanguageField'
 import { useLocaleRouter } from '@/components/i18n/LocaleRouting'
@@ -701,9 +701,8 @@ export default function AccountClient() {
                           type="tel"
                           inputMode="numeric"
                           autoComplete="tel-national"
-                          maxLength={10}
                           value={formData.phone}
-                          onChange={e => setFormData({ ...formData, phone: e.target.value.replace(/\D/g, '') })}
+                          onChange={e => setFormData({ ...formData, phone: indianMobileDigits(e.target.value) })}
                           className="ui-input w-full px-3 py-2 border border-border-secondary rounded-e-lg bg-surface text-foreground text-xs focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
                           placeholder="00000 00000"
                         />

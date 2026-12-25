@@ -80,6 +80,17 @@ export function storedPhone(raw: string | null | undefined, storeCountry: string
   return digits.length === 12 && digits.startsWith(INDIA_CODE) ? digits.slice(INDIA_CODE.length) : null
 }
 
+/** What an Indian store's 10-digit phone field keeps of what was typed or pasted. Spaces, dashes and the prefix
+ *  (+91, 0091, 091 or 0) come off before the limit, so a pasted "+91 90000 00021" keeps its ten digits; typing still
+ *  stops at ten. */
+export function indianMobileDigits(text: string): string {
+  const digits = String(text ?? '').replace(/\D/g, '')
+  for (const prefix of [INDIA_CODE, `0${INDIA_CODE}`, `00${INDIA_CODE}`, '0']) {
+    if (digits.length === prefix.length + 10 && digits.startsWith(prefix)) return digits.slice(prefix.length)
+  }
+  return digits.slice(0, 10)
+}
+
 // The calling codes each channel reaches. SMS goes by India's DLT route and WhatsApp from the platform's Indian
 // senders, so only Indian numbers. A code added here opens that channel to its country.
 const REACH: Readonly<Record<'sms' | 'whatsapp', readonly string[]>> = { sms: [INDIA_CODE], whatsapp: [INDIA_CODE] }

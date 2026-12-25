@@ -69,6 +69,14 @@ describe('AccountAddressForm', () => {
     expect(setFormData).toHaveBeenCalledWith(expect.objectContaining({ phone: '9876' }))
   })
 
+  it('keeps all ten digits of a number pasted with +91 and spaces', () => {
+    const { setFormData } = setup()
+    const field = screen.getByLabelText('Phone Number *')
+    expect(field).not.toHaveAttribute('maxlength')
+    fireEvent.change(field, { target: { value: '+91 90000 00021' } })
+    expect(setFormData).toHaveBeenCalledWith(expect.objectContaining({ phone: '9000000021' }))
+  })
+
   it('shows a phone validation message for an incomplete number', () => {
     setup({ formData: baseData({ phone: '98765' }) })
     expect(screen.getByText('Enter a valid 10-digit mobile number')).toBeInTheDocument()

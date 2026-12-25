@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { COUNTRIES } from '@jeffi/i18n'
-import { PHONE_COUNTRIES, isReachableBy, isValidPhone, phoneCountry, splitPhone, storedPhone, toE164 } from '@/lib/shared/phone'
+import { PHONE_COUNTRIES, indianMobileDigits, isReachableBy, isValidPhone, phoneCountry, splitPhone, storedPhone, toE164 } from '@/lib/shared/phone'
 import { zPhone, zPhoneFor } from '@/lib/shared/validate'
 
 describe('toE164 in an Indian store', () => {
@@ -110,6 +110,23 @@ describe('storedPhone', () => {
     expect(storedPhone('+4915123456789', 'DE')).toBe('+4915123456789')
     expect(storedPhone('9876543210', 'DE')).toBe('+499876543210')
     expect(storedPhone('abc', 'DE')).toBeNull()
+  })
+})
+
+describe('indianMobileDigits', () => {
+  it('keeps the ten digits of a pasted number, whatever came around them', () => {
+    for (const pasted of ['90000 00021', '90000-00021', '+91 90000 00021', '+91-90000-00021', '0091 90000 00021', '091 90000 00021', '090000 00021', '(+91) 90000 00021']) {
+      expect(indianMobileDigits(pasted)).toBe('9000000021')
+    }
+  })
+
+  it('stops typing at ten digits, as the field did', () => {
+    expect(indianMobileDigits('9')).toBe('9')
+    expect(indianMobileDigits('900000002')).toBe('900000002')
+    expect(indianMobileDigits('90000000215')).toBe('9000000021')
+    // An eleventh digit typed after a number that starts with 91 is no country code.
+    expect(indianMobileDigits('91234567890')).toBe('9123456789')
+    expect(indianMobileDigits('')).toBe('')
   })
 })
 

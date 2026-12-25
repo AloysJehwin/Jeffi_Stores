@@ -6,6 +6,7 @@ import PhoneInput from '@/components/shared/PhoneInput'
 import { useLocale, useTranslations } from 'next-intl'
 import { COUNTRIES } from '@jeffi/i18n'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { indianMobileDigits } from '@/lib/shared/phone'
 import {
   addressFormat,
   countryCodeFor,
@@ -346,9 +347,8 @@ export default function AccountAddressForm({
                 id="phone"
                 type="tel"
                 inputMode="numeric"
-                maxLength={10}
                 value={formData.phone}
-                onChange={e => setFormData({ ...formData, phone: e.target.value.replace(/\D/g, '') })}
+                onChange={e => setFormData({ ...formData, phone: indianMobileDigits(e.target.value) })}
                 className="ui-input w-full px-4 py-2 border border-border-secondary rounded-e-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500"
                 placeholder="00000 00000"
                 required

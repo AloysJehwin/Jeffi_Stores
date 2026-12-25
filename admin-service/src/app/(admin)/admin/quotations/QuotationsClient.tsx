@@ -19,7 +19,7 @@ import { addressInOneLine } from '@/lib/site/address-lines'
 import CountryPhoneInput from '@admin/app/(admin)/admin/warehouses/CountryPhoneInput'
 import { addressFormat, postcodeLabel } from '@/lib/shared/address-formats'
 import { moneyText } from '@/lib/orders/store-money'
-import { storedPhone } from '@/lib/shared/phone'
+import { indianMobileDigits, storedPhone } from '@/lib/shared/phone'
 import RowActions from '@/components/admin/RowActions'
 import AdminSelect from '@/components/admin/AdminSelect'
 import GoogleDocsActions from '@/components/admin/google-docs/GoogleDocsActions'
@@ -1743,9 +1743,8 @@ export default function QuotationsClient({ canWrite = false, section = 'list', o
                 <input
                   type="tel"
                   inputMode="numeric"
-                  maxLength={10}
                   value={cPhone}
-                  onChange={e => setCPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
+                  onChange={e => setCPhone(indianMobileDigits(e.target.value))}
                   // i18n-ignore
                   placeholder="XXXXXXXXXX"
                   disabled={isFinal}
@@ -1869,9 +1868,8 @@ export default function QuotationsClient({ canWrite = false, section = 'list', o
                   <input
                     type="tel"
                     inputMode="numeric"
-                    maxLength={10}
                     value={bPhone}
-                    onChange={e => setBPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
+                    onChange={e => setBPhone(indianMobileDigits(e.target.value))}
                     // i18n-ignore
                     placeholder="XXXXXXXXXX"
                     disabled={isFinal}
