@@ -5,6 +5,7 @@ import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { queryOne, queryMany } from '@/lib/shared/db'
 import { generateEWayBill, EWayBillPayload } from '@/lib/shipping/ewaybill'
+import { buyerStateCode } from '@/lib/shipping/buyer-state'
 import { GstApiNotConnectedError } from '@/lib/shipping/gst-api-creds'
 import { parseBody } from '@/lib/shared/validate'
 import { marketplaceRefusalFor } from '@/lib/marketplace/order-guard'
@@ -35,7 +36,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     const order = await queryOne(
       `
       SELECT o.*,
-        a.full_name, a.address_line1, a.city, a.state, a.postal_code, a.state_code,
+        a.full_name, a.address_line1, a.city, a.state, a.postal_code,
         i.invoice_number
       FROM orders o
       ${orderAddressJoinSql('a', 'o')}
@@ -84,7 +85,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       toAddr1: order.address_line1 || '',
       toPlace: order.city || '',
       toPincode: parseInt(order.postal_code || '600001'),
-      toStateCode: parseInt(order.state_code || '33'),
+      toStateCode: parseInt(buyerStateCode(order) || '33'),
       totalValue: parseFloat(order.total_amount),
       cgstValue: parseFloat(order.cgst_amount || '0'),
       sgstValue: parseFloat(order.sgst_amount || '0'),

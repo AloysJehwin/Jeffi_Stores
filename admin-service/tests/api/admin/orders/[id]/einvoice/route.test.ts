@@ -93,6 +93,18 @@ describe('einvoice route', () => {
       expect((upd[1] as unknown[])[5]).toBe('o1')
     })
 
+    it.each([
+      ['its name', { state: 'Karnataka', postal_code: '560001' }, '29'],
+      ['the PIN, when the name is not in the list', { state: 'Tamilnadu', postal_code: '605001' }, '34'],
+      ["the store's own, when neither says", { state: null, postal_code: null }, '33'],
+    ])("names the buyer's state by %s", async (_by, address, code) => {
+      vi.mocked(queryOne).mockResolvedValueOnce({ ...order, ...address }).mockResolvedValueOnce(null)
+      vi.mocked(queryMany).mockResolvedValueOnce([]).mockResolvedValueOnce([{ key: 'business_state_code', value: '33' }])
+      vi.mocked(generateIRN).mockResolvedValue({ irn: 'IRN9', status: 'generated' } as never)
+      expect((await post()).status).toBe(200)
+      expect(vi.mocked(generateIRN).mock.calls[0][0]).toMatchObject({ buyerStateCode: code, buyerPos: code })
+    })
+
     it('returns 422 with code when the GST API is not connected', async () => {
       vi.mocked(queryOne).mockResolvedValueOnce(order)
       vi.mocked(queryMany).mockResolvedValue([])
