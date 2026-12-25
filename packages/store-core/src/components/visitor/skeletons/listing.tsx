@@ -33,7 +33,7 @@ export function ProductCardSkeleton() {
         <div className="mt-auto">
           <Sk className="h-5 sm:h-6 w-24 mb-1" />
           <IndiaOnly>
-            <p className="text-[11px] sm:text-[10px] text-foreground-muted mb-2 sm:mb-3">{t('product.price.inclTaxes')}</p>
+            <IndiaOnly><p className="text-[11px] sm:text-[10px] text-foreground-muted mb-2 sm:mb-3">{t('product.price.inclTaxes')}</p></IndiaOnly>
           </IndiaOnly>
           <div className="flex items-center justify-between gap-1 mt-1 sm:mt-0">
             <Sk className="h-3 w-14" />

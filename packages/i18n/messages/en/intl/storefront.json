@@ -12,5 +12,6 @@
     },
     "trust": { "gstInvoice": "Invoice with every order" }
   },
+  "skeleton": { "support": { "policies": { "grievance": "Complaints" } } },
   "siteProduct": { "preview": { "enterPincode": "Enter postcode" } }
 }

@@ -9,5 +9,10 @@
     "steps": {
       "review": "Our team reviews your business details and tax ID."
     }
+  },
+  "legal": {
+    "links": {
+      "grievance": "Complaints"
+    }
   }
 }

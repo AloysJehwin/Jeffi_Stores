@@ -675,7 +675,7 @@ export function WishlistSkeleton() {
                 </div>
                 <Sk className="h-6 w-24 mb-1" />
                 <IndiaOnly>
-                  <p className="text-[10px] text-foreground-muted mb-3">{t('product.price.inclTaxes')}</p>
+                  <IndiaOnly><p className="text-[10px] text-foreground-muted mb-3">{t('product.price.inclTaxes')}</p></IndiaOnly>
                 </IndiaOnly>
                 <Sk className="h-3.5 w-14 mb-3" />
                 <Sk className="h-9 w-full rounded-lg" />
