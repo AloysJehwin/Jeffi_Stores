@@ -95,4 +95,14 @@ describe('seed catalogues', () => {
     expect(catalogFor('Nonexistent Category')).toBe(SEED_CATALOGS.Other)
     expect(catalogFor('Electronics & Gadgets').categorySlug).toBe('electronics')
   })
+
+  it('gives a store abroad the same number of goods at the same prices, none of them known in India only', () => {
+    for (const profile of SEED_PROFILES) {
+      const [home, abroad] = [catalogFor(profile), catalogFor(profile, true)]
+      expect(abroad.items.map(i => i.price)).toEqual(home.items.map(i => i.price))
+      expect(new Set(abroad.items.map(i => i.name)).size).toBe(abroad.items.length)
+      expect(JSON.stringify(abroad)).not.toMatch(/\bISI\b|\batta\b|chakki|jhumka|kundan|saree|kurta|ayurved|puja/i)
+    }
+    expect(JSON.stringify(SEED_PROFILES.map(p => catalogFor(p)))).toMatch(/ISI-marked/)
+  })
 })

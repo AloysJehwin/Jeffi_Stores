@@ -427,9 +427,18 @@ export const SEED_CATALOGS: Record<string, SeedCatalog> = {
   },
 }
 
+// The goods only India knows, as a store abroad gets them.
+const ABROAD: Record<string, Partial<SeedItem>> = {
+  'Safety Helmet': { blurb: 'Hard hat with ratchet suspension.' },
+  'Whole Wheat Atta 5kg': { name: 'Whole Wheat Flour 5kg', blurb: 'Stone-ground flour for bread and baking.' },
+  'Oxidised Jhumkas': { name: 'Silver Hoop Earrings', blurb: 'Lightweight sterling silver hoops for every day.' },
+  'Kundan Necklace Set': { name: 'Necklace and Earrings Set', blurb: 'Layered necklace with matching drop earrings.' },
+}
+
 /** Map an onboarding category to a catalogue, falling back to the generic one. */
-export function catalogFor(profile: string): SeedCatalog {
-  return SEED_CATALOGS[profile] ?? SEED_CATALOGS.Other
+export function catalogFor(profile: string, abroad = false): SeedCatalog {
+  const cat = SEED_CATALOGS[profile] ?? SEED_CATALOGS.Other
+  return abroad ? { ...cat, items: cat.items.map(item => ({ ...item, ...ABROAD[item.name] })) } : cat
 }
 
 export const SEED_PROFILES = Object.keys(SEED_CATALOGS)

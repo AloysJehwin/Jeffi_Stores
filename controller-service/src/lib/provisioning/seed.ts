@@ -42,7 +42,7 @@ export async function seedTenantData(endpoint: string, dbName: string, profile: 
   if (!KNOWN_PROFILES.has(profile)) {
     throw new Error(`seed_data: unknown seedProfile '${profile}' (known: ${SEED_PROFILES.join(', ')})`)
   }
-  const cat = catalogFor(profile)
+  const cat = catalogFor(profile, currency !== DEFAULT_CURRENCY)
   const pool = await tenantAdminPool(dbTarget(endpoint, dbName, db))
   const client = await pool.connect().catch(async e => {
     await pool.end().catch(() => {})
