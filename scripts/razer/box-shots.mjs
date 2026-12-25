@@ -237,15 +237,22 @@ export async function controllerSignIn(page, base, email) {
     await cdp.send('WebAuthn.addVirtualAuthenticator', { options: { protocol: 'ctap2', transport: 'internal', hasResidentKey: true, hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true } })
   }
   await page.goto(`${base}/login`, { waitUntil: 'domcontentloaded', timeout: 120000 })
-  await page.locator('#email').fill(email)
   const since = Date.now()
-  await page.locator('button[type=submit]').first().click()
-  await page.waitForSelector('input[placeholder="000000"]', { timeout: 60000 })
+  // Filled before React takes the page over, the field is emptied again: once more, while it stands empty.
+  for (let i = 0; ; i++) {
+    await page.locator('#email').fill(email)
+    await page.locator('button[type=submit]').first().click()
+    const asked = await page.waitForSelector('input[placeholder="000000"]', { timeout: i < 5 ? 10000 : 60000 }).catch(e => { if (i >= 5) throw e })
+    if (asked) break
+    if (await page.locator('#email').inputValue().catch(() => email)) { await page.waitForSelector('input[placeholder="000000"]', { timeout: 60000 }); break }
+  }
   await page.locator('input[placeholder="000000"]').first().fill(await mailCode(email, since))
   await page.locator('button[type=submit]').first().click()
   for (let round = 0; round < 12; round++) {
     await page.waitForLoadState('domcontentloaded')
     await sleep(1500)
+    // Still checking the last code: a preview compiles that route first.
+    await page.locator('button[type=submit]:disabled', { hasText: /verifying/i }).first().waitFor({ state: 'detached', timeout: 90000 }).catch(() => {})
     if (!/^\/(login|controller-login)/.test(new URL(page.url()).pathname)) return
     const text = (await page.locator('main, body').first().innerText().catch(() => '')).toLowerCase()
     const secretEl = page.locator('.font-mono').filter({ hasText: /^[A-Z2-7 ]{16,}$/ }).first()
