@@ -66,6 +66,13 @@ test('a closed drawer is left out', () => {
   assert.deepEqual(rules(plus('rows', { y: 300, layer: 'drawer', h: [44, 20], text: ['a', 'b'], right: 0, left: 0, at: 'nav' })), [])
 })
 
+test('a segmented bar is a control, not a card', () => {
+  const bar = block({ top: 140, bottom: 184, right: 95, radius: 8, pad: [3, 3, 3], cls: 'inline-flex w-fit h-control max-w-full gap-0.5 p-0.5 max-md:p-[3px] border rounded-lg', text: 'None Previous period Last year' })
+  assert.deepEqual(rules(plus('blocks', bar)), [])
+  assert.deepEqual(rules(plus('blocks', { ...bar, cls: 'flex h-7 max-md:h-control border rounded-lg' })), [])
+  assert.deepEqual(rules(plus('blocks', { ...bar, cls: 'inline-flex w-fit gap-0.5 p-0.5 border rounded-lg' })).sort(), ['edge', 'pad', 'radius'])
+})
+
 test('a control hidden until it has the focus is left out', () => {
   const adjust = control({ kind: 'chip', h: 14, w: 26, tap: [26, 14], text: 'Adjust the cards here', cls: 'sr-only !m-0 px-3 py-1.5 focus:not-sr-only focus:absolute' })
   assert.deepEqual(rules(plus('controls', adjust)), [])

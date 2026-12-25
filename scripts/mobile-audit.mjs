@@ -89,7 +89,9 @@ export function findings(result, accepted = [], { app = '' } = {}) {
     add('row', r.text.join(', '), r.at, `h ${r.h.map(num).join(' / ')} in one line`, r.y)
   }
 
-  const blocks = [...(a.blocks ?? [])].sort((p, q) => p.top - q.top)
+  // A boxed bar of the control height (a segmented bar, a field's frame) is a control: no card rules for it.
+  const bar = b => /(^|\s)(max-md:)?h-control(\s|$)/.test(b.cls ?? '')
+  const blocks = (a.blocks ?? []).filter(b => !bar(b)).sort((p, q) => p.top - q.top)
   // In the store's look its theme sets the corners and the shop's container the edge: only an edge under 16 or uneven is ours.
   const store = STORE_LOOK.has(app)
   const edgeOff = b => (store ? b.x < EDGE - TOL || b.right < EDGE - TOL || off(b.x, b.right) : off(b.x, EDGE) || off(b.right, EDGE))
