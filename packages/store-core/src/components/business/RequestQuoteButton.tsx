@@ -113,8 +113,8 @@ function PriceBreakdown({
 
   return (
     <div className="ui-card rounded-xl border border-accent-200 dark:border-accent-800 bg-accent-50 dark:bg-accent-900/20 overflow-hidden">
-      <div className="px-3 py-2.5 grid grid-cols-3 divide-x divide-accent-200 dark:divide-accent-800">
-        <div className="min-w-0 pr-2 text-center">
+      <div className="px-3 py-2.5 grid grid-cols-3 divide-x rtl:divide-x-reverse divide-accent-200 dark:divide-accent-800">
+        <div className="min-w-0 pe-2 text-center">
           <p className="text-[10px] uppercase tracking-wide text-foreground-muted mb-0.5 break-words">{t('current')}</p>
           <p className="text-xs font-bold text-foreground tabular-nums [overflow-wrap:anywhere]">
             {fmt.money(currentPrice)}
@@ -130,7 +130,7 @@ function PriceBreakdown({
               : '—'}
           </p>
         </div>
-        <div className="min-w-0 pl-2 text-center">
+        <div className="min-w-0 ps-2 text-center">
           <p className="text-[10px] uppercase tracking-wide text-foreground-muted mb-0.5 break-words">{t('discount')}</p>
           <p
             className={`text-xs font-bold [overflow-wrap:anywhere] ${overLimit ? 'text-red-500' : effectivePct != null && effectivePct > 0 ? 'text-green-600 dark:text-green-400' : 'text-foreground-muted'}`}
@@ -455,7 +455,7 @@ export default function RequestQuoteButton({
             <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 pointer-events-none">
               <div className="ui-raised bg-surface-elevated border border-border-default rounded-2xl shadow-2xl w-full max-w-4xl pointer-events-auto flex flex-col max-h-[94dvh]">
                 {/* Header */}
-                <div className="flex items-center justify-between gap-3 pl-4 pr-2 sm:pl-5 sm:pr-3 py-2 sm:py-3 border-b border-border-default shrink-0">
+                <div className="flex items-center justify-between gap-3 ps-4 pe-2 sm:ps-5 sm:pe-3 py-2 sm:py-3 border-b border-border-default shrink-0">
                   <div className="min-w-0">
                     <h2 className="ui-heading text-base font-semibold text-foreground">{t('title')}</h2>
                     {multiItem && (
@@ -478,7 +478,7 @@ export default function RequestQuoteButton({
                 <div className="flex flex-col sm:flex-row flex-1 min-h-0 overflow-y-auto overscroll-contain sm:overflow-visible">
                   {/* LEFT — product info / item list */}
                   <div
-                    className={`flex flex-col shrink-0 border-b sm:border-b-0 sm:border-r border-border-default ${multiItem ? 'sm:w-64 max-h-40 sm:max-h-none' : 'sm:w-72'}`}
+                    className={`flex flex-col shrink-0 border-b sm:border-b-0 sm:border-e border-border-default ${multiItem ? 'sm:w-64 max-h-40 sm:max-h-none' : 'sm:w-72'}`}
                   >
                     {multiItem ? (
                       /* Cart: scrollable item list */
@@ -492,10 +492,10 @@ export default function RequestQuoteButton({
                             <button
                               key={i}
                               onClick={() => setActiveIdx(i)}
-                              className={`w-full text-left px-3 py-2.5 flex items-start gap-2.5 transition-colors border-l-2 ${
+                              className={`w-full text-start px-3 py-2.5 flex items-start gap-2.5 transition-colors border-s-2 ${
                                 isActive
-                                  ? 'bg-accent-50 dark:bg-accent-900/20 border-l-accent-500'
-                                  : 'hover:bg-surface-secondary border-l-transparent'
+                                  ? 'bg-accent-50 dark:bg-accent-900/20 border-s-accent-500'
+                                  : 'hover:bg-surface-secondary border-s-transparent'
                               }`}
                             >
                               <div className="ui-media w-10 h-10 rounded-lg border border-border-default bg-surface flex-shrink-0 overflow-hidden">
@@ -535,7 +535,7 @@ export default function RequestQuoteButton({
                                   )}
                                   {hasInput && (
                                     <span
-                                      className="ml-auto w-1.5 h-1.5 rounded-full bg-accent-500 flex-shrink-0"
+                                      className="ms-auto w-1.5 h-1.5 rounded-full bg-accent-500 flex-shrink-0"
                                       title={t('targetSet')}
                                     />
                                   )}
@@ -759,9 +759,9 @@ export default function RequestQuoteButton({
                                 value={activeField.discount_pct}
                                 onChange={e => updateField(activeIdx, 'discount_pct', e.target.value)}
                                 placeholder={t('example', { amount: '10' })}
-                                className="ui-input w-full pl-3 pr-8 py-2 text-sm rounded-lg border border-border-default bg-surface focus:outline-none focus:ring-2 focus:ring-accent-500"
+                                className="ui-input w-full ps-3 pe-8 py-2 text-sm rounded-lg border border-border-default bg-surface focus:outline-none focus:ring-2 focus:ring-accent-500"
                               />
-                              <span className="absolute right-3 top-1/2 -translate-y-1/2 text-foreground-muted text-sm">
+                              <span className="absolute end-3 top-1/2 -translate-y-1/2 text-foreground-muted text-sm">
                                 %
                               </span>
                             </div>
@@ -798,7 +798,7 @@ export default function RequestQuoteButton({
                           <button
                             onClick={() => setActiveIdx(i => Math.max(0, i - 1))}
                             disabled={activeIdx === 0}
-                            className="min-h-11 px-2 -ml-2 text-xs text-accent-600 dark:text-accent-400 disabled:opacity-30 hover:underline"
+                            className="min-h-11 px-2 -ms-2 text-xs text-accent-600 dark:text-accent-400 disabled:opacity-30 hover:underline"
                           >
                             {t('previousItem')}
                           </button>
@@ -808,7 +808,7 @@ export default function RequestQuoteButton({
                           <button
                             onClick={() => setActiveIdx(i => Math.min(items.length - 1, i + 1))}
                             disabled={activeIdx === items.length - 1}
-                            className="min-h-11 px-2 -mr-2 text-xs text-accent-600 dark:text-accent-400 disabled:opacity-30 hover:underline"
+                            className="min-h-11 px-2 -me-2 text-xs text-accent-600 dark:text-accent-400 disabled:opacity-30 hover:underline"
                           >
                             {t('nextItem')}
                           </button>

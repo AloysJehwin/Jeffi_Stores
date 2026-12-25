@@ -534,7 +534,7 @@ export default function CartPage() {
                               {fmt.money(itemTotal)}
                             </span>
                             {itemDiscountPct > 0 && (
-                              <span className="text-xs text-foreground-muted ml-2">
+                              <span className="text-xs text-foreground-muted ms-2">
                                 ({Math.round(Number(item.quantity))}
                                 {unitLabel ? ` ${unitLabel}` : ''} × {fmt.money(displayUnitPrice)}
                                 )
@@ -668,7 +668,7 @@ export default function CartPage() {
                 {/* Coupon Input */}
                 <div className="mb-5">
                   {appliedCoupon ? (
-                    <div className="flex items-center justify-between gap-3 bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-lg pl-3 pr-1 py-1">
+                    <div className="flex items-center justify-between gap-3 bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-lg ps-3 pe-1 py-1">
                       <div className="min-w-0 [overflow-wrap:anywhere]">
                         <p className="text-sm font-semibold text-green-700 dark:text-green-400">
                           {t('summary.applied', { code: appliedCoupon.code })}
@@ -767,7 +767,7 @@ export default function CartPage() {
                     className="w-full bg-accent-500 hover:bg-accent-600 disabled:opacity-60 disabled:cursor-not-allowed text-white px-6 py-3 rounded-lg font-semibold transition-colors flex items-center justify-center"
                   >
                     {proceedingToCheckout ? t('summary.starting') : t('summary.proceed')}
-                    <ChevronRight className="w-5 h-5 ml-2" />
+                    <ChevronRight className="w-5 h-5 ms-2" />
                   </button>
                 ) : (
                   <div className="space-y-3">
@@ -777,7 +777,7 @@ export default function CartPage() {
                       className="w-full bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 rounded-lg font-semibold transition-colors flex items-center justify-center"
                     >
                       {t('summary.login')}
-                      <ChevronRight className="w-5 h-5 ml-2" />
+                      <ChevronRight className="w-5 h-5 ms-2" />
                     </Link>
                     <p className="text-sm text-foreground-secondary text-center">
                       {t.rich('summary.newCustomer', {

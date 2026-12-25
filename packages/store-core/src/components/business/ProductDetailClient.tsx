@@ -436,7 +436,7 @@ export default function ProductDetailClient({
       </div>
 
       {/* Product info column — order-2 on mobile, natural on desktop */}
-      <div className="order-2 lg:order-none lg:pl-4 min-w-0">
+      <div className="order-2 lg:order-none lg:ps-4 min-w-0">
         <div className="flex items-start justify-between gap-3 mb-4">
           <h1 className="ui-heading text-2xl sm:text-3xl font-bold text-foreground flex-1 min-w-0 [overflow-wrap:anywhere]">{product.name}</h1>
           <div className="flex items-center gap-2 shrink-0">

@@ -810,7 +810,7 @@ export default function ProductActions({
                   ''
                 )}
               </label>
-              <div className="ml-auto min-w-0 max-w-full text-right">
+              <div className="ms-auto min-w-0 max-w-full text-end">
                 {effectiveStock > 0 ? (
                   <div className="flex items-center justify-end gap-2 flex-wrap">
                     <div className="flex items-center gap-1.5">
@@ -852,7 +852,7 @@ export default function ProductActions({
                               ref={addrBtnA}
                               type="button"
                               onClick={() => setShowAddressPicker(v => !v)}
-                              className="relative hit-44 ml-1 text-primary-600 dark:text-primary-400 underline underline-offset-2 hover:no-underline"
+                              className="relative hit-44 ms-1 text-primary-600 dark:text-primary-400 underline underline-offset-2 hover:no-underline"
                             >
                               {t('change')}
                             </button>
@@ -866,7 +866,7 @@ export default function ProductActions({
                             key={i}
                             type="button"
                             onClick={() => pickAddress(a.postal_code)}
-                            className="w-full min-h-11 text-left px-3 py-2 hover:bg-surface-hover text-xs [overflow-wrap:anywhere]"
+                            className="w-full min-h-11 text-start px-3 py-2 hover:bg-surface-hover text-xs [overflow-wrap:anywhere]"
                           >
                             <span className="font-medium block">{a.full_name}</span>
                             <span className="text-foreground-secondary">
@@ -1053,7 +1053,7 @@ export default function ProductActions({
                   ''
                 )}
               </label>
-              <div className="ml-auto min-w-0 max-w-full text-right">
+              <div className="ms-auto min-w-0 max-w-full text-end">
                 {effectiveStock > 0 ? (
                   <div className="flex items-center justify-end gap-2 flex-wrap">
                     <div className="flex items-center gap-1.5">
@@ -1095,7 +1095,7 @@ export default function ProductActions({
                               ref={addrBtnB}
                               type="button"
                               onClick={() => setShowAddressPicker(v => !v)}
-                              className="relative hit-44 ml-1 text-primary-600 dark:text-primary-400 underline underline-offset-2 hover:no-underline"
+                              className="relative hit-44 ms-1 text-primary-600 dark:text-primary-400 underline underline-offset-2 hover:no-underline"
                             >
                               {t('change')}
                             </button>
@@ -1109,7 +1109,7 @@ export default function ProductActions({
                             key={i}
                             type="button"
                             onClick={() => pickAddress(a.postal_code)}
-                            className="w-full min-h-11 text-left px-3 py-2 hover:bg-surface-hover text-xs [overflow-wrap:anywhere]"
+                            className="w-full min-h-11 text-start px-3 py-2 hover:bg-surface-hover text-xs [overflow-wrap:anywhere]"
                           >
                             <span className="font-medium block">{a.full_name}</span>
                             <span className="text-foreground-secondary">

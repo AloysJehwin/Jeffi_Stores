@@ -29,9 +29,9 @@ export function QuoteCardsSkeleton({ count = 4 }: { count?: number }) {
               <Sk className="h-4 w-36" />
               <Sk className="h-5 w-24 rounded-full" />
             </div>
-            <div className="text-right flex-shrink-0 space-y-1">
-              <Sk className="h-3 w-20 ml-auto" />
-              <Sk className="h-5 w-16 ml-auto" />
+            <div className="text-end flex-shrink-0 space-y-1">
+              <Sk className="h-3 w-20 ms-auto" />
+              <Sk className="h-5 w-16 ms-auto" />
             </div>
           </div>
           <Sk className="h-4 w-40 mb-1.5" />
@@ -115,7 +115,7 @@ export function QuoteDetailSkeleton() {
             </div>
             <div className="p-4 space-y-3">
               <Sk className="h-14 w-3/4" />
-              <Sk className="h-14 w-2/3 ml-auto" />
+              <Sk className="h-14 w-2/3 ms-auto" />
             </div>
           </div>
         </div>
@@ -123,10 +123,10 @@ export function QuoteDetailSkeleton() {
         <div className="lg:col-span-1 space-y-4">
           <div className={`${CARD} p-5`}>
             <h2 className="text-xs font-semibold text-foreground-muted uppercase tracking-wide mb-4">{t('quote.statusHeading')}</h2>
-            <ol className="relative border-l border-border-default space-y-4 ml-2">
+            <ol className="relative border-s border-border-default space-y-4 ms-2">
               {STATUS_STEPS.map(s => (
-                <li key={s} className="ml-4">
-                  <span className="absolute -left-1.5 w-3 h-3 rounded-full border-2 border-border-secondary bg-surface" />
+                <li key={s} className="ms-4">
+                  <span className="absolute -start-1.5 w-3 h-3 rounded-full border-2 border-border-secondary bg-surface" />
                   {/* i18n-keys: business.quote.status.* */}
                   <p className="text-xs font-medium text-foreground-muted">{t(`quote.status.${s}`)}</p>
                 </li>

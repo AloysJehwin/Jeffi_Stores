@@ -35,7 +35,7 @@ export default function BusinessPendingPage() {
           })}
         </p>
 
-        <div className="ui-card bg-surface-elevated rounded-lg border border-border-default p-5 mb-8 text-left">
+        <div className="ui-card bg-surface-elevated rounded-lg border border-border-default p-5 mb-8 text-start">
           <h2 className="ui-heading text-sm font-semibold text-foreground mb-3">{t('next')}</h2>
           <ol className="space-y-3">
             {[isIndia ? t('steps.review') : tAbroad('pending.review'), t('steps.email'), t('steps.signIn')].map((item, i) => (

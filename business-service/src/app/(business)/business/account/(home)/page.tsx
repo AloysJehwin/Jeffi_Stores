@@ -18,6 +18,7 @@ import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { storedPhone, toE164 } from '@/lib/shared/phone'
 import PhoneInput from '@/components/shared/PhoneInput'
 import { addressCountry, countryLine, localityLine } from '@/lib/site/address-lines'
+import Ltr from '@/components/ui/Ltr'
 // BusinessAccountNavBar is rendered by layout.tsx for all /business/account/* pages
 
 interface DashboardData {
@@ -337,7 +338,7 @@ export default function AccountPage() {
             <p className="text-lg font-bold text-white leading-tight truncate">
               {user.firstName} {user.lastName}
             </p>
-            <p className="text-sm text-white/70 truncate">{user.email}</p>
+            <p className="text-sm text-white/70 truncate"><Ltr>{user.email}</Ltr></p>
           </div>
           <button
             type="button"
@@ -463,7 +464,7 @@ export default function AccountPage() {
                     )
                     setSearchHistory([])
                   }}
-                  className="min-h-11 -mr-2 px-2 lg:min-h-0 text-xs text-foreground-muted hover:text-foreground transition-colors"
+                  className="min-h-11 -me-2 px-2 lg:min-h-0 text-xs text-foreground-muted hover:text-foreground transition-colors"
                 >
                   {t('account.home.clearAll')}
                 </button>
@@ -554,14 +555,14 @@ export default function AccountPage() {
                       <p className="font-semibold text-foreground text-sm truncate">
                         {user.firstName} {user.lastName}
                       </p>
-                      <p className="text-xs text-foreground-muted truncate">{user.email}</p>
+                      <p className="text-xs text-foreground-muted truncate"><Ltr>{user.email}</Ltr></p>
                     </div>
                   </div>
                   <div className="pt-2 border-t border-border-default space-y-2">
                     <div className="flex justify-between gap-3">
                       <span className="text-xs text-foreground-muted">{t('account.home.phone')}</span>
                       <span className="text-xs font-medium text-foreground">
-                        {user.phone ? (isIndia ? (user.phone.startsWith('+91') ? user.phone : `+91 ${user.phone}`) : user.phone) : '—'}
+                        {user.phone ? <Ltr>{isIndia ? (user.phone.startsWith('+91') ? user.phone : `+91 ${user.phone}`) : user.phone}</Ltr> : '—'}
                       </span>
                     </div>
                     <div className="flex justify-between gap-3">
@@ -624,7 +625,7 @@ export default function AccountPage() {
                     >
                       {isSaving ? (
                         <>
-                          <div className="animate-spin w-3 h-3 border-2 border-white border-t-transparent rounded-full mr-1.5"></div>
+                          <div className="animate-spin w-3 h-3 border-2 border-white border-t-transparent rounded-full me-1.5"></div>
                           {tc('status.saving')}
                         </>
                       ) : (
@@ -687,7 +688,7 @@ export default function AccountPage() {
                     )}
                   </p>
                   {addressCountry(dashboard.defaultAddress) !== 'IN' && <p className="text-xs">{countryLine(dashboard.defaultAddress)}</p>}
-                  <p className="text-xs text-foreground-muted pt-1">{dashboard.defaultAddress.phone}</p>
+                  <p className="text-xs text-foreground-muted pt-1"><Ltr>{dashboard.defaultAddress.phone}</Ltr></p>
                 </div>
               ) : (
                 <div className="flex flex-col items-center justify-center h-24 text-center">
@@ -709,7 +710,7 @@ export default function AccountPage() {
               <h2 className="ui-heading text-sm font-semibold text-foreground">{t('account.home.recentOrders')}</h2>
               <Link
                 href={bp('/business/account/orders')}
-                className="inline-flex items-center min-h-11 -mr-2 px-2 lg:min-h-0 text-xs text-accent-600 hover:text-accent-700 dark:text-accent-400 font-medium"
+                className="inline-flex items-center min-h-11 -me-2 px-2 lg:min-h-0 text-xs text-accent-600 hover:text-accent-700 dark:text-accent-400 font-medium"
               >
                 {tc('actions.viewAll')}
               </Link>
@@ -738,7 +739,7 @@ export default function AccountPage() {
                     href={bp(`/business/account/orders/${order.id}`)}
                     className="flex items-center gap-3 p-3 rounded-xl hover:bg-surface transition-colors group border border-transparent hover:border-border-default"
                   >
-                    <div className="flex -space-x-2 flex-shrink-0">
+                    <div className="flex -space-x-2 rtl:space-x-reverse flex-shrink-0">
                       {order.items.slice(0, 3).map((item, i) => (
                         <div
                           key={i}
@@ -765,7 +766,7 @@ export default function AccountPage() {
                       ))}
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className="text-xs font-mono text-foreground-muted">#{order.order_number}</p>
+                      <p className="text-xs font-mono text-foreground-muted"><Ltr>#{order.order_number}</Ltr></p>
                       <p className="text-sm font-medium text-foreground truncate">
                         {order.items[0]?.product_name}
                         {order.items.length > 1 && (

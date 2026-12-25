@@ -15,6 +15,7 @@ import { ListBusy } from '@/components/admin/kit/list-busy'
 import { Plus } from 'lucide-react'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
+import Ltr from '@/components/ui/Ltr'
 
 // Quote/invoice pages live on this store's own document host (quotation-{slug}. on a tenant).
 // Only rendered after the client has loaded the data, so reading the host here is hydration-safe.
@@ -201,7 +202,7 @@ export default function BusinessQuotesClient() {
                           href={bp(`/business/quotes/${rfq.id}`)}
                           className="font-semibold text-foreground hover:text-accent-500 hover:underline transition-colors font-mono text-sm break-all"
                         >
-                          {rfq.rfq_number}
+                          <Ltr>{rfq.rfq_number}</Ltr>
                         </Link>
                         <div className="flex items-center gap-2 mt-1 flex-wrap">
                           <span
@@ -230,14 +231,14 @@ export default function BusinessQuotesClient() {
                       </div>
                       {/* Amount — top-right */}
                       {rfq.order_id && rfq.invoice_total ? (
-                        <div className="text-right flex-shrink-0">
+                        <div className="text-end flex-shrink-0">
                           <p className="text-xs text-foreground-muted leading-none mb-0.5">{t('quotes.invoiceTotal')}</p>
                           <p className="text-base font-bold text-foreground">
                             {value(Number(rfq.invoice_total))}
                           </p>
                         </div>
                       ) : displayTotal !== null && displayTotal > 0 ? (
-                        <div className="text-right flex-shrink-0">
+                        <div className="text-end flex-shrink-0">
                           <p className="text-xs text-foreground-muted leading-none mb-0.5">
                             {rfq.quotation_total ? t('quotes.quotedValue') : t('quotes.requestedValue')}
                           </p>
@@ -278,7 +279,7 @@ export default function BusinessQuotesClient() {
                         >
                           {t('quotes.viewQuotation')}
                           {rfq.quote_number && (
-                            <span className="opacity-70 truncate max-w-[120px]">({rfq.quote_number})</span>
+                            <span className="opacity-70 truncate max-w-[120px]">(<Ltr>{rfq.quote_number}</Ltr>)</span>
                           )}
                           <svg
                             className="w-3 h-3 flex-shrink-0"
@@ -304,7 +305,7 @@ export default function BusinessQuotesClient() {
                         >
                           {t('quotes.viewInvoice')}
                           {rfq.invoice_number && (
-                            <span className="opacity-80 truncate max-w-[120px]">({rfq.invoice_number})</span>
+                            <span className="opacity-80 truncate max-w-[120px]">(<Ltr>{rfq.invoice_number}</Ltr>)</span>
                           )}
                           <svg
                             className="w-3 h-3 flex-shrink-0"
