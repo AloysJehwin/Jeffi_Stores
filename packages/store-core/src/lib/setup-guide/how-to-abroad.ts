@@ -29,6 +29,7 @@ export const HOW_TO_ABROAD: Record<string, HowTo> = {
       'Open Settings → Site Controls → Store tab → Legal & Banking.',
       'Set the Invoice number prefix before your first invoice, and keep it short.',
       'Upload your seal or signature under Seal / signature URL. It prints at the foot of every invoice.',
+      'Optional: fill in your bank account there too, with its IBAN or account number and the SWIFT / BIC. It prints on invoices and quotations.',
       'Open any order and preview its invoice to check the layout.',
     ],
     notes: ['Invoice numbers should run in one unbroken series, so avoid changing the prefix once you have issued invoices.'],

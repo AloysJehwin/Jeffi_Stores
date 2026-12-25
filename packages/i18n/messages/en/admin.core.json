@@ -5265,7 +5265,8 @@
       "orderPending": "Paid orders wait for you to confirm them.",
       "orderConfirmed": "Orders confirm once you approve the payment; you move them to processing, which checks and deducts stock.",
       "delivery": "Default weights for products that have none of their own.",
-      "warehouse": "Orders ship from the default warehouse, and returns go back to it."
+      "warehouse": "Orders ship from the default warehouse, and returns go back to it.",
+      "bankOnPapers": "Optional. The bank account printed on your invoices and quotations. What customers see at checkout is set under Payments & tax."
     }
   },
   "homepage": {
