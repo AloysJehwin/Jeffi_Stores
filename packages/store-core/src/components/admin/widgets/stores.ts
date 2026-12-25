@@ -1,6 +1,6 @@
 'use client'
 
-import { useSyncExternalStore } from 'react'
+import { createContext, useContext, useSyncExternalStore } from 'react'
 import { useTranslations } from 'next-intl'
 import { api } from '@/components/admin/kit/core'
 import { signLabel } from '@/components/admin/kit/format'
@@ -10,10 +10,23 @@ import type { AreaLayout, CatalogMeta, WidgetQuery, WidgetResult } from '@/lib/d
 // Client stores for custom dashboards: the saved layouts (fetched once per tab, cached in localStorage so a
 // customised page does not flash its defaults) and the caller's catalog.
 
-const LAYOUTS = '/api/admin/analytics/layouts'
 const CACHE_KEY = 'jeffi.widget-layouts.v1'
 
 const call = api
+
+// ── Host ──
+
+/** The app whose pages these are: where it keeps the layouts, and whether it has a catalog of values to choose from. */
+export interface WidgetHost {
+  /** GET, PUT and DELETE as admin/analytics/layouts answers them. */
+  layouts: string
+  /** Without one a card keeps the page's own values; its name, look, size and place can change. */
+  catalog: boolean
+}
+
+const STORE_ADMIN: WidgetHost = { layouts: '/api/admin/analytics/layouts', catalog: true }
+export const WidgetHostContext = createContext<WidgetHost>(STORE_ADMIN)
+export const useWidgetHost = () => useContext(WidgetHostContext)
 
 // ── Layouts ──
 
@@ -25,73 +38,96 @@ export interface LayoutState {
 }
 
 const EMPTY: LayoutState = { loaded: false, mine: {}, store: {}, canPublish: false }
-let layouts: LayoutState = EMPTY
-let started = false
-const subs = new Set<() => void>()
 
-function emit(next: LayoutState) {
-  layouts = next
-  subs.forEach((f) => f())
-  try {
-    localStorage.setItem(CACHE_KEY, JSON.stringify({ mine: next.mine, store: next.store }))
-  } catch {}
+interface LayoutStore {
+  get: () => LayoutState
+  emit: (next: LayoutState) => void
+  subscribe: (f: () => void) => () => void
 }
+const layoutStores = new Map<string, LayoutStore>()
 
-function start() {
-  if (started || typeof window === 'undefined') return
-  started = true
-  try {
-    const c = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null')
-    if (c && typeof c === 'object') layouts = { ...layouts, mine: c.mine ?? {}, store: c.store ?? {} }
-  } catch {}
-  call<Omit<LayoutState, 'loaded'>>(LAYOUTS)
-    .then(({ ok, data }) => emit(ok ? { loaded: true, mine: data.mine ?? {}, store: data.store ?? {}, canPublish: !!data.canPublish } : { ...layouts, loaded: true }))
-    .catch(() => emit({ ...layouts, loaded: true }))
-}
-
-// Subscribing starts the fetch, so server renders never do; React re-reads the snapshot after subscribing.
-const subscribe = (f: () => void) => {
-  subs.add(f)
-  start()
-  return () => subs.delete(f)
+/** One store per host, by its route. */
+function layoutsOf({ layouts: url }: WidgetHost): LayoutStore {
+  const made = layoutStores.get(url)
+  if (made) return made
+  const cacheKey = url === STORE_ADMIN.layouts ? CACHE_KEY : `${CACHE_KEY}:${url}`
+  let state = EMPTY
+  let started = false
+  const subs = new Set<() => void>()
+  const emit = (next: LayoutState) => {
+    state = next
+    subs.forEach((f) => f())
+    try {
+      localStorage.setItem(cacheKey, JSON.stringify({ mine: next.mine, store: next.store }))
+    } catch {}
+  }
+  const start = () => {
+    if (started || typeof window === 'undefined') return
+    started = true
+    try {
+      const c = JSON.parse(localStorage.getItem(cacheKey) || 'null')
+      if (c && typeof c === 'object') state = { ...state, mine: c.mine ?? {}, store: c.store ?? {} }
+    } catch {}
+    call<Omit<LayoutState, 'loaded'>>(url)
+      .then(({ ok, data }) => emit(ok ? { loaded: true, mine: data.mine ?? {}, store: data.store ?? {}, canPublish: !!data.canPublish } : { ...state, loaded: true }))
+      .catch(() => emit({ ...state, loaded: true }))
+  }
+  const store: LayoutStore = {
+    get: () => state,
+    emit,
+    // Subscribing starts the fetch, so server renders never do; React re-reads the snapshot after subscribing.
+    subscribe: (f) => {
+      subs.add(f)
+      start()
+      return () => {
+        subs.delete(f)
+      }
+    },
+  }
+  layoutStores.set(url, store)
+  return store
 }
 
 export function useLayouts(): LayoutState {
-  return useSyncExternalStore(subscribe, () => layouts, () => EMPTY)
+  const store = layoutsOf(useWidgetHost())
+  return useSyncExternalStore(store.subscribe, store.get, () => EMPTY)
 }
 
 /** The layout an area shows: mine, else the store default, else null (the built-in one). */
 export const layoutFor = (s: LayoutState, area: string): { layout: AreaLayout | null; from: 'mine' | 'store' | null } =>
   s.mine[area] ? { layout: s.mine[area], from: 'mine' } : s.store[area] ? { layout: s.store[area], from: 'store' } : { layout: null, from: null }
 
-export async function saveMyLayout(area: string, layout: AreaLayout): Promise<string | null> {
-  const prev = layouts
-  emit({ ...layouts, mine: { ...layouts.mine, [area]: layout } })
-  const { ok, data } = await call(LAYOUTS, { method: 'PUT', json: { area, layout } })
+export async function saveMyLayout(area: string, layout: AreaLayout, host: WidgetHost = STORE_ADMIN): Promise<string | null> {
+  const { get, emit } = layoutsOf(host)
+  const prev = get()
+  emit({ ...prev, mine: { ...prev.mine, [area]: layout } })
+  const { ok, data } = await call(host.layouts, { method: 'PUT', json: { area, layout } })
   if (!ok) emit(prev)
   return ok ? null : (data.error ?? 'error')
 }
 
-export async function resetMyLayout(area: string): Promise<string | null> {
-  const prev = layouts
-  const mine = { ...layouts.mine }
+export async function resetMyLayout(area: string, host: WidgetHost = STORE_ADMIN): Promise<string | null> {
+  const { get, emit } = layoutsOf(host)
+  const prev = get()
+  const mine = { ...prev.mine }
   delete mine[area]
-  emit({ ...layouts, mine })
-  const { ok, data } = await call(`${LAYOUTS}?area=${encodeURIComponent(area)}`, { method: 'DELETE' })
+  emit({ ...prev, mine })
+  const { ok, data } = await call(`${host.layouts}?area=${encodeURIComponent(area)}`, { method: 'DELETE' })
   if (!ok) emit(prev)
   return ok ? null : (data.error ?? 'error')
 }
 
 /** Publishes a layout as everyone's default for the area (null: back to the built-in one). */
-export async function publishLayout(area: string, layout: AreaLayout | null): Promise<string | null> {
+export async function publishLayout(area: string, layout: AreaLayout | null, host: WidgetHost = STORE_ADMIN): Promise<string | null> {
+  const { get, emit } = layoutsOf(host)
   const { ok, data } = layout
-    ? await call(LAYOUTS, { method: 'PUT', json: { area, layout, store: true } })
-    : await call(`${LAYOUTS}?area=${encodeURIComponent(area)}&store=1`, { method: 'DELETE' })
+    ? await call(host.layouts, { method: 'PUT', json: { area, layout, store: true } })
+    : await call(`${host.layouts}?area=${encodeURIComponent(area)}&store=1`, { method: 'DELETE' })
   if (ok) {
-    const store = { ...layouts.store }
+    const store = { ...get().store }
     if (layout) store[area] = layout
     else delete store[area]
-    emit({ ...layouts, store })
+    emit({ ...get(), store })
   }
   return ok ? null : (data.error ?? 'error')
 }

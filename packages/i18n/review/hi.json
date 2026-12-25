@@ -43295,5 +43295,13 @@
   "controller.ecom.auth.split.paymentsAbroad": "claude (session translation)",
   "controller.ecom.auth.split.deliveryAbroad": "claude (session translation)",
   "controller.ecom.onboard.picker.options.store.copyAbroad": "claude (session translation)",
-  "controller.ecom.onboard.picker.options.documents.copyAbroad": "claude (session translation)"
+  "controller.ecom.onboard.picker.options.documents.copyAbroad": "claude (session translation)",
+  "admin.adjust.adjust": "claude (session translation)",
+  "admin.adjust.customize": "claude (session translation)",
+  "admin.adjust.section": "claude (session translation)",
+  "admin.adjust.pageCard": "claude (session translation)",
+  "admin.adjust.allHidden": "claude (session translation)",
+  "admin.adjust.holdHint": "claude (session translation)",
+  "admin.adjust.close": "claude (session translation)",
+  "admin.analytics.fromValue": "claude (session translation)"
 }

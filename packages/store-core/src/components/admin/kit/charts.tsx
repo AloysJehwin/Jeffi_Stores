@@ -10,7 +10,8 @@ import { useLocale, useTranslations } from 'next-intl'
 import { formatDate } from '@jeffi/i18n'
 import { numStr, rs, rsCompact } from './format'
 import AnchorLink from '@/components/admin/anchors/AnchorLink'
-import { CardSlotContext, cardProps, useCardSlot } from './card-slot'
+import { CardSlotContext, cardProps, tintOf, useCardSlot } from './card-slot'
+import { NoteMark } from './core'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
 
 export type OutflowSegment = { label: string; value: number; color: string }
@@ -40,10 +41,11 @@ function bucketLabel(iso: string, g: Granularity, full = false, { locale = 'en',
 export function ChartCard({ title, hint, children, action }: { title: string; hint?: string; children: ReactNode; action?: ReactNode }) {
   const slot = useCardSlot()
   return (
-    <div data-anchor="section" {...cardProps(slot)} className="min-w-0 bg-surface-elevated rounded-xl border border-border-default p-4 sm:p-5">
+    <div data-anchor="section" {...cardProps(slot)} className="min-w-0 bg-surface-elevated rounded-xl border border-border-default p-4 sm:p-5" style={tintOf(slot?.look)}>
       <div className="group/anchor flex flex-wrap items-baseline justify-between gap-2 mb-3">
         <h3 className="text-sm font-semibold text-foreground">
           {title}
+          {slot?.look?.note && <NoteMark text={slot.look.note} />}
           <AnchorLink label={title} />
         </h3>
         <span className="flex items-center gap-2">
