@@ -42,6 +42,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       bankBranch: s.bank_branch || '',
       city: s.business_city || '',
       whatsapp: s.business_whatsapp || '',
+      taxId: s.business_vat_id || '',
     }
 
     const pdfItems = (await inDocumentLanguage(items || [], qt, 'description', 'replace')).map((item: any) => ({

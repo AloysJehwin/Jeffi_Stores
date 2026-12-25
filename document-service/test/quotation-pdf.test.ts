@@ -324,6 +324,18 @@ describe('quotation-pdf', () => {
       expect(india).toContain('Raipur')
     })
 
+    it('names the tax a German quotation holds, and adds an American one above the total', async () => {
+      const row = { ...mockData, subtotal: 100, cgst_amount: 0, sgst_amount: 0 }
+      await generateQuotationPDF({ ...row, currency: 'EUR', total_amount: 100, tax_lines: [{ name: 'VAT', rate: 19, taxable: 84.03, amount: 15.97 }], prices_include_tax: true }, mockItems, { ...mockBusiness, taxId: 'DE123456789', region: DE })
+      expect(printed()).toEqual(expect.arrayContaining(['Tax ID : DE123456789', 'EUR 100.00', 'Net amount', 'VAT 19%', '84.03', '15.97']))
+      vi.mocked(PDFDocument).mockClear()
+      await generateQuotationPDF({ ...row, currency: 'USD', total_amount: 107.25, tax_lines: [{ name: 'Sales tax', rate: 7.25, taxable: 100, amount: 7.25 }], prices_include_tax: false }, mockItems, { ...mockBusiness, region: { country: 'US', ...defaultsForCountry('US') } })
+      const american = printed()
+      expect(american.indexOf('Sales tax 7.25%')).toBeLessThan(american.indexOf('Total'))
+      expect(american).toContain('USD 107.25')
+      expect(has(american, /round/i)).toBe(false)
+    })
+
     it('adds up a quotation without a saved total to the cent abroad and to the rupee in India', async () => {
       const unsaved = { subtotal: 0, cgst_amount: 0, sgst_amount: 0, total_amount: 0 }
       const line = [{ ...mockItems[0], amount: 1234.5, gst_rate: 0 }]

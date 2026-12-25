@@ -210,6 +210,20 @@ describe('InvoiceView outside India', () => {
     expect(render({ ...order, buyer_tax_id: '29ZZZZZ1234Z1Z5' }, oneItem)).not.toContain('Tax ID')
   })
 
+  it('names the tax: under the total where the prices hold it, above it where it came on top', () => {
+    const charged = { ...order, discount_amount: 0, business_discount_amount: 0, shipping_amount: 0, taxable_amount: 126.05, tax_amount: 23.95, total_amount: 150 }
+    const lines = items.map(i => ({ ...i, mrp: null, taxable_amount: 42.02 }))
+    const german = renderIn(DE, { ...charged, tax_lines: [{ name: 'VAT', rate: 19, taxable: 126.05, amount: 23.95 }], prices_include_tax: true }, lines, { ...deSettings, business_vat_id: 'DE123456789' })
+    expect(german).toContain('Tax ID: DE123456789')
+    expect(german).toMatch(/€150\.00.*Net amount<\/span><span>€126\.05.*Including VAT 19%<\/span><span>€23\.95/)
+    // A line shows its price as charged, not its net.
+    expect(german).toContain('€50.00')
+    expect(german).not.toContain('€42.02')
+    const american = renderIn({ country: 'US', ...defaultsForCountry('US') }, { ...charged, currency: 'USD', total_amount: 160.88, tax_lines: [{ name: 'Sales tax', rate: 7.25, taxable: 150, amount: 10.88 }], prices_include_tax: false }, lines)
+    expect(american).toMatch(/Net amount<\/span><span>\$150\.00.*Sales tax 7\.25%<\/span><span>\$10\.88.*\$160\.88/)
+    expect(render({ ...charged, tax_lines: [{ name: 'VAT', rate: 19, taxable: 1, amount: 1 }] }, oneItem)).not.toContain('Net amount')
+  })
+
   it('a German store: euros, no Indian word, the town line and country, BIC', () => {
     const html = renderIn(DE, order, items)
     for (const word of INDIAN) expect(html).not.toContain(word)

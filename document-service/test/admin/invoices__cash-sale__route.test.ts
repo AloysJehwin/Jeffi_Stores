@@ -79,6 +79,7 @@ import { lineItemFromMrpIncl, lineItemExGst } from '@/lib/catalog/pricing'
 import { logStockMovement } from '@/lib/orders/inventory'
 import { getFeatureFlags, getSiteControls } from '@/lib/catalog/site-controls'
 import { INDIA_REGION, defaultsForCountry, type StoreRegion } from '@jeffi/i18n'
+import { TAXED_US, taxReads, taxedTotal } from './_taxed'
 import { parseBody } from '@/lib/shared/validate'
 import { findDigitalProductIds } from '@/lib/catalog/digital-guard'
 
@@ -293,6 +294,17 @@ describe('POST /api/admin/invoices/cash-sale', () => {
     expect(await sell(DE, true)).toEqual([118, 0, 118, 0, 0, 0, 0])
     expect(calculateGST).not.toHaveBeenCalled()
     expect(await sell(INDIA_REGION, false)).toEqual([100, 0, 100, 0, 0, 0, 0])
+  })
+
+  it('adds the sales tax of an American store to the sale and the answer', async () => {
+    vi.mocked(lineItemExGst).mockImplementation((qty: number, unit: number) => qty * unit)
+    vi.mocked(getFeatureFlags).mockResolvedValue({ gstEnabled: false } as any)
+    vi.mocked(getSiteControls).mockResolvedValue({ region: TAXED_US } as any)
+    const query = taxReads(makeDefaultClient().query as any)
+    vi.mocked(withTransaction).mockImplementation(async (fn: any) => fn({ query }))
+    const res = await POST(postReq({ ...VALID_BODY, items: [{ product_id: null, product_name: 'Bench', unit: 'PCS', unit_price: 100, quantity: 1 }] }))
+    expect((await res.json()).totalAmount).toBe(107.25)
+    expect(taxedTotal(query, 'cash_sales')).toEqual({ id: 'sale-uuid-1', total: 107.25 })
   })
 
   // --- Stock deduction paths ---

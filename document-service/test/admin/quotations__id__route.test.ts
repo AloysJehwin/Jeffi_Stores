@@ -14,7 +14,7 @@ vi.mock('@/lib/shared/db', () => ({
 }))
 vi.mock('@/lib/email', () => ({ sendQuotationFinalizedEmail: vi.fn() }))
 vi.mock('../../src/lib/reply-context', () => ({ quotationReply: async () => null, recordEmailSend: async () => {} }))
-vi.mock('@/lib/catalog/site-controls', () => ({ getFeatureFlags: async () => ({ gstEnabled: true }) }))
+vi.mock('@/lib/catalog/site-controls', () => ({ getFeatureFlags: async () => ({ gstEnabled: true }), getSiteControls: vi.fn() }))
 vi.mock('@/lib/shared/customer-links', () => ({ documentUrl: async (_k: string, t: string) => `https://x/${t}` }))
 
 // ── Imports ───────────────────────────────────────────────────────────────────
@@ -24,6 +24,8 @@ import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { query, queryMany, queryOne, withTransaction } from '@/lib/shared/db'
 import { sendQuotationFinalizedEmail } from '@/lib/email'
+import { getSiteControls } from '@/lib/catalog/site-controls'
+import { TAXED_US, taxReads } from './_taxed'
 
 const mockAuth = vi.mocked(authenticateAdmin)
 const mockHasScope = vi.mocked(hasScope)
@@ -208,6 +210,23 @@ describe('PATCH /api/admin/quotations/[id]', () => {
     // totals: 100 + 25 subtotal, 18 tax → 143
     const update = txQuery.mock.calls.find(([sql]) => String(sql).includes('UPDATE quotations'))!
     expect(update[1]).toEqual(expect.arrayContaining([125, 9, 143]))
+  })
+
+  it('works the tax of an American store out again when the lines change, not on another change', async () => {
+    mockAuth.mockResolvedValue(ADMIN as any)
+    mockHasScope.mockReturnValue(true)
+    vi.mocked(getSiteControls).mockResolvedValue({ region: TAXED_US } as any)
+    const query = taxReads(sql => (sql.includes('UPDATE quotations') ? { rows: [{ ...draftQt }] } : undefined))
+    vi.mocked(withTransaction).mockImplementation(async (fn: any) => fn({ query }))
+    const change = async (body: any) => {
+      mockQueryOne.mockResolvedValueOnce(draftQt)
+      query.mockClear()
+      const { quotation } = await (await PATCH(makePatchReq(body), PARAMS)).json()
+      return [Number(quotation.total_amount), query.mock.calls.some(c => c[0].includes('FROM tax_rates'))]
+    }
+    expect(await change({ items: [{ description: 'Bench', quantity: 1, rate: 100, unit: 'PCS' }] })).toEqual([107.25, true])
+    expect((await change({ consignee_state: 'Texas' }))[1]).toBe(true)
+    expect((await change({ notes: 'x' }))[1]).toBe(false)
   })
 
   it('returns 400 with field messages for an invalid line and touches nothing', async () => {

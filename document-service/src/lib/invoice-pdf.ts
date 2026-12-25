@@ -1,10 +1,12 @@
-import { INDIA_REGION } from '@jeffi/i18n'
+import { paperTax } from '@jeffi/gst'
+import { INDIA_REGION, taxLineName } from '@jeffi/i18n'
 import { numberToWords } from './format'
 import { countryName, localityLine } from './address-lines'
 import { amountFormat, chargesGst, columnDay, documentDay, tallyDate, withCountry, type DocumentRegion } from './doc-region'
 import { docText, documentLocale, type DocText, type LocaleFields } from './doc-text'
 import { applyScriptFonts, drawableLocale, scriptFonts, scriptsIn } from './doc-fonts'
 import { invoicePoweredBy } from './powered-by'
+import { TAX_ROW_H, drawTaxTable, taxTable } from './tax-table'
 import PDFDocument from 'pdfkit'
 import QRCode from 'qrcode'
 
@@ -45,6 +47,8 @@ export interface InvoiceBusinessSettings {
   city?: string
   /** The store's WhatsApp number (site_settings business_whatsapp): a "Chat on WhatsApp" line. */
   whatsapp?: string
+  /** The seller's VAT or other tax number: printed outside Indian GST. */
+  taxId?: string
   /** The store's country, currency, zone and tax regime; India's when unset. */
   region?: DocumentRegion
 }
@@ -114,6 +118,9 @@ export interface InvoiceOrder extends LocaleFields {
   estimated_delivery_date?: string | null
   /** ISO 4217 code of every amount; the store's currency when unset. */
   currency?: string | null
+  /** The order's own columns: the tax of a store abroad that charges one. */
+  tax_lines?: unknown
+  prices_include_tax?: boolean | null
 }
 
 export interface InvoiceBuyerAddress {
@@ -299,6 +306,7 @@ export async function generateInvoicePDF(
   const gst = chargesGst(region)
   // Outside GST, as on a Bill of Supply, a line's net value is its amount and no tax summary prints.
   const plain = taxFree || !gst
+  const tax = gst ? null : paperTax(order)
   const currency = order.currency || region.currency
   const inr = currency === INDIA_REGION.currency
   const fmt = amountFormat(currency)
@@ -355,6 +363,9 @@ export async function generateInvoicePDF(
       doc.text(`GSTIN/UIN: ${business.gstin}`, sellerX, sy, { width: sellerW - 6 })
       sy += 9
       doc.text(`${t('tally.stateName')} : ${business.state}, ${t('tally.code')} : ${business.stateCode}`, sellerX, sy, { width: sellerW - 6 })
+      sy += line
+    } else if (business.taxId) {
+      doc.text(`${t('tally.taxId')} : ${business.taxId}`, sellerX, sy, { width: sellerW - 6 })
       sy += line
     }
     if (business.phone || business.email) {
@@ -679,6 +690,7 @@ export async function generateInvoicePDF(
         order.cgst_amount +
         order.sgst_amount +
         order.igst_amount +
+        (tax?.added ?? 0) +
         (order.shipping_amount || 0) -
         (order.discount_amount || 0) -
         bizDiscountRow)
@@ -723,6 +735,20 @@ export async function generateInvoicePDF(
         .font(F)
         .fontSize(7)
         .text(fmt(order.shipping_amount), amountColX + 2, y + 2, { width: amountColW - 4, align: 'right' })
+      y += rowH
+    }
+
+    for (const l of tax && !tax.included ? tax.lines : []) {
+      checkPageBreak(rowH)
+      drawHLine(doc, LM, R, y)
+      doc
+        .font(FBI)
+        .fontSize(8)
+        .text(taxLineName(l, text.locale), descLabelX, y + 2, { width: itemCols[1].w - 12 })
+      doc
+        .font(F)
+        .fontSize(7)
+        .text(fmt(l.amount), amountColX + 2, y + 2, { width: amountColW - 4, align: 'right' })
       y += rowH
     }
 
@@ -797,6 +823,12 @@ export async function generateInvoicePDF(
         .text(`INR ${numberToWords(order.total_amount)} Only`, LM + 3, y)
       y += 13
       drawRect(doc, LM, wordsY, pw, y - wordsY)
+    }
+
+    if (tax) {
+      const rows = taxTable(tax, text, fmt)
+      ensureSpace(rows.length * TAX_ROW_H)
+      y = drawTaxTable(doc, rows, LM, y, pw, [F, FB])
     }
 
     // HSN / tax-summary table — omitted entirely for a tax-free Bill of Supply and outside GST.

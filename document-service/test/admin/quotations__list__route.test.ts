@@ -48,6 +48,7 @@ vi.mock('../../src/lib/draft-locks.js', () => ({
 }))
 
 import { INDIA_REGION, defaultsForCountry } from '@jeffi/i18n'
+import { TAXED_US, taxReads } from './_taxed'
 import { getStoreRegion } from '../../src/lib/store-region'
 import { GET, POST } from '../../src/admin/quotations/list.js'
 import { queryOne, queryMany, withTransaction } from '@jeffi/tenancy'
@@ -155,6 +156,15 @@ describe('POST quotations/list', () => {
     expect(await state()).toBe('Tamil Nadu')
     vi.mocked(getStoreRegion).mockResolvedValueOnce({ country: 'DE', isIndia: false, ...defaultsForCountry('DE') })
     expect(await state()).toBe('')
+  })
+  it('adds the sales tax of an American store to the quoted total', async () => {
+    mockQueryOne.mockResolvedValue({ max_seq: null } as any)
+    vi.mocked(getStoreRegion).mockResolvedValueOnce(TAXED_US)
+    mockWithTx.mockImplementation(async (fn: any) => fn({ query: taxReads(() => ({ rows: [{ id: 'qt-1' }] })) }))
+    const res = await POST(makeReq('POST', { consignee_name: 'Acme', items: [{ product_name: 'Bench' }] }, '', adminClaims))
+    expect((await res.json()).quotation).toMatchObject({
+      total_amount: 107.25, prices_include_tax: false, tax_lines: [{ name: 'Sales tax', rate: 7.25, taxable: 100, amount: 7.25 }],
+    })
   })
   it('starts seq at 1 when no prior quotations', async () => {
     mockQueryOne.mockResolvedValue({ max_seq: null } as any)

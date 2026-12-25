@@ -1,3 +1,4 @@
+import { taxOrderRows } from '@jeffi/gst'
 import { invoiceUrlForOrder } from '@/lib/shared/customer-links'
 import { productLabel } from '@/lib/catalog/product-label'
 import { getFeatureFlags, getBusinessValues } from '@/lib/catalog/site-controls'
@@ -246,6 +247,7 @@ export async function createOfflineInvoice(
         )
         if (item.temp_id) tempIdToItemId.set(item.temp_id, itemResult.rows[0].id)
       }
+      const total = (await taxOrderRows(client, orderId, region))?.total_amount ?? totalAmount
 
       let invoiceNumber: string | null = null
 
@@ -282,7 +284,7 @@ export async function createOfflineInvoice(
 
       if (qr) await recordQrPayment(client, orderId, qr)
 
-      const out = { orderId, orderNumber: finalOrderNumber, invoiceNumber, saveAsDraft, insufficientItems, shortfalls, totalAmount }
+      const out = { orderId, orderNumber: finalOrderNumber, invoiceNumber, saveAsDraft, insufficientItems, shortfalls, totalAmount: total }
       if (opts.dryRun) throw new DryRun(out)
       return out
     })
@@ -300,7 +302,7 @@ export async function createOfflineInvoice(
         customerEmail,
         customerName,
         result.invoiceNumber,
-        roundStoreMoney(totalAmount, region.currency),
+        roundStoreMoney(result.totalAmount, region.currency),
         result.orderNumber,
         await invoiceUrlForOrder(result.orderId)
       )

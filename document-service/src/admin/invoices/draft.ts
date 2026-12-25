@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from '../../next'
 import { authenticateAdmin } from '../../auth'
 import { hasScope } from '../../lib/scopes'
 import { queryOne, queryMany, withTransaction } from '@jeffi/tenancy'
+import { taxOrderRows } from '@jeffi/gst'
 import { isInterState } from '../../lib/gst'
 import { roundStoreMoney } from '../../lib/doc-region'
 import { getBusinessValues, getFeatureFlags } from '../../lib/site-controls'
@@ -81,9 +82,9 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     const sellerStateCode = (await getBusinessValues()).businessStateCode
     const orderIsIgst = buyerGstin ? isInterState(state || '', sellerStateCode) : false
     const { gstEnabled } = await getFeatureFlags()
-    const { taxRegime } = await getStoreRegion()
+    const region = await getStoreRegion()
     // Same pricing as create: keeps the selling unit / factor / discount on save, in the draft's own currency.
-    const priced = priceInvoiceLines(items, { gstEnabled, orderIsIgst, taxRegime, currency: order.currency })
+    const priced = priceInvoiceLines(items, { gstEnabled, orderIsIgst, taxRegime: region.taxRegime, currency: order.currency })
     const processedItems = priced.lines
     const { subtotal, taxAmount, totalAmount, totalTaxable, totalCgst, totalSgst, totalIgst } = priced
 
@@ -163,6 +164,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
           ]
         )
       }
+      await taxOrderRows(client, id, region, true)
     }, { epoch: epochFrom(request) })
 
     return NextResponse.json({ success: true })

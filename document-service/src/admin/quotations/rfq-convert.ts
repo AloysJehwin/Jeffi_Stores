@@ -2,6 +2,7 @@ import { documentUrl } from '../../lib/customer-links'
 import { NextRequest, NextResponse } from '../../next'
 import { requireAdminScope } from '../../auth'
 import { queryOne, queryMany, query } from '@jeffi/tenancy'
+import { taxPaperRows } from '@jeffi/gst'
 import { stackDiscounts, applyDiscount, lineItemExGst } from '../../lib/pricing'
 import { roundStoreLine } from '../../lib/doc-region'
 import { sendRfqConvertedToQuotationEmail } from '../../lib/mail-business'
@@ -287,6 +288,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       ]
     )
   }
+
+  await taxPaperRows({ query }, 'quotations', qt!.id, region)
 
   await query(`UPDATE business_rfqs SET status='converted', converted_quotation_id=$1, updated_at=NOW() WHERE id=$2`, [
     qt!.id,

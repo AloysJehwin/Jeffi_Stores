@@ -38,6 +38,7 @@ vi.mock('../../src/lib/store-region', async importOriginal => {
 import { POST } from '@/app/api/(admin)/admin/business/rfqs/[id]/convert-to-quotation/route'
 import { INDIA_REGION, defaultsForCountry } from '@jeffi/i18n'
 import { getStoreRegion } from '../../src/lib/store-region'
+import { TAXED_US, taxReads, taxedTotal } from './_taxed'
 import { requireAdminScope } from '@/lib/auth/jwt'
 import { queryOne, queryMany, query } from '@/lib/shared/db'
 import { sendRfqConvertedToQuotationEmail } from '@/lib/shared/email-business'
@@ -317,6 +318,14 @@ describe('POST /api/admin/business/rfqs/[id]/convert-to-quotation', () => {
       return (insert[1] as unknown[]).slice(3, 8)
     }
     expect(await saved({ business_address: 'Musterstr. 1, 2. OG, 10115 Berlin, Germany' })).toEqual(['Musterstr. 1', '2. OG', 'Berlin', '', '10115'])
+  })
+
+  it('adds the sales tax of an American store to the quotation', async () => {
+    vi.mocked(getStoreRegion).mockResolvedValueOnce(TAXED_US)
+    const reads = taxReads()
+    vi.mocked(query).mockImplementation(reads as any)
+    expect((await POST(postReq(), { params: Promise.resolve({ id: RFQ_ID }) })).status).toBe(200)
+    expect(taxedTotal(reads, 'quotations')).toEqual({ id: 'qt-uuid-1', total: 107.25 })
   })
 
   it('handles address without pincode', async () => {

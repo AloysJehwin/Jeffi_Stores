@@ -129,4 +129,19 @@ describe('generateReceiptPDF abroad, next to the same receipt in India', () => {
     expect(amounts).toHaveLength(4)
     for (const [text, , , options] of amounts) expect(ruler.widthOfString(text)).toBeLessThanOrEqual(options.width)
   })
+
+  it('names the tax in a German receipt under the total, and adds an American one above it', async () => {
+    const lines = () => vi.mocked(PDFDocument).mock.results.flatMap(r => ((r.value as any).text.mock.calls as any[][]).map(c => String(c[0])))
+    const none = { cgst_amount: 0, sgst_amount: 0 }
+    vi.mocked(PDFDocument).mockClear()
+    await generateReceiptPDF({ ...order, ...none, currency: 'EUR', total_amount: 119, tax_lines: [{ name: 'VAT', rate: 19, taxable: 100, amount: 19 }], prices_include_tax: true }, [item], { ...business, taxId: 'DE123456789', region: DE })
+    const german = lines()
+    expect(german).toContain('Tax ID: DE123456789')
+    expect(german.indexOf('Including VAT 19%')).toBeGreaterThan(german.indexOf('TOTAL'))
+    vi.mocked(PDFDocument).mockClear()
+    await generateReceiptPDF({ ...order, ...none, currency: 'USD', total_amount: 107.25, tax_lines: [{ name: 'Sales tax', rate: 7.25, taxable: 100, amount: 7.25 }], prices_include_tax: false }, [item], { ...business, region: { ...DE, country: 'US', currency: 'USD' } })
+    const american = lines()
+    expect(american.indexOf('Sales tax 7.25%')).toBeGreaterThan(-1)
+    expect(american.indexOf('Sales tax 7.25%')).toBeLessThan(american.indexOf('TOTAL'))
+  })
 })

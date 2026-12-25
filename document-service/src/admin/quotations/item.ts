@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from '../../next'
 import { authenticateAdmin } from '../../auth'
 import { hasScope } from '../../lib/scopes'
 import { query, queryMany, queryOne, withTransaction } from '@jeffi/tenancy'
+import { taxPaperRows } from '@jeffi/gst'
 import { sendQuotationFinalizedEmail } from '../../lib/mail'
 import { quotationReply } from '../../lib/reply-context'
 import { getFeatureFlags } from '../../lib/site-controls'
@@ -17,6 +18,7 @@ import {
 } from '../../lib/invoice-line-items'
 import { lineUnitJoinSql } from '../../lib/selling-unit'
 import { announceLock, assertHolder, canDiscard, closeAfter, closeLock, draftLockResponse, epochFrom } from '../../lib/draft-locks'
+import { getStoreRegion } from '../../lib/store-region'
 
 const zText = z.string().nullish()
 const patchQuotationSchema = z
@@ -187,6 +189,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     updateParams.push(totals.subtotal, totals.cgst_amount, totals.sgst_amount, totals.total_amount)
     updateParams.push(id)
 
+    const region = await getStoreRegion()
     // Header + line replace in one transaction so a failed insert never leaves an empty quote.
     const { qt, lock } = await withTransaction(async client => {
       if (rows) {
@@ -198,6 +201,9 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
         updateParams
       )
       const qt = r.rows[0]
+      // New lines, or another state to send them to: the tax follows. Anything else keeps what was quoted.
+      const tax = rows || 'consignee_state' in fields ? await taxPaperRows(client, 'quotations', id, region) : null
+      if (tax) Object.assign(qt, { total_amount: tax.total_amount, tax_lines: tax.tax_lines, prices_include_tax: tax.prices_include_tax })
       // A draft is edited only by its lock holder; finalising ends the lock.
       let lock = null
       if (existing.status === 'draft' || qt?.status === 'draft') lock = await assertHolder(client, admin, 'quotation', id, { epoch: epochFrom(request) })

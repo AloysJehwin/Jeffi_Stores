@@ -574,6 +574,29 @@ describe('invoice-pdf', () => {
       expect(has(india, /\nChhattisgarh - 492001, India$/)).toBe(true)
     })
 
+    it('prints the tax a German order holds per rate with the tax ID, and an American one above the total', async () => {
+      const goods = [{ ...mockItems[0], quantity: 1, unit_price: 119, total_price: 119, gst_rate: 19, taxable_amount: 100, cgst_amount: 0, sgst_amount: 0 }]
+      const none = { tax_amount: 0, taxable_amount: 100, cgst_amount: 0, sgst_amount: 0 }
+      const VAT = [{ name: 'VAT', rate: 19, taxable: 100, amount: 19 }]
+      await generateInvoicePDF({ ...mockOrder, ...none, currency: 'EUR', subtotal: 119, total_amount: 119, tax_lines: VAT, prices_include_tax: true }, goods, { ...mockBusiness, taxId: 'DE123456789', region: DE }, mockBuyer)
+      const german = printed()
+      expect(german).toContain('Tax ID : DE123456789')
+      expect(german.slice(german.indexOf('Net amount'))).toEqual(expect.arrayContaining(['VAT 19%', '100.00', '19.00']))
+      expect(german.filter(l => l === 'VAT 19%')).toHaveLength(1)
+      expect(german).not.toContain('ROUND OFF')
+      vi.mocked(PDFDocument).mockClear()
+      const US = { country: 'US', isIndia: false, ...defaultsForCountry('US') }
+      await generateInvoicePDF({ ...mockOrder, ...none, currency: 'USD', subtotal: 100, total_amount: 107.25, tax_lines: [{ name: 'Sales tax', rate: 7.25, taxable: 100, amount: 7.25 }], prices_include_tax: false },
+        [{ ...goods[0], unit_price: 100, total_price: 100 }], { ...mockBusiness, region: US }, mockBuyer)
+      const american = printed()
+      expect(american.indexOf('Sales tax 7.25%')).toBeLessThan(american.indexOf('Total'))
+      expect(american.filter(l => l === '7.25')).toHaveLength(2)
+      expect(american).not.toContain('ROUND OFF')
+      vi.mocked(PDFDocument).mockClear()
+      await generateInvoicePDF({ ...mockOrder, tax_lines: VAT }, mockItems, { ...mockBusiness, taxId: 'DE123456789' }, mockBuyer)
+      expect(has(printed(), /VAT 19%|Net amount|DE123456789/)).toBe(false)
+    })
+
     it('keeps GST on an Indian invoice to a buyer abroad, whose address ends with their country', async () => {
       const dubai: InvoiceBuyerAddress = { ...mockBuyer, city: 'Dubai', state: '', postal_code: '', country_code: 'AE' }
       await generateInvoicePDF(mockOrder, mockItems, mockBusiness, dubai)

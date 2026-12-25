@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from '../../next'
 import { authenticateAdmin } from '../../auth'
 import { hasScope } from '../../lib/scopes'
 import { queryOne, queryMany, query, withTransaction } from '@jeffi/tenancy'
+import { taxOrderRows } from '@jeffi/gst'
 import {
   isInterState,
   generateInvoiceNumber,
@@ -359,6 +360,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         )
         if (item.id && oir.rows[0]?.id) itemIdMap.set(item.id, oir.rows[0].id)
       }
+      const total = (await taxOrderRows(client, newOrder.id, region))?.total_amount ?? totalAmount
 
       if (!saveAsDraft && inventoryValidationEnabled) {
         // Assignments arrive keyed by quotation_item id (the picker preview runs before the
@@ -395,7 +397,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       const quoteLock = await assertHolder(client, admin, 'quotation', id, { epoch: epochFrom(request) })
       await closeLock(client, admin, 'quotation', id, 'converted')
 
-      if (dryRun) throw new DryRun({ totalAmount, savedAsDraft: saveAsDraft, insufficientItems, insufficientDetails: shortfalls })
+      if (dryRun) throw new DryRun({ totalAmount: total, savedAsDraft: saveAsDraft, insufficientItems, insufficientDetails: shortfalls })
       return {
         id: newOrder.id,
         order_number: newOrder.order_number,
@@ -405,6 +407,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         shortfalls,
         quoteLock,
         invoiceDraft: orderStatus === 'draft',
+        total,
       }
     })
     await announceLock(admin, 'quotation', id, result.quoteLock)
@@ -431,7 +434,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
             customerName,
             result.invoice_number,
             result.order_number,
-            totalAmount,
+            result.total,
             invoiceViewUrl,
             reply
           ).catch(() => {})
@@ -440,7 +443,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
             customerEmail,
             customerName,
             result.invoice_number,
-            totalAmount,
+            result.total,
             result.order_number,
             invoiceViewUrl,
             reply
@@ -458,7 +461,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       savedAsDraft: result.saveAsDraft,
       insufficientItems: result.insufficientItems,
       insufficientDetails: result.shortfalls,
-      totalAmount,
+      totalAmount: result.total,
       needsDelivery: enableDelivery && !result.saveAsDraft,
     })
   } catch (err: any) {

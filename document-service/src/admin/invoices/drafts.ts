@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from '../../next'
 import { authenticateAdmin } from '../../auth'
 import { hasScope } from '../../lib/scopes'
 import { queryMany, withTransaction } from '@jeffi/tenancy'
+import { taxOrderRows } from '@jeffi/gst'
 import { isInterState } from '../../lib/gst'
 import { roundStoreMoney } from '../../lib/doc-region'
 import { getBusinessValues, getFeatureFlags } from '../../lib/site-controls'
@@ -230,6 +231,7 @@ export async function POST(request: NextRequest) {
         )
       }
 
+      await taxOrderRows(client, orderId, region)
       return { orderId, orderNumber: orderResult.rows[0].order_number }
     })
     await lockNewDraft(admin, 'invoice', result.orderId)

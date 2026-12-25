@@ -81,3 +81,62 @@ export async function taxOrderRows(
   )
   return { tax_amount: tax.total, taxable_amount: tax.taxable, total_amount: total, tax_lines: tax.lines, prices_include_tax: included }
 }
+
+// Neither names a country, and nothing is delivered: the store's own rates, in the quotation's state or the store's.
+const PAPERS = {
+  cash_sales: {
+    head: `SELECT currency, tax_lines, (SELECT value FROM site_settings WHERE key = 'business_state') AS state FROM cash_sales WHERE id = $1`,
+    lines: `SELECT i.id, i.total_price AS amount, p.tax_class FROM cash_sale_items i LEFT JOIN products p ON p.id = i.product_id
+      WHERE i.sale_id = $1 ORDER BY i.id`,
+  },
+  quotations: {
+    head: `SELECT currency, tax_lines, consignee_state AS state FROM quotations WHERE id = $1`,
+    lines: `SELECT i.id, i.amount, p.tax_class FROM quotation_items i LEFT JOIN products p ON p.id = i.product_id
+      WHERE i.quotation_id = $1 ORDER BY i.position, i.id`,
+  },
+} as const
+
+/** taxOrderRows for a counter sale or a quotation, once its lines are saved. */
+export async function taxPaperRows(
+  db: TaxDb,
+  paper: keyof typeof PAPERS,
+  id: string,
+  region: Pick<StoreRegion, 'country' | 'taxRegime' | 'isIndia' | 'pricesIncludeTax'>
+): Promise<OrderTaxColumns | null> {
+  const charges = region.taxRegime === 'simple'
+  // A quotation can be changed after its store stopped charging the tax; a sale can't.
+  if (region.isIndia || (!charges && paper === 'cash_sales')) return null
+  const head = (await db.query(PAPERS[paper].head, [id])).rows[0]
+  if (!head || (!charges && !head.tax_lines)) return null
+  const lines = (await db.query(PAPERS[paper].lines, [id])).rows
+  const included = region.pricesIncludeTax !== false
+  const tax = workOutTax({
+    parts: lines.map(l => ({ amount: n(l.amount), taxClass: l.tax_class })),
+    rates: (await db.query(TAX_RATES_SQL)).rows.map(taxRateFromRow),
+    to: { country: region.country, region: head.state },
+    home: region.country,
+    pricesIncludeTax: included,
+    currency: head.currency,
+  })
+  const out: OrderTaxColumns = {
+    tax_amount: tax.total,
+    taxable_amount: tax.taxable,
+    total_amount: roundMoney(lines.reduce((s, l) => s + n(l.amount), 0) + tax.added, head.currency),
+    tax_lines: tax.lines,
+    prices_include_tax: included,
+  }
+  const saved = [id, out.total_amount, JSON.stringify(tax.lines), included]
+  if (paper === 'quotations') {
+    await db.query(`UPDATE quotations SET total_amount = $2, tax_lines = $3::jsonb, prices_include_tax = $4 WHERE id = $1`, saved)
+    return out
+  }
+  for (const [k, line] of lines.entries()) {
+    const p = tax.parts[k]
+    await db.query(`UPDATE cash_sale_items SET gst_rate = $2, taxable_amount = $3, tax_amount = $4 WHERE id = $1`, [line.id, p.rate ?? 0, p.taxable, p.tax])
+  }
+  await db.query(
+    `UPDATE cash_sales SET total_amount = $2, tax_lines = $3::jsonb, prices_include_tax = $4, tax_amount = $5, taxable_amount = $6 WHERE id = $1`,
+    [...saved, tax.total, tax.taxable]
+  )
+  return out
+}

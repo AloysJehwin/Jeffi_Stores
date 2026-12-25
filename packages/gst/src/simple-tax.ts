@@ -55,6 +55,22 @@ export interface OrderTax {
   parts: { rate: number | null; taxable: number; tax: number }[]
 }
 
+/** The tax a saved order, counter sale or quotation carries, as its papers print it. */
+export interface PaperTax {
+  lines: TaxLine[]
+  included: boolean
+  /** What it added to the total: 0 when the prices hold it. */
+  added: number
+}
+
+/** Null for a paper under GST, and for one of a store that charged no tax. */
+export function paperTax(row: { tax_lines?: unknown; prices_include_tax?: unknown }): PaperTax | null {
+  const lines = Array.isArray(row.tax_lines) ? (row.tax_lines as TaxLine[]) : []
+  if (!lines.length) return null
+  const included = row.prices_include_tax !== false
+  return { lines, included, added: included ? 0 : Math.round(lines.reduce((s, l) => s + l.amount, 0) * 1e4) / 1e4 }
+}
+
 const code = (v: string | null | undefined) => (v ?? '').trim().toUpperCase()
 const fold = (v: string | null | undefined) => (v ?? '').normalize('NFD').replace(/\p{M}/gu, '').trim().toLowerCase()
 const inEu = (country: string) => countryInfo(country)?.eu === true

@@ -116,6 +116,9 @@ describe('POST amendment-draft', () => {
     expect(body.draftId).toBe('new-draft')
     expect(body.orderNumber).toBe('AMD-1')
     expect(mockLockNewDraft).toHaveBeenCalledWith(expect.anything(), 'invoice', 'new-draft')
+    // It starts with the tax of the invoice it amends.
+    expect(mockClient.query.mock.calls[0][0]).toContain('SELECT o.tax_lines FROM orders o WHERE o.id = $30')
+    expect(mockClient.query.mock.calls[0][1][29]).toBe(ID)
   })
 
   it('500 when withTransaction fails', async () => {

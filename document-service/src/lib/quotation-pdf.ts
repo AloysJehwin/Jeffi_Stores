@@ -1,5 +1,6 @@
 import path from 'path'
-import { INDIA_REGION, numberTagFor } from '@jeffi/i18n'
+import { paperTax } from '@jeffi/gst'
+import { INDIA_REGION, numberTagFor, taxLineName } from '@jeffi/i18n'
 import { localityLine } from './address-lines'
 import { numberToWords } from './format'
 import { amountFormat, chargesGst, columnDay, roundStoreMoney, tallyDate, withCountry, type DocumentRegion } from './doc-region'
@@ -8,6 +9,7 @@ import PDFDocument from 'pdfkit'
 import { whatsappDigitsOf, whatsappLine } from './invoice-pdf'
 import { docText, documentLocale, type LocaleFields } from './doc-text'
 import { applyScriptFonts, drawableLocale, scriptFonts, scriptsIn } from './doc-fonts'
+import { TAX_ROW_H, drawTaxTable, taxTable } from './tax-table'
 
 export interface QuotationBusiness {
   gstin: string
@@ -25,6 +27,8 @@ export interface QuotationBusiness {
   city?: string
   /** The store's WhatsApp number: a "Chat on WhatsApp" line. */
   whatsapp?: string
+  /** The seller's VAT or other tax number: printed outside Indian GST. */
+  taxId?: string
   /** The store's country, currency, zone and tax regime; India's when unset. */
   region?: DocumentRegion
 }
@@ -67,6 +71,9 @@ export interface QuotationData extends LocaleFields {
   total_amount?: number | string | null
   /** ISO 4217 code of every amount; the store's currency when unset. */
   currency?: string | null
+  /** The quotation's own columns: the tax of a store abroad that charges one. */
+  tax_lines?: unknown
+  prices_include_tax?: boolean | null
 }
 
 // Quantities group as the document's amounts do (INR 1,00,000; EUR 100,000).
@@ -143,6 +150,7 @@ export async function generateQuotationPDF(
   // Outside Indian GST: no GSTIN, state codes, HSN or CGST/SGST; amount in words only in rupees.
   const region = business.region ?? INDIA_REGION
   const gst = chargesGst(region)
+  const tax = gst ? null : paperTax(data)
   const currency = data.currency || region.currency
   const inr = currency === INDIA_REGION.currency
   const fmt2 = amountFormat(currency)
@@ -227,6 +235,9 @@ export async function generateQuotationPDF(
         .font(F)
         .fontSize(7.5)
         .text(`${t('tally.stateName')} : ${business.state}, ${t('tally.code')} : ${business.stateCode}`, bizX, sy, { width: bizW })
+      sy += local ? 12 : 10
+    } else if (business.taxId) {
+      doc.font(F).fontSize(7.5).text(`${t('tally.taxId')} : ${business.taxId}`, bizX, sy, { width: bizW })
       sy += local ? 12 : 10
     }
     if (business.email) {
@@ -461,12 +472,14 @@ export async function generateQuotationPDF(
     const subtotal = storedSubtotal > 0 ? storedSubtotal : items.reduce((s, i) => s + i.amount, 0)
     const cgst = !gst ? 0 : storedTotal > 0 ? storedCgst : items.reduce((s, i) => s + (i.amount * i.gst_rate) / 200, 0)
     const sgst = !gst ? 0 : storedTotal > 0 ? storedSgst : cgst
-    const rawTotal = storedTotal > 0 ? storedTotal : subtotal + cgst + sgst
+    const added = tax?.added ?? 0
+    const rawTotal = storedTotal > 0 ? storedTotal : subtotal + cgst + sgst + added
     const total = storedTotal > 0 ? storedTotal : inr ? Math.round(rawTotal) : roundStoreMoney(rawTotal, currency)
-    const roundOff = total - (subtotal + cgst + sgst)
+    const roundOff = total - (subtotal + cgst + sgst + added)
+    const onTop = tax && !tax.included ? tax.lines : []
     const hasRound = Math.abs(roundOff) >= 0.005
 
-    const summaryH = rowH + rowH + (gst ? rowH + rowH : 0) + (hasRound ? rowH : 0) + 20 // +1 blank row
+    const summaryH = rowH + rowH + (gst ? rowH + rowH : 0) + onTop.length * rowH + (hasRound ? rowH : 0) + 20 // +1 blank row
 
     let tableTop = y
 
@@ -573,6 +586,18 @@ export async function generateQuotationPDF(
         .text(fmt2(sgst), amtX + 2, y + 4, { width: amtW - 4, align: 'right' })
       y += rowH
     }
+    for (const l of onTop) {
+      hline(doc, LM, R, y)
+      doc
+        .font(FBI)
+        .fontSize(7.5)
+        .text(taxLineName(l, text.locale), LM + slW + 2, y + labelDy, { width: labelAreaW, align: 'right', lineBreak: false })
+      doc
+        .font(F)
+        .fontSize(7)
+        .text(fmt2(l.amount), amtX + 2, y + 4, { width: amtW - 4, align: 'right' })
+      y += rowH
+    }
 
     if (hasRound) {
       hline(doc, LM, R, y)
@@ -624,6 +649,15 @@ export async function generateQuotationPDF(
         .fontSize(8)
         .text(wordsText, LM + 3, wordsY + wordsDy, { width: pw - 10 })
       y = wordsY + wordsRowH
+    }
+
+    if (tax) {
+      const rows = taxTable(tax, text, fmt2)
+      if (y + rows.length * TAX_ROW_H > pageBottom) {
+        doc.addPage()
+        y = LM
+      }
+      y = drawTaxTable(doc, rows, LM, y, pw, [F, FB])
     }
 
     // The HSN / tax summary is Indian GST's.

@@ -127,6 +127,19 @@ describe('createOfflineInvoice', () => {
     expect(stored()).toEqual([84.75, 0, 84.75])
   })
 
+  it('adds the sales tax of an American store, in the answer and the email', async () => {
+    vi.mocked(getStoreRegion).mockResolvedValueOnce({ country: 'US', currency: 'USD', timeZone: 'America/New_York', taxRegime: 'simple', pricesIncludeTax: false, fyStartMonth: 1, isIndia: false } as any)
+    const saved = client.query.getMockImplementation()!
+    client.query.mockImplementation(async (sql: string) =>
+      sql.includes('FROM tax_rates') ? { rows: [{ name: 'Sales tax', country: 'US', tax_class: 'standard', rate: '7.25' }] }
+      : sql.includes('p.tax_class') ? { rows: [{ id: 'line-1', total_price: 100, tax_class: 'standard' }] }
+      : sql.startsWith('SELECT o.subtotal') ? { rows: [{ subtotal: 100, total_amount: 100, currency: 'USD' }] }
+      : saved(sql))
+    const out = await createOfflineInvoice({ ...data, paymentMode: 'cash' }, none)
+    expect(out.totalAmount).toBe(107.25)
+    expect(vi.mocked(sendInvoiceFinalizedEmail).mock.calls.at(-1)?.[3]).toBe(107.25)
+  })
+
   it('numbers the invoice with the region it read before the transaction', async () => {
     const de = { country: 'DE', currency: 'EUR', timeZone: 'Europe/Berlin', taxRegime: 'none', fyStartMonth: 1, isIndia: false }
     vi.mocked(getStoreRegion).mockResolvedValueOnce(de as any)

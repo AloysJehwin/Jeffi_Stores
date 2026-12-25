@@ -366,5 +366,11 @@
     "invoiceNote": "Razorpay ద్వారా ఆన్‌లైన్‌లో చెల్లించారు (చెల్లింపు {payment}). Jeffi Commerceను ఎంచుకున్నందుకు ధన్యవాదాలు.",
     "placeOfSupply": "సరఫరా స్థలం: భారతదేశం వెలుపల. గమ్యస్థాన దేశం: {country}.",
     "inDollars": "ఒక US డాలర్‌కు {rate} చొప్పున {amount} అంటే సుమారు {usd}."
+  },
+  "paperTax": {
+    "tax": "పన్ను",
+    "net": "నికర మొత్తం",
+    "amount": "పన్ను మొత్తం",
+    "including": "{tax} కలిపి"
   }
 }

@@ -1,7 +1,9 @@
+import { paperTax } from '@jeffi/gst'
 import { INDIA_REGION } from '@jeffi/i18n'
 import { ENGLISH_TEXT, type DocText } from '../../lib/doc-text'
 import { countryName, localityLine } from '../../lib/address-lines'
 import { addressLine, chargesGst, columnDay, pageDay, pageMoney, quantityFormat, type DocumentRegion } from '../../lib/doc-region'
+import TaxLines from './TaxLines'
 
 interface Props {
   qt: any
@@ -22,6 +24,7 @@ export default function QuotationView({ qt, items, settings, token, text = ENGLI
   const pdfHref = `/${encodeURIComponent(token)}/pdf`
 
   const gst = chargesGst(region)
+  const tax = gst ? null : paperTax(qt)
   const india = region.country === INDIA_REGION.country
   const currency = qt.currency || region.currency
   const money = pageMoney(currency)
@@ -66,6 +69,7 @@ export default function QuotationView({ qt, items, settings, token, text = ENGLI
   const cgst = Number(qt.cgst_amount) || itemsCgst
   const sgst = Number(qt.sgst_amount) || itemsSgst
   const total = Number(qt.total_amount) || itemsSubtotal
+  const net = total - (tax?.lines.reduce((s, l) => s + l.amount, 0) ?? 0)
   const hasGst = gst && (cgst > 0 || sgst > 0)
 
   const totalDiscount = items.reduce((s: number, i: any) => {
@@ -114,6 +118,7 @@ export default function QuotationView({ qt, items, settings, token, text = ENGLI
               )}
               {settings.business_address && <p className="text-gray-500 mt-0.5">{addressLine(settings.business_address, region.country)}</p>}
               {gst && settings.business_gstin && <p className="text-gray-500 mt-0.5">GSTIN: {settings.business_gstin}</p>}
+              {!gst && settings.business_vat_id && <p className="text-gray-500 mt-0.5">{text.t('page.taxId', { id: settings.business_vat_id })}</p>}
               {settings.business_phone && <p className="text-gray-500 mt-0.5">{text.t('page.phone', { phone: settings.business_phone })}</p>}
               {settings.business_email && <p className="text-gray-500 mt-0.5">{settings.business_email}</p>}
             </div>
@@ -222,10 +227,12 @@ export default function QuotationView({ qt, items, settings, token, text = ENGLI
                   </div>
                 </>
               )}
+              {tax && !tax.included && <TaxLines tax={tax} net={net} text={text} money={money} />}
               <div className="flex justify-between px-4 py-3 bg-[#1a3a4a] text-white font-bold">
                 <span>{text.t('page.total')}</span>
                 <span>{money(total)}</span>
               </div>
+              {tax?.included && <TaxLines tax={tax} net={net} text={text} money={money} />}
             </div>
           </div>
 

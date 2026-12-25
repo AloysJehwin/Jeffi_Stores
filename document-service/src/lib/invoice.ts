@@ -195,8 +195,8 @@ export async function generateOrderInvoice(orderId: string): Promise<Buffer | nu
       igstAmount = round2(totalIgst)
     }
 
-    // Tax-free invoice (GST off): the total IS the taxable value, no tax lines.
-    if (!gstEnabled) {
+    // Tax-free invoice (GST off): the total IS the taxable value, no tax lines. A tax of the store's own stays as charged.
+    if (!gstEnabled && !order.tax_lines) {
       taxableAmount = round2(parseFloat(order.total_amount || '0'))
       cgstAmount = 0
       sgstAmount = 0
@@ -260,6 +260,7 @@ export async function generateOrderInvoice(orderId: string): Promise<Buffer | nu
     sealUrl: settings.business_seal_url || '',
     city: settings.business_city || '',
     whatsapp: settings.business_whatsapp || '',
+    taxId: settings.business_vat_id || '',
     region,
   }
 
@@ -300,6 +301,8 @@ export async function generateOrderInvoice(orderId: string): Promise<Buffer | nu
     payment_transaction_id: paymentRecord?.transaction_id || null,
     estimated_delivery_date: order.estimated_delivery_date || null,
     currency: order.currency || null,
+    tax_lines: order.tax_lines,
+    prices_include_tax: order.prices_include_tax,
     recipient_locale: order.recipient_locale,
     store_locale: order.store_locale,
   }

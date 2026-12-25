@@ -95,6 +95,7 @@ import { logStockMovement } from '@/lib/orders/inventory'
 import { findDigitalProductIds } from '@/lib/catalog/digital-guard'
 import { getSiteControls } from '@/lib/catalog/site-controls'
 import { defaultsForCountry } from '@jeffi/i18n'
+import { TAXED_US, taxReads, taxedTotal } from './_taxed'
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -297,6 +298,15 @@ describe('POST /api/admin/quotations/[id]/convert-to-invoice', () => {
     vi.mocked(queryOne).mockResolvedValueOnce(FINAL_QUOTATION as any).mockResolvedValueOnce(null as any)
     vi.mocked(getSiteControls).mockResolvedValue({ region: { country: 'DE', isIndia: false, ...defaultsForCountry('DE') } } as any)
     expect(await convert()).toEqual(['Germany', 'DE', 200, 0, 200])
+  })
+
+  it('adds the sales tax of an American store to the invoice and the answer', async () => {
+    vi.mocked(getSiteControls).mockResolvedValue({ region: TAXED_US } as any)
+    const query = taxReads(makeTransactionClient(100).query as any)
+    vi.mocked(withTransaction).mockImplementation(async (fn: any) => fn({ query }))
+    const res = await POST(postReq({ paymentMode: 'cash' }), { params: Promise.resolve({ id: QUOT_ID }) })
+    expect((await res.json()).totalAmount).toBe(107.25)
+    expect(taxedTotal(query, 'orders')).toEqual({ id: 'order-uuid-1', total: 107.25 })
   })
 
   it('returns invoiceUrl when invoice_number is generated', async () => {

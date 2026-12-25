@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { ratesFor, spread, workOutTax, type TaxInput, type TaxRate } from '../src/simple-tax'
+import { taxPaperRows } from '../src/order-tax'
+import { paperTax, ratesFor, spread, workOutTax, type TaxInput, type TaxRate } from '../src/simple-tax'
 
 const rate = (country: string, percent: number, more: Partial<TaxRate> = {}): TaxRate => ({
   name: 'VAT', country, region: null, taxClass: 'standard', rate: percent, onTop: false, onShipping: true, ...more,
@@ -71,4 +72,51 @@ describe('workOutTax', () => {
     expect(spread(10, [1, 1, 1], 'EUR')).toEqual([3.34, 3.33, 3.33])
     expect(spread(10, [0, 0], 'EUR')).toEqual([0, 0])
   })
+})
+
+describe('taxPaperRows', () => {
+  /** A database holding one paper: answers its reads and keeps its writes. */
+  const paper = (head: Record<string, unknown>, lines: Record<string, unknown>[], rates: Record<string, unknown>[]) => {
+    const writes: unknown[][] = []
+    const query = async (sql: string, params: unknown[] = []) => {
+      if (/^UPDATE/.test(sql)) writes.push([sql.split(' ')[1], ...params])
+      return { rows: /FROM tax_rates/.test(sql) ? rates : /LEFT JOIN products/.test(sql) ? lines : [head] }
+    }
+    return { query, writes }
+  }
+  const store = (country: string, more = {}) => ({ country, isIndia: country === 'IN', taxRegime: 'simple' as const, ...more })
+
+  it('finds the tax in a quotation whose prices hold it, and keeps its total', async () => {
+    const db = paper({ currency: 'EUR', tax_lines: null, state: '' }, [{ id: 'a', amount: '119.0000', tax_class: 'standard' }, { id: 'b', amount: '10.7000', tax_class: 'reduced' }],
+      [{ name: 'VAT', country: 'DE', tax_class: 'standard', rate: '19' }, { name: 'VAT', country: 'DE', tax_class: 'reduced', rate: '7' }])
+    const out = await taxPaperRows(db, 'quotations', 'q1', store('DE', { pricesIncludeTax: true }))
+    expect(out).toMatchObject({ total_amount: 129.7, tax_amount: 19.7, prices_include_tax: true })
+    expect(db.writes).toEqual([['quotations', 'q1', 129.7, JSON.stringify([{ name: 'VAT', rate: 19, taxable: 100, amount: 19 }, { name: 'VAT', rate: 7, taxable: 10, amount: 0.7 }]), true]])
+  })
+
+  it("adds the store's own state tax to a counter sale, line by line", async () => {
+    const db = paper({ currency: 'USD', tax_lines: null, state: 'California' }, [{ id: 'a', amount: 100, tax_class: 'standard' }, { id: 'b', amount: 20, tax_class: 'exempt' }],
+      [{ name: 'Sales tax', country: 'US', region: 'CA', region_name: 'California', tax_class: 'standard', rate: '7.25' }])
+    await taxPaperRows(db, 'cash_sales', 's1', store('US', { pricesIncludeTax: false }))
+    expect(db.writes).toEqual([
+      ['cash_sale_items', 'a', 7.25, 100, 7.25],
+      ['cash_sale_items', 'b', 0, 0, 0],
+      ['cash_sales', 's1', 127.25, JSON.stringify([{ name: 'Sales tax', rate: 7.25, taxable: 100, amount: 7.25 }]), false, 7.25, 100],
+    ])
+  })
+
+  it('leaves an Indian paper alone, and one of a store that charges no tax', async () => {
+    const db = paper({ currency: 'EUR', tax_lines: null }, [{ id: 'a', amount: 1 }], [])
+    expect(await taxPaperRows(db, 'cash_sales', 's1', { ...store('IN'), taxRegime: 'in_gst' })).toBeNull()
+    expect(await taxPaperRows(db, 'quotations', 'q1', { ...store('DE'), taxRegime: 'none' })).toBeNull()
+    expect(db.writes).toEqual([])
+  })
+})
+
+it('paperTax reads the columns: nothing for GST or no tax, what came on top otherwise', () => {
+  const lines = [{ name: 'GST', rate: 5, taxable: 100, amount: 5.1 }, { name: 'QST', rate: 9.975, taxable: 100, amount: 9.98 }]
+  expect(paperTax({ tax_lines: null })).toBeNull()
+  expect(paperTax({ tax_lines: [], prices_include_tax: true })).toBeNull()
+  expect(paperTax({ tax_lines: lines, prices_include_tax: false })).toEqual({ lines, included: false, added: 15.08 })
+  expect(paperTax({ tax_lines: lines, prices_include_tax: true })?.added).toBe(0)
 })

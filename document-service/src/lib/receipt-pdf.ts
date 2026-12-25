@@ -1,4 +1,5 @@
-import { DATE_FORMAT, INDIA_REGION, formatDate } from '@jeffi/i18n'
+import { paperTax } from '@jeffi/gst'
+import { DATE_FORMAT, INDIA_REGION, formatDate, taxLineName } from '@jeffi/i18n'
 import { fmtQty } from './number-display'
 import { addressLine, amountFormat, chargesGst, documentDay, type DocumentRegion } from './doc-region'
 import { docText, documentLocale, type LocaleFields } from './doc-text'
@@ -11,6 +12,8 @@ export interface ReceiptBusinessSettings {
   address: string
   phone: string
   gstin: string
+  /** The seller's VAT or other tax number: printed outside Indian GST. */
+  taxId?: string
   /** The store's country, currency, zone and tax regime; India's when unset. */
   region?: DocumentRegion
 }
@@ -43,6 +46,9 @@ export interface ReceiptOrder extends LocaleFields {
   total_amount: number
   /** ISO 4217 code of every amount; the store's currency when unset. */
   currency?: string | null
+  /** The sale's own columns: the tax of a store abroad that charges one. */
+  tax_lines?: unknown
+  prices_include_tax?: boolean | null
 }
 
 function toWords(n: number): string {
@@ -95,6 +101,7 @@ export async function generateReceiptPDF(
   // Outside Indian GST: no GSTIN or tax rows; amount in words only in rupees.
   const region = business.region ?? INDIA_REGION
   const gst = chargesGst(region)
+  const tax = gst ? null : paperTax(order)
   const currency = order.currency || region.currency
   const inr = currency === INDIA_REGION.currency
   const fmtAmt = amountFormat(currency)
@@ -133,6 +140,7 @@ export async function generateReceiptPDF(
     { text: address, fs: 7, gap: 1 },
     ...(business.phone ? [{ text: `Ph: ${business.phone}`, fs: 7, gap: 1 }] : []),
     ...(business.gstin ? [{ text: `GSTIN: ${business.gstin}`, fs: 7, gap: 1 }] : []),
+    ...(!gst && business.taxId ? [{ text: business.taxId, fs: 7, gap: 1 }] : []),
   ]
 
   const metaLines = [
@@ -168,6 +176,7 @@ export async function generateReceiptPDF(
         ? 1
         : 0
       : (order.cgst_amount > 0 ? 1 : 0) + (order.sgst_amount > 0 ? 1 : 0)) +
+    (tax ? tax.lines.length : 0) +
     1
   const notesH = order.notes ? FS_SM + 6 : 0
   const footerH = 7 + 6 + 2
@@ -246,6 +255,7 @@ export async function generateReceiptPDF(
     draw(address, { align: 'center' }, 7)
     if (business.phone) draw(`${t('receipt.phone')}: ${business.phone}`, { align: 'center' }, 7)
     if (gst && business.gstin) draw(`GSTIN: ${business.gstin}`, { align: 'center' }, 7)
+    if (!gst && business.taxId) draw(`${t('tally.taxId')}: ${business.taxId}`, { align: 'center' }, 7)
 
     ruler(false, 3)
     draw(t('receipt.title'), { align: 'center' }, 9, true)
@@ -341,9 +351,12 @@ export async function generateReceiptPDF(
       }
     }
 
+    if (tax && !tax.included) for (const l of tax.lines) sumRow(taxLineName(l, text.locale), fmtAmt(l.amount))
+
     ruler(false, 1)
     sumRow(t('receipt.total'), money(order.total_amount), true)
     ruler(false, 1)
+    if (tax?.included) for (const l of tax.lines) sumRow(t('paperTax.including', { tax: taxLineName(l, text.locale) }), fmtAmt(l.amount))
 
     y += 2
     // Amount in words is for rupees only.

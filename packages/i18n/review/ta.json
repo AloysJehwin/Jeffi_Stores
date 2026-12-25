@@ -43097,5 +43097,9 @@
   "common.tax.included": "claude (session translation)",
   "common.tax.atCheckout": "claude (session translation)",
   "common.tax.working": "claude (session translation)",
-  "admin.commerce.orders.view.abroad.noTaxRate": "claude (session translation)"
+  "admin.commerce.orders.view.abroad.noTaxRate": "claude (session translation)",
+  "documents.paperTax.tax": "claude (session translation)",
+  "documents.paperTax.net": "claude (session translation)",
+  "documents.paperTax.amount": "claude (session translation)",
+  "documents.paperTax.including": "claude (session translation)"
 }

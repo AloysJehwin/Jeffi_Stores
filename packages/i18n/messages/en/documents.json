@@ -366,5 +366,11 @@
     "invoiceNote": "Paid online via Razorpay (payment {payment}). Thank you for choosing Jeffi Commerce.",
     "placeOfSupply": "Place of supply: outside India. Country of destination: {country}.",
     "inDollars": "{amount} is about {usd} at {rate} to the US dollar."
+  },
+  "paperTax": {
+    "tax": "Tax",
+    "net": "Net amount",
+    "amount": "Tax amount",
+    "including": "Including {tax}"
   }
 }

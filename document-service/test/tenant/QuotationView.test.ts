@@ -139,6 +139,13 @@ function renderIn(region: any, qt: any, items: any[], settings = deSettings) {
 }
 
 describe('QuotationView outside India', () => {
+  it('names the tax the quoted prices hold', () => {
+    const items = [{ description: 'Bench', quantity: 1, unit: 'pcs', rate: 119, amount: 119, gst_rate: 0, discount_pct: 0 }]
+    const html = renderIn(DE, { quote_number: 'Q/DE/2', quote_date: '2026-12-10', status: 'sent', currency: 'EUR', subtotal: 119, total_amount: 119, tax_lines: [{ name: 'VAT', rate: 19, taxable: 100, amount: 19 }], prices_include_tax: true }, items, { ...deSettings, business_vat_id: 'DE123456789' })
+    expect(html).toContain('Tax ID: DE123456789')
+    expect(html).toMatch(/Net amount<\/span><span>€100\.00.*Including VAT 19%<\/span><span>€19\.00/)
+  })
+
   it('a German store: euros, no Indian word, the town line and country, BIC', () => {
     const qt = {
       quote_number: 'Q/DE/1', quote_date: '2026-12-10', status: 'sent', currency: 'EUR',

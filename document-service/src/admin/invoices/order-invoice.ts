@@ -107,6 +107,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       sealUrl: settings.business_seal_url || '',
       city: settings.business_city || '',
       whatsapp: settings.business_whatsapp || '',
+      taxId: settings.business_vat_id || '',
     }
 
     const invoiceOrder: InvoiceOrder = {
@@ -129,6 +130,8 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       shipped_at: order.shipped_at || '',
       destination: [order.city, order.state].filter(Boolean).join(', '),
       currency: order.currency || null,
+      tax_lines: order.tax_lines,
+      prices_include_tax: order.prices_include_tax,
       recipient_locale: order.recipient_locale,
       store_locale: order.store_locale,
     }
@@ -212,6 +215,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
         address: settings.business_address || '',
         phone: settings.business_phone || '',
         gstin: settings.business_gstin || '',
+        taxId: settings.business_vat_id || '',
         region,
       }
 
@@ -228,6 +232,8 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
         is_igst: order.is_igst || false,
         total_amount: parseFloat(order.total_amount),
         currency: order.currency || null,
+        tax_lines: order.tax_lines,
+        prices_include_tax: order.prices_include_tax,
         recipient_locale: order.recipient_locale,
         store_locale: order.store_locale,
       }
