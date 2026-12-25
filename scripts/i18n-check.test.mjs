@@ -5,7 +5,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { checkCatalogs, checkUsage, coverage, pendingReview, scanSources } from './i18n-check.mjs'
-import { accept, missingKeys, readGlossary, readStyle, systemPrompt, termsIn } from './i18n-translate.mjs'
+import { accept, missingKeys, readGlossary, readStyle, renderingsOf, replyTokensPerChar, requestOf, systemPrompt, termsIn } from './i18n-translate.mjs'
 import { parseMessage } from './lib/icu.mjs'
 import { fromIndia, indianTermsIn, treeLike, withOverlay } from './lib/i18n-catalogs.mjs'
 
@@ -129,6 +129,24 @@ test('translates a language from outside India from the overlay English', () => 
   assert.deepEqual([fromIndia({ intl: 'ta-IN' }), fromIndia({ intl: 'de-DE' }), fromIndia({ intl: null })], [true, false, false])
 })
 
+test('a text goes out with its places, and a place may get its own word', () => {
+  const share = { id: 'a1', text: 'Share', keys: [['admin.kit', 'drive.share.share'], ['admin.analytics', 'share']] }
+  assert.deepEqual(requestOf([share]), { a1: { text: 'Share', places: ['admin.kit drive.share.share', 'admin.analytics share'] } })
+  assert.deepEqual(renderingsOf(share, 'Teilen'), ['Teilen', 'Teilen'])
+  assert.deepEqual(renderingsOf(share, { '*': 'Teilen', 1: 'Anteil' }), ['Teilen', 'Anteil'])
+  assert.deepEqual(renderingsOf(share, { 1: 'Anteil' }), [null, 'Anteil'])
+  assert.deepEqual(renderingsOf(share, undefined), [null, null])
+  const left = { id: 'b2', text: '{count} left', keys: [['admin.kit', 'a'], ['admin.kit', 'b']] }
+  assert.deepEqual(renderingsOf(left, { '*': 'noch {count}', 0: 'noch {n}' }), [null, 'noch {count}'])
+  assert.match(systemPrompt('German', 'de', { region: 'DE' }), /"places"/)
+})
+
+test('the estimate goes by the script of a language\'s own name, brackets or not', () => {
+  assert.equal(replyTokensPerChar('Português (Brasil)'), replyTokensPerChar('Deutsch'))
+  const [latin, arabic, hindi, tamil] = ['Español', 'العربية', 'हिन्दी', 'தமிழ்'].map(replyTokensPerChar)
+  assert.ok(latin < arabic && arabic < hindi && hindi < tamil)
+})
+
 test('a glossary\'s $style goes into every prompt, its terms only where the batch uses them', () => {
   const root = repo({ 'packages/i18n/glossary/de.json': { $style: 'Address the shopper with "Sie".', cart: 'Warenkorb', 'incl. VAT': 'inkl. MwSt.', PayPal: 'PayPal' } })
   const glossary = readGlossary(root, 'de')
@@ -137,6 +155,10 @@ test('a glossary\'s $style goes into every prompt, its terms only where the batc
   assert.equal(readStyle(root, 'fr'), '')
   const terms = termsIn(glossary, ['Your Cart', 'Price incl. VAT'])
   assert.deepEqual(terms.map(([term]) => term), ['cart', 'incl. VAT'])
+  assert.deepEqual(termsIn(glossary, ['Abandoned carts']).map(([term]) => term), ['cart'])
+  assert.deepEqual(termsIn(glossary, ['A cartoon', '{cart} saved']), [])
+  const forms = [['batch', ''], ['shelf', ''], ['category', ''], ['dispatch', ''], ['staff', ''], ['store', '']]
+  assert.deepEqual(termsIn(forms, ['3 batches on 2 shelves', 'Categories', 'Dispatched']).map(([term]) => term), ['batch', 'shelf', 'category', 'dispatch'])
   const prompt = systemPrompt('German', 'de', { region: 'DE', style: readStyle(root, 'de'), terms })
   assert.match(prompt, /sells in many countries/)
   assert.match(prompt, /"Sie"/)
@@ -144,11 +166,22 @@ test('a glossary\'s $style goes into every prompt, its terms only where the batc
   assert.doesNotMatch(prompt, /PayPal/)
 })
 
-test('the shipped glossaries hold 60 to 100 terms, a form of address and the names that stay', () => {
+test('a term with a second meaning goes to the model with the sense its rendering is for', () => {
+  const de = { 'packages/i18n/glossary/de.json': { plan: 'Tarif', cart: 'Warenkorb' } }
+  const glossary = readGlossary(repo({ ...de, 'packages/i18n/glossary/senses.json': { plan: "the store's subscription" } }), 'de')
+  const prompt = systemPrompt('German', 'de', { region: 'DE', terms: termsIn(glossary, ['Plan and cart']) })
+  assert.match(prompt, /"plan" as "Tarif" where it means the store's subscription; "cart" as "Warenkorb"\. In any other sense/)
+  assert.doesNotMatch(systemPrompt('German', 'de', { region: 'DE', terms: termsIn(glossary, ['Cart']) }), /any other sense/)
+  assert.throws(() => readGlossary(repo({ ...de, 'packages/i18n/glossary/senses.json': { plans: 'a typo' } }), 'de'), /"plans" is not a term/)
+})
+
+test('the shipped glossaries hold the same shop and merchant terms, a form of address and the names that stay', () => {
   const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..')
+  const terms = readGlossary(root, 'es').map(([term]) => term)
+  assert.ok(terms.length >= 150 && terms.length <= 200, `${terms.length} terms`)
   for (const code of ['es', 'pt', 'fr', 'de', 'id', 'ar']) {
     const glossary = readGlossary(root, code)
-    assert.ok(glossary.length >= 60 && glossary.length <= 110, `${code}: ${glossary.length} terms`)
+    assert.deepEqual(glossary.map(([term]) => term), terms, code)
     assert.ok(readStyle(root, code), `${code}: no $style`)
     for (const name of ['Jeffi', 'PayPal', 'SEPA']) assert.equal(Object.fromEntries(glossary)[name], name, `${code}: ${name}`)
   }
