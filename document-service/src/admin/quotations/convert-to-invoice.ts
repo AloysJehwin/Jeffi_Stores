@@ -420,8 +420,9 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     if (result.invoiceDraft) await lockNewDraft(admin, 'invoice', result.id)
 
     // The invoice stands either way; the answer says whether its mail went.
+    const issued = result.invoice_number
     const mail =
-      !result.saveAsDraft && result.invoice_number && customerEmail
+      !result.saveAsDraft && issued && customerEmail
         ? await mailOutcome(async () => {
             // Fetch the view_token so the invoice link is correct.
             // The store's invoice host serves /<token> (invoice-{slug}. on a tenant). Without a token,
@@ -440,7 +441,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
               ? sendBusinessInvoiceGeneratedEmail(
                   customerEmail,
                   customerName,
-                  result.invoice_number,
+                  issued,
                   result.order_number,
                   result.total,
                   invoiceViewUrl,
@@ -449,7 +450,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
               : sendInvoiceFinalizedEmail(
                   customerEmail,
                   customerName,
-                  result.invoice_number,
+                  issued,
                   result.total,
                   result.order_number,
                   invoiceViewUrl,

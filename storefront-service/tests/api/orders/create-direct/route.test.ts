@@ -1010,7 +1010,7 @@ describe('POST /api/orders/create-direct — shipping zones abroad', () => {
     const row = { address_line1: '12 MG Road', city: 'Mumbai', postal_code: '400001', state: 'Maharashtra', landmark: null }
     const asha = { ...row, id: 'a3', full_name: 'Asha Rao', phone: '+919876543210', address_line2: 'Flat 3' }
     const ravi = { ...row, id: 'a5', full_name: 'Ravi Menon', phone: '+919812345678', address_line2: 'Flat 5' }
-    const answer = client.query.getMockImplementation()!
+    const answer = client.query.getMockImplementation() as (...args: unknown[]) => any
     client.query.mockImplementation(async (sql: string, args?: unknown[]) => (/FROM addresses WHERE user_id/.test(sql) ? { rows: [asha, ravi] } : answer(sql, args)))
     const picked = { fullName: 'Ravi Menon', phone: '+919812345678', addressLine1: '12 MG Road', addressLine2: 'Flat 5', city: 'Mumbai', state: 'Maharashtra', postalCode: '400001' }
     expect((await buy(picked)).status).toBe(200)
