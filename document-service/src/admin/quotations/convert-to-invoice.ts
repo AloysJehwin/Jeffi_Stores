@@ -198,7 +198,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         unit_factor: isCountWithFactor ? factor : null,
         buy_unit: isCustom ? sellUnit : item.buy_unit || null,
         buy_mode: 'unit',
-        mrp: rate,
+        // The invoice prints it as the rate including tax, so it carries the tax as unit_price does.
+        mrp: gstEnabled ? money(rate * (1 + gstRate / 100)) : rate,
         unit_price: gstEnabled ? money(discountedRate * (1 + gstRate / 100)) : money(discountedRate),
         total_price: money(incGstLineTotal),
         taxable_amount: money(exGstLineTotal),

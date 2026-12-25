@@ -514,6 +514,20 @@ describe('POST /api/admin/quotations/[id]/convert-to-invoice', () => {
     expect(ins[1][21]).toBe('JOB') // sold_unit
   })
 
+  it("keeps a GST line's rate including the tax, as the invoice prints it; without GST the quoted rate", async () => {
+    const line = async () => {
+      const client = makeTransactionClient()
+      vi.mocked(withTransaction).mockImplementation(async (fn: any) => fn(client))
+      expect((await POST(postReq({ paymentMode: 'cash' }), { params: Promise.resolve({ id: QUOT_ID }) })).status).toBe(200)
+      const ins = client.query.mock.calls.find((c: any[]) => String(c[0]).includes('INSERT INTO order_items'))!
+      return [ins[1][13], ins[1][14]] // mrp, unit_price
+    }
+    expect(await line()).toEqual([118, 118])
+    flags.gstEnabled = false
+    vi.mocked(queryOne).mockResolvedValueOnce(FINAL_QUOTATION as any).mockResolvedValueOnce(null as any)
+    expect(await line()).toEqual([100, 100])
+  })
+
   it('rejects a custom line whose unit is longer than 10 characters', async () => {
     vi.mocked(queryMany).mockResolvedValue([{ ...CUSTOM_ITEM, unit: 'PERSON-DAYS' }] as any)
     const res = await POST(postReq({ paymentMode: 'cash' }), { params: Promise.resolve({ id: QUOT_ID }) })
