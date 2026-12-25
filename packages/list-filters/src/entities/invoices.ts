@@ -55,6 +55,10 @@ const CASH_SQL: Record<InvoiceKey, FieldSql> = {
 }
 
 const STORE_DAY = (c: string) => `to_char(${c} AT TIME ZONE ${STORE_TZ}, 'YYYY-MM-DD')`
+
+/** A sale before tax. Abroad one made while the store charged no tax has no such figure: it is the total. */
+export const netAmount = (sale: string) =>
+  `CASE WHEN ${sale}.tax_lines IS NULL AND (SELECT public.store_country()) <> 'IN' THEN ${sale}.total_amount ELSE ${sale}.taxable_amount END`
 // Keyset on milliseconds: the batch cursor comes back as a JS Date, which drops microseconds.
 const KEY_AT = (c: string) => `date_trunc('milliseconds', COALESCE(${c}, '-infinity'::timestamptz))`
 
@@ -84,7 +88,7 @@ export const INVOICE_BRANCHES: [FilterBranch<InvoiceKey>, FilterBranch<InvoiceKe
         phone: 'o.customer_phone',
         email: 'o.customer_email',
         gstin: 'o.buyer_gstin',
-        taxable: 'o.taxable_amount',
+        taxable: netAmount('o'),
         cgst: 'o.cgst_amount',
         sgst: 'o.sgst_amount',
         igst: 'o.igst_amount',
@@ -121,7 +125,7 @@ export const INVOICE_BRANCHES: [FilterBranch<InvoiceKey>, FilterBranch<InvoiceKe
         document: 'cs.sale_number',
         customer: 'cs.customer_name',
         phone: 'cs.customer_phone',
-        taxable: 'cs.taxable_amount',
+        taxable: netAmount('cs'),
         cgst: 'cs.cgst_amount',
         sgst: 'cs.sgst_amount',
         igst: 'cs.igst_amount',
