@@ -233,7 +233,7 @@ export async function getCustomerSegments(scope?: FilterScope): Promise<Breakdow
         o.last_order_at
       FROM users u
       LEFT JOIN (SELECT o.user_id, ${customerTotals('o')} FROM orders o GROUP BY o.user_id) o ON o.user_id = u.id
-      WHERE u.is_guest = false${sc.sql}
+      WHERE u.is_guest = false AND u.user_type IS DISTINCT FROM 'service_account'${sc.sql}
     )
     SELECT
       COUNT(*) FILTER (WHERE ltv >= 50000)::int AS vip,
@@ -268,7 +268,7 @@ export async function getCustomerChannelMix(scope?: FilterScope): Promise<Breakd
     `
     SELECT notification_channel AS channel, COUNT(*)::int AS count
     FROM users
-    WHERE is_guest = false${sc.sql}
+    WHERE is_guest = false AND user_type IS DISTINCT FROM 'service_account'${sc.sql}
     GROUP BY notification_channel
   `,
     sc.params

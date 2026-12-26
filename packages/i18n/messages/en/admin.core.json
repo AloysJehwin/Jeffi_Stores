@@ -2141,6 +2141,7 @@
       "order_delivered": "Order delivered",
       "order_shipped": "Order shipped",
       "order_cancelled": "Order cancelled",
+      "edd_update": "Delivery date update",
       "inbound": "Inbound",
       "provisioning_alert": "Setup alert",
       "automation": "Automation",

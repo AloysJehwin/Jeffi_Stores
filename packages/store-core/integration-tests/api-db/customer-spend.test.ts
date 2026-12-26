@@ -123,6 +123,8 @@ describe.skipIf(!API_DB_ENABLED)('what a customer spent, everywhere (real DB)', 
     const { getCrmDashboardData } = await import('@/lib/shared/admin-crm')
     const { getCrmInsights } = await import('@/lib/shared/crm-insights')
     const { getCustomerSegments } = await import('@/lib/queries/analytics')
+    const { queryCustomers } = await import('@/lib/queries/customers')
+    const { CUSTOMERS_ENTITY } = await import('@/lib/filters/entities/customers')
     const day = async (back: number) => (await sql(`SELECT to_char((NOW() AT TIME ZONE public.store_tz())::date - $1::int, 'YYYY-MM-DD') AS d`, [back]))[0].d as string
     const crm = await getCrmOverview({ from: await day(29), to: await day(0) })
     expect(Object.fromEntries(crm.topCustomers.map(t => [t.id, t.ltv]))).toEqual({ [lina]: 36000, [ida]: 60000 })
@@ -132,6 +134,10 @@ describe.skipIf(!API_DB_ENABLED)('what a customer spent, everywhere (real DB)', 
     expect([older.segments.vip, older.segments.loyal]).toEqual([1, 1])
     const chart = Object.fromEntries((await getCustomerSegments()).map(s => [s.label, s.value]))
     expect([chart.VIP, chart.Loyal]).toEqual([1, 1])
+    // The chart's shares are of the list's customers, so it counts the same people: no service account.
+    await customer('Robot', 'service_account')
+    const { customers } = await queryCustomers(normalizeQuery(CUSTOMERS_ENTITY, { segment: 'lead' }), { limit: 5000 })
+    expect((await getCustomerSegments()).find(s => s.label === 'Lead')!.value).toBe(customers.length)
     const insights = await getCrmInsights({ range: '30d', segment: 'all' })
     expect([insights.economics.totalValue, insights.economics.paidOrders]).toEqual([96000, 7])
   })
