@@ -8,8 +8,13 @@ import { CollapsibleCard, FieldGrid, Row } from './CollapsibleCard'
 import { SubscriptionDetails } from './SubscriptionDetails'
 import { GREEN, ORANGE, RED, listOrNull } from './product-view'
 import { ownerRibbon } from '@/lib/catalog/ribbon'
+import { CONDITION_KEYS, PACKAGE_TYPE_KEYS, SHIPPING_CLASS_KEYS } from '@/lib/catalog/product-codes'
 
 const money = (f: Formatters, v: unknown) => (v != null ? f.money(Number(v)) : null)
+// The form's word for a stored code, an unknown code as it is. i18n-keys: admin.commerce.productForm.lifecycle.*
+// i18n-keys: admin.commerce.productForm.packageTypes.* i18n-keys: admin.commerce.productForm.logistics.*
+const word = (t: (key: string) => string, keys: Record<string, string>, base: string, v: unknown) =>
+  typeof v === 'string' && keys[v] ? t(`${base}.${keys[v]}`) : (v as string | null)
 const day = (f: Formatters, v: unknown) => (v ? f.date(v as string, { day: 'numeric', month: 'numeric', year: 'numeric' }) : null)
 
 function Details({ p }: { p: any }) {
@@ -31,7 +36,7 @@ function Details({ p }: { p: any }) {
         <Row label={t('products.view.fields.brandPartNo')} value={p.brand_part_number} mono />
         <Row label={t('products.view.fields.variantType')} value={p.variant_type} />
         <Row label={t('products.view.fields.subVariantType')} value={p.sub_variant_type} />
-        <Row label={t('products.view.fields.condition')} value={p.condition} />
+        <Row label={t('products.view.fields.condition')} value={word(t, CONDITION_KEYS, 'productForm.lifecycle', p.condition)} />
         <Row label={t('products.view.fields.grade')} value={p.grade} />
         <Row label={t('products.view.fields.slug')} value={p.slug} mono wide />
       </FieldGrid>
@@ -73,10 +78,10 @@ function StockShipping({ p }: { p: any }) {
             }
           />
         )}
-        <Row label={t('products.view.fields.packageType')} value={p.package_type} />
+        <Row label={t('products.view.fields.packageType')} value={word(t, PACKAGE_TYPE_KEYS, 'productForm.packageTypes', p.package_type)} />
         <Row label={t('products.view.fields.handlingDays')} value={p.handling_days} />
         <Row label={t('products.view.fields.extraDeliveryDays')} value={p.extra_delivery_days} />
-        <Row label={t('products.view.fields.shippingClass')} value={p.shipping_class} />
+        <Row label={t('products.view.fields.shippingClass')} value={word(t, SHIPPING_CLASS_KEYS, 'productForm.logistics', p.shipping_class)} />
         <Row label={t('products.view.fields.volumetricWeightG')} value={p.volumetric_weight_grams} />
         {p.is_oversized && <Row label={t('products.view.fields.oversized')} value={t('products.view.yes')} />}
         <Row label={t('products.view.fields.countryOfOrigin')} value={p.country_of_origin} />

@@ -62,6 +62,7 @@ import { lockHeaders, type DraftLockState } from '@/lib/client/draft-lock-client
 import MergeDialog from '@/components/admin/drafts/MergeDialog'
 import { ProductAddonsEditor, ProductAddonsHiddenInput, useProductAddons } from './product-form/ProductAddonsEditor'
 import { AiInsightsPanel, ExtraFieldsGroup, FaqEditor, type FaqRow } from './product-form/ProductExtraSections'
+import { PACKAGE_TYPE_KEYS } from '@/lib/catalog/product-codes'
 import MediaManager, { type MediaVariant } from './product-form/MediaManager'
 import { usePackageTypeOptions } from './product-form/usePackageTypeOptions'
 import ChannelsTab from './product-form/ChannelsTab'
@@ -251,18 +252,6 @@ const UNIT_UNITS = ['pcs', 'pair', 'set', 'box', 'pack', 'roll', 'sheet']
 // Razorpay-backable billing intervals (no 'daily' — Razorpay needs period>=weekly).
 const SUBSCRIPTION_INTERVALS = ['weekly', 'monthly', 'quarterly', 'yearly']
 // Message key (productForm.packageTypes) of each package type.
-const PACKAGE_TYPE_KEYS: Record<string, string> = {
-  flat_poly_auto: 'flatPolyAuto',
-  flat_poly_s: 'flatPolyS',
-  flat_poly_m: 'flatPolyM',
-  flat_poly_l: 'flatPolyL',
-  flat_poly_xl: 'flatPolyXl',
-  drill_bit_tube: 'drillBitTube',
-  drill_bit_set_case: 'drillBitSetCase',
-  corrugated_box: 'corrugatedBox',
-  long_tube: 'longTube',
-}
-
 function getUnitOptions(_pricing_type: string) {
   return UNIT_UNITS
 }
