@@ -79,8 +79,15 @@ export async function getScopedPost(tenantId: string | null, id: string): Promis
 }
 
 const EDITABLE = ['draft', 'pending', 'failed', 'cancelled']
+// What an approver saw: a change to any of it sends an approved post back for approval, unless the editor may approve.
+const APPROVED_CONTENT = ['caption', 'hashtags', 'title', 'link_url', 'image_url', 'image_urls', 'video_url', 'product_tags', 'scheduled_at']
 
-export async function editPost(tenantId: string | null, id: string, patch: z.infer<typeof EditSchema>): Promise<ScheduledSocialPost | null> {
+export async function editPost(
+  tenantId: string | null,
+  id: string,
+  patch: z.infer<typeof EditSchema>,
+  opts: { mayApprove?: boolean } = {}
+): Promise<ScheduledSocialPost | null> {
   const cols: Record<string, unknown> = {
     caption: patch.caption,
     hashtags: patch.hashtags,
@@ -100,6 +107,8 @@ export async function editPost(tenantId: string | null, id: string, patch: z.inf
     args.push(v)
     sets.push(`${k} = $${args.length}`)
   }
+  if (!opts.mayApprove && APPROVED_CONTENT.some(k => cols[k] !== undefined))
+    sets.push(`approval_status = CASE WHEN approval_status = 'approved' THEN 'pending' ELSE approval_status END`)
   const s = scoped(tenantId, args.length + 1)
   const r = await controlPlanePool().query(
     `UPDATE scheduled_social_posts SET ${sets.join(', ')} WHERE id = $1 AND ${s.sql} AND status = ANY($${args.length + 1 + s.args.length}) RETURNING *`,
@@ -118,12 +127,14 @@ export async function cancelPost(tenantId: string | null, id: string): Promise<b
   return (r.rowCount ?? 0) > 0
 }
 
-/** A failed or cancelled post back in the queue now, with a fresh set of attempts. */
+/** A failed or cancelled post back in the queue, with a fresh set of attempts: a failed one now, a cancelled one at the
+ *  time it was planned for. A rejected one waits for approval again, as the publisher takes only approved posts. */
 export async function retryPost(tenantId: string | null, id: string): Promise<boolean> {
   const s = scoped(tenantId, 2)
   const r = await controlPlanePool().query(
     `UPDATE scheduled_social_posts SET status = 'pending', attempts = 0, last_error = NULL, next_attempt_at = NULL,
-       scheduled_at = LEAST(scheduled_at, now()), updated_at = now()
+       scheduled_at = CASE WHEN status = 'failed' THEN LEAST(scheduled_at, now()) ELSE scheduled_at END,
+       approval_status = CASE WHEN approval_status = 'rejected' THEN 'pending' ELSE approval_status END, updated_at = now()
      WHERE id = $1 AND ${s.sql} AND status IN ('failed','cancelled') AND COALESCE(last_error, '') <> 'Deleted from Instagram'`,
     [id, ...s.args]
   )
