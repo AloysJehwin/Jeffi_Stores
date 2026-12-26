@@ -394,12 +394,23 @@ export default function ReturnReview({ orderId, returnRequest, replacementOrderN
       {returnRequest.items && returnRequest.items.length > 0 && (
         <div>
           <p className="text-sm text-foreground-secondary mb-2">
-            {t('orders.returnReview.itemsReturned')} ·{' '}
-            <span className="font-medium text-foreground">
-              {t('orders.returnReview.refundTotal', {
-                amount: money(withdrawal ? withdrawal.amount : Math.min(returnRequest.items.reduce((s, i) => s + parseFloat(String(i.refund_amount)), 0), orderTotal)),
-              })}
-            </span>
+            {returnRequest.type === 'replacement' ? (
+              // Nothing goes back on a replacement: the goods' value, as the Replacements page gives it.
+              t.rich('replacements.card.items', {
+                count: returnRequest.items.length,
+                amount: money(returnRequest.items.reduce((s, i) => s + parseFloat(String(i.refund_amount)), 0)),
+                total: chunks => <span className="font-medium text-foreground">{chunks}</span>,
+              })
+            ) : (
+              <>
+                {t('orders.returnReview.itemsReturned')} ·{' '}
+                <span className="font-medium text-foreground">
+                  {t('orders.returnReview.refundTotal', {
+                    amount: money(withdrawal ? withdrawal.amount : Math.min(returnRequest.items.reduce((s, i) => s + parseFloat(String(i.refund_amount)), 0), orderTotal)),
+                  })}
+                </span>
+              </>
+            )}
           </p>
           {withdrawal && withdrawal.delivery > 0 && (
             <p className="text-sm text-foreground-muted mb-2">{t('orders.returnReview.wholeWithdrawal', { delivery: money(withdrawal.delivery) })}</p>
