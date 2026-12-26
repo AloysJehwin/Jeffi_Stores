@@ -1,4 +1,4 @@
-import { getStateCode, stateFromCode, supplyStateCode } from '@jeffi/gst'
+import { getStateCode, gstinStateCode, stateFromCode, supplyStateCode } from '@jeffi/gst'
 import type { InvoiceBuyerAddress, InvoiceOrder, InvoiceOrderItem } from './invoice-pdf'
 import { separateBilling } from './billing-address'
 import { correctedAt, isRegistered } from './invoice-correction'
@@ -15,6 +15,9 @@ export function placeOfSupplyOf(o: any): string {
   if (!code) return ''
   return [o.state, bill!.state].find(s => s && getStateCode(s) === code) || stateFromCode(code).replace(/ And /g, ' and ')
 }
+
+/** The block that names it: the buyer's when the buyer's GSTIN decided it, else the consignee's, where the goods go. */
+export const placeOfSupplyBlock = (o: any): 'buyer' | 'consignee' => (gstinStateCode(o.buyer_gstin) ? 'buyer' : 'consignee')
 
 /** The order's row, its delivery address joined as columns. */
 export const invoiceOrderOf = (o: any): InvoiceOrder => ({
@@ -37,6 +40,7 @@ export const invoiceOrderOf = (o: any): InvoiceOrder => ({
   is_igst: o.is_igst || false,
   buyer_gstin: o.buyer_gstin || null,
   place_of_supply: placeOfSupplyOf(o),
+  place_of_supply_block: placeOfSupplyBlock(o),
   order_date: o.created_at,
   shipped_at: o.shipped_at || '',
   estimated_delivery_date: o.estimated_delivery_date || null,

@@ -179,21 +179,11 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     const effectivePriceInclGst =
       negotiatedPriceMap[item.id] ?? (item.requested_price ? Number(item.requested_price) : null)
 
-    if (effectivePriceInclGst != null) {
-      // Price is incl-GST — convert to ex-GST for quotation line item calculation.
-      const effectiveExGst = effectivePriceInclGst / (1 + gstRate / 100)
-
-      if (baseRateExGst > 0 && effectiveExGst < baseRateExGst) {
-        // Negotiated price is below MRP — back-calculate the discount %
-        discountPct = Math.round((1 - effectiveExGst / baseRateExGst) * 100 * 100) / 100
-      } else if (baseRateExGst > 0) {
-        // Negotiated price is at or above MRP — use MRP as rate, show business discount
-        discountPct = businessDiscPct
-      } else {
-        // No MRP on file — use effective price as rate, show business discount
-        baseRateExGst = effectiveExGst
-        discountPct = businessDiscPct
-      }
+    // A price agreed (incl. GST, per selling unit) is the rate itself, charged to the paisa: below the MRP, at or above it, or with none, no discount on top.
+    const agreedExGst = effectivePriceInclGst != null ? effectivePriceInclGst / (1 + gstRate / 100) : null
+    if (agreedExGst != null) {
+      baseRateExGst = agreedExGst
+      discountPct = 0
     } else {
       discountPct = businessDiscPct
       // No list price and no price asked for: what the shop sells it at, less the buyer's own discount.
@@ -210,8 +200,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     // Stored as every quotation line is, a pack's rate per piece and its factor: the invoice multiplies by the factor.
     const pack = unitFactor > 1 && (item.unit_dimension ?? 'count') === 'count' ? unitFactor : 1
     const rate = pack > 1 ? Math.round((baseRateExGst / pack) * 10000) / 10000 : baseRateExGst
-    // Whole yen in a JPY store, as the quote's own lines and the invoice it converts to.
-    const amount = roundStoreLine(lineItemExGst(qty * pack, rate, discountPct), region.currency)
+    // Whole yen in a JPY store, as the quote's own lines and the invoice it converts to; a price agreed as agreed, not as its piece rate kept to four places.
+    const amount = roundStoreLine(agreedExGst != null ? lineItemExGst(qty, agreedExGst, 0) : lineItemExGst(qty * pack, rate, discountPct), region.currency)
     const itemCgst = (amount * (gstRate / 2)) / 100
     const itemSgst = (amount * (gstRate / 2)) / 100
 

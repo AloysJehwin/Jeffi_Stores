@@ -153,7 +153,10 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       // so the invoice line is priced on baseQty too — quote total == invoice total.
       const baseQty = isCountWithFactor ? rawQty * factor : rawQty
       const rate = parseFloat(item.rate)
-      const exGstLineTotal = roundStoreLine(lineItemExGst(baseQty, rate, parseFloat(item.discount_pct) || 0), currency)
+      const priced = lineItemExGst(baseQty, rate, parseFloat(item.discount_pct) || 0)
+      // The line's own amount where its rate, kept to four places, can't give it back (a price agreed per unit): the quote's total is charged.
+      const stored = parseFloat(item.amount)
+      const exGstLineTotal = roundStoreLine(Math.abs(stored - priced) >= 0.0001 ? stored : priced, currency)
       const gstRate = gstEnabled && chargesGst(region) ? lineGstRate(item.gst_rate) : 0
 
       let cgst = 0,

@@ -107,8 +107,10 @@ export interface InvoiceOrder extends LocaleFields {
   igst_amount: number
   is_igst: boolean
   buyer_gstin: string | null
-  /** One place of supply for both blocks (placeOfSupplyOf); unset, each prints its own state. */
+  /** With a buyer billed apart, the paper's one place of supply (placeOfSupplyOf), printed only in the block it was taken
+   *  from (placeOfSupplyBlock); unset, each block prints its own state. */
   place_of_supply?: string
+  place_of_supply_block?: 'buyer' | 'consignee'
   order_date?: string
   payment_mode?: string
   /** India: the documents key naming how it was paid or is to be paid (invoiceDispatch), printed over payment_mode. */
@@ -218,7 +220,7 @@ function renderAddressBlock(
   startY: number,
   gst = true,
   home: string = INDIA_REGION.country,
-  place = ''
+  place: string | null = ''
 ): number {
   let y = startY
   doc
@@ -275,8 +277,12 @@ function renderAddressBlock(
     doc.text(field(text, text.t('tally.phone'), '            ', addr.phone), LM + 3, y, { width: pw * 0.55 - 6 })
     y += text.local ? 11 : 9
   }
-  doc.text(field(text, text.both('tally.placeOfSupply'), '  ', place || addr.state), LM + 3, y, { width: pw * 0.55 - 6 })
-  y += text.local ? 13 : 11
+  // Its own state, the paper's one place of supply, or none (null) where the other block names it.
+  if (place !== null) {
+    doc.text(field(text, text.both('tally.placeOfSupply'), '  ', place || addr.state), LM + 3, y, { width: pw * 0.55 - 6 })
+    y += text.local ? 11 : 9
+  }
+  y += 2
   drawRect(doc, LM, startY, pw, y - startY)
   return y
 }
@@ -514,13 +520,17 @@ export async function generateInvoicePDF(
       y += ewbRowH
     }
 
+    // A buyer billed apart: one place of supply, in the block it was taken from (a digital order's only block).
+    const placeIn = (block: 'consignee' | 'buyer') =>
+      !order.place_of_supply ? '' : block === (allDigital ? 'buyer' : order.place_of_supply_block || 'consignee') ? order.place_of_supply : null
+
     // An all-digital order is never shipped, so it has no consignee — only the bill-to party.
     if (!allDigital) {
-      y = renderAddressBlock(doc, text, t('tally.consignee'), buyerAddress, order.buyer_gstin, LM, pw, y, gst, region.country, order.place_of_supply)
+      y = renderAddressBlock(doc, text, t('tally.consignee'), buyerAddress, order.buyer_gstin, LM, pw, y, gst, region.country, placeIn('consignee'))
     }
 
     const billAddr = billingAddress || buyerAddress
-    y = renderAddressBlock(doc, text, t('tally.buyer'), billAddr, order.buyer_gstin, LM, pw, y, gst, region.country, order.place_of_supply)
+    y = renderAddressBlock(doc, text, t('tally.buyer'), billAddr, order.buyer_gstin, LM, pw, y, gst, region.country, placeIn('buyer'))
 
     const pageH = 841.89
     const bottomMargin = 28
