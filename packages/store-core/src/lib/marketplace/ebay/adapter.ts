@@ -11,6 +11,8 @@ import { pushPriceQuantity } from './pricing'
 import type { SkuRow } from './listing'
 import { CANCEL_REASONS, ebayAfterSale, returnEvent, returnInfoOf, type AfterSale, type CancelReason, type EbayReturn } from './after-sale'
 import { parseSites } from './config'
+import { assertNoSigningNeeded, ebayMoney, type EbaySettlementRow } from './money'
+import { limitLeft, sellerIdentity, sellingLimit, type SellingLimit } from './limits'
 
 // eBay as a marketplace: the store's own app keys, orders polled (notices only make it sooner), our own
 // courier, listing through the Inventory API, after-sale through GraphQL, money through Finances.
@@ -42,6 +44,10 @@ export type EbayAdapter = Omit<MarketplaceAdapter, 'channel' | 'normalize'> & {
   verifyNotice(rawBody: string, signatureHeader: string | null): Promise<boolean>
   /** Cancellations and returns on a site (the store's first site when none is named). */
   afterSale(site?: string): AfterSale
+  money(): ReturnType<typeof ebayMoney>
+  settlements(range: { from: string; to: string }): Promise<EbaySettlementRow[]>
+  /** The monthly selling limit and what is left, given what the store has listed. */
+  limits(used?: { quantity: number; amount: number }): Promise<{ limit: SellingLimit | null; left: ReturnType<typeof limitLeft> | null }>
 }
 
 const defaultStanding = async (): Promise<StoreStanding> => ({ storeCurrency: 'USD', storeCountry: 'US', lutOnFile: false })
@@ -164,6 +170,22 @@ export function ebayAdapter(creds: Pick<MarketplaceCreds, 'mode' | 'fields'>, op
     },
 
     afterSale,
+
+    money: () => ebayMoney(client, mainSite),
+
+    async settlements(range) {
+      // Only a seller registered outside the UK and EU can read money without signed calls.
+      assertNoSigningNeeded((await sellerIdentity(client).catch(() => null))?.country ?? null)
+      const m = ebayMoney(client, mainSite)
+      const rows: EbaySettlementRow[] = []
+      for (const p of await m.payouts(range)) rows.push(...(await m.transactions(p.payoutId)))
+      return rows
+    },
+
+    async limits(used) {
+      const limit = await sellingLimit(client)
+      return { limit, left: limit && used ? limitLeft(limit, used) : null }
+    },
 
     async ack() {},
 

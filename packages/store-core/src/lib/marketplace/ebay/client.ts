@@ -1,5 +1,6 @@
 import { MarketplaceApiError, marketplaceRequest } from '../http'
 import { EBAY_API_HOST, EBAY_ERRORS, EBAY_HOSTS, EBAY_PACE_PER_SECOND, EBAY_TEXT_ERRORS, type EbayEnv } from './config'
+import { countCall } from './limits'
 
 // Calls to eBay with the store's token: paced per store and API, 429/5xx retried with backoff (Retry-After
 // honoured), one token refresh on a 401, and every refusal turned into a sentence staff can act on.
@@ -108,6 +109,7 @@ export function ebayClient(opts: EbayClientOptions): EbayClient {
     const headers: Record<string, string> = { ...call.headers }
     if (call.site) headers['X-EBAY-C-MARKETPLACE-ID'] = call.site
     if (call.language) headers['Content-Language'] = call.language
+    countCall(opts.paceKey, call.api)
     try {
       return await marketplaceRequest({
         url: ebayUrl(opts.env, call),
@@ -147,6 +149,7 @@ export function ebayClient(opts: EbayClientOptions): EbayClient {
     },
     async graphql({ query, variables, site, operation }) {
       let res: Response
+      countCall(opts.paceKey, `graphql:${operation}`)
       try {
         res = await marketplaceRequest({
           url: EBAY_HOSTS[opts.env].graphql,
