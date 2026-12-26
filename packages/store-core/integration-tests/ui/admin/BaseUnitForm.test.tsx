@@ -85,7 +85,9 @@ describe('BaseUnitRow', () => {
   it('shows the label and the per-unit price only when valid', () => {
     const { rerender } = render(<BaseUnitRow {...rowProps} unit={unit({ display_label: 'Box of 12' })} basePrice="1200" />)
     expect(screen.getByText('Box of 12')).toBeInTheDocument()
-    expect(screen.getByText(/₹1,200\.00 \/ box/)).toBeInTheDocument()
+    // Typed for one piece: the box costs twelve times that, as it does in the shop.
+    expect(screen.getByText('₹14,400.00 / box')).toBeInTheDocument()
+    expect(screen.getByText(/₹1,200\.00 per piece/)).toBeInTheDocument()
     expect(screen.getByTitle('Product selling price (incl. GST) per BASE unit')).toBeInTheDocument()
     rerender(<BaseUnitRow {...rowProps} isVariantScope unit={unit()} basePrice="1200" />)
     expect(screen.getByTitle('Variant selling price (incl. GST) per BASE unit')).toBeInTheDocument()
@@ -93,6 +95,16 @@ describe('BaseUnitRow', () => {
       rerender(<BaseUnitRow {...rowProps} unit={unit()} basePrice={bad as any} />)
       expect(screen.queryByText(/Price \(incl\. GST\)/)).toBeNull()
     }
+  })
+
+  it('prices a unit that holds one as typed, and a measured one by what it measures', () => {
+    const { rerender } = render(<BaseUnitRow {...rowProps} unit={unit({ unit: 'pc', factor: 1 })} basePrice="1200" />)
+    expect(screen.getByText('₹1,200.00 / pc')).toBeInTheDocument()
+    expect(screen.queryByText(/per piece/)).toBeNull()
+    const sheet = { custom_unit: true, length: 1.2, width: 2.4, dim_unit: 'm' }
+    rerender(<BaseUnitRow {...rowProps} unit={unit({ unit: 'sheet', dimension: 'area', factor: '2.880000', conversion_meta: sheet })} basePrice="100" />)
+    expect(screen.getByText('₹288.00 / sheet')).toBeInTheDocument()
+    expect(screen.getByText(/₹100\.00 per m²/)).toBeInTheDocument()
   })
 
   it('Edit calls onEdit; an inherited unit offers Override instead', () => {
@@ -125,7 +137,8 @@ describe('BaseUnitRow', () => {
   it('abroad names the price without GST, in the store\'s currency', () => {
     region = GERMANY
     render(<BaseUnitRow {...rowProps} unit={unit()} basePrice="1200" />)
-    expect(screen.getByText(/€1,200\.00 \/ box/)).toBeInTheDocument()
+    expect(screen.getByText('€14,400.00 / box')).toBeInTheDocument()
+    expect(screen.getByText(/€1,200\.00 per piece/)).toBeInTheDocument()
     expect(screen.queryByTitle(/GST/)).toBeNull()
     expect(screen.queryByText(/GST|₹/)).toBeNull()
   })

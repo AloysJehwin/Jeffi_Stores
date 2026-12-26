@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react'
 
 // Focused harness: the form's hooks and heavy sub-components are mocked; validation, the save
 // request and the draft/lock notice are the real component.
@@ -35,7 +35,22 @@ vi.mock('@/components/admin/ImageUpload', () => ({ default: () => <div data-test
 vi.mock('@/components/admin/ImageGalleryEditor', () => ({ default: () => null }))
 vi.mock('@/components/admin/GalleryPicker', () => ({ default: () => null }))
 vi.mock('@/components/admin/ProductSupplierList', () => ({ default: () => null }))
-vi.mock('@/components/admin/UnitsManager', () => ({ default: () => null }))
+// The units part of each variant and sub-variant hands over the set given here for its id.
+const unitSets = vi.hoisted(() => ({ of: {} as Record<string, any> }))
+vi.mock('@/components/admin/UnitsManager', async () => {
+  const { useEffect } = await import('react')
+  return {
+    default: ({ variantId, subVariantId, onLoaded }: any) => {
+      const id = subVariantId ?? variantId
+      useEffect(() => {
+        if (unitSets.of[id]) onLoaded(unitSets.of[id])
+      }, [id])
+      return id ? <div>units part of {id}</div> : null
+    },
+  }
+})
+const screenIs = vi.hoisted(() => ({ phone: false }))
+vi.mock('@/hooks/useIsMobile', () => ({ useIsMobile: () => screenIs.phone }))
 vi.mock('@/components/admin/DigitalFilesPanel', () => ({ default: () => null }))
 vi.mock('@/components/admin/ai/AiMediaButton', () => ({ default: () => null }))
 vi.mock('@/components/admin/drafts/MergeDialog', () => ({ default: () => null }))
@@ -202,6 +217,96 @@ describe('ProductForm draft and lock notices', () => {
     expect(notice()!.parentElement).toHaveTextContent("Your store can't take an online payment yet, so shoppers can't order digital products.")
     rerender(<ProductForm {...base} action={vi.fn()} productId="p1" product={digital} />)
     expect(notice()).toBeNull()
+  })
+})
+
+describe("ProductForm: what a variant's card says about its units", () => {
+  const row = (o: any) => ({ stock_status: 'In Stock', pricing_type: 'unit', price: 23.6, price_ex_gst: 20, mrp: 23.6, mrp_ex_gst: 20, is_active: true, sub_variants: [], ...o })
+  const subs = [
+    { id: 's1', sub_variant_name: '20 mm', price: 5, mrp: 5, stock_status: 'In Stock' },
+    { id: 's2', sub_variant_name: '40 mm', price: 6, mrp: 6, stock_status: 'In Stock' },
+  ]
+  const product = {
+    name: 'Hex bolt', sku: 'HB-1', base_price: 23.6, gst_percentage: '18', has_variants: true,
+    product_variants: [row({ id: 'v1', sku: 'HB-M6', variant_name: 'M6' }), row({ id: 'v2', sku: 'HB-M8', variant_name: 'M8' }), row({ id: 'v3', sku: 'HB-M10', variant_name: 'M10', sub_variant_type: 'Length', sub_variants: subs })],
+  }
+  const unit = (o: any = {}) => ({ id: 'u1', unit: 'box', factor: '10.000000', dimension: 'count', is_base: true, display_label: null, conversion_meta: null, min_qty: 1, max_qty: null, qty_step: 1, ...o })
+  let wentTo: string | null
+
+  beforeEach(() => {
+    wentTo = null
+    unitSets.of = {
+      v1: { from: 'product', units: [unit()] },
+      v2: { from: 'own', units: [unit({ factor: 25 }), unit({ id: 'u2', unit: 'dozen', factor: 12, is_base: false })] },
+      v3: { from: 'product', units: [unit()] },
+      s1: { from: 'variant', units: [unit()] },
+      s2: { from: 'own', units: [unit({ unit: 'm', factor: 1, dimension: 'length' })] },
+    }
+    fetchMock.mockImplementation(async (url: string) => ({ ok: true, json: async () => (/sub-variants$/.test(url) ? { sub_variants: url.includes('/v3/') ? subs : [] } : { suppliers: [], locations: [], images: [] }) }))
+    Element.prototype.scrollIntoView = function () {
+      wentTo = this.getAttribute('data-units-of')
+    }
+  })
+  afterEach(() => {
+    screenIs.phone = false
+  })
+
+  const open = (tab = 'Variants') => {
+    render(<ProductForm {...base} action={vi.fn()} productId="p1" product={product} />)
+    fireEvent.click(screen.getByRole('tab', { name: new RegExp(`^${tab}`) }))
+  }
+  const card = (id: string) => within(document.querySelector<HTMLElement>(`[data-variant-card="${id}"]`)!)
+  const subCard = (id: string) => within(document.querySelector<HTMLElement>(`[data-sub-variant-card="${id}"]`)!)
+
+  it("a variant without units of its own sells in the product's, and leads to where it gets its own", async () => {
+    open()
+    expect(await card('v1').findByText("Sells in the product's units · ₹236.00 per box · ₹23.60 per piece")).toBeInTheDocument()
+    fireEvent.click(card('v1').getByRole('button', { name: 'Set its own units' }))
+    expect(wentTo).toBe('v1')
+    expect(card('v1').getByText('units part of v1')).toBeInTheDocument()
+  })
+
+  it('a variant with units of its own names them, and says which price the typed one is', async () => {
+    open()
+    expect(await card('v2').findByText('Box of 25 pieces · Dozen (12 pieces) · ₹590.00 per box · ₹23.60 per piece')).toBeInTheDocument()
+    expect(card('v2').getByRole('button', { name: 'Edit unit' })).toBeInTheDocument()
+    // Typed for one piece, not for one box.
+    expect(card('v2').getByText('1 piece')).toBeInTheDocument()
+    expect(card('v2').queryByText('1 box')).toBeNull()
+  })
+
+  it('a sub-variant says it on its own card, also while it is being edited', async () => {
+    open('Sub-variants')
+    expect(await subCard('s1').findByText("Sells in the variant's units · ₹50.00 per box · ₹5.00 per piece")).toBeInTheDocument()
+    expect(await subCard('s2').findByText('Per metre')).toBeInTheDocument()
+    expect(subCard('s2').getByText('Per BASE unit (metre). Click Edit to change.')).toBeInTheDocument()
+    fireEvent.click(subCard('s2').getByRole('button', { name: 'Edit' }))
+    expect(subCard('s2').queryByText('units part of s2')).toBeNull()
+    expect(subCard('s2').getByText('Per metre')).toBeInTheDocument()
+  })
+
+  it('on a phone the card says it too, and its units open in place', async () => {
+    screenIs.phone = true
+    open()
+    const cards = within(document.querySelector<HTMLElement>('[data-pf-tab="variants"] .md\\:hidden')!)
+    expect(await cards.findByText("Sells in the product's units · ₹236.00 per box · ₹23.60 per piece")).toBeInTheDocument()
+    // Only the list on screen loads them.
+    expect(screen.getAllByText('units part of v1')).toHaveLength(1)
+    const part = cards.getByText('units part of v1').closest('[hidden]')!
+    const [set] = cards.getAllByRole('button', { name: 'Set its own units' })
+    expect(set).toHaveAttribute('aria-expanded', 'false')
+    fireEvent.click(set)
+    expect(part).not.toHaveAttribute('hidden')
+    fireEvent.click(cards.getByRole('button', { name: 'Close' }))
+    expect(part).toHaveAttribute('hidden')
+  })
+
+  it('a variant that is not saved yet will sell in the units of the product', async () => {
+    open()
+    fireEvent.click(screen.getByRole('button', { name: '+ Add variant' }))
+    const added = [...document.querySelectorAll<HTMLElement>('[data-variant-card]')].at(-1)!
+    expect(within(added).getByText("Sells in the product's units")).toBeInTheDocument()
+    expect(within(added).queryByRole('button', { name: 'Set its own units' })).toBeNull()
   })
 })
 

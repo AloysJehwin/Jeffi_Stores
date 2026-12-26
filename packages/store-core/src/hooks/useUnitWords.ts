@@ -98,13 +98,19 @@ export function useUnitWords() {
     return (named ? word : holds(measures)) + also
   }
 
+  /** What a typed price is for, inside a sentence: the unit itself when it holds one, else "piece", "metre", "m²". */
+  const basis = (u: ProductUnitRow) => {
+    const dim = dimensionOf(u)
+    if (Number(u.factor) === 1) return one(u)
+    return dim === 'count' ? t('unitWords.piece') : measure(siBaseUnit(dim)!.key, dim)
+  }
+
   /** "₹236.00 per box", and what one piece of it costs when it holds several. */
   const price = (u: ProductUnitRow, perOne: number) => {
-    const dim = dimensionOf(u)
     const say = (n: number, unit: string) => t('unitWords.price', { price: f.money(n), unit })
     return {
       unit: say(sellingUnitPrice(perOne, u.factor), one(u)),
-      one: Number(u.factor) === 1 ? null : say(perOne, dim === 'count' ? t('unitWords.piece') : measure(siBaseUnit(dim)!.key, dim)),
+      one: Number(u.factor) === 1 ? null : say(perOne, basis(u)),
     }
   }
 
@@ -159,5 +165,5 @@ export function useUnitWords() {
           )
       })
 
-  return { name, one, amount, price, packPrice, limits, packs, stock, rules }
+  return { name, one, amount, basis, price, packPrice, limits, packs, stock, rules }
 }

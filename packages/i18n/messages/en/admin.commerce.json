@@ -565,7 +565,10 @@
       "subVariantsEditedNamed": "Sub-variants ({type}) are edited in the Sub-variants tab.",
       "editSubVariants": "Edit sub-variants",
       "saveFirstForUnits": "Save the product first to configure selling units for this variant.",
-      "unitRoleNote": "Used by any sub-variant that has no unit of its own."
+      "unitRoleNote": "Used by any sub-variant that has no unit of its own.",
+      "sellsInProduct": "Sells in the product's units",
+      "sellsInVariant": "Sells in the variant's units",
+      "setOwnUnits": "Set its own units"
     },
     "subVariantList": {
       "perBaseUnit": "Prices are per base unit <b>{unit}</b>. Pricing, stock and shipping are set per sub-variant.",
@@ -584,7 +587,7 @@
     },
     "units": {
       "title": "Selling Units & Conversions",
-      "intro": "Configure alternate units (e.g. box of 100, sheet of 4'×8', tin of 5 L). The pricing engine multiplies the base price by the factor automatically. Stock always lives in the BASE unit. Units configured here apply to <b>every variant</b> by default — open a variant to override per-variant. For bulk discounts, attach a tiered_price rule to the unit instead of overriding the price."
+      "intro": "What customers buy in, e.g. a box of 100, a sheet of 4'×8' or a tin of 5 L. Prices are typed for one piece (or one metre, m², litre, kg): a unit that holds more costs that many times as much. Stock of boxes and packs is counted in pieces. These units apply to <b>every variant</b> that has none of its own."
     },
     "confirm": {
       "digitalTitle": "Convert to a digital product?",
@@ -8003,7 +8006,7 @@
       "subVariantOwn": "Sub-variant-specific unit.",
       "variantInherited": "Click Override to set a variant-specific unit.",
       "variantOwn": "Variant-specific unit.",
-      "product": "The unit stock and base price are measured in."
+      "product": "The unit customers buy in."
     },
     "noUnit": "No unit set",
     "inheritsFrom": {
