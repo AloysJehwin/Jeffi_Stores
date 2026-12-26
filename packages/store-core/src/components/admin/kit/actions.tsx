@@ -10,7 +10,7 @@ import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { phoneIcon } from './phone-icon'
 import { fitLabel } from './fit-label'
 import { CurrentPageIcon } from './page-icon'
-import { headerActions, headerBack, headerH1, headerMedia, headerRow, headerText, headerTitle } from './header-layout'
+import { headerActions, headerBack, headerH1, headerMedia, headerRow, headerSide, headerStates, headerText, headerTitle } from './header-layout'
 import { ActionCorner } from './core'
 import { ownWay } from '@/components/ui/Ltr'
 
@@ -110,11 +110,19 @@ export interface DetailHeaderProps {
   secondary?: KitAction[]
   /** For actions that are their own client components (e.g. BrochureButton). */
   actions?: ReactNode
+  /** What the record stands at (an order's status and its payment's): on a line of their own just below the actions, end side. */
+  states?: ReactNode
 }
 
 /** Header for [id]/view pages: title, status, identifiers and the action row. On phones the main action is an icon (with
  * its name as label) and the rest folds behind "…" (ActionCorner). */
-export function DetailHeader({ title, subtitle, status, identifiers, media, back, primary, secondary, actions }: DetailHeaderProps) {
+export function DetailHeader({ title, subtitle, status, identifiers, media, back, primary, secondary, actions, states }: DetailHeaderProps) {
+  const corner = (primary || secondary?.length || actions) && (
+    <ActionCorner className={headerActions(!!back)} primary={primary && <ActionButton action={{ ...primary, compact: primary.compact ?? !!primary.icon }} variant="primary" primaryAction />}>
+      {secondary?.map(a => <ActionButton key={a.key ?? a.label} action={a} />)}
+      {actions}
+    </ActionCorner>
+  )
   return (
     <header className={headerRow}>
       {back && (
@@ -145,11 +153,13 @@ export function DetailHeader({ title, subtitle, status, identifiers, media, back
           )}
         </div>
       </div>
-      {(primary || secondary?.length || actions) && (
-        <ActionCorner className={headerActions(!!back)} primary={primary && <ActionButton action={{ ...primary, compact: primary.compact ?? !!primary.icon }} variant="primary" primaryAction />}>
-          {secondary?.map(a => <ActionButton key={a.key ?? a.label} action={a} />)}
-          {actions}
-        </ActionCorner>
+      {states ? (
+        <div className={headerSide}>
+          {corner}
+          <div className={headerStates}>{states}</div>
+        </div>
+      ) : (
+        corner
       )}
     </header>
   )

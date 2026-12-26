@@ -377,8 +377,6 @@ export default async function OrderDetailsPage({
       }
       status={
         <>
-          <StatusBadge status={order.status} map={orderStatuses} />
-          <StatusBadge status={order.payment_status} map={paymentStatuses} label={t('orders.view.paymentStatus', { status: String(paymentStatuses[order.payment_status]?.label ?? order.payment_status) })} />
           {marketplace && <Badge tone={sourceTone(marketplace)}>{sourceLabel(marketplace, t)}</Badge>}
           {mpSummary && <Badge tone={MARKET_STATUS[mpSummary.status]?.tone ?? 'muted'}>{`${sourceLabel(marketplace!, t)}: ${MARKET_STATUS[mpSummary.status]?.label ?? mpSummary.status}`}</Badge>}
           {order.subscription_id && (
@@ -391,6 +389,12 @@ export default async function OrderDetailsPage({
               <Badge tone={withdrawalOpen ? 'amber' : 'muted'}>{t(withdrawalOpen ? 'orders.view.withdrawalOpen' : 'orders.view.withdrawalHandled')}</Badge>
             </Link>
           )}
+        </>
+      }
+      states={
+        <>
+          <StatusBadge status={order.status} map={orderStatuses} />
+          <StatusBadge status={order.payment_status} map={paymentStatuses} label={t('orders.view.paymentStatus', { status: String(paymentStatuses[order.payment_status]?.label ?? order.payment_status) })} />
         </>
       }
       subtitle={

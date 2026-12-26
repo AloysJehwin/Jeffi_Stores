@@ -88,6 +88,16 @@ describe('DetailHeader (render)', () => {
     render(<DetailHeader title="X" identifiers={[{ label: 'Id', value: 'abc', copy: true }]} />)
     expect(screen.getByRole('button', { name: 'Copy' })).toBeInTheDocument()
   })
+
+  it('puts the states on a line of their own after the actions, at the end side', () => {
+    const { container } = render(<DetailHeader title="JS-1" status={<i>Amazon</i>} actions={<button>Generate invoice</button>} states={<><b>Confirmed</b><b>Payment: Paid</b></>} />)
+    const line = screen.getByText('Confirmed').parentElement!
+    expect(line.textContent).toBe('ConfirmedPayment: Paid')
+    expect(line.className).toContain('justify-end')
+    expect(screen.getByText('Generate invoice').compareDocumentPosition(line) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    // Where it comes from stays beside the title.
+    expect(container.querySelector('h1')!.parentElement!.textContent).toBe('JS-1Amazon')
+  })
 })
 
 describe('CopyValue', () => {

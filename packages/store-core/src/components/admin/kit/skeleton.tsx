@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import { ChevronLeft } from 'lucide-react'
 import { CurrentPageIcon } from './page-icon'
-import { headerActions, headerBack, headerH1, headerMedia, headerRow, headerText, headerTitle } from './header-layout'
+import { headerActions, headerBack, headerH1, headerMedia, headerRow, headerSide, headerStates, headerText, headerTitle } from './header-layout'
 import { kitWordId } from './word-id'
 
 // Page-shaped loading screens. Each page's loading.tsx composes these with its own real text (title,
@@ -24,6 +24,7 @@ export function PageLoading({
   description,
   back,
   actions = 0,
+  states = 0,
   media,
   children,
 }: {
@@ -34,10 +35,19 @@ export function PageLoading({
   back?: string
   /** How many header buttons the page shows. */
   actions?: number
+  /** How many states stand below the buttons (DetailHeader's `states`). */
+  states?: number
   /** The header icon, when the page passes its own instead of the sidebar's. */
   media?: ReactNode
   children?: ReactNode
 }) {
+  const corner = actions > 0 && (
+    <div className={headerActions(!!back)}>
+      {Array.from({ length: actions }).map((_, i) => (
+        <Sk key={i} className={`h-control rounded-lg max-md:w-control ${i === actions - 1 ? 'w-32' : 'w-24'} ${i >= 2 ? 'max-md:hidden' : ''}`} />
+      ))}
+    </div>
+  )
   // i18n-keys: admin.kit.states.*
   const all = useTranslations(undefined)
   const id = kitWordId(all, title ? 'states.loadingNamed' : 'states.loading')
@@ -60,12 +70,17 @@ export function PageLoading({
             {description && <p className="mt-0.5 text-sm text-foreground-muted max-md:hidden">{description}</p>}
           </div>
         </div>
-        {actions > 0 && (
-          <div className={headerActions(!!back)}>
-            {Array.from({ length: actions }).map((_, i) => (
-              <Sk key={i} className={`h-control rounded-lg max-md:w-control ${i === actions - 1 ? 'w-32' : 'w-24'} ${i >= 2 ? 'max-md:hidden' : ''}`} />
-            ))}
+        {states > 0 ? (
+          <div className={headerSide}>
+            {corner}
+            <div className={headerStates}>
+              {Array.from({ length: states }).map((_, i) => (
+                <Sk key={i} className="h-5 w-20 rounded-full" />
+              ))}
+            </div>
           </div>
+        ) : (
+          corner
         )}
       </header>
       {children}

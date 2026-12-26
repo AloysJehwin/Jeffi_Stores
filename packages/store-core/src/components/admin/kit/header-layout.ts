@@ -17,5 +17,11 @@ export const headerH1 = 'min-w-0 break-words text-2xl font-bold text-foreground 
 export const headerMedia =
   'contents max-md:mt-1 max-md:grid max-md:size-7 max-md:shrink-0 max-md:place-items-center max-md:overflow-hidden max-md:rounded-lg max-md:empty:hidden max-md:[&>svg]:!size-6 max-md:[&>:not(svg)]:!size-7 max-md:[&>:not(svg)]:!rounded-lg'
 
+/** The action row with the page's states on the line below it, both at the end side. On phones the two are lines of the
+ * header itself: the buttons beside the title, the states across the page under it. */
+export const headerSide = 'ms-auto flex max-w-full shrink-0 flex-col items-end gap-1.5 max-md:contents'
+
+export const headerStates = 'flex max-w-full flex-wrap items-center justify-end gap-1.5 max-md:basis-full'
+
 export const headerActions = (_back?: boolean) =>
   'ms-auto flex max-w-full shrink-0 flex-wrap items-center justify-end gap-2 max-md:flex-nowrap max-md:gap-1.5'
