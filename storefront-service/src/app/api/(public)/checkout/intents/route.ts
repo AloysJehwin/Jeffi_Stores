@@ -8,7 +8,7 @@ import { getFeatureFlags } from '@/lib/catalog/site-controls'
 import { parseBody, zUuid } from '@/lib/shared/validate'
 import { buyNowMoqProblem, cartMoqProblem } from '@/lib/orders/moq-check'
 import { savePackLines } from '@/lib/orders/cart-prices'
-import { shopperMessage } from '@storefront/lib/shopper-messages'
+import { buyNowRefusal, shopperMessage } from '@storefront/lib/shopper-messages'
 import { withApiErrors } from '@storefront/lib/api-messages'
 
 // Business buyers (business session or portal) must meet each product's MOQ; retail never does.
@@ -73,7 +73,7 @@ async function post(req: NextRequest) {
     gstEnabled,
     addonIds: parsed.data.addonIds ?? [],
   })
-  if (!resolved.ok) return NextResponse.json({ error: shopperMessage(resolved.error, t) }, { status: 400 })
+  if (!resolved.ok) return NextResponse.json({ error: await buyNowRefusal(resolved.error, t) }, { status: 400 })
   if (isBusinessBuyer(req, await authenticateUser(req))) {
     const moq = await buyNowMoqProblem({
       productId: resolved.item.productId,

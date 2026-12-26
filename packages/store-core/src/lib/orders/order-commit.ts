@@ -31,7 +31,7 @@ import { recordBuyerTaxId } from '@/lib/orders/business-buyer'
 import { ShippingRefused } from '@/lib/shipping/zones'
 import { isInterStateOrder } from '@/lib/shipping/buyer-state'
 import { cartLineTotal, cartLineUnitPrice } from '@/lib/orders/cart-line-price'
-import { OPTION_HOLDS_SQL } from '@/lib/orders/cart-options'
+import { OPTION_HOLDS_SQL, OPTION_MISSING, optionMissingSql } from '@/lib/orders/cart-options'
 import { addressCountryCode } from '@/lib/shared/address-formats'
 
 export { cartLineTotal, cartLineUnitPrice }
@@ -210,11 +210,15 @@ export async function resolveBuyNowItem(input: {
     gst_percentage: string | number | null
     stock_status: string | null
     is_digital: boolean | null
+    option_missing: boolean
   }>(
-    `SELECT id, is_active, base_price, price_ex_gst, gst_percentage, stock_status, is_digital FROM products WHERE id = $1`,
-    [input.productId]
+    `SELECT p.id, p.is_active, p.base_price, p.price_ex_gst, p.gst_percentage, p.stock_status, p.is_digital,
+            ${optionMissingSql('$2::uuid', '$3::uuid')} AS option_missing
+       FROM products p WHERE p.id = $1`,
+    [input.productId, input.variantId || null, input.subVariantId || null]
   )
   if (!product || !product.is_active) return { ok: false, error: 'Product not found or inactive' }
+  if (product.option_missing) return { ok: false, error: OPTION_MISSING }
   const isDigital = product.is_digital === true
   if (isDigital) {
     const unitErr = digitalUnitError(input.buyMode, input.buyUnit)

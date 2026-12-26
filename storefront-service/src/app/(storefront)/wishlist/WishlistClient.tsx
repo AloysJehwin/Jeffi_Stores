@@ -184,12 +184,8 @@ function WishlistInner({ cards }: { cards?: Cards }) {
     }
   }
 
-  // Digital products never enter the cart: Buy Now, or pick options on the product page.
-  const handleBuyNow = async (productId: string, slug: string, hasVariants: boolean) => {
-    if (hasVariants) {
-      router.push(`/products/${slug}`)
-      return
-    }
+  // Digital products never enter the cart.
+  const handleBuyNow = async (productId: string) => {
     setAddingToCart(prev => new Set(prev).add(productId))
     const r = await startBuyNow({ productId, qty: 1 })
     if (r.ok) {
@@ -493,9 +489,11 @@ function WishlistInner({ cards }: { cards?: Cards }) {
 
                     <button
                       onClick={() =>
-                        isDigital
-                          ? handleBuyNow(item.product_id, item.products.slug, hasVariants)
-                          : handleAddToCart(item.product_id)
+                        hasVariants
+                          ? router.push(`/products/${item.products.slug}`)
+                          : isDigital
+                            ? handleBuyNow(item.product_id)
+                            : handleAddToCart(item.product_id)
                       }
                       disabled={!isInStock || isAddingToCart}
                       className="ui-btn w-full min-h-control md:min-h-0 bg-accent-500 hover:bg-accent-600 text-white px-4 py-2 rounded-lg font-semibold transition-colors disabled:bg-border-default disabled:text-foreground-muted disabled:cursor-not-allowed flex items-center justify-center gap-2 text-sm"
@@ -505,6 +503,8 @@ function WishlistInner({ cards }: { cards?: Cards }) {
                           <div className="animate-spin w-4 h-4 border-2 border-current border-t-transparent rounded-full"></div>
                           {isDigital ? t('product.actions.processing') : t('product.actions.adding')}
                         </>
+                      ) : hasVariants ? (
+                        t('product.actions.chooseOptions')
                       ) : (
                         <>
                           <ShoppingCart className="w-4 h-4" aria-hidden="true" />

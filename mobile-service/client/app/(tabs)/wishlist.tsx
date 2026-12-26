@@ -115,7 +115,7 @@ const WishlistCard = memo(function WishlistCard({
   item: WishlistRow
   adding: boolean
   onRemove: (productId: string) => void
-  onBuyNow: (productId: string, slug: string, hasVariants: boolean) => void
+  onBuyNow: (productId: string) => void
   onAdd: (productId: string) => void
 }) {
   const router = useRouter()
@@ -231,13 +231,13 @@ const WishlistCard = memo(function WishlistCard({
         </View>
 
         <Button
-          label={isDigital ? tr('buyNow') : tr('addToCart')}
-          icon={ShoppingCart}
+          label={hasVariants ? pc('chooseOptions') : isDigital ? tr('buyNow') : tr('addToCart')}
+          icon={hasVariants ? undefined : ShoppingCart}
           size="md"
           loading={adding}
           loadingLabel={isDigital ? tr('processing') : tr('adding')}
           disabled={!inStock}
-          onPress={() => (isDigital ? onBuyNow(item.product_id, p.slug, hasVariants) : onAdd(item.product_id))}
+          onPress={() => (hasVariants ? open() : isDigital ? onBuyNow(item.product_id) : onAdd(item.product_id))}
         />
       </View>
     </Card>
@@ -299,9 +299,8 @@ export default function WishlistScreen() {
     }
   }, [qc, tr, common])
 
-  // Digital products never enter the cart: Buy Now, or pick options on the product page.
-  const handleBuyNow = useCallback(async (productId: string, slug: string, hasVariants: boolean) => {
-    if (hasVariants) return router.push(`/product/${slug}`)
+  // Digital products never enter the cart.
+  const handleBuyNow = useCallback(async (productId: string) => {
     mark(productId, true)
     try {
       const intent = await createBuyNowIntent({ productId, qty: 1 })

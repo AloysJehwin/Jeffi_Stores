@@ -205,17 +205,27 @@ describe('WishlistClient', () => {
     expect(addToCart).not.toHaveBeenCalled()
   })
 
-  it('a failed Buy Now toasts and the button comes back; a digital product with variants opens its page', async () => {
-    load([item(1, {}, { is_digital: true }), item(2, {}, { is_digital: true, has_variants: true, variant_stock_total: 3, variant_min_price: 500 })])
+  it('a product with options leads to its page to choose one, digital or not', async () => {
+    const options = { has_variants: true, variant_stock_total: 3, variant_min_price: 500 }
+    load([item(1, {}, options), item(2, {}, { ...options, is_digital: true }), item(3, {}, { ...options, variant_stock_total: 0 })])
+    render(<WishlistClient />)
+    const buttons = await screen.findAllByRole('button', { name: 'Choose options' })
+    fireEvent.click(buttons[0])
+    fireEvent.click(buttons[1])
+    expect(push.mock.calls).toEqual([['/products/product-1'], ['/products/product-2']])
+    expect(buttons[2]).toBeDisabled()
+    expect(screen.queryByRole('button', { name: /Add to Cart|Buy Now/ })).toBeNull()
+    expect([addToCart, startBuyNow].map(f => f.mock.calls.length)).toEqual([0, 0])
+  })
+
+  it('a failed Buy Now toasts and the button comes back', async () => {
+    load([item(1, {}, { is_digital: true })])
     startBuyNow.mockResolvedValue({ ok: false, error: 'Sign in first' })
     render(<WishlistClient />)
     await screen.findByText('Product 1')
-    const buttons = screen.getAllByRole('button', { name: 'Buy Now' })
-    fireEvent.click(buttons[0])
+    fireEvent.click(screen.getByRole('button', { name: 'Buy Now' }))
     await waitFor(() => expect(showToast).toHaveBeenCalledWith('Sign in first', 'error'))
-    await waitFor(() => expect(screen.getAllByRole('button', { name: 'Buy Now' })[0]).toBeEnabled())
-    fireEvent.click(screen.getAllByRole('button', { name: 'Buy Now' })[1])
-    expect(push).toHaveBeenCalledWith('/products/product-2')
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Buy Now' })).toBeEnabled())
   })
 
   describe('AI-designed wishlist (card mode)', () => {

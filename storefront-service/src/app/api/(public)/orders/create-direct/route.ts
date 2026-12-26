@@ -19,7 +19,7 @@ import { checkoutServiceability } from '@/lib/shipping/serviceability'
 import { isInterStateOrder } from '@/lib/shipping/buyer-state'
 import { attributionFromRequest, attachOrderAttribution, attachMetaClickIds, metaClicksFromRequest, adsConsentFromRequest } from '@/lib/orders/attribution'
 import { afterOrderPlaced, placedOrderStatus } from '@/lib/orders/placement'
-import { shopperMessage } from '@storefront/lib/shopper-messages'
+import { buyNowRefusal } from '@storefront/lib/shopper-messages'
 import { withApiErrors } from '@storefront/lib/api-messages'
 import { recordBankPayment } from '@/lib/payments/bank-transfer/placed'
 import { recordManualPayment } from '@/lib/payments/manual-methods/placed'
@@ -176,7 +176,7 @@ async function post(request: NextRequest) {
       checkStock: true,
       gstEnabled: isGSTEnabled,
     })
-    if (!resolved.ok) return NextResponse.json({ error: shopperMessage(resolved.error, t) }, { status: 400 })
+    if (!resolved.ok) return NextResponse.json({ error: await buyNowRefusal(resolved.error, t) }, { status: 400 })
     // The page showed the price of another unit (a piece, of what is sold by the box now): it starts again.
     if (item.buyMode && item.buyMode !== resolved.item.buyMode) {
       return NextResponse.json({ error: t('errors.payment.cartChanged'), code: 'CART_CHANGED' }, { status: 409 })
