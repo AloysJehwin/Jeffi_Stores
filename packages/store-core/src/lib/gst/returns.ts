@@ -1,5 +1,6 @@
 import 'server-only'
 import { orderAddressJoinSql, orderAddressSql, orderBillTo, stateFromCode, supplyStateCode } from '@jeffi/gst'
+import { unitDefaultOrderSql, unitScopeSql } from '@jeffi/api-contracts/src/selling-units'
 import { queryMany, queryOne } from '@/lib/shared/db'
 import { round2 } from '@/lib/catalog/gst'
 import { MARKETPLACE_LABELS } from '@/lib/marketplace/sources'
@@ -27,7 +28,7 @@ export interface GstItem {
   uqc: string
   gst_rate: number | string
   quantity: number | string
-  /** The single pieces in it: a box of 10 is 10 (order lines; others give the quantity). */
+  /** The single pieces in it: a box of 10 is 10 (order and counter lines; add-ons give the quantity). */
   pieces?: number | string
   taxable_amount: number | string
   cgst_amount: number | string
@@ -201,7 +202,15 @@ const ITEM_OBJ = (t: string, pieces = `${t}.quantity`) => `json_build_object(
           'total_price', ${t}.total_price
         )`
 
-const ITEM_JSON = (t: string) => `${ITEM_OBJ(t)} ORDER BY ${t}.created_at`
+const ITEM_JSON = (t: string, pieces?: string) => `${ITEM_OBJ(t, pieces)} ORDER BY ${t}.created_at`
+
+// A counter line's pieces: its quantity times the count unit it was sold in, found as the sale found it for stock (the
+// unit typed, else the default one).
+const COUNTER_PIECES = `ci.quantity * COALESCE((
+          SELECT CASE WHEN pu.dimension = 'count' AND pu.factor > 1 THEN pu.factor END FROM product_units pu
+           WHERE ${unitScopeSql('pu', 'ci.product_id', 'ci.variant_id', 'ci.sub_variant_id')}
+             AND (lower(pu.unit) = lower(ci.buy_unit) OR lower(COALESCE(ci.buy_unit, '')) IN ('', 'unit'))
+           ORDER BY ${unitDefaultOrderSql('pu')} LIMIT 1), 1)`
 
 // Product add-ons (warranty, install) are in the order's tax totals, so they join its lines after the items.
 const ORDER_ITEMS_JSON = `(SELECT json_agg(x.j ORDER BY x.grp, x.created_at) FROM (
@@ -253,7 +262,7 @@ export async function loadGstInvoices(from: string, to: string): Promise<GstInvo
       SELECT 'cash_sale', 'cash_sale', cs.invoice_number, cs.invoice_date, cs.sale_number,
              COALESCE(NULLIF(cs.customer_name, ''), 'Walk-in Customer'), NULL, cs.is_igst, cs.taxable_amount,
              cs.cgst_amount, cs.sgst_amount, cs.igst_amount, cs.total_amount, ${STORE_STATE}, NULL, ${STORE_STATE_CODE}, NULL, NULL, NULL, NULL,
-             (SELECT json_agg(${ITEM_JSON('ci')}) FROM cash_sale_items ci ${CATS('ci')} WHERE ci.sale_id = cs.id), ${CASH_SALE_PAID('cs')},
+             (SELECT json_agg(${ITEM_JSON('ci', COUNTER_PIECES)}) FROM cash_sale_items ci ${CATS('ci')} WHERE ci.sale_id = cs.id), ${CASH_SALE_PAID('cs')},
              NULL::jsonb, NULL::jsonb
         FROM cash_sales cs
        WHERE ${gstCashSale('cs', '$1', '$2')}

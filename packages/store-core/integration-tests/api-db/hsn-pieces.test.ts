@@ -1,7 +1,8 @@
 // @vitest-environment node
 //
 // DB-backed (jeffi_test): the HSN summary of the GST returns counts in the unit of its UQC. Three boxes of ten pencils
-// are 30 pieces, not 3. An order billed apart to a registered buyer is supplied in that buyer's state. Each case runs in a transaction that is rolled back.
+// are 30 pieces, not 3, on an order and at the counter. An order billed apart to a registered buyer is supplied in that
+// buyer's state. Each case runs in a transaction that is rolled back.
 import { describe, it, expect, vi, beforeAll, beforeEach, afterEach, afterAll } from 'vitest'
 import type { PoolClient } from 'pg'
 import { API_DB_ENABLED, requireTestDb, uniqueSuffix } from '../db/harness'
@@ -59,6 +60,35 @@ describe.skipIf(!API_DB_ENABLED)('HSN summary in pieces (real DB)', () => {
 
   const today = async () =>
     (await sql<{ today: string }>(`SELECT to_char((NOW() AT TIME ZONE (SELECT public.store_tz()))::date, 'YYYY-MM-DD') AS today`))[0].today
+
+  it('counts boxes sold at the counter in pieces too, by the unit typed or else the default one', async () => {
+    const { loadGstInvoices, buildHsnSummary } = await import('@/lib/gst/returns')
+    const [p] = await sql<{ id: string }>(`INSERT INTO products (name, slug, sku, base_price) VALUES ($1, $1, $1, 22) RETURNING id`, [`hsn-ctr-${tag}`])
+    const [kg] = await sql<{ id: string }>(`INSERT INTO products (name, slug, sku, base_price) VALUES ($1, $1, $1, 90) RETURNING id`, [`hsn-kg-${tag}`])
+    await sql(
+      `INSERT INTO product_units (product_id, unit, factor, is_base, dimension) VALUES ($1, 'pcs', 1, true, 'count'), ($1, 'BOX', 10, false, 'count'),
+              ($2, 'kg', 1, true, 'weight'), ($2, 'bag', 25, false, 'count')`,
+      [p.id, kg.id]
+    )
+    const [s] = await sql<{ id: string }>(
+      `INSERT INTO cash_sales (sale_number, invoice_number, subtotal, total_amount, taxable_amount, cgst_amount, sgst_amount)
+       VALUES ($1, $1, 720, 720, 642.86, 38.57, 38.57) RETURNING id`,
+      [`CTR-${tag}`]
+    )
+    const line = (product: string, qty: number, unit: string | null, hsn: string) =>
+      sql(
+        `INSERT INTO cash_sale_items (sale_id, product_id, product_name, quantity, unit_price, total_price, hsn_code, gst_rate, taxable_amount, buy_unit)
+         VALUES ($1, $2, 'Walk Pencil HB', $3, 22, 100, $5, 12, 100, $4)`,
+        [s.id, product, qty, unit, hsn]
+      )
+    await line(p.id, 3, 'box', '9609')
+    await line(p.id, 5, null, '9609')
+    // Sold by weight, its default unit: the quantity stands.
+    await line(kg.id, 2, null, '1006')
+    const day = await today()
+    const mine = (await loadGstInvoices(day, day)).filter(i => i.invoice_number === `CTR-${tag}`)
+    expect(buildHsnSummary(mine).map(h => [h.hsnCode, h.qty])).toEqual([['9609', 35], ['1006', 2]])
+  })
 
   it("supplies an order billed apart to a registered buyer in that buyer's state, else where the goods go", async () => {
     const { loadGstInvoices } = await import('@/lib/gst/returns')
