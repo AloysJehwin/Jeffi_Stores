@@ -105,7 +105,8 @@ const stockFile: ChannelFileKind = {
     if (!commit) return { ready: 0, errors: [] }
     const { marketStockRows, planPush, primaryWarehouse, stockSettings } = await import('../stock')
     const [rows, { buffer }] = await Promise.all([marketStockRows(JIOMART, primaryWarehouse(creds)), stockSettings(JIOMART)])
-    const units = new Map(planPush(rows, buffer).map(p => [p.row.sku.trim().toLowerCase(), { quantity: p.qty, price: p.row.our_price == null ? null : Number(p.row.our_price) }]))
+    // A product the store doesn't list on JioMart gets stock 0 (planPush) and no price.
+    const units = new Map(planPush(rows, buffer).map(p => [p.row.sku.trim().toLowerCase(), { quantity: p.qty, price: p.row.our_price == null || p.row.listed === false ? null : Number(p.row.our_price) }]))
     if (!units.size) throw badRequest('Map your products to JioMart SKUs on the Listings tab first.', 409)
     const result = await fillJiomartFile(buf, mapping as JiomartFileMapping, units, locationIds(creds.fields)[0] ?? null)
     if (!result.filled) throw badRequest('No row matched a mapped listing. Check the SKU column.')

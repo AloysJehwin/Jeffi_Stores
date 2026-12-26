@@ -54,12 +54,12 @@ describe('the sales channel description', () => {
     expect(BRAND_GATED_CHANNELS).toEqual({ amazon: true, myntra: true, ajio: true, flipkart: true, jiomart: true, gmc: false, meta_ads: false })
     expect(Object.keys(CHANNEL_LOCKS)).toHaveLength(32)
     expect(CHANNEL_LOCKS).toMatchObject({ myntra_sync: 84219661, ajio_stock: 84219673, flipkart_settlements: 84219692 })
-    const tabs = ['overview', 'orders', 'returns', 'listings', 'conversions', 'brands', 'inventory', 'settlements', 'alerts', 'changes', 'runs']
+    const tabs = ['overview', 'products', 'orders', 'returns', 'listings', 'conversions', 'brands', 'inventory', 'settlements', 'alerts', 'changes', 'runs']
     expect(marketplaceSpecs().map(c => [c.id, c.tabs])).toEqual([
       ['myntra', tabs],
-      ['ajio', ['overview', 'import', ...tabs.slice(1)]],
+      ['ajio', ['overview', 'products', 'import', ...tabs.slice(2)]],
       ['flipkart', tabs],
-      ['jiomart', ['overview', 'import', ...tabs.slice(1)]],
+      ['jiomart', ['overview', 'products', 'import', ...tabs.slice(2)]],
     ])
   })
 

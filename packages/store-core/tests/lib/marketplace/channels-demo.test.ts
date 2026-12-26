@@ -26,20 +26,20 @@ const demo = 'demo' as never
 
 describe('a made-up channel in the description', () => {
   it('joins the channel lists, labels and order prefixes', () => {
-    expect(MARKETPLACE_CHANNELS).toEqual(['myntra', 'ajio', 'flipkart', 'demo', 'demo_in'])
-    expect(ORDER_CHANNELS).toEqual(['amazon', 'flipkart', 'myntra', 'ajio', 'demo', 'demo_in'])
+    expect(MARKETPLACE_CHANNELS).toEqual(['myntra', 'ajio', 'flipkart', 'jiomart', 'demo', 'demo_in'])
+    expect(ORDER_CHANNELS).toEqual(['amazon', 'flipkart', 'myntra', 'ajio', 'jiomart', 'demo', 'demo_in'])
     expect(isMarketplaceChannel('demo')).toBe(true)
     expect(isOrderChannel('demo_in')).toBe(true)
     expect(isMarketplaceChannel('ebay')).toBe(false)
     expect(CHANNEL_LABEL).toMatchObject({ demo: 'Demo Market', demo_in: 'Demo Bazaar' })
     expect(ORDER_PREFIX).toMatchObject({ demo: 'DMO', demo_in: 'DMI' })
-    expect(MARKETPLACE_SOURCES).toEqual(['amazon', 'myntra', 'ajio', 'flipkart', 'demo', 'demo_in'])
+    expect(MARKETPLACE_SOURCES).toEqual(['amazon', 'myntra', 'ajio', 'flipkart', 'jiomart', 'demo', 'demo_in'])
     expect(MARKETPLACE_LABELS.demo as string).toBe('Demo Market')
-    expect(MARKETPLACE_SOURCES_SQL).toBe("('amazon', 'myntra', 'ajio', 'flipkart', 'demo', 'demo_in')")
+    expect(MARKETPLACE_SOURCES_SQL).toBe("('amazon', 'myntra', 'ajio', 'flipkart', 'jiomart', 'demo', 'demo_in')")
   })
 
   it('has its own addresses under the shared routes', () => {
-    expect(sharedRouteSpecs().map(c => c.id)).toEqual(['demo', 'demo_in'])
+    expect(sharedRouteSpecs().map(c => c.id)).toEqual(['jiomart', 'demo', 'demo_in'])
     expect(channelPagePath(DEMO)).toBe('/channels/demo')
     expect(channelApiBase(DEMO)).toBe('/api/admin/marketplaces/demo')
     expect(channelWebhookPath(DEMO)).toBe('/api/webhooks/marketplaces/demo')
@@ -113,7 +113,7 @@ describe('a made-up channel in the description', () => {
 
   it('has a setup step after the first marketplaces, read as theirs are', async () => {
     const ids = STEPS.filter(x => x.section === 'marketplaces').map(x => x.id)
-    expect(ids.slice(ids.indexOf('flipkart'), ids.indexOf('flipkart') + 3)).toEqual(['flipkart', 'demo', 'demo_in'])
+    expect(ids.slice(ids.indexOf('flipkart'), ids.indexOf('flipkart') + 4)).toEqual(['flipkart', 'jiomart', 'demo', 'demo_in'])
     expect(STEPS.find(x => x.id === 'demo')).toMatchObject({ title: 'Demo Market', scope: 'demo:read', href: '/admin/channels/demo', connect: '/admin/channels/demo?connect=1', optional: true })
     const ctx = { marketplace: async (c: string) => (c === 'demo' ? { mode: 'sandbox' } : null), alerts: async () => [] }
     expect(await RESOLVERS.demo(ctx as never)).toMatchObject({ status: 'in_progress' })

@@ -4,7 +4,8 @@
 // down → accepted, our stock down → packed under our invoice number, label → a second order cancelled by the customer,
 // JioMart's stock back → the first returned, one piece bad → the payout file read, to the paisa. Then the review's
 // cases: the portal's report (item states, return rows, a later correction), one order under both numbers, orders
-// before a change of connection, an undelivered parcel checked in here, a return first heard of when closed.
+// before a change of connection, an undelivered parcel checked in here, a return first heard of when closed, the
+// store's product choice, the finance overview.
 import { describe, it, expect, beforeAll, afterAll } from 'vitest'
 import { NextRequest } from 'next/server'
 import { API_DB_ENABLED, requireTestDb, FIXTURES, uniqueSuffix } from '../../../packages/store-core/integration-tests/db/harness'
@@ -268,6 +269,23 @@ describe.skipIf(!API_DB_ENABLED)('JioMart from listing to payout (real DB, fake 
     expect((await returnsOf(id))[0].status).toBe('received')
     await readReport([`JM-${k},${k}-1,${sku},Returned,-1,-333.33,CN6-${tag},2026-12-26`])
     expect(await returnsOf(id)).toHaveLength(2)
+  })
+
+  it('a product taken off JioMart gets stock 0 and no price; chosen again, both go out', async () => {
+    const { pushMarketplacePrices } = await import('@/lib/marketplace/prices')
+    const prices = () => fake.path('/ims/v3/price').flatMap(c => c.body as { sku: string; esp: number }[]).filter(r => r.sku === sku)
+    await db.query(`UPDATE products SET base_price = 349, mrp = 400 WHERE id = $1`, [productId])
+    await db.query(`INSERT INTO channel_products (channel, product_id, listed) VALUES ('jiomart', $1, false)`, [productId])
+    await sync.runMarketplaceSync('jiomart')
+    expect(pushed()).toBe(0)
+    const before = prices().length
+    await pushMarketplacePrices('jiomart')
+    expect(prices()).toHaveLength(before)
+    await db.query(`DELETE FROM channel_products WHERE channel = 'jiomart' AND product_id = $1`, [productId])
+    await sync.runMarketplaceSync('jiomart')
+    expect(pushed()).toBeGreaterThan(0)
+    await pushMarketplacePrices('jiomart')
+    expect(prices().at(-1)?.esp).toBe(349)
   })
 
   it('the finance overview counts JioMart, and a payout in another currency by its value in ours', async () => {

@@ -146,7 +146,7 @@ const BUILT_IN = [
     subOptions: true,
     couriers: ['marketplace', 'self'],
     orders: ['poll', 'push'],
-    tabs: ['overview', 'import', ...CONSOLE.slice(1)],
+    tabs: ['overview', 'products', 'import', ...CONSOLE.slice(2)],
     plans: ['pro', 'enterprise'],
     mark: { letters: 'JM', color: '#0078AD' },
     issuesInvoiceNumbers: true,
