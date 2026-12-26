@@ -197,3 +197,16 @@ export const EBAY_ERRORS: Record<number, string> = {
 export const EBAY_TEXT_ERRORS: { match: RegExp; message: string }[] = [
   { match: /GSTIN|IEC/i, message: 'eBay blocks listing until your GSTIN and IEC are in your eBay profile. Add them at eBay, then try again.' },
 ]
+
+/** One eBay SKU per site (our SKU + site letters). eBay's texts disagree whether one SKU can carry offers on
+ *  two sites; per site is the safe reading. Set false once the Sandbox shows one SKU works. */
+export const EBAY_SKU_PER_SITE = true
+
+/** Options per listing and dimensions they may vary by (eBay's published limits; not verified per category). */
+export const EBAY_MAX_VARIATIONS = 250
+export const EBAY_MAX_VARIES_BY = 5
+
+/** Where HS code and country of origin go: item details by these names (not verified: the Inventory API has
+ *  no field of its own for them). */
+export const EBAY_ORIGIN_ASPECT = 'Country/Region of Manufacture'
+export const EBAY_HS_ASPECT = 'Harmonized System Code'
