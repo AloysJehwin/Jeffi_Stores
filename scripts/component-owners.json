@@ -2172,6 +2172,7 @@
   "packages/store-core/src/lib/orders/by-phone.ts": ["controller","storefront","admin","business","showcase"],
   "packages/store-core/src/lib/orders/cart-limit.ts": ["controller","storefront","admin","business","showcase"],
   "packages/store-core/src/lib/orders/cart-line-price.ts": ["controller","storefront","admin","business","showcase"],
+  "packages/store-core/src/lib/orders/cart-options.ts": ["controller","storefront","admin","business","showcase"],
   "packages/store-core/src/lib/orders/cart-prices.ts": ["storefront"],
   "packages/store-core/src/lib/orders/checkout-intent.ts": ["storefront"],
   "packages/store-core/src/lib/orders/customer-mail.ts": ["admin"],

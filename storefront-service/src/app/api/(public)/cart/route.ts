@@ -12,7 +12,7 @@ import { buyableQuantity, validatePurchaseQuantity } from '@/lib/catalog/selling
 import { unitCapError } from '@/lib/catalog/cart-unit-cap'
 import { moqError } from '@/lib/catalog/moq'
 import { cartFullFor } from '@/lib/orders/cart-limit'
-import { ADD_TO_LINE, CART_LINE_KEY, savePackLines, withCurrentPrices } from '@/lib/orders/cart-prices'
+import { ADD_TO_LINE, CART_LINE_KEY, namesNoUnit, savePackLines, withCurrentPrices } from '@/lib/orders/cart-prices'
 import { ownUnitPrice } from '@/lib/catalog/pricing'
 import { shopperMessage } from '@storefront/lib/shopper-messages'
 import { localizeLineItems } from '@/lib/i18n/content/entities/catalog-read'
@@ -187,7 +187,8 @@ async function post(request: NextRequest) {
     const body = await request.json()
     const parsedCart = parseBody(AddCartSchema, body)
     if (!parsedCart.ok) return parsedCart.response
-    const { productId, variantId, subVariantId } = parsedCart.data
+    const { productId, subVariantId } = parsedCart.data
+    let variantId = parsedCart.data.variantId
     let quantity = parsedCart.data.quantity ?? 1
 
     const { authUserId, isBusiness } = await resolveUser(request)
@@ -220,22 +221,19 @@ async function post(request: NextRequest) {
 
     if (subVariantId) {
       const subVariant = await queryOne(
-        'SELECT id, price, stock_status FROM product_sub_variants WHERE id = $1 AND is_active = true',
-        [subVariantId]
+        'SELECT id, variant_id::text, price, stock_status FROM product_sub_variants WHERE id = $1 AND product_id = $2 AND is_active = true',
+        [subVariantId, productId]
       )
-      if (!subVariant) return NextResponse.json({ error: t('errors.cart.subVariantNotFound') }, { status: 404 })
+      if (!subVariant || (variantId && variantId !== subVariant.variant_id)) return NextResponse.json({ error: t('errors.cart.subVariantNotFound') }, { status: 404 })
       if (subVariant.stock_status === 'Out of Stock')
         return NextResponse.json({ error: t('errors.cart.outOfStock') }, { status: 409 })
-      if (variantId) {
-        const variant = await queryOne(
-          'SELECT id, price FROM product_variants WHERE id = $1 AND product_id = $2 AND is_active = true',
-          [variantId, productId]
-        )
-        if (!variant) return NextResponse.json({ error: t('errors.cart.variantNotFound') }, { status: 404 })
-        priceAtAddition = subVariant.price ?? variant.price ?? product.base_price
-      } else {
-        priceAtAddition = subVariant.price ?? product.base_price
-      }
+      variantId = subVariant.variant_id as string
+      const variant = await queryOne(
+        'SELECT id, price FROM product_variants WHERE id = $1 AND product_id = $2 AND is_active = true',
+        [variantId, productId]
+      )
+      if (!variant) return NextResponse.json({ error: t('errors.cart.variantNotFound') }, { status: 404 })
+      priceAtAddition = subVariant.price ?? variant.price ?? product.base_price
     } else if (variantId) {
       const variant = await queryOne(
         'SELECT id, price, price_ex_gst, stock_status FROM product_variants WHERE id = $1 AND product_id = $2 AND is_active = true',
@@ -384,16 +382,23 @@ async function patch(request: NextRequest) {
               buyUnit: cartItem.buy_unit,
             })
           : { unit: null }
-      if (unit?.max_qty != null && quantity > unit.max_qty) {
+      // A line of pieces from before is shown in packs: the number counts those, and the pack is saved with it.
+      const pack = unit && namesNoUnit(cartItem) ? unit : null
+      const beside =
+        pack && !cartItem.saved_for_later
+          ? await activeLineQuantity(userId, cartItem.product_id, cartItem.variant_id, cartItem.sub_variant_id, pack.unit)
+          : 0
+      if (unit?.max_qty != null && quantity + beside > unit.max_qty) {
         return NextResponse.json(
           { error: t('errors.cart.maxQty', { max: String(unit.max_qty), unit: unit.unit }), code: 'UNIT_MAX_EXCEEDED' },
           { status: 400 }
         )
       }
       // Removing the line (quantity 0) is always allowed.
-      const moqErr = isBusiness ? moqError(cartItem.moq, quantity, unit) : null
+      const moqErr = isBusiness ? moqError(cartItem.moq, quantity + beside, unit) : null
       if (moqErr) return NextResponse.json({ error: shopperMessage(moqErr, t), code: 'BELOW_MOQ' }, { status: 400 })
-      await query('UPDATE cart_items SET quantity = $1, updated_at = NOW() WHERE id = $2', [quantity, cartItemId])
+      if (pack && !cartItem.saved_for_later) await savePackLines(userId, { id: cartItemId, quantity })
+      else await query('UPDATE cart_items SET quantity = $1, updated_at = NOW() WHERE id = $2', [quantity * (pack?.factor ?? 1), cartItemId])
       return NextResponse.json({ message: t('errors.cart.updated') })
     }
 

@@ -462,7 +462,7 @@ describe('POST /api/orders/create-direct', () => {
     } as any)
     vi.mocked(orderCommit.resolveBuyNowItem).mockResolvedValue({
       ok: true,
-      item: { productId: 'prod-1', variantId: null, subVariantId: null, qty: 2, price: 500 },
+      item: { productId: 'prod-1', variantId: null, subVariantId: null, qty: 2, buyMode: 'unit', buyUnit: null, price: 500 },
     } as any)
     vi.mocked(db.queryOne)
       .mockResolvedValueOnce(MOCK_PRODUCT) // product
@@ -591,7 +591,7 @@ describe('POST /api/orders/create-direct — targeted fallback branches', () => 
     } as any)
     vi.mocked(orderCommit.resolveBuyNowItem).mockResolvedValue({
       ok: true,
-      item: { productId: 'prod-1', variantId: null, subVariantId: null, qty: 1, price: 500 },
+      item: { productId: 'prod-1', variantId: null, subVariantId: null, qty: 1, buyMode: 'box', buyUnit: 'box', price: 500 },
     } as any)
     vi.mocked(db.queryOne).mockResolvedValueOnce(MOCK_PRODUCT).mockResolvedValueOnce(null)
 

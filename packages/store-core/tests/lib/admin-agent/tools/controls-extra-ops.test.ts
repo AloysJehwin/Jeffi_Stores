@@ -29,6 +29,13 @@ beforeEach(() => {
 
 const GERMANY = { ...INDIA_REGION, country: 'DE', currency: 'EUR', timeZone: 'Europe/Berlin', taxRegime: 'none', fyStartMonth: 1, isIndia: false }
 
+describe('set_selling_unit', () => {
+  it('refuses a pack called "unit", which is a single piece', async () => {
+    const selling_unit = { unit: 'unit', factor: 10 }
+    await expect(propose.handler({ operation: 'set_selling_unit', selling_unit, product_ids: [P1] })).rejects.toThrow(/single piece/)
+  })
+})
+
 describe('extra Controls operations: value rules', () => {
   it('stock sync reads per-level status and defaults to computed when on', async () => {
     const on = await parse('set_stock_sync', { value: true })

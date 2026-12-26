@@ -98,6 +98,7 @@
   "categoryIdRequired": "category_id అవసరం",
   "customCustomerEmailsAreNotIncludedIn": "కస్టమ్ కస్టమర్ ఇమెయిల్‌లు మీ ప్లాన్‌లో లేవు.",
   "unitCannotBeEmpty": "unit ఖాళీగా ఉండకూడదు",
+  "packCalledUnit": "\"unit\" అంటే ఒక పీస్. ప్యాక్‌కు దాని సొంత పేరు ఇవ్వండి, ఉదా. pack లేదా box.",
   "minQtyMustBePositive": "min_qty ధనాత్మకంగా ఉండాలి",
   "maxQtyMustBePositive": "max_qty ధనాత్మకంగా ఉండాలి",
   "qtyStepMustBePositive": "qty_step ధనాత్మకంగా ఉండాలి",

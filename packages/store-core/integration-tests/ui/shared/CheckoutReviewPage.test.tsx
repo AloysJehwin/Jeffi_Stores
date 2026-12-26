@@ -195,6 +195,22 @@ describe('CheckoutReviewPage', () => {
     expect(router.push).not.toHaveBeenCalledWith(expect.stringContaining('/account/orders'))
   })
 
+  it('shows what the cart holds now when the server says it changed, and orders nothing', async () => {
+    cart.refreshCart = vi.fn()
+    render(<CheckoutReviewPage />)
+    await screen.findByText('Priya Shah')
+    const place = await screen.findByRole('button', { name: /Place Order — Pay on Delivery/ })
+    await waitFor(() => expect(place).toBeEnabled())
+    const base = fetchMock.getMockImplementation()!
+    fetchMock.mockImplementation(async (url: string, init?: any) =>
+      url === '/api/orders/create' ? { ok: false, status: 409, json: async () => ({ error: 'Cart changed', code: 'CART_CHANGED' }) } : base(url, init)
+    )
+    fireEvent.click(place)
+    expect(await screen.findByText('Cart changed')).toBeInTheDocument()
+    expect(cart.refreshCart).toHaveBeenCalledTimes(1)
+    expect(cart.clearCart).not.toHaveBeenCalled()
+  })
+
   it('blocks ordering to an unserviceable pincode', async () => {
     fetchMock.mockImplementation(async (url: string) => {
       if (url === '/api/user/addresses') return ok({ addresses: [address] })

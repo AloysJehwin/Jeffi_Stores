@@ -76,6 +76,8 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ toke
     addonIds: intent.addonIds ?? [],
   })
   if (!resolved.ok) return NextResponse.json({ error: shopperMessage(resolved.error, t) }, { status: 400 })
+  // Signed while the product was sold in another unit (by the piece): the order would refuse it too.
+  if (resolved.item.buyMode !== intent.buyMode) return NextResponse.json({ error: t('errors.checkout.invalidIntent') }, { status: 400 })
 
   const display = await queryOne<ProductDisplay>(
     `SELECT

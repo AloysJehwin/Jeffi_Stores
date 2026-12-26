@@ -24,6 +24,7 @@ import { attributionFromRequest, attachOrderAttribution, attachMetaClickIds, met
 import { afterOrderPlaced, checkoutStockError, placedOrderStatus } from '@/lib/orders/placement'
 import { shopperMessage } from '@storefront/lib/shopper-messages'
 import { cartLimitError } from '@/lib/orders/cart-limit'
+import { OPTION_HOLDS_SQL } from '@/lib/orders/cart-options'
 import { refreshCartPrices } from '@/lib/orders/cart-prices'
 import { withApiErrors } from '@storefront/lib/api-messages'
 import { recordBankPayment } from '@/lib/payments/bank-transfer/placed'
@@ -119,7 +120,9 @@ async function post(request: NextRequest) {
 
     const cartUserId = userId
 
-    await refreshCartPrices(cartUserId, isGSTEnabled)
+    // What is charged is what the page showed: one opened while a line was a piece is told once, and starts again.
+    const madePacks = await refreshCartPrices(cartUserId, isGSTEnabled)
+    if (madePacks) return NextResponse.json({ error: t('errors.payment.cartChanged'), code: 'CART_CHANGED' }, { status: 409 })
     const cartItems = await queryMany(
       `
       SELECT
@@ -128,6 +131,7 @@ async function post(request: NextRequest) {
           WHERE ${unitScopeSql('pu', 'ci.product_id', 'ci.variant_id', 'ci.sub_variant_id')}
             AND pu.unit = ci.buy_mode AND ci.buy_mode <> 'unit'
           LIMIT 1) AS unit_factor,
+        ${OPTION_HOLDS_SQL} AS option_holds,
         json_build_object(
           'id', p.id, 'name', p.name, 'sku', p.sku,
           'base_price', p.base_price, 'price_ex_gst', p.price_ex_gst,
@@ -175,7 +179,7 @@ async function post(request: NextRequest) {
       return NextResponse.json({ error: t('errors.checkout.cartEmpty') }, { status: 400 })
     }
 
-    const inactiveItems = cartItems.filter((item: any) => item.products?.is_active === false)
+    const inactiveItems = cartItems.filter((item: any) => item.products?.is_active === false || item.option_holds === false)
     if (inactiveItems.length > 0) {
       const names = inactiveItems.map((item: any) => item.products?.name || t('errors.order.unknownItem')).join(', ')
       return NextResponse.json(

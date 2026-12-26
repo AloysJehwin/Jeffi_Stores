@@ -44500,5 +44500,6 @@
   "mobile.wishlist.addedAmount": "claude (session translation)",
   "storefront.product.bundle.itemAmount": "claude (session translation)",
   "storefront.card.quickAdd.addedAmount": "claude (session translation)",
-  "messaging.headline.priceDropFrom": "claude (session translation)"
+  "messaging.headline.priceDropFrom": "claude (session translation)",
+  "admin.api.packCalledUnit": "claude (session translation)"
 }

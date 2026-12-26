@@ -3,6 +3,7 @@ import { round2 } from '@/lib/catalog/gst'
 import { buildAttributeFilterClauses } from '@/lib/catalog/product-attribute-filters'
 import { buildProductSearchClause } from '@/lib/catalog/search'
 import { ALL_DIMENSIONS, UNITS, type Dimension } from '@/lib/catalog/units'
+import { isPackCalledUnit } from '@/lib/catalog/selling-unit'
 import type { ToolDef, ToolInputSchema } from '../tools'
 import { ok } from '../tool-envelope'
 import { INDIA_ONLY_OPERATIONS, storeRegion } from '../region'
@@ -196,6 +197,7 @@ function sellingUnit(raw: unknown): SellingUnit {
         : `selling_unit.factor is required: how many ${SI_BASE[dimension]} one ${name} is, above 0.`
     )
   }
+  if (isPackCalledUnit(name, factor)) throw new Error('"unit" means a single piece: give the pack a name of its own, e.g. pack or box.')
   const positive = (k: string, fallback: number | null) => {
     if (u[k] == null || u[k] === '') return fallback
     const v = num(u[k])

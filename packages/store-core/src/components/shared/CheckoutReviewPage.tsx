@@ -53,7 +53,7 @@ interface CouponResult {
 }
 
 function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
-  const { cartItems, cartCount, getCartTotal, getCartTax, getAddonsTotal, clearCart, isLoading: cartLoading } = useCart()
+  const { cartItems, cartCount, getCartTotal, getCartTax, getAddonsTotal, clearCart, refreshCart, isLoading: cartLoading } = useCart()
   const [buyNowAddons, setBuyNowAddons] = useState<ResolvedAddon[]>([])
   const { user, isLoading: authLoading } = useAuth()
   const { showToast } = useToast()
@@ -1077,6 +1077,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
           setIsSubmitting(false)
           return
         }
+        if (draftData.code === 'CART_CHANGED') void refreshCart()
         if (!draftRes.ok) throw new Error(draftData.error || t('errors.startFailed'))
 
         if (paymentMethod === 'upi') {
@@ -1156,6 +1157,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
         setIsSubmitting(false)
         return
       }
+      if (data.code === 'CART_CHANGED') void refreshCart()
       if (!response.ok) throw new Error(data.error || t('errors.createFailed'))
 
       placed.current = true

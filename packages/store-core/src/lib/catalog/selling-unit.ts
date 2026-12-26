@@ -126,6 +126,15 @@ export function buyableQuantity(asked: number, unit: SellingUnit, inCart = 0): n
   return Math.round((total - inCart) * 1000) / 1000
 }
 
+/** As many packs as hold `pieces`, beside `inCart` of them: rounded up, held to the unit's least and most, in whole steps. */
+export function packsFor(pieces: number, unit: SellingUnit, inCart = 0): number {
+  const packs = buyableQuantity(pieces / unit.factor, unit, inCart)
+  if (unit.max_qty == null) return packs
+  const step = unit.qty_step > 0 ? unit.qty_step : 1
+  const room = Math.floor(unit.max_qty / step + EPS) * step - inCart
+  return Math.max(0, Math.min(packs, Math.round(room * 1000) / 1000))
+}
+
 /**
  * How many serial numbers a serialized-product sale consumes: one serial per
  * qty_step of BASE quantity — i.e. round(baseQty / qty_step).
@@ -189,6 +198,10 @@ export function validateSerializedUnitStep(qtyStep: number): string | null {
   }
   return null
 }
+
+/** Carts and orders call one piece "unit": a pack of that name would be sold as a piece. */
+export const isPackCalledUnit = (unit: unknown, factor: unknown): boolean =>
+  String(unit ?? '').trim().toLowerCase() === 'unit' && Math.abs(Number(factor) - 1) > EPS
 
 /**
  * Product-setup guardrail on the qty_step / min_qty / max_qty triple.

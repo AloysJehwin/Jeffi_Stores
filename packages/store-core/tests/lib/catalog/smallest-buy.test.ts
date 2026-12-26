@@ -6,17 +6,18 @@ const box = unit('box', '10.000000' as any, { is_base: true })
 const nail = { base_price: '23.60', price_ex_gst: '20.00', mrp: '30.00', cost_price: '12.50', product_units: [] as unknown[] }
 
 describe('smallestAmount', () => {
-  it('is one piece without units, or where one piece can be bought', () => {
+  it('is one of the default unit, which the product page sells; one piece without units', () => {
     expect(smallestAmount([])).toEqual({ pieces: 1, weighs: 1 })
-    expect(smallestAmount([box, unit('pc', 1)])).toEqual({ pieces: 1, weighs: 1 })
+    expect(smallestAmount([{ ...box, is_base: false }, unit('pc', 1)])).toEqual({ pieces: 1, weighs: 1 })
+    expect(smallestAmount([box, unit('pc', 1)])).toEqual({ pieces: 10, weighs: 10 })
+    expect(smallestAmount([unit('case', 100, { is_base: true }), { ...box, is_base: false }])).toEqual({ pieces: 100, weighs: 100 })
   })
 
-  it('is the smallest pack, as many times as the least quantity and whole steps ask', () => {
-    expect(smallestAmount([unit('case', 100, { is_base: true }), box])).toEqual({ pieces: 10, weighs: 10 })
+  it('is as many as the least quantity and whole steps ask', () => {
     expect(smallestAmount([unit('pack', 4, { min_qty: '5.000' })])).toEqual({ pieces: 20, weighs: 20 })
     expect(smallestAmount([unit('pc', 1, { min_qty: 1, qty_step: 10 })])).toEqual({ pieces: 10, weighs: 10 })
-    // Fifty single screws or one box of ten: the box is the least.
-    expect(smallestAmount([unit('pc', 1, { min_qty: 50, is_base: true }), box])).toEqual({ pieces: 10, weighs: 10 })
+    // The page sells single screws from fifty up, not the box of ten beside them.
+    expect(smallestAmount([unit('pc', 1, { min_qty: 50, is_base: true }), { ...box, is_base: false }])).toEqual({ pieces: 50, weighs: 50 })
   })
 
   it('counts metres in the price, but a roll weighs once', () => {

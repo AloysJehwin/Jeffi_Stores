@@ -98,6 +98,7 @@
   "categoryIdRequired": "category_id தேவை",
   "customCustomerEmailsAreNotIncludedIn": "தனிப்பயன் வாடிக்கையாளர் மின்னஞ்சல்கள் உங்கள் திட்டத்தில் சேர்க்கப்படவில்லை.",
   "unitCannotBeEmpty": "unit காலியாக இருக்கக் கூடாது",
+  "packCalledUnit": "\"unit\" என்றால் ஒரு துண்டு. பேக்கிற்கு தனிப் பெயர் கொடுங்கள், எ.கா. pack அல்லது box.",
   "minQtyMustBePositive": "min_qty நேர்மறையாக இருக்க வேண்டும்",
   "maxQtyMustBePositive": "max_qty நேர்மறையாக இருக்க வேண்டும்",
   "qtyStepMustBePositive": "qty_step நேர்மறையாக இருக்க வேண்டும்",

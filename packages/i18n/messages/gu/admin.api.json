@@ -98,6 +98,7 @@
   "categoryIdRequired": "category_id જરૂરી છે",
   "customCustomerEmailsAreNotIncludedIn": "કસ્ટમ ગ્રાહક ઇમેઇલ તમારા પ્લાનમાં સામેલ નથી.",
   "unitCannotBeEmpty": "unit ખાલી હોઈ શકતું નથી",
+  "packCalledUnit": "\"unit\" એટલે એક નંગ. પેકને તેનું પોતાનું નામ આપો, જેમ કે pack અથવા box.",
   "minQtyMustBePositive": "min_qty ધન હોવું જોઈએ",
   "maxQtyMustBePositive": "max_qty ધન હોવું જોઈએ",
   "qtyStepMustBePositive": "qty_step ધન હોવું જોઈએ",

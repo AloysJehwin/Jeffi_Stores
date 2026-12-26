@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { queryOne, query } from '@/lib/shared/db'
-import { assertUnitChangeAllowed, changedUnitFields } from '@/lib/catalog/selling-unit'
+import { assertUnitChangeAllowed, changedUnitFields, isPackCalledUnit } from '@/lib/catalog/selling-unit'
 import { DIGITAL_UNIT_MESSAGE } from '@/lib/catalog/digital-units'
 import { actorOf, draftLockResponse, epochFrom, withDraftWrite } from '@/lib/admin/draft-locks'
 import { productDraftIdFor } from '@/lib/catalog/product-draft-id'
@@ -143,6 +143,8 @@ export async function POST(req: NextRequest, { params }: Params) {
     if (locked) return locked
     return NextResponse.json({ units: next.filter((u: any) => !u._cleared && scopeMatch(u, variantId, subVariantId)), inherited: false })
   }
+
+  if (isPackCalledUnit(body.unit, body.factor)) return NextResponse.json({ error: await adminApi('packCalledUnit') }, { status: 400 })
 
   // Block a base-unit change when stock recorded under the current unit would be
   // reinterpreted — unless the admin overrides (which schedules a stock wipe on publish).

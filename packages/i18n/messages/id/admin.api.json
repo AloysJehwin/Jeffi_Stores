@@ -98,6 +98,7 @@
   "categoryIdRequired": "category_id wajib diisi",
   "customCustomerEmailsAreNotIncludedIn": "Email pelanggan kustom tidak termasuk dalam paket Anda.",
   "unitCannotBeEmpty": "unit tidak boleh kosong",
+  "packCalledUnit": "\"unit\" berarti satu buah. Beri kemasan nama sendiri, misalnya pack atau box.",
   "minQtyMustBePositive": "min_qty harus bernilai positif",
   "maxQtyMustBePositive": "max_qty harus bernilai positif",
   "qtyStepMustBePositive": "qty_step harus bernilai positif",

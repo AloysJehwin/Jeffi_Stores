@@ -163,6 +163,13 @@ describe('applyVariantChange', () => {
     expect(upd[1].slice(5, 7)).toEqual([2360, 7080]) // unit_price, total_price
     expect(upd[1].slice(14)).toEqual(['box', 10, 30, 'it1']) // sold_unit, sold_unit_factor, base_quantity, id
   })
+  it('a line charged by the piece stays one of pieces, whatever pack the new option is sold in', async () => {
+    script()
+    vi.mocked(queryMany).mockResolvedValueOnce([{ product_id: 'p1', variant_id: null, sub_variant_id: null, dimension: 'count', unit: 'box', factor: '10', is_base: true }] as any)
+    expect(await applyVariantChange('vc1')).toEqual({ applied: true })
+    const upd = mockClient.query.mock.calls.find(c => /UPDATE order_items SET\s+variant_id/.test(c[0]))!
+    expect(upd[1].slice(14)).toEqual([null, 1, 2, 'it1'])
+  })
   it('refuses an option that is not sold by the box', async () => {
     script({ item: { ...item, buy_mode: 'box', buy_unit: 'box' }, newV: { ...priceRow, unit_factor: null } })
     expect(await applyVariantChange('vc1')).toEqual({ applied: false, reason: 'new_variant_unavailable' })

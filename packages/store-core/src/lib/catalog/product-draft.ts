@@ -1,6 +1,6 @@
 import { queryOne, queryMany, withTransaction, query } from '@/lib/shared/db'
 import { recomputeStockStatusForProduct } from '@/lib/orders/inventory'
-import { assertUnitChangeAllowed, changedUnitFields } from '@/lib/catalog/selling-unit'
+import { assertUnitChangeAllowed, changedUnitFields, isPackCalledUnit } from '@/lib/catalog/selling-unit'
 import { unitDefaultOrderSql, unitScopeSql } from '@jeffi/api-contracts/src/selling-units'
 import { normalizeDigitalProduct } from '@/lib/catalog/digital-units'
 import { normalizeSubscriptionPrice, normalizeSubscriptionPrices } from '@/lib/subscriptions/sellable'
@@ -27,6 +27,7 @@ import { parseRibbon } from './ribbon'
 import { liveProductSnapshot, mergeProductDraft, type ProductSnapshot } from './product-draft-merge'
 import { applyDraftFileOpsTx, releaseFileObjects } from '@/lib/vault/files'
 import { optionDeliveryColumns } from '@/lib/shipping/option-delivery'
+import { adminApi } from '@/lib/i18n/api-text'
 
 const axisOrNull = (v: unknown) => (isAxisKind(v) ? v : null)
 const trimOrNull = (v: unknown) => String(v ?? '').trim() || null
@@ -76,7 +77,7 @@ export class OpenOrdersBlockError extends Error {
   }
 }
 
-/** Thrown by publishProductDraft when a selling-unit change is blocked by existing stock. */
+/** Thrown by publishProductDraft when a selling-unit change is blocked by existing stock, or by a pack's name. */
 export class UnitChangeBlockedError extends Error {
   constructor(reason: string) {
     super(reason)
@@ -93,6 +94,7 @@ export class UnitChangeBlockedError extends Error {
  * a re-save with identical numerics is not a change and passes.
  */
 async function assertStagedUnitChangesAllowed(productId: string, units: any[]): Promise<void> {
+  if (units.some(u => !u._cleared && isPackCalledUnit(u.unit, u.factor))) throw new UnitChangeBlockedError(await adminApi('packCalledUnit'))
   const baseOf = (rows: any[]) => rows.find(u => u.is_base) ?? null
 
   const productBase = baseOf(

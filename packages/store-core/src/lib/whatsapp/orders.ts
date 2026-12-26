@@ -34,7 +34,7 @@ export interface SellItem {
   productId: string
   variantId?: string | null
   qty: number
-  /** The unit an earlier order was sold in. None: one piece, or the pack of a product sold only in packs. */
+  /** The unit an earlier order was sold in. None: the one the shop sells it by. */
   unit?: string | null
   /** Only for the "unavailable" note when the catalog no longer knows the product. */
   name?: string

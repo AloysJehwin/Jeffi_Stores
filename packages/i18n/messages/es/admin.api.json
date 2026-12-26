@@ -98,6 +98,7 @@
   "categoryIdRequired": "category_id es obligatorio",
   "customCustomerEmailsAreNotIncludedIn": "Los correos personalizados para clientes no están incluidos en tu plan.",
   "unitCannotBeEmpty": "unit no puede estar vacío",
+  "packCalledUnit": "«unit» significa una sola pieza. Dale al paquete un nombre propio, como pack o box.",
   "minQtyMustBePositive": "min_qty debe ser positivo",
   "maxQtyMustBePositive": "max_qty debe ser positivo",
   "qtyStepMustBePositive": "qty_step debe ser positivo",

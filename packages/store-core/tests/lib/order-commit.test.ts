@@ -384,6 +384,17 @@ describe('resolveBuyNowItem', () => {
     expect(result).toMatchObject({ ok: true, item: { price: 130, subVariantId: 'sv1' } })
   })
 
+  it('a sub-option alone brings its option, whose price and units hold for it', async () => {
+    mockQueryOne
+      .mockResolvedValueOnce({ id: 'p1', is_active: true, base_price: 100 })
+      .mockResolvedValueOnce({ id: 'sv1', variant_id: 'v1', price: null })
+      .mockResolvedValueOnce({ id: 'v1', price: 150 })
+    mockQueryMany.mockResolvedValueOnce([{ product_id: 'p1', variant_id: 'v1', sub_variant_id: null, unit: 'box', factor: '10' }])
+    const result = await resolveBuyNowItem({ productId: 'p1', subVariantId: 'sv1', qty: 1 })
+    expect(result).toMatchObject({ ok: true, item: { price: 1500, variantId: 'v1', subVariantId: 'sv1', buyMode: 'box' } })
+    expect(mockQueryOne.mock.calls[1]![1]).toEqual(['sv1', 'p1', null])
+  })
+
   it('applies unit factor when buyMode is not "unit"', async () => {
     mockQueryOne
       .mockResolvedValueOnce({ id: 'p1', is_active: true, base_price: 100 })

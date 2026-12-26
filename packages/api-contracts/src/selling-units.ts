@@ -69,12 +69,12 @@ export function unitInForce<T extends UnitScopeRow>(
 const holdsOne = (u: UnitScopeRow) => Number(u.factor) === 1
 
 /**
- * The pack a line is sold by when nobody names a unit: the default of a set in which no unit holds one piece (or one
- * metre, m², litre, kg). Null when one can be bought, or the product has no units: such a line is one of it.
+ * The pack a line is sold by when nobody names a unit: the default unit of its set, as on the product page. Null when that
+ * holds one piece (or one metre, m², litre, kg), or the product has no units: such a line is one of it.
  */
-export function packOnlyUnit<T extends UnitScopeRow>(rows: T[], variantId?: string | null, subVariantId?: string | null): T | null {
-  const set = unitsInForce(rows, variantId, subVariantId)
-  return set.some(holdsOne) ? null : (set[0] ?? null)
+export function defaultPack<T extends UnitScopeRow>(rows: T[], variantId?: string | null, subVariantId?: string | null): T | null {
+  const [first] = unitsInForce(rows, variantId, subVariantId)
+  return first && !holdsOne(first) ? first : null
 }
 
 /**

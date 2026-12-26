@@ -42,8 +42,9 @@ async function post(req: NextRequest) {
     if (!auth) return NextResponse.json({ error: t('errors.checkout.unauthorized') }, { status: 401 })
     const cart = await loadActiveCart(auth.userId)
     if (cart.length === 0) return NextResponse.json({ error: t('errors.checkout.cartEmpty') }, { status: 400 })
+    // As packs before the checkout page opens: an order that finds pieces is refused once.
+    await savePackLines(auth.userId)
     if (isBusinessBuyer(req, auth)) {
-      await savePackLines(auth.userId)
       const moq = await cartMoqProblem(auth.userId)
       if (moq) return NextResponse.json({ error: shopperMessage(moq, t), code: 'BELOW_MOQ' }, { status: 400 })
     }

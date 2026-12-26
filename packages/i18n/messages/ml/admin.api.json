@@ -98,6 +98,7 @@
   "categoryIdRequired": "category_id ആവശ്യമാണ്",
   "customCustomerEmailsAreNotIncludedIn": "ഇഷ്ടാനുസൃത ഉപഭോക്തൃ ഇമെയിലുകൾ നിങ്ങളുടെ പ്ലാനിൽ ഉൾപ്പെടുന്നില്ല.",
   "unitCannotBeEmpty": "unit ശൂന്യമാകരുത്",
+  "packCalledUnit": "\"unit\" എന്നാൽ ഒരു പീസ് ആണ്. പാക്കിന് സ്വന്തം പേര് നൽകുക, ഉദാ. pack അല്ലെങ്കിൽ box.",
   "minQtyMustBePositive": "min_qty പോസിറ്റീവ് ആയിരിക്കണം",
   "maxQtyMustBePositive": "max_qty പോസിറ്റീവ് ആയിരിക്കണം",
   "qtyStepMustBePositive": "qty_step പോസിറ്റീവ് ആയിരിക്കണം",

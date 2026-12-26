@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "88801d980e4bef812006a0aacc912694b79af6884ab3e655dc983946114ac511",
+ "manifestHash": "536bfb3b0d14a6e66d4ae56f5424db829454066308de5ce2aa9c3d12f725d0cc",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -44656,13 +44656,16 @@
        "override"
       ]
      },
-     "is_base": {
-      "type": "boolean",
-      "description": "type assumed from the field name"
+     "unit": {
+      "type": "string"
      },
      "factor": {
       "type": "number",
       "description": "any JSON value"
+     },
+     "is_base": {
+      "type": "boolean",
+      "description": "type assumed from the field name"
      },
      "dimension": {
       "type": "string",
@@ -44671,9 +44674,6 @@
      "qty_step": {
       "type": "number",
       "description": "any JSON value"
-     },
-     "unit": {
-      "type": "string"
      }
     }
    },
@@ -44817,16 +44817,19 @@
        true
       ]
      },
+     "unit": {
+      "type": "string"
+     },
+     "factor": {
+      "type": "number",
+      "description": "any JSON value"
+     },
      "is_base": {
       "type": "boolean",
       "examples": [
        true
       ],
       "default": false
-     },
-     "factor": {
-      "type": "number",
-      "description": "any JSON value"
      },
      "dimension": {
       "type": "string",

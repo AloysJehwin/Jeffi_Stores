@@ -144,7 +144,7 @@ export function CheckoutProvider({ children, builtInPayment = true }: { children
 function CheckoutRoot({ children, builtInPayment }: { children: ReactNode; builtInPayment: boolean }) {
   const t = useTranslations('checkout')
   const localizedHref = useLocalizedHref()
-  const { cartItems, cartCount, getCartTotal, getCartTax, getAddonsTotal, clearCart, isLoading: cartLoading } = useCart()
+  const { cartItems, cartCount, getCartTotal, getCartTax, getAddonsTotal, clearCart, refreshCart, isLoading: cartLoading } = useCart()
   const { user, isLoading: authLoading } = useAuth()
   const { showToast } = useToast()
   const isRazorpayEnabled = useStoreConfig().flags.razorpayEnabled
@@ -906,6 +906,7 @@ function CheckoutRoot({ children, builtInPayment }: { children: ReactNode; built
           setIsSubmitting(false)
           return
         }
+        if (draftData.code === 'CART_CHANGED') void refreshCart()
         if (!draftRes.ok) throw new Error(draftData.error || t('checkoutScreen.toast.startFailed'))
 
         if (isHosted(paymentMethod)) {
@@ -989,6 +990,7 @@ function CheckoutRoot({ children, builtInPayment }: { children: ReactNode; built
         return
       }
 
+      if (data.code === 'CART_CHANGED') void refreshCart()
       if (!response.ok) {
         throw new Error(data.error || t('checkoutScreen.toast.createFailed'))
       }

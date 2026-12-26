@@ -28,7 +28,7 @@ const uid = (n: number) => `${tag.slice(0, 8)}-${tag.slice(8, 12)}-4000-9000-000
 const CATEGORY = uid(1)
 // ₹23.60 a piece.
 const BOXED = uid(11) // only by the box of 10
-const MIXED = uid(12) // by the box or by the piece
+const MIXED = uid(12) // by the box, the piece is the other unit
 const PLAIN = uid(13) // no units
 const FIVES = uid(14) // only by the pack of 4, at least 5 packs
 const LEAST = uid(15) // by the piece, at least 10
@@ -42,7 +42,7 @@ const sku = (id: string) => `LEAST-${id}`
 // [price, sale price] of each item a feed carries.
 const TOLD: Record<string, [string, string | null]> = {
   [BOXED]: ['236.00', null],
-  [MIXED]: ['23.60', null],
+  [MIXED]: ['236.00', null],
   [PLAIN]: ['23.60', null],
   [FIVES]: ['472.00', null],
   [LEAST]: ['236.00', null],
@@ -130,7 +130,7 @@ describe.skipIf(!API_DB_ENABLED)('the smallest amount that can be bought (real D
       const meta = await page.generateMetadata({ params: Promise.resolve({ slug: `least-${id}` }) })
       return (meta.other as any)['product:price:amount']
     }
-    expect([await preview(BOXED), await preview(MIXED), await preview(FIVES), await preview(HALF), await preview(SUBS)]).toEqual(['236', '23.6', '472', '50', '45'])
+    expect([await preview(BOXED), await preview(MIXED), await preview(FIVES), await preview(HALF), await preview(SUBS)]).toEqual(['236', '236', '472', '50', '45'])
 
     // The page is one tree of elements; the structured data is a script in it.
     const texts = (node: any): string[] =>

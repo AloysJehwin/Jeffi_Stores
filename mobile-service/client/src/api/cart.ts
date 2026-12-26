@@ -133,7 +133,7 @@ export async function getSavedCart(): Promise<CartResponse> {
   return api('/api/cart?saved=1')
 }
 
-/** What went into the cart: the server takes the pack of a product sold only in packs, and at least its least quantity. */
+/** What went into the cart: the server takes the unit the product page sells, and at least its least quantity. */
 export interface AddedToCart {
   added?: number
   unit?: { unit: string; display_label: string | null } | null

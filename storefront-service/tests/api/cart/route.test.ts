@@ -393,7 +393,8 @@ describe('POST /api/cart — subVariantId only (no variantId)', () => {
     // product lookup
     vi.mocked(queryOne)
       .mockResolvedValueOnce({ id: PRODUCT_ID, base_price: 100, price_ex_gst: 90, is_active: true } as any) // product
-      .mockResolvedValueOnce({ id: '550e8400-e29b-41d4-a716-446655440005', price: 120 } as any) // subVariant
+      .mockResolvedValueOnce({ id: '550e8400-e29b-41d4-a716-446655440005', variant_id: VARIANT_ID, price: 120 } as any) // subVariant
+      .mockResolvedValueOnce({ id: VARIANT_ID, price: 110 } as any) // its variant
     vi.mocked(query).mockResolvedValue({ rows: [{ quantity: 1, inserted: true }], rowCount: 1 } as any)
   })
 
@@ -407,6 +408,9 @@ describe('POST /api/cart — subVariantId only (no variantId)', () => {
     expect(res.status).toBe(200)
     const body = await res.json()
     expect(body.message).toBe('Item added to cart')
+    // The line names its option as well, so its units and price are found.
+    const insert = vi.mocked(query).mock.calls.find(c => String(c[0]).includes('INSERT INTO cart_items'))!
+    expect(insert[1]!.slice(1, 6)).toEqual([PRODUCT_ID, VARIANT_ID, '550e8400-e29b-41d4-a716-446655440005', 1, 120])
   })
 })
 
@@ -415,7 +419,7 @@ describe('POST /api/cart — subVariantId + variantId', () => {
     vi.mocked(authenticateAnyUser).mockResolvedValue({ userId: USER_ID } as any)
     vi.mocked(queryOne)
       .mockResolvedValueOnce({ id: PRODUCT_ID, base_price: 100, price_ex_gst: 90, is_active: true } as any) // product
-      .mockResolvedValueOnce({ id: '550e8400-e29b-41d4-a716-446655440005', price: 130 } as any) // subVariant
+      .mockResolvedValueOnce({ id: '550e8400-e29b-41d4-a716-446655440005', variant_id: VARIANT_ID, price: 130 } as any) // subVariant
       .mockResolvedValueOnce({ id: VARIANT_ID, price: 110 } as any) // variant
     vi.mocked(query).mockResolvedValue({ rows: [{ quantity: 1, inserted: true }], rowCount: 1 } as any)
   })
@@ -699,6 +703,7 @@ describe('PATCH /api/cart — quantity respects max_qty', () => {
         product_id: PRODUCT_ID,
         variant_id: null,
         sub_variant_id: null,
+        buy_mode: 'pc',
         buy_unit: 'pc',
         is_digital: false,
       } as any)

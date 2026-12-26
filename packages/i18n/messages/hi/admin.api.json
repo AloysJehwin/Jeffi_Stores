@@ -98,6 +98,7 @@
   "categoryIdRequired": "category_id आवश्यक है",
   "customCustomerEmailsAreNotIncludedIn": "कस्टम ग्राहक ईमेल आपके प्लान में शामिल नहीं हैं।",
   "unitCannotBeEmpty": "unit खाली नहीं हो सकता",
+  "packCalledUnit": "\"unit\" का मतलब एक पीस है। पैक को उसका अपना नाम दें, जैसे pack या box।",
   "minQtyMustBePositive": "min_qty धनात्मक होना चाहिए",
   "maxQtyMustBePositive": "max_qty धनात्मक होना चाहिए",
   "qtyStepMustBePositive": "qty_step धनात्मक होना चाहिए",

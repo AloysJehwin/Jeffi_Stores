@@ -239,9 +239,10 @@ export async function applyVariantChange(
     const newProductName = buildProductName(newV, isSubVariant)
 
     // The new option's unit, as checkout notes it: stock and packing count pieces with it.
-    const [sold] = await sellingUnitsFor([
-      { productId: item.product_id, variantId: vcr.new_variant_id, subVariantId: vcr.new_sub_variant_id, unit: item.buy_unit },
-    ])
+    const [sold] = await sellingUnitsFor(
+      [{ productId: item.product_id, variantId: vcr.new_variant_id, subVariantId: vcr.new_sub_variant_id, unit: item.buy_mode }],
+      'piece'
+    )
 
     await client.query(
       `UPDATE order_items SET

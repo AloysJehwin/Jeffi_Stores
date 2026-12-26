@@ -59,6 +59,14 @@ describe('sellingUnitsFor', () => {
     expect(out).toEqual([{ unit: 'box', factor: 12 }])
   })
 
+  it('a line that names no unit is in the default one, and a piece when it was charged as a piece', async () => {
+    mockQueryMany.mockResolvedValue([puRow({ factor: '10' }), puRow({ unit: 'pc', factor: '1', is_base: false }), puRow({ product_id: 'p2', factor: '10' })] as any)
+    const lines = [{ productId: 'p1' }, { productId: 'p1', unit: 'unit' }, { productId: 'p1', unit: 'box' }, { productId: 'p2' }]
+    const box = { unit: 'box', factor: 10 }
+    expect(await sellingUnitsFor(lines)).toEqual([box, box, box, box])
+    expect(await sellingUnitsFor(lines, 'piece')).toEqual([{ unit: 'pc', factor: 1 }, { unit: 'pc', factor: 1 }, box, { unit: null, factor: 1 }])
+  })
+
   it('resolves an orphan variant id to its product', async () => {
     // first call: owners lookup; second: product_units
     mockQueryMany

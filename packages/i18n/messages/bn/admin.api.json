@@ -98,6 +98,7 @@
   "categoryIdRequired": "category_id প্রয়োজন",
   "customCustomerEmailsAreNotIncludedIn": "কাস্টম গ্রাহক ইমেল আপনার প্ল্যানে অন্তর্ভুক্ত নয়।",
   "unitCannotBeEmpty": "unit ফাঁকা হতে পারে না",
+  "packCalledUnit": "\"unit\" মানে একটি পিস। প্যাকের নিজস্ব নাম দিন, যেমন pack বা box।",
   "minQtyMustBePositive": "min_qty ধনাত্মক হতে হবে",
   "maxQtyMustBePositive": "max_qty ধনাত্মক হতে হবে",
   "qtyStepMustBePositive": "qty_step ধনাত্মক হতে হবে",
