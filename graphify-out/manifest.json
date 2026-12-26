@@ -170,8 +170,8 @@
     "semantic_hash": ""
   },
   "docs/SAAS_MULTITENANT_STATUS.md": {
-    "mtime": 1798206502.3839147,
-    "ast_hash": "2714b0b8b7f13c5f327b61b8178dda95",
+    "mtime": 1798304663.3114314,
+    "ast_hash": "d6cb30ffc2dcad883574ce90beb34f52",
     "semantic_hash": ""
   },
   ".github/scripts/build-client-ca-bundle.sh": {
@@ -2700,8 +2700,8 @@
     "semantic_hash": ""
   },
   "deploy/k8s/platform/40-controller-service.yaml": {
-    "mtime": 1798001974.5041418,
-    "ast_hash": "09fbc858314457fdddc8362d4c3c6e9a",
+    "mtime": 1798304663.3104315,
+    "ast_hash": "984800f58bb63bdbdd08ac09c414a2f4",
     "semantic_hash": ""
   },
   "deploy/k8s/platform/45-messaging-service.yaml": {
@@ -63670,8 +63670,8 @@
     "semantic_hash": ""
   },
   "deploy/test-store/settings.ts": {
-    "mtime": 1798091502.2616806,
-    "ast_hash": "4317950e4c675a124c94491baa011bb0",
+    "mtime": 1798304663.3104315,
+    "ast_hash": "07ac669cb2291f253d5fafea65c5dc58",
     "semantic_hash": ""
   },
   "deploy/test-store/setup.sh": {
@@ -63695,8 +63695,8 @@
     "semantic_hash": ""
   },
   "deploy/test-store/README.md": {
-    "mtime": 1798091502.2616806,
-    "ast_hash": "6731f27bf339e73f75121b4dbe17c250",
+    "mtime": 1798304663.3104315,
+    "ast_hash": "2fb81199a4a0730aa86f8d2867ad6e4c",
     "semantic_hash": ""
   },
   "deploy/test-store/aws.yaml": {
@@ -74855,8 +74855,8 @@
     "semantic_hash": ""
   },
   "docs/STORES_ABROAD.md": {
-    "mtime": 1798283045.7916942,
-    "ast_hash": "4dcc9e7620fbbce6c67d01a003342128",
+    "mtime": 1798304663.3114314,
+    "ast_hash": "a536e1ae52dfa955f420c8cc833b4955",
     "semantic_hash": ""
   },
   "scripts/adjustable-cards-allowlist.txt": {
