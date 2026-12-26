@@ -3,7 +3,7 @@ import { fetchUserContext, resolveCoupon, sendCampaignEmail, renderItemRows } fr
 import { sendCampaignWhatsApp } from '@/lib/campaigns/whatsapp-dispatch'
 import { sendCampaignPush } from '@/lib/campaigns/push-dispatch'
 import { customerLines } from '@/lib/messaging/content'
-import { LINE_PACK_SQL, LINE_PRICE_SQL } from './_cart-base'
+import { CART_LINE_COLS, LINE_PACK_SQL, linesInCart, type CartMailLine } from './_cart-base'
 import { minutes, readDurationParam, cooldownMinutes } from '../duration'
 import type { ScenarioModule } from '../types'
 import { verifyDraftToken } from '@/lib/orders/order-draft'
@@ -329,13 +329,13 @@ async function intentItems(row: Row): Promise<{ mode: 'cart' | 'buyNow'; items: 
     )
     return { mode: 'buyNow', items }
   }
-  const items = await queryMany<CheckoutItem>(
-    `SELECT ${PRODUCT_SQL}, ci.quantity::float AS quantity, ${LINE_PACK_SQL} AS pack, ${LINE_PRICE_SQL}::float AS unit_price
+  const items = await linesInCart(await queryMany<CartMailLine & Omit<CheckoutItem, keyof CartMailLine>>(
+    `SELECT ${PRODUCT_SQL}, ${CART_LINE_COLS}
      FROM cart_items ci
      JOIN products p ON p.id = ci.product_id
      WHERE ci.user_id = $1::uuid AND ci.saved_for_later = FALSE
      LIMIT 8`,
     [row.user_id]
-  )
-  return { mode: 'cart', items }
+  ))
+  return { mode: 'cart', items: items.map(i => ({ ...i, unit_price: i.price })) }
 }

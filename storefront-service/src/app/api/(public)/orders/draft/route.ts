@@ -25,7 +25,7 @@ import { getBusinessDiscountMap } from '@/lib/catalog/business-discount'
 import { verifyIntent } from '@/lib/orders/checkout-intent'
 import { getFeatureFlags } from '@/lib/catalog/site-controls'
 import { parseBody, zUuid } from '@/lib/shared/validate'
-import { shopperMessage } from '@storefront/lib/shopper-messages'
+import { buyNowRefusal, shopperMessage } from '@storefront/lib/shopper-messages'
 import { cartLimitError } from '@/lib/orders/cart-limit'
 import { refreshCartPrices } from '@/lib/orders/cart-prices'
 import { withApiErrors } from '@storefront/lib/api-messages'
@@ -174,8 +174,8 @@ async function post(req: NextRequest) {
         addonIds: Array.isArray(item.addonIds) ? item.addonIds.map(String) : [],
       }
     }
-    const resolved = await resolveBuyNowItem({ ...resolveInput, gstEnabled })
-    if (!resolved.ok) return NextResponse.json({ error: shopperMessage(resolved.error, t) }, { status: 400 })
+    const resolved = await resolveBuyNowItem({ ...resolveInput, checkQuantity: true, gstEnabled })
+    if (!resolved.ok) return NextResponse.json({ error: await buyNowRefusal(resolved.error, t) }, { status: 400 })
     if (resolveInput.buyMode && resolveInput.buyMode !== resolved.item.buyMode) {
       return NextResponse.json({ error: t('errors.payment.cartChanged'), code: 'CART_CHANGED' }, { status: 409 })
     }

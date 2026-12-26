@@ -65,8 +65,8 @@ describe.skipIf(!API_DB_ENABLED)('the names of selling units (real DB)', () => {
     )
     await db.query(
       `INSERT INTO products (id, sku, name, slug, base_price, price_ex_gst, gst_percentage, has_variants, is_cod_allowed, is_active, stock_status, inventory_quantity)
-       SELECT id, 'UNIT-' || id, 'Unit ' || id, 'unit-' || id, 23.60, 20.00, 18, id = $2, TRUE, TRUE, 'In Stock', 1000 FROM unnest($1::uuid[]) AS id`,
-      [PRODUCTS, NAMED]
+       SELECT id, 'UNIT-' || id, 'Unit ' || id, 'unit-' || id, 23.60, 20.00, 18, FALSE, TRUE, TRUE, 'In Stock', 1000 FROM unnest($1::uuid[]) AS id`,
+      [PRODUCTS]
     )
     await db.query(
       `INSERT INTO product_variants (id, product_id, variant_name, sku, price, price_ex_gst, is_active, stock_status, inventory_quantity)

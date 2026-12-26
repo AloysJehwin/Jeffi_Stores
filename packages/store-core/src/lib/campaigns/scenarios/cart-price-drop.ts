@@ -4,7 +4,7 @@ import { fetchUserContext, resolveCoupon, sendCampaignEmail, renderItemRows } fr
 import { sendCampaignWhatsApp } from '@/lib/campaigns/whatsapp-dispatch'
 import { sendCampaignPush } from '@/lib/campaigns/push-dispatch'
 import { customerLines } from '@/lib/messaging/content'
-import { LINE_FACTOR_SQL, LINE_PACK_SQL, LINE_PRICE_SQL } from './_cart-base'
+import { CART_LINE_COLS, LINE_PRICE_SQL, linesInCart, type CartMailLine } from './_cart-base'
 import { days, minutes, hours, readDurationParam, cooldownMinutes } from '../duration'
 import type { ScenarioModule } from '../types'
 
@@ -194,24 +194,14 @@ export const cartPriceDrop: ScenarioModule<Params, Row> = {
     if (!user) return { ok: false, reason: 'no_user' }
 
     const factor = (100 - params.priceDropThresholdPct) / 100
-    const items = await queryMany<{
-      product_id: string
-      variant_id: string | null
-      sub_variant_id: string | null
-      factor: number
-      pack: string | null
+    const items = await linesInCart(await queryMany<CartMailLine & {
       product_slug: string | null
       name: string
-      old_price: number
-      new_price: number
       image_url: string | null
     }>(
       `
-      SELECT p.id::text AS product_id, ci.variant_id::text AS variant_id, ci.sub_variant_id::text AS sub_variant_id,
-             p.slug AS product_slug, p.name,
-             ${LINE_FACTOR_SQL}::float AS factor, ${LINE_PACK_SQL} AS pack,
-             ci.price_at_addition::float AS old_price,
-             ${LINE_PRICE_SQL}::float AS new_price,
+      SELECT p.id::text AS product_id, p.slug AS product_slug, p.name,
+             ${CART_LINE_COLS},
              (SELECT image_url FROM product_images WHERE product_id = p.id ORDER BY display_order ASC LIMIT 1) AS image_url
       FROM cart_items ci
       JOIN products p ON p.id = ci.product_id
@@ -221,7 +211,7 @@ export const cartPriceDrop: ScenarioModule<Params, Row> = {
       LIMIT $3
     `,
       [row.user_id, factor, params.maxItemsPerEmail]
-    )
+    ))
     if (items.length === 0) return { ok: false, reason: 'no_items' }
 
     const lines = await customerLines(items, user)
@@ -229,11 +219,11 @@ export const cartPriceDrop: ScenarioModule<Params, Row> = {
     const itemsHtml = renderItemRows(
       lines.items.map((i, n) => ({
         name: i.name,
-        price: i.new_price,
+        price: i.price,
         pack: i.pack,
         imageUrl: i.image_url,
         productUrl: i.product_slug ? `${user.baseUrl}/products/${i.product_slug}` : null,
-        priorPrice: priors[n] ? priors[n]!.price * (i.factor || 1) : i.new_price,
+        priorPrice: priors[n] ? priors[n]!.price * (i.factor || 1) : i.price,
       }))
     )
 

@@ -16,7 +16,7 @@ import { grantOrderEntitlements } from '@/lib/orders/entitlements'
 import { digitalUnitError } from '@/lib/catalog/digital-units'
 import { sellingUnitsFor } from '@/lib/catalog/unit-factor'
 import { boughtUnit } from '@/lib/catalog/bought-unit'
-import { buyableQuantity } from '@/lib/catalog/selling-unit'
+import { buyableQuantity, validatePurchaseQuantity } from '@/lib/catalog/selling-unit'
 import { attachMetaClickIds, attachOrderAttribution } from '@/lib/orders/attribution'
 import { queueAdsConversion } from '@/lib/google-ads/conversions/queue'
 import type { Attribution } from '@/lib/shared/attribution'
@@ -31,7 +31,7 @@ import { recordBuyerTaxId } from '@/lib/orders/business-buyer'
 import { ShippingRefused } from '@/lib/shipping/zones'
 import { isInterStateOrder } from '@/lib/shipping/buyer-state'
 import { cartLineTotal, cartLineUnitPrice } from '@/lib/orders/cart-line-price'
-import { OPTION_HOLDS_SQL } from '@/lib/orders/cart-options'
+import { OPTION_HOLDS_SQL, OPTION_MISSING, optionMissingSql } from '@/lib/orders/cart-options'
 import { addressCountryCode } from '@/lib/shared/address-formats'
 
 export { cartLineTotal, cartLineUnitPrice }
@@ -179,6 +179,8 @@ export async function resolveBuyNowItem(input: {
   gstEnabled?: boolean
   /** Customer checkout: refuse more than is on hand when orders go straight to processing with stock checks. */
   checkStock?: boolean
+  /** Customer checkout: refuse a quantity the unit isn't sold in (least, step, most), as the cart does. */
+  checkQuantity?: boolean
   /** Picked services / warranty; ids not offered on this leaf are dropped. */
   addonIds?: string[] | null
 }): Promise<
@@ -210,11 +212,15 @@ export async function resolveBuyNowItem(input: {
     gst_percentage: string | number | null
     stock_status: string | null
     is_digital: boolean | null
+    option_missing: boolean
   }>(
-    `SELECT id, is_active, base_price, price_ex_gst, gst_percentage, stock_status, is_digital FROM products WHERE id = $1`,
-    [input.productId]
+    `SELECT p.id, p.is_active, p.base_price, p.price_ex_gst, p.gst_percentage, p.stock_status, p.is_digital,
+            ${optionMissingSql('$2::uuid', '$3::uuid')} AS option_missing
+       FROM products p WHERE p.id = $1`,
+    [input.productId, input.variantId || null, input.subVariantId || null]
   )
   if (!product || !product.is_active) return { ok: false, error: 'Product not found or inactive' }
+  if (product.option_missing) return { ok: false, error: OPTION_MISSING }
   const isDigital = product.is_digital === true
   if (isDigital) {
     const unitErr = digitalUnitError(input.buyMode, input.buyUnit)
@@ -293,6 +299,10 @@ export async function resolveBuyNowItem(input: {
   if (unit) price = roundStoreMoney(sellingUnitPrice(price, unit.factor), currency)
   // Whoever named no unit didn't see its least quantity either.
   if (unit && chosen) qty = buyableQuantity(qty, unit)
+  if (input.checkQuantity && !isDigital) {
+    const held = validatePurchaseQuantity(qty, unit)
+    if (!held.ok) return { ok: false, error: held.reason! }
+  }
   if (!Number.isFinite(price) || price <= 0) return { ok: false, error: 'Could not resolve price for this product' }
   price = roundStoreMoney(price, currency)
 

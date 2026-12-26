@@ -85,7 +85,7 @@ const samePack = <L extends PricedLine>(lines: L[], l: PricedLine, buyMode: stri
   lines.find(o => o.buy_mode === buyMode && optionOf(o) === optionOf(l))
 
 /** Ten pieces from before are one box of ten, at the price of the box; three are one box as well. */
-async function inPacks<T extends PricedLine>(lines: T[]): Promise<T[]> {
+export async function inPacks<T extends PricedLine>(lines: T[]): Promise<T[]> {
   const pieces = lines.filter(namesNoUnit)
   const bought = await boughtUnits(pieces.map(unitRequest))
   if (!bought.some(b => b.unit)) return lines

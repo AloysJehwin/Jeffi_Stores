@@ -201,6 +201,18 @@ describe.skipIf(!API_DB_ENABLED)('a product sold by the pack (real DB)', () => {
       expect(await line()).toEqual([{ product_id: OPTIONS, variant_id: BY_DOZEN, sub_variant_id: SMALL, buy_unit: 'dozen', price: 283.2 }])
       expect((await direct1({ productId: OPTIONS, subVariantId: SMALL, buyMode: 'dozen', buyUnit: 'dozen' })).status).toBe(200)
       expect((await lastOrder()).total).toBe(283.2)
+      // Staff see the size sold, bought at once as from the cart.
+      const sold = () =>
+        db.queryOne<any>(
+          `SELECT i.variant_id, i.sub_variant_id, i.product_name, i.variant_name, i.product_sku
+             FROM order_items i JOIN orders o ON o.id = i.order_id WHERE o.user_id = $1 ORDER BY o.created_at DESC LIMIT 1`,
+          [USER]
+        )
+      const direct2 = await sold()
+      expect(direct2).toMatchObject({ variant_id: BY_DOZEN, sub_variant_id: SMALL, product_sku: `PACK-${SMALL}` })
+      expect(direct2.variant_name).toMatch(/ \/ Small$/)
+      expect((await call(create.POST, 'POST', '/api/orders/create', { paymentMethod: 'cod' })).status).toBe(200)
+      expect(await sold()).toEqual(direct2)
 
       await db.query('DELETE FROM cart_items WHERE user_id = $1', [USER])
       expect((await add({ productId: PLAIN, subVariantId: SMALL })).status).toBe(404)
@@ -222,6 +234,47 @@ describe.skipIf(!API_DB_ENABLED)('a product sold by the pack (real DB)', () => {
       expect(await refused()).toEqual([422, 422])
     } finally {
       await db.query('UPDATE order_items SET sub_variant_id = NULL WHERE sub_variant_id = $1', [SMALL])
+      await db.query('DELETE FROM product_sub_variants WHERE id = $1', [SMALL])
+    }
+  })
+
+  it('a product with options is not sold without one, nor an option with sizes without a size', async () => {
+    const SMALL = uid(24)
+    const everywhere = async (option: object) => {
+      const item = { productId: OPTIONS, qty: 1, ...option }
+      const answers = [
+        await add({ productId: OPTIONS, ...option }),
+        await call(intents.POST, 'POST', '/api/checkout/intents', { mode: 'buyNow', ...item }),
+        await call(draft.POST, 'POST', '/api/orders/draft', { addressId: ADDRESS, mode: 'buyNow', item }),
+        await call(direct.POST, 'POST', '/api/orders/create-direct', { paymentMethod: 'cod', item }),
+      ]
+      return answers.map(a => (a.status === 200 ? 200 : a.body.error))
+    }
+    const asked = Array(4).fill('Choose options')
+    const linesRefused = async () => [
+      (await call(create.POST, 'POST', '/api/orders/create', { paymentMethod: 'cod' })).status,
+      (await call(draft.POST, 'POST', '/api/orders/draft', { addressId: ADDRESS, mode: 'cart' })).status,
+    ]
+    expect(await everywhere({})).toEqual(asked)
+    expect(await rows(OPTIONS)).toEqual([])
+    // Nor a line from before: nobody could tell what to send.
+    await oldLine(OPTIONS, 1, 0)
+    expect(await linesRefused()).toEqual([422, 422])
+    await db.query('DELETE FROM cart_items WHERE user_id = $1', [USER])
+    try {
+      expect(await everywhere({ variantId: BY_PIECE })).toEqual([200, 200, 200, 200])
+      await db.query(
+        `INSERT INTO product_sub_variants (id, variant_id, product_id, sku, sub_variant_name, price, price_ex_gst, is_active, stock_status, inventory_quantity)
+         VALUES ($1::uuid, $2, $3, 'PACK-' || $1::text, 'Small', 23.60, 20.00, TRUE, 'In Stock', 1000)`,
+        [SMALL, BY_PIECE, OPTIONS]
+      )
+      expect(await linesRefused()).toEqual([422, 422])
+      expect(await everywhere({ variantId: BY_PIECE })).toEqual(asked)
+      // Without an option on sale the page sells the product itself.
+      await db.query('UPDATE product_variants SET is_active = FALSE WHERE product_id = $1', [OPTIONS])
+      expect(await everywhere({})).toEqual([200, 200, 200, 200])
+    } finally {
+      await db.query('UPDATE product_variants SET is_active = TRUE WHERE product_id = $1', [OPTIONS])
       await db.query('DELETE FROM product_sub_variants WHERE id = $1', [SMALL])
     }
   })
@@ -266,6 +319,29 @@ describe.skipIf(!API_DB_ENABLED)('a product sold by the pack (real DB)', () => {
     await oldLine(FIVES, 7)
     await prices.refreshCartPrices(USER, true)
     expect(await rows(FIVES)).toEqual([[5, 94.4, 'pack', 'pack']])
+  })
+
+  it('buy now holds a pack that is named to its least, step and most, as the cart does', async () => {
+    const everywhere = async (qty: number, item: object = { productId: FIVES, buyMode: 'pack', buyUnit: 'pack' }) => {
+      const answers = [
+        await add({ ...item, quantity: qty }),
+        await call(intents.POST, 'POST', '/api/checkout/intents', { mode: 'buyNow', ...item, qty }),
+        await call(draft.POST, 'POST', '/api/orders/draft', { addressId: ADDRESS, mode: 'buyNow', item: { ...item, qty } }),
+        await call(direct.POST, 'POST', '/api/orders/create-direct', { paymentMethod: 'cod', item: { ...item, qty } }),
+      ]
+      await db.query('DELETE FROM cart_items WHERE user_id = $1', [USER])
+      return answers.map(a => (a.status === 200 ? 200 : a.body.error))
+    }
+    expect(await everywhere(1)).toEqual(Array(4).fill('Minimum quantity is 5 pack.'))
+    expect(await everywhere(7)).toEqual(Array(4).fill('Quantity must be in multiples of 5 pack.'))
+    expect(await everywhere(5)).toEqual(Array(4).fill(200))
+    expect(await everywhere(1.5, { productId: PLAIN })).toEqual(Array(4).fill('Quantity must be a whole number.'))
+    await db.query('UPDATE product_units SET max_qty = 10 WHERE product_id = $1', [FIVES])
+    try {
+      expect((await everywhere(15)).slice(1)).toEqual(Array(3).fill('Maximum quantity is 10 pack.'))
+    } finally {
+      await db.query('UPDATE product_units SET max_qty = NULL WHERE product_id = $1', [FIVES])
+    }
   })
 
   it('buy now sells the unit it names, or the one the page sells', async () => {

@@ -14,7 +14,8 @@ import { moqError } from '@/lib/catalog/moq'
 import { cartFullFor } from '@/lib/orders/cart-limit'
 import { ADD_TO_LINE, CART_LINE_KEY, namesNoUnit, savePackLines, withCurrentPrices } from '@/lib/orders/cart-prices'
 import { ownUnitPrice } from '@/lib/catalog/pricing'
-import { shopperMessage } from '@storefront/lib/shopper-messages'
+import { optionMissingSql } from '@/lib/orders/cart-options'
+import { chooseOptions, shopperMessage } from '@storefront/lib/shopper-messages'
 import { localizeLineItems } from '@/lib/i18n/content/entities/catalog-read'
 import { withApiErrors } from '@storefront/lib/api-messages'
 import { getFeatureFlags } from '@/lib/catalog/site-controls'
@@ -195,8 +196,10 @@ async function post(request: NextRequest) {
     const userId = await cartOwner(authUserId)
 
     const product = await queryOne(
-      'SELECT id, name, base_price, price_ex_gst, gst_percentage, is_active, launch_date, discontinue_date, stock_status, is_digital, moq FROM products WHERE id = $1',
-      [productId]
+      `SELECT p.id, p.name, p.base_price, p.price_ex_gst, p.gst_percentage, p.is_active, p.launch_date, p.discontinue_date, p.stock_status, p.is_digital, p.moq,
+              ${optionMissingSql('$2::uuid', '$3::uuid')} AS option_missing
+         FROM products p WHERE p.id = $1`,
+      [productId, variantId || null, subVariantId || null]
     )
     if (!productId || !product) return NextResponse.json({ error: t('errors.cart.productNotFound') }, { status: 404 })
     if (!product.is_active) return NextResponse.json({ error: t('errors.cart.unavailable') }, { status: 410 })
@@ -216,6 +219,9 @@ async function post(request: NextRequest) {
         { status: 409 }
       )
     }
+
+    // Its page sells an option, at the option's price and from its stock, never the product around them.
+    if (product.option_missing) return NextResponse.json({ error: await chooseOptions() }, { status: 400 })
 
     let priceAtAddition: number
 

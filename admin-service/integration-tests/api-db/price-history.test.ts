@@ -1,8 +1,8 @@
 // @vitest-environment node
 //
 // DB-backed (jeffi_test): product_price_history holds the stored price, the one the cart charges, and
-// 2026-12-20_price_history_charged_price.sql corrects the rows recorded as MRP less discount_pct.
-// Every case runs in a rolled-back transaction.
+// 2026-12-20_price_history_charged_price.sql corrects the rows recorded as MRP less discount_pct. A price of 0 is none.
+// Every case runs in a rolled-back transaction, but for the admin's view, which reads through its own connection.
 import fs from 'node:fs'
 import path from 'node:path'
 import { describe, it, expect, beforeAll, afterAll } from 'vitest'
@@ -10,9 +10,9 @@ import type { PoolClient } from 'pg'
 import { API_DB_ENABLED, requireTestDb, uniqueSuffix } from '../../../packages/store-core/integration-tests/db/harness'
 import { endPool } from '../../../packages/store-core/integration-tests/db/helpers'
 
-const MIGRATION = fs
-  .readFileSync(path.resolve(__dirname, '../../database/migrations/2026-12-20_price_history_charged_price.sql'), 'utf8')
-  .replace(/^(BEGIN|COMMIT);$/gm, '')
+const migration = (file: string) =>
+  fs.readFileSync(path.resolve(__dirname, '../../database/migrations', file), 'utf8').replace(/^(BEGIN|COMMIT);$/gm, '')
+const MIGRATION = migration('2026-12-20_price_history_charged_price.sql')
 
 describe.skipIf(!API_DB_ENABLED)('price history records the charged price (real DB)', () => {
   let db: typeof import('@/lib/shared/db')
@@ -109,4 +109,84 @@ describe.skipIf(!API_DB_ENABLED)('price history records the charged price (real 
       await c.query(MIGRATION)
       expect(await rows(c, wrong)).toEqual(fixed)
     }))
+
+  const draft = async (c: Pick<PoolClient, 'query'>, hasVariants = false): Promise<string> => {
+    const r = await c.query(
+      `INSERT INTO products (sku, name, slug, base_price, price_ex_gst, gst_percentage, has_variants, is_active)
+       VALUES ($1, $1, $1, 0, 0, 18, $2, false) RETURNING id`,
+      [`ph-${uniqueSuffix()}`, hasVariants]
+    )
+    return r.rows[0].id
+  }
+  const publish = (c: Pick<PoolClient, 'query'>, id: string) =>
+    c.query('UPDATE products SET base_price = 500, price_ex_gst = 423.73, is_active = true WHERE id = $1', [id])
+  const recordZero = (c: Pick<PoolClient, 'query'>, id: string) =>
+    c.query(`INSERT INTO product_price_history (product_id, price, recorded_at) VALUES ($1, 0, now() - interval '5 days')`, [id])
+  // In one transaction now() is its start, before the row was recorded.
+  const twoDaysAgo = (c: PoolClient, id: string) =>
+    c.query(`UPDATE product_price_history SET recorded_at = now() - interval '2 days' WHERE product_id = $1 AND price > 0`, [id])
+  const prior = async (c: PoolClient, id: string) => (await c.query('SELECT public.product_prior_price($1) AS p', [id])).rows[0].p
+
+  it('a draft has no price yet: published at 500, 500 is its lowest of the last 30 days', () =>
+    rolledBack(async c => {
+      const id = await draft(c)
+      expect(await rows(c, id)).toEqual([])
+      expect(await prior(c, id)).toBeNull()
+      await publish(c, id)
+      await twoDaysAgo(c, id)
+      const [published, ...more] = await rows(c, id)
+      expect([published.price, more]).toEqual([500, []])
+      const p = await prior(c, id)
+      expect([p.price, new Date(p.since).getTime()]).toEqual([500, published.recorded_at.getTime()])
+    }))
+
+  it('a 0 recorded before counts for nothing, also once the price was cut', () =>
+    rolledBack(async c => {
+      const id = await draft(c)
+      await publish(c, id)
+      await twoDaysAgo(c, id)
+      await recordZero(c, id)
+      expect((await prior(c, id)).price).toBe(500)
+      await c.query('UPDATE products SET base_price = 400, price_ex_gst = 338.98 WHERE id = $1', [id])
+      expect((await prior(c, id)).price).toBe(500)
+    }))
+
+  it('an option without a price yet does not make the product free', () =>
+    rolledBack(async c => {
+      const id = await draft(c, true)
+      const unpriced = await variant(c, id, 0)
+      await variant(c, id, 100)
+      expect(await rows(c, id, unpriced)).toEqual([])
+      expect((await rows(c, id)).map(r => r.price)).toEqual([100])
+    }))
+
+  it('the migration records what a card says where only 0 was recorded, once', () =>
+    rolledBack(async c => {
+      const id = await draft(c, true)
+      await variant(c, id, 0)
+      await variant(c, id, 100)
+      await c.query('DELETE FROM product_price_history WHERE product_id = $1 AND variant_id IS NULL', [id])
+      await recordZero(c, id)
+      const without0 = migration('2026-12-26_price_history_without_zero.sql')
+      await c.query(without0)
+      expect((await rows(c, id)).map(r => r.price)).toEqual([0, 100])
+      await twoDaysAgo(c, id)
+      expect((await prior(c, id)).price).toBe(100)
+      await c.query(without0)
+      expect(await rows(c, id)).toHaveLength(2)
+    }))
+
+  it("the admin's view of a product's prices starts with its first price", async () => {
+    const { getPriceHistory } = await import('@/lib/catalog/price-history')
+    const id = await draft(db)
+    try {
+      await recordZero(db, id)
+      expect(await getPriceHistory(id)).toMatchObject({ levels: [], changes: [] })
+      await publish(db, id)
+      const seen = await getPriceHistory(id)
+      expect([seen!.levels.map(l => [l.price, l.prior?.price]), seen!.changes.map(x => x.price)]).toEqual([[[500, 500]], [500]])
+    } finally {
+      await db.query('DELETE FROM products WHERE id = $1', [id])
+    }
+  })
 })

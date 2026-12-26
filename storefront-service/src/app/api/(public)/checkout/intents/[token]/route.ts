@@ -12,7 +12,7 @@ import { roundStoreMoney } from '@/lib/orders/store-money'
 import { getStoreRegion } from '@/lib/region/store-region-server'
 import { getPriorPrice } from '@/lib/catalog/prior-price'
 import { shownPrior, type ShownPrior } from '@/lib/catalog/prior-price-shared'
-import { shopperMessage } from '@storefront/lib/shopper-messages'
+import { buyNowRefusal } from '@storefront/lib/shopper-messages'
 import { lineExtraDays, optionDelivery } from '@/lib/shipping/option-delivery'
 import { unitScopeSql } from '@jeffi/api-contracts/src/selling-units'
 
@@ -72,10 +72,11 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ toke
     qty: intent.qty,
     buyMode: intent.buyMode,
     buyUnit: intent.buyUnit,
+    checkQuantity: true,
     gstEnabled,
     addonIds: intent.addonIds ?? [],
   })
-  if (!resolved.ok) return NextResponse.json({ error: shopperMessage(resolved.error, t) }, { status: 400 })
+  if (!resolved.ok) return NextResponse.json({ error: await buyNowRefusal(resolved.error, t) }, { status: 400 })
   // Signed while the product was sold in another unit (by the piece): the order would refuse it too.
   if (resolved.item.buyMode !== intent.buyMode) return NextResponse.json({ error: t('errors.checkout.invalidIntent') }, { status: 400 })
 

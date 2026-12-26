@@ -1,3 +1,6 @@
+import { getTranslations } from 'next-intl/server'
+import { OPTION_MISSING } from '@/lib/orders/cart-options'
+
 // store-core's cart and stock checks answer in English (other apps share them), so shopper routes translate by pattern.
 // An unknown message is passed through. i18n-keys: checkout.errors.cart.*
 type Translate = (key: string, values?: Record<string, string | number>) => string
@@ -23,6 +26,13 @@ const RULES: [RegExp, string, string[]?][] = [
 ]
 
 const STOCK_LEFT = /^Only (\d+(?: .+?)?) of (.+) (?:is|are) left\. Lower the quantity to continue\.$/
+
+/** What a shopper is told who named no option: the words on the cards' buttons. */
+export const chooseOptions = async (): Promise<string> => (await getTranslations('storefront'))('product.actions.chooseOptions')
+
+/** Why buy-now is refused. */
+export const buyNowRefusal = async (message: string, t: Translate): Promise<string> =>
+  message === OPTION_MISSING ? chooseOptions() : shopperMessage(message, t)
 
 export function shopperMessage(message: string, t: Translate): string {
   // A business MOQ message carries the product name in front.

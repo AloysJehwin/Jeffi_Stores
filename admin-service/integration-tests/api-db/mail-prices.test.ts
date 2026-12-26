@@ -159,6 +159,28 @@ describe.skipIf(!API_DB_ENABLED)('the prices in the mails a store sends (real DB
     expect(await checkout(unpaid(await signDraftToken({ userId: user, mode: 'buyNow', addressId: ids.cup, buyNowItem } as any)))).toEqual({ nails: ['3 box', '₹236'] })
   })
 
+  it('pieces from before of goods sold by the pack: as many packs as the cart shows, at the price of one', async () => {
+    const { abandonedCart } = await import('@/lib/campaigns/scenarios/abandoned-cart')
+    const { highValueCart } = await import('@/lib/campaigns/scenarios/high-value-cart')
+    const { abandonedCheckout } = await import('@/lib/campaigns/scenarios/abandoned-checkout')
+    const { cartPriceDrop } = await import('@/lib/campaigns/scenarios/cart-price-drop')
+    const unpaid = { id: ids.cup, user_id: user, order_number: '', total_amount: '70.80', source: 'intent', razorpay_order_id: null, draft_token: null }
+    const everyMail = async () => [
+      await said('abandoned_cart', campaign => abandonedCart.send({ user_id: user, sequence: 1 } as any, { campaign, params: abandonedCart.defaultParams } as any)),
+      await said('high_value_cart', campaign => highValueCart.send({ user_id: user } as any, { campaign, params: highValueCart.defaultParams } as any)),
+      await said('abandoned_checkout', campaign => abandonedCheckout.send(unpaid as any, { campaign, params: abandonedCheckout.defaultParams } as any)),
+    ]
+    await inCart('cup', 3, 25)
+    await inCart('nails', 3, 23.6)
+    expect(await everyMail()).toEqual(Array(3).fill({ cup: ['3', '₹25'], nails: ['1 box', '₹236'] }))
+    await sql('UPDATE cart_items SET quantity = 11 WHERE user_id = $1 AND product_id = $2', [user, ids.nails])
+    expect(await everyMail()).toEqual(Array(3).fill({ cup: ['3', '₹25'], nails: ['2 box', '₹236'] }))
+
+    await sql('UPDATE products SET base_price = 20 WHERE id = $1', [ids.nails])
+    const params = cartPriceDrop.defaultParams
+    expect(await said('cart_price_drop', campaign => cartPriceDrop.send({ user_id: user } as any, { campaign, params } as any))).toEqual({ nails: [null, '₹200 / box'] })
+  })
+
   it('a cheaper cart: only when the unit in it costs less than when it was added', async () => {
     const { cartPriceDrop } = await import('@/lib/campaigns/scenarios/cart-price-drop')
     const params = { ...cartPriceDrop.defaultParams, maxRecipientsPerSweep: 100000 }
@@ -196,18 +218,21 @@ describe.skipIf(!API_DB_ENABLED)('the prices in the mails a store sends (real DB
     // A cheaper option that is new, and a product that has options since: nothing got cheaper.
     const green = await option('mug', 'green', 50)
     await sql('UPDATE products SET has_variants = true WHERE id = $1', [ids.cap])
-    await option('cap', 'small', 90)
+    const small = await option('cap', 'small', 90)
     expect(await found()).toEqual([])
     await sql('UPDATE product_variants SET is_active = false WHERE id = $1', [green])
 
     await sql(`UPDATE product_price_history SET recorded_at = NOW() - INTERVAL '10 days' WHERE product_id = ANY($1::uuid[])`, [Object.values(ids)])
+    // A row of 0 from before is no price it ever had.
+    await sql(`INSERT INTO product_price_history (product_id, variant_id, price, recorded_at) VALUES ($1, $2, 0, NOW() - INTERVAL '5 days')`, [ids.cap, small])
+    await sql('UPDATE product_variants SET price = 70 WHERE id = $1', [small])
     await sql('UPDATE product_variants SET price = 80 WHERE product_id = $1 AND price = 100', [ids.mug])
     await sql('UPDATE product_sub_variants SET price = 50 WHERE product_id = $1 AND price = 60', [ids.tea])
     await sql('UPDATE product_variants SET price = 20 WHERE product_id = $1', [ids.pin])
     await sql('UPDATE products SET base_price = 20 WHERE id = ANY($1::uuid[])', [[ids.nails, ids.cup]])
     const cheaper = await found()
     expect(Object.fromEntries(cheaper.map((r: any) => [name(r), [r.snapshot_price, r.current_price]]))).toEqual({
-      mug: ['100.00', '80.00'], tea: ['60.00', '50.00'], pin: ['30.00', '20.00'], nails: ['236.00', '200.00'], cup: ['25.00', '20.00'],
+      mug: ['100.00', '80.00'], tea: ['60.00', '50.00'], pin: ['30.00', '20.00'], nails: ['236.00', '200.00'], cup: ['25.00', '20.00'], cap: ['90.00', '70.00'],
     })
 
     const cards: Record<string, unknown> = {}
@@ -220,7 +245,7 @@ describe.skipIf(!API_DB_ENABLED)('the prices in the mails a store sends (real DB
     }
     // (The green mug was on sale for ₹50 within the 30 days.)
     expect(cards).toEqual({
-      mug: ['₹100', 'From ₹80', '₹50'], tea: ['₹60', 'From ₹50', '₹60'], pin: ['₹30', '₹20', '₹30'], nails: ['₹236', '₹200 / box', '₹236'], cup: ['₹25', '₹20', '₹25'],
+      mug: ['₹100', 'From ₹80', '₹50'], tea: ['₹60', 'From ₹50', '₹60'], pin: ['₹30', '₹20', '₹30'], nails: ['₹236', '₹200 / box', '₹236'], cup: ['₹25', '₹20', '₹25'], cap: ['₹90', '₹70', '₹90'],
     })
     // The mail is sent: only a further cut counts. (The clock stands still within the transaction, so the cuts move back.)
     await sql(`UPDATE product_price_history SET recorded_at = recorded_at - INTERVAL '1 day' WHERE product_id = ANY($1::uuid[])`, [Object.values(ids)])

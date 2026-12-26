@@ -93,10 +93,11 @@ export default function CheckoutPaymentScreen() {
     router.push({ pathname: next, params: { orderId } })
   }
 
-  // Back to the review screen, which shows the error (and the unpaid-order actions on a 409).
+  // Back to the review screen, which shows the error (and the unpaid-order actions on a 409) and the cart as it is now.
   const abort = (message: string, existing?: { id: string; orderNumber: string } | null) => {
     if (done.current) return
     done.current = true
+    qc.invalidateQueries({ queryKey: ['cart'] })
     useCheckoutStore.getState().fail(message, existing ?? null)
     if (router.canGoBack()) router.back()
     else router.replace('/checkout/review')
