@@ -156,3 +156,22 @@ CREATE TABLE public.channel_field_maps (
     updated_by text,
     updated_at timestamp with time zone DEFAULT now() NOT NULL
 );
+
+
+--
+-- Name: channel_products; Type: TABLE; Schema: public; Owner: -
+-- Which products a sales channel lists: one row per choice of the staff. The row of a sub-option beats the row of its
+-- option, which beats the row of the product; without one the channel's rule for new products decides (site_settings).
+-- channel is checked by its form only: the list of channels is in lib/channels/product-channels.ts.
+--
+
+CREATE TABLE public.channel_products (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    channel character varying(16) NOT NULL,
+    product_id uuid NOT NULL,
+    variant_id uuid,
+    sub_variant_id uuid,
+    listed boolean NOT NULL,
+    updated_by text,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL
+);

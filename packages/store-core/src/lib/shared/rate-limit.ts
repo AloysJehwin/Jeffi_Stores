@@ -54,7 +54,7 @@ const TIERS: Array<{ pattern: RegExp; config: RateLimitConfig }> = [
   // Public workflow chat and form triggers run the platform's AI.
   { pattern: /^\/api\/webhooks\/outreach-workflows\/(chat|form)\//, config: { windowSecs: 60, max: 30 } },
   // Marketplace order pushes arrive in bursts from a few IPs; a token guards them.
-  { pattern: /^\/(api\/webhooks\/(myntra|ajio|flipkart)|storefront\/v4|failureinventory)(\/|$)/, config: { windowSecs: 10, max: 2000 } },
+  { pattern: /^\/(api\/webhooks\/(myntra|ajio|flipkart|marketplaces)|storefront\/v4|failureinventory)(\/|$)/, config: { windowSecs: 10, max: 2000 } },
   { pattern: /^\/api\/webhooks\//, config: { windowSecs: 10, max: 200 } },
   { pattern: /^\/api\//, config: { windowSecs: 10, max: 60 } },
 ]
@@ -65,7 +65,7 @@ function getClientIp(request: NextRequest): string {
   return clientIp(request.headers)
 }
 
-function getTier(pathname: string): RateLimitConfig | null {
+export function getTier(pathname: string): RateLimitConfig | null {
   for (const { pattern, config } of TIERS) {
     if (pattern.test(pathname)) return config
   }

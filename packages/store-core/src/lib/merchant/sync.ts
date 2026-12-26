@@ -3,6 +3,7 @@ import { attachPriorPrices } from '@/lib/catalog/prior-price'
 import { productToGmcItems, gmcItemProblem } from './mapper'
 import { fetchProductsForPush, fetchProduct } from './product-fetch'
 import { loadBrandGate, type PushScope } from '@/lib/channels/brand-approvals'
+import { listedPart, loadProductGate } from '@/lib/channels/product-choice'
 import { loadSalesVelocity } from './sales-velocity'
 import {
   insertProductInput,
@@ -100,7 +101,7 @@ async function saveSyncStatus(
   } catch (_) {}
 }
 
-/** Push the catalogue (or, with a scope, only some brands/categories) to Google Merchant Center. */
+/** Push the catalogue (or, with a scope, only some brands, categories or products) to Google Merchant Center. */
 export async function syncAllProductsToMerchant(scope: PushScope | null = null): Promise<SyncResult> {
   if (GMC_PUSH_DISABLED) {
     const now = new Date().toISOString()
@@ -187,18 +188,23 @@ async function runFullSync(scope: PushScope | null): Promise<SyncResult> {
   const products = await attachPriorPrices(await fetchProductsForPush(scope))
   const velocity = await loadSalesVelocity()
   const gate = await loadBrandGate('gmc')
+  const choice = await loadProductGate('gmc')
   const allItems: any[] = []
   const activeOfferIds = new Set<string>()
-  // Offers of products whose brand isn't allowed: never pushed, and taken down if Google has them.
+  // Offers of products (or options) whose brand isn't allowed, or that the store doesn't list on Google: never pushed,
+  // and taken down if Google has them.
   const blockedOfferIds = new Set<string>()
 
   for (const product of products) {
     try {
-      const items = productToGmcItems(product, baseUrl, { velocity, ...planOpts(plan) })
-      if (!gate.allows(product.brand_id)) {
-        skipped++
-        for (const item of items) if (item.offerId) blockedOfferIds.add(item.offerId)
-        continue
+      const all = productToGmcItems(product, baseUrl, { velocity, ...planOpts(plan) })
+      const allowed = gate.allows(product.brand_id)
+      if (!allowed) skipped++
+      const listed = allowed ? listedPart(product, choice) : null
+      const items = listed === product ? all : listed ? productToGmcItems(listed, baseUrl, { velocity, ...planOpts(plan) }) : []
+      if (listed !== product) {
+        const sent = new Set(items.map(i => i.offerId))
+        for (const item of all) if (item.offerId && !sent.has(item.offerId)) blockedOfferIds.add(item.offerId)
       }
       for (const item of items) {
         activeOfferIds.add(item.offerId)
@@ -249,8 +255,8 @@ async function runFullSync(scope: PushScope | null): Promise<SyncResult> {
   try {
     const existingIds = await getExistingGmcOfferIds(dataSource)
     for (const offerId of existingIds) {
-      // A brand/category push only takes down its own held-back offers; a full push also removes
-      // offers for products that are gone.
+      // A push of some brands, categories or products only takes down its own held-back offers; a full push also
+      // removes offers for products that are gone.
       if (scope ? blockedOfferIds.has(offerId) : !activeOfferIds.has(offerId)) {
         try {
           await deleteProductByOfferId(offerId, dataSource, ...targetArgs(plan))
@@ -269,10 +275,12 @@ async function runFullSync(scope: PushScope | null): Promise<SyncResult> {
 
 export async function syncProductToMerchant(productId: string): Promise<void> {
   if (GMC_PUSH_DISABLED || !(await merchantConfigured())) return
-  const product = await fetchProduct(productId)
+  const row = await fetchProduct(productId)
 
+  if (!row) return
+  if (!(await loadBrandGate('gmc')).allows(row.brand_id)) return
+  const product = listedPart(row, await loadProductGate('gmc', [productId]))
   if (!product) return
-  if (!(await loadBrandGate('gmc')).allows(product.brand_id)) return
 
   // Inactive products stay in the feed as out_of_stock (handled by productToGmcItems),
   // so we upsert them rather than delete.

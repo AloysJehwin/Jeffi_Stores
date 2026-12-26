@@ -7,6 +7,7 @@ import { platformAppAllowed } from '@/lib/integrations/own-apps'
 import { controlPlanePool, getIntegrationCredential, saveIntegrationCredential, deleteIntegrationCredential } from '../tenant-registry'
 import { decryptToken, encryptToken } from '../crypto/token-cipher'
 import { CHANNEL_LABEL, type MarketplaceChannel, type MarketplaceMode } from '@/lib/marketplace/types'
+import { marketplaceSpecs } from '@/lib/marketplace/channels'
 import { loadGoogleServiceAccount } from '@/lib/shared/google-credentials'
 import { PRODUCTION_SP_API_HOST } from '@/lib/amazon/sp-api-hosts'
 import { resilientFetch } from '@jeffi/resilience'
@@ -485,7 +486,7 @@ export interface MarketplaceCreds {
   session?: Record<string, string>
 }
 
-export const MARKETPLACE_PROVIDER: Record<MarketplaceChannel, string> = { myntra: 'myntra_seller', ajio: 'ajio_seller', flipkart: 'flipkart_seller' }
+export const MARKETPLACE_PROVIDER = Object.fromEntries(marketplaceSpecs().map(c => [c.id, c.provider])) as Record<MarketplaceChannel, string>
 const MARKETPLACE_MODES: MarketplaceMode[] = ['live', 'sandbox', 'mock']
 
 const strRecord = (v: unknown): Record<string, string> => {

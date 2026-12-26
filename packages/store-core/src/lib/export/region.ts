@@ -1,6 +1,7 @@
 import { DEFAULT_CURRENCY, currencySymbol } from '@jeffi/i18n'
 import { postcodeLabel } from '@/lib/shared/address-formats'
 import type { StoreRegion } from '@/lib/region/store-region'
+import { salesChannels } from '@/lib/marketplace/channels'
 import type { ExportSection } from './define'
 import { DEFAULT_CELLS, type CellFormat } from './format'
 import type { ExportColumn, ExportFilter, ExportFilterOption } from './types'
@@ -69,7 +70,11 @@ export const indianLabel = (label: string, region?: Pick<StoreRegion, 'taxRegime
 
 // Read in the payment and channel filters only: a brand or a tag may well be called "Amazon".
 const TRADE_FILTERS = new Set(['payment_mode', 'payment_status', 'payment_type', 'methods', 'source', 'sources', 'channels', 'marketplaces'])
-const INDIAN_CHOICES = new Set(['cod', 'cod_pending', 'cod_collected', 'upi', 'upi_qr', 'razorpay', 'amazon', 'myntra', 'ajio', 'flipkart', 'marketplace'])
+const INDIAN_CHOICES = new Set([
+  'cod', 'cod_pending', 'cod_collected', 'upi', 'upi_qr', 'razorpay',
+  ...salesChannels().filter(c => c.countries === 'IN').map(c => c.id),
+  'marketplace',
+])
 
 // A parcel's way back to the store, which the Indian courier integration reports, and abroad only Ship24.
 export const isReturnLeg = (value: string) => value.startsWith('rto_')

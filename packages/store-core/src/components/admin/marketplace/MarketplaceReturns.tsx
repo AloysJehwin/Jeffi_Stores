@@ -20,6 +20,7 @@ import type { ReturnRow } from '@/lib/marketplace/console'
 import { CHANNEL_NAME, RETURN_STATUS, StatusPill, type Channel } from './queue-shared'
 import { useLiveRefresh } from '@/lib/client/live-refresh'
 import Ltr from '@/components/ui/Ltr'
+import { consoleApiBase } from '@/lib/marketplace/channels'
 
 // Marketplace returns and RTOs. "Received / QC ok" brings the stock back (once); "QC failed"
 // records the return without restocking. Approve, reject and pickup show where the row allows them.
@@ -44,7 +45,7 @@ const CLAIMS_ELSEWHERE: (Channel | 'amazon')[] = ['amazon', 'myntra']
 export default function MarketplaceReturns({ channel }: { channel: Channel | 'amazon' }) {
   const t = useTranslations('admin.marketing')
   const name = CHANNEL_NAME[channel]
-  const base = `/api/admin/${channel}`
+  const base = consoleApiBase(channel)
   const scope = `${channel}_orders:write`
   const [scopeView, setScopeView] = useState<'open' | 'all'>('open')
   const [rows, setRows] = useState<ReturnRow[]>([])

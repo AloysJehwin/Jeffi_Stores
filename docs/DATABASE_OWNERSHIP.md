@@ -121,6 +121,7 @@ A file under `platform-only/` is a platform-only table: the flagship DB only, ne
 | `channel_change_log` | `tables/channels.sql` | writes: admin 1 |
 | `channel_conversion_rules` | `tables/channels.sql` | new 2026-12-14: channel product standard, Conversions tab |
 | `channel_field_maps` | `tables/channels.sql` | new 2026-12-14: channel field maps |
+| `channel_products` | `tables/channels.sql` | new 2026-12-26: which products each sales channel lists |
 | `channel_sync_log` | `tables/channels.sql` | writes: admin 2 |
 | `content_translations` | `tables/translations.sql` | new (store content translations; the admin panel and the translation job write it) |
 | `gtin_candidates` | `tables/barcodes.sql` | new 2026-12-14: GTIN sync review list |

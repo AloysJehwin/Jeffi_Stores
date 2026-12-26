@@ -12,7 +12,8 @@ import { CHANNEL_LABEL, type Logistics, type MarketplaceChannel, type OrderChann
 
 // Adapter per channel and mode, the credential fields each marketplace asks for, and the connect
 // panel's "Send test order". The live/sandbox adapters read their addresses and field names from
-// endpoints.ts and their mapping objects, so partner-doc corrections are config edits.
+// endpoints.ts and their mapping objects, so partner-doc corrections are config edits. A channel of
+// the description (channels.ts) brings one kit here: its fields and its adapter.
 
 export interface MarketplaceField {
   key: string
@@ -26,37 +27,63 @@ export interface MarketplaceField {
   optionalWhenSignedIn?: boolean
 }
 
-export const MARKETPLACE_FIELDS: Record<MarketplaceChannel, MarketplaceField[]> = {
-  myntra: [
-    { key: 'merchant_id', label: 'Merchant ID', placeholder: 'Issued by Myntra for API access' },
-    { key: 'secret_key', label: 'Secret Key', secret: true },
-    { key: 'warehouse_ids', label: 'Store (warehouse) codes', placeholder: 'Comma-separated; the first carries stock' },
-    {
-      key: 'fulfilment_model',
-      label: 'Integration model',
-      optional: true,
-      options: [
-        { value: 'ppmp', label: 'PPMP: orders arrive ready to pack' },
-        { value: 'omni', label: 'Omni: accept or reject each order' },
-      ],
-    },
-    { key: 'processing_days', label: 'Days to dispatch', optional: true, placeholder: 'Sent with stock; 1 if blank' },
-    { key: 'partner_email', label: 'Partner email', optional: true, placeholder: 'Your Myntra partner login email; needed to upload listing sheets' },
-  ],
-  // AJIO has no seller API: only the dropship account's ID, nothing secret.
-  ajio: [{ key: 'pob_id', label: 'POB ID', placeholder: 'DV… (the ID AJIO gave your dropship account)' }],
-  flipkart: [
-    { key: 'app_id', label: 'Application ID', placeholder: 'Seller Hub › Manage Profile › Developer Access', optionalWhenSignedIn: true },
-    { key: 'app_secret', label: 'Application Secret', secret: true, optionalWhenSignedIn: true },
-    { key: 'location_id', label: 'Location ID', placeholder: 'LOC…' },
-  ],
+export type AdapterCreds = Pick<MarketplaceCreds, 'mode' | 'fields'> & Partial<Pick<MarketplaceCreds, 'endpoints' | 'session'>>
+
+export interface MarketplaceKit {
+  fields: MarketplaceField[]
+  adapter: (creds: AdapterCreds) => MarketplaceAdapter
 }
+
+const KITS: Record<MarketplaceChannel, MarketplaceKit> = {
+  myntra: {
+    adapter: myntraAdapter,
+    fields: [
+      { key: 'merchant_id', label: 'Merchant ID', placeholder: 'Issued by Myntra for API access' },
+      { key: 'secret_key', label: 'Secret Key', secret: true },
+      { key: 'warehouse_ids', label: 'Store (warehouse) codes', placeholder: 'Comma-separated; the first carries stock' },
+      {
+        key: 'fulfilment_model',
+        label: 'Integration model',
+        optional: true,
+        options: [
+          { value: 'ppmp', label: 'PPMP: orders arrive ready to pack' },
+          { value: 'omni', label: 'Omni: accept or reject each order' },
+        ],
+      },
+      { key: 'processing_days', label: 'Days to dispatch', optional: true, placeholder: 'Sent with stock; 1 if blank' },
+      { key: 'partner_email', label: 'Partner email', optional: true, placeholder: 'Your Myntra partner login email; needed to upload listing sheets' },
+    ],
+  },
+  // AJIO has no seller API: only the dropship account's ID, nothing secret.
+  ajio: { adapter: ajioAdapter, fields: [{ key: 'pob_id', label: 'POB ID', placeholder: 'DV… (the ID AJIO gave your dropship account)' }] },
+  flipkart: {
+    adapter: flipkartAdapter,
+    fields: [
+      { key: 'app_id', label: 'Application ID', placeholder: 'Seller Hub › Manage Profile › Developer Access', optionalWhenSignedIn: true },
+      { key: 'app_secret', label: 'Application Secret', secret: true, optionalWhenSignedIn: true },
+      { key: 'location_id', label: 'Location ID', placeholder: 'LOC…' },
+    ],
+  },
+}
+
+export const MARKETPLACE_FIELDS = Object.fromEntries(Object.entries(KITS).map(([c, k]) => [c, k.fields])) as Record<MarketplaceChannel, MarketplaceField[]>
+
+/** A made-up channel of the tests brings its kit here (its description goes to channels.ts first). */
+export function registerMarketplaceKit(channel: string, kit: MarketplaceKit): void {
+  const c = channel as MarketplaceChannel
+  KITS[c] = kit
+  MARKETPLACE_FIELDS[c] = kit.fields
+}
+
+export const hasMarketplaceKit = (channel: string): boolean => Object.hasOwn(KITS, channel)
 
 /** Mock, or the live/sandbox adapter driven by endpoints.ts and the store's credentials. */
 export function getAdapter(channel: MarketplaceChannel, creds: Pick<MarketplaceCreds, 'mode'> & Partial<Pick<MarketplaceCreds, 'fields' | 'endpoints' | 'session'>>): MarketplaceAdapter {
   if (creds.mode === 'mock') return mockAdapter(channel)
   const c = { mode: creds.mode, fields: creds.fields ?? {}, endpoints: creds.endpoints, session: creds.session }
-  return channel === 'myntra' ? myntraAdapter(c) : channel === 'flipkart' ? flipkartAdapter(c) : ajioAdapter(c)
+  const kit = KITS[channel]
+  if (!kit) throw new Error(`No adapter for ${channel}`)
+  return kit.adapter(c)
 }
 
 /** A sellable unit with stock and a SKU: a mapped listing first, then any leaf unit. */

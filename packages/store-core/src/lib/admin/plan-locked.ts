@@ -1,5 +1,6 @@
 import { ADMIN_NAV } from '@/lib/admin/nav'
 import { ADMIN_SCOPES } from '@/lib/auth/scopes'
+import { sharedRouteSpecs } from '@/lib/marketplace/channels'
 
 // Copy for the plan-locked screen (components/admin/plan-locked): what a page does, keyed by its scope's family.
 
@@ -23,6 +24,7 @@ const BENEFITS: Record<string, string[]> = {
   flipkart: CHANNELS,
   myntra: CHANNELS,
   ajio: CHANNELS,
+  ...Object.fromEntries(sharedRouteSpecs().map(c => [c.id, CHANNELS])),
   crm: ['A pipeline of deals and customer relationships your team shares'],
   tasks: ['Create, assign and complete team tasks and follow-ups'],
   returns: ['Approve, reject and refund return requests from one list'],

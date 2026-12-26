@@ -12,6 +12,7 @@ import { api } from '@/components/admin/kit/core'
 import { ErrorState } from '@/components/admin/kit/states'
 import { useActionToast } from '@/components/admin/kit/toast'
 import { Countdown, LOGISTICS_LABEL, MARKET_STATUS, RETURN_STATUS, useNow } from '@/components/admin/marketplace/queue-shared'
+import { MARKETPLACE_CHANNELS } from '@/lib/marketplace/types'
 import { usePrompt } from '@/contexts/ConfirmContext'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { useLiveRefresh } from '@/lib/client/live-refresh'
@@ -29,7 +30,8 @@ const MODE_TONE = { live: 'green', sandbox: 'amber', mock: 'blue' } as const
 const DOC_ICON: Record<DocumentKind, LucideIcon> = { label: Tag, invoice: FileText, manifest: ClipboardList }
 const OPEN_RETURNS = ['initiated', 'in_transit', 'received']
 // Return QC calls exist for these channels only (the existing /api/admin/{channel}/returns/action).
-const RETURN_QC = ['flipkart', 'myntra', 'ajio']
+// Channels whose returns the store checks here: every marketplace of the description but Amazon.
+const RETURN_QC: readonly string[] = MARKETPLACE_CHANNELS
 const pillBtn = 'control-md border border-border-default bg-surface-elevated text-foreground hover:bg-surface-secondary disabled:opacity-50 disabled:pointer-events-none'
 
 export default function MarketplaceFulfilmentCard({ orderId, canWrite: canWriteChannel }: { orderId: string; canWrite: boolean }) {

@@ -93,7 +93,7 @@ describe('POST', () => {
   })
   it('syncs and deletes', async () => {
     vi.mocked(cat.savedCatalog).mockResolvedValue({ id: 'c1', name: 'One' })
-    vi.mocked(cat.syncProducts).mockResolvedValue({ sent: 2, handles: ['h'] })
+    vi.mocked(cat.syncProducts).mockResolvedValue({ sent: 2, removed: 0, handles: ['h'] })
     vi.mocked(cat.deleteCatalogItem).mockResolvedValue({ sent: 1, handles: [] })
     expect((await (await POST(post({ action: 'sync', productIds: ['a'] }))).json()).sent).toBe(2)
     expect(cat.syncProducts).toHaveBeenCalledWith('c1', 'tok', ['a'])
