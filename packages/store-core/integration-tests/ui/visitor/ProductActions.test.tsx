@@ -28,10 +28,10 @@ vi.mock('@/components/shared/QuantityInput', () => ({
   ),
 }))
 vi.mock('@/components/shared/InCartQtyHint', async (orig: () => Promise<any>) => ({ ...(await orig()), default: ({ cap }: any) => (cap.inCart ? <p>{`${cap.inCart} already in cart`}</p> : null) }))
-vi.mock('@/components/visitor/pdp/StickyAddToCartBar', () => ({ default: ({ name, adding }: any) => <div data-testid="sticky">{`${name}:${adding}`}</div> }))
+vi.mock('@/components/visitor/pdp/StickyAddToCartBar', () => ({ default: ({ name, adding, unitLabel }: any) => <div data-testid="sticky" data-unit={unitLabel ?? ''}>{`${name}:${adding}`}</div> }))
 vi.mock('@/components/subscriptions/SubscribeOption', () => ({ default: ({ isSubscription }: any) => <div data-testid="subscribe">{String(isSubscription)}</div> }))
 
-import ProductActions, { useProductPurchase, PurchaseButtons, PurchaseNotices } from '@/components/visitor/ProductActions'
+import ProductActions, { useProductPurchase, PurchaseButtons, PurchaseNotices, PurchasePrice } from '@/components/visitor/ProductActions'
 import { resolveEdd } from '@/lib/shipping/edd-cache'
 
 const fetchMock = vi.fn()
@@ -189,6 +189,54 @@ describe('ProductActions', () => {
     mount({ productUnits: [{ id: 'u', variant_id: null, sub_variant_id: null, unit: 'unit', factor: 1, is_base: true, is_purchase_default: true, display_label: null, dimension: 'count', max_qty: 2 }] })
     expect(screen.getByRole('button', { name: 'Max quantity already in cart' })).toBeDisabled()
     expect(screen.getByText('2 already in cart')).toBeInTheDocument()
+  })
+
+  const unit = (over: Record<string, any> = {}) => ({
+    id: 'u', variant_id: null, sub_variant_id: null, unit: 'box', factor: 10, is_base: true, is_purchase_default: true, display_label: 'Box', dimension: 'count', ...over,
+  })
+
+  it('a box says what it costs, what it holds and what one piece costs, also in the bar at the foot', () => {
+    const { container } = mount({ productUnits: [unit()] })
+    expect(container).toHaveTextContent('Rs. 1,180.00/ pc')
+    expect(container).toHaveTextContent('Rs. 11,800.00 / Box(1 Box = 10 pc × Rs. 1,180.00)')
+    expect(container).toHaveTextContent('Total (1 Box):Rs. 11,800.00')
+    expect(screen.getByTestId('sticky')).toHaveAttribute('data-unit', 'pc')
+  })
+
+  it('a product sold by the piece has no unit after its price', () => {
+    const { container } = mount({ productUnits: [unit({ unit: 'pc', display_label: null, factor: 1 })] })
+    expect(container).not.toHaveTextContent('/ pc')
+    expect(container).not.toHaveTextContent('=')
+    expect(screen.getByTestId('sticky')).toHaveAttribute('data-unit', '')
+  })
+
+  it('an option with units of its own shows them once it is picked', () => {
+    const { container } = mount({
+      variants: [variant('a'), variant('b', { price: 100, mrp: null })],
+      productUnits: [unit(), unit({ id: 'v', variant_id: 'b', unit: 'pair', display_label: null, factor: 2 })],
+    })
+    expect(container).toHaveTextContent('1 Box = 10 pc')
+    fireEvent.click(screen.getByRole('button', { name: 'Var b' }))
+    expect(container).toHaveTextContent('Rs. 200.00 / pair(1 pair = 2 pc × Rs. 100.00)')
+    expect(container).not.toHaveTextContent('Box')
+    expect(screen.getByText('Quantity (pair)')).toBeInTheDocument()
+  })
+
+  it('a sheet sold whole is priced per m², in the numbers of the store', () => {
+    region = { country: 'DE', currency: 'EUR', timeZone: 'Europe/Berlin', isIndia: false }
+    const { container } = mount({ mrp: null, basePrice: 50, productUnits: [unit({ unit: 'sheet', display_label: null, factor: '2.880000', dimension: 'area' })] })
+    expect(container).toHaveTextContent('€50.00/ m²')
+    expect(container).toHaveTextContent('€144.00 / sheet(1 sheet = 2.88 m² × €50.00)')
+  })
+
+  it('the short price of a design names the box too, and stays one line without one', () => {
+    const Short = (props: any) => <PurchasePrice s={useProductPurchase(props)} compact />
+    const box = render(<Short {...base({ productUnits: [unit()] })} />)
+    expect(box.container).toHaveTextContent('Rs. 11,800.00 / Box(1 Box = 10 pc × Rs. 1,180.00)')
+    expect(box.container).not.toHaveTextContent('Total')
+    box.unmount()
+    const single = render(<Short {...base({ mrp: null })} />)
+    expect(single.container).toHaveTextContent(/^Rs\. 1,180\.00$/)
   })
 
   it('shows "View cart" once the product is in the cart', () => {

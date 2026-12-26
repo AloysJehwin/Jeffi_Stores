@@ -26,7 +26,7 @@ import { OptionDeliveryNote } from '@/components/shared/DeliverySpeed'
 import UnitLabel from '@/components/shared/UnitLabel'
 import AddonChoices from '@/components/shared/AddonChoices'
 import { addonChargedPrice, offersFor, type PricedOffer, type ProductAddon } from '@/lib/catalog/product-addons-shared'
-import { unitInForce, unitsInForce } from '@jeffi/api-contracts/src/selling-units'
+import { contentLabel, sellingUnitPrice, unitInForce, unitsInForce } from '@jeffi/api-contracts/src/selling-units'
 import { TaxNote } from '@/components/shared/CheckoutTax'
 
 interface VariantImage {
@@ -433,16 +433,15 @@ export default function ProductActions({
       return kept.length === ids.length ? ids : kept
     })
   }, [addonOffers])
-  // baseUnit = the factor-1 unit distinct from the sell unit (e.g. "pc" when selling by "pair")
-  const baseUnit = unitSet.find(u => Number(u.factor) === 1 && u.unit !== (sellUnit?.unit ?? '')) ?? null
-  const baseUnitLabel =
-    baseUnit?.display_label ?? baseUnit?.unit ?? (unitFactor !== 1 && sellUnit?.dimension === 'count' ? 'pc' : null)
+  const baseUnitLabel = contentLabel(unitSet, sellUnit)
   const showPerBasePrice = unitFactor !== 1
+  const packPrice = sellingUnitPrice(effectivePrice, unitFactor)
+  const packHolds = fmt.number(unitFactor, { maximumFractionDigits: 6 })
   // Resolved per-unit label + whether to show the "/ unit" suffix. Hidden for
-  // generic pieces so we never render a dangling "/".
-  const perUnitLabel = showPerBasePrice ? (baseUnitLabel ?? effectiveUnitLabel) : effectiveUnitLabel
+  // generic pieces so we never render a dangling "/". Sold in packs, the price of one says so: "/ pc".
+  const perUnitLabel = baseUnitLabel ?? effectiveUnitLabel
   const GENERIC_UNITS = new Set(['unit', 'units', 'pc', 'pcs', 'piece', 'pieces', 'nos', 'no', 'each'])
-  const showPerUnit = !!perUnitLabel && !GENERIC_UNITS.has(String(perUnitLabel).trim().toLowerCase())
+  const showPerUnit = showPerBasePrice || (!!perUnitLabel && !GENERIC_UNITS.has(String(perUnitLabel).trim().toLowerCase()))
   const qtyStep =
     sellUnit?.dimension === 'count'
       ? 1
@@ -696,23 +695,23 @@ export default function ProductActions({
               <>
                 <div className="flex items-baseline gap-3 mb-1 flex-wrap">
                   <span className="min-w-0 text-4xl max-sm:text-3xl font-bold text-primary-600 dark:text-primary-400 tabular-nums [overflow-wrap:anywhere]">
-                    {fmt.money(effectivePrice * unitFactor)}
+                    {fmt.money(packPrice)}
                   </span>
                   {showPerUnit && (
                     <span className="text-sm text-foreground-secondary">
-                      / <UnitLabel label={perUnitLabel} />
+                      / <UnitLabel label={effectiveUnitLabel} />
                     </span>
                   )}
-                  {effectiveMrp && effectiveMrp * unitFactor > effectivePrice * unitFactor && (
+                  {effectiveMrp && effectiveMrp > effectivePrice && (
                     <span className="text-xl text-foreground-muted line-through tabular-nums">
-                      {fmt.money(effectiveMrp * unitFactor)}
+                      {fmt.money(sellingUnitPrice(effectiveMrp, unitFactor))}
                     </span>
                   )}
                 </div>
                 {showPerBasePrice && (
                   <div className="mb-1">
                     <span className="text-xs text-foreground-muted">
-                      (1 <UnitLabel label={effectiveUnitLabel} /> = {unitFactor}{' '}
+                      (1 <UnitLabel label={effectiveUnitLabel} /> = {packHolds}{' '}
                       <UnitLabel label={baseUnitLabel ?? 'pc'} /> · {fmt.money(effectivePrice)}{' '}
                       / <UnitLabel label={baseUnitLabel ?? 'pc'} />)
                     </span>
@@ -724,16 +723,16 @@ export default function ProductActions({
                     ):
                   </span>
                   <span className="text-base font-semibold text-foreground tabular-nums">
-                    {fmt.money(effectivePrice * unitFactor * quantity)}
+                    {fmt.money(packPrice * quantity)}
                   </span>
                 </div>
-                {effectiveMrp && effectiveMrp * unitFactor > effectivePrice * unitFactor && (
+                {effectiveMrp && effectiveMrp > effectivePrice && (
                   <div className="flex items-center gap-2 mb-2 flex-wrap">
                     <span className="ui-badge bg-accent-100 dark:bg-accent-900/30 text-accent-700 dark:text-accent-400 px-3 py-1 rounded-full text-sm font-semibold">
                       {t('percentOff', { percent: mrpDiscount })}
                     </span>
                     <span className="text-sm text-foreground-secondary">
-                      {t('youSave', { amount: fmt.money((effectiveMrp - effectivePrice) * unitFactor) })}
+                      {t('youSave', { amount: fmt.money(sellingUnitPrice(effectiveMrp - effectivePrice, unitFactor)) })}
                     </span>
                     <span className="text-xs text-foreground-muted">
                       {isIndia
@@ -753,23 +752,23 @@ export default function ProductActions({
               <>
                 <div className="flex items-baseline gap-3 mb-1 flex-wrap">
                   <span className="min-w-0 text-4xl max-sm:text-3xl font-bold text-primary-600 dark:text-primary-400 tabular-nums [overflow-wrap:anywhere]">
-                    {fmt.money(effectivePrice * unitFactor)}
+                    {fmt.money(packPrice)}
                   </span>
                   {showPerUnit && (
                     <span className="text-sm text-foreground-secondary">
-                      / <UnitLabel label={perUnitLabel} />
+                      / <UnitLabel label={effectiveUnitLabel} />
                     </span>
                   )}
-                  {effectiveMrp && effectiveMrp * unitFactor > effectivePrice * unitFactor && (
+                  {effectiveMrp && effectiveMrp > effectivePrice && (
                     <span className="text-xl text-foreground-muted line-through tabular-nums">
-                      {fmt.money(effectiveMrp * unitFactor)}
+                      {fmt.money(sellingUnitPrice(effectiveMrp, unitFactor))}
                     </span>
                   )}
                 </div>
                 {showPerBasePrice && (
                   <div className="mb-1">
                     <span className="text-xs text-foreground-muted">
-                      (1 <UnitLabel label={effectiveUnitLabel} /> = {unitFactor}{' '}
+                      (1 <UnitLabel label={effectiveUnitLabel} /> = {packHolds}{' '}
                       <UnitLabel label={baseUnitLabel ?? 'pc'} /> · {fmt.money(effectivePrice)}{' '}
                       / <UnitLabel label={baseUnitLabel ?? 'pc'} />)
                     </span>
@@ -781,16 +780,16 @@ export default function ProductActions({
                     ):
                   </span>
                   <span className="text-base font-semibold text-foreground tabular-nums">
-                    {fmt.money(effectivePrice * unitFactor * quantity)}
+                    {fmt.money(packPrice * quantity)}
                   </span>
                 </div>
-                {effectiveMrp && effectiveMrp * unitFactor > effectivePrice * unitFactor && (
+                {effectiveMrp && effectiveMrp > effectivePrice && (
                   <div className="flex items-center gap-2 mb-2 flex-wrap">
                     <span className="ui-badge bg-accent-100 dark:bg-accent-900/30 text-accent-700 dark:text-accent-400 px-3 py-1 rounded-full text-sm font-semibold">
                       {t('percentOff', { percent: mrpDiscount })}
                     </span>
                     <span className="text-sm text-foreground-secondary">
-                      {t('youSave', { amount: fmt.money((effectiveMrp - effectivePrice) * unitFactor) })}
+                      {t('youSave', { amount: fmt.money(sellingUnitPrice(effectiveMrp - effectivePrice, unitFactor)) })}
                     </span>
                   </div>
                 )}
@@ -952,11 +951,11 @@ export default function ProductActions({
                 {showPerBasePrice && (
                   <div className="mb-1 flex flex-wrap items-baseline gap-x-2">
                     <span className="text-base font-semibold text-foreground">
-                      {fmt.money(effectivePrice * unitFactor)}{' '}
+                      {fmt.money(packPrice)}{' '}
                       / <UnitLabel label={effectiveUnitLabel} />
                     </span>
                     <span className="text-xs text-foreground-muted">
-                      (1 <UnitLabel label={effectiveUnitLabel} /> = {unitFactor}{' '}
+                      (1 <UnitLabel label={effectiveUnitLabel} /> = {packHolds}{' '}
                       <UnitLabel label={baseUnitLabel ?? effectiveUnitLabel} /> × {fmt.money(effectivePrice)})
                     </span>
                   </div>
@@ -967,7 +966,7 @@ export default function ProductActions({
                     ):
                   </span>
                   <span className="text-base font-semibold text-foreground">
-                    {fmt.money(effectivePrice * unitFactor * quantity)}
+                    {fmt.money(packPrice * quantity)}
                   </span>
                 </div>
                 {effectiveMrp && effectiveMrp > effectivePrice && (
@@ -976,7 +975,7 @@ export default function ProductActions({
                       {t('percentOff', { percent: mrpDiscount })}
                     </span>
                     <span className="text-sm text-foreground-secondary">
-                      {t('youSave', { amount: fmt.money((effectiveMrp - effectivePrice) * unitFactor * quantity) })}
+                      {t('youSave', { amount: fmt.money(sellingUnitPrice(effectiveMrp - effectivePrice, unitFactor) * quantity) })}
                     </span>
                     <span className="text-xs text-foreground-muted">
                       {isIndia
@@ -1012,11 +1011,11 @@ export default function ProductActions({
                 {showPerBasePrice && (
                   <div className="mb-1 flex flex-wrap items-baseline gap-x-2">
                     <span className="text-base font-semibold text-foreground">
-                      {fmt.money(effectivePrice * unitFactor)}{' '}
+                      {fmt.money(packPrice)}{' '}
                       / <UnitLabel label={effectiveUnitLabel} />
                     </span>
                     <span className="text-xs text-foreground-muted">
-                      (1 <UnitLabel label={effectiveUnitLabel} /> = {unitFactor}{' '}
+                      (1 <UnitLabel label={effectiveUnitLabel} /> = {packHolds}{' '}
                       <UnitLabel label={baseUnitLabel ?? effectiveUnitLabel} /> × {fmt.money(effectivePrice)})
                     </span>
                   </div>
@@ -1027,7 +1026,7 @@ export default function ProductActions({
                     ):
                   </span>
                   <span className="text-base font-semibold text-foreground">
-                    {fmt.money(effectivePrice * unitFactor * quantity)}
+                    {fmt.money(packPrice * quantity)}
                   </span>
                 </div>
                 {effectiveMrp && effectiveMrp > effectivePrice && (
@@ -1036,7 +1035,7 @@ export default function ProductActions({
                       {t('percentOff', { percent: mrpDiscount })}
                     </span>
                     <span className="text-sm text-foreground-secondary">
-                      {t('youSave', { amount: fmt.money((effectiveMrp - effectivePrice) * unitFactor * quantity) })}
+                      {t('youSave', { amount: fmt.money(sellingUnitPrice(effectiveMrp - effectivePrice, unitFactor) * quantity) })}
                     </span>
                   </div>
                 )}

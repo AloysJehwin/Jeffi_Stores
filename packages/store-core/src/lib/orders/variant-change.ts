@@ -1,5 +1,5 @@
 import type { PoolClient } from 'pg'
-import { unitScopeSql } from '@jeffi/api-contracts/src/selling-units'
+import { sellingUnitPrice, unitScopeSql } from '@jeffi/api-contracts/src/selling-units'
 import { queryOne, withTransaction } from '@/lib/shared/db'
 import { calculateGST } from '@/lib/catalog/gst'
 import { pickUnitPrice } from '@/lib/catalog/pricing'
@@ -65,7 +65,7 @@ export function optionUnitPrice(
   currency?: string | null
 ): number {
   const piece = pickUnitPrice({ inclusive: v.price, exGst: v.price_ex_gst }, gstEnabled)
-  return roundStoreMoney(piece * Number(v.unit_factor ?? 1), currency)
+  return roundStoreMoney(sellingUnitPrice(piece, v.unit_factor), currency)
 }
 
 /**

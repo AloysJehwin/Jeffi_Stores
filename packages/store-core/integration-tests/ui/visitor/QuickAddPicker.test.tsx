@@ -150,7 +150,7 @@ describe('QuickAddPicker', () => {
     expect(screen.getByRole('button', { name: 'Add to cart' })).toBeEnabled()
   })
 
-  it('uses the unit factor for the shown price and a per-unit label for non-generic units', async () => {
+  it('prices the whole unit by its name, with what it holds and what one of that costs', async () => {
     load({
       product_variants: [variant('a', { price: 100 })],
       product_units: [
@@ -159,8 +159,17 @@ describe('QuickAddPicker', () => {
       ],
     })
     renderPicker()
-    expect(await screen.findByText('Rs. 1,200.00')).toBeInTheDocument()
-    expect(screen.getByText(/\/\s*g$/)).toBeInTheDocument()
+    const price = await screen.findByText('Rs. 1,200.00')
+    expect(price.parentElement).toHaveTextContent('Rs. 1,200.00/ box(1 box = 12 g · Rs. 100.00 / g)')
+  })
+
+  it('a unit that holds one is its name alone, and a single piece has none', async () => {
+    const pc = { id: 'u1', variant_id: null, sub_variant_id: null, unit: 'pc', factor: 1, is_base: true, is_purchase_default: true, display_label: null, dimension: 'count' }
+    load({ product_variants: [variant('a', { price: 100 }), variant('b', { price: 200 })], product_units: [pc, { ...pc, id: 'u2', variant_id: 'b', unit: 'm', dimension: 'length' }] })
+    renderPicker()
+    expect((await screen.findByText('Rs. 100.00')).parentElement).toHaveTextContent(/^Rs\. 100\.00$/)
+    fireEvent.click(screen.getByRole('button', { name: 'Var b' }))
+    expect(screen.getByText('Rs. 200.00').parentElement).toHaveTextContent(/^Rs\. 200\.00\/ m$/)
   })
 
   it('caps the quantity by what is already in the cart and disables adding when the line is full', async () => {
