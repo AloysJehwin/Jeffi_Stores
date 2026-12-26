@@ -1918,8 +1918,9 @@ export default function ProductForm({
   async function loadVariantDetail(variantId: string) {
     setVariantImageError(null)
     const isTemp = variantId.startsWith('temp-')
-    if (productId && !isTemp) {
-      if (!variantImagesMap[variantId]) {
+    // A new option has no images yet, but in a draft it keeps sub-variants of its own.
+    if (productId && (!isTemp || isDraft)) {
+      if (!isTemp && !variantImagesMap[variantId]) {
         const res = await fetch(variantImagesUrl(variantId))
         if (res.ok) {
           const data = await res.json()
@@ -2222,7 +2223,7 @@ export default function ProductForm({
       setVariantImageError(t('productForm.errors.saveFirstForSubVariants'))
       return
     }
-    if (variantId.startsWith('temp-')) {
+    if (variantId.startsWith('temp-') && !isDraft) {
       setVariantImageError(t('productForm.errors.saveFirstForVariantSubVariants'))
       return
     }
@@ -2271,7 +2272,7 @@ export default function ProductForm({
 
   async function deleteSubVariant(variantId: string, subId: string) {
     if (!productId) return
-    if (variantId.startsWith('temp-')) return
+    if (variantId.startsWith('temp-') && !isDraft) return
     const name = subVariantsMap[variantId]?.find(s => s.id === subId)?.sub_variant_name
     const message = name
       ? t('productForm.confirm.deleteSubVariantNamed', { name })
@@ -2484,7 +2485,7 @@ export default function ProductForm({
     if (activeTab !== 'variants' && activeTab !== 'subvariants') return
     setVariantsOpened(true)
     for (const v of activeVariants) {
-      if (!v.id || v.id.startsWith('temp-') || variantDetailLoadedRef.current.has(v.id)) continue
+      if (!v.id || (v.id.startsWith('temp-') && !isDraft) || variantDetailLoadedRef.current.has(v.id)) continue
       variantDetailLoadedRef.current.add(v.id)
       void loadVariantDetail(v.id)
     }
@@ -2860,8 +2861,11 @@ export default function ProductForm({
       if (showBootstrap && productId && isPublishIntent) await assignBootstrapStock(productId)
       showToast(isPublishIntent ? t('productForm.toasts.published') : t('productForm.toasts.draftSaved'), 'success')
       const dest = result && typeof result === 'object' && 'redirectTo' in result ? result.redirectTo : undefined
-      if (dest) router.push(dest)
-      else setIsSubmitting(false)
+      if (dest) {
+        router.push(dest)
+        // The same page under another query keeps this form: its buttons come back.
+        if (new URL(dest, window.location.href).pathname === window.location.pathname) setIsSubmitting(false)
+      } else setIsSubmitting(false)
     } catch (err: any) {
       if (err?.digest?.startsWith('NEXT_REDIRECT')) {
         savedRef.current = true
@@ -3577,7 +3581,7 @@ export default function ProductForm({
               : t.rich('productForm.subVariantList.perBaseUnit', baseUnitValues)}
           </p>
         )}
-        {variantPopupId.startsWith('temp-') && (
+        {variantPopupId.startsWith('temp-') && !isDraft && (
           <div className="rounded-lg border border-dashed border-amber-400/60 bg-amber-500/5 p-3 flex items-center justify-between gap-3">
             <p className="text-xs text-foreground-secondary">
               {t('productForm.errors.saveFirstForVariantSubVariants')}
@@ -6733,7 +6737,7 @@ export default function ProductForm({
                             .querySelector(`[data-add-subvariant-form="${svParent.id}"]`)
                             ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
                         }}
-                        disabled={!svParent.id || svParent.id.startsWith('temp-')}
+                        disabled={!svParent.id || (svParent.id.startsWith('temp-') && !isDraft)}
                         className="control-sm border border-accent-500/40 text-accent-500 hover:bg-accent-500/10 font-medium disabled:opacity-50 disabled:cursor-not-allowed"
                       >
                         {t('productForm.subVariantList.addButton')}

@@ -33,6 +33,13 @@ const trimOrNull = (v: unknown) => String(v ?? '').trim() || null
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
+/** Staged sub-variants under the ids their new options (temp-…) have once published; rows of one no longer in the draft go. */
+export function subVariantsUnderOwnIds(subVariants: any[], ownId: Map<string, string>): any[] {
+  return subVariants
+    .map(sv => (ownId.has(sv.variant_id) ? { ...sv, variant_id: ownId.get(sv.variant_id) } : sv))
+    .filter(sv => !String(sv.variant_id ?? '').startsWith('temp-'))
+}
+
 /**
  * Returns the order numbers of any OPEN orders (status pending/confirmed) that
  * reference this product. Publishing a draft can remove variants/sub-variants or
@@ -929,8 +936,16 @@ async function publishProductDraftOnce(productId: string, opts: PublishProductOp
     // re-activate sub-variants the toggle-OFF step above had just retired. Variants
     // turned OFF are skipped entirely so staged adds for them are never inserted.
     const isNewSubVariant = (sv: any) => !sv.id || String(sv.id).startsWith('draft-sv-')
+    // A new option has its own id only now: its staged sub-variants still carry its draft id (temp-…).
+    const ownId = new Map<string, string>()
+    for (const v of validVariants) {
+      if (!String(v.id ?? '').startsWith('temp-')) continue
+      const r = await client.query<{ id: string }>(`SELECT id FROM product_variants WHERE product_id = $1 AND sku = $2`, [productId, v.sku])
+      if (r.rows[0]) ownId.set(String(v.id), r.rows[0].id)
+    }
+    const stagedSubs = subVariantsUnderOwnIds(subVariants as any[], ownId)
     const touchedVariantIds = new Set<string>()
-    for (const sv of subVariants as any[]) {
+    for (const sv of stagedSubs) {
       if (sv._cleared) {
         let vid: string | null = sv.variant_id || null
         if (!vid && UUID_RE.test(String(sv.original_id || ''))) {
@@ -953,7 +968,7 @@ async function publishProductDraftOnce(productId: string, opts: PublishProductOp
         const n = Number(x)
         return Number.isFinite(n) ? n : null
       }
-      const staged = (subVariants as any[]).filter((sv: any) => !sv._cleared && sv.sub_variant_name && sv.variant_id)
+      const staged = stagedSubs.filter((sv: any) => !sv._cleared && sv.sub_variant_name && sv.variant_id)
 
       // id-preserving UPSERT per touched variant. A real UUID id → UPDATE in place
       // (keeps FKs from order_items intact, no churn); a draft-sv- id (or missing) →

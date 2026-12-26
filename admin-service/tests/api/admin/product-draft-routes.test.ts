@@ -278,6 +278,18 @@ describe('products draft sub-variants route', () => {
     const res = await svPatch(r, { params: idParams })
     expect(res.status).toBe(200)
   })
+
+  it('an option new in the draft (temp-…) takes sub-variants without looking for live ones', async () => {
+    mockQueryOne.mockResolvedValueOnce({ sub_variants: [] })
+    const listed = await svGet(reqWithParams('GET', { variant_id: 'temp-red' }), { params: idParams })
+    expect((await listed.json()).sub_variants).toEqual([])
+    mockQueryOne.mockResolvedValueOnce({ is_digital: false }).mockResolvedValueOnce({ sub_variants: [] })
+    mockQuery.mockResolvedValueOnce({})
+    const added = await svPost(reqWithParams('POST', { variant_id: 'temp-red' }, { sub_variant_name: 'Ruled', price: 100 }), { params: idParams })
+    expect(added.status).toBe(201)
+    expect((await added.json()).sub_variant).toMatchObject({ variant_id: 'temp-red', sub_variant_name: 'Ruled' })
+    expect(mockQueryMany.mock.calls.some(([sql]) => /FROM product_sub_variants/.test(String(sql)))).toBe(false)
+  })
 })
 
 describe('products draft units route', () => {

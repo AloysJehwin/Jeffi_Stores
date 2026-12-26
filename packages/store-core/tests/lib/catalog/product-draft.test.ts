@@ -65,6 +65,7 @@ import {
   publishProductDraft,
   OpenOrdersBlockError,
   UnitChangeBlockedError,
+  subVariantsUnderOwnIds,
 } from '@/lib/catalog/product-draft'
 import { query, queryOne, queryMany } from '@/lib/shared/db'
 import { liveProductSnapshot } from '@/lib/catalog/product-draft-merge'
@@ -246,5 +247,25 @@ describe('publishProductDraft — early guards', () => {
         expect.objectContaining({ variantId: null, subVariantId: 'sv1', label: 'strip' }),
       ])
     )
+  })
+})
+
+describe('sub-variants of an option new in the draft', () => {
+  it('take the id the option gets when it is published; those of an option gone from the draft are dropped', () => {
+    const red = '11111111-1111-4111-8111-111111111111'
+    const out = subVariantsUnderOwnIds(
+      [
+        { id: 'draft-sv-1', variant_id: 'temp-red', sub_variant_name: 'Ruled' },
+        { id: 'draft-sv-2', variant_id: 'temp-gone', sub_variant_name: 'Dotted' },
+        { id: 'sv-1', variant_id: 'v-1', sub_variant_name: 'Plain' },
+        { _cleared: true, variant_id: null, original_id: 'sv-2' },
+      ],
+      new Map([['temp-red', red]])
+    )
+    expect(out.map(sv => [sv.sub_variant_name, sv.variant_id])).toEqual([
+      ['Ruled', red],
+      ['Plain', 'v-1'],
+      [undefined, null],
+    ])
   })
 })
