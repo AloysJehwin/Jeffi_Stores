@@ -689,6 +689,10 @@ body:has([data-bottom-bar='cart'], [data-bottom-bar='checkout']):has([data-botto
 .action-corner:not(:has(> [data-fold-panel] > *)):not(:has(> [data-fold-primary] > *)) {
   display: none;
 }
+/* A tab line without tools (TabStrip): the empty box takes no line of its own above tabs that fill the page. */
+[data-tab-tools]:not(:has(> :not(span:empty))) {
+  display: none;
+}
 
 @media (max-width: 767.98px) {
   /* Two or more actions fold behind "…", and so does a customise action alone (CSS guesses before the script counts, so
@@ -744,9 +748,6 @@ body:has([data-bottom-bar='cart'], [data-bottom-bar='checkout']):has([data-botto
   }
 
   /* Tabs first, the tools line under them: TabActionsPortal keeps its content in place on phones. */
-  [data-tab-tools]:not(:has(> :not(span:empty))) {
-    display: none;
-  }
   [data-tab-tools-inline][hidden]:not(:empty) {
     display: block;
   }

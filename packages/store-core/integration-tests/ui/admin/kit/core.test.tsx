@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
-import { render, screen, fireEvent, within } from '@testing-library/react'
+import { act, render, screen, fireEvent, within } from '@testing-library/react'
 import {
   Section, Empty, Kpi, KpiGrid, Badge, Banner, Tabs, TabLinks, TabAction, TabActionsHost, TabActionsPortal,
   Table, when, api, lastDays, RangePresets, money, count, pct, change, type Col,
@@ -125,6 +125,43 @@ describe('Tabs / TabLinks / TabAction', () => {
     )
     expect(screen.getByText('hosted')).toBeInTheDocument()
     expect(screen.getByRole('tablist').parentElement?.parentElement).toContainElement(screen.getByText('hosted'))
+  })
+
+  it('from md up the tabs never shrink beside the actions, at most they are as wide as the page', () => {
+    render(<Tabs tabs={[{ id: 'a', label: 'A' }] as const} value="a" onChange={() => {}} actions={<span>act</span>} />)
+    expect(screen.getByRole('tablist').parentElement).toHaveClass('md:flex-[1_0_auto]', 'max-w-full', 'flex-1', 'max-md:basis-full')
+  })
+
+  it('a line that gets narrower shows the open tab again, without moving the page', () => {
+    let resized = () => {}
+    vi.stubGlobal('ResizeObserver', class {
+      constructor(cb: () => void) {
+        resized = cb
+      }
+      observe() {}
+      disconnect() {}
+    })
+    render(<Tabs tabs={[{ id: 'a', label: 'A' }, { id: 'b', label: 'B' }] as const} value="b" onChange={() => {}} />)
+    const line = screen.getByRole('tablist')
+    const tab = screen.getByRole('tab', { name: 'B' })
+    const moved = (tab.scrollIntoView = vi.fn())
+    const width = (px: number) => {
+      Object.defineProperty(line, 'clientWidth', { value: px, configurable: true })
+      line.getBoundingClientRect = () => ({ left: 0, right: px }) as DOMRect
+      tab.getBoundingClientRect = () => ({ left: 150 - line.scrollLeft, right: 190 - line.scrollLeft }) as DOMRect
+      act(resized)
+    }
+    width(300)
+    expect(line.scrollLeft).toBe(0)
+    width(100)
+    expect(line.scrollLeft).toBe(90)
+    // Scrolled past it by hand: it stays there until the width changes again.
+    line.scrollLeft = 200
+    act(resized)
+    expect(line.scrollLeft).toBe(200)
+    width(120)
+    expect(line.scrollLeft).toBe(150)
+    expect(moved).not.toHaveBeenCalled()
   })
 })
 

@@ -194,9 +194,18 @@ export function TabActionsPortal({ children }: { children: React.ReactNode }) {
   return ctx.el ? createPortal(children, ctx.el) : null
 }
 
-/** Tab bar with its actions (and any TabActionsPortal content, e.g. the period) on the same line. Tabs
- * scroll sideways when they overflow (no scrollbar, edge fades show there is more; a mouse wheel scrolls
- * them too); actions stay pinned at the end and only drop above the tabs when they alone fill the line.
+/** Brings the open tab into the line's view. Only the line scrolls, never the page. */
+function showOpenTab(line: HTMLElement) {
+  const tab = line.querySelector('[aria-selected="true"]')?.getBoundingClientRect()
+  if (!tab) return
+  const box = line.getBoundingClientRect()
+  if (tab.left < box.left) line.scrollLeft += tab.left - box.left
+  else if (tab.right > box.right) line.scrollLeft += tab.right - box.right
+}
+
+/** Tab bar with its actions (and any TabActionsPortal content, e.g. the period) at the end of the same line. The tabs
+ * keep their full width: where both don't fit, the tabs stand on a line of their own under the actions. Wider than the
+ * page, they scroll sideways (no scrollbar, edge fades show there is more; a mouse wheel scrolls them too).
  * Phones: the tabs fill their own line and the actions take a line under them. */
 export function TabStrip({ selected, actions, children }: { selected: string; actions?: React.ReactNode; children: React.ReactNode }) {
   const ref = useRef<HTMLDivElement>(null)
@@ -228,7 +237,13 @@ export function TabStrip({ selected, actions, children }: { selected: string; ac
     measure()
     const el = ref.current
     if (!el || typeof ResizeObserver === 'undefined') return
-    const ro = new ResizeObserver(measure)
+    let width = -1
+    const ro = new ResizeObserver(() => {
+      // Actions that arrive late, or a narrower window, can push the open tab out of view.
+      if (el.clientWidth !== width) showOpenTab(el)
+      width = el.clientWidth
+      measure()
+    })
     ro.observe(el)
     return () => ro.disconnect()
   }, [n])
@@ -250,7 +265,7 @@ export function TabStrip({ selected, actions, children }: { selected: string; ac
   }, [selected])
   return (
     <div className="flex flex-wrap-reverse items-end justify-end gap-x-3 border-b border-border-default max-md:flex-wrap max-md:gap-x-2 max-md:border-b-0">
-      <div className="relative min-w-[min(100%,7rem)] flex-1 max-md:min-w-0 max-md:max-w-full max-md:basis-full max-md:border-b max-md:border-border-default">
+      <div className="relative min-w-0 max-w-full flex-1 md:flex-[1_0_auto] max-md:basis-full max-md:border-b max-md:border-border-default">
         <div
           ref={ref}
           onScroll={measure}
