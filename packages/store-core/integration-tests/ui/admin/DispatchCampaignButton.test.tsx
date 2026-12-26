@@ -43,14 +43,10 @@ describe('DispatchCampaignButton', () => {
     expect(refresh).not.toHaveBeenCalled()
   })
 
-  it('auto-dispatches when the scheduled time has passed', async () => {
-    render(<DispatchCampaignButton id="c2" scheduledAt="2020-01-01T00:00:00Z" />)
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1))
-    expect(fetchMock.mock.calls[0][0]).toBe('/api/admin/mailer/c2/send')
-  })
-
-  it('does not auto-dispatch a future schedule', () => {
-    render(<DispatchCampaignButton id="c2" scheduledAt="2999-01-01T00:00:00Z" />)
+  // It used to send every draft whose planned time was over as soon as the list was opened.
+  it('sends nothing until it is pressed', async () => {
+    render(<DispatchCampaignButton id="c2" />)
+    await new Promise(r => setTimeout(r, 20))
     expect(fetchMock).not.toHaveBeenCalled()
   })
 })
