@@ -523,31 +523,31 @@ describe('a store outside India', () => {
   it('leaves neither a heading nor the closing sums of a PDF alone on a page', async () => {
     const { pdfText } = await import('@/lib/admin-agent/pdf')
     const rows = (name: string, n: number) => batches(Array.from({ length: n }, (_, i) => ({ no: `${name}${i + 1};`, amount: 1 })))
-    /** What stands on each page when `first` rows come before a table of `second` rows and two sums. */
+    /** What stands on each page when `first` rows come before a table of `second` rows, two sums and a note. */
     const pages = async (first: number, second: number) => {
       const list = defineExport({
         ...def,
         sections: async () => [
           { key: 'a', title: 'Heading A', rows: rows('A', first) },
-          { key: 'b', title: 'Heading B', rows: rows('B', second), summary: [{ label: 'Sum one', value: 1, type: 'int' }, { label: 'Sum two', value: 2, type: 'int' }] },
+          { key: 'b', title: 'Heading B', rows: rows('B', second), summary: [{ label: 'Sum one', value: 1, type: 'int' }, { label: 'Sum two', value: 2, type: 'int' }], note: 'Note below. '.repeat(50) },
         ],
       })
       const { text } = await pdfText(await bytes((await runExport(list, admin, { options: opts({ format: 'pdf', columns: ['no', 'amount'] }) })).body))
       return text.split(/Page \d+ of \d+/).slice(0, -1).map(t => ({
         rows: (t.match(/B\d+;/g) ?? []).map(r => parseInt(r.slice(1), 10)),
         heading: t.includes('Heading B'),
-        sums: ['Sum one', 'Sum two'].filter(s => t.includes(s)).length,
+        closing: ['Sum one', 'Sum two', 'Note below'].filter(s => t.includes(s)).length,
       }))
     }
     const all = (n: number) => Array.from({ length: n }, (_, i) => i + 1)
     for (const first of [24, 28, 31, 33, 35, 37]) {
       // A short table stays whole, with its heading and its sums.
       const short = await pages(first, 5)
-      expect(short.filter(p => p.rows.length || p.heading || p.sums)).toEqual([{ rows: all(5), heading: true, sums: 2 }])
+      expect(short.filter(p => p.rows.length || p.heading || p.closing)).toEqual([{ rows: all(5), heading: true, closing: 3 }])
       const long = await pages(first, 14)
       expect(long.flatMap(p => p.rows)).toEqual(all(14))
       expect(long.find(p => p.heading)!.rows.slice(0, 3)).toEqual([1, 2, 3])
-      expect(long.at(-1)).toMatchObject({ sums: 2 })
+      expect(long.at(-1)!.closing).toBe(3)
       expect(long.at(-1)!.rows.slice(-2)).toEqual([13, 14])
     }
   }, 60_000)
