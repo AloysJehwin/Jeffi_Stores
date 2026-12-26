@@ -21,7 +21,14 @@ vi.mock('@/contexts/ToastContext', () => ({ useToast: () => ({ showToast }) }))
 let flags: Record<string, boolean>
 let region: any
 vi.mock('@/contexts/StoreConfigContext', () => ({ useStoreConfig: () => ({ flags, identity: { name: 'Halo' }, region }) }))
-vi.mock('@/components/visitor/AddressFormModal', () => ({ default: () => <div data-testid="address-modal" /> }))
+const added = vi.hoisted(() => ({ address: null as any }))
+vi.mock('@/components/visitor/AddressFormModal', () => ({
+  default: ({ onSaved, isFirst }: any) => (
+    <div data-testid="address-modal" data-first={String(!!isFirst)}>
+      <button onClick={() => onSaved(added.address)}>save-new-address</button>
+    </div>
+  ),
+}))
 vi.mock('@/components/shared/ProductWarningBadges', () => ({ default: () => null }))
 vi.mock('@/components/visitor/CouponHintBanner', () => ({ default: () => null }))
 vi.mock('@/components/ui/ImgWithSkeleton', () => ({ default: ({ alt }: any) => <img alt={alt} /> }))
@@ -95,7 +102,22 @@ describe('CheckoutReviewPage', () => {
     expect(await screen.findByText('No saved addresses found')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Place Order/ })).toBeDisabled()
     fireEvent.click(screen.getByRole('button', { name: 'Add Delivery Address' }))
-    expect(screen.getByTestId('address-modal')).toBeInTheDocument()
+    expect(screen.getByTestId('address-modal')).toHaveAttribute('data-first', 'true')
+  })
+
+  it('sends the order to an address just added, though the account has another default', async () => {
+    const chennai = { ...address, id: 'a4', full_name: 'Arun Kumar', address_line1: '5 Mount Road', city: 'Chennai', state: 'TN', postal_code: '600001', is_default: false }
+    added.address = chennai
+    let saved = [address]
+    const base = fetchMock.getMockImplementation()!
+    fetchMock.mockImplementation(async (url: string, init?: any) => (url === '/api/user/addresses' ? ok({ addresses: saved }) : base(url, init)))
+    render(<CheckoutReviewPage />)
+    await screen.findByText('Priya Shah')
+    expect(screen.getByTestId('address-modal')).toHaveAttribute('data-first', 'false')
+    saved = [address, chennai]
+    fireEvent.click(screen.getByRole('button', { name: 'save-new-address' }))
+    const radio = (await screen.findByText('Arun Kumar')).closest('label')!.querySelector('input')!
+    await waitFor(() => expect(radio).toBeChecked())
   })
 
   it('applies a coupon and shows the discount, then removes it', async () => {

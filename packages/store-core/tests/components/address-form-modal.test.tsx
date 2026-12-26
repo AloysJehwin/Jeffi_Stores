@@ -42,6 +42,29 @@ function googleRefusesTheKey(input: HTMLInputElement) {
   act(() => window.gm_authFailure!())
 }
 
+describe('AddressFormModal default address', () => {
+  beforeEach(() => vi.resetModules())
+  afterEach(cleanup)
+
+  const box = () => document.getElementById('modal_is_default') as HTMLInputElement
+
+  it('ticks itself for the first address of an account only', async () => {
+    const { default: AddressFormModal } = await import('@/components/visitor/AddressFormModal')
+    const props = { isOpen: true, onClose: vi.fn(), onSaved: vi.fn() }
+    const view = render(<AddressFormModal {...props} />)
+    expect(box().checked).toBe(false)
+    view.rerender(<AddressFormModal {...props} isFirst />)
+    expect(box().checked).toBe(true)
+  })
+
+  it('keeps what the shopper chose', async () => {
+    const { default: AddressFormModal } = await import('@/components/visitor/AddressFormModal')
+    render(<AddressFormModal isOpen isFirst onClose={vi.fn()} onSaved={vi.fn()} />)
+    fireEvent.click(box())
+    expect(box().checked).toBe(false)
+  })
+})
+
 describe('AddressFormModal address autocomplete', () => {
   beforeEach(() => {
     vi.resetModules()

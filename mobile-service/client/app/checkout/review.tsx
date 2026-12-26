@@ -933,7 +933,7 @@ export default function CheckoutReviewScreen() {
         defaults={{
           full_name: user ? [user.firstName, user.lastName].filter(Boolean).join(' ') : '',
           phone: fieldPhone(user?.phone),
-          is_default: true,
+          is_default: addrQ.data?.length === 0,
         }}
         onClose={() => setShowAddressModal(false)}
         onSaved={address => {

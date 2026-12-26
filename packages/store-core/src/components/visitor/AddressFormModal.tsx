@@ -75,6 +75,8 @@ interface AddressFormModalProps {
   onClose: () => void
   onSaved: (address: Address) => void
   editAddress?: Address | null
+  /** The account has no address yet. */
+  isFirst?: boolean
   portalHeader?: string
 }
 
@@ -83,6 +85,7 @@ export default function AddressFormModal({
   onClose,
   onSaved,
   editAddress,
+  isFirst = false,
   portalHeader,
 }: AddressFormModalProps) {
   const t = useTranslations('checkout')
@@ -191,7 +194,8 @@ export default function AddressFormModal({
     autocompleteRef.current = null
   }, [isOpen])
 
-  const [formData, setFormData] = useState<AddressFormData>({
+  // is_default is null until the shopper ticks or unticks it: only an account's first address is its default by itself.
+  const [formData, setFormData] = useState<Omit<AddressFormData, 'is_default'> & { is_default: boolean | null }>({
     address_type: 'shipping',
     full_name: '',
     address_line1: '',
@@ -203,8 +207,9 @@ export default function AddressFormModal({
     country: 'India',
     ...formCountryFields(storeCountry, storeCountry),
     phone: '',
-    is_default: true,
+    is_default: null,
   })
+  const isDefault = formData.is_default ?? isFirst
 
   useEffect(() => {
     if (editAddress) {
@@ -239,7 +244,7 @@ export default function AddressFormModal({
         country: 'India',
         ...formCountryFields(storeCountry, storeCountry),
         phone,
-        is_default: true,
+        is_default: null,
       })
       setPinLookupState('idle')
       setLocalities([])
@@ -318,7 +323,7 @@ export default function AddressFormModal({
         method,
         headers: { 'Content-Type': 'application/json', ...(portalHeader ? { 'X-Auth-Portal': portalHeader } : {}) },
         credentials: 'include',
-        body: JSON.stringify(formData),
+        body: JSON.stringify({ ...formData, is_default: isDefault }),
       })
 
       if (response.ok) {
@@ -590,7 +595,7 @@ export default function AddressFormModal({
               <input
                 type="checkbox"
                 id="modal_is_default"
-                checked={formData.is_default}
+                checked={isDefault}
                 onChange={e => setFormData({ ...formData, is_default: e.target.checked })}
                 className="w-4 h-4 shrink-0 text-accent-600 border-border-secondary rounded focus:ring-accent-500"
               />

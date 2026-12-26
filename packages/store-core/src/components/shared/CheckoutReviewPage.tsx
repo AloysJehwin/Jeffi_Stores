@@ -393,7 +393,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
     }
   }, [cartCount, user, authLoading, cartLoading, router, isBuyNow, intentToken])
 
-  const fetchAddresses = async () => {
+  const fetchAddresses = async (preferId?: string) => {
     try {
       const response = await fetch('/api/user/addresses', {
         credentials: 'include',
@@ -403,9 +403,9 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
         const data = await response.json()
         setAddresses(data.addresses || [])
 
-        const addressIdFromUrl = searchParams.get('addressId')
-        if (addressIdFromUrl) {
-          const addr = data.addresses.find((a: any) => a.id === addressIdFromUrl)
+        const chosenId = preferId ?? searchParams.get('addressId')
+        if (chosenId) {
+          const addr = data.addresses.find((a: any) => a.id === chosenId)
           if (addr) setSelectedAddress(addr)
         } else {
           const defaultAddr = data.addresses.find((a: any) => a.is_default)
@@ -2118,9 +2118,10 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
           onClose={() => setShowAddressModal(false)}
           onSaved={newAddress => {
             setShowAddressModal(false)
-            fetchAddresses()
+            fetchAddresses(newAddress.id)
             setSelectedAddress(newAddress)
           }}
+          isFirst={!isLoadingAddresses && addresses.length === 0}
           {...(isBusiness ? { portalHeader: 'business' } : {})}
         />
         <UpiManualDialog
