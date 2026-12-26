@@ -303,6 +303,11 @@ function sendVars(req: SendMessageRequest, defaults: Vars, locale: Locale): Vars
   }
 }
 
+// As long as what it hides, so a masked text still fits its column.
+const dots = (s: string) => '•'.repeat(s.length)
+const maskCode = (vars: Vars): Vars =>
+  Object.fromEntries(Object.entries(vars).map(([k, v]) => [k, v != null && (/code|otp|pin|pass/i.test(k) || /^\d{4,8}$/.test(String(v))) ? dots(String(v)) : v]))
+
 async function compose(ctx: Ctx, req: SendMessageRequest, region: StoreRegion) {
   const system = await systemVars(ctx.tenantId)
   let vars = sendVars(req, system, 'en')
@@ -384,7 +389,10 @@ async function compose(ctx: Ctx, req: SendMessageRequest, region: StoreRegion) {
   }
   const html = req.channel === 'email'
   const rendered = render(body, vars, html)
-  return { subject: subject ? render(subject, vars) : null, preheader: preheader ? render(preheader, vars) : null, body: waBodyVars ? fillSlots(rendered, waBodyVars) : rendered, providerRef, dlt, vars, waVars, waHeader, metaHeader, layout, mediaHosted, locale, fallbackFrom }
+  // The row of an otp/ message keeps its words, the code masked. A subject of the caller's own may hold it as plain text.
+  const hidden = req.template?.startsWith('otp/') ? maskCode(vars) : null
+  const kept = hidden && { subject: subject ? render(subject, hidden).replace(/(?<!\d)\d{4,8}(?!\d)/g, dots) : null, body: render(body, hidden, html) }
+  return { subject: subject ? render(subject, vars) : null, preheader: preheader ? render(preheader, vars) : null, body: waBodyVars ? fillSlots(rendered, waBodyVars) : rendered, kept, providerRef, dlt, vars, waVars, waHeader, metaHeader, layout, mediaHosted, locale, fallbackFrom }
 }
 
 // The SMS & WhatsApp add-on (docs/plans/UPI_AND_MESSAGING_ADDON.md §2.3): a tenant's channel stays locked until
@@ -509,7 +517,7 @@ async function chargeAndSend(ctx: Ctx, req: SendMessageRequest, id: string, clai
   await assertChannelOn(ctx.tenantId, req.channel, ctx.space, req.audience)
   await ensurePricing()
   const region = await storeRegion(ctx.tenantId)
-  const { subject, preheader, body, providerRef, dlt, vars, waVars, waHeader, metaHeader, layout, mediaHosted, locale, fallbackFrom } = await compose(ctx, req, region)
+  const { subject, preheader, body, kept, providerRef, dlt, vars, waVars, waHeader, metaHeader, layout, mediaHosted, locale, fallbackFrom } = await compose(ctx, req, region)
   if (req.channel === 'email' && !subject) throw new SendError(422, 'subject_required', 'Email needs a subject')
   // A sender row (number + credentials) when one applies; the platform env otherwise.
   const sender = req.channel === 'email'
@@ -533,7 +541,7 @@ async function chargeAndSend(ctx: Ctx, req: SendMessageRequest, id: string, clai
   await db.query(
     `INSERT INTO messages (id, tenant_id, api_key_id, batch_id, channel, to_address, from_address, template_slug, subject, body, price_inr, reference, metadata)
      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)`,
-    [id, ctx.tenantId, ctx.apiKeyId ?? null, ctx.batchId ?? null, req.channel, req.to, from, req.template ?? null, subject, body, priceInr, req.reference ?? null, { ...(req.metadata ?? {}), internal: !!ctx.internal, pricing_provider: priceProvider, ...(abroad ? { country: abroad.country, parts: abroad.parts } : {}), ...(staffCode ? { billed_to: payer } : {}), ...(locale ? { locale } : {}), ...(fallbackFrom ? { locale_fallback_from: fallbackFrom } : {}) }]
+    [id, ctx.tenantId, ctx.apiKeyId ?? null, ctx.batchId ?? null, req.channel, req.to, from, req.template ?? null, kept ? kept.subject : subject, kept ? kept.body : body, priceInr, req.reference ?? null, { ...(req.metadata ?? {}), internal: !!ctx.internal, pricing_provider: priceProvider, ...(abroad ? { country: abroad.country, parts: abroad.parts } : {}), ...(staffCode ? { billed_to: payer } : {}), ...(locale ? { locale } : {}), ...(fallbackFrom ? { locale_fallback_from: fallbackFrom } : {}) }]
   )
 
   // Wallet gate — debit before the provider call; idempotent on the message id.
