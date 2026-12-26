@@ -95,7 +95,9 @@ export function jiomartAdapter(creds: Creds, opts: JiomartAdapterOptions = {}): 
   const primary = locations[0] ?? ''
 
   const current = async (input: Pick<OrderActionInput, 'externalOrderId' | 'raw'>, hint = ''): Promise<Obj | null> => {
-    if (isObj(input.raw) && konnectOrderId(input.raw) === input.externalOrderId && pickArr(input.raw, KONNECT_ORDER.items).length) return input.raw
+    // The stored copy is from when the order came in; after a step of ours it is stale, so read Konnect again.
+    const raw = input.raw
+    if (isObj(raw) && konnectOrderId(raw) === input.externalOrderId && pickArr(raw, KONNECT_ORDER.items).length && (!hint || konnectStatus(raw) === hint)) return raw
     return readKonnectOrder(client, input.externalOrderId, hint)
   }
 
