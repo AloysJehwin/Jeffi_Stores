@@ -164,8 +164,7 @@ export default async function CouponViewPage({
   const [f, region] = await Promise.all([getStoreFormatters(), getStoreRegion()])
   const money = (n: number | string, inr = String(n)) => moneyText(n, region.currency, inr)
   const day = (d: string) => f.date(d, { day: 'numeric', month: 'short', year: 'numeric' })
-  const dateTime = (d: string) =>
-    f.date(d, { day: 'numeric', month: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', second: '2-digit' })
+  const dateTime = (d: string) => f.date(d, { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' })
   const typeLabel =
     coupon.discount_type === 'percentage' ? t('coupons.types.percentage') : coupon.discount_type === 'fixed' ? t('coupons.types.fixed') : coupon.discount_type
   const thead = 'border-y border-border-default bg-surface-secondary/50 text-xs text-foreground-muted'
