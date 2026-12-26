@@ -1310,7 +1310,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                             )}
                           </bdi>
                         </p>
-                        {addressCountry(address) !== 'IN' && <p className="text-foreground-secondary text-sm">{countryLine(address)}</p>}
+                        {addressCountry(address) !== 'IN' && <p className="text-foreground-secondary text-sm">{countryLine(address, locale)}</p>}
                         {address.phone && <p className="text-foreground-secondary text-sm mt-1">{ta('phoneLine', { phone: ltrText(address.phone, locale) })}</p>}
                       </div>
                     </label>

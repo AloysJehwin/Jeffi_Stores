@@ -1065,7 +1065,7 @@ export default function BusinessOrderDetailPage({ params }: { params: Promise<{ 
                     )}
                   </bdi>
                 </p>
-                {addressCountry(order.shippingAddress) !== 'IN' && <p>{countryLine(order.shippingAddress)}</p>}
+                {addressCountry(order.shippingAddress) !== 'IN' && <p>{countryLine(order.shippingAddress, locale)}</p>}
                 {order.shippingAddress.phone && (
                   <p className="mt-2">{t('order.detail.phone', { phone: ltrText(order.shippingAddress.phone, locale) })}</p>
                 )}

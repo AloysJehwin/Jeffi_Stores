@@ -35,6 +35,7 @@ Country, currency, time zone, tax regime, the month its financial year starts an
 - An amount somebody types is read with `readTypedAmount` ("913,20" and "1,234.50" alike; null means ask again) and a field is filled with `typedAmount`, both in `packages/i18n/src/amount.ts`.
 - A day is the store's own day: `store_tz()` in SQL, the helpers in `packages/i18n/src/tz.ts` in code. `npm run check:store-time` refuses a new Indian time zone.
 - A calendar shows its weekdays in the order of `calendarWeek(country)` (`packages/i18n/src/countries.ts`). An empty date field that shows how a date is written takes `<DatePicker showFormat>` or `dateHint(locale)`, never a typed "dd/mm/yyyy".
+- An address is stored with its country in English ("Germany"). Show it with `countryLine(address, locale)` (`packages/store-core/src/lib/site/address-lines.ts`): "Deutschland" on the German pages.
 - What a file may still keep, with the reason, stands in `scripts/store-locale-allowlist/`. The lists only shrink.
 - The platform's own prices stay in rupees everywhere: `formatPlatformMoney()`.
 - English that reads differently abroad ("postal code", "tax ID") lives in `packages/i18n/messages/en/intl/<namespace>.json`, those keys alone.

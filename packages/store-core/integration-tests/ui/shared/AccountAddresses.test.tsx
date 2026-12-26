@@ -1,5 +1,6 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { readerLocale } from '../../../tests/helpers/next-intl'
 
 const push = vi.fn()
 const router = { push }
@@ -59,6 +60,8 @@ const route = async (url: any) =>
 // The PIN keeps its own direction (Ltr), so the line is more than one text node.
 const line = (text: string) => (_: string, el: Element | null) => el?.tagName === 'P' && el.textContent === text
 
+afterEach(() => readerLocale())
+
 describe('AccountAddresses', () => {
   beforeEach(() => {
     push.mockClear()
@@ -84,6 +87,15 @@ describe('AccountAddresses', () => {
     expect(screen.getByText('Office')).toBeInTheDocument()
     expect(await screen.findByText('Featured Speaker')).toBeInTheDocument()
     expect(screen.getByText('visitor-header')).toBeInTheDocument()
+  })
+
+  it("names a country abroad in the reader's language; an Indian address keeps its own text", async () => {
+    loaded([addr(), addr({ id: 'a2', full_name: 'Lena Vogel', city: 'Berlin', state: '', postal_code: '10115', country: 'Germany', country_code: 'DE' })])
+    readerLocale('de')
+    render(<AccountAddressesVisitor />)
+    expect(await screen.findByText('Lena Vogel')).toBeInTheDocument()
+    expect(screen.getByText('Deutschland')).toBeInTheDocument()
+    expect(screen.getByText('India')).toBeInTheDocument()
   })
 
   it('filters by address type, keeping "both" addresses in each', async () => {

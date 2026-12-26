@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import { addressCountry, addressInOneLine, countryLine, localityLine, townLine, withLocality } from '@/lib/site/address-lines'
 
 describe('checkout address lines', () => {
@@ -28,7 +28,28 @@ describe('checkout address lines', () => {
     expect(addressCountry({ country_code: 'de' })).toBe('DE')
     expect(addressCountry({ country: 'Germany' })).toBe('DE')
     expect(addressCountry({})).toBe('IN')
-    expect(countryLine({ country_code: 'DE' })).toBe('Germany')
+    expect(countryLine({ country_code: 'DE' }, 'en')).toBe('Germany')
+    expect(countryLine({}, 'en')).toBe('India')
+    expect(countryLine({}, 'en', 'DE')).toBe('Germany')
+  })
+
+  it("names the country in the reader's language, and keeps the address's own text in English", () => {
+    const berlin = { city: 'Berlin', postal_code: '10115', country: 'Germany', country_code: 'DE' }
+    expect([countryLine(berlin, 'de'), countryLine(berlin, 'fr'), countryLine(berlin, 'hi')]).toEqual(['Deutschland', 'Allemagne', 'जर्मनी'])
+    expect(countryLine(berlin, 'en')).toBe('Germany')
+    expect(countryLine({ country: 'UK' }, 'en')).toBe('UK')
+    expect(countryLine({ country: 'UK' }, 'de')).toBe('Vereinigtes Königreich')
+    const paris = { line1: '10 Rue X', city: 'Paris', postal_code: '75001', country: 'France', country_code: 'FR' }
+    expect(addressInOneLine(paris, 'DE', 'de')).toBe('10 Rue X, 75001 Paris, Frankreich')
+    expect(addressInOneLine(berlin, 'DE', 'de')).toBe('10115 Berlin')
+  })
+
+  it('stays in English in a browser that knows no names', () => {
+    const names = vi.spyOn(Intl, 'DisplayNames').mockImplementation(function () {
+      throw new Error('no names')
+    } as never)
+    expect(countryLine({ country_code: 'DE' }, 'de')).toBe('Germany')
+    names.mockRestore()
   })
 })
 

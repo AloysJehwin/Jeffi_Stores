@@ -804,7 +804,7 @@ export default function AccountClient() {
                       )}
                     </bdi>
                   </p>
-                  {addressCountry(dashboard.defaultAddress) !== 'IN' && <p className="text-xs">{countryLine(dashboard.defaultAddress)}</p>}
+                  {addressCountry(dashboard.defaultAddress) !== 'IN' && <p className="text-xs">{countryLine(dashboard.defaultAddress, locale)}</p>}
                   <p className="text-xs text-foreground-muted pt-1"><Ltr>{dashboard.defaultAddress.phone}</Ltr></p>
                 </div>
               ) : (

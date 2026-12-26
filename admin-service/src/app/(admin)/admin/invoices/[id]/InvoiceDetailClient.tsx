@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { variantLabel } from '@/lib/catalog/product-label'
 import { useRouter } from 'next/navigation'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { DEFAULT_CURRENCY } from '@jeffi/i18n'
 import { isRegistered } from '@jeffi/gst/src/e-invoice'
 import { Check, Download, ExternalLink, Pencil, QrCode } from 'lucide-react'
@@ -49,6 +49,7 @@ const th = 'px-4 py-2.5 text-xs font-medium text-foreground-muted whitespace-now
 export default function InvoiceDetailClient({ id }: { id: string }) {
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
+  const locale = useLocale()
   const f = useStoreFormatters()
   // HSN, the GST rate and the taxable and tax columns are India's.
   const india = useStoreIsIndia()
@@ -459,7 +460,7 @@ export default function InvoiceDetailClient({ id }: { id: string }) {
                 <Field label={t('invoices.cols.phone')} value={o.customer_phone} />
                 <Field label={t('invoices.detail.email')} value={o.customer_email} />
                 {o.buyer_gstin && <Field label={india ? 'GSTIN' : t('financial.abroad.taxId')} value={o.buyer_gstin} mono />}
-                {o.address_line1 && <Field label={t('invoices.detail.address')} value={india || !region ? [o.address_line1, o.address_line2, o.city, o.state, o.postal_code].filter(Boolean).join(', ') : addressInOneLine({ ...o, line1: o.address_line1, line2: o.address_line2 }, region.country)} />}
+                {o.address_line1 && <Field label={t('invoices.detail.address')} value={india || !region ? [o.address_line1, o.address_line2, o.city, o.state, o.postal_code].filter(Boolean).join(', ') : addressInOneLine({ ...o, line1: o.address_line1, line2: o.address_line2 }, region.country, locale)} />}
               </Fields>
             </Card>
             {(o.tracking_number || o.shipping_method || o.shipped_at) && (

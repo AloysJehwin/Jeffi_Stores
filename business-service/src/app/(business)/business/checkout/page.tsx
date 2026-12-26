@@ -1217,7 +1217,7 @@ function CheckoutPage() {
                       )}
                     </bdi>
                   </p>
-                  {addressCountry(address) !== 'IN' && <p className="text-foreground-secondary">{countryLine(address)}</p>}
+                  {addressCountry(address) !== 'IN' && <p className="text-foreground-secondary">{countryLine(address, locale)}</p>}
                   <p className="text-foreground-secondary mt-2">{t('address.phone', { phone: ltrText(address.phone, locale) })}</p>
                 </div>
               </div>

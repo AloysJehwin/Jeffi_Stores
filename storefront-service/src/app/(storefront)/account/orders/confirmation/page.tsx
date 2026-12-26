@@ -238,7 +238,7 @@ function OrderConfirmationPage() {
                     )}
                   </bdi>
                 </p>
-                {addressCountry(order.shippingAddress) !== 'IN' && <p>{countryLine(order.shippingAddress)}</p>}
+                {addressCountry(order.shippingAddress) !== 'IN' && <p>{countryLine(order.shippingAddress, locale)}</p>}
                 {order.shippingAddress.phone && <p className="mt-2">{t('confirmation.phone', { phone: ltrText(order.shippingAddress.phone, locale) })}</p>}
               </div>
             </div>

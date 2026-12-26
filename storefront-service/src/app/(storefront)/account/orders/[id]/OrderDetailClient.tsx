@@ -2231,7 +2231,7 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                       )}
                     </bdi>
                   </p>
-                  {addressCountry(order.shippingAddress) !== 'IN' && <p>{countryLine(order.shippingAddress)}</p>}
+                  {addressCountry(order.shippingAddress) !== 'IN' && <p>{countryLine(order.shippingAddress, locale)}</p>}
                   {order.shippingAddress.phone && (
                     <p className="mt-2 text-foreground-secondary">{t('orderDetail.address.phone', { phone: ltrText(order.shippingAddress.phone, locale) })}</p>
                   )}

@@ -1,5 +1,6 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { readerLocale } from '../../../../packages/store-core/tests/helpers/next-intl'
 import { asAdmin, asMember } from '../_support'
 
 const push = vi.fn()
@@ -44,6 +45,8 @@ let amendment: any
 function setup(over: Partial<typeof order> = {}) {
   detail = { order: { ...order, ...over }, items }
 }
+
+afterEach(() => readerLocale())
 
 describe('InvoiceDetailClient', () => {
   beforeEach(() => {
@@ -133,6 +136,18 @@ describe('InvoiceDetailClient', () => {
     setup({ tax_lines: [{ name: 'Sales tax', rate: 7.25, taxable: 1000, amount: 72.5 }], prices_include_tax: false })
     render(asAdmin(<InvoiceDetailClient id="i1" />))
     expect((await screen.findByText('Sales tax 7.25%')).nextSibling).toHaveTextContent('€72.50')
+  })
+
+  it("ends an address in another country with its name in the reader's language", async () => {
+    region = { ...GERMANY, country: 'AT' }
+    setup({ address_line1: 'Torstraße 1', city: 'Berlin', state: '', postal_code: '10115', country: 'Germany', country_code: 'DE' })
+    const { unmount } = render(asAdmin(<InvoiceDetailClient id="i1" />))
+    expect(await screen.findByText('Torstraße 1, 10115 Berlin, Germany')).toBeInTheDocument()
+    unmount()
+    readerLocale('hi')
+    render(asAdmin(<InvoiceDetailClient id="i1" />))
+    const line = await screen.findByText('Torstraße 1, 10115 Berlin, जर्मनी')
+    expect(line).toBeInTheDocument()
   })
 
   it('shows the not-found state when there is no order', async () => {
