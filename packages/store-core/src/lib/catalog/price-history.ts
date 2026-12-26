@@ -2,7 +2,7 @@ import 'server-only'
 import { queryMany, queryOne } from '@/lib/shared/db'
 import { parsePriorPrice, type PriorPrice } from './prior-price-shared'
 
-// Admin view of product_price_history: each level's current price and prior price, and the changes that feed them.
+// Admin view of product_price_history: each level's current price and prior price, and the changes that feed them (0 is no price).
 
 export interface PriceHistoryLevel {
   variantId: string | null
@@ -43,7 +43,7 @@ export async function getPriceHistory(productId: string): Promise<PriceHistory |
     queryMany<any>(
       `WITH last AS (
          SELECT DISTINCT ON (variant_id, sub_variant_id) variant_id, sub_variant_id, price, price_ex_gst, mrp, recorded_at
-         FROM product_price_history WHERE product_id = $1
+         FROM product_price_history WHERE product_id = $1 AND price > 0
          ORDER BY variant_id, sub_variant_id, recorded_at DESC
        )
        SELECT l.*, pv.variant_name, sv.sub_variant_name,
@@ -59,9 +59,9 @@ export async function getPriceHistory(productId: string): Promise<PriceHistory |
     queryMany<any>(
       `SELECT h.variant_id, h.sub_variant_id, h.price, h.price_ex_gst, h.mrp, h.recorded_at
        FROM product_price_history h
-       WHERE h.product_id = $1 AND (h.recorded_at > now() - interval '30 days' OR h.recorded_at = (
+       WHERE h.product_id = $1 AND h.price > 0 AND (h.recorded_at > now() - interval '30 days' OR h.recorded_at = (
          SELECT max(o.recorded_at) FROM product_price_history o
-         WHERE o.product_id = $1 AND o.variant_id IS NOT DISTINCT FROM h.variant_id
+         WHERE o.product_id = $1 AND o.price > 0 AND o.variant_id IS NOT DISTINCT FROM h.variant_id
            AND o.sub_variant_id IS NOT DISTINCT FROM h.sub_variant_id AND o.recorded_at <= now() - interval '30 days'))
        ORDER BY h.recorded_at DESC
        LIMIT 1000`,

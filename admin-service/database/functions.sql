@@ -628,7 +628,8 @@ CREATE FUNCTION public.record_product_prices(p_product uuid) RETURNS void
 -- Appends to product_price_history every selling price of the product that differs from the last one
 -- recorded: each active variant and sub-variant, and the product itself (its lowest active price when it
 -- has variants, as cards show it). The selling price is the stored one, which the cart charges; discount_pct
--- is only how it was worked out, and MRP less discount_pct can differ from it.
+-- is only how it was worked out, and MRP less discount_pct can differ from it. 0 is no price: a draft has it
+-- until somebody types one.
 BEGIN
   INSERT INTO product_price_history (product_id, variant_id, sub_variant_id, price, price_ex_gst, mrp, recorded_at)
   WITH p AS (
@@ -656,7 +657,7 @@ BEGIN
     FROM p
   ),
   from_leaf AS (
-    SELECT min(price) AS price, min(price_ex_gst) AS price_ex_gst, min(mrp) FILTER (WHERE mrp > 0) AS mrp FROM priced WHERE leaf
+    SELECT min(price) AS price, min(price_ex_gst) AS price_ex_gst, min(mrp) FILTER (WHERE mrp > 0) AS mrp FROM priced WHERE leaf AND price > 0
   ),
   cur AS (
     SELECT variant_id, sub_variant_id, price, price_ex_gst, mrp FROM priced
@@ -669,13 +670,13 @@ BEGIN
   ),
   last AS (
     SELECT DISTINCT ON (variant_id, sub_variant_id) variant_id, sub_variant_id, price, price_ex_gst
-    FROM product_price_history WHERE product_id = p_product
+    FROM product_price_history WHERE product_id = p_product AND price > 0
     ORDER BY variant_id, sub_variant_id, recorded_at DESC
   )
   SELECT p_product, c.variant_id, c.sub_variant_id, c.price, c.price_ex_gst, c.mrp, clock_timestamp()
   FROM cur c
   LEFT JOIN last l ON l.variant_id IS NOT DISTINCT FROM c.variant_id AND l.sub_variant_id IS NOT DISTINCT FROM c.sub_variant_id
-  WHERE c.price IS NOT NULL AND (l.price IS NULL OR l.price <> c.price OR l.price_ex_gst IS DISTINCT FROM c.price_ex_gst);
+  WHERE c.price > 0 AND (l.price IS NULL OR l.price <> c.price OR l.price_ex_gst IS DISTINCT FROM c.price_ex_gst);
 END
 $$;
 
@@ -722,9 +723,11 @@ CREATE FUNCTION public.product_prior_price(p_product uuid, p_variant uuid DEFAUL
 -- "Prior price" of rule 4(13): the lowest price in the 30 days before the current reduction took effect,
 -- or before now when the last change was not a reduction. {price, priceExGst, since}; since is set when
 -- the history starts inside that window (the lowest price since then), null when the 30 days are covered.
+-- Rows of 0 are drafts from before 26 December 2026, not prices.
   WITH h AS (
     SELECT price, price_ex_gst, recorded_at FROM public.product_price_history
     WHERE product_id = p_product AND variant_id IS NOT DISTINCT FROM p_variant AND sub_variant_id IS NOT DISTINCT FROM p_sub
+      AND price > 0
   ),
   cur AS (SELECT price, recorded_at FROM h ORDER BY recorded_at DESC LIMIT 1),
   prev AS (SELECT h.price FROM h, cur WHERE h.recorded_at < cur.recorded_at ORDER BY h.recorded_at DESC LIMIT 1),
