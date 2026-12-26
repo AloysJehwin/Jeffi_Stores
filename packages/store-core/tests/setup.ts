@@ -18,3 +18,6 @@ afterEach(() => {
 // next-intl answers in English without a provider (see next-intl.ts).
 vi.mock('next-intl', async () => (await import('./helpers/next-intl')).client)
 vi.mock('next-intl/server', async () => (await import('./helpers/next-intl')).server)
+
+// Last, so that Testing Library cleans up before the mocks above are restored.
+if (typeof document !== 'undefined') (await import('./helpers/react-settled')).waitForReact()

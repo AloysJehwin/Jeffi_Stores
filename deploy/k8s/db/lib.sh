@@ -23,6 +23,7 @@ refuse_if_aws_retired() {
 AZ_RG=${AZ_RG:-jeffi-prod-cin}
 AZ_KEY_VAULT=${AZ_KEY_VAULT:-jeffi-prod-kv}
 source "$REPO/deploy/k8s/db/target.sh"
+source "$REPO/deploy/k8s/db/retry-locks.sh"
 AZ_PG_HOST=${AZ_PG_HOST:-} # the host the apps use (kv-sync.sh): az_db sets it from the target
 AZ_PG_PORT=${AZ_PG_PORT:-15433} # pod: local end of the port-forward, apart from the RDS tunnel's PORT, which restores hold at the same time
 # pod: plain TCP through the port-forward: it is already inside the API server's TLS tunnel and lands on the pod's
@@ -323,7 +324,12 @@ pg_docker() {
 schema_diff() {
   local db=$1; shift
   if $REHEARSAL; then
-    RDS_DB=$db TARGET_URL="postgresql://app_user:$REHEARSAL_PW@127.0.0.1:$PGPORT/$db" SCHEMA_DIFF_OUT=$OUT_DIR \
+    local temp='' # upgrade-check.sh: the desired schema goes into an empty database of the same server, not a container
+    if [ -n "${REHEARSAL_TEMP_DB:-}" ]; then
+      temp="postgresql://postgres:$REHEARSAL_PW@127.0.0.1:$PGPORT/$REHEARSAL_TEMP_DB"
+      psql "${temp%/*}/postgres" -v ON_ERROR_STOP=1 -q -c "DROP DATABASE IF EXISTS $REHEARSAL_TEMP_DB" -c "CREATE DATABASE $REHEARSAL_TEMP_DB" 2>/dev/null
+    fi
+    RDS_DB=$db TARGET_URL="postgresql://app_user:$REHEARSAL_PW@127.0.0.1:$PGPORT/$db" SCHEMA_DIFF_OUT=$OUT_DIR SCHEMA_TEMP_URL=$temp \
       bash "$REPO/deploy/schema-diff.sh" "$@"
   elif [ "$CLOUD" = azure ]; then # the password comes from PGPASSFILE
     RDS_DB=$db TARGET_URL="$(az_url app_user "$db")" SCHEMA_DIFF_OUT=$OUT_DIR \

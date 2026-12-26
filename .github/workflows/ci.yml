@@ -434,9 +434,36 @@ jobs:
       - name: Every SQL statement is one Postgres accepts
         if: matrix.app == fromJSON(needs.init.outputs.apidb)[0] # the whole repo, so one leg is enough
         run: npm run check:sql
+      - name: The release's database steps get past live traffic
+        if: matrix.app == fromJSON(needs.init.outputs.apidb)[0]
+        run: APPLY_PLAN_DB="$DATABASE_URL" node --test deploy/k8s/db/release-db.test.mjs
       - name: Seed test fixtures
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -f scripts/seed-test-db.sql
       - run: npm run test:db -- --project ${{ matrix.app }} --passWithNoTests
+
+  # Both database stages of the next release on a copy of what is live (its schema files, made-up rows, pages going
+  # on), so a schema change or a migration shows its faults here and not in production. Every run: it takes 2 minutes.
+  db-upgrade:
+    name: Database upgrade on a copy of live
+    runs-on: ubuntu-latest
+    needs: init
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env: { POSTGRES_USER: upgrade, POSTGRES_PASSWORD: upgrade }
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { persist-credentials: false, fetch-depth: 0 } # the live commit's files
+      - uses: ./.github/actions/node-setup
+      - name: The release's database steps on what is live
+        env:
+          UPGRADE_PG: postgresql://upgrade:upgrade@127.0.0.1:5432/postgres
+        run: |
+          live=$(curl -fsS --max-time 15 https://jeffistores.in/api/health | sed -nE 's/.*"commit":"([0-9a-f]+)".*/\1/p' || true)
+          git cat-file -e "$live^{commit}" 2>/dev/null || { echo "::notice::The live shop did not name its commit, so this starts from main"; live=origin/main; }
+          bash deploy/k8s/db/upgrade-check.sh "$live"
 
   # Each Next app is built once and its browser specs run against `next start` of that same build (a Postgres seeded
   # like the API tier). An app with no <app>-service/ui-tests specs only builds. Ports: storefront 3010, admin 3011,
@@ -618,7 +645,7 @@ jobs:
       - name: Phone controls keep the one size
         run: npm run check:phone-controls && npm run test:phone-controls
       - name: The managed Postgres scripts pick the right tier, roots and target, and the move's dry runs change nothing
-        run: node --test deploy/azure/postgres/apply.test.mjs deploy/k8s/db/target.test.mjs deploy/azure/pg-managed/pg-managed.test.mjs
+        run: node --test deploy/azure/postgres/apply.test.mjs deploy/k8s/db/target.test.mjs deploy/k8s/db/release-db.test.mjs deploy/azure/pg-managed/pg-managed.test.mjs
 
   # docs/CODE_STYLE.md on the pull request's diff. The job succeeds without checking anything on other events, so a
   # release (which needs every job green) is not held by it.
@@ -893,10 +920,10 @@ jobs:
   checks:
     name: Checks passed
     runs-on: ubuntu-latest
-    needs: [init, lint, typecheck, security, test, coverage, integration, api-db-tests, browser, ui-kit, service-api, ratchets, conventions, voice, build, images]
+    needs: [init, lint, typecheck, security, test, coverage, integration, api-db-tests, db-upgrade, browser, ui-kit, service-api, ratchets, conventions, voice, build, images]
     # A PR (or a release whose checks all passed) runs this; a release with a failed check skips it, so nobody is
     # asked to approve a broken build. On a release it is also the approval: the `production` environment.
-    if: ${{ always() && (needs.init.outputs.release != 'true' || (needs.lint.result == 'success' && needs.typecheck.result == 'success' && needs.test.result == 'success' && needs.coverage.result == 'success' && needs.integration.result == 'success' && needs.api-db-tests.result == 'success' && needs.browser.result == 'success' && needs.ui-kit.result == 'success' && needs.service-api.result == 'success' && needs.ratchets.result == 'success' && needs.conventions.result == 'success' && needs.voice.result == 'success' && needs.build.result == 'success' && needs.images.result == 'success')) }}
+    if: ${{ always() && (needs.init.outputs.release != 'true' || (needs.lint.result == 'success' && needs.typecheck.result == 'success' && needs.test.result == 'success' && needs.coverage.result == 'success' && needs.integration.result == 'success' && needs.api-db-tests.result == 'success' && needs.db-upgrade.result == 'success' && needs.browser.result == 'success' && needs.ui-kit.result == 'success' && needs.service-api.result == 'success' && needs.ratchets.result == 'success' && needs.conventions.result == 'success' && needs.voice.result == 'success' && needs.build.result == 'success' && needs.images.result == 'success')) }}
     environment:
       name: ${{ needs.init.outputs.release == 'true' && 'production' || '' }}
       url: ${{ needs.init.outputs.release == 'true' && 'https://jeffistores.in' || '' }}

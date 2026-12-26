@@ -49,7 +49,7 @@ describe('GiftCard', () => {
     expect(await card()).toHaveTextContent('50% off your AI site design')
     expect(screen.getByRole('status')).toHaveTextContent('you pay ₹1,000 instead of ₹2,000')
     expect(screen.queryByRole('button', { name: 'Take it' })).toBeNull()
-    expect(onSeen).toHaveBeenCalledTimes(1)
+    await waitFor(() => expect(onSeen).toHaveBeenCalledTimes(1))
     cleanup()
     m.get.mockClear()
     draw()
@@ -150,6 +150,8 @@ describe('GiftCard', () => {
   it('follows a coupon typed at the payment while it is up, and goes when the design is paid for', async () => {
     draw()
     await card()
+    // It listens for coupons from the moment it tells that it was seen.
+    await waitFor(() => expect(onSeen).toHaveBeenCalled())
     m.get.mockResolvedValue(studio({ ai: 500 }))
     act(() => couponsChanged())
     expect(await screen.findByText('Your AI site design for ₹500')).toBeInTheDocument()

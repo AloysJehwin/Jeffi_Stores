@@ -113,6 +113,9 @@ const TRANSIENT_PG_CODES = new Set([
 const TRANSIENT_MESSAGE =
   /ECONNRESET|ECONNREFUSED|ETIMEDOUT|EAI_AGAIN|EPIPE|timeout|Connection terminated|server closed the connection/i
 const RETRY_DELAY_MS = 3000
+/** Live traffic held a table: deadlock_detected, lock_not_available. The batch is undone, so it can go again. */
+const BUSY_PG_CODES = new Set(['40P01', '55P03'])
+const BUSY_TRIES = 5
 
 export function isTransientDbError(err: unknown): boolean {
   const e = err as { code?: string; message?: string } | null
@@ -181,10 +184,23 @@ async function liveColumns(pool: Pool): Promise<Map<string, Set<string>>> {
 
 const sleep = (ms: number) => new Promise(r => setTimeout(r, ms))
 
+async function queryWhenFree(pool: Pool, sql: string): Promise<void> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      await pool.query(sql)
+      return
+    } catch (err) {
+      if (attempt >= BUSY_TRIES || !BUSY_PG_CODES.has((err as { code?: string })?.code ?? '')) throw err
+      await sleep(attempt * RETRY_DELAY_MS)
+    }
+  }
+}
+
 /**
  * Apply the schema to one tenant and prove it landed. The batch is one implicit transaction
  * (a multi-statement simple query with no explicit BEGIN/COMMIT), so a failure leaves the
- * database as it was. A transient connection error gets exactly one retry; a real schema error
+ * database as it was. A table live traffic holds is waited for, a transient connection error gets
+ * exactly one retry; a real schema error
  * is reported with the statement that raised it. Afterwards the live column list is compared
  * with what the files declare, so a column the reconciliation could not add is a failure here
  * instead of a silent gap discovered at request time.
@@ -198,7 +214,7 @@ export async function applySchemaToTenant(
   for (;;) {
     attempt++
     try {
-      await pool.query(schemaSql)
+      await queryWhenFree(pool, schemaSql)
       break
     } catch (err) {
       if (attempt === 1 && isTransientDbError(err)) {
@@ -277,6 +293,19 @@ const SCHEMA_MIGRATIONS_DDL = `
     applied_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
   )`
 
+/** The files a tenant database's own ledger lacks, in order; how many ran. */
+export async function applyMigrationFiles(pool: Pool, files = readMigrationFiles()): Promise<number> {
+  await pool.query(SCHEMA_MIGRATIONS_DDL)
+  const doneRes = await pool.query('SELECT filename FROM schema_migrations')
+  const done = new Set<string>(doneRes.rows.map((r: { filename: string }) => r.filename))
+  const pending = files.filter(f => !done.has(f.filename))
+  for (const f of pending) {
+    await queryWhenFree(pool, f.sql)
+    await pool.query('INSERT INTO schema_migrations (filename) VALUES ($1)', [f.filename])
+  }
+  return pending.length
+}
+
 /**
  * Apply pending <service>/database/migrations/*.sql files to every active tenant's own RDS.
  *
@@ -299,19 +328,9 @@ export async function runMigrationFilesFanout(gitSha: string, opts: { slug?: str
     let pool: Pool | null = null
     try {
       pool = await tenantPool(t)
-      await pool.query(SCHEMA_MIGRATIONS_DDL)
-      const doneRes = await pool.query('SELECT filename FROM schema_migrations')
-      const done = new Set<string>(doneRes.rows.map((r: { filename: string }) => r.filename))
-
-      const pending = files.filter(f => !done.has(f.filename))
-      if (pending.length === 0) {
+      if ((await applyMigrationFiles(pool, files)) === 0) {
         result.skipped++
         continue
-      }
-
-      for (const f of pending) {
-        await pool.query(f.sql)
-        await pool.query('INSERT INTO schema_migrations (filename) VALUES ($1)', [f.filename])
       }
       await grantNodeAppRole(pool, t)
       await recordRun(t.id, gitSha, 'success')

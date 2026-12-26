@@ -9,7 +9,9 @@ import { saveConsent } from '@/lib/client/consent'
 const store = vi.hoisted(() => ({ region: undefined as any }))
 vi.mock('@/contexts/StoreConfigContext', () => ({ useStoreConfig: () => ({ flags: {}, region: store.region }) }))
 vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams('orderId=o1') }))
-vi.mock('@/components/i18n/LocaleRouting', () => ({ useLocaleRouter: () => ({ push: vi.fn() }) }))
+// One router, as in the shop: a new one with every render would load the order again and again.
+const router = vi.hoisted(() => ({ push: () => {} }))
+vi.mock('@/components/i18n/LocaleRouting', () => ({ useLocaleRouter: () => router }))
 vi.mock('@/components/i18n/LocaleLink', () => ({ default: ({ href, children, ...r }: any) => <a href={href} {...r}>{children}</a> }))
 vi.mock('@/components/visitor/RecommendedProducts', () => ({ default: () => null }))
 vi.mock('@/components/storefront-ai/OrderAffirmation', () => ({ default: () => null }))

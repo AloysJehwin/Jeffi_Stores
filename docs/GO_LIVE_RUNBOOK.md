@@ -36,7 +36,7 @@ command, and logs to `~/Documents/db-backups/go-live-<stamp>/`. `--skip-rehearsa
 | `deploy/k8s/bootstrap/freeze.sh on\|off` | Suspends the CronJobs and scales the app Deployments to 0; `off` restores what it recorded |
 | `deploy/k8s/db/00-backup.sh` | RDS snapshot, plus `pg_dump` of `jeffi_stores` and `jeffi_control_plane` |
 | `deploy/k8s/db/rehearse.sh <dir>` | Restores those dumps locally and runs 10, 20 and `verify.sql` on the copy (no RDS writes) |
-| `deploy/k8s/db/10-platform-schema.sh` | First `05-table-owner.sh`, then the additive schema diff in one transaction, then `manual.sql` (foreign keys, one column change) |
+| `deploy/k8s/db/10-platform-schema.sh` | First `05-table-owner.sh`, then the additive schema diff, each statement in a transaction of its own (`apply-plan.py`), then `manual.sql` (foreign keys, one column change) |
 | `deploy/k8s/db/05-table-owner.sh` | As the master user: the older tables owned by `postgres` go to a new role `jeffi_owner` (members `postgres` and `app_user`), so `app_user` can alter them. Writes a rollback file |
 | `deploy/k8s/db/20-merge-control-plane.sh` | Creates the control-plane tables in `jeffi_stores`, copies the rows, validates the foreign keys, seeds plans |
 | `deploy/k8s/db/30-secrets.sh` | Patches only the DB keys, the bucket, `SERVICE_AUTH_SECRET` and (public-api only) `ADMIN_GATEWAY_SECRET`; creates the bucket; writes a rollback file |
@@ -123,7 +123,7 @@ to `~/Documents/db-backups/release-<stamp>/`.
 | Failed at | Do |
 |---|---|
 | 1–3 | `freeze.sh off`. The core stays r7g.medium: the t4g.large (2 vCPUs) can't start under the limit. |
-| 4 schema | The diff is one transaction, so a failure applies nothing. `manual.sql` is idempotent: fix and re-run. To hand the older tables back: `table-owner-rollback.sql`, run as `postgres`. |
+| 4 schema | The diff only adds, statement by statement: after a failure what ran stays, and the next run applies the rest. `manual.sql` is idempotent: fix and re-run. To hand the older tables back: `table-owner-rollback.sql`, run as `postgres`. |
 | 5 merge | The row copy is one transaction. If the tables were created but the copy failed, drop the control-plane tables the script listed from `jeffi_stores` and re-run. |
 | 6 secrets | `bash ~/Documents/db-backups/release-<stamp>/secrets-rollback.sh` |
 | 7 platform not ready | `rollout.sh` stops before deleting `flagship`. Delete the new routes: `kubectl -n jeffi delete ingressroute jeffi-stores-controller-service jeffi-stores-controller-service-admin jeffi-stores-controller-service-cloudfront-origin jeffi-stores-document-service jeffi-stores-public-api-service`. Then `freeze.sh off` brings the old flagship back. It reads the merged control plane, which is fine; or roll the secrets back too. |
