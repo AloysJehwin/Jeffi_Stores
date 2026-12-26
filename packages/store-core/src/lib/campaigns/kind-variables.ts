@@ -7,8 +7,9 @@ import { SINGLE_PRODUCT_KINDS, MULTI_PRODUCT_KINDS } from '@/lib/campaigns/templ
 type Channel = 'email' | 'sms' | 'whatsapp'
 export type KindVariable = { key: string; label: string; description: string; sample: string; required: boolean }
 
-const DEFS: Record<string, [label: string, description: string, sample: string]> = {
-  firstName: ['First name', "Recipient's first name", 'Priya'],
+// `abroad`: the example in a store outside India, where India's doesn't fit.
+const DEFS: Record<string, [label: string, description: string, sample: string, abroad?: string]> = {
+  firstName: ['First name', "Recipient's first name", 'Priya', 'Alex'],
   ctaUrl: ['Button link', 'Where the call-to-action goes (cart, product, store…)', 'https://…'],
   couponCode: ['Coupon code', 'Attached coupon code', 'BACK-AB12CD'],
   discountPercent: ['Discount %', 'Coupon discount percentage', '10'],
@@ -29,7 +30,7 @@ const DEFS: Record<string, [label: string, description: string, sample: string]>
   points: ['Points', 'Loyalty points balance', '1200'],
   pointsWorth: ['Points value', 'What the points are worth', '₹120'],
   tier: ['Tier', 'Loyalty tier', 'Gold'],
-  referralCode: ['Referral code', "The customer's referral code", 'PRIYA10'],
+  referralCode: ['Referral code', "The customer's referral code", 'PRIYA10', 'ALEX10'],
   rewardPoints: ['Reward points', 'Points earned per referral', '500'],
   shareUrl: ['Share link', "The customer's referral link", 'https://…'],
   headline: ['Headline', 'Short offer line', 'A special offer for you'],
@@ -91,8 +92,8 @@ export function campaignVariables(kind: string, channel: Channel, currency?: str
   const req = new Set(requiredFor(kind, channel))
   return keys.map(key => {
     const [label, description, sample] = DEFS[key] ?? [key, '', '']
-    // A store abroad sees the points value's sample in its own currency.
-    const own = key === 'pointsWorth' && currency && currency !== DEFAULT_CURRENCY ? formatMoney(120, { currency }) : sample
+    // A store abroad sees its own examples, the points value's in its currency.
+    const own = !currency || currency === DEFAULT_CURRENCY ? sample : key === 'pointsWorth' ? formatMoney(120, { currency }) : (DEFS[key]?.[3] ?? sample)
     return { key, label, description, sample: own, required: req.has(key) }
   })
 }

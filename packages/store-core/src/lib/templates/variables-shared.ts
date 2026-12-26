@@ -7,6 +7,8 @@ export interface TemplateVariableDef {
   description: string
   group: 'customer' | 'store' | 'date' | 'order' | 'custom'
   sample: string
+  /** The example in a store outside India, where India's doesn't fit. */
+  sampleAbroad?: string
   builtIn: boolean
 }
 
@@ -19,6 +21,7 @@ export const BUILTIN_TEMPLATE_VARIABLES: TemplateVariableDef[] = [
     description: "Recipient's first name (falls back to 'there')",
     group: 'customer',
     sample: 'Asha',
+    sampleAbroad: 'Alex',
     builtIn: true,
   },
   {
@@ -27,6 +30,7 @@ export const BUILTIN_TEMPLATE_VARIABLES: TemplateVariableDef[] = [
     description: "Recipient's last name (empty if not on file)",
     group: 'customer',
     sample: 'Rao',
+    sampleAbroad: 'Morgan',
     builtIn: true,
   },
   {
@@ -35,6 +39,7 @@ export const BUILTIN_TEMPLATE_VARIABLES: TemplateVariableDef[] = [
     description: "Recipient's full name (first + last)",
     group: 'customer',
     sample: 'Asha Rao',
+    sampleAbroad: 'Alex Morgan',
     builtIn: true,
   },
   {
@@ -105,12 +110,15 @@ export const BUILTIN_TEMPLATE_VARIABLES: TemplateVariableDef[] = [
 
 export const BUILTIN_VARIABLE_KEYS = new Set(BUILTIN_TEMPLATE_VARIABLES.map(v => v.key))
 
-/** `country`: the store's. Outside India the phone sample takes that country's calling code. */
-export function sampleVariableMap(defs: TemplateVariableDef[] = BUILTIN_TEMPLATE_VARIABLES, country?: string | null): Record<string, string> {
-  const map: Record<string, string> = Object.fromEntries(defs.map(v => [v.key, v.sample]))
+/** The variables with the examples of the store's `country`: outside India their neutral ones, and a phone number with that country's calling code. */
+export function localSamples<T extends Pick<TemplateVariableDef, 'key' | 'sample' | 'sampleAbroad'>>(vars: T[], country?: string | null): T[] {
   const info = country ? countryInfo(country) : null
-  if (info && info.code !== INDIA_REGION.country && map.store_phone) map.store_phone = `+${info.callingCode} 000 0000000`
-  return map
+  if (!info || info.code === INDIA_REGION.country) return vars
+  return vars.map(v => ({ ...v, sample: v.key === 'store_phone' ? `+${info.callingCode} 000 0000000` : (v.sampleAbroad ?? v.sample) }))
+}
+
+export function sampleVariableMap(defs: TemplateVariableDef[] = BUILTIN_TEMPLATE_VARIABLES, country?: string | null): Record<string, string> {
+  return Object.fromEntries(localSamples(defs, country).map(v => [v.key, v.sample]))
 }
 
 // `{key}` and `{{ key }}`, whitespace tolerant, any case.

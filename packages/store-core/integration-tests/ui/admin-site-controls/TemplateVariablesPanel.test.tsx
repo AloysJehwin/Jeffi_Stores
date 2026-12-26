@@ -11,6 +11,7 @@ let canWrite = true
 vi.mock('@/contexts/AdminScopesContext', () => ({ useCanWrite: () => canWrite }))
 
 import TemplateVariablesPanel from '@/components/admin/site-controls/TemplateVariablesPanel'
+import { BUILTIN_TEMPLATE_VARIABLES } from '@/lib/templates/variables-shared'
 
 let region: Record<string, unknown> | undefined
 vi.mock('@/contexts/StoreConfigContext', async importOriginal => {
@@ -124,14 +125,16 @@ describe('TemplateVariablesPanel', () => {
     expect(screen.queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument()
   })
 
-  it('gives a sample phone number of the store\'s own country', async () => {
-    const phone = { key: 'store_phone', label: 'Store phone', description: '', sample: '+91 90000 00000', builtIn: true }
-    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => ({ variables: [phone], custom: [] }) })))
+  it('gives a sample phone number of the store\'s own country, and abroad a neutral name', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => ({ variables: BUILTIN_TEMPLATE_VARIABLES, custom: [] }) })))
     const { unmount } = render(<TemplateVariablesPanel />)
     expect(await screen.findByText('e.g. +91 90000 00000')).toBeInTheDocument()
+    expect(screen.getByText('e.g. Asha Rao')).toBeInTheDocument()
     unmount()
     region = GERMANY
     render(<TemplateVariablesPanel />)
     expect(await screen.findByText(/^e\.g\. \+49 /)).toBeInTheDocument()
+    expect(screen.getByText('e.g. Alex Morgan')).toBeInTheDocument()
+    expect(screen.queryByText(/Asha|Rao/)).not.toBeInTheDocument()
   })
 })
