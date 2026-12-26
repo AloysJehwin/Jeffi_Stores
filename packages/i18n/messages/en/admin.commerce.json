@@ -4175,6 +4175,16 @@
       "title": "Bank transfer",
       "waiting": "Waiting for the customer to send proof of the transfer."
     },
+    "export": {
+      "title": "Export",
+      "billNo": "Shipping bill number",
+      "billHint": "From customs, once the parcel has left. GSTR-1 names it in table 6A.",
+      "billDate": "Shipping bill date",
+      "portCode": "Port code",
+      "portHint": "Six characters, for example INMAA4.",
+      "badPort": "A port code has six letters and digits.",
+      "saved": "Shipping bill saved"
+    },
     "tracking": {
       "addTracking": "Add tracking",
       "addDescription": "For an order you send with your own carrier. The customer sees the carrier, the tracking number and every update you add.",
