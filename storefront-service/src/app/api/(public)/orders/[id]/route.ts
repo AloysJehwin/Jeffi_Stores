@@ -74,6 +74,16 @@ const OrderPatchSchema = z.object({
   override_reason: z.string().trim().min(10).max(500).nullish(),
 })
 
+// An order made from a quotation once kept its subtotal without GST: GST inside its prices, nothing added or taken off,
+// and subtotal and GST making up the total. Its goods with GST are its total.
+function shownSubtotal(o: any): number {
+  const n = (v: unknown) => Number(v) || 0
+  const extras = n(o.discount_amount) + n(o.business_discount_amount) + n(o.shipping_amount) + n(o.cod_fee_amount) + n(o.addons_amount)
+  const withoutGst = (o.source === 'business' || o.source === 'offline') && o.prices_include_tax !== false && !o.tax_lines &&
+    n(o.tax_amount) > 0 && extras === 0 && Math.abs(n(o.subtotal) + n(o.tax_amount) - n(o.total_amount)) < 0.015
+  return withoutGst ? n(o.total_amount) : parseFloat(o.subtotal || o.total_amount)
+}
+
 async function handleGet(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
   const t = await getTranslations('account')
@@ -234,7 +244,7 @@ async function handleGet(request: NextRequest, { params }: { params: Promise<{ i
       invoiceNumber: order.invoice_number || null,
       viewToken: order.view_token || null,
       totalAmount: parseFloat(order.total_amount),
-      subtotal: parseFloat(order.subtotal || order.total_amount),
+      subtotal: shownSubtotal(order),
       taxAmount: parseFloat(order.tax_amount || '0'),
       // The tax a store abroad charged, line by line; null for an Indian order, whose tax is GST.
       taxLines: order.tax_lines ?? null,

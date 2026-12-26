@@ -296,7 +296,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
           buyerGstin || null,
           orderIsIgst,
           addressId,
-          subtotal,
+          // Its goods with their GST, as every order's subtotal; nothing added or taken off, that is the quote's total.
+          totalAmount,
           taxAmount,
           money(totalTaxable),
           money(totalCgst),
