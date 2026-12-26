@@ -94,12 +94,16 @@ export default function PayDesign({
         <button type="button" onClick={onBack} disabled={busy} className={ghostBtn}>
           <ArrowLeft className="h-4 w-4" /> {t('studio.phase.direction')}
         </button>
-        <div className="flex flex-wrap items-center gap-3 max-sm:w-full">
-          <button type="button" onClick={onSelf} disabled={busy} className={`${secondaryBtn} max-sm:w-full`}>
+        {/* On phones the main button comes first and the long second choice is a text link under it. */}
+        <div className="flex flex-wrap items-center gap-3 max-md:w-full max-md:flex-col max-md:items-stretch max-md:gap-1">
+          <button type="button" onClick={onSelf} disabled={busy} className={`${secondaryBtn} max-md:hidden`}>
             {t('studio.pay.self')}
           </button>
           <button type="button" onClick={() => void pay()} disabled={busy} className={`${primaryBtn} max-sm:w-full`}>
             {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />} {t('studio.pay.pay', { amount: inr(line.totalInr) })}
+          </button>
+          <button type="button" onClick={onSelf} disabled={busy} className="ecom-focus inline-flex min-h-control items-center justify-center px-2 text-center text-sm font-semibold text-foreground-secondary underline underline-offset-2 hover:text-foreground disabled:opacity-40 md:hidden">
+            {t('studio.pay.self')}
           </button>
         </div>
       </div>
