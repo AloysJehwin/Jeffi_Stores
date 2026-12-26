@@ -71,15 +71,16 @@ const ENTITY_ICONS: Record<string, ReactNode> = {
   products: <Package className="h-4 w-4" />,
   customers: <User className="h-4 w-4" />,
   invoices: <FileText className="h-4 w-4" />,
-  cash_sales: navIconFor('Cash sale'),
   quotations: <ClipboardList className="h-4 w-4" />,
-  business_rfqs: navIconFor('Business RFQs'),
   purchase_orders: <Truck className="h-4 w-4" />,
   suppliers: <Building2 className="h-4 w-4" />,
   categories: <FolderTree className="h-4 w-4" />,
   brands: <Tag className="h-4 w-4" />,
   coupons: <TicketPercent className="h-4 w-4" />,
 }
+// These wear their page's icon in the sidebar.
+const ENTITY_PAGES: Record<string, string> = { cash_sales: 'Cash sale', business_rfqs: 'Business RFQs' }
+const entityIcon = (type = ''): ReactNode => ENTITY_ICONS[type] ?? (ENTITY_PAGES[type] ? navIconFor(ENTITY_PAGES[type]) : undefined)
 
 const NAV_LIMIT = 8
 const ACTION_LIMIT = 4
@@ -445,13 +446,13 @@ export default function AdminSearch({ entries, adminId, onToggleSidebar }: Props
       meta = !q && item.entry.kind === 'action' ? undefined : trail(item.entry, t)
       shortcut = item.entry.shortcut
     } else if (item.kind === 'recent') {
-      icon = item.recent.kind === 'entity' ? ENTITY_ICONS[item.recent.type || ''] ?? <Clock className="h-4 w-4" /> : navIcon(item.entry)
+      icon = item.recent.kind === 'entity' ? entityIcon(item.recent.type) ?? <Clock className="h-4 w-4" /> : navIcon(item.entry)
       label = item.recent.label
       const noun = item.recent.type ? ENTITY_LIST_PAGES[item.recent.type]?.noun : undefined
       meta = item.entry ? trail(item.entry, t) : noun && entityName(item.recent.type!, noun.replace(/^./, c => c.toUpperCase()))
       shortcut = item.entry?.shortcut
     } else if (item.kind === 'entity') {
-      icon = ENTITY_ICONS[item.type] ?? <FileText className="h-4 w-4" />
+      icon = entityIcon(item.type) ?? <FileText className="h-4 w-4" />
       label = item.label
       meta = item.sublabel
     } else if (item.kind === 'link') {
