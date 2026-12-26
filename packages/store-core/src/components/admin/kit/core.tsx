@@ -273,7 +273,7 @@ export function TabStrip({ selected, actions, children }: { selected: string; ac
 }
 
 export const tabCls = (active: boolean) =>
-  `inline-flex items-center gap-1.5 px-3 py-2 max-md:h-control max-md:py-0 text-sm whitespace-nowrap -mb-px border-b-2 shrink-0 transition-colors ${
+  `inline-flex items-center gap-1.5 px-3 py-2 max-md:h-control max-md:min-w-control max-md:justify-center max-md:py-0 text-sm whitespace-nowrap -mb-px border-b-2 shrink-0 transition-colors ${
     active ? 'border-accent-500 text-foreground font-medium' : 'border-transparent text-foreground-muted hover:text-foreground'
   }`
 
@@ -702,6 +702,16 @@ export function TabAction({
   if (inline) return el
   if (!mounted) return null
   return at ? createPortal(el, at) : el
+}
+
+/** A page's main action that is not a TabAction (an ActionButton, an outside link) in the same slot: beside "…" on
+ * phones, after the other actions from md up; inline where the page has no header. Nothing renders before mount. */
+export function PrimarySlot({ children }: { children: React.ReactNode }) {
+  const at = useSyncExternalStore(onCorner, corner, () => null)
+  const [mounted, setMounted] = useState(false)
+  useEffect(() => setMounted(true), [])
+  if (!mounted) return null
+  return at ? createPortal(children, at) : <>{children}</>
 }
 
 export interface Col<T> {

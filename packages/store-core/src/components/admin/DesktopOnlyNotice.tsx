@@ -6,7 +6,8 @@ import { useTranslations } from 'next-intl'
 import { ChevronLeft, Monitor } from 'lucide-react'
 
 interface Props {
-  title?: string
+  /** null leaves the heading out: the page's header line carries it (MobileEditBlock). */
+  title?: string | null
   message?: ReactNode
   /** For a notice that is the whole page; one inside a page leaves it out. */
   back?: boolean
@@ -23,8 +24,8 @@ export default function DesktopOnlyNotice({ title, message, back = false, childr
       <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-surface-secondary text-foreground-muted">
         <Monitor className="h-6 w-6" aria-hidden />
       </div>
-      <Heading className="text-lg font-bold text-foreground">{title === undefined ? t('layout.desktopTitle') : title}</Heading>
-      <p className="mt-2 text-sm text-foreground-muted">{message === undefined ? t('layout.desktopMessage') : message}</p>
+      {title !== null && <Heading className="text-lg font-bold text-foreground">{title === undefined ? t('layout.desktopTitle') : title}</Heading>}
+      <p className={`${title === null ? '' : 'mt-2 '}text-sm text-foreground-muted`}>{message === undefined ? t('layout.desktopMessage') : message}</p>
       {(children || back) && (
         <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
           {back && <BackButton />}

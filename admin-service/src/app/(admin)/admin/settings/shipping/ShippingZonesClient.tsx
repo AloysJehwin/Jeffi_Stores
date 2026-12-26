@@ -10,6 +10,7 @@ import AdminSelect from '@/components/admin/AdminSelect'
 import Toggle from '@/components/ui/Toggle'
 import { Card, PageHeader } from '@/components/admin/kit/layout'
 import { ActionButton } from '@/components/admin/kit/actions'
+import { PrimarySlot } from '@/components/admin/kit/core'
 import { FormButton, FormField, NumberInput, TextArea, TextInput } from '@/components/admin/kit/form'
 import { SegmentedControl } from '@/components/admin/kit/segmented'
 import { EmptyState } from '@/components/admin/kit/states'
@@ -146,7 +147,9 @@ export default function ShippingZonesClient({ initialZones, storeCountry, curren
   const actions = (
     <>
       <ActionButton action={{ label: t('addZone'), icon: Plus, onClick: addZone, scope: 'settings:write', compact: true }} />
-      <ActionButton variant="primary" primaryAction action={{ label: t('save'), icon: Save, onClick: save, scope: 'settings:write', busy: saving, compact: true }} />
+      <PrimarySlot>
+        <ActionButton variant="primary" primaryAction action={{ label: t('save'), icon: Save, onClick: save, scope: 'settings:write', busy: saving, compact: true }} />
+      </PrimarySlot>
     </>
   )
 

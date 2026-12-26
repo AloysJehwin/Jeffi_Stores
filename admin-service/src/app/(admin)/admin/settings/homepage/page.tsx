@@ -43,7 +43,7 @@ import { resnapshotHomepageSession, startHomepageDraft } from './actions'
 
 // The kit's tabCls is client-only; same classes, usable from this server page.
 const tabCls = (active: boolean) =>
-  `inline-flex items-center gap-1.5 px-3 py-2 max-md:h-control max-md:py-0 text-sm whitespace-nowrap -mb-px border-b-2 shrink-0 transition-colors ${
+  `inline-flex items-center gap-1.5 px-3 py-2 max-md:h-control max-md:min-w-control max-md:justify-center max-md:py-0 text-sm whitespace-nowrap -mb-px border-b-2 shrink-0 transition-colors ${
     active ? 'border-accent-500 text-foreground font-medium' : 'border-transparent text-foreground-muted hover:text-foreground'
   }`
 

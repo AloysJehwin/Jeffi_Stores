@@ -120,7 +120,11 @@
       "attachFromDrive": "Drive ನಿಂದ ಲಗತ್ತಿಸಿ",
       "recordVoice": "ಧ್ವನಿ ಟಿಪ್ಪಣಿ ರೆಕಾರ್ಡ್ ಮಾಡಿ",
       "saveNote": "ಟಿಪ್ಪಣಿ ಉಳಿಸಿ",
-      "send": "ಕಳುಹಿಸಿ"
+      "send": "ಕಳುಹಿಸಿ",
+      "attachments": "ಲಗತ್ತುಗಳು",
+      "uploadingFile": "{name} ಅಪ್‌ಲೋಡ್ ಆಗುತ್ತಿದೆ",
+      "cancelUpload": "{name} ಅಪ್‌ಲೋಡ್ ರದ್ದುಮಾಡಿ",
+      "sharedRecords": "ಹಂಚಿಕೊಂಡ ದಾಖಲೆಗಳು"
     },
     "voice": {
       "unsupported": "ಈ ಬ್ರೌಸರ್‌ನಲ್ಲಿ ಧ್ವನಿ ಟಿಪ್ಪಣಿಗಳಿಗೆ ಬೆಂಬಲವಿಲ್ಲ",

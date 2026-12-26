@@ -19,6 +19,7 @@ type IconLink = { href: string; label: string; matchPaths?: string[]; iconKey?: 
 const EXTRA: IconLink[] = [
   { href: '/admin/wallet', label: 'Wallet' },
   { href: '/admin/settings/homepage', label: 'Homepage' },
+  { href: '/admin/inflation', label: 'Inflation' },
 ]
 const LINKS: IconLink[] = [...ADMIN_NAV, ...EXTRA]
 

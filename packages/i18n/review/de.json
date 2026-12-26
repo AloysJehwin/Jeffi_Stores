@@ -7759,5 +7759,9 @@
   "mobile.returns.status.nothingOwed": "claude (session translation)",
   "email.returnStatus.closedUnpaid.subject": "claude (session translation)",
   "email.returnStatus.closedUnpaid.intro": "claude (session translation)",
-  "email.returnStatus.closedUnpaid.nothingOwed": "claude (session translation)"
+  "email.returnStatus.closedUnpaid.nothingOwed": "claude (session translation)",
+  "ui.chat.composer.attachments": "claude (session translation)",
+  "ui.chat.composer.uploadingFile": "claude (session translation)",
+  "ui.chat.composer.cancelUpload": "claude (session translation)",
+  "ui.chat.composer.sharedRecords": "claude (session translation)"
 }

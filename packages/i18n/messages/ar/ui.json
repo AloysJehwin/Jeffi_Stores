@@ -120,7 +120,11 @@
       "attachFromDrive": "إرفاق من Drive",
       "recordVoice": "تسجيل رسالة صوتية",
       "saveNote": "حفظ الملاحظة",
-      "send": "إرسال"
+      "send": "إرسال",
+      "attachments": "المرفقات",
+      "uploadingFile": "جارٍ رفع {name}",
+      "cancelUpload": "إلغاء رفع {name}",
+      "sharedRecords": "السجلات المشتركة"
     },
     "voice": {
       "unsupported": "الرسائل الصوتية غير مدعومة في هذا المتصفح",

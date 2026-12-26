@@ -143,7 +143,7 @@ export default function FrequentlyBoughtTogether({
                 {p.id === current.id ? (
                   <Thumb product={p} dimmed={isAddable(p) && unchecked.has(p.id)} />
                 ) : (
-                  <Link href={`/products/${p.slug}`} tabIndex={-1} className="shrink-0">
+                  <Link href={`/products/${p.slug}`} tabIndex={-1} aria-label={p.name} className="shrink-0">
                     <Thumb product={p} dimmed={isAddable(p) && unchecked.has(p.id)} />
                   </Link>
                 )}

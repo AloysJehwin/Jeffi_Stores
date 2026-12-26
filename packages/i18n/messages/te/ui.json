@@ -120,7 +120,11 @@
       "attachFromDrive": "Drive నుండి జోడించండి",
       "recordVoice": "వాయిస్ నోట్ రికార్డ్ చేయండి",
       "saveNote": "నోట్ సేవ్ చేయండి",
-      "send": "పంపండి"
+      "send": "పంపండి",
+      "attachments": "అటాచ్‌మెంట్‌లు",
+      "uploadingFile": "{name} అప్‌లోడ్ అవుతోంది",
+      "cancelUpload": "{name} అప్‌లోడ్‌ను రద్దు చేయండి",
+      "sharedRecords": "షేర్ చేసిన రికార్డులు"
     },
     "voice": {
       "unsupported": "ఈ బ్రౌజర్‌లో వాయిస్ నోట్‌లకు సపోర్ట్ లేదు",

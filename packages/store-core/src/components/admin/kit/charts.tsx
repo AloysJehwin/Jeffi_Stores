@@ -885,13 +885,15 @@ export function FunnelBar({ counts, hrefFor }: { counts: Record<string, number>;
       <div className="flex gap-1 h-2.5">
         {FUNNEL_STAGES.map(st => {
           const v = counts[st.key] || 0
+          const name = `${stageLabel(st.key)}: ${v}${total ? ` (${Math.round((v / total) * 100)}%)` : ''}`
           return (
             <Link
               key={st.key}
               href={hrefFor(st.key)}
               className={`${st.dot} rounded-full hover:opacity-80 transition-opacity`}
               style={{ flexGrow: v || 0.15 }}
-              title={`${stageLabel(st.key)}: ${v}${total ? ` (${Math.round((v / total) * 100)}%)` : ''}`}
+              title={name}
+              aria-label={name}
             />
           )
         })}

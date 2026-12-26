@@ -22,12 +22,12 @@ export function BankEmpty({ banks, onUpload }: { banks: SupportedBank[]; onUploa
           ) : undefined
         }
       />
-      <div className="rounded-xl border border-border-default bg-surface-elevated p-4">
+      <div data-card="" className="rounded-xl border border-border-default bg-surface-elevated p-4">
         <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-foreground-muted">{t('empty.banks')}</p>
         {banks.length ? (
-          <ul className="flex flex-wrap gap-2">
+          <ul className="flex flex-wrap gap-2 max-md:flex-col max-md:gap-0">
             {banks.map(b => (
-              <li key={b.code} className="rounded-md border border-border-default px-2.5 py-1 text-xs text-foreground-secondary" title={b.fileKinds.join(', ').toUpperCase()}>
+              <li key={b.code} data-list-card="" className="rounded-md border border-border-default px-2.5 py-1 max-md:py-2 text-xs text-foreground-secondary" title={b.fileKinds.join(', ').toUpperCase()}>
                 {b.name}
                 <span className="ms-1.5 text-foreground-muted">{b.fileKinds.join(' · ').toUpperCase()}</span>
               </li>

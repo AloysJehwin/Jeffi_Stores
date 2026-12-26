@@ -120,7 +120,11 @@
       "attachFromDrive": "Anexar do Drive",
       "recordVoice": "Gravar mensagem de voz",
       "saveNote": "Salvar nota",
-      "send": "Enviar"
+      "send": "Enviar",
+      "attachments": "Anexos",
+      "uploadingFile": "Enviando {name}",
+      "cancelUpload": "Cancelar o envio de {name}",
+      "sharedRecords": "Registros compartilhados"
     },
     "voice": {
       "unsupported": "Este navegador não é compatível com mensagens de voz",

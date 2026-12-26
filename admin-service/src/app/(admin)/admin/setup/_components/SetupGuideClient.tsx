@@ -244,7 +244,7 @@ function StoreGuide({ data, reload }: { data: GuidePayload; reload: () => Promis
             type="button"
             aria-pressed={filter === f.id}
             onClick={() => setFilter(f.id)}
-            className={`relative hit-44 rounded-full border px-3 py-1 text-xs font-medium transition-colors max-md:py-2 ${
+            className={`relative hit-44 rounded-full border px-3 py-1 text-xs font-medium transition-colors max-md:min-h-control max-md:py-2 ${
               filter === f.id ? 'border-accent-500 bg-accent-500/10 text-accent-700 dark:text-accent-300' : 'border-border-default text-foreground-secondary hover:bg-surface-secondary'
             }`}
           >

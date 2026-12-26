@@ -121,7 +121,7 @@ export default function FilterValueHelp({
           {selected.map(v => (
             <span
               key={v}
-              className="inline-flex max-w-full min-w-0 items-center gap-1 px-1.5 py-0.5 text-xs [overflow-wrap:anywhere] bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-300 border border-accent-200 dark:border-accent-700 rounded"
+              className="inline-flex max-w-full min-w-0 items-center gap-1 px-1.5 py-0.5 text-xs max-md:min-h-8 [overflow-wrap:anywhere] bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-300 border border-accent-200 dark:border-accent-700 rounded"
             >
               {v}
               <button
@@ -131,7 +131,7 @@ export default function FilterValueHelp({
                   removeTag(v)
                 }}
                 aria-label={ts('removeOption', { label: v })}
-                className="shrink-0 hover:text-accent-900 max-md:-m-1.5 max-md:p-1.5"
+                className="shrink-0 hover:text-accent-900 max-md:relative max-md:-m-1.5 max-md:p-1.5 max-md:hit-44"
               >
                 <X className="w-2.5 h-2.5" />
               </button>
@@ -208,10 +208,10 @@ export default function FilterValueHelp({
                 {selected.map(v => (
                   <span
                     key={v}
-                    className="inline-flex min-w-0 max-w-full items-center gap-1 px-2 py-0.5 text-xs [overflow-wrap:anywhere] bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-300 border border-accent-200 rounded-full"
+                    className="inline-flex min-w-0 max-w-full items-center gap-1 px-2 py-0.5 text-xs max-md:min-h-8 [overflow-wrap:anywhere] bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-300 border border-accent-200 rounded-full"
                   >
                     {v}
-                    <button type="button" onClick={() => removeTag(v)} aria-label={ts('removeOption', { label: v })} className="shrink-0 max-md:-m-1.5 max-md:p-1.5">
+                    <button type="button" onClick={() => removeTag(v)} aria-label={ts('removeOption', { label: v })} className="shrink-0 max-md:relative max-md:-m-1.5 max-md:p-1.5 max-md:hit-44">
                       <X className="w-2.5 h-2.5" />
                     </button>
                   </span>

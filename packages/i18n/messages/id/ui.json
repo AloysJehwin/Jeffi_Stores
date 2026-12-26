@@ -120,7 +120,11 @@
       "attachFromDrive": "Lampirkan dari Drive",
       "recordVoice": "Rekam pesan suara",
       "saveNote": "Simpan catatan",
-      "send": "Kirim"
+      "send": "Kirim",
+      "attachments": "Lampiran",
+      "uploadingFile": "Mengunggah {name}",
+      "cancelUpload": "Batalkan unggahan {name}",
+      "sharedRecords": "Data yang dibagikan"
     },
     "voice": {
       "unsupported": "Pesan suara tidak didukung di browser ini",

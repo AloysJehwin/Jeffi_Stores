@@ -120,7 +120,11 @@
       "attachFromDrive": "Aus Drive anhängen",
       "recordVoice": "Sprachnachricht aufnehmen",
       "saveNote": "Notiz speichern",
-      "send": "Senden"
+      "send": "Senden",
+      "attachments": "Anhänge",
+      "uploadingFile": "{name} wird hochgeladen",
+      "cancelUpload": "Hochladen von {name} abbrechen",
+      "sharedRecords": "Geteilte Datensätze"
     },
     "voice": {
       "unsupported": "Sprachnachrichten werden in diesem Browser nicht unterstützt",

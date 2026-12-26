@@ -12,6 +12,7 @@ import Ltr from '@/components/ui/Ltr'
 import Toggle from '@/components/ui/Toggle'
 import { Card, PageHeader } from '@/components/admin/kit/layout'
 import { ActionButton } from '@/components/admin/kit/actions'
+import { PrimarySlot } from '@/components/admin/kit/core'
 import { FormButton, FormField, NumberInput, TextInput } from '@/components/admin/kit/form'
 import { SegmentedControl } from '@/components/admin/kit/segmented'
 import { EmptyState } from '@/components/admin/kit/states'
@@ -98,7 +99,9 @@ export default function TaxesClient({ initialRates, charge: charges, pricesInclu
   const actions = (
     <>
       <ActionButton action={{ label: t('addRate'), icon: Plus, onClick: addRate, scope: 'settings:write', compact: true }} />
-      <ActionButton variant="primary" primaryAction action={{ label: t('save'), icon: Save, onClick: save, scope: 'settings:write', busy: saving, compact: true }} />
+      <PrimarySlot>
+        <ActionButton variant="primary" primaryAction action={{ label: t('save'), icon: Save, onClick: save, scope: 'settings:write', busy: saving, compact: true }} />
+      </PrimarySlot>
     </>
   )
 

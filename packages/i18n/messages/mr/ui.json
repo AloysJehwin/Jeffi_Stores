@@ -120,7 +120,11 @@
       "attachFromDrive": "Drive मधून जोडा",
       "recordVoice": "व्हॉइस नोट रेकॉर्ड करा",
       "saveNote": "नोट सेव्ह करा",
-      "send": "पाठवा"
+      "send": "पाठवा",
+      "attachments": "अटॅचमेंट्स",
+      "uploadingFile": "{name} अपलोड होत आहे",
+      "cancelUpload": "{name} चे अपलोड रद्द करा",
+      "sharedRecords": "शेअर केलेल्या नोंदी"
     },
     "voice": {
       "unsupported": "या ब्राउझरमध्ये व्हॉइस नोट्स वापरता येत नाहीत",

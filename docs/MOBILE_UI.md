@@ -50,7 +50,8 @@ options are 36 inside a 4 px frame), pager button and main action. There is no s
    site header scrolls away on phones and only that bar stays.
 2. **Header line**, at least 44: icon, title, and at most two buttons, the main action (icon-only when it has an icon)
    and "…". `PageHeader` and `DetailHeader` fold their other actions behind "…" (`ActionCorner`), a menu that works by
-   keyboard.
+   keyboard. The main action takes the header's primary slot (`TabAction`, or `PrimarySlot` around an `ActionButton` or
+   an outside link), so it is never folded; from md up it stands after Share.
 3. **Tabs** (`TabStrip`, `Tabs`, `TabLinks`). A tab's tools (`TabActionsPortal`) go on the line under them. A stepper
    (the studios' Brief, Pages, Look, Build) shows its steps as numbers on phones, the current one with its name, with no
    connectors: one line in every language.

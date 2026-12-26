@@ -184,6 +184,7 @@ function HomepagePreviewModal({ token, audience, surface, hasApp, onClose }: { t
             target="_blank"
             rel="noreferrer"
             title={t('homepage.preview.openNewTab')}
+            aria-label={t('homepage.preview.openNewTab')}
             className="inline-flex items-center justify-center w-control h-control rounded-md text-foreground-muted hover:text-foreground hover:bg-surface-secondary"
           >
             <ExternalLink className="w-4 h-4" />

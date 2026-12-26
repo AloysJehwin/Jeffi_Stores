@@ -120,7 +120,11 @@
       "attachFromDrive": "Adjuntar desde Drive",
       "recordVoice": "Grabar una nota de voz",
       "saveNote": "Guardar nota",
-      "send": "Enviar"
+      "send": "Enviar",
+      "attachments": "Archivos adjuntos",
+      "uploadingFile": "Subiendo {name}",
+      "cancelUpload": "Cancelar la subida de {name}",
+      "sharedRecords": "Registros compartidos"
     },
     "voice": {
       "unsupported": "Las notas de voz no son compatibles con este navegador",

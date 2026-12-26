@@ -120,7 +120,11 @@
       "attachFromDrive": "Drive માંથી જોડો",
       "recordVoice": "વૉઇસ નોટ રેકોર્ડ કરો",
       "saveNote": "નોટ સાચવો",
-      "send": "મોકલો"
+      "send": "મોકલો",
+      "attachments": "જોડાણો",
+      "uploadingFile": "{name} અપલોડ થઈ રહી છે",
+      "cancelUpload": "{name} નું અપલોડ રદ કરો",
+      "sharedRecords": "શેર કરેલા રેકોર્ડ"
     },
     "voice": {
       "unsupported": "આ બ્રાઉઝરમાં વૉઇસ નોટ કામ કરતી નથી",

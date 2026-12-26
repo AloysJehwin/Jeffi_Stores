@@ -157,16 +157,6 @@
       "reason": "the owner portal and the sign-up wizard keep their own look: cards with radius 16, the dark hero and bands with radius 32 (other radii there are still findings)"
     },
     {
-      "rule": "pad",
-      "text": "^Press and hold a card to adjust it\\.$",
-      "reason": "the hold hint is a one-line pill above the cards, not a card: px-3 py-1 is its own padding; it shows on touch screens until it is dismissed"
-    },
-    {
-      "rule": "gap",
-      "above": "^Press and hold a card to adjust it\\.",
-      "reason": "the step under the hold hint is its area's own (the grid gap of the cards it sits above); the hint shows on touch screens until it is dismissed and is not a card"
-    },
-    {
       "rule": "nested",
       "path": "^/inventory",
       "text": "^NEEDS ATTENTION Nothing needs attention",
@@ -194,6 +184,29 @@
       "rule": "nested",
       "text": "^[A-Z][A-Z0-9 &'-]* Press and hold a card",
       "reason": "the inner box is the hold hint above the card's adjustable figures (its 44 px dismiss button makes it measure as a box); it shows on touch screens until it is dismissed and is not a card"
+    },
+    {
+      "rule": "height",
+      "text": "^(Pending|Processing|Shipped|Out for Delivery|Delivered|Cancelled): \\d+( \\(\\d+%\\))?$",
+      "at": "div\\.gap-1\\.h-2\\.5$",
+      "reason": "the order-flow bar on the dashboard is a chart: each segment is a mark as wide as its stage's share of the orders, so a 44 px box would break the bar; the same links stand, named and taller than 44, as the stage tiles under it"
+    },
+    {
+      "rule": "height",
+      "path": "^/home",
+      "at": "div\\.snap-x\\.snap-mandatory\\.scroll-px-3$",
+      "reason": "the assistant's suggestions on the home page are cards of two lines (the question and what it shows), so they stand taller than 44, never shorter"
+    },
+    {
+      "rule": "header-icon",
+      "text": "^404$",
+      "reason": "Next's own 404 page, not a page of the admin: /settings/shipping is for stores abroad (an Indian store gets the 404) and /inventory/po/new only sends on to the purchase order form"
+    },
+    {
+      "rule": "nested",
+      "path": "^/orders/[^/]+/view",
+      "text": "^UPDATE ORDER STATUS Override ",
+      "reason": "the inner box is the amber override switch; its tint marks the override as the path that skips the status rules, as the approval note's tint carries its state"
     }
   ],
   "limits": {}

@@ -168,8 +168,9 @@ export default function SenderCard({
   const senderLabel = channel === 'sms' ? t('senders.dltHeaderOrId') : t('senders.waNumber')
   const b = badge(sender, data)
 
+  // Always inside a card (Numbers, a store's Numbers tab): a row on phones.
   return (
-    <div className="rounded-lg border border-border-default p-4 min-w-0 space-y-3">
+    <div data-list-card="" className="rounded-lg border border-border-default p-4 min-w-0 space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
           <h3 className="text-sm font-semibold text-foreground">{CHANNEL_LABEL[channel]}</h3>

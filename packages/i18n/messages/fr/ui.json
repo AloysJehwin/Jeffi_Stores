@@ -120,7 +120,11 @@
       "attachFromDrive": "Joindre depuis Drive",
       "recordVoice": "Enregistrer un message vocal",
       "saveNote": "Enregistrer la note",
-      "send": "Envoyer"
+      "send": "Envoyer",
+      "attachments": "Pièces jointes",
+      "uploadingFile": "Téléversement de {name}",
+      "cancelUpload": "Annuler le téléversement de {name}",
+      "sharedRecords": "Fiches partagées"
     },
     "voice": {
       "unsupported": "Les messages vocaux ne sont pas pris en charge par ce navigateur",

@@ -123,6 +123,7 @@ export default function ProductSupplierList({ suppliers, value, onChange, note }
                     type="button"
                     onClick={() => setPreferred(i)}
                     title={row.is_preferred ? t('productSuppliers.preferred') : t('productSuppliers.setPreferred')}
+                    aria-label={row.is_preferred ? t('productSuppliers.preferred') : t('productSuppliers.setPreferred')}
                     className={`inline-flex h-control w-8 shrink-0 items-center justify-center rounded border transition-colors ${row.is_preferred ? 'border-amber-400 text-amber-500 bg-amber-50 dark:bg-amber-900/20' : 'border-border-secondary text-foreground-muted hover:text-amber-500'}`}
                   >
                     <Star className="w-4 h-4" fill={row.is_preferred ? 'currentColor' : 'none'} />
@@ -136,6 +137,7 @@ export default function ProductSupplierList({ suppliers, value, onChange, note }
                     type="button"
                     onClick={() => remove(i)}
                     title={t('productSuppliers.removeSupplier')}
+                    aria-label={t('productSuppliers.removeSupplier')}
                     className="inline-flex h-control w-8 shrink-0 items-center justify-center rounded border border-border-secondary text-foreground-muted hover:text-red-500 hover:border-red-300"
                   >
                     <Trash2 className="w-4 h-4" />

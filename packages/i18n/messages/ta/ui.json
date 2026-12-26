@@ -120,7 +120,11 @@
       "attachFromDrive": "Drive இலிருந்து இணைக்கவும்",
       "recordVoice": "குரல் குறிப்பைப் பதிவுசெய்",
       "saveNote": "குறிப்பைச் சேமி",
-      "send": "அனுப்பு"
+      "send": "அனுப்பு",
+      "attachments": "இணைப்புகள்",
+      "uploadingFile": "{name} பதிவேற்றப்படுகிறது",
+      "cancelUpload": "{name} பதிவேற்றத்தை ரத்துசெய்",
+      "sharedRecords": "பகிரப்பட்ட பதிவுகள்"
     },
     "voice": {
       "unsupported": "இந்த உலாவியில் குரல் குறிப்புகளுக்கு ஆதரவு இல்லை",

@@ -120,7 +120,11 @@
       "attachFromDrive": "Drive থেকে যুক্ত করুন",
       "recordVoice": "ভয়েস নোট রেকর্ড করুন",
       "saveNote": "নোট সেভ করুন",
-      "send": "পাঠান"
+      "send": "পাঠান",
+      "attachments": "সংযুক্তি",
+      "uploadingFile": "{name} আপলোড হচ্ছে",
+      "cancelUpload": "{name} আপলোড বাতিল করুন",
+      "sharedRecords": "শেয়ার করা রেকর্ড"
     },
     "voice": {
       "unsupported": "এই ব্রাউজারে ভয়েস নোট সমর্থিত নয়",

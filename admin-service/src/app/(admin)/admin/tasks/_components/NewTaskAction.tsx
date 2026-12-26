@@ -4,8 +4,10 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Plus } from 'lucide-react'
 import { useHasScope } from '@/contexts/AdminScopesContext'
+import { TabAction } from '@/components/admin/kit/core'
 
-/** Opens the create dialog on the current tab: ?create=1, read by the issue panel host. */
+/** Opens the create dialog on the current tab: ?create=1, read by the issue panel host. The page's main action, so it
+ * takes the header's primary slot (icon only beside "…" on phones). */
 export default function NewTaskAction() {
   const t = useTranslations('admin.tasks')
   const canWrite = useHasScope('tasks:write')
@@ -19,10 +21,5 @@ export default function NewTaskAction() {
     p.set('create', '1')
     router.replace(`${pathname}?${p}`, { scroll: false })
   }
-  return (
-    <button type="button" onClick={open} className="control-md inline-flex items-center gap-1.5 bg-accent-500 font-medium text-white hover:bg-accent-600">
-      <Plus className="h-4 w-4" aria-hidden />
-      {t('create.action')}
-    </button>
-  )
+  return <TabAction onClick={open} icon={<Plus className="h-4 w-4" aria-hidden />} label={t('create.action')} />
 }

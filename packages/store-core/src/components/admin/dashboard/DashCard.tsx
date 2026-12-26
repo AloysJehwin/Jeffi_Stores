@@ -28,6 +28,7 @@ export function DashCard({ title, hint, action, onClick, ariaLabel, className = 
   }
   return (
     <section
+      data-card=""
       {...attrs}
       data-anchor={title ? 'section' : undefined}
       role={interactive ? 'button' : undefined}

@@ -247,7 +247,7 @@ export default function AnalyticsDashboardClient({
       <div className="col-span-3 row-start-2 min-w-0 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         <SegmentedPills ariaLabel={t('dashboard.dateRange')} options={rangeOptions} value={range} onChange={changeRange} />
       </div>
-      <div className="col-start-3 row-start-1 md:contents">
+      <div className="col-start-3 row-start-1 max-md:self-end md:contents">
         <ExportButton exportKey="dashboard.analytics" query={`range=${data.range}`} />
       </div>
     </div>
@@ -261,14 +261,15 @@ export default function AnalyticsDashboardClient({
       <header className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-start gap-x-1.5 gap-y-3 md:flex md:flex-wrap md:items-end md:justify-between md:gap-3">
         <div className="col-start-1 row-start-1 flex min-w-0 items-center gap-3 max-md:me-1.5">
           <CurrentPageIcon />
-          <div className="min-w-0">
+          {/* Phones: 8px under the title, as in the kit header, so Share and Export (bottom-aligned) centre on its line. */}
+          <div className="min-w-0 max-md:pb-2">
             <p className="text-xs text-foreground-muted">{t('dashboard.welcome', { name: username })}</p>
             <h1 className="mt-0.5 break-words text-[28px] font-semibold leading-9 tracking-[-0.02em] text-foreground max-md:text-xl max-md:leading-7">{t('dashboard.title')}</h1>
             <p className="mt-1 text-sm text-foreground-muted max-md:hidden">{t('dashboard.subtitle', { range: rangeName.toLowerCase() })}</p>
           </div>
         </div>
         <div className="contents md:flex md:flex-wrap md:items-center md:gap-2">
-          <div className="col-start-2 row-start-1 md:contents">
+          <div className="col-start-2 row-start-1 max-md:self-end md:contents">
             <ShareMenu title={t('dashboard.title')} />
           </div>
           {rangeBar}

@@ -48,7 +48,7 @@ defineCodeComponent({
     const s = settings(LogoProps, props)
     const store = await ctx.data.store()
     return (
-      <Link href="/" className={cls(props.className) ?? 'flex items-center min-w-0'}>
+      <Link href="/" aria-label={store.name} className={cls(props.className) ?? 'flex items-center min-w-0'}>
         <StoreLogoMark
           name={store.name}
           logoUrl={store.logo}
