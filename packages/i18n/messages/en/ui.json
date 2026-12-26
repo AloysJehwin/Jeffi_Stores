@@ -120,7 +120,11 @@
       "attachFromDrive": "Attach from Drive",
       "recordVoice": "Record a voice note",
       "saveNote": "Save note",
-      "send": "Send"
+      "send": "Send",
+      "attachments": "Attachments",
+      "uploadingFile": "Uploading {name}",
+      "cancelUpload": "Cancel upload of {name}",
+      "sharedRecords": "Shared records"
     },
     "voice": {
       "unsupported": "Voice notes are not supported in this browser",
