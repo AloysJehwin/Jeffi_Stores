@@ -16,6 +16,8 @@ import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { PaymentSections, otherDisplayConfig, upiFlag, type PaymentChoice } from '@/components/payments'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import Ltr from '@/components/ui/Ltr'
+import PackNote, { usePackPrice } from '@/components/visitor/PackNote'
+import type { SoldPack } from '@jeffi/api-contracts/src/sold-as'
 
 const CHECKOUT_JS = 'https://checkout.razorpay.com/v1/checkout.js'
 
@@ -39,6 +41,8 @@ interface Quote {
   oneTimePrice?: number
   totalCycles?: number | null
   minCycles?: number | null
+  /** The pack that price and quantity count; null = single pieces. */
+  pack?: SoldPack | null
   quantity: number
   shipping: number
   amount: number
@@ -54,6 +58,7 @@ export function SubscribeCheckout({ isBusiness }: { isBusiness: boolean }) {
   const t = useTranslations('checkout')
   const fmt = useStoreFormatters()
   const money = (n: number) => fmt.money(Number(n))
+  const packPrice = usePackPrice()
   const localize = useLocalizedHref()
   const { user, isLoading: authLoading } = useAuth()
   const { showToast } = useToast()
@@ -77,6 +82,8 @@ export function SubscribeCheckout({ isBusiness }: { isBusiness: boolean }) {
   const [showAddressModal, setShowAddressModal] = useState(false)
   const [quote, setQuote] = useState<Quote | null>(null)
   const [quoteError, setQuoteError] = useState<string | null>(null)
+  // Counts up when the goods changed meanwhile: the page then asks for the price again.
+  const [asked, setAsked] = useState(0)
   const [consent, setConsent] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -151,7 +158,7 @@ export function SubscribeCheckout({ isBusiness }: { isBusiness: boolean }) {
     return () => {
       cancelled = true
     }
-  }, [user, productId, interval, quantity, variantId, subVariantId, selected?.id, t])
+  }, [user, productId, interval, quantity, variantId, subVariantId, selected?.id, t, asked])
 
   useEffect(() => {
     if (razorpayLoaded) return
@@ -206,9 +213,10 @@ export function SubscribeCheckout({ isBusiness }: { isBusiness: boolean }) {
           method: 'POST',
           credentials: 'include',
           headers: { 'Content-Type': 'application/json', ...portalHeader },
-          body: JSON.stringify({ productId, variantId, subVariantId, interval, quantity, addressId: selected.id, consent: true, method: 'upi_autopay' }),
+          body: JSON.stringify({ productId, variantId, subVariantId, interval, quantity, buyUnit: quote?.pack?.unit, addressId: selected.id, consent: true, method: 'upi_autopay' }),
         })
         const data = await r.json().catch(() => ({}))
+        if (r.status === 409) setAsked(n => n + 1)
         if (!r.ok || !data.redirectUrl) throw new Error(data.error || t('subscribe.autopayFailed'))
         // PhonePe's mandate page; it returns to /subscribe/return.
         window.location.href = data.redirectUrl
@@ -229,11 +237,13 @@ export function SubscribeCheckout({ isBusiness }: { isBusiness: boolean }) {
           subVariantId,
           interval,
           quantity,
+          buyUnit: quote?.pack?.unit,
           addressId: selected.id,
           consent: true,
         }),
       })
       const data = await r.json().catch(() => ({}))
+      if (r.status === 409) setAsked(n => n + 1)
       if (!r.ok) throw new Error(data.error || t('subscribe.startFailed'))
       const rzp = new (window as any).Razorpay({
         key: data.keyId,
@@ -353,10 +363,11 @@ export function SubscribeCheckout({ isBusiness }: { isBusiness: boolean }) {
               </div>
               <div className="flex justify-between gap-3">
                 <dt className="text-foreground-secondary">
-                  {money(quote.unitPrice)} × {quote.quantity}
+                  {packPrice(money(quote.unitPrice), quote.pack)} × {quote.quantity}
                 </dt>
                 <dd>{money(quote.unitPrice * quote.quantity)}</dd>
               </div>
+              <PackNote pack={quote.pack} />
               {!quote.isDigital && (
                 <div className="flex justify-between gap-3">
                   <dt className="text-foreground-secondary">{t('subscribe.shipping')}</dt>

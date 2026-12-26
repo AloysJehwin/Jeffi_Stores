@@ -12,6 +12,7 @@ import MobileEditBlock from '@/components/admin/MobileEditBlock'
 import { updateProduct } from './actions'
 import { initialDraftLock } from '@/lib/admin/draft-locks'
 import { draftBehindFor } from '@/lib/catalog/product-draft-id'
+import { loadProductUnits } from '@/lib/catalog/unit-factor'
 import DraftBehindBanner from '@/components/admin/drafts/DraftBehindBanner'
 import RecordTabs from '@/components/admin/translations/RecordTabs'
 import TranslationsPanel from '@/components/admin/translations/TranslationsPanel'
@@ -256,6 +257,7 @@ export default async function EditProductPage({
   }
   const { loadProductFaqs, loadProductMedia, getMediaLimits } = await import('@/lib/catalog/product-media')
   const stagedFaqs = staged('_faqs')
+  const productUnits = await loadProductUnits(id)
   const initialFaqs = Array.isArray(stagedFaqs) ? stagedFaqs : await loadProductFaqs(id)
   const stagedMedia = staged('_media')
   const initialMedia =
@@ -284,7 +286,7 @@ export default async function EditProductPage({
           draftId={draftRow?.id ?? null}
           categories={categories || []}
           brands={brands || []}
-          product={productForForm}
+          product={{ ...productForForm, product_units: productUnits }}
           productId={id}
           action={updateProduct.bind(null, id)}
           backUrl={backUrl}

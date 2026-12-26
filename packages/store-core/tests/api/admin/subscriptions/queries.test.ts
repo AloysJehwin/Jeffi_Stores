@@ -47,8 +47,12 @@ describe('admin subscription queries', () => {
       intervalLabel: 'Every 3 months',
       statusLabel: 'Active',
       quantity: 2,
+      unit: null,
       amount: 599,
     })
+    mockMany.mockResolvedValue([{ ...row, buy_unit: 'box' }])
+    expect((await listAdminSubscriptions({})).items[0]).toMatchObject({ quantity: 2, unit: 'box' })
+    expect(sql).toContain('s.buy_unit')
   })
 
   it('filters by a known status, search and page', async () => {

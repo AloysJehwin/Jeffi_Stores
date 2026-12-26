@@ -33,6 +33,11 @@ describe('loadCustomerSubscriptions term fields', () => {
     expect(open).toMatchObject({ totalCycles: null, minCycles: null })
   })
 
+  it('names the pack that the quantity counts', async () => {
+    vi.mocked(queryMany).mockResolvedValueOnce([row({ buy_unit: 'box', quantity: '2.000' }), row({ id: 's2' })] as any).mockResolvedValueOnce([])
+    expect((await loadCustomerSubscriptions('u1')).map(s => [s.quantity, s.unit])).toEqual([[2, 'box'], [1, null]])
+  })
+
   it('keeps an admin term equal to the interval cap as a fixed term', async () => {
     vi.mocked(queryMany)
       .mockResolvedValueOnce([row({ total_count: 120, term_cycles: 120 })] as any)

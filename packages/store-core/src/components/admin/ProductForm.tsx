@@ -31,7 +31,8 @@ import AiMediaButton from './ai/AiMediaButton'
 import { AI_SIZE_PRESETS } from '@/lib/ai/media-features'
 import UnitsManager from './UnitsManager'
 import VariantUnitsLine from './product-form/VariantUnitsLine'
-import type { LineUnits } from '@/lib/catalog/option-units'
+import { sellingUnitPrice, unitsInForce } from '@jeffi/api-contracts/src/selling-units'
+import type { LineUnits, ProductUnitRow } from '@/lib/catalog/option-units'
 import { useUnitWords } from '@/hooks/useUnitWords'
 import {
   deriveSellableItems,
@@ -2974,6 +2975,14 @@ export default function ProductForm({
     !productId || !id ? undefined : id.startsWith('temp-') ? { from: 'product', units: [] } : lineUnits[id]
   // What a typed price is for: "piece", "metre", or the unit itself when it holds one.
   const pricedIn = (line?: LineUnits) => (line?.units.length ? unitWords.basis(line.units[0]) : '')
+  // What an item of the subscription prices is sold in: as its units part says, else as the page was opened with.
+  const soldIn = (item: SellableItem) => {
+    if (isDigital) return undefined
+    const rows: ProductUnitRow[] = product?.product_units ?? []
+    const options = rows.filter(r => r.variant_id || r.sub_variant_id)
+    const own = unitsOf(item.subVariantId ?? item.variantId)?.units ?? unitsInForce(options, item.variantId, item.subVariantId)
+    return own[0] ?? (unitsOf(productId)?.units ?? unitsInForce(rows))[0]
+  }
   const ownName = (line?: LineUnits) => (Number(line?.units[0]?.factor) === 1 ? line!.units[0].display_label : null)
   const goToUnits = (id: string) =>
     document.querySelector(`[data-units-of="${id}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
@@ -5804,16 +5813,22 @@ export default function ProductForm({
                                         </td>
                                         <td className="px-3 py-2 text-end tabular-nums text-foreground-secondary whitespace-nowrap">
                                           {item.oneTimePrice != null ? signedAmount(item.oneTimePrice, storeCurrency, 2) : '—'}
+                                          <div>{unitWords.packPrice(soldIn(item), item.oneTimePrice)}</div>
                                         </td>
                                         {offeredIntervals.map(o => {
                                           const raw = item.subscriptionPrices[o.value] ?? ''
                                           const effective = raw.trim() !== '' ? raw : item.subscriptionPrice
                                           const err = subscriptionPriceError(raw)
                                           const hint = err ? null : subscriptionPriceHint(item.oneTimePrice, effective)
+                                          // Typed for one piece, billed for what the shop sells it in.
+                                          const priced = effective || item.oneTimePrice
+                                          const packPrice = err ? null : unitWords.packPrice(soldIn(item), priced)
+                                          const perCycle = packPrice ? sellingUnitPrice(Number(priced), soldIn(item)?.factor) : effective
+                                          const tooMuch = packPrice && subscriptionPriceError(perCycle)
                                           const perMonth =
                                             err || !isSubscriptionInterval(o.value)
                                               ? null
-                                              : monthlyEquivalentLabel(o.value, effective)
+                                              : monthlyEquivalentLabel(o.value, effective && perCycle)
                                           const fallback =
                                             item.subscriptionPrice ||
                                             (item.oneTimePrice != null ? item.oneTimePrice.toFixed(2) : '')
@@ -5833,6 +5848,8 @@ export default function ProductForm({
                                                 className={`${inputCls} !w-28 ${err ? 'border-red-500' : ''}`}
                                               />
                                               {err && <div className="text-red-600 dark:text-red-400 mt-0.5 [overflow-wrap:anywhere]">{err}</div>}
+                                              {packPrice && <div className="mt-0.5 whitespace-nowrap font-medium text-foreground">{packPrice}</div>}
+                                              {tooMuch && <div className="text-red-600 dark:text-red-400 mt-0.5 [overflow-wrap:anywhere]">{tooMuch}</div>}
                                               {(hint || perMonth) && (
                                                 <div className="mt-0.5 space-x-1 rtl:space-x-reverse whitespace-nowrap">
                                                   {perMonth && <span className="text-foreground-muted">{perMonth}</span>}
@@ -6797,7 +6814,13 @@ export default function ProductForm({
                 <p className="text-xs text-foreground-muted mb-4">
                   {t.rich('productForm.units.intro', { b: chunks => <strong>{chunks}</strong> })}
                 </p>
-                <UnitsManager productId={productId} basePrice={basePrice} isDraft={isDraft} draftId={draftId} />
+                <UnitsManager
+                  productId={productId}
+                  basePrice={basePrice}
+                  onLoaded={line => setLineUnits(m => ({ ...m, [productId]: line }))}
+                  isDraft={isDraft}
+                  draftId={draftId}
+                />
               </div>
             )}
           </div>

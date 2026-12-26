@@ -13,6 +13,7 @@ import AccountMobileHeader from '@/components/visitor/AccountMobileHeader'
 import BusinessAccountMobileHeader from '@/components/business/AccountMobileHeader'
 import { SubscriptionCardSkeleton } from '@/components/visitor/skeletons/account'
 import Ltr from '@/components/ui/Ltr'
+import { useUnitWord } from '@/components/shared/UnitLabel'
 
 export interface SubscriptionItem {
   id: string
@@ -26,6 +27,8 @@ export interface SubscriptionItem {
   interval: string
   intervalLabel: string
   quantity: number
+  /** The pack the quantity counts; none for single pieces. */
+  unit?: string | null
   amount: number
   currentCycle?: number
   totalCycles?: number | null
@@ -55,6 +58,7 @@ export function MySubscriptions({ isBusiness }: { isBusiness: boolean }) {
   const t = useTranslations('account')
   const tCommon = useTranslations('common')
   const fmt = useStoreFormatters()
+  const unitWord = useUnitWord()
   const { user, isLoading, unsure } = useAuth()
   const { showToast } = useToast()
   const confirm = useConfirm()
@@ -214,7 +218,7 @@ export function MySubscriptions({ isBusiness }: { isBusiness: boolean }) {
                     </div>
                     <p className="text-sm text-foreground-secondary">
                       {fmt.money(Number(s.amount))} · {intervalText(s)}
-                      {!s.isDigital && ` · ${t('subscriptions.qty', { quantity: s.quantity })}`}
+                      {!s.isDigital && ` · ${t('subscriptions.qty', { quantity: s.unit ? `${s.quantity} ${unitWord(s.unit)}` : s.quantity })}`}
                       {s.totalCycles ? ` · ${t('subscriptions.cycleOf', { paid, total: s.totalCycles })}` : ''}
                     </p>
                     {!ended && !s.cancelAtCycleEnd && s.nextChargeAt && (

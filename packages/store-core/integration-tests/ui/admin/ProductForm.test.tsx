@@ -121,6 +121,23 @@ describe('ProductForm', () => {
     expect(screen.getByRole('tab', { name: 'Selling units' })).toBeInTheDocument()
   })
 
+  it('says what a subscription to goods sold by the box bills, beneath each price typed for one piece', () => {
+    const unit = (o: object) => ({ unit: 'box', factor: '10', dimension: 'count', is_base: true, variant_id: null, sub_variant_id: null, ...o })
+    const nails = {
+      name: 'Nails', sku: 'N-1', base_price: 23.6, gst_percentage: '18', is_subscription: true, subscription_intervals: ['monthly', 'yearly'],
+      subscription_prices: { monthly: 20 }, product_units: [unit({})],
+    }
+    render(<ProductForm {...base} action={vi.fn()} productId="p1" product={nails} subscriptionsEnabled />)
+    const table = within(screen.getByTestId('subscription-prices'))
+    expect(table.getAllByText('₹236.00 per box')).toHaveLength(2) // once and, left blank, every year
+    expect(table.getByText('₹200.00 per box')).toBeInTheDocument()
+    fireEvent.change(table.getByDisplayValue('20'), { target: { value: '200' } })
+    expect(table.getByText('₹2,000.00 per box')).toBeInTheDocument()
+    expect(table.queryByText('Max ₹15,000 per cycle')).toBeNull()
+    fireEvent.change(table.getByDisplayValue('200'), { target: { value: '2000' } })
+    expect(table.getByText('Max ₹15,000 per cycle')).toBeInTheDocument()
+  })
+
   it('switches tabs with the tab bar', () => {
     render(<ProductForm {...base} action={vi.fn()} />)
     fireEvent.click(screen.getByRole('tab', { name: 'SEO' }))

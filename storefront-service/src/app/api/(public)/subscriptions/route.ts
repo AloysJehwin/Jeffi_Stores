@@ -15,6 +15,8 @@ const CreateSchema = z.object({
   subVariantId: zUuid.nullish(),
   interval: z.string(),
   quantity: z.coerce.number().default(1),
+  /** The pack the page named beside its price. */
+  buyUnit: z.string().nullish(),
   addressId: zUuid,
   consent: z.literal(true, { message: 'Please accept the auto-debit terms' }),
   /** 'upi_autopay' = PhonePe Autopay mandate (stores whose UPI provider is PhonePe). */
@@ -52,6 +54,7 @@ async function handlePost(request: NextRequest) {
         subVariantId: b.subVariantId,
         interval: b.interval,
         quantity: b.quantity,
+        buyUnit: b.buyUnit,
         addressId: b.addressId,
         returnUrl: id => `${base}?sub=${id}`,
       })
@@ -65,6 +68,7 @@ async function handlePost(request: NextRequest) {
       subVariantId: b.subVariantId,
       interval: b.interval,
       quantity: b.quantity,
+      buyUnit: b.buyUnit,
       addressId: b.addressId,
     })
     return NextResponse.json(result)

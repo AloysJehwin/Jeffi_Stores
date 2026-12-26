@@ -11,7 +11,8 @@ import { headers } from 'next/headers'
 import { ChangeLog } from '@/components/admin/change-log'
 import RecordReplies from '@/components/admin/replies/RecordReplies'
 import { hasScope } from '@/lib/auth/scopes'
-import { formatters, intervalText, statusMap } from '../../_status'
+import { unitWords } from '@/lib/catalog/unit-words'
+import { countText, formatters, intervalText, statusMap } from '../../_status'
 import SubscriptionActions from '../SubscriptionActions'
 import SubscriptionCycles from '../SubscriptionCycles'
 import Ltr from '@/components/ui/Ltr'
@@ -32,7 +33,9 @@ export default async function SubscriptionDetailPage({ params }: { params: Promi
   const sub = s as Sub & typeof s
   const status = String(sub.status)
   const t = await getTranslations('admin.commerce')
-  const { inr, fmtDate } = formatters(await getLocale())
+  const locale = await getLocale()
+  const { inr, fmtDate } = formatters(locale)
+  const unitWord = unitWords(await getTranslations('ui.units'), locale)
   const statuses = statusMap(t)
   const snap = (sub.address_snapshot ?? null) as Record<string, string | undefined> | null
   const address = snap
@@ -46,7 +49,7 @@ export default async function SubscriptionDetailPage({ params }: { params: Promi
     : null
 
   const fields: [string, React.ReactNode][] = [
-    [t('subscriptions.cols.plan'), `${intervalText(t, sub.interval, String(sub.intervalLabel))}${Number(sub.quantity) > 1 ? ` × ${Number(sub.quantity)}` : ''}`],
+    [t('subscriptions.cols.plan'), `${intervalText(t, sub.interval, String(sub.intervalLabel))}${countText(sub.quantity, sub.buy_unit, unitWord)}`],
     [t('subscriptions.cols.perCycle'), inr(sub.amount)],
     [t('subscriptions.detail.shippingPerCycle'), inr(Number(sub.shipping_paise || 0) / 100)],
     [t('subscriptions.detail.type'), sub.is_digital ? t('subscriptions.table.digital') : t('subscriptions.detail.physical')],

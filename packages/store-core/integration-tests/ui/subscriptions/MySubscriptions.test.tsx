@@ -99,6 +99,13 @@ describe('MySubscriptions (render + branches)', () => {
     expect(screen.getByRole('button', { name: 'Cancel' })).toBeInTheDocument()
   })
 
+  it('names the pack that the quantity counts', async () => {
+    useAuthMock.mockReturnValue({ user: { id: 'u1' }, isLoading: false })
+    vi.stubGlobal('fetch', vi.fn(() => okJson({ subscriptions: [sub({ unit: 'box' })] })))
+    render(<MySubscriptions isBusiness={false} />)
+    expect(await screen.findByText('₹499.00 · Monthly · Qty 2 box')).toBeInTheDocument()
+  })
+
   it('shows a Resume button for a paused subscription and no Pause', async () => {
     useAuthMock.mockReturnValue({ user: { id: 'u1' }, isLoading: false })
     vi.stubGlobal('fetch', vi.fn(() => okJson({ subscriptions: [sub({ status: 'paused', statusLabel: 'Paused' })] })))

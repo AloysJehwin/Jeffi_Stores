@@ -116,6 +116,19 @@ describe('commitCycle', () => {
     expect(sendSubscriptionStartedEmail).toHaveBeenCalledWith('L1')
   })
 
+  it('books packs when it is billed by the pack, and pieces when it was started by the piece', async () => {
+    const line = async (sub: object) => {
+      vi.clearAllMocks()
+      const f = fakeClient({}, subRow(sub))
+      await commitCycle(base)
+      const { sql, params } = f.calls.find(c => c.sql.includes('INSERT INTO order_items'))!
+      const columns = sql.match(/\(([^)]*)\) VALUES/)![1].split(',').map(c => c.trim())
+      return ['quantity', 'unit_price', 'buy_mode', 'buy_unit', 'sold_unit', 'sold_unit_factor', 'base_quantity'].map(c => params[columns.indexOf(c)])
+    }
+    expect(await line({ buy_unit: 'box', unit_factor: '10.000000' })).toEqual([2, 450, 'box', 'box', 'box', 10, 20])
+    expect(await line({})).toEqual([2, 450, 'unit', null, null, null, null])
+  })
+
   it('duplicate payment id already in the ledger → no second order', async () => {
     const f = fakeClient({
       'WHERE sco.razorpay_payment_id': () => ({ rows: [{ order_id: 'o1', cycle_number: 1, order_number: 'ORD-1' }] }),

@@ -540,6 +540,8 @@ export interface SubscriptionItem {
   interval: string
   intervalLabel: string
   quantity: number
+  /** The pack the quantity counts; none for single pieces. */
+  unit?: string | null
   amount: number
   currentCycle?: number
   totalCycles?: number | null

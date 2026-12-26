@@ -35,6 +35,19 @@ describe('the cards of a product', () => {
     expect(valueOf('Selling Price')).toBe('₹3.50')
   })
 
+  it('say what a subscription to goods sold by the box bills, beside the price of one piece', () => {
+    const box = { unit: 'box', factor: '10', dimension: 'count', is_base: true, variant_id: null, sub_variant_id: null }
+    const nails = { id: 'p1', name: 'Nails', is_subscription: true, subscription_intervals: ['monthly'], subscription_prices: { monthly: 20 }, base_price: '23.60', product_units: [box] }
+    const { unmount } = render(<DetailSections p={nails} variants={[]} />)
+    openCard('Subscription')
+    expect(screen.getByText('₹236.00 per box')).toBeInTheDocument()
+    expect(screen.getByText('₹200.00 per box')).toBeInTheDocument()
+    unmount()
+    render(<DetailSections p={{ ...nails, product_units: [] }} variants={[]} />)
+    openCard('Subscription')
+    expect(screen.queryByText(/per box/)).toBeNull()
+  })
+
   it("keep a package code of the store's own as typed, and leave out what is not set", () => {
     render(<DetailSections p={{ id: 'p1', package_type: 'BOX-12_L', condition: null, shipping_class: '' }} variants={[]} />)
     expect(valueOf('Package Type')).toBe('BOX-12_L')

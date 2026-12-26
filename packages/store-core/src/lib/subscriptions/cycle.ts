@@ -157,6 +157,8 @@ export async function commitCycle(input: CommitCycleInput): Promise<CommitCycleR
     const isDigital = sub.is_digital === true
     const qty = Math.max(1, Math.round(Number(sub.quantity ?? 1)))
     const unitPrice = round2(Number(sub.unit_price_paise ?? 0) / 100)
+    const pack = sub.buy_unit || null
+    const perPack = pack ? Number(sub.unit_factor) || 1 : null
     const itemTotal = round2(unitPrice * qty)
     const shipping = isDigital ? 0 : round2(Number(sub.shipping_paise ?? 0) / 100)
     const total = round2(itemTotal + shipping)
@@ -244,9 +246,9 @@ export async function commitCycle(input: CommitCycleInput): Promise<CommitCycleR
       `INSERT INTO order_items (
         order_id, product_id, variant_id, sub_variant_id, product_name, product_sku, variant_name,
         quantity, unit_price, total_price, tax_amount, hsn_code, gst_rate,
-        taxable_amount, cgst_amount, sgst_amount, igst_amount, buy_mode, buy_unit, mrp,
-        is_digital, is_returnable
-      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, 'unit', NULL, $18, $19, $20)`,
+        taxable_amount, cgst_amount, sgst_amount, igst_amount, mrp,
+        is_digital, is_returnable, buy_mode, buy_unit, sold_unit, sold_unit_factor, base_quantity
+      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25)`,
       [
         order.id,
         sub.product_id,
@@ -268,6 +270,12 @@ export async function commitCycle(input: CommitCycleInput): Promise<CommitCycleR
         mrp,
         isDigital,
         !isDigital,
+        // Billed by the pack: every delivery hands out whole packs. By the piece, as those from before: no unit.
+        pack ?? 'unit',
+        pack,
+        pack,
+        perPack,
+        perPack && qty * perPack,
       ]
     )
 

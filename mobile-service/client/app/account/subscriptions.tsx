@@ -8,6 +8,7 @@ import { useTranslations } from 'use-intl'
 import { getSubscriptions, subscriptionAction, type SubscriptionItem } from '../../src/api/account'
 import { listAddresses } from '../../src/api/addresses'
 import { useRequireAuth } from '../../src/components/account/hooks'
+import { unitSymbol } from '../../../../packages/api-contracts/src/unit-symbol'
 import { fmtDate, money } from '../../src/lib/format'
 import { absUrl } from '../../src/lib/links'
 import { showToast } from '../../src/stores/toastStore'
@@ -133,7 +134,7 @@ export default function SubscriptionsScreen() {
             </View>
             <BodySmall className="mt-0.5">
               {money(s.amount)} · {intervalText(s)}
-              {!s.isDigital && ` · ${tr('qty', { quantity: s.quantity })}`}
+              {!s.isDigital && ` · ${tr('qty', { quantity: s.unit ? `${s.quantity} ${unitSymbol(s.unit)}` : s.quantity })}`}
               {s.totalCycles ? ` · ${tr('cycleOf', { paid, total: s.totalCycles })}` : ''}
             </BodySmall>
             {!ended && !s.cancelAtCycleEnd && !!s.nextChargeAt && <BodySmall>{tr('nextCharge', { date: dayOf(s.nextChargeAt) })}</BodySmall>}
